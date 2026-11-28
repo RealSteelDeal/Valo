@@ -12,7 +12,7 @@ PocketBase liefert das gebaute Frontend selbst aus. Ein einziger Container reich
 backend/pb_migrations/      Datenbankschema + Startdaten (Übungen, Vorlagen, Hilfetexte)
 backend/main.go, push/      PocketBase + Push-Versand (Pausen, Timer, Erinnerungen, Wochenrückblick)
 web/src/lib/                Datenzugriff, Vorlagen-Auflösung, Offline-Outbox, laufende Einheit, Push
-web/src/routes/             Start (/), Einheit (/einheit), Auswertungen (/auswertung), Einstellungen (/einstellungen)
+web/src/routes/             Start (/), Einheit (/einheit), Einheiten bearbeiten (/einheiten), Auswertungen (/auswertung), Einstellungen (/einstellungen)
 tools/import-artifact.mjs   Import der Daten aus dem claude.ai-Artefakt
 Dockerfile                  baut Frontend und PocketBase in ein Image
 docker-compose.yml          Container im Netzwerk "web" hinter dem vorhandenen Caddy
@@ -73,5 +73,5 @@ Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt e
 - [x] Auswertungen: Woche (Soll/Ist), Verlauf pro Übung, Schulterwert; CSV-Export
 - [x] Steigerungsvorschlag, Phasenwechsel am Konto, Übungshilfe, Redesign fürs iPhone
 - [x] Push-Benachrichtigungen: Pausen-/Timer-Ende, Trainingserinnerung nach eigenem Plan, Upload-Hinweis, Wochenrückblick
-- [ ] Einheiten nachträglich bearbeiten/löschen
+- [x] Einheiten nachträglich bearbeiten/löschen (auch noch nicht hochgeladene)
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe

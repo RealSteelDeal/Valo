@@ -1,0 +1,109 @@
+import '../helpers/tz.js';
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf } from '../../src/lib/edit.js';
+import { changePending, readOutbox, enqueue } from '../../src/lib/outbox.js';
+import { loadSeed } from '../helpers/seed.js';
+
+const catalog = loadSeed();
+const exId = (key) => catalog.exercises.find((e) => e.key === key).id;
+const gk = catalog.templates.find((t) => t.key === 'gk');
+const exIdByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e.id]));
+
+const server = {
+	session: { id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-11-23 16:05:00.000Z', duration_min: 63, shoulder: 2, note: 'ok' },
+	sets: [
+		{ id: 'l2', exercise: exId('bp'), set_no: 2, kg: 60, reps: 14 },
+		{ id: 'l3', exercise: exId('lz'), set_no: 1, kg: 35, reps: 15 },
+		{ id: 'l1', exercise: exId('bp'), set_no: 1, kg: 60, reps: 15 }
+	],
+	cardio: [
+		{ id: 'c1', phase: 'aufwaermen', device: '', minutes: 10 },
+		{ id: 'c2', phase: 'ausdauer', device: 'rad', minutes: 28 }
+	]
+};
+const clone = (x) => structuredClone(x);
+
+test('Server-Einheit → Formular: Ortszeit, Übungen in Vorlagen-Reihenfolge, Sätze sortiert', () => {
+	const f = serverToForm(server, catalog);
+	assert.equal(f.started, '2026-11-23T17:05');
+	assert.equal(f.tplName, 'Ganzkörper · Krafttag');
+	assert.deepEqual(f.exercises.map((e) => [e.key, e.sets.map((s) => s.id)]), [['bp', ['l1', 'l2']], ['lz', ['l3']]]);
+	assert.equal(volumeOf(f), 60 * 15 + 60 * 14 + 35 * 15);
+	assert.equal(toLocalInput('2026-07-01T10:00:00Z'), '2026-07-01T12:00'); // Sommerzeit
+});
+
+test('Unverändert: keine Änderungen', () => {
+	const f = serverToForm(server, catalog);
+	assert.deepEqual(buildChanges('s1', f, clone(f), exIdByKey), []);
+});
+
+test('Änderungen: Einheit, Satz ändern/löschen/neu, neu nummeriert, Cardio, Volumen neu', () => {
+	const orig = serverToForm(server, catalog);
+	const f = clone(orig);
+	f.shoulder = 4;
+	f.exercises[0].sets.splice(0, 1); // Satz 1 der Beinpresse weg → l2 wird Satz 1
+	f.exercises[0].sets[0].kg = '62,5';
+	f.exercises[1].sets.push({ id: null, kg: '35', reps: '13' });
+	f.cardio[1].minutes = '30';
+	f.cardio.splice(0, 1);
+	const ops = buildChanges('s1', orig, f, exIdByKey);
+	assert.deepEqual(ops, [
+		{ col: 'sessions', op: 'update', id: 's1', data: { shoulder: 4, volume_kg: 62.5 * 14 + 35 * 15 + 35 * 13 } },
+		{ col: 'set_logs', op: 'delete', id: 'l1' },
+		{ col: 'set_logs', op: 'update', id: 'l2', data: { set_no: 1, kg: 62.5, reps: 14 } },
+		{ col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('lz'), set_no: 2, kg: 35, reps: 13 } },
+		{ col: 'cardio_logs', op: 'delete', id: 'c1' },
+		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { phase: 'ausdauer', device: 'rad', minutes: 30 } }
+	]);
+});
+
+test('Datum oder Dauer geändert: Ende wird mitgeführt', () => {
+	const orig = serverToForm(server, catalog);
+	const f = clone(orig);
+	f.started = '2026-11-23T18:00';
+	f.duration_min = '60';
+	const [op] = buildChanges('s1', orig, f, exIdByKey);
+	assert.equal(op.data.started, '2026-11-23T17:00:00.000Z');
+	assert.equal(op.data.ended, '2026-11-23T18:00:00.000Z');
+	assert.equal(op.data.duration_min, 60);
+});
+
+test('Prüfung: ungültige Werte werden pro Feld gemeldet', () => {
+	const f = serverToForm(server, catalog);
+	assert.deepEqual(validate(f, Date.UTC(2026, 10, 28)), {});
+	f.started = '2026-12-24T10:00';
+	f.duration_min = '1,5';
+	f.exercises[0].sets[1].kg = '-5';
+	f.exercises[0].sets[1].reps = '12,5';
+	f.cardio[0].minutes = '';
+	assert.deepEqual(Object.keys(validate(f, Date.UTC(2026, 10, 28))).sort(), ['duration_min', 'kg.0.1', 'minutes.0', 'reps.0.1', 'started']);
+});
+
+test('Wartender Eintrag: bearbeiten, löschen, nicht während des Uploads', () => {
+	localStorage.clear();
+	enqueue({ client_id: 'c-1', tplKey: 'gk', session: { kind: 'kraft', phase: 'a', started: '2026-11-27T16:00:00.000Z', duration_min: 60, shoulder: 1, note: '' },
+		sets: [{ key: 'bp', set_no: 1, kg: 60, reps: 15 }], cardio: [{ phase: 'ausdauer', device: 'rad', minutes: 28 }] });
+	const entry = readOutbox()[0];
+	const f = pendingToForm(entry, catalog);
+	assert.deepEqual(f.exercises.map((e) => e.sets.map((s) => [s.kg, s.reps])), [[['60', '15']]]);
+	f.exercises[0].sets.push({ id: null, kg: '60', reps: '14' });
+	f.shoulder = 3;
+	changePending('c-1', (e) => applyToPending(e, f));
+	const saved = readOutbox()[0];
+	assert.deepEqual(saved.sets, [{ key: 'bp', set_no: 1, kg: 60, reps: 15 }, { key: 'bp', set_no: 2, kg: 60, reps: 14 }]);
+	assert.equal(saved.session.shoulder, 3);
+	assert.equal(saved.session.volume_kg, 60 * 15 + 60 * 14);
+	assert.equal(saved.client_id, 'c-1');
+
+	const items = readOutbox();
+	items[0].sessionId = 'srv';
+	localStorage.setItem('tl-outbox', JSON.stringify(items));
+	assert.throws(() => changePending('c-1', null), /busy/);
+	assert.throws(() => changePending('gibts-nicht', null), /missing/);
+	items[0].sessionId = null;
+	localStorage.setItem('tl-outbox', JSON.stringify(items));
+	changePending('c-1', null);
+	assert.deepEqual(readOutbox(), []);
+});

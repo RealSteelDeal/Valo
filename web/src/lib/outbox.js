@@ -24,6 +24,23 @@ export function enqueue(entry) {
 }
 
 let running = null;
+
+/**
+ * Wartenden Eintrag ändern (fn liefert den neuen Eintrag) oder löschen (fn = null).
+ * Nicht während eines Uploads: doFlush schreibt seinen Stand zurück und würde die
+ * Änderung überschreiben; ein bereits angelegter Server-Datensatz wäre verwaist.
+ */
+export function changePending(clientId, fn) {
+	if (running) throw new Error('busy');
+	const items = readOutbox();
+	const i = items.findIndex((x) => x.client_id === clientId);
+	if (i < 0) throw new Error('missing');
+	if (items[i].sessionId) throw new Error('busy');
+	if (fn) items[i] = fn(items[i]);
+	else items.splice(i, 1);
+	writeOutbox(items);
+}
+
 export function flush() {
 	if (!running) running = doFlush().finally(() => (running = null));
 	return running;

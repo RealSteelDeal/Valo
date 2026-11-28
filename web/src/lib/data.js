@@ -90,7 +90,8 @@ export function progressionHint(lastSets, reps, step = PROGRESSION_STEP_KG) {
 /** Sätze der letzten Einheit pro Übung (für Vorwerte). */
 export async function loadLastValues() {
 	try {
-		const logs = await pb.collection('set_logs').getList(1, 400, { sort: '-created', expand: 'session,exercise' });
+		// Nach Datum der Einheit, nicht nach Anlage: Ein nachträglich ergänzter Satz einer alten Einheit darf nicht als „letztes Mal“ gelten.
+		const logs = await pb.collection('set_logs').getList(1, 400, { sort: '-session.started,-created', expand: 'session,exercise' });
 		const last = {};
 		const sessionOf = {};
 		for (const l of logs.items) {
