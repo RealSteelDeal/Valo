@@ -144,12 +144,16 @@
 				<ul class="recent">
 					{#each recent as s (s.id)}
 						<li>
-							<b>{fmtDate(s.started)}</b>
-							<span>{s.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} · {s.duration_min} min{s.volume_kg ? ` · ${Math.round(s.volume_kg).toLocaleString('de-AT')} kg` : ''}</span>
-							<span class="sh">Schulter {s.shoulder}</span>
+							<a href="/einheiten/bearbeiten?id={encodeURIComponent(s.id)}" aria-label="Einheit vom {fmtDate(s.started)} bearbeiten">
+								<b>{fmtDate(s.started)}</b>
+								<span>{s.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} · {s.duration_min} min{s.volume_kg ? ` · ${Math.round(s.volume_kg).toLocaleString('de-AT')} kg` : ''}</span>
+								<span class="sh">Schulter {s.shoulder}</span>
+								<span class="chev" aria-hidden="true">›</span>
+							</a>
 						</li>
 					{/each}
 				</ul>
+				<a class="btn all" href="/einheiten">Alle Einheiten</a>
 			{:else}
 				<p class="mute">Noch keine Einheit hochgeladen.</p>
 			{/if}
@@ -193,7 +197,10 @@
 	.statlink small { color: var(--mute); font-size: 14px; }
 	.statlink > span:last-child { font-size: 26px; color: var(--mute); }
 	.recent { list-style: none; padding: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-	.recent li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; padding: 12px 14px; font-size: 15px; }
+	.recent li a { display: grid; grid-template-columns: auto 1fr 16px; gap: 2px 12px; padding: 12px 14px; font-size: 15px; color: var(--ink); text-decoration: none; min-height: 56px; }
+	.recent li a:active { background: var(--soft); }
+	.recent .chev { grid-column: 3; grid-row: 1 / 3; align-self: center; font-size: 22px; color: var(--mute); }
+	.all { width: 100%; margin-top: 10px; }
 	.recent li + li { border-top: 1px solid var(--line); }
 	.recent li span:nth-child(2) { color: var(--ink); }
 	.recent .sh { grid-column: 2; color: var(--mute); font-size: 14px; }

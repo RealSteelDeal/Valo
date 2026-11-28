@@ -1,0 +1,304 @@
+<script>
+	import { onMount } from 'svelte';
+	import { goto, beforeNavigate } from '$app/navigation';
+	import { pb } from '$lib/pb';
+	import { loadCatalog } from '$lib/data';
+	import { readOutbox, changePending, flush } from '$lib/outbox';
+	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf } from '$lib/edit';
+	import { cancelPush, scheduleUploadCheck, uploadRef } from '$lib/push';
+
+	const DEVICES = [['', '–'], ['crosstrainer', 'Crosstrainer'], ['rad', 'Rad'], ['laufband', 'Laufband'], ['gemischt', 'Gemischt']];
+
+	let catalog = $state(null);
+	let mode = $state(null); // 'server' | 'pending'
+	let ref = $state('');
+	let form = $state(null);
+	let original = $state(null);
+	let loadError = $state('');
+	let saving = $state(false);
+	let msg = $state('');
+	let tried = $state(false);
+	let confirm = $state(false);
+	let dlg = $state();
+	let leaving = false;
+
+	const errors = $derived(form ? validate(form) : {});
+	const valid = $derived(!Object.keys(errors).length);
+	const dirty = $derived(!!form && JSON.stringify(form) !== JSON.stringify(original));
+	const missing = $derived(form && catalog ? catalog.exercises.filter((e) => e.kind === 'kraft' && !form.exercises.some((x) => x.key === e.key)) : []);
+	const show = (k) => (tried || form) && errors[k];
+
+	$effect(() => {
+		if (!dlg) return;
+		if (confirm && !dlg.open) dlg.showModal();
+		else if (!confirm && dlg.open) dlg.close();
+	});
+
+	beforeNavigate(({ cancel, type }) => {
+		if (!dirty || leaving) return;
+		if (type === 'leave' || !window.confirm('Änderungen verwerfen?')) cancel();
+	});
+
+	async function load() {
+		const q = new URLSearchParams(location.search);
+		catalog = await loadCatalog();
+		if (q.get('pending')) {
+			ref = q.get('pending');
+			const entry = readOutbox().find((o) => o.client_id === ref);
+			if (!entry) { loadError = 'Diese Einheit wurde inzwischen hochgeladen oder gelöscht.'; return; }
+			mode = 'pending';
+			form = pendingToForm(entry, catalog);
+		} else {
+			ref = q.get('id') || '';
+			try {
+				const filter = pb.filter('session = {:id}', { id: ref });
+				const [session, sets, cardio] = await Promise.all([
+					pb.collection('sessions').getOne(ref),
+					pb.collection('set_logs').getFullList({ filter, sort: 'set_no' }),
+					pb.collection('cardio_logs').getFullList({ filter })
+				]);
+				mode = 'server';
+				form = serverToForm({ session, sets: sets.filter((s) => s.session === ref), cardio: cardio.filter((c) => c.session === ref) }, catalog);
+			} catch (e) {
+				loadError = e?.status === 404 ? 'Diese Einheit gibt es nicht mehr.' : 'Laden fehlgeschlagen – bearbeiten geht nur mit Netz.';
+				return;
+			}
+		}
+		original = structuredClone($state.snapshot(form));
+	}
+
+	function addSet(ex) {
+		const last = ex.sets.at(-1);
+		ex.sets.push({ id: null, kg: last?.kg ?? '', reps: last?.reps ?? '' });
+	}
+	function addExercise(e) {
+		const key = e.currentTarget.value;
+		e.currentTarget.value = '';
+		const ex = catalog.exercises.find((x) => x.key === key);
+		if (ex) form.exercises.push({ key, name: ex.name, sets: [{ id: null, kg: '', reps: '' }] });
+	}
+	function removeSet(i, j) {
+		form.exercises[i].sets.splice(j, 1);
+		if (!form.exercises[i].sets.length) form.exercises.splice(i, 1);
+	}
+	const addCardio = () => form.cardio.push({ id: null, phase: 'ausdauer', device: '', minutes: '' });
+
+	function fail(e) {
+		const m = e?.message || '';
+		msg = m === 'busy' ? 'Wird gerade hochgeladen – in ein paar Sekunden nochmal versuchen.'
+			: e?.status === 0 || e?.isAbort || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.'
+			: `Nicht gespeichert: ${e?.response?.message || m || 'unbekannter Fehler'}`;
+	}
+
+	async function save() {
+		tried = true;
+		msg = '';
+		if (!valid) { msg = 'Bitte die markierten Felder prüfen.'; return; }
+		saving = true;
+		try {
+			const f = $state.snapshot(form);
+			if (mode === 'server') {
+				const exIdByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e.id]));
+				await saveServer(buildChanges(ref, original, f, exIdByKey));
+			} else {
+				const before = readOutbox().find((o) => o.client_id === ref)?.session.started;
+				changePending(ref, (entry) => applyToPending(entry, f));
+				const after = readOutbox().find((o) => o.client_id === ref)?.session.started;
+				if (before && after !== before) {
+					cancelPush(uploadRef(before));
+					scheduleUploadCheck(after);
+				}
+				flush();
+			}
+			leaving = true;
+			goto('/einheiten?gespeichert');
+		} catch (e) {
+			fail(e);
+		}
+		saving = false;
+	}
+
+	async function remove() {
+		saving = true;
+		msg = '';
+		try {
+			if (mode === 'server') await pb.collection('sessions').delete(ref);
+			else {
+				const started = readOutbox().find((o) => o.client_id === ref)?.session.started;
+				changePending(ref, null);
+				if (started) cancelPush(uploadRef(started));
+			}
+			confirm = false;
+			leaving = true;
+			goto('/einheiten?geloescht');
+		} catch (e) {
+			confirm = false;
+			fail(e);
+		}
+		saving = false;
+	}
+
+	onMount(() => {
+		if (!pb.authStore.isValid) { goto('/'); return; }
+		load();
+	});
+</script>
+
+<main>
+	<header>
+		<a class="back" href="/einheiten" aria-label="Zurück zur Liste">‹</a>
+		<div>
+			<h1>Einheit bearbeiten</h1>
+			{#if form}<p class="mute sub">{form.tplName}{mode === 'pending' ? ' · noch nicht hochgeladen' : ''}</p>{/if}
+		</div>
+	</header>
+
+	{#if loadError}
+		<p class="card errbox" role="alert">{loadError}</p>
+	{:else if !form}
+		<p class="mute">Wird geladen …</p>
+	{:else}
+		<section class="card grid">
+			<label>Datum und Uhrzeit
+				<input type="datetime-local" bind:value={form.started} aria-invalid={!!show('started')} />
+				{#if show('started')}<small class="err">{errors.started}</small>{/if}
+			</label>
+			<label>Dauer (Minuten)
+				<input inputmode="numeric" bind:value={form.duration_min} aria-invalid={!!show('duration_min')} />
+				{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
+			</label>
+			{#if form.kind === 'kraft' && form.phases.length}
+				<div class="field">
+					<span>Phase</span>
+					<div class="seg" role="radiogroup" aria-label="Phase">
+						{#each form.phases as p (p.key)}
+							<button role="radio" aria-checked={form.phase === p.key} aria-pressed={form.phase === p.key} onclick={() => (form.phase = p.key)}>{p.label}</button>
+						{/each}
+					</div>
+				</div>
+			{/if}
+			<label class="shoulder">
+				<span class="row2"><span>Schulter</span><b>{form.shoulder}<small>{' / 10'}</small></b></span>
+				<input type="range" min="0" max="10" step="1" bind:value={form.shoulder} />
+			</label>
+			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={form.note}></textarea></label>
+		</section>
+
+		{#if form.exercises.length || form.kind === 'kraft'}
+			<h2 class="sec">Sätze <span class="vol">{Number.isFinite(volumeOf(form)) ? `${volumeOf(form).toLocaleString('de-AT')} kg Volumen` : 'Volumen –'}</span></h2>
+			{#each form.exercises as ex, i (ex.key)}
+				<section class="card ex">
+					<h3>{ex.name}</h3>
+					{#each ex.sets as s, j (j)}
+						<div class="set">
+							<span class="no">Satz {j + 1}</span>
+							<input inputmode="decimal" bind:value={s.kg} aria-label="Gewicht {ex.name} Satz {j + 1}" aria-invalid={!!show(`kg.${i}.${j}`)} />
+							<span class="unit">kg ×</span>
+							<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} Satz {j + 1}" aria-invalid={!!show(`reps.${i}.${j}`)} />
+							<button class="rm" aria-label="Satz {j + 1} {ex.name} löschen" onclick={() => removeSet(i, j)}>✕</button>
+						</div>
+					{/each}
+					<button class="add" onclick={() => addSet(ex)}>+ Satz</button>
+				</section>
+			{/each}
+			{#if missing.length}
+				<label class="addex">Übung hinzufügen
+					<select onchange={addExercise} aria-label="Übung hinzufügen">
+						<option value="">Übung wählen …</option>
+						{#each missing as e (e.key)}<option value={e.key}>{e.name}</option>{/each}
+					</select>
+				</label>
+			{/if}
+		{/if}
+
+		<h2 class="sec">Ausdauer</h2>
+		<section class="card ex">
+			{#each form.cardio as c, i (i)}
+				<div class="cardio">
+					<div class="seg" role="radiogroup" aria-label="Art Eintrag {i + 1}">
+						<button role="radio" aria-checked={c.phase === 'aufwaermen'} aria-pressed={c.phase === 'aufwaermen'} onclick={() => (c.phase = 'aufwaermen')}>Aufwärmen</button>
+						<button role="radio" aria-checked={c.phase === 'ausdauer'} aria-pressed={c.phase === 'ausdauer'} onclick={() => (c.phase = 'ausdauer')}>Zone 2</button>
+					</div>
+					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => form.cardio.splice(i, 1)}>✕</button>
+					<select bind:value={c.device} aria-label="Gerät Eintrag {i + 1}">
+						{#each DEVICES as [v, l] (v)}<option value={v}>{l}</option>{/each}
+					</select>
+					<label class="min"><input inputmode="decimal" bind:value={c.minutes} aria-label="Minuten Eintrag {i + 1}" aria-invalid={!!show(`minutes.${i}`)} />min</label>
+				</div>
+			{:else}
+				<p class="mute none">Kein Ausdauer-Eintrag.</p>
+			{/each}
+			<button class="add" onclick={addCardio}>+ Ausdauer-Eintrag</button>
+		</section>
+
+		<button class="danger-out" onclick={() => (confirm = true)}>Einheit löschen</button>
+
+		<div class="savebar">
+			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
+			<button class="primary" disabled={saving || !dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
+		</div>
+	{/if}
+</main>
+
+<dialog bind:this={dlg} class="sheet" aria-labelledby="del-title" onclose={() => (confirm = false)} onclick={(e) => e.target === dlg && dlg.close()}>
+	<div class="inner">
+		<h2 id="del-title">Einheit löschen?</h2>
+		<p>Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen.</p>
+		<button class="danger" disabled={saving} onclick={remove}>Ja, löschen</button>
+		<button onclick={() => (confirm = false)}>Abbrechen</button>
+	</div>
+</dialog>
+
+<style>
+	header { display: flex; align-items: center; gap: 12px; }
+	header h1 { font-size: 30px; }
+	.sub { margin: 2px 0 0; }
+	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
+	.errbox { margin-top: 20px; }
+	.grid { display: grid; gap: 14px; margin-top: 18px; }
+	label, .field { display: grid; gap: 6px; font-size: 15px; }
+	label input, label textarea { width: 100%; }
+	.err { color: light-dark(#b42318, #ff8a7a); font-size: 13px; }
+	[aria-invalid='true'] { border-color: light-dark(#b42318, #ff8a7a); border-width: 2px; }
+	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
+	.seg button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
+	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
+	.row2 b { font: 700 28px/1 var(--disp); }
+	.row2 small { font: 500 14px Inter, sans-serif; color: var(--mute); }
+	.shoulder input { accent-color: var(--acc); padding: 0; height: 44px; border: 0; background: transparent; }
+	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 26px 0 8px; display: flex; justify-content: space-between; }
+	.vol { text-transform: none; letter-spacing: 0; }
+	.ex { margin-top: 10px; display: grid; gap: 8px; }
+	.ex h3 { margin: 0 0 2px; font-size: 17px; }
+	.set { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
+	.set input { width: 100%; text-align: center; font-weight: 600; }
+	.no { font-size: 14px; color: var(--mute); }
+	.unit { font-size: 14px; color: var(--mute); }
+	.rm { width: 44px; padding: 0; background: transparent; color: var(--mute); }
+	.add { background: transparent; border-style: dashed; }
+	.addex { margin-top: 12px; }
+	.addex select { width: 100%; }
+	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+	.cardio .seg { grid-column: 1 / 3; }
+	.cardio select { width: 100%; }
+	.min { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); grid-column: 2 / 4; }
+	.min input { width: 100%; text-align: center; font-weight: 600; }
+	.none { margin: 4px 0; }
+	.danger-out { width: 100%; margin-top: 28px; color: light-dark(#b42318, #ff8a7a); background: transparent; }
+	.savebar {
+		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
+		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+		display: grid; gap: 8px;
+	}
+	.savebar button { min-height: 52px; font-size: 17px; }
+	.msg { margin: 0; font-size: 14px; color: light-dark(#b42318, #ff8a7a); }
+	.sheet { margin: auto 0 0; width: 100%; max-width: 100%; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--card); color: var(--ink); box-shadow: 0 -8px 30px rgb(0 0 0 / .3); }
+	.sheet::backdrop { background: rgb(0 0 0 / .45); }
+	@media (min-width: 700px) { .sheet { margin: auto; max-width: 480px; border-radius: 22px; } }
+	.inner { padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+	.inner h2 { font-size: 26px; }
+	.inner p { margin: 0 0 6px; }
+	.inner button { min-height: 52px; font-size: 17px; }
+	.danger { background: light-dark(#b42318, #e5484d); border: 0; color: #fff; }
+</style>

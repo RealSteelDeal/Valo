@@ -8,7 +8,7 @@ const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth
 // `db` aus einem früheren Aufruf übergeben, um ein zweites Gerät mit demselben Konto zu simulieren.
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
-	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], user: { ...user, phase_log: [] }, patches: [], push: [], ...structuredClone(preset) };
+	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], ...structuredClone(preset) };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
 	await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 	await page.route(/\/api\//, async (route) => {
@@ -23,8 +23,36 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (p === 'test') return route.fulfill({ json: { sent: 1 } });
 			return route.fulfill({ json: { ok: true } });
 		}
-		const c = /\/collections\/([a-z_]+)\/records/.exec(url)?.[1];
+		if (/\/api\/batch/.test(url)) {
+			if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
+			// Multipart mit @jsonPayload, wie es das SDK sendet
+			const raw = req.postData() || '';
+			const json = /name="@jsonPayload"\r\n\r\n([\s\S]*?)\r\n--/.exec(raw)?.[1] || '{}';
+			db.batches.push(JSON.parse(json).requests);
+			const out = [];
+			for (const r of JSON.parse(json).requests) {
+				const [, col, id] = /collections\/([a-z_]+)\/records(?:\/([^/?]+))?/.exec(r.url);
+				if (r.method === 'DELETE') db[col] = db[col].filter((x) => x.id !== id);
+				else if (r.method === 'PATCH') Object.assign(db[col].find((x) => x.id === id), r.body);
+				else db[col].push({ ...r.body, id: `${col}_new_${db[col].length}` });
+				out.push({ status: r.method === 'DELETE' ? 204 : 200, body: {} });
+			}
+			return route.fulfill({ json: out });
+		}
+		const [, c, rid] = /\/collections\/([a-z_]+)\/records(?:\/([^/?]+))?/.exec(url) || [];
 		if (!c) return route.fulfill({ status: 404, json: {} });
+		if (rid && c !== 'users' && db[c]) {
+			const i = db[c].findIndex((x) => x.id === rid);
+			if (i < 0) return route.fulfill({ status: 404, json: { message: 'Not found' } });
+			if (req.method() === 'DELETE') {
+				if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
+				const [gone] = db[c].splice(i, 1);
+				if (c === 'sessions') for (const k of ['set_logs', 'cardio_logs']) db[k] = db[k].filter((x) => x.session !== gone.id);
+				return route.fulfill({ status: 204 });
+			}
+			if (req.method() === 'PATCH') Object.assign(db[c][i], JSON.parse(req.postData()));
+			return route.fulfill({ json: db[c][i] });
+		}
 		if (c === 'users') {
 			if (req.method() === 'PATCH') {
 				if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });

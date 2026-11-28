@@ -21,15 +21,17 @@ web/src/lib/live.svelte.js   laufende Einheit ($state + localStorage), Zeiten ü
 web/src/lib/phase.js         Phasenwechsel am Konto (users.phase_log), lokal gecacht, offline nachgereicht
 web/src/lib/push.js          Gerät an-/abmelden, Pausen-/Timer-/Upload-Meldungen planen und stornieren (nur wenn dieses Gerät angemeldet ist)
 web/src/lib/notify.js        Einstellungen users.notify (Schalter, Trainingsplan), Standardwerte wie im Go-Backend
+web/src/lib/edit.js          Einheit nachträglich bearbeiten: Formularmodell, Prüfung, Änderungen als Batch (eine Transaktion), wartende Outbox-Einträge
 web/src/lib/stats.js         Auswertungen: Server-Daten + Outbox zusammenführen, Wochen-Soll/Ist, CSV
 web/src/lib/*Chart.svelte    Diagramme als Inline-SVG, ohne Bibliothek
 web/src/lib/ExerciseHelp.svelte  Bottom-Sheet mit Übungshilfe (Gerät, Ausführung, Schulter, Fehler, Alternativen)
 web/src/routes/+page.svelte  Login, Vorlagen, letzte Einheiten, Sync-Status
 web/src/routes/einheit/      Einheit erfassen (Übungskarten mit Stepper, „Jetzt“-Markierung, Hilfe); Kopfzeile verkleinert sich beim Scrollen, Uhr öffnet die Steuerung (Pause, Beenden, Verwerfen – je mit Sicherheitsfrage); Abschlussfragen erst nach „Training beenden“
+web/src/routes/einheiten/    Liste aller Einheiten (inkl. wartender); bearbeiten/ ändert oder löscht eine Einheit (?id= Server, ?pending= Outbox)
 web/src/routes/auswertung/   Woche (Soll/Ist), Verlauf pro Übung, Schulterwert, CSV-Export
 web/src/routes/einstellungen/ Benachrichtigungen (Aktivieren, Test, Schalter) und Trainingsplan
 web/src/service-worker.js    App-Shell-Cache, Anzeige von Push-Meldungen, Antippen öffnet die App
-web/tests/unit/              node:test (Vorlagen, Outbox, Auswertungen, Phase, Push) – liest Startdaten und Hilfetexte aus den Daten-Migrationen
+web/tests/unit/              node:test (Vorlagen, Outbox, Auswertungen, Phase, Push, Bearbeiten) – liest Startdaten und Hilfetexte aus den Daten-Migrationen
 web/tests/e2e/               Playwright gegen gemockte API (tests/helpers/mock-api.js)
 tools/import-artifact.mjs    Import des JSON-Exports aus dem alten claude.ai-Artefakt
 ```
@@ -38,7 +40,7 @@ tools/import-artifact.mjs    Import des JSON-Exports aus dem alten claude.ai-Art
 
 `users` (+ `phase_log` JSON: [{ phase, from: Montag YYYY-MM-DD }], + `notify` JSON: { tz, rest, reminder, upload, weekly, plan: [{ day 0–6, time HH:MM, kind kraft|ausdauer }] }) · `exercises` (key, name, kind kraft|cardio|schulter, hint, `help` JSON: geraet, ausfuehrung[], schulter, fehler[], alternativen[]) · `templates` (key, kind, `phases` JSON, `blocks` JSON) · `sessions` (user, template, kind, phase, started, duration_min, volume_kg, shoulder 0–10, note, prep_done, client_id) · `set_logs` (session, exercise, set_no, kg, reps, rpe) · `cardio_logs` (session, phase aufwaermen|ausdauer, device, minutes, distance_km, avg_hr) · `push_subscriptions` (user, endpoint, p256dh, auth, origin) · `push_jobs` (user, kind rest|timer|reminder|upload|weekly, ref, fire_at, title, body, url, sent, cancelled) · `push_keys` (VAPID, beim ersten Bedarf erzeugt; `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` in der Umgebung haben Vorrang). Die drei Push-Collections haben keine API-Regeln, Zugriff nur über `/api/push/*`.
 
-Übungen/Vorlagen ohne `user` sind global. Einheiten und ihre Kind-Datensätze sieht nur der Besitzer (API-Regeln in der Init-Migration). Vorlagen-Werte wie `"phase.sets"` oder `"phase.cardio_min*60"` löst `resolveValue` auf.
+Übungen/Vorlagen ohne `user` sind global. Einheiten und ihre Kind-Datensätze sieht nur der Besitzer (API-Regeln in der Init-Migration; Sätze/Cardio dürfen beim Ändern nur in eine eigene Einheit wechseln, `1796140900_child_update_rule.js`). Löschen einer Einheit löscht ihre Sätze und Cardio-Einträge mit (cascade). Die Batch-API ist eingeschaltet (`1796140800_enable_batch.js`, max. 100 Anfragen). Vorlagen-Werte wie `"phase.sets"` oder `"phase.cardio_min*60"` löst `resolveValue` auf.
 
 ## Regeln
 
@@ -60,6 +62,7 @@ tools/import-artifact.mjs    Import des JSON-Exports aus dem alten claude.ai-Art
 - Ziel: Gesundheit und Ausdauer zuerst, dazu Rücken (Ausgleich Bürojob), Brust, Arme.
 - Steigerungsvorschlag: Haben beim letzten Mal alle Sätze einer Übung die obere Wdh-Grenze erreicht, schlägt die Karte das schwerste Gewicht + 2,5 kg vor (`progressionHint` in `data.js`). Übernehmen setzt kg und Wdh auf die untere Grenze; nichts wird automatisch geändert.
 - Benachrichtigungen (nur installierte App, iOS ab 16.4): Pausen- und Timer-Ende, Trainingserinnerung laut Plan (Standard Mo 16:00 Kraft, Mi 08:00 Ausdauer, Fr 16:00 Kraft; nur wenn an dem Tag noch keine Einheit am Server ist), Upload-Hinweis 12 h nach Start (mind. 3 h nach dem Speichern), Wochenrückblick So 19:00. Jede Art einzeln abschaltbar. Pausen-/Timer-Meldungen werden nach 10 min Verspätung verworfen. Payload im Format Declarative Web Push (`web_push: 8030`), kein `app_badge` (Safari-Absturz).
+- Einheiten bearbeiten/löschen: Server-Einheiten nur mit Netz, alle Änderungen in einer Transaktion (Batch); Volumen und Ende werden neu berechnet, Sätze pro Übung neu nummeriert. Noch nicht hochgeladene Einheiten werden direkt in der Outbox geändert, aber nicht während eines Uploads (`changePending`). Löschen und Verlassen mit ungespeicherten Änderungen nur nach Nachfrage. Vorwerte („Letztes Mal“) richten sich nach dem Datum der Einheit, nicht nach dem Anlagezeitpunkt der Sätze.
 - Auswertung: Wochen-Soll fest 2 Krafttage und Zone 2 = 2 × `cardio_min` der Phase, die in der jeweiligen Woche galt. Ein Phasenwechsel (Startseite) gilt ab dem Montag der Woche, in der er eingestellt wird, und liegt am Benutzerkonto (alle Geräte gleich; vergangene Wochen behalten ihr Soll). Vor dem ersten Wechsel gilt Phase a. Mittwoch ist Bonus, nicht im Soll. WHO 150 min (Zone 2 + Aufwärmen) nur als neutraler Hinweis, ohne Ampel. Wartende Outbox-Einheiten zählen mit.
 
 ## Befehle
