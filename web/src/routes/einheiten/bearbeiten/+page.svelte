@@ -111,7 +111,7 @@
 				flush();
 			}
 			leaving = true;
-			goto('/einheiten?gespeichert');
+			goto('/einheiten/?gespeichert');
 		} catch (e) {
 			fail(e);
 		}
@@ -130,7 +130,7 @@
 			}
 			confirm = false;
 			leaving = true;
-			goto('/einheiten?geloescht');
+			goto('/einheiten/?geloescht');
 		} catch (e) {
 			confirm = false;
 			fail(e);
@@ -146,7 +146,7 @@
 
 <main>
 	<header>
-		<a class="back" href="/einheiten" aria-label="Zurück zur Liste">‹</a>
+		<a class="back" href="/einheiten/" aria-label="Zurück zur Liste">‹</a>
 		<div>
 			<h1>Einheit bearbeiten</h1>
 			{#if form}<p class="mute sub">{form.tplName}{mode === 'pending' ? ' · noch nicht hochgeladen' : ''}</p>{/if}

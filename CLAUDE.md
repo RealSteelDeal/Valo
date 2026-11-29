@@ -5,7 +5,7 @@ Private Web-App (PWA) von Lukas zum Erfassen und Auswerten seiner Einheiten im F
 ## Stack
 
 - **Backend:** PocketBase 0.40.6 (SQLite, Auth, REST, Admin unter `/_/`) als Go-Programm (`backend/main.go`, verhält sich wie das offizielle Binary inkl. JS-Migrationen), ergänzt um Web Push (`backend/push`, VAPID über `webpush-go`). Versionen in `backend/go.mod` gepinnt, Go-Version dort und im `Dockerfile`.
-- **Frontend:** SvelteKit 2 + Svelte 5 (Runes), `adapter-static`, `ssr = false`, `prerender = true`. PocketBase liefert den Build aus `pb_public` aus.
+- **Frontend:** SvelteKit 2 + Svelte 5 (Runes), `adapter-static`, `ssr = false`, `prerender = true`. PocketBase liefert den Build aus `pb_public` aus; für unbekannte Pfade kommt die Start-`index.html` (SPA-Fallback). Deshalb `paths.relative = false` (absolute `/_app`-Pfade), sonst bleiben verschachtelte Routen wie `/einheiten/bearbeiten` beim direkten Aufruf leer. Die Vite-Vorschau der E2E-Tests verhält sich anders und deckt das nicht ab; der CI-Smoke-Test prüft es im Container.
 - **Ein Container**, Image `ghcr.io/realsteeldeal/trainingslog`, auf dem Hostinger-VPS hinter Caddy (Netzwerk `web`).
 
 ## Struktur

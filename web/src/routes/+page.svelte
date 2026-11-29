@@ -153,7 +153,7 @@
 						</li>
 					{/each}
 				</ul>
-				<a class="btn all" href="/einheiten">Alle Einheiten</a>
+				<a class="btn all" href="/einheiten/">Alle Einheiten</a>
 			{:else}
 				<p class="mute">Noch keine Einheit hochgeladen.</p>
 			{/if}
