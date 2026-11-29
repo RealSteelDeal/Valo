@@ -4,12 +4,14 @@
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog } from '$lib/data';
 	import { readOutbox, onOutbox } from '$lib/outbox';
+	import { loadSessionStats, pendingStats, summaryParts } from '$lib/metrics';
 
 	let catalog = $state(cachedCatalog());
 	let server = $state(null);
 	let offline = $state(false);
 	let outbox = $state(readOutbox());
 	let notice = $state('');
+	let stats = $state({});
 
 	const tplName = (s) => catalog.templates.find((t) => t.id === s.template)?.name || (s.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
 
@@ -21,7 +23,8 @@
 				started: new Date(s.started.replace(' ', 'T')),
 				name: tplName(s),
 				duration: s.duration_min,
-				volume: s.volume_kg,
+				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2 }),
+				rpe: s.rpe,
 				shoulder: s.shoulder,
 				pending: false
 			})),
@@ -30,7 +33,8 @@
 				started: new Date(o.session.started),
 				name: catalog.templates.find((t) => t.key === o.tplKey)?.name || o.tplKey,
 				duration: o.session.duration_min,
-				volume: o.session.volume_kg,
+				line: summaryParts({ kind: o.session.kind, ...pendingStats(o), setsPlanned: o.session.sets_planned }),
+				rpe: o.session.rpe,
 				shoulder: o.session.shoulder,
 				pending: true
 			}))
@@ -53,8 +57,9 @@
 		notice = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : '';
 		loadCatalog().then((c) => (catalog = c));
 		pb.collection('sessions')
-			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,volume_kg,shoulder,client_id' })
-			.then((list) => (server = list))
+			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id' })
+			.then((list) => { server = list; return loadSessionStats(list.map((x) => x.id)); })
+			.then((st) => st && (stats = st))
 			.catch(() => { offline = true; server = []; });
 		return onOutbox((items) => (outbox = items));
 	});
@@ -84,7 +89,8 @@
 								<span class="when"><b>{fmtDay(r.started)}</b><small>{fmtTime(r.started)}</small></span>
 								<span class="what">
 									<b>{r.name}</b>
-									<small>{r.duration} min{r.volume ? ` · ${Math.round(r.volume).toLocaleString('de-AT')} kg` : ''} · Schulter {r.shoulder}</small>
+									<small>{[`${r.duration} min`, ...r.line].join(' · ')}</small>
+									<small>{r.rpe ? `Anstrengung ${r.rpe} · ` : ''}Schulter {r.shoulder}</small>
 									{#if r.pending}<small class="pend">○ noch nicht hochgeladen</small>{/if}
 								</span>
 								<span class="chev" aria-hidden="true">›</span>

@@ -6,6 +6,7 @@
 	import { readOutbox, onOutbox, flush } from '$lib/outbox';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck } from '$lib/push';
+	import { loadSessionStats, summaryParts } from '$lib/metrics';
 	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase, syncPhaseLog } from '$lib/phase';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
@@ -14,6 +15,7 @@
 	let error = $state('');
 	let catalog = $state(cachedCatalog());
 	let recent = $state([]);
+	let recentStats = $state({});
 	let outbox = $state(readOutbox());
 	let online = $state(true);
 	let phaseLog = $state(cachedPhaseLog());
@@ -27,6 +29,7 @@
 		loadLastValues();
 		try {
 			recent = (await pb.collection('sessions').getList(1, 10, { sort: '-started' })).items;
+			loadSessionStats(recent.map((x) => x.id)).then((st) => (recentStats = st));
 		} catch { /* offline */ }
 		flush();
 		syncPhaseLog();
@@ -146,8 +149,8 @@
 						<li>
 							<a href="/einheiten/bearbeiten?id={encodeURIComponent(s.id)}" aria-label="Einheit vom {fmtDate(s.started)} bearbeiten">
 								<b>{fmtDate(s.started)}</b>
-								<span>{s.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} · {s.duration_min} min{s.volume_kg ? ` · ${Math.round(s.volume_kg).toLocaleString('de-AT')} kg` : ''}</span>
-								<span class="sh">Schulter {s.shoulder}</span>
+								<span>{[s.kind === 'kraft' ? 'Kraft' : 'Ausdauer', `${s.duration_min} min`, ...summaryParts({ kind: s.kind, sets: recentStats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: recentStats[s.id]?.zone2 })].join(' · ')}</span>
+								<span class="sh">{s.rpe ? `Anstrengung ${s.rpe} · ` : ''}Schulter {s.shoulder}</span>
 								<span class="chev" aria-hidden="true">›</span>
 							</a>
 						</li>

@@ -119,6 +119,11 @@
 							<span class="mute">WHO-Richtwert {WHO_MINUTES} min</span>
 						</div>
 						<div class="kpi">
+							<span class="k">Trainingslast</span>
+							<span class="v">{now.load ? fmtNum(now.load, 0) : '–'}</span>
+							<span class="mute">{now.rated ? `Ø Anstrengung ${fmtNum(now.rpeAvg)} × Minuten` : 'Anstrengung im Abschluss angeben'}</span>
+						</div>
+						<div class="kpi">
 							<span class="k">Ausdauertag</span>
 							<span class="v">{now.bonus ? '✓' : '–'}</span>
 							<span class="mute">Bonus, nicht im Soll</span>
@@ -135,11 +140,23 @@
 					</p>
 				</section>
 
+				{#if weeks.some((k) => k.load)}
+					<section>
+						<h3>Trainingslast pro Woche</h3>
+						<LineChart
+							points={weeks.map((k) => ({ date: k.start, value: k.load, pending: k.pending }))}
+							label="Trainingslast der letzten {weeks.length} Wochen"
+							fmt={(v) => fmtNum(v, 0)}
+						/>
+						<p class="mute small">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Einheiten ohne Angabe zählen nicht.</p>
+					</section>
+				{/if}
+
 				<section>
 					<h3>Wochen im Detail</h3>
 					<div class="tablewrap">
 						<table>
-							<thead><tr><th>KW</th><th>Kraft</th><th>Bonus</th><th>Zone 2</th><th>Aufw.</th><th>Summe</th></tr></thead>
+							<thead><tr><th>KW</th><th>Kraft</th><th>Bonus</th><th>Zone 2</th><th>Aufw.</th><th>Summe</th><th>Last</th></tr></thead>
 							<tbody>
 								{#each [...weeks].reverse() as k (k.key)}
 									<tr class:pending={k.pending}>
@@ -149,6 +166,7 @@
 										<td>{fmtNum(k.zone2, 0)}/{k.soll}</td>
 										<td>{fmtNum(k.warm, 0)}</td>
 										<td>{fmtNum(k.total, 0)}</td>
+										<td>{k.load ? fmtNum(k.load, 0) : '–'}</td>
 									</tr>
 								{/each}
 							</tbody>

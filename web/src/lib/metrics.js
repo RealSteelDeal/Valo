@@ -1,0 +1,45 @@
+import { pb } from './pb.js';
+
+// Kennzahlen einer Einheit: erledigte/geplante Sätze, Zone-2-Minuten, Anstrengung
+// (Session-RPE nach Foster 2001) und Trainingslast = Anstrengung × Dauer in Minuten.
+
+export const RPE_ANCHORS = { 1: 'sehr, sehr leicht', 2: 'leicht', 3: 'moderat', 4: 'etwas schwer', 5: 'schwer', 7: 'sehr schwer', 10: 'maximal' };
+
+/** Beschreibung zum Wert; Zwischenwerte (6, 8, 9) bekommen den nächstniedrigeren Anker. */
+export function rpeLabel(v) {
+	if (!(v >= 1 && v <= 10)) return '';
+	for (let k = v; k >= 1; k--) if (RPE_ANCHORS[k]) return RPE_ANCHORS[k];
+	return '';
+}
+
+export const sessionLoad = (rpe, minutes) => (rpe >= 1 && minutes > 0 ? Math.round(rpe * minutes) : 0);
+
+/** Sätze und Zone-2-Minuten je Einheit (Server). Ohne Netz: leeres Ergebnis. */
+export async function loadSessionStats(ids) {
+	const out = Object.fromEntries(ids.map((id) => [id, { sets: 0, zone2: 0 }]));
+	if (!ids.length) return out;
+	const filter = ids.length <= 30 ? ids.map((id) => pb.filter('session = {:id}', { id })).join(' || ') : '';
+	try {
+		const [sets, cardio] = await Promise.all([
+			pb.collection('set_logs').getFullList({ filter, fields: 'session' }),
+			pb.collection('cardio_logs').getFullList({ filter, fields: 'session,phase,minutes' })
+		]);
+		for (const s of sets) if (out[s.session]) out[s.session].sets++;
+		for (const c of cardio) if (out[c.session] && c.phase === 'ausdauer') out[c.session].zone2 += Number(c.minutes) || 0;
+	} catch { /* offline: Zeile zeigt nur, was an der Einheit selbst hängt */ }
+	return out;
+}
+
+/** Kennzahlen eines wartenden Outbox-Eintrags. */
+export const pendingStats = (o) => ({
+	sets: o.sets.length,
+	zone2: o.cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0)
+});
+
+/** Kurzzeile für Listen, z. B. „Sätze 14/14 · Zone 2 28 min“. */
+export function summaryParts({ kind, sets, setsPlanned, zone2 }) {
+	const parts = [];
+	if (kind === 'kraft' || sets) parts.push(`Sätze ${sets}${setsPlanned ? `/${setsPlanned}` : ''}`);
+	if (zone2) parts.push(`Zone 2 ${Math.round(zone2)} min`);
+	return parts;
+}

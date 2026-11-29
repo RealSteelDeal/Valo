@@ -7,6 +7,7 @@
 	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf } from '$lib/edit';
 	import { cancelPush, scheduleUploadCheck, uploadRef } from '$lib/push';
 	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
+	import { rpeLabel } from '$lib/metrics';
 
 	const deviceOptions = (current) => [['', '–'], ...ACTIVITIES.map((a) => [a.key, a.label]), ...(current && !ACTIVITIES.some((a) => a.key === current) ? [[current, activityLabel(current)]] : [])];
 
@@ -182,6 +183,14 @@
 				<span class="row2"><span>Schulter</span><b>{form.shoulder}<small>{' / 10'}</small></b></span>
 				<input type="range" min="0" max="10" step="1" bind:value={form.shoulder} />
 			</label>
+			<div class="field">
+				<span class="row2"><span>Anstrengung</span><b class="rv">{form.rpe ? `${form.rpe} · ${rpeLabel(form.rpe)}` : '–'}</b></span>
+				<div class="rpegrid" role="radiogroup" aria-label="Anstrengung">
+					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
+						<button role="radio" aria-checked={form.rpe === v} aria-pressed={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{v}</button>
+					{/each}
+				</div>
+			</div>
 			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={form.note}></textarea></label>
 		</section>
 
@@ -272,6 +281,10 @@
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
 	.row2 b { font: 700 28px/1 var(--disp); }
 	.row2 small { font: 500 14px Inter, sans-serif; color: var(--mute); }
+	.rv { font: 600 15px Inter, sans-serif !important; }
+	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
+	.rpegrid button[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.shoulder input { accent-color: var(--acc); padding: 0; height: 44px; border: 0; background: transparent; }
 	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 26px 0 8px; display: flex; justify-content: space-between; }
 	.vol { text-transform: none; letter-spacing: 0; }
