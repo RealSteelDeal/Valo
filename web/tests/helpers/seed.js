@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const dir = new URL('../../../backend/pb_migrations/', import.meta.url);
-const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js'];
+const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js'];
 
 export function loadSeed() {
 	const out = { exercises: [], templates: [] };
@@ -13,17 +13,17 @@ export function loadSeed() {
 		set(k, v) { this.d[k] = v; }
 	}
 	const app = {
-		findCollectionByNameOrId: (n) => ({ name: n, fields: { add() {}, removeByName() {} } }),
+		findCollectionByNameOrId: (n) => ({ name: n, fields: { add() {}, removeByName() {}, getByName: () => ({}) } }),
 		findFirstRecordByData: (c, k, v) => {
 			const row = out[c].find((r) => r[k] === v);
 			if (!row) throw new Error('not found');
-			return { set: (f, val) => (row[f] = val) };
+			return { set: (f, val) => (row[f] = val), getString: (f) => (typeof row[f] === 'object' ? JSON.stringify(row[f]) : String(row[f] ?? '')) };
 		},
 		save: (r) => { if (r instanceof Record) out[r.c].push({ id: `${r.c}_${out[r.c].length}`, ...r.d }); }
 	};
 	for (const f of FILES) {
 		let up;
-		new Function('migrate', 'Record', 'JSONField', readFileSync(fileURLToPath(new URL(f, dir)), 'utf8'))((u) => (up = u), Record, class {});
+		new Function('migrate', 'Record', 'JSONField', 'NumberField', readFileSync(fileURLToPath(new URL(f, dir)), 'utf8'))((u) => (up = u), Record, class {}, class {});
 		up(app);
 	}
 	return out;

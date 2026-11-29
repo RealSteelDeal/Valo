@@ -55,7 +55,7 @@ test('Änderungen: Einheit, Satz ändern/löschen/neu, neu nummeriert, Cardio, V
 		{ col: 'set_logs', op: 'update', id: 'l2', data: { set_no: 1, kg: 62.5, reps: 14 } },
 		{ col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('lz'), set_no: 2, kg: 35, reps: 13 } },
 		{ col: 'cardio_logs', op: 'delete', id: 'c1' },
-		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { phase: 'ausdauer', device: 'rad', minutes: 30 } }
+		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { phase: 'ausdauer', device: 'rad', minutes: 30, speed_kmh: 0, incline_pct: 0, watts: 0, avg_hr: 0 } }
 	]);
 });
 
@@ -106,4 +106,19 @@ test('Wartender Eintrag: bearbeiten, löschen, nicht während des Uploads', () =
 	localStorage.setItem('tl-outbox', JSON.stringify(items));
 	changePending('c-1', null);
 	assert.deepEqual(readOutbox(), []);
+});
+
+test('Cardio-Details: Aktivität wechseln entfernt unpassende Angaben, Puls bleibt', () => {
+	const srv = structuredClone(server);
+	srv.cardio[1] = { id: 'c2', phase: 'ausdauer', device: 'rad', minutes: 28, watts: 110, avg_hr: 128 };
+	const orig = serverToForm(srv, catalog);
+	assert.deepEqual([orig.cardio[1].watts, orig.cardio[1].avg_hr, orig.cardio[1].speed_kmh], ['110', '128', '']);
+	assert.deepEqual(buildChanges('s1', orig, structuredClone(orig), exIdByKey), []);
+	const f = structuredClone(orig);
+	f.cardio[1].device = 'laufband_gehen';
+	f.cardio[1].speed_kmh = '5,5';
+	f.cardio[1].incline_pct = '8';
+	assert.deepEqual(buildChanges('s1', orig, f, exIdByKey), [
+		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { phase: 'ausdauer', device: 'laufband_gehen', minutes: 28, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 128 } }
+	]);
 });

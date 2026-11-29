@@ -1,0 +1,110 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, endTraining } from '../helpers/mock-api.js';
+import { loadSeed } from '../helpers/seed.js';
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const seed = loadSeed();
+const exId = (key) => seed.exercises.find((e) => e.key === key).id;
+const card = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
+
+async function startKraft(page, opts) {
+	const db = await mockApi(page, opts);
+	await login(page);
+	await page.locator('.tpl').first().locator('button.primary').click();
+	return db;
+}
+
+test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur ohne Sätze', async ({ page }) => {
+	const db = await startKraft(page);
+	await card(page, 'Beinpresse').getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Gerät besetzt?' });
+	await expect(sheet.locator('.option')).toHaveCount(2);
+	await expect(sheet).toContainText('Goblet-Squat mit Kurzhantel');
+	await expect(sheet).toContainText('Beinstrecker an der Maschine');
+	await expect(sheet).toContainText('Letztes Mal: noch nie gemacht');
+	await sheet.getByRole('button', { name: /Goblet-Squat/ }).click();
+
+	const gs = card(page, 'Goblet-Squat');
+	await expect(gs.locator('.swapped')).toHaveText('⇄ statt Beinpresse');
+	await expect(gs.locator('.plan')).toContainText('dann direkt Latzug');
+	await page.reload();
+	await expect(card(page, 'Goblet-Squat')).toBeVisible();
+
+	await gs.getByRole('button', { name: 'Alternative für Goblet-Squat mit Kurzhantel' }).click();
+	await expect(sheet.getByRole('button', { name: /Zurück zu Beinpresse/ })).toBeVisible();
+	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+
+	await page.fill('[aria-label="Gewicht Goblet-Squat mit Kurzhantel"]', '16');
+	await gs.locator('[aria-label="Satz 1"]').click();
+	await expect(gs.getByRole('button', { name: /Alternative für/ })).toHaveCount(0);
+
+	await endTraining(page);
+	await page.click('text=Einheit speichern');
+	await expect.poll(() => db.set_logs.length).toBe(1);
+	expect(db.set_logs[0]).toMatchObject({ exercise: exId('gs'), set_no: 1, kg: 16, reps: 15 });
+});
+
+test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegengewicht vor', async ({ page }) => {
+	const db = await mockApi(page);
+	for (const n of [2, 1]) db.set_logs.push({ id: `k${n}`, session: 's_alt', set_no: n, kg: 30, reps: 15, expand: { exercise: { key: 'kz' }, session: { id: 's_alt' } } });
+	await login(page);
+	await page.locator('.tpl').first().locator('button.primary').click();
+	await card(page, 'Latzug').getByRole('button', { name: /Hilfe zu Latzug/ }).click();
+	await expect(page.getByRole('dialog', { name: /Latzug/ })).toContainText('Unterstützte Klimmzüge, neutraler Griff');
+	await page.keyboard.press('Escape');
+	await card(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();
+	await expect(page.getByRole('dialog', { name: 'Gerät besetzt?' })).toContainText('Letztes Mal: 30 kg × 15 · 30 kg × 15');
+	await page.getByRole('button', { name: /Unterstützte Klimmzüge/ }).click();
+	await expect(card(page, 'Unterstützte Klimmzüge').locator('.prog-hint')).toContainText('↑ Weniger Unterstützung: 27,5 kg');
+});
+
+test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async ({ page }) => {
+	const db = await startKraft(page);
+	await endTraining(page);
+	const z2 = page.getByRole('radiogroup', { name: 'Aktivität Zone 2' });
+	await expect(page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' })).toBeVisible();
+	await z2.getByRole('radio', { name: 'Laufband gehen' }).click();
+	await page.getByLabel('km/h Zone 2').fill('5,5');
+	await page.getByLabel('Steigung % Zone 2').fill('8');
+	await page.getByLabel('Ø Puls Zone 2').fill('125');
+	await page.getByLabel('Ausdauer-Minuten').fill('30');
+	await page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' }).getByRole('radio', { name: 'Rad' }).click();
+	await expect(page.getByLabel('Watt Aufwärmen')).toBeVisible();
+	await page.getByLabel('Aufwärm-Minuten').fill('10');
+	await z2.getByRole('radio', { name: 'Rudern' }).click();
+	await expect(page.getByText(/Rudern nur, wenn die Schulter/)).toBeVisible();
+	await expect(page.getByLabel('km/h Zone 2')).toHaveCount(0);
+	await z2.getByRole('radio', { name: 'Laufband gehen' }).click();
+	await page.click('text=Einheit speichern');
+	await expect.poll(() => db.cardio_logs.length).toBe(2);
+	expect(db.cardio_logs).toEqual([
+		expect.objectContaining({ phase: 'aufwaermen', device: 'rad', minutes: 10 }),
+		expect.objectContaining({ phase: 'ausdauer', device: 'laufband_gehen', minutes: 30, speed_kmh: 5.5, incline_pct: 8, avg_hr: 125 })
+	]);
+
+	await page.locator('.tpl').nth(1).locator('button.primary').click();
+	await endTraining(page);
+	await expect(page.getByRole('radiogroup', { name: 'Aktivität Zone 2' }).getByRole('radio', { name: 'Laufband gehen' })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' }).getByRole('radio', { name: 'Rad' })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ page }) => {
+	const gk = seed.templates.find((t) => t.key === 'gk');
+	const db = await mockApi(page, { preset: {
+		sessions: [{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-11-23T16:05:00.000Z', duration_min: 60, shoulder: 1, client_id: 'c1' }],
+		set_logs: [],
+		cardio_logs: [{ id: 'c1', session: 's1', phase: 'ausdauer', device: 'rad', minutes: 28, watts: 110 }]
+	} });
+	await login(page);
+	await page.goto('/einheiten/bearbeiten?id=s1');
+	await expect(page.getByLabel('Aktivität Eintrag 1')).toHaveValue('rad');
+	await expect(page.getByLabel('Watt Eintrag 1')).toHaveValue('110');
+	await page.getByLabel('Aktivität Eintrag 1').selectOption('laufband_laufen');
+	await page.getByLabel('km/h Eintrag 1').fill('8,5');
+	await page.getByLabel('Ø Puls Eintrag 1').fill('140');
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/gespeichert/);
+	expect(db.batches[0][0].body).toEqual({ phase: 'ausdauer', device: 'laufband_laufen', minutes: 28, speed_kmh: 8.5, incline_pct: 0, watts: 0, avg_hr: 140 });
+});

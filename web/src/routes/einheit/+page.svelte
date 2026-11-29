@@ -6,6 +6,7 @@
 	import { live, persist, discardSession, elapsedSec, timerLeft } from '$lib/live.svelte.js';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef } from '$lib/push';
+	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT } from '$lib/cardio';
 
 	const catalog = cachedCatalog();
 	const last = cachedLastValues();
@@ -15,23 +16,34 @@
 	let menuDlg = $state();
 	let saving = $state(false);
 	let helpEx = $state(null);
+	let swapFor = $state(null);
+	let swapDlg = $state();
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
 
 	const s = $derived(live.s);
 	const tpl = $derived(s ? catalog.templates.find((t) => t.key === s.tplKey) : null);
 	const plan = $derived(tpl ? resolveTemplate(tpl, s.phaseKey, catalog.exercises) : null);
-	const items = $derived(plan ? plan.blocks.flatMap((b) => b.items) : []);
+	// Getauschte Übungen (s.swaps: Item-ID → Übungs-Key) ersetzen Key, Name und Hinweis; Sätze hängen an der Item-ID.
+	function applySwap(it) {
+		const alternatives = exByKey[it.key]?.alternatives || [];
+		const alt = s?.swaps?.[it.id] && exByKey[s.swaps[it.id]];
+		if (!alt) return { ...it, alternatives };
+		return { ...it, key: alt.key, name: alt.name, hint: alt.hint || '', alternatives, swappedFrom: { key: it.key, name: it.name } };
+	}
+	const blocks = $derived(plan ? plan.blocks.map((b) => ({ ...b, items: b.items.map(applySwap) })) : []);
+	const items = $derived(blocks.flatMap((b) => b.items));
 
 	const fmt = (sec) => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 	const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 	// Eingabefelder einmalig beim Laden vorbelegen (nicht während des Renderns).
+	function ensureInput(key, reps) {
+		if (s.inputs[key]) return;
+		const L = last[key];
+		s.inputs[key] = { kg: L?.length ? String(L[L.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
+	}
 	function initInputs() {
-		for (const it of items) {
-			if (it.type !== 'sets' || s.inputs[it.key]) continue;
-			const L = last[it.key];
-			s.inputs[it.key] = { kg: L?.length ? String(L[L.length - 1].kg) : '', reps: String(defaultReps(it.reps) || '') };
-		}
+		for (const it of items) if (it.type === 'sets') ensureInput(it.key, it.reps);
 	}
 	if (s && plan) initInputs();
 	const input = (it) => s.inputs[it.key] || { kg: '', reps: '' };
@@ -49,7 +61,7 @@
 	};
 	const STEP = { kg: 2.5, reps: 1 };
 	const fmtKg = (v) => String(v).replace('.', ',');
-	const hintFor = (it) => (it.type === 'sets' ? progressionHint(last[it.key], it.reps) : null);
+	const hintFor = (it) => (it.type === 'sets' ? progressionHint(last[it.key], it.reps, { assisted: !!exByKey[it.key]?.help?.assisted }) : null);
 	function applyHint(it, h) {
 		s.inputs[it.key].kg = String(h.kg);
 		s.inputs[it.key].reps = String(h.reps);
@@ -86,6 +98,50 @@
 		return open.find((x) => x.block === it.block && x.group && x.group === it.group) || open.find((x) => items.indexOf(x) > items.indexOf(it)) || open[0] || null;
 	}
 
+	$effect(() => {
+		if (!swapDlg) return;
+		if (swapFor && !swapDlg.open) swapDlg.showModal();
+		else if (!swapFor && swapDlg.open) swapDlg.close();
+	});
+
+	/** key = Alternative oder (null) zurück zur Übung aus dem Plan. Nur ohne erfasste Sätze. */
+	function swap(it, key) {
+		if (setsOf(it).length) return;
+		if (!s.swaps) s.swaps = {};
+		if (key && key !== (it.swappedFrom?.key ?? it.key)) {
+			s.swaps[it.id] = key;
+			ensureInput(key, it.reps);
+		} else {
+			delete s.swaps[it.id];
+			ensureInput(it.swappedFrom?.key ?? it.key, it.reps);
+		}
+		persist();
+		swapFor = null;
+	}
+	const swapOptions = (it) => {
+		const base = it.swappedFrom?.key ?? it.key;
+		return [base, ...it.alternatives].filter((k) => k !== it.key && exByKey[k]).map((k) => exByKey[k]);
+	};
+	const lastText = (key) => (last[key]?.length ? last[key].map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ') : 'noch nie gemacht');
+
+	// Cardio-Teile im Abschluss: Aktivität, Minuten (leer = gemessen), optionale Details.
+	const CARDIO_LAST = 'tl-cardio-last';
+	const PARTS = [['warm', 'aufwaermen', 'Aufwärmen'], ['cardio', 'ausdauer', 'Zone 2']];
+	function initParts() {
+		if (s.fin.parts) return;
+		let lastDev = {};
+		try { lastDev = JSON.parse(localStorage.getItem(CARDIO_LAST)) || {}; } catch { /* leer */ }
+		const parts = {};
+		for (const [id] of PARTS) parts[id] = { device: (id === 'cardio' && s.fin.device) || lastDev[id] || '', minutes: id === 'cardio' ? s.fin.cardio ?? '' : '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' };
+		s.fin.parts = parts;
+	}
+	const partAuto = (id) => (id === 'warm' ? warmAuto : cardioAuto);
+	const hasBlock = (id) => !!plan?.blocks.some((b) => b.id === id);
+	function pick(id, device) {
+		s.fin.parts[id].device = s.fin.parts[id].device === device ? '' : device;
+		persist();
+	}
+
 	function clearRest() {
 		s.rest = null;
 		persist();
@@ -98,6 +154,7 @@
 		for (const t of Object.values(s.timers)) if (t.since) { t.left = timerLeft(t, Date.now()); t.since = null; }
 		s.rest = null;
 		s.ended = new Date().toISOString();
+		initParts();
 		persist();
 		menu = null;
 		scrollTo({ top: 0 });
@@ -180,10 +237,17 @@
 		saving = true;
 		const sets = items.filter((it) => it.type === 'sets').flatMap((it) => setsOf(it).map((x, i) => ({ key: it.key, set_no: i + 1, kg: x.kg, reps: x.reps })));
 		const volume = sets.reduce((a, x) => a + x.kg * x.reps, 0);
-		const cardioMin = s.fin.cardio !== '' ? num(s.fin.cardio) : cardioAuto;
+		initParts();
 		const cardio = [];
-		if (warmAuto > 0) cardio.push({ phase: 'aufwaermen', minutes: warmAuto });
-		if (cardioMin > 0) cardio.push({ phase: 'ausdauer', device: s.fin.device, minutes: cardioMin });
+		const lastDev = {};
+		for (const [id, phase] of PARTS) {
+			const p = s.fin.parts[id];
+			const minutes = p.minutes !== '' && p.minutes != null ? num(p.minutes) : partAuto(id);
+			if (!(minutes > 0)) continue;
+			cardio.push({ phase, device: p.device, minutes, ...cardioDetails(p.device, p) });
+			if (p.device) lastDev[id] = p.device;
+		}
+		try { localStorage.setItem(CARDIO_LAST, JSON.stringify(lastDev)); } catch { /* voll */ }
 		const clientId = s.startedAt.replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
 		enqueue({
 			client_id: clientId,
@@ -211,6 +275,7 @@
 
 	onMount(() => {
 		if (!live.s || !tpl) { goto('/'); return; }
+		if (s.ended) initParts();
 		const iv = setInterval(() => {
 			now = Date.now();
 			if (s?.rest && now >= s.rest.until) { s.rest = null; persist(); try { navigator.vibrate?.(300); } catch {} }
@@ -247,7 +312,7 @@
 
 	<main>
 		{#if !s.ended}
-		{#each plan.blocks as b (b.id)}
+		{#each blocks as b (b.id)}
 			<section class="block">
 				<h2>{b.name} <em>{b.minutes} min</em></h2>
 				{#if b.hint}<p class="bhint">{b.hint}</p>{/if}
@@ -260,11 +325,15 @@
 							<div class="ttl2">
 								{#if isNow(it)}<span class="badge">Jetzt</span>{/if}
 								<h3>{it.name}</h3>
+								{#if it.swappedFrom}<p class="swapped">⇄ statt {it.swappedFrom.name}</p>{/if}
 								{#if it.type === 'sets'}
 									<p class="plan">{it.sets} × {it.reps} Wdh{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {it.rest} s Pause{/if}</p>
 								{/if}
 							</div>
-							<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => (helpEx = ex || { name: it.name, hint: it.hint })}>i</button>
+							<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => (helpEx = ex ? { ...ex, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint })}>i</button>
+							{#if it.type === 'sets' && it.alternatives.length && !setsOf(it).length}
+								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => (swapFor = it)}>⇄</button>
+							{/if}
 							{#if it.type === 'check'}
 								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}>✓</button>
 							{/if}
@@ -278,7 +347,7 @@
 							{#if h}
 								{@const taken = s.inputs[it.key]?.kg !== '' && Number(String(s.inputs[it.key].kg).replace(',', '.')) >= h.kg}
 								<div class="prog-hint" class:taken>
-									<span><b>↑ Steigern auf {fmtKg(h.kg)} kg</b><small>Letztes Mal alle Sätze mit {h.top} Wdh geschafft</small></span>
+									<span><b>{h.assisted ? `↑ Weniger Unterstützung: ${fmtKg(h.kg)} kg` : `↑ Steigern auf ${fmtKg(h.kg)} kg`}</b><small>Letztes Mal alle Sätze mit {h.top} Wdh geschafft</small></span>
 									{#if taken}
 										<span class="ok-mark">✓ übernommen</span>
 									{:else}
@@ -343,14 +412,29 @@
 				<input type="range" min="0" max="10" step="1" bind:value={s.fin.shoulder} onchange={persist} />
 				<span class="scale"><span>0 keine Beschwerden</span><span>10 stark</span></span>
 			</label>
-			<div class="two">
-				<label>Ausdauer-Minuten <input type="number" inputmode="numeric" min="0" max="300" placeholder={String(cardioAuto)} bind:value={s.fin.cardio} onchange={persist} /></label>
-				<label>Gerät
-					<select bind:value={s.fin.device} onchange={persist}>
-						<option value="">–</option><option value="crosstrainer">Crosstrainer</option><option value="rad">Rad</option><option value="laufband">Laufband</option><option value="gemischt">Gemischt</option>
-					</select>
-				</label>
-			</div>
+			{#if s.fin.parts}
+				{#each PARTS as [id, , label] (id)}
+					{#if hasBlock(id)}
+						{@const p = s.fin.parts[id]}
+						<fieldset class="part">
+							<legend>{label} <span class="mute">· {partAuto(id)} min gemessen</span></legend>
+							<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
+								{#each ACTIVITIES as a (a.key)}
+									<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}>{a.label}</button>
+								{/each}
+							</div>
+							{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
+							<div class="nums">
+								<label>Minuten <input inputmode="decimal" placeholder={String(partAuto(id))} bind:value={p.minutes} onchange={persist} aria-label={id === 'cardio' ? 'Ausdauer-Minuten' : 'Aufwärm-Minuten'} /></label>
+								{#each activityFields(p.device) as f (f)}
+									<label>{DETAIL_LABELS[f]} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{DETAIL_LABELS[f]} {label}" /></label>
+								{/each}
+								<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="optional" /></label>
+							</div>
+						</fieldset>
+					{/if}
+				{/each}
+			{/if}
 			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z. B. Brustpresse links leichtes Ziehen"></textarea></label>
 			<button class="primary save" disabled={saving} onclick={finish}>Einheit speichern</button>
 			<button class="discard" onclick={resumeTraining}>Zurück zum Training</button>
@@ -365,6 +449,25 @@
 	</div>
 
 	<ExerciseHelp ex={helpEx} onclose={() => (helpEx = null)} />
+
+	<dialog bind:this={swapDlg} class="sheet swapsheet" aria-labelledby="swap-title" onclose={() => (swapFor = null)} onclick={(e) => e.target === swapDlg && swapDlg.close()}>
+		{#if swapFor}
+			<div class="inner">
+				<div class="grip" aria-hidden="true"></div>
+				<h2 id="swap-title">Gerät besetzt?</h2>
+				<p class="mute">Statt <b>{swapFor.name}</b> – gleiches Trainingsziel, anderes Gerät. Jede Übung hat ihren eigenen Verlauf.</p>
+				{#each swapOptions(swapFor) as o (o.key)}
+					{@const isBase = o.key === (swapFor.swappedFrom?.key ?? swapFor.key)}
+					<button class="option" onclick={() => swap(swapFor, isBase ? null : o.key)}>
+						<b>{isBase ? `Zurück zu ${o.name}` : o.name}</b>
+						{#if o.hint}<small>{o.hint}</small>{/if}
+						<small class="lastline">Letztes Mal: {lastText(o.key)}</small>
+					</button>
+				{/each}
+				<button onclick={() => (swapFor = null)}>Abbrechen</button>
+			</div>
+		{/if}
+	</dialog>
 
 	<dialog bind:this={menuDlg} class="sheet ctlsheet" aria-labelledby="ctl-title" onclose={() => (menu = null)} onclick={(e) => e.target === menuDlg && menuDlg.close()}>
 		<div class="inner">
@@ -449,6 +552,22 @@
 		background: transparent; border: 2px solid var(--line); color: var(--sup);
 	}
 	.hint { margin: 10px 0 0; font-size: 14px; color: var(--mute); }
+	.swapbtn { font: 700 20px Inter, sans-serif; color: var(--ink); }
+	.swapped { margin: 2px 0 0; font-size: 13px; color: var(--sup); font-weight: 600; }
+	.swapsheet .option { display: grid; justify-items: start; justify-content: stretch; text-align: left; gap: 2px; padding: 10px 14px; min-height: 64px; width: 100%; }
+	.swapsheet .option b { font-size: 16px; }
+	.swapsheet .option small { font-size: 13px; color: var(--mute); font-weight: 400; }
+	.swapsheet .lastline { color: var(--sup) !important; }
+	.swapsheet h2 { font-size: 26px; }
+	.part { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; margin: 0; display: grid; gap: 10px; min-width: 0; }
+	.part legend { font-weight: 600; padding: 0 4px; }
+	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+	.acts button { min-height: 44px; font-size: 15px; padding: 0 6px; }
+	.acts button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.hintline { margin: 0; font-size: 13px; color: var(--mute); }
+	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+	.nums label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
+	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	.last { margin: 6px 0 0; color: var(--sup); font-size: 14px; font-weight: 500; }
 	.prog-hint {
 		display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px;

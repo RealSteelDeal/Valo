@@ -77,7 +77,7 @@ jobs:
           # Verschachtelte Routen bekommen beim direkten Aufruf die Start-index.html; Asset-Pfade müssen absolut sein
           curl -fsL 'http://127.0.0.1:8090/einheiten/bearbeiten?id=x' | grep -q 'href="/_app/'
           echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON"
-          test "$T" = 2 && test "$E" = 12 && test "$ANON" = 0 && test "$V" = "${{ github.sha }}"
+          test "$T" = 2 && test "$E" = 26 && test "$ANON" = 0 && test "$V" = "${{ github.sha }}"
           test "${#K}" -ge 80 && test "$PUSH_ANON" = 401
       - name: Bei ghcr.io anmelden
         if: github.event_name != 'pull_request'
