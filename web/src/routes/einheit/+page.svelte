@@ -7,6 +7,7 @@
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef } from '$lib/push';
 	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT } from '$lib/cardio';
+	import { rpeLabel } from '$lib/metrics';
 
 	const catalog = cachedCatalog();
 	const last = cachedLastValues();
@@ -259,6 +260,8 @@
 				ended: s.ended || new Date().toISOString(),
 				duration_min: Math.round(elapsed / 60),
 				volume_kg: Math.round(volume),
+				rpe: Number(s.fin.rpe) || 0,
+				sets_planned: items.filter((it) => it.type === 'sets').reduce((a, it) => a + it.sets, 0),
 				shoulder: Math.round(num(s.fin.shoulder)),
 				note: String(s.fin.note).slice(0, 1000),
 				prep_done: items.filter((it) => it.type === 'check' && s.checks[it.id]).map((it) => it.key)
@@ -412,6 +415,15 @@
 				<input type="range" min="0" max="10" step="1" bind:value={s.fin.shoulder} onchange={persist} />
 				<span class="scale"><span>0 keine Beschwerden</span><span>10 stark</span></span>
 			</label>
+			<div class="rpe">
+				<span class="row2"><span>Anstrengung der Einheit</span><b class="rv">{s.fin.rpe ? `${s.fin.rpe} · ${rpeLabel(s.fin.rpe)}` : 'antippen'}</b></span>
+				<div class="rpegrid" role="radiogroup" aria-label="Anstrengung der Einheit">
+					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
+						<button role="radio" aria-checked={s.fin.rpe === v} aria-pressed={s.fin.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => { s.fin.rpe = s.fin.rpe === v ? 0 : v; persist(); }}>{v}</button>
+					{/each}
+				</div>
+				<span class="scale"><span>1 sehr, sehr leicht</span><span>10 maximal</span></span>
+			</div>
 			{#if s.fin.parts}
 				{#each PARTS as [id, , label] (id)}
 					{#if hasBlock(id)}
@@ -559,6 +571,11 @@
 	.swapsheet .option small { font-size: 13px; color: var(--mute); font-weight: 400; }
 	.swapsheet .lastline { color: var(--sup) !important; }
 	.swapsheet h2 { font-size: 26px; }
+	.rpe { display: grid; gap: 8px; font-size: 15px; }
+	.rv { font-size: 15px; }
+	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
+	.rpegrid button[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.part { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; margin: 0; display: grid; gap: 10px; min-width: 0; }
 	.part legend { font-weight: 600; padding: 0 4px; }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

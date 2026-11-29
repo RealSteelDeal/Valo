@@ -1,0 +1,34 @@
+import '../helpers/tz.js';
+import '../helpers/env.js';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { rpeLabel, sessionLoad, summaryParts, pendingStats } from '../../src/lib/metrics.js';
+import { weekSummary } from '../../src/lib/stats.js';
+
+test('Anstrengung: Beschreibung je Wert, Zwischenwerte mit nächstniedrigerem Anker', () => {
+	assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(rpeLabel), [
+		'sehr, sehr leicht', 'leicht', 'moderat', 'etwas schwer', 'schwer', 'schwer', 'sehr schwer', 'sehr schwer', 'sehr schwer', 'maximal'
+	]);
+	assert.equal(rpeLabel(0), '');
+});
+
+test('Trainingslast = Anstrengung × Minuten, ohne Angabe 0', () => {
+	assert.equal(sessionLoad(7, 64), 448);
+	assert.equal(sessionLoad(0, 64), 0);
+	assert.equal(sessionLoad(5, 0), 0);
+});
+
+test('Kurzzeile: Sätze x/y nur mit Plan, Zone 2 nur wenn vorhanden', () => {
+	assert.deepEqual(summaryParts({ kind: 'kraft', sets: 14, setsPlanned: 14, zone2: 28 }), ['Sätze 14/14', 'Zone 2 28 min']);
+	assert.deepEqual(summaryParts({ kind: 'kraft', sets: 12, setsPlanned: 0, zone2: 0 }), ['Sätze 12']);
+	assert.deepEqual(summaryParts({ kind: 'ausdauer', sets: 0, zone2: 45 }), ['Zone 2 45 min']);
+	assert.deepEqual(pendingStats({ sets: [{}, {}], cardio: [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 30 }] }), { sets: 2, zone2: 30 });
+});
+
+test('Wochenübersicht: Trainingslast und Ø Anstrengung nur aus bewerteten Einheiten', () => {
+	const e = (day, rpe, duration) => ({ started: new Date(2026, 10, day, 17).toISOString(), kind: 'kraft', rpe, duration, cardio: [], sets: [], pending: false });
+	const [w] = weekSummary([e(23, 6, 60), e(26, 8, 64), e(27, 0, 50)], { soll: 56, now: new Date(2026, 10, 28), weeks: 1 });
+	assert.equal(w.load, 6 * 60 + 8 * 64);
+	assert.equal(w.rated, 2);
+	assert.equal(w.rpeAvg, 7);
+});

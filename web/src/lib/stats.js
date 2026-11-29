@@ -1,5 +1,6 @@
 import { pb } from './pb.js';
 import { activityLabel } from './cardio.js';
+import { sessionLoad } from './metrics.js';
 
 const KEY = 'tl-stats';
 const DAY = 86400000;
@@ -12,7 +13,7 @@ export const KRAFT_SOLL = 2;
 export async function loadStatsData() {
 	try {
 		const [sessions, sets, cardio] = await Promise.all([
-			pb.collection('sessions').getFullList({ fields: 'id,template,kind,phase,started,duration_min,shoulder,client_id' }),
+			pb.collection('sessions').getFullList({ fields: 'id,template,kind,phase,started,duration_min,shoulder,rpe,sets_planned,client_id' }),
 			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps' }),
 			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
 		]);
@@ -58,6 +59,8 @@ export function buildEntries(data, outbox, catalog) {
 			kind: s.kind,
 			phase: s.phase || '',
 			shoulder: Number(s.shoulder) || 0,
+			rpe: Number(s.rpe) || 0,
+			duration: Number(s.duration_min) || 0,
 			pending: false,
 			sets: (setsBy[s.id] || []).sort((a, b) => a.set_no - b.set_no),
 			cardio: cardioBy[s.id] || []
@@ -69,6 +72,8 @@ export function buildEntries(data, outbox, catalog) {
 		kind: o.session.kind,
 		phase: o.session.phase || '',
 		shoulder: Number(o.session.shoulder) || 0,
+		rpe: Number(o.session.rpe) || 0,
+		duration: Number(o.session.duration_min) || 0,
 		pending: true,
 		sets: o.sets.map((x) => ({ key: x.key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0 })),
 		cardio: o.cardio.map((c) => ({ phase: c.phase, device: c.device || '', minutes: Number(c.minutes) || 0, speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0 }))
@@ -145,6 +150,9 @@ export function weekSummary(entries, { soll, now = new Date(), weeks = 8 }) {
 			zone2,
 			warm,
 			total: zone2 + warm,
+			load: inWeek.reduce((a, e) => a + sessionLoad(e.rpe, e.duration), 0),
+			rated: inWeek.filter((e) => e.rpe >= 1).length,
+			rpeAvg: inWeek.some((e) => e.rpe >= 1) ? inWeek.filter((e) => e.rpe >= 1).reduce((a, e) => a + e.rpe, 0) / inWeek.filter((e) => e.rpe >= 1).length : 0,
 			soll: typeof soll === 'function' ? soll(start) : soll,
 			pending: inWeek.some((e) => e.pending)
 		});
@@ -160,7 +168,7 @@ const cell = (v) => {
 	return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls'];
+export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung'];
 
 /** Langformat für Excel (AT): Semikolon, Dezimalkomma, CRLF. Eine Zeile pro Satz bzw. Cardio-Eintrag. */
 export function toCsv(entries, exercises) {
@@ -169,9 +177,10 @@ export function toCsv(entries, exercises) {
 	for (const e of entries) {
 		const base = [fmtDate(new Date(e.started)), e.name, e.phase];
 		const tail = [dec(e.shoulder), e.pending ? 'nicht hochgeladen' : ''];
-		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '']);
+		const rpe = e.rpe >= 1 ? e.rpe : '';
+		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe]);
 		const opt = (v) => (v ? dec(v) : '');
-		for (const c of e.cardio) rows.push([...base, c.phase === 'aufwaermen' ? 'Aufwärmen' : 'Ausdauer', activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr)]);
+		for (const c of e.cardio) rows.push([...base, c.phase === 'aufwaermen' ? 'Aufwärmen' : 'Ausdauer', activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe]);
 	}
 	return rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
 }

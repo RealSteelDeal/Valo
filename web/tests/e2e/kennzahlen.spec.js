@@ -1,0 +1,62 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, endTraining } from '../helpers/mock-api.js';
+import { loadSeed } from '../helpers/seed.js';
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const seed = loadSeed();
+const gk = seed.templates.find((t) => t.key === 'gk');
+const card = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
+
+test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Zone 2 und Anstrengung statt kg-Volumen', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.locator('.tpl').first().locator('button.primary').click();
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await card(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
+	await endTraining(page);
+	const rpe = page.getByRole('radiogroup', { name: 'Anstrengung der Einheit' });
+	await expect(page.locator('.rv')).toHaveText('antippen');
+	await rpe.getByRole('radio', { name: '8 – sehr schwer' }).click();
+	await expect(page.locator('.rv')).toHaveText('8 · sehr schwer');
+	await rpe.getByRole('radio', { name: '7 – sehr schwer' }).click();
+	await page.getByLabel('Ausdauer-Minuten').fill('28');
+	await page.click('text=Einheit speichern');
+	await expect.poll(() => db.sessions.length).toBe(1);
+	expect(db.sessions[0]).toMatchObject({ rpe: 7, sets_planned: 14 });
+
+	const row = page.locator('.recent li').first();
+	await expect(row).toContainText('Sätze 1/14');
+	await expect(row).toContainText('Zone 2 28 min');
+	await expect(row).toContainText('Anstrengung 7');
+	await expect(row).not.toContainText(' kg');
+
+	await page.getByRole('link', { name: 'Alle Einheiten' }).click();
+	await expect(page.locator('.list li').first()).toContainText('Sätze 1/14 · Zone 2 28 min');
+	await expect(page.locator('.list li').first()).toContainText('Anstrengung 7');
+});
+
+test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async ({ page }) => {
+	const now = new Date();
+	const db = await mockApi(page, { preset: {
+		sessions: [
+			{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: new Date(now - 60e3).toISOString(), duration_min: 60, shoulder: 2, rpe: 0, sets_planned: 14, client_id: 'c1' },
+			{ id: 's2', template: gk.id, kind: 'kraft', phase: 'a', started: new Date(now - 7 * 86400e3).toISOString(), duration_min: 64, shoulder: 1, rpe: 5, sets_planned: 14, client_id: 'c2' }
+		],
+		set_logs: [], cardio_logs: []
+	} });
+	await login(page);
+	await page.goto('/einheiten/bearbeiten?id=s1');
+	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: '6 – schwer' }).click();
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/gespeichert/);
+	expect(db.batches[0][0].body).toEqual({ rpe: 6 });
+
+	await page.goto('/auswertung');
+	await expect(page.locator('.now')).toContainText('Trainingslast');
+	await expect(page.locator('.now')).toContainText('360');
+	await expect(page.getByRole('img', { name: /Trainingslast der letzten 8 Wochen/ })).toBeVisible();
+	await expect(page.locator('tbody tr').first().locator('td').last()).toHaveText('360');
+	await expect(page.locator('tbody tr').nth(1).locator('td').last()).toHaveText('320');
+});

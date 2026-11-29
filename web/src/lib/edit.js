@@ -57,6 +57,7 @@ export function serverToForm({ session, sets, cardio }, catalog) {
 		duration_min: String(session.duration_min ?? 0),
 		phase: session.phase || '',
 		shoulder: Number(session.shoulder) || 0,
+		rpe: Number(session.rpe) || 0,
 		note: session.note || '',
 		exercises: groupSets(sets.filter((s) => exKey[s.exercise]).map((s) => ({ ...s, key: exKey[s.exercise] })), catalog.exercises, tpl),
 		cardio: sortCardio(cardio.map((c) => ({ id: c.id, phase: c.phase || 'ausdauer', device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? String(c.speed_kmh) : '', incline_pct: c.incline_pct ? String(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' })))
@@ -75,6 +76,7 @@ export function pendingToForm(entry, catalog) {
 		duration_min: String(s.duration_min ?? 0),
 		phase: s.phase || '',
 		shoulder: Number(s.shoulder) || 0,
+		rpe: Number(s.rpe) || 0,
 		note: s.note || '',
 		exercises: groupSets(entry.sets, catalog.exercises, tpl),
 		cardio: sortCardio(entry.cardio.map((c) => ({ id: null, phase: c.phase, device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? String(c.speed_kmh) : '', incline_pct: c.incline_pct ? String(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' })))
@@ -116,6 +118,7 @@ function sessionFields(form) {
 		duration_min: duration,
 		phase: form.phase,
 		shoulder: Math.round(form.shoulder),
+		rpe: Number(form.rpe) || 0,
 		note: String(form.note).slice(0, 1000),
 		volume_kg: volumeOf(form)
 	};
