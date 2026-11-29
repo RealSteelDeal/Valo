@@ -16,16 +16,20 @@ export const sessionLoad = (rpe, minutes) => (rpe >= 1 && minutes > 0 ? Math.rou
 
 /** Sätze und Zone-2-Minuten je Einheit (Server). Ohne Netz: leeres Ergebnis. */
 export async function loadSessionStats(ids) {
-	const out = Object.fromEntries(ids.map((id) => [id, { sets: 0, zone2: 0 }]));
+	const out = Object.fromEntries(ids.map((id) => [id, { sets: 0, zone2: 0, cardio: [] }]));
 	if (!ids.length) return out;
 	const filter = ids.length <= 30 ? ids.map((id) => pb.filter('session = {:id}', { id })).join(' || ') : '';
 	try {
 		const [sets, cardio] = await Promise.all([
 			pb.collection('set_logs').getFullList({ filter, fields: 'session' }),
-			pb.collection('cardio_logs').getFullList({ filter, fields: 'session,phase,minutes' })
+			pb.collection('cardio_logs').getFullList({ filter, fields: 'session,phase,device,minutes,speed_kmh,incline_pct,watts' })
 		]);
 		for (const s of sets) if (out[s.session]) out[s.session].sets++;
-		for (const c of cardio) if (out[c.session] && c.phase === 'ausdauer') out[c.session].zone2 += Number(c.minutes) || 0;
+		for (const c of cardio) {
+			if (!out[c.session]) continue;
+			out[c.session].cardio.push(c);
+			if (c.phase === 'ausdauer') out[c.session].zone2 += Number(c.minutes) || 0;
+		}
 	} catch { /* offline: Zeile zeigt nur, was an der Einheit selbst hängt */ }
 	return out;
 }
@@ -33,13 +37,15 @@ export async function loadSessionStats(ids) {
 /** Kennzahlen eines wartenden Outbox-Eintrags. */
 export const pendingStats = (o) => ({
 	sets: o.sets.length,
+	cardio: o.cardio,
 	zone2: o.cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0)
 });
 
 /** Kurzzeile für Listen, z. B. „Sätze 14/14 · Zone 2 28 min“. */
-export function summaryParts({ kind, sets, setsPlanned, zone2 }) {
+export function summaryParts({ kind, sets, setsPlanned, zone2, kcal }) {
 	const parts = [];
 	if (kind === 'kraft' || sets) parts.push(`Sätze ${sets}${setsPlanned ? `/${setsPlanned}` : ''}`);
 	if (zone2) parts.push(`Zone 2 ${Math.round(zone2)} min`);
+	if (kcal) parts.push(`≈ ${Math.round(kcal).toLocaleString('de-AT')} kcal aktiv`);
 	return parts;
 }

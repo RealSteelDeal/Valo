@@ -5,6 +5,10 @@
 	import { loadCatalog, cachedCatalog } from '$lib/data';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { loadSessionStats, pendingStats, summaryParts } from '$lib/metrics';
+	import { sessionEnergy } from '$lib/energy';
+	import { readProfile, profileValues } from '$lib/profile';
+	const profile = profileValues(readProfile());
+	const kcalOf = (kind, duration_min, cardio) => sessionEnergy({ kind, duration_min, cardio }, profile)?.active;
 
 	let catalog = $state(cachedCatalog());
 	let server = $state(null);
@@ -23,7 +27,7 @@
 				started: new Date(s.started.replace(' ', 'T')),
 				name: tplName(s),
 				duration: s.duration_min,
-				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2 }),
+				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2, kcal: stats[s.id] && kcalOf(s.kind, s.duration_min, stats[s.id].cardio) }),
 				rpe: s.rpe,
 				shoulder: s.shoulder,
 				pending: false
@@ -33,7 +37,7 @@
 				started: new Date(o.session.started),
 				name: catalog.templates.find((t) => t.key === o.tplKey)?.name || o.tplKey,
 				duration: o.session.duration_min,
-				line: summaryParts({ kind: o.session.kind, ...pendingStats(o), setsPlanned: o.session.sets_planned }),
+				line: summaryParts({ kind: o.session.kind, ...pendingStats(o), setsPlanned: o.session.sets_planned, kcal: kcalOf(o.session.kind, o.session.duration_min, o.cardio) }),
 				rpe: o.session.rpe,
 				shoulder: o.session.shoulder,
 				pending: true

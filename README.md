@@ -76,5 +76,6 @@ Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt e
 - [x] Einheiten nachträglich bearbeiten/löschen (auch noch nicht hochgeladene)
 - [x] Cardio-Art mit Intensität und Ø Puls; alternative Kraftübungen zum Tauschen
 - [x] Kennzahlen: Anstrengung (Session-RPE), Trainingslast, Sätze erledigt/geplant statt kg-Volumen
-- [ ] Körperprofil und Kalorien (aktiv, als Bereich), danach Puls (Polar H10)
+- [x] Körperprofil, Grundumsatz/Tagesbedarf (FAO), aktive Trainings-kcal als Bereich (Compendium 2024)
+- [ ] Puls (Polar H10), pulsbasierte kcal; Körperfett in die Rechnung
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe
