@@ -6,8 +6,9 @@
 	import { readOutbox, changePending, flush } from '$lib/outbox';
 	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf } from '$lib/edit';
 	import { cancelPush, scheduleUploadCheck, uploadRef } from '$lib/push';
+	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
 
-	const DEVICES = [['', '–'], ['crosstrainer', 'Crosstrainer'], ['rad', 'Rad'], ['laufband', 'Laufband'], ['gemischt', 'Gemischt']];
+	const deviceOptions = (current) => [['', '–'], ...ACTIVITIES.map((a) => [a.key, a.label]), ...(current && !ACTIVITIES.some((a) => a.key === current) ? [[current, activityLabel(current)]] : [])];
 
 	let catalog = $state(null);
 	let mode = $state(null); // 'server' | 'pending'
@@ -81,7 +82,7 @@
 		form.exercises[i].sets.splice(j, 1);
 		if (!form.exercises[i].sets.length) form.exercises.splice(i, 1);
 	}
-	const addCardio = () => form.cardio.push({ id: null, phase: 'ausdauer', device: '', minutes: '' });
+	const addCardio = () => form.cardio.push({ id: null, phase: 'ausdauer', device: '', minutes: '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' });
 
 	function fail(e) {
 		const m = e?.message || '';
@@ -220,10 +221,15 @@
 						<button role="radio" aria-checked={c.phase === 'ausdauer'} aria-pressed={c.phase === 'ausdauer'} onclick={() => (c.phase = 'ausdauer')}>Zone 2</button>
 					</div>
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => form.cardio.splice(i, 1)}>✕</button>
-					<select bind:value={c.device} aria-label="Gerät Eintrag {i + 1}">
-						{#each DEVICES as [v, l] (v)}<option value={v}>{l}</option>{/each}
+					<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}">
+						{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
 					</select>
 					<label class="min"><input inputmode="decimal" bind:value={c.minutes} aria-label="Minuten Eintrag {i + 1}" aria-invalid={!!show(`minutes.${i}`)} />min</label>
+					<div class="details">
+						{#each [...activityFields(c.device), 'avg_hr'] as f (f)}
+							<label>{DETAIL_LABELS[f]}<input inputmode="decimal" bind:value={c[f]} aria-label="{DETAIL_LABELS[f]} Eintrag {i + 1}" placeholder="–" /></label>
+						{/each}
+					</div>
 				</div>
 			{:else}
 				<p class="mute none">Kein Ausdauer-Eintrag.</p>
@@ -284,6 +290,9 @@
 	.cardio select { width: 100%; }
 	.min { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); grid-column: 2 / 4; }
 	.min input { width: 100%; text-align: center; font-weight: 600; }
+	.details { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+	.details label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
+	.details input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	.none { margin: 4px 0; }
 	.danger-out { width: 100%; margin-top: 28px; color: light-dark(#b42318, #ff8a7a); background: transparent; }
 	.savebar {

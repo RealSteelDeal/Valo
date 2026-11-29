@@ -74,4 +74,6 @@ Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt e
 - [x] Steigerungsvorschlag, Phasenwechsel am Konto, Übungshilfe, Redesign fürs iPhone
 - [x] Push-Benachrichtigungen: Pausen-/Timer-Ende, Trainingserinnerung nach eigenem Plan, Upload-Hinweis, Wochenrückblick
 - [x] Einheiten nachträglich bearbeiten/löschen (auch noch nicht hochgeladene)
+- [x] Cardio-Art mit Intensität und Ø Puls; alternative Kraftübungen zum Tauschen
+- [ ] Körperprofil und Kalorien (aktiv, als Bereich), danach Puls (Polar H10)
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe

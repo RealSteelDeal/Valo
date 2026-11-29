@@ -1,4 +1,7 @@
 import { pb } from './pb.js';
+import { cardioDetails } from './cardio.js';
+
+const DETAILS = ['speed_kmh', 'incline_pct', 'watts', 'avg_hr'];
 
 // Nachträgliches Bearbeiten einer Einheit. Das Formularmodell ist für Server-Einheiten
 // und wartende Outbox-Einträge gleich; gespeichert wird per Batch (eine Transaktion)
@@ -56,7 +59,7 @@ export function serverToForm({ session, sets, cardio }, catalog) {
 		shoulder: Number(session.shoulder) || 0,
 		note: session.note || '',
 		exercises: groupSets(sets.filter((s) => exKey[s.exercise]).map((s) => ({ ...s, key: exKey[s.exercise] })), catalog.exercises, tpl),
-		cardio: sortCardio(cardio.map((c) => ({ id: c.id, phase: c.phase || 'ausdauer', device: c.device || '', minutes: String(c.minutes ?? '') })))
+		cardio: sortCardio(cardio.map((c) => ({ id: c.id, phase: c.phase || 'ausdauer', device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? String(c.speed_kmh) : '', incline_pct: c.incline_pct ? String(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' })))
 	};
 }
 
@@ -74,7 +77,7 @@ export function pendingToForm(entry, catalog) {
 		shoulder: Number(s.shoulder) || 0,
 		note: s.note || '',
 		exercises: groupSets(entry.sets, catalog.exercises, tpl),
-		cardio: sortCardio(entry.cardio.map((c) => ({ id: null, phase: c.phase, device: c.device || '', minutes: String(c.minutes ?? '') })))
+		cardio: sortCardio(entry.cardio.map((c) => ({ id: null, phase: c.phase, device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? String(c.speed_kmh) : '', incline_pct: c.incline_pct ? String(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' })))
 	};
 }
 
@@ -148,12 +151,19 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 	const keepC = new Set(form.cardio.filter((c) => c.id).map((c) => c.id));
 	for (const id of Object.keys(oldCardio)) if (!keepC.has(id)) ops.push({ col: 'cardio_logs', op: 'delete', id });
 	for (const c of form.cardio) {
-		const data = { phase: c.phase, device: c.device, minutes: num(c.minutes) };
-		if (!c.id) ops.push({ col: 'cardio_logs', op: 'create', data: { session: sessionId, ...data } });
-		else {
-			const o = oldCardio[c.id];
-			if (o.phase !== c.phase || o.device !== c.device || num(o.minutes) !== data.minutes) ops.push({ col: 'cardio_logs', op: 'update', id: c.id, data });
+		const details = cardioDetails(c.device, c);
+		if (!c.id) {
+			ops.push({ col: 'cardio_logs', op: 'create', data: { session: sessionId, phase: c.phase, device: c.device, minutes: num(c.minutes), ...details } });
+			continue;
 		}
+		// Nicht mehr passende oder geleerte Angaben werden auf 0 (= keine Angabe) gesetzt.
+		const data = { phase: c.phase, device: c.device, minutes: num(c.minutes) };
+		for (const f of DETAILS) data[f] = details[f] ?? 0;
+		const o = oldCardio[c.id];
+		const before = { phase: o.phase, device: o.device, minutes: num(o.minutes) };
+		const od = cardioDetails(o.device, o);
+		for (const f of DETAILS) before[f] = od[f] ?? 0;
+		if (DETAILS.concat(['phase', 'device', 'minutes']).some((k) => before[k] !== data[k])) ops.push({ col: 'cardio_logs', op: 'update', id: c.id, data });
 	}
 	return ops;
 }
@@ -178,6 +188,6 @@ export function applyToPending(entry, form) {
 		...entry,
 		session: { ...entry.session, ...f },
 		sets: setsOf(form).map(({ key, set_no, kg, reps }) => ({ key, set_no, kg, reps })),
-		cardio: form.cardio.map((c) => ({ phase: c.phase, device: c.device, minutes: num(c.minutes) }))
+		cardio: form.cardio.map((c) => ({ phase: c.phase, device: c.device, minutes: num(c.minutes), ...cardioDetails(c.device, c) }))
 	};
 }

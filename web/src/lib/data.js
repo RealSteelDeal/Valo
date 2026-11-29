@@ -18,7 +18,7 @@ export async function loadCatalog() {
 			pb.collection('templates').getFullList({ sort: 'sort' })
 		]);
 		const cat = {
-			exercises: exercises.map(({ id, key, name, kind, hint, help }) => ({ id, key, name, kind, hint, help: help || null })),
+			exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives }) => ({ id, key, name, kind, hint, help: help || null, alternatives: Array.isArray(alternatives) ? alternatives : [] })),
 			templates: templates.map(({ id, key, name, kind, phases, blocks }) => ({ id, key, name, kind, phases, blocks }))
 		};
 		write(CAT_KEY, cat);
@@ -78,13 +78,17 @@ export const PROGRESSION_STEP_KG = 2.5;
 /**
  * Steigerungsvorschlag: Haben beim letzten Mal alle Sätze die obere
  * Wiederholungsgrenze erreicht, das schwerste Gewicht um einen Schritt erhöhen.
+ * Bei unterstützten Übungen (Gegengewicht) heißt steigern: weniger Unterstützung.
  */
-export function progressionHint(lastSets, reps, step = PROGRESSION_STEP_KG) {
+export function progressionHint(lastSets, reps, { step = PROGRESSION_STEP_KG, assisted = false } = {}) {
 	const top = defaultReps(reps);
 	if (!top || !lastSets?.length) return null;
 	if (!lastSets.every((x) => Number(x.reps) >= top && Number(x.kg) > 0)) return null;
-	const from = Math.max(...lastSets.map((x) => Number(x.kg)));
-	return { from, kg: Math.round((from + step) * 100) / 100, reps: minReps(reps) || top, top };
+	const kgs = lastSets.map((x) => Number(x.kg));
+	const from = assisted ? Math.min(...kgs) : Math.max(...kgs);
+	const kg = Math.round((from + (assisted ? -step : step)) * 100) / 100;
+	if (kg <= 0) return null;
+	return { from, kg, reps: minReps(reps) || top, top, assisted };
 }
 
 /** Sätze der letzten Einheit pro Übung (für Vorwerte). */

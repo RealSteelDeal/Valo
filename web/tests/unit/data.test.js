@@ -8,8 +8,8 @@ const { exercises, templates } = loadSeed();
 const gk = templates.find((t) => t.key === 'gk');
 const mi = templates.find((t) => t.key === 'mi');
 
-test('Startdaten: 12 Übungen, 2 Vorlagen', () => {
-	assert.equal(exercises.length, 12);
+test('Startdaten: 12 Plan-Übungen + 14 Alternativen, 2 Vorlagen', () => {
+	assert.equal(exercises.length, 26);
 	assert.deepEqual(templates.map((t) => t.key), ['gk', 'mi']);
 });
 
@@ -63,12 +63,37 @@ test('Hilfetexte: jede Übung hat Gerät, Ausführung und Schulter-Hinweis', () 
 
 test('Steigerungsvorschlag nur, wenn alle Sätze die obere Grenze erreicht haben', async () => {
 	const { progressionHint } = await import('../../src/lib/data.js');
-	assert.deepEqual(progressionHint([{ kg: 60, reps: 15 }, { kg: 60, reps: 15 }], '12–15'), { from: 60, kg: 62.5, reps: 12, top: 15 });
+	assert.deepEqual(progressionHint([{ kg: 60, reps: 15 }, { kg: 60, reps: 15 }], '12–15'), { from: 60, kg: 62.5, reps: 12, top: 15, assisted: false });
 	assert.equal(progressionHint([{ kg: 60, reps: 15 }, { kg: 60, reps: 14 }], '12–15'), null);
-	assert.deepEqual(progressionHint([{ kg: 20, reps: 12 }], '12'), { from: 20, kg: 22.5, reps: 12, top: 12 });
-	assert.deepEqual(progressionHint([{ kg: 57.5, reps: 16 }, { kg: 60, reps: 15 }], '12-15'), { from: 60, kg: 62.5, reps: 12, top: 15 });
+	assert.deepEqual(progressionHint([{ kg: 20, reps: 12 }], '12'), { from: 20, kg: 22.5, reps: 12, top: 12, assisted: false });
+	assert.deepEqual(progressionHint([{ kg: 57.5, reps: 16 }, { kg: 60, reps: 15 }], '12-15'), { from: 60, kg: 62.5, reps: 12, top: 15, assisted: false });
 	assert.equal(progressionHint([{ kg: 0, reps: 15 }], '12–15'), null); // ohne Gewicht kein Vorschlag
 	assert.equal(progressionHint([], '12–15'), null);
 	assert.equal(progressionHint(undefined, '12–15'), null);
 	assert.equal(progressionHint([{ kg: 60, reps: 15 }], ''), null);
+});
+
+test('Steigerung bei unterstützter Übung: weniger Gegengewicht', async () => {
+	const { progressionHint } = await import('../../src/lib/data.js');
+	assert.deepEqual(progressionHint([{ kg: 30, reps: 15 }, { kg: 27.5, reps: 15 }], '12–15', { assisted: true }), { from: 27.5, kg: 25, reps: 12, top: 15, assisted: true });
+	assert.equal(progressionHint([{ kg: 2.5, reps: 15 }], '12–15', { assisted: true }), null); // ohne Unterstützung: kein Vorschlag mehr
+});
+
+test('Alternativen: jede Kraftübung des Plans hat zwei, alle existieren, sind Kraft und haben Hilfe', () => {
+	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
+	for (const key of ['bp', 'lz', 'br', 'ru', 'bi', 'tr', 'hy']) {
+		const alts = byKey[key].alternatives;
+		assert.equal(alts.length, 2, key);
+		for (const a of alts) {
+			assert.equal(byKey[a]?.kind, 'kraft', `${key} → ${a}`);
+			assert.ok(byKey[a].help.ausfuehrung.length >= 3 && byKey[a].help.schulter, a);
+		}
+		assert.deepEqual(byKey[key].help.alternativen, [], `${key}: Text-Alternativen ersetzt`);
+	}
+	assert.equal(byKey.kz.help.assisted, true);
+	// Schulter-Regeln: keine Dips, kein Überkopf, kein Nacken in Namen oder Ausführung
+	for (const e of exercises.filter((x) => x.alternatives === undefined || !x.alternatives?.length)) {
+		const text = `${e.name} ${(e.help?.ausfuehrung || []).join(' ')}`.toLowerCase();
+		assert.ok(!/\bdips?\b|überkopf|nacken|butterfly/.test(text.replace('nicht die dip-maschine', '')), e.key);
+	}
 });

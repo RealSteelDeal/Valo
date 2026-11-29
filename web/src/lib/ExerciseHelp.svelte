@@ -46,7 +46,13 @@
 							<ul>{#each ex.help.fehler as f, i (i)}<li>{f}</li>{/each}</ul>
 						</section>
 					{/if}
-					{#if ex.help.alternativen?.length}
+					{#if ex.altNames?.length}
+						<section>
+							<h3>Gerät besetzt? Alternativen</h3>
+							<ul>{#each ex.altNames as a, i (i)}<li>{a}</li>{/each}</ul>
+							<p class="note tight">Auf der Übungskarte über ⇄ tauschen.</p>
+						</section>
+					{:else if ex.help.alternativen?.length}
 						<section>
 							<h3>Gerät besetzt? Alternativen</h3>
 							<ul>{#each ex.help.alternativen as a, i (i)}<li>{a}</li>{/each}</ul>
@@ -86,5 +92,6 @@
 	.shoulder { background: var(--soft); border-left: 4px solid var(--acc); border-radius: 10px; padding: 10px 12px; }
 	.shoulder h3 { color: var(--ink); }
 	.note { margin-top: 18px; font-size: 13px; color: var(--mute); }
+	.note.tight { margin-top: 6px; }
 	@media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
 </style>

@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { activityLabel } from './cardio.js';
 
 const KEY = 'tl-stats';
 const DAY = 86400000;
@@ -13,7 +14,7 @@ export async function loadStatsData() {
 		const [sessions, sets, cardio] = await Promise.all([
 			pb.collection('sessions').getFullList({ fields: 'id,template,kind,phase,started,duration_min,shoulder,client_id' }),
 			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps' }),
-			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,device,minutes' })
+			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
 		]);
 		const data = { at: new Date().toISOString(), sessions, sets, cardio };
 		try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* voll oder gesperrt */ }
@@ -45,7 +46,7 @@ export function buildEntries(data, outbox, catalog) {
 	const cardioBy = {};
 	for (const c of data.cardio) {
 		if (!cardioBy[c.session]) cardioBy[c.session] = [];
-		cardioBy[c.session].push({ phase: c.phase, device: c.device || '', minutes: Number(c.minutes) || 0 });
+		cardioBy[c.session].push({ phase: c.phase, device: c.device || '', minutes: Number(c.minutes) || 0, speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0 });
 	}
 
 	const server = data.sessions
@@ -70,7 +71,7 @@ export function buildEntries(data, outbox, catalog) {
 		shoulder: Number(o.session.shoulder) || 0,
 		pending: true,
 		sets: o.sets.map((x) => ({ key: x.key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0 })),
-		cardio: o.cardio.map((c) => ({ phase: c.phase, device: c.device || '', minutes: Number(c.minutes) || 0 }))
+		cardio: o.cardio.map((c) => ({ phase: c.phase, device: c.device || '', minutes: Number(c.minutes) || 0, speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0 }))
 	}));
 	return [...server, ...pending]
 		.filter((e) => !Number.isNaN(new Date(e.started).getTime()))
@@ -159,7 +160,7 @@ const cell = (v) => {
 	return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status'];
+export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls'];
 
 /** Langformat für Excel (AT): Semikolon, Dezimalkomma, CRLF. Eine Zeile pro Satz bzw. Cardio-Eintrag. */
 export function toCsv(entries, exercises) {
@@ -168,8 +169,9 @@ export function toCsv(entries, exercises) {
 	for (const e of entries) {
 		const base = [fmtDate(new Date(e.started)), e.name, e.phase];
 		const tail = [dec(e.shoulder), e.pending ? 'nicht hochgeladen' : ''];
-		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail]);
-		for (const c of e.cardio) rows.push([...base, c.phase === 'aufwaermen' ? 'Aufwärmen' : 'Ausdauer', c.device, '', '', '', dec(c.minutes), ...tail]);
+		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '']);
+		const opt = (v) => (v ? dec(v) : '');
+		for (const c of e.cardio) rows.push([...base, c.phase === 'aufwaermen' ? 'Aufwärmen' : 'Ausdauer', activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr)]);
 	}
 	return rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
 }
