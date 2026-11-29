@@ -6,6 +6,8 @@
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { loadStatsData, buildEntries, exerciseSeries, shoulderSeries, weekSummary, cardioSoll, toCsv, fmtDate, WHO_MINUTES } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
+	import { sessionEnergy } from '$lib/energy';
+	import { readProfile, profileValues } from '$lib/profile';
 	import { cachedPhaseLog, onPhaseLog, phaseAt, syncPhaseLog } from '$lib/phase';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
@@ -27,6 +29,15 @@
 	const phase = $derived(kraftTpl?.phases.find((p) => p.key === phaseKey) || kraftTpl?.phases[0]);
 	const weeks = $derived(weekSummary(entries, { soll: (start) => cardioSoll(catalog.templates, phaseAt(phaseLog, start)) }));
 	const now = $derived(weeks[weeks.length - 1]);
+	// Aktive kcal der laufenden Woche (Compendium-MET, Schofield-Grundumsatz); null ohne Körperprofil.
+	const weekEnergy = $derived.by(() => {
+		const profile = profileValues(readProfile());
+		const end = new Date(now.start);
+		end.setDate(end.getDate() + 7);
+		const list = entries.filter((e) => { const d = new Date(e.started); return d >= now.start && d < end; }).map((e) => sessionEnergy({ kind: e.kind, duration_min: e.duration, cardio: e.cardio }, profile));
+		if (list.some((x) => x === null)) return null;
+		return list.reduce((a, x) => ({ active: a.active + x.active, low: a.low + x.low, high: a.high + x.high }), { active: 0, low: 0, high: 0 });
+	});
 	const kraftEx = $derived(catalog.exercises.filter((e) => e.kind === 'kraft'));
 	const series = $derived(exerciseSeries(entries, exKey));
 	const metricDef = $derived(METRICS.find((m) => m[0] === metric));
@@ -122,6 +133,16 @@
 							<span class="k">Trainingslast</span>
 							<span class="v">{now.load ? fmtNum(now.load, 0) : '–'}</span>
 							<span class="mute">{now.rated ? `Ø Anstrengung ${fmtNum(now.rpeAvg)} × Minuten` : 'Anstrengung im Abschluss angeben'}</span>
+						</div>
+						<div class="kpi">
+							<span class="k">Aktive kcal</span>
+							{#if weekEnergy}
+								<span class="v">{weekEnergy.active ? `≈ ${fmtNum(weekEnergy.active, 0)}` : '–'}</span>
+								<span class="mute">{weekEnergy.active ? `Bereich ${fmtNum(weekEnergy.low, 0)}–${fmtNum(weekEnergy.high, 0)}` : 'noch kein Training'}</span>
+							{:else}
+								<span class="v">–</span>
+								<a class="btn profbtn" href="/einstellungen">Profil ausfüllen</a>
+							{/if}
 						</div>
 						<div class="kpi">
 							<span class="k">Ausdauertag</span>
@@ -283,6 +304,7 @@
 	.v { font: 700 30px/1.1 var(--disp); }
 	.v small { font: 500 15px Inter, sans-serif; color: var(--mute); }
 	.kpi .mute { font-size: 13px; }
+	.profbtn { margin-top: 4px; font-size: 14px; }
 	.dots { display: flex; gap: 6px; margin-top: 2px; }
 	.dots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); }
 	.dots i.on { background: var(--ink); }

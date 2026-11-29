@@ -1,0 +1,65 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login } from '../helpers/mock-api.js';
+import { loadSeed } from '../helpers/seed.js';
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const gk = loadSeed().templates.find((t) => t.key === 'gk');
+const nbsp = (s) => s.replace(/ | /g, ' ');
+
+test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte nicht gespeichert', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen');
+	await expect(page.getByText(/Geschlecht, Geburtsjahr und Gewicht eintragen/)).toBeVisible();
+	await page.getByRole('radio', { name: 'Mann' }).click();
+	await page.getByLabel('Geburtsjahr').fill('1985');
+	await page.getByLabel('Gewicht (kg)').fill('20');
+	await expect(page.getByText('30–250 kg')).toBeVisible();
+	await page.getByLabel('Gewicht (kg)').fill('90');
+	await expect(page.locator('.need')).toBeVisible();
+	expect(nbsp(await page.locator('.need').innerText())).toContain('≈ 1 906 kcal');
+	expect(nbsp(await page.locator('.need').innerText())).toContain('2 668–2 916 kcal');
+	await expect.poll(() => db.user.profile).toEqual({ sex: 'm', birth_year: 1985, weight_kg: 90, body_fat_pct: null });
+	expect(db.patches.some((p) => p.profile?.weight_kg === 20)).toBe(false);
+	await page.getByText('Wie wird gerechnet?').click();
+	await expect(page.locator('.method')).toContainText('Körperfett wird gespeichert, fließt aber noch nicht ein');
+});
+
+test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite und Auswertung zeigen kcal', async ({ page }) => {
+	const db = await mockApi(page, { preset: {
+		sessions: [{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: new Date(Date.now() - 60e3).toISOString(), duration_min: 64, shoulder: 1, rpe: 6, sets_planned: 14, client_id: 'c1' }],
+		set_logs: [],
+		cardio_logs: [
+			{ id: 'c1', session: 's1', phase: 'aufwaermen', device: 'rad', minutes: 10, watts: 50 },
+			{ id: 'c2', session: 's1', phase: 'ausdauer', device: 'rad', minutes: 28, watts: 100 }
+		]
+	} });
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
+	await login(page);
+	await expect(page.locator('.recent li').first()).toContainText('≈ 360 kcal aktiv');
+
+	await page.goto('/einheiten/bearbeiten?id=s1');
+	const box = page.locator('.energy');
+	await expect(box).toContainText('≈ 360 kcal aktiv');
+	await expect(box.locator('.eparts li')).toHaveCount(4);
+	await expect(box).toContainText('Ausdauer · 28 min · 6 MET');
+	await expect(box).toContainText('Kraft · 22 min · 3,5 MET (3,5–5,8)');
+	await expect(box).toContainText('01214, 01220, 02024, 02054, 02055');
+
+	await page.getByLabel('Watt Eintrag 2').fill('');
+	await expect(box).toContainText('Ausdauer · 28 min · 5 MET (4–6)');
+
+	await page.goto('/auswertung');
+	expect(nbsp(await page.locator('.now').innerText())).toContain('≈ 360');
+});
+
+test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
+	await mockApi(page, { preset: { sessions: [{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: new Date().toISOString(), duration_min: 60, shoulder: 1, client_id: 'c1' }], set_logs: [], cardio_logs: [] } });
+	await login(page);
+	await page.goto('/einheiten/bearbeiten?id=s1');
+	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toBeVisible();
+	await page.goto('/auswertung');
+	await expect(page.getByRole('link', { name: 'Profil ausfüllen' })).toBeVisible();
+});

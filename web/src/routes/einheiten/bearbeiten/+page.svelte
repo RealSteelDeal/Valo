@@ -8,6 +8,11 @@
 	import { cancelPush, scheduleUploadCheck, uploadRef } from '$lib/push';
 	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
+	import { sessionEnergy } from '$lib/energy';
+	import { readProfile, profileValues } from '$lib/profile';
+	const profile = profileValues(readProfile());
+	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), cardio: form.cardio.map((c) => ({ ...c, minutes: Number(String(c.minutes).replace(',', '.')) })) }, profile) : null);
+	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 
 	const deviceOptions = (current) => [['', '–'], ...ACTIVITIES.map((a) => [a.key, a.label]), ...(current && !ACTIVITIES.some((a) => a.key === current) ? [[current, activityLabel(current)]] : [])];
 
@@ -246,6 +251,22 @@
 			<button class="add" onclick={addCardio}>+ Ausdauer-Eintrag</button>
 		</section>
 
+		<h2 class="sec">Energie</h2>
+		<section class="card energy">
+			{#if energy}
+				<p class="big"><b>≈ {fk(energy.active)} kcal aktiv</b><small>Bereich {fk(energy.low)}–{fk(energy.high)} kcal · brutto inkl. Grundumsatz ≈ {fk(energy.gross)} kcal</small></p>
+				<ul class="eparts">
+					{#each energy.parts as p, i (i)}
+						<li><span>{p.label} · {fk(p.minutes)} min · {String(p.met).replace('.', ',')} MET{p.low !== p.high ? ` (${String(p.low).replace('.', ',')}–${String(p.high).replace('.', ',')})` : ''}</span><b>{fk(p.active)} kcal</b></li>
+					{/each}
+				</ul>
+				<p class="mute src">MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
+			{:else}
+				<p class="mute">Für Kalorien fehlt noch dein Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
+				<a class="btn" href="/einstellungen">Körperprofil ausfüllen</a>
+			{/if}
+		</section>
+
 		<button class="danger-out" onclick={() => (confirm = true)}>Einheit löschen</button>
 
 		<div class="savebar">
@@ -307,6 +328,13 @@
 	.details label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	.details input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	.none { margin: 4px 0; }
+	.energy { margin-top: 10px; display: grid; gap: 8px; }
+	.energy .big { margin: 0; display: grid; }
+	.energy .big b { font-size: 20px; }
+	.energy .big small, .src { font-size: 13px; color: var(--mute); }
+	.eparts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+	.eparts li { display: flex; justify-content: space-between; gap: 10px; }
+	.src { margin: 0; }
 	.danger-out { width: 100%; margin-top: 28px; color: light-dark(#b42318, #ff8a7a); background: transparent; }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));

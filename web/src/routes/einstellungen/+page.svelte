@@ -4,6 +4,8 @@
 	import { pb } from '$lib/pb';
 	import { readNotify, saveNotify, sortPlan, nextFreeDay, WEEKDAYS, KINDS } from '$lib/notify';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest } from '$lib/push';
+	import { readProfile, saveProfile, validateProfile, profileValues } from '$lib/profile';
+	import { dailyNeed } from '$lib/energy';
 
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
@@ -20,6 +22,20 @@
 	let msg = $state('');
 	let saveState = $state('');
 	let timer;
+	let prof = $state(readProfile());
+	let profState = $state('');
+	let profTimer;
+	const profErr = $derived(validateProfile(prof));
+	const need = $derived(Object.keys(profErr).length ? null : dailyNeed(profileValues(prof)));
+	const fmtK = (v) => Math.round(v).toLocaleString('de-AT');
+	function profChanged() {
+		clearTimeout(profTimer);
+		if (Object.keys(validateProfile(prof)).length) { profState = 'ungültig'; return; }
+		profState = 'speichert';
+		profTimer = setTimeout(async () => {
+			try { await saveProfile($state.snapshot(prof)); profState = 'gespeichert'; } catch { profState = 'fehler'; }
+		}, 600);
+	}
 
 	function refreshStatus() {
 		support = pushSupport();
@@ -75,9 +91,13 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		refreshStatus();
-		const un = pb.authStore.onChange(() => { if (saveState !== 'speichert') n = readNotify(); });
-		pb.collection('users').authRefresh().then(() => { if (saveState !== 'speichert') n = readNotify(); }).catch(() => {});
-		return () => { un(); clearTimeout(timer); };
+		const sync = () => {
+			if (saveState !== 'speichert') n = readNotify();
+			if (profState !== 'speichert' && profState !== 'ungültig') prof = readProfile();
+		};
+		const un = pb.authStore.onChange(sync);
+		pb.collection('users').authRefresh().then(sync).catch(() => {});
+		return () => { un(); clearTimeout(timer); clearTimeout(profTimer); };
 	});
 </script>
 
@@ -86,6 +106,47 @@
 		<a class="back" href="/" aria-label="Zurück zur Startseite">‹</a>
 		<h1>Einstellungen</h1>
 	</header>
+
+	<section>
+		<h2 class="sec">Körperprofil</h2>
+		<p class="mute intro">Für Grundumsatz und Kalorien. Bleibt an deinem Konto, alle Geräte rechnen gleich.</p>
+		<div class="card profile">
+			<div class="field">
+				<span>Geschlecht</span>
+				<div class="seg2" role="radiogroup" aria-label="Geschlecht">
+					{#each [['m', 'Mann'], ['f', 'Frau']] as [v, l] (v)}
+						<button role="radio" aria-checked={prof.sex === v} aria-pressed={prof.sex === v} onclick={() => { prof.sex = v; profChanged(); }}>{l}</button>
+					{/each}
+				</div>
+			</div>
+			<div class="pgrid">
+				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={profChanged} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1985" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+				<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={profChanged} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
+				<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={profChanged} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
+			</div>
+			<p class="save" class:err={profState === 'fehler'} aria-live="polite">
+				{profState === 'speichert' ? 'Speichert …' : profState === 'gespeichert' ? '✓ Gespeichert' : profState === 'fehler' ? 'Nicht gespeichert – kein Netz?' : ''}
+			</p>
+			{#if need}
+				<div class="need" role="status">
+					<div><span class="k">Grundumsatz</span><b>≈ {fmtK(need.bmr)} kcal</b><small>± {need.see} kcal je Tag</small></div>
+					<div><span class="k">Alltag ohne Training</span><b>{fmtK(need.low)}–{fmtK(need.high)} kcal</b><small>An Trainingstagen kommen die aktiven Trainings-kcal dazu.</small></div>
+				</div>
+			{:else}
+				<p class="mute">Geschlecht, Geburtsjahr und Gewicht eintragen, dann rechnet die App Grundumsatz und Trainings-kcal.</p>
+			{/if}
+			<details>
+				<summary>Wie wird gerechnet?</summary>
+				<ul class="method">
+					<li><b>Grundumsatz</b> nach Schofield aus Geschlecht, Alter und Gewicht (FAO/WHO/UNU 2004, Tabelle 5.2), mit dem dort angegebenen Standardfehler.</li>
+					<li><b>Alltag ohne Training:</b> Grundumsatz × 1,40–1,53 – Untergrenze „sitzend/leicht aktiv“ (Tabelle 5.3) bis zum FAO-Beispiel Büroarbeit (Tabelle 5.1).</li>
+					<li><b>Training:</b> MET-Werte des 2024 Adult Compendium je Aktivität und Intensität (Watt, km/h, Steigung). Angezeigt werden <b>aktive</b> kcal: Brutto minus dein Grundumsatz in derselben Zeit. Ohne Intensitätsangabe wird ein Bereich gezeigt.</li>
+					<li><b>Körperfett</b> wird gespeichert, fließt aber noch nicht ein: Die dafür nötige Formel (fettfreie Masse) ist noch nicht am Original geprüft.</li>
+					<li>Alle Werte sind Schätzungen. Auch Sportuhren liegen in Vergleichsstudien oft deutlich daneben, meist zu hoch.</li>
+				</ul>
+			</details>
+		</div>
+	</section>
 
 	<section>
 		<h2 class="sec">Benachrichtigungen auf diesem Gerät</h2>
@@ -190,6 +251,24 @@
 	.rm { width: 44px; padding: 0; background: transparent; color: var(--mute); }
 	.empty { margin: 12px 0; }
 	.add { width: 100%; margin: 8px 0 10px; background: transparent; border-style: dashed; }
+	.profile { display: grid; gap: 12px; }
+	.profile .field { display: grid; gap: 6px; font-size: 15px; }
+	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
+	.seg2 button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
+	.seg2 button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+	.pgrid label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); align-content: start; }
+	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
+	[aria-invalid='true'] { border-color: light-dark(#b42318, #ff8a7a); border-width: 2px; }
+	.perr { color: light-dark(#b42318, #ff8a7a); font-size: 12px; }
+	.profile .save { margin: 0; min-height: 0; }
+	.need { display: grid; gap: 10px; background: var(--soft); border-radius: 12px; padding: 10px 12px; }
+	.need div { display: grid; }
+	.need .k { font-size: 13px; color: var(--mute); }
+	.need b { font-size: 18px; }
+	.need small { font-size: 13px; color: var(--mute); }
+	details summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 	.save { min-height: 22px; margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
 	.save.err { color: light-dark(#b42318, #ff8a7a); }
 	@media (prefers-reduced-motion: reduce) { .toggle input, .toggle input::after { transition: none; } }
