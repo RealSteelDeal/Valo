@@ -1,0 +1,9 @@
+{
+	"appId": "at.schuetters.trainingslog",
+	"appName": "Trainingslog",
+	"webDir": "build",
+	"ios": {
+		"contentInset": "never",
+		"scheme": "Trainingslog"
+	}
+}
