@@ -9,8 +9,12 @@
 	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
+	import { hrZones, seenMax, zoneMinutes } from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	const profile = profileValues(readProfile());
+	const zones = hrZones(profile, seenMax());
+	let hrInfo = $state(null);
+	const hrOf = (x) => (x?.hr_avg ? { avg: x.hr_avg, max: x.hr_max, zones: zoneMinutes(x.hr_series, zones) } : null);
 	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), cardio: form.cardio.map((c) => ({ ...c, minutes: Number(String(c.minutes).replace(',', '.')) })) }, profile) : null);
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 
@@ -55,6 +59,7 @@
 			if (!entry) { loadError = 'Diese Einheit wurde inzwischen hochgeladen oder gelöscht.'; return; }
 			mode = 'pending';
 			form = pendingToForm(entry, catalog);
+			hrInfo = hrOf(entry.session);
 		} else {
 			ref = q.get('id') || '';
 			try {
@@ -65,6 +70,7 @@
 					pb.collection('cardio_logs').getFullList({ filter })
 				]);
 				mode = 'server';
+				hrInfo = hrOf(session);
 				form = serverToForm({ session, sets: sets.filter((s) => s.session === ref), cardio: cardio.filter((c) => c.session === ref) }, catalog);
 			} catch (e) {
 				loadError = e?.status === 404 ? 'Diese Einheit gibt es nicht mehr.' : 'Laden fehlgeschlagen – bearbeiten geht nur mit Netz.';
@@ -251,6 +257,14 @@
 			<button class="add" onclick={addCardio}>+ Ausdauer-Eintrag</button>
 		</section>
 
+		{#if hrInfo}
+			<h2 class="sec">Puls</h2>
+			<section class="card hrinfo">
+				<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Zone 2 ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2} min · darüber {hrInfo.zones.above} min · darunter {hrInfo.zones.below} min</small>{/if}</p>
+				<p class="mute src">Vom Pulsgurt aufgezeichnet, nicht änderbar.</p>
+			</section>
+		{/if}
+
 		<h2 class="sec">Energie</h2>
 		<section class="card energy">
 			{#if energy}
@@ -328,10 +342,10 @@
 	.details label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	.details input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	.none { margin: 4px 0; }
-	.energy { margin-top: 10px; display: grid; gap: 8px; }
-	.energy .big { margin: 0; display: grid; }
-	.energy .big b { font-size: 20px; }
-	.energy .big small, .src { font-size: 13px; color: var(--mute); }
+	.energy, .hrinfo { margin-top: 10px; display: grid; gap: 8px; }
+	.energy .big, .hrinfo .big { margin: 0; display: grid; }
+	.energy .big b, .hrinfo .big b { font-size: 20px; }
+	.energy .big small, .hrinfo .big small, .src { font-size: 13px; color: var(--mute); }
 	.eparts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 	.eparts li { display: flex; justify-content: space-between; gap: 10px; }
 	.src { margin: 0; }

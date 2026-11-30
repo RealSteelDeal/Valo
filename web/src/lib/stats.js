@@ -13,7 +13,7 @@ export const KRAFT_SOLL = 2;
 export async function loadStatsData() {
 	try {
 		const [sessions, sets, cardio] = await Promise.all([
-			pb.collection('sessions').getFullList({ fields: 'id,template,kind,phase,started,duration_min,shoulder,rpe,sets_planned,client_id' }),
+			pb.collection('sessions').getFullList({ fields: 'id,template,kind,phase,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg,hr_max' }),
 			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps' }),
 			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
 		]);
@@ -61,6 +61,8 @@ export function buildEntries(data, outbox, catalog) {
 			shoulder: Number(s.shoulder) || 0,
 			rpe: Number(s.rpe) || 0,
 			duration: Number(s.duration_min) || 0,
+			hrAvg: Number(s.hr_avg) || 0,
+			hrMax: Number(s.hr_max) || 0,
 			pending: false,
 			sets: (setsBy[s.id] || []).sort((a, b) => a.set_no - b.set_no),
 			cardio: cardioBy[s.id] || []
@@ -74,6 +76,8 @@ export function buildEntries(data, outbox, catalog) {
 		shoulder: Number(o.session.shoulder) || 0,
 		rpe: Number(o.session.rpe) || 0,
 		duration: Number(o.session.duration_min) || 0,
+		hrAvg: Number(o.session.hr_avg) || 0,
+		hrMax: Number(o.session.hr_max) || 0,
 		pending: true,
 		sets: o.sets.map((x) => ({ key: x.key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0 })),
 		cardio: o.cardio.map((c) => ({ phase: c.phase, device: c.device || '', minutes: Number(c.minutes) || 0, speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0 }))
@@ -168,7 +172,7 @@ const cell = (v) => {
 	return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung'];
+export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit'];
 
 /** Langformat für Excel (AT): Semikolon, Dezimalkomma, CRLF. Eine Zeile pro Satz bzw. Cardio-Eintrag. */
 export function toCsv(entries, exercises) {
@@ -178,9 +182,10 @@ export function toCsv(entries, exercises) {
 		const base = [fmtDate(new Date(e.started)), e.name, e.phase];
 		const tail = [dec(e.shoulder), e.pending ? 'nicht hochgeladen' : ''];
 		const rpe = e.rpe >= 1 ? e.rpe : '';
-		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe]);
+		const hr = [e.hrAvg || '', e.hrMax || ''];
+		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe, ...hr]);
 		const opt = (v) => (v ? dec(v) : '');
-		for (const c of e.cardio) rows.push([...base, c.phase === 'aufwaermen' ? 'Aufwärmen' : 'Ausdauer', activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe]);
+		for (const c of e.cardio) rows.push([...base, c.phase === 'aufwaermen' ? 'Aufwärmen' : 'Ausdauer', activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe, ...hr]);
 	}
 	return rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
 }

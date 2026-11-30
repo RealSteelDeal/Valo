@@ -30,6 +30,7 @@
 				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2, kcal: stats[s.id] && kcalOf(s.kind, s.duration_min, stats[s.id].cardio) }),
 				rpe: s.rpe,
 				shoulder: s.shoulder,
+				hr: s.hr_avg,
 				pending: false
 			})),
 			...outbox.map((o) => ({
@@ -40,6 +41,7 @@
 				line: summaryParts({ kind: o.session.kind, ...pendingStats(o), setsPlanned: o.session.sets_planned, kcal: kcalOf(o.session.kind, o.session.duration_min, o.cardio) }),
 				rpe: o.session.rpe,
 				shoulder: o.session.shoulder,
+				hr: o.session.hr_avg,
 				pending: true
 			}))
 		].sort((a, b) => b.started - a.started);
@@ -61,7 +63,7 @@
 		notice = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : '';
 		loadCatalog().then((c) => (catalog = c));
 		pb.collection('sessions')
-			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id' })
+			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg' })
 			.then((list) => { server = list; return loadSessionStats(list.map((x) => x.id)); })
 			.then((st) => st && (stats = st))
 			.catch(() => { offline = true; server = []; });
@@ -94,7 +96,7 @@
 								<span class="what">
 									<b>{r.name}</b>
 									<small>{[`${r.duration} min`, ...r.line].join(' · ')}</small>
-									<small>{r.rpe ? `Anstrengung ${r.rpe} · ` : ''}Schulter {r.shoulder}</small>
+									<small>{r.rpe ? `Anstrengung ${r.rpe} · ` : ''}Schulter {r.shoulder}{r.hr ? ` · ♥ Ø ${r.hr}` : ''}</small>
 									{#if r.pending}<small class="pend">○ noch nicht hochgeladen</small>{/if}
 								</span>
 								<span class="chev" aria-hidden="true">›</span>

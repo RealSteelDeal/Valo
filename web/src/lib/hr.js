@@ -1,0 +1,183 @@
+import { isNative } from './platform.js';
+import { ageOf } from './energy.js';
+
+// Puls vom Brustgurt. Messen und Aufzeichnen macht das native Modul „HeartRate“ (iPhone-App,
+// web/ios/App/App/HeartRatePlugin.swift); hier: Gerät merken, Aufzeichnung auswerten, Zonen.
+//
+// Zonen (nur Orientierung, entscheidend ist der Sprechtest: in Zone 2 ganze Sätze sprechen können):
+// • HFmax nach Tanaka et al. 2001 (J Am Coll Cardiol 37:153–156): 208 − 0,7 × Alter, Streuung ≈ ±11/min.
+//   Misst der Gurt in einer Einheit mehr (5-s-Mittel), gilt der gemessene Wert. Eigene Angabe hat Vorrang.
+// • Zone 2 = „moderat“ nach ACSM: 40–59 % der Herzfrequenzreserve (Karvonen), ohne Ruhepuls 64–76 % HFmax.
+//   Diese Bereiche stammen aus Sekundärquellen, die ACSM-Leitlinien selbst sind nicht am Original geprüft.
+
+export const STEP_SEC = 5;
+const DEVICE = 'tl-hr-device';
+const SEEN = 'tl-hr-seen';
+
+export const hrSupported = () => !!globalThis.__tlHeartRate || isNative();
+
+let native = null;
+async function plugin() {
+	if (globalThis.__tlHeartRate) return globalThis.__tlHeartRate;
+	if (!isNative()) return null;
+	if (!native) {
+		const { registerPlugin } = await import('@capacitor/core');
+		native = registerPlugin('HeartRate');
+	}
+	return native;
+}
+
+export function savedDevice() {
+	try { return JSON.parse(localStorage.getItem(DEVICE)) || null; } catch { return null; }
+}
+export function saveDevice(d) {
+	try { d ? localStorage.setItem(DEVICE, JSON.stringify({ id: d.id, name: d.name })) : localStorage.removeItem(DEVICE); } catch { /* voll */ }
+}
+
+/** Höchster gemessener Puls (5-s-Mittel) aller Einheiten, lokal gemerkt. */
+export function seenMax() {
+	try { return Number(localStorage.getItem(SEEN)) || 0; } catch { return 0; }
+}
+export function rememberSeenMax(v) {
+	if (!(v > seenMax())) return;
+	try { localStorage.setItem(SEEN, String(Math.round(v))); } catch { /* voll */ }
+}
+
+export async function scan(seconds = 8) {
+	const p = await plugin();
+	if (!p) return [];
+	const { devices } = await p.scan({ seconds });
+	return (devices || []).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function connect(id) { (await plugin())?.connect({ id }); }
+export async function disconnect() { await (await plugin())?.disconnect(); }
+
+/** Listener für Live-Werte ({ bpm, t }) und Verbindungsstatus ({ state, name }); liefert Abmelde-Funktion. */
+export async function listen({ onHr, onStatus }) {
+	const p = await plugin();
+	if (!p) return () => {};
+	const subs = await Promise.all([
+		onHr && p.addListener('hr', onHr),
+		onStatus && p.addListener('status', onStatus)
+	]);
+	return () => subs.forEach((s) => s?.remove());
+}
+
+export async function status() {
+	const p = await plugin();
+	return p ? p.status() : { state: 'unsupported', recording: false, count: 0 };
+}
+
+/** Aufzeichnung beginnen (resume: laufende nach Neuladen fortsetzen) und mit dem gemerkten Gurt verbinden. */
+export async function startRecording(resume = false) {
+	const p = await plugin();
+	const d = savedDevice();
+	if (!p || !d) return false;
+	await p.startRecording({ resume });
+	await p.connect({ id: d.id });
+	return true;
+}
+
+export async function samples() {
+	const p = await plugin();
+	return p ? toSamples(await p.getSamples({ since: 0 })) : [];
+}
+
+/** Aufzeichnung beenden, Gurt trennen; liefert alle Messwerte. */
+export async function stopRecording() {
+	const p = await plugin();
+	if (!p) return [];
+	const raw = await p.stopRecording();
+	await p.disconnect().catch(() => {});
+	return toSamples(raw);
+}
+
+const toSamples = (raw) => (raw?.t || []).map((t, i) => ({ t, bpm: raw.bpm[i] }));
+
+/** Messwerte → { step, bpm: [Mittel je 5 s ab startMs, null = keine Messung] } bis endMs. */
+export function binSeries(list, startMs, endMs, step = STEP_SEC) {
+	const n = Math.max(0, Math.ceil((endMs - startMs) / 1000 / step));
+	const sum = new Array(n).fill(0);
+	const cnt = new Array(n).fill(0);
+	for (const { t, bpm } of list) {
+		const i = Math.floor((t - startMs) / 1000 / step);
+		if (i < 0 || i >= n || !(bpm > 0)) continue;
+		sum[i] += bpm;
+		cnt[i]++;
+	}
+	let last = n;
+	while (last > 0 && !cnt[last - 1]) last--;
+	return { step, bpm: sum.slice(0, last).map((v, i) => (cnt[i] ? Math.round(v / cnt[i]) : null)) };
+}
+
+/** Ø und Max einer Reihe im Zeitraum [fromSec, toSec); null ohne Messwerte. */
+export function seriesStats(series, fromSec = 0, toSec = Infinity) {
+	const bpm = series?.bpm || [];
+	const step = series?.step || STEP_SEC;
+	let sum = 0, n = 0, max = 0;
+	for (let i = Math.max(0, Math.floor(fromSec / step)); i < bpm.length && i * step < toSec; i++) {
+		const v = bpm[i];
+		if (!(v > 0)) continue;
+		sum += v; n++;
+		if (v > max) max = v;
+	}
+	return n ? { avg: Math.round(sum / n), max, seconds: n * step } : null;
+}
+
+/** Ø über mehrere Zeiträume (z. B. alle Läufe eines Timers). */
+export function rangesAvg(series, ranges) {
+	let sum = 0, n = 0;
+	for (const [from, to] of ranges) {
+		const st = seriesStats(series, from, to);
+		if (st) { sum += st.avg * st.seconds; n += st.seconds; }
+	}
+	return n ? Math.round(sum / n) : null;
+}
+
+export const tanakaMax = (age) => Math.round(208 - 0.7 * age);
+
+/**
+ * HFmax und Zone 2. profile: { birth_year, hr_rest?, hr_max? }; seen = höchster gemessener Wert.
+ * Liefert null ohne Alter und ohne eigene HFmax.
+ */
+export function hrZones(profile, seen = 0, now = new Date()) {
+	const age = ageOf(Number(profile?.birth_year) || null, now);
+	const own = Number(profile?.hr_max) || 0;
+	const est = age >= 18 ? tanakaMax(age) : 0;
+	if (!own && !est) return null;
+	const max = own || Math.max(est, Math.round(seen) || 0);
+	const source = own ? 'eigene Angabe' : seen > est ? 'gemessen' : 'geschätzt (Tanaka)';
+	const rest = Number(profile?.hr_rest) || 0;
+	const z2 = rest && rest < max
+		? [Math.round(rest + 0.4 * (max - rest)), Math.round(rest + 0.59 * (max - rest))]
+		: [Math.round(0.64 * max), Math.round(0.76 * max)];
+	return { max, source, rest, z2, method: rest ? 'Herzfrequenzreserve' : '% HFmax' };
+}
+
+/** 'below' | 'z2' | 'above' */
+export const zoneOf = (bpm, zones) => (!zones || !(bpm > 0) ? '' : bpm < zones.z2[0] ? 'below' : bpm > zones.z2[1] ? 'above' : 'z2');
+
+/** Minuten unter, in und über Zone 2. */
+export function zoneMinutes(series, zones) {
+	const out = { below: 0, z2: 0, above: 0 };
+	if (!zones || !series?.bpm) return out;
+	for (const v of series.bpm) { const z = zoneOf(v, zones); if (z) out[z] += series.step / 60; }
+	for (const k in out) out[k] = Math.round(out[k]);
+	return out;
+}
+
+/** Ruhepuls aus Live-Werten: niedrigstes gleitendes 30-s-Mittel. */
+export function restingFrom(list, windowMs = 30000) {
+	let best = null;
+	let j = 0, sum = 0;
+	for (let i = 0; i < list.length; i++) {
+		sum += list[i].bpm;
+		while (list[i].t - list[j].t > windowMs) sum -= list[j++].bpm;
+		if (list[i].t - list[0].t >= windowMs) {
+			const avg = sum / (i - j + 1);
+			if (best === null || avg < best) best = avg;
+		}
+	}
+	return best === null ? null : Math.round(best);
+}

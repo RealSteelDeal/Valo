@@ -1,0 +1,102 @@
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { binSeries, seriesStats, rangesAvg, tanakaMax, hrZones, zoneOf, zoneMinutes, restingFrom, rememberSeenMax, seenMax, savedDevice, saveDevice, startRecording, stopRecording, hrSupported } from '../../src/lib/hr.js';
+import { validateProfile, profileValues, readProfile } from '../../src/lib/profile.js';
+
+beforeEach(() => { localStorage.clear(); delete globalThis.__tlHeartRate; });
+
+const T0 = Date.parse('2026-12-01T16:00:00Z');
+const at = (sec, bpm) => ({ t: T0 + sec * 1000, bpm });
+
+test('Reihe: Mittel je 5 s ab Start, Lücken null, nichts nach dem Ende', () => {
+	const list = [at(0, 100), at(1, 102), at(4, 104), at(5, 120), at(16, 130), at(19, 132), at(40, 200)];
+	const s = binSeries(list, T0, T0 + 20000);
+	assert.deepEqual(s, { step: 5, bpm: [102, 120, null, 131] });
+	assert.deepEqual(binSeries([], T0, T0 + 20000), { step: 5, bpm: [] });
+	assert.deepEqual(binSeries([at(-3, 90), at(2, 0)], T0, T0 + 20000).bpm, []);
+});
+
+test('Kennzahlen: Ø und Max über 5-s-Mittel, im Zeitraum', () => {
+	const s = { step: 5, bpm: [100, 120, null, 140, 160] };
+	assert.deepEqual(seriesStats(s), { avg: 130, max: 160, seconds: 20 });
+	assert.deepEqual(seriesStats(s, 15, 25), { avg: 150, max: 160, seconds: 10 });
+	assert.equal(seriesStats(s, 10, 15), null);
+	assert.equal(seriesStats(null), null);
+	// gewichtet nach Messdauer
+	assert.equal(rangesAvg(s, [[0, 5], [15, 25]]), Math.round((100 * 5 + 150 * 10) / 15));
+	assert.equal(rangesAvg(s, []), null);
+});
+
+test('HFmax nach Tanaka: 208 − 0,7 × Alter', () => {
+	assert.equal(tanakaMax(40), 180);
+	assert.equal(tanakaMax(41), 179);
+});
+
+test('Zonen: Karvonen mit Ruhepuls, sonst % HFmax; gemessenes Max ersetzt Schätzung, eigene Angabe hat Vorrang', () => {
+	const now = new Date('2026-12-01');
+	const base = { birth_year: 1986 }; // 40 Jahre → 180
+	assert.deepEqual(hrZones(base, 0, now), { max: 180, source: 'geschätzt (Tanaka)', rest: 0, z2: [115, 137], method: '% HFmax' });
+	const k = hrZones({ ...base, hr_rest: 60 }, 0, now);
+	assert.deepEqual(k.z2, [108, 131]); // 60 + 0,40 × 120 / 60 + 0,59 × 120
+	assert.equal(k.method, 'Herzfrequenzreserve');
+	assert.equal(hrZones(base, 186, now).max, 186);
+	assert.equal(hrZones(base, 186, now).source, 'gemessen');
+	assert.equal(hrZones(base, 170, now).max, 180);
+	assert.equal(hrZones({ ...base, hr_max: 175 }, 186, now).max, 175);
+	assert.equal(hrZones({ hr_max: 175 }, 0, now).max, 175);
+	assert.equal(hrZones({}, 0, now), null);
+});
+
+test('Zone eines Werts und Minuten je Bereich', () => {
+	const z = { z2: [110, 130] };
+	assert.equal(zoneOf(109, z), 'below');
+	assert.equal(zoneOf(110, z), 'z2');
+	assert.equal(zoneOf(131, z), 'above');
+	assert.equal(zoneOf(null, z), '');
+	const bpm = [...Array(24).fill(100), ...Array(240).fill(120), ...Array(36).fill(150), null];
+	assert.deepEqual(zoneMinutes({ step: 5, bpm }, z), { below: 2, z2: 20, above: 3 });
+	assert.deepEqual(zoneMinutes(null, z), { below: 0, z2: 0, above: 0 });
+});
+
+test('Ruhepuls: niedrigstes gleitendes 30-s-Mittel', () => {
+	const list = [];
+	for (let i = 0; i <= 120; i++) list.push(at(i, i < 60 ? 70 : i < 95 ? 58 : 64));
+	assert.equal(restingFrom(list), 58);
+	assert.equal(restingFrom(list.slice(0, 10)), null);
+});
+
+test('Gemessenes Maximum wird nur erhöht', () => {
+	rememberSeenMax(170);
+	rememberSeenMax(160);
+	rememberSeenMax(undefined);
+	assert.equal(seenMax(), 170);
+});
+
+test('Profil: Ruhepuls und HFmax optional, plausibel, gespeichert', () => {
+	const p = { ...readProfile({ sex: 'm', birth_year: 1986, weight_kg: 90, hr_rest: 58 }) };
+	assert.equal(p.hr_rest, '58');
+	assert.deepEqual(validateProfile(p), {});
+	assert.ok(validateProfile({ ...p, hr_rest: '20' }).hr_rest);
+	assert.ok(validateProfile({ ...p, hr_max: '250' }).hr_max);
+	assert.ok(validateProfile({ ...p, hr_rest: '100', hr_max: '100' }).hr_max);
+	assert.equal(profileValues({ ...p, hr_max: '' }).hr_max, null);
+});
+
+test('Aufzeichnung über das native Modul: nur mit gekoppeltem Gurt', async () => {
+	const calls = [];
+	globalThis.__tlHeartRate = {
+		startRecording: async (o) => calls.push(['start', o]),
+		connect: async (o) => calls.push(['connect', o]),
+		disconnect: async () => calls.push(['disconnect']),
+		stopRecording: async () => ({ t: [T0, T0 + 1000], bpm: [90, 92] })
+	};
+	assert.equal(hrSupported(), true);
+	assert.equal(await startRecording(), false);
+	saveDevice({ id: 'ABC', name: 'Polar H10 1234', extra: 1 });
+	assert.deepEqual(savedDevice(), { id: 'ABC', name: 'Polar H10 1234' });
+	assert.equal(await startRecording(true), true);
+	assert.deepEqual(calls, [['start', { resume: true }], ['connect', { id: 'ABC' }]]);
+	assert.deepEqual(await stopRecording(), [{ t: T0, bpm: 90 }, { t: T0 + 1000, bpm: 92 }]);
+	assert.deepEqual(calls.at(-1), ['disconnect']);
+});

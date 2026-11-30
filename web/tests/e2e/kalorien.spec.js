@@ -18,13 +18,13 @@ test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte
 	await page.getByLabel('Gewicht (kg)').fill('20');
 	await expect(page.getByText('30–250 kg')).toBeVisible();
 	await page.getByLabel('Gewicht (kg)').fill('90');
-	await expect(page.locator('.need')).toBeVisible();
-	expect(nbsp(await page.locator('.need').innerText())).toContain('≈ 1 906 kcal');
-	expect(nbsp(await page.locator('.need').innerText())).toContain('2 668–2 916 kcal');
-	await expect.poll(() => db.user.profile).toEqual({ sex: 'm', birth_year: 1985, weight_kg: 90, body_fat_pct: null });
+	await expect(page.locator('.need', { hasText: 'Grundumsatz' })).toBeVisible();
+	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('≈ 1 906 kcal');
+	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('2 668–2 916 kcal');
+	await expect.poll(() => db.user.profile).toEqual({ sex: 'm', birth_year: 1985, weight_kg: 90, body_fat_pct: null, hr_rest: null, hr_max: null });
 	expect(db.patches.some((p) => p.profile?.weight_kg === 20)).toBe(false);
 	await page.getByText('Wie wird gerechnet?').click();
-	await expect(page.locator('.method')).toContainText('Körperfett wird gespeichert, fließt aber noch nicht ein');
+	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('Körperfett wird gespeichert, fließt aber noch nicht ein');
 });
 
 test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite und Auswertung zeigen kcal', async ({ page }) => {
