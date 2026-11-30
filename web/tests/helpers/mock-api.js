@@ -82,9 +82,17 @@ export async function login(page) {
 	await page.waitForSelector('text=Ganzkörper · Krafttag');
 }
 
-/** Training über den Button am Listenende beenden und die Sicherheitsfrage bestätigen. */
+/** Training über die Steuerung (Uhr) beenden und die Sicherheitsfrage bestätigen. */
 export async function endTraining(page) {
-	await page.locator('.endbtn').click();
+	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
+	await page.getByRole('dialog', { name: 'Training' }).getByRole('button', { name: 'Training beenden' }).click();
 	await page.getByRole('dialog', { name: 'Training beenden?' }).getByRole('button', { name: 'Ja, beenden' }).click();
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
+}
+
+/** Fokus-Ansicht: über die Übersicht zum Schritt springen, dessen Titel `text` enthält. */
+export async function goToStep(page, text) {
+	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow', { hasText: text }).first().click();
+	await page.getByRole('heading', { level: 2, name: new RegExp(text) }).first().waitFor();
 }

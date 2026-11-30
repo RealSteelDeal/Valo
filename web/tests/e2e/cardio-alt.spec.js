@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -13,6 +13,7 @@ async function startKraft(page, opts) {
 	const db = await mockApi(page, opts);
 	await login(page);
 	await page.locator('.tpl').first().locator('button.primary').click();
+	await goToStep(page, 'Beinpresse');
 	return db;
 }
 
@@ -51,6 +52,7 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 	for (const n of [2, 1]) db.set_logs.push({ id: `k${n}`, session: 's_alt', set_no: n, kg: 30, reps: 15, expand: { exercise: { key: 'kz' }, session: { id: 's_alt' } } });
 	await login(page);
 	await page.locator('.tpl').first().locator('button.primary').click();
+	await goToStep(page, 'Latzug');
 	await card(page, 'Latzug').getByRole('button', { name: /Hilfe zu Latzug/ }).click();
 	await expect(page.getByRole('dialog', { name: /Latzug/ })).toContainText('Unterstützte Klimmzüge, neutraler Griff');
 	await page.keyboard.press('Escape');

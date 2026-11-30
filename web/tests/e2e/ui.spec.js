@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
@@ -15,6 +15,7 @@ async function startKraft(page) {
 
 test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page }) => {
 	await startKraft(page);
+	await goToStep(page, 'Hyperextension');
 	await item(page, 'Hyperextension').getByRole('button', { name: 'Hilfe zu Hyperextension' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Hyperextension' });
 	await expect(sheet).toBeVisible();
@@ -25,24 +26,32 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await sheet.getByRole('button', { name: 'Hilfe schließen' }).click();
 	await expect(sheet).toBeHidden();
 
+	await goToStep(page, 'Schulter-Vorbereitung');
 	await item(page, 'Face Pulls').getByRole('button', { name: /Hilfe zu/ }).click();
 	await expect(page.getByRole('dialog', { name: 'Face Pulls am Kabel' })).toContainText('Schulterhöhe');
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 });
 
-test('Stepper, Satz-Anzeige und „Jetzt“-Markierung', async ({ page }) => {
+test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-Anzeige', async ({ page }) => {
 	await startKraft(page);
-	await expect(page.locator('.it.now')).toHaveCount(1);
-	await expect(item(page, 'Crosstrainer, Rad')).toHaveClass(/now/);
+	const h = page.getByRole('heading', { level: 2 });
+	await expect(h).toHaveText('Aufwärmen');
+	await expect(page.locator('.it')).toHaveCount(1);
+	await expect(page.getByRole('button', { name: 'Nächster Schritt' })).toHaveText('Später ›');
 	await item(page, 'Crosstrainer, Rad').getByRole('button', { name: 'Erledigt' }).click();
-	await expect(item(page, 'Kabel-Außenrotation')).toHaveClass(/now/);
+	await expect(page.getByRole('button', { name: 'Nächster Schritt' })).toHaveText('Weiter ›');
+	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
+	await expect(h).toHaveText('Schulter-Vorbereitung');
+	await expect(page.locator('.it')).toHaveCount(3);
 	for (const n of ['Kabel-Außenrotation', 'Pull-Aparts', 'Face Pulls']) await item(page, n).getByRole('button', { name: 'Erledigt' }).click();
-	// Supersatz A: beide Übungen sind gleichzeitig dran
-	await expect(item(page, 'Beinpresse')).toHaveClass(/now/);
-	await expect(item(page, 'Latzug')).toHaveClass(/now/);
+	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
+	// Supersatz A: beide Übungen im selben Schritt
+	await expect(h).toHaveText('Beinpresse + Latzug');
+	await expect(page.locator('.crumb')).toContainText('Supersatz A');
 	await expect(item(page, 'Beinpresse').locator('.plan')).toHaveText('2 × 12–15 Wdh · dann direkt Latzug');
 	await expect(item(page, 'Latzug').locator('.plan')).toHaveText('2 × 12–15 Wdh · danach 75 s Pause');
+	await expect(page.locator('.then')).toContainText('Danach: Brustpresse');
 
 	const bp = item(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
@@ -53,10 +62,78 @@ test('Stepper, Satz-Anzeige und „Jetzt“-Markierung', async ({ page }) => {
 	await bp.getByRole('button', { name: 'Wiederholungen Beinpresse weniger' }).click();
 	await expect(page.locator('[aria-label="Wiederholungen Beinpresse"]')).toHaveValue('14');
 	await bp.locator('[aria-label="Satz 1"]').click();
-	await expect(bp.locator('[aria-label="Satz 1"]')).toContainText('62.5 kg × 14');
+	await expect(bp.locator('[aria-label="Satz 1"]')).toContainText('62,5 kg × 14');
 
 	await page.reload();
+	await expect(h).toHaveText('Beinpresse + Latzug');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62.5');
+
+	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	const ov = page.getByRole('dialog', { name: 'Übersicht' });
+	await expect(ov.locator('.ovrow')).toHaveCount(7);
+	await expect(ov.locator('.ovrow[aria-current="step"]')).toContainText('1/4 Sätze');
+	await expect(ov.locator('.ovrow').first()).toContainText('erledigt');
+	await ov.getByRole('button', { name: 'Schließen' }).click();
+	await page.getByRole('button', { name: 'Vorheriger Schritt' }).click();
+	await expect(h).toHaveText('Schulter-Vorbereitung');
+});
+
+test('Satz antippen ändert ihn, Rückgängig nimmt ihn zurück, Pause ±15 s', async ({ page }) => {
+	await startKraft(page);
+	await goToStep(page, 'Beinpresse');
+	const bp = item(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await bp.locator('[aria-label="Satz 1"]').click();
+	await expect(page.locator('.toast')).toContainText('Beinpresse: Satz 1 erfasst');
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(bp.locator('[aria-label="Satz 1"]')).toHaveAttribute('aria-pressed', 'false');
+
+	await bp.locator('[aria-label="Satz 1"]').click();
+	await bp.locator('[aria-label="Satz 1"]').click();
+	const ed = page.getByRole('dialog', { name: 'Satz 1 ändern' });
+	await ed.getByLabel('Wiederholungen Satz 1').fill('11');
+	await ed.getByRole('button', { name: 'Gewicht mehr' }).click();
+	await ed.getByRole('button', { name: 'Speichern' }).click();
+	await expect(bp.locator('[aria-label="Satz 1"]')).toContainText('62,5 kg × 11');
+	await bp.locator('[aria-label="Satz 1"]').click();
+	await page.getByRole('dialog', { name: 'Satz 1 ändern' }).getByRole('button', { name: 'Satz löschen' }).click();
+	await expect(bp.locator('[aria-label="Satz 1"]')).toHaveAttribute('aria-pressed', 'false');
+
+	// Pause nach dem Supersatz, verlängern/kürzen, unsichtbar nicht erreichbar
+	await expect(page.locator('.rest')).toHaveAttribute('inert', '');
+	await bp.locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	const rest = page.locator('.rest.show');
+	await expect(rest).toContainText(/Pause 1:1\d/);
+	await rest.getByRole('button', { name: 'Pause 15 Sekunden länger' }).click();
+	await expect(rest).toContainText(/Pause 1:[23]\d/);
+	await rest.getByRole('button', { name: 'Pause 15 Sekunden kürzer' }).click();
+	await rest.getByRole('button', { name: 'Pause 15 Sekunden kürzer' }).click();
+	await expect(rest).toContainText(/Pause 1:0\d|Pause 0:5\d/);
+	await rest.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.locator('.rest.show')).toHaveCount(0);
+});
+
+test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen wechselt den Schritt', async ({ page }) => {
+	await startKraft(page);
+	const warm = page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' });
+	await warm.getByRole('radio', { name: 'Rad' }).click();
+	await page.getByLabel('Watt Aufwärmen').fill('90');
+	const swipe = async (dx) => {
+		await page.locator('main').dispatchEvent('touchstart', { changedTouches: [{ identifier: 1, clientX: 200, clientY: 400 }] });
+		await page.locator('main').dispatchEvent('touchend', { changedTouches: [{ identifier: 1, clientX: 200 + dx, clientY: 405 }] });
+	};
+	await swipe(-120);
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText('Schulter-Vorbereitung');
+	await swipe(120);
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText('Aufwärmen');
+	await goToStep(page, 'Ausdauer');
+	await page.getByRole('radiogroup', { name: 'Aktivität Zone 2' }).getByRole('radio', { name: 'Laufband gehen' }).click();
+	await page.getByLabel('km/h Zone 2').fill('5,5');
+	await endTraining(page);
+	await expect(page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' }).getByRole('radio', { name: 'Rad' })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.getByLabel('Watt Aufwärmen')).toHaveValue('90');
+	await expect(page.getByLabel('km/h Zone 2')).toHaveValue('5,5');
 });
 
 test('Phase wird sofort gemerkt und ändert die Satzzahl', async ({ page }) => {
@@ -65,6 +142,7 @@ test('Phase wird sofort gemerkt und ändert die Satzzahl', async ({ page }) => {
 	await page.getByRole('radio', { name: /Ab Woche 3/ }).click();
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-phase-log')).log[0].phase)).toBe('b');
 	await page.locator('.tpl').first().locator('button.primary').click();
+	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.set')).toHaveCount(3);
 });
 
@@ -72,6 +150,7 @@ for (const width of [390, 360]) {
 	test(`Kein horizontaler Scroll und Touch-Ziele ≥ 44 px bei ${width} px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		await startKraft(page);
+		await goToStep(page, 'Beinpresse');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const small = await page.evaluate(() =>
 			[...document.querySelectorAll('main button, main input:not([type=range]), main select, main a, header a, header button')]
@@ -90,6 +169,7 @@ for (const width of [390, 360]) {
 
 test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }) => {
 	await startKraft(page);
+	await goToStep(page, 'Beinpresse');
 	const bar = page.locator('header.bar');
 	const tall = (await bar.boundingBox()).height;
 	await page.mouse.wheel(0, 1500);
@@ -127,7 +207,7 @@ test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danac
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toBeVisible();
 	await page.getByRole('button', { name: 'Zurück zum Training' }).click();
 	await expect(page.locator('.it').first()).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Zeit pausieren' })).toBeVisible();
+	await expect(page.locator('.stepnav')).toBeVisible();
 });
 
 test('Verwerfen nur nach Sicherheitsfrage', async ({ page }) => {
@@ -146,6 +226,7 @@ test('Verwerfen nur nach Sicherheitsfrage', async ({ page }) => {
 
 test('Kopfzeile flackert nicht an der Umschaltschwelle', async ({ page }) => {
 	await startKraft(page);
+	await goToStep(page, 'Beinpresse');
 	for (const y of [30, 40, 50, 64, 70]) {
 		await page.evaluate((v) => scrollTo(0, v), y);
 		const states = await page.evaluate(() => new Promise((res) => {
@@ -164,6 +245,7 @@ test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben war
 	add('lz', 2, 35, 13); add('lz', 1, 35, 15);
 	await login(page);
 	await page.locator('.tpl').first().locator('button.primary').click();
+	await goToStep(page, 'Beinpresse');
 
 	const bp = item(page, 'Beinpresse');
 	await expect(bp.locator('.prog-hint')).toContainText('Steigern auf 62,5 kg');

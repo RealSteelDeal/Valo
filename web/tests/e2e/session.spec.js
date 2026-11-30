@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep } from '../helpers/mock-api.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
 
@@ -11,16 +11,22 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 
 	await page.locator('.tpl').first().locator('button.primary').click();
 	await expect(page).toHaveURL(/\/einheit$/);
+	await expect(page.getByRole('heading', { level: 2, name: 'Aufwärmen' })).toBeVisible();
 
+	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '35');
 	await page.fill('[aria-label="Wiederholungen Latzug, enger neutraler Griff"]', '13');
 	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible(); // Supersatz-Pause
+	await page.locator('.rest').getByRole('button', { name: 'Weiter' }).click();
+	await goToStep(page, 'Schulter-Vorbereitung');
 	await item(page, 'Kabel-Außenrotation').locator('[aria-label="Erledigt"]').click();
 
 	await page.reload();
+	await expect(page.getByRole('heading', { level: 2, name: 'Schulter-Vorbereitung' })).toBeVisible(); // Schritt bleibt
+	await goToStep(page, 'Beinpresse');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('60');
 	await expect(item(page, 'Latzug').locator('[aria-label="Satz 1"]')).toHaveAttribute('aria-pressed', 'true');
 
@@ -66,6 +72,7 @@ test('Vorwerte der letzten Einheit werden angezeigt und vorbelegt', async ({ pag
 	}
 	await login(page);
 	await page.locator('.tpl').first().locator('button.primary').click();
-	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal: 62.5 kg × 15 · 62.5 kg × 14');
+	await goToStep(page, 'Beinpresse');
+	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal: 62,5 kg × 15 · 62,5 kg × 14');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62.5');
 });

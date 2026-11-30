@@ -181,7 +181,9 @@ export function refreshLocalPlan() {
 async function doRefresh(now = new Date()) {
 	if (!(await api()) || !localEnabled() || !pb.authStore.isValid) return;
 	const outbox = readOutbox();
+	const live = store.get('tl-live', null);
 	const waiting = new Set(outbox.map((o) => `upload|${o.session.started}`));
+	if (live?.startedAt) waiting.add(`upload|${live.startedAt}`); // laufende Einheit: Hinweis bleibt
 	const reg = store.get(REGISTRY, {});
 	for (const r of Object.keys(reg).filter((r) => r.startsWith('upload|') && !waiting.has(r))) await localCancel(r);
 
@@ -189,7 +191,6 @@ async function doRefresh(now = new Date()) {
 	const monday = weekStart(now);
 	const entries = buildEntries(await weekData(monday), outbox, catalog);
 	const days = new Set(entries.map((e) => dayKey(new Date(e.started))));
-	const live = store.get('tl-live', null);
 	if (live?.startedAt) days.add(dayKey(new Date(live.startedAt)));
 
 	await localCancel('reminder|', true);
