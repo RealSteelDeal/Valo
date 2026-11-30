@@ -117,7 +117,7 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
 
     @objc func stopRecording(_ call: CAPPluginCall) {
         queue.async {
-            let result: JSObject = ["t": NSArray(array: self.times), "bpm": NSArray(array: self.bpms)]
+            let result: [String: Any] = ["t": NSArray(array: self.times), "bpm": NSArray(array: self.bpms)]
             self.recording = false
             self.times = []
             self.bpms = []
