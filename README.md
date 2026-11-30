@@ -32,10 +32,10 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 |---|---|---|
 | `exercises` | Übungen (`key`, Name, Art, Hinweis) | global oder eigene |
 | `templates` | Vorlagen mit Phasen und Blöcken (JSON) | global oder eigene |
-| `sessions` | Einheit: Start, Dauer, Volumen, Schulter 0–10, Notiz | nur eigene |
+| `sessions` | Einheit: Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf) | nur eigene |
 | `set_logs` | Satz: Übung, Satznummer, kg, Wdh, optional RPE | über die Einheit |
 | `cardio_logs` | Aufwärmen/Ausdauer: Gerät, Minuten, Distanz, Puls | über die Einheit |
-| `users` | Konto, dazu `phase_log` (Phasenwechsel) und `notify` (Benachrichtigungen, Trainingsplan) | nur eigenes |
+| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `phase_log` (Phasenwechsel) und `notify` (Benachrichtigungen, Trainingsplan) | nur eigenes |
 | `push_subscriptions`, `push_jobs`, `push_keys` | Geräte, geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
 
 ## Deployment auf dem VPS (srv1972658, Ubuntu 24.04, Docker, Caddy im Netzwerk `web`)
@@ -67,7 +67,7 @@ Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt e
 
 ## iPhone-App (TestFlight)
 
-Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), Grundlage für Puls per Bluetooth, lokale Mitteilungen und Apple Health. Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
+Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), Mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul); lokale Mitteilungen und Apple Health folgen. Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
 
 Einmalig einrichten:
 
@@ -93,5 +93,6 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Kennzahlen: Anstrengung (Session-RPE), Trainingslast, Sätze erledigt/geplant statt kg-Volumen
 - [x] Körperprofil, Grundumsatz/Tagesbedarf (FAO), aktive Trainings-kcal als Bereich (Compendium 2024)
 - [x] iPhone-App-Gerüst (Capacitor), Build und TestFlight-Upload ohne Mac
-- [ ] Puls (Polar H10), pulsbasierte kcal; Körperfett in die Rechnung
+- [x] Puls vom Brustgurt (iPhone-App): Aufzeichnung über die ganze Einheit, Zone 2 aus Tanaka/Ruhepuls
+- [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe

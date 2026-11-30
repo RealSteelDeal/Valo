@@ -6,6 +6,8 @@
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest } from '$lib/push';
 	import { readProfile, saveProfile, validateProfile, profileValues } from '$lib/profile';
 	import { dailyNeed } from '$lib/energy';
+	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom } from '$lib/hr';
+	import { live } from '$lib/live.svelte.js';
 
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
@@ -28,13 +30,77 @@
 	const profErr = $derived(validateProfile(prof));
 	const need = $derived(Object.keys(profErr).length ? null : dailyNeed(profileValues(prof)));
 	const fmtK = (v) => Math.round(v).toLocaleString('de-AT');
-	function profChanged() {
+	const profText = (st) => (st === 'speichert' ? 'Speichert …' : st === 'gespeichert' ? '✓ Gespeichert' : st === 'fehler' ? 'Nicht gespeichert – kein Netz?' : '');
+	let profFrom = $state('body');
+	function profChanged(from = 'body') {
+		profFrom = from;
 		clearTimeout(profTimer);
 		if (Object.keys(validateProfile(prof)).length) { profState = 'ungültig'; return; }
 		profState = 'speichert';
 		profTimer = setTimeout(async () => {
 			try { await saveProfile($state.snapshot(prof)); profState = 'gespeichert'; } catch { profState = 'fehler'; }
 		}, 600);
+	}
+
+	const REST_SEC = 120;
+	const hrOk = hrSupported();
+	let seen = $state(seenMax());
+	const zones = $derived(profErr.birth_year || profErr.hr_rest || profErr.hr_max ? null : hrZones(profileValues(prof), seen));
+	let hrDev = $state(savedDevice());
+	let found = $state(null);
+	let scanning = $state(false);
+	let hrMsg = $state('');
+	let measuring = $state(null);
+	let stopMeasure = null;
+
+	async function findBelt() {
+		scanning = true;
+		hrMsg = '';
+		found = null;
+		try {
+			found = await scan(8);
+			if (!found.length) hrMsg = 'Kein Gurt gefunden. Gurt anlegen, Elektroden anfeuchten und noch einmal suchen.';
+		} catch (e) {
+			hrMsg = e?.message || 'Suche hat nicht geklappt.';
+		}
+		scanning = false;
+	}
+	function choose(d) {
+		saveDevice(d);
+		hrDev = d;
+		found = null;
+		hrMsg = `${d.name} gekoppelt. In der Einheit verbindet sich die App automatisch.`;
+	}
+	function forget() {
+		saveDevice(null);
+		hrDev = null;
+		hrMsg = '';
+	}
+	// Ruhepuls: 2 min ruhig sitzen, niedrigstes 30-s-Mittel.
+	async function measureRest() {
+		const list = [];
+		const started = Date.now();
+		hrMsg = '';
+		measuring = { left: REST_SEC, bpm: null };
+		const un = await listen({ onHr: (e) => { list.push(e); if (measuring) measuring.bpm = e.bpm; } });
+		await connect(hrDev.id);
+		const iv = setInterval(() => {
+			const left = REST_SEC - Math.floor((Date.now() - started) / 1000);
+			if (left > 0) measuring.left = left;
+			else stop(true);
+		}, 1000);
+		function stop(done) {
+			clearInterval(iv);
+			un();
+			disconnect();
+			measuring = null;
+			stopMeasure = null;
+			if (!done) return;
+			const r = restingFrom(list);
+			if (r) { prof.hr_rest = String(r); profChanged('hr'); hrMsg = `Ruhepuls ${r} gemessen und eingetragen.`; }
+			else hrMsg = 'Zu wenige Messwerte – sitzt der Gurt richtig?';
+		}
+		stopMeasure = stop;
 	}
 
 	function refreshStatus() {
@@ -97,7 +163,10 @@
 		};
 		const un = pb.authStore.onChange(sync);
 		pb.collection('users').authRefresh().then(sync).catch(() => {});
-		return () => { un(); clearTimeout(timer); clearTimeout(profTimer); };
+		pb.collection('sessions').getList(1, 1, { sort: '-hr_max', fields: 'hr_max' })
+			.then((r) => { rememberSeenMax(r.items[0]?.hr_max); seen = seenMax(); })
+			.catch(() => {});
+		return () => { un(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 </script>
 
@@ -120,13 +189,11 @@
 				</div>
 			</div>
 			<div class="pgrid">
-				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={profChanged} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1985" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
-				<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={profChanged} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
-				<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={profChanged} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
+				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1985" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+				<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
+				<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 			</div>
-			<p class="save" class:err={profState === 'fehler'} aria-live="polite">
-				{profState === 'speichert' ? 'Speichert …' : profState === 'gespeichert' ? '✓ Gespeichert' : profState === 'fehler' ? 'Nicht gespeichert – kein Netz?' : ''}
-			</p>
+			<p class="save" class:err={profState === 'fehler'} aria-live="polite">{profFrom === 'body' ? profText(profState) : ''}</p>
 			{#if need}
 				<div class="need" role="status">
 					<div><span class="k">Grundumsatz</span><b>≈ {fmtK(need.bmr)} kcal</b><small>± {need.see} kcal je Tag</small></div>
@@ -145,6 +212,60 @@
 					<li>Alle Werte sind Schätzungen. Auch Sportuhren liegen in Vergleichsstudien oft deutlich daneben, meist zu hoch.</li>
 				</ul>
 			</details>
+		</div>
+	</section>
+
+
+	<section>
+		<h2 class="sec">Puls</h2>
+		<p class="mute intro">Für Zone 2 in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest.</p>
+		<div class="card profile">
+			<div class="pgrid two">
+				<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
+				<label>HFmax (/min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
+			</div>
+			<p class="save" class:err={profState === 'fehler'} aria-live="polite">{profFrom === 'hr' ? profText(profState) : ''}</p>
+			{#if zones}
+				<div class="need" role="status">
+					<div><span class="k">Zone 2</span><b>{zones.z2[0]}–{zones.z2[1]} /min</b><small>HFmax {zones.max} ({zones.source}){zones.rest ? ` · Ruhepuls ${zones.rest}` : ''} · nach {zones.method}</small></div>
+				</div>
+			{:else}
+				<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App Zone 2.</p>
+			{/if}
+			<details>
+				<summary>Wie wird Zone 2 berechnet?</summary>
+				<ul class="method">
+					<li><b>HFmax</b> geschätzt nach Tanaka (2001): 208 − 0,7 × Alter. Einzelne Menschen weichen um etwa ±11 Schläge ab. Misst der Gurt in einer Einheit mehr (Mittel über 5 s, damit Ausreißer nicht zählen), gilt der gemessene Wert. Eine eigene Angabe, etwa aus einem Belastungstest, hat Vorrang.</li>
+					<li><b>Zone 2</b> = moderater Bereich nach ACSM: mit Ruhepuls 40–59 % der Herzfrequenzreserve (Karvonen), sonst 64–76 % der HFmax. Diese Prozentwerte stammen aus Sekundärquellen und sind nicht am Original geprüft.</li>
+					<li><b>Ruhepuls</b> morgens nach dem Aufwachen messen – oder mit dem Gurt: 2 Minuten ruhig sitzen, die App nimmt das niedrigste 30-Sekunden-Mittel.</li>
+					<li><b>Sprechtest:</b> In Zone 2 kannst du in ganzen Sätzen reden, aber nicht singen. Passt das nicht zum Bereich, gilt dein Gefühl.</li>
+				</ul>
+			</details>
+			{#if hrOk}
+				<div class="belt">
+					<h3>Pulsgurt</h3>
+					{#if measuring}
+						<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left} s · {measuring.bpm ?? '–'} /min</p>
+						<button onclick={() => stopMeasure?.(false)}>Abbrechen</button>
+					{:else if hrDev}
+						<p class="on"><span class="dot" aria-hidden="true"></span>{hrDev.name}</p>
+						<div class="row-btns">
+							<button onclick={measureRest} disabled={!!live.s}>Ruhepuls messen</button>
+							<button onclick={forget}>Gurt entfernen</button>
+						</div>
+						{#if live.s}<p class="mute">Während einer laufenden Einheit nicht möglich.</p>{/if}
+					{:else}
+						<p class="mute">Brustgurt mit Bluetooth (z. B. Polar H10): Puls über die ganze Einheit, auch bei gesperrtem Bildschirm.</p>
+						<button class="primary wide" onclick={findBelt} disabled={scanning}>{scanning ? 'Suche läuft …' : 'Pulsgurt koppeln'}</button>
+						{#if found?.length}
+							<ul class="found">
+								{#each found as d (d.id)}<li><button onclick={() => choose(d)}>{d.name}</button></li>{/each}
+							</ul>
+						{/if}
+					{/if}
+					{#if hrMsg}<p class="msg" role="status">{hrMsg}</p>{/if}
+				</div>
+			{/if}
 		</div>
 	</section>
 
@@ -259,6 +380,12 @@
 	.seg2 button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
 	.seg2 button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+	.pgrid.two { grid-template-columns: 1fr 1fr; }
+	.belt { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+	.belt h3 { margin: 0; font-size: 16px; }
+	.belt p { margin: 0; }
+	.found { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+	.found button { width: 100%; min-height: 48px; text-align: left; }
 	.pgrid label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); align-content: start; }
 	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	[aria-invalid='true'] { border-color: light-dark(#b42318, #ff8a7a); border-width: 2px; }

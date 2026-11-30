@@ -94,16 +94,19 @@ test('CSV: Langformat, Semikolon, Dezimalkomma, Escaping', () => {
 	const e = [...entries.slice(1, 3), { ...entries[3], name: 'Mittwoch; "lang"' }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
 	assert.equal(lines[0], CSV_HEADER.join(';'));
-	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;');
-	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Ausdauer;Rad;;;;25;1;;;;;;');
-	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;');
-	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;');
-	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;');
+	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;');
+	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Ausdauer;Rad;;;;25;1;;;;;;;;');
+	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;');
+	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;');
+	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;;;');
 	assert.equal(lines.length, 10); // Kopf + 8 Zeilen + abschließendes CRLF
 });
 
 test('CSV: Aktivität als Name, Intensität und Puls in eigenen Spalten', () => {
 	const e = [{ started: '2026-11-25T08:00:00Z', name: 'Mittwoch · Ausdauer', phase: '', shoulder: 0, pending: false, sets: [],
 		cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 122 }] }];
-	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Ausdauer;Laufband gehen;;;;45;0;;5,5;8;;122;');
+	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Ausdauer;Laufband gehen;;;;45;0;;5,5;8;;122;;;');
+	e[0].hrAvg = 131;
+	e[0].hrMax = 168;
+	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168'));
 });

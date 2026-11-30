@@ -1,8 +1,8 @@
 import { pb } from './pb.js';
 
-// Körperprofil (users.profile) für Grundumsatz und Kalorien.
+// Körperprofil (users.profile) für Grundumsatz, Kalorien und Pulszonen (hr_rest, hr_max: optional).
 
-export const EMPTY_PROFILE = Object.freeze({ sex: '', birth_year: '', weight_kg: '', body_fat_pct: '' });
+export const EMPTY_PROFILE = Object.freeze({ sex: '', birth_year: '', weight_kg: '', body_fat_pct: '', hr_rest: '', hr_max: '' });
 
 const n = (v) => {
 	const x = parseFloat(String(v ?? '').replace(',', '.'));
@@ -15,7 +15,9 @@ export function readProfile(raw = pb.authStore.record?.profile) {
 		sex: p.sex === 'm' || p.sex === 'f' ? p.sex : '',
 		birth_year: p.birth_year ? String(p.birth_year) : '',
 		weight_kg: p.weight_kg ? String(p.weight_kg) : '',
-		body_fat_pct: p.body_fat_pct ? String(p.body_fat_pct) : ''
+		body_fat_pct: p.body_fat_pct ? String(p.body_fat_pct) : '',
+		hr_rest: p.hr_rest ? String(p.hr_rest) : '',
+		hr_max: p.hr_max ? String(p.hr_max) : ''
 	};
 }
 
@@ -28,19 +30,24 @@ export function validateProfile(p, now = new Date()) {
 	if (p.weight_kg !== '' && !(w >= 30 && w <= 250)) err.weight_kg = '30–250 kg';
 	const bf = n(p.body_fat_pct);
 	if (p.body_fat_pct !== '' && !(bf >= 3 && bf <= 60)) err.body_fat_pct = '3–60 %';
+	const r = n(p.hr_rest);
+	if ((p.hr_rest ?? '') !== '' && !(Number.isInteger(r) && r >= 30 && r <= 110)) err.hr_rest = '30–110 Schläge/min';
+	const mx = n(p.hr_max);
+	if ((p.hr_max ?? '') !== '' && !(Number.isInteger(mx) && mx >= 120 && mx <= 230)) err.hr_max = '120–230 Schläge/min';
+	else if (r && mx && r >= mx) err.hr_max = 'muss über dem Ruhepuls liegen';
 	return err;
 }
 
 /** Für die Rechnung: Zahlen statt Text, nur vollständige Angaben. */
 export function profileValues(p) {
-	return { sex: p.sex, birth_year: n(p.birth_year), weight_kg: n(p.weight_kg), body_fat_pct: n(p.body_fat_pct) };
+	return { sex: p.sex, birth_year: n(p.birth_year), weight_kg: n(p.weight_kg), body_fat_pct: n(p.body_fat_pct), hr_rest: n(p.hr_rest), hr_max: n(p.hr_max) };
 }
 
 export async function saveProfile(p) {
 	const uid = pb.authStore.record?.id;
 	if (!uid) throw new Error('Nicht angemeldet');
 	const v = profileValues(p);
-	const profile = { sex: v.sex || '', birth_year: v.birth_year, weight_kg: v.weight_kg, body_fat_pct: v.body_fat_pct };
+	const profile = { sex: v.sex || '', birth_year: v.birth_year, weight_kg: v.weight_kg, body_fat_pct: v.body_fat_pct, hr_rest: v.hr_rest, hr_max: v.hr_max };
 	await pb.collection('users').update(uid, { profile });
 	return profile;
 }

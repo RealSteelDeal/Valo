@@ -8,6 +8,8 @@
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef } from '$lib/push';
 	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
+	import * as hrm from '$lib/hr';
+	import { readProfile, profileValues } from '$lib/profile';
 
 	const catalog = cachedCatalog();
 	const last = cachedLastValues();
@@ -20,6 +22,10 @@
 	let swapFor = $state(null);
 	let swapDlg = $state();
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
+	const zones = hrm.hrZones(profileValues(readProfile()), hrm.seenMax());
+	let hr = $state({ bpm: null, at: 0, state: '' });
+	let hrSum = $state(null);
+	const ZONE_LABEL = { below: 'unter Zone 2', z2: 'Zone 2', above: 'über Zone 2' };
 
 	const s = $derived(live.s);
 	const tpl = $derived(s ? catalog.templates.find((t) => t.key === s.tplKey) : null);
@@ -74,6 +80,8 @@
 		persist();
 	}
 	const elapsed = $derived(s ? elapsedSec(s.clock, now) : 0);
+	const liveBpm = $derived(hr.bpm && now - hr.at < 10000 ? hr.bpm : null);
+	const liveZone = $derived(hrm.zoneOf(liveBpm, zones));
 	const restLeft = $derived(s?.rest ? Math.max(0, (s.rest.until - now) / 1000) : 0);
 
 	function toggleClock() {
@@ -152,11 +160,12 @@
 	function endTraining() {
 		cancelPush(`${s.startedAt}|`, true);
 		if (s.clock.since) toggleClock();
-		for (const t of Object.values(s.timers)) if (t.since) { t.left = timerLeft(t, Date.now()); t.since = null; }
+		for (const t of Object.values(s.timers)) if (t.since) { t.left = timerLeft(t, Date.now()); t.since = null; closeRun(t, Date.now()); }
 		s.rest = null;
 		s.ended = new Date().toISOString();
 		initParts();
 		persist();
+		if (s.hr) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		menu = null;
 		scrollTo({ top: 0 });
 	}
@@ -172,6 +181,7 @@
 		menu = null;
 		cancelPush(`${s.startedAt}|`, true);
 		cancelPush(uploadRef(s.startedAt));
+		if (s.hr) hrm.stopRecording().catch(() => {});
 		discardSession();
 		goto('/');
 	}
@@ -202,10 +212,12 @@
 		if (t.since) {
 			t.left = timerLeft(t, Date.now());
 			t.since = null;
+			closeRun(t, Date.now());
 			cancelPush(timerRef(it));
 		} else {
 			if (t.left <= 0) t.left = it.seconds;
 			t.since = Date.now();
+			t.runs = [...(t.runs || []), [t.since, null]];
 			const block = plan.blocks.find((b) => b.id === it.block);
 			schedulePush('timer', timerRef(it), t.since + t.left * 1000, {
 				title: `${block?.name ?? shortName(it.name)}: Zeit ist um`,
@@ -214,6 +226,37 @@
 			});
 		}
 		persist();
+	}
+
+	// Laufzeiten der Timer (Aufwärmen, Zone 2) für den Ø-Puls je Teil.
+	function closeRun(t, at) {
+		const r = t.runs?.at(-1);
+		if (r && r[1] == null) r[1] = at;
+	}
+	function partRanges(id, endMs) {
+		const start = Date.parse(s.startedAt);
+		const sec = (ms) => (ms - start) / 1000;
+		const runs = items.filter((x) => x.block === id && x.type === 'timer').flatMap((x) => s.timers[x.id]?.runs || []);
+		if (runs.length) return runs.map(([a, b]) => [sec(a), sec(b ?? endMs)]);
+		// Ohne Timer: Aufwärmen am Anfang, Zone 2 am Ende der Einheit.
+		const p = s.fin.parts?.[id];
+		const min = p?.minutes !== '' && p?.minutes != null ? num(p.minutes) : partAuto(id);
+		if (!(min > 0)) return [];
+		return id === 'warm' ? [[0, min * 60]] : [[sec(endMs) - min * 60, sec(endMs)]];
+	}
+	function applyHr(list) {
+		const endMs = Date.parse(s.ended || new Date().toISOString());
+		const series = hrm.binSeries(list, Date.parse(s.startedAt), endMs);
+		const st = hrm.seriesStats(series);
+		if (!st) return null;
+		for (const [id] of PARTS) {
+			const p = s.fin.parts?.[id];
+			if (!p || p.avg_hr !== '' || !hasBlock(id)) continue;
+			const avg = hrm.rangesAvg(series, partRanges(id, endMs));
+			if (avg) p.avg_hr = String(avg);
+		}
+		persist();
+		return { series, ...st, zones: hrm.zoneMinutes(series, zones) };
 	}
 
 	function toggleCheck(it) {
@@ -249,6 +292,18 @@
 			if (p.device) lastDev[id] = p.device;
 		}
 		try { localStorage.setItem(CARDIO_LAST, JSON.stringify(lastDev)); } catch { /* voll */ }
+		let hrData = {};
+		if (s.hr) {
+			const sum = applyHr(await hrm.stopRecording().catch(() => []));
+			if (sum) {
+				hrData = { hr_avg: sum.avg, hr_max: sum.max, hr_series: sum.series };
+				hrm.rememberSeenMax(sum.max);
+			}
+			for (const c of cardio) {
+				const p = s.fin.parts[PARTS.find(([, ph]) => ph === c.phase)[0]];
+				Object.assign(c, cardioDetails(p.device, p));
+			}
+		}
 		const clientId = s.startedAt.replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
 		enqueue({
 			client_id: clientId,
@@ -264,7 +319,8 @@
 				sets_planned: items.filter((it) => it.type === 'sets').reduce((a, it) => a + it.sets, 0),
 				shoulder: Math.round(num(s.fin.shoulder)),
 				note: String(s.fin.note).slice(0, 1000),
-				prep_done: items.filter((it) => it.type === 'check' && s.checks[it.id]).map((it) => it.key)
+				prep_done: items.filter((it) => it.type === 'check' && s.checks[it.id]).map((it) => it.key),
+				...hrData
 			},
 			sets,
 			cardio
@@ -279,12 +335,23 @@
 	onMount(() => {
 		if (!live.s || !tpl) { goto('/'); return; }
 		if (s.ended) initParts();
+		let unHr = () => {};
+		if (hrm.hrSupported() && hrm.savedDevice()) {
+			const resume = !!s.hr;
+			if (!resume) { s.hr = { on: true }; persist(); }
+			hrm.startRecording(resume).catch(() => {});
+			hrm.listen({
+				onHr: (e) => { hr.bpm = e.bpm; hr.at = Date.now(); },
+				onStatus: (e) => { hr.state = e.state; }
+			}).then((un) => (unHr = un));
+			if (s.ended) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
+		}
 		const iv = setInterval(() => {
 			now = Date.now();
 			if (s?.rest && now >= s.rest.until) { s.rest = null; persist(); try { navigator.vibrate?.(300); } catch {} }
 			for (const it of items) {
 				const t = s?.timers[it.id];
-				if (t?.since && timerLeft(t, now) <= 0) { t.left = 0; t.since = null; persist(); try { navigator.vibrate?.([200, 100, 200]); } catch {} }
+				if (t?.since && timerLeft(t, now) <= 0) { closeRun(t, t.since + t.left * 1000); t.left = 0; t.since = null; persist(); try { navigator.vibrate?.([200, 100, 200]); } catch {} }
 			}
 		}, 500);
 		// Hysterese: Die Kopfzeile ändert beim Umschalten ihre Höhe und damit scrollY; eine einzige Schwelle würde flackern.
@@ -292,7 +359,7 @@
 		addEventListener('scroll', onScroll, { passive: true });
 		let wake = null;
 		navigator.wakeLock?.request('screen').then((w) => (wake = w)).catch(() => {});
-		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); wake?.release?.(); };
+		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); wake?.release?.(); unHr(); };
 	});
 </script>
 
@@ -301,7 +368,7 @@
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter">‹</a>
 		<div class="ttl">
 			<b>{tpl.name}</b>
-			<span>{done}/{items.length} erledigt{plan.phase ? ` · ${plan.phase.label}` : ''}</span>
+			<span>{done}/{items.length} erledigt{plan.phase ? ` · ${plan.phase.label}` : ''}{#if s.hr}{' · '}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}>♥ {liveBpm ?? '–'}</span>{/if}</span>
 		</div>
 		{#if !s.ended}
 			<button class="pp" class:paused={!s.clock.since} onclick={toggleClock} aria-label={s.clock.since ? 'Zeit pausieren' : 'Zeit fortsetzen'}>{s.clock.since ? '❚❚' : '▶'}</button>
@@ -410,6 +477,9 @@
 		<section class="card fin">
 			<h2>Einheit abschließen</h2>
 			<p class="mute">{loggedSets} {loggedSets === 1 ? 'Satz' : 'Sätze'} erfasst · Dauer {fmt(elapsed)}</p>
+			{#if hrSum}
+				<p class="hrsum" role="status">♥ Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Zone 2 ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
+			{/if}
 			<label class="shoulder">
 				<span class="row2"><span>Schulter heute</span><b class="sv">{s.fin.shoulder}<small>{' / 10'}</small></b></span>
 				<input type="range" min="0" max="10" step="1" bind:value={s.fin.shoulder} onchange={persist} />
@@ -528,6 +598,10 @@
 	.bar.compact .ttl span { display: none; }
 	.bar.compact .clock { min-height: 44px; }
 	.bar.compact .clock .num { font-size: 22px; }
+	.hrv { font-weight: 700; color: var(--mute); white-space: nowrap; }
+	.hrv[data-z='z2'] { color: light-dark(#1f7a6e, #5cc8b8); }
+	.hrv[data-z='above'] { color: var(--acc); }
+	.hrsum { margin: 0; font-weight: 600; }
 	.clock { gap: 8px; padding: 0 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); min-height: 48px; border-radius: 14px; }
 	.clock .num { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.clock .ic { font-size: 10px; letter-spacing: 1px; color: var(--mute); }
