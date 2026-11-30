@@ -11,6 +11,8 @@
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
+	import { buildSteps, firstOpenStep, stepTitle } from '$lib/steps';
+	import { haptic } from '$lib/haptic';
 
 	const catalog = cachedCatalog();
 	const last = cachedLastValues();
@@ -22,6 +24,12 @@
 	let helpEx = $state(null);
 	let swapFor = $state(null);
 	let swapDlg = $state();
+	let overview = $state(false);
+	let ovDlg = $state();
+	let editSet = $state(null);
+	let editDlg = $state();
+	let toast = $state(null);
+	let toastTimer;
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
 	const zones = hrm.hrZones(profileValues(readProfile()), hrm.seenMax());
 	let hr = $state({ bpm: null, at: 0, state: '' });
@@ -40,6 +48,10 @@
 	}
 	const blocks = $derived(plan ? plan.blocks.map((b) => ({ ...b, items: b.items.map(applySwap) })) : []);
 	const items = $derived(blocks.flatMap((b) => b.items));
+	const steps = $derived(buildSteps(blocks));
+	const stepIdx = $derived(s ? Math.min(Math.max(0, s.step ?? 0), Math.max(0, steps.length - 1)) : 0);
+	const cur = $derived(steps[stepIdx]);
+	const nextStep = $derived(steps[stepIdx + 1]);
 
 	const fmt = (sec) => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 	const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
@@ -63,6 +75,25 @@
 	// Was gerade dran ist: die erste offene Übung, bei Supersätzen die ganze Gruppe.
 	const nowItem = $derived(s ? items.find((it) => !isDone(it)) : null);
 	const isNow = (it) => !!nowItem && !isDone(it) && (it === nowItem || (!!it.group && it.block === nowItem.block && it.group === nowItem.group));
+	const stepDone = (st) => !!st && st.items.every(isDone);
+	function go(i) {
+		const n = Math.max(0, Math.min(steps.length - 1, i));
+		if (n === stepIdx) return;
+		s.step = n;
+		persist();
+		scrollTo({ top: 0 });
+	}
+	let touch = null;
+	const touchStart = (e) => { const t = e.changedTouches[0]; touch = { x: t.clientX, y: t.clientY, el: e.target }; };
+	function touchEnd(e) {
+		if (!touch || s.ended) return;
+		const t = e.changedTouches[0];
+		const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+		const el = touch.el;
+		touch = null;
+		if (el?.closest?.('input, textarea, .acts, .sets')) return;
+		if (Math.abs(dx) > 70 && Math.abs(dy) < 45) go(stepIdx + (dx < 0 ? 1 : -1));
+	}
 	const nextInGroup = (it) => {
 		const g = items.filter((x) => x.block === it.block && x.group && x.group === it.group);
 		return g[g.indexOf(it) + 1] || null;
@@ -190,10 +221,18 @@
 	function tapSet(it, i) {
 		if (!s.sets[it.id]) s.sets[it.id] = [];
 		const list = s.sets[it.id]; // erst nach der Zuweisung lesen, sonst rohes Array statt Proxy
-		if (i < list.length) list.length = i;
-		else {
+		if (i < list.length) {
+			editSet = { it, i, kg: String(list[i].kg), reps: String(list[i].reps) };
+			return;
+		} else {
 			const v = input(it);
+			const before = list.length;
 			while (list.length <= i) list.push({ kg: num(v.kg), reps: Math.round(num(v.reps)) });
+			haptic(isDone(it) && stepDone(cur) ? 'success' : 'light');
+			showToast(`${shortName(it.name)}: Satz ${i + 1} erfasst`, () => {
+				s.sets[it.id].length = before;
+				clearRest();
+			});
 			if (it.rest && list.length < it.sets) {
 				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest };
 				const next = nextAfterRest(it);
@@ -205,6 +244,53 @@
 			}
 		}
 		persist();
+	}
+
+	function showToast(text, undo) {
+		clearTimeout(toastTimer);
+		toast = { text, undo };
+		toastTimer = setTimeout(() => (toast = null), 5000);
+	}
+	function undoToast() {
+		toast?.undo();
+		toast = null;
+		persist();
+	}
+
+	$effect(() => {
+		if (!editDlg) return;
+		if (editSet && !editDlg.open) editDlg.showModal();
+		else if (!editSet && editDlg.open) editDlg.close();
+	});
+	$effect(() => {
+		if (!ovDlg) return;
+		if (overview && !ovDlg.open) ovDlg.showModal();
+		else if (!overview && ovDlg.open) ovDlg.close();
+	});
+	function stepEdit(field, dir) {
+		const v = Math.max(0, num(editSet[field]) + dir * STEP[field]);
+		editSet[field] = String(Math.round(v * 100) / 100);
+	}
+	function saveEdit() {
+		const { it, i } = editSet;
+		s.sets[it.id][i] = { kg: num(editSet.kg), reps: Math.round(num(editSet.reps)) };
+		persist();
+		editSet = null;
+	}
+	function deleteEdit() {
+		const { it, i } = editSet;
+		s.sets[it.id].splice(i, 1);
+		persist();
+		editSet = null;
+	}
+
+	/** Pause verlängern oder kürzen (±15 s); Mitteilung wird neu geplant. */
+	function adjustRest(sec) {
+		if (!s.rest) return;
+		s.rest.until = Math.max(Date.now() + 1000, s.rest.until + sec * 1000);
+		s.rest.total = Math.max(1, s.rest.total + sec);
+		persist();
+		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body: 'Weiter geht’s.', url: '/einheit' });
 	}
 
 	function toggleTimer(it) {
@@ -337,7 +423,8 @@
 
 	onMount(() => {
 		if (!live.s || !tpl) { goto('/'); return; }
-		if (s.ended) initParts();
+		initParts();
+		if (s.step == null) { s.step = firstOpenStep(steps, isDone); persist(); }
 		refreshPush(); // App: heutige Erinnerung entfällt, sobald eine Einheit läuft
 		let unHr = () => {};
 		if (hrm.hrSupported() && hrm.savedDevice()) {
@@ -352,10 +439,10 @@
 		}
 		const iv = setInterval(() => {
 			now = Date.now();
-			if (s?.rest && now >= s.rest.until) { s.rest = null; persist(); try { navigator.vibrate?.(300); } catch {} }
+			if (s?.rest && now >= s.rest.until) { s.rest = null; persist(); haptic('success'); }
 			for (const it of items) {
 				const t = s?.timers[it.id];
-				if (t?.since && timerLeft(t, now) <= 0) { closeRun(t, t.since + t.left * 1000); t.left = 0; t.since = null; persist(); try { navigator.vibrate?.([200, 100, 200]); } catch {} }
+				if (t?.since && timerLeft(t, now) <= 0) { closeRun(t, t.since + t.left * 1000); t.left = 0; t.since = null; persist(); haptic('success'); }
 			}
 		}, 500);
 		// Hysterese: Die Kopfzeile ändert beim Umschalten ihre Höhe und damit scrollY; eine einzige Schwelle würde flackern.
@@ -363,7 +450,7 @@
 		addEventListener('scroll', onScroll, { passive: true });
 		let wake = null;
 		navigator.wakeLock?.request('screen').then((w) => (wake = w)).catch(() => {});
-		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); wake?.release?.(); unHr(); };
+		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
 	});
 </script>
 
@@ -372,11 +459,8 @@
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter">‹</a>
 		<div class="ttl">
 			<b>{tpl.name}</b>
-			<span>{done}/{items.length} erledigt{plan.phase ? ` · ${plan.phase.label}` : ''}{#if s.hr}{' · '}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}>♥ {liveBpm ?? '–'}</span>{/if}</span>
+			<span>{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}{plan.phase ? ` · ${plan.phase.label}` : ''}{#if s.hr}{' · '}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}>♥ {liveBpm ?? '–'}</span>{/if}</span>
 		</div>
-		{#if !s.ended}
-			<button class="pp" class:paused={!s.clock.since} onclick={toggleClock} aria-label={s.clock.since ? 'Zeit pausieren' : 'Zeit fortsetzen'}>{s.clock.since ? '❚❚' : '▶'}</button>
-		{/if}
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
 			<span class="ic" aria-hidden="true">•••</span>
@@ -384,20 +468,20 @@
 		<div class="prog" aria-hidden="true"><span style="width:{(done / items.length) * 100}%"></span></div>
 	</header>
 
-	<main>
+	<main class:focus={!s.ended} class:resting={restLeft > 0} ontouchstart={touchStart} ontouchend={touchEnd}>
 		{#if !s.ended}
-		{#each blocks as b (b.id)}
-			<section class="block">
-				<h2>{b.name} <em>{b.minutes} min</em></h2>
-				{#if b.hint}<p class="bhint">{b.hint}</p>{/if}
-				{#each b.items as it (it.id)}
+		{#if cur}
+			<section class="step" aria-labelledby="step-title" data-kind={cur.kind}>
+				<p class="crumb"><span>{cur.blockName}{cur.group ? ` · Supersatz ${cur.group}` : ''}</span><em>{cur.minutes} min</em></p>
+				<h2 id="step-title">{stepTitle(cur)}</h2>
+				{#if cur.hint}<p class="bhint">{cur.hint}</p>{/if}
+				{#each cur.items as it (it.id)}
 					{@const ex = exByKey[it.key]}
 					{@const next = nextInGroup(it)}
-					<article class="it" class:ok={isDone(it)} class:now={isNow(it)} data-g={it.group} data-type={it.type}>
+					<article class="it" class:ok={isDone(it)} data-g={it.group} data-type={it.type}>
 						<div class="head">
 							{#if it.group}<span class="tag" aria-label="Supersatz {it.group}">{it.group}</span>{/if}
 							<div class="ttl2">
-								{#if isNow(it)}<span class="badge">Jetzt</span>{/if}
 								<h3>{it.name}</h3>
 								{#if it.swappedFrom}<p class="swapped">⇄ statt {it.swappedFrom.name}</p>{/if}
 								{#if it.type === 'sets'}
@@ -415,7 +499,7 @@
 						{#if !isDone(it)}
 							{#if it.hint}<p class="hint">{it.hint}</p>{/if}
 							{#if it.type === 'sets' && last[it.key]?.length}
-								<p class="last">Letztes Mal: {last[it.key].map((x) => `${x.kg} kg × ${x.reps}`).join(' · ')}</p>
+								<p class="last">Letztes Mal: {last[it.key].map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ')}</p>
 							{/if}
 							{@const h = hintFor(it)}
 							{#if h}
@@ -450,18 +534,34 @@
 										</div>
 									</div>
 								</div>
-								<p class="lbl tap">Satz geschafft? Antippen.</p>
 							{/if}
 							<div class="sets" style="--n:{it.sets}">
 								{#each Array(it.sets) as _, i}
 									{@const x = setsOf(it)[i]}
 									<button class="set" aria-pressed={!!x} aria-label="Satz {i + 1}" onclick={() => tapSet(it, i)}>
 										<span>{x ? '✓ ' : ''}Satz {i + 1}</span>
-										{#if x}<small>{x.kg} kg × {x.reps}</small>{/if}
+										{#if x}<small>{fmtKg(x.kg)} kg × {x.reps} · ändern</small>{:else if i === setsOf(it).length}<small>antippen</small>{/if}
 									</button>
 								{/each}
 							</div>
 						{:else if it.type === 'timer'}
+							{#if s.fin.parts?.[it.block]}
+								{@const p = s.fin.parts[it.block]}
+								{@const label = PARTS.find(([id]) => id === it.block)?.[2] ?? it.name}
+								<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
+									{#each ACTIVITIES as a (a.key)}
+										<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.block, a.key)}>{a.label}</button>
+									{/each}
+								</div>
+								{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
+								{#if activityFields(p.device).length}
+									<div class="nums">
+										{#each activityFields(p.device) as f (f)}
+											<label>{DETAIL_LABELS[f]} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{DETAIL_LABELS[f]} {label}" /></label>
+										{/each}
+									</div>
+								{/if}
+							{/if}
 							<div class="timer">
 								<span class="tm">{fmt(timerLeft(timer(it), now))}</span>
 								<button class="primary go" onclick={() => toggleTimer(it)}>{timer(it).since ? 'Pause' : timerLeft(timer(it), now) < it.seconds ? 'Weiter' : 'Start'}</button>
@@ -470,13 +570,18 @@
 						{/if}
 					</article>
 				{/each}
+				{#if nextStep}<p class="then">Danach: <b>{stepTitle(nextStep)}</b></p>{/if}
 			</section>
-		{/each}
-
-		<section class="endzone">
-			<p class="mute">{done} von {items.length} erledigt</p>
-			<button class="primary endbtn" onclick={() => (menu = 'end')}>Training beenden</button>
-		</section>
+		{/if}
+		<nav class="stepnav" aria-label="Schritte">
+			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt">‹</button>
+			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="Übersicht, Schritt {stepIdx + 1} von {steps.length}"><b>{stepIdx + 1}/{steps.length}</b><span>Übersicht</span></button>
+			{#if nextStep}
+				<button class="nav next" class:primary={stepDone(cur)} onclick={() => go(stepIdx + 1)} aria-label="Nächster Schritt">{stepDone(cur) ? 'Weiter' : 'Später'} ›</button>
+			{:else}
+				<button class="nav next primary endbtn" onclick={() => (menu = 'end')}>Beenden</button>
+			{/if}
+		</nav>
 		{:else}
 		<section class="card fin">
 			<h2>Einheit abschließen</h2>
@@ -528,11 +633,74 @@
 		{/if}
 	</main>
 
-	<div class="rest" class:show={restLeft > 0} aria-live="polite">
-		<span class="num">Pause {fmt(restLeft)}</span>
-		<div class="rb"><span style="width:{s.rest ? (restLeft / s.rest.total) * 100 : 0}%"></span></div>
-		<button onclick={clearRest}>Weiter</button>
+	{#if toast}
+		<div class="toast" class:up={restLeft > 0} role="status"><span>{toast.text}</span><button onclick={undoToast}>Rückgängig</button></div>
+	{/if}
+
+	<div class="rest" class:show={restLeft > 0} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
+		<div class="rtop">
+			<span class="num" aria-live="polite">Pause {fmt(restLeft)}</span>
+			<div class="rb"><span style="width:{s.rest ? Math.min(100, (restLeft / s.rest.total) * 100) : 0}%"></span></div>
+		</div>
+		<div class="rbtns">
+			<button onclick={() => adjustRest(-15)} aria-label="Pause 15 Sekunden kürzer">−15 s</button>
+			<button onclick={() => adjustRest(15)} aria-label="Pause 15 Sekunden länger">+15 s</button>
+			<button class="skip" onclick={clearRest}>Weiter</button>
+		</div>
 	</div>
+
+	<dialog bind:this={ovDlg} class="sheet ovsheet" aria-labelledby="ov-title" onclose={() => (overview = false)} onclick={(e) => e.target === ovDlg && ovDlg.close()}>
+		{#if overview}
+			<div class="inner">
+				<div class="grip" aria-hidden="true"></div>
+				<h2 id="ov-title">Übersicht</h2>
+				<ol class="ovlist">
+					{#each steps as st, i (st.id)}
+						{@const sets = st.items.filter((x) => x.type === 'sets')}
+						<li>
+							<button class="ovrow" aria-current={i === stepIdx ? 'step' : undefined} onclick={() => { go(i); overview = false; }}>
+								<span class="dot" data-st={stepDone(st) ? 'done' : i === stepIdx ? 'cur' : 'open'} aria-hidden="true">{stepDone(st) ? '✓' : i + 1}</span>
+								<span class="ovtxt"><b>{stepTitle(st)}</b><small>{st.blockName}{sets.length ? ` · ${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : ''}{stepDone(st) ? ' · erledigt' : ''}</small></span>
+							</button>
+						</li>
+					{/each}
+				</ol>
+				<button class="primary" onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
+				<button onclick={() => (overview = false)}>Schließen</button>
+			</div>
+		{/if}
+	</dialog>
+
+	<dialog bind:this={editDlg} class="sheet" aria-labelledby="edit-title" onclose={() => (editSet = null)} onclick={(e) => e.target === editDlg && editDlg.close()}>
+		{#if editSet}
+			<div class="inner">
+				<div class="grip" aria-hidden="true"></div>
+				<h2 id="edit-title">Satz {editSet.i + 1} ändern</h2>
+				<p class="mute">{editSet.it.name}</p>
+				<div class="steppers">
+					<div class="stepper">
+						<span class="lbl">Gewicht (kg)</span>
+						<div class="row">
+							<button class="st" aria-label="Gewicht weniger" onclick={() => stepEdit('kg', -1)}>−</button>
+							<input inputmode="decimal" bind:value={editSet.kg} aria-label="Gewicht Satz {editSet.i + 1}" />
+							<button class="st" aria-label="Gewicht mehr" onclick={() => stepEdit('kg', 1)}>+</button>
+						</div>
+					</div>
+					<div class="stepper">
+						<span class="lbl">Wiederholungen</span>
+						<div class="row">
+							<button class="st" aria-label="Wiederholungen weniger" onclick={() => stepEdit('reps', -1)}>−</button>
+							<input inputmode="numeric" bind:value={editSet.reps} aria-label="Wiederholungen Satz {editSet.i + 1}" />
+							<button class="st" aria-label="Wiederholungen mehr" onclick={() => stepEdit('reps', 1)}>+</button>
+						</div>
+					</div>
+				</div>
+				<button class="primary" onclick={saveEdit}>Speichern</button>
+				<button class="danger-out" onclick={deleteEdit}>Satz löschen</button>
+				<button onclick={() => (editSet = null)}>Abbrechen</button>
+			</div>
+		{/if}
+	</dialog>
 
 	<ExerciseHelp ex={helpEx} onclose={() => (helpEx = null)} />
 
@@ -586,19 +754,20 @@
 
 <style>
 	.bar {
-		position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+		position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center;
 		padding: calc(8px + env(safe-area-inset-top)) 16px 10px; margin-top: calc(-1 * env(safe-area-inset-top));
 		background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 		border-bottom: 1px solid var(--line);
 	}
 	.icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	.ttl { display: grid; line-height: 1.25; }
-	.ttl b { font: 700 19px/1.1 var(--disp); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+	.ttl { min-width: 0; }
+	.ttl b { font: 700 19px/1.15 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.ttl span { font-size: 13px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: 13px; color: var(--acc); background: var(--soft); border: 1px solid var(--line); }
 	.pp.paused { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.bar.compact { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 6px; }
-	.bar.compact .ttl b { font-size: 16px; -webkit-line-clamp: 1; line-clamp: 1; }
+	.bar.compact .ttl b { font-size: 16px; }
 	.bar.compact .ttl span { display: none; }
 	.bar.compact .clock { min-height: 44px; }
 	.bar.compact .clock .num { font-size: 22px; }
@@ -611,9 +780,36 @@
 	.clock .ic { font-size: 10px; letter-spacing: 1px; color: var(--mute); }
 	.clock.paused { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.clock.paused .ic { color: #fff; }
-	.endzone { margin-top: 32px; display: grid; gap: 8px; text-align: center; }
-	.endzone p { margin: 0; }
-	.endbtn { min-height: 56px; font-size: 17px; }
+	main.focus { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+	.step { margin-top: 10px; }
+	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+	.crumb em { font-style: normal; text-transform: none; letter-spacing: 0; }
+	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: anywhere; }
+	.then { margin: 16px 2px 0; font-size: 14px; color: var(--mute); }
+	.then b { color: var(--ink); font-weight: 600; }
+	.stepnav {
+		position: fixed; inset: auto 0 0 0; z-index: 4; display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px;
+		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+		border-top: 1px solid var(--line);
+	}
+	.stepnav .nav { min-height: 52px; font-size: 16px; padding: 0 10px; }
+	.stepnav .prev { font-size: 26px; padding: 0 0 3px; }
+	.stepnav .prev:disabled { opacity: .35; }
+	.stepnav .ov { display: grid; line-height: 1.1; gap: 2px; background: var(--soft); }
+	.stepnav .ov b { font: 700 18px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	.stepnav .ov span { font-size: 12px; color: var(--mute); font-weight: 500; }
+	.stepnav .next { font-weight: 700; }
+	.toast.up { bottom: calc(222px + env(safe-area-inset-bottom)); }
+	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+	.toast {
+		position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 7;
+		display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 14px;
+		background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px rgb(0 0 0 / .25); font-size: 15px;
+	}
+	.toast span { flex: 1; min-width: 0; }
+	.toast button { background: transparent; color: var(--acc); border: 0; font-weight: 700; min-height: 44px; }
+	.endbtn { font-size: 17px; }
 	.prog { grid-column: 1 / -1; height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
 	.prog span { display: block; height: 100%; background: var(--acc); transition: width .3s; }
 
@@ -624,7 +820,6 @@
 
 	.it, .fin, .block { scroll-margin-top: 96px; }
 	.it { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 10px; transition: border-color .2s, opacity .2s; }
-	.it.now { border: 2px solid var(--acc); padding: 13px; box-shadow: 0 4px 18px color-mix(in srgb, var(--acc) 18%, transparent); }
 	.it.ok { background: var(--soft); border-color: transparent; }
 	.it.ok h3 { color: var(--mute); }
 	.head { display: flex; align-items: flex-start; gap: 12px; }
@@ -723,13 +918,25 @@
 	.big .num { font: 700 48px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.danger { background: light-dark(#b42318, #e5484d); border: 0; color: #fff; }
 	.danger-out { color: light-dark(#b42318, #ff8a7a); background: transparent; }
+	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
+	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }
+	.ovrow[aria-current='step'] { background: var(--soft); border-color: var(--line); }
+	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px Inter, sans-serif; border: 2px solid var(--line); color: var(--mute); }
+	.ovrow .dot[data-st='done'] { background: #1f7a6e; border-color: #1f7a6e; color: #fff; }
+	.ovrow .dot[data-st='cur'] { border-color: var(--acc); color: var(--acc); }
+	.ovtxt { display: grid; min-width: 0; }
+	.ovtxt b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.ovtxt small { font-size: 13px; color: var(--mute); font-weight: 400; }
 
 	.rest {
-		position: fixed; inset: auto 0 0 0; z-index: 6; background: var(--ink); color: var(--bg);
-		padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 14px; align-items: center;
-		transform: translateY(110%); transition: transform .25s; border-radius: 20px 20px 0 0;
+		position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 6; background: var(--ink); color: var(--bg);
+		padding: 14px; display: grid; gap: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / .3);
+		transform: translateY(calc(100% + 100px)); transition: transform .25s, visibility .25s; border-radius: 20px; visibility: hidden;
 	}
-	.rest.show { transform: none; }
+	.rest.show { transform: none; visibility: visible; }
+	.rtop { display: flex; gap: 14px; align-items: center; }
+	.rbtns { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+	.rest .skip { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 700; }
 	.rest .num { font: 700 32px/1 var(--disp); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.rb { flex: 1; height: 8px; background: rgba(127, 127, 127, .35); border-radius: 4px; overflow: hidden; }
 	.rb span { display: block; height: 100%; background: var(--acc); }

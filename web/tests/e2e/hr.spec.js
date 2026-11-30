@@ -8,6 +8,7 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 async function fakeBelt(page, { paired = false } = {}) {
 	await page.addInitScript((paired) => {
 		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async (k) => (window.__tlHaptics = [...(window.__tlHaptics || []), k]);
 		if (paired) localStorage.setItem('tl-hr-device', JSON.stringify({ id: 'H10-1', name: 'Polar H10 ABCD1234' }));
 		const listeners = { hr: [], status: [] };
 		let startT = null;

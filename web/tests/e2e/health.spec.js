@@ -7,6 +7,7 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 async function fakeHealth(page) {
 	await page.addInitScript(() => {
 		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async (k) => (window.__tlHaptics = [...(window.__tlHaptics || []), k]);
 		window.__tlWorkouts = [];
 		window.__tlHealth = {
 			isAvailable: async () => ({ available: true }),

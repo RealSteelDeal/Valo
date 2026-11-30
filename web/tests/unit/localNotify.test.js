@@ -133,5 +133,10 @@ test('Neu planen: offline mit Outbox, heutiger Tag mit Einheit entfällt, erledi
 	assert.ok(!refs.includes(`reminder|${key(today)}|23:59`));
 	assert.ok(refs.includes(`reminder|${key(tomorrow)}|23:59`));
 	assert.ok(!refs.some((r) => r.startsWith('upload|')));
+	// laufende Einheit behält ihren Upload-Hinweis
+	localStorage.setItem('tl-live', JSON.stringify({ startedAt: '2026-02-02T10:00:00.000Z' }));
+	await localSchedule('upload|2026-02-02T10:00:00.000Z', Date.now() + 60000, { title: 'läuft' });
+	await refreshLocalPlan();
+	assert.ok([...pending.values()].some((n) => n.extra.ref === 'upload|2026-02-02T10:00:00.000Z'));
 	assert.ok(refs.some((r) => r.startsWith('weekly|')) || today.getDay() === 0);
 });

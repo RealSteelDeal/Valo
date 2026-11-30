@@ -1,0 +1,34 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildSteps, firstOpenStep, stepTitle } from '../../src/lib/steps.js';
+
+const blocks = [
+	{ id: 'warm', name: 'Aufwärmen', minutes: 10, items: [{ id: 'w', type: 'timer', name: 'Rad' }] },
+	{ id: 'prep', name: 'Schulter-Vorbereitung', minutes: 4, items: [{ id: 'p1', type: 'check', name: 'AR' }, { id: 'p2', type: 'check', name: 'PA' }] },
+	{ id: 'kraft', name: 'Kraft', minutes: 22, items: [
+		{ id: 'a1', type: 'sets', group: 'A', name: 'Beinpresse' },
+		{ id: 'a2', type: 'sets', group: 'A', name: 'Latzug, eng' },
+		{ id: 'b1', type: 'sets', group: 'B', name: 'Brustpresse' },
+		{ id: 'd1', type: 'sets', group: '', name: 'Hyperextension' },
+		{ id: 'd2', type: 'sets', group: '', name: 'Plank' }
+	] },
+	{ id: 'cardio', name: 'Ausdauer', minutes: 28, items: [{ id: 'c', type: 'timer', name: 'Rad' }] }
+];
+
+test('Schritte: Timer einzeln, Haken als Block, Supersatz zusammen, Einzelübungen einzeln', () => {
+	const st = buildSteps(blocks);
+	assert.deepEqual(st.map((x) => [x.kind, x.items.map((i) => i.id).join('+')]), [
+		['timer', 'w'], ['check', 'p1+p2'], ['sets', 'a1+a2'], ['sets', 'b1'], ['sets', 'd1'], ['sets', 'd2'], ['timer', 'c']
+	]);
+	assert.equal(stepTitle(st[2]), 'Beinpresse + Latzug');
+	assert.equal(stepTitle(st[1]), 'Schulter-Vorbereitung');
+	assert.equal(new Set(st.map((x) => x.id)).size, st.length);
+});
+
+test('Erster offener Schritt', () => {
+	const st = buildSteps(blocks);
+	const done = new Set(['w', 'p1', 'p2', 'a1']);
+	assert.equal(firstOpenStep(st, (it) => done.has(it.id)), 2);
+	assert.equal(firstOpenStep(st, () => true), st.length - 1);
+	assert.equal(firstOpenStep([], () => true), 0);
+});

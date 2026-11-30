@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna' });
@@ -103,9 +103,10 @@ test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wiede
 
 	await item(page, 'Crosstrainer, Rad').getByRole('button', { name: 'Start' }).click();
 	await item(page, 'Crosstrainer, Rad').getByRole('button', { name: 'Pause' }).click();
+	await goToStep(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
-	await page.locator('.rest button').click();
+	await page.locator('.rest .skip').click();
 	const timerRef = `${startedAt}|timer|warm-warm-0`;
 	await expect.poll(kinds).toEqual([
 		`schedule:upload:upload|${startedAt}`,
@@ -131,6 +132,7 @@ test('Ohne angemeldetes Gerät wird nichts geplant', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
 	await page.locator('.tpl').first().locator('button.primary').click();
+	await goToStep(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible();
@@ -159,6 +161,7 @@ for (const width of [390, 360]) {
 test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt Web Push', async ({ page }) => {
 	await page.addInitScript(() => {
 		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async (k) => (window.__tlHaptics = [...(window.__tlHaptics || []), k]);
 		const pending = new Map();
 		window.__tlPending = pending;
 		let granted = false;
@@ -200,6 +203,7 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet nach dem Hochladen', async ({ page }) => {
 	await page.addInitScript(() => {
 		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async (k) => (window.__tlHaptics = [...(window.__tlHaptics || []), k]);
 		localStorage.setItem('tl-local-notify', 'true');
 		const pending = new Map();
 		window.__tlPending = pending;
@@ -218,10 +222,12 @@ test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet
 	const startedAt = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).startedAt);
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await expect.poll(refs).toContain(`upload|${startedAt}`);
+	await goToStep(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
 	await expect.poll(refs).toContain(`${startedAt}|rest`);
-	await page.locator('.rest button').click();
+	expect(await page.evaluate(() => window.__tlHaptics)).toEqual(['light', 'light']);
+	await page.locator('.rest .skip').click();
 	await expect.poll(refs).not.toContain(`${startedAt}|rest`);
 
 	await endTraining(page);

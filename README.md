@@ -98,5 +98,6 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Puls vom Brustgurt (iPhone-App): Aufzeichnung über die ganze Einheit, Zone 2 aus Tanaka/Ruhepuls
 - [x] Lokale Mitteilungen in der iPhone-App (Pause, Timer, Upload, Erinnerung, Wochenrückblick)
 - [x] Apple Health: Einheiten als Workout (Dauer, aktive kcal, Puls), Gewicht als Vorschlag fürs Profil
+- [x] Einheit als Fokus-Ansicht: Schritt für Schritt, Sätze korrigieren, Rückgängig, Pause ±15 s, Cardio-Art am Gerät, Haptik
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe
