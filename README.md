@@ -67,7 +67,7 @@ Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt e
 
 ## iPhone-App (TestFlight)
 
-Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul) und lokalen Mitteilungen direkt am iPhone (ohne Server); Apple Health folgt. Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
+Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), lokalen Mitteilungen direkt am iPhone (ohne Server) und Apple Health (Workouts eintragen, Gewicht vorschlagen). Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
 
 Einmalig einrichten:
 
@@ -77,6 +77,8 @@ Einmalig einrichten:
 4. **Team-ID:** developer.apple.com → Account → Membership details.
 5. **GitHub-Secrets** (Repo → Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (kompletter Inhalt der `.p8`-Datei inkl. BEGIN/END-Zeilen), `APPLE_TEAM_ID`.
 6. **Bauen:** Actions → „iPhone-App“ → Run workflow. Nach 10–30 min Verarbeitung erscheint der Build in App Store Connect → TestFlight; dort unter „Interne Tests“ eine Gruppe mit dir selbst anlegen und am iPhone über die TestFlight-App installieren.
+
+Apple Health: Die App braucht dafür die HealthKit-Fähigkeit an der Bundle-ID. Die automatische Signatur in der CI sollte sie selbst eintragen (nicht geprüft); scheitert der Upload deswegen, unter developer.apple.com → Identifiers → `at.schuetters.trainingslog` HealthKit anhaken und den Workflow neu starten.
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; jeder Merge auf `main` mit Änderungen unter `web/` liefert einen neuen.
 
@@ -95,5 +97,6 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] iPhone-App-Gerüst (Capacitor), Build und TestFlight-Upload ohne Mac
 - [x] Puls vom Brustgurt (iPhone-App): Aufzeichnung über die ganze Einheit, Zone 2 aus Tanaka/Ruhepuls
 - [x] Lokale Mitteilungen in der iPhone-App (Pause, Timer, Upload, Erinnerung, Wochenrückblick)
+- [x] Apple Health: Einheiten als Workout (Dauer, aktive kcal, Puls), Gewicht als Vorschlag fürs Profil
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe

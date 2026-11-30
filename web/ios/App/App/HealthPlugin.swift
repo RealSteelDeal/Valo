@@ -1,0 +1,101 @@
+import Foundation
+import Capacitor
+import HealthKit
+
+// Apple Health: Einheiten als Workout eintragen (Dauer, geschätzte aktive kcal, Pulsverlauf vom Gurt)
+// und das neueste Körpergewicht lesen. Mehr Rechte fragt die App nicht an.
+@objc(HealthPlugin)
+public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "HealthPlugin"
+    public let jsName = "Health"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "isAvailable", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveWorkout", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "latestWeight", returnType: CAPPluginReturnPromise)
+    ]
+
+    private let store = HKHealthStore()
+    private let energy = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)!
+    private let heartRate = HKQuantityType.quantityType(forIdentifier: .heartRate)!
+    private let bodyMass = HKQuantityType.quantityType(forIdentifier: .bodyMass)!
+    private let bpmUnit = HKUnit.count().unitDivided(by: .minute())
+
+    @objc func isAvailable(_ call: CAPPluginCall) {
+        call.resolve(["available": HKHealthStore.isHealthDataAvailable()])
+    }
+
+    @objc func requestAuthorization(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { return call.reject("Health ist auf diesem Gerät nicht verfügbar") }
+        let share: Set<HKSampleType> = [HKObjectType.workoutType(), energy, heartRate]
+        store.requestAuthorization(toShare: share, read: [bodyMass]) { ok, error in
+            if let error = error { return call.reject(error.localizedDescription) }
+            // iOS verrät nicht, ob Lesen erlaubt wurde; ok heißt nur: der Dialog wurde beantwortet.
+            call.resolve(["ok": ok, "canWrite": self.store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized])
+        }
+    }
+
+    /// { kind, start, end (ms), kcal?, hrStart (ms), hrStep (s), hr: [bpm|null], id }
+    @objc func saveWorkout(_ call: CAPPluginCall) {
+        guard let startMs = call.getDouble("start"), let endMs = call.getDouble("end"), endMs > startMs else {
+            return call.reject("Start/Ende fehlen")
+        }
+        let start = Date(timeIntervalSince1970: startMs / 1000)
+        let end = Date(timeIntervalSince1970: endMs / 1000)
+        let config = HKWorkoutConfiguration()
+        config.activityType = call.getString("kind") == "kraft" ? .traditionalStrengthTraining : .mixedCardio
+        config.locationType = .indoor
+
+        var samples: [HKSample] = []
+        if let kcal = call.getDouble("kcal"), kcal > 0 {
+            samples.append(HKQuantitySample(type: energy, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: kcal), start: start, end: end))
+        }
+        let hrStartMs = call.getDouble("hrStart") ?? startMs
+        let step = call.getDouble("hrStep") ?? 5
+        for (i, value) in (call.getArray("hr") ?? []).enumerated() {
+            guard let bpm = (value as? NSNumber)?.doubleValue, bpm > 0 else { continue }
+            let s = Date(timeIntervalSince1970: hrStartMs / 1000 + Double(i) * step)
+            let e = min(s.addingTimeInterval(step), end)
+            guard s >= start, e > s else { continue }
+            samples.append(HKQuantitySample(type: heartRate, quantity: HKQuantity(unit: bpmUnit, doubleValue: bpm), start: s, end: e))
+        }
+
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: config, device: .local())
+        let fail: (Error?) -> Void = { error in
+            builder.discardWorkout()
+            call.reject(error?.localizedDescription ?? "Speichern in Health fehlgeschlagen")
+        }
+        builder.beginCollection(withStart: start) { ok, error in
+            guard ok else { return fail(error) }
+            let finish = {
+                builder.addMetadata([HKMetadataKeyExternalUUID: call.getString("id") ?? UUID().uuidString]) { _, _ in
+                    builder.endCollection(withEnd: end) { ok, error in
+                        guard ok else { return fail(error) }
+                        builder.finishWorkout { workout, error in
+                            guard workout != nil else { return fail(error) }
+                            call.resolve(["saved": true, "samples": samples.count])
+                        }
+                    }
+                }
+            }
+            if samples.isEmpty { return finish() }
+            builder.add(samples) { ok, error in
+                guard ok else { return fail(error) }
+                finish()
+            }
+        }
+    }
+
+    @objc func latestWeight(_ call: CAPPluginCall) {
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+        let query = HKSampleQuery(sampleType: bodyMass, predicate: nil, limit: 1, sortDescriptors: [sort]) { _, results, error in
+            if let error = error { return call.reject(error.localizedDescription) }
+            guard let sample = results?.first as? HKQuantitySample else { return call.resolve([:]) }
+            call.resolve([
+                "kg": sample.quantity.doubleValue(for: .gramUnit(with: .kilo)),
+                "date": Int(sample.endDate.timeIntervalSince1970 * 1000)
+            ])
+        }
+        store.execute(query)
+    }
+}

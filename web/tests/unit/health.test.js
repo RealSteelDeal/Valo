@@ -1,0 +1,66 @@
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { workoutPayload, writeSession, enableHealth, healthEnabled, latestWeight, weightDiffers } from '../../src/lib/health.js';
+
+let calls;
+function fake({ canWrite = true, available = true } = {}) {
+	calls = [];
+	globalThis.__tlHealth = {
+		isAvailable: async () => ({ available }),
+		requestAuthorization: async () => ({ ok: true, canWrite }),
+		saveWorkout: async (p) => { calls.push(p); return { saved: true }; },
+		latestWeight: async () => ({ kg: 84.63, date: Date.parse('2026-11-28T07:00:00Z') })
+	};
+}
+beforeEach(() => { localStorage.clear(); delete globalThis.__tlHealth; });
+
+const profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
+const entry = {
+	client_id: 'c1',
+	session: { kind: 'kraft', started: '2026-12-01T15:00:00.000Z', ended: '2026-12-01T16:04:00.000Z', duration_min: 64, hr_series: { step: 5, bpm: [100, null, 120] } },
+	cardio: [{ phase: 'aufwaermen', device: 'rad', minutes: 10 }, { phase: 'ausdauer', device: 'rad', minutes: 28 }]
+};
+
+test('Workout: Art, Zeiten, geschätzte aktive kcal, Pulsreihe ab Start', () => {
+	const p = workoutPayload(entry, profile);
+	assert.equal(p.kind, 'kraft');
+	assert.equal(p.start, Date.parse('2026-12-01T15:00:00.000Z'));
+	assert.equal(p.end, Date.parse('2026-12-01T16:04:00.000Z'));
+	assert.ok(p.kcal > 200 && p.kcal < 800, `kcal ${p.kcal}`);
+	assert.deepEqual([p.hrStart, p.hrStep, p.hr], [p.start, 5, [100, null, 120]]);
+	const noProfile = workoutPayload({ ...entry, session: { ...entry.session, hr_series: null, ended: undefined } }, {});
+	assert.equal(noProfile.kcal, 0);
+	assert.deepEqual(noProfile.hr, []);
+	assert.equal(noProfile.end - noProfile.start, 64 * 60000);
+});
+
+test('Schreiben nur nach Verbinden und je Einheit nur einmal', async () => {
+	fake();
+	assert.equal(await writeSession(entry, profile), false);
+	await enableHealth();
+	assert.equal(healthEnabled(), true);
+	assert.equal(await writeSession(entry, profile), true);
+	assert.equal(await writeSession(entry, profile), false);
+	assert.equal(calls.length, 1);
+	assert.equal(calls[0].id, 'c1');
+});
+
+test('Verbinden scheitert ohne Schreibrecht oder ohne Health', async () => {
+	fake({ canWrite: false });
+	await assert.rejects(enableHealth(), /Kein Schreibzugriff/);
+	fake({ available: false });
+	await assert.rejects(enableHealth(), /nicht verfügbar/);
+	assert.equal(healthEnabled(), false);
+});
+
+test('Gewicht aus Health: gerundet, Vorschlag nur bei Abweichung', async () => {
+	fake();
+	assert.equal(await latestWeight(), null);
+	await enableHealth();
+	const w = await latestWeight();
+	assert.equal(w.kg, 84.6);
+	assert.equal(weightDiffers(84.6, '86'), true);
+	assert.equal(weightDiffers(84.6, '84,6'), false);
+	assert.equal(weightDiffers(84.6, ''), true);
+});
