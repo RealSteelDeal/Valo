@@ -155,3 +155,15 @@ for (const width of [390, 360]) {
 		expect(small).toEqual([]);
 	});
 }
+
+test('iPhone-App (Capacitor): API über den Server, Hinweis statt Web Push', async ({ page }) => {
+	await page.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true }; });
+	await mockApi(page);
+	const hosts = new Set();
+	page.on('request', (r) => { if (r.url().includes('/api/')) hosts.add(new URL(r.url()).origin); });
+	await login(page);
+	await page.goto('/einstellungen');
+	await expect(page.getByText(/In der iPhone-App kommen Mitteilungen/)).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Benachrichtigungen aktivieren' })).toHaveCount(0);
+	expect([...hosts]).toEqual(['https://training.schuetters.at']);
+});

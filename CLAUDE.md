@@ -6,6 +6,7 @@ Private Web-App (PWA) von Lukas zum Erfassen und Auswerten seiner Einheiten im F
 
 - **Backend:** PocketBase 0.40.6 (SQLite, Auth, REST, Admin unter `/_/`) als Go-Programm (`backend/main.go`, verhält sich wie das offizielle Binary inkl. JS-Migrationen), ergänzt um Web Push (`backend/push`, VAPID über `webpush-go`). Versionen in `backend/go.mod` gepinnt, Go-Version dort und im `Dockerfile`.
 - **Frontend:** SvelteKit 2 + Svelte 5 (Runes), `adapter-static`, `ssr = false`, `prerender = true`. PocketBase liefert den Build aus `pb_public` aus; für unbekannte Pfade kommt die Start-`index.html` (SPA-Fallback). Deshalb `paths.relative = false` (absolute `/_app`-Pfade), sonst bleiben verschachtelte Routen wie `/einheiten/bearbeiten` beim direkten Aufruf leer. Die Vite-Vorschau der E2E-Tests verhält sich anders und deckt das nicht ab; der CI-Smoke-Test prüft es im Container.
+- **iPhone-App:** Capacitor 8.6.2 (`web/capacitor.config.json`, Projekt `web/ios/` mit Swift Package Manager, keine CocoaPods), lädt den gleichen Build unter `capacitor://localhost`; API dann absolut `https://training.schuetters.at` (`platform.js`, CORS am Server `*`). Kein Web Push in der App (`pushSupport()` = `'native'`), lokale Mitteilungen folgen. Bundle-ID `at.schuetters.trainingslog`.
 - **Ein Container**, Image `ghcr.io/realsteeldeal/trainingslog`, auf dem Hostinger-VPS hinter Caddy (Netzwerk `web`).
 
 ## Struktur
@@ -14,7 +15,8 @@ Private Web-App (PWA) von Lukas zum Erfassen und Auswerten seiner Einheiten im F
 backend/pb_migrations/       Schema + Startdaten (JS-Migrationen, PocketBase-API ab 0.23)
 backend/main.go              Einstieg: PocketBase + jsvm + Push
 backend/push/                Push: Routen /api/push/*, Worker für fällige Jobs (2 s), Minuten-Zeitplan (Erinnerungen, Wochenrückblick), Go-Tests gegen echte DB mit allen Migrationen
-web/src/lib/pb.js            PocketBase-Client (same origin)
+web/src/lib/pb.js            PocketBase-Client (Browser: same origin, App: Server-URL)
+web/src/lib/platform.js      isNative() (window.Capacitor), apiBase()
 web/src/lib/data.js          Katalog-Cache, Vorlagen-Auflösung (resolveTemplate), Vorwerte
 web/src/lib/outbox.js        Offline-Warteschlange, schrittweiser Upload mit client_id
 web/src/lib/live.svelte.js   laufende Einheit ($state + localStorage), Zeiten über Zeitstempel
@@ -37,6 +39,8 @@ web/src/routes/einstellungen/ Körperprofil mit Grundumsatz/Tagesbedarf, Benachr
 web/src/service-worker.js    App-Shell-Cache, Anzeige von Push-Meldungen, Antippen öffnet die App
 web/tests/unit/              node:test (Vorlagen, Outbox, Auswertungen, Phase, Push, Bearbeiten, Cardio, Kennzahlen, Energie) – liest Startdaten und Hilfetexte aus den Daten-Migrationen
 web/tests/e2e/               Playwright gegen gemockte API (tests/helpers/mock-api.js)
+web/ios/                     Xcode-Projekt (generiert von `cap add ios`, Icon/Splash aus dem App-Logo, geteiltes Schema „App“); `App/App/public` erzeugt `npx cap sync ios`, nicht im Repo
+.github/workflows/ios.yml    macOS-Runner: Simulator-Build; auf main mit Secrets Archiv + TestFlight
 tools/import-artifact.mjs    Import des JSON-Exports aus dem alten claude.ai-Artefakt
 ```
 
@@ -94,6 +98,7 @@ Vor jedem Commit: `go test ./...` (bei Backend-Änderungen), `npm run test:unit`
 
 - PocketBase liegt unter `/usr/local/bin/pocketbase` (0.40.6, ohne Push-Routen): `pocketbase serve --dir=<tmp>/pb_data --migrationsDir=backend/pb_migrations`. Superuser per `pocketbase superuser upsert <mail> <pass> --dir=<tmp>/pb_data`. Mit Push: das Go-Programm aus `backend/` (siehe Befehle); Go ist installiert, `go.mod` lädt die passende Toolchain.
 - Docker-Daemon läuft hier nicht; das Image baut erst die CI.
+- Kein Xcode: `npx cap add/sync ios` laufen hier (SPM), gebaut wird nur in `ios.yml`. Nach neuen Capacitor-Plugins `npx cap sync ios` ausführen und das geänderte `ios/App/CapApp-SPM/Package.swift` mit committen.
 - Playwright-Browser ist vorinstalliert: `npm run test:e2e -- --trace off` läuft ohne `PW_CHROMIUM_PATH` und ohne `playwright install`.
 - Arbeitsweise: eigener Branch + Pull Request, nie direkt auf `main`. Der Merge auf `main` baut das Image; ausgerollt wird automatisch nur mit Secret `HOSTINGER_API_TOKEN`, sonst über den Hostinger-Connector (`vps_docker_update`, VM 1972658, Projekt `trainingslog`) und Prüfung von `version.json`.
 
@@ -104,4 +109,6 @@ Push auf `main` → GitHub Actions (`.github/workflows/image.yml`):
 2. **image:** Docker-Build, Smoke-Test im Container (Migrationen laufen durch, 2 Vorlagen, 26 Übungen (12 im Plan + 14 Alternativen), Einheiten ohne Login gesperrt, `version.json` = Commit, Push-Schlüssel abrufbar, `/api/push/schedule` ohne Login 401), Push nach ghcr.io (`latest` + Commit-SHA)
 3. **deploy:** Hostinger-API `POST /api/vps/v1/virtual-machines/1972658/docker/trainingslog/update` (Secret `HOSTINGER_API_TOKEN`; fehlt es, wird nur gewarnt und nicht ausgerollt), dann warten, bis `https://training.schuetters.at/version.json` den neuen Commit meldet
 
-Pull Requests laufen nur durch test und image (ohne Push). Daten liegen auf dem VPS in `/docker/trainingslog/pb_data`; Backups über PocketBase (Settings → Backups).
+Pull Requests laufen nur durch test und image (ohne Push).
+
+iPhone-App (`.github/workflows/ios.yml`, nur bei Änderungen unter `web/`): `npm run build`, `npx cap sync ios`, Simulator-Build ohne Signatur. Auf `main`/manuell zusätzlich Archiv mit automatischer Signatur über den App-Store-Connect-API-Schlüssel (`-allowProvisioningUpdates`) und Upload zu TestFlight, Build-Nummer = `github.run_number`. Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`; fehlen sie, nur Warnung. Einrichtung in der README. Daten liegen auf dem VPS in `/docker/trainingslog/pb_data`; Backups über PocketBase (Settings → Backups).

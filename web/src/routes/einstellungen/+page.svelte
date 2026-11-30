@@ -158,6 +158,8 @@
 					<li><b>Zum Home-Bildschirm</b> wählen.</li>
 					<li>Die App vom Home-Bildschirm öffnen und hier aktivieren.</li>
 				</ol>
+			{:else if support === 'native'}
+				<p>In der iPhone-App kommen Mitteilungen in einem der nächsten Updates direkt vom Gerät. Bis dahin gelten die Einstellungen unten für die installierte Web-App.</p>
 			{:else if support === 'none'}
 				<p>Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
 			{:else if perm === 'denied'}

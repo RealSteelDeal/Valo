@@ -65,6 +65,21 @@ npm run build && npm run test:e2e       # Browser-Tests mit gemockter API
 
 Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt es über die Hostinger-API auf dem VPS aus. Voraussetzung: Repo-Secret `HOSTINGER_API_TOKEN` (hPanel → Profil → API). Fehlt es, wird nur gebaut. Details in `CLAUDE.md`.
 
+## iPhone-App (TestFlight)
+
+Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), Grundlage für Puls per Bluetooth, lokale Mitteilungen und Apple Health. Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
+
+Einmalig einrichten:
+
+1. **Bundle-ID registrieren:** developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → „+“ → App IDs → App → Explicit `at.schuetters.trainingslog`, Beschreibung „Trainingslog“.
+2. **App anlegen:** appstoreconnect.apple.com → Apps → „+“ → Neue App: iOS, Name „Trainingslog“ (falls vergeben z. B. „Trainingslog LS“), Sprache Deutsch, Bundle-ID von oben, SKU beliebig (`trainingslog`).
+3. **API-Schlüssel:** App Store Connect → Benutzer und Zugriff → Integrationen → App Store Connect API → Team-Schlüssel → „+“, Zugriff **Admin** (nötig, damit die CI das Verteilungszertifikat selbst anlegen darf). Die `.p8`-Datei lässt sich nur einmal laden; Schlüssel-ID und Aussteller-ID notieren.
+4. **Team-ID:** developer.apple.com → Account → Membership details.
+5. **GitHub-Secrets** (Repo → Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (kompletter Inhalt der `.p8`-Datei inkl. BEGIN/END-Zeilen), `APPLE_TEAM_ID`.
+6. **Bauen:** Actions → „iPhone-App“ → Run workflow. Nach 10–30 min Verarbeitung erscheint der Build in App Store Connect → TestFlight; dort unter „Interne Tests“ eine Gruppe mit dir selbst anlegen und am iPhone über die TestFlight-App installieren.
+
+Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; jeder Merge auf `main` mit Änderungen unter `web/` liefert einen neuen.
+
 ## Stand
 
 - [x] Schema, Startdaten, Docker, PWA-Grundgerüst, Import
@@ -77,5 +92,6 @@ Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt e
 - [x] Cardio-Art mit Intensität und Ø Puls; alternative Kraftübungen zum Tauschen
 - [x] Kennzahlen: Anstrengung (Session-RPE), Trainingslast, Sätze erledigt/geplant statt kg-Volumen
 - [x] Körperprofil, Grundumsatz/Tagesbedarf (FAO), aktive Trainings-kcal als Bereich (Compendium 2024)
+- [x] iPhone-App-Gerüst (Capacitor), Build und TestFlight-Upload ohne Mac
 - [ ] Puls (Polar H10), pulsbasierte kcal; Körperfett in die Rechnung
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe

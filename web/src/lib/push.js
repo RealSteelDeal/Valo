@@ -1,5 +1,6 @@
 import { pb } from './pb.js';
 import { readNotify } from './notify.js';
+import { isNative } from './platform.js';
 
 // Web Push: Gerät an- und abmelden, Pausen-/Timer-/Upload-Meldungen beim Server planen.
 // Geplant wird nur, wenn dieses Gerät angemeldet ist; Fehler (z. B. kein Netz) werden
@@ -10,9 +11,10 @@ const DEVICE = 'tl-push-device';
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-/** 'ok' | 'install' (iOS: erst zum Home-Bildschirm) | 'none' */
+/** 'ok' | 'install' (iOS: erst zum Home-Bildschirm) | 'native' (iPhone-App, kein Web Push) | 'none' */
 export function pushSupport() {
 	if (typeof window === 'undefined') return 'none';
+	if (isNative()) return 'native';
 	if (isIos() && !isStandalone()) return 'install';
 	if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'none';
 	return 'ok';
