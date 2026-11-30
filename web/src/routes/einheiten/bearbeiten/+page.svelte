@@ -5,7 +5,7 @@
 	import { loadCatalog } from '$lib/data';
 	import { readOutbox, changePending, flush } from '$lib/outbox';
 	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf } from '$lib/edit';
-	import { cancelPush, scheduleUploadCheck, uploadRef } from '$lib/push';
+	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
@@ -124,6 +124,7 @@
 				flush();
 			}
 			leaving = true;
+			refreshPush();
 			goto('/einheiten/?gespeichert');
 		} catch (e) {
 			fail(e);
@@ -143,6 +144,7 @@
 			}
 			confirm = false;
 			leaving = true;
+			refreshPush();
 			goto('/einheiten/?geloescht');
 		} catch (e) {
 			confirm = false;

@@ -5,7 +5,7 @@
 	import { enqueue, flush } from '$lib/outbox';
 	import { live, persist, discardSession, elapsedSec, timerLeft } from '$lib/live.svelte.js';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
-	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef } from '$lib/push';
+	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
 	import * as hrm from '$lib/hr';
@@ -335,6 +335,7 @@
 	onMount(() => {
 		if (!live.s || !tpl) { goto('/'); return; }
 		if (s.ended) initParts();
+		refreshPush(); // App: heutige Erinnerung entfällt, sobald eine Einheit läuft
 		let unHr = () => {};
 		if (hrm.hrSupported() && hrm.savedDevice()) {
 			const resume = !!s.hr;

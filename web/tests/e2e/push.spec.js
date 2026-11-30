@@ -156,14 +156,77 @@ for (const width of [390, 360]) {
 	});
 }
 
-test('iPhone-App (Capacitor): API über den Server, Hinweis statt Web Push', async ({ page }) => {
-	await page.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true }; });
-	await mockApi(page);
+test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt Web Push', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.Capacitor = { isNativePlatform: () => true };
+		const pending = new Map();
+		window.__tlPending = pending;
+		let granted = false;
+		window.__tlLocalNotify = {
+			requestPermissions: async () => { granted = true; return { display: 'granted' }; },
+			checkPermissions: async () => ({ display: granted ? 'granted' : 'prompt' }),
+			schedule: async ({ notifications }) => { for (const n of notifications) pending.set(n.id, { ...n, at: n.schedule.at.toISOString() }); },
+			cancel: async ({ notifications }) => { for (const n of notifications) pending.delete(n.id); },
+			getPending: async () => ({ notifications: [...pending.keys()].map((id) => ({ id })) }),
+			addListener: async () => ({ remove() {} })
+		};
+	});
+	const db = await mockApi(page);
 	const hosts = new Set();
 	page.on('request', (r) => { if (r.url().includes('/api/')) hosts.add(new URL(r.url()).origin); });
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.getByText(/In der iPhone-App kommen Mitteilungen/)).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Benachrichtigungen aktivieren' })).toHaveCount(0);
+	await expect(page.getByText(/plant die Mitteilungen direkt am iPhone/)).toBeVisible();
+	await page.getByRole('button', { name: 'Benachrichtigungen aktivieren' }).click();
+	await expect(page.getByText('Aktiv auf diesem Gerät')).toBeVisible();
+	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
+	await expect.poll(async () => (await refs()).filter((r) => r.startsWith('reminder|')).length).toBeGreaterThan(3);
+	expect((await refs()).some((r) => r.startsWith('weekly|')) || new Date().getDay() === 0).toBe(true);
+
+	await page.getByRole('button', { name: 'Test senden' }).click();
+	await expect.poll(async () => (await refs()).some((r) => r.startsWith('test|'))).toBe(true);
+
+	// Schalter „Trainingserinnerung“ aus: Erinnerungen verschwinden, Rückblick bleibt
+	await page.getByText('Trainingserinnerung', { exact: true }).click();
+	await expect.poll(async () => (await refs()).filter((r) => r.startsWith('reminder|')).length).toBe(0);
+
+	await page.getByRole('button', { name: 'Ausschalten' }).click();
+	await expect(page.getByRole('button', { name: 'Benachrichtigungen aktivieren' })).toBeVisible();
+	expect(await refs()).toEqual([]);
+	expect(db.push).toEqual([]);
 	expect([...hosts]).toEqual(['https://training.schuetters.at']);
+});
+
+test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet nach dem Hochladen', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.Capacitor = { isNativePlatform: () => true };
+		localStorage.setItem('tl-local-notify', 'true');
+		const pending = new Map();
+		window.__tlPending = pending;
+		window.__tlLocalNotify = {
+			requestPermissions: async () => ({ display: 'granted' }),
+			checkPermissions: async () => ({ display: 'granted' }),
+			schedule: async ({ notifications }) => { for (const n of notifications) pending.set(n.id, n); },
+			cancel: async ({ notifications }) => { for (const n of notifications) pending.delete(n.id); },
+			getPending: async () => ({ notifications: [...pending.keys()].map((id) => ({ id })) }),
+			addListener: async () => ({ remove() {} })
+		};
+	});
+	const db = await mockApi(page);
+	await login(page);
+	await page.locator('.tpl').first().locator('button.primary').click();
+	const startedAt = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).startedAt);
+	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
+	await expect.poll(refs).toContain(`upload|${startedAt}`);
+	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	await expect.poll(refs).toContain(`${startedAt}|rest`);
+	await page.locator('.rest button').click();
+	await expect.poll(refs).not.toContain(`${startedAt}|rest`);
+
+	await endTraining(page);
+	await page.click('text=Einheit speichern');
+	await expect.poll(() => db.sessions.length).toBe(1);
+	await expect.poll(refs, { timeout: 8000 }).not.toContain(`upload|${startedAt}`);
+	expect(db.push).toEqual([]);
 });
