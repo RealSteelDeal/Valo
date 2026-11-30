@@ -67,7 +67,7 @@ Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt e
 
 ## iPhone-App (TestFlight)
 
-Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), Mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul); lokale Mitteilungen und Apple Health folgen. Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
+Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul) und lokalen Mitteilungen direkt am iPhone (ohne Server); Apple Health folgt. Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
 
 Einmalig einrichten:
 
@@ -94,5 +94,6 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Körperprofil, Grundumsatz/Tagesbedarf (FAO), aktive Trainings-kcal als Bereich (Compendium 2024)
 - [x] iPhone-App-Gerüst (Capacitor), Build und TestFlight-Upload ohne Mac
 - [x] Puls vom Brustgurt (iPhone-App): Aufzeichnung über die ganze Einheit, Zone 2 aus Tanaka/Ruhepuls
+- [x] Lokale Mitteilungen in der iPhone-App (Pause, Timer, Upload, Erinnerung, Wochenrückblick)
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe

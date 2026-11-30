@@ -1,6 +1,7 @@
 import { pb } from './pb.js';
 import { readNotify } from './notify.js';
 import { isNative } from './platform.js';
+import { localSchedule, localCancel, refreshLocalPlan } from './localNotify.js';
 
 // Web Push: Gerät an- und abmelden, Pausen-/Timer-/Upload-Meldungen beim Server planen.
 // Geplant wird nur, wenn dieses Gerät angemeldet ist; Fehler (z. B. kein Netz) werden
@@ -73,6 +74,7 @@ export async function disablePush() {
 
 /** Beim Start: Abo des Geräts mit dem Server abgleichen (z. B. nach Erneuerung durch den Browser). */
 export async function refreshPush() {
+	if (isNative()) return refreshLocalPlan();
 	if (!deviceEnabled() || pushSupport() !== 'ok' || permission() !== 'granted' || !pb.authStore.isValid) return;
 	try {
 		const reg = await navigator.serviceWorker.getRegistration();
@@ -93,13 +95,16 @@ function post(path, body) {
 
 /** kind: 'rest' | 'timer' | 'upload'; gleiche ref ersetzt einen offenen Job. */
 export function schedulePush(kind, ref, fireAt, { title, body = '', url = '/' }) {
-	if (!deviceEnabled() || !pb.authStore.isValid) return;
 	const n = readNotify();
 	if ((kind === 'upload' && !n.upload) || (kind !== 'upload' && !n.rest)) return;
+	// iPhone-App: lokal am Gerät, ohne Server.
+	if (isNative()) return localSchedule(ref, new Date(fireAt).getTime(), { title, body, url }).catch(() => {});
+	if (!deviceEnabled() || !pb.authStore.isValid) return;
 	return post('/api/push/schedule', { kind, ref, fireAt: new Date(fireAt).toISOString(), title, body, url });
 }
 
 export function cancelPush(ref, prefix = false) {
+	if (isNative()) return localCancel(ref, prefix).catch(() => {});
 	if (!deviceEnabled() || !pb.authStore.isValid) return;
 	return post('/api/push/cancel', { ref, prefix });
 }

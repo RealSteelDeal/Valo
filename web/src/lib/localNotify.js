@@ -1,0 +1,199 @@
+import { isNative } from './platform.js';
+import { pb } from './pb.js';
+import { readNotify } from './notify.js';
+import { readOutbox } from './outbox.js';
+import { cachedCatalog } from './data.js';
+import { cachedPhaseLog, phaseAt, dayKey } from './phase.js';
+import { buildEntries, weekSummary, weekStart, isoWeek, cardioSoll } from './stats.js';
+
+// Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
+// Upload-Meldungen plant die Einheit direkt (über push.js). Trainingserinnerungen und den
+// Wochenrückblick plant die App für die nächsten 14 Tage im Voraus und rechnet sie bei jedem
+// Start und jeder Änderung neu: Einheiten entstehen in der App, daher stimmen Inhalt und
+// „heute schon trainiert“ nach dem letzten Speichern.
+
+const ENABLED = 'tl-local-notify';
+const REGISTRY = 'tl-local-refs';
+const DAYS_AHEAD = 14;
+const WEEKLY = { day: 0, hour: 19 };
+
+let mod = null;
+async function api() {
+	if (globalThis.__tlLocalNotify) return globalThis.__tlLocalNotify;
+	if (!isNative()) return null;
+	mod ||= (await import('@capacitor/local-notifications')).LocalNotifications;
+	return mod;
+}
+
+const store = {
+	get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+	set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* voll */ } }
+};
+
+/** Stabile, positive 31-Bit-ID je Referenz (iOS ersetzt Meldungen mit gleicher ID). */
+export function idOf(ref) {
+	let h = 2166136261;
+	for (let i = 0; i < ref.length; i++) { h ^= ref.charCodeAt(i); h = Math.imul(h, 16777619); }
+	return (h >>> 1) || 1;
+}
+
+export const localEnabled = () => store.get(ENABLED, false) === true;
+
+/** 'granted' | 'denied' | 'prompt' */
+export async function localPermission() {
+	const p = await api();
+	if (!p) return 'denied';
+	const { display } = await p.checkPermissions();
+	return display === 'granted' || display === 'denied' ? display : 'prompt';
+}
+
+export async function enableLocal() {
+	const p = await api();
+	const { display } = await p.requestPermissions();
+	if (display !== 'granted') throw new Error(display === 'denied' ? 'denied' : 'dismissed');
+	store.set(ENABLED, true);
+	await refreshLocalPlan();
+}
+
+export async function disableLocal() {
+	const p = await api();
+	store.set(ENABLED, false);
+	const { notifications = [] } = (await p?.getPending()) || {};
+	if (notifications.length) await p.cancel({ notifications: notifications.map((n) => ({ id: n.id })) });
+	store.set(REGISTRY, {});
+}
+
+export async function localSchedule(ref, at, { title, body = '', url = '/' }) {
+	const p = await api();
+	if (!p || !localEnabled() || !(at > Date.now())) return;
+	const id = idOf(ref);
+	await p.cancel({ notifications: [{ id }] }).catch(() => {});
+	await p.schedule({ notifications: [{ id, title, body, schedule: { at: new Date(at), allowWhileIdle: true }, extra: { url, ref } }] });
+	const reg = store.get(REGISTRY, {});
+	reg[ref] = at;
+	store.set(REGISTRY, reg);
+}
+
+export async function localCancel(ref, prefix = false) {
+	const p = await api();
+	if (!p) return;
+	const reg = store.get(REGISTRY, {});
+	const refs = prefix ? Object.keys(reg).filter((r) => r.startsWith(ref)) : [ref];
+	if (!refs.length) return;
+	await p.cancel({ notifications: refs.map((r) => ({ id: idOf(r) })) }).catch(() => {});
+	for (const r of refs) delete reg[r];
+	store.set(REGISTRY, reg);
+}
+
+export const localTest = () => localSchedule(`test|${Date.now()}`, Date.now() + 3000, { title: 'Mitteilungen funktionieren', body: 'So meldet sich der Trainingslog.' });
+
+/** Antippen einer Mitteilung öffnet deren Seite. */
+export async function onLocalTap(open) {
+	const p = await api();
+	if (!p) return () => {};
+	const sub = await p.addListener('localNotificationActionPerformed', (e) => open(e?.notification?.extra?.url || '/'));
+	return () => sub.remove();
+}
+
+const fmtNum = (v, digits = 0) => String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',');
+
+/** Texte wie im Go-Backend (push/scheduled.go), damit Web und App gleich klingen. */
+export function reminderMessage(kind) {
+	return kind === 'ausdauer'
+		? { title: 'Heute ist Ausdauertag', body: 'Optional: Zone 2 nach Plan. Tippen, um die Einheit zu starten.', url: '/' }
+		: { title: 'Heute ist Krafttag', body: 'Noch keine Einheit erfasst. Tippen, um zu starten.', url: '/' };
+}
+export function weeklyMessage(w) {
+	const title = `Wochenrückblick KW ${w.week}`;
+	if (!w.sessions) return { title, body: 'Diese Woche keine Einheit erfasst. Neue Woche, neuer Anlauf.', url: '/auswertung' };
+	return { title, body: `Kraft ${w.kraft}/2 · Zone 2 ${fmtNum(w.zone2)}/${w.soll} min · Aufwärmen ${fmtNum(w.warm)} min · Schulter Ø ${fmtNum(w.shoulder, 1)}`, url: '/auswertung' };
+}
+
+/**
+ * Plan der nächsten 14 Tage: Erinnerungen laut Trainingsplan (nicht an Tagen mit Einheit)
+ * und der nächste Wochenrückblick (So 19:00). Liefert [{ ref, at, title, body, url }].
+ */
+export function planNotifications({ notify, sessionDays, week, now = new Date() }) {
+	const out = [];
+	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	if (notify.reminder) {
+		for (let d = 0; d < DAYS_AHEAD; d++) {
+			const day = new Date(today);
+			day.setDate(day.getDate() + d);
+			for (const p of notify.plan.filter((x) => x.day === day.getDay())) {
+				const [h, m] = p.time.split(':').map(Number);
+				const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
+				if (at <= now || sessionDays.has(dayKey(day))) continue;
+				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...reminderMessage(p.kind) });
+			}
+		}
+	}
+	if (notify.weekly && week) {
+		const sunday = new Date(weekStart(now));
+		sunday.setDate(sunday.getDate() + 6);
+		const at = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate(), WEEKLY.hour);
+		if (at > now) out.push({ ref: `weekly|${week.key}`, at: at.getTime(), ...weeklyMessage(week) });
+	}
+	return out;
+}
+
+/** Wochenzahlen wie im Rückblick des Servers (inkl. wartender Einheiten). */
+export function currentWeek(entries, templates, phaseLog, now = new Date()) {
+	const start = weekStart(now);
+	const [w] = weekSummary(entries, { soll: cardioSoll(templates, phaseAt(phaseLog, start)), now, weeks: 1 });
+	const inWeek = entries.filter((e) => new Date(e.started) >= start);
+	const { year, week } = isoWeek(start);
+	return {
+		key: `${year}-W${String(week).padStart(2, '0')}`,
+		week,
+		sessions: inWeek.length,
+		kraft: w.kraft,
+		zone2: w.zone2,
+		warm: w.warm,
+		soll: w.soll,
+		shoulder: inWeek.length ? inWeek.reduce((a, e) => a + e.shoulder, 0) / inWeek.length : 0
+	};
+}
+
+async function weekData(monday) {
+	const since = monday.toISOString().replace('T', ' ');
+	try {
+		const [sessions, cardio] = await Promise.all([
+			pb.collection('sessions').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: 'id,template,kind,phase,started,duration_min,shoulder,rpe,client_id' }),
+			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,device,minutes' })
+		]);
+		const data = { sessions, sets: [], cardio };
+		store.set('tl-local-week', { monday: dayKey(monday), data });
+		return data;
+	} catch {
+		const cached = store.get('tl-local-week', null);
+		return cached?.monday === dayKey(monday) ? cached.data : { sessions: [], sets: [], cardio: [] };
+	}
+}
+
+let refreshing = null;
+/** Erinnerungen und Wochenrückblick neu planen; erledigte Upload-Hinweise entfernen. */
+export function refreshLocalPlan() {
+	if (!refreshing) refreshing = doRefresh().catch(() => {}).finally(() => (refreshing = null));
+	return refreshing;
+}
+
+async function doRefresh(now = new Date()) {
+	if (!(await api()) || !localEnabled() || !pb.authStore.isValid) return;
+	const outbox = readOutbox();
+	const waiting = new Set(outbox.map((o) => `upload|${o.session.started}`));
+	const reg = store.get(REGISTRY, {});
+	for (const r of Object.keys(reg).filter((r) => r.startsWith('upload|') && !waiting.has(r))) await localCancel(r);
+
+	const catalog = cachedCatalog();
+	const monday = weekStart(now);
+	const entries = buildEntries(await weekData(monday), outbox, catalog);
+	const days = new Set(entries.map((e) => dayKey(new Date(e.started))));
+	const live = store.get('tl-live', null);
+	if (live?.startedAt) days.add(dayKey(new Date(live.startedAt)));
+
+	await localCancel('reminder|', true);
+	await localCancel('weekly|', true);
+	const week = currentWeek(entries, catalog.templates, cachedPhaseLog(), now);
+	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week, now })) await localSchedule(n.ref, n.at, n);
+}

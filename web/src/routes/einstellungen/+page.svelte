@@ -3,7 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { readNotify, saveNotify, sortPlan, nextFreeDay, WEEKDAYS, KINDS } from '$lib/notify';
-	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest } from '$lib/push';
+	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
+	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues } from '$lib/profile';
 	import { dailyNeed } from '$lib/energy';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom } from '$lib/hr';
@@ -105,6 +106,11 @@
 
 	function refreshStatus() {
 		support = pushSupport();
+		if (support === 'native') {
+			enabled = localEnabled();
+			localPermission().then((p) => (perm = p)).catch(() => {});
+			return;
+		}
 		perm = permission();
 		enabled = deviceEnabled();
 	}
@@ -114,6 +120,7 @@
 		try {
 			await saveNotify($state.snapshot(n));
 			saveState = 'gespeichert';
+			refreshPush();
 		} catch {
 			saveState = 'fehler';
 		}
@@ -150,9 +157,10 @@
 		busy = false;
 		refreshStatus();
 	}
-	const enable = () => run(enablePush, () => 'Aktiviert. Sende dir zum Prüfen eine Test-Meldung.');
-	const disable = () => run(disablePush, () => 'Auf diesem Gerät ausgeschaltet.');
-	const test = () => run(sendTest, (r) => `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}.`);
+	const native = () => support === 'native';
+	const enable = () => run(native() ? enableLocal : enablePush, () => 'Aktiviert. Sende dir zum Prüfen eine Test-Meldung.');
+	const disable = () => run(native() ? disableLocal : disablePush, () => 'Auf diesem Gerät ausgeschaltet.');
+	const test = () => run(native() ? localTest : sendTest, (r) => (native() ? 'Kommt in 3 Sekunden – App dafür ruhig schließen.' : `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}.`));
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
@@ -279,12 +287,11 @@
 					<li><b>Zum Home-Bildschirm</b> wählen.</li>
 					<li>Die App vom Home-Bildschirm öffnen und hier aktivieren.</li>
 				</ol>
-			{:else if support === 'native'}
-				<p>In der iPhone-App kommen Mitteilungen in einem der nächsten Updates direkt vom Gerät. Bis dahin gelten die Einstellungen unten für die installierte Web-App.</p>
 			{:else if support === 'none'}
 				<p>Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
 			{:else if perm === 'denied'}
 				<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → Trainingslog, dann hier erneut aktivieren.</p>
+				{#if enabled && support === 'native'}<button onclick={disable}>Ausschalten</button>{/if}
 			{:else if enabled}
 				<p class="on"><span class="dot" aria-hidden="true"></span>Aktiv auf diesem Gerät</p>
 				<div class="row-btns">
@@ -293,6 +300,7 @@
 				</div>
 			{:else}
 				<p>Pausen-Ende, Erinnerungen und Wochenrückblick als Mitteilung aufs Handy.</p>
+				{#if support === 'native'}<p class="mute">Die App plant die Mitteilungen direkt am iPhone, auch ohne Netz. Ist die Web-App auf diesem iPhone ebenfalls mit Mitteilungen aktiv, dort ausschalten – sonst kommen Erinnerungen doppelt.</p>{/if}
 				<button class="primary wide" disabled={busy} onclick={enable}>Benachrichtigungen aktivieren</button>
 			{/if}
 			{#if msg}<p class="msg" role="status">{msg}</p>{/if}

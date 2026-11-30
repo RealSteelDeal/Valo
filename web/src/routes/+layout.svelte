@@ -1,19 +1,28 @@
 <script>
 	import { onMount } from 'svelte';
-	import { flush } from '$lib/outbox';
+	import { goto } from '$app/navigation';
+	import { flush, onOutbox } from '$lib/outbox';
+	import { onLocalTap } from '$lib/localNotify';
 	import { syncPhaseLog } from '$lib/phase';
 	import { refreshPush } from '$lib/push';
 	import { pb } from '$lib/pb';
 
 	let { children } = $props();
 
-	onMount(async () => {
-		if (pb.authStore.isValid && navigator.onLine) {
-			try { await pb.collection('users').authRefresh(); } catch (e) { if (e?.status === 401) pb.authStore.clear(); }
-		}
-		flush();
-		syncPhaseLog();
-		refreshPush();
+	onMount(() => {
+		(async () => {
+			if (pb.authStore.isValid && navigator.onLine) {
+				try { await pb.collection('users').authRefresh(); } catch (e) { if (e?.status === 401) pb.authStore.clear(); }
+			}
+			flush();
+			syncPhaseLog();
+			refreshPush();
+		})();
+		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu.
+		let t;
+		const unOutbox = onOutbox(() => { clearTimeout(t); t = setTimeout(refreshPush, 2000); });
+		const unTap = onLocalTap((url) => goto(url));
+		return () => { unOutbox(); unTap.then((f) => f()); clearTimeout(t); };
 	});
 </script>
 
