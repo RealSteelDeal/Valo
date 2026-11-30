@@ -1,0 +1,77 @@
+<script>
+	import { onMount } from 'svelte';
+	import { readOutbox, onOutbox } from './outbox.js';
+	import { recordText } from './summary.js';
+
+	let { sum } = $props();
+	let outbox = $state(readOutbox());
+	const waiting = $derived(!!sum && outbox.some((o) => o.client_id === sum.client_id));
+	const records = sum?.records?.filter((r) => r.type !== 'first') ?? [];
+	const firsts = sum?.records?.filter((r) => r.type === 'first') ?? [];
+	const fmt = (v) => Math.round(v).toLocaleString('de-AT');
+	const date = sum ? new Date(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+
+	onMount(() => onOutbox((items) => (outbox = items)));
+</script>
+
+{#if sum}
+	<main class="done">
+		<div class="check" aria-hidden="true">✓</div>
+		<h1>Einheit gespeichert</h1>
+		<p class="mute sub">{sum.name} · {date}</p>
+		<p class="up" class:wait={waiting} role="status">{waiting ? '○ Wird hochgeladen, sobald Netz da ist' : '✓ Hochgeladen'}</p>
+
+		<section class="tiles" aria-label="Kennzahlen">
+			<div><span class="k">Dauer</span><b>{sum.duration_min}<small> min</small></b></div>
+			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b>{sum.sets}<small>/{sum.setsPlanned}</small></b></div>{/if}
+			{#if sum.zone2}<div><span class="k">Zone 2</span><b>{fmt(sum.zone2)}<small> min</small></b></div>{/if}
+			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ {fmt(sum.kcal)}<small> kcal</small></b></div>{/if}
+			{#if sum.hr}<div><span class="k">Puls</span><b>{sum.hr.avg}<small> Ø · max {sum.hr.max}</small></b></div>{/if}
+		</section>
+
+		{#if records.length}
+			<section class="card recs">
+				<h2>🏆 Neue Bestwerte</h2>
+				<ul>
+					{#each records as r (r.key)}
+						<li><b>{r.name}</b><span>{recordText(r)}</span></li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+		{#if firsts.length}
+			<section class="card recs first">
+				<h2>Zum ersten Mal</h2>
+				<ul>
+					{#each firsts as r (r.key)}
+						<li><b>{r.name}</b><span>{recordText(r)}</span></li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		<a class="btn primary go" href="/">Fertig</a>
+		<a class="btn go" href="/einheiten/">Alle Einheiten</a>
+	</main>
+{/if}
+
+<style>
+	.done { text-align: center; display: grid; gap: 12px; padding-top: 32px; }
+	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: #fff; background: #1f7a6e; }
+	.sub { margin: -6px 0 0; font-size: 15px; }
+	.up { margin: 0; font-size: 14px; font-weight: 600; color: light-dark(#1f7a6e, #5cc8b8); }
+	.up.wait { color: var(--sup); }
+	.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-top: 8px; }
+	.tiles div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; display: grid; gap: 4px; }
+	.k { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
+	.tiles b { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	.tiles small { font: 500 13px Inter, sans-serif; color: var(--mute); }
+	.recs { text-align: left; display: grid; gap: 8px; }
+	.recs h2 { font-size: 22px; }
+	.recs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+	.recs li { display: grid; }
+	.recs li span { font-size: 14px; color: var(--mute); }
+	.first h2 { font-size: 18px; color: var(--mute); }
+	.go { width: 100%; min-height: 52px; font-size: 17px; }
+	.go.primary { margin-top: 8px; }
+</style>

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -42,7 +42,7 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await expect(gs.getByRole('button', { name: /Alternative für/ })).toHaveCount(0);
 
 	await endTraining(page);
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect.poll(() => db.set_logs.length).toBe(1);
 	expect(db.set_logs[0]).toMatchObject({ exercise: exId('gs'), set_no: 1, kg: 16, reps: 15 });
 });
@@ -79,7 +79,7 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 	await expect(page.getByText(/Rudern nur, wenn die Schulter/)).toBeVisible();
 	await expect(page.getByLabel('km/h Zone 2')).toHaveCount(0);
 	await z2.getByRole('radio', { name: 'Laufband gehen' }).click();
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect.poll(() => db.cardio_logs.length).toBe(2);
 	expect(db.cardio_logs).toEqual([
 		expect.objectContaining({ phase: 'aufwaermen', device: 'rad', minutes: 10 }),
@@ -88,8 +88,12 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 
 	await page.locator('.tpl').nth(1).locator('button.primary').click();
 	await endTraining(page);
+	// vorbelegte Teile sind zugeklappt und zeigen die Wahl in der Kurzzeile
+	await expect(page.locator('details.part').nth(0)).toContainText('Aufwärmen');
+	await expect(page.locator('details.part').nth(0).locator('summary')).toContainText('Rad');
+	await expect(page.locator('details.part').nth(1).locator('summary')).toContainText('Laufband gehen');
+	await page.locator('details.part').nth(1).locator('summary').click();
 	await expect(page.getByRole('radiogroup', { name: 'Aktivität Zone 2' }).getByRole('radio', { name: 'Laufband gehen' })).toHaveAttribute('aria-checked', 'true');
-	await expect(page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' }).getByRole('radio', { name: 'Rad' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ page }) => {

@@ -131,6 +131,8 @@ test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen w
 	await page.getByRole('radiogroup', { name: 'Aktivität Zone 2' }).getByRole('radio', { name: 'Laufband gehen' }).click();
 	await page.getByLabel('km/h Zone 2').fill('5,5');
 	await endTraining(page);
+	await expect(page.locator('details.part').first().locator('summary')).toContainText('Rad · 0 min');
+	await page.locator('details.part').first().locator('summary').click();
 	await expect(page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' }).getByRole('radio', { name: 'Rad' })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByLabel('Watt Aufwärmen')).toHaveValue('90');
 	await expect(page.getByLabel('km/h Zone 2')).toHaveValue('5,5');
@@ -139,8 +141,10 @@ test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen w
 test('Phase wird sofort gemerkt und ändert die Satzzahl', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
+	await page.goto('/einstellungen');
 	await page.getByRole('radio', { name: /Ab Woche 3/ }).click();
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-phase-log')).log[0].phase)).toBe('b');
+	await page.getByRole('link', { name: 'Start' }).click();
 	await page.locator('.tpl').first().locator('button.primary').click();
 	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.set')).toHaveCount(3);

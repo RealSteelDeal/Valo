@@ -7,6 +7,8 @@
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues } from '$lib/profile';
 	import { dailyNeed } from '$lib/energy';
+	import { cachedCatalog, loadCatalog } from '$lib/data';
+	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase } from '$lib/phase';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom } from '$lib/hr';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
@@ -135,6 +137,12 @@
 		profChanged();
 	}
 
+	let catalog = $state(cachedCatalog());
+	let phaseLog = $state(cachedPhaseLog());
+	const phaseKey = $derived(phaseAt(phaseLog, new Date()));
+	const kraftTpl = $derived(catalog.templates.find((t) => t.phases?.length));
+	const pickPhase = (k) => (phaseLog = setPhase(k));
+
 	function refreshStatus() {
 		support = pushSupport();
 		if (support === 'native') {
@@ -206,15 +214,30 @@
 			.then((r) => { rememberSeenMax(r.items[0]?.hr_max); seen = seenMax(); })
 			.catch(() => {});
 		if (healthOn) loadWeight();
-		return () => { un(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		loadCatalog().then((c) => (catalog = c)).catch(() => {});
+		const unPhase = onPhaseLog((log) => (phaseLog = log));
+		return () => { un(); unPhase(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 </script>
 
 <main>
 	<header>
-		<a class="back" href="/" aria-label="Zurück zur Startseite">‹</a>
 		<h1>Einstellungen</h1>
 	</header>
+
+	{#if kraftTpl}
+		<section>
+			<h2 class="sec">Trainingsphase</h2>
+			<p class="mute intro">Gilt ab dem Montag dieser Woche, auf allen Geräten. Vergangene Wochen behalten ihr Soll.</p>
+			<div class="seg" role="radiogroup" aria-label="Trainingsphase">
+				{#each kraftTpl.phases as p (p.key)}
+					<button role="radio" aria-checked={phaseKey === p.key} aria-pressed={phaseKey === p.key} onclick={() => pickPhase(p.key)}>
+						<b>{p.label}</b><small>{p.sets} Sätze · {p.cardio_min} min Zone 2</small>
+					</button>
+				{/each}
+			</div>
+		</section>
+	{/if}
 
 	<section>
 		<h2 class="sec">Körperprofil</h2>
@@ -398,9 +421,15 @@
 			{saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? '✓ Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''}
 		</p>
 	</section>
+	<button class="logout" onclick={() => { pb.authStore.clear(); goto('/'); }}>Abmelden</button>
 </main>
 
 <style>
+	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--soft); border-radius: 14px; }
+	.seg button { border: 0; background: transparent; min-height: 56px; flex-direction: column; gap: 0; line-height: 1.25; padding: 6px; }
+	.seg button small { font: 500 12px Inter, sans-serif; color: var(--mute); }
+	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	section { margin-top: 24px; }

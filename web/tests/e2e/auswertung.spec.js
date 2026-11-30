@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { mockApi, login, endTraining, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // iPhone 12 (Viewport, Touch) – im vorinstallierten Chromium statt WebKit.
@@ -35,13 +35,13 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(String(e)));
 	await login(page);
-	await page.getByRole('link', { name: 'Auswertungen' }).click();
+	await page.getByRole('link', { name: 'Auswertung' }).click();
 	await expect(page).toHaveURL(/\/auswertung/);
 
 	await expect(page.locator('.now')).toContainText('Krafttage');
 	await expect(page.locator('.now')).toContainText('/ 56 min');
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
-	await expect(page.locator('tbody tr')).toHaveCount(8);
+	await expect(page.locator('tbody tr')).toHaveCount(4); // ab der Woche der ersten Einheit, keine Nullzeilen davor
 
 	await page.getByRole('tab', { name: 'Übungen' }).click();
 	await expect(page).toHaveURL(/tab=uebung&u=bp/);
@@ -90,11 +90,11 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await page.locator('input[type=range]').fill('5');
 	await page.getByLabel('Ausdauer-Minuten').fill('30');
 	failWrites = true;
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect(page.getByText('1 Einheit wartet auf Upload')).toBeVisible();
 	expect(db.sessions).toHaveLength(2);
 
-	await page.getByRole('link', { name: 'Auswertungen' }).click();
+	await page.getByRole('link', { name: 'Auswertung' }).click();
 	await expect(page.locator('.pend-note')).toHaveText('1 Einheit noch nicht hochgeladen – bereits eingerechnet');
 	await expect(page.locator('.now')).toContainText('30 / 56 min');
 	await expect(page.locator('tbody tr').first()).toHaveClass(/pending/);
@@ -112,4 +112,14 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv).toContain(';Satz;Beinpresse;1;70;15;;5;nicht hochgeladen');
 	expect(csv).toContain(';Ausdauer;;;;;30;5;nicht hochgeladen');
+});
+
+test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await page.getByRole('link', { name: 'Auswertung' }).click();
+	await expect(page.getByRole('heading', { name: 'Noch keine Einheit' })).toBeVisible();
+	await expect(page.locator('table')).toHaveCount(0);
+	await page.getByRole('link', { name: 'Training starten' }).click();
+	await expect(page).toHaveURL(/\/$/);
 });

@@ -4,7 +4,7 @@
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog } from '$lib/data';
 	import { readOutbox, onOutbox } from '$lib/outbox';
-	import { loadStatsData, buildEntries, exerciseSeries, shoulderSeries, weekSummary, cardioSoll, toCsv, fmtDate, WHO_MINUTES } from '$lib/stats';
+	import { loadStatsData, buildEntries, exerciseSeries, shoulderSeries, weekSummary, cardioSoll, toCsv, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -29,6 +29,9 @@
 	const phase = $derived(kraftTpl?.phases.find((p) => p.key === phaseKey) || kraftTpl?.phases[0]);
 	const weeks = $derived(weekSummary(entries, { soll: (start) => cardioSoll(catalog.templates, phaseAt(phaseLog, start)) }));
 	const now = $derived(weeks[weeks.length - 1]);
+	// Tabelle ab der Woche der ersten Einheit statt Zeilen voller Nullen.
+	const firstWeek = $derived(entries.length ? weekStart(new Date(entries[0].started)) : null);
+	const shownWeeks = $derived(firstWeek ? weeks.filter((k) => k.start >= firstWeek) : []);
 	// Aktive kcal der laufenden Woche (Compendium-MET, Schofield-Grundumsatz); null ohne Körperprofil.
 	const weekEnergy = $derived.by(() => {
 		const profile = profileValues(readProfile());
@@ -88,7 +91,6 @@
 
 <main>
 	<header>
-		<a class="back" href="/" aria-label="Zurück zur Startseite">‹</a>
 		<h1>Auswertungen</h1>
 	</header>
 
@@ -152,13 +154,23 @@
 					</div>
 				</section>
 
+				{#if !entries.length}
+					<section class="card empty">
+						<h3>Noch keine Einheit</h3>
+						<p class="mute">Nach deinem ersten Training siehst du hier Wochenziele, Ausdauer-Minuten, Trainingslast und den Verlauf pro Übung.</p>
+						<a class="btn primary" href="/">Training starten</a>
+					</section>
+				{:else}
 				<section>
 					<h3>Ausdauer-Minuten pro Woche</h3>
 					<WeekChart {weeks} />
-					<p class="mute small">
-						Soll Zone 2 pro Woche: 2 × die Ausdauer-Minuten der Phase, die in der Woche galt (aktuell {phase?.label ?? '–'}: 2 × {phase?.cardio_min ?? 0} min).
-						Ein Phasenwechsel gilt ab der Woche, in der du ihn auf der Startseite einstellst. WHO 150 bezieht sich auf die Summe aus Zone 2 und Aufwärmen.
-					</p>
+					<details class="info">
+						<summary>Wie wird das Soll berechnet?</summary>
+						<p class="mute small">
+							Soll Zone 2 pro Woche: 2 × die Ausdauer-Minuten der Phase, die in der Woche galt (aktuell {phase?.label ?? '–'}: 2 × {phase?.cardio_min ?? 0} min).
+							Ein Phasenwechsel gilt ab der Woche, in der du ihn in den Einstellungen wählst. WHO 150 bezieht sich auf die Summe aus Zone 2 und Aufwärmen.
+						</p>
+					</details>
 				</section>
 
 				{#if weeks.some((k) => k.load)}
@@ -169,7 +181,10 @@
 							label="Trainingslast der letzten {weeks.length} Wochen"
 							fmt={(v) => fmtNum(v, 0)}
 						/>
-						<p class="mute small">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Einheiten ohne Angabe zählen nicht.</p>
+						<details class="info">
+							<summary>Was ist Trainingslast?</summary>
+							<p class="mute small">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Einheiten ohne Angabe zählen nicht.</p>
+						</details>
 					</section>
 				{/if}
 
@@ -179,7 +194,7 @@
 						<table>
 							<thead><tr><th>KW</th><th>Kraft</th><th>Bonus</th><th>Zone 2</th><th>Aufw.</th><th>Summe</th><th>Last</th></tr></thead>
 							<tbody>
-								{#each [...weeks].reverse() as k (k.key)}
+								{#each [...shownWeeks].reverse() as k (k.key)}
 									<tr class:pending={k.pending}>
 										<td>{k.week}</td>
 										<td>{k.kraft}/{k.kraftSoll}</td>
@@ -194,6 +209,7 @@
 						</table>
 					</div>
 				</section>
+				{/if}
 			{:else if tab === 'uebung'}
 				<section class="ctl">
 					<label class="field">Übung
@@ -332,4 +348,8 @@
 	.export { display: grid; gap: 10px; margin-top: 20px; }
 	.export p { margin: 0; }
 	.export button { font-size: 17px; }
+	.empty { display: grid; gap: 10px; margin-top: 16px; }
+	.empty h3 { margin: 0; }
+	.empty p { margin: 0; }
+	.info summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--sup); cursor: pointer; }
 </style>

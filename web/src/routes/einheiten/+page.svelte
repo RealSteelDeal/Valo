@@ -73,7 +73,6 @@
 
 <main>
 	<header>
-		<a class="back" href="/" aria-label="Zurück zur Startseite">‹</a>
 		<h1>Einheiten</h1>
 	</header>
 

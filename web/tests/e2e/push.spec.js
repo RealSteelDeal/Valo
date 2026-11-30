@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna' });
@@ -122,7 +122,7 @@ test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wiede
 
 	db.push.length = 0;
 	await endTraining(page);
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect(page).toHaveURL(/\/$/);
 	await expect.poll(kinds).toEqual([`cancel::${startedAt}|`, `schedule:upload:upload|${startedAt}`]);
 	expect(db.push[0].body.prefix).toBe(true);
@@ -231,7 +231,7 @@ test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet
 	await expect.poll(refs).not.toContain(`${startedAt}|rest`);
 
 	await endTraining(page);
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	await expect.poll(refs, { timeout: 8000 }).not.toContain(`upload|${startedAt}`);
 	expect(db.push).toEqual([]);
