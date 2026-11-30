@@ -10,6 +10,7 @@
 	import { rpeLabel } from '$lib/metrics';
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
+	import { writeSession } from '$lib/health';
 
 	const catalog = cachedCatalog();
 	const last = cachedLastValues();
@@ -305,7 +306,7 @@
 			}
 		}
 		const clientId = s.startedAt.replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
-		enqueue({
+		const entry = {
 			client_id: clientId,
 			tplKey: s.tplKey,
 			session: {
@@ -324,7 +325,9 @@
 			},
 			sets,
 			cardio
-		});
+		};
+		enqueue(entry);
+		writeSession(entry, profileValues(readProfile())).catch(() => {});
 		rememberLastValues(sets);
 		scheduleUploadCheck(s.startedAt);
 		discardSession();

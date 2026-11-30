@@ -9,6 +9,7 @@
 	import { dailyNeed } from '$lib/energy';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom } from '$lib/hr';
 	import { live } from '$lib/live.svelte.js';
+	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
 
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
@@ -104,6 +105,36 @@
 		stopMeasure = stop;
 	}
 
+	const healthOk = healthSupported();
+	let healthOn = $state(healthEnabled());
+	let healthMsg = $state('');
+	let healthWeight = $state(null);
+	const weightHint = $derived(healthWeight && weightDiffers(healthWeight.kg, prof.weight_kg) ? healthWeight : null);
+	async function loadWeight() {
+		try { healthWeight = await latestWeight(); } catch { healthWeight = null; }
+	}
+	async function connectHealth() {
+		healthMsg = '';
+		try {
+			await enableHealth();
+			healthOn = true;
+			healthMsg = 'Verbunden. Neue Einheiten landen nach dem Speichern in Health.';
+			loadWeight();
+		} catch (e) {
+			healthMsg = e?.message || 'Hat nicht geklappt.';
+		}
+	}
+	function disconnectHealth() {
+		disableHealth();
+		healthOn = false;
+		healthWeight = null;
+		healthMsg = 'Getrennt. Die Freigaben selbst verwaltest du in der Health-App unter Teilen → Apps.';
+	}
+	function takeWeight() {
+		prof.weight_kg = String(weightHint.kg);
+		profChanged();
+	}
+
 	function refreshStatus() {
 		support = pushSupport();
 		if (support === 'native') {
@@ -174,6 +205,7 @@
 		pb.collection('sessions').getList(1, 1, { sort: '-hr_max', fields: 'hr_max' })
 			.then((r) => { rememberSeenMax(r.items[0]?.hr_max); seen = seenMax(); })
 			.catch(() => {});
+		if (healthOn) loadWeight();
 		return () => { un(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 </script>
@@ -276,6 +308,27 @@
 			{/if}
 		</div>
 	</section>
+
+	{#if healthOk}
+		<section>
+			<h2 class="sec">Apple Health</h2>
+			<div class="card device">
+				{#if healthOn}
+					<p class="on"><span class="dot" aria-hidden="true"></span>Verbunden</p>
+					<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer, geschätzten aktiven kcal und – mit Gurt – Pulsverlauf in Health. Spätere Änderungen oder Löschen hier erreichen Health nicht.</p>
+					{#if weightHint}
+						<p role="status">Health: <b>{String(weightHint.kg).replace('.', ',')} kg</b> vom {weightHint.date.toLocaleDateString('de-AT')} · Profil: {prof.weight_kg || '–'} kg</p>
+						<button class="primary" onclick={takeWeight}>Gewicht übernehmen</button>
+					{/if}
+					<button onclick={disconnectHealth}>Health trennen</button>
+				{:else}
+					<p>Einheiten nach dem Speichern als Workout in Health eintragen (Trainings- und Bewegungsring) und das Gewicht aus Health fürs Profil vorschlagen.</p>
+					<button class="primary wide" onclick={connectHealth}>Mit Health verbinden</button>
+				{/if}
+				{#if healthMsg}<p class="msg" role="status">{healthMsg}</p>{/if}
+			</div>
+		</section>
+	{/if}
 
 	<section>
 		<h2 class="sec">Benachrichtigungen auf diesem Gerät</h2>

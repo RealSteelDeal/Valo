@@ -28,6 +28,10 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Trainingslog verbindet sich mit deinem Pulsgurt, um den Puls während der Einheit aufzuzeichnen.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Trainingslog liest dein neuestes Körpergewicht, um es dir für das Profil vorzuschlagen.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Trainingslog trägt deine Einheiten mit Dauer, geschätzten aktiven Kalorien und Pulsverlauf in Health ein.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
