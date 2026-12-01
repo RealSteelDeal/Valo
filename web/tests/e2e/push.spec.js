@@ -162,6 +162,7 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 	await page.addInitScript(() => {
 		window.Capacitor = { isNativePlatform: () => true };
 		window.__tlHaptic = async (k) => (window.__tlHaptics = [...(window.__tlHaptics || []), k]);
+		window.__tlGym = { status: async () => ({ auth: 'notDetermined', monitoring: false, events: [] }), setSessionActive: async () => {}, addListener: async () => ({ remove() {} }) };
 		const pending = new Map();
 		window.__tlPending = pending;
 		let granted = false;
@@ -204,6 +205,7 @@ test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet
 	await page.addInitScript(() => {
 		window.Capacitor = { isNativePlatform: () => true };
 		window.__tlHaptic = async (k) => (window.__tlHaptics = [...(window.__tlHaptics || []), k]);
+		window.__tlGym = { status: async () => ({ auth: 'notDetermined', monitoring: false, events: [] }), setSessionActive: async () => {}, addListener: async () => ({ remove() {} }) };
 		localStorage.setItem('tl-local-notify', 'true');
 		const pending = new Map();
 		window.__tlPending = pending;

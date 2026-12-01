@@ -8,6 +8,7 @@ async function fakeHealth(page) {
 	await page.addInitScript(() => {
 		window.Capacitor = { isNativePlatform: () => true };
 		window.__tlHaptic = async (k) => (window.__tlHaptics = [...(window.__tlHaptics || []), k]);
+		window.__tlGym = { status: async () => ({ auth: 'notDetermined', monitoring: false, events: [] }), setSessionActive: async () => {}, addListener: async () => ({ remove() {} }) };
 		window.__tlWorkouts = [];
 		window.__tlHealth = {
 			isAvailable: async () => ({ available: true }),

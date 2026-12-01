@@ -32,6 +32,10 @@
 	<string>Trainingslog liest dein neuestes Körpergewicht, um es dir für das Profil vorzuschlagen.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Trainingslog trägt deine Einheiten mit Dauer, geschätzten aktiven Kalorien und Pulsverlauf in Health ein.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Damit Trainingslog erkennt, wann du im Studio ankommst und es verlässt – auch wenn die App geschlossen ist. Gespeichert wird nur der Studio-Standort, keine Wege.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Trainingslog merkt sich den Standort deines Studios, um dich beim Ankommen an die Einheit zu erinnern.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
