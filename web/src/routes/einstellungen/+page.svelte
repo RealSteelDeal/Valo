@@ -9,6 +9,7 @@
 	import { dailyNeed } from '$lib/energy';
 	import { cachedCatalog, loadCatalog } from '$lib/data';
 	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase } from '$lib/phase';
+	import { gymSupported, gymStatus, saveGymHere, updateGym, clearGym, requestAlways, DEFAULT_GYM } from '$lib/gym';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom } from '$lib/hr';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
@@ -143,6 +144,38 @@
 	const kraftTpl = $derived(catalog.templates.find((t) => t.phases?.length));
 	const pickPhase = (k) => (phaseLog = setPhase(k));
 
+	const gymOk = gymSupported();
+	let gym = $state(null);
+	let gymBusy = $state(false);
+	let gymMsg = $state('');
+	const AUTH_TEXT = { always: 'Erkennung aktiv, auch bei geschlossener App.', whenInUse: 'Nur „Beim Verwenden“ erlaubt – für die Erkennung im Hintergrund unten „Immer erlauben“ tippen.', denied: 'Standort ist für Trainingslog gesperrt: iOS-Einstellungen → Trainingslog → Standort → Immer.', notDetermined: 'Standort noch nicht erlaubt.' };
+	async function loadGym() { gym = await gymStatus().catch(() => null); }
+	async function gymHere() {
+		gymBusy = true;
+		gymMsg = '';
+		try {
+			const loc = await saveGymHere({ name: gym?.gym?.name || DEFAULT_GYM.name, radius: gym?.gym?.radius || DEFAULT_GYM.radius });
+			gymMsg = `Standort gemerkt (Genauigkeit ±${Math.round(loc.accuracy)} m).`;
+		} catch (e) {
+			gymMsg = e?.message || 'Standort nicht verfügbar.';
+		}
+		gymBusy = false;
+		loadGym();
+	}
+	async function gymRadius(r) {
+		await updateGym({ ...gym.gym, radius: r });
+		loadGym();
+	}
+	async function gymRemove() {
+		await clearGym();
+		gymMsg = 'Studio entfernt, keine Erkennung mehr.';
+		loadGym();
+	}
+	async function gymAlways() {
+		await requestAlways();
+		setTimeout(loadGym, 1500);
+	}
+
 	function refreshStatus() {
 		support = pushSupport();
 		if (support === 'native') {
@@ -214,6 +247,7 @@
 			.then((r) => { rememberSeenMax(r.items[0]?.hr_max); seen = seenMax(); })
 			.catch(() => {});
 		if (healthOn) loadWeight();
+		if (gymOk) loadGym();
 		loadCatalog().then((c) => (catalog = c)).catch(() => {});
 		const unPhase = onPhaseLog((log) => (phaseLog = log));
 		return () => { un(); unPhase(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
@@ -353,6 +387,33 @@
 		</section>
 	{/if}
 
+	{#if gymOk}
+		<section>
+			<h2 class="sec">Studio</h2>
+			<div class="card device">
+				{#if gym?.gym}
+					<p class="on"><span class="dot" aria-hidden="true"></span>{gym.gym.name}</p>
+					<p class="mute">{AUTH_TEXT[gym.auth] || ''}</p>
+					<div class="seg3" role="radiogroup" aria-label="Radius">
+						{#each [100, 150, 250] as r (r)}
+							<button role="radio" aria-checked={gym.gym.radius === r} aria-pressed={gym.gym.radius === r} onclick={() => gymRadius(r)}>{r} m</button>
+						{/each}
+					</div>
+					{#if gym.auth !== 'always'}<button class="primary" onclick={gymAlways}>Immer erlauben</button>{/if}
+					<div class="row-btns">
+						<button disabled={gymBusy} onclick={gymHere}>Neu merken</button>
+						<button onclick={gymRemove}>Entfernen</button>
+					</div>
+				{:else}
+					<p>Erkennt, wann du im Studio ankommst und es verlässt: beim Ankommen ein Startvorschlag, beim Verlassen endet die laufende Einheit zu diesem Zeitpunkt.</p>
+					<p class="mute">Einmal im Studio tippen – gemerkt wird nur dieser eine Standort, keine Wege. Braucht die Standortfreigabe „Immer“. iOS meldet mit einigen Minuten Verzögerung.</p>
+					<button class="primary wide" disabled={gymBusy} onclick={gymHere}>{gymBusy ? 'Standort wird bestimmt …' : 'Ich bin im Studio – Standort merken'}</button>
+				{/if}
+				{#if gymMsg}<p class="msg" role="status">{gymMsg}</p>{/if}
+			</div>
+		</section>
+	{/if}
+
 	<section>
 		<h2 class="sec">Benachrichtigungen auf diesem Gerät</h2>
 		<div class="card device">
@@ -429,6 +490,9 @@
 	.seg button { border: 0; background: transparent; min-height: 56px; flex-direction: column; gap: 0; line-height: 1.25; padding: 6px; }
 	.seg button small { font: 500 12px Inter, sans-serif; color: var(--mute); }
 	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
+	.seg3 button { border: 0; background: transparent; min-height: 44px; }
+	.seg3 button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }

@@ -67,7 +67,7 @@ Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt e
 
 ## iPhone-App (TestFlight)
 
-Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), lokalen Mitteilungen direkt am iPhone (ohne Server) und Apple Health (Workouts eintragen, Gewicht vorschlagen). Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
+Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), lokalen Mitteilungen direkt am iPhone (ohne Server), Apple Health (Workouts eintragen, Gewicht vorschlagen) und Studio-Erkennung per Standort. Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
 
 Einmalig einrichten:
 
@@ -100,5 +100,7 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Apple Health: Einheiten als Workout (Dauer, aktive kcal, Puls), Gewicht als Vorschlag fürs Profil
 - [x] Einheit als Fokus-Ansicht: Schritt für Schritt, Sätze korrigieren, Rückgängig, Pause ±15 s, Cardio-Art am Gerät, Haptik
 - [x] Startseite mit Wochenübersicht, Kalender und Serie; Navigation unten; Zusammenfassung mit Bestwerten nach dem Speichern
+- [x] Studio-Erkennung (iPhone-App): Startvorschlag beim Ankommen, Einheit endet beim Verlassen
+- [ ] Live-Aktivität (Pause/Timer auf dem Sperrbildschirm)
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe

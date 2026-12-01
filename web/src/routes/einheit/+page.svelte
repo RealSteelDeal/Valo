@@ -16,6 +16,7 @@
 	import { findRecords } from '$lib/records';
 	import { saveSummary, readSummary } from '$lib/summary';
 	import SessionSummary from '$lib/SessionSummary.svelte';
+	import { gymSupported, gymStatus, exitEnd, onGymEvent, setSessionActive } from '$lib/gym';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
 
@@ -196,13 +197,15 @@
 		cancelPush(restRef());
 	}
 
-	function endTraining() {
+	/** at: Zeitpunkt des Endes (Standard jetzt; beim Verlassen des Studios dessen Zeitpunkt). */
+	function endTraining(at = Date.now()) {
 		cancelPush(`${s.startedAt}|`, true);
-		if (s.clock.since) toggleClock();
-		for (const t of Object.values(s.timers)) if (t.since) { t.left = timerLeft(t, Date.now()); t.since = null; closeRun(t, Date.now()); }
+		const c = s.clock;
+		if (c.since) { c.acc += Math.max(0, (at - c.since) / 1000); c.since = null; }
+		for (const t of Object.values(s.timers)) if (t.since) { t.left = timerLeft(t, at); t.since = null; closeRun(t, at); }
 		s.rest = null;
 		toast = null;
-		s.ended = new Date().toISOString();
+		s.ended = new Date(at).toISOString();
 		initParts();
 		openParts = Object.fromEntries(PARTS.map(([id]) => [id, !s.fin.parts[id]?.device]));
 		persist();
@@ -212,6 +215,7 @@
 	}
 
 	function resumeTraining() {
+		if (s.autoEnded) { s.autoEndDismissed = s.autoEnded; delete s.autoEnded; }
 		s.ended = null;
 		if (!s.clock.since) toggleClock();
 		persist();
@@ -223,6 +227,7 @@
 		cancelPush(`${s.startedAt}|`, true);
 		cancelPush(uploadRef(s.startedAt));
 		if (s.hr) hrm.stopRecording().catch(() => {});
+		setSessionActive(false);
 		discardSession();
 		goto('/');
 	}
@@ -442,6 +447,7 @@
 		rememberLastValues(sets);
 		scheduleUploadCheck(s.startedAt);
 		summary = readSummary();
+		setSessionActive(false);
 		discardSession();
 		flush();
 		scrollTo({ top: 0 });
@@ -464,6 +470,21 @@
 			}).then((un) => (unHr = un));
 			if (s.ended) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		}
+		// Studio verlassen: Zeit endet beim Verlassen (auch wenn die App erst später geöffnet wird).
+		let unGym = () => {};
+		const checkGym = async () => {
+			const st = await gymStatus().catch(() => null);
+			if (!st || !live.s) return;
+			const at = exitEnd(st.events, live.s);
+			if (at) { s.autoEnded = at; s.autoGym = st.gym?.name || 'Studio'; endTraining(at); }
+		};
+		const onVisible = () => document.visibilityState === 'visible' && checkGym();
+		if (gymSupported()) {
+			setSessionActive(true);
+			checkGym();
+			onGymEvent((e) => e.kind === 'exit' && checkGym()).then((un) => (unGym = un));
+			document.addEventListener('visibilitychange', onVisible);
+		}
 		const iv = setInterval(() => {
 			now = Date.now();
 			if (s?.rest && now >= s.rest.until) { s.rest = null; persist(); haptic('success'); }
@@ -477,7 +498,7 @@
 		addEventListener('scroll', onScroll, { passive: true });
 		let wake = null;
 		navigator.wakeLock?.request('screen').then((w) => (wake = w)).catch(() => {});
-		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
+		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); wake?.release?.(); unHr(); unGym(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(toastTimer); };
 	});
 </script>
 
@@ -614,6 +635,9 @@
 		{:else}
 		<section class="card fin">
 			<h2>Einheit abschließen</h2>
+			{#if s.autoEnded}
+				<p class="autoend" role="status">Automatisch beendet beim Verlassen von {s.autoGym || 'dem Studio'} um {new Date(s.autoEnded).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}. Noch nicht fertig? „Zurück zum Training“.</p>
+			{/if}
 			<p class="mute">{loggedSets} {loggedSets === 1 ? 'Satz' : 'Sätze'} erfasst · Dauer {fmt(elapsed)}</p>
 			{#if hrSum}
 				<p class="hrsum" role="status">♥ Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Zone 2 ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
@@ -761,7 +785,7 @@
 			{#if menu === 'end'}
 				<h2 id="ctl-title">Training beenden?</h2>
 				<p>Die Zeit wird bei <b>{fmt(elapsed)}</b> angehalten. Danach kommen die Abschlussfragen.{#if done < items.length}{' '}Noch {items.length - done} {items.length - done === 1 ? 'Übung' : 'Übungen'} offen.{/if}</p>
-				<button class="primary" onclick={endTraining}>Ja, beenden</button>
+				<button class="primary" onclick={() => endTraining()}>Ja, beenden</button>
 				<button onclick={() => (menu = null)}>Abbrechen</button>
 			{:else if menu === 'discard'}
 				<h2 id="ctl-title">Einheit verwerfen?</h2>
@@ -807,6 +831,7 @@
 	.hrv[data-z='z2'] { color: light-dark(#1f7a6e, #5cc8b8); }
 	.hrv[data-z='above'] { color: var(--acc); }
 	.hrsum { margin: 0; font-weight: 600; }
+	.autoend { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--sup) 14%, var(--card)); font-size: 15px; }
 	.clock { gap: 8px; padding: 0 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); min-height: 48px; border-radius: 14px; }
 	.clock .num { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.clock .ic { font-size: 10px; letter-spacing: 1px; color: var(--mute); }

@@ -14,6 +14,7 @@
 	import { loadStatsData, buildEntries, weekSummary, cardioSoll, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { weekStreak } from '$lib/records';
+	import { gymSupported, gymStatus, startPrompt, dismissPrompt } from '$lib/gym';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
 	let email = $state('');
@@ -44,6 +45,16 @@
 			return { label, date: d.getDate(), today: dayKey(d) === dayKey(today), kind: done.some((e) => e.kind === 'kraft') ? 'kraft' : done.length ? 'ausdauer' : '', planned: planned?.kind || '' };
 		});
 	});
+	let gymHere = $state(null);
+	async function checkGym() {
+		const st = await gymStatus().catch(() => null);
+		const enter = st && startPrompt(st.events, live.s);
+		gymHere = enter ? { t: enter.t, name: st.gym?.name || 'Studio' } : null;
+	}
+	function notNow() {
+		dismissPrompt(gymHere.t);
+		gymHere = null;
+	}
 	const todayPlan = $derived(plan.find((p) => p.day === today.getDay())?.kind || '');
 	const greeting = (() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; })();
 	const dateLabel = today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -92,7 +103,10 @@
 		const un = onOutbox((items) => { outbox = items; if (!items.length) load(); });
 		const unPhase = onPhaseLog((log) => (phaseLog = log));
 		load();
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unPhase(); };
+		const onVisible = () => document.visibilityState === 'visible' && gymSupported() && checkGym();
+		if (gymSupported()) { checkGym(); document.addEventListener('visibilitychange', onVisible); }
+		return () => {
+			document.removeEventListener('visibilitychange', onVisible); removeEventListener('online', on); removeEventListener('offline', off); un(); unPhase(); };
 	});
 </script>
 
@@ -119,6 +133,15 @@
 				{#if outbox[0]?.error} · Fehler: {outbox[0].error}{/if}
 			</p>
 		</header>
+
+		{#if gymHere && !live.s}
+			{@const tpl = catalog.templates.find((t) => t.kind === (todayPlan || 'kraft')) || catalog.templates[0]}
+			<section class="card gymhere" role="status">
+				<p><b>Du bist im {gymHere.name}.</b> Einheit starten?</p>
+				{#if tpl}<button class="primary" onclick={() => start(tpl)}>{tpl.name} starten</button>{/if}
+				<button onclick={notNow}>Nicht jetzt</button>
+			</section>
+		{/if}
 
 		{#if live.s}
 			<a class="btn primary resume" href="/einheit"><span>{live.s.ended ? 'Einheit abschließen' : 'Laufende Einheit fortsetzen'}</span><span aria-hidden="true">›</span></a>
@@ -200,6 +223,9 @@
 	.err { color: light-dark(#b42318, #ff8a7a); margin: 0; font-size: 14px; }
 	label { display: grid; gap: 4px; font-size: 15px; }
 	.top h1 { font-size: 40px; }
+	.gymhere { margin-top: 18px; display: grid; gap: 8px; border-color: var(--acc); }
+	.gymhere p { margin: 0; }
+	.gymhere button { min-height: 52px; }
 	.date { margin: 0; font-size: 14px; font-weight: 600; color: var(--mute); }
 	.week { margin-top: 20px; display: grid; gap: 14px; }
 	.whead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
