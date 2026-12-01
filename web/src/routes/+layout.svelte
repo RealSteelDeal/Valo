@@ -6,8 +6,14 @@
 	import { syncPhaseLog } from '$lib/phase';
 	import { refreshPush } from '$lib/push';
 	import { pb } from '$lib/pb';
+	import { page } from '$app/state';
+	import TabBar from '$lib/TabBar.svelte';
 
 	let { children } = $props();
+	let authed = $state(pb.authStore.isValid);
+	pb.authStore.onChange(() => (authed = pb.authStore.isValid));
+	const TOP = ['/', '/einheiten', '/auswertung', '/einstellungen'];
+	const showTabs = $derived(authed && TOP.includes(page.url.pathname.replace(/\/$/, '') || '/'));
 
 	onMount(() => {
 		(async () => {
@@ -32,6 +38,7 @@
 </svelte:head>
 
 {@render children()}
+{#if showTabs}<TabBar />{/if}
 
 <style>
 	:global(:root) {

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -110,7 +110,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('[aria-label="Satz 1"]').click();
 	await endTraining(page);
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect(page.getByText('1 Einheit wartet auf Upload')).toBeVisible();
 
 	await page.goto('/einheiten');

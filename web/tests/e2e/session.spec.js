@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
 
@@ -33,7 +33,7 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await endTraining(page);
 	await page.fill('textarea', 'Test-Notiz');
 	await page.locator('input[type=range]').fill('3');
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect(page).toHaveURL(/\/$/);
 	await expect.poll(() => db.set_logs.length).toBe(2);
 
@@ -53,7 +53,7 @@ test('Offline gespeichert, später automatisch hochgeladen', async ({ page, cont
 	offline = true;
 	await context.setOffline(true);
 	await endTraining(page);
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect(page.getByText('1 Einheit wartet auf Upload')).toBeVisible();
 	expect(db.sessions.length).toBe(0);
 
@@ -75,4 +75,30 @@ test('Vorwerte der letzten Einheit werden angezeigt und vorbelegt', async ({ pag
 	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal: 62,5 kg × 15 · 62,5 kg × 14');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62.5');
+});
+
+test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochenübersicht', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.locator('.tpl').first().locator('button.primary').click();
+	await goToStep(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '62.5');
+	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
+	await endTraining(page);
+	// Vorgeschichte im Cache der Auswertung: Beinpresse 60 kg × 15
+	const bp = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-catalog')).exercises.find((e) => e.key === 'bp').id);
+	await page.evaluate((id) => localStorage.setItem('tl-stats', JSON.stringify({ at: 'x', sessions: [{ id: 's0', kind: 'kraft', started: '2026-01-05 16:00:00.000Z', duration_min: 60, shoulder: 0 }], sets: [{ session: 's0', exercise: id, set_no: 1, kg: 60, reps: 15 }], cardio: [] })), bp);
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+	const recs = page.locator('.recs').first();
+	await expect(recs).toContainText('Neue Bestwerte');
+	await expect(recs).toContainText('Beinpresse');
+	await expect(recs).toContainText('62,5 kg × 15 – vorher 60 kg');
+	await expect.poll(() => db.sessions.length).toBe(1);
+	await expect(page.getByText('✓ Hochgeladen')).toBeVisible();
+	await page.getByRole('link', { name: 'Fertig' }).click();
+	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+	await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
+	await expect(page.locator('.kpis')).toContainText('1/2');
+	await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
 });

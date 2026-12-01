@@ -9,6 +9,11 @@ const EMPTY = { at: null, sessions: [], sets: [], cardio: [] };
 export const WHO_MINUTES = 150;
 export const KRAFT_SOLL = 2;
 
+/** Zuletzt geladener Stand ohne Netzabfrage (z. B. für Rekorde beim Speichern). */
+export function cachedStatsData() {
+	try { return JSON.parse(localStorage.getItem(KEY)) || EMPTY; } catch { return EMPTY; }
+}
+
 /** Rohdaten vom Server; offline der zuletzt geladene Stand. */
 export async function loadStatsData() {
 	try {

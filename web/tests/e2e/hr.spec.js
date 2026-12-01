@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, saveSession } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -82,7 +82,7 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	await endTraining(page);
 	await expect(page.locator('.hrsum')).toContainText('♥ Ø 120 · max 120 · Zone 2');
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	const s = db.sessions[0];
 	expect(s).toMatchObject({ hr_avg: 120, hr_max: 120, hr_series: { step: 5 } });
@@ -107,7 +107,7 @@ test('Ohne gekoppelten Gurt: keine Pulsanzeige, keine Pulsfelder', async ({ page
 	await expect(page.locator('.bar .ttl')).toBeVisible();
 	await expect(page.locator('.bar .hrv')).toHaveCount(0);
 	await endTraining(page);
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	expect(db.sessions[0].hr_avg).toBeUndefined();
 });

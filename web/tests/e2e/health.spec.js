@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, saveSession } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -34,7 +34,7 @@ test('Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird einget
 	await page.goto('/');
 	await page.locator('.tpl').first().locator('button.primary').click();
 	await endTraining(page);
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect.poll(() => page.evaluate(() => window.__tlWorkouts.length)).toBe(1);
 	const w = (await page.evaluate(() => window.__tlWorkouts))[0];
 	expect(w.kind).toBe('kraft');

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -23,7 +23,7 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Zo
 	await expect(page.locator('.rv')).toHaveText('8 · sehr schwer');
 	await rpe.getByRole('radio', { name: '7 – sehr schwer' }).click();
 	await page.getByLabel('Ausdauer-Minuten').fill('28');
-	await page.click('text=Einheit speichern');
+	await saveSession(page);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	expect(db.sessions[0]).toMatchObject({ rpe: 7, sets_planned: 14 });
 

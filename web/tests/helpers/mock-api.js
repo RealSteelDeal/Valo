@@ -96,3 +96,11 @@ export async function goToStep(page, text) {
 	await page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow', { hasText: text }).first().click();
 	await page.getByRole('heading', { level: 2, name: new RegExp(text) }).first().waitFor();
 }
+
+/** Abschluss speichern, Zusammenfassung abwarten und mit „Fertig“ zur Startseite. */
+export async function saveSession(page) {
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.getByRole('link', { name: 'Fertig' }).click();
+	await page.waitForURL(/\/$/);
+}

@@ -2,17 +2,22 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, resolveTemplate, defaultReps, rememberLastValues, progressionHint } from '$lib/data';
-	import { enqueue, flush } from '$lib/outbox';
+	import { enqueue, flush, readOutbox } from '$lib/outbox';
 	import { live, persist, discardSession, elapsedSec, timerLeft } from '$lib/live.svelte.js';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
-	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT } from '$lib/cardio';
+	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT, activityLabel } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
 	import { buildSteps, firstOpenStep, stepTitle } from '$lib/steps';
 	import { haptic } from '$lib/haptic';
+	import { findRecords } from '$lib/records';
+	import { saveSummary, readSummary } from '$lib/summary';
+	import SessionSummary from '$lib/SessionSummary.svelte';
+	import { cachedStatsData, buildEntries } from '$lib/stats';
+	import { sessionEnergy } from '$lib/energy';
 
 	const catalog = cachedCatalog();
 	const last = cachedLastValues();
@@ -29,6 +34,8 @@
 	let editSet = $state(null);
 	let editDlg = $state();
 	let toast = $state(null);
+	let openParts = $state({});
+	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
 	let toastTimer;
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
 	const zones = hrm.hrZones(profileValues(readProfile()), hrm.seenMax());
@@ -194,8 +201,10 @@
 		if (s.clock.since) toggleClock();
 		for (const t of Object.values(s.timers)) if (t.since) { t.left = timerLeft(t, Date.now()); t.since = null; closeRun(t, Date.now()); }
 		s.rest = null;
+		toast = null;
 		s.ended = new Date().toISOString();
 		initParts();
+		openParts = Object.fromEntries(PARTS.map(([id]) => [id, !s.fin.parts[id]?.device]));
 		persist();
 		if (s.hr) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		menu = null;
@@ -412,18 +421,36 @@
 			sets,
 			cardio
 		};
+		const history = buildEntries(cachedStatsData(), readOutbox(), catalog).flatMap((e) => e.sets);
+		const assisted = new Set(catalog.exercises.filter((e) => e.help?.assisted).map((e) => e.key));
+		const profile = profileValues(readProfile());
+		saveSummary({
+			client_id: clientId,
+			name: tpl.name,
+			kind: tpl.kind,
+			started: s.startedAt,
+			duration_min: entry.session.duration_min,
+			sets: sets.length,
+			setsPlanned: entry.session.sets_planned,
+			zone2: cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + c.minutes, 0),
+			kcal: sessionEnergy({ kind: tpl.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
+			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
+			records: findRecords(sets, history, assisted).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key }))
+		});
 		enqueue(entry);
-		writeSession(entry, profileValues(readProfile())).catch(() => {});
+		writeSession(entry, profile).catch(() => {});
 		rememberLastValues(sets);
 		scheduleUploadCheck(s.startedAt);
+		summary = readSummary();
 		discardSession();
 		flush();
-		goto('/');
+		scrollTo({ top: 0 });
 	}
 
 	onMount(() => {
-		if (!live.s || !tpl) { goto('/'); return; }
+		if (!live.s || !tpl) { if (!summary) goto('/'); return; }
 		initParts();
+		if (s.ended) openParts = Object.fromEntries(PARTS.map(([id]) => [id, !s.fin.parts[id]?.device]));
 		if (s.step == null) { s.step = firstOpenStep(steps, isDone); persist(); }
 		refreshPush(); // App: heutige Erinnerung entfällt, sobald eine Einheit läuft
 		let unHr = () => {};
@@ -454,7 +481,9 @@
 	});
 </script>
 
-{#if s && plan}
+{#if summary}
+	<SessionSummary sum={summary} />
+{:else if s && plan}
 	<header class="bar" class:compact>
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter">‹</a>
 		<div class="ttl">
@@ -607,8 +636,11 @@
 				{#each PARTS as [id, , label] (id)}
 					{#if hasBlock(id)}
 						{@const p = s.fin.parts[id]}
-						<fieldset class="part">
-							<legend>{label} <span class="mute">· {partAuto(id)} min gemessen</span></legend>
+						<details class="part" bind:open={openParts[id]}>
+							<summary>
+								<span><b>{label}</b><small>{p.device ? activityLabel(p.device) : 'Aktivität wählen'} · {p.minutes !== '' && p.minutes != null ? p.minutes : partAuto(id)} min{p.avg_hr ? ` · ♥ ${p.avg_hr}` : ''}</small></span>
+								<span class="chg" aria-hidden="true">Ändern</span>
+							</summary>
 							<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
 								{#each ACTIVITIES as a (a.key)}
 									<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}>{a.label}</button>
@@ -622,7 +654,7 @@
 								{/each}
 								<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="optional" /></label>
 							</div>
-						</fieldset>
+						</details>
 					{/if}
 				{/each}
 			{/if}
@@ -849,8 +881,6 @@
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
 	.rpegrid button[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
-	.part { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; margin: 0; display: grid; gap: 10px; min-width: 0; }
-	.part legend { font-weight: 600; padding: 0 4px; }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 	.acts button { min-height: 44px; font-size: 15px; padding: 0 6px; }
 	.acts button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -888,7 +918,16 @@
 	.box.chk { width: 44px; height: 44px; flex: none; }
 	.box[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
 
-	.fin { margin-top: 16px; border: 2px solid var(--ink); display: grid; gap: 14px; }
+	.fin { margin-top: 16px; display: grid; gap: 16px; }
+	.fin h2 { font-size: 30px; }
+	details.part { border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; }
+	details.part[open] { padding-bottom: 12px; display: grid; gap: 10px; }
+	details.part summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; cursor: pointer; }
+	details.part summary::-webkit-details-marker { display: none; }
+	details.part summary span:first-child { display: grid; }
+	details.part summary small { font-size: 14px; color: var(--mute); }
+	.chg { font-size: 14px; font-weight: 600; color: var(--sup); }
+	details.part[open] .chg { visibility: hidden; }
 	.fin label { display: grid; gap: 6px; font-size: 15px; }
 	.fin p { margin: 0; }
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
