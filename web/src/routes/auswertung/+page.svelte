@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { loadCatalog, cachedCatalog } from '$lib/data';
+	import { loadCatalog, cachedCatalog, planTemplates } from '$lib/data';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { loadStatsData, buildEntries, exerciseSeries, shoulderSeries, weekSummary, cardioSoll, toCsv, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
@@ -38,7 +38,7 @@
 	let phaseLog = $state(cachedPhaseLog());
 
 	const entries = $derived(data ? buildEntries(data, outbox, catalog) : []);
-	const kraftTpl = $derived(catalog.templates.find((t) => t.kind === 'kraft' && t.phases?.length));
+	const kraftTpl = $derived(planTemplates(catalog.templates).find((t) => t.kind === 'kraft' && t.phases?.length));
 	const phaseKey = $derived(phaseAt(phaseLog, new Date()));
 	const phase = $derived(kraftTpl?.phases.find((p) => p.key === phaseKey) || kraftTpl?.phases[0]);
 	const weeks = $derived(weekSummary(entries, { soll: (start) => cardioSoll(catalog.templates, phaseAt(phaseLog, start)) }));
