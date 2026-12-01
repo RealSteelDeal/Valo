@@ -22,11 +22,11 @@
 		<p class="up" class:wait={waiting} role="status">{waiting ? '○ Wird hochgeladen, sobald Netz da ist' : '✓ Hochgeladen'}</p>
 
 		<section class="tiles" aria-label="Kennzahlen">
-			<div><span class="k">Dauer</span><b>{sum.duration_min}<small> min</small></b></div>
+			<div><span class="k">Dauer</span><b>{sum.duration_min}<small>&nbsp;min</small></b></div>
 			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b>{sum.sets}<small>/{sum.setsPlanned}</small></b></div>{/if}
-			{#if sum.zone2}<div><span class="k">Zone 2</span><b>{fmt(sum.zone2)}<small> min</small></b></div>{/if}
-			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ {fmt(sum.kcal)}<small> kcal</small></b></div>{/if}
-			{#if sum.hr}<div><span class="k">Puls</span><b>{sum.hr.avg}<small> Ø · max {sum.hr.max}</small></b></div>{/if}
+			{#if sum.zone2}<div><span class="k">Zone 2</span><b>{fmt(sum.zone2)}<small>&nbsp;min</small></b></div>{/if}
+			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ {fmt(sum.kcal)}<small>&nbsp;kcal</small></b></div>{/if}
+			{#if sum.hr}<div><span class="k">Puls</span><b>{sum.hr.avg}<small>&nbsp;Ø · max {sum.hr.max}</small></b></div>{/if}
 		</section>
 
 		{#if records.length}

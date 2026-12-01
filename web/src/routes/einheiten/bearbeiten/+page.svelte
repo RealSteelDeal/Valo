@@ -269,7 +269,9 @@
 
 		<h2 class="sec">Energie</h2>
 		<section class="card energy">
-			{#if energy}
+			{#if energy && !energy.parts.length}
+				<p class="mute">Trag die Dauer ein, dann rechnet die App die Kalorien.</p>
+			{:else if energy}
 				<p class="big"><b>≈ {fk(energy.active)} kcal aktiv</b><small>Bereich {fk(energy.low)}–{fk(energy.high)} kcal · brutto inkl. Grundumsatz ≈ {fk(energy.gross)} kcal</small></p>
 				<ul class="eparts">
 					{#each energy.parts as p, i (i)}
@@ -358,6 +360,7 @@
 		display: grid; gap: 8px;
 	}
 	.savebar button { min-height: 52px; font-size: 17px; }
+	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
 	.msg { margin: 0; font-size: 14px; color: light-dark(#b42318, #ff8a7a); }
 	.sheet { margin: auto 0 0; width: 100%; max-width: 100%; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--card); color: var(--ink); box-shadow: 0 -8px 30px rgb(0 0 0 / .3); }
 	.sheet::backdrop { background: rgb(0 0 0 / .45); }
