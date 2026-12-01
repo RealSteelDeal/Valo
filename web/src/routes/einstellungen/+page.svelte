@@ -7,7 +7,7 @@
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues } from '$lib/profile';
 	import { dailyNeed } from '$lib/energy';
-	import { cachedCatalog, loadCatalog } from '$lib/data';
+	import { cachedCatalog, loadCatalog, planTemplates } from '$lib/data';
 	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase } from '$lib/phase';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom } from '$lib/hr';
 	import { live } from '$lib/live.svelte.js';
@@ -140,7 +140,7 @@
 	let catalog = $state(cachedCatalog());
 	let phaseLog = $state(cachedPhaseLog());
 	const phaseKey = $derived(phaseAt(phaseLog, new Date()));
-	const kraftTpl = $derived(catalog.templates.find((t) => t.phases?.length));
+	const kraftTpl = $derived(planTemplates(catalog.templates).find((t) => t.phases?.length));
 	const pickPhase = (k) => (phaseLog = setPhase(k));
 
 	function refreshStatus() {
@@ -238,6 +238,11 @@
 			</div>
 		</section>
 	{/if}
+
+	<section>
+		<h2 class="sec">Plan</h2>
+		<a class="btn planlink" href="/plan"><span><b>Übungen und Sätze anpassen</b><small>Übungen tauschen oder ergänzen, Sätze, Wiederholungen, Pausen, Phasen</small></span><span aria-hidden="true">›</span></a>
+	</section>
 
 	<section>
 		<h2 class="sec">Körperprofil</h2>
@@ -429,6 +434,10 @@
 	.seg button { border: 0; background: transparent; min-height: 56px; flex-direction: column; gap: 0; line-height: 1.25; padding: 6px; }
 	.seg button small { font: 500 12px Inter, sans-serif; color: var(--mute); }
 	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: 64px; padding: 10px 14px; gap: 10px; }
+	.planlink span:first-child { display: grid; }
+	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
+	.planlink span:last-child { font-size: 24px; color: var(--mute); }
 	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }

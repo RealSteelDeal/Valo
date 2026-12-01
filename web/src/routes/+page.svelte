@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { loadCatalog, cachedCatalog, loadLastValues, resolveTemplate } from '$lib/data';
+	import { loadCatalog, cachedCatalog, loadLastValues, resolveTemplate, planTemplates } from '$lib/data';
 	import { readOutbox, onOutbox, flush } from '$lib/outbox';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck } from '$lib/push';
@@ -154,7 +154,7 @@
 			{#if !catalog.templates.length}
 				<p class="mute">Vorlagen werden geladen …</p>
 			{/if}
-			{#each catalog.templates as t (t.id)}
+			{#each planTemplates(catalog.templates) as t (t.id)}
 				{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
 				<div class="card tpl" class:planned={todayPlan === t.kind}>
 					<div class="tpl-head">
@@ -166,6 +166,7 @@
 					<button class="primary" disabled={!!live.s} onclick={() => start(t)}>{live.s ? 'Andere Einheit läuft' : 'Starten'}</button>
 				</div>
 			{/each}
+			<a class="btn adjust" href="/plan">Plan anpassen</a>
 		</section>
 
 		<section>
@@ -220,6 +221,7 @@
 	.kpis small { font: 500 13px Inter, sans-serif; color: var(--mute); }
 	.bar { display: block; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; margin-top: 4px; }
 	.bar span { display: block; height: 100%; background: var(--c-z2); }
+	.adjust { width: 100%; margin-top: 10px; background: transparent; }
 	.tpl.planned { border-color: var(--acc); }
 	.badge { margin: -4px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--acc); }
 	.sync { margin: 6px 0 0; font-size: 14px; color: var(--mute); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

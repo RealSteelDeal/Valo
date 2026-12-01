@@ -1,6 +1,7 @@
 import { pb } from './pb.js';
 import { activityLabel } from './cardio.js';
 import { sessionLoad } from './metrics.js';
+import { planTemplates } from './data.js';
 
 const KEY = 'tl-stats';
 const DAY = 86400000;
@@ -130,7 +131,7 @@ export function isoWeek(d) {
 
 /** Ausdauer-Soll pro Woche: 2 × cardio_min der gewählten Phase des Krafttags. */
 export function cardioSoll(templates, phaseKey) {
-	const kraft = templates.find((t) => t.kind === 'kraft' && t.phases?.length);
+	const kraft = planTemplates(templates).find((t) => t.kind === 'kraft' && t.phases?.length);
 	const phase = kraft?.phases.find((p) => p.key === phaseKey) || kraft?.phases[0];
 	return phase ? KRAFT_SOLL * Number(phase.cardio_min) : 0;
 }

@@ -19,13 +19,25 @@ export async function loadCatalog() {
 		]);
 		const cat = {
 			exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives }) => ({ id, key, name, kind, hint, help: help || null, alternatives: Array.isArray(alternatives) ? alternatives : [] })),
-			templates: templates.map(({ id, key, name, kind, phases, blocks }) => ({ id, key, name, kind, phases, blocks }))
+			templates: templates.map(({ id, key, name, kind, sort, phases, blocks, user }) => ({ id, key, name, kind, sort: sort || 0, phases, blocks, user: user || '' }))
 		};
 		write(CAT_KEY, cat);
 		return cat;
 	} catch {
 		return read(CAT_KEY, { exercises: [], templates: [] });
 	}
+}
+
+// Eigene Vorlagen sind Kopien einer Standardvorlage mit Schlüssel „<standard>.u.<nutzer-id>“ und ersetzen diese.
+export const OWN_SEP = '.u.';
+export const baseKey = (key) => String(key).split(OWN_SEP)[0];
+export const ownKey = (base, uid) => `${base}${OWN_SEP}${uid}`;
+
+/** Die Vorlagen, die der Plan zeigt: eigene Kopien statt der jeweiligen Standardvorlage. */
+export function planTemplates(templates) {
+	const own = templates.filter((t) => t.user);
+	const replaced = new Set(own.map((t) => baseKey(t.key)));
+	return [...own, ...templates.filter((t) => !t.user && !replaced.has(t.key))].sort((a, b) => (a.sort || 0) - (b.sort || 0));
 }
 
 export const cachedCatalog = () => read(CAT_KEY, { exercises: [], templates: [] });
