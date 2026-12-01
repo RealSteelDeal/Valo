@@ -16,6 +16,7 @@
 	import { findRecords } from '$lib/records';
 	import { saveSummary, readSummary } from '$lib/summary';
 	import SessionSummary from '$lib/SessionSummary.svelte';
+	import { exNotes, setNote, exerciseHistory } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
 
@@ -35,6 +36,17 @@
 	let editDlg = $state();
 	let toast = $state(null);
 	let openParts = $state({});
+	let notes = $state(exNotes.get());
+	let histFor = $state(null); // { key, name, note, list }
+	let histDlg = $state();
+	function openHistory(it) {
+		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
+		histFor = { key: it.key, name: it.name, note: notes[it.key] || '', list: exerciseHistory(entries, it.key) };
+	}
+	function saveNote() {
+		notes = setNote(histFor.key, histFor.note);
+		histFor = null;
+	}
 	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
 	let toastTimer;
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
@@ -266,6 +278,11 @@
 		persist();
 	}
 
+	$effect(() => {
+		if (!histDlg) return;
+		if (histFor && !histDlg.open) histDlg.showModal();
+		else if (!histFor && histDlg.open) histDlg.close();
+	});
 	$effect(() => {
 		if (!editDlg) return;
 		if (editSet && !editDlg.open) editDlg.showModal();
@@ -527,8 +544,11 @@
 						</div>
 						{#if !isDone(it)}
 							{#if it.hint}<p class="hint">{it.hint}</p>{/if}
-							{#if it.type === 'sets' && last[it.key]?.length}
-								<p class="last">Letztes Mal: {last[it.key].map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ')}</p>
+							{#if it.type === 'sets'}
+								<button class="last" onclick={() => openHistory(it)} aria-label="Verlauf und Notiz zu {it.name}">
+									<span>{last[it.key]?.length ? `Letztes Mal: ${last[it.key].map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ')}` : 'Verlauf und Notiz'}</span>
+									{#if notes[it.key]}<small class="note">📝 {notes[it.key]}</small>{/if}
+								</button>
 							{/if}
 							{@const h = hintFor(it)}
 							{#if h}
@@ -699,6 +719,30 @@
 				</ol>
 				<button class="primary" onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
 				<button onclick={() => (overview = false)}>Schließen</button>
+			</div>
+		{/if}
+	</dialog>
+
+	<dialog bind:this={histDlg} class="sheet" aria-labelledby="hist-title" onclose={() => (histFor = null)} onclick={(e) => e.target === histDlg && histDlg.close()}>
+		{#if histFor}
+			<div class="inner">
+				<div class="grip" aria-hidden="true"></div>
+				<h2 id="hist-title">{histFor.name}</h2>
+				<label class="notefield">Notiz zur Übung <small class="mute">(z. B. Sitz Stufe 4, Griff weit)</small>
+					<textarea rows="2" maxlength="300" bind:value={histFor.note} placeholder="Geräteeinstellung, Hinweis …"></textarea>
+				</label>
+				<h3 class="sec">Letzte Einheiten</h3>
+				{#if histFor.list.length}
+					<ol class="hist">
+						{#each histFor.list as h, i (i)}
+							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{h.sets.map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ')}</small></li>
+						{/each}
+					</ol>
+				{:else}
+					<p class="mute">Noch keine früheren Sätze.</p>
+				{/if}
+				<button class="primary" onclick={saveNote}>Notiz speichern</button>
+				<button onclick={() => (histFor = null)}>Schließen</button>
 			</div>
 		{/if}
 	</dialog>
@@ -888,7 +932,14 @@
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 	.nums label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
-	.last { margin: 6px 0 0; color: var(--sup); font-size: 14px; font-weight: 500; }
+	.last { margin: 6px 0 0; width: 100%; display: grid; justify-content: start; justify-items: start; gap: 2px; text-align: left; padding: 6px 0; min-height: 44px; background: transparent; border: 0; color: var(--sup); font-size: 14px; font-weight: 500; }
+	.last .note { color: var(--ink); font-size: 14px; font-weight: 600; }
+	.notefield { display: grid; gap: 4px; font-size: 15px; }
+	.notefield small { font-size: 13px; }
+	.inner .sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 4px 0 0; }
+	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
+	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: 10px; }
+	.hist small { color: var(--mute); font-size: 13px; }
 	.prog-hint {
 		display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px;
 		border-radius: 12px; background: color-mix(in srgb, #2f9e8f 14%, var(--card)); border: 1px solid color-mix(in srgb, #2f9e8f 45%, transparent);

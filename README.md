@@ -101,5 +101,6 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Einheit als Fokus-Ansicht: Schritt für Schritt, Sätze korrigieren, Rückgängig, Pause ±15 s, Cardio-Art am Gerät, Haptik
 - [x] Startseite mit Wochenübersicht, Kalender und Serie; Navigation unten; Zusammenfassung mit Bestwerten nach dem Speichern
 - [x] Plan selbst anpassen (Übungen, Sätze, Wiederholungen, Pausen, Supersätze, Phasen)
+- [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körpergewicht-Verlauf
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe

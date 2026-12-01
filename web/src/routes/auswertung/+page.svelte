@@ -7,15 +7,29 @@
 	import { loadStatsData, buildEntries, exerciseSeries, shoulderSeries, weekSummary, cardioSoll, toCsv, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy } from '$lib/energy';
-	import { readProfile, profileValues } from '$lib/profile';
+	import { readProfile, profileValues, saveProfile } from '$lib/profile';
 	import { cachedPhaseLog, onPhaseLog, phaseAt, syncPhaseLog } from '$lib/phase';
 	import LineChart from '$lib/LineChart.svelte';
+	import { bodyLog, logWeight, trend } from '$lib/body';
 	import WeekChart from '$lib/WeekChart.svelte';
 
-	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['export', 'Export']];
+	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['gewicht', 'Gewicht'], ['export', 'Export']];
 	const METRICS = [['kg', 'Gewicht', 'kg'], ['reps', 'Wdh', 'Wdh'], ['volume', 'Volumen', 'kg']];
 
 	let tab = $state('woche');
+	let weights = $state(bodyLog.get());
+	let newKg = $state('');
+	let kgMsg = $state('');
+	const wTrend = $derived(trend(weights));
+	const kgFmt = (v) => `${String(v).replace('.', ',')} kg`;
+	async function addWeight() {
+		const kg = parseFloat(String(newKg).replace(',', '.'));
+		if (!(kg >= 30 && kg <= 250)) { kgMsg = 'Bitte ein Gewicht zwischen 30 und 250 kg.'; return; }
+		weights = logWeight(kg);
+		newKg = '';
+		kgMsg = '✓ Eingetragen';
+		saveProfile({ ...readProfile(), weight_kg: String(kg) }).catch(() => {}); // Kalorien rechnen mit dem neuesten Gewicht
+	}
 	let exKey = $state('bp');
 	let metric = $state('kg');
 	let data = $state(null);
@@ -85,7 +99,9 @@
 		load();
 		const offPhase = onPhaseLog((log) => (phaseLog = log));
 		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length) load(); });
-		return () => { offPhase(); offOutbox(); };
+		const offBody = bodyLog.on((v) => (weights = v));
+		bodyLog.sync();
+		return () => { offPhase(); offOutbox(); offBody(); };
 	});
 </script>
 
@@ -254,6 +270,44 @@
 				{:else}
 					<p class="mute empty">Für diese Übung gibt es noch keine erfassten Sätze.</p>
 				{/if}
+			{:else if tab === 'gewicht'}
+				<section class="card now">
+					<h2>Körpergewicht</h2>
+					<div class="kpis">
+						<div class="kpi">
+							<span class="k">Zuletzt</span>
+							<span class="v">{weights.length ? kgFmt(weights.at(-1).kg) : '–'}</span>
+							<span class="mute">{weights.length ? new Date(weights.at(-1).date).toLocaleDateString('de-AT') : 'noch kein Eintrag'}</span>
+						</div>
+						<div class="kpi">
+							<span class="k">Veränderung</span>
+							<span class="v">{wTrend ? `${wTrend.diff > 0 ? '+' : ''}${kgFmt(wTrend.diff)}` : '–'}</span>
+							<span class="mute">{wTrend ? `seit ${new Date(wTrend.from.date).toLocaleDateString('de-AT')}` : 'ab dem 2. Eintrag'}</span>
+						</div>
+					</div>
+					<form class="wform" onsubmit={(e) => { e.preventDefault(); addWeight(); }}>
+						<label>Heute (kg) <input inputmode="decimal" bind:value={newKg} placeholder={weights.length ? String(weights.at(-1).kg).replace('.', ',') : 'z. B. 88,5'} aria-label="Gewicht heute in kg" /></label>
+						<button class="primary">Eintragen</button>
+					</form>
+					{#if kgMsg}<p class="mute" role="status">{kgMsg}</p>{/if}
+				</section>
+				{#if weights.length > 1}
+					<section>
+						<h3>Verlauf</h3>
+						<LineChart points={weights.map((w) => ({ date: new Date(w.date), value: w.kg }))} label="Körpergewicht" unit="kg" fmt={(v) => fmtNum(v, 1)} />
+					</section>
+				{/if}
+				{#if weights.length}
+					<section>
+						<h3>Einträge</h3>
+						<ul class="wlist">
+							{#each [...weights].reverse().slice(0, 20) as w (w.date)}
+								<li><span>{new Date(w.date).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</span><b>{kgFmt(w.kg)}</b></li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+				<p class="mute small">Ein Eintrag je Tag; ein neuer Wert am selben Tag ersetzt den alten. Das neueste Gewicht gilt auch für Grundumsatz und Kalorien.</p>
 			{:else if tab === 'schulter'}
 				{#if shoulder.length}
 					<section>
@@ -290,7 +344,7 @@
 				<section class="card export">
 					<h2>CSV-Export</h2>
 					<p>Alle Einheiten in einer Datei: eine Zeile pro Satz, Ausdauer- und Aufwärm-Eintrag, mit Datum und Einheit in jeder Zeile. Format für Excel: Semikolon und Dezimalkomma.</p>
-					<p class="mute">{entries.length} Einheiten · {csvRows} Zeilen{#if entries.length}{' · '}{fmtDate(new Date(entries[0].started))} bis {fmtDate(new Date(entries[entries.length - 1].started))}{/if}</p>
+					<p class="mute">{entries.length} {entries.length === 1 ? 'Einheit' : 'Einheiten'} · {csvRows} {csvRows === 1 ? 'Zeile' : 'Zeilen'}{#if entries.length}{' · '}{fmtDate(new Date(entries[0].started))} bis {fmtDate(new Date(entries[entries.length - 1].started))}{/if}</p>
 					{#if pendingCount}<p class="mute">Noch nicht hochgeladene Einheiten sind enthalten und in der Spalte „Status“ markiert.</p>{/if}
 					<button class="primary" disabled={!csvRows} onclick={download}>CSV herunterladen</button>
 				</section>
@@ -303,10 +357,10 @@
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	.tabs {
-		position: sticky; top: env(safe-area-inset-top); z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+		position: sticky; top: env(safe-area-inset-top); z-index: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
 		margin: 16px 0 4px; padding: 4px; background: var(--soft); border-radius: 12px;
 	}
-	.tabs button { border: 0; background: transparent; padding: 0 4px; font-size: 15px; }
+	.tabs button { border: 0; background: transparent; padding: 0 2px; font-size: 14px; }
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.status { margin: 10px 0 0; }
 	.pend-note::before { content: '○ '; }
@@ -352,4 +406,11 @@
 	.empty h3 { margin: 0; }
 	.empty p { margin: 0; }
 	.info summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--sup); cursor: pointer; }
+	.wform { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-top: 12px; }
+	.wform label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
+	.wform input { width: 100%; font-weight: 600; color: var(--ink); }
+	.wform button { min-height: 44px; }
+	.wlist { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+	.wlist li { display: flex; justify-content: space-between; padding: 10px 14px; font-size: 15px; }
+	.wlist li + li { border-top: 1px solid var(--line); }
 </style>

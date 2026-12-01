@@ -7,6 +7,7 @@
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues } from '$lib/profile';
 	import { dailyNeed } from '$lib/energy';
+	import { logWeight } from '$lib/body';
 	import { cachedCatalog, loadCatalog, planTemplates } from '$lib/data';
 	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase } from '$lib/phase';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom } from '$lib/hr';
@@ -42,7 +43,9 @@
 		if (Object.keys(validateProfile(prof)).length) { profState = 'ungültig'; return; }
 		profState = 'speichert';
 		profTimer = setTimeout(async () => {
-			try { await saveProfile($state.snapshot(prof)); profState = 'gespeichert'; } catch { profState = 'fehler'; }
+			const snap = $state.snapshot(prof);
+			try { await saveProfile(snap); profState = 'gespeichert'; } catch { profState = 'fehler'; }
+			if (snap.weight_kg !== '') logWeight(parseFloat(String(snap.weight_kg).replace(',', '.'))); // Gewichtsverlauf
 		}, 600);
 	}
 
@@ -464,7 +467,7 @@
 	.toggle input:checked { background: #1f7a6e; }
 	.toggle input:checked::after { transform: translateX(20px); }
 	.intro { margin: 0 0 8px; }
-	.plan-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 44px; gap: 8px; padding: 12px 0; align-items: center; }
+	.plan-row { display: grid; grid-template-columns: minmax(0, 1fr) 128px 44px; gap: 8px; padding: 12px 0; align-items: center; }
 	.kind { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
 	.kind button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
 	.kind button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }

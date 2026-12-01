@@ -144,7 +144,7 @@
 						<span class="k">Zone 2</span><b>{Math.round(week.zone2)}<small>/{week.soll} min</small></b>
 						<span class="bar" aria-hidden="true"><span style="width:{week.soll ? Math.min(100, (week.zone2 / week.soll) * 100) : 0}%"></span></span>
 					</div>
-					<div><span class="k">Bonus</span><b>{week.bonus}<small> Ausdauertag</small></b></div>
+					<div><span class="k">Bonus</span><b>{week.bonus}<small>&nbsp;Ausdauertag</small></b></div>
 				</div>
 			{/if}
 		</section>
