@@ -126,3 +126,34 @@ test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', as
 	await page.getByRole('link', { name: 'Training starten' }).click();
 	await expect(page).toHaveURL(/\/$/);
 });
+
+test('Gewicht: eintragen, Verlauf und Veränderung, Profil übernimmt das neueste Gewicht', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
+	db.user.body_log = [{ date: '2026-10-01', kg: 91 }];
+	await login(page);
+	await page.goto('/auswertung?tab=gewicht');
+	await expect(page.locator('.now')).toContainText('91 kg');
+	await page.getByLabel('Gewicht heute in kg').fill('88,6');
+	await page.getByRole('button', { name: 'Eintragen' }).click();
+	await expect(page.locator('.now')).toContainText('88,6 kg');
+	await expect(page.locator('.now')).toContainText('-2,4 kg');
+	await expect(page.locator('.wlist li')).toHaveCount(2);
+	await expect.poll(() => db.user.body_log?.length).toBe(2);
+	await expect.poll(() => db.user.profile.weight_kg).toBe(88.6);
+	await expect(page.getByRole('img', { name: /Körpergewicht/ })).toBeVisible();
+});
+
+test('Übungsverlauf und Notiz in der Einheit', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.locator('.tpl').first().locator('button.primary').click();
+	await goToStep(page, 'Beinpresse');
+	await page.getByRole('button', { name: 'Verlauf und Notiz zu Beinpresse' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Beinpresse' });
+	await expect(sheet).toContainText('Noch keine früheren Sätze.');
+	await sheet.getByRole('textbox').fill('Sitz Stufe 4');
+	await sheet.getByRole('button', { name: 'Notiz speichern' }).click();
+	await expect(page.getByRole('button', { name: 'Verlauf und Notiz zu Beinpresse' })).toContainText('📝 Sitz Stufe 4');
+	await expect.poll(() => db.user.ex_notes).toEqual({ bp: 'Sitz Stufe 4' });
+});
