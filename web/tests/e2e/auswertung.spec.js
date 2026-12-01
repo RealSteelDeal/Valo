@@ -41,7 +41,10 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page.locator('.now')).toContainText('Krafttage');
 	await expect(page.locator('.now')).toContainText('/ 56 min');
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
-	await expect(page.locator('tbody tr')).toHaveCount(4); // ab der Woche der ersten Einheit, keine Nullzeilen davor
+	// ab der Woche der ersten Einheit (vor 15 Tagen), keine Nullzeilen davor; 3 oder 4 Wochen je nach Wochentag
+	const ws = (d) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
+	const rows = Math.round((ws(new Date()) - ws(new Date(daysAgo(15)))) / (7 * 86400000)) + 1;
+	await expect(page.locator('tbody tr')).toHaveCount(rows);
 
 	await page.getByRole('tab', { name: 'Übungen' }).click();
 	await expect(page).toHaveURL(/tab=uebung&u=bp/);
