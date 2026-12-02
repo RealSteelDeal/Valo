@@ -32,10 +32,12 @@
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 		border-top: 1px solid var(--line);
 	}
-	a { display: grid; justify-items: center; gap: 2px; min-height: 52px; padding-top: 4px; color: var(--mute); text-decoration: none; font: 600 11px Inter, sans-serif; border-radius: 12px; }
+	a { display: grid; justify-items: center; gap: 2px; min-height: 52px; padding-top: 4px; color: var(--mute); text-decoration: none; font: 600 11px Inter, sans-serif; border-radius: 12px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 	a[aria-current='page'] { color: var(--acc); }
-	.pill { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 999px; transition: background .15s; }
+	.pill { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 999px; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
 	a[aria-current='page'] .pill { background: color-mix(in oklch, var(--acc) 16%, transparent); }
-	a:active { background: var(--soft); }
+	a:active .pill { transform: scale(0.94); background: color-mix(in oklch, var(--ink) 8%, transparent); transition-duration: 60ms; }
+	a[aria-current='page']:active .pill { background: color-mix(in oklch, var(--acc) 24%, transparent); }
+	@media (prefers-reduced-motion: reduce) { a:active .pill { transform: none; } }
 	.pill :global(svg) { width: 22px; height: 22px; }
 </style>

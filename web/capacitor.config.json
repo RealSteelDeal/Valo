@@ -4,6 +4,7 @@
 	"webDir": "build",
 	"ios": {
 		"contentInset": "never",
-		"scheme": "Trainingslog"
+		"scheme": "Trainingslog",
+		"allowsLinkPreview": false
 	}
 }

@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf } from '../../src/lib/edit.js';
+import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps } from '../../src/lib/edit.js';
 import { changePending, readOutbox, enqueue } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -121,4 +121,11 @@ test('Cardio-Details: Aktivität wechseln entfernt unpassende Angaben, Puls blei
 	assert.deepEqual(buildChanges('s1', orig, f, exIdByKey), [
 		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { phase: 'ausdauer', device: 'laufband_gehen', minutes: 28, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 128 } }
 	]);
+});
+
+test('Grenzen für Sätze, auch in der laufenden Einheit', () => {
+	assert.ok(validKg(0) && validKg(102.5) && validKg(1000));
+	assert.ok(!validKg(1025) && !validKg(-1) && !validKg(NaN));
+	assert.ok(validReps(0) && validReps(200));
+	assert.ok(!validReps(201) && !validReps(12.5));
 });

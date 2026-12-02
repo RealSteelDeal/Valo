@@ -29,7 +29,10 @@
 		let t;
 		const unOutbox = onOutbox(() => { clearTimeout(t); t = setTimeout(refreshPush, 2000); });
 		const unTap = onLocalTap((url) => goto(url));
-		return () => { unOutbox(); unTap.then((f) => f()); clearTimeout(t); };
+		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
+		const noop = () => {};
+		document.addEventListener('touchstart', noop, { passive: true });
+		return () => { unOutbox(); unTap.then((f) => f()); clearTimeout(t); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 

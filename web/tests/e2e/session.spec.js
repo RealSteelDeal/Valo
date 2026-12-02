@@ -74,7 +74,7 @@ test('Vorwerte der letzten Einheit werden angezeigt und vorbelegt', async ({ pag
 	await page.locator('.tpl').first().locator('button.primary').click();
 	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal: 62,5 kg × 15 · 62,5 kg × 14');
-	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62.5');
+	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 });
 
 test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochenübersicht', async ({ page }) => {

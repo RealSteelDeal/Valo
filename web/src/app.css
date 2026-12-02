@@ -10,6 +10,7 @@
 :root {
 	color-scheme: light dark;
 	--radius: 0.875rem;
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--background: oklch(0.975 0.004 85);
 	--foreground: oklch(0.2 0.006 260);
 	--card: oklch(1 0 0);
@@ -110,7 +111,11 @@
 	h1, h2 { font-family: var(--disp); font-weight: 700; line-height: 1.05; margin: 0; text-wrap: balance; }
 	h1 { font-size: clamp(32px, 7vw, 46px); }
 	html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
-	button { touch-action: manipulation; }
+	button, a, label, summary, [role='button'] { touch-action: manipulation; }
+	/* Steuerelemente: kein Textmarkieren, keine Link-Vorschau beim langen Drücken, sofortiges Druck-Feedback */
+	button, .btn, .back, a[data-slot='button'], [role='tab'], [role='radio'] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+	button, .btn, .back, a[data-slot='button'] { transition: transform 160ms var(--ease-out); }
+	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: scale(0.97); transition-duration: 60ms; }
 	h2 { font-size: 28px; }
 	.mute { color: var(--mute); font-size: 14px; }
 	button, .btn {
@@ -132,4 +137,8 @@
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
 	.back svg { width: 24px; height: 24px; }
 	[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: none; filter: brightness(0.94); }
 }

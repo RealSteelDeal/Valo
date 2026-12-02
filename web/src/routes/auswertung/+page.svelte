@@ -308,7 +308,7 @@
 				{#if weights.length > 1}
 					<section>
 						<h3>Verlauf</h3>
-						<LineChart points={weights.map((w) => ({ date: new Date(w.date), value: w.kg }))} label="Körpergewicht" unit="kg" fmt={(v) => fmtNum(v, 1)} />
+						<LineChart points={weights.map((w) => ({ date: new Date(w.date), value: w.kg }))} yMin={Math.floor(Math.min(...weights.map((w) => w.kg))) - 2} label="Körpergewicht" unit="kg" fmt={(v) => fmtNum(v, 1)} />
 					</section>
 				{/if}
 				{#if weights.length}
@@ -345,7 +345,7 @@
 								<thead><tr><th>Datum</th><th>Einheit</th><th>Schulter</th></tr></thead>
 								<tbody>
 									{#each [...entries].reverse() as e (e.id)}
-										<tr class:pending={e.pending}><td>{fmtDay(new Date(e.started))}</td><td>{e.name}</td><td>{e.shoulder}</td></tr>
+										<tr class:pending={e.pending}><td>{fmtDay(new Date(e.started))}</td><td class="nm">{e.name}</td><td>{e.shoulder}</td></tr>
 									{/each}
 								</tbody>
 							</table>
@@ -419,6 +419,7 @@
 	table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 	th { text-align: left; font-weight: 600; color: var(--mute); font-size: 13px; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
 	td { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+	td.nm { white-space: normal; overflow-wrap: anywhere; }
 	.empty { margin-top: 24px; }
 	.export { display: grid; gap: 10px; margin-top: 20px; }
 	.export p { margin: 0; }

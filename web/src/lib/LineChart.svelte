@@ -16,7 +16,8 @@
 	const t0 = $derived(points.length ? points[0].date.getTime() : 0);
 	const t1 = $derived(points.length ? points[points.length - 1].date.getTime() : 1);
 	const x = (p) => (t1 === t0 ? (P.l + w - P.r) / 2 : P.l + ((p.date.getTime() - t0) / (t1 - t0)) * (w - P.l - P.r));
-	const y = (v) => P.t + (1 - (v - lo) / (top - lo || 1)) * (H - P.t - P.b);
+	const bottom = $derived(ticks[0]);
+	const y = (v) => P.t + (1 - (v - bottom) / (top - bottom || 1)) * (H - P.t - P.b);
 	const path = $derived(points.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)},${y(p.value).toFixed(1)}`).join(''));
 	const xLabels = $derived(points.length > 1 ? [points[0], points[points.length - 1]] : points);
 
