@@ -114,8 +114,8 @@
 	button, a, label, summary, [role='button'] { touch-action: manipulation; }
 	/* Steuerelemente: kein Textmarkieren, keine Link-Vorschau beim langen Drücken, sofortiges Druck-Feedback */
 	button, .btn, .back, a[data-slot='button'], [role='tab'], [role='radio'] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-	button, .btn, .back { transition: transform 160ms var(--ease-out); }
-	:where(button, .btn, .back):not(:disabled):active { transform: scale(0.97); transition-duration: 60ms; }
+	button, .btn, .back, a[data-slot='button'] { transition: transform 160ms var(--ease-out); }
+	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: scale(0.97); transition-duration: 60ms; }
 	h2 { font-size: 28px; }
 	.mute { color: var(--mute); font-size: 14px; }
 	button, .btn {
@@ -140,5 +140,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	:where(button, .btn, .back):not(:disabled):active { transform: none; filter: brightness(0.94); }
+	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: none; filter: brightness(0.94); }
 }

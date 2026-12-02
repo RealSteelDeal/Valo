@@ -308,7 +308,7 @@
 				{#if weights.length > 1}
 					<section>
 						<h3>Verlauf</h3>
-						<LineChart points={weights.map((w) => ({ date: new Date(w.date), value: w.kg }))} yMin={Math.floor(Math.min(...weights.map((w) => w.kg))) - 1} label="Körpergewicht" unit="kg" fmt={(v) => fmtNum(v, 1)} />
+						<LineChart points={weights.map((w) => ({ date: new Date(w.date), value: w.kg }))} yMin={Math.floor(Math.min(...weights.map((w) => w.kg))) - 2} label="Körpergewicht" unit="kg" fmt={(v) => fmtNum(v, 1)} />
 					</section>
 				{/if}
 				{#if weights.length}

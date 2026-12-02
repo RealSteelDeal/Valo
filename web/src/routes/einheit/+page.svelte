@@ -285,7 +285,7 @@
 		if (!s.sets[it.id]) s.sets[it.id] = [];
 		const list = s.sets[it.id]; // erst nach der Zuweisung lesen, sonst rohes Array statt Proxy
 		if (i < list.length) {
-			editSet = { it, i, kg: kgIn(list[i].kg), reps: String(list[i].reps) };
+			editSet = { it, i, kg: kgIn(list[i].kg), reps: String(list[i].reps), err: '' };
 			return;
 		} else {
 			const v = input(it);
@@ -327,10 +327,11 @@
 	function stepEdit(field, dir) {
 		const v = Math.max(0, num(editSet[field]) + dir * STEP[field]);
 		editSet[field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
+		editSet.err = '';
 	}
 	function saveEdit() {
 		const { it, i } = editSet;
-		if (!plausible(editSet.kg, editSet.reps)) return showToast(IMPLAUSIBLE, null);
+		if (!plausible(editSet.kg, editSet.reps)) { editSet.err = IMPLAUSIBLE; return; }
 		s.sets[it.id][i] = { kg: num(editSet.kg), reps: Math.round(num(editSet.reps)) };
 		persist();
 		editSet = null;
@@ -548,7 +549,7 @@
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter"><ChevronLeft /></a>
 		<div class="ttl">
 			<b>{tpl.name}</b>
-			<span class="sub"><span class="st">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}{plan.phase ? ` · ${plan.phase.label}` : ''}</span>{#if s.hr}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}><Heart aria-hidden="true" />{liveBpm ?? '–'}</span>{/if}</span>
+			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}{plan.phase ? ` · ${plan.phase.label}` : ''}</span>{#if s.hr}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}><Heart aria-hidden="true" />{liveBpm ?? '–'}</span>{/if}</span>
 		</div>
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
@@ -825,7 +826,7 @@
 						<span class="lbl">Gewicht (kg)</span>
 						<div class="row">
 							<button class="st" aria-label="Gewicht weniger" onclick={() => stepEdit('kg', -1)}><Minus /></button>
-							<input inputmode="decimal" bind:value={editSet.kg} aria-label="Gewicht Satz {editSet.i + 1}" />
+							<input inputmode="decimal" bind:value={editSet.kg} oninput={() => (editSet.err = '')} aria-invalid={!!editSet.err && !validKg(num(editSet.kg))} aria-label="Gewicht Satz {editSet.i + 1}" />
 							<button class="st" aria-label="Gewicht mehr" onclick={() => stepEdit('kg', 1)}><Plus /></button>
 						</div>
 					</div>
@@ -833,11 +834,12 @@
 						<span class="lbl">Wiederholungen</span>
 						<div class="row">
 							<button class="st" aria-label="Wiederholungen weniger" onclick={() => stepEdit('reps', -1)}><Minus /></button>
-							<input inputmode="numeric" bind:value={editSet.reps} aria-label="Wiederholungen Satz {editSet.i + 1}" />
+							<input inputmode="numeric" bind:value={editSet.reps} oninput={() => (editSet.err = '')} aria-invalid={!!editSet.err && !validReps(Math.round(num(editSet.reps)))} aria-label="Wiederholungen Satz {editSet.i + 1}" />
 							<button class="st" aria-label="Wiederholungen mehr" onclick={() => stepEdit('reps', 1)}><Plus /></button>
 						</div>
 					</div>
 				</div>
+				{#if editSet.err}<p class="err" role="alert">{editSet.err}</p>{/if}
 				<button class="primary" onclick={saveEdit}>Speichern</button>
 				<button class="danger-out" onclick={deleteEdit}>Satz löschen</button>
 				<button onclick={() => (editSet = null)}>Abbrechen</button>
@@ -900,12 +902,12 @@
 	.ttl { min-width: 0; }
 	.ttl b { font: 700 19px/1.15 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.ttl .sub { display: flex; gap: 6px; align-items: baseline; font-size: 13px; color: var(--mute); }
-	.ttl .st { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.ttl .stepinfo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: 13px; color: var(--acc); background: var(--soft); border: 1px solid var(--line); }
 	.pp.paused { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.bar.compact { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 6px; }
 	.bar.compact .ttl b { font-size: 16px; }
-	.bar.compact .ttl .st { display: none; }
+	.bar.compact .ttl .stepinfo { display: none; }
 	.bar.compact .clock { min-height: 44px; }
 	.bar.compact .clock .num { font-size: 22px; }
 	.hrv :global(svg) { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; fill: currentColor; }
@@ -1115,5 +1117,9 @@
 	.rb { flex: 1; height: 8px; background: rgba(127, 127, 127, .35); border-radius: 4px; overflow: hidden; }
 	.rb span { display: block; height: 100%; background: var(--acc); }
 	.rest button { background: transparent; color: var(--bg); border-color: currentColor; min-height: 48px; }
-	@media (prefers-reduced-motion: reduce) { .rest, .prog span, .it, .dial .fill { transition: none; } }
+	.err { margin: 0; font-size: 14px; color: var(--destructive); }
+	@media (prefers-reduced-motion: reduce) {
+		.rest, .prog span, .it, .dial .fill { transition: none; }
+		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: none; }
+	}
 </style>

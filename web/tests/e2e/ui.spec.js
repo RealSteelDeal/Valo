@@ -90,6 +90,18 @@ test('Unplausibles Gewicht wird nicht als Satz erfasst', async ({ page }) => {
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '102,5');
 	await bp.locator('[aria-label="Satz 1"]').click();
 	await expect(bp.locator('[aria-label="Satz 1"]')).toContainText('102,5 kg × ');
+
+	// Im Sheet „Satz ändern“ erscheint der Fehler im Sheet, das Sheet bleibt offen
+	await bp.locator('[aria-label="Satz 1"]').click();
+	const ed = page.getByRole('dialog', { name: 'Satz 1 ändern' });
+	await ed.getByLabel('Gewicht Satz 1').fill('1025');
+	await ed.getByRole('button', { name: 'Speichern' }).click();
+	await expect(ed.getByRole('alert')).toContainText('prüfen');
+	await expect(ed.getByLabel('Gewicht Satz 1')).toHaveAttribute('aria-invalid', 'true');
+	await ed.getByLabel('Gewicht Satz 1').fill('105');
+	await expect(ed.getByRole('alert')).toHaveCount(0);
+	await ed.getByRole('button', { name: 'Speichern' }).click();
+	await expect(bp.locator('[aria-label="Satz 1"]')).toContainText('105 kg × ');
 });
 
 test('Satz antippen ändert ihn, Rückgängig nimmt ihn zurück, Pause ±15 s', async ({ page }) => {
@@ -189,7 +201,9 @@ test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }
 	await startKraft(page);
 	await goToStep(page, 'Beinpresse');
 	const bar = page.locator('header.bar');
+	await expect(bar.locator('.stepinfo')).toHaveCSS('font-size', '13px');
 	const tall = (await bar.boundingBox()).height;
+	expect(tall).toBeLessThan(90);
 	await page.mouse.wheel(0, 1500);
 	await expect(bar).toHaveClass(/compact/);
 	const box = await bar.boundingBox();
