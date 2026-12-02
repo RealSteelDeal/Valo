@@ -19,6 +19,7 @@
 	import { exNotes, setNote, exerciseHistory } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
+	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable } from '$lib/sections';
 
 	const catalog = cachedCatalog();
 	const last = cachedLastValues();
@@ -65,7 +66,7 @@
 		if (!alt) return { ...it, alternatives };
 		return { ...it, key: alt.key, name: alt.name, hint: alt.hint || '', alternatives, swappedFrom: { key: it.key, name: it.name } };
 	}
-	const blocks = $derived(plan ? plan.blocks.map((b) => ({ ...b, items: b.items.map(applySwap) })) : []);
+	const blocks = $derived(plan ? withExtras(plan.blocks, s.extra || []).map((b) => ({ ...b, items: b.items.map(applySwap) })) : []);
 	const items = $derived(blocks.flatMap((b) => b.items));
 	const steps = $derived(buildSteps(blocks));
 	const stepIdx = $derived(s ? Math.min(Math.max(0, s.step ?? 0), Math.max(0, steps.length - 1)) : 0);
@@ -87,9 +88,11 @@
 	if (s && plan) initInputs();
 	const input = (it) => s.inputs[it.key] || { kg: '', reps: '' };
 	const setsOf = (it) => s.sets[it.id] || [];
-	const timer = (it) => s.timers[it.id] || { left: it.seconds, since: null };
+	const secOf = (it) => s.dur?.[it.id] ?? it.seconds;
+	const timer = (it) => s.timers[it.id] || { left: secOf(it), since: null };
+	const skipped = (blockId) => !!s?.skip?.[blockId];
 	const isDone = (it) =>
-		it.type === 'sets' ? setsOf(it).length >= it.sets : it.type === 'check' ? !!s.checks[it.id] : !!s.checks[it.id] || timerLeft(timer(it), now) <= 0;
+		skipped(it.block) ? true : it.type === 'sets' ? setsOf(it).length >= it.sets : it.type === 'check' ? !!s.checks[it.id] : !!s.checks[it.id] || timerLeft(timer(it), now) <= 0;
 	const done = $derived(s ? items.filter(isDone).length : 0);
 	// Was gerade dran ist: die erste offene Übung, bei Supersätzen die ganze Gruppe.
 	const nowItem = $derived(s ? items.find((it) => !isDone(it)) : null);
@@ -186,17 +189,56 @@
 
 	// Cardio-Teile im Abschluss: Aktivität, Minuten (leer = gemessen), optionale Details.
 	const CARDIO_LAST = 'tl-cardio-last';
-	const PARTS = [['warm', 'aufwaermen', 'Aufwärmen'], ['cardio', 'ausdauer', 'Zone 2']];
+	const sections = $derived(cardioSections(items));
+	const sectionLabel = (id) => sections.find((x) => x.id === id)?.label ?? '';
+	const titleOf = (st) => (st.kind === 'timer' && st.items[0].extra ? sectionLabel(st.items[0].id) : stepTitle(st));
 	function initParts() {
-		if (s.fin.parts) return;
+		const migrated = migrateParts(s.fin.parts, sections);
+		if (migrated !== s.fin.parts) s.fin.parts = migrated;
+		if (!s.fin.parts) s.fin.parts = {};
+		if (sections.every((x) => s.fin.parts[x.id])) return;
 		let lastDev = {};
 		try { lastDev = JSON.parse(localStorage.getItem(CARDIO_LAST)) || {}; } catch { /* leer */ }
-		const parts = {};
-		for (const [id] of PARTS) parts[id] = { device: (id === 'cardio' && s.fin.device) || lastDev[id] || '', minutes: id === 'cardio' ? s.fin.cardio ?? '' : '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' };
-		s.fin.parts = parts;
+		for (const x of sections) {
+			if (s.fin.parts[x.id]) continue;
+			const first = !sections.some((y) => y.phase === x.phase && sections.indexOf(y) < sections.indexOf(x));
+			const device = x.phase === 'aufwaermen' ? lastDev.warm : (first && s.fin.device) || lastDev.cardio;
+			s.fin.parts[x.id] = { device: device || '', minutes: x.phase === 'ausdauer' && first ? s.fin.cardio ?? '' : '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' };
+		}
 	}
-	const partAuto = (id) => (id === 'warm' ? warmAuto : cardioAuto);
-	const hasBlock = (id) => !!plan?.blocks.some((b) => b.id === id);
+	const itemOf = (id) => items.find((x) => x.id === id);
+	const partAuto = (id) => (skipped(itemOf(id)?.block) ? 0 : timerMinutes(itemOf(id)));
+	const partMinutes = (id) => { const p = s.fin.parts?.[id]; return p && p.minutes !== '' && p.minutes != null ? num(p.minutes) : partAuto(id); };
+	const minLabel = (x) => (x.label === 'Zone 2' ? 'Ausdauer-Minuten' : x.label === 'Aufwärmen' ? 'Aufwärm-Minuten' : `Minuten ${x.label}`);
+	const openPartsFor = () => Object.fromEntries(sections.map((x) => [x.id, !s.fin.parts[x.id]?.device]));
+
+	/** Weiteres Gerät (Ausdauer) anhängen; in der Einheit direkt dorthin springen. */
+	function addSection() {
+		const id = nextExtraId(s.extra || []);
+		s.extra = [...(s.extra || []), id];
+		initParts();
+		if (s.ended) openParts[id] = true;
+		else {
+			const i = steps.findIndex((st) => st.items.some((x) => x.id === id));
+			if (i >= 0) go(i);
+		}
+		persist();
+	}
+	const removable = (it) => !!it?.extra && !s.timers[it.id]?.runs?.length && !s.checks[it.id];
+	function removeSection(id) {
+		s.extra = (s.extra || []).filter((x) => x !== id);
+		delete s.fin.parts[id];
+		delete s.timers[id];
+		if (s.dur) delete s.dur[id];
+		if (!s.ended) s.step = Math.min(stepIdx, steps.length - 1);
+		persist();
+	}
+	function toggleSkip(blockId) {
+		if (!s.skip) s.skip = {};
+		s.skip[blockId] = !s.skip[blockId];
+		for (const it of items.filter((x) => x.block === blockId && x.type === 'timer' && s.timers[x.id]?.since)) toggleTimer(it);
+		persist();
+	}
 	function pick(id, device) {
 		s.fin.parts[id].device = s.fin.parts[id].device === device ? '' : device;
 		persist();
@@ -216,7 +258,7 @@
 		toast = null;
 		s.ended = new Date().toISOString();
 		initParts();
-		openParts = Object.fromEntries(PARTS.map(([id]) => [id, !s.fin.parts[id]?.device]));
+		openParts = openPartsFor();
 		persist();
 		if (s.hr) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		menu = null;
@@ -320,7 +362,7 @@
 	}
 
 	function toggleTimer(it) {
-		if (!s.timers[it.id]) s.timers[it.id] = { left: it.seconds, since: null };
+		if (!s.timers[it.id]) s.timers[it.id] = { left: secOf(it), since: null };
 		const t = s.timers[it.id];
 		if (t.since) {
 			t.left = timerLeft(t, Date.now());
@@ -328,16 +370,33 @@
 			closeRun(t, Date.now());
 			cancelPush(timerRef(it));
 		} else {
-			if (t.left <= 0) t.left = it.seconds;
+			if (t.left <= 0) t.left = secOf(it);
 			t.since = Date.now();
 			t.runs = [...(t.runs || []), [t.since, null]];
-			const block = plan.blocks.find((b) => b.id === it.block);
-			schedulePush('timer', timerRef(it), t.since + t.left * 1000, {
-				title: `${block?.name ?? shortName(it.name)}: Zeit ist um`,
-				body: 'Tippen, um weiterzumachen.',
-				url: '/einheit'
-			});
+			scheduleTimer(it);
 		}
+		persist();
+	}
+	function scheduleTimer(it) {
+		const t = s.timers[it.id];
+		const block = blocks.find((b) => b.id === it.block);
+		const name = it.extra ? sectionLabel(it.id) : block?.name ?? shortName(it.name);
+		schedulePush('timer', timerRef(it), t.since + t.left * 1000, { title: `${name}: Zeit ist um`, body: 'Tippen, um weiterzumachen.', url: '/einheit' });
+	}
+
+	/** Dauer eines Timers frei ändern (±min); ein laufender Timer behält die bereits gelaufene Zeit. */
+	function adjustDur(it, min) {
+		const before = secOf(it);
+		const t = s.timers[it.id];
+		const ran = t ? before - timerLeft(t, Date.now()) : 0;
+		const next = Math.max(clampSeconds(before + min * 60), Math.ceil(ran / 60) * 60 || 60);
+		if (!s.dur) s.dur = {};
+		s.dur[it.id] = next;
+		if (t) {
+			t.left = Math.max(0, t.left + (next - before));
+			if (t.since) scheduleTimer(it);
+		}
+		if (s.checks[it.id] && next > before) s.checks[it.id] = false;
 		persist();
 	}
 
@@ -346,26 +405,25 @@
 		const r = t.runs?.at(-1);
 		if (r && r[1] == null) r[1] = at;
 	}
-	function partRanges(id, endMs) {
+	function partRanges(x, endMs) {
 		const start = Date.parse(s.startedAt);
 		const sec = (ms) => (ms - start) / 1000;
-		const runs = items.filter((x) => x.block === id && x.type === 'timer').flatMap((x) => s.timers[x.id]?.runs || []);
+		const runs = s.timers[x.id]?.runs || [];
 		if (runs.length) return runs.map(([a, b]) => [sec(a), sec(b ?? endMs)]);
-		// Ohne Timer: Aufwärmen am Anfang, Zone 2 am Ende der Einheit.
-		const p = s.fin.parts?.[id];
-		const min = p?.minutes !== '' && p?.minutes != null ? num(p.minutes) : partAuto(id);
-		if (!(min > 0)) return [];
-		return id === 'warm' ? [[0, min * 60]] : [[sec(endMs) - min * 60, sec(endMs)]];
+		// Ohne Timer: Aufwärmen am Anfang, das erste Zone-2-Gerät am Ende der Einheit.
+		const min = partMinutes(x.id);
+		if (!(min > 0) || x.extra) return [];
+		return x.phase === 'aufwaermen' ? [[0, min * 60]] : [[sec(endMs) - min * 60, sec(endMs)]];
 	}
 	function applyHr(list) {
 		const endMs = Date.parse(s.ended || new Date().toISOString());
 		const series = hrm.binSeries(list, Date.parse(s.startedAt), endMs);
 		const st = hrm.seriesStats(series);
 		if (!st) return null;
-		for (const [id] of PARTS) {
-			const p = s.fin.parts?.[id];
-			if (!p || p.avg_hr !== '' || !hasBlock(id)) continue;
-			const avg = hrm.rangesAvg(series, partRanges(id, endMs));
+		for (const x of sections) {
+			const p = s.fin.parts?.[x.id];
+			if (!p || p.avg_hr !== '' || skipped(x.block)) continue;
+			const avg = hrm.rangesAvg(series, partRanges(x, endMs));
 			if (avg) p.avg_hr = String(avg);
 		}
 		persist();
@@ -378,16 +436,11 @@
 		persist();
 	}
 
-	function minutesIn(blockId) {
-		let sec = 0;
-		for (const it of items.filter((x) => x.block === blockId && x.type === 'timer')) {
-			const t = s.timers[it.id];
-			sec += t ? it.seconds - timerLeft(t, now) : s.checks[it.id] ? it.seconds : 0;
-		}
-		return Math.round(sec / 60);
+	function timerMinutes(it) {
+		if (!it) return 0;
+		const t = s.timers[it.id];
+		return Math.round((t ? secOf(it) - timerLeft(t, now) : s.checks[it.id] ? secOf(it) : 0) / 60);
 	}
-	const cardioAuto = $derived(s && plan ? plan.blocks.filter((b) => b.id === 'cardio').reduce((a, b) => a + minutesIn(b.id), 0) : 0);
-	const warmAuto = $derived(s && plan ? plan.blocks.filter((b) => b.id === 'warm').reduce((a, b) => a + minutesIn(b.id), 0) : 0);
 	const loggedSets = $derived(s ? Object.values(s.sets).reduce((a, l) => a + l.length, 0) : 0);
 
 	async function finish() {
@@ -397,12 +450,15 @@
 		initParts();
 		const cardio = [];
 		const lastDev = {};
-		for (const [id, phase] of PARTS) {
-			const p = s.fin.parts[id];
-			const minutes = p.minutes !== '' && p.minutes != null ? num(p.minutes) : partAuto(id);
+		const used = [];
+		for (const x of sections) {
+			const p = s.fin.parts[x.id];
+			const minutes = skipped(x.block) ? 0 : partMinutes(x.id);
 			if (!(minutes > 0)) continue;
-			cardio.push({ phase, device: p.device, minutes, ...cardioDetails(p.device, p) });
-			if (p.device) lastDev[id] = p.device;
+			cardio.push({ phase: x.phase, device: p.device, minutes, ...cardioDetails(p.device, p) });
+			used.push(x.id);
+			const k = x.phase === 'aufwaermen' ? 'warm' : 'cardio';
+			if (p.device && !lastDev[k]) lastDev[k] = p.device;
 		}
 		try { localStorage.setItem(CARDIO_LAST, JSON.stringify(lastDev)); } catch { /* voll */ }
 		let hrData = {};
@@ -412,10 +468,7 @@
 				hrData = { hr_avg: sum.avg, hr_max: sum.max, hr_series: sum.series };
 				hrm.rememberSeenMax(sum.max);
 			}
-			for (const c of cardio) {
-				const p = s.fin.parts[PARTS.find(([, ph]) => ph === c.phase)[0]];
-				Object.assign(c, cardioDetails(p.device, p));
-			}
+			cardio.forEach((c, i) => { const p = s.fin.parts[used[i]]; Object.assign(c, cardioDetails(p.device, p)); });
 		}
 		const clientId = s.startedAt.replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
 		const entry = {
@@ -467,7 +520,7 @@
 	onMount(() => {
 		if (!live.s || !tpl) { if (!summary) goto('/'); return; }
 		initParts();
-		if (s.ended) openParts = Object.fromEntries(PARTS.map(([id]) => [id, !s.fin.parts[id]?.device]));
+		if (s.ended) openParts = openPartsFor();
 		if (s.step == null) { s.step = firstOpenStep(steps, isDone); persist(); }
 		refreshPush(); // App: heutige Erinnerung entfällt, sobald eine Einheit läuft
 		let unHr = () => {};
@@ -518,10 +571,16 @@
 		{#if !s.ended}
 		{#if cur}
 			<section class="step" aria-labelledby="step-title" data-kind={cur.kind}>
-				<p class="crumb"><span>{cur.blockName}{cur.group ? ` · Supersatz ${cur.group}` : ''}</span><em>{cur.minutes} min</em></p>
-				<h2 id="step-title">{stepTitle(cur)}</h2>
-				{#if cur.hint}<p class="bhint">{cur.hint}</p>{/if}
-				{#each cur.items as it (it.id)}
+				<p class="crumb"><span>{cur.blockName}{cur.group ? ` · Supersatz ${cur.group}` : ''}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : cur.minutes} min</em></p>
+				<h2 id="step-title">{titleOf(cur)}</h2>
+				{#if cur.hint && !skipped(cur.blockId)}<p class="bhint">{cur.hint}</p>{/if}
+				{#if skippable(tpl.kind, cur.blockId)}
+					<div class="skip" class:on={skipped(cur.blockId)}>
+						<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'Am Ausdauertag optional.'}</span>
+						<button onclick={() => toggleSkip(cur.blockId)}>{skipped(cur.blockId) ? 'Doch machen' : 'Weglassen'}</button>
+					</div>
+				{/if}
+				{#each skipped(cur.blockId) ? [] : cur.items as it (it.id)}
 					{@const ex = exByKey[it.key]}
 					{@const next = nextInGroup(it)}
 					<article class="it" class:ok={isDone(it)} data-g={it.group} data-type={it.type}>
@@ -594,12 +653,12 @@
 								{/each}
 							</div>
 						{:else if it.type === 'timer'}
-							{#if s.fin.parts?.[it.block]}
-								{@const p = s.fin.parts[it.block]}
-								{@const label = PARTS.find(([id]) => id === it.block)?.[2] ?? it.name}
+							{#if s.fin.parts?.[it.id]}
+								{@const p = s.fin.parts[it.id]}
+								{@const label = sectionLabel(it.id)}
 								<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
 									{#each ACTIVITIES as a (a.key)}
-										<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.block, a.key)}>{a.label}</button>
+										<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.id, a.key)}>{a.label}</button>
 									{/each}
 								</div>
 								{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
@@ -613,13 +672,26 @@
 							{/if}
 							<div class="timer">
 								<span class="tm">{fmt(timerLeft(timer(it), now))}</span>
-								<button class="primary go" onclick={() => toggleTimer(it)}>{timer(it).since ? 'Pause' : timerLeft(timer(it), now) < it.seconds ? 'Weiter' : 'Start'}</button>
+								<button class="primary go" onclick={() => toggleTimer(it)}>{timer(it).since ? 'Pause' : timerLeft(timer(it), now) < secOf(it) ? 'Weiter' : 'Start'}</button>
 								<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}>✓</button>
 							</div>
+							<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
+								<button onclick={() => adjustDur(it, -5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
+								<button onclick={() => adjustDur(it, -1)} aria-label="Dauer {sectionLabel(it.id)} 1 Minute kürzer">−1</button>
+								<span class="dv"><b>{Math.round(secOf(it) / 60)}</b> min</span>
+								<button onclick={() => adjustDur(it, 1)} aria-label="Dauer {sectionLabel(it.id)} 1 Minute länger">+1</button>
+								<button onclick={() => adjustDur(it, 5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten länger">+5</button>
+							</div>
+							{#if it.block === 'cardio'}
+								<div class="secacts">
+									<button class="add" onclick={addSection}>+ Weiteres Gerät</button>
+									{#if removable(it)}<button class="rm" onclick={() => removeSection(it.id)} aria-label="{sectionLabel(it.id)} entfernen">Entfernen</button>{/if}
+								</div>
+							{/if}
 						{/if}
 					</article>
 				{/each}
-				{#if nextStep}<p class="then">Danach: <b>{stepTitle(nextStep)}</b></p>{/if}
+				{#if nextStep}<p class="then">Danach: <b>{titleOf(nextStep)}</b></p>{/if}
 			</section>
 		{/if}
 		<nav class="stepnav" aria-label="Schritte">
@@ -653,12 +725,14 @@
 				<span class="scale"><span>1 sehr, sehr leicht</span><span>10 maximal</span></span>
 			</div>
 			{#if s.fin.parts}
-				{#each PARTS as [id, , label] (id)}
-					{#if hasBlock(id)}
+				{#each sections as x (x.id)}
+					{@const id = x.id}
+					{@const label = x.label}
+					{#if s.fin.parts[id] && !skipped(x.block)}
 						{@const p = s.fin.parts[id]}
 						<details class="part" bind:open={openParts[id]}>
 							<summary>
-								<span><b>{label}</b><small>{p.device ? activityLabel(p.device) : 'Aktivität wählen'} · {p.minutes !== '' && p.minutes != null ? p.minutes : partAuto(id)} min{p.avg_hr ? ` · ♥ ${p.avg_hr}` : ''}</small></span>
+								<span><b>{label}</b><small>{p.device ? activityLabel(p.device) : 'Aktivität wählen'} · {partMinutes(id)} min{p.avg_hr ? ` · ♥ ${p.avg_hr}` : ''}</small></span>
 								<span class="chg" aria-hidden="true">Ändern</span>
 							</summary>
 							<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
@@ -668,15 +742,17 @@
 							</div>
 							{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
 							<div class="nums">
-								<label>Minuten <input inputmode="decimal" placeholder={String(partAuto(id))} bind:value={p.minutes} onchange={persist} aria-label={id === 'cardio' ? 'Ausdauer-Minuten' : 'Aufwärm-Minuten'} /></label>
+								<label>Minuten <input inputmode="decimal" placeholder={String(partAuto(id))} bind:value={p.minutes} onchange={persist} aria-label={minLabel(x)} /></label>
 								{#each activityFields(p.device) as f (f)}
 									<label>{DETAIL_LABELS[f]} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{DETAIL_LABELS[f]} {label}" /></label>
 								{/each}
 								<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="optional" /></label>
 							</div>
+							{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="{label} entfernen">Gerät entfernen</button>{/if}
 						</details>
 					{/if}
 				{/each}
+				<button class="add" onclick={addSection}>+ Weiteres Gerät</button>
 			{/if}
 			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z. B. Brustpresse links leichtes Ziehen"></textarea></label>
 			<button class="primary save" disabled={saving} onclick={finish}>Einheit speichern</button>
@@ -712,7 +788,7 @@
 						<li>
 							<button class="ovrow" aria-current={i === stepIdx ? 'step' : undefined} onclick={() => { go(i); overview = false; }}>
 								<span class="dot" data-st={stepDone(st) ? 'done' : i === stepIdx ? 'cur' : 'open'} aria-hidden="true">{stepDone(st) ? '✓' : i + 1}</span>
-								<span class="ovtxt"><b>{stepTitle(st)}</b><small>{st.blockName}{sets.length ? ` · ${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : ''}{stepDone(st) ? ' · erledigt' : ''}</small></span>
+								<span class="ovtxt"><b>{titleOf(st)}</b><small>{st.blockName}{sets.length ? ` · ${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : ''}{stepDone(st) ? ' · erledigt' : ''}</small></span>
 							</button>
 						</li>
 					{/each}
@@ -968,6 +1044,17 @@
 	.box { width: 52px; height: 52px; padding: 0; font: 700 22px var(--disp); border-width: 2px; }
 	.box.chk { width: 44px; height: 44px; flex: none; }
 	.box[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
+	.dur { display: grid; grid-template-columns: 52px 52px minmax(0, 1fr) 52px 52px; gap: 6px; align-items: center; margin-top: 10px; }
+	.dur button { min-height: 44px; padding: 0; font-variant-numeric: tabular-nums; }
+	.dv { text-align: center; color: var(--mute); }
+	.dv b { font: 700 22px var(--disp); color: var(--ink, inherit); }
+	.secacts { display: flex; gap: 8px; margin-top: 10px; }
+	.secacts .add { flex: 1; }
+	.add { min-height: 44px; border-style: dashed; background: transparent; }
+	.rm { min-height: 44px; background: transparent; color: light-dark(#b42318, #ff8a7a); }
+	.skip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px dashed var(--line); border-radius: 12px; font-size: 14px; color: var(--mute); }
+	.skip button { min-height: 44px; flex: none; }
+	.skip.on { border-style: solid; }
 
 	.fin { margin-top: 16px; display: grid; gap: 16px; }
 	.fin h2 { font-size: 30px; }
