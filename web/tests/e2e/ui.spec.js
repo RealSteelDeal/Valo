@@ -181,7 +181,8 @@ test('Schriften kommen vom eigenen Server, nicht von Google', async ({ page }) =
 test('Startseite zeigt die Woche sofort aus dem letzten Stand, nicht erst 0', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
-	await page.evaluate(() => localStorage.setItem('tl-stats', JSON.stringify({ at: 'x', sessions: [{ id: 's0', kind: 'kraft', started: new Date().toISOString(), duration_min: 60, shoulder: 0 }], sets: [], cardio: [] })));
+	await page.waitForFunction(() => localStorage.getItem('tl-stats') !== null); // erster Abgleich nach dem Login ist durch
+	await page.evaluate(() => localStorage.setItem('tl-stats', JSON.stringify({ at: 'x', user: 'u1', sessions: [{ id: 's0', kind: 'kraft', started: new Date().toISOString(), duration_min: 60, shoulder: 0 }], sets: [], cardio: [] })));
 	// Server antwortet langsam (schlechter Empfang im Studio)
 	await page.route(/collections\/sessions\/records\?.*fields=/, async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.fallback(); });
 	await page.reload();

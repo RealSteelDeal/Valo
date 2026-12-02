@@ -10,7 +10,6 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 	const seed = loadSeed();
 	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], ...structuredClone(preset) };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
-	await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 	await page.route(/\/api\//, async (route) => {
 		if (offline()) return route.abort('internetdisconnected');
 		const req = route.request();

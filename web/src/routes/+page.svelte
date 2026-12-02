@@ -67,7 +67,10 @@
 	const greeting = (() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; })();
 	const dateLabel = today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
 
-	pb.authStore.onChange(() => (user = pb.authStore.isValid ? pb.authStore.record : null));
+	pb.authStore.onChange(() => {
+		user = pb.authStore.isValid ? pb.authStore.record : null;
+		statsData = cachedStatsData();
+	});
 
 	async function load() {
 		if (!pb.authStore.isValid) return;

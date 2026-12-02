@@ -10,9 +10,17 @@ const EMPTY = { at: null, sessions: [], sets: [], cardio: [] };
 export const WHO_MINUTES = 150;
 export const KRAFT_SOLL = 2;
 
+// Der Cache gehört zum Konto, das ihn geladen hat: nach einem Kontowechsel nichts Fremdes zeigen.
+function readCache() {
+	try {
+		const cached = JSON.parse(localStorage.getItem(KEY));
+		return cached && cached.user === pb.authStore.record?.id ? cached : null;
+	} catch { return null; }
+}
+
 /** Zuletzt geladener Stand ohne Netzabfrage (z. B. für Rekorde beim Speichern). */
 export function cachedStatsData() {
-	try { return JSON.parse(localStorage.getItem(KEY)) || EMPTY; } catch { return EMPTY; }
+	return readCache() || EMPTY;
 }
 
 /** Rohdaten vom Server; offline der zuletzt geladene Stand. */
@@ -23,13 +31,11 @@ export async function loadStatsData() {
 			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps' }),
 			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
 		]);
-		const data = { at: new Date().toISOString(), sessions, sets, cardio };
+		const data = { at: new Date().toISOString(), user: pb.authStore.record?.id, sessions, sets, cardio };
 		try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* voll oder gesperrt */ }
 		return { ...data, offline: false };
 	} catch {
-		let cached = null;
-		try { cached = JSON.parse(localStorage.getItem(KEY)); } catch { /* leer */ }
-		return { ...(cached || EMPTY), offline: true };
+		return { ...(readCache() || EMPTY), offline: true };
 	}
 }
 
