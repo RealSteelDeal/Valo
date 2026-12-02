@@ -1,30 +1,16 @@
 <script>
 	/** ex: Übung aus dem Katalog ({ name, hint, help }) oder null (geschlossen) */
 	let { ex = null, onclose } = $props();
-	let dlg;
-
-	$effect(() => {
-		if (!dlg) return;
-		if (ex && !dlg.open) dlg.showModal();
-		else if (!ex && dlg.open) dlg.close();
-	});
 	import X from '@lucide/svelte/icons/x';
+	import BottomSheet from './BottomSheet.svelte';
 </script>
 
-<dialog
-	bind:this={dlg}
-	class="sheet"
-	aria-labelledby="help-title"
-	onclose={() => onclose?.()}
-	onclick={(e) => e.target === dlg && dlg.close()}
->
+<BottomSheet open={!!ex} onclose={() => onclose?.()} title={ex?.name ?? ''}>
+	{#snippet head()}
+		<button class="close" aria-label="Hilfe schließen" onclick={() => onclose?.()}><X /></button>
+	{/snippet}
 	{#if ex}
-		<div class="inner">
-			<div class="grip" aria-hidden="true"></div>
-			<header>
-				<h2 id="help-title">{ex.name}</h2>
-				<button class="close" aria-label="Hilfe schließen" onclick={() => dlg.close()}><X /></button>
-			</header>
+		<div>
 			{#if ex.help}
 				<div class="body">
 					<section>
@@ -69,25 +55,13 @@
 			{/if}
 		</div>
 	{/if}
-</dialog>
+</BottomSheet>
 
 <style>
-	.sheet {
-		margin: auto 0 0; width: 100%; max-width: 100%; max-height: min(88dvh, 760px);
-		padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--card); color: var(--ink);
-		box-shadow: 0 -8px 30px rgb(0 0 0 / .3); overflow-y: auto; overscroll-behavior: contain;
-	}
-	.sheet[open] { animation: up .22s ease-out; }
-	.sheet::backdrop { background: rgb(0 0 0 / .45); }
-	@keyframes up { from { transform: translateY(40px); opacity: .4; } }
-	@media (min-width: 700px) { .sheet { margin: auto; max-width: 560px; border-radius: 22px; } }
-	.inner { padding: 8px 20px calc(20px + env(safe-area-inset-bottom)); }
-	.grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; }
-	header { display: flex; align-items: flex-start; gap: 12px; position: sticky; top: 0; background: var(--card); padding: 4px 0 8px; }
-	header h2 { flex: 1; font-size: 26px; padding-top: 6px; }
 	.close { width: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.close :global(svg) { width: 20px; height: 20px; }
 	section { margin-top: 16px; }
+	.body > section:first-child { margin-top: 4px; }
 	h3 { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
 	p { margin: 0; }
 	ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
@@ -95,5 +69,4 @@
 	.shoulder h3 { color: var(--ink); }
 	.note { margin-top: 18px; font-size: 13px; color: var(--mute); }
 	.note.tight { margin-top: 6px; }
-	@media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
 </style>

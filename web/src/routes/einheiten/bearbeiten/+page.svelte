@@ -30,7 +30,6 @@
 	let msg = $state('');
 	let tried = $state(false);
 	let confirm = $state(false);
-	let dlg = $state();
 	let leaving = false;
 
 	const errors = $derived(form ? validate(form) : {});
@@ -39,11 +38,6 @@
 	const missing = $derived(form && catalog ? catalog.exercises.filter((e) => e.kind === 'kraft' && !form.exercises.some((x) => x.key === e.key)) : []);
 	const show = (k) => (tried || form) && errors[k];
 
-	$effect(() => {
-		if (!dlg) return;
-		if (confirm && !dlg.open) dlg.showModal();
-		else if (!confirm && dlg.open) dlg.close();
-	});
 
 	beforeNavigate(({ cancel, type }) => {
 		if (!dirty || leaving) return;
@@ -160,6 +154,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
+	import BottomSheet from '$lib/BottomSheet.svelte';
 </script>
 
 <main>
@@ -297,14 +292,11 @@
 	{/if}
 </main>
 
-<dialog bind:this={dlg} class="sheet" aria-labelledby="del-title" onclose={() => (confirm = false)} onclick={(e) => e.target === dlg && dlg.close()}>
-	<div class="inner">
-		<h2 id="del-title">Einheit löschen?</h2>
+<BottomSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" class="delsheet">
 		<p>Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen.</p>
 		<button class="danger" disabled={saving} onclick={remove}>Ja, löschen</button>
 		<button onclick={() => (confirm = false)}>Abbrechen</button>
-	</div>
-</dialog>
+</BottomSheet>
 
 <style>
 	header { display: flex; align-items: center; gap: 12px; }
@@ -366,12 +358,7 @@
 	.savebar button { min-height: 52px; font-size: 17px; }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
 	.msg { margin: 0; font-size: 14px; color: light-dark(#b42318, #ff8a7a); }
-	.sheet { margin: auto 0 0; width: 100%; max-width: 100%; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--card); color: var(--ink); box-shadow: 0 -8px 30px rgb(0 0 0 / .3); }
-	.sheet::backdrop { background: rgb(0 0 0 / .45); }
-	@media (min-width: 700px) { .sheet { margin: auto; max-width: 480px; border-radius: 22px; } }
-	.inner { padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
-	.inner h2 { font-size: 26px; }
-	.inner p { margin: 0 0 6px; }
-	.inner button { min-height: 52px; font-size: 17px; }
+	:global(.delsheet) p { margin: 0 0 6px; }
+	:global(.delsheet) button { min-height: 52px; font-size: 17px; }
 	.danger { background: light-dark(#b42318, #e5484d); border: 0; color: #fff; }
 </style>

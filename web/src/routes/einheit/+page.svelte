@@ -16,6 +16,7 @@
 	import { findRecords } from '$lib/records';
 	import { saveSummary, readSummary } from '$lib/summary';
 	import SessionSummary from '$lib/SessionSummary.svelte';
+	import BottomSheet from '$lib/BottomSheet.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -26,6 +27,8 @@
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Minus from '@lucide/svelte/icons/minus';
+	import Play from '@lucide/svelte/icons/play';
+	import Pause from '@lucide/svelte/icons/pause';
 	import { exNotes, setNote, exerciseHistory } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
@@ -36,20 +39,15 @@
 	let now = $state(Date.now());
 	let compact = $state(false);
 	let menu = $state(null); // null | 'menu' | 'end' | 'discard'
-	let menuDlg = $state();
 	let saving = $state(false);
 	let helpEx = $state(null);
 	let swapFor = $state(null);
-	let swapDlg = $state();
 	let overview = $state(false);
-	let ovDlg = $state();
 	let editSet = $state(null);
-	let editDlg = $state();
 	let toast = $state(null);
 	let openParts = $state({});
 	let notes = $state(exNotes.get());
 	let histFor = $state(null); // { key, name, note, list }
-	let histDlg = $state();
 	function openHistory(it) {
 		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
 		histFor = { key: it.key, name: it.name, note: notes[it.key] || '', list: exerciseHistory(entries, it.key) };
@@ -154,11 +152,6 @@
 		persist();
 	}
 
-	$effect(() => {
-		if (!menuDlg) return;
-		if (menu && !menuDlg.open) menuDlg.showModal();
-		else if (!menu && menuDlg.open) menuDlg.close();
-	});
 
 	// Push-Jobs dieser Einheit beginnen mit startedAt; so lassen sie sich gemeinsam stornieren.
 	const restRef = () => `${s.startedAt}|rest`;
@@ -171,11 +164,6 @@
 		return open.find((x) => x.block === it.block && x.group && x.group === it.group) || open.find((x) => items.indexOf(x) > items.indexOf(it)) || open[0] || null;
 	}
 
-	$effect(() => {
-		if (!swapDlg) return;
-		if (swapFor && !swapDlg.open) swapDlg.showModal();
-		else if (!swapFor && swapDlg.open) swapDlg.close();
-	});
 
 	/** key = Alternative oder (null) zurück zur Übung aus dem Plan. Nur ohne erfasste Sätze. */
 	function swap(it, key) {
@@ -330,21 +318,6 @@
 		persist();
 	}
 
-	$effect(() => {
-		if (!histDlg) return;
-		if (histFor && !histDlg.open) histDlg.showModal();
-		else if (!histFor && histDlg.open) histDlg.close();
-	});
-	$effect(() => {
-		if (!editDlg) return;
-		if (editSet && !editDlg.open) editDlg.showModal();
-		else if (!editSet && editDlg.open) editDlg.close();
-	});
-	$effect(() => {
-		if (!ovDlg) return;
-		if (overview && !ovDlg.open) ovDlg.showModal();
-		else if (!overview && ovDlg.open) ovDlg.close();
-	});
 	function stepEdit(field, dir) {
 		const v = Math.max(0, num(editSet[field]) + dir * STEP[field]);
 		editSet[field] = String(Math.round(v * 100) / 100);
@@ -680,10 +653,20 @@
 									</div>
 								{/if}
 							{/if}
-							<div class="timer">
-								<span class="tm">{fmt(timerLeft(timer(it), now))}</span>
-								<button class="primary go" onclick={() => toggleTimer(it)}>{timer(it).since ? 'Pause' : timerLeft(timer(it), now) < secOf(it) ? 'Weiter' : 'Start'}</button>
-								<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}><Check strokeWidth={3} /></button>
+							{@const left = timerLeft(timer(it), now)}
+							<div class="timer" data-block={it.block} class:running={!!timer(it).since}>
+								<div class="dial" role="timer" aria-label="Restzeit {fmt(left)}">
+									<svg viewBox="0 0 120 120" aria-hidden="true">
+										<circle class="track" cx="60" cy="60" r="54" />
+										<circle class="fill" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / secOf(it)) * 100)} 100" />
+									</svg>
+									<span class="tm">{fmt(left)}</span>
+									<small class="of">von {Math.round(secOf(it) / 60)} min</small>
+								</div>
+								<div class="tbtns">
+									<button class="primary go" onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
+									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}><Check strokeWidth={3} /></button>
+								</div>
 							</div>
 							<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
 								<button onclick={() => adjustDur(it, -5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
@@ -787,11 +770,8 @@
 		</div>
 	</div>
 
-	<dialog bind:this={ovDlg} class="sheet ovsheet" aria-labelledby="ov-title" onclose={() => (overview = false)} onclick={(e) => e.target === ovDlg && ovDlg.close()}>
+	<BottomSheet open={overview} onclose={() => (overview = false)} title="Übersicht" class="ovsheet">
 		{#if overview}
-			<div class="inner">
-				<div class="grip" aria-hidden="true"></div>
-				<h2 id="ov-title">Übersicht</h2>
 				<ol class="ovlist">
 					{#each steps as st, i (st.id)}
 						{@const sets = st.items.filter((x) => x.type === 'sets')}
@@ -805,15 +785,12 @@
 				</ol>
 				<button class="primary" onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
 				<button onclick={() => (overview = false)}>Schließen</button>
-			</div>
+			
 		{/if}
-	</dialog>
+	</BottomSheet>
 
-	<dialog bind:this={histDlg} class="sheet" aria-labelledby="hist-title" onclose={() => (histFor = null)} onclick={(e) => e.target === histDlg && histDlg.close()}>
+	<BottomSheet open={!!histFor} onclose={() => (histFor = null)} title={histFor?.name ?? ''}>
 		{#if histFor}
-			<div class="inner">
-				<div class="grip" aria-hidden="true"></div>
-				<h2 id="hist-title">{histFor.name}</h2>
 				<label class="notefield">Notiz zur Übung <small class="mute">(z. B. Sitz Stufe 4, Griff weit)</small>
 					<textarea rows="2" maxlength="300" bind:value={histFor.note} placeholder="Geräteeinstellung, Hinweis …"></textarea>
 				</label>
@@ -829,15 +806,12 @@
 				{/if}
 				<button class="primary" onclick={saveNote}>Notiz speichern</button>
 				<button onclick={() => (histFor = null)}>Schließen</button>
-			</div>
+			
 		{/if}
-	</dialog>
+	</BottomSheet>
 
-	<dialog bind:this={editDlg} class="sheet" aria-labelledby="edit-title" onclose={() => (editSet = null)} onclick={(e) => e.target === editDlg && editDlg.close()}>
+	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editSet ? `Satz ${editSet.i + 1} ändern` : ''}>
 		{#if editSet}
-			<div class="inner">
-				<div class="grip" aria-hidden="true"></div>
-				<h2 id="edit-title">Satz {editSet.i + 1} ändern</h2>
 				<p class="mute">{editSet.it.name}</p>
 				<div class="steppers">
 					<div class="stepper">
@@ -860,17 +834,14 @@
 				<button class="primary" onclick={saveEdit}>Speichern</button>
 				<button class="danger-out" onclick={deleteEdit}>Satz löschen</button>
 				<button onclick={() => (editSet = null)}>Abbrechen</button>
-			</div>
+			
 		{/if}
-	</dialog>
+	</BottomSheet>
 
 	<ExerciseHelp ex={helpEx} onclose={() => (helpEx = null)} />
 
-	<dialog bind:this={swapDlg} class="sheet swapsheet" aria-labelledby="swap-title" onclose={() => (swapFor = null)} onclick={(e) => e.target === swapDlg && swapDlg.close()}>
+	<BottomSheet open={!!swapFor} onclose={() => (swapFor = null)} title="Gerät besetzt?" class="swapsheet">
 		{#if swapFor}
-			<div class="inner">
-				<div class="grip" aria-hidden="true"></div>
-				<h2 id="swap-title">Gerät besetzt?</h2>
 				<p class="mute">Statt <b>{swapFor.name}</b> – gleiches Trainingsziel, anderes Gerät. Jede Übung hat ihren eigenen Verlauf.</p>
 				{#each swapOptions(swapFor) as o (o.key)}
 					{@const isBase = o.key === (swapFor.swappedFrom?.key ?? swapFor.key)}
@@ -881,25 +852,20 @@
 					</button>
 				{/each}
 				<button onclick={() => (swapFor = null)}>Abbrechen</button>
-			</div>
+			
 		{/if}
-	</dialog>
+	</BottomSheet>
 
-	<dialog bind:this={menuDlg} class="sheet ctlsheet" aria-labelledby="ctl-title" onclose={() => (menu = null)} onclick={(e) => e.target === menuDlg && menuDlg.close()}>
-		<div class="inner">
-			<div class="grip" aria-hidden="true"></div>
+	<BottomSheet open={!!menu} onclose={() => (menu = null)} title={menu === 'end' ? 'Training beenden?' : menu === 'discard' ? 'Einheit verwerfen?' : 'Training'} class="ctlsheet">
 			{#if menu === 'end'}
-				<h2 id="ctl-title">Training beenden?</h2>
 				<p>Die Zeit wird bei <b>{fmt(elapsed)}</b> angehalten. Danach kommen die Abschlussfragen.{#if done < items.length}{' '}Noch {items.length - done} {items.length - done === 1 ? 'Übung' : 'Übungen'} offen.{/if}</p>
 				<button class="primary" onclick={endTraining}>Ja, beenden</button>
 				<button onclick={() => (menu = null)}>Abbrechen</button>
 			{:else if menu === 'discard'}
-				<h2 id="ctl-title">Einheit verwerfen?</h2>
 				<p>Alle Eingaben dieser Einheit gehen verloren. Das lässt sich nicht rückgängig machen.</p>
 				<button class="danger" onclick={discard}>Ja, verwerfen</button>
 				<button onclick={() => (menu = null)}>Abbrechen</button>
 			{:else}
-				<h2 id="ctl-title">Training</h2>
 				<p class="big"><span class="num">{fmt(elapsed)}</span><span class="mute">{s.ended ? 'beendet' : s.clock.since ? 'läuft' : 'pausiert'} · {done}/{items.length} erledigt</span></p>
 				{#if s.ended}
 					<button class="primary" onclick={resumeTraining}>Zurück zum Training</button>
@@ -910,8 +876,8 @@
 				<button class="danger-out" onclick={() => (menu = 'discard')}>Einheit verwerfen</button>
 				<button onclick={() => (menu = null)}>Schließen</button>
 			{/if}
-		</div>
-	</dialog>
+		
+	</BottomSheet>
 {/if}
 
 <style>
@@ -1005,11 +971,11 @@
 	.swapbtn { font: 700 20px Inter, sans-serif; color: var(--ink); }
 	.swapped :global(svg), .last .note :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped { margin: 2px 0 0; font-size: 13px; color: var(--sup); font-weight: 600; }
-	.swapsheet .option { display: grid; justify-items: start; justify-content: stretch; text-align: left; gap: 2px; padding: 10px 14px; min-height: 64px; width: 100%; }
-	.swapsheet .option b { font-size: 16px; }
-	.swapsheet .option small { font-size: 13px; color: var(--mute); font-weight: 400; }
-	.swapsheet .lastline { color: var(--sup) !important; }
-	.swapsheet h2 { font-size: 26px; }
+	:global(.swapsheet) .option { display: grid; justify-items: start; justify-content: stretch; text-align: left; gap: 2px; padding: 10px 14px; min-height: 64px; width: 100%; }
+	:global(.swapsheet) .option b { font-size: 16px; }
+	:global(.swapsheet) .option small { font-size: 13px; color: var(--mute); font-weight: 400; }
+	:global(.swapsheet) .lastline { color: var(--sup) !important; }
+	:global(.swapsheet) h2 { font-size: 26px; }
 	.rpe { display: grid; gap: 8px; font-size: 15px; }
 	.rv { font-size: 15px; }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -1026,7 +992,7 @@
 	.last .note { color: var(--ink); font-size: 14px; font-weight: 600; }
 	.notefield { display: grid; gap: 4px; font-size: 15px; }
 	.notefield small { font-size: 13px; }
-	.inner .sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 4px 0 0; }
+	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 4px 0 0; }
 	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
 	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: 10px; }
 	.hist small { color: var(--mute); font-size: 13px; }
@@ -1052,9 +1018,19 @@
 	.set[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.it.ok .sets { margin-top: 10px; }
 
-	.timer { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; gap: 10px; align-items: center; margin-top: 12px; }
-	.tm { font: 700 40px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.go { min-height: 52px; min-width: 104px; font-size: 17px; }
+	.timer { display: grid; justify-items: center; gap: 14px; margin-top: 14px; --rc: var(--acc); }
+	.timer[data-block='cardio'] { --rc: var(--c-z2); }
+	.dial { position: relative; width: 196px; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; }
+	.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+	.dial circle { fill: none; stroke-width: 9; }
+	.dial .track { stroke: var(--soft); }
+	.dial .fill { stroke: var(--rc); stroke-linecap: round; transition: stroke-dasharray .5s linear; }
+	.timer:not(.running) .dial .fill { opacity: .6; }
+	.tm { position: relative; font: 700 52px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	.of { position: relative; font-size: 13px; color: var(--mute); margin-top: 2px; }
+	.tbtns { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 10px; width: 100%; }
+	.go { min-height: 52px; font-size: 17px; gap: 8px; }
+	.go :global(svg) { width: 20px; height: 20px; }
 	.box :global(svg), .info :global(svg) { width: 22px; height: 22px; }
 	.st :global(svg) { width: 20px; height: 20px; }
 	.box { width: 52px; height: 52px; padding: 0; font: 700 22px var(--disp); border-width: 2px; }
@@ -1094,19 +1070,9 @@
 	.save { font-size: 17px; min-height: 52px; }
 	.discard { background: transparent; color: var(--mute); }
 
-	.sheet {
-		margin: auto 0 0; width: 100%; max-width: 100%; max-height: 88dvh; padding: 0; border: 0; border-radius: 22px 22px 0 0;
-		background: var(--card); color: var(--ink); box-shadow: 0 -8px 30px rgb(0 0 0 / .3); overflow-y: auto;
-	}
-	.sheet[open] { animation: up .22s ease-out; }
-	.sheet::backdrop { background: rgb(0 0 0 / .45); }
-	@keyframes up { from { transform: translateY(40px); opacity: .4; } }
-	@media (min-width: 700px) { .sheet { margin: auto; max-width: 480px; border-radius: 22px; } }
-	.inner { padding: 8px 20px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
-	.grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 4px; }
-	.ctlsheet h2 { font-size: 26px; }
-	.ctlsheet p { margin: 0 0 6px; }
-	.ctlsheet button { min-height: 52px; font-size: 17px; }
+	:global(.ctlsheet) h2 { font-size: 26px; }
+	:global(.ctlsheet) p { margin: 0 0 6px; }
+	:global(.ctlsheet) button { min-height: 52px; font-size: 17px; }
 	.big { display: grid; }
 	.big .num { font: 700 48px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.danger { background: light-dark(#b42318, #e5484d); border: 0; color: #fff; }
@@ -1134,5 +1100,5 @@
 	.rb { flex: 1; height: 8px; background: rgba(127, 127, 127, .35); border-radius: 4px; overflow: hidden; }
 	.rb span { display: block; height: 100%; background: var(--acc); }
 	.rest button { background: transparent; color: var(--bg); border-color: currentColor; min-height: 48px; }
-	@media (prefers-reduced-motion: reduce) { .rest, .prog span, .it { transition: none; } .sheet[open] { animation: none; } }
+	@media (prefers-reduced-motion: reduce) { .rest, .prog span, .it, .dial .fill { transition: none; } }
 </style>
