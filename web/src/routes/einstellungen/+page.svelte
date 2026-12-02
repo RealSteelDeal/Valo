@@ -1,4 +1,5 @@
 <script>
+	import OkText from '$lib/OkText.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -35,7 +36,7 @@
 	const profErr = $derived(validateProfile(prof));
 	const need = $derived(Object.keys(profErr).length ? null : dailyNeed(profileValues(prof)));
 	const fmtK = (v) => Math.round(v).toLocaleString('de-AT');
-	const profText = (st) => (st === 'speichert' ? 'Speichert …' : st === 'gespeichert' ? '✓ Gespeichert' : st === 'fehler' ? 'Nicht gespeichert – kein Netz?' : '');
+	const profText = (st) => (st === 'speichert' ? 'Speichert …' : st === 'gespeichert' ? 'Gespeichert' : st === 'fehler' ? 'Nicht gespeichert – kein Netz?' : '');
 	let profFrom = $state('body');
 	function profChanged(from = 'body') {
 		profFrom = from;
@@ -276,7 +277,7 @@
 				<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
 				<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 			</div>
-			<p class="save" class:err={profState === 'fehler'} aria-live="polite">{profFrom === 'body' ? profText(profState) : ''}</p>
+			<p class="save" class:err={profState === 'fehler'} aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
 			{#if need}
 				<div class="need" role="status">
 					<div><span class="k">Grundumsatz</span><b>≈ {fmtK(need.bmr)} kcal</b><small>± {need.see} kcal je Tag</small></div>
@@ -307,7 +308,7 @@
 				<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
 				<label>HFmax (/min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
 			</div>
-			<p class="save" class:err={profState === 'fehler'} aria-live="polite">{profFrom === 'hr' ? profText(profState) : ''}</p>
+			<p class="save" class:err={profState === 'fehler'} aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
 			{#if zones}
 				<div class="need" role="status">
 					<div><span class="k">Zone 2</span><b>{zones.z2[0]}–{zones.z2[1]} /min</b><small>HFmax {zones.max} ({zones.source}){zones.rest ? ` · Ruhepuls ${zones.rest}` : ''} · nach {zones.method}</small></div>
@@ -438,7 +439,7 @@
 			<button class="add" onclick={addDay} disabled={n.plan.length >= 7}><Plus aria-hidden="true" />Trainingstag hinzufügen</button>
 		</div>
 		<p class="save" class:err={saveState === 'fehler'} aria-live="polite">
-			{saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? '✓ Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''}
+			<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''} ok={saveState === 'gespeichert'} />
 		</p>
 	</section>
 	<button class="logout" onclick={() => { pb.authStore.clear(); goto('/'); }}><LogOut aria-hidden="true" />Abmelden</button>
@@ -506,8 +507,8 @@
 	.found button { width: 100%; min-height: 48px; text-align: left; }
 	.pgrid label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); align-content: start; }
 	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
-	[aria-invalid='true'] { border-color: light-dark(#b42318, #ff8a7a); border-width: 2px; }
-	.perr { color: light-dark(#b42318, #ff8a7a); font-size: 12px; }
+	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
+	.perr { color: var(--destructive); font-size: 12px; }
 	.profile .save { margin: 0; min-height: 0; }
 	.need { display: grid; gap: 10px; background: var(--soft); border-radius: 12px; padding: 10px 12px; }
 	.need div { display: grid; }
@@ -517,6 +518,6 @@
 	details summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 	.save { min-height: 22px; margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
-	.save.err { color: light-dark(#b42318, #ff8a7a); }
+	.save.err { color: var(--destructive); }
 	@media (prefers-reduced-motion: reduce) { .toggle input, .toggle input::after { transition: none; } }
 </style>

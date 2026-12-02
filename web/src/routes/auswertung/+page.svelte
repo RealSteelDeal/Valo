@@ -1,4 +1,6 @@
 <script>
+	import OkText from '$lib/OkText.svelte';
+	import Check from '@lucide/svelte/icons/check';
 	import { onMount } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -27,7 +29,7 @@
 		if (!(kg >= 30 && kg <= 250)) { kgMsg = 'Bitte ein Gewicht zwischen 30 und 250 kg.'; return; }
 		weights = logWeight(kg);
 		newKg = '';
-		kgMsg = '✓ Eingetragen';
+		kgMsg = 'Eingetragen';
 		saveProfile({ ...readProfile(), weight_kg: String(kg) }).catch(() => {}); // Kalorien rechnen mit dem neuesten Gewicht
 	}
 	let exKey = $state('bp');
@@ -175,7 +177,7 @@
 						</div>
 						<div class="kpi">
 							<span class="k"><Sparkles aria-hidden="true" />Ausdauertag</span>
-							<span class="v">{now.bonus ? '✓' : '–'}</span>
+							<span class="v">{#if now.bonus}<Check class="yes" aria-label="erledigt" />{:else}–{/if}</span>
 							<span class="mute">Bonus, nicht im Soll</span>
 						</div>
 					</div>
@@ -226,7 +228,7 @@
 									<tr class:pending={k.pending}>
 										<td>{k.week}</td>
 										<td>{k.kraft}/{k.kraftSoll}</td>
-										<td>{k.bonus ? '✓' : '–'}</td>
+										<td>{#if k.bonus}<Check class="yes" aria-label="ja" />{:else}–{/if}</td>
 										<td>{fmtNum(k.zone2, 0)}/{k.soll}</td>
 										<td>{fmtNum(k.warm, 0)}</td>
 										<td>{fmtNum(k.total, 0)}</td>
@@ -301,7 +303,7 @@
 						<label>Heute (kg) <input inputmode="decimal" bind:value={newKg} placeholder={weights.length ? String(weights.at(-1).kg).replace('.', ',') : 'z. B. 88,5'} aria-label="Gewicht heute in kg" /></label>
 						<button class="primary">Eintragen</button>
 					</form>
-					{#if kgMsg}<p class="mute" role="status">{kgMsg}</p>{/if}
+					{#if kgMsg}<p class="mute" role="status"><OkText text={kgMsg} ok={kgMsg === 'Eingetragen'} /></p>{/if}
 				</section>
 				{#if weights.length > 1}
 					<section>
@@ -375,7 +377,10 @@
 	.tabs button { border: 0; background: transparent; padding: 0 2px; font-size: 14px; }
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.status { margin: 10px 0 0; }
-	.pend-note::before { content: '○ '; }
+	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
+	.pend-note::before { margin-right: 6px; }
+	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
+	:global(.yes) { width: 18px; height: 18px; color: var(--success); vertical-align: -3px; }
 	section { margin-top: 20px; }
 	h2 .sub, h3 .sub { font: 500 14px Inter, sans-serif; color: var(--mute); }
 	h3 { font-size: 17px; margin: 0 0 10px; }
@@ -414,7 +419,6 @@
 	table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 	th { text-align: left; font-weight: 600; color: var(--mute); font-size: 13px; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
 	td { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
-	tr.pending td:first-child::after { content: ' ○'; color: var(--mute); }
 	.empty { margin-top: 24px; }
 	.export { display: grid; gap: 10px; margin-top: 20px; }
 	.export p { margin: 0; }

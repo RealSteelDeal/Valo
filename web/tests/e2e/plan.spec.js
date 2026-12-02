@@ -19,7 +19,7 @@ test('Plan anpassen: Sätze/Wdh ändern, Übung entfernen, gilt in der nächsten
 	await page.getByRole('button', { name: 'Hyperextension entfernen' }).click();
 	await page.getByLabel('Zone-2-Minuten Woche 1–2').fill('30');
 	await page.getByRole('button', { name: 'Plan speichern' }).click();
-	await expect(page.getByText('✓ Gespeichert')).toBeVisible();
+	await expect(page.getByText('Gespeichert – gilt')).toBeVisible();
 	await expect(page.getByText('Eigener Plan (angepasst).')).toBeVisible();
 	expect(db.templates).toHaveLength(1);
 	const own = db.templates[0];
@@ -41,7 +41,7 @@ test('Plan anpassen: Sätze/Wdh ändern, Übung entfernen, gilt in der nächsten
 
 	await page.goto('/plan');
 	await page.getByRole('button', { name: 'Auf Standardplan zurücksetzen' }).click();
-	await expect(page.getByText('✓ Zurückgesetzt')).toBeVisible();
+	await expect(page.getByText('Zurückgesetzt')).toBeVisible();
 	expect(db.templates).toHaveLength(0);
 });
 

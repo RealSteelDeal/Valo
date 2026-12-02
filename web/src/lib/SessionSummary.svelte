@@ -14,6 +14,9 @@
 	onMount(() => onOutbox((items) => (outbox = items)));
 	import Check from '@lucide/svelte/icons/check';
 	import Trophy from '@lucide/svelte/icons/trophy';
+	import CloudCheck from '@lucide/svelte/icons/cloud-check';
+	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 </script>
 
 {#if sum}
@@ -21,7 +24,7 @@
 		<div class="check" aria-hidden="true"><Check strokeWidth={3} /></div>
 		<h1>Einheit gespeichert</h1>
 		<p class="mute sub">{sum.name} · {date}</p>
-		<p class="up" class:wait={waiting} role="status">{waiting ? '○ Wird hochgeladen, sobald Netz da ist' : '✓ Hochgeladen'}</p>
+		<p class="up" class:wait={waiting} role="status">{#if waiting}<CloudUpload aria-hidden="true" />Wird hochgeladen, sobald Netz da ist{:else}<CloudCheck aria-hidden="true" />Hochgeladen{/if}</p>
 
 		<section class="tiles" aria-label="Kennzahlen">
 			<div><span class="k">Dauer</span><b>{sum.duration_min}<small>&nbsp;min</small></b></div>
@@ -43,7 +46,7 @@
 		{/if}
 		{#if firsts.length}
 			<section class="card recs first">
-				<h2>Zum ersten Mal</h2>
+				<h2><Sparkles class="ti" aria-hidden="true" />Zum ersten Mal</h2>
 				<ul>
 					{#each firsts as r (r.key)}
 						<li><b>{r.name}</b><span>{recordText(r)}</span></li>
@@ -63,7 +66,8 @@
 	.check :global(svg) { width: 38px; height: 38px; }
 	:global(.ti) { width: 22px; height: 22px; color: var(--acc); vertical-align: -3px; margin-right: 6px; }
 	.sub { margin: -6px 0 0; font-size: 15px; }
-	.up { margin: 0; font-size: 14px; font-weight: 600; color: light-dark(#1f7a6e, #5cc8b8); }
+	.up { margin: 0; font-size: 14px; font-weight: 600; color: var(--success); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+	.up :global(svg) { width: 18px; height: 18px; }
 	.up.wait { color: var(--sup); }
 	.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-top: 8px; }
 	.tiles div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; display: grid; gap: 4px; }
@@ -75,7 +79,8 @@
 	.recs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.recs li { display: grid; }
 	.recs li span { font-size: 14px; color: var(--mute); }
-	.first h2 { font-size: 18px; color: var(--mute); }
+	.first h2 { font-size: 18px; }
+	.first :global(.ti) { width: 18px; height: 18px; color: var(--mute); }
 	.go { width: 100%; min-height: 52px; font-size: 17px; }
 	.go.primary { margin-top: 8px; }
 </style>

@@ -78,7 +78,7 @@ test('Trainingsplan: Standard, ändern, hinzufügen, entfernen – wird am Konto
 	await page.getByRole('button', { name: 'Trainingstag hinzufügen' }).click();
 	await page.getByRole('button', { name: 'Freitag entfernen' }).click();
 	await page.getByRole('switch', { name: /Wochenrückblick/ }).uncheck();
-	await expect(page.getByText('✓ Gespeichert')).toBeVisible();
+	await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
 	await expect.poll(() => db.user.notify?.plan).toEqual([
 		{ day: 1, time: '17:30', kind: 'kraft' },
 		{ day: 2, time: '16:00', kind: 'kraft' },

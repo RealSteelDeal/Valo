@@ -259,7 +259,7 @@ test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben war
 	await bp.getByRole('button', { name: /Steigerung für Beinpresse übernehmen/ }).click();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62.5');
 	await expect(page.locator('[aria-label="Wiederholungen Beinpresse"]')).toHaveValue('12');
-	await expect(bp.locator('.prog-hint')).toContainText('✓ übernommen');
+	await expect(bp.locator('.prog-hint')).toContainText('übernommen');
 	await page.reload();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62.5');
 });
