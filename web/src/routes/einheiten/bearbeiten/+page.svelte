@@ -157,11 +157,14 @@
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		load();
 	});
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import X from '@lucide/svelte/icons/x';
+	import Plus from '@lucide/svelte/icons/plus';
 </script>
 
 <main>
 	<header>
-		<a class="back" href="/einheiten/" aria-label="Zurück zur Liste">‹</a>
+		<a class="back" href="/einheiten/" aria-label="Zurück zur Liste"><ChevronLeft /></a>
 		<div>
 			<h1>Einheit bearbeiten</h1>
 			{#if form}<p class="mute sub">{form.tplName}{mode === 'pending' ? ' · noch nicht hochgeladen' : ''}</p>{/if}
@@ -218,10 +221,10 @@
 							<input inputmode="decimal" bind:value={s.kg} aria-label="Gewicht {ex.name} Satz {j + 1}" aria-invalid={!!show(`kg.${i}.${j}`)} />
 							<span class="unit">kg ×</span>
 							<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} Satz {j + 1}" aria-invalid={!!show(`reps.${i}.${j}`)} />
-							<button class="rm" aria-label="Satz {j + 1} {ex.name} löschen" onclick={() => removeSet(i, j)}>✕</button>
+							<button class="rm" aria-label="Satz {j + 1} {ex.name} löschen" onclick={() => removeSet(i, j)}><X /></button>
 						</div>
 					{/each}
-					<button class="add" onclick={() => addSet(ex)}>+ Satz</button>
+					<button class="add" onclick={() => addSet(ex)}><Plus aria-hidden="true" />Satz</button>
 				</section>
 			{/each}
 			{#if missing.length}
@@ -242,7 +245,7 @@
 						<button role="radio" aria-checked={c.phase === 'aufwaermen'} aria-pressed={c.phase === 'aufwaermen'} onclick={() => (c.phase = 'aufwaermen')}>Aufwärmen</button>
 						<button role="radio" aria-checked={c.phase === 'ausdauer'} aria-pressed={c.phase === 'ausdauer'} onclick={() => (c.phase = 'ausdauer')}>Zone 2</button>
 					</div>
-					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => form.cardio.splice(i, 1)}>✕</button>
+					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => form.cardio.splice(i, 1)}><X /></button>
 					<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}">
 						{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
 					</select>
@@ -256,7 +259,7 @@
 			{:else}
 				<p class="mute none">Kein Ausdauer-Eintrag.</p>
 			{/each}
-			<button class="add" onclick={addCardio}>+ Ausdauer-Eintrag</button>
+			<button class="add" onclick={addCardio}><Plus aria-hidden="true" />Ausdauer-Eintrag</button>
 		</section>
 
 		{#if hrInfo}
@@ -307,7 +310,6 @@
 	header { display: flex; align-items: center; gap: 12px; }
 	header h1 { font-size: 30px; }
 	.sub { margin: 2px 0 0; }
-	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	.errbox { margin-top: 20px; }
 	.grid { display: grid; gap: 14px; margin-top: 18px; }
 	label, .field { display: grid; gap: 6px; font-size: 15px; }
@@ -334,7 +336,9 @@
 	.no { font-size: 14px; color: var(--mute); }
 	.unit { font-size: 14px; color: var(--mute); }
 	.rm { width: 44px; padding: 0; background: transparent; color: var(--mute); }
-	.add { background: transparent; border-style: dashed; }
+	.rm :global(svg) { width: 20px; height: 20px; }
+	.add { background: transparent; border-style: dashed; gap: 6px; }
+	.add :global(svg) { width: 18px; height: 18px; }
 	.addex { margin-top: 12px; }
 	.addex select { width: 100%; }
 	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }

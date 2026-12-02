@@ -12,11 +12,13 @@
 	const date = sum ? new Date(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
 	onMount(() => onOutbox((items) => (outbox = items)));
+	import Check from '@lucide/svelte/icons/check';
+	import Trophy from '@lucide/svelte/icons/trophy';
 </script>
 
 {#if sum}
 	<main class="done">
-		<div class="check" aria-hidden="true">✓</div>
+		<div class="check" aria-hidden="true"><Check strokeWidth={3} /></div>
 		<h1>Einheit gespeichert</h1>
 		<p class="mute sub">{sum.name} · {date}</p>
 		<p class="up" class:wait={waiting} role="status">{waiting ? '○ Wird hochgeladen, sobald Netz da ist' : '✓ Hochgeladen'}</p>
@@ -31,7 +33,7 @@
 
 		{#if records.length}
 			<section class="card recs">
-				<h2>🏆 Neue Bestwerte</h2>
+				<h2><Trophy class="ti" aria-hidden="true" />Neue Bestwerte</h2>
 				<ul>
 					{#each records as r (r.key)}
 						<li><b>{r.name}</b><span>{recordText(r)}</span></li>
@@ -57,7 +59,9 @@
 
 <style>
 	.done { text-align: center; display: grid; gap: 12px; padding-top: 32px; }
-	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: #fff; background: #1f7a6e; }
+	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: #fff; background: var(--success); box-shadow: 0 0 0 8px color-mix(in oklch, var(--success) 20%, transparent); }
+	.check :global(svg) { width: 38px; height: 38px; }
+	:global(.ti) { width: 22px; height: 22px; color: var(--acc); vertical-align: -3px; margin-right: 6px; }
 	.sub { margin: -6px 0 0; font-size: 15px; }
 	.up { margin: 0; font-size: 14px; font-weight: 600; color: light-dark(#1f7a6e, #5cc8b8); }
 	.up.wait { color: var(--sup); }

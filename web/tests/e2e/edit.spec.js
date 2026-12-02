@@ -43,7 +43,7 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 
 	await page.getByLabel('Gewicht Beinpresse Satz 2').fill('62,5');
 	await page.getByRole('button', { name: 'Satz 1 Latzug, enger neutraler Griff löschen' }).click();
-	await page.locator('section', { has: page.getByRole('heading', { name: 'Beinpresse' }) }).getByRole('button', { name: '+ Satz' }).click();
+	await page.locator('section', { has: page.getByRole('heading', { name: 'Beinpresse' }) }).getByRole('button', { name: 'Satz', exact: true }).click();
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 3')).toHaveValue('62,5');
 	await page.getByLabel('Wiederholungen Beinpresse Satz 3').fill('12');
 	await page.getByLabel('Minuten Eintrag 2').fill('30');
@@ -114,7 +114,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await expect(page.getByText('1 Einheit wartet auf Upload')).toBeVisible();
 
 	await page.goto('/einheiten');
-	await expect(page.getByText('○ noch nicht hochgeladen')).toBeVisible();
+	await expect(page.locator('.list').getByText('noch nicht hochgeladen')).toBeVisible();
 	await page.locator('a[href*="pending="]').click();
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('13');

@@ -15,6 +15,7 @@
 	import { readNotify } from '$lib/notify';
 	import { weekStreak } from '$lib/records';
 	import { Button } from '$lib/components/ui/button';
+	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Progress } from '$lib/components/ui/progress';
@@ -190,11 +191,10 @@
 			{/if}
 			{#each planTemplates(catalog.templates) as t (t.id)}
 				{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
-				{@const Icon = t.kind === 'kraft' ? Dumbbell : HeartPulse}
 				<Card.Root class="tpl mt-3 gap-3 py-4 {todayPlan === t.kind ? 'planned ring-2 ring-primary' : ''}">
 					<Card.Content class="grid gap-3 px-4">
 						<div class="tpl-head">
-							<span class="ico" data-kind={t.kind} aria-hidden="true"><Icon /></span>
+							<KindIcon kind={t.kind} />
 							<div class="grid gap-1">
 								<h3>{t.name}</h3>
 								<span class="meta"><Clock class="size-3.5" />{r.totalMin} min{#if todayPlan === t.kind}<Badge class="badge ml-1 h-5 px-2 text-[11px] uppercase tracking-wide">Heute geplant</Badge>{/if}</span>
@@ -215,10 +215,9 @@
 			{#if recent.length}
 				<ul class="recent">
 					{#each recent as s (s.id)}
-						{@const Icon = s.kind === 'kraft' ? Dumbbell : HeartPulse}
-						<li>
+							<li>
 							<a href="/einheiten/bearbeiten?id={encodeURIComponent(s.id)}" aria-label="Einheit vom {fmtDate(s.started)} bearbeiten">
-								<span class="ico sm" data-kind={s.kind} aria-hidden="true"><Icon /></span>
+								<KindIcon kind={s.kind} size="sm" />
 								<span class="txt">
 									<b>{fmtDate(s.started)}</b>
 									<span>{[s.kind === 'kraft' ? 'Kraft' : 'Ausdauer', `${s.duration_min} min`, ...summaryParts({ kind: s.kind, sets: recentStats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: recentStats[s.id]?.zone2, kcal: recentStats[s.id] && kcalOf(s, recentStats[s.id]) })].join(' · ')}</span>
@@ -267,11 +266,6 @@
 	section { margin-top: 26px; }
 	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
-	.ico { width: 48px; height: 48px; flex: none; border-radius: 14px; display: grid; place-items: center; background: color-mix(in oklch, var(--acc) 16%, transparent); color: var(--acc); }
-	.ico[data-kind='ausdauer'] { background: color-mix(in oklch, var(--c-z2) 18%, transparent); color: var(--c-z2); }
-	.ico :global(svg) { width: 24px; height: 24px; }
-	.ico.sm { width: 40px; height: 40px; border-radius: 12px; }
-	.ico.sm :global(svg) { width: 20px; height: 20px; }
 	.tpl h3 { margin: 0; font: 700 24px/1.05 var(--disp); }
 	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
 	.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }

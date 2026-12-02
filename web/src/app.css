@@ -129,5 +129,7 @@
 	textarea { padding: 8px 10px; width: 100%; }
 	:focus-visible { outline: 3px solid var(--sup); outline-offset: 2px; }
 	.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
+	.back svg { width: 24px; height: 24px; }
 	[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 }

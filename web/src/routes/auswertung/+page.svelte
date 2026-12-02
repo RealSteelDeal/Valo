@@ -103,6 +103,17 @@
 		bodyLog.sync();
 		return () => { offPhase(); offOutbox(); offBody(); };
 	});
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import Sigma from '@lucide/svelte/icons/sigma';
+	import Gauge from '@lucide/svelte/icons/gauge';
+	import Flame from '@lucide/svelte/icons/flame';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import Scale from '@lucide/svelte/icons/scale';
+	import TrendingUp from '@lucide/svelte/icons/trending-up';
+	import Download from '@lucide/svelte/icons/download';
+	import Play from '@lucide/svelte/icons/play';
+	import ChartColumn from '@lucide/svelte/icons/chart-column';
 </script>
 
 <main>
@@ -133,27 +144,27 @@
 					<h2>Diese Woche <span class="sub">KW {now.week}</span></h2>
 					<div class="kpis">
 						<div class="kpi">
-							<span class="k">Krafttage</span>
+							<span class="k"><Dumbbell aria-hidden="true" />Krafttage</span>
 							<span class="v">{now.kraft}<small>{' / '}{now.kraftSoll}</small></span>
 							<span class="dots" aria-hidden="true">{#each Array(Math.max(now.kraftSoll, now.kraft)) as _, i}<i class:on={i < now.kraft}></i>{/each}</span>
 						</div>
 						<div class="kpi">
-							<span class="k">Zone 2</span>
+							<span class="k"><HeartPulse aria-hidden="true" />Zone 2</span>
 							<span class="v">{fmtNum(now.zone2, 0)}<small>{' / '}{now.soll} min</small></span>
 							<span class="mute">Aufwärmen {fmtNum(now.warm, 0)} min</span>
 						</div>
 						<div class="kpi">
-							<span class="k">Summe</span>
+							<span class="k"><Sigma aria-hidden="true" />Summe</span>
 							<span class="v">{fmtNum(now.total, 0)}<small>{' min'}</small></span>
 							<span class="mute">WHO-Richtwert {WHO_MINUTES} min</span>
 						</div>
 						<div class="kpi">
-							<span class="k">Trainingslast</span>
+							<span class="k"><Gauge aria-hidden="true" />Trainingslast</span>
 							<span class="v">{now.load ? fmtNum(now.load, 0) : '–'}</span>
 							<span class="mute">{now.rated ? `Ø Anstrengung ${fmtNum(now.rpeAvg)} × Minuten` : 'Anstrengung im Abschluss angeben'}</span>
 						</div>
 						<div class="kpi">
-							<span class="k">Aktive kcal</span>
+							<span class="k"><Flame aria-hidden="true" />Aktive kcal</span>
 							{#if weekEnergy}
 								<span class="v">{weekEnergy.active ? `≈ ${fmtNum(weekEnergy.active, 0)}` : '–'}</span>
 								<span class="mute">{weekEnergy.active ? `Bereich ${fmtNum(weekEnergy.low, 0)}–${fmtNum(weekEnergy.high, 0)}` : 'noch kein Training'}</span>
@@ -163,7 +174,7 @@
 							{/if}
 						</div>
 						<div class="kpi">
-							<span class="k">Ausdauertag</span>
+							<span class="k"><Sparkles aria-hidden="true" />Ausdauertag</span>
 							<span class="v">{now.bonus ? '✓' : '–'}</span>
 							<span class="mute">Bonus, nicht im Soll</span>
 						</div>
@@ -172,9 +183,10 @@
 
 				{#if !entries.length}
 					<section class="card empty">
+						<span class="eico" aria-hidden="true"><ChartColumn /></span>
 						<h3>Noch keine Einheit</h3>
 						<p class="mute">Nach deinem ersten Training siehst du hier Wochenziele, Ausdauer-Minuten, Trainingslast und den Verlauf pro Übung.</p>
-						<a class="btn primary" href="/">Training starten</a>
+						<a class="btn primary" href="/"><Play aria-hidden="true" />Training starten</a>
 					</section>
 				{:else}
 				<section>
@@ -275,12 +287,12 @@
 					<h2>Körpergewicht</h2>
 					<div class="kpis">
 						<div class="kpi">
-							<span class="k">Zuletzt</span>
+							<span class="k"><Scale aria-hidden="true" />Zuletzt</span>
 							<span class="v">{weights.length ? kgFmt(weights.at(-1).kg) : '–'}</span>
 							<span class="mute">{weights.length ? new Date(weights.at(-1).date).toLocaleDateString('de-AT') : 'noch kein Eintrag'}</span>
 						</div>
 						<div class="kpi">
-							<span class="k">Veränderung</span>
+							<span class="k"><TrendingUp aria-hidden="true" />Veränderung</span>
 							<span class="v">{wTrend ? `${wTrend.diff > 0 ? '+' : ''}${kgFmt(wTrend.diff)}` : '–'}</span>
 							<span class="mute">{wTrend ? `seit ${new Date(wTrend.from.date).toLocaleDateString('de-AT')}` : 'ab dem 2. Eintrag'}</span>
 						</div>
@@ -346,7 +358,7 @@
 					<p>Alle Einheiten in einer Datei: eine Zeile pro Satz, Ausdauer- und Aufwärm-Eintrag, mit Datum und Einheit in jeder Zeile. Format für Excel: Semikolon und Dezimalkomma.</p>
 					<p class="mute">{entries.length} {entries.length === 1 ? 'Einheit' : 'Einheiten'} · {csvRows} {csvRows === 1 ? 'Zeile' : 'Zeilen'}{#if entries.length}{' · '}{fmtDate(new Date(entries[0].started))} bis {fmtDate(new Date(entries[entries.length - 1].started))}{/if}</p>
 					{#if pendingCount}<p class="mute">Noch nicht hochgeladene Einheiten sind enthalten und in der Spalte „Status“ markiert.</p>{/if}
-					<button class="primary" disabled={!csvRows} onclick={download}>CSV herunterladen</button>
+					<button class="primary" disabled={!csvRows} onclick={download}><Download aria-hidden="true" />CSV herunterladen</button>
 				</section>
 			{/if}
 		</div>
@@ -368,9 +380,14 @@
 	h2 .sub, h3 .sub { font: 500 14px Inter, sans-serif; color: var(--mute); }
 	h3 { font-size: 17px; margin: 0 0 10px; }
 	.now h2 { font-size: 24px; }
-	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 12px; }
-	.kpi { display: grid; gap: 2px; align-content: start; }
-	.k { font-size: 13px; color: var(--mute); }
+	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+	.kpi { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+	.k { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+	.k :global(svg) { width: 14px; height: 14px; flex: none; }
+	.eico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in oklch, var(--acc) 16%, transparent); color: var(--acc); }
+	.eico :global(svg) { width: 26px; height: 26px; }
+	.export button, .empty .btn { gap: 8px; }
+	.export button :global(svg), .empty .btn :global(svg) { width: 20px; height: 20px; }
 	.v { font: 700 30px/1.1 var(--disp); }
 	.v small { font: 500 15px Inter, sans-serif; color: var(--mute); }
 	.kpi .mute { font-size: 13px; }
@@ -386,7 +403,7 @@
 	.seg button { border: 0; background: transparent; }
 	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-	.facts div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; display: grid; }
+	.facts div { background: var(--soft); border: 0; border-radius: 12px; padding: 8px 10px; display: grid; }
 	.facts b { font-size: 17px; }
 	details { margin-top: 16px; }
 	summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; list-style: none; }

@@ -221,6 +221,18 @@
 		const unPhase = onPhaseLog((log) => (phaseLog = log));
 		return () => { un(); unPhase(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
+	import CalendarRange from '@lucide/svelte/icons/calendar-range';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import User from '@lucide/svelte/icons/user';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import Heart from '@lucide/svelte/icons/heart';
+	import Bell from '@lucide/svelte/icons/bell';
+	import BellRing from '@lucide/svelte/icons/bell-ring';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import X from '@lucide/svelte/icons/x';
+	import LogOut from '@lucide/svelte/icons/log-out';
+	import Plus from '@lucide/svelte/icons/plus';
 </script>
 
 <main>
@@ -230,7 +242,7 @@
 
 	{#if kraftTpl}
 		<section>
-			<h2 class="sec">Trainingsphase</h2>
+			<h2 class="sec"><CalendarRange aria-hidden="true" />Trainingsphase</h2>
 			<p class="mute intro">Gilt ab dem Montag dieser Woche, auf allen Geräten. Vergangene Wochen behalten ihr Soll.</p>
 			<div class="seg" role="radiogroup" aria-label="Trainingsphase">
 				{#each kraftTpl.phases as p (p.key)}
@@ -243,12 +255,12 @@
 	{/if}
 
 	<section>
-		<h2 class="sec">Plan</h2>
-		<a class="btn planlink" href="/plan"><span><b>Übungen und Sätze anpassen</b><small>Übungen tauschen oder ergänzen, Sätze, Wiederholungen, Pausen, Phasen</small></span><span aria-hidden="true">›</span></a>
+		<h2 class="sec"><ListChecks aria-hidden="true" />Plan</h2>
+		<a class="btn planlink" href="/plan"><span><b>Übungen und Sätze anpassen</b><small>Übungen tauschen oder ergänzen, Sätze, Wiederholungen, Pausen, Phasen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 	</section>
 
 	<section>
-		<h2 class="sec">Körperprofil</h2>
+		<h2 class="sec"><User aria-hidden="true" />Körperprofil</h2>
 		<p class="mute intro">Für Grundumsatz und Kalorien. Bleibt an deinem Konto, alle Geräte rechnen gleich.</p>
 		<div class="card profile">
 			<div class="field">
@@ -288,7 +300,7 @@
 
 
 	<section>
-		<h2 class="sec">Puls</h2>
+		<h2 class="sec"><HeartPulse aria-hidden="true" />Puls</h2>
 		<p class="mute intro">Für Zone 2 in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest.</p>
 		<div class="card profile">
 			<div class="pgrid two">
@@ -342,7 +354,7 @@
 
 	{#if healthOk}
 		<section>
-			<h2 class="sec">Apple Health</h2>
+			<h2 class="sec"><Heart aria-hidden="true" />Apple Health</h2>
 			<div class="card device">
 				{#if healthOn}
 					<p class="on"><span class="dot" aria-hidden="true"></span>Verbunden</p>
@@ -362,7 +374,7 @@
 	{/if}
 
 	<section>
-		<h2 class="sec">Benachrichtigungen auf diesem Gerät</h2>
+		<h2 class="sec"><Bell aria-hidden="true" />Benachrichtigungen auf diesem Gerät</h2>
 		<div class="card device">
 			{#if support === 'install'}
 				<p><b>Erst installieren.</b> Auf dem iPhone kommen Benachrichtigungen nur bei der installierten App an:</p>
@@ -392,7 +404,7 @@
 	</section>
 
 	<section>
-		<h2 class="sec">Was soll sich melden?</h2>
+		<h2 class="sec"><BellRing aria-hidden="true" />Was soll sich melden?</h2>
 		<div class="card list">
 			{#each TOGGLES as [key, label, hint] (key)}
 				<label class="toggle">
@@ -404,7 +416,7 @@
 	</section>
 
 	<section>
-		<h2 class="sec">Trainingsplan</h2>
+		<h2 class="sec"><CalendarDays aria-hidden="true" />Trainingsplan</h2>
 		<p class="mute intro">An diesen Tagen erinnert dich die App zur angegebenen Uhrzeit, falls noch keine Einheit erfasst ist.</p>
 		<div class="card list">
 			{#each n.plan as d, i (i)}
@@ -413,7 +425,7 @@
 						{#each [1, 2, 3, 4, 5, 6, 0] as w (w)}<option value={w}>{WEEKDAYS[w]}</option>{/each}
 					</select>
 					<input type="time" aria-label="Uhrzeit {i + 1}" bind:value={d.time} onchange={resort} required />
-					<button class="rm" aria-label="{WEEKDAYS[d.day]} entfernen" onclick={() => removeDay(i)}>✕</button>
+					<button class="rm" aria-label="{WEEKDAYS[d.day]} entfernen" onclick={() => removeDay(i)}><X /></button>
 					<div class="kind" role="radiogroup" aria-label="Art {i + 1}">
 						{#each Object.entries(KINDS) as [k, l] (k)}
 							<button role="radio" aria-checked={d.kind === k} aria-pressed={d.kind === k} onclick={() => { d.kind = k; changed(); }}>{l}</button>
@@ -423,13 +435,13 @@
 			{:else}
 				<p class="mute empty">Keine Trainingstage geplant – keine Erinnerungen.</p>
 			{/each}
-			<button class="add" onclick={addDay} disabled={n.plan.length >= 7}>+ Trainingstag hinzufügen</button>
+			<button class="add" onclick={addDay} disabled={n.plan.length >= 7}><Plus aria-hidden="true" />Trainingstag hinzufügen</button>
 		</div>
 		<p class="save" class:err={saveState === 'fehler'} aria-live="polite">
 			{saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? '✓ Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''}
 		</p>
 	</section>
-	<button class="logout" onclick={() => { pb.authStore.clear(); goto('/'); }}>Abmelden</button>
+	<button class="logout" onclick={() => { pb.authStore.clear(); goto('/'); }}><LogOut aria-hidden="true" />Abmelden</button>
 </main>
 
 <style>
@@ -445,12 +457,16 @@
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	section { margin-top: 24px; }
-	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
+	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+	.sec :global(svg) { width: 15px; height: 15px; color: var(--acc); }
+	.planlink :global(.chev), .rm :global(svg) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.add, .logout { gap: 6px; }
+	.add :global(svg), .logout :global(svg) { width: 18px; height: 18px; }
 	.device { display: grid; gap: 10px; }
 	.device p, .device ol { margin: 0; }
 	.device ol { padding-left: 22px; display: grid; gap: 4px; }
 	.on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-	.dot { width: 10px; height: 10px; border-radius: 50%; background: #2f9e8f; }
+	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; min-height: 52px; font-size: 17px; }
 	.msg { font-size: 14px; color: var(--mute); }
@@ -464,7 +480,7 @@
 		background: var(--line); border: 0; position: relative; cursor: pointer; transition: background .2s;
 	}
 	.toggle input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .2s; }
-	.toggle input:checked { background: #1f7a6e; }
+	.toggle input:checked { background: var(--acc); }
 	.toggle input:checked::after { transform: translateX(20px); }
 	.intro { margin: 0 0 8px; }
 	.plan-row { display: grid; grid-template-columns: minmax(0, 1fr) 128px 44px; gap: 8px; padding: 12px 0; align-items: center; }
