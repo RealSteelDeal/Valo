@@ -28,7 +28,7 @@
 				started: new Date(s.started.replace(' ', 'T')),
 				name: tplName(s),
 				duration: s.duration_min,
-				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2, kcal: stats[s.id] && kcalOf(s.kind, s.duration_min, stats[s.id].cardio) }),
+				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2, kcal: stats[s.id] && kcalOf(s.kind, s.duration_min, stats[s.id].cardio) }),
 				rpe: s.rpe,
 				shoulder: s.shoulder,
 				hr: s.hr_avg,
@@ -118,19 +118,19 @@
 
 <style>
 	header { display: flex; align-items: center; gap: 12px; }
-	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklch, var(--success) 14%, var(--card)); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--success) 14%, var(--card)); font-weight: 600; display: flex; gap: 8px; align-items: center; }
 	.notice :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success); }
 	section { margin-top: 22px; }
 	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
-	.list a { display: flex; gap: 12px; align-items: center; padding: 12px 14px; min-height: 64px; color: var(--ink); text-decoration: none; }
+	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 12px 14px; min-height: 64px; color: var(--ink); text-decoration: none; }
 	.list a:active { background: var(--soft); }
 	.what { flex: 1; display: grid; line-height: 1.35; }
-	.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+	.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; }
 	.what small { font-size: 13px; color: var(--mute); }
-	.what b { font-size: 16px; }
-	.when { white-space: nowrap; }
+	.what b { font-size: 16px; overflow-wrap: anywhere; }
+	.when { white-space: nowrap; flex: none; }
 	.what :global(.hi) { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: currentColor; }
 	.list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 </style>

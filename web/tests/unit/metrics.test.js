@@ -22,6 +22,9 @@ test('Kurzzeile: Sätze x/y nur mit Plan, Zone 2 nur wenn vorhanden', () => {
 	assert.deepEqual(summaryParts({ kind: 'kraft', sets: 14, setsPlanned: 14, zone2: 28 }), ['Sätze 14/14', 'Zone 2 28 min']);
 	assert.deepEqual(summaryParts({ kind: 'kraft', sets: 12, setsPlanned: 0, zone2: 0 }), ['Sätze 12']);
 	assert.deepEqual(summaryParts({ kind: 'ausdauer', sets: 0, zone2: 45 }), ['Zone 2 45 min']);
+	// noch nicht geladen / offline: Strich statt 0
+	assert.deepEqual(summaryParts({ kind: 'kraft', sets: undefined, setsPlanned: 24 }), ['Sätze –/24']);
+	assert.deepEqual(summaryParts({ kind: 'ausdauer', sets: undefined, zone2: 30 }), ['Zone 2 30 min']);
 	const cardio = [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 30 }];
 	assert.deepEqual(pendingStats({ sets: [{}, {}], cardio }), { sets: 2, cardio, zone2: 30 });
 	assert.deepEqual(summaryParts({ kind: 'kraft', sets: 14, setsPlanned: 14, zone2: 28, kcal: 412.6 }), ['Sätze 14/14', 'Zone 2 28 min', '≈ 413 kcal aktiv']);

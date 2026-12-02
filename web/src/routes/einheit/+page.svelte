@@ -8,6 +8,7 @@
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT, activityLabel } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
+	import { LIMIT, validKg, validReps } from '$lib/edit';
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
@@ -82,13 +83,14 @@
 	const nextStep = $derived(steps[stepIdx + 1]);
 
 	const fmt = (sec) => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+	const kgIn = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 	const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 	// Eingabefelder einmalig beim Laden vorbelegen (nicht während des Renderns).
 	function ensureInput(key, reps) {
 		if (s.inputs[key]) return;
 		const L = last[key];
-		s.inputs[key] = { kg: L?.length ? String(L[L.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
+		s.inputs[key] = { kg: L?.length ? kgIn(L[L.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
 	}
 	function initInputs() {
 		for (const it of items) if (it.type === 'sets') ensureInput(it.key, it.reps);
@@ -132,13 +134,13 @@
 	const fmtKg = (v) => String(v).replace('.', ',');
 	const hintFor = (it) => (it.type === 'sets' ? progressionHint(last[it.key], it.reps, { assisted: !!exByKey[it.key]?.help?.assisted }) : null);
 	function applyHint(it, h) {
-		s.inputs[it.key].kg = String(h.kg);
+		s.inputs[it.key].kg = kgIn(h.kg);
 		s.inputs[it.key].reps = String(h.reps);
 		persist();
 	}
 	function step(it, field, dir) {
 		const v = Math.max(0, num(s.inputs[it.key][field]) + dir * STEP[field]);
-		s.inputs[it.key][field] = String(Math.round(v * 100) / 100);
+		s.inputs[it.key][field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
 		persist();
 	}
 	const elapsed = $derived(s ? elapsedSec(s.clock, now) : 0);
@@ -283,10 +285,11 @@
 		if (!s.sets[it.id]) s.sets[it.id] = [];
 		const list = s.sets[it.id]; // erst nach der Zuweisung lesen, sonst rohes Array statt Proxy
 		if (i < list.length) {
-			editSet = { it, i, kg: String(list[i].kg), reps: String(list[i].reps) };
+			editSet = { it, i, kg: kgIn(list[i].kg), reps: String(list[i].reps) };
 			return;
 		} else {
 			const v = input(it);
+			if (!plausible(v.kg, v.reps)) return showToast(IMPLAUSIBLE, null);
 			const before = list.length;
 			while (list.length <= i) list.push({ kg: num(v.kg), reps: Math.round(num(v.reps)) });
 			haptic(isDone(it) && stepDone(cur) ? 'success' : 'light');
@@ -307,6 +310,9 @@
 		persist();
 	}
 
+	// Gleiche Grenzen wie beim Bearbeiten, damit Tippfehler nicht als Bestwert landen.
+	const IMPLAUSIBLE = `Gewicht (0–${LIMIT.kg} kg) oder Wiederholungen (0–${LIMIT.reps}) prüfen`;
+	const plausible = (kg, reps) => validKg(num(kg)) && validReps(Math.round(num(reps)));
 	function showToast(text, undo) {
 		clearTimeout(toastTimer);
 		toast = { text, undo };
@@ -320,10 +326,11 @@
 
 	function stepEdit(field, dir) {
 		const v = Math.max(0, num(editSet[field]) + dir * STEP[field]);
-		editSet[field] = String(Math.round(v * 100) / 100);
+		editSet[field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
 	}
 	function saveEdit() {
 		const { it, i } = editSet;
+		if (!plausible(editSet.kg, editSet.reps)) return showToast(IMPLAUSIBLE, null);
 		s.sets[it.id][i] = { kg: num(editSet.kg), reps: Math.round(num(editSet.reps)) };
 		persist();
 		editSet = null;
@@ -462,7 +469,7 @@
 				phase: s.phaseKey,
 				started: s.startedAt,
 				ended: s.ended || new Date().toISOString(),
-				duration_min: Math.round(elapsed / 60),
+				duration_min: Math.min(LIMIT.minutes, Math.round(elapsed / 60)),
 				volume_kg: Math.round(volume),
 				rpe: Number(s.fin.rpe) || 0,
 				sets_planned: items.filter((it) => it.type === 'sets').reduce((a, it) => a + it.sets, 0),
@@ -541,7 +548,7 @@
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter"><ChevronLeft /></a>
 		<div class="ttl">
 			<b>{tpl.name}</b>
-			<span>{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}{plan.phase ? ` · ${plan.phase.label}` : ''}{#if s.hr}{' · '}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}><Heart aria-hidden="true" />{liveBpm ?? '–'}</span>{/if}</span>
+			<span class="sub"><span class="st">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}{plan.phase ? ` · ${plan.phase.label}` : ''}</span>{#if s.hr}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}><Heart aria-hidden="true" />{liveBpm ?? '–'}</span>{/if}</span>
 		</div>
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
@@ -626,12 +633,12 @@
 									</div>
 								</div>
 							{/if}
-							<div class="sets" style="--n:{it.sets}">
+							<div class="sets" style="--n:{Math.min(it.sets, 4)}">
 								{#each Array(it.sets) as _, i}
 									{@const x = setsOf(it)[i]}
 									<button class="set" aria-pressed={!!x} aria-label="Satz {i + 1}" onclick={() => tapSet(it, i)}>
 										<span>{#if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
-										{#if x}<small>{fmtKg(x.kg)} kg × {x.reps} · ändern</small>{:else if i === setsOf(it).length}<small>antippen</small>{/if}
+										{#if x}<small>{fmtKg(x.kg)} kg × {x.reps}</small>{:else if i === setsOf(it).length}<small>antippen</small>{/if}
 									</button>
 								{/each}
 							</div>
@@ -755,7 +762,7 @@
 	</main>
 
 	{#if toast}
-		<div class="toast" class:up={restLeft > 0} role="status"><span>{toast.text}</span><button onclick={undoToast}>Rückgängig</button></div>
+		<div class="toast" class:up={restLeft > 0} role="status"><span>{toast.text}</span>{#if toast.undo}<button onclick={undoToast}>Rückgängig</button>{/if}</div>
 	{/if}
 
 	<div class="rest" class:show={restLeft > 0} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
@@ -892,16 +899,17 @@
 	.ttl { display: grid; line-height: 1.25; }
 	.ttl { min-width: 0; }
 	.ttl b { font: 700 19px/1.15 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.ttl span { font-size: 13px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.ttl .sub { display: flex; gap: 6px; align-items: baseline; font-size: 13px; color: var(--mute); }
+	.ttl .st { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: 13px; color: var(--acc); background: var(--soft); border: 1px solid var(--line); }
 	.pp.paused { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.bar.compact { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 6px; }
 	.bar.compact .ttl b { font-size: 16px; }
-	.bar.compact .ttl span { display: none; }
+	.bar.compact .ttl .st { display: none; }
 	.bar.compact .clock { min-height: 44px; }
 	.bar.compact .clock .num { font-size: 22px; }
 	.hrv :global(svg) { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; fill: currentColor; }
-	.hrv { font-weight: 700; color: var(--mute); white-space: nowrap; }
+	.hrv { flex: none; font-weight: 700; color: var(--mute); white-space: nowrap; }
 	.hrv[data-z='z2'] { color: var(--success); }
 	:global(.setok) { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; }
 	.hrv[data-z='above'] { color: var(--acc); }
@@ -911,13 +919,14 @@
 	.clock :global(.ic) { width: 18px; height: 18px; color: var(--mute); }
 	.clock.paused { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.clock.paused :global(.ic) { color: #fff; }
-	main.focus { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+	main.focus { padding-bottom: calc(96px + env(safe-area-inset-bottom)); touch-action: pan-y pinch-zoom; }
 	.step { margin-top: 10px; }
 	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
 	.crumb em { font-style: normal; text-transform: none; letter-spacing: 0; }
 	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: anywhere; }
 	.then { margin: 16px 2px 0; font-size: 14px; color: var(--mute); }
 	.then b { color: var(--ink); font-weight: 600; }
+	.stepnav, .rest, .dial { -webkit-user-select: none; user-select: none; }
 	.stepnav {
 		position: fixed; inset: auto 0 0 0; z-index: 4; display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px;
 		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
@@ -990,7 +999,7 @@
 	.nums label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	.last { margin: 6px 0 0; width: 100%; display: grid; justify-content: start; justify-items: start; gap: 2px; text-align: left; padding: 6px 0; min-height: 44px; background: transparent; border: 0; color: var(--sup); font-size: 14px; font-weight: 500; }
-	.last .note { color: var(--ink); font-size: 14px; font-weight: 600; }
+	.last .note { color: var(--ink); font-size: 14px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.notefield { display: grid; gap: 4px; font-size: 15px; }
 	.notefield small { font-size: 13px; }
 	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 4px 0 0; }
@@ -999,7 +1008,7 @@
 	.hist small { color: var(--mute); font-size: 13px; }
 	.prog-hint {
 		display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px;
-		border-radius: 12px; background: color-mix(in oklch, var(--success) 14%, var(--card)); border: 1px solid color-mix(in oklch, var(--success) 45%, transparent);
+		border-radius: 12px; background: color-mix(in oklab, var(--success) 14%, var(--card)); border: 1px solid color-mix(in oklch, var(--success) 45%, transparent);
 	}
 	.prog-hint b { display: block; font-size: 15px; }
 	.prog-hint small { font-size: 13px; color: var(--mute); }
@@ -1013,10 +1022,12 @@
 	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
 	.row input { border: 0; border-radius: 0; text-align: center; font: 700 20px Inter, sans-serif; padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; font-size: 24px; background: var(--soft); }
+	/* Im verbundenen Stepper würde Skalieren abgeschnitten: stattdessen tönen */
+	.row .st:active { transform: none; background: color-mix(in oklch, var(--soft), var(--ink) 12%); }
 	.tap { margin: 12px 0 0; }
 	.sets { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
 	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: 16px; border-width: 2px; }
-	.set small { font: 500 12px Inter, sans-serif; opacity: .9; }
+	.set small { font: 500 12px Inter, sans-serif; opacity: .9; overflow-wrap: anywhere; }
 	.set[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.it.ok .sets { margin-top: 10px; }
 
@@ -1070,6 +1081,7 @@
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 	.two input, .two select { width: 100%; }
 	.save { font-size: 17px; min-height: 52px; }
+	.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: scale(0.98); }
 	.discard { background: transparent; color: var(--mute); }
 
 	:global(.ctlsheet) h2 { font-size: 26px; }

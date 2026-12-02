@@ -46,7 +46,9 @@
 	let statsData = $state(null);
 	const today = new Date();
 	const entries = $derived(statsData ? buildEntries(statsData, outbox, catalog) : []);
-	const weeks = $derived(weekSummary(entries, { soll: (start) => cardioSoll(catalog.templates, phaseAt(phaseLog, start)), weeks: 26 }));
+	// Fenster bis zur ersten Einheit, damit die Serie nicht bei 26 Wochen stehen bleibt
+	const span = $derived(entries.length ? Math.round((weekStart(today) - weekStart(new Date(Math.min(...entries.map((e) => +new Date(e.started)))))) / (7 * 86400000)) + 1 : 1);
+	const weeks = $derived(weekSummary(entries, { soll: (start) => cardioSoll(catalog.templates, phaseAt(phaseLog, start)), weeks: Math.max(26, span) }));
 	const week = $derived(weeks.at(-1));
 	const streak = $derived(weekStreak(weeks));
 	const plan = $derived(readNotify(user?.notify).plan);
@@ -220,7 +222,7 @@
 								<KindIcon kind={s.kind} size="sm" />
 								<span class="txt">
 									<b>{fmtDate(s.started)}</b>
-									<span>{[s.kind === 'kraft' ? 'Kraft' : 'Ausdauer', `${s.duration_min} min`, ...summaryParts({ kind: s.kind, sets: recentStats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: recentStats[s.id]?.zone2, kcal: recentStats[s.id] && kcalOf(s, recentStats[s.id]) })].join(' · ')}</span>
+									<span>{[s.kind === 'kraft' ? 'Kraft' : 'Ausdauer', `${s.duration_min} min`, ...summaryParts({ kind: s.kind, sets: recentStats[s.id]?.sets, setsPlanned: s.sets_planned, zone2: recentStats[s.id]?.zone2, kcal: recentStats[s.id] && kcalOf(s, recentStats[s.id]) })].join(' · ')}</span>
 									<span class="sh">{s.rpe ? `Anstrengung ${s.rpe} · ` : ''}Schulter {s.shoulder}</span>
 								</span>
 								<ChevronRight class="chev" aria-hidden="true" />

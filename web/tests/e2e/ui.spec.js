@@ -66,7 +66,7 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 
 	await page.reload();
 	await expect(h).toHaveText('Beinpresse + Latzug');
-	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62.5');
+	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 
 	await page.getByRole('button', { name: /^Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
@@ -76,6 +76,20 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 	await ov.getByRole('button', { name: 'Schließen' }).click();
 	await page.getByRole('button', { name: 'Vorheriger Schritt' }).click();
 	await expect(h).toHaveText('Schulter-Vorbereitung');
+});
+
+test('Unplausibles Gewicht wird nicht als Satz erfasst', async ({ page }) => {
+	await startKraft(page);
+	await goToStep(page, 'Beinpresse');
+	const bp = item(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '1025');
+	await bp.locator('[aria-label="Satz 1"]').click();
+	await expect(page.locator('.toast')).toContainText('prüfen');
+	await expect(page.locator('.toast').getByRole('button', { name: 'Rückgängig' })).toHaveCount(0);
+	await expect(bp.locator('[aria-label="Satz 1"]')).toHaveAttribute('aria-pressed', 'false');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '102,5');
+	await bp.locator('[aria-label="Satz 1"]').click();
+	await expect(bp.locator('[aria-label="Satz 1"]')).toContainText('102,5 kg × ');
 });
 
 test('Satz antippen ändert ihn, Rückgängig nimmt ihn zurück, Pause ±15 s', async ({ page }) => {
@@ -257,9 +271,9 @@ test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben war
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('60');
 
 	await bp.getByRole('button', { name: /Steigerung für Beinpresse übernehmen/ }).click();
-	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62.5');
+	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 	await expect(page.locator('[aria-label="Wiederholungen Beinpresse"]')).toHaveValue('12');
 	await expect(bp.locator('.prog-hint')).toContainText('übernommen');
 	await page.reload();
-	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62.5');
+	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 });

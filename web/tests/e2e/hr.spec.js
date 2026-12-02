@@ -76,6 +76,10 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	await page.locator('.tpl').first().locator('button.primary').click();
 	await expect(page.locator('.bar .hrv')).toHaveText('120');
 	await expect(page.locator('.bar .hrv')).toHaveAttribute('data-z', 'z2');
+	// Puls nicht von der Zeile abgeschnitten
+	const hrBox = await page.locator('.bar .hrv').boundingBox();
+	const ttlBox = await page.locator('.bar .ttl').boundingBox();
+	expect(hrBox.x + hrBox.width).toBeLessThanOrEqual(ttlBox.x + ttlBox.width + 1);
 	await page.reload();
 	await expect(page.locator('.bar .hrv')).toHaveText('120');
 	await page.waitForTimeout(2500);

@@ -7,6 +7,11 @@ const DETAILS = ['speed_kmh', 'incline_pct', 'watts', 'avg_hr'];
 // und wartende Outbox-Einträge gleich; gespeichert wird per Batch (eine Transaktion)
 // bzw. direkt im Outbox-Eintrag.
 
+/** Grenzen fürs Speichern, auch in der laufenden Einheit verwendet. */
+export const LIMIT = { kg: 1000, reps: 200, minutes: 600 };
+export const validKg = (kg) => kg >= 0 && kg <= LIMIT.kg;
+export const validReps = (reps) => Number.isInteger(reps) && reps >= 0 && reps <= LIMIT.reps;
+
 export const num = (v) => {
 	const n = parseFloat(String(v ?? '').replace(',', '.'));
 	return Number.isFinite(n) ? n : NaN;
@@ -90,18 +95,18 @@ export function validate(form, now = Date.now()) {
 	if (!form.started || Number.isNaN(started)) err.started = 'Datum und Uhrzeit fehlen.';
 	else if (started > now + 60 * 60 * 1000) err.started = 'Liegt in der Zukunft.';
 	const dur = num(form.duration_min);
-	if (!Number.isInteger(dur) || dur < 0 || dur > 600) err.duration_min = 'Ganze Minuten zwischen 0 und 600.';
+	if (!Number.isInteger(dur) || dur < 0 || dur > LIMIT.minutes) err.duration_min = `Ganze Minuten zwischen 0 und ${LIMIT.minutes}.`;
 	form.exercises.forEach((ex, i) =>
 		ex.sets.forEach((s, j) => {
 			const kg = num(s.kg);
 			const reps = num(s.reps);
-			if (!(kg >= 0 && kg <= 1000)) err[`kg.${i}.${j}`] = 'kg ungültig';
-			if (!(Number.isInteger(reps) && reps >= 0 && reps <= 200)) err[`reps.${i}.${j}`] = 'Wdh ungültig';
+			if (!validKg(kg)) err[`kg.${i}.${j}`] = 'kg ungültig';
+			if (!validReps(reps)) err[`reps.${i}.${j}`] = 'Wdh ungültig';
 		})
 	);
 	form.cardio.forEach((c, i) => {
 		const m = num(c.minutes);
-		if (!(m > 0 && m <= 600)) err[`minutes.${i}`] = 'Minuten ungültig';
+		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = 'Minuten ungültig';
 	});
 	return err;
 }

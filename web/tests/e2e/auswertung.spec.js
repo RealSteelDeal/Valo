@@ -141,7 +141,10 @@ test('Gewicht: eintragen, Verlauf und Veränderung, Profil übernimmt das neuest
 	await expect(page.locator('.wlist li')).toHaveCount(2);
 	await expect.poll(() => db.user.body_log?.length).toBe(2);
 	await expect.poll(() => db.user.profile.weight_kg).toBe(88.6);
-	await expect(page.getByRole('img', { name: /Körpergewicht/ })).toBeVisible();
+	const chart = page.getByRole('img', { name: /Körpergewicht/ });
+	await expect(chart).toBeVisible();
+	// Achse beginnt knapp unter dem niedrigsten Wert, nicht bei 0 kg
+	await expect(chart.locator('text.ax').first()).not.toHaveText('0');
 });
 
 test('Übungsverlauf und Notiz in der Einheit', async ({ page }) => {

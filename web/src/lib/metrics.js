@@ -30,7 +30,9 @@ export async function loadSessionStats(ids) {
 			out[c.session].cardio.push(c);
 			if (c.phase === 'ausdauer') out[c.session].zone2 += Number(c.minutes) || 0;
 		}
-	} catch { /* offline: Zeile zeigt nur, was an der Einheit selbst hängt */ }
+	} catch {
+		return {}; // offline: Zeile zeigt nur, was an der Einheit selbst hängt
+	}
 	return out;
 }
 
@@ -44,7 +46,9 @@ export const pendingStats = (o) => ({
 /** Kurzzeile für Listen, z. B. „Sätze 14/14 · Zone 2 28 min“. */
 export function summaryParts({ kind, sets, setsPlanned, zone2, kcal }) {
 	const parts = [];
-	if (kind === 'kraft' || sets) parts.push(`Sätze ${sets}${setsPlanned ? `/${setsPlanned}` : ''}`);
+	// sets undefined = noch nicht geladen bzw. offline: Strich statt falscher 0
+	if (sets == null) { if (kind === 'kraft') parts.push(`Sätze –${setsPlanned ? `/${setsPlanned}` : ''}`); }
+	else if (kind === 'kraft' || sets) parts.push(`Sätze ${sets}${setsPlanned ? `/${setsPlanned}` : ''}`);
 	if (zone2) parts.push(`Zone 2 ${Math.round(zone2)} min`);
 	if (kcal) parts.push(`≈ ${Math.round(kcal).toLocaleString('de-AT')} kcal aktiv`);
 	return parts;
