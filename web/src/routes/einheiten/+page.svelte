@@ -1,4 +1,5 @@
 <script>
+	import Check from '@lucide/svelte/icons/check';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -83,7 +84,7 @@
 		<h1>Einheiten</h1>
 	</header>
 
-	{#if notice}<p class="notice" role="status">✓ {notice}</p>{/if}
+	{#if notice}<p class="notice" role="status"><Check aria-hidden="true" />{notice}</p>{/if}
 	{#if offline}<p class="mute">Offline – hier stehen nur Einheiten, die noch nicht hochgeladen sind.</p>{/if}
 
 	{#if server === null}
@@ -118,6 +119,7 @@
 <style>
 	header { display: flex; align-items: center; gap: 12px; }
 	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklch, var(--success) 14%, var(--card)); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+	.notice :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success); }
 	section { margin-top: 22px; }
 	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }

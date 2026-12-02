@@ -51,7 +51,7 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 
 	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
-	await expect(page.getByRole('status')).toHaveText('✓ Änderungen gespeichert.');
+	await expect(page.getByRole('status')).toHaveText('Änderungen gespeichert.');
 	expect(db.batches).toHaveLength(1);
 	const ops = db.batches[0].map((r) => `${r.method} ${r.url.replace('/api/collections/', '')}`);
 	expect(ops).toEqual(['PATCH sessions/records/s1', 'DELETE set_logs/records/l3', 'PATCH set_logs/records/l2', 'POST set_logs/records', 'PATCH cardio_logs/records/c2']);
@@ -79,7 +79,7 @@ test('Löschen nur nach Sicherheitsfrage, Sätze werden mitgelöscht', async ({ 
 	await page.getByRole('button', { name: 'Einheit löschen' }).click();
 	await page.getByRole('button', { name: 'Ja, löschen' }).click();
 	await expect(page).toHaveURL(/\/einheiten\/\?geloescht/);
-	await expect(page.getByRole('status')).toHaveText('✓ Einheit gelöscht.');
+	await expect(page.getByRole('status')).toHaveText('Einheit gelöscht.');
 	expect(db.sessions.map((s) => s.id)).toEqual(['s2']);
 	expect(db.set_logs.map((s) => s.id)).toEqual(['l9']);
 	await expect(page.locator('a[href*="id=s1"]')).toHaveCount(0);

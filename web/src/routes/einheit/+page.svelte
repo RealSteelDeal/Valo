@@ -598,7 +598,7 @@
 								<div class="prog-hint" class:taken>
 									<span><b>{h.assisted ? `↑ Weniger Unterstützung: ${fmtKg(h.kg)} kg` : `↑ Steigern auf ${fmtKg(h.kg)} kg`}</b><small>Letztes Mal alle Sätze mit {h.top} Wdh geschafft</small></span>
 									{#if taken}
-										<span class="ok-mark">✓ übernommen</span>
+										<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>
 									{:else}
 										<button onclick={() => applyHint(it, h)} aria-label="Steigerung für {it.name} übernehmen: {fmtKg(h.kg)} kg">Übernehmen</button>
 									{/if}
@@ -630,7 +630,7 @@
 								{#each Array(it.sets) as _, i}
 									{@const x = setsOf(it)[i]}
 									<button class="set" aria-pressed={!!x} aria-label="Satz {i + 1}" onclick={() => tapSet(it, i)}>
-										<span>{x ? '✓ ' : ''}Satz {i + 1}</span>
+										<span>{#if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
 										{#if x}<small>{fmtKg(x.kg)} kg × {x.reps} · ändern</small>{:else if i === setsOf(it).length}<small>antippen</small>{/if}
 									</button>
 								{/each}
@@ -777,7 +777,7 @@
 						{@const sets = st.items.filter((x) => x.type === 'sets')}
 						<li>
 							<button class="ovrow" aria-current={i === stepIdx ? 'step' : undefined} onclick={() => { go(i); overview = false; }}>
-								<span class="dot" data-st={stepDone(st) ? 'done' : i === stepIdx ? 'cur' : 'open'} aria-hidden="true">{stepDone(st) ? '✓' : i + 1}</span>
+								<span class="dot" data-st={stepDone(st) ? 'done' : i === stepIdx ? 'cur' : 'open'} aria-hidden="true">{#if stepDone(st)}<Check strokeWidth={3} />{:else}{i + 1}{/if}</span>
 								<span class="ovtxt"><b>{titleOf(st)}</b><small>{st.blockName}{sets.length ? ` · ${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : ''}{stepDone(st) ? ' · erledigt' : ''}</small></span>
 							</button>
 						</li>
@@ -902,7 +902,8 @@
 	.bar.compact .clock .num { font-size: 22px; }
 	.hrv :global(svg) { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; fill: currentColor; }
 	.hrv { font-weight: 700; color: var(--mute); white-space: nowrap; }
-	.hrv[data-z='z2'] { color: light-dark(#1f7a6e, #5cc8b8); }
+	.hrv[data-z='z2'] { color: var(--success); }
+	:global(.setok) { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; }
 	.hrv[data-z='above'] { color: var(--acc); }
 	.hrsum { margin: 0; font-weight: 600; }
 	.clock { gap: 8px; padding: 0 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); min-height: 48px; border-radius: 14px; }
@@ -961,7 +962,7 @@
 	.tag { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; font: 700 22px var(--disp); background: var(--soft); }
 	[data-g='A'] .tag { background: #f4a259; color: #2a1600; }
 	[data-g='B'] .tag { background: var(--sup); color: light-dark(#fff, #0b1736); }
-	[data-g='C'] .tag { background: #2f9e8f; color: #fff; }
+	[data-g='C'] .tag { background: var(--success); color: #fff; }
 	[data-g='D'] .tag { background: var(--ink); color: var(--bg); }
 	.info {
 		width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%;
@@ -985,7 +986,7 @@
 	.acts button { min-height: 44px; font-size: 15px; padding: 0 6px; }
 	.acts button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.hintline { margin: 0; font-size: 13px; color: var(--mute); }
-	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
 	.nums label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	.last { margin: 6px 0 0; width: 100%; display: grid; justify-content: start; justify-items: start; gap: 2px; text-align: left; padding: 6px 0; min-height: 44px; background: transparent; border: 0; color: var(--sup); font-size: 14px; font-weight: 500; }
@@ -998,12 +999,13 @@
 	.hist small { color: var(--mute); font-size: 13px; }
 	.prog-hint {
 		display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px;
-		border-radius: 12px; background: color-mix(in srgb, #2f9e8f 14%, var(--card)); border: 1px solid color-mix(in srgb, #2f9e8f 45%, transparent);
+		border-radius: 12px; background: color-mix(in oklch, var(--success) 14%, var(--card)); border: 1px solid color-mix(in oklch, var(--success) 45%, transparent);
 	}
 	.prog-hint b { display: block; font-size: 15px; }
 	.prog-hint small { font-size: 13px; color: var(--mute); }
-	.prog-hint button { flex: none; background: #1f7a6e; border: 0; color: #fff; }
-	.ok-mark { flex: none; font-size: 14px; font-weight: 600; color: light-dark(#1f6f64, #5fd3c2); padding-right: 6px; }
+	.prog-hint button { flex: none; background: var(--success); border: 0; color: #fff; }
+	.ok-mark { flex: none; font-size: 14px; font-weight: 600; color: var(--success); padding-right: 6px; display: inline-flex; align-items: center; gap: 4px; }
+	.ok-mark :global(svg) { width: 16px; height: 16px; }
 
 	.steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 	.stepper { display: grid; gap: 4px; }
@@ -1043,7 +1045,7 @@
 	.secacts { display: flex; gap: 8px; margin-top: 10px; }
 	.secacts .add { flex: 1; }
 	.add { min-height: 44px; border-style: dashed; background: transparent; }
-	.rm { min-height: 44px; background: transparent; color: light-dark(#b42318, #ff8a7a); }
+	.rm { min-height: 44px; background: transparent; color: var(--destructive); }
 	.skip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px dashed var(--line); border-radius: 12px; font-size: 14px; color: var(--mute); }
 	.skip button { min-height: 44px; flex: none; }
 	.skip.on { border-style: solid; }
@@ -1075,13 +1077,14 @@
 	:global(.ctlsheet) button { min-height: 52px; font-size: 17px; }
 	.big { display: grid; }
 	.big .num { font: 700 48px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.danger { background: light-dark(#b42318, #e5484d); border: 0; color: #fff; }
-	.danger-out { color: light-dark(#b42318, #ff8a7a); background: transparent; }
+	.danger { background: var(--destructive); border: 0; color: #fff; }
+	.danger-out { color: var(--destructive); background: transparent; }
 	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
 	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }
 	.ovrow[aria-current='step'] { background: var(--soft); border-color: var(--line); }
 	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px Inter, sans-serif; border: 2px solid var(--line); color: var(--mute); }
-	.ovrow .dot[data-st='done'] { background: #1f7a6e; border-color: #1f7a6e; color: #fff; }
+	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: #fff; }
+	.ovrow .dot :global(svg) { width: 16px; height: 16px; }
 	.ovrow .dot[data-st='cur'] { border-color: var(--acc); color: var(--acc); }
 	.ovtxt { display: grid; min-width: 0; }
 	.ovtxt b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

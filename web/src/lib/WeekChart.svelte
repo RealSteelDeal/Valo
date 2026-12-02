@@ -58,7 +58,7 @@
 		onblur={() => (active = null)}
 	>
 		{#each ticks as t (t)}
-			<line class="grid" x1={P.l} x2={w - P.r} y1={y(t)} y2={y(t)} />
+			<line class="gridline" x1={P.l} x2={w - P.r} y1={y(t)} y2={y(t)} />
 			<text class="ax" x={P.l - 6} y={y(t) + 4} text-anchor="end">{t}</text>
 		{/each}
 		{#each weeks as k, i (k.key)}
@@ -109,7 +109,7 @@
 	.chart { position: relative; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: 6px; }
 	svg:focus-visible { outline-width: 2px; }
-	.grid { stroke: var(--line); stroke-width: 1; }
+	.gridline { stroke: var(--line); stroke-width: 1; }
 	.ax { fill: var(--mute); font: 12px Inter, sans-serif; font-variant-numeric: tabular-nums; }
 	.rl { fill: var(--ink); font: 600 12px Inter, sans-serif; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
 	.z2 { fill: var(--c-z2); }

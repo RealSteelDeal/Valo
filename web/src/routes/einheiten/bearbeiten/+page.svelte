@@ -171,7 +171,7 @@
 	{:else if !form}
 		<p class="mute">Wird geladen …</p>
 	{:else}
-		<section class="card grid">
+		<section class="card fields">
 			<label>Datum und Uhrzeit
 				<input type="datetime-local" bind:value={form.started} aria-invalid={!!show('started')} />
 				{#if show('started')}<small class="err">{errors.started}</small>{/if}
@@ -303,11 +303,11 @@
 	header h1 { font-size: 30px; }
 	.sub { margin: 2px 0 0; }
 	.errbox { margin-top: 20px; }
-	.grid { display: grid; gap: 14px; margin-top: 18px; }
+	.fields { display: grid; gap: 14px; margin-top: 18px; }
 	label, .field { display: grid; gap: 6px; font-size: 15px; }
 	label input, label textarea { width: 100%; }
-	.err { color: light-dark(#b42318, #ff8a7a); font-size: 13px; }
-	[aria-invalid='true'] { border-color: light-dark(#b42318, #ff8a7a); border-width: 2px; }
+	.err { color: var(--destructive); font-size: 13px; }
+	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
 	.seg button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
 	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
@@ -349,7 +349,7 @@
 	.eparts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 	.eparts li { display: flex; justify-content: space-between; gap: 10px; }
 	.src { margin: 0; }
-	.danger-out { width: 100%; margin-top: 28px; color: light-dark(#b42318, #ff8a7a); background: transparent; }
+	.danger-out { width: 100%; margin-top: 28px; color: var(--destructive); background: transparent; }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
@@ -357,8 +357,8 @@
 	}
 	.savebar button { min-height: 52px; font-size: 17px; }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
-	.msg { margin: 0; font-size: 14px; color: light-dark(#b42318, #ff8a7a); }
+	.msg { margin: 0; font-size: 14px; color: var(--destructive); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: 52px; font-size: 17px; }
-	.danger { background: light-dark(#b42318, #e5484d); border: 0; color: #fff; }
+	.danger { background: var(--destructive); border: 0; color: #fff; }
 </style>

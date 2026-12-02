@@ -1,4 +1,5 @@
 <script>
+	import OkText from '$lib/OkText.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -58,7 +59,7 @@
 			catalog = await loadCatalog();
 			const fresh = planTemplates(catalog.templates).find((t) => baseKey(t.key) === pick);
 			if (fresh) edit(fresh);
-			msg = '✓ Gespeichert – gilt ab der nächsten Einheit.';
+			msg = 'Gespeichert – gilt ab der nächsten Einheit.';
 		} catch (e) {
 			msg = e?.status === 0 ? 'Kein Netz – Speichern geht nur online.' : `Nicht gespeichert: ${e?.response?.message || e?.message || 'Fehler'}`;
 		}
@@ -71,7 +72,7 @@
 			await resetPlan(tpl);
 			catalog = await loadCatalog();
 			edit(planTemplates(catalog.templates).find((t) => baseKey(t.key) === pick));
-			msg = '✓ Zurückgesetzt auf den Standardplan.';
+			msg = 'Zurückgesetzt auf den Standardplan.';
 		} catch {
 			msg = 'Kein Netz – Zurücksetzen geht nur online.';
 		}
@@ -131,7 +132,7 @@
 		{#each form.blocks as b, bi (b.id)}
 			{@const kind = blockKind(b)}
 			<h2 class="sec">{b.name || 'Block'}</h2>
-			<section class="card block">
+			<section class="card blk">
 				<div class="bhead">
 					<label>Name <input bind:value={b.name} aria-label="Name Block {bi + 1}" aria-invalid={!!show(`blocks.${bi}.name`)} /></label>
 					{#if b.minutes.startsWith?.('phase.')}
@@ -206,7 +207,7 @@
 		{#if tpl.user}<button class="danger-out" disabled={saving} onclick={reset}>Auf Standardplan zurücksetzen</button>{/if}
 
 		<div class="savebar">
-			{#if msg}<p class="msg" role="status">{msg}</p>{/if}
+			{#if msg}<p class="msg" role="status"><OkText text={msg} ok={msg.startsWith('Gespeichert') || msg.startsWith('Zurückgesetzt')} /></p>{/if}
 			<button class="primary" disabled={saving || !dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Plan speichern' : 'Keine Änderungen'}</button>
 		</div>
 	{/if}
@@ -226,7 +227,7 @@
 	.phases { display: grid; gap: 12px; }
 	.phase { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: end; }
 	.phase b { grid-column: 1 / -1; color: var(--ink); }
-	.block { display: grid; gap: 12px; }
+	.blk { display: grid; gap: 12px; }
 	.bhead { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; align-items: end; }
 	.item { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; }
 	.ihead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
@@ -240,9 +241,9 @@
 	.one { max-width: 140px; }
 	.add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; border-top: 1px dashed var(--line); padding-top: 12px; }
 	.small { font-size: 13px; margin: 0; }
-	.perr { color: light-dark(#b42318, #ff8a7a); font-size: 12px; }
-	[aria-invalid='true'] { border-color: light-dark(#b42318, #ff8a7a); border-width: 2px; }
-	.danger-out { width: 100%; margin-top: 20px; color: light-dark(#b42318, #ff8a7a); background: transparent; }
+	.perr { color: var(--destructive); font-size: 12px; }
+	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
+	.danger-out { width: 100%; margin-top: 20px; color: var(--destructive); background: transparent; }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); display: grid; gap: 8px;

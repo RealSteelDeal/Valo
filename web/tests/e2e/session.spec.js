@@ -95,7 +95,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	await expect(recs).toContainText('Beinpresse');
 	await expect(recs).toContainText('62,5 kg × 15 – vorher 60 kg');
 	await expect.poll(() => db.sessions.length).toBe(1);
-	await expect(page.getByText('✓ Hochgeladen')).toBeVisible();
+	await expect(page.getByText('Hochgeladen', { exact: true })).toBeVisible();
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
