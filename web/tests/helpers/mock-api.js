@@ -106,3 +106,16 @@ export async function saveSession(page) {
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await page.waitForURL(/\/$/);
 }
+
+/** Echte Touch-Geste über CDP (Chromium): Start, gleichmäßige Bewegung über `ms`, Loslassen. */
+export async function touchDrag(page, { x, y, dx = 0, dy = 0, steps = 10, ms = 200 }) {
+	const cdp = await page.context().newCDPSession(page);
+	const point = (i) => [{ x: x + (dx * i) / steps, y: y + (dy * i) / steps, id: 1 }];
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
+	for (let i = 1; i <= steps; i++) {
+		await page.waitForTimeout(ms / steps);
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(i) });
+	}
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	await cdp.detach();
+}

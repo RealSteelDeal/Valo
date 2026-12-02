@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
@@ -145,14 +145,23 @@ test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen w
 	const warm = page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' });
 	await warm.getByRole('radio', { name: 'Rad' }).click();
 	await page.getByLabel('Watt Aufwärmen').fill('90');
-	const swipe = async (dx) => {
-		await page.locator('main').dispatchEvent('touchstart', { changedTouches: [{ identifier: 1, clientX: 200, clientY: 400 }] });
-		await page.locator('main').dispatchEvent('touchend', { changedTouches: [{ identifier: 1, clientX: 200 + dx, clientY: 405 }] });
-	};
-	await swipe(-120);
-	await expect(page.getByRole('heading', { level: 2 })).toHaveText('Schulter-Vorbereitung');
-	await swipe(120);
-	await expect(page.getByRole('heading', { level: 2 })).toHaveText('Aufwärmen');
+	const h = page.getByRole('heading', { level: 2 });
+	// langsamer, weiter Wisch mit gebogenem Daumenweg (60 px senkrecht) wechselt trotzdem
+	await touchDrag(page, { x: 300, y: 300, dx: -200, dy: 60, ms: 400 });
+	await expect(h).toHaveText('Schulter-Vorbereitung');
+	// kurzer, schneller Wisch (Tempo statt Weg)
+	await touchDrag(page, { x: 100, y: 300, dx: 80, steps: 4, ms: 20 });
+	await expect(h).toHaveText('Aufwärmen');
+	// zu kurz und langsam: Karte federt zurück
+	await touchDrag(page, { x: 200, y: 300, dx: -50, ms: 500 });
+	await expect(h).toHaveText('Aufwärmen');
+	// am ersten Schritt nach rechts: Widerstand, kein Wechsel
+	await touchDrag(page, { x: 100, y: 300, dx: 200, ms: 300 });
+	await expect(h).toHaveText('Aufwärmen');
+	await expect.poll(() => page.locator('section.step').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+	// senkrechtes Scrollen wechselt nicht
+	await touchDrag(page, { x: 200, y: 500, dx: 30, dy: -200, ms: 200 });
+	await expect(h).toHaveText('Aufwärmen');
 	await goToStep(page, 'Ausdauer');
 	await page.getByRole('radiogroup', { name: 'Aktivität Zone 2' }).getByRole('radio', { name: 'Laufband gehen' }).click();
 	await page.getByLabel('km/h Zone 2').fill('5,5');
@@ -290,4 +299,35 @@ test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben war
 	await expect(bp.locator('.prog-hint')).toContainText('übernommen');
 	await page.reload();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
+});
+
+test('Sheet: nach unten ziehen schließt, kurzer Zug federt zurück, Inhalt bleibt beim Ausblenden', async ({ page }) => {
+	await startKraft(page);
+	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	const ov = page.getByRole('dialog', { name: 'Übersicht' });
+	await expect(ov).toBeVisible();
+	await page.waitForTimeout(600);
+	const box = await ov.boundingBox();
+	await touchDrag(page, { x: 195, y: box.y + 30, dy: 50, ms: 500 });
+	await expect(ov).toBeVisible();
+	await expect.poll(() => ov.evaluate((el) => el.style.transform)).toBe('');
+	await touchDrag(page, { x: 195, y: box.y + 30, dy: 320, ms: 250 });
+	await expect(ov).toHaveCount(0);
+
+	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
+	const menu = page.getByRole('dialog', { name: 'Training' });
+	await expect(menu).toBeVisible();
+	await menu.getByRole('button', { name: 'Schließen' }).click();
+	await expect(page.locator('[data-slot="sheet-content"][data-ending-style]')).toContainText('Zeit pausieren');
+	await expect(menu).toHaveCount(0);
+});
+
+test('Verlauf-Sheet öffnet ohne Fokus im Notizfeld', async ({ page }) => {
+	await startKraft(page);
+	await goToStep(page, 'Beinpresse');
+	await page.getByRole('button', { name: 'Verlauf und Notiz zu Beinpresse' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Beinpresse' });
+	await expect(sheet).toBeVisible();
+	await expect(sheet.locator('textarea')).not.toBeFocused();
+	await expect(sheet).toBeFocused();
 });
