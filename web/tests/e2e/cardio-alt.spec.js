@@ -28,7 +28,7 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await sheet.getByRole('button', { name: /Goblet-Squat/ }).click();
 
 	const gs = card(page, 'Goblet-Squat');
-	await expect(gs.locator('.swapped')).toHaveText('⇄ statt Beinpresse');
+	await expect(gs.locator('.swapped')).toHaveText(/statt Beinpresse/);
 	await expect(gs.locator('.plan')).toContainText('dann direkt Latzug');
 	await page.reload();
 	await expect(card(page, 'Goblet-Squat')).toBeVisible();

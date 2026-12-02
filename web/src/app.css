@@ -1,0 +1,133 @@
+/* Ohne Preflight: die bestehenden Seiten-Styles bleiben unverändert, Komponenten bringen ihre Klassen mit. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
+
+/* Dunkel/hell folgt dem System (wie bisher über light-dark()), kein Umschalter. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+:root {
+	color-scheme: light dark;
+	--radius: 0.875rem;
+	--background: oklch(0.975 0.004 85);
+	--foreground: oklch(0.2 0.006 260);
+	--card: oklch(1 0 0);
+	--card-foreground: var(--foreground);
+	--popover: var(--card);
+	--popover-foreground: var(--foreground);
+	--primary: oklch(0.68 0.21 38);
+	--primary-foreground: oklch(0.99 0 0);
+	--secondary: oklch(0.94 0.006 85);
+	--secondary-foreground: var(--foreground);
+	--muted: oklch(0.94 0.006 85);
+	--muted-foreground: oklch(0.47 0.012 260);
+	--accent: oklch(0.94 0.006 85);
+	--accent-foreground: var(--foreground);
+	--destructive: oklch(0.55 0.2 27);
+	--border: oklch(0.89 0.008 85);
+	--input: oklch(0.89 0.008 85);
+	--ring: oklch(0.55 0.18 264);
+	--success: oklch(0.6 0.15 155);
+	--chart-1: oklch(0.55 0.18 264);
+	--chart-2: oklch(0.7 0.15 60);
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--background: oklch(0.16 0.006 260);
+		--foreground: oklch(0.95 0.004 85);
+		--card: oklch(0.21 0.008 260);
+		--secondary: oklch(0.27 0.01 260);
+		--muted: oklch(0.27 0.01 260);
+		--muted-foreground: oklch(0.72 0.01 260);
+		--accent: oklch(0.27 0.01 260);
+		--destructive: oklch(0.7 0.17 25);
+		--border: oklch(0.3 0.01 260);
+		--input: oklch(0.32 0.01 260);
+		--ring: oklch(0.72 0.13 264);
+		--success: oklch(0.74 0.15 155);
+		--chart-1: oklch(0.7 0.13 264);
+		--chart-2: oklch(0.72 0.14 60);
+	}
+}
+
+@theme inline {
+	--font-sans: Inter, system-ui, sans-serif;
+	--font-heading: 'Barlow Condensed', Inter, sans-serif;
+	--radius-sm: calc(var(--radius) - 6px);
+	--radius-md: calc(var(--radius) - 4px);
+	--radius-lg: calc(var(--radius) - 2px);
+	--radius-xl: var(--radius);
+	--radius-2xl: calc(var(--radius) + 4px);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-success: var(--success);
+}
+
+/* Alte Namen der Seiten-Styles zeigen auf das neue Theme. */
+:root {
+	--bg: var(--background);
+	--ink: var(--foreground);
+	--mute: var(--muted-foreground);
+	--line: var(--border);
+	--soft: var(--muted);
+	--acc: var(--primary);
+	--sup: var(--ring);
+	--disp: var(--font-heading);
+	--c-line: var(--chart-1);
+	--c-z2: var(--chart-1);
+	--c-warm: var(--chart-2);
+}
+
+/* In @layer base, damit Tailwind-Klassen der Komponenten Vorrang haben. */
+@layer base {
+	* { box-sizing: border-box; min-width: 0; }
+	body {
+		margin: 0;
+		background: var(--bg);
+		color: var(--ink);
+		font: 16px/1.55 Inter, system-ui, sans-serif;
+		overflow-x: clip;
+		padding: env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));
+	}
+	main { max-width: 760px; margin: 0 auto; padding: 16px max(4vw, 16px); }
+	h1, h2 { font-family: var(--disp); font-weight: 700; line-height: 1.05; margin: 0; text-wrap: balance; }
+	h1 { font-size: clamp(32px, 7vw, 46px); }
+	html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+	button { touch-action: manipulation; }
+	h2 { font-size: 28px; }
+	.mute { color: var(--mute); font-size: 14px; }
+	button, .btn {
+		font: 600 15px Inter, sans-serif; min-height: 44px; border-radius: 12px; border: 1px solid var(--line);
+		background: var(--card); color: var(--ink); padding: 0 14px; cursor: pointer; text-decoration: none;
+		display: inline-flex; align-items: center; justify-content: center;
+	}
+	button:disabled { opacity: .5; }
+	a[data-slot='button'] { color: var(--ink); text-decoration: none; }
+	a[data-slot='button'].primary, a[data-slot='button'][class*='bg-primary'] { color: var(--primary-foreground); }
+	.primary { background: var(--acc); color: #fff; border: 0; }
+	input, select, textarea {
+		font: 16px Inter, sans-serif; min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
+		background: var(--bg); color: var(--ink); padding: 0 10px;
+	}
+	textarea { padding: 8px 10px; width: 100%; }
+	:focus-visible { outline: 3px solid var(--sup); outline-offset: 2px; }
+	.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+	[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+}

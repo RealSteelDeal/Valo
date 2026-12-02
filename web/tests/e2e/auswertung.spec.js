@@ -154,6 +154,6 @@ test('Übungsverlauf und Notiz in der Einheit', async ({ page }) => {
 	await expect(sheet).toContainText('Noch keine früheren Sätze.');
 	await sheet.getByRole('textbox').fill('Sitz Stufe 4');
 	await sheet.getByRole('button', { name: 'Notiz speichern' }).click();
-	await expect(page.getByRole('button', { name: 'Verlauf und Notiz zu Beinpresse' })).toContainText('📝 Sitz Stufe 4');
+	await expect(page.getByRole('button', { name: 'Verlauf und Notiz zu Beinpresse' })).toContainText('Sitz Stufe 4');
 	await expect.poll(() => db.user.ex_notes).toEqual({ bp: 'Sitz Stufe 4' });
 });

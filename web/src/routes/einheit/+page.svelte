@@ -16,6 +16,16 @@
 	import { findRecords } from '$lib/records';
 	import { saveSummary, readSummary } from '$lib/summary';
 	import SessionSummary from '$lib/SessionSummary.svelte';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import Info from '@lucide/svelte/icons/info';
+	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+	import Check from '@lucide/svelte/icons/check';
+	import Heart from '@lucide/svelte/icons/heart';
+	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Minus from '@lucide/svelte/icons/minus';
 	import { exNotes, setNote, exerciseHistory } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
@@ -555,14 +565,14 @@
 	<SessionSummary sum={summary} />
 {:else if s && plan}
 	<header class="bar" class:compact>
-		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter">‹</a>
+		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter"><ChevronLeft /></a>
 		<div class="ttl">
 			<b>{tpl.name}</b>
-			<span>{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}{plan.phase ? ` · ${plan.phase.label}` : ''}{#if s.hr}{' · '}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}>♥ {liveBpm ?? '–'}</span>{/if}</span>
+			<span>{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}{plan.phase ? ` · ${plan.phase.label}` : ''}{#if s.hr}{' · '}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}><Heart aria-hidden="true" />{liveBpm ?? '–'}</span>{/if}</span>
 		</div>
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
-			<span class="ic" aria-hidden="true">•••</span>
+			<Ellipsis class="ic" aria-hidden="true" />
 		</button>
 		<div class="prog" aria-hidden="true"><span style="width:{(done / items.length) * 100}%"></span></div>
 	</header>
@@ -588,17 +598,17 @@
 							{#if it.group}<span class="tag" aria-label="Supersatz {it.group}">{it.group}</span>{/if}
 							<div class="ttl2">
 								<h3>{it.name}</h3>
-								{#if it.swappedFrom}<p class="swapped">⇄ statt {it.swappedFrom.name}</p>{/if}
+								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
 								{#if it.type === 'sets'}
 									<p class="plan">{it.sets} × {it.reps} Wdh{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {it.rest} s Pause{/if}</p>
 								{/if}
 							</div>
-							<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => (helpEx = ex ? { ...ex, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint })}>i</button>
+							<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => (helpEx = ex ? { ...ex, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint })}><Info /></button>
 							{#if it.type === 'sets' && it.alternatives.length && !setsOf(it).length}
-								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => (swapFor = it)}>⇄</button>
+								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => (swapFor = it)}><ArrowLeftRight /></button>
 							{/if}
 							{#if it.type === 'check'}
-								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}>✓</button>
+								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}><Check strokeWidth={3} /></button>
 							{/if}
 						</div>
 						{#if !isDone(it)}
@@ -606,7 +616,7 @@
 							{#if it.type === 'sets'}
 								<button class="last" onclick={() => openHistory(it)} aria-label="Verlauf und Notiz zu {it.name}">
 									<span>{last[it.key]?.length ? `Letztes Mal: ${last[it.key].map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ')}` : 'Verlauf und Notiz'}</span>
-									{#if notes[it.key]}<small class="note">📝 {notes[it.key]}</small>{/if}
+									{#if notes[it.key]}<small class="note"><NotebookPen aria-hidden="true" />{notes[it.key]}</small>{/if}
 								</button>
 							{/if}
 							{@const h = hintFor(it)}
@@ -628,17 +638,17 @@
 									<div class="stepper">
 										<span class="lbl">Gewicht (kg)</span>
 										<div class="row">
-											<button class="st" aria-label="Gewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}>−</button>
+											<button class="st" aria-label="Gewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
 											<input inputmode="decimal" placeholder="kg" bind:value={s.inputs[it.key].kg} onchange={persist} aria-label="Gewicht {it.name}" />
-											<button class="st" aria-label="Gewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}>+</button>
+											<button class="st" aria-label="Gewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
 										</div>
 									</div>
 									<div class="stepper">
 										<span class="lbl">Wiederholungen</span>
 										<div class="row">
-											<button class="st" aria-label="Wiederholungen {it.name} weniger" onclick={() => step(it, 'reps', -1)}>−</button>
+											<button class="st" aria-label="Wiederholungen {it.name} weniger" onclick={() => step(it, 'reps', -1)}><Minus /></button>
 											<input inputmode="numeric" bind:value={s.inputs[it.key].reps} onchange={persist} aria-label="Wiederholungen {it.name}" />
-											<button class="st" aria-label="Wiederholungen {it.name} mehr" onclick={() => step(it, 'reps', 1)}>+</button>
+											<button class="st" aria-label="Wiederholungen {it.name} mehr" onclick={() => step(it, 'reps', 1)}><Plus /></button>
 										</div>
 									</div>
 								</div>
@@ -673,7 +683,7 @@
 							<div class="timer">
 								<span class="tm">{fmt(timerLeft(timer(it), now))}</span>
 								<button class="primary go" onclick={() => toggleTimer(it)}>{timer(it).since ? 'Pause' : timerLeft(timer(it), now) < secOf(it) ? 'Weiter' : 'Start'}</button>
-								<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}>✓</button>
+								<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}><Check strokeWidth={3} /></button>
 							</div>
 							<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
 								<button onclick={() => adjustDur(it, -5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
@@ -695,10 +705,10 @@
 			</section>
 		{/if}
 		<nav class="stepnav" aria-label="Schritte">
-			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt">‹</button>
+			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt"><ChevronLeft /></button>
 			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="Übersicht, Schritt {stepIdx + 1} von {steps.length}"><b>{stepIdx + 1}/{steps.length}</b><span>Übersicht</span></button>
 			{#if nextStep}
-				<button class="nav next" class:primary={stepDone(cur)} onclick={() => go(stepIdx + 1)} aria-label="Nächster Schritt">{stepDone(cur) ? 'Weiter' : 'Später'} ›</button>
+				<button class="nav next" class:primary={stepDone(cur)} onclick={() => go(stepIdx + 1)} aria-label="Nächster Schritt">{stepDone(cur) ? 'Weiter' : 'Später'}<ChevronRight aria-hidden="true" /></button>
 			{:else}
 				<button class="nav next primary endbtn" onclick={() => (menu = 'end')}>Beenden</button>
 			{/if}
@@ -708,7 +718,7 @@
 			<h2>Einheit abschließen</h2>
 			<p class="mute">{loggedSets} {loggedSets === 1 ? 'Satz' : 'Sätze'} erfasst · Dauer {fmt(elapsed)}</p>
 			{#if hrSum}
-				<p class="hrsum" role="status">♥ Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Zone 2 ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
+				<p class="hrsum" role="status"><Heart aria-hidden="true" />Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Zone 2 ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
 			{/if}
 			<label class="shoulder">
 				<span class="row2"><span>Schulter heute</span><b class="sv">{s.fin.shoulder}<small>{' / 10'}</small></b></span>
@@ -833,17 +843,17 @@
 					<div class="stepper">
 						<span class="lbl">Gewicht (kg)</span>
 						<div class="row">
-							<button class="st" aria-label="Gewicht weniger" onclick={() => stepEdit('kg', -1)}>−</button>
+							<button class="st" aria-label="Gewicht weniger" onclick={() => stepEdit('kg', -1)}><Minus /></button>
 							<input inputmode="decimal" bind:value={editSet.kg} aria-label="Gewicht Satz {editSet.i + 1}" />
-							<button class="st" aria-label="Gewicht mehr" onclick={() => stepEdit('kg', 1)}>+</button>
+							<button class="st" aria-label="Gewicht mehr" onclick={() => stepEdit('kg', 1)}><Plus /></button>
 						</div>
 					</div>
 					<div class="stepper">
 						<span class="lbl">Wiederholungen</span>
 						<div class="row">
-							<button class="st" aria-label="Wiederholungen weniger" onclick={() => stepEdit('reps', -1)}>−</button>
+							<button class="st" aria-label="Wiederholungen weniger" onclick={() => stepEdit('reps', -1)}><Minus /></button>
 							<input inputmode="numeric" bind:value={editSet.reps} aria-label="Wiederholungen Satz {editSet.i + 1}" />
-							<button class="st" aria-label="Wiederholungen mehr" onclick={() => stepEdit('reps', 1)}>+</button>
+							<button class="st" aria-label="Wiederholungen mehr" onclick={() => stepEdit('reps', 1)}><Plus /></button>
 						</div>
 					</div>
 				</div>
@@ -911,7 +921,8 @@
 		background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 		border-bottom: 1px solid var(--line);
 	}
-	.icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
+	.icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
+	.icon :global(svg) { width: 24px; height: 24px; }
 	.ttl { display: grid; line-height: 1.25; }
 	.ttl { min-width: 0; }
 	.ttl b { font: 700 19px/1.15 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -923,15 +934,16 @@
 	.bar.compact .ttl span { display: none; }
 	.bar.compact .clock { min-height: 44px; }
 	.bar.compact .clock .num { font-size: 22px; }
+	.hrv :global(svg) { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; fill: currentColor; }
 	.hrv { font-weight: 700; color: var(--mute); white-space: nowrap; }
 	.hrv[data-z='z2'] { color: light-dark(#1f7a6e, #5cc8b8); }
 	.hrv[data-z='above'] { color: var(--acc); }
 	.hrsum { margin: 0; font-weight: 600; }
 	.clock { gap: 8px; padding: 0 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); min-height: 48px; border-radius: 14px; }
 	.clock .num { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.clock .ic { font-size: 10px; letter-spacing: 1px; color: var(--mute); }
+	.clock :global(.ic) { width: 18px; height: 18px; color: var(--mute); }
 	.clock.paused { background: var(--acc); border-color: var(--acc); color: #fff; }
-	.clock.paused .ic { color: #fff; }
+	.clock.paused :global(.ic) { color: #fff; }
 	main.focus { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.step { margin-top: 10px; }
 	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
@@ -945,7 +957,8 @@
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 		border-top: 1px solid var(--line);
 	}
-	.stepnav .nav { min-height: 52px; font-size: 16px; padding: 0 10px; }
+	.stepnav .nav { min-height: 52px; font-size: 16px; padding: 0 10px; gap: 2px; }
+	.stepnav .nav :global(svg) { width: 20px; height: 20px; }
 	.stepnav .prev { font-size: 26px; padding: 0 0 3px; }
 	.stepnav .prev:disabled { opacity: .35; }
 	.stepnav .ov { display: grid; line-height: 1.1; gap: 2px; background: var(--soft); }
@@ -985,11 +998,12 @@
 	[data-g='C'] .tag { background: #2f9e8f; color: #fff; }
 	[data-g='D'] .tag { background: var(--ink); color: var(--bg); }
 	.info {
-		width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; font: italic 700 19px Georgia, serif;
-		background: transparent; border: 2px solid var(--line); color: var(--sup);
+		width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%;
+		background: var(--soft); border: 0; color: var(--ink);
 	}
 	.hint { margin: 10px 0 0; font-size: 14px; color: var(--mute); }
 	.swapbtn { font: 700 20px Inter, sans-serif; color: var(--ink); }
+	.swapped :global(svg), .last .note :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped { margin: 2px 0 0; font-size: 13px; color: var(--sup); font-weight: 600; }
 	.swapsheet .option { display: grid; justify-items: start; justify-content: stretch; text-align: left; gap: 2px; padding: 10px 14px; min-height: 64px; width: 100%; }
 	.swapsheet .option b { font-size: 16px; }
@@ -1041,6 +1055,8 @@
 	.timer { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; gap: 10px; align-items: center; margin-top: 12px; }
 	.tm { font: 700 40px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.go { min-height: 52px; min-width: 104px; font-size: 17px; }
+	.box :global(svg), .info :global(svg) { width: 22px; height: 22px; }
+	.st :global(svg) { width: 20px; height: 20px; }
 	.box { width: 52px; height: 52px; padding: 0; font: 700 22px var(--disp); border-width: 2px; }
 	.box.chk { width: 44px; height: 44px; flex: none; }
 	.box[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }

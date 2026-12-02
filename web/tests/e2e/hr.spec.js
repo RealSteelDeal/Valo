@@ -74,13 +74,13 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
 	await login(page);
 	await page.locator('.tpl').first().locator('button.primary').click();
-	await expect(page.locator('.bar .hrv')).toHaveText('♥ 120');
+	await expect(page.locator('.bar .hrv')).toHaveText('120');
 	await expect(page.locator('.bar .hrv')).toHaveAttribute('data-z', 'z2');
 	await page.reload();
-	await expect(page.locator('.bar .hrv')).toHaveText('♥ 120');
+	await expect(page.locator('.bar .hrv')).toHaveText('120');
 	await page.waitForTimeout(2500);
 	await endTraining(page);
-	await expect(page.locator('.hrsum')).toContainText('♥ Ø 120 · max 120 · Zone 2');
+	await expect(page.locator('.hrsum')).toContainText('Ø 120 · max 120 · Zone 2');
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
 	await saveSession(page);
 	await expect.poll(() => db.sessions.length).toBe(1);
