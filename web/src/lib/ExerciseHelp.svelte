@@ -1,11 +1,16 @@
 <script>
 	/** ex: Übung aus dem Katalog ({ name, hint, help }) oder null (geschlossen) */
-	let { ex = null, onclose } = $props();
+	let { ex: current = null, onclose } = $props();
 	import X from '@lucide/svelte/icons/x';
 	import BottomSheet from './BottomSheet.svelte';
+	import { holder } from './gesture.js';
+
+	// Beim Ausblenden bleibt der Inhalt der zuletzt gezeigten Übung stehen.
+	const keep = holder();
+	const ex = $derived(keep(current));
 </script>
 
-<BottomSheet open={!!ex} onclose={() => onclose?.()} title={ex?.name ?? ''}>
+<BottomSheet open={!!current} onclose={() => onclose?.()} title={ex?.name ?? ''}>
 	{#snippet head()}
 		<button class="close" aria-label="Hilfe schließen" onclick={() => onclose?.()}><X /></button>
 	{/snippet}

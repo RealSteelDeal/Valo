@@ -33,6 +33,7 @@
 	import { exNotes, setNote, exerciseHistory } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
+	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
 	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable } from '$lib/sections';
 
 	const catalog = cachedCatalog();
@@ -49,6 +50,12 @@
 	let openParts = $state({});
 	let notes = $state(exNotes.get());
 	let histFor = $state(null); // { key, name, note, list }
+	// Sheets blenden animiert aus: Inhalt bis zum Ende mit dem letzten Wert zeigen.
+	const keepEdit = holder(), keepHist = holder(), keepSwap = holder(), keepMenu = holder();
+	const editView = $derived(keepEdit(editSet));
+	const histView = $derived(keepHist(histFor));
+	const swapView = $derived(keepSwap(swapFor));
+	const menuView = $derived(keepMenu(menu));
 	function openHistory(it) {
 		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
 		histFor = { key: it.key, name: it.name, note: notes[it.key] || '', list: exerciseHistory(entries, it.key) };
@@ -108,24 +115,87 @@
 	const nowItem = $derived(s ? items.find((it) => !isDone(it)) : null);
 	const isNow = (it) => !!nowItem && !isDone(it) && (it === nowItem || (!!it.group && it.block === nowItem.block && it.group === nowItem.group));
 	const stepDone = (st) => !!st && st.items.every(isDone);
-	function go(i) {
+	let mainEl = $state(null);
+	let stepEl = $state(null);
+	let stepAnim = null;
+	// Richtungshinweis beim Schrittwechsel: kurz aus der Richtung hereinschieben, aus der der Schritt kommt.
+	function enterStep(dir, dist, ms) {
+		if (!stepEl || reducedMotion()) return;
+		stepAnim = stepEl.animate([{ transform: `translateX(${dir * dist}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: EASE_OUT });
+	}
+	function go(i, cue = true) {
 		const n = Math.max(0, Math.min(steps.length - 1, i));
 		if (n === stepIdx) return;
+		const dir = Math.sign(n - stepIdx);
 		s.step = n;
 		persist();
 		scrollTo({ top: 0 });
+		if (cue) enterStep(dir, 24, 180);
 	}
-	let touch = null;
-	const touchStart = (e) => { const t = e.changedTouches[0]; touch = { x: t.clientX, y: t.clientY, el: e.target }; };
-	function touchEnd(e) {
-		if (!touch || s.ended) return;
-		const t = e.changedTouches[0];
-		const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-		const el = touch.el;
-		touch = null;
-		if (el?.closest?.('input, textarea, .acts, .sets')) return;
-		if (Math.abs(dx) > 70 && Math.abs(dy) < 45) go(stepIdx + (dx < 0 ? 1 : -1));
+
+	// Wischen zwischen Schritten: Die Karte folgt dem Finger, an den Enden mit Widerstand.
+	// Die Richtung entscheidet sich nach 10 px, danach zählt nur noch die Waagrechte
+	// (ein gebogener Daumenweg bricht den Wisch nicht ab). Wechsel ab 25 % Breite oder schnellem Wisch.
+	let sw = null;
+	function swStart(e) {
+		if (s.ended || e.touches.length !== 1 || !stepEl || e.target.closest?.('input, textarea, select, .sets')) { sw = null; return; }
+		stepAnim?.finish();
+		const t = e.touches[0];
+		sw = { x: t.clientX, y: t.clientY, axis: null, off: 0, samples: [] };
 	}
+	function swMove(e) {
+		if (!sw) return;
+		const t = e.touches[0];
+		if (!sw.axis) {
+			const dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+			if (Math.hypot(dx, dy) < 10) return;
+			if (Math.abs(dx) <= Math.abs(dy)) { sw = null; return; }
+			sw.axis = 'x';
+			sw.x = t.clientX;
+		}
+		if (e.cancelable) e.preventDefault();
+		const d = t.clientX - sw.x;
+		const edge = (d > 0 && stepIdx === 0) || (d < 0 && stepIdx === steps.length - 1);
+		sw.off = edge ? rubber(d) : d;
+		sw.edge = edge;
+		sample(sw.samples, { x: t.clientX, t: e.timeStamp });
+		stepEl.style.transform = `translateX(${sw.off}px)`;
+	}
+	function swEnd(e) {
+		const g = sw;
+		sw = null;
+		if (!g?.axis || !stepEl) return;
+		const dir = g.off < 0 ? 1 : -1;
+		const w = stepEl.offsetWidth;
+		const v = -dir * velocity(g.samples, 'x');
+		stepEl.style.transform = '';
+		if (e.type === 'touchend' && !g.edge && commits(Math.abs(g.off), w, v, { ratio: 0.25, minV: 0.4 })) {
+			if (reducedMotion()) return go(stepIdx + dir, false);
+			stepAnim = stepEl.animate([{ transform: `translateX(${g.off}px)` }, { transform: `translateX(${-dir * w}px)` }], { duration: settleMs(w - Math.abs(g.off), v, 100, 220), easing: EASE_OUT, fill: 'forwards' });
+			const out = stepAnim;
+			out.onfinish = () => {
+				out.cancel();
+				go(stepIdx + dir, false);
+				enterStep(dir, w * 0.4, 240);
+			};
+			return;
+		}
+		stepAnim = stepEl.animate([{ transform: `translateX(${g.off}px)` }, { transform: 'none' }], { duration: 220, easing: EASE_OUT });
+	}
+	$effect(() => {
+		const el = mainEl;
+		if (!el) return;
+		el.addEventListener('touchstart', swStart, { passive: true });
+		el.addEventListener('touchmove', swMove, { passive: false });
+		el.addEventListener('touchend', swEnd);
+		el.addEventListener('touchcancel', swEnd);
+		return () => {
+			el.removeEventListener('touchstart', swStart);
+			el.removeEventListener('touchmove', swMove);
+			el.removeEventListener('touchend', swEnd);
+			el.removeEventListener('touchcancel', swEnd);
+		};
+	});
 	const nextInGroup = (it) => {
 		const g = items.filter((x) => x.block === it.block && x.group && x.group === it.group);
 		return g[g.indexOf(it) + 1] || null;
@@ -558,10 +628,10 @@
 		<div class="prog" aria-hidden="true"><span style="width:{(done / items.length) * 100}%"></span></div>
 	</header>
 
-	<main class:focus={!s.ended} class:resting={restLeft > 0} ontouchstart={touchStart} ontouchend={touchEnd}>
+	<main bind:this={mainEl} class:focus={!s.ended} class:resting={restLeft > 0}>
 		{#if !s.ended}
 		{#if cur}
-			<section class="step" aria-labelledby="step-title" data-kind={cur.kind}>
+			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
 				<p class="crumb"><span>{cur.blockName}{cur.group ? ` · Supersatz ${cur.group}` : ''}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : cur.minutes} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
 				{#if cur.hint && !skipped(cur.blockId)}<p class="bhint">{cur.hint}</p>{/if}
@@ -779,7 +849,6 @@
 	</div>
 
 	<BottomSheet open={overview} onclose={() => (overview = false)} title="Übersicht" class="ovsheet">
-		{#if overview}
 				<ol class="ovlist">
 					{#each steps as st, i (st.id)}
 						{@const sets = st.items.filter((x) => x.type === 'sets')}
@@ -793,19 +862,17 @@
 				</ol>
 				<button class="primary" onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
 				<button onclick={() => (overview = false)}>Schließen</button>
-			
-		{/if}
 	</BottomSheet>
 
-	<BottomSheet open={!!histFor} onclose={() => (histFor = null)} title={histFor?.name ?? ''}>
-		{#if histFor}
+	<BottomSheet open={!!histFor} onclose={() => (histFor = null)} title={histView?.name ?? ''}>
+		{#if histView}
 				<label class="notefield">Notiz zur Übung <small class="mute">(z. B. Sitz Stufe 4, Griff weit)</small>
-					<textarea rows="2" maxlength="300" bind:value={histFor.note} placeholder="Geräteeinstellung, Hinweis …"></textarea>
+					<textarea rows="2" maxlength="300" bind:value={histView.note} placeholder="Geräteeinstellung, Hinweis …"></textarea>
 				</label>
 				<h3 class="sec">Letzte Einheiten</h3>
-				{#if histFor.list.length}
+				{#if histView.list.length}
 					<ol class="hist">
-						{#each histFor.list as h, i (i)}
+						{#each histView.list as h, i (i)}
 							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{h.sets.map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ')}</small></li>
 						{/each}
 					</ol>
@@ -818,15 +885,15 @@
 		{/if}
 	</BottomSheet>
 
-	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editSet ? `Satz ${editSet.i + 1} ändern` : ''}>
-		{#if editSet}
-				<p class="mute">{editSet.it.name}</p>
+	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editView ? `Satz ${editView.i + 1} ändern` : ''}>
+		{#if editView}
+				<p class="mute">{editView.it.name}</p>
 				<div class="steppers">
 					<div class="stepper">
 						<span class="lbl">Gewicht (kg)</span>
 						<div class="row">
 							<button class="st" aria-label="Gewicht weniger" onclick={() => stepEdit('kg', -1)}><Minus /></button>
-							<input inputmode="decimal" bind:value={editSet.kg} oninput={() => (editSet.err = '')} aria-invalid={!!editSet.err && !validKg(num(editSet.kg))} aria-label="Gewicht Satz {editSet.i + 1}" />
+							<input inputmode="decimal" bind:value={editView.kg} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validKg(num(editView.kg))} aria-label="Gewicht Satz {editView.i + 1}" />
 							<button class="st" aria-label="Gewicht mehr" onclick={() => stepEdit('kg', 1)}><Plus /></button>
 						</div>
 					</div>
@@ -834,12 +901,12 @@
 						<span class="lbl">Wiederholungen</span>
 						<div class="row">
 							<button class="st" aria-label="Wiederholungen weniger" onclick={() => stepEdit('reps', -1)}><Minus /></button>
-							<input inputmode="numeric" bind:value={editSet.reps} oninput={() => (editSet.err = '')} aria-invalid={!!editSet.err && !validReps(Math.round(num(editSet.reps)))} aria-label="Wiederholungen Satz {editSet.i + 1}" />
+							<input inputmode="numeric" bind:value={editView.reps} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validReps(Math.round(num(editView.reps)))} aria-label="Wiederholungen Satz {editView.i + 1}" />
 							<button class="st" aria-label="Wiederholungen mehr" onclick={() => stepEdit('reps', 1)}><Plus /></button>
 						</div>
 					</div>
 				</div>
-				{#if editSet.err}<p class="err" role="alert">{editSet.err}</p>{/if}
+				{#if editView.err}<p class="err" role="alert">{editView.err}</p>{/if}
 				<button class="primary" onclick={saveEdit}>Speichern</button>
 				<button class="danger-out" onclick={deleteEdit}>Satz löschen</button>
 				<button onclick={() => (editSet = null)}>Abbrechen</button>
@@ -850,11 +917,11 @@
 	<ExerciseHelp ex={helpEx} onclose={() => (helpEx = null)} />
 
 	<BottomSheet open={!!swapFor} onclose={() => (swapFor = null)} title="Gerät besetzt?" class="swapsheet">
-		{#if swapFor}
-				<p class="mute">Statt <b>{swapFor.name}</b> – gleiches Trainingsziel, anderes Gerät. Jede Übung hat ihren eigenen Verlauf.</p>
-				{#each swapOptions(swapFor) as o (o.key)}
-					{@const isBase = o.key === (swapFor.swappedFrom?.key ?? swapFor.key)}
-					<button class="option" onclick={() => swap(swapFor, isBase ? null : o.key)}>
+		{#if swapView}
+				<p class="mute">Statt <b>{swapView.name}</b> – gleiches Trainingsziel, anderes Gerät. Jede Übung hat ihren eigenen Verlauf.</p>
+				{#each swapOptions(swapView) as o (o.key)}
+					{@const isBase = o.key === (swapView.swappedFrom?.key ?? swapView.key)}
+					<button class="option" onclick={() => swap(swapView, isBase ? null : o.key)}>
 						<b>{isBase ? `Zurück zu ${o.name}` : o.name}</b>
 						{#if o.hint}<small>{o.hint}</small>{/if}
 						<small class="lastline">Letztes Mal: {lastText(o.key)}</small>
@@ -865,12 +932,12 @@
 		{/if}
 	</BottomSheet>
 
-	<BottomSheet open={!!menu} onclose={() => (menu = null)} title={menu === 'end' ? 'Training beenden?' : menu === 'discard' ? 'Einheit verwerfen?' : 'Training'} class="ctlsheet">
-			{#if menu === 'end'}
+	<BottomSheet open={!!menu} onclose={() => (menu = null)} title={menuView === 'end' ? 'Training beenden?' : menuView === 'discard' ? 'Einheit verwerfen?' : 'Training'} class="ctlsheet">
+			{#if menuView === 'end'}
 				<p>Die Zeit wird bei <b>{fmt(elapsed)}</b> angehalten. Danach kommen die Abschlussfragen.{#if done < items.length}{' '}Noch {items.length - done} {items.length - done === 1 ? 'Übung' : 'Übungen'} offen.{/if}</p>
 				<button class="primary" onclick={endTraining}>Ja, beenden</button>
 				<button onclick={() => (menu = null)}>Abbrechen</button>
-			{:else if menu === 'discard'}
+			{:else if menuView === 'discard'}
 				<p>Alle Eingaben dieser Einheit gehen verloren. Das lässt sich nicht rückgängig machen.</p>
 				<button class="danger" onclick={discard}>Ja, verwerfen</button>
 				<button onclick={() => (menu = null)}>Abbrechen</button>
