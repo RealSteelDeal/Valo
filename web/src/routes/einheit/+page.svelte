@@ -1,5 +1,8 @@
 <script>
 	import { onMount } from 'svelte';
+	import { fly, fade } from 'svelte/transition';
+	import { quintOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, resolveTemplate, defaultReps, rememberLastValues, progressionHint } from '$lib/data';
 	import { enqueue, flush, readOutbox } from '$lib/outbox';
@@ -833,7 +836,7 @@
 	</main>
 
 	{#if toast}
-		<div class="toast" class:up={restLeft > 0} role="status"><span>{toast.text}</span>{#if toast.undo}<button onclick={undoToast}>Rückgängig</button>{/if}</div>
+		<div class="toast" class:up={restLeft > 0} role="status" in:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}><span>{toast.text}</span>{#if toast.undo}<button onclick={undoToast}>Rückgängig</button>{/if}</div>
 	{/if}
 
 	<div class="rest" class:show={restLeft > 0} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
@@ -990,7 +993,7 @@
 	.clock.paused :global(.ic) { color: #fff; }
 	main.focus { padding-bottom: calc(96px + env(safe-area-inset-bottom)); touch-action: pan-y pinch-zoom; }
 	.step { margin-top: 10px; }
-	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
 	.crumb em { font-style: normal; text-transform: none; letter-spacing: 0; }
 	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: anywhere; }
 	.then { margin: 16px 2px 0; font-size: 14px; color: var(--mute); }
@@ -1010,13 +1013,15 @@
 	.stepnav .ov b { font: 700 18px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.stepnav .ov span { font-size: 12px; color: var(--mute); font-weight: 500; }
 	.stepnav .next { font-weight: 700; }
-	.toast.up { bottom: calc(222px + env(safe-area-inset-bottom)); }
 	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
 	.toast {
 		position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 7;
 		display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 14px;
 		background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px rgb(0 0 0 / .25); font-size: 15px;
+		transition: translate 200ms var(--ease-out);
 	}
+	/* über dem Pausen-Panel, gleiche Bewegung wie das Panel (222 − 84 px) */
+	.toast.up { translate: 0 -138px; transition-duration: 300ms; transition-timing-function: var(--ease-sheet); }
 	.toast span { flex: 1; min-width: 0; }
 	.toast button { background: transparent; color: var(--acc); border: 0; font-weight: 700; min-height: 44px; }
 	.endbtn { font-size: 17px; }
@@ -1025,7 +1030,7 @@
 
 	.block { margin-top: 26px; }
 	.block:first-child { margin-top: 6px; }
-	h2 em { font: 500 16px Inter, sans-serif; color: var(--mute); font-style: normal; }
+	h2 em { font: 500 16px var(--font-sans); color: var(--mute); font-style: normal; }
 	.bhint { margin: 4px 0 10px; font-size: 14px; color: var(--mute); }
 
 	.it, .fin, .block { scroll-margin-top: 96px; }
@@ -1034,7 +1039,7 @@
 	.it.ok h3 { color: var(--mute); }
 	.head { display: flex; align-items: flex-start; gap: 12px; }
 	.ttl2 { flex: 1; }
-	.badge { display: inline-block; font: 700 11px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
+	.badge { display: inline-block; font: 700 11px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
 	.it h3 { font-size: 17px; line-height: 1.3; margin: 0; }
 	.plan { margin: 2px 0 0; font-size: 14px; color: var(--mute); }
 	.tag { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; font: 700 22px var(--disp); background: var(--soft); }
@@ -1047,7 +1052,7 @@
 		background: var(--soft); border: 0; color: var(--ink);
 	}
 	.hint { margin: 10px 0 0; font-size: 14px; color: var(--mute); }
-	.swapbtn { font: 700 20px Inter, sans-serif; color: var(--ink); }
+	.swapbtn { font: 700 20px var(--font-sans); color: var(--ink); }
 	.swapped :global(svg), .last .note :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped { margin: 2px 0 0; font-size: 13px; color: var(--sup); font-weight: 600; }
 	:global(.swapsheet) .option { display: grid; justify-items: start; justify-content: stretch; text-align: left; gap: 2px; padding: 10px 14px; min-height: 64px; width: 100%; }
@@ -1071,7 +1076,7 @@
 	.last .note { color: var(--ink); font-size: 14px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.notefield { display: grid; gap: 4px; font-size: 15px; }
 	.notefield small { font-size: 13px; }
-	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 4px 0 0; }
+	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 4px 0 0; }
 	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
 	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: 10px; }
 	.hist small { color: var(--mute); font-size: 13px; }
@@ -1089,14 +1094,14 @@
 	.stepper { display: grid; gap: 4px; }
 	.lbl { font-size: 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
-	.row input { border: 0; border-radius: 0; text-align: center; font: 700 20px Inter, sans-serif; padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
+	.row input { border: 0; border-radius: 0; text-align: center; font: 700 20px var(--font-sans); padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; font-size: 24px; background: var(--soft); }
 	/* Im verbundenen Stepper würde Skalieren abgeschnitten: stattdessen tönen */
 	.row .st:active { transform: none; background: color-mix(in oklch, var(--soft), var(--ink) 12%); }
 	.tap { margin: 12px 0 0; }
 	.sets { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
 	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: 16px; border-width: 2px; }
-	.set small { font: 500 12px Inter, sans-serif; opacity: .9; overflow-wrap: anywhere; }
+	.set small { font: 500 12px var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
 	.set[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.it.ok .sets { margin-top: 10px; }
 
@@ -1106,8 +1111,9 @@
 	.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 	.dial circle { fill: none; stroke-width: 9; }
 	.dial .track { stroke: var(--soft); }
-	.dial .fill { stroke: var(--rc); stroke-linecap: round; transition: stroke-dasharray .5s linear; }
-	.timer:not(.running) .dial .fill { opacity: .6; }
+	/* Läuft der Timer, ändert sich der Ring je Takt nur um Bruchteile eines Pixels: ohne Transition nicht dauernd neu zeichnen. */
+	.dial .fill { stroke: var(--rc); stroke-linecap: round; }
+	.timer:not(.running) .dial .fill { opacity: .6; transition: stroke-dasharray 300ms var(--ease-out); }
 	.tm { position: relative; font: 700 52px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.of { position: relative; font-size: 13px; color: var(--mute); margin-top: 2px; }
 	.tbtns { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 10px; width: 100%; }
@@ -1144,7 +1150,7 @@
 	.fin p { margin: 0; }
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
 	.sv { font: 700 34px/1 var(--disp); }
-	.sv small { font: 500 15px Inter, sans-serif; color: var(--mute); }
+	.sv small { font: 500 15px var(--font-sans); color: var(--mute); }
 	.shoulder input[type='range'] { accent-color: var(--acc); padding: 0; width: 100%; height: 44px; border: 0; background: transparent; }
 	.scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--mute); }
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -1163,7 +1169,7 @@
 	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
 	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }
 	.ovrow[aria-current='step'] { background: var(--soft); border-color: var(--line); }
-	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px Inter, sans-serif; border: 2px solid var(--line); color: var(--mute); }
+	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--font-sans); border: 2px solid var(--line); color: var(--mute); }
 	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: #fff; }
 	.ovrow .dot :global(svg) { width: 16px; height: 16px; }
 	.ovrow .dot[data-st='cur'] { border-color: var(--acc); color: var(--acc); }
@@ -1174,9 +1180,9 @@
 	.rest {
 		position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 6; background: var(--ink); color: var(--bg);
 		padding: 14px; display: grid; gap: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / .3);
-		transform: translateY(calc(100% + 100px)); transition: transform .25s, visibility .25s; border-radius: 20px; visibility: hidden;
+		transform: translateY(calc(100% + 100px)); transition: transform 200ms var(--ease-out), visibility 0s linear 200ms; border-radius: 20px; visibility: hidden;
 	}
-	.rest.show { transform: none; visibility: visible; }
+	.rest.show { transform: none; visibility: visible; transition: transform 300ms var(--ease-sheet), visibility 0s; }
 	.rtop { display: flex; gap: 14px; align-items: center; }
 	.rbtns { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
 	.rest .skip { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 700; }
@@ -1186,7 +1192,7 @@
 	.rest button { background: transparent; color: var(--bg); border-color: currentColor; min-height: 48px; }
 	.err { margin: 0; font-size: 14px; color: var(--destructive); }
 	@media (prefers-reduced-motion: reduce) {
-		.rest, .prog span, .it, .dial .fill { transition: none; }
+		.rest, .rest.show, .toast, .toast.up, .prog span, .it, .timer:not(.running) .dial .fill { transition: none; }
 		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: none; }
 	}
 </style>

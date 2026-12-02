@@ -220,7 +220,7 @@
 	.seg button { border: 0; background: transparent; font-size: 14px; padding: 4px 6px; line-height: 1.2; }
 	.seg button[aria-selected='true'] { background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.status { margin: 12px 0; }
-	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 22px 0 8px; }
+	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 22px 0 8px; }
 	label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	input, select { width: 100%; color: var(--ink); font-weight: 600; }
 	.field { margin-top: 4px; }

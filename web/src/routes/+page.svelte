@@ -11,7 +11,7 @@
 	import { readProfile, profileValues } from '$lib/profile';
 	const kcalOf = (s, st) => sessionEnergy({ kind: s.kind, duration_min: s.duration_min, cardio: st?.cardio || [] }, profileValues(readProfile()))?.active;
 	import { cachedPhaseLog, onPhaseLog, phaseAt, syncPhaseLog, dayKey } from '$lib/phase';
-	import { loadStatsData, buildEntries, weekSummary, cardioSoll, weekStart } from '$lib/stats';
+	import { loadStatsData, cachedStatsData, buildEntries, weekSummary, cardioSoll, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { weekStreak } from '$lib/records';
 	import { Button } from '$lib/components/ui/button';
@@ -43,7 +43,7 @@
 	let online = $state(true);
 	let phaseLog = $state(cachedPhaseLog());
 	const phaseKey = $derived(phaseAt(phaseLog, new Date()));
-	let statsData = $state(null);
+	let statsData = $state(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
 	const today = new Date();
 	const entries = $derived(statsData ? buildEntries(statsData, outbox, catalog) : []);
 	// Fenster bis zur ersten Einheit, damit die Serie nicht bei 26 Wochen stehen bleibt
@@ -67,7 +67,10 @@
 	const greeting = (() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; })();
 	const dateLabel = today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
 
-	pb.authStore.onChange(() => (user = pb.authStore.isValid ? pb.authStore.record : null));
+	pb.authStore.onChange(() => {
+		user = pb.authStore.isValid ? pb.authStore.record : null;
+		statsData = cachedStatsData();
+	});
 
 	async function load() {
 		if (!pb.authStore.isValid) return;
@@ -254,7 +257,7 @@
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 	.days li { display: grid; gap: 6px; justify-items: center; }
 	.dl { font-size: 12px; font-weight: 600; color: var(--mute); }
-	.dm { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 600 14px Inter, sans-serif; border: 2px solid transparent; background: var(--soft); }
+	.dm { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--font-sans); border: 2px solid transparent; background: var(--soft); }
 	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-color: color-mix(in oklch, var(--acc) 55%, transparent); border-style: dashed; background: transparent; }
 	.days li.today .dm { border: 2px solid var(--ink); }
 	.days li[data-kind='kraft'] .dm { background: var(--acc); color: #fff; border-color: var(--acc); }
@@ -264,9 +267,9 @@
 	.kpi .k { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 	.kpi .k :global(svg) { width: 14px; height: 14px; flex: none; }
 	.kpi b { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.kpi small { font: 500 12px Inter, sans-serif; color: var(--mute); }
+	.kpi small { font: 500 12px var(--font-sans); color: var(--mute); }
 	section { margin-top: 26px; }
-	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
+	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
 	.tpl h3 { margin: 0; font: 700 24px/1.05 var(--disp); }
 	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }

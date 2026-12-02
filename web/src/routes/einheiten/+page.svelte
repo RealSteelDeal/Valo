@@ -121,7 +121,7 @@
 	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--success) 14%, var(--card)); font-weight: 600; display: flex; gap: 8px; align-items: center; }
 	.notice :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success); }
 	section { margin-top: 22px; }
-	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
+	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
 	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 12px 14px; min-height: 64px; color: var(--ink); text-decoration: none; }

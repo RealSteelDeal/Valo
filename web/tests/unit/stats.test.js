@@ -2,7 +2,8 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntries, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, cardioSoll, toCsv, CSV_HEADER } from '../../src/lib/stats.js';
+import { buildEntries, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, cardioSoll, toCsv, CSV_HEADER, cachedStatsData, loadStatsData } from '../../src/lib/stats.js';
+import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const catalog = loadSeed();
@@ -109,4 +110,21 @@ test('CSV: Aktivität als Name, Intensität und Puls in eigenen Spalten', () => 
 	e[0].hrAvg = 131;
 	e[0].hrMax = 168;
 	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168'));
+});
+
+test('Auswertungs-Cache gehört zum Konto, das ihn geladen hat', async () => {
+	const login = (id) => pb.authStore.save('t', { id, collectionId: '_pb_users_auth_', collectionName: 'users' });
+	const rows = { sessions: [{ id: 's1' }], set_logs: [], cardio_logs: [] };
+	pb.collection = (c) => ({ getFullList: async () => rows[c] });
+	login('u1');
+	assert.equal((await loadStatsData()).sessions.length, 1);
+	assert.equal(cachedStatsData().sessions.length, 1);
+	pb.collection = () => ({ getFullList: async () => { throw new Error('offline'); } });
+	assert.equal((await loadStatsData()).sessions.length, 1);
+	login('u2');
+	assert.deepEqual(cachedStatsData().sessions, []);
+	assert.deepEqual((await loadStatsData()).sessions, []);
+	pb.authStore.clear();
+	assert.deepEqual(cachedStatsData().sessions, []);
+	localStorage.clear();
 });

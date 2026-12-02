@@ -33,10 +33,10 @@
 
 <style>
 	/* bits-ui setzt data-starting-style/data-ending-style und wartet beim Schließen auf die Transition. */
-	:global(.bsheet[data-slot='sheet-content']) { transition: transform 500ms cubic-bezier(0.32, 0.72, 0, 1); }
+	:global(.bsheet[data-slot='sheet-content']) { transition: transform 500ms var(--ease-sheet); }
 	:global(.bsheet[data-slot='sheet-content'][data-starting-style]),
 	:global(.bsheet[data-slot='sheet-content'][data-ending-style]) { transform: translateY(100%); }
-	:global([data-slot='sheet-overlay']) { transition: opacity 500ms cubic-bezier(0.32, 0.72, 0, 1); }
+	:global([data-slot='sheet-overlay']) { transition: opacity 500ms var(--ease-sheet); }
 	:global([data-slot='sheet-overlay'][data-starting-style]),
 	:global([data-slot='sheet-overlay'][data-ending-style]) { opacity: 0; }
 	@media (min-width: 640px) {

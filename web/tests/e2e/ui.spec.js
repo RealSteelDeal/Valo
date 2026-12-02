@@ -140,6 +140,56 @@ test('Satz antippen ändert ihn, Rückgängig nimmt ihn zurück, Pause ±15 s', 
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 });
 
+test('Hinweis gleitet mit dem Pausen-Panel, laufender Timer-Ring ohne Dauer-Transition', async ({ page }) => {
+	await startKraft(page);
+	const fill = page.locator('.dial .fill');
+	const dur = () => fill.evaluate((el) => getComputedStyle(el).transitionDuration);
+	await expect.poll(dur).toBe('0.3s');
+	await page.locator('.timer').getByRole('button', { name: /Start/ }).click();
+	await expect(page.locator('.timer.running')).toHaveCount(1);
+	await expect.poll(dur).toBe('0s');
+
+	await goToStep(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	const toast = page.locator('.toast');
+	const shift = () => toast.evaluate((el) => getComputedStyle(el).translate);
+	await expect(page.locator('.rest.show')).toBeVisible();
+	await expect.poll(shift).toBe('0px -138px');
+	await page.locator('.rest').getByRole('button', { name: 'Weiter' }).click();
+	await expect.poll(shift).toBe('none');
+	await expect(toast).toContainText('Latzug');
+});
+
+test('Schriften kommen vom eigenen Server, nicht von Google', async ({ page }) => {
+	const external = [];
+	page.on('request', (r) => { if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) external.push(r.url()); });
+	await mockApi(page);
+	await login(page);
+	const loaded = await page.evaluate(async () => {
+		await document.fonts.ready;
+		await Promise.all([document.fonts.load('600 16px Inter'), document.fonts.load('700 28px "Barlow Condensed"')]);
+		return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`);
+	});
+	expect(loaded).toEqual(expect.arrayContaining([expect.stringMatching(/Inter/), expect.stringMatching(/Barlow Condensed.* 700/)]));
+	expect(external).toEqual([]);
+	const res = await page.request.get('/fonts/inter-latin.woff2');
+	expect(res.ok()).toBe(true);
+});
+
+test('Startseite zeigt die Woche sofort aus dem letzten Stand, nicht erst 0', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await page.waitForFunction(() => localStorage.getItem('tl-stats') !== null); // erster Abgleich nach dem Login ist durch
+	await page.evaluate(() => localStorage.setItem('tl-stats', JSON.stringify({ at: 'x', user: 'u1', sessions: [{ id: 's0', kind: 'kraft', started: new Date().toISOString(), duration_min: 60, shoulder: 0 }], sets: [], cardio: [] })));
+	// Server antwortet langsam (schlechter Empfang im Studio)
+	await page.route(/collections\/sessions\/records\?.*fields=/, async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.fallback(); });
+	await page.reload();
+	await expect(page.locator('.kpis')).toContainText('1/2', { timeout: 2000 });
+	await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
+});
+
 test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen wechselt den Schritt', async ({ page }) => {
 	await startKraft(page);
 	const warm = page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' });

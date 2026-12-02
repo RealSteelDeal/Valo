@@ -73,7 +73,7 @@
 	.tiles div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; display: grid; gap: 4px; }
 	.k { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 	.tiles b { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.tiles small { font: 500 13px Inter, sans-serif; color: var(--mute); }
+	.tiles small { font: 500 13px var(--font-sans); color: var(--mute); }
 	.recs { text-align: left; display: grid; gap: 8px; }
 	.recs h2 { font-size: 22px; }
 	.recs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

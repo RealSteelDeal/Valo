@@ -382,7 +382,7 @@
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
 	:global(.yes) { width: 18px; height: 18px; color: var(--success); vertical-align: -3px; }
 	section { margin-top: 20px; }
-	h2 .sub, h3 .sub { font: 500 14px Inter, sans-serif; color: var(--mute); }
+	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
 	h3 { font-size: 17px; margin: 0 0 10px; }
 	.now h2 { font-size: 24px; }
 	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
@@ -394,7 +394,7 @@
 	.export button, .empty .btn { gap: 8px; }
 	.export button :global(svg), .empty .btn :global(svg) { width: 20px; height: 20px; }
 	.v { font: 700 30px/1.1 var(--disp); }
-	.v small { font: 500 15px Inter, sans-serif; color: var(--mute); }
+	.v small { font: 500 15px var(--font-sans); color: var(--mute); }
 	.kpi .mute { font-size: 13px; }
 	.profbtn { margin-top: 4px; font-size: 14px; }
 	.dots { display: flex; gap: 6px; margin-top: 2px; }
