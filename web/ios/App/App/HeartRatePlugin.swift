@@ -33,6 +33,7 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     private var lookingFor: DispatchWorkItem?
     private var onPoweredOn: [() -> Void] = []
     private var pendingScan: CAPPluginCall?
+    private var scanToken = 0
     private var found: [UUID: String] = [:]
     private var state = "disconnected"
     private var recording = false
@@ -61,20 +62,48 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
         }
     }
 
+    // Capacitor ändert die Listener-Liste auf seiner Bridge-Queue, notifyListeners liest sie auf main.
+    // Beides auf main legen, sonst kann das Abmelden einer Seite während eines Pulswerts abstürzen.
+    // keepAlive muss sofort gesetzt sein, weil die Bridge direkt nach dem Aufruf entscheidet, ob sie den Aufruf behält.
+    override public func addListener(_ call: CAPPluginCall) {
+        call.keepAlive = true
+        DispatchQueue.main.async { super.addListener(call) }
+    }
+
+    override public func removeListener(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { super.removeListener(call) }
+    }
+
+    override public func removeAllListeners(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { super.removeAllListeners(call) }
+    }
+
     // MARK: Aufrufe aus der App
 
     @objc func scan(_ call: CAPPluginCall) {
         let seconds = min(max(call.getDouble("seconds") ?? 8, 2), 20)
         queue.async {
             self.pendingScan?.reject("Neue Suche gestartet")
+            self.scanToken += 1
+            let token = self.scanToken
+            // Bluetooth schon bekannt aus: sofort antworten, es kommt kein Statuswechsel mehr.
+            if let c = self.central, let problem = Self.problem(c.state) {
+                self.pendingScan = nil
+                call.reject(problem.message)
+                return
+            }
             self.pendingScan = call
             self.found = [:]
             self.withCentral { central in
+                // Eine inzwischen ersetzte oder abgelehnte Suche nicht nachträglich starten.
+                guard self.scanToken == token, self.pendingScan === call else { return }
                 for p in central.retrieveConnectedPeripherals(withServices: [Self.hrService]) {
                     self.found[p.identifier] = p.name ?? "Pulsgurt"
                 }
                 central.scanForPeripherals(withServices: [Self.hrService], options: nil)
-                self.queue.asyncAfter(deadline: .now() + seconds) { self.finishScan() }
+                self.queue.asyncAfter(deadline: .now() + seconds) {
+                    if self.scanToken == token { self.finishScan() }
+                }
             }
         }
     }
@@ -95,6 +124,8 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
         queue.async {
             self.wantedId = nil
             self.lookingFor?.cancel()
+            self.lookingFor = nil
+            if self.pendingScan == nil { self.stopScan() }
             if let p = self.peripheral { self.central?.cancelPeripheralConnection(p) }
             self.peripheral = nil
             self.setState("disconnected")
@@ -156,6 +187,7 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     private func connectWanted() {
         guard let id = wantedId, let central = central else { return }
         if let p = peripheral, p.identifier == id, p.state == .connected || p.state == .connecting { return }
+        if lookingFor != nil { return } // gezielte Suche läuft schon
         let known = central.retrievePeripherals(withIdentifiers: [id]).first
             ?? central.retrieveConnectedPeripherals(withServices: [Self.hrService]).first(where: { $0.identifier == id })
         if let p = known {
@@ -166,8 +198,10 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
         setState("searching")
         central.scanForPeripherals(withServices: [Self.hrService], options: nil)
         let stop = DispatchWorkItem { [weak self] in
-            guard let self = self, self.peripheral == nil else { return }
-            if self.pendingScan == nil { self.central?.stopScan() }
+            guard let self = self else { return }
+            self.lookingFor = nil
+            guard self.peripheral == nil else { return }
+            if self.pendingScan == nil { self.stopScan() }
             self.setState("notFound")
         }
         lookingFor = stop
@@ -175,6 +209,7 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     }
 
     private func attach(_ p: CBPeripheral) {
+        if let old = peripheral, old !== p { central?.cancelPeripheralConnection(old) }
         peripheral = p
         p.delegate = self
         setState("connecting")
@@ -184,9 +219,23 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     private func finishScan() {
         guard let call = pendingScan else { return }
         pendingScan = nil
-        if peripheral != nil || wantedId == nil { central?.stopScan() }
+        if peripheral != nil || wantedId == nil { stopScan() }
         let devices = found.map { ["id": $0.key.uuidString, "name": $0.value] }
         call.resolve(["devices": NSArray(array: devices)])
+    }
+
+    // stopScan() außerhalb von .poweredOn ist ein API-Fehler (nur Warnung im Log), also vorher prüfen.
+    private func stopScan() {
+        if let c = central, c.state == .poweredOn { c.stopScan() }
+    }
+
+    private static func problem(_ s: CBManagerState) -> (state: String, message: String)? {
+        switch s {
+        case .unauthorized: return ("unauthorized", "Bluetooth-Zugriff nicht erlaubt")
+        case .poweredOff: return ("off", "Bluetooth ist aus")
+        case .unsupported: return ("unsupported", "Kein Bluetooth")
+        default: return nil
+        }
     }
 
     private func setState(_ s: String) {
@@ -196,32 +245,30 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     }
 
     public func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        switch central.state {
-        case .poweredOn:
+        if central.state == .poweredOn {
             let run = onPoweredOn
             onPoweredOn = []
             run.forEach { $0() }
-        case .unauthorized:
-            pendingScan?.reject("Bluetooth-Zugriff nicht erlaubt")
-            pendingScan = nil
-            setState("unauthorized")
-        case .poweredOff:
-            pendingScan?.reject("Bluetooth ist aus")
-            pendingScan = nil
-            setState("off")
-        case .unsupported:
-            pendingScan?.reject("Kein Bluetooth")
-            pendingScan = nil
-            setState("unsupported")
-        default:
-            break
+            // Bluetooth war aus oder hat sich zurückgesetzt: den gemerkten Gurt wieder verbinden.
+            if wantedId != nil { connectWanted() }
+            return
         }
+        guard central.state == .poweredOff || central.state == .resetting || Self.problem(central.state) != nil else { return }
+        // iOS hat Verbindung, Suche und ausstehendes connect() verworfen, ohne didDisconnect zu melden.
+        peripheral = nil
+        lookingFor?.cancel()
+        lookingFor = nil
+        let problem = Self.problem(central.state) ?? (state: "off", message: "Bluetooth ist aus")
+        pendingScan?.reject(problem.message)
+        pendingScan = nil
+        setState(problem.state)
     }
 
     public func centralManager(_ central: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         found[p.identifier] = p.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? "Pulsgurt"
         if let id = wantedId, p.identifier == id, peripheral == nil {
             lookingFor?.cancel()
+            lookingFor = nil
             if pendingScan == nil { central.stopScan() }
             attach(p)
         }
@@ -232,8 +279,14 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
         p.discoverServices([Self.hrService])
     }
 
+    // Fehlschläge kommen oft sofort wieder (z. B. Kopplungsfehler): nicht im Kreis, sondern nach 3 s erneut.
     public func centralManager(_ central: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
-        reconnect(p)
+        guard p === peripheral, let id = wantedId, p.identifier == id else { return }
+        setState("connecting")
+        queue.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self = self, self.wantedId == p.identifier, self.peripheral === p, p.state == .disconnected else { return }
+            self.central?.connect(p, options: nil)
+        }
     }
 
     public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
@@ -242,6 +295,7 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
 
     // Ein ausstehender connect() hat kein Zeitlimit und kostet kaum Strom: iOS verbindet, sobald der Gurt wieder da ist.
     private func reconnect(_ p: CBPeripheral) {
+        if let cur = peripheral, cur !== p { return } // ein ersetzter Gurt ändert den Status nicht mehr
         guard let id = wantedId, p.identifier == id else {
             setState("disconnected")
             return
@@ -261,7 +315,7 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     }
 
     public func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
-        guard c.uuid == Self.hrMeasurement, let data = c.value, let bpm = Self.parse(data) else { return }
+        guard p === peripheral, c.uuid == Self.hrMeasurement, let data = c.value, let bpm = Self.parse(data) else { return }
         let t = Int(Date().timeIntervalSince1970 * 1000)
         if recording {
             times.append(t)
