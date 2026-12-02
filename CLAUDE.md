@@ -103,6 +103,10 @@ tools/import-artifact.mjs    Import des JSON-Exports aus dem alten claude.ai-Art
 - Einheiten bearbeiten/löschen: Server-Einheiten nur mit Netz, alle Änderungen in einer Transaktion (Batch); Volumen und Ende werden neu berechnet, Sätze pro Übung neu nummeriert. Noch nicht hochgeladene Einheiten werden direkt in der Outbox geändert, aber nicht während eines Uploads (`changePending`). Löschen und Verlassen mit ungespeicherten Änderungen nur nach Nachfrage. Vorwerte („Letztes Mal“) richten sich nach dem Datum der Einheit, nicht nach dem Anlagezeitpunkt der Sätze.
 - Auswertung: Wochen-Soll fest 2 Krafttage und Zone 2 = 2 × `cardio_min` der Phase, die in der jeweiligen Woche galt. Ein Phasenwechsel (Einstellungen) gilt ab dem Montag der Woche, in der er eingestellt wird, und liegt am Benutzerkonto (alle Geräte gleich; vergangene Wochen behalten ihr Soll). Vor dem ersten Wechsel gilt Phase a. Mittwoch ist Bonus, nicht im Soll. WHO 150 min (Zone 2 + Aufwärmen) nur als neutraler Hinweis, ohne Ampel. Wartende Outbox-Einheiten zählen mit.
 
+## Skills (Emil Kowalski, MIT)
+
+`.claude/skills/` enthält geprüfte Skills aus `emilkowalski/skills` (Stand `cdc447a`): emil-design-eng, animate, review-animations, find-animation-opportunities, remove-animations, animation-performance, apple-design, gestures, mobile-native, break-ui, write-swift (Swift-Plugins), learn-taste. Nicht übernommen: React/Expo-spezifische (animate-expo, ask-sonner, choreograph, prototype, pick-ui-library) sowie ask-emil, improve-animations, animation-vocabulary. Beim Anwenden gilt: React/Motion-Beispiele in CSS, `svelte/transition`/`svelte/motion` übersetzen, keine neuen Abhängigkeiten ohne Rückfrage, break-ui ohne Demo-Schalter in der App, learn-taste schreibt Regeln in diese Datei statt in eine eigene DESIGN.md.
+
 ## Befehle
 
 ```
