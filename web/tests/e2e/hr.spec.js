@@ -96,7 +96,7 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	expect(await page.evaluate(() => localStorage.getItem('tl-hr-seen'))).toBe('120');
 
 	await page.goto('/einheiten');
-	await expect(page.locator('.list')).toContainText('♥ Ø 120');
+	await expect(page.locator('.list')).toContainText('Ø 120');
 });
 
 test('Ohne gekoppelten Gurt: keine Pulsanzeige, keine Pulsfelder', async ({ page }) => {

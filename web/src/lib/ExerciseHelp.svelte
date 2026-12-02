@@ -8,6 +8,7 @@
 		if (ex && !dlg.open) dlg.showModal();
 		else if (!ex && dlg.open) dlg.close();
 	});
+	import X from '@lucide/svelte/icons/x';
 </script>
 
 <dialog
@@ -22,7 +23,7 @@
 			<div class="grip" aria-hidden="true"></div>
 			<header>
 				<h2 id="help-title">{ex.name}</h2>
-				<button class="close" aria-label="Hilfe schließen" onclick={() => dlg.close()}>✕</button>
+				<button class="close" aria-label="Hilfe schließen" onclick={() => dlg.close()}><X /></button>
 			</header>
 			{#if ex.help}
 				<div class="body">
@@ -50,7 +51,7 @@
 						<section>
 							<h3>Gerät besetzt? Alternativen</h3>
 							<ul>{#each ex.altNames as a, i (i)}<li>{a}</li>{/each}</ul>
-							<p class="note tight">Auf der Übungskarte über ⇄ tauschen.</p>
+							<p class="note tight">Auf der Übungskarte über das Tauschen-Symbol wechseln.</p>
 						</section>
 					{:else if ex.help.alternativen?.length}
 						<section>
@@ -84,7 +85,8 @@
 	.grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; }
 	header { display: flex; align-items: flex-start; gap: 12px; position: sticky; top: 0; background: var(--card); padding: 4px 0 8px; }
 	header h2 { flex: 1; font-size: 26px; padding-top: 6px; }
-	.close { width: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; font-size: 18px; }
+	.close { width: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
+	.close :global(svg) { width: 20px; height: 20px; }
 	section { margin-top: 16px; }
 	h3 { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
 	p { margin: 0; }

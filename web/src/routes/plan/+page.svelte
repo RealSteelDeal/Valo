@@ -88,11 +88,15 @@
 		addEventListener('beforeunload', warn);
 		return () => removeEventListener('beforeunload', warn);
 	});
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import X from '@lucide/svelte/icons/x';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 </script>
 
 <main>
 	<header>
-		<a class="back" href="/einstellungen" aria-label="Zurück zu den Einstellungen">‹</a>
+		<a class="back" href="/einstellungen" aria-label="Zurück zu den Einstellungen"><ChevronLeft /></a>
 		<div><h1>Plan anpassen</h1><p class="mute sub">Übungen, Sätze, Wiederholungen, Pausen</p></div>
 	</header>
 
@@ -151,9 +155,9 @@
 							{/if}
 							{#if it.kind !== 'timer'}
 								<div class="ord">
-									<button aria-label="{ex?.name || 'Übung'} nach oben" disabled={ii === 0} onclick={() => move(b, ii, -1)}>↑</button>
-									<button aria-label="{ex?.name || 'Übung'} nach unten" disabled={ii === b.items.length - 1} onclick={() => move(b, ii, 1)}>↓</button>
-									<button aria-label="{ex?.name || 'Übung'} entfernen" onclick={() => remove(b, ii)}>✕</button>
+									<button aria-label="{ex?.name || 'Übung'} nach oben" disabled={ii === 0} onclick={() => move(b, ii, -1)}><ArrowUp /></button>
+									<button aria-label="{ex?.name || 'Übung'} nach unten" disabled={ii === b.items.length - 1} onclick={() => move(b, ii, 1)}><ArrowDown /></button>
+									<button aria-label="{ex?.name || 'Übung'} entfernen" onclick={() => remove(b, ii)}><X /></button>
 								</div>
 							{/if}
 						</div>
@@ -210,7 +214,6 @@
 
 <style>
 	header { display: flex; align-items: center; gap: 12px; }
-	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	.sub { margin: 2px 0 0; }
 	.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--soft); border-radius: 12px; margin-top: 16px; }
 	.seg button { border: 0; background: transparent; font-size: 14px; padding: 4px 6px; line-height: 1.2; }
@@ -230,6 +233,7 @@
 	@media (max-width: 440px) { .ihead { grid-template-columns: minmax(0, 1fr); } .ord { justify-content: flex-end; } }
 	.ord { display: flex; gap: 4px; }
 	.ord button { width: 44px; padding: 0; }
+	.ord button :global(svg) { width: 18px; height: 18px; }
 	.fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 	.fields.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.fields input, .fields select { text-align: center; padding: 0 4px; }

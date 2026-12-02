@@ -31,6 +31,7 @@
 				rpe: s.rpe,
 				shoulder: s.shoulder,
 				hr: s.hr_avg,
+				kind: s.kind,
 				pending: false
 			})),
 			...outbox.map((o) => ({
@@ -42,6 +43,7 @@
 				rpe: o.session.rpe,
 				shoulder: o.session.shoulder,
 				hr: o.session.hr_avg,
+				kind: o.session.kind,
 				pending: true
 			}))
 		].sort((a, b) => b.started - a.started);
@@ -69,6 +71,11 @@
 			.catch(() => { offline = true; server = []; });
 		return onOutbox((items) => (outbox = items));
 	});
+	import KindIcon from '$lib/KindIcon.svelte';
+	import { Badge } from '$lib/components/ui/badge';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Heart from '@lucide/svelte/icons/heart';
+	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 </script>
 
 <main>
@@ -91,14 +98,14 @@
 					{#each m.rows as r (r.href)}
 						<li>
 							<a href={r.href}>
-								<span class="when"><b>{fmtDay(r.started)}</b><small>{fmtTime(r.started)}</small></span>
+								<KindIcon kind={r.kind} size="sm" />
 								<span class="what">
-									<b>{r.name}</b>
+									<span class="top"><b>{r.name}</b><small class="when">{fmtDay(r.started)} · {fmtTime(r.started)}</small></span>
 									<small>{[`${r.duration} min`, ...r.line].join(' · ')}</small>
-									<small>{r.rpe ? `Anstrengung ${r.rpe} · ` : ''}Schulter {r.shoulder}{r.hr ? ` · ♥ Ø ${r.hr}` : ''}</small>
-									{#if r.pending}<small class="pend">○ noch nicht hochgeladen</small>{/if}
+									<small>{r.rpe ? `Anstrengung ${r.rpe} · ` : ''}Schulter {r.shoulder}{#if r.hr}{' · '}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>
+									{#if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 								</span>
-								<span class="chev" aria-hidden="true">›</span>
+								<ChevronRight class="chev" aria-hidden="true" />
 							</a>
 						</li>
 					{/each}
@@ -110,18 +117,18 @@
 
 <style>
 	header { display: flex; align-items: center; gap: 12px; }
-	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
-	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #2f9e8f 14%, var(--card)); font-weight: 600; }
+	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklch, var(--success) 14%, var(--card)); font-weight: 600; display: flex; gap: 8px; align-items: center; }
 	section { margin-top: 22px; }
 	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
-	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
-	.list a { display: grid; grid-template-columns: 92px minmax(0, 1fr) 16px; gap: 10px; align-items: center; padding: 12px 14px; min-height: 64px; color: var(--ink); text-decoration: none; }
+	.list a { display: flex; gap: 12px; align-items: center; padding: 12px 14px; min-height: 64px; color: var(--ink); text-decoration: none; }
 	.list a:active { background: var(--soft); }
-	.when, .what { display: grid; line-height: 1.3; }
-	.when b { white-space: nowrap; }
-	.when small, .what small { font-size: 13px; color: var(--mute); }
+	.what { flex: 1; display: grid; line-height: 1.35; }
+	.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+	.what small { font-size: 13px; color: var(--mute); }
 	.what b { font-size: 16px; }
-	.pend { color: var(--sup) !important; }
-	.chev { font-size: 24px; color: var(--mute); }
+	.when { white-space: nowrap; }
+	.what :global(.hi) { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: currentColor; }
+	.list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 </style>

@@ -75,7 +75,7 @@ test('Trainingsplan: Standard, ändern, hinzufügen, entfernen – wird am Konto
 
 	await page.getByLabel('Uhrzeit 1').fill('17:30');
 	await page.getByLabel('Uhrzeit 1').blur();
-	await page.getByRole('button', { name: '+ Trainingstag hinzufügen' }).click();
+	await page.getByRole('button', { name: 'Trainingstag hinzufügen' }).click();
 	await page.getByRole('button', { name: 'Freitag entfernen' }).click();
 	await page.getByRole('switch', { name: /Wochenrückblick/ }).uncheck();
 	await expect(page.getByText('✓ Gespeichert')).toBeVisible();
