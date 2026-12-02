@@ -32,7 +32,7 @@
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 		border-top: 1px solid var(--line);
 	}
-	a { display: grid; justify-items: center; gap: 2px; min-height: 52px; padding-top: 4px; color: var(--mute); text-decoration: none; font: 600 11px Inter, sans-serif; border-radius: 12px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+	a { display: grid; justify-items: center; gap: 2px; min-height: 52px; padding-top: 4px; color: var(--mute); text-decoration: none; font: 600 11px var(--font-sans); border-radius: 12px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 	a[aria-current='page'] { color: var(--acc); }
 	.pill { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 999px; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
 	a[aria-current='page'] .pill { background: color-mix(in oklch, var(--acc) 16%, transparent); }

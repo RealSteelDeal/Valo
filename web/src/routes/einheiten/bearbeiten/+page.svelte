@@ -313,13 +313,13 @@
 	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
 	.row2 b { font: 700 28px/1 var(--disp); }
-	.row2 small { font: 500 14px Inter, sans-serif; color: var(--mute); }
-	.rv { font: 600 15px Inter, sans-serif !important; }
+	.row2 small { font: 500 14px var(--font-sans); color: var(--mute); }
+	.rv { font: 600 15px var(--font-sans) !important; }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
 	.rpegrid button[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.shoulder input { accent-color: var(--acc); padding: 0; height: 44px; border: 0; background: transparent; }
-	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 26px 0 8px; display: flex; justify-content: space-between; }
+	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 26px 0 8px; display: flex; justify-content: space-between; }
 	.vol { text-transform: none; letter-spacing: 0; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }
 	.ex h3 { margin: 0 0 2px; font-size: 17px; }

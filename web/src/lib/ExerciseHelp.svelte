@@ -67,7 +67,7 @@
 	.close :global(svg) { width: 20px; height: 20px; }
 	section { margin-top: 16px; }
 	.body > section:first-child { margin-top: 4px; }
-	h3 { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
+	h3 { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
 	p { margin: 0; }
 	ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 	.shoulder { background: var(--soft); border-left: 4px solid var(--acc); border-radius: 10px; padding: 10px 12px; }

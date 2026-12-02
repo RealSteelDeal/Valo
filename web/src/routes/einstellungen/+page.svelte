@@ -448,7 +448,7 @@
 <style>
 	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--soft); border-radius: 14px; }
 	.seg button { border: 0; background: transparent; min-height: 56px; flex-direction: column; gap: 0; line-height: 1.25; padding: 6px; }
-	.seg button small { font: 500 12px Inter, sans-serif; color: var(--mute); }
+	.seg button small { font: 500 12px var(--font-sans); color: var(--mute); }
 	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: 64px; padding: 10px 14px; gap: 10px; }
 	.planlink span:first-child { display: grid; }
@@ -458,7 +458,7 @@
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	section { margin-top: 24px; }
-	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
 	.sec :global(svg) { width: 15px; height: 15px; color: var(--acc); }
 	.planlink :global(.chev), .rm :global(svg) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.add, .logout { gap: 6px; }

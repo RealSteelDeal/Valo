@@ -88,8 +88,8 @@
 	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: 6px; }
 	svg:focus-visible { outline-width: 2px; }
 	.gridline { stroke: var(--line); stroke-width: 1; }
-	.ax { fill: var(--mute); font: 12px Inter, sans-serif; font-variant-numeric: tabular-nums; }
-	.end { fill: var(--ink); font: 600 13px Inter, sans-serif; }
+	.ax { fill: var(--mute); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
+	.end { fill: var(--ink); font: 600 13px var(--font-sans); }
 	.line { fill: none; stroke: var(--c-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 	.dot { fill: var(--c-line); stroke: var(--card); stroke-width: 2; }
 	.dot.pending { fill: var(--card); stroke: var(--c-line); }

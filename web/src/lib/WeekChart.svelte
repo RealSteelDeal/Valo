@@ -110,8 +110,8 @@
 	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: 6px; }
 	svg:focus-visible { outline-width: 2px; }
 	.gridline { stroke: var(--line); stroke-width: 1; }
-	.ax { fill: var(--mute); font: 12px Inter, sans-serif; font-variant-numeric: tabular-nums; }
-	.rl { fill: var(--ink); font: 600 12px Inter, sans-serif; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+	.ax { fill: var(--mute); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
+	.rl { fill: var(--ink); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
 	.z2 { fill: var(--c-z2); }
 	.warm { fill: var(--c-warm); }
 	.pending { opacity: .55; }
