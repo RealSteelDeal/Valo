@@ -31,6 +31,7 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     private var peripheral: CBPeripheral?
     private var wantedId: UUID?
     private var lookingFor: DispatchWorkItem?
+    private var lookingForId: UUID?
     private var onPoweredOn: [() -> Void] = []
     private var pendingScan: CAPPluginCall?
     private var scanToken = 0
@@ -123,8 +124,7 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     @objc func disconnect(_ call: CAPPluginCall) {
         queue.async {
             self.wantedId = nil
-            self.lookingFor?.cancel()
-            self.lookingFor = nil
+            self.cancelSearch()
             if self.pendingScan == nil { self.stopScan() }
             if let p = self.peripheral { self.central?.cancelPeripheralConnection(p) }
             self.peripheral = nil
@@ -187,7 +187,11 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     private func connectWanted() {
         guard let id = wantedId, let central = central else { return }
         if let p = peripheral, p.identifier == id, p.state == .connected || p.state == .connecting { return }
-        if lookingFor != nil { return } // gezielte Suche läuft schon
+        if lookingFor != nil {
+            if lookingForId == id { return } // Suche nach genau diesem Gurt läuft schon
+            cancelSearch()
+            if pendingScan == nil { stopScan() } // startet unten neu, falls der neue Gurt gesucht werden muss
+        }
         let known = central.retrievePeripherals(withIdentifiers: [id]).first
             ?? central.retrieveConnectedPeripherals(withServices: [Self.hrService]).first(where: { $0.identifier == id })
         if let p = known {
@@ -200,11 +204,12 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
         let stop = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
             self.lookingFor = nil
-            guard self.peripheral == nil else { return }
+            self.lookingForId = nil
             if self.pendingScan == nil { self.stopScan() }
-            self.setState("notFound")
+            if self.peripheral?.identifier != id { self.setState("notFound") }
         }
         lookingFor = stop
+        lookingForId = id
         queue.asyncAfter(deadline: .now() + 30, execute: stop)
     }
 
@@ -219,9 +224,15 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
     private func finishScan() {
         guard let call = pendingScan else { return }
         pendingScan = nil
-        if peripheral != nil || wantedId == nil { stopScan() }
+        if lookingFor == nil { stopScan() } // eine gezielte Suche beendet ihr eigener 30-s-Stopp
         let devices = found.map { ["id": $0.key.uuidString, "name": $0.value] }
         call.resolve(["devices": NSArray(array: devices)])
+    }
+
+    private func cancelSearch() {
+        lookingFor?.cancel()
+        lookingFor = nil
+        lookingForId = nil
     }
 
     // stopScan() außerhalb von .poweredOn ist ein API-Fehler (nur Warnung im Log), also vorher prüfen.
@@ -256,8 +267,7 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
         guard central.state == .poweredOff || central.state == .resetting || Self.problem(central.state) != nil else { return }
         // iOS hat Verbindung, Suche und ausstehendes connect() verworfen, ohne didDisconnect zu melden.
         peripheral = nil
-        lookingFor?.cancel()
-        lookingFor = nil
+        cancelSearch()
         let problem = Self.problem(central.state) ?? (state: "off", message: "Bluetooth ist aus")
         pendingScan?.reject(problem.message)
         pendingScan = nil
@@ -266,9 +276,8 @@ public class HeartRatePlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
 
     public func centralManager(_ central: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         found[p.identifier] = p.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? "Pulsgurt"
-        if let id = wantedId, p.identifier == id, peripheral == nil {
-            lookingFor?.cancel()
-            lookingFor = nil
+        if let id = wantedId, p.identifier == id, peripheral?.identifier != id {
+            cancelSearch()
             if pendingScan == nil { central.stopScan() }
             attach(p)
         }
