@@ -14,6 +14,22 @@
 	import { loadStatsData, buildEntries, weekSummary, cardioSoll, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { weekStreak } from '$lib/records';
+	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card';
+	import { Badge } from '$lib/components/ui/badge';
+	import { Progress } from '$lib/components/ui/progress';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import Flame from '@lucide/svelte/icons/flame';
+	import Play from '@lucide/svelte/icons/play';
+	import Clock from '@lucide/svelte/icons/clock';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import Wifi from '@lucide/svelte/icons/wifi';
+	import WifiOff from '@lucide/svelte/icons/wifi-off';
+	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import Check from '@lucide/svelte/icons/check';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
 	let email = $state('');
@@ -112,42 +128,60 @@
 		<header class="top">
 			<p class="date">{dateLabel}</p>
 			<h1>{greeting}</h1>
-			<p class="sync" class:off={!online} class:wait={outbox.length}>
-				<i aria-hidden="true"></i>
-				{online ? 'Online' : 'Offline – Einheiten werden später hochgeladen'}
-				{#if outbox.length} · {outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} auf Upload{/if}
-				{#if outbox[0]?.error} · Fehler: {outbox[0].error}{/if}
-			</p>
+			<div class="sync" role="status">
+				<Badge variant={outbox.length ? 'secondary' : 'outline'} class="h-7 gap-1.5 px-2.5 text-[13px]">
+					{#if outbox.length}<CloudUpload />{:else if online}<Wifi />{:else}<WifiOff />{/if}
+					{online ? 'Online' : 'Offline'}
+				</Badge>
+				<span class="mute">
+					{#if !online}Einheiten werden später hochgeladen{/if}
+					{#if outbox.length}{!online ? ' · ' : ''}{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} auf Upload{/if}
+					{#if outbox[0]?.error} · Fehler: {outbox[0].error}{/if}
+				</span>
+			</div>
 		</header>
 
 		{#if live.s}
-			<a class="btn primary resume" href="/einheit"><span>{live.s.ended ? 'Einheit abschließen' : 'Laufende Einheit fortsetzen'}</span><span aria-hidden="true">›</span></a>
+			<Button href="/einheit" size="lg" class="resume primary mt-5 h-14 w-full justify-between text-[17px]">
+				<span class="flex items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Laufende Einheit fortsetzen'}</span>
+				<ChevronRight class="size-6" />
+			</Button>
 		{/if}
 
-		<section class="card week" aria-labelledby="week-title">
-			<div class="whead">
-				<h2 id="week-title">Diese Woche</h2>
-				{#if streak}<span class="streak" title="Wochen in Folge mit 2 Krafttagen">🔥 {streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</span>{/if}
-			</div>
-			<ol class="days" aria-label="Trainingstage dieser Woche">
-				{#each days as d (d.label)}
-					<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Krafttag' : 'Ausdauer'} erledigt` : d.planned ? `: ${d.planned === 'kraft' ? 'Krafttag' : 'Ausdauertag'} geplant` : ''}">
-						<span class="dl">{d.label}</span>
-						<span class="dm" aria-hidden="true">{d.kind ? '✓' : d.date}</span>
-					</li>
-				{/each}
-			</ol>
-			{#if week}
-				<div class="kpis">
-					<div><span class="k">Krafttage</span><b>{week.kraft}<small>/{week.kraftSoll}</small></b></div>
-					<div>
-						<span class="k">Zone 2</span><b>{Math.round(week.zone2)}<small>/{week.soll} min</small></b>
-						<span class="bar" aria-hidden="true"><span style="width:{week.soll ? Math.min(100, (week.zone2 / week.soll) * 100) : 0}%"></span></span>
+		<Card.Root class="week mt-5 gap-4 py-4" aria-labelledby="week-title">
+			<Card.Header class="whead px-4">
+				<Card.Title><h2 id="week-title">Diese Woche</h2></Card.Title>
+				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary/15 text-primary" title="Wochen in Folge mit 2 Krafttagen"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
+			</Card.Header>
+			<Card.Content class="grid gap-4 px-4">
+				<ol class="days" aria-label="Trainingstage dieser Woche">
+					{#each days as d (d.label)}
+						<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Krafttag' : 'Ausdauer'} erledigt` : d.planned ? `: ${d.planned === 'kraft' ? 'Krafttag' : 'Ausdauertag'} geplant` : ''}">
+							<span class="dl">{d.label}</span>
+							<span class="dm" aria-hidden="true">{#if d.kind}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}</span>
+						</li>
+					{/each}
+				</ol>
+				{#if week}
+					<div class="kpis">
+						<div class="kpi">
+							<span class="k"><Dumbbell />Krafttage</span>
+							<b>{week.kraft}<small>/{week.kraftSoll}</small></b>
+							<Progress value={Math.min(100, (week.kraft / week.kraftSoll) * 100)} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-primary" aria-label="Krafttage" />
+						</div>
+						<div class="kpi">
+							<span class="k"><HeartPulse />Zone 2</span>
+							<b>{Math.round(week.zone2)}<small>/{week.soll} min</small></b>
+							<Progress value={week.soll ? Math.min(100, (week.zone2 / week.soll) * 100) : 0} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-[var(--c-z2)]" aria-label="Zone 2" />
+						</div>
+						<div class="kpi">
+							<span class="k"><Sparkles />Extra</span>
+							<b>{week.bonus}<small>&nbsp;{week.bonus === 1 ? 'Tag' : 'Tage'}</small></b>
+						</div>
 					</div>
-					<div><span class="k">Bonus</span><b>{week.bonus}<small>&nbsp;Ausdauertag</small></b></div>
-				</div>
-			{/if}
-		</section>
+				{/if}
+			</Card.Content>
+		</Card.Root>
 
 		<section>
 			<h2 class="sec">Training starten</h2>
@@ -156,17 +190,24 @@
 			{/if}
 			{#each planTemplates(catalog.templates) as t (t.id)}
 				{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
-				<div class="card tpl" class:planned={todayPlan === t.kind}>
-					<div class="tpl-head">
-						<h3>{t.name}</h3>
-						<span class="dur">{r.totalMin} min</span>
-					</div>
-					{#if todayPlan === t.kind}<p class="badge">Heute geplant</p>{/if}
-					<ol class="flow">{#each r.blocks as b (b.id)}<li>{b.name}</li>{/each}</ol>
-					<button class="primary" disabled={!!live.s} onclick={() => start(t)}>{live.s ? 'Andere Einheit läuft' : 'Starten'}</button>
-				</div>
+				{@const Icon = t.kind === 'kraft' ? Dumbbell : HeartPulse}
+				<Card.Root class="tpl mt-3 gap-3 py-4 {todayPlan === t.kind ? 'planned ring-2 ring-primary' : ''}">
+					<Card.Content class="grid gap-3 px-4">
+						<div class="tpl-head">
+							<span class="ico" data-kind={t.kind} aria-hidden="true"><Icon /></span>
+							<div class="grid gap-1">
+								<h3>{t.name}</h3>
+								<span class="meta"><Clock class="size-3.5" />{r.totalMin} min{#if todayPlan === t.kind}<Badge class="badge ml-1 h-5 px-2 text-[11px] uppercase tracking-wide">Heute geplant</Badge>{/if}</span>
+							</div>
+						</div>
+						<ol class="flow">{#each r.blocks as b (b.id)}<li>{b.name}</li>{/each}</ol>
+						<Button size="lg" class="primary h-13 w-full text-[17px]" disabled={!!live.s} onclick={() => start(t)}>
+							{#if !live.s}<Play class="size-5" />{/if}{live.s ? 'Andere Einheit läuft' : 'Starten'}
+						</Button>
+					</Card.Content>
+				</Card.Root>
 			{/each}
-			<a class="btn adjust" href="/plan">Plan anpassen</a>
+			<Button href="/plan" variant="outline" class="adjust mt-3 w-full"><SlidersHorizontal />Plan anpassen</Button>
 		</section>
 
 		<section>
@@ -174,17 +215,21 @@
 			{#if recent.length}
 				<ul class="recent">
 					{#each recent as s (s.id)}
+						{@const Icon = s.kind === 'kraft' ? Dumbbell : HeartPulse}
 						<li>
 							<a href="/einheiten/bearbeiten?id={encodeURIComponent(s.id)}" aria-label="Einheit vom {fmtDate(s.started)} bearbeiten">
-								<b>{fmtDate(s.started)}</b>
-								<span>{[s.kind === 'kraft' ? 'Kraft' : 'Ausdauer', `${s.duration_min} min`, ...summaryParts({ kind: s.kind, sets: recentStats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: recentStats[s.id]?.zone2, kcal: recentStats[s.id] && kcalOf(s, recentStats[s.id]) })].join(' · ')}</span>
-								<span class="sh">{s.rpe ? `Anstrengung ${s.rpe} · ` : ''}Schulter {s.shoulder}</span>
-								<span class="chev" aria-hidden="true">›</span>
+								<span class="ico sm" data-kind={s.kind} aria-hidden="true"><Icon /></span>
+								<span class="txt">
+									<b>{fmtDate(s.started)}</b>
+									<span>{[s.kind === 'kraft' ? 'Kraft' : 'Ausdauer', `${s.duration_min} min`, ...summaryParts({ kind: s.kind, sets: recentStats[s.id]?.sets ?? 0, setsPlanned: s.sets_planned, zone2: recentStats[s.id]?.zone2, kcal: recentStats[s.id] && kcalOf(s, recentStats[s.id]) })].join(' · ')}</span>
+									<span class="sh">{s.rpe ? `Anstrengung ${s.rpe} · ` : ''}Schulter {s.shoulder}</span>
+								</span>
+								<ChevronRight class="chev" aria-hidden="true" />
 							</a>
 						</li>
 					{/each}
 				</ul>
-				<a class="btn all" href="/einheiten/">Alle Einheiten</a>
+				<Button href="/einheiten/" variant="outline" class="all mt-3 w-full">Alle Einheiten</Button>
 			{:else}
 				<p class="mute">Noch keine Einheit hochgeladen.</p>
 			{/if}
@@ -201,51 +246,41 @@
 	.err { color: light-dark(#b42318, #ff8a7a); margin: 0; font-size: 14px; }
 	label { display: grid; gap: 4px; font-size: 15px; }
 	.top h1 { font-size: 40px; }
-	.date { margin: 0; font-size: 14px; font-weight: 600; color: var(--mute); }
-	.week { margin-top: 20px; display: grid; gap: 14px; }
-	.whead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-	.whead h2 { font-size: 24px; }
-	.streak { font-size: 14px; font-weight: 600; color: var(--acc); }
+	.date { margin: 0; font-size: 14px; font-weight: 600; color: var(--mute); text-transform: capitalize; }
+	.sync { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+	.sync .mute:empty { display: none; }
+	:global(.whead) h2 { font-size: 24px; }
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
-	.days li { display: grid; gap: 4px; justify-items: center; }
+	.days li { display: grid; gap: 6px; justify-items: center; }
 	.dl { font-size: 12px; font-weight: 600; color: var(--mute); }
-	.dm { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 600 14px Inter, sans-serif; border: 2px solid transparent; }
-	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-color: var(--line); border-style: dashed; }
+	.dm { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 600 14px Inter, sans-serif; border: 2px solid transparent; background: var(--soft); }
+	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-color: color-mix(in oklch, var(--acc) 55%, transparent); border-style: dashed; background: transparent; }
 	.days li.today .dm { border: 2px solid var(--ink); }
 	.days li[data-kind='kraft'] .dm { background: var(--acc); color: #fff; border-color: var(--acc); }
 	.days li[data-kind='ausdauer'] .dm { background: var(--c-z2); color: #fff; border-color: var(--c-z2); }
-	.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-	.kpis > div { display: grid; gap: 2px; align-content: start; }
-	.kpis .k { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
-	.kpis b { font: 700 26px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.kpis small { font: 500 13px Inter, sans-serif; color: var(--mute); }
-	.bar { display: block; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; margin-top: 4px; }
-	.bar span { display: block; height: 100%; background: var(--c-z2); }
-	.adjust { width: 100%; margin-top: 10px; background: transparent; }
-	.tpl.planned { border-color: var(--acc); }
-	.badge { margin: -4px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--acc); }
-	.sync { margin: 6px 0 0; font-size: 14px; color: var(--mute); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-	.sync i { width: 8px; height: 8px; border-radius: 50%; background: #2f9e8f; margin-right: 4px; }
-	.sync.off i { background: var(--mute); }
-	.sync.wait i { background: #f4a259; }
+	.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+	.kpi { display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: 12px; background: var(--soft); }
+	.kpi .k { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
+	.kpi .k :global(svg) { width: 14px; height: 14px; flex: none; }
+	.kpi b { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	.kpi small { font: 500 12px Inter, sans-serif; color: var(--mute); }
 	section { margin-top: 26px; }
 	.sec { font: 600 13px Inter, sans-serif; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
-	.resume { width: 100%; margin-top: 18px; min-height: 56px; font-size: 17px; justify-content: space-between; padding: 0 18px; }
-	.resume span:last-child { font-size: 26px; }
-	.tpl { display: grid; gap: 10px; margin-top: 10px; }
-	.tpl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-	.tpl h3 { margin: 0; font: 700 24px/1.1 var(--disp); }
-	.dur { font-weight: 600; color: var(--mute); white-space: nowrap; }
-	.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 14px; color: var(--mute); }
-	.flow li + li::before { content: '→ '; }
-	.tpl button { min-height: 52px; font-size: 17px; }
-	.tpl button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
-	.recent { list-style: none; padding: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-	.recent li a { display: grid; grid-template-columns: auto 1fr 16px; gap: 2px 12px; padding: 12px 14px; font-size: 15px; color: var(--ink); text-decoration: none; min-height: 56px; }
+	.tpl-head { display: flex; align-items: center; gap: 12px; }
+	.ico { width: 48px; height: 48px; flex: none; border-radius: 14px; display: grid; place-items: center; background: color-mix(in oklch, var(--acc) 16%, transparent); color: var(--acc); }
+	.ico[data-kind='ausdauer'] { background: color-mix(in oklch, var(--c-z2) 18%, transparent); color: var(--c-z2); }
+	.ico :global(svg) { width: 24px; height: 24px; }
+	.ico.sm { width: 40px; height: 40px; border-radius: 12px; }
+	.ico.sm :global(svg) { width: 20px; height: 20px; }
+	.tpl h3 { margin: 0; font: 700 24px/1.05 var(--disp); }
+	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
+	.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+	.flow li { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--mute); }
+	.recent { list-style: none; padding: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+	.recent li a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 15px; color: var(--ink); text-decoration: none; min-height: 64px; }
 	.recent li a:active { background: var(--soft); }
-	.recent .chev { grid-column: 3; grid-row: 1 / 3; align-self: center; font-size: 22px; color: var(--mute); }
-	.all { width: 100%; margin-top: 10px; }
+	.recent .txt { flex: 1; display: grid; gap: 1px; }
+	.recent :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.recent li + li { border-top: 1px solid var(--line); }
-	.recent li span:nth-child(2) { color: var(--ink); }
-	.recent .sh { grid-column: 2; color: var(--mute); font-size: 14px; }
+	.recent .sh { color: var(--mute); font-size: 14px; }
 </style>
