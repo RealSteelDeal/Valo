@@ -1,4 +1,4 @@
-<script lang="ts"module>
+<script lang="ts" module>
 	import { tv, type VariantProps } from "tailwind-variants";
 
 	export const tabsListVariants = tv({
@@ -33,7 +33,7 @@
 
 <TabsPrimitive.List
 	bind:ref
-	data-slot="tabs-list"data-variant={variant}
+	data-slot="tabs-list" data-variant={variant}
 	class={cn(tabsListVariants({ variant }), className)}
 	{...restProps}
 />

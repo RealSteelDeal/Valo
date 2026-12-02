@@ -1,4 +1,4 @@
-<script lang="ts"module>
+<script lang="ts" module>
 	import { type VariantProps, tv } from "tailwind-variants";
 	import { cn, type WithElementRef } from "$lib/utils.js";
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
@@ -58,7 +58,7 @@
 {#if href}
 	<a
 		bind:this={ref}
-		data-slot="button"class={cn(buttonVariants({ variant, size }), className)}
+		data-slot="button" class={cn(buttonVariants({ variant, size }), className)}
 		href={disabled ? undefined : href}
 		aria-disabled={disabled}
 		role={disabled ? "link": undefined}
@@ -70,7 +70,7 @@
 {:else}
 	<button
 		bind:this={ref}
-		data-slot="button"class={cn(buttonVariants({ variant, size }), className)}
+		data-slot="button" class={cn(buttonVariants({ variant, size }), className)}
 		{type}
 		{disabled}
 		{...restProps}
