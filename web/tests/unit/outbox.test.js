@@ -88,3 +88,25 @@ test('Ohne gültige Anmeldung wird nichts hochgeladen', async () => {
 	assert.equal(readOutbox().length, 1);
 	assert.equal(db.sessions.length, 0);
 });
+
+test('Routinen: Vorlage per tplId vor tplKey, Titel aus der Vorlage, Sekunden und Rolle werden hochgeladen', async () => {
+	const mi = seed.templates.find((t) => t.key === 'mi');
+	const gk = seed.templates.find((t) => t.key === 'gk');
+	enqueue({
+		...entry('r1'),
+		tplId: mi.id,
+		sets: [{ key: 'plk', set_no: 1, kg: 0, reps: 0, seconds: 45 }, { key: 'bp', set_no: 1, kg: 60, reps: 15 }],
+		cardio: [{ phase: 'aufwaermen', role: 'cool', device: 'rad', minutes: 5 }]
+	});
+	await flush();
+	assert.equal(db.sessions[0].template, mi.id);
+	assert.equal(db.sessions[0].title, mi.name);
+	assert.deepEqual(db.set_logs.map((s) => [s.kg, s.reps, s.seconds]), [[0, 0, 45], [60, 15, 0]]);
+	assert.equal(db.cardio_logs[0].role, 'cool');
+
+	// Unbekannte tplId (z. B. gelöschte Routine): zurück auf den Schlüssel, eigener Titel bleibt
+	enqueue({ ...entry('r2'), tplId: 'gibtsnicht', session: { ...entry('r2').session, title: 'Mein Tag' } });
+	await flush();
+	assert.equal(db.sessions[1].template, gk.id);
+	assert.equal(db.sessions[1].title, 'Mein Tag');
+});

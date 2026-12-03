@@ -8,7 +8,7 @@ const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth
 // `db` aus einem früheren Aufruf übergeben, um ein zweites Gerät mit demselben Konto zu simulieren.
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
-	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], ...structuredClone(preset) };
+	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], ...structuredClone(preset) };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
 	await page.route(/\/api\//, async (route) => {
 		if (offline()) return route.abort('internetdisconnected');
@@ -68,6 +68,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			return route.fulfill({ json: d });
 		}
 		if (c === 'templates') return route.fulfill({ json: list([...seed.templates, ...db.templates]) }); // eigene Kopien dazu
+		if (c === 'exercises') return route.fulfill({ json: list([...seed.exercises, ...(db.exercises || [])]) }); // eigene Übungen dazu
 		if (c in seed) return route.fulfill({ json: list(seed[c]) });
 		return route.fulfill({ json: list([...(db[c] || [])].reverse()) });
 	});

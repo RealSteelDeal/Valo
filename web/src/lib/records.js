@@ -1,5 +1,8 @@
-// Bestwerte je Übung: schwerstes Gewicht (bei unterstützten Übungen: wenigste Unterstützung)
-// und, beim bisherigen Bestgewicht, die meisten Wiederholungen. Bei 0 kg zählen nur Wiederholungen.
+// Bestwerte je Übung, je nach Erfassungsart:
+// • Gewicht × Wdh: schwerstes Gewicht und, beim bisherigen Bestgewicht, die meisten Wiederholungen
+//   (bei 0 kg zählen nur Wiederholungen); Gegengewicht: wenigste Unterstützung.
+// • Eigengewicht: meiste Wiederholungen.
+// • Zeit: längste Haltezeit bei gleichem oder höherem Zusatzgewicht.
 
 const best = (sets, assisted) => {
 	const loaded = sets.filter((s) => s.kg > 0);
@@ -8,18 +11,51 @@ const best = (sets, assisted) => {
 	return { kg, reps: Math.max(...loaded.filter((s) => s.kg === kg).map((s) => s.reps)) };
 };
 
+// Ältere Aufrufer übergeben die Schlüssel der unterstützten Übungen als Set.
+const trackingFn = (t) => (typeof t === 'function' ? t : (key) => (t?.has?.(key) ? 'assisted' : 'weight_reps'));
+
+const secOf = (s) => Number(s.seconds) || 0;
+
+function timeRecord(key, now, prev) {
+	const top = now.reduce((a, s) => (secOf(s) > secOf(a) || (secOf(s) === secOf(a) && s.kg > a.kg) ? s : a));
+	const kg = Number(top.kg) || 0;
+	if (!prev.length) return { key, type: 'first', kg, reps: 0, seconds: secOf(top) };
+	const atLoad = prev.filter((s) => (Number(s.kg) || 0) >= kg);
+	const before = Math.max(0, ...(atLoad.length ? atLoad : prev).map(secOf));
+	return secOf(top) > before ? { key, type: 'time', kg, reps: 0, seconds: secOf(top), prevSeconds: before } : null;
+}
+
 /**
- * sets: [{ key, kg, reps }] der neuen Einheit; history: frühere Sätze [{ key, kg, reps }].
- * Liefert [{ key, type: 'kg' | 'reps' | 'first', kg, reps, prevKg?, prevReps? }].
+ * sets: [{ key, kg, reps, seconds? }] der neuen Einheit; history: frühere Sätze gleicher Form.
+ * tracking: Funktion Übungs-Key → Erfassungsart (oder ein Set unterstützter Übungen).
+ * Liefert [{ key, type: 'kg' | 'reps' | 'time' | 'first', kg, reps, seconds?, prevKg?, prevReps?, prevSeconds? }].
  */
-export function findRecords(sets, history, assistedKeys = new Set()) {
+export function findRecords(sets, history, tracking = new Set()) {
+	const trackingOf = trackingFn(tracking);
 	const out = [];
 	const keys = [...new Set(sets.map((s) => s.key))];
 	for (const key of keys) {
+		const t = trackingOf(key);
+		if (t === 'time') {
+			const now = sets.filter((s) => s.key === key && secOf(s) > 0);
+			if (!now.length) continue;
+			const r = timeRecord(key, now, history.filter((s) => s.key === key && secOf(s) > 0));
+			if (r) out.push(r);
+			continue;
+		}
 		const now = sets.filter((s) => s.key === key && s.reps > 0);
 		if (!now.length) continue;
-		const assisted = assistedKeys.has(key);
 		const prev = history.filter((s) => s.key === key && s.reps > 0);
+		if (t === 'bodyweight') {
+			const reps = Math.max(...now.map((s) => s.reps));
+			if (!prev.length) out.push({ key, type: 'first', kg: 0, reps });
+			else {
+				const before = Math.max(...prev.map((s) => s.reps));
+				if (reps > before) out.push({ key, type: 'reps', kg: 0, reps, prevReps: before });
+			}
+			continue;
+		}
+		const assisted = t === 'assisted';
 		const n = best(now, assisted);
 		if (!prev.length) { out.push({ key, type: 'first', ...n }); continue; }
 		const p = best(prev, assisted);

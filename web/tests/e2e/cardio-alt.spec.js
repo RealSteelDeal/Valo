@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -21,11 +21,16 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	const db = await startKraft(page);
 	await card(page, 'Beinpresse').getByRole('button', { name: 'Alternative für Beinpresse' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Gerät besetzt?' });
-	await expect(sheet.locator('.option')).toHaveCount(2);
-	await expect(sheet).toContainText('Goblet-Squat mit Kurzhantel');
-	await expect(sheet).toContainText('Beinstrecker an der Maschine');
-	await expect(sheet).toContainText('Letztes Mal: noch nie gemacht');
-	await sheet.getByRole('button', { name: /Goblet-Squat/ }).click();
+	// Picker: Alternativen zuerst, danach der ganze Katalog (Art „Kraft“ vorgewählt)
+	const alts = sheet.locator('section.psec').first();
+	await expect(alts).toHaveAttribute('aria-label', 'Alternativen zu Beinpresse');
+	await expect(alts.locator('li.prow')).toHaveCount(2);
+	await expect(alts).toContainText('Goblet-Squat mit Kurzhantel');
+	await expect(alts).toContainText('Beinstrecker an der Maschine');
+	await expect(alts).toContainText('Letztes Mal: noch nie gemacht');
+	await expect(sheet.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Kraft' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(sheet.locator('section.psec', { hasText: 'Alle A–Z' })).toContainText('Bizeps-Maschine');
+	await alts.locator('button.pick', { hasText: 'Goblet-Squat' }).click();
 
 	const gs = card(page, 'Goblet-Squat');
 	await expect(gs.locator('.swapped')).toHaveText(/statt Beinpresse/);
@@ -35,7 +40,8 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 
 	await gs.getByRole('button', { name: 'Alternative für Goblet-Squat mit Kurzhantel' }).click();
 	await expect(sheet.getByRole('button', { name: /Zurück zu Beinpresse/ })).toBeVisible();
-	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+	await page.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
 
 	await page.fill('[aria-label="Gewicht Goblet-Squat mit Kurzhantel"]', '16');
 	await gs.locator('[aria-label="Satz 1"]').click();
@@ -58,7 +64,7 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 	await page.keyboard.press('Escape');
 	await card(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();
 	await expect(page.getByRole('dialog', { name: 'Gerät besetzt?' })).toContainText('Letztes Mal: 30 kg × 15 · 30 kg × 15');
-	await page.getByRole('button', { name: /Unterstützte Klimmzüge/ }).click();
+	await page.locator('section.psec').first().locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
 	await expect(card(page, 'Unterstützte Klimmzüge').locator('.prog-hint')).toContainText('↑ Weniger Unterstützung: 27,5 kg');
 });
 
@@ -112,5 +118,30 @@ test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ pa
 	await page.getByLabel('Ø Puls Eintrag 1').fill('140');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);
-	expect(db.batches[0][0].body).toEqual({ phase: 'ausdauer', device: 'laufband_laufen', minutes: 28, speed_kmh: 8.5, incline_pct: 0, watts: 0, avg_hr: 140 });
+	expect(db.batches[0][0].body).toEqual({ role: 'main', phase: 'ausdauer', device: 'laufband_laufen', minutes: 28, speed_kmh: 8.5, incline_pct: 0, watts: 0, avg_hr: 140 });
+});
+
+test('Vorbelegung aus dem Block schlägt die letzte Wahl', async ({ page }) => {
+	const preset = presetRoutines();
+	const gk = preset.templates.find((t) => t.id === 'own_gk');
+	gk.blocks.find((b) => b.id === 'cardio').cardio = { role: 'main', zone2: true, activity: 'rudern', watts: 120, speed_kmh: 0, incline_pct: 0 };
+	const db = await mockApi(page, { preset });
+	await login(page);
+	await page.evaluate(() => localStorage.setItem('tl-cardio-last', JSON.stringify({ warm: 'crosstrainer', cardio: 'laufband_gehen' })));
+	await page.locator('.tpl').first().locator('button.primary').click();
+	await endTraining(page);
+	// Aufwärmen hat im Block keine Aktivität → letzte Wahl; Zone 2 kommt aus dem Block (Rudern, 120 W)
+	await expect(page.locator('details.part').nth(0).locator('summary')).toContainText('Crosstrainer');
+	await expect(page.locator('details.part').nth(1).locator('summary')).toContainText('Rudern');
+	await page.locator('details.part').nth(0).locator('summary').click();
+	await page.getByLabel('Aufwärm-Minuten').fill('10');
+	await page.locator('details.part').nth(1).locator('summary').click();
+	await expect(page.getByLabel('Watt Zone 2')).toHaveValue('120');
+	await page.getByLabel('Ausdauer-Minuten').fill('20');
+	await saveSession(page);
+	await expect.poll(() => db.cardio_logs.length).toBe(2);
+	expect(db.cardio_logs).toEqual([
+		expect.objectContaining({ role: 'warm', phase: 'aufwaermen', device: 'crosstrainer' }),
+		expect.objectContaining({ role: 'main', phase: 'ausdauer', device: 'rudern', watts: 120 })
+	]);
 });

@@ -1,0 +1,86 @@
+<script>
+	// Inhalt der Übungshilfe: Art, Erfassung, Muskelgruppen und (falls vorhanden) Gerät, Ausführung,
+	// Schulter, Fehler, Alternativen. Genutzt im Hilfe-Sheet und in der Detailansicht des Pickers.
+	import { KIND_LABELS, trackingLabel, trackingOf } from './exercises.js';
+	import { muscleLabel } from './muscles.js';
+
+	/** ex: { name, kind, hint, help, muscles, tracking, user, altNames? } */
+	let { ex } = $props();
+	const muscles = $derived((ex?.muscles || []).map(muscleLabel).filter(Boolean));
+	const meta = $derived([KIND_LABELS[ex?.kind], ex?.kind === 'cardio' ? '' : `Erfassung: ${trackingLabel(trackingOf(ex))}`].filter(Boolean).join(' · '));
+	const steps = $derived(ex?.help?.ausfuehrung || []);
+</script>
+
+{#if ex}
+	<div class="body">
+		{#if meta}<p class="meta">{meta}</p>{/if}
+		{#if muscles.length}
+			<section>
+				<h3>Muskelgruppen</h3>
+				<p>{muscles.join(', ')}</p>
+			</section>
+		{/if}
+		{#if ex.help?.geraet}
+			<section>
+				<h3>Gerät</h3>
+				<p>{ex.help.geraet}</p>
+			</section>
+		{/if}
+		{#if !ex.help?.geraet && ex.hint}
+			<section>
+				<h3>Hinweis</h3>
+				<p>{ex.hint}</p>
+			</section>
+		{/if}
+		{#if steps.length}
+			<section>
+				<h3>So geht's</h3>
+				<ol>{#each steps as step, i (i)}<li>{step}</li>{/each}</ol>
+			</section>
+		{/if}
+		{#if ex.help?.schulter}
+			<section class="shoulder">
+				<h3>Schulter</h3>
+				<p>{ex.help.schulter}</p>
+			</section>
+		{/if}
+		{#if ex.help?.fehler?.length}
+			<section>
+				<h3>Typische Fehler</h3>
+				<ul>{#each ex.help.fehler as f, i (i)}<li>{f}</li>{/each}</ul>
+			</section>
+		{/if}
+		{#if ex.altNames?.length}
+			<section>
+				<h3>Gerät besetzt? Alternativen</h3>
+				<ul>{#each ex.altNames as a, i (i)}<li>{a}</li>{/each}</ul>
+				<p class="note tight">Auf der Übungskarte über das Tauschen-Symbol wechseln.</p>
+			</section>
+		{:else if ex.help?.alternativen?.length}
+			<section>
+				<h3>Gerät besetzt? Alternativen</h3>
+				<ul>{#each ex.help.alternativen as a, i (i)}<li>{a}</li>{/each}</ul>
+			</section>
+		{/if}
+		{#if ex.user}
+			<p class="note">Eigene Übung.</p>
+		{:else if ex.help?.geraet}
+			<p class="note">Allgemeine Hinweise, nicht fachlich geprüft. Im Zweifel mit Physio oder Trainer abstimmen.</p>
+		{:else}
+			<p class="note">Zu dieser Übung gibt es noch keine ausführliche Hilfe. Online neu laden, dann wird sie nachgeladen.</p>
+		{/if}
+	</div>
+{/if}
+
+<style>
+	section { margin-top: 16px; }
+	.meta { margin: 2px 0 0; font-size: 14px; color: var(--mute); }
+	.body > section:first-child { margin-top: 4px; }
+	h3 { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
+	p { margin: 0; }
+	ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+	.shoulder { background: var(--soft); border-left: 4px solid var(--acc); border-radius: 10px; padding: 10px 12px; }
+	.shoulder h3 { color: var(--ink); }
+	.note { margin-top: 18px; font-size: 13px; color: var(--mute); }
+	.note.tight { margin-top: 6px; }
+</style>

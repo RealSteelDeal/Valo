@@ -169,3 +169,26 @@ test('routines: eigene Routinen im Format 2 nach Reihenfolge, ohne archivierte; 
 	assert.deepEqual(routines(list).map((t) => t.id), ['r1', 'r2']);
 	assert.deepEqual(routines([...templates, own('r3', 3, { archived: true })]).map((t) => t.key), ['gk', 'mi']);
 });
+
+test('Steigerung je Erfassungsart: Eigengewicht mehr Wdh, Zeit länger halten, Gegengewicht weniger', async () => {
+	const { progressionHint } = await import('../../src/lib/data.js');
+	assert.deepEqual(progressionHint([{ kg: 0, reps: 15 }, { kg: 0, reps: 16 }], '12–15', { tracking: 'bodyweight' }), { type: 'reps', top: 15, reps: 17 });
+	assert.equal(progressionHint([{ kg: 0, reps: 15 }, { kg: 0, reps: 13 }], '12–15', { tracking: 'bodyweight' }), null);
+	assert.deepEqual(progressionHint([{ kg: 0, reps: 0, seconds: 45 }, { kg: 0, reps: 0, seconds: 50 }], '30–45', { tracking: 'time' }), { type: 'time', top: 45, seconds: 55 });
+	assert.equal(progressionHint([{ kg: 0, reps: 0, seconds: 45 }, { kg: 0, reps: 0, seconds: 40 }], '30–45', { tracking: 'time' }), null);
+	assert.deepEqual(progressionHint([{ kg: 30, reps: 15 }], '12–15', { tracking: 'assisted' }), { from: 30, kg: 27.5, reps: 12, top: 15, assisted: true });
+});
+
+test('Plan-Kopie der Einheit: aus der Routine bzw. aus Vorlage und Phase eines älteren App-Stands', async () => {
+	const { sessionPlan, legacySessionPlan } = await import('../../src/lib/data.js');
+	const p = sessionPlan(gk, exercises, 'b');
+	assert.deepEqual([p.tplId, p.tplKey, p.name, p.kind], [gk.id, 'gk', 'Ganzkörper · Krafttag', 'kraft']);
+	assert.deepEqual(p.blocks.map((b) => b.id), ['warm', 'prep', 'kraft', 'cardio']);
+	assert.equal(p.blocks.find((b) => b.id === 'kraft').items[0].sets, 3);
+	assert.equal(sessionPlan(mi, exercises).kind, 'ausdauer');
+	// alte laufende Einheit: Phase aus dem Zustand, Item-IDs wie damals
+	const old = legacySessionPlan({ tplKey: 'gk', phaseKey: 'a' }, { templates, exercises });
+	assert.equal(old.blocks.find((b) => b.id === 'kraft').items[0].sets, 2);
+	assert.equal(old.blocks.find((b) => b.id === 'kraft').items[0].id, 'kraft-bp-0');
+	assert.equal(legacySessionPlan({ tplKey: 'weg' }, { templates, exercises }), null);
+});

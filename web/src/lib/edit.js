@@ -1,5 +1,6 @@
 import { pb } from './pb.js';
 import { cardioDetails } from './cardio.js';
+import { trackingOf } from './exercises.js';
 
 const DETAILS = ['speed_kmh', 'incline_pct', 'watts', 'avg_hr'];
 
@@ -8,9 +9,27 @@ const DETAILS = ['speed_kmh', 'incline_pct', 'watts', 'avg_hr'];
 // bzw. direkt im Outbox-Eintrag.
 
 /** Grenzen fürs Speichern, auch in der laufenden Einheit verwendet. */
-export const LIMIT = { kg: 1000, reps: 200, minutes: 600 };
+export const LIMIT = { kg: 1000, reps: 200, minutes: 600, seconds: 3600 };
 export const validKg = (kg) => kg >= 0 && kg <= LIMIT.kg;
 export const validReps = (reps) => Number.isInteger(reps) && reps >= 0 && reps <= LIMIT.reps;
+export const validSeconds = (sec) => Number.isInteger(sec) && sec >= 1 && sec <= LIMIT.seconds;
+
+/** Art eines Cardio-Eintrags ↔ (role, phase); phase heißt „zählt als Zone 2“. */
+export const CARDIO_TYPES = [
+	{ key: 'warm', label: 'Aufwärmen', role: 'warm', phase: 'aufwaermen' },
+	{ key: 'zone2', label: 'Zone 2', role: 'main', phase: 'ausdauer' },
+	{ key: 'cardio', label: 'Cardio', role: 'main', phase: 'aufwaermen' },
+	{ key: 'cool', label: 'Cool-down', role: 'cool', phase: 'aufwaermen' }
+];
+// Altzeilen ohne Rolle: Aufwärmen → warm, Zone 2 → main.
+const roleOf = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
+/** Segment-Wert eines Eintrags; eine Kombination außerhalb der vier (Aufwärmen als Zone 2) zählt nach Zone 2. */
+export const cardioType = (c) => (CARDIO_TYPES.find((t) => t.role === roleOf(c) && t.phase === c.phase) || CARDIO_TYPES.find((t) => t.phase === c.phase) || CARDIO_TYPES[1]).key;
+export function setCardioType(c, key) {
+	const t = CARDIO_TYPES.find((x) => x.key === key);
+	if (t) { c.role = t.role; c.phase = t.phase; }
+}
+const ROLE_ORDER = { warm: 0, main: 1, cool: 2 };
 
 export const num = (v) => {
 	const n = parseFloat(String(v ?? '').replace(',', '.'));
@@ -37,27 +56,32 @@ function exerciseOrder(tpl, exercises) {
 	};
 }
 
+/** Eine Übung im Formular mit ihrer Erfassungsart (Gewicht × Wdh, Gegengewicht, Eigengewicht, Zeit). */
+export const formExercise = (ex, key = ex?.key) => ({ key, name: ex?.name || key, tracking: trackingOf(ex), sets: [] });
+export const emptySet = (tracking, prev = null) => ({ id: null, kg: prev?.kg ?? (tracking === 'bodyweight' || tracking === 'time' ? '0' : ''), reps: prev?.reps ?? (tracking === 'time' ? '0' : ''), seconds: prev?.seconds ?? '' });
+
 function groupSets(sets, exercises, tpl) {
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
 	const groups = {};
 	for (const s of [...sets].sort((a, b) => a.set_no - b.set_no)) {
-		if (!groups[s.key]) groups[s.key] = { key: s.key, name: byKey[s.key]?.name || s.key, sets: [] };
-		groups[s.key].sets.push({ id: s.id || null, kg: String(s.kg ?? ''), reps: String(s.reps ?? '') });
+		if (!groups[s.key]) groups[s.key] = formExercise(byKey[s.key], s.key);
+		groups[s.key].sets.push({ id: s.id || null, kg: String(s.kg ?? ''), reps: String(s.reps ?? ''), seconds: Number(s.seconds) > 0 ? String(s.seconds) : '' });
 	}
 	return Object.values(groups).sort(exerciseOrder(tpl, exercises));
 }
 
-// Ablauf der Einheit: erst Aufwärmen, dann Zone 2.
-const sortCardio = (list) => [...list].sort((a, b) => (a.phase === 'aufwaermen' ? 0 : 1) - (b.phase === 'aufwaermen' ? 0 : 1));
+// Ablauf der Einheit: Aufwärmen, Hauptteil, Cool-down.
+const sortCardio = (list) => [...list].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
+const cardioForm = (c, id) => ({ id, phase: c.phase || 'ausdauer', role: roleOf(c), device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? String(c.speed_kmh) : '', incline_pct: c.incline_pct ? String(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' });
+const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
 
-/** Server-Einheit (Datensätze von PocketBase) → Formular. */
+/** Server-Einheit (Datensätze von PocketBase) → Formular. Die Vorlage wird auch archiviert gefunden. */
 export function serverToForm({ session, sets, cardio }, catalog) {
 	const exKey = Object.fromEntries(catalog.exercises.map((e) => [e.id, e.key]));
 	const tpl = catalog.templates.find((t) => t.id === session.template) || catalog.templates.find((t) => t.kind === session.kind);
 	return {
 		kind: session.kind,
-		tplName: tpl?.name || (session.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag'),
-		phases: tpl?.phases || [],
+		tplName: session.title || catalog.templates.find((t) => t.id === session.template)?.name || fallbackName(session.kind),
 		started: toLocalInput(session.started),
 		duration_min: String(session.duration_min ?? 0),
 		phase: session.phase || '',
@@ -65,18 +89,17 @@ export function serverToForm({ session, sets, cardio }, catalog) {
 		rpe: Number(session.rpe) || 0,
 		note: session.note || '',
 		exercises: groupSets(sets.filter((s) => exKey[s.exercise]).map((s) => ({ ...s, key: exKey[s.exercise] })), catalog.exercises, tpl),
-		cardio: sortCardio(cardio.map((c) => ({ id: c.id, phase: c.phase || 'ausdauer', device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? String(c.speed_kmh) : '', incline_pct: c.incline_pct ? String(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' })))
+		cardio: sortCardio(cardio.map((c) => cardioForm(c, c.id)))
 	};
 }
 
 /** Wartender Outbox-Eintrag → Formular. */
 export function pendingToForm(entry, catalog) {
-	const tpl = catalog.templates.find((t) => t.key === entry.tplKey);
+	const tpl = (entry.tplId && catalog.templates.find((t) => t.id === entry.tplId)) || catalog.templates.find((t) => t.key === entry.tplKey);
 	const s = entry.session;
 	return {
 		kind: s.kind,
-		tplName: tpl?.name || entry.tplKey,
-		phases: tpl?.phases || [],
+		tplName: s.title || tpl?.name || entry.tplKey || fallbackName(s.kind),
 		started: toLocalInput(s.started),
 		duration_min: String(s.duration_min ?? 0),
 		phase: s.phase || '',
@@ -84,7 +107,7 @@ export function pendingToForm(entry, catalog) {
 		rpe: Number(s.rpe) || 0,
 		note: s.note || '',
 		exercises: groupSets(entry.sets, catalog.exercises, tpl),
-		cardio: sortCardio(entry.cardio.map((c) => ({ id: null, phase: c.phase, device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? String(c.speed_kmh) : '', incline_pct: c.incline_pct ? String(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' })))
+		cardio: sortCardio(entry.cardio.map((c) => cardioForm(c, null)))
 	};
 }
 
@@ -98,10 +121,11 @@ export function validate(form, now = Date.now()) {
 	if (!Number.isInteger(dur) || dur < 0 || dur > LIMIT.minutes) err.duration_min = `Ganze Minuten zwischen 0 und ${LIMIT.minutes}.`;
 	form.exercises.forEach((ex, i) =>
 		ex.sets.forEach((s, j) => {
-			const kg = num(s.kg);
-			const reps = num(s.reps);
-			if (!validKg(kg)) err[`kg.${i}.${j}`] = 'kg ungültig';
-			if (!validReps(reps)) err[`reps.${i}.${j}`] = 'Wdh ungültig';
+			const t = ex.tracking;
+			if (t !== 'bodyweight' && !validKg(t === 'time' ? num(s.kg) || 0 : num(s.kg))) err[`kg.${i}.${j}`] = 'kg ungültig';
+			if (t === 'time') {
+				if (!validSeconds(num(s.seconds))) err[`sec.${i}.${j}`] = 'Sekunden ungültig';
+			} else if (!validReps(num(s.reps))) err[`reps.${i}.${j}`] = 'Wdh ungültig';
 		})
 	);
 	form.cardio.forEach((c, i) => {
@@ -111,7 +135,16 @@ export function validate(form, now = Date.now()) {
 	return err;
 }
 
-const setsOf = (form) => form.exercises.flatMap((ex) => ex.sets.map((s, i) => ({ id: s.id, key: ex.key, set_no: i + 1, kg: num(s.kg), reps: num(s.reps) })));
+// Eigengewicht ohne kg, Zeit ohne Wdh (0); Sekunden nur bei Zeit.
+const setsOf = (form) =>
+	form.exercises.flatMap((ex) =>
+		ex.sets.map((s, i) => {
+			const t = ex.tracking;
+			const kg = t === 'bodyweight' || t === 'time' ? num(s.kg) || 0 : num(s.kg);
+			return { id: s.id, key: ex.key, set_no: i + 1, kg, reps: t === 'time' ? 0 : num(s.reps), seconds: t === 'time' ? num(s.seconds) : 0 };
+		})
+	);
+const withSeconds = (data, sec) => (sec ? { ...data, seconds: sec } : data);
 export const volumeOf = (form) => Math.round(setsOf(form).reduce((a, s) => a + s.kg * s.reps, 0));
 
 function sessionFields(form) {
@@ -147,12 +180,13 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 	const keep = new Set(newSets.filter((s) => s.id).map((s) => s.id));
 	for (const id of Object.keys(oldSets)) if (!keep.has(id)) ops.push({ col: 'set_logs', op: 'delete', id });
 	for (const s of newSets) {
-		const data = { set_no: s.set_no, kg: s.kg, reps: s.reps };
-		if (!s.id) ops.push({ col: 'set_logs', op: 'create', data: { session: sessionId, exercise: exIdByKey[s.key], ...data } });
-		else {
-			const o = oldSets[s.id];
-			if (o.set_no !== s.set_no || o.kg !== s.kg || o.reps !== s.reps) ops.push({ col: 'set_logs', op: 'update', id: s.id, data });
+		if (!s.id) {
+			ops.push({ col: 'set_logs', op: 'create', data: withSeconds({ session: sessionId, exercise: exIdByKey[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps }, s.seconds) });
+			continue;
 		}
+		const o = oldSets[s.id];
+		const data = withSeconds({ set_no: s.set_no, kg: s.kg, reps: s.reps }, s.seconds || o.seconds);
+		if (o.set_no !== s.set_no || o.kg !== s.kg || o.reps !== s.reps || o.seconds !== s.seconds) ops.push({ col: 'set_logs', op: 'update', id: s.id, data });
 	}
 
 	const oldCardio = Object.fromEntries(original.cardio.map((c) => [c.id, c]));
@@ -161,17 +195,17 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 	for (const c of form.cardio) {
 		const details = cardioDetails(c.device, c);
 		if (!c.id) {
-			ops.push({ col: 'cardio_logs', op: 'create', data: { session: sessionId, phase: c.phase, device: c.device, minutes: num(c.minutes), ...details } });
+			ops.push({ col: 'cardio_logs', op: 'create', data: { session: sessionId, phase: c.phase, role: c.role, device: c.device, minutes: num(c.minutes), ...details } });
 			continue;
 		}
 		// Nicht mehr passende oder geleerte Angaben werden auf 0 (= keine Angabe) gesetzt.
-		const data = { phase: c.phase, device: c.device, minutes: num(c.minutes) };
+		const data = { phase: c.phase, role: c.role, device: c.device, minutes: num(c.minutes) };
 		for (const f of DETAILS) data[f] = details[f] ?? 0;
 		const o = oldCardio[c.id];
-		const before = { phase: o.phase, device: o.device, minutes: num(o.minutes) };
+		const before = { phase: o.phase, role: o.role, device: o.device, minutes: num(o.minutes) };
 		const od = cardioDetails(o.device, o);
 		for (const f of DETAILS) before[f] = od[f] ?? 0;
-		if (DETAILS.concat(['phase', 'device', 'minutes']).some((k) => before[k] !== data[k])) ops.push({ col: 'cardio_logs', op: 'update', id: c.id, data });
+		if (DETAILS.concat(['phase', 'role', 'device', 'minutes']).some((k) => before[k] !== data[k])) ops.push({ col: 'cardio_logs', op: 'update', id: c.id, data });
 	}
 	return ops;
 }
@@ -195,7 +229,7 @@ export function applyToPending(entry, form) {
 	return {
 		...entry,
 		session: { ...entry.session, ...f },
-		sets: setsOf(form).map(({ key, set_no, kg, reps }) => ({ key, set_no, kg, reps })),
-		cardio: form.cardio.map((c) => ({ phase: c.phase, device: c.device, minutes: num(c.minutes), ...cardioDetails(c.device, c) }))
+		sets: setsOf(form).map(({ key, set_no, kg, reps, seconds }) => withSeconds({ key, set_no, kg, reps }, seconds)),
+		cardio: form.cardio.map((c) => ({ phase: c.phase, role: c.role, device: c.device, minutes: num(c.minutes), ...cardioDetails(c.device, c) }))
 	};
 }

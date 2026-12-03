@@ -57,3 +57,18 @@ test('Tagesbedarf ohne Training: Grundumsatz × PAL 1,40–1,53', () => {
 	const b = 11.472 * 90 + 873.1;
 	assert.deepEqual(d, { bmr: Math.round(b), see: 167, low: Math.round(b * 1.4), high: Math.round(b * 1.53) });
 });
+
+test('Rolle der Cardio-Teile: Cool-down leicht, Hauptteil ohne Zone 2 wie Hauptteil, Bezeichnungen', () => {
+	const met = (c) => { const x = cardioMet({ device: '', ...c }); return [x.met, x.low, x.high]; };
+	assert.deepEqual(met({ role: 'cool', phase: 'aufwaermen' }), met({ phase: 'aufwaermen' }));
+	assert.deepEqual(met({ role: 'warm', phase: 'aufwaermen' }), met({ phase: 'aufwaermen' }));
+	assert.deepEqual(met({ role: 'main', phase: 'aufwaermen' }), met({ phase: 'ausdauer' }));
+	assert.deepEqual(met({ role: 'main', phase: 'ausdauer' }), met({ phase: 'ausdauer' }));
+	const e = sessionEnergy({ kind: 'ausdauer', duration_min: 60, cardio: [
+		{ phase: 'aufwaermen', role: 'warm', device: 'rad', minutes: 5 },
+		{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 },
+		{ phase: 'aufwaermen', role: 'main', device: 'rad', minutes: 10 },
+		{ phase: 'aufwaermen', role: 'cool', device: 'rad', minutes: 5 }
+	] }, lukas, now);
+	assert.deepEqual(e.parts.slice(0, 4).map((p) => p.label), ['Aufwärmen', 'Ausdauer', 'Cardio', 'Cool-down']);
+});

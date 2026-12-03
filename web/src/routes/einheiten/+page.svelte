@@ -18,7 +18,8 @@
 	let notice = $state('');
 	let stats = $state({});
 
-	const tplName = (s) => catalog.templates.find((t) => t.id === s.template)?.name || (s.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
+	const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
+	const tplName = (s) => s.title || catalog.templates.find((t) => t.id === s.template)?.name || fallbackName(s.kind);
 
 	const rows = $derived.by(() => {
 		const pendingIds = new Set(outbox.map((o) => o.client_id));
@@ -38,7 +39,7 @@
 			...outbox.map((o) => ({
 				href: `/einheiten/bearbeiten?pending=${encodeURIComponent(o.client_id)}`,
 				started: new Date(o.session.started),
-				name: catalog.templates.find((t) => t.key === o.tplKey)?.name || o.tplKey,
+				name: o.session.title || catalog.templates.find((t) => (o.tplId ? t.id === o.tplId : t.key === o.tplKey))?.name || o.tplKey || fallbackName(o.session.kind),
 				duration: o.session.duration_min,
 				line: summaryParts({ kind: o.session.kind, ...pendingStats(o), setsPlanned: o.session.sets_planned, kcal: kcalOf(o.session.kind, o.session.duration_min, o.cardio) }),
 				rpe: o.session.rpe,

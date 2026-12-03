@@ -38,7 +38,7 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await expect.poll(() => db.set_logs.length).toBe(2);
 
 	const s = db.sessions[0];
-	expect(s).toMatchObject({ kind: 'kraft', phase: 'a', volume_kg: 60 * 15 + 35 * 13, shoulder: 3, note: 'Test-Notiz', user: 'u1' });
+	expect(s).toMatchObject({ kind: 'kraft', phase: '', title: 'Ganzkörper · Krafttag', volume_kg: 60 * 15 + 35 * 13, shoulder: 3, note: 'Test-Notiz', user: 'u1' });
 	expect(s.prep_done).toEqual(['ar']);
 	expect(db.set_logs.map((x) => [x.set_no, x.kg, x.reps])).toEqual([[1, 60, 15], [1, 35, 13]]);
 	await expect(page.locator('.recent li')).toHaveCount(1);

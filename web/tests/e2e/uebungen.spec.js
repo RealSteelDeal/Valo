@@ -1,0 +1,126 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines } from '../helpers/mock-api.js';
+import { loadSeed } from '../helpers/seed.js';
+
+// Erfassungsarten und Übungs-Picker über eine Preset-Routine (Format 2) mit eigenen Übungen.
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const seed = loadSeed();
+const PLANK2 = 'xplank2ab.u.u1';
+const own = (o) => ({ user: 'u1', hint: '', help: null, alternatives: [], archived: false, ...o });
+const ownExercises = () => [
+	own({ id: 'own_plank2', key: PLANK2, name: 'Plank 2', kind: 'kraft', muscles: ['bauch'], tracking: 'time' }),
+	own({ id: 'own_old', key: 'xaltalt1.u.u1', name: 'Alte Kabelübung', kind: 'kraft', muscles: ['bauch'], tracking: 'weight_reps', archived: true })
+];
+const card = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
+
+/** Kraft-Routine mit „Plank 2“ als eigener Übung am Ende des Kraftblocks. */
+function preset() {
+	const p = presetRoutines();
+	const kraft = p.templates.find((t) => t.id === 'own_gk').blocks.find((b) => b.id === 'kraft');
+	kraft.items.push({ id: 'kraft-plank2', exercise: PLANK2, group: '', sets: 2, reps: '30–45', rest: 60 });
+	return { ...p, exercises: ownExercises() };
+}
+
+async function startWithPlank(page) {
+	const db = await mockApi(page, { preset: preset() });
+	await login(page);
+	await page.locator('.tpl').first().locator('button.primary').click();
+	await goToStep(page, 'Plank 2');
+	return db;
+}
+
+test('Zeit-Übung: Sekunden erfassen, Stoppuhr übernimmt die gehaltene Zeit, gespeichert als seconds', async ({ page }) => {
+	const db = await startWithPlank(page);
+	const plank = card(page, 'Plank 2');
+	await expect(plank.locator('.plan')).toContainText('2 × 30–45 s halten');
+	await expect(plank.getByLabel('Sekunden Plank 2', { exact: true })).toHaveValue('30');
+	await expect(plank.getByLabel('Gewicht Plank 2', { exact: true })).toHaveCount(0); // kein kg-Feld ohne „+ Gewicht“
+
+	await plank.getByLabel('Sekunden Plank 2', { exact: true }).fill('40');
+	await plank.locator('[aria-label="Satz 1"]').click();
+	await expect(plank.locator('[aria-label="Satz 1"]')).toContainText('40 s');
+
+	await plank.getByRole('button', { name: 'Stoppuhr Plank 2 starten' }).click();
+	await expect(plank.getByRole('button', { name: 'Stoppuhr Plank 2 stoppen und übernehmen' })).toContainText(/0:0[1-9]/, { timeout: 4000 });
+	await page.waitForTimeout(1200);
+	await plank.getByRole('button', { name: 'Stoppuhr Plank 2 stoppen und übernehmen' }).click();
+	const held = Number(await plank.getByLabel('Sekunden Plank 2', { exact: true }).inputValue());
+	expect(held).toBeGreaterThanOrEqual(2);
+	expect(held).toBeLessThan(15);
+
+	await plank.getByRole('button', { name: 'Gewicht', exact: true }).click();
+	await plank.getByLabel('Zusatzgewicht Plank 2', { exact: true }).fill('5');
+	await plank.locator('[aria-label="Satz 2"]').click();
+	await expect(plank.locator('[aria-label="Satz 2"]')).toContainText(`${held} s + 5 kg`);
+
+	await endTraining(page);
+	await saveSession(page);
+	await expect.poll(() => db.set_logs.length).toBe(2);
+	expect(db.set_logs[0]).toMatchObject({ exercise: 'own_plank2', set_no: 1, seconds: 40, reps: 0, kg: 0 });
+	expect(db.set_logs[1]).toMatchObject({ exercise: 'own_plank2', set_no: 2, seconds: held, reps: 0, kg: 5 });
+	expect(db.sessions[0]).toMatchObject({ title: 'Ganzkörper · Krafttag', template: 'own_gk', phase: '' });
+});
+
+test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung markiert', async ({ page }) => {
+	await startWithPlank(page);
+	await goToStep(page, 'Brustpresse');
+	await card(page, 'Brustpresse Maschine').getByRole('button', { name: /Alternative für Brustpresse Maschine/ }).click();
+	const sheet = page.getByRole('dialog', { name: 'Gerät besetzt?' });
+	await expect(sheet.locator('section.psec').first()).toHaveAttribute('aria-label', 'Alternativen zu Brustpresse Maschine, neutraler Griff');
+	await expect(sheet).not.toContainText('Alte Kabelübung');
+	await sheet.getByLabel('Übung suchen').fill('Kabel');
+	await expect(sheet).not.toContainText('Alte Kabelübung');
+
+	await sheet.getByLabel('Übung suchen').fill('');
+	await sheet.getByRole('group', { name: 'Muskelgruppe' }).getByRole('button', { name: 'Rumpf' }).click();
+	const rows = sheet.locator('li.prow');
+	await expect(rows.filter({ hasText: 'Plank 2' })).toHaveCount(1);
+	await expect(rows.filter({ hasText: 'Plank 2' })).toContainText('Eigene');
+	await expect(rows.filter({ hasText: 'Unterarmstütz (Plank)' })).toHaveCount(1);
+	await expect(rows.filter({ hasText: 'Beinpresse' })).toHaveCount(0);
+	await expect(rows.filter({ hasText: 'Bizeps' })).toHaveCount(0);
+
+	// Details im selben Sheet, dann übernehmen: Erfassung wechselt auf Zeit
+	await rows.filter({ hasText: 'Unterarmstütz (Plank)' }).getByRole('button', { name: /Details zu/ }).click();
+	await expect(sheet).toContainText('Erfassung: Zeit');
+	await sheet.getByRole('button', { name: 'Diese Übung nehmen' }).click();
+	const swapped = card(page, 'Unterarmstütz (Plank)');
+	await expect(swapped.locator('.swapped')).toHaveText(/statt Brustpresse/);
+	await expect(swapped.getByLabel('Sekunden Unterarmstütz (Plank)', { exact: true })).toBeVisible();
+	await expect(swapped.locator('.plan')).toContainText('s halten');
+});
+
+test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholungen', async ({ page }) => {
+	const gk = seed.templates.find((t) => t.key === 'gk');
+	const db = await mockApi(page, { preset: {
+		exercises: ownExercises(),
+		sessions: [{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-11-23T16:05:00.000Z', duration_min: 60, shoulder: 1, client_id: 'c1' }],
+		set_logs: [],
+		cardio_logs: []
+	} });
+	await login(page);
+	await page.goto('/einheiten/bearbeiten?id=s1');
+	await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Übungen hinzufügen' });
+	await sheet.getByLabel('Übung suchen').fill('plank');
+	await sheet.locator('button.pick', { hasText: 'Plank 2' }).click();
+	await sheet.locator('button.pick', { hasText: 'Unterarmstütz' }).click();
+	await sheet.getByRole('button', { name: '2 Übungen hinzufügen' }).click();
+	await expect(sheet).toHaveCount(0);
+
+	await page.getByLabel('Sekunden Plank 2 Satz 1').fill('45');
+	await expect(page.getByLabel('Wiederholungen Plank 2 Satz 1')).toHaveCount(0);
+	await page.getByLabel('Sekunden Unterarmstütz (Plank) Satz 1').fill('0');
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page.getByRole('alert')).toContainText('markierten Felder');
+	await page.getByLabel('Sekunden Unterarmstütz (Plank) Satz 1').fill('30');
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/gespeichert/);
+	const created = db.batches[0].filter((r) => /set_logs/.test(r.url)).map((r) => r.body);
+	expect(created).toEqual([
+		expect.objectContaining({ exercise: 'own_plank2', set_no: 1, kg: 0, reps: 0, seconds: 45 }),
+		expect.objectContaining({ exercise: seed.exercises.find((e) => e.key === 'plk').id, set_no: 1, kg: 0, reps: 0, seconds: 30 })
+	]);
+});

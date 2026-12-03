@@ -29,6 +29,18 @@ export function trackingOf(ex) {
 	return TRACKING_KEYS.includes(t) ? t : 'weight_reps';
 }
 
+const kgText = (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')} kg`;
+
+/** Ein Satz als Kurztext je Erfassungsart: „60 kg × 12“, „12 Wdh“, „45 s“ bzw. „45 s + 10 kg“. */
+export function formatSet(x, tracking = 'weight_reps') {
+	if (tracking === 'time') return `${Number(x.seconds) || 0} s${Number(x.kg) > 0 ? ` + ${kgText(x.kg)}` : ''}`;
+	if (tracking === 'bodyweight') return `${Number(x.reps) || 0} Wdh`;
+	return `${kgText(Number(x.kg) || 0)} × ${Number(x.reps) || 0}`;
+}
+
+/** Kurzbeschreibung der Vorgabe: „3 × 12–15 Wdh“ bzw. „3 × 30–45 s halten“. */
+export const targetText = (sets, reps, tracking) => `${sets} × ${reps}${tracking === 'time' ? ' s halten' : ' Wdh'}`;
+
 const ABC = 'abcdefghijklmnopqrstuvwxyz0123456789';
 /** Zufällige ID aus Kleinbuchstaben und Ziffern, z. B. newId('i', 6) → „i4k9q2a“. */
 export function newId(prefix = '', n = 6) {

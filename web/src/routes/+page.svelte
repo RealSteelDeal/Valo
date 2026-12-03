@@ -136,7 +136,7 @@
 	}
 
 	function start(t) {
-		startSession(t.key, t.phases?.length ? phaseKey : '');
+		startSession(t, catalog, phaseKey);
 		scheduleUploadCheck(live.s.startedAt);
 		goto('/einheit');
 	}

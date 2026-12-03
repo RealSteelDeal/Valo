@@ -172,19 +172,50 @@ export function resolveRoutine(tpl, exercises, phaseKey = DEFAULT_PHASE) {
 /** Alte Signatur (Vorlage, Phase, Übungen). */
 export const resolveTemplate = (tpl, phaseKey, exercises) => resolveRoutine(tpl, exercises, phaseKey);
 
+/**
+ * Kopie des Plans für eine laufende Einheit (s.plan): Danach liest die Einheit nur noch diese Kopie,
+ * spätere Änderungen an der Routine (auch auf einem anderen Gerät) bleiben ohne Wirkung.
+ */
+export function sessionPlan(tpl, exercises, phaseKey = DEFAULT_PHASE) {
+	const r = resolveRoutine(tpl, exercises, phaseKey);
+	return { tplId: tpl.id || '', tplKey: tpl.key, name: tpl.name || '', kind: tpl.kind === 'ausdauer' ? 'ausdauer' : 'kraft', blocks: r.blocks };
+}
+
+/**
+ * Laufende Einheit eines älteren App-Stands (ohne `plan`): einmal mit Vorlage und Phase von damals
+ * auflösen; die Item-IDs sind dieselben wie damals. Ohne passende Vorlage null.
+ */
+export function legacySessionPlan(s, catalog) {
+	const tpl = catalog.templates.find((t) => t.key === s?.tplKey);
+	return tpl ? sessionPlan(tpl, catalog.exercises, s.phaseKey || DEFAULT_PHASE) : null;
+}
+
 export const defaultReps = (reps) => Number(String(reps).split(/[–-]/).pop()) || 0;
 export const minReps = (reps) => Number(String(reps).split(/[–-]/)[0]) || 0;
 
 export const PROGRESSION_STEP_KG = 2.5;
+export const PROGRESSION_STEP_REPS = 2;
+export const PROGRESSION_STEP_SECONDS = 5;
 
 /**
  * Steigerungsvorschlag: Haben beim letzten Mal alle Sätze die obere
  * Wiederholungsgrenze erreicht, das schwerste Gewicht um einen Schritt erhöhen.
  * Bei unterstützten Übungen (Gegengewicht) heißt steigern: weniger Unterstützung.
+ * Eigengewicht: mehr Wiederholungen ({ type: 'reps' }); Zeit: länger halten ({ type: 'time' }, `reps` = Sekunden).
  */
-export function progressionHint(lastSets, reps, { step = PROGRESSION_STEP_KG, assisted = false } = {}) {
+export function progressionHint(lastSets, reps, { step = PROGRESSION_STEP_KG, assisted = false, tracking = '' } = {}) {
 	const top = defaultReps(reps);
 	if (!top || !lastSets?.length) return null;
+	if (tracking === 'bodyweight') {
+		if (!lastSets.every((x) => Number(x.reps) >= top)) return null;
+		return { type: 'reps', top, reps: top + PROGRESSION_STEP_REPS };
+	}
+	if (tracking === 'time') {
+		const secs = lastSets.map((x) => Number(x.seconds) || 0);
+		if (!secs.every((v) => v >= top)) return null;
+		return { type: 'time', top, seconds: Math.max(...secs) + PROGRESSION_STEP_SECONDS };
+	}
+	if (tracking === 'assisted') assisted = true;
 	if (!lastSets.every((x) => Number(x.reps) >= top && Number(x.kg) > 0)) return null;
 	const kgs = lastSets.map((x) => Number(x.kg));
 	const from = assisted ? Math.min(...kgs) : Math.max(...kgs);
@@ -205,7 +236,7 @@ export async function loadLastValues() {
 			if (!key) continue;
 			if (!sessionOf[key]) sessionOf[key] = l.session;
 			if (sessionOf[key] !== l.session) continue;
-			(last[key] ||= []).push({ set_no: l.set_no, kg: l.kg, reps: l.reps });
+			(last[key] ||= []).push({ set_no: l.set_no, kg: l.kg, reps: l.reps, seconds: Number(l.seconds) || 0 });
 		}
 		for (const k in last) last[k].sort((a, b) => a.set_no - b.set_no);
 		write(LAST_KEY, last);
@@ -221,6 +252,6 @@ export const cachedLastValues = () => read(LAST_KEY, {});
 export function rememberLastValues(sets) {
 	const last = cachedLastValues();
 	const byKey = {};
-	for (const s of sets) (byKey[s.key] ||= []).push({ set_no: s.set_no, kg: s.kg, reps: s.reps });
+	for (const s of sets) (byKey[s.key] ||= []).push({ set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0 });
 	write(LAST_KEY, { ...last, ...byKey });
 }

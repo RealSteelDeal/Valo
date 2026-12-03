@@ -89,8 +89,8 @@ test('Extras je Block: Hauptteil mit den Vorgaben des Blocks, Namen aus dem Bloc
 		['b3c4d-i', 'Cardio', 'aufwaermen', 'main'],
 		['b5e6f-i', 'Cool-down', 'aufwaermen', 'cool']
 	]);
-	// Ohne Blöcke bleiben die Namen nach Phase wie bisher.
-	assert.equal(cardioSections(items).find((x) => x.id === 'b5e6f-i').label, 'Aufwärmen · 3');
+	// Ohne Blöcke nach Rolle (die Einheit benennt so, damit migrierte Blöcke wie „Ausdauer“ weiter „Zone 2“ heißen).
+	assert.deepEqual(cardioSections(items).map((x) => x.label).slice(-2), ['Cardio', 'Cool-down']);
 	assert.equal(nextExtraId(['cardio-x-1', 'b1a2b-x-4'], 'b1a2b'), 'b1a2b-x-5');
 	assert.equal(nextExtraId(['b1a2b-x-4']), 'cardio-x-1');
 });

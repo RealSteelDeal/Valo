@@ -14,4 +14,8 @@ test('Rekord-Texte', () => {
 	assert.equal(recordText({ type: 'reps', kg: 35, reps: 15, prevReps: 13 }), '15 Wdh mit 35 kg – vorher 13');
 	assert.equal(recordText({ type: 'reps', kg: 0, reps: 15, prevReps: 12 }), '15 Wdh – vorher 12');
 	assert.equal(recordText({ type: 'first', kg: 10, reps: 15 }), '10 kg × 15');
+	assert.equal(recordText({ type: 'time', kg: 0, reps: 0, seconds: 50, prevSeconds: 45 }), '50 s – vorher 45 s');
+	assert.equal(recordText({ type: 'time', kg: 10, reps: 0, seconds: 50, prevSeconds: 45 }), '50 s mit 10 kg – vorher 45 s');
+	assert.equal(recordText({ type: 'first', kg: 0, reps: 0, seconds: 30 }), '30 s');
+	assert.equal(recordText({ type: 'first', kg: 0, reps: 12 }), '12 Wdh');
 });

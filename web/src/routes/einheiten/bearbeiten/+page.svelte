@@ -4,7 +4,10 @@
 	import { pb } from '$lib/pb';
 	import { loadCatalog } from '$lib/data';
 	import { readOutbox, changePending, flush } from '$lib/outbox';
-	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf } from '$lib/edit';
+	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, CARDIO_TYPES, cardioType, setCardioType } from '$lib/edit';
+	import { recentKeys } from '$lib/exercises';
+	import { cachedStatsData, buildEntries } from '$lib/stats';
+	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
@@ -35,7 +38,8 @@
 	const errors = $derived(form ? validate(form) : {});
 	const valid = $derived(!Object.keys(errors).length);
 	const dirty = $derived(!!form && JSON.stringify(form) !== JSON.stringify(original));
-	const missing = $derived(form && catalog ? catalog.exercises.filter((e) => e.kind === 'kraft' && !form.exercises.some((x) => x.key === e.key)) : []);
+	let picking = $state(false);
+	let recent = $state([]);
 	const show = (k) => (tried || form) && errors[k];
 
 
@@ -76,19 +80,27 @@
 
 	function addSet(ex) {
 		const last = ex.sets.at(-1);
-		ex.sets.push({ id: null, kg: last?.kg ?? '', reps: last?.reps ?? '' });
+		ex.sets.push({ ...emptySet(ex.tracking, last), id: null });
 	}
-	function addExercise(e) {
-		const key = e.currentTarget.value;
-		e.currentTarget.value = '';
-		const ex = catalog.exercises.find((x) => x.key === key);
-		if (ex) form.exercises.push({ key, name: ex.name, sets: [{ id: null, kg: '', reps: '' }] });
+	function openPicker() {
+		try { recent = recentKeys(buildEntries(cachedStatsData(), readOutbox(), catalog)); } catch { recent = []; }
+		picking = true;
+	}
+	function addExercises(keys) {
+		for (const key of keys) {
+			const ex = catalog.exercises.find((x) => x.key === key);
+			if (!ex || form.exercises.some((x) => x.key === key)) continue;
+			form.exercises.push(formExercise(ex));
+			const added = form.exercises.at(-1); // erst nach dem Einfügen lesen (Proxy)
+			added.sets.push(emptySet(added.tracking));
+		}
+		picking = false;
 	}
 	function removeSet(i, j) {
 		form.exercises[i].sets.splice(j, 1);
 		if (!form.exercises[i].sets.length) form.exercises.splice(i, 1);
 	}
-	const addCardio = () => form.cardio.push({ id: null, phase: 'ausdauer', device: '', minutes: '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' });
+	const addCardio = () => form.cardio.push({ id: null, role: 'main', phase: 'ausdauer', device: '', minutes: '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' });
 
 	function fail(e) {
 		const m = e?.message || '';
@@ -180,16 +192,6 @@
 				<input inputmode="numeric" bind:value={form.duration_min} aria-invalid={!!show('duration_min')} />
 				{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
 			</label>
-			{#if form.kind === 'kraft' && form.phases.length}
-				<div class="field">
-					<span>Phase</span>
-					<div class="seg" role="radiogroup" aria-label="Phase">
-						{#each form.phases as p (p.key)}
-							<button role="radio" aria-checked={form.phase === p.key} aria-pressed={form.phase === p.key} onclick={() => (form.phase = p.key)}>{p.label}</button>
-						{/each}
-					</div>
-				</div>
-			{/if}
 			<label class="shoulder">
 				<span class="row2"><span>Schulter</span><b>{form.shoulder}<small>{' / 10'}</small></b></span>
 				<input type="range" min="0" max="10" step="1" bind:value={form.shoulder} />
@@ -211,34 +213,39 @@
 				<section class="card ex">
 					<h3>{ex.name}</h3>
 					{#each ex.sets as s, j (j)}
-						<div class="set">
+						<div class="set" class:timed={ex.tracking === 'time'}>
 							<span class="no">Satz {j + 1}</span>
-							<input inputmode="decimal" bind:value={s.kg} aria-label="Gewicht {ex.name} Satz {j + 1}" aria-invalid={!!show(`kg.${i}.${j}`)} />
-							<span class="unit">kg ×</span>
-							<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} Satz {j + 1}" aria-invalid={!!show(`reps.${i}.${j}`)} />
+							{#if ex.tracking === 'time'}
+								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} Satz {j + 1}" aria-invalid={!!show(`sec.${i}.${j}`)} />
+								<span class="unit">s +</span>
+								<input inputmode="decimal" bind:value={s.kg} aria-label="Zusatzgewicht {ex.name} Satz {j + 1}" aria-invalid={!!show(`kg.${i}.${j}`)} />
+								<span class="unit">kg</span>
+							{:else if ex.tracking === 'bodyweight'}
+								<input class="wide" inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} Satz {j + 1}" aria-invalid={!!show(`reps.${i}.${j}`)} />
+								<span class="unit">Wdh</span>
+							{:else}
+								<input inputmode="decimal" bind:value={s.kg} aria-label="{ex.tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} {ex.name} Satz {j + 1}" aria-invalid={!!show(`kg.${i}.${j}`)} />
+								<span class="unit">kg ×</span>
+								<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} Satz {j + 1}" aria-invalid={!!show(`reps.${i}.${j}`)} />
+							{/if}
 							<button class="rm" aria-label="Satz {j + 1} {ex.name} löschen" onclick={() => removeSet(i, j)}><X /></button>
 						</div>
 					{/each}
 					<button class="add" onclick={() => addSet(ex)}><Plus aria-hidden="true" />Satz</button>
 				</section>
 			{/each}
-			{#if missing.length}
-				<label class="addex">Übung hinzufügen
-					<select onchange={addExercise} aria-label="Übung hinzufügen">
-						<option value="">Übung wählen …</option>
-						{#each missing as e (e.key)}<option value={e.key}>{e.name}</option>{/each}
-					</select>
-				</label>
-			{/if}
+			<button class="add addex" onclick={openPicker}><Plus aria-hidden="true" />Übung hinzufügen</button>
 		{/if}
 
 		<h2 class="sec">Ausdauer</h2>
 		<section class="card ex">
 			{#each form.cardio as c, i (i)}
+				{@const type = cardioType(c)}
 				<div class="cardio">
-					<div class="seg" role="radiogroup" aria-label="Art Eintrag {i + 1}">
-						<button role="radio" aria-checked={c.phase === 'aufwaermen'} aria-pressed={c.phase === 'aufwaermen'} onclick={() => (c.phase = 'aufwaermen')}>Aufwärmen</button>
-						<button role="radio" aria-checked={c.phase === 'ausdauer'} aria-pressed={c.phase === 'ausdauer'} onclick={() => (c.phase = 'ausdauer')}>Zone 2</button>
+					<div class="seg seg4" role="radiogroup" aria-label="Art Eintrag {i + 1}">
+						{#each CARDIO_TYPES as t (t.key)}
+							<button role="radio" aria-checked={type === t.key} aria-pressed={type === t.key} onclick={() => setCardioType(c, t.key)}>{t.label}</button>
+						{/each}
 					</div>
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => form.cardio.splice(i, 1)}><X /></button>
 					<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}">
@@ -292,6 +299,20 @@
 	{/if}
 </main>
 
+{#if catalog && form}
+	<ExercisePicker
+		open={picking}
+		mode="add"
+		exercises={catalog.exercises}
+		uid={pb.authStore.record?.id || ''}
+		{recent}
+		kind="kraft"
+		exclude={form.exercises.map((x) => x.key)}
+		onpick={(keys) => addExercises(keys)}
+		onclose={() => (picking = false)}
+	/>
+{/if}
+
 <BottomSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" class="delsheet">
 		<p>Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen.</p>
 		<button class="danger" disabled={saving} onclick={remove}>Ja, löschen</button>
@@ -331,10 +352,13 @@
 	.rm :global(svg) { width: 20px; height: 20px; }
 	.add { background: transparent; border-style: dashed; gap: 6px; }
 	.add :global(svg) { width: 18px; height: 18px; }
-	.addex { margin-top: 12px; }
-	.addex select { width: 100%; }
+	.addex { margin-top: 12px; width: 100%; }
+	.set input.wide { grid-column: 2 / 4; }
+	.set.timed { grid-template-columns: 48px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; }
 	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 	.cardio .seg { grid-column: 1 / 3; }
+	.seg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.seg4 button { font-size: 13px; padding: 0 2px; white-space: normal; line-height: 1.15; }
 	.cardio select { width: 100%; }
 	.min { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); grid-column: 2 / 4; }
 	.min input { width: 100%; text-align: center; font-weight: 600; }
