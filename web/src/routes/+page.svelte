@@ -51,7 +51,8 @@
 	let quickKg = $state('');
 	let quickErr = $state('');
 	const kgSeries = $derived(series(body, 'kg'));
-	let todayKey = $state(dayKey(new Date())); // neu beim Zurückkehren in die App (über Mitternacht offen)
+	let today = $state(new Date()); // neu beim Zurückkehren in die App (über Mitternacht offen)
+	const todayKey = $derived(dayKey(today));
 	const todayKg = $derived(kgSeries.at(-1)?.date === todayKey ? kgSeries.at(-1).value : null);
 	const kgTrend = $derived(kgSeries.length > 1 ? movingAverage(kgSeries).at(-1).value : null);
 	const kgText = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -61,10 +62,10 @@
 		body = logWeight(kg);
 		quickKg = '';
 		quickErr = '';
-		profileFromLog(body, new Date(), ['kg']); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
+		today = new Date();
+		profileFromLog(body, ['kg']); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
 	}
 	let statsData = $state(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
-	const today = new Date();
 	const entries = $derived(statsData ? buildEntries(statsData, outbox, catalog) : []);
 	// Fenster bis zur ersten Einheit, damit die Serie nicht bei 26 Wochen stehen bleibt
 	const span = $derived(entries.length ? Math.round((weekStart(today) - weekStart(new Date(Math.min(...entries.map((e) => +new Date(e.started)))))) / (7 * 86400000)) + 1 : 1);
@@ -84,8 +85,8 @@
 		});
 	});
 	const todayPlan = $derived(plan.find((p) => p.day === today.getDay())?.kind || '');
-	const greeting = (() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; })();
-	const dateLabel = today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
+	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
+	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
 
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
@@ -138,7 +139,7 @@
 		const un = onOutbox((items) => { outbox = items; if (!items.length) load(); });
 		const unPhase = onPhaseLog((log) => (phaseLog = log));
 		const unBody = bodyLog.on((v) => (body = v));
-		const wake = () => { if (document.visibilityState === 'visible') todayKey = dayKey(new Date()); };
+		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
 		load();
 		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unPhase(); unBody(); document.removeEventListener('visibilitychange', wake); };

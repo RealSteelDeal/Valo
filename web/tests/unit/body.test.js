@@ -141,23 +141,25 @@ test('CSV der Körperdaten mit Dezimalkomma', () => {
 	assert.equal(bodyCsv([{ date: '2026-12-01', kg: 88.6, waist: 94 }]), 'Datum;Gewicht (kg);Körperfett (%);Taille (cm);Brust (cm);Oberarm (cm);Hüfte (cm);Oberschenkel (cm)\r\n2026-12-01;88,6;;94;;;;\r\n');
 });
 
-test('Profil folgt dem neuesten Gewicht/Körperfett nur, wenn die Änderung ihn betrifft', () => {
+test('Profil folgt dem neuesten Eintrag der geänderten Werte', () => {
 	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', profile: { sex: 'm', birth_year: 1985, weight_kg: 90 } });
 	let log = [{ date: '2026-11-01', kg: 91 }, { date: '2026-12-01', kg: 88.6, fat: 19.5 }];
-	profileFromLog(log, '2026-12-01', ['kg', 'fat']);
+	profileFromLog(log, ['kg', 'fat']);
 	assert.equal(readProfile().weight_kg, '88.6');
 	assert.equal(readProfile().body_fat_pct, '19.5');
 	assert.equal(profileField.pending(), true); // offline: lokal gespeichert, wird nachgereicht
-	profileFromLog([{ date: '2026-10-01', kg: 95 }, ...log], '2026-10-01', ['kg']); // älterer Tag nachgetragen
+	profileFromLog([{ date: '2026-10-01', kg: 95 }, ...log], ['kg']); // älterer Tag nachgetragen
 	assert.equal(readProfile().weight_kg, '88.6');
-	profileFromLog([{ date: '2026-11-01', kg: 91 }], '2026-12-01', ['kg', 'fat']); // neuester Tag gelöscht
+	profileFromLog([{ date: '2026-11-01', kg: 91 }], ['kg']); // neuester Tag gelöscht
 	assert.equal(readProfile().weight_kg, '91');
-	assert.equal(readProfile().body_fat_pct, '19.5'); // kein Körperfett mehr im Verlauf: Profil bleibt
-	// Im Profil gelöschtes Körperfett kommt durch eine andere Eingabe nicht zurück
+	// Im Profil geleertes Körperfett kommt durch eine andere Eingabe nicht zurück
 	profileField.set({ ...profileField.get(), body_fat_pct: null });
 	log = [...log, { date: '2026-12-02', waist: 94 }];
-	profileFromLog(log, '2026-12-02', ['waist']);
+	profileFromLog(log, ['waist']);
 	assert.equal(readProfile().body_fat_pct, '');
+	// Letzter Gewichtseintrag gelöscht: kein Gewicht mehr, statt eines falschen alten Werts
+	profileFromLog([{ date: '2026-12-02', waist: 94 }], ['kg']);
+	assert.equal(readProfile().weight_kg, '');
 });
 
 test('Zusammenführen je Tag: eigene Änderungen gewinnen, Änderungen anderer Geräte bleiben', () => {
@@ -172,6 +174,43 @@ test('Zusammenführen je Tag: eigene Änderungen gewinnen, Änderungen anderer G
 	]);
 	// Am anderen Gerät gelöscht, hier unverändert: bleibt gelöscht
 	assert.deepEqual(mergeLog(base, base, base.slice(1)), base.slice(1));
+	// Am selben Tag hier die Taille, dort das Gewicht: beides bleibt
+	assert.deepEqual(mergeLog([], [{ date: '2026-12-05', waist: 94 }], [{ date: '2026-12-05', kg: 88 }]), [{ date: '2026-12-05', kg: 88, waist: 94 }]);
+	// Hier gelöscht, dort inzwischen ein anderer Wert ergänzt: nur der ergänzte Wert bleibt
+	assert.deepEqual(mergeLog([{ date: '2026-12-05', kg: 88 }], [], [{ date: '2026-12-05', kg: 88, fat: 20 }]), [{ date: '2026-12-05', fat: 20 }]);
+});
+
+test('Während des Hochladens geändert: Einträge des anderen Geräts gehen nicht verloren', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', body_log: [{ date: '2026-11-01', kg: 91 }] });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	let server = { body_log: [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-02', kg: 90.8 }] }; // 11-02 vom anderen Gerät
+	let release;
+	const gate = new Promise((r) => (release = r));
+	let calls = 0;
+	pb.collection = () => ({ update: async (id, d) => { if (++calls === 1) await gate; server = { ...server, ...d }; }, getOne: async () => server });
+	logWeight(90.5, new Date(2026, 10, 3));
+	await new Promise((r) => setTimeout(r, 0));
+	logWeight(90.2, new Date(2026, 10, 4)); // während der erste Upload noch läuft
+	release();
+	await bodyLog.sync();
+	await bodyLog.sync();
+	assert.deepEqual(server.body_log.map((e) => e.date), ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04']);
+	assert.deepEqual(bodyLog.get(), server.body_log);
+	assert.equal(bodyLog.pending(), false);
+});
+
+test('Cache einer älteren Version ohne Abgleichstand: offline Eingetragenes ergänzt nur', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	localStorage.setItem('tl-body_log', JSON.stringify({ value: [{ date: '2026-11-01', kg: 91 }], dirty: false })); // ohne base
+	logWeight(90, new Date(2026, 10, 3)); // offline
+	assert.deepEqual(JSON.parse(localStorage.getItem('tl-body_log')).base, [{ date: '2026-11-01', kg: 91 }]);
+	localStorage.setItem('tl-body_log', JSON.stringify({ value: [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-03', kg: 90 }], dirty: true })); // auch dirty ohne base
+	let server = { body_log: [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-02', kg: 90.5 }] };
+	pb.collection = () => ({ update: async (id, d) => { server = { ...server, ...d }; }, getOne: async () => server });
+	await bodyLog.sync();
+	await bodyLog.sync();
+	assert.deepEqual(server.body_log.map((e) => e.date), ['2026-11-01', '2026-11-02', '2026-11-03']);
 });
 
 test('Abgleich führt mit dem Serverstand zusammen statt ihn zu überschreiben', async () => {

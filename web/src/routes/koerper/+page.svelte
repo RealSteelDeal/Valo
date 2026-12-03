@@ -88,9 +88,11 @@
 		return { values: out };
 	}
 
-	async function afterSave(date, keys, setMsg = () => {}) {
-		profileFromLog(log, date, keys);
+	async function afterSave(keys, setMsg = () => {}) {
+		if (!metrics.some((x) => x.key === metric)) metric = 'kg'; // letzter Wert des gewählten Maßes gelöscht
+		profileFromLog(log, keys);
 		await bodyLog.sync();
+		profileFromLog(bodyLog.get(), keys); // nach dem Zusammenführen kann ein anderes Gerät Neueres haben
 		if (bodyLog.pending()) setMsg('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.');
 	}
 
@@ -102,7 +104,7 @@
 		log = saveEntry(fDate, r.values);
 		form = emptyForm();
 		formMsg = { text: 'Gespeichert', ok: true };
-		afterSave(fDate, Object.keys(r.values), (t) => (formMsg = { text: t, ok: true }));
+		afterSave(Object.keys(r.values), (t) => (formMsg = { text: t, ok: true }));
 	}
 
 	// Eintrag bearbeiten / löschen
@@ -119,14 +121,14 @@
 		log = saveEntry(date, r.values);
 		const after = log.find((e) => e.date === date) || {};
 		edit = null;
-		afterSave(date, MEASURES.map((x) => x.key).filter((k) => before[k] !== after[k]));
+		afterSave(MEASURES.map((x) => x.key).filter((k) => before[k] !== after[k]));
 	}
 	function removeEdit() {
 		if (!edit.confirm) { edit.confirm = true; return; }
 		const date = edit.date, before = log.find((e) => e.date === date) || {};
 		log = deleteEntry(date);
 		edit = null;
-		afterSave(date, Object.keys(before).filter((k) => k !== 'date'));
+		afterSave(Object.keys(before).filter((k) => k !== 'date'));
 	}
 
 	// Größe und Ziel (am Körperprofil)

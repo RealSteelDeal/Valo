@@ -46,13 +46,15 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 						const rec = await pb.collection('users').getOne(uid, { fields: field });
 						if (gone()) return;
 						const server = normalize(rec[field]);
-						value = normalize(merge(st.base ?? server, st.value, server));
+						// Ohne gespeicherten Stand (Cache einer älteren Version): nur ergänzen, nichts löschen.
+						value = normalize(merge(st.base ?? normalize(fallback), st.value, server));
 					}
 					await pb.collection('users').update(uid, { [field]: value });
 					if (gone()) return;
 					const now = read();
 					if (same(now.value, st.value)) write(value, false, value);
-					else write(now.value, true, value); // während des Uploads geändert: nächste Runde
+					// Während des Abgleichs weiter geändert: diese Änderungen auf den hochgeladenen Stand setzen.
+					else write(merge ? normalize(merge(st.value, now.value, value)) : now.value, true, value);
 					continue;
 				}
 				if (round > 0) return;
@@ -65,7 +67,12 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 	const sync = () => (running ||= doSync().finally(() => (running = null)));
 	const api = {
 		get: () => read().value,
-		set(value) { write(normalize(value), true, read().base); sync(); return read().value; },
+		set(value) {
+			const st = read(); // ein sauberer Stand ist der zuletzt abgeglichene
+			write(normalize(value), true, st.dirty ? st.base : (st.base ?? st.value));
+			sync();
+			return read().value;
+		},
 		/** Noch nicht am Server (offline geändert). */
 		pending: () => read().dirty,
 		sync,
