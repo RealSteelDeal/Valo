@@ -48,8 +48,9 @@
 	// Frühere Wochen ab hier behalten ihr Soll; ohne Eintrag im Verlauf (Rückfall) kein Datum.
 	const since = $derived(goalSince(gLog, new Date()));
 	const kraftEx = $derived(catalog.exercises.filter((e) => e.kind === 'kraft' && (!e.archived || e.key === exKey)).sort((a, b) => a.name.localeCompare(b.name, 'de')));
-	const series = $derived(exerciseSeries(entries, exKey));
-	const metrics = $derived(METRICS[trackingOf(catalog.exercises.find((e) => e.key === exKey))] || METRICS.weight_reps);
+	const exTracking = $derived(trackingOf(catalog.exercises.find((e) => e.key === exKey)));
+	const series = $derived(exerciseSeries(entries, exKey, exTracking));
+	const metrics = $derived(METRICS[exTracking] || METRICS.weight_reps);
 	const metricDef = $derived(metrics.find((m) => m[0] === metric) || metrics[0]);
 	const shoulder = $derived(shoulderSeries(entries));
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);

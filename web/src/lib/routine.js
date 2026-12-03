@@ -1,7 +1,7 @@
 import { pb } from './pb.js';
 import { ROUTINE_FORMAT, fromLegacy, ownKey } from './data.js';
 import { ACTIVITIES, activityFields, cardioDetails } from './cardio.js';
-import { newId, trackingOf, createWithKey } from './exercises.js';
+import { newId, trackingOf, createWithKey, defaultTarget } from './exercises.js';
 import { move } from './reorder.js';
 
 // Routinen (templates im Format 2): Formularmodell ↔ Routine, Prüfung, Blöcke und Supersätze
@@ -355,7 +355,8 @@ export function newItem(type, exercise, prev = null, exercises = []) {
 	if (type === 'stretch') return { ...base, sets: prev?.sets || '1', repsFrom: '', repsTo: '', rest: '0', hold: prev?.hold || '30', side: prev ? !!prev.side : false };
 	if (type === 'check') return { ...base, sets: '1', repsFrom: time ? '30' : '15', repsTo: '', rest: '0' };
 	if (prev && (trackingOf(byKey[prev.exercise]) === 'time') === time) return { ...base, sets: prev.sets, repsFrom: prev.repsFrom, repsTo: prev.repsTo, rest: prev.rest };
-	return { ...base, sets: '3', repsFrom: time ? '30' : '10', repsTo: time ? '45' : '12', rest: '90' };
+	const d = defaultTarget(time ? 'time' : '');
+	return { ...base, sets: '3', repsFrom: d.from, repsTo: d.to, rest: '90' };
 }
 
 // ---------- Startpunkte ----------
@@ -396,8 +397,17 @@ const uidOrThrow = () => {
 export const routineKey = (uid) => `${newId('r', 8)}.u.${uid}`;
 const nextSort = (own) => own.reduce((m, r) => Math.max(m, Number(r.sort) || 0), 0) + 1;
 
-/** Neue Routine anlegen; `own` = vorhandene eigene Routinen (für die Reihenfolge). */
-export function createRoutine({ name, kind, blocks }, own = []) {
+/** ID im Editor für eine Routine, die erst beim ersten Speichern angelegt wird (Startpunkt „Leer“). */
+export const NEW_ROUTINE = 'neu';
+/** Leeres Formular für eine neue Routine. */
+export const emptyForm = (name = '', kind = 'kraft') => toForm({ name, kind, blocks: [] });
+
+/**
+ * Neue Routine anlegen; `own` = vorhandene eigene Routinen (für die Reihenfolge). `blocks` darf nicht
+ * leer sein: Das Feld ist in PocketBase Pflicht, ein leeres Array gilt dort als leer (400).
+ */
+export async function createRoutine({ name, kind, blocks }, own = []) {
+	if (!Array.isArray(blocks) || !blocks.length) throw new Error('Routine ohne Block');
 	const uid = uidOrThrow();
 	return createWithKey('templates', () => routineKey(uid), { name: name.trim().slice(0, 60), kind, sort: nextSort(own), user: uid, phases: [], blocks: assignBlockIds(blocks), format: ROUTINE_FORMAT, archived: false });
 }

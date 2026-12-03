@@ -40,6 +40,17 @@ export function formatSet(x, tracking = 'weight_reps') {
 
 /** Kurzbeschreibung der Vorgabe: „3 × 12–15 Wdh“ bzw. „3 × 30–45 s halten“. */
 export const targetText = (sets, reps, tracking) => `${sets} × ${reps}${tracking === 'time' ? ' s halten' : ' Wdh'}`;
+/** Standard-Zielbereich einer neuen Zeile: Sekunden bei Zeit, sonst Wiederholungen. */
+export const defaultTarget = (tracking) => (tracking === 'time' ? { from: '30', to: '45' } : { from: '10', to: '12' });
+/**
+ * Zielbereich nach dem Tausch gegen eine Übung mit Erfassungsart `tracking`: der des Plans, solange beide
+ * in Wdh bzw. beide in Sekunden zählen, sonst der Standardbereich der neuen Art.
+ */
+export function swapReps(plan, tracking) {
+	if ((plan.tracking === 'time') === (tracking === 'time')) return plan.reps;
+	const d = defaultTarget(tracking);
+	return `${d.from}–${d.to}`;
+}
 
 const ABC = 'abcdefghijklmnopqrstuvwxyz0123456789';
 /** Zufällige ID aus Kleinbuchstaben und Ziffern, z. B. newId('i', 6) → „i4k9q2a“. */

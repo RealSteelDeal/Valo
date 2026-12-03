@@ -83,6 +83,29 @@ export function cardioSections(items, blocks = null) {
 		});
 }
 
+/**
+ * Pulsfenster (Sekunden ab Start) für Cardio-Teile ohne Timer-Laufzeit, nach der Rolle: Aufwärmen
+ * nacheinander ab Beginn, Cool-down nacheinander bis zum Ende, Hauptteile nacheinander direkt davor.
+ * parts: [{ id, role, minutes }] in Plan-Reihenfolge; Teile ohne Minuten bekommen kein Fenster.
+ */
+export function partWindows(parts, totalSec) {
+	const out = {};
+	const list = parts.filter((p) => p.minutes > 0);
+	let start = 0;
+	for (const p of list.filter((x) => x.role === 'warm')) {
+		out[p.id] = [start, start + p.minutes * 60];
+		start += p.minutes * 60;
+	}
+	let end = totalSec;
+	const cool = list.filter((x) => x.role === 'cool');
+	const main = list.filter((x) => x.role !== 'warm' && x.role !== 'cool');
+	for (const p of [...main, ...cool].reverse()) {
+		out[p.id] = [Math.max(0, end - p.minutes * 60), end];
+		end -= p.minutes * 60;
+	}
+	return out;
+}
+
 export function nextExtraId(extra = [], blockId = CARDIO_BLOCK) {
 	const prefix = `${blockId}-x-`;
 	const max = extra.filter((id) => id.startsWith(prefix)).reduce((m, id) => Math.max(m, Number(id.slice(prefix.length)) || 0), 0);

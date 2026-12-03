@@ -213,14 +213,14 @@ test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen w
 	await touchDrag(page, { x: 200, y: 500, dx: 30, dy: -200, ms: 200 });
 	await expect(h).toHaveText('Aufwärmen');
 	await goToStep(page, 'Ausdauer');
-	await page.getByRole('radiogroup', { name: 'Aktivität Zone 2' }).getByRole('radio', { name: 'Laufband gehen' }).click();
-	await page.getByLabel('km/h Zone 2').fill('5,5');
+	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Laufband gehen' }).click();
+	await page.getByLabel('km/h Ausdauer').fill('5,5');
 	await endTraining(page);
 	await expect(page.locator('details.part').first().locator('summary')).toContainText('Rad · 0 min');
 	await page.locator('details.part').first().locator('summary').click();
 	await expect(page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' }).getByRole('radio', { name: 'Rad' })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByLabel('Watt Aufwärmen')).toHaveValue('90');
-	await expect(page.getByLabel('km/h Zone 2')).toHaveValue('5,5');
+	await expect(page.getByLabel('km/h Ausdauer')).toHaveValue('5,5');
 });
 
 test('Routine mit 3 Sätzen: die Einheit zeigt 3 Sätze', async ({ page }) => {

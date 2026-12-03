@@ -89,7 +89,9 @@ test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung 
 	const swapped = card(page, 'Unterarmstütz (Plank)');
 	await expect(swapped.locator('.swapped')).toHaveText(/statt Brustpresse/);
 	await expect(swapped.getByLabel('Sekunden Unterarmstütz (Plank)', { exact: true })).toBeVisible();
-	await expect(swapped.locator('.plan')).toContainText('s halten');
+	// Wdh-Bereich der Brustpresse gilt nicht für Sekunden: Standard 30–45 s, vorbelegt mit 30
+	await expect(swapped.locator('.plan')).toContainText('× 30–45 s halten');
+	await expect(swapped.getByLabel('Sekunden Unterarmstütz (Plank)', { exact: true })).toHaveValue('30');
 });
 
 test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholungen', async ({ page }) => {

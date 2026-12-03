@@ -9,7 +9,7 @@
 	import { routineDays } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { goalLog, goalFromPlan, goalSince } from '$lib/goal';
-	import { routineStats, starterOptions, starterRoutine, createRoutine, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft } from '$lib/routine';
+	import { routineStats, starterOptions, starterRoutine, createRoutine, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { move } from '$lib/reorder';
 	import { savePlan, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
@@ -171,12 +171,19 @@
 	async function create() {
 		cTried = true;
 		if (cErr) return;
+		const start = starterRoutine(cStart, catalog.templates, catalog.exercises);
+		// Leer: erst im Editor mit dem ersten Block anlegen – PocketBase nimmt keine Routine ohne Block.
+		if (!start.blocks.length) {
+			writeDraft(NEW_ROUTINE, '', emptyForm(cName.trim(), start.kind));
+			creating = false;
+			goto(`/plan/routine?id=${NEW_ROUTINE}`);
+			return;
+		}
 		if (!navigator.onLine) {
 			cMsg = 'Kein Netz – Routinen lassen sich nur online anlegen.';
 			return;
 		}
 		try {
-			const start = starterRoutine(cStart, catalog.templates, catalog.exercises);
 			const rec = await createRoutine({ name: cName, kind: start.kind, blocks: start.blocks }, own);
 			await reload();
 			creating = false;

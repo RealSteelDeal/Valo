@@ -88,6 +88,13 @@ test('Verlauf pro Übung: schwerster Satz, Ø Wdh, Volumen', () => {
 	assert.deepEqual(exerciseSeries(entries, 'lz'), []);
 });
 
+test('Verlauf pro Übung mit Gegengewicht: je Einheit das geringste Gegengewicht', () => {
+	const e = [{ started: '2026-11-16T17:00:00Z', pending: false, sets: [30, 25, 20].map((kg) => ({ key: 'kz', kg, reps: 10, seconds: 0 })) }];
+	assert.equal(exerciseSeries(e, 'kz', 'assisted')[0].kg, 20);
+	assert.equal(exerciseSeries(e, 'kz', 'weight_reps')[0].kg, 30);
+	assert.equal(exerciseSeries(e, 'kz')[0].kg, 30);
+});
+
 test('Schulterwert pro Einheit', () => {
 	assert.deepEqual(shoulderSeries(entries).map((p) => p.value), [2, 1, 4, 0]);
 });

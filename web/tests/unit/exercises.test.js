@@ -5,7 +5,7 @@ import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
 	searchExercises, normalizeText, pickerSections, recentKeys, trackingOf, validateExercise, exerciseFromForm, exerciseToForm,
-	emptyExerciseForm, saveExercise, archiveExercise, shoulderWarning, SHOULDER_WARNING, KIND_LABELS, newId
+	emptyExerciseForm, saveExercise, archiveExercise, shoulderWarning, SHOULDER_WARNING, KIND_LABELS, newId, swapReps, defaultTarget
 } from '../../src/lib/exercises.js';
 import { MUSCLES, MUSCLE_GROUPS, inGroup, muscleSummary, muscleLabel } from '../../src/lib/muscles.js';
 
@@ -146,4 +146,14 @@ test('Speichern: neu mit Schlüssel x…​.u.<uid> und Wiederholung, Ändern oh
 	assert.match(newId('i', 6), /^i[a-z0-9]{6}$/);
 	pb.authStore.clear();
 	await assert.rejects(saveExercise(form), /Nicht angemeldet/);
+});
+
+test('Tauschen: Zielbereich des Plans nur bei gleicher Zählart, sonst Standard der neuen Übung', () => {
+	assert.equal(swapReps({ reps: '12–15', tracking: 'weight_reps' }, 'assisted'), '12–15');
+	assert.equal(swapReps({ reps: '12–15', tracking: 'weight_reps' }, 'bodyweight'), '12–15');
+	assert.equal(swapReps({ reps: '12–15', tracking: 'weight_reps' }, 'time'), '30–45');
+	assert.equal(swapReps({ reps: '30–45', tracking: 'time' }, 'bodyweight'), '10–12');
+	assert.equal(swapReps({ reps: '20–40', tracking: 'time' }, 'time'), '20–40');
+	assert.deepEqual(defaultTarget('time'), { from: '30', to: '45' });
+	assert.deepEqual(defaultTarget('weight_reps'), { from: '10', to: '12' });
 });

@@ -71,7 +71,7 @@
 	const emptyText = { sets: 'Noch keine Übung.', check: 'Noch keine Übung.', stretch: 'Noch keine Übung.' };
 </script>
 
-<article class="block card" class:optional={block.optional} aria-label="Block {block.name || roleName(block.role, block.zone2)}">
+<article class="bcard card" class:optional={block.optional} aria-label="Block {block.name || roleName(block.role, block.zone2)}">
 	<div class="bhead">
 		<button {...grip}><GripVertical aria-hidden="true" /></button>
 		<span class="ticon" aria-hidden="true"><Icon /></span>
@@ -124,7 +124,7 @@
 </article>
 
 <style>
-	.block { padding: 0; overflow: visible; }
+	.bcard { padding: 0; overflow: visible; }
 	.bhead { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 4px 4px 2px; }
 	.ticon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in oklch, var(--acc) 14%, transparent); color: var(--acc); }
 	.ticon :global(svg) { width: 18px; height: 18px; }

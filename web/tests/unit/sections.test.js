@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, phaseOf, roleOf, extraItem, partPrefill, MAX_SECONDS } from '../../src/lib/sections.js';
+import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, phaseOf, roleOf, extraItem, partPrefill, partWindows, MAX_SECONDS } from '../../src/lib/sections.js';
 
 const timer = (id, block) => ({ id, block, type: 'timer', seconds: 600 });
 const blocks = [
@@ -120,4 +120,30 @@ test('Vorbelegung: Vorgabe des Blocks vor zuletzt gewählt, Cool-down nutzt Aufw
 	assert.equal(partPrefill({ cardio: meta('cool', false) }, last).device, 'rad');
 	assert.equal(partPrefill({ block: 'warm' }, last).device, 'rad');
 	assert.equal(partPrefill({ block: 'cardio' }, {}).device, '');
+});
+
+test('Pulsfenster ohne Timer nach der Rolle: Aufwärmen vorn, Cool-down hinten, Hauptteile nacheinander davor', () => {
+	const total = 3600;
+	assert.deepEqual(partWindows([
+		{ id: 'warm', role: 'warm', minutes: 10 },
+		{ id: 'z2', role: 'main', minutes: 20 },
+		{ id: 'cool', role: 'cool', minutes: 5 }
+	], total), { warm: [0, 600], z2: [2100, 3300], cool: [3300, 3600] });
+	// Zwei Zone-2-Blöcke bekommen nicht dasselbe Fenster; Teile ohne Minuten keins.
+	assert.deepEqual(partWindows([
+		{ id: 'rad', role: 'main', minutes: 20 },
+		{ id: 'rad-x-1', role: 'main', minutes: 10 },
+		{ id: 'band', role: 'main', minutes: 20 },
+		{ id: 'leer', role: 'warm', minutes: 0 }
+	], total), { rad: [600, 1800], 'rad-x-1': [1800, 2400], band: [2400, 3600] });
+	assert.deepEqual(partWindows([{ id: 'z2', role: 'main', minutes: 90 }], total), { z2: [0, 3600] }, 'nicht vor den Start');
+});
+
+test('Teile heißen mit Blöcken wie ihr Block, weitere Geräte „<Block> · 2“', () => {
+	const blocks = withExtras([
+		{ id: 'b1', name: 'Rad', type: 'cardio', cardio: { role: 'main', zone2: true }, items: [{ id: 'i1', block: 'b1', type: 'timer', cardio: { role: 'main', zone2: true } }] },
+		{ id: 'b2', name: 'Laufband', type: 'cardio', cardio: { role: 'main', zone2: true }, items: [{ id: 'i2', block: 'b2', type: 'timer', cardio: { role: 'main', zone2: true } }] }
+	], ['b1-x-1']);
+	const items = blocks.flatMap((b) => b.items);
+	assert.deepEqual(cardioSections(items, blocks).map((x) => x.label), ['Rad', 'Rad · 2', 'Laufband']);
 });

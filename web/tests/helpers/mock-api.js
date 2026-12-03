@@ -7,6 +7,10 @@ const pbNow = () => new Date().toISOString().replace('T', ' ');
 const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users' };
 
 // `db` aus einem früheren Aufruf übergeben, um ein zweites Gerät mit demselben Konto zu simulieren.
+// templates.blocks ist in PocketBase ein Pflicht-JSON-Feld: [] oder null gilt als leer.
+const blankBlocks = (c, body) => c === 'templates' && 'blocks' in body && (!Array.isArray(body.blocks) || !body.blocks.length);
+const BLANK_BLOCKS = { message: 'Failed to create record.', data: { blocks: { code: 'validation_required', message: 'Cannot be blank.' } } };
+
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
 	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], ...structuredClone(preset) };
@@ -55,6 +59,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (c === 'templates' && db[c][i].format === 2) {
 				if (req.method() === 'PATCH' && JSON.parse(req.postData()).format !== 2) return route.fulfill({ status: 400, json: { message: 'Failed to update record.', data: {} } });
 			}
+			if (req.method() === 'PATCH' && blankBlocks(c, JSON.parse(req.postData()))) return route.fulfill({ status: 400, json: BLANK_BLOCKS });
 			if (req.method() === 'PATCH') {
 				if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
 				Object.assign(db[c][i], JSON.parse(req.postData()), c === 'templates' ? { updated: pbNow() } : {});
@@ -73,6 +78,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		if (req.method() === 'POST') {
 			if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
 			const body = JSON.parse(req.postData());
+			if (blankBlocks(c, body)) return route.fulfill({ status: 400, json: BLANK_BLOCKS });
 			if ((c === 'templates' || c === 'exercises') && body.key && [...seed[c], ...db[c]].some((x) => x.key === body.key)) {
 				return route.fulfill({ status: 400, json: { message: 'Failed to create record.', data: { key: { code: 'validation_not_unique', message: 'Value must be unique.' } } } });
 			}

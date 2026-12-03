@@ -12,7 +12,10 @@
 // - sessions.title = Name der Vorlage.
 // down stellt den Stand davor wieder her (legacy). Danach angelegte Routinen bleiben stehen: Sie haben
 // feste Zahlen und sind im Format 1 lesbar; `type`, `cardio` und `hold` ignorieren alte Clients.
-// Der Montag der laufenden Woche rechnet in der Ortszeit des Servers (im Container UTC).
+// Der Montag der laufenden Woche rechnet in der Zeitzone des Nutzers (notify.tz, sonst Europe/Vienna wie
+// im Go-Backend), nicht in der Serverzeit: sonst landet ein Lauf am Montag kurz nach Mitternacht in der Vorwoche.
+// Vorlagen, deren Blöcke schon im Format 2 sind (nach down → up: `format` fehlt, Blöcke haben `type`),
+// werden nicht noch einmal umgewandelt.
 
 const DEFAULT_PLAN = [
   { day: 1, time: "16:00", kind: "kraft" },
@@ -29,14 +32,30 @@ const parse = (s, d) => {
 const json = (r, f, d) => parse(r.getString(f), d);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-const pad = (n) => String(n).padStart(2, "0");
-const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-function mondayOf(d) {
-  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
-  return dayKey(m);
-}
+const DEFAULT_TZ = "Europe/Vienna";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Heutiges Datum (YYYY-MM-DD) in der Zeitzone `tz`; unbekannt → Europe/Vienna (wie Go ParseSettings).
+function todayIn(tz) {
+  const zone = typeof tz === "string" && tz ? tz : DEFAULT_TZ;
+  if (typeof Timezone === "function" && typeof DateTime === "function") {
+    // goja (PocketBase) hat kein Intl, aber Go-Zeitzonen; ein unbekannter Name ergibt dort UTC.
+    let loc = new Timezone(zone);
+    if (zone !== "UTC" && loc.string() === "UTC") loc = new Timezone(DEFAULT_TZ);
+    return new DateTime().time().in(loc).format("2006-01-02");
+  }
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  } catch (_) {
+    return zone === DEFAULT_TZ ? new Date().toISOString().slice(0, 10) : todayIn(DEFAULT_TZ);
+  }
+}
+function mondayOf(day) {
+  const p = day.split("-").map(Number);
+  const m = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  m.setUTCDate(m.getUTCDate() - ((m.getUTCDay() + 6) % 7));
+  return m.toISOString().slice(0, 10);
+}
 
 function phaseLog(raw) {
   return (Array.isArray(raw) ? raw : [])
@@ -80,6 +99,11 @@ function assignBlockIds(blocks) {
   }
   return blocks;
 }
+
+const BLOCK_TYPES = ["cardio", "sets", "check", "stretch"];
+// Schon Format 2 (Routine aus der Zeit nach dem Deployment, deren `format` ein down entfernt hat).
+const isRoutineBlocks = (blocks) => Array.isArray(blocks) && blocks.length > 0
+  && blocks.every((b) => isObj(b) && BLOCK_TYPES.indexOf(b.type) >= 0);
 
 // Format 1 → Format 2. exKinds: Übungs-Key → kind; kind der Vorlage bestimmt, was weglassbar ist.
 function convert(blocks, phase, exKinds, kind) {
@@ -162,8 +186,6 @@ function withGoal(log, goal, monday) {
 }
 
 migrate((app) => {
-  const now = new Date();
-  const monday = mondayOf(now);
   const exKinds = {};
   for (const e of app.findAllRecords("exercises")) exKinds[e.getString("key")] = e.getString("kind");
   const templates = app.findAllRecords("templates");
@@ -173,6 +195,9 @@ migrate((app) => {
 
   for (const u of app.findAllRecords("users")) {
     const uid = u.id;
+    const n = json(u, "notify", {});
+    const notify = isObj(n) ? n : {};
+    const monday = mondayOf(todayIn(notify.tz));
     const log = phaseLog(json(u, "phase_log", []));
     const cur = phaseAt(log, monday);
     const own = templates.filter((t) => t.getString("user") === uid);
@@ -183,6 +208,11 @@ migrate((app) => {
     for (const t of own) {
       if (t.getInt("format") === 2) continue;
       const blocks = json(t, "blocks", []);
+      if (isRoutineBlocks(blocks)) {
+        t.set("format", 2);
+        app.save(t);
+        continue;
+      }
       const phases = json(t, "phases", []);
       if (t.getString("key") === `gk.u.${uid}` && Array.isArray(phases) && phases.length) kraftPhases = phases;
       converted[t.id] = convert(blocks, phaseOf(phases, cur), exKinds, t.getString("kind"));
@@ -218,8 +248,6 @@ migrate((app) => {
     const routines = {};
     for (const k of Object.keys(byKind)) routines[byKind[k].id] = byKind[k];
 
-    const n = json(u, "notify", {});
-    const notify = isObj(n) ? n : {};
     const plan = (Array.isArray(notify.plan) ? notify.plan : DEFAULT_PLAN).map((e) => {
       if (!validEntry(e)) return e;
       const out = { ...e };

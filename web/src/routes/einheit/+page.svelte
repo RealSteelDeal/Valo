@@ -8,7 +8,7 @@
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { trackingOf, formatSet, targetText, recentKeys } from '$lib/exercises';
+	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT, activityLabel } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
@@ -39,7 +39,7 @@
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
-	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, partPrefill, phaseOf, CARDIO_BLOCK } from '$lib/sections';
+	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
 
 	const catalog = cachedCatalog();
 	// Laufende Einheit eines älteren App-Stands: Plan einmal aus Vorlage und Phase von damals kopieren.
@@ -89,7 +89,8 @@
 		const alternatives = exByKey[it.key]?.alternatives || [];
 		const alt = s?.swaps?.[it.id] && exByKey[s.swaps[it.id]];
 		if (!alt) return { ...it, alternatives };
-		return { ...it, key: alt.key, name: alt.name, hint: alt.hint || '', tracking: trackingOf(alt), alternatives, swappedFrom: { key: it.key, name: it.name } };
+		const tracking = trackingOf(alt);
+		return { ...it, key: alt.key, name: alt.name, hint: alt.hint || '', tracking, reps: swapReps(it, tracking), alternatives, swappedFrom: { key: it.key, name: it.name, reps: it.reps, tracking: it.tracking } };
 	}
 	const blocks = $derived(plan ? withExtras(plan.blocks, s.extra || []).map((b) => ({ ...b, items: b.items.map(applySwap) })) : []);
 	const items = $derived(blocks.flatMap((b) => b.items));
@@ -289,13 +290,14 @@
 	function swap(it, key) {
 		if (setsOf(it).length) return;
 		if (!s.swaps) s.swaps = {};
-		const base = it.swappedFrom?.key ?? it.key;
-		if (key && key !== base) {
+		const plan = it.swappedFrom ?? it;
+		if (key && key !== plan.key) {
 			s.swaps[it.id] = key;
-			ensureInput(key, it.reps, trackingOf(exByKey[key]));
+			const tracking = trackingOf(exByKey[key]);
+			ensureInput(key, swapReps(plan, tracking), tracking);
 		} else {
 			delete s.swaps[it.id];
-			ensureInput(base, it.reps, trackingOf(exByKey[base]));
+			ensureInput(plan.key, plan.reps, plan.tracking ?? trackingOf(exByKey[plan.key]));
 		}
 		persist();
 		swapFor = null;
@@ -310,7 +312,8 @@
 
 	// Cardio-Teile im Abschluss: Aktivität, Minuten (leer = gemessen), optionale Details.
 	const CARDIO_LAST = 'tl-cardio-last';
-	const sections = $derived(cardioSections(items));
+	// Teile heißen wie ihr Block (wie die Schritte), weitere Geräte „<Block> · 2“ …
+	const sections = $derived(cardioSections(items, blocks));
 	// „+ Weiteres Gerät“ gehört an einen Zone-2-Block; im Abschluss an den letzten.
 	const zone2Block = (it) => phaseOf(it) === 'ausdauer' && (!!it.cardio || it.block === CARDIO_BLOCK);
 	const lastZone2Block = $derived(items.filter((it) => it.type === 'timer' && zone2Block(it)).at(-1)?.block ?? CARDIO_BLOCK);
@@ -336,7 +339,9 @@
 	const itemOf = (id) => items.find((x) => x.id === id);
 	const partAuto = (id) => (skipped(itemOf(id)?.block) ? 0 : timerMinutes(itemOf(id)));
 	const partMinutes = (id) => { const p = s.fin.parts?.[id]; return p && p.minutes !== '' && p.minutes != null ? num(p.minutes) : partAuto(id); };
-	const minLabel = (x) => (x.label === 'Zone 2' ? 'Ausdauer-Minuten' : x.label === 'Aufwärmen' ? 'Aufwärm-Minuten' : `Minuten ${x.label}`);
+	// Erster Zone-2-Teil „Ausdauer-Minuten“, erstes Aufwärmen „Aufwärm-Minuten“, sonst nach dem Teil.
+	const minLabel = (x) =>
+		sections.find((y) => y.phase === 'ausdauer') === x ? 'Ausdauer-Minuten' : sections.find((y) => y.role === 'warm') === x ? 'Aufwärm-Minuten' : `Minuten ${x.label}`;
 	const openPartsFor = () => Object.fromEntries(sections.map((x) => [x.id, !s.fin.parts[x.id]?.device]));
 
 	/** Weiteres Gerät (Zone 2) an einen Block anhängen; in der Einheit direkt dorthin springen. */
@@ -541,10 +546,10 @@
 		const sec = (ms) => (ms - start) / 1000;
 		const runs = s.timers[x.id]?.runs || [];
 		if (runs.length) return runs.map(([a, b]) => [sec(a), sec(b ?? endMs)]);
-		// Ohne Timer: Aufwärmen am Anfang, das erste Zone-2-Gerät am Ende der Einheit.
-		const min = partMinutes(x.id);
-		if (!(min > 0) || x.extra) return [];
-		return x.phase === 'aufwaermen' ? [[0, min * 60]] : [[sec(endMs) - min * 60, sec(endMs)]];
+		// Ohne Timer nach der Rolle: Aufwärmen am Anfang, Cool-down am Ende, Hauptteile nacheinander davor.
+		const parts = sections.filter((y) => !skipped(y.block)).map((y) => ({ id: y.id, role: y.role, minutes: partMinutes(y.id) }));
+		const w = partWindows(parts, sec(endMs))[x.id];
+		return w ? [w] : [];
 	}
 	function applyHr(list) {
 		const endMs = Date.parse(s.ended || new Date().toISOString());

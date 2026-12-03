@@ -110,8 +110,10 @@ export function buildEntries(data, outbox, catalog) {
 		.sort((a, b) => new Date(a.started) - new Date(b.started));
 }
 
-/** Pro Einheit: schwerstes Gewicht, Ø und meiste Wiederholungen je Satz, längste Haltezeit, Volumen (Σ kg × Wdh). */
-export function exerciseSeries(entries, key) {
+/** Pro Einheit: schwerstes Gewicht (Gegengewicht: geringstes), Ø und meiste Wiederholungen je Satz, längste Haltezeit, Volumen (Σ kg × Wdh). */
+export function exerciseSeries(entries, key, tracking = '') {
+	// Gegengewicht: weniger ist besser, je Einheit zählt das geringste.
+	const best = tracking === 'assisted' ? Math.min : Math.max;
 	const out = [];
 	for (const e of entries) {
 		const sets = e.sets.filter((s) => s.key === key);
@@ -119,7 +121,7 @@ export function exerciseSeries(entries, key) {
 		const reps = sets.reduce((a, s) => a + s.reps, 0);
 		out.push({
 			date: new Date(e.started),
-			kg: Math.max(...sets.map((s) => s.kg)),
+			kg: best(...sets.map((s) => s.kg)),
 			reps: Math.round((reps / sets.length) * 10) / 10,
 			maxReps: Math.max(...sets.map((s) => s.reps)),
 			seconds: Math.max(...sets.map((s) => s.seconds || 0)),

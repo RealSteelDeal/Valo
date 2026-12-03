@@ -234,7 +234,7 @@ for (const width of [390, 360]) {
 		await settled(page);
 
 		await page.goto('/plan/routine?id=own_gk');
-		await page.locator('.block').first().waitFor();
+		await page.locator('.bcard').first().waitFor();
 		await check('main');
 		await block(page, 'Kraft').getByRole('button', { name: 'Übungen hinzufügen' }).click();
 		await sheet(page, 'Übungen hinzufügen').waitFor();
@@ -302,4 +302,73 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await expect(page.locator('.crow')).toHaveCount(1);
 	await page.getByRole('button', { name: /Hilfe zu Hüftbeuger-Dehnung/ }).click();
 	await expect(page.getByRole('dialog', { name: /Hüftbeuger-Dehnung/ })).toBeVisible();
+});
+
+test('Neue Routine „Leer“: Editor mit leerem Zustand, am Server erst mit dem ersten Block', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan');
+	await page.getByRole('button', { name: 'Neue Routine' }).click();
+	const neu = sheet(page, 'Neue Routine');
+	await neu.getByLabel('Name').fill('Kraft C');
+	await expect(neu.getByRole('radio', { name: 'Leer' })).toHaveAttribute('aria-checked', 'true');
+	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page).toHaveURL(/\/plan\/routine\?id=neu$/);
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Kraft C');
+	await expect(page.getByText('Diese Routine ist leer. Beginne zum Beispiel mit Aufwärmen.')).toBeVisible();
+	expect(db.templates).toHaveLength(2);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Füge mindestens einen Block hinzu.')).toBeVisible();
+	expect(db.templates).toHaveLength(2);
+
+	await page.getByRole('button', { name: /^Zone 2/ }).click();
+	await expect(block(page, 'Zone 2')).toBeVisible();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText(/^Gespeichert · gilt ab der nächsten Einheit/)).toBeVisible();
+	await expect(page).toHaveURL(/\/plan\/routine\?id=templates_own_\d+$/);
+	expect(db.templates).toHaveLength(3);
+	expect(db.templates[2]).toMatchObject({ name: 'Kraft C', kind: 'kraft', format: 2, blocks: [{ type: 'cardio', cardio: { role: 'main', zone2: true } }] });
+	expect(await page.evaluate(() => localStorage.getItem('tl-routine-draft:neu'))).toBeNull();
+});
+
+test('Kopieren im Editor: leere Routine wird nicht an den Server geschickt', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan');
+	await page.getByRole('button', { name: 'Neue Routine' }).click();
+	await sheet(page, 'Neue Routine').getByLabel('Name').fill('Leer A');
+	await sheet(page, 'Neue Routine').getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.getByText('Diese Routine ist leer.', { exact: false })).toBeVisible();
+	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
+	await sheet(page, 'Leer A').getByRole('button', { name: 'Kopieren' }).click();
+	await expect(page.locator('.toast')).toContainText('Erst die markierten Felder prüfen, dann kopieren');
+	expect(db.templates).toHaveLength(2);
+});
+
+test('Rückgängig im Hinweis geht auch bei offenem Sheet (Supersatz durch „Nach unten“ aufgelöst)', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	await row(page, 'Beinpresse').click();
+	await sheet(page, 'Beinpresse').getByRole('button', { name: 'Nach unten' }).click();
+	await expect(page.locator('.toast')).toContainText('Supersatz A aufgelöst');
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.locator('.toast')).toHaveCount(0);
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(row(page, 'Beinpresse')).toContainText('direkt weiter');
+	const names = await page.locator('.ibtn').allTextContents();
+	expect(names.findIndex((t) => t.includes('Beinpresse'))).toBeLessThan(names.findIndex((t) => t.includes('Latzug')));
+});
+
+test('Entwurf: die letzte Eingabe direkt vor „Zurück“ bleibt erhalten', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Krafttag');
+	await page.getByLabel('Name der Routine').fill('Neu X');
+	await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
+	await expect(page).toHaveURL(/\/plan$/);
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Neu X');
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.draft')).toHaveText('Entwurf');
 });

@@ -60,13 +60,33 @@ function exerciseOrder(tpl, exercises) {
 export const formExercise = (ex, key = ex?.key) => ({ key, name: ex?.name || key, tracking: trackingOf(ex), sets: [] });
 export const emptySet = (tracking, prev = null) => ({ id: null, kg: prev?.kg ?? (tracking === 'bodyweight' || tracking === 'time' ? '0' : ''), reps: prev?.reps ?? (tracking === 'time' ? '0' : ''), seconds: prev?.seconds ?? '' });
 
+/**
+ * Erfassungsart, mit der die Sätze gespeichert wurden. Eine eigene Übung lässt sich später umstellen
+ * (z. B. Wdh → Zeit); bearbeitet wird nach den gespeicherten Werten, sonst gingen Wdh, Sekunden oder kg
+ * beim Speichern verloren bzw. die alten Sätze wären ungültig.
+ */
+export function recordedTracking(tracking, sets) {
+	if (!sets.length) return tracking;
+	const any = (f) => sets.some((s) => Number(s[f]) > 0);
+	if (tracking === 'time') return any('seconds') || !any('reps') ? 'time' : any('kg') ? 'weight_reps' : 'bodyweight';
+	if (any('seconds') && !any('reps')) return 'time';
+	if (tracking === 'bodyweight' && any('kg')) return 'weight_reps';
+	return tracking;
+}
+
 function groupSets(sets, exercises, tpl) {
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
 	const groups = {};
+	const raw = {};
 	for (const s of [...sets].sort((a, b) => a.set_no - b.set_no)) {
-		if (!groups[s.key]) groups[s.key] = formExercise(byKey[s.key], s.key);
+		if (!groups[s.key]) {
+			groups[s.key] = formExercise(byKey[s.key], s.key);
+			raw[s.key] = [];
+		}
+		raw[s.key].push(s);
 		groups[s.key].sets.push({ id: s.id || null, kg: String(s.kg ?? ''), reps: String(s.reps ?? ''), seconds: Number(s.seconds) > 0 ? String(s.seconds) : '' });
 	}
+	for (const g of Object.values(groups)) g.tracking = recordedTracking(g.tracking, raw[g.key]);
 	return Object.values(groups).sort(exerciseOrder(tpl, exercises));
 }
 

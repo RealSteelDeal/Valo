@@ -131,3 +131,19 @@ test('Neues Konto: Standardplan wird übernommen und verknüpft', async ({ page 
 	]);
 	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 56 }]);
 });
+
+test('Wochenplan: „Rückgängig“ im Hinweis geht bei offenem Tages-Sheet', async ({ page }) => {
+	const db = await mockApi(page, { preset: preset([]) });
+	await login(page);
+	await page.goto('/plan');
+	await dayRow(page, 'Dienstag').click();
+	const di = sheet(page, 'Dienstag');
+	await di.getByRole('radio', { name: 'Ganzkörper · Krafttag' }).click();
+	await expect(page.locator('.toast')).toContainText('Dienstag: Ganzkörper · Krafttag');
+	await expect.poll(() => db.user.notify?.plan?.length).toBe(1);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => db.user.notify?.plan?.length).toBe(0);
+	await expect(di).toBeVisible();
+	await expect(di.getByRole('radio', { name: 'Ruhetag' })).toHaveAttribute('aria-checked', 'true');
+	await expect(dayRow(page, 'Dienstag')).toHaveAccessibleName('Dienstag: Ruhetag');
+});

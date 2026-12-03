@@ -9,7 +9,7 @@ import {
 	fromLegacy, toForm, fromForm, validateRoutine, estimateMinutes, zone2Minutes, deriveKind, routineStats, assignBlockIds,
 	normalizeGroups, linkNext, unlink, linked, moveItem, moveBlock, dissolvedGroups, newBlock, newItem, starterOptions, starterRoutine,
 	saveRoutine, createRoutine, copyRoutine, archiveRoutine, restoreRoutine, saveRoutineOrder, ensureRoutines,
-	readDraft, writeDraft, clearDraft, hasDraft, draftConflict
+	readDraft, writeDraft, clearDraft, hasDraft, draftConflict, emptyForm
 } from '../../src/lib/routine.js';
 
 const { exercises, templates } = loadSeed();
@@ -270,7 +270,15 @@ test('saveRoutine: Update immer mit format 2, neu mit Zufallsschlüssel und Wied
 	assert.deepEqual(r.phases, []);
 
 	failKeys = 9;
-	await assert.rejects(createRoutine({ name: 'X', kind: 'kraft', blocks: [] }), (e) => e.status === 400);
+	await assert.rejects(createRoutine({ name: 'X', kind: 'kraft', blocks: fromForm(sampleForm()).blocks }), (e) => e.status === 400);
+});
+
+test('createRoutine: ohne Block kein Aufruf am Server (blocks ist in PocketBase Pflicht, [] gilt als leer)', async () => {
+	await assert.rejects(createRoutine({ name: 'Leer', kind: 'kraft', blocks: [] }), /ohne Block/);
+	await assert.rejects(saveRoutine(null, emptyForm('Leer')), /ohne Block/);
+	assert.equal(calls.length, 0);
+	assert.deepEqual(emptyForm('Kraft C', 'ausdauer'), { name: 'Kraft C', kind: 'ausdauer', blocks: [] });
+	assert.deepEqual(starterRoutine('empty', templates, exercises), { kind: 'kraft', blocks: [] });
 });
 
 test('Archivieren, Wiederherstellen, Reihenfolge und Kopie senden format 2', async () => {

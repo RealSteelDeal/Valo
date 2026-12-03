@@ -200,3 +200,48 @@ test('Parität: fromLegacy im Client wandelt genau wie die Migration um', () => 
 		assert.deepEqual(fromLegacy(tpl(before, src), phase, before.exercises).blocks, tpl(out, key).blocks, key);
 	}
 });
+
+test('down → up: Routinen aus der Zeit nach dem Deployment werden nicht noch einmal umgewandelt', () => {
+	const out = world();
+	up(out);
+	const first = structuredClone(tpl(out, 'gk.u.u1'));
+	const blocks = [
+		{ id: 'b1', type: 'cardio', name: 'Cool-down', hint: '', optional: false, minutes: 10, cardio: { role: 'cool', zone2: false, activity: 'rad', watts: 80, speed_kmh: 0, incline_pct: 0 }, items: [{ id: 'i1', exercise: 'warm', seconds: 600 }] },
+		{ id: 'b2', type: 'stretch', name: 'Dehnen', hint: '', optional: true, minutes: 1, items: [{ id: 'i2', exercise: 'dh_hb', sets: 1, hold: 30, side: true }] }
+	];
+	out.templates.push({ id: 'own_new', key: 'rabcdefgh.u.u1', name: 'Kraft B', kind: 'kraft', sort: 4, user: 'u1', phases: [], blocks: structuredClone(blocks), format: 2, archived: false });
+	down(out);
+	assert.equal(tpl(out, 'rabcdefgh.u.u1').format, 2, 'bleibt beim Daten-down stehen');
+	// Das down der Schema-Migration entfernt das Feld `format`.
+	for (const t of out.templates) delete t.format;
+	up(out);
+	const r = tpl(out, 'rabcdefgh.u.u1');
+	assert.equal(r.format, 2);
+	assert.deepEqual(r.blocks, blocks, 'Rolle, Zone 2, Vorgaben, Haltezeit und „weglassbar“ bleiben');
+	assert.equal(r.legacy, undefined);
+	assert.deepEqual(tpl(out, 'gk.u.u1').blocks, first.blocks, 'umgewandelte Kopie wieder wie beim ersten up');
+	assert.deepEqual(tpl(out, 'gk.u.u1').legacy, first.legacy);
+});
+
+test('Montag der laufenden Woche in der Zeitzone des Nutzers (Lauf am Montag 00:30 Wien)', () => {
+	const at = new Date(2026, 11, 7, 0, 30); // Mo 07.12. 00:30 Wien = So 06.12. 23:30 UTC
+	class MondayDate extends Date {
+		constructor(...a) { if (a.length) super(...a); else super(at.getTime()); }
+		static now() { return at.getTime(); }
+	}
+	const plan = [{ day: 1, time: '16:00', kind: 'kraft' }, { day: 3, time: '16:00', kind: 'kraft' }, { day: 5, time: '16:00', kind: 'kraft' }];
+	const out = world();
+	out.users = [
+		{ id: 'u1', email: 'a@example.at', notify: { tz: 'Europe/Vienna', plan: structuredClone(plan) } },
+		{ id: 'u2', email: 'b@example.at', notify: { plan: structuredClone(plan) } },
+		{ id: 'u3', email: 'c@example.at', notify: { tz: 'UTC', plan: structuredClone(plan) } },
+		{ id: 'u4', email: 'd@example.at', notify: { tz: 'Mars/Olympus', plan: structuredClone(plan) } }
+	];
+	runMigration(FILE, fakeApp(out), { DateImpl: MondayDate });
+	const from = (id) => user(out, id).goal_log.at(-1).from;
+	assert.equal(from('u1'), '2026-12-07', 'Wien: schon die neue Woche, die Vorwoche bleibt unverändert');
+	assert.equal(from('u2'), '2026-12-07', 'ohne tz: Europe/Vienna wie im Go-Backend');
+	assert.equal(from('u3'), '2026-11-30', 'UTC: noch Sonntag');
+	assert.equal(from('u4'), '2026-12-07', 'unbekannte Zone: Europe/Vienna');
+	assert.deepEqual(user(out, 'u1').goal_log, [{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: '2026-12-07', kraft: 3, zone2: 84 }]);
+});

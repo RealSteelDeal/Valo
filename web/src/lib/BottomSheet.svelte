@@ -3,7 +3,8 @@
 	import { sheetDrag } from '$lib/gesture';
 
 	// Bottom-Sheet für die Einhand-Bedienung: Titel benennt den Dialog. Schließen durch Ziehen nach
-	// unten (wenn der Inhalt oben steht), Tippen auf den Hintergrund, Escape oder onclose.
+	// unten (wenn der Inhalt oben steht), Tippen auf den Hintergrund, Escape oder onclose. Ein Tipp auf den
+	// Rückgängig-Hinweis (UndoToast) liegt außerhalb, schließt das Sheet aber nicht.
 	let { open = false, onclose, title, head, class: cls = '', children } = $props();
 	let ref = $state(null);
 
@@ -19,6 +20,7 @@
 		side="bottom"
 		showCloseButton={false}
 		onOpenAutoFocus={(e) => { e.preventDefault(); ref?.focus({ preventScroll: true }); }}
+		onInteractOutside={(e) => { if (e.target instanceof Element && e.target.closest('[data-undo-toast]')) e.preventDefault(); }}
 		tabindex={-1}
 		class="bsheet {cls} max-h-[88dvh] gap-0 overflow-y-auto overscroll-contain rounded-t-3xl border-0 bg-card px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-2xl outline-none sm:inset-x-auto sm:bottom-4 sm:left-1/2 sm:w-[480px] sm:-translate-x-1/2 sm:rounded-3xl"
 	>

@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps, cardioType, setCardioType, CARDIO_TYPES, formExercise, emptySet } from '../../src/lib/edit.js';
+import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps, cardioType, setCardioType, CARDIO_TYPES, formExercise, emptySet, recordedTracking } from '../../src/lib/edit.js';
 import { changePending, readOutbox, enqueue } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -180,4 +180,25 @@ test('Erfassungsarten beim Bearbeiten: Zeit prüft Sekunden, Eigengewicht nur Wd
 	assert.deepEqual(validate({ ...clone(f), exercises: [bw] }), {});
 	bw.sets[0].reps = '';
 	assert.ok(validate({ ...clone(f), exercises: [bw] })['reps.0.0']);
+});
+
+test('Übung inzwischen auf eine andere Erfassungsart umgestellt: bearbeitet wird wie gespeichert', () => {
+	// Eigene Übung, mit Gewicht × Wdh trainiert, danach auf „Zeit“ umgestellt.
+	const own = { id: 'ex_own', key: 'xown.u.u1', name: 'Rudern eigen', kind: 'kraft', tracking: 'time' };
+	const cat = { ...catalog, exercises: [...catalog.exercises, own] };
+	const srv = { ...clone(server), sets: [1, 2, 3].map((n) => ({ id: `o${n}`, exercise: 'ex_own', set_no: n, kg: 40, reps: 12, seconds: 0 })) };
+	const orig = serverToForm(srv, cat);
+	assert.equal(orig.exercises[0].tracking, 'weight_reps');
+	const f = clone(orig);
+	f.note = 'nur die Notiz';
+	assert.deepEqual(validate(f), {});
+	const ops = buildChanges('s1', orig, f, { ...exIdByKey, [own.key]: own.id });
+	assert.deepEqual(ops, [{ col: 'sessions', op: 'update', id: 's1', data: { note: 'nur die Notiz' } }], 'Sätze bleiben unangetastet');
+
+	assert.equal(recordedTracking('time', [{ kg: 0, reps: 15, seconds: 0 }]), 'bodyweight');
+	assert.equal(recordedTracking('time', [{ kg: 0, reps: 0, seconds: 40 }]), 'time');
+	assert.equal(recordedTracking('weight_reps', [{ kg: 0, reps: 0, seconds: 40 }]), 'time');
+	assert.equal(recordedTracking('bodyweight', [{ kg: 20, reps: 10, seconds: 0 }]), 'weight_reps');
+	assert.equal(recordedTracking('assisted', [{ kg: 20, reps: 10, seconds: 0 }]), 'assisted');
+	assert.equal(recordedTracking('time', []), 'time', 'ohne Sätze: heutige Art');
 });

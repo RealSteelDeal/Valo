@@ -7,7 +7,8 @@
 	import { cachedCatalog, loadCatalog, routines, baseKey } from '$lib/data';
 	import {
 		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
-		normalizeGroups, NEW_BLOCKS, newBlock, newItem, newId, saveRoutine, createRoutine, readDraft, writeDraft, clearDraft, draftConflict
+		normalizeGroups, NEW_BLOCKS, newBlock, newItem, newId, saveRoutine, createRoutine, readDraft, writeDraft, clearDraft, draftConflict,
+		NEW_ROUTINE, emptyForm
 	} from '$lib/routine';
 	import { trackingOf, recentKeys } from '$lib/exercises';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
@@ -82,7 +83,21 @@
 		if (d && JSON.stringify(d.form) !== saved) offer = { draft: d, conflict: draftConflict(d, r) };
 		else if (d) clearDraft(r.id);
 	}
+	// Startpunkt „Leer“: Die Routine entsteht erst beim ersten Speichern (PocketBase nimmt keine ohne Block).
+	function openNew() {
+		routine = null;
+		routineId = NEW_ROUTINE;
+		base = '';
+		const f = readDraft(NEW_ROUTINE)?.form || emptyForm();
+		saved = JSON.stringify(emptyForm('', f.kind));
+		form = f;
+	}
 	async function init(id) {
+		if (id === NEW_ROUTINE) {
+			openNew();
+			if (navigator.onLine) catalog = await loadCatalog().catch(() => catalog);
+			return;
+		}
 		let r = catalog.templates.find((t) => t.id === id);
 		if (r) open(r);
 		if (!navigator.onLine) {
@@ -113,7 +128,16 @@
 	}
 
 	// ---------- Entwurf ----------
+	// Geschrieben wird 300 ms nach der letzten Änderung; beim Verlassen (Zurück, Seite verlassen) sofort,
+	// sonst fehlt die letzte Eingabe – Verlassen fragt nicht nach.
 	let draftTimer;
+	let pendingDraft = null;
+	function flushDraft() {
+		clearTimeout(draftTimer);
+		const write = pendingDraft;
+		pendingDraft = null;
+		write?.();
+	}
 	$effect(() => {
 		if (!form || offer) return;
 		const now = json;
@@ -121,7 +145,8 @@
 		const id = routineId;
 		const b = base;
 		clearTimeout(draftTimer);
-		draftTimer = setTimeout(() => (isDirty ? writeDraft(id, b, JSON.parse(now)) : clearDraft(id)), 300);
+		pendingDraft = () => (isDirty ? writeDraft(id, b, JSON.parse(now)) : clearDraft(id));
+		draftTimer = setTimeout(flushDraft, 300);
 	});
 	function useDraft() {
 		form = offer.draft.form;
@@ -276,6 +301,7 @@
 	}
 	async function copy() {
 		menu = false;
+		if (Object.keys(errs).length) return toast.show('Erst die markierten Felder prüfen, dann kopieren');
 		if (!navigator.onLine) return toast.show('Kein Netz – Kopieren geht nur online');
 		try {
 			const data = fromForm(snap(form));
@@ -285,8 +311,8 @@
 			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
 			open(catalog.templates.find((t) => t.id === rec.id) || rec);
 			toast.show('Kopie angelegt');
-		} catch {
-			toast.show('Kein Netz – Kopieren geht nur online');
+		} catch (e) {
+			toast.show(!e?.status ? 'Kein Netz – Kopieren geht nur online' : `Nicht kopiert: ${e?.response?.message || e?.message || 'Fehler'}`);
 		}
 	}
 	async function remove() {
@@ -309,7 +335,7 @@
 		msg = '';
 		ok = '';
 		if (Object.keys(errs).length) {
-			msg = 'Bitte die markierten Felder prüfen.';
+			msg = form.blocks.length ? 'Bitte die markierten Felder prüfen.' : 'Füge mindestens einen Block hinzu.';
 			await tick();
 			const el = document.querySelector('main [aria-invalid="true"], main [data-invalid]');
 			el?.scrollIntoView({ block: 'center' });
@@ -353,11 +379,13 @@
 		const off = () => (online = false);
 		addEventListener('online', on);
 		addEventListener('offline', off);
+		addEventListener('pagehide', flushDraft);
 		init(new URLSearchParams(location.search).get('id') || '');
 		return () => {
 			removeEventListener('online', on);
 			removeEventListener('offline', off);
-			clearTimeout(draftTimer);
+			removeEventListener('pagehide', flushDraft);
+			flushDraft();
 			toast.clear();
 		};
 	});
