@@ -1,0 +1,95 @@
+<script>
+	// „Wenig Zeit?“: Routine vor dem Start auf eine Dauer kürzen. Die Vorschau rechnet mit derselben reinen
+	// Funktion (cutPlan) und denselben Eingaben wie startSession, zeigt also genau das, was startet.
+	import { untrack } from 'svelte';
+	import BottomSheet from './BottomSheet.svelte';
+	import NumStepper from './NumStepper.svelte';
+	import { sessionPlan } from './data.js';
+	import { cutPlan, changeText, planSeconds, BUDGET_CHOICES } from './budget.js';
+	import CircleMinus from '@lucide/svelte/icons/circle-minus';
+	import Timer from '@lucide/svelte/icons/timer';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+
+	/** routine: Vorlage aus dem Katalog; onstart(minutes | null): null = ungekürzt starten. */
+	let { open = false, routine = null, catalog, phaseKey = 'a', onstart, onclose } = $props();
+
+	const ICONS = { skip: CircleMinus, warm: Timer, cool: Timer, stretch: Dumbbell, sets: Dumbbell, zone2: HeartPulse, prep: TriangleAlert };
+	const OWN_MIN = 15, OWN_MAX = 180;
+	// „3 → 2“ nie umbrechen (bei 360 px stünde die 2 sonst allein in der nächsten Zeile)
+	const keepArrow = (t) => t.replace(/ → /g, '\u00a0→\u00a0');
+
+	const plan = $derived(routine ? sessionPlan(routine, catalog.exercises, phaseKey) : null);
+	const planned = $derived(plan ? Math.round(planSeconds(plan.blocks) / 60) : 0);
+	let choice = $state(BUDGET_CHOICES[0]);
+	let own = $state('40');
+	// Vorauswahl je Routine: der größte Chip unter der Schätzung (61 → 60, 50 → 45, ≤ 30 → 30)
+	$effect.pre(() => {
+		const p = planned;
+		const r = routine;
+		untrack(() => {
+			if (!r) return;
+			choice = BUDGET_CHOICES.filter((c) => c < p).at(-1) ?? BUDGET_CHOICES[0];
+			own = '40';
+		});
+	});
+	const ownMin = $derived.by(() => {
+		const n = Math.round(parseFloat(String(own).replace(',', '.')));
+		return Number.isFinite(n) ? Math.min(OWN_MAX, Math.max(OWN_MIN, n)) : 40;
+	});
+	const minutes = $derived(choice === 'own' ? ownMin : choice);
+	const cut = $derived(plan ? cutPlan(plan.blocks, minutes) : null);
+	const after = $derived(cut ? Math.round(cut.after / 60) : 0);
+</script>
+
+<BottomSheet {open} {onclose} title="Wenig Zeit?" class="budgetsheet">
+	{#if plan && cut}
+		<p class="sub">{plan.name} – geplant ca. {planned} min</p>
+		<div class="chips" role="radiogroup" aria-label="Zeit">
+			{#each BUDGET_CHOICES as c (c)}
+				<button type="button" role="radio" aria-checked={choice === c} onclick={() => (choice = c)}>{c} min</button>
+			{/each}
+			<button type="button" role="radio" aria-checked={choice === 'own'} onclick={() => (choice = 'own')}>Eigene</button>
+		</div>
+		{#if choice === 'own'}
+			<NumStepper bind:value={own} step={5} min={OWN_MIN} max={OWN_MAX} decimal={false} label="Eigene Zeit (min)" name="Eigene Zeit in Minuten" />
+		{/if}
+		<div class="preview" role="status">
+			{#if !cut.changes.length}
+				<p>Passt ohne Kürzen (ca. {planned} min).</p>
+			{:else}
+				{#if !cut.fits}<p class="limit">Kürzer als ca. {after} min geht es mit dieser Routine nicht.</p>{/if}
+				<ul>
+					{#each cut.changes as c, i (i)}
+						{@const Icon = ICONS[c.kind] || Timer}
+						<li class:warn={c.kind === 'prep'}><Icon aria-hidden="true" /><span>{keepArrow(changeText(c))}</span></li>
+					{/each}
+				</ul>
+				<p class="foot">Gekürzt ca. {after} min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
+			{/if}
+		</div>
+		{#if !cut.changes.length}
+			<button class="primary go" onclick={() => onstart?.(null)}>Starten</button>
+		{:else}
+			<button class="primary go" onclick={() => onstart?.(minutes)}>{cut.fits ? `Gekürzt starten · ca. ${after} min` : `Mit ca. ${after} min starten`}</button>
+		{/if}
+		<button onclick={() => onclose?.()}>Abbrechen</button>
+	{/if}
+</BottomSheet>
+
+<style>
+	p { margin: 0; }
+	.sub { font-size: 15px; color: var(--mute); }
+	.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+	.chips button { min-height: 44px; padding: 0 4px; font-size: 15px; font-variant-numeric: tabular-nums; }
+	.chips button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+	.preview { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--soft); font-size: 15px; }
+	.preview ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+	.preview li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; line-height: 1.35; overflow-wrap: anywhere; }
+	.preview li :global(svg) { width: 18px; height: 18px; margin-top: 1px; color: var(--mute); }
+	.preview li.warn, .preview li.warn :global(svg) { color: var(--destructive); font-weight: 600; }
+	.limit { font-weight: 600; }
+	.foot { font-size: 13px; color: var(--mute); }
+	.go { min-height: 52px; font-size: 17px; }
+</style>

@@ -105,7 +105,10 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		if (c === 'templates') return route.fulfill({ json: list([...seed.templates, ...db.templates]) }); // eigene Kopien dazu
 		if (c === 'exercises') return route.fulfill({ json: list([...seed.exercises, ...(db.exercises || [])]) }); // eigene Übungen dazu
 		if (c in seed) return route.fulfill({ json: list(seed[c]) });
-		return route.fulfill({ json: list([...(db[c] || [])].reverse()) });
+		// set_logs mit expand wie die echte API (loadLastValues liest Übung und Einheit daraus)
+		const exKey = (id) => [...seed.exercises, ...(db.exercises || [])].find((e) => e.id === id)?.key;
+		const withExpand = (x) => (c !== 'set_logs' || x.expand ? x : { ...x, expand: { exercise: { key: exKey(x.exercise) }, session: db.sessions.find((y) => y.id === x.session) } });
+		return route.fulfill({ json: list([...(db[c] || [])].reverse().map(withExpand)) });
 	});
 	return db;
 }
@@ -142,7 +145,8 @@ export function presetSessions(list) {
 		const n = {};
 		sets.forEach(({ key, ...x }, j) => {
 			n[key] = (n[key] || 0) + 1;
-			out.set_logs.push({ id: `psl${i}_${j}`, session: id, exercise: exId[key], set_no: n[key], kg: 0, reps: 0, seconds: 0, rpe: 0, type: '', failure: false, created: s.started, ...x });
+			// expand wie die echte API für loadLastValues („Letztes Mal“ und Vorbelegung)
+			out.set_logs.push({ id: `psl${i}_${j}`, session: id, exercise: exId[key], set_no: n[key], kg: 0, reps: 0, seconds: 0, rpe: 0, type: '', failure: false, created: s.started, ...x, expand: { exercise: { key }, session: { id, started: s.started } } });
 		});
 		cardio.forEach((c, j) => out.cardio_logs.push({ id: `psc${i}_${j}`, session: id, phase: 'ausdauer', role: 'main', device: '', minutes: 0, speed_kmh: 0, incline_pct: 0, watts: 0, avg_hr: 0, ...c }));
 	});

@@ -1,6 +1,13 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, startRoutine } from '../helpers/mock-api.js';
 
+// Bedienelemente unter 44 px (sichtbar) in einem Bereich
+const smallIn = (page, sel) => page.evaluate((sel) =>
+	[...document.querySelectorAll(sel)]
+		.filter((el) => el.offsetParent)
+		.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; })
+		.filter((r) => r.w < 44 || r.h < 44), sel);
+
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
 
@@ -392,3 +399,44 @@ test('Verlauf-Sheet öffnet ohne Fokus im Notizfeld', async ({ page }) => {
 	await expect(sheet.locator('textarea')).not.toBeFocused();
 	await expect(sheet).toBeFocused();
 });
+
+for (const width of [390, 360]) {
+	test(`Im Studio bei ${width} px: RIR-Zeile, Aufwärmsätze, Scheiben, Drop, Zeitbudget ohne horizontalen Scroll, Ziele ≥ 44 px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const p = presetRoutines({ phase: 'b' });
+		p.user.plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bp: { base: 0, sides: 2 } } };
+		await mockApi(page, { preset: p });
+		await login(page);
+
+		// Startseite: Routinenliste mit Zeitbudget-Knopf und das Sheet
+		const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		await noScroll();
+		expect(await smallIn(page, 'main button, main a')).toEqual([]);
+		await page.getByRole('button', { name: 'Wenig Zeit für Mittwoch · Ausdauer?' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+		await sheet.getByRole('radio', { name: 'Eigene' }).click();
+		await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
+		await expect(sheet.locator('li.warn')).toBeVisible();
+		await noScroll();
+		expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] input')).toEqual([]);
+		await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+		await page.waitForFunction(() => !document.body.style.overflow);
+
+		await startRoutine(page);
+		await goToStep(page, 'Beinpresse');
+		const bp = item(page, 'Beinpresse');
+		await page.fill('[aria-label="Gewicht Beinpresse"]', '62,5');
+		await expect(bp.locator('.platebtn')).toHaveText('Je Seite 25 + 5 + 1,25');
+		await bp.getByRole('button', { name: 'Aufwärmsätze' }).click();
+		await bp.locator('.warm button.wset').first().click();
+		await bp.locator('[aria-label="Satz 1"]').click();
+		await expect(bp.locator('.rir')).toBeVisible();
+		await expect(bp.getByRole('button', { name: 'Drop-Satz' })).toBeVisible();
+		await noScroll();
+		expect(await smallIn(page, 'main button, main input:not([type=range]), main select, main a, header a, header button')).toEqual([]);
+		// RIR-Knöpfe gleich breit in einer Zeile
+		const rir = await bp.locator('.rir [role=radio]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+		expect(new Set(rir).size).toBe(1);
+	});
+}
