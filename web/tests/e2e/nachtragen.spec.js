@@ -1,0 +1,204 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+
+// Einheit nachtragen (/einheiten/bearbeiten?neu): gleiches Formular wie beim Bearbeiten, gespeichert über die Outbox.
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const KRAFT = ['bp', 'lz', 'br', 'ru', 'bi', 'tr', 'hy'];
+// Eine frühere Einheit mit allen Übungen des Krafttags: Vorwerte („Letztes Mal“) fürs Vorbelegen.
+const earlier = (started) => presetSessions([{ started, sets: KRAFT.flatMap((key) => [{ key, kg: 20, reps: 12 }, { key, kg: 20, reps: 12 }]) }]);
+
+async function openBackfill(page) {
+	await page.goto('/einheiten');
+	await page.getByRole('link', { name: 'Einheit nachtragen' }).click();
+	await expect(page.getByRole('heading', { name: 'Einheit nachtragen' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
+}
+
+test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox hochgeladen und in der Woche gezählt', async ({ page, context }) => {
+	await page.clock.setFixedTime(new Date('2026-12-02T11:00:00Z')); // Mittwoch 12:00, gestern liegt in dieser Woche
+	let offline = false;
+	const db = await mockApi(page, { offline: () => offline, preset: { ...presetRoutines(), ...earlier('2026-11-24T16:00:00.000Z') } });
+	await login(page);
+	await expect(page.locator('.kpi', { hasText: 'Krafttage' }).locator('b')).toHaveText('0/2');
+	await openBackfill(page);
+	await expect(page.getByLabel('Routine')).toHaveValue('own_mi'); // Wochenplan: heute Mittwoch · Ausdauer
+	await expect(page.getByText('Zählt als Ausdauertag')).toBeVisible();
+
+	offline = true;
+	await context.setOffline(true);
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+	await expect(page.getByText('Zählt als Krafttag')).toBeVisible();
+	await page.getByLabel('Datum und Startzeit').fill('2026-12-01T17:00');
+	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByRole('button', { name: 'Weiter' }).click();
+
+	await expect(page.locator('.sub')).toHaveText('Ganzkörper · Krafttag');
+	await expect(page.getByRole('button', { name: 'Andere Routine' })).toBeVisible();
+	await expect(page.getByLabel('Datum und Uhrzeit')).toHaveValue('2026-12-01T17:00');
+	await expect(page.locator('section.ex h3')).toHaveCount(7);
+	await expect(page.getByRole('button', { name: /^Satz \d .*: Art und Reserve$/ })).toHaveCount(14);
+	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('20');
+	await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 2' }).getByRole('radio', { name: 'Zone 2' })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('28');
+	await expect(page.getByRole('button', { name: 'Einheit löschen' })).toHaveCount(0);
+
+	await page.getByLabel('Gewicht Beinpresse Satz 1').fill('62,5');
+	await page.locator('input[type=range]').fill('2');
+	await page.getByRole('radio', { name: /^6 – / }).click();
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+
+	await expect(page).toHaveURL(/\/einheiten\/\?nachgetragen/);
+	await expect(page.getByRole('status')).toHaveText('Einheit nachgetragen.');
+	await expect(page.locator('.list').getByText('noch nicht hochgeladen')).toBeVisible();
+	await expect(page.locator('.list')).toContainText('Ganzkörper · Krafttag');
+	expect(db.sessions).toHaveLength(1); // nur die frühere Einheit
+	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
+	expect(entry.session).toMatchObject({ title: 'Ganzkörper · Krafttag', kind: 'kraft', started: '2026-12-01T16:00:00.000Z', duration_min: 60, shoulder: 2, rpe: 6, sets_planned: 14 });
+	// Vorwerte: neuer als die frühere Einheit, also übernommen
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-last')).bp[0].kg)).toBe(62.5);
+
+	offline = false;
+	await context.setOffline(false);
+	await page.goto('/');
+	await expect.poll(() => db.sessions.length).toBe(2);
+	const s = db.sessions.find((x) => x.client_id === entry.client_id);
+	expect(s.started).toBe('2026-12-01T16:00:00.000Z');
+	expect(s.template).toBe('own_gk');
+	await expect.poll(() => db.set_logs.filter((x) => x.session === s.id).length).toBe(14);
+	await expect(page.locator('.kpi', { hasText: 'Krafttage' }).locator('b')).toHaveText('1/2');
+	await expect(page.getByRole('listitem', { name: 'Di 1.: Krafttag erledigt' })).toBeVisible();
+});
+
+test('Ohne Routine: Ausdauertag mit einem Cardio-Eintrag, Titel leer', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await openBackfill(page);
+	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
+	await page.getByRole('radiogroup', { name: 'Zählt als' }).getByRole('radio', { name: 'Ausdauertag' }).click();
+	await page.getByLabel('Dauer (Minuten)').fill('30');
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.locator('.sub')).toHaveText('Ausdauertag');
+	await expect(page.locator('section.ex h3')).toHaveCount(0);
+	await expect(page.getByText('Kein Ausdauer-Eintrag.')).toBeVisible();
+	await page.getByRole('button', { name: 'Ausdauer-Eintrag' }).click();
+	await page.getByLabel('Minuten Eintrag 1').fill('30');
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page).toHaveURL(/nachgetragen/);
+	await expect.poll(() => db.sessions.length).toBe(1);
+	expect(db.sessions[0]).toMatchObject({ kind: 'ausdauer', title: '', template: '', sets_planned: 0, duration_min: 30 });
+	await expect.poll(() => db.cardio_logs.length).toBe(1);
+	expect(db.cardio_logs[0]).toMatchObject({ phase: 'ausdauer', role: 'main', minutes: 30 });
+	await expect(page.locator('.list')).toContainText('Ausdauertag');
+});
+
+test('Zukunft: Start morgen wird markiert, nichts gespeichert; „Andere Routine“ fragt nur bei Änderungen', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await openBackfill(page);
+	const tomorrow = new Date(Date.now() + 86400000);
+	const pad = (n) => String(n).padStart(2, '0');
+	await page.getByLabel('Datum und Startzeit').fill(`${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T10:00`);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByText('Liegt in der Zukunft.')).toBeVisible();
+	await expect(page.getByLabel('Datum und Startzeit')).toHaveAttribute('aria-invalid', 'true');
+	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
+
+	// Ohne Routine, leer: weiter, unverändert zurück ohne Nachfrage, geändert mit Nachfrage
+	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
+	await page.getByLabel('Datum und Startzeit').fill('2026-01-05T10:00');
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	const seen = [];
+	page.on('dialog', (d) => { seen.push(d.message()); return d.dismiss(); });
+	await page.getByRole('button', { name: 'Andere Routine' }).click();
+	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
+	expect(seen).toEqual([]);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.getByLabel('Notiz').fill('Laufen draußen');
+	await page.getByRole('button', { name: 'Andere Routine' }).click();
+	await expect.poll(() => seen).toEqual(['Eingaben verwerfen?']);
+	await expect(page.getByLabel('Notiz')).toHaveValue('Laufen draußen');
+});
+
+async function fakeHealth(page) {
+	await page.addInitScript(() => {
+		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async () => {};
+		localStorage.setItem('tl-health', 'true');
+		// über Seitenwechsel hinweg zählen
+		const list = () => JSON.parse(sessionStorage.getItem('workouts') || '[]');
+		window.__tlHealth = {
+			isAvailable: async () => ({ available: true }),
+			requestAuthorization: async () => ({ ok: true, canWrite: true }),
+			saveWorkout: async (p) => { sessionStorage.setItem('workouts', JSON.stringify([...list(), p])); return { saved: true }; },
+			latestWeight: async () => null
+		};
+	});
+}
+
+test('Apple Health: Häkchen an trägt genau einmal ein, aus gar nicht', async ({ page }) => {
+	await fakeHealth(page);
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	for (const on of [true, false]) {
+		await openBackfill(page);
+		await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
+		await page.getByRole('button', { name: 'Weiter' }).click();
+		const box = page.getByRole('switch', { name: /In Apple Health eintragen/ });
+		await expect(box).toBeChecked(); // Vorgabe an, wenn verbunden
+		if (!on) await box.uncheck();
+		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await expect(page).toHaveURL(/nachgetragen/);
+		await page.waitForTimeout(300); // Health schreibt im Hintergrund
+	}
+	const workouts = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('workouts') || '[]'));
+	await expect.poll(async () => (await workouts()).length).toBe(1);
+	const [w] = await workouts();
+	expect(w.kind).toBe('kraft');
+	expect(w.end - w.start).toBe(60 * 60000);
+	await page.waitForTimeout(300);
+	expect(await workouts()).toHaveLength(1);
+});
+
+test('Browser ohne Health: kein Häkchen', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await openBackfill(page);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByRole('button', { name: 'Einheit speichern' })).toBeVisible();
+	await expect(page.getByText('In Apple Health eintragen')).toHaveCount(0);
+});
+
+test('iPhone-App: nach dem Nachtragen für heute entfällt die heutige Erinnerung', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-11-30T11:00:00Z')); // Montag 12:00, Krafttag um 16:00 geplant
+	await page.addInitScript(() => {
+		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async () => {};
+		localStorage.setItem('tl-local-notify', 'true');
+		const pending = new Map();
+		window.__tlPending = pending;
+		window.__tlLocalNotify = {
+			requestPermissions: async () => ({ display: 'granted' }),
+			checkPermissions: async () => ({ display: 'granted' }),
+			schedule: async ({ notifications }) => { for (const n of notifications) pending.set(n.id, n); },
+			cancel: async ({ notifications }) => { for (const n of notifications) pending.delete(n.id); },
+			getPending: async () => ({ notifications: [...pending.keys()].map((id) => ({ id })) }),
+			addListener: async () => ({ remove() {} })
+		};
+	});
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
+	await openBackfill(page); // App-Start plant die Erinnerungen
+	await expect.poll(async () => (await refs()).some((r) => r.startsWith('reminder|2026-11-30|'))).toBe(true);
+	await expect(page.getByLabel('Routine')).toHaveValue('own_gk');
+	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
+	await page.getByLabel('Datum und Startzeit').fill('2026-11-30T08:00');
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page).toHaveURL(/nachgetragen/);
+	await expect.poll(async () => (await refs()).some((r) => r.startsWith('reminder|2026-11-30|'))).toBe(false);
+	expect((await refs()).some((r) => r.startsWith('reminder|2026-12-02|'))).toBe(true); // andere Tage bleiben
+});

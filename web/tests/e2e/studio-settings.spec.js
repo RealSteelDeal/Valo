@@ -1,0 +1,123 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, goToStep, startRoutine, presetRoutines } from '../helpers/mock-api.js';
+
+// Einstellungen „Im Studio“: Ton und Vorwarnung (Gerätedaten), verfügbare Scheiben und Scheiben-Übungen (am Konto).
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
+const stored = (page, k) => page.evaluate((k) => localStorage.getItem(k), k);
+
+test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bleiben beim Kontowechsel', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.__sounds = [];
+		window.__tlSound = (k) => window.__sounds.push(k);
+	});
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen#studio');
+	await expect(page.getByRole('heading', { name: 'Im Studio' })).toBeVisible();
+	const sound = page.getByRole('switch', { name: /Ton bei Pausen- und Timer-Ende/ });
+	const warn = page.getByRole('switch', { name: /Vorwarnung 3 Sekunden vorher/ });
+	await expect(sound).toBeChecked(); // Vorgabe an
+	await expect(warn).not.toBeChecked(); // Vorgabe aus
+	await expect(warn).toBeEnabled();
+
+	await sound.uncheck();
+	expect(await stored(page, 'tl-sound')).toBe('false');
+	await expect(warn).toBeDisabled();
+	await sound.check();
+	expect(await stored(page, 'tl-sound')).toBe('true');
+	expect(await page.evaluate(() => window.__sounds)).toEqual(['end']); // Hörprobe beim Einschalten
+	await warn.check();
+	expect(await stored(page, 'tl-sound-warn')).toBe('true');
+
+	// Anderes Konto auf diesem Gerät: Kontodaten weg, die Ton-Schalter bleiben
+	await page.evaluate(() => { localStorage.setItem('tl-owner', 'anderes-konto'); localStorage.setItem('tl-last', '{}'); });
+	await page.reload();
+	await expect.poll(() => stored(page, 'tl-owner')).toBe('u1');
+	expect(await stored(page, 'tl-last')).toBeNull();
+	await page.goto('/einstellungen');
+	await expect(sound).toBeChecked();
+	await expect(warn).toBeChecked();
+});
+
+test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (mit Rückgängig) nimmt den Knopf von der Karte', async ({ page }) => {
+	const p = presetRoutines();
+	p.user.plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bp: { base: 20, sides: 2 } } };
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/einstellungen#studio');
+	const rows = page.locator('.prows li');
+	await expect(rows).toHaveCount(1);
+	await expect(rows.first()).toContainText('Beinpresse');
+	await expect(rows.first()).toContainText('Leergewicht 20 kg · beide Seiten');
+	const chip = page.getByRole('button', { name: '1,25 kg', exact: true });
+	await expect(chip).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('button', { name: '50 kg', exact: true })).toHaveAttribute('aria-pressed', 'false');
+	await chip.click();
+	await expect(chip).toHaveAttribute('aria-pressed', 'false');
+	await expect.poll(() => db.user.plates.avail).toEqual([25, 20, 15, 10, 5, 2.5]);
+
+	await page.goto('/');
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	const bp = item(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '62,5');
+	await expect(bp.locator('.platebtn')).toHaveText('62,5 kg nicht genau – Scheiben');
+	await bp.locator('.platebtn').click();
+	const sheet = page.getByRole('dialog', { name: 'Scheiben – Beinpresse' });
+	await expect(sheet.getByRole('button', { name: /^60 kg übernehmen/ })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: /^65 kg übernehmen/ })).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	await page.goto('/einstellungen#studio');
+	await page.getByRole('button', { name: 'Scheibenrechner für Beinpresse entfernen' }).click();
+	await expect(rows).toHaveCount(0);
+	await expect(page.getByText('Noch keine. Einrichten in der Einheit über „Letztes Mal“ bei einer Übung.')).toBeVisible();
+	await page.getByRole('status').filter({ hasText: 'Beinpresse entfernt' }).getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(rows).toHaveCount(1);
+	await expect.poll(() => db.user.plates.ex.bp).toEqual({ base: 20, sides: 2 });
+	await page.getByRole('button', { name: 'Scheibenrechner für Beinpresse entfernen' }).click();
+	await expect.poll(() => db.user.plates.ex.bp).toBeUndefined();
+
+	await page.goto('/einheit');
+	await goToStep(page, 'Beinpresse');
+	await expect(item(page, 'Beinpresse').locator('.platebtn')).toHaveCount(0);
+});
+
+test('Scheiben: die letzte verfügbare Scheibe bleibt ausgewählt', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.plates = { avail: [20], ex: {} };
+	await login(page);
+	await page.goto('/einstellungen#studio');
+	const chip = page.getByRole('button', { name: '20 kg', exact: true });
+	await expect(chip).toHaveAttribute('aria-pressed', 'true');
+	await expect(chip).toHaveAttribute('aria-disabled', 'true');
+	await chip.click({ force: true }); // gesperrt, Antippen erklärt warum
+	await expect(chip).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByText('Mindestens eine Scheibe bleibt ausgewählt.')).toBeVisible();
+	await page.getByRole('button', { name: '10 kg', exact: true }).click();
+	await expect.poll(() => db.user.plates.avail).toEqual([20, 10]);
+	await expect(page.getByText('Mindestens eine Scheibe bleibt ausgewählt.')).toHaveCount(0);
+});
+
+for (const width of [390, 360]) {
+	test(`Einstellungen „Im Studio“ bei ${width} px: kein horizontaler Scroll, Ziele ≥ 44 px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const p = presetRoutines();
+		p.user.plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bp: { base: 20, sides: 2 }, lz: { base: 0, sides: 1 } } };
+		await mockApi(page, { preset: p });
+		await login(page);
+		await page.goto('/einstellungen#studio');
+		await expect(page.locator('.prows li')).toHaveCount(2);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		const small = await page.evaluate(() =>
+			[...document.querySelectorAll('#studio button, #studio label')]
+				.filter((el) => el.offsetParent)
+				.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; })
+				.filter((r) => r.w < 44 || r.h < 44)
+		);
+		expect(small).toEqual([]);
+	});
+}

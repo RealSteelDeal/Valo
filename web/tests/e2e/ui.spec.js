@@ -440,3 +440,36 @@ for (const width of [390, 360]) {
 		expect(new Set(rir).size).toBe(1);
 	});
 }
+
+for (const width of [390, 360]) {
+	test(`Nachtragen bei ${width} px: Schritt 1 und 2 ohne horizontalen Scroll, Ziele ≥ 44 px, Satz-Sheet`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page, { preset: presetRoutines() });
+		await login(page);
+		await page.goto('/einheiten');
+		const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		const targets = 'main button, main select, main input:not([type=range]), main a, main textarea';
+		expect(await smallIn(page, 'main header a')).toEqual([]);
+		await page.getByRole('link', { name: 'Einheit nachtragen' }).click();
+		await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
+		await noScroll();
+		expect(await smallIn(page, targets)).toEqual([]);
+		await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
+		await expect(page.getByRole('radiogroup', { name: 'Zählt als' })).toBeVisible();
+		await noScroll();
+		expect(await smallIn(page, targets)).toEqual([]);
+
+		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+		await page.getByRole('button', { name: 'Weiter' }).click();
+		await expect(page.locator('section.ex h3').first()).toBeVisible();
+		await noScroll();
+		expect(await smallIn(page, targets)).toEqual([]);
+		await page.getByRole('button', { name: 'Satz 1 Beinpresse: Art und Reserve' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' });
+		await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toBeVisible();
+		await noScroll();
+		expect(await smallIn(page, '[role=dialog] button')).toEqual([]);
+		const rir = await sheet.locator('[role=radio][aria-label$="in Reserve"]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+		expect(new Set(rir).size).toBe(1);
+	});
+}

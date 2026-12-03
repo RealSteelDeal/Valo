@@ -47,7 +47,7 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Timer from '@lucide/svelte/icons/timer';
-	import { exNotes, setNote, exerciseHistory } from '$lib/exNotes';
+	import { exNotes, setNote, exerciseHistory, historyLine } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
@@ -1219,7 +1219,7 @@
 				{#if histView.list.length}
 					<ol class="hist">
 						{#each histView.list as h, i (i)}
-							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{h.sets.map((x) => formatSet(x, histView.tracking)).join(' · ')}</small></li>
+							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{historyLine(h.sets, histView.tracking)}</small></li>
 						{/each}
 					</ol>
 				{:else}

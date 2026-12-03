@@ -7,9 +7,9 @@
 	/**
 	 * title: Zeile links („Satz 2 · Wdh in Reserve?“), label: Name der Gruppe für Screenreader, onpick({ rpe, failure }).
 	 * reveal: beim Erscheinen so weit scrollen, dass die Zeile nicht unter Leiste, Hinweis oder Pausen-Panel liegt
-	 * (Abstand unten über --reveal-bottom der Seite).
+	 * (Abstand unten über --reveal-bottom der Seite). withFailure: Knopf „Versagen“ (aus, wenn daneben ein eigener Schalter steht).
 	 */
-	let { title, label, rpe = 0, failure = false, reveal = false, onpick } = $props();
+	let { title, label, rpe = 0, failure = false, reveal = false, withFailure = true, onpick } = $props();
 	let el;
 	onMount(() => {
 		if (!reveal) return;
@@ -29,7 +29,7 @@
 <div class="rir" bind:this={el}>
 	<div class="rhead">
 		<span class="rt">{title}</span>
-		<button type="button" class="fail" aria-pressed={!!failure} onclick={toggleFailure}>Versagen</button>
+		{#if withFailure}<button type="button" class="fail" aria-pressed={!!failure} onclick={toggleFailure}>Versagen</button>{/if}
 	</div>
 	<div class="rgrid" role="radiogroup" aria-label={label}>
 		{#each RIR_OPTIONS as v (v)}
@@ -40,7 +40,7 @@
 
 <style>
 	.rir { scroll-margin-bottom: var(--reveal-bottom, 16px); display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 14px; background: var(--soft); }
-	.rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+	.rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; }
 	.rt { font-size: 14px; font-weight: 600; color: var(--ink); min-width: 0; }
 	.fail { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; background: var(--card); }
 	.fail[aria-pressed='true'] { background: var(--destructive); border-color: var(--destructive); color: var(--primary-foreground); }

@@ -312,7 +312,10 @@ test('Wenig Zeit? Krafttag auf 45 min: Vorschau = Start, gekürzter Plan, sets_p
 	await expect(item(page, 'Hyperextension').locator('.plan')).toContainText('2 × 12 Wdh');
 	await endTraining(page);
 	await expect(page.locator('.fin')).toContainText('Gekürzt auf 45 min');
-	await saveSession(page);
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+	await expect(page.locator('main.done')).toContainText('Gekürzt auf 45 min (geplant ca. 61 min)');
+	await page.getByRole('link', { name: 'Fertig' }).click();
 	await expect.poll(() => db.sessions.length).toBe(1);
 	expect(db.sessions[0].sets_planned).toBe(14);
 });
@@ -332,4 +335,24 @@ test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, i
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Doch machen' })).toBeVisible();
+});
+
+test('Übungsverlauf zeigt Reserve, Versagen, Drops und Aufwärmsätze; Zusammenfassung ohne Budget ohne Hinweis', async ({ page }) => {
+	await mockApi(page, { preset: presetSessions([{ started: daysAgo(2), sets: [
+		{ key: 'bp', kg: 30, reps: 10, type: 'warmup' },
+		{ key: 'bp', kg: 60, reps: 14, rpe: 8 },
+		{ key: 'bp', kg: 60, reps: 12, failure: true, rpe: 10 },
+		{ key: 'bp', kg: 45, reps: 8, type: 'drop' }
+	] }]) });
+	await login(page);
+	await startAt(page);
+	await item(page, 'Beinpresse').getByRole('button', { name: 'Verlauf und Notiz zu Beinpresse' }).click();
+	const hist = page.getByRole('dialog', { name: 'Beinpresse' });
+	await expect(hist.locator('.hist li').first()).toContainText('60 kg × 14 (RIR 2) · 60 kg × 12 (Versagen) · + Drop 45 × 8 · 1 Aufwärmsatz');
+	await hist.getByRole('button', { name: 'Schließen' }).click();
+	await page.waitForFunction(() => !document.body.style.overflow);
+	await endTraining(page);
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+	await expect(page.locator('main.done')).not.toContainText('Gekürzt');
 });

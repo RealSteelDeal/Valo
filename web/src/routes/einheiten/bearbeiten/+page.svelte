@@ -2,9 +2,17 @@
 	import { onMount } from 'svelte';
 	import { goto, beforeNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { loadCatalog } from '$lib/data';
-	import { readOutbox, changePending, flush } from '$lib/outbox';
-	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, CARDIO_TYPES, cardioType, setCardioType } from '$lib/edit';
+	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
+	import { readOutbox, changePending, flush, enqueue, newClientId } from '$lib/outbox';
+	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
+	import { isWarmup, effortText } from '$lib/sets';
+	import { planSeconds } from '$lib/budget';
+	import { readNotify } from '$lib/notify';
+	import { routineFor, planForDay } from '$lib/schedule';
+	import { cachedPhaseLog, phaseAt } from '$lib/phase';
+	import { healthSupported, healthEnabled, writeSession } from '$lib/health';
+	import { holder } from '$lib/gesture';
+	import SetDetailSheet from '$lib/SetDetailSheet.svelte';
 	import { recentKeys } from '$lib/exercises';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
@@ -24,7 +32,7 @@
 	const deviceOptions = (current) => [['', '–'], ...ACTIVITIES.map((a) => [a.key, a.label]), ...(current && !ACTIVITIES.some((a) => a.key === current) ? [[current, activityLabel(current)]] : [])];
 
 	let catalog = $state(null);
-	let mode = $state(null); // 'server' | 'pending'
+	let mode = $state(null); // 'server' | 'pending' | 'new' (nachtragen)
 	let ref = $state('');
 	let form = $state(null);
 	let original = $state(null);
@@ -35,22 +43,90 @@
 	let confirm = $state(false);
 	let leaving = false;
 
-	const errors = $derived(form ? validate(form) : {});
+	const errors = $derived(form ? validate(form, Date.now(), { backfill: mode === 'new' }) : {});
 	const valid = $derived(!Object.keys(errors).length);
 	const dirty = $derived(!!form && JSON.stringify(form) !== JSON.stringify(original));
 	let picking = $state(false);
 	let recent = $state([]);
 	const show = (k) => (tried || form) && errors[k];
-
+	const discardText = () => (mode === 'new' ? 'Eingaben verwerfen?' : 'Änderungen verwerfen?');
 
 	beforeNavigate(({ cancel, type }) => {
 		if (!dirty || leaving) return;
-		if (type === 'leave' || !window.confirm('Änderungen verwerfen?')) cancel();
+		if (type === 'leave' || !window.confirm(discardText())) cancel();
 	});
+
+	// Satzart und Reserve je Satz (Sheet). Beschriftung: Arbeitssätze zählen „Satz 1…n“, Aufwärmsätze und Drops eigen.
+	function rowLabels(sets) {
+		let work = 0, warm = 0, drop = 0;
+		return sets.map((x) => (x.type === 'warmup' ? { short: `Aufw. ${++warm}`, long: `Aufwärmen ${warm}` } : x.type === 'drop' ? { short: 'Drop', long: `Drop ${++drop}` } : { short: `Satz ${++work}`, long: `Satz ${work}` }));
+	}
+	let setFor = $state(null); // { i, j, title, name, tracking }
+	const keepSet = holder();
+	const setView = $derived(keepSet(setFor));
+	const openSet = (ex, i, j, label) => (setFor = { i, j, title: `${label} · ${ex.name}`, name: ex.name, tracking: ex.tracking });
+	function changeSet(v) {
+		const x = form?.exercises[setFor?.i]?.sets[setFor?.j];
+		if (x) Object.assign(x, v);
+	}
+
+	// ---------- Nachtragen (?neu): Schritt 1 Routine, Zeit, Dauer; Schritt 2 dasselbe Formular wie beim Bearbeiten ----------
+	let step = $state(1);
+	let pick = $state({ routineId: '', kind: 'kraft', started: '', duration: '' });
+	let pickTried = $state(false);
+	let touched = { started: false, duration: false };
+	let newRoutine = null;
+	let newPlan = null;
+	let toHealth = $state(true);
+	const healthOn = healthSupported() && healthEnabled();
+	const routineList = $derived(catalog ? routines(catalog.templates) : []);
+	const picked = $derived(routineList.find((t) => t.id === pick.routineId) || null);
+	const nowInput = () => toLocalInput(new Date().toISOString());
+	const planOf = (r, date) => (r ? sessionPlan(r, catalog.exercises, phaseAt(cachedPhaseLog(), date)) : null);
+	const estimate = (r) => (r ? Math.max(1, Math.round(planSeconds(planOf(r, new Date()).blocks) / 60)) : 60);
+	const pickErrors = $derived(validate({ started: pick.started, duration_min: pick.duration, exercises: [], cardio: [] }, Date.now(), { backfill: true }));
+	// Vorgabe: Dauer aus der Routine, Start = jetzt minus Dauer, auf 5 min abgerundet (solange nicht selbst geändert).
+	function pickDefaults() {
+		const dur = estimate(picked);
+		if (!touched.duration) pick.duration = String(dur);
+		const d = num(pick.duration) > 0 ? num(pick.duration) : dur;
+		if (!touched.started) pick.started = toLocalInput(new Date(Math.floor((Date.now() - d * 60000) / 300000) * 300000).toISOString());
+	}
+	function readCardioLast() {
+		try { return JSON.parse(localStorage.getItem('tl-cardio-last')) || {}; } catch { return {}; }
+	}
+	function next() {
+		pickTried = true;
+		if (Object.keys(pickErrors).length) return;
+		const date = new Date(pick.started);
+		newRoutine = picked;
+		newPlan = planOf(picked, date);
+		form = backfillForm({ routine: newRoutine, plan: newPlan, kind: pick.kind, started: date, duration_min: Math.round(num(pick.duration)), last: cachedLastValues(), cardioLast: readCardioLast(), exercises: catalog.exercises });
+		original = structuredClone($state.snapshot(form));
+		tried = false;
+		msg = '';
+		step = 2;
+		scrollTo({ top: 0 });
+	}
+	function otherRoutine() {
+		if (dirty && !window.confirm('Eingaben verwerfen?')) return;
+		form = null;
+		original = null;
+		step = 1;
+		scrollTo({ top: 0 });
+	}
 
 	async function load() {
 		const q = new URLSearchParams(location.search);
 		catalog = await loadCatalog();
+		if (q.has('neu')) {
+			mode = 'new';
+			const today = routineFor(planForDay(readNotify().plan, new Date()), routineList);
+			pick.routineId = today?.id || '';
+			pick.kind = today?.kind === 'ausdauer' ? 'ausdauer' : 'kraft';
+			pickDefaults();
+			return;
+		}
 		if (q.get('pending')) {
 			ref = q.get('pending');
 			const entry = readOutbox().find((o) => o.client_id === ref);
@@ -109,7 +185,30 @@
 			: `Nicht gespeichert: ${e?.response?.message || m || 'unbekannter Fehler'}`;
 	}
 
+	/** Nachgetragene Einheit wie eine gespeicherte über die Outbox (offline zuerst). */
+	function saveNew() {
+		tried = true;
+		msg = '';
+		if (!valid) { msg = 'Bitte die markierten Felder prüfen.'; return; }
+		const f = $state.snapshot(form);
+		const started = fromLocalInput(f.started);
+		const entry = buildBackfillEntry(f, { routine: newRoutine, plan: newPlan, clientId: newClientId(started) });
+		// „Letztes Mal“ nur übernehmen, wenn es keine neuere Einheit mit dieser Übung gibt (Nachtrag vom letzten Monat).
+		const past = buildEntries(cachedStatsData(), readOutbox(), catalog);
+		const t = Date.parse(started);
+		const newest = entry.sets.filter((x) => !past.some((e) => Date.parse(e.started) > t && e.sets.some((y) => y.key === x.key && !isWarmup(y))));
+		enqueue(entry);
+		if (newest.length) rememberLastValues(newest);
+		scheduleUploadCheck(started);
+		if (healthOn && toHealth) writeSession(entry, profile).catch(() => {});
+		leaving = true;
+		refreshPush();
+		flush();
+		goto('/einheiten/?nachgetragen');
+	}
+
 	async function save() {
+		if (mode === 'new') return saveNew();
 		tried = true;
 		msg = '';
 		if (!valid) { msg = 'Bitte die markierten Felder prüfen.'; return; }
@@ -173,19 +272,51 @@
 	<header>
 		<a class="back" href="/einheiten/" aria-label="Zurück zur Liste"><ChevronLeft /></a>
 		<div>
-			<h1>Einheit bearbeiten</h1>
+			<h1>{mode === 'new' ? 'Einheit nachtragen' : 'Einheit bearbeiten'}</h1>
 			{#if form}<p class="mute sub">{form.tplName}{mode === 'pending' ? ' · noch nicht hochgeladen' : ''}</p>{/if}
 		</div>
 	</header>
+	{#if mode === 'new' && form}<button class="linkbtn" onclick={otherRoutine}>Andere Routine</button>{/if}
 
 	{#if loadError}
 		<p class="card errbox" role="alert">{loadError}</p>
+	{:else if mode === 'new' && !form}
+		<section class="card fields">
+			<h2 class="what">Was hast du gemacht?</h2>
+			<label>Routine
+				<select bind:value={pick.routineId} onchange={() => { pick.kind = picked?.kind === 'ausdauer' ? 'ausdauer' : pick.kind; pickDefaults(); }}>
+					<option value="">Ohne Routine</option>
+					{#each routineList as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+				</select>
+			</label>
+			{#if picked}
+				<p class="mute counts">Zählt als {picked.kind === 'ausdauer' ? 'Ausdauertag' : 'Krafttag'}</p>
+			{:else}
+				<div class="field">
+					<span>Zählt als</span>
+					<div class="seg" role="radiogroup" aria-label="Zählt als">
+						{#each [['kraft', 'Krafttag'], ['ausdauer', 'Ausdauertag']] as [k, l] (k)}
+							<button role="radio" aria-checked={pick.kind === k} aria-pressed={pick.kind === k} onclick={() => (pick.kind = k)}>{l}</button>
+						{/each}
+					</div>
+				</div>
+			{/if}
+			<label>Datum und Startzeit
+				<input type="datetime-local" max={nowInput()} bind:value={pick.started} oninput={() => (touched.started = true)} aria-invalid={pickTried && !!pickErrors.started} />
+				{#if pickTried && pickErrors.started}<small class="err">{pickErrors.started}</small>{/if}
+			</label>
+			<label>Dauer (Minuten)
+				<input inputmode="numeric" bind:value={pick.duration} oninput={() => (touched.duration = true)} aria-invalid={pickTried && !!pickErrors.duration_min} />
+				{#if pickTried && pickErrors.duration_min}<small class="err">{pickErrors.duration_min}</small>{/if}
+			</label>
+			<button class="primary next" onclick={next}>Weiter</button>
+		</section>
 	{:else if !form}
 		<p class="mute">Wird geladen …</p>
 	{:else}
 		<section class="card fields">
 			<label>Datum und Uhrzeit
-				<input type="datetime-local" bind:value={form.started} aria-invalid={!!show('started')} />
+				<input type="datetime-local" max={mode === 'new' ? nowInput() : undefined} bind:value={form.started} aria-invalid={!!show('started')} />
 				{#if show('started')}<small class="err">{errors.started}</small>{/if}
 			</label>
 			<label>Dauer (Minuten)
@@ -207,30 +338,34 @@
 			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={form.note}></textarea></label>
 		</section>
 
-		{#if form.exercises.length || form.kind === 'kraft'}
+		{#if form.exercises.length || form.kind === 'kraft' || mode === 'new'}
 			<h2 class="sec">Sätze <span class="vol">{Number.isFinite(volumeOf(form)) ? `${volumeOf(form).toLocaleString('de-AT')} kg Volumen` : 'Volumen –'}</span></h2>
 			{#each form.exercises as ex, i (ex.key)}
+				{@const labels = rowLabels(ex.sets)}
 				<section class="card ex">
 					<h3>{ex.name}</h3>
 					{#each ex.sets as s, j (j)}
+						{@const lb = labels[j]}
+						{@const effort = effortText(s)}
 						<div class="set" class:timed={ex.tracking === 'time'}>
-							<span class="no">Satz {j + 1}</span>
+							<button class="no" class:typed={!!s.type} aria-label="{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}</span>{#if effort}<small>{effort}</small>{/if}</button>
 							{#if ex.tracking === 'time'}
-								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} Satz {j + 1}" aria-invalid={!!show(`sec.${i}.${j}`)} />
+								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" aria-invalid={!!show(`sec.${i}.${j}`)} />
 								<span class="unit">s +</span>
-								<input inputmode="decimal" bind:value={s.kg} aria-label="Zusatzgewicht {ex.name} Satz {j + 1}" aria-invalid={!!show(`kg.${i}.${j}`)} />
+								<input inputmode="decimal" bind:value={s.kg} aria-label="Zusatzgewicht {ex.name} {lb.long}" aria-invalid={!!show(`kg.${i}.${j}`)} />
 								<span class="unit">kg</span>
 							{:else if ex.tracking === 'bodyweight'}
-								<input class="wide" inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} Satz {j + 1}" aria-invalid={!!show(`reps.${i}.${j}`)} />
+								<input class="wide" inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" aria-invalid={!!show(`reps.${i}.${j}`)} />
 								<span class="unit">Wdh</span>
 							{:else}
-								<input inputmode="decimal" bind:value={s.kg} aria-label="{ex.tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} {ex.name} Satz {j + 1}" aria-invalid={!!show(`kg.${i}.${j}`)} />
+								<input inputmode="decimal" bind:value={s.kg} aria-label="{ex.tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} {ex.name} {lb.long}" aria-invalid={!!show(`kg.${i}.${j}`)} />
 								<span class="unit">kg ×</span>
-								<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} Satz {j + 1}" aria-invalid={!!show(`reps.${i}.${j}`)} />
+								<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" aria-invalid={!!show(`reps.${i}.${j}`)} />
 							{/if}
-							<button class="rm" aria-label="Satz {j + 1} {ex.name} löschen" onclick={() => removeSet(i, j)}><X /></button>
+							<button class="rm" aria-label="{lb.long} {ex.name} löschen" onclick={() => removeSet(i, j)}><X /></button>
 						</div>
 					{/each}
+					{#if ex.sets[0]?.type === 'drop'}<p class="mute hint">Ein Drop-Satz gehört hinter einen Arbeitssatz.</p>{/if}
 					<button class="add" onclick={() => addSet(ex)}><Plus aria-hidden="true" />Satz</button>
 				</section>
 			{/each}
@@ -290,11 +425,23 @@
 			{/if}
 		</section>
 
-		<button class="danger-out" onclick={() => (confirm = true)}>Einheit löschen</button>
+		{#if mode === 'new'}
+			{#if healthOn}
+				<section class="card healthrow">
+					<label class="tgl"><span><b>In Apple Health eintragen</b><small>Aus, wenn eine Uhr die Einheit schon aufgezeichnet hat.</small></span><input type="checkbox" role="switch" class="switch" bind:checked={toHealth} /></label>
+				</section>
+			{/if}
+		{:else}
+			<button class="danger-out" onclick={() => (confirm = true)}>Einheit löschen</button>
+		{/if}
 
 		<div class="savebar">
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
-			<button class="primary" disabled={saving || !dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
+			{#if mode === 'new'}
+				<button class="primary" disabled={saving} onclick={save}>Einheit speichern</button>
+			{:else}
+				<button class="primary" disabled={saving || !dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
+			{/if}
 		</div>
 	{/if}
 </main>
@@ -313,6 +460,8 @@
 		onclose={() => (picking = false)}
 	/>
 {/if}
+
+<SetDetailSheet open={!!setFor} view={setView} set={setView && form?.exercises[setView.i]?.sets[setView.j]} onchange={changeSet} onclose={() => (setFor = null)} />
 
 <BottomSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" class="delsheet">
 		<p>Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen.</p>
@@ -345,9 +494,22 @@
 	.vol { text-transform: none; letter-spacing: 0; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }
 	.ex h3 { margin: 0 0 2px; font-size: 17px; }
-	.set { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
+	.set { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
 	.set input { width: 100%; text-align: center; font-weight: 600; }
-	.no { font-size: 14px; color: var(--mute); }
+	.no { display: grid; align-content: center; justify-items: start; gap: 0; min-height: 44px; padding: 2px 6px; border: 0; border-radius: 10px; background: var(--soft); color: var(--mute); text-align: left; line-height: 1.15; min-width: 0; }
+	.no span { font-size: 14px; font-weight: 600; white-space: nowrap; }
+	.no.typed span { color: var(--ink); }
+	.no small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+	.hint { margin: 0; font-size: 13px; }
+	.linkbtn { background: transparent; border: 0; color: var(--acc); font-weight: 600; padding: 0 2px; margin: 4px 0 0 56px; min-height: 44px; }
+	.what { margin: 0; font-size: 20px; }
+	.counts { margin: -6px 0 0; font-size: 14px; }
+	.next { min-height: 52px; font-size: 17px; }
+	label select { width: 100%; }
+	.healthrow { margin-top: 24px; padding: 4px 14px; }
+	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.tgl b { display: block; font-size: 16px; }
+	.tgl small { display: block; font-size: 13px; color: var(--mute); }
 	.unit { font-size: 14px; color: var(--mute); }
 	.rm { width: 44px; padding: 0; background: transparent; color: var(--mute); }
 	.rm :global(svg) { width: 20px; height: 20px; }
@@ -355,7 +517,7 @@
 	.add :global(svg) { width: 18px; height: 18px; }
 	.addex { margin-top: 12px; width: 100%; }
 	.set input.wide { grid-column: 2 / 4; }
-	.set.timed { grid-template-columns: 48px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; }
+	.set.timed { grid-template-columns: 68px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; }
 	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 	.cardio .seg { grid-column: 1 / 3; }
 	.seg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
