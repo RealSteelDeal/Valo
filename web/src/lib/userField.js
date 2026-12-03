@@ -7,6 +7,8 @@ const fields = new Set();
 
 /** Alle Felder abgleichen (App-Start, wieder online). */
 export const syncUserFields = () => Promise.all([...fields].map((f) => f.sync()));
+/** Felder mit Änderungen, die noch nicht am Server sind. */
+export const pendingUserFields = () => [...fields].filter((f) => f.pending()).length;
 
 export function userField(field, fallback, normalize = (v) => v ?? fallback) {
 	const key = `tl-${field}`;
@@ -25,17 +27,21 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback) {
 		if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 		const uid = pb.authStore.isValid ? pb.authStore.record?.id : null;
 		if (!uid) return;
+		// Nach Abmelden oder Kontowechsel nichts mehr schreiben (Daten gehören dann nicht mehr hierher).
+		const gone = () => !pb.authStore.isValid || pb.authStore.record?.id !== uid;
 		try {
 			// Wird während des Hochladens weiter geändert, geht die neue Fassung gleich hinterher.
 			for (let round = 0; round < 5; round++) {
 				const st = read();
 				if (st.dirty) {
 					await pb.collection('users').update(uid, { [field]: st.value });
+					if (gone()) return;
 					if (same(read().value, st.value)) write(st.value, false);
 					continue;
 				}
 				if (round > 0) return;
 				const rec = await pb.collection('users').getOne(uid, { fields: field });
+				if (gone()) return;
 				if (!read().dirty) { write(normalize(rec[field]), false); return; }
 			}
 		} catch { /* offline: später */ }

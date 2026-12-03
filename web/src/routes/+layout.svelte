@@ -9,7 +9,7 @@
 	import '$lib/profile';
 	import '$lib/body';
 	import '$lib/exNotes';
-	import { refreshPush } from '$lib/push';
+	import { refreshPush, releaseDevice } from '$lib/push';
 	import { pb } from '$lib/pb';
 	import { page } from '$app/state';
 	import TabBar from '$lib/TabBar.svelte';
@@ -22,7 +22,7 @@
 	const showTabs = $derived(authed && TOP.includes(page.url.pathname.replace(/\/$/, '') || '/'));
 
 	onMount(() => {
-		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) { location.reload(); return; }
+		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) { releaseDevice().finally(() => location.reload()); return; }
 		(async () => {
 			if (pb.authStore.isValid && navigator.onLine) {
 				try { await pb.collection('users').authRefresh(); } catch (e) { if (e?.status === 401) pb.authStore.clear(); }

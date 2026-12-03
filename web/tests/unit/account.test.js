@@ -39,3 +39,13 @@ test('Abmelden löscht alle Kontodaten samt Besitzer', () => {
 	assert.equal(clearAccountData(), 7);
 	assert.deepEqual(left(), ['tl-hr-device', 'tl-health', 'tl-local-notify', 'pocketbase_auth']);
 });
+
+test('Abmelden behält den Besitzer: spät zurückgeschriebene Daten löscht die Anmeldung eines anderen Kontos', () => {
+	fill();
+	localStorage.setItem('tl-owner', 'u1');
+	clearAccountData({ keepOwner: true });
+	assert.equal(localStorage.getItem('tl-owner'), 'u1');
+	localStorage.setItem('tl-body_log', 'spät'); // z. B. ein Upload, der nach dem Abmelden fertig wird
+	assert.equal(claimDevice('u2'), true);
+	assert.equal(localStorage.getItem('tl-body_log'), null);
+});

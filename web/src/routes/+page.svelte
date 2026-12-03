@@ -6,7 +6,7 @@
 	import { readOutbox, onOutbox, flush } from '$lib/outbox';
 	import { claimDevice } from '$lib/account';
 	import { live, startSession } from '$lib/live.svelte.js';
-	import { scheduleUploadCheck } from '$lib/push';
+	import { scheduleUploadCheck, releaseDevice } from '$lib/push';
 	import { loadSessionStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -93,7 +93,7 @@
 			const auth = await pb.collection('users').authWithPassword(email, password);
 			password = '';
 			// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
-			if (claimDevice(auth.record.id)) { location.replace('/'); return; }
+			if (claimDevice(auth.record.id)) { await releaseDevice(); location.replace('/'); return; }
 			await load();
 		} catch {
 			error = 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.';

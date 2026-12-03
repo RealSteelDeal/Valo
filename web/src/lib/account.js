@@ -9,8 +9,12 @@ function storage() {
 	try { return globalThis.localStorage ?? null; } catch { return null; }
 }
 
-/** Löscht alle kontobezogenen Einträge; gibt die Anzahl zurück. */
-export function clearAccountData() {
+/**
+ * Löscht alle kontobezogenen Einträge; gibt die Anzahl zurück. Beim Abmelden bleibt der Besitzer
+ * stehen (keepOwner): Schreibt ein noch laufender Upload danach etwas zurück, gehört es weiter dem
+ * alten Konto und wird bei der Anmeldung eines anderen gelöscht.
+ */
+export function clearAccountData({ keepOwner = false } = {}) {
 	const ls = storage();
 	if (!ls) return 0;
 	const keys = [];
@@ -19,7 +23,7 @@ export function clearAccountData() {
 		if (k?.startsWith('tl-') && !DEVICE_KEYS.has(k)) keys.push(k);
 	}
 	keys.forEach((k) => ls.removeItem(k));
-	ls.removeItem(OWNER);
+	if (!keepOwner) ls.removeItem(OWNER);
 	return keys.length;
 }
 

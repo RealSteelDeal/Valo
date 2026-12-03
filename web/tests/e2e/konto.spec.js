@@ -48,18 +48,19 @@ test('Abmelden mit nicht hochgeladener Einheit fragt nach und löscht dann die D
 	});
 	offline = true;
 	await page.goto('/einstellungen');
-	await page.getByRole('button', { name: 'Abmelden' }).click();
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	const sheet = page.getByRole('dialog', { name: 'Trotzdem abmelden?' });
-	await expect(sheet).toContainText('Eine Einheit ist noch nicht hochgeladen');
+	await expect(sheet).toContainText('eine gespeicherte Einheit');
+	await expect(sheet).not.toContainText('Änderungen an Profil');
 	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(sheet).toBeHidden();
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')).length)).toBe(1);
 
-	await page.getByRole('button', { name: 'Abmelden' }).click();
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	await page.getByRole('dialog', { name: 'Trotzdem abmelden?' }).getByRole('button', { name: 'Abmelden und löschen' }).click();
 	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
 	const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tl-')).sort());
-	expect(keys).toEqual(['tl-hr-device']);
+	expect(keys).toEqual(['tl-hr-device', 'tl-owner']); // Besitzer bleibt: spät zurückgeschriebene Daten gehören weiter dem alten Konto
 });
 
 test('Anmelden mit einem anderen Konto: lokale Daten des vorigen Kontos verschwinden', async ({ page }) => {
@@ -75,4 +76,38 @@ test('Anmelden mit einem anderen Konto: lokale Daten des vorigen Kontos verschwi
 	expect(st.owner).toBe('u1');
 	expect(st.outbox === null || st.outbox === '[]').toBe(true);
 	expect(st.body ?? '').not.toContain('120');
+});
+
+test('Abmelden mit offline geänderten Daten fragt nach, statt sie still zu löschen', async ({ page }) => {
+	let offline = false;
+	const db = await mockApi(page, { offline: () => offline });
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
+	await login(page);
+	await page.goto('/auswertung?tab=gewicht');
+	offline = true;
+	await page.getByLabel('Gewicht heute in kg').fill('88,6');
+	await page.getByRole('button', { name: 'Eintragen' }).click();
+	await page.getByRole('link', { name: 'Einstellungen' }).click();
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: 'Trotzdem abmelden?' });
+	await expect(sheet).toContainText('Änderungen an Profil, Gewicht, Notizen oder Trainingsphase');
+	await expect(sheet).not.toContainText('gespeicherte Einheit');
+	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+	// Wieder online: Abmelden lädt erst hoch und fragt dann nicht mehr.
+	offline = false;
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	expect(db.user.body_log?.at(-1)?.kg).toBe(88.6);
+	expect(db.user.profile.weight_kg).toBe(88.6);
+});
+
+test('Nach dem Abmelden zurückgeschriebene Daten sieht ein anderes Konto nicht', async ({ page }) => {
+	await mockApi(page);
+	await page.goto('/');
+	await page.evaluate(() => {
+		localStorage.setItem('tl-owner', 'u0'); // so hinterlässt das Abmelden von u0 das Gerät
+		localStorage.setItem('tl-ex_notes', JSON.stringify({ value: { bp: 'fremde Notiz' }, dirty: false }));
+	});
+	await login(page);
+	expect(await page.evaluate(() => localStorage.getItem('tl-ex_notes') ?? '')).not.toContain('fremde Notiz');
 });

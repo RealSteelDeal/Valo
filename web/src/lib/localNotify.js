@@ -56,8 +56,13 @@ export async function enableLocal() {
 }
 
 export async function disableLocal() {
-	const p = await api();
 	store.set(ENABLED, false);
+	await cancelAllLocal();
+}
+
+/** Alle geplanten Mitteilungen löschen; der Schalter bleibt (Kontowechsel). */
+export async function cancelAllLocal() {
+	const p = await api();
 	const { notifications = [] } = (await p?.getPending()) || {};
 	if (notifications.length) await p.cancel({ notifications: notifications.map((n) => ({ id: n.id })) });
 	store.set(REGISTRY, {});

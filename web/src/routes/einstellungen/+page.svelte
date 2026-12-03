@@ -9,12 +9,14 @@
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
 	import { clearAccountData } from '$lib/account';
 	import { flush, readOutbox } from '$lib/outbox';
+	import { syncUserFields, pendingUserFields } from '$lib/userField';
+	import { holder } from '$lib/gesture';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
 	import { logWeight } from '$lib/body';
 	import { cachedCatalog, loadCatalog, planTemplates } from '$lib/data';
-	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase } from '$lib/phase';
-	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom } from '$lib/hr';
+	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase, syncPhaseLog, phasePending } from '$lib/phase';
+	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording } from '$lib/hr';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
 
@@ -43,35 +45,47 @@
 	let profFrom = $state('body');
 	// Nur eine geänderte Gewichtsangabe kommt in den Verlauf – nicht jede Profiländerung (z. B. Ruhepuls).
 	let savedWeight = profileValues(prof).weight_kg;
+	function saveProfNow() {
+		const snap = $state.snapshot(prof);
+		saveProfile(snap);
+		const w = profileValues(snap).weight_kg;
+		if (w && w !== savedWeight) logWeight(w);
+		savedWeight = w;
+	}
+	let profGen = 0; // nur die letzte Änderung setzt den Status (ältere Uploads können später fertig werden)
 	function profChanged(from = 'body') {
 		profFrom = from;
 		clearTimeout(profTimer);
+		profTimer = null;
+		const gen = ++profGen;
 		if (Object.keys(validateProfile(prof)).length) { profState = 'ungültig'; return; }
 		profState = 'speichert';
 		profTimer = setTimeout(async () => {
-			const snap = $state.snapshot(prof);
-			saveProfile(snap);
-			const w = profileValues(snap).weight_kg;
-			if (w && w !== savedWeight) logWeight(w);
-			savedWeight = w;
+			profTimer = null;
+			saveProfNow();
 			await profileField.sync();
-			if (profState === 'speichert') profState = profileField.pending() ? 'lokal' : 'gespeichert';
+			if (gen === profGen && profState === 'speichert') profState = profileField.pending() ? 'lokal' : 'gespeichert';
 		}, 600);
 	}
 
+	const keepLogout = holder();
 	let logoutAsk = $state(null);
+	const logoutView = $derived(keepLogout(logoutAsk));
 	let loggingOut = $state(false);
 	async function logout(force = false) {
 		loggingOut = true;
+		if (profTimer) { clearTimeout(profTimer); profTimer = null; saveProfNow(); } // Eingabe der letzten 600 ms nicht verlieren
 		if (!force) {
-			await flush().catch(() => {});
+			await Promise.all([flush(), syncUserFields(), syncPhaseLog()].map((p) => p.catch(() => {})));
 			const waiting = readOutbox().length;
-			if (waiting || live.s) { logoutAsk = { waiting, running: !!live.s }; loggingOut = false; return; }
+			const unsent = pendingUserFields() > 0 || phasePending();
+			if (waiting || live.s || unsent) { logoutAsk = { waiting, running: !!live.s, unsent }; loggingOut = false; return; }
 		}
+		if (live.s?.hr) await stopRecording().catch(() => {}); // laufende Einheit fällt weg: Aufzeichnung beenden, Gurt trennen
 		// Gerät abmelden, solange die Anmeldung noch gilt – sonst kämen die Meldungen dieses Kontos weiter.
 		if (native()) await disableLocal().catch(() => {});
 		else if (deviceEnabled()) await disablePush().catch(() => {});
-		clearAccountData();
+		clearAccountData({ keepOwner: true });
 		pb.authStore.clear();
 		location.replace('/'); // frischer Start: nichts aus dem Speicher des alten Kontos bleibt stehen
 	}
@@ -239,7 +253,10 @@
 			if (profState !== 'speichert' && profState !== 'ungültig') { prof = readProfile(); savedWeight = profileValues(prof).weight_kg; }
 		};
 		const un = pb.authStore.onChange(sync);
-		const unProf = profileField.on(sync);
+		const unProf = profileField.on(() => {
+			sync();
+			if (profState === 'lokal' && !profileField.pending()) profState = 'gespeichert';
+		});
 		profileField.sync();
 		pb.collection('users').authRefresh().then(sync).catch(() => {});
 		pb.collection('sessions').getList(1, 1, { sort: '-hr_max', fields: 'hr_max' })
@@ -474,11 +491,14 @@
 </main>
 
 <BottomSheet open={!!logoutAsk} onclose={() => (logoutAsk = null)} title="Trotzdem abmelden?">
-	{#if logoutAsk}
-		<p>
-			{#if logoutAsk.waiting}{logoutAsk.waiting === 1 ? 'Eine Einheit ist' : `${logoutAsk.waiting} Einheiten sind`} noch nicht hochgeladen{#if logoutAsk.running}{' '}und eine Einheit läuft gerade{/if}.{:else}Gerade läuft eine Einheit.{/if}
-			Beim Abmelden werden {logoutAsk.waiting + (logoutAsk.running ? 1 : 0) === 1 ? 'sie' : 'sie alle'} von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.
-		</p>
+	{#if logoutView}
+		<p>Auf diesem Gerät ist noch etwas, das nicht am Server liegt:</p>
+		<ul class="unsent">
+			{#if logoutView.waiting}<li>{logoutView.waiting === 1 ? 'eine gespeicherte Einheit' : `${logoutView.waiting} gespeicherte Einheiten`}</li>{/if}
+			{#if logoutView.running}<li>die laufende Einheit</li>{/if}
+			{#if logoutView.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Trainingsphase</li>{/if}
+		</ul>
+		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen. Gespeichertes lädt die App von selbst hoch, sobald Netz da ist – dann erst abmelden.</p>
 		<button class="danger" onclick={() => logout(true)} disabled={loggingOut}>Abmelden und löschen</button>
 		<button onclick={() => (logoutAsk = null)}>Abbrechen</button>
 	{/if}
@@ -494,6 +514,7 @@
 	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
 	.planlink span:last-child { font-size: 24px; color: var(--mute); }
 	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
+	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 	.danger { background: var(--destructive); border: 0; color: var(--primary-foreground); }
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }

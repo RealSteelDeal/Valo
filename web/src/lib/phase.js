@@ -28,6 +28,8 @@ function write(log, dirty) {
 }
 
 export const cachedPhaseLog = () => read().log;
+/** Phasenwechsel noch nicht am Server. */
+export const phasePending = () => read().dirty;
 export const onPhaseLog = (f) => { listeners.add(f); return () => listeners.delete(f); };
 
 /** Phase, die in der Woche von `date` gilt. Vor dem ersten Eintrag gilt die Startphase. */
@@ -65,14 +67,17 @@ async function doSync() {
 	const uid = pb.authStore.isValid ? pb.authStore.record?.id : null;
 	if (!uid) return;
 	const st = read();
+	// Nach Abmelden oder Kontowechsel nichts mehr schreiben (Daten gehören dann nicht mehr hierher).
+	const gone = () => !pb.authStore.isValid || pb.authStore.record?.id !== uid;
 	try {
 		if (st.dirty) {
 			await pb.collection('users').update(uid, { phase_log: st.log });
+			if (gone()) return;
 			if (same(read().log, st.log)) write(st.log, false);
 			return;
 		}
 		const rec = await pb.collection('users').getOne(uid, { fields: 'phase_log' });
-		if (read().dirty) return; // während der Abfrage lokal geändert
+		if (gone() || read().dirty) return; // abgemeldet oder während der Abfrage lokal geändert
 		const server = sorted(valid(rec.phase_log));
 		let legacy = null;
 		try { legacy = localStorage.getItem(LEGACY); localStorage.removeItem(LEGACY); } catch { /* gesperrt */ }

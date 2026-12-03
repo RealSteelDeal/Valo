@@ -75,3 +75,18 @@ test('Während des Hochladens geändert: die neue Fassung geht gleich hinterher'
 	assert.deepEqual(sent.at(-1), [88, 87]);
 	assert.equal(bodyLog.pending(), false);
 });
+
+test('Abgleich, der nach dem Abmelden fertig wird, schreibt nichts mehr zurück', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	let valid = true;
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => valid, configurable: true });
+	let answer;
+	pb.collection = () => ({ update: async () => {}, getOne: () => new Promise((r) => (answer = r)) });
+	const run = bodyLog.sync();
+	await new Promise((r) => setTimeout(r, 0));
+	localStorage.clear();
+	valid = false; // abgemeldet, bevor die Antwort da ist
+	answer({ body_log: [{ date: '2026-12-01', kg: 99 }] });
+	await run;
+	assert.equal(localStorage.getItem('tl-body_log'), null);
+});
