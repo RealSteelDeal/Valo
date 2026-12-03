@@ -4,6 +4,7 @@
 // Der Plan wird beim Start kopiert (s.plan); die Einheit liest danach nur diese Kopie.
 
 import { sessionPlan, legacySessionPlan } from './data.js';
+import { cutPlan, changeText } from './budget.js';
 
 const KEY = 'tl-live';
 
@@ -20,11 +21,23 @@ export function persist() {
 	} catch { /* voll oder gesperrt */ }
 }
 
-/** routine: Vorlage aus dem Katalog; `phaseKey` nur für Vorlagen im Format 1 (Phasen). */
-export function startSession(routine, catalog, phaseKey = 'a') {
+/**
+ * routine: Vorlage aus dem Katalog; `phaseKey` nur für Vorlagen im Format 1 (Phasen).
+ * budget (Minuten): Plan-Kopie mit cutPlan kürzen; Weggelassenes landet in s.skip (umkehrbar mit „Doch machen“).
+ */
+export function startSession(routine, catalog, phaseKey = 'a', { budget = null } = {}) {
+	const plan = sessionPlan(routine, catalog.exercises, phaseKey);
+	let skip = {};
+	if (budget > 0) {
+		const cut = cutPlan(plan.blocks, budget);
+		plan.blocks = cut.blocks;
+		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText) };
+		skip = cut.skip;
+	}
 	live.s = {
 		tplKey: routine.key,
-		plan: sessionPlan(routine, catalog.exercises, phaseKey),
+		plan,
+		skip,
 		startedAt: new Date().toISOString(),
 		clock: { acc: 0, since: Date.now() },
 		inputs: {},

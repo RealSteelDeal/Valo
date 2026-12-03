@@ -2,7 +2,8 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, progressionHint } from '$lib/data';
-	import { enqueue, flush, readOutbox } from '$lib/outbox';
+	import { enqueue, flush, readOutbox, newClientId } from '$lib/outbox';
+	import { isWork } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
 	import { pb } from '$lib/pb';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
@@ -107,10 +108,11 @@
 	// Mal bzw. die Untergrenze, Zusatzgewicht nur, wenn letztes Mal eines dabei war.
 	function ensureInput(key, reps, tracking) {
 		const L = last[key];
-		if (!s.inputs[key]) s.inputs[key] = { kg: L?.length ? kgIn(L[L.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
+		const W = (L || []).filter(isWork); // nach einem Drop-Satz zählt das Gewicht des letzten Arbeitssatzes
+		if (!s.inputs[key]) s.inputs[key] = { kg: W.length ? kgIn(W[W.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
 		const inp = s.inputs[key]; // erst nach der Zuweisung lesen (Proxy)
 		if (tracking === 'time' && inp.sec == null) {
-			const prev = L?.length ? L[L.length - 1] : null;
+			const prev = W.length ? W[W.length - 1] : null;
 			inp.sec = String(Number(prev?.seconds) || minReps(reps) || defaultReps(reps) || 30);
 			inp.addKg = Number(prev?.kg) > 0;
 			if (!inp.addKg) inp.kg = '';
@@ -607,7 +609,7 @@
 			}
 			cardio.forEach((c, i) => { const p = s.fin.parts[used[i]]; Object.assign(c, cardioDetails(p.device, p)); });
 		}
-		const clientId = s.startedAt.replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
+		const clientId = newClientId(s.startedAt);
 		const entry = {
 			client_id: clientId,
 			tplKey: plan.tplKey,

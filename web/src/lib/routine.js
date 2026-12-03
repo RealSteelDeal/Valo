@@ -35,7 +35,7 @@ const int = (v) => Math.round(num(v)) || 0;
 const restOf = (it) => (num(it.rest) > 0 ? num(it.rest) : 0);
 
 /** Indizes aufeinanderfolgender Items mit gleichem, nicht leerem Buchstaben (Einzelitems: Länge 1). */
-function runs(items) {
+export function runs(items) {
 	const out = [];
 	items.forEach((it, i) => {
 		const prev = out.at(-1);
@@ -46,11 +46,11 @@ function runs(items) {
 }
 
 /**
- * Geschätzte Minuten eines Blocks (für Kacheln und alte Clients): Cardio = Dauer; Übungen = Sätze ×
+ * Geschätzte Sekunden eines Blocks (Routine oder aufgelöster Plan): Cardio = Dauer; Übungen = Sätze ×
  * (45 s + Pause), im Supersatz eine Pause je Runde; Checkliste 40 s je Item; Dehnen Sätze × Halten
- * (je Seite doppelt). Gerundet, mindestens 1.
+ * (je Seite doppelt). Das Zeitbudget rechnet damit, damit Einsparungen nicht im Runden verschwinden.
  */
-export function estimateMinutes(b) {
+export function blockSeconds(b) {
 	const items = b.items || [];
 	let sec = 0;
 	if (b.type === 'cardio') sec = items.reduce((a, it) => a + (num(it.seconds) || 0), 0);
@@ -63,8 +63,11 @@ export function estimateMinutes(b) {
 			sec += group.reduce((a, it) => a + int(it.sets) * 45, 0) + (group.length > 1 ? rounds * restOf(group.at(-1)) : int(group[0].sets) * restOf(group[0]));
 		}
 	}
-	return Math.max(1, Math.round(sec / 60));
+	return sec;
 }
+
+/** Geschätzte Minuten eines Blocks (für Kacheln und alte Clients): gerundet, mindestens 1. */
+export const estimateMinutes = (b) => Math.max(1, Math.round(blockSeconds(b) / 60));
 
 const blocksOf = (r) => (Array.isArray(r) ? r : r?.blocks || []);
 

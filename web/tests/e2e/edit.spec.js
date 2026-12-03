@@ -56,7 +56,7 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	const ops = db.batches[0].map((r) => `${r.method} ${r.url.replace('/api/collections/', '')}`);
 	expect(ops).toEqual(['PATCH sessions/records/s1', 'DELETE set_logs/records/l3', 'PATCH set_logs/records/l2', 'POST set_logs/records', 'PATCH cardio_logs/records/c2']);
 	expect(db.batches[0][0].body).toEqual({ shoulder: 4, volume_kg: 60 * 15 + 62.5 * 14 + 62.5 * 12 });
-	expect(db.batches[0][3].body).toEqual({ session: 's1', exercise: exId('bp'), set_no: 3, kg: 62.5, reps: 12 });
+	expect(db.batches[0][3].body).toEqual({ session: 's1', exercise: exId('bp'), set_no: 3, kg: 62.5, reps: 12, type: '', failure: false, rpe: 0 });
 	expect(db.sessions[0].shoulder).toBe(4);
 });
 
@@ -121,7 +121,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
-	expect(entry.sets).toEqual([{ key: 'bp', set_no: 1, kg: 60, reps: 13 }]);
+	expect(entry.sets).toEqual([{ key: 'bp', set_no: 1, kg: 60, reps: 13, type: '', failure: false, rpe: 0 }]);
 	expect(entry.session.volume_kg).toBe(780);
 	expect(db.sessions).toHaveLength(0);
 

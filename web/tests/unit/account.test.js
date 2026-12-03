@@ -49,3 +49,17 @@ test('Abmelden behält den Besitzer: spät zurückgeschriebene Daten löscht die
 	assert.equal(claimDevice('u2'), true);
 	assert.equal(localStorage.getItem('tl-body_log'), null);
 });
+
+test('Ton-Schalter sind Gerätedaten und überstehen Kontowechsel und Abmelden', () => {
+	localStorage.setItem('tl-sound', 'false');
+	localStorage.setItem('tl-sound-warn', 'true');
+	localStorage.setItem('tl-plates', '{}');
+	localStorage.setItem('tl-owner', 'u1');
+	claimDevice('u2');
+	assert.equal(localStorage.getItem('tl-sound'), 'false');
+	assert.equal(localStorage.getItem('tl-sound-warn'), 'true');
+	assert.equal(localStorage.getItem('tl-plates'), null, 'Scheiben gehören zum Konto');
+	clearAccountData();
+	assert.equal(localStorage.getItem('tl-sound'), 'false');
+	assert.equal(localStorage.getItem('tl-sound-warn'), 'true');
+});

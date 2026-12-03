@@ -110,3 +110,24 @@ test('Routinen: Vorlage per tplId vor tplKey, Titel aus der Vorlage, Sekunden un
 	assert.equal(db.sessions[1].template, gk.id);
 	assert.equal(db.sessions[1].title, 'Mein Tag');
 });
+
+test('Satzart, Versagen und Reserve gehen mit; alter Eintrag ohne Felder: Arbeitssatz ohne Angabe', async () => {
+	enqueue({
+		...entry('t1'),
+		sets: [
+			{ key: 'bp', set_no: 1, kg: 30, reps: 10, type: 'warmup' },
+			{ key: 'bp', set_no: 2, kg: 60, reps: 12, rpe: 8 },
+			{ key: 'bp', set_no: 3, kg: 45, reps: 8, type: 'drop', failure: true, rpe: 10 },
+			{ key: 'lz', set_no: 1, kg: 35, reps: 13 }
+		]
+	});
+	await flush();
+	assert.deepEqual(db.set_logs.map((s) => [s.set_no, s.type, s.failure, s.rpe]), [[1, 'warmup', false, 0], [2, '', false, 8], [3, 'drop', true, 10], [1, '', false, 0]]);
+});
+
+test('newClientId: Startzeit als Ziffern plus Zufall', async () => {
+	const { newClientId } = await import('../../src/lib/outbox.js');
+	const a = newClientId('2026-11-27T18:05:09.123Z');
+	assert.match(a, /^20261127180509-[0-9a-z]{1,4}$/);
+	assert.notEqual(a, newClientId('2026-11-27T18:05:09.123Z'));
+});

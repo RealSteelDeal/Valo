@@ -10,6 +10,15 @@ const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth
 // templates.blocks ist in PocketBase ein Pflicht-JSON-Feld: [] oder null gilt als leer.
 const blankBlocks = (c, body) => c === 'templates' && 'blocks' in body && (!Array.isArray(body.blocks) || !body.blocks.length);
 const BLANK_BLOCKS = { message: 'Failed to create record.', data: { blocks: { code: 'validation_required', message: 'Cannot be blank.' } } };
+// set_logs: Satztyp (Select, leer erlaubt), Versagen (Bool) und rpe (0–10) prüfen wie PocketBase; fehlende Felder sind erlaubt.
+function badSetLog(c, body) {
+	if (c !== 'set_logs') return null;
+	const err = {};
+	if ('type' in body && !['', 'warmup', 'drop'].includes(body.type)) err.type = { code: 'validation_invalid_value', message: 'Invalid value.' };
+	if ('failure' in body && typeof body.failure !== 'boolean') err.failure = { code: 'validation_invalid_bool', message: 'Must be a bool.' };
+	if ('rpe' in body && !(typeof body.rpe === 'number' && body.rpe >= 0 && body.rpe <= 10)) err.rpe = { code: 'validation_invalid_number', message: 'Must be between 0 and 10.' };
+	return Object.keys(err).length ? { message: 'Failed to save record.', data: err } : null;
+}
 
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
@@ -33,6 +42,11 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			const raw = req.postData() || '';
 			const json = /name="@jsonPayload"\r\n\r\n([\s\S]*?)\r\n--/.exec(raw)?.[1] || '{}';
 			db.batches.push(JSON.parse(json).requests);
+			for (const r of JSON.parse(json).requests) {
+				const col = /collections\/([a-z_]+)\/records/.exec(r.url)?.[1];
+				const bad = r.method !== 'DELETE' && badSetLog(col, r.body || {});
+				if (bad) return route.fulfill({ status: 400, json: { message: 'Batch transaction failed.', data: { requests: { 0: { code: 'batch_request_failed', message: bad.message, response: bad } } } } });
+			}
 			const out = [];
 			for (const r of JSON.parse(json).requests) {
 				const [, col, id] = /collections\/([a-z_]+)\/records(?:\/([^/?]+))?/.exec(r.url);
@@ -60,6 +74,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 				if (req.method() === 'PATCH' && JSON.parse(req.postData()).format !== 2) return route.fulfill({ status: 400, json: { message: 'Failed to update record.', data: {} } });
 			}
 			if (req.method() === 'PATCH' && blankBlocks(c, JSON.parse(req.postData()))) return route.fulfill({ status: 400, json: BLANK_BLOCKS });
+			if (req.method() === 'PATCH' && badSetLog(c, JSON.parse(req.postData()))) return route.fulfill({ status: 400, json: badSetLog(c, JSON.parse(req.postData())) });
 			if (req.method() === 'PATCH') {
 				if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
 				Object.assign(db[c][i], JSON.parse(req.postData()), c === 'templates' ? { updated: pbNow() } : {});
@@ -79,6 +94,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
 			const body = JSON.parse(req.postData());
 			if (blankBlocks(c, body)) return route.fulfill({ status: 400, json: BLANK_BLOCKS });
+			if (badSetLog(c, body)) return route.fulfill({ status: 400, json: badSetLog(c, body) });
 			if ((c === 'templates' || c === 'exercises') && body.key && [...seed[c], ...db[c]].some((x) => x.key === body.key)) {
 				return route.fulfill({ status: 400, json: { message: 'Failed to create record.', data: { key: { code: 'validation_not_unique', message: 'Value must be unique.' } } } });
 			}
@@ -110,6 +126,27 @@ export function presetRoutines({ phase = 'a', notify } = {}) {
 	const u = out.users[0];
 	const plan = (u.notify?.plan || []).map((e) => (e && ids[e.routine] ? { ...e, routine: ids[e.routine] } : e));
 	return { templates, user: { ...u, notify: { ...u.notify, plan } } };
+}
+
+/**
+ * Server-Einheiten zum Vorbelegen (`preset`): presetSessions([{ started, kind, title, sets: [{ key, kg, reps,
+ * seconds?, type?, rpe?, failure? }], cardio?: [{ phase, role, device, minutes }] }]) → { sessions, set_logs,
+ * cardio_logs }. Übungs-IDs aus den Startdaten, set_no fortlaufend je Übung und Einheit.
+ */
+export function presetSessions(list) {
+	const exId = Object.fromEntries(loadSeed().exercises.map((e) => [e.key, e.id]));
+	const out = { sessions: [], set_logs: [], cardio_logs: [] };
+	list.forEach(({ sets = [], cardio = [], ...s }, i) => {
+		const id = `ps${i}`;
+		out.sessions.push({ id, user: user.id, template: '', title: '', kind: 'kraft', phase: '', duration_min: 60, shoulder: 0, rpe: 0, sets_planned: 0, volume_kg: 0, note: '', prep_done: [], client_id: `preset-${i}`, hr_avg: 0, hr_max: 0, ...s });
+		const n = {};
+		sets.forEach(({ key, ...x }, j) => {
+			n[key] = (n[key] || 0) + 1;
+			out.set_logs.push({ id: `psl${i}_${j}`, session: id, exercise: exId[key], set_no: n[key], kg: 0, reps: 0, seconds: 0, rpe: 0, type: '', failure: false, created: s.started, ...x });
+		});
+		cardio.forEach((c, j) => out.cardio_logs.push({ id: `psc${i}_${j}`, session: id, phase: 'ausdauer', role: 'main', device: '', minutes: 0, speed_kmh: 0, incline_pct: 0, watts: 0, avg_hr: 0, ...c }));
+	});
+	return out;
 }
 
 export async function login(page) {

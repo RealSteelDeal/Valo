@@ -1,9 +1,9 @@
 // Lokale Daten (localStorage „tl-*“) gehören einem Konto. Meldet sich ein anderes Konto an, wird
 // alles Kontobezogene gelöscht, sonst sähe es fremde Daten und lüde fremde Einheiten hoch.
-// Gerätebezogene Einstellungen (gekoppelter Pulsgurt, Health- und Mitteilungs-Schalter) bleiben.
+// Gerätebezogene Einstellungen (gekoppelter Pulsgurt, Health-, Mitteilungs- und Ton-Schalter) bleiben.
 
 const OWNER = 'tl-owner';
-const DEVICE_KEYS = new Set([OWNER, 'tl-hr-device', 'tl-health', 'tl-local-notify']);
+const DEVICE_KEYS = new Set([OWNER, 'tl-hr-device', 'tl-health', 'tl-local-notify', 'tl-sound', 'tl-sound-warn']);
 
 function storage() {
 	try { return globalThis.localStorage ?? null; } catch { return null; }

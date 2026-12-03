@@ -192,3 +192,112 @@ test('Plan-Kopie der Einheit: aus der Routine bzw. aus Vorlage und Phase eines �
 	assert.equal(old.blocks.find((b) => b.id === 'kraft').items[0].id, 'kraft-bp-0');
 	assert.equal(legacySessionPlan({ tplKey: 'weg' }, { templates, exercises }), null);
 });
+
+// ---------- Paket 2: Rückstufung, Aufwärmsätze, Vorwerte nur aus Arbeits- und Drop-Sätzen ----------
+
+const { regressionHint, loadHint, progressionHint: progHint, warmupSets, loadLastValues, rememberLastValues, cachedLastValues } = await import('../../src/lib/data.js');
+const { snapDown } = await import('../../src/lib/plates.js');
+const { pb } = await import('../../src/lib/pb.js');
+const reps = (kg, ...r) => r.map((n) => ({ kg, reps: n }));
+
+test('Rückstufung: zweimal in Folge meist unter der Untergrenze → −2,5 kg vom schwersten der neuesten', () => {
+	const sessions = [[...reps(60, 9, 10), { kg: 62.5, reps: 12 }], reps(60, 9, 10, 12)];
+	assert.deepEqual(regressionHint(sessions, '12–15'), { type: 'down', from: 62.5, kg: 60, reps: 12, bottom: 12, assisted: false });
+	assert.equal(regressionHint([reps(60, 12, 11, 12), reps(60, 9, 10, 12)], '12–15'), null); // nur 1/3 darunter
+	assert.equal(regressionHint([reps(60, 9, 10)], '12–15'), null); // nur eine Einheit
+	assert.equal(regressionHint([reps(60, 9, 10), reps(60, 9)], '15').bottom, 15); // ohne Spanne: Untergrenze = Wert
+	assert.equal(regressionHint([reps(60, 9, 10), reps(60, 9)], ''), null);
+});
+
+test('Rückstufung: Gegengewicht +2,5 vom geringsten; Eigengewicht und Zeit ohne Hinweis; nie ≤ 0 kg', () => {
+	assert.deepEqual(regressionHint([[...reps(30, 5, 6), { kg: 32.5, reps: 6 }], reps(30, 4, 5)], '8–10', { tracking: 'assisted' }), { type: 'down', from: 30, kg: 32.5, reps: 8, bottom: 8, assisted: true });
+	assert.equal(regressionHint([reps(0, 5, 6), reps(0, 4, 5)], '12–15', { tracking: 'bodyweight' }), null);
+	assert.equal(regressionHint([[{ kg: 0, seconds: 20 }], [{ kg: 0, seconds: 20 }]], '30–45', { tracking: 'time' }), null);
+	assert.equal(regressionHint([reps(2.5, 5, 6), reps(2.5, 4, 5)], '12–15'), null);
+	assert.equal(regressionHint([reps(0, 5, 6), reps(0, 4, 5)], '12–15'), null); // ohne Gewicht nichts zu übernehmen
+});
+
+test('Rückstufung: Aufwärm- und Drop-Sätze zählen nicht', () => {
+	const warm = { kg: 30, reps: 10, type: 'warmup' };
+	const drop = { kg: 45, reps: 6, type: 'drop' };
+	assert.equal(regressionHint([[warm, ...reps(60, 12, 12, 11)], [warm, ...reps(60, 12, 13)]], '12–15'), null);
+	assert.equal(regressionHint([[...reps(60, 12, 12), drop, drop, drop], reps(60, 12, 12)], '12–15'), null);
+	assert.equal(regressionHint([[warm], [warm]], '12–15'), null);
+});
+
+test('loadHint: Steigerung geht vor, sonst Rückstufung', () => {
+	const down = [reps(60, 9, 10), reps(60, 9, 10)];
+	assert.equal(loadHint(reps(60, 15, 15), down, '12–15').kg, 62.5);
+	assert.equal(loadHint(reps(60, 9, 10), down, '12–15').type, 'down');
+	assert.equal(loadHint(reps(60, 12, 13), [reps(60, 12, 13)], '12–15'), null);
+});
+
+test('Steigerungsvorschlag ignoriert Aufwärm- und Drop-Sätze', () => {
+	assert.equal(progHint([...reps(60, 15, 15), { kg: 45, reps: 8, type: 'drop' }, { kg: 30, reps: 10, type: 'warmup' }], '12–15').kg, 62.5);
+	assert.equal(progHint([{ kg: 45, reps: 8, type: 'drop' }], '12–15'), null);
+});
+
+test('Eigenschaft: Steigerung und Rückstufung treffen für dieselbe Einheit nie beide zu', () => {
+	let seed = 7;
+	const rnd = (n) => (seed = (seed * 16807) % 2147483647) % n;
+	for (let k = 0; k < 2000; k++) {
+		const list = () => Array.from({ length: 1 + rnd(4) }, () => ({ kg: 2.5 * (1 + rnd(40)), reps: 6 + rnd(12), ...(rnd(5) === 0 ? { type: rnd(2) ? 'drop' : 'warmup' } : {}) }));
+		const x = list();
+		const y = list();
+		for (const tracking of ['', 'assisted']) assert.ok(!(progHint(x, '10–14', { tracking }) && regressionHint([x, y], '10–14', { tracking })), JSON.stringify({ x, y, tracking }));
+	}
+});
+
+test('Aufwärmsätze: ab 40 kg 50 % × 10 und 75 % × 5, ab 20 kg nur 50 %, auf 2,5 kg gerundet', () => {
+	assert.deepEqual(warmupSets(60), [{ kg: 30, reps: 10 }, { kg: 45, reps: 5 }]);
+	assert.deepEqual(warmupSets(30), [{ kg: 15, reps: 10 }]);
+	assert.deepEqual(warmupSets(15), []);
+	assert.deepEqual(warmupSets(42), [{ kg: 20, reps: 10 }, { kg: 32.5, reps: 5 }]);
+	assert.deepEqual(warmupSets(''), []);
+});
+
+test('Aufwärmsätze mit Scheiben: nächstes erreichbares Gewicht darunter, mindestens das Leergewicht', () => {
+	const bar = { base: 20, sides: 2 };
+	const snap = (kg) => snapDown(kg, bar);
+	assert.deepEqual(warmupSets(30, snap), [{ kg: 20, reps: 10 }]);
+	assert.deepEqual(warmupSets(20, snap), []);
+	assert.deepEqual(warmupSets(62.5, (kg) => snapDown(kg, bar, [20, 10, 5])), [{ kg: 30, reps: 10 }, { kg: 40, reps: 5 }]);
+});
+
+test('Vorwerte vom Server: Aufwärmsätze zählen nicht, eine Einheit nur mit Aufwärmen ist nicht „letztes Mal“', async () => {
+	localStorage.clear();
+	const ex = (key) => ({ key });
+	const items = [
+		{ session: 's2', set_no: 1, kg: 20, reps: 10, type: 'warmup', expand: { exercise: ex('bp') } },
+		{ session: 's2', set_no: 1, kg: 35, reps: 12, rpe: 8, expand: { exercise: ex('lz') } },
+		{ session: 's1', set_no: 2, kg: 60, reps: 12, failure: true, rpe: 10, expand: { exercise: ex('bp') } },
+		{ session: 's1', set_no: 3, kg: 45, reps: 8, type: 'drop', expand: { exercise: ex('bp') } },
+		{ session: 's1', set_no: 1, kg: 30, reps: 10, type: 'warmup', expand: { exercise: ex('bp') } }
+	];
+	const orig = pb.collection;
+	pb.collection = () => ({ getList: async () => ({ items }) });
+	try {
+		const last = await loadLastValues();
+		assert.deepEqual(last.bp, [
+			{ set_no: 2, kg: 60, reps: 12, seconds: 0, type: '', rpe: 10, failure: true },
+			{ set_no: 3, kg: 45, reps: 8, seconds: 0, type: 'drop', rpe: 0, failure: false }
+		]);
+		assert.deepEqual(last.lz, [{ set_no: 1, kg: 35, reps: 12, seconds: 0, type: '', rpe: 8, failure: false }]);
+		assert.deepEqual(cachedLastValues(), last);
+	} finally {
+		pb.collection = orig;
+	}
+});
+
+test('Nach dem Speichern als Vorwerte: ohne Aufwärmsätze, mit Satzart und Reserve', () => {
+	localStorage.clear();
+	rememberLastValues([
+		{ key: 'bp', set_no: 1, kg: 30, reps: 10, type: 'warmup' },
+		{ key: 'bp', set_no: 2, kg: 60, reps: 12, rpe: 8 },
+		{ key: 'bp', set_no: 3, kg: 45, reps: 8, type: 'drop' },
+		{ key: 'hy', set_no: 1, kg: 20, reps: 10, type: 'warmup' }
+	]);
+	const last = cachedLastValues();
+	assert.deepEqual(last.bp.map((x) => [x.set_no, x.type, x.rpe]), [[2, '', 8], [3, 'drop', 0]]);
+	assert.equal(last.hy, undefined);
+});

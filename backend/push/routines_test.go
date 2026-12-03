@@ -28,10 +28,10 @@ func TestMigrationSchema(t *testing.T) {
 	}
 	has("templates", "format", "archived", "legacy")
 	has("exercises", "muscles", "tracking", "archived")
-	has("set_logs", "seconds")
+	has("set_logs", "seconds", "type", "failure")
 	has("cardio_logs", "role")
 	has("sessions", "title")
-	has("users", "goal_log", "phase_log")
+	has("users", "goal_log", "phase_log", "plates")
 
 	values := func(col, field string) []string {
 		c, _ := testApp.FindCollectionByNameOrId(col)
@@ -42,6 +42,9 @@ func TestMigrationSchema(t *testing.T) {
 	}
 	if v := values("cardio_logs", "role"); !reflect.DeepEqual(v, []string{"warm", "main", "cool"}) {
 		t.Fatalf("cardio_logs.role: %v", v)
+	}
+	if v := values("set_logs", "type"); !reflect.DeepEqual(v, []string{"warmup", "drop"}) {
+		t.Fatalf("set_logs.type: %v", v)
 	}
 	if v := values("exercises", "kind"); !slices.Contains(v, "dehnen") || len(v) != 4 {
 		t.Fatalf("exercises.kind: %v", v)
@@ -68,6 +71,28 @@ func TestMigrationSchema(t *testing.T) {
 	tpls, _ := testApp.FindRecordsByFilter("templates", "user = ''", "sort", 0, 0)
 	if len(tpls) != 2 || tpls[0].GetInt("format") != 0 || tpls[1].GetInt("format") != 0 {
 		t.Fatal("globale Vorlagen bleiben im Format 1")
+	}
+}
+
+// Satztypen sind optional (alte Clients schicken sie nicht), unbekannte Werte lehnt PocketBase ab.
+func TestSetLogTypes(t *testing.T) {
+	setup(t, time.Now())
+	me := newUser(t, nil)
+	ex, err := testApp.FindFirstRecordByData("exercises", "key", "bp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := save(t, "sessions", map[string]any{"user": me.Id, "kind": "kraft", "started": time.Now()})
+	old := save(t, "set_logs", map[string]any{"session": s.Id, "exercise": ex.Id, "set_no": 1, "kg": 60, "reps": 12})
+	if old.GetString("type") != "" || old.GetBool("failure") {
+		t.Fatal("ohne Angabe: Arbeitssatz ohne Versagen")
+	}
+	save(t, "set_logs", map[string]any{"session": s.Id, "exercise": ex.Id, "set_no": 2, "kg": 45, "reps": 8, "type": "drop", "failure": true, "rpe": 10})
+	c, _ := testApp.FindCollectionByNameOrId("set_logs")
+	bad := core.NewRecord(c)
+	bad.Load(map[string]any{"session": s.Id, "exercise": ex.Id, "set_no": 3, "kg": 20, "reps": 10, "type": "cooldown"})
+	if testApp.Save(bad) == nil {
+		t.Fatal("unbekannter Satztyp muss abgelehnt werden")
 	}
 }
 

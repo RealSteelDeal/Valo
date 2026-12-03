@@ -18,3 +18,10 @@ export function recordText(r) {
 	if (r.seconds) return `${r.seconds} s${plus}`;
 	return r.kg ? `${kg(r.kg)} × ${r.reps}` : `${r.reps} Wdh`;
 }
+
+/** Kurztext des Werts: „62,5 kg × 12“, „16 Wdh“, „50 s mit 5 kg“. */
+export function recordValue(r) {
+	const kg = (v) => `${String(v).replace('.', ',')} kg`;
+	if (r.type === 'time' || (r.seconds && !r.reps)) return `${r.seconds} s${r.kg ? ` mit ${kg(r.kg)}` : ''}`;
+	return r.kg ? `${kg(r.kg)} × ${r.reps}` : `${r.reps} Wdh`;
+}

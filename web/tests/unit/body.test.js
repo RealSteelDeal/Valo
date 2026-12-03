@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, mergeLog } from '../../src/lib/body.js';
 import { readProfile, profileField } from '../../src/lib/profile.js';
-import { exNotes, noteFor, setNote, exerciseHistory } from '../../src/lib/exNotes.js';
+import { exNotes, noteFor, setNote, exerciseHistory, historyLine } from '../../src/lib/exNotes.js';
 
 beforeEach(() => {
 	localStorage.clear();
@@ -59,6 +59,19 @@ test('Übungsverlauf: neueste zuerst, nur die Übung, Sätze sortiert', () => {
 	assert.equal(h.length, 2);
 	assert.equal(h[0].pending, true);
 	assert.deepEqual(h[1].sets, [{ kg: 60, reps: 15 }, { kg: 60, reps: 14 }]);
+});
+
+test('Übungsverlauf mit Satzart und Reserve: Zeile mit RIR, Drops und Anzahl der Aufwärmsätze', () => {
+	const [h] = exerciseHistory([{ started: '2026-11-20T16:00:00Z', pending: false, sets: [
+		{ key: 'bp', set_no: 3, kg: 60, reps: 12, type: '', rpe: 10, failure: true },
+		{ key: 'bp', set_no: 4, kg: 45, reps: 8, type: 'drop', rpe: 0, failure: false },
+		{ key: 'bp', set_no: 2, kg: 60, reps: 14, type: '', rpe: 8, failure: false },
+		{ key: 'bp', set_no: 1, kg: 30, reps: 10, type: 'warmup', rpe: 0, failure: false }
+	] }], 'bp');
+	assert.deepEqual(h.sets, [{ kg: 30, reps: 10, type: 'warmup' }, { kg: 60, reps: 14, rpe: 8 }, { kg: 60, reps: 12, rpe: 10, failure: true }, { kg: 45, reps: 8, type: 'drop' }]);
+	assert.equal(historyLine(h.sets), '60 kg × 14 (RIR 2) · 60 kg × 12 (Versagen) · + Drop 45 × 8 · 1 Aufwärmsatz');
+	assert.equal(historyLine([{ kg: 60, reps: 12 }, { kg: 20, reps: 10, type: 'warmup' }, { kg: 30, reps: 10, type: 'warmup' }]), '60 kg × 12 · 2 Aufwärmsätze');
+	assert.equal(historyLine([{ kg: 0, reps: 0, seconds: 45 }], 'time'), '45 s');
 });
 
 test('Während des Hochladens geändert: die neue Fassung geht gleich hinterher', async () => {

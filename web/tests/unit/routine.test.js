@@ -6,7 +6,7 @@ import { resolveRoutine } from '../../src/lib/data.js';
 import { resolveTemplate as legacyResolve } from '../helpers/legacyResolve.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
-	fromLegacy, toForm, fromForm, validateRoutine, estimateMinutes, zone2Minutes, deriveKind, routineStats, assignBlockIds,
+	fromLegacy, toForm, fromForm, validateRoutine, estimateMinutes, blockSeconds, zone2Minutes, deriveKind, routineStats, assignBlockIds,
 	normalizeGroups, linkNext, unlink, linked, moveItem, moveBlock, dissolvedGroups, newBlock, newItem, starterOptions, starterRoutine,
 	saveRoutine, createRoutine, copyRoutine, archiveRoutine, restoreRoutine, saveRoutineOrder, ensureRoutines,
 	readDraft, writeDraft, clearDraft, hasDraft, draftConflict, emptyForm
@@ -127,6 +127,11 @@ test('Kennzahlen: geschätzte Minuten, Zone 2, Zählt als', () => {
 	assert.equal(estimateMinutes({ type: 'stretch', items: [{ sets: 2, hold: 60, side: true }, { sets: 1, hold: 60 }] }), 5);
 	assert.equal(estimateMinutes({ type: 'check', items: [{}, {}, {}] }), 2);
 	assert.equal(estimateMinutes({ type: 'sets', items: [] }), 1);
+	// Sekunden ungerundet (Zeitbudget): Supersatz 2 × 2 × 45 s + 2 Runden × 75 s, Einzelübung 3 × (45 + 60) s
+	assert.equal(blockSeconds({ type: 'sets', items: [{ group: 'A', sets: 2 }, { group: 'A', sets: 2, rest: 75 }, { group: '', sets: 3, rest: 60 }] }), 180 + 150 + 315);
+	assert.equal(blockSeconds({ type: 'check', items: [{}, {}, {}] }), 120);
+	assert.equal(blockSeconds({ type: 'cardio', items: [{ seconds: 610 }] }), 610);
+	assert.equal(blockSeconds({ type: 'sets', items: [] }), 0);
 	assert.equal(zone2Minutes(data), 25);
 	assert.equal(zone2Minutes({ blocks: [...data.blocks, { type: 'cardio', optional: true, cardio: { zone2: true }, items: [{ seconds: 600 }] }] }), 35);
 	assert.deepEqual(routineStats(data), { minutes: 49, sets: 9, blocks: 5 });

@@ -17,6 +17,9 @@ const writeOutbox = (items) => {
 };
 export const onOutbox = (f) => { listeners.add(f); return () => listeners.delete(f); };
 
+/** client_id einer Einheit: Startzeit (Ziffern) + Zufall, eindeutig je Einheit und Gerät. */
+export const newClientId = (startedIso) => String(startedIso).replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
+
 export function enqueue(entry) {
 	const items = readOutbox();
 	items.push({ ...entry, sessionId: null, doneSets: 0, doneCardio: 0, error: '' });
@@ -82,7 +85,8 @@ async function doFlush() {
 			}
 			while (it.doneSets < it.sets.length) {
 				const s = it.sets[it.doneSets];
-				if (exId[s.key]) await pb.collection('set_logs').create({ session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0 });
+				// Einträge älterer Stände ohne Satztyp/Reserve: Arbeitssatz ohne Angabe.
+				if (exId[s.key]) await pb.collection('set_logs').create({ session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure });
 				it.doneSets++;
 				save();
 			}

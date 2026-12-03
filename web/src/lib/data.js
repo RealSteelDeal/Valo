@@ -1,5 +1,6 @@
 import { pb } from './pb.js';
 import { trackingOf } from './exercises.js';
+import { isWork, isWarmup, normalizeSet } from './sets.js';
 
 const CAT_KEY = 'tl-catalog';
 const LAST_KEY = 'tl-last';
@@ -205,7 +206,8 @@ export const PROGRESSION_STEP_SECONDS = 5;
  */
 export function progressionHint(lastSets, reps, { step = PROGRESSION_STEP_KG, assisted = false, tracking = '' } = {}) {
 	const top = defaultReps(reps);
-	if (!top || !lastSets?.length) return null;
+	lastSets = (lastSets || []).filter(isWork); // Aufwärm- und Drop-Sätze zählen nicht
+	if (!top || !lastSets.length) return null;
 	if (tracking === 'bodyweight') {
 		if (!lastSets.every((x) => Number(x.reps) >= top)) return null;
 		return { type: 'reps', top, reps: top + PROGRESSION_STEP_REPS };
@@ -224,7 +226,62 @@ export function progressionHint(lastSets, reps, { step = PROGRESSION_STEP_KG, as
 	return { from, kg, reps: minReps(reps) || top, top, assisted };
 }
 
-/** Sätze der letzten Einheit pro Übung (für Vorwerte). */
+export const REGRESSION_STEP_KG = 2.5;
+
+/**
+ * Rückstufung (nur Gewicht × Wdh und Gegengewicht): In den letzten zwei Einheiten der Übung hat jeweils
+ * die Mehrheit der Arbeitssätze die untere Wdh-Grenze verfehlt (ein letzter Satz knapp darunter ist
+ * normale Ermüdung). Dann das schwerste Gewicht der neuesten Einheit − 2,5 kg, bei Gegengewicht das
+ * geringste + 2,5 kg (mehr Unterstützung). Eigengewicht und Zeit: kein Hinweis (nichts zu übernehmen).
+ * sessions = Arbeitssätze der letzten Einheiten, neueste zuerst ([[…], […]]).
+ * Liefert { type: 'down', from, kg, reps: bottom, bottom, assisted } oder null.
+ */
+export function regressionHint(sessions, reps, { tracking = '', step = REGRESSION_STEP_KG } = {}) {
+	if (tracking === 'bodyweight' || tracking === 'time') return null;
+	const assisted = tracking === 'assisted';
+	const bottom = minReps(reps);
+	const recent = (sessions || []).slice(0, 2).map((l) => (l || []).filter(isWork));
+	if (!bottom || recent.length < 2 || recent.some((l) => !l.length)) return null;
+	const missed = (l) => 2 * l.filter((x) => Number(x.reps) < bottom).length > l.length;
+	if (!recent.every(missed)) return null;
+	if (!recent.flat().every((x) => Number(x.kg) > 0)) return null;
+	const kgs = recent[0].map((x) => Number(x.kg));
+	const from = assisted ? Math.min(...kgs) : Math.max(...kgs);
+	const kg = Math.round((from + (assisted ? step : -step)) * 100) / 100;
+	if (kg <= 0) return null;
+	return { type: 'down', from, kg, reps: bottom, bottom, assisted };
+}
+
+/** Ein Hinweis je Karte: erst Steigerung (tl-last), sonst Rückstufung (Verlauf). */
+export function loadHint(lastSets, recentSessions, reps, opts = {}) {
+	return progressionHint(lastSets, reps, opts) || regressionHint(recentSessions, reps, opts);
+}
+
+const roundTo = (v, step) => Math.round(v / step) * step;
+
+/**
+ * Aufwärmsätze vor dem ersten Arbeitssatz (nur Gewicht × Wdh, ab 20 kg): ab 40 kg 50 % × 10 und
+ * 75 % × 5, darunter nur 50 % × 10. Auf 2,5 kg gerundet (mind. 2,5); mit `snap` (Scheiben-Übung) das
+ * nächste erreichbare Gewicht darunter. Werte ≥ Arbeitsgewicht und doppelte fallen weg.
+ * Allgemeines Trainingswissen, nicht fachlich geprüft.
+ */
+export function warmupSets(workKg, snap = null) {
+	const work = Number(workKg);
+	if (!(work >= 20)) return [];
+	const plan = work >= 40 ? [[0.5, 10], [0.75, 5]] : [[0.5, 10]];
+	const out = [];
+	for (const [pct, reps] of plan) {
+		const raw = work * pct;
+		const kg = Math.round((snap ? snap(raw) : Math.max(2.5, roundTo(raw, 2.5))) * 100) / 100;
+		if (kg >= work || out.some((x) => x.kg === kg)) continue;
+		out.push({ kg, reps });
+	}
+	return out;
+}
+
+const lastRow = (l) => normalizeSet({ set_no: l.set_no, kg: l.kg, reps: l.reps, seconds: Number(l.seconds) || 0, type: l.type, rpe: l.rpe, failure: l.failure });
+
+/** Sätze der letzten Einheit pro Übung (für Vorwerte), ohne Aufwärmsätze. */
 export async function loadLastValues() {
 	try {
 		// Nach Datum der Einheit, nicht nach Anlage: Ein nachträglich ergänzter Satz einer alten Einheit darf nicht als „letztes Mal“ gelten.
@@ -233,10 +290,12 @@ export async function loadLastValues() {
 		const sessionOf = {};
 		for (const l of logs.items) {
 			const key = l.expand?.exercise?.key;
-			if (!key) continue;
+			// Aufwärmsätze vor der Wahl der Einheit überspringen: nur Aufwärmen gilt nicht als „letztes Mal“.
+			if (!key || isWarmup(l)) continue;
 			if (!sessionOf[key]) sessionOf[key] = l.session;
 			if (sessionOf[key] !== l.session) continue;
-			(last[key] ||= []).push({ set_no: l.set_no, kg: l.kg, reps: l.reps, seconds: Number(l.seconds) || 0 });
+			if (!last[key]) last[key] = [];
+			last[key].push(lastRow(l));
 		}
 		for (const k in last) last[k].sort((a, b) => a.set_no - b.set_no);
 		write(LAST_KEY, last);
@@ -248,10 +307,14 @@ export async function loadLastValues() {
 
 export const cachedLastValues = () => read(LAST_KEY, {});
 
-/** Nach dem Speichern sofort als Vorwerte übernehmen, auch offline. */
+/** Nach dem Speichern sofort als Vorwerte übernehmen, auch offline (ohne Aufwärmsätze). */
 export function rememberLastValues(sets) {
 	const last = cachedLastValues();
 	const byKey = {};
-	for (const s of sets) (byKey[s.key] ||= []).push({ set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0 });
+	for (const s of sets) {
+		if (isWarmup(s)) continue;
+		if (!byKey[s.key]) byKey[s.key] = [];
+		byKey[s.key].push(lastRow(s));
+	}
 	write(LAST_KEY, { ...last, ...byKey });
 }

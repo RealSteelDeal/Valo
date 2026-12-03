@@ -42,7 +42,7 @@ const entries = buildEntries(data, outbox, catalog);
 test('Outbox-Einträge fließen ein und ersetzen unvollständige Server-Einheiten', () => {
 	assert.deepEqual(entries.map((e) => [e.id, e.pending]), [['s1', false], ['s2', false], ['c3', true], ['c4', true]]);
 	assert.equal(entries[2].shoulder, 4);
-	assert.deepEqual(entries[2].sets, [{ key: 'bp', set_no: 1, kg: 67.5, reps: 14, seconds: 0 }]);
+	assert.deepEqual(entries[2].sets, [{ key: 'bp', set_no: 1, kg: 67.5, reps: 14, seconds: 0, type: '', failure: false, rpe: 0 }]);
 	assert.equal(entries[0].name, 'Ganzkörper · Krafttag');
 	assert.equal(entries[3].name, 'Mittwoch · Ausdauer');
 	assert.deepEqual(entries[0].sets.map((s) => s.set_no), [1, 2]);
@@ -71,7 +71,7 @@ test('Name: Titel der Einheit vor dem heutigen Vorlagennamen, Cardio mit Rolle',
 	];
 	const e = buildEntries(d, ob, cat);
 	assert.deepEqual(e.map((x) => x.name), ['Kraft A (damals)', 'Kraft A', 'Ausdauertag', 'Titel', 'Kraft A', 'Ganzkörper · Krafttag']);
-	assert.deepEqual(e[0].sets, [{ key: 'plk', set_no: 1, kg: 0, reps: 0, seconds: 45 }]);
+	assert.deepEqual(e[0].sets, [{ key: 'plk', set_no: 1, kg: 0, reps: 0, seconds: 45, type: '', failure: false, rpe: 0 }]);
 	assert.deepEqual(e[0].cardio.map((c) => c.role), ['cool']);
 	assert.deepEqual(e[1].cardio.map((c) => c.role), ['warm', 'main']); // Altzeilen: aus der Phase
 	assert.deepEqual(e[3].cardio.map((c) => [c.role, c.phase]), [['main', 'aufwaermen']]);
@@ -140,25 +140,25 @@ test('CSV: Langformat, Semikolon, Dezimalkomma, Escaping', () => {
 	const e = [...entries.slice(1, 3), { ...entries[3], name: 'Mittwoch; "lang"' }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
 	assert.equal(lines[0], CSV_HEADER.join(';'));
-	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;;');
-	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Zone 2;Rad;;;;25;1;;;;;;;;;');
-	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;;');
-	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;;');
-	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;;;;');
+	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;;;Arbeitssatz;;');
+	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Zone 2;Rad;;;;25;1;;;;;;;;;;;;');
+	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;;;Arbeitssatz;;');
+	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;;;;;');
+	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;;;;;;;');
 	assert.equal(lines.length, 10); // Kopf + 8 Zeilen + abschließendes CRLF
 });
 
 test('CSV: Aktivität als Name, Intensität und Puls in eigenen Spalten', () => {
 	const e = [{ started: '2026-11-25T08:00:00Z', name: 'Mittwoch · Ausdauer', phase: '', shoulder: 0, pending: false, sets: [],
 		cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 122 }] }];
-	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Zone 2;Laufband gehen;;;;45;0;;5,5;8;;122;;;;');
+	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Zone 2;Laufband gehen;;;;45;0;;5,5;8;;122;;;;;;;');
 	e[0].hrAvg = 131;
 	e[0].hrMax = 168;
-	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168;'));
+	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168;;;;'));
 });
 
 test('CSV: Sekunden bei Halteübungen, Cardio-Art aus Rolle und Zone 2', () => {
-	assert.equal(CSV_HEADER.at(-1), 'Sekunden');
+	assert.deepEqual(CSV_HEADER.slice(-4), ['Sekunden', 'Satzart', 'RIR', 'Versagen']);
 	assert.deepEqual(
 		[{ role: 'warm', phase: 'aufwaermen' }, { role: 'main', phase: 'ausdauer' }, { role: 'main', phase: 'aufwaermen' }, { role: 'cool', phase: 'aufwaermen' }, { phase: 'aufwaermen' }, { phase: 'ausdauer' }].map(cardioType),
 		['Aufwärmen', 'Zone 2', 'Cardio', 'Cool-down', 'Aufwärmen', 'Zone 2']
@@ -166,8 +166,8 @@ test('CSV: Sekunden bei Halteübungen, Cardio-Art aus Rolle und Zone 2', () => {
 	const e = [{ started: '2026-12-01T17:00:00Z', name: 'Kraft A', phase: '', shoulder: 0, pending: false,
 		sets: [{ key: 'plk', set_no: 1, kg: 0, reps: 0, seconds: 45 }], cardio: [{ phase: 'aufwaermen', role: 'cool', device: '', minutes: 5 }] }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
-	assert.equal(lines[1], '01.12.2026;Kraft A;;Satz;Unterarmstütz (Plank);1;0;0;;0;;;;;;;;;45');
-	assert.equal(lines[2], '01.12.2026;Kraft A;;Cool-down;;;;;5;0;;;;;;;;;');
+	assert.equal(lines[1], '01.12.2026;Kraft A;;Satz;Unterarmstütz (Plank);1;0;0;;0;;;;;;;;;45;Arbeitssatz;;');
+	assert.equal(lines[2], '01.12.2026;Kraft A;;Cool-down;;;;;5;0;;;;;;;;;;;;');
 });
 
 test('Auswertungs-Cache gehört zum Konto, das ihn geladen hat', async () => {
@@ -185,4 +185,43 @@ test('Auswertungs-Cache gehört zum Konto, das ihn geladen hat', async () => {
 	pb.authStore.clear();
 	assert.deepEqual(cachedStatsData().sessions, []);
 	localStorage.clear();
+});
+
+test('Satzarten: Verlauf ohne Aufwärmsätze, Volumen mit Drop; nur Aufwärmen erscheint nicht', () => {
+	const e = [
+		{ started: '2026-11-20T17:00:00Z', pending: false, sets: [
+			{ key: 'bp', kg: 30, reps: 10, type: 'warmup' },
+			{ key: 'bp', kg: 60, reps: 14 },
+			{ key: 'bp', kg: 60, reps: 12 },
+			{ key: 'bp', kg: 45, reps: 8, type: 'drop' }
+		] },
+		{ started: '2026-11-22T17:00:00Z', pending: false, sets: [{ key: 'bp', kg: 30, reps: 10, type: 'warmup' }] }
+	];
+	assert.deepEqual(exerciseSeries(e, 'bp').map(({ kg, reps, maxReps, volume, sets }) => ({ kg, reps, maxReps, volume, sets })), [
+		{ kg: 60, reps: 13, maxReps: 14, volume: 60 * 14 + 60 * 12 + 45 * 8, sets: 2 }
+	]);
+});
+
+test('Satzarten vom Server und aus der Outbox: Felder je Satz, Altdaten als Arbeitssatz', () => {
+	const data = { sessions: [{ id: 'a', kind: 'kraft', started: '2026-11-20T17:00:00Z' }], sets: [
+		{ session: 'a', exercise: catalog.exercises.find((x) => x.key === 'bp').id, set_no: 1, kg: 30, reps: 10, type: 'warmup', failure: false, rpe: 0 },
+		{ session: 'a', exercise: catalog.exercises.find((x) => x.key === 'bp').id, set_no: 2, kg: 60, reps: 12, type: '', failure: true, rpe: 10 }
+	], cardio: [] };
+	const outbox = [{ client_id: 'o', tplKey: 'gk', session: { kind: 'kraft', started: '2026-11-21T17:00:00Z' }, sets: [{ key: 'bp', set_no: 1, kg: 60, reps: 12 }], cardio: [] }];
+	const e = buildEntries(data, outbox, catalog);
+	assert.deepEqual(e[0].sets.map((x) => [x.type, x.failure, x.rpe]), [['warmup', false, 0], ['', true, 10]]);
+	assert.deepEqual(e[1].sets.map((x) => [x.type, x.failure, x.rpe]), [['', false, 0]]);
+});
+
+test('CSV: Satzart, RIR und Versagen hinten; Cardio-Zeilen leer', () => {
+	const e = [{ started: '2026-12-01T17:00:00Z', name: 'Kraft A', phase: '', shoulder: 0, pending: false,
+		sets: [
+			{ key: 'bp', set_no: 1, kg: 30, reps: 10, seconds: 0, type: 'warmup', failure: false, rpe: 0 },
+			{ key: 'bp', set_no: 2, kg: 60, reps: 12, seconds: 0, type: '', failure: false, rpe: 6 },
+			{ key: 'bp', set_no: 3, kg: 45, reps: 8, seconds: 0, type: 'drop', failure: true, rpe: 10 },
+			{ key: 'bp', set_no: 4, kg: 60, reps: 11, seconds: 0, type: '', failure: false, rpe: 9 }
+		], cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20 }] }];
+	const lines = toCsv(e, catalog.exercises).split('\r\n');
+	assert.deepEqual(lines.slice(1, 6).map((l) => l.split(';').slice(-3)), [['Aufwärmen', '', ''], ['Arbeitssatz', '4+', ''], ['Drop', '0', 'ja'], ['Arbeitssatz', '1', ''], ['', '', '']]);
+	assert.ok(lines.slice(1, 6).every((l) => l.split(';').length === CSV_HEADER.length));
 });

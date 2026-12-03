@@ -2,6 +2,7 @@ import { pb } from './pb.js';
 import { activityLabel } from './cardio.js';
 import { sessionLoad } from './metrics.js';
 import { planTemplates } from './data.js';
+import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
 
 const KEY = 'tl-stats';
 const DAY = 86400000;
@@ -29,7 +30,7 @@ export async function loadStatsData() {
 	try {
 		const [sessions, sets, cardio] = await Promise.all([
 			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg,hr_max' }),
-			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds' }),
+			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe' }),
 			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
 		]);
 		const data = { at: new Date().toISOString(), user: pb.authStore.record?.id, sessions, sets, cardio };
@@ -42,7 +43,10 @@ export async function loadStatsData() {
 
 // Altzeilen ohne Rolle: Aufwärmen → warm, Zone 2 → main. `phase` heißt seit den Routinen „Zone 2 ja/nein“.
 export const cardioRole = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
-const setRow = (key, x) => ({ key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0, seconds: Number(x.seconds) || 0 });
+const setRow = (key, x) => {
+	const { type, failure, rpe } = normalizeSet(x);
+	return { key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0, seconds: Number(x.seconds) || 0, type, failure, rpe };
+};
 const cardioRow = (c) => ({
 	phase: c.phase, role: cardioRole(c), device: c.device || '', minutes: Number(c.minutes) || 0,
 	speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0
@@ -110,13 +114,18 @@ export function buildEntries(data, outbox, catalog) {
 		.sort((a, b) => new Date(a.started) - new Date(b.started));
 }
 
-/** Pro Einheit: schwerstes Gewicht (Gegengewicht: geringstes), Ø und meiste Wiederholungen je Satz, längste Haltezeit, Volumen (Σ kg × Wdh). */
+/**
+ * Pro Einheit: schwerstes Gewicht (Gegengewicht: geringstes), Ø und meiste Wiederholungen je Satz, längste
+ * Haltezeit und Satzzahl aus den Arbeitssätzen; Volumen (Σ kg × Wdh) mit Drop-, ohne Aufwärmsätze.
+ * Einheiten ohne Arbeitssatz der Übung fehlen.
+ */
 export function exerciseSeries(entries, key, tracking = '') {
 	// Gegengewicht: weniger ist besser, je Einheit zählt das geringste.
 	const best = tracking === 'assisted' ? Math.min : Math.max;
 	const out = [];
 	for (const e of entries) {
-		const sets = e.sets.filter((s) => s.key === key);
+		const all = e.sets.filter((s) => s.key === key);
+		const sets = all.filter(isWork);
 		if (!sets.length) continue;
 		const reps = sets.reduce((a, s) => a + s.reps, 0);
 		out.push({
@@ -125,7 +134,7 @@ export function exerciseSeries(entries, key, tracking = '') {
 			reps: Math.round((reps / sets.length) * 10) / 10,
 			maxReps: Math.max(...sets.map((s) => s.reps)),
 			seconds: Math.max(...sets.map((s) => s.seconds || 0)),
-			volume: Math.round(sets.reduce((a, s) => a + s.kg * s.reps, 0)),
+			volume: Math.round(all.filter(countsToVolume).reduce((a, s) => a + s.kg * s.reps, 0)),
 			sets: sets.length,
 			pending: e.pending
 		});
@@ -208,8 +217,9 @@ const cell = (v) => {
 	return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-// „Sekunden“ (Halteübungen) steht hinten, damit bestehende Auswertungen ihre Spalten behalten.
-export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden'];
+// Neue Spalten („Sekunden“, Satzart, RIR, Versagen) stehen hinten, damit bestehende Auswertungen ihre Spalten behalten.
+export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen'];
+const SET_KIND = { '': 'Arbeitssatz', warmup: 'Aufwärmen', drop: 'Drop' };
 
 /** Art einer Cardio-Zeile aus Rolle und Zone 2. */
 export function cardioType(c) {
@@ -229,8 +239,8 @@ export function toCsv(entries, exercises) {
 		const rpe = e.rpe >= 1 ? e.rpe : '';
 		const hr = [e.hrAvg || '', e.hrMax || ''];
 		const opt = (v) => (v ? dec(v) : '');
-		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe, ...hr, opt(s.seconds)]);
-		for (const c of e.cardio) rows.push([...base, cardioType(c), activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe, ...hr, '']);
+		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe, ...hr, opt(s.seconds), SET_KIND[s.type || ''] || SET_KIND[''], rirLabel(s.rpe), s.failure ? 'ja' : '']);
+		for (const c of e.cardio) rows.push([...base, cardioType(c), activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe, ...hr, '', '', '', '']);
 	}
 	return rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
 }

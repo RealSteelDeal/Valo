@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findRecords, weekStreak } from '../../src/lib/records.js';
+import { findRecords, weekStreak, liveRecord, recordSetIndex } from '../../src/lib/records.js';
 
 const s = (key, kg, reps) => ({ key, kg, reps });
 
@@ -54,4 +54,45 @@ test('Rekorde je Erfassungsart: Zeit länger gehalten (bei gleichem oder mehr Zu
 	assert.deepEqual(findRecords([t('plk', 55)], history, tracking), []);
 	assert.deepEqual(findRecords([t('plk', 61)], history, tracking), [{ key: 'plk', type: 'time', kg: 0, reps: 0, seconds: 61, prevSeconds: 60 }]);
 	assert.deepEqual(findRecords([s('bw', 0, 12)], history, tracking), []);
+});
+
+// ---------- Bestwert live ----------
+
+const t = (map) => (key) => map[key] || 'weight_reps';
+const hist = [s('bp', 60, 12), s('bp', 60, 11), s('kz', 30, 10), s('hx', 0, 14), { key: 'plk', kg: 0, reps: 0, seconds: 45 }];
+const track = t({ kz: 'assisted', hx: 'bodyweight', plk: 'time' });
+
+test('Bestwert live: schwerer, mehr Wdh beim Bestgewicht, Eigengewicht, Zeit; Gegengewicht weniger', () => {
+	assert.deepEqual(liveRecord('bp', { kg: 62.5, reps: 12 }, [], hist, track), { key: 'bp', type: 'kg', kg: 62.5, reps: 12, prevKg: 60 });
+	assert.deepEqual(liveRecord('bp', { kg: 60, reps: 13 }, [], hist, track), { key: 'bp', type: 'reps', kg: 60, reps: 13, prevReps: 12 });
+	assert.equal(liveRecord('bp', { kg: 60, reps: 12 }, [], hist, track), null);
+	assert.deepEqual(liveRecord('hx', { kg: 0, reps: 16 }, [], hist, track), { key: 'hx', type: 'reps', kg: 0, reps: 16, prevReps: 14 });
+	assert.deepEqual(liveRecord('plk', { kg: 0, reps: 0, seconds: 50 }, [], hist, track), { key: 'plk', type: 'time', kg: 0, reps: 0, seconds: 50, prevSeconds: 45 });
+	assert.equal(liveRecord('kz', { kg: 32.5, reps: 12 }, [], hist, track), null);
+	assert.equal(liveRecord('kz', { kg: 27.5, reps: 8 }, [], hist, track).type, 'kg');
+});
+
+test('Bestwert live: kein „Zum ersten Mal“, gleicher Wert wie ein früherer Satz dieser Einheit löst nichts aus', () => {
+	assert.equal(liveRecord('cu', { kg: 10, reps: 15 }, [], hist, track), null);
+	assert.equal(liveRecord('cu', { kg: 12.5, reps: 15 }, [{ kg: 10, reps: 15 }], hist, track), null);
+	assert.equal(liveRecord('bp', { kg: 62.5, reps: 12 }, [{ kg: 62.5, reps: 12 }], hist, track), null);
+	assert.equal(liveRecord('bp', { kg: 62.5, reps: 13 }, [{ kg: 62.5, reps: 12 }], hist, track).type, 'reps');
+});
+
+test('Aufwärm- und Drop-Sätze sind weder Bestwert noch Vergleich', () => {
+	const withDrop = [...hist, { key: 'bp', kg: 100, reps: 5, type: 'drop' }, { key: 'bp', kg: 80, reps: 12, type: 'warmup' }];
+	assert.equal(liveRecord('bp', { kg: 62.5, reps: 12 }, [], withDrop, track).prevKg, 60);
+	assert.equal(liveRecord('bp', { kg: 80, reps: 12, type: 'warmup' }, [], hist, track), null);
+	assert.deepEqual(findRecords([{ key: 'bp', kg: 80, reps: 10, type: 'warmup' }, s('bp', 60, 12)], hist), []);
+	assert.deepEqual(findRecords([{ key: 'bp', kg: 80, reps: 10, type: 'drop' }], hist), []);
+});
+
+test('Markierung: genau ein Satz je Übung, wandert auf den späteren, besseren Satz', () => {
+	const sets = [{ kg: 62.5, reps: 12 }, { kg: 62.5, reps: 12 }];
+	assert.equal(recordSetIndex('bp', sets, hist, track), 0);
+	assert.equal(recordSetIndex('bp', [...sets, { kg: 62.5, reps: 13 }], hist, track), 2);
+	assert.equal(recordSetIndex('bp', [{ kg: 60, reps: 12 }], hist, track), -1);
+	assert.equal(recordSetIndex('cu', [{ kg: 10, reps: 12 }], hist, track), -1); // ohne Verlauf keine Markierung
+	assert.equal(recordSetIndex('kz', [{ kg: 30, reps: 10 }, { kg: 27.5, reps: 9 }], hist, track), 1);
+	assert.equal(recordSetIndex('plk', [{ kg: 0, reps: 0, seconds: 40 }, { kg: 0, reps: 0, seconds: 55 }], hist, track), 1);
 });
