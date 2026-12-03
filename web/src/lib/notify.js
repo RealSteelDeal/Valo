@@ -18,7 +18,16 @@ export const DEFAULT_NOTIFY = Object.freeze({
 	]
 });
 
-const validDay = (d) => Number.isInteger(d.day) && d.day >= 0 && d.day <= 6 && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time) && d.kind in KINDS;
+// Einträge tragen seit den Routinen zusätzlich `routine` (ID) und `optional` (Bonus). Sie werden nur
+// gefiltert, nie umkopiert, damit auch alte Clients die Zusatzfelder unverändert zurückschreiben.
+// Ein falscher Typ würde im Go-Backend den ganzen Plan auf die Standardwerte zurücksetzen.
+const validDay = (d) =>
+	!!d && typeof d === 'object' &&
+	Number.isInteger(d.day) && d.day >= 0 && d.day <= 6 &&
+	typeof d.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time) &&
+	Object.hasOwn(KINDS, d.kind) &&
+	(d.routine === undefined || (typeof d.routine === 'string' && d.routine.length <= 40)) &&
+	(d.optional === undefined || typeof d.optional === 'boolean');
 // Montag zuerst, wie im Wochenplan üblich.
 const order = (d) => ((d.day + 6) % 7) * 1440 + Number(d.time.slice(0, 2)) * 60 + Number(d.time.slice(3));
 export const sortPlan = (plan) => [...plan].sort((a, b) => order(a) - order(b));
@@ -43,6 +52,12 @@ export async function saveNotify(n) {
 	const notify = { tz, rest: n.rest, reminder: n.reminder, upload: n.upload, weekly: n.weekly, plan: sortPlan(n.plan.filter(validDay)) };
 	await pb.collection('users').update(uid, { notify });
 	return notify;
+}
+
+/** Plan-Eintrag für eine Routine; `kind` folgt der Routine (Go-Backend und alte Clients brauchen es). */
+export function planEntry(day, time, routine, optional) {
+	const kind = routine?.kind === 'ausdauer' ? 'ausdauer' : 'kraft';
+	return { day, time, kind, routine: routine?.id || '', optional: typeof optional === 'boolean' ? optional : kind === 'ausdauer' };
 }
 
 /** Nächster freier Wochentag für einen neuen Planeintrag. */

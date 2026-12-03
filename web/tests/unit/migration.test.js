@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 import { resolveTemplate } from '../helpers/legacyResolve.js';
-import { cardioSoll, weekStart } from '../../src/lib/stats.js';
+import { legacyZone2Soll, weekStart } from '../../src/lib/stats.js';
 import { fromLegacy } from '../../src/lib/data.js';
 import { phaseAt, dayKey } from '../../src/lib/phase.js';
+import { goalAt } from '../../src/lib/goal.js';
 
 // Daten-Migration auf Routinen (1796745800_routines_data.js) gegen den Fake-`app`, Donnerstag 3.12.2026.
 const FILE = '1796745800_routines_data.js';
@@ -158,24 +159,22 @@ test('Alter Client: umgewandelte Routine ergibt dieselben Items, IDs, Zeiten und
 	assert.deepEqual(oldView(tpl(out, 'gk.u.u2'), 'a', ex), oldView(tpl(before, 'gk'), 'a', ex));
 	assert.deepEqual(oldView(tpl(out, 'mi.u.u1'), '', ex), oldView(tpl(before, 'mi'), '', ex));
 	const own = (o, uid) => o.templates.filter((t) => !t.user || t.user === uid);
-	for (const [uid, phase] of [['u1', 'b'], ['u2', 'a']]) assert.equal(cardioSoll(own(out, uid), phase), cardioSoll(own(before, uid), phase), uid);
+	for (const [uid, phase] of [['u1', 'b'], ['u2', 'a']]) assert.equal(legacyZone2Soll(own(out, uid), phase), legacyZone2Soll(own(before, uid), phase), uid);
 });
 
 test('Parität: 26 Wochen lang gleicht goal_log dem alten Soll aus phase_log und Vorlage', () => {
 	const out = world();
 	const before = structuredClone(out);
 	up(out);
-	const goalAt = (log, date) => {
-		const k = dayKey(weekStart(date));
-		return log.filter((e) => e.from <= k).at(-1);
-	};
 	for (const uid of ['u1', 'u2']) {
 		const tpls = before.templates.filter((t) => !t.user || t.user === uid);
 		const phaseLog = user(before, uid).phase_log || [];
 		for (let w = 0; w < 26; w++) {
 			const d = new Date(2026, 11, 3 - 7 * w);
 			const g = goalAt(user(out, uid).goal_log, d);
-			assert.deepEqual([g.kraft, g.zone2], [2, cardioSoll(tpls, phaseAt(phaseLog, d))], `${uid} Woche ${dayKey(weekStart(d))}`);
+			const old = goalAt([], d, { templates: tpls, phaseLog });
+			assert.deepEqual(g, old, `${uid} Woche ${dayKey(weekStart(d))}`);
+			assert.deepEqual([g.kraft, g.zone2], [2, legacyZone2Soll(tpls, phaseAt(phaseLog, d))]);
 		}
 	}
 });

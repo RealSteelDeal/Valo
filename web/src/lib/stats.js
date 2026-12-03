@@ -8,6 +8,7 @@ const DAY = 86400000;
 const EMPTY = { at: null, sessions: [], sets: [], cardio: [] };
 
 export const WHO_MINUTES = 150;
+/** Rückfall für Wochen ohne goal_log: 2 Krafttage. */
 export const KRAFT_SOLL = 2;
 
 // Der Cache gehört zum Konto, das ihn geladen hat: nach einem Kontowechsel nichts Fremdes zeigen.
@@ -27,9 +28,9 @@ export function cachedStatsData() {
 export async function loadStatsData() {
 	try {
 		const [sessions, sets, cardio] = await Promise.all([
-			pb.collection('sessions').getFullList({ fields: 'id,template,kind,phase,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg,hr_max' }),
-			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps' }),
-			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
+			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg,hr_max' }),
+			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds' }),
+			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
 		]);
 		const data = { at: new Date().toISOString(), user: pb.authStore.record?.id, sessions, sets, cardio };
 		try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* voll oder gesperrt */ }
@@ -39,10 +40,20 @@ export async function loadStatsData() {
 	}
 }
 
+// Altzeilen ohne Rolle: Aufwärmen → warm, Zone 2 → main. `phase` heißt seit den Routinen „Zone 2 ja/nein“.
+export const cardioRole = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
+const setRow = (key, x) => ({ key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0, seconds: Number(x.seconds) || 0 });
+const cardioRow = (c) => ({
+	phase: c.phase, role: cardioRole(c), device: c.device || '', minutes: Number(c.minutes) || 0,
+	speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0
+});
+const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
+
 /**
  * Server-Einheiten und wartende Outbox-Einträge zu einer Liste zusammenführen.
  * Ein Outbox-Eintrag gewinnt gegen die Server-Einheit mit gleicher client_id,
  * weil deren Kind-Datensätze nach einem Abbruch noch unvollständig sein können.
+ * Name: Titel der Einheit (Routinenname beim Training), sonst der heutige Vorlagenname.
  */
 export function buildEntries(data, outbox, catalog) {
 	const exKey = Object.fromEntries(catalog.exercises.map((e) => [e.id, e.key]));
@@ -54,12 +65,12 @@ export function buildEntries(data, outbox, catalog) {
 	for (const l of data.sets) {
 		if (!exKey[l.exercise]) continue;
 		if (!setsBy[l.session]) setsBy[l.session] = [];
-		setsBy[l.session].push({ key: exKey[l.exercise], set_no: l.set_no, kg: Number(l.kg) || 0, reps: Number(l.reps) || 0 });
+		setsBy[l.session].push(setRow(exKey[l.exercise], l));
 	}
 	const cardioBy = {};
 	for (const c of data.cardio) {
 		if (!cardioBy[c.session]) cardioBy[c.session] = [];
-		cardioBy[c.session].push({ phase: c.phase, device: c.device || '', minutes: Number(c.minutes) || 0, speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0 });
+		cardioBy[c.session].push(cardioRow(c));
 	}
 
 	const server = data.sessions
@@ -67,7 +78,7 @@ export function buildEntries(data, outbox, catalog) {
 		.map((s) => ({
 			id: s.id,
 			started: s.started,
-			name: tplById[s.template]?.name || (s.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag'),
+			name: s.title || tplById[s.template]?.name || fallbackName(s.kind),
 			kind: s.kind,
 			phase: s.phase || '',
 			shoulder: Number(s.shoulder) || 0,
@@ -82,7 +93,7 @@ export function buildEntries(data, outbox, catalog) {
 	const pending = outbox.map((o) => ({
 		id: o.client_id,
 		started: o.session.started,
-		name: tplByKey[o.tplKey]?.name || o.tplKey,
+		name: o.session.title || tplById[o.tplId]?.name || tplByKey[o.tplKey]?.name || o.tplKey || fallbackName(o.session.kind),
 		kind: o.session.kind,
 		phase: o.session.phase || '',
 		shoulder: Number(o.session.shoulder) || 0,
@@ -91,15 +102,15 @@ export function buildEntries(data, outbox, catalog) {
 		hrAvg: Number(o.session.hr_avg) || 0,
 		hrMax: Number(o.session.hr_max) || 0,
 		pending: true,
-		sets: o.sets.map((x) => ({ key: x.key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0 })),
-		cardio: o.cardio.map((c) => ({ phase: c.phase, device: c.device || '', minutes: Number(c.minutes) || 0, speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0 }))
+		sets: o.sets.map((x) => setRow(x.key, x)),
+		cardio: o.cardio.map(cardioRow)
 	}));
 	return [...server, ...pending]
 		.filter((e) => !Number.isNaN(new Date(e.started).getTime()))
 		.sort((a, b) => new Date(a.started) - new Date(b.started));
 }
 
-/** Pro Einheit: schwerstes Gewicht, Ø Wiederholungen je Satz, Volumen (Σ kg × Wdh). */
+/** Pro Einheit: schwerstes Gewicht, Ø und meiste Wiederholungen je Satz, längste Haltezeit, Volumen (Σ kg × Wdh). */
 export function exerciseSeries(entries, key) {
 	const out = [];
 	for (const e of entries) {
@@ -110,6 +121,8 @@ export function exerciseSeries(entries, key) {
 			date: new Date(e.started),
 			kg: Math.max(...sets.map((s) => s.kg)),
 			reps: Math.round((reps / sets.length) * 10) / 10,
+			maxReps: Math.max(...sets.map((s) => s.reps)),
+			seconds: Math.max(...sets.map((s) => s.seconds || 0)),
 			volume: Math.round(sets.reduce((a, s) => a + s.kg * s.reps, 0)),
 			sets: sets.length,
 			pending: e.pending
@@ -135,15 +148,22 @@ export function isoWeek(d) {
 	return { year: th.getFullYear(), week: 1 + Math.floor(Math.round((th - jan1) / DAY) / 7) };
 }
 
-/** Ausdauer-Soll pro Woche: 2 × cardio_min der gewählten Phase des Krafttags. */
-export function cardioSoll(templates, phaseKey) {
+/**
+ * Rückfall für Konten ohne goal_log: Zone-2-Soll wie vor den Routinen, 2 × cardio_min der Phase
+ * aus der Kraft-Vorlage im Format 1 (eigene Kopie vor der Standardvorlage).
+ */
+export function legacyZone2Soll(templates, phaseKey) {
 	const kraft = planTemplates(templates).find((t) => t.kind === 'kraft' && t.phases?.length);
 	const phase = kraft?.phases.find((p) => p.key === phaseKey) || kraft?.phases[0];
 	return phase ? KRAFT_SOLL * Number(phase.cardio_min) : 0;
 }
 
-/** Die letzten `weeks` Wochen bis einschließlich der aktuellen, älteste zuerst. `soll`: Zahl oder (Wochenstart) => Zahl. */
-export function weekSummary(entries, { soll, now = new Date(), weeks = 8 }) {
+/**
+ * Die letzten `weeks` Wochen bis einschließlich der aktuellen, älteste zuerst.
+ * `goal`: { kraft, zone2 } oder (Wochenstart) => { kraft, zone2 } – das Soll, das in der Woche galt.
+ * Zone 2 = Cardio mit phase „ausdauer“, weiteres Cardio (Aufwärmen, Cool-down, Cardio ohne Zone 2) = „aufwaermen“.
+ */
+export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, now = new Date(), weeks = 8 } = {}) {
 	const out = [];
 	const current = weekStart(now);
 	for (let i = weeks - 1; i >= 0; i--) {
@@ -155,21 +175,23 @@ export function weekSummary(entries, { soll, now = new Date(), weeks = 8 }) {
 		const minutes = (phase) => inWeek.reduce((a, e) => a + e.cardio.filter((c) => c.phase === phase).reduce((b, c) => b + c.minutes, 0), 0);
 		const zone2 = minutes('ausdauer');
 		const warm = minutes('aufwaermen');
+		const rated = inWeek.filter((e) => e.rpe >= 1);
+		const g = typeof goal === 'function' ? goal(start) : goal;
 		const { year, week } = isoWeek(start);
 		out.push({
 			key: `${year}-W${String(week).padStart(2, '0')}`,
 			week,
 			start,
 			kraft: inWeek.filter((e) => e.kind === 'kraft').length,
-			kraftSoll: KRAFT_SOLL,
+			kraftSoll: Number.isFinite(g?.kraft) ? g.kraft : KRAFT_SOLL,
 			bonus: inWeek.filter((e) => e.kind !== 'kraft').length,
 			zone2,
 			warm,
 			total: zone2 + warm,
 			load: inWeek.reduce((a, e) => a + sessionLoad(e.rpe, e.duration), 0),
-			rated: inWeek.filter((e) => e.rpe >= 1).length,
-			rpeAvg: inWeek.some((e) => e.rpe >= 1) ? inWeek.filter((e) => e.rpe >= 1).reduce((a, e) => a + e.rpe, 0) / inWeek.filter((e) => e.rpe >= 1).length : 0,
-			soll: typeof soll === 'function' ? soll(start) : soll,
+			rated: rated.length,
+			rpeAvg: rated.length ? rated.reduce((a, e) => a + e.rpe, 0) / rated.length : 0,
+			soll: Number.isFinite(g?.zone2) ? g.zone2 : 0,
 			pending: inWeek.some((e) => e.pending)
 		});
 	}
@@ -184,7 +206,16 @@ const cell = (v) => {
 	return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit'];
+// „Sekunden“ (Halteübungen) steht hinten, damit bestehende Auswertungen ihre Spalten behalten.
+export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden'];
+
+/** Art einer Cardio-Zeile aus Rolle und Zone 2. */
+export function cardioType(c) {
+	const role = cardioRole(c);
+	if (role === 'warm') return 'Aufwärmen';
+	if (role === 'cool') return 'Cool-down';
+	return c.phase === 'ausdauer' ? 'Zone 2' : 'Cardio';
+}
 
 /** Langformat für Excel (AT): Semikolon, Dezimalkomma, CRLF. Eine Zeile pro Satz bzw. Cardio-Eintrag. */
 export function toCsv(entries, exercises) {
@@ -195,9 +226,9 @@ export function toCsv(entries, exercises) {
 		const tail = [dec(e.shoulder), e.pending ? 'nicht hochgeladen' : ''];
 		const rpe = e.rpe >= 1 ? e.rpe : '';
 		const hr = [e.hrAvg || '', e.hrMax || ''];
-		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe, ...hr]);
 		const opt = (v) => (v ? dec(v) : '');
-		for (const c of e.cardio) rows.push([...base, c.phase === 'aufwaermen' ? 'Aufwärmen' : 'Ausdauer', activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe, ...hr]);
+		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe, ...hr, opt(s.seconds)]);
+		for (const c of e.cardio) rows.push([...base, cardioType(c), activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe, ...hr, '']);
 	}
 	return rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
 }

@@ -11,9 +11,11 @@
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
 	const kcalOf = (s, st) => sessionEnergy({ kind: s.kind, duration_min: s.duration_min, cardio: st?.cardio || [] }, profileValues(readProfile()))?.active;
-	import { cachedPhaseLog, onPhaseLog, phaseAt, syncPhaseLog, dayKey } from '$lib/phase';
-	import { loadStatsData, cachedStatsData, buildEntries, weekSummary, cardioSoll, weekStart } from '$lib/stats';
+	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
+	import { loadStatsData, cachedStatsData, buildEntries, weekSummary, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
+	import { goalLog, goalOf } from '$lib/goal';
+	import { routineFor, planForDay } from '$lib/schedule';
 	import { weekStreak } from '$lib/records';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -45,8 +47,7 @@
 	let recentStats = $state({});
 	let outbox = $state(readOutbox());
 	let online = $state(true);
-	let phaseLog = $state(cachedPhaseLog());
-	const phaseKey = $derived(phaseAt(phaseLog, new Date()));
+	let gLog = $state(goalLog.get());
 	let body = $state(bodyLog.get());
 	let quickKg = $state('');
 	let quickErr = $state('');
@@ -69,10 +70,13 @@
 	const entries = $derived(statsData ? buildEntries(statsData, outbox, catalog) : []);
 	// Fenster bis zur ersten Einheit, damit die Serie nicht bei 26 Wochen stehen bleibt
 	const span = $derived(entries.length ? Math.round((weekStart(today) - weekStart(new Date(Math.min(...entries.map((e) => +new Date(e.started)))))) / (7 * 86400000)) + 1 : 1);
-	const weeks = $derived(weekSummary(entries, { soll: (start) => cardioSoll(catalog.templates, phaseAt(phaseLog, start)), weeks: Math.max(26, span) }));
+	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: Math.max(26, span) }));
 	const week = $derived(weeks.at(-1));
 	const streak = $derived(weekStreak(weeks));
 	const plan = $derived(readNotify(user?.notify).plan);
+	const shown = $derived(planTemplates(catalog.templates));
+	// Phase nur noch für Vorlagen im Format 1 (Konto ohne eigene Routinen).
+	const phaseKey = $derived(user ? phaseAt(cachedPhaseLog(), today) : 'a');
 	const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	const days = $derived.by(() => {
 		const mon = weekStart(today);
@@ -80,11 +84,19 @@
 			const d = new Date(mon);
 			d.setDate(d.getDate() + i);
 			const done = entries.filter((e) => dayKey(new Date(e.started)) === dayKey(d));
-			const planned = plan.find((p) => p.day === d.getDay());
-			return { label, date: d.getDate(), today: dayKey(d) === dayKey(today), kind: done.some((e) => e.kind === 'kraft') ? 'kraft' : done.length ? 'ausdauer' : '', planned: planned?.kind || '' };
+			const entry = planForDay(plan, d);
+			const routine = routineFor(entry, shown);
+			return {
+				label,
+				date: d.getDate(),
+				today: dayKey(d) === dayKey(today),
+				kind: done.some((e) => e.kind === 'kraft') ? 'kraft' : done.length ? 'ausdauer' : '',
+				planned: entry ? routine?.kind || entry.kind : '',
+				plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag')}, ${entry.time}` : ''
+			};
 		});
 	});
-	const todayPlan = $derived(plan.find((p) => p.day === today.getDay())?.kind || '');
+	const todayRoutine = $derived(routineFor(planForDay(plan, today), shown));
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
 	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
 
@@ -92,6 +104,7 @@
 		user = pb.authStore.isValid ? pb.authStore.record : null;
 		statsData = cachedStatsData();
 		body = bodyLog.get(); // nach dem Anmelden: Verlauf aus dem Konto statt leer
+		gLog = goalLog.get();
 	});
 
 	async function load() {
@@ -103,7 +116,7 @@
 			loadSessionStats(recent.map((x) => x.id)).then((st) => (recentStats = st));
 		} catch { /* offline */ }
 		flush();
-		syncPhaseLog();
+		goalLog.sync();
 		bodyLog.sync();
 		statsData = await loadStatsData();
 	}
@@ -137,12 +150,12 @@
 		addEventListener('online', on);
 		addEventListener('offline', off);
 		const un = onOutbox((items) => { outbox = items; if (!items.length) load(); });
-		const unPhase = onPhaseLog((log) => (phaseLog = log));
+		const unGoal = goalLog.on((v) => (gLog = v));
 		const unBody = bodyLog.on((v) => (body = v));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
 		load();
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unPhase(); unBody(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unGoal(); unBody(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -185,12 +198,12 @@
 		<Card.Root class="week mt-5 gap-4 py-4" aria-labelledby="week-title">
 			<Card.Header class="whead px-4">
 				<Card.Title><h2 id="week-title">Diese Woche</h2></Card.Title>
-				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary/15 text-primary" title="Wochen in Folge mit 2 Krafttagen"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
+				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary/15 text-primary" title="Wochen in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
 			</Card.Header>
 			<Card.Content class="grid gap-4 px-4">
 				<ol class="days" aria-label="Trainingstage dieser Woche">
 					{#each days as d (d.label)}
-						<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Krafttag' : 'Ausdauer'} erledigt` : d.planned ? `: ${d.planned === 'kraft' ? 'Krafttag' : 'Ausdauertag'} geplant` : ''}">
+						<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} title={d.plan || undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Krafttag' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}">
 							<span class="dl">{d.label}</span>
 							<span class="dm" aria-hidden="true">{#if d.kind}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}</span>
 						</li>
@@ -200,12 +213,12 @@
 					<div class="kpis">
 						<div class="kpi">
 							<span class="k"><Dumbbell />Krafttage</span>
-							<b>{week.kraft}<small>/{week.kraftSoll}</small></b>
-							<Progress value={Math.min(100, (week.kraft / week.kraftSoll) * 100)} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-primary" aria-label="Krafttage" />
+							<b>{week.kraft}{#if week.kraftSoll}<small>/{week.kraftSoll}</small>{/if}</b>
+							<Progress value={week.kraftSoll ? Math.min(100, (week.kraft / week.kraftSoll) * 100) : 0} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-primary" aria-label="Krafttage" />
 						</div>
 						<div class="kpi">
 							<span class="k"><HeartPulse />Zone 2</span>
-							<b>{Math.round(week.zone2)}<small>/{week.soll} min</small></b>
+							<b>{Math.round(week.zone2)}<small>{week.soll ? `/${week.soll}` : ''} min</small></b>
 							<Progress value={week.soll ? Math.min(100, (week.zone2 / week.soll) * 100) : 0} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-[var(--c-z2)]" aria-label="Zone 2" />
 						</div>
 						<div class="kpi">
@@ -240,15 +253,15 @@
 			{#if !catalog.templates.length}
 				<p class="mute">Vorlagen werden geladen …</p>
 			{/if}
-			{#each planTemplates(catalog.templates) as t (t.id)}
+			{#each shown as t (t.id)}
 				{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
-				<Card.Root class="tpl mt-3 gap-3 py-4 {todayPlan === t.kind ? 'planned ring-2 ring-primary' : ''}">
+				<Card.Root class="tpl mt-3 gap-3 py-4 {todayRoutine?.id === t.id ? 'planned ring-2 ring-primary' : ''}">
 					<Card.Content class="grid gap-3 px-4">
 						<div class="tpl-head">
 							<KindIcon kind={t.kind} />
 							<div class="grid gap-1">
 								<h3>{t.name}</h3>
-								<span class="meta"><Clock class="size-3.5" />{r.totalMin} min{#if todayPlan === t.kind}<Badge class="badge ml-1 h-5 px-2 text-[11px] uppercase tracking-wide">Heute geplant</Badge>{/if}</span>
+								<span class="meta"><Clock class="size-3.5" />{r.totalMin} min{#if todayRoutine?.id === t.id}<Badge class="badge ml-1 h-5 px-2 text-[11px] uppercase tracking-wide">Heute geplant</Badge>{/if}</span>
 							</div>
 						</div>
 						<ol class="flow">{#each r.blocks as b (b.id)}<li>{b.name}</li>{/each}</ol>

@@ -40,6 +40,8 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 
 	await expect(page.locator('.now')).toContainText('Krafttage');
 	await expect(page.locator('.now')).toContainText('/ 56 min');
+	await expect(page.locator('.now')).toContainText('Weiteres Cardio');
+	await expect(page.locator('.now')).toContainText('Weitere Einheiten');
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
 	// ab der Woche der ersten Einheit (vor 15 Tagen), keine Nullzeilen davor; 3 oder 4 Wochen je nach Wochentag
 	const ws = (d) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
@@ -69,7 +71,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv.charCodeAt(0)).toBe(0xfeff);
 	const lines = csv.slice(1).trim().split('\r\n');
-	expect(lines[0]).toBe('Datum;Einheit;Phase;Typ;Übung / Gerät;Satz;kg;Wdh;Minuten;Schulter;Status;km/h;Steigung %;Watt;Ø Puls;Anstrengung;Puls Ø Einheit;Puls max Einheit');
+	expect(lines[0]).toBe('Datum;Einheit;Phase;Typ;Übung / Gerät;Satz;kg;Wdh;Minuten;Schulter;Status;km/h;Steigung %;Watt;Ø Puls;Anstrengung;Puls Ø Einheit;Puls max Einheit;Sekunden');
 	expect(lines.filter((l) => /^[^;]*;[^;]*;[^;]*;Satz;/.test(l))).toHaveLength(4);
 	expect(lines.filter((l) => l.includes(';Aufwärmen;'))).toHaveLength(1);
 	expect(lines.some((l) => l.includes(';Beinpresse;1;62,5;15;'))).toBe(true);
@@ -114,7 +116,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV herunterladen' }).click()]);
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv).toContain(';Satz;Beinpresse;1;70;15;;5;nicht hochgeladen');
-	expect(csv).toContain(';Ausdauer;;;;;30;5;nicht hochgeladen');
+	expect(csv).toContain(';Zone 2;;;;;30;5;nicht hochgeladen');
 });
 
 test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', async ({ page }) => {

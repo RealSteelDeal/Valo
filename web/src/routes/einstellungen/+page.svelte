@@ -14,8 +14,8 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
 	import { saveEntry } from '$lib/body';
-	import { cachedCatalog, loadCatalog, planTemplates } from '$lib/data';
-	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase, syncPhaseLog, phasePending } from '$lib/phase';
+	import { cachedCatalog, loadCatalog } from '$lib/data';
+	import { refreshGoal } from '$lib/goal';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording } from '$lib/hr';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
@@ -78,9 +78,9 @@
 		loggingOut = true;
 		if (profTimer) { clearTimeout(profTimer); profTimer = null; saveProfNow(); } // Eingabe der letzten 600 ms nicht verlieren
 		if (!force) {
-			await Promise.all([flush(), syncUserFields(), syncPhaseLog()].map((p) => p.catch(() => {})));
+			await Promise.all([flush(), syncUserFields()].map((p) => p.catch(() => {})));
 			const waiting = readOutbox().length;
-			const unsent = pendingUserFields() > 0 || phasePending();
+			const unsent = pendingUserFields() > 0;
 			if (waiting || live.s || unsent) { logoutAsk = { waiting, running: !!live.s, unsent }; loggingOut = false; return; }
 		}
 		if (live.s?.hr) await stopRecording().catch(() => {}); // laufende Einheit fällt weg: Aufzeichnung beenden, Gurt trennen
@@ -184,10 +184,6 @@
 	}
 
 	let catalog = $state(cachedCatalog());
-	let phaseLog = $state(cachedPhaseLog());
-	const phaseKey = $derived(phaseAt(phaseLog, new Date()));
-	const kraftTpl = $derived(planTemplates(catalog.templates).find((t) => t.phases?.length));
-	const pickPhase = (k) => (phaseLog = setPhase(k));
 
 	function refreshStatus() {
 		support = pushSupport();
@@ -203,8 +199,9 @@
 	async function persist() {
 		saveState = 'speichert';
 		try {
-			await saveNotify($state.snapshot(n));
+			const saved = await saveNotify($state.snapshot(n));
 			saveState = 'gespeichert';
+			refreshGoal({ plan: saved.plan, templates: catalog.templates, exercises: catalog.exercises });
 			refreshPush();
 		} catch {
 			saveState = 'fehler';
@@ -222,6 +219,14 @@
 	}
 	function removeDay(i) {
 		n.plan = n.plan.filter((_, j) => j !== i);
+		changed();
+	}
+	// Eine Routine passt nach dem Wechsel der Art nicht mehr; dann gilt die erste Routine dieser Art.
+	function setKind(d, k) {
+		if (d.kind === k) return;
+		d.kind = k;
+		delete d.routine;
+		delete d.optional;
 		changed();
 	}
 	function resort() {
@@ -266,10 +271,8 @@
 			.catch(() => {});
 		if (healthOn) loadWeight();
 		loadCatalog().then((c) => (catalog = c)).catch(() => {});
-		const unPhase = onPhaseLog((log) => (phaseLog = log));
-		return () => { un(); unProf(); unPhase(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { un(); unProf(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
-	import CalendarRange from '@lucide/svelte/icons/calendar-range';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -287,20 +290,6 @@
 	<header>
 		<h1>Einstellungen</h1>
 	</header>
-
-	{#if kraftTpl}
-		<section>
-			<h2 class="sec"><CalendarRange aria-hidden="true" />Trainingsphase</h2>
-			<p class="mute intro">Gilt ab dem Montag dieser Woche, auf allen Geräten. Vergangene Wochen behalten ihr Soll.</p>
-			<div class="seg" role="radiogroup" aria-label="Trainingsphase">
-				{#each kraftTpl.phases as p (p.key)}
-					<button role="radio" aria-checked={phaseKey === p.key} aria-pressed={phaseKey === p.key} onclick={() => pickPhase(p.key)}>
-						<b>{p.label}</b><small>{p.sets} Sätze · {p.cardio_min} min Zone 2</small>
-					</button>
-				{/each}
-			</div>
-		</section>
-	{/if}
 
 	<section>
 		<h2 class="sec"><ListChecks aria-hidden="true" />Plan</h2>
@@ -466,7 +455,7 @@
 
 	<section>
 		<h2 class="sec"><CalendarDays aria-hidden="true" />Trainingsplan</h2>
-		<p class="mute intro">An diesen Tagen erinnert dich die App zur angegebenen Uhrzeit, falls noch keine Einheit erfasst ist.</p>
+		<p class="mute intro">An diesen Tagen erinnert dich die App zur angegebenen Uhrzeit, falls noch keine Einheit erfasst ist. Die Krafttage bestimmen auch dein Wochen-Soll ab dieser Woche.</p>
 		<div class="card list">
 			{#each n.plan as d, i (i)}
 				<div class="plan-row">
@@ -477,7 +466,7 @@
 					<button class="rm" aria-label="{WEEKDAYS[d.day]} entfernen" onclick={() => removeDay(i)}><X /></button>
 					<div class="kind" role="radiogroup" aria-label="Art {i + 1}">
 						{#each Object.entries(KINDS) as [k, l] (k)}
-							<button role="radio" aria-checked={d.kind === k} aria-pressed={d.kind === k} onclick={() => { d.kind = k; changed(); }}>{l}</button>
+							<button role="radio" aria-checked={d.kind === k} aria-pressed={d.kind === k} onclick={() => setKind(d, k)}>{l}</button>
 						{/each}
 					</div>
 				</div>
@@ -499,7 +488,7 @@
 		<ul class="unsent">
 			{#if logoutView.waiting}<li>{logoutView.waiting === 1 ? 'eine gespeicherte Einheit' : `${logoutView.waiting} gespeicherte Einheiten`}</li>{/if}
 			{#if logoutView.running}<li>die laufende Einheit</li>{/if}
-			{#if logoutView.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Trainingsphase</li>{/if}
+			{#if logoutView.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
 		</ul>
 		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen. Gespeichertes lädt die App von selbst hoch, sobald Netz da ist – dann erst abmelden.</p>
 		<button class="danger" onclick={() => logout(true)} disabled={loggingOut}>Abmelden und löschen</button>
@@ -508,10 +497,6 @@
 </BottomSheet>
 
 <style>
-	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--soft); border-radius: 14px; }
-	.seg button { border: 0; background: transparent; min-height: 56px; flex-direction: column; gap: 0; line-height: 1.25; padding: 6px; }
-	.seg button small { font: 500 12px var(--font-sans); color: var(--mute); }
-	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: 64px; padding: 10px 14px; gap: 10px; }
 	.planlink span:first-child { display: grid; }
 	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }

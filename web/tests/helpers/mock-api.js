@@ -1,5 +1,5 @@
 // Simuliert die PocketBase-API im Browser-Test. Gibt das In-Memory-„db“ zurück.
-import { loadSeed } from './seed.js';
+import { loadSeed, fakeApp, runMigration } from './seed.js';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id: 'u1', type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`;
@@ -72,6 +72,24 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		return route.fulfill({ json: list([...(db[c] || [])].reverse()) });
 	});
 	return db;
+}
+
+/**
+ * Konto wie nach der Daten-Migration auf Routinen: eigene Kraft- und Ausdauer-Routine im Format 2
+ * (Sätze und Zone 2 der Phase `phase`), goal_log und Wochenplan mit Routinen. Als `preset` für mockApi.
+ */
+export function presetRoutines({ phase = 'a', notify } = {}) {
+	const out = loadSeed();
+	out.users = [{ ...user, phase_log: phase === 'a' ? [] : [{ phase, from: '2000-01-03' }], ...(notify ? { notify } : {}) }];
+	runMigration('1796745800_routines_data.js', fakeApp(out));
+	const ids = {};
+	const templates = out.templates.filter((t) => t.user === user.id).map((t) => {
+		ids[t.id] = `own_${t.key.split('.')[0]}`;
+		return { ...t, id: ids[t.id], updated: '2026-01-01 00:00:00.000Z' };
+	});
+	const u = out.users[0];
+	const plan = (u.notify?.plan || []).map((e) => (e && ids[e.routine] ? { ...e, routine: ids[e.routine] } : e));
+	return { templates, user: { ...u, notify: { ...u.notify, plan } } };
 }
 
 export async function login(page) {

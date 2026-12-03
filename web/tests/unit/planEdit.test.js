@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toForm, fromForm, validatePlan, moveItem, savePlan } from '../../src/lib/planEdit.js';
 import { planTemplates, resolveTemplate } from '../../src/lib/data.js';
-import { cardioSoll } from '../../src/lib/stats.js';
+import { legacyZone2Soll } from '../../src/lib/stats.js';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -59,8 +59,8 @@ test('Eigene Kopie ersetzt die Standardvorlage im Plan und im Wochen-Soll', () =
 	const own = { ...gk, id: 'own', key: 'gk.u.u1', user: 'u1', phases: [{ key: 'a', label: 'A', sets: 2, kraft_min: 20, cardio_min: 35 }] };
 	const list = planTemplates([gk, mi, own]);
 	assert.deepEqual(list.map((t) => t.key), ['gk.u.u1', 'mi']);
-	assert.equal(cardioSoll([gk, mi, own], 'a'), 70);
-	assert.equal(cardioSoll([gk, mi], 'a'), 56);
+	assert.equal(legacyZone2Soll([gk, mi, own], 'a'), 70);
+	assert.equal(legacyZone2Soll([gk, mi], 'a'), 56);
 });
 
 test('Speichern legt eine Kopie an bzw. aktualisiert sie', async () => {

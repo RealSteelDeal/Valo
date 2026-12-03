@@ -33,12 +33,20 @@ export function findRecords(sets, history, assistedKeys = new Set()) {
 	return out;
 }
 
-/** Aufeinanderfolgende Wochen (bis zur letzten abgeschlossenen bzw. der laufenden, wenn schon erreicht) mit erfülltem Kraft-Soll. */
+/**
+ * Aufeinanderfolgende Wochen (bis zur letzten abgeschlossenen bzw. der laufenden, wenn schon erreicht)
+ * mit erfülltem Kraft-Soll. Wochen ohne Kraft-Soll zählen nicht und unterbrechen die Serie nicht.
+ */
 export function weekStreak(weeks) {
+	const met = (w) => w.kraft >= w.kraftSoll;
 	let n = 0;
 	const list = [...weeks];
 	const current = list.pop();
-	if (current && current.kraft >= current.kraftSoll) n++;
-	for (let i = list.length - 1; i >= 0 && list[i].kraft >= list[i].kraftSoll; i--) n++;
+	if (current && current.kraftSoll > 0 && met(current)) n++;
+	for (let i = list.length - 1; i >= 0; i--) {
+		if (!(list[i].kraftSoll > 0)) continue;
+		if (!met(list[i])) break;
+		n++;
+	}
 	return n;
 }
