@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, withoutRoutine, planSummary } from '../../src/lib/schedule.js';
+import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, withoutRoutine, planSummary, abPlan } from '../../src/lib/schedule.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { linkPlan, adoptStandardPlan } from '../../src/lib/onboard.js';
 import { savePlan, removeRoutine } from '../../src/lib/planActions.js';
@@ -127,4 +127,49 @@ test('removeRoutine: archiviert mit format 2, Tage werden Ruhetage, Rückgängig
 	assert.equal(tpls[1].archived, false);
 	assert.ok(calls.some((c) => c.name === 'templates' && c.d.archived === false && c.d.format === 2));
 	assert.deepEqual(user.notify.plan.map((e) => [e.day, e.routine]), [[1, 'ra'], [5, 'rb']]);
+});
+
+test('abPlan: Mo → A, Fr → B mit bisheriger Uhrzeit (sonst 16:00), zählt; Mittwoch-Ausdauer zählt mit Schalter; andere Tage bleiben', () => {
+	const ga = { id: 'ga', name: 'Ganzkörper A · Knie', kind: 'kraft', format: 2, blocks: [] };
+	const gb = { id: 'gb', name: 'Ganzkörper B · Hüfte', kind: 'kraft', format: 2, blocks: [] };
+	const all = [...list, ga, gb];
+	const plan = [
+		{ day: 1, time: '17:30', kind: 'kraft', routine: 'ra', optional: false },
+		{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'rm', optional: true },
+		{ day: 6, time: '10:00', kind: 'kraft', routine: 'rb', optional: true }
+	];
+	const res = abPlan(plan, all, ga, gb);
+	assert.deepEqual(res.plan, [
+		{ day: 6, time: '10:00', kind: 'kraft', routine: 'rb', optional: true },
+		{ day: 1, time: '17:30', kind: 'kraft', routine: 'ga', optional: false },
+		{ day: 5, time: '16:00', kind: 'kraft', routine: 'gb', optional: false },
+		{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'rm', optional: false }
+	]);
+	assert.deepEqual(res.changes.map((c) => [c.day, c.before?.id ?? null, c.after.id, c.time, c.counts]), [[1, 'ra', 'ga', '17:30', true], [5, null, 'gb', '16:00', true], [3, 'rm', 'rm', '08:00', true]]);
+	assert.equal(res.wednesday, plan[1]);
+	assert.equal(plan.length, 3, 'Eingabe unverändert');
+
+	const off = abPlan(plan, all, ga, gb, { wedCounts: false });
+	assert.deepEqual(dayEntries(off.plan, 3), [plan[1]], 'Bonus bleibt Bonus');
+	assert.ok(!off.changes.some((c) => c.day === 3));
+
+	// Mittwoch zählt schon: an = nichts zu tun, aus = Bonus
+	const counted = setDay(plan, 3, { ...plan[1], optional: false });
+	assert.ok(!abPlan(counted, all, ga, gb).changes.some((c) => c.day === 3));
+	assert.equal(dayEntries(abPlan(counted, all, ga, gb, { wedCounts: false }).plan, 3)[0].optional, true);
+
+	// Kein Ausdauertag am Mittwoch: kein Schalter, Mittwoch bleibt
+	const kraftWed = [{ day: 3, time: '18:00', kind: 'kraft', routine: 'rb', optional: false }];
+	const k = abPlan(kraftWed, all, ga, gb);
+	assert.equal(k.wednesday, null);
+	assert.deepEqual(dayEntries(k.plan, 3), kraftWed);
+	assert.equal(abPlan([], all, ga, gb).wednesday, null);
+
+	// Altdaten mit zwei Einträgen am Montag: werden ersetzt, Uhrzeit des ersten
+	const two = [{ day: 1, time: '18:00', kind: 'kraft', routine: 'ra' }, { day: 1, time: '07:00', kind: 'ausdauer', routine: 'rm' }];
+	assert.deepEqual(dayEntries(abPlan(two, all, ga, gb).plan, 1), [{ day: 1, time: '07:00', kind: 'kraft', routine: 'ga', optional: false }]);
+	// schon so geplant: keine Änderung
+	const done = abPlan(res.plan, all, ga, gb);
+	assert.deepEqual(done.changes, []);
+	assert.equal(done.plan, res.plan);
 });

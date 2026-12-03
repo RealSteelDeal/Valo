@@ -1,0 +1,164 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const PLAN = [
+	{ day: 1, time: '17:30', kind: 'kraft', routine: 'own_gk', optional: false },
+	{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'own_mi', optional: true },
+	{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }
+];
+const byDay = (plan = []) => [...plan].sort((a, b) => a.day - b.day);
+const sheet = (page, name) => page.getByRole('dialog', { name, exact: true });
+const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}:`) });
+
+async function openAB(page) {
+	await page.goto('/plan');
+	await expect(page.locator('.rcard')).toHaveCount(2);
+	await page.getByRole('button', { name: 'Neue Routine' }).click();
+	const neu = sheet(page, 'Neue Routine');
+	await neu.getByRole('radio', { name: /^Ganzkörper A\/B \(2 Routinen\)/ }).click();
+	return neu;
+}
+
+test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr/Mi, Rückgängig stellt den alten Plan her', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan: PLAN } }) });
+	await login(page);
+	const neu = await openAB(page);
+	await expect(neu.getByRole('radio', { name: /Ganzkörper A\/B/ })).toContainText('Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche');
+	await expect(neu.getByLabel('Name')).toHaveCount(0);
+	await expect(neu.getByText('Namen: Ganzkörper A · Knie und Ganzkörper B · Hüfte – später umbenennbar.')).toBeVisible();
+	await neu.getByRole('button', { name: 'Anlegen' }).click();
+
+	const ab = sheet(page, 'Wochenplan anpassen?');
+	await expect(ab).toBeVisible();
+	await expect(page).toHaveURL(/\/plan$/);
+	expect(db.templates.map((t) => [t.name, t.kind, t.format, !!t.archived])).toEqual([
+		['Ganzkörper · Krafttag', 'kraft', 2, false],
+		['Mittwoch · Ausdauer', 'ausdauer', 2, false],
+		['Ganzkörper A · Knie', 'kraft', 2, false],
+		['Ganzkörper B · Hüfte', 'kraft', 2, false]
+	]);
+	const kraft = (t) => t.blocks.find((b) => b.id === 'kraft').items.map((i) => i.exercise);
+	expect(kraft(db.templates[2])).toEqual(['bp', 'lz', 'br', 'ru', 'hy', 'plk', 'tr', 'bi']);
+	expect(kraft(db.templates[3])).toEqual(['gs', 'rmb', 'bpk', 'lzk', 'hy', 'bd', 'trm', 'kc']);
+	expect(db.templates[2].blocks.map((b) => b.id)).toEqual(['warm', 'prep', 'kraft', 'cardio']);
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper A · Knie' })).toBeVisible();
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper B · Hüfte' })).toBeVisible();
+
+	// Vorschau: Mo und Fr mit Uhrzeit, Mittwoch-Schalter an, Soll danach
+	const rows = ab.locator('.abchanges li');
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(0)).toContainText('Mo');
+	await expect(rows.nth(0)).toContainText('Ganzkörper · Krafttag');
+	await expect(rows.nth(0)).toContainText('Ganzkörper A · Knie');
+	await expect(rows.nth(0)).toContainText('17:30 · zählt zum Wochen-Soll');
+	await expect(rows.nth(1)).toContainText('Fr');
+	await expect(rows.nth(1)).toContainText('Ganzkörper B · Hüfte');
+	await expect(rows.nth(1)).toContainText('16:00 · zählt zum Wochen-Soll');
+	const wed = ab.getByRole('switch', { name: /Mittwoch: Ausdauer zählt zum Wochen-Soll/ });
+	await expect(wed).toBeChecked();
+	await expect(ab.getByText('Für 150 min Ausdauer pro Woche (WHO)')).toBeVisible();
+	await expect(ab.locator('.abnote')).toContainText('Soll pro Woche danach: 2 Krafttage · Zone 2');
+	const withWed = await ab.locator('.abnote').textContent();
+	await wed.click();
+	await expect(wed).not.toBeChecked();
+	await expect(ab.locator('.abnote')).toContainText('Zone 2 40 min');
+	expect(withWed).not.toContain('Zone 2 40 min');
+	await wed.click();
+	expect(db.patches.filter((p) => 'notify' in p)).toHaveLength(0);
+
+	await ab.getByRole('button', { name: 'Übernehmen' }).click();
+	await expect(ab).toBeHidden();
+	await expect(page.locator('.toast')).toContainText('Wochenplan angepasst');
+	const [ga, gb] = [db.templates[2].id, db.templates[3].id];
+	await expect.poll(() => byDay(db.user.notify?.plan)).toEqual([
+		{ day: 1, time: '17:30', kind: 'kraft', routine: ga, optional: false },
+		{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'own_mi', optional: false },
+		{ day: 5, time: '16:00', kind: 'kraft', routine: gb, optional: false }
+	]);
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper A · Knie, 17:30');
+	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName('Mittwoch: Mittwoch · Ausdauer, 08:00');
+	await expect(dayRow(page, 'Freitag')).toHaveAccessibleName('Freitag: Ganzkörper B · Hüfte, 16:00');
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' })).toBeVisible();
+	await expect.poll(() => db.user.goal_log?.at(-1)?.kraft).toBe(2);
+
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => byDay(db.user.notify?.plan)).toEqual(PLAN);
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Krafttag, 17:30');
+	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName('Mittwoch: Mittwoch · Ausdauer, 08:00, Bonus');
+	await expect(dayRow(page, 'Freitag')).toHaveAccessibleName('Freitag: Ganzkörper · Krafttag, 16:00');
+});
+
+test('Ganzkörper A/B: „Nicht jetzt“ lässt den Wochenplan unverändert; ohne Ausdauer am Mittwoch kein Schalter', async ({ page }) => {
+	const plan = PLAN.filter((e) => e.day !== 3);
+	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan } }) });
+	await login(page);
+	await (await openAB(page)).getByRole('button', { name: 'Anlegen' }).click();
+	const ab = sheet(page, 'Wochenplan anpassen?');
+	await expect(ab.locator('.abchanges li')).toHaveCount(2);
+	await expect(ab.getByRole('switch')).toHaveCount(0);
+	await ab.getByRole('button', { name: 'Nicht jetzt' }).click();
+	await expect(ab).toBeHidden();
+	expect(db.templates).toHaveLength(4);
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper B · Hüfte' })).toBeVisible();
+	expect(db.patches.filter((p) => 'notify' in p)).toHaveLength(0);
+	expect(db.user.notify.plan).toEqual(plan);
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Krafttag, 17:30');
+});
+
+test('Ganzkörper A/B: offline Hinweis, nichts angelegt', async ({ page, context }) => {
+	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan: PLAN } }) });
+	await login(page);
+	const neu = await openAB(page);
+	await context.setOffline(true);
+	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(neu.getByRole('alert')).toHaveText('Kein Netz – Routinen lassen sich nur online anlegen.');
+	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);
+	expect(db.templates).toHaveLength(2);
+	await context.setOffline(false);
+});
+
+test('Ganzkörper A/B: scheitert die zweite Routine, wird die erste wieder archiviert', async ({ page }) => {
+	let posts = 0;
+	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan: PLAN } }), failWrites: () => false });
+	await page.route('**/api/collections/templates/records', (route) => {
+		if (route.request().method() === 'POST' && ++posts === 2) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
+		return route.fallback();
+	});
+	await login(page);
+	const neu = await openAB(page);
+	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(neu.getByRole('alert')).toHaveText('Nicht angelegt: Wartung');
+	expect(db.templates.map((t) => [t.name, t.archived])).toEqual([['Ganzkörper · Krafttag', undefined], ['Mittwoch · Ausdauer', undefined], ['Ganzkörper A · Knie', true]]);
+	await expect(page.locator('.rcard')).toHaveCount(2);
+	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);
+});
+
+for (const width of [390, 360]) {
+	test(`Ganzkörper A/B bei ${width} px: kein horizontaler Scroll, Touch-Ziele ≥ 44 px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page, { preset: presetRoutines({ notify: { plan: PLAN } }) });
+		await login(page);
+		const small = (loc) => loc.evaluate((root) =>
+			[...root.querySelectorAll('button, input:not([role=switch]), label:has(input[role=switch]), a')]
+				.filter((el) => el.offsetParent)
+				.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; })
+				.filter((r) => r.w < 44 || r.h < 44));
+		const noScroll = async (loc) => {
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			expect(await loc.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		};
+		const neu = await openAB(page);
+		await expect(neu.getByText(/^Namen:/)).toBeVisible();
+		await noScroll(neu);
+		expect(await small(neu)).toEqual([]);
+		await neu.getByRole('button', { name: 'Anlegen' }).click();
+		const ab = sheet(page, 'Wochenplan anpassen?');
+		await expect(ab.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+		await noScroll(ab);
+		expect(await small(ab)).toEqual([]);
+		for (const li of await ab.locator('.abchanges li').all()) expect(await li.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	});
+}
