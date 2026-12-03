@@ -6,12 +6,17 @@
 	import { readNotify, saveNotify, sortPlan, nextFreeDay, WEEKDAYS, KINDS } from '$lib/notify';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
-	import { readProfile, saveProfile, validateProfile, profileValues } from '$lib/profile';
+	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
+	import { clearAccountData } from '$lib/account';
+	import { flush, readOutbox } from '$lib/outbox';
+	import { syncUserFields, pendingUserFields } from '$lib/userField';
+	import { holder } from '$lib/gesture';
+	import BottomSheet from '$lib/BottomSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
 	import { logWeight } from '$lib/body';
 	import { cachedCatalog, loadCatalog, planTemplates } from '$lib/data';
-	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase } from '$lib/phase';
-	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom } from '$lib/hr';
+	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase, syncPhaseLog, phasePending } from '$lib/phase';
+	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording } from '$lib/hr';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
 
@@ -36,18 +41,53 @@
 	const profErr = $derived(validateProfile(prof));
 	const need = $derived(Object.keys(profErr).length ? null : dailyNeed(profileValues(prof)));
 	const fmtK = (v) => Math.round(v).toLocaleString('de-AT');
-	const profText = (st) => (st === 'speichert' ? 'Speichert …' : st === 'gespeichert' ? 'Gespeichert' : st === 'fehler' ? 'Nicht gespeichert – kein Netz?' : '');
+	const profText = (st) => (st === 'speichert' ? 'Speichert …' : st === 'gespeichert' ? 'Gespeichert' : st === 'lokal' ? 'Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.' : '');
 	let profFrom = $state('body');
+	// Nur eine geänderte Gewichtsangabe kommt in den Verlauf – nicht jede Profiländerung (z. B. Ruhepuls).
+	let savedWeight = profileValues(prof).weight_kg;
+	function saveProfNow() {
+		const snap = $state.snapshot(prof);
+		saveProfile(snap);
+		const w = profileValues(snap).weight_kg;
+		if (w && w !== savedWeight) logWeight(w);
+		savedWeight = w;
+	}
+	let profGen = 0; // nur die letzte Änderung setzt den Status (ältere Uploads können später fertig werden)
 	function profChanged(from = 'body') {
 		profFrom = from;
 		clearTimeout(profTimer);
+		profTimer = null;
+		const gen = ++profGen;
 		if (Object.keys(validateProfile(prof)).length) { profState = 'ungültig'; return; }
 		profState = 'speichert';
 		profTimer = setTimeout(async () => {
-			const snap = $state.snapshot(prof);
-			try { await saveProfile(snap); profState = 'gespeichert'; } catch { profState = 'fehler'; }
-			if (snap.weight_kg !== '') logWeight(parseFloat(String(snap.weight_kg).replace(',', '.'))); // Gewichtsverlauf
+			profTimer = null;
+			saveProfNow();
+			await profileField.sync();
+			if (gen === profGen && profState === 'speichert') profState = profileField.pending() ? 'lokal' : 'gespeichert';
 		}, 600);
+	}
+
+	const keepLogout = holder();
+	let logoutAsk = $state(null);
+	const logoutView = $derived(keepLogout(logoutAsk));
+	let loggingOut = $state(false);
+	async function logout(force = false) {
+		loggingOut = true;
+		if (profTimer) { clearTimeout(profTimer); profTimer = null; saveProfNow(); } // Eingabe der letzten 600 ms nicht verlieren
+		if (!force) {
+			await Promise.all([flush(), syncUserFields(), syncPhaseLog()].map((p) => p.catch(() => {})));
+			const waiting = readOutbox().length;
+			const unsent = pendingUserFields() > 0 || phasePending();
+			if (waiting || live.s || unsent) { logoutAsk = { waiting, running: !!live.s, unsent }; loggingOut = false; return; }
+		}
+		if (live.s?.hr) await stopRecording().catch(() => {}); // laufende Einheit fällt weg: Aufzeichnung beenden, Gurt trennen
+		// Gerät abmelden, solange die Anmeldung noch gilt – sonst kämen die Meldungen dieses Kontos weiter.
+		if (native()) await disableLocal().catch(() => {});
+		else if (deviceEnabled()) await disablePush().catch(() => {});
+		clearAccountData({ keepOwner: true });
+		pb.authStore.clear();
+		location.replace('/'); // frischer Start: nichts aus dem Speicher des alten Kontos bleibt stehen
 	}
 
 	const REST_SEC = 120;
@@ -210,9 +250,14 @@
 		refreshStatus();
 		const sync = () => {
 			if (saveState !== 'speichert') n = readNotify();
-			if (profState !== 'speichert' && profState !== 'ungültig') prof = readProfile();
+			if (profState !== 'speichert' && profState !== 'ungültig') { prof = readProfile(); savedWeight = profileValues(prof).weight_kg; }
 		};
 		const un = pb.authStore.onChange(sync);
+		const unProf = profileField.on(() => {
+			sync();
+			if (profState === 'lokal' && !profileField.pending()) profState = 'gespeichert';
+		});
+		profileField.sync();
 		pb.collection('users').authRefresh().then(sync).catch(() => {});
 		pb.collection('sessions').getList(1, 1, { sort: '-hr_max', fields: 'hr_max' })
 			.then((r) => { rememberSeenMax(r.items[0]?.hr_max); seen = seenMax(); })
@@ -220,7 +265,7 @@
 		if (healthOn) loadWeight();
 		loadCatalog().then((c) => (catalog = c)).catch(() => {});
 		const unPhase = onPhaseLog((log) => (phaseLog = log));
-		return () => { un(); unPhase(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { un(); unProf(); unPhase(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import CalendarRange from '@lucide/svelte/icons/calendar-range';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -277,7 +322,7 @@
 				<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
 				<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 			</div>
-			<p class="save" class:err={profState === 'fehler'} aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
+			<p class="save" aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
 			{#if need}
 				<div class="need" role="status">
 					<div><span class="k">Grundumsatz</span><b>≈ {fmtK(need.bmr)} kcal</b><small>± {need.see} kcal je Tag</small></div>
@@ -308,7 +353,7 @@
 				<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
 				<label>HFmax (/min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
 			</div>
-			<p class="save" class:err={profState === 'fehler'} aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
+			<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
 			{#if zones}
 				<div class="need" role="status">
 					<div><span class="k">Zone 2</span><b>{zones.z2[0]}–{zones.z2[1]} /min</b><small>HFmax {zones.max} ({zones.source}){zones.rest ? ` · Ruhepuls ${zones.rest}` : ''} · nach {zones.method}</small></div>
@@ -442,8 +487,22 @@
 			<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''} ok={saveState === 'gespeichert'} />
 		</p>
 	</section>
-	<button class="logout" onclick={() => { pb.authStore.clear(); goto('/'); }}><LogOut aria-hidden="true" />Abmelden</button>
+	<button class="logout" onclick={() => logout()} disabled={loggingOut}><LogOut aria-hidden="true" />Abmelden</button>
 </main>
+
+<BottomSheet open={!!logoutAsk} onclose={() => (logoutAsk = null)} title="Trotzdem abmelden?">
+	{#if logoutView}
+		<p>Auf diesem Gerät ist noch etwas, das nicht am Server liegt:</p>
+		<ul class="unsent">
+			{#if logoutView.waiting}<li>{logoutView.waiting === 1 ? 'eine gespeicherte Einheit' : `${logoutView.waiting} gespeicherte Einheiten`}</li>{/if}
+			{#if logoutView.running}<li>die laufende Einheit</li>{/if}
+			{#if logoutView.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Trainingsphase</li>{/if}
+		</ul>
+		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen. Gespeichertes lädt die App von selbst hoch, sobald Netz da ist – dann erst abmelden.</p>
+		<button class="danger" onclick={() => logout(true)} disabled={loggingOut}>Abmelden und löschen</button>
+		<button onclick={() => (logoutAsk = null)}>Abbrechen</button>
+	{/if}
+</BottomSheet>
 
 <style>
 	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--soft); border-radius: 14px; }
@@ -455,6 +514,8 @@
 	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
 	.planlink span:last-child { font-size: 24px; color: var(--mute); }
 	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
+	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+	.danger { background: var(--destructive); border: 0; color: var(--primary-foreground); }
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	section { margin-top: 24px; }

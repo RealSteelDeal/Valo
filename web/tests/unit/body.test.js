@@ -59,3 +59,34 @@ test('Übungsverlauf: neueste zuerst, nur die Übung, Sätze sortiert', () => {
 	assert.equal(h[0].pending, true);
 	assert.deepEqual(h[1].sets, [{ kg: 60, reps: 15 }, { kg: 60, reps: 14 }]);
 });
+
+test('Während des Hochladens geändert: die neue Fassung geht gleich hinterher', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	const sent = [];
+	let release;
+	const gate = new Promise((r) => (release = r));
+	pb.collection = () => ({ update: async (id, d) => { sent.push(d.body_log.map((e) => e.kg)); if (sent.length === 1) await gate; }, getOne: async () => ({}) });
+	logWeight(88, new Date(2026, 11, 1));
+	logWeight(87, new Date(2026, 11, 2)); // läuft in den ersten, noch offenen Upload
+	release();
+	await bodyLog.sync();
+	await bodyLog.sync();
+	assert.deepEqual(sent.at(-1), [88, 87]);
+	assert.equal(bodyLog.pending(), false);
+});
+
+test('Abgleich, der nach dem Abmelden fertig wird, schreibt nichts mehr zurück', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	let valid = true;
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => valid, configurable: true });
+	let answer;
+	pb.collection = () => ({ update: async () => {}, getOne: () => new Promise((r) => (answer = r)) });
+	const run = bodyLog.sync();
+	await new Promise((r) => setTimeout(r, 0));
+	localStorage.clear();
+	valid = false; // abgemeldet, bevor die Antwort da ist
+	answer({ body_log: [{ date: '2026-12-01', kg: 99 }] });
+	await run;
+	assert.equal(localStorage.getItem('tl-body_log'), null);
+});

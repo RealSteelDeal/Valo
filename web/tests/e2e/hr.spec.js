@@ -115,3 +115,22 @@ test('Ohne gekoppelten Gurt: keine Pulsanzeige, keine Pulsfelder', async ({ page
 	await expect.poll(() => db.sessions.length).toBe(1);
 	expect(db.sessions[0].hr_avg).toBeUndefined();
 });
+
+test('Abmelden während einer Einheit beendet die Aufzeichnung und trennt den Gurt', async ({ page }) => {
+	await fakeBelt(page, { paired: true });
+	await mockApi(page);
+	await login(page);
+	await page.locator('.tpl').first().locator('button.primary').click();
+	await expect.poll(() => page.evaluate(() => window.__tlCalls.map((c) => c[0]))).toContain('start');
+	await page.goto('/einstellungen'); // Einheit läuft weiter (Zustand in tl-live)
+	await page.evaluate(() => {
+		const hr = window.__tlHeartRate;
+		for (const k of ['stopRecording', 'disconnect']) { const f = hr[k]; hr[k] = (...a) => { sessionStorage.setItem(`tl-test-${k}`, '1'); return f(...a); }; }
+	});
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: 'Trotzdem abmelden?' });
+	await expect(sheet).toContainText('die laufende Einheit');
+	await sheet.getByRole('button', { name: 'Abmelden und löschen' }).click();
+	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	expect(await page.evaluate(() => [sessionStorage.getItem('tl-test-stopRecording'), sessionStorage.getItem('tl-test-disconnect')])).toEqual(['1', '1']);
+});

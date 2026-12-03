@@ -4,7 +4,12 @@
 	import { flush, onOutbox } from '$lib/outbox';
 	import { onLocalTap } from '$lib/localNotify';
 	import { syncPhaseLog } from '$lib/phase';
-	import { refreshPush } from '$lib/push';
+	import { syncUserFields } from '$lib/userField';
+	import { claimDevice } from '$lib/account';
+	import '$lib/profile';
+	import '$lib/body';
+	import '$lib/exNotes';
+	import { refreshPush, releaseDevice } from '$lib/push';
 	import { pb } from '$lib/pb';
 	import { page } from '$app/state';
 	import TabBar from '$lib/TabBar.svelte';
@@ -17,14 +22,18 @@
 	const showTabs = $derived(authed && TOP.includes(page.url.pathname.replace(/\/$/, '') || '/'));
 
 	onMount(() => {
+		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) { releaseDevice().finally(() => location.reload()); return; }
 		(async () => {
 			if (pb.authStore.isValid && navigator.onLine) {
 				try { await pb.collection('users').authRefresh(); } catch (e) { if (e?.status === 401) pb.authStore.clear(); }
 			}
 			flush();
 			syncPhaseLog();
+			syncUserFields();
 			refreshPush();
 		})();
+		const online = () => syncUserFields();
+		addEventListener('online', online);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu.
 		let t;
 		const unOutbox = onOutbox(() => { clearTimeout(t); t = setTimeout(refreshPush, 2000); });
@@ -32,7 +41,7 @@
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { unOutbox(); unTap.then((f) => f()); clearTimeout(t); document.removeEventListener('touchstart', noop); };
+		return () => { unOutbox(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 

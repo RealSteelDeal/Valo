@@ -30,7 +30,7 @@
 		weights = logWeight(kg);
 		newKg = '';
 		kgMsg = 'Eingetragen';
-		saveProfile({ ...readProfile(), weight_kg: String(kg) }).catch(() => {}); // Kalorien rechnen mit dem neuesten Gewicht
+		saveProfile({ ...readProfile(), weight_kg: String(kg) }); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
 	}
 	let exKey = $state('bp');
 	let metric = $state('kg');

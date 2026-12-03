@@ -1,7 +1,7 @@
 import { pb } from './pb.js';
 import { readNotify } from './notify.js';
 import { isNative } from './platform.js';
-import { localSchedule, localCancel, refreshLocalPlan } from './localNotify.js';
+import { localSchedule, localCancel, refreshLocalPlan, cancelAllLocal } from './localNotify.js';
 
 // Web Push: Gerät an- und abmelden, Pausen-/Timer-/Upload-Meldungen beim Server planen.
 // Geplant wird nur, wenn dieses Gerät angemeldet ist; Fehler (z. B. kein Netz) werden
@@ -70,6 +70,17 @@ export async function disablePush() {
 	try { if (endpoint) await pb.send('/api/push/unsubscribe', { method: 'POST', body: { endpoint } }); } catch { /* offline: Server räumt beim nächsten 410 auf */ }
 	try { await sub?.unsubscribe(); } catch { /* bereits weg */ }
 	localStorage.removeItem(DEVICE);
+}
+
+/**
+ * Kontowechsel ohne Abmelden (z. B. Anmeldung abgelaufen): Meldungen des alten Kontos stoppen.
+ * Dessen Server-Eintrag lässt sich ohne seine Anmeldung nicht löschen; das beendete Abo meldet
+ * beim nächsten Versand 410, dann räumt der Server ihn selbst weg.
+ */
+export async function releaseDevice() {
+	if (isNative()) return cancelAllLocal().catch(() => {});
+	try { const reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager.getSubscription())?.unsubscribe(); } catch { /* kein Abo */ }
+	try { localStorage.removeItem(DEVICE); } catch { /* gesperrt */ }
 }
 
 /** Beim Start: Abo des Geräts mit dem Server abgleichen (z. B. nach Erneuerung durch den Browser). */
