@@ -21,7 +21,7 @@ test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte
 	await expect(page.locator('.need', { hasText: 'Grundumsatz' })).toBeVisible();
 	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('≈ 1 906 kcal');
 	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('2 668–2 916 kcal');
-	await expect.poll(() => db.user.profile).toEqual({ sex: 'm', birth_year: 1985, weight_kg: 90, body_fat_pct: null, hr_rest: null, hr_max: null });
+	await expect.poll(() => db.user.profile).toEqual({ sex: 'm', birth_year: 1985, weight_kg: 90, body_fat_pct: null, hr_rest: null, hr_max: null, height_cm: null, goal_kg: null });
 	expect(db.patches.some((p) => p.profile?.weight_kg === 20)).toBe(false);
 	await page.getByText('Wie wird gerechnet?').click();
 	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('Körperfett wird gespeichert, fließt aber noch nicht ein');

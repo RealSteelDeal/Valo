@@ -1,30 +1,200 @@
 import { userField } from './userField.js';
 import { dayKey } from './phase.js';
+import { readProfile, saveProfile } from './profile.js';
 
-// Körpergewicht-Verlauf am Konto (users.body_log): ein Eintrag je Tag, neuester zuletzt.
+// Körperdaten am Konto (users.body_log): ein Eintrag je Tag, neuester zuletzt.
+// { date: 'YYYY-MM-DD', kg?, fat?, waist?, chest?, arm?, hip?, thigh? } – jeder Wert optional.
 
-const valid = (log) => (Array.isArray(log) ? log.filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e?.date) && e.kg >= 30 && e.kg <= 250) : [])
-	.sort((a, b) => (a.date < b.date ? -1 : 1));
+export const MEASURES = [
+	{ key: 'kg', label: 'Gewicht', unit: 'kg', min: 30, max: 250 },
+	{ key: 'fat', label: 'Körperfett', unit: '%', min: 3, max: 60 },
+	{ key: 'waist', label: 'Taille', unit: 'cm', min: 40, max: 200 },
+	{ key: 'chest', label: 'Brust', unit: 'cm', min: 50, max: 200 },
+	{ key: 'arm', label: 'Oberarm', unit: 'cm', min: 15, max: 70 },
+	{ key: 'hip', label: 'Hüfte', unit: 'cm', min: 50, max: 200 },
+	{ key: 'thigh', label: 'Oberschenkel', unit: 'cm', min: 25, max: 100 }
+];
+export const MEASURE = Object.fromEntries(MEASURES.map((m) => [m.key, m]));
 
-export const bodyLog = userField('body_log', [], valid);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const round1 = (v) => Math.round(v * 10) / 10;
 
-/** Gewicht für einen Tag setzen (ersetzt den Eintrag desselben Tages). */
+/** Zahl aus Eingabe („88,5“) im erlaubten Bereich, auf 0,1 gerundet; sonst null. */
+export function measureValue(key, v) {
+	const m = MEASURE[key];
+	const x = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.'));
+	if (!m || !Number.isFinite(x)) return null;
+	const r = round1(x);
+	return r >= m.min && r <= m.max ? r : null;
+}
+
+function cleanEntry(e) {
+	if (!e || !DATE.test(e.date)) return null;
+	const out = { date: e.date };
+	for (const m of MEASURES) {
+		const v = measureValue(m.key, e[m.key]);
+		if (v != null) out[m.key] = v;
+	}
+	return Object.keys(out).length > 1 ? out : null;
+}
+
+/** Gültige Einträge, je Tag einer (der letzte gewinnt), nach Datum sortiert. */
+export function validLog(log) {
+	if (!Array.isArray(log)) return [];
+	const byDay = new Map();
+	for (const e of log) {
+		const c = cleanEntry(e);
+		if (c) byDay.set(c.date, c);
+	}
+	return [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+export const bodyLog = userField('body_log', [], validLog);
+
+const keyOf = (date) => (typeof date === 'string' ? date : dayKey(date));
+
+/**
+ * Werte eines Tages setzen. Schlüssel mit leerem Wert ('' oder null) werden entfernt, fehlende
+ * Schlüssel bleiben; ungültige Werte ändern nichts. Bleibt nichts übrig, entfällt der Tag.
+ */
+export function withEntry(log, date, values) {
+	const d = keyOf(date);
+	if (!DATE.test(d)) return log;
+	const prev = log.find((e) => e.date === d) || { date: d };
+	const next = { ...prev };
+	for (const [k, v] of Object.entries(values)) {
+		if (!MEASURE[k]) continue;
+		if (v === '' || v == null) { delete next[k]; continue; }
+		const x = measureValue(k, v);
+		if (x == null) return log;
+		next[k] = x;
+	}
+	return validLog([...log.filter((e) => e.date !== d), next]);
+}
+
+export const withoutEntry = (log, date) => log.filter((e) => e.date !== keyOf(date));
+
+/** Gewicht für einen Tag setzen (ersetzt das Gewicht desselben Tages, andere Werte bleiben). */
 export function withWeight(log, kg, date = new Date()) {
-	const d = dayKey(date);
-	const w = Math.round(Number(kg) * 10) / 10;
-	if (!(w >= 30 && w <= 250)) return log;
-	return valid([...log.filter((e) => e.date !== d), { date: d, kg: w }]);
+	return measureValue('kg', kg) == null ? log : withEntry(log, date, { kg });
 }
 
 export const logWeight = (kg, date) => bodyLog.set(withWeight(bodyLog.get(), kg, date));
+export const saveEntry = (date, values) => bodyLog.set(withEntry(bodyLog.get(), date, values));
+export const deleteEntry = (date) => bodyLog.set(withoutEntry(bodyLog.get(), date));
 
-/** Veränderung gegenüber dem Eintrag von vor ~30 Tagen (nächstliegender älterer). */
-export function trend(log, days = 30, now = new Date()) {
-	if (log.length < 2) return null;
-	const last = log.at(-1);
-	const cut = new Date(now);
-	cut.setDate(cut.getDate() - days);
-	const ref = [...log].reverse().find((e) => e.date <= dayKey(cut)) || log[0];
+/** [{ date, value }] eines Messwerts, alt → neu. */
+export const series = (log, key) => log.filter((e) => e[key] != null).map((e) => ({ date: e.date, value: e[key] }));
+export const latest = (log, key) => series(log, key).at(-1) ?? null;
+/** Nur die Gewichtseinträge, wie früher: [{ date, kg }]. */
+export const weights = (log) => log.filter((e) => e.kg != null).map((e) => ({ date: e.date, kg: e.kg }));
+
+const dayNum = (key) => Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10)) / 864e5;
+
+/** Veränderung gegenüber dem Eintrag von vor ~30 Tagen (nächstliegender älterer); Gewicht oder `key`. */
+export function trend(log, days = 30, now = new Date(), key = 'kg') {
+	const s = series(log, key);
+	if (s.length < 2) return null;
+	const last = s.at(-1);
+	const cut = dayNum(dayKey(now)) - days;
+	const ref = [...s].reverse().find((e) => dayNum(e.date) <= cut) || s[0];
 	if (ref === last) return null;
-	return { from: ref, to: last, diff: Math.round((last.kg - ref.kg) * 10) / 10 };
+	const from = { date: ref.date, [key]: ref.value }, to = { date: last.date, [key]: last.value };
+	return { from, to, diff: round1(last.value - ref.value) };
+}
+
+/** Gleitendes Mittel: je Eintrag der Schnitt aller Werte der `days` Tage bis einschließlich dieses Tages. */
+export function movingAverage(points, days = 7) {
+	return points.map((p, i) => {
+		const end = dayNum(p.date);
+		let sum = 0, n = 0;
+		for (let j = i; j >= 0 && dayNum(points[j].date) > end - days; j--) { sum += points[j].value; n++; }
+		return { date: p.date, value: Math.round((sum / n) * 100) / 100 };
+	});
+}
+
+/**
+ * Tempo in kg/Woche: Steigung der Ausgleichsgeraden durch die Werte der letzten `window` Tage
+ * (die Gerade glättet selbst; ein vorgeschaltetes Mittel würde das Tempo am Anfang unterschätzen).
+ * Erst ab 14 Tagen Abstand und 4 Werten, sonst null (zu wenig für eine Aussage).
+ */
+export function weeklyRate(points, now = new Date(), window = 28) {
+	const today = dayNum(dayKey(now));
+	const avg = points.filter((p) => dayNum(p.date) > today - window);
+	if (avg.length < 4) return null;
+	const xs = avg.map((p) => dayNum(p.date)), ys = avg.map((p) => p.value);
+	if (xs.at(-1) - xs[0] < 14) return null;
+	const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+	let num = 0, den = 0;
+	xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
+	return den ? Math.round((num / den) * 7 * 100) / 100 : null;
+}
+
+/**
+ * Ziel: Rest bis zum Ziel und – wenn das Tempo in die richtige Richtung zeigt (mind. 0,05 kg/Woche) –
+ * voraussichtliches Datum (höchstens 2 Jahre). Innerhalb ±0,3 kg gilt das Ziel als erreicht.
+ */
+export function goalForecast(current, goal, rate, now = new Date()) {
+	if (current == null || goal == null) return null;
+	const rest = round1(goal - current);
+	if (Math.abs(rest) <= 0.3) return { rest, reached: true, date: null };
+	if (rate == null || Math.abs(rate) < 0.05 || Math.sign(rate) !== Math.sign(rest)) return { rest, reached: false, date: null };
+	const weeks = rest / rate;
+	if (weeks > 104) return { rest, reached: false, date: null };
+	const date = new Date(now);
+	date.setDate(date.getDate() + Math.round(weeks * 7));
+	return { rest, reached: false, date };
+}
+
+/** BMI = kg / m² (WHO-Faktenblatt „Obesity and overweight“; NICE NG246, 1.9.10). */
+export function bmi(kg, heightCm) {
+	if (!(kg > 0) || !(heightCm > 0)) return null;
+	return round1(kg / (heightCm / 100) ** 2);
+}
+
+/**
+ * Einordnung nach NICE NG246 (Stand 08.01.2026), Empfehlung 1.9.10: gesundes Gewicht 18,5–24,9,
+ * Übergewicht 25–29,9, Adipositas Grad 1 30–34,9, Grad 2 35–39,9, Grad 3 ab 40. Unter 18,5 nennt
+ * die Leitlinie keine eigene Stufe; hier neutral „unter dem gesunden Bereich“.
+ */
+export function bmiClass(v) {
+	if (v == null) return null;
+	if (v < 18.5) return 'unter dem gesunden Bereich';
+	if (v < 25) return 'gesundes Gewicht';
+	if (v < 30) return 'Übergewicht';
+	if (v < 35) return 'Adipositas Grad 1';
+	if (v < 40) return 'Adipositas Grad 2';
+	return 'Adipositas Grad 3';
+}
+
+/** Taille ÷ Größe (NICE NG246, Box 1). */
+export function waistToHeight(waistCm, heightCm) {
+	if (!(waistCm > 0) || !(heightCm > 0)) return null;
+	return Math.round((waistCm / heightCm) * 100) / 100;
+}
+
+/**
+ * NICE NG246, Empfehlung 1.9.14 (gilt bei BMI unter 35, für alle Geschlechter und Herkünfte, auch bei
+ * viel Muskelmasse): 0,4–0,49 gesund, 0,5–0,59 erhöht, ab 0,6 hoch. Unter 0,4 nennt sie keine Stufe.
+ */
+export function whtrClass(v) {
+	if (v == null || v < 0.4) return null;
+	if (v < 0.5) return 'gesund';
+	if (v < 0.6) return 'erhöht';
+	return 'hoch';
+}
+
+/** CSV der Körperdaten (Semikolon, Dezimalkomma wie der Einheiten-Export). */
+export function bodyCsv(log) {
+	const head = ['Datum', ...MEASURES.map((m) => `${m.label} (${m.unit})`)];
+	const rows = log.map((e) => [e.date, ...MEASURES.map((m) => (e[m.key] != null ? String(e[m.key]).replace('.', ',') : ''))]);
+	return [head, ...rows].map((r) => r.join(';')).join('\r\n') + '\r\n';
+}
+
+/** Profil folgt dem neuesten Gewicht und Körperfett im Verlauf (Kalorien und Pulszonen rechnen damit). */
+export function profileFromLog(log = bodyLog.get()) {
+	const p = readProfile();
+	const kg = latest(log, 'kg')?.value, fat = latest(log, 'fat')?.value;
+	const next = { ...p, weight_kg: kg != null ? String(kg) : p.weight_kg, body_fat_pct: fat != null ? String(fat) : p.body_fat_pct };
+	if (next.weight_kg !== p.weight_kg || next.body_fat_pct !== p.body_fat_pct) saveProfile(next);
 }
