@@ -81,6 +81,8 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Trend,
 	await sheet.getByLabel('Taille (cm)').fill('');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), kg: 87.9 });
+	await expect(page.getByLabel('Wert')).toHaveValue('kg'); // letzter Taillenwert weg: Verlauf zeigt wieder das Gewicht
+	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' })).toBeVisible();
 
 	await page.locator('.list li').first().getByRole('button').click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Eintrag löschen' }).click();
@@ -120,4 +122,28 @@ test('Nachgetragener älterer Tag ändert das Profilgewicht nicht; Körperfett a
 	await page.getByRole('link', { name: 'Körper' }).click();
 	await expect(tile(page, 'Körperfett')).toContainText('21');
 	await expect(tile(page, 'BMI')).toContainText('26,6');
+});
+
+test('Kein Eintrag in der Zukunft; Taille/Größe ab BMI 35 ohne Einordnung', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 105, height_cm: 170 };
+	db.user.body_log = [{ date: daysAgo(1), kg: 105, waist: 110 }];
+	await login(page);
+	await page.goto('/koerper');
+	await expect(tile(page, 'BMI')).toContainText('36,3');
+	await expect(tile(page, 'Taille/Größe')).toContainText('0,65');
+	await expect(tile(page, 'Taille/Größe')).toContainText('bei BMI ab 35 nicht eingeordnet');
+	await page.getByLabel('Tag').fill(daysAgo(-1));
+	await page.getByLabel('Gewicht in kg').fill('104');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('status')).toContainText('Bitte ein Datum bis heute wählen.');
+	expect(db.user.body_log).toEqual([{ date: daysAgo(1), kg: 105, waist: 110 }]);
+});
+
+test('Startseite nach dem Anmelden: heute eingetragenes Gewicht steht da statt des Eingabefelds', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.body_log = [{ date: daysAgo(3), kg: 89 }, { date: today(), kg: 88.4 }];
+	await login(page);
+	await expect(page.locator('a.bodyrow')).toContainText('Heute 88,4 kg');
+	await expect(page.getByLabel('Gewicht heute in kg')).toHaveCount(0);
 });

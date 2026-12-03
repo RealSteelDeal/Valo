@@ -51,7 +51,8 @@
 	let quickKg = $state('');
 	let quickErr = $state('');
 	const kgSeries = $derived(series(body, 'kg'));
-	const todayKg = $derived(kgSeries.at(-1)?.date === dayKey(new Date()) ? kgSeries.at(-1).value : null);
+	let todayKey = $state(dayKey(new Date())); // neu beim Zurückkehren in die App (über Mitternacht offen)
+	const todayKg = $derived(kgSeries.at(-1)?.date === todayKey ? kgSeries.at(-1).value : null);
 	const kgTrend = $derived(kgSeries.length > 1 ? movingAverage(kgSeries).at(-1).value : null);
 	const kgText = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 	function quickSave() {
@@ -60,7 +61,7 @@
 		body = logWeight(kg);
 		quickKg = '';
 		quickErr = '';
-		profileFromLog(body); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
+		profileFromLog(body, new Date(), ['kg']); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
 	}
 	let statsData = $state(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
 	const today = new Date();
@@ -89,6 +90,7 @@
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
 		statsData = cachedStatsData();
+		body = bodyLog.get(); // nach dem Anmelden: Verlauf aus dem Konto statt leer
 	});
 
 	async function load() {
@@ -101,6 +103,7 @@
 		} catch { /* offline */ }
 		flush();
 		syncPhaseLog();
+		bodyLog.sync();
 		statsData = await loadStatsData();
 	}
 
@@ -135,8 +138,10 @@
 		const un = onOutbox((items) => { outbox = items; if (!items.length) load(); });
 		const unPhase = onPhaseLog((log) => (phaseLog = log));
 		const unBody = bodyLog.on((v) => (body = v));
+		const wake = () => { if (document.visibilityState === 'visible') todayKey = dayKey(new Date()); };
+		document.addEventListener('visibilitychange', wake);
 		load();
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unPhase(); unBody(); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unPhase(); unBody(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 

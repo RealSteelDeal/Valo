@@ -53,18 +53,20 @@
 	const fatChange = $derived(trend(log, 30, new Date(), 'fat'));
 
 	const metrics = $derived(MEASURES.filter((m) => m.key === 'kg' || log.some((e) => e[m.key] != null)));
-	const m = $derived(MEASURE[metric]);
+	// Verschwindet der letzte Wert des gewählten Maßes, zeigt der Verlauf wieder das Gewicht.
+	const shown = $derived(metrics.some((x) => x.key === metric) ? metric : 'kg');
+	const m = $derived(MEASURE[shown]);
 	const chart = $derived.by(() => {
-		const all = series(log, metric);
+		const all = series(log, shown);
 		const days = RANGES.find((r) => r[0] === range)[2];
 		const from = days ? dayKey(new Date(Date.now() - days * 864e5)) : '';
 		const inRange = (p) => p.date >= from;
 		const toPt = (p) => ({ date: new Date(p.date + 'T12:00'), value: p.value });
 		const pts = all.filter(inRange).map(toPt);
 		// Trend über den ganzen Verlauf rechnen, damit der Anfang des Ausschnitts nicht zu wenig Werte hat.
-		const tr = metric === 'kg' ? movingAverage(all).filter(inRange).map(toPt) : null;
-		const g = metric === 'kg' ? pv.goal_kg : null;
-		const vals = pts.map((p) => p.value).concat(g ?? []);
+		const tr = shown === 'kg' ? movingAverage(all).filter(inRange).map(toPt) : null;
+		const g = shown === 'kg' ? pv.goal_kg : null;
+		const vals = pts.concat(tr ?? []).map((p) => p.value).concat(g ?? []);
 		return { pts, tr, goal: g, yMin: vals.length ? Math.floor(Math.min(...vals) - 1) : 0, older: all.length > pts.length };
 	});
 
@@ -86,8 +88,8 @@
 		return { values: out };
 	}
 
-	async function afterSave(setMsg) {
-		profileFromLog(log);
+	async function afterSave(date, keys, setMsg = () => {}) {
+		profileFromLog(log, date, keys);
 		await bodyLog.sync();
 		if (bodyLog.pending()) setMsg('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.');
 	}
@@ -100,7 +102,7 @@
 		log = saveEntry(fDate, r.values);
 		form = emptyForm();
 		formMsg = { text: 'Gespeichert', ok: true };
-		afterSave((t) => (formMsg = { text: t, ok: true }));
+		afterSave(fDate, Object.keys(r.values), (t) => (formMsg = { text: t, ok: true }));
 	}
 
 	// Eintrag bearbeiten / löschen
@@ -113,15 +115,18 @@
 	function saveEdit() {
 		const r = collect(edit.values, true);
 		if (r.error) { edit.err = r.error; return; }
-		log = saveEntry(edit.date, r.values);
+		const date = edit.date, before = log.find((e) => e.date === date) || {};
+		log = saveEntry(date, r.values);
+		const after = log.find((e) => e.date === date) || {};
 		edit = null;
-		afterSave(() => {});
+		afterSave(date, MEASURES.map((x) => x.key).filter((k) => before[k] !== after[k]));
 	}
 	function removeEdit() {
 		if (!edit.confirm) { edit.confirm = true; return; }
-		log = deleteEntry(edit.date);
+		const date = edit.date, before = log.find((e) => e.date === date) || {};
+		log = deleteEntry(date);
 		edit = null;
-		afterSave(() => {});
+		afterSave(date, Object.keys(before).filter((k) => k !== 'date'));
 	}
 
 	// Größe und Ziel (am Körperprofil)
@@ -168,7 +173,7 @@
 
 	<section class="card entry">
 		<h2>Eintragen</h2>
-		<form onsubmit={(e) => { e.preventDefault(); save(); }}>
+		<form novalidate onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="row">
 				<label class="date">Tag <input type="date" bind:value={fDate} max={today()} /></label>
 				<label>Gewicht (kg) <input inputmode="decimal" bind:value={form.kg} placeholder={lastKg ? fmt(lastKg.value) : 'z. B. 88,5'} aria-label="Gewicht in kg" /></label>
@@ -218,12 +223,12 @@
 		<div class="tile">
 			<span class="k"><Ruler aria-hidden="true" />Taille/Größe</span>
 			<b class="v">{whtr != null ? fmt(whtr, 2) : '–'}</b>
-			<span class="mute">{whtr != null ? (WHTR_TEXT[whtrClass(whtr)] ?? 'unter 0,4') : waist ? 'Größe fehlt' : 'Taille messen'}</span>
+			<span class="mute">{whtr == null ? (waist ? 'Größe fehlt' : 'Taille messen') : bmiV != null && bmiV >= 35 ? 'bei BMI ab 35 nicht eingeordnet' : (WHTR_TEXT[whtrClass(whtr)] ?? 'unter 0,4')}</span>
 		</div>
 		<div class="tile">
 			<span class="k"><Percent aria-hidden="true" />Körperfett</span>
 			<b class="v">{fat ? fmt(fat.value) : '–'}<small>&nbsp;%</small></b>
-			<span class="mute">{fatChange ? `${signed(fatChange.diff, '%')} in 30 Tagen` : fat ? fmtDay(fat.date) : 'optional'}</span>
+			<span class="mute">{fatChange ? `${signed(fatChange.diff, '%')} seit ${fmtDay(fatChange.from.date, { day: '2-digit', month: '2-digit' })}` : fat ? fmtDay(fat.date) : 'optional'}</span>
 		</div>
 	</section>
 
@@ -231,7 +236,7 @@
 		<h3>Verlauf</h3>
 		<div class="ctl">
 			<label class="field">Wert
-				<select bind:value={metric}>
+				<select value={shown} onchange={(e) => (metric = e.currentTarget.value)}>
 					{#each metrics as x (x.key)}<option value={x.key}>{x.label}</option>{/each}
 				</select>
 			</label>
@@ -243,7 +248,7 @@
 		</div>
 		{#if chart.pts.length > 1}
 			<LineChart points={chart.pts} trend={chart.tr} trendLabel="7-Tage-Mittel" goal={chart.goal} yMin={chart.yMin} label="{m.label} im Verlauf" unit={m.unit} fmt={(v) => fmt(v)} />
-			{#if metric === 'kg'}
+			{#if shown === 'kg'}
 				<p class="mute small">Linie = 7-Tage-Mittel, Punkte = Einträge.{#if rate != null}{' '}Tempo der letzten 4 Wochen: <b>{signed(rate, 'kg')}/Woche</b>.{/if}</p>
 			{/if}
 		{:else}
@@ -278,7 +283,7 @@
 			<li><b>Taille/Größe</b> nach NICE NG246, Empfehlung 1.9.14: 0,4–0,49 kein erhöhtes Gesundheitsrisiko, 0,5–0,59 erhöhtes, ab 0,6 weiter erhöhtes Risiko. Gilt bei einem BMI unter 35, für alle Geschlechter und Herkünfte, auch bei viel Muskelmasse.{#if bmiV != null && bmiV >= 35} Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.{/if}</li>
 			<li><b>Taille messen</b> (NICE NG246, Box 1): unterste Rippe und Oberkante des Beckens ertasten, Maßband in der Mitte dazwischen anlegen (knapp über dem Bauchnabel), normal ausatmen, dann messen.</li>
 			<li><b>Körperfett</b> trägst du aus deiner Waage oder Messung ein; die App rechnet damit noch nicht.</li>
-			<li>Das neueste Gewicht und Körperfett gelten auch für Grundumsatz und Kalorien (Körperprofil).</li>
+			<li>Das neueste Gewicht gilt auch für Grundumsatz und Kalorien; Gewicht und Körperfett stehen danach auch im Körperprofil.</li>
 		</ul>
 	</details>
 </main>

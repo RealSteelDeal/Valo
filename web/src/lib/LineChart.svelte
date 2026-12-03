@@ -13,8 +13,9 @@
 	const H = 210;
 	const P = { l: 40, r: 16, t: 14, b: 28 };
 
-	const lo = $derived(yMin ?? Math.min(0, ...points.map((p) => p.value)));
-	const hi = $derived(yMax ?? Math.max(1, ...points.map((p) => p.value), goal ?? 0));
+	const vals = $derived(points.concat(trend ?? []).map((p) => p.value));
+	const lo = $derived(yMin ?? Math.min(0, ...vals));
+	const hi = $derived(yMax ?? Math.max(1, ...vals, goal ?? 0));
 	const ticks = $derived(yMax != null ? niceTicks(lo, hi, 5).filter((t) => t <= hi) : niceTicks(lo, hi));
 	const top = $derived(ticks[ticks.length - 1]);
 	const t0 = $derived(points.length ? points[0].date.getTime() : 0);

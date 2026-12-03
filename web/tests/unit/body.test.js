@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog } from '../../src/lib/body.js';
+import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, mergeLog } from '../../src/lib/body.js';
 import { readProfile, profileField } from '../../src/lib/profile.js';
 import { exNotes, noteFor, setNote, exerciseHistory } from '../../src/lib/exNotes.js';
 
@@ -67,7 +67,8 @@ test('Während des Hochladens geändert: die neue Fassung geht gleich hinterher'
 	const sent = [];
 	let release;
 	const gate = new Promise((r) => (release = r));
-	pb.collection = () => ({ update: async (id, d) => { sent.push(d.body_log.map((e) => e.kg)); if (sent.length === 1) await gate; }, getOne: async () => ({}) });
+	let server = {};
+	pb.collection = () => ({ update: async (id, d) => { sent.push(d.body_log.map((e) => e.kg)); if (sent.length === 1) await gate; server = { ...server, ...d }; }, getOne: async () => server });
 	logWeight(88, new Date(2026, 11, 1));
 	logWeight(87, new Date(2026, 11, 2)); // läuft in den ersten, noch offenen Upload
 	release();
@@ -140,12 +141,62 @@ test('CSV der Körperdaten mit Dezimalkomma', () => {
 	assert.equal(bodyCsv([{ date: '2026-12-01', kg: 88.6, waist: 94 }]), 'Datum;Gewicht (kg);Körperfett (%);Taille (cm);Brust (cm);Oberarm (cm);Hüfte (cm);Oberschenkel (cm)\r\n2026-12-01;88,6;;94;;;;\r\n');
 });
 
-test('Profil folgt dem neuesten Gewicht und Körperfett, nachgetragene ältere Tage ändern es nicht', () => {
+test('Profil folgt dem neuesten Gewicht/Körperfett nur, wenn die Änderung ihn betrifft', () => {
 	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', profile: { sex: 'm', birth_year: 1985, weight_kg: 90 } });
-	profileFromLog([{ date: '2026-11-01', kg: 91 }, { date: '2026-12-01', kg: 88.6, fat: 19.5 }]);
+	let log = [{ date: '2026-11-01', kg: 91 }, { date: '2026-12-01', kg: 88.6, fat: 19.5 }];
+	profileFromLog(log, '2026-12-01', ['kg', 'fat']);
 	assert.equal(readProfile().weight_kg, '88.6');
 	assert.equal(readProfile().body_fat_pct, '19.5');
-	profileFromLog([{ date: '2026-11-01', kg: 91 }]);
-	assert.equal(readProfile().weight_kg, '91');
 	assert.equal(profileField.pending(), true); // offline: lokal gespeichert, wird nachgereicht
+	profileFromLog([{ date: '2026-10-01', kg: 95 }, ...log], '2026-10-01', ['kg']); // älterer Tag nachgetragen
+	assert.equal(readProfile().weight_kg, '88.6');
+	profileFromLog([{ date: '2026-11-01', kg: 91 }], '2026-12-01', ['kg', 'fat']); // neuester Tag gelöscht
+	assert.equal(readProfile().weight_kg, '91');
+	assert.equal(readProfile().body_fat_pct, '19.5'); // kein Körperfett mehr im Verlauf: Profil bleibt
+	// Im Profil gelöschtes Körperfett kommt durch eine andere Eingabe nicht zurück
+	profileField.set({ ...profileField.get(), body_fat_pct: null });
+	log = [...log, { date: '2026-12-02', waist: 94 }];
+	profileFromLog(log, '2026-12-02', ['waist']);
+	assert.equal(readProfile().body_fat_pct, '');
+});
+
+test('Zusammenführen je Tag: eigene Änderungen gewinnen, Änderungen anderer Geräte bleiben', () => {
+	const base = [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-20', kg: 90 }, { date: '2026-11-25', kg: 89.5 }];
+	const local = [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-25', kg: 89.5, waist: 94 }, { date: '2026-12-01', kg: 88.6 }]; // 11-20 gelöscht, 11-25 ergänzt, neu 12-01
+	const server = [{ date: '2026-11-01', kg: 90.8 }, { date: '2026-11-20', kg: 90 }, { date: '2026-11-25', kg: 89.5 }, { date: '2026-11-30', kg: 89 }]; // anderes Gerät: 11-01 korrigiert, 11-30 neu
+	assert.deepEqual(mergeLog(base, local, server), [
+		{ date: '2026-11-01', kg: 90.8 },
+		{ date: '2026-11-25', kg: 89.5, waist: 94 },
+		{ date: '2026-11-30', kg: 89 },
+		{ date: '2026-12-01', kg: 88.6 }
+	]);
+	// Am anderen Gerät gelöscht, hier unverändert: bleibt gelöscht
+	assert.deepEqual(mergeLog(base, base, base.slice(1)), base.slice(1));
+});
+
+test('Abgleich führt mit dem Serverstand zusammen statt ihn zu überschreiben', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', body_log: [{ date: '2026-11-01', kg: 91 }] });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	// Offline am Handy eingetragen; inzwischen hat ein anderes Gerät den 01.11. gelöscht und den 30.11. eingetragen
+	pb.collection = () => ({ update: async () => { throw new Error('offline'); }, getOne: async () => { throw new Error('offline'); } });
+	logWeight(88.6, new Date(2026, 11, 1));
+	await bodyLog.sync();
+	let server = { body_log: [{ date: '2026-11-30', kg: 89 }] };
+	pb.collection = () => ({ update: async (id, d) => { server = { ...server, ...d }; }, getOne: async () => server });
+	await bodyLog.sync();
+	assert.deepEqual(server.body_log, [{ date: '2026-11-30', kg: 89 }, { date: '2026-12-01', kg: 88.6 }]);
+	assert.deepEqual(bodyLog.get(), server.body_log);
+	assert.equal(bodyLog.pending(), false);
+});
+
+test('Tempo nur aus den letzten 4 Wochen; Veränderung auch für Körperfett', () => {
+	const day = (i) => new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10);
+	// 60 Tage zunehmen, dann 21 Tage abnehmen: das Tempo zeigt nur die Abnahme
+	const pts = Array.from({ length: 81 }, (_, i) => ({ date: day(i), value: Math.round((i < 60 ? 80 + 0.1 * i : 86 - 0.1 * (i - 60)) * 10) / 10 }));
+	const now = new Date(2026, 8, 1 + 80);
+	assert.equal(weeklyRate(pts.slice(0, 81), now, 21), -0.7);
+	assert.ok(weeklyRate(pts, now) < 0);
+	const log = [{ date: '2026-01-10', fat: 25 }, { date: '2026-11-28', kg: 88, fat: 21 }, { date: '2026-12-01', fat: 20 }];
+	const t = trend(log, 30, new Date(2026, 11, 1), 'fat');
+	assert.deepEqual([t.from.date, t.diff], ['2026-01-10', -5]);
 });

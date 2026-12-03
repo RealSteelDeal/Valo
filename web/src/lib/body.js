@@ -49,7 +49,21 @@ export function validLog(log) {
 	return [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
-export const bodyLog = userField('body_log', [], validLog);
+/**
+ * Zusammenführen je Tag (3-Wege): Tage, die hier seit dem letzten Abgleich geändert oder gelöscht
+ * wurden, gelten wie hier; alle anderen wie am Server (dort von einem anderen Gerät Geändertes bleibt).
+ */
+export function mergeLog(base, local, server) {
+	const byDate = (log) => new Map(log.map((e) => [e.date, e]));
+	const b = byDate(base), l = byDate(local), out = byDate(server);
+	for (const d of new Set([...b.keys(), ...l.keys()])) {
+		if (JSON.stringify(b.get(d)) === JSON.stringify(l.get(d))) continue;
+		if (l.has(d)) out.set(d, l.get(d)); else out.delete(d);
+	}
+	return validLog([...out.values()]);
+}
+
+export const bodyLog = userField('body_log', [], validLog, { merge: mergeLog });
 
 const keyOf = (date) => (typeof date === 'string' ? date : dayKey(date));
 
@@ -191,10 +205,20 @@ export function bodyCsv(log) {
 	return [head, ...rows].map((r) => r.join(';')).join('\r\n') + '\r\n';
 }
 
-/** Profil folgt dem neuesten Gewicht und Körperfett im Verlauf (Kalorien und Pulszonen rechnen damit). */
-export function profileFromLog(log = bodyLog.get()) {
+const PROFILE_KEY = { kg: 'weight_kg', fat: 'body_fat_pct' };
+
+/**
+ * Nach einer Änderung am Tag `date` (Werte `keys`): Profilgewicht und -körperfett folgen dem neuesten
+ * Eintrag, aber nur, wenn die Änderung ihn betrifft (Nachtragen älterer Tage ändert nichts, ein im
+ * Profil gelöschter Wert kommt nicht durch eine andere Eingabe zurück). Kalorien rechnen mit dem Gewicht.
+ */
+export function profileFromLog(log, date, keys) {
 	const p = readProfile();
-	const kg = latest(log, 'kg')?.value, fat = latest(log, 'fat')?.value;
-	const next = { ...p, weight_kg: kg != null ? String(kg) : p.weight_kg, body_fat_pct: fat != null ? String(fat) : p.body_fat_pct };
-	if (next.weight_kg !== p.weight_kg || next.body_fat_pct !== p.body_fat_pct) saveProfile(next);
+	const next = { ...p };
+	for (const k of keys) {
+		const pk = PROFILE_KEY[k];
+		const last = pk && latest(log, k);
+		if (last && keyOf(date) >= last.date) next[pk] = String(last.value);
+	}
+	if (Object.keys(PROFILE_KEY).some((k) => next[PROFILE_KEY[k]] !== p[PROFILE_KEY[k]])) saveProfile(next);
 }
