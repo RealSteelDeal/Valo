@@ -100,3 +100,22 @@ test('Aufzeichnung über das native Modul: nur mit gekoppeltem Gurt', async () =
 	assert.deepEqual(await stopRecording(), [{ t: T0, bpm: 90 }, { t: T0 + 1000, bpm: 92 }]);
 	assert.deepEqual(calls.at(-1), ['disconnect']);
 });
+
+test('Profil offline gespeichert: sofort gültig, später hochgeladen', async () => {
+	const { pb } = await import('../../src/lib/pb.js');
+	const { saveProfile, profileField } = await import('../../src/lib/profile.js');
+	localStorage.clear();
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', profile: { sex: 'm', birth_year: 1985, weight_kg: 90 } });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	assert.equal(readProfile().weight_kg, '90');
+	pb.collection = () => ({ update: async () => { throw new Error('offline'); }, getOne: async () => { throw new Error('offline'); } });
+	saveProfile({ ...readProfile(), weight_kg: '88,6' });
+	await profileField.sync();
+	assert.equal(readProfile().weight_kg, '88.6');
+	assert.equal(profileField.pending(), true);
+	const sent = [];
+	pb.collection = () => ({ update: async (id, d) => sent.push(d), getOne: async () => ({}) });
+	await profileField.sync();
+	assert.equal(sent.at(-1).profile.weight_kg, 88.6);
+	assert.equal(profileField.pending(), false);
+});

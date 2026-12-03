@@ -1,0 +1,41 @@
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { claimDevice, clearAccountData } from '../../src/lib/account.js';
+
+const fill = () => {
+	for (const k of ['tl-outbox', 'tl-body_log', 'tl-profile', 'tl-live', 'tl-stats', 'tl-catalog', 'tl-push-device', 'tl-hr-device', 'tl-health', 'tl-local-notify']) localStorage.setItem(k, '1');
+	localStorage.setItem('pocketbase_auth', 'x');
+};
+const left = () => ['tl-outbox', 'tl-body_log', 'tl-profile', 'tl-live', 'tl-stats', 'tl-catalog', 'tl-push-device', 'tl-hr-device', 'tl-health', 'tl-local-notify', 'pocketbase_auth', 'tl-owner'].filter((k) => localStorage.getItem(k) !== null);
+
+beforeEach(() => localStorage.clear());
+
+test('Erste Anmeldung auf dem Gerät: nichts wird gelöscht, Besitzer gemerkt', () => {
+	fill();
+	assert.equal(claimDevice('u1'), false);
+	assert.equal(localStorage.getItem('tl-owner'), 'u1');
+	assert.equal(localStorage.getItem('tl-outbox'), '1');
+});
+
+test('Gleiches Konto wieder angemeldet: Daten (z. B. wartende Einheiten) bleiben', () => {
+	fill();
+	localStorage.setItem('tl-owner', 'u1');
+	assert.equal(claimDevice('u1'), false);
+	assert.equal(localStorage.getItem('tl-outbox'), '1');
+});
+
+test('Anderes Konto: Kontodaten weg, Geräte-Einstellungen bleiben', () => {
+	fill();
+	localStorage.setItem('tl-owner', 'u1');
+	assert.equal(claimDevice('u2'), true);
+	assert.deepEqual(left(), ['tl-hr-device', 'tl-health', 'tl-local-notify', 'pocketbase_auth', 'tl-owner']);
+	assert.equal(localStorage.getItem('tl-owner'), 'u2');
+});
+
+test('Abmelden löscht alle Kontodaten samt Besitzer', () => {
+	fill();
+	localStorage.setItem('tl-owner', 'u1');
+	assert.equal(clearAccountData(), 7);
+	assert.deepEqual(left(), ['tl-hr-device', 'tl-health', 'tl-local-notify', 'pocketbase_auth']);
+});

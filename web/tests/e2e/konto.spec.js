@@ -1,0 +1,78 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login } from '../helpers/mock-api.js';
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
+
+test('Profil: Ruhepuls ändern lässt den Gewichtsverlauf in Ruhe, eine neue Gewichtsangabe landet darin', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
+	db.user.body_log = [{ date: '2026-10-01', kg: 91 }];
+	await login(page);
+	await page.goto('/einstellungen');
+	await page.getByLabel('Ruhepuls (/min)').fill('55');
+	await expect.poll(() => db.user.profile.hr_rest).toBe(55);
+	await expect(page.locator('p.save', { hasText: /^Gespeichert$/ })).toBeVisible();
+	expect(db.patches.some((p) => 'body_log' in p)).toBe(false);
+	await page.getByLabel('Gewicht (kg)').fill('89');
+	await expect.poll(() => db.user.body_log).toEqual([{ date: '2026-10-01', kg: 91 }, { date: today(), kg: 89 }]);
+});
+
+test('Gewicht offline eingetragen: Profil rechnet sofort damit, Upload sobald wieder online', async ({ page }) => {
+	let offline = false;
+	const db = await mockApi(page, { offline: () => offline });
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
+	await login(page);
+	await page.goto('/auswertung?tab=gewicht');
+	offline = true;
+	await page.getByLabel('Gewicht heute in kg').fill('88,6');
+	await page.getByRole('button', { name: 'Eintragen' }).click();
+	await page.getByRole('link', { name: 'Einstellungen' }).click();
+	await expect(page.getByLabel('Gewicht (kg)')).toHaveValue('88.6');
+	expect(db.user.profile.weight_kg).toBe(90);
+	offline = false;
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect.poll(() => db.user.profile.weight_kg).toBe(88.6);
+	await expect.poll(() => db.user.body_log?.at(-1)?.kg).toBe(88.6);
+});
+
+test('Abmelden mit nicht hochgeladener Einheit fragt nach und löscht dann die Daten des Kontos', async ({ page }) => {
+	let offline = false;
+	await mockApi(page, { offline: () => offline });
+	await login(page);
+	await page.evaluate(() => {
+		localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'c1', tplKey: 'gk', session: { started: new Date().toISOString(), kind: 'kraft', duration_min: 60 }, sets: [], cardio: [], doneSets: 0, doneCardio: 0 }]));
+		localStorage.setItem('tl-hr-device', JSON.stringify({ id: 'h10', name: 'Polar H10' }));
+	});
+	offline = true;
+	await page.goto('/einstellungen');
+	await page.getByRole('button', { name: 'Abmelden' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Trotzdem abmelden?' });
+	await expect(sheet).toContainText('Eine Einheit ist noch nicht hochgeladen');
+	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(sheet).toBeHidden();
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')).length)).toBe(1);
+
+	await page.getByRole('button', { name: 'Abmelden' }).click();
+	await page.getByRole('dialog', { name: 'Trotzdem abmelden?' }).getByRole('button', { name: 'Abmelden und löschen' }).click();
+	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tl-')).sort());
+	expect(keys).toEqual(['tl-hr-device']);
+});
+
+test('Anmelden mit einem anderen Konto: lokale Daten des vorigen Kontos verschwinden', async ({ page }) => {
+	await mockApi(page);
+	await page.goto('/');
+	await page.evaluate(() => {
+		localStorage.setItem('tl-owner', 'someone-else');
+		localStorage.setItem('tl-body_log', JSON.stringify({ value: [{ date: '2026-01-01', kg: 120 }], dirty: true }));
+		localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'fremd' }]));
+	});
+	await login(page);
+	const st = await page.evaluate(() => ({ owner: localStorage.getItem('tl-owner'), outbox: localStorage.getItem('tl-outbox'), body: localStorage.getItem('tl-body_log') }));
+	expect(st.owner).toBe('u1');
+	expect(st.outbox === null || st.outbox === '[]').toBe(true);
+	expect(st.body ?? '').not.toContain('120');
+});

@@ -1,6 +1,9 @@
-import { pb } from './pb.js';
+import { userField } from './userField.js';
 
 // Körperprofil (users.profile) für Grundumsatz, Kalorien und Pulszonen (hr_rest, hr_max: optional).
+// Lokal zuerst gespeichert (userField), damit ein offline eingetragenes Gewicht sofort zählt.
+
+export const profileField = userField('profile', {}, (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}));
 
 export const EMPTY_PROFILE = Object.freeze({ sex: '', birth_year: '', weight_kg: '', body_fat_pct: '', hr_rest: '', hr_max: '' });
 
@@ -9,7 +12,7 @@ const n = (v) => {
 	return Number.isFinite(x) ? x : null;
 };
 
-export function readProfile(raw = pb.authStore.record?.profile) {
+export function readProfile(raw = profileField.get()) {
 	const p = raw && typeof raw === 'object' ? raw : {};
 	return {
 		sex: p.sex === 'm' || p.sex === 'f' ? p.sex : '',
@@ -43,11 +46,8 @@ export function profileValues(p) {
 	return { sex: p.sex, birth_year: n(p.birth_year), weight_kg: n(p.weight_kg), body_fat_pct: n(p.body_fat_pct), hr_rest: n(p.hr_rest), hr_max: n(p.hr_max) };
 }
 
-export async function saveProfile(p) {
-	const uid = pb.authStore.record?.id;
-	if (!uid) throw new Error('Nicht angemeldet');
+/** Speichert lokal und lädt hoch, sobald Netz da ist; profileField.pending() zeigt, ob es noch aussteht. */
+export function saveProfile(p) {
 	const v = profileValues(p);
-	const profile = { sex: v.sex || '', birth_year: v.birth_year, weight_kg: v.weight_kg, body_fat_pct: v.body_fat_pct, hr_rest: v.hr_rest, hr_max: v.hr_max };
-	await pb.collection('users').update(uid, { profile });
-	return profile;
+	return profileField.set({ sex: v.sex || '', birth_year: v.birth_year, weight_kg: v.weight_kg, body_fat_pct: v.body_fat_pct, hr_rest: v.hr_rest, hr_max: v.hr_max });
 }

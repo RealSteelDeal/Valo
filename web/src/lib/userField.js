@@ -3,6 +3,11 @@ import { pb } from './pb.js';
 // JSON-Feld am Benutzerkonto mit lokalem Cache: sofort lokal gespeichert, offline geänderte Werte
 // bleiben „dirty“ und werden beim nächsten Abgleich hochgeladen (wie phase.js).
 
+const fields = new Set();
+
+/** Alle Felder abgleichen (App-Start, wieder online). */
+export const syncUserFields = () => Promise.all([...fields].map((f) => f.sync()));
+
 export function userField(field, fallback, normalize = (v) => v ?? fallback) {
 	const key = `tl-${field}`;
 	const listeners = new Set();
@@ -14,27 +19,36 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback) {
 		try { localStorage.setItem(key, JSON.stringify({ value, dirty })); } catch { /* voll */ }
 		listeners.forEach((f) => f(value));
 	};
+	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 	let running = null;
 	async function doSync() {
 		if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 		const uid = pb.authStore.isValid ? pb.authStore.record?.id : null;
 		if (!uid) return;
-		const st = read();
 		try {
-			if (st.dirty) {
-				await pb.collection('users').update(uid, { [field]: st.value });
-				if (JSON.stringify(read().value) === JSON.stringify(st.value)) write(st.value, false);
-				return;
+			// Wird während des Hochladens weiter geändert, geht die neue Fassung gleich hinterher.
+			for (let round = 0; round < 5; round++) {
+				const st = read();
+				if (st.dirty) {
+					await pb.collection('users').update(uid, { [field]: st.value });
+					if (same(read().value, st.value)) write(st.value, false);
+					continue;
+				}
+				if (round > 0) return;
+				const rec = await pb.collection('users').getOne(uid, { fields: field });
+				if (!read().dirty) { write(normalize(rec[field]), false); return; }
 			}
-			const rec = await pb.collection('users').getOne(uid, { fields: field });
-			if (!read().dirty) write(normalize(rec[field]), false);
 		} catch { /* offline: später */ }
 	}
 	const sync = () => (running ||= doSync().finally(() => (running = null)));
-	return {
+	const api = {
 		get: () => read().value,
 		set(value) { write(normalize(value), true); sync(); return read().value; },
+		/** Noch nicht am Server (offline geändert). */
+		pending: () => read().dirty,
 		sync,
 		on: (f) => { listeners.add(f); return () => listeners.delete(f); }
 	};
+	fields.add(api);
+	return api;
 }

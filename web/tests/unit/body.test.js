@@ -59,3 +59,19 @@ test('Übungsverlauf: neueste zuerst, nur die Übung, Sätze sortiert', () => {
 	assert.equal(h[0].pending, true);
 	assert.deepEqual(h[1].sets, [{ kg: 60, reps: 15 }, { kg: 60, reps: 14 }]);
 });
+
+test('Während des Hochladens geändert: die neue Fassung geht gleich hinterher', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	const sent = [];
+	let release;
+	const gate = new Promise((r) => (release = r));
+	pb.collection = () => ({ update: async (id, d) => { sent.push(d.body_log.map((e) => e.kg)); if (sent.length === 1) await gate; }, getOne: async () => ({}) });
+	logWeight(88, new Date(2026, 11, 1));
+	logWeight(87, new Date(2026, 11, 2)); // läuft in den ersten, noch offenen Upload
+	release();
+	await bodyLog.sync();
+	await bodyLog.sync();
+	assert.deepEqual(sent.at(-1), [88, 87]);
+	assert.equal(bodyLog.pending(), false);
+});
