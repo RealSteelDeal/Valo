@@ -1,0 +1,251 @@
+package push
+
+import (
+	"encoding/json"
+	"reflect"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/core"
+)
+
+// Schema, API-Regeln und Daten-Migration der Routinen (1796745600–1796745800) gegen die echte Datenbank.
+
+func TestMigrationSchema(t *testing.T) {
+	has := func(col string, fields ...string) {
+		t.Helper()
+		c, err := testApp.FindCollectionByNameOrId(col)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range fields {
+			if c.Fields.GetByName(f) == nil {
+				t.Fatalf("%s.%s fehlt", col, f)
+			}
+		}
+	}
+	has("templates", "format", "archived", "legacy")
+	has("exercises", "muscles", "tracking", "archived")
+	has("set_logs", "seconds")
+	has("cardio_logs", "role")
+	has("sessions", "title")
+	has("users", "goal_log", "phase_log")
+
+	values := func(col, field string) []string {
+		c, _ := testApp.FindCollectionByNameOrId(col)
+		return c.Fields.GetByName(field).(*core.SelectField).Values
+	}
+	if v := values("cardio_logs", "phase"); !reflect.DeepEqual(v, []string{"aufwaermen", "ausdauer"}) {
+		t.Fatalf("cardio_logs.phase muss für alte Clients bei 2 Werten bleiben: %v", v)
+	}
+	if v := values("cardio_logs", "role"); !reflect.DeepEqual(v, []string{"warm", "main", "cool"}) {
+		t.Fatalf("cardio_logs.role: %v", v)
+	}
+	if v := values("exercises", "kind"); !slices.Contains(v, "dehnen") || len(v) != 4 {
+		t.Fatalf("exercises.kind: %v", v)
+	}
+	if v := values("exercises", "tracking"); !reflect.DeepEqual(v, []string{"weight_reps", "assisted", "bodyweight", "time"}) {
+		t.Fatalf("exercises.tracking: %v", v)
+	}
+
+	global, err := testApp.FindRecordsByFilter("exercises", "user = ''", "", 0, 0)
+	if err != nil || len(global) != 31 {
+		t.Fatalf("31 globale Übungen erwartet: %d %v", len(global), err)
+	}
+	by := map[string]*core.Record{}
+	for _, e := range global {
+		by[e.GetString("key")] = e
+	}
+	if by["plk"].GetString("tracking") != "time" || by["plk"].GetString("kind") != "kraft" || by["dh_hb"].GetString("kind") != "dehnen" || by["kz"].GetString("tracking") != "assisted" {
+		t.Fatal("neue Übungen bzw. Erfassungsart falsch")
+	}
+	var muscles []string
+	if json.Unmarshal([]byte(by["fp"].GetString("muscles")), &muscles) != nil || !reflect.DeepEqual(muscles, []string{"ruecken_oben", "rotatoren", "schultern"}) {
+		t.Fatalf("fp.muscles: %v", muscles)
+	}
+	tpls, _ := testApp.FindRecordsByFilter("templates", "user = ''", "sort", 0, 0)
+	if len(tpls) != 2 || tpls[0].GetInt("format") != 0 || tpls[1].GetInt("format") != 0 {
+		t.Fatal("globale Vorlagen bleiben im Format 1")
+	}
+}
+
+func TestRoutineRules(t *testing.T) {
+	setup(t, time.Now())
+	me := newUser(t, nil)
+	other := newUser(t, nil)
+	blocks := []map[string]any{{"id": "kraft", "items": []any{}}}
+	routine := save(t, "templates", map[string]any{"key": "rtest0001.u." + me.Id, "name": "Kraft A", "kind": "kraft", "user": me.Id, "format": 2, "blocks": blocks})
+	oldCopy := save(t, "templates", map[string]any{"key": "gk.u." + me.Id, "name": "Alt", "kind": "kraft", "user": me.Id, "blocks": blocks})
+	t.Cleanup(func() { testApp.Delete(routine); testApp.Delete(oldCopy) })
+
+	rule := func(col, which string) *string {
+		c, _ := testApp.FindCollectionByNameOrId(col)
+		return map[string]*string{"create": c.CreateRule, "update": c.UpdateRule, "delete": c.DeleteRule}[which]
+	}
+	can := func(r *core.Record, col, which string, auth *core.Record, body map[string]any) bool {
+		t.Helper()
+		ok, err := testApp.CanAccessRecord(r, &core.RequestInfo{Auth: auth, Body: body}, rule(col, which))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	check := func(name string, got, want bool) {
+		t.Helper()
+		if got != want {
+			t.Fatalf("%s: %v, erwartet %v", name, got, want)
+		}
+	}
+
+	check("Routine ohne format ändern (alter Editor)", can(routine, "templates", "update", me, map[string]any{"name": "x"}), false)
+	check("Routine mit format 2 ändern", can(routine, "templates", "update", me, map[string]any{"name": "x", "format": 2}), true)
+	check("Routine archivieren", can(routine, "templates", "update", me, map[string]any{"archived": true, "format": 2}), true)
+	check("Routine einem anderen Konto geben", can(routine, "templates", "update", me, map[string]any{"format": 2, "user": other.Id}), false)
+	check("user unverändert mitsenden", can(routine, "templates", "update", me, map[string]any{"format": 2, "user": me.Id}), true)
+	check("fremde Routine ändern", can(routine, "templates", "update", other, map[string]any{"format": 2}), false)
+	check("Format-1-Kopie mit altem Editor ändern", can(oldCopy, "templates", "update", me, map[string]any{"name": "x"}), true)
+	check("Routine löschen", can(routine, "templates", "delete", me, nil), false)
+	check("Format-1-Kopie löschen (alter Zurücksetzen-Knopf)", can(oldCopy, "templates", "delete", me, nil), true)
+
+	bp, err := testApp.FindFirstRecordByData("exercises", "key", "bp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mine := save(t, "exercises", map[string]any{"key": "xtest0001.u." + me.Id, "name": "Eigene", "kind": "kraft", "user": me.Id})
+	foreign := save(t, "exercises", map[string]any{"key": "xtest0002.u." + other.Id, "name": "Fremde", "kind": "kraft", "user": other.Id})
+	check("eigene Übung einem anderen Konto geben", can(mine, "exercises", "update", me, map[string]any{"user": other.Id}), false)
+	check("eigene Übung archivieren", can(mine, "exercises", "update", me, map[string]any{"archived": true}), true)
+
+	sess := save(t, "sessions", map[string]any{"user": me.Id, "kind": "kraft", "started": time.Now().UTC()})
+	used := save(t, "set_logs", map[string]any{"session": sess.Id, "exercise": mine.Id, "set_no": 1, "kg": 10, "reps": 12})
+	t.Cleanup(func() { testApp.Delete(used); testApp.Delete(mine); testApp.Delete(foreign) })
+	body := func(ex string) map[string]any { return map[string]any{"session": sess.Id, "exercise": ex} }
+	check("Satz an globaler Übung", can(used, "set_logs", "create", me, body(bp.Id)), true)
+	check("Satz an eigener Übung", can(used, "set_logs", "create", me, body(mine.Id)), true)
+	check("Satz an fremder eigener Übung", can(used, "set_logs", "create", me, body(foreign.Id)), false)
+	check("Satz ändern ohne Übung", can(used, "set_logs", "update", me, map[string]any{"kg": 20}), true)
+	check("Satz auf globale Übung ändern", can(used, "set_logs", "update", me, map[string]any{"exercise": bp.Id}), true)
+	check("Satz auf fremde Übung ändern", can(used, "set_logs", "update", me, map[string]any{"exercise": foreign.Id}), false)
+	check("Satz in fremde Einheit verschieben (bestehende Regel)", can(used, "set_logs", "update", me, map[string]any{"session": save(t, "sessions", map[string]any{"user": other.Id, "kind": "kraft", "started": time.Now().UTC()}).Id}), false)
+
+	if err := testApp.Delete(mine); err == nil {
+		t.Fatal("Löschen einer benutzten Übung muss scheitern (Pflicht-Relation)")
+	}
+
+	// PocketBase leert beim Löschen einer Vorlage die optionale Relation sessions.template.
+	gone := save(t, "templates", map[string]any{"key": "rtest0002.u." + me.Id, "name": "Weg", "kind": "kraft", "user": me.Id, "blocks": blocks})
+	withTpl := save(t, "sessions", map[string]any{"user": me.Id, "kind": "kraft", "template": gone.Id, "title": "Weg", "started": time.Now().UTC()})
+	if err := testApp.Delete(gone); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := testApp.FindRecordById("sessions", withTpl.Id); err != nil || r.GetString("template") != "" || r.GetString("title") != "Weg" {
+		t.Fatalf("Einheit nach dem Löschen der Vorlage: %v %v", r, err)
+	}
+}
+
+func TestRoutinesDataMigration(t *testing.T) {
+	setup(t, time.Now())
+	var m *core.Migration
+	for _, x := range core.AppMigrations.Items() {
+		if x.File == "1796745800_routines_data.js" {
+			m = x
+		}
+	}
+	if m == nil {
+		t.Fatal("Migration nicht registriert")
+	}
+	plan := []map[string]any{{"day": 1, "time": "16:00", "kind": "kraft"}, {"day": 3, "time": "08:00", "kind": "ausdauer"}, {"day": 5, "time": "17:30", "kind": "kraft"}}
+	u := newUser(t, map[string]any{"tz": "Europe/Vienna", "rest": false, "plan": plan})
+	u.Set("phase_log", []map[string]string{{"phase": "b", "from": "2020-01-06"}})
+	if err := testApp.Save(u); err != nil {
+		t.Fatal(err)
+	}
+	plain := newUser(t, nil)
+	gk, _ := testApp.FindFirstRecordByData("templates", "key", "gk")
+	sess := save(t, "sessions", map[string]any{"user": u.Id, "template": gk.Id, "kind": "kraft", "started": time.Now().UTC()})
+	t.Cleanup(func() {
+		for _, r := range must(testApp.FindRecordsByFilter("templates", "user = {:a} || user = {:b}", "", 0, 0, dbx.Params{"a": u.Id, "b": plain.Id})) {
+			testApp.Delete(r)
+		}
+	})
+
+	if err := m.Up(testApp); err != nil {
+		t.Fatal(err)
+	}
+	own := func(uid string) map[string]*core.Record {
+		out := map[string]*core.Record{}
+		for _, r := range must(testApp.FindRecordsByFilter("templates", "user = {:u}", "", 0, 0, dbx.Params{"u": uid})) {
+			out[r.GetString("key")] = r
+		}
+		return out
+	}
+	mine := own(u.Id)
+	kraft, ausdauer := mine["gk.u."+u.Id], mine["mi.u."+u.Id]
+	if len(mine) != 2 || kraft == nil || ausdauer == nil || kraft.GetInt("format") != 2 || kraft.GetString("legacy") != `{"created":true}` {
+		t.Fatalf("Routinen: %v", mine)
+	}
+	var blocks []struct {
+		ID       string `json:"id"`
+		Type     string `json:"type"`
+		Optional bool   `json:"optional"`
+		Items    []struct {
+			ID      string  `json:"id"`
+			Sets    float64 `json:"sets"`
+			Seconds float64 `json:"seconds"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal([]byte(kraft.GetString("blocks")), &blocks); err != nil || len(blocks) != 4 {
+		t.Fatalf("Blöcke: %v %s", err, kraft.GetString("blocks"))
+	}
+	if blocks[2].Type != "sets" || blocks[2].Items[0].ID != "kraft-bp-0" || blocks[2].Items[0].Sets != 3 || blocks[3].Items[0].Seconds != 1200 {
+		t.Fatalf("Phase b nicht aufgelöst: %+v", blocks)
+	}
+
+	fresh := must(testApp.FindRecordById("users", u.Id))
+	if got := fresh.GetString("goal_log"); got != `[{"from":"2000-01-03","kraft":2,"zone2":56},{"from":"2020-01-06","kraft":2,"zone2":40}]` {
+		t.Fatalf("goal_log: %s", got)
+	}
+	set := userSettings(fresh)
+	if set.Rest || len(set.Plan) != 3 || set.Plan[0].Routine != kraft.Id || set.Plan[0].Optional || set.Plan[1].Routine != ausdauer.Id || !set.Plan[1].Optional || set.Plan[2].Time != "17:30" {
+		t.Fatalf("notify nach der Migration: %+v", set)
+	}
+	if s := userSettings(must(testApp.FindRecordById("users", plain.Id))); len(s.Plan) != 3 || s.Plan[2].Routine != own(plain.Id)["gk.u."+plain.Id].Id {
+		t.Fatalf("Standardplan mit Routine: %+v", s.Plan)
+	}
+	if title := must(testApp.FindRecordById("sessions", sess.Id)).GetString("title"); title != "Ganzkörper · Krafttag" {
+		t.Fatalf("Titel: %q", title)
+	}
+
+	if err := m.Down(testApp); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(own(u.Id)) + len(own(plain.Id)); n != 0 {
+		t.Fatalf("angelegte Routinen müssen weg sein: %d", n)
+	}
+	back := must(testApp.FindRecordById("users", u.Id))
+	var notify struct {
+		Plan []map[string]any `json:"plan"`
+	}
+	_ = json.Unmarshal([]byte(back.GetString("notify")), &notify)
+	if !reflect.DeepEqual(notify.Plan, []map[string]any{{"day": 1.0, "time": "16:00", "kind": "kraft"}, {"day": 3.0, "time": "08:00", "kind": "ausdauer"}, {"day": 5.0, "time": "17:30", "kind": "kraft"}}) {
+		t.Fatalf("notify nach down: %v", notify.Plan)
+	}
+	if g := back.GetString("goal_log"); g != "null" && g != "" {
+		t.Fatalf("goal_log nach down: %s", g)
+	}
+	if n := must(testApp.FindRecordById("users", plain.Id)).GetString("notify"); n != "null" && n != "" {
+		t.Fatalf("ergänzter Standardplan nach down: %s", n)
+	}
+	if title := must(testApp.FindRecordById("sessions", sess.Id)).GetString("title"); title != "" {
+		t.Fatalf("Titel nach down: %q", title)
+	}
+}
+
+func must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}

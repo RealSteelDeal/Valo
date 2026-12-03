@@ -50,6 +50,8 @@ test('Offline gespeichert, später automatisch hochgeladen', async ({ page, cont
 	const db = await mockApi(page, { offline: () => offline });
 	await login(page);
 	await page.locator('.tpl').nth(1).locator('button.primary').click(); // Mittwoch
+	// Erst offline, wenn die Einheit geladen ist; sonst lädt ihr Seiten-Chunk nicht mehr (Fehler 500, flackerte).
+	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
 	offline = true;
 	await context.setOffline(true);
 	await endTraining(page);

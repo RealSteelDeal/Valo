@@ -8,11 +8,15 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-// PlanDay ist ein geplanter Trainingstag: Wochentag (0 = Sonntag), Uhrzeit der Erinnerung, Art.
+// PlanDay ist ein geplanter Trainingstag: Wochentag (0 = Sonntag), Uhrzeit der Erinnerung, Art,
+// dazu die Routine (templates.id, leer bei alten Einträgen) und ob der Tag nur Bonus ist.
+// Ein falscher Typ (z. B. "routine": 5) macht wie bisher den ganzen Wert ungültig: Standardwerte.
 type PlanDay struct {
-	Day  int    `json:"day"`
-	Time string `json:"time"`
-	Kind string `json:"kind"`
+	Day      int    `json:"day"`
+	Time     string `json:"time"`
+	Kind     string `json:"kind"`
+	Routine  string `json:"routine"`
+	Optional bool   `json:"optional"`
 }
 
 // Settings entspricht users.notify. Fehlende Werte fallen auf DefaultSettings zurück.

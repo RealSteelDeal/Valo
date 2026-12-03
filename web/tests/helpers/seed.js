@@ -4,27 +4,65 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const dir = new URL('../../../backend/pb_migrations/', import.meta.url);
-const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js'];
+const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js'];
+
+/** Datensatz wie in der JS-Migration von PocketBase; `d` ist die Zeile in `out`. */
+export class Record {
+	constructor(c) { this.c = c.name ?? c; this.d = {}; }
+	get id() { return this.d.id; }
+	set(k, v) { this.d[k] = v; }
+	get(k) { return this.d[k]; }
+	getString(k) { const v = this.d[k]; return v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v ?? ''); }
+	getInt(k) { return Math.trunc(Number(this.d[k]) || 0); }
+	getBool(k) { return !!this.d[k]; }
+}
+const wrap = (c, row) => Object.assign(new Record(c), { d: row });
+
+/**
+ * Nachbau der App-Schnittstelle, soweit die Daten-Migrationen sie brauchen. `out` hält die
+ * Collections als Arrays von Zeilen. Löschen einer Vorlage leert sessions.template wie PocketBase
+ * bei einer optionalen Relation.
+ */
+export function fakeApp(out) {
+	const rows = (c) => (out[c] ||= []);
+	return {
+		findCollectionByNameOrId: (n) => ({ name: n, fields: { add() {}, removeByName() {}, getByName: () => ({}) } }),
+		findFirstRecordByData: (c, k, v) => {
+			const row = rows(c).find((r) => r[k] === v);
+			if (!row) throw new Error('not found');
+			return wrap(c, row);
+		},
+		findRecordById: (c, id) => {
+			const row = rows(c).find((r) => r.id === id);
+			if (!row) throw new Error('not found');
+			return wrap(c, row);
+		},
+		findAllRecords: (c) => rows(c).map((row) => wrap(c, row)),
+		save: (r) => {
+			if (!(r instanceof Record) || r.d.id) return; // Collections und vorhandene Zeilen
+			r.d.id = `${r.c}_${rows(r.c).length}`;
+			rows(r.c).push(r.d);
+		},
+		delete: (r) => {
+			out[r.c] = rows(r.c).filter((x) => x.id !== r.id);
+			if (r.c === 'templates') for (const s of rows('sessions')) if (s.template === r.id) s.template = '';
+		}
+	};
+}
+
+/** Eine Migration ausführen. `DateImpl` ersetzt `Date` (feste Uhrzeit im Test). */
+export function runMigration(file, app, { down = false, DateImpl = Date } = {}) {
+	let up, dn;
+	const fields = class {};
+	new Function('migrate', 'Record', 'JSONField', 'NumberField', 'BoolField', 'SelectField', 'TextField', 'Date', readFileSync(fileURLToPath(new URL(file, dir)), 'utf8'))(
+		(u, d) => { up = u; dn = d; }, Record, fields, fields, fields, fields, fields, DateImpl
+	);
+	(down ? dn : up)(app);
+}
 
 export function loadSeed() {
 	const out = { exercises: [], templates: [] };
-	class Record {
-		constructor(c) { this.c = c.name ?? c; this.d = {}; }
-		set(k, v) { this.d[k] = v; }
-	}
-	const app = {
-		findCollectionByNameOrId: (n) => ({ name: n, fields: { add() {}, removeByName() {}, getByName: () => ({}) } }),
-		findFirstRecordByData: (c, k, v) => {
-			const row = out[c].find((r) => r[k] === v);
-			if (!row) throw new Error('not found');
-			return { set: (f, val) => (row[f] = val), getString: (f) => (typeof row[f] === 'object' ? JSON.stringify(row[f]) : String(row[f] ?? '')) };
-		},
-		save: (r) => { if (r instanceof Record) out[r.c].push({ id: `${r.c}_${out[r.c].length}`, ...r.d }); }
-	};
-	for (const f of FILES) {
-		let up;
-		new Function('migrate', 'Record', 'JSONField', 'NumberField', readFileSync(fileURLToPath(new URL(f, dir)), 'utf8'))((u) => (up = u), Record, class {}, class {});
-		up(app);
-	}
+	const app = fakeApp(out);
+	for (const f of FILES) runMigration(f, app);
 	return out;
 }

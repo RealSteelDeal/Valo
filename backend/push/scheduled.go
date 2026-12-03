@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -61,12 +62,29 @@ func dayStart(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 }
 
-// ReminderMessage ist der Text der Trainingserinnerung.
-func ReminderMessage(kind string) Message {
+// ReminderMessage ist der Text der Trainingserinnerung; mit Routinenname „Heute: <Name>“.
+func ReminderMessage(kind, name string) Message {
+	m := Message{Title: "Heute ist Krafttag", Body: "Noch keine Einheit erfasst. Tippen, um zu starten.", URL: "/"}
 	if kind == "ausdauer" {
-		return Message{Title: "Heute ist Ausdauertag", Body: "Optional: Zone 2 nach Plan. Tippen, um die Einheit zu starten.", URL: "/"}
+		m.Title = "Heute ist Ausdauertag"
+		m.Body = "Optional: Zone 2 nach Plan. Tippen, um die Einheit zu starten."
 	}
-	return Message{Title: "Heute ist Krafttag", Body: "Noch keine Einheit erfasst. Tippen, um zu starten.", URL: "/"}
+	if name != "" {
+		m.Title = "Heute: " + name
+	}
+	return m
+}
+
+// routineName ist der Name der geplanten Routine, wenn sie dem Nutzer gehört und nicht gelöscht ist.
+func (s *Service) routineName(userID, id string) string {
+	if id == "" {
+		return ""
+	}
+	r, err := s.app.FindRecordById("templates", id)
+	if err != nil || r.GetString("user") != userID || r.GetBool("archived") {
+		return ""
+	}
+	return r.GetString("name")
 }
 
 func (s *Service) remind(user *core.Record, p PlanDay, local time.Time) error {
@@ -79,7 +97,7 @@ func (s *Service) remind(user *core.Record, p PlanDay, local time.Time) error {
 	if err != nil || n > 0 {
 		return err
 	}
-	_, err = s.Schedule(user.Id, "reminder", ref, local, ReminderMessage(p.Kind))
+	_, err = s.Schedule(user.Id, "reminder", ref, local, ReminderMessage(p.Kind, s.routineName(user.Id, p.Routine)))
 	return err
 }
 
@@ -91,13 +109,14 @@ func (s *Service) countSessions(userID string, from, to time.Time) (int, error) 
 
 // Week fasst eine Trainingswoche für den Wochenrückblick zusammen.
 type Week struct {
-	Number   int
-	Kraft    int
-	Sessions int
-	Zone2    float64
-	Warm     float64
-	Soll     int
-	Shoulder float64 // Durchschnitt; -1 ohne Einheit
+	Number    int
+	Kraft     int
+	KraftSoll int
+	Sessions  int
+	Zone2     float64
+	Warm      float64 // übriges Cardio (Aufwärmen, Cool-down, Cardio ohne Zone 2)
+	Soll      int     // Zone 2 in Minuten
+	Shoulder  float64 // Durchschnitt; -1 ohne Einheit
 }
 
 func fmtNum(v float64, digits int) string {
@@ -117,8 +136,15 @@ func WeeklyMessage(w Week) Message {
 		m.Body = "Diese Woche keine Einheit erfasst. Neue Woche, neuer Anlauf."
 		return m
 	}
-	m.Body = fmt.Sprintf("Kraft %d/2 · Zone 2 %s/%d min · Aufwärmen %s min · Schulter Ø %s",
-		w.Kraft, fmtNum(w.Zone2, 0), w.Soll, fmtNum(w.Warm, 0), fmtNum(w.Shoulder, 1))
+	kraft := fmt.Sprintf("Kraft %d/%d", w.Kraft, w.KraftSoll)
+	if w.KraftSoll == 0 {
+		kraft = fmt.Sprintf("Kraft %d", w.Kraft)
+	}
+	zone2 := fmt.Sprintf("Zone 2 %s/%d min", fmtNum(w.Zone2, 0), w.Soll)
+	if w.Soll == 0 {
+		zone2 = fmt.Sprintf("Zone 2 %s min", fmtNum(w.Zone2, 0))
+	}
+	m.Body = fmt.Sprintf("%s · %s · Weiteres Cardio %s min · Schulter Ø %s", kraft, zone2, fmtNum(w.Warm, 0), fmtNum(w.Shoulder, 1))
 	return m
 }
 
@@ -146,8 +172,34 @@ func WeekStart(t time.Time) time.Time {
 	return d.AddDate(0, 0, -((int(d.Weekday()) + 6) % 7))
 }
 
-func (s *Service) cardioSoll(phase string) int {
-	tpls, err := s.app.FindAllRecords("templates", dbx.HashExp{"kind": "kraft"})
+// GoalAt liefert das Wochen-Soll aus users.goal_log, das am Montag weekStart galt (letzter Eintrag mit from ≤ Montag).
+// ok = false ohne passenden Eintrag; dann gilt der Rückfall über phase_log.
+func GoalAt(raw []byte, weekStart time.Time) (kraft, zone2 int, ok bool) {
+	var log []struct {
+		From  string   `json:"from"`
+		Kraft *float64 `json:"kraft"`
+		Zone2 *float64 `json:"zone2"`
+	}
+	if json.Unmarshal(raw, &log) != nil {
+		return 0, 0, false
+	}
+	sort.SliceStable(log, func(i, j int) bool { return log[i].From < log[j].From })
+	key := weekStart.Format("2006-01-02")
+	for _, e := range log {
+		if !isoDate.MatchString(e.From) || e.Kraft == nil || e.Zone2 == nil || e.From > key {
+			continue
+		}
+		kraft, zone2, ok = int(math.Round(*e.Kraft)), int(math.Round(*e.Zone2)), true
+	}
+	return kraft, zone2, ok
+}
+
+var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
+// cardioSoll ist das Zone-2-Soll ohne goal_log: 2 × cardio_min der Phase aus der Kraft-Vorlage mit Phasen,
+// die eigene Kopie vor der Standardvorlage, Vorlagen anderer Nutzer nie (wie das alte Client-Soll).
+func (s *Service) cardioSoll(userID, phase string) int {
+	tpls, err := s.app.FindRecordsByFilter("templates", "kind = 'kraft' && (user = '' || user = {:u})", "-user,sort", 0, 0, dbx.Params{"u": userID})
 	if err != nil {
 		return 0
 	}
@@ -174,7 +226,12 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 	from := WeekStart(local)
 	to := from.AddDate(0, 0, 7)
 	_, num := from.ISOWeek()
-	w := Week{Number: num, Shoulder: -1, Soll: s.cardioSoll(PhaseAt([]byte(user.GetString("phase_log")), from))}
+	w := Week{Number: num, Shoulder: -1}
+	if kraft, zone2, ok := GoalAt([]byte(user.GetString("goal_log")), from); ok {
+		w.KraftSoll, w.Soll = kraft, zone2
+	} else {
+		w.KraftSoll, w.Soll = 2, s.cardioSoll(user.Id, PhaseAt([]byte(user.GetString("phase_log")), from))
+	}
 	sessions, err := s.app.FindRecordsByFilter("sessions", "user = {:u} && started >= {:a} && started < {:b}", "", 0, 0,
 		dbx.Params{"u": user.Id, "a": dt(from), "b": dt(to)})
 	if err != nil {

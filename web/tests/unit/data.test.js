@@ -8,9 +8,31 @@ const { exercises, templates } = loadSeed();
 const gk = templates.find((t) => t.key === 'gk');
 const mi = templates.find((t) => t.key === 'mi');
 
-test('Startdaten: 12 Plan-Übungen + 14 Alternativen, 2 Vorlagen', () => {
-	assert.equal(exercises.length, 26);
+test('Startdaten: 12 Plan-Übungen + 14 Alternativen + Unterarmstütz und 4 Dehnungen, 2 Vorlagen', () => {
+	assert.equal(exercises.length, 31);
 	assert.deepEqual(templates.map((t) => t.key), ['gk', 'mi']);
+});
+
+test('Katalog: jede Übung hat Muskelgruppen, Erfassungsart passend zur Übung', () => {
+	const MUSCLES = ['brust', 'ruecken_lat', 'ruecken_oben', 'ruecken_unten', 'schultern', 'rotatoren', 'bizeps', 'trizeps', 'bauch', 'gesaess', 'hueftbeuger', 'quadrizeps', 'beinbeuger', 'waden', 'ganzkoerper'];
+	const TRACKING = ['weight_reps', 'assisted', 'bodyweight', 'time'];
+	for (const e of exercises) {
+		assert.ok(Array.isArray(e.muscles) && e.muscles.length, `${e.key} ohne Muskelgruppen`);
+		assert.ok(e.muscles.every((m) => MUSCLES.includes(m)), e.key);
+		if (e.kind === 'cardio') assert.equal(e.tracking, '', e.key);
+		else assert.ok(TRACKING.includes(e.tracking), e.key);
+	}
+	const by = Object.fromEntries(exercises.map((e) => [e.key, e]));
+	assert.equal(by.kz.tracking, 'assisted');
+	assert.equal(by.lse.tracking, 'bodyweight');
+	assert.equal(by.bd.tracking, 'bodyweight');
+	for (const k of ['plk', 'dh_hb', 'dh_bb', 'dh_wa', 'dh_ge']) {
+		assert.equal(by[k].tracking, 'time', k);
+		assert.deepEqual(by[k].alternatives, [], k);
+	}
+	assert.equal(by.plk.kind, 'kraft');
+	assert.ok(['dh_hb', 'dh_bb', 'dh_wa', 'dh_ge'].every((k) => by[k].kind === 'dehnen'));
+	assert.equal(exercises.filter((e) => e.tracking === 'weight_reps').length, 21);
 });
 
 for (const [phase, sets, cardioSec] of [['a', 2, 1680], ['b', 3, 1200]]) {
@@ -91,8 +113,8 @@ test('Alternativen: jede Kraftübung des Plans hat zwei, alle existieren, sind K
 		assert.deepEqual(byKey[key].help.alternativen, [], `${key}: Text-Alternativen ersetzt`);
 	}
 	assert.equal(byKey.kz.help.assisted, true);
-	// Schulter-Regeln: keine Dips, kein Überkopf, kein Nacken in Namen oder Ausführung
-	for (const e of exercises.filter((x) => x.alternatives === undefined || !x.alternatives?.length)) {
+	// Schulter-Regeln: keine Dips, kein Überkopf, kein Nacken in Namen oder Ausführung – für alle Übungen
+	for (const e of exercises) {
 		const text = `${e.name} ${(e.help?.ausfuehrung || []).join(' ')}`.toLowerCase();
 		assert.ok(!/\bdips?\b|überkopf|nacken|butterfly/.test(text.replace('nicht die dip-maschine', '')), e.key);
 	}
