@@ -1,45 +1,106 @@
-// Cardio-Teile einer Einheit: jeder Timer (Aufwärmen, Zone 2, weitere Geräte) ist ein eigener Teil
-// mit Aktivität, frei einstellbarer Dauer und optionalen Details. Weitere Geräte hängt der Nutzer
-// in der Einheit an den Ausdauer-Block an (s.extra), Dauer-Änderungen liegen in s.dur (Item-ID → s).
+import { activityFields } from './cardio.js';
+
+// Cardio-Teile einer Einheit: jeder Timer (Cardio-Block, weitere Geräte) ist ein eigener Teil mit
+// Aktivität, frei einstellbarer Dauer und optionalen Details. Rolle und „Zone 2“ kommen aus den
+// Cardio-Vorgaben des Blocks (Format 2); ohne sie gilt die alte Regel über die Block-ID (warm/cardio).
+// Weitere Geräte hängt der Nutzer an einen Zone-2-Block (s.extra, IDs „<block>-x-<n>“), Dauer-Änderungen
+// liegen in s.dur (Item-ID → s).
 
 export const EXTRA_SECONDS = 15 * 60;
 export const MIN_SECONDS = 60;
 export const MAX_SECONDS = 180 * 60;
 export const CARDIO_BLOCK = 'cardio';
 
-const phaseOf = (blockId) => (blockId === 'warm' ? 'aufwaermen' : 'ausdauer');
+const isCardio = (b) => b.type === 'cardio' || (b.items || []).some((it) => it.type === 'timer');
+const isZone2 = (b) => (b.cardio ? !!b.cardio.zone2 : b.id !== 'warm');
 
-/** Weglassen erlaubt: am Ausdauertag Aufwärmen und Schulter-Vorbereitung. */
-export const skippable = (kind, blockId) => kind === 'ausdauer' && (blockId === 'warm' || blockId === 'prep');
+/** cardio_logs.phase: „ausdauer“ = zählt als Zone 2, sonst „aufwaermen“. */
+export const phaseOf = (item) => (item.cardio ? (item.cardio.zone2 ? 'ausdauer' : 'aufwaermen') : item.block === 'warm' ? 'aufwaermen' : 'ausdauer');
+/** cardio_logs.role: warm | main | cool. */
+export const roleOf = (item) => item.cardio?.role || (item.block === 'warm' ? 'warm' : 'main');
 
-export function extraItem(id, seconds = EXTRA_SECONDS) {
-	return { id, block: CARDIO_BLOCK, key: 'z2', name: 'Weiteres Gerät', hint: '', type: 'timer', group: '', sets: 1, reps: '', rest: 0, seconds, extra: true };
+/** In der Einheit weglassbar. Ohne Angabe am Block (alte Daten): am Ausdauertag Aufwärmen und Vorbereitung. */
+export function skippable(block, kind) {
+	if (!block) return false;
+	if (typeof block.optional === 'boolean') return block.optional;
+	return kind === 'ausdauer' && (block.id === 'warm' || block.id === 'prep');
 }
 
-/** Weitere Geräte an den Ausdauer-Block hängen (ohne Ausdauer-Block: neuer Block am Ende). */
+/** Weiteres Gerät an einem Block; übernimmt dessen Cardio-Vorgaben als Hauptteil. */
+export function extraItem(id, block, seconds = EXTRA_SECONDS) {
+	return {
+		id, block: block?.id ?? CARDIO_BLOCK, key: 'z2', name: 'Weiteres Gerät', hint: '', type: 'timer', group: '', sets: 1, reps: '', rest: 0, seconds,
+		tracking: '', hold: 0, side: false, cardio: block?.cardio ? { ...block.cardio, role: 'main' } : null, optional: !!block?.optional, extra: true
+	};
+}
+
+const extraBlockId = (id) => id.slice(0, Math.max(0, id.lastIndexOf('-x-')));
+
+/**
+ * Weitere Geräte an ihren Block hängen. Gibt es den Block der ID nicht (alte „cardio-x-n“ einer Routine
+ * ohne Block „cardio“), an den letzten Zone-2-Block; ohne Zone-2-Block entsteht einer am Ende, damit
+ * das Gerät weiter als Zone 2 zählt.
+ */
 export function withExtras(blocks, extra = []) {
 	if (!extra.length) return blocks;
-	const items = extra.map((id) => extraItem(id));
-	if (!blocks.some((b) => b.id === CARDIO_BLOCK)) return [...blocks, { id: CARDIO_BLOCK, name: 'Ausdauer', hint: '', minutes: 0, items }];
-	return blocks.map((b) => (b.id === CARDIO_BLOCK ? { ...b, items: [...b.items, ...items] } : b));
+	const fallback = blocks.filter(isCardio).findLast(isZone2) || null;
+	const add = {};
+	let created = null;
+	for (const id of extra) {
+		const target = blocks.find((b) => b.id === extraBlockId(id) && isCardio(b)) || fallback;
+		if (target) {
+			if (!add[target.id]) add[target.id] = [];
+			add[target.id].push(extraItem(id, target));
+		} else {
+			if (!created) created = { id: CARDIO_BLOCK, name: 'Ausdauer', hint: '', type: 'cardio', optional: false, minutes: 0, cardio: { role: 'main', zone2: true, activity: '', watts: 0, speed_kmh: 0, incline_pct: 0 }, items: [] };
+			created.items.push(extraItem(id, created));
+		}
+	}
+	const out = blocks.map((b) => (add[b.id] ? { ...b, items: [...b.items, ...add[b.id]] } : b));
+	return created ? [...out, created] : out;
 }
 
-/** Teile in Plan-Reihenfolge: { id, block, phase, label }. */
-export function cardioSections(items) {
+/**
+ * Teile in Plan-Reihenfolge: { id, block, phase, role, label, extra }. Mit `blocks` heißt ein Teil wie
+ * sein Block („Zone 2“, „Zone 2 · 2“ …), sonst nach Phase („Aufwärmen“, „Zone 2“).
+ */
+export function cardioSections(items, blocks = null) {
+	const names = blocks ? Object.fromEntries(blocks.map((b) => [b.id, b.name])) : {};
 	const n = {};
 	return items
 		.filter((it) => it.type === 'timer')
 		.map((it) => {
-			const phase = phaseOf(it.block);
-			n[phase] = (n[phase] || 0) + 1;
-			const base = phase === 'aufwaermen' ? 'Aufwärmen' : 'Zone 2';
-			return { id: it.id, block: it.block, phase, label: n[phase] > 1 ? `${base} · ${n[phase]}` : base, extra: !!it.extra };
+			const phase = phaseOf(it);
+			const base = names[it.block] || (phase === 'aufwaermen' ? 'Aufwärmen' : 'Zone 2');
+			n[base] = (n[base] || 0) + 1;
+			return { id: it.id, block: it.block, phase, role: roleOf(it), label: n[base] > 1 ? `${base} · ${n[base]}` : base, extra: !!it.extra };
 		});
 }
 
-export const nextExtraId = (extra = []) => `${CARDIO_BLOCK}-x-${extra.reduce((m, id) => Math.max(m, Number(id.split('-').pop()) || 0), 0) + 1}`;
+export function nextExtraId(extra = [], blockId = CARDIO_BLOCK) {
+	const prefix = `${blockId}-x-`;
+	const max = extra.filter((id) => id.startsWith(prefix)).reduce((m, id) => Math.max(m, Number(id.slice(prefix.length)) || 0), 0);
+	return `${prefix}${max + 1}`;
+}
 
 export const clampSeconds = (sec) => Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, Math.round(sec)));
+
+const field = (v) => (Number(v) > 0 ? String(v).replace('.', ',') : '');
+
+/**
+ * Vorbelegung eines neuen Cardio-Teils (ein schon belegter Teil bleibt, das prüft der Aufrufer):
+ * Aktivität und Intensität aus dem Block, sonst die zuletzt gewählte Aktivität (`tl-cardio-last`:
+ * { warm, cardio }, Cool-down nutzt warm), sonst leer.
+ */
+export function partPrefill(item, last = {}) {
+	const c = item.cardio || {};
+	if (c.activity) {
+		const f = activityFields(c.activity);
+		return { device: c.activity, speed_kmh: f.includes('speed_kmh') ? field(c.speed_kmh) : '', incline_pct: f.includes('incline_pct') ? field(c.incline_pct) : '', watts: f.includes('watts') ? field(c.watts) : '' };
+	}
+	const device = roleOf(item) === 'main' ? last?.cardio : last?.warm;
+	return { device: device || '', speed_kmh: '', incline_pct: '', watts: '' };
+}
 
 /** Ältere laufende Einheiten hatten Teile je Block ('warm', 'cardio'): auf den ersten Teil der Phase übertragen. */
 export function migrateParts(parts, sections) {

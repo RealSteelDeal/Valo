@@ -3,8 +3,9 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
-import { resolveTemplate } from '../../src/lib/data.js';
+import { resolveTemplate } from '../helpers/legacyResolve.js';
 import { cardioSoll, weekStart } from '../../src/lib/stats.js';
+import { fromLegacy } from '../../src/lib/data.js';
 import { phaseAt, dayKey } from '../../src/lib/phase.js';
 
 // Daten-Migration auf Routinen (1796745800_routines_data.js) gegen den Fake-`app`, Donnerstag 3.12.2026.
@@ -190,4 +191,13 @@ test('down: Ausgangszustand wiederhergestellt', () => {
 	// Leere Werte entsprechen in PocketBase einem nicht gesetzten Feld.
 	const norm = (o) => JSON.parse(JSON.stringify(o, (k, v) => (v === null || v === '' || (k === 'format' && v === 0) ? undefined : v)));
 	assert.deepEqual(norm(out), norm(before));
+});
+
+test('Parität: fromLegacy im Client wandelt genau wie die Migration um', () => {
+	const out = world();
+	const before = structuredClone(out);
+	up(out);
+	for (const [key, src, phase] of [['gk.u.u1', 'gk.u.u1', 'b'], ['gk.u.u2', 'gk', 'a'], ['mi.u.u1', 'mi', 'a'], ['mi2.u.u1', 'mi2.u.u1', 'b']]) {
+		assert.deepEqual(fromLegacy(tpl(before, src), phase, before.exercises).blocks, tpl(out, key).blocks, key);
+	}
 });

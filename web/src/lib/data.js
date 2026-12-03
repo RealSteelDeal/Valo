@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { trackingOf } from './exercises.js';
 
 const CAT_KEY = 'tl-catalog';
 const LAST_KEY = 'tl-last';
@@ -18,8 +19,17 @@ export async function loadCatalog() {
 			pb.collection('templates').getFullList({ sort: 'sort' })
 		]);
 		const cat = {
-			exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives }) => ({ id, key, name, kind, hint, help: help || null, alternatives: Array.isArray(alternatives) ? alternatives : [] })),
-			templates: templates.map(({ id, key, name, kind, sort, phases, blocks, user }) => ({ id, key, name, kind, sort: sort || 0, phases, blocks, user: user || '' }))
+			exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives, muscles, tracking, archived, user }) => ({
+				id, key, name, kind, hint, help: help || null,
+				alternatives: Array.isArray(alternatives) ? alternatives : [],
+				muscles: Array.isArray(muscles) ? muscles : [],
+				tracking: tracking || '',
+				archived: !!archived,
+				user: user || ''
+			})),
+			templates: templates.map(({ id, key, name, kind, sort, phases, blocks, user, format, archived, updated }) => ({
+				id, key, name, kind, sort: sort || 0, phases, blocks, user: user || '', format: format || 0, archived: !!archived, updated: updated || ''
+			}))
 		};
 		write(CAT_KEY, cat);
 		return cat;
@@ -33,11 +43,18 @@ export const OWN_SEP = '.u.';
 export const baseKey = (key) => String(key).split(OWN_SEP)[0];
 export const ownKey = (base, uid) => `${base}${OWN_SEP}${uid}`;
 
-/** Die Vorlagen, die der Plan zeigt: eigene Kopien statt der jeweiligen Standardvorlage. */
+/** Die Vorlagen, die der alte Plan-Editor zeigt: eigene Kopien statt der jeweiligen Standardvorlage. */
 export function planTemplates(templates) {
-	const own = templates.filter((t) => t.user);
-	const replaced = new Set(own.map((t) => baseKey(t.key)));
+	const own = templates.filter((t) => t.user && !t.archived);
+	const replaced = new Set(templates.filter((t) => t.user).map((t) => baseKey(t.key)));
 	return [...own, ...templates.filter((t) => !t.user && !replaced.has(t.key))].sort((a, b) => (a.sort || 0) - (b.sort || 0));
+}
+
+/** Routinen des Nutzers: eigene im Format 2 (nicht archiviert, nach sort); ohne eigene die Standardvorlagen. */
+export function routines(templates) {
+	const bySort = (a, b) => (a.sort || 0) - (b.sort || 0);
+	const own = templates.filter((t) => t.user && isRoutine(t) && !t.archived).sort(bySort);
+	return own.length ? own : templates.filter((t) => !t.user).sort(bySort);
 }
 
 export const cachedCatalog = () => read(CAT_KEY, { exercises: [], templates: [] });
@@ -50,37 +67,110 @@ export function resolveValue(v, phase) {
 	return Number(phase[m[1]]) * (m[2] ? Number(m[2]) : 1);
 }
 
-/** Vorlage für eine Phase in konkrete Blöcke und Items übersetzen. */
-export function resolveTemplate(tpl, phaseKey, exercises) {
-	const phase = (tpl.phases || []).find((p) => p.key === phaseKey) || (tpl.phases || [])[0] || null;
-	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
-	const blocks = tpl.blocks.map((b) => ({
-		id: b.id,
-		name: b.name,
-		hint: b.hint || '',
-		minutes: resolveValue(b.minutes, phase) ?? 0,
-		items: b.items.map((it, i) => {
-			const ex = byKey[it.exercise] || { key: it.exercise, name: it.exercise, kind: 'kraft', hint: '' };
-			const seconds = resolveValue(it.seconds, phase);
-			const sets = resolveValue(it.sets, phase);
-			const type = seconds ? 'timer' : ex.kind === 'kraft' ? 'sets' : 'check';
+export const ROUTINE_FORMAT = 2;
+// Blöcke im Format 1 haben nie `type`; so bleibt auch ein Katalog-Cache von vor `format` richtig gelesen.
+export const isRoutine = (t) => t.format === ROUTINE_FORMAT || (Array.isArray(t.blocks) && t.blocks.length > 0 && t.blocks.every((b) => typeof b?.type === 'string'));
+const DEFAULT_PHASE = 'a';
+const phaseOf = (phases, key) => (phases || []).find((p) => p.key === key) || (phases || [])[0] || null;
+
+/** Wie Format 1 die Item-ID berechnet; Format 2 speichert sie fest. */
+export const legacyItemId = (blockId, exercise, i) => `${blockId}-${exercise}-${i}`;
+
+/**
+ * Vorlage im Format 1 (Phasen) für eine Phase in eine Routine im Format 2 umwandeln. Gleiche Regeln
+ * wie convert() in 1796745800_routines_data.js: Timer-Block → cardio, nur Nicht-Kraftübungen →
+ * check, sonst sets; Block- und Item-IDs bleiben, wie alte Clients sie kennen.
+ */
+export function fromLegacy(tpl, phaseKey, exercises) {
+	if (isRoutine(tpl)) return tpl;
+	const phase = phaseOf(tpl.phases, phaseKey || DEFAULT_PHASE);
+	const exKind = Object.fromEntries(exercises.map((e) => [e.key, e.kind]));
+	const blocks = (Array.isArray(tpl.blocks) ? tpl.blocks : []).map((b) => {
+		const items = (b.items || []).map((it, i) => ({ it, id: it.id || legacyItemId(b.id, it.exercise, i), seconds: resolveValue(it.seconds, phase) }));
+		const timers = items.filter((x) => x.seconds);
+		const base = { id: b.id, name: b.name || '', hint: b.hint || '', optional: tpl.kind === 'ausdauer' && (b.id === 'warm' || b.id === 'prep') };
+		if (timers.length) {
+			const seconds = timers.reduce((a, x) => a + x.seconds, 0);
 			return {
-				id: `${b.id}-${it.exercise}-${i}`,
+				...base,
+				type: 'cardio',
+				minutes: Math.max(1, Math.round(seconds / 60)),
+				cardio: { role: b.id === 'warm' ? 'warm' : 'main', zone2: b.id !== 'warm', activity: '', watts: 0, speed_kmh: 0, incline_pct: 0 },
+				items: timers.map((x) => ({ id: x.id, exercise: x.it.exercise, seconds: x.seconds }))
+			};
+		}
+		const check = items.length > 0 && items.every((x) => (exKind[x.it.exercise] || 'kraft') !== 'kraft');
+		return {
+			...base,
+			type: check ? 'check' : 'sets',
+			minutes: Number(resolveValue(b.minutes, phase)) || 0,
+			items: items.map(({ it, id }) => {
+				const o = { id, exercise: it.exercise };
+				if (!check && it.group) o.group = it.group;
+				o.sets = resolveValue(it.sets, phase) || 1;
+				o.reps = it.reps || '';
+				if (!check && it.rest) o.rest = it.rest;
+				return o;
+			})
+		};
+	});
+	return { ...tpl, format: ROUTINE_FORMAT, blocks };
+}
+
+const ITEM_TYPE = { cardio: 'timer', sets: 'sets', check: 'check', stretch: 'check' };
+
+/**
+ * Routine in konkrete Blöcke und Items für die Einheit übersetzen (Name, Hinweis, Erfassungsart,
+ * Cardio-Vorgaben und „weglassbar“ je Item). Format 1 wird vorher mit `phaseKey` umgewandelt.
+ */
+export function resolveRoutine(tpl, exercises, phaseKey = DEFAULT_PHASE) {
+	const legacy = !isRoutine(tpl);
+	const r = fromLegacy(tpl, phaseKey, exercises);
+	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
+	const blocks = (r.blocks || []).map((b) => ({
+		id: b.id,
+		name: b.name || '',
+		hint: b.hint || '',
+		type: b.type,
+		optional: !!b.optional,
+		cardio: b.type === 'cardio' ? b.cardio || null : null,
+		minutes: Number(b.minutes) || 0,
+		items: (b.items || []).map((it, i) => {
+			const ex = byKey[it.exercise] || { key: it.exercise, name: it.exercise, kind: 'kraft', hint: '' };
+			const type = ITEM_TYPE[b.type] || 'sets';
+			return {
+				id: it.id ?? legacyItemId(b.id, it.exercise, i),
 				block: b.id,
 				key: ex.key,
 				name: ex.name,
 				hint: ex.hint || '',
 				type,
-				group: it.group || '',
-				sets: sets || 1,
+				group: type === 'sets' ? it.group || '' : '',
+				sets: Number(it.sets) || 1,
 				reps: it.reps || '',
-				rest: it.rest || 0,
-				seconds: seconds || 0
+				rest: type === 'sets' ? Number(it.rest) || 0 : 0,
+				seconds: type === 'timer' ? Number(it.seconds) || 0 : 0,
+				tracking: type === 'timer' ? '' : trackingOf(ex),
+				hold: b.type === 'stretch' ? Number(it.hold) || 0 : 0,
+				side: b.type === 'stretch' && !!it.side,
+				cardio: b.type === 'cardio' ? b.cardio || null : null,
+				optional: !!b.optional
 			};
 		})
 	}));
-	return { phase, blocks, totalMin: blocks.reduce((a, b) => a + (Number(b.minutes) || 0), 0) };
+	return {
+		id: tpl.id,
+		key: tpl.key,
+		name: tpl.name,
+		kind: tpl.kind,
+		phase: legacy ? phaseOf(tpl.phases, phaseKey || DEFAULT_PHASE) : null,
+		blocks,
+		totalMin: blocks.reduce((a, b) => a + b.minutes, 0)
+	};
 }
+
+/** Alte Signatur (Vorlage, Phase, Übungen). */
+export const resolveTemplate = (tpl, phaseKey, exercises) => resolveRoutine(tpl, exercises, phaseKey);
 
 export const defaultReps = (reps) => Number(String(reps).split(/[–-]/).pop()) || 0;
 export const minReps = (reps) => Number(String(reps).split(/[–-]/)[0]) || 0;

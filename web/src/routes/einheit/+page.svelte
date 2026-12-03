@@ -638,7 +638,7 @@
 				<p class="crumb"><span>{cur.blockName}{cur.group ? ` · Supersatz ${cur.group}` : ''}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : cur.minutes} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
 				{#if cur.hint && !skipped(cur.blockId)}<p class="bhint">{cur.hint}</p>{/if}
-				{#if skippable(tpl.kind, cur.blockId)}
+				{#if skippable(blocks.find((b) => b.id === cur.blockId), tpl.kind)}
 					<div class="skip" class:on={skipped(cur.blockId)}>
 						<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'Am Ausdauertag optional.'}</span>
 						<button onclick={() => toggleSkip(cur.blockId)}>{skipped(cur.blockId) ? 'Doch machen' : 'Weglassen'}</button>

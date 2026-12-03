@@ -1,7 +1,7 @@
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveTemplate, resolveValue, defaultReps } from '../../src/lib/data.js';
+import { resolveTemplate, resolveRoutine, fromLegacy, routines, resolveValue, defaultReps } from '../../src/lib/data.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { exercises, templates } = loadSeed();
@@ -118,4 +118,54 @@ test('Alternativen: jede Kraftübung des Plans hat zwei, alle existieren, sind K
 		const text = `${e.name} ${(e.help?.ausfuehrung || []).join(' ')}`.toLowerCase();
 		assert.ok(!/\bdips?\b|überkopf|nacken|butterfly/.test(text.replace('nicht die dip-maschine', '')), e.key);
 	}
+});
+
+test('fromLegacy: Format 1 → Routine mit Typen, Cardio-Vorgaben, Alt-IDs und „weglassbar“ am Ausdauertag', () => {
+	const r = fromLegacy(gk, 'b', exercises);
+	assert.equal(r.format, 2);
+	assert.deepEqual(r.blocks.map((b) => [b.id, b.type, b.minutes, b.optional]), [['warm', 'cardio', 10, false], ['prep', 'check', 4, false], ['kraft', 'sets', 30, false], ['cardio', 'cardio', 20, false]]);
+	assert.deepEqual(r.blocks[0].cardio, { role: 'warm', zone2: false, activity: '', watts: 0, speed_kmh: 0, incline_pct: 0 });
+	assert.deepEqual(r.blocks[3].items, [{ id: 'cardio-z2-0', exercise: 'z2', seconds: 1200 }]);
+	assert.deepEqual(r.blocks[2].items[1], { id: 'kraft-lz-1', exercise: 'lz', group: 'A', sets: 3, reps: '12–15', rest: 75 });
+	assert.deepEqual(fromLegacy(mi, '', exercises).blocks.map((b) => b.optional), [true, true, false]);
+	assert.equal(fromLegacy(r, 'a', exercises), r, 'Format 2 bleibt unverändert');
+	const cached = { ...r, format: undefined };
+	assert.equal(fromLegacy(cached, 'a', exercises), cached, 'Cache ohne format: Blöcke mit type sind schon Format 2');
+	assert.equal(gk.format, undefined, 'Vorlage selbst unverändert');
+});
+
+test('resolveRoutine: Format 2 mit gespeicherten IDs, Typen je Block, Erfassung, Halten und Vorgaben', () => {
+	const routine = {
+		id: 't1', key: 'rabc.u.u1', name: 'Kraft B', kind: 'kraft', format: 2, blocks: [
+			{ id: 'cardio', type: 'cardio', name: 'Zone 2', hint: '', optional: false, minutes: 20, cardio: { role: 'main', zone2: true, activity: 'laufband_gehen', speed_kmh: 5.5, incline_pct: 8, watts: 0 }, items: [{ id: 'i1', exercise: 'z2', seconds: 1200 }] },
+			{ id: 'kraft', type: 'sets', name: 'Kraft', optional: false, minutes: 9, items: [{ id: 'i2', exercise: 'kz', group: 'A', sets: 3, reps: '8–10' }, { id: 'i3', exercise: 'plk', group: 'A', sets: 3, reps: '30–45', rest: 60 }, { exercise: 'lse', sets: 2, reps: '10' }] },
+			{ id: 'b7x2m', type: 'stretch', name: 'Dehnen', optional: true, minutes: 5, items: [{ id: 'i4', exercise: 'dh_hb', sets: 1, hold: 30, side: true }] },
+			{ id: 'prep', type: 'check', name: 'Mobilität', optional: false, minutes: 1, items: [{ id: 'i5', exercise: 'ar', sets: 1, reps: '15' }] }
+		]
+	};
+	const r = resolveRoutine(routine, exercises);
+	assert.equal(r.phase, null);
+	assert.equal(r.totalMin, 35);
+	assert.deepEqual(r.blocks.map((b) => [b.id, b.type, b.optional]), [['cardio', 'cardio', false], ['kraft', 'sets', false], ['b7x2m', 'stretch', true], ['prep', 'check', false]]);
+	const items = r.blocks.flatMap((b) => b.items);
+	assert.deepEqual(items.map((it) => [it.id, it.type, it.tracking, it.group, it.rest]), [
+		['i1', 'timer', '', '', 0], ['i2', 'sets', 'assisted', 'A', 0], ['i3', 'sets', 'time', 'A', 60], ['kraft-lse-2', 'sets', 'bodyweight', '', 0], ['i4', 'check', 'time', '', 0], ['i5', 'check', 'weight_reps', '', 0]
+	]);
+	assert.deepEqual(items[0].cardio, routine.blocks[0].cardio);
+	assert.equal(items[0].seconds, 1200);
+	assert.deepEqual([items[4].hold, items[4].side, items[4].optional, items[4].seconds], [30, true, true, 0]);
+	assert.equal(items[2].name, 'Unterarmstütz (Plank)');
+});
+
+test('resolveTemplate (alte Signatur) liefert dasselbe wie resolveRoutine', () => {
+	assert.deepEqual(resolveTemplate(gk, 'b', exercises), resolveRoutine(gk, exercises, 'b'));
+	assert.equal(resolveTemplate(gk, 'b', exercises).phase.key, 'b');
+});
+
+test('routines: eigene Routinen im Format 2 nach Reihenfolge, ohne archivierte; sonst die Standardvorlagen', () => {
+	const own = (id, sort, extra = {}) => ({ id, key: `${id}.u.u1`, user: 'u1', sort, format: 2, ...extra });
+	assert.deepEqual(routines(templates).map((t) => t.key), ['gk', 'mi']);
+	const list = [...templates, own('r2', 2), own('r1', 1), own('r3', 3, { archived: true }), own('r4', 0, { format: 0 })];
+	assert.deepEqual(routines(list).map((t) => t.id), ['r1', 'r2']);
+	assert.deepEqual(routines([...templates, own('r3', 3, { archived: true })]).map((t) => t.key), ['gk', 'mi']);
 });
