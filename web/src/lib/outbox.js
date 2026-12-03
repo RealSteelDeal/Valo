@@ -57,6 +57,9 @@ async function doFlush() {
 	const { exercises, templates } = cachedCatalog();
 	const exId = Object.fromEntries(exercises.map((e) => [e.key, e.id]));
 	const tplId = Object.fromEntries(templates.map((t) => [t.key, t.id]));
+	const tplById = Object.fromEntries(templates.map((t) => [t.id, t]));
+	// Einheiten seit den Routinen merken sich die Vorlage per id (tplId), ältere nur per Schlüssel.
+	const templateOf = (it) => (it.tplId && tplById[it.tplId] ? it.tplId : tplId[it.tplKey] || '');
 	const uid = pb.authStore.record?.id;
 
 	let items = readOutbox();
@@ -66,7 +69,9 @@ async function doFlush() {
 		try {
 			if (!it.sessionId) {
 				try {
-					const rec = await pb.collection('sessions').create({ ...it.session, user: uid, template: tplId[it.tplKey] || '', client_id: it.client_id });
+					const template = templateOf(it);
+					const title = it.session.title || tplById[template]?.name || '';
+					const rec = await pb.collection('sessions').create({ ...it.session, title, user: uid, template, client_id: it.client_id });
 					it.sessionId = rec.id;
 				} catch (e) {
 					const existing = e?.status === 400 ? await findSession(it.client_id) : null;
@@ -77,7 +82,7 @@ async function doFlush() {
 			}
 			while (it.doneSets < it.sets.length) {
 				const s = it.sets[it.doneSets];
-				if (exId[s.key]) await pb.collection('set_logs').create({ session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps });
+				if (exId[s.key]) await pb.collection('set_logs').create({ session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0 });
 				it.doneSets++;
 				save();
 			}

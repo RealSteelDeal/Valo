@@ -43,8 +43,11 @@ const RUN = [[0, 3.3, '12026'], [4.0, 6.5, '12028'], [4.3, 7.8, '12029'], [5.0, 
 const upTo = (table, v) => table.find(([max]) => v <= max);
 const from = (table, v) => [...table].reverse().find(([min]) => v >= min);
 
+// Aufwärmen und Cool-down sind locker; Hauptteil auch ohne Zone 2 mit den Hauptwerten. Altzeilen ohne Rolle: über phase.
+const isLight = (role, phase) => (role ? role === 'warm' || role === 'cool' : phase === 'aufwaermen');
+
 /** MET für einen Cardio-Eintrag; ohne Intensitätsangabe mit Bereich. */
-export function cardioMet({ device, phase, watts, speed_kmh, incline_pct }) {
+export function cardioMet({ device, phase, role, watts, speed_kmh, incline_pct }) {
 	const W = Number(watts) || 0;
 	const v = (Number(speed_kmh) || 0) / KMH_PER_MPH;
 	const inc = Number(incline_pct) || 0;
@@ -70,7 +73,7 @@ export function cardioMet({ device, phase, watts, speed_kmh, incline_pct }) {
 		}
 		default: {
 			if (W) { const [, met, code] = upTo(BIKE, W); return m(met, code); }
-			return phase === 'aufwaermen'
+			return isLight(role, phase)
 				? { met: 4.0, low: 3.5, high: 5.0, codes: ['01214', '01210', '01216'] }
 				: { met: 5.0, low: 4.0, high: 6.0, codes: ['01216', '01214', '01220'] };
 		}
@@ -83,8 +86,10 @@ export const STRENGTH = { met: 3.5, low: 3.5, high: 5.8, codes: ['02054', '02055
 export const LIGHT = m(2.8, '02024');
 export const PREP_MIN = 4;
 
+const cardioLabel = (c) => (c.role === 'cool' ? 'Cool-down' : c.role === 'warm' || (!c.role && c.phase === 'aufwaermen') ? 'Aufwärmen' : c.phase === 'ausdauer' ? 'Ausdauer' : 'Cardio');
+
 /**
- * Aktive kcal einer Einheit. session: { kind, duration_min, cardio: [{ phase, device, minutes, … }] }.
+ * Aktive kcal einer Einheit. session: { kind, duration_min, cardio: [{ phase, role?, device, minutes, … }] }.
  * Kraft = Dauer − Cardio − Vorbereitung; bei Ausdauertagen zählt der Rest als leichte Aktivität.
  */
 export function sessionEnergy(session, profile, now = new Date()) {
@@ -97,7 +102,7 @@ export function sessionEnergy(session, profile, now = new Date()) {
 		const min = Number(c.minutes) || 0;
 		if (!(min > 0)) continue;
 		cardioMin += min;
-		parts.push({ label: c.phase === 'aufwaermen' ? 'Aufwärmen' : 'Ausdauer', minutes: min, ...cardioMet(c) });
+		parts.push({ label: cardioLabel(c), minutes: min, ...cardioMet(c) });
 	}
 	const rest = Math.max(0, (Number(session.duration_min) || 0) - cardioMin);
 	if (session.kind === 'kraft') {

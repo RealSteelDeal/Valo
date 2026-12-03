@@ -11,11 +11,11 @@ export function setNote(key, text) {
 	return exNotes.set(all);
 }
 
-/** Letzte Einheiten einer Übung (neueste zuerst): [{ date, sets: [{kg, reps}], pending }]. */
+/** Letzte Einheiten einer Übung (neueste zuerst): [{ date, sets: [{kg, reps, seconds?}], pending }]. */
 export function exerciseHistory(entries, key, limit = 5) {
 	return entries
 		.filter((e) => e.sets.some((s) => s.key === key))
 		.sort((a, b) => new Date(b.started) - new Date(a.started))
 		.slice(0, limit)
-		.map((e) => ({ date: new Date(e.started), pending: e.pending, sets: e.sets.filter((s) => s.key === key).sort((a, b) => a.set_no - b.set_no).map(({ kg, reps }) => ({ kg, reps })) }));
+		.map((e) => ({ date: new Date(e.started), pending: e.pending, sets: e.sets.filter((s) => s.key === key).sort((a, b) => a.set_no - b.set_no).map(({ kg, reps, seconds }) => (Number(seconds) > 0 ? { kg, reps, seconds: Number(seconds) } : { kg, reps })) }));
 }

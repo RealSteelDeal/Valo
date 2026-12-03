@@ -9,7 +9,7 @@ const h2 = (page) => page.getByRole('heading', { level: 2 });
 async function start(page, name) {
 	const db = await mockApi(page);
 	await login(page);
-	await page.locator('.tpl', { hasText: name }).locator('button.primary').click();
+	await page.getByRole('button', { name: new RegExp(`${name}.* starten$`) }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	return db;
 }
@@ -26,18 +26,18 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 
 	await expect(page.locator('.dur .dv')).toHaveText('45 min');
-	await page.getByRole('button', { name: 'Dauer Zone 2 5 Minuten kürzer' }).click();
-	await page.getByRole('button', { name: 'Dauer Zone 2 1 Minute kürzer' }).click();
+	await page.getByRole('button', { name: 'Dauer Ausdauer 5 Minuten kürzer' }).click();
+	await page.getByRole('button', { name: 'Dauer Ausdauer 1 Minute kürzer' }).click();
 	await expect(page.locator('.dur .dv')).toHaveText('39 min');
 	await expect(page.locator('.tm')).toHaveText('39:00');
-	await page.getByRole('radiogroup', { name: 'Aktivität Zone 2' }).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Crosstrainer' }).click();
 
 	await page.getByRole('button', { name: '+ Weiteres Gerät' }).click();
-	await expect(h2(page)).toHaveText('Zone 2 · 2');
+	await expect(h2(page)).toHaveText('Ausdauer · 2');
 	await expect(page.locator('.dur .dv')).toHaveText('15 min');
-	await page.getByRole('radiogroup', { name: 'Aktivität Zone 2 · 2' }).getByRole('radio', { name: 'Rad' }).click();
+	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer · 2' }).getByRole('radio', { name: 'Rad' }).click();
 	await page.reload();
-	await expect(h2(page)).toHaveText('Zone 2 · 2');
+	await expect(h2(page)).toHaveText('Ausdauer · 2');
 
 	await endTraining(page);
 	await expect(page.locator('details.part')).toHaveCount(2);
@@ -45,7 +45,7 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 	await page.locator('details.part').nth(0).locator('summary').click();
 	await page.getByLabel('Ausdauer-Minuten').fill('39');
 	await page.locator('details.part').nth(1).locator('summary').click();
-	await page.getByLabel('Minuten Zone 2 · 2').fill('12');
+	await page.getByLabel('Minuten Ausdauer · 2').fill('12');
 	await saveSession(page);
 	await expect.poll(() => db.cardio_logs.length).toBe(2);
 	expect(db.cardio_logs).toEqual([
@@ -59,12 +59,12 @@ test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ pa
 	const db = await start(page, 'Mittwoch');
 	await endTraining(page);
 	await page.locator('.fin').getByRole('button', { name: '+ Weiteres Gerät' }).click();
-	await expect(page.getByLabel('Minuten Zone 2 · 2')).toBeVisible();
-	await page.getByRole('button', { name: 'Zone 2 · 2 entfernen' }).click();
-	await expect(page.getByLabel('Minuten Zone 2 · 2')).toHaveCount(0);
+	await expect(page.getByLabel('Minuten Ausdauer · 2')).toBeVisible();
+	await page.getByRole('button', { name: 'Ausdauer · 2 entfernen' }).click();
+	await expect(page.getByLabel('Minuten Ausdauer · 2')).toHaveCount(0);
 	await page.locator('.fin').getByRole('button', { name: '+ Weiteres Gerät' }).click();
-	await page.getByRole('radiogroup', { name: 'Aktivität Zone 2 · 2' }).getByRole('radio', { name: 'Rudern' }).click();
-	await page.getByLabel('Minuten Zone 2 · 2').fill('10');
+	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer · 2' }).getByRole('radio', { name: 'Rudern' }).click();
+	await page.getByLabel('Minuten Ausdauer · 2').fill('10');
 	await saveSession(page);
 	await expect.poll(() => db.cardio_logs.length).toBe(1);
 	expect(db.cardio_logs[0]).toEqual(expect.objectContaining({ phase: 'ausdauer', device: 'rudern', minutes: 10 }));

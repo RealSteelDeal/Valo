@@ -2,9 +2,11 @@ import { isNative } from './platform.js';
 import { pb } from './pb.js';
 import { readNotify } from './notify.js';
 import { readOutbox } from './outbox.js';
-import { cachedCatalog } from './data.js';
-import { cachedPhaseLog, phaseAt, dayKey } from './phase.js';
-import { buildEntries, weekSummary, weekStart, isoWeek, cardioSoll } from './stats.js';
+import { cachedCatalog, routines } from './data.js';
+import { cachedPhaseLog, dayKey } from './phase.js';
+import { buildEntries, weekSummary, weekStart, isoWeek } from './stats.js';
+import { goalLog, goalAt } from './goal.js';
+import { routineFor } from './schedule.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
 // Upload-Meldungen plant die Einheit direkt (über push.js). Trainingserinnerungen und den
@@ -102,23 +104,27 @@ export async function onLocalTap(open) {
 
 const fmtNum = (v, digits = 0) => String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',');
 
-/** Texte wie im Go-Backend (push/scheduled.go), damit Web und App gleich klingen. */
-export function reminderMessage(kind) {
-	return kind === 'ausdauer'
+/** Texte wie im Go-Backend (push/scheduled.go), damit Web und App gleich klingen. Mit Routinenname „Heute: <Name>“. */
+export function reminderMessage(kind, name = '') {
+	const m = kind === 'ausdauer'
 		? { title: 'Heute ist Ausdauertag', body: 'Optional: Zone 2 nach Plan. Tippen, um die Einheit zu starten.', url: '/' }
 		: { title: 'Heute ist Krafttag', body: 'Noch keine Einheit erfasst. Tippen, um zu starten.', url: '/' };
+	return name ? { ...m, title: `Heute: ${name}` } : m;
 }
 export function weeklyMessage(w) {
 	const title = `Wochenrückblick KW ${w.week}`;
 	if (!w.sessions) return { title, body: 'Diese Woche keine Einheit erfasst. Neue Woche, neuer Anlauf.', url: '/auswertung' };
-	return { title, body: `Kraft ${w.kraft}/2 · Zone 2 ${fmtNum(w.zone2)}/${w.soll} min · Aufwärmen ${fmtNum(w.warm)} min · Schulter Ø ${fmtNum(w.shoulder, 1)}`, url: '/auswertung' };
+	const kraft = w.kraftSoll ? `Kraft ${w.kraft}/${w.kraftSoll}` : `Kraft ${w.kraft}`;
+	const zone2 = w.soll ? `Zone 2 ${fmtNum(w.zone2)}/${w.soll} min` : `Zone 2 ${fmtNum(w.zone2)} min`;
+	return { title, body: `${kraft} · ${zone2} · Weiteres Cardio ${fmtNum(w.warm)} min · Schulter Ø ${fmtNum(w.shoulder, 1)}`, url: '/auswertung' };
 }
 
 /**
- * Plan der nächsten 14 Tage: Erinnerungen laut Trainingsplan (nicht an Tagen mit Einheit)
- * und der nächste Wochenrückblick (So 19:00). Liefert [{ ref, at, title, body, url }].
+ * Plan der nächsten 14 Tage: Erinnerungen laut Trainingsplan (nicht an Tagen mit Einheit, Titel mit
+ * dem Namen der Routine aus `routines`) und der nächste Wochenrückblick (So 19:00).
+ * Liefert [{ ref, at, title, body, url }].
  */
-export function planNotifications({ notify, sessionDays, week, now = new Date() }) {
+export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date() }) {
 	const out = [];
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 	if (notify.reminder) {
@@ -129,7 +135,7 @@ export function planNotifications({ notify, sessionDays, week, now = new Date() 
 				const [h, m] = p.time.split(':').map(Number);
 				const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
 				if (at <= now || sessionDays.has(dayKey(day))) continue;
-				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...reminderMessage(p.kind) });
+				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...reminderMessage(p.kind, routineFor(p, list)?.name || '') });
 			}
 		}
 	}
@@ -142,10 +148,13 @@ export function planNotifications({ notify, sessionDays, week, now = new Date() 
 	return out;
 }
 
-/** Wochenzahlen wie im Rückblick des Servers (inkl. wartender Einheiten). */
-export function currentWeek(entries, templates, phaseLog, now = new Date()) {
+/**
+ * Wochenzahlen wie im Rückblick des Servers (inkl. wartender Einheiten), Soll aus `goal_log`.
+ * `fallback` ({ templates, phaseLog }) gilt für Konten ohne goal_log.
+ */
+export function currentWeek(entries, log, now = new Date(), fallback = {}) {
 	const start = weekStart(now);
-	const [w] = weekSummary(entries, { soll: cardioSoll(templates, phaseAt(phaseLog, start)), now, weeks: 1 });
+	const [w] = weekSummary(entries, { goal: goalAt(log, start, fallback), now, weeks: 1 });
 	const inWeek = entries.filter((e) => new Date(e.started) >= start);
 	const { year, week } = isoWeek(start);
 	return {
@@ -153,6 +162,7 @@ export function currentWeek(entries, templates, phaseLog, now = new Date()) {
 		week,
 		sessions: inWeek.length,
 		kraft: w.kraft,
+		kraftSoll: w.kraftSoll,
 		zone2: w.zone2,
 		warm: w.warm,
 		soll: w.soll,
@@ -164,8 +174,8 @@ async function weekData(monday) {
 	const since = monday.toISOString().replace('T', ' ');
 	try {
 		const [sessions, cardio] = await Promise.all([
-			pb.collection('sessions').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: 'id,template,kind,phase,started,duration_min,shoulder,rpe,client_id' }),
-			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,device,minutes' })
+			pb.collection('sessions').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,client_id' }),
+			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,role,device,minutes' })
 		]);
 		const data = { sessions, sets: [], cardio };
 		store.set('tl-local-week', { monday: dayKey(monday), data });
@@ -200,6 +210,7 @@ async function doRefresh(now = new Date()) {
 
 	await localCancel('reminder|', true);
 	await localCancel('weekly|', true);
-	const week = currentWeek(entries, catalog.templates, cachedPhaseLog(), now);
-	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week, now })) await localSchedule(n.ref, n.at, n);
+	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() });
+	const list = routines(catalog.templates);
+	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week, routines: list, now })) await localSchedule(n.ref, n.at, n);
 }

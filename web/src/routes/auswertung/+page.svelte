@@ -1,20 +1,26 @@
 <script>
-	import Check from '@lucide/svelte/icons/check';
 	import { onMount } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { loadCatalog, cachedCatalog, planTemplates } from '$lib/data';
+	import { loadCatalog, cachedCatalog } from '$lib/data';
 	import { readOutbox, onOutbox } from '$lib/outbox';
-	import { loadStatsData, buildEntries, exerciseSeries, shoulderSeries, weekSummary, cardioSoll, toCsv, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
+	import { loadStatsData, buildEntries, exerciseSeries, shoulderSeries, weekSummary, toCsv, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
-	import { cachedPhaseLog, onPhaseLog, phaseAt, syncPhaseLog } from '$lib/phase';
+	import { goalLog, goalOf, goalSince } from '$lib/goal';
+	import { trackingOf } from '$lib/exercises';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 
 	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['export', 'Export']];
-	const METRICS = [['kg', 'Gewicht', 'kg'], ['reps', 'Wdh', 'Wdh'], ['volume', 'Volumen', 'kg']];
+	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
+	const METRICS = {
+		weight_reps: [['kg', 'Gewicht', 'kg', 'Schwerster Satz'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz'], ['volume', 'Volumen', 'kg', 'Volumen (kg × Wdh)']],
+		assisted: [['kg', 'Gegengewicht', 'kg', 'Geringstes Gegengewicht'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz']],
+		bodyweight: [['maxReps', 'Meiste Wdh', 'Wdh', 'Meiste Wiederholungen'], ['reps', 'Ø Wdh', 'Wdh', 'Ø Wiederholungen pro Satz']],
+		time: [['seconds', 'Haltezeit', 's', 'Längste Haltezeit (s)'], ['kg', 'Zusatzgewicht', 'kg', 'Zusatzgewicht']]
+	};
 
 	let tab = $state('woche');
 	let exKey = $state('bp');
@@ -22,13 +28,10 @@
 	let data = $state(null);
 	let catalog = $state(cachedCatalog());
 	let outbox = $state(readOutbox());
-	let phaseLog = $state(cachedPhaseLog());
+	let gLog = $state(goalLog.get());
 
 	const entries = $derived(data ? buildEntries(data, outbox, catalog) : []);
-	const kraftTpl = $derived(planTemplates(catalog.templates).find((t) => t.kind === 'kraft' && t.phases?.length));
-	const phaseKey = $derived(phaseAt(phaseLog, new Date()));
-	const phase = $derived(kraftTpl?.phases.find((p) => p.key === phaseKey) || kraftTpl?.phases[0]);
-	const weeks = $derived(weekSummary(entries, { soll: (start) => cardioSoll(catalog.templates, phaseAt(phaseLog, start)) }));
+	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates) }));
 	const now = $derived(weeks[weeks.length - 1]);
 	// Tabelle ab der Woche der ersten Einheit statt Zeilen voller Nullen.
 	const firstWeek = $derived(entries.length ? weekStart(new Date(entries[0].started)) : null);
@@ -42,9 +45,13 @@
 		if (list.some((x) => x === null)) return null;
 		return list.reduce((a, x) => ({ active: a.active + x.active, low: a.low + x.low, high: a.high + x.high }), { active: 0, low: 0, high: 0 });
 	});
-	const kraftEx = $derived(catalog.exercises.filter((e) => e.kind === 'kraft'));
-	const series = $derived(exerciseSeries(entries, exKey));
-	const metricDef = $derived(METRICS.find((m) => m[0] === metric));
+	// Frühere Wochen ab hier behalten ihr Soll; ohne Eintrag im Verlauf (Rückfall) kein Datum.
+	const since = $derived(goalSince(gLog, new Date()));
+	const kraftEx = $derived(catalog.exercises.filter((e) => e.kind === 'kraft' && (!e.archived || e.key === exKey)).sort((a, b) => a.name.localeCompare(b.name, 'de')));
+	const exTracking = $derived(trackingOf(catalog.exercises.find((e) => e.key === exKey)));
+	const series = $derived(exerciseSeries(entries, exKey, exTracking));
+	const metrics = $derived(METRICS[exTracking] || METRICS.weight_reps);
+	const metricDef = $derived(metrics.find((m) => m[0] === metric) || metrics[0]);
 	const shoulder = $derived(shoulderSeries(entries));
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);
 	const csvRows = $derived(entries.reduce((a, e) => a + e.sets.length + e.cardio.length, 0));
@@ -59,7 +66,7 @@
 
 	async function load() {
 		catalog = await loadCatalog();
-		syncPhaseLog();
+		goalLog.sync();
 		data = await loadStatsData();
 	}
 
@@ -85,9 +92,9 @@
 		if (TABS.some((t) => t[0] === q.get('tab'))) tab = q.get('tab');
 		if (q.get('u')) exKey = q.get('u');
 		load();
-		const offPhase = onPhaseLog((log) => (phaseLog = log));
+		const offGoal = goalLog.on((v) => (gLog = v));
 		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length) load(); });
-		return () => { offPhase(); offOutbox(); };
+		return () => { offGoal(); offOutbox(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -129,13 +136,13 @@
 					<div class="kpis">
 						<div class="kpi">
 							<span class="k"><Dumbbell aria-hidden="true" />Krafttage</span>
-							<span class="v">{now.kraft}<small>{' / '}{now.kraftSoll}</small></span>
+							<span class="v">{now.kraft}{#if now.kraftSoll}<small>{' / '}{now.kraftSoll}</small>{/if}</span>
 							<span class="dots" aria-hidden="true">{#each Array(Math.max(now.kraftSoll, now.kraft)) as _, i}<i class:on={i < now.kraft}></i>{/each}</span>
 						</div>
 						<div class="kpi">
 							<span class="k"><HeartPulse aria-hidden="true" />Zone 2</span>
-							<span class="v">{fmtNum(now.zone2, 0)}<small>{' / '}{now.soll} min</small></span>
-							<span class="mute">Aufwärmen {fmtNum(now.warm, 0)} min</span>
+							<span class="v">{fmtNum(now.zone2, 0)}<small>{now.soll ? ` / ${now.soll} min` : ' min'}</small></span>
+							<span class="mute">Weiteres Cardio {fmtNum(now.warm, 0)} min</span>
 						</div>
 						<div class="kpi">
 							<span class="k"><Sigma aria-hidden="true" />Summe</span>
@@ -158,9 +165,9 @@
 							{/if}
 						</div>
 						<div class="kpi">
-							<span class="k"><Sparkles aria-hidden="true" />Ausdauertag</span>
-							<span class="v">{#if now.bonus}<Check class="yes" aria-label="erledigt" />{:else}–{/if}</span>
-							<span class="mute">Bonus, nicht im Soll</span>
+							<span class="k"><Sparkles aria-hidden="true" />Weitere Einheiten</span>
+							<span class="v">{now.bonus || '–'}</span>
+							<span class="mute">nicht im Soll</span>
 						</div>
 					</div>
 				</section>
@@ -179,8 +186,9 @@
 					<details class="info">
 						<summary>Wie wird das Soll berechnet?</summary>
 						<p class="mute small">
-							Soll Zone 2 pro Woche: 2 × die Ausdauer-Minuten der Phase, die in der Woche galt (aktuell {phase?.label ?? '–'}: 2 × {phase?.cardio_min ?? 0} min).
-							Ein Phasenwechsel gilt ab der Woche, in der du ihn in den Einstellungen wählst. WHO 150 bezieht sich auf die Summe aus Zone 2 und Aufwärmen.
+							Soll aus deinem Wochenplan: {now.kraftSoll} {now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'} und Zone 2 {now.soll} min pro Woche (Tage mit „Bonus“ zählen nicht).
+							{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
+							WHO 150 bezieht sich auf die Summe aus Zone 2 und weiterem Cardio.
 						</p>
 					</details>
 				</section>
@@ -204,14 +212,14 @@
 					<h3>Wochen im Detail</h3>
 					<div class="tablewrap">
 						<table>
-							<thead><tr><th>KW</th><th>Kraft</th><th>Bonus</th><th>Zone 2</th><th>Aufw.</th><th>Summe</th><th>Last</th></tr></thead>
+							<thead><tr><th>KW</th><th>Kraft</th><th>Weitere</th><th>Zone 2</th><th title="Weiteres Cardio (min)">Cardio</th><th>Summe</th><th>Last</th></tr></thead>
 							<tbody>
 								{#each [...shownWeeks].reverse() as k (k.key)}
 									<tr class:pending={k.pending}>
 										<td>{k.week}</td>
-										<td>{k.kraft}/{k.kraftSoll}</td>
-										<td>{#if k.bonus}<Check class="yes" aria-label="ja" />{:else}–{/if}</td>
-										<td>{fmtNum(k.zone2, 0)}/{k.soll}</td>
+										<td>{k.kraft}{k.kraftSoll ? `/${k.kraftSoll}` : ''}</td>
+										<td>{k.bonus || '–'}</td>
+										<td>{fmtNum(k.zone2, 0)}{k.soll ? `/${k.soll}` : ''}</td>
 										<td>{fmtNum(k.warm, 0)}</td>
 										<td>{fmtNum(k.total, 0)}</td>
 										<td>{k.load ? fmtNum(k.load, 0) : '–'}</td>
@@ -230,23 +238,23 @@
 						</select>
 					</label>
 					<div class="seg" role="radiogroup" aria-label="Kennzahl">
-						{#each METRICS as [id, label] (id)}
-							<button role="radio" aria-checked={metric === id} aria-pressed={metric === id} onclick={() => (metric = id)}>{label}</button>
+						{#each metrics as [id, label] (id)}
+							<button role="radio" aria-checked={metricDef[0] === id} aria-pressed={metricDef[0] === id} onclick={() => (metric = id)}>{label}</button>
 						{/each}
 					</div>
 				</section>
 				{#if series.length}
 					<section>
-						<h3>{metric === 'kg' ? 'Schwerster Satz' : metric === 'reps' ? 'Ø Wiederholungen pro Satz' : 'Volumen (kg × Wdh)'}</h3>
+						<h3>{metricDef[3]}</h3>
 						<LineChart
-							points={series.map((p) => ({ date: p.date, value: p[metric], pending: p.pending }))}
+							points={series.map((p) => ({ date: p.date, value: p[metricDef[0]], pending: p.pending }))}
 							label="{kraftEx.find((e) => e.key === exKey)?.name}: {metricDef[1]} über {series.length} Einheiten"
 							unit={metricDef[2]}
 							fmt={(v) => fmtNum(v)}
 						/>
 						<div class="facts">
-							<div><span class="k">Zuletzt</span><b>{fmtNum(series[series.length - 1][metric])} {metricDef[2]}</b></div>
-							<div><span class="k">Bestwert</span><b>{fmtNum(Math.max(...series.map((p) => p[metric])))} {metricDef[2]}</b></div>
+							<div><span class="k">Zuletzt</span><b>{fmtNum(series[series.length - 1][metricDef[0]])} {metricDef[2]}</b></div>
+							<div><span class="k">Bestwert</span><b>{fmtNum((metrics === METRICS.assisted && metricDef[0] === 'kg' ? Math.min : Math.max)(...series.map((p) => p[metricDef[0]])))} {metricDef[2]}</b></div>
 							<div><span class="k">Einheiten</span><b>{series.length}</b></div>
 						</div>
 					</section>
@@ -254,12 +262,21 @@
 						<summary>Werte als Tabelle</summary>
 						<div class="tablewrap">
 							<table>
+								{#if metrics === METRICS.time}
+									<thead><tr><th>Datum</th><th>Sätze</th><th>Längste (s)</th><th>kg</th></tr></thead>
+									<tbody>
+										{#each [...series].reverse() as p, i (i)}
+											<tr class:pending={p.pending}><td>{fmtDay(p.date)}</td><td>{p.sets}</td><td>{fmtNum(p.seconds, 0)}</td><td>{fmtNum(p.kg)}</td></tr>
+										{/each}
+									</tbody>
+								{:else}
 								<thead><tr><th>Datum</th><th>Sätze</th><th>kg</th><th>Ø Wdh</th><th>Volumen</th></tr></thead>
 								<tbody>
 									{#each [...series].reverse() as p, i (i)}
 										<tr class:pending={p.pending}><td>{fmtDay(p.date)}</td><td>{p.sets}</td><td>{fmtNum(p.kg)}</td><td>{fmtNum(p.reps)}</td><td>{fmtNum(p.volume, 0)}</td></tr>
 									{/each}
 								</tbody>
+								{/if}
 							</table>
 						</div>
 					</details>
@@ -324,7 +341,6 @@
 	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
 	.pend-note::before { margin-right: 6px; }
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
-	:global(.yes) { width: 18px; height: 18px; color: var(--success); vertical-align: -3px; }
 	section { margin-top: 20px; }
 	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
 	h3 { font-size: 17px; margin: 0 0 10px; }

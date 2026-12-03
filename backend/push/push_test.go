@@ -132,7 +132,7 @@ func TestParseSettings(t *testing.T) {
 	if !d.Rest || !d.Reminder || !d.Upload || !d.Weekly || d.TZ != "Europe/Vienna" || len(d.Plan) != 3 {
 		t.Fatalf("Standard falsch: %+v", d)
 	}
-	if d.Plan[0] != (PlanDay{1, "16:00", "kraft"}) || d.Plan[1] != (PlanDay{3, "08:00", "ausdauer"}) || d.Plan[2] != (PlanDay{5, "16:00", "kraft"}) {
+	if d.Plan[0] != (PlanDay{Day: 1, Time: "16:00", Kind: "kraft"}) || d.Plan[1] != (PlanDay{Day: 3, Time: "08:00", Kind: "ausdauer"}) || d.Plan[2] != (PlanDay{Day: 5, Time: "16:00", Kind: "kraft"}) {
 		t.Fatalf("Standardplan falsch: %+v", d.Plan)
 	}
 	s := ParseSettings([]byte(`{"rest":false,"tz":"Mars/Olympus","plan":[{"day":2,"time":"18:30","kind":"kraft"},{"day":9,"time":"18:00","kind":"kraft"},{"day":4,"time":"25:00","kind":"kraft"},{"day":6,"time":"09:00","kind":"yoga"}]}`))
@@ -141,6 +141,15 @@ func TestParseSettings(t *testing.T) {
 	}
 	if e := ParseSettings([]byte(`{"plan":[]}`)); len(e.Plan) != 0 {
 		t.Fatal("leerer Plan muss leer bleiben")
+	}
+	r := ParseSettings([]byte(`{"plan":[{"day":1,"time":"17:30","kind":"kraft","routine":"abc123","optional":false},{"day":3,"time":"08:00","kind":"ausdauer","routine":"def456","optional":true},{"day":5,"time":"16:00","kind":"kraft"}]}`))
+	want := []PlanDay{{Day: 1, Time: "17:30", Kind: "kraft", Routine: "abc123"}, {Day: 3, Time: "08:00", Kind: "ausdauer", Routine: "def456", Optional: true}, {Day: 5, Time: "16:00", Kind: "kraft"}}
+	if len(r.Plan) != 3 || r.Plan[0] != want[0] || r.Plan[1] != want[1] || r.Plan[2] != want[2] {
+		t.Fatalf("Routine und Bonus nicht gelesen: %+v", r.Plan)
+	}
+	// Falscher Typ: wie bei jedem kaputten Wert gelten die kompletten Standardwerte (dokumentiertes Verhalten).
+	if b := ParseSettings([]byte(`{"rest":false,"plan":[{"day":2,"time":"18:30","kind":"kraft","routine":5}]}`)); !b.Rest || len(b.Plan) != 3 || b.Plan[0].Day != 1 {
+		t.Fatalf("routine als Zahl muss auf Standardwerte fallen: %+v", b)
 	}
 }
 
@@ -263,6 +272,41 @@ func TestReminders(t *testing.T) {
 	}
 	_ = off
 
+	// Mit Routine: Titel nennt sie, wenn sie dem Nutzer gehört und nicht gelöscht ist.
+	f.out = nil
+	named := newUser(t, nil, "n")
+	foreign := newUser(t, nil, "f")
+	gone := newUser(t, nil, "g")
+	tpl := func(owner *core.Record, name string, archived bool) string {
+		r := save(t, "templates", map[string]any{"key": "r" + owner.Id + ".u." + owner.Id, "name": name, "kind": "kraft", "user": owner.Id, "format": 2, "archived": archived, "blocks": []map[string]any{{"id": "kraft", "items": []any{}}}})
+		t.Cleanup(func() { testApp.Delete(r) })
+		return r.Id
+	}
+	kraftB := tpl(named, "Kraft B", false)
+	plan := func(routine string) map[string]any {
+		return map[string]any{"plan": []map[string]any{{"day": 1, "time": "16:00", "kind": "kraft", "routine": routine, "optional": false}}}
+	}
+	named.Set("notify", plan(kraftB))
+	foreign.Set("notify", plan(kraftB))
+	gone.Set("notify", plan(tpl(gone, "Alt", true)))
+	for _, u := range []*core.Record{named, foreign, gone} {
+		if err := testApp.Save(u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.RunScheduled(mon16)
+	s.RunDue(context.Background())
+	byEndpoint := map[string]string{}
+	for _, o := range f.out {
+		byEndpoint[o.endpoint] = o.payload["notification"].(map[string]any)["title"].(string)
+	}
+	if byEndpoint["https://push.example/n"] != "Heute: Kraft B" || byEndpoint["https://push.example/f"] != "Heute ist Krafttag" || byEndpoint["https://push.example/g"] != "Heute ist Krafttag" {
+		t.Fatalf("Routinenname: %v", byEndpoint)
+	}
+	if m := ReminderMessage("ausdauer", "Rad locker"); m.Title != "Heute: Rad locker" || !strings.HasPrefix(m.Body, "Optional: Zone 2") {
+		t.Fatalf("Text richtet sich nach der Art: %+v", m)
+	}
+
 	f.out = nil
 	s.RunScheduled(mon16.Add(time.Minute))
 	wed8 := time.Date(2026, 12, 2, 8, 0, 0, 0, vienna)
@@ -314,8 +358,65 @@ func TestWeekly(t *testing.T) {
 		t.Fatalf("genau ein Rückblick, gesendet: %d", len(f.out))
 	}
 	n := f.out[0].payload["notification"].(map[string]any)
-	if n["title"] != "Wochenrückblick KW 48" || n["body"] != "Kraft 1/2 · Zone 2 65/40 min · Aufwärmen 20 min · Schulter Ø 1,5" {
+	if n["title"] != "Wochenrückblick KW 48" || n["body"] != "Kraft 1/2 · Zone 2 65/40 min · Weiteres Cardio 20 min · Schulter Ø 1,5" {
 		t.Fatalf("Rückblick: %v / %v", n["title"], n["body"])
+	}
+
+	// Mit goal_log gilt dessen Soll; ein Eintrag ab der Folgewoche zählt noch nicht.
+	u.Set("goal_log", []map[string]any{{"from": "2000-01-03", "kraft": 2, "zone2": 56}, {"from": "2026-11-23", "kraft": 3, "zone2": 50}, {"from": "2026-11-30", "kraft": 0, "zone2": 0}})
+	testApp.Save(u)
+	w, err := s.SummarizeWeek(u, sun19)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := WeeklyMessage(w).Body; got != "Kraft 1/3 · Zone 2 65/50 min · Weiteres Cardio 20 min · Schulter Ø 1,5" {
+		t.Fatalf("Soll aus goal_log: %s", got)
+	}
+	u.Set("goal_log", []map[string]any{{"from": "2026-11-23", "kraft": 0, "zone2": 0}})
+	testApp.Save(u)
+	w, _ = s.SummarizeWeek(u, sun19)
+	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Zone 2 65 min · Weiteres Cardio 20 min · Schulter Ø 1,5" {
+		t.Fatalf("ohne Soll: %s", got)
+	}
+}
+
+func TestGoalAt(t *testing.T) {
+	log := []byte(`[{"from":"2026-11-23","kraft":3,"zone2":50},{"from":"2000-01-03","kraft":2,"zone2":56},{"from":"kaputt","kraft":9,"zone2":9},{"from":"2026-11-02"}]`)
+	mon := func(d int) time.Time { return time.Date(2026, 11, d, 0, 0, 0, 0, vienna) }
+	for _, c := range []struct {
+		day          int
+		kraft, zone2 int
+	}{{16, 2, 56}, {23, 3, 50}, {30, 3, 50}} {
+		if k, z, ok := GoalAt(log, mon(c.day)); !ok || k != c.kraft || z != c.zone2 {
+			t.Fatalf("Woche %d: %d/%d %v", c.day, k, z, ok)
+		}
+	}
+	for _, raw := range []string{``, `null`, `[]`, `{}`, `[{"from":"2027-01-04","kraft":2,"zone2":40}]`} {
+		if _, _, ok := GoalAt([]byte(raw), mon(30)); ok {
+			t.Fatalf("%q darf kein Soll liefern", raw)
+		}
+	}
+}
+
+func TestCardioSollOwnCopy(t *testing.T) {
+	s, _ := setup(t, time.Date(2026, 11, 29, 19, 0, 0, 0, vienna))
+	me := newUser(t, nil)
+	other := newUser(t, nil)
+	phases := func(b float64) []map[string]any {
+		return []map[string]any{{"key": "a", "sets": 2, "kraft_min": 22, "cardio_min": 28}, {"key": "b", "sets": 3, "kraft_min": 30, "cardio_min": b}}
+	}
+	foreign := save(t, "templates", map[string]any{"key": "gk.u." + other.Id, "name": "Fremd", "kind": "kraft", "sort": 0, "user": other.Id, "phases": phases(99), "blocks": []map[string]any{{"id": "kraft", "items": []any{}}}})
+	t.Cleanup(func() { testApp.Delete(foreign) })
+	if got := s.cardioSoll(me.Id, "b"); got != 40 {
+		t.Fatalf("Kopie eines anderen Nutzers muss ignoriert werden: %d", got)
+	}
+	own := save(t, "templates", map[string]any{"key": "gk.u." + me.Id, "name": "Eigen", "kind": "kraft", "sort": 1, "user": me.Id, "phases": phases(30), "blocks": []map[string]any{{"id": "kraft", "items": []any{}}}})
+	t.Cleanup(func() { testApp.Delete(own) })
+	if got := s.cardioSoll(me.Id, "b"); got != 60 {
+		t.Fatalf("eigene Kopie hat Vorrang: %d", got)
+	}
+	if got := s.cardioSoll(me.Id, "x"); got != 56 {
+		t.Fatalf("unbekannte Phase: erste Phase der Kopie: %d", got)
 	}
 }
 

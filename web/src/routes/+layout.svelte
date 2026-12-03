@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { flush, onOutbox } from '$lib/outbox';
 	import { onLocalTap } from '$lib/localNotify';
-	import { syncPhaseLog } from '$lib/phase';
+	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice } from '$lib/account';
 	import '$lib/profile';
@@ -28,11 +28,11 @@
 				try { await pb.collection('users').authRefresh(); } catch (e) { if (e?.status === 401) pb.authStore.clear(); }
 			}
 			flush();
-			syncPhaseLog();
 			syncUserFields();
+			adoptPendingPhase();
 			refreshPush();
 		})();
-		const online = () => syncUserFields();
+		const online = () => { syncUserFields(); adoptPendingPhase(); };
 		addEventListener('online', online);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu.
 		let t;

@@ -1,95 +1,48 @@
 import { pb } from './pb.js';
 import { weekStart } from './stats.js';
 
-// Phasenwechsel liegen am Benutzerkonto (users.phase_log) und lokal als Cache.
-// Ein Wechsel gilt ab dem Montag der Woche, in der er eingestellt wurde.
-// Offline geänderte Werte bleiben als "dirty" markiert und werden später hochgeladen.
+// Trainingsphasen (users.phase_log) gibt es nur noch als Rückfall: Das Wochen-Soll steht in
+// users.goal_log (goal.js), Routinen haben feste Werte. Gelesen wird das Log für Konten ohne
+// goal_log und für Vorlagen im Format 1; geschrieben wird es nicht mehr.
+// Ein früher offline gewählter, nie hochgeladener Wechsel liegt noch lokal („dirty“) und wird
+// von goal.js einmal als Soll übernommen.
 
 const KEY = 'tl-phase-log';
-const LEGACY = 'tl-phase';
 export const DEFAULT_PHASE = 'a';
-const listeners = new Set();
 
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const validPhaseLog = (log) => (Array.isArray(log) ? log.filter((e) => e && typeof e.phase === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.from)) : []);
 const sorted = (log) => [...log].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
-const valid = (log) => (Array.isArray(log) ? log.filter((e) => e && typeof e.phase === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.from)) : []);
 
-function read() {
+function readLocal() {
 	try {
 		const st = JSON.parse(localStorage.getItem(KEY));
-		if (st) return { log: valid(st.log), dirty: !!st.dirty, known: true };
+		if (st) return { log: validPhaseLog(st.log), dirty: !!st.dirty };
 	} catch { /* leer oder kaputt */ }
-	return { log: [], dirty: false, known: false };
-}
-function write(log, dirty) {
-	try { localStorage.setItem(KEY, JSON.stringify({ log, dirty })); } catch { /* voll oder gesperrt */ }
-	listeners.forEach((f) => f(log));
+	return null;
 }
 
-export const cachedPhaseLog = () => read().log;
-/** Phasenwechsel noch nicht am Server. */
-export const phasePending = () => read().dirty;
-export const onPhaseLog = (f) => { listeners.add(f); return () => listeners.delete(f); };
+/** Phasen-Log für den Rückfall: vom Konto (beim Start frisch geladen), sonst der lokale Stand. */
+export function cachedPhaseLog() {
+	const rec = pb.authStore.record?.phase_log;
+	return Array.isArray(rec) ? validPhaseLog(rec) : readLocal()?.log || [];
+}
+
+/** Lokal gewählter, nie hochgeladener Phasenwechsel (alter Client), sonst null. */
+export const pendingPhaseLog = () => { const st = readLocal(); return st?.dirty ? st.log : null; };
+
+/** Offenen Wechsel verwerfen (nach der Übernahme ins Soll). */
+export function dropPendingPhase() {
+	const st = readLocal();
+	if (!st) return;
+	try { localStorage.setItem(KEY, JSON.stringify({ log: st.log, dirty: false })); } catch { /* voll oder gesperrt */ }
+}
 
 /** Phase, die in der Woche von `date` gilt. Vor dem ersten Eintrag gilt die Startphase. */
 export function phaseAt(log, date, fallback = DEFAULT_PHASE) {
 	const k = dayKey(weekStart(date));
 	let phase = fallback;
-	for (const e of sorted(log)) if (e.from <= k) phase = e.phase;
+	for (const e of sorted(validPhaseLog(log))) if (e.from <= k) phase = e.phase;
 	return phase;
-}
-
-/** Neues Log mit `phase` ab der Woche von `now`; ein Wechsel in derselben Woche ersetzt den vorigen. */
-export function withPhase(log, phase, now = new Date()) {
-	const from = dayKey(weekStart(now));
-	const before = sorted(log).filter((e) => e.from < from);
-	return phaseAt(before, now) === phase ? before : [...before, { phase, from }];
-}
-
-export function setPhase(phase, now = new Date()) {
-	const log = withPhase(read().log, phase, now);
-	write(log, true);
-	syncPhaseLog();
-	return log;
-}
-
-let running = null;
-export function syncPhaseLog() {
-	if (!running) running = doSync().finally(() => (running = null));
-	return running;
-}
-
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
-async function doSync() {
-	if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-	const uid = pb.authStore.isValid ? pb.authStore.record?.id : null;
-	if (!uid) return;
-	const st = read();
-	// Nach Abmelden oder Kontowechsel nichts mehr schreiben (Daten gehören dann nicht mehr hierher).
-	const gone = () => !pb.authStore.isValid || pb.authStore.record?.id !== uid;
-	try {
-		if (st.dirty) {
-			await pb.collection('users').update(uid, { phase_log: st.log });
-			if (gone()) return;
-			if (same(read().log, st.log)) write(st.log, false);
-			return;
-		}
-		const rec = await pb.collection('users').getOne(uid, { fields: 'phase_log' });
-		if (gone() || read().dirty) return; // abgemeldet oder während der Abfrage lokal geändert
-		const server = sorted(valid(rec.phase_log));
-		let legacy = null;
-		try { legacy = localStorage.getItem(LEGACY); localStorage.removeItem(LEGACY); } catch { /* gesperrt */ }
-		// Einmalige Übernahme der früheren, nur lokal gespeicherten Auswahl.
-		if (!server.length && !st.known && legacy && legacy !== DEFAULT_PHASE) {
-			write(withPhase([], legacy), true);
-			return doSync();
-		}
-		if (!same(server, st.log) || !st.known) write(server, false);
-	} catch { /* offline oder Server-Fehler: nächster Versuch beim nächsten Laden */ }
-}
-
-if (typeof window !== 'undefined') {
-	window.addEventListener('online', () => syncPhaseLog());
 }

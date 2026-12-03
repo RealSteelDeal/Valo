@@ -26,7 +26,7 @@ test('Startseite: Gewicht heute eintragen, danach steht es als Zeile da; alter G
 	await expect(page).toHaveURL(/\/koerper$/);
 	await expect(tile(page, 'Gewicht')).toContainText('88,6');
 	await expect(tile(page, '30 Tage')).toContainText('−2,4');
-	await expect(page.getByRole('link', { name: 'Körper' })).toHaveAttribute('aria-current', 'page');
+	await expect(page.getByRole('link', { name: 'Körper', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Trend, Bearbeiten und Löschen', async ({ page }) => {
@@ -35,7 +35,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Trend,
 	// 21 Tage gleichmäßig −0,1 kg/Tag bis gestern (88,0 kg)
 	db.user.body_log = Array.from({ length: 21 }, (_, i) => ({ date: daysAgo(21 - i), kg: Math.round((90 - 0.1 * i) * 10) / 10 }));
 	await login(page);
-	await page.getByRole('link', { name: 'Körper' }).click();
+	await page.getByRole('link', { name: 'Körper', exact: true }).click();
 	await expect(tile(page, 'Ziel')).toContainText('Ziel festlegen');
 	await expect(tile(page, 'BMI')).toContainText('Größe eintragen');
 
@@ -119,7 +119,7 @@ test('Nachgetragener älterer Tag ändert das Profilgewicht nicht; Körperfett a
 	await page.getByLabel('Größe (cm)').fill('182');
 	await expect.poll(() => db.user.profile.height_cm).toBe(182);
 	expect(db.user.body_log.length).toBe(3); // Größe gehört nicht in den Verlauf
-	await page.getByRole('link', { name: 'Körper' }).click();
+	await page.getByRole('link', { name: 'Körper', exact: true }).click();
 	await expect(tile(page, 'Körperfett')).toContainText('21');
 	await expect(tile(page, 'BMI')).toContainText('26,6');
 });

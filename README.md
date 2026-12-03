@@ -9,10 +9,11 @@ PocketBase liefert das gebaute Frontend selbst aus. Ein einziger Container reich
 ## Aufbau
 
 ```
-backend/pb_migrations/      Datenbankschema + Startdaten (Übungen, Vorlagen, Hilfetexte)
+backend/pb_migrations/      Datenbankschema + Startdaten (Übungen, Standardvorlagen, Hilfetexte) + Umstellung auf Routinen
 backend/main.go, push/      PocketBase + Push-Versand (Pausen, Timer, Erinnerungen, Wochenrückblick)
-web/src/lib/                Datenzugriff, Vorlagen-Auflösung, Offline-Outbox, laufende Einheit, Push
-web/src/routes/             Start (/), Einheit (/einheit), Einheiten bearbeiten (/einheiten), Auswertungen (/auswertung), Einstellungen (/einstellungen)
+web/src/lib/                Datenzugriff, Routinen, Wochenplan und Soll, Übungskatalog, Offline-Outbox, laufende Einheit, Push
+web/src/routes/             Start (/), Einheit (/einheit), Einheiten bearbeiten (/einheiten), Körper (/koerper), Auswertungen (/auswertung),
+                            Einstellungen (/einstellungen), Routinen & Wochenplan (/plan, Editor /plan/routine, Übungen /plan/uebungen)
 tools/import-artifact.mjs   Import der Daten aus dem claude.ai-Artefakt
 Dockerfile                  baut Frontend und PocketBase in ein Image
 docker-compose.yml          Container im Netzwerk "web" hinter dem vorhandenen Caddy
@@ -24,18 +25,19 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 
 - Die laufende Einheit liegt im Browser-Speicher. Neuladen, Bildschirmsperre oder Funkloch verlieren nichts; Timer rechnen mit Zeitstempeln und laufen im Hintergrund weiter.
 - „Einheit speichern“ legt die Einheit in eine Outbox. Sie wird hochgeladen, sobald Netz und Anmeldung da sind. Jeder Schritt wird gemerkt, ein Abbruch mittendrin erzeugt keine Duplikate (`client_id`).
-- Übungen, Vorlagen und Vorwerte werden zwischengespeichert, damit eine Einheit auch offline startet.
+- Übungen, Routinen und Vorwerte werden zwischengespeichert, damit eine Einheit auch offline startet. Die Einheit kopiert den Plan beim Start; Änderungen an der Routine wirken erst bei der nächsten.
+- Routinen, eigene Übungen und der Wochenplan werden nur mit Netz gespeichert. Im Routineneditor bleibt ein lokaler Entwurf, bis wieder Netz da ist.
 
 ## Datenmodell
 
 | Collection | Inhalt | Zugriff |
 |---|---|---|
-| `exercises` | Übungen (`key`, Name, Art, Hinweis) | global oder eigene |
-| `templates` | Vorlagen mit Phasen und Blöcken (JSON) | global oder eigene |
-| `sessions` | Einheit: Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf) | nur eigene |
-| `set_logs` | Satz: Übung, Satznummer, kg, Wdh, optional RPE | über die Einheit |
-| `cardio_logs` | Aufwärmen/Ausdauer: Gerät, Minuten, Distanz, Puls | über die Einheit |
-| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `phase_log` (Phasenwechsel) und `notify` (Benachrichtigungen, Trainingsplan) | nur eigenes |
+| `exercises` | Übungen (`key`, Name, Art inkl. Dehnen, Hinweis, Muskelgruppen, Erfassungsart Gewicht × Wdh / Gegengewicht / Eigengewicht / Zeit, archiviert) | global oder eigene |
+| `templates` | Routinen: Blöcke (Cardio, Übungen, Checkliste, Dehnen; `format` 2), archiviert. Die globalen Standardvorlagen haben noch Phasen und dienen als Startpunkt | global oder eigene |
+| `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf) | nur eigene |
+| `set_logs` | Satz: Übung, Satznummer, kg, Wdh oder Sekunden, optional RPE | über die Einheit |
+| `cardio_logs` | Cardio: Rolle (Aufwärmen/Hauptteil/Cool-down), Zone 2 ja/nein, Gerät, Minuten, Distanz, Puls | über die Einheit |
+| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag); `phase_log` nur noch als Rückfall | nur eigenes |
 | `push_subscriptions`, `push_jobs`, `push_keys` | Geräte, geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
 
 ## Deployment auf dem VPS (srv1972658, Ubuntu 24.04, Docker, Caddy im Netzwerk `web`)
@@ -57,13 +59,15 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 (cd backend && go run . serve --dir=pb_data --migrationsDir=pb_migrations)   # Go lädt die Toolchain laut go.mod
 (cd backend && go test ./...)          # Backend-Tests gegen echte Datenbank
 cd web && npm ci && npm run dev        # leitet /api und /_/ an :8090 weiter
-npm run test:unit                       # Logik (Vorlagen, Outbox, Auswertungen, Push)
+npm run test:unit                       # Logik (Routinen, Soll, Migration, Outbox, Auswertungen, Push)
 npm run build && npm run test:e2e       # Browser-Tests mit gemockter API
 ```
 
 ## Automatisches Ausrollen
 
 Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt es über die Hostinger-API auf dem VPS aus. Voraussetzung: Repo-Secret `HOSTINGER_API_TOKEN` (hPanel → Profil → API). Fehlt es, wird nur gebaut. Details in `CLAUDE.md`.
+
+**Umstellung auf Routinen (Migrationen `1796745600`–`1796745800`):** Vor dem Ausrollen ein PocketBase-Backup anlegen (Dashboard → Settings → Backups). Die Migration legt je Konto eigene Routinen aus dem bisherigen Plan an (mit der Phase, die beim Ausrollen gilt), überträgt das Wochen-Soll nach `goal_log` und verknüpft den Wochenplan. Server-Deployment und TestFlight-Build am selben Tag machen: Die alte iPhone-App erfasst Halteübungen als Wiederholungen, zeigt Dehn- und Checklisten-Blöcke als Haken und kann Routinen nicht mehr speichern (Hinweis in den Release-Notes). Das `down` der Daten-Migration stellt die alten Vorlagen, den Plan und die Phasen wieder her; nach dem Ausrollen neu angelegte Routinen bleiben dabei stehen, Einheitstitel und `goal_log` gehen verloren.
 
 ## iPhone-App (TestFlight)
 
@@ -100,7 +104,9 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Apple Health: Einheiten als Workout (Dauer, aktive kcal, Puls), Gewicht als Vorschlag fürs Profil
 - [x] Einheit als Fokus-Ansicht: Schritt für Schritt, Sätze korrigieren, Rückgängig, Pause ±15 s, Cardio-Art am Gerät, Haptik
 - [x] Startseite mit Wochenübersicht, Kalender und Serie; Navigation unten; Zusammenfassung mit Bestwerten nach dem Speichern
-- [x] Plan selbst anpassen (Übungen, Sätze, Wiederholungen, Pausen, Supersätze, Phasen)
-- [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körpergewicht-Verlauf
+- [x] Plan selbst anpassen (Übungen, Sätze, Wiederholungen, Pausen, Supersätze, Phasen) – abgelöst durch Routinen
+- [x] Routinen & Wochenplan: beliebige Routinen aus Blöcken (Cardio mit Rolle und Zone 2, Übungen mit Supersätzen, Checkliste, Dehnen), Umsortieren per Griff, Entwurf, Routine je Wochentag mit „Bonus“, Wochen-Soll aus dem Plan
+- [x] Übungs-Picker mit Suche und Filtern (Art, Muskelgruppe), Tauschen gegen jede Übung, eigene Übungen; Erfassung Gewicht × Wdh, Gegengewicht, Eigengewicht, Zeit (Stoppuhr)
+- [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körper-Tab (Gewicht, Umfänge, Trend, Ziel, BMI)
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
-- [ ] Auswertung pro Monat/Jahr, SVG-Piktogramme für die Übungshilfe
+- [ ] Auswertung pro Monat/Jahr und nach Muskelgruppen, SVG-Piktogramme für die Übungshilfe

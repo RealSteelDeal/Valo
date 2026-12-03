@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
 
@@ -9,7 +9,7 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	page.on('pageerror', (e) => errors.push(String(e)));
 	await login(page);
 
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await expect(page).toHaveURL(/\/einheit$/);
 	await expect(page.getByRole('heading', { level: 2, name: 'Aufwärmen' })).toBeVisible();
 
@@ -38,7 +38,7 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await expect.poll(() => db.set_logs.length).toBe(2);
 
 	const s = db.sessions[0];
-	expect(s).toMatchObject({ kind: 'kraft', phase: 'a', volume_kg: 60 * 15 + 35 * 13, shoulder: 3, note: 'Test-Notiz', user: 'u1' });
+	expect(s).toMatchObject({ kind: 'kraft', phase: '', title: 'Ganzkörper · Krafttag', volume_kg: 60 * 15 + 35 * 13, shoulder: 3, note: 'Test-Notiz', user: 'u1' });
 	expect(s.prep_done).toEqual(['ar']);
 	expect(db.set_logs.map((x) => [x.set_no, x.kg, x.reps])).toEqual([[1, 60, 15], [1, 35, 13]]);
 	await expect(page.locator('.recent li')).toHaveCount(1);
@@ -49,7 +49,9 @@ test('Offline gespeichert, später automatisch hochgeladen', async ({ page, cont
 	let offline = false;
 	const db = await mockApi(page, { offline: () => offline });
 	await login(page);
-	await page.locator('.tpl').nth(1).locator('button.primary').click(); // Mittwoch
+	await startRoutine(page, 'Mittwoch · Ausdauer'); // Mittwoch
+	// Erst offline, wenn die Einheit geladen ist; sonst lädt ihr Seiten-Chunk nicht mehr (Fehler 500, flackerte).
+	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
 	offline = true;
 	await context.setOffline(true);
 	await endTraining(page);
@@ -71,7 +73,7 @@ test('Vorwerte der letzten Einheit werden angezeigt und vorbelegt', async ({ pag
 		db.set_logs.push({ id: `old${set_no}`, session: 's_alt', set_no, kg: 62.5, reps, expand: { exercise: { key: 'bp' }, session: { id: 's_alt' } } });
 	}
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal: 62,5 kg × 15 · 62,5 kg × 14');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
@@ -80,7 +82,7 @@ test('Vorwerte der letzten Einheit werden angezeigt und vorbelegt', async ({ pag
 test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochenübersicht', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '62.5');
 	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();

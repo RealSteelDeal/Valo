@@ -32,7 +32,7 @@ test('Kurzzeile: Sätze x/y nur mit Plan, Zone 2 nur wenn vorhanden', () => {
 
 test('Wochenübersicht: Trainingslast und Ø Anstrengung nur aus bewerteten Einheiten', () => {
 	const e = (day, rpe, duration) => ({ started: new Date(2026, 10, day, 17).toISOString(), kind: 'kraft', rpe, duration, cardio: [], sets: [], pending: false });
-	const [w] = weekSummary([e(23, 6, 60), e(26, 8, 64), e(27, 0, 50)], { soll: 56, now: new Date(2026, 10, 28), weeks: 1 });
+	const [w] = weekSummary([e(23, 6, 60), e(26, 8, 64), e(27, 0, 50)], { goal: { kraft: 2, zone2: 56 }, now: new Date(2026, 10, 28), weeks: 1 });
 	assert.equal(w.load, 6 * 60 + 8 * 64);
 	assert.equal(w.rated, 2);
 	assert.equal(w.rpeAvg, 7);

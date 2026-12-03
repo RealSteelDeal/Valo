@@ -1,0 +1,625 @@
+<script>
+	// Routineneditor: Blöcke als Karten, Cardio und Übungen in Sheets, Umsortieren am Griff. Jede
+	// Änderung landet nach 300 ms als lokaler Entwurf; gespeichert wird nur online über „Speichern“.
+	import { onMount, tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { pb } from '$lib/pb';
+	import { cachedCatalog, loadCatalog, routines, baseKey } from '$lib/data';
+	import {
+		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
+		normalizeGroups, NEW_BLOCKS, newBlock, newItem, newId, saveRoutine, createRoutine, readDraft, writeDraft, clearDraft, draftConflict,
+		NEW_ROUTINE, emptyForm
+	} from '$lib/routine';
+	import { trackingOf, recentKeys } from '$lib/exercises';
+	import { cachedStatsData, buildEntries } from '$lib/stats';
+	import { readOutbox } from '$lib/outbox';
+	import { cachedPhaseLog, phaseAt } from '$lib/phase';
+	import { refreshGoal } from '$lib/goal';
+	import { refreshPush } from '$lib/push';
+	import { removeRoutine } from '$lib/planActions';
+	import { adoptStandardPlan } from '$lib/onboard';
+	import { toaster, passToast } from '$lib/toast.svelte.js';
+	import { holder } from '$lib/gesture';
+	import SortList from '$lib/SortList.svelte';
+	import BlockCard from '$lib/BlockCard.svelte';
+	import CardioBlockSheet from '$lib/CardioBlockSheet.svelte';
+	import ItemSheet from '$lib/ItemSheet.svelte';
+	import BottomSheet from '$lib/BottomSheet.svelte';
+	import ExercisePicker from '$lib/ExercisePicker.svelte';
+	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
+	import UndoToast from '$lib/UndoToast.svelte';
+	import OkText from '$lib/OkText.svelte';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import Plus from '@lucide/svelte/icons/plus';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import StretchHorizontal from '@lucide/svelte/icons/stretch-horizontal';
+	import Copy from '@lucide/svelte/icons/copy';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import Trash from '@lucide/svelte/icons/trash-2';
+	import CloudOff from '@lucide/svelte/icons/cloud-off';
+
+	let catalog = $state(cachedCatalog());
+	let routine = $state(null);
+	let routineId = $state('');
+	let form = $state(null);
+	let saved = $state(''); // Formular wie am Server (JSON), Vergleich für „geändert“
+	let base = ''; // updated der Routine beim Öffnen (Entwurf erkennt Änderungen anderer Geräte)
+	let offer = $state(null); // { draft, conflict }
+	let missing = $state(false);
+	let online = $state(true);
+	let saving = $state(false);
+	let msg = $state('');
+	let ok = $state('');
+	const toast = toaster();
+
+	const uid = () => pb.authStore.record?.id || '';
+	const own = $derived(routines(catalog.templates).filter((r) => r.user));
+	const byKey = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, e])));
+	const errs = $derived(form ? validateRoutine(form, catalog.exercises) : {});
+	const json = $derived(form ? JSON.stringify(form) : '');
+	const dirty = $derived(!!form && json !== saved);
+	// Unverändert: gespeicherte Minuten wie in der Liste und auf der Startseite; geändert: neu geschätzt
+	const stats = $derived(form ? (dirty || !routine ? routineStats(fromForm(form)) : { ...routineStats(fromForm(form)), minutes: routineStats(fromLegacy(routine, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises)).minutes }) : null);
+	const metaText = $derived(stats ? [form.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${stats.minutes} min`, stats.sets ? `${stats.sets} Sätze` : ''].filter(Boolean).join(' · ') : '');
+	const exName = (key) => byKey[key]?.name || key;
+	const blockIndex = (id) => form.blocks.findIndex((b) => b.id === id);
+	const snap = (v) => JSON.parse(JSON.stringify(v));
+
+	// ---------- Laden ----------
+	function open(r) {
+		routine = r;
+		routineId = r.id;
+		base = r.updated || '';
+		const f = toForm(fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises));
+		for (const b of f.blocks) if (b.type === 'sets') b.items = normalizeGroups(b.items); // Einzelübung mit altem Buchstaben
+		saved = JSON.stringify(f);
+		form = f;
+		const d = readDraft(r.id);
+		if (d && JSON.stringify(d.form) !== saved) offer = { draft: d, conflict: draftConflict(d, r) };
+		else if (d) clearDraft(r.id);
+	}
+	// Startpunkt „Leer“: Die Routine entsteht erst beim ersten Speichern (PocketBase nimmt keine ohne Block).
+	function openNew() {
+		routine = null;
+		routineId = NEW_ROUTINE;
+		base = '';
+		const f = readDraft(NEW_ROUTINE)?.form || emptyForm();
+		saved = JSON.stringify(emptyForm('', f.kind));
+		form = f;
+	}
+	async function init(id) {
+		if (id === NEW_ROUTINE) {
+			openNew();
+			if (navigator.onLine) catalog = await loadCatalog().catch(() => catalog);
+			return;
+		}
+		let r = catalog.templates.find((t) => t.id === id);
+		if (r) open(r);
+		if (!navigator.onLine) {
+			missing = !r;
+			return;
+		}
+		try {
+			const res = await adoptStandardPlan();
+			catalog = res.catalog || (await loadCatalog());
+		} catch {
+			missing = !r;
+			return;
+		}
+		const fresh = catalog.templates.find((t) => t.id === id);
+		// Standardvorlage geöffnet, inzwischen gibt es die eigene Routine dazu: diese bearbeiten.
+		const mine = fresh && !fresh.user ? own.find((t) => baseKey(t.key) === fresh.key) : null;
+		if (mine && !dirty) {
+			goto(`/plan/routine?id=${encodeURIComponent(mine.id)}`, { replaceState: true });
+			offer = null;
+			return open(mine);
+		}
+		if (!fresh) {
+			missing = !r;
+			return;
+		}
+		if (!r || (fresh.updated !== base && !dirty && !offer)) open(fresh);
+		else routine = fresh;
+	}
+
+	// ---------- Entwurf ----------
+	// Geschrieben wird 300 ms nach der letzten Änderung; beim Verlassen (Zurück, Seite verlassen) sofort,
+	// sonst fehlt die letzte Eingabe – Verlassen fragt nicht nach.
+	let draftTimer;
+	let pendingDraft = null;
+	function flushDraft() {
+		clearTimeout(draftTimer);
+		const write = pendingDraft;
+		pendingDraft = null;
+		write?.();
+	}
+	$effect(() => {
+		if (!form || offer) return;
+		const now = json;
+		const isDirty = now !== saved;
+		const id = routineId;
+		const b = base;
+		clearTimeout(draftTimer);
+		pendingDraft = () => (isDirty ? writeDraft(id, b, JSON.parse(now)) : clearDraft(id));
+		draftTimer = setTimeout(flushDraft, 300);
+	});
+	function useDraft() {
+		form = offer.draft.form;
+		offer = null;
+	}
+	function dropDraft() {
+		clearDraft(routineId);
+		offer = null;
+	}
+	const draftTime = $derived(offer ? new Date(offer.draft.at).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) : '');
+
+	// ---------- Blöcke ----------
+	let blockSel = $state(null); // Index des Blocks im Block-Sheet
+	const keepBlock = holder();
+	const blockView = $derived(keepBlock(blockSel != null && form?.blocks[blockSel] ? { b: form.blocks[blockSel], bi: blockSel } : null));
+	let cardioSel = $state(null);
+	let adding = $state(false);
+
+	function setBlock(bi, patch) {
+		Object.assign(form.blocks[bi], patch);
+	}
+	function moveBlockAt(from, to) {
+		if (from === to) return;
+		form.blocks = moveBlock(form.blocks, from, to);
+	}
+	function moveBlockBy(d) {
+		const bi = blockSel;
+		const to = bi + d;
+		if (to < 0 || to >= form.blocks.length) return;
+		moveBlockAt(bi, to);
+		blockSel = to;
+	}
+	function duplicateBlock() {
+		const bi = blockSel;
+		const copy = snap(form.blocks[bi]);
+		copy.id = newId('b', 5);
+		copy.items = copy.items.map((it) => ({ ...it, id: newId('i', 6) }));
+		form.blocks.splice(bi + 1, 0, copy);
+		blockSel = null;
+		toast.show(`${copy.name} dupliziert`);
+	}
+	function removeBlock() {
+		const bi = blockSel;
+		const b = snap(form.blocks[bi]);
+		blockSel = null;
+		form.blocks.splice(bi, 1);
+		toast.show(`${b.name || 'Block'} entfernt`, () => form.blocks.splice(Math.min(bi, form.blocks.length), 0, b));
+	}
+	async function addBlock(key) {
+		adding = false;
+		const b = newBlock(key);
+		form.blocks.push(b);
+		await tick();
+		document.getElementById(`block-${b.id}`)?.scrollIntoView({ block: 'center' });
+		if (b.type === 'cardio') return;
+		const bi = form.blocks.length - 1;
+		openPicker('add', bi);
+	}
+
+	// ---------- Übungen ----------
+	let itemSel = $state(null); // { bi, ii }
+	let picker = $state(null); // { mode, bi, ii }
+	let help = $state(null);
+	let recent = $state([]);
+	const KIND_OF = { sets: 'kraft', check: 'schulter', stretch: 'dehnen' };
+
+	function setItem(bi, ii, patch) {
+		Object.assign(form.blocks[bi].items[ii], patch);
+	}
+	function setItems(bi, items, text) {
+		const id = form.blocks[bi].id;
+		const before = snap(form.blocks[bi].items);
+		form.blocks[bi].items = items;
+		const gone = dissolvedGroups(before, items);
+		if (text || gone.length) {
+			const t = text || `Supersatz ${gone.join(', ')} aufgelöst`;
+			toast.show(t, () => {
+				const i = blockIndex(id);
+				if (i >= 0) form.blocks[i].items = before;
+			});
+		}
+	}
+	function moveItemAt(bi, from, to) {
+		if (from === to) return;
+		setItems(bi, moveItem(snap(form.blocks[bi].items), from, to));
+	}
+	function moveItemBy(d) {
+		const { bi, ii } = itemSel;
+		const to = ii + d;
+		if (to < 0 || to >= form.blocks[bi].items.length) return;
+		moveItemAt(bi, ii, to);
+		itemSel = { bi, ii: to };
+	}
+	function link(bi, ii, on) {
+		const items = snap(form.blocks[bi].items);
+		form.blocks[bi].items = on ? linkNext(items, ii) : unlink(items, ii);
+	}
+	function removeItem() {
+		const { bi, ii } = itemSel;
+		const name = exName(form.blocks[bi].items[ii].exercise);
+		itemSel = null;
+		const items = snap(form.blocks[bi].items);
+		items.splice(ii, 1);
+		setItems(bi, form.blocks[bi].type === 'sets' ? normalizeGroups(items) : items, `${name} entfernt`);
+	}
+	function openPicker(mode, bi, ii = 0) {
+		try {
+			recent = recentKeys(buildEntries(cachedStatsData(), readOutbox(), catalog));
+		} catch {
+			recent = [];
+		}
+		picker = { mode, bi, ii, kind: KIND_OF[form.blocks[bi]?.type] || '' };
+	}
+	function picked(keys, opts = {}) {
+		const { mode, bi, ii } = picker;
+		picker = null;
+		const b = form.blocks[bi];
+		if (!b || !keys.length) return;
+		if (mode === 'replace') {
+			const it = b.items[ii];
+			const was = trackingOf(byKey[it.exercise]) === 'time';
+			const now = trackingOf(byKey[keys[0]]) === 'time';
+			const patch = { exercise: keys[0] };
+			if (was !== now && b.type !== 'stretch') {
+				const d = newItem(b.type, keys[0], null, catalog.exercises);
+				Object.assign(patch, { repsFrom: d.repsFrom, repsTo: d.repsTo });
+			}
+			setItem(bi, ii, patch);
+			return;
+		}
+		const items = snap(b.items);
+		let prev = items.at(-1) || null;
+		for (const key of keys) {
+			const it = newItem(b.type, key, prev, catalog.exercises);
+			if (opts.superset && b.type === 'sets') it.group = '#';
+			items.push(it);
+			prev = it;
+		}
+		b.items = b.type === 'sets' ? normalizeGroups(items) : items;
+	}
+	async function reloadCatalog() {
+		catalog = await loadCatalog();
+	}
+
+	// ---------- Routine ----------
+	let menu = $state(false);
+	function discard() {
+		menu = false;
+		form = JSON.parse(saved);
+		clearDraft(routineId);
+		msg = '';
+	}
+	async function copy() {
+		menu = false;
+		if (Object.keys(errs).length) return toast.show('Erst die markierten Felder prüfen, dann kopieren');
+		if (!navigator.onLine) return toast.show('Kein Netz – Kopieren geht nur online');
+		try {
+			const data = fromForm(snap(form));
+			const rec = await createRoutine({ name: `${data.name} (Kopie)`.slice(0, 60), kind: data.kind, blocks: data.blocks }, own);
+			await reloadCatalog();
+			offer = null;
+			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
+			open(catalog.templates.find((t) => t.id === rec.id) || rec);
+			toast.show('Kopie angelegt');
+		} catch (e) {
+			toast.show(!e?.status ? 'Kein Netz – Kopieren geht nur online' : `Nicht kopiert: ${e?.response?.message || e?.message || 'Fehler'}`);
+		}
+	}
+	async function remove() {
+		menu = false;
+		if (!navigator.onLine) return toast.show('Kein Netz – Löschen geht nur online');
+		try {
+			const name = routine.name;
+			const undo = await removeRoutine(routine, { templates: catalog.templates, exercises: catalog.exercises });
+			clearDraft(routineId);
+			passToast(`${name} gelöscht`, undo);
+			goto('/plan');
+		} catch {
+			toast.show('Kein Netz – Löschen geht nur online');
+		}
+	}
+
+	// ---------- Speichern ----------
+	const goalText = (g) => `Wochen-Soll jetzt ${g.kraft} ${g.kraft === 1 ? 'Krafttag' : 'Krafttage'} · Zone 2 ${g.zone2} min (ab dieser Woche)`;
+	async function save() {
+		msg = '';
+		ok = '';
+		if (Object.keys(errs).length) {
+			msg = form.blocks.length ? 'Bitte die markierten Felder prüfen.' : 'Füge mindestens einen Block hinzu.';
+			await tick();
+			const el = document.querySelector('main [aria-invalid="true"], main [data-invalid]');
+			el?.scrollIntoView({ block: 'center' });
+			el?.focus({ preventScroll: true });
+			return;
+		}
+		saving = true;
+		try {
+			const data = snap(form);
+			const rec = await saveRoutine(routine, data, own);
+			const oldId = routineId;
+			try {
+				catalog = await loadCatalog();
+			} catch {
+				catalog.templates = [...catalog.templates.filter((t) => t.id !== rec.id), rec];
+			}
+			const fresh = catalog.templates.find((t) => t.id === rec.id) || rec;
+			clearDraft(oldId);
+			if (rec.id !== oldId) goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`, { replaceState: true });
+			open(fresh);
+			const g = refreshGoal({ templates: catalog.templates, exercises: catalog.exercises });
+			refreshPush();
+			ok = g.changed && g.goal ? `Gespeichert · gilt ab der nächsten Einheit. ${goalText(g.goal)}` : 'Gespeichert · gilt ab der nächsten Einheit';
+		} catch (e) {
+			msg = !e?.status ? 'Kein Netz – Entwurf bleibt auf diesem Gerät' : `Nicht gespeichert: ${e?.response?.message || e?.message || 'Fehler'}`;
+		} finally {
+			saving = false;
+		}
+	}
+	$effect(() => {
+		if (dirty) ok = '';
+	});
+
+	onMount(() => {
+		if (!pb.authStore.isValid) {
+			goto('/');
+			return;
+		}
+		online = navigator.onLine;
+		const on = () => (online = true);
+		const off = () => (online = false);
+		addEventListener('online', on);
+		addEventListener('offline', off);
+		addEventListener('pagehide', flushDraft);
+		init(new URLSearchParams(location.search).get('id') || '');
+		return () => {
+			removeEventListener('online', on);
+			removeEventListener('offline', off);
+			removeEventListener('pagehide', flushDraft);
+			flushDraft();
+			toast.clear();
+		};
+	});
+</script>
+
+{#snippet tiles()}
+	<div class="tiles">
+		{#each NEW_BLOCKS as t (t.key)}
+			{@const Icon = t.key === 'sets' ? Dumbbell : t.key === 'check' ? ListChecks : t.key === 'stretch' ? StretchHorizontal : HeartPulse}
+			<button class="tile" onclick={() => addBlock(t.key)}>
+				<Icon aria-hidden="true" />
+				<b>{t.label}</b>
+				<small>{t.hint}</small>
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
+<main class="editor" class:withbar={dirty || ok || msg}>
+	<header class="ehead">
+		<button class="back" aria-label="Zurück zum Plan" onclick={() => goto('/plan')}><ChevronLeft /></button>
+		{#if form}
+			<div class="etitle">
+				<input class="ename" aria-label="Name der Routine" bind:value={form.name} maxlength="60" enterkeyhint="done" autocomplete="off" aria-invalid={!!errs.name} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+				<small>{metaText}</small>
+			</div>
+			<button class="emore" aria-label="Mehr zur Routine" onclick={() => (menu = true)}><Ellipsis aria-hidden="true" /></button>
+		{/if}
+	</header>
+	{#if errs.name}<p class="ferr top">Name: {errs.name}</p>{/if}
+
+	{#if missing}
+		<p class="mute">Routine nicht gefunden. <a href="/plan">Zum Plan</a></p>
+	{:else if !form}
+		<p class="mute">Lädt …</p>
+	{:else}
+		{#if offer}
+			<div class="banner card" role="status">
+				<p>{offer.conflict ? 'Inzwischen auf einem anderen Gerät geändert – Entwurf trotzdem verwenden?' : `Nicht gespeicherte Änderungen von ${draftTime}`}</p>
+				<div class="bbtns">
+					<button class="primary" onclick={useDraft}>{offer.conflict ? 'Entwurf verwenden' : 'Weiter'}</button>
+					<button onclick={dropDraft}>Verwerfen</button>
+				</div>
+			</div>
+		{/if}
+
+		{#if !form.blocks.length}
+			<p class="emptyr">Diese Routine ist leer. Beginne zum Beispiel mit Aufwärmen.</p>
+			{@render tiles()}
+		{:else}
+			<SortList items={form.blocks} key={(b) => b.id} label={(b) => b.name || 'Block'} onmove={moveBlockAt} class="blocks" insetTop={110} insetBottom={100}>
+				{#snippet row(b, bi, grip)}
+					<div id="block-{b.id}">
+						<BlockCard
+							block={b}
+							{bi}
+							{grip}
+							{byKey}
+							{errs}
+							onmenu={(i) => (blockSel = i)}
+							oncardio={(i) => (cardioSel = i)}
+							onitem={(i, ii) => (itemSel = { bi: i, ii })}
+							onadd={(i) => openPicker('add', i)}
+							onmoveitem={moveItemAt}
+							onlink={link}
+						/>
+					</div>
+				{/snippet}
+			</SortList>
+			{#if errs.blocks}<p class="ferr">{errs.blocks}</p>{/if}
+			<button class="addblock" onclick={() => (adding = true)}><Plus aria-hidden="true" />Block</button>
+		{/if}
+	{/if}
+</main>
+
+{#if dirty || ok || msg}
+	<div class="savebar">
+		<div class="sbin">
+			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
+			{#if ok}<p class="okmsg" role="status"><OkText text={ok} ok /></p>{/if}
+			{#if dirty}
+				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Offline – Entwurf bleibt auf diesem Gerät</p>{/if}
+				<button class="primary" disabled={!online || saving} onclick={save}>{saving ? 'Speichert …' : 'Speichern'}</button>
+			{/if}
+		</div>
+	</div>
+{/if}
+
+<UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
+
+<BottomSheet open={menu} onclose={() => (menu = false)} title={form?.name || 'Routine'}>
+	{#if form}
+		<div class="sheetform">
+			<div class="fld">
+				<span class="lbl" id="kind-l">Zählt als</span>
+				<div class="seg" role="radiogroup" aria-labelledby="kind-l">
+					<button role="radio" aria-checked={form.kind === 'kraft'} onclick={() => (form.kind = 'kraft')}>Krafttag</button>
+					<button role="radio" aria-checked={form.kind === 'ausdauer'} onclick={() => (form.kind = 'ausdauer')}>Ausdauertag</button>
+				</div>
+			</div>
+			<div class="acts">
+				<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
+				<button onclick={discard} disabled={!dirty}><RotateCcw aria-hidden="true" />Änderungen verwerfen</button>
+				{#if routine?.user}<button class="danger" onclick={remove}><Trash aria-hidden="true" />Löschen</button>{/if}
+			</div>
+			{#if !online}<p class="mute">Offline – Kopieren und Löschen gehen nur mit Netz.</p>{/if}
+		</div>
+	{/if}
+</BottomSheet>
+
+<BottomSheet open={blockSel != null} onclose={() => (blockSel = null)} title={blockView?.b.name || 'Block'}>
+	{#if blockView}
+		{@const b = blockView.b}
+		{@const bi = blockView.bi}
+		<div class="sheetform">
+			<label class="fld">
+				<span class="lbl">Name</span>
+				<input value={b.name} maxlength="60" enterkeyhint="done" aria-invalid={!!errs[`blocks.${bi}.name`]} oninput={(e) => setBlock(bi, { name: e.currentTarget.value, nameAuto: false })} />
+				{#if errs[`blocks.${bi}.name`]}<small class="ferr">{errs[`blocks.${bi}.name`]}</small>{/if}
+			</label>
+			<label class="fld">
+				<span class="lbl">Hinweis</span>
+				<textarea rows="2" maxlength="300" placeholder="z. B. Sitzhöhe 4" value={b.hint} aria-invalid={!!errs[`blocks.${bi}.hint`]} oninput={(e) => setBlock(bi, { hint: e.currentTarget.value })}></textarea>
+			</label>
+			<label class="switchrow">
+				<span><b>In der Einheit weglassbar</b><small>{b.optional ? 'Lässt sich in der Einheit überspringen' : 'Gehört immer dazu'}</small></span>
+				<input type="checkbox" role="switch" class="switch" checked={b.optional} onchange={(e) => setBlock(bi, { optional: e.currentTarget.checked })} />
+			</label>
+			<div class="acts">
+				<button onclick={duplicateBlock}><Copy aria-hidden="true" />Duplizieren</button>
+				<button onclick={() => moveBlockBy(-1)} disabled={bi === 0}><ArrowUp aria-hidden="true" />Nach oben</button>
+				<button onclick={() => moveBlockBy(1)} disabled={bi === form.blocks.length - 1}><ArrowDown aria-hidden="true" />Nach unten</button>
+				<button class="danger" onclick={removeBlock}><Trash aria-hidden="true" />Block löschen</button>
+			</div>
+		</div>
+	{/if}
+</BottomSheet>
+
+{#if form}
+	<CardioBlockSheet open={cardioSel != null} block={form.blocks[cardioSel]} bi={cardioSel ?? 0} {errs} onset={(patch) => setBlock(cardioSel, patch)} onclose={() => (cardioSel = null)} />
+	<ItemSheet
+		open={!!itemSel}
+		block={itemSel ? form.blocks[itemSel.bi] : null}
+		bi={itemSel?.bi ?? 0}
+		ii={itemSel?.ii ?? 0}
+		{byKey}
+		{errs}
+		onset={(patch) => setItem(itemSel.bi, itemSel.ii, patch)}
+		onlink={(on) => link(itemSel.bi, itemSel.ii, on)}
+		onreplace={() => {
+			const s = itemSel;
+			itemSel = null;
+			openPicker('replace', s.bi, s.ii);
+		}}
+		onhelp={(ex) => (help = ex)}
+		onmove={moveItemBy}
+		onremove={removeItem}
+		onclose={() => (itemSel = null)}
+	/>
+	<ExercisePicker
+		open={!!picker}
+		mode={picker?.mode === 'replace' ? 'replace' : 'add'}
+		exercises={catalog.exercises}
+		uid={uid()}
+		{recent}
+		kind={picker?.kind || ''}
+		exclude={picker?.mode === 'add' ? (form.blocks[picker.bi]?.items || []).map((it) => it.exercise) : []}
+		superset={form.blocks[picker?.bi]?.type === 'sets'}
+		oncreated={reloadCatalog}
+		onpick={picked}
+		onclose={() => (picker = null)}
+	/>
+{/if}
+
+<BottomSheet open={adding} onclose={() => (adding = false)} title="Block hinzufügen">
+	{@render tiles()}
+</BottomSheet>
+
+<ExerciseHelp ex={help} onclose={() => (help = null)} />
+
+<style>
+	.editor { padding-top: 0; }
+	.editor.withbar { padding-bottom: 120px; }
+	.ehead {
+		position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px;
+		margin: 0 calc(-1 * max(4vw, 16px)); padding: calc(8px + env(safe-area-inset-top)) max(4vw, 16px) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
+		background: color-mix(in oklch, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+		border-bottom: 1px solid var(--line);
+	}
+	.etitle { flex: 1; min-width: 0; display: grid; }
+	.ename { width: 100%; min-height: 44px; padding: 0 6px; margin-left: -6px; border-color: transparent; background: transparent; font: 600 20px var(--font-sans); }
+	.ename:focus { border-color: var(--line); background: var(--card); }
+	.etitle small { font-size: 13px; color: var(--mute); padding-left: 0; }
+	.emore { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
+	.emore :global(svg) { width: 22px; height: 22px; }
+	.banner { margin-top: 14px; display: grid; gap: 10px; border-color: var(--acc); }
+	.banner p { margin: 0; font-weight: 500; }
+	.bbtns { display: flex; gap: 8px; }
+	.bbtns button { flex: 1; }
+	:global(.sortlist.blocks) { gap: 12px; margin-top: 14px; }
+	.addblock { width: 100%; min-height: 52px; margin-top: 12px; gap: 8px; border-style: dashed; background: transparent; font-size: 16px; }
+	.addblock :global(svg) { width: 20px; height: 20px; }
+	.emptyr { margin: 18px 2px 12px; color: var(--mute); }
+	.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.tile { min-height: 88px; display: grid; justify-content: stretch; justify-items: start; align-content: center; gap: 2px; padding: 10px 12px; text-align: left; font-weight: 400; }
+	.tile :global(svg) { width: 20px; height: 20px; color: var(--acc); }
+	.tile b { font-size: 16px; font-weight: 600; }
+	.tile small { font-size: 13px; color: var(--mute); line-height: 1.3; }
+	.ferr { color: var(--destructive); font-size: 13px; margin: 6px 2px 0; }
+	.ferr.top { margin-top: 6px; }
+	.savebar {
+		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
+		background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+	}
+	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
+	.savebar button { min-height: 52px; font-size: 17px; }
+	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
+	.msg { margin: 0; font-size: 14px; color: var(--destructive); }
+	.okmsg { margin: 0; font-size: 14px; }
+	.offl { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
+	.offl :global(svg) { width: 16px; height: 16px; }
+	.sheetform { display: grid; gap: 16px; }
+	.fld { display: grid; gap: 6px; }
+	.lbl { font-weight: 600; }
+	.fld input { width: 100%; }
+	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+	.seg button[aria-checked='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.switchrow b { display: block; font-size: 16px; }
+	.switchrow small { display: block; font-size: 13px; color: var(--mute); }
+	.acts { display: grid; gap: 6px; }
+	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 16px; }
+	.acts :global(svg) { width: 20px; height: 20px; }
+	.danger { color: var(--destructive); }
+	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
+</style>

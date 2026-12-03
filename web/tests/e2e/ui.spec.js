@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, startRoutine } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
@@ -9,7 +9,7 @@ const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3'
 async function startKraft(page) {
 	await mockApi(page);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await expect(page).toHaveURL(/\/einheit$/);
 }
 
@@ -213,24 +213,24 @@ test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen w
 	await touchDrag(page, { x: 200, y: 500, dx: 30, dy: -200, ms: 200 });
 	await expect(h).toHaveText('Aufwärmen');
 	await goToStep(page, 'Ausdauer');
-	await page.getByRole('radiogroup', { name: 'Aktivität Zone 2' }).getByRole('radio', { name: 'Laufband gehen' }).click();
-	await page.getByLabel('km/h Zone 2').fill('5,5');
+	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Laufband gehen' }).click();
+	await page.getByLabel('km/h Ausdauer').fill('5,5');
 	await endTraining(page);
 	await expect(page.locator('details.part').first().locator('summary')).toContainText('Rad · 0 min');
 	await page.locator('details.part').first().locator('summary').click();
 	await expect(page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' }).getByRole('radio', { name: 'Rad' })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByLabel('Watt Aufwärmen')).toHaveValue('90');
-	await expect(page.getByLabel('km/h Zone 2')).toHaveValue('5,5');
+	await expect(page.getByLabel('km/h Ausdauer')).toHaveValue('5,5');
 });
 
-test('Phase wird sofort gemerkt und ändert die Satzzahl', async ({ page }) => {
-	await mockApi(page);
+test('Routine mit 3 Sätzen: die Einheit zeigt 3 Sätze', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines({ phase: 'b' }) });
 	await login(page);
 	await page.goto('/einstellungen');
-	await page.getByRole('radio', { name: /Ab Woche 3/ }).click();
-	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-phase-log')).log[0].phase)).toBe('b');
+	await expect(page.getByRole('heading', { name: 'Körperprofil' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Trainingsphase' })).toHaveCount(0); // Phasen gibt es nicht mehr, die Routine hat feste Sätze
 	await page.getByRole('link', { name: 'Start' }).click();
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.set')).toHaveCount(3);
 });
@@ -346,7 +346,7 @@ test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben war
 	add('bp', 2, 60, 15); add('bp', 1, 60, 15);
 	add('lz', 2, 35, 13); add('lz', 1, 35, 15);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 
 	const bp = item(page, 'Beinpresse');

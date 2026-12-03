@@ -32,3 +32,14 @@ test('Erster offener Schritt', () => {
 	assert.equal(firstOpenStep(st, () => true), st.length - 1);
 	assert.equal(firstOpenStep([], () => true), 0);
 });
+
+test('Dehnblock und Checkliste: je Block ein Schritt mit Blocknamen', () => {
+	const st = buildSteps([
+		{ id: 'prep', type: 'check', name: 'Mobilität', minutes: 2, items: [{ id: 'm1', type: 'check', name: 'AR' }] },
+		{ id: 'b1', type: 'stretch', name: 'Dehnen', minutes: 5, optional: true, items: [{ id: 's1', type: 'check', name: 'Hüftbeuger' }, { id: 's2', type: 'check', name: 'Wade' }] },
+		{ id: 'b2', type: 'stretch', name: 'Dehnen 2', minutes: 1, items: [{ id: 's3', type: 'check', name: 'Gesäß' }] }
+	]);
+	assert.deepEqual(st.map((x) => [x.kind, x.blockType, x.optional, x.items.length, stepTitle(x)]), [
+		['check', 'check', false, 1, 'Mobilität'], ['check', 'stretch', true, 2, 'Dehnen'], ['check', 'stretch', false, 1, 'Dehnen 2']
+	]);
+});

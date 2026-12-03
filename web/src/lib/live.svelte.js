@@ -1,6 +1,9 @@
 // Laufende Einheit. Liegt im localStorage, damit Neuladen, Bildschirmsperre
 // oder ein Funkloch nichts kaputt machen. Zeiten werden aus Zeitstempeln
 // berechnet, nicht hochgezählt – so laufen sie auch im Hintergrund weiter.
+// Der Plan wird beim Start kopiert (s.plan); die Einheit liest danach nur diese Kopie.
+
+import { sessionPlan, legacySessionPlan } from './data.js';
 
 const KEY = 'tl-live';
 
@@ -17,10 +20,11 @@ export function persist() {
 	} catch { /* voll oder gesperrt */ }
 }
 
-export function startSession(tplKey, phaseKey) {
+/** routine: Vorlage aus dem Katalog; `phaseKey` nur für Vorlagen im Format 1 (Phasen). */
+export function startSession(routine, catalog, phaseKey = 'a') {
 	live.s = {
-		tplKey,
-		phaseKey,
+		tplKey: routine.key,
+		plan: sessionPlan(routine, catalog.exercises, phaseKey),
 		startedAt: new Date().toISOString(),
 		clock: { acc: 0, since: Date.now() },
 		inputs: {},
@@ -31,6 +35,17 @@ export function startSession(tplKey, phaseKey) {
 		fin: { shoulder: 0, note: '', cardio: '', device: '' }
 	};
 	persist();
+}
+
+/** Laufende Einheit eines älteren App-Stands (ohne `plan`) einmal auflösen. false = Vorlage fehlt. */
+export function ensurePlan(s, catalog) {
+	if (!s) return false;
+	if (s.plan) return true;
+	const plan = legacySessionPlan(s, catalog);
+	if (!plan) return false;
+	s.plan = plan;
+	persist();
+	return true;
 }
 
 export function discardSession() {

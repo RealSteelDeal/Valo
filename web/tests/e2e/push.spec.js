@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna' });
@@ -62,41 +62,30 @@ test('Blockierte Erlaubnis wird erklärt', async ({ page }) => {
 	await expect(page.getByText(/Blockiert\./)).toBeVisible();
 });
 
-test('Trainingsplan: Standard, ändern, hinzufügen, entfernen – wird am Konto gespeichert', async ({ page }) => {
+test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.locator('.plan-row')).toHaveCount(3);
-	await expect(page.getByLabel('Wochentag 1')).toHaveValue('1');
-	await expect(page.getByLabel('Uhrzeit 1')).toHaveValue('16:00');
-	await expect(page.getByLabel('Wochentag 2')).toHaveValue('3');
-	await expect(page.getByLabel('Uhrzeit 2')).toHaveValue('08:00');
-	await expect(page.getByRole('radiogroup', { name: 'Art 2' }).getByRole('radio', { name: 'Ausdauertag' })).toHaveAttribute('aria-checked', 'true');
-
-	await page.getByLabel('Uhrzeit 1').fill('17:30');
-	await page.getByLabel('Uhrzeit 1').blur();
-	await page.getByRole('button', { name: 'Trainingstag hinzufügen' }).click();
-	await page.getByRole('button', { name: 'Freitag entfernen' }).click();
+	await expect(page.getByRole('heading', { name: 'Trainingsplan' })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: /Routinen & Wochenplan/ })).toContainText('Mo Ganzkörper · Krafttag · Mi Mittwoch · Ausdauer · Fr Ganzkörper · Krafttag');
+	const plan = structuredClone(db.user.notify.plan);
 	await page.getByRole('switch', { name: /Wochenrückblick/ }).uncheck();
 	await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
-	await expect.poll(() => db.user.notify?.plan).toEqual([
-		{ day: 1, time: '17:30', kind: 'kraft' },
-		{ day: 2, time: '16:00', kind: 'kraft' },
-		{ day: 3, time: '08:00', kind: 'ausdauer' }
-	]);
+	await expect.poll(() => db.user.notify?.weekly).toBe(false);
 	expect(db.user.notify).toMatchObject({ weekly: false, rest: true, reminder: true, upload: true, tz: 'Europe/Vienna' });
+	expect(db.user.notify.plan).toEqual(plan);
 
 	await page.reload();
-	await expect(page.locator('.plan-row')).toHaveCount(3);
-	await expect(page.getByLabel('Uhrzeit 1')).toHaveValue('17:30');
 	await expect(page.getByRole('switch', { name: /Wochenrückblick/ })).not.toBeChecked();
+	await page.getByRole('link', { name: /Routinen & Wochenplan/ }).click();
+	await expect(page).toHaveURL(/\/plan$/);
 });
 
 test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wieder', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
 	await page.evaluate(() => localStorage.setItem('tl-push-device', 'https://push.example/geraet-1'));
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	const startedAt = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).startedAt);
 	const kinds = () => db.push.map((p) => `${p.path}:${p.body.kind ?? ''}:${p.body.ref}`);
 	await expect.poll(kinds).toEqual([`schedule:upload:upload|${startedAt}`]);
@@ -131,7 +120,7 @@ test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wiede
 test('Ohne angemeldetes Gerät wird nichts geplant', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
@@ -146,7 +135,7 @@ for (const width of [390, 360]) {
 		await mockApi(page);
 		await login(page);
 		await page.goto('/einstellungen');
-		await page.locator('.plan-row').first().waitFor();
+		await page.locator('.planlink').waitFor();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const small = await page.evaluate(() =>
 			[...document.querySelectorAll('main button, main select, main input:not([type=checkbox]), main a, main label')]
@@ -218,7 +207,7 @@ test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet
 	});
 	const db = await mockApi(page);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	const startedAt = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).startedAt);
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await expect.poll(refs).toContain(`upload|${startedAt}`);

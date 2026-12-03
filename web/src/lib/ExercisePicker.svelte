@@ -1,0 +1,209 @@
+<script>
+	// Übungs-Picker als Bottom-Sheet. Modi: „add“ (Übungen hinzufügen, Mehrfachauswahl in Reihenfolge),
+	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Gerät besetzt? in der Einheit, Alternativen zuerst).
+	// Suche über Name, Hinweis und Muskelgruppen; Filter nach Art und Muskelgruppe; Details im selben Sheet.
+	import BottomSheet from './BottomSheet.svelte';
+	import ExerciseInfo from './ExerciseInfo.svelte';
+	import ExerciseForm from './ExerciseForm.svelte';
+	import { pickerSections, KIND_FILTERS, trackingLabel, trackingOf, isOwn } from './exercises.js';
+	import { MUSCLE_GROUPS, muscleSummary } from './muscles.js';
+	import { holder } from './gesture.js';
+	import Info from '@lucide/svelte/icons/info';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Pencil from '@lucide/svelte/icons/pencil';
+
+	let {
+		open = false,
+		mode = 'add',
+		exercises = [],
+		uid = '',
+		recent = [],
+		swap = null, // { name, alternatives } beim Tauschen
+		exclude = [],
+		kind: startKind = '',
+		lastText = null, // in der Einheit: Key → „60 kg × 12 · …“
+		superset = false, // Mehrfachauswahl: Schalter „als Supersatz“ anbieten
+		back = null, // { name, onclick }: „Zurück zu X“ (getauschte Übung)
+		oncreated = null, // eigene Übung angelegt/geändert: Aufrufer lädt den Katalog neu (Promise)
+		onpick,
+		onclose
+	} = $props();
+
+	const TITLES = { add: 'Übungen hinzufügen', replace: 'Übung tauschen', swap: 'Gerät besetzt?' };
+	let editing = $state(null); // { exercise, name, kind } – Formular für eine eigene Übung
+	const multi = $derived(mode === 'add');
+	let query = $state('');
+	let kind = $state('');
+	let group = $state('');
+	let selected = $state([]);
+	let asSuperset = $state(false);
+	let detail = $state(null);
+	let wasOpen = false;
+
+	// Beim Öffnen frisch anfangen (Suche, Filter, Auswahl).
+	$effect(() => {
+		if (open && !wasOpen) {
+			query = '';
+			kind = startKind;
+			group = '';
+			selected = [];
+			asSuperset = false;
+			detail = null;
+		}
+		wasOpen = open;
+	});
+
+	const keep = holder();
+	const view = $derived(keep(open ? { mode, swap, back } : null));
+	const sections = $derived(pickerSections(exercises, { query, kind, group, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude }));
+	const meta = (e) => [muscleSummary(e.muscles), e.kind === 'cardio' ? 'Cardio' : trackingLabel(trackingOf(e))].filter(Boolean).join(' · ');
+
+	function choose(e) {
+		if (!multi) return onpick?.([e.key], {});
+		const i = selected.indexOf(e.key);
+		selected = i >= 0 ? selected.filter((k) => k !== e.key) : [...selected, e.key];
+	}
+	function newExercise() {
+		editing = { exercise: null, name: query.trim(), kind: kind || startKind || 'kraft' };
+	}
+	async function saved(rec) {
+		const isNew = !editing?.exercise;
+		await oncreated?.(rec);
+		editing = null;
+		detail = null;
+		if (!isNew) return;
+		if (multi) selected = [...selected.filter((k) => k !== rec.key), rec.key];
+		else onpick?.([rec.key], {});
+	}
+	function confirm() {
+		if (selected.length) onpick?.([...selected], { superset: superset && asSuperset && selected.length > 1 });
+	}
+</script>
+
+<BottomSheet {open} onclose={() => onclose?.()} title={editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : TITLES[view?.mode] || TITLES.add} class="pickersheet">
+	{#if view}
+		{#if editing}
+			<div class="detail">
+				<button class="backrow" onclick={() => (editing = null)}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
+				<ExerciseForm exercise={editing.exercise} name={editing.name} kind={editing.kind} onsaved={saved} />
+			</div>
+		{:else if detail}
+			{#key detail.key}
+				<div class="detail">
+					<button class="backrow" onclick={() => (detail = null)}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
+					<h3 class="dname">{detail.name}</h3>
+					<ExerciseInfo ex={detail} />
+					{#if oncreated && isOwn(detail, uid)}<button class="edit" onclick={() => (editing = { exercise: detail })}><Pencil aria-hidden="true" />Bearbeiten</button>{/if}
+					<button class="primary take" onclick={() => { choose(detail); detail = null; }}>
+						{multi ? (selected.includes(detail.key) ? 'Auswahl aufheben' : 'Auswählen') : 'Diese Übung nehmen'}
+					</button>
+				</div>
+			{/key}
+		{:else}
+			<div class="top">
+				<input type="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung suchen" enterkeyhint="search" autocomplete="off" />
+				<div class="chips" role="group" aria-label="Art">
+					{#each KIND_FILTERS as f (f.key)}
+						<button class="chip" aria-pressed={kind === f.key} onclick={() => (kind = f.key)}><span>{f.label}</span></button>
+					{/each}
+				</div>
+				<div class="chips" role="group" aria-label="Muskelgruppe">
+					{#each MUSCLE_GROUPS as g (g.key)}
+						<button class="chip" aria-pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}><span>{g.label}</span></button>
+					{/each}
+				</div>
+			</div>
+			{#if view.back}
+				<button class="backto" onclick={() => view.back.onclick()}><Undo2 aria-hidden="true" />Zurück zu {view.back.name}</button>
+			{/if}
+			{#each sections as sec (sec.key)}
+				<section class="psec" aria-label={sec.title}>
+					<h3 class="sech">{sec.title}</h3>
+					<ul>
+						{#each sec.items as e (e.key)}
+							{@const n = selected.indexOf(e.key)}
+							<li class="prow">
+								<button class="pick" class:sel={n >= 0} aria-pressed={multi ? n >= 0 : undefined} onclick={() => choose(e)}>
+									{#if multi}<span class="mark" aria-hidden="true">{#if n >= 0}<CircleCheck /><b class="ord">{n + 1}</b>{/if}</span>{/if}
+									<span class="txt">
+										<b>{e.name}</b>
+										<small>{meta(e)}{#if isOwn(e, uid)}<span class="own">Eigene</span>{/if}</small>
+										{#if lastText}<small class="lastline">Letztes Mal: {lastText(e.key)}</small>{/if}
+									</span>
+								</button>
+								<button class="info" aria-label="Details zu {e.name}" onclick={() => (detail = e)}><Info /></button>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{:else}
+				<p class="none">{query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'}</p>
+				{#if oncreated && query.trim()}<button class="create first" onclick={newExercise}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>{/if}
+			{/each}
+			{#if oncreated}<button class="create" onclick={newExercise}><Plus aria-hidden="true" />Eigene Übung anlegen</button>{/if}
+			{#if multi}
+				<div class="pbar">
+					{#if superset && selected.length > 1}
+						<label class="ss"><span>als Supersatz</span><input type="checkbox" role="switch" class="switch" bind:checked={asSuperset} /></label>
+					{/if}
+					<button class="primary" disabled={!selected.length} onclick={confirm}>
+						{selected.length ? `${selected.length} ${selected.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Übungen auswählen'}
+					</button>
+				</div>
+			{/if}
+		{/if}
+	{/if}
+</BottomSheet>
+
+<style>
+	:global(.pickersheet) { height: 88dvh; }
+	.top { position: sticky; top: 0; z-index: 1; display: grid; gap: 2px; padding: 4px 0; background: var(--card); }
+	.top input { width: 100%; }
+	.chips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
+	.chips::-webkit-scrollbar { display: none; }
+	.chip { flex: none; min-height: 44px; padding: 0; border: 0; background: transparent; }
+	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font-size: 14px; white-space: nowrap; }
+	.chip[aria-pressed='true'] { background: transparent; color: inherit; }
+	.chip[aria-pressed='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.backto { justify-content: flex-start; gap: 8px; min-height: 52px; color: var(--sup); }
+	.backto :global(svg) { width: 18px; height: 18px; }
+	.psec { display: grid; gap: 4px; }
+	.sech { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 8px 0 0; }
+	ul { list-style: none; margin: 0; padding: 0; display: grid; }
+	.prow { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+	.pick { flex: 1; min-width: 0; min-height: 56px; justify-content: flex-start; gap: 10px; text-align: left; padding: 6px 4px; border: 0; background: transparent; border-radius: 10px; }
+	.pick[aria-pressed='true'] { background: transparent; color: inherit; }
+	.pick.sel { background: var(--soft); }
+	.mark { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; position: relative; }
+	.pick.sel .mark { border-color: transparent; color: var(--acc); }
+	.mark :global(svg) { width: 28px; height: 28px; }
+	.ord { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--acc); color: var(--primary-foreground); font-size: 11px; line-height: 18px; text-align: center; }
+	.txt { display: grid; min-width: 0; gap: 1px; }
+	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+	.txt small { font-size: 13px; color: var(--mute); font-weight: 400; }
+	.lastline { color: var(--sup) !important; }
+	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; }
+	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
+	.info :global(svg) { width: 20px; height: 20px; }
+	.none { margin: 16px 0; color: var(--mute); }
+	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 6px; margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+	.pbar button { min-height: 52px; font-size: 17px; }
+	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }
+	.detail { display: grid; gap: 10px; animation: page-in 200ms var(--ease-out); }
+	.dname { margin: 0; font-size: 20px; }
+	.backrow { justify-content: flex-start; gap: 6px; width: fit-content; background: transparent; border: 0; padding: 0 8px 0 0; color: var(--sup); }
+	.backrow :global(svg) { width: 20px; height: 20px; }
+	.take { min-height: 52px; font-size: 17px; margin-top: 6px; }
+	.edit { gap: 8px; min-height: 48px; }
+	.edit :global(svg), .create :global(svg) { width: 18px; height: 18px; }
+	.create { gap: 8px; min-height: 52px; margin-top: 8px; border-style: dashed; background: transparent; text-align: left; }
+	.create.first { border-style: solid; color: var(--acc); }
+	@keyframes page-in { from { transform: translateX(24px); opacity: 0; } }
+	@keyframes fade-in { from { opacity: 0; } }
+	@media (prefers-reduced-motion: reduce) {
+		.detail { animation-name: fade-in; }
+	}
+</style>

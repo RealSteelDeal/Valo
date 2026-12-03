@@ -90,7 +90,7 @@ test('Abmelden mit offline geänderten Daten fragt nach, statt sie still zu lös
 	await page.getByRole('link', { name: 'Einstellungen' }).click();
 	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	const sheet = page.getByRole('dialog', { name: 'Trotzdem abmelden?' });
-	await expect(sheet).toContainText('Änderungen an Profil, Gewicht, Notizen oder Trainingsphase');
+	await expect(sheet).toContainText('Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll');
 	await expect(sheet).not.toContainText('gespeicherte Einheit');
 	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
 	// Wieder online: Abmelden lädt erst hoch und fragt dann nicht mehr.

@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps } from '../../src/lib/edit.js';
+import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps, cardioType, setCardioType, CARDIO_TYPES, formExercise, emptySet, recordedTracking } from '../../src/lib/edit.js';
 import { changePending, readOutbox, enqueue } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -55,7 +55,7 @@ test('Änderungen: Einheit, Satz ändern/löschen/neu, neu nummeriert, Cardio, V
 		{ col: 'set_logs', op: 'update', id: 'l2', data: { set_no: 1, kg: 62.5, reps: 14 } },
 		{ col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('lz'), set_no: 2, kg: 35, reps: 13 } },
 		{ col: 'cardio_logs', op: 'delete', id: 'c1' },
-		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { phase: 'ausdauer', device: 'rad', minutes: 30, speed_kmh: 0, incline_pct: 0, watts: 0, avg_hr: 0 } }
+		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'main', phase: 'ausdauer', device: 'rad', minutes: 30, speed_kmh: 0, incline_pct: 0, watts: 0, avg_hr: 0 } }
 	]);
 });
 
@@ -119,7 +119,7 @@ test('Cardio-Details: Aktivität wechseln entfernt unpassende Angaben, Puls blei
 	f.cardio[1].speed_kmh = '5,5';
 	f.cardio[1].incline_pct = '8';
 	assert.deepEqual(buildChanges('s1', orig, f, exIdByKey), [
-		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { phase: 'ausdauer', device: 'laufband_gehen', minutes: 28, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 128 } }
+		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'main', phase: 'ausdauer', device: 'laufband_gehen', minutes: 28, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 128 } }
 	]);
 });
 
@@ -128,4 +128,77 @@ test('Grenzen für Sätze, auch in der laufenden Einheit', () => {
 	assert.ok(!validKg(1025) && !validKg(-1) && !validKg(NaN));
 	assert.ok(validReps(0) && validReps(200));
 	assert.ok(!validReps(201) && !validReps(12.5));
+});
+
+test('Cardio-Art im Formular: vier Werte über Rolle und Phase, alte Zeilen ohne Rolle', () => {
+	assert.deepEqual(CARDIO_TYPES.map((t) => t.label), ['Aufwärmen', 'Zone 2', 'Cardio', 'Cool-down']);
+	assert.equal(cardioType({ phase: 'aufwaermen' }), 'warm');
+	assert.equal(cardioType({ phase: 'ausdauer' }), 'zone2');
+	assert.equal(cardioType({ role: 'main', phase: 'aufwaermen' }), 'cardio');
+	assert.equal(cardioType({ role: 'cool', phase: 'aufwaermen' }), 'cool');
+	const c = { role: 'main', phase: 'ausdauer' };
+	setCardioType(c, 'cool');
+	assert.deepEqual(c, { role: 'cool', phase: 'aufwaermen' });
+	setCardioType(c, 'cardio');
+	assert.deepEqual(c, { role: 'main', phase: 'aufwaermen' });
+
+	const f = serverToForm(server, catalog);
+	assert.deepEqual(f.cardio.map((x) => x.role), ['warm', 'main']);
+	const g = clone(f);
+	setCardioType(g.cardio[1], 'cool');
+	assert.deepEqual(buildChanges('s1', f, g, exIdByKey), [
+		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'cool', phase: 'aufwaermen', device: 'rad', minutes: 28, speed_kmh: 0, incline_pct: 0, watts: 0, avg_hr: 0 } }
+	]);
+});
+
+test('Phase bleibt beim Bearbeiten unverändert (alte Einheiten a/b, neue leer)', () => {
+	const f = serverToForm(server, catalog);
+	assert.equal(f.phase, 'a');
+	const g = clone(f);
+	g.note = 'neu';
+	assert.deepEqual(buildChanges('s1', f, g, exIdByKey), [{ col: 'sessions', op: 'update', id: 's1', data: { note: 'neu' } }]);
+	const neu = serverToForm({ ...server, session: { ...server.session, phase: '', title: 'Mein Tag' } }, catalog);
+	assert.equal(neu.phase, '');
+	assert.equal(neu.tplName, 'Mein Tag');
+});
+
+test('Erfassungsarten beim Bearbeiten: Zeit prüft Sekunden, Eigengewicht nur Wdh', () => {
+	const plk = catalog.exercises.find((e) => e.key === 'plk');
+	const f = serverToForm(server, catalog);
+	const g = clone(f);
+	g.exercises.push(formExercise(plk));
+	assert.equal(g.exercises.at(-1).tracking, 'time');
+	g.exercises.at(-1).sets.push(emptySet('time'));
+	assert.ok(validate(g)['sec.2.0']);
+	g.exercises.at(-1).sets[0].seconds = '45';
+	assert.deepEqual(validate(g), {});
+	const ops = buildChanges('s1', f, g, exIdByKey);
+	assert.deepEqual(ops.find((o) => o.col === 'set_logs'), { col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('plk'), set_no: 1, kg: 0, reps: 0, seconds: 45 } });
+	assert.equal(ops.some((o) => o.col === 'sessions'), false); // Zeit-Sätze ändern das Volumen nicht
+
+	const bw = { ...formExercise({ key: 'bw', name: 'Liegestütz', tracking: 'bodyweight' }), sets: [{ ...emptySet('bodyweight'), reps: '12' }] };
+	assert.deepEqual(validate({ ...clone(f), exercises: [bw] }), {});
+	bw.sets[0].reps = '';
+	assert.ok(validate({ ...clone(f), exercises: [bw] })['reps.0.0']);
+});
+
+test('Übung inzwischen auf eine andere Erfassungsart umgestellt: bearbeitet wird wie gespeichert', () => {
+	// Eigene Übung, mit Gewicht × Wdh trainiert, danach auf „Zeit“ umgestellt.
+	const own = { id: 'ex_own', key: 'xown.u.u1', name: 'Rudern eigen', kind: 'kraft', tracking: 'time' };
+	const cat = { ...catalog, exercises: [...catalog.exercises, own] };
+	const srv = { ...clone(server), sets: [1, 2, 3].map((n) => ({ id: `o${n}`, exercise: 'ex_own', set_no: n, kg: 40, reps: 12, seconds: 0 })) };
+	const orig = serverToForm(srv, cat);
+	assert.equal(orig.exercises[0].tracking, 'weight_reps');
+	const f = clone(orig);
+	f.note = 'nur die Notiz';
+	assert.deepEqual(validate(f), {});
+	const ops = buildChanges('s1', orig, f, { ...exIdByKey, [own.key]: own.id });
+	assert.deepEqual(ops, [{ col: 'sessions', op: 'update', id: 's1', data: { note: 'nur die Notiz' } }], 'Sätze bleiben unangetastet');
+
+	assert.equal(recordedTracking('time', [{ kg: 0, reps: 15, seconds: 0 }]), 'bodyweight');
+	assert.equal(recordedTracking('time', [{ kg: 0, reps: 0, seconds: 40 }]), 'time');
+	assert.equal(recordedTracking('weight_reps', [{ kg: 0, reps: 0, seconds: 40 }]), 'time');
+	assert.equal(recordedTracking('bodyweight', [{ kg: 20, reps: 10, seconds: 0 }]), 'weight_reps');
+	assert.equal(recordedTracking('assisted', [{ kg: 20, reps: 10, seconds: 0 }]), 'assisted');
+	assert.equal(recordedTracking('time', []), 'time', 'ohne Sätze: heutige Art');
 });

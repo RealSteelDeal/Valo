@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -12,7 +12,7 @@ const card = (page, name) => page.locator('.it').filter({ has: page.locator('h3'
 test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Zone 2 und Anstrengung statt kg-Volumen', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 	await card(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();

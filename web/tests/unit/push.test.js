@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { readNotify, sortPlan, nextFreeDay, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
+import { readNotify, saveNotify, sortPlan, nextFreeDay, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
 import { schedulePush, cancelPush, scheduleUploadCheck } from '../../src/lib/push.js';
 
 let calls;
@@ -63,4 +63,30 @@ test('Upload-Hinweis: 12 h nach Start, mindestens 3 h nach jetzt', async () => {
 		['upload|2026-11-30T16:00:00.000Z', '2026-12-01T04:00:00.000Z'],
 		['upload|2026-11-30T16:00:00.000Z', '2026-12-01T06:00:00.000Z']
 	]);
+});
+
+test('Wochenplan: Routine und Bonus bleiben unverändert erhalten, falsche Typen werden verworfen', () => {
+	const kept = { day: 1, time: '16:00', kind: 'kraft', routine: 'abc123', optional: false };
+	const n = readNotify({ plan: [
+		kept,
+		{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'def456', optional: true },
+		{ day: 2, time: '08:00', kind: 'toString' },
+		{ day: 4, time: '08:00', kind: 'kraft', routine: 5 },
+		{ day: 5, time: '08:00', kind: 'kraft', optional: 'ja' },
+		{ day: 6, time: '08:00', kind: 'kraft', routine: 'x'.repeat(41) },
+		null
+	] });
+	assert.deepEqual(n.plan, [kept, { day: 3, time: '08:00', kind: 'ausdauer', routine: 'def456', optional: true }]);
+	assert.equal(n.plan[0], kept, 'nicht umkopiert');
+	assert.deepEqual(planEntry(5, '17:30', { id: 'r1', kind: 'kraft' }), { day: 5, time: '17:30', kind: 'kraft', routine: 'r1', optional: false });
+	assert.deepEqual(planEntry(3, '08:00', { id: 'r2', kind: 'ausdauer' }), { day: 3, time: '08:00', kind: 'ausdauer', routine: 'r2', optional: true });
+	assert.deepEqual(planEntry(3, '08:00', { id: 'r2', kind: 'ausdauer' }, false).optional, false);
+});
+
+test('Wochenplan speichern: Zusatzfelder gehen ans Konto', async () => {
+	let sent = null;
+	pb.collection = () => ({ update: async (_id, d) => { sent = d; return d; } });
+	const plan = [{ day: 5, time: '16:00', kind: 'kraft', routine: 'r1', optional: false }, { day: 1, time: '16:00', kind: 'kraft', routine: 'r2', optional: true }];
+	await saveNotify({ rest: true, reminder: true, upload: true, weekly: false, plan });
+	assert.deepEqual(sent.notify.plan, [plan[1], plan[0]]);
 });

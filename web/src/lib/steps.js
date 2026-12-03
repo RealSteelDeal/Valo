@@ -1,11 +1,11 @@
 // Fokus-Ansicht der Einheit: Der Plan wird in Schritte zerlegt, die einzeln angezeigt werden.
-// Ein Supersatz (gleiche Gruppe im Block) ist ein Schritt, die Schulter-Vorbereitung (Haken)
-// ist ein Schritt, jeder Timer (Aufwärmen, Zone 2) und jede Einzelübung ist ein eigener Schritt.
+// Ein Supersatz (gleiche Gruppe im Block) ist ein Schritt, eine Checkliste oder ein Dehnblock (Haken)
+// ist ein Schritt, jeder Timer (Cardio-Block) und jede Einzelübung ist ein eigener Schritt.
 
 export function buildSteps(blocks) {
 	const steps = [];
 	for (const b of blocks) {
-		const base = { blockId: b.id, blockName: b.name, minutes: b.minutes, hint: b.hint || '' };
+		const base = { blockId: b.id, blockName: b.name, blockType: b.type || '', optional: !!b.optional, minutes: b.minutes, hint: b.hint || '' };
 		let checks = null;
 		for (const it of b.items) {
 			const prev = steps.at(-1);

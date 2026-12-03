@@ -1,17 +1,18 @@
 <script>
 	import { onMount } from 'svelte';
-	import { fly, fade } from 'svelte/transition';
-	import { quintOut } from 'svelte/easing';
-	import { prefersReducedMotion } from 'svelte/motion';
 	import { goto } from '$app/navigation';
-	import { cachedCatalog, cachedLastValues, resolveTemplate, defaultReps, rememberLastValues, progressionHint } from '$lib/data';
+	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, progressionHint } from '$lib/data';
 	import { enqueue, flush, readOutbox } from '$lib/outbox';
-	import { live, persist, discardSession, elapsedSec, timerLeft } from '$lib/live.svelte.js';
+	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
+	import { pb } from '$lib/pb';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
+	import ExercisePicker from '$lib/ExercisePicker.svelte';
+	import UndoToast from '$lib/UndoToast.svelte';
+	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT, activityLabel } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
-	import { LIMIT, validKg, validReps } from '$lib/edit';
+	import { LIMIT, validKg, validReps, validSeconds } from '$lib/edit';
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
@@ -33,13 +34,16 @@
 	import Minus from '@lucide/svelte/icons/minus';
 	import Play from '@lucide/svelte/icons/play';
 	import Pause from '@lucide/svelte/icons/pause';
+	import Timer from '@lucide/svelte/icons/timer';
 	import { exNotes, setNote, exerciseHistory } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
-	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable } from '$lib/sections';
+	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
 
 	const catalog = cachedCatalog();
+	// Laufende Einheit eines älteren App-Stands: Plan einmal aus Vorlage und Phase von damals kopieren.
+	if (live.s && !live.s.plan) ensurePlan(live.s, catalog);
 	const last = cachedLastValues();
 	let now = $state(Date.now());
 	let compact = $state(false);
@@ -47,6 +51,7 @@
 	let saving = $state(false);
 	let helpEx = $state(null);
 	let swapFor = $state(null);
+	let recent = $state([]);
 	let overview = $state(false);
 	let editSet = $state(null);
 	let toast = $state(null);
@@ -61,7 +66,7 @@
 	const menuView = $derived(keepMenu(menu));
 	function openHistory(it) {
 		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
-		histFor = { key: it.key, name: it.name, note: notes[it.key] || '', list: exerciseHistory(entries, it.key) };
+		histFor = { key: it.key, name: it.name, tracking: it.tracking, note: notes[it.key] || '', list: exerciseHistory(entries, it.key) };
 	}
 	function saveNote() {
 		notes = setNote(histFor.key, histFor.note);
@@ -76,14 +81,16 @@
 	const ZONE_LABEL = { below: 'unter Zone 2', z2: 'Zone 2', above: 'über Zone 2' };
 
 	const s = $derived(live.s);
-	const tpl = $derived(s ? catalog.templates.find((t) => t.key === s.tplKey) : null);
-	const plan = $derived(tpl ? resolveTemplate(tpl, s.phaseKey, catalog.exercises) : null);
-	// Getauschte Übungen (s.swaps: Item-ID → Übungs-Key) ersetzen Key, Name und Hinweis; Sätze hängen an der Item-ID.
+	// Kopie des Plans vom Start: Änderungen an der Routine während der Einheit wirken nicht.
+	const plan = $derived(s?.plan || null);
+	// Getauschte Übungen (s.swaps: Item-ID → Übungs-Key) ersetzen Key, Name, Hinweis und Erfassungsart; Sätze hängen an der Item-ID.
 	function applySwap(it) {
+		if (it.type !== 'sets') return it;
 		const alternatives = exByKey[it.key]?.alternatives || [];
 		const alt = s?.swaps?.[it.id] && exByKey[s.swaps[it.id]];
 		if (!alt) return { ...it, alternatives };
-		return { ...it, key: alt.key, name: alt.name, hint: alt.hint || '', alternatives, swappedFrom: { key: it.key, name: it.name } };
+		const tracking = trackingOf(alt);
+		return { ...it, key: alt.key, name: alt.name, hint: alt.hint || '', tracking, reps: swapReps(it, tracking), alternatives, swappedFrom: { key: it.key, name: it.name, reps: it.reps, tracking: it.tracking } };
 	}
 	const blocks = $derived(plan ? withExtras(plan.blocks, s.extra || []).map((b) => ({ ...b, items: b.items.map(applySwap) })) : []);
 	const items = $derived(blocks.flatMap((b) => b.items));
@@ -96,17 +103,24 @@
 	const kgIn = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 	const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
-	// Eingabefelder einmalig beim Laden vorbelegen (nicht während des Renderns).
-	function ensureInput(key, reps) {
-		if (s.inputs[key]) return;
+	// Eingabefelder einmalig beim Laden vorbelegen (nicht während des Renderns). Zeit: Sekunden vom letzten
+	// Mal bzw. die Untergrenze, Zusatzgewicht nur, wenn letztes Mal eines dabei war.
+	function ensureInput(key, reps, tracking) {
 		const L = last[key];
-		s.inputs[key] = { kg: L?.length ? kgIn(L[L.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
+		if (!s.inputs[key]) s.inputs[key] = { kg: L?.length ? kgIn(L[L.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
+		const inp = s.inputs[key]; // erst nach der Zuweisung lesen (Proxy)
+		if (tracking === 'time' && inp.sec == null) {
+			const prev = L?.length ? L[L.length - 1] : null;
+			inp.sec = String(Number(prev?.seconds) || minReps(reps) || defaultReps(reps) || 30);
+			inp.addKg = Number(prev?.kg) > 0;
+			if (!inp.addKg) inp.kg = '';
+		}
 	}
 	function initInputs() {
-		for (const it of items) if (it.type === 'sets') ensureInput(it.key, it.reps);
+		for (const it of items) if (it.type === 'sets') ensureInput(it.key, it.reps, it.tracking);
 	}
 	if (s && plan) initInputs();
-	const input = (it) => s.inputs[it.key] || { kg: '', reps: '' };
+	const input = (it) => s.inputs[it.key] || { kg: '', reps: '', sec: '' };
 	const setsOf = (it) => s.sets[it.id] || [];
 	const secOf = (it) => s.dur?.[it.id] ?? it.seconds;
 	const timer = (it) => s.timers[it.id] || { left: secOf(it), since: null };
@@ -203,17 +217,49 @@
 		const g = items.filter((x) => x.block === it.block && x.group && x.group === it.group);
 		return g[g.indexOf(it) + 1] || null;
 	};
-	const STEP = { kg: 2.5, reps: 1 };
+	const STEP = { kg: 2.5, reps: 1, sec: 5 };
 	const fmtKg = (v) => String(v).replace('.', ',');
-	const hintFor = (it) => (it.type === 'sets' ? progressionHint(last[it.key], it.reps, { assisted: !!exByKey[it.key]?.help?.assisted }) : null);
+	const hintFor = (it) => (it.type === 'sets' ? progressionHint(last[it.key], it.reps, { tracking: it.tracking }) : null);
 	function applyHint(it, h) {
-		s.inputs[it.key].kg = kgIn(h.kg);
-		s.inputs[it.key].reps = String(h.reps);
+		const inp = s.inputs[it.key];
+		if (h.type === 'time') inp.sec = String(h.seconds);
+		else if (h.type === 'reps') inp.reps = String(h.reps);
+		else {
+			inp.kg = kgIn(h.kg);
+			inp.reps = String(h.reps);
+		}
 		persist();
 	}
+	// Vorschlag schon übernommen? Gegengewicht: weniger ist mehr.
+	function hintTaken(it, h) {
+		const inp = s.inputs[it.key];
+		if (!inp) return false;
+		if (h.type === 'time') return num(inp.sec) >= h.seconds;
+		if (h.type === 'reps') return num(inp.reps) >= h.reps;
+		if (inp.kg === '') return false;
+		return h.assisted ? num(inp.kg) <= h.kg : num(inp.kg) >= h.kg;
+	}
+	const hintTitle = (h) => (h.type === 'time' ? `↑ Länger halten: ${h.seconds} s` : h.type === 'reps' ? `↑ Mehr Wdh: Ziel ${h.reps}` : h.assisted ? `↑ Weniger Unterstützung: ${fmtKg(h.kg)} kg` : `↑ Steigern auf ${fmtKg(h.kg)} kg`);
+	const hintWhy = (h) => (h.type === 'time' ? `Letztes Mal alle Sätze mindestens ${h.top} s gehalten` : `Letztes Mal alle Sätze mit ${h.top} Wdh geschafft`);
+	const hintValue = (h) => (h.type === 'time' ? `${h.seconds} s` : h.type === 'reps' ? `${h.reps} Wdh` : `${fmtKg(h.kg)} kg`);
 	function step(it, field, dir) {
 		const v = Math.max(0, num(s.inputs[it.key][field]) + dir * STEP[field]);
 		s.inputs[it.key][field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
+		persist();
+	}
+	// Stoppuhr für Halteübungen: Antippen startet, erneutes Antippen stoppt und übernimmt die Sekunden.
+	// Über Zeitstempel, damit sie auch bei gesperrtem Bildschirm oder nach dem Neuladen stimmt.
+	function toggleWatch(it) {
+		const inp = s.inputs[it.key];
+		if (inp.watch) {
+			inp.sec = String(Math.max(1, Math.min(LIMIT.seconds, Math.round((Date.now() - inp.watch) / 1000))));
+			inp.watch = null;
+			haptic('light');
+		} else inp.watch = Date.now();
+		persist();
+	}
+	function addKg(it) {
+		s.inputs[it.key].addKg = true;
 		persist();
 	}
 	const elapsed = $derived(s ? elapsedSec(s.clock, now) : 0);
@@ -240,29 +286,37 @@
 	}
 
 
-	/** key = Alternative oder (null) zurück zur Übung aus dem Plan. Nur ohne erfasste Sätze. */
+	/** key = beliebige Katalogübung oder (null) zurück zur Übung aus dem Plan. Nur ohne erfasste Sätze. */
 	function swap(it, key) {
 		if (setsOf(it).length) return;
 		if (!s.swaps) s.swaps = {};
-		if (key && key !== (it.swappedFrom?.key ?? it.key)) {
+		const plan = it.swappedFrom ?? it;
+		if (key && key !== plan.key) {
 			s.swaps[it.id] = key;
-			ensureInput(key, it.reps);
+			const tracking = trackingOf(exByKey[key]);
+			ensureInput(key, swapReps(plan, tracking), tracking);
 		} else {
 			delete s.swaps[it.id];
-			ensureInput(it.swappedFrom?.key ?? it.key, it.reps);
+			ensureInput(plan.key, plan.reps, plan.tracking ?? trackingOf(exByKey[plan.key]));
 		}
 		persist();
 		swapFor = null;
 	}
-	const swapOptions = (it) => {
-		const base = it.swappedFrom?.key ?? it.key;
-		return [base, ...it.alternatives].filter((k) => k !== it.key && exByKey[k]).map((k) => exByKey[k]);
-	};
-	const lastText = (key) => (last[key]?.length ? last[key].map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ') : 'noch nie gemacht');
+	function openSwap(it) {
+		recent = recentKeys(buildEntries(cachedStatsData(), readOutbox(), catalog));
+		swapFor = it;
+	}
+	const swapBase = (it) => (it.swappedFrom ? { name: it.swappedFrom.name, alternatives: it.alternatives } : { name: it.name, alternatives: it.alternatives });
+	const lastLine = (key, tracking) => last[key].map((x) => formatSet(x, tracking)).join(' · ');
+	const lastText = (key) => (last[key]?.length ? lastLine(key, trackingOf(exByKey[key])) : 'noch nie gemacht');
 
 	// Cardio-Teile im Abschluss: Aktivität, Minuten (leer = gemessen), optionale Details.
 	const CARDIO_LAST = 'tl-cardio-last';
-	const sections = $derived(cardioSections(items));
+	// Teile heißen wie ihr Block (wie die Schritte), weitere Geräte „<Block> · 2“ …
+	const sections = $derived(cardioSections(items, blocks));
+	// „+ Weiteres Gerät“ gehört an einen Zone-2-Block; im Abschluss an den letzten.
+	const zone2Block = (it) => phaseOf(it) === 'ausdauer' && (!!it.cardio || it.block === CARDIO_BLOCK);
+	const lastZone2Block = $derived(items.filter((it) => it.type === 'timer' && zone2Block(it)).at(-1)?.block ?? CARDIO_BLOCK);
 	const sectionLabel = (id) => sections.find((x) => x.id === id)?.label ?? '';
 	const titleOf = (st) => (st.kind === 'timer' && st.items[0].extra ? sectionLabel(st.items[0].id) : stepTitle(st));
 	function initParts() {
@@ -272,22 +326,27 @@
 		if (sections.every((x) => s.fin.parts[x.id])) return;
 		let lastDev = {};
 		try { lastDev = JSON.parse(localStorage.getItem(CARDIO_LAST)) || {}; } catch { /* leer */ }
+		// Reihenfolge: Vorgabe des Blocks, sonst zuletzt gewählt (tl-cardio-last), sonst leer.
+		// s.fin.device/s.fin.cardio stammen aus sehr alten laufenden Einheiten.
 		for (const x of sections) {
 			if (s.fin.parts[x.id]) continue;
 			const first = !sections.some((y) => y.phase === x.phase && sections.indexOf(y) < sections.indexOf(x));
-			const device = x.phase === 'aufwaermen' ? lastDev.warm : (first && s.fin.device) || lastDev.cardio;
-			s.fin.parts[x.id] = { device: device || '', minutes: x.phase === 'ausdauer' && first ? s.fin.cardio ?? '' : '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' };
+			const pre = partPrefill(itemOf(x.id), lastDev);
+			if (x.role === 'main' && first && s.fin.device && !itemOf(x.id)?.cardio?.activity) pre.device = s.fin.device;
+			s.fin.parts[x.id] = { ...pre, minutes: x.phase === 'ausdauer' && first ? s.fin.cardio ?? '' : '', avg_hr: '' };
 		}
 	}
 	const itemOf = (id) => items.find((x) => x.id === id);
 	const partAuto = (id) => (skipped(itemOf(id)?.block) ? 0 : timerMinutes(itemOf(id)));
 	const partMinutes = (id) => { const p = s.fin.parts?.[id]; return p && p.minutes !== '' && p.minutes != null ? num(p.minutes) : partAuto(id); };
-	const minLabel = (x) => (x.label === 'Zone 2' ? 'Ausdauer-Minuten' : x.label === 'Aufwärmen' ? 'Aufwärm-Minuten' : `Minuten ${x.label}`);
+	// Erster Zone-2-Teil „Ausdauer-Minuten“, erstes Aufwärmen „Aufwärm-Minuten“, sonst nach dem Teil.
+	const minLabel = (x) =>
+		sections.find((y) => y.phase === 'ausdauer') === x ? 'Ausdauer-Minuten' : sections.find((y) => y.role === 'warm') === x ? 'Aufwärm-Minuten' : `Minuten ${x.label}`;
 	const openPartsFor = () => Object.fromEntries(sections.map((x) => [x.id, !s.fin.parts[x.id]?.device]));
 
-	/** Weiteres Gerät (Ausdauer) anhängen; in der Einheit direkt dorthin springen. */
-	function addSection() {
-		const id = nextExtraId(s.extra || []);
+	/** Weiteres Gerät (Zone 2) an einen Block anhängen; in der Einheit direkt dorthin springen. */
+	function addSection(blockId = lastZone2Block) {
+		const id = nextExtraId(s.extra || [], blockId);
 		s.extra = [...(s.extra || []), id];
 		initParts();
 		if (s.ended) openParts[id] = true;
@@ -358,13 +417,14 @@
 		if (!s.sets[it.id]) s.sets[it.id] = [];
 		const list = s.sets[it.id]; // erst nach der Zuweisung lesen, sonst rohes Array statt Proxy
 		if (i < list.length) {
-			editSet = { it, i, kg: kgIn(list[i].kg), reps: String(list[i].reps), err: '' };
+			editSet = { it, i, kg: kgIn(list[i].kg), reps: String(list[i].reps), sec: String(list[i].seconds || ''), err: '' };
 			return;
 		} else {
-			const v = input(it);
-			if (!plausible(v.kg, v.reps)) return showToast(IMPLAUSIBLE, null);
+			if (it.tracking === 'time' && s.inputs[it.key]?.watch) toggleWatch(it);
+			const rec = setFrom(it, input(it));
+			if (!rec) return showToast(implausible(it), null);
 			const before = list.length;
-			while (list.length <= i) list.push({ kg: num(v.kg), reps: Math.round(num(v.reps)) });
+			while (list.length <= i) list.push({ ...rec });
 			haptic(isDone(it) && stepDone(cur) ? 'success' : 'light');
 			showToast(`${shortName(it.name)}: Satz ${i + 1} erfasst`, () => {
 				s.sets[it.id].length = before;
@@ -385,7 +445,18 @@
 
 	// Gleiche Grenzen wie beim Bearbeiten, damit Tippfehler nicht als Bestwert landen.
 	const IMPLAUSIBLE = `Gewicht (0–${LIMIT.kg} kg) oder Wiederholungen (0–${LIMIT.reps}) prüfen`;
-	const plausible = (kg, reps) => validKg(num(kg)) && validReps(Math.round(num(reps)));
+	const implausible = (it) => (it.tracking === 'time' ? `Sekunden (1–${LIMIT.seconds}) oder Zusatzgewicht prüfen` : it.tracking === 'bodyweight' ? `Wiederholungen (0–${LIMIT.reps}) prüfen` : IMPLAUSIBLE);
+	/** Eingabe → Satz je Erfassungsart; null bei unplausiblen Werten. Zeit: reps 0, kg = Zusatzgewicht. */
+	function setFrom(it, v) {
+		if (it.tracking === 'time') {
+			const seconds = Math.round(num(v.sec));
+			const kg = v.addKg ? num(v.kg) : 0;
+			return validSeconds(seconds) && validKg(kg) ? { kg, reps: 0, seconds } : null;
+		}
+		const reps = Math.round(num(v.reps));
+		if (it.tracking === 'bodyweight') return validReps(reps) ? { kg: 0, reps } : null;
+		return validKg(num(v.kg)) && validReps(reps) ? { kg: num(v.kg), reps } : null;
+	}
 	function showToast(text, undo) {
 		clearTimeout(toastTimer);
 		toast = { text, undo };
@@ -404,8 +475,9 @@
 	}
 	function saveEdit() {
 		const { it, i } = editSet;
-		if (!plausible(editSet.kg, editSet.reps)) { editSet.err = IMPLAUSIBLE; return; }
-		s.sets[it.id][i] = { kg: num(editSet.kg), reps: Math.round(num(editSet.reps)) };
+		const rec = setFrom(it, { ...editSet, addKg: true });
+		if (!rec) { editSet.err = implausible(it); return; }
+		s.sets[it.id][i] = rec;
 		persist();
 		editSet = null;
 	}
@@ -474,10 +546,10 @@
 		const sec = (ms) => (ms - start) / 1000;
 		const runs = s.timers[x.id]?.runs || [];
 		if (runs.length) return runs.map(([a, b]) => [sec(a), sec(b ?? endMs)]);
-		// Ohne Timer: Aufwärmen am Anfang, das erste Zone-2-Gerät am Ende der Einheit.
-		const min = partMinutes(x.id);
-		if (!(min > 0) || x.extra) return [];
-		return x.phase === 'aufwaermen' ? [[0, min * 60]] : [[sec(endMs) - min * 60, sec(endMs)]];
+		// Ohne Timer nach der Rolle: Aufwärmen am Anfang, Cool-down am Ende, Hauptteile nacheinander davor.
+		const parts = sections.filter((y) => !skipped(y.block)).map((y) => ({ id: y.id, role: y.role, minutes: partMinutes(y.id) }));
+		const w = partWindows(parts, sec(endMs))[x.id];
+		return w ? [w] : [];
 	}
 	function applyHr(list) {
 		const endMs = Date.parse(s.ended || new Date().toISOString());
@@ -509,7 +581,7 @@
 
 	async function finish() {
 		saving = true;
-		const sets = items.filter((it) => it.type === 'sets').flatMap((it) => setsOf(it).map((x, i) => ({ key: it.key, set_no: i + 1, kg: x.kg, reps: x.reps })));
+		const sets = items.filter((it) => it.type === 'sets').flatMap((it) => setsOf(it).map((x, i) => ({ key: it.key, set_no: i + 1, kg: x.kg, reps: x.reps, ...(x.seconds ? { seconds: x.seconds } : {}) })));
 		const volume = sets.reduce((a, x) => a + x.kg * x.reps, 0);
 		initParts();
 		const cardio = [];
@@ -519,12 +591,13 @@
 			const p = s.fin.parts[x.id];
 			const minutes = skipped(x.block) ? 0 : partMinutes(x.id);
 			if (!(minutes > 0)) continue;
-			cardio.push({ phase: x.phase, device: p.device, minutes, ...cardioDetails(p.device, p) });
+			cardio.push({ phase: x.phase, role: x.role, device: p.device, minutes, ...cardioDetails(p.device, p) });
 			used.push(x.id);
-			const k = x.phase === 'aufwaermen' ? 'warm' : 'cardio';
-			if (p.device && !lastDev[k]) lastDev[k] = p.device;
 		}
-		try { localStorage.setItem(CARDIO_LAST, JSON.stringify(lastDev)); } catch { /* voll */ }
+		// Zuletzt gewählt: Hauptteil → cardio, Aufwärmen (sonst Cool-down) → warm; fehlende Teile behalten den alten Wert.
+		const firstDev = (role) => cardio.find((c) => c.role === role && c.device)?.device;
+		for (const [k, v] of [['warm', firstDev('warm') || firstDev('cool')], ['cardio', firstDev('main')]]) if (v) lastDev[k] = v;
+		try { localStorage.setItem(CARDIO_LAST, JSON.stringify({ ...(JSON.parse(localStorage.getItem(CARDIO_LAST)) || {}), ...lastDev })); } catch { /* voll */ }
 		let hrData = {};
 		if (s.hr) {
 			const sum = applyHr(await hrm.stopRecording().catch(() => []));
@@ -537,16 +610,18 @@
 		const clientId = s.startedAt.replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
 		const entry = {
 			client_id: clientId,
-			tplKey: s.tplKey,
+			tplKey: plan.tplKey,
+			tplId: plan.tplId,
 			session: {
-				kind: tpl.kind,
-				phase: s.phaseKey,
+				title: plan.name,
+				kind: plan.kind,
+				phase: '',
 				started: s.startedAt,
 				ended: s.ended || new Date().toISOString(),
 				duration_min: Math.min(LIMIT.minutes, Math.round(elapsed / 60)),
 				volume_kg: Math.round(volume),
 				rpe: Number(s.fin.rpe) || 0,
-				sets_planned: items.filter((it) => it.type === 'sets').reduce((a, it) => a + it.sets, 0),
+				sets_planned: items.filter((it) => it.type === 'sets' && !skipped(it.block)).reduce((a, it) => a + it.sets, 0),
 				shoulder: Math.round(num(s.fin.shoulder)),
 				note: String(s.fin.note).slice(0, 1000),
 				prep_done: items.filter((it) => it.type === 'check' && s.checks[it.id]).map((it) => it.key),
@@ -556,20 +631,20 @@
 			cardio
 		};
 		const history = buildEntries(cachedStatsData(), readOutbox(), catalog).flatMap((e) => e.sets);
-		const assisted = new Set(catalog.exercises.filter((e) => e.help?.assisted).map((e) => e.key));
+		const trackingByKey = Object.fromEntries(items.filter((it) => it.type === 'sets').map((it) => [it.key, it.tracking]));
 		const profile = profileValues(readProfile());
 		saveSummary({
 			client_id: clientId,
-			name: tpl.name,
-			kind: tpl.kind,
+			name: plan.name,
+			kind: plan.kind,
 			started: s.startedAt,
 			duration_min: entry.session.duration_min,
 			sets: sets.length,
 			setsPlanned: entry.session.sets_planned,
 			zone2: cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + c.minutes, 0),
-			kcal: sessionEnergy({ kind: tpl.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
+			kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
-			records: findRecords(sets, history, assisted).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key }))
+			records: findRecords(sets, history, (key) => trackingByKey[key] || trackingOf(exByKey[key])).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key }))
 		});
 		enqueue(entry);
 		writeSession(entry, profile).catch(() => {});
@@ -582,7 +657,7 @@
 	}
 
 	onMount(() => {
-		if (!live.s || !tpl) { if (!summary) goto('/'); return; }
+		if (!live.s || !plan) { if (!summary) goto('/'); return; }
 		initParts();
 		if (s.ended) openParts = openPartsFor();
 		if (s.step == null) { s.step = firstOpenStep(steps, isDone); persist(); }
@@ -621,8 +696,8 @@
 	<header class="bar" class:compact>
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter"><ChevronLeft /></a>
 		<div class="ttl">
-			<b>{tpl.name}</b>
-			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}{plan.phase ? ` · ${plan.phase.label}` : ''}</span>{#if s.hr}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}><Heart aria-hidden="true" />{liveBpm ?? '–'}</span>{/if}</span>
+			<b>{plan.name}</b>
+			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}</span>{#if s.hr}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}><Heart aria-hidden="true" />{liveBpm ?? '–'}</span>{/if}</span>
 		</div>
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
@@ -638,9 +713,9 @@
 				<p class="crumb"><span>{cur.blockName}{cur.group ? ` · Supersatz ${cur.group}` : ''}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : cur.minutes} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
 				{#if cur.hint && !skipped(cur.blockId)}<p class="bhint">{cur.hint}</p>{/if}
-				{#if skippable(tpl.kind, cur.blockId)}
+				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind)}
 					<div class="skip" class:on={skipped(cur.blockId)}>
-						<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'Am Ausdauertag optional.'}</span>
+						<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'In der Einheit weglassbar.'}</span>
 						<button onclick={() => toggleSkip(cur.blockId)}>{skipped(cur.blockId) ? 'Doch machen' : 'Weglassen'}</button>
 					</div>
 				{/if}
@@ -654,12 +729,14 @@
 								<h3>{it.name}</h3>
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
 								{#if it.type === 'sets'}
-									<p class="plan">{it.sets} × {it.reps} Wdh{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {it.rest} s Pause{/if}</p>
+									<p class="plan">{targetText(it.sets, it.reps, it.tracking)}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {it.rest} s Pause{/if}</p>
+								{:else if it.type === 'check' && (it.hold || it.reps)}
+									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}`}</p>
 								{/if}
 							</div>
 							<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => (helpEx = ex ? { ...ex, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint })}><Info /></button>
-							{#if it.type === 'sets' && it.alternatives.length && !setsOf(it).length}
-								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => (swapFor = it)}><ArrowLeftRight /></button>
+							{#if it.type === 'sets' && !setsOf(it).length}
+								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => openSwap(it)}><ArrowLeftRight /></button>
 							{/if}
 							{#if it.type === 'check'}
 								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}><Check strokeWidth={3} /></button>
@@ -669,50 +746,86 @@
 							{#if it.hint}<p class="hint">{it.hint}</p>{/if}
 							{#if it.type === 'sets'}
 								<button class="last" onclick={() => openHistory(it)} aria-label="Verlauf und Notiz zu {it.name}">
-									<span>{last[it.key]?.length ? `Letztes Mal: ${last[it.key].map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ')}` : 'Verlauf und Notiz'}</span>
+									<span>{last[it.key]?.length ? `Letztes Mal: ${lastLine(it.key, it.tracking)}` : 'Verlauf und Notiz'}</span>
 									{#if notes[it.key]}<small class="note"><NotebookPen aria-hidden="true" />{notes[it.key]}</small>{/if}
 								</button>
 							{/if}
 							{@const h = hintFor(it)}
 							{#if h}
-								{@const taken = s.inputs[it.key]?.kg !== '' && Number(String(s.inputs[it.key].kg).replace(',', '.')) >= h.kg}
+								{@const taken = hintTaken(it, h)}
 								<div class="prog-hint" class:taken>
-									<span><b>{h.assisted ? `↑ Weniger Unterstützung: ${fmtKg(h.kg)} kg` : `↑ Steigern auf ${fmtKg(h.kg)} kg`}</b><small>Letztes Mal alle Sätze mit {h.top} Wdh geschafft</small></span>
+									<span><b>{hintTitle(h)}</b><small>{hintWhy(h)}</small></span>
 									{#if taken}
 										<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>
 									{:else}
-										<button onclick={() => applyHint(it, h)} aria-label="Steigerung für {it.name} übernehmen: {fmtKg(h.kg)} kg">Übernehmen</button>
+										<button onclick={() => applyHint(it, h)} aria-label="Steigerung für {it.name} übernehmen: {hintValue(h)}">Übernehmen</button>
 									{/if}
 								</div>
 							{/if}
 						{/if}
 						{#if it.type === 'sets'}
-							{#if !isDone(it)}
-								<div class="steppers">
-									<div class="stepper">
-										<span class="lbl">Gewicht (kg)</span>
-										<div class="row">
-											<button class="st" aria-label="Gewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
-											<input inputmode="decimal" placeholder="kg" bind:value={s.inputs[it.key].kg} onchange={persist} aria-label="Gewicht {it.name}" />
-											<button class="st" aria-label="Gewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
+							{#if !isDone(it) && s.inputs[it.key]}
+								{@const inp = s.inputs[it.key]}
+								{#if it.tracking === 'time'}
+									<div class="steppers">
+										<div class="stepper">
+											<span class="lbl">Sekunden</span>
+											<div class="row">
+												<button class="st" aria-label="Sekunden {it.name} weniger" onclick={() => step(it, 'sec', -1)}><Minus /></button>
+												<input inputmode="numeric" bind:value={inp.sec} onchange={persist} aria-label="Sekunden {it.name}" />
+												<button class="st" aria-label="Sekunden {it.name} mehr" onclick={() => step(it, 'sec', 1)}><Plus /></button>
+											</div>
+										</div>
+										<div class="stepper">
+											<span class="lbl">Stoppuhr</span>
+											<button class="watch" class:running={!!inp.watch} aria-pressed={!!inp.watch} onclick={() => toggleWatch(it)} aria-label={inp.watch ? `Stoppuhr ${it.name} stoppen und übernehmen` : `Stoppuhr ${it.name} starten`}>
+												<Timer aria-hidden="true" />{inp.watch ? `${fmt((now - inp.watch) / 1000)} · Stopp` : 'Start'}
+											</button>
 										</div>
 									</div>
-									<div class="stepper">
-										<span class="lbl">Wiederholungen</span>
-										<div class="row">
-											<button class="st" aria-label="Wiederholungen {it.name} weniger" onclick={() => step(it, 'reps', -1)}><Minus /></button>
-											<input inputmode="numeric" bind:value={s.inputs[it.key].reps} onchange={persist} aria-label="Wiederholungen {it.name}" />
-											<button class="st" aria-label="Wiederholungen {it.name} mehr" onclick={() => step(it, 'reps', 1)}><Plus /></button>
+									{#if inp.addKg}
+										<div class="steppers one">
+											<div class="stepper">
+												<span class="lbl">Zusatzgewicht (kg)</span>
+												<div class="row">
+													<button class="st" aria-label="Zusatzgewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
+													<input inputmode="decimal" placeholder="0" bind:value={inp.kg} onchange={persist} aria-label="Zusatzgewicht {it.name}" />
+													<button class="st" aria-label="Zusatzgewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
+												</div>
+											</div>
+										</div>
+									{:else}
+										<button class="addkg" onclick={() => addKg(it)}><Plus aria-hidden="true" />Gewicht</button>
+									{/if}
+								{:else}
+									<div class="steppers" class:one={it.tracking === 'bodyweight'}>
+										{#if it.tracking !== 'bodyweight'}
+											<div class="stepper">
+												<span class="lbl">{it.tracking === 'assisted' ? 'Gegengewicht (kg)' : 'Gewicht (kg)'}</span>
+												<div class="row">
+													<button class="st" aria-label="Gewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
+													<input inputmode="decimal" placeholder="kg" bind:value={inp.kg} onchange={persist} aria-label="Gewicht {it.name}" />
+													<button class="st" aria-label="Gewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
+												</div>
+											</div>
+										{/if}
+										<div class="stepper">
+											<span class="lbl">Wiederholungen</span>
+											<div class="row">
+												<button class="st" aria-label="Wiederholungen {it.name} weniger" onclick={() => step(it, 'reps', -1)}><Minus /></button>
+												<input inputmode="numeric" bind:value={inp.reps} onchange={persist} aria-label="Wiederholungen {it.name}" />
+												<button class="st" aria-label="Wiederholungen {it.name} mehr" onclick={() => step(it, 'reps', 1)}><Plus /></button>
+											</div>
 										</div>
 									</div>
-								</div>
+								{/if}
 							{/if}
 							<div class="sets" style="--n:{Math.min(it.sets, 4)}">
 								{#each Array(it.sets) as _, i}
 									{@const x = setsOf(it)[i]}
 									<button class="set" aria-pressed={!!x} aria-label="Satz {i + 1}" onclick={() => tapSet(it, i)}>
 										<span>{#if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
-										{#if x}<small>{fmtKg(x.kg)} kg × {x.reps}</small>{:else if i === setsOf(it).length}<small>antippen</small>{/if}
+										{#if x}<small>{formatSet(x, it.tracking)}</small>{:else if i === setsOf(it).length}<small>antippen</small>{/if}
 									</button>
 								{/each}
 							</div>
@@ -735,7 +848,7 @@
 								{/if}
 							{/if}
 							{@const left = timerLeft(timer(it), now)}
-							<div class="timer" data-block={it.block} class:running={!!timer(it).since}>
+							<div class="timer" data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
 								<div class="dial" role="timer" aria-label="Restzeit {fmt(left)}">
 									<svg viewBox="0 0 120 120" aria-hidden="true">
 										<circle class="track" cx="60" cy="60" r="54" />
@@ -756,9 +869,9 @@
 								<button onclick={() => adjustDur(it, 1)} aria-label="Dauer {sectionLabel(it.id)} 1 Minute länger">+1</button>
 								<button onclick={() => adjustDur(it, 5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten länger">+5</button>
 							</div>
-							{#if it.block === 'cardio'}
+							{#if zone2Block(it)}
 								<div class="secacts">
-									<button class="add" onclick={addSection}>+ Weiteres Gerät</button>
+									<button class="add" onclick={() => addSection(it.block)}>+ Weiteres Gerät</button>
 									{#if removable(it)}<button class="rm" onclick={() => removeSection(it.id)} aria-label="{sectionLabel(it.id)} entfernen">Entfernen</button>{/if}
 								</div>
 							{/if}
@@ -826,7 +939,7 @@
 						</details>
 					{/if}
 				{/each}
-				<button class="add" onclick={addSection}>+ Weiteres Gerät</button>
+				<button class="add" onclick={() => addSection()}>+ Weiteres Gerät</button>
 			{/if}
 			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z. B. Brustpresse links leichtes Ziehen"></textarea></label>
 			<button class="primary save" disabled={saving} onclick={finish}>Einheit speichern</button>
@@ -835,9 +948,7 @@
 		{/if}
 	</main>
 
-	{#if toast}
-		<div class="toast" class:up={restLeft > 0} role="status" in:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}><span>{toast.text}</span>{#if toast.undo}<button onclick={undoToast}>Rückgängig</button>{/if}</div>
-	{/if}
+	<UndoToast {toast} up={restLeft > 0} onundo={undoToast} />
 
 	<div class="rest" class:show={restLeft > 0} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
 		<div class="rtop">
@@ -876,7 +987,7 @@
 				{#if histView.list.length}
 					<ol class="hist">
 						{#each histView.list as h, i (i)}
-							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{h.sets.map((x) => `${fmtKg(x.kg)} kg × ${x.reps}`).join(' · ')}</small></li>
+							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{h.sets.map((x) => formatSet(x, histView.tracking)).join(' · ')}</small></li>
 						{/each}
 					</ol>
 				{:else}
@@ -890,24 +1001,39 @@
 
 	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editView ? `Satz ${editView.i + 1} ändern` : ''}>
 		{#if editView}
+				{@const t = editView.it.tracking}
 				<p class="mute">{editView.it.name}</p>
 				<div class="steppers">
-					<div class="stepper">
-						<span class="lbl">Gewicht (kg)</span>
-						<div class="row">
-							<button class="st" aria-label="Gewicht weniger" onclick={() => stepEdit('kg', -1)}><Minus /></button>
-							<input inputmode="decimal" bind:value={editView.kg} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validKg(num(editView.kg))} aria-label="Gewicht Satz {editView.i + 1}" />
-							<button class="st" aria-label="Gewicht mehr" onclick={() => stepEdit('kg', 1)}><Plus /></button>
+					{#if t === 'time'}
+						<div class="stepper">
+							<span class="lbl">Sekunden</span>
+							<div class="row">
+								<button class="st" aria-label="Sekunden weniger" onclick={() => stepEdit('sec', -1)}><Minus /></button>
+								<input inputmode="numeric" bind:value={editView.sec} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validSeconds(Math.round(num(editView.sec)))} aria-label="Sekunden Satz {editView.i + 1}" />
+								<button class="st" aria-label="Sekunden mehr" onclick={() => stepEdit('sec', 1)}><Plus /></button>
+							</div>
 						</div>
-					</div>
-					<div class="stepper">
-						<span class="lbl">Wiederholungen</span>
-						<div class="row">
-							<button class="st" aria-label="Wiederholungen weniger" onclick={() => stepEdit('reps', -1)}><Minus /></button>
-							<input inputmode="numeric" bind:value={editView.reps} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validReps(Math.round(num(editView.reps)))} aria-label="Wiederholungen Satz {editView.i + 1}" />
-							<button class="st" aria-label="Wiederholungen mehr" onclick={() => stepEdit('reps', 1)}><Plus /></button>
+					{/if}
+					{#if t !== 'bodyweight'}
+						<div class="stepper">
+							<span class="lbl">{t === 'time' ? 'Zusatzgewicht (kg)' : t === 'assisted' ? 'Gegengewicht (kg)' : 'Gewicht (kg)'}</span>
+							<div class="row">
+								<button class="st" aria-label="Gewicht weniger" onclick={() => stepEdit('kg', -1)}><Minus /></button>
+								<input inputmode="decimal" bind:value={editView.kg} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validKg(num(editView.kg))} aria-label="Gewicht Satz {editView.i + 1}" />
+								<button class="st" aria-label="Gewicht mehr" onclick={() => stepEdit('kg', 1)}><Plus /></button>
+							</div>
 						</div>
-					</div>
+					{/if}
+					{#if t !== 'time'}
+						<div class="stepper">
+							<span class="lbl">Wiederholungen</span>
+							<div class="row">
+								<button class="st" aria-label="Wiederholungen weniger" onclick={() => stepEdit('reps', -1)}><Minus /></button>
+								<input inputmode="numeric" bind:value={editView.reps} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validReps(Math.round(num(editView.reps)))} aria-label="Wiederholungen Satz {editView.i + 1}" />
+								<button class="st" aria-label="Wiederholungen mehr" onclick={() => stepEdit('reps', 1)}><Plus /></button>
+							</div>
+						</div>
+					{/if}
 				</div>
 				{#if editView.err}<p class="err" role="alert">{editView.err}</p>{/if}
 				<button class="primary" onclick={saveEdit}>Speichern</button>
@@ -919,21 +1045,20 @@
 
 	<ExerciseHelp ex={helpEx} onclose={() => (helpEx = null)} />
 
-	<BottomSheet open={!!swapFor} onclose={() => (swapFor = null)} title="Gerät besetzt?" class="swapsheet">
-		{#if swapView}
-				<p class="mute">Statt <b>{swapView.name}</b> – gleiches Trainingsziel, anderes Gerät. Jede Übung hat ihren eigenen Verlauf.</p>
-				{#each swapOptions(swapView) as o (o.key)}
-					{@const isBase = o.key === (swapView.swappedFrom?.key ?? swapView.key)}
-					<button class="option" onclick={() => swap(swapView, isBase ? null : o.key)}>
-						<b>{isBase ? `Zurück zu ${o.name}` : o.name}</b>
-						{#if o.hint}<small>{o.hint}</small>{/if}
-						<small class="lastline">Letztes Mal: {lastText(o.key)}</small>
-					</button>
-				{/each}
-				<button onclick={() => (swapFor = null)}>Abbrechen</button>
-			
-		{/if}
-	</BottomSheet>
+	<ExercisePicker
+		open={!!swapFor}
+		mode="swap"
+		exercises={catalog.exercises}
+		uid={pb.authStore.record?.id || ''}
+		{recent}
+		swap={swapView ? swapBase(swapView) : null}
+		exclude={swapView ? [swapView.key] : []}
+		kind="kraft"
+		{lastText}
+		back={swapView?.swappedFrom ? { name: swapView.swappedFrom.name, onclick: () => swap(swapView, null) } : null}
+		onpick={([key]) => swap(swapView, key)}
+		onclose={() => (swapFor = null)}
+	/>
 
 	<BottomSheet open={!!menu} onclose={() => (menu = null)} title={menuView === 'end' ? 'Training beenden?' : menuView === 'discard' ? 'Einheit verwerfen?' : 'Training'} class="ctlsheet">
 			{#if menuView === 'end'}
@@ -1014,16 +1139,6 @@
 	.stepnav .ov span { font-size: 12px; color: var(--mute); font-weight: 500; }
 	.stepnav .next { font-weight: 700; }
 	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
-	.toast {
-		position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 7;
-		display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 14px;
-		background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px rgb(0 0 0 / .25); font-size: 15px;
-		transition: translate 200ms var(--ease-out);
-	}
-	/* über dem Pausen-Panel, gleiche Bewegung wie das Panel (222 − 84 px) */
-	.toast.up { translate: 0 -138px; transition-duration: 300ms; transition-timing-function: var(--ease-sheet); }
-	.toast span { flex: 1; min-width: 0; }
-	.toast button { background: transparent; color: var(--acc); border: 0; font-weight: 700; min-height: 44px; }
 	.endbtn { font-size: 17px; }
 	.prog { grid-column: 1 / -1; height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
 	.prog span { display: block; height: 100%; background: var(--acc); transition: width .3s; }
@@ -1055,11 +1170,6 @@
 	.swapbtn { font: 700 20px var(--font-sans); color: var(--ink); }
 	.swapped :global(svg), .last .note :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped { margin: 2px 0 0; font-size: 13px; color: var(--sup); font-weight: 600; }
-	:global(.swapsheet) .option { display: grid; justify-items: start; justify-content: stretch; text-align: left; gap: 2px; padding: 10px 14px; min-height: 64px; width: 100%; }
-	:global(.swapsheet) .option b { font-size: 16px; }
-	:global(.swapsheet) .option small { font-size: 13px; color: var(--mute); font-weight: 400; }
-	:global(.swapsheet) .lastline { color: var(--sup) !important; }
-	:global(.swapsheet) h2 { font-size: 26px; }
 	.rpe { display: grid; gap: 8px; font-size: 15px; }
 	.rv { font-size: 15px; }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -1091,6 +1201,12 @@
 	.ok-mark :global(svg) { width: 16px; height: 16px; }
 
 	.steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+	.steppers.one { grid-template-columns: 1fr; }
+	.watch { min-height: 50px; gap: 6px; font-variant-numeric: tabular-nums; }
+	.watch :global(svg) { width: 20px; height: 20px; }
+	.watch.running { background: var(--acc); border-color: var(--acc); color: var(--primary-foreground); }
+	.addkg { margin-top: 10px; gap: 6px; border-style: dashed; background: transparent; }
+	.addkg :global(svg) { width: 18px; height: 18px; }
 	.stepper { display: grid; gap: 4px; }
 	.lbl { font-size: 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
@@ -1106,7 +1222,7 @@
 	.it.ok .sets { margin-top: 10px; }
 
 	.timer { display: grid; justify-items: center; gap: 14px; margin-top: 14px; --rc: var(--acc); }
-	.timer[data-block='cardio'] { --rc: var(--c-z2); }
+	.timer[data-zone2='true'] { --rc: var(--c-z2); }
 	.dial { position: relative; width: 196px; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; }
 	.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 	.dial circle { fill: none; stroke-width: 9; }
@@ -1192,7 +1308,7 @@
 	.rest button { background: transparent; color: var(--bg); border-color: currentColor; min-height: 48px; }
 	.err { margin: 0; font-size: 14px; color: var(--destructive); }
 	@media (prefers-reduced-motion: reduce) {
-		.rest, .rest.show, .toast, .toast.up, .prog span, .it, .timer:not(.running) .dial .fill { transition: none; }
+		.rest, .rest.show, .prog span, .it, .timer:not(.running) .dial .fill { transition: none; }
 		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: none; }
 	}
 </style>

@@ -1,0 +1,113 @@
+<script>
+	// Sheet zu einer Übungszeile im Routineneditor: Sätze, Wdh bzw. Sekunden, Pause, Supersatz und
+	// Aktionen (tauschen, Hilfe, verschieben, entfernen). Werte gehen als Teil-Objekt an onset.
+	import BottomSheet from './BottomSheet.svelte';
+	import Stepper from './Stepper.svelte';
+	import { linked } from './routine.js';
+	import { trackingOf } from './exercises.js';
+	import { holder } from './gesture.js';
+	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+	import CircleHelp from '@lucide/svelte/icons/circle-help';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import Trash from '@lucide/svelte/icons/trash-2';
+
+	let { open = false, block = null, bi = 0, ii = 0, byKey = {}, errs = {}, onset, onlink, onreplace, onhelp, onmove, onremove, onclose } = $props();
+
+	const keep = holder();
+	const v = $derived(keep(open && block?.items?.[ii] ? { block, ii, it: block.items[ii] } : null));
+	const ex = $derived(v ? byKey[v.it.exercise] : null);
+	const time = $derived(trackingOf(ex) === 'time');
+	const err = (f) => (v ? errs[`blocks.${bi}.items.${v.ii}.${f}`] || '' : '');
+	const isLinked = $derived(v ? linked(v.block.items, v.ii) : false);
+	const nextName = $derived(v && v.block.items[v.ii + 1] ? byKey[v.block.items[v.ii + 1].exercise]?.name || 'nächste Übung' : '');
+	const inGroup = $derived(!!v?.it.group);
+	const lastOfGroup = $derived(inGroup && !isLinked);
+	const RESTS = [0, 60, 90, 120];
+</script>
+
+<BottomSheet {open} {onclose} title={ex?.name || v?.it.exercise || 'Übung'}>
+	{#if v}
+		<div class="iform">
+			<div class="fld">
+				<span class="lbl">Sätze</span>
+				<Stepper value={v.it.sets} min={1} max={10} label="Sätze" invalid={!!err('sets')} onchange={(x) => onset?.({ sets: x })} />
+				{#if err('sets')}<small class="ferr">{err('sets')}</small>{/if}
+			</div>
+
+			{#if v.block.type === 'stretch'}
+				<div class="fld">
+					<span class="lbl">Halten (s)</span>
+					<Stepper value={v.it.hold} min={5} max={600} steps={[5]} unit="s" label="Halten" invalid={!!err('hold')} onchange={(x) => onset?.({ hold: x })} />
+					{#if err('hold')}<small class="ferr">{err('hold')}</small>{/if}
+				</div>
+				<label class="switchrow">
+					<span><b>je Seite</b><small>Links und rechts getrennt halten</small></span>
+					<input type="checkbox" role="switch" class="switch" checked={v.it.side} onchange={(e) => onset?.({ side: e.currentTarget.checked })} />
+				</label>
+			{:else}
+				<div class="fld">
+					<span class="lbl">{time ? 'Sekunden' : 'Wiederholungen'}</span>
+					<div class="pair">
+						<label><span>von</span><input inputmode="numeric" enterkeyhint="done" value={v.it.repsFrom} aria-invalid={!!err('repsFrom')} oninput={(e) => onset?.({ repsFrom: e.currentTarget.value })} /></label>
+						<label><span>bis (optional)</span><input inputmode="numeric" enterkeyhint="done" value={v.it.repsTo} aria-invalid={!!err('repsTo')} oninput={(e) => onset?.({ repsTo: e.currentTarget.value })} /></label>
+					</div>
+					{#if err('repsFrom') || err('repsTo')}<small class="ferr">{err('repsFrom') || err('repsTo')}</small>{/if}
+				</div>
+			{/if}
+
+			{#if v.block.type === 'sets'}
+				<div class="fld">
+					<span class="lbl">Pause</span>
+					{#if isLinked}
+						<p class="note">direkt weiter zu {nextName} – Pause nach dem Supersatz</p>
+					{:else}
+						<Stepper value={v.it.rest} min={0} max={600} steps={[15]} unit="s" label="Pause" invalid={!!err('rest')} onchange={(x) => onset?.({ rest: x })} />
+						<div class="rchips" role="group" aria-label="Pause schnell wählen">
+							{#each RESTS as r (r)}
+								<button type="button" class="chip" aria-pressed={Number(v.it.rest) === r} onclick={() => onset?.({ rest: String(r) })}>{r} s</button>
+							{/each}
+						</div>
+						{#if lastOfGroup}<small class="note">Pause nach dem ganzen Supersatz</small>{/if}
+						{#if err('rest')}<small class="ferr">{err('rest')}</small>{/if}
+					{/if}
+				</div>
+				{#if v.ii < v.block.items.length - 1}
+					<label class="switchrow">
+						<span><b>Mit nächster Übung verbinden (Supersatz)</b><small>{nextName}</small></span>
+						<input type="checkbox" role="switch" class="switch" checked={isLinked} onchange={(e) => onlink?.(e.currentTarget.checked)} />
+					</label>
+				{/if}
+			{/if}
+
+			<div class="acts">
+				<button onclick={() => onreplace?.()}><ArrowLeftRight aria-hidden="true" />Übung tauschen</button>
+				{#if ex}<button onclick={() => onhelp?.(ex)}><CircleHelp aria-hidden="true" />Hilfe ansehen</button>{/if}
+				<button onclick={() => onmove?.(-1)} disabled={v.ii === 0}><ArrowUp aria-hidden="true" />Nach oben</button>
+				<button onclick={() => onmove?.(1)} disabled={v.ii === v.block.items.length - 1}><ArrowDown aria-hidden="true" />Nach unten</button>
+				<button class="danger" onclick={() => onremove?.()}><Trash aria-hidden="true" />Entfernen</button>
+			</div>
+		</div>
+	{/if}
+</BottomSheet>
+
+<style>
+	.iform { display: grid; gap: 18px; }
+	.fld { display: grid; gap: 8px; }
+	.lbl { font-weight: 600; }
+	.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+	.pair label { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
+	.pair input { width: 100%; text-align: center; font-size: 18px; font-weight: 600; height: 48px; }
+	.rchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+	.chip { min-height: 44px; padding: 0 6px; font-size: 15px; }
+	.note { margin: 0; font-size: 14px; color: var(--mute); }
+	.ferr { color: var(--destructive); font-size: 13px; }
+	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
+	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.switchrow b { display: block; font-size: 16px; }
+	.switchrow small { display: block; font-size: 13px; color: var(--mute); }
+	.acts { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 16px; }
+	.acts :global(svg) { width: 20px; height: 20px; }
+	.danger { color: var(--destructive); }
+</style>
