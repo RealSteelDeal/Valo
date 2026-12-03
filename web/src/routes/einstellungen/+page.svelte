@@ -13,7 +13,7 @@
 	import { holder } from '$lib/gesture';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
-	import { logWeight } from '$lib/body';
+	import { saveEntry } from '$lib/body';
 	import { cachedCatalog, loadCatalog, planTemplates } from '$lib/data';
 	import { cachedPhaseLog, onPhaseLog, phaseAt, setPhase, syncPhaseLog, phasePending } from '$lib/phase';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording } from '$lib/hr';
@@ -43,14 +43,16 @@
 	const fmtK = (v) => Math.round(v).toLocaleString('de-AT');
 	const profText = (st) => (st === 'speichert' ? 'Speichert …' : st === 'gespeichert' ? 'Gespeichert' : st === 'lokal' ? 'Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.' : '');
 	let profFrom = $state('body');
-	// Nur eine geänderte Gewichtsangabe kommt in den Verlauf – nicht jede Profiländerung (z. B. Ruhepuls).
-	let savedWeight = profileValues(prof).weight_kg;
+	// Nur geänderte Gewichts- oder Körperfettangaben kommen in den Verlauf – nicht jede Profiländerung (z. B. Ruhepuls).
+	const bodyOf = (p) => { const v = profileValues(p); return { kg: v.weight_kg, fat: v.body_fat_pct }; };
+	let savedBody = bodyOf(prof);
 	function saveProfNow() {
 		const snap = $state.snapshot(prof);
 		saveProfile(snap);
-		const w = profileValues(snap).weight_kg;
-		if (w && w !== savedWeight) logWeight(w);
-		savedWeight = w;
+		const now = bodyOf(snap);
+		const changed = Object.fromEntries(Object.entries(now).filter(([k, v]) => v && v !== savedBody[k]));
+		if (Object.keys(changed).length) saveEntry(new Date(), changed);
+		savedBody = now;
 	}
 	let profGen = 0; // nur die letzte Änderung setzt den Status (ältere Uploads können später fertig werden)
 	function profChanged(from = 'body') {
@@ -250,7 +252,7 @@
 		refreshStatus();
 		const sync = () => {
 			if (saveState !== 'speichert') n = readNotify();
-			if (profState !== 'speichert' && profState !== 'ungültig') { prof = readProfile(); savedWeight = profileValues(prof).weight_kg; }
+			if (profState !== 'speichert' && profState !== 'ungültig') { prof = readProfile(); savedBody = bodyOf(prof); }
 		};
 		const un = pb.authStore.onChange(sync);
 		const unProf = profileField.on(() => {
@@ -307,7 +309,7 @@
 
 	<section>
 		<h2 class="sec"><User aria-hidden="true" />Körperprofil</h2>
-		<p class="mute intro">Für Grundumsatz und Kalorien. Bleibt an deinem Konto, alle Geräte rechnen gleich.</p>
+		<p class="mute intro">Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett landen auch im Verlauf unter „Körper“.</p>
 		<div class="card profile">
 			<div class="field">
 				<span>Geschlecht</span>
@@ -321,6 +323,7 @@
 				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1985" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
 				<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
 				<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
+				<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>
 			</div>
 			<p class="save" aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
 			{#if need}
@@ -559,7 +562,7 @@
 	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
 	.seg2 button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
 	.seg2 button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
-	.pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+	.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pgrid.two { grid-template-columns: 1fr 1fr; }
 	.belt { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
 	.belt h3 { margin: 0; font-size: 16px; }

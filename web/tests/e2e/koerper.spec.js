@@ -1,0 +1,123 @@
+import { test, expect, devices } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { mockApi, login } from '../helpers/mock-api.js';
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
+const daysAgo = (n) => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+const tile = (page, name) => page.locator('.tile', { has: page.locator('.k', { hasText: new RegExp(`^${name}$`) }) });
+
+test('Startseite: Gewicht heute eintragen, danach steht es als Zeile da; alter Gewicht-Link führt zu „Körper“', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
+	db.user.body_log = [{ date: '2026-10-01', kg: 91 }];
+	await login(page);
+	await page.getByLabel('Gewicht heute in kg').fill('88,6');
+	await page.getByRole('button', { name: 'Eintragen' }).click();
+	const row = page.locator('a.bodyrow');
+	await expect(row).toContainText('Heute 88,6 kg');
+	await expect(page.getByLabel('Gewicht heute in kg')).toHaveCount(0);
+	await expect.poll(() => db.user.body_log).toEqual([{ date: '2026-10-01', kg: 91 }, { date: today(), kg: 88.6 }]);
+	await expect.poll(() => db.user.profile.weight_kg).toBe(88.6);
+
+	await page.goto('/auswertung?tab=gewicht');
+	await expect(page).toHaveURL(/\/koerper$/);
+	await expect(tile(page, 'Gewicht')).toContainText('88,6');
+	await expect(tile(page, '30 Tage')).toContainText('−2,4');
+	await expect(page.getByRole('link', { name: 'Körper' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Trend, Bearbeiten und Löschen', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88 };
+	// 21 Tage gleichmäßig −0,1 kg/Tag bis gestern (88,0 kg)
+	db.user.body_log = Array.from({ length: 21 }, (_, i) => ({ date: daysAgo(21 - i), kg: Math.round((90 - 0.1 * i) * 10) / 10 }));
+	await login(page);
+	await page.getByRole('link', { name: 'Körper' }).click();
+	await expect(tile(page, 'Ziel')).toContainText('Ziel festlegen');
+	await expect(tile(page, 'BMI')).toContainText('Größe eintragen');
+
+	await tile(page, 'Ziel').click();
+	const goalSheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
+	await goalSheet.getByLabel('Größe (cm)').fill('100');
+	await expect(goalSheet.getByText('120–230 cm')).toBeVisible();
+	await goalSheet.getByLabel('Größe (cm)').fill('182');
+	await goalSheet.getByLabel('Zielgewicht (kg)').fill('85');
+	await goalSheet.getByRole('button', { name: 'Speichern' }).click();
+	await expect(goalSheet).toBeHidden();
+	await expect.poll(() => [db.user.profile.height_cm, db.user.profile.goal_kg]).toEqual([182, 85]);
+	await expect(tile(page, 'BMI')).toContainText('26,6');
+	await expect(tile(page, 'BMI')).toContainText('Übergewicht');
+	await expect(tile(page, 'Ziel')).toContainText('−3');
+	await expect(tile(page, 'Ziel')).toContainText('−0,7 kg/Woche');
+
+	await page.getByLabel('Gewicht in kg').fill('87,9');
+	await page.getByText('Körperfett und Umfänge').click();
+	await page.getByLabel('Taille (cm)').fill('500');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('status')).toContainText('Taille: bitte 40–200 cm');
+	await page.getByLabel('Taille (cm)').fill('94');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('status')).toContainText('Gespeichert');
+	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), kg: 87.9, waist: 94 });
+	await expect.poll(() => db.user.profile.weight_kg).toBe(87.9);
+	await expect(tile(page, 'Taille/Größe')).toContainText('0,52');
+	await expect(tile(page, 'Taille/Größe')).toContainText('erhöhtes Gesundheitsrisiko');
+	await expect(tile(page, 'Ziel')).toContainText('−2,9');
+
+	const chart = page.getByRole('img', { name: 'Gewicht im Verlauf' });
+	await expect(chart).toBeVisible();
+	await expect(chart.locator('line.goal')).toHaveCount(1);
+	await expect(chart.locator('path.line.raw')).toHaveCount(1);
+	await page.getByLabel('Wert').selectOption('waist');
+	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf (Taille).')).toBeVisible();
+
+	const first = page.locator('.list li').first();
+	await expect(first).toContainText('87,9 kg · Taille 94 cm');
+	await first.getByRole('button').click();
+	const sheet = page.getByRole('dialog');
+	await sheet.getByLabel('Taille (cm)').fill('');
+	await sheet.getByRole('button', { name: 'Speichern' }).click();
+	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), kg: 87.9 });
+
+	await page.locator('.list li').first().getByRole('button').click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Eintrag löschen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Wirklich löschen?' }).click();
+	await expect(page.locator('.list li')).toHaveCount(20);
+	await expect.poll(() => db.user.body_log.length).toBe(21);
+	await expect.poll(() => db.user.profile.weight_kg).toBe(88); // Profil folgt wieder dem neuesten Eintrag
+	await page.getByRole('button', { name: 'Alle 21 Einträge anzeigen' }).click();
+	await expect(page.locator('.list li')).toHaveCount(21);
+
+	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Körperdaten als CSV' }).click()]);
+	expect(dl.suggestedFilename()).toBe(`koerper-${today()}.csv`);
+	const csv = await readFile(await dl.path(), 'utf8');
+	expect(csv).toContain('Datum;Gewicht (kg);Körperfett (%);Taille (cm)');
+	expect(csv).toContain(`${daysAgo(1)};88;;`);
+});
+
+test('Nachgetragener älterer Tag ändert das Profilgewicht nicht; Körperfett aus den Einstellungen landet im Verlauf', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88 };
+	db.user.body_log = [{ date: daysAgo(1), kg: 88 }];
+	await login(page);
+	await page.goto('/koerper');
+	await page.getByLabel('Tag').fill(daysAgo(10));
+	await page.getByLabel('Gewicht in kg').fill('89,5');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect.poll(() => db.user.body_log).toEqual([{ date: daysAgo(10), kg: 89.5 }, { date: daysAgo(1), kg: 88 }]);
+	expect(db.user.profile.weight_kg).toBe(88);
+	expect(db.patches.some((p) => 'profile' in p)).toBe(false);
+
+	await page.getByRole('link', { name: 'Einstellungen' }).click();
+	await page.getByLabel('Körperfett (%)').fill('21');
+	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), fat: 21 });
+	await page.getByLabel('Größe (cm)').fill('182');
+	await expect.poll(() => db.user.profile.height_cm).toBe(182);
+	expect(db.user.body_log.length).toBe(3); // Größe gehört nicht in den Verlauf
+	await page.getByRole('link', { name: 'Körper' }).click();
+	await expect(tile(page, 'Körperfett')).toContainText('21');
+	await expect(tile(page, 'BMI')).toContainText('26,6');
+});

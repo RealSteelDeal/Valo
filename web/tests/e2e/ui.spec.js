@@ -253,6 +253,17 @@ for (const width of [390, 360]) {
 		await page.goto('/auswertung');
 		await expect(page.getByRole('tab', { name: 'Woche' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		await page.goto('/koerper');
+		await page.getByText('Körperfett und Umfänge').click();
+		await expect(page.getByLabel('Oberschenkel (cm)')).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		const smallBody = await page.evaluate(() =>
+			[...document.querySelectorAll('main button, main input, main select, main a, main summary, nav.tabbar a')]
+				.filter((el) => el.offsetParent)
+				.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; })
+				.filter((r) => r.w < 44 || r.h < 44)
+		);
+		expect(smallBody).toEqual([]);
 	});
 }
 

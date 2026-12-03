@@ -127,26 +127,6 @@ test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', as
 	await expect(page).toHaveURL(/\/$/);
 });
 
-test('Gewicht: eintragen, Verlauf und Veränderung, Profil übernimmt das neueste Gewicht', async ({ page }) => {
-	const db = await mockApi(page);
-	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
-	db.user.body_log = [{ date: '2026-10-01', kg: 91 }];
-	await login(page);
-	await page.goto('/auswertung?tab=gewicht');
-	await expect(page.locator('.now')).toContainText('91 kg');
-	await page.getByLabel('Gewicht heute in kg').fill('88,6');
-	await page.getByRole('button', { name: 'Eintragen' }).click();
-	await expect(page.locator('.now')).toContainText('88,6 kg');
-	await expect(page.locator('.now')).toContainText('-2,4 kg');
-	await expect(page.locator('.wlist li')).toHaveCount(2);
-	await expect.poll(() => db.user.body_log?.length).toBe(2);
-	await expect.poll(() => db.user.profile.weight_kg).toBe(88.6);
-	const chart = page.getByRole('img', { name: /Körpergewicht/ });
-	await expect(chart).toBeVisible();
-	// Achse beginnt knapp unter dem niedrigsten Wert, nicht bei 0 kg
-	await expect(chart.locator('text.ax').first()).not.toHaveText('0');
-});
-
 test('Übungsverlauf und Notiz in der Einheit', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
