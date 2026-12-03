@@ -1,16 +1,21 @@
 <script>
 	import { niceTicks, fmtShort } from './chart.js';
 
-	/** points: [{ date: Date, value: number, pending?: boolean }] */
-	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null } = $props();
+	/**
+	 * points: [{ date: Date, value: number, pending?: boolean }]
+	 * trend: optional gleiche Länge/Daten wie points (z. B. 7-Tage-Mittel) – dann ist die Trendlinie die
+	 * Hauptlinie, die Einzelwerte bleiben als Punkte. goal: optionale Ziellinie (gestrichelt).
+	 */
+	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Trend' } = $props();
 
 	let w = $state(340);
 	let active = $state(null);
 	const H = 210;
 	const P = { l: 40, r: 16, t: 14, b: 28 };
 
-	const lo = $derived(yMin ?? Math.min(0, ...points.map((p) => p.value)));
-	const hi = $derived(yMax ?? Math.max(1, ...points.map((p) => p.value)));
+	const vals = $derived(points.concat(trend ?? []).map((p) => p.value));
+	const lo = $derived(yMin ?? Math.min(0, ...vals));
+	const hi = $derived(yMax ?? Math.max(1, ...vals, goal ?? 0));
 	const ticks = $derived(yMax != null ? niceTicks(lo, hi, 5).filter((t) => t <= hi) : niceTicks(lo, hi));
 	const top = $derived(ticks[ticks.length - 1]);
 	const t0 = $derived(points.length ? points[0].date.getTime() : 0);
@@ -18,7 +23,11 @@
 	const x = (p) => (t1 === t0 ? (P.l + w - P.r) / 2 : P.l + ((p.date.getTime() - t0) / (t1 - t0)) * (w - P.l - P.r));
 	const bottom = $derived(ticks[0]);
 	const y = (v) => P.t + (1 - (v - bottom) / (top - bottom || 1)) * (H - P.t - P.b);
-	const path = $derived(points.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)},${y(p.value).toFixed(1)}`).join(''));
+	const line = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)},${y(p.value).toFixed(1)}`).join('');
+	const path = $derived(line(points));
+	const trendPath = $derived(trend?.length > 1 ? line(trend) : '');
+	const showGoal = $derived(goal != null && goal >= bottom && goal <= top);
+	const dotR = $derived(points.length > 60 ? 2.5 : trend ? 3 : 4);
 	const xLabels = $derived(points.length > 1 ? [points[0], points[points.length - 1]] : points);
 
 	function pick(e) {
@@ -64,12 +73,21 @@
 		{#if active != null}
 			<line class="cross" x1={x(points[active])} x2={x(points[active])} y1={P.t} y2={H - P.b} />
 		{/if}
-		<path class="line" d={path} />
+		{#if showGoal}
+			<line class="goal" x1={P.l} x2={w - P.r} y1={y(goal)} y2={y(goal)} />
+			<text class="goaltx" x={P.l + 4} y={y(goal) - 6}>Ziel {fmt(goal)}{unit ? ` ${unit}` : ''}</text>
+		{/if}
+		{#if trendPath}
+			<path class="line raw" d={path} />
+			<path class="line" d={trendPath} />
+		{:else}
+			<path class="line" d={path} />
+		{/if}
 		{#each points as p, i (i)}
-			<circle class="dot" class:pending={p.pending} class:on={i === active} cx={x(p)} cy={y(p.value)} r={i === active ? 6 : 4} />
+			<circle class="dot" class:pending={p.pending} class:faint={!!trendPath} class:on={i === active} cx={x(p)} cy={y(p.value)} r={i === active ? 6 : dotR} />
 		{/each}
 		{#if points.length}
-			{@const last = points[points.length - 1]}
+			{@const last = trendPath ? trend[trend.length - 1] : points[points.length - 1]}
 			<text class="end" x={Math.min(x(last), w - P.r)} y={y(last.value) - 12} text-anchor="end">{fmt(last.value)}{unit ? ` ${unit}` : ''}</text>
 		{/if}
 	</svg>
@@ -77,6 +95,7 @@
 		{@const p = points[active]}
 		<div class="tip" style="left:{tipLeft}px" role="status">
 			<b>{fmt(p.value)}{unit ? ` ${unit}` : ''}</b>
+			{#if trend?.[active]}<span>{trendLabel} {fmt(trend[active].value)}{unit ? ` ${unit}` : ''}</span>{/if}
 			<span>{p.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
 			{#if p.pending}<span class="pend">noch nicht hochgeladen</span>{/if}
 		</div>
@@ -93,6 +112,10 @@
 	.line { fill: none; stroke: var(--c-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 	.dot { fill: var(--c-line); stroke: var(--card); stroke-width: 2; }
 	.dot.pending { fill: var(--card); stroke: var(--c-line); }
+	.line.raw { stroke-width: 1; opacity: .35; }
+	.dot.faint:not(.on) { fill: color-mix(in oklch, var(--c-line) 45%, var(--card)); stroke-width: 1; }
+	.goal { stroke: var(--success); stroke-width: 1.5; stroke-dasharray: 5 4; }
+	.goaltx { fill: var(--success); font: 600 12px var(--font-sans); }
 	.cross { stroke: var(--mute); stroke-width: 1; }
 	.tip {
 		position: absolute; top: -8px; width: 140px; transform: translateY(-100%); pointer-events: none;

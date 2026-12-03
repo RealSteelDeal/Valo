@@ -2,7 +2,8 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { withWeight, trend, bodyLog, logWeight } from '../../src/lib/body.js';
+import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, mergeLog } from '../../src/lib/body.js';
+import { readProfile, profileField } from '../../src/lib/profile.js';
 import { exNotes, noteFor, setNote, exerciseHistory } from '../../src/lib/exNotes.js';
 
 beforeEach(() => {
@@ -66,7 +67,8 @@ test('Während des Hochladens geändert: die neue Fassung geht gleich hinterher'
 	const sent = [];
 	let release;
 	const gate = new Promise((r) => (release = r));
-	pb.collection = () => ({ update: async (id, d) => { sent.push(d.body_log.map((e) => e.kg)); if (sent.length === 1) await gate; }, getOne: async () => ({}) });
+	let server = {};
+	pb.collection = () => ({ update: async (id, d) => { sent.push(d.body_log.map((e) => e.kg)); if (sent.length === 1) await gate; server = { ...server, ...d }; }, getOne: async () => server });
 	logWeight(88, new Date(2026, 11, 1));
 	logWeight(87, new Date(2026, 11, 2)); // läuft in den ersten, noch offenen Upload
 	release();
@@ -89,4 +91,151 @@ test('Abgleich, der nach dem Abmelden fertig wird, schreibt nichts mehr zurück'
 	answer({ body_log: [{ date: '2026-12-01', kg: 99 }] });
 	await run;
 	assert.equal(localStorage.getItem('tl-body_log'), null);
+});
+
+test('Körperwerte je Tag: zusammenführen, einzeln löschen, ungültige Eingaben ändern nichts', () => {
+	let log = withEntry([], '2026-12-01', { kg: '88,6', waist: 94 });
+	log = withEntry(log, '2026-12-01', { arm: '36,5' });
+	assert.deepEqual(log, [{ date: '2026-12-01', kg: 88.6, waist: 94, arm: 36.5 }]);
+	assert.equal(withEntry(log, '2026-12-01', { waist: 900 }), log); // außerhalb des Bereichs
+	log = withEntry(log, '2026-12-01', { waist: '' });
+	assert.deepEqual(log, [{ date: '2026-12-01', kg: 88.6, arm: 36.5 }]);
+	log = withEntry(log, '2026-11-20', { fat: 19 }); // nachtragen
+	assert.deepEqual(log.map((e) => e.date), ['2026-11-20', '2026-12-01']);
+	assert.deepEqual(withEntry(log, '2026-11-20', { fat: null }), [{ date: '2026-12-01', kg: 88.6, arm: 36.5 }]); // leerer Tag entfällt
+	assert.deepEqual(withoutEntry(log, '2026-12-01'), [{ date: '2026-11-20', fat: 19 }]);
+	// Alte Einträge (nur Gewicht) bleiben gültig, Unsinn fällt raus, doppelte Tage: der letzte gilt
+	assert.deepEqual(validLog([{ date: '2026-10-01', kg: 91 }, { date: 'x', kg: 90 }, { date: '2026-10-02' }, { date: '2026-10-01', kg: 90.5 }]), [{ date: '2026-10-01', kg: 90.5 }]);
+	assert.deepEqual(series(log, 'kg'), [{ date: '2026-12-01', value: 88.6 }]);
+});
+
+test('7-Tage-Mittel über Lücken, Tempo erst ab 14 Tagen', () => {
+	const pts = [['2026-11-01', 90], ['2026-11-02', 91], ['2026-11-05', 89], ['2026-11-10', 88]].map(([date, value]) => ({ date, value }));
+	assert.deepEqual(movingAverage(pts).map((p) => p.value), [90, 90.5, 90, 88.5]); // 11-10: 11-04…11-10 → 89, 88
+	const now = new Date(2026, 10, 12);
+	assert.equal(weeklyRate(pts, now), null); // nur 9 Tage Abstand
+	const steady = Array.from({ length: 22 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, value: 90 - i * 0.1 }));
+	assert.equal(weeklyRate(steady, new Date(2026, 10, 22)), -0.7); // 0,1 kg/Tag
+});
+
+test('Ziel: Rest, Prognose nur bei passender Richtung, erreicht innerhalb ±0,3 kg', () => {
+	const now = new Date(2026, 11, 1);
+	const f = goalForecast(88, 85, -0.5, now);
+	assert.equal(f.rest, -3);
+	assert.equal(f.date.toDateString(), new Date(2026, 11, 43).toDateString()); // 6 Wochen
+	assert.equal(goalForecast(88, 85, 0.2, now).date, null); // Tempo in die falsche Richtung
+	assert.equal(goalForecast(88, 85, -0.01, now).date, null); // zu langsam für eine Aussage
+	assert.equal(goalForecast(85.2, 85, -0.5, now).reached, true);
+	assert.equal(goalForecast(88, null, -0.5, now), null);
+});
+
+test('BMI und Taille/Größe mit Einordnung nach NICE NG246', () => {
+	assert.equal(bmi(88.6, 182), 26.7);
+	assert.equal(bmi(88, null), null);
+	assert.deepEqual([18.4, 18.5, 24.9, 25, 29.9, 30, 35, 40].map(bmiClass), ['unter dem gesunden Bereich', 'gesundes Gewicht', 'gesundes Gewicht', 'Übergewicht', 'Übergewicht', 'Adipositas Grad 1', 'Adipositas Grad 2', 'Adipositas Grad 3']);
+	assert.equal(waistToHeight(96.5, 170), 0.57); // Beispiel aus NICE NG246, Box 1
+	assert.deepEqual([0.39, 0.4, 0.49, 0.5, 0.59, 0.6].map(whtrClass), [null, 'gesund', 'gesund', 'erhöht', 'erhöht', 'hoch']);
+});
+
+test('CSV der Körperdaten mit Dezimalkomma', () => {
+	assert.equal(bodyCsv([{ date: '2026-12-01', kg: 88.6, waist: 94 }]), 'Datum;Gewicht (kg);Körperfett (%);Taille (cm);Brust (cm);Oberarm (cm);Hüfte (cm);Oberschenkel (cm)\r\n2026-12-01;88,6;;94;;;;\r\n');
+});
+
+test('Profil folgt dem neuesten Eintrag der geänderten Werte', () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', profile: { sex: 'm', birth_year: 1985, weight_kg: 90 } });
+	let log = [{ date: '2026-11-01', kg: 91 }, { date: '2026-12-01', kg: 88.6, fat: 19.5 }];
+	profileFromLog(log, ['kg', 'fat']);
+	assert.equal(readProfile().weight_kg, '88.6');
+	assert.equal(readProfile().body_fat_pct, '19.5');
+	assert.equal(profileField.pending(), true); // offline: lokal gespeichert, wird nachgereicht
+	profileFromLog([{ date: '2026-10-01', kg: 95 }, ...log], ['kg']); // älterer Tag nachgetragen
+	assert.equal(readProfile().weight_kg, '88.6');
+	profileFromLog([{ date: '2026-11-01', kg: 91 }], ['kg']); // neuester Tag gelöscht
+	assert.equal(readProfile().weight_kg, '91');
+	// Im Profil geleertes Körperfett kommt durch eine andere Eingabe nicht zurück
+	profileField.set({ ...profileField.get(), body_fat_pct: null });
+	log = [...log, { date: '2026-12-02', waist: 94 }];
+	profileFromLog(log, ['waist']);
+	assert.equal(readProfile().body_fat_pct, '');
+	// Letzter Gewichtseintrag gelöscht: kein Gewicht mehr, statt eines falschen alten Werts
+	profileFromLog([{ date: '2026-12-02', waist: 94 }], ['kg']);
+	assert.equal(readProfile().weight_kg, '');
+});
+
+test('Zusammenführen je Tag: eigene Änderungen gewinnen, Änderungen anderer Geräte bleiben', () => {
+	const base = [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-20', kg: 90 }, { date: '2026-11-25', kg: 89.5 }];
+	const local = [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-25', kg: 89.5, waist: 94 }, { date: '2026-12-01', kg: 88.6 }]; // 11-20 gelöscht, 11-25 ergänzt, neu 12-01
+	const server = [{ date: '2026-11-01', kg: 90.8 }, { date: '2026-11-20', kg: 90 }, { date: '2026-11-25', kg: 89.5 }, { date: '2026-11-30', kg: 89 }]; // anderes Gerät: 11-01 korrigiert, 11-30 neu
+	assert.deepEqual(mergeLog(base, local, server), [
+		{ date: '2026-11-01', kg: 90.8 },
+		{ date: '2026-11-25', kg: 89.5, waist: 94 },
+		{ date: '2026-11-30', kg: 89 },
+		{ date: '2026-12-01', kg: 88.6 }
+	]);
+	// Am anderen Gerät gelöscht, hier unverändert: bleibt gelöscht
+	assert.deepEqual(mergeLog(base, base, base.slice(1)), base.slice(1));
+	// Am selben Tag hier die Taille, dort das Gewicht: beides bleibt
+	assert.deepEqual(mergeLog([], [{ date: '2026-12-05', waist: 94 }], [{ date: '2026-12-05', kg: 88 }]), [{ date: '2026-12-05', kg: 88, waist: 94 }]);
+	// Hier gelöscht, dort inzwischen ein anderer Wert ergänzt: nur der ergänzte Wert bleibt
+	assert.deepEqual(mergeLog([{ date: '2026-12-05', kg: 88 }], [], [{ date: '2026-12-05', kg: 88, fat: 20 }]), [{ date: '2026-12-05', fat: 20 }]);
+});
+
+test('Während des Hochladens geändert: Einträge des anderen Geräts gehen nicht verloren', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', body_log: [{ date: '2026-11-01', kg: 91 }] });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	let server = { body_log: [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-02', kg: 90.8 }] }; // 11-02 vom anderen Gerät
+	let release;
+	const gate = new Promise((r) => (release = r));
+	let calls = 0;
+	pb.collection = () => ({ update: async (id, d) => { if (++calls === 1) await gate; server = { ...server, ...d }; }, getOne: async () => server });
+	logWeight(90.5, new Date(2026, 10, 3));
+	await new Promise((r) => setTimeout(r, 0));
+	logWeight(90.2, new Date(2026, 10, 4)); // während der erste Upload noch läuft
+	release();
+	await bodyLog.sync();
+	await bodyLog.sync();
+	assert.deepEqual(server.body_log.map((e) => e.date), ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04']);
+	assert.deepEqual(bodyLog.get(), server.body_log);
+	assert.equal(bodyLog.pending(), false);
+});
+
+test('Cache einer älteren Version ohne Abgleichstand: offline Eingetragenes ergänzt nur', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	localStorage.setItem('tl-body_log', JSON.stringify({ value: [{ date: '2026-11-01', kg: 91 }], dirty: false })); // ohne base
+	logWeight(90, new Date(2026, 10, 3)); // offline
+	assert.deepEqual(JSON.parse(localStorage.getItem('tl-body_log')).base, [{ date: '2026-11-01', kg: 91 }]);
+	localStorage.setItem('tl-body_log', JSON.stringify({ value: [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-03', kg: 90 }], dirty: true })); // auch dirty ohne base
+	let server = { body_log: [{ date: '2026-11-01', kg: 91 }, { date: '2026-11-02', kg: 90.5 }] };
+	pb.collection = () => ({ update: async (id, d) => { server = { ...server, ...d }; }, getOne: async () => server });
+	await bodyLog.sync();
+	await bodyLog.sync();
+	assert.deepEqual(server.body_log.map((e) => e.date), ['2026-11-01', '2026-11-02', '2026-11-03']);
+});
+
+test('Abgleich führt mit dem Serverstand zusammen statt ihn zu überschreiben', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', body_log: [{ date: '2026-11-01', kg: 91 }] });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	// Offline am Handy eingetragen; inzwischen hat ein anderes Gerät den 01.11. gelöscht und den 30.11. eingetragen
+	pb.collection = () => ({ update: async () => { throw new Error('offline'); }, getOne: async () => { throw new Error('offline'); } });
+	logWeight(88.6, new Date(2026, 11, 1));
+	await bodyLog.sync();
+	let server = { body_log: [{ date: '2026-11-30', kg: 89 }] };
+	pb.collection = () => ({ update: async (id, d) => { server = { ...server, ...d }; }, getOne: async () => server });
+	await bodyLog.sync();
+	assert.deepEqual(server.body_log, [{ date: '2026-11-30', kg: 89 }, { date: '2026-12-01', kg: 88.6 }]);
+	assert.deepEqual(bodyLog.get(), server.body_log);
+	assert.equal(bodyLog.pending(), false);
+});
+
+test('Tempo nur aus den letzten 4 Wochen; Veränderung auch für Körperfett', () => {
+	const day = (i) => new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10);
+	// 60 Tage zunehmen, dann 21 Tage abnehmen: das Tempo zeigt nur die Abnahme
+	const pts = Array.from({ length: 81 }, (_, i) => ({ date: day(i), value: Math.round((i < 60 ? 80 + 0.1 * i : 86 - 0.1 * (i - 60)) * 10) / 10 }));
+	const now = new Date(2026, 8, 1 + 80);
+	assert.equal(weeklyRate(pts.slice(0, 81), now, 21), -0.7);
+	assert.ok(weeklyRate(pts, now) < 0);
+	const log = [{ date: '2026-01-10', fat: 25 }, { date: '2026-11-28', kg: 88, fat: 21 }, { date: '2026-12-01', fat: 20 }];
+	const t = trend(log, 30, new Date(2026, 11, 1), 'fat');
+	assert.deepEqual([t.from.date, t.diff], ['2026-01-10', -5]);
 });

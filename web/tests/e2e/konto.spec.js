@@ -25,7 +25,7 @@ test('Gewicht offline eingetragen: Profil rechnet sofort damit, Upload sobald wi
 	const db = await mockApi(page, { offline: () => offline });
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
 	await login(page);
-	await page.goto('/auswertung?tab=gewicht');
+	await page.goto('/');
 	offline = true;
 	await page.getByLabel('Gewicht heute in kg').fill('88,6');
 	await page.getByRole('button', { name: 'Eintragen' }).click();
@@ -83,7 +83,7 @@ test('Abmelden mit offline geänderten Daten fragt nach, statt sie still zu lös
 	const db = await mockApi(page, { offline: () => offline });
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
 	await login(page);
-	await page.goto('/auswertung?tab=gewicht');
+	await page.goto('/');
 	offline = true;
 	await page.getByLabel('Gewicht heute in kg').fill('88,6');
 	await page.getByRole('button', { name: 'Eintragen' }).click();

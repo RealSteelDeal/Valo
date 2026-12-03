@@ -18,7 +18,7 @@
 	let { children } = $props();
 	let authed = $state(pb.authStore.isValid);
 	pb.authStore.onChange(() => (authed = pb.authStore.isValid));
-	const TOP = ['/', '/einheiten', '/auswertung', '/einstellungen'];
+	const TOP = ['/', '/einheiten', '/koerper', '/auswertung', '/einstellungen'];
 	const showTabs = $derived(authed && TOP.includes(page.url.pathname.replace(/\/$/, '') || '/'));
 
 	onMount(() => {

@@ -32,6 +32,9 @@
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Check from '@lucide/svelte/icons/check';
+	import Scale from '@lucide/svelte/icons/scale';
+	import { bodyLog, logWeight, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
+	import OkText from '$lib/OkText.svelte';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
 	let email = $state('');
@@ -44,8 +47,25 @@
 	let online = $state(true);
 	let phaseLog = $state(cachedPhaseLog());
 	const phaseKey = $derived(phaseAt(phaseLog, new Date()));
+	let body = $state(bodyLog.get());
+	let quickKg = $state('');
+	let quickErr = $state('');
+	const kgSeries = $derived(series(body, 'kg'));
+	let today = $state(new Date()); // neu beim Zurückkehren in die App (über Mitternacht offen)
+	const todayKey = $derived(dayKey(today));
+	const todayKg = $derived(kgSeries.at(-1)?.date === todayKey ? kgSeries.at(-1).value : null);
+	const kgTrend = $derived(kgSeries.length > 1 ? movingAverage(kgSeries).at(-1).value : null);
+	const kgText = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+	function quickSave() {
+		const kg = measureValue('kg', quickKg);
+		if (kg == null) { quickErr = 'Bitte ein Gewicht zwischen 30 und 250 kg.'; return; }
+		body = logWeight(kg);
+		quickKg = '';
+		quickErr = '';
+		today = new Date();
+		profileFromLog(body, ['kg']); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
+	}
 	let statsData = $state(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
-	const today = new Date();
 	const entries = $derived(statsData ? buildEntries(statsData, outbox, catalog) : []);
 	// Fenster bis zur ersten Einheit, damit die Serie nicht bei 26 Wochen stehen bleibt
 	const span = $derived(entries.length ? Math.round((weekStart(today) - weekStart(new Date(Math.min(...entries.map((e) => +new Date(e.started)))))) / (7 * 86400000)) + 1 : 1);
@@ -65,12 +85,13 @@
 		});
 	});
 	const todayPlan = $derived(plan.find((p) => p.day === today.getDay())?.kind || '');
-	const greeting = (() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; })();
-	const dateLabel = today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
+	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
+	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
 
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
 		statsData = cachedStatsData();
+		body = bodyLog.get(); // nach dem Anmelden: Verlauf aus dem Konto statt leer
 	});
 
 	async function load() {
@@ -83,6 +104,7 @@
 		} catch { /* offline */ }
 		flush();
 		syncPhaseLog();
+		bodyLog.sync();
 		statsData = await loadStatsData();
 	}
 
@@ -116,8 +138,11 @@
 		addEventListener('offline', off);
 		const un = onOutbox((items) => { outbox = items; if (!items.length) load(); });
 		const unPhase = onPhaseLog((log) => (phaseLog = log));
+		const unBody = bodyLog.on((v) => (body = v));
+		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
+		document.addEventListener('visibilitychange', wake);
 		load();
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unPhase(); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unPhase(); unBody(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -191,6 +216,24 @@
 				{/if}
 			</Card.Content>
 		</Card.Root>
+
+		<section class="bodyq">
+			<h2 class="sec">Körper</h2>
+			{#if todayKg != null}
+				<a class="card bodyrow" href="/koerper">
+					<Scale class="ico" aria-hidden="true" />
+					<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgTrend != null}<span class="mute"> · Trend {kgText(kgTrend)} kg</span>{/if}</span>
+					<Check class="okc" aria-label="eingetragen" />
+					<ChevronRight class="chev" aria-hidden="true" />
+				</a>
+			{:else}
+				<form class="card quick" onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
+					<label>Gewicht heute (kg) <input inputmode="decimal" bind:value={quickKg} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : 'z. B. 88,5'} aria-label="Gewicht heute in kg" /></label>
+					<button class="primary">Eintragen</button>
+				</form>
+				{#if quickErr}<p class="mute" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
+			{/if}
+		</section>
 
 		<section>
 			<h2 class="sec">Training starten</h2>
@@ -285,4 +328,13 @@
 	.recent :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.recent li + li { border-top: 1px solid var(--line); }
 	.recent .sh { color: var(--mute); font-size: 14px; }
+	.quick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; padding: 12px 14px; }
+	.quick label { font-size: 13px; color: var(--mute); }
+	.quick input { width: 100%; font-weight: 600; color: var(--ink); }
+	.bodyrow { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; color: var(--ink); text-decoration: none; font-size: 15px; }
+	.bodyrow:active { background: var(--soft); }
+	.bodyrow .txt { flex: 1; }
+	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--acc); flex: none; }
+	.bodyrow :global(.okc) { width: 18px; height: 18px; color: var(--success); flex: none; }
+	.bodyrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 </style>

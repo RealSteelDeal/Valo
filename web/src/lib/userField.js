@@ -2,6 +2,8 @@ import { pb } from './pb.js';
 
 // JSON-Feld am Benutzerkonto mit lokalem Cache: sofort lokal gespeichert, offline geänderte Werte
 // bleiben „dirty“ und werden beim nächsten Abgleich hochgeladen (wie phase.js).
+// Mit `merge(base, local, server)` wird vor dem Hochladen mit dem Serverstand zusammengeführt
+// (base = zuletzt abgeglichener Stand), damit Änderungen eines anderen Geräts erhalten bleiben.
 
 const fields = new Set();
 
@@ -10,15 +12,20 @@ export const syncUserFields = () => Promise.all([...fields].map((f) => f.sync())
 /** Felder mit Änderungen, die noch nicht am Server sind. */
 export const pendingUserFields = () => [...fields].filter((f) => f.pending()).length;
 
-export function userField(field, fallback, normalize = (v) => v ?? fallback) {
+export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge } = {}) {
 	const key = `tl-${field}`;
 	const listeners = new Set();
 	const read = () => {
-		try { const st = JSON.parse(localStorage.getItem(key)); if (st) return { value: normalize(st.value), dirty: !!st.dirty }; } catch { /* leer */ }
-		return { value: normalize(pb.authStore.record?.[field]), dirty: false };
+		try {
+			const st = JSON.parse(localStorage.getItem(key));
+			if (st) return { value: normalize(st.value), dirty: !!st.dirty, base: st.base === undefined ? undefined : normalize(st.base) };
+		} catch { /* leer */ }
+		const value = normalize(pb.authStore.record?.[field]);
+		return { value, dirty: false, base: value };
 	};
-	const write = (value, dirty) => {
-		try { localStorage.setItem(key, JSON.stringify({ value, dirty })); } catch { /* voll */ }
+	const write = (value, dirty, base) => {
+		const st = merge && base !== undefined ? { value, dirty, base } : { value, dirty };
+		try { localStorage.setItem(key, JSON.stringify(st)); } catch { /* voll */ }
 		listeners.forEach((f) => f(value));
 	};
 	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -34,22 +41,38 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback) {
 			for (let round = 0; round < 5; round++) {
 				const st = read();
 				if (st.dirty) {
-					await pb.collection('users').update(uid, { [field]: st.value });
+					let value = st.value;
+					if (merge) {
+						const rec = await pb.collection('users').getOne(uid, { fields: field });
+						if (gone()) return;
+						const server = normalize(rec[field]);
+						// Ohne gespeicherten Stand (Cache einer älteren Version): nur ergänzen, nichts löschen.
+						value = normalize(merge(st.base ?? normalize(fallback), st.value, server));
+					}
+					await pb.collection('users').update(uid, { [field]: value });
 					if (gone()) return;
-					if (same(read().value, st.value)) write(st.value, false);
+					const now = read();
+					if (same(now.value, st.value)) write(value, false, value);
+					// Während des Abgleichs weiter geändert: diese Änderungen auf den hochgeladenen Stand setzen.
+					else write(merge ? normalize(merge(st.value, now.value, value)) : now.value, true, value);
 					continue;
 				}
 				if (round > 0) return;
 				const rec = await pb.collection('users').getOne(uid, { fields: field });
 				if (gone()) return;
-				if (!read().dirty) { write(normalize(rec[field]), false); return; }
+				if (!read().dirty) { const v = normalize(rec[field]); write(v, false, v); return; }
 			}
 		} catch { /* offline: später */ }
 	}
 	const sync = () => (running ||= doSync().finally(() => (running = null)));
 	const api = {
 		get: () => read().value,
-		set(value) { write(normalize(value), true); sync(); return read().value; },
+		set(value) {
+			const st = read(); // ein sauberer Stand ist der zuletzt abgeglichene
+			write(normalize(value), true, st.dirty ? st.base : (st.base ?? st.value));
+			sync();
+			return read().value;
+		},
 		/** Noch nicht am Server (offline geändert). */
 		pending: () => read().dirty,
 		sync,

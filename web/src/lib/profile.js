@@ -5,7 +5,7 @@ import { userField } from './userField.js';
 
 export const profileField = userField('profile', {}, (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}));
 
-export const EMPTY_PROFILE = Object.freeze({ sex: '', birth_year: '', weight_kg: '', body_fat_pct: '', hr_rest: '', hr_max: '' });
+export const EMPTY_PROFILE = Object.freeze({ sex: '', birth_year: '', weight_kg: '', body_fat_pct: '', hr_rest: '', hr_max: '', height_cm: '', goal_kg: '' });
 
 const n = (v) => {
 	const x = parseFloat(String(v ?? '').replace(',', '.'));
@@ -20,7 +20,9 @@ export function readProfile(raw = profileField.get()) {
 		weight_kg: p.weight_kg ? String(p.weight_kg) : '',
 		body_fat_pct: p.body_fat_pct ? String(p.body_fat_pct) : '',
 		hr_rest: p.hr_rest ? String(p.hr_rest) : '',
-		hr_max: p.hr_max ? String(p.hr_max) : ''
+		hr_max: p.hr_max ? String(p.hr_max) : '',
+		height_cm: p.height_cm ? String(p.height_cm) : '',
+		goal_kg: p.goal_kg ? String(p.goal_kg) : ''
 	};
 }
 
@@ -38,16 +40,20 @@ export function validateProfile(p, now = new Date()) {
 	const mx = n(p.hr_max);
 	if ((p.hr_max ?? '') !== '' && !(Number.isInteger(mx) && mx >= 120 && mx <= 230)) err.hr_max = '120–230 Schläge/min';
 	else if (r && mx && r >= mx) err.hr_max = 'muss über dem Ruhepuls liegen';
+	const h = n(p.height_cm);
+	if ((p.height_cm ?? '') !== '' && !(h >= 120 && h <= 230)) err.height_cm = '120–230 cm';
+	const g = n(p.goal_kg);
+	if ((p.goal_kg ?? '') !== '' && !(g >= 30 && g <= 250)) err.goal_kg = '30–250 kg';
 	return err;
 }
 
 /** Für die Rechnung: Zahlen statt Text, nur vollständige Angaben. */
 export function profileValues(p) {
-	return { sex: p.sex, birth_year: n(p.birth_year), weight_kg: n(p.weight_kg), body_fat_pct: n(p.body_fat_pct), hr_rest: n(p.hr_rest), hr_max: n(p.hr_max) };
+	return { sex: p.sex, birth_year: n(p.birth_year), weight_kg: n(p.weight_kg), body_fat_pct: n(p.body_fat_pct), hr_rest: n(p.hr_rest), hr_max: n(p.hr_max), height_cm: n(p.height_cm), goal_kg: n(p.goal_kg) };
 }
 
 /** Speichert lokal und lädt hoch, sobald Netz da ist; profileField.pending() zeigt, ob es noch aussteht. */
 export function saveProfile(p) {
 	const v = profileValues(p);
-	return profileField.set({ sex: v.sex || '', birth_year: v.birth_year, weight_kg: v.weight_kg, body_fat_pct: v.body_fat_pct, hr_rest: v.hr_rest, hr_max: v.hr_max });
+	return profileField.set({ sex: v.sex || '', birth_year: v.birth_year, weight_kg: v.weight_kg, body_fat_pct: v.body_fat_pct, hr_rest: v.hr_rest, hr_max: v.hr_max, height_cm: v.height_cm, goal_kg: v.goal_kg });
 }
