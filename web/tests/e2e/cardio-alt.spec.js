@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -12,7 +12,7 @@ const card = (page, name) => page.locator('.it').filter({ has: page.locator('h3'
 async function startKraft(page, opts) {
 	const db = await mockApi(page, opts);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	return db;
 }
@@ -57,7 +57,7 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 	const db = await mockApi(page);
 	for (const n of [2, 1]) db.set_logs.push({ id: `k${n}`, session: 's_alt', set_no: n, kg: 30, reps: 15, expand: { exercise: { key: 'kz' }, session: { id: 's_alt' } } });
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Latzug');
 	await card(page, 'Latzug').getByRole('button', { name: /Hilfe zu Latzug/ }).click();
 	await expect(page.getByRole('dialog', { name: /Latzug/ })).toContainText('Unterstützte Klimmzüge, neutraler Griff');
@@ -92,7 +92,7 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 		expect.objectContaining({ phase: 'ausdauer', device: 'laufband_gehen', minutes: 30, speed_kmh: 5.5, incline_pct: 8, avg_hr: 125 })
 	]);
 
-	await page.locator('.tpl').nth(1).locator('button.primary').click();
+	await startRoutine(page, 'Mittwoch · Ausdauer');
 	await endTraining(page);
 	// vorbelegte Teile sind zugeklappt und zeigen die Wahl in der Kurzzeile
 	await expect(page.locator('details.part').nth(0)).toContainText('Aufwärmen');
@@ -128,7 +128,7 @@ test('Vorbelegung aus dem Block schlägt die letzte Wahl', async ({ page }) => {
 	const db = await mockApi(page, { preset });
 	await login(page);
 	await page.evaluate(() => localStorage.setItem('tl-cardio-last', JSON.stringify({ warm: 'crosstrainer', cardio: 'laufband_gehen' })));
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await endTraining(page);
 	// Aufwärmen hat im Block keine Aktivität → letzte Wahl; Zone 2 kommt aus dem Block (Rudern, 120 W)
 	await expect(page.locator('details.part').nth(0).locator('summary')).toContainText('Crosstrainer');

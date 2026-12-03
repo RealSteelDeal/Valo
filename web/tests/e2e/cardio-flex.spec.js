@@ -9,7 +9,7 @@ const h2 = (page) => page.getByRole('heading', { level: 2 });
 async function start(page, name) {
 	const db = await mockApi(page);
 	await login(page);
-	await page.locator('.tpl', { hasText: name }).locator('button.primary').click();
+	await page.getByRole('button', { name: new RegExp(`${name}.* starten$`) }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	return db;
 }

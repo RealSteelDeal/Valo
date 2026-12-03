@@ -1,0 +1,130 @@
+import '../helpers/tz.js';
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { pb } from '../../src/lib/pb.js';
+import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, withoutRoutine, planSummary } from '../../src/lib/schedule.js';
+import { planEntry } from '../../src/lib/notify.js';
+import { linkPlan, adoptStandardPlan } from '../../src/lib/onboard.js';
+import { savePlan, removeRoutine } from '../../src/lib/planActions.js';
+import { goalLog } from '../../src/lib/goal.js';
+import { loadSeed } from '../helpers/seed.js';
+
+const seed = loadSeed();
+const kraftA = { id: 'ra', name: 'Kraft A', kind: 'kraft', user: 'u1', format: 2, blocks: [{ id: 'cardio', type: 'cardio', cardio: { role: 'main', zone2: true }, items: [{ id: 'z', exercise: 'z2', seconds: 1200 }] }] };
+const kraftB = { id: 'rb', name: 'Kraft B', kind: 'kraft', user: 'u1', format: 2, blocks: [] };
+const ausdauer = { id: 'rm', name: 'Ausdauer', kind: 'ausdauer', user: 'u1', format: 2, blocks: [] };
+const list = [kraftA, kraftB, ausdauer];
+
+let user, templates, calls;
+beforeEach(() => {
+	localStorage.clear();
+	user = { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', goal_log: [] };
+	pb.authStore.save('token', structuredClone(user));
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	templates = [];
+	calls = [];
+	pb.collection = (name) => ({
+		getOne: async () => structuredClone(user),
+		create: async (d) => {
+			calls.push({ op: 'create', name, d });
+			const r = { id: `own_${templates.length}`, updated: '2026-12-03 10:00:00.000Z', ...d };
+			templates.push(r);
+			return r;
+		},
+		update: async (id, d) => {
+			calls.push({ op: 'update', name, id, d });
+			if (name === 'users') {
+				Object.assign(user, structuredClone(d));
+				pb.authStore.save('token', structuredClone(user));
+				return structuredClone(user);
+			}
+			return { id, ...d };
+		}
+	});
+});
+
+test('Wochenplan-Zeilen: Montag zuerst, Kürzel, Einträge je Tag nach Uhrzeit', () => {
+	assert.deepEqual(WEEK_ORDER, [1, 2, 3, 4, 5, 6, 0]);
+	assert.deepEqual(WEEK_ORDER.map(dayShort), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
+	const plan = [{ day: 1, time: '18:00', kind: 'kraft' }, { day: 1, time: '07:00', kind: 'ausdauer' }, { day: 5, time: '16:00', kind: 'kraft' }];
+	assert.deepEqual(dayEntries(plan, 1).map((e) => e.time), ['07:00', '18:00']);
+	assert.deepEqual(dayEntries(plan, 2), []);
+});
+
+test('setDay ersetzt alle Einträge des Tages (Altdaten mit zwei Einträgen) oder macht ihn zum Ruhetag', () => {
+	const plan = [{ day: 1, time: '18:00', kind: 'kraft' }, { day: 1, time: '07:00', kind: 'ausdauer' }, { day: 5, time: '16:00', kind: 'kraft' }];
+	const next = setDay(plan, 1, planEntry(1, '17:30', kraftA, false));
+	assert.deepEqual(dayEntries(next, 1), [{ day: 1, time: '17:30', kind: 'kraft', routine: 'ra', optional: false }]);
+	assert.equal(next.length, 2);
+	assert.deepEqual(setDay(plan, 1, null), [{ day: 5, time: '16:00', kind: 'kraft' }]);
+	assert.equal(plan.length, 3, 'Eingabe bleibt unverändert');
+});
+
+test('Tage einer Routine, Routine entfernen, Kurzfassung für die Einstellungen', () => {
+	const plan = [planEntry(1, '16:00', kraftA, false), planEntry(3, '08:00', ausdauer, true), planEntry(5, '16:00', kraftA, false), { day: 6, time: '10:00', kind: 'kraft' }];
+	assert.equal(routineDays(plan, kraftA, list), 'Mo, Fr, Sa', 'Altdaten ohne routine gehören zur ersten Kraft-Routine');
+	assert.equal(routineDays(plan, kraftB, list), '');
+	assert.deepEqual(withoutRoutine(plan, 'rm', list).map((e) => e.day), [1, 5, 6]);
+	assert.equal(planSummary(plan, list), 'Mo Kraft A · Mi Ausdauer · Fr Kraft A · Sa Kraft A');
+	assert.equal(planSummary([], list), '');
+	assert.equal(planSummary([{ day: 2, time: '16:00', kind: 'ausdauer' }], []), 'Di Ausdauertag');
+});
+
+test('linkPlan: Einträge ohne Routine bekommen sie samt Bonus wie bisher, vorhandene bleiben', () => {
+	const plan = [{ day: 1, time: '16:00', kind: 'kraft' }, { day: 3, time: '08:00', kind: 'ausdauer' }, planEntry(5, '16:00', kraftB, false)];
+	const res = linkPlan(plan, list);
+	assert.equal(res.changed, true);
+	assert.deepEqual(res.plan, [
+		{ day: 1, time: '16:00', kind: 'kraft', routine: 'ra', optional: false },
+		{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'rm', optional: true },
+		{ day: 5, time: '16:00', kind: 'kraft', routine: 'rb', optional: false }
+	]);
+	assert.equal(linkPlan(res.plan, list).changed, false);
+});
+
+test('adoptStandardPlan: neues Konto bekommt Routinen, verknüpften Plan und Soll seit jeher', async () => {
+	const load = async () => ({ exercises: seed.exercises, templates: [...seed.templates, ...templates] });
+	const res = await adoptStandardPlan({ load });
+	assert.equal(res.created, true);
+	assert.deepEqual(templates.map((t) => [t.key, t.format, t.name]), [['gk.u.u1', 2, 'Ganzkörper · Krafttag'], ['mi.u.u1', 2, 'Mittwoch · Ausdauer']]);
+	assert.deepEqual(user.notify.plan.map((e) => [e.day, e.routine, e.optional]), [[1, 'own_0', false], [3, 'own_1', true], [5, 'own_0', false]]);
+	assert.deepEqual(goalLog.get(), [{ from: '2000-01-03', kraft: 2, zone2: 56 }]);
+	// Zweiter Start: nichts mehr anzulegen
+	const n = calls.length;
+	assert.equal((await adoptStandardPlan({ load })).created, false);
+	assert.equal(calls.filter((c) => c.op === 'create').length, calls.slice(0, n).filter((c) => c.op === 'create').length);
+});
+
+test('adoptStandardPlan: offline oder ohne Anmeldung passiert nichts, Fehler werfen nicht', async () => {
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => false, configurable: true });
+	assert.deepEqual(await adoptStandardPlan({ load: async () => { throw new Error('nie'); } }), { created: false, catalog: null });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	assert.deepEqual(await adoptStandardPlan({ load: async () => { throw new Error('offline'); } }), { created: false, catalog: null });
+});
+
+test('savePlan: speichert am Konto und setzt das Soll ab dieser Woche', async () => {
+	const tpls = [...list];
+	const plan = [planEntry(1, '17:30', kraftA, false), planEntry(3, '08:00', ausdauer, true), planEntry(5, '16:00', kraftB, false)];
+	const { saved, goal } = await savePlan(plan, { templates: tpls, exercises: [] });
+	assert.deepEqual(user.notify.plan, saved.plan);
+	assert.equal(saved.plan[0].time, '17:30');
+	assert.deepEqual(goal.goal, { kraft: 2, zone2: 20 });
+	assert.equal(goal.changed, true);
+	assert.deepEqual(goalLog.get().at(-1).kraft, 2);
+});
+
+test('removeRoutine: archiviert mit format 2, Tage werden Ruhetage, Rückgängig stellt beides her', async () => {
+	const tpls = list.map((t) => ({ ...t }));
+	const plan = [planEntry(1, '16:00', kraftA, false), planEntry(5, '16:00', kraftB, false)];
+	await savePlan(plan, { templates: tpls, exercises: [] });
+	calls.length = 0;
+	const undo = await removeRoutine(tpls[1], { templates: tpls, exercises: [] });
+	assert.deepEqual(calls[0], { op: 'update', name: 'templates', id: 'rb', d: { archived: true, format: 2 } });
+	assert.equal(tpls[1].archived, true);
+	assert.deepEqual(user.notify.plan.map((e) => e.day), [1]);
+	await undo();
+	assert.equal(tpls[1].archived, false);
+	assert.ok(calls.some((c) => c.name === 'templates' && c.d.archived === false && c.d.format === 2));
+	assert.deepEqual(user.notify.plan.map((e) => [e.day, e.routine]), [[1, 'ra'], [5, 'rb']]);
+});

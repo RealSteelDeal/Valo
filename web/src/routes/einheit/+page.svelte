@@ -1,8 +1,5 @@
 <script>
 	import { onMount } from 'svelte';
-	import { fly, fade } from 'svelte/transition';
-	import { quintOut } from 'svelte/easing';
-	import { prefersReducedMotion } from 'svelte/motion';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, progressionHint } from '$lib/data';
 	import { enqueue, flush, readOutbox } from '$lib/outbox';
@@ -10,6 +7,7 @@
 	import { pb } from '$lib/pb';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
+	import UndoToast from '$lib/UndoToast.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys } from '$lib/exercises';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT, activityLabel } from '$lib/cardio';
@@ -945,9 +943,7 @@
 		{/if}
 	</main>
 
-	{#if toast}
-		<div class="toast" class:up={restLeft > 0} role="status" in:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}><span>{toast.text}</span>{#if toast.undo}<button onclick={undoToast}>Rückgängig</button>{/if}</div>
-	{/if}
+	<UndoToast {toast} up={restLeft > 0} onundo={undoToast} />
 
 	<div class="rest" class:show={restLeft > 0} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
 		<div class="rtop">
@@ -1138,16 +1134,6 @@
 	.stepnav .ov span { font-size: 12px; color: var(--mute); font-weight: 500; }
 	.stepnav .next { font-weight: 700; }
 	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
-	.toast {
-		position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 7;
-		display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 14px;
-		background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px rgb(0 0 0 / .25); font-size: 15px;
-		transition: translate 200ms var(--ease-out);
-	}
-	/* über dem Pausen-Panel, gleiche Bewegung wie das Panel (222 − 84 px) */
-	.toast.up { translate: 0 -138px; transition-duration: 300ms; transition-timing-function: var(--ease-sheet); }
-	.toast span { flex: 1; min-width: 0; }
-	.toast button { background: transparent; color: var(--acc); border: 0; font-weight: 700; min-height: 44px; }
 	.endbtn { font-size: 17px; }
 	.prog { grid-column: 1 / -1; height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
 	.prog span { display: block; height: 100%; background: var(--acc); transition: width .3s; }
@@ -1317,7 +1303,7 @@
 	.rest button { background: transparent; color: var(--bg); border-color: currentColor; min-height: 48px; }
 	.err { margin: 0; font-size: 14px; color: var(--destructive); }
 	@media (prefers-reduced-motion: reduce) {
-		.rest, .rest.show, .toast, .toast.up, .prog span, .it, .timer:not(.running) .dial .fill { transition: none; }
+		.rest, .rest.show, .prog span, .it, .timer:not(.running) .dial .fill { transition: none; }
 		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: none; }
 	}
 </style>

@@ -1,0 +1,305 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, presetRoutines, touchDrag } from '../helpers/mock-api.js';
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const block = (page, name) => page.getByRole('article', { name: `Block ${name}`, exact: true });
+const blockNames = (page) => page.locator('.sortlist.blocks > li .bname b').allTextContents();
+const row = (page, name) => page.locator('.ibtn', { hasText: name });
+const sheet = (page, name) => page.getByRole('dialog', { name, exact: true });
+const settled = (page) => page.waitForFunction(() => !document.body.style.overflow && !document.querySelector('[role=dialog]'));
+
+test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sortieren, Dehnen – gespeichert im Format 2', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan');
+	await page.getByRole('button', { name: 'Neue Routine' }).click();
+	const neu = sheet(page, 'Neue Routine');
+	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(neu.getByText('1–60 Zeichen')).toBeVisible();
+	await neu.getByLabel('Name').fill('Kraft B');
+	await neu.getByRole('radio', { name: /Standard Krafttag – Aufbau \(3 Sätze, Zone 2 20 min\)/ }).click();
+	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page).toHaveURL(/\/plan\/routine\?id=/);
+	expect(db.templates).toHaveLength(3);
+	const id = db.templates[2].id;
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Kraft B');
+	await expect(page.locator('.etitle small')).toContainText('Kraft · ca.');
+	await page.getByLabel('Name der Routine').fill('Oberkörper B');
+	await expect(page.getByRole('button', { name: 'Speichern' })).toBeVisible();
+
+	// Block entfernen, zurückholen, wieder entfernen
+	await page.getByRole('button', { name: 'Block Schulter-Vorbereitung bearbeiten' }).click();
+	await sheet(page, 'Schulter-Vorbereitung').getByRole('button', { name: 'Block löschen' }).click();
+	await expect(page.locator('.toast')).toContainText('Schulter-Vorbereitung entfernt');
+	await expect(blockNames(page)).resolves.toEqual(['Aufwärmen', 'Kraft', 'Ausdauer']);
+	await settled(page);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Schulter-Vorbereitung', 'Kraft', 'Ausdauer']);
+	await page.getByRole('button', { name: 'Block Schulter-Vorbereitung bearbeiten' }).click();
+	await sheet(page, 'Schulter-Vorbereitung').getByRole('button', { name: 'Block löschen' }).click();
+	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer']);
+	await settled(page);
+
+	// Aufwärmen: Rad, 100 W, 8 min
+	await block(page, 'Aufwärmen').locator('.crow').click();
+	const cardio = sheet(page, 'Cardio');
+	await expect(cardio.getByRole('button', { name: 'Aufwärmen' })).toHaveAttribute('aria-pressed', 'true');
+	await cardio.getByRole('radio', { name: 'Rad' }).click();
+	await cardio.getByLabel('Watt').fill('100');
+	await cardio.getByRole('button', { name: 'Dauer: 1 Minute weniger' }).click();
+	await cardio.getByRole('button', { name: 'Dauer: 1 Minute weniger' }).click();
+	await expect(cardio.getByRole('textbox', { name: 'Dauer' })).toHaveValue('8');
+	await page.keyboard.press('Escape');
+	await expect(block(page, 'Aufwärmen').locator('.crow')).toHaveText('Rad · 8 min · Aufwärmen · 100 W');
+	await settled(page);
+
+	// Zone 2: 25 min Laufband gehen 5,5 km/h
+	await block(page, 'Ausdauer').locator('.crow').click();
+	await cardio.getByRole('radio', { name: 'Laufband gehen' }).click();
+	await cardio.getByLabel('km/h').fill('5,5');
+	await cardio.getByRole('button', { name: 'Dauer: 5 Minuten mehr' }).click();
+	await expect(cardio.getByRole('switch', { name: /Zählt als Zone 2/ })).toBeChecked();
+	await page.keyboard.press('Escape');
+	await expect(block(page, 'Ausdauer').locator('.crow')).toHaveText('Laufband gehen · 25 min · Zone 2 · 5,5 km/h');
+	await settled(page);
+
+	// Übung über die Suche hinzufügen
+	await block(page, 'Kraft').getByRole('button', { name: 'Übungen hinzufügen' }).click();
+	const picker = sheet(page, 'Übungen hinzufügen');
+	await picker.getByLabel('Übung suchen').fill('Rud');
+	await picker.getByRole('button', { name: /^Rudermaschine mit Brustpolster/ }).click();
+	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
+	await expect(block(page, 'Kraft').locator('.ibtn').last()).toContainText('Rudermaschine mit Brustpolster');
+	await settled(page);
+
+	// Supersatz lösen und wieder verbinden
+	await page.getByRole('button', { name: /^Supersatz zwischen Beinpresse und Latzug/ }).click();
+	await expect(row(page, 'Beinpresse').locator('.letter')).toHaveCount(0);
+	await page.getByRole('button', { name: /^Beinpresse mit Latzug.* als Supersatz verbinden$/ }).click();
+	await expect(block(page, 'Kraft').locator('.ibtn').first().locator('.letter')).toHaveText('A');
+
+	// Block am Griff ziehen: Kraft nach oben
+	await page.evaluate(() => scrollTo(0, 0));
+	const grip = await page.getByRole('button', { name: 'Kraft verschieben', exact: true }).boundingBox();
+	const top = await page.getByRole('button', { name: 'Aufwärmen verschieben', exact: true }).boundingBox();
+	await touchDrag(page, { x: grip.x + 22, y: grip.y + 22, dy: top.y - grip.y - 30, steps: 12, ms: 400 });
+	await expect.poll(() => blockNames(page)).toEqual(['Kraft', 'Aufwärmen', 'Ausdauer']);
+	// … und per Tastatur zurück
+	const g = page.getByRole('button', { name: 'Aufwärmen verschieben', exact: true });
+	await g.focus();
+	await page.keyboard.press('Space');
+	await page.keyboard.press('ArrowUp');
+	await expect(page.locator('.sortlist.blocks + .sr-live')).toHaveText('Aufwärmen, Position 1 von 3.');
+	await page.keyboard.press('Space');
+	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer']);
+
+	// Block „Dehnen“ mit Hüftbeuger
+	await page.getByRole('button', { name: 'Block', exact: true }).click();
+	await sheet(page, 'Block hinzufügen').getByRole('button', { name: /^Dehnen/ }).click();
+	await expect(picker.getByRole('button', { name: 'Dehnen' })).toHaveAttribute('aria-pressed', 'true');
+	await picker.getByRole('button', { name: /^Hüftbeuger-Dehnung/ }).click();
+	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
+	await expect(block(page, 'Dehnen').locator('.ibtn')).toContainText('30 s');
+	await settled(page);
+
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert · gilt ab der nächsten Einheit')).toBeVisible();
+	const saved = db.templates.find((t) => t.id === id);
+	expect(saved).toMatchObject({ name: 'Oberkörper B', kind: 'kraft', format: 2, user: 'u1', archived: false });
+	expect(saved.blocks.map((b) => b.type)).toEqual(['cardio', 'sets', 'cardio', 'stretch']);
+	expect(saved.blocks[0]).toMatchObject({ id: 'warm', cardio: { role: 'warm', zone2: false, activity: 'rad', watts: 100 }, items: [{ seconds: 480 }] });
+	expect(saved.blocks[2]).toMatchObject({ id: 'cardio', cardio: { role: 'main', zone2: true, activity: 'laufband_gehen', speed_kmh: 5.5 }, items: [{ seconds: 1500 }] });
+	const kraft = saved.blocks[1].items;
+	expect(kraft.slice(0, 2).map((it) => [it.exercise, it.group, it.sets])).toEqual([['bp', 'A', 3], ['lz', 'A', 3]]);
+	const hy = kraft.find((it) => it.exercise === 'hy');
+	expect(kraft.at(-1)).toMatchObject({ exercise: 'rmb', sets: hy.sets, reps: hy.reps }); // Werte der vorigen Zeile
+	expect(kraft.at(-1).group).toBeUndefined();
+	expect(saved.blocks[3].items).toEqual([expect.objectContaining({ exercise: 'dh_hb', hold: 30, side: false, sets: 1 })]);
+	expect(await page.evaluate((i) => localStorage.getItem(`tl-routine-draft:${i}`), id)).toBeNull();
+	await expect(page.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
+
+	await page.goto('/plan');
+	await expect(page.locator('.rcard', { hasText: 'Oberkörper B' })).toBeVisible();
+});
+
+test('Übung im Sheet: Sätze, Wdh, Pause, Prüfung am Feld, Entfernen mit Rückgängig', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	await row(page, 'Beinpresse').click();
+	const s = sheet(page, 'Beinpresse');
+	await expect(s.getByText('direkt weiter zu Latzug, enger neutraler Griff – Pause nach dem Supersatz')).toBeVisible();
+	await s.getByRole('button', { name: 'Sätze: 1 mehr' }).click();
+	await s.getByLabel('von').fill('0');
+	await expect(s.getByText('1–99')).toBeVisible();
+	await s.getByLabel('von').fill('10');
+	await page.keyboard.press('Escape');
+	await expect(row(page, 'Beinpresse')).toContainText('3 × 10–15 · direkt weiter');
+	await settled(page);
+
+	await row(page, 'Latzug').click();
+	const l = sheet(page, 'Latzug, enger neutraler Griff');
+	await l.getByRole('button', { name: '120 s' }).click();
+	await l.getByRole('button', { name: 'Entfernen' }).click();
+	await expect(page.locator('.toast')).toContainText('Latzug, enger neutraler Griff entfernt');
+	await expect(row(page, 'Latzug')).toHaveCount(0);
+	await settled(page);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(row(page, 'Latzug')).toContainText('120 s Pause');
+
+	await page.getByLabel('Name der Routine').fill('');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Bitte die markierten Felder prüfen.')).toBeVisible();
+	await expect(page.getByLabel('Name der Routine')).toHaveAttribute('aria-invalid', 'true');
+	await page.getByLabel('Name der Routine').fill('Kraft A');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText(/^Gespeichert · gilt ab der nächsten Einheit/)).toBeVisible();
+	const items = db.templates.find((t) => t.id === 'own_gk').blocks.find((b) => b.type === 'sets').items;
+	expect(items.slice(0, 2)).toMatchObject([{ exercise: 'bp', sets: 3, reps: '10–15', group: 'A' }, { exercise: 'lz', rest: 120, group: 'A' }]);
+});
+
+test('Entwurf übersteht Neuladen; offline ist Speichern gesperrt, der Entwurf bleibt', async ({ page, context }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	await page.getByLabel('Name der Routine').fill('Kraft A neu');
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Kraft A neu');
+	await page.reload();
+	await expect(page.getByText(/^Nicht gespeicherte Änderungen von \d\d:\d\d$/)).toBeVisible();
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Krafttag');
+	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Kraft A neu');
+
+	await context.setOffline(true);
+	await expect(page.getByText('Offline – Entwurf bleibt auf diesem Gerät')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Speichern' })).toBeDisabled();
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Kraft A neu');
+	await context.setOffline(false);
+	await expect(page.getByRole('button', { name: 'Speichern' })).toBeEnabled();
+	await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
+	await expect(page).toHaveURL(/\/plan$/);
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.draft')).toHaveText('Entwurf');
+	await page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.rlink').click();
+	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
+	expect(db.templates.find((t) => t.id === 'own_gk').name).toBe('Kraft A neu');
+	expect(await page.evaluate(() => localStorage.getItem('tl-routine-draft:own_gk'))).toBeNull();
+});
+
+test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet den Editor', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan?v=gk');
+	await expect(page).toHaveURL(/\/plan\/routine\?id=own_gk$/);
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Krafttag');
+
+	await page.goto('/plan');
+	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
+	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
+	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
+	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
+	await expect(page.getByRole('button', { name: /^Mittwoch: Ruhetag/ })).toBeVisible();
+	await settled(page);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(false);
+	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 3, 5]);
+	await expect(page.locator('.rcard', { hasText: 'Mittwoch · Ausdauer' })).toBeVisible();
+});
+
+for (const width of [390, 360]) {
+	test(`Plan und Editor: Touch-Ziele ≥ 44 px, kein horizontaler Scroll bei ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page, { preset: presetRoutines() });
+		await login(page);
+		const check = async (scope) => {
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			const small = await page.evaluate((sel) =>
+				[...document.querySelectorAll(`${sel} button, ${sel} select, ${sel} input:not([type=checkbox]), ${sel} a, ${sel} label`)]
+					.filter((el) => el.offsetParent && !el.closest('.sr-live'))
+					.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; })
+					.filter((r) => r.w < 44 || r.h < 44), scope);
+			expect(small).toEqual([]);
+		};
+		await page.goto('/plan');
+		await page.locator('.rcard').first().waitFor();
+		await check('main');
+		await page.getByRole('button', { name: /^Montag:/ }).click();
+		await sheet(page, 'Montag').waitFor();
+		await check('[role=dialog]');
+		await page.keyboard.press('Escape');
+		await settled(page);
+
+		await page.goto('/plan/routine?id=own_gk');
+		await page.locator('.block').first().waitFor();
+		await check('main');
+		await block(page, 'Kraft').getByRole('button', { name: 'Übungen hinzufügen' }).click();
+		await sheet(page, 'Übungen hinzufügen').waitFor();
+		await check('[role=dialog]');
+		await page.keyboard.press('Escape');
+		await settled(page);
+		await row(page, 'Beinpresse').click();
+		await sheet(page, 'Beinpresse').waitFor();
+		await check('[role=dialog]');
+		await page.keyboard.press('Escape');
+		await settled(page);
+		await block(page, 'Aufwärmen').locator('.crow').click();
+		await sheet(page, 'Cardio').waitFor();
+		await check('[role=dialog]');
+	});
+}
+
+test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und löschen (mit Rückgängig)', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	await block(page, 'Kraft').getByRole('button', { name: 'Übungen hinzufügen' }).click();
+	const picker = sheet(page, 'Übungen hinzufügen');
+	await picker.getByLabel('Übung suchen').fill('Plank 2');
+	await picker.getByRole('button', { name: '„Plank 2“ als eigene Übung anlegen' }).click();
+	const form = sheet(page, 'Neue Übung');
+	await expect(form.getByLabel('Name')).toHaveValue('Plank 2');
+	await form.getByLabel('Name').fill('Dips am Barren');
+	await expect(form.getByText('Achtung Schulter: Diese Art Übung steht auf deiner Ausschlussliste.')).toBeVisible();
+	await form.getByLabel('Name').fill('Plank 2');
+	await expect(form.getByText(/Achtung Schulter/)).toHaveCount(0);
+	await form.getByRole('button', { name: 'Bauch' }).click();
+	await form.getByRole('radio', { name: /^Zeit/ }).click();
+	await form.getByRole('button', { name: 'Übung anlegen' }).click();
+	await expect(picker.getByRole('button', { name: '1 Übung hinzufügen' })).toBeVisible();
+	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
+	await expect(row(page, 'Plank 2')).toContainText('s halten');
+	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Plank 2', kind: 'kraft', tracking: 'time', muscles: ['bauch'], user: 'u1' })]);
+	await settled(page);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
+
+	await page.goto('/plan');
+	await page.getByRole('link', { name: 'Übungen verwalten' }).click();
+	await expect(page).toHaveURL(/\/plan\/uebungen$/);
+	const own = page.locator('.orow', { hasText: 'Plank 2' });
+	await expect(own).toContainText('Wird in Ganzkörper · Krafttag verwendet – bleibt dort, bis du sie tauschst.');
+	await own.getByRole('button', { name: 'Plank 2 bearbeiten' }).click();
+	const edit = sheet(page, 'Übung bearbeiten');
+	await edit.getByLabel('Hinweis (optional)').fill('Ellbogen unter den Schultern');
+	await edit.getByRole('button', { name: 'Speichern' }).click();
+	await expect(edit).toBeHidden();
+	expect(db.exercises[0].hint).toBe('Ellbogen unter den Schultern');
+
+	await own.getByRole('button', { name: 'Plank 2 löschen' }).click();
+	await expect(page.locator('.toast')).toContainText('Plank 2 gelöscht');
+	expect(db.exercises[0].archived).toBe(true);
+	await expect(page.locator('.orow', { hasText: 'Plank 2' })).toHaveCount(0);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => db.exercises[0].archived).toBe(false);
+	await expect(page.locator('.orow', { hasText: 'Plank 2' })).toBeVisible();
+
+	// Katalog: nur lesen, Suche und Hilfe
+	await page.getByLabel('Übung im Katalog suchen').fill('hüftbeuger');
+	await expect(page.locator('.crow')).toHaveCount(1);
+	await page.getByRole('button', { name: /Hilfe zu Hüftbeuger-Dehnung/ }).click();
+	await expect(page.getByRole('dialog', { name: /Hüftbeuger-Dehnung/ })).toBeVisible();
+});

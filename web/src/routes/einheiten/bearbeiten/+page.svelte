@@ -308,6 +308,7 @@
 		{recent}
 		kind="kraft"
 		exclude={form.exercises.map((x) => x.key)}
+		oncreated={async () => { catalog = await loadCatalog(); }}
 		onpick={(keys) => addExercises(keys)}
 		onclose={() => (picking = false)}
 	/>

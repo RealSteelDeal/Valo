@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // iPhone 12 (Viewport, Touch) – im vorinstallierten Chromium statt WebKit.
@@ -87,7 +87,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	let failWrites = false;
 	const db = await mockApi(page, { preset, failWrites: () => failWrites });
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '70');
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('[aria-label="Satz 1"]').click();
@@ -132,7 +132,7 @@ test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', as
 test('Übungsverlauf und Notiz in der Einheit', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.getByRole('button', { name: 'Verlauf und Notiz zu Beinpresse' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Beinpresse' });

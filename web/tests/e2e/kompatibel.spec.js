@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // Daten älterer App-Stände: laufende Einheit ohne Plan-Kopie, Outbox-Einträge ohne title/tplId.
@@ -54,7 +54,7 @@ test('Laufende Einheit im alten Format (Phase, ohne Plan) läuft weiter und spei
 test('Routine auf einem zweiten Gerät geändert: die laufende Einheit bleibt bei ihrer Kopie', async ({ page }) => {
 	const db = await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.sets .set')).toHaveCount(2);
 

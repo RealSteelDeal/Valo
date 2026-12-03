@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, saveSession, startRoutine } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -73,7 +73,7 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await expect(page.locator('.bar .hrv')).toHaveText('120');
 	await expect(page.locator('.bar .hrv')).toHaveAttribute('data-z', 'z2');
 	// Puls nicht von der Zeile abgeschnitten
@@ -107,7 +107,7 @@ test('Ohne gekoppelten Gurt: keine Pulsanzeige, keine Pulsfelder', async ({ page
 	await fakeBelt(page);
 	const db = await mockApi(page);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await expect(page.locator('.bar .ttl')).toBeVisible();
 	await expect(page.locator('.bar .hrv')).toHaveCount(0);
 	await endTraining(page);
@@ -120,7 +120,7 @@ test('Abmelden während einer Einheit beendet die Aufzeichnung und trennt den Gu
 	await fakeBelt(page, { paired: true });
 	await mockApi(page);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await expect.poll(() => page.evaluate(() => window.__tlCalls.map((c) => c[0]))).toContain('start');
 	await page.goto('/einstellungen'); // Einheit läuft weiter (Zustand in tl-live)
 	await page.evaluate(() => {

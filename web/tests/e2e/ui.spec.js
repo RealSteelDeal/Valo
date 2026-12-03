@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, startRoutine } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
@@ -9,7 +9,7 @@ const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3'
 async function startKraft(page) {
 	await mockApi(page);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await expect(page).toHaveURL(/\/einheit$/);
 }
 
@@ -230,7 +230,7 @@ test('Routine mit 3 Sätzen: die Einheit zeigt 3 Sätze', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Körperprofil' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Trainingsphase' })).toHaveCount(0); // Phasen gibt es nicht mehr, die Routine hat feste Sätze
 	await page.getByRole('link', { name: 'Start' }).click();
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.set')).toHaveCount(3);
 });
@@ -346,7 +346,7 @@ test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben war
 	add('bp', 2, 60, 15); add('bp', 1, 60, 15);
 	add('lz', 2, 35, 13); add('lz', 1, 35, 15);
 	await login(page);
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 
 	const bp = item(page, 'Beinpresse');

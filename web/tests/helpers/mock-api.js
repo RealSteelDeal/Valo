@@ -3,6 +3,7 @@ import { loadSeed, fakeApp, runMigration } from './seed.js';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id: 'u1', type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`;
+const pbNow = () => new Date().toISOString().replace('T', ' ');
 const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users' };
 
 // `db` aus einem früheren Aufruf übergeben, um ein zweites Gerät mit demselben Konto zu simulieren.
@@ -43,13 +44,21 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		if (rid && c !== 'users' && db[c]) {
 			const i = db[c].findIndex((x) => x.id === rid);
 			if (i < 0) return route.fulfill({ status: 404, json: { message: 'Not found' } });
+			if (req.method() === 'DELETE' && c === 'templates' && db[c][i].format === 2) return route.fulfill({ status: 403, json: { message: 'Forbidden' } });
 			if (req.method() === 'DELETE') {
 				if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
 				const [gone] = db[c].splice(i, 1);
 				if (c === 'sessions') for (const k of ['set_logs', 'cardio_logs']) db[k] = db[k].filter((x) => x.session !== gone.id);
 				return route.fulfill({ status: 204 });
 			}
-			if (req.method() === 'PATCH') Object.assign(db[c][i], JSON.parse(req.postData()));
+			// API-Regeln für Routinen nachgebaut: Format 2 nur mit `format: 2` ändern, nie löschen
+			if (c === 'templates' && db[c][i].format === 2) {
+				if (req.method() === 'PATCH' && JSON.parse(req.postData()).format !== 2) return route.fulfill({ status: 400, json: { message: 'Failed to update record.', data: {} } });
+			}
+			if (req.method() === 'PATCH') {
+				if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
+				Object.assign(db[c][i], JSON.parse(req.postData()), c === 'templates' ? { updated: pbNow() } : {});
+			}
 			return route.fulfill({ json: db[c][i] });
 		}
 		if (c === 'users') {
@@ -63,7 +72,11 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		}
 		if (req.method() === 'POST') {
 			if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
-			const d = { ...JSON.parse(req.postData()), id: `${c}_${db[c].length}`, created: new Date().toISOString() };
+			const body = JSON.parse(req.postData());
+			if ((c === 'templates' || c === 'exercises') && body.key && [...seed[c], ...db[c]].some((x) => x.key === body.key)) {
+				return route.fulfill({ status: 400, json: { message: 'Failed to create record.', data: { key: { code: 'validation_not_unique', message: 'Value must be unique.' } } } });
+			}
+			const d = { ...body, id: c in seed ? `${c}_own_${db[c].length}` : `${c}_${db[c].length}`, created: new Date().toISOString(), ...(c === 'templates' ? { updated: pbNow() } : {}) };
 			db[c].push(d);
 			return route.fulfill({ json: d });
 		}
@@ -99,6 +112,13 @@ export async function login(page) {
 	await page.fill('input[type=password]', 'x');
 	await page.click('button:has-text("Anmelden")');
 	await page.waitForSelector('text=Ganzkörper · Krafttag');
+	// Neues Konto: die Startseite legt die Standardroutinen an und lädt neu; erst danach starten.
+	await page.waitForLoadState('networkidle');
+}
+
+/** Routine auf der Startseite starten (Heute-Karte oder „Weitere Routinen“). */
+export async function startRoutine(page, name = 'Ganzkörper · Krafttag') {
+	await page.getByRole('button', { name: `${name} starten`, exact: true }).click();
 }
 
 /** Training über die Steuerung (Uhr) beenden und die Sicherheitsfrage bestätigen. */

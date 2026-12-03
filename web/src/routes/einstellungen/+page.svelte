@@ -3,7 +3,8 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { readNotify, saveNotify, sortPlan, nextFreeDay, WEEKDAYS, KINDS } from '$lib/notify';
+	import { readNotify, saveNotify } from '$lib/notify';
+	import { planSummary } from '$lib/schedule';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
@@ -14,8 +15,7 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
 	import { saveEntry } from '$lib/body';
-	import { cachedCatalog, loadCatalog } from '$lib/data';
-	import { refreshGoal } from '$lib/goal';
+	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording } from '$lib/hr';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
@@ -184,6 +184,7 @@
 	}
 
 	let catalog = $state(cachedCatalog());
+	const planText = $derived(planSummary(n.plan, routines(catalog.templates)));
 
 	function refreshStatus() {
 		support = pushSupport();
@@ -199,9 +200,8 @@
 	async function persist() {
 		saveState = 'speichert';
 		try {
-			const saved = await saveNotify($state.snapshot(n));
+			await saveNotify($state.snapshot(n));
 			saveState = 'gespeichert';
-			refreshGoal({ plan: saved.plan, templates: catalog.templates, exercises: catalog.exercises });
 			refreshPush();
 		} catch {
 			saveState = 'fehler';
@@ -211,27 +211,6 @@
 		clearTimeout(timer);
 		saveState = 'speichert';
 		timer = setTimeout(persist, 500);
-	}
-
-	function addDay() {
-		n.plan = sortPlan([...n.plan, { day: nextFreeDay(n.plan), time: '16:00', kind: 'kraft' }]);
-		changed();
-	}
-	function removeDay(i) {
-		n.plan = n.plan.filter((_, j) => j !== i);
-		changed();
-	}
-	// Eine Routine passt nach dem Wechsel der Art nicht mehr; dann gilt die erste Routine dieser Art.
-	function setKind(d, k) {
-		if (d.kind === k) return;
-		d.kind = k;
-		delete d.routine;
-		delete d.optional;
-		changed();
-	}
-	function resort() {
-		n.plan = sortPlan(n.plan);
-		changed();
 	}
 
 	async function run(fn, ok) {
@@ -273,7 +252,6 @@
 		loadCatalog().then((c) => (catalog = c)).catch(() => {});
 		return () => { un(); unProf(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
-	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Heart from '@lucide/svelte/icons/heart';
@@ -281,9 +259,7 @@
 	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import X from '@lucide/svelte/icons/x';
 	import LogOut from '@lucide/svelte/icons/log-out';
-	import Plus from '@lucide/svelte/icons/plus';
 </script>
 
 <main>
@@ -292,8 +268,8 @@
 	</header>
 
 	<section>
-		<h2 class="sec"><ListChecks aria-hidden="true" />Plan</h2>
-		<a class="btn planlink" href="/plan"><span><b>Übungen und Sätze anpassen</b><small>Übungen tauschen oder ergänzen, Sätze, Wiederholungen, Pausen, Phasen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+		<h2 class="sec"><CalendarDays aria-hidden="true" />Training</h2>
+		<a class="btn planlink" href="/plan"><span><b>Routinen & Wochenplan</b><small>{planText || 'Kein Trainingstag geplant'}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 	</section>
 
 	<section>
@@ -451,34 +427,11 @@
 				</label>
 			{/each}
 		</div>
-	</section>
-
-	<section>
-		<h2 class="sec"><CalendarDays aria-hidden="true" />Trainingsplan</h2>
-		<p class="mute intro">An diesen Tagen erinnert dich die App zur angegebenen Uhrzeit, falls noch keine Einheit erfasst ist. Die Krafttage bestimmen auch dein Wochen-Soll ab dieser Woche.</p>
-		<div class="card list">
-			{#each n.plan as d, i (i)}
-				<div class="plan-row">
-					<select aria-label="Wochentag {i + 1}" bind:value={d.day} onchange={resort}>
-						{#each [1, 2, 3, 4, 5, 6, 0] as w (w)}<option value={w}>{WEEKDAYS[w]}</option>{/each}
-					</select>
-					<input type="time" aria-label="Uhrzeit {i + 1}" bind:value={d.time} onchange={resort} required />
-					<button class="rm" aria-label="{WEEKDAYS[d.day]} entfernen" onclick={() => removeDay(i)}><X /></button>
-					<div class="kind" role="radiogroup" aria-label="Art {i + 1}">
-						{#each Object.entries(KINDS) as [k, l] (k)}
-							<button role="radio" aria-checked={d.kind === k} aria-pressed={d.kind === k} onclick={() => setKind(d, k)}>{l}</button>
-						{/each}
-					</div>
-				</div>
-			{:else}
-				<p class="mute empty">Keine Trainingstage geplant – keine Erinnerungen.</p>
-			{/each}
-			<button class="add" onclick={addDay} disabled={n.plan.length >= 7}><Plus aria-hidden="true" />Trainingstag hinzufügen</button>
-		</div>
 		<p class="save" class:err={saveState === 'fehler'} aria-live="polite">
 			<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''} ok={saveState === 'gespeichert'} />
 		</p>
 	</section>
+
 	<button class="logout" onclick={() => logout()} disabled={loggingOut}><LogOut aria-hidden="true" />Abmelden</button>
 </main>
 
@@ -509,9 +462,9 @@
 	section { margin-top: 24px; }
 	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
 	.sec :global(svg) { width: 15px; height: 15px; color: var(--acc); }
-	.planlink :global(.chev), .rm :global(svg) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.add, .logout { gap: 6px; }
-	.add :global(svg), .logout :global(svg) { width: 18px; height: 18px; }
+	.planlink :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.logout { gap: 6px; }
+	.logout :global(svg) { width: 18px; height: 18px; }
 	.device { display: grid; gap: 10px; }
 	.device p, .device ol { margin: 0; }
 	.device ol { padding-left: 22px; display: grid; gap: 4px; }
@@ -533,15 +486,6 @@
 	.toggle input:checked { background: var(--acc); }
 	.toggle input:checked::after { transform: translateX(20px); }
 	.intro { margin: 0 0 8px; }
-	.plan-row { display: grid; grid-template-columns: minmax(0, 1fr) 128px 44px; gap: 8px; padding: 12px 0; align-items: center; }
-	.kind { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
-	.kind button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
-	.kind button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
-	.plan-row + .plan-row { border-top: 1px solid var(--line); }
-	.plan-row select, .plan-row input { width: 100%; padding: 0 6px; }
-	.rm { width: 44px; padding: 0; background: transparent; color: var(--mute); }
-	.empty { margin: 12px 0; }
-	.add { width: 100%; margin: 8px 0 10px; background: transparent; border-style: dashed; }
 	.profile { display: grid; gap: 12px; }
 	.profile .field { display: grid; gap: 6px; font-size: 15px; }
 	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }

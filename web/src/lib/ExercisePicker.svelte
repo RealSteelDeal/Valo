@@ -4,6 +4,7 @@
 	// Suche über Name, Hinweis und Muskelgruppen; Filter nach Art und Muskelgruppe; Details im selben Sheet.
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
+	import ExerciseForm from './ExerciseForm.svelte';
 	import { pickerSections, KIND_FILTERS, trackingLabel, trackingOf, isOwn } from './exercises.js';
 	import { MUSCLE_GROUPS, muscleSummary } from './muscles.js';
 	import { holder } from './gesture.js';
@@ -11,6 +12,8 @@
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Pencil from '@lucide/svelte/icons/pencil';
 
 	let {
 		open = false,
@@ -24,11 +27,13 @@
 		lastText = null, // in der Einheit: Key → „60 kg × 12 · …“
 		superset = false, // Mehrfachauswahl: Schalter „als Supersatz“ anbieten
 		back = null, // { name, onclick }: „Zurück zu X“ (getauschte Übung)
+		oncreated = null, // eigene Übung angelegt/geändert: Aufrufer lädt den Katalog neu (Promise)
 		onpick,
 		onclose
 	} = $props();
 
 	const TITLES = { add: 'Übungen hinzufügen', replace: 'Übung tauschen', swap: 'Gerät besetzt?' };
+	let editing = $state(null); // { exercise, name, kind } – Formular für eine eigene Übung
 	const multi = $derived(mode === 'add');
 	let query = $state('');
 	let kind = $state('');
@@ -61,19 +66,37 @@
 		const i = selected.indexOf(e.key);
 		selected = i >= 0 ? selected.filter((k) => k !== e.key) : [...selected, e.key];
 	}
+	function newExercise() {
+		editing = { exercise: null, name: query.trim(), kind: kind || startKind || 'kraft' };
+	}
+	async function saved(rec) {
+		const isNew = !editing?.exercise;
+		await oncreated?.(rec);
+		editing = null;
+		detail = null;
+		if (!isNew) return;
+		if (multi) selected = [...selected.filter((k) => k !== rec.key), rec.key];
+		else onpick?.([rec.key], {});
+	}
 	function confirm() {
 		if (selected.length) onpick?.([...selected], { superset: superset && asSuperset && selected.length > 1 });
 	}
 </script>
 
-<BottomSheet {open} onclose={() => onclose?.()} title={TITLES[view?.mode] || TITLES.add} class="pickersheet">
+<BottomSheet {open} onclose={() => onclose?.()} title={editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : TITLES[view?.mode] || TITLES.add} class="pickersheet">
 	{#if view}
-		{#if detail}
+		{#if editing}
+			<div class="detail">
+				<button class="backrow" onclick={() => (editing = null)}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
+				<ExerciseForm exercise={editing.exercise} name={editing.name} kind={editing.kind} onsaved={saved} />
+			</div>
+		{:else if detail}
 			{#key detail.key}
 				<div class="detail">
 					<button class="backrow" onclick={() => (detail = null)}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
 					<h3 class="dname">{detail.name}</h3>
 					<ExerciseInfo ex={detail} />
+					{#if oncreated && isOwn(detail, uid)}<button class="edit" onclick={() => (editing = { exercise: detail })}><Pencil aria-hidden="true" />Bearbeiten</button>{/if}
 					<button class="primary take" onclick={() => { choose(detail); detail = null; }}>
 						{multi ? (selected.includes(detail.key) ? 'Auswahl aufheben' : 'Auswählen') : 'Diese Übung nehmen'}
 					</button>
@@ -118,11 +141,13 @@
 				</section>
 			{:else}
 				<p class="none">{query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'}</p>
+				{#if oncreated && query.trim()}<button class="create first" onclick={newExercise}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>{/if}
 			{/each}
+			{#if oncreated}<button class="create" onclick={newExercise}><Plus aria-hidden="true" />Eigene Übung anlegen</button>{/if}
 			{#if multi}
 				<div class="pbar">
 					{#if superset && selected.length > 1}
-						<label class="ss"><input type="checkbox" role="switch" bind:checked={asSuperset} />als Supersatz</label>
+						<label class="ss"><span>als Supersatz</span><input type="checkbox" role="switch" class="switch" bind:checked={asSuperset} /></label>
 					{/if}
 					<button class="primary" disabled={!selected.length} onclick={confirm}>
 						{selected.length ? `${selected.length} ${selected.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Übungen auswählen'}
@@ -164,15 +189,18 @@
 	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }
 	.none { margin: 16px 0; color: var(--mute); }
-	.pbar { position: sticky; bottom: 0; z-index: 1; display: grid; gap: 6px; margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 6px; margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
 	.pbar button { min-height: 52px; font-size: 17px; }
-	.ss { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
-	.ss input { width: 22px; height: 22px; min-height: 0; accent-color: var(--acc); }
+	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }
 	.detail { display: grid; gap: 10px; animation: page-in 200ms var(--ease-out); }
 	.dname { margin: 0; font-size: 20px; }
 	.backrow { justify-content: flex-start; gap: 6px; width: fit-content; background: transparent; border: 0; padding: 0 8px 0 0; color: var(--sup); }
 	.backrow :global(svg) { width: 20px; height: 20px; }
 	.take { min-height: 52px; font-size: 17px; margin-top: 6px; }
+	.edit { gap: 8px; min-height: 48px; }
+	.edit :global(svg), .create :global(svg) { width: 18px; height: 18px; }
+	.create { gap: 8px; min-height: 52px; margin-top: 8px; border-style: dashed; background: transparent; text-align: left; }
+	.create.first { border-style: solid; color: var(--acc); }
 	@keyframes page-in { from { transform: translateX(24px); opacity: 0; } }
 	@keyframes fade-in { from { opacity: 0; } }
 	@media (prefers-reduced-motion: reduce) {

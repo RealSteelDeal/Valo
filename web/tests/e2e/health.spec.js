@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, saveSession, startRoutine } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -32,7 +32,7 @@ test('Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird einget
 	await expect(page.getByRole('button', { name: 'Gewicht übernehmen' })).toHaveCount(0);
 
 	await page.goto('/');
-	await page.locator('.tpl').first().locator('button.primary').click();
+	await startRoutine(page);
 	await endTraining(page);
 	await saveSession(page);
 	await expect.poll(() => page.evaluate(() => window.__tlWorkouts.length)).toBe(1);

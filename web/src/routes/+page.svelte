@@ -2,7 +2,8 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { loadCatalog, cachedCatalog, loadLastValues, resolveTemplate, planTemplates } from '$lib/data';
+	import { loadCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
+	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush } from '$lib/outbox';
 	import { claimDevice } from '$lib/account';
 	import { live, startSession } from '$lib/live.svelte.js';
@@ -74,7 +75,7 @@
 	const week = $derived(weeks.at(-1));
 	const streak = $derived(weekStreak(weeks));
 	const plan = $derived(readNotify(user?.notify).plan);
-	const shown = $derived(planTemplates(catalog.templates));
+	const shown = $derived(routines(catalog.templates));
 	// Phase nur noch für Vorlagen im Format 1 (Konto ohne eigene Routinen).
 	const phaseKey = $derived(user ? phaseAt(cachedPhaseLog(), today) : 'a');
 	const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -96,7 +97,10 @@
 			};
 		});
 	});
-	const todayRoutine = $derived(routineFor(planForDay(plan, today), shown));
+	const todayEntry = $derived(planForDay(plan, today));
+	const todayRoutine = $derived(routineFor(todayEntry, shown));
+	const others = $derived(shown.filter((t) => t.id !== todayRoutine?.id));
+	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
 	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
 
@@ -110,6 +114,10 @@
 	async function load() {
 		if (!pb.authStore.isValid) return;
 		catalog = await loadCatalog();
+		adoptStandardPlan().then((res) => {
+			if (res.catalog) catalog = res.catalog;
+			if (res.created) adopted = true;
+		});
 		loadLastValues();
 		try {
 			recent = (await pb.collection('sessions').getList(1, 3, { sort: '-started' })).items;
@@ -249,29 +257,43 @@
 		</section>
 
 		<section>
-			<h2 class="sec">Training starten</h2>
-			{#if !catalog.templates.length}
-				<p class="mute">Vorlagen werden geladen …</p>
-			{/if}
-			{#each shown as t (t.id)}
-				{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
-				<Card.Root class="tpl mt-3 gap-3 py-4 {todayRoutine?.id === t.id ? 'planned ring-2 ring-primary' : ''}">
+			{#if todayRoutine}
+				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
+				<h2 class="sec">Heute</h2>
+				<Card.Root class="tpl today-card planned ring-2 ring-primary gap-3 py-4">
 					<Card.Content class="grid gap-3 px-4">
 						<div class="tpl-head">
-							<KindIcon kind={t.kind} />
+							<KindIcon kind={todayRoutine.kind} />
 							<div class="grid gap-1">
-								<h3>{t.name}</h3>
-								<span class="meta"><Clock class="size-3.5" />{r.totalMin} min{#if todayRoutine?.id === t.id}<Badge class="badge ml-1 h-5 px-2 text-[11px] uppercase tracking-wide">Heute geplant</Badge>{/if}</span>
+								<h3>Heute: {todayRoutine.name} · {todayEntry.time}</h3>
+								<span class="meta"><Clock class="size-3.5" />ca. {r.totalMin} min<Badge class="badge ml-1 h-5 px-2 text-[11px] uppercase tracking-wide">Heute geplant</Badge></span>
 							</div>
 						</div>
 						<ol class="flow">{#each r.blocks as b (b.id)}<li>{b.name}</li>{/each}</ol>
-						<Button size="lg" class="primary h-13 w-full text-[17px]" disabled={!!live.s} onclick={() => start(t)}>
+						<Button size="lg" class="primary h-14 w-full text-[17px]" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
 							{#if !live.s}<Play class="size-5" />{/if}{live.s ? 'Andere Einheit läuft' : 'Starten'}
 						</Button>
 					</Card.Content>
 				</Card.Root>
-			{/each}
-			<Button href="/plan" variant="outline" class="adjust mt-3 w-full"><SlidersHorizontal />Plan anpassen</Button>
+			{/if}
+			<h2 class="sec" class:gap={!!todayRoutine}>{todayRoutine ? 'Weitere Routinen' : 'Training starten'}</h2>
+			{#if !catalog.templates.length}
+				<p class="mute">Routinen werden geladen …</p>
+			{/if}
+			{#if others.length}
+				<ul class="tpls card">
+					{#each others as t (t.id)}
+						{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
+						<li class="tpl">
+							<KindIcon kind={t.kind} size="sm" />
+							<span class="ttx"><b>{t.name}</b><small>ca. {r.totalMin} min · {r.blocks.length} {r.blocks.length === 1 ? 'Block' : 'Blöcke'}</small></span>
+							<button class="go" disabled={!!live.s} aria-label="{t.name} starten" onclick={() => start(t)}><Play aria-hidden="true" />Starten</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if adopted}<p class="mute adopted" role="status"><OkText text="Standardplan übernommen – anpassbar unter Routinen & Wochenplan" ok /></p>{/if}
+			<Button href="/plan" variant="outline" class="adjust mt-3 w-full"><SlidersHorizontal />Routinen & Wochenplan</Button>
 		</section>
 
 		<section>
@@ -330,7 +352,17 @@
 	section { margin-top: 26px; }
 	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
-	.tpl h3 { margin: 0; font: 700 24px/1.05 var(--disp); }
+	.sec.gap { margin-top: 22px; }
+	.tpls { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+	.tpls li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 10px 8px 12px; }
+	.tpls li + li { border-top: 1px solid var(--line); }
+	.ttx { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
+	.ttx b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+	.ttx small { font-size: 13px; color: var(--mute); }
+	.go { flex: none; gap: 6px; padding: 0 14px; min-height: 44px; }
+	.go :global(svg) { width: 16px; height: 16px; }
+	.adopted { margin: 10px 2px 0; }
+	:global(.tpl) h3 { margin: 0; font: 700 24px/1.05 var(--disp); }
 	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
 	.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 	.flow li { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--mute); }
