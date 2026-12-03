@@ -6,9 +6,11 @@
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice } from '$lib/account';
+	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
 	import '$lib/profile';
 	import '$lib/body';
 	import '$lib/exNotes';
+	import '$lib/plates';
 	import { refreshPush, releaseDevice } from '$lib/push';
 	import { pb } from '$lib/pb';
 	import { page } from '$app/state';

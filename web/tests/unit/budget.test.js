@@ -115,6 +115,15 @@ test('Supersatz wird gemeinsam gekürzt, Pausen bleiben, je Übung höchstens ei
 	assert.equal(blocks[0].items[0].sets, 3, 'Eingabe bleibt unverändert');
 });
 
+test('Nichts Kürzbares: keine Änderungen, aber passt nicht (das Sheet startet dann ungekürzt)', () => {
+	// Aufwärmen schon auf 5 min, Hauptteil ohne Zone 2 wird nie gekürzt, nichts weglassbar
+	const blocks = [cardio('warm', 'warm', false, 5), cardio('m', 'main', false, 40)];
+	const r = cutPlan(blocks, 30);
+	assert.deepEqual(r.changes, []);
+	assert.equal(r.fits, false);
+	assert.equal(r.after, 2700);
+});
+
 test('Budget ≥ Plan: keine Änderungen, passt; gleiches Ergebnis bei gleichem Aufruf', () => {
 	const r = cutPlan(kraft(), 90);
 	assert.deepEqual(r.changes, []);

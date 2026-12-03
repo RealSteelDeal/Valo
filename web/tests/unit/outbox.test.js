@@ -131,3 +131,40 @@ test('newClientId: Startzeit als Ziffern plus Zufall', async () => {
 	assert.match(a, /^20261127180509-[0-9a-z]{1,4}$/);
 	assert.notEqual(a, newClientId('2026-11-27T18:05:09.123Z'));
 });
+
+test('Während eines Uploads gespeicherte Einheit geht nicht verloren', async () => {
+	// Erster Upload hängt am Anlegen der Einheit; währenddessen kommt eine zweite dazu (Einheit gespeichert, nachgetragen).
+	let release;
+	const gate = new Promise((r) => (release = r));
+	const create = pb.collection;
+	pb.collection = (name) => {
+		const c = create(name);
+		return { ...c, create: async (d) => { if (name === 'sessions' && d.client_id === 'w1') await gate; return c.create(d); } };
+	};
+	enqueue(entry('w1'));
+	const running = flush();
+	await Promise.resolve();
+	enqueue(entry('w2'));
+	release();
+	await running;
+	assert.deepEqual(db.sessions.map((s) => s.client_id), ['w1', 'w2']);
+	assert.equal(db.set_logs.length, 6);
+	assert.equal(readOutbox().length, 0);
+});
+
+test('Während des Uploads geleerte Outbox (Kontowechsel) wird nicht wiederhergestellt', async () => {
+	let release;
+	const gate = new Promise((r) => (release = r));
+	const create = pb.collection;
+	pb.collection = (name) => {
+		const c = create(name);
+		return { ...c, create: async (d) => { if (name === 'sessions') await gate; return c.create(d); } };
+	};
+	enqueue(entry('k1'));
+	const running = flush();
+	await Promise.resolve();
+	localStorage.removeItem('tl-outbox');
+	release();
+	await running;
+	assert.equal(localStorage.getItem('tl-outbox'), null);
+});

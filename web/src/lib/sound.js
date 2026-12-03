@@ -30,6 +30,13 @@ export const TONES = {
 /** Vorwarnung fällig: nur bei Pausen/Timern ab 10 s und mit einem Rest in (2 s, 3 s]. */
 export const warnDue = (leftSec, totalSec) => totalSec >= 10 && leftSec > 2 && leftSec <= 3;
 
+/**
+ * Ende gerade erst erreicht (weniger als 2 s her)? Das Intervall der Seite tickt alle 500 ms; ein älteres Ende
+ * ist abgelaufen, während JS ausgesetzt war (Bildschirmsperre, Hintergrund, Neuladen) – dafür kam die Mitteilung,
+ * ein Ton oder eine Vibration beim Zurückkommen wäre ein Signal ohne Bezug.
+ */
+export const endFresh = (lateSec) => lateSec >= 0 && lateSec < 2;
+
 let ctx = null;
 function context() {
 	if (ctx) return ctx;
@@ -60,7 +67,12 @@ export function unlockAudio() {
 function play(tones) {
 	const c = context();
 	if (!c) return;
-	if (c.state === 'suspended') c.resume?.()?.catch?.(() => {});
+	// Ohne Berührung bleibt der Kontext angehalten (iOS, Autoplay-Sperre) und seine Uhr steht: geplante Töne
+	// kämen erst beim nächsten Tipp, verspätet. Dann lieber still (die Haptik meldet sich trotzdem).
+	if (c.state !== 'running') {
+		if (c.state === 'suspended') c.resume?.()?.catch?.(() => {});
+		return;
+	}
 	const t0 = c.currentTime;
 	for (const t of tones) {
 		const start = t0 + t.at / 1000;

@@ -86,6 +86,24 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 	await expect(item(page, 'Beinpresse').locator('.platebtn')).toHaveCount(0);
 });
 
+test('Scheiben am Konto: der App-Start gleicht ab, ohne Einheit oder Einstellungen zu öffnen', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	const local = () => page.evaluate(() => JSON.parse(localStorage.getItem('tl-plates')));
+	// Anderes Gerät hat geändert, der Cache hier ist sauber, aber alt
+	db.user.plates = { avail: [20, 10], ex: { bp: { base: 0, sides: 2 } } };
+	await page.evaluate(() => localStorage.setItem('tl-plates', JSON.stringify({ value: { avail: [25], ex: {} }, dirty: false })));
+	await page.reload();
+	await expect.poll(async () => (await local()).value).toEqual({ avail: [20, 10], ex: { bp: { base: 0, sides: 2 } } });
+
+	// Offline in der Einheit eingerichtet, App beendet, später mit Netz auf der Startseite
+	await page.evaluate(() => localStorage.setItem('tl-plates', JSON.stringify({ value: { avail: [20, 10], ex: { bp: { base: 0, sides: 2 }, lz: { base: 20, sides: 2 } } }, dirty: true })));
+	await page.reload();
+	await expect.poll(() => db.user.plates.ex.lz).toEqual({ base: 20, sides: 2 });
+	await expect.poll(async () => (await local()).dirty).toBe(false);
+	expect(new URL(page.url()).pathname).toBe('/');
+});
+
 test('Scheiben: die letzte verfügbare Scheibe bleibt ausgewählt', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.plates = { avail: [20], ex: {} };

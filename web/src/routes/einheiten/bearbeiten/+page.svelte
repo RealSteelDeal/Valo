@@ -187,9 +187,13 @@
 
 	/** Nachgetragene Einheit wie eine gespeicherte über die Outbox (offline zuerst). */
 	function saveNew() {
+		// Doppeltipp: Bis goto() die Seite ersetzt, bleibt der Knopf bedienbar. Ein zweiter Eintrag hätte eine
+		// neue client_id und ergäbe eine zweite Einheit und ein zweites Health-Workout.
+		if (saving || leaving) return;
 		tried = true;
 		msg = '';
 		if (!valid) { msg = 'Bitte die markierten Felder prüfen.'; return; }
+		saving = true;
 		const f = $state.snapshot(form);
 		const started = fromLocalInput(f.started);
 		const entry = buildBackfillEntry(f, { routine: newRoutine, plan: newPlan, clientId: newClientId(started) });

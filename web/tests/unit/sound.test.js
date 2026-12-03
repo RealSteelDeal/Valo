@@ -1,7 +1,7 @@
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { soundEnabled, warnEnabled, setSound, setWarn, beep, warnDue, unlockAudio, TONES } from '../../src/lib/sound.js';
+import { soundEnabled, warnEnabled, setSound, setWarn, beep, warnDue, endFresh, unlockAudio, TONES } from '../../src/lib/sound.js';
 
 beforeEach(() => {
 	localStorage.clear();
@@ -41,6 +41,15 @@ test('Vorwarnung fällig: Rest in (2 s, 3 s], nur ab 10 s Gesamtdauer', () => {
 	assert.equal(warnDue(3, 9), false);
 });
 
+test('Ende nur frisch: höchstens knapp 2 s her, nicht nach Sperre oder Neuladen', () => {
+	assert.equal(endFresh(0), true);
+	assert.equal(endFresh(0.6), true);
+	assert.equal(endFresh(1.9), true);
+	assert.equal(endFresh(2), false);
+	assert.equal(endFresh(240), false);
+	assert.equal(endFresh(-1), false);
+});
+
 test('Ohne AudioContext: unlockAudio und beep werfen nicht', () => {
 	delete globalThis.AudioContext;
 	assert.doesNotThrow(() => unlockAudio());
@@ -50,9 +59,10 @@ test('Ohne AudioContext: unlockAudio und beep werfen nicht', () => {
 test('Töne laut TONES: Anzahl, Frequenzen und Start-Offsets; stiller Puffer beim Entsperren', () => {
 	const oscs = [];
 	let buffers = 0;
+	let inst = null;
 	const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
 	globalThis.AudioContext = class {
-		constructor() { this.state = 'suspended'; this.currentTime = 10; this.destination = {}; }
+		constructor() { this.state = 'suspended'; this.currentTime = 10; this.destination = {}; inst = this; }
 		resume() { this.state = 'running'; return Promise.resolve(); }
 		createBuffer() { buffers++; return {}; }
 		createBufferSource() { return { connect() {}, start() {} }; }
@@ -73,5 +83,22 @@ test('Töne laut TONES: Anzahl, Frequenzen und Start-Offsets; stiller Puffer bei
 	beep('warn');
 	assert.deepEqual(oscs.map((o) => o.frequency.value), [660]);
 	assert.ok(oscs[0].end > oscs[0].at + 0.1);
+
+	// Angehalten und ohne Berührung nicht fortsetzbar (iOS nach Sperre/Neuladen): nichts einplanen, sonst
+	// stünden die Töne in der Warteschlange und kämen erst beim nächsten Tipp.
+	oscs.length = 0;
+	let resumes = 0;
+	inst.state = 'suspended';
+	inst.resume = () => { resumes++; return Promise.reject(new Error('keine Geste')); };
+	beep('end');
+	beep('warn');
+	assert.equal(oscs.length, 0);
+	assert.equal(resumes, 2);
+	inst.state = 'interrupted'; // Safari bei Anruf oder Siri
+	beep('end');
+	assert.equal(oscs.length, 0);
+	inst.state = 'running';
+	beep('end');
+	assert.equal(oscs.length, 2);
 	delete globalThis.AudioContext;
 });

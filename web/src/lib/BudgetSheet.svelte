@@ -41,6 +41,9 @@
 	const minutes = $derived(choice === 'own' ? ownMin : choice);
 	const cut = $derived(plan ? cutPlan(plan.blocks, minutes) : null);
 	const after = $derived(cut ? Math.round(cut.after / 60) : 0);
+	// Nichts zu kürzen heißt nicht „passt“: Ohne Kürzbares (z. B. nur Cardio ohne Zone 2) bleibt die Dauer über
+	// dem Budget. Gestartet wird dann ungekürzt, sonst stünde „Gekürzt auf …“ an einer unveränderten Einheit.
+	const unchanged = $derived(!!cut && !cut.changes.length);
 </script>
 
 <BottomSheet {open} {onclose} title="Wenig Zeit?" class="budgetsheet">
@@ -56,8 +59,10 @@
 			<NumStepper bind:value={own} step={5} min={OWN_MIN} max={OWN_MAX} decimal={false} label="Eigene Zeit (min)" name="Eigene Zeit in Minuten" />
 		{/if}
 		<div class="preview" role="status">
-			{#if !cut.changes.length}
+			{#if unchanged && cut.fits}
 				<p>Passt ohne Kürzen (ca. {planned} min).</p>
+			{:else if unchanged}
+				<p class="limit">Kürzer als ca. {after} min geht es mit dieser Routine nicht.</p>
 			{:else}
 				{#if !cut.fits}<p class="limit">Kürzer als ca. {after} min geht es mit dieser Routine nicht.</p>{/if}
 				<ul>
@@ -69,8 +74,8 @@
 				<p class="foot">Gekürzt ca. {after} min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
 			{/if}
 		</div>
-		{#if !cut.changes.length}
-			<button class="primary go" onclick={() => onstart?.(null)}>Starten</button>
+		{#if unchanged}
+			<button class="primary go" onclick={() => onstart?.(null)}>{cut.fits ? 'Starten' : `Mit ca. ${after} min starten`}</button>
 		{:else}
 			<button class="primary go" onclick={() => onstart?.(minutes)}>{cut.fits ? `Gekürzt starten · ca. ${after} min` : `Mit ca. ${after} min starten`}</button>
 		{/if}

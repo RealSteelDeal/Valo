@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+import { loadSeed } from '../helpers/seed.js';
 
 // Paket „Im Studio“: Ton, Rückstufung, Bestwert live, RIR, Aufwärm- und Drop-Sätze, Scheiben, Zeitbudget.
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -65,6 +66,28 @@ test('Vorwarnung 3 s vorher nur mit Schalter, Ton aus = still', async ({ page })
 	await page.waitForTimeout(600);
 	expect(await sounds(page)).toEqual([]);
 	expect(await haptics(page)).toContain('success');
+});
+
+test('Kein nachträglicher Ton: Pause und Timer, die während Sperre oder vor dem Neuladen abliefen, enden still', async ({ page }) => {
+	await hooks(page);
+	await mockApi(page);
+	await login(page);
+	await startAt(page);
+	const warm = await page.evaluate(() => {
+		const s = JSON.parse(localStorage.getItem('tl-live'));
+		const now = Date.now();
+		const id = s.plan.blocks.find((b) => b.type === 'cardio').items[0].id;
+		s.rest = { until: now - 240000, total: 90 }; // Pause vor 4 min zu Ende, die Mitteilung kam schon
+		s.timers = { ...s.timers, [id]: { left: 600, since: now - 900000 } }; // Timer vor 5 min abgelaufen
+		localStorage.setItem('tl-live', JSON.stringify(s));
+		return id;
+	});
+	await page.reload();
+	const live = () => page.evaluate((id) => { const s = JSON.parse(localStorage.getItem('tl-live')); return { rest: s.rest, since: s.timers[id].since, left: s.timers[id].left }; }, warm);
+	await expect.poll(live).toEqual({ rest: null, since: null, left: 0 });
+	await page.waitForTimeout(1200);
+	expect(await sounds(page)).toEqual([]);
+	expect(await haptics(page)).not.toContain('success');
 });
 
 test('Rückstufung: zweimal in Folge meist unter der Untergrenze → leichter; Übernehmen setzt kg und Wdh', async ({ page }) => {
@@ -216,6 +239,47 @@ test('Aufwärm- und Drop-Sätze: Vorschlag, ohne Pause, Reihenfolge und Zählung
 	await expect(item(page, 'Beinpresse').locator('.last')).toContainText('60 kg × 15 · 60 kg × 15 · 60 kg × 15 · + Drop 47,5 × 15');
 });
 
+test('Tauschen nach dem Aufwärmen: Aufwärmsätze bleiben bei der Übung, an der sie gemacht wurden', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await startAt(page);
+	const bp = item(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await bp.getByRole('button', { name: 'Aufwärmsätze' }).click();
+	await bp.locator('.warm button.wset').nth(0).click(); // Aufw. 1 erfasst, dann ist das Gerät besetzt
+
+	const swapTo = async (from, name) => {
+		await item(page, from).getByRole('button', { name: new RegExp(`Alternative für ${from}`) }).click();
+		const sheet = page.getByRole('dialog', { name: 'Gerät besetzt?' });
+		if (name.startsWith('Zurück')) await sheet.getByRole('button', { name: new RegExp(name) }).click();
+		else await sheet.locator('button.pick', { hasText: name }).first().click();
+		await expect(sheet).toHaveCount(0);
+		await page.waitForFunction(() => !document.body.style.overflow);
+	};
+	await swapTo('Beinpresse', 'Unterarmstütz');
+	const plk = item(page, 'Unterarmstütz');
+	await expect(plk.locator('.swapped')).toHaveText(/statt Beinpresse/);
+	await expect(plk.locator('.warm')).toHaveCount(0); // Zeit-Übung: keine Aufwärmsätze der Beinpresse
+	await expect(plk.getByRole('button', { name: 'Aufwärmsätze' })).toHaveCount(0);
+
+	await swapTo('Unterarmstütz', 'Zurück zu Beinpresse');
+	await expect(bp.locator('.warm button.wset')).toHaveCount(2);
+	await expect(bp.locator('.warm button.wset[aria-pressed="true"]')).toHaveCount(1);
+
+	await swapTo('Beinpresse', 'Beinstrecker');
+	const bs = item(page, 'Beinstrecker');
+	await expect(bs.locator('.warm')).toHaveCount(0);
+	await page.fill('[aria-label="Gewicht Beinstrecker an der Maschine"]', '30');
+	await bs.locator('[aria-label="Satz 1"]').click();
+
+	await endTraining(page);
+	await saveSession(page);
+	await expect.poll(() => db.set_logs.length).toBe(2);
+	const exId = (key) => loadSeed().exercises.find((e) => e.key === key).id;
+	expect(db.set_logs.find((x) => x.type === 'warmup')).toMatchObject({ exercise: exId('bp'), set_no: 1, kg: 30, reps: 10 });
+	expect(db.set_logs.find((x) => x.type === '')).toMatchObject({ exercise: exId('bst'), set_no: 1, kg: 30 });
+});
+
 test('Kein Aufwärm-Vorschlag bei Gegengewicht, Eigengewicht und Zeit', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
@@ -335,6 +399,33 @@ test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, i
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Doch machen' })).toBeVisible();
+});
+
+test('Wenig Zeit? Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt“ und startet ungekürzt', async ({ page }) => {
+	const p = presetRoutines();
+	// Ausdauertag mit Aufwärmen 5 min (schon an der Untergrenze) und 40 min Cardio ohne Zone 2: nichts lässt sich kürzen
+	const mi = p.templates.find((t) => t.id === 'own_mi');
+	mi.blocks = mi.blocks.filter((b) => b.id !== 'prep').map((b) => b.id === 'warm'
+		? { ...b, optional: false, minutes: 5, items: [{ ...b.items[0], seconds: 300 }] }
+		: { ...b, minutes: 40, cardio: { ...b.cardio, zone2: false }, items: [{ ...b.items[0], seconds: 2400 }] });
+	await mockApi(page, { preset: p });
+	await login(page);
+	await page.getByRole('button', { name: 'Wenig Zeit für Mittwoch · Ausdauer?' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	await expect(sheet).toContainText('geplant ca. 45 min');
+	await sheet.getByRole('radio', { name: '30 min' }).click();
+	const preview = sheet.getByRole('status');
+	await expect(preview).toHaveText('Kürzer als ca. 45 min geht es mit dieser Routine nicht.');
+	await expect(sheet.getByRole('button', { name: 'Starten', exact: true })).toHaveCount(0);
+	await sheet.getByRole('radio', { name: '60 min' }).click();
+	await expect(preview).toHaveText('Passt ohne Kürzen (ca. 45 min).');
+	await expect(sheet.getByRole('button', { name: 'Starten', exact: true })).toBeVisible();
+	await sheet.getByRole('radio', { name: '30 min' }).click();
+	await sheet.getByRole('button', { name: 'Mit ca. 45 min starten' }).click();
+	await expect(page).toHaveURL(/\/einheit$/);
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.budget)).toBeFalsy();
+	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await expect(page.getByRole('dialog', { name: 'Übersicht' })).not.toContainText('Gekürzt');
 });
 
 test('Übungsverlauf zeigt Reserve, Versagen, Drops und Aufwärmsätze; Zusammenfassung ohne Budget ohne Hinweis', async ({ page }) => {

@@ -43,7 +43,7 @@
 	.rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; }
 	.rt { font-size: 14px; font-weight: 600; color: var(--ink); min-width: 0; }
 	.fail { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; background: var(--card); }
-	.fail[aria-pressed='true'] { background: var(--destructive); border-color: var(--destructive); color: var(--primary-foreground); }
+	.fail[aria-pressed='true'] { background: var(--destructive); border-color: var(--destructive); color: var(--on-color); }
 	.rgrid { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 6px; }
 	.rgrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); font-variant-numeric: tabular-nums; background: var(--card); }
 	.rgrid button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }

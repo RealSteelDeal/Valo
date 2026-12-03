@@ -21,7 +21,7 @@
 	import { haptic } from '$lib/haptic';
 	import { findRecords, liveRecord, recordSetIndex } from '$lib/records';
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
-	import { beep, warnDue, unlockAudio } from '$lib/sound';
+	import { beep, warnDue, endFresh, unlockAudio } from '$lib/sound';
 	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, DEFAULT_SETUP } from '$lib/plates';
 	import RirPicker from '$lib/RirPicker.svelte';
 	import WarmupRow from '$lib/WarmupRow.svelte';
@@ -520,7 +520,7 @@
 		const { it, i, kind } = editSet;
 		const rec = setFrom(it, { ...editSet, addKg: true });
 		if (!rec) { editSet.err = implausible(it); return; }
-		if (kind === 'warm') Object.assign(s.warm[it.id][i], { kg: rec.kg, reps: rec.reps });
+		if (kind === 'warm') Object.assign(s.warm[warmId(it)][i], { kg: rec.kg, reps: rec.reps });
 		else {
 			// an Ort und Stelle ändern: Drop-Sätze des Satzes bleiben erhalten
 			const effort = it.tracking === 'time' ? { rpe: 0, failure: false } : { rpe: editSet.rpe, failure: editSet.failure };
@@ -531,7 +531,7 @@
 	}
 	function deleteEdit() {
 		const { it, i, kind } = editSet;
-		(kind === 'warm' ? s.warm[it.id] : s.sets[it.id]).splice(i, 1);
+		(kind === 'warm' ? s.warm[warmId(it)] : s.sets[it.id]).splice(i, 1);
 		persist();
 		editSet = null;
 	}
@@ -564,17 +564,20 @@
 	}
 
 	// Aufwärmsätze (nur Gewicht × Wdh, ab 20 kg): Vorschläge anlegen, antippen erfasst. Keine Pause, kein RIR.
-	const warmOf = (it) => s.warm?.[it.id] || [];
+	// Aufwärmsätze gehören zur Übung, an der sie gemacht wurden: nach dem Tauschen eigene Liste je Item und Übung
+	// (`<itemId>|<key>`), zurückgetauscht ist die alte wieder da; gespeichert wird jede unter ihrer Übung.
+	const warmId = (it) => (it.swappedFrom ? `${it.id}|${it.key}` : it.id);
+	const warmOf = (it) => s.warm?.[warmId(it)] || [];
 	const setupOf = (key) => plateSetup(key, plateCfg);
 	const snapFor = (key) => { const setup = setupOf(key); return setup ? (kg) => snapDown(kg, setup, plateCfg.avail) : null; };
 	const warmPlan = (it, inp) => (it.tracking === 'weight_reps' && !setsOf(it).length && !warmOf(it).length ? warmupSets(num(inp.kg), snapFor(it.key)) : []);
 	function addWarmups(it) {
 		if (!s.warm) s.warm = {};
-		s.warm[it.id] = warmPlan(it, s.inputs[it.key]).map((w) => ({ ...w, done: false }));
+		s.warm[warmId(it)] = warmPlan(it, s.inputs[it.key]).map((w) => ({ ...w, done: false }));
 		persist();
 	}
 	function tapWarm(it, i) {
-		const w = s.warm[it.id][i];
+		const w = warmOf(it)[i];
 		if (w.done) {
 			editSet = { it, i, kind: 'warm', kg: kgIn(w.kg), reps: String(w.reps), sec: '', rpe: 0, failure: false, err: '' };
 			return;
@@ -582,11 +585,11 @@
 		w.done = true;
 		rirAsk = null;
 		haptic('light');
-		showToast('Aufwärmsatz erfasst', () => { const x = s.warm?.[it.id]?.[i]; if (x) x.done = false; });
+		showToast('Aufwärmsatz erfasst', () => { const x = s.warm?.[warmId(it)]?.[i]; if (x) x.done = false; });
 		persist();
 	}
 	function removeWarmups(it) {
-		s.warm[it.id] = s.warm[it.id].filter((w) => w.done);
+		s.warm[warmId(it)] = warmOf(it).filter((w) => w.done);
 		persist();
 	}
 
@@ -753,12 +756,17 @@
 		// je Item: erfasste Aufwärmsätze, dann je Arbeitssatz der Satz und direkt danach seine Drops; set_no fortlaufend
 		const sets = [];
 		for (const it of items.filter((x) => x.type === 'sets')) {
-			let n = 0;
-			const add = (x, type) => sets.push({ key: it.key, set_no: ++n, kg: x.kg, reps: x.reps, ...(x.seconds ? { seconds: x.seconds } : {}), type, failure: type !== 'warmup' && !!x.failure, rpe: type ? 0 : Number(x.rpe) || 0 });
-			for (const w of warmOf(it).filter((w) => w.done)) add(w, 'warmup');
+			const n = {};
+			const add = (key, x, type) => sets.push({ key, set_no: (n[key] = (n[key] || 0) + 1), kg: x.kg, reps: x.reps, ...(x.seconds ? { seconds: x.seconds } : {}), type, failure: type !== 'warmup' && !!x.failure, rpe: type ? 0 : Number(x.rpe) || 0 });
+			// Aufwärmsätze an einer vorher getauschten Übung („Gerät besetzt?“ nach dem Aufwärmen) bleiben bei ihr.
+			for (const [id, list] of Object.entries(s.warm || {})) {
+				const key = id === it.id ? (it.swappedFrom ?? it).key : id.startsWith(`${it.id}|`) ? id.slice(it.id.length + 1) : null;
+				if (key && id !== warmId(it)) for (const w of list.filter((w) => w.done)) add(key, w, 'warmup');
+			}
+			for (const w of warmOf(it).filter((w) => w.done)) add(it.key, w, 'warmup');
 			for (const x of setsOf(it)) {
-				add(x, '');
-				for (const d of x.drops || []) add(d, 'drop');
+				add(it.key, x, '');
+				for (const d of x.drops || []) add(it.key, d, 'drop');
 			}
 		}
 		const volume = sets.filter(countsToVolume).reduce((a, x) => a + x.kg * x.reps, 0);
@@ -853,7 +861,10 @@
 			if (s.ended) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		}
 		// Ton nur im Vordergrund; im Hintergrund meldet sich die Mitteilung. Vorwarnung höchstens einmal je Ende.
+		// Ton und Haptik nur für ein gerade erreichtes Ende: Lief es ab, während JS ausgesetzt war (Sperre,
+		// Hintergrund, Neuladen), kam die Mitteilung schon; beim Zurückkommen wird nur still aufgeräumt.
 		const fg = () => document.visibilityState === 'visible';
+		const ended = (end) => { if (!endFresh((now - end) / 1000)) return; haptic('success'); if (fg()) beep('end'); };
 		const warned = {};
 		const warn = (id, end, total) => {
 			if (warned[id] === end || !warnDue((end - now) / 1000, total)) return;
@@ -863,16 +874,17 @@
 		const iv = setInterval(() => {
 			now = Date.now();
 			if (s?.rest) warn('rest', s.rest.until, s.rest.total);
-			if (s?.rest && now >= s.rest.until) { s.rest = null; persist(); haptic('success'); if (fg()) beep('end'); }
+			if (s?.rest && now >= s.rest.until) { const end = s.rest.until; s.rest = null; persist(); ended(end); }
 			for (const it of items) {
 				const t = s?.timers[it.id];
 				if (t?.since) warn(it.id, t.since + t.left * 1000, secOf(it));
-				if (t?.since && timerLeft(t, now) <= 0) { closeRun(t, t.since + t.left * 1000); t.left = 0; t.since = null; persist(); haptic('success'); if (fg()) beep('end'); }
+				if (t?.since && timerLeft(t, now) <= 0) { const end = t.since + t.left * 1000; closeRun(t, end); t.left = 0; t.since = null; persist(); ended(end); }
 			}
 		}, 500);
 		// iOS gibt Web Audio erst nach einer Berührung frei: bei jedem Tipp entsperren (kostet nichts, wenn er schon läuft).
 		addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
 		const unPlates = plates.on((v) => (plateCfg = v));
+		plates.sync(); // Scheiben eines anderen Geräts übernehmen bzw. offline Eingerichtetes nachreichen
 		// Hysterese: Die Kopfzeile ändert beim Umschalten ihre Höhe und damit scrollY; eine einzige Schwelle würde flackern.
 		const onScroll = () => { if (!compact && scrollY > 64) compact = true; else if (compact && scrollY < 8) compact = false; };
 		addEventListener('scroll', onScroll, { passive: true });
@@ -1458,7 +1470,7 @@
 	.prog-hint.down button { background: var(--sup); }
 	.prog-hint > span:first-child { display: grid; gap: 2px; min-width: 0; }
 	.prog-hint small { font-size: 13px; line-height: 1.3; color: var(--mute); }
-	.prog-hint button { flex: none; background: var(--success); border: 0; color: #fff; }
+	.prog-hint button { flex: none; background: var(--success); border: 0; color: var(--on-color); }
 	.ok-mark { flex: none; font-size: 14px; font-weight: 600; color: var(--success); padding-right: 6px; display: inline-flex; align-items: center; gap: 4px; }
 	.ok-mark :global(svg) { width: 16px; height: 16px; }
 

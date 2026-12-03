@@ -68,7 +68,16 @@ async function doFlush() {
 	let items = readOutbox();
 	while (items.length) {
 		const it = items[0];
-		const save = () => { items[0] = it; writeOutbox(items); };
+		// Fortschritt in den aktuellen Stand schreiben, nicht in die beim Start gelesene Liste: Was während des
+		// Uploads dazukam (enqueue einer neuen Einheit), ginge sonst verloren. Ist der Eintrag weg (Konto
+		// gewechselt, Daten gelöscht), nichts zurückschreiben.
+		const save = () => {
+			const cur = readOutbox();
+			if (cur[0]?.client_id !== it.client_id) return;
+			cur[0] = it;
+			items = cur;
+			writeOutbox(cur);
+		};
 		try {
 			if (!it.sessionId) {
 				try {
@@ -95,8 +104,11 @@ async function doFlush() {
 				it.doneCardio++;
 				save();
 			}
-			items = readOutbox().slice(1);
-			writeOutbox(items);
+			items = readOutbox();
+			if (items[0]?.client_id === it.client_id) {
+				items = items.slice(1);
+				writeOutbox(items);
+			}
 		} catch (e) {
 			// Netz weg oder Server-Fehler: Stand bleibt erhalten, nächster Versuch später.
 			it.error = e?.status === 0 || e?.isAbort ? '' : String(e?.message || e).slice(0, 200);

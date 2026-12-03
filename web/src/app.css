@@ -39,6 +39,9 @@
 	--input: oklch(0.89 0.008 85);
 	--ring: oklch(0.55 0.18 264);
 	--success: oklch(0.6 0.15 155);
+	/* Schrift auf farbigen Flächen (--success, --destructive, --ring): hell weiß, dunkel der dunkle Hintergrund,
+	   weil die Signalfarben dort hell sind (weiß darauf nur 2,1–2,8 : 1). */
+	--on-color: oklch(0.99 0 0);
 	--chart-1: oklch(0.55 0.18 264);
 	--chart-2: oklch(0.7 0.15 60);
 }
@@ -56,6 +59,7 @@
 		--input: oklch(0.32 0.01 260);
 		--ring: oklch(0.72 0.13 264);
 		--success: oklch(0.74 0.15 155);
+		--on-color: oklch(0.16 0.006 260);
 		--chart-1: oklch(0.7 0.13 264);
 		--chart-2: oklch(0.72 0.14 60);
 	}

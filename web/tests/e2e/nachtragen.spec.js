@@ -61,6 +61,8 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 
 	offline = false;
 	await context.setOffline(false);
+	// Upload auf dieser Seite abwarten: ein Neuladen mitten in einem Satz-Upload legt den Satz sonst doppelt an
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox') || '[]').length)).toBe(0);
 	await page.goto('/');
 	await expect.poll(() => db.sessions.length).toBe(2);
 	const s = db.sessions.find((x) => x.client_id === entry.client_id);
@@ -69,6 +71,30 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await expect.poll(() => db.set_logs.filter((x) => x.session === s.id).length).toBe(14);
 	await expect(page.locator('.kpi', { hasText: 'Krafttage' }).locator('b')).toHaveText('1/2');
 	await expect(page.getByRole('listitem', { name: 'Di 1.: Krafttag erledigt' })).toBeVisible();
+});
+
+test('Doppeltipp auf „Einheit speichern“ legt die Einheit nur einmal an', async ({ page, context }) => {
+	let offline = false;
+	const db = await mockApi(page, { offline: () => offline, preset: { ...presetRoutines(), ...earlier(new Date(Date.now() - 7 * 86400000).toISOString()) } });
+	await login(page);
+	await openBackfill(page);
+	offline = true;
+	await context.setOffline(true);
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.locator('section.ex h3')).toHaveCount(7);
+	// zweiter Tipp, bevor die Navigation die Seite ersetzt (auf einem langsamen iPhone reicht ein Doppeltipp)
+	await page.evaluate(() => {
+		const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Einheit speichern');
+		b.click();
+		b.click();
+	});
+	await expect(page).toHaveURL(/\/einheiten\/\?nachgetragen/);
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')).length)).toBe(1);
+	offline = false;
+	await context.setOffline(false);
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox') || '[]').length)).toBe(0);
+	expect(db.sessions).toHaveLength(2); // die frühere und die nachgetragene
 });
 
 test('Ohne Routine: Ausdauertag mit einem Cardio-Eintrag, Titel leer', async ({ page }) => {
