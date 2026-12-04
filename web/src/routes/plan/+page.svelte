@@ -70,7 +70,7 @@
 	const since = $derived(goalSince(gLog, new Date()));
 	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${String(since.getDate()).padStart(2, '0')}.${String(since.getMonth() + 1).padStart(2, '0')}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
 	const meta = (r) => {
-		const st = routineStats(fromLegacy(r, 'a', catalog.exercises));
+		const st = routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises);
 		const days = routineDays(plan, r, list);
 		return [`ca. ${st.minutes} min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
 	};

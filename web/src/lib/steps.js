@@ -31,3 +31,28 @@ export function firstOpenStep(steps, isDone) {
 /** Kurzname eines Schritts für Navigation und Übersicht. */
 export const stepTitle = (st) =>
 	st.kind === 'check' ? st.blockName : st.kind === 'timer' ? st.blockName : st.items.map((it) => it.name.split(',')[0]).join(' + ');
+
+// Übergang nach einem fertigen Schritt („Pause · gleich: …“), Gestaltungsentscheidung (G). Dieselben Werte
+// rechnet die Zeitschätzung (routine.js) ein, damit „ca. X min“ und die Einheit zusammenpassen.
+export const TRANSITION_SEC = 60; // (G) nächste Übung im selben Block, wenn die Übung selbst keine Pause hat
+export const BLOCK_CHANGE_SEC = 90; // (G) zum nächsten Block: Gerät wechseln, einstellen, trinken
+
+/** Sekunden der Übergangs-Pause von `st` nach `next`: Pause der Übung, im selben Block sonst 60 s, zum nächsten Block mindestens 90 s. */
+export function transitionSeconds(st, next) {
+	const rest = Math.max(0, ...st.items.map((it) => Number(it.rest) || 0));
+	return next.blockId === st.blockId ? rest || TRANSITION_SEC : Math.max(rest, BLOCK_CHANGE_SEC);
+}
+
+/** Nächster Schritt mit offener Übung nach `i` (sonst der erste offene davor); -1, wenn alles erledigt ist. */
+export function nextOpenStep(steps, i, isDone) {
+	const open = (st) => st.items.some((it) => !isDone(it));
+	const after = steps.findIndex((st, j) => j > i && open(st));
+	return after >= 0 ? after : steps.findIndex((st, j) => j !== i && open(st));
+}
+
+/** „45 s“, „90 s“, „2 min“, „2:30 min“ */
+export function pauseLabel(sec) {
+	sec = Math.max(0, Math.round(Number(sec) || 0));
+	if (sec < 120) return `${sec} s`;
+	return sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} min` : `${sec / 60} min`;
+}

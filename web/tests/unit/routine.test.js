@@ -9,7 +9,8 @@ import {
 	fromLegacy, toForm, fromForm, validateRoutine, estimateMinutes, blockSeconds, zone2Minutes, deriveKind, routineStats, assignBlockIds,
 	normalizeGroups, linkNext, unlink, linked, moveItem, moveBlock, dissolvedGroups, newBlock, newItem, starterOptions, starterRoutine, createRoutines,
 	saveRoutine, createRoutine, copyRoutine, archiveRoutine, restoreRoutine, saveRoutineOrder, ensureRoutines,
-	readDraft, writeDraft, clearDraft, hasDraft, draftConflict, emptyForm
+	readDraft, writeDraft, clearDraft, hasDraft, draftConflict, emptyForm, trackingLookup,
+	setSeconds, runSeconds, routineSeconds, blockMinutesList, REP_SEC, SET_SETUP_SEC, PARTNER_SEC, WARMUP_SEC, BLOCK_CHANGE_SEC, TRANSITION_SEC
 } from '../../src/lib/routine.js';
 import { starterAB } from '../../src/lib/suggest.js';
 
@@ -68,10 +69,12 @@ function sampleForm() {
 	};
 }
 
-test('fromLegacy(gk): 64 min, Sätze je Phase, Zone 2 1680/1200 s, Gruppen, Pausen und Alt-IDs', () => {
-	for (const [phase, sets, sec] of [['a', 2, 1680], ['b', 3, 1200]]) {
+test('fromLegacy(gk): 71/75 min, Sätze je Phase, Zone 2 1680/1200 s, Gruppen, Pausen und Alt-IDs', () => {
+	// Einstieg (2 Sätze, Zone 2 28 min) und Aufbau (3 Sätze, 20 min) waren mit der alten Schätzung gleich lang (64 min);
+	// mit Einstellen, Partnerwechsel und Übergängen kostet der dritte Satz mehr als 8 min Zone 2
+	for (const [phase, sets, sec, min] of [['a', 2, 1680, 71], ['b', 3, 1200, 75]]) {
 		const r = fromLegacy(gk, phase, exercises);
-		assert.equal(routineStats(r).minutes, 64);
+		assert.equal(routineStats(r, exercises).minutes, min);
 		const kraft = r.blocks.find((b) => b.type === 'sets');
 		assert.ok(kraft.items.every((i) => i.sets === sets));
 		assert.deepEqual(kraft.items.map((i) => [i.group || '', i.rest || 0]), [['A', 0], ['A', 75], ['B', 0], ['B', 75], ['C', 0], ['C', 60], ['D', 60]]);
@@ -122,20 +125,25 @@ test('Intensität: nur Felder der Aktivität zählen', () => {
 });
 
 test('Kennzahlen: geschätzte Minuten, Zone 2, Zählt als', () => {
-	const data = fromForm(sampleForm());
-	// Kraft: A = 3×45 + 3×45 + 3×75 = 495 s, Plank 3 × (45 + 60) = 315 s → 13,5 min
-	assert.deepEqual(data.blocks.map((b) => b.minutes), [8, 1, 14, 25, 1]);
-	assert.equal(estimateMinutes({ type: 'stretch', items: [{ sets: 2, hold: 60, side: true }, { sets: 1, hold: 60 }] }), 5);
-	assert.equal(estimateMinutes({ type: 'check', items: [{}, {}, {}] }), 2);
+	const data = fromForm(sampleForm(), exercises);
+	// Kraft: Aufwärmsätze 90 s; Supersatz A = 6 × (15 + 45) + 3 × 15 Partner + 2 × 75 Pause + 75 Übergang = 630 s;
+	// Plank (Zeit, 45 s) = 3 × (15 + 45) + 2 × 60 + 90 Blockwechsel = 390 s → 1110 s ≈ 19 min. Cardio = Dauer.
+	assert.deepEqual(data.blocks.map((b) => b.minutes), [8, 3, 19, 25, 3]);
+	// Ohne Katalog ist die Erfassungsart unbekannt: Plank zählt dann als 45 Wdh (Rückfall Gewicht × Wdh)
+	assert.equal(fromForm(sampleForm()).blocks[2].minutes, 23);
+	assert.equal(estimateMinutes({ type: 'stretch', items: [{ sets: 2, hold: 60, side: true }, { sets: 1, hold: 60 }] }), 7); // (4 + 1) × 70 s + 90 s
+	assert.equal(estimateMinutes({ type: 'check', items: [{}, {}, {}] }), 3);
 	assert.equal(estimateMinutes({ type: 'sets', items: [] }), 1);
-	// Sekunden ungerundet (Zeitbudget): Supersatz 2 × 2 × 45 s + 2 Runden × 75 s, Einzelübung 3 × (45 + 60) s
-	assert.equal(blockSeconds({ type: 'sets', items: [{ group: 'A', sets: 2 }, { group: 'A', sets: 2, rest: 75 }, { group: '', sets: 3, rest: 60 }] }), 180 + 150 + 315);
-	assert.equal(blockSeconds({ type: 'check', items: [{}, {}, {}] }), 120);
-	assert.equal(blockSeconds({ type: 'cardio', items: [{ seconds: 610 }] }), 610);
+	// Sekunden ungerundet (Zeitbudget), ohne Wdh je Satz nur das Einstellen (15 s):
+	// 90 Aufwärmen + Supersatz (4 × 15 + 2 × 15 + 75 + 75) + Einzelübung (3 × 15 + 2 × 60 + 90)
+	assert.equal(blockSeconds({ type: 'sets', items: [{ group: 'A', sets: 2 }, { group: 'A', sets: 2, rest: 75 }, { group: '', sets: 3, rest: 60 }] }), 90 + 240 + 255);
+	assert.equal(blockSeconds({ type: 'check', items: [{}, {}, {}] }), 3 * 30 + 90);
+	assert.equal(blockSeconds({ type: 'cardio', items: [{ seconds: 610 }] }), 610 + 90);
+	assert.equal(estimateMinutes({ type: 'cardio', items: [{ seconds: 610 }] }), 10, 'Cardio-Minuten = Dauer');
 	assert.equal(blockSeconds({ type: 'sets', items: [] }), 0);
 	assert.equal(zone2Minutes(data), 25);
 	assert.equal(zone2Minutes({ blocks: [...data.blocks, { type: 'cardio', optional: true, cardio: { zone2: true }, items: [{ seconds: 600 }] }] }), 35);
-	assert.deepEqual(routineStats(data), { minutes: 49, sets: 9, blocks: 5 });
+	assert.deepEqual(routineStats(data, exercises), { minutes: 59, sets: 9, blocks: 5 }); // Summe ohne Wechsel nach dem letzten Block
 	assert.equal(deriveKind(data.blocks), 'kraft');
 	assert.equal(deriveKind(data.blocks.filter((b) => b.type !== 'sets')), 'ausdauer');
 	assert.equal(deriveKind([]), 'kraft');
@@ -356,7 +364,7 @@ test('ensureRoutines: anderes Gerät war schneller → conflict; ohne Anmeldung 
 	assert.ok(mi);
 });
 
-test('starterAB (Planvorschlag, 2 Krafttage, 60 min): Supersätze A–D, Sätze, Wdh, Pausen, Aufwärmen, Schulter-Vorbereitung, Zone 2', () => {
+test('starterAB (Planvorschlag, 2 Krafttage, 75 min): Supersätze A–D, Sätze, Wdh, Pausen, Aufwärmen, Schulter-Vorbereitung, Zone 2', () => {
 	const ab = starterAB(exercises, templates, {}, { phaseKey: 'b' });
 	assert.equal(ab.length, 2);
 	assert.deepEqual(ab.map((r) => r.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
@@ -380,10 +388,11 @@ test('starterAB (Planvorschlag, 2 Krafttage, 60 min): Supersätze A–D, Sätze,
 		assert.equal(new Set(kraft.items.map((it) => it.id)).size, kraft.items.length);
 		assert.ok(kraft.items.every((it) => byKey[it.exercise] && !byKey[it.exercise].archived), 'alle Übungen im Katalog');
 		assert.match(kraft.hint, d ? /^Hüft- und Rücken-Schwerpunkt.*Bird-Dog am Boden: 8 je Seite/ : /^Knie-Schwerpunkt.*1–3 Wdh Reserve/);
-		assert.equal(kraft.minutes, estimateMinutes(kraft));
-		assert.ok(kraft.minutes >= 25 && kraft.minutes <= 32, `Kraft etwa 30 min (${kraft.minutes})`);
+		assert.equal(kraft.minutes, estimateMinutes(kraft, { tracking: trackingLookup(exercises) }));
+		assert.equal(kraft.minutes, 38, 'Kraft ca. 38 min inkl. Pausen und Wechsel');
+		assert.equal(routineStats(r, exercises).minutes, 75, 'Tabelle 5.5 passt in 75 min');
 		// Format wie aus dem Editor: Formular hin und zurück ändert nichts, Prüfung ohne Fehler
-		assert.deepEqual(fromForm(toForm(r)).blocks.find((b) => b.type === 'sets'), { ...kraft, id: undefined }, 'Block-IDs vergibt erst createRoutine');
+		assert.deepEqual(fromForm(toForm(r), exercises).blocks.find((b) => b.type === 'sets'), { ...kraft, id: undefined }, 'Block-IDs vergibt erst createRoutine');
 		assert.deepEqual(validateRoutine(toForm(r), exercises), {});
 	});
 	const plank = ab[0].blocks.find((b) => b.type === 'sets').items.find((it) => it.exercise === 'plk');
@@ -424,4 +433,60 @@ test('createRoutines: beide nacheinander mit fortlaufender Reihenfolge; scheiter
 	} });
 	await assert.rejects(createRoutines(ab), (e) => e.status === 503 && e.partial.length === 0);
 	assert.deepEqual(calls.filter((c) => c.op === 'update').map((c) => c.d), [{ archived: true, format: 2 }], 'erste wieder archiviert');
+});
+
+test('Zeitschätzung: Satz, Runde, Übergänge und Routine (Werte G/F)', () => {
+	assert.deepEqual([REP_SEC, SET_SETUP_SEC, PARTNER_SEC, WARMUP_SEC, BLOCK_CHANGE_SEC, TRANSITION_SEC], [3, 15, 15, 90, 90, 60]);
+	// Satz: Einstellen + obere Wdh-Grenze × 3 s; Zeit: Haltedauer
+	assert.equal(setSeconds({ reps: '10–12' }), 15 + 36);
+	assert.equal(setSeconds({ reps: '8' }), 15 + 24);
+	assert.equal(setSeconds({ reps: '30–45' }, 'time'), 15 + 45);
+	assert.equal(setSeconds({ reps: '' }), 15);
+	// Supersatz 3 Runden, Pause 90: Arbeit + 3 Partnerwechsel + 2 Pausen + Übergang (im Block Pause, am Ende ≥ 90)
+	const ab = [{ sets: 3, reps: '10–12' }, { sets: 3, reps: '10–12', rest: 90 }];
+	const work = 6 * 51 + 3 * 15 + 2 * 90;
+	assert.equal(runSeconds(ab, { last: false }), work + 90);
+	assert.equal(runSeconds(ab), work + 90);
+	// Einzelübung ohne Pause: im Block 60 s Übergang, am Blockende 90 s; Pause 120 am Ende bleibt 120
+	assert.equal(runSeconds([{ sets: 2, reps: '12' }], { last: false }), 2 * 51 + 60);
+	assert.equal(runSeconds([{ sets: 2, reps: '12' }]), 2 * 51 + 90);
+	assert.equal(runSeconds([{ sets: 2, reps: '12', rest: 120 }]), 2 * 51 + 120 + 120);
+	// Erfassungsart aus dem Katalog: Unterarmstütz hält 45 s statt 45 Wdh
+	const plk = { exercise: 'plk', sets: 2, reps: '30–45' };
+	const tl = trackingLookup(exercises);
+	assert.equal(tl(plk), 'time');
+	assert.equal(tl({ exercise: 'gibtsnicht' }), 'weight_reps');
+	assert.equal(tl({ exercise: 'plk', tracking: 'bodyweight' }), 'bodyweight', 'Erfassungsart im Plan geht vor');
+	assert.equal(runSeconds([plk], { tracking: tl }), 2 * 60 + 90);
+	assert.ok(runSeconds([plk]) > runSeconds([plk], { tracking: tl }));
+	// Routine: Summe der Blöcke ohne den Wechsel nach dem letzten, weggelassene zählen nicht
+	const blocks = [
+		{ id: 'warm', type: 'cardio', items: [{ seconds: 600 }] },
+		{ id: 'kraft', type: 'sets', items: [{ sets: 2, reps: '12' }] }
+	];
+	assert.equal(routineSeconds(blocks), 690 + (90 + 2 * 51 + 90) - 90);
+	assert.equal(routineSeconds(blocks, { warm: true }), 90 + 2 * 51);
+	assert.equal(routineSeconds([]), 0);
+	// Aufwärmsätze nur bei Gewicht × Wdh
+	assert.equal(blockSeconds({ type: 'sets', items: [plk] }, { tracking: tl }), 2 * 60 + 90);
+	// estimateMinutes: Cardio = reine Dauer (Feld `minutes` für alte Clients), sonst inkl. Wechsel
+	assert.equal(estimateMinutes({ type: 'cardio', items: [{ seconds: 1200 }] }), 20);
+});
+
+test('blockMinutesList: Minuten je Block inkl. Wechsel ergeben zusammen genau die Gesamtschätzung', () => {
+	const tl = trackingLookup(exercises);
+	for (const phase of ['a', 'b']) {
+		const r = fromLegacy(gk, phase, exercises);
+		const list = blockMinutesList(r.blocks, { tracking: tl });
+		assert.equal(list.length, r.blocks.length);
+		assert.equal(list.reduce((a, x) => a + x, 0), routineStats(r, exercises).minutes, `Phase ${phase}`);
+		// Aufwärmen 10 min + Wechsel 90 s → ca. 12 min; Zone 2 am Ende ohne Wechsel = reine Dauer
+		assert.equal(list[0], 12);
+		assert.equal(list.at(-1), phase === 'a' ? 28 : 20);
+	}
+	// Rundung nach größtem Rest: Die gerundeten Einzelwerte ergeben auch bei kleinen Blöcken die Summe
+	const tiny = [1, 2, 3].map(() => ({ type: 'cardio', items: [{ seconds: 50 }] }));
+	const sum = blockMinutesList(tiny).reduce((a, x) => a + x, 0);
+	assert.equal(sum, Math.round(routineSeconds(tiny) / 60));
+	assert.deepEqual(blockMinutesList([]), []);
 });

@@ -17,7 +17,7 @@
 	import Unlink2 from '@lucide/svelte/icons/unlink-2';
 	import Plus from '@lucide/svelte/icons/plus';
 
-	let { block, bi, grip, byKey = {}, errs = {}, onmenu, oncardio, onitem, onadd, onmoveitem, onlink } = $props();
+	let { block, bi, grip, byKey = {}, errs = {}, minutes = 0, onmenu, oncardio, onitem, onadd, onmoveitem, onlink } = $props();
 
 	const ICONS = { cardio: HeartPulse, sets: Dumbbell, check: ListChecks, stretch: StretchHorizontal };
 	const Icon = $derived(ICONS[block.type] || Dumbbell);
@@ -32,9 +32,16 @@
 	const dec = (v) => n(v).replace('.', ',');
 
 	const summary = $derived.by(() => {
-		if (block.type === 'cardio') return `${n(block.minutes) || '?'} min`;
+		// Schätzung inkl. Pausen und Wechsel zum nächsten Block (routine.js `blockMinutesList`), damit die Blöcke zusammen
+		// die Kopfzeile ergeben. Cardio: die reine Dauer steht in der Gerätezeile darunter; „ca.“ nur, wenn ein Wechsel dazukommt.
+		if (block.type === 'cardio') {
+			const pure = Number(n(block.minutes)) || 0;
+			if (!minutes || !pure) return `${n(block.minutes) || '?'} min`;
+			return minutes === pure ? `${pure} min` : `ca. ${minutes} min`;
+		}
 		const k = block.items.length;
-		return k === 1 ? '1 Übung' : `${k} Übungen`;
+		// Statt der Anzahl (die Liste darunter zeigt sie); kurz, damit der Blockname auch bei 360 px Platz hat. Ohne Übungen keine Zeit.
+		return k && minutes ? `ca. ${minutes} min` : k === 1 ? '1 Übung' : `${k} Übungen`;
 	});
 
 	const cardioLine = $derived.by(() => {

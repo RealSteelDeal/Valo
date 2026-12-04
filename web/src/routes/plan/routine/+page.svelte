@@ -8,7 +8,7 @@
 	import {
 		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
 		normalizeGroups, NEW_BLOCKS, newBlock, newItem, newId, saveRoutine, createRoutine, readDraft, writeDraft, clearDraft, draftConflict,
-		NEW_ROUTINE, emptyForm
+		NEW_ROUTINE, emptyForm, blockMinutesList, trackingLookup
 	} from '$lib/routine';
 	import { trackingOf, recentKeys } from '$lib/exercises';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
@@ -77,7 +77,10 @@
 	const json = $derived(form ? JSON.stringify(form) : '');
 	const dirty = $derived(!!form && json !== saved);
 	// Unverändert: gespeicherte Minuten wie in der Liste und auf der Startseite; geändert: neu geschätzt
-	const stats = $derived(form ? (dirty || !routine ? routineStats(fromForm(form)) : { ...routineStats(fromForm(form)), minutes: routineStats(fromLegacy(routine, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises)).minutes }) : null);
+	const stats = $derived(form ? (dirty || !routine ? routineStats(fromForm(form), catalog.exercises) : { ...routineStats(fromForm(form), catalog.exercises), minutes: routineStats(fromLegacy(routine, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes }) : null);
+	// Geschätzte Minuten je Block (inkl. Pausen und Wechsel zum nächsten Block) für die Kopfzeile der Blockkarten;
+	// zusammen ergeben sie die Gesamtschätzung der Kopfzeile
+	const blockMin = $derived(form ? blockMinutesList(fromForm(form, catalog.exercises).blocks, { tracking: trackingLookup(catalog.exercises) }) : []);
 	const metaText = $derived(stats ? [form.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${stats.minutes} min`, stats.sets ? `${stats.sets} Sätze` : ''].filter(Boolean).join(' · ') : '');
 	const exName = (key) => byKey[key]?.name || key;
 	// Sätze je Gruppe und Hinweise zur Routine, live aus dem Formular
@@ -327,7 +330,7 @@
 		if (Object.keys(errs).length) return toast.show('Erst die markierten Felder prüfen, dann kopieren');
 		if (!navigator.onLine) return toast.show('Kein Netz – Kopieren geht nur online');
 		try {
-			const data = fromForm(snap(form));
+			const data = fromForm(snap(form), catalog.exercises);
 			const rec = await createRoutine({ name: `${data.name} (Kopie)`.slice(0, 60), kind: data.kind, blocks: data.blocks }, own);
 			await reloadCatalog();
 			offer = null;
@@ -368,7 +371,7 @@
 		saving = true;
 		try {
 			const data = snap(form);
-			const rec = await saveRoutine(routine, data, own);
+			const rec = await saveRoutine(routine, data, own, catalog.exercises);
 			const oldId = routineId;
 			try {
 				catalog = await loadCatalog();
@@ -477,6 +480,7 @@
 							{grip}
 							{byKey}
 							{errs}
+							minutes={blockMin[bi]}
 							onmenu={(i) => (blockSel = i)}
 							oncardio={(i) => (cardioSel = i)}
 							onitem={(i, ii) => (itemSel = { bi: i, ii })}
