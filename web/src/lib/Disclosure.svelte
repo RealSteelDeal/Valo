@@ -36,14 +36,14 @@
 	}
 	summary::-webkit-details-marker { display: none; }
 	summary::marker { content: ''; }
-	summary:focus-visible { outline: 3px solid var(--sup); outline-offset: 2px; }
-	[data-variant='info'] > summary { font-size: var(--dc-size, 14px); color: var(--sup); }
+	summary:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+	[data-variant='info'] > summary { font-size: var(--dc-size, 14px); color: var(--info-ink); }
 	.dc-label { flex: 1; min-width: 0; }
 	summary :global(.dc-chev) {
 		flex: none;
 		width: 20px;
 		height: 20px;
-		color: var(--sup);
+		color: var(--info-ink);
 		transition: transform 200ms var(--ease-out);
 	}
 	details[open] > summary :global(.dc-chev) { transform: rotate(180deg); }

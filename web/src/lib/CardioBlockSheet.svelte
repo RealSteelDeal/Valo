@@ -86,12 +86,12 @@
 	.acts { display: grid; gap: 2px; }
 	.act { justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 10px; border: 0; background: transparent; text-align: left; font-weight: 500; font-size: 16px; }
 	.act[aria-checked='true'] { background: var(--soft); }
-	.act :global(.ok) { width: 22px; height: 22px; color: var(--acc); flex: none; }
+	.act :global(.ok) { width: 22px; height: 22px; color: var(--icon); flex: none; }
 	.hint { margin: 0; font-size: 13px; color: var(--mute); }
 	.ints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 	.ints label { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
 	.ints input { width: 100%; }
-	.ferr { color: var(--destructive); font-size: 13px; }
+	.ferr { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
 	.switchrow b { display: block; font-size: 16px; }

@@ -93,7 +93,7 @@
 	.preview ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.preview li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; line-height: 1.35; overflow-wrap: anywhere; }
 	.preview li :global(svg) { width: 18px; height: 18px; margin-top: 1px; color: var(--mute); }
-	.preview li.warn, .preview li.warn :global(svg) { color: var(--destructive); font-weight: 600; }
+	.preview li.warn, .preview li.warn :global(svg) { color: var(--destructive-ink); font-weight: 600; }
 	.limit { font-weight: 600; }
 	.foot { font-size: 13px; color: var(--mute); }
 	.go { min-height: 52px; font-size: 17px; }

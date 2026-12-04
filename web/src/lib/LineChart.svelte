@@ -115,12 +115,12 @@
 	.line.raw { stroke-width: 1; opacity: .35; }
 	.dot.faint:not(.on) { fill: color-mix(in oklch, var(--c-line) 45%, var(--card)); stroke-width: 1; }
 	.goal { stroke: var(--success); stroke-width: 1.5; stroke-dasharray: 5 4; }
-	.goaltx { fill: var(--success); font: 600 12px var(--font-sans); }
+	.goaltx { fill: var(--success-ink); font: 600 12px var(--font-sans); }
 	.cross { stroke: var(--mute); stroke-width: 1; }
 	.tip {
 		position: absolute; top: -8px; width: 140px; transform: translateY(-100%); pointer-events: none;
 		background: var(--ink); color: var(--bg); border-radius: 10px; padding: 6px 10px; font-size: 13px; line-height: 1.35;
-		display: grid; box-shadow: 0 4px 14px rgb(0 0 0 / .25);
+		display: grid; box-shadow: 0 4px 14px var(--shadow-strong);
 	}
 	.tip b { font-size: 16px; }
 	.pend { opacity: .8; }

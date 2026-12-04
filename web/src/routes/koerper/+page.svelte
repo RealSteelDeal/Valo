@@ -331,7 +331,7 @@
 	.tile.act { cursor: pointer; }
 	.tile.act:active { background: color-mix(in oklch, var(--ink) 8%, var(--soft)); }
 	.k { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
-	.k :global(svg) { width: 14px; height: 14px; flex: none; color: var(--acc); }
+	.k :global(svg) { width: 14px; height: 14px; flex: none; color: var(--icon); }
 	.v { font: 700 28px/1.1 var(--disp); font-variant-numeric: tabular-nums; }
 	.v small { font: 500 14px var(--font-sans); color: var(--mute); }
 	.tile .mute { font-size: 13px; line-height: 1.3; }
@@ -339,7 +339,7 @@
 	.field { font-size: 14px; }
 	.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--soft); border-radius: 12px; }
 	.seg button { border: 0; background: transparent; padding: 0 4px; font-size: 14px; }
-	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.empty { margin: 8px 0 0; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
@@ -353,6 +353,6 @@
 	main > :global(details.info) { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
 	.method b { color: var(--ink); }
-	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
-	.perr { color: var(--destructive); font-size: 12px; }
+	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
+	.perr { color: var(--destructive-ink); font-size: 12px; }
 </style>

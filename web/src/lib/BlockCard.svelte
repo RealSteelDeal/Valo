@@ -126,7 +126,7 @@
 <style>
 	.bcard { padding: 0; overflow: visible; }
 	.bhead { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 4px 4px 2px; }
-	.ticon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in oklch, var(--acc) 14%, transparent); color: var(--acc); }
+	.ticon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--icon-soft); color: var(--icon); }
 	.ticon :global(svg) { width: 18px; height: 18px; }
 	.bname { flex: 1; min-width: 0; display: grid; line-height: 1.2; padding-left: 6px; }
 	.bname b { font-size: 16px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
@@ -134,7 +134,7 @@
 	.bsum { flex: none; font-size: 13px; color: var(--mute); }
 	.bmore { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--mute); }
 	.bmore :global(svg) { width: 22px; height: 22px; }
-	.bmore[data-invalid] { color: var(--destructive); }
+	.bmore[data-invalid] { color: var(--destructive-ink); }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.bhint { margin: -4px 14px 8px 52px; font-size: 13px; color: var(--mute); line-height: 1.4; }
 	.crow { width: calc(100% - 16px); margin: 0 8px 8px; min-height: 52px; justify-content: space-between; gap: 8px; padding: 6px 10px 6px 14px; background: var(--soft); border: 0; font-weight: 500; text-align: left; }
@@ -160,11 +160,11 @@
 	}
 	.linkbtn::before { content: ''; position: absolute; inset: 9px 4px; border-radius: 13px; background: var(--card); border: 1px solid var(--line); }
 	.linkbtn :global(svg) { position: relative; width: 16px; height: 16px; }
-	.linkbtn.on { color: var(--primary); }
+	.linkbtn.on { color: var(--primary-ink); }
 	.linkbtn.on::before { border-color: var(--primary); }
 	:global(.sortlist[data-dragging]) .linkbtn { visibility: hidden; }
 	.empty { margin: 0; padding: 6px 16px 2px; font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); }
-	.addit { width: calc(100% - 16px); margin: 8px; min-height: 52px; gap: 8px; border-style: dashed; background: transparent; color: var(--acc); }
+	.addit { width: calc(100% - 16px); margin: 8px; min-height: 52px; gap: 8px; border-style: dashed; background: transparent; color: var(--primary-ink); }
 	.addit :global(svg) { width: 20px; height: 20px; }
 	@media (hover: hover) and (pointer: fine) {
 		.ibtn:hover, .crow:hover { background: var(--soft); }

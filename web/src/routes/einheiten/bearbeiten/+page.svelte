@@ -613,19 +613,19 @@
 	.fields { display: grid; gap: 14px; margin-top: 18px; }
 	label, .field { display: grid; gap: 6px; font-size: 15px; }
 	label input, label textarea { width: 100%; }
-	.err { color: var(--destructive); font-size: 13px; }
+	.err { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
 	.seg button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
-	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
 	.row2 b { font: 700 28px/1 var(--disp); }
 	.row2 small { font: 500 14px var(--font-sans); color: var(--mute); }
 	.rv { font: 600 15px var(--font-sans) !important; }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
-	.rpegrid button[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
-	.shoulder input { accent-color: var(--acc); padding: 0; height: 44px; border: 0; background: transparent; }
+	.rpegrid button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+	.shoulder input { accent-color: var(--primary); padding: 0; height: 44px; border: 0; background: transparent; }
 	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 26px 0 8px; display: flex; justify-content: space-between; }
 	.vol { text-transform: none; letter-spacing: 0; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }
@@ -637,7 +637,7 @@
 	.no.typed span { color: var(--ink); }
 	.no small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 	.hint { margin: 0; font-size: 13px; }
-	.linkbtn { background: transparent; border: 0; color: var(--acc); font-weight: 600; padding: 0 2px; margin: 4px 0 0 56px; min-height: 44px; }
+	.linkbtn { background: transparent; border: 0; color: var(--primary-ink); font-weight: 600; padding: 0 2px; margin: 4px 0 0 56px; min-height: 44px; }
 	.what { margin: 0; font-size: 20px; }
 	.counts { margin: -6px 0 0; font-size: 14px; }
 	.next { min-height: 52px; font-size: 17px; }
@@ -672,7 +672,7 @@
 	.eparts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 	.eparts li { display: flex; justify-content: space-between; gap: 10px; }
 	.src { margin: 0; }
-	.danger-out { width: 100%; margin-top: 28px; color: var(--destructive); background: transparent; }
+	.danger-out { width: 100%; margin-top: 28px; color: var(--destructive-ink); background: transparent; }
 	.hrclear { margin-top: 4px; }
 	.hrask { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
 	.hrask p { margin: 0; font-size: 15px; }
@@ -684,8 +684,8 @@
 	}
 	.savebar button { min-height: 52px; font-size: 17px; }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
-	.msg { margin: 0; font-size: 14px; color: var(--destructive); }
+	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: 52px; font-size: 17px; }
-	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
+	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 </style>

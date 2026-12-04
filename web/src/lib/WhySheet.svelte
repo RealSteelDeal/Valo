@@ -69,7 +69,7 @@
 	.note { margin: 6px 0 0; font-size: 15px; line-height: 1.4; }
 	.src li { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
 	.src li:first-child { border-top: 0; }
-	.src a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--sup); font-weight: 600; }
+	.src a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
 	.src a :global(svg) { width: 16px; height: 16px; }
 	.src small { font-size: 14px; color: var(--mute); }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

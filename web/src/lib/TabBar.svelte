@@ -44,11 +44,11 @@
 		border-top: 1px solid var(--line);
 	}
 	a { display: grid; justify-items: center; gap: 2px; min-height: 52px; padding-top: 4px; color: var(--mute); text-decoration: none; font: 600 11px var(--font-sans); letter-spacing: -0.01em; white-space: nowrap; border-radius: 12px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-	a[aria-current] { color: var(--acc); }
+	a[aria-current] { color: var(--primary-ink); }
 	.pill { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
-	a[aria-current] .pill { background: color-mix(in oklch, var(--acc) 16%, transparent); }
+	a[aria-current] .pill { background: var(--primary-soft); }
 	a:active .pill { transform: scale(0.94); background: color-mix(in oklch, var(--ink) 8%, transparent); transition-duration: 60ms; }
-	a[aria-current]:active .pill { background: color-mix(in oklch, var(--acc) 24%, transparent); }
+	a[aria-current]:active .pill { background: var(--primary-soft); }
 	@media (prefers-reduced-motion: reduce) { a:active .pill { transform: none; } }
 	.pill :global(svg) { width: 22px; height: 22px; }
 	/* fünf Beschriftungen nebeneinander: unter 390 px etwas kleiner, sonst berühren sich „Auswertung“ und „Einstellungen“ */

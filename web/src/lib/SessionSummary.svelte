@@ -90,14 +90,14 @@
 
 <style>
 	.done { text-align: center; display: grid; gap: 12px; padding-top: 32px; }
-	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: var(--on-color); background: var(--success); box-shadow: 0 0 0 8px color-mix(in oklch, var(--success) 20%, transparent); }
+	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: var(--on-success); background: var(--success); box-shadow: 0 0 0 8px color-mix(in oklch, var(--success) 20%, transparent); }
 	.check :global(svg) { width: 38px; height: 38px; }
-	:global(.ti) { width: 22px; height: 22px; color: var(--acc); vertical-align: -3px; margin-right: 6px; }
+	:global(.ti) { width: 22px; height: 22px; color: var(--icon); vertical-align: -3px; margin-right: 6px; }
 	.sub { margin: -6px 0 0; font-size: 15px; }
 	.cut { margin-top: -10px; }
-	.up { margin: 0; font-size: 14px; font-weight: 600; color: var(--success); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+	.up { margin: 0; font-size: 14px; font-weight: 600; color: var(--success-ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 	.up :global(svg) { width: 18px; height: 18px; }
-	.up.wait { color: var(--sup); }
+	.up.wait { color: var(--info-ink); }
 	.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-top: 8px; }
 	.tiles div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; display: grid; gap: 4px; }
 	.k { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }

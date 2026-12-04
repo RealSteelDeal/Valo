@@ -619,12 +619,12 @@
 	.ename { width: 100%; min-height: 44px; padding: 0 6px; margin-left: -6px; border-color: transparent; background: transparent; font: 600 20px var(--font-sans); }
 	.ename:focus { border-color: var(--line); background: var(--card); }
 	.etitle small { font-size: 13px; color: var(--mute); padding-left: 0; }
-	.volbtn { width: 100%; min-height: 44px; margin: 8px 0 0; padding: 8px 10px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--sup); font-size: 14px; font-weight: 500; line-height: 1.4; }
+	.volbtn { width: 100%; min-height: 44px; margin: 8px 0 0; padding: 8px 10px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--info-ink); font-size: 14px; font-weight: 500; line-height: 1.4; }
 	.volsheet { display: grid; gap: 12px; }
 	.volsheet .mute { margin: 0; }
 	.emore { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.emore :global(svg) { width: 22px; height: 22px; }
-	.banner { margin-top: 14px; display: grid; gap: 10px; border-color: var(--acc); }
+	.banner { margin-top: 14px; display: grid; gap: 10px; border-color: var(--primary); }
 	.banner p { margin: 0; font-weight: 500; }
 	.bbtns { display: flex; gap: 8px; }
 	.bbtns button { flex: 1; }
@@ -634,10 +634,10 @@
 	.emptyr { margin: 18px 2px 12px; color: var(--mute); }
 	.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.tile { min-height: 88px; display: grid; justify-content: stretch; justify-items: start; align-content: center; gap: 2px; padding: 10px 12px; text-align: left; font-weight: 400; }
-	.tile :global(svg) { width: 20px; height: 20px; color: var(--acc); }
+	.tile :global(svg) { width: 20px; height: 20px; color: var(--icon); }
 	.tile b { font-size: 16px; font-weight: 600; }
 	.tile small { font-size: 13px; color: var(--mute); line-height: 1.3; }
-	.ferr { color: var(--destructive); font-size: 13px; margin: 6px 2px 0; }
+	.ferr { color: var(--destructive-ink); font-size: 13px; margin: 6px 2px 0; }
 	.ferr.top { margin-top: 6px; }
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -647,7 +647,7 @@
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.savebar button { min-height: 52px; font-size: 17px; }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
-	.msg { margin: 0; font-size: 14px; color: var(--destructive); }
+	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	.okmsg { margin: 0; font-size: 14px; }
 	.offl { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
 	.offl :global(svg) { width: 16px; height: 16px; }
@@ -663,6 +663,6 @@
 	.acts { display: grid; gap: 6px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 16px; }
 	.acts :global(svg) { width: 20px; height: 20px; }
-	.danger { color: var(--destructive); }
+	.danger { color: var(--destructive-ink); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

@@ -574,12 +574,12 @@
 	.planlink span:last-child { font-size: 24px; color: var(--mute); }
 	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
 	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
+	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	section { margin-top: 24px; }
 	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--acc); }
+	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
 	.planlink :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.logout { gap: 6px; }
 	.logout :global(svg) { width: 18px; height: 18px; }
@@ -591,7 +591,7 @@
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; min-height: 52px; font-size: 17px; }
 	.msg { font-size: 14px; color: var(--mute); }
-	.linkbtn { margin-top: 8px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--sup); font-weight: 600; }
+	.linkbtn { margin-top: 8px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-weight: 600; }
 	.tipsnote { margin: 8px 2px 0; font-size: 14px; }
 	.list { padding: 4px 14px; }
 	.toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; min-height: 56px; cursor: pointer; }
@@ -600,10 +600,10 @@
 	.toggle small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
 	.toggle input {
 		appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; min-height: 32px; padding: 0; border-radius: 16px;
-		background: var(--line); border: 0; position: relative; cursor: pointer; transition: background .2s;
+		background: var(--switch-track-off); border: 0; position: relative; cursor: pointer; transition: background .2s;
 	}
-	.toggle input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .2s; }
-	.toggle input:checked { background: var(--acc); }
+	.toggle input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--switch-thumb); box-shadow: 0 1px 3px var(--shadow-strong); transition: transform .2s; }
+	.toggle input:checked { background: var(--switch-track-on); }
 	.toggle input:checked::after { transform: translateX(20px); }
 	.intro { margin: 0 0 8px; }
 	.intro.after { margin: 8px 0 0; }
@@ -611,7 +611,7 @@
 	.profile .field { display: grid; gap: 6px; font-size: 15px; }
 	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
 	.seg2 button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
-	.seg2 button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.seg2 button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pgrid.two { grid-template-columns: 1fr 1fr; }
 	.belt { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -622,7 +622,7 @@
 	.pgrid label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); align-content: start; }
 	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.perr { color: var(--destructive); font-size: 12px; }
+	.perr { color: var(--destructive-ink); font-size: 12px; }
 	.profile .save { margin: 0; min-height: 0; }
 	.need { display: grid; gap: 10px; background: var(--soft); border-radius: 12px; padding: 10px 12px; }
 	.need div { display: grid; }
@@ -631,7 +631,7 @@
 	.need small { font-size: 13px; color: var(--mute); }
 	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 	.save { min-height: 22px; margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
-	.save.err { color: var(--destructive); }
+	.save.err { color: var(--destructive-ink); }
 	.toggle.off { cursor: default; }
 	.toggle.off b, .toggle.off small { opacity: .55; }
 	.toggle input:disabled { opacity: .5; cursor: default; }
@@ -647,6 +647,6 @@
 	.prows span { display: grid; min-width: 0; }
 	.prows b { font-size: 16px; overflow-wrap: anywhere; }
 	.prows small { font-size: 13px; color: var(--mute); }
-	.prows button { flex: none; background: transparent; color: var(--destructive); }
+	.prows button { flex: none; background: transparent; color: var(--destructive-ink); }
 	@media (prefers-reduced-motion: reduce) { .toggle input, .toggle input::after { transition: none; } }
 </style>

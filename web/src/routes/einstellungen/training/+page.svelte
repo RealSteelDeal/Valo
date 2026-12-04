@@ -334,14 +334,14 @@
 	.lbl { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
 	.q { margin: 0; font-size: 15px; line-height: 1.4; }
 	.hint, .small { margin: 0; font-size: 13px; }
-	.err { margin: 0; font-size: 14px; color: var(--destructive); }
+	.err { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	.radios { display: grid; gap: 6px; }
 	.rcard { justify-content: flex-start; text-align: left; min-height: 52px; padding: 8px 14px; font-weight: 500; line-height: 1.3; }
-	.rcard[aria-checked='true'] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); background: color-mix(in oklch, var(--acc) 10%, var(--card)); }
+	.rcard[aria-checked='true'] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-soft); }
 	.seg { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
 	.seg button { border: 0; background: transparent; min-height: 44px; padding: 2px 4px; font-size: 14px; line-height: 1.2; hyphens: auto; }
 	.gseg { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); }
-	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.goalrow { display: grid; gap: 4px; }
 	.gl { font-size: 15px; font-weight: 600; }
 	.chips { display: flex; flex-wrap: wrap; gap: 0 6px; }
@@ -355,11 +355,11 @@
 	.rest { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
 	.rest b { font-size: 16px; overflow-wrap: anywhere; }
 	.legacy { border-style: dashed; border-width: 2px; }
-	.badge { justify-self: start; padding: 1px 8px; border-radius: 6px; background: color-mix(in oklch, var(--acc) 16%, transparent); color: var(--acc); font-size: 12px; font-weight: 600; }
+	.badge { justify-self: start; padding: 1px 8px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
 	.tags { margin: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 	.racts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 	.racts button { gap: 6px; }
-	.danger { color: var(--destructive); }
+	.danger { color: var(--destructive-ink); }
 	.swrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 16px; }
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.two button { padding: 0 8px; }

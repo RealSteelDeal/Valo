@@ -35,14 +35,14 @@
 	.ck { list-style: none; margin: 0; padding: 0; display: grid; }
 	.ck-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
 	.ck-row:first-child { border-top: 0; }
-	.ck-ico { padding-top: 2px; color: var(--sup); }
+	.ck-ico { padding-top: 2px; color: var(--info-ink); }
 	.ck-ico :global(svg) { width: 20px; height: 20px; display: block; }
-	.ck-ico.avoid { color: var(--destructive); }
+	.ck-ico.avoid { color: var(--destructive-ink); }
 	.ck-body { display: grid; gap: 4px; min-width: 0; }
 	.ck-title { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 	.ck-text { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); white-space: pre-line; overflow-wrap: anywhere; }
-	.ck-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--sup); font-size: 15px; font-weight: 600; }
+	.ck-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: 15px; font-weight: 600; }
 	.ck-act { width: 100%; margin-top: 4px; background: transparent; }
-	.ck-hide { justify-self: start; padding: 0 4px; border: 0; background: transparent; color: var(--sup); font-weight: 500; }
-	.ck-why { min-width: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--sup); font-weight: 500; }
+	.ck-hide { justify-self: start; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-weight: 500; }
+	.ck-why { min-width: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--info-ink); font-weight: 500; }
 </style>

@@ -194,7 +194,7 @@
 	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font-size: 14px; white-space: nowrap; }
 	.chip[aria-pressed='true'] { background: transparent; color: inherit; }
 	.chip[aria-pressed='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-	.backto { justify-content: flex-start; gap: 8px; min-height: 52px; color: var(--sup); }
+	.backto { justify-content: flex-start; gap: 8px; min-height: 52px; color: var(--info-ink); }
 	.backto :global(svg) { width: 18px; height: 18px; }
 	.psec { display: grid; gap: 4px; }
 	.sech { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 8px 0 0; }
@@ -204,17 +204,17 @@
 	.pick[aria-pressed='true'] { background: transparent; color: inherit; }
 	.pick.sel { background: var(--soft); }
 	.mark { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; position: relative; }
-	.pick.sel .mark { border-color: transparent; color: var(--acc); }
+	.pick.sel .mark { border-color: transparent; color: var(--primary-ink); }
 	.mark :global(svg) { width: 28px; height: 28px; }
-	.ord { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--acc); color: var(--primary-foreground); font-size: 11px; line-height: 18px; text-align: center; }
+	.ord { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 18px; text-align: center; }
 	.txt { display: grid; min-width: 0; gap: 1px; }
 	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 	.txt small { font-size: 13px; color: var(--mute); font-weight: 400; }
-	.lastline { color: var(--sup) !important; }
+	.lastline { color: var(--info-ink) !important; }
 	.flag { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
 	.flag span { min-width: 0; overflow-wrap: anywhere; }
 	.flag :global(svg) { width: 14px; height: 14px; flex: none; margin-top: 2px; }
-	.flag.avoid :global(svg) { color: var(--destructive); }
+	.flag.avoid :global(svg) { color: var(--destructive-ink); }
 	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; }
 	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }
@@ -224,13 +224,13 @@
 	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }
 	.detail { display: grid; gap: 10px; animation: page-in 200ms var(--ease-out); }
 	.dname { margin: 0; font-size: 20px; }
-	.backrow { justify-content: flex-start; gap: 6px; width: fit-content; background: transparent; border: 0; padding: 0 8px 0 0; color: var(--sup); }
+	.backrow { justify-content: flex-start; gap: 6px; width: fit-content; background: transparent; border: 0; padding: 0 8px 0 0; color: var(--info-ink); }
 	.backrow :global(svg) { width: 20px; height: 20px; }
 	.take { min-height: 52px; font-size: 17px; margin-top: 6px; }
 	.edit { gap: 8px; min-height: 48px; }
 	.edit :global(svg), .create :global(svg) { width: 18px; height: 18px; }
 	.create { gap: 8px; min-height: 52px; margin-top: 8px; border-style: dashed; background: transparent; text-align: left; }
-	.create.first { border-style: solid; color: var(--acc); }
+	.create.first { border-style: solid; color: var(--primary-ink); }
 	@keyframes page-in { from { transform: translateX(24px); opacity: 0; } }
 	@keyframes fade-in { from { opacity: 0; } }
 	@media (prefers-reduced-motion: reduce) {

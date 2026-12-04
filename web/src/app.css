@@ -1,10 +1,12 @@
-/* Ohne Preflight: die bestehenden Seiten-Styles bleiben unverändert, Komponenten bringen ihre Klassen mit. */
-@layer theme, base, components, utilities;
+/* Ohne Preflight: die bestehenden Seiten-Styles bleiben unverändert, Komponenten bringen ihre Klassen mit.
+   Farben kommen aus src/tokens.css (erzeugt von scripts/tokens.mjs, Ebene tokens), Komponenten nutzen nur diese Tokens. */
+@layer theme, tokens, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
+@import './tokens.css';
 
-/* Dunkel/hell folgt dem System (prefers-color-scheme, Tokens unten), kein Umschalter. */
+/* Dunkel/hell folgt dem System (prefers-color-scheme, Tokens in tokens.css), kein Umschalter. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 /* Schriften liegen in static/fonts (SIL OFL, Lizenztexte daneben) und kommen über den Service Worker offline mit. */
@@ -16,53 +18,9 @@
 @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/barlow-condensed-700-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
-	color-scheme: light dark;
 	--radius: 0.875rem;
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-	--background: oklch(0.975 0.004 85); /* = #f8f7f4, theme-color in app.html */
-	--foreground: oklch(0.2 0.006 260);
-	--card: oklch(1 0 0);
-	--card-foreground: var(--foreground);
-	--popover: var(--card);
-	--popover-foreground: var(--foreground);
-	--primary: oklch(0.68 0.21 38);
-	--primary-foreground: oklch(0.99 0 0);
-	--secondary: oklch(0.94 0.006 85);
-	--secondary-foreground: var(--foreground);
-	--muted: oklch(0.94 0.006 85);
-	--muted-foreground: oklch(0.47 0.012 260);
-	--accent: oklch(0.94 0.006 85);
-	--accent-foreground: var(--foreground);
-	--destructive: oklch(0.55 0.2 27);
-	--border: oklch(0.89 0.008 85);
-	--input: oklch(0.89 0.008 85);
-	--ring: oklch(0.55 0.18 264);
-	--success: oklch(0.6 0.15 155);
-	/* Schrift auf farbigen Flächen (--success, --destructive, --ring): hell weiß, dunkel der dunkle Hintergrund,
-	   weil die Signalfarben dort hell sind (weiß darauf nur 2,1–2,8 : 1). */
-	--on-color: oklch(0.99 0 0);
-	--chart-1: oklch(0.55 0.18 264);
-	--chart-2: oklch(0.7 0.15 60);
-}
-@media (prefers-color-scheme: dark) {
-	:root {
-		--background: oklch(0.16 0.006 260); /* = #0c0d10, theme-color in app.html und manifest */
-		--foreground: oklch(0.95 0.004 85);
-		--card: oklch(0.21 0.008 260);
-		--secondary: oklch(0.27 0.01 260);
-		--muted: oklch(0.27 0.01 260);
-		--muted-foreground: oklch(0.72 0.01 260);
-		--accent: oklch(0.27 0.01 260);
-		--destructive: oklch(0.7 0.17 25);
-		--border: oklch(0.3 0.01 260);
-		--input: oklch(0.32 0.01 260);
-		--ring: oklch(0.72 0.13 264);
-		--success: oklch(0.74 0.15 155);
-		--on-color: oklch(0.16 0.006 260);
-		--chart-1: oklch(0.7 0.13 264);
-		--chart-2: oklch(0.72 0.14 60);
-	}
 }
 
 @theme inline {
@@ -91,22 +49,26 @@
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
+	--color-primary-ink: var(--primary-ink);
+	--color-primary-soft: var(--primary-soft);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-destructive-ink: var(--destructive-ink);
+	--color-destructive-soft: var(--destructive-soft);
 	--color-success: var(--success);
+	--color-on-success: var(--on-success);
+	--color-success-ink: var(--success-ink);
+	--color-success-soft: var(--success-soft);
+	--color-info: var(--info);
+	--color-on-info: var(--on-info);
+	--color-info-ink: var(--info-ink);
+	--color-info-soft: var(--info-soft);
+	--color-control-border: var(--control-border);
+	--color-surface-raised: var(--surface-raised);
 }
 
-/* Alte Namen der Seiten-Styles zeigen auf das neue Theme. */
+/* Alter Name der Überschriften-Schrift (Farb-Altnamen stehen in tokens.css). */
 :root {
-	--bg: var(--background);
-	--ink: var(--foreground);
-	--mute: var(--muted-foreground);
-	--line: var(--border);
-	--soft: var(--muted);
-	--acc: var(--primary);
-	--sup: var(--ring);
 	--disp: var(--font-heading);
-	--c-line: var(--chart-1);
-	--c-z2: var(--chart-1);
-	--c-warm: var(--chart-2);
 }
 
 /* In @layer base, damit Tailwind-Klassen der Komponenten Vorrang haben. */
@@ -132,20 +94,20 @@
 	h2 { font-size: 28px; }
 	.mute { color: var(--mute); font-size: 14px; }
 	button, .btn {
-		font: 600 15px var(--font-sans); min-height: 44px; border-radius: 12px; border: 1px solid var(--line);
+		font: 600 15px var(--font-sans); min-height: 44px; border-radius: 12px; border: 1px solid var(--control-border);
 		background: var(--card); color: var(--ink); padding: 0 14px; cursor: pointer; text-decoration: none;
 		display: inline-flex; align-items: center; justify-content: center;
 	}
 	button:disabled { opacity: .5; }
 	a[data-slot='button'] { color: var(--ink); text-decoration: none; }
 	a[data-slot='button'].primary, a[data-slot='button'][class*='bg-primary'] { color: var(--primary-foreground); }
-	.primary { background: var(--acc); color: #fff; border: 0; }
+	.primary { background: var(--primary); color: var(--primary-foreground); border: 0; }
 	input, select, textarea {
-		font: 16px var(--font-sans); min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
+		font: 16px var(--font-sans); min-height: 44px; border: 1px solid var(--control-border); border-radius: 10px;
 		background: var(--bg); color: var(--ink); padding: 0 10px;
 	}
 	textarea { padding: 8px 10px; width: 100%; }
-	:focus-visible { outline: 3px solid var(--sup); outline-offset: 2px; }
+	:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 	.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
 	.back svg { width: 24px; height: 24px; }
@@ -153,10 +115,10 @@
 	/* Schalter im iOS-Stil (input type=checkbox role=switch class=switch) */
 	input.switch {
 		appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; min-height: 32px; padding: 0; border-radius: 16px;
-		background: var(--line); border: 0; position: relative; cursor: pointer; transition: background-color 200ms ease;
+		background: var(--switch-track-off); border: 0; position: relative; cursor: pointer; transition: background-color 200ms ease;
 	}
-	input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform 200ms var(--ease-out); }
-	input.switch:checked { background: var(--acc); }
+	input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--switch-thumb); box-shadow: 0 1px 3px var(--shadow-strong); transition: transform 200ms var(--ease-out); }
+	input.switch:checked { background: var(--switch-track-on); }
 	input.switch:checked::after { transform: translateX(20px); }
 }
 

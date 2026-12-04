@@ -402,7 +402,7 @@
 		margin: 16px 0 4px; padding: 4px; background: var(--soft); border-radius: 12px;
 	}
 	.tabs button { border: 0; background: transparent; padding: 0 2px; font-size: 14px; }
-	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.status { margin: 10px 0 0; }
 	:global(.sec-tip) { margin-top: 12px; }
 	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
@@ -418,7 +418,7 @@
 	.kpi { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
 	.k { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
-	.eico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in oklch, var(--acc) 16%, transparent); color: var(--acc); }
+	.eico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--icon-soft); color: var(--icon); }
 	.eico :global(svg) { width: 26px; height: 26px; }
 	.export button, .empty .btn { gap: 8px; }
 	.export button :global(svg), .empty .btn :global(svg) { width: 20px; height: 20px; }
@@ -435,7 +435,7 @@
 	.field select { width: 100%; color: var(--ink); }
 	.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--soft); border-radius: 12px; }
 	.seg button { border: 0; background: transparent; }
-	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
 	.facts div { background: var(--soft); border: 0; border-radius: 12px; padding: 8px 10px; display: grid; }
 	.facts b { font-size: 17px; }

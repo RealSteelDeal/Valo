@@ -233,7 +233,7 @@
 		<Card.Root class="week mt-5 gap-4 py-4" aria-labelledby="week-title">
 			<Card.Header class="whead px-4">
 				<Card.Title><h2 id="week-title">Diese Woche</h2></Card.Title>
-				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary/15 text-primary" title="Wochen in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
+				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="Wochen in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
 			</Card.Header>
 			<Card.Content class="grid gap-4 px-4">
 				<ol class="days" aria-label="Trainingstage dieser Woche">
@@ -360,7 +360,7 @@
 	.login { display: grid; gap: 14px; margin-top: 12px; }
 	.login input { width: 100%; }
 	.login button { min-height: 52px; font-size: 17px; }
-	.err { color: var(--destructive); margin: 0; font-size: 14px; }
+	.err { color: var(--destructive-ink); margin: 0; font-size: 14px; }
 	label { display: grid; gap: 4px; font-size: 15px; }
 	.top h1 { font-size: 40px; }
 	.date { margin: 0; font-size: 14px; font-weight: 600; color: var(--mute); text-transform: capitalize; }
@@ -371,10 +371,10 @@
 	.days li { display: grid; gap: 6px; justify-items: center; }
 	.dl { font-size: 12px; font-weight: 600; color: var(--mute); }
 	.dm { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--font-sans); border: 2px solid transparent; background: var(--soft); }
-	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-color: color-mix(in oklch, var(--acc) 55%, transparent); border-style: dashed; background: transparent; }
+	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-color: var(--primary); border-style: dashed; background: transparent; }
 	.days li.today .dm { border: 2px solid var(--ink); }
-	.days li[data-kind='kraft'] .dm { background: var(--acc); color: #fff; border-color: var(--acc); }
-	.days li[data-kind='ausdauer'] .dm { background: var(--c-z2); color: #fff; border-color: var(--c-z2); }
+	.days li[data-kind='kraft'] .dm { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+	.days li[data-kind='ausdauer'] .dm { background: var(--info); color: var(--on-info); border-color: var(--info); }
 	.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 	.kpi { display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: 12px; background: var(--soft); }
 	.kpi .k { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
@@ -415,7 +415,7 @@
 	.bodyrow { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; color: var(--ink); text-decoration: none; font-size: 15px; }
 	.bodyrow:active { background: var(--soft); }
 	.bodyrow .txt { flex: 1; }
-	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--acc); flex: none; }
-	.bodyrow :global(.okc) { width: 18px; height: 18px; color: var(--success); flex: none; }
+	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
+	.bodyrow :global(.okc) { width: 18px; height: 18px; color: var(--success-ink); flex: none; }
 	.bodyrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 </style>

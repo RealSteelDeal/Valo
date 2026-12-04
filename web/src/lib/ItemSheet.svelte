@@ -101,7 +101,7 @@
 	.rchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 	.chip { min-height: 44px; padding: 0 6px; font-size: 15px; }
 	.note { margin: 0; font-size: 14px; color: var(--mute); }
-	.ferr { color: var(--destructive); font-size: 13px; }
+	.ferr { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
 	.switchrow b { display: block; font-size: 16px; }
@@ -109,5 +109,5 @@
 	.acts { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 16px; }
 	.acts :global(svg) { width: 20px; height: 20px; }
-	.danger { color: var(--destructive); }
+	.danger { color: var(--destructive-ink); }
 </style>
