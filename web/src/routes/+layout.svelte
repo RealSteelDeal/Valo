@@ -15,13 +15,13 @@
 	import { pb } from '$lib/pb';
 	import { page } from '$app/state';
 	import TabBar from '$lib/TabBar.svelte';
+	import { showsTabs } from '$lib/nav';
 	import '../app.css';
 
 	let { children } = $props();
 	let authed = $state(pb.authStore.isValid);
 	pb.authStore.onChange(() => (authed = pb.authStore.isValid));
-	const TOP = ['/', '/einheiten', '/koerper', '/auswertung', '/einstellungen'];
-	const showTabs = $derived(authed && TOP.includes(page.url.pathname.replace(/\/$/, '') || '/'));
+	const showTabs = $derived(authed && showsTabs(page.url.pathname));
 
 	onMount(() => {
 		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) { releaseDevice().finally(() => location.reload()); return; }

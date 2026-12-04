@@ -372,3 +372,52 @@ test('Entwurf: die letzte Eingabe direkt vor „Zurück“ bleibt erhalten', asy
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Neu X');
 	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.draft')).toHaveText('Entwurf');
 });
+
+test('Tab-Leiste auf /plan und /plan/uebungen (Tab der Herkunft hervorgehoben), nicht im Routineneditor; nichts darunter verdeckt', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+	const tab = (name) => nav.getByRole('link', { name, exact: true });
+	const top = async () => (await nav.boundingBox()).y;
+	// Letztes Element ganz nach unten gescrollt: liegt über der Leiste.
+	const lastClear = async (loc) => {
+		await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+		const b = await loc.boundingBox();
+		expect(b.y + b.height).toBeLessThanOrEqual(await top());
+	};
+
+	await page.getByRole('link', { name: 'Routinen & Wochenplan' }).click();
+	await expect(page).toHaveURL(/\/plan$/);
+	await expect(nav).toBeVisible();
+	await expect(tab('Start')).toHaveAttribute('aria-current', 'true');
+	await expect(nav.locator('[aria-current]')).toHaveCount(1);
+	await lastClear(page.getByRole('link', { name: 'Übungen verwalten' }));
+
+	// Rückgängig-Hinweis steht über der Leiste
+	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
+	await settled(page);
+	const t = await page.locator('.toast').boundingBox();
+	expect(t.y + t.height).toBeLessThanOrEqual(await top());
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+
+	await tab('Einstellungen').click();
+	await expect(tab('Einstellungen')).toHaveAttribute('aria-current', 'page');
+	await page.locator('a.planlink').click();
+	await expect(page).toHaveURL(/\/plan$/);
+	await expect(tab('Einstellungen')).toHaveAttribute('aria-current', 'true');
+	await page.getByRole('link', { name: 'Übungen verwalten' }).click();
+	await expect(page).toHaveURL(/\/plan\/uebungen$/);
+	await expect(nav).toBeVisible();
+	await expect(tab('Einstellungen')).toHaveAttribute('aria-current', 'true');
+	await lastClear(page.locator('main li').last());
+
+	// Direkt geöffnet: „Start“ (dorthin führt auch „Zurück“)
+	await page.goto('/plan');
+	await expect(tab('Start')).toHaveAttribute('aria-current', 'true');
+
+	await page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.rlink').click();
+	await expect(page).toHaveURL(/\/plan\/routine\?id=/);
+	await expect(page.getByLabel('Name der Routine')).toBeVisible();
+	await expect(nav).toHaveCount(0);
+});

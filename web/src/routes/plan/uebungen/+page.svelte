@@ -140,7 +140,7 @@
 	</section>
 </main>
 
-<UndoToast toast={toast.current} bottom={24} onundo={() => toast.undo()} />
+<UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
 <BottomSheet open={!!editing} onclose={() => (editing = null)} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
 	{#if editView}
