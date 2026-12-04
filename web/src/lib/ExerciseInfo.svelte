@@ -1,10 +1,11 @@
 <script>
-	// Inhalt der Übungshilfe: Art, Erfassung, Muskelgruppen und (falls vorhanden) Gerät, Ausführung,
-	// Schulter, Fehler, Alternativen. Genutzt im Hilfe-Sheet und in der Detailansicht des Pickers.
+	// Inhalt der Übungshilfe: Bild (ExerciseMedia), Art, Erfassung, Muskelgruppen und (falls vorhanden) Gerät,
+	// Ausführung, Schulter, Fehler, Alternativen. Genutzt im Hilfe-Sheet und in der Detailansicht des Pickers.
 	import { KIND_LABELS, trackingLabel, trackingOf, patternOf, patternLabel, stressOf } from './exercises.js';
 	import { muscleLabel } from './muscles.js';
 	import { stressLabel } from './coach.js';
 	import { gearText } from './gear.js';
+	import ExerciseMedia from './ExerciseMedia.svelte';
 
 	/** ex: { name, kind, hint, help, muscles, primary?, pattern?, stress?, tracking, user, altNames? } */
 	let { ex } = $props();
@@ -24,6 +25,7 @@
 
 {#if ex}
 	<div class="body">
+		{#key ex.key}<ExerciseMedia {ex} />{/key}
 		{#if meta}<p class="meta">{meta}</p>{/if}
 		{#if muscles.length}
 			<section>

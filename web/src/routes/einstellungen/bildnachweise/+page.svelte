@@ -1,0 +1,113 @@
+<script>
+	// Bildnachweise der Übungsbilder (CC BY-SA): je Ordner Verwendung, je Bild Urheber, Titel, Quelle (fester Commit),
+	// Vorlage mit früheren Änderungen, Lizenz und unsere Änderungen. Anker `m-<ordner>` für den Link unter dem Bild.
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { cachedCatalog, loadCatalog } from '$lib/data';
+	import { isNative, SERVER } from '$lib/platform';
+	import { creditEntries, MEDIA_SOURCES, MEDIA_GAPS } from '$lib/media';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import SectionTitle from '$lib/SectionTitle.svelte';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Images from '@lucide/svelte/icons/images';
+	import Library from '@lucide/svelte/icons/library';
+	import Scale from '@lucide/svelte/icons/scale';
+
+	let names = $state({});
+	const nameMap = (cat) => Object.fromEntries((cat?.exercises || []).map((e) => [e.key, e.name]));
+	onMount(() => {
+		names = nameMap(cachedCatalog());
+		if (!Object.keys(names).length) loadCatalog().then((cat) => (names = nameMap(cat))).catch(() => {});
+	});
+	const entries = $derived(creditEntries(names));
+	const gaps = $derived(MEDIA_GAPS.map((k) => names[k] || k));
+	const short = (sha) => sha.slice(0, 7);
+	// Die Dateien liegen auch ohne Anmeldung frei am Server (keine technische Sperre, CC BY-SA 4.0 Abschnitt 2(a)(5)(C)).
+	const filesHref = isNative() ? `${SERVER}/media/LICENSES.md` : '/media/LICENSES.md';
+
+	function back() {
+		if (history.length > 1) history.back();
+		else goto('/einstellungen');
+	}
+</script>
+
+<main>
+	<PageHeader title="Bildnachweise" {back} sub="Woher die Übungsbilder stammen und unter welcher Lizenz sie stehen." />
+
+	<section>
+		<SectionTitle icon={Scale} title="Lizenz" />
+		<div class="card text">
+			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Sie stehen unter <b>Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0</b> (CC BY-SA 4.0) und dürfen unter diesen Bedingungen geteilt und bearbeitet werden. Die App selbst steht nicht unter dieser Lizenz.</p>
+			<p>Für die App sind die Bilder bearbeitet: Linien in der Textfarbe der App (hell und dunkel), leerer Rand beschnitten, Pfade gerundet, Größenangaben entfernt. Was je Bild geändert ist, steht unten. Bearbeitete Bilder geben wir unter CC BY-SA 4.0 weiter.</p>
+			<p>Ohne Gewähr: Die Lizenzgeber schließen Gewährleistung und Haftung aus (Abschnitt 5 der Lizenz).</p>
+			<div class="links">
+				<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-SA 4.0 (Übersicht)<ExternalLink aria-hidden="true" /></a>
+				<a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode.de" target="_blank" rel="noopener">CC BY-SA 4.0 (Lizenztext)<ExternalLink aria-hidden="true" /></a>
+				<a href="https://creativecommons.org/licenses/by-sa/3.0/legalcode" target="_blank" rel="noopener">CC BY-SA 3.0 (Lizenztext, englisch)<ExternalLink aria-hidden="true" /></a>
+				<a href={filesHref} rel="external" target="_blank">Alle Bilddateien und Nachweise (frei abrufbar)<ExternalLink aria-hidden="true" /></a>
+			</div>
+		</div>
+	</section>
+
+	<section>
+		<SectionTitle icon={Library} title="Quellen" />
+		<ul class="card sources">
+			{#each Object.entries(MEDIA_SOURCES) as [id, s] (id)}
+				<li>
+					<b>{s.name}</b>
+					<span>{s.author}{id === 'oea' ? ' · KI-generierte Zeichnungen, einzeln geprüft (laut Quelle)' : ''}</span>
+					<span>Lizenz {s.license} · Stand {short(s.commit)}</span>
+					{#if id === 'ek'}<span class="muted">opentraining und wger führen die Everkinetic-Bilder als CC BY-SA 3.0, das Repository als 4.0; Bearbeitungen von 3.0-Material dürfen unter 4.0 stehen.</span>{/if}
+					<a href={s.repo} target="_blank" rel="noopener">Quelle öffnen<ExternalLink aria-hidden="true" /></a>
+				</li>
+			{/each}
+		</ul>
+	</section>
+
+	<section>
+		<SectionTitle icon={Images} title="Je Bild" />
+		{#each entries as e (e.dir)}
+			<article class="card entry" id="m-{e.dir}">
+				<h3>{e.users.join(', ')}</h3>
+				<p class="muted">„{e.item.title}“ · {e.source.name}</p>
+				<ol>
+					{#each e.item.frames as f, i (f.file)}
+						<li>
+							<span>{e.item.frames.length > 1 ? `Bild ${i + 1}` : 'Bild'}: „{e.item.title}“ ({f.frame}) von {e.source.author}{e.item.ai ? ' (KI-generiert)' : ''}, {e.source.license}</span>
+							<a href={f.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
+							{#if f.up}
+								<span>Nach „{f.up.title}“ von {e.source.upstream.name} ({e.source.upstream.author}), {e.source.upstream.license}. Frühere Änderungen: „{e.source.upstream.changes}“</span>
+								<a href={f.up.url} target="_blank" rel="noopener">Vorlage<ExternalLink aria-hidden="true" /></a>
+							{/if}
+						</li>
+					{/each}
+				</ol>
+				{#if e.item.ai}<p class="muted">{e.source.upstream.changes} Vorlagen: {e.source.upstream.author}.</p>{/if}
+				<p><b>Unsere Änderungen:</b> {e.source.changes}</p>
+				<p class="muted">Weitergabe unter CC BY-SA 4.0, ohne Gewähr.</p>
+			</article>
+		{/each}
+		{#if gaps.length}
+			<p class="muted gaps">Noch ohne Bild (dort steht ein Symbol als Platzhalter): {gaps.join(', ')}. Alle übrigen Übungen bekommen ihre Bilder in einem späteren Schritt.</p>
+		{/if}
+	</section>
+</main>
+
+<style>
+	section { margin-top: 28px; }
+	.text { display: grid; gap: 10px; font-size: 15px; }
+	.text p, .entry p { margin: 0; }
+	.links { display: grid; }
+	a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
+	a :global(svg) { width: 16px; height: 16px; flex: none; }
+	.sources { list-style: none; margin: 0; padding: 4px 14px; display: grid; }
+	.sources li { display: grid; gap: 2px; padding: 10px 0 2px; font-size: 15px; }
+	.sources li + li { border-top: 1px solid var(--line); }
+	.muted { color: var(--mute); font-size: 14px; }
+	.entry { display: grid; gap: 6px; margin-bottom: 10px; scroll-margin-top: 16px; font-size: 15px; }
+	.entry:target { border-color: var(--ring); }
+	.entry h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+	.entry ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
+	.entry li { display: grid; gap: 0; padding-top: 6px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+	.gaps { margin: 6px 2px 0; }
+</style>

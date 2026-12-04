@@ -32,6 +32,9 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await expect(sheet).toContainText('So geht');
 	await expect(sheet).toContainText('Arme vor der Brust verschränken');
 	await expect(sheet).toContainText('Alternativen');
+	// Übungsbild oben im Sheet, mit Kurz-Nachweis
+	await expect(sheet.getByRole('img', { name: 'Hyperextension: Strichzeichnung, Bild 1 von 3' }).locator('svg')).toBeVisible();
+	await expect(sheet.locator('.credit')).toContainText('CC BY-SA 4.0');
 	await sheet.getByRole('button', { name: 'Hilfe schließen' }).click();
 	await expect(sheet).toBeHidden();
 
@@ -41,6 +44,32 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 });
+
+for (const width of [390, 360]) {
+	test(`Übungsbild im Hilfe-Sheet und Bildnachweise bei ${width} px: Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page);
+		await login(page);
+		await page.goto('/plan/uebungen');
+		await page.getByLabel('Übung im Katalog suchen').fill('crosstrainer, rad');
+		await page.getByRole('button', { name: /Hilfe zu Crosstrainer/ }).first().click();
+		const sheet = page.getByRole('dialog', { name: /Crosstrainer/ });
+		await still(sheet);
+		await expect(sheet.locator('.stage svg')).toBeVisible();
+		const fig = await sheet.locator('figure.media').boundingBox();
+		expect(fig.x).toBeGreaterThanOrEqual(0);
+		expect(fig.x + fig.width).toBeLessThanOrEqual(width);
+		expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		expect(await smallIn(page, '[role=dialog] figure.media button, [role=dialog] figure.media a')).toEqual([]);
+		await page.keyboard.press('Escape');
+		await page.goto('/einstellungen/bildnachweise');
+		await expect(page.locator('article.entry').first()).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'main a, main button')).toEqual([]);
+		await page.goto('/einstellungen');
+		expect(await smallIn(page, 'main a[href="/einstellungen/bildnachweise"]')).toEqual([]);
+	});
+}
 
 test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-Anzeige', async ({ page }) => {
 	await startKraft(page);
