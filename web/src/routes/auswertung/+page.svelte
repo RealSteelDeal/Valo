@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog, routines } from '$lib/data';
@@ -19,6 +19,8 @@
 	import VolumeTable from '$lib/VolumeTable.svelte';
 	import { entriesVolume, avgVolume, volumeRows, planVolume, fmtSets, GROUPS, FOCUS_UNITS } from '$lib/volume';
 	import { muscleLabel } from '$lib/muscles';
+	import TipCard from '$lib/TipCard.svelte';
+	import { pickTips, tipContext } from '$lib/tips';
 
 	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['export', 'Export']];
 	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
@@ -80,6 +82,30 @@
 			return `Schwerpunkt ${label}: ${unit}im Schnitt ${fmtSets(avg.focus[g]?.sets || 0)} Sätze pro Woche in den letzten 4 abgeschlossenen Wochen. Für Muskelaufbau helfen etwa 10 [ACSM 2026].`;
 		});
 		return { rows: volumeRows({ soll, ist, avg }), labels: { name: 'Gruppe', soll: 'Soll', ist: 'diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` }, focusNotes };
+	});
+	// Tipps: je Abschnitt höchstens einer, einmal gewählt, sobald die Daten da sind (Übung: je gewählter Übung).
+	let sectionTips = $state({ woche: null, schulter: null });
+	let exTip = $state(null);
+	let tipsPicked = false;
+	let exTipKey = null;
+	function tipCtx() {
+		const today = new Date();
+		return tipContext({ entries, catalog, coach: coachV, profile: readProfile(), plan: notifyV.plan, list: routines(catalog.templates), now: today, goalLog: gLog, phaseKey: phaseAt(cachedPhaseLog(), today), goal: goalOf(gLog, catalog.templates) });
+	}
+	$effect(() => {
+		if (!data || tipsPicked) return;
+		tipsPicked = true;
+		const ctx = untrack(tipCtx);
+		sectionTips = {
+			woche: pickTips(ctx, 'auswertung', { only: ['soll_missed', 'fatigue', 'streak'] })[0] || null,
+			schulter: pickTips(ctx, 'auswertung', { only: ['shoulder_rise'] })[0] || null
+		};
+	});
+	$effect(() => {
+		const k = exKey;
+		if (!data || k === exTipKey) return;
+		exTipKey = k;
+		exTip = pickTips(untrack(tipCtx), 'auswertung', { only: ['stagnation'], arg: k })[0] || null;
 	});
 	const csvRows = $derived(entries.reduce((a, e) => a + e.sets.length + e.cardio.length, 0));
 
@@ -199,6 +225,7 @@
 						</div>
 					</div>
 				</section>
+				<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 
 				{#if !entries.length}
 					<section class="card empty">
@@ -282,6 +309,7 @@
 						{/each}
 					</div>
 				</section>
+				<TipCard tip={exTip} compact class="sec-tip" />
 				{#if series.length}
 					<section>
 						<h3>{metricDef[3]}</h3>
@@ -322,6 +350,7 @@
 					<p class="mute empty">Für diese Übung gibt es noch keine erfassten Sätze.</p>
 				{/if}
 			{:else if tab === 'schulter'}
+				<TipCard tip={sectionTips.schulter} compact class="sec-tip" />
 				{#if shoulder.length}
 					<section>
 						<h3>Schulterwert pro Einheit <span class="sub">0 = keine Beschwerden</span></h3>
@@ -375,6 +404,7 @@
 	.tabs button { border: 0; background: transparent; padding: 0 2px; font-size: 14px; }
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.status { margin: 10px 0 0; }
+	:global(.sec-tip) { margin-top: 12px; }
 	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
 	.pend-note::before { margin-right: 6px; }
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }

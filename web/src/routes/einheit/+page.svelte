@@ -33,6 +33,8 @@
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import Disc from '@lucide/svelte/icons/disc';
 	import SessionSummary from '$lib/SessionSummary.svelte';
+	import TipLine from '$lib/TipLine.svelte';
+	import { pickTips, readTipContext } from '$lib/tips';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -844,8 +846,20 @@
 		scrollTo({ top: 0 });
 	}
 
+	// Höchstens ein Tipp je Einheit: „stagnation“ an der ersten Übung im Plan, für die er gilt (einmal beim Öffnen).
+	let lineTip = $state(null); // { itemId, exKey, tip }
+	function pickLineTip() {
+		const ctx = readTipContext(new Date());
+		for (const it of items) {
+			if (it.type !== 'sets') continue;
+			const tip = pickTips(ctx, 'einheit', { arg: it.key })[0];
+			if (tip) { lineTip = { itemId: it.id, exKey: it.key, tip }; return; }
+		}
+	}
+
 	onMount(() => {
 		if (!live.s || !plan) { if (!summary) goto('/'); return; }
+		pickLineTip();
 		initParts();
 		if (s.ended) openParts = openPartsFor();
 		if (s.step == null) { s.step = firstOpenStep(steps, isDone); persist(); }
@@ -967,6 +981,7 @@
 									{/if}
 								</div>
 							{/if}
+							{#if lineTip && lineTip.itemId === it.id && lineTip.exKey === it.key && !s.rest}<TipLine tip={lineTip.tip} />{/if}
 						{/if}
 						{#if it.type === 'sets'}
 							{#if !isDone(it) && s.inputs[it.key]}

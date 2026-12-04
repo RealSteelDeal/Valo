@@ -38,31 +38,6 @@ const CHECK = Object.fromEntries(CHECKS.map((c, i) => [c.id, { ...c, rank: i }])
 /** Prüfungen, die für eine einzelne Routine Sinn haben (Editor). */
 export const ROUTINE_CHECKS = ['avoid_tag', 'ask_tag', 'min2_sets', 'order', 'cardio_first', 'superset_same', 'unknown_pattern'];
 
-// Vorläufige Quellenliste: nur die hier verwendeten, geprüften Quellen aus dem Trainer-Bericht.
-export const PRELIM_SOURCES = {
-	1: { short: 'ACSM 2026', type: 'Leitlinie', url: 'https://europepmc.org/article/PMC/PMC12965823' },
-	2: { short: 'ACSM 2009', type: 'Leitlinie', url: 'https://europepmc.org/article/MED/19204579' },
-	3: { short: 'ACSM 2011', type: 'Leitlinie', url: 'https://europepmc.org/article/MED/21694556' },
-	6: { short: 'WHO 2020', type: 'Leitlinie', url: 'https://europepmc.org/article/PMC/PMC7719906' },
-	9: { short: 'Schoenfeld 2017', type: 'Meta-Analyse', url: 'https://europepmc.org/article/MED/27433992' },
-	11: { short: 'Iversen 2021', type: 'narratives Review', url: 'https://europepmc.org/article/PMC/PMC8449772' },
-	18: { short: 'Smith 2014', type: 'Meta-Analyse', url: 'https://europepmc.org/article/PMC/PMC4295260' },
-	19: { short: 'Steffens 2016', type: 'Meta-Analyse', url: 'https://europepmc.org/article/MED/26752509' },
-	27: { short: 'Zhang 2025', type: 'Meta-Analyse', url: 'https://doi.org/10.1007/s40279-025-02176-8' },
-	33: { short: 'Murlasits 2018', type: 'Meta-Analyse', url: 'https://doi.org/10.1080/02640414.2017.1364405' },
-	34: { short: 'Gao 2023', type: 'Meta-Analyse', url: 'https://doi.org/10.3389/fphys.2023.1072679' },
-	35: { short: 'Spiering 2021', type: 'narratives Review', url: 'https://doi.org/10.1519/jsc.0000000000003964' },
-	36: { short: 'Shiri 2018', type: 'Meta-Analyse', url: 'https://europepmc.org/abstract/MED/29053873' },
-	37: { short: 'Saragiotto 2016', type: 'Cochrane-Review', url: 'https://europepmc.org/abstract/MED/26742533' },
-	45: { short: 'Kolber 2013', type: 'Querschnittsstudie', url: 'https://europepmc.org/abstract/MED/22836608' },
-	46: { short: 'Gross 1993', type: 'Fallserie', url: 'https://europepmc.org/abstract/MED/8368423' },
-	48: { short: 'Noteboom 2024', type: 'Modellstudie', url: 'https://europepmc.org/article/PMC/PMC11224528' },
-	51: { short: 'Villarreal-Espinosa 2024', type: 'Review', url: 'https://europepmc.org/article/PMC/PMC11446737' },
-	52: { short: 'Sherrington 2019', type: 'Cochrane-Review', url: 'https://europepmc.org/abstract/MED/30703272' },
-	53: { short: 'Beck 2017', type: 'Leitlinie', url: 'https://europepmc.org/abstract/MED/27840033' }
-};
-export const sourceOf = (n) => PRELIM_SOURCES[n] || null;
-
 const DAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 export const dayName = (d) => DAY_NAMES[d] ?? '';
 const byKeyOf = (exercises = []) => Object.fromEntries(exercises.map((e) => [e.key, e]));

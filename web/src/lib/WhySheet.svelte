@@ -1,14 +1,16 @@
 <!--
-	„Warum?“ zu einem Hinweis: was die App sieht (data.lines, data.note) und die Grundlage (Quellen mit Link,
-	Setzungen der App ausdrücklich ohne Beleg). Kein Autofokus.
+	„Warum?“ zu einem Hinweis oder Tipp: was die App sieht (data.lines, data.note) und die Grundlage (Quellen mit
+	Evidenzart und Link, Setzungen der App ausdrücklich ohne Beleg). Bei Tipps (onok/onnever) „Verstanden“ und
+	„Nicht mehr zeigen“. Kein Autofokus.
 -->
 <script>
 	import BottomSheet from './BottomSheet.svelte';
 	import { holder } from './gesture.js';
-	import { sourceOf } from './plancheck.js';
+	import { sourceOf, EVIDENCE_HINT } from './sources.js';
+	import { Button } from './components/ui/button';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 
-	let { item = null, onclose } = $props();
+	let { item = null, onclose, onok = null, onnever = null } = $props();
 	const keep = holder();
 	const view = $derived(keep(item));
 	const BASIS = {
@@ -48,6 +50,12 @@
 					{/each}
 				</ul>
 			</section>
+			{#if onok || onnever}
+				<div class="acts">
+					{#if onok}<Button variant="outline" class="h-11" onclick={() => onok(view)}>Verstanden</Button>{/if}
+					{#if onnever}<Button variant="ghost" class="h-11" onclick={() => onnever(view)}>Nicht mehr zeigen</Button>{/if}
+				</div>
+			{/if}
 		</div>
 	{/if}
 </BottomSheet>
@@ -62,4 +70,6 @@
 	.src li:first-child { border-top: 0; }
 	.src a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--sup); font-weight: 600; }
 	.src a :global(svg) { width: 16px; height: 16px; }
+	.src small { font-size: 14px; color: var(--mute); }
+	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>

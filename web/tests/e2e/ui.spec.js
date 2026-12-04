@@ -7,6 +7,8 @@ const smallIn = (page, sel) => page.evaluate((sel) =>
 		.filter((el) => el.offsetParent)
 		.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; })
 		.filter((r) => r.w < 44 || r.h < 44), sel);
+// Sheet fertig eingeblendet (Maße erst nach der Einblend-Animation)
+const still = (loc) => expect.poll(() => loc.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
@@ -332,6 +334,7 @@ for (const width of [390, 360]) {
 		await card.getByRole('button', { name: 'Alle Hinweise (4)' }).click();
 		const all = page.getByRole('dialog', { name: 'Alle Hinweise' });
 		await expect(all).toContainText('Mit dem Behandlungsteam klären');
+		await still(all);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect((await all.boundingBox()).width).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
@@ -344,8 +347,48 @@ for (const width of [390, 360]) {
 		await page.locator('button.volbtn').click();
 		const vol = page.getByRole('dialog', { name: /^Sätze je Gruppe – / });
 		await expect(vol).toContainText('Mit dem Behandlungsteam klären');
+		await still(vol);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+	});
+}
+
+for (const width of [390, 360]) {
+	test(`Tipps bei ${width} px: Karte auf Start, Warum-Sheet, Tipp-Zeile in der Einheit`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const preset = presetRoutines({ phase: 'b' });
+		preset.user.notify.plan = [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }];
+		const ago = (d) => new Date(Date.now() - d * 86400000 - 3600000).toISOString();
+		const vals = [1, 1, 2, 1, 1, 2, 1, 1, 5];
+		const weekly = [29, 22, 15, 8];
+		Object.assign(preset, presetSessions([
+			...weekly.map((d) => ({ started: ago(d + 0.5), shoulder: 1, sets: [{ key: 'bp', kg: 100, reps: 12 }, { key: 'bp', kg: 100, reps: 12 }] })),
+			...vals.map((v, i) => ({ started: ago(vals.length - i), shoulder: v, sets: i === vals.length - 1 ? [{ key: 'bp', kg: 100, reps: 12 }] : [] }))
+		]));
+		await mockApi(page, { preset });
+		await login(page);
+		await page.goto('/');
+		const card = page.locator('article.tipcard');
+		await expect(card).toContainText('Schulter: zuletzt 5');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'article.tipcard button, article.tipcard a')).toEqual([]);
+		const foot = await card.locator('.tc-foot').boundingBox();
+		expect(foot.width).toBeLessThanOrEqual(width - 32);
+		await card.getByRole('button', { name: 'Warum?' }).click();
+		const why = page.getByRole('dialog', { name: 'Schulter: zuletzt 5' });
+		await expect(why).toContainText('Kolber 2010');
+		await still(why);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect((await why.boundingBox()).width).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+		await page.keyboard.press('Escape');
+		await page.waitForFunction(() => !document.querySelector('[role=dialog]'));
+
+		await startRoutine(page);
+		await goToStep(page, 'Beinpresse');
+		await expect(page.locator('.tipline')).toHaveCount(1);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '.tipline button')).toEqual([]);
 	});
 }
 

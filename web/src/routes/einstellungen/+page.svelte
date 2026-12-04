@@ -25,6 +25,7 @@
 	import { coach, coachSummary } from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
 	import UndoToast from '$lib/UndoToast.svelte';
+	import { tipsState, TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
 
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
@@ -221,6 +222,15 @@
 		toast.show(`${row.name} entfernt`, () => { plateCfg = setPlateSetup(row.key, prev); });
 	}
 
+	// Tipps (am Konto, users.tips): Hauptschalter, Kategorien, Ausgeblendete zurücksetzen.
+	let tipsV = $state(tipsState.get());
+	let tipsMsg = $state('');
+	const hiddenTips = $derived(hiddenCount(tipsV));
+	function resetTips() {
+		tipsV = resetHidden();
+		tipsMsg = 'Zurückgesetzt';
+	}
+
 	function refreshStatus() {
 		support = pushSupport();
 		if (support === 'native') {
@@ -289,8 +299,10 @@
 		plates.sync();
 		const unCoach = coach.on((v) => (coachV = v));
 		coach.sync();
-		if (location.hash === '#studio') document.getElementById('studio')?.scrollIntoView();
-		return () => { un(); unProf(); unPlates(); unCoach(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		const unTips = tipsState.on((v) => (tipsV = v));
+		tipsState.sync();
+		if (location.hash === '#studio' || location.hash === '#tipps') document.getElementById(location.hash.slice(1))?.scrollIntoView();
+		return () => { un(); unProf(); unPlates(); unCoach(); unTips(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
@@ -302,6 +314,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
+	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 </script>
 
 <main>
@@ -468,6 +481,25 @@
 		</div>
 	</section>
 
+	<section id="tipps">
+		<h2 class="sec"><Lightbulb aria-hidden="true" />Tipps</h2>
+		<div class="card list">
+			<label class="toggle">
+				<span><b>Tipps anzeigen</b><small>Höchstens ein Tipp je Seite, in der Einheit höchstens einer je Einheit.</small></span>
+				<input type="checkbox" role="switch" checked={tipsOn(tipsV)} onchange={(e) => (tipsV = setTipsOn(e.currentTarget.checked))} />
+			</label>
+			{#each TIP_CATS as c (c.key)}
+				<label class="toggle" class:off={!tipsOn(tipsV)}>
+					<span><b>{c.label}</b></span>
+					<input type="checkbox" role="switch" checked={catOn(tipsV, c.key)} disabled={!tipsOn(tipsV)} onchange={(e) => (tipsV = setCat(c.key, e.currentTarget.checked))} />
+				</label>
+			{/each}
+		</div>
+		{#if hiddenTips > 0}<button class="linkbtn" onclick={resetTips}>Ausgeblendete Tipps zurücksetzen ({hiddenTips})</button>{/if}
+		{#if tipsMsg}<p class="msg" role="status"><OkText text={tipsMsg} ok /></p>{/if}
+		<p class="mute tipsnote">Tipps erscheinen nur in der App, nie als Mitteilung. Jeder Tipp nennt seine Quelle unter „Warum?“.</p>
+	</section>
+
 	<section>
 		<h2 class="sec"><Bell aria-hidden="true" />Benachrichtigungen auf diesem Gerät</h2>
 		<div class="card device">
@@ -556,6 +588,8 @@
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; min-height: 52px; font-size: 17px; }
 	.msg { font-size: 14px; color: var(--mute); }
+	.linkbtn { margin-top: 8px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--sup); font-weight: 600; }
+	.tipsnote { margin: 8px 2px 0; font-size: 14px; }
 	.list { padding: 4px 14px; }
 	.toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; min-height: 56px; cursor: pointer; }
 	.toggle + .toggle { border-top: 1px solid var(--line); }

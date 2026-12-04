@@ -1,0 +1,45 @@
+import '../helpers/env.js';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SOURCES, EVIDENCE_HINT, sourceOf } from '../../src/lib/sources.js';
+import { CHECKS } from '../../src/lib/plancheck.js';
+import { TIPS } from '../../src/lib/tips.js';
+import { STRESS_TAGS } from '../../src/lib/coach.js';
+
+// Ohne Quelle: Setzung der App (G), Faustregel (F), bisherige Regel, eigene Angabe, ohne Beleg – so im „Warum?“-Sheet
+const BASIS = ['G', 'F', 'regel', 'eigen', 'none'];
+const used = [
+	...CHECKS.flatMap((c) => c.sources.map((s) => [`plancheck:${c.id}`, s])),
+	...TIPS.flatMap((t) => t.sources.map((s) => [`tips:${t.id}`, s])),
+	...STRESS_TAGS.flatMap((t) => [].concat(t.source).map((s) => [`stress:${t.key}`, s]))
+];
+
+test('Jede verwendete Quellennummer steht in SOURCES, sonst eine benannte Grundlage ohne Beleg', () => {
+	for (const [where, s] of used) {
+		if (typeof s === 'number') assert.ok(sourceOf(s), `${where}: Quelle ${s} fehlt`);
+		else assert.ok(BASIS.includes(s), `${where}: ${s}`);
+	}
+	const why = readFileSync(new URL('../../src/lib/WhySheet.svelte', import.meta.url), 'utf8');
+	for (const b of BASIS) assert.match(why, new RegExp(`\\b${b}:`), `WhySheet kennt ${b}`);
+});
+
+test('Nur geprüfte Quellen: 1–21 und 24–59, nicht 22, 23, 60; https-Links, Evidenzart mit Erklärung', () => {
+	const nums = Object.keys(SOURCES).map(Number).sort((a, b) => a - b);
+	const expected = [...Array.from({ length: 21 }, (_, i) => i + 1), ...Array.from({ length: 36 }, (_, i) => i + 24)];
+	assert.deepEqual(nums, expected);
+	for (const n of [22, 23, 60]) assert.equal(sourceOf(n), null);
+	for (const [n, s] of Object.entries(SOURCES)) {
+		assert.match(s.url, /^https:\/\/[^?#]+$/, `Quelle ${n}`);
+		assert.ok(EVIDENCE_HINT[s.type], `Quelle ${n}: ${s.type}`);
+		assert.ok(s.short && s.title && Number.isInteger(s.year), `Quelle ${n}`);
+	}
+	assert.equal(sourceOf(49).short, 'Kolber 2010');
+	assert.equal(sourceOf(49).type, 'Review');
+	assert.equal(sourceOf(2).note, 'nur Zusammenfassung geprüft');
+});
+
+test('Plan-Check verweist nur auf Nummern, keine eigene Quellenliste mehr', () => {
+	const src = readFileSync(new URL('../../src/lib/plancheck.js', import.meta.url), 'utf8');
+	assert.ok(!/PRELIM_SOURCES|https?:\/\//.test(src));
+});

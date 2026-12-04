@@ -42,6 +42,9 @@
 	import Timer from '@lucide/svelte/icons/timer';
 	import { holder } from '$lib/gesture';
 	import { unlockAudio } from '$lib/sound';
+	import TipCard from '$lib/TipCard.svelte';
+	import { pickTips, tipContext } from '$lib/tips';
+	import { coach } from '$lib/coach';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
 	let email = $state('');
@@ -141,6 +144,7 @@
 			password = '';
 			// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
 			if (claimDevice(auth.record.id)) { await releaseDevice(); location.replace('/'); return; }
+			pickStartTip();
 			await load();
 		} catch {
 			error = 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.';
@@ -161,6 +165,16 @@
 		goto('/einheit');
 	}
 
+	// Tipp einmal beim Öffnen wählen und bis zum Verlassen halten (markShown macht die Karte selbst).
+	let startTip = $state(null);
+	function pickStartTip() {
+		if (!pb.authStore.isValid) return;
+		const now = new Date();
+		const running = !!live.s && dayKey(new Date(live.s.startedAt)) === dayKey(now);
+		const ctx = tipContext({ entries, catalog, coach: coach.get(), profile: readProfile(), plan, list: shown, now, goalLog: gLog, phaseKey, running, goal: goalOf(gLog, catalog.templates) });
+		startTip = pickTips(ctx, 'start')[0] || null;
+	}
+
 	const fmtDate = (iso) => new Date(iso).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
 	onMount(() => {
@@ -174,6 +188,7 @@
 		const unBody = bodyLog.on((v) => (body = v));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
+		pickStartTip();
 		load();
 		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unGoal(); unBody(); document.removeEventListener('visibilitychange', wake); };
 	});
@@ -289,7 +304,8 @@
 					</Card.Content>
 				</Card.Root>
 			{/if}
-			<h2 class="sec" class:gap={!!todayRoutine}>{todayRoutine ? 'Weitere Routinen' : 'Training starten'}</h2>
+			<TipCard tip={startTip} class="start-tip" />
+			<h2 class="sec" class:gap={!!todayRoutine || !!startTip}>{todayRoutine ? 'Weitere Routinen' : 'Training starten'}</h2>
 			{#if !catalog.templates.length}
 				<p class="mute">Routinen werden geladen …</p>
 			{/if}
@@ -380,6 +396,8 @@
 	.budget { flex: none; width: 44px; padding: 0; margin-right: -4px; color: var(--mute); }
 	.budget :global(svg) { width: 20px; height: 20px; }
 	.adopted { margin: 10px 2px 0; }
+	:global(.start-tip) { margin-top: 12px; }
+	:global(.start-tip:first-child) { margin-top: 0; }
 	:global(.tpl) h3 { margin: 0; font: 700 24px/1.05 var(--disp); }
 	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
 	.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
