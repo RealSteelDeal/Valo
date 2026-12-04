@@ -1,28 +1,69 @@
 /// <reference types="@sveltejs/kit" />
 import { build, files, version } from '$service-worker';
+import { PREFIX, cachesToDelete, cachedResponse } from '$lib/swCache.js';
 
 // App-Shell offline verfügbar machen. API-Aufrufe (/api) gehen immer ans Netz;
 // Schreibzugriffe ohne Netz übernimmt die Outbox der App (lib/outbox.js).
-const CACHE = `shell-${version}`;
+// Seiten (HTML) kommen zuerst aus dem Netz, damit ein Neustart nie eine alte index.html bekommt; nur ohne
+// Netz (bzw. nach NAV_TIMEOUT_MS) die zwischengespeicherte Start-Seite dieses Stands. Dateien unter
+// /_app/immutable tragen einen Hash im Namen und kommen zuerst aus dem Cache.
+const CACHE = `${PREFIX}${version}`;
+const SHELL = '/'; // alle Routen laden dieselbe Start-Seite (ssr = false), der Router wählt nach der URL
 const ASSETS = [...build, ...files];
+const IMMUTABLE = new Set(build);
+/** Funkloch im Studio: eine hängende Seitenanfrage nicht ewig abwarten (G). */
+const NAV_TIMEOUT_MS = 4000;
+/** Nie aus dem Cache: Versionsprüfung, Service Worker selbst. */
+const NETWORK_ONLY = new Set(['/_app/version.json', '/version.json', '/service-worker.js']);
 
 self.addEventListener('install', (e) => {
-	e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+	// Nicht gehashte Dateien am HTTP-Cache vorbei holen, damit der Cache zum Stand dieses Service Workers passt.
+	const reqs = ASSETS.map((a) => (IMMUTABLE.has(a) ? a : new Request(a, { cache: 'reload' })));
+	e.waitUntil(
+		caches.open(CACHE)
+			.then((c) => c.addAll([...reqs, new Request(SHELL, { cache: 'reload' })]))
+			.then(() => self.skipWaiting())
+	);
 });
 
+// Ältere Stände löschen, den unmittelbar vorigen aber behalten (cachesToDelete).
 self.addEventListener('activate', (e) => {
 	e.waitUntil(
-		caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+		caches.keys()
+			.then((keys) => Promise.all(cachesToDelete(keys, CACHE).map((k) => caches.delete(k))))
+			.then(() => self.clients.claim())
 	);
 });
 
 self.addEventListener('fetch', (e) => {
-	const url = new URL(e.request.url);
-	if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api') || url.pathname.startsWith('/_')) return;
-	e.respondWith(
-		caches.match(e.request).then((hit) => hit || fetch(e.request).catch(() => caches.match('/index.html')))
-	);
+	const req = e.request;
+	const url = new URL(req.url);
+	if (req.method !== 'GET' || url.origin !== location.origin) return;
+	if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_/') || NETWORK_ONLY.has(url.pathname)) return;
+	if (req.mode === 'navigate') {
+		e.respondWith(page(req));
+		return;
+	}
+	// Gehashte Dateien, Schriften, Icons: erst der Cache dieses Stands, dann der des vorigen, sonst Netz.
+	e.respondWith(cachedResponse(caches, CACHE, req).then((hit) => hit || fetch(req)));
 });
+
+async function page(req) {
+	const shell = () => caches.open(CACHE).then((c) => c.match(SHELL));
+	const net = fetch(req);
+	let timer;
+	const late = new Promise((resolve) => { timer = setTimeout(resolve, NAV_TIMEOUT_MS); });
+	try {
+		const res = await Promise.race([net, late.then(() => null)]);
+		if (res && res.status < 500) return res;
+		// Netz hängt oder Server startet gerade neu: Start-Seite dieses Stands, sonst doch das Netz.
+		return (await shell()) || res || (await net);
+	} catch {
+		return (await shell()) || Response.error();
+	} finally {
+		clearTimeout(timer);
+	}
+}
 
 // Push: Ab iOS 18.4 zeigt Safari Declarative-Web-Push-Nachrichten selbst an; ältere
 // Browser landen hier. Jede Nachricht muss sichtbar angezeigt werden, sonst entzieht

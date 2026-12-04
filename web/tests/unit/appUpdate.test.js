@@ -1,0 +1,213 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { cachesToDelete, cachedResponse, PREFIX } from '../../src/lib/swCache.js';
+import { trackWrites } from '../../src/lib/writes.js';
+import {
+	reloadBlocker, safeToReload, guardedPath, checkDue, reloadAllowed, fullNavigation, appUpdater,
+	CHECK_GAP_MS, RELOAD_GAP_MS, RELOAD_KEY, GUARDED_PATHS
+} from '../../src/lib/appUpdate.js';
+
+const calm = { native: false, path: '/', running: false, uploading: false, saving: false, sheet: false, typing: false, unsaved: false, toast: false };
+
+test('Neu laden nur, wenn sicher: iPhone-App, laufende Einheit, Upload, Schreibzugriff, geschützte Seite, Sheet, Eingabe, Ungespeichertes, Rückgängig', () => {
+	assert.equal(reloadBlocker(calm), null);
+	assert.equal(safeToReload(calm), true);
+	for (const [k, why] of [['native', 'native'], ['running', 'running'], ['uploading', 'uploading'], ['saving', 'saving'], ['sheet', 'sheet'], ['typing', 'typing'], ['unsaved', 'unsaved'], ['toast', 'toast']]) {
+		assert.equal(reloadBlocker({ ...calm, [k]: true }), why, k);
+	}
+	for (const p of ['/einheit', '/einheit/', '/einheiten/bearbeiten', '/plan/routine', '/plan/aktualisieren/', '/einstellungen/training']) {
+		assert.equal(reloadBlocker({ ...calm, path: p }), 'page', p);
+	}
+	// Die iPhone-App zuerst: Dort wird nie neu geladen, egal was sonst gilt.
+	assert.equal(reloadBlocker({ ...calm, native: true, running: true }), 'native');
+});
+
+test('Geschützte Seiten: nur die mit Eingaben, nicht deren Nachbarn', () => {
+	assert.ok(GUARDED_PATHS.includes('/einheiten/bearbeiten'));
+	for (const p of ['/', '/einheiten', '/einheiten/', '/plan', '/plan/uebungen', '/einstellungen', '/koerper', '/auswertung', '/einheitx']) {
+		assert.equal(guardedPath(p), false, p);
+	}
+	assert.equal(guardedPath(''), false);
+});
+
+test('Prüfung gedrosselt: höchstens einmal je Minute', () => {
+	assert.equal(CHECK_GAP_MS, 60_000);
+	assert.equal(checkDue(0, 1000), true);
+	assert.equal(checkDue(1000, 1000 + CHECK_GAP_MS - 1), false);
+	assert.equal(checkDue(1000, 1000 + CHECK_GAP_MS), true);
+});
+
+test('Automatisches Neuladen höchstens alle 5 Minuten (Schutz vor Schleifen)', () => {
+	assert.equal(RELOAD_GAP_MS, 300_000);
+	assert.equal(reloadAllowed(0, 5), true);
+	assert.equal(reloadAllowed(1000, 1000 + RELOAD_GAP_MS - 1), false);
+	assert.equal(reloadAllowed(1000, 1000 + RELOAD_GAP_MS), true);
+	assert.equal(reloadAllowed(5000, 1000), true); // Uhr zurückgestellt
+});
+
+test('Nächster sicherer Moment: Link oder goto wird zum vollständigen Seitenaufruf', () => {
+	const nav = { pending: true, type: 'link', willUnload: false, sameOrigin: true, state: calm };
+	assert.equal(fullNavigation(nav), true);
+	assert.equal(fullNavigation({ ...nav, type: 'goto' }), true);
+	assert.equal(fullNavigation({ ...nav, pending: false }), false);
+	assert.equal(fullNavigation({ ...nav, type: 'popstate' }), false);
+	assert.equal(fullNavigation({ ...nav, type: 'leave', willUnload: true }), false);
+	assert.equal(fullNavigation({ ...nav, sameOrigin: false }), false);
+	// Von einer geschützten Seite weg (z. B. Bearbeiten mit eigener Rückfrage): nicht abfangen.
+	assert.equal(fullNavigation({ ...nav, state: { ...calm, path: '/einheiten/bearbeiten' } }), false);
+	assert.equal(fullNavigation({ ...nav, state: { ...calm, running: true } }), false);
+	// Ein laufender Schreibzugriff (z. B. Wochenplan am Server) bräche beim Seitenaufruf ab: SvelteKit navigiert.
+	assert.equal(fullNavigation({ ...nav, state: { ...calm, saving: true } }), false);
+});
+
+function memStorage() {
+	const m = new Map();
+	return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m };
+}
+
+function rig({ newer = true, state = calm, t = 1_000_000 } = {}) {
+	const r = { checks: 0, reloads: 0, updated: false, state, t, newer };
+	r.storage = memStorage();
+	r.u = appUpdater({
+		check: async () => { r.checks++; if (r.newer === 'fail') throw new Error('offline'); r.updated = r.newer; return r.newer; },
+		isUpdated: () => r.updated,
+		state: () => r.state,
+		reload: () => { r.reloads++; },
+		now: () => r.t,
+		storage: r.storage
+	});
+	return r;
+}
+
+test('appUpdater: neue Version erkannt und sicher → neu laden, Zeitpunkt gemerkt', async () => {
+	const r = rig();
+	assert.equal(await r.u.run(), true);
+	assert.equal(r.reloads, 1);
+	assert.equal(r.storage.getItem(RELOAD_KEY), String(r.t));
+});
+
+test('appUpdater: gleiche Version → nichts; erneute Prüfung erst nach einer Minute', async () => {
+	const r = rig({ newer: false });
+	assert.equal(await r.u.run(), false);
+	assert.equal(await r.u.run(), false);
+	assert.equal(r.checks, 1);
+	r.t += CHECK_GAP_MS;
+	r.newer = true;
+	assert.equal(await r.u.run(), true);
+	assert.equal(r.checks, 2);
+	assert.equal(r.reloads, 1);
+});
+
+test('appUpdater: offline bzw. Fehler der Prüfung → kein Neuladen', async () => {
+	const r = rig({ newer: 'fail' });
+	assert.equal(await r.u.run(), false);
+	assert.equal(r.reloads, 0);
+});
+
+test('appUpdater: in der laufenden Einheit erkannt → wartet, lädt beim nächsten sicheren Moment ohne neue Prüfung', async () => {
+	const r = rig({ state: { ...calm, path: '/einheit', running: true } });
+	assert.equal(await r.u.run(), false);
+	assert.equal(r.reloads, 0);
+	assert.equal(r.u.maybeReload(), false);
+	r.state = calm; // gespeichert, zurück auf der Startseite
+	assert.equal(r.u.maybeReload(), true);
+	assert.equal(r.reloads, 1);
+	assert.equal(r.checks, 1);
+});
+
+test('appUpdater: kein zweites automatisches Neuladen binnen 5 Minuten', async () => {
+	const r = rig();
+	r.storage.setItem(RELOAD_KEY, String(r.t - 10_000));
+	assert.equal(await r.u.run(), false);
+	assert.equal(r.reloads, 0);
+	r.t += RELOAD_GAP_MS;
+	assert.equal(r.u.maybeReload(), true);
+});
+
+test('appUpdater: iPhone-App prüft gar nicht', async () => {
+	const r = rig({ state: { ...calm, native: true } });
+	assert.equal(await r.u.run(), false);
+	assert.equal(r.checks, 0);
+});
+
+test('Service Worker: Seiten zuerst aus dem Netz, Versionsdatei nie aus dem Cache, voriger Stand bleibt', () => {
+	const sw = readFileSync(new URL('../../src/service-worker.js', import.meta.url), 'utf8');
+	assert.match(sw, /req\.mode === 'navigate'/);
+	assert.match(sw, /'\/_app\/version\.json'/);
+	assert.match(sw, /SHELL, \{ cache: 'reload' \}/);
+	assert.match(sw, /cachesToDelete\(keys, CACHE\)/);
+	// Statische Dateien erst aus dem eigenen Stand (caches.match allein bevorzugt den älteren Cache).
+	assert.match(sw, /cachedResponse\(caches, CACHE, req\)/);
+	assert.doesNotMatch(sw, /caches\.match\(req\)/);
+	// API und Admin nie über den Service Worker, /_app/ aber schon (früher schloss '/_' es mit aus)
+	assert.match(sw, /startsWith\('\/api\/'\)/);
+	assert.match(sw, /startsWith\('\/_\/'\)/);
+	assert.doesNotMatch(sw, /startsWith\('\/_'\)/);
+});
+
+test('Service Worker: beim Aktivieren bleiben der eigene und genau der vorige Stand', () => {
+	assert.equal(PREFIX, 'shell-');
+	const keys = ['shell-100', 'shell-300', 'shell-200', 'fremd', 'shell-x'];
+	assert.deepEqual(cachesToDelete(keys, 'shell-300').sort(), ['fremd', 'shell-100', 'shell-x']);
+	// Erster Stand: nichts zu behalten außer dem eigenen
+	assert.deepEqual(cachesToDelete(['shell-300'], 'shell-300'), []);
+	// Der vorige ist die höchste andere Version, auch wenn sie numerisch über dem eigenen liegt (Rollback)
+	assert.deepEqual(cachesToDelete(['shell-100', 'shell-500', 'shell-300'], 'shell-300'), ['shell-100']);
+});
+
+/** CacheStorage wie im Browser: match durchsucht die Caches in der Reihenfolge ihres Anlegens. */
+function fakeCaches(list) {
+	const caches = new Map(list.map(([name, files]) => [name, new Map(Object.entries(files))]));
+	const cache = (m) => ({ match: async (req) => m.get(req) });
+	return {
+		open: async (name) => { if (!caches.has(name)) caches.set(name, new Map()); return cache(caches.get(name)); },
+		match: async (req) => { for (const m of caches.values()) if (m.has(req)) return m.get(req); return undefined; }
+	};
+}
+
+test('Service Worker: statische Datei aus dem eigenen Stand, Chunk der alten Seite aus dem vorigen', async () => {
+	const storage = fakeCaches([
+		['shell-100', { '/icon-192.png': 'alt', '/_app/immutable/a.js': 'chunk-alt' }],
+		['shell-200', { '/icon-192.png': 'neu' }]
+	]);
+	assert.equal(await storage.match('/icon-192.png'), 'alt'); // so verhält sich caches.match allein
+	assert.equal(await cachedResponse(storage, 'shell-200', '/icon-192.png'), 'neu');
+	assert.equal(await cachedResponse(storage, 'shell-200', '/_app/immutable/a.js'), 'chunk-alt');
+	assert.equal(await cachedResponse(storage, 'shell-200', '/fehlt.js'), null);
+});
+
+test('Schreibzugriffe zählen: nur Nicht-GET, auch bei Fehlern wieder abgezogen', async () => {
+	const open = [];
+	const client = { send(path, options) { return new Promise((resolve, reject) => open.push({ path, options, resolve, reject })); } };
+	const writes = trackWrites(client);
+	assert.equal(writes(), 0);
+	const get = client.send('/api/collections/sessions/records', {});
+	const getDefault = client.send('/api/health');
+	assert.equal(writes(), 0);
+	const patch = client.send('/api/collections/users/records/u1', { method: 'PATCH' });
+	const batch = client.send('/api/batch', { method: 'post' });
+	assert.equal(writes(), 2);
+	open[2].resolve('ok');
+	assert.equal(await patch, 'ok');
+	assert.equal(writes(), 1);
+	open[3].reject(new Error('offline'));
+	await assert.rejects(batch);
+	assert.equal(writes(), 0);
+	open[0].resolve(1); open[1].resolve(2);
+	await Promise.all([get, getDefault]);
+	assert.equal(writes(), 0);
+});
+
+test('Ungespeicherte Eingaben auf ungeschützten Seiten sind mit data-unsaved markiert', () => {
+	const src = (f) => readFileSync(new URL(`../../src/routes/${f}`, import.meta.url), 'utf8');
+	const start = src('+page.svelte');
+	assert.match(start, /class="card login"[^>]*data-unsaved=\{email \|\| password/);
+	assert.match(start, /class="card quick" data-unsaved=\{quickKg\.trim\(\)/);
+	assert.match(src('koerper/+page.svelte'), /<form novalidate data-unsaved=\{formDirty/);
+	assert.match(src('einstellungen/+page.svelte'), /class="card profile" data-unsaved=/);
+	assert.match(src('plan/uebungen/+page.svelte'), /data-unsaved=\{query\.trim\(\)/);
+	const layout = src('+layout.svelte');
+	assert.match(layout, /unsaved: !!document\.querySelector\('\[data-unsaved\]'\)/);
+	assert.match(layout, /saving: pendingWrites\(\) > 0/);
+});

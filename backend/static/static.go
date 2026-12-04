@@ -1,0 +1,65 @@
+// Package static liefert das gebaute Frontend aus pb_public aus (wie apis.Static) und setzt Cache-Control,
+// damit Updates der Web-App ankommen: Ohne Header cacht Safari index.html, service-worker.js und Co.
+// heuristisch nach last-modified und die installierte Web-App startet tagelang mit dem alten Stand.
+package static
+
+import (
+	"io/fs"
+	"path"
+	"strings"
+
+	"github.com/pocketbase/pocketbase/apis"
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/router"
+)
+
+const (
+	// NoCache: Der Browser darf die Antwort speichern, muss aber vor jeder Nutzung beim Server nachfragen
+	// (dank last-modified meist nur ein 304).
+	NoCache = "no-cache"
+	// Immutable: Dateien unter _app/immutable tragen einen Inhalts-Hash im Namen und ändern sich nie.
+	Immutable = "public, max-age=31536000, immutable"
+)
+
+// Dateien, die sich bei jedem Ausrollen ändern, ohne dass sich ihr Name ändert.
+var alwaysFresh = map[string]bool{
+	"service-worker.js":    true,
+	"version.json":         true,
+	"manifest.webmanifest": true,
+	"_app/version.json":    true,
+}
+
+// CacheControl liefert den Header für einen Pfad relativ zum Wurzelverzeichnis ("" = unverändert lassen).
+// exists: Die Datei liegt vor; sonst antwortet der SPA-Fallback mit der index.html.
+func CacheControl(name string, exists bool) string {
+	switch {
+	case !exists:
+		return NoCache
+	case strings.HasPrefix(name, "_app/immutable/"):
+		return Immutable
+	case alwaysFresh[name], path.Ext(name) == ".html":
+		return NoCache
+	}
+	return "" // Schriften, Icons: wie bisher (heuristisch über last-modified)
+}
+
+// Handler ersetzt apis.Static(fsys, indexFallback) für die Route GET /{path...}. Fehlende Dateien unter
+// _app/ bekommen 404 statt der index.html: Eine noch offene alte Seite erkennt den fehlenden Chunk dann als
+// Ladefehler (SvelteKit prüft die Version und lädt vollständig neu), statt HTML als Skript zu bekommen.
+func Handler(fsys fs.FS, indexFallback bool) func(*core.RequestEvent) error {
+	serve := apis.Static(fsys, indexFallback)
+	return func(e *core.RequestEvent) error {
+		name := path.Clean(strings.TrimPrefix(e.Request.PathValue(apis.StaticWildcardParam), "/"))
+		fi, err := fs.Stat(fsys, name)
+		// Ein Verzeichnis liefert seine index.html bzw. eine Weiterleitung: wie der Fallback behandeln.
+		exists := err == nil && !fi.IsDir()
+		if !exists && (name == "_app" || strings.HasPrefix(name, "_app/")) {
+			e.Response.Header().Set("Cache-Control", NoCache)
+			return router.ErrFileNotFound
+		}
+		if v := CacheControl(name, exists); v != "" {
+			e.Response.Header().Set("Cache-Control", v)
+		}
+		return serve(e)
+	}
+}

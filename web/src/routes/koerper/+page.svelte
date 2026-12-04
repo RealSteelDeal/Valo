@@ -41,6 +41,8 @@
 
 	let fDate = $state(today());
 	let form = $state(emptyForm());
+	// Eingetippt, aber noch nicht gespeichert: Ein Update lädt dann nicht neu (appUpdate.js).
+	const formDirty = $derived(Object.values(form).some((v) => String(v ?? '').trim()));
 	let formMsg = $state(null);
 	const existing = $derived(log.find((e) => e.date === fDate));
 
@@ -181,7 +183,7 @@
 
 	<section class="card entry">
 		<SectionTitle icon={PencilLine} title="Eintragen" />
-		<form novalidate onsubmit={(e) => { e.preventDefault(); save(); }}>
+		<form novalidate data-unsaved={formDirty ? '' : undefined} onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="row">
 				<label class="date">Tag <input type="date" bind:value={fDate} max={today()} /></label>
 				<label>Gewicht (kg) <input inputmode="decimal" bind:value={form.kg} placeholder={lastKg ? fmt(lastKg.value) : 'z. B. 75,5'} aria-label="Gewicht in kg" /></label>

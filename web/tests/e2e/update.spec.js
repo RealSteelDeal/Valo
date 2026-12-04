@@ -1,0 +1,190 @@
+import { test, expect } from '@playwright/test';
+import { mockApi, login, startRoutine, presetRoutines } from '../helpers/mock-api.js';
+
+// Updates der Web-App (appUpdate.js): neue Version über /_app/version.json erkennen und neu laden, sobald es
+// sicher ist. Die Prüfung ist auf einmal je Minute gedrosselt; die Uhr wird deshalb vorgestellt.
+
+/** Neue Version simulieren: Solange `on`, meldet /_app/version.json einen anderen Stand. */
+async function versionMock(page) {
+	const m = { on: false, hits: 0 };
+	await page.route('**/_app/version.json', (route) => {
+		if (!m.on) return route.continue();
+		m.hits++;
+		return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: 'neuer-stand' }) });
+	});
+	return m;
+}
+
+const mark = (page) => page.evaluate(() => { window.__alterStand = true; });
+const marked = (page) => page.evaluate(() => window.__alterStand === true);
+
+async function backToForeground(page) {
+	await page.clock.fastForward('01:05');
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+}
+
+test('Neue Version: beim Zurückkehren in den Vordergrund lädt die Startseite neu', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page);
+	const v = await versionMock(page);
+	await login(page);
+	await mark(page);
+	v.on = true;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(0);
+	// Nach dem Neuladen meldet der Server wieder den geladenen Stand (sonst wäre es kein Update).
+	await page.waitForEvent('load');
+	v.on = false;
+	await expect.poll(() => marked(page)).toBe(false);
+	await expect(page.getByText('Ganzkörper · Krafttag').first()).toBeVisible();
+});
+
+test('In der laufenden Einheit wird nicht neu geladen, erst nach dem Verwerfen auf der Startseite', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page);
+	const v = await versionMock(page);
+	await login(page);
+	await startRoutine(page);
+	await expect(page).toHaveURL(/\/einheit$/);
+	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+	await mark(page);
+	v.on = true;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(0); // geprüft …
+	await page.waitForTimeout(500);
+	expect(await marked(page)).toBe(true); // … aber nicht neu geladen
+	await expect(page).toHaveURL(/\/einheit$/);
+
+	// Nach dem Verwerfen ist die Startseite der nächste sichere Moment.
+	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
+	await page.getByRole('button', { name: 'Einheit verwerfen' }).click();
+	const load = page.waitForEvent('load');
+	await page.getByRole('button', { name: 'Ja, verwerfen' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await page.clock.fastForward(1500); // Sheet blendet aus
+	await load;
+	v.on = false;
+	await expect.poll(() => marked(page)).toBe(false);
+	expect(await page.evaluate(() => localStorage.getItem('tl-live'))).toBeNull();
+});
+
+test('Offenes Sheet: kein Neuladen; der nächste Link wird ein vollständiger Seitenaufruf', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page);
+	const v = await versionMock(page);
+	await login(page);
+	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	await expect(sheet).toBeVisible();
+	await mark(page);
+	v.on = true;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(0);
+	await page.waitForTimeout(500);
+	expect(await marked(page)).toBe(true);
+
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	v.on = false;
+	const load = page.waitForEvent('load');
+	await page.getByRole('link', { name: 'Einheiten' }).click();
+	await load;
+	await expect(page).toHaveURL(/\/einheiten\/?$/);
+	expect(await marked(page)).toBe(false);
+});
+
+test('Gleiche Version: kein Neuladen', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page);
+	let hits = 0;
+	await page.route('**/_app/version.json', (route) => { hits++; return route.continue(); });
+	await login(page);
+	await mark(page);
+	await backToForeground(page);
+	await expect.poll(() => hits).toBeGreaterThan(0);
+	await page.waitForTimeout(500);
+	expect(await marked(page)).toBe(true);
+});
+
+test('Eingetippt, aber nicht gespeichert: kein Neuladen, auch ohne Fokus im Feld', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page);
+	const v = await versionMock(page);
+	await login(page);
+	// Startseite: „Gewicht heute“
+	const quick = page.getByLabel('Gewicht heute in kg');
+	await quick.fill('81,4');
+	await quick.blur();
+	await mark(page);
+	v.on = true;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(0);
+	await page.waitForTimeout(500);
+	expect(await marked(page)).toBe(true);
+	await expect(quick).toHaveValue('81,4');
+	v.on = false;
+
+	// Körper: Eintragen-Formular (Gewicht), Fokus weg, in den Vordergrund zurück
+	await quick.fill('');
+	await page.getByRole('link', { name: 'Körper' }).click();
+	await expect(page).toHaveURL(/\/koerper\/?$/);
+	const kg = page.getByLabel('Gewicht in kg');
+	await kg.fill('81,4');
+	await kg.blur();
+	await mark(page);
+	v.on = true;
+	const hits = v.hits;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(hits);
+	await page.waitForTimeout(500);
+	expect(await marked(page)).toBe(true);
+	await expect(kg).toHaveValue('81,4');
+
+	// Nach dem Speichern ist das Formular leer: Der nächste Moment im Vordergrund lädt neu.
+	await page.getByRole('button', { name: 'Speichern' }).first().click();
+	await expect(kg).toHaveValue('');
+	const load = page.waitForEvent('load');
+	await backToForeground(page);
+	await load;
+	v.on = false;
+	await expect.poll(() => marked(page)).toBe(false);
+});
+
+test('Laufender Schreibzugriff am Server: der nächste Link bleibt eine SvelteKit-Navigation, nichts bricht ab', async ({ page }) => {
+	await page.clock.install();
+	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan: [] } }) });
+	const v = await versionMock(page);
+	let release;
+	const held = new Promise((r) => { release = r; });
+	let holding = false;
+	await page.route('**/api/collections/users/records/u1', async (route) => {
+		if (holding && route.request().method() === 'PATCH') await held;
+		return route.fallback();
+	});
+	await login(page);
+	await page.getByRole('link', { name: 'Routinen & Wochenplan' }).click();
+	await expect(page).toHaveURL(/\/plan\/?$/);
+	await page.getByRole('button', { name: /^Montag:/ }).click();
+	const mo = page.getByRole('dialog', { name: 'Montag' });
+	await expect(mo).toBeVisible();
+	// Update erkannt, aber das Sheet ist offen: kein Neuladen.
+	await mark(page);
+	v.on = true;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(0);
+
+	// Wochenplan ändern, das Speichern am Server hängt (schlechter Empfang).
+	holding = true;
+	await mo.getByRole('radio', { name: 'Ganzkörper · Krafttag' }).click();
+	await page.keyboard.press('Escape');
+	await expect(mo).toBeHidden();
+	await page.clock.fastForward('00:06'); // Rückgängig-Hinweis ist weg
+	await expect(page.locator('[data-undo-toast]')).toHaveCount(0);
+	await page.getByRole('link', { name: 'Start' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await page.clock.fastForward(1500);
+	expect(await marked(page)).toBe(true); // kein vollständiger Seitenaufruf, der die Anfrage abbräche
+	release();
+	await expect.poll(() => db.user.notify?.plan?.[0]?.routine).toBe('own_gk');
+	v.on = false;
+});
