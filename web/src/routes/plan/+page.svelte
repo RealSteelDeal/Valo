@@ -171,10 +171,21 @@
 		cMsg = '';
 		creating = true;
 	}
+	// Sperre gegen einen zweiten Tipp, solange angelegt wird (bei A/B zwei POSTs + Neuladen)
+	let cBusy = $state(false);
 	async function create() {
+		if (cBusy) return;
 		cTried = true;
 		if (cErr) return;
-		if (isAB) return createAB();
+		cBusy = true;
+		cMsg = '';
+		try {
+			await (isAB ? createAB() : createOne());
+		} finally {
+			cBusy = false;
+		}
+	}
+	async function createOne() {
 		const start = starterRoutine(cStart, catalog.templates, catalog.exercises);
 		// Leer: erst im Editor mit dem ersten Block anlegen – PocketBase nimmt keine Routine ohne Block.
 		if (!start.blocks.length) {
@@ -203,7 +214,8 @@
 	const keepAB = holder();
 	const abView = $derived(keepAB(abFor));
 	const abPhase = () => ({ phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog.exercises });
-	const abProposal = $derived(abView ? abPlan(plan, list, abView.a, abView.b, { wedCounts }) : null);
+	// Vorschlag aus dem Plan beim Öffnen: „Übernehmen“ ändert `plan` sofort, das Sheet soll beim Ausblenden aber stehen bleiben.
+	const abProposal = $derived(abView ? abPlan(abView.plan, list, abView.a, abView.b, { wedCounts }) : null);
 	const abGoal = $derived(abProposal ? goalFromPlan(abProposal.plan, list, abPhase()) : null);
 	const routineName = (r) => r?.name || 'Ruhetag';
 
@@ -222,7 +234,7 @@
 			await reload().catch(() => {});
 			creating = false;
 			wedCounts = true;
-			abFor = { a: list.find((r) => r.id === a.id) || a, b: list.find((r) => r.id === b.id) || b };
+			abFor = { a: list.find((r) => r.id === a.id) || a, b: list.find((r) => r.id === b.id) || b, plan: $state.snapshot(plan) };
 		} catch (e) {
 			await reload().catch(() => {});
 			const net = !e?.status;
@@ -395,7 +407,7 @@
 			{/each}
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}
-		<button class="primary big">Anlegen</button>
+		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : 'Anlegen'}</button>
 	</form>
 </BottomSheet>
 

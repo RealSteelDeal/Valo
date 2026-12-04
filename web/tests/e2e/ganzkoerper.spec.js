@@ -136,6 +136,51 @@ test('Ganzkörper A/B: scheitert die zweite Routine, wird die erste wieder archi
 	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);
 });
 
+test('Ganzkörper A/B: „Anlegen“ ist gesperrt, solange angelegt wird – ein zweiter Tipp legt nichts doppelt an', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan: PLAN } }) });
+	let release;
+	const gate = new Promise((r) => (release = r));
+	await page.route('**/api/collections/templates/records', async (route) => {
+		if (route.request().method() === 'POST') await gate;
+		return route.fallback();
+	});
+	await login(page);
+	const neu = await openAB(page);
+	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	const busy = neu.getByRole('button', { name: 'Legt an …' });
+	await expect(busy).toBeDisabled();
+	await expect(busy).toHaveAttribute('aria-busy', 'true');
+	// Zweiter Tipp (auch per Enter im Formular) darf keinen zweiten Durchlauf starten
+	await busy.click({ force: true });
+	await neu.locator('form').evaluate((f) => f.requestSubmit());
+	release();
+	const ab = sheet(page, 'Wochenplan anpassen?');
+	await expect(ab.locator('.abchanges li')).toHaveCount(2);
+	expect(db.templates.map((t) => t.name)).toEqual(['Ganzkörper · Krafttag', 'Mittwoch · Ausdauer', 'Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
+	await expect(page.locator('.rcard')).toHaveCount(4);
+});
+
+test('Ganzkörper A/B: nach „Übernehmen“ bleibt der Inhalt des Sheets beim Ausblenden stehen', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines({ notify: { plan: PLAN } }) });
+	await login(page);
+	await (await openAB(page)).getByRole('button', { name: 'Anlegen' }).click();
+	const ab = sheet(page, 'Wochenplan anpassen?');
+	await expect(ab.locator('.abchanges li')).toHaveCount(2);
+	const before = await ab.locator('.abwrap').evaluate((el) => ({ text: el.textContent, h: el.offsetHeight }));
+	// Erster Frame nach dem Tipp: Dialog blendet noch aus, Mo/Fr und Höhe unverändert
+	const during = await page.evaluate(() => {
+		const dlg = [...document.querySelectorAll('[role=dialog]')].find((d) => d.textContent.includes('Übernehmen'));
+		[...dlg.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Übernehmen').click();
+		return new Promise((done) => requestAnimationFrame(() => {
+			const wrap = dlg.querySelector('.abwrap');
+			done({ open: dlg.isConnected, rows: dlg.querySelectorAll('.abchanges li').length, text: wrap?.textContent, h: wrap?.offsetHeight });
+		}));
+	});
+	expect(during).toEqual({ open: true, rows: 2, text: before.text, h: before.h });
+	await expect(ab).toBeHidden();
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper A · Knie, 17:30');
+});
+
 for (const width of [390, 360]) {
 	test(`Ganzkörper A/B bei ${width} px: kein horizontaler Scroll, Touch-Ziele ≥ 44 px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
