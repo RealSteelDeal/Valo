@@ -99,3 +99,11 @@ test('Mitteilungen: push.js und localNotify.js lesen Trainingsprofil und Tipps n
 		assert.ok(!/\bcoach\b|\btips\b/.test(src), f);
 	}
 });
+
+test('Mitteilungen: push.js und localNotify.js lesen plan_trace nicht', async () => {
+	const { readFileSync } = await import('node:fs');
+	for (const f of ['push.js', 'localNotify.js']) {
+		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
+		assert.ok(!/plan_trace|plantrace|planTrace/.test(src), f);
+	}
+});

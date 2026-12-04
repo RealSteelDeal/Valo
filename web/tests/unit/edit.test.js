@@ -298,6 +298,7 @@ test('Nachtragen speichern: Outbox-Eintrag wie aus dem Studio', () => {
 		{ ...e.session },
 		{ title: gk.name, kind: 'kraft', phase: '', sets_planned: 14, prep_done: [], started: '2026-11-30T16:00:00.000Z', ended: '2026-11-30T17:00:00.000Z', duration_min: 60, shoulder: 2, rpe: 6, note: '', volume_kg: 60 * 14 * 2 }
 	);
+	assert.ok(!('plan_trace' in e.session)); // nachgetragen: Abweichungen vom Plan unbekannt
 	assert.deepEqual(e.sets.map((x) => [x.key, x.set_no, x.type]), [['bp', 1, 'warmup'], ['bp', 2, ''], ['bp', 3, '']]);
 	assert.deepEqual(e.cardio, [{ phase: 'ausdauer', role: 'main', device: '', minutes: 28 }]);
 
@@ -315,4 +316,27 @@ test('Prüfung beim Nachtragen: Zukunft, Ende in der Zukunft, Dauer 0', () => {
 	assert.deepEqual(validate({ ...f, started: '2026-12-03T12:30', duration_min: '35' }, now, { backfill: true }), {});
 	assert.equal(validate({ ...f, duration_min: '0' }, now, { backfill: true }).duration_min, 'Ganze Minuten zwischen 1 und 600.');
 	assert.deepEqual(validate({ ...f, duration_min: '0' }, now), {});
+});
+
+test('plan_trace bleibt beim Bearbeiten erhalten: Server nur geänderte Felder, wartender Eintrag unverändert', () => {
+	const trace = { v: 1, rv: '2026-11-30 10:00:00.000Z', skip: ['prep'], swaps: [{ item: 'kraft-bp-0', from: 'bp', to: 'gs' }] };
+	const orig = serverToForm({ ...server, session: { ...server.session, plan_trace: trace, sets_planned: 14, prep_done: ['ar'] } }, catalog);
+	const f = clone(orig);
+	f.shoulder = 5;
+	f.duration_min = '70';
+	const ops = buildChanges('s1', orig, f, exIdByKey);
+	const upd = ops.find((o) => o.col === 'sessions');
+	assert.deepEqual(Object.keys(upd.data).sort(), ['duration_min', 'ended', 'shoulder']);
+
+	localStorage.clear();
+	enqueue({ client_id: 'c-t', tplKey: 'gk', tplId: gk.id, session: { kind: 'kraft', phase: '', started: '2026-11-27T16:00:00.000Z', duration_min: 60, shoulder: 1, note: '', sets_planned: 14, prep_done: ['ar'], plan_trace: trace },
+		sets: [{ key: 'gs', set_no: 1, kg: 16, reps: 15 }], cardio: [] });
+	const pf = pendingToForm(readOutbox()[0], catalog);
+	pf.shoulder = 3;
+	pf.exercises[0].sets.push({ id: null, kg: '16', reps: '14' });
+	changePending('c-t', (e) => applyToPending(e, pf));
+	const saved = readOutbox()[0].session;
+	assert.deepEqual(saved.plan_trace, trace);
+	assert.deepEqual([saved.shoulder, saved.sets_planned, saved.prep_done], [3, 14, ['ar']]);
+	localStorage.clear();
 });

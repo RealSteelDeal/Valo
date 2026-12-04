@@ -46,5 +46,7 @@ test('Browser ohne App: kein Health-Bereich', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.getByRole('heading', { name: 'Apple Health' })).toHaveCount(0);
+	// erst warten, bis die Seite steht (Web-App: Puls-Import), dann genau „Apple Health“ (App-Bereich) prüfen
+	await expect(page.getByRole('heading', { name: 'Puls aus Apple Health' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Apple Health', exact: true })).toHaveCount(0);
 });

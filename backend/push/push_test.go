@@ -468,3 +468,16 @@ func TestPushIgnoresHrImports(t *testing.T) {
 		}
 	}
 }
+
+// Abweichungen vom Plan (sessions.plan_trace) sind App-intern und gehören nie in Mitteilungen.
+func TestPushIgnoresPlanTrace(t *testing.T) {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(src), "plan_trace") {
+			t.Errorf("%s enthält plan_trace", f)
+		}
+	}
+}

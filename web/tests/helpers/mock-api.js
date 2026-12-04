@@ -21,6 +21,13 @@ function badSetLog(c, body) {
 	return Object.keys(err).length ? { message: 'Failed to save record.', data: err } : null;
 }
 
+// sessions.plan_trace: JSON-Feld mit maxSize 10000 (1797005000_session_plan_trace.js); fehlt es, bleibt es leer.
+function badSession(c, body) {
+	if (c !== 'sessions' || !('plan_trace' in body)) return null;
+	if (Buffer.byteLength(JSON.stringify(body.plan_trace ?? null)) <= 10000) return null;
+	return { message: 'Failed to save record.', data: { plan_trace: { code: 'validation_json_size_limit', message: 'The maximum allowed JSON size is 10000 bytes.' } } };
+}
+
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
 	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], hrKey: null, ...structuredClone(preset) };
@@ -55,7 +62,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			db.batches.push(JSON.parse(json).requests);
 			for (const r of JSON.parse(json).requests) {
 				const col = /collections\/([a-z_]+)\/records/.exec(r.url)?.[1];
-				const bad = r.method !== 'DELETE' && badSetLog(col, r.body || {});
+				const bad = r.method !== 'DELETE' && (badSetLog(col, r.body || {}) || badSession(col, r.body || {}));
 				if (bad) return route.fulfill({ status: 400, json: { message: 'Batch transaction failed.', data: { requests: { 0: { code: 'batch_request_failed', message: bad.message, response: bad } } } } });
 			}
 			const out = [];
@@ -86,6 +93,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			}
 			if (req.method() === 'PATCH' && blankBlocks(c, JSON.parse(req.postData()))) return route.fulfill({ status: 400, json: BLANK_BLOCKS });
 			if (req.method() === 'PATCH' && badSetLog(c, JSON.parse(req.postData()))) return route.fulfill({ status: 400, json: badSetLog(c, JSON.parse(req.postData())) });
+			if (req.method() === 'PATCH' && badSession(c, JSON.parse(req.postData()))) return route.fulfill({ status: 400, json: badSession(c, JSON.parse(req.postData())) });
 			if (req.method() === 'PATCH') {
 				if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
 				Object.assign(db[c][i], JSON.parse(req.postData()), c === 'templates' ? { updated: pbNow() } : {});
@@ -106,6 +114,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			const body = JSON.parse(req.postData());
 			if (blankBlocks(c, body)) return route.fulfill({ status: 400, json: BLANK_BLOCKS });
 			if (badSetLog(c, body)) return route.fulfill({ status: 400, json: badSetLog(c, body) });
+			if (badSession(c, body)) return route.fulfill({ status: 400, json: badSession(c, body) });
 			if ((c === 'templates' || c === 'exercises') && body.key && [...seed[c], ...db[c]].some((x) => x.key === body.key)) {
 				return route.fulfill({ status: 400, json: { message: 'Failed to create record.', data: { key: { code: 'validation_not_unique', message: 'Value must be unique.' } } } });
 			}
@@ -143,7 +152,7 @@ export function presetRoutines({ phase = 'a', notify } = {}) {
 }
 
 /**
- * Server-Einheiten zum Vorbelegen (`preset`): presetSessions([{ started, kind, title, sets: [{ key, kg, reps,
+ * Server-Einheiten zum Vorbelegen (`preset`): presetSessions([{ started, kind, title, plan_trace?, sets: [{ key, kg, reps,
  * seconds?, type?, rpe?, failure? }], cardio?: [{ phase, role, device, minutes }] }]) → { sessions, set_logs,
  * cardio_logs }. Übungs-IDs aus den Startdaten, set_no fortlaufend je Übung und Einheit.
  */
@@ -152,7 +161,7 @@ export function presetSessions(list) {
 	const out = { sessions: [], set_logs: [], cardio_logs: [] };
 	list.forEach(({ sets = [], cardio = [], ...s }, i) => {
 		const id = `ps${i}`;
-		out.sessions.push({ id, user: user.id, template: '', title: '', kind: 'kraft', phase: '', duration_min: 60, shoulder: 0, rpe: 0, sets_planned: 0, volume_kg: 0, note: '', prep_done: [], client_id: `preset-${i}`, hr_avg: 0, hr_max: 0, ...s });
+		out.sessions.push({ id, user: user.id, template: '', title: '', kind: 'kraft', phase: '', duration_min: 60, shoulder: 0, rpe: 0, sets_planned: 0, volume_kg: 0, note: '', prep_done: [], client_id: `preset-${i}`, hr_avg: 0, hr_max: 0, plan_trace: null, ...s });
 		const n = {};
 		sets.forEach(({ key, ...x }, j) => {
 			n[key] = (n[key] || 0) + 1;
