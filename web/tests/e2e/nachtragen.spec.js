@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+import { addDays, dateIn } from '../helpers/clock.js';
 
 // Einheit nachtragen (/einheiten/bearbeiten?neu): gleiches Formular wie beim Bearbeiten, gespeichert über die Outbox.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -123,9 +124,7 @@ test('Zukunft: Start morgen wird markiert, nichts gespeichert; „Andere Routine
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBackfill(page);
-	const tomorrow = new Date(Date.now() + 86400000);
-	const pad = (n) => String(n).padStart(2, '0');
-	await page.getByLabel('Datum und Startzeit').fill(`${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T10:00`);
+	await page.getByLabel('Datum und Startzeit').fill(`${addDays(dateIn(), 1)}T10:00`);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByText('Liegt in der Zukunft.')).toBeVisible();
 	await expect(page.getByLabel('Datum und Startzeit')).toHaveAttribute('aria-invalid', 'true');

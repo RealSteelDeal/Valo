@@ -1,15 +1,9 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+import { mondayIn, weekdayIn } from '../helpers/clock.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
-
-const monday = () => {
-	const d = new Date();
-	d.setHours(0, 0, 0, 0);
-	d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 /** Konto mit Routinen wie nach der Migration plus „Kraft B“ (Zone 2 40 min statt 28). */
 function preset(plan) {
@@ -58,7 +52,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 		{ day: 3, time: '16:00', kind: 'ausdauer', routine: 'own_mi', optional: true },
 		{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_b', optional: false }
 	]);
-	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: monday(), kraft: 2, zone2: 68 }]);
+	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: mondayIn(), kraft: 2, zone2: 68 }]);
 	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Krafttag, 17:30');
 	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName('Mittwoch: Mittwoch · Ausdauer, 16:00, Bonus');
 	await expect(page.locator('.goalnote')).toContainText('Soll pro Woche: 2 Krafttage · Zone 2 68 min. Gilt ab Mo');
@@ -85,7 +79,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 });
 
 test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen stehen darunter', async ({ page }) => {
-	const day = new Date().getDay();
+	const day = weekdayIn();
 	await mockApi(page, { preset: preset([{ day, time: '07:30', kind: 'kraft', routine: 'own_b', optional: false }]) });
 	await login(page);
 	const today = page.locator('.today-card');

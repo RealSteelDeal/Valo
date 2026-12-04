@@ -2,6 +2,7 @@ import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
+import { mondayIn } from '../helpers/clock.js';
 
 // iPhone 12 (Viewport, Touch) – im vorinstallierten Chromium statt WebKit.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -44,8 +45,8 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page.locator('.now')).toContainText('Weitere Einheiten');
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
 	// ab der Woche der ersten Einheit (vor 15 Tagen), keine Nullzeilen davor; 3 oder 4 Wochen je nach Wochentag
-	const ws = (d) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
-	const rows = Math.round((ws(new Date()) - ws(new Date(daysAgo(15)))) / (7 * 86400000)) + 1;
+	const ws = (iso) => Date.parse(mondayIn(Date.parse(iso)));
+	const rows = Math.round((ws(new Date().toISOString()) - ws(daysAgo(15))) / (7 * 86400000)) + 1;
 	await expect(page.locator('tbody tr')).toHaveCount(rows);
 
 	await page.getByRole('tab', { name: 'Übungen' }).click();

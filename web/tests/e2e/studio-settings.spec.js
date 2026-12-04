@@ -34,8 +34,15 @@ test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bl
 
 	// Anderes Konto auf diesem Gerät: Kontodaten weg, die Ton-Schalter bleiben
 	await page.evaluate(() => { localStorage.setItem('tl-owner', 'anderes-konto'); localStorage.setItem('tl-last', '{}'); });
+	// Die App lädt nach dem Kontowechsel selbst noch einmal neu (Layout: claimDevice → location.reload);
+	// erst danach lesen, sonst bricht die Abfrage mitten im Neuladen ab.
+	let loads = 0;
+	const onLoad = () => loads++;
+	page.on('load', onLoad);
 	await page.reload();
-	await expect.poll(() => stored(page, 'tl-owner')).toBe('u1');
+	await expect.poll(() => loads).toBe(2);
+	page.off('load', onLoad);
+	expect(await stored(page, 'tl-owner')).toBe('u1');
 	expect(await stored(page, 'tl-last')).toBeNull();
 	await page.goto('/einstellungen');
 	await expect(sound).toBeChecked();
