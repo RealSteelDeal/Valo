@@ -255,7 +255,7 @@
 			{#if todayKg != null}
 				<a class="card bodyrow" href="/koerper">
 					<Scale class="ico" aria-hidden="true" />
-					<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute"> · Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
+					<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
 					<Check class="okc" aria-label="eingetragen" />
 					<ChevronRight class="chev" aria-hidden="true" />
 				</a>

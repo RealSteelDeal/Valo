@@ -17,7 +17,7 @@ test('Startseite: Gewicht heute eintragen, danach steht es als Zeile da; alter G
 	await page.getByLabel('Gewicht heute in kg').fill('88,6');
 	await page.getByRole('button', { name: 'Eintragen' }).click();
 	const row = page.locator('a.bodyrow');
-	await expect(row).toContainText('Ø 7 Tage 88,6 kg');
+	await expect(row).toContainText('Heute 88,6 kg · Ø 7 Tage 88,6 kg');
 	await expect(row).not.toContainText('Trend');
 	await expect(page.getByLabel('Gewicht heute in kg')).toHaveCount(0);
 	await expect.poll(() => db.user.body_log).toEqual([{ date: '2026-10-01', kg: 91 }, { date: today(), kg: 88.6 }]);
@@ -137,6 +137,8 @@ test('Kein Eintrag in der Zukunft; Taille/Größe ab BMI 35 ohne Einordnung', as
 	await expect(tile(page, 'BMI')).toContainText('36,3');
 	await expect(tile(page, 'Taille/Größe')).toContainText('0,65');
 	await expect(tile(page, 'Taille/Größe')).toContainText('bei BMI ab 35 nicht eingeordnet');
+	await page.getByText('Wie wird gerechnet?').click();
+	await expect(page.locator('.method')).toContainText('auch bei viel Muskelmasse. Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.');
 	await page.getByLabel('Tag').fill(daysAgo(-1));
 	await page.getByLabel('Gewicht in kg').fill('104');
 	await page.getByRole('button', { name: 'Speichern' }).click();
