@@ -48,14 +48,27 @@ test('Sichtbar: höchstens 3 Zeilen, Sicherheit (S1–S3) nie unter „Weitere�
 	const rows = ['S7', 'S7', 'S12', 'S17', 'S1', 'S3', 'S10'].map((s, i) => row(s, { id: `x${i}` }));
 	const { shown, more } = splitRows(rows);
 	assert.equal(VISIBLE_ROWS, 3);
-	assert.deepEqual(shown.map((x) => x.signal), ['S7', 'S7', 'S12', 'S1', 'S3']);
-	assert.deepEqual(more.map((x) => x.signal), ['S17', 'S10']);
+	assert.deepEqual(shown.map((x) => x.signal), ['S1', 'S3', 'S7']);
+	assert.deepEqual(more.map((x) => x.signal), ['S7', 'S12', 'S17', 'S10']);
 	assert.deepEqual(splitRows(rows.slice(0, 2)).more, []);
-	// Änderungen vor reinen Hinweisen; ein Sicherheits-Hinweis bleibt sichtbar
+	// Sicherheit (auch als reiner Hinweis) zuerst, dann Änderungen vor reinen Hinweisen
 	const mixed = [row('S14', { id: 'h1', edits: [] }), row('S14', { id: 'h2', edits: [] }), row('S14', { id: 'h3', edits: [] }), row('S24', { id: 'w' }), row('S3', { id: 's', edits: [] })];
 	const m = splitRows(mixed);
-	assert.deepEqual(m.shown.map((x) => x.key), ['S24:r1:w', 'S14:r1:h1', 'S14:r1:h2', 'S3:r1:s']);
-	assert.deepEqual(m.more.map((x) => x.key), ['S14:r1:h3']);
+	assert.deepEqual(m.shown.map((x) => x.key), ['S3:r1:s', 'S24:r1:w', 'S14:r1:h1']);
+	assert.deepEqual(m.more.map((x) => x.key), ['S14:r1:h2', 'S14:r1:h3']);
+	// Mehrere Sicherheitshinweise ohne Änderung bleiben vor Kürzen, Mehr und Hinzu; mit Änderung nur innerhalb der Kategorie vorn
+	const safety = [
+		row('S4', { id: 'k', cat: 'plan' }),
+		row('S8', { id: 'w', cat: 'plan' }),
+		row('S18', { id: 'h', cat: 'leistung', edits: [] }),
+		row('S17', { id: 'p', cat: 'plan' }),
+		row('S10', { id: 't', cat: 'leistung' }),
+		row('S1', { id: 'a', cat: 'sicherheit', edits: [] }),
+		row('S3', { id: 'b', cat: 'sicherheit', edits: [] })
+	];
+	const sf = splitRows(safety);
+	assert.deepEqual(sf.shown.map((x) => x.signal), ['S1', 'S3', 'S4']);
+	assert.deepEqual(sf.more.map((x) => x.signal), ['S8', 'S17', 'S10', 'S18']);
 });
 
 test('Art der Zeile: weg, mehr, ändern, Hinweis', () => {
@@ -126,6 +139,7 @@ test('Wartende Routinen und „Was die App ausgewertet hat“ aus dem echten Erg
 	assert.deepEqual(waiting(res).map((w) => [w.name, w.missing]).sort(), [[kraftR.name, 3], [ausdauerR.name, 3]].sort());
 	const lines = dataLines(res);
 	assert.ok(lines.includes(`${kraftR.name}: 1 Einheit, davon 0 seit der letzten Änderung der Routine`));
-	assert.ok(lines.some((l) => l.startsWith('1 Einheit ohne Plan-Spur')));
+	assert.ok(lines.some((l) => l.startsWith('1 Einheit ohne Angaben zum Ablauf (nachgetragen oder mit einer älteren App-Version)')));
+	assert.ok(!lines.some((l) => /Plan-Spur|Item/.test(l)));
 	assert.ok(!lines.some((l) => l.includes('vor der letzten Änderung einer Routine')));
 });

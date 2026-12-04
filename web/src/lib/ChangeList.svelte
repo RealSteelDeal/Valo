@@ -1,7 +1,8 @@
 <!--
 	Vorschläge von „Plan aktualisieren“ als Liste (eine Zeile je Änderung): Häkchen, Icon + Wort, Vorher → Nachher,
-	ein Satz Begründung mit Daten, „Warum?“ und „Nicht jetzt“ / „Nicht mehr vorschlagen“. Hinweise ohne Änderung haben
-	kein Häkchen. Höchstens `limit` Zeilen auf den ersten Blick, Sicherheit nie unter „Weitere Vorschläge“.
+	ein Satz Begründung mit Daten, „Warum?“ (dort im Fuß „Nicht jetzt“ / „Nicht mehr vorschlagen“, damit die Zeile kurz
+	bleibt) und bei Bedarf „Im Editor öffnen“. Hinweise ohne Änderung haben kein Häkchen. Höchstens `limit` Zeilen auf
+	den ersten Blick, Sicherheit zuerst und nie unter „Weitere Vorschläge“.
 	Farbe nie allein: Icons neutral, nur „Meiden“ (S1) in --destructive wie im Plan-Check. Wird später im Onboarding
 	wiederverwendet (Konzept 5.3).
 -->
@@ -16,7 +17,7 @@
 	import Info from '@lucide/svelte/icons/info';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 
-	let { rows = [], picks = {}, limit = VISIBLE_ROWS, onpick, onwhy, ondismiss, editorHref = null } = $props();
+	let { rows = [], picks = {}, limit = VISIBLE_ROWS, onpick, onwhy, editorHref = null } = $props();
 	const parts = $derived(splitRows(rows, limit));
 	const ICONS = { add: Plus, remove: Minus, change: Pencil, hint: Info };
 </script>
@@ -42,8 +43,6 @@
 			<div class="cl-acts">
 				<button type="button" class="cl-link" aria-label="Warum: {row.title}" onclick={() => onwhy?.(row)}>Warum?</button>
 				{#if row.picker && editorHref}<a class="cl-link" href={editorHref(row)}>Im Editor öffnen</a>{/if}
-				<button type="button" class="cl-link" aria-label="Nicht jetzt: {row.title}" onclick={() => ondismiss?.(row, 'ok')}>Nicht jetzt</button>
-				<button type="button" class="cl-link" aria-label="Nicht mehr vorschlagen: {row.title}" onclick={() => ondismiss?.(row, 'never')}>Nicht mehr vorschlagen</button>
 			</div>
 		</div>
 	</li>

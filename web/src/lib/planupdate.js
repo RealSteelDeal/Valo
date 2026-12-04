@@ -59,6 +59,8 @@ const CATS = ['sicherheit', 'plan', 'leistung', 'komfort'];
 // Nur Sicherheitsänderungen sind vorab angehakt (A4); abgewählt heißt nicht abgelehnt.
 const PRESELECTED = new Set(['S1', 'S2']);
 const DAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+// Routine an einem Tag, ohne den Tag doppelt zu nennen („Mittwoch · Ausdauer“ heißt schon so)
+const onDay = (name, day) => (name.toLowerCase().includes(DAY_NAMES[day].toLowerCase()) ? name : `${name} am ${DAY_NAMES[day]}`);
 
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const dateOnly = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -252,7 +254,7 @@ function s1s2(c) {
 				// Checklisten (Schulter-Vorbereitung) und Dehnen nie automatisch: nur Hinweis
 				const cand = b.type === 'sets' && ex ? candidateFor(c, ex, r, { without: bad }) : null;
 				if (cand) {
-					lines.push('Ersatz: gleicher Platz, Reihenfolge wie im Planvorschlag; Item und Verlauf bleiben');
+					lines.push('Ersatz: gleicher Platz, Reihenfolge wie im Planvorschlag; Platz in der Routine und bisheriger Verlauf bleiben');
 					out.push(row(signal, { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${name} → ${cand.name}`, reason: why, lines, sources, edits: [swapEdit(c, b, it, cand.key)] }));
 				} else {
 					out.push(row(signal, { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${name}: im Editor tauschen`, reason: `${why} Keine passende Übung gefunden.`, lines, sources, picker: { blockId: b.id, itemId: it.id } }));
@@ -325,6 +327,9 @@ function kraftMissed(c, since) {
 	};
 }
 
+// Halteplan (1 Krafttag) nur ab Soll 2 und nie ab 65 [35]
+const holdAllowed = (c) => c.goalNow.kraft >= 2 && !(c.age != null && c.age >= 65);
+
 const later = (a, b) => (!a ? b : !b ? a : a > b ? a : b);
 
 function s4(c) {
@@ -345,7 +350,7 @@ function s4(c) {
 		const r = routineFor(pick, c.own);
 		const edit = { type: 'dayOptional', day: pick.day, routine: r.id, from: false, to: true };
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits: [edit] }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
-		out.push(row('S4', { id: `bonus:${pick.day}`, cat: 'plan', label: 'Bonus', title: `${DAY_NAMES[pick.day]}: ${r.name} als Bonus`, reason,
+		out.push(row('S4', { id: `bonus:${pick.day}`, cat: 'plan', label: 'Bonus', title: `${onDay(r.name, pick.day)} als Bonus`, reason,
 			lines: [...lines, `Soll Krafttage ${before.kraft} → ${after.kraft}`, `Soll Zone 2 ${before.zone2} → ${after.zone2} min (Bonus-Tage zählen nicht zum Soll)`],
 			note, sources: [6, 3, 35, 10, 'G'], edits: [edit], goal: { before, after } }));
 	} else if (before.kraft === 2) {
@@ -358,12 +363,12 @@ function s4(c) {
 			const edits = setsBlocks(r).flatMap((b) => b.items.filter((it) => Number(it.sets) > MIN_SETS).map((it) => ({ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) - 1 })));
 			if (!edits.length) continue;
 			c.shortened.add(r.id);
-			out.push(row('S4', { routine: r, cat: 'plan', label: 'Kürzen', title: `${r.name}: je Übung 1 Satz weniger`, reason: `${since.reason} Kürzer statt seltener; Gewicht halten.`,
-				lines: [...since.lines, `${edits.length} Übungen mit mehr als ${MIN_SETS} Sätzen, je −1 (mindestens ${MIN_SETS})`], note, sources: [6, 35, 1, 86, 'G'], edits, rest: true }));
+			out.push(row('S4', { routine: r, cat: 'plan', label: 'Kürzen', title: 'Je Übung 1 Satz weniger', reason: `${since.reason} Kürzer statt seltener; Gewicht halten.`,
+				lines: [`Routine: ${r.name}`, ...since.lines, `${edits.length} Übungen mit mehr als ${MIN_SETS} Sätzen, je −1 (mindestens ${MIN_SETS})`], note, sources: [6, 35, 1, 86, 'G'], edits, rest: true }));
 		}
 	}
 	// Halteplan nur auf ausdrücklichen Wunsch, nie ab 65 [35]; unter der Leitlinie [6][3]
-	if (c.hold && before.kraft >= 2 && !(c.age != null && c.age >= 65)) {
+	if (c.hold && holdAllowed(c)) {
 		const edits = kraftDays.slice(1).map((e) => ({ type: 'dayOptional', day: e.day, routine: routineFor(e, c.own).id, from: false, to: true }));
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
 		out.push(row('S4', { id: 'halten', cat: 'plan', label: 'Bonus', title: 'Halteplan: 1 Krafttag', reason: 'Unter der Leitlinie von mindestens 2 Krafttagen – nur zum Halten.',
@@ -587,7 +592,7 @@ function s10s11(c, r) {
 			if (n >= HITS && !excluded) {
 				out.push(row('S10', { routine: r, id: it.id, cat: 'leistung', label: 'Tauschen', title: `${exName(c, it.exercise)} → ${target.name}`,
 					reason: `In ${n} von ${recent.length} Einheiten gegen ${target.name} getauscht.`, lines,
-					note: 'Item und Verlauf je Übung bleiben. Fehlt das Gerät dauerhaft, lässt es sich im Trainingsprofil als fehlend markieren.', sources: ['G'], // [11] ungeprüft
+					note: 'Platz in der Routine und Verlauf je Übung bleiben. Fehlt das Gerät dauerhaft, lässt es sich im Trainingsprofil als fehlend markieren.', sources: ['G'], // [11] ungeprüft
 					edits: [swapEdit(c, b, it, to)], missing: it.exercise }));
 			} else if (n < HITS) {
 				out.push(row('S11', { routine: r, id: it.id, cat: 'komfort', label: 'Hinweis', title: `${exName(c, it.exercise)}: Gerät oft besetzt?`,
@@ -823,8 +828,11 @@ function s22(c) {
 	for (let w = weekStart(since); w < cur; w = addDays(w, 7)) if (w >= since && w >= first) weeks.push(w);
 	const counted = weeks.map((w) => ({ soll: c.goalOfWeek(w).kraft, ist: c.entries.filter((e) => { const d = new Date(e.started); return e.kind === 'kraft' && d >= w && d < addDays(w, 7); }).length })).filter((x) => x.soll > 0);
 	const met = counted.filter((x) => x.ist >= x.soll).length;
-	const parts = [`${records} ${records === 1 ? 'Bestwert' : 'Bestwerte'}`];
-	if (counted.length) parts.push(`Soll in ${met} von ${counted.length} Wochen`);
+	// Nur Erreichtes nennen (Leitlinie 7: keine 0 anzeigen); bleibt nichts, keine Kopfzeile
+	const parts = [];
+	if (records) parts.push(`${records} ${records === 1 ? 'Bestwert' : 'Bestwerte'}`);
+	if (met) parts.push(`Soll in ${met} von ${counted.length} Wochen`);
+	if (!parts.length) return null;
 	return { since, records, met, weeks: counted.length, text: `Seit ${dm(since)}: ${parts.join(' · ')}`, sources: [84] };
 }
 
@@ -856,7 +864,7 @@ function s24(c) {
 		if (done < HITS) continue;
 		const edit = { type: 'dayOptional', day: e.day, routine: r.id, from: true, to: false };
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits: [edit] }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
-		out.push(row('S24', { id: `soll:${e.day}`, cat: 'plan', label: 'Zum Soll', title: `${DAY_NAMES[e.day]}: ${r.name} zählt zum Soll`, reason: `In ${done} von ${weeks.length} Wochen gemacht.`,
+		out.push(row('S24', { id: `soll:${e.day}`, cat: 'plan', label: 'Zum Soll', title: `${onDay(r.name, e.day)} zählt zum Soll`, reason: `In ${done} von ${weeks.length} Wochen gemacht.`,
 			lines: [`Soll Krafttage ${c.goalNow.kraft} → ${after.kraft}`, `Soll Zone 2 ${c.goalNow.zone2} → ${after.zone2} min`, 'Empfohlen sind 150–300 min Ausdauer pro Woche.'], sources: [6, 'G'], edits: [edit], goal: { before: c.goalNow, after } }));
 	}
 	return out;
@@ -870,7 +878,7 @@ const sortRows = (rows) => rows.map((r, i) => [r, i]).sort((a, b) => CATS.indexO
  * Abgleich. ctx: { list (Routinen bzw. Vorlagen), exercises, coach, goalLog, plan (notify.plan), entries (buildEntries inkl.
  * Outbox), tips (users.tips), now, legacy, profile, phaseKey, hold (Halteplan ausdrücklich gewünscht) }.
  * → { head (S22 oder null), routines: [{ id, name, planned, changes, data: { entries, traced, unknown, older } }],
- *     week: changes, skipped: { unknown, older } }
+ *     week: changes, skipped: { unknown, older }, holdOffer (S4 hat ausgelöst, Halteplan auf Wunsch möglich) }
  * Abgelehnte bzw. ruhende Vorschläge (tips.seen `upd:<key>`) fehlen.
  */
 export function planUpdate(input) {
@@ -919,7 +927,8 @@ export function planUpdate(input) {
 			data: { entries: c.data[r.id].all.length, traced: c.data[r.id].traced.length, unknown: c.data[r.id].unknown, older: c.data[r.id].older, needed: MIN_SESSIONS }
 		})),
 		week: sortRows(week.filter(live)),
-		skipped: Object.values(c.data).reduce((a, d) => ({ unknown: a.unknown + d.unknown, older: a.older + d.older }), { unknown: 0, older: 0 })
+		skipped: Object.values(c.data).reduce((a, d) => ({ unknown: a.unknown + d.unknown, older: a.older + d.older }), { unknown: 0, older: 0 }),
+		holdOffer: !c.hold && c.fired.has('S4') && holdAllowed(c) && live({ key: 'S4:w:halten' })
 	};
 }
 

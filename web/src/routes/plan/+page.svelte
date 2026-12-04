@@ -329,6 +329,7 @@
 				// Router noch nicht bereit: Parameter bleibt, schadet nicht
 			}
 			if (online) openSuggest();
+			else toast.show('Plan vorschlagen geht nur mit Netz');
 		}
 		const h = takeToast();
 		if (h)

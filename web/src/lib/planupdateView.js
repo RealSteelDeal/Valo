@@ -16,15 +16,20 @@ export const isChecked = (row, picks = {}) => selectable(row) && (Object.hasOwn(
 export const allRows = (result) => [...(result?.routines || []).flatMap((r) => r.changes), ...(result?.week || [])];
 export const selectedRows = (result, picks) => allRows(result).filter((x) => isChecked(x, picks));
 
+const CATS = ['sicherheit', 'plan', 'leistung', 'komfort'];
+const catRank = (x) => (ALWAYS.has(x.signal) ? 0 : CATS.indexOf(x.cat) < 0 ? 1 : CATS.indexOf(x.cat));
+
 /**
- * Erste `limit` Zeilen plus alle Sicherheitszeilen; der Rest kommt unter „Weitere Vorschläge (n)“. Innerhalb der
- * Reihenfolge aus planUpdate stehen Zeilen mit Änderung vor reinen Hinweisen (G), damit nichts Übernehmbares hinter
+ * Erste `limit` Zeilen plus alle Sicherheitszeilen; der Rest kommt unter „Weitere Vorschläge (n)“. Reihenfolge wie im
+ * Konzept nach Kategorie (Sicherheit → Plan → Leistung → Komfort, Sicherheit auch als reiner Hinweis oben); erst
+ * innerhalb einer Kategorie stehen Zeilen mit Änderung vor reinen Hinweisen (G), damit nichts Übernehmbares hinter
  * Erklärungen verschwindet.
  */
 export function splitRows(rows = [], limit = VISIBLE_ROWS) {
 	const shown = [];
 	const more = [];
-	[...rows.filter(selectable), ...rows.filter((x) => !selectable(x))].forEach((x, i) => (i < limit || ALWAYS.has(x.signal) ? shown : more).push(x));
+	const order = rows.map((x, i) => [x, i]).sort(([a, i], [b, j]) => catRank(a) - catRank(b) || Number(!selectable(a)) - Number(!selectable(b)) || i - j);
+	order.forEach(([x], i) => (i < limit || ALWAYS.has(x.signal) ? shown : more).push(x));
 	return { shown, more };
 }
 
@@ -117,7 +122,7 @@ export const waiting = (result) =>
 export function dataLines(result) {
 	const lines = (result?.routines || []).map((r) => `${r.name}: ${n_(r.data.entries, 'Einheit', 'Einheiten')}, davon ${r.data.traced} seit der letzten Änderung der Routine`);
 	const { unknown = 0, older = 0 } = result?.skipped || {};
-	if (unknown) lines.push(`${n_(unknown, 'Einheit', 'Einheiten')} ohne Plan-Spur (nachgetragen, ältere App oder vor diesem Stand) – zählen nur für die Woche`);
+	if (unknown) lines.push(`${n_(unknown, 'Einheit', 'Einheiten')} ohne Angaben zum Ablauf (nachgetragen oder mit einer älteren App-Version) – zählen nur für die Woche`);
 	if (older) lines.push(`${n_(older, 'Einheit', 'Einheiten')} vor der letzten Änderung einer Routine`);
 	return lines;
 }

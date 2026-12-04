@@ -36,16 +36,16 @@ Paket #29 „Plan aktualisieren“, Schritt U4. Konzept: `docs/konzepte/plan-akt
   - kein Netz bzw. Serverfehler.
   - „Erneut speichern“ wiederholt nur die fehlgeschlagenen Routinen; „Neu prüfen“ lädt neu.
   - Rückgängig-Hinweis 5 s („3 Änderungen übernommen“ bzw. „1 Änderung übernommen, 1 Teil nicht“).
-- **Offline:** Ansehen geht. Oben steht der Hinweis „Offline – ansehen geht, speichern nur mit Netz.“, der Knopf ist gesperrt („Übernehmen nur mit Netz“).
+- **Offline:** Ansehen geht. Der Knopf ist gesperrt, der Hinweis „Übernehmen nur mit Netz“ steht nur in der Leiste (nach der Prüfung: kein zweiter Hinweis oben). Im Leerzustand ersetzt „Ganz neuen Plan vorschlagen · Nur mit Netz“ den Link.
 - **`nav.js`:** keine Tab-Leiste auf `/plan/aktualisieren` (nicht in `SUB_PATHS`, Kommentar ergänzt).
 
 ## Entscheidungen mit Grund
 - **Vorauswahl nach A4:** nur S1/S2 mit Änderung angehakt. Grund: keine stillen Planänderungen.
 - **Sicherheit nie unter „Weitere“ (G):** S1–S3 sind immer sichtbar. Grund: Nichts Vorab-Angehaktes darf verdeckt sein (Konzept „Nie verstecken“).
-- **Zeilen mit Änderung vor reinen Hinweisen (G):** Grund: Übernehmbares soll nicht hinter Erklärungen verschwinden.
+- **Reihenfolge nach Kategorie, dann Zeilen mit Änderung vor reinen Hinweisen (G):** Sicherheit (S1–S3) steht immer oben, auch als reiner Hinweis; erst innerhalb einer Kategorie geht Übernehmbares vor Erklärungen. Grund: Konzept Ebene 1 (Sicherheit → Plan → Leistung → Komfort), Übernehmbares soll trotzdem nicht hinter Erklärungen verschwinden (nach der Prüfung angepasst).
 - **Icons neutral (G):** plus/minus/Stift/Info in `--info-ink`; nur S1 trägt `shield-exclamation-point` in `--destructive-ink` wie im Plan-Check. Grund: CLAUDE.md-Neutralität und das Konzept („Farbe nie allein, keine Ampel“) gehen der Musterbuch-Färbung (Erfolg/Fehler) vor.
-- **Text-Knöpfe in der Zeile statt Zeilenmenü (G):** Grund: kein Menü, das ein weiteres Sheet öffnet; keine gestapelten Sheets.
-- **Halteplan (A3):** nur über den Knopf „Nur halten? Halteplan mit 1 Krafttag zeigen“, wenn S4 auslöst; nie ab 65 (Logik U3).
+- **„Nicht jetzt“/„Nicht mehr vorschlagen“ im Fuß des Warum-Sheets (G, nach der Prüfung):** In der Zeile stehen nur „Warum?“ und ggf. „Im Editor öffnen“. Grund: Zeilen werden bei 390/360 px deutlich kürzer, das dauerhafte „Nicht mehr vorschlagen“ ist nicht so prominent wie „Warum?“, und das Muster „Verstanden“/„Nicht mehr zeigen“ der Tipps gibt es dort schon (kein Menü, kein gestapeltes Sheet).
+- **Halteplan (A3):** nur über den Knopf „Nur halten? Halteplan mit 1 Krafttag zeigen“. Er hängt an `planUpdate().holdOffer` (S4 hat ausgelöst, Soll ≥ 2, unter 65, Halteplan nicht abgelehnt), nicht an Wochen-Zeilen: Bei Soll 2 erzeugt S4 nur Routinen-Zeilen („Kürzen“) oder gar keine. Nie ab 65 (Logik U3).
 - **Leerzustand nennt die fehlende Anzahl Einheiten, kein Datum.** Grund: keine falsche Genauigkeit.
 - **„Nicht jetzt“ mit 5 s Rückgängig.** Grund: wie Löschen in /plan, Antippen aus Versehen bleibt folgenlos.
 - **Teilfehler (G):** Gespeichertes bleibt stehen.
@@ -70,9 +70,28 @@ Paket #29 „Plan aktualisieren“, Schritt U4. Konzept: `docs/konzepte/plan-akt
 - Farben nur über Tokens. `--primary-ink` statt `--primary` als Textfarbe, weil `themeColor.test.js` das prüft.
 - Sichtprüfung (Playwright gegen `vite preview` auf Port 4273, iPhone 12, 390 und 360 px, hell und dunkel). Geprüft wurden Liste, alles aufgeklappt, „Warum?“-Sheet, Ergebnis nach dem Übernehmen und Leerzustand.
   - `scrollWidth` entspricht in allen Fällen der Breite; keine Seitenfehler.
-  - Die Zeile „Warum? · Nicht jetzt · Nicht mehr vorschlagen“ bricht bei 390/360 px auf zwei Zeilen um. Das ist so gewollt: Jeder Knopf bleibt 44 px hoch, es gibt keine Ellipse.
+  - Vor dem Review brach die Zeile „Warum? · Nicht jetzt · Nicht mehr vorschlagen“ bei 390/360 px auf zwei Zeilen um; nach dem Review steht dort nur noch „Warum?“ (ggf. „Im Editor öffnen“).
+
+### Code- und Design-Review
+- 12 Befunde: 4 aus dem Code-Review, 8 aus dem Design-Review. Davon sind 2 Paare inhaltlich gleich (Reihenfolge Sicherheit in `splitRows`; toter Link „Ganz neuen Plan vorschlagen“ offline). Alle 12 geprüft und umgesetzt, keiner abgelehnt.
+- Umgesetzt:
+  - **Halteplan bei Soll 2 nicht erreichbar, ab 65 Knopf ohne Wirkung:** neues Feld `holdOffer` im Ergebnis von `planUpdate`; der Knopf steht unter den Karten (und im Leerzustand), nicht mehr in der Wochenkarte. Unit-Test (Soll 2 ohne Wochen-Zeile, ohne S4, ab 65, nach dem Wunsch, abgelehnt), E2E für Soll 2 und ab 65.
+  - **Sicherheit hinter Plan-Zeilen (2 Befunde):** `splitRows` sortiert erst nach Kategorie. Unit-Test mit S1/S3 ohne Änderung zwischen S4, S8, S17, S10, S18.
+  - **Rückgängig nach „Erneut speichern“ deckte nur den zweiten Durchgang:** Steht der Hinweis des ersten Durchgangs noch, nimmt das neue Rückgängig beide zurück (zuletzt Gespeichertes zuerst), Text zählt beide. E2E: Teilfehler, Erneut speichern, Rückgängig → beide Routinen wieder wie vorher.
+  - **Zwei Wege nach einem Teilfehler:** Fehlgeschlagene Zeilen werden nicht wieder vorab angehakt; „Erneut speichern“ ist der einzige Weg (E2E prüft „Nichts ausgewählt“).
+  - **Toter Link offline (2 Befunde):** Im Leerzustand offline Text „Nur mit Netz“ statt Link; `/plan?vorschlagen` offline zeigt „Plan vorschlagen geht nur mit Netz“. E2E für beides.
+  - **Knopfreihe je Zeile:** „Nicht jetzt“/„Nicht mehr vorschlagen“ ins Warum-Sheet (`WhySheet` mit `okLabel`/`neverLabel`).
+  - **Erfolgszeile mit Nullen:** S22 nennt nur Erreichtes; ohne Bestwert und ohne erfülltes Soll keine Kopfzeile. Unit-Test für 0 Bestwerte bzw. 0 erfüllte Wochen, E2E ohne Kopfzeile.
+  - **Doppelte Angaben:** S4 „Kürzen“ heißt in der Routinenkarte „Je Übung 1 Satz weniger“ (Routine steht als erste Zeile im Warum-Sheet); S24 und S4-Bonus nennen den Tag nur, wenn der Routinenname ihn nicht schon enthält („Mittwoch · Ausdauer zählt zum Soll“, sonst „<Routine> am Donnerstag als Bonus“).
+  - **Fachbegriffe:** „Plan-Spur“ → „ohne Angaben zum Ablauf (nachgetragen oder mit einer älteren App-Version)“, „Item und Verlauf bleiben“ → „Platz in der Routine und (bisheriger) Verlauf bleiben“.
+  - **Offline-Hinweis doppelt, Rückgängig-Hinweis auf der Leistenkante:** nur noch der Hinweis in der Leiste; Rückgängig-Hinweis und Seitenende richten sich nach der gemessenen Leistenhöhe (E2E prüft offline mindestens 8 px Abstand).
+- Den Routinennamen für Zeilen außerhalb der Karte (Onboarding) setzt erst U5, wenn `ChangeList` dort eingesetzt wird.
+- CLAUDE.md gegen den Code gelesen und nachgezogen (planupdate.js, /plan, /plan/aktualisieren, ChangeList, WhySheet).
 
 ## Tests
+Nach dem Review: Unit 523/523 (neue Prüfungen in bestehenden Tests), Build ok, E2E der geänderten Bereiche: `planupdate.spec.js` 9/9 (+3), `ui.spec.js`, `tips.spec.js`, `suggest.spec.js`, `plancheck.spec.js` zusammen 44/44; den vollen E2E-Lauf macht die CI.
+
+Stand vor dem Review:
 - Unit: 523/523.
   - Neu `planupdateView.test.js`: 7 Tests (Auswahl, sichtbare Zeilen, Art der Zeile, Soll-Zeile, Vorschau rein, Texte, Wartende/Daten).
   - `plan.test.js`: +2 (`applyPlanUpdate`: Teilfehler, Woche, `plan_applied`, Rückgängig, Wiederholen, Ruhe-Marken; insgesamt 14).

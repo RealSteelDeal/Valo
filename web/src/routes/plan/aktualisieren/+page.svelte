@@ -51,6 +51,9 @@
 	let busy = $state(false);
 	let outcomes = $state(null); // Ergebnis des letzten Übernehmens: [{ id, ok, text, retry, recheck }]
 	let lastGroups = {}; // Gruppen des letzten Übernehmens je Routine-id bzw. 'w', für „Erneut speichern“
+	let barIn = $state(52); // Höhe der Speicherleiste (ohne Ränder): Rückgängig-Hinweis und Seitenende darüber
+	// Rückgängig des letzten Übernehmens, solange sein Hinweis steht: „Erneut speichern“ nimmt es mit auf
+	let lastUndo = null; // { toast (Hinweis-Objekt), undo, applied }
 	const toast = toaster();
 
 	const phaseKey = phaseAt(cachedPhaseLog(), now);
@@ -68,7 +71,6 @@
 	const empty = $derived(!withChanges.length && !result.week.length);
 	const chosen = $derived(selectedRows(result, picks));
 	const wait = $derived(waiting(result));
-	const s4 = $derived(result.week.some((x) => x.signal === 'S4'));
 
 	// Ebene 2: Plan-Check und Sätze je Gruppe vorher/nachher (nur angehakte Änderungen, nichts gespeichert)
 	const checkOf = (l, p) => planCheck({ plan: p, list: l, exercises: catalog.exercises, coach: coachV, profile: profileV, phaseKey, hidden: hiddenOf(tipsV), now, legacy: legacyAccount() });
@@ -93,6 +95,15 @@
 		toast.show(state === 'never' ? 'Wird nicht mehr vorgeschlagen' : 'Ruht 8 Wochen', () => restoreChanges(prev));
 	}
 
+	const later = (row) => {
+		why = null;
+		dismiss(row, 'ok');
+	};
+	const never = (row) => {
+		why = null;
+		dismiss(row, 'never');
+	};
+
 	async function reload() {
 		try {
 			catalog = await loadCatalog();
@@ -103,7 +114,7 @@
 		gLog = goalLog.get();
 	}
 
-	async function save(groups, week) {
+	async function save(groups, week, prev = null) {
 		if (busy) return;
 		if (!navigator.onLine) {
 			online = false;
@@ -120,19 +131,38 @@
 				now: new Date()
 			});
 			const all = [...res.routines, ...(res.week ? [res.week] : [])];
-			for (const o of all) if (!o.ok && o.reason === 'error') lastGroups[o.id] = o.id === 'w' ? { groups: [], week } : { groups: groups.filter((g) => g.id === o.id), week: [] };
+			const failed = [];
+			for (const o of all) {
+				if (o.ok || o.reason !== 'error') continue;
+				lastGroups[o.id] = o.id === 'w' ? { groups: [], week } : { groups: groups.filter((g) => g.id === o.id), week: [] };
+				failed.push(...(o.id === 'w' ? week : lastGroups[o.id].groups.flatMap((g) => g.changes)).map((x) => x.key));
+			}
 			outcomes = all.map((o) => ({ id: o.id, ...outcomeLine(o) }));
-			picks = {};
+			// Fehlgeschlagene Zeilen nicht wieder vorab anhaken: der Weg dafür ist „Erneut speichern“ (sonst zwei Knöpfe)
+			picks = Object.fromEntries(failed.map((k) => [k, false]));
 			await reload();
-			if (res.undo) {
-				const undo = res.undo;
-				toast.show(doneText(res), async () => {
+			// Ein Rückgängig für alles: nach „Erneut speichern“ auch das noch offene des ersten Durchgangs (zuletzt Gespeichertes zuerst)
+			const undos = [res.undo, prev?.undo].filter(Boolean);
+			const applied = (res.applied || 0) + (prev?.applied || 0);
+			const text = doneText({ ...res, applied });
+			if (undos.length) {
+				const undo = async () => {
+					let errors = 0;
+					for (const u of undos) errors += (await u()) || 0;
+					return errors;
+				};
+				toast.show(text, async () => {
+					lastUndo = null;
 					const errors = await undo();
 					outcomes = null;
 					await reload();
 					toast.show(errors ? 'Kein Netz – nicht alles zurückgenommen' : 'Zurückgenommen');
 				});
-			} else toast.show(doneText(res));
+				lastUndo = { toast: toast.current, undo, applied };
+			} else {
+				toast.show(text);
+				lastUndo = null;
+			}
 		} finally {
 			busy = false;
 		}
@@ -148,9 +178,11 @@
 		delete lastGroups[id];
 		// Nur die Zeilen, die es noch gibt (dazwischen kann sich der Vorschlag erledigt haben)
 		const keys = new Set(result.routines.flatMap((r) => r.changes).concat(result.week).map((x) => x.key));
+		const prev = lastUndo && toast.current === lastUndo.toast ? lastUndo : null;
 		save(
 			g.groups.map((x) => ({ ...x, changes: x.changes.filter((c) => keys.has(c.key)) })).filter((x) => x.changes.length),
-			g.week.filter((c) => keys.has(c.key))
+			g.week.filter((c) => keys.has(c.key)),
+			prev
 		);
 	}
 	async function recheck() {
@@ -196,7 +228,7 @@
 	});
 </script>
 
-<main class="upd" class:withbar={!empty}>
+<main class="upd" style:padding-bottom={empty ? null : `${barIn + 68}px`}>
 	<header class="phead">
 		<button class="back" aria-label="Zurück" onclick={back}><ChevronLeft /></button>
 		<div>
@@ -207,10 +239,6 @@
 
 	{#if result.head}
 		<p class="head"><Trophy aria-hidden="true" /><span>{result.head.text}</span></p>
-	{/if}
-
-	{#if !online}
-		<p class="offl" role="status"><CloudOff aria-hidden="true" />Offline – ansehen geht, speichern nur mit Netz.</p>
 	{/if}
 
 	{#if outcomes?.length}
@@ -237,13 +265,21 @@
 			{:else}
 				<p class="big">Nichts zu ändern – deine Routinen passen zu deinen Trainings.</p>
 			{/if}
-			<a class="textbtn" href="/plan?vorschlagen">Ganz neuen Plan vorschlagen</a>
+			{#if result.holdOffer && !hold}
+				<button class="textbtn" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
+			{/if}
+			{#if online}
+				<a class="textbtn" href="/plan?vorschlagen">Ganz neuen Plan vorschlagen</a>
+			{:else}
+				<!-- Offline-Hinweis nur an der gesperrten Aktion (mit Leiste dort, sonst hier) -->
+				<p class="offtxt" role="status">Ganz neuen Plan vorschlagen<small><CloudOff aria-hidden="true" />Nur mit Netz</small></p>
+			{/if}
 		</section>
 	{:else}
 		{#each withChanges as r (r.id)}
 			<section class="card rc" aria-label={r.name}>
 				<h2 class="rch">{r.name}<small>{' · '}{routineCount(r.changes.length)}</small></h2>
-				<ChangeList rows={r.changes} {picks} onpick={pick} onwhy={openWhy} ondismiss={dismiss} {editorHref} />
+				<ChangeList rows={r.changes} {picks} onpick={pick} onwhy={openWhy} {editorHref} />
 				{#if r.planned && r.data.traced < r.data.needed}
 					<p class="note">Für Dauer, Tausch und Weglassen noch {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'Einheit' : 'Einheiten'} seit der letzten Änderung nötig.</p>
 				{/if}
@@ -252,9 +288,11 @@
 		{#if result.week.length}
 			<section class="card rc" aria-label="Woche">
 				<h2 class="rch"><CalendarDays aria-hidden="true" />Woche<small>{' · '}{routineCount(result.week.length)}</small></h2>
-				<ChangeList rows={result.week} {picks} onpick={pick} onwhy={openWhy} ondismiss={dismiss} />
-				{#if s4 && !hold}<button class="textbtn" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>{/if}
+				<ChangeList rows={result.week} {picks} onpick={pick} onwhy={openWhy} />
 			</section>
+		{/if}
+		{#if result.holdOffer && !hold}
+			<button class="textbtn hold" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
 		{/if}
 		{#if quiet.length}
 			<p class="note">Ohne Vorschläge: {quiet.map((r) => r.name).join(', ')}</p>
@@ -283,26 +321,25 @@
 
 {#if !empty}
 	<div class="savebar">
-		<div class="sbin">
+		<div class="sbin" bind:clientHeight={barIn}>
 			{#if !online}<p class="offlbar"><CloudOff aria-hidden="true" />Übernehmen nur mit Netz</p>{/if}
 			<button class="primary" disabled={!online || busy || !chosen.length} onclick={applySelected}>{busy ? 'Speichert …' : applyLabel(chosen.length)}</button>
 		</div>
 	</div>
 {/if}
 
-<UndoToast toast={toast.current} bottom={empty ? 24 : 104} onundo={() => toast.undo()} />
+<UndoToast toast={toast.current} bottom={empty ? 24 : barIn + 52} onundo={() => toast.undo()} />
 
-<WhySheet item={why} onclose={() => (why = null)} />
+<!-- „Nicht jetzt“ / „Nicht mehr vorschlagen“ im Fuß des Warum-Sheets statt je Zeile (kein gestapeltes Sheet) -->
+<WhySheet item={why} onclose={() => (why = null)} onok={later} onnever={never} okLabel="Nicht jetzt" neverLabel="Nicht mehr vorschlagen" />
 
 <style>
-	.upd.withbar { padding-bottom: 120px; }
 	.phead { display: flex; align-items: center; gap: 12px; }
 	.sub { margin: 2px 0 0; }
 	.head { display: flex; align-items: flex-start; gap: 8px; margin: 14px 2px 0; font-size: 15px; line-height: 1.4; }
 	.head :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
-	.offl, .offlbar { margin: 12px 0 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
-	.offlbar { margin: 0; }
-	.offl :global(svg), .offlbar :global(svg) { width: 16px; height: 16px; flex: none; }
+	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
+	.offlbar :global(svg) { width: 16px; height: 16px; flex: none; }
 	.rc, .res, .emptyc { margin-top: 14px; }
 	.rch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 	.rch small { font-size: 14px; font-weight: 400; color: var(--mute); }
@@ -317,6 +354,10 @@
 	.emptyc { display: grid; gap: 10px; }
 	.big { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; }
 	.waitl { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.4; color: var(--mute); }
+	.offtxt { margin: 0; display: grid; gap: 2px; font-size: 15px; font-weight: 600; color: var(--mute); }
+	.offtxt small { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
+	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
+	.hold { margin: 10px 2px 0; }
 	.textbtn { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--info-ink); font-size: 15px; font-weight: 600; text-decoration: none; text-align: left; }
 	.lvl2 { margin-top: 20px; display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
 	.l2tx { margin: 4px 0 8px; font-size: 14px; line-height: 1.4; color: var(--mute); }
