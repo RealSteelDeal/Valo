@@ -110,7 +110,7 @@
 
 	<section aria-labelledby="cat-h">
 		<SectionTitle icon={BookOpen} title="Katalog" id="cat-h" />
-		<input type="search" class="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung im Katalog suchen" enterkeyhint="search" autocomplete="off" />
+		<input type="search" class="search" data-unsaved={query.trim() ? '' : undefined} bind:value={query} placeholder="Übung suchen" aria-label="Übung im Katalog suchen" enterkeyhint="search" autocomplete="off" />
 		<div class="chips" role="group" aria-label="Art">
 			{#each KIND_FILTERS as f (f.key)}
 				<Chip class="chip" pressed={kind === f.key} onclick={() => (kind = f.key)}>{f.label}</Chip>

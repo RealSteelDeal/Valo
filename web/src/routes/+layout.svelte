@@ -17,7 +17,7 @@
 	import '$lib/tips';
 	import { refreshPush, releaseDevice } from '$lib/push';
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
-	import { pb } from '$lib/pb';
+	import { pb, pendingWrites } from '$lib/pb';
 	import { page, updated } from '$app/state';
 	import { appUpdater, fullNavigation } from '$lib/appUpdate';
 	import { live } from '$lib/live.svelte.js';
@@ -45,8 +45,10 @@
 		path: location.pathname,
 		running: !!live.s,
 		uploading: !!uploading(),
+		saving: pendingWrites() > 0,
 		sheet: !!document.querySelector('[data-slot="sheet-content"]'),
 		typing: !!document.activeElement?.matches?.(TYPING),
+		unsaved: !!document.querySelector('[data-unsaved]'),
 		toast: !!document.querySelector('[data-undo-toast]')
 	});
 	const updater = appUpdater({ check: () => updated.check(), isUpdated: () => updated.current, state: updateState, reload: () => location.reload() });

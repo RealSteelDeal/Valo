@@ -21,16 +21,19 @@ export const guardedPath = (path) => GUARDED_PATHS.includes(norm(path || '/'));
 
 /**
  * Warum gerade nicht neu geladen werden darf (Text für Tests und Fehlersuche), sonst null.
- * st: { native, path, running (laufende Einheit), uploading (Outbox-Upload), sheet (offenes Sheet),
- *       typing (Fokus in einer Eingabe), toast (Rückgängig-Hinweis sichtbar) }
+ * st: { native, path, running (laufende Einheit), uploading (Outbox-Upload), saving (laufender Schreibzugriff am
+ *       Server, ein Neuladen bräche ihn ab), sheet (offenes Sheet), typing (Fokus in einer Eingabe),
+ *       unsaved (eingetippte, noch nicht gespeicherte Werte: Formular mit `data-unsaved`), toast (Rückgängig-Hinweis sichtbar) }
  */
 export function reloadBlocker(st) {
 	if (st.native) return 'native';
 	if (st.running) return 'running';
 	if (st.uploading) return 'uploading';
+	if (st.saving) return 'saving';
 	if (guardedPath(st.path)) return 'page';
 	if (st.sheet) return 'sheet';
 	if (st.typing) return 'typing';
+	if (st.unsaved) return 'unsaved';
 	if (st.toast) return 'toast';
 	return null;
 }

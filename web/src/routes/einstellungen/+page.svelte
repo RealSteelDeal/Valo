@@ -45,7 +45,7 @@
 	let saveState = $state('');
 	let timer;
 	let prof = $state(readProfile());
-	let profState = $state('');
+	let profState = $state(''); // 'speichert'/'ungültig' = noch nicht lokal gespeichert: kein Neuladen für ein Update (data-unsaved)
 	let profTimer;
 	const profErr = $derived(validateProfile(prof));
 	const need = $derived(Object.keys(profErr).length ? null : dailyNeed(profileValues(prof)));
@@ -366,7 +366,7 @@
 
 	<section>
 		<SectionTitle icon={User} title="Körperprofil" intro="Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett landen auch im Verlauf unter „Körper“." />
-		<div class="card profile">
+		<div class="card profile" data-unsaved={profState === 'speichert' || profState === 'ungültig' ? '' : undefined}>
 			<div class="field">
 				<span>Geschlecht</span>
 				<Segment options={SEX} value={prof.sex} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />

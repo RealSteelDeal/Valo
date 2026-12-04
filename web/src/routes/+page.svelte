@@ -205,7 +205,7 @@
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark /></h1>
 			<p class="mute">Melde dich an, um Einheiten zu erfassen.</p>
-			<form class="card login" onsubmit={login}>
+			<form class="card login" onsubmit={login} data-unsaved={email || password ? '' : undefined}>
 				<label>E-Mail <input type="email" bind:value={email} autocomplete="username" required /></label>
 				<label>Passwort <input type="password" bind:value={password} autocomplete="current-password" required /></label>
 				<button class="primary">Anmelden</button>
@@ -281,7 +281,7 @@
 					<ChevronRight class="chev" aria-hidden="true" />
 				</a>
 			{:else}
-				<form class="card quick" onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
+				<form class="card quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
 					<label>Gewicht heute (kg) <input inputmode="decimal" bind:value={quickKg} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : 'z. B. 75,5'} aria-label="Gewicht heute in kg" /></label>
 					<button class="primary">Eintragen</button>
 				</form>

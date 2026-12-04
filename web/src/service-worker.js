@@ -1,12 +1,12 @@
 /// <reference types="@sveltejs/kit" />
 import { build, files, version } from '$service-worker';
+import { PREFIX, cachesToDelete, cachedResponse } from '$lib/swCache.js';
 
 // App-Shell offline verfügbar machen. API-Aufrufe (/api) gehen immer ans Netz;
 // Schreibzugriffe ohne Netz übernimmt die Outbox der App (lib/outbox.js).
 // Seiten (HTML) kommen zuerst aus dem Netz, damit ein Neustart nie eine alte index.html bekommt; nur ohne
 // Netz (bzw. nach NAV_TIMEOUT_MS) die zwischengespeicherte Start-Seite dieses Stands. Dateien unter
 // /_app/immutable tragen einen Hash im Namen und kommen zuerst aus dem Cache.
-const PREFIX = 'shell-';
 const CACHE = `${PREFIX}${version}`;
 const SHELL = '/'; // alle Routen laden dieselbe Start-Seite (ssr = false), der Router wählt nach der URL
 const ASSETS = [...build, ...files];
@@ -26,23 +26,14 @@ self.addEventListener('install', (e) => {
 	);
 });
 
-// Ältere Stände löschen, den unmittelbar vorigen aber behalten: Eine noch offene alte Seite lädt ihre
-// Chunks nach (z. B. beim Seitenwechsel), die es am Server nach dem Ausrollen nicht mehr gibt.
+// Ältere Stände löschen, den unmittelbar vorigen aber behalten (cachesToDelete).
 self.addEventListener('activate', (e) => {
 	e.waitUntil(
-		caches.keys().then((keys) => {
-			const shells = keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).sort(byVersion);
-			const keep = new Set([CACHE, shells.at(-1)]);
-			return Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)));
-		}).then(() => self.clients.claim())
+		caches.keys()
+			.then((keys) => Promise.all(cachesToDelete(keys, CACHE).map((k) => caches.delete(k))))
+			.then(() => self.clients.claim())
 	);
 });
-
-// Versionen sind Zeitstempel (SvelteKit-Standard); andere Namen ordnen sich davor ein.
-function byVersion(a, b) {
-	const n = (k) => Number(k.slice(PREFIX.length)) || 0;
-	return n(a) - n(b);
-}
 
 self.addEventListener('fetch', (e) => {
 	const req = e.request;
@@ -53,8 +44,8 @@ self.addEventListener('fetch', (e) => {
 		e.respondWith(page(req));
 		return;
 	}
-	// Gehashte Dateien, Schriften, Icons: Cache (auch der des vorigen Stands), sonst Netz.
-	e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+	// Gehashte Dateien, Schriften, Icons: erst der Cache dieses Stands, dann der des vorigen, sonst Netz.
+	e.respondWith(cachedResponse(caches, CACHE, req).then((hit) => hit || fetch(req)));
 });
 
 async function page(req) {

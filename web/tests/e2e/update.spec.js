@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, presetRoutines } from '../helpers/mock-api.js';
 
 // Updates der Web-App (appUpdate.js): neue Version über /_app/version.json erkennen und neu laden, sobald es
 // sicher ist. Die Prüfung ist auf einmal je Minute gedrosselt; die Uhr wird deshalb vorgestellt.
@@ -104,4 +104,87 @@ test('Gleiche Version: kein Neuladen', async ({ page }) => {
 	await expect.poll(() => hits).toBeGreaterThan(0);
 	await page.waitForTimeout(500);
 	expect(await marked(page)).toBe(true);
+});
+
+test('Eingetippt, aber nicht gespeichert: kein Neuladen, auch ohne Fokus im Feld', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page);
+	const v = await versionMock(page);
+	await login(page);
+	// Startseite: „Gewicht heute“
+	const quick = page.getByLabel('Gewicht heute in kg');
+	await quick.fill('81,4');
+	await quick.blur();
+	await mark(page);
+	v.on = true;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(0);
+	await page.waitForTimeout(500);
+	expect(await marked(page)).toBe(true);
+	await expect(quick).toHaveValue('81,4');
+	v.on = false;
+
+	// Körper: Eintragen-Formular (Gewicht), Fokus weg, in den Vordergrund zurück
+	await quick.fill('');
+	await page.getByRole('link', { name: 'Körper' }).click();
+	await expect(page).toHaveURL(/\/koerper\/?$/);
+	const kg = page.getByLabel('Gewicht in kg');
+	await kg.fill('81,4');
+	await kg.blur();
+	await mark(page);
+	v.on = true;
+	const hits = v.hits;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(hits);
+	await page.waitForTimeout(500);
+	expect(await marked(page)).toBe(true);
+	await expect(kg).toHaveValue('81,4');
+
+	// Nach dem Speichern ist das Formular leer: Der nächste Moment im Vordergrund lädt neu.
+	await page.getByRole('button', { name: 'Speichern' }).first().click();
+	await expect(kg).toHaveValue('');
+	const load = page.waitForEvent('load');
+	await backToForeground(page);
+	await load;
+	v.on = false;
+	await expect.poll(() => marked(page)).toBe(false);
+});
+
+test('Laufender Schreibzugriff am Server: der nächste Link bleibt eine SvelteKit-Navigation, nichts bricht ab', async ({ page }) => {
+	await page.clock.install();
+	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan: [] } }) });
+	const v = await versionMock(page);
+	let release;
+	const held = new Promise((r) => { release = r; });
+	let holding = false;
+	await page.route('**/api/collections/users/records/u1', async (route) => {
+		if (holding && route.request().method() === 'PATCH') await held;
+		return route.fallback();
+	});
+	await login(page);
+	await page.getByRole('link', { name: 'Routinen & Wochenplan' }).click();
+	await expect(page).toHaveURL(/\/plan\/?$/);
+	await page.getByRole('button', { name: /^Montag:/ }).click();
+	const mo = page.getByRole('dialog', { name: 'Montag' });
+	await expect(mo).toBeVisible();
+	// Update erkannt, aber das Sheet ist offen: kein Neuladen.
+	await mark(page);
+	v.on = true;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(0);
+
+	// Wochenplan ändern, das Speichern am Server hängt (schlechter Empfang).
+	holding = true;
+	await mo.getByRole('radio', { name: 'Ganzkörper · Krafttag' }).click();
+	await page.keyboard.press('Escape');
+	await expect(mo).toBeHidden();
+	await page.clock.fastForward('00:06'); // Rückgängig-Hinweis ist weg
+	await expect(page.locator('[data-undo-toast]')).toHaveCount(0);
+	await page.getByRole('link', { name: 'Start' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await page.clock.fastForward(1500);
+	expect(await marked(page)).toBe(true); // kein vollständiger Seitenaufruf, der die Anfrage abbräche
+	release();
+	await expect.poll(() => db.user.notify?.plan?.[0]?.routine).toBe('own_gk');
+	v.on = false;
 });
