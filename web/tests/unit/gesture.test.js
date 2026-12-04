@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { velocity, commits, settleMs, rubber, sample, holder } from '../../src/lib/gesture.js';
+import { velocity, commits, settleMs, rubber, sample, holder, sheetDrag } from '../../src/lib/gesture.js';
 
 test('Tempo aus den letzten 100 ms', () => {
 	const s = [{ t: 0, x: 0 }, { t: 50, x: 10 }, { t: 150, x: 60 }, { t: 200, x: 110 }];
@@ -31,4 +31,53 @@ test('holder behält den letzten Wert für das Ausblenden', () => {
 	assert.equal(keep(a), a);
 	assert.equal(keep(null), a);
 	assert.equal(keep('end'), 'end');
+});
+
+/** Sheet-Attrappe: schwebt ab 640 px 16 px über dem Rand (bottom = innerHeight − 16). */
+function fakeSheet({ height = 400, bottom }) {
+	const on = {};
+	const node = {
+		style: {}, scrollTop: 0, offsetHeight: height, previousElementSibling: null,
+		addEventListener: (type, fn) => { on[type] = fn; },
+		removeEventListener: (type) => { delete on[type]; },
+		getBoundingClientRect: () => {
+			const off = parseFloat(/translateY\((-?[\d.]+)px\)/.exec(node.style.transform ?? '')?.[1] ?? 0);
+			return { bottom: bottom + off };
+		}
+	};
+	const touch = (type, y, timeStamp) =>
+		on[type]({ type, timeStamp, cancelable: true, preventDefault() {}, target: {}, touches: y === null ? [] : [{ clientX: 200, clientY: y }] });
+	return { node, touch };
+}
+
+test('Sheet nach unten ziehen: gleitet ganz hinaus und bleibt dabei sichtbar (auch ab 640 px)', () => {
+	globalThis.innerHeight = 768;
+	const { node, touch } = fakeSheet({ bottom: 752 });
+	let closed = 0;
+	const stop = sheetDrag(node, () => closed++);
+	touch('touchstart', 300, 0);
+	for (let i = 1; i <= 8; i++) touch('touchmove', 300 + i * 25, i * 30);
+	assert.equal(node.style.transform, 'translateY(175px)'); // ab dem ersten Schritt über 8 px
+	touch('touchend', null, 270);
+	assert.equal(closed, 1);
+	assert.equal(node.style.transform, 'translateY(416px)'); // Höhe 400 + Abstand zum Rand 16
+	// data-ending-style setzt ab 640 px opacity 0; inline 1 hält das Sheet sichtbar, bis es draußen ist.
+	assert.equal(node.style.opacity, '1');
+	assert.match(node.style.transition, /^transform \d+ms /);
+	stop();
+	delete globalThis.innerHeight;
+});
+
+test('Sheet: kurzer Zug federt zurück und ändert die Deckkraft nicht', () => {
+	globalThis.innerHeight = 844;
+	const { node, touch } = fakeSheet({ bottom: 844 });
+	let closed = 0;
+	sheetDrag(node, () => closed++);
+	touch('touchstart', 500, 0);
+	for (let i = 1; i <= 4; i++) touch('touchmove', 500 + i * 10, i * 150);
+	touch('touchend', null, 700);
+	assert.equal(closed, 0);
+	assert.equal(node.style.transform, '');
+	assert.equal(node.style.opacity, undefined);
+	delete globalThis.innerHeight;
 });

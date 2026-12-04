@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, touchDrag } from '../helpers/mock-api.js';
 
 const { defaultBrowserType: _d, ...desktop } = devices['Desktop Chrome'];
 const { defaultBrowserType: _i, ...iphone12 } = devices['iPhone 12'];
@@ -74,3 +74,39 @@ test.describe('390 px', () => {
 		});
 	});
 });
+
+/** Lage und Deckkraft des Sheets je Frame ab jetzt, bis es ausgehängt ist. */
+const record = (page) => page.evaluate(() => new Promise((done) => {
+	const rec = [];
+	const loop = () => {
+		const el = document.querySelector('.bsheet[data-slot=sheet-content]');
+		if (!el) return done(rec);
+		rec.push({ top: el.getBoundingClientRect().top, op: Number(getComputedStyle(el).opacity), end: el.hasAttribute('data-ending-style') });
+		requestAnimationFrame(loop);
+	};
+	requestAnimationFrame(loop);
+}));
+
+for (const [label, use] of [['iPad 1024 px', { ...desktop, hasTouch: true, viewport: { width: 1024, height: 768 } }], ['iPhone 390 px', iphone12]]) {
+	test.describe(label, () => {
+		test.use(use);
+		test(`Nach unten ziehen: Sheet gleitet sichtbar ganz hinaus (${label})`, async ({ page }) => {
+			await mockApi(page, { preset: presetRoutines() });
+			await login(page);
+			await page.goto('/plan');
+			await page.getByRole('button', { name: /^Montag:/ }).click();
+			const loc = sheet(page, 'Montag');
+			const b = await placed(loc);
+			const frames = record(page);
+			await touchDrag(page, { x: (b.l + b.r) / 2, y: b.t + 20, dy: 200, steps: 8, ms: 240 });
+			const rec = await frames;
+			await expect(loc).toHaveCount(0);
+			const ending = rec.filter((f) => f.end);
+			expect(ending.length).toBeGreaterThan(2);
+			// Bis zuletzt voll sichtbar, statt mit data-ending-style (ab 640 px opacity 0) schlagartig weg …
+			expect(Math.min(...ending.map((f) => f.op))).toBe(1);
+			// … und unten aus dem Bild hinaus, auch über den Abstand zum Rand hinweg.
+			expect(Math.max(...ending.map((f) => f.top))).toBeGreaterThan(page.viewportSize().height - 40);
+		});
+	});
+}
