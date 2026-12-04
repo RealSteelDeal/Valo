@@ -3,7 +3,7 @@
 	import { goto, beforeNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
-	import { readOutbox, changePending, flush, enqueue, newClientId } from '$lib/outbox';
+	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded } from '$lib/outbox';
 	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
 	import { isWarmup, effortText } from '$lib/sets';
 	import { planSeconds } from '$lib/budget';
@@ -233,6 +233,7 @@
 			if (mode === 'server') {
 				const exIdByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e.id]));
 				await saveServer(buildChanges(ref, original, f, exIdByKey));
+				updateUploaded(ref, (u) => applyToPending(u, f));
 			} else {
 				const before = readOutbox().find((o) => o.client_id === ref)?.session.started;
 				changePending(ref, (entry) => applyToPending(entry, f));
@@ -256,8 +257,10 @@
 		saving = true;
 		msg = '';
 		try {
-			if (mode === 'server') await pb.collection('sessions').delete(ref);
-			else {
+			if (mode === 'server') {
+				await pb.collection('sessions').delete(ref);
+				updateUploaded(ref, null);
+			} else {
 				const started = readOutbox().find((o) => o.client_id === ref)?.session.started;
 				changePending(ref, null);
 				if (started) cancelPush(uploadRef(started));
