@@ -8,7 +8,7 @@ const smallIn = (page, sel) => page.evaluate((sel) =>
 		.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; })
 		.filter((r) => r.w < 44 || r.h < 44), sel);
 // Sheet fertig eingeblendet (Maße erst nach der Einblend-Animation)
-const still = (loc) => expect.poll(() => loc.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+const still = (loc) => expect.poll(() => loc.evaluate((el) => !el.matches('[data-starting-style],[data-ending-style]') && el.getAnimations({ subtree: true }).length === 0)).toBe(true);
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
