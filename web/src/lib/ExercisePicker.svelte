@@ -2,12 +2,13 @@
 	// Übungs-Picker als Bottom-Sheet. Modi: „add“ (Übungen hinzufügen, Mehrfachauswahl in Reihenfolge),
 	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Gerät besetzt? in der Einheit, Alternativen zuerst),
 	// „select“ (Liste auswählen mit Vorauswahl `initial`, auch leer bestätigen; z. B. fehlende Geräte im Trainingsprofil).
-	// Suche über Name, Hinweis und Muskelgruppen; Filter nach Art und Muskelgruppe; Details im selben Sheet.
+	// Suche über Name, Hinweis, Muskelgruppen und Ausrüstung; Filter nach Art, Muskelgruppe und Gerät; Details im selben Sheet.
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
 	import ExerciseForm from './ExerciseForm.svelte';
 	import { pickerSections, KIND_FILTERS, trackingLabel, trackingOf, isOwn } from './exercises.js';
 	import { MUSCLE_GROUPS, muscleSummary } from './muscles.js';
+	import { GEAR_FILTERS, gearAvailable, gearOf, gearShortText, ownGear } from './gear.js';
 	import { holder } from './gesture.js';
 	import { coach, exerciseFlags, areaLabel, stressLabel, stressShort } from './coach.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
@@ -36,6 +37,7 @@
 		initial = [], // Modus select: Vorauswahl (Keys)
 		title = '', // eigener Titel (Modus select)
 		confirmLabel = null, // Modus select: (n) => „Übernehmen (n)“
+		gearProfile = null, // { equipment, gear } aus einem offenen Formular (Trainingsprofil) statt des gespeicherten Stands
 		onpick,
 		onclose
 	} = $props();
@@ -47,6 +49,7 @@
 	let query = $state('');
 	let kind = $state('');
 	let group = $state('');
+	let gear = $state('');
 	let selected = $state([]);
 	let asSuperset = $state(false);
 	let detail = $state(null);
@@ -58,6 +61,7 @@
 			query = '';
 			kind = startKind;
 			group = '';
+			gear = '';
 			selected = mode === 'select' ? [...initial] : [];
 			asSuperset = false;
 			detail = null;
@@ -67,10 +71,14 @@
 
 	const keep = holder();
 	const view = $derived(keep(open ? { mode, swap, back } : null));
-	const sections = $derived(pickerSections(exercises, { query, kind, group, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude }));
 	// Hinweise aus dem Trainingsprofil je Übung (ohne Sperre, ohne Umsortieren); Spiegel, weil coach.get nicht reaktiv ist
 	let coachV = $state(coach.get());
 	$effect(() => coach.on((v) => (coachV = v)));
+	// „Meine Geräte“ nur, wenn das Profil „Kleines Studio“ oder „Zuhause“ sagt; keine Vorauswahl
+	const gearCoach = $derived(gearProfile ? { ...coachV, ...gearProfile } : coachV);
+	const gearFilters = $derived(GEAR_FILTERS.filter((f) => f.key !== 'mine' || ownGear(gearCoach)));
+	const avail = $derived(gearAvailable(gearCoach));
+	const sections = $derived(pickerSections(exercises, { query, kind, group, gear, avail, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude }));
 	const flagsOf = (e) => {
 		const f = exerciseFlags(e, coachV);
 		if (f.avoid.length) return { avoid: true, text: `Meiden (${areaLabel(f.avoid[0].area) || 'Schulter'})` };
@@ -78,7 +86,11 @@
 		if (f.ask.length) return { avoid: false, text: `Mit Behandlungsteam klären: ${stressShort(f.ask[0].tag)}`, title: `${stressLabel(f.ask[0].tag)} – mit Behandlungsteam klären` };
 		return null;
 	};
-	const meta = (e) => [muscleSummary(e.muscles), e.kind === 'cardio' ? 'Cardio' : trackingLabel(trackingOf(e))].filter(Boolean).join(' · ');
+	// Teile der Meta-Zeile; jeder bricht nur als Ganzes um. Ohne Gerät mit Gewicht × Wdh ist das Gewicht freiwillig.
+	const metaParts = (e) => {
+		const tracking = e.kind === 'cardio' ? 'Cardio' : trackingOf(e) === 'weight_reps' && gearOf(e)?.length === 0 ? 'Gewicht optional' : trackingLabel(trackingOf(e));
+		return [muscleSummary(e.muscles), gearShortText(e), tracking].filter(Boolean);
+	};
 
 	function choose(e) {
 		if (!multi) return onpick?.([e.key], {});
@@ -136,6 +148,11 @@
 						<Chip class="chip" pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}>{g.label}</Chip>
 					{/each}
 				</div>
+				<div class="chips" role="group" aria-label="Gerät">
+					{#each gearFilters as f (f.key)}
+						<Chip class="chip" pressed={gear === f.key} onclick={() => (gear = gear === f.key ? '' : f.key)}>{f.label}</Chip>
+					{/each}
+				</div>
 			</div>
 			{#if view.back}
 				<button class="backto" onclick={() => view.back.onclick()}><Undo2 aria-hidden="true" />Zurück zu {view.back.name}</button>
@@ -152,7 +169,7 @@
 									{#if multi}<span class="mark" aria-hidden="true">{#if n >= 0}<CircleCheck /><b class="ord">{n + 1}</b>{/if}</span>{/if}
 									<span class="txt">
 										<b>{e.name}</b>
-										<small>{meta(e)}{#if isOwn(e, uid)}<span class="own">Eigene</span>{/if}</small>
+										<small>{#each metaParts(e) as m, mi (mi)}{#if mi}{' · '}{/if}<span class="mp">{m}</span>{/each}{#if isOwn(e, uid)}<span class="own">Eigene</span>{/if}</small>
 										{#if lastText}<small class="lastline">Letztes Mal: {lastText(e.key)}</small>{/if}
 										{#if fl}<small class="flag" class:avoid={fl.avoid} title={fl.title || fl.text}>{#if fl.avoid}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{fl.text}</span></small>{/if}
 									</span>
@@ -208,6 +225,7 @@
 	.txt { display: grid; min-width: 0; gap: 1px; }
 	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 	.txt small { font-size: 13px; color: var(--mute); font-weight: 400; }
+	.mp { white-space: nowrap; }
 	.lastline { color: var(--info-ink) !important; }
 	.flag { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
 	.flag span { min-width: 0; overflow-wrap: anywhere; }

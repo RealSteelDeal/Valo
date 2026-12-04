@@ -88,10 +88,10 @@ jobs:
           # Verschachtelte Routen bekommen beim direkten Aufruf die Start-index.html; Asset-Pfade müssen absolut sein
           curl -fsL 'http://127.0.0.1:8090/einheiten/bearbeiten?id=x' | grep -q 'href="/_app/'
           echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Client-IP=$REAL_IP"
-          # 2 Vorlagen, 38 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket)
+          # 2 Vorlagen, 132 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket + 94 aus Katalog 3)
           # Je Prüfung eine Zeile: unter bash -e bricht nur ein einfacher Befehl ab, nicht ein Glied einer &&-Kette
           test "$T" = 2
-          test "$E" = 38
+          test "$E" = 132
           test "$ANON" = 0
           test "$V" = "${{ github.sha }}"
           test "${#K}" -ge 80
