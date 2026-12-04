@@ -37,3 +37,18 @@ test('Wochenübersicht: Trainingslast und Ø Anstrengung nur aus bewerteten Einh
 	assert.equal(w.rated, 2);
 	assert.equal(w.rpeAvg, 7);
 });
+
+test('Sätze x/y zählen nur Arbeitssätze (Outbox und Server)', async () => {
+	const { loadSessionStats } = await import('../../src/lib/metrics.js');
+	const { pb } = await import('../../src/lib/pb.js');
+	assert.equal(pendingStats({ sets: [{ type: 'warmup' }, {}, { type: '' }, { type: 'drop' }], cardio: [] }).sets, 2);
+	const orig = pb.collection;
+	const asked = [];
+	pb.collection = (c) => ({ getFullList: async (o) => { asked.push(o.fields); return c === 'set_logs' ? [{ session: 's1', type: 'warmup' }, { session: 's1', type: '' }, { session: 's1' }, { session: 's1', type: 'drop' }] : []; } });
+	try {
+		assert.equal((await loadSessionStats(['s1'])).s1.sets, 2);
+		assert.equal(asked[0], 'session,type');
+	} finally {
+		pb.collection = orig;
+	}
+});

@@ -1,8 +1,9 @@
 <script>
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, progressionHint } from '$lib/data';
-	import { enqueue, flush, readOutbox } from '$lib/outbox';
+	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets } from '$lib/data';
+	import { enqueue, flush, readOutbox, newClientId } from '$lib/outbox';
+	import { isWork, isWarmup, isDrop, countsToVolume, effortText } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
 	import { pb } from '$lib/pb';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
@@ -18,8 +19,19 @@
 	import { writeSession } from '$lib/health';
 	import { buildSteps, firstOpenStep, stepTitle } from '$lib/steps';
 	import { haptic } from '$lib/haptic';
-	import { findRecords } from '$lib/records';
-	import { saveSummary, readSummary } from '$lib/summary';
+	import { findRecords, liveRecord, recordSetIndex } from '$lib/records';
+	import { saveSummary, readSummary, recordValue } from '$lib/summary';
+	import { beep, warnDue, endFresh, unlockAudio } from '$lib/sound';
+	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, DEFAULT_SETUP } from '$lib/plates';
+	import RirPicker from '$lib/RirPicker.svelte';
+	import WarmupRow from '$lib/WarmupRow.svelte';
+	import DropSheet from '$lib/DropSheet.svelte';
+	import PlateSheet from '$lib/PlateSheet.svelte';
+	import NumStepper from '$lib/NumStepper.svelte';
+	import TrendingUp from '@lucide/svelte/icons/trending-up';
+	import TrendingDown from '@lucide/svelte/icons/trending-down';
+	import Trophy from '@lucide/svelte/icons/trophy';
+	import Disc from '@lucide/svelte/icons/disc';
 	import SessionSummary from '$lib/SessionSummary.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -35,7 +47,7 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Timer from '@lucide/svelte/icons/timer';
-	import { exNotes, setNote, exerciseHistory } from '$lib/exNotes';
+	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
@@ -59,7 +71,14 @@
 	let notes = $state(exNotes.get());
 	let histFor = $state(null); // { key, name, note, list }
 	// Sheets blenden animiert aus: Inhalt bis zum Ende mit dem letzten Wert zeigen.
-	const keepEdit = holder(), keepHist = holder(), keepSwap = holder(), keepMenu = holder();
+	const keepEdit = holder(), keepHist = holder(), keepSwap = holder(), keepMenu = holder(), keepDrop = holder(), keepPlate = holder();
+	let dropFor = $state(null); // Drop-Satz erfassen/ändern: { it, i (Arbeitssatz), j?, title, name, kg, reps, failure, assisted, edit }
+	let plateFor = $state(null); // Scheiben-Sheet: { it, name, kg, setup }
+	let plateCfg = $state(plates.get());
+	// RIR-Zeile unter dem Satzraster: nur für den zuletzt erfassten Arbeitssatz, nicht in tl-live.
+	let rirAsk = $state(null); // { itemId, index }
+	const dropView = $derived(keepDrop(dropFor));
+	const plateView = $derived(keepPlate(plateFor));
 	const editView = $derived(keepEdit(editSet));
 	const histView = $derived(keepHist(histFor));
 	const swapView = $derived(keepSwap(swapFor));
@@ -75,6 +94,14 @@
 	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
 	let toastTimer;
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
+	// Verlauf einmal beim Laden (tl-stats + Outbox, ohne diese Einheit): Rückstufung und Bestwert live.
+	const pastEntries = buildEntries(cachedStatsData(), readOutbox(), catalog);
+	const history = pastEntries.flatMap((e) => e.sets);
+	const recentCache = new Map();
+	function recentOf(key) {
+		if (!recentCache.has(key)) recentCache.set(key, recentWorkSets(pastEntries, key));
+		return recentCache.get(key);
+	}
 	const zones = hrm.hrZones(profileValues(readProfile()), hrm.seenMax());
 	let hr = $state({ bpm: null, at: 0, state: '' });
 	let hrSum = $state(null);
@@ -107,10 +134,11 @@
 	// Mal bzw. die Untergrenze, Zusatzgewicht nur, wenn letztes Mal eines dabei war.
 	function ensureInput(key, reps, tracking) {
 		const L = last[key];
-		if (!s.inputs[key]) s.inputs[key] = { kg: L?.length ? kgIn(L[L.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
+		const W = (L || []).filter(isWork); // nach einem Drop-Satz zählt das Gewicht des letzten Arbeitssatzes
+		if (!s.inputs[key]) s.inputs[key] = { kg: W.length ? kgIn(W[W.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
 		const inp = s.inputs[key]; // erst nach der Zuweisung lesen (Proxy)
 		if (tracking === 'time' && inp.sec == null) {
-			const prev = L?.length ? L[L.length - 1] : null;
+			const prev = W.length ? W[W.length - 1] : null;
 			inp.sec = String(Number(prev?.seconds) || minReps(reps) || defaultReps(reps) || 30);
 			inp.addKg = Number(prev?.kg) > 0;
 			if (!inp.addKg) inp.kg = '';
@@ -145,6 +173,7 @@
 		if (n === stepIdx) return;
 		const dir = Math.sign(n - stepIdx);
 		s.step = n;
+		rirAsk = null;
 		persist();
 		scrollTo({ top: 0 });
 		if (cue) enterStep(dir, 24, 180);
@@ -219,7 +248,8 @@
 	};
 	const STEP = { kg: 2.5, reps: 1, sec: 5 };
 	const fmtKg = (v) => String(v).replace('.', ',');
-	const hintFor = (it) => (it.type === 'sets' ? progressionHint(last[it.key], it.reps, { tracking: it.tracking }) : null);
+	// Ein Hinweis je Karte: erst Steigerung (letztes Mal), sonst Rückstufung (letzte zwei Einheiten).
+	const hintFor = (it) => (it.type === 'sets' ? loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking }) : null);
 	function applyHint(it, h) {
 		const inp = s.inputs[it.key];
 		if (h.type === 'time') inp.sec = String(h.seconds);
@@ -230,17 +260,20 @@
 		}
 		persist();
 	}
-	// Vorschlag schon übernommen? Gegengewicht: weniger ist mehr.
+	// Vorschlag schon übernommen? Gegengewicht: weniger ist mehr; Rückstufung andersherum.
 	function hintTaken(it, h) {
 		const inp = s.inputs[it.key];
 		if (!inp) return false;
 		if (h.type === 'time') return num(inp.sec) >= h.seconds;
 		if (h.type === 'reps') return num(inp.reps) >= h.reps;
 		if (inp.kg === '') return false;
-		return h.assisted ? num(inp.kg) <= h.kg : num(inp.kg) >= h.kg;
+		const lower = h.type === 'down' ? !h.assisted : h.assisted;
+		return lower ? num(inp.kg) <= h.kg : num(inp.kg) >= h.kg;
 	}
-	const hintTitle = (h) => (h.type === 'time' ? `↑ Länger halten: ${h.seconds} s` : h.type === 'reps' ? `↑ Mehr Wdh: Ziel ${h.reps}` : h.assisted ? `↑ Weniger Unterstützung: ${fmtKg(h.kg)} kg` : `↑ Steigern auf ${fmtKg(h.kg)} kg`);
-	const hintWhy = (h) => (h.type === 'time' ? `Letztes Mal alle Sätze mindestens ${h.top} s gehalten` : `Letztes Mal alle Sätze mit ${h.top} Wdh geschafft`);
+	const hintTitle = (h) =>
+		h.type === 'down' ? (h.assisted ? `Mehr Unterstützung: ${fmtKg(h.kg)} kg` : `Leichter: ${fmtKg(h.kg)} kg`)
+		: h.type === 'time' ? `Länger halten: ${h.seconds} s` : h.type === 'reps' ? `Mehr Wdh: Ziel ${h.reps}` : h.assisted ? `Weniger Unterstützung: ${fmtKg(h.kg)} kg` : `Steigern auf ${fmtKg(h.kg)} kg`;
+	const hintWhy = (h) => (h.type === 'down' ? `Zweimal in Folge meist unter ${h.bottom} Wdh` : h.type === 'time' ? `Letztes Mal alle Sätze mindestens ${h.top} s gehalten` : `Letztes Mal alle Sätze mit ${h.top} Wdh geschafft`);
 	const hintValue = (h) => (h.type === 'time' ? `${h.seconds} s` : h.type === 'reps' ? `${h.reps} Wdh` : `${fmtKg(h.kg)} kg`);
 	function step(it, field, dir) {
 		const v = Math.max(0, num(s.inputs[it.key][field]) + dir * STEP[field]);
@@ -307,7 +340,9 @@
 		swapFor = it;
 	}
 	const swapBase = (it) => (it.swappedFrom ? { name: it.swappedFrom.name, alternatives: it.alternatives } : { name: it.name, alternatives: it.alternatives });
-	const lastLine = (key, tracking) => last[key].map((x) => formatSet(x, tracking)).join(' · ');
+	const dropText = (d, tracking) => formatSet(d, tracking).replace(' kg ×', ' ×');
+	// Arbeitssätze und Drops, ohne Reserve: die Zeile bleibt kurz.
+	const lastLine = (key, tracking) => last[key].filter((x) => !isWarmup(x)).map((x) => (isDrop(x) ? `+ Drop ${dropText(x, tracking)}` : formatSet(x, tracking))).join(' · ');
 	const lastText = (key) => (last[key]?.length ? lastLine(key, trackingOf(exByKey[key])) : 'noch nie gemacht');
 
 	// Cardio-Teile im Abschluss: Aktivität, Minuten (leer = gemessen), optionale Details.
@@ -417,16 +452,19 @@
 		if (!s.sets[it.id]) s.sets[it.id] = [];
 		const list = s.sets[it.id]; // erst nach der Zuweisung lesen, sonst rohes Array statt Proxy
 		if (i < list.length) {
-			editSet = { it, i, kg: kgIn(list[i].kg), reps: String(list[i].reps), sec: String(list[i].seconds || ''), err: '' };
+			editSet = { it, i, kind: 'work', kg: kgIn(list[i].kg), reps: String(list[i].reps), sec: String(list[i].seconds || ''), rpe: Number(list[i].rpe) || 0, failure: !!list[i].failure, err: '' };
 			return;
 		} else {
 			if (it.tracking === 'time' && s.inputs[it.key]?.watch) toggleWatch(it);
 			const rec = setFrom(it, input(it));
 			if (!rec) return showToast(implausible(it), null);
+			// Bestwert gegen Verlauf und die früheren Sätze dieser Einheit; „zum ersten Mal“ gilt live nicht.
+			const record = liveRecord(it.key, rec, sessionSets(it.key).map((x) => x.set), history, trackingFn);
 			const before = list.length;
 			while (list.length <= i) list.push({ ...rec });
-			haptic(isDone(it) && stepDone(cur) ? 'success' : 'light');
-			showToast(`${shortName(it.name)}: Satz ${i + 1} erfasst`, () => {
+			haptic(record || (isDone(it) && stepDone(cur)) ? 'success' : 'light');
+			rirAsk = it.tracking === 'time' ? null : { itemId: it.id, index: list.length - 1 };
+			showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : `${shortName(it.name)}: Satz ${i + 1} erfasst`, () => {
 				s.sets[it.id].length = before;
 				clearRest();
 			});
@@ -462,6 +500,11 @@
 		toast = { text, undo };
 		toastTimer = setTimeout(() => (toast = null), 5000);
 	}
+	// Ein neues Sheet mit eigener Aktion unten: der Hinweis des letzten Satzes läge sonst über „Erfassen“/„Übernehmen“
+	function closeToast() {
+		clearTimeout(toastTimer);
+		toast = null;
+	}
 	function undoToast() {
 		toast?.undo();
 		toast = null;
@@ -474,19 +517,148 @@
 		editSet.err = '';
 	}
 	function saveEdit() {
-		const { it, i } = editSet;
+		const { it, i, kind } = editSet;
 		const rec = setFrom(it, { ...editSet, addKg: true });
 		if (!rec) { editSet.err = implausible(it); return; }
-		s.sets[it.id][i] = rec;
+		if (kind === 'warm') Object.assign(s.warm[warmId(it)][i], { kg: rec.kg, reps: rec.reps });
+		else {
+			// an Ort und Stelle ändern: Drop-Sätze des Satzes bleiben erhalten
+			const effort = it.tracking === 'time' ? { rpe: 0, failure: false } : { rpe: editSet.rpe, failure: editSet.failure };
+			Object.assign(s.sets[it.id][i], rec, effort);
+		}
 		persist();
 		editSet = null;
 	}
 	function deleteEdit() {
-		const { it, i } = editSet;
-		s.sets[it.id].splice(i, 1);
+		const { it, i, kind } = editSet;
+		(kind === 'warm' ? s.warm[warmId(it)] : s.sets[it.id]).splice(i, 1);
 		persist();
 		editSet = null;
 	}
+
+	// Bestwert live: Arbeitssätze aller Items einer Übung in Plan-Reihenfolge (Drops hängen am Satz und zählen nicht).
+	const trackingFn = (key) => items.find((x) => x.type === 'sets' && x.key === key)?.tracking || trackingOf(exByKey[key]);
+	const sessionSets = (key) => items.filter((x) => x.type === 'sets' && x.key === key).flatMap((x) => setsOf(x).map((set, i) => ({ itemId: x.id, i, set })));
+	// Je Übung trägt genau ein Satz den Pokal: der mit dem besten neuen Wert (abgeleitet, wandert mit Rückgängig/Ändern).
+	const recordMarks = $derived.by(() => {
+		const out = {};
+		if (!s) return out;
+		for (const key of new Set(items.filter((x) => x.type === 'sets').map((x) => x.key))) {
+			const list = sessionSets(key);
+			if (!list.length) continue;
+			const idx = recordSetIndex(key, list.map((x) => x.set), history, trackingFn);
+			if (idx >= 0) out[`${list[idx].itemId}:${list[idx].i}`] = true;
+		}
+		return out;
+	});
+
+	// Reserve je Satz (RIR): Auswahl unter dem Raster speichern und die Zeile schließen.
+	const askable = (it) => {
+		const x = rirAsk?.itemId === it.id ? setsOf(it)[rirAsk.index] : null;
+		return !!x && !(Number(x.rpe) > 0) && !x.failure;
+	};
+	function pickRir(it, index, v) {
+		Object.assign(s.sets[it.id][index], v);
+		rirAsk = null;
+		persist();
+	}
+
+	// Aufwärmsätze (nur Gewicht × Wdh, ab 20 kg): Vorschläge anlegen, antippen erfasst. Keine Pause, kein RIR.
+	// Aufwärmsätze gehören zur Übung, an der sie gemacht wurden: nach dem Tauschen eigene Liste je Item und Übung
+	// (`<itemId>|<key>`), zurückgetauscht ist die alte wieder da; gespeichert wird jede unter ihrer Übung.
+	const warmId = (it) => (it.swappedFrom ? `${it.id}|${it.key}` : it.id);
+	const warmOf = (it) => s.warm?.[warmId(it)] || [];
+	const setupOf = (key) => plateSetup(key, plateCfg);
+	const snapFor = (key) => { const setup = setupOf(key); return setup ? (kg) => snapDown(kg, setup, plateCfg.avail) : null; };
+	const warmPlan = (it, inp) => (it.tracking === 'weight_reps' && !setsOf(it).length && !warmOf(it).length ? warmupSets(num(inp.kg), snapFor(it.key)) : []);
+	function addWarmups(it) {
+		if (!s.warm) s.warm = {};
+		s.warm[warmId(it)] = warmPlan(it, s.inputs[it.key]).map((w) => ({ ...w, done: false }));
+		persist();
+	}
+	function tapWarm(it, i) {
+		const w = warmOf(it)[i];
+		if (w.done) {
+			editSet = { it, i, kind: 'warm', kg: kgIn(w.kg), reps: String(w.reps), sec: '', rpe: 0, failure: false, err: '' };
+			return;
+		}
+		w.done = true;
+		rirAsk = null;
+		haptic('light');
+		showToast('Aufwärmsatz erfasst', () => { const x = s.warm?.[warmId(it)]?.[i]; if (x) x.done = false; });
+		persist();
+	}
+	function removeWarmups(it) {
+		s.warm[warmId(it)] = warmOf(it).filter((w) => w.done);
+		persist();
+	}
+
+	// Drop-Satz: hängt am letzten Arbeitssatz (s.sets[id][i].drops), zählt nur zum Volumen, keine Pause.
+	const canDrop = (it) => it.tracking === 'weight_reps' || it.tracking === 'assisted';
+	const round25 = (v) => Math.max(0, Math.round(v / 2.5) * 2.5);
+	function openDrop(it) {
+		const i = setsOf(it).length - 1;
+		const w = setsOf(it)[i];
+		const assisted = it.tracking === 'assisted';
+		closeToast();
+		// −20 % (Gegengewicht +20 %): allgemeines Trainingswissen, nicht fachlich geprüft
+		dropFor = { it, i, title: `Drop-Satz nach Satz ${i + 1}`, name: it.name, kg: kgIn(round25(w.kg * (assisted ? 1.2 : 0.8))), reps: String(w.reps), failure: false, assisted, edit: false };
+	}
+	function editDrop(it, i, j) {
+		const d = s.sets[it.id][i].drops[j];
+		editSet = null;
+		dropFor = { it, i, j, title: `Drop-Satz ${j + 1} ändern`, name: it.name, kg: kgIn(d.kg), reps: String(d.reps), failure: !!d.failure, assisted: it.tracking === 'assisted', edit: true };
+	}
+	function saveDrop(v) {
+		const { it, i, j, edit } = dropFor;
+		const w = s.sets[it.id][i];
+		if (!w.drops) w.drops = [];
+		const drops = w.drops; // erst nach der Zuweisung lesen (Proxy)
+		const d = { kg: v.kg, reps: v.reps, ...(v.failure ? { failure: true } : {}) };
+		if (edit) drops[j] = d;
+		else {
+			drops.push(d);
+			rirAsk = null;
+			haptic('light');
+			showToast('Drop-Satz erfasst', () => s.sets[it.id]?.[i]?.drops?.pop());
+		}
+		persist();
+		dropFor = null;
+	}
+	function deleteDrop(it, i, j) {
+		s.sets[it.id][i].drops.splice(j, 1);
+		persist();
+		if (dropFor?.edit) dropFor = null;
+	}
+	const dropLine = (x, tracking) => (x.drops.length === 1 ? `+ Drop ${dropText(x.drops[0], tracking)}` : `+ ${x.drops.length} Drops`);
+
+	// Scheibenrechner (nur Gewicht × Wdh, je Übung eingerichtet)
+	function plateLabel(it, inp) {
+		const setup = setupOf(it.key);
+		const kg = num(inp.kg);
+		if (!(kg > 0)) return 'Scheiben';
+		const r = loadFor(kg, setup, plateCfg.avail);
+		if (!r.exact) return `${kgIn(kg)} kg nicht genau – Scheiben`;
+		if (!r.perSide.length) return 'Ohne Scheiben';
+		return `${setup.sides === 1 ? 'Scheiben' : 'Je Seite'} ${perSideText(r.perSide)}`;
+	}
+	function openPlates(it) {
+		closeToast();
+		plateFor = { it, name: it.name, kg: s.inputs[it.key].kg, setup: setupOf(it.key) };
+	}
+	function applyPlates(kg) {
+		s.inputs[plateFor.it.key].kg = kgIn(kg);
+		persist();
+		plateFor = null;
+	}
+	function togglePlates(key, on) {
+		plateCfg = setPlateSetup(key, on ? DEFAULT_SETUP : null);
+	}
+	function setPlateBase(key, v) {
+		const base = Math.min(300, Math.max(0, num(v)));
+		plateCfg = setPlateSetup(key, { ...setupOf(key), base });
+	}
+	const setPlateSides = (key, sides) => (plateCfg = setPlateSetup(key, { ...setupOf(key), sides }));
 
 	/** Pause verlängern oder kürzen (±15 s); Mitteilung wird neu geplant. */
 	function adjustRest(sec) {
@@ -581,8 +753,23 @@
 
 	async function finish() {
 		saving = true;
-		const sets = items.filter((it) => it.type === 'sets').flatMap((it) => setsOf(it).map((x, i) => ({ key: it.key, set_no: i + 1, kg: x.kg, reps: x.reps, ...(x.seconds ? { seconds: x.seconds } : {}) })));
-		const volume = sets.reduce((a, x) => a + x.kg * x.reps, 0);
+		// je Item: erfasste Aufwärmsätze, dann je Arbeitssatz der Satz und direkt danach seine Drops; set_no fortlaufend
+		const sets = [];
+		for (const it of items.filter((x) => x.type === 'sets')) {
+			const n = {};
+			const add = (key, x, type) => sets.push({ key, set_no: (n[key] = (n[key] || 0) + 1), kg: x.kg, reps: x.reps, ...(x.seconds ? { seconds: x.seconds } : {}), type, failure: type !== 'warmup' && !!x.failure, rpe: type ? 0 : Number(x.rpe) || 0 });
+			// Aufwärmsätze an einer vorher getauschten Übung („Gerät besetzt?“ nach dem Aufwärmen) bleiben bei ihr.
+			for (const [id, list] of Object.entries(s.warm || {})) {
+				const key = id === it.id ? (it.swappedFrom ?? it).key : id.startsWith(`${it.id}|`) ? id.slice(it.id.length + 1) : null;
+				if (key && id !== warmId(it)) for (const w of list.filter((w) => w.done)) add(key, w, 'warmup');
+			}
+			for (const w of warmOf(it).filter((w) => w.done)) add(it.key, w, 'warmup');
+			for (const x of setsOf(it)) {
+				add(it.key, x, '');
+				for (const d of x.drops || []) add(it.key, d, 'drop');
+			}
+		}
+		const volume = sets.filter(countsToVolume).reduce((a, x) => a + x.kg * x.reps, 0);
 		initParts();
 		const cardio = [];
 		const lastDev = {};
@@ -607,7 +794,7 @@
 			}
 			cardio.forEach((c, i) => { const p = s.fin.parts[used[i]]; Object.assign(c, cardioDetails(p.device, p)); });
 		}
-		const clientId = s.startedAt.replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
+		const clientId = newClientId(s.startedAt);
 		const entry = {
 			client_id: clientId,
 			tplKey: plan.tplKey,
@@ -630,7 +817,6 @@
 			sets,
 			cardio
 		};
-		const history = buildEntries(cachedStatsData(), readOutbox(), catalog).flatMap((e) => e.sets);
 		const trackingByKey = Object.fromEntries(items.filter((it) => it.type === 'sets').map((it) => [it.key, it.tracking]));
 		const profile = profileValues(readProfile());
 		saveSummary({
@@ -639,12 +825,13 @@
 			kind: plan.kind,
 			started: s.startedAt,
 			duration_min: entry.session.duration_min,
-			sets: sets.length,
+			sets: sets.filter(isWork).length,
 			setsPlanned: entry.session.sets_planned,
 			zone2: cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + c.minutes, 0),
 			kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
-			records: findRecords(sets, history, (key) => trackingByKey[key] || trackingOf(exByKey[key])).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key }))
+			records: findRecords(sets, buildEntries(cachedStatsData(), readOutbox(), catalog).flatMap((e) => e.sets), (key) => trackingByKey[key] || trackingOf(exByKey[key])).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key })),
+			...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {})
 		});
 		enqueue(entry);
 		writeSession(entry, profile).catch(() => {});
@@ -673,20 +860,37 @@
 			}).then((un) => (unHr = un));
 			if (s.ended) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		}
+		// Ton nur im Vordergrund; im Hintergrund meldet sich die Mitteilung. Vorwarnung höchstens einmal je Ende.
+		// Ton und Haptik nur für ein gerade erreichtes Ende: Lief es ab, während JS ausgesetzt war (Sperre,
+		// Hintergrund, Neuladen), kam die Mitteilung schon; beim Zurückkommen wird nur still aufgeräumt.
+		const fg = () => document.visibilityState === 'visible';
+		const ended = (end) => { if (!endFresh((now - end) / 1000)) return; haptic('success'); if (fg()) beep('end'); };
+		const warned = {};
+		const warn = (id, end, total) => {
+			if (warned[id] === end || !warnDue((end - now) / 1000, total)) return;
+			warned[id] = end;
+			if (fg()) beep('warn');
+		};
 		const iv = setInterval(() => {
 			now = Date.now();
-			if (s?.rest && now >= s.rest.until) { s.rest = null; persist(); haptic('success'); }
+			if (s?.rest) warn('rest', s.rest.until, s.rest.total);
+			if (s?.rest && now >= s.rest.until) { const end = s.rest.until; s.rest = null; persist(); ended(end); }
 			for (const it of items) {
 				const t = s?.timers[it.id];
-				if (t?.since && timerLeft(t, now) <= 0) { closeRun(t, t.since + t.left * 1000); t.left = 0; t.since = null; persist(); haptic('success'); }
+				if (t?.since) warn(it.id, t.since + t.left * 1000, secOf(it));
+				if (t?.since && timerLeft(t, now) <= 0) { const end = t.since + t.left * 1000; closeRun(t, end); t.left = 0; t.since = null; persist(); ended(end); }
 			}
 		}, 500);
+		// iOS gibt Web Audio erst nach einer Berührung frei: bei jedem Tipp entsperren (kostet nichts, wenn er schon läuft).
+		addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+		const unPlates = plates.on((v) => (plateCfg = v));
+		plates.sync(); // Scheiben eines anderen Geräts übernehmen bzw. offline Eingerichtetes nachreichen
 		// Hysterese: Die Kopfzeile ändert beim Umschalten ihre Höhe und damit scrollY; eine einzige Schwelle würde flackern.
 		const onScroll = () => { if (!compact && scrollY > 64) compact = true; else if (compact && scrollY < 8) compact = false; };
 		addEventListener('scroll', onScroll, { passive: true });
 		let wake = null;
 		navigator.wakeLock?.request('screen').then((w) => (wake = w)).catch(() => {});
-		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
+		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
 	});
 </script>
 
@@ -753,12 +957,12 @@
 							{@const h = hintFor(it)}
 							{#if h}
 								{@const taken = hintTaken(it, h)}
-								<div class="prog-hint" class:taken>
-									<span><b>{hintTitle(h)}</b><small>{hintWhy(h)}</small></span>
+								<div class="prog-hint" class:taken class:down={h.type === 'down'}>
+									<span><b>{#if h.type === 'down'}<TrendingDown aria-hidden="true" />{:else}<TrendingUp aria-hidden="true" />{/if}{hintTitle(h)}</b><small>{hintWhy(h)}</small></span>
 									{#if taken}
 										<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>
 									{:else}
-										<button onclick={() => applyHint(it, h)} aria-label="Steigerung für {it.name} übernehmen: {hintValue(h)}">Übernehmen</button>
+										<button onclick={() => applyHint(it, h)} aria-label="{h.type === 'down' ? 'Rückstufung' : 'Steigerung'} für {it.name} übernehmen: {hintValue(h)}">Übernehmen</button>
 									{/if}
 								</div>
 							{/if}
@@ -818,17 +1022,37 @@
 											</div>
 										</div>
 									</div>
+									{#if it.tracking === 'weight_reps' && setupOf(it.key)}
+										<button class="platebtn" onclick={() => openPlates(it)}><Disc aria-hidden="true" /><span>{plateLabel(it, inp)}</span></button>
+									{/if}
+									{#if warmPlan(it, inp).length}
+										<button class="warmbtn" onclick={() => addWarmups(it)}><Plus aria-hidden="true" />Aufwärmsätze</button>
+									{/if}
 								{/if}
+							{/if}
+							{#if warmOf(it).length}
+								<WarmupRow list={warmOf(it)} name={it.name} ontap={(i) => tapWarm(it, i)} onremove={() => removeWarmups(it)} />
 							{/if}
 							<div class="sets" style="--n:{Math.min(it.sets, 4)}">
 								{#each Array(it.sets) as _, i}
 									{@const x = setsOf(it)[i]}
-									<button class="set" aria-pressed={!!x} aria-label="Satz {i + 1}" onclick={() => tapSet(it, i)}>
-										<span>{#if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
-										{#if x}<small>{formatSet(x, it.tracking)}</small>{:else if i === setsOf(it).length}<small>antippen</small>{/if}
+									{@const best = !!x && !!recordMarks[`${it.id}:${i}`]}
+									<button class="set" class:best aria-pressed={!!x} aria-label={best ? `Satz ${i + 1}, neuer Bestwert` : `Satz ${i + 1}`} onclick={() => tapSet(it, i)}>
+										<span>{#if best}<Trophy class="setok" aria-hidden="true" />{:else if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
+										{#if x}
+											<small>{formatSet(x, it.tracking)}</small>
+											{#if effortText(x)}<small class="eff">{effortText(x)}</small>{/if}
+											{#if x.drops?.length}<small class="eff">{dropLine(x, it.tracking)}</small>{/if}
+										{:else if i === setsOf(it).length}<small>antippen</small>{/if}
 									</button>
 								{/each}
 							</div>
+							{#if askable(it)}
+								<RirPicker reveal title="Satz {rirAsk.index + 1} · Wdh in Reserve?" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {it.name}" onpick={(v) => pickRir(it, rirAsk.index, v)} />
+							{/if}
+							{#if canDrop(it) && setsOf(it).length}
+								<button class="dropbtn" onclick={() => openDrop(it)}><Plus aria-hidden="true" />Drop-Satz</button>
+							{/if}
 						{:else if it.type === 'timer'}
 							{#if s.fin.parts?.[it.id]}
 								{@const p = s.fin.parts[it.id]}
@@ -893,6 +1117,7 @@
 		{:else}
 		<section class="card fin">
 			<h2>Einheit abschließen</h2>
+			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to} min</p>{/if}
 			<p class="mute">{loggedSets} {loggedSets === 1 ? 'Satz' : 'Sätze'} erfasst · Dauer {fmt(elapsed)}</p>
 			{#if hrSum}
 				<p class="hrsum" role="status"><Heart aria-hidden="true" />Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Zone 2 ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
@@ -963,6 +1188,12 @@
 	</div>
 
 	<BottomSheet open={overview} onclose={() => (overview = false)} title="Übersicht" class="ovsheet">
+		{#if plan.budget}
+			<div class="budget">
+				<p><b>Gekürzt auf {plan.budget.to} min</b> (geplant ca. {plan.budget.from} min)</p>
+				{#if plan.budget.changes.length}<ul>{#each plan.budget.changes as c, i (i)}<li>{c.replace(/ → /g, '\u00a0→\u00a0')}</li>{/each}</ul>{/if}
+			</div>
+		{/if}
 				<ol class="ovlist">
 					{#each steps as st, i (st.id)}
 						{@const sets = st.items.filter((x) => x.type === 'sets')}
@@ -983,11 +1214,24 @@
 				<label class="notefield">Notiz zur Übung <small class="mute">(z. B. Sitz Stufe 4, Griff weit)</small>
 					<textarea rows="2" maxlength="300" bind:value={histView.note} placeholder="Geräteeinstellung, Hinweis …"></textarea>
 				</label>
+				{#if histView.tracking === 'weight_reps'}
+					{@const setup = setupOf(histView.key)}
+					<h3 class="sec">Scheibenrechner</h3>
+					<label class="tgl"><span>Mit Scheiben beladen</span><input type="checkbox" role="switch" class="switch" checked={!!setup} onchange={(e) => togglePlates(histView.key, e.currentTarget.checked)} /></label>
+					{#if setup}
+						<NumStepper value={kgIn(setup.base)} step={2.5} max={300} label="Leergewicht (kg)" name="Leergewicht {histView.name}" onchange={(v) => setPlateBase(histView.key, v)} />
+						<p class="mute">Stange oder Schlitten; zählst du ihn nicht mit, 0.</p>
+						<div class="seg2" role="radiogroup" aria-label="Beladen">
+							<button type="button" role="radio" aria-checked={setup.sides === 2} onclick={() => setPlateSides(histView.key, 2)}>Beide Seiten</button>
+							<button type="button" role="radio" aria-checked={setup.sides === 1} onclick={() => setPlateSides(histView.key, 1)}>Eine Seite</button>
+						</div>
+					{/if}
+				{/if}
 				<h3 class="sec">Letzte Einheiten</h3>
 				{#if histView.list.length}
 					<ol class="hist">
 						{#each histView.list as h, i (i)}
-							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{h.sets.map((x) => formatSet(x, histView.tracking)).join(' · ')}</small></li>
+							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{historyLine(h.sets, histView.tracking)}</small></li>
 						{/each}
 					</ol>
 				{:else}
@@ -999,7 +1243,7 @@
 		{/if}
 	</BottomSheet>
 
-	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editView ? `Satz ${editView.i + 1} ändern` : ''}>
+	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editView ? `${editView.kind === 'warm' ? 'Aufwärmsatz' : 'Satz'} ${editView.i + 1} ändern` : ''}>
 		{#if editView}
 				{@const t = editView.it.tracking}
 				<p class="mute">{editView.it.name}</p>
@@ -1035,6 +1279,24 @@
 						</div>
 					{/if}
 				</div>
+				{#if editView.kind === 'work' && t !== 'time'}
+					<RirPicker title="Wdh in Reserve?" label="Wiederholungen in Reserve, Satz {editView.i + 1} {editView.it.name}" rpe={editView.rpe} failure={editView.failure} onpick={(v) => Object.assign(editView, v)} />
+				{/if}
+				{#if editView.kind === 'work'}
+					{@const drops = s.sets[editView.it.id]?.[editView.i]?.drops || []}
+					{#if drops.length}
+						<h3 class="sec">Drop-Sätze</h3>
+						<ul class="drops">
+							{#each drops as d, j (j)}
+								<li>
+									<span>Drop {j + 1} · {formatSet(d, t)}{d.failure ? ' · Versagen' : ''}</span>
+									<button onclick={() => editDrop(editView.it, editView.i, j)} aria-label="Drop {j + 1} ändern">Ändern</button>
+									<button class="danger-out" onclick={() => deleteDrop(editView.it, editView.i, j)} aria-label="Drop {j + 1} löschen">Löschen</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				{/if}
 				{#if editView.err}<p class="err" role="alert">{editView.err}</p>{/if}
 				<button class="primary" onclick={saveEdit}>Speichern</button>
 				<button class="danger-out" onclick={deleteEdit}>Satz löschen</button>
@@ -1044,6 +1306,10 @@
 	</BottomSheet>
 
 	<ExerciseHelp ex={helpEx} onclose={() => (helpEx = null)} />
+
+	<DropSheet open={!!dropFor} view={dropView} onsave={saveDrop} ondelete={() => deleteDrop(dropView.it, dropView.i, dropView.j)} onclose={() => (dropFor = null)} />
+
+	<PlateSheet open={!!plateFor} view={plateView} avail={plateCfg.avail} onapply={applyPlates} onclose={() => (plateFor = null)} />
 
 	<ExercisePicker
 		open={!!swapFor}
@@ -1117,6 +1383,8 @@
 	.clock.paused { background: var(--acc); border-color: var(--acc); color: #fff; }
 	.clock.paused :global(.ic) { color: #fff; }
 	main.focus { padding-bottom: calc(96px + env(safe-area-inset-bottom)); touch-action: pan-y pinch-zoom; }
+	/* Platz unter einer neu erscheinenden Zeile (RIR): Leiste + Rückgängig-Hinweis, mit Pause zusätzlich das Panel */
+	main.focus { --reveal-bottom: calc(176px + env(safe-area-inset-bottom)); }
 	.step { margin-top: 10px; }
 	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
 	.crumb em { font-style: normal; text-transform: none; letter-spacing: 0; }
@@ -1138,7 +1406,7 @@
 	.stepnav .ov b { font: 700 18px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.stepnav .ov span { font-size: 12px; color: var(--mute); font-weight: 500; }
 	.stepnav .next { font-weight: 700; }
-	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); --reveal-bottom: calc(320px + env(safe-area-inset-bottom)); }
 	.endbtn { font-size: 17px; }
 	.prog { grid-column: 1 / -1; height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
 	.prog span { display: block; height: 100%; background: var(--acc); transition: width .3s; }
@@ -1159,8 +1427,8 @@
 	.plan { margin: 2px 0 0; font-size: 14px; color: var(--mute); }
 	.tag { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; font: 700 22px var(--disp); background: var(--soft); }
 	[data-g='A'] .tag { background: #f4a259; color: #2a1600; }
-	[data-g='B'] .tag { background: var(--sup); color: light-dark(#fff, #0b1736); }
-	[data-g='C'] .tag { background: var(--success); color: #fff; }
+	[data-g='B'] .tag { background: var(--sup); color: var(--on-color); }
+	[data-g='C'] .tag { background: var(--success); color: var(--on-color); }
 	[data-g='D'] .tag { background: var(--ink); color: var(--bg); }
 	.info {
 		width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%;
@@ -1194,9 +1462,15 @@
 		display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px;
 		border-radius: 12px; background: color-mix(in oklab, var(--success) 14%, var(--card)); border: 1px solid color-mix(in oklch, var(--success) 45%, transparent);
 	}
-	.prog-hint b { display: block; font-size: 15px; }
-	.prog-hint small { font-size: 13px; color: var(--mute); }
-	.prog-hint button { flex: none; background: var(--success); border: 0; color: #fff; }
+	.prog-hint b { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+	.prog-hint b :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success); }
+	/* Rückstufung: kein Fehler, nur ein ruhiger Hinweis */
+	.prog-hint.down { background: color-mix(in oklab, var(--sup) 12%, var(--card)); border-color: color-mix(in oklch, var(--sup) 40%, transparent); }
+	.prog-hint.down b :global(svg) { color: var(--sup); }
+	.prog-hint.down button { background: var(--sup); }
+	.prog-hint > span:first-child { display: grid; gap: 2px; min-width: 0; }
+	.prog-hint small { font-size: 13px; line-height: 1.3; color: var(--mute); }
+	.prog-hint button { flex: none; background: var(--success); border: 0; color: var(--on-color); }
 	.ok-mark { flex: none; font-size: 14px; font-weight: 600; color: var(--success); padding-right: 6px; display: inline-flex; align-items: center; gap: 4px; }
 	.ok-mark :global(svg) { width: 16px; height: 16px; }
 
@@ -1219,6 +1493,22 @@
 	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: 16px; border-width: 2px; }
 	.set small { font: 500 12px var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
 	.set[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: #fff; }
+	.set .eff { font-weight: 600; opacity: .85; }
+	.platebtn, .warmbtn, .dropbtn { margin-top: 10px; gap: 8px; }
+	.platebtn { width: 100%; justify-content: flex-start; background: var(--soft); border-color: transparent; font-variant-numeric: tabular-nums; }
+	.platebtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.warmbtn, .dropbtn { background: transparent; border-style: dashed; }
+	.platebtn :global(svg), .warmbtn :global(svg), .dropbtn :global(svg) { width: 18px; height: 18px; flex: none; }
+	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 16px; cursor: pointer; }
+	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+	.seg2 button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+	.drops { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+	.drops li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--soft); border-radius: 10px; font-size: 15px; }
+	.drops li span { flex: 1; min-width: 0; }
+	.drops button { flex: none; padding: 0 10px; }
+	.budget { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 14px; }
+	.budget p { margin: 0; }
+	.budget ul { margin: 0; padding-left: 18px; color: var(--mute); }
 	.it.ok .sets { margin-top: 10px; }
 
 	.timer { display: grid; justify-items: center; gap: 14px; margin-top: 14px; --rc: var(--acc); }
@@ -1280,13 +1570,13 @@
 	:global(.ctlsheet) button { min-height: 52px; font-size: 17px; }
 	.big { display: grid; }
 	.big .num { font: 700 48px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.danger { background: var(--destructive); border: 0; color: #fff; }
+	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
 	.danger-out { color: var(--destructive); background: transparent; }
 	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
 	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }
 	.ovrow[aria-current='step'] { background: var(--soft); border-color: var(--line); }
 	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--font-sans); border: 2px solid var(--line); color: var(--mute); }
-	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: #fff; }
+	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: var(--on-color); }
 	.ovrow .dot :global(svg) { width: 16px; height: 16px; }
 	.ovrow .dot[data-st='cur'] { border-color: var(--acc); color: var(--acc); }
 	.ovtxt { display: grid; min-width: 0; }

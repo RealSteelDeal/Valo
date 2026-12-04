@@ -64,7 +64,7 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		const q = new URLSearchParams(location.search);
-		notice = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : '';
+		notice = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : q.has('nachgetragen') ? 'Einheit nachgetragen.' : '';
 		loadCatalog().then((c) => (catalog = c));
 		pb.collection('sessions')
 			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg' })
@@ -78,11 +78,14 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Heart from '@lucide/svelte/icons/heart';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
+	import Plus from '@lucide/svelte/icons/plus';
+	import { Button } from '$lib/components/ui/button';
 </script>
 
 <main>
 	<header>
 		<h1>Einheiten</h1>
+		<Button variant="outline" href="/einheiten/bearbeiten?neu" aria-label="Einheit nachtragen"><Plus aria-hidden="true" />Nachtragen</Button>
 	</header>
 
 	{#if notice}<p class="notice" role="status"><Check aria-hidden="true" />{notice}</p>{/if}
@@ -118,7 +121,7 @@
 </main>
 
 <style>
-	header { display: flex; align-items: center; gap: 12px; }
+	header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--success) 14%, var(--card)); font-weight: 600; display: flex; gap: 8px; align-items: center; }
 	.notice :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success); }
 	section { margin-top: 22px; }

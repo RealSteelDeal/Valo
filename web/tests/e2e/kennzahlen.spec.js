@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -60,4 +60,24 @@ test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async
 	await expect(page.getByRole('img', { name: /Trainingslast der letzten 8 Wochen/ })).toBeVisible();
 	await expect(page.locator('tbody tr').first().locator('td').last()).toHaveText('360');
 	await expect(page.locator('tbody tr').nth(1).locator('td').last()).toHaveText('320');
+});
+
+test('Satzarten vom Server: Liste zählt nur Arbeitssätze, Bearbeiten lässt Satzart und Reserve unangetastet', async ({ page }) => {
+	const preset = presetSessions([{ started: new Date(Date.now() - 60e3).toISOString(), title: 'Ganzkörper · Krafttag', sets_planned: 14, sets: [
+		{ key: 'bp', kg: 30, reps: 10, type: 'warmup' },
+		{ key: 'bp', kg: 60, reps: 12, rpe: 8 },
+		{ key: 'bp', kg: 45, reps: 8, type: 'drop', failure: true, rpe: 10 },
+		{ key: 'lz', kg: 35, reps: 12 }
+	] }]);
+	expect(preset.set_logs.map((x) => [x.set_no, x.type])).toEqual([[1, 'warmup'], [2, ''], [3, 'drop'], [1, '']]);
+	const db = await mockApi(page, { preset });
+	await login(page);
+	await page.goto('/einheiten');
+	await expect(page.locator('.list li').first()).toContainText('Sätze 2/14');
+	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: '6 – schwer' }).click();
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/gespeichert/);
+	expect(db.batches).toEqual([[expect.objectContaining({ method: 'PATCH', body: { rpe: 6 } })]]);
+	expect(db.set_logs.map((x) => [x.type, x.failure, x.rpe])).toEqual([['warmup', false, 0], ['', false, 8], ['drop', true, 10], ['', false, 0]]);
 });

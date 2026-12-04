@@ -92,3 +92,46 @@ test('Alter Outbox-Eintrag ohne title/tplId wird hochgeladen', async ({ page }) 
 	expect(db.set_logs).toEqual([expect.objectContaining({ exercise: exId('bp'), kg: 60, reps: 15, seconds: 0 })]);
 	expect(db.cardio_logs).toEqual([expect.objectContaining({ phase: 'ausdauer', device: 'rad', minutes: 22 })]);
 });
+
+test('Satztypen: alter Outbox-Eintrag und alte laufende Einheit ohne type/rpe/warm/drops gehen als Arbeitssätze hoch', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.evaluate(() => {
+		localStorage.setItem('tl-outbox', JSON.stringify([{
+			client_id: 'alt-2',
+			tplKey: 'gk',
+			session: { kind: 'kraft', phase: '', started: '2026-11-27T17:00:00.000Z', ended: '2026-11-27T18:00:00.000Z', duration_min: 60, volume_kg: 1800, shoulder: 0, note: '', prep_done: [] },
+			sets: [{ key: 'bp', set_no: 1, kg: 60, reps: 15 }, { key: 'bp', set_no: 2, kg: 60, reps: 15 }],
+			cardio: [],
+			sessionId: null, doneSets: 0, doneCardio: 0, error: ''
+		}]));
+	});
+	await page.reload();
+	await expect.poll(() => db.set_logs.length).toBe(2);
+	expect(db.set_logs.map(({ type, rpe, failure }) => ({ type, rpe, failure }))).toEqual([{ type: '', rpe: 0, failure: false }, { type: '', rpe: 0, failure: false }]);
+
+	// laufende Einheit eines älteren Stands: Sätze ohne rpe/failure/drops, kein s.warm
+	await page.evaluate(() => {
+		localStorage.setItem('tl-live', JSON.stringify({
+			tplKey: 'gk',
+			phaseKey: 'a',
+			startedAt: new Date(Date.now() - 30 * 60000).toISOString(),
+			clock: { acc: 0, since: Date.now() - 30 * 60000 },
+			inputs: { bp: { kg: '62,5', reps: '14' } },
+			sets: { 'kraft-bp-0': [{ kg: 62.5, reps: 14 }, { kg: 62.5, reps: 13 }] },
+			checks: {}, timers: {}, rest: null, step: 0,
+			fin: { shoulder: 0, note: '', cardio: '', device: '' }
+		}));
+	});
+	await page.goto('/einheit');
+	await goToStep(page, 'Beinpresse');
+	await expect(item(page, 'Beinpresse').locator('.set[aria-pressed="true"]')).toHaveCount(2);
+	await endTraining(page);
+	await saveSession(page);
+	await expect.poll(() => db.set_logs.length).toBe(4);
+	expect(db.set_logs.slice(2).map(({ set_no, kg, reps, type, rpe, failure }) => ({ set_no, kg, reps, type, rpe, failure }))).toEqual([
+		{ set_no: 1, kg: 62.5, reps: 14, type: '', rpe: 0, failure: false },
+		{ set_no: 2, kg: 62.5, reps: 13, type: '', rpe: 0, failure: false }
+	]);
+	expect(db.sessions[1].volume_kg).toBe(Math.round(62.5 * 27));
+});

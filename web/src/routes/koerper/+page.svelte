@@ -356,6 +356,6 @@
 	.info { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
 	.method b { color: var(--ink); }
-	.danger { background: var(--destructive); border: 0; color: var(--primary-foreground); }
+	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
 	.perr { color: var(--destructive); font-size: 12px; }
 </style>

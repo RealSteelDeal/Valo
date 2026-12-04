@@ -3,6 +3,9 @@
 //   (bei 0 kg zählen nur Wiederholungen); Gegengewicht: wenigste Unterstützung.
 // • Eigengewicht: meiste Wiederholungen.
 // • Zeit: längste Haltezeit bei gleichem oder höherem Zusatzgewicht.
+// Nur Arbeitssätze: Aufwärm- und Drop-Sätze sind weder Bestwert noch Vergleich.
+
+import { isWork } from './sets.js';
 
 const best = (sets, assisted) => {
 	const loaded = sets.filter((s) => s.kg > 0);
@@ -32,6 +35,8 @@ function timeRecord(key, now, prev) {
  */
 export function findRecords(sets, history, tracking = new Set()) {
 	const trackingOf = trackingFn(tracking);
+	sets = sets.filter(isWork);
+	history = history.filter(isWork);
 	const out = [];
 	const keys = [...new Set(sets.map((s) => s.key))];
 	for (const key of keys) {
@@ -67,6 +72,31 @@ export function findRecords(sets, history, tracking = new Set()) {
 		}
 	}
 	return out;
+}
+
+const withKey = (key, list) => list.map((x) => ({ ...x, key }));
+
+/**
+ * Bestwert live: Satz `set` der Übung `key` gegen den Verlauf und die früheren Arbeitssätze dieser Einheit
+ * (`earlier`). „Zum ersten Mal“ gilt live nicht (ohne Verlauf wäre jeder Satz ein Bestwert).
+ * Liefert den Rekord (ohne 'first') oder null.
+ */
+export function liveRecord(key, set, earlier, history, tracking) {
+	const now = withKey(key, [set]);
+	const vsHistory = findRecords(now, history, tracking)[0];
+	if (!vsHistory || vsHistory.type === 'first') return null;
+	return findRecords(now, [...history, ...withKey(key, earlier || [])], tracking)[0] || null;
+}
+
+/**
+ * Index in `sets` (Arbeitssätze dieser Einheit für `key`, in Erfassungsreihenfolge) des ersten Satzes mit dem
+ * besten neuen Wert, sonst -1. Genau ein Satz je Übung trägt die Markierung.
+ */
+export function recordSetIndex(key, sets, history, tracking) {
+	const r = findRecords(withKey(key, sets), history, tracking).find((x) => x.type !== 'first');
+	if (!r) return -1;
+	const n = (v) => Number(v) || 0;
+	return sets.findIndex((s) => isWork(s) && (r.type === 'time' ? n(s.seconds) === r.seconds && n(s.kg) === n(r.kg) : n(s.kg) === n(r.kg) && n(s.reps) === r.reps));
 }
 
 /**

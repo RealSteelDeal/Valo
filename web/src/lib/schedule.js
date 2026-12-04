@@ -53,3 +53,36 @@ export function planSummary(plan = [], list = []) {
 		.filter(Boolean)
 		.join(' · ');
 }
+
+const DEFAULT_TIME = '16:00';
+/** Tage, an die „Ganzkörper A/B“ die beiden Routinen legt: Montag A, Freitag B. */
+export const AB_WEEKDAYS = [1, 5];
+const WED = 3;
+
+/**
+ * Vorschlag nach dem Anlegen von „Ganzkörper A/B“: Montag → `a`, Freitag → `b` (Uhrzeit des bisherigen
+ * Eintrags, sonst 16:00; zählt zum Soll). Hat der Mittwoch eine Ausdauer-Routine, zählt er mit
+ * `wedCounts` zum Soll (sonst Bonus). Andere Tage bleiben. Liefert { plan, changes: [{ day, before, after }],
+ * wednesday } – `before`/`after` sind Routinen (null = Ruhetag), `wednesday` der Ausdauer-Eintrag am Mittwoch oder null.
+ */
+export function abPlan(plan = [], list = [], a, b, { wedCounts = true } = {}) {
+	let next = plan;
+	const changes = [];
+	AB_WEEKDAYS.forEach((day, i) => {
+		const r = i ? b : a;
+		const entries = dayEntries(plan, day);
+		const before = entries[0] || null;
+		const same = entries.length === 1 && routineFor(before, list)?.id === r.id && !isOptional(before);
+		if (same) return;
+		next = setDay(next, day, { day, time: before?.time || DEFAULT_TIME, kind: 'kraft', routine: r.id, optional: false });
+		changes.push({ day, before: before && routineFor(before, list), after: r, time: before?.time || DEFAULT_TIME, counts: true });
+	});
+	const wed = dayEntries(plan, WED)[0] || null;
+	const wr = routineFor(wed, list);
+	const wednesday = wr?.kind === 'ausdauer' ? wed : null;
+	if (wednesday && isOptional(wednesday) === wedCounts) {
+		next = setDay(next, WED, { day: WED, time: wednesday.time, kind: 'ausdauer', routine: wr.id, optional: !wedCounts });
+		changes.push({ day: WED, before: wr, after: wr, time: wednesday.time, counts: wedCounts });
+	}
+	return { plan: next, changes, wednesday };
+}

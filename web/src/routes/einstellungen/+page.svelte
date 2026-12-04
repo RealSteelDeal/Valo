@@ -19,6 +19,10 @@
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording } from '$lib/hr';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
+	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep } from '$lib/sound';
+	import { plates, PLATE_CHOICES, setAvailable, setPlateSetup } from '$lib/plates';
+	import { toaster } from '$lib/toast.svelte.js';
+	import UndoToast from '$lib/UndoToast.svelte';
 
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
@@ -186,6 +190,33 @@
 	let catalog = $state(cachedCatalog());
 	const planText = $derived(planSummary(n.plan, routines(catalog.templates)));
 
+	// Im Studio: Ton (Gerätedaten) und Scheibenrechner (am Konto, offline nachgereicht).
+	let soundOn = $state(soundEnabled());
+	let warnOn = $state(warnEnabled());
+	function toggleSound(on) {
+		soundOn = on;
+		setSound(on);
+		if (on) { unlockAudio(); beep('end'); } // Hörprobe; der Tipp gibt iOS-Audio frei
+	}
+	const toggleWarn = (on) => { warnOn = on; setWarn(on); };
+	let plateCfg = $state(plates.get());
+	let plateHint = $state('');
+	const toast = toaster();
+	const fmtKg = (v) => String(v).replace('.', ',');
+	function togglePlate(p) {
+		const on = plateCfg.avail.includes(p);
+		if (on && plateCfg.avail.length === 1) { plateHint = 'Mindestens eine Scheibe bleibt ausgewählt.'; return; }
+		plateHint = '';
+		plateCfg = setAvailable(on ? plateCfg.avail.filter((x) => x !== p) : [...plateCfg.avail, p]);
+	}
+	const exName = (key) => catalog.exercises.find((e) => e.key === key)?.name || key;
+	const plateRows = $derived(Object.entries(plateCfg.ex).map(([key, v]) => ({ key, name: exName(key), ...v })).sort((a, b) => a.name.localeCompare(b.name, 'de')));
+	function removePlates(row) {
+		const prev = { base: row.base, sides: row.sides };
+		plateCfg = setPlateSetup(row.key, null);
+		toast.show(`${row.name} entfernt`, () => { plateCfg = setPlateSetup(row.key, prev); });
+	}
+
 	function refreshStatus() {
 		support = pushSupport();
 		if (support === 'native') {
@@ -250,7 +281,10 @@
 			.catch(() => {});
 		if (healthOn) loadWeight();
 		loadCatalog().then((c) => (catalog = c)).catch(() => {});
-		return () => { un(); unProf(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		const unPlates = plates.on((v) => (plateCfg = v));
+		plates.sync();
+		if (location.hash === '#studio') document.getElementById('studio')?.scrollIntoView();
+		return () => { un(); unProf(); unPlates(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -260,6 +294,7 @@
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import LogOut from '@lucide/svelte/icons/log-out';
+	import Volume2 from '@lucide/svelte/icons/volume-2';
 </script>
 
 <main>
@@ -387,6 +422,41 @@
 		</section>
 	{/if}
 
+	<section id="studio">
+		<h2 class="sec"><Volume2 aria-hidden="true" />Im Studio</h2>
+		<div class="card list">
+			<label class="toggle">
+				<span><b>Ton bei Pausen- und Timer-Ende</b><small>Kurzer Piepton, solange die Einheit offen ist. Im Hintergrund meldet sich die Mitteilung. Der Stummschalter am iPhone schaltet den Ton aus.</small></span>
+				<input type="checkbox" role="switch" checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
+			</label>
+			<label class="toggle" class:off={!soundOn}>
+				<span><b>Vorwarnung 3 Sekunden vorher</b><small>Ein kurzer, tieferer Ton kurz vor dem Ende.</small></span>
+				<input type="checkbox" role="switch" checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
+			</label>
+		</div>
+		<div class="card plates">
+			<h3 id="plates-avail">Verfügbare Scheiben</h3>
+			<p class="mute">Für den Scheibenrechner: Antippen wählt ab oder dazu (kg je Scheibe).</p>
+			<div class="pchips" role="group" aria-labelledby="plates-avail">
+				{#each PLATE_CHOICES as p (p)}
+					{@const on = plateCfg.avail.includes(p)}
+					<button type="button" aria-pressed={on} aria-label="{fmtKg(p)} kg" aria-disabled={on && plateCfg.avail.length === 1 ? 'true' : undefined} onclick={() => togglePlate(p)}>{fmtKg(p)}</button>
+				{/each}
+			</div>
+			{#if plateHint}<p class="msg" role="status">{plateHint}</p>{/if}
+			<h3>Scheiben-Übungen</h3>
+			{#if plateRows.length}
+				<ul class="prows">
+					{#each plateRows as r (r.key)}
+						<li><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Scheibenrechner für {r.name} entfernen" onclick={() => removePlates(r)}>Entfernen</button></li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="mute">Noch keine. Einrichten in der Einheit über „Letztes Mal“ bei einer Übung.</p>
+			{/if}
+		</div>
+	</section>
+
 	<section>
 		<h2 class="sec"><Bell aria-hidden="true" />Benachrichtigungen auf diesem Gerät</h2>
 		<div class="card device">
@@ -435,6 +505,8 @@
 	<button class="logout" onclick={() => logout()} disabled={loggingOut}><LogOut aria-hidden="true" />Abmelden</button>
 </main>
 
+<UndoToast toast={toast.current} onundo={() => toast.undo()} />
+
 <BottomSheet open={!!logoutAsk} onclose={() => (logoutAsk = null)} title="Trotzdem abmelden?">
 	{#if logoutView}
 		<p>Auf diesem Gerät ist noch etwas, das nicht am Server liegt:</p>
@@ -456,7 +528,7 @@
 	.planlink span:last-child { font-size: 24px; color: var(--mute); }
 	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
 	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-	.danger { background: var(--destructive); border: 0; color: var(--primary-foreground); }
+	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	section { margin-top: 24px; }
@@ -512,5 +584,21 @@
 	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 	.save { min-height: 22px; margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
 	.save.err { color: var(--destructive); }
+	.toggle.off { cursor: default; }
+	.toggle.off b, .toggle.off small { opacity: .55; }
+	.toggle input:disabled { opacity: .5; cursor: default; }
+	.plates { display: grid; gap: 8px; margin-top: 10px; }
+	.plates h3 { margin: 4px 0 0; font-size: 16px; }
+	.plates p { margin: 0; font-size: 14px; }
+	.pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
+	.pchips button { min-height: 44px; padding: 0 2px; font: 600 16px var(--font-sans); font-variant-numeric: tabular-nums; }
+	.pchips button[aria-disabled='true'] { opacity: .7; }
+	.prows { list-style: none; margin: 0; padding: 0; display: grid; }
+	.prows li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
+	.prows li + li { border-top: 1px solid var(--line); }
+	.prows span { display: grid; min-width: 0; }
+	.prows b { font-size: 16px; overflow-wrap: anywhere; }
+	.prows small { font-size: 13px; color: var(--mute); }
+	.prows button { flex: none; background: transparent; color: var(--destructive); }
 	@media (prefers-reduced-motion: reduce) { .toggle input, .toggle input::after { transition: none; } }
 </style>

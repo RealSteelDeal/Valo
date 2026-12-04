@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { weekdayIn } from '../helpers/clock.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna' });
@@ -173,7 +174,7 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 	await expect(page.getByText('Aktiv auf diesem Gerät')).toBeVisible();
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await expect.poll(async () => (await refs()).filter((r) => r.startsWith('reminder|')).length).toBeGreaterThan(3);
-	expect((await refs()).some((r) => r.startsWith('weekly|')) || new Date().getDay() === 0).toBe(true);
+	expect((await refs()).some((r) => r.startsWith('weekly|')) || weekdayIn() === 0).toBe(true);
 
 	await page.getByRole('button', { name: 'Test senden' }).click();
 	await expect.poll(async () => (await refs()).some((r) => r.startsWith('test|'))).toBe(true);

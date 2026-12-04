@@ -2,7 +2,8 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps, cardioType, setCardioType, CARDIO_TYPES, formExercise, emptySet, recordedTracking } from '../../src/lib/edit.js';
+import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps, cardioType, setCardioType, CARDIO_TYPES, formExercise, emptySet, recordedTracking, backfillForm, buildBackfillEntry, plannedSets } from '../../src/lib/edit.js';
+import { sessionPlan } from '../../src/lib/data.js';
 import { changePending, readOutbox, enqueue } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -52,8 +53,8 @@ test('Änderungen: Einheit, Satz ändern/löschen/neu, neu nummeriert, Cardio, V
 	assert.deepEqual(ops, [
 		{ col: 'sessions', op: 'update', id: 's1', data: { shoulder: 4, volume_kg: 62.5 * 14 + 35 * 15 + 35 * 13 } },
 		{ col: 'set_logs', op: 'delete', id: 'l1' },
-		{ col: 'set_logs', op: 'update', id: 'l2', data: { set_no: 1, kg: 62.5, reps: 14 } },
-		{ col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('lz'), set_no: 2, kg: 35, reps: 13 } },
+		{ col: 'set_logs', op: 'update', id: 'l2', data: { set_no: 1, kg: 62.5, reps: 14, type: '', failure: false, rpe: 0 } },
+		{ col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('lz'), set_no: 2, kg: 35, reps: 13, type: '', failure: false, rpe: 0 } },
 		{ col: 'cardio_logs', op: 'delete', id: 'c1' },
 		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'main', phase: 'ausdauer', device: 'rad', minutes: 30, speed_kmh: 0, incline_pct: 0, watts: 0, avg_hr: 0 } }
 	]);
@@ -92,7 +93,7 @@ test('Wartender Eintrag: bearbeiten, löschen, nicht während des Uploads', () =
 	f.shoulder = 3;
 	changePending('c-1', (e) => applyToPending(e, f));
 	const saved = readOutbox()[0];
-	assert.deepEqual(saved.sets, [{ key: 'bp', set_no: 1, kg: 60, reps: 15 }, { key: 'bp', set_no: 2, kg: 60, reps: 14 }]);
+	assert.deepEqual(saved.sets, [{ key: 'bp', set_no: 1, kg: 60, reps: 15, type: '', failure: false, rpe: 0 }, { key: 'bp', set_no: 2, kg: 60, reps: 14, type: '', failure: false, rpe: 0 }]);
 	assert.equal(saved.session.shoulder, 3);
 	assert.equal(saved.session.volume_kg, 60 * 15 + 60 * 14);
 	assert.equal(saved.client_id, 'c-1');
@@ -173,7 +174,7 @@ test('Erfassungsarten beim Bearbeiten: Zeit prüft Sekunden, Eigengewicht nur Wd
 	g.exercises.at(-1).sets[0].seconds = '45';
 	assert.deepEqual(validate(g), {});
 	const ops = buildChanges('s1', f, g, exIdByKey);
-	assert.deepEqual(ops.find((o) => o.col === 'set_logs'), { col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('plk'), set_no: 1, kg: 0, reps: 0, seconds: 45 } });
+	assert.deepEqual(ops.find((o) => o.col === 'set_logs'), { col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('plk'), set_no: 1, kg: 0, reps: 0, seconds: 45, type: '', failure: false, rpe: 0 } });
 	assert.equal(ops.some((o) => o.col === 'sessions'), false); // Zeit-Sätze ändern das Volumen nicht
 
 	const bw = { ...formExercise({ key: 'bw', name: 'Liegestütz', tracking: 'bodyweight' }), sets: [{ ...emptySet('bodyweight'), reps: '12' }] };
@@ -201,4 +202,117 @@ test('Übung inzwischen auf eine andere Erfassungsart umgestellt: bearbeitet wir
 	assert.equal(recordedTracking('bodyweight', [{ kg: 20, reps: 10, seconds: 0 }]), 'weight_reps');
 	assert.equal(recordedTracking('assisted', [{ kg: 20, reps: 10, seconds: 0 }]), 'assisted');
 	assert.equal(recordedTracking('time', []), 'time', 'ohne Sätze: heutige Art');
+});
+
+// ---------- Satzart, Versagen, Reserve ----------
+
+const typed = () => ({
+	...clone(server),
+	sets: [
+		{ id: 'w1', exercise: exId('bp'), set_no: 1, kg: 30, reps: 10, type: 'warmup' },
+		{ id: 'l1', exercise: exId('bp'), set_no: 2, kg: 60, reps: 15, rpe: 8 },
+		{ id: 'l2', exercise: exId('bp'), set_no: 3, kg: 60, reps: 14, failure: true, rpe: 10 },
+		{ id: 'd1', exercise: exId('bp'), set_no: 4, kg: 45, reps: 8, type: 'drop' }
+	]
+});
+
+test('Server-Einheit mit Satzarten: bleiben im Formular, Volumen ohne Aufwärmsätze', () => {
+	const f = serverToForm(typed(), catalog);
+	assert.deepEqual(f.exercises[0].sets.map((x) => [x.id, x.type, x.failure, x.rpe]), [['w1', 'warmup', false, 0], ['l1', '', false, 8], ['l2', '', true, 10], ['d1', 'drop', false, 0]]);
+	assert.equal(volumeOf(f), 60 * 15 + 60 * 14 + 45 * 8);
+	assert.deepEqual(buildChanges('s1', f, clone(f), exIdByKey), []);
+	const e = emptySet('weight_reps');
+	assert.deepEqual([e.type, e.failure, e.rpe], ['', false, 0]);
+});
+
+test('Änderung nur an Satzart, Versagen oder Reserve: genau diese Updates, Create mit Feldern', () => {
+	const orig = serverToForm(typed(), catalog);
+	const f = clone(orig);
+	f.exercises[0].sets[1].type = 'warmup'; // l1 wird Aufwärmsatz
+	f.exercises[0].sets[2].failure = false;
+	f.exercises[0].sets[3].rpe = 9;
+	f.exercises[0].sets.push({ ...emptySet('weight_reps'), kg: '40', reps: '6', type: 'drop', failure: true, rpe: 10 });
+	const ops = buildChanges('s1', orig, f, exIdByKey);
+	assert.deepEqual(ops, [
+		{ col: 'sessions', op: 'update', id: 's1', data: { volume_kg: 60 * 14 + 45 * 8 + 40 * 6 } },
+		{ col: 'set_logs', op: 'update', id: 'l1', data: { set_no: 2, kg: 60, reps: 15, type: 'warmup', failure: false, rpe: 0 } },
+		{ col: 'set_logs', op: 'update', id: 'l2', data: { set_no: 3, kg: 60, reps: 14, type: '', failure: false, rpe: 10 } },
+		{ col: 'set_logs', op: 'update', id: 'd1', data: { set_no: 4, kg: 45, reps: 8, type: 'drop', failure: false, rpe: 9 } },
+		{ col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('bp'), set_no: 5, kg: 40, reps: 6, type: 'drop', failure: true, rpe: 10 } }
+	]);
+});
+
+test('Wartender Eintrag: Satzart landet im Eintrag', () => {
+	const entry = { client_id: 'c-t', tplKey: 'gk', session: { kind: 'kraft', started: '2026-11-27T16:00:00.000Z', duration_min: 60 }, sets: [{ key: 'bp', set_no: 1, kg: 60, reps: 15 }, { key: 'bp', set_no: 2, kg: 45, reps: 8, type: 'drop' }], cardio: [] };
+	const f = pendingToForm(entry, catalog);
+	f.exercises[0].sets[0].rpe = 8;
+	f.exercises[0].sets.unshift({ ...emptySet('weight_reps'), kg: '30', reps: '10', type: 'warmup' });
+	const out = applyToPending(entry, f);
+	assert.deepEqual(out.sets.map((x) => [x.set_no, x.type, x.rpe, x.failure]), [[1, 'warmup', 0, false], [2, '', 8, false], [3, 'drop', 0, false]]);
+	assert.equal(out.session.volume_kg, 60 * 15 + 45 * 8);
+});
+
+test('Prüfung: unbekannte Satzart und Reserve außerhalb 0–10', () => {
+	const f = serverToForm(typed(), catalog);
+	f.exercises[0].sets[0].type = 'cooldown';
+	f.exercises[0].sets[1].rpe = 11;
+	assert.deepEqual(Object.keys(validate(f, Date.UTC(2026, 10, 28))).sort(), ['rpe.0.1', 'type.0.0']);
+});
+
+// ---------- Nachtragen ----------
+
+const gkPlan = sessionPlan(gk, catalog.exercises, 'a');
+
+test('Nachtragen mit Routine: Übungen mit geplanten Sätzen, Vorwerte aus dem letzten Arbeitssatz, Cardio mit Rolle', () => {
+	const last = { bp: [{ kg: 60, reps: 14 }, { kg: 45, reps: 8, type: 'drop' }], plk: [{ kg: 0, reps: 0, seconds: 40 }] };
+	const f = backfillForm({ routine: gk, plan: gkPlan, started: '2026-11-30T16:00:00.000Z', duration_min: 60, last, cardioLast: { cardio: 'rad', warm: 'crosstrainer' }, exercises: catalog.exercises });
+	assert.equal(f.kind, 'kraft');
+	assert.equal(f.tplName, gk.name);
+	assert.equal(f.started, '2026-11-30T17:00');
+	assert.equal(f.duration_min, '60');
+	assert.deepEqual(f.exercises.map((e) => [e.key, e.sets.length]), [['bp', 2], ['lz', 2], ['br', 2], ['ru', 2], ['bi', 2], ['tr', 2], ['hy', 2]]);
+	assert.deepEqual(f.exercises[0].sets.map((x) => [x.kg, x.reps, x.type]), [['60', '14', ''], ['60', '14', '']]);
+	assert.deepEqual(f.exercises[1].sets[0], emptySet('weight_reps'));
+	assert.deepEqual(f.cardio.map((c) => [c.role, c.phase, c.device, c.minutes]), [['warm', 'aufwaermen', 'crosstrainer', '10'], ['main', 'ausdauer', 'rad', '28']]);
+	assert.deepEqual(f.exercises.flatMap((e) => e.sets).filter((x) => x.kg === ''), f.exercises.slice(1).flatMap((e) => e.sets), 'ohne Vorwerte leer');
+	assert.equal(plannedSets(gkPlan), 14);
+});
+
+test('Nachtragen ohne Routine: leeres Formular, Art aus dem Segment', () => {
+	const f = backfillForm({ routine: null, kind: 'ausdauer', started: new Date('2026-11-30T07:00:00Z'), duration_min: 45 });
+	assert.deepEqual([f.kind, f.tplName, f.exercises, f.cardio, f.started, f.duration_min], ['ausdauer', 'Ausdauertag', [], [], '2026-11-30T08:00', '45']);
+});
+
+test('Nachtragen speichern: Outbox-Eintrag wie aus dem Studio', () => {
+	const f = backfillForm({ routine: gk, plan: gkPlan, started: '2026-11-30T16:00:00.000Z', duration_min: 60, last: { bp: [{ kg: 60, reps: 14 }] }, exercises: catalog.exercises });
+	f.exercises = f.exercises.slice(0, 1);
+	f.exercises[0].sets.unshift({ ...emptySet('weight_reps'), kg: '30', reps: '10', type: 'warmup' });
+	f.cardio = f.cardio.slice(1);
+	f.shoulder = 2;
+	f.rpe = 6;
+	const e = buildBackfillEntry(f, { routine: gk, plan: gkPlan, clientId: 'c-nach' });
+	assert.equal(e.client_id, 'c-nach');
+	assert.equal(e.tplKey, gk.key);
+	assert.equal(e.tplId, gk.id);
+	assert.deepEqual(
+		{ ...e.session },
+		{ title: gk.name, kind: 'kraft', phase: '', sets_planned: 14, prep_done: [], started: '2026-11-30T16:00:00.000Z', ended: '2026-11-30T17:00:00.000Z', duration_min: 60, shoulder: 2, rpe: 6, note: '', volume_kg: 60 * 14 * 2 }
+	);
+	assert.deepEqual(e.sets.map((x) => [x.key, x.set_no, x.type]), [['bp', 1, 'warmup'], ['bp', 2, ''], ['bp', 3, '']]);
+	assert.deepEqual(e.cardio, [{ phase: 'ausdauer', role: 'main', device: '', minutes: 28 }]);
+
+	const none = buildBackfillEntry(backfillForm({ kind: 'ausdauer', started: '2026-11-30T07:00:00.000Z', duration_min: 30 }), { clientId: 'c-2' });
+	assert.deepEqual([none.tplKey, none.tplId, none.session.title, none.session.kind, none.session.sets_planned], ['', '', '', 'ausdauer', 0]);
+});
+
+test('Prüfung beim Nachtragen: Zukunft, Ende in der Zukunft, Dauer 0', () => {
+	const now = Date.UTC(2026, 11, 3, 12, 0);
+	const f = backfillForm({ kind: 'kraft', started: '2026-12-03T10:00:00.000Z', duration_min: 60 });
+	assert.deepEqual(validate(f, now, { backfill: true }), {});
+	assert.equal(validate({ ...f, started: '2026-12-03T13:01' }, now, { backfill: true }).started, 'Liegt in der Zukunft.');
+	assert.deepEqual(validate({ ...f, started: '2026-12-03T13:01' }, now), {}, 'Bearbeiten: eine Stunde Toleranz');
+	assert.equal(validate({ ...f, started: '2026-12-03T12:30', duration_min: '40' }, now, { backfill: true }).started, 'Endet in der Zukunft.');
+	assert.deepEqual(validate({ ...f, started: '2026-12-03T12:30', duration_min: '35' }, now, { backfill: true }), {});
+	assert.equal(validate({ ...f, duration_min: '0' }, now, { backfill: true }).duration_min, 'Ganze Minuten zwischen 1 und 600.');
+	assert.deepEqual(validate({ ...f, duration_min: '0' }, now), {});
 });

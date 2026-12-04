@@ -6,10 +6,10 @@
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
-	import { routineDays } from '$lib/schedule';
+	import { routineDays, abPlan, dayShort, AB_WEEKDAYS } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { goalLog, goalFromPlan, goalSince } from '$lib/goal';
-	import { routineStats, starterOptions, starterRoutine, createRoutine, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
+	import { routineStats, starterOptions, starterRoutine, starterAB, AB_NAMES, createRoutine, createRoutines, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { move } from '$lib/reorder';
 	import { savePlan, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
@@ -33,6 +33,7 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import Trash from '@lucide/svelte/icons/trash-2';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
 	let catalog = $state(cachedCatalog());
 	let notify = $state(readNotify());
@@ -160,7 +161,9 @@
 	let cTried = $state(false);
 	let cMsg = $state('');
 	const starters = $derived(starterOptions(catalog.templates, own));
-	const cErr = $derived(!cName.trim() || cName.trim().length > 60 ? '1–60 Zeichen' : '');
+	const isAB = $derived(cStart === 'ab');
+	const cErr = $derived(isAB ? '' : !cName.trim() || cName.trim().length > 60 ? '1–60 Zeichen' : '');
+	const noNet = 'Kein Netz – Routinen lassen sich nur online anlegen.';
 	function openCreate() {
 		cName = '';
 		cStart = 'empty';
@@ -168,9 +171,21 @@
 		cMsg = '';
 		creating = true;
 	}
+	// Sperre gegen einen zweiten Tipp, solange angelegt wird (bei A/B zwei POSTs + Neuladen)
+	let cBusy = $state(false);
 	async function create() {
+		if (cBusy) return;
 		cTried = true;
 		if (cErr) return;
+		cBusy = true;
+		cMsg = '';
+		try {
+			await (isAB ? createAB() : createOne());
+		} finally {
+			cBusy = false;
+		}
+	}
+	async function createOne() {
 		const start = starterRoutine(cStart, catalog.templates, catalog.exercises);
 		// Leer: erst im Editor mit dem ersten Block anlegen – PocketBase nimmt keine Routine ohne Block.
 		if (!start.blocks.length) {
@@ -180,7 +195,7 @@
 			return;
 		}
 		if (!navigator.onLine) {
-			cMsg = 'Kein Netz – Routinen lassen sich nur online anlegen.';
+			cMsg = noNet;
 			return;
 		}
 		try {
@@ -189,8 +204,48 @@
 			creating = false;
 			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
 		} catch (e) {
-			cMsg = !e?.status ? 'Kein Netz – Routinen lassen sich nur online anlegen.' : `Nicht angelegt: ${e?.response?.message || e?.message || 'Fehler'}`;
+			cMsg = !e?.status ? noNet : `Nicht angelegt: ${e?.response?.message || e?.message || 'Fehler'}`;
 		}
+	}
+
+	// ---------- Ganzkörper A/B: zwei Routinen, danach Vorschlag für den Wochenplan ----------
+	let abFor = $state(null);
+	let wedCounts = $state(true);
+	const keepAB = holder();
+	const abView = $derived(keepAB(abFor));
+	const abPhase = () => ({ phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog.exercises });
+	// Vorschlag aus dem Plan beim Öffnen: „Übernehmen“ ändert `plan` sofort, das Sheet soll beim Ausblenden aber stehen bleiben.
+	const abProposal = $derived(abView ? abPlan(abView.plan, list, abView.a, abView.b, { wedCounts }) : null);
+	const abGoal = $derived(abProposal ? goalFromPlan(abProposal.plan, list, abPhase()) : null);
+	const routineName = (r) => r?.name || 'Ruhetag';
+
+	async function createAB() {
+		if (!navigator.onLine) {
+			cMsg = noNet;
+			return;
+		}
+		const pair = starterAB(catalog.templates, catalog.exercises);
+		if (pair.length !== 2) {
+			cMsg = 'Nicht angelegt: Standardvorlage fehlt';
+			return;
+		}
+		try {
+			const [a, b] = await createRoutines(pair, own);
+			await reload().catch(() => {});
+			creating = false;
+			wedCounts = true;
+			abFor = { a: list.find((r) => r.id === a.id) || a, b: list.find((r) => r.id === b.id) || b, plan: $state.snapshot(plan) };
+		} catch (e) {
+			await reload().catch(() => {});
+			const net = !e?.status;
+			if (e?.partial?.length) cMsg = `Nur teilweise angelegt: ${e.partial.map((r) => r.name).join(', ')} – bitte prüfen oder löschen.`;
+			else cMsg = net ? noNet : `Nicht angelegt: ${e?.response?.message || e?.message || 'Fehler'}`;
+		}
+	}
+	function adoptAB() {
+		const next = abProposal.plan;
+		abFor = null;
+		changePlan(next, 'Wochenplan angepasst');
 	}
 
 	function back() {
@@ -338,18 +393,50 @@
 
 <BottomSheet open={creating} onclose={() => (creating = false)} title="Neue Routine">
 	<form class="rform" onsubmit={(e) => { e.preventDefault(); create(); }}>
-		<label>Name <input bind:value={cName} maxlength="60" placeholder="z. B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
+		{#if isAB}
+			<p class="abnames">Namen: {AB_NAMES.join(' und ')} – später umbenennbar.</p>
+		{:else}
+			<label>Name <input bind:value={cName} maxlength="60" placeholder="z. B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
+		{/if}
 		<div class="starts" role="radiogroup" aria-label="Starten mit">
 			<span class="lbl">Starten mit</span>
 			{#each starters as o (o.key)}
 				<button type="button" role="radio" class="scard" aria-checked={cStart === o.key} onclick={() => (cStart = o.key)}>
-					<span class="dot" aria-hidden="true"></span><span>{o.label}</span>
+					<span class="dot" aria-hidden="true"></span><span class="stx">{o.label}{#if o.hint}<small>{o.hint}</small>{/if}</span>
 				</button>
 			{/each}
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}
-		<button class="primary big">Anlegen</button>
+		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : 'Anlegen'}</button>
 	</form>
+</BottomSheet>
+
+<BottomSheet open={!!abFor} onclose={() => (abFor = null)} title="Wochenplan anpassen?">
+	{#if abView && abProposal}
+		<div class="abwrap">
+			<p class="mute abintro">Beide Routinen sind angelegt. Vorschlag für die Woche:</p>
+			<ul class="abchanges">
+				{#each abProposal.changes.filter((c) => AB_WEEKDAYS.includes(c.day)) as c (c.day)}
+					<li>
+						<b class="abday">{dayShort(c.day)}</b>
+						<span class="abtx">
+							<span class="abline"><span class="abold">{routineName(c.before)}</span><ArrowRight aria-hidden="true" /><span>{c.after.name}</span></span>
+							<small>{c.time} · zählt zum Wochen-Soll</small>
+						</span>
+					</li>
+				{/each}
+			</ul>
+			{#if abProposal.wednesday}
+				<label class="abswitch">
+					<span><b>Mittwoch: Ausdauer zählt zum Wochen-Soll</b><small>Für 150 min Ausdauer pro Woche (WHO)</small></span>
+					<input type="checkbox" role="switch" class="switch" bind:checked={wedCounts} />
+				</label>
+			{/if}
+			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft} {abGoal.kraft === 1 ? 'Krafttag' : 'Krafttage'} · Zone 2 {abGoal.zone2} min.</p>
+			<button class="primary big" onclick={adoptAB}>Übernehmen</button>
+			<button class="abskip" onclick={() => (abFor = null)}>Nicht jetzt</button>
+		</div>
+	{/if}
 </BottomSheet>
 
 <style>
@@ -390,6 +477,24 @@
 	.scard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
 	.scard[aria-checked='true'] { border-color: var(--acc); border-width: 2px; }
 	.scard[aria-checked='true'] .dot { border: 7px solid var(--acc); }
+	.stx { display: grid; gap: 2px; }
+	.stx small { font-size: 13px; font-weight: 400; color: var(--mute); line-height: 1.35; }
+	.abnames { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 15px; line-height: 1.4; }
+	.abwrap { display: grid; gap: 12px; }
+	.abintro, .abnote { margin: 0; font-size: 14px; line-height: 1.4; }
+	.abchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+	.abchanges li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+	.abday { width: 28px; flex: none; font: 600 18px var(--disp); color: var(--mute); }
+	.abtx { display: grid; gap: 2px; min-width: 0; }
+	.abline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+	.abline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--mute); }
+	.abold { font-weight: 400; color: var(--mute); }
+	.abtx small { font-size: 13px; color: var(--mute); }
+	.abswitch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.abswitch b { display: block; font-size: 16px; }
+	.abswitch small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
+	.abwrap .primary { min-height: 52px; font-size: 17px; }
+	.abskip { min-height: 52px; font-size: 16px; }
 	.perr { color: var(--destructive); font-size: 13px; font-weight: 400; margin: 0; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	@media (hover: hover) and (pointer: fine) {

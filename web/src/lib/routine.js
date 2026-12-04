@@ -35,7 +35,7 @@ const int = (v) => Math.round(num(v)) || 0;
 const restOf = (it) => (num(it.rest) > 0 ? num(it.rest) : 0);
 
 /** Indizes aufeinanderfolgender Items mit gleichem, nicht leerem Buchstaben (Einzelitems: Länge 1). */
-function runs(items) {
+export function runs(items) {
 	const out = [];
 	items.forEach((it, i) => {
 		const prev = out.at(-1);
@@ -46,11 +46,11 @@ function runs(items) {
 }
 
 /**
- * Geschätzte Minuten eines Blocks (für Kacheln und alte Clients): Cardio = Dauer; Übungen = Sätze ×
+ * Geschätzte Sekunden eines Blocks (Routine oder aufgelöster Plan): Cardio = Dauer; Übungen = Sätze ×
  * (45 s + Pause), im Supersatz eine Pause je Runde; Checkliste 40 s je Item; Dehnen Sätze × Halten
- * (je Seite doppelt). Gerundet, mindestens 1.
+ * (je Seite doppelt). Das Zeitbudget rechnet damit, damit Einsparungen nicht im Runden verschwinden.
  */
-export function estimateMinutes(b) {
+export function blockSeconds(b) {
 	const items = b.items || [];
 	let sec = 0;
 	if (b.type === 'cardio') sec = items.reduce((a, it) => a + (num(it.seconds) || 0), 0);
@@ -63,8 +63,11 @@ export function estimateMinutes(b) {
 			sec += group.reduce((a, it) => a + int(it.sets) * 45, 0) + (group.length > 1 ? rounds * restOf(group.at(-1)) : int(group[0].sets) * restOf(group[0]));
 		}
 	}
-	return Math.max(1, Math.round(sec / 60));
+	return sec;
 }
+
+/** Geschätzte Minuten eines Blocks (für Kacheln und alte Clients): gerundet, mindestens 1. */
+export const estimateMinutes = (b) => Math.max(1, Math.round(blockSeconds(b) / 60));
 
 const blocksOf = (r) => (Array.isArray(r) ? r : r?.blocks || []);
 
@@ -370,6 +373,7 @@ export function starterOptions(templates, own = []) {
 	const label = (title, p) => (p ? `${title} (${p.sets} Sätze, Zone 2 ${p.cardio_min} min)` : title);
 	const out = [{ key: 'empty', label: 'Leer' }];
 	if (gk) out.push({ key: 'einstieg', label: label('Standard Krafttag – Einstieg', ph('a')) }, { key: 'aufbau', label: label('Standard Krafttag – Aufbau', ph('b')) });
+	if (gk) out.push({ key: 'ab', label: 'Ganzkörper A/B (2 Routinen)', hint: 'Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche' });
 	if (globalTpl(templates, 'mi')) out.push({ key: 'ausdauer', label: 'Standard Ausdauertag' });
 	for (const r of own) out.push({ key: `copy:${r.id}`, label: `Kopie von ${r.name}` });
 	return out;
@@ -385,6 +389,62 @@ export function starterRoutine(start, templates, exercises) {
 		if (src) return from(src, 'a');
 	}
 	return { kind: 'kraft', blocks: [] };
+}
+
+// ---------- Startvorlage Ganzkörper A/B ----------
+
+// Zwei verschiedene Krafttage nach dem Trainer-Bericht (Abschnitt 6); die Übungsauswahl ist
+// allgemeines Trainingswissen, nicht fachlich geprüft. Bewusst nur im Client und nicht als Vorlage in
+// der DB, damit alte Clients nichts davon sehen. Eine spätere Vorschlagslogik kann `starterAB` durch
+// eine Funktion mit derselben Rückgabe ersetzen. Je Supersatz: [[Übung, Sätze, Wdh bzw. Sekunden], …], Pause.
+const AB_DAYS = [
+	{
+		name: 'Ganzkörper A · Knie',
+		hint: 'Knie-Schwerpunkt, Maschinen, etwas schwerer. Sätze mit 1–3 Wdh Reserve beenden.',
+		groups: [
+			[[['bp', 3, '8–12'], ['lz', 3, '10–12']], 90],
+			[[['br', 3, '10–12'], ['ru', 3, '10–12']], 75],
+			[[['hy', 2, '12–15'], ['plk', 2, '30–45']], 60],
+			[[['tr', 3, '12–15'], ['bi', 3, '12–15']], 60]
+		]
+	},
+	{
+		name: 'Ganzkörper B · Hüfte',
+		hint: 'Hüft- und Rücken-Schwerpunkt, andere Geräte. Bird-Dog: 8 je Seite. Sätze mit 1–3 Wdh Reserve beenden.',
+		groups: [
+			[[['gs', 3, '12–15'], ['rmb', 3, '10–12']], 90],
+			[[['bpk', 3, '12–15'], ['lzk', 3, '12–15']], 75],
+			[[['hy', 3, '12–15'], ['bd', 2, '8']], 60],
+			[[['trm', 2, '12–15'], ['kc', 2, '12–15']], 60]
+		]
+	}
+];
+/** Namen der beiden Routinen aus `starterAB` (fest, später umbenennbar). */
+export const AB_NAMES = AB_DAYS.map((d) => d.name);
+
+/**
+ * Startvorlage „Ganzkörper A/B“: [{ name, kind: 'kraft', blocks }, …] für Tag A und B. Grundlage ist je
+ * Tag der Standard-Krafttag „Aufbau“ (Aufwärmen, Schulter-Vorbereitung, Zone 2); nur der Übungsblock
+ * wird ersetzt. Übungen, die im Katalog fehlen oder archiviert sind, fallen weg (ein Supersatz mit nur
+ * noch einer Übung wird zur Einzelübung mit der Pause). Ohne Standardvorlage: [].
+ */
+export function starterAB(templates, exercises) {
+	if (!globalTpl(templates, 'gk')) return [];
+	const usable = new Set(exercises.filter((e) => !e.archived).map((e) => e.key));
+	return AB_DAYS.map((day) => {
+		const items = day.groups.flatMap(([pairs, rest], g) => {
+			const run = pairs.filter(([key]) => usable.has(key)).map(([exercise, sets, reps]) => ({ id: newId('i', 6), exercise, group: letter(g), sets, reps, rest: 0 }));
+			if (run.length) run.at(-1).rest = rest;
+			return run;
+		});
+		const block = (b) => {
+			const out = { ...b, hint: day.hint, items: normalizeGroups(items).map(({ group, rest, ...it }) => ({ id: it.id, exercise: it.exercise, ...(group ? { group } : {}), sets: it.sets, reps: it.reps, ...(rest > 0 ? { rest } : {}) })) };
+			return { ...out, minutes: estimateMinutes(out) };
+		};
+		const base = starterRoutine('aufbau', templates, exercises).blocks;
+		const blocks = base.flatMap((b) => (b.type !== 'sets' ? [b] : items.length ? [block(b)] : []));
+		return { name: day.name, kind: 'kraft', blocks: assignBlockIds(blocks) };
+	});
 }
 
 // ---------- Speichern (nur online) ----------
@@ -410,6 +470,23 @@ export async function createRoutine({ name, kind, blocks }, own = []) {
 	if (!Array.isArray(blocks) || !blocks.length) throw new Error('Routine ohne Block');
 	const uid = uidOrThrow();
 	return createWithKey('templates', () => routineKey(uid), { name: name.trim().slice(0, 60), kind, sort: nextSort(own), user: uid, phases: [], blocks: assignBlockIds(blocks), format: ROUTINE_FORMAT, archived: false });
+}
+
+/**
+ * Mehrere Routinen nacheinander anlegen (Ganzkörper A/B). Scheitert eine, werden die schon angelegten
+ * wieder archiviert, damit kein halbes Paar stehen bleibt; der Fehler geht weiter, `e.partial` nennt
+ * die Routinen, deren Archivieren auch scheiterte (bleiben sichtbar).
+ */
+export async function createRoutines(list, own = []) {
+	const done = [];
+	try {
+		for (const r of list) done.push(await createRoutine(r, [...own, ...done]));
+		return done;
+	} catch (e) {
+		const kept = await Promise.all(done.map((r) => archiveRoutine(r).then(() => null, () => r)));
+		e.partial = kept.filter(Boolean);
+		throw e;
+	}
 }
 
 /** Formular speichern: eigene Routine aktualisieren, sonst neu anlegen. */

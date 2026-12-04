@@ -56,7 +56,7 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	const ops = db.batches[0].map((r) => `${r.method} ${r.url.replace('/api/collections/', '')}`);
 	expect(ops).toEqual(['PATCH sessions/records/s1', 'DELETE set_logs/records/l3', 'PATCH set_logs/records/l2', 'POST set_logs/records', 'PATCH cardio_logs/records/c2']);
 	expect(db.batches[0][0].body).toEqual({ shoulder: 4, volume_kg: 60 * 15 + 62.5 * 14 + 62.5 * 12 });
-	expect(db.batches[0][3].body).toEqual({ session: 's1', exercise: exId('bp'), set_no: 3, kg: 62.5, reps: 12 });
+	expect(db.batches[0][3].body).toEqual({ session: 's1', exercise: exId('bp'), set_no: 3, kg: 62.5, reps: 12, type: '', failure: false, rpe: 0 });
 	expect(db.sessions[0].shoulder).toBe(4);
 });
 
@@ -121,7 +121,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
-	expect(entry.sets).toEqual([{ key: 'bp', set_no: 1, kg: 60, reps: 13 }]);
+	expect(entry.sets).toEqual([{ key: 'bp', set_no: 1, kg: 60, reps: 13, type: '', failure: false, rpe: 0 }]);
 	expect(entry.session.volume_kg).toBe(780);
 	expect(db.sessions).toHaveLength(0);
 
@@ -131,6 +131,97 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await expect(page).toHaveURL(/geloescht/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')))).toEqual([]);
 	await expect(page.getByText('Noch keine Einheit erfasst.')).toBeVisible();
+});
+
+test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Volumen ohne Aufwärmsatz', async ({ page }) => {
+	const p = preset();
+	p.set_logs.push({ id: 'l4', session: 's1', exercise: exId('bp'), set_no: 3, kg: 60, reps: 12 });
+	const db = await mockApi(page, { preset: p });
+	await openEdit(page);
+	const vol = page.locator('.vol');
+	await expect(vol).toHaveText(/^2.985 kg Volumen$/); // 60 × (15 + 14 + 12) + 35 × 15
+	const openSet = async (label, title) => {
+		await page.getByRole('button', { name: `${label} Beinpresse: Art und Reserve` }).click();
+		const sheet = page.getByRole('dialog', { name: title });
+		await expect(sheet).toBeVisible();
+		return sheet;
+	};
+	const done = async (sheet) => {
+		await sheet.getByRole('button', { name: 'Fertig' }).click();
+		await expect(sheet).toBeHidden();
+		await page.waitForFunction(() => !document.body.style.overflow);
+	};
+
+	let sheet = await openSet('Satz 2', 'Satz 2 · Beinpresse');
+	await expect(sheet.getByRole('radio', { name: 'Arbeitssatz' })).toHaveAttribute('aria-checked', 'true');
+	await sheet.getByRole('radio', { name: '1 in Reserve' }).click();
+	await done(sheet);
+	await expect(page.getByRole('button', { name: 'Satz 2 Beinpresse: Art und Reserve' })).toContainText('RIR 1');
+
+	sheet = await openSet('Satz 3', 'Satz 3 · Beinpresse');
+	await sheet.getByRole('switch', { name: 'Bis Muskelversagen' }).check();
+	await expect(sheet.getByRole('radio', { name: '0 in Reserve' })).toHaveAttribute('aria-checked', 'false'); // Versagen statt RIR
+	await done(sheet);
+	await expect(page.getByRole('button', { name: 'Satz 3 Beinpresse: Art und Reserve' })).toContainText('Versagen');
+
+	sheet = await openSet('Satz 1', 'Satz 1 · Beinpresse');
+	await sheet.getByRole('radio', { name: 'Aufwärmen' }).click();
+	await expect(sheet.getByRole('switch', { name: 'Bis Muskelversagen' })).toHaveCount(0);
+	await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toHaveCount(0);
+	await done(sheet);
+	// Beschriftung zählt nur Arbeitssätze
+	const labels = page.locator('section.ex', { has: page.getByRole('heading', { name: 'Beinpresse' }) }).locator('button.no > span');
+	await expect(labels).toHaveText(['Aufw. 1', 'Satz 1', 'Satz 2']);
+	await expect(vol).toHaveText(/^2.085 kg Volumen$/);
+
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
+	expect(db.batches).toHaveLength(1);
+	expect(db.batches[0].map((r) => `${r.method} ${r.url.replace('/api/collections/', '')}`)).toEqual(['PATCH sessions/records/s1', 'PATCH set_logs/records/l1', 'PATCH set_logs/records/l2', 'PATCH set_logs/records/l4']);
+	expect(db.batches[0][0].body).toEqual({ volume_kg: 2085 });
+	expect(db.batches[0].slice(1).map((r) => r.body)).toEqual([
+		{ set_no: 1, kg: 60, reps: 15, type: 'warmup', failure: false, rpe: 0 },
+		{ set_no: 2, kg: 60, reps: 14, type: '', failure: false, rpe: 9 },
+		{ set_no: 3, kg: 60, reps: 12, type: '', failure: true, rpe: 10 }
+	]);
+});
+
+test('Noch nicht hochgeladene Einheit: Satzart aus dem Satz-Sheet landet im Outbox-Eintrag', async ({ page }) => {
+	await mockApi(page, { failWrites: () => true });
+	await login(page);
+	await page.evaluate(() => localStorage.setItem('tl-outbox', JSON.stringify([{
+		client_id: 'p1', tplKey: 'gk', doneSets: 0, doneCardio: 0, sessionId: null,
+		session: { kind: 'kraft', started: new Date(Date.now() - 2 * 3600e3).toISOString(), duration_min: 60, phase: '', shoulder: 0, rpe: 0, note: '' },
+		sets: [{ key: 'bp', set_no: 1, kg: 60, reps: 12 }, { key: 'bp', set_no: 2, kg: 45, reps: 10 }],
+		cardio: []
+	}])));
+	await page.goto('/einheiten/bearbeiten?pending=p1');
+	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
+	await page.getByRole('button', { name: 'Satz 2 Beinpresse: Art und Reserve' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Satz 2 · Beinpresse' });
+	await sheet.getByRole('radio', { name: 'Drop' }).click();
+	await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toHaveCount(0); // Drop: kein RIR
+	await sheet.getByRole('switch', { name: 'Bis Muskelversagen' }).check();
+	await sheet.getByRole('button', { name: 'Fertig' }).click();
+	await expect(page.getByRole('button', { name: 'Drop 1 Beinpresse: Art und Reserve' })).toContainText('Versagen');
+	await expect(page.getByText('Ein Drop-Satz gehört hinter einen Arbeitssatz.')).toHaveCount(0); // Drop hinter dem Arbeitssatz: kein Hinweis
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/gespeichert/);
+	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
+	expect(entry.sets).toEqual([
+		{ key: 'bp', set_no: 1, kg: 60, reps: 12, type: '', failure: false, rpe: 0 },
+		{ key: 'bp', set_no: 2, kg: 45, reps: 10, type: 'drop', failure: true, rpe: 0 }
+	]);
+	expect(entry.session.volume_kg).toBe(60 * 12 + 45 * 10);
+});
+
+test('Hinweis, wenn ein Drop-Satz als erste Zeile steht', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await openEdit(page);
+	await page.getByRole('button', { name: 'Satz 1 Beinpresse: Art und Reserve' }).click();
+	await page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' }).getByRole('radio', { name: 'Drop' }).click();
+	await page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' }).getByRole('button', { name: 'Fertig' }).click();
+	await expect(page.getByText('Ein Drop-Satz gehört hinter einen Arbeitssatz.')).toBeVisible();
 });
 
 for (const width of [390, 360]) {

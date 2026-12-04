@@ -38,6 +38,10 @@
 	import Scale from '@lucide/svelte/icons/scale';
 	import { bodyLog, logWeight, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
 	import OkText from '$lib/OkText.svelte';
+	import BudgetSheet from '$lib/BudgetSheet.svelte';
+	import Timer from '@lucide/svelte/icons/timer';
+	import { holder } from '$lib/gesture';
+	import { unlockAudio } from '$lib/sound';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
 	let email = $state('');
@@ -143,8 +147,16 @@
 		}
 	}
 
-	function start(t) {
-		startSession(t, catalog, phaseKey);
+	// „Wenig Zeit?“: Sheet mit Vorschau; der Inhalt bleibt beim Ausblenden stehen.
+	let budgetFor = $state(null);
+	const keepBudget = holder();
+	const budgetView = $derived(keepBudget(budgetFor));
+
+	/** budget (Minuten): Plan-Kopie kürzen; ohne Budget wie bisher. */
+	function start(t, budget = null) {
+		unlockAudio(); // iOS gibt Web Audio erst nach einer Berührung frei
+		budgetFor = null;
+		startSession(t, catalog, phaseKey, budget ? { budget } : {});
 		scheduleUploadCheck(live.s.startedAt);
 		goto('/einheit');
 	}
@@ -273,6 +285,7 @@
 						<Button size="lg" class="primary h-14 w-full text-[17px]" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
 							{#if !live.s}<Play class="size-5" />{/if}{live.s ? 'Andere Einheit läuft' : 'Starten'}
 						</Button>
+						<Button variant="outline" class="short h-11 w-full text-[15px]" disabled={!!live.s} onclick={() => (budgetFor = todayRoutine)}><Timer />Wenig Zeit?</Button>
 					</Card.Content>
 				</Card.Root>
 			{/if}
@@ -287,6 +300,7 @@
 						<li class="tpl">
 							<KindIcon kind={t.kind} size="sm" />
 							<span class="ttx"><b>{t.name}</b><small>ca. {r.totalMin} min · {r.blocks.length} {r.blocks.length === 1 ? 'Block' : 'Blöcke'}</small></span>
+							<button class="budget" disabled={!!live.s} aria-label="Wenig Zeit für {t.name}?" onclick={() => (budgetFor = t)}><Timer aria-hidden="true" /></button>
 							<button class="go" disabled={!!live.s} aria-label="{t.name} starten" onclick={() => start(t)}><Play aria-hidden="true" />Starten</button>
 						</li>
 					{/each}
@@ -323,12 +337,14 @@
 	{/if}
 </main>
 
+<BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} {phaseKey} onstart={(min) => start(budgetView, min)} onclose={() => (budgetFor = null)} />
+
 <style>
 	.login-wrap { min-height: 70dvh; display: grid; align-content: center; gap: 8px; max-width: 420px; margin: 0 auto; }
 	.login { display: grid; gap: 14px; margin-top: 12px; }
 	.login input { width: 100%; }
 	.login button { min-height: 52px; font-size: 17px; }
-	.err { color: light-dark(#b42318, #ff8a7a); margin: 0; font-size: 14px; }
+	.err { color: var(--destructive); margin: 0; font-size: 14px; }
 	label { display: grid; gap: 4px; font-size: 15px; }
 	.top h1 { font-size: 40px; }
 	.date { margin: 0; font-size: 14px; font-weight: 600; color: var(--mute); text-transform: capitalize; }
@@ -361,6 +377,8 @@
 	.ttx small { font-size: 13px; color: var(--mute); }
 	.go { flex: none; gap: 6px; padding: 0 14px; min-height: 44px; }
 	.go :global(svg) { width: 16px; height: 16px; }
+	.budget { flex: none; width: 44px; padding: 0; margin-right: -4px; color: var(--mute); }
+	.budget :global(svg) { width: 20px; height: 20px; }
 	.adopted { margin: 10px 2px 0; }
 	:global(.tpl) h3 { margin: 0; font: 700 24px/1.05 var(--disp); }
 	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }

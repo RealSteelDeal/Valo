@@ -12,20 +12,22 @@ PocketBase liefert das gebaute Frontend selbst aus. Ein einziger Container reich
 backend/pb_migrations/      Datenbankschema + Startdaten (Übungen, Standardvorlagen, Hilfetexte) + Umstellung auf Routinen
 backend/main.go, push/      PocketBase + Push-Versand (Pausen, Timer, Erinnerungen, Wochenrückblick)
 web/src/lib/                Datenzugriff, Routinen, Wochenplan und Soll, Übungskatalog, Offline-Outbox, laufende Einheit, Push
-web/src/routes/             Start (/), Einheit (/einheit), Einheiten bearbeiten (/einheiten), Körper (/koerper), Auswertungen (/auswertung),
+web/src/routes/             Start (/), Einheit (/einheit), Einheiten bearbeiten und nachtragen (/einheiten), Körper (/koerper), Auswertungen (/auswertung),
                             Einstellungen (/einstellungen), Routinen & Wochenplan (/plan, Editor /plan/routine, Übungen /plan/uebungen)
 tools/import-artifact.mjs   Import der Daten aus dem claude.ai-Artefakt
 Dockerfile                  baut Frontend und PocketBase in ein Image
 docker-compose.yml          Container im Netzwerk "web" hinter dem vorhandenen Caddy
 caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
-.github/workflows/image.yml baut das Image bei jedem Push nach ghcr.io
+.github/workflows/image.yml testet und baut das Image bei jedem Pull Request; auf main zusätzlich Push nach ghcr.io und Ausrollen
+.github/workflows/ios.yml   iPhone-App: Simulator-Build; auf main mit Secrets Archiv und Upload zu TestFlight
 ```
 
 ## Offline-Verhalten
 
 - Die laufende Einheit liegt im Browser-Speicher. Neuladen, Bildschirmsperre oder Funkloch verlieren nichts; Timer rechnen mit Zeitstempeln und laufen im Hintergrund weiter.
-- „Einheit speichern“ legt die Einheit in eine Outbox. Sie wird hochgeladen, sobald Netz und Anmeldung da sind. Jeder Schritt wird gemerkt, ein Abbruch mittendrin erzeugt keine Duplikate (`client_id`).
+- „Einheit speichern“ legt die Einheit in eine Outbox. Sie wird hochgeladen, sobald Netz und Anmeldung da sind. Jeder Schritt wird gemerkt, ein Abbruch mittendrin erzeugt keine Duplikate (`client_id`). Nachgetragene Einheiten (/einheiten → „Nachtragen“) gehen wie gespeicherte über die Outbox, auch offline.
 - Übungen, Routinen und Vorwerte werden zwischengespeichert, damit eine Einheit auch offline startet. Die Einheit kopiert den Plan beim Start; Änderungen an der Routine wirken erst bei der nächsten.
+- Kontoeinstellungen wie Notizen, Körperdaten, Profil und Scheibenrechner werden lokal zuerst gespeichert und mit Netz nachgereicht.
 - Routinen, eigene Übungen und der Wochenplan werden nur mit Netz gespeichert. Im Routineneditor bleibt ein lokaler Entwurf, bis wieder Netz da ist.
 
 ## Datenmodell
@@ -35,9 +37,9 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 | `exercises` | Übungen (`key`, Name, Art inkl. Dehnen, Hinweis, Muskelgruppen, Erfassungsart Gewicht × Wdh / Gegengewicht / Eigengewicht / Zeit, archiviert) | global oder eigene |
 | `templates` | Routinen: Blöcke (Cardio, Übungen, Checkliste, Dehnen; `format` 2), archiviert. Die globalen Standardvorlagen haben noch Phasen und dienen als Startpunkt | global oder eigene |
 | `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf) | nur eigene |
-| `set_logs` | Satz: Übung, Satznummer, kg, Wdh oder Sekunden, optional RPE | über die Einheit |
+| `set_logs` | Satz: Übung, Satznummer (fortlaufend inkl. Aufwärm- und Drop-Sätzen), kg, Wdh oder Sekunden, Satzart (`type`: Arbeitssatz, Aufwärmen, Drop), Versagen (`failure`), Reserve (`rpe` = 10 − RIR) | über die Einheit |
 | `cardio_logs` | Cardio: Rolle (Aufwärmen/Hauptteil/Cool-down), Zone 2 ja/nein, Gerät, Minuten, Distanz, Puls | über die Einheit |
-| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag); `phase_log` nur noch als Rückfall | nur eigenes |
+| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung); `phase_log` nur noch als Rückfall | nur eigenes |
 | `push_subscriptions`, `push_jobs`, `push_keys` | Geräte, geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
 
 ## Deployment auf dem VPS (srv1972658, Ubuntu 24.04, Docker, Caddy im Netzwerk `web`)
@@ -59,7 +61,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 (cd backend && go run . serve --dir=pb_data --migrationsDir=pb_migrations)   # Go lädt die Toolchain laut go.mod
 (cd backend && go test ./...)          # Backend-Tests gegen echte Datenbank
 cd web && npm ci && npm run dev        # leitet /api und /_/ an :8090 weiter
-npm run test:unit                       # Logik (Routinen, Soll, Migration, Outbox, Auswertungen, Push)
+npm run test:unit                       # Logik (Routinen, Soll, Migration, Outbox, Auswertungen, Push, Satztypen, Zeitbudget, Scheiben)
 npm run build && npm run test:e2e       # Browser-Tests mit gemockter API
 ```
 
@@ -108,5 +110,6 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Routinen & Wochenplan: beliebige Routinen aus Blöcken (Cardio mit Rolle und Zone 2, Übungen mit Supersätzen, Checkliste, Dehnen), Umsortieren per Griff, Entwurf, Routine je Wochentag mit „Bonus“, Wochen-Soll aus dem Plan
 - [x] Übungs-Picker mit Suche und Filtern (Art, Muskelgruppe), Tauschen gegen jede Übung, eigene Übungen; Erfassung Gewicht × Wdh, Gegengewicht, Eigengewicht, Zeit (Stoppuhr)
 - [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körper-Tab (Gewicht, Umfänge, Trend, Ziel, BMI)
+- [x] Im Studio: Ton bei Pausen-/Timer-Ende, Rückstufungshinweis, Bestwert live, RIR je Satz, Aufwärm- und Drop-Sätze, Zeitbudget beim Start, Einheit nachtragen, Scheibenrechner
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [ ] Auswertung pro Monat/Jahr und nach Muskelgruppen, SVG-Piktogramme für die Übungshilfe
