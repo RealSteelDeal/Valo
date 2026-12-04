@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine } from '../helpers/mock-api.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
 const smallIn = (page, sel) => page.evaluate((sel) =>
@@ -271,6 +271,22 @@ for (const width of [390, 360]) {
 				.filter((r) => r.w < 44 || r.h < 44)
 		);
 		expect(smallBody).toEqual([]);
+	});
+}
+
+for (const width of [390, 360]) {
+	test(`Auswertung „Sätze je Muskelgruppe“ aufgeklappt bei ${width} px ohne horizontalen Scroll`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const started = new Date(Date.now() - 5 * 60e3).toISOString();
+		await mockApi(page, { preset: presetSessions([{ started, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'hy', kg: 0, reps: 12 }, { key: 'br', kg: 40, reps: 12 }] }]) });
+		await login(page);
+		await page.goto('/auswertung');
+		const sec = page.locator('section.vol');
+		await sec.getByRole('button', { name: /Beine & Gesäß/ }).click();
+		await sec.getByRole('button', { name: /Rücken/ }).click();
+		await expect(sec.locator('.vt-sub').first()).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'section.vol button, section.vol summary')).toEqual([]);
 	});
 }
 

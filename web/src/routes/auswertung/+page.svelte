@@ -13,6 +13,8 @@
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
+	import VolumeTable from '$lib/VolumeTable.svelte';
+	import { entriesVolume, avgVolume, volumeRows } from '$lib/volume';
 
 	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['export', 'Export']];
 	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
@@ -55,6 +57,16 @@
 	const metricDef = $derived(metrics.find((m) => m[0] === metric) || metrics[0]);
 	const shoulder = $derived(shoulderSeries(entries));
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);
+	// Sätze je Muskelgruppe: laufende Woche und Ø der abgeschlossenen Wochen (höchstens 4)
+	const volume = $derived.by(() => {
+		const today = new Date();
+		const from = weekStart(today);
+		const to = new Date(from);
+		to.setDate(to.getDate() + 7);
+		const avg = avgVolume(entries, catalog.exercises, { now: today });
+		const ist = entriesVolume(entries, catalog.exercises, { from, to });
+		return { rows: volumeRows({ ist, avg }), labels: { name: 'Gruppe', ist: 'diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` } };
+	});
 	const csvRows = $derived(entries.reduce((a, e) => a + e.sets.length + e.cardio.length, 0));
 
 	function syncUrl() {
@@ -189,6 +201,18 @@
 							Soll aus deinem Wochenplan: {now.kraftSoll} {now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'} und Zone 2 {now.soll} min pro Woche (Tage mit „Bonus“ zählen nicht).
 							{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
 							WHO 150 bezieht sich auf die Summe aus Zone 2 und weiterem Cardio.
+						</p>
+					</Disclosure>
+				</section>
+
+				<section class="vol">
+					<h3>Sätze je Muskelgruppe <span class="sub">diese Woche</span></h3>
+					<VolumeTable rows={volume.rows} cols={['ist', 'avg']} labels={volume.labels} />
+					<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
+						<p class="mute small">
+							Gezählt werden erfasste Arbeitssätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das ist eine Setzung der App, keine Messung. Aufwärm- und Drop-Sätze zählen nicht.
+							Muskelaufbau profitiert von etwa 10 oder mehr Sätzen je Muskelgruppe und Woche, über etwa 20 bringt es laut ACSM kaum mehr [ACSM 2026].
+							Für die Gesundheit reicht weniger: zwei Tage pro Woche mit allen großen Muskelgruppen [WHO 2020].
 						</p>
 					</Disclosure>
 				</section>

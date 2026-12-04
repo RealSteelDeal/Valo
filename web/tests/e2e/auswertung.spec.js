@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 import { mondayIn } from '../helpers/clock.js';
 
@@ -142,4 +142,29 @@ test('Übungsverlauf und Notiz in der Einheit', async ({ page }) => {
 	await sheet.getByRole('button', { name: 'Notiz speichern' }).click();
 	await expect(page.getByRole('button', { name: 'Verlauf und Notiz zu Beinpresse' })).toContainText('Sitz Stufe 4');
 	await expect.poll(() => db.user.ex_notes).toEqual({ bp: 'Sitz Stufe 4' });
+});
+
+test('Sätze je Muskelgruppe: Arbeitssätze dieser Woche, Haupt- und Nebenmuskel, Ø ohne abgeschlossene Woche', async ({ page }) => {
+	// Kurz vor jetzt: liegt an jedem Wochentag in der laufenden Woche
+	const started = new Date(Date.now() - 5 * 60e3).toISOString();
+	await mockApi(page, { preset: presetSessions([{ started, sets: [
+		{ key: 'bp', kg: 40, reps: 10, type: 'warmup' }, { key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 12 },
+		{ key: 'br', kg: 40, reps: 12 }, { key: 'br', kg: 40, reps: 12 }
+	] }]) });
+	await login(page);
+	await page.goto('/auswertung');
+	const sec = page.locator('section.vol');
+	await expect(sec.getByRole('heading', { name: /Sätze je Muskelgruppe/ })).toBeVisible();
+	await expect(sec).toContainText('Ø 4 Wo.');
+	const beine = sec.getByRole('button', { name: /Beine & Gesäß/ });
+	await expect(beine).toHaveAttribute('aria-expanded', 'false');
+	await expect(beine.locator('.vt-num')).toHaveText(['2', '–']);
+	await expect(sec.getByRole('button', { name: /Brust/ }).locator('.vt-num')).toHaveText(['2', '–']);
+	await expect(sec.getByText('Oberschenkel vorne')).toHaveCount(0);
+	await beine.click();
+	await expect(beine).toHaveAttribute('aria-expanded', 'true');
+	await expect(sec.locator('.vt-sub').filter({ hasText: 'Oberschenkel vorne' }).locator('.vt-num').first()).toHaveText('2');
+	await expect(sec.locator('.vt-sub').filter({ hasText: 'Gesäß' }).locator('.vt-num').first()).toHaveText('1');
+	await sec.getByText('Wie wird gezählt?').click();
+	await expect(sec).toContainText('Aufwärm- und Drop-Sätze zählen nicht');
 });
