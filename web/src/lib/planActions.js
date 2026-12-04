@@ -74,7 +74,7 @@ export async function saveRoutineChanges(routine, changes, { templates = [], exe
 	const res = applyChanges(current, changes, exercises);
 	if (!res.ok) return { ok: false, reason: 'invalid', errors: res.errors };
 	if (!res.applied.length) return { ok: false, reason: res.rejected.length ? 'rejected' : 'stale', stale: res.stale, rejected: res.rejected };
-	const saved = await saveRoutine(current, res.form);
+	const saved = await saveRoutine(current, res.form, [], exercises);
 	const set = (blocks, updated) => templates.filter((t) => t.id === routine.id).forEach((t) => Object.assign(t, { blocks, format: ROUTINE_FORMAT, ...(updated ? { updated } : {}) }));
 	set(saved.blocks || res.routine.blocks, saved.updated);
 	refreshGoal({ plan: readNotify().plan, templates, exercises });

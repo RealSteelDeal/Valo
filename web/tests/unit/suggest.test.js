@@ -7,6 +7,7 @@ import { LEGACY_SHOULDER, STRESS_TAGS } from '../../src/lib/coach.js';
 import { primaryOf } from '../../src/lib/volume.js';
 import { stressOf } from '../../src/lib/exercises.js';
 import { planSeconds } from '../../src/lib/budget.js';
+import { trackingLookup } from '../../src/lib/routine.js';
 import { zone2Minutes } from '../../src/lib/routine.js';
 import { sourceOf } from '../../src/lib/sources.js';
 import { planCheck } from '../../src/lib/plancheck.js';
@@ -44,6 +45,8 @@ const run = (coach = {}, extra = {}) =>
 	suggestPlan({ coach: { ...COACH, ...coach }, profile: {}, exercises, entries: ENTRIES, current: { plan: STANDARD, list: own }, now: NOW, phaseKey: PHASE, ...extra });
 
 const setsBlock = (r) => r.blocks.find((b) => b.type === 'sets');
+// Schätzung mit der Erfassungsart aus dem Katalog (Unterarmstütz = Zeit), wie suggestPlan selbst rechnet
+const secs = (r) => planSeconds(r.blocks, {}, { tracking: trackingLookup(exercises) });
 const rows = (r) => setsBlock(r).items.map((it) => [it.exercise, it.group, it.sets, it.reps, it.rest]);
 const keys = (r) => (setsBlock(r)?.items || []).map((it) => it.exercise);
 const zone2 = (r) => r.blocks.find((b) => b.type === 'cardio' && b.cardio?.zone2);
@@ -56,15 +59,18 @@ const TABLE_A = [['bp', 'A', 3, '8–12', undefined], ['lz', 'A', 3, '10–12', 
 const TABLE_B = [['gs', 'A', 3, '12–15', undefined], ['rmb', 'A', 3, '10–12', 90], ['bpk', 'B', 3, '12–15', undefined], ['lzk', 'B', 3, '12–15', 75],
 	['hy', 'C', 3, '12–15', undefined], ['bd', 'C', 2, '8', 60], ['trm', 'D', 2, '12–15', undefined], ['kc', 'D', 2, '12–15', 60]];
 
-test('Beispiel 1 (5.5): 2 Krafttage, 60 min, Schwerpunkt Rücken – Tabelle, Zeiten, Plan, Hinweise', () => {
-	const r = run();
+// Tabelle 5.5 des Trainer-Berichts war für 60 min gedacht; mit der realistischen Zeitschätzung (Satzdauer, Partnerwechsel,
+// Aufwärmsätze, Blockwechsel; docs/konzepte/einheit-fortschritt.md) braucht sie 75 min. Bei 60 min kürzt der Vorschlag
+// deshalb Sätze (unten), die Tabelle selbst prüft der Lauf mit 75 min.
+test('Beispiel 1 (5.5): 2 Krafttage, 75 min, Schwerpunkt Rücken – Tabelle, Zeiten, Plan, Hinweise', () => {
+	const r = run({ minutes: 75 });
 	assert.equal(r.split, '2');
 	assert.equal(r.splitLabel, 'Ganzkörper A/B');
 	assert.deepEqual(r.routines.map((x) => [x.name, x.kind]), [['Ganzkörper A · Knie', 'kraft'], ['Ganzkörper B · Hüfte', 'kraft']]);
 	assert.deepEqual(rows(r.routines[0]), TABLE_A);
 	assert.deepEqual(rows(r.routines[1]), TABLE_B);
-	assert.deepEqual(r.routines.map((x) => planSeconds(x.blocks)), [3705, 3660]);
-	assert.deepEqual(r.minutes, [62, 61]);
+	assert.deepEqual(r.routines.map(secs), [4497, 4476]);
+	assert.deepEqual(r.minutes, [75, 75]);
 	assert.deepEqual(r.sets, [22, 21]);
 	for (const x of r.routines) {
 		assert.deepEqual(x.blocks.map((b) => [b.type, b.name]), [['cardio', 'Aufwärmen'], ['check', 'Schulter-Vorbereitung'], ['sets', 'Kraft'], ['cardio', 'Zone 2']]);
@@ -113,34 +119,61 @@ test('Beispiel 1 (5.5): 2 Krafttage, 60 min, Schwerpunkt Rücken – Tabelle, Ze
 	assert.match(r.intro[1].text, /1–2 Wdh mehr als die obere Grenze.*2–10 %/);
 });
 
-test('Beispiel 2 (5.5): Schwerpunkt Brust – 60 min ohne Zusatz mit Warnung, 75 min mit Schrägbankdrücken', () => {
+test('Beispiel 1 mit 60 min: gekürzt wie „Wenig Zeit?“ (Aufwärmen 5, dann Sätze, Schwerpunkt zuletzt), Schwerpunkt bleibt bei 10', () => {
+	const r = run();
+	assert.deepEqual(r.routines.map(secs), [3810, 3831]);
+	assert.deepEqual(r.minutes, [64, 64], 'höchstens Ziel + 5 min');
+	assert.deepEqual(r.sets, [18, 18]);
+	assert.deepEqual(rows(r.routines[0]).map((x) => [x[0], x[2]]), [['bp', 3], ['lz', 3], ['br', 2], ['ru', 2], ['hy', 2], ['plk', 2], ['tr', 2], ['bi', 2]]);
+	assert.deepEqual(rows(r.routines[1]).map((x) => [x[0], x[2]]), [['gs', 3], ['rmb', 3], ['bpk', 2], ['lzk', 2], ['hy', 2], ['bd', 2], ['trm', 2], ['kc', 2]]);
+	for (const x of r.routines) {
+		assert.equal(x.blocks[0].items[0].seconds, 300);
+		assert.equal(zone2Minutes(x), 20);
+		assert.ok(setsBlock(x).items.every((it) => it.sets >= 2), 'Untergrenze 2 Sätze');
+	}
+	assert.equal(r.volume.focus.ruecken.sets, 10);
+	assert.deepEqual(r.warnings, []);
+	assert.deepEqual(counted(r.check.items), []);
+});
+
+test('Beispiel 2 (5.5): Schwerpunkt Brust – 60 min gekürzt mit Warnung, 75 min mit Schrägbankdrücken, 90 min mehr Zone 2', () => {
 	const r = run({ focus: ['brust'] });
-	assert.deepEqual(rows(r.routines[0]), TABLE_A);
-	assert.deepEqual(rows(r.routines[1]), TABLE_B);
+	// Brust-Supersätze (B) werden zuletzt gekürzt
+	assert.deepEqual(rows(r.routines[0]).map((x) => x[2]), [2, 2, 3, 3, 2, 2, 2, 2]);
+	assert.deepEqual(rows(r.routines[1]).map((x) => x[2]), [2, 2, 3, 3, 2, 2, 2, 2]);
 	assert.deepEqual(r.warnings.map((w) => w.text), ['Schwerpunkt Brust: 6 von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Krafttag']);
 	assert.deepEqual(r.warnings[0].sources, [1]);
 
 	const long = run({ focus: ['brust'], minutes: 75 });
 	for (const x of long.routines) {
 		assert.deepEqual(rows(x).at(-1), ['lse', undefined, 2, '12–15', 60]);
-		assert.equal(zone2Minutes(x), 20, 'Zone 2 bleibt 20 min (3915 + 600 > 4500)');
+		assert.equal(zone2Minutes(x), 20, 'Zone 2 bleibt 20 min (4737 + 600 > 4500)');
 	}
-	assert.deepEqual(long.routines.map((x) => planSeconds(x.blocks)), [3915, 3870]);
+	assert.deepEqual(long.routines.map(secs), [4737, 4716]);
+	assert.deepEqual(rows(long.routines[0]).slice(0, -1), TABLE_A);
+	assert.deepEqual(rows(long.routines[1]).slice(0, -1), TABLE_B);
 	assert.equal(long.volume.focus.brust.sets, 10);
 	assert.deepEqual(long.warnings, []);
+
+	const longer = run({ focus: ['brust'], minutes: 90 });
+	assert.deepEqual(longer.routines.map((x) => zone2Minutes(x)), [25, 25], 'Zone 2 +5 min, solange 10 min Luft bleiben');
+	assert.deepEqual(longer.routines.map(secs), [5037, 5016]);
 });
 
-test('Beispiel 3 (5.5): 45 min – Aufwärmen 5, Schwerpunkt-Supersätze zuletzt, Untergrenze 2 Sätze, Warnung Rücken 8', () => {
+// Mit der realistischen Schätzung passen in 45 min Kraft (2 Sätze) und Zone 2 (15 min) nicht mehr zusammen (ca. 56 min):
+// Zone 2 fällt mit Warnung weg (bestehende Regel), die frei werdende Zeit behält den Schwerpunkt bei 3 Sätzen.
+test('Beispiel 3 (5.5): 45 min – Aufwärmen 5, Zone 2 passt nicht (Warnung), Untergrenze 2 Sätze, Schwerpunkt zuletzt gekürzt', () => {
 	const r = run({ minutes: 45 });
-	assert.deepEqual(r.routines.map((x) => planSeconds(x.blocks)), [2910, 2910]);
-	assert.deepEqual(r.minutes, [49, 49]);
+	assert.deepEqual(r.routines.map(secs), [2610, 2631]);
+	assert.deepEqual(r.minutes, [44, 44]);
 	for (const x of r.routines) {
 		assert.equal(x.blocks[0].items[0].seconds, 300);
-		assert.equal(zone2Minutes(x), 20);
-		assert.ok(setsBlock(x).items.every((it) => it.sets === 2));
+		assert.equal(zone2(x), undefined);
+		assert.ok(setsBlock(x).items.every((it) => it.sets >= 2));
 	}
-	assert.deepEqual(rows(r.routines[0]).map((x) => x[0]), TABLE_A.map((x) => x[0]));
-	assert.deepEqual(r.warnings.map((w) => w.text), ['Schwerpunkt Rücken: 8 von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Krafttag']);
+	assert.deepEqual(rows(r.routines[0]).map((x) => [x[0], x[2]]), [['bp', 2], ['lz', 3], ['br', 2], ['ru', 3], ['hy', 2], ['plk', 2], ['tr', 2], ['bi', 2]]);
+	assert.deepEqual(r.warnings.map((w) => [w.id, w.text]), [['zone2_dropped', 'Zone 2 passt nicht in 45 min – Zone 2 dann an Ausdauertagen']]);
+	assert.equal(r.volume.focus.ruecken.sets, 12);
 	const hy = setsBlock(r.routines[1]).items.find((it) => it.exercise === 'hy');
 	assert.ok(r.routines[1].reasons[hy.id].some((x) => x.text === 'gekürzt wegen 45 min, Reihenfolge wie ‚Wenig Zeit?‘ (Setzung)'));
 	for (const g of ['brust', 'ruecken', 'beine', 'rumpf', 'arme']) assert.ok(r.volume.groups[g].sets >= 4, g);
@@ -278,7 +311,7 @@ test('Determinismus, Alter ab 65, Rahmen aus Profil bzw. aktueller Routine', () 
 	assert.ok(run({}, { profile: { birth_year: 1955 } }).warnings.some((w) => w.id === 'age65'));
 	assert.deepEqual(frameOf({ coach: COACH }), { kraft: 2, ausdauer: 1, minutes: 60, split: 'ganzkoerper' });
 	const f = frameOf({ coach: {}, exercises, current: { plan: STANDARD, list: own }, phaseKey: PHASE });
-	assert.deepEqual(f, { kraft: 2, ausdauer: 1, minutes: 60, split: 'ganzkoerper' }, 'Schätzung der aktuellen Kraft-Routine (61 min) → 60');
+	assert.deepEqual(f, { kraft: 2, ausdauer: 1, minutes: 75, split: 'ganzkoerper' }, 'Schätzung der aktuellen Kraft-Routine (ca. 75 min) → 75');
 });
 
 test('starterAB = Tabelle 5.5 ohne Verlauf, auch mit leerem Profil; fehlendes Gerät aus dem Profil', () => {

@@ -3,13 +3,14 @@ import { ROUTINE_FORMAT, fromLegacy, ownKey } from './data.js';
 import { ACTIVITIES, activityFields, cardioDetails } from './cardio.js';
 import { newId, trackingOf, createWithKey, defaultTarget } from './exercises.js';
 import { move } from './reorder.js';
+import { TRANSITION_SEC, BLOCK_CHANGE_SEC } from './steps.js';
 
 // Routinen (templates im Format 2): Formularmodell ↔ Routine, Prüfung, Blöcke und Supersätze
 // bearbeiten, Speichern/Kopieren/Archivieren (nur online), Standard-Routinen für neue Konten und
 // ein lokaler Entwurf je Routine. Jedes Update sendet `format: 2`, sonst lehnt die API-Regel es ab
 // (so kann der alte Plan-Editor keine Routine überschreiben); gelöscht wird nie, nur archiviert.
 
-export { fromLegacy, newId, ROUTINE_FORMAT };
+export { fromLegacy, newId, ROUTINE_FORMAT, TRANSITION_SEC, BLOCK_CHANGE_SEC };
 
 export const BLOCK_TYPES = ['cardio', 'sets', 'check', 'stretch'];
 export const ROLES = [
@@ -45,29 +46,94 @@ export function runs(items) {
 	return out;
 }
 
-/**
- * Geschätzte Sekunden eines Blocks (Routine oder aufgelöster Plan): Cardio = Dauer; Übungen = Sätze ×
- * (45 s + Pause), im Supersatz eine Pause je Runde; Checkliste 40 s je Item; Dehnen Sätze × Halten
- * (je Seite doppelt). Das Zeitbudget rechnet damit, damit Einsparungen nicht im Runden verschwinden.
- */
-export function blockSeconds(b) {
-	const items = b.items || [];
-	let sec = 0;
-	if (b.type === 'cardio') sec = items.reduce((a, it) => a + (num(it.seconds) || 0), 0);
-	else if (b.type === 'check') sec = items.length * 40;
-	else if (b.type === 'stretch') sec = items.reduce((a, it) => a + int(it.sets) * int(it.hold) * (it.side ? 2 : 1), 0);
-	else {
-		for (const run of runs(items)) {
-			const group = run.map((i) => items[i]);
-			const rounds = Math.max(...group.map((it) => int(it.sets)));
-			sec += group.reduce((a, it) => a + int(it.sets) * 45, 0) + (group.length > 1 ? rounds * restOf(group.at(-1)) : int(group[0].sets) * restOf(group[0]));
-		}
-	}
-	return sec;
+// Zeitschätzung (Gestaltungsentscheidung G bzw. Faustregel F, nicht fachlich geprüft). Gerechnet wird, was im
+// Studio Zeit kostet: der Satz selbst, Einstellen, Wechsel zum Supersatz-Partner, Pausen und die Übergänge
+// zwischen Übungen und Blöcken – dieselben Übergänge, die die Einheit als „Pause · gleich: …“ anzeigt
+// (`transitionSeconds` in steps.js). Aufwärmsätze und Gerätesuche stecken pauschal drin.
+export const REP_SEC = 3; // (F) ca. 3 s je Wiederholung: kontrolliert heben und senken
+export const SET_SETUP_SEC = 15; // (G) je Satz: Gewicht stecken, Position einnehmen
+export const PARTNER_SEC = 15; // (G) je Runde und weiterem Supersatz-Partner: zum nächsten Gerät
+export const WARMUP_SEC = 90; // (G) je Übungsblock einmal: Aufwärmsätze an der ersten Übung
+export const CHECK_SWITCH_SEC = 15; // (G) Checkliste: zur nächsten Übung
+export const HOLD_SWITCH_SEC = 10; // (G) Dehnen: Position wechseln je Satz und Seite
+
+const upper = (reps) => Math.round(parseFloat(String(reps ?? '').split(/[–-]/).pop().replace(',', '.'))) || 0;
+/** Sekunden eines Satzes: Zeit = Haltedauer, sonst Wdh (obere Grenze) × REP_SEC; dazu das Einstellen. */
+export function setSeconds(it, tracking = it.tracking) {
+	const top = upper(it.reps);
+	return SET_SETUP_SEC + (tracking === 'time' ? top : top * REP_SEC);
 }
 
-/** Geschätzte Minuten eines Blocks (für Kacheln und alte Clients): gerundet, mindestens 1. */
-export const estimateMinutes = (b) => Math.max(1, Math.round(blockSeconds(b) / 60));
+/**
+ * Sekunden eines Supersatzes bzw. einer Einzelübung samt Pausen; `last` = letzte im Block (danach Blockwechsel).
+ * Pause je Runde wie in der Einheit (nicht nach der letzten Runde); danach der Übergang.
+ */
+export function runSeconds(group, { last = true, tracking = null } = {}) {
+	const rounds = Math.max(0, ...group.map((it) => int(it.sets)));
+	const rest = restOf(group.at(-1));
+	const work = group.reduce((a, it) => a + int(it.sets) * setSeconds(it, tracking?.(it) ?? it.tracking), 0);
+	const partner = rounds * (group.length - 1) * PARTNER_SEC;
+	return work + partner + Math.max(0, rounds - 1) * rest + (last ? Math.max(rest, BLOCK_CHANGE_SEC) : rest || TRANSITION_SEC);
+}
+
+/**
+ * Geschätzte Sekunden eines Blocks (Routine oder aufgelöster Plan) inklusive Wechsel zum nächsten Block.
+ * Cardio = Dauer; Übungen je Supersatz bzw. Einzelübung `runSeconds`, einmal Aufwärmsätze; Checkliste je Item
+ * Sätze × (Einstellen + Wdh) bzw. Halten; Dehnen Sätze × Seiten × (Halten + Wechsel).
+ * `tracking(item)` liefert die Erfassungsart, wo der Plan sie nicht trägt (Routine aus dem Katalog nachschlagen).
+ * Das Zeitbudget rechnet damit, damit Einsparungen nicht im Runden verschwinden.
+ */
+export function blockSeconds(b, { tracking = null } = {}) {
+	const items = b.items || [];
+	if (b.type === 'cardio') return items.reduce((a, it) => a + (num(it.seconds) || 0), 0) + BLOCK_CHANGE_SEC;
+	if (b.type === 'check') {
+		return items.reduce((a, it) => a + Math.max(1, int(it.sets)) * (it.hold ? int(it.hold) * (it.side ? 2 : 1) : setSeconds(it, tracking?.(it) ?? it.tracking)) + CHECK_SWITCH_SEC, 0) + BLOCK_CHANGE_SEC;
+	}
+	if (b.type === 'stretch') return items.reduce((a, it) => a + int(it.sets) * (it.side ? 2 : 1) * (int(it.hold) + HOLD_SWITCH_SEC), 0) + BLOCK_CHANGE_SEC;
+	if (!items.length) return 0;
+	const all = runs(items);
+	const warm = items.some((it) => (tracking?.(it) ?? it.tracking ?? 'weight_reps') === 'weight_reps') ? WARMUP_SEC : 0;
+	return warm + all.reduce((a, run, i) => a + runSeconds(run.map((j) => items[j]), { last: i === all.length - 1, tracking }), 0);
+}
+
+/**
+ * Gespeicherte Minuten eines Blocks (Feld `minutes`, für Kacheln und alte Clients): Cardio = reine Dauer (ohne
+ * Wechsel, wie bisher), sonst die Schätzung inkl. Wechsel; gerundet, mindestens 1.
+ */
+export const estimateMinutes = (b, opts) =>
+	Math.max(1, Math.round((b.type === 'cardio' ? blockSeconds(b, opts) - BLOCK_CHANGE_SEC : blockSeconds(b, opts)) / 60));
+
+/**
+ * Geschätzte Sekunden einer Routine bzw. eines Plans: Summe der Blöcke ohne den Wechsel nach dem letzten
+ * (danach ist die Einheit zu Ende, die Einheit zeigt dort auch keine Pause). Weggelassene Blöcke zählen 0.
+ */
+export function routineSeconds(blocks, skip = {}, opts) {
+	const list = (blocks || []).filter((b) => !skip?.[b.id]);
+	const sum = list.reduce((a, b) => a + blockSeconds(b, opts), 0);
+	return list.length ? Math.max(0, sum - BLOCK_CHANGE_SEC) : 0;
+}
+
+/**
+ * Minuten je Block für die Blockkarten im Editor, inklusive Wechsel zum nächsten Block (nach dem letzten nicht).
+ * Gerundet nach größtem Rest, damit die Summe genau die Gesamtschätzung (`routineSeconds`) ergibt.
+ */
+export function blockMinutesList(blocks, opts) {
+	const list = blocks || [];
+	const sec = list.map((b, i) => Math.max(0, blockSeconds(b, opts) - (i === list.length - 1 && list.length ? BLOCK_CHANGE_SEC : 0)));
+	const target = Math.round(routineSeconds(list, {}, opts) / 60);
+	const out = sec.map((x) => Math.floor(x / 60));
+	let rest = target - out.reduce((a, x) => a + x, 0);
+	const order = sec.map((x, i) => [x / 60 - out[i], i]).sort((p, q) => q[0] - p[0]);
+	for (let k = 0; rest > 0 && k < order.length; k++, rest--) out[order[k][1]]++;
+	for (let k = order.length - 1; rest < 0 && k >= 0; k--) if (out[order[k][1]] > 0) { out[order[k][1]]--; rest++; }
+	return out;
+}
+
+/** Erfassungsart je Item aus dem Katalog (für Routinen, deren Items sie nicht tragen). */
+export const trackingLookup = (exercises) => {
+	const byKey = Object.fromEntries((exercises || []).map((e) => [e.key, e]));
+	return (it) => it.tracking || (byKey[it.exercise] ? trackingOf(byKey[it.exercise]) : 'weight_reps');
+};
 
 const blocksOf = (r) => (Array.isArray(r) ? r : r?.blocks || []);
 
@@ -80,11 +146,12 @@ export const zone2Minutes = (r) =>
 /** „Zählt als“ beim Anlegen: mit Übungsblock (oder leer) Krafttag, sonst Ausdauertag. */
 export const deriveKind = (blocks) => (!blocks.length || blocks.some((b) => b.type === 'sets') ? 'kraft' : 'ausdauer');
 
-/** Kopfzeile/Kacheln: Minuten, Sätze (Übungsblöcke), Blöcke. */
-export function routineStats(r) {
+/** Kopfzeile/Kacheln: geschätzte Minuten (aus den Blöcken, nicht aus den gespeicherten `minutes`), Sätze, Blöcke. */
+export function routineStats(r, exercises = null) {
 	const blocks = blocksOf(r);
+	const tracking = exercises ? trackingLookup(exercises) : null;
 	return {
-		minutes: blocks.reduce((a, b) => a + (Number(b.minutes) || 0), 0),
+		minutes: Math.round(routineSeconds(blocks, {}, { tracking }) / 60),
 		sets: blocks.filter((b) => b.type === 'sets').reduce((a, b) => a + b.items.reduce((s, it) => s + (Number(it.sets) || 0), 0), 0),
 		blocks: blocks.length
 	};
@@ -240,8 +307,9 @@ export function toForm(routine) {
 	};
 }
 
-/** Formular → { name, kind, blocks } im Format 2 (Supersätze normalisiert, Minuten geschätzt). */
-export function fromForm(form) {
+/** Formular → { name, kind, blocks } im Format 2 (Supersätze normalisiert, Minuten geschätzt; `exercises` liefert die Erfassungsart). */
+export function fromForm(form, exercises = null) {
+	const est = { tracking: exercises ? trackingLookup(exercises) : null };
 	return {
 		name: form.name.trim(),
 		kind: form.kind,
@@ -273,7 +341,7 @@ export function fromForm(form) {
 					})
 				};
 			}
-			return { ...block, minutes: estimateMinutes(block) };
+			return { ...block, minutes: estimateMinutes(block, est) };
 		})
 	};
 }
@@ -436,8 +504,8 @@ export async function createRoutines(list, own = []) {
 }
 
 /** Formular speichern: eigene Routine aktualisieren, sonst neu anlegen. */
-export function saveRoutine(routine, form, own = []) {
-	const data = fromForm(form);
+export function saveRoutine(routine, form, own = [], exercises = null) {
+	const data = fromForm(form, exercises);
 	if (routine?.id && routine.user) {
 		uidOrThrow();
 		return pb.collection('templates').update(routine.id, { name: data.name, kind: data.kind, blocks: assignBlockIds(data.blocks), format: ROUTINE_FORMAT });

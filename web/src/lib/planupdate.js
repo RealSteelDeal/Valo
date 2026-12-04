@@ -21,7 +21,7 @@ import { ageOf, stressLabel, restrictionsDecided, STRESS_TAGS } from './coach.js
 import { makeCtx, ranking, suggestPlan, defaultTarget as slotTarget } from './suggest.js';
 import { cutPlan, planSeconds } from './budget.js';
 import { planCheck } from './plancheck.js';
-import { toForm, fromForm, validateRoutine, assignBlockIds, legacyId, linkNext, normalizeGroups, runs, blockSeconds } from './routine.js';
+import { toForm, fromForm, validateRoutine, assignBlockIds, legacyId, linkNext, normalizeGroups, runs, blockSeconds, runSeconds } from './routine.js';
 import { routineFingerprint } from './plantrace.js';
 import { isOwnRoutine } from './planentry.js';
 import { median, sinceBest, exerciseSessions, shoulderRise, SHOULDER_TAGS, changeResting } from './tips.js';
@@ -446,7 +446,7 @@ function s6(c) {
 // ---------- S7, S8, S9: Dauer und Zeitbudget ----------
 
 function durationData(c, r) {
-	const est = planSeconds(r.blocks) / 60;
+	const est = planSeconds(r.blocks, {}, c.mctx.est) / 60;
 	const list = c.data[r.id].traced.filter((e) => !e.planTrace.budget && e.duration > 0 && e.duration <= FORGOT_FACTOR * est).slice(-WINDOW);
 	return { est, list, med: list.length >= MIN_SESSIONS ? median(list.map((e) => e.duration)) : null };
 }
@@ -487,8 +487,8 @@ function s7(c, r) {
 		const many = b.items.filter((it) => Number(it.sets) > 1);
 		if (many.length) {
 			const after = { ...b, items: b.items.map((it) => ({ ...it, sets: 1 })) };
-			add(b.id, 'Kürzen', `${b.name}: je 1 Satz`, many.map((it) => ({ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: 1 })), blockSeconds(b) - blockSeconds(after), [11, 'G']);
-		} else if (!b.optional) add(b.id, 'Weglassbar', `${b.name}: weglassbar`, [{ type: 'optional', blockId: b.id, from: false, to: true }], blockSeconds(b), [11, 'G']);
+			add(b.id, 'Kürzen', `${b.name}: je 1 Satz`, many.map((it) => ({ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: 1 })), blockSeconds(b, c.mctx.est) - blockSeconds(after, c.mctx.est), [11, 'G']);
+		} else if (!b.optional) add(b.id, 'Weglassbar', `${b.name}: weglassbar`, [{ type: 'optional', blockId: b.id, from: false, to: true }], blockSeconds(b, c.mctx.est), [11, 'G']);
 	}
 	for (const b of setsBlocks(r)) {
 		const single = new Set(runs(b.items).filter((x) => x.length === 1).map(([i]) => b.items[i].id));
@@ -496,7 +496,7 @@ function s7(c, r) {
 			const [a, n] = [b.items[i], b.items[i + 1]];
 			if (!linkable(c, a, n, single)) continue;
 			const after = { ...b, items: b.items.map((it) => (it.id === a.id || it.id === n.id ? { ...it, group: '#' } : it)) };
-			const save = blockSeconds(b) - blockSeconds({ ...after, items: normalizeGroups(after.items) });
+			const save = blockSeconds(b, c.mctx.est) - blockSeconds({ ...after, items: normalizeGroups(after.items) }, c.mctx.est);
 			add(a.id, 'Supersatz', `${exName(c, a.exercise)} + ${exName(c, n.exercise)} als Supersatz`, [{ type: 'link', blockId: b.id, itemId: a.id, next: n.id, from: false, to: true }], save, [11, 27, 'G']);
 			i++;
 		}
@@ -507,7 +507,7 @@ function s7(c, r) {
 			if (!group.length) continue;
 			const edits = group.map((it) => ({ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) - 1 }));
 			const after = { ...b, items: b.items.map((it) => (group.includes(it) ? { ...it, sets: Number(it.sets) - 1 } : it)) };
-			add(group[0].id, 'Kürzen', `${group.map((it) => exName(c, it.exercise)).join(' + ')}: 1 Satz weniger`, edits, blockSeconds(b) - blockSeconds(after), [1, 'G']);
+			add(group[0].id, 'Kürzen', `${group.map((it) => exName(c, it.exercise)).join(' + ')}: 1 Satz weniger`, edits, blockSeconds(b, c.mctx.est) - blockSeconds(after, c.mctx.est), [1, 'G']);
 		}
 	}
 	return out;
@@ -536,7 +536,7 @@ function s9(c, r) {
 	const counts = {};
 	for (const e of with_) counts[e.planTrace.budget.minutes] = (counts[e.planTrace.budget.minutes] || 0) + 1;
 	const minutes = Number(Object.entries(counts).sort((a, b) => b[1] - a[1] || Number(b[0]) - Number(a[0]))[0][0]);
-	const cut = cutPlan(r.blocks.map((b) => ({ ...b, items: (b.items || []).map((it) => ({ ...it, name: exName(c, it.exercise) })) })), minutes, { minSets: MIN_SETS });
+	const cut = cutPlan(r.blocks.map((b) => ({ ...b, items: (b.items || []).map((it) => ({ ...it, name: exName(c, it.exercise) })) })), minutes, { minSets: MIN_SETS, tracking: c.mctx.est.tracking });
 	const reason = `„Wenig Zeit?“ in ${with_.length} von ${recent.length} Einheiten genutzt, meist ${minutes} min.`;
 	const lines = [`Routine dauerhaft auf etwa ${minutes} min (Schätzung jetzt ${Math.round(cut.before / 60)} min)`];
 	const note = `Gekürzt in derselben Reihenfolge wie „Wenig Zeit?“, aber nie unter ${MIN_SETS} Sätze je Übung; die Schulter-Vorbereitung bleibt.`;
@@ -859,7 +859,7 @@ function s25(c) {
 			const reason = gap.miss
 				? `Plan-Check: Im Wochenplan fehlt eine ${gap.miss}übung. Minimum ist je eine Bein-, Zug- und Druckübung.`
 				: `Plan-Check: ${groupLabel(gap.group)} an ${start.days(gap.group)} von 2 Tagen. Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.`;
-			const plus = Math.max(1, Math.round(blockSeconds({ type: 'sets', items: [item] }) / 60));
+			const plus = Math.max(1, Math.round(runSeconds([item], { last: false, tracking: c.mctx.est.tracking }) / 60));
 			raised.push({ name: ex.name, groups: fx.groups });
 			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name}: ${dose(cand.sets, cand.reps, time, cand.perSide)}`, reason,
 				lines: [`Routine: ${orig.name} · ${block.name}`, ...lines, `Übung und Sätze wie im Planvorschlag (Einschränkungen, Geräte, Vorlieben, Verlauf); die Einheit wird etwa ${plus} min länger`],
@@ -1180,7 +1180,7 @@ export function applyChanges(routine, changes, exercises = []) {
 		}
 	}
 	const errors = validateRoutine(form, exercises);
-	const data = fromForm(form);
+	const data = fromForm(form, exercises);
 	const blocks = assignBlockIds(data.blocks);
 	blocks.forEach((b, i) => { if (b.id !== data.blocks[i].id) errors[`blocks.${i}.id`] = 'Block-ID würde wandern'; });
 	return { ok: !Object.keys(errors).length, routine: { ...routine, name: data.name, kind: data.kind, blocks, format: 2 }, form, applied, noop, stale, rejected, errors };

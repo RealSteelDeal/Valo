@@ -1,4 +1,4 @@
-import { blockSeconds, estimateMinutes, runs } from './routine.js';
+import { blockSeconds, estimateMinutes, runs, routineSeconds } from './routine.js';
 
 // Zeitbudget beim Start („Wenig Zeit?“): den aufgelösten Plan (sessionPlan().blocks) auf eine Dauer
 // kürzen. Feste Reihenfolge, jeder Schritt kürzt nur, bis es reicht, innerhalb eines Schritts von hinten
@@ -15,8 +15,8 @@ export const MIN_ZONE2_SEC = 900;
 const isZone2 = (b) => b.type === 'cardio' && !!b.cardio?.zone2;
 const roleOf = (b) => (b.type === 'cardio' ? b.cardio?.role || 'main' : '');
 
-/** Geschätzte Sekunden des Plans, weggelassene Blöcke zählen 0. */
-export const planSeconds = (blocks, skip = {}) => blocks.reduce((a, b) => a + (skip[b.id] ? 0 : blockSeconds(b)), 0);
+/** Geschätzte Sekunden des Plans (routineSeconds), weggelassene Blöcke zählen 0; `opts.tracking` wie bei blockSeconds. */
+export const planSeconds = (blocks, skip = {}, opts) => routineSeconds(blocks, skip, opts);
 
 const FALLBACK = { warm: 'Aufwärmen', cool: 'Cool-down', zone2: 'Zone 2' };
 const minutes = (sec) => Math.round(sec / 60);
@@ -25,19 +25,22 @@ const cardioSeconds = (b) => (b.items || []).reduce((a, it) => a + (Number(it.se
 /**
  * Plan-Blöcke (sessionPlan) auf `minutes` kürzen. Rein, verändert die Eingabe nicht.
  * Optionen (Planvorschlag, ohne Optionen wie beim Start): `minSets` = Untergrenze in Schritt 5 (Vorgabe 1);
- * `later(item)` = Supersätze/Einzelübungen mit einem solchen Item kürzt Schritt 5 erst in einem zweiten Durchgang.
+ * `later(item)` = Supersätze/Einzelübungen mit einem solchen Item kürzt Schritt 5 erst in einem zweiten Durchgang;
+ * `tracking(item)` = Erfassungsart für Routinen ohne aufgelöste Items (Schätzung wie blockSeconds).
  * → { blocks (Kopie, Sätze/Sekunden/minutes angepasst), skip: { blockId: true },
  *     changes: [{ kind: 'skip'|'warm'|'cool'|'stretch'|'sets'|'zone2'|'prep', blockId, itemIds, label, from, to }],
  *     before (s), after (s), fits, warn (true bei 'prep') }
  */
-export function cutPlan(blocks, budgetMin, { minSets = 1, later = null } = {}) {
+export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking = null } = {}) {
+	const est = { tracking };
+	const blockSec = (b) => blockSeconds(b, est);
 	const out = JSON.parse(JSON.stringify(blocks)); // auch für Svelte-Proxys
 	const skip = {};
 	const changes = [];
 	const changed = new Set();
 	const target = Math.max(0, Number(budgetMin) || 0) * 60;
-	const before = planSeconds(out);
-	const total = () => planSeconds(out, skip);
+	const before = planSeconds(out, {}, est);
+	const total = () => planSeconds(out, skip, est);
 	const over = () => total() - target;
 	const fits = () => over() <= 0;
 	const backwards = (f) => [...out].reverse().filter((b) => !skip[b.id] && f(b));
@@ -46,7 +49,7 @@ export function cutPlan(blocks, budgetMin, { minSets = 1, later = null } = {}) {
 	for (const b of backwards((b) => b.optional && b.type !== 'check' && !isZone2(b))) {
 		if (fits()) break;
 		skip[b.id] = true;
-		changes.push({ kind: 'skip', blockId: b.id, itemIds: b.items.map((it) => it.id), label: b.name, from: minutes(blockSeconds(b)), to: 0 });
+		changes.push({ kind: 'skip', blockId: b.id, itemIds: b.items.map((it) => it.id), label: b.name, from: minutes(blockSec(b)), to: 0 });
 	}
 
 	// 2./3./6. Cardio in ganzen Minuten bis zur Untergrenze kürzen (bzw. Planwert, falls kürzer)
@@ -107,10 +110,10 @@ export function cutPlan(blocks, budgetMin, { minSets = 1, later = null } = {}) {
 		if (fits()) break;
 		skip[b.id] = true;
 		warn = true;
-		changes.push({ kind: 'prep', blockId: b.id, itemIds: b.items.map((it) => it.id), label: b.name, from: minutes(blockSeconds(b)), to: 0 });
+		changes.push({ kind: 'prep', blockId: b.id, itemIds: b.items.map((it) => it.id), label: b.name, from: minutes(blockSec(b)), to: 0 });
 	}
 
-	for (const b of out) if (changed.has(b.id)) b.minutes = estimateMinutes(b);
+	for (const b of out) if (changed.has(b.id)) b.minutes = estimateMinutes(b, est);
 	const after = total();
 	return { blocks: out, skip, changes, before, after, fits: after <= target, warn };
 }

@@ -7,6 +7,7 @@ Anonymisierte Fassungen ohne Personen- und Gesundheitsdaten. Verweise auf Arbeit
 | Konzept | Inhalt |
 |---|---|
 | [einfach-onboarding.md](einfach-onboarding.md) | Paket „Einfach & Onboarding“: warum die App durch Gleichrangigkeit überfordert, Vereinfachung von Start, Einstellungen, Auswertung, Nachtragen und Trainingsprofil sowie ein Onboarding mit Plan-Vorschlag, in Schnitten E1–E9. |
+| [einheit-fortschritt.md](einheit-fortschritt.md) | Einheit: segmentierter Fortschritt (x/y Sätze, nach Zeit gewichtet), Übergangs-Pausen „Geschafft … Gleich: …“, Pausen in Übersicht und Editor und eine realistische Zeitschätzung (Satzdauer, Wechsel, Aufwärmsätze) mit Wirkung auf Zeitbudget, Planvorschlag und Plan aktualisieren; vorgezogen vor E1/E2. |
 | [plan-aktualisieren.md](plan-aktualisieren.md) | Paket #29 „Plan aktualisieren“: Abgleich der Routinen mit den absolvierten Einheiten (`sessions.plan_trace`) und wenige einzeln wählbare Änderungsvorschläge (Signale S1–S24) mit „Warum?“ und Rückgängig. |
 | [ziele-steuerung.md](ziele-steuerung.md) | Wie die Ziele im Trainingsprofil den Planvorschlag steuern (Z1 Gewicht, Z2 Kraft, Z3 Gewichtung), mit Belegen und Gegenprüfung. |
 | [bmi-uebungen.md](bmi-uebungen.md) | Ob Körpergewicht bzw. BMI die Übungsauswahl steuern soll: Evidenzlage, Kategorien „Am Boden“ und „Stoßbelastung“ (B4) und automatisches Umsortieren ab BMI ≥ 30 mit Leitplanken (B5). |

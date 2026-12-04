@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSteps, firstOpenStep, stepTitle } from '../../src/lib/steps.js';
+import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC } from '../../src/lib/steps.js';
 
 const blocks = [
 	{ id: 'warm', name: 'Aufwärmen', minutes: 10, items: [{ id: 'w', type: 'timer', name: 'Rad' }] },
@@ -42,4 +42,38 @@ test('Dehnblock und Checkliste: je Block ein Schritt mit Blocknamen', () => {
 	assert.deepEqual(st.map((x) => [x.kind, x.blockType, x.optional, x.items.length, stepTitle(x)]), [
 		['check', 'check', false, 1, 'Mobilität'], ['check', 'stretch', true, 2, 'Dehnen'], ['check', 'stretch', false, 1, 'Dehnen 2']
 	]);
+});
+
+test('Übergang nach einem fertigen Schritt: Pause der Übung, im Block sonst 60 s, zum nächsten Block mindestens 90 s (G)', () => {
+	const st = buildSteps([
+		{ id: 'warm', name: 'Aufwärmen', items: [{ id: 'w', type: 'timer', name: 'Rad' }] },
+		{ id: 'kraft', name: 'Kraft', items: [
+			{ id: 'a1', type: 'sets', group: 'A', name: 'Beinpresse' }, { id: 'a2', type: 'sets', group: 'A', name: 'Latzug', rest: 90 },
+			{ id: 'd1', type: 'sets', group: '', name: 'Hyperextension' }, { id: 'd2', type: 'sets', group: '', name: 'Plank', rest: 120 }
+		] },
+		{ id: 'cardio', name: 'Zone 2', items: [{ id: 'c', type: 'timer', name: 'Rad' }] }
+	]);
+	assert.equal(TRANSITION_SEC, 60);
+	assert.equal(BLOCK_CHANGE_SEC, 90);
+	assert.equal(transitionSeconds(st[0], st[1]), 90, 'Cardio → Kraft: Blockwechsel');
+	assert.equal(transitionSeconds(st[1], st[2]), 90, 'Supersatz mit Pause 90 → Pause der Übung');
+	assert.equal(transitionSeconds(st[2], st[3]), 60, 'ohne Pause im selben Block: 60 s');
+	assert.equal(transitionSeconds(st[3], st[4]), 120, 'zum nächsten Block: längere Pause der Übung gilt');
+});
+
+test('Nächster offener Schritt: erst danach, sonst davor, alles erledigt -1', () => {
+	const st = buildSteps(blocks);
+	const done = new Set(['w', 'a1', 'a2']);
+	const isDone = (it) => done.has(it.id);
+	assert.equal(nextOpenStep(st, 2, isDone), 3);
+	assert.equal(nextOpenStep(st, 0, isDone), 1);
+	for (const id of ['b1', 'd1', 'd2', 'c']) done.add(id);
+	assert.equal(nextOpenStep(st, 6, isDone), 1, 'davor noch offen: Checkliste');
+	assert.equal(nextOpenStep(st, 1, isDone), -1, 'nur der eigene Schritt offen');
+	done.add('p1'); done.add('p2');
+	assert.equal(nextOpenStep(st, 1, isDone), -1);
+});
+
+test('Pausen-Text: Sekunden bis 2 min, danach Minuten', () => {
+	assert.deepEqual([0, 45, 90, 119, 120, 150, 180, -5, 'x'].map(pauseLabel), ['0 s', '45 s', '90 s', '119 s', '2 min', '2:30 min', '3 min', '0 s', '0 s']);
 });

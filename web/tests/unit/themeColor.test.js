@@ -222,3 +222,12 @@ test('Kein light-dark() und kein prefers-color-scheme in Komponenten', () => {
 	const bad = SVELTE.filter((f) => /light-dark\(|prefers-color-scheme/.test(readFileSync(f, 'utf8'))).map(rel);
 	assert.deepEqual(bad, []);
 });
+
+// Fortschrittsbalken der Einheit: offene Segmente (Spur --soft = --muted) sind auf --background kaum zu sehen
+// (≈ 1,06 : 1), deshalb trägt jedes Segment einen Rahmen in --control-border (≥ 3 : 1 gegen den Grund).
+test('Fortschrittsbalken der Einheit: Segmente mit Rahmen in --control-border (≥ 3 : 1 gegen --background)', () => {
+	const seg = rules(styleOf(read('src/routes/einheit/+page.svelte'))).find((r) => r.sel === '.prog .seg');
+	assert.ok(seg, '.prog .seg fehlt');
+	assert.match(seg.body, /box-shadow: inset 0 0 0 1px var\(--control-border\)/);
+	for (const tok of Object.values(MODES)) assert.ok(contrast(tok['--control-border'], tok['--background']) >= 3);
+});
