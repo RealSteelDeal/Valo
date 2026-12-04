@@ -158,13 +158,16 @@ test('Sätze je Muskelgruppe: Arbeitssätze dieser Woche, Haupt- und Nebenmuskel
 	await expect(sec).toContainText('Ø 4 Wo.');
 	const beine = sec.getByRole('button', { name: /Beine & Gesäß/ });
 	await expect(beine).toHaveAttribute('aria-expanded', 'false');
-	await expect(beine.locator('.vt-num')).toHaveText(['2', '–']);
-	await expect(sec.getByRole('button', { name: /Brust/ }).locator('.vt-num')).toHaveText(['2', '–']);
+	// Spalten Soll · diese Woche · Ø; Soll aus dem Standardplan (Mo/Fr Kraft, Phase a: 2 Sätze, Mi Bonus)
+	await expect(sec.locator('.vt-head')).toContainText('Soll');
+	await expect(beine.locator('.vt-num')).toHaveText(['8', '2', '–']); // je Tag bp 2 + hy 2
+	await expect(sec.getByRole('button', { name: /Brust/ }).locator('.vt-num')).toHaveText(['4', '2', '–']);
 	await expect(sec.getByText('Oberschenkel vorne')).toHaveCount(0);
 	await beine.click();
 	await expect(beine).toHaveAttribute('aria-expanded', 'true');
-	await expect(sec.locator('.vt-sub').filter({ hasText: 'Oberschenkel vorne' }).locator('.vt-num').first()).toHaveText('2');
-	await expect(sec.locator('.vt-sub').filter({ hasText: 'Gesäß' }).locator('.vt-num').first()).toHaveText('1');
+	await expect(sec.locator('.vt-sub').filter({ hasText: 'Oberschenkel vorne' }).locator('.vt-num').nth(1)).toHaveText('2');
+	await expect(sec.locator('.vt-sub').filter({ hasText: 'Gesäß' }).locator('.vt-num').nth(1)).toHaveText('1');
+	await expect(sec.locator('.focusnote')).toHaveCount(0);
 	await sec.getByText('Wie wird gezählt?').click();
 	await expect(sec).toContainText('Aufwärm- und Drop-Sätze zählen nicht');
 });

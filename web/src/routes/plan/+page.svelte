@@ -6,13 +6,18 @@
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
-	import { routineDays, abPlan, dayShort, AB_WEEKDAYS } from '$lib/schedule';
+	import { routineDays, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { goalLog, goalFromPlan, goalSince } from '$lib/goal';
 	import { routineStats, starterOptions, starterRoutine, starterAB, AB_NAMES, createRoutine, createRoutines, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { move } from '$lib/reorder';
 	import { savePlan, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
+	import { planCheck, hideKeysOf, dayName } from '$lib/plancheck';
+	import { coach } from '$lib/coach';
+	import { profileField } from '$lib/profile';
+	import { tipsState, hide, hiddenOf } from '$lib/tips';
+	import PlanCheck from '$lib/PlanCheck.svelte';
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekPlan from '$lib/WeekPlan.svelte';
@@ -39,6 +44,10 @@
 	let notify = $state(readNotify());
 	let gLog = $state(goalLog.get());
 	let online = $state(true);
+	// Spiegel der Kontofelder (userField.get liest localStorage und ist nicht reaktiv)
+	let coachV = $state(coach.get());
+	let tipsV = $state(tipsState.get());
+	let profileV = $state(profileField.get());
 	const toast = toaster();
 
 	const list = $derived(routines(catalog.templates));
@@ -54,6 +63,17 @@
 		return [`ca. ${st.minutes} min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
 	};
 	const offlineMsg = 'Kein Netz – nur online möglich';
+	const check = $derived(planCheck({ plan, list, exercises: catalog.exercises, coach: coachV, profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), hidden: hiddenOf(tipsV), now: new Date() }));
+
+	// „Zum Soll zählen“: Ausdauer-Tage aus dem Hinweis zählen zum Soll – über changePlan mit Rückgängig
+	function checkAction(it) {
+		if (it.action?.kind !== 'count_endurance') return;
+		const days = it.action.days;
+		const next = plan.map((e) => (days.includes(e.day) && routineFor(e, list)?.kind === 'ausdauer' ? { ...e, optional: false } : e));
+		const names = days.map(dayName);
+		changePlan($state.snapshot(next), `${names.join(', ')} ${names.length === 1 ? 'zählt' : 'zählen'} jetzt zum Soll`);
+	}
+	const checkHide = (it) => hide(hideKeysOf(it));
 
 	// ---------- Wochenplan ----------
 	let saving = Promise.resolve();
@@ -296,7 +316,13 @@
 		addEventListener('online', on);
 		addEventListener('offline', off);
 		const unGoal = goalLog.on((x) => (gLog = x));
+		const unCoach = coach.on((v) => (coachV = v));
+		const unTips = tipsState.on((v) => (tipsV = v));
+		const unProfile = profileField.on((v) => (profileV = v));
 		return () => {
+			unCoach();
+			unTips();
+			unProfile();
 			removeEventListener('online', on);
 			removeEventListener('offline', off);
 			unGoal();
@@ -325,6 +351,8 @@
 			{/if}
 		</p>
 	</section>
+
+	<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />
 
 	<section aria-labelledby="routines-h">
 		<h2 class="sec" id="routines-h"><Dumbbell aria-hidden="true" />Routinen</h2>

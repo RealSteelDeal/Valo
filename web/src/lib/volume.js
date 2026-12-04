@@ -219,7 +219,7 @@ export function avgVolume(entries, exercises, { now, weeks = 4 }) {
 
 /**
  * Tabellenzeilen je Gruppe (GROUPS-Reihenfolge) mit Unterzeilen je Muskel:
- * [{ key, label, soll, ist, avg, sollDays, istDays, muscles: [{ key, label, soll, ist, avg }] }].
+ * [{ key, label, soll, ist, avg, sollDays, istDays, muscles: [{ key, label, soll, ist, avg, sollDays }] }].
  * Werte null = keine Angabe (z. B. noch keine abgeschlossene Woche). Zeilen ohne Soll, Ist und Ø
  * fallen weg, außer MAJOR_GROUPS (zeigen 0); Muskelzeilen nur mit einem Wert.
  */
@@ -239,10 +239,25 @@ export function volumeRows({ soll = null, ist = null, avg = null } = {}) {
 		istDays: days(ist, g.key),
 		muscles: g.muscles
 			.filter((m) => COUNTED.includes(m))
-			.map((m) => ({ key: m, label: label[m], soll: get(soll, 'muscles', m), ist: get(ist, 'muscles', m), avg: get(avgOk, 'muscles', m) }))
+			.map((m) => ({ key: m, label: label[m], soll: get(soll, 'muscles', m), ist: get(ist, 'muscles', m), avg: get(avgOk, 'muscles', m), sollDays: soll ? soll.muscles?.[m]?.days || 0 : null }))
 			.filter(some)
 	})).filter((r) => MAJOR_GROUPS.includes(r.key) || some(r));
 }
 
 /** „4,5“ bzw. „4“ (eine Nachkommastelle, Dezimalkomma). */
 export const fmtSets = (n) => String(Math.round((Number(n) || 0) * 10) / 10).replace('.', ',');
+
+// Reihenfolge der Kurzzeile „Sätze je Woche“ (Plan-Check, Routineneditor)
+export const LINE_ORDER = ['brust', 'ruecken', 'beine', 'rumpf', 'arme', 'schultern'];
+
+/** Kurzzeile „Brust 6 · Rücken 15 · …“ aus groups ({ key: n } oder { key: { sets } }), alle sechs Gruppen. */
+export function volumeLine(groups = {}) {
+	const n = (v) => (typeof v === 'number' ? v : v?.sets || 0);
+	return LINE_ORDER.map((k) => `${GROUPS.find((g) => g.key === k).label} ${fmtSets(n(groups[k]))}`).join(' · ');
+}
+
+/** routineVolume in der Form von planVolume (für volumeRows): { muscles: { k: { sets } }, groups: { k: { sets } } }. */
+export const asWeek = (v) => ({
+	muscles: Object.fromEntries(Object.entries(v?.muscles || {}).map(([k, n]) => [k, { sets: n }])),
+	groups: Object.fromEntries(Object.entries(v?.groups || {}).map(([k, n]) => [k, { sets: n }]))
+});

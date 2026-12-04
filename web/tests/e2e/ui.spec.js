@@ -317,6 +317,38 @@ for (const width of [390, 360]) {
 	});
 }
 
+for (const width of [390, 360]) {
+	test(`Plan-Check mit „Alle Hinweise“ und Editor-Sheet „Sätze je Gruppe“ bei ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const preset = presetRoutines({ phase: 'b' });
+		preset.user.coach = { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'] }] };
+		await mockApi(page, { preset });
+		await login(page);
+		await page.goto('/plan');
+		const card = page.locator('section.pc');
+		await expect(card.getByRole('button', { name: 'Alle Hinweise (4)' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'section.pc button, section.pc a')).toEqual([]);
+		await card.getByRole('button', { name: 'Alle Hinweise (4)' }).click();
+		const all = page.getByRole('dialog', { name: 'Alle Hinweise' });
+		await expect(all).toContainText('Mit dem Behandlungsteam klären');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect((await all.boundingBox()).width).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+		await all.getByRole('button', { name: /^Warum: Mit dem Behandlungsteam/ }).click();
+		await expect(page.getByRole('dialog', { name: /^Mit dem Behandlungsteam klären/ })).toContainText('Villarreal-Espinosa 2024');
+		await page.keyboard.press('Escape');
+		await page.waitForFunction(() => !document.querySelector('[role=dialog]'));
+
+		await page.goto('/plan/routine?id=own_gk');
+		await page.locator('button.volbtn').click();
+		const vol = page.getByRole('dialog', { name: /^Sätze je Gruppe – / });
+		await expect(vol).toContainText('Mit dem Behandlungsteam klären');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+	});
+}
+
 test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }) => {
 	await startKraft(page);
 	await goToStep(page, 'Beinpresse');

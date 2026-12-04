@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	primaryOf, musclesOf, creditByMuscle, creditByGroup, routineVolume, planVolume, entriesVolume, avgVolume, volumeRows, fmtSets, COUNTED, GROUPS
+	primaryOf, musclesOf, creditByMuscle, creditByGroup, routineVolume, planVolume, entriesVolume, avgVolume, volumeRows, fmtSets, COUNTED, GROUPS, volumeLine, asWeek
 } from '../../src/lib/volume.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 
@@ -179,4 +179,14 @@ test('fmtSets: eine Nachkommastelle mit Komma', () => {
 	assert.equal(fmtSets(4), '4');
 	assert.equal(fmtSets(1 / 3), '0,3');
 	assert.equal(fmtSets(0), '0');
+});
+
+test('volumeLine und asWeek: Kurzzeile für Plan-Check und Editor', () => {
+	const v = routineVolume(kraft, exercises, opts);
+	assert.equal(volumeLine(v.groups), 'Brust 3 · Rücken 7,5 · Beine & Gesäß 6 · Rumpf 1,5 · Arme 10,5 · Schultern 1,5');
+	assert.equal(volumeLine(planVolume(PLAN, own, exercises, opts).groups), 'Brust 6 · Rücken 15 · Beine & Gesäß 12 · Rumpf 3 · Arme 21 · Schultern 3');
+	assert.equal(volumeLine({}), 'Brust 0 · Rücken 0 · Beine & Gesäß 0 · Rumpf 0 · Arme 0 · Schultern 0');
+	const rows = volumeRows({ soll: asWeek(v) });
+	assert.equal(rows.find((r) => r.key === 'brust').soll, 3);
+	assert.equal(rows.find((r) => r.key === 'brust').muscles[0].sollDays, 0);
 });

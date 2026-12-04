@@ -2,7 +2,10 @@
 	import { onMount } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { loadCatalog, cachedCatalog } from '$lib/data';
+	import { loadCatalog, cachedCatalog, routines } from '$lib/data';
+	import { readNotify } from '$lib/notify';
+	import { cachedPhaseLog, phaseAt } from '$lib/phase';
+	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { loadStatsData, buildEntries, exerciseSeries, shoulderSeries, weekSummary, toCsv, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
@@ -14,7 +17,8 @@
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import VolumeTable from '$lib/VolumeTable.svelte';
-	import { entriesVolume, avgVolume, volumeRows } from '$lib/volume';
+	import { entriesVolume, avgVolume, volumeRows, planVolume, fmtSets, GROUPS, FOCUS_UNITS } from '$lib/volume';
+	import { muscleLabel } from '$lib/muscles';
 
 	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['export', 'Export']];
 	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
@@ -32,6 +36,8 @@
 	let catalog = $state(cachedCatalog());
 	let outbox = $state(readOutbox());
 	let gLog = $state(goalLog.get());
+	let coachV = $state(coach.get());
+	let notifyV = $state(readNotify());
 
 	const entries = $derived(data ? buildEntries(data, outbox, catalog) : []);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates) }));
@@ -65,7 +71,15 @@
 		to.setDate(to.getDate() + 7);
 		const avg = avgVolume(entries, catalog.exercises, { now: today });
 		const ist = entriesVolume(entries, catalog.exercises, { from, to });
-		return { rows: volumeRows({ ist, avg }), labels: { name: 'Gruppe', ist: 'diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` } };
+		const soll = planVolume(notifyV.plan, routines(catalog.templates), catalog.exercises, { phaseKey: phaseAt(cachedPhaseLog(), today) });
+		// Neutraler Hinweis nur nach 4 vollen Wochen: Schwerpunkt im Mittel unter etwa 10 Sätzen (ACSM 2026)
+		const low = avg.weeks === 4 ? (coachV.focus || []).filter((g) => (avg.focus[g]?.sets ?? 0) < 10) : [];
+		const focusNotes = low.map((g) => {
+			const label = GROUPS.find((x) => x.key === g)?.label || g;
+			const unit = (FOCUS_UNITS[g] || []).length > 1 ? `${muscleLabel(avg.focus[g]?.unit?.[0])} ` : '';
+			return `Schwerpunkt ${label}: ${unit}im Schnitt ${fmtSets(avg.focus[g]?.sets || 0)} Sätze pro Woche in den letzten 4 abgeschlossenen Wochen. Für Muskelaufbau helfen etwa 10 [ACSM 2026].`;
+		});
+		return { rows: volumeRows({ soll, ist, avg }), labels: { name: 'Gruppe', soll: 'Soll', ist: 'diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` }, focusNotes };
 	});
 	const csvRows = $derived(entries.reduce((a, e) => a + e.sets.length + e.cardio.length, 0));
 
@@ -106,8 +120,9 @@
 		if (q.get('u')) exKey = q.get('u');
 		load();
 		const offGoal = goalLog.on((v) => (gLog = v));
+		const offCoach = coach.on((v) => (coachV = v));
 		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length) load(); });
-		return () => { offGoal(); offOutbox(); };
+		return () => { offGoal(); offCoach(); offOutbox(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -206,8 +221,9 @@
 				</section>
 
 				<section class="vol">
-					<h3>Sätze je Muskelgruppe <span class="sub">diese Woche</span></h3>
-					<VolumeTable rows={volume.rows} cols={['ist', 'avg']} labels={volume.labels} />
+					<h3>Sätze je Muskelgruppe <span class="sub">Soll aus deinem Wochenplan, Ist aus erfassten Arbeitssätzen</span></h3>
+					<VolumeTable rows={volume.rows} cols={['soll', 'ist', 'avg']} labels={volume.labels} />
+					{#each volume.focusNotes as n (n)}<p class="focusnote">{n}</p>{/each}
 					<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
 						<p class="mute small">
 							Gezählt werden erfasste Arbeitssätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das ist eine Setzung der App, keine Messung. Aufwärm- und Drop-Sätze zählen nicht.
@@ -364,6 +380,8 @@
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
 	section { margin-top: 20px; }
 	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
+	.vol h3 .sub { display: block; margin-top: 2px; }
+	.focusnote { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
 	h3 { font-size: 17px; margin: 0 0 10px; }
 	.now h2 { font-size: 24px; }
 	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }

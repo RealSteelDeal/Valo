@@ -5,6 +5,7 @@ import { claimDevice, clearAccountData } from '../../src/lib/account.js';
 import { pb } from '../../src/lib/pb.js';
 import { pendingUserFields } from '../../src/lib/userField.js';
 import { coach, saveCoach, toCoachForm } from '../../src/lib/coach.js';
+import { tipsState, hide } from '../../src/lib/tips.js';
 
 const fill = () => {
 	for (const k of ['tl-outbox', 'tl-body_log', 'tl-profile', 'tl-live', 'tl-stats', 'tl-catalog', 'tl-push-device', 'tl-hr-device', 'tl-health', 'tl-local-notify']) localStorage.setItem(k, '1');
@@ -88,5 +89,16 @@ test('Offline geändertes Trainingsprofil zählt als noch nicht hochgeladen', as
 	assert.equal(coach.pending(), true);
 	assert.equal(pendingUserFields(), 1);
 	assert.equal(coach.get().experience, 'lt6m');
+	pb.authStore.clear();
+});
+
+test('Offline ausgeblendeter Plan-Check-Hinweis (users.tips) zählt als noch nicht hochgeladen', async () => {
+	pb.authStore.save('token', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	pb.collection = () => ({ getOne: async () => { throw new Error('offline'); }, update: async () => { throw new Error('offline'); } });
+	assert.equal(pendingUserFields(), 0);
+	hide(['push_pull']);
+	await tipsState.sync();
+	assert.equal(tipsState.pending(), true);
+	assert.equal(pendingUserFields(), 1);
 	pb.authStore.clear();
 });

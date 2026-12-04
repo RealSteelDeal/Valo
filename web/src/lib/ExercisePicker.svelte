@@ -9,6 +9,9 @@
 	import { pickerSections, KIND_FILTERS, trackingLabel, trackingOf, isOwn } from './exercises.js';
 	import { MUSCLE_GROUPS, muscleSummary } from './muscles.js';
 	import { holder } from './gesture.js';
+	import { coach, exerciseFlags, areaLabel, stressLabel } from './coach.js';
+	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
+	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 	import Info from '@lucide/svelte/icons/info';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -64,6 +67,15 @@
 	const keep = holder();
 	const view = $derived(keep(open ? { mode, swap, back } : null));
 	const sections = $derived(pickerSections(exercises, { query, kind, group, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude }));
+	// Hinweise aus dem Trainingsprofil je Übung (ohne Sperre, ohne Umsortieren); Spiegel, weil coach.get nicht reaktiv ist
+	let coachV = $state(coach.get());
+	$effect(() => coach.on((v) => (coachV = v)));
+	const flagsOf = (e) => {
+		const f = exerciseFlags(e, coachV);
+		if (f.avoid.length) return { avoid: true, text: `Meiden (${areaLabel(f.avoid[0].area) || 'Schulter'})` };
+		if (f.ask.length) return { avoid: false, text: `${stressLabel(f.ask[0].tag)} – mit Behandlungsteam klären` };
+		return null;
+	};
 	const meta = (e) => [muscleSummary(e.muscles), e.kind === 'cardio' ? 'Cardio' : trackingLabel(trackingOf(e))].filter(Boolean).join(' · ');
 
 	function choose(e) {
@@ -132,6 +144,7 @@
 					<ul>
 						{#each sec.items as e (e.key)}
 							{@const n = selected.indexOf(e.key)}
+							{@const fl = flagsOf(e)}
 							<li class="prow">
 								<button class="pick" class:sel={n >= 0} aria-pressed={multi ? n >= 0 : undefined} onclick={() => choose(e)}>
 									{#if multi}<span class="mark" aria-hidden="true">{#if n >= 0}<CircleCheck /><b class="ord">{n + 1}</b>{/if}</span>{/if}
@@ -139,6 +152,7 @@
 										<b>{e.name}</b>
 										<small>{meta(e)}{#if isOwn(e, uid)}<span class="own">Eigene</span>{/if}</small>
 										{#if lastText}<small class="lastline">Letztes Mal: {lastText(e.key)}</small>{/if}
+										{#if fl}<small class="flag" class:avoid={fl.avoid} title={fl.text}>{#if fl.avoid}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{fl.text}</span></small>{/if}
 									</span>
 								</button>
 								<button class="info" aria-label="Details zu {e.name}" onclick={() => (detail = e)}><Info /></button>
@@ -196,6 +210,10 @@
 	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 	.txt small { font-size: 13px; color: var(--mute); font-weight: 400; }
 	.lastline { color: var(--sup) !important; }
+	.flag { display: flex; align-items: center; gap: 4px; min-width: 0; }
+	.flag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.flag :global(svg) { width: 14px; height: 14px; flex: none; }
+	.flag.avoid :global(svg) { color: var(--destructive); }
 	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; }
 	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }
