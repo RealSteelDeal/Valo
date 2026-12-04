@@ -85,16 +85,26 @@ Jeder Push auf `main` testet, baut das Image, prüft es im Container und rollt e
 
 Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), lokalen Mitteilungen direkt am iPhone (ohne Server) und Apple Health (Workouts eintragen, Gewicht vorschlagen). Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Jeder Pull Request mit Änderungen unter `web/` baut für den Simulator; auf `main` (oder per „Run workflow“) wird archiviert, signiert und zu TestFlight hochgeladen, sobald die Secrets da sind.
 
+**Voraussetzungen** (Stand 4. 12. 2026, Quellen: developer.apple.com/programs/enroll, /support/compare-memberships, /help/app-store-connect/get-started/app-store-connect-api, /help/account/manage-your-team/roles):
+
+- **Apple Developer Program** (kostenpflichtig, 99 USD im Jahr in Landeswährung). Ohne Mitgliedschaft gibt es weder TestFlight noch App-Store-Connect-API-Schlüssel; die CI baut dann nur für den Simulator und meldet „App-Store-Connect-Secrets fehlen“.
+- **Zugang zur App Store Connect API:** einmalig unter Benutzer und Zugriff → Integrationen „Request Access“ stellen; Apple prüft das im Einzelfall, erst danach lassen sich Team-Schlüssel anlegen.
+- **Ohne Mitgliedschaft nur mit Mac:** Xcode mit kostenlosem „Personal Team“ installiert die App per Kabel direkt aufs eigene iPhone (Entwicklermodus am iPhone einschalten). Das Profil läuft nach 7 Tagen ab, danach neu installieren; Bluetooth-Hintergrundmodus und HealthKit gehen auch so. Eignet sich zum ersten Test des Pulsgurts, nicht auf Dauer.
+
 Einmalig einrichten:
 
 1. **Bundle-ID registrieren:** developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → „+“ → App IDs → App → Explicit `at.schuetters.trainingslog`, Beschreibung „Trainingslog“.
 2. **App anlegen:** appstoreconnect.apple.com → Apps → „+“ → Neue App: iOS, Name „Trainingslog“ (falls vergeben z. B. „Trainingslog LS“), Sprache Deutsch, Bundle-ID von oben, SKU beliebig (`trainingslog`).
-3. **API-Schlüssel:** App Store Connect → Benutzer und Zugriff → Integrationen → App Store Connect API → Team-Schlüssel → „+“, Zugriff **Admin** (nötig, damit die CI das Verteilungszertifikat selbst anlegen darf). Die `.p8`-Datei lässt sich nur einmal laden; Schlüssel-ID und Aussteller-ID notieren.
+3. **API-Schlüssel:** App Store Connect → Benutzer und Zugriff → Integrationen → App Store Connect API → Team-Schlüssel → „+“, Zugriff **Admin** empfohlen (damit die CI Zertifikat und Profil selbst anlegen darf; laut Apple-Rollenübersicht nicht zwingend, mit einer kleineren Rolle ist das Signieren in der CI aber ungeprüft). Die `.p8`-Datei lässt sich nur einmal laden; Schlüssel-ID und Aussteller-ID notieren.
 4. **Team-ID:** developer.apple.com → Account → Membership details.
 5. **GitHub-Secrets** (Repo → Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (kompletter Inhalt der `.p8`-Datei inkl. BEGIN/END-Zeilen), `APPLE_TEAM_ID`.
 6. **Bauen:** Actions → „iPhone-App“ → Run workflow. Nach 10–30 min Verarbeitung erscheint der Build in App Store Connect → TestFlight; dort unter „Interne Tests“ eine Gruppe mit dir selbst anlegen und am iPhone über die TestFlight-App installieren.
 
 Apple Health: Die App braucht dafür die HealthKit-Fähigkeit an der Bundle-ID. Die automatische Signatur in der CI sollte sie selbst eintragen (nicht geprüft); scheitert der Upload deswegen, unter developer.apple.com → Identifiers → `at.schuetters.trainingslog` HealthKit anhaken und den Workflow neu starten.
+
+Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -version`, keine feste Version, damit ein Update des Runner-Images den Bau nicht bricht) und prüft die reine Swift-Logik des Pulsgurts mit einem kleinen Prüfprogramm (`web/ios/checks/main.swift`, über `swiftc`, ohne Xcode-Test-Target).
+
+**Pulsgurt am iPhone prüfen** (nur am Gerät möglich): Gurt in den Einstellungen koppeln, Einheit starten, auf die Puls-Anzeige oben tippen (Sheet „Pulsgurt“ mit Status). Gurt abnehmen → „Verbunden, aber keine Werte“ bzw. „Nicht gefunden“ mit „Erneut suchen“; Bluetooth aus und an. Beendet iOS die App während einer Einheit im Hintergrund selbst (Speicherbedarf, z. B. nach mehreren großen Apps), startet es sie für den Gurt neu und die Pulsreihe läuft ohne Lücke weiter (Wiederherstellung über die Restore-ID). Beenden über den App-Umschalter zählt nicht dazu – Apple beschreibt die Wiederherstellung nur für das Beenden durch das System –: Dann fehlt die Zeit bis zum nächsten Öffnen, danach zeichnet die App weiter auf. Polar Beat/Flow während der Einheit schließen.
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; jeder Merge auf `main` mit Änderungen unter `web/` liefert einen neuen.
 

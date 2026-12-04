@@ -1,7 +1,8 @@
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { claimDevice, clearAccountData } from '../../src/lib/account.js';
+import { claimDevice, clearAccountData, leaveOldAccount } from '../../src/lib/account.js';
+import { stopRecording } from '../../src/lib/hr.js';
 import { pb } from '../../src/lib/pb.js';
 import { pendingUserFields } from '../../src/lib/userField.js';
 import { coach, saveCoach, toCoachForm } from '../../src/lib/coach.js';
@@ -119,4 +120,31 @@ test('Gewichtsschritte (users.load_steps) sind Kontodaten; offline geändert zä
 	assert.equal(pendingUserFields(), 1);
 	assert.deepEqual(loadSteps.get(), { bi: 1.25 });
 	pb.authStore.clear();
+});
+
+test('Kontowechsel ohne Abmelden: erst Puls-Aufzeichnung des alten Kontos beenden, dann Gerät abmelden', async () => {
+	const calls = [];
+	globalThis.__tlHeartRate = {
+		stopRecording: async () => { calls.push('stopRecording'); return { t: [1], bpm: [90] }; },
+		disconnect: async () => calls.push('disconnect')
+	};
+	try {
+		localStorage.setItem('tl-owner', 'u1');
+		localStorage.setItem('tl-live', '{"hr":{"on":true}}');
+		assert.equal(claimDevice('u2'), true);
+		assert.equal(localStorage.getItem('tl-live'), null);
+		await leaveOldAccount({ stopHr: stopRecording, release: async () => calls.push('release') });
+		assert.deepEqual(calls, ['stopRecording', 'disconnect', 'release']);
+	} finally {
+		delete globalThis.__tlHeartRate;
+	}
+});
+
+test('Kontowechsel: ein Fehler beim Beenden der Aufzeichnung hält das Abmelden des Geräts nicht auf', async () => {
+	const calls = [];
+	await leaveOldAccount({
+		stopHr: () => { calls.push('stop'); throw new Error('Plugin weg'); },
+		release: async () => { calls.push('release'); throw new Error('offline'); }
+	});
+	assert.deepEqual(calls, ['stop', 'release']);
 });

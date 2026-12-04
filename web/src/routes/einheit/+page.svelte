@@ -38,6 +38,7 @@
 	import TipLine from '$lib/TipLine.svelte';
 	import { pickTips, readTipContext } from '$lib/tips';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import BeltStatus from '$lib/BeltStatus.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -45,6 +46,7 @@
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Check from '@lucide/svelte/icons/check';
 	import Heart from '@lucide/svelte/icons/heart';
+	import HeartOff from '@lucide/svelte/icons/heart-off';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -110,6 +112,8 @@
 	}
 	const zones = hrm.hrZones(profileValues(readProfile()), hrm.seenMax());
 	let hr = $state({ bpm: null, at: 0, state: '' });
+	let hrError = $state(''); // Aufzeichnung startete nicht (Fehler des nativen Moduls)
+	let beltOpen = $state(false);
 	let hrSum = $state(null);
 	const ZONE_LABEL = { below: 'unter Zone 2', z2: 'Zone 2', above: 'über Zone 2' };
 
@@ -892,6 +896,12 @@
 		}
 	}
 
+	// Aufzeichnung starten bzw. fortsetzen und verbinden; ein Fehler bleibt sichtbar (Puls-Sheet), statt still zu verschwinden.
+	async function startBelt(resume) {
+		hrError = '';
+		try { await hrm.startRecording(resume); } catch (e) { hrError = e?.message || 'Unbekannter Fehler'; }
+	}
+
 	onMount(() => {
 		if (!live.s || !plan) { if (!summary) goto('/'); return; }
 		pickLineTip();
@@ -903,11 +913,15 @@
 		if (hrm.hrSupported() && hrm.savedDevice()) {
 			const resume = !!s.hr;
 			if (!resume) { s.hr = { on: true }; persist(); }
-			hrm.startRecording(resume).catch(() => {});
+			startBelt(resume);
 			hrm.listen({
 				onHr: (e) => { hr.bpm = e.bpm; hr.at = Date.now(); },
 				onStatus: (e) => { hr.state = e.state; }
-			}).then((un) => (unHr = un));
+			}).then((un) => {
+				unHr = un;
+				// Schon verbunden (z. B. nach dem Neuladen) meldet das Modul keinen Wechsel mehr: Stand einmal abfragen.
+				hrm.status().then((st) => { if (!hr.state && st?.state) hr.state = st.state; }).catch(() => {});
+			});
 			if (s.ended) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		}
 		// Ton nur im Vordergrund; im Hintergrund meldet sich die Mitteilung. Vorwarnung höchstens einmal je Ende.
@@ -952,7 +966,7 @@
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter"><ChevronLeft /></a>
 		<div class="ttl">
 			<b>{plan.name}</b>
-			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}</span>{#if s.hr}<span class="hrv" data-z={liveZone} role="status" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : 'Pulsgurt nicht verbunden'}><Heart aria-hidden="true" />{liveBpm ?? '–'}</span>{/if}</span>
+			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}</span>{#if s.hr}<button class="hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={!!hrError} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''} – Pulsgurt` : `Kein Puls: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text} – Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{:else}<HeartOff class="hr-off" aria-hidden="true" />{/if}{liveBpm ?? '–'}</button>{/if}</span>
 		</div>
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
@@ -1389,6 +1403,12 @@
 		onclose={() => (swapFor = null)}
 	/>
 
+	<BottomSheet open={beltOpen} onclose={() => (beltOpen = false)} title="Pulsgurt" class="beltsheet">
+		{#if hrm.savedDevice()}<p class="mute">{hrm.savedDevice().name}</p>{/if}
+		<BeltStatus status={hr.state} bpm={liveBpm} zone={liveZone ? ZONE_LABEL[liveZone] : ''} error={hrError} onrestart={() => startBelt(true)} />
+		<button onclick={() => (beltOpen = false)}>Schließen</button>
+	</BottomSheet>
+
 	<BottomSheet open={!!menu} onclose={() => (menu = null)} title={menuView === 'end' ? 'Training beenden?' : menuView === 'discard' ? 'Einheit verwerfen?' : 'Training'} class="ctlsheet">
 			{#if menuView === 'end'}
 				<p>Die Zeit wird bei <b>{fmt(elapsed)}</b> angehalten. Danach kommen die Abschlussfragen.{#if done < items.length}{' '}Noch {items.length - done} {items.length - done === 1 ? 'Übung' : 'Übungen'} offen.{/if}</p>
@@ -1434,8 +1454,14 @@
 	.bar.compact .ttl .stepinfo { display: none; }
 	.bar.compact .clock { min-height: 44px; }
 	.bar.compact .clock .num { font-size: 22px; }
-	.hrv :global(svg) { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; fill: currentColor; }
-	.hrv { flex: none; font-weight: 700; color: var(--mute); white-space: nowrap; }
+	.hrv :global(svg) { width: 13px; height: 13px; margin-right: 2px; fill: currentColor; }
+	.hrv :global(.hr-off) { fill: none; }
+	/* Knopf mit 44 px Trefferfläche in der Unterzeile; die negativen Ränder halten die Zeilenhöhe. */
+	.hrv {
+		flex: none; font: inherit; font-weight: 700; color: var(--mute); white-space: nowrap; background: transparent; border: 0; border-radius: 10px;
+		min-height: 44px; min-width: 44px; margin-block: -14px; padding: 0 6px; gap: 0; display: inline-flex; align-items: center; justify-content: center;
+	}
+	.hrv.problem { color: var(--destructive-ink); }
 	.hrv[data-z='z2'] { color: var(--zone-in); }
 	:global(.setok) { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; }
 	.hrv[data-z='below'] { color: var(--zone-below); }

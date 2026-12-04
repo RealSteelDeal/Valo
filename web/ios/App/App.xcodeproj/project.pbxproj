@@ -19,6 +19,9 @@
 		A1B2C3D40000000000000002 /* HeartRatePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000001 /* HeartRatePlugin.swift */; };
 		A1B2C3D40000000000000004 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000003 /* MainViewController.swift */; };
 		A1B2C3D40000000000000006 /* HealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000005 /* HealthPlugin.swift */; };
+		A1B2C3D40000000000000009 /* HeartRateRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* HeartRateRecorder.swift */; };
+		A1B2C3D4000000000000000B /* HeartRateParse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000A /* HeartRateParse.swift */; };
+		A1B2C3D4000000000000000D /* SystemPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000C /* SystemPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +40,9 @@
 		A1B2C3D40000000000000003 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000005 /* HealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000007 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		A1B2C3D40000000000000008 /* HeartRateRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRateRecorder.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000A /* HeartRateParse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRateParse.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000C /* SystemPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -78,6 +84,9 @@
 				A1B2C3D40000000000000007 /* App.entitlements */,
 				A1B2C3D40000000000000003 /* MainViewController.swift */,
 				A1B2C3D40000000000000001 /* HeartRatePlugin.swift */,
+				A1B2C3D40000000000000008 /* HeartRateRecorder.swift */,
+				A1B2C3D4000000000000000A /* HeartRateParse.swift */,
+				A1B2C3D4000000000000000C /* SystemPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -174,6 +183,9 @@
 				A1B2C3D40000000000000006 /* HealthPlugin.swift in Sources */,
 				A1B2C3D40000000000000004 /* MainViewController.swift in Sources */,
 				A1B2C3D40000000000000002 /* HeartRatePlugin.swift in Sources */,
+				A1B2C3D40000000000000009 /* HeartRateRecorder.swift in Sources */,
+				A1B2C3D4000000000000000B /* HeartRateParse.swift in Sources */,
+				A1B2C3D4000000000000000D /* SystemPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -17,7 +17,8 @@
 	import { dailyNeed } from '$lib/energy';
 	import { saveEntry } from '$lib/body';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
-	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording } from '$lib/hr';
+	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording, openSettings } from '$lib/hr';
+	import BeltStatus from '$lib/BeltStatus.svelte';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
 	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep } from '$lib/sound';
@@ -108,18 +109,21 @@
 	let found = $state(null);
 	let scanning = $state(false);
 	let hrMsg = $state('');
+	let hrDenied = $state(false); // Suche scheiterte, weil Bluetooth für die App nicht erlaubt ist
 	let measuring = $state(null);
 	let stopMeasure = null;
 
 	async function findBelt() {
 		scanning = true;
 		hrMsg = '';
+		hrDenied = false;
 		found = null;
 		try {
 			found = await scan(8);
 			if (!found.length) hrMsg = 'Kein Gurt gefunden. Gurt anlegen, Elektroden anfeuchten und noch einmal suchen.';
 		} catch (e) {
-			hrMsg = e?.message || 'Suche hat nicht geklappt.';
+			hrDenied = e?.code === 'unauthorized';
+			hrMsg = hrDenied ? 'Bluetooth ist für Trainingslog nicht erlaubt. In den iOS-Einstellungen erlauben, dann noch einmal suchen.' : e?.message || 'Suche hat nicht geklappt.';
 		}
 		scanning = false;
 	}
@@ -134,14 +138,25 @@
 		hrDev = null;
 		hrMsg = '';
 	}
-	// Ruhepuls: 2 min ruhig sitzen, niedrigstes 30-s-Mittel.
+	// Ruhepuls: 2 min ruhig sitzen, niedrigstes 30-s-Mittel. Solange der Gurt keine Werte liefert, steht sein Status da.
 	async function measureRest() {
 		const list = [];
 		const started = Date.now();
 		hrMsg = '';
-		measuring = { left: REST_SEC, bpm: null };
-		const un = await listen({ onHr: (e) => { list.push(e); if (measuring) measuring.bpm = e.bpm; } });
-		await connect(hrDev.id);
+		hrDenied = false;
+		measuring = { left: REST_SEC, bpm: null, state: '' };
+		const un = await listen({
+			onHr: (e) => { list.push(e); if (measuring) { measuring.bpm = e.bpm; measuring.state = 'connected'; } },
+			onStatus: (e) => { if (measuring) measuring.state = e.state; }
+		});
+		try {
+			await connect(hrDev.id);
+		} catch (e) {
+			un();
+			measuring = null;
+			hrMsg = `Verbinden hat nicht geklappt: ${e?.message || 'unbekannter Fehler'}`;
+			return;
+		}
 		const iv = setInterval(() => {
 			const left = REST_SEC - Math.floor((Date.now() - started) / 1000);
 			if (left > 0) measuring.left = left;
@@ -403,6 +418,7 @@
 					<h3>Pulsgurt</h3>
 					{#if measuring}
 						<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left} s · {measuring.bpm ?? '–'} /min</p>
+						{#if measuring.state !== 'connected'}<BeltStatus status={measuring.state} />{/if}
 						<button onclick={() => stopMeasure?.(false)}>Abbrechen</button>
 					{:else if hrDev}
 						<p class="on"><span class="dot" aria-hidden="true"></span>{hrDev.name}</p>
@@ -421,6 +437,7 @@
 						{/if}
 					{/if}
 					{#if hrMsg}<p class="msg" role="status">{hrMsg}</p>{/if}
+					{#if hrDenied}<button onclick={() => openSettings().catch(() => {})}>Einstellungen öffnen</button>{/if}
 				</div>
 			{/if}
 		</div>

@@ -5,7 +5,8 @@
 	import { onLocalTap } from '$lib/localNotify';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
-	import { claimDevice } from '$lib/account';
+	import { claimDevice, leaveOldAccount } from '$lib/account';
+	import { stopRecording } from '$lib/hr';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
 	import '$lib/profile';
 	import '$lib/body';
@@ -35,7 +36,10 @@
 	const showTabs = $derived(authed && showsTabs(page.url.pathname));
 
 	onMount(() => {
-		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) { releaseDevice().finally(() => location.reload()); return; }
+		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) {
+			leaveOldAccount({ stopHr: stopRecording, release: releaseDevice }).finally(() => location.reload());
+			return;
+		}
 		(async () => {
 			if (pb.authStore.isValid && navigator.onLine) {
 				try { await pb.collection('users').authRefresh(); } catch (e) { if (e?.status === 401) pb.authStore.clear(); }

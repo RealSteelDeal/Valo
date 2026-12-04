@@ -50,7 +50,11 @@ export async function scan(seconds = 8) {
 	return (devices || []).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function connect(id) { (await plugin())?.connect({ id }); }
+/** Mit dem Gurt verbinden; wartet auf das native Modul und gibt dessen Fehler weiter (z. B. kaputte Geräte-ID). */
+export async function connect(id) {
+	const p = await plugin();
+	if (p) await p.connect({ id });
+}
 export async function disconnect() { await (await plugin())?.disconnect(); }
 
 /** Listener für Live-Werte ({ bpm, t }) und Verbindungsstatus ({ state, name }); liefert Abmelde-Funktion. */
@@ -62,6 +66,40 @@ export async function listen({ onHr, onStatus }) {
 		onStatus && p.addListener('status', onStatus)
 	]);
 	return () => subs.forEach((s) => s?.remove());
+}
+
+/**
+ * Gurt-Status des nativen Moduls → Text und Aktion für Einheit und Ruhepuls-Messung.
+ * action: 'retry' = noch einmal suchen/verbinden (connect), 'settings' = iOS-Einstellungen öffnen, null = keine.
+ * tone: 'ok' verbunden, 'wait' läuft gerade, 'problem' braucht etwas von dir.
+ */
+export function beltStatus(state) {
+	// Noch kein Status gemeldet: gleich nach dem Start, das Modul verbindet gerade.
+	return Object.hasOwn(BELT, state) ? BELT[state] : state ? BELT.disconnected : BELT.connecting;
+}
+const BELT = {
+	connected: { text: 'Verbunden', action: null, tone: 'ok' },
+	searching: { text: 'Gurt wird gesucht …', action: null, tone: 'wait' },
+	connecting: { text: 'Verbinde …', action: null, tone: 'wait' },
+	notFound: { text: 'Nicht gefunden – Gurt anlegen (Hautkontakt), dann erneut suchen.', action: 'retry', tone: 'problem' },
+	noData: { text: 'Verbunden, aber keine Werte – Gurt befeuchten und anlegen, er sendet erst mit Hautkontakt.', action: 'retry', tone: 'problem' },
+	off: { text: 'Bluetooth ist aus – einschalten, danach verbindet die App von selbst.', action: null, tone: 'problem' },
+	unauthorized: { text: 'Bluetooth nicht erlaubt – in den iOS-Einstellungen für Trainingslog erlauben.', action: 'settings', tone: 'problem' },
+	unsupported: { text: 'Dieses Gerät hat kein Bluetooth.', action: null, tone: 'problem' },
+	disconnected: { text: 'Nicht verbunden.', action: 'retry', tone: 'problem' }
+};
+export const BELT_STATES = Object.keys(BELT);
+
+let system = null;
+/** Seite dieser App in den iOS-Einstellungen öffnen (natives Modul „System“, nur in der iPhone-App). */
+export async function openSettings() {
+	if (globalThis.__tlSystem) return globalThis.__tlSystem.openSettings();
+	if (!isNative()) return;
+	if (!system) {
+		const { registerPlugin } = await import('@capacitor/core');
+		system = registerPlugin('System');
+	}
+	await system.openSettings();
 }
 
 export async function status() {
