@@ -9,7 +9,12 @@ export default defineConfig({
 		serviceWorkers: 'block',
 		...devices['Pixel 7'],
 		// Lokal ohne heruntergeladenen Browser: PW_CHROMIUM_PATH=/usr/bin/google-chrome
-		launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}
+		// Ohne Hinting wie auf dem iPhone: Headless-Chromium hintet sonst voll und rundet Glyphenbreiten auf ganze Pixel
+		// (kleine Beschriftungen bis ~10 % breiter); die Layout-Tests (typografie.spec.js) messen Textbreiten.
+		launchOptions: {
+			args: ['--font-render-hinting=none'],
+			...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {})
+		}
 	},
 	webServer: {
 		command: 'npx vite preview --port 4173 --strictPort --host 127.0.0.1',
