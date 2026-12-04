@@ -83,8 +83,9 @@ test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen steh
 	await mockApi(page, { preset: preset([{ day, time: '07:30', kind: 'kraft', routine: 'own_b', optional: false }]) });
 	await login(page);
 	const today = page.locator('.today-card');
-	await expect(today).toContainText('Heute: Kraft B · 07:30');
-	await expect(page.locator('.tpl').filter({ hasText: 'Heute geplant' })).toHaveCount(1);
+	await expect(today.locator('.tl-eyebrow')).toHaveText('Heute · 07:30'); // Uhrzeit als Überzeile, Titel nur der Name
+	await expect(today.getByRole('heading', { level: 3 })).toHaveText('Kraft B');
+	await expect(page.locator('.today-card')).toHaveCount(1);
 	await expect(page.getByRole('heading', { name: 'Weitere Routinen' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Kraft B starten' })).toHaveCount(1);
 	await expect(page.locator('.tpls li')).toHaveCount(2);

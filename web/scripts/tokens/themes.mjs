@@ -60,7 +60,10 @@ export const FORM = {
 		'--heading-stretch': '125%',
 		'--title-stretch': '112.5%',
 		'--page-title-size': 'clamp(28px, 8cqi, 36px)',
-		'--page-title-sub-size': 'clamp(22px, 7.2cqi, 27px)',
+		// Unterseite fest 27 px (≥ 1,25 × Abschnitt, auch bei 360 px), dafür schmaler (100 %), damit „Trainingsprofil“
+		// neben dem Zurück-Knopf bei 360 px in eine Zeile passt (Konzept 6.2, Tabelle Schriftstufen)
+		'--page-title-sub-size': '27px',
+		'--page-title-sub-stretch': '100%',
 		'--section-title-size': '21px',
 		'--card-title-size': '18px',
 		'--card-title-font': 'var(--font-heading)',

@@ -293,7 +293,7 @@
 		{#snippet weekCard()}
 			{#if result.week.length}
 				<section class="card rc" aria-label="Woche">
-					<h2 class="rch tl-card-title"><CalendarDays aria-hidden="true" />Woche<small>{' · '}{routineCount(result.week.length)}</small></h2>
+					<h2 class="rch tl-card-title"><CalendarDays aria-hidden="true" />Woche<small><span class="sr-only">{' · '}</span>{routineCount(result.week.length)}</small></h2>
 					<ChangeList rows={weekRows} {picks} onpick={pick} onwhy={openWhy} />
 				</section>
 			{/if}
@@ -301,7 +301,7 @@
 		{#if fromSoll}{@render weekCard()}{/if}
 		{#each withChanges as r (r.id)}
 			<section class="card rc" aria-label={r.name}>
-				<h2 class="rch tl-card-title">{r.name}<small>{' · '}{routineCount(r.changes.length)}</small></h2>
+				<h2 class="rch tl-card-title">{r.name}<small><span class="sr-only">{' · '}</span>{routineCount(r.changes.length)}</small></h2>
 				<ChangeList rows={r.changes} {picks} onpick={pick} onwhy={openWhy} {editorHref} />
 				{#if r.planned && r.data.traced < r.data.needed}
 					<p class="note">Für Dauer, Tausch und Weglassen noch {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'Einheit' : 'Einheiten'} seit der letzten Änderung nötig.</p>
@@ -357,8 +357,10 @@
 	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
 	.offlbar :global(svg) { width: 16px; height: 16px; flex: none; }
 	.rc, .res, .emptyc { margin-top: 14px; }
-	.rch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; overflow-wrap: anywhere; }
-	.rch small { font: 400 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
+	/* Anzahl als eigene Zeile unter dem Titel: beim Umbruch stünde sonst „· 2 Vorschläge“ am Zeilenanfang. Der Trennpunkt
+	   bleibt nur für Screenreader („Ganzkörper · Krafttag · 2 Vorschläge“). */
+	.rch { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; margin: 0 0 4px; overflow-wrap: break-word; }
+	.rch small { flex-basis: 100%; font: 400 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
 	.rch :global(svg) { width: 18px; height: 18px; color: var(--icon); }
 	.note { margin: 10px 2px 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.rc .note { margin: 6px 0 0; }
