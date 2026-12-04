@@ -24,9 +24,11 @@ export function persist() {
 /**
  * routine: Vorlage aus dem Katalog; `phaseKey` nur für Vorlagen im Format 1 (Phasen).
  * budget (Minuten): Plan-Kopie mit cutPlan kürzen; Weggelassenes landet in s.skip (umkehrbar mit „Doch machen“).
+ * plan.rv = Stand der Routine (templates.updated) beim Start, für sessions.plan_trace (plantrace.js).
  */
 export function startSession(routine, catalog, phaseKey = 'a', { budget = null } = {}) {
 	const plan = sessionPlan(routine, catalog.exercises, phaseKey);
+	if (routine.updated) plan.rv = routine.updated;
 	let skip = {};
 	if (budget > 0) {
 		const cut = cutPlan(plan.blocks, budget);

@@ -58,6 +58,17 @@ test('Apple Health: Workout ohne Trainingsprofil oder Tipps, health.js liest coa
 	assert.ok(!/coach|tips/.test(src));
 });
 
+test('Apple Health: Workout ohne plan_trace (Tausch, Weglassen, Zeitbudget bleiben App-intern)', async () => {
+	fake();
+	await enableHealth();
+	const trace = { v: 1, rv: '2026-11-30 10:00:00.000Z', budget: { minutes: 45, from: 61, to: 45 }, skip: ['prep'], swaps: [{ item: 'kraft-bp-0', from: 'bp', to: 'gs' }] };
+	await writeSession({ ...entry, client_id: 'c10', session: { ...entry.session, plan_trace: trace } }, profile);
+	const sent = JSON.stringify(calls.at(-1));
+	for (const k of ['plan_trace', 'swaps', 'skip', 'budget', 'kraft-bp-0', '2026-11-30 10:00']) assert.ok(!sent.includes(k), k);
+	const { readFileSync } = await import('node:fs');
+	assert.ok(!/plan_trace|plantrace/.test(readFileSync(new URL('../../src/lib/health.js', import.meta.url), 'utf8')));
+});
+
 test('Verbinden scheitert ohne Schreibrecht oder ohne Health', async () => {
 	fake({ canWrite: false });
 	await assert.rejects(enableHealth(), /Kein Schreibzugriff/);

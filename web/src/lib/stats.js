@@ -3,6 +3,7 @@ import { activityLabel } from './cardio.js';
 import { sessionLoad } from './metrics.js';
 import { planTemplates } from './data.js';
 import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
+import { readPlanTrace } from './plantrace.js';
 
 const KEY = 'tl-stats';
 const DAY = 86400000;
@@ -29,7 +30,7 @@ export function cachedStatsData() {
 export async function loadStatsData() {
 	try {
 		const [sessions, sets, cardio] = await Promise.all([
-			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg,hr_max' }),
+			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,sets_planned,prep_done,client_id,hr_avg,hr_max,plan_trace' }),
 			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe' }),
 			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
 		]);
@@ -58,6 +59,8 @@ const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
  * Ein Outbox-Eintrag gewinnt gegen die Server-Einheit mit gleicher client_id,
  * weil deren Kind-Datensätze nach einem Abbruch noch unvollständig sein können.
  * Name: Titel der Einheit (Routinenname beim Training), sonst der heutige Vorlagenname.
+ * template (Routinen-id, wartend wie beim Upload), setsPlanned, prepDone und planTrace (null = unbekannt) sind
+ * für „Plan aktualisieren“; planTrace gehört nie ins CSV.
  */
 export function buildEntries(data, outbox, catalog) {
 	const exKey = Object.fromEntries(catalog.exercises.map((e) => [e.id, e.key]));
@@ -90,6 +93,10 @@ export function buildEntries(data, outbox, catalog) {
 			duration: Number(s.duration_min) || 0,
 			hrAvg: Number(s.hr_avg) || 0,
 			hrMax: Number(s.hr_max) || 0,
+			template: s.template || '',
+			setsPlanned: Number(s.sets_planned) || 0,
+			prepDone: Array.isArray(s.prep_done) ? s.prep_done : [],
+			planTrace: readPlanTrace(s.plan_trace),
 			pending: false,
 			sets: (setsBy[s.id] || []).sort((a, b) => a.set_no - b.set_no),
 			cardio: cardioBy[s.id] || []
@@ -105,6 +112,10 @@ export function buildEntries(data, outbox, catalog) {
 		duration: Number(o.session.duration_min) || 0,
 		hrAvg: Number(o.session.hr_avg) || 0,
 		hrMax: Number(o.session.hr_max) || 0,
+		template: (o.tplId && tplById[o.tplId] ? o.tplId : tplByKey[o.tplKey]?.id) || '',
+		setsPlanned: Number(o.session.sets_planned) || 0,
+		prepDone: Array.isArray(o.session.prep_done) ? o.session.prep_done : [],
+		planTrace: readPlanTrace(o.session.plan_trace),
 		pending: true,
 		sets: o.sets.map((x) => setRow(x.key, x)),
 		cardio: o.cardio.map(cardioRow)

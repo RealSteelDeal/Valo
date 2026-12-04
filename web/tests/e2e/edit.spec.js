@@ -9,9 +9,10 @@ const seed = loadSeed();
 const exId = (key) => seed.exercises.find((e) => e.key === key).id;
 const gk = seed.templates.find((t) => t.key === 'gk');
 
+const TRACE = { v: 1, rv: '2026-11-20 10:00:00.000Z', skip: ['prep'] };
 const preset = () => ({
 	sessions: [
-		{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-11-23T16:05:00.000Z', duration_min: 63, volume_kg: 2265, shoulder: 2, note: 'gut', client_id: 'c1' },
+		{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-11-23T16:05:00.000Z', duration_min: 63, volume_kg: 2265, shoulder: 2, note: 'gut', client_id: 'c1', plan_trace: TRACE },
 		{ id: 's2', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-10-30T16:00:00.000Z', duration_min: 60, volume_kg: 900, shoulder: 1, note: '', client_id: 'c2' }
 	],
 	set_logs: [
@@ -58,6 +59,7 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	expect(db.batches[0][0].body).toEqual({ shoulder: 4, volume_kg: 60 * 15 + 62.5 * 14 + 62.5 * 12 });
 	expect(db.batches[0][3].body).toEqual({ session: 's1', exercise: exId('bp'), set_no: 3, kg: 62.5, reps: 12, type: '', failure: false, rpe: 0 });
 	expect(db.sessions[0].shoulder).toBe(4);
+	expect(db.sessions[0].plan_trace).toEqual(TRACE); // Bearbeiten schickt nur Geändertes, die Spur bleibt
 });
 
 test('Ungültige Werte werden markiert und nicht gespeichert', async ({ page }) => {

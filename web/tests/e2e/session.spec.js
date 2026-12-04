@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetRoutines } from '../helpers/mock-api.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
 
@@ -103,4 +103,36 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
 	await expect(page.locator('.kpis')).toContainText('1/2');
 	await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
+});
+
+test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, Weglassen, Tausch', async ({ page }) => {
+	const p = presetRoutines({ phase: 'b' });
+	const gk = p.templates.find((t) => t.id === 'own_gk');
+	gk.blocks = gk.blocks.map((b) => (b.id === 'prep' ? { ...b, optional: true } : b));
+	const bpItem = gk.blocks.flatMap((b) => b.items).find((it) => it.exercise === 'bp').id;
+	p.user.notify = { ...(p.user.notify || {}), plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	await sheet.getByRole('radio', { name: '45 min' }).click();
+	await sheet.getByRole('button', { name: 'Gekürzt starten · ca. 45 min' }).click();
+	await expect(page).toHaveURL(/\/einheit$/);
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.rv)).toBe('2026-01-01 00:00:00.000Z');
+
+	await goToStep(page, 'Schulter-Vorbereitung');
+	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
+	await goToStep(page, 'Beinpresse');
+	await item(page, 'Beinpresse').getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	await page.getByRole('dialog', { name: 'Gerät besetzt?' }).locator('section.psec').first().locator('button.pick', { hasText: 'Goblet-Squat' }).click();
+	await expect(item(page, 'Goblet-Squat').locator('.swapped')).toHaveText(/statt Beinpresse/);
+
+	await endTraining(page);
+	await saveSession(page);
+	await expect.poll(() => db.sessions.length).toBe(1);
+	const t = db.sessions[0].plan_trace;
+	expect(t).toEqual({ v: 1, rv: '2026-01-01 00:00:00.000Z', budget: { minutes: 45, from: 61, to: expect.any(Number) }, skip: ['prep'], swaps: [{ item: bpItem, from: 'bp', to: 'gs' }] });
+	expect(t.budget.to).toBeLessThanOrEqual(45);
+	expect(db.sessions[0].template).toBe('own_gk');
 });
