@@ -201,6 +201,30 @@ test('Auswertungs-Cache gehört zum Konto, das ihn geladen hat', async () => {
 	localStorage.clear();
 });
 
+test('Auswertungs-Cache: `at` = Beginn des Abrufs; eine später ankommende ältere Antwort überschreibt den neueren Stand nicht', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	const gates = [];
+	let rows = { sessions: [], set_logs: [], cardio_logs: [] };
+	pb.collection = (c) => ({ getFullList: async () => { const r = rows[c]; if (c === 'sessions') await new Promise((ok) => gates.push(ok)); return r; } });
+	const t0 = Date.now();
+	const first = loadStatsData(); // Abruf mitten im Upload: Einheit fehlt noch
+	await new Promise((r) => setTimeout(r, 5));
+	rows = { sessions: [{ id: 's1' }], set_logs: [], cardio_logs: [] };
+	const second = loadStatsData(); // nach dem Upload
+	await new Promise((r) => setTimeout(r, 0));
+	gates[1](); // die neuere Antwort kommt zuerst
+	const b = await second;
+	assert.equal(b.sessions.length, 1);
+	assert.ok(Date.parse(b.at) < Date.now() && Date.parse(b.at) >= t0);
+	gates[0]();
+	const a = await first;
+	assert.equal(a.sessions.length, 1, 'die ältere Antwort liefert den neueren Stand');
+	assert.equal(cachedStatsData().sessions.length, 1);
+	assert.equal(cachedStatsData().at, b.at);
+	localStorage.clear();
+	pb.authStore.clear();
+});
+
 test('Satzarten: Verlauf ohne Aufwärmsätze, Volumen mit Drop; nur Aufwärmen erscheint nicht', () => {
 	const e = [
 		{ started: '2026-11-20T17:00:00Z', pending: false, sets: [

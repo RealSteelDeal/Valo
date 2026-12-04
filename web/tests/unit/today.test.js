@@ -140,6 +140,8 @@ test('Gerade hochgeladen: zählt bis zum nächsten Auswertungsstand, danach gilt
 	assert.deepEqual(recentUploads([up], '2026-12-03T16:00:01.000Z', now), []); // Stand kennt sie schon (oder ihre Löschung)
 	assert.deepEqual(recentUploads([up], '', now + 2 * 86400000), []); // höchstens 2 Tage
 	assert.deepEqual(recentUploads([{ ...up, sessionId: null }], '', now), []);
+	// Abruf begann vor dem Upload-Ende und kam erst danach zurück: `at` ist der Beginn, die Brücke bleibt
+	assert.deepEqual(recentUploads([up], '2026-12-03T15:59:59.000Z', now), [up]);
 	// Als Einträge: wie eine Server-Einheit (Link auf die Server-ID, ohne „wartet“), gewinnt gegen den älteren Stand
 	const stale = { client_id: 'c1', id: 'srv1', started: up.session.started, kind: 'kraft', title: 'Ganzkörper A', duration_min: 0 };
 	const [e] = buildEntries({ sessions: [stale], sets: [], cardio: [] }, [up], { exercises: [], templates: list });

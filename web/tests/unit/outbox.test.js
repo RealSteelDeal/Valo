@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { enqueue, flush, readOutbox } from '../../src/lib/outbox.js';
+import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const seed = loadSeed();
@@ -180,4 +180,22 @@ test('plan_trace geht im selben Create mit; alter Eintrag ohne Feld lädt ohne h
 	assert.ok(!('plan_trace' in db.sessions[1]));
 	assert.ok(!('plan_trace' in db.sessions[2]));
 	assert.equal(db.set_logs.length, 9);
+});
+
+test('Gerade hochgeladen: Bearbeiten zieht die Brücke nach, Löschen entfernt sie', async () => {
+	enqueue(entry('u1'));
+	await flush();
+	const [up] = readUploaded();
+	assert.equal(up.sessionId, 'sessions_0');
+	updateUploaded('sessions_0', (u) => ({ ...u, session: { ...u.session, duration_min: 42 }, sets: u.sets.slice(0, 1) }));
+	const [edited] = readUploaded();
+	assert.equal(edited.session.duration_min, 42);
+	assert.equal(edited.sets.length, 1);
+	assert.equal(edited.sessionId, 'sessions_0');
+	assert.equal(edited.uploadedAt, up.uploadedAt);
+	updateUploaded('andere', null); // fremde ID: nichts
+	assert.equal(readUploaded().length, 1);
+	updateUploaded('sessions_0', null);
+	assert.deepEqual(readUploaded(), []);
+	assert.deepEqual(recentUploads(readUploaded(), ''), []);
 });

@@ -26,15 +26,22 @@ export function cachedStatsData() {
 	return readCache() || EMPTY;
 }
 
-/** Rohdaten vom Server; offline der zuletzt geladene Stand. */
+/**
+ * Rohdaten vom Server; offline der zuletzt geladene Stand. `at` ist der Beginn des Abrufs, nicht seine Antwort:
+ * Ein Abruf, der während eines Uploads läuft, kennt die Einheit nicht (oder nur halb), also darf `recentUploads`
+ * sie nicht als bekannt ansehen. Kommt eine ältere Antwort nach einer neueren, bleibt die neuere stehen.
+ */
 export async function loadStatsData() {
+	const at = new Date().toISOString();
 	try {
 		const [sessions, sets, cardio] = await Promise.all([
 			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,sets_planned,prep_done,client_id,hr_avg,hr_max,plan_trace' }),
 			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe' }),
 			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
 		]);
-		const data = { at: new Date().toISOString(), user: pb.authStore.record?.id, sessions, sets, cardio };
+		const data = { at, user: pb.authStore.record?.id, sessions, sets, cardio };
+		const newer = readCache();
+		if (newer?.at && newer.at > at) return { ...newer, offline: false };
 		try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* voll oder gesperrt */ }
 		return { ...data, offline: false };
 	} catch {

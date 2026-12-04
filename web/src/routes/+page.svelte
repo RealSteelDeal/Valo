@@ -98,8 +98,9 @@
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today }));
 	const todayEntry = $derived(todayState.next?.entry || null);
 	const todayRoutine = $derived(todayState.next?.routine || null);
-	// Alles Geplante erledigt: „Nochmal starten“ bietet die zuletzt erledigte Routine an.
-	const againRoutine = $derived(todayState.next ? null : todayState.done.map((s) => s.routine || shown.find((t) => t.id === s.done.template)).filter(Boolean).at(-1) || null);
+	// Alles Geplante erledigt: „Nochmal starten“ wiederholt die Routine der zuletzt erledigten Einheit. Ohne sie
+	// (ohne Routine nachgetragen, archiviert) kein „Nochmal“: Die Plan-Routine steht dann unter „Weitere Routinen“.
+	const againRoutine = $derived(todayState.next ? null : todayState.done.map((s) => shown.find((t) => t.id === s.done.template)).filter(Boolean).at(-1) || null);
 	const runningToday = $derived(!!live.s && !!todayRoutine && (live.s.plan?.tplId ? live.s.plan.tplId === todayRoutine.id : live.s.tplKey === todayRoutine.key));
 	const hasToday = $derived(!!todayRoutine || todayState.done.length > 0);
 	const others = $derived(shown.filter((t) => t.id !== (todayRoutine || againRoutine)?.id));
@@ -222,7 +223,7 @@
 
 		{#if live.s}
 			<Button href="/einheit" size="lg" class="resume primary mt-5 h-14 w-full justify-between text-[17px]">
-				<span class="flex items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Laufende Einheit fortsetzen'}</span>
+				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
 				<ChevronRight class="size-6" />
 			</Button>
 		{/if}
@@ -291,7 +292,7 @@
 								<a href={entryHref(e)}>
 									<KindIcon kind={e.kind} size="sm" />
 									<span class="dtx">
-										<span class="tl-eyebrow"><OkText text="Heute erledigt" ok /></span>
+										<span class="tl-eyebrow"><OkText text="Erledigt" ok /></span>
 										<b>{e.name}</b>
 										<small>{#each doneParts(e) as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
 										{#if e.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
@@ -304,7 +305,7 @@
 					{#if againRoutine && !live.s}
 						<div class="again">
 							<Button variant="outline" class="h-11 flex-1 text-[15px]" aria-label="{againRoutine.name} nochmal starten" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
-							<button class="budget" aria-label="Wenig Zeit für {againRoutine.name}?" onclick={() => (budgetFor = againRoutine)}><Timer aria-hidden="true" /></button>
+							<Button variant="outline" size="icon" aria-label="Wenig Zeit für {againRoutine.name}?" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" /></Button>
 						</div>
 					{/if}
 				</Card.Root>
@@ -347,7 +348,7 @@
 							<KindIcon kind={t.kind} size="sm" />
 							<span class="ttx"><b>{t.name}</b><small>ca. {r.totalMin} min · {r.blocks.length} {r.blocks.length === 1 ? 'Block' : 'Blöcke'}</small></span>
 							<button class="budget" disabled={!!live.s} aria-label="Wenig Zeit für {t.name}?" onclick={() => (budgetFor = t)}><Timer aria-hidden="true" /></button>
-							<button class="go" disabled={!!live.s} aria-label="{t.name} starten" onclick={() => start(t)}><Play aria-hidden="true" />Starten</button>
+							<button class="go" disabled={!!live.s} aria-label="{t.name} starten" onclick={() => start(t)}><Play aria-hidden="true" /><span class="golabel">Starten</span></button>
 						</li>
 					{/each}
 				</ul>
@@ -418,10 +419,15 @@
 	.tpls li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 10px 8px 12px; }
 	.tpls li + li { border-top: 1px solid var(--line); }
 	.ttx { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
-	.ttx b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+	.ttx b { font-size: 16px; font-weight: 600; overflow-wrap: break-word; }
 	.ttx small { font-size: 13px; color: var(--mute); }
 	.go { flex: none; gap: 6px; padding: 0 14px; min-height: 44px; }
 	.go :global(svg) { width: 16px; height: 16px; }
+	/* Unter 390 px nur das Icon (Name im aria-label), sonst bricht der Routinenname in einer zu schmalen Spalte. */
+	@media (max-width: 389px) {
+		.go { width: 44px; padding: 0; }
+		.go .golabel { display: none; }
+	}
 	.budget { flex: none; width: 44px; padding: 0; margin-right: -4px; color: var(--mute); }
 	.budget :global(svg) { width: 20px; height: 20px; }
 	.adopted { margin: 10px 2px 0; }
@@ -436,7 +442,6 @@
 	.dtx .tl-eyebrow { color: var(--success-ink); }
 	.done-list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.again { display: flex; align-items: center; gap: 8px; padding: 0 10px 12px 14px; }
-	.again :global(svg) { width: 16px; height: 16px; }
 	:global(.today-done) + :global(.today-card) { margin-top: 12px; }
 	:global(.start-tip) { margin-top: 12px; }
 	:global(.start-tip:first-child) { margin-top: 0; }
