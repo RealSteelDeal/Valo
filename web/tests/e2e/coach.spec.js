@@ -200,7 +200,7 @@ test('Picker „Einzelne Übungen ausschließen“: Vorauswahl, „Übernehmen (
 	await login(page);
 	await openProfile(page);
 	await page.getByRole('button', { name: 'Einzelne Übungen ausschließen (1)' }).click();
-	const picker = page.getByRole('dialog', { name: 'Was fehlt dir?' });
+	const picker = page.getByRole('dialog', { name: 'Übungen ausschließen' });
 	await expect(picker.getByRole('button', { name: /^Beinpresse/ })).toHaveAttribute('aria-pressed', 'true');
 	await expect(picker.getByRole('button', { name: 'Übernehmen (1)' })).toBeVisible();
 	await picker.getByRole('button', { name: /^Latzug, enger neutraler Griff/ }).click();

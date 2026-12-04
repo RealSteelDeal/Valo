@@ -51,17 +51,18 @@ export function gearOk(ex, avail) {
 
 /**
  * Verfügbare Ausrüstung aus dem Trainingsprofil (G): Studio bzw. ohne Angabe alles (null); kleines Studio
- * ohne Antwort alles, mit Antwort die Auswahl; zuhause ohne Antwort nichts (nur ohne Gerät), sonst die Auswahl.
+ * ohne Antwort alles, mit Antwort die Auswahl; zuhause ohne Antwort nichts (nur ohne Gerät), sonst die Auswahl,
+ * davon nur Geräte für daheim (Kabelzug und Maschinen aus einem früheren „Kleines Studio“ zählen nicht).
  */
 export function gearAvailable(coach) {
 	const eq = coach?.equipment;
 	const chosen = Array.isArray(coach?.gear) ? coach.gear.filter((k) => GEAR_KEYS.includes(k)) : null;
-	if (eq === 'zuhause') return new Set(chosen || []);
+	if (eq === 'zuhause') return new Set((chosen || []).filter((k) => HOME_GEAR.includes(k)));
 	if (eq === 'studio_klein' && chosen) return new Set(chosen);
 	return null;
 }
 
-/** Gilt eine eigene Ausrüstungsangabe (Kleines Studio oder Zuhause)? Steuert den Filter „Meine Ausrüstung“. */
+/** Gilt eine eigene Ausrüstungsangabe (Kleines Studio oder Zuhause)? Steuert den Filter „Meine Geräte“. */
 export const ownGear = (coach) => coach?.equipment === 'zuhause' || coach?.equipment === 'studio_klein';
 
 /** Volltext: „Langhantel, Hantelbank, Ständer (Rack)“, ODER als „Kurzhanteln oder Kettlebell“, [] als „ohne Gerät“. */
@@ -84,9 +85,9 @@ export function gearShortText(ex) {
 /** Alle Ausrüstungs-Keys einer Übung (auch aus ODER-Gruppen). */
 export const gearKeys = (ex) => (gearOf(ex) || []).flat();
 
-// Filter im Picker: „Meine Ausrüstung“, „Ohne Gerät“ und je Gerät (G).
+// Filter im Picker: „Meine Geräte“, „Ohne Gerät“ und je Gerät (G).
 export const GEAR_FILTERS = [
-	{ key: 'mine', label: 'Meine Ausrüstung' },
+	{ key: 'mine', label: 'Meine Geräte' },
 	{ key: 'ohne', label: 'Ohne Gerät' },
 	{ key: 'kurzhantel', label: 'Kurzhantel', keys: ['kurzhantel'] },
 	{ key: 'kettlebell', label: 'Kettlebell', keys: ['kettlebell'] },

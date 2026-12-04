@@ -13,7 +13,7 @@
 		restrictionsDecided
 	} from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
-	import { GEAR, GEAR_KEYS } from '$lib/gear';
+	import { GEAR, GEAR_KEYS, HOME_GEAR } from '$lib/gear';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import CiteText from '$lib/CiteText.svelte';
 	import Stepper from '$lib/Stepper.svelte';
@@ -143,6 +143,7 @@
 		if (!window.confirm('Trainingsprofil löschen?')) return;
 		toast.clear();
 		clearCoach();
+		gearMemo = {};
 		form = toCoachForm(coach.get());
 		saved = JSON.stringify($state.snapshot(form));
 		okText = '';
@@ -158,18 +159,31 @@
 		else if (picker === 'dislikes') form.dislikes = keys;
 		picker = null;
 	}
-	// Ausrüstung: zuhause nur die Geräte für daheim, im kleinen Studio alle (beim ersten Mal alle vorausgewählt)
+	// Geräte: zuhause nur die Geräte für daheim, im kleinen Studio alle. Ohne Antwort (gear null) gilt im kleinen
+	// Studio alles als da und alle Chips stehen gewählt (der erste Tipp wählt ab), zuhause nichts.
+	const OWN_GEAR = ['studio_klein', 'zuhause'];
 	const gearChoices = $derived(GEAR.filter((g) => form.equipment !== 'zuhause' || g.home));
+	const gearAll = () => (form.equipment === 'zuhause' ? [...HOME_GEAR] : [...GEAR_KEYS]);
+	const gearPressed = (k) => (form.gear == null ? form.equipment === 'studio_klein' : form.gear.includes(k));
+	// Auswahl je Modus getrennt, solange die Seite offen ist (G): „Kabelzug“ aus dem kleinen Studio landet nie zuhause
+	let gearMemo = {};
 	function setEquipment(k) {
-		if (k === 'studio_klein' && !Array.isArray(form.gear)) form.gear = [...GEAR_KEYS];
+		const prev = form.equipment;
+		if (OWN_GEAR.includes(prev)) gearMemo[prev] = form.gear;
+		if (OWN_GEAR.includes(k) && k !== prev) {
+			if (k in gearMemo) form.gear = gearMemo[k];
+			else if (k === coachV.equipment) form.gear = Array.isArray(coachV.gear) ? [...coachV.gear] : null;
+			else form.gear = null;
+			if (k === 'zuhause' && Array.isArray(form.gear)) form.gear = form.gear.filter((g) => HOME_GEAR.includes(g));
+		}
 		form.equipment = k;
 	}
 	function toggleGear(k) {
-		const cur = form.gear || [];
+		const cur = form.gear ?? (form.equipment === 'studio_klein' ? gearAll() : []);
 		form.gear = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
 	}
 	const PICKERS = {
-		missing: { title: 'Was fehlt dir?', kind: 'kraft' },
+		missing: { title: 'Übungen ausschließen', kind: 'kraft' },
 		likes: { title: 'Lieblingsübungen', kind: '' },
 		dislikes: { title: 'Lieber nicht', kind: '' }
 	};
@@ -262,15 +276,14 @@
 			<span class="q" id="c-gear">{form.equipment === 'zuhause' ? 'Was hast du zuhause?' : 'Was gibt es dort?'}</span>
 			<div class="chips" role="group" aria-labelledby="c-gear">
 				{#each gearChoices as g (g.key)}
-					<Chip check pressed={!!form.gear?.includes(g.key)} onclick={() => toggleGear(g.key)}>{g.label}</Chip>
+					<Chip check pressed={gearPressed(g.key)} onclick={() => toggleGear(g.key)}>{g.label}</Chip>
 				{/each}
 			</div>
-			{#if form.equipment === 'zuhause'}
-				<p class="mute hint">Boden, Wand, Stuhl und Treppe zählen immer. Ohne Auswahl schlägt der Plan nur Übungen ohne Gerät vor.</p>
-			{/if}
+			<p class="mute hint">
+				{form.equipment === 'zuhause' ? 'Boden, Wand, Stuhl und Treppe zählen immer. Ohne Auswahl schlägt der Plan nur Übungen ohne Gerät vor.' : 'Der Planvorschlag nimmt nur Übungen mit diesen Geräten.'}
+			</p>
 		{/if}
 		<button type="button" class="wide" onclick={() => (picker = 'missing')}>Einzelne Übungen ausschließen ({form.missing.length})</button>
-		<p class="mute hint">Der Planvorschlag nimmt nur Übungen, für die du die Ausrüstung hast (Setzung).</p>
 	</section>
 
 	<section class="card" aria-labelledby="c-res">
@@ -373,6 +386,7 @@
 	kind={PICKERS[picker]?.kind ?? ''}
 	title={PICKERS[picker]?.title ?? ''}
 	initial={picker ? form[picker] : []}
+	gearProfile={{ equipment: form.equipment, gear: form.gear }}
 	onpick={picked}
 	onclose={() => (picker = null)}
 />

@@ -46,6 +46,7 @@ test('gearAvailable: Studio alles, kleines Studio erst mit Antwort, zuhause ohne
 	assert.deepEqual([...gearAvailable({ equipment: 'studio_klein', gear: ['kurzhantel', 'kabel'] })], ['kurzhantel', 'kabel']);
 	assert.deepEqual([...gearAvailable({ equipment: 'zuhause' })], []);
 	assert.deepEqual([...gearAvailable({ equipment: 'zuhause', gear: ['band', 'raumschiff'] })], ['band']);
+	assert.deepEqual([...gearAvailable({ equipment: 'zuhause', gear: ['kurzhantel', 'kabel', 'maschine', 'band'] })], ['kurzhantel', 'band'], 'Kabelzug und Maschinen aus einem früheren „Kleines Studio“ zählen zuhause nicht');
 	assert.equal(ownGear({ equipment: 'studio' }), false);
 	assert.equal(ownGear({ equipment: 'zuhause' }), true);
 	assert.equal(ownGear({ equipment: 'studio_klein' }), true);
@@ -63,7 +64,7 @@ test('gearText und gearShortText', () => {
 	assert.equal(gearShortText({}), '');
 });
 
-test('gearMatches: Meine Ausrüstung, Ohne Gerät, je Gerät; Unbekanntes nur bei „mine“', () => {
+test('gearMatches: Meine Geräte, Ohne Gerät, je Gerät; Unbekanntes nur bei „mine“', () => {
 	const own = { key: 'x1', gear: undefined };
 	const avail = new Set(['kurzhantel']);
 	assert.equal(gearMatches(own, 'mine', avail), true);

@@ -308,7 +308,7 @@ for (const width of [390, 360]) {
 
 		// Picker mit drei Chip-Zeilen (Art, Muskelgruppe, Gerät)
 		await page.getByRole('button', { name: /^Einzelne Übungen ausschließen/ }).click();
-		const picker = page.getByRole('dialog', { name: 'Was fehlt dir?' });
+		const picker = page.getByRole('dialog', { name: 'Übungen ausschließen' });
 		await picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Ohne Gerät' }).click();
 		await still(picker);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

@@ -2,7 +2,7 @@ import { userField } from './userField.js';
 import { pb } from './pb.js';
 import { MUSCLE_GROUPS } from './muscles.js';
 import { stressOf } from './exercises.js';
-import { GEAR, GEAR_KEYS } from './gear.js';
+import { GEAR_KEYS, HOME_GEAR } from './gear.js';
 
 // Trainingsprofil (users.coach): Grundlage für Plan-Check, Tipps und Planvorschlag. Alle Angaben optional.
 // Einschränkungen sind Gesundheitsdaten: nur am eigenen Konto, nie in Mitteilungen, CSV oder Apple Health,
@@ -224,11 +224,10 @@ export function defaultKraftDays(c = coach.get()) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-/** Ausrüstung zuhause in Kurzform: „Kurzhanteln, Band“, ab vier „Kurzhanteln, Band, Stange +2“, ohne „ohne Gerät“. */
+/** Geräte zuhause in Kurzform, damit die Einstellungszeile kurz bleibt: „ohne Gerät“, „1 Gerät“, „5 Geräte“. */
 function homeGearText(gear) {
-	const names = GEAR.filter((g) => (gear || []).includes(g.key)).map((g) => (g.key === 'kurzhantel' ? 'Kurzhanteln' : g.short));
-	if (!names.length) return 'ohne Gerät';
-	return names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', ');
+	const n = HOME_GEAR.filter((k) => (gear || []).includes(k)).length;
+	return n ? plural(n, 'Gerät', 'Geräte') : 'ohne Gerät';
 }
 
 /** Kurzfassung für die Einstellungen: „2 Krafttage · 60 min · Ganzkörper · 1 Einschränkung“. */
@@ -295,7 +294,8 @@ export function fromCoachForm(form, base = {}) {
 	if (Object.keys(days).length) o.days = days;
 	set('minutes', num(form.minutes));
 	set('equipment', form.equipment);
-	if (Array.isArray(form.gear)) o.gear = [...form.gear]; // auch [] = beantwortet
+	// auch [] = beantwortet; zuhause nur Geräte für daheim
+	if (Array.isArray(form.gear)) o.gear = form.equipment === 'zuhause' ? form.gear.filter((k) => HOME_GEAR.includes(k)) : [...form.gear];
 	set('missing', [...(form.missing || [])]);
 	set('goals', GOALS.filter((g) => form.goals?.[g.key] > 0).map((g) => ({ key: g.key, weight: form.goals[g.key] })));
 	set('focus', [...(form.focus || [])]);

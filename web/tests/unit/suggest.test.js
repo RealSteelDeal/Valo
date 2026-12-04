@@ -339,7 +339,7 @@ const OLD_SLOT_ORDER = {
 	'bein_iso:beinbeuger': ['bbm'], 'bein_iso:waden': ['wh'], 'bein_iso:quadrizeps': ['bst'], schulterpflege: ['ar', 'pa', 'fp', 'rf']
 };
 
-test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ausrüstungs-Hinweis, Zone 2 draußen', () => {
+test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ursache und Ausweg, Zone 2 draußen, Ausdauertag', () => {
 	const r = home();
 	assert.deepEqual(r.routines.map(keys), [
 		['eg_kniebeuge', 'lse', 'eg_tischrudern', 'gb', 'plk', 'eg_trizeps'],
@@ -347,9 +347,10 @@ test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ausrü
 	]);
 	assert.ok(allItems(r).every((k) => !byKey[k] || !byKey[k].gear || byKey[k].gear.length === 0), 'nur ohne Gerät');
 	assert.deepEqual(r.warnings.map((w) => w.id), ['no_slot:zug_v', 'no_slot:arm:bizeps']);
-	const hint = r.notes.find((n) => n.id === 'gear_hint:zug_v');
-	assert.equal(hint.text, 'Zug senkrecht: mit Widerstandsband (Latzug (Band)) oder Klimmzugstange (Negative Klimmzüge) möglich.');
-	assert.ok(r.notes.some((n) => n.id === 'gear_hint:arm:bizeps'));
+	// Ursache und Ausweg in derselben Warnung, ohne Klammern in Klammern
+	assert.equal(r.warnings[0].text, 'Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z. B. Latzug (Band) oder Negative Klimmzüge');
+	assert.match(r.warnings[1].text, /^Keine Übung für Arm, Bizeps mit deinen Geräten – möglich mit /);
+	assert.ok(!r.notes.some((n) => n.id.startsWith('gear_hint')), 'kein getrennter Absatz mehr');
 	for (const x of r.routines) {
 		const cardio = x.blocks.filter((b) => b.type === 'cardio');
 		assert.deepEqual(cardio.map((b) => [b.name, b.cardio.activity]), [['Aufwärmen', 'gehen'], ['Zone 2 · draußen', 'gehen']]);
@@ -357,11 +358,23 @@ test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ausrü
 		assert.ok(!x.blocks.some((b) => b.type === 'check'), 'keine Vorbereitung ohne Band');
 	}
 	const why = (x, key) => x.reasons[setsBlock(x).items.find((it) => it.exercise === key).id].map((y) => y.text);
-	assert.ok(why(r.routines[0], 'eg_kniebeuge').includes('passend zu deiner Ausrüstung'));
+	assert.ok(why(r.routines[0], 'eg_kniebeuge').includes('passend zu deinen Geräten'));
 	// Ausdauertag zuhause: neue Routine draußen
 	const a = home({ days: { kraft: 2, ausdauer: 1 } }, { current: { plan: [], list: [] } });
 	const aus = a.routines.find((x) => x.kind === 'ausdauer');
 	assert.deepEqual(aus.blocks.map((b) => [b.name, b.cardio.activity]), [['Aufwärmen', 'gehen'], ['Zone 2 · draußen', 'gehen']]);
+	// Vorhandene Ausdauer-Routine mit Geräten im Studio passt zuhause ohne Cardiogerät nicht, eine draußen schon
+	const z2 = (activity) => ({ id: 'cardio', type: 'cardio', name: 'Zone 2', optional: false, minutes: 45, cardio: { role: 'main', zone2: true, activity, watts: 0, speed_kmh: 0, incline_pct: 0 }, items: [{ id: 'i1', exercise: 'z2', seconds: 2700 }] });
+	const studioAus = { id: 'aus1', name: 'Mittwoch · Ausdauer', kind: 'ausdauer', format: 2, blocks: [z2('')] };
+	const b = home({ days: { kraft: 2, ausdauer: 1 } }, { current: { plan: [], list: [studioAus] } });
+	assert.ok(b.routines.some((x) => x.kind === 'ausdauer' && x.blocks.at(-1).name === 'Zone 2 · draußen'), 'neue Routine draußen');
+	assert.ok(b.plan.some((e) => e.kind === 'ausdauer' && e.routineIndex != null && !e.routineId));
+	const outAus = { ...studioAus, id: 'aus2', blocks: [z2('gehen')] };
+	const c = home({ days: { kraft: 2, ausdauer: 1 } }, { current: { plan: [], list: [outAus] } });
+	assert.ok(!c.routines.some((x) => x.kind === 'ausdauer'), 'vorhandene Routine draußen wird übernommen');
+	assert.ok(c.plan.some((e) => e.routineId === 'aus2'));
+	const studio = suggestPlan({ coach: { ...COACH, days: { kraft: 2, ausdauer: 1 } }, profile: {}, exercises, entries: [], now: NOW, legacy: false, current: { plan: [], list: [studioAus] } });
+	assert.ok(studio.plan.some((e) => e.routineId === 'aus1'), 'Studio: vorhandene Routine wie bisher');
 	// 4 Tage: Unterkörper mit Nordic Curls und einbeinigem Wadenheben
 	const four = home({ days: { kraft: 4, ausdauer: 0 } });
 	assert.ok(keys(four.routines[1]).includes('eg_nordic') && keys(four.routines[1]).includes('eg_waden1'));
@@ -405,11 +418,11 @@ test('Katalog 3 – Ausrüstung schlägt Vorliebe; kleines Studio ohne Antwort =
 
 test('Katalog 3 – Vorbereitung zuhause: Band statt Kabelzug, ohne Band keine Vorbereitung mit Hinweis', () => {
 	const withBand = run({ equipment: 'zuhause', gear: ['band'] });
-	for (const x of withBand.routines) {
+	for (const x of withBand.routines.filter((r) => r.kind === 'kraft')) {
 		const check = x.blocks.find((b) => b.type === 'check');
 		assert.deepEqual(check.items.map((it) => it.exercise), ['ba_ar', 'ba_pa', 'ba_fp']);
 		assert.equal(check.hint, 'Leichtes Widerstandsband statt Kabelzug.');
-		assert.ok(check.items.every((it) => x.reasons[it.id]?.some((y) => y.text === 'Vorbereitung mit Band statt Kabelzug – Ausrüstung')));
+		assert.ok(check.items.every((it) => x.reasons[it.id]?.some((y) => y.text === 'Vorbereitung mit Band statt Kabelzug – passend zu deinen Geräten')));
 	}
 	const without = run({ equipment: 'zuhause' });
 	for (const x of without.routines) assert.ok(!x.blocks.some((b) => b.type === 'check'));

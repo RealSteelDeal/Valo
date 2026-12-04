@@ -223,7 +223,7 @@ test('Tauschen: Zielbereich des Plans nur bei gleicher Zählart, sonst Standard 
 	assert.deepEqual(defaultTarget('weight_reps'), { from: '10', to: '12' });
 });
 
-test('Gerätefilter: Langhantel & SZ, Ohne Gerät, Kettlebell, Meine Ausrüstung; eigene ohne Angabe', () => {
+test('Gerätefilter: Langhantel & SZ, Ohne Gerät, Kettlebell, Meine Geräte; eigene ohne Angabe', () => {
 	const keys = (opts) => searchExercises(all, opts).map((e) => e.key);
 	const lh = keys({ gear: 'langhantel' });
 	assert.equal(lh.length, 17);
@@ -259,7 +259,7 @@ test('Eigene Übung: Ausrüstung im Formular – nichts gewählt fehlt, „Ohne 
 	assert.deepEqual(exerciseFromForm({ ...base, gear: [] }).gear, []);
 	assert.deepEqual(exerciseFromForm({ ...base, gear: ['band', 'kurzhantel', 'band'] }).gear, ['kurzhantel', 'band']);
 	assert.deepEqual(validateExercise({ ...base, gear: ['band'] }), {});
-	assert.deepEqual(validateExercise({ ...base, gear: ['hantel'] }), { gear: 'Unbekannte Ausrüstung' });
+	assert.deepEqual(validateExercise({ ...base, gear: ['hantel'] }), { gear: 'Unbekanntes Gerät' });
 	const gs = exercises.find((e) => e.key === 'gs');
 	assert.deepEqual(exerciseToForm(gs).gear, ['kurzhantel', 'kettlebell'], 'ODER wird im Formular flach');
 	assert.deepEqual(exerciseToForm(exercises.find((e) => e.key === 'lse')).gear, []);

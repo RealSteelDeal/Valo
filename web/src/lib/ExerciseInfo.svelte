@@ -31,22 +31,17 @@
 				<p>{muscles.join(', ')}</p>
 			</section>
 		{/if}
-		{#if gear}
-			<section>
-				<h3>Ausrüstung</h3>
-				<p>{gear}</p>
-			</section>
-		{/if}
 		{#if stress.length}
 			<section>
 				<h3>Belastung</h3>
 				<p>{stress.join(' · ')}</p>
 			</section>
 		{/if}
-		{#if ex.help?.geraet}
+		{#if gear || ex.help?.geraet}
 			<section>
 				<h3>Gerät</h3>
-				<p>{ex.help.geraet}</p>
+				{#if gear}<p class="gear">{gear}</p>{/if}
+				{#if ex.help?.geraet}<p>{ex.help.geraet}</p>{/if}
 			</section>
 		{/if}
 		{#if !ex.help?.geraet && ex.hint}
@@ -101,6 +96,8 @@
 	.body > section:first-child { margin-top: 4px; }
 	h3 { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
 	p { margin: 0; }
+	.gear { font-weight: 600; }
+	.gear + p { margin-top: 4px; }
 	ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 	.shoulder { background: var(--soft); border-left: 4px solid var(--primary); border-radius: var(--radius-control); padding: 10px 12px; }
 	.shoulder h3 { color: var(--ink); }

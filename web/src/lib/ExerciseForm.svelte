@@ -150,7 +150,7 @@
 
 	{#if form.kind !== 'cardio'}
 		<div class="field">
-			<span id="xf-gear">Ausrüstung (optional)</span>
+			<span id="xf-gear">Gerät (optional)</span>
 			<small class="help">alles Gewählte ist nötig; ohne Angabe gilt die Übung überall als machbar</small>
 			<div class="mchips" role="group" aria-labelledby="xf-gear">
 				<Chip class="mchip" check pressed={Array.isArray(form.gear) && !form.gear.length} onclick={noGear}>Ohne Gerät</Chip>

@@ -285,7 +285,7 @@ test('Neues Konto ohne Entscheidung: keine Meiden-Regel, keine Vorschlagskarte; 
 	assert.equal(hasSavedArea('schulter'), true);
 });
 
-test('Ausrüstung: validCoach nur bekannte Keys, eindeutig, [] bleibt; Formular-Rundlauf; Kurzfassung zuhause', () => {
+test('Ausrüstung: validCoach nur bekannte Keys, eindeutig, [] bleibt; Formular-Rundlauf; zuhause nur Heimgeräte; Kurzfassung einzeilig', () => {
 	assert.deepEqual(validCoach({ v: 1, equipment: 'zuhause', gear: ['band', 'band', 'raumschiff', 3, 'kurzhantel'] }).gear, ['band', 'kurzhantel']);
 	assert.deepEqual(validCoach({ v: 1, equipment: 'zuhause', gear: [] }).gear, []);
 	assert.equal('gear' in validCoach({ v: 1, equipment: 'zuhause' }), false);
@@ -299,8 +299,12 @@ test('Ausrüstung: validCoach nur bekannte Keys, eindeutig, [] bleibt; Formular-
 	assert.equal('gear' in fromCoachForm(toCoachForm({})), false, 'nicht beantwortet = kein Schlüssel');
 	assert.deepEqual(fromCoachForm({ ...toCoachForm({}), equipment: 'zuhause', gear: [] }).gear, []);
 	assert.equal(coachSummary({ v: 1, equipment: 'zuhause' }), 'Zuhause · ohne Gerät');
-	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['band', 'kurzhantel'] }), 'Zuhause · Kurzhanteln, Band');
-	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['kurzhantel', 'kettlebell', 'band', 'stange', 'bank'] }), 'Zuhause · Kurzhanteln, Kettlebell, Band +2');
+	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['band'] }), 'Zuhause · 1 Gerät');
+	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['kurzhantel', 'kettlebell', 'band', 'stange', 'bank'] }), 'Zuhause · 5 Geräte', 'einzeilig: nur die Zahl');
+	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['kurzhantel', 'kabel', 'maschine'] }), 'Zuhause · 1 Gerät', 'Kabelzug und Maschinen zählen zuhause nicht');
+	// Zuhause speichert nur Geräte für daheim (Rest aus „Kleines Studio“), das kleine Studio alles
+	assert.deepEqual(fromCoachForm({ ...toCoachForm({}), equipment: 'zuhause', gear: ['kurzhantel', 'kabel', 'band', 'maschine'] }).gear, ['kurzhantel', 'band']);
+	assert.deepEqual(fromCoachForm({ ...toCoachForm({}), equipment: 'studio_klein', gear: ['kabel', 'maschine'] }).gear, ['kabel', 'maschine']);
 	assert.equal(coachSummary({ v: 1, equipment: 'studio', gear: ['band'] }), 'Ausgefüllt');
 });
 

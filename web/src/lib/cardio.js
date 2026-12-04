@@ -12,6 +12,13 @@ export const ACTIVITIES = [
 	{ key: 'laufen', label: 'Laufen (draußen)', fields: ['speed_kmh'] }
 ];
 
+// Draußen ohne Gerät (Zone 2 draußen im Planvorschlag zuhause)
+export const OUTDOOR_ACTIVITIES = ['gehen', 'laufen'];
+export const isOutdoor = (key) => OUTDOOR_ACTIVITIES.includes(key);
+
+/** Auswahl für einen Cardio-Teil: bei einer Draußen-Vorgabe die Draußen-Aktivitäten zuerst. */
+export const activitiesFor = (preset) => (isOutdoor(preset) ? [...ACTIVITIES.filter((a) => isOutdoor(a.key)), ...ACTIVITIES.filter((a) => !isOutdoor(a.key))] : ACTIVITIES);
+
 const LEGACY = { laufband: 'Laufband', gemischt: 'Gemischt' };
 
 export const activityLabel = (key) => ACTIVITIES.find((a) => a.key === key)?.label || LEGACY[key] || '';

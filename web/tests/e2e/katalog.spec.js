@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, startRoutine, goToStep } from '../helpers/mock-api.js';
 
 // Katalog 3: Gerätefilter im Picker, Ausrüstung im Trainingsprofil, Planvorschlag zuhause.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -14,7 +14,7 @@ async function openProfile(page) {
 
 async function openPicker(page) {
 	await page.getByRole('button', { name: /^Einzelne Übungen ausschließen/ }).click();
-	const picker = page.getByRole('dialog', { name: 'Was fehlt dir?' });
+	const picker = page.getByRole('dialog', { name: 'Übungen ausschließen' });
 	await expect(picker).toBeVisible();
 	return picker;
 }
@@ -42,14 +42,92 @@ test('Trainingsprofil: Zuhause → „Was hast du zuhause?“ → Kurzhanteln �
 	await expect(there.getByRole('button', { name: 'Kabelzug' })).toBeVisible();
 });
 
-test('Picker: Chip-Zeile „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Ausrüstung; Meta-Zeile mit Gerät', async ({ page }) => {
+test('Geräte je Modus getrennt: Kleines Studio → Zuhause speichert kein Kabel und keine Maschine; zurück bleibt die Studio-Auswahl', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await openProfile(page);
+	await page.getByRole('radio', { name: 'Kleines Studio' }).click();
+	const there = page.getByRole('group', { name: 'Was gibt es dort?' });
+	await expect(there.getByRole('button')).toHaveCount(12);
+	for (const b of await there.getByRole('button').all()) await expect(b).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByText('Der Planvorschlag nimmt nur Übungen mit diesen Geräten.')).toBeVisible();
+	await there.getByRole('button', { name: 'Maschinen' }).click();
+	await expect(there.getByRole('button', { name: 'Maschinen' })).toHaveAttribute('aria-pressed', 'false');
+
+	await page.getByRole('radio', { name: 'Zuhause' }).click();
+	const home = page.getByRole('group', { name: 'Was hast du zuhause?' });
+	for (const b of await home.getByRole('button').all()) await expect(b).toHaveAttribute('aria-pressed', 'false');
+	await home.getByRole('button', { name: 'Kurzhanteln' }).click();
+	await home.getByRole('button', { name: 'Widerstandsband' }).click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect.poll(() => coachPatches(db).at(-1)?.gear).toEqual(['kurzhantel', 'band']);
+	expect(coachPatches(db).at(-1).equipment).toBe('zuhause');
+
+	// Zurück ins kleine Studio: dessen Auswahl (ohne Maschinen) kommt wieder
+	await page.getByRole('radio', { name: 'Kleines Studio' }).click();
+	await expect(there.getByRole('button', { name: 'Maschinen' })).toHaveAttribute('aria-pressed', 'false');
+	await expect(there.getByRole('button', { name: 'Kabelzug' })).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect.poll(() => coachPatches(db).at(-1)?.equipment).toBe('studio_klein');
+	expect(coachPatches(db).at(-1).gear).toHaveLength(11);
+	expect(coachPatches(db).at(-1).gear).not.toContain('maschine');
+});
+
+test('Kleines Studio ohne Antwort: alle Chips gewählt, der erste Tipp wählt genau ein Gerät ab', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.coach = { v: 1, equipment: 'studio_klein', days: { kraft: 2 } };
+	await login(page);
+	await openProfile(page);
+	const there = page.getByRole('group', { name: 'Was gibt es dort?' });
+	for (const b of await there.getByRole('button').all()) await expect(b).toHaveAttribute('aria-pressed', 'true');
+	await there.getByRole('button', { name: 'Maschinen' }).click();
+	await expect(there.getByRole('button', { name: 'Maschinen' })).toHaveAttribute('aria-pressed', 'false');
+	await expect(there.getByRole('button', { name: 'Kurzhanteln' })).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect.poll(() => coachPatches(db).at(-1)?.gear?.length).toBe(11);
+	expect(coachPatches(db).at(-1).gear).not.toContain('maschine');
+});
+
+test('Picker im Trainingsprofil folgt dem Formular: Zuhause mit Kurzhanteln, noch nicht gespeichert', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await openProfile(page);
+	await page.getByRole('radio', { name: 'Zuhause' }).click();
+	await page.getByRole('group', { name: 'Was hast du zuhause?' }).getByRole('button', { name: 'Kurzhanteln' }).click();
+	const picker = await openPicker(page);
+	const row = picker.getByRole('group', { name: 'Gerät' });
+	await row.getByRole('button', { name: 'Meine Geräte' }).click();
+	await expect(picker.getByRole('button', { name: /^Hammer-Curls/ })).toBeVisible();
+	await expect(picker.getByRole('button', { name: /^Beinpresse/ })).toHaveCount(0);
+});
+
+test('Einheit: Zone 2 draußen zeigt die Aktivität statt der Studiogeräte, Draußen zuerst in der Auswahl', async ({ page }) => {
+	const preset = presetRoutines();
+	const gk = preset.templates.find((t) => t.id === 'own_gk');
+	const z2 = gk.blocks.find((b) => b.id === 'cardio');
+	Object.assign(z2, { name: 'Zone 2 · draußen', hint: 'Zügig gehen, bergauf gehen oder locker laufen – Sprechen geht noch.' });
+	z2.cardio = { role: 'main', zone2: true, activity: 'gehen', watts: 0, speed_kmh: 0, incline_pct: 0 };
+	await mockApi(page, { preset });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Zone 2 · draußen');
+	const step = page.locator('section.step');
+	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Gehen (draußen)');
+	await expect(step.getByText('Laufband mit Steigung', { exact: false })).toHaveCount(0);
+	await expect(step.getByRole('button', { name: /^Hilfe zu/ })).toHaveCount(0);
+	await expect(step.getByRole('radiogroup', { name: /^Aktivität/ }).getByRole('radio').first()).toHaveText('Gehen (draußen)');
+	await step.getByRole('radio', { name: 'Laufen (draußen)' }).click();
+	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Laufen (draußen)');
+});
+
+test('Picker: Chip-Zeile „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Geräte; Meta-Zeile mit Gerät', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.coach = { v: 1, equipment: 'zuhause', gear: ['kurzhantel'] };
 	await login(page);
 	await openProfile(page);
 	const picker = await openPicker(page);
 	const row = picker.getByRole('group', { name: 'Gerät' });
-	await expect(row.getByRole('button')).toHaveText(['Meine Ausrüstung', 'Ohne Gerät', 'Kurzhantel', 'Kettlebell', 'Band', 'Stange', 'Langhantel & SZ', 'Kabel', 'Maschine']);
+	await expect(row.getByRole('button')).toHaveText(['Meine Geräte', 'Ohne Gerät', 'Kurzhantel', 'Kettlebell', 'Band', 'Stange', 'Langhantel & SZ', 'Kabel', 'Maschine']);
 	const names = picker.locator('.pick b');
 
 	await row.getByRole('button', { name: 'Ohne Gerät' }).click();
@@ -61,20 +139,20 @@ test('Picker: Chip-Zeile „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Au
 	await expect(names).toHaveCount(17);
 	await expect(picker.getByRole('button', { name: /^Bankdrücken \(Langhantel\)/ })).toContainText('Langhantel · Gewicht × Wdh');
 
-	await row.getByRole('button', { name: 'Meine Ausrüstung' }).click();
+	await row.getByRole('button', { name: 'Meine Geräte' }).click();
 	await expect(picker.getByRole('button', { name: /^Hammer-Curls/ })).toBeVisible();
 	await expect(picker.getByRole('button', { name: /^Bankdrücken \(Kurzhantel\)/ })).toHaveCount(0);
 	// abwählen zeigt wieder alles
-	await row.getByRole('button', { name: 'Meine Ausrüstung' }).click();
+	await row.getByRole('button', { name: 'Meine Geräte' }).click();
 	await expect(picker.getByRole('button', { name: /^Beinpresse/ })).toBeVisible();
 });
 
-test('Picker im Studio ohne „Meine Ausrüstung“; Bestandskonto: Meiden bei Bankdrücken (Langhantel) und Pike Push-up', async ({ page }) => {
+test('Picker im Studio ohne „Meine Geräte“; Bestandskonto: Meiden bei Bankdrücken (Langhantel) und Pike Push-up', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	await openProfile(page);
 	const picker = await openPicker(page);
-	await expect(picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Meine Ausrüstung' })).toHaveCount(0);
+	await expect(picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Meine Geräte' })).toHaveCount(0);
 	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Bankdrücken (Langhantel)');
 	await expect(picker.getByRole('button', { name: /^Bankdrücken \(Langhantel\)/ })).toContainText('Meiden (Schulter)');
 	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Pike');
@@ -104,6 +182,6 @@ test('Plan vorschlagen zuhause ohne Gerät: keine Maschinen und Kabel, Zone 2 dr
 	await s.getByRole('button', { name: 'Vorschau zeigen' }).click();
 	await expect(s.getByText('Zone 2 · draußen').first()).toBeVisible();
 	await expect(s.getByText('Kniebeuge', { exact: false }).first()).toBeVisible();
-	await expect(s.getByText('Zug senkrecht: mit Widerstandsband (Latzug (Band)) oder Klimmzugstange (Negative Klimmzüge) möglich.')).toBeVisible();
+	await expect(s.getByText('Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z. B. Latzug (Band) oder Negative Klimmzüge')).toBeVisible();
 	for (const name of ['Beinpresse', 'Latzug, enger neutraler Griff', 'Rudern am Kabel, neutral', 'Brustpresse']) await expect(s.getByText(name, { exact: true })).toHaveCount(0);
 });

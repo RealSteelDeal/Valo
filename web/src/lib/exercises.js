@@ -102,7 +102,7 @@ const byName = (a, b) => a.name.localeCompare(b.name, 'de');
 
 /**
  * Nicht archivierte Übungen nach Suche, Art, Muskelgruppe und Gerät (`gear`, Filter aus gear.js; `avail` für
- * „Meine Ausrüstung“); beste Treffer zuerst, sonst A–Z.
+ * „Meine Geräte“); beste Treffer zuerst, sonst A–Z.
  */
 export function searchExercises(exercises, { query = '', kind = '', group = '', gear = '', avail = null } = {}) {
 	const terms = fold(query).split(' ').filter(Boolean);
@@ -247,7 +247,7 @@ export function validateExercise(form) {
 	if (form.kind === 'kraft' && !err.muscles && form.muscles.length >= 2 && !form.muscles.includes(form.primary)) err.primary = 'Hauptmuskel wählen';
 	if (form.kind === 'kraft' && !KRAFT_PATTERNS.some((p) => p.key === form.pattern)) err.pattern = 'Muster wählen';
 	if (form.kind !== 'cardio' && !TRACKING_KEYS.includes(form.tracking)) err.tracking = 'Erfassung wählen';
-	if (form.gear != null && (!Array.isArray(form.gear) || !form.gear.every((k) => GEAR_KEYS.includes(k)))) err.gear = 'Unbekannte Ausrüstung';
+	if (form.gear != null && (!Array.isArray(form.gear) || !form.gear.every((k) => GEAR_KEYS.includes(k)))) err.gear = 'Unbekanntes Gerät';
 	if (form.hint.trim().length > 300) err.hint = 'Höchstens 300 Zeichen';
 	const s = steps(form.steps);
 	if (s.length > 20 || s.some((x) => x.length > 300)) err.steps = 'Höchstens 20 Schritte mit je 300 Zeichen';

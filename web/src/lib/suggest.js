@@ -13,6 +13,7 @@ import { planCheck } from './plancheck.js';
 import { routineFor, dayEntries, WEEK_ORDER } from './schedule.js';
 import { muscleLabel } from './muscles.js';
 import { gearAvailable, gearOk, gearMissing, missingText, HOME_GEAR } from './gear.js';
+import { isOutdoor } from './cardio.js';
 
 // ---------- Daten ----------
 
@@ -256,26 +257,33 @@ export function ranking(slotKey, ctx) {
 }
 
 /**
- * Notiz, welche Ausrüstung einen leeren Platz füllen würde (G): die ersten zwei Kandidaten ohne Ausrüstungsfilter
- * mit verschiedener fehlender Ausrüstung; zuhause nur Ausrüstung für daheim. Kein Kauf-Rat. → Notiz oder null
+ * Welche Geräte einen leeren Platz füllen würden (G): die ersten zwei Kandidaten ohne Gerätefilter mit verschiedenen
+ * fehlenden Geräten; zuhause nur Geräte für daheim. Kein Kauf-Rat. → „Widerstandsband oder Klimmzugstange, z. B. …“ | ''
  */
 function gearHint(slotKey, ctx, chosen) {
-	if (!ctx.avail) return null;
+	if (!ctx.avail) return '';
 	const all = ranking(slotKey, { ...ctx, avail: null }).list.filter((ex) => !chosen.has(ex.key));
-	const seen = new Set();
-	const picks = [];
+	const gear = [];
+	const names = [];
 	for (const ex of all) {
 		const miss = gearMissing(ex, ctx.avail);
 		if (!miss.length) continue;
 		if (ctx.equipment === 'zuhause' && !miss.flat().every((k) => HOME_GEAR.includes(k))) continue;
 		const text = missingText(miss);
-		if (seen.has(text)) continue;
-		seen.add(text);
-		picks.push(`${text} (${ex.name})`);
-		if (picks.length === 2) break;
+		if (gear.includes(text)) continue;
+		gear.push(text);
+		names.push(ex.name);
+		if (gear.length === 2) break;
 	}
-	if (!picks.length) return null;
-	return { id: `gear_hint:${slotKey}`, text: `${SLOT_LABEL[slotKey]}: mit ${picks.join(' oder ')} möglich.`, sources: ['G'] };
+	return gear.length ? `${gear.join(' oder ')}, z. B. ${names.join(' oder ')}` : '';
+}
+
+/** Warnung für einen leeren Platz: Ursache Geräte mit Ausweg, sonst die allgemeine Liste der Gründe. */
+function slotWarning(slotKey, ctx, chosen, gearOut) {
+	const hint = gearOut && (REQUIRED.includes(slotKey) || slotKey.startsWith('arm:')) ? gearHint(slotKey, ctx, chosen) : '';
+	const label = SLOT_LABEL[slotKey];
+	const text = hint ? `Keine Übung für ${label} mit deinen Geräten – möglich mit ${hint}` : `Keine passende Übung für ${label} – Einschränkung, fehlende Geräte oder ‚Lieber nicht‘`;
+	return { id: `no_slot:${slotKey}`, text, sources: ['G'] };
 }
 
 // ---------- Ein Tag ----------
@@ -352,7 +360,6 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 	const tpl = DAY_TEMPLATES[tplKey];
 	const reasons = {};
 	const warnings = [];
-	const notes = [];
 	const add = (id, r) => (reasons[id] ||= []).push(r);
 	// Was die Vorbereitung schon macht, kommt nicht noch einmal (auch nicht als Kabel- bzw. Band-Variante)
 	const chosen = new Set((prep?.block?.items || []).flatMap((it) => [it.exercise, SAME_PREP[it.exercise]]).filter(Boolean));
@@ -369,9 +376,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 		const fitting = open.filter((ex) => !partners.includes(primaryOf(ex)));
 		const pool = fitting.length ? fitting : open;
 		if (!pool.length) {
-			warnings.push({ id: `no_slot:${s.slot}`, text: `Keine passende Übung für ${SLOT_LABEL[s.slot]} – Einschränkung, fehlende Geräte oder ‚Lieber nicht‘`, sources: ['G'] });
-			const hint = (REQUIRED.includes(s.slot) || s.slot.startsWith('arm:')) && gearHint(s.slot, ctx, chosen);
-			if (hint) notes.push(hint);
+			warnings.push(slotWarning(s.slot, ctx, chosen, gearOut));
 			continue;
 		}
 		const ex = pool[s.variant - 1] || pool.at(-1);
@@ -392,7 +397,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 			const areas = [...new Set(avoided.map((t) => areaLabel(ctx.restrictions.find((r) => r.avoid.includes(t))?.area)).filter(Boolean))];
 			add(id, reason(`ohne gemiedene Belastung (${areas.join(', ') || 'Einschränkung'})`, ['eigen']));
 		}
-		if (gearOut) add(id, reason('passend zu deiner Ausrüstung', ['eigen']));
+		if (gearOut) add(id, reason('passend zu deinen Geräten', ['eigen']));
 		for (const t of stressOf(ex).filter((t) => ctx.ask.has(t))) add(id, reason(`Hinweis: ${stressShort(t)} – mit Behandlungsteam klären`, tagSources(t)));
 		if (target.perSide) add(id, reason('je Seite', ['G']));
 		if (solo) add(id, reason('Kein Supersatz: nur Übungen mit demselben Hauptmuskel übrig', [27]));
@@ -421,13 +426,13 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 		blocks.push(p);
 		for (const it of p.items) {
 			add(it.id, prep.why);
-			if (prep.swapped.has(it.id)) add(it.id, reason('Vorbereitung mit Band statt Kabelzug – Ausrüstung', ['G']));
+			if (prep.swapped.has(it.id)) add(it.id, reason('Vorbereitung mit Band statt Kabelzug – passend zu deinen Geräten', ['G']));
 			for (const t of stressOf(ctx.byKey[it.exercise]).filter((t) => ctx.ask.has(t))) add(it.id, reason(`Hinweis: ${stressShort(t)} – mit Behandlungsteam klären`, tagSources(t)));
 		}
 	}
 	if (setsItems.length) blocks.push(setsBlock);
 	blocks.push(cardioBlock('z', 'main', ZONE2_SEC, {}, outdoor));
-	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, notes, tplKey, slots };
+	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, tplKey, slots };
 }
 
 // ---------- Woche ----------
@@ -491,7 +496,6 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	let kraft = split.templates.map((t) => {
 		const day = buildDay(t, ctx, prep, { supersets, kraftDays: k });
 		day.warnings.forEach(warn);
-		day.notes.forEach(note);
 		return day;
 	});
 	if (k === 1) kraft[0].name = 'Ganzkörper';
@@ -595,11 +599,13 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 		return (es.find((e) => kindOf(e) === kind) || es[0])?.time || DEFAULT_TIME[kind];
 	};
 
-	// 8. Ausdauertage: vorhandene Ausdauer-Routine, sonst eine neue; zählt zum Soll (WHO 2020, ACSM 2011)
-	const endurance = list.find((r) => r.kind === 'ausdauer');
+	// 8. Ausdauertage: vorhandene Ausdauer-Routine, sonst eine neue; zählt zum Soll (WHO 2020, ACSM 2011).
+	// Ohne Cardiogerät nur eine, deren Cardio-Blöcke draußen vorgeben (G), sonst eine neue mit „Zone 2 · draußen“.
+	const outdoor = !cardioGear(ctx);
+	const outdoorOk = (r) => (r.blocks || []).filter((b) => b?.type === 'cardio').every((b) => isOutdoor(b.cardio?.activity));
+	const endurance = list.find((r) => r.kind === 'ausdauer' && (!outdoor || outdoorOk(r)));
 	const extraRoutines = [];
 	if (a > 0 && !endurance) {
-		const outdoor = !cardioGear(ctx);
 		const blocks = [cardioBlock('w', 'warm', WARM_SEC, { optional: true }, outdoor)];
 		if (prep?.block) blocks.push({ ...clone(prep.block), optional: true });
 		blocks.push(cardioBlock('z', 'main', 2700, {}, outdoor));
