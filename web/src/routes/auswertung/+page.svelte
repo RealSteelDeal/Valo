@@ -159,12 +159,12 @@
 	import Download from '@lucide/svelte/icons/download';
 	import Play from '@lucide/svelte/icons/play';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import Segment from '$lib/Segment.svelte';
 </script>
 
 <main>
-	<header>
-		<h1>Auswertungen</h1>
-	</header>
+	<PageHeader title="Auswertungen" />
 
 	<nav class="tabs" role="tablist" aria-label="Bereich">
 		{#each TABS as [id, label] (id)}
@@ -303,11 +303,7 @@
 							{#each kraftEx as e (e.key)}<option value={e.key}>{e.name}</option>{/each}
 						</select>
 					</label>
-					<div class="seg" role="radiogroup" aria-label="Kennzahl">
-						{#each metrics as [id, label] (id)}
-							<button role="radio" aria-checked={metricDef[0] === id} aria-pressed={metricDef[0] === id} onclick={() => (metric = id)}>{label}</button>
-						{/each}
-					</div>
+					<Segment options={metrics.map(([key, label]) => ({ key, label }))} value={metricDef[0]} label="Kennzahl" size="sm" onchange={(v) => (metric = v)} />
 				</section>
 				<TipCard tip={exTip} compact class="sec-tip" />
 				{#if series.length}
@@ -395,11 +391,9 @@
 </main>
 
 <style>
-	header { display: flex; align-items: center; gap: 12px; }
-	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	.tabs {
 		position: sticky; top: env(safe-area-inset-top); z-index: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
-		margin: 16px 0 4px; padding: 4px; background: var(--soft); border-radius: 12px;
+		margin: 16px 0 4px; padding: 4px; background: var(--soft); border-radius: var(--radius-control);
 	}
 	.tabs button { border: 0; background: transparent; padding: 0 2px; font-size: 14px; }
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
@@ -415,10 +409,10 @@
 	h3 { font-size: 17px; margin: 0 0 10px; }
 	.now h2 { font-size: 24px; }
 	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-	.kpi { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+	.kpi { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
 	.k { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
-	.eico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--icon-soft); color: var(--icon); }
+	.eico { width: 52px; height: 52px; border-radius: var(--card-radius); display: grid; place-items: center; background: var(--icon-soft); color: var(--icon); }
 	.eico :global(svg) { width: 26px; height: 26px; }
 	.export button, .empty .btn { gap: 8px; }
 	.export button :global(svg), .empty .btn :global(svg) { width: 20px; height: 20px; }
@@ -433,11 +427,8 @@
 	.ctl { display: grid; gap: 12px; }
 	.field { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
 	.field select { width: 100%; color: var(--ink); }
-	.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--soft); border-radius: 12px; }
-	.seg button { border: 0; background: transparent; }
-	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-	.facts div { background: var(--soft); border: 0; border-radius: 12px; padding: 8px 10px; display: grid; }
+	.facts div { background: var(--soft); border: 0; border-radius: var(--radius-control); padding: 8px 10px; display: grid; }
 	.facts b { font-size: 17px; }
 	main :global(details.disclosure) { margin-top: 16px; }
 	.tablewrap { overflow-x: auto; }

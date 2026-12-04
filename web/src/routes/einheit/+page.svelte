@@ -59,6 +59,10 @@
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
 	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
+	import Segment from '$lib/Segment.svelte';
+	import Chip from '$lib/Chip.svelte';
+	import SettingRow from '$lib/SettingRow.svelte';
+	const SIDES_OPTS = [{ key: 2, label: 'Beide Seiten' }, { key: 1, label: 'Eine Seite' }];
 
 	const catalog = cachedCatalog();
 	// Laufende Einheit eines älteren App-Stands: Plan einmal aus Vorlage und Phase von damals kopieren.
@@ -1290,29 +1294,26 @@
 				</label>
 				{#if histView.tracking === 'weight_reps'}
 					{@const setup = setupOf(histView.key)}
-					<h3 class="sec">Scheibenrechner</h3>
-					<label class="tgl"><span>Mit Scheiben beladen</span><input type="checkbox" role="switch" class="switch" checked={!!setup} onchange={(e) => togglePlates(histView.key, e.currentTarget.checked)} /></label>
+					<h3 class="sec tl-card-title">Scheibenrechner</h3>
+					<SettingRow class="tgl" title="Mit Scheiben beladen" checked={!!setup} onchange={(e) => togglePlates(histView.key, e.currentTarget.checked)} />
 					{#if setup}
 						<NumStepper value={kgIn(setup.base)} step={2.5} max={300} label="Leergewicht (kg)" name="Leergewicht {histView.name}" onchange={(v) => setPlateBase(histView.key, v)} />
 						<p class="mute">Stange oder Schlitten; zählst du ihn nicht mit, 0.</p>
-						<div class="seg2" role="radiogroup" aria-label="Beladen">
-							<button type="button" role="radio" aria-checked={setup.sides === 2} onclick={() => setPlateSides(histView.key, 2)}>Beide Seiten</button>
-							<button type="button" role="radio" aria-checked={setup.sides === 1} onclick={() => setPlateSides(histView.key, 1)}>Eine Seite</button>
-						</div>
+						<Segment options={SIDES_OPTS} value={setup.sides} label="Beladen" onchange={(n) => setPlateSides(histView.key, n)} />
 						<p class="mute">Schritt aus den Scheiben: {plateStepText(histView.key)}</p>
 					{/if}
 				{/if}
 				{#if (histView.tracking === 'weight_reps' && !setupOf(histView.key)) || histView.tracking === 'assisted'}
 					{@const cur = stepOf(histView.key)}
-					<h3 class="sec" id="stepsec">Kleinster Gewichtsschritt</h3>
+					<h3 class="sec tl-card-title" id="stepsec">Kleinster Gewichtsschritt</h3>
 					<div class="stepchips" role="radiogroup" aria-labelledby="stepsec">
 						{#each STEP_CHOICES as c (c)}
-							<button type="button" role="radio" aria-checked={cur === c} aria-label="{fmtKg(c)} kg{c === DEFAULT_STEP ? ' (Standard)' : ''}" onclick={() => pickStep(histView.key, c)}>{fmtKg(c)}</button>
+							<Chip checked={cur === c} label="{fmtKg(c)} kg{c === DEFAULT_STEP ? ' (Standard)' : ''}" onclick={() => pickStep(histView.key, c)}>{fmtKg(c)}</Chip>
 						{/each}
 					</div>
 					<p class="mute">Steckgewicht oder Hantelsprung am Gerät. Danach richtet sich der Steigerungsvorschlag.</p>
 				{/if}
-				<h3 class="sec">Letzte Einheiten</h3>
+				<h3 class="sec tl-card-title">Letzte Einheiten</h3>
 				{#if histView.list.length}
 					<ol class="hist">
 						{#each histView.list as h, i (i)}
@@ -1370,7 +1371,7 @@
 				{#if editView.kind === 'work'}
 					{@const drops = s.sets[editView.it.id]?.[editView.i]?.drops || []}
 					{#if drops.length}
-						<h3 class="sec">Drop-Sätze</h3>
+						<h3 class="sec tl-card-title">Drop-Sätze</h3>
 						<ul class="drops">
 							{#each drops as d, j (j)}
 								<li>
@@ -1466,7 +1467,7 @@
 	.hrv :global(.hr-off) { fill: none; }
 	/* Knopf mit 44 px Trefferfläche in der Unterzeile; die negativen Ränder halten die Zeilenhöhe. */
 	.hrv {
-		flex: none; font: inherit; font-weight: 700; color: var(--mute); white-space: nowrap; background: transparent; border: 0; border-radius: 10px;
+		flex: none; font: inherit; font-weight: 700; color: var(--mute); white-space: nowrap; background: transparent; border: 0; border-radius: var(--radius-control);
 		min-height: 44px; min-width: 44px; margin-block: -14px; padding: 0 6px; gap: 0; display: inline-flex; align-items: center; justify-content: center;
 	}
 	.hrv.problem { color: var(--destructive-ink); }
@@ -1475,7 +1476,7 @@
 	.hrv[data-z='below'] { color: var(--zone-below); }
 	.hrv[data-z='above'] { color: var(--zone-above); }
 	.hrsum { margin: 0; font-weight: 600; }
-	.clock { gap: 8px; padding: 0 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--control-border); min-height: 48px; border-radius: 14px; }
+	.clock { gap: 8px; padding: 0 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--control-border); min-height: 48px; border-radius: var(--card-radius); }
 	.clock .num { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.clock :global(.ic) { width: 18px; height: 18px; color: var(--mute); }
 	.clock.paused { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
@@ -1515,7 +1516,7 @@
 	.bhint { margin: 4px 0 10px; font-size: 14px; color: var(--mute); }
 
 	.it, .fin, .block { scroll-margin-top: 96px; }
-	.it { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 10px; transition: border-color .2s, opacity .2s; }
+	.it { background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); padding: 14px; margin-top: 10px; transition: border-color .2s, opacity .2s; }
 	.it.ok { background: var(--soft); border-color: transparent; }
 	.it.ok h3 { color: var(--mute); }
 	.head { display: flex; align-items: flex-start; gap: 12px; }
@@ -1523,7 +1524,7 @@
 	.badge { display: inline-block; font: 700 11px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
 	.it h3 { font-size: 17px; line-height: 1.3; margin: 0; }
 	.plan { margin: 2px 0 0; font-size: 14px; color: var(--mute); }
-	.tag { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; font: 700 22px var(--disp); background: var(--soft); }
+	.tag { width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); display: grid; place-items: center; font: 700 22px var(--disp); background: var(--soft); }
 	[data-g='A'] .tag { background: var(--group-a); color: var(--on-group-a); }
 	[data-g='B'] .tag { background: var(--group-b); color: var(--on-group-b); }
 	[data-g='C'] .tag { background: var(--group-c); color: var(--on-group-c); }
@@ -1552,14 +1553,14 @@
 	.last .note { color: var(--ink); font-size: 14px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.notefield { display: grid; gap: 4px; font-size: 15px; }
 	.notefield small { font-size: 13px; }
-	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 4px 0 0; }
+	.sec { margin: 8px 0 0; font-size: 16px; }
 	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
-	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: 10px; }
+	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: var(--radius-control); }
 	.hist small { color: var(--mute); font-size: 13px; }
 	/* Raster wie im Musterbuch: links das Icon, rechts Titel, Begründung und „Übernehmen“ untereinander – der Titel hat die ganze Breite */
 	.prog-hint {
 		display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; align-items: start; margin-top: 10px; padding: 10px 12px;
-		border-radius: 12px; background: var(--success-soft); border: 1px solid color-mix(in oklch, var(--success) 45%, transparent);
+		border-radius: var(--radius-control); background: var(--success-soft); border: 1px solid color-mix(in oklch, var(--success) 45%, transparent);
 	}
 	.prog-hint > :global(svg) { width: 18px; height: 18px; margin-top: 2px; color: var(--success-ink); }
 	.ph-body { display: grid; gap: 2px; min-width: 0; }
@@ -1584,7 +1585,7 @@
 	.addkg :global(svg) { width: 18px; height: 18px; }
 	.stepper { display: grid; gap: 4px; }
 	.lbl { font-size: 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden; background: var(--bg); }
+	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--control-border); border-radius: var(--radius-control); overflow: hidden; background: var(--bg); }
 	.row input { border: 0; border-radius: 0; text-align: center; font: 700 20px var(--font-sans); padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; font-size: 24px; background: var(--soft); }
 	/* Im verbundenen Stepper würde Skalieren abgeschnitten: stattdessen tönen */
@@ -1600,17 +1601,13 @@
 	.platebtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.warmbtn, .dropbtn { background: transparent; border-style: dashed; }
 	.platebtn :global(svg), .warmbtn :global(svg), .dropbtn :global(svg) { width: 18px; height: 18px; flex: none; }
-	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 16px; cursor: pointer; }
-	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-	.seg2 button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 	.stepchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-	.stepchips button { min-height: 44px; padding: 0; font-variant-numeric: tabular-nums; }
-	.stepchips button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+	.stepchips :global(.tl-chip) { padding: 0; font-variant-numeric: tabular-nums; }
 	.drops { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-	.drops li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--soft); border-radius: 10px; font-size: 15px; }
+	.drops li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--soft); border-radius: var(--radius-control); font-size: 15px; }
 	.drops li span { flex: 1; min-width: 0; }
 	.drops button { flex: none; padding: 0 10px; }
-	.budget { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 14px; }
+	.budget { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); font-size: 14px; }
 	.budget p { margin: 0; }
 	.budget ul { margin: 0; padding-left: 18px; color: var(--mute); }
 	.it.ok .sets { margin-top: 10px; }
@@ -1643,13 +1640,13 @@
 	.secacts .add { flex: 1; }
 	.add { min-height: 44px; border-style: dashed; background: transparent; }
 	.rm { min-height: 44px; background: transparent; color: var(--destructive-ink); }
-	.skip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px dashed var(--line); border-radius: 12px; font-size: 14px; color: var(--mute); }
+	.skip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px dashed var(--line); border-radius: var(--radius-control); font-size: 14px; color: var(--mute); }
 	.skip button { min-height: 44px; flex: none; }
 	.skip.on { border-style: solid; }
 
 	.fin { margin-top: 16px; display: grid; gap: 16px; }
 	.fin h2 { font-size: 30px; }
-	.fin :global(details.part) { border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; }
+	.fin :global(details.part) { border: 1px solid var(--line); border-radius: var(--card-radius); padding: 0 12px; }
 	.fin :global(details.part[open]) { padding-bottom: 12px; display: grid; gap: 10px; }
 	.ptitle { display: grid; }
 	.ptitle small { font-size: 14px; font-weight: 400; color: var(--mute); }
@@ -1690,7 +1687,7 @@
 	.rest {
 		position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 6; background: var(--ink); color: var(--bg);
 		padding: 14px; display: grid; gap: 12px; box-shadow: 0 10px 30px var(--shadow-strong);
-		transform: translateY(calc(100% + 100px)); transition: transform 200ms var(--ease-out), visibility 0s linear 200ms; border-radius: 20px; visibility: hidden;
+		transform: translateY(calc(100% + 100px)); transition: transform 200ms var(--ease-out), visibility 0s linear 200ms; border-radius: var(--card-radius); visibility: hidden;
 	}
 	.rest.show { transform: none; visibility: visible; transition: transform 300ms var(--ease-sheet), visibility 0s; }
 	.rtop { display: flex; gap: 14px; align-items: center; }

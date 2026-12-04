@@ -40,6 +40,12 @@
 	import OkText from '$lib/OkText.svelte';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import Timer from '@lucide/svelte/icons/timer';
+	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import History from '@lucide/svelte/icons/rotate-ccw-clock';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import SectionTitle from '$lib/SectionTitle.svelte';
+	import Wordmark from '$lib/Wordmark.svelte';
 	import { holder } from '$lib/gesture';
 	import { unlockAudio } from '$lib/sound';
 	import TipCard from '$lib/TipCard.svelte';
@@ -197,7 +203,7 @@
 <main>
 	{#if !user}
 		<div class="login-wrap">
-			<h1>Trainingslog</h1>
+			<h1 class="brand"><Wordmark /></h1>
 			<p class="mute">Melde dich an, um Einheiten zu erfassen.</p>
 			<form class="card login" onsubmit={login}>
 				<label>E-Mail <input type="email" bind:value={email} autocomplete="username" required /></label>
@@ -207,9 +213,8 @@
 			</form>
 		</div>
 	{:else}
-		<header class="top">
-			<p class="date">{dateLabel}</p>
-			<h1>{greeting}</h1>
+		<PageHeader title={greeting} eyebrow={dateLabel} class="top">
+			{#snippet extra()}
 			<div class="sync" role="status">
 				<Badge variant={outbox.length ? 'secondary' : 'outline'} class="h-7 gap-1.5 px-2.5 text-[13px]">
 					{#if outbox.length}<CloudUpload />{:else if online}<Wifi />{:else}<WifiOff />{/if}
@@ -221,7 +226,8 @@
 					{#if outbox[0]?.error} · Fehler: {outbox[0].error}{/if}
 				</span>
 			</div>
-		</header>
+			{/snippet}
+		</PageHeader>
 
 		{#if live.s}
 			<Button href="/einheit" size="lg" class="resume primary mt-5 h-14 w-full justify-between text-[17px]">
@@ -232,7 +238,7 @@
 
 		<Card.Root class="week mt-5 gap-4 py-4" aria-labelledby="week-title">
 			<Card.Header class="whead px-4">
-				<Card.Title><h2 id="week-title">Diese Woche</h2></Card.Title>
+				<Card.Title><h2 id="week-title" class="tl-card-title">Diese Woche</h2></Card.Title>
 				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="Wochen in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
 			</Card.Header>
 			<Card.Content class="grid gap-4 px-4">
@@ -266,7 +272,7 @@
 		</Card.Root>
 
 		<section class="bodyq">
-			<h2 class="sec">Körper</h2>
+			<SectionTitle icon={Scale} title="Körper" />
 			{#if todayKg != null}
 				<a class="card bodyrow" href="/koerper">
 					<Scale class="ico" aria-hidden="true" />
@@ -286,8 +292,8 @@
 		<section>
 			{#if todayRoutine}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
-				<h2 class="sec">Heute</h2>
-				<Card.Root class="tpl today-card planned ring-2 ring-primary gap-3 py-4">
+				<SectionTitle icon={CalendarCheck} title="Heute" />
+				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-4">
 					<Card.Content class="grid gap-3 px-4">
 						<div class="tpl-head">
 							<KindIcon kind={todayRoutine.kind} />
@@ -305,7 +311,7 @@
 				</Card.Root>
 			{/if}
 			<TipCard tip={startTip} class="start-tip" />
-			<h2 class="sec" class:gap={!!todayRoutine || !!startTip}>{todayRoutine ? 'Weitere Routinen' : 'Training starten'}</h2>
+			<SectionTitle icon={ListChecks} title={todayRoutine ? 'Weitere Routinen' : 'Training starten'} class={todayRoutine || startTip ? 'gap' : ''} />
 			{#if !catalog.templates.length}
 				<p class="mute">Routinen werden geladen …</p>
 			{/if}
@@ -327,7 +333,7 @@
 		</section>
 
 		<section>
-			<h2 class="sec">Letzte Einheiten</h2>
+			<SectionTitle icon={History} title="Letzte Einheiten" />
 			{#if recent.length}
 				<ul class="recent">
 					{#each recent as s (s.id)}
@@ -362,11 +368,9 @@
 	.login button { min-height: 52px; font-size: 17px; }
 	.err { color: var(--destructive-ink); margin: 0; font-size: 14px; }
 	label { display: grid; gap: 4px; font-size: 15px; }
-	.top h1 { font-size: 40px; }
-	.date { margin: 0; font-size: 14px; font-weight: 600; color: var(--mute); text-transform: capitalize; }
-	.sync { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+	.brand { font-size: 44px; color: var(--heading); }
+	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
-	:global(.whead) h2 { font-size: 24px; }
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 	.days li { display: grid; gap: 6px; justify-items: center; }
 	.dl { font-size: 12px; font-weight: 600; color: var(--mute); }
@@ -378,15 +382,14 @@
 	.days li[data-kind='kraft'] .dm { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
 	.days li[data-kind='ausdauer'] .dm { background: var(--info); color: var(--on-info); border-color: var(--info); }
 	.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-	.kpi { display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: 12px; background: var(--soft); }
+	.kpi { display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: var(--radius-control); background: var(--soft); }
 	.kpi .k { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 	.kpi .k :global(svg) { width: 14px; height: 14px; flex: none; }
 	.kpi b { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.kpi small { font: 500 12px var(--font-sans); color: var(--mute); }
-	section { margin-top: 26px; }
-	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
+	section { margin-top: 32px; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
-	.sec.gap { margin-top: 22px; }
+	:global(.tl-section-head.gap) { margin-top: 28px; }
 	.tpls { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 	.tpls li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 10px 8px 12px; }
 	.tpls li + li { border-top: 1px solid var(--line); }
@@ -400,11 +403,11 @@
 	.adopted { margin: 10px 2px 0; }
 	:global(.start-tip) { margin-top: 12px; }
 	:global(.start-tip:first-child) { margin-top: 0; }
-	:global(.tpl) h3 { margin: 0; font: 700 24px/1.05 var(--disp); }
+	:global(.tpl) h3 { margin: 0; font: var(--card-title-weight) 22px/1.05 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); color: var(--heading); overflow-wrap: break-word; }
 	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
 	.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-	.flow li { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--mute); }
-	.recent { list-style: none; padding: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+	.flow li { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: var(--chip-radius); background: var(--soft); color: var(--mute); }
+	.recent { list-style: none; padding: 0; margin: 0; background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.recent li a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 15px; color: var(--ink); text-decoration: none; min-height: 64px; }
 	.recent li a:active { background: var(--soft); }
 	.recent .txt { flex: 1; display: grid; gap: 1px; }

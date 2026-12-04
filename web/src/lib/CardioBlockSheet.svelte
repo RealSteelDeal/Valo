@@ -7,6 +7,7 @@
 	import { ROLES, roleName } from './routine.js';
 	import { holder } from './gesture.js';
 	import Check from '@lucide/svelte/icons/check';
+	import Chip from '$lib/Chip.svelte';
 
 	let { open = false, block = null, bi = 0, errs = {}, onset, onclose } = $props();
 
@@ -30,7 +31,7 @@
 				<span class="lbl" id="role-l">Rolle</span>
 				<div class="chips" role="group" aria-labelledby="role-l">
 					{#each ROLES as r (r.key)}
-						<button type="button" class="chip" aria-pressed={b.role === r.key} onclick={() => setRole(r.key)}>{r.label}</button>
+						<Chip class="chip" pressed={b.role === r.key} onclick={() => setRole(r.key)}>{r.label}</Chip>
 					{/each}
 				</div>
 			</div>
@@ -82,7 +83,7 @@
 	.fld { display: grid; gap: 8px; }
 	.lbl { font-weight: 600; }
 	.chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-	.chip { min-height: 44px; padding: 0 8px; font-size: 15px; }
+	.chips :global(.chip) { padding: 0 8px; }
 	.acts { display: grid; gap: 2px; }
 	.act { justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 10px; border: 0; background: transparent; text-align: left; font-weight: 500; font-size: 16px; }
 	.act[aria-checked='true'] { background: var(--soft); }

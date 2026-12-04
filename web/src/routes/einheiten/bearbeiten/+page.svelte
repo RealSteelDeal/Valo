@@ -372,27 +372,29 @@
 		const ask = list.find((r) => r.state === 'ask' && isMine(r));
 		if (ask) hrAsk = { ...ask, avg: buildHr(ask.imp, sessionWindow(ask.target.session))?.avg };
 	}
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import SectionTitle from '$lib/SectionTitle.svelte';
+	import Segment from '$lib/Segment.svelte';
+	import SettingRow from '$lib/SettingRow.svelte';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import Activity from '@lucide/svelte/icons/activity';
+	import Flame from '@lucide/svelte/icons/flame';
+	const COUNTS_AS = [{ key: 'kraft', label: 'Krafttag' }, { key: 'ausdauer', label: 'Ausdauertag' }];
 </script>
 
 <main>
-	<header>
-		<a class="back" href="/einheiten/" aria-label="Zurück zur Liste"><ChevronLeft /></a>
-		<div>
-			<h1>{mode === 'new' ? 'Einheit nachtragen' : 'Einheit bearbeiten'}</h1>
-			{#if form}<p class="mute sub">{form.tplName}{mode === 'pending' ? ' · noch nicht hochgeladen' : ''}</p>{/if}
-		</div>
-	</header>
+	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : 'Einheit bearbeiten'} back="/einheiten/" backLabel="Zurück zur Liste" sub={form ? `${form.tplName}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} />
 	{#if mode === 'new' && form}<button class="linkbtn" onclick={otherRoutine}>Andere Routine</button>{/if}
 
 	{#if loadError}
 		<p class="card errbox" role="alert">{loadError}</p>
 	{:else if mode === 'new' && !form}
 		<section class="card fields">
-			<h2 class="what">Was hast du gemacht?</h2>
+			<h2 class="what tl-card-title">Was hast du gemacht?</h2>
 			<label>Routine
 				<select bind:value={pick.routineId} onchange={() => { pick.kind = picked?.kind === 'ausdauer' ? 'ausdauer' : pick.kind; pickDefaults(); }}>
 					<option value="">Ohne Routine</option>
@@ -404,11 +406,7 @@
 			{:else}
 				<div class="field">
 					<span>Zählt als</span>
-					<div class="seg" role="radiogroup" aria-label="Zählt als">
-						{#each [['kraft', 'Krafttag'], ['ausdauer', 'Ausdauertag']] as [k, l] (k)}
-							<button role="radio" aria-checked={pick.kind === k} aria-pressed={pick.kind === k} onclick={() => (pick.kind = k)}>{l}</button>
-						{/each}
-					</div>
+					<Segment options={COUNTS_AS} value={pick.kind} label="Zählt als" onchange={(k) => (pick.kind = k)} />
 				</div>
 			{/if}
 			<label>Datum und Startzeit
@@ -449,7 +447,9 @@
 		</section>
 
 		{#if form.exercises.length || form.kind === 'kraft' || mode === 'new'}
-			<h2 class="sec">Sätze <span class="vol">{Number.isFinite(volumeOf(form)) ? `${volumeOf(form).toLocaleString('de-AT')} kg Volumen` : 'Volumen –'}</span></h2>
+			<SectionTitle icon={Dumbbell} title="Sätze" class="sec">
+				{#snippet action()}<span class="vol">{Number.isFinite(volumeOf(form)) ? `${volumeOf(form).toLocaleString('de-AT')} kg Volumen` : 'Volumen –'}</span>{/snippet}
+			</SectionTitle>
 			{#each form.exercises as ex, i (ex.key)}
 				{@const labels = rowLabels(ex.sets)}
 				<section class="card ex">
@@ -482,16 +482,12 @@
 			<button class="add addex" onclick={openPicker}><Plus aria-hidden="true" />Übung hinzufügen</button>
 		{/if}
 
-		<h2 class="sec">Ausdauer</h2>
+		<SectionTitle icon={HeartPulse} title="Ausdauer" class="sec" />
 		<section class="card ex">
 			{#each form.cardio as c, i (i)}
 				{@const type = cardioType(c)}
 				<div class="cardio">
-					<div class="seg seg4" role="radiogroup" aria-label="Art Eintrag {i + 1}">
-						{#each CARDIO_TYPES as t (t.key)}
-							<button role="radio" aria-checked={type === t.key} aria-pressed={type === t.key} onclick={() => setCardioType(c, t.key)}>{t.label}</button>
-						{/each}
-					</div>
+					<Segment class="seg4" size="sm" options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => form.cardio.splice(i, 1)}><X /></button>
 					<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}">
 						{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
@@ -510,7 +506,7 @@
 		</section>
 
 		{#if hrInfo || healthBtn || hrAsk || hrMsg}
-			<h2 class="sec">Puls</h2>
+			<SectionTitle icon={Activity} title="Puls" class="sec" />
 			<section class="card hrinfo">
 				{#if hrInfo}
 					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Zone 2 ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2} min · darüber {hrInfo.zones.above} min · darunter {hrInfo.zones.below} min</small>{/if}</p>
@@ -537,7 +533,7 @@
 			</section>
 		{/if}
 
-		<h2 class="sec">Energie</h2>
+		<SectionTitle icon={Flame} title="Energie" class="sec" />
 		<section class="card energy">
 			{#if energy && !energy.parts.length}
 				<p class="mute">Trag die Dauer ein, dann rechnet die App die Kalorien.</p>
@@ -558,7 +554,7 @@
 		{#if mode === 'new'}
 			{#if healthOn}
 				<section class="card healthrow">
-					<label class="tgl"><span><b>In Apple Health eintragen</b><small>Aus, wenn eine Uhr die Einheit schon aufgezeichnet hat.</small></span><input type="checkbox" role="switch" class="switch" bind:checked={toHealth} /></label>
+					<SettingRow title="In Apple Health eintragen" help="Aus, wenn eine Uhr die Einheit schon aufgezeichnet hat." bind:checked={toHealth} />
 				</section>
 			{/if}
 		{:else}
@@ -606,18 +602,12 @@
 </BottomSheet>
 
 <style>
-	header { display: flex; align-items: center; gap: 12px; }
-	header h1 { font-size: 30px; }
-	.sub { margin: 2px 0 0; }
 	.errbox { margin-top: 20px; }
 	.fields { display: grid; gap: 14px; margin-top: 18px; }
 	label, .field { display: grid; gap: 6px; font-size: 15px; }
 	label input, label textarea { width: 100%; }
 	.err { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
-	.seg button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
-	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
 	.row2 b { font: 700 28px/1 var(--disp); }
 	.row2 small { font: 500 14px var(--font-sans); color: var(--mute); }
@@ -626,26 +616,23 @@
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
 	.rpegrid button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 	.shoulder input { accent-color: var(--primary); padding: 0; height: 44px; border: 0; background: transparent; }
-	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 26px 0 8px; display: flex; justify-content: space-between; }
-	.vol { text-transform: none; letter-spacing: 0; }
+	:global(.tl-section-head.sec) { margin: 32px 0 10px; }
+	.vol { font-size: 14px; font-weight: 600; color: var(--mute); padding-bottom: 12px; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }
 	.ex h3 { margin: 0 0 2px; font-size: 17px; }
 	.set { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
 	.set input { width: 100%; text-align: center; font-weight: 600; }
-	.no { display: grid; align-content: center; justify-items: start; gap: 0; min-height: 44px; padding: 2px 6px; border: 0; border-radius: 10px; background: var(--soft); color: var(--mute); text-align: left; line-height: 1.15; min-width: 0; }
+	.no { display: grid; align-content: center; justify-items: start; gap: 0; min-height: 44px; padding: 2px 6px; border: 0; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); text-align: left; line-height: 1.15; min-width: 0; }
 	.no span { font-size: 14px; font-weight: 600; white-space: nowrap; }
 	.no.typed span { color: var(--ink); }
 	.no small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 	.hint { margin: 0; font-size: 13px; }
 	.linkbtn { background: transparent; border: 0; color: var(--primary-ink); font-weight: 600; padding: 0 2px; margin: 4px 0 0 56px; min-height: 44px; }
-	.what { margin: 0; font-size: 20px; }
+	.what { margin: 0; }
 	.counts { margin: -6px 0 0; font-size: 14px; }
 	.next { min-height: 52px; font-size: 17px; }
 	label select { width: 100%; }
 	.healthrow { margin-top: 24px; padding: 4px 14px; }
-	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
-	.tgl b { display: block; font-size: 16px; }
-	.tgl small { display: block; font-size: 13px; color: var(--mute); }
 	.unit { font-size: 14px; color: var(--mute); }
 	.rm { width: 44px; padding: 0; background: transparent; color: var(--mute); }
 	.rm :global(svg) { width: 20px; height: 20px; }
@@ -655,9 +642,8 @@
 	.set input.wide { grid-column: 2 / 4; }
 	.set.timed { grid-template-columns: 68px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; }
 	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-	.cardio .seg { grid-column: 1 / 3; }
-	.seg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-	.seg4 button { font-size: 13px; padding: 0 2px; white-space: normal; line-height: 1.15; }
+	.cardio :global(.seg4) { grid-column: 1 / 3; }
+	.cardio :global(.seg4 > button) { font-size: 13px; padding: 0 2px; line-height: 1.15; }
 	.cardio select { width: 100%; }
 	.min { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); grid-column: 2 / 4; }
 	.min input { width: 100%; text-align: center; font-weight: 600; }

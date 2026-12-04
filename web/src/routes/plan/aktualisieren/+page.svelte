@@ -28,7 +28,7 @@
 	import VolumeTable from '$lib/VolumeTable.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import OkText from '$lib/OkText.svelte';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import PageHeader from '$lib/PageHeader.svelte';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Info from '@lucide/svelte/icons/info';
@@ -229,13 +229,7 @@
 </script>
 
 <main class="upd" style:padding-bottom={empty ? null : `${barIn + 68}px`}>
-	<header class="phead">
-		<button class="back" aria-label="Zurück" onclick={back}><ChevronLeft /></button>
-		<div>
-			<h1>Plan aktualisieren</h1>
-			<p class="mute sub">Aus deinen letzten 6 Wochen</p>
-		</div>
-	</header>
+	<PageHeader title="Plan aktualisieren" {back} sub="Aus deinen letzten 6 Wochen" />
 
 	{#if result.head}
 		<p class="head"><Trophy aria-hidden="true" /><span>{result.head.text}</span></p>
@@ -278,7 +272,7 @@
 	{:else}
 		{#each withChanges as r (r.id)}
 			<section class="card rc" aria-label={r.name}>
-				<h2 class="rch">{r.name}<small>{' · '}{routineCount(r.changes.length)}</small></h2>
+				<h2 class="rch tl-card-title">{r.name}<small>{' · '}{routineCount(r.changes.length)}</small></h2>
 				<ChangeList rows={r.changes} {picks} onpick={pick} onwhy={openWhy} {editorHref} />
 				{#if r.planned && r.data.traced < r.data.needed}
 					<p class="note">Für Dauer, Tausch und Weglassen noch {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'Einheit' : 'Einheiten'} seit der letzten Änderung nötig.</p>
@@ -287,7 +281,7 @@
 		{/each}
 		{#if result.week.length}
 			<section class="card rc" aria-label="Woche">
-				<h2 class="rch"><CalendarDays aria-hidden="true" />Woche<small>{' · '}{routineCount(result.week.length)}</small></h2>
+				<h2 class="rch tl-card-title"><CalendarDays aria-hidden="true" />Woche<small>{' · '}{routineCount(result.week.length)}</small></h2>
 				<ChangeList rows={result.week} {picks} onpick={pick} onwhy={openWhy} />
 			</section>
 		{/if}
@@ -334,15 +328,13 @@
 <WhySheet item={why} onclose={() => (why = null)} onok={later} onnever={never} okLabel="Nicht jetzt" neverLabel="Nicht mehr vorschlagen" />
 
 <style>
-	.phead { display: flex; align-items: center; gap: 12px; }
-	.sub { margin: 2px 0 0; }
 	.head { display: flex; align-items: flex-start; gap: 8px; margin: 14px 2px 0; font-size: 15px; line-height: 1.4; }
 	.head :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
 	.offlbar :global(svg) { width: 16px; height: 16px; flex: none; }
 	.rc, .res, .emptyc { margin-top: 14px; }
-	.rch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
-	.rch small { font-size: 14px; font-weight: 400; color: var(--mute); }
+	.rch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; overflow-wrap: anywhere; }
+	.rch small { font: 400 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
 	.rch :global(svg) { width: 18px; height: 18px; color: var(--icon); }
 	.note { margin: 10px 2px 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.rc .note { margin: 6px 0 0; }

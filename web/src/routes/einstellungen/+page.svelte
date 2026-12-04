@@ -346,29 +346,30 @@
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import SectionTitle from '$lib/SectionTitle.svelte';
+	import Segment from '$lib/Segment.svelte';
+	import SettingRow from '$lib/SettingRow.svelte';
+	import Chip from '$lib/Chip.svelte';
+	import Message from '$lib/Message.svelte';
+
+	const SEX = [{ key: 'm', label: 'Mann' }, { key: 'f', label: 'Frau' }];
 </script>
 
 <main>
-	<header>
-		<h1>Einstellungen</h1>
-	</header>
+	<PageHeader title="Einstellungen" />
 
 	<section>
-		<h2 class="sec"><CalendarDays aria-hidden="true" />Training</h2>
+		<SectionTitle icon={CalendarDays} title="Training" />
 		<a class="btn planlink" href="/plan"><span><b>Routinen & Wochenplan</b><small>{planText || 'Kein Trainingstag geplant'}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 	</section>
 
 	<section>
-		<h2 class="sec"><User aria-hidden="true" />Körperprofil</h2>
-		<p class="mute intro">Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett landen auch im Verlauf unter „Körper“.</p>
+		<SectionTitle icon={User} title="Körperprofil" intro="Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett landen auch im Verlauf unter „Körper“." />
 		<div class="card profile">
 			<div class="field">
 				<span>Geschlecht</span>
-				<div class="seg2" role="radiogroup" aria-label="Geschlecht">
-					{#each [['m', 'Mann'], ['f', 'Frau']] as [v, l] (v)}
-						<button role="radio" aria-checked={prof.sex === v} aria-pressed={prof.sex === v} onclick={() => { prof.sex = v; profChanged(); }}>{l}</button>
-					{/each}
-				</div>
+				<Segment options={SEX} value={prof.sex} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
 			</div>
 			<div class="pgrid">
 				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1990" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
@@ -399,14 +400,13 @@
 
 
 	<section>
-		<h2 class="sec"><ClipboardList aria-hidden="true" />Trainingsprofil</h2>
+		<SectionTitle icon={ClipboardList} title="Trainingsprofil" />
 		<a class="btn planlink" href="/einstellungen/training"><span><b>Trainingsprofil</b><small>{coachSummary(coachV)}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 		<p class="mute intro after">Für Plan-Check, Tipps und Planvorschlag. Bleibt an deinem Konto; Einschränkungen gehen nie in Mitteilungen, CSV oder Apple Health.</p>
 	</section>
 
 	<section>
-		<h2 class="sec"><HeartPulse aria-hidden="true" />Puls</h2>
-		<p class="mute intro">Für Zone 2 in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest.</p>
+		<SectionTitle icon={HeartPulse} title="Puls" intro="Für Zone 2 in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest." />
 		<div class="card profile">
 			<div class="pgrid two">
 				<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
@@ -430,7 +430,7 @@
 			</Disclosure>
 			{#if hrOk}
 				<div class="belt" id="pulsgurt">
-					<h3>Pulsgurt</h3>
+					<h3 class="tl-card-title">Pulsgurt</h3>
 					{#if measuring}
 						{#if measuring.since}
 							<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left} s · {measuring.bpm ?? '–'} /min</p>
@@ -455,7 +455,7 @@
 							</ul>
 						{/if}
 					{/if}
-					{#if hrMsg}<p class="msg" role="status">{hrMsg}</p>{/if}
+					{#if hrMsg}<Message class="msg" text={hrMsg} />{/if}
 					{#if hrDenied}<BeltStatus status="unauthorized" />{/if}
 				</div>
 			{/if}
@@ -466,7 +466,7 @@
 
 	{#if healthOk}
 		<section>
-			<h2 class="sec"><Heart aria-hidden="true" />Apple Health</h2>
+			<SectionTitle icon={Heart} title="Apple Health" />
 			<div class="card device">
 				{#if healthOn}
 					<p class="on"><span class="dot" aria-hidden="true"></span>Verbunden</p>
@@ -480,34 +480,28 @@
 					<p>Einheiten nach dem Speichern als Workout in Health eintragen (Trainings- und Bewegungsring) und das Gewicht aus Health fürs Profil vorschlagen.</p>
 					<button class="primary wide" onclick={connectHealth}>Mit Health verbinden</button>
 				{/if}
-				{#if healthMsg}<p class="msg" role="status">{healthMsg}</p>{/if}
+				{#if healthMsg}<Message class="msg" text={healthMsg} />{/if}
 			</div>
 		</section>
 	{/if}
 
 	<section id="studio">
-		<h2 class="sec"><Volume2 aria-hidden="true" />Im Studio</h2>
+		<SectionTitle icon={Volume2} title="Im Studio" />
 		<div class="card list">
-			<label class="toggle">
-				<span><b>Ton bei Pausen- und Timer-Ende</b><small>Kurzer Piepton, solange die Einheit offen ist. Im Hintergrund meldet sich die Mitteilung. Der Stummschalter am iPhone schaltet den Ton aus.</small></span>
-				<input type="checkbox" role="switch" checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
-			</label>
-			<label class="toggle" class:off={!soundOn}>
-				<span><b>Vorwarnung 3 Sekunden vorher</b><small>Ein kurzer, tieferer Ton kurz vor dem Ende.</small></span>
-				<input type="checkbox" role="switch" checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
-			</label>
+			<SettingRow title="Ton bei Pausen- und Timer-Ende" help="Kurzer Piepton, solange die Einheit offen ist. Im Hintergrund meldet sich die Mitteilung. Der Stummschalter am iPhone schaltet den Ton aus." checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
+			<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
 		</div>
 		<div class="card plates">
-			<h3 id="plates-avail">Verfügbare Scheiben</h3>
+			<h3 id="plates-avail" class="tl-card-title">Verfügbare Scheiben</h3>
 			<p class="mute">Für den Scheibenrechner: Antippen wählt ab oder dazu (kg je Scheibe).</p>
 			<div class="pchips" role="group" aria-labelledby="plates-avail">
 				{#each PLATE_CHOICES as p (p)}
 					{@const on = plateCfg.avail.includes(p)}
-					<button type="button" aria-pressed={on} aria-label="{fmtKg(p)} kg" aria-disabled={on && plateCfg.avail.length === 1 ? 'true' : undefined} onclick={() => togglePlate(p)}>{fmtKg(p)}</button>
+					<Chip pressed={on} label="{fmtKg(p)} kg" aria-disabled={on && plateCfg.avail.length === 1 ? 'true' : undefined} onclick={() => togglePlate(p)}>{fmtKg(p)}</Chip>
 				{/each}
 			</div>
-			{#if plateHint}<p class="msg" role="status">{plateHint}</p>{/if}
-			<h3>Scheiben-Übungen</h3>
+			{#if plateHint}<Message class="msg" text={plateHint} />{/if}
+			<h3 class="tl-card-title">Scheiben-Übungen</h3>
 			{#if plateRows.length}
 				<ul class="prows">
 					{#each plateRows as r (r.key)}
@@ -521,26 +515,20 @@
 	</section>
 
 	<section id="tipps">
-		<h2 class="sec"><Lightbulb aria-hidden="true" />Tipps</h2>
+		<SectionTitle icon={Lightbulb} title="Tipps" />
 		<div class="card list">
-			<label class="toggle">
-				<span><b>Tipps anzeigen</b><small>Höchstens ein Tipp je Seite, in der Einheit höchstens einer je Einheit.</small></span>
-				<input type="checkbox" role="switch" checked={tipsOn(tipsV)} onchange={(e) => (tipsV = setTipsOn(e.currentTarget.checked))} />
-			</label>
+			<SettingRow title="Tipps anzeigen" help="Höchstens ein Tipp je Seite, in der Einheit höchstens einer je Einheit." checked={tipsOn(tipsV)} onchange={(e) => (tipsV = setTipsOn(e.currentTarget.checked))} />
 			{#each TIP_CATS as c (c.key)}
-				<label class="toggle" class:off={!tipsOn(tipsV)}>
-					<span><b>{c.label}</b></span>
-					<input type="checkbox" role="switch" checked={catOn(tipsV, c.key)} disabled={!tipsOn(tipsV)} onchange={(e) => (tipsV = setCat(c.key, e.currentTarget.checked))} />
-				</label>
+				<SettingRow title={c.label} checked={catOn(tipsV, c.key)} disabled={!tipsOn(tipsV)} onchange={(e) => (tipsV = setCat(c.key, e.currentTarget.checked))} />
 			{/each}
 		</div>
 		{#if hiddenTips > 0}<button class="linkbtn" onclick={resetTips}>Ausgeblendete Tipps zurücksetzen ({hiddenTips})</button>{/if}
-		{#if tipsMsg}<p class="msg" role="status"><OkText text={tipsMsg} ok /></p>{/if}
+		{#if tipsMsg}<Message class="msg" kind="ok" text={tipsMsg} />{/if}
 		<p class="mute tipsnote">Tipps erscheinen nur in der App, nie als Mitteilung. Jeder Tipp nennt seine Quelle unter „Warum?“.</p>
 	</section>
 
 	<section>
-		<h2 class="sec"><Bell aria-hidden="true" />Benachrichtigungen auf diesem Gerät</h2>
+		<SectionTitle icon={Bell} title="Benachrichtigungen auf diesem Gerät" />
 		<div class="card device">
 			{#if support === 'install'}
 				<p><b>Erst installieren.</b> Auf dem iPhone kommen Benachrichtigungen nur bei der installierten App an:</p>
@@ -565,18 +553,15 @@
 				{#if support === 'native'}<p class="mute">Die App plant die Mitteilungen direkt am iPhone, auch ohne Netz. Ist die Web-App auf diesem iPhone ebenfalls mit Mitteilungen aktiv, dort ausschalten – sonst kommen Erinnerungen doppelt.</p>{/if}
 				<button class="primary wide" disabled={busy} onclick={enable}>Benachrichtigungen aktivieren</button>
 			{/if}
-			{#if msg}<p class="msg" role="status">{msg}</p>{/if}
+			{#if msg}<Message class="msg" text={msg} />{/if}
 		</div>
 	</section>
 
 	<section>
-		<h2 class="sec"><BellRing aria-hidden="true" />Was soll sich melden?</h2>
+		<SectionTitle icon={BellRing} title="Was soll sich melden?" />
 		<div class="card list">
 			{#each TOGGLES as [key, label, hint] (key)}
-				<label class="toggle">
-					<span><b>{label}</b><small>{hint}</small></span>
-					<input type="checkbox" role="switch" bind:checked={n[key]} onchange={changed} />
-				</label>
+				<SettingRow title={label} help={hint} bind:checked={n[key]} onchange={changed} />
 			{/each}
 		</div>
 		<p class="save" class:err={saveState === 'fehler'} aria-live="polite">
@@ -610,12 +595,7 @@
 	.planlink span:last-child { font-size: 24px; color: var(--mute); }
 	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
 	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
-	header { display: flex; align-items: center; gap: 12px; }
-	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
-	section { margin-top: 24px; }
-	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
+	section { margin-top: 32px; }
 	.planlink :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.logout { gap: 6px; }
 	.logout :global(svg) { width: 18px; height: 18px; }
@@ -626,32 +606,15 @@
 	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; min-height: 52px; font-size: 17px; }
-	.msg { font-size: 14px; color: var(--mute); }
 	.linkbtn { margin-top: 8px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-weight: 600; }
 	.tipsnote { margin: 8px 2px 0; font-size: 14px; }
 	.list { padding: 4px 14px; }
-	.toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; min-height: 56px; cursor: pointer; }
-	.toggle + .toggle { border-top: 1px solid var(--line); }
-	.toggle b { display: block; font-size: 16px; }
-	.toggle small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
-	.toggle input {
-		appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; min-height: 32px; padding: 0; border-radius: 16px;
-		background: var(--switch-track-off); border: 0; position: relative; cursor: pointer; transition: background .2s;
-	}
-	.toggle input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--switch-thumb); box-shadow: 0 1px 3px var(--shadow-strong); transition: transform .2s; }
-	.toggle input:checked { background: var(--switch-track-on); }
-	.toggle input:checked::after { transform: translateX(20px); }
-	.intro { margin: 0 0 8px; }
 	.intro.after { margin: 8px 0 0; }
 	.profile { display: grid; gap: 12px; }
 	.profile .field { display: grid; gap: 6px; font-size: 15px; }
-	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
-	.seg2 button { border: 0; background: transparent; min-height: 44px; font-size: 15px; }
-	.seg2 button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pgrid.two { grid-template-columns: 1fr 1fr; }
 	.belt { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
-	.belt h3 { margin: 0; font-size: 16px; }
 	.belt p { margin: 0; }
 	.found { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.found button { width: 100%; min-height: 48px; text-align: left; }
@@ -660,7 +623,7 @@
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.perr { color: var(--destructive-ink); font-size: 12px; }
 	.profile .save { margin: 0; min-height: 0; }
-	.need { display: grid; gap: 10px; background: var(--soft); border-radius: 12px; padding: 10px 12px; }
+	.need { display: grid; gap: 10px; background: var(--soft); border-radius: var(--radius-control); padding: 10px 12px; }
 	.need div { display: grid; }
 	.need .k { font-size: 13px; color: var(--mute); }
 	.need b { font-size: 18px; }
@@ -668,15 +631,12 @@
 	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 	.save { min-height: 22px; margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
 	.save.err { color: var(--destructive-ink); }
-	.toggle.off { cursor: default; }
-	.toggle.off b, .toggle.off small { opacity: .55; }
-	.toggle input:disabled { opacity: .5; cursor: default; }
 	.plates { display: grid; gap: 8px; margin-top: 10px; }
-	.plates h3 { margin: 4px 0 0; font-size: 16px; }
+	.plates h3 { margin: 4px 0 0; }
 	.plates p { margin: 0; font-size: 14px; }
 	.pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
-	.pchips button { min-height: 44px; padding: 0 2px; font: 600 16px var(--font-sans); font-variant-numeric: tabular-nums; }
-	.pchips button[aria-disabled='true'] { opacity: .7; }
+	.pchips :global(.tl-chip) { padding: 0 2px; font-size: 16px; font-variant-numeric: tabular-nums; }
+	.pchips :global(.tl-chip[aria-disabled='true']) { opacity: .7; }
 	.prows { list-style: none; margin: 0; padding: 0; display: grid; }
 	.prows li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
 	.prows li + li { border-top: 1px solid var(--line); }
@@ -684,5 +644,4 @@
 	.prows b { font-size: 16px; overflow-wrap: anywhere; }
 	.prows small { font-size: 13px; color: var(--mute); }
 	.prows button { flex: none; background: transparent; color: var(--destructive-ink); }
-	@media (prefers-reduced-motion: reduce) { .toggle input, .toggle input::after { transition: none; } }
 </style>

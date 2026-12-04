@@ -38,7 +38,7 @@
 
 <style>
 	.stepper { display: flex; align-items: stretch; gap: 6px; }
-	.stp { flex: none; min-width: 48px; height: 48px; padding: 0 6px; border-radius: 12px; background: var(--soft); border: 0; font-variant-numeric: tabular-nums; }
+	.stp { flex: none; min-width: 48px; height: 48px; padding: 0 6px; border-radius: var(--radius-control); background: var(--soft); border: 0; font-variant-numeric: tabular-nums; }
 	.stp :global(svg) { width: 20px; height: 20px; }
 	.val { flex: 1; min-width: 72px; position: relative; display: flex; }
 	.val input { width: 100%; height: 48px; text-align: center; font: 600 18px var(--font-sans); font-variant-numeric: tabular-nums; padding: 0 28px 0 8px; }

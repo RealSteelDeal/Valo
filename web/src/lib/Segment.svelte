@@ -1,0 +1,38 @@
+<script>
+	// Segment (Konzept 11.3): Radio-Gruppe, gewähltes Feld als Karte. `deselect` erlaubt Abwählen (Trainingsprofil).
+	// Pfeiltasten wechseln wie bei nativen Radios; nur das gewählte Feld ist per Tab erreichbar.
+	let {
+		options, value = $bindable(), label = undefined, labelledby = undefined, deselect = false, cols = undefined,
+		disabled = false, size = 'md', class: cls = '', onchange = undefined, optionLabel = undefined
+	} = $props();
+	let root = $state();
+	const keyOf = (o) => (o.key ?? o.value);
+	const focusKey = $derived(options.some((o) => keyOf(o) === value && !o.disabled) ? value : keyOf(options.find((o) => !o.disabled) ?? options[0]));
+
+	function pick(o) {
+		if (o.disabled || disabled) return;
+		const next = deselect && value === keyOf(o) ? '' : keyOf(o);
+		value = next;
+		onchange?.(next);
+	}
+	function onkeydown(e) {
+		const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+		if (!dir || disabled) return;
+		e.preventDefault();
+		const list = options.filter((o) => !o.disabled);
+		const i = list.findIndex((o) => keyOf(o) === focusKey);
+		const o = list[(i + dir + list.length) % list.length];
+		if (!o) return;
+		value = keyOf(o);
+		onchange?.(value);
+		queueMicrotask(() => root?.querySelector(`[data-key="${CSS.escape(String(keyOf(o)))}"]`)?.focus());
+	}
+</script>
+
+<!-- Fokus liegt auf den Feldern (wanderndes tabindex), nicht auf der Gruppe -->
+<!-- svelte-ignore a11y_interactive_supports_focus -->
+<div bind:this={root} class="tl-seg seg {cls}" class:tl-seg--sm={size === 'sm'} style:--seg-cols={cols ?? options.length} role="radiogroup" aria-label={label} aria-labelledby={labelledby} aria-disabled={disabled || undefined} {onkeydown}>
+	{#each options as o (keyOf(o))}
+		<button type="button" role="radio" data-key={keyOf(o)} aria-checked={value === keyOf(o)} aria-label={optionLabel?.(o)} tabindex={keyOf(o) === focusKey ? 0 : -1} disabled={disabled || o.disabled} onclick={() => pick(o)}>{o.label}</button>
+	{/each}
+</div>

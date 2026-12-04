@@ -12,6 +12,7 @@
 	import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import SectionTitle from '$lib/SectionTitle.svelte';
 
 	let { result, onaction, onhide } = $props();
 	const SHOWN = 3;
@@ -33,7 +34,7 @@
 </script>
 
 <section class="pc" aria-labelledby="pc-h">
-	<h2 class="sec" id="pc-h"><ClipboardCheck aria-hidden="true" />Plan-Check</h2>
+	<SectionTitle icon={ClipboardCheck} title="Plan-Check" id="pc-h" />
 	<div class="card pc-card">
 		<button class="pc-vol" onclick={() => (volOpen = true)}>
 			<span class="pc-voltx"><b>Sätze je Woche</b><span>{volumeLine(result?.volume?.groups)}</span></span>
@@ -71,9 +72,7 @@
 <WhySheet item={why} onclose={() => (why = null)} />
 
 <style>
-	.pc { margin-top: 24px; }
-	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
+	.pc { margin-top: 32px; }
 	.pc-card { display: grid; gap: 4px; padding: 6px 14px; }
 	.pc-vol { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; justify-content: space-between; }
 	.pc-vol :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }

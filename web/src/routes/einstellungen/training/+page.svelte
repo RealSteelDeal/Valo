@@ -19,7 +19,12 @@
 	import RestrictionSheet from '$lib/RestrictionSheet.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import OkText from '$lib/OkText.svelte';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import SectionTitle from '$lib/SectionTitle.svelte';
+	import Segment from '$lib/Segment.svelte';
+	import Chip from '$lib/Chip.svelte';
+	import ChoiceCard from '$lib/ChoiceCard.svelte';
+	import SettingRow from '$lib/SettingRow.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash from '@lucide/svelte/icons/trash-2';
@@ -153,32 +158,24 @@
 {/snippet}
 
 {#snippet seg(list, value, onpick, label, cols = list.length)}
-	<div class="seg" style="--cols: {cols}" role="radiogroup" aria-label={label}>
-		{#each list as o (o.key)}
-			<button type="button" role="radio" aria-checked={value === o.key} onclick={() => onpick(value === o.key ? '' : o.key)}>{o.label}</button>
-		{/each}
-	</div>
+	<Segment options={list} {value} {label} {cols} size="sm" deselect onchange={onpick} />
 {/snippet}
 
 <main class="coachpage">
-	<header class="phead">
-		<button class="back" aria-label="Zurück" onclick={back}><ChevronLeft /></button>
-		<h1>Trainingsprofil</h1>
-	</header>
-	<p class="mute lead">Alle Fragen sind freiwillig. Die Antworten nutzen Plan-Check, Tipps und Planvorschlag.</p>
+	<PageHeader title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig. Die Antworten nutzen Plan-Check, Tipps und Planvorschlag." class="phead" />
 
 	<section class="card" aria-labelledby="c-exp">
-		<h2 class="ct" id="c-exp"><CARD_ICONS.exp aria-hidden="true" />Erfahrung</h2>
+		<SectionTitle icon={CARD_ICONS.exp} title="Erfahrung" id="c-exp" class="ct" />
 		<div class="radios" role="radiogroup" aria-labelledby="c-exp">
 			{#each EXPERIENCE as o (o.key)}
-				<button type="button" role="radio" class="rcard" aria-checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)}>{o.label}</button>
+				<ChoiceCard class="rcard" title={o.label} checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)} />
 			{/each}
 		</div>
 		{@render why('Danach richtet sich die Vorgabe für die Zahl der Krafttage und ob die Reserve je Satz (RIR) schon zum Steuern taugt [2][13]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].')}
 	</section>
 
 	<section class="card" aria-labelledby="c-day">
-		<h2 class="ct" id="c-day"><CARD_ICONS.day aria-hidden="true" />Alltag</h2>
+		<SectionTitle icon={CARD_ICONS.day} title="Alltag" id="c-day" class="ct" />
 		<p class="lbl">Bewegung außerhalb des Trainings</p>
 		{@render seg(ACTIVITY, form.activity, (k) => (form.activity = k), 'Bewegung außerhalb des Trainings')}
 		<p class="lbl">Arbeit</p>
@@ -192,7 +189,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-time">
-		<h2 class="ct" id="c-time"><CARD_ICONS.time aria-hidden="true" />Tage und Zeit</h2>
+		<SectionTitle icon={CARD_ICONS.time} title="Tage und Zeit" id="c-time" class="ct" />
 		<p class="lbl">Krafttage pro Woche</p>
 		<Stepper value={kraftView} min={1} max={6} label="Krafttage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
 		{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
@@ -203,33 +200,29 @@
 		<p class="lbl" id="c-min">Minuten je Krafttag</p>
 		<div class="chips" role="radiogroup" aria-labelledby="c-min">
 			{#each MINUTES as m (m)}
-				<button type="button" role="radio" class="chip" aria-checked={Number(form.minutes) === m} onclick={() => (form.minutes = Number(form.minutes) === m ? '' : m)}><span>{m}</span></button>
+				<Chip checked={Number(form.minutes) === m} onclick={() => (form.minutes = Number(form.minutes) === m ? '' : m)}>{m}</Chip>
 			{/each}
 		</div>
 		{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].')}
 	</section>
 
 	<section class="card" aria-labelledby="c-goal">
-		<h2 class="ct" id="c-goal"><CARD_ICONS.goal aria-hidden="true" />Ziele</h2>
+		<SectionTitle icon={CARD_ICONS.goal} title="Ziele" id="c-goal" class="ct" />
 		{#each GOALS as g (g.key)}
 			<div class="goalrow">
 				<span class="gl" id="g-{g.key}">{g.label}</span>
-				<div class="seg gseg" role="radiogroup" aria-labelledby="g-{g.key}">
-					{#each GOAL_WEIGHTS as w (w.key)}
-						<button type="button" role="radio" aria-checked={(form.goals[g.key] || 0) === w.key} aria-label="{g.label}: {w.key ? w.label : 'keine Angabe'}" onclick={() => (form.goals[g.key] = w.key)}>{w.label}</button>
-					{/each}
-				</div>
+				<Segment class="gseg" size="sm" options={GOAL_WEIGHTS} value={form.goals[g.key] || 0} labelledby="g-{g.key}" optionLabel={(w) => `${g.label}: ${w.key ? w.label : 'keine Angabe'}`} onchange={(k) => (form.goals[g.key] = k)} />
 			</div>
 		{/each}
 		{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3].')}
 	</section>
 
 	<section class="card" aria-labelledby="c-focus">
-		<h2 class="ct" id="c-focus"><CARD_ICONS.focus aria-hidden="true" />Schwerpunkt</h2>
+		<SectionTitle icon={CARD_ICONS.focus} title="Schwerpunkt" id="c-focus" class="ct" />
 		<p class="mute hint">Höchstens {MAX_FOCUS} Gruppen</p>
 		<div class="chips">
 			{#each FOCUS_GROUPS as g (g.key)}
-				<button type="button" class="chip" aria-pressed={form.focus.includes(g.key)} onclick={() => toggleFocus(g.key)}><span>{g.label}</span></button>
+				<Chip check pressed={form.focus.includes(g.key)} onclick={() => toggleFocus(g.key)}>{g.label}</Chip>
 			{/each}
 		</div>
 		{#if focusMsg}<p class="err" role="status">{focusMsg}</p>{/if}
@@ -237,7 +230,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-eq">
-		<h2 class="ct" id="c-eq"><CARD_ICONS.eq aria-hidden="true" />Geräte</h2>
+		<SectionTitle icon={CARD_ICONS.eq} title="Geräte" id="c-eq" class="ct" />
 		{@render seg(EQUIPMENT, form.equipment, (k) => (form.equipment = k), 'Geräte')}
 		<button type="button" class="wide" onclick={() => (picker = 'missing')}>Fehlende Geräte markieren ({form.missing.length})</button>
 		{#if form.equipment === 'studio_klein' || form.equipment === 'zuhause'}
@@ -246,7 +239,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-res">
-		<h2 class="ct" id="c-res"><CARD_ICONS.res aria-hidden="true" />Einschränkungen</h2>
+		<SectionTitle icon={CARD_ICONS.res} title="Einschränkungen" id="c-res" class="ct" />
 		<p class="mute hint">Speichert sofort.</p>
 		{#if showLegacyCard(coachV)}
 			<div class="rest legacy">
@@ -269,7 +262,7 @@
 				{#if r.note}<p class="mute small">{r.note}</p>{/if}
 				<div class="racts">
 					<button type="button" onclick={() => (sheet = { index: i })}><Pencil aria-hidden="true" />Bearbeiten</button>
-					<button type="button" class="danger" onclick={() => removeRestriction(i)}><Trash aria-hidden="true" />Löschen</button>
+					<button type="button" class="danger-text" onclick={() => removeRestriction(i)}><Trash aria-hidden="true" />Löschen</button>
 				</div>
 			</div>
 		{/each}
@@ -280,20 +273,17 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-med">
-		<h2 class="ct" id="c-med"><CARD_ICONS.med aria-hidden="true" />Gesundheit</h2>
+		<SectionTitle icon={CARD_ICONS.med} title="Gesundheit" id="c-med" class="ct" />
 		<p class="q">Gibt es gesundheitliche Gründe (z. B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>
 		{@render seg(CLEARANCE, form.medical_clearance, (k) => (form.medical_clearance = k), 'Ärztlich zu klären')}
 		{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].')}
 	</section>
 
 	<section class="card" aria-labelledby="c-pref">
-		<h2 class="ct" id="c-pref"><CARD_ICONS.pref aria-hidden="true" />Vorlieben</h2>
+		<SectionTitle icon={CARD_ICONS.pref} title="Vorlieben" id="c-pref" class="ct" />
 		<p class="lbl">Aufteilung</p>
 		{@render seg(SPLIT, form.split, (k) => (form.split = k), 'Aufteilung')}
-		<label class="swrow">
-			<span>Supersätze</span>
-			<input type="checkbox" role="switch" class="switch" bind:checked={form.supersets} />
-		</label>
+		<SettingRow class="swrow" title="Supersätze" bind:checked={form.supersets} />
 		<div class="two">
 			<button type="button" onclick={() => (picker = 'likes')}>Lieblingsübungen ({form.likes.length})</button>
 			<button type="button" onclick={() => (picker = 'dislikes')}>Lieber nicht ({form.dislikes.length})</button>
@@ -302,11 +292,11 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-data">
-		<h2 class="ct" id="c-data"><CARD_ICONS.data aria-hidden="true" />Daten</h2>
+		<SectionTitle icon={CARD_ICONS.data} title="Daten" id="c-data" class="ct" />
 		<p class="mute small">Gelöscht wird am Konto und auf diesem Gerät. Die Vorschlagskarte kommt danach nicht wieder.</p>
 		<div class="txtacts">
-			<button type="button" class="textbtn danger" onclick={wipeRestrictions}>Einschränkungen löschen</button>
-			<button type="button" class="textbtn danger" onclick={wipeCoach}>Trainingsprofil löschen</button>
+			<button type="button" class="textbtn danger-text" onclick={wipeRestrictions}>Einschränkungen löschen</button>
+			<button type="button" class="textbtn danger-text" onclick={wipeCoach}>Trainingsprofil löschen</button>
 		</div>
 	</section>
 </main>
@@ -340,41 +330,28 @@
 
 <style>
 	.coachpage { display: grid; gap: 12px; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
-	.phead { display: flex; align-items: center; gap: 12px; }
-	.lead { margin: 0 0 4px; }
 	.card { display: grid; gap: 8px; min-width: 0; }
-	.ct { font: 600 18px var(--font-sans); margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
-	.ct :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
+	.card > :global(.ct) { margin: 0 0 4px; }
 	.lbl { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
 	.q { margin: 0; font-size: 15px; line-height: 1.4; }
 	.hint, .small { margin: 0; font-size: 13px; }
 	.err { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	.radios { display: grid; gap: 6px; }
-	.rcard { justify-content: flex-start; text-align: left; min-height: 52px; padding: 8px 14px; font-weight: 500; line-height: 1.3; }
-	.rcard[aria-checked='true'] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-soft); }
-	.seg { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
-	.seg button { border: 0; background: transparent; min-height: 44px; padding: 2px 4px; font-size: 14px; line-height: 1.2; hyphens: auto; overflow-wrap: anywhere; }
-	.gseg { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); }
-	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
+	.goalrow :global(.gseg) { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); }
 	.goalrow { display: grid; gap: 4px; }
 	.gl { font-size: 15px; font-weight: 600; }
-	.chips { display: flex; flex-wrap: wrap; gap: 0 6px; }
-	.chip { min-height: 44px; padding: 0; border: 0; background: transparent; }
-	.chip[aria-pressed='true'], .chip[aria-checked='true'] { background: transparent; color: inherit; }
-	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 15px; font-weight: 500; }
-	.chip[aria-pressed='true'] span, .chip[aria-checked='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 	.wide { width: 100%; gap: 8px; }
 	.wide :global(svg), .racts :global(svg) { width: 18px; height: 18px; }
 	.add { border-style: dashed; background: transparent; min-height: 52px; }
-	.rest { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+	.rest { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-control); min-width: 0; }
 	.rest b { font-size: 16px; overflow-wrap: anywhere; }
 	.legacy { border-style: dashed; border-width: 2px; }
-	.badge { justify-self: start; padding: 1px 8px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
+	.badge { justify-self: start; padding: 1px 8px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
 	.tags { margin: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 	.racts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 	.racts button { gap: 6px; }
-	.danger { color: var(--destructive-ink); }
-	.swrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 16px; }
+	.danger-text { color: var(--destructive-ink); }
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.two button { padding: 0 8px; }
 	.txtacts { display: grid; gap: 2px; justify-items: start; }

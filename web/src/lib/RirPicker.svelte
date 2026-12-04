@@ -39,7 +39,7 @@
 </div>
 
 <style>
-	.rir { scroll-margin-bottom: var(--reveal-bottom, 16px); display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 14px; background: var(--soft); }
+	.rir { scroll-margin-bottom: var(--reveal-bottom, 16px); display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: var(--card-radius); background: var(--soft); }
 	.rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; }
 	.rt { font-size: 14px; font-weight: 600; color: var(--ink); min-width: 0; }
 	.fail { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; background: var(--card); }

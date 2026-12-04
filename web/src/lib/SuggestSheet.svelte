@@ -20,6 +20,9 @@
 	import { restrictionsDecided, FOCUS_GROUPS, MINUTES } from './coach.js';
 	import { trackingOf } from './exercises.js';
 	import Info from '@lucide/svelte/icons/info';
+	import Segment from '$lib/Segment.svelte';
+	import Chip from '$lib/Chip.svelte';
+	const SPLIT_OPTS = [{ key: 'ganzkoerper', label: 'Ganzkörper A/B' }, { key: 'ober_unter', label: 'Ober/Unter' }];
 
 	let { open = false, onclose, exercises = [], list = [], own = [], plan = [], coach = {}, profile = {}, entries = [], currentCheck = null, phaseKey, oncreated, onapply } = $props();
 
@@ -167,17 +170,14 @@
 				<span class="sg-lbl" id="sg-min">Minuten je Krafttag</span>
 				<div class="sg-chips" role="radiogroup" aria-labelledby="sg-min">
 					{#each MINUTES as m (m)}
-						<button type="button" role="radio" class="sg-chip" aria-checked={form.minutes === m} onclick={() => (form.minutes = m)}>{m}</button>
+						<Chip class="sg-chip" checked={form.minutes === m} onclick={() => (form.minutes = m)}>{m}</Chip>
 					{/each}
 				</div>
 			</div>
 			{#if kraftN === 2}
 				<div class="sg-field">
 					<span class="sg-lbl" id="sg-split">Aufteilung</span>
-					<div class="sg-seg" role="radiogroup" aria-labelledby="sg-split">
-						<button type="button" role="radio" aria-checked={form.split !== 'ober_unter'} onclick={() => (form.split = 'ganzkoerper')}>Ganzkörper A/B</button>
-						<button type="button" role="radio" aria-checked={form.split === 'ober_unter'} onclick={() => (form.split = 'ober_unter')}>Ober/Unter</button>
-					</div>
+					<Segment options={SPLIT_OPTS} value={form.split === 'ober_unter' ? 'ober_unter' : 'ganzkoerper'} labelledby="sg-split" onchange={(k) => (form.split = k)} />
 				</div>
 			{/if}
 			<p class="sg-prof">Aus deinem Trainingsprofil: {profileLine}<a href="/einstellungen/training">Trainingsprofil bearbeiten</a></p>
@@ -290,10 +290,7 @@
 	.sg-field { display: grid; gap: 6px; }
 	.sg-lbl { font-weight: 600; }
 	.sg-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-	.sg-chip { min-height: 44px; padding: 0; font-variant-numeric: tabular-nums; }
-	.sg-chip[aria-checked='true'], .sg-seg [aria-checked='true'] { border-color: var(--primary); border-width: 2px; background: var(--primary-soft); }
-	.sg-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-	.sg-seg button { min-height: 44px; }
+	.sg-chips :global(.sg-chip) { padding: 0; font-variant-numeric: tabular-nums; }
 	.sg-prof { margin: 0; display: grid; gap: 2px; font-size: 15px; line-height: 1.4; }
 	.sg-prof a { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
 	.sg-note, .sg-text { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
@@ -301,10 +298,10 @@
 	.sg-head b { font-size: 17px; }
 	.sg-intro { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.sg-intro small { font-size: 13px; }
-	.sg-warn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+	.sg-warn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--soft); }
 	.sg-warn :global(svg) { width: 20px; height: 20px; color: var(--info-ink); }
 	.sg-warn ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-	.sg-card { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+	.sg-card { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--card); }
 	.sg-card h3, .sg-sec h3 { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 	.sg-meta { margin: 0 0 4px; font-size: 14px; color: var(--mute); }
 	.sg-blocks { list-style: none; margin: 0; padding: 0; display: grid; }

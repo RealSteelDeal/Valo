@@ -9,28 +9,22 @@
 /* Dunkel/hell folgt dem System (prefers-color-scheme, Tokens in tokens.css), kein Umschalter. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
-/* Schriften liegen in static/fonts (SIL OFL, Lizenztexte daneben) und kommen über den Service Worker offline mit. */
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('/fonts/inter-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('/fonts/inter-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/barlow-condensed-600-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/barlow-condensed-600-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/barlow-condensed-700-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/barlow-condensed-700-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Schriften liegen in static/fonts (SIL OFL, Lizenztexte daneben) und kommen über den Service Worker offline mit.
+   Inter variabel 100–900 (Fließtext); Archivo als Teil-Instanz Gewicht 800, Breite 75–125 % (Studio: Überschriften, Zahlen). */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 800; font-stretch: 75% 125%; font-display: swap; src: url('/fonts/archivo-800-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 800; font-stretch: 75% 125%; font-display: swap; src: url('/fonts/archivo-800-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
-:root {
-	--radius: 0.875rem;
-	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-	--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-}
-
+/* Radien als Vielfache von --radius (Form-Token je Theme, Studio 0): shadcn-Komponenten werden mit dem Theme eckig. */
 @theme inline {
-	--font-sans: Inter, system-ui, sans-serif;
-	--font-heading: 'Barlow Condensed', var(--font-sans);
-	--radius-sm: calc(var(--radius) - 6px);
-	--radius-md: calc(var(--radius) - 4px);
-	--radius-lg: calc(var(--radius) - 2px);
-	--radius-xl: var(--radius);
-	--radius-2xl: calc(var(--radius) + 4px);
+	--font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.2);
+	--radius-2xl: calc(var(--radius) * 1.5);
+	--radius-4xl: var(--radius-pill);
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
@@ -66,12 +60,8 @@
 	--color-surface-raised: var(--surface-raised);
 }
 
-/* Alter Name der Überschriften-Schrift (Farb-Altnamen stehen in tokens.css). */
-:root {
-	--disp: var(--font-heading);
-}
-
-/* In @layer base, damit Tailwind-Klassen der Komponenten Vorrang haben. */
+/* In @layer base, damit Tailwind-Klassen der Komponenten Vorrang haben. Formen, Schrift und Bewegung über die
+   Form-Tokens aus tokens.css (R2), damit ein anderes Theme nur Tokens tauscht. */
 @layer base {
 	* { box-sizing: border-box; min-width: 0; }
 	body {
@@ -83,45 +73,172 @@
 		padding: env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));
 	}
 	main { max-width: 760px; margin: 0 auto; padding: 16px max(4vw, 16px); }
-	h1, h2 { font-family: var(--disp); font-weight: 700; line-height: 1.05; margin: 0; text-wrap: balance; }
-	h1 { font-size: clamp(32px, 7vw, 46px); }
+	/* Überschriften: Studio breit, schwer, versal (Archivo 800). Seiten- und Abschnittstitel als Komponenten
+	   (PageHeader, SectionTitle); diese Regeln sind die Grundlage für alle übrigen h1/h2. */
+	h1, h2 {
+		font-family: var(--font-heading); font-weight: var(--heading-weight); text-transform: var(--heading-case); letter-spacing: var(--heading-tracking);
+		line-height: 1.05; margin: 0; color: var(--heading); text-wrap: balance; overflow-wrap: break-word; hyphens: manual;
+	}
+	h1 { font-size: var(--page-title-size); font-stretch: var(--heading-stretch); line-height: var(--heading-leading); }
+	h2 { font-size: var(--section-title-size); font-stretch: var(--title-stretch); }
 	html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 	button, a, label, summary, [role='button'] { touch-action: manipulation; }
 	/* Steuerelemente: kein Textmarkieren, keine Link-Vorschau beim langen Drücken, sofortiges Druck-Feedback */
 	button, .btn, .back, a[data-slot='button'], [role='tab'], [role='radio'] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-	button, .btn, .back, a[data-slot='button'] { transition: transform 160ms var(--ease-out); }
-	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: scale(0.97); transition-duration: 60ms; }
-	h2 { font-size: 28px; }
+	button, .btn, .back, a[data-slot='button'] { transition: transform var(--dur-press) var(--ease-out); }
+	/* Druck: Studio 2 px nach unten ohne Skalierung (--press-shift/--press-scale) */
+	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: translateY(var(--press-shift)) scale(var(--press-scale)); transition-duration: 60ms; }
 	.mute { color: var(--mute); font-size: 14px; }
+	/* Knopf-Varianten (Konzept 11.3): Standard = Rahmen; Primär, Sekundär (Kontur), Gefahr, Gefahr-Kontur, Link; .wide, .big.
+	   Die Grundform trägt auch Chips, Satzraster und Listenzeilen, deshalb bleibt sie in normaler Schreibung;
+	   die Aktionsknöpfe tragen die Knopfschrift des Themes (Studio: Inter 700 versal, 48 px). */
 	button, .btn {
-		font: 600 15px var(--font-sans); min-height: 44px; border-radius: 12px; border: 1px solid var(--control-border);
+		font: 600 15px var(--font-sans); min-height: 44px; border-radius: var(--btn-radius); border: 1px solid var(--control-border);
 		background: var(--card); color: var(--ink); padding: 0 14px; cursor: pointer; text-decoration: none;
 		display: inline-flex; align-items: center; justify-content: center;
 	}
 	button:disabled { opacity: .5; }
 	a[data-slot='button'] { color: var(--ink); text-decoration: none; }
 	a[data-slot='button'].primary, a[data-slot='button'][class*='bg-primary'] { color: var(--primary-foreground); }
-	.primary { background: var(--primary); color: var(--primary-foreground); border: 0; }
+	.primary, .secondary, .danger, .danger-out, [data-slot='button']:not([data-variant='ghost'], [data-variant='link'], [data-variant='secondary']) {
+		font: var(--btn-font); text-transform: var(--btn-case); letter-spacing: var(--btn-tracking); text-wrap: balance;
+	}
+	:where(.primary, .secondary, .danger, .danger-out) { min-height: max(var(--touch), var(--btn-height)); padding-block: 6px; }
+	.primary { background: var(--primary); color: var(--primary-foreground); border: 0; box-shadow: var(--btn-shadow); }
+	.secondary { background: transparent; color: var(--btn-secondary-fg); border: var(--btn-secondary-border) solid var(--btn-secondary-fg); }
+	.danger { background: var(--destructive); color: var(--destructive-foreground); border: 0; }
+	.danger-out { background: transparent; color: var(--destructive-ink); border: var(--btn-secondary-border) solid var(--destructive-ink); }
+	.linkbtn { background: none; border: 0; padding: 0 4px; color: var(--primary-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+	.wide { width: 100%; }
 	input, select, textarea {
-		font: 16px var(--font-sans); min-height: 44px; border: 1px solid var(--control-border); border-radius: 10px;
+		font: 16px var(--font-sans); min-height: 44px; border: 1px solid var(--control-border); border-radius: var(--radius-control);
 		background: var(--bg); color: var(--ink); padding: 0 10px;
 	}
 	textarea { padding: 8px 10px; width: 100%; }
 	:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
-	.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
-	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
+	.card { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); padding: 14px; box-shadow: var(--card-shadow); }
+	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
 	.back svg { width: 24px; height: 24px; }
 	[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	/* Schalter im iOS-Stil (input type=checkbox role=switch class=switch) */
 	input.switch {
 		appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; min-height: 32px; padding: 0; border-radius: 16px;
-		background: var(--switch-track-off); border: 0; position: relative; cursor: pointer; transition: background-color 200ms ease;
+		background: var(--switch-track-off); border: 0; position: relative; cursor: pointer; transition: background-color var(--dur-base) ease;
 	}
-	input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--switch-thumb); box-shadow: 0 1px 3px var(--shadow-strong); transition: transform 200ms var(--ease-out); }
+	input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--switch-thumb); box-shadow: 0 1px 3px var(--shadow-strong); transition: transform var(--dur-base) var(--ease-out); }
 	input.switch:checked { background: var(--switch-track-on); }
 	input.switch:checked::after { transform: translateX(20px); }
+	input.switch:disabled { opacity: .45; cursor: not-allowed; }
+	/* Überzeile (Datum, „Heute · 16:00“) und Label (Konzept 7) */
+	.tl-eyebrow { font: 700 var(--eyebrow-size)/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: var(--eyebrow-tracking); color: var(--muted-foreground); margin: 0; }
+	.tl-card-title { font: var(--card-title-weight) var(--card-title-size)/1.15 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); letter-spacing: var(--card-title-tracking); color: var(--heading); margin: 0; }
 }
 
+/* Grundbausteine (R2, Konzept 7 und 11): Klassen der Komponenten PageHeader, SectionTitle, Segment, Chip, ChoiceCard,
+   SettingRow und Message. In @layer components, damit Seiten Abstände und Spalten mit eigenen Klassen anpassen können. */
+@layer components {
+	.tl-page-head { display: grid; gap: 4px; margin: 0 0 4px; container-type: inline-size; }
+	.tl-page-head--sub { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; }
+	.tl-page-head--sub > .tl-page-sub, .tl-page-head--sub > .tl-page-extra { grid-column: 2; }
+	.tl-page-head--action { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; column-gap: 12px; row-gap: 8px; }
+	.tl-page-head--action > .tl-page-title { flex: 1 1 auto; }
+	.tl-page-head--action > .tl-page-sub, .tl-page-head--action > .tl-page-eyebrow { flex-basis: 100%; }
+	.tl-page-title { font-size: var(--page-title-size); font-stretch: var(--heading-stretch); }
+	.tl-page-title--long { font-stretch: var(--title-stretch); }
+	.tl-page-head--sub .tl-page-title { font-size: var(--page-title-sub-size); font-stretch: var(--title-stretch); }
+	.tl-page-sub { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.35; }
+
+	.tl-section { margin-top: 32px; }
+	.tl-section-head { display: grid; gap: 8px; margin: 0 0 12px; }
+	.tl-section-head--action { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+	.tl-section-head--action > .tl-section-intro { grid-column: 1 / -1; }
+	.tl-section-title {
+		position: relative; display: flex; align-items: center; gap: 12px; margin: 0; padding-bottom: 10px; border-bottom: var(--section-title-line);
+		font-size: var(--section-title-size); font-stretch: var(--title-stretch); line-height: 1.05;
+	}
+	.tl-section-title::after { content: ''; position: absolute; left: 0; bottom: -1px; width: var(--section-title-bar-w); height: var(--section-title-bar-h); background: var(--icon-bg); }
+	.tl-section-tile { flex: none; display: grid; place-items: center; width: var(--section-title-tile); height: var(--section-title-tile); border-radius: var(--section-title-tile-radius); background: var(--section-title-tile-bg); color: var(--section-title-tile-fg); }
+	.tl-section-tile svg { width: 20px; height: 20px; stroke-width: 2.25; }
+	.tl-section-intro { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.45; max-width: 60ch; }
+
+	/* Segment: Radio-Gruppe, gewähltes Feld als Karte (44 px Feld in 50 px Gruppe) */
+	.tl-seg { display: grid; grid-template-columns: repeat(var(--seg-cols, 2), minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: calc(var(--radius-control) + 3px); background: var(--muted); border: 1px solid var(--border); }
+	.tl-seg > button {
+		min-height: var(--touch); padding: 2px 6px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted-foreground);
+		font: 600 15px/1.2 var(--font-sans); text-align: center; hyphens: auto; overflow-wrap: anywhere; box-shadow: none;
+	}
+	.tl-seg > button[aria-checked='true'] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 3px var(--shadow-color), 0 0 0 1px var(--control-border); }
+	.tl-seg > button:focus-visible { outline-offset: 1px; }
+	.tl-seg--sm > button { font-size: 14px; }
+
+	/* Chips: Filter, Mehrfach (mit Häkchen), Radio; gewählt = Akzentfläche */
+	.tl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+	.tl-chip {
+		display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--touch); padding: 0 14px;
+		border-radius: var(--chip-radius); border: 1px solid var(--control-border); background: var(--card); color: var(--foreground); font: 600 15px/1.2 var(--font-sans);
+	}
+	.tl-chip[aria-pressed='true'], .tl-chip[aria-checked='true'] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+	.tl-chip svg { width: 16px; height: 16px; flex: none; }
+	.tl-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+	/* Radio-Karte: gewählt = 2 px Akzentrand, getönte Fläche, circle-check */
+	.tl-choice {
+		position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 60px; padding: 10px 12px;
+		border-radius: var(--card-radius); border: 1px solid var(--control-border); background: var(--card); color: var(--foreground); text-align: left; font: 400 15px/1.35 var(--font-sans);
+	}
+	.tl-choice[aria-checked='true'] { border: 2px solid var(--primary); background: var(--primary-soft); padding: 9px 11px; }
+	.tl-choice-body { flex: 1; display: grid; gap: 2px; min-width: 0; }
+	.tl-choice-body > b { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+	.tl-choice-body > small { color: var(--muted-foreground); font-size: 13px; line-height: 1.35; }
+	.tl-choice-mark { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--control-border); color: var(--primary-ink); }
+	.tl-choice[aria-checked='true'] .tl-choice-mark { border: 0; }
+	.tl-choice-mark svg { width: 22px; height: 22px; }
+	.tl-choice:disabled { opacity: 1; cursor: not-allowed; }
+	.tl-choice:disabled .tl-choice-body > b, .tl-choice:disabled .tl-choice-mark { opacity: 0.45; }
+
+	/* Einstellungszeile: Titel + Hilfe links, Schalter rechts; die ganze Zeile bedient den Schalter */
+	.tl-setting { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; cursor: pointer; font-size: 15px; }
+	.tl-setting + .tl-setting { border-top: 1px solid var(--border); }
+	.tl-setting-body { flex: 1; display: grid; gap: 2px; min-width: 0; }
+	.tl-setting-body > b { font-weight: 600; }
+	.tl-setting-body > small { color: var(--muted-foreground); font-size: 13px; line-height: 1.4; }
+	.tl-setting:has(input:disabled) { cursor: not-allowed; }
+	.tl-setting:has(input:disabled) .tl-setting-body > b { opacity: 0.45; }
+
+	/* Meldungen: Zeile (Status, Fehler, OK) oder Hinweisfläche (callout) */
+	.tl-msg { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted-foreground); }
+	.tl-msg > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+	.tl-msg--error { color: var(--destructive-ink); }
+	.tl-msg--ok { color: var(--success-ink); font-weight: 600; }
+	.tl-msg--info > svg { color: var(--info-ink); }
+	.tl-msg--neutral > svg { color: var(--info-ink); }
+	.tl-msg--box { padding: 12px 14px; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); }
+	.tl-msg--box.tl-msg--info { background: var(--info-soft); }
+	.tl-msg--box.tl-msg--neutral { color: var(--muted-foreground); }
+	.tl-msg--box.tl-msg--warning { background: var(--warning-soft); }
+	.tl-msg--box.tl-msg--warning > svg { color: var(--warning-ink); }
+	.tl-msg--box.tl-msg--error { background: var(--destructive-soft); color: var(--foreground); }
+	.tl-msg--box.tl-msg--error > svg { color: var(--destructive-ink); }
+	.tl-msg--box.tl-msg--ok { background: var(--success-soft); color: var(--foreground); font-weight: 400; }
+	.tl-msg--box.tl-msg--ok > svg { color: var(--success-ink); }
+	.tl-msg-body { flex: 1; display: grid; gap: 2px; min-width: 0; }
+	.tl-msg-title { font-weight: 700; color: var(--foreground); }
+}
+
+/* Ohne Ebene, weil die shadcn-Karte ihren Radius als Utility mitbringt (rounded-xl) und Karten 4 px haben, nicht --radius. */
+[data-slot='card'] { border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+
+/* Hervorhebungskarte (Heute): Studio 20 px Radius, 2 px Akzentrand, Akzentband mit schräger Schnittkante oben (≈ 3°,
+   Gefälle über padding-top in % der Breite, damit der Winkel bei jeder Breite gleich ist). Im Hellmodus dunkle
+   Umkehrfläche (Tokens in tokens.css, .tl-hero). Das Band ist reine Deko ohne Inhalt, schneidet also keinen Fokusring. */
+.tl-hero {
+	position: relative; background: var(--card); color: var(--foreground); border: 2px solid var(--primary); border-radius: var(--card-hero-radius);
+	padding-top: calc(var(--card-pad) + var(--hero-band-h) + var(--hero-band-rise)); overflow: hidden;
+}
+.tl-hero::before {
+	content: ''; position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise));
+	background: var(--primary); clip-path: var(--hero-band-clip); pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
 	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: none; filter: brightness(0.94); }
 	input.switch, input.switch::after { transition: none; }

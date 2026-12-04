@@ -11,6 +11,7 @@
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import Chip from '$lib/Chip.svelte';
 
 	/** routine: Vorlage aus dem Katalog; onstart(minutes | null): null = ungekürzt starten. */
 	let { open = false, routine = null, catalog, phaseKey = 'a', onstart, onclose } = $props();
@@ -51,9 +52,9 @@
 		<p class="sub">{plan.name} – geplant ca. {planned} min</p>
 		<div class="chips" role="radiogroup" aria-label="Zeit">
 			{#each BUDGET_CHOICES as c (c)}
-				<button type="button" role="radio" aria-checked={choice === c} onclick={() => (choice = c)}>{c} min</button>
+				<Chip checked={choice === c} onclick={() => (choice = c)}>{c} min</Chip>
 			{/each}
-			<button type="button" role="radio" aria-checked={choice === 'own'} onclick={() => (choice = 'own')}>Eigene</button>
+			<Chip checked={choice === 'own'} onclick={() => (choice = 'own')}>Eigene</Chip>
 		</div>
 		{#if choice === 'own'}
 			<NumStepper bind:value={own} step={5} min={OWN_MIN} max={OWN_MAX} decimal={false} label="Eigene Zeit (min)" name="Eigene Zeit in Minuten" />
@@ -87,9 +88,8 @@
 	p { margin: 0; }
 	.sub { font-size: 15px; color: var(--mute); }
 	.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-	.chips button { min-height: 44px; padding: 0 4px; font-size: 15px; font-variant-numeric: tabular-nums; }
-	.chips button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-	.preview { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--soft); font-size: 15px; }
+	.chips :global(.tl-chip) { padding: 0 4px; font-variant-numeric: tabular-nums; }
+	.preview { display: grid; gap: 8px; padding: 12px; border-radius: var(--card-radius); background: var(--soft); font-size: 15px; }
 	.preview ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.preview li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; line-height: 1.35; overflow-wrap: anywhere; }
 	.preview li :global(svg) { width: 18px; height: 18px; margin-top: 1px; color: var(--mute); }

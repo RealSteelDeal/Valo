@@ -107,7 +107,7 @@
 	.ln { width: 16px; border-top: 2px solid var(--ink); display: inline-block; }
 	.ln.who { border-top: 1px solid var(--mute); }
 	.chart { position: relative; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: 6px; }
+	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: var(--radius-control); }
 	svg:focus-visible { outline-width: 2px; }
 	.gridline { stroke: var(--line); stroke-width: 1; }
 	.ax { fill: var(--mute); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
@@ -121,7 +121,7 @@
 	.step { fill: none; stroke-linejoin: round; }
 	.tip {
 		position: absolute; top: -8px; width: 160px; transform: translateY(-100%); pointer-events: none;
-		background: var(--ink); color: var(--bg); border-radius: 10px; padding: 6px 10px; font-size: 13px; line-height: 1.4;
+		background: var(--ink); color: var(--bg); border-radius: var(--radius-control); padding: 6px 10px; font-size: 13px; line-height: 1.4;
 		display: grid; box-shadow: 0 4px 14px var(--shadow-strong);
 	}
 	.pend { opacity: .8; }

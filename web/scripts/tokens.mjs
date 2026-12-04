@@ -2,11 +2,12 @@
 // Farb-Tokens (Ebene 2) ab und schreibt src/tokens.css. Jede Rolle ist ein Vierer: Fläche, Schrift auf der Fläche,
 // Text/Icon in der Farbe, getönte Fläche – eine einzelne Farbe kann nicht alles drei mit ausreichendem Kontrast sein.
 // Aufruf: npm run tokens (schreibt) bzw. node scripts/tokens.mjs --check (bricht ab, wenn die Datei veraltet ist).
-// Komponenten-Tokens (Ebene 3: Schrift, Formen) bleiben bis R2 in app.css.
+// Komponenten-Tokens (Ebene 3: Schrift, Formen, seit R2) kommen aus FORM/COMMON; die Hervorhebungskarte (.tl-hero)
+// ist im Hellmodus eine Umkehrfläche mit den Dunkel-Tokens (Konzept 3.1).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from './tokens/engine.mjs';
-import { THEMES, SEMANTIC, SHADOW } from './tokens/themes.mjs';
+import { THEMES, SEMANTIC, SHADOW, FORM, COMMON } from './tokens/themes.mjs';
 
 export const THEME = 'studio';
 export const OUT = fileURLToPath(new URL('../src/tokens.css', import.meta.url));
@@ -96,16 +97,22 @@ export const ALIAS = {
 	'--on-group-a': 'var(--on-chart-1)', '--on-group-b': 'var(--on-chart-2)', '--on-group-c': 'var(--on-chart-3)', '--on-group-d': 'var(--on-chart-4)',
 	'/* Altnamen (Übergang, neue Styles nutzen die Namen oben) */': '',
 	'--bg': 'var(--background)', '--ink': 'var(--foreground)', '--mute': 'var(--muted-foreground)', '--line': 'var(--border)', '--soft': 'var(--muted)',
-	'--c-line': 'var(--chart-1)', '--c-z2': 'var(--chart-1)', '--c-warm': 'var(--chart-2)'
+	'--c-line': 'var(--chart-1)', '--c-z2': 'var(--chart-1)', '--c-warm': 'var(--chart-2)',
+	'--disp': 'var(--font-display)'
 };
 
 const block = (sel, obj, ind = '\t') =>
 	`${ind}${sel} {\n${Object.entries(obj).map(([k, v]) => (k.startsWith('/*') ? `${ind}\t${k}` : `${ind}\t${k}: ${v};`)).join('\n')}\n${ind}}`;
 
+/** Verweise (var(…)) werden dort aufgelöst, wo sie stehen: In der Umkehrfläche müssen sie neu stehen. */
+const refs = (obj) => Object.fromEntries(Object.entries(obj).filter(([k, v]) => !k.startsWith('/*') && v.includes('var(')));
+
 export function tokensCss(t = THEME) {
 	const bg = backgroundHex(t);
 	const L = { 'color-scheme': 'light', ...colorTokens(t, 'light'), ...SHADOW[t].light };
 	const D = { 'color-scheme': 'dark', ...colorTokens(t, 'dark'), ...SHADOW[t].dark };
+	const shared = { ...ALIAS, '/* Schrift, Formen, Bewegung (R2) */': '', ...COMMON, ...FORM[t] };
+	const hero = { ...D, ...refs(ALIAS), ...refs(COMMON), ...refs(FORM[t]) };
 	return `/* Design-Tokens, Theme ${THEMES[t].name} hell/dunkel. ERZEUGT von scripts/tokens.mjs aus scripts/tokens/themes.mjs –
    nicht von Hand ändern, sondern dort und dann \`npm run tokens\`. Hintergrund = theme-color ${bg.light} / ${bg.dark}. */
 @layer tokens {
@@ -113,7 +120,11 @@ ${block(':root', L)}
 	@media (prefers-color-scheme: dark) {
 ${block(':root', D, '\t\t')}
 	}
-${block(':root', ALIAS)}
+${block(':root', shared)}
+	/* Hervorhebungskarte (Heute) im Hellmodus als dunkle Umkehrfläche */
+	@media not (prefers-color-scheme: dark) {
+${block('.tl-hero', hero, '\t\t')}
+	}
 }
 `;
 }

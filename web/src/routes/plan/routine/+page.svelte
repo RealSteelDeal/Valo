@@ -49,6 +49,8 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
+	import Segment from '$lib/Segment.svelte';
+	const KIND_OPTS = [{ key: 'kraft', label: 'Krafttag' }, { key: 'ausdauer', label: 'Ausdauertag' }];
 
 	let catalog = $state(cachedCatalog());
 	let routine = $state(null);
@@ -521,15 +523,12 @@
 		<div class="sheetform">
 			<div class="fld">
 				<span class="lbl" id="kind-l">Zählt als</span>
-				<div class="seg" role="radiogroup" aria-labelledby="kind-l">
-					<button role="radio" aria-checked={form.kind === 'kraft'} onclick={() => (form.kind = 'kraft')}>Krafttag</button>
-					<button role="radio" aria-checked={form.kind === 'ausdauer'} onclick={() => (form.kind = 'ausdauer')}>Ausdauertag</button>
-				</div>
+				<Segment options={KIND_OPTS} value={form.kind} labelledby="kind-l" onchange={(k) => (form.kind = k)} />
 			</div>
 			<div class="acts">
 				<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
 				<button onclick={discard} disabled={!dirty}><RotateCcw aria-hidden="true" />Änderungen verwerfen</button>
-				{#if routine?.user}<button class="danger" onclick={remove}><Trash aria-hidden="true" />Löschen</button>{/if}
+				{#if routine?.user}<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Löschen</button>{/if}
 			</div>
 			{#if !online}<p class="mute">Offline – Kopieren und Löschen gehen nur mit Netz.</p>{/if}
 		</div>
@@ -558,7 +557,7 @@
 				<button onclick={duplicateBlock}><Copy aria-hidden="true" />Duplizieren</button>
 				<button onclick={() => moveBlockBy(-1)} disabled={bi === 0}><ArrowUp aria-hidden="true" />Nach oben</button>
 				<button onclick={() => moveBlockBy(1)} disabled={bi === form.blocks.length - 1}><ArrowDown aria-hidden="true" />Nach unten</button>
-				<button class="danger" onclick={removeBlock}><Trash aria-hidden="true" />Block löschen</button>
+				<button class="danger-text" onclick={removeBlock}><Trash aria-hidden="true" />Block löschen</button>
 			</div>
 		</div>
 	{/if}
@@ -655,14 +654,12 @@
 	.fld { display: grid; gap: 6px; }
 	.lbl { font-weight: 600; }
 	.fld input { width: 100%; }
-	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-	.seg button[aria-checked='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
 	.switchrow b { display: block; font-size: 16px; }
 	.switchrow small { display: block; font-size: 13px; color: var(--mute); }
 	.acts { display: grid; gap: 6px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 16px; }
 	.acts :global(svg) { width: 20px; height: 20px; }
-	.danger { color: var(--destructive-ink); }
+	.danger-text { color: var(--destructive-ink); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

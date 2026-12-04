@@ -99,8 +99,8 @@
 	.txt b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.txt small { font-size: 13px; color: var(--mute); }
 	.rest .txt b { font-weight: 500; color: var(--mute); }
-	.more { margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--soft); font-size: 12px; color: var(--ink); vertical-align: 2px; }
-	.restico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--soft); color: var(--mute); }
+	.more { margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--soft); font-size: 12px; color: var(--ink); vertical-align: 2px; }
+	.restico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); }
 	.restico :global(svg) { width: 18px; height: 18px; }
 	.dayrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.opts { display: grid; gap: 2px; }

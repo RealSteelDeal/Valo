@@ -126,7 +126,7 @@
 <style>
 	.bcard { padding: 0; overflow: visible; }
 	.bhead { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 4px 4px 2px; }
-	.ticon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--icon-soft); color: var(--icon); }
+	.ticon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--icon-soft); color: var(--icon); }
 	.ticon :global(svg) { width: 18px; height: 18px; }
 	.bname { flex: 1; min-width: 0; display: grid; line-height: 1.2; padding-left: 6px; }
 	.bname b { font-size: 16px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
@@ -148,8 +148,8 @@
 	.irow.gfirst::before { top: 14px; bottom: -1px; border-radius: 2px 2px 0 0; }
 	.irow.gmid::before { top: -1px; bottom: -1px; }
 	.irow.glast::before { top: -1px; bottom: 14px; border-radius: 0 0 2px 2px; }
-	.ibtn { flex: 1; min-width: 0; min-height: 60px; justify-content: flex-start; gap: 10px; padding: 6px 52px 6px 4px; border: 0; border-radius: 10px; background: transparent; text-align: left; font-weight: 400; }
-	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: 700 14px var(--disp); }
+	.ibtn { flex: 1; min-width: 0; min-height: 60px; justify-content: flex-start; gap: 10px; padding: 6px 52px 6px 4px; border: 0; border-radius: var(--radius-control); background: transparent; text-align: left; font-weight: 400; }
+	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font: 700 14px var(--disp); }
 	.itx { display: grid; min-width: 0; line-height: 1.25; }
 	.itx b { font-size: 16px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.itx small { font-size: 13px; color: var(--mute); }
@@ -158,7 +158,7 @@
 		position: absolute; right: 10px; bottom: -22px; z-index: 2; width: 44px; height: 44px; min-height: 44px; padding: 0;
 		border: 0; background: transparent; color: var(--mute); display: grid; place-items: center;
 	}
-	.linkbtn::before { content: ''; position: absolute; inset: 9px 4px; border-radius: 13px; background: var(--card); border: 1px solid var(--line); }
+	.linkbtn::before { content: ''; position: absolute; inset: 9px 4px; border-radius: var(--radius-control); background: var(--card); border: 1px solid var(--line); }
 	.linkbtn :global(svg) { position: relative; width: 16px; height: 16px; }
 	.linkbtn.on { color: var(--primary-ink); }
 	.linkbtn.on::before { border-color: var(--primary); }

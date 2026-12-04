@@ -23,8 +23,15 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Download from '@lucide/svelte/icons/download';
 	import Trash from '@lucide/svelte/icons/trash';
+	import PencilLine from '@lucide/svelte/icons/pencil-line';
+	import ChartLine from '@lucide/svelte/icons/chart-line';
+	import List from '@lucide/svelte/icons/list';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import SectionTitle from '$lib/SectionTitle.svelte';
+	import Segment from '$lib/Segment.svelte';
 
 	const RANGES = [['30', '30 T', 30], ['90', '90 T', 90], ['365', '1 J', 365], ['all', 'Alle', null]];
+	const RANGE_OPTS = RANGES.map(([key, label]) => ({ key, label }));
 	const emptyForm = () => Object.fromEntries(MEASURES.map((m) => [m.key, '']));
 	const today = () => dayKey(new Date());
 
@@ -170,12 +177,10 @@
 </script>
 
 <main>
-	<header>
-		<h1>Körper</h1>
-	</header>
+	<PageHeader title="Körper" />
 
 	<section class="card entry">
-		<h2>Eintragen</h2>
+		<SectionTitle icon={PencilLine} title="Eintragen" />
 		<form novalidate onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="row">
 				<label class="date">Tag <input type="date" bind:value={fDate} max={today()} /></label>
@@ -235,18 +240,14 @@
 	</section>
 
 	<section>
-		<h3>Verlauf</h3>
+		<SectionTitle icon={ChartLine} title="Verlauf" />
 		<div class="ctl">
 			<label class="field">Wert
 				<select value={shown} onchange={(e) => (metric = e.currentTarget.value)}>
 					{#each metrics as x (x.key)}<option value={x.key}>{x.label}</option>{/each}
 				</select>
 			</label>
-			<div class="seg" role="group" aria-label="Zeitraum">
-				{#each RANGES as [id, label] (id)}
-					<button aria-pressed={range === id} onclick={() => (range = id)}>{label}</button>
-				{/each}
-			</div>
+			<Segment options={RANGE_OPTS} value={range} label="Zeitraum" size="sm" onchange={(v) => (range = v)} />
 		</div>
 		{#if chart.pts.length > 1}
 			<LineChart points={chart.pts} trend={chart.tr} trendLabel="Ø 7 Tage" goal={chart.goal} yMin={chart.yMin} label="{m.label} im Verlauf" unit={m.unit} fmt={(v) => fmt(v)} />
@@ -260,7 +261,7 @@
 
 	{#if log.length}
 		<section>
-			<h3>Einträge</h3>
+			<SectionTitle icon={List} title="Einträge" />
 			<ul class="list">
 				{#each [...log].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
 					<li>
@@ -315,10 +316,9 @@
 </BottomSheet>
 
 <style>
-	section { margin-top: 20px; }
-	h2 { font-size: 24px; margin: 0; }
-	h3 { font-size: 17px; margin: 0 0 10px; }
-	.entry form { display: grid; gap: 12px; margin-top: 10px; }
+	section { margin-top: 28px; }
+
+	.entry form { display: grid; gap: 12px; }
 	.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 	label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); min-width: 0; }
 	label input, label select { width: 100%; min-width: 0; font-weight: 600; color: var(--ink); }
@@ -327,7 +327,7 @@
 	:global(details.more[open]) .grid2 { margin-bottom: 8px; }
 	.small { font-size: 13px; margin: 0; }
 	.tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-	.tile { display: grid; gap: 4px; align-content: start; justify-content: stretch; justify-items: start; text-align: left; padding: 10px 12px; border-radius: 12px; background: var(--soft); border: 0; color: var(--ink); font: inherit; min-height: 44px; }
+	.tile { display: grid; gap: 4px; align-content: start; justify-content: stretch; justify-items: start; text-align: left; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); border: 0; color: var(--ink); font: inherit; min-height: 44px; }
 	.tile.act { cursor: pointer; }
 	.tile.act:active { background: color-mix(in oklch, var(--ink) 8%, var(--soft)); }
 	.k { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
@@ -337,11 +337,9 @@
 	.tile .mute { font-size: 13px; line-height: 1.3; }
 	.ctl { display: grid; gap: 10px; margin-bottom: 12px; }
 	.field { font-size: 14px; }
-	.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--soft); border-radius: 12px; }
-	.seg button { border: 0; background: transparent; padding: 0 4px; font-size: 14px; }
-	.seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
+
 	.empty { margin: 8px 0 0; }
-	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
 	.list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 14px; min-height: 56px; border: 0; border-radius: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; font-size: 15px; }
 	.list button:active { background: var(--soft); }
