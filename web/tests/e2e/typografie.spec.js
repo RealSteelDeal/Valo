@@ -94,6 +94,26 @@ test('Plan aktualisieren: Anzahl der Vorschläge als eigene Zeile unter dem Kart
 	expect(Math.abs(c.x - h.x)).toBeLessThan(1);
 });
 
+test('Tab-Leiste bei 360 px: gleich breite Tabs; eine breitere Beschriftung bekommt Platz, statt überzuragen', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 844 });
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/');
+	const tabs = page.locator('nav.tabbar a');
+	await expect(tabs).toHaveCount(5);
+	await settle(page);
+	const widths = () => tabs.evaluateAll((els) => els.map((a) => a.getBoundingClientRect().width));
+	const normal = await widths();
+	expect(Math.max(...normal) - Math.min(...normal)).toBeLessThan(0.5);
+	// breitere Glyphen nachgestellt (wie in einer CI ohne Subpixel-Positionierung oder mit Ersatzschrift)
+	await page.addStyleTag({ content: 'nav.tabbar a { letter-spacing: 0.05em !important; }' });
+	await settle(page);
+	expect(await overflowing(page, 'nav.tabbar a')).toEqual([]);
+	const wide = await widths();
+	expect(wide.at(-1)).toBeGreaterThan(Math.max(...normal));
+	expect(wide.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(360);
+});
+
 test('Karten: die shadcn-Karte hat in Studio einen Rand von 1 px, die Heute-Karte ihren 2-px-Akzentrand', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines({ notify: { plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft' }] } }) });
 	await login(page);
