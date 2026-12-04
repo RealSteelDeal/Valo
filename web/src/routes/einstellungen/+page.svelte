@@ -340,7 +340,7 @@
 				</div>
 			</div>
 			<div class="pgrid">
-				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1985" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1990" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
 				<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
 				<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 				<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>

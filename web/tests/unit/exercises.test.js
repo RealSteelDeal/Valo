@@ -174,8 +174,10 @@ test('Belastungs-Hinweise aus dem Trainingsprofil: Meiden und Nur Hinweis je Tag
 	const fp = exercises.find((e) => e.key === 'fp');
 	// ohne Entscheidung nur die bisherige Meiden-Regel, keine Hinweise
 	assert.deepEqual(stressWarning(stressOf(fp), {}), []);
-	assert.deepEqual(stressWarning(['overhead_press'], {}), ['Achtung: ‚Drücken über Kopf‘ steht in deinem Trainingsprofil unter ‚Meiden‘ (Schulter).']);
+	assert.deepEqual(stressWarning(['overhead_press'], {}, true), ['Achtung: ‚Drücken über Kopf‘ steht in der bisherigen Schulterregel unter ‚Meiden‘.']);
+	assert.deepEqual(stressWarning(['overhead_press'], {}, false), [], 'neues Konto ohne Entscheidung');
 	const c = { v: 1, restrictions: [LEGACY_SHOULDER] };
+	assert.deepEqual(stressWarning(['overhead_press'], c), ['Achtung: ‚Drücken über Kopf‘ steht in deinem Trainingsprofil unter ‚Meiden‘ (Schulter).']);
 	const w = stressWarning(stressOf(fp), c);
 	assert.equal(w.length, 1);
 	assert.match(w[0], /Arm seitlich angehoben und außenrotiert/);
@@ -187,6 +189,9 @@ test('Belastungs-Hinweise aus dem Trainingsprofil: Meiden und Nur Hinweis je Tag
 test('Schulter-Warnung ohne Sperre', () => {
 	for (const n of ['Dips am Barren', 'Nackendrücken', 'Überkopfdrücken', 'Ueberkopf', 'Butterfly']) assert.equal(shoulderWarning(n), SHOULDER_WARNING, n);
 	assert.equal(shoulderWarning('Plank'), '');
+	// gilt für jedes Konto (auch ohne Einschränkung): keine Aussage über eine eigene Ausschlussliste
+	assert.doesNotMatch(SHOULDER_WARNING, /Ausschlussliste|deine/i);
+	assert.match(SHOULDER_WARNING, /Behandlungsteam/);
 });
 
 test('Speichern: neu mit Schlüssel x…​.u.<uid> und Wiederholung, Ändern ohne user, Archivieren', async () => {

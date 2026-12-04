@@ -142,8 +142,9 @@ export function pickerSections(exercises, { query = '', kind = '', group = '', u
 }
 
 const SHOULDER = /dips|nacken|überkopf|ueberkopf|butterfly/i;
-export const SHOULDER_WARNING = 'Achtung Schulter: Diese Art Übung steht auf deiner Ausschlussliste.';
-/** Hinweis ohne Sperre, wenn der Name nach einer ausgeschlossenen Übungsart klingt. */
+// Gilt für jedes Konto, daher neutral: kein Bezug auf eine eigene Ausschlussliste (die hat nicht jedes Konto).
+export const SHOULDER_WARNING = 'Achtung Schulter: Bei einer Schulter-Einschränkung diese Art Übung vorher mit dem Behandlungsteam klären.';
+/** Hinweis ohne Sperre, wenn der Name nach Dips, Nacken, Überkopf oder Butterfly klingt. */
 export const shoulderWarning = (name) => (SHOULDER.test(String(name ?? '')) ? SHOULDER_WARNING : '');
 
 /** Belastungs-Hinweise aus dem Trainingsprofil zu den Tags einer Übung (ohne Sperre). */
@@ -152,7 +153,11 @@ export function stressWarning(stress, c, legacy) {
 	const out = [];
 	for (const tag of [...new Set(stress || [])]) {
 		const a = list.find((r) => r.avoid.includes(tag));
-		if (a) { out.push(`Achtung: ‚${stressLabel(tag)}‘ steht in deinem Trainingsprofil unter ‚Meiden‘ (${areaLabel(a.area)}).`); continue; }
+		if (a) {
+			// Rückfall LEGACY_AVOID: im Profil ist noch nichts gespeichert
+			out.push(a.legacy ? `Achtung: ‚${stressLabel(tag)}‘ steht in der bisherigen Schulterregel unter ‚Meiden‘.` : `Achtung: ‚${stressLabel(tag)}‘ steht in deinem Trainingsprofil unter ‚Meiden‘ (${areaLabel(a.area)}).`);
+			continue;
+		}
 		const q = list.find((r) => r.ask.includes(tag));
 		if (q) out.push(`Hinweis: ${stressLabel(tag)} – mit deinem Behandlungsteam klären (${areaLabel(q.area)}).`);
 	}

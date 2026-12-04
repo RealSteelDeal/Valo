@@ -263,7 +263,7 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	const form = sheet(page, 'Neue Übung');
 	await expect(form.getByLabel('Name')).toHaveValue('Plank 2');
 	await form.getByLabel('Name').fill('Dips am Barren');
-	await expect(form.getByText('Achtung Schulter: Diese Art Übung steht auf deiner Ausschlussliste.')).toBeVisible();
+	await expect(form.getByText('Achtung Schulter: Bei einer Schulter-Einschränkung diese Art Übung vorher mit dem Behandlungsteam klären.')).toBeVisible();
 	await form.getByLabel('Name').fill('Plank 2');
 	await expect(form.getByText(/Achtung Schulter/)).toHaveCount(0);
 	await form.getByRole('button', { name: 'Bauch' }).click();

@@ -689,7 +689,7 @@ Ansicht im Picker oder Sheet auf `/plan/uebungen`. Titel „Neue Übung“ bzw. 
 5. „Hinweis“ (optional, 300 Zeichen).
 6. „Ausführung“ (optional, eine Zeile je Schritt).
 
-**Schulter-Warnung:** Passt der Name auf `/dips|nacken|überkopf|ueberkopf|butterfly/i`, erscheint ohne Sperre der Hinweis „Achtung Schulter: Diese Art Übung steht auf deiner Ausschlussliste.“
+**Schulter-Warnung:** Passt der Name auf `/dips|nacken|überkopf|ueberkopf|butterfly/i`, erscheint ohne Sperre der Hinweis „Achtung Schulter: …“ (seit dem Trainer-Paket neutral, für jedes Konto: „Bei einer Schulter-Einschränkung diese Art Übung vorher mit dem Behandlungsteam klären.“).
 
 **Speichern** nur online. Offline: „Kein Netz – Übung wird nicht angelegt“, das Formular bleibt offen. Nach dem Anlegen ist die Übung im Picker direkt ausgewählt.
 

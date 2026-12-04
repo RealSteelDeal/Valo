@@ -461,12 +461,12 @@ Jeder Schritt kürzt nur so viel, bis das Budget erreicht ist (Ganzzahl-Minuten 
 
 1. **Weglassbare Blöcke weglassen**, außer **Checklisten-Blöcken** (`check`, Mobilität/Schulter-Vorbereitung) und **Zone-2-Cardio** (`cardio.zone2`).
    Warum zuerst: Der Nutzer hat diese Blöcke selbst als verzichtbar markiert.
-   Warum nicht Vorbereitung und Zone 2: Die Vorbereitung schützt die Schulter, und Ausdauer ist laut Vorgabe des Nutzers Ziel Nummer 1.
+   Warum nicht Vorbereitung und Zone 2: Die Vorbereitung schützt die Schulter, und Ausdauer ist Ziel Nummer 1 des Standardplans (Gestaltungsentscheidung).
 2. **Aufwärm-Cardio** (`role warm`) **kürzen bis 5 min** (bzw. Planwert, falls kürzer). Begründung: 5–10 min Aufwärmen gelten als üblich; die Untergrenze 5 min ist allgemeines Trainingswissen, nicht fachlich geprüft.
 3. **Cool-down** (`role cool`) **kürzen bis 5 min**.
 4. **Dehnblöcke** (`stretch`): Sätze je Item **auf 1** (min. 1). Die Haltedauer bleibt.
 5. **Kraft: −1 Satz je Übung** (min. 1, je Einheit höchstens einmal). Einheit der Kürzung ist ein **Supersatz** (alle Items der Gruppe zusammen, spart eine Runde samt Pause) bzw. eine Einzelübung. Von hinten nach vorne, weil die ersten Übungen meist die Hauptübungen sind.
-   Warum vor Zone 2: Laut Vorgabe des Nutzers gilt Gesundheit und Ausdauer zuerst. Ein Satz weniger je Übung hält den Reiz weitgehend; das Wochen-Soll Kraft zählt Tage, nicht Sätze.
+   Warum vor Zone 2: Gestaltungsentscheidung „Gesundheit und Ausdauer zuerst“. Ein Satz weniger je Übung hält den Reiz weitgehend; das Wochen-Soll Kraft zählt Tage, nicht Sätze.
 6. **Zone 2 kürzen bis 15 min je Block** (bzw. Planwert, falls kürzer), in ganzen Minuten, letzter Block zuerst. Die Untergrenze ist allgemeines Trainingswissen, nicht fachlich geprüft.
 7. **Weglassbare Checklisten** (Schulter-Vorbereitung) **weglassen**, nur wenn es sonst nicht reicht. Dazu kommt die Warnung aus 6.1.
    Warum nicht vorher kürzen: Die Vorbereitung ist mit 40 s je Übung geschätzt (ca. 2 min). Weniger Sätze sparen laut Schätzung nichts. Das „lieber kürzen“ ist dadurch erfüllt, dass alles andere vorher gekürzt wird.

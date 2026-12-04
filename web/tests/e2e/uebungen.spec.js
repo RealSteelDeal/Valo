@@ -146,7 +146,7 @@ test('Eigene Übung mit Hauptmuskel, Muster und Belastung: „Drücken senkrecht
 	const stress = form.getByRole('group', { name: 'Besondere Belastung (optional)' });
 	await expect(stress.getByRole('button', { name: 'Drücken über Kopf' })).toHaveAttribute('aria-pressed', 'true');
 	await expect(stress.getByRole('button', { name: /^Arm über Schulterhöhe/ })).toHaveAttribute('aria-pressed', 'true');
-	await expect(form.locator('.warn')).toContainText('‚Drücken über Kopf‘ steht in deinem Trainingsprofil unter ‚Meiden‘ (Schulter).');
+	await expect(form.locator('.warn')).toContainText('‚Drücken über Kopf‘ steht in der bisherigen Schulterregel unter ‚Meiden‘.'); // Bestandskonto ohne Entscheidung
 	await form.getByRole('button', { name: 'Übung anlegen' }).click();
 	await expect(form).toBeHidden();
 	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Seitheben am Kabel', kind: 'kraft', muscles: ['schultern', 'trizeps'], primary: 'schultern', pattern: 'druck_v', stress: expect.arrayContaining(['overhead_press']) })]);

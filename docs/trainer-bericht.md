@@ -205,17 +205,17 @@ Drücken zu Ziehen (Phase b): ohne Arme 6 : 12, mit Armen 12 : 18, dazu 6 sehr l
 - Mehrgelenkig vor Isolation [2].
 - Supersätze B und C sind Gegenspieler-Paare, das hält das Volumen am besten [27][11]; A (Beine + Latzug) konkurriert nicht um dieselben Muskeln.
 - Kraft vor Zone 2 [33][34]; die Kombination schadet nicht [16].
-- Schulter: neutrale Griffe, kein Überkopfdrücken, Außenrotation als Vorbereitung [45][46][48] – mit dem Vorbehalt, dass diese Studien nicht operierte Schultern betreffen [51].
+- Schulter: neutrale Griffe, kein Überkopfdrücken, Außenrotation als Vorbereitung [45][46][48] – mit dem allgemeinen Vorbehalt, dass diese Studien Gruppen ohne Schulter-Operation untersuchen; wer operiert wurde, klärt das mit dem Behandlungsteam [51].
 - Das zeitsparende Minimum (≥ 4 Sätze je Gruppe und Woche) erreicht schon Phase a [11].
 
 ### 5.3 Lücken
 
 1. **Rumpf vorne fehlt ganz.** Unterarmstütz und Bird-Dog sind im Katalog, werden aber nicht genutzt. Begründung siehe 4.1: wegen „alle großen Muskelgruppen“, nicht wegen eines Bauch-Mythos [6][36][18].
 2. **Beine einseitig:** nur eine Übung je Muster, keine Kniebeugung gegen Last; eine Beinbeuger-Maschine fehlt im Katalog.
-3. **Volumen ungleich:** ≥ 10 Sätze erreichen in Phase b nur Rücken und Gesäß [1]. Brust und Arme – Ziele laut Vorgabe des Nutzers – liegen bei 6 direkten Sätzen. Darunter wächst trotzdem etwas [9], für das Ziel Gesundheit reicht es.
+3. **Volumen ungleich:** ≥ 10 Sätze erreichen in Phase b nur Rücken und Gesäß [1]. Brust und Arme – Ziele des Standardplans (Setzung) – liegen bei 6 direkten Sätzen. Darunter wächst trotzdem etwas [9], für das Ziel Gesundheit reicht es.
 4. **Nur 12–15 Wdh:** Für Kraft helfen schwerere Lasten [1]. Ein Wechsel der Wiederholungsbereiche bringt nachweislich nur Trainierten mehr [29] – Vorliebe, kein Muss.
 5. **Beide Tage gleich:** Geplanter Übungswechsel kann einzelnen Muskelabschnitten helfen [12], Abwechslung kann motivieren [28].
-6. **Ausdauer unter der WHO-Spanne** (150–300 min) [6][3], obwohl „Ausdauer zuerst“ laut Vorgabe des Nutzers das Ziel ist; wer viel sitzt, soll laut WHO sogar mehr anstreben [6].
+6. **Ausdauer unter der WHO-Spanne** (150–300 min) [6][3], obwohl „Ausdauer zuerst“ das Ziel des Standardplans (Setzung) ist; bei viel Sitzen empfiehlt die WHO sogar mehr [6].
 7. **Steigerungsvorschlag der App:** `progressionHint` schlägt fest +2,5 kg vor, sobald die obere Wdh-Grenze erreicht ist. ACSM empfiehlt +2–10 %, wenn 1–2 Wdh über dem Ziel gehen [2]. Bei Kabel-Isolation mit 10–15 kg sind 2,5 kg 17–25 %.
 
 ---
@@ -331,7 +331,7 @@ Keine Pflichtfelder, jede Frage mit „Warum fragen wir das?“.
 
 - **`pattern`** (`knie | huefte | druck_h | druck_v | zug_h | zug_v | rumpf | arm | schulterpflege | bein_iso | cardio | dehnen`): nötig, weil Muskelgruppen waagrecht und senkrecht nicht unterscheiden. Eine Einteilung nach Bewegungsmustern hat keine Primärquelle; belegt ist nur das Minimum Bein/Zug/Druck [11].
 - **`primary`** (Hauptmuskel): nötig, weil `saveExercise` die Muskeln sortiert speichert; ohne Angabe zählt der erste Eintrag.
-- **`stress`** (Belastungsstellungen): `abd_er` („High-Five“) [45][46], `overhead` (Arm über 90°) [51], `behind_neck` [45], `wide_press` (> 1,5 × Schulterbreite) [48], `deep_chest_stretch` und `dips` (Vorgabe des Nutzers), `loaded_flexion` (nur Osteoporose-Kontext) [53], dazu `hand_support`, `axial_load`, `deep_knee`, `impact` (Gestaltungsentscheidung). Für die Schulter-Tags gilt: Übertragung von nicht operierten Schultern.
+- **`stress`** (Belastungsstellungen): `abd_er` („High-Five“) [45][46], `overhead` (Arm über 90°) [51], `behind_neck` [45], `wide_press` (> 1,5 × Schulterbreite) [48], `deep_chest_stretch` und `dips` (Setzung (G)), `loaded_flexion` (nur Osteoporose-Kontext) [53], dazu `hand_support`, `axial_load`, `deep_knee`, `impact` (Gestaltungsentscheidung). Für die Schulter-Tags gilt: Übertragung von nicht operierten Schultern.
 - **Katalog-Lücken** in eigener Migration (Hilfetexte „nicht fachlich geprüft“): Beinbeuger-Maschine, Wadenheben, Hip Thrust/Glute Bridge, Split Squat mit Kurzhanteln, Pallof Press, Dead Bug, Reverse Fly. Der CI-Smoke-Test erwartet genau 31 Übungen und muss mit angepasst werden.
 - Alte Clients: Ein Update ohne die neuen Felder lässt sie stehen.
 

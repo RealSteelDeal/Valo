@@ -89,8 +89,15 @@ test('avoid_tag: eigene Übung „Dips“ ohne stress steht als Regel an erster 
 	const r = planCheck({ plan: [entry(1, 'k'), entry(5, 'k')], list, exercises, coach: {}, phaseKey: PHASE, now: NOW });
 	assert.equal(r.items[0].id, 'avoid_tag');
 	assert.equal(r.items[0].cat, 'regel');
-	assert.equal(r.items[0].title, 'Meiden laut deinem Profil: Dips am Barren');
-	assert.match(r.items[0].text, /‚Dips, Stütz am Barren‘ steht unter ‚Meiden‘ \(Schulter\)/);
+	// ohne Entscheidung (Bestandskonto): Rückfall, nicht „laut deinem Profil“
+	assert.equal(r.items[0].title, 'Meiden (bisherige Schulterregel): Dips am Barren');
+	assert.match(r.items[0].text, /‚Dips, Stütz am Barren‘ steht in der bisherigen Schulterregel unter ‚Meiden‘/);
+	assert.equal(r.items[0].data.legacy, true);
+	// gespeicherte Einschränkung: „laut deinem Profil“
+	const own = planCheck({ plan: [entry(1, 'k'), entry(5, 'k')], list, exercises, coach: { restrictions: [LEGACY_SHOULDER] }, phaseKey: PHASE, now: NOW });
+	assert.equal(own.items[0].title, 'Meiden laut deinem Profil: Dips am Barren');
+	assert.match(own.items[0].text, /‚Dips, Stütz am Barren‘ steht unter ‚Meiden‘ \(Schulter\)/);
+	assert.equal(own.items[0].data.legacy, false);
 	assert.ok(r.items[0].sources.includes('eigen') && r.items[0].sources.includes('regel'));
 	// Ohne Dips: kein Meiden-Hinweis; „Nicht übernehmen“ hebt auch die Meiden-Regel auf
 	assert.ok(!run().items.some((i) => i.id === 'avoid_tag'));

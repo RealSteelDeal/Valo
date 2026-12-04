@@ -179,7 +179,7 @@
 		<form novalidate onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="row">
 				<label class="date">Tag <input type="date" bind:value={fDate} max={today()} /></label>
-				<label>Gewicht (kg) <input inputmode="decimal" bind:value={form.kg} placeholder={lastKg ? fmt(lastKg.value) : 'z. B. 88,5'} aria-label="Gewicht in kg" /></label>
+				<label>Gewicht (kg) <input inputmode="decimal" bind:value={form.kg} placeholder={lastKg ? fmt(lastKg.value) : 'z. B. 75,5'} aria-label="Gewicht in kg" /></label>
 			</div>
 			<Disclosure class="more" summary="Körperfett und Umfänge" style="--dc-size: 15px">
 				<div class="grid2">
@@ -306,7 +306,7 @@
 <BottomSheet open={!!goalEdit} onclose={() => (goalEdit = null)} title="Größe und Ziel">
 	{#if gv}
 		<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveGoal(); }}>
-			<label>Größe (cm) <input inputmode="numeric" bind:value={gv.height_cm} aria-invalid={!!goalErr.height_cm} placeholder="z. B. 182" />{#if goalErr.height_cm}<small class="perr">{goalErr.height_cm}</small>{/if}</label>
+			<label>Größe (cm) <input inputmode="numeric" bind:value={gv.height_cm} aria-invalid={!!goalErr.height_cm} placeholder="z. B. 175" />{#if goalErr.height_cm}<small class="perr">{goalErr.height_cm}</small>{/if}</label>
 			<label>Zielgewicht (kg) <input inputmode="decimal" bind:value={gv.goal_kg} aria-invalid={!!goalErr.goal_kg} placeholder="optional" />{#if goalErr.goal_kg}<small class="perr">{goalErr.goal_kg}</small>{/if}</label>
 			<button class="primary wide" disabled={!!(goalErr.height_cm || goalErr.goal_kg)}>Speichern</button>
 		</form>

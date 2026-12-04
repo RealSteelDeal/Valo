@@ -276,7 +276,7 @@
 				</a>
 			{:else}
 				<form class="card quick" onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
-					<label>Gewicht heute (kg) <input inputmode="decimal" bind:value={quickKg} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : 'z. B. 88,5'} aria-label="Gewicht heute in kg" /></label>
+					<label>Gewicht heute (kg) <input inputmode="decimal" bind:value={quickKg} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : 'z. B. 75,5'} aria-label="Gewicht heute in kg" /></label>
 					<button class="primary">Eintragen</button>
 				</form>
 				{#if quickErr}<p class="mute" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}

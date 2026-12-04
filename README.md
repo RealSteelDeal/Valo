@@ -55,7 +55,7 @@ Das Trainingsprofil (`users.coach`) enthält Gesundheitsangaben (Einschränkunge
 3. Auf dem VPS: Projekt unter `/docker/trainingslog/` mit `docker-compose.yml` und `.env` (`IMAGE=…`) anlegen, `docker compose up -d`. Alternativ über den Docker Manager im hPanel mit dem Inhalt der Compose-Datei (ohne `build:`).
 4. Den Block aus `caddy-snippet.txt` in `/docker/caddy/Caddyfile` ergänzen und Caddy neu laden.
 5. Admin anlegen: `docker exec trainingslog /pb/pocketbase superuser upsert ADMIN_EMAIL PASSWORT --dir /pb/pb_data`
-6. Unter `https://training.schuetters.at/_/` anmelden, in `users` dein Konto anlegen. Eine Selbstregistrierung gibt es nicht (`users.createRule` = nur Superuser, Migration `1796918800_users_no_signup.js`); weitere Konten legt der Admin ebenso hier an.
+6. Unter `https://training.schuetters.at/_/` anmelden, in `users` dein Konto anlegen. Eine Selbstregistrierung gibt es nicht (`users.createRule` = nur Superuser, Migration `1796918800_users_no_signup.js`); weitere Konten legt der Admin ebenso hier an. Die Sperre wirkt nur nach vorne: Konten, die sich vor dem Ausrollen dieser Migration selbst registriert haben, bleiben bestehen und können sich weiter anmelden. Nach dem ersten Ausrollen deshalb die `users`-Liste auf fremde Konten prüfen und diese hier löschen.
 7. **Backups:** im Dashboard unter Settings → Backups einen täglichen Cron setzen, oder `/docker/trainingslog/pb_data` sichern.
 8. Daten aus dem Artefakt übernehmen: im Artefakt „Daten kopieren (JSON)“, in `export.json` speichern, dann
    `PB_URL=https://training.schuetters.at PB_EMAIL=… PB_PASSWORD=… node tools/import-artifact.mjs export.json`

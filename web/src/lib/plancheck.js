@@ -76,8 +76,8 @@ function tagFindings(routines, byKey, coach, legacy) {
 			const tags = stressOf(ex);
 			const a = tags.find((t) => avoid.has(t));
 			if (a) {
-				const area = list.find((x) => x.avoid.includes(a))?.area || 'schulter';
-				const cur = avoided.get(ex.key) || { tag: a, area, routines: [] };
+				const from = list.find((x) => x.avoid.includes(a));
+				const cur = avoided.get(ex.key) || { tag: a, area: from?.area || 'schulter', legacy: !!from?.legacy, routines: [] };
 				if (!cur.routines.includes(r.name)) cur.routines.push(r.name);
 				avoided.set(ex.key, cur);
 				continue;
@@ -93,9 +93,12 @@ function avoidItems(avoided, byKey) {
 	return [...avoided].map(([key, f]) =>
 		item('avoid_tag', {
 			key: `avoid_tag:${key}`,
-			title: `Meiden laut deinem Profil: ${nameOf(byKey, key)}`,
-			text: `‚${stressLabel(f.tag)}‘ steht unter ‚Meiden‘ (${areaLabel(f.area) || 'Schulter'}). Tauschen über ‚Gerät besetzt?‘ oder im Editor.`,
-			data: { lines: [`${nameOf(byKey, key)} in: ${f.routines.join(', ')}`, `Belastung: ${stressLabel(f.tag)}`, `Bereich: ${areaLabel(f.area) || 'Schulter'}`], tag: f.tag, area: f.area, routines: f.routines },
+			// Rückfall LEGACY_AVOID: im Profil ist noch nichts gespeichert, daher nicht „laut deinem Profil“
+			title: f.legacy ? `Meiden (bisherige Schulterregel): ${nameOf(byKey, key)}` : `Meiden laut deinem Profil: ${nameOf(byKey, key)}`,
+			text: f.legacy
+				? `‚${stressLabel(f.tag)}‘ steht in der bisherigen Schulterregel unter ‚Meiden‘ – sie gilt, bis du im Trainingsprofil über den Vorschlag entscheidest. Tauschen über ‚Gerät besetzt?‘ oder im Editor.`
+				: `‚${stressLabel(f.tag)}‘ steht unter ‚Meiden‘ (${areaLabel(f.area) || 'Schulter'}). Tauschen über ‚Gerät besetzt?‘ oder im Editor.`,
+			data: { lines: [`${nameOf(byKey, key)} in: ${f.routines.join(', ')}`, `Belastung: ${stressLabel(f.tag)}`, `Bereich: ${areaLabel(f.area) || 'Schulter'}${f.legacy ? ' (bisherige Regel)' : ''}`], tag: f.tag, area: f.area, legacy: f.legacy, routines: f.routines },
 			extraSources: tagSources(f.tag)
 		})
 	);
