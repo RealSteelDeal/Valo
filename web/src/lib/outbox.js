@@ -41,6 +41,18 @@ export function recentUploads(list = [], statsAt = '', now = Date.now()) {
 	return list.filter((u) => u?.sessionId && u.uploadedAt && Date.parse(u.uploadedAt) > (at || 0) && now - Date.parse(u.uploadedAt) < DONE_KEEP_MS);
 }
 
+/**
+ * Gerade hochgeladene Einheit nach Bearbeiten (fn liefert den neuen Stand im Outbox-Format) oder Löschen (fn = null)
+ * am Server nachziehen. Sonst zeigte die Startseite bis zum nächsten erfolgreichen Abruf den alten Stand bzw. eine
+ * gelöschte Einheit, weil ihr Auswertungsstand älter als der Upload ist.
+ */
+export function updateUploaded(sessionId, fn) {
+	const list = readUploaded();
+	if (!list.some((u) => u.sessionId === sessionId)) return;
+	const next = list.flatMap((u) => (u.sessionId !== sessionId ? [u] : fn ? [{ ...fn(u), sessionId, uploadedAt: u.uploadedAt }] : []));
+	try { localStorage.setItem(DONE_KEY, JSON.stringify(next)); } catch { /* voll */ }
+}
+
 /** client_id einer Einheit: Startzeit (Ziffern) + Zufall, eindeutig je Einheit und Gerät. */
 export const newClientId = (startedIso) => String(startedIso).replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
 
