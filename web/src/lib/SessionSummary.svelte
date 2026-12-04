@@ -4,7 +4,7 @@
 	import { recordText } from './summary.js';
 	import TipCard from './TipCard.svelte';
 	import { pickTips, readTipContext } from './tips.js';
-	import { canFetchHealth, importInfo } from './hrImport.js';
+	import { canFetchHealth, importInfo, nearbyText, NO_HR_TEXT } from './hrImport.js';
 	import HealthHrButton from './HealthHrButton.svelte';
 
 	let { sum } = $props();
@@ -22,8 +22,11 @@
 	let hrNote = $state('');
 	function hrResult(list) {
 		if (!list) { hrNote = 'Abholen hat nicht geklappt – später erneut versuchen.'; return; }
-		const mine = list.find((r) => r.target?.ref === sum.client_id && r.state === 'applied');
-		hrNote = mine ? `Puls aus Apple Health übernommen: Ø ${mine.hr.avg} · max ${mine.hr.max} – ${importInfo(mine.info)}` : 'Noch kein Puls angekommen. Polar Flow übergibt erst nach dem Speichern an Health – später erneut versuchen.';
+		const mine = (state) => list.find((r) => r.target?.ref === sum.client_id && r.state === state);
+		const done = mine('applied');
+		hrNote = done ? `Puls aus Apple Health übernommen: Ø ${done.hr.avg} · max ${done.hr.max} – ${importInfo(done.info)}`
+			: mine('busy') ? 'Wird gerade hochgeladen – gleich noch einmal versuchen.'
+			: nearbyText(list, hrSession) || NO_HR_TEXT;
 	}
 
 	let tip = $state(null); // einmal beim Öffnen gewählt

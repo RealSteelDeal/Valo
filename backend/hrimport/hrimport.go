@@ -1,7 +1,8 @@
 // Package hrimport nimmt Herzfrequenz-Messungen aus Apple Health an, die ein iOS-Kurzbefehl schickt
 // (Polar Flow → Apple Health → Kurzbefehl → POST /api/hr/import). Angemeldet wird mit einem eigenen,
 // widerrufbaren Import-Schlüssel im JSON-Body; am Server liegt nur der SHA-256-Hash seines Geheimteils.
-// Die Rohwerte landen in hr_imports, bis die App sie einer Einheit zuordnet (höchstens 14 Tage).
+// Die Rohwerte landen in hr_imports, bis die App sie einer Einheit zuordnet (höchstens 14 Tage nach dem letzten
+// Import in den Datensatz).
 // Zugeordnet wird im Client: wartende Einheiten gibt es am Server noch nicht, und ob ein vorhandener
 // Gurt-Puls ersetzt wird, entscheidet der Nutzer.
 //
@@ -42,10 +43,10 @@ const (
 	MaxSpan     = 6 * time.Hour       // größtes Fenster je Lauf (G)
 	MaxAge      = 14 * 24 * time.Hour // ältere Messungen verworfen, Importe nach 14 Tagen gelöscht (G)
 	MaxAhead    = 5 * time.Minute     // Uhr des iPhones darf etwas vorgehen (G)
-	MergeGap    = 10 * time.Minute    // Importe näher als 10 min werden zusammengeführt (G)
+	MergeGap    = 10 * time.Minute    // Läufe näher als 10 min werden zusammengeführt, größere Lücken trennen (G)
 	MinBPM      = 25                  // Plausibilität wie im Gurt-Plugin
 	MaxBPM      = 240
-	ipLimit     = 30 // Anfragen je IP in 10 min (G)
+	ipLimit     = 30 // abgewiesene Anfragen (400/401) je IP in 10 min (G)
 	keyLimit    = 10 // Importe je Schlüssel in 10 min (G)
 	limitWindow = 10 * time.Minute
 	keyPrefix   = "tlhr_"
@@ -115,18 +116,22 @@ func splitKey(raw string) (id, secret string, ok bool) {
 var dummyHash = hashSecret("kein-schlüssel")
 
 // checkKey liefert den Schlüssel-Datensatz; falsche ID und falscher Geheimteil sind von außen nicht unterscheidbar.
-func (s *Service) checkKey(raw string) (*core.Record, bool) {
+// Ein Datenbankfehler (z. B. fehlende Collection) ist kein „Schlüssel ungültig“, sondern ein Fehler (err).
+func (s *Service) checkKey(raw string) (*core.Record, bool, error) {
 	id, secret, ok := splitKey(raw)
 	var rec *core.Record
 	stored := dummyHash
 	if ok {
-		if r, err := s.app.FindFirstRecordByFilter("hr_keys", "key_id = {:id}", dbx.Params{"id": id}); err == nil {
+		r, err := s.app.FindFirstRecordByFilter("hr_keys", "key_id = {:id}", dbx.Params{"id": id})
+		if err == nil {
 			rec = r
 			stored = r.GetString("hash")
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return nil, false, err
 		}
 	}
 	match := subtle.ConstantTimeCompare([]byte(hashSecret(secret)), []byte(stored)) == 1
-	return rec, ok && rec != nil && match
+	return rec, ok && rec != nil && match, nil
 }
 
 func randomHex(n int) (string, error) {
@@ -230,7 +235,8 @@ func (s *Service) handleKeyDelete(e *core.RequestEvent) error {
 
 // Result ist die Antwort an den Kurzbefehl: nur Anzahlen und der typische Abstand, nie Pulswerte.
 type Result struct {
-	N          int    `json:"n"`          // Messungen im gespeicherten Datensatz (nach dem Zusammenführen)
+	N          int    `json:"n"`          // Messungen in den gespeicherten Datensätzen dieser Anfrage (nach dem Zusammenführen)
+	Runs       int    `json:"runs"`       // gespeicherte Datensätze (Läufe); eine Lücke über 10 min trennt
 	Status     string `json:"status"`     // gespeichert | leer
 	Received   int    `json:"received"`   // gültige Messungen dieser Anfrage (je Sekunde eine)
 	Unreadable int    `json:"unreadable"` // Zeilen, die sich nicht lesen ließen
@@ -330,25 +336,35 @@ func tooLarge(err error) bool {
 	return errors.As(err, &mbe)
 }
 
+// handleImport: Das Limit je IP zählt nur abgewiesene Anfragen (400/401). Hinter dem Reverse-Proxy teilen sich
+// sonst alle eine IP, und wer keinen Schlüssel hat, könnte den Import für den Besitzer sperren. Ein gültiger
+// Schlüssel unterliegt nur dem Limit je Schlüssel.
 func (s *Service) handleImport(e *core.RequestEvent) error {
 	now := s.Now()
-	if !s.ips.allow(e.RealIP(), now) {
-		return e.TooManyRequestsError("Zu viele Anfragen – in 10 Minuten erneut versuchen.", nil)
+	ip := e.RealIP()
+	reject := func(err error) error {
+		if !s.ips.allow(ip, now) {
+			return e.TooManyRequestsError("Zu viele Anfragen – in 10 Minuten erneut versuchen.", nil)
+		}
+		return err
 	}
 	raw, err := io.ReadAll(e.Request.Body)
 	if err != nil {
 		if tooLarge(err) {
-			return e.Error(http.StatusRequestEntityTooLarge, "Zu viele Daten (höchstens 1 MB).", nil)
+			return reject(e.Error(http.StatusRequestEntityTooLarge, "Zu viele Daten (höchstens 1 MB).", nil))
 		}
-		return e.BadRequestError("Anfrage unlesbar", nil)
+		return reject(e.BadRequestError("Anfrage unlesbar", nil))
 	}
 	in := readInput(raw)
 	if !versionOK(in.V) {
-		return e.BadRequestError("Version fehlt oder ist unbekannt (\"v\": 1).", nil)
+		return reject(e.BadRequestError("Version fehlt oder ist unbekannt (\"v\": 1).", nil))
 	}
-	key, ok := s.checkKey(in.Key)
+	key, ok, err := s.checkKey(in.Key)
+	if err != nil {
+		return e.InternalServerError("", err)
+	}
 	if !ok {
-		return e.UnauthorizedError("Import-Schlüssel ungültig.", nil)
+		return reject(e.UnauthorizedError("Import-Schlüssel ungültig.", nil))
 	}
 	if !s.keys.allow(key.GetString("key_id"), now) {
 		return e.TooManyRequestsError("Zu viele Importe – in 10 Minuten erneut versuchen.", nil)
@@ -410,13 +426,14 @@ func (s *Service) handleImport(e *core.RequestEvent) error {
 	if r := []rune(source); len(r) > 100 {
 		source = string(r[:100])
 	}
-	n, err := s.store(key.GetString("user"), vals, source)
+	n, runs, err := s.store(key.GetString("user"), vals, source)
 	if err != nil {
 		return e.InternalServerError("Import konnte nicht gespeichert werden", nil)
 	}
 	key.Set("last_used", now)
 	_ = s.app.Save(key)
 	res.N = n
+	res.Runs = runs
 	res.Status = "gespeichert"
 	return e.JSON(http.StatusOK, res)
 }
@@ -482,15 +499,32 @@ func recordSamples(r *core.Record) map[int64]int {
 	return out
 }
 
-// store führt die neuen Werte mit überlappenden oder nahen Importen desselben Kontos zusammen
-// (gleiche Sekunde: der neue Wert gewinnt) und liefert die Anzahl im Datensatz.
-func (s *Service) store(userID string, vals map[int64]int, source string) (int, error) {
+// chunks teilt sortierte Sekunden in Läufe: neuer Lauf bei einer Lücke über MergeGap, wenn die Spanne MaxSpan
+// überschreiten würde oder der Lauf MaxLines Werte hat. So bleibt jeder Datensatz in den Grenzen, und zwei
+// Einheiten mit Pause dazwischen landen in getrennten Datensätzen (der Client ordnet je Datensatz zu).
+func chunks(secs []int64) [][]int64 {
+	var out [][]int64
+	start := 0
+	for i := 1; i <= len(secs); i++ {
+		if i == len(secs) || time.Duration(secs[i]-secs[i-1])*time.Second > MergeGap ||
+			time.Duration(secs[i]-secs[start])*time.Second > MaxSpan || i-start >= MaxLines {
+			out = append(out, secs[start:i])
+			start = i
+		}
+	}
+	return out
+}
+
+// store führt die neuen Werte mit überlappenden oder nahen Importen desselben Kontos zusammen (gleiche Sekunde:
+// der neue Wert gewinnt), teilt das Ganze in Läufe (chunks) und schreibt je Lauf einen Datensatz. Kein Wert geht
+// verloren. Liefert die Anzahl der Werte und der Datensätze.
+func (s *Service) store(userID string, vals map[int64]int, source string) (int, int, error) {
 	lo, hi := int64(math.MaxInt64), int64(math.MinInt64)
 	for k := range vals {
 		lo, hi = min(lo, k), max(hi, k)
 	}
 	layout := types.DefaultDateLayout
-	n := 0
+	n, runs := 0, 0
 	err := s.app.RunInTransaction(func(tx core.App) error {
 		near, err := tx.FindRecordsByFilter("hr_imports", "user = {:u} && from <= {:to} && to >= {:from}", "from", 0, 0, dbx.Params{
 			"u":    userID,
@@ -517,45 +551,51 @@ func (s *Service) store(userID string, vals map[int64]int, source string) (int, 
 			secs = append(secs, k)
 		}
 		sort.Slice(secs, func(i, j int) bool { return secs[i] < secs[j] })
-		if len(secs) > MaxLines { // sehr lange Folge naher Läufe: die neuesten Werte bleiben (G)
-			secs = secs[len(secs)-MaxLines:]
-		}
-		var rec *core.Record
-		if len(near) > 0 {
-			rec = near[0]
-			for _, r := range near[1:] {
-				if err := tx.Delete(r); err != nil {
-					return err
+		var col *core.Collection
+		for i, run := range chunks(secs) {
+			var rec *core.Record
+			if i < len(near) {
+				rec = near[i]
+			} else {
+				if col == nil {
+					if col, err = tx.FindCollectionByNameOrId("hr_imports"); err != nil {
+						return err
+					}
 				}
+				rec = core.NewRecord(col)
+				rec.Set("user", userID)
 			}
-		} else {
-			col, err := tx.FindCollectionByNameOrId("hr_imports")
-			if err != nil {
+			base := run[0]
+			out := samplesJSON{T: make([]int64, len(run)), BPM: make([]int, len(run))}
+			for j, k := range run {
+				out.T[j] = k - base
+				out.BPM[j] = all[k]
+			}
+			rec.Set("from", time.Unix(base, 0).UTC())
+			rec.Set("to", time.Unix(run[len(run)-1], 0).UTC())
+			rec.Set("n", len(run))
+			rec.Set("source", source)
+			rec.Set("samples", out)
+			if err := tx.Save(rec); err != nil {
 				return err
 			}
-			rec = core.NewRecord(col)
-			rec.Set("user", userID)
+			n += len(run)
+			runs = i + 1
 		}
-		base := secs[0]
-		out := samplesJSON{T: make([]int64, len(secs)), BPM: make([]int, len(secs))}
-		for i, k := range secs {
-			out.T[i] = k - base
-			out.BPM[i] = all[k]
+		for _, r := range near[min(runs, len(near)):] {
+			if err := tx.Delete(r); err != nil {
+				return err
+			}
 		}
-		rec.Set("from", time.Unix(base, 0).UTC())
-		rec.Set("to", time.Unix(secs[len(secs)-1], 0).UTC())
-		rec.Set("n", len(secs))
-		rec.Set("source", source)
-		rec.Set("samples", out)
-		n = len(secs)
-		return tx.Save(rec)
+		return nil
 	})
-	return n, err
+	return n, runs, err
 }
 
-// Cleanup löscht Importe, die älter als 14 Tage sind (nach created). Liefert die Anzahl.
+// Cleanup löscht Importe, die seit 14 Tagen nicht mehr geändert wurden (nach updated: Ein Lauf, der in einen
+// alten Datensatz zusammengeführt wird, gilt ab dann wieder 14 Tage). Liefert die Anzahl.
 func (s *Service) Cleanup(now time.Time) (int, error) {
-	old, err := s.app.FindRecordsByFilter("hr_imports", "created < {:t}", "", 0, 0, dbx.Params{"t": now.Add(-MaxAge).UTC().Format(types.DefaultDateLayout)})
+	old, err := s.app.FindRecordsByFilter("hr_imports", "updated < {:t}", "", 0, 0, dbx.Params{"t": now.Add(-MaxAge).UTC().Format(types.DefaultDateLayout)})
 	if err != nil {
 		return 0, err
 	}

@@ -34,6 +34,7 @@
 		ask: 'Gurt-Puls vorhanden – beim Bearbeiten der Einheit entscheiden',
 		busy: 'Einheit wird gerade hochgeladen'
 	};
+	const REASON_FIRST = ['ask', 'busy'];
 	const fmtDate = (v) => (v ? new Date(String(v).replace(' ', 'T')).toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
 	const fmtTime = (v) => new Date(String(v).replace(' ', 'T')).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 	const fmtDay = (v) => new Date(String(v).replace(' ', 'T')).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
@@ -42,7 +43,13 @@
 		if (!online) return;
 		try {
 			const list = await syncHrImports();
-			open = list.filter((r) => r.state !== 'applied').map((r) => ({ id: r.imp.id, from: r.imp.from, to: r.imp.to, info: r.info, reason: REASON[r.state] || '' }));
+			// Je Import eine Zeile; ein Import kann mehrere Einheiten betreffen (eine bedient, eine mit Rückfrage).
+			const rows = new Map();
+			for (const r of list) {
+				if (r.dropped || r.state === 'applied' || (rows.has(r.imp.id) && !REASON_FIRST.includes(r.state))) continue;
+				rows.set(r.imp.id, { id: r.imp.id, from: r.imp.from, to: r.imp.to, info: r.info, reason: REASON[r.state] || '' });
+			}
+			open = [...rows.values()];
 		} catch { /* offen bleibt, was da war */ }
 	}
 

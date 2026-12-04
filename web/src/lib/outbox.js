@@ -44,6 +44,9 @@ export function changePending(clientId, fn) {
 	writeOutbox(items);
 }
 
+/** Laufender Upload (Promise) oder null: Wer die Outbox liest und danach ändern will, wartet ihn ab. */
+export const uploading = () => running;
+
 export function flush() {
 	if (!running) running = doFlush().finally(() => (running = null));
 	return running;

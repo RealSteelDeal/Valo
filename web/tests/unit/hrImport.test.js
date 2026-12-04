@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { enqueue, flush, readOutbox } from '../../src/lib/outbox.js';
 import {
-	importSamples, sampleStep, fillGaps, sessionWindow, overlapSec, pickSession, decide, hrSourceOf, buildHr, cardioAvg,
-	shortcutUrl, isoLocal, importInfo, applyPending, applyServer, syncHrImports, readKeyStatus, canFetchHealth, createKey, revokeKey, refreshKeyStatus
+	importSamples, sampleStep, fillGaps, sessionWindow, overlapSec, matchSessions, fits, decide, hrSourceOf, buildHr, cardioAvg, importedParts, servedBy,
+	shortcutUrl, isoLocal, importInfo, nearbyText, NO_HR_TEXT, applyPending, applyServer, clearServer, clearPending, syncHrImports, readKeyStatus, canFetchHealth, createKey, revokeKey, refreshKeyStatus
 } from '../../src/lib/hrImport.js';
 import { CSV_HEADER } from '../../src/lib/stats.js';
 
@@ -38,17 +38,31 @@ test('sessionWindow mit und ohne ended', () => {
 	assert.deepEqual(sessionWindow({ started: pbDate(T0), ended: '', duration_min: 10 }), [T0, T0 + 10 * 60000]);
 });
 
-test('Kandidat: größte Überlappung, unter 60 s keiner, Gleichstand mehrdeutig', () => {
+test('Kandidaten: jede Einheit ab 60 s Überlappung, kurze Importe innerhalb der Einheit, Doppelte mehrdeutig', () => {
 	const x = imp({ n: 600 }); // 10 min ab T0
 	const a = { session: session(), ref: 'a' };
 	const b = { session: session({ started: new Date(T0 + 9 * 60000).toISOString(), ended: new Date(T0 + 40 * 60000).toISOString() }), ref: 'b' };
 	assert.equal(overlapSec(x, sessionWindow(a.session)), 599);
-	assert.equal(pickSession(x, [b, a]).match.ref, 'a');
+	// b überlappt den Import nur 59 s: nur a
+	assert.deepEqual(matchSessions(x, [b, a]).matches.map((c) => c.ref), ['a']);
 	const late = { session: session({ started: new Date(T0 + 599 * 1000 - 59000).toISOString() }), ref: 'late' };
-	assert.equal(pickSession(x, [late]), null, 'unter 60 s Überlappung');
+	assert.deepEqual(matchSessions(x, [late]).matches, [], 'unter 60 s Überlappung');
 	const twin = { session: session(), ref: 'twin' };
-	assert.deepEqual(pickSession(x, [a, twin]), { ambiguous: true });
-	assert.equal(pickSession(x, []), null);
+	assert.deepEqual(matchSessions(x, [a, twin]), { ambiguous: true });
+	assert.deepEqual(matchSessions(x, []).matches, []);
+	// Ein Lauf über zwei Einheiten mit Pause dazwischen (Widget: letzte 6 h): beide bekommen ihren Teil.
+	const long = imp({ fromMs: T0 - 5 * 60000, n: 100 * 60 }); // 14:55–16:35
+	const first = { session: session({ ended: new Date(T0 + 60 * 60000).toISOString() }), ref: 'first' };
+	const second = { session: session({ started: new Date(T0 + 65 * 60000).toISOString(), ended: new Date(T0 + 95 * 60000).toISOString() }), ref: 'second' };
+	assert.deepEqual(matchSessions(long, [first, second]).matches.map((c) => c.ref), ['first', 'second']);
+	// Ein einzelner Wert bzw. wenige Sekunden: passen, wenn sie ganz in der Einheit liegen.
+	const one = { from: pbDate(T0 + 30 * 60000), to: pbDate(T0 + 30 * 60000), samples: { t: [0], bpm: [120] } };
+	assert.equal(overlapSec(one, sessionWindow(first.session)), 0);
+	assert.ok(fits(one, sessionWindow(first.session)));
+	assert.ok(fits(imp({ fromMs: T0 + 60000, n: 50 }), sessionWindow(first.session)), '50 s innerhalb');
+	assert.ok(!fits(one, sessionWindow(second.session)));
+	assert.deepEqual(matchSessions(one, [first, second]).matches.map((c) => c.ref), ['first']);
+	assert.equal(buildHr(one, sessionWindow(first.session)).series.meta.n, 1);
 });
 
 test('decide: alle Fälle inkl. Altdaten ohne hr_source', () => {
@@ -70,7 +84,7 @@ test('buildHr: Reihe ab started, Werte davor/danach verworfen, 1 s → 5-s-Mitte
 	assert.deepEqual(hr.series.bpm, [122, 127, 132, 137, 142, 147]);
 	assert.equal(hr.avg, 135);
 	assert.equal(hr.max, 147);
-	assert.deepEqual(hr.series.meta, { n: 30, every: 1, filled: 0, source: 'Polar Flow' });
+	assert.deepEqual(hr.series.meta, { n: 30, every: 1, filled: 0, source: 'Polar Flow', imp: 'imp1', upd: '' });
 	// Lücke bei dichten Messungen bleibt null (wie beim Gurt)
 	const gap = { from: pbDate(T0), samples: { t: [0, 1, 2, 3, 4, 20, 21, 22, 23, 24], bpm: Array(10).fill(90) } };
 	assert.deepEqual(buildHr(gap, [T0, T0 + 25000]).series.bpm, [90, null, null, null, 90]);
@@ -110,6 +124,32 @@ test('cardioAvg: nur Teile ohne Ø, Fenster nach Rolle', () => {
 	assert.deepEqual(cardioAvg(series, cardio, 1200), { 0: 100, 1: 120 });
 	// Altzeile ohne Rolle: aufwaermen → Anfang
 	assert.deepEqual(cardioAvg(series, [{ phase: 'aufwaermen', minutes: 5, avg_hr: 0 }], 1200), { 0: 100 });
+	// Früher importierte Werte (imported) werden neu gerechnet, ohne Messung im Fenster auf 0 gesetzt.
+	assert.deepEqual(cardioAvg(series, [{ role: 'warm', minutes: 10, avg_hr: 99 }, { role: 'main', minutes: 10, avg_hr: 150 }], 1200, [0]), { 0: 100 });
+	assert.deepEqual(cardioAvg({ step: 5, bpm: [] }, [{ role: 'warm', minutes: 10, avg_hr: 99 }], 1200, [0]), { 0: 0 });
+});
+
+test('importedParts: Werte aus meta.parts, je Wert einmal, selbst geänderte bleiben', () => {
+	const cardio = [{ avg_hr: 120 }, { avg_hr: 0 }, { avg_hr: 130 }, { avg_hr: 120 }, { avg_hr: 125 }];
+	assert.deepEqual(importedParts(cardio, { parts: [120, 130] }), [0, 2]);
+	assert.deepEqual(importedParts(cardio, { parts: [120, 120] }), [0, 3]);
+	assert.deepEqual(importedParts(cardio, null), []);
+	assert.deepEqual(importedParts(cardio, { parts: 'x' }), []);
+});
+
+test('nearbyText: angekommen, aber nicht zugeordnet – Anzahl und Abstand, sonst nichts', () => {
+	const s = session();
+	const one = { id: 'o', from: pbDate(T0 + 31 * 60000), to: pbDate(T0 + 31 * 60000), samples: { t: [0], bpm: [120] } };
+	const text = nearbyText([{ imp: one, info: { n: 1, every: 0 }, state: 'unmatched' }], s);
+	assert.match(text, /^Angekommen: 1 Wert – zu wenig oder außerhalb der Einheit/);
+	assert.match(text, /Offene Puls-Importe/);
+	assert.match(nearbyText([{ imp: imp({ id: 'm' }), info: { n: 60, every: 1 }, state: 'ambiguous' }], s), /60 Werte · Abstand 1 s – passt zu mehreren Einheiten/);
+	const far = imp({ id: 'f', fromMs: T0 + 5 * 3600000 });
+	assert.equal(nearbyText([{ imp: far, info: { n: 60, every: 1 }, state: 'unmatched' }], s), '', 'außerhalb des Knopf-Zeitraums');
+	assert.equal(nearbyText([{ imp: one, info: { n: 1 }, state: 'unmatched', dropped: true }], s), '');
+	assert.equal(nearbyText([], s), '');
+	assert.match(NO_HR_TEXT, /Vielleicht/);
+	assert.ok(!/übergibt erst nach dem Speichern/.test(NO_HR_TEXT), 'kein unbelegter Grund als Tatsache');
 });
 
 test('Kurzbefehl-Link: Name und Zeitraum Start − 10 min bis Ende + 30 min', () => {
@@ -157,8 +197,24 @@ test('applyPending: Erfolg setzt Felder im Outbox-Eintrag und löscht den Import
 	assert.equal(e.session.hr_avg, hr.avg);
 	assert.equal(e.session.hr_series.meta.n, 1200);
 	assert.deepEqual(e.cardio.map((c) => c.avg_hr), [100, 140]);
-	assert.deepEqual(deleted, [['hr_imports', 'imp1']]);
+	assert.deepEqual(e.session.hr_series.meta.parts, [100, 140]);
+	assert.deepEqual(deleted, [], 'gelöscht wird erst im Abgleich, wenn alle Einheiten bedient sind');
+	// Zweiter, vollständigerer Import: importierte Teile werden neu gerechnet, ein selbst eingetragener Wert bleibt.
+	changePendingCardio('c1', 1, 133);
+	await applyPending('c1', imp({ id: 'imp2', n: 20 * 60, bpm: 150 }));
+	assert.deepEqual(readOutbox()[0].cardio.map((c) => c.avg_hr), [150, 133]);
+	// Puls entfernen: Einheit leer, nur der importierte Teil auf 0.
+	clearPending('c1');
+	const c = readOutbox()[0];
+	assert.deepEqual([c.session.hr_avg, c.session.hr_max, c.session.hr_series, c.session.hr_source], [0, 0, null, '']);
+	assert.deepEqual(c.cardio.map((x) => x.avg_hr), [0, 133]);
 });
+
+function changePendingCardio(id, i, v) {
+	const items = readOutbox();
+	items.find((o) => o.client_id === id).cardio[i].avg_hr = v;
+	localStorage.setItem('tl-outbox', JSON.stringify(items));
+}
 
 test('applyServer: ein Batch für Einheit und Cardio-Teile, danach Import gelöscht', async () => {
 	const ops = [];
@@ -175,13 +231,21 @@ test('applyServer: ein Batch für Einheit und Cardio-Teile, danach Import gelös
 	assert.equal(hr.avg, 110);
 	assert.deepEqual(ops.map((o) => o.slice(0, 2)), [['sessions', 's1'], ['cardio_logs', 'c1'], ['send']]);
 	assert.equal(ops[0][2].hr_source, 'health');
+	assert.deepEqual(ops[0][2].hr_series.meta.parts, [110]);
 	assert.deepEqual(ops[1][2], { avg_hr: 110 });
-	assert.deepEqual(deleted, [['hr_imports', 'imp1']]);
-	// Scheitert der Batch, bleibt der Import.
-	deleted.length = 0;
+	assert.deepEqual(deleted, [], 'gelöscht wird im Abgleich');
+	// Scheitert der Batch, wirft applyServer (der Abgleich lässt den Import dann stehen).
 	pb.createBatch = () => ({ collection: () => ({ update() {} }), send: async () => { throw new Error('503'); } });
 	await assert.rejects(applyServer({ id: 's1', ...session() }, imp()));
 	assert.deepEqual(deleted, []);
+});
+
+test('clearServer: Einheit und nur die importierten Cardio-Ø in einem Batch', async () => {
+	const ops = [];
+	pb.createBatch = () => ({ collection: (c) => ({ update: (id, d) => ops.push([c, id, d]) }), send: async () => ops.push(['send']) });
+	pb.collection = () => ({ getFullList: async () => [{ id: 'c1', session: 's1', avg_hr: 110 }, { id: 'c2', session: 's1', avg_hr: 125 }, { id: 'x', session: 's9', avg_hr: 110 }] });
+	await clearServer({ id: 's1', hr_source: 'health', hr_series: { step: 5, bpm: [110], meta: { parts: [110] } } });
+	assert.deepEqual(ops, [['sessions', 's1', { hr_avg: 0, hr_max: 0, hr_series: null, hr_source: '' }], ['cardio_logs', 'c1', { avg_hr: 0 }], ['send']]);
 });
 
 test('syncHrImports: übernimmt ohne Puls, fragt bei Gurt-Puls, lässt Mehrdeutiges und Unpassendes offen', async () => {
@@ -203,6 +267,7 @@ test('syncHrImports: übernimmt ohne Puls, fragt bei Gurt-Puls, lässt Mehrdeuti
 	const out = await syncHrImports();
 	assert.deepEqual(out.map((r) => [r.imp.id, r.state]), [['a', 'applied'], ['b', 'ask'], ['c', 'unmatched']]);
 	assert.deepEqual(deleted, ['a']);
+	assert.equal(out[0].dropped, true);
 	assert.deepEqual(out.find((r) => r.imp.id === 'a').info, { n: 600, every: 1, source: 'Polar Flow' });
 	// Wartende Einheit (noch nicht am Server) wird über die Outbox bedient.
 	deleted.length = 0;
@@ -218,6 +283,59 @@ test('syncHrImports: übernimmt ohne Puls, fragt bei Gurt-Puls, lässt Mehrdeuti
 	Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
 	assert.deepEqual(await syncHrImports(), []);
 	Object.defineProperty(globalThis.navigator, 'onLine', { value: true, configurable: true });
+});
+
+test('syncHrImports: ein Import über zwei Einheiten bedient beide; gelöscht erst, wenn keine mehr offen ist', async () => {
+	const deleted = [];
+	const updates = [];
+	// A 15:00–16:00 ohne Puls, B 16:05–16:35 mit Gurt-Puls; ein Lauf 14:55–16:35
+	const sessions = [
+		{ id: 'A', client_id: 'kA', ...session({ ended: new Date(T0 + 60 * 60000).toISOString(), duration_min: 60 }) },
+		{ id: 'B', client_id: 'kB', ...session({ started: new Date(T0 + 65 * 60000).toISOString(), ended: new Date(T0 + 95 * 60000).toISOString(), hr_avg: 120, hr_source: 'gurt' }) }
+	];
+	const imports = [imp({ id: 'L', fromMs: T0 - 5 * 60000, n: 100 * 60, bpm: 130 })];
+	pb.createBatch = () => ({ collection: (c) => ({ update: (id, d) => updates.push([c, id, d]) }), send: async () => {} });
+	pb.collection = (name) => ({
+		getFullList: async () => (name === 'hr_imports' ? imports : name === 'sessions' ? sessions : []),
+		delete: async (id) => deleted.push(id)
+	});
+	const out = await syncHrImports();
+	assert.deepEqual(out.map((r) => [r.target.session.id, r.state]), [['A', 'applied'], ['B', 'ask']]);
+	assert.deepEqual(deleted, [], 'B hat noch eine Rückfrage: Import bleibt');
+	assert.equal(updates.filter(([c]) => c === 'sessions').length, 1);
+	// Nächster Abgleich: A hat diesen Stand schon, wird nicht erneut geschrieben.
+	updates.length = 0;
+	const again = await syncHrImports();
+	assert.deepEqual(again.map((r) => r.state), ['applied', 'ask']);
+	assert.deepEqual(updates, []);
+	assert.ok(servedBy(sessions[0], imports[0]));
+	// B ohne Gurt-Puls (z. B. nach „Ersetzen“ bzw. neu): beide bedient → Import gelöscht, B nur mit seinem Fenster.
+	Object.assign(sessions[1], { hr_avg: 0, hr_source: '' });
+	const last = await syncHrImports();
+	assert.deepEqual(last.map((r) => r.state), ['applied', 'applied']);
+	assert.deepEqual(deleted, ['L']);
+	assert.equal(last[1].hr.series.bpm.length, 30 * 60 / 5);
+	// Ein Upload, der gerade läuft, wird abgewartet (sonst träfe der Abgleich die wartende Einheit als 'busy').
+	deleted.length = 0;
+	sessions.length = 0;
+	imports.length = 0;
+	imports.push(imp({ id: 'P', n: 600 }));
+	let release;
+	pb.collection = (name) => ({
+		getFullList: async () => (name === 'hr_imports' ? imports : []),
+		delete: async (id) => deleted.push(id),
+		create: () => (release ? Promise.resolve({ id: 'srvP' }) : new Promise((r) => (release = r))),
+		getFirstListItem: async () => { throw new Error('404'); }
+	});
+	enqueue(pendingEntry('kP'));
+	const up = flush();
+	const sync = syncHrImports();
+	await new Promise((r) => setTimeout(r, 0));
+	const done = release;
+	done({ id: 'srvP' });
+	await up;
+	const res = await sync;
+	assert.notEqual(res[0]?.state, 'busy');
 });
 
 test('Schlüssel-Status: nur Cache, der Schlüssel selbst landet nie im Speicher', async () => {

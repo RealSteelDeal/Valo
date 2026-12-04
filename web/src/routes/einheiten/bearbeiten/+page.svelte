@@ -22,7 +22,7 @@
 	import { sessionEnergy } from '$lib/energy';
 	import { hrZones, seenMax, zoneMinutes } from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
-	import { canFetchHealth, hrSourceOf, importInfo, syncHrImports, applyTo, discardImport, buildHr, sessionWindow, HR_CLEARED } from '$lib/hrImport';
+	import { canFetchHealth, hrSourceOf, importInfo, syncHrImports, onHrImports, applyTo, discardImport, buildHr, sessionWindow, clearServer, clearPending, nearbyText, NO_HR_TEXT } from '$lib/hrImport';
 	import HealthHrButton from '$lib/HealthHrButton.svelte';
 	const profile = profileValues(readProfile());
 	const zones = hrZones(profile, seenMax());
@@ -273,16 +273,50 @@
 		saving = false;
 	}
 
-	/** Puls neu lesen (nach Abholen, Ersetzen oder Entfernen); das Formular bleibt, wie es ist. */
+	/**
+	 * Puls neu lesen (nach Abholen, Ersetzen oder Entfernen). Die übrigen Eingaben bleiben, nur der Ø je Cardio-Teil
+	 * folgt dem Import (refreshCardioHr), sonst überschriebe das nächste Speichern den importierten Wert.
+	 */
 	async function reloadHr() {
 		if (mode === 'pending') {
-			hrSession = readOutbox().find((o) => o.client_id === ref)?.session || hrSession;
+			const entry = readOutbox().find((o) => o.client_id === ref);
+			if (entry) hrSession = entry.session;
+			else {
+				// Inzwischen hochgeladen (z. B. während des Kurzbefehls): Puls der Server-Einheit zeigen.
+				try { hrSession = await pb.collection('sessions').getFirstListItem(pb.filter('client_id = {:c}', { c: ref })); } catch { /* bleibt */ }
+			}
 		} else if (mode === 'server') {
 			try { hrSession = await pb.collection('sessions').getOne(ref); } catch { return; }
 		}
 		hrInfo = hrOf(hrSession);
+		await refreshCardioHr();
 	}
-	const isMine = (r) => (mode === 'server' ? r.target?.session?.id === ref : r.target?.clientId === ref);
+	/** Ø je Cardio-Teil aus der Quelle in Formular und Ausgangsstand übernehmen, solange das Feld nicht selbst geändert ist. */
+	async function refreshCardioHr() {
+		if (!form || !original) return;
+		let fresh;
+		if (mode === 'server') {
+			try {
+				const list = await pb.collection('cardio_logs').getFullList({ filter: pb.filter('session = {:id}', { id: ref }) });
+				fresh = new Map(list.filter((c) => c.session === ref).map((c) => [c.id, c.avg_hr ? String(c.avg_hr) : '']));
+			} catch { return; }
+		} else if (mode === 'pending') {
+			const entry = readOutbox().find((o) => o.client_id === ref);
+			if (!entry) return;
+			fresh = new Map(entry.cardio.map((c, i) => [i, c.avg_hr ? String(c.avg_hr) : '']));
+		} else return;
+		const keyOf = (c) => (mode === 'server' ? c.id : c.src);
+		for (const o of original.cardio) {
+			const k = keyOf(o);
+			if (k == null || !fresh.has(k)) continue;
+			const v = fresh.get(k);
+			const f = form.cardio.find((c) => keyOf(c) === k);
+			if (f && f.avg_hr === o.avg_hr) f.avg_hr = v;
+			o.avg_hr = v;
+		}
+	}
+	// Server-Einheit: Treffer über die id; wartende: über die client_id (ref), auch wenn sie inzwischen am Server ist.
+	const isMine = (r) => (mode === 'server' ? r.target?.session?.id === ref : r.target?.ref === ref);
 	async function hrResult(list) {
 		hrMsg = '';
 		if (!list) { hrMsg = 'Abholen hat nicht geklappt – später erneut versuchen.'; return; }
@@ -291,11 +325,18 @@
 		hrAsk = ask ? { ...ask, avg: buildHr(ask.imp, sessionWindow(ask.target.session))?.avg } : null;
 		const done = list.find((r) => r.state === 'applied' && isMine(r));
 		if (done) hrMsg = `Übernommen: ${importInfo(done.info)}.`;
-		else if (!ask && !hrInfo) hrMsg = list.some((r) => r.state === 'busy' && isMine(r)) ? 'Wird gerade hochgeladen – gleich noch einmal öffnen.' : 'Noch kein Puls für diese Einheit angekommen. Polar Flow übergibt erst nach dem Speichern an Health – später erneut versuchen.';
+		else if (!ask && !hrInfo) hrMsg = list.some((r) => r.state === 'busy' && isMine(r)) ? 'Wird gerade hochgeladen – gleich noch einmal öffnen.' : nearbyText(list, hrSession) || NO_HR_TEXT;
 	}
 	async function replaceHr() {
 		hrBusy = true;
-		try { await applyTo(hrAsk.target, hrAsk.imp); hrAsk = null; await reloadHr(); hrMsg = 'Ersetzt.'; } catch (e) { fail(e); }
+		try {
+			await applyTo(hrAsk.target, hrAsk.imp);
+			hrAsk = null;
+			// Löscht den Import, sobald alle passenden Einheiten bedient sind.
+			await syncHrImports().catch(() => {});
+			await reloadHr();
+			hrMsg = 'Ersetzt.';
+		} catch (e) { fail(e); }
 		hrBusy = false;
 	}
 	async function dropHr() {
@@ -303,12 +344,12 @@
 		try { await discardImport(hrAsk.imp.id); hrAsk = null; hrMsg = 'Verworfen – die Gurt-Werte bleiben.'; } catch (e) { fail(e); }
 		hrBusy = false;
 	}
-	/** Importierten Puls entfernen (falsche Zuordnung): Batch bzw. Outbox wie die übrigen Änderungen. */
+	/** Importierten Puls entfernen (falsche Zuordnung): Einheit und importierte Ø je Cardio-Teil, Batch bzw. Outbox. */
 	async function clearHr() {
 		hrBusy = true;
 		try {
-			if (mode === 'server') await saveServer([{ col: 'sessions', op: 'update', id: ref, data: HR_CLEARED }]);
-			else changePending(ref, (entry) => ({ ...entry, session: { ...entry.session, ...HR_CLEARED } }));
+			if (mode === 'server' || hrSession?.id) await clearServer(hrSession);
+			else clearPending(ref);
 			hrClear = false;
 			await reloadHr();
 			hrMsg = 'Puls entfernt.';
@@ -322,6 +363,8 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		load().then(() => { if (mode === 'server' || mode === 'pending') syncHrImports().then(hrResultQuiet).catch(() => {}); });
+		// Auch ein Abgleich von anderswo (Layout bei „online“) kann diese Einheit bedienen.
+		return onHrImports((list) => { if (list.some((r) => r.state === 'applied' && isMine(r))) reloadHr(); });
 	});
 	// Beim Öffnen nur still abgleichen: Übernommenes zeigen, Rückfrage anbieten, keine „noch nichts“-Meldung.
 	async function hrResultQuiet(list) {
@@ -551,7 +594,7 @@
 <SetDetailSheet open={!!setFor} view={setView} set={setView && form?.exercises[setView.i]?.sets[setView.j]} onchange={changeSet} onclose={() => (setFor = null)} />
 
 <BottomSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" class="delsheet">
-		<p>Ø, Max und Pulsverlauf aus Apple Health werden von dieser Einheit entfernt. Danach lässt sich der Puls neu holen.</p>
+		<p>Ø, Max, Pulsverlauf und die daraus übernommenen Ø je Ausdauer-Eintrag werden von dieser Einheit entfernt; selbst eingetragene Werte bleiben. Danach lässt sich der Puls neu holen.</p>
 		<button class="danger" disabled={hrBusy} onclick={clearHr}>Ja, entfernen</button>
 		<button onclick={() => (hrClear = false)}>Abbrechen</button>
 </BottomSheet>

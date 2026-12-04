@@ -1,7 +1,7 @@
 import { pb } from './pb.js';
 import { binSeries, seriesStats, rangesAvg, rememberSeenMax, STEP_SEC } from './hr.js';
 import { partWindows } from './sections.js';
-import { readOutbox, changePending } from './outbox.js';
+import { readOutbox, changePending, uploading } from './outbox.js';
 import { isNative } from './platform.js';
 
 // Puls aus Apple Health (Web-App): Ein iOS-Kurzbefehl schickt die Herzfrequenz-Messungen aus Health
@@ -86,18 +86,30 @@ export function overlapSec(imp, [start, end]) {
 }
 
 /**
- * Passende Einheit: größte Überlappung, mindestens MIN_OVERLAP_SEC. candidates: [{ session, … }].
- * Liefert { match } bzw. { ambiguous: true } bei Gleichstand (dann nichts automatisch) oder null.
+ * Passt der Import zur Einheit? Mindestens MIN_OVERLAP_SEC Überlappung, oder der Import liegt ganz in der Einheit
+ * (auch ein einzelner Wert oder wenige Sekunden: Dann sieht der Nutzer an der Einheit, dass zu wenig ankommt).
  */
-export function pickSession(imp, candidates) {
-	let best = null, bestSec = 0, tie = false;
-	for (const c of candidates) {
-		const sec = overlapSec(imp, sessionWindow(c.session));
-		if (sec < MIN_OVERLAP_SEC) continue;
-		if (sec > bestSec) { best = c; bestSec = sec; tie = false; } else if (sec === bestSec) tie = true;
+export function fits(imp, [start, end]) {
+	const a = ms(imp?.from), b = ms(imp?.to);
+	if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+	return overlapSec(imp, [start, end]) >= MIN_OVERLAP_SEC || (a >= start && b <= end && end > start);
+}
+
+/**
+ * Passende Einheiten eines Imports: jede, zu der er passt (fits) – ein Lauf über zwei Einheiten bedient beide, jede
+ * mit ihrem eigenen Fenster. Überschneiden sich zwei passende Einheiten im Bereich des Imports um mindestens
+ * MIN_OVERLAP_SEC (doppelt erfasst), ist unklar, wem der Puls gehört: { ambiguous: true }, nichts automatisch.
+ * Sonst { matches: [...] } (leer = keine Einheit).
+ */
+export function matchSessions(imp, candidates) {
+	const hits = candidates.map((c) => ({ c, win: sessionWindow(c.session) })).filter((h) => fits(imp, h.win));
+	for (let i = 0; i < hits.length; i++) {
+		for (let j = i + 1; j < hits.length; j++) {
+			const both = [Math.max(hits[i].win[0], hits[j].win[0]), Math.min(hits[i].win[1], hits[j].win[1])];
+			if (both[1] - both[0] >= MIN_OVERLAP_SEC * 1000 && overlapSec(imp, both) >= MIN_OVERLAP_SEC) return { ambiguous: true };
+		}
 	}
-	if (!best) return null;
-	return tie ? { ambiguous: true } : { match: best };
+	return { matches: hits.map((h) => h.c) };
 }
 
 /** Herkunft des Pulses einer Einheit: 'gurt' | 'health' | '' (keiner). Altdaten ohne Feld mit Puls = Gurt. */
@@ -125,26 +137,58 @@ export function buildHr(imp, [start, end], prev = null) {
 	const st = seriesStats(series);
 	if (!st) return null;
 	const inside = raw.filter((x) => x.t >= start && x.t < end);
-	const meta = { n: inside.length, every: sampleStep(inside), filled, source: String(imp?.source || '').slice(0, 100) };
+	// imp/upd: welcher Import-Stand schon übernommen ist (ein offen gebliebener Import wird nicht erneut geschrieben).
+	const meta = { n: inside.length, every: sampleStep(inside), filled, source: String(imp?.source || '').slice(0, 100), imp: String(imp?.id || ''), upd: String(imp?.updated || '') };
 	return { series: { ...series, meta }, avg: st.avg, max: st.max };
+}
+
+/** Hat die Einheit diesen Import-Stand schon übernommen? */
+export const servedBy = (session, imp) => {
+	const m = session?.hr_source === 'health' ? session?.hr_series?.meta : null;
+	return !!m && !!imp?.id && m.imp === imp.id && (m.upd || '') === String(imp.updated || '');
+};
+
+/**
+ * Cardio-Teile, deren Ø aus einem Health-Import stammt: deren Wert steht in meta.parts (beim Übernehmen gemerkt).
+ * Über den Wert statt über eine ID, weil wartende Einheiten noch keine IDs haben und der Upload neue vergibt; ein
+ * selbst geänderter Wert passt nicht mehr und bleibt. Liefert die Indizes.
+ */
+export function importedParts(cardio, meta) {
+	const pool = [...(Array.isArray(meta?.parts) ? meta.parts : [])].map(Number);
+	const out = [];
+	(cardio || []).forEach((c, i) => {
+		const v = Number(c?.avg_hr) || 0;
+		const k = v > 0 ? pool.indexOf(v) : -1;
+		if (k >= 0) { out.push(i); pool.splice(k, 1); }
+	});
+	return out;
 }
 
 const roleOf = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
 
 /**
- * Ø Puls je Cardio-Teil ohne eigenen Wert (avg_hr 0), Fenster nach Rolle wie beim Gurt ohne Timer-Laufzeiten
- * (Aufwärmen am Anfang, Cool-down am Ende, Hauptteile davor). Liefert { [Index]: Ø }.
+ * Ø Puls je Cardio-Teil ohne eigenen Wert (avg_hr 0) und je Teil, dessen Wert aus einem früheren Import stammt
+ * (`imported`, Indizes): Fenster nach Rolle wie beim Gurt ohne Timer-Laufzeiten (Aufwärmen am Anfang, Cool-down am
+ * Ende, Hauptteile davor). Liefert { [Index]: Ø }; ein früher importierter Teil ohne neue Messung bekommt 0.
  */
-export function cardioAvg(series, cardio, totalSec) {
+export function cardioAvg(series, cardio, totalSec, imported = []) {
 	const parts = (cardio || []).map((c, i) => ({ id: i, role: roleOf(c), minutes: Number(c.minutes) || 0 }));
 	const win = partWindows(parts, totalSec);
+	const redo = new Set(imported);
 	const out = {};
 	(cardio || []).forEach((c, i) => {
-		if (Number(c.avg_hr) > 0 || !win[i]) return;
-		const avg = rangesAvg(series, [win[i]]);
+		if (Number(c.avg_hr) > 0 && !redo.has(i)) return;
+		const avg = win[i] ? rangesAvg(series, [win[i]]) : null;
 		if (avg) out[i] = avg;
+		else if (redo.has(i)) out[i] = 0;
 	});
 	return out;
+}
+
+/** Ø je Teil übernehmen und in meta.parts merken, welche Werte aus dem Import stammen (für „Puls entfernen“). */
+function withParts(hr, avgs) {
+	hr.series.meta.parts = Object.values(avgs).filter((v) => v > 0);
+	return hr;
 }
 
 /** Felder der Einheit nach der Übernahme. */
@@ -174,6 +218,31 @@ export function shortcutUrl(session) {
 export function importInfo({ n, every }) {
 	const count = `${Number(n || 0).toLocaleString('de-AT')} ${n === 1 ? 'Wert' : 'Werte'}`;
 	return every ? `${count} · Abstand ${every} s` : count;
+}
+
+/** Hinweis, wenn für die Einheit nichts angekommen ist. Der Grund ist offen (am Gerät nicht getestet). */
+export const NO_HR_TEXT = 'Noch kein Puls angekommen. Vielleicht hat Polar Flow noch nicht an Health übergeben (wann, ist noch nicht getestet) – später erneut versuchen; beim ersten Lauf den Selbsttest im Kurzbefehl prüfen.';
+
+/**
+ * Was im Zeitraum des Knopfs angekommen, aber keiner Einheit zugeordnet ist (zu kurz, daneben oder mehrdeutig):
+ * Anzahl und Abstand zeigen, ob die Kette trägt. Liefert '' ohne solche Importe.
+ */
+export function nearbyText(list, session) {
+	if (!session || !Array.isArray(list)) return '';
+	const [start, end] = sessionWindow(session);
+	const win = [start - WINDOW_BEFORE_MIN * 60000, end + WINDOW_AFTER_MIN * 60000];
+	const done = new Set(list.filter((r) => r.state === 'applied' || r.dropped).map((r) => r.imp?.id));
+	const seen = new Set();
+	const near = list.filter((r) => {
+		if ((r.state !== 'unmatched' && r.state !== 'ambiguous') || !r.imp || done.has(r.imp.id) || seen.has(r.imp.id)) return false;
+		seen.add(r.imp.id);
+		return overlapSec(r.imp, win) > 0 || fits(r.imp, win);
+	});
+	if (!near.length) return '';
+	const n = near.reduce((a, r) => a + (r.info?.n || 0), 0);
+	const every = near.length === 1 ? near[0].info?.every : 0;
+	const why = near.some((r) => r.state === 'ambiguous') ? 'passt zu mehreren Einheiten' : 'zu wenig oder außerhalb der Einheit für eine Zuordnung';
+	return `Angekommen: ${importInfo({ n, every })} – ${why}. Siehe Einstellungen → „Offene Puls-Importe“.`;
 }
 
 // ---------- Schlüssel (Status als Cache für die Knöpfe; der Schlüssel selbst wird nie gespeichert) ----------
@@ -212,20 +281,23 @@ async function dropImport(id) {
 	try { await discardImport(id); } catch (e) { if (e?.status !== 404) throw e; }
 }
 
-/** Server-Einheit: Einheit und Cardio-Teile in einem Batch, danach den Import löschen. */
+/**
+ * Server-Einheit: Einheit und Cardio-Teile in einem Batch. Den Import löscht der Abgleich, sobald alle passenden
+ * Einheiten bedient sind (eigene Anfrage nach dem Batch: Scheitert er, bleibt der Import für den nächsten Versuch).
+ */
 export async function applyServer(session, imp) {
 	const win = sessionWindow(session);
-	const hr = buildHr(imp, win, session.hr_source === 'health' ? session.hr_series : null);
+	const health = session.hr_source === 'health';
+	const hr = buildHr(imp, win, health ? session.hr_series : null);
 	if (!hr) return null;
 	const cardio = await pb.collection('cardio_logs').getFullList({ filter: pb.filter('session = {:id}', { id: session.id }) });
 	const mine = cardio.filter((c) => c.session === session.id);
-	const avgs = cardioAvg(hr.series, mine, (win[1] - win[0]) / 1000);
+	const avgs = cardioAvg(hr.series, mine, (win[1] - win[0]) / 1000, health ? importedParts(mine, session.hr_series?.meta) : []);
+	withParts(hr, avgs);
 	const batch = pb.createBatch();
 	batch.collection('sessions').update(session.id, hrFields(hr));
-	for (const [i, avg] of Object.entries(avgs)) batch.collection('cardio_logs').update(mine[i].id, { avg_hr: avg });
+	for (const [i, avg] of Object.entries(avgs)) if (Number(mine[i].avg_hr) !== avg) batch.collection('cardio_logs').update(mine[i].id, { avg_hr: avg });
 	await batch.send();
-	// Eigene Anfrage nach dem Batch: Scheitert der Batch, bleibt der Import für den nächsten Versuch.
-	await dropImport(imp.id);
 	rememberSeenMax(hr.max);
 	return hr;
 }
@@ -238,15 +310,34 @@ export async function applyPending(clientId, imp) {
 	let hr = null;
 	changePending(clientId, (entry) => {
 		const win = sessionWindow(entry.session);
-		hr = buildHr(imp, win, entry.session.hr_source === 'health' ? entry.session.hr_series : null);
+		const health = entry.session.hr_source === 'health';
+		hr = buildHr(imp, win, health ? entry.session.hr_series : null);
 		if (!hr) return entry;
-		const avgs = cardioAvg(hr.series, entry.cardio, (win[1] - win[0]) / 1000);
-		return { ...entry, session: { ...entry.session, ...hrFields(hr) }, cardio: entry.cardio.map((c, i) => (avgs[i] ? { ...c, avg_hr: avgs[i] } : c)) };
+		const avgs = cardioAvg(hr.series, entry.cardio, (win[1] - win[0]) / 1000, health ? importedParts(entry.cardio, entry.session.hr_series?.meta) : []);
+		withParts(hr, avgs);
+		return { ...entry, session: { ...entry.session, ...hrFields(hr) }, cardio: entry.cardio.map((c, i) => (i in avgs ? { ...c, avg_hr: avgs[i] } : c)) };
 	});
 	if (!hr) return null;
-	await dropImport(imp.id);
 	rememberSeenMax(hr.max);
 	return hr;
+}
+
+/**
+ * Importierten Puls entfernen (falsche Zuordnung): Einheit zurücksetzen und die Ø je Cardio-Teil, die aus dem Import
+ * stammen, auf 0 – Server-Einheit in einem Batch, wartende im Outbox-Eintrag. Selbst eingetragene Werte bleiben.
+ */
+export async function clearServer(session) {
+	const cardio = (await pb.collection('cardio_logs').getFullList({ filter: pb.filter('session = {:id}', { id: session.id }) })).filter((c) => c.session === session.id);
+	const batch = pb.createBatch();
+	batch.collection('sessions').update(session.id, HR_CLEARED);
+	for (const i of importedParts(cardio, session.hr_series?.meta)) batch.collection('cardio_logs').update(cardio[i].id, { avg_hr: 0 });
+	await batch.send();
+}
+export function clearPending(clientId) {
+	changePending(clientId, (entry) => {
+		const drop = new Set(importedParts(entry.cardio, entry.session.hr_series?.meta));
+		return { ...entry, session: { ...entry.session, ...HR_CLEARED }, cardio: entry.cardio.map((c, i) => (drop.has(i) ? { ...c, avg_hr: 0 } : c)) };
+	});
 }
 
 /** Einheiten, die für die Importe in Frage kommen: Server (ab 6 h vor dem ältesten Import) und Outbox. */
@@ -255,7 +346,7 @@ async function candidatesFor(imports) {
 	const since = new Date(earliest - 6 * 3600 * 1000).toISOString().replace('T', ' ');
 	const server = await pb.collection('sessions').getFullList({
 		filter: pb.filter('started >= {:t}', { t: since }),
-		fields: 'id,started,ended,duration_min,hr_avg,hr_source,hr_series,client_id'
+		fields: 'id,started,ended,duration_min,hr_avg,hr_max,hr_source,hr_series,client_id'
 	});
 	const onServer = new Set(server.map((s) => s.client_id).filter(Boolean));
 	const pending = readOutbox().filter((o) => !onServer.has(o.client_id));
@@ -265,7 +356,7 @@ async function candidatesFor(imports) {
 	];
 }
 
-/** Übernehmen (auch nach Rückfrage „Ersetzen“). */
+/** Übernehmen (auch nach Rückfrage „Ersetzen“). Den Import löscht danach syncHrImports, wenn alles bedient ist. */
 export async function applyTo(target, imp) {
 	return target.kind === 'server' ? applyServer(target.session, imp) : applyPending(target.clientId, imp);
 }
@@ -276,9 +367,11 @@ const listeners = new Set();
 export const onHrImports = (f) => { listeners.add(f); return () => listeners.delete(f); };
 
 /**
- * Offene Importe abgleichen: passende Einheit ohne Puls bzw. mit Health-Puls → übernehmen; Gurt-Puls → Rückfrage
- * (bleibt offen); mehrdeutig oder ohne Einheit → bleibt offen (höchstens 14 Tage, dann löscht der Server).
- * Liefert je Import { imp, info, state: 'applied'|'ask'|'ambiguous'|'unmatched'|'busy', target, hr }.
+ * Offene Importe abgleichen: Jede passende Einheit ohne Puls bzw. mit Health-Puls wird bedient; Gurt-Puls → Rückfrage
+ * (bleibt offen); mehrdeutig oder ohne Einheit → bleibt offen (höchstens 14 Tage, dann löscht der Server). Gelöscht
+ * wird ein Import erst, wenn keine passende Einheit mehr offen ist (Rückfrage oder Upload läuft).
+ * Liefert je Import und Einheit { imp, info, state: 'applied'|'ask'|'busy'|'unmatched', target, hr, dropped } bzw. je
+ * Import ohne Einheit { imp, info, state: 'ambiguous'|'unmatched' }; `dropped` = Import danach gelöscht.
  * Begründung für das automatische Übernehmen (G): Der Nutzer hat den Import selbst ausgelöst.
  */
 export function syncHrImports() {
@@ -289,6 +382,8 @@ export function syncHrImports() {
 async function doSync() {
 	if (typeof navigator !== 'undefined' && navigator.onLine === false) return [];
 	if (!pb.authStore.isValid) return [];
+	// Während eines Uploads wären wartende Einheiten gesperrt ('busy') bzw. schon weg: erst abwarten.
+	await Promise.resolve(uploading()).catch(() => {});
 	const imports = await pendingImports();
 	if (!imports.length) { listeners.forEach((f) => f([])); return []; }
 	const candidates = await candidatesFor(imports);
@@ -296,18 +391,34 @@ async function doSync() {
 	for (const imp of imports) {
 		const list = importSamples(imp);
 		const info = { n: list.length, every: sampleStep(list), source: imp.source || '' };
-		const pick = pickSession(imp, candidates);
-		if (!pick) { out.push({ imp, info, state: 'unmatched' }); continue; }
+		const pick = matchSessions(imp, candidates);
 		if (pick.ambiguous) { out.push({ imp, info, state: 'ambiguous' }); continue; }
-		const target = pick.match;
-		if (decide(target.session) === 'ask') { out.push({ imp, info, state: 'ask', target }); continue; }
-		try {
-			const hr = await applyTo(target, imp);
-			if (hr && target.kind === 'server') Object.assign(target.session, hrFields(hr));
-			if (hr && target.kind === 'pending') target.session = readOutbox().find((o) => o.client_id === target.clientId)?.session || target.session;
-			out.push({ imp, info, state: hr ? 'applied' : 'unmatched', target, hr });
-		} catch {
-			out.push({ imp, info, state: 'busy', target });
+		if (!pick.matches.length) { out.push({ imp, info, state: 'unmatched' }); continue; }
+		let open = false, applied = false;
+		const first = out.length;
+		for (const target of pick.matches) {
+			if (decide(target.session) === 'ask') { out.push({ imp, info, state: 'ask', target }); open = true; continue; }
+			if (servedBy(target.session, imp)) {
+				out.push({ imp, info, state: 'applied', target, hr: { avg: target.session.hr_avg, max: target.session.hr_max } });
+				applied = true;
+				continue;
+			}
+			try {
+				const hr = await applyTo(target, imp);
+				if (hr && target.kind === 'server') Object.assign(target.session, hrFields(hr));
+				if (hr && target.kind === 'pending') target.session = readOutbox().find((o) => o.client_id === target.clientId)?.session || target.session;
+				out.push({ imp, info, state: hr ? 'applied' : 'unmatched', target, hr });
+				applied ||= !!hr;
+			} catch {
+				out.push({ imp, info, state: 'busy', target });
+				open = true;
+			}
+		}
+		if (applied && !open) {
+			try {
+				await dropImport(imp.id);
+				for (const r of out.slice(first)) r.dropped = true;
+			} catch { /* nächster Abgleich */ }
 		}
 	}
 	listeners.forEach((f) => f(out));

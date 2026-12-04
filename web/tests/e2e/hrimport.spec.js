@@ -78,6 +78,8 @@ test('Server-Einheit ohne Puls: Import wird beim Start übernommen, Bearbeiten z
 	await page.getByRole('dialog', { name: 'Puls entfernen?' }).getByRole('button', { name: 'Ja, entfernen' }).click();
 	await expect(hr).toContainText('Puls entfernt.');
 	expect(db.sessions[0]).toMatchObject({ hr_avg: 0, hr_max: 0, hr_series: null, hr_source: '' });
+	expect(db.cardio_logs[0].avg_hr).toBe(0); // der importierte Ø je Cardio-Teil geht mit
+	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('');
 	// danach lässt er sich neu holen: Kurzbefehl mit dem Zeitraum der Einheit (−10/+30 min)
 	const link = hr.getByRole('link', { name: 'Puls aus Apple Health holen' });
 	const href = await link.getAttribute('href');
@@ -87,6 +89,52 @@ test('Server-Einheit ohne Puls: Import wird beim Start übernommen, Bearbeiten z
 	expect(Date.parse(input.from)).toBe(start - 10 * 60000);
 	expect(Date.parse(input.to)).toBe(start + HOUR + 30 * 60000);
 	expect(input.from).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+0[12]:00$/);
+});
+
+test('Import bei offener Bearbeiten-Seite: Ø je Cardio-Teil steht im Formular und bleibt beim Speichern', async ({ page }) => {
+	const { start, preset } = serverSession();
+	const db = await mockApi(page, { preset: { ...preset, hrKey: { created: pbTime(Date.now()), last_used: '' } } });
+	await login(page);
+	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await expect(page.getByLabel('Minuten Eintrag 1')).toHaveValue('20');
+	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('');
+	// Der Kurzbefehl hat inzwischen gesendet; der Abgleich läuft von anderswo (Layout bei „online“).
+	db.hr_imports.push(healthImport(start));
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect(page.locator('.hrinfo')).toContainText('Aus Apple Health übernommen');
+	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('120');
+	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeVisible();
+	await page.getByLabel('Minuten Eintrag 1').fill('25');
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
+	expect(db.cardio_logs[0]).toMatchObject({ minutes: 25, avg_hr: 120 });
+});
+
+test('Wartende Einheit bei offener Bearbeiten-Seite: importierter Ø je Cardio-Teil bleibt beim Speichern', async ({ page }) => {
+	const start = Math.floor((Date.now() - 3 * HOUR) / 1000) * 1000;
+	const db = await mockApi(page, { failWrites: () => true, preset: { hrKey: { created: pbTime(Date.now()), last_used: '' } } });
+	await login(page);
+	await page.evaluate((start) => {
+		localStorage.setItem('tl-outbox', JSON.stringify([{
+			client_id: 'wartet-2',
+			tplKey: 'gk',
+			session: { kind: 'kraft', phase: '', started: new Date(start).toISOString(), ended: new Date(start + 3600000).toISOString(), duration_min: 60, volume_kg: 0, shoulder: 0, rpe: 0, note: '', prep_done: [], hr_avg: 0, hr_max: 0 },
+			sets: [],
+			cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20 }],
+			sessionId: null, doneSets: 0, doneCardio: 0, error: ''
+		}]));
+	}, start);
+	await page.goto('/einheiten/bearbeiten?pending=wartet-2');
+	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('');
+	db.hr_imports.push(healthImport(start));
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('120');
+	await page.getByRole('radio', { name: /^7 – / }).click();
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
+	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
+	expect(entry.session).toMatchObject({ rpe: 7, hr_avg: 120, hr_source: 'health' });
+	expect(entry.cardio[0].avg_hr).toBe(120);
 });
 
 test('Gurt-Puls vorhanden: nie still ersetzt – Rückfrage beim Bearbeiten, „Verwerfen“ löscht den Import', async ({ page }) => {
@@ -178,6 +226,16 @@ test('Einstellungen: Import ohne passende Einheit bleibt offen und lässt sich v
 	await open.getByRole('button', { name: /verwerfen$/ }).click();
 	await expect(page.locator('#health-puls .openimp')).toHaveCount(0);
 	expect(db.hr_imports).toHaveLength(0);
+});
+
+test('Knopf: Import mit nur einem Wert in der Einheit wird zugeordnet und zeigt die Anzahl', async ({ page }) => {
+	const { start, preset } = serverSession();
+	const one = { id: 'one', user: 'u1', from: pbTime(start + 30 * 60000), to: pbTime(start + 30 * 60000), n: 1, source: 'Polar Flow', samples: { t: [0], bpm: [118] }, created: pbTime(Date.now()) };
+	const db = await mockApi(page, { preset: { ...preset, hr_imports: [one], hrKey: { created: pbTime(Date.now()), last_used: '' } } });
+	await login(page);
+	await expect.poll(() => db.hr_imports.length).toBe(0);
+	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await expect(page.locator('.hrinfo')).toContainText(/1 Wert/);
 });
 
 test('iPhone-App ohne Schlüssel: kein Abschnitt „Puls aus Apple Health“, kein Knopf beim Bearbeiten', async ({ page }) => {

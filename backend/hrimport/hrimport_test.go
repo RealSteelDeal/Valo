@@ -406,6 +406,45 @@ func TestRateLimits(t *testing.T) {
 	if r := e2.do(http.MethodPost, "/api/hr/import", `{"v":1,"key":"falsch"}`, "", "203.0.113.8"); r.code != 401 {
 		t.Fatalf("andere IP nicht betroffen: %d", r.code)
 	}
+	// Hinter dem Reverse-Proxy teilen sich alle eine IP: Abgewiesene Anfragen sperren einen gültigen Schlüssel
+	// von derselben IP nicht, und gültige Anfragen zählen nicht zum Limit je IP.
+	owner := newUser(t, nil)
+	ok := e2.key(owner)
+	for i := 0; i < 3; i++ {
+		if r := e2.do(http.MethodPost, "/api/hr/import", payload(ok, at(1, i)+";90"), "", "203.0.113.7"); r.code != 200 {
+			t.Fatalf("gültiger Schlüssel trotz gesperrter IP: %d %s", r.code, r.body)
+		}
+	}
+	e3 := setup(t)
+	k3 := e3.key(newUser(t, nil))
+	for i := 0; i < 10; i++ {
+		e3.do(http.MethodPost, "/api/hr/import", payload(k3, at(0, i)+";90"), "", "203.0.113.9")
+	}
+	for i := 0; i < 30; i++ {
+		if r := e3.do(http.MethodPost, "/api/hr/import", `{"v":2}`, "", "203.0.113.9"); r.code != 400 {
+			t.Fatalf("abgewiesene Anfrage %d nach 10 gültigen: %d", i+1, r.code)
+		}
+	}
+	if r := e3.do(http.MethodPost, "/api/hr/import", `{"v":2}`, "", "203.0.113.9"); r.code != 429 {
+		t.Fatalf("31. abgewiesene Anfrage: %d", r.code)
+	}
+}
+
+// Ein Datenbankfehler ist kein „Schlüssel ungültig“: 500 statt 401 (sonst wäre der Smoke-Test auch ohne Tabelle grün).
+func TestImportDBError(t *testing.T) {
+	e := setup(t)
+	k := e.key(newUser(t, nil))
+	if _, err := testApp.DB().NewQuery("ALTER TABLE hr_keys RENAME TO hr_keys_weg").Execute(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if _, err := testApp.DB().NewQuery("ALTER TABLE hr_keys_weg RENAME TO hr_keys").Execute(); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	if r := e.post(payload(k, at(0, 0)+";90")); r.code != 500 {
+		t.Fatalf("DB-Fehler: %d %s", r.code, r.body)
+	}
 }
 
 func TestMerge(t *testing.T) {
@@ -437,11 +476,51 @@ func TestMerge(t *testing.T) {
 	if len(list) != 1 || list[0].GetInt("n") != 8 || !list[0].GetDateTime("to").Time().Equal(time.Date(2026, 12, 4, 16, 25, 0, 0, vienna)) {
 		t.Fatalf("vereinigt: %d", len(list))
 	}
+	// Eine Anfrage mit einer Lücke über 10 min (zwei Einheiten im 6-h-Fenster des Widgets) ergibt zwei Datensätze.
+	if r := e.post(payload(k, at(50, 0)+";100", at(51, 0)+";101", at(75, 0)+";102", at(76, 0)+";103")); r.json()["runs"] != 2.0 || r.json()["n"] != 4.0 {
+		t.Fatalf("zwei Läufe: %s", r.body)
+	}
+	if list := imports(t, u); len(list) != 3 || list[1].GetInt("n") != 2 || list[2].GetInt("n") != 2 {
+		t.Fatalf("Lücke in einer Anfrage trennt: %d", len(list))
+	}
 	// Ein anderes Konto wird nie zusammengeführt.
 	other := newUser(t, nil)
 	e.post(payload(e.key(other), at(0, 0)+";80"))
-	if len(imports(t, u)) != 1 || len(imports(t, other)) != 1 {
+	if len(imports(t, u)) != 3 || len(imports(t, other)) != 1 {
 		t.Fatal("Konten getrennt")
+	}
+}
+
+// Eine Kette naher Läufe über 6 h wird nie zu einem Datensatz über 6 h oder 20 000 Werten, und kein Wert geht verloren.
+func TestMergeChainLimits(t *testing.T) {
+	e := setup(t)
+	u := newUser(t, nil)
+	k := e.key(u)
+	start := time.Date(2026, 12, 3, 6, 0, 0, 0, vienna)
+	total := 0
+	for run := 0; run < 3; run++ {
+		from := start.Add(time.Duration(run) * (5*time.Hour + 5*time.Minute))
+		lines := make([]string, 0, 9000)
+		for i := 0; i < 9000; i++ {
+			lines = append(lines, from.Add(time.Duration(i)*2*time.Second).Format(time.RFC3339)+";"+fmt.Sprint(80+i%40))
+		}
+		r := e.post(payload(k, lines...))
+		if r.code != 200 || r.json()["received"] != 9000.0 {
+			t.Fatalf("Lauf %d: %d %s", run+1, r.code, r.body)
+		}
+		total += 9000
+	}
+	list := imports(t, u)
+	sum := 0
+	for _, r := range list {
+		span := r.GetDateTime("to").Time().Sub(r.GetDateTime("from").Time())
+		if span > MaxSpan || r.GetInt("n") > MaxLines || len(samplesOf(t, r).T) != r.GetInt("n") {
+			t.Fatalf("Datensatz über den Grenzen: %v, %d Werte", span, r.GetInt("n"))
+		}
+		sum += r.GetInt("n")
+	}
+	if sum != total || len(list) < 3 {
+		t.Fatalf("Werte verloren: %d von %d in %d Datensätzen", sum, total, len(list))
 	}
 }
 
@@ -506,18 +585,28 @@ func TestCleanup(t *testing.T) {
 		t.Fatalf("zwei Importe erwartet: %d", len(list))
 	}
 	real := time.Now()
-	setCreated := func(r *core.Record, d time.Time) {
-		if _, err := testApp.DB().NewQuery("UPDATE hr_imports SET created = {:c} WHERE id = {:id}").Bind(dbx.Params{"c": d.UTC().Format("2006-01-02 15:04:05.000Z"), "id": r.Id}).Execute(); err != nil {
+	setAge := func(r *core.Record, d time.Time) {
+		v := d.UTC().Format("2006-01-02 15:04:05.000Z")
+		if _, err := testApp.DB().NewQuery("UPDATE hr_imports SET created = {:c}, updated = {:c} WHERE id = {:id}").Bind(dbx.Params{"c": v, "id": r.Id}).Execute(); err != nil {
 			t.Fatal(err)
 		}
 	}
-	setCreated(list[0], real.Add(-15*24*time.Hour))
-	setCreated(list[1], real.Add(-13*24*time.Hour))
+	setAge(list[0], real.Add(-15*24*time.Hour))
+	setAge(list[1], real.Add(-13*24*time.Hour))
 	if n, err := e.s.Cleanup(real); err != nil || n != 1 {
 		t.Fatalf("gelöscht: %d %v", n, err)
 	}
 	if left := imports(t, u); len(left) != 1 || left[0].Id != list[1].Id {
 		t.Fatal("der jüngere Import bleibt")
+	}
+	// Ein alter Datensatz, in den gerade neue Werte zusammengeführt wurden, gilt ab jetzt wieder 14 Tage.
+	setAge(list[1], real.Add(-15*24*time.Hour))
+	e.post(payload(k, at(41, 0)+";92"))
+	if n, err := e.s.Cleanup(real); err != nil || n != 0 {
+		t.Fatalf("frisch zusammengeführt gelöscht: %d %v", n, err)
+	}
+	if left := imports(t, u); len(left) != 1 || left[0].GetInt("n") != 2 {
+		t.Fatal("zusammengeführter Import bleibt")
 	}
 }
 

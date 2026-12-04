@@ -47,7 +47,8 @@
 			// Nach dem Upload zuordnen: Wartende Einheiten sind dann schon am Server.
 			Promise.resolve(uploaded).finally(hrStart);
 		})();
-		const online = () => { syncUserFields(); adoptPendingPhase(); hrImports(); };
+		// Wie beim Start erst hochladen, dann zuordnen (sonst träfe der Abgleich wartende Einheiten mitten im Upload).
+		const online = () => { syncUserFields(); adoptPendingPhase(); Promise.resolve(flush()).finally(hrImports); };
 		addEventListener('online', online);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu.
 		let t;
