@@ -84,8 +84,10 @@ export function sheetDrag(node, onDismiss) {
 		const h = node.offsetHeight;
 		const v = velocity(samples, 'y');
 		if (e.type === 'touchend' && commits(off, h, v, { ratio: 0.3 })) {
-			const ms = settleMs(h - off, v, 140, 320);
-			style(node, `translateY(${h}px)`, null, `transform ${ms}ms ${EASE_OUT}`);
+			// Ab 640 px schwebt das Sheet über dem Rand: um diesen Abstand weiter, damit es ganz verschwindet.
+			const gap = Math.max(0, innerHeight - (node.getBoundingClientRect().bottom - off));
+			const ms = settleMs(h + gap - off, v, 140, 320);
+			style(node, `translateY(${h + gap}px)`, null, `transform ${ms}ms ${EASE_OUT}`);
 			style(overlay(), null, '0', `opacity ${ms}ms ${EASE_OUT}`);
 			onDismiss();
 			return;

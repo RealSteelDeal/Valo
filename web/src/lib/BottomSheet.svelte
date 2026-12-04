@@ -22,7 +22,7 @@
 		onOpenAutoFocus={(e) => { e.preventDefault(); ref?.focus({ preventScroll: true }); }}
 		onInteractOutside={(e) => { if (e.target instanceof Element && e.target.closest('[data-undo-toast]')) e.preventDefault(); }}
 		tabindex={-1}
-		class="bsheet {cls} max-h-[88dvh] gap-0 overflow-y-auto overscroll-contain rounded-t-3xl border-0 bg-card px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-2xl outline-none sm:inset-x-auto sm:bottom-4 sm:left-1/2 sm:w-[480px] sm:-translate-x-1/2 sm:rounded-3xl"
+		class="bsheet {cls} max-h-[88dvh] gap-0 overflow-y-auto overscroll-contain rounded-t-3xl border-0 bg-card px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-2xl outline-none sm:rounded-3xl"
 	>
 		<div class="mx-auto mb-2 h-1.5 w-10 rounded-full bg-border" aria-hidden="true"></div>
 		<div class="flex items-start gap-3">
@@ -36,12 +36,21 @@
 <style>
 	/* bits-ui setzt data-starting-style/data-ending-style und wartet beim Schließen auf die Transition. */
 	:global(.bsheet[data-slot='sheet-content']) { transition: transform 500ms var(--ease-sheet); }
+	/* `border-0` verliert gegen data-[side=bottom]:border-t der shadcn-Komponente (spezifischer): sonst eine
+	   Linie in Schriftfarbe über der Rundung. */
+	:global(.bsheet[data-slot='sheet-content'][data-side='bottom']) { border-width: 0; }
 	:global(.bsheet[data-slot='sheet-content'][data-starting-style]),
 	:global(.bsheet[data-slot='sheet-content'][data-ending-style]) { transform: translateY(100%); }
 	:global([data-slot='sheet-overlay']) { transition: opacity 500ms var(--ease-sheet); }
 	:global([data-slot='sheet-overlay'][data-starting-style]),
 	:global([data-slot='sheet-overlay'][data-ending-style]) { opacity: 0; }
 	@media (min-width: 640px) {
+		/* Ab 640 px schwebt das Sheet mittig über dem unteren Rand. Mit Attribut-Selektor, weil die shadcn-Klassen
+		   data-[side=bottom]:inset-x-0/bottom-0 spezifischer sind als sm:-Klassen. Zentriert über `translate`,
+		   damit `transform` frei bleibt für Ein-/Ausblenden und Ziehen (sheetDrag). */
+		:global(.bsheet[data-slot='sheet-content'][data-side='bottom']) {
+			inset: auto auto 16px 50%; width: min(480px, calc(100vw - 32px)); translate: -50% 0;
+		}
 		:global(.bsheet[data-slot='sheet-content']), :global([data-slot='sheet-overlay']) { transition-duration: 200ms; }
 		:global(.bsheet[data-slot='sheet-content'][data-starting-style]),
 		:global(.bsheet[data-slot='sheet-content'][data-ending-style]) { transform: translateY(24px); opacity: 0; }
