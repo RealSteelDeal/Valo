@@ -253,7 +253,7 @@
 				{#if week}
 					<div class="kpis">
 						<div class="kpi">
-							<span class="k"><Dumbbell />Krafttage</span>
+							<span class="k"><Dumbbell />Kraft</span>
 							<b>{week.kraft}{#if week.kraftSoll}<small>/{week.kraftSoll}</small>{/if}</b>
 							<Progress value={week.kraftSoll ? Math.min(100, (week.kraft / week.kraftSoll) * 100) : 0} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-primary" aria-label="Krafttage" />
 						</div>
@@ -298,8 +298,9 @@
 						<div class="tpl-head">
 							<KindIcon kind={todayRoutine.kind} />
 							<div class="grid gap-1">
-								<h3>Heute: {todayRoutine.name} · {todayEntry.time}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {r.totalMin} min<Badge class="badge ml-1 h-5 px-2 text-[11px] uppercase tracking-wide">Heute geplant</Badge></span>
+								<p class="tl-eyebrow">Heute · {todayEntry.time}</p>
+								<h3>{todayRoutine.name}</h3>
+								<span class="meta"><Clock class="size-3.5" />ca. {r.totalMin} min</span>
 							</div>
 						</div>
 						<ol class="flow">{#each r.blocks as b (b.id)}<li>{b.name}</li>{/each}</ol>
@@ -383,7 +384,7 @@
 	.days li[data-kind='ausdauer'] .dm { background: var(--info); color: var(--on-info); border-color: var(--info); }
 	.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 	.kpi { display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: var(--radius-control); background: var(--soft); }
-	.kpi .k { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
+	.kpi .k { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 	.kpi .k :global(svg) { width: 14px; height: 14px; flex: none; }
 	.kpi b { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.kpi small { font: 500 12px var(--font-sans); color: var(--mute); }

@@ -2,13 +2,14 @@ import { userField } from './userField.js';
 import { pb } from './pb.js';
 import { MUSCLE_GROUPS } from './muscles.js';
 import { stressOf } from './exercises.js';
+import { GEAR_KEYS, HOME_GEAR } from './gear.js';
 
 // Trainingsprofil (users.coach): Grundlage für Plan-Check, Tipps und Planvorschlag. Alle Angaben optional.
 // Einschränkungen sind Gesundheitsdaten: nur am eigenen Konto, nie in Mitteilungen, CSV oder Apple Health,
 // und nur mit einer eigenen Handlung gespeichert (Übernehmen, Hinzufügen, Bearbeiten, Löschen).
 //
 // Schema v1: { v: 1, updated, experience, activity, work, sit_hours, days: { kraft, ausdauer }, minutes,
-//   equipment, missing: [keys], goals: [{ key, weight }], focus: [gruppen], restrictions: [{ area, side,
+//   equipment, gear?: [Ausrüstung aus gear.js], missing: [keys], goals: [{ key, weight }], focus: [gruppen], restrictions: [{ area, side,
 //   kind, avoid, ask, note? }], medical_clearance, prefs: { split, supersets, likes, dislikes },
 //   plan_applied?, cleared?, legacy_open? }. Unbekannte Schlüssel bleiben erhalten (spätere Versionen).
 // restrictions: Schlüssel fehlt = noch nicht entschieden (Rückfall: nur die bisherige Meiden-Regel der App);
@@ -125,6 +126,8 @@ export function validCoach(v) {
 	drop('minutes', MINUTES.includes(o.minutes));
 	drop('equipment', inList(EQUIPMENT, o.equipment));
 	if ('missing' in o) o.missing = strings(o.missing, 100);
+	// Ausrüstung („Was hast du?“); [] ist eine Antwort („nichts davon“), ein fehlender Schlüssel nicht.
+	if ('gear' in o) o.gear = [...new Set(strings(o.gear, 20).filter((k) => GEAR_KEYS.includes(k)))];
 	if ('goals' in o) {
 		const seen = new Set();
 		o.goals = (Array.isArray(o.goals) ? o.goals : [])
@@ -221,6 +224,12 @@ export function defaultKraftDays(c = coach.get()) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+/** Geräte zuhause in Kurzform, damit die Einstellungszeile kurz bleibt: „ohne Gerät“, „1 Gerät“, „5 Geräte“. */
+function homeGearText(gear) {
+	const n = HOME_GEAR.filter((k) => (gear || []).includes(k)).length;
+	return n ? plural(n, 'Gerät', 'Geräte') : 'ohne Gerät';
+}
+
 /** Kurzfassung für die Einstellungen: „2 Krafttage · 60 min · Ganzkörper · 1 Einschränkung“. */
 export function coachSummary(c = coach.get()) {
 	const parts = [];
@@ -229,6 +238,7 @@ export function coachSummary(c = coach.get()) {
 		if (c.minutes) parts.push(`${c.minutes} min`);
 		const split = SPLIT.find((s) => s.key === c.prefs?.split && s.key !== 'egal');
 		if (split) parts.push(split.label);
+		if (c.equipment === 'zuhause') parts.push(`Zuhause · ${homeGearText(c.gear)}`);
 	}
 	if (restrictionsDecided(c) && c.restrictions.length) parts.push(plural(c.restrictions.length, 'Einschränkung', 'Einschränkungen'));
 	if (parts.length) return parts.join(' · ');
@@ -248,6 +258,7 @@ export function toCoachForm(c = coach.get()) {
 		ausdauer: c.days?.ausdauer ?? '',
 		minutes: c.minutes || '',
 		equipment: c.equipment || '',
+		gear: Array.isArray(c.gear) ? [...c.gear] : null,
 		missing: [...(c.missing || [])],
 		goals,
 		focus: [...(c.focus || [])],
@@ -262,7 +273,7 @@ export function toCoachForm(c = coach.get()) {
 }
 
 const num = (v) => (v === '' || v == null ? null : Number(v));
-const FORM_KEYS = ['experience', 'activity', 'work', 'sit_hours', 'days', 'minutes', 'equipment', 'missing', 'goals', 'focus', 'medical_clearance'];
+const FORM_KEYS = ['experience', 'activity', 'work', 'sit_hours', 'days', 'minutes', 'equipment', 'gear', 'missing', 'goals', 'focus', 'medical_clearance'];
 
 /**
  * Formular → Profil auf dem gespeicherten Stand `base` (unbekannte Schlüssel, plan_applied bleiben).
@@ -283,6 +294,8 @@ export function fromCoachForm(form, base = {}) {
 	if (Object.keys(days).length) o.days = days;
 	set('minutes', num(form.minutes));
 	set('equipment', form.equipment);
+	// auch [] = beantwortet; zuhause nur Geräte für daheim
+	if (Array.isArray(form.gear)) o.gear = form.equipment === 'zuhause' ? form.gear.filter((k) => HOME_GEAR.includes(k)) : [...form.gear];
 	set('missing', [...(form.missing || [])]);
 	set('goals', GOALS.filter((g) => form.goals?.[g.key] > 0).map((g) => ({ key: g.key, weight: form.goals[g.key] })));
 	set('focus', [...(form.focus || [])]);

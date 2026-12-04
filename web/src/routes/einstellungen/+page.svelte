@@ -336,7 +336,6 @@
 		return () => { un(); unProf(); unPlates(); unCoach(); unTips(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
-	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -362,6 +361,8 @@
 	<section>
 		<SectionTitle icon={CalendarDays} title="Training" />
 		<a class="btn planlink" href="/plan"><span><b>Routinen & Wochenplan</b><small>{planText || 'Kein Trainingstag geplant'}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+		<a class="btn planlink" href="/einstellungen/training"><span><b>Trainingsprofil</b><small>{coachSummary(coachV)}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+		<p class="mute intro after">Das Trainingsprofil nutzen Plan-Check, Tipps und Planvorschlag. Es bleibt an deinem Konto; Einschränkungen gehen nie in Mitteilungen, CSV oder Apple Health.</p>
 	</section>
 
 	<section>
@@ -398,12 +399,6 @@
 		</div>
 	</section>
 
-
-	<section>
-		<SectionTitle icon={ClipboardList} title="Trainingsprofil" />
-		<a class="btn planlink" href="/einstellungen/training"><span><b>Trainingsprofil</b><small>{coachSummary(coachV)}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
-		<p class="mute intro after">Für Plan-Check, Tipps und Planvorschlag. Bleibt an deinem Konto; Einschränkungen gehen nie in Mitteilungen, CSV oder Apple Health.</p>
-	</section>
 
 	<section>
 		<SectionTitle icon={HeartPulse} title="Puls" intro="Für Zone 2 in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest." />
@@ -528,7 +523,7 @@
 	</section>
 
 	<section>
-		<SectionTitle icon={Bell} title="Benachrichtigungen auf diesem Gerät" />
+		<SectionTitle icon={Bell} title={'Benachrich\u00adtigungen auf diesem Gerät'} />
 		<div class="card device">
 			{#if support === 'install'}
 				<p><b>Erst installieren.</b> Auf dem iPhone kommen Benachrichtigungen nur bei der installierten App an:</p>
@@ -590,6 +585,7 @@
 
 <style>
 	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: 64px; padding: 10px 14px; gap: 10px; }
+	.planlink + .planlink { margin-top: 8px; }
 	.planlink span:first-child { display: grid; }
 	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
 	.planlink span:last-child { font-size: 24px; color: var(--mute); }

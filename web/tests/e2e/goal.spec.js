@@ -42,7 +42,7 @@ test('Startseite: genau die heute geplante Routine ist markiert, Wochentage trag
 	const day = new Date().getDay();
 	await mockApi(page, { preset: presetRoutines({ notify: { plan: [{ day, time: '07:30', kind: 'ausdauer' }] } }) });
 	await login(page);
-	const marked = page.locator('.tpl').filter({ hasText: 'Heute geplant' });
+	const marked = page.locator('.today-card');
 	await expect(marked).toHaveCount(1);
 	await expect(marked).toContainText('Mittwoch · Ausdauer');
 	await expect(page.locator('.days li.today')).toHaveAttribute('title', /: Mittwoch · Ausdauer, 07:30$/);

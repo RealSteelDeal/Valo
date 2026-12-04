@@ -145,7 +145,7 @@
 	.tl-page-head--action > .tl-page-sub, .tl-page-head--action > .tl-page-eyebrow { flex-basis: 100%; }
 	.tl-page-title { font-size: var(--page-title-size); font-stretch: var(--heading-stretch); }
 	.tl-page-title--long { font-stretch: var(--title-stretch); }
-	.tl-page-head--sub .tl-page-title { font-size: var(--page-title-sub-size); font-stretch: var(--title-stretch); }
+	.tl-page-head--sub .tl-page-title { font-size: var(--page-title-sub-size); font-stretch: var(--page-title-sub-stretch); }
 	.tl-page-sub { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.35; }
 
 	.tl-section { margin-top: 32px; }
@@ -165,7 +165,7 @@
 	.tl-seg { display: grid; grid-template-columns: repeat(var(--seg-cols, 2), minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: calc(var(--radius-control) + 3px); background: var(--muted); border: 1px solid var(--border); }
 	.tl-seg > button {
 		min-height: var(--touch); padding: 2px 6px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted-foreground);
-		font: 600 15px/1.2 var(--font-sans); text-align: center; hyphens: auto; overflow-wrap: anywhere; box-shadow: none;
+		font: 600 15px/1.2 var(--font-sans); text-align: center; overflow-wrap: break-word; box-shadow: none;
 	}
 	.tl-seg > button[aria-checked='true'] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 3px var(--shadow-color), 0 0 0 1px var(--control-border); }
 	.tl-seg > button:focus-visible { outline-offset: 1px; }
@@ -225,8 +225,10 @@
 	.tl-msg-title { font-weight: 700; color: var(--foreground); }
 }
 
-/* Ohne Ebene, weil die shadcn-Karte ihren Radius als Utility mitbringt (rounded-xl) und Karten 4 px haben, nicht --radius. */
-[data-slot='card'] { border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+/* Ohne Ebene, weil die shadcn-Karte Radius und Rand als Utilities mitbringt (rounded-xl, ring-1). Der Ring ist in
+   Tailwind 4 ein box-shadow, den --card-shadow hier ersetzt; der Rand kommt deshalb wie bei .card als echter Rand
+   (Studio 1 px --line, Konzept 8 Stufe 1). Die Hervorhebungskarte (.tl-hero) steht darunter und setzt ihren eigenen. */
+[data-slot='card'] { border-radius: var(--card-radius); border: var(--card-border-width) solid var(--line); box-shadow: var(--card-shadow); }
 
 /* Hervorhebungskarte (Heute): Studio 20 px Radius, 2 px Akzentrand, Akzentband mit schräger Schnittkante oben (≈ 3°,
    Gefälle über padding-top in % der Breite, damit der Winkel bei jeder Breite gleich ist). Im Hellmodus dunkle

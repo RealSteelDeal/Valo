@@ -4,6 +4,7 @@
 	import { KIND_LABELS, trackingLabel, trackingOf, patternOf, patternLabel, stressOf } from './exercises.js';
 	import { muscleLabel } from './muscles.js';
 	import { stressLabel } from './coach.js';
+	import { gearText } from './gear.js';
 
 	/** ex: { name, kind, hint, help, muscles, primary?, pattern?, stress?, tracking, user, altNames? } */
 	let { ex } = $props();
@@ -16,6 +17,7 @@
 	});
 	const pattern = $derived(ex?.kind === 'kraft' ? patternLabel(patternOf(ex)) : '');
 	const stress = $derived(stressOf(ex).map(stressLabel).filter(Boolean));
+	const gear = $derived(gearText(ex));
 	const meta = $derived([KIND_LABELS[ex?.kind], ex?.kind === 'cardio' ? '' : `Erfassung: ${trackingLabel(trackingOf(ex))}`, pattern ? `Muster: ${pattern}` : ''].filter(Boolean).join(' · '));
 	const steps = $derived(ex?.help?.ausfuehrung || []);
 </script>
@@ -35,10 +37,11 @@
 				<p>{stress.join(' · ')}</p>
 			</section>
 		{/if}
-		{#if ex.help?.geraet}
+		{#if gear || ex.help?.geraet}
 			<section>
 				<h3>Gerät</h3>
-				<p>{ex.help.geraet}</p>
+				{#if gear}<p class="gear">{gear}</p>{/if}
+				{#if ex.help?.geraet}<p>{ex.help.geraet}</p>{/if}
 			</section>
 		{/if}
 		{#if !ex.help?.geraet && ex.hint}
@@ -93,6 +96,8 @@
 	.body > section:first-child { margin-top: 4px; }
 	h3 { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
 	p { margin: 0; }
+	.gear { font-weight: 600; }
+	.gear + p { margin-top: 4px; }
 	ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 	.shoulder { background: var(--soft); border-left: 4px solid var(--primary); border-radius: var(--radius-control); padding: 10px 12px; }
 	.shoulder h3 { color: var(--ink); }

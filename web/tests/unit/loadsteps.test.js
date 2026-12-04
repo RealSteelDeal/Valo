@@ -10,8 +10,8 @@ beforeEach(() => {
 	pb.authStore.clear();
 });
 
-test('validSteps: nur Werte aus STEP_CHOICES (7 und 10 für Steckgewichte), höchstens 200 Übungen', () => {
-	assert.deepEqual(STEP_CHOICES, [0.5, 1, 1.25, 2, 2.5, 5, 7, 10]);
+test('validSteps: nur Werte aus STEP_CHOICES (4 für Kettlebells, 7 und 10 für Steckgewichte), höchstens 200 Übungen', () => {
+	assert.deepEqual(STEP_CHOICES, [0.5, 1, 1.25, 2, 2.5, 4, 5, 7, 10]);
 	assert.equal(DEFAULT_STEP, 2.5);
 	assert.deepEqual(validSteps({ bi: 1.25, tr: 7, lz: 10, ru: 3, bp: '5', x: null, '': 1 }), { bi: 1.25, tr: 7, lz: 10, bp: 5 });
 	assert.deepEqual(validSteps(null), {});

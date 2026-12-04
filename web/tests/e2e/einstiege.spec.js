@@ -28,9 +28,11 @@ function weekday(k, wd = 0) {
 }
 
 // Konto mit Routinen (Phase b), zweiter Kraft-Routine und Latzug als fehlend (S2) wie in planupdate.spec
-function preset({ missing = ['lz'], sessions = [] } = {}) {
+function preset({ missing = ['lz'], sessions = [], plank = false } = {}) {
 	const p = presetRoutines({ phase: 'b' });
 	const gk = p.templates.find((t) => t.id === 'own_gk');
+	// Unterarmstütz in der Routine: Plan-Check ruhig, ohne Einheiten dann gar kein Vorschlag (sonst S25 für den Rumpf)
+	if (plank) gk.blocks.find((b) => b.id === 'kraft').items.push({ id: 'kraft-plk-7', exercise: 'plk', group: 'E', sets: 2, reps: '30', rest: 60 });
 	p.templates.push({ ...structuredClone(gk), id: 'own_b', key: 'rbbbbbbbb.u.u1', name: 'Kraft B', sort: 3 });
 	p.user.coach = { v: 1, missing };
 	return sessions.length ? { ...p, ...presetSessions(sessions) } : p;
@@ -50,10 +52,11 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	const card = page.locator('a.updcard');
 	await expect(card).toBeVisible();
 	await expect(card.locator('b')).toHaveText('Plan aktualisieren');
-	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge aus deinen Trainings$/);
+	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge für deinen Plan$/);
 	// Sicherheit zuerst; außerhalb der Routinenkarte trägt die Zeile den Routinennamen
 	await expect(card.locator('.uptop')).toHaveText(`Ganzkörper · Krafttag: ${LZ}`);
-	// Karte direkt über „Plan vorschlagen“, beide Wege bleiben
+	// Karte direkt über „Plan vorschlagen“, beide Wege bleiben; mit Kraft-Routine ist der Vorschlag der zweite Weg
+	await expect(page.locator('button.suggest')).toHaveText('Ganz neuen Plan vorschlagen');
 	const order = await page.evaluate(() => !!(document.querySelector('a.updcard').compareDocumentPosition(document.querySelector('button.suggest')) & Node.DOCUMENT_POSITION_FOLLOWING));
 	expect(order).toBe(true);
 
@@ -79,8 +82,37 @@ test('/plan: ohne eigene Kraft-Routine keine Karte, nur „Plan vorschlagen“',
 	await mockApi(page, { preset: noKraft() });
 	await login(page);
 	await page.goto('/plan');
-	await expect(page.locator('button.suggest')).toBeVisible();
+	await expect(page.locator('button.suggest')).toHaveText('Plan vorschlagen');
 	await expect(page.locator('a.updcard')).toHaveCount(0);
+	await page.context().setOffline(true);
+	await expect(page.locator('button.suggest')).toContainText('Nur mit Netz');
+	await page.context().setOffline(false);
+});
+
+test('/plan ohne Einheiten: Plan-Check-Lücke zählt „für deinen Plan“, nicht „aus deinen Trainings“; ohne Vorschlag bleibt die Karte', async ({ page }) => {
+	await mockApi(page, { preset: preset({ missing: [] }) });
+	await login(page);
+	await page.goto('/plan');
+	const card = page.locator('a.updcard');
+	await expect(card.locator('small')).toHaveText('1 Vorschlag für deinen Plan');
+	await expect(card).not.toContainText('aus deinen Trainings');
+	await expect(card.locator('.uptop')).toContainText('Unterarmstütz (Plank)');
+	await expect(card.locator('.uptop')).not.toContainText('hinzu');
+});
+
+test('/plan mit Kraft-Routine und ohne Vorschläge: Karte führt zur Seite („Plan aktualisieren“ bleibt erreichbar)', async ({ page }) => {
+	await mockApi(page, { preset: preset({ missing: [], plank: true }) });
+	await login(page);
+	await page.goto('/plan');
+	const card = page.locator('a.updcard');
+	await expect(card.locator('small')).toHaveText('Gerade keine Vorschläge');
+	await expect(card.locator('.uptop')).toHaveCount(0);
+	await page.context().setOffline(true);
+	await expect(card).not.toContainText('Übernehmen nur mit Netz');
+	await page.context().setOffline(false);
+	await card.click();
+	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
+	await expect(page.getByText('Noch zu wenig Trainings seit der letzten Änderung.')).toBeVisible();
 });
 
 test('Tipp „Plan prüfen“ auf der Startseite führt zu „Plan aktualisieren“', async ({ page }) => {
@@ -100,7 +132,11 @@ test('Tipp „Plan prüfen“ auf der Startseite führt zu „Plan aktualisieren
 test('Tipp „Weniger geschafft als geplant“ öffnet die Seite mit der Woche zuerst', async ({ page }) => {
 	// 4 abgeschlossene Wochen mit je einer kurzen Einheit (2 Sätze): weit unter 70 % der geplanten Sätze; ab 4 Wochen
 	// sieht die App auch das Muster je Muskelgruppe (S14) und zeigt die Karte „Woche“ zuerst
-	const sessions = [1, 2, 3, 4].map((k) => ({ started: weekday(k), template: 'own_gk', title: 'Ganzkörper · Krafttag', duration_min: 30, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 12 }] }));
+	// Dazu Bonus-Ausdauer an den letzten 4 Mittwochen: S24 („zählt zum Soll“) ist wählbar und stünde sonst vor S14
+	const sessions = [1, 2, 3, 4].flatMap((k) => [
+		{ started: weekday(k), template: 'own_gk', title: 'Ganzkörper · Krafttag', duration_min: 30, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 12 }] },
+		{ started: weekday(k, 2), kind: 'ausdauer', template: 'own_mi', title: 'Mittwoch · Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }
+	]);
 	await mockApi(page, { preset: preset({ missing: [], sessions }) });
 	await login(page);
 	await page.goto('/');
@@ -115,6 +151,12 @@ test('Tipp „Weniger geschafft als geplant“ öffnet die Seite mit der Woche z
 	expect(cards).toContain('Ganzkörper · Krafttag');
 	const week = page.getByRole('region', { name: 'Woche', exact: true });
 	await expect(week.locator('li.cl-row').first()).toHaveAttribute('data-signal', 'S14');
+	// alle S14-Zeilen sichtbar (nicht unter „Weitere Vorschläge“), wählbare Wochen-Zeilen wie S24 danach
+	await expect(week.locator('li.cl-row[data-signal="S24"]')).toHaveCount(1);
+	const visible = await week.locator(':scope > ul.cl > li.cl-row').evaluateAll((els) => els.map((el) => el.dataset.signal));
+	const s14 = await week.locator('li.cl-row[data-signal="S14"]').count();
+	expect(s14).toBeGreaterThan(0);
+	expect(visible.slice(0, s14)).toEqual(Array(s14).fill('S14'));
 
 	// Direkt geöffnet (ohne Tipp): Woche wie bisher nach den Routinen, ohne Einleitung
 	await page.goto('/plan/aktualisieren');

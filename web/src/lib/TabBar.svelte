@@ -37,9 +37,13 @@
 </nav>
 
 <style>
-	/* Studio-Form über Tokens (R2): Balken über dem aktiven Tab statt Pille; Beschriftung wächst mit der Leiste. */
+	/* Studio-Form über Tokens (R2): Balken über dem aktiven Tab statt Pille; Beschriftung wächst mit der Leiste
+	   (cqi = Leiste ohne Seitenabstand: 11 px ab etwa 386 px Breite, darunter nie unter 10,3 px, Konzept 7).
+	   Spalten minmax(max-content, 1fr) statt minmax(0, 1fr): gleich breit, solange alles passt; ist eine Beschriftung
+	   breiter (Ersatzschrift, auf ganze Pixel gerundete Glyphenbreiten), bekommt ihr Tab den Platz, statt in den Nachbarn
+	   zu ragen. max-content, weil `* { min-width: 0 }` die min-content-Breite des Tabs auf die Pille drückt. */
 	.tabbar {
-		position: fixed; inset: auto 0 0 0; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+		position: fixed; inset: auto 0 0 0; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr));
 		container-type: inline-size;
 		padding: 0 max(4px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
 		background: var(--tabbar-bg); backdrop-filter: blur(var(--tabbar-blur)); -webkit-backdrop-filter: blur(var(--tabbar-blur));
@@ -47,7 +51,7 @@
 	}
 	a {
 		position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 56px; padding-top: 10px;
-		color: var(--tab-fg); text-decoration: none; font: var(--tab-label-font); font-size: clamp(8px, 2.85cqi, 11px);
+		color: var(--tab-fg); text-decoration: none; font: var(--tab-label-font); font-size: clamp(10.3px, 2.92cqi, 11px);
 		letter-spacing: var(--tab-label-tracking); white-space: nowrap; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 	}
 	a::before { content: ''; position: absolute; inset: 0 12% auto; height: var(--tab-bar-h); background: var(--primary); transform: scaleX(0); transition: transform var(--dur-base) var(--ease-out); }

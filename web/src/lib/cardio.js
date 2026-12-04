@@ -7,8 +7,17 @@ export const ACTIVITIES = [
 	{ key: 'laufband_gehen', label: 'Laufband gehen', fields: ['speed_kmh', 'incline_pct'] },
 	{ key: 'laufband_laufen', label: 'Laufband laufen', fields: ['speed_kmh', 'incline_pct'] },
 	{ key: 'rudern', label: 'Rudern', fields: ['watts'] },
-	{ key: 'stepper', label: 'Stepper', fields: [] }
+	{ key: 'stepper', label: 'Stepper', fields: [] },
+	{ key: 'gehen', label: 'Gehen (draußen)', fields: ['speed_kmh'] },
+	{ key: 'laufen', label: 'Laufen (draußen)', fields: ['speed_kmh'] }
 ];
+
+// Draußen ohne Gerät (Zone 2 draußen im Planvorschlag zuhause)
+export const OUTDOOR_ACTIVITIES = ['gehen', 'laufen'];
+export const isOutdoor = (key) => OUTDOOR_ACTIVITIES.includes(key);
+
+/** Auswahl für einen Cardio-Teil: bei einer Draußen-Vorgabe die Draußen-Aktivitäten zuerst. */
+export const activitiesFor = (preset) => (isOutdoor(preset) ? [...ACTIVITIES.filter((a) => isOutdoor(a.key)), ...ACTIVITIES.filter((a) => !isOutdoor(a.key))] : ACTIVITIES);
 
 const LEGACY = { laufband: 'Laufband', gemischt: 'Gemischt' };
 

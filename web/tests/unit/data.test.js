@@ -8,8 +8,8 @@ const { exercises, templates } = loadSeed();
 const gk = templates.find((t) => t.key === 'gk');
 const mi = templates.find((t) => t.key === 'mi');
 
-test('Startdaten: 12 Plan-Übungen + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket, 2 Vorlagen', () => {
-	assert.equal(exercises.length, 38);
+test('Startdaten: 12 Plan-Übungen + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket + 94 aus Katalog 3, 2 Vorlagen', () => {
+	assert.equal(exercises.length, 132);
 	assert.deepEqual(templates.map((t) => t.key), ['gk', 'mi']);
 });
 
@@ -32,7 +32,7 @@ test('Katalog: jede Übung hat Muskelgruppen, Erfassungsart passend zur Übung',
 	}
 	assert.equal(by.plk.kind, 'kraft');
 	assert.ok(['dh_hb', 'dh_bb', 'dh_wa', 'dh_ge'].every((k) => by[k].kind === 'dehnen'));
-	assert.equal(exercises.filter((e) => e.tracking === 'weight_reps').length, 27);
+	assert.equal(exercises.filter((e) => e.tracking === 'weight_reps').length, 85);
 	assert.equal(by.db.tracking, 'bodyweight');
 });
 
@@ -122,10 +122,18 @@ test('Alternativen: jede Kraftübung des Plans hat zwei, alle existieren, sind K
 		assert.deepEqual(byKey[key].help.alternativen, [], `${key}: Text-Alternativen ersetzt`);
 	}
 	assert.equal(byKey.kz.help.assisted, true);
-	// Schulter-Regeln: keine Dips, kein Überkopf, kein Nacken in Namen oder Ausführung – für alle Übungen
-	for (const e of exercises) {
+	// Schulter-Regeln: keine Dips, kein Überkopf, kein Nacken in Namen oder Ausführung – für die 38 bisherigen
+	const OLD = exercises.slice(0, 38);
+	assert.ok(OLD.every((e) => !/^(lh|sz|kh|kb|ma|eg|kt|ba)_/.test(e.key)));
+	for (const e of OLD) {
 		const text = `${e.name} ${(e.help?.ausfuehrung || []).join(' ')}`.toLowerCase();
 		assert.ok(!/\bdips?\b|überkopf|nacken|butterfly/.test(text.replace('nicht die dip-maschine', '')), e.key);
+	}
+	// Katalog 3 darf solche Übungen enthalten, aber dann immer mit Tag und neutralem Satz in der Hilfe.
+	for (const e of exercises.slice(38)) {
+		if (!/\bdips?\b|überkopf|ueberkopf|nacken|butterfly/.test(e.name.toLowerCase())) continue;
+		assert.ok(e.stress.some((t) => ['dips', 'deep_chest_stretch', 'overhead', 'behind_neck'].includes(t)), e.key);
+		assert.match(e.help.schulter, /^Bei einer Schulter-Einschränkung vorher mit dem Behandlungsteam klären\./, e.key);
 	}
 });
 

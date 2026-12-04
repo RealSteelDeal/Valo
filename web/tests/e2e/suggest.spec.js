@@ -136,7 +136,7 @@ test('Plan vorschlagen: zusätzlicher Krafttag Di wird Ruhetag; „Nicht jetzt�
 	expect(db.user.notify.plan).toEqual(before);
 });
 
-test('Plan vorschlagen: offline gesperrt mit „Nur online“', async ({ page, context }) => {
+test('Plan vorschlagen: offline gesperrt mit „Nur mit Netz“', async ({ page, context }) => {
 	const db = await mockApi(page, { preset: preset() });
 	await login(page);
 	await page.goto('/plan');
@@ -144,7 +144,7 @@ test('Plan vorschlagen: offline gesperrt mit „Nur online“', async ({ page, c
 	await context.setOffline(true);
 	const btn = page.getByRole('button', { name: /Plan vorschlagen/ });
 	await expect(btn).toBeDisabled();
-	await expect(btn).toContainText('Nur online');
+	await expect(btn).toContainText('Nur mit Netz');
 	await context.setOffline(false);
 	await expect(btn).toBeEnabled();
 	expect(db.templates).toHaveLength(2);
