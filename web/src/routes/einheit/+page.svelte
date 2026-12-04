@@ -1145,7 +1145,7 @@
 						{@const p = s.fin.parts[id]}
 						<Disclosure class="part" bind:open={openParts[id]} style="--dc-min: 56px">
 							{#snippet summary()}
-								<span class="ptitle"><b>{label}</b><small>{p.device ? activityLabel(p.device) : 'Aktivität wählen'} · {partMinutes(id)} min{#if p.avg_hr} · <Heart class="hr-ico" role="img" aria-label="Ø Puls" />{p.avg_hr}{/if}</small></span>
+								<span class="ptitle"><b>{label}</b><small>{p.device ? activityLabel(p.device) : 'Aktivität wählen'} · {partMinutes(id)} min{#if p.avg_hr}{' · '}<Heart class="hr-ico" role="img" aria-label="Ø Puls" />{p.avg_hr}{/if}</small></span>
 							{/snippet}
 							{#snippet trail()}<span class="chg" aria-hidden="true">Ändern</span>{/snippet}
 							<div class="acts" role="radiogroup" aria-label="Aktivität {label}">

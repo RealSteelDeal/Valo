@@ -114,6 +114,8 @@ test('Cardio-Teile im Abschluss: Chevron neben „Ändern“, Puls mit Herz-Icon
 	await part.locator('summary').click();
 	await expect(part).not.toHaveAttribute('open', '');
 	await expect(part.locator('summary')).toContainText('128');
+	// Trenner mit Leerzeichen auf beiden Seiten (Svelte kürzt Leerraum am Anfang eines {#if})
+	await expect(part.locator('summary small')).toHaveText(/^\S.* · \d+ min · 128$/);
 	await expect(part.locator('summary')).not.toContainText('♥');
 	await expect(part.locator('summary svg.hr-ico')).toHaveAttribute('aria-label', 'Ø Puls');
 });
