@@ -1,0 +1,308 @@
+import { userField } from './userField.js';
+import { MUSCLE_GROUPS } from './muscles.js';
+import { stressOf } from './exercises.js';
+
+// Trainingsprofil (users.coach): Grundlage für Plan-Check, Tipps und Planvorschlag. Alle Angaben optional.
+// Einschränkungen sind Gesundheitsdaten: nur am eigenen Konto, nie in Mitteilungen, CSV oder Apple Health,
+// und nur mit einer eigenen Handlung gespeichert (Übernehmen, Hinzufügen, Bearbeiten, Löschen).
+//
+// Schema v1: { v: 1, updated, experience, activity, work, sit_hours, days: { kraft, ausdauer }, minutes,
+//   equipment, missing: [keys], goals: [{ key, weight }], focus: [gruppen], restrictions: [{ area, side,
+//   kind, avoid, ask, note? }], medical_clearance, prefs: { split, supersets, likes, dislikes },
+//   plan_applied?, cleared? }. Unbekannte Schlüssel bleiben erhalten (spätere Versionen).
+// restrictions: Schlüssel fehlt = noch nicht entschieden (Rückfall: nur die bisherige Meiden-Regel der App);
+// vorhanden, auch [], = Entscheidung des Nutzers.
+
+export const EXPERIENCE = [
+	{ key: 'none', label: 'Neu oder seit Jahren kein Krafttraining' },
+	{ key: 'lt6m', label: 'Weniger als 6 Monate' },
+	{ key: '6m_2y', label: '6 Monate bis 2 Jahre' },
+	{ key: 'gt2y', label: 'Mehr als 2 Jahre' }
+];
+export const ACTIVITY = [{ key: 'inaktiv', label: 'Wenig' }, { key: 'etwas', label: 'Etwas' }, { key: 'regelmaessig', label: 'Regelmäßig' }];
+export const WORK = [{ key: 'sitzend', label: 'Sitzend' }, { key: 'gemischt', label: 'Gemischt' }, { key: 'stehend', label: 'Stehend' }, { key: 'koerperlich', label: 'Körperlich' }];
+export const MINUTES = [30, 45, 60, 75, 90];
+export const EQUIPMENT = [{ key: 'studio', label: 'Studio' }, { key: 'studio_klein', label: 'Kleines Studio' }, { key: 'zuhause', label: 'Zuhause' }];
+export const GOALS = [
+	{ key: 'gesundheit', label: 'Gesundheit' }, { key: 'ausdauer', label: 'Ausdauer' }, { key: 'muskel', label: 'Muskelaufbau' },
+	{ key: 'kraft', label: 'Kraft' }, { key: 'ruecken', label: 'Rücken' }, { key: 'gewicht', label: 'Gewicht' }
+];
+export const GOAL_WEIGHTS = [{ key: 0, label: '–' }, { key: 1, label: 'wichtig' }, { key: 2, label: 'sehr wichtig' }, { key: 3, label: 'am wichtigsten' }];
+export const FOCUS_GROUPS = MUSCLE_GROUPS.filter((g) => g.key !== 'ganzkoerper').map(({ key, label }) => ({ key, label }));
+export const MAX_FOCUS = 3; // (G) mehr als 3 ist kein Schwerpunkt mehr
+export const CLEARANCE = [{ key: 'nein', label: 'Nein' }, { key: 'ja', label: 'Ja' }, { key: 'geklaert', label: 'Ja, ist geklärt' }];
+export const SPLIT = [{ key: 'ganzkoerper', label: 'Ganzkörper' }, { key: 'ober_unter', label: 'Ober-/Unterkörper' }, { key: 'egal', label: 'Egal' }];
+export const SIDES = [{ key: 'l', label: 'Links' }, { key: 'r', label: 'Rechts' }, { key: 'beide', label: 'Beide' }, { key: '', label: 'Unbekannt' }];
+export const RESTRICTION_KINDS = [{ key: 'op', label: 'Operiert' }, { key: 'chronisch', label: 'Chronisch' }, { key: 'akut', label: 'Akut' }];
+export const MAX_RESTRICTIONS = 10;
+export const NOTE_MAX = 200;
+
+// source: Quellennummern aus dem Trainer-Bericht, 'regel' (bisherige Regel der App) oder 'G' (Gestaltungsentscheidung)
+export const STRESS_TAGS = [
+	{ key: 'abd_er', label: 'Arm seitlich angehoben und außenrotiert („High-Five“)', short: 'Abspreizen mit Außenrotation', source: [45, 46] },
+	{ key: 'overhead', label: 'Arm über Schulterhöhe (über 90°), z. B. Latzug', short: 'Arm über Schulterhöhe', source: [51] },
+	{ key: 'overhead_press', label: 'Drücken über Kopf', short: 'Drücken über Kopf', source: 'regel' },
+	{ key: 'behind_neck', label: 'Hinter dem Nacken (Drücken, Latzug)', short: 'Hinter dem Nacken', source: [45] },
+	{ key: 'wide_press', label: 'Breiter Griff beim Drücken (über 1,5 × Schulterbreite)', short: 'Breites Drücken', source: [48] },
+	{ key: 'deep_chest_stretch', label: 'Tiefe Dehnung der Brust (z. B. Butterfly weit geöffnet)', short: 'Tiefe Brustdehnung', source: 'regel' },
+	{ key: 'dips', label: 'Dips, Stütz am Barren', short: 'Dips', source: 'regel' },
+	// [53] gilt nur im Osteoporose-Kontext; wirkt nur über eine Rücken-Einschränkung (AREAS.ruecken.ask)
+	{ key: 'loaded_flexion', label: 'Rumpfbeugen unter Last (Beleg nur bei Osteoporose)', short: 'Rumpfbeugen unter Last', source: [53] },
+	{ key: 'hand_support', label: 'Stütz auf Händen oder Unterarmen', short: 'Stütz auf Händen', source: 'G' },
+	{ key: 'axial_load', label: 'Last auf der Wirbelsäule (Hantel auf den Schultern)', short: 'Last auf der Wirbelsäule', source: 'G' },
+	{ key: 'deep_knee', label: 'Tiefe Kniebeugung unter Last', short: 'Tiefe Kniebeugung', source: 'G' },
+	{ key: 'impact', label: 'Sprünge, Stoßbelastung', short: 'Sprünge', source: 'G' }
+];
+export const STRESS_KEYS = STRESS_TAGS.map((t) => t.key);
+const TAG = Object.fromEntries(STRESS_TAGS.map((t) => [t.key, t]));
+export const stressLabel = (key) => TAG[key]?.label || '';
+export const stressShort = (key) => TAG[key]?.short || '';
+
+// (G) Welche Belastungen beim Anlegen einer Einschränkung vorgeschlagen werden
+export const AREAS = [
+	{ key: 'schulter', label: 'Schulter', avoid: ['dips', 'behind_neck', 'deep_chest_stretch', 'wide_press', 'overhead_press'], ask: ['overhead', 'abd_er'] },
+	{ key: 'ellbogen', label: 'Ellbogen', avoid: [], ask: ['hand_support'] },
+	{ key: 'hand', label: 'Hand/Handgelenk', avoid: [], ask: ['hand_support'] },
+	{ key: 'ruecken', label: 'Rücken', avoid: [], ask: ['loaded_flexion', 'axial_load'] },
+	{ key: 'huefte', label: 'Hüfte', avoid: [], ask: ['deep_knee'] },
+	{ key: 'knie', label: 'Knie', avoid: [], ask: ['deep_knee', 'impact'] },
+	{ key: 'sprunggelenk', label: 'Sprunggelenk/Fuß', avoid: [], ask: ['impact'] },
+	{ key: 'sonstiges', label: 'Sonstiges', avoid: [], ask: [] }
+];
+const AREA = Object.fromEntries(AREAS.map((a) => [a.key, a]));
+export const areaLabel = (key) => AREA[key]?.label || '';
+
+/** Die bisher fest eingebaute Schulterregel der App als Einschränkung (Vorschlagskarte). */
+export const LEGACY_SHOULDER = Object.freeze({ area: 'schulter', side: '', kind: 'op', avoid: ['dips', 'behind_neck', 'deep_chest_stretch', 'wide_press', 'overhead_press'], ask: ['overhead', 'abd_er'], note: '' });
+/** Rückfall ohne Entscheidung: nur die Meiden-Tags (= bisheriges Verhalten der App), keine Hinweise. */
+export const LEGACY_AVOID = Object.freeze({ area: 'schulter', side: '', kind: '', avoid: LEGACY_SHOULDER.avoid, ask: [], legacy: true });
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const inList = (list, v) => list.some((x) => x.key === v);
+const intIn = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+const strings = (v, max) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && x && x.length <= 60))].slice(0, max) : []);
+const tags = (v) => (Array.isArray(v) ? [...new Set(v.filter((t) => STRESS_KEYS.includes(t)))] : []);
+
+function validRestriction(r) {
+	if (!isObj(r) || !AREA[r.area]) return null;
+	const avoid = tags(r.avoid);
+	const out = {
+		...r,
+		side: inList(SIDES, r.side) ? r.side : '',
+		kind: inList(RESTRICTION_KINDS, r.kind) ? r.kind : '',
+		avoid,
+		ask: tags(r.ask).filter((t) => !avoid.includes(t)) // ein Tag nie in beiden: Meiden gewinnt
+	};
+	if (typeof r.note === 'string') out.note = r.note.trim().slice(0, NOTE_MAX);
+	else delete out.note;
+	delete out.legacy;
+	return out;
+}
+
+/** Bekannte Felder normalisieren (Enums, Bereiche, Längen); unbekannte Schlüssel bleiben unverändert. */
+export function validCoach(v) {
+	if (!isObj(v)) return {};
+	const o = { ...v };
+	const drop = (k, ok) => { if (k in o && !ok) delete o[k]; };
+	drop('v', Number.isInteger(o.v) && o.v >= 1);
+	drop('updated', typeof o.updated === 'string');
+	drop('experience', inList(EXPERIENCE, o.experience));
+	drop('activity', inList(ACTIVITY, o.activity));
+	drop('work', inList(WORK, o.work));
+	drop('sit_hours', intIn(o.sit_hours, 0, 16));
+	if ('days' in o) {
+		const d = {};
+		if (isObj(o.days) && intIn(o.days.kraft, 1, 6)) d.kraft = o.days.kraft;
+		if (isObj(o.days) && intIn(o.days.ausdauer, 0, 6)) d.ausdauer = o.days.ausdauer;
+		if (Object.keys(d).length) o.days = d;
+		else delete o.days;
+	}
+	drop('minutes', MINUTES.includes(o.minutes));
+	drop('equipment', inList(EQUIPMENT, o.equipment));
+	if ('missing' in o) o.missing = strings(o.missing, 100);
+	if ('goals' in o) {
+		const seen = new Set();
+		o.goals = (Array.isArray(o.goals) ? o.goals : [])
+			.filter((g) => isObj(g) && inList(GOALS, g.key) && intIn(g.weight, 1, 3) && !seen.has(g.key) && seen.add(g.key))
+			.map((g) => ({ key: g.key, weight: g.weight }));
+	}
+	if ('focus' in o) o.focus = (Array.isArray(o.focus) ? [...new Set(o.focus.filter((k) => inList(FOCUS_GROUPS, k)))] : []).slice(0, MAX_FOCUS);
+	if ('restrictions' in o) {
+		if (Array.isArray(o.restrictions)) o.restrictions = o.restrictions.map(validRestriction).filter(Boolean).slice(0, MAX_RESTRICTIONS);
+		else delete o.restrictions;
+	}
+	drop('medical_clearance', inList(CLEARANCE, o.medical_clearance));
+	if ('prefs' in o) {
+		if (!isObj(o.prefs)) delete o.prefs;
+		else {
+			const p = { ...o.prefs };
+			if ('split' in p && !inList(SPLIT, p.split)) delete p.split;
+			if ('supersets' in p && typeof p.supersets !== 'boolean') delete p.supersets;
+			if ('likes' in p) p.likes = strings(p.likes, 50);
+			if ('dislikes' in p) p.dislikes = strings(p.dislikes, 50);
+			o.prefs = p;
+		}
+	}
+	drop('plan_applied', typeof o.plan_applied === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.plan_applied));
+	drop('cleared', o.cleared === true);
+	return o;
+}
+
+export const coach = userField('coach', {}, validCoach);
+export const hasCoach = (c = coach.get()) => c?.v === 1 && !c.cleared;
+/** Hat der Nutzer über Einschränkungen entschieden? (Schlüssel vorhanden, auch [] oder Grabstein) */
+export const restrictionsDecided = (c = coach.get()) => Array.isArray(c?.restrictions);
+/** Wirksame Einschränkungen: entschiedene genau so; sonst nur [LEGACY_AVOID] (keine Hinweise). */
+export const restrictionsOf = (c = coach.get()) => (restrictionsDecided(c) ? c.restrictions : [LEGACY_AVOID]);
+/** Gespeicherte Einschränkung eines Bereichs (nicht der Rückfall). */
+export const hasSavedArea = (area, c = coach.get()) => restrictionsDecided(c) && c.restrictions.some((r) => r.area === area);
+export const avoidTags = (c = coach.get()) => new Set(restrictionsOf(c).flatMap((r) => r.avoid));
+export const askTags = (c = coach.get()) => {
+	const avoid = avoidTags(c);
+	return new Set(restrictionsOf(c).flatMap((r) => r.ask).filter((t) => !avoid.has(t)));
+};
+
+/** { avoid: [{ tag, area }], ask: [{ tag, area }] } für eine Übung; Tags über stressOf (inkl. Rückfall aus dem Namen). */
+export function exerciseFlags(ex, c = coach.get()) {
+	const list = restrictionsOf(c);
+	const out = { avoid: [], ask: [] };
+	for (const tag of stressOf(ex)) {
+		const a = list.find((r) => r.avoid.includes(tag));
+		if (a) { out.avoid.push({ tag, area: a.area }); continue; }
+		const q = list.find((r) => r.ask.includes(tag));
+		if (q) out.ask.push({ tag, area: q.area });
+	}
+	return out;
+}
+
+/** Alter aus profile.birth_year (ganzzahlig) oder null. */
+export const ageOf = (profile, now = new Date()) => {
+	const y = Number(profile?.birth_year);
+	return Number.isInteger(y) && y > 1900 && y <= now.getFullYear() ? now.getFullYear() - y : null;
+};
+
+/**
+ * Krafttage: eigene Angabe, sonst Vorgabe nach Erfahrung – none/lt6m → 2 (ACSM 2009: Einsteiger 2–3 Tage),
+ * 6m_2y → 3 (G), gt2y → 3 (G; ACSM 2009 nennt für Erfahrene 4–5 Tage, die App bleibt bewusst darunter).
+ * Nur eine Vorgabe, keine Sperre (ACSM 2026: viele Pläne funktionieren); ohne Angabe 2.
+ */
+export function defaultKraftDays(c = coach.get()) {
+	if (intIn(c?.days?.kraft, 1, 6)) return c.days.kraft;
+	return c?.experience === '6m_2y' || c?.experience === 'gt2y' ? 3 : 2;
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** Kurzfassung für die Einstellungen: „2 Krafttage · 60 min · Ganzkörper · 1 Einschränkung“. */
+export function coachSummary(c = coach.get()) {
+	const parts = [];
+	if (hasCoach(c)) {
+		if (c.days?.kraft) parts.push(plural(c.days.kraft, 'Krafttag', 'Krafttage'));
+		if (c.minutes) parts.push(`${c.minutes} min`);
+		const split = SPLIT.find((s) => s.key === c.prefs?.split && s.key !== 'egal');
+		if (split) parts.push(split.label);
+	}
+	if (restrictionsDecided(c) && c.restrictions.length) parts.push(plural(c.restrictions.length, 'Einschränkung', 'Einschränkungen'));
+	if (parts.length) return parts.join(' · ');
+	return hasCoach(c) ? 'Ausgefüllt' : 'Noch nicht ausgefüllt';
+}
+
+/** Formularmodell der Seite „Trainingsprofil“ (ohne Einschränkungen, die sofort gespeichert werden). */
+export function toCoachForm(c = coach.get()) {
+	const goals = Object.fromEntries(GOALS.map((g) => [g.key, 0]));
+	for (const g of c.goals || []) goals[g.key] = g.weight;
+	return {
+		experience: c.experience || '',
+		activity: c.activity || '',
+		work: c.work || '',
+		sit_hours: c.sit_hours ?? '',
+		kraft: c.days?.kraft ?? '',
+		ausdauer: c.days?.ausdauer ?? '',
+		minutes: c.minutes || '',
+		equipment: c.equipment || '',
+		missing: [...(c.missing || [])],
+		goals,
+		focus: [...(c.focus || [])],
+		medical_clearance: c.medical_clearance || '',
+		split: c.prefs?.split || '',
+		supersets: c.prefs?.supersets ?? true,
+		likes: [...(c.prefs?.likes || [])],
+		dislikes: [...(c.prefs?.dislikes || [])],
+		restrictions: restrictionsDecided(c) ? structuredClone(c.restrictions) : null,
+		restrictionsTouched: false
+	};
+}
+
+const num = (v) => (v === '' || v == null ? null : Number(v));
+const FORM_KEYS = ['experience', 'activity', 'work', 'sit_hours', 'days', 'minutes', 'equipment', 'missing', 'goals', 'focus', 'medical_clearance'];
+
+/**
+ * Formular → Profil auf dem gespeicherten Stand `base` (unbekannte Schlüssel, plan_applied bleiben).
+ * Einschränkungen nur, wenn im Formular berührt; sonst bleibt der gespeicherte Wert bzw. kein Schlüssel.
+ */
+export function fromCoachForm(form, base = {}) {
+	const o = { ...base };
+	delete o.cleared;
+	for (const k of FORM_KEYS) delete o[k];
+	const set = (k, v) => { if (v !== '' && v != null && !(Array.isArray(v) && !v.length)) o[k] = v; };
+	set('experience', form.experience);
+	set('activity', form.activity);
+	set('work', form.work);
+	if (form.work === 'sitzend') set('sit_hours', num(form.sit_hours));
+	const days = {};
+	if (num(form.kraft) != null) days.kraft = num(form.kraft);
+	if (num(form.ausdauer) != null) days.ausdauer = num(form.ausdauer);
+	if (Object.keys(days).length) o.days = days;
+	set('minutes', num(form.minutes));
+	set('equipment', form.equipment);
+	set('missing', [...(form.missing || [])]);
+	set('goals', GOALS.filter((g) => form.goals?.[g.key] > 0).map((g) => ({ key: g.key, weight: form.goals[g.key] })));
+	set('focus', [...(form.focus || [])]);
+	set('medical_clearance', form.medical_clearance);
+	const prefs = { ...(isObj(base.prefs) ? base.prefs : {}) };
+	for (const k of ['split', 'likes', 'dislikes']) delete prefs[k];
+	if (form.split) prefs.split = form.split;
+	prefs.supersets = form.supersets !== false;
+	if (form.likes?.length) prefs.likes = [...form.likes];
+	if (form.dislikes?.length) prefs.dislikes = [...form.dislikes];
+	o.prefs = prefs;
+	if (form.restrictionsTouched && Array.isArray(form.restrictions)) o.restrictions = structuredClone(form.restrictions);
+	return validCoach(o);
+}
+
+/** Fehlertexte je Feld; leer = gültig. */
+export function validateCoachForm(form) {
+	const err = {};
+	const check = (k, min, max, text) => {
+		const v = num(form[k]);
+		if (v != null && !intIn(v, min, max)) err[k] = text;
+	};
+	check('kraft', 1, 6, '1 bis 6 Tage');
+	check('ausdauer', 0, 6, '0 bis 6 Tage');
+	if (form.work === 'sitzend') check('sit_hours', 0, 16, '0 bis 16 Stunden');
+	if (num(form.minutes) != null && !MINUTES.includes(num(form.minutes))) err.minutes = 'Dauer wählen';
+	if ((form.focus || []).length > MAX_FOCUS) err.focus = `Höchstens ${MAX_FOCUS}`;
+	return err;
+}
+
+const stamp = () => new Date().toISOString();
+
+export const saveCoach = (form, base = coach.get()) => coach.set({ ...fromCoachForm(form, base), v: 1, updated: stamp() });
+
+/** Einschränkungen setzen (eigene Handlung je Gesundheitsangabe); null = wieder unentschieden (Rückgängig). */
+export function setRestrictions(list) {
+	const c = { ...coach.get() };
+	delete c.cleared;
+	if (list === null) delete c.restrictions;
+	else c.restrictions = structuredClone(list);
+	if (list?.length) c.v = 1;
+	return coach.set({ ...c, updated: stamp() });
+}
+
+/** Ganzes Profil löschen: Grabstein ohne weitere Felder, die Vorschlagskarte kommt nicht wieder. */
+export const clearCoach = () => coach.set({ v: 1, cleared: true, restrictions: [], updated: stamp() });
+/** Nur die Einschränkungen löschen (Entscheidung „keine“). */
+export const clearRestrictions = () => setRestrictions([]);
+
+/** Vorschlagskarte „Schulter · operiert“ zeigen? Nur solange nicht entschieden. */
+export const showLegacyCard = (c = coach.get()) => !restrictionsDecided(c);

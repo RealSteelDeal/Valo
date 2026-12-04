@@ -136,7 +136,7 @@ for (const width of [390, 360]) {
 		await mockApi(page);
 		await login(page);
 		await page.goto('/einstellungen');
-		await page.locator('.planlink').waitFor();
+		await page.locator('a.planlink[href="/plan"]').waitFor();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const small = await page.evaluate(() =>
 			[...document.querySelectorAll('main button, main select, main input:not([type=checkbox]), main a, main label')]

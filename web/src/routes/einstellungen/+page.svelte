@@ -22,6 +22,7 @@
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
 	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep } from '$lib/sound';
 	import { plates, PLATE_CHOICES, setAvailable, setPlateSetup } from '$lib/plates';
+	import { coach, coachSummary } from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
 	import UndoToast from '$lib/UndoToast.svelte';
 
@@ -201,6 +202,8 @@
 	}
 	const toggleWarn = (on) => { warnOn = on; setWarn(on); };
 	let plateCfg = $state(plates.get());
+	// Spiegel des Trainingsprofils (userField ist nicht reaktiv)
+	let coachV = $state(coach.get());
 	let plateHint = $state('');
 	const toast = toaster();
 	const fmtKg = (v) => String(v).replace('.', ',');
@@ -284,10 +287,13 @@
 		loadCatalog().then((c) => (catalog = c)).catch(() => {});
 		const unPlates = plates.on((v) => (plateCfg = v));
 		plates.sync();
+		const unCoach = coach.on((v) => (coachV = v));
+		coach.sync();
 		if (location.hash === '#studio') document.getElementById('studio')?.scrollIntoView();
-		return () => { un(); unProf(); unPlates(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { un(); unProf(); unPlates(); unCoach(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -347,6 +353,12 @@
 		</div>
 	</section>
 
+
+	<section>
+		<h2 class="sec"><ClipboardList aria-hidden="true" />Trainingsprofil</h2>
+		<a class="btn planlink" href="/einstellungen/training"><span><b>Trainingsprofil</b><small>{coachSummary(coachV)}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+		<p class="mute intro after">Für Plan-Check, Tipps und Planvorschlag. Bleibt an deinem Konto; Einschränkungen gehen nie in Mitteilungen, CSV oder Apple Health.</p>
+	</section>
 
 	<section>
 		<h2 class="sec"><HeartPulse aria-hidden="true" />Puls</h2>
@@ -557,6 +569,7 @@
 	.toggle input:checked { background: var(--acc); }
 	.toggle input:checked::after { transform: translateX(20px); }
 	.intro { margin: 0 0 8px; }
+	.intro.after { margin: 8px 0 0; }
 	.profile { display: grid; gap: 12px; }
 	.profile .field { display: grid; gap: 6px; font-size: 15px; }
 	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }

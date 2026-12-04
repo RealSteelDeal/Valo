@@ -5,6 +5,7 @@ import { isWork } from './sets.js';
 import { fromLegacy } from './data.js';
 import { routineFor, isOptional } from './schedule.js';
 import { weekStart } from './stats.js';
+import { patternOf } from './exercises.js';
 
 export const PRIMARY_WEIGHT = 1; // (G)
 export const SECONDARY_WEIGHT = 0.5; // (G)
@@ -73,7 +74,7 @@ function creditByFocus(ex, sets) {
 }
 
 // Rumpf-Tag (G) nur mit einer Rumpf-Übung (Muster rumpf oder Hauptmuskel im Rumpf), nie über Nebenmuskeln.
-const isCoreExercise = (ex) => ex?.pattern === 'rumpf' || CORE_MUSCLES.includes(primaryOf(ex));
+const isCoreExercise = (ex) => patternOf(ex) === 'rumpf' || CORE_MUSCLES.includes(primaryOf(ex));
 
 const addTo = (acc, add) => {
 	for (const [k, v] of Object.entries(add)) acc[k] = (acc[k] || 0) + v;
@@ -115,7 +116,7 @@ export function routineVolume(routine, exercises, { phaseKey }) {
 		muscles: t.muscles,
 		groups: t.groups,
 		total: t.total,
-		items: items.map((it) => ({ ...it, primary: primaryOf(byKey[it.key]), pattern: byKey[it.key]?.pattern || '' }))
+		items: items.map((it) => ({ ...it, primary: primaryOf(byKey[it.key]), pattern: patternOf(byKey[it.key]) }))
 	};
 }
 

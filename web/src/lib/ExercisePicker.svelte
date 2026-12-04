@@ -1,6 +1,7 @@
 <script>
 	// Übungs-Picker als Bottom-Sheet. Modi: „add“ (Übungen hinzufügen, Mehrfachauswahl in Reihenfolge),
-	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Gerät besetzt? in der Einheit, Alternativen zuerst).
+	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Gerät besetzt? in der Einheit, Alternativen zuerst),
+	// „select“ (Liste auswählen mit Vorauswahl `initial`, auch leer bestätigen; z. B. fehlende Geräte im Trainingsprofil).
 	// Suche über Name, Hinweis und Muskelgruppen; Filter nach Art und Muskelgruppe; Details im selben Sheet.
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
@@ -28,13 +29,17 @@
 		superset = false, // Mehrfachauswahl: Schalter „als Supersatz“ anbieten
 		back = null, // { name, onclick }: „Zurück zu X“ (getauschte Übung)
 		oncreated = null, // eigene Übung angelegt/geändert: Aufrufer lädt den Katalog neu (Promise)
+		initial = [], // Modus select: Vorauswahl (Keys)
+		title = '', // eigener Titel (Modus select)
+		confirmLabel = null, // Modus select: (n) => „Übernehmen (n)“
 		onpick,
 		onclose
 	} = $props();
 
 	const TITLES = { add: 'Übungen hinzufügen', replace: 'Übung tauschen', swap: 'Gerät besetzt?' };
 	let editing = $state(null); // { exercise, name, kind } – Formular für eine eigene Übung
-	const multi = $derived(mode === 'add');
+	const multi = $derived(mode === 'add' || mode === 'select');
+	const selecting = $derived(mode === 'select');
 	let query = $state('');
 	let kind = $state('');
 	let group = $state('');
@@ -49,7 +54,7 @@
 			query = '';
 			kind = startKind;
 			group = '';
-			selected = [];
+			selected = mode === 'select' ? [...initial] : [];
 			asSuperset = false;
 			detail = null;
 		}
@@ -79,11 +84,13 @@
 		else onpick?.([rec.key], {});
 	}
 	function confirm() {
+		if (selecting) return onpick?.([...selected], {});
 		if (selected.length) onpick?.([...selected], { superset: superset && asSuperset && selected.length > 1 });
 	}
+	const confirmText = (n) => (confirmLabel ? confirmLabel(n) : `Übernehmen (${n})`);
 </script>
 
-<BottomSheet {open} onclose={() => onclose?.()} title={editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : TITLES[view?.mode] || TITLES.add} class="pickersheet">
+<BottomSheet {open} onclose={() => onclose?.()} title={editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : title || TITLES[view?.mode] || TITLES.add} class="pickersheet">
 	{#if view}
 		{#if editing}
 			<div class="detail">
@@ -141,17 +148,21 @@
 				</section>
 			{:else}
 				<p class="none">{query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'}</p>
-				{#if oncreated && query.trim()}<button class="create first" onclick={newExercise}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>{/if}
+				{#if oncreated && !selecting && query.trim()}<button class="create first" onclick={newExercise}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>{/if}
 			{/each}
-			{#if oncreated}<button class="create" onclick={newExercise}><Plus aria-hidden="true" />Eigene Übung anlegen</button>{/if}
+			{#if oncreated && !selecting}<button class="create" onclick={newExercise}><Plus aria-hidden="true" />Eigene Übung anlegen</button>{/if}
 			{#if multi}
 				<div class="pbar">
-					{#if superset && selected.length > 1}
+					{#if superset && !selecting && selected.length > 1}
 						<label class="ss"><span>als Supersatz</span><input type="checkbox" role="switch" class="switch" bind:checked={asSuperset} /></label>
 					{/if}
-					<button class="primary" disabled={!selected.length} onclick={confirm}>
-						{selected.length ? `${selected.length} ${selected.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Übungen auswählen'}
-					</button>
+					{#if selecting}
+						<button class="primary" onclick={confirm}>{confirmText(selected.length)}</button>
+					{:else}
+						<button class="primary" disabled={!selected.length} onclick={confirm}>
+							{selected.length ? `${selected.length} ${selected.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Übungen auswählen'}
+						</button>
+					{/if}
 				</div>
 			{/if}
 		{/if}

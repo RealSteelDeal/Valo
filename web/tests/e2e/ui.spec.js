@@ -290,6 +290,33 @@ for (const width of [390, 360]) {
 	});
 }
 
+for (const width of [390, 360]) {
+	test(`Trainingsprofil und Einschränkung-Sheet bei ${width} px: Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page);
+		await login(page);
+		await page.goto('/einstellungen/training');
+		await expect(page.locator('.rest.legacy')).toBeVisible();
+		await page.getByRole('radio', { name: 'Sitzend' }).click(); // Stepper „Stunden Sitzen“ sichtbar
+		for (const d of await page.locator('main details').all()) await d.locator('summary').click();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		// Schalter (32 px) sitzt in einer 52 px hohen Zeile, die ihn bedient
+		expect(await smallIn(page, 'main button, main input:not(.switch), main a, main summary, main textarea, main label.swrow, .savebar button')).toEqual([]);
+
+		await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Einschränkung' });
+		await sheet.getByText('Weitere Belastungen').click();
+		await expect(sheet.getByRole('radio', { name: /^Sprünge, Stoßbelastung: Meiden$/ })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		const sheetBox = await sheet.boundingBox();
+		expect(sheetBox.width).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] summary, [role=dialog] textarea')).toEqual([]);
+		// Kein Segment ragt aus dem Sheet
+		const over = await page.evaluate(() => [...document.querySelectorAll('[role=dialog] .seg')].filter((el) => el.scrollWidth > el.clientWidth + 1).length);
+		expect(over).toBe(0);
+	});
+}
+
 test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }) => {
 	await startKraft(page);
 	await goToStep(page, 'Beinpresse');

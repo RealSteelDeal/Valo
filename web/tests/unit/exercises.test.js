@@ -5,8 +5,10 @@ import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
 	searchExercises, normalizeText, pickerSections, recentKeys, trackingOf, validateExercise, exerciseFromForm, exerciseToForm,
-	emptyExerciseForm, saveExercise, archiveExercise, shoulderWarning, SHOULDER_WARNING, KIND_LABELS, newId, swapReps, defaultTarget
+	emptyExerciseForm, saveExercise, archiveExercise, shoulderWarning, SHOULDER_WARNING, KIND_LABELS, newId, swapReps, defaultTarget,
+	patternOf, stressOf, stressWarning, PATTERNS, KRAFT_PATTERNS, MULTI_JOINT
 } from '../../src/lib/exercises.js';
+import { LEGACY_SHOULDER } from '../../src/lib/coach.js';
 import { MUSCLES, MUSCLE_GROUPS, inGroup, muscleSummary, muscleLabel } from '../../src/lib/muscles.js';
 
 const { exercises } = loadSeed();
@@ -107,8 +109,8 @@ test('Erfassungsart: leer = Gewicht × Wdh, help.assisted = Gegengewicht', () =>
 });
 
 test('Eigene Übung prüfen: Name, Muskeln bei Kraft, Erfassung, Länge', () => {
-	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Plank 2'), muscles: ['bauch'], tracking: 'time' }), {});
-	assert.deepEqual(validateExercise(emptyExerciseForm('P')), { name: '2–60 Zeichen', muscles: 'Mindestens eine Muskelgruppe' });
+	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Plank 2'), muscles: ['bauch'], pattern: 'rumpf', tracking: 'time' }), {});
+	assert.deepEqual(validateExercise(emptyExerciseForm('P')), { name: '2–60 Zeichen', muscles: 'Mindestens eine Muskelgruppe', pattern: 'Muster wählen' });
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Dehnung', 'dehnen') }), {}, 'Dehnen ohne Muskeln erlaubt');
 	assert.equal(emptyExerciseForm('', 'dehnen').tracking, 'time');
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Rad', 'cardio'), tracking: '' }), {}, 'Cardio ohne Erfassung');
@@ -117,11 +119,69 @@ test('Eigene Übung prüfen: Name, Muskeln bei Kraft, Erfassung, Länge', () => 
 });
 
 test('Formular ↔ Übung: Ausführung zeilenweise, Muskeln in Katalog-Reihenfolge, Cardio ohne Erfassung', () => {
-	const data = exerciseFromForm({ name: ' Plank 2 ', kind: 'kraft', muscles: ['bauch', 'ruecken_unten'], tracking: 'time', hint: ' Ruhig atmen ', steps: 'Unterarme aufstützen\n\n Körper gerade \n' });
-	assert.deepEqual(data, { name: 'Plank 2', kind: 'kraft', muscles: ['ruecken_unten', 'bauch'], tracking: 'time', hint: 'Ruhig atmen', help: { ausfuehrung: ['Unterarme aufstützen', 'Körper gerade'] } });
+	const data = exerciseFromForm({ name: ' Plank 2 ', kind: 'kraft', muscles: ['bauch', 'ruecken_unten'], pattern: 'rumpf', stress: ['hand_support'], tracking: 'time', hint: ' Ruhig atmen ', steps: 'Unterarme aufstützen\n\n Körper gerade \n' });
+	assert.deepEqual(data, { name: 'Plank 2', kind: 'kraft', muscles: ['ruecken_unten', 'bauch'], primary: 'bauch', pattern: 'rumpf', stress: ['hand_support'], tracking: 'time', hint: 'Ruhig atmen', help: { ausfuehrung: ['Unterarme aufstützen', 'Körper gerade'] } });
 	assert.equal(exerciseFromForm({ ...emptyExerciseForm('Rad', 'cardio') }).tracking, '');
 	assert.equal(exerciseFromForm(emptyExerciseForm('Ohne')).help, null);
-	assert.deepEqual(exerciseToForm({ ...data, user: 'u1' }), { name: 'Plank 2', kind: 'kraft', muscles: data.muscles, tracking: 'time', hint: 'Ruhig atmen', steps: 'Unterarme aufstützen\nKörper gerade' });
+	assert.deepEqual(exerciseToForm({ ...data, user: 'u1' }), { name: 'Plank 2', kind: 'kraft', muscles: data.muscles, primary: 'bauch', pattern: 'rumpf', stress: ['hand_support'], tracking: 'time', hint: 'Ruhig atmen', steps: 'Unterarme aufstützen\nKörper gerade' });
+});
+
+test('Muster: gesetztes vor der Art, sonst aus der Art; Kraft ohne Muster leer', () => {
+	const by = Object.fromEntries(exercises.map((x) => [x.key, x]));
+	assert.equal(patternOf(by.lz), 'zug_v');
+	assert.equal(patternOf(by.rf), 'schulterpflege', 'Kraft mit Muster Schulterpflege');
+	assert.equal(patternOf({ kind: 'schulter' }), 'schulterpflege');
+	assert.equal(patternOf({ kind: 'dehnen' }), 'dehnen');
+	assert.equal(patternOf({ kind: 'cardio', pattern: '' }), 'cardio');
+	assert.equal(patternOf({ kind: 'kraft' }), '');
+	assert.equal(patternOf({ kind: 'schulter', pattern: 'rumpf' }), 'rumpf');
+	assert.equal(patternOf({ kind: 'kraft', pattern: 'quatsch' }), '');
+	assert.equal(PATTERNS.length, 12);
+	assert.deepEqual(KRAFT_PATTERNS.map((p) => p.key), ['knie', 'huefte', 'druck_h', 'druck_v', 'zug_h', 'zug_v', 'rumpf', 'arm', 'bein_iso']);
+	assert.ok(MULTI_JOINT.every((k) => KRAFT_PATTERNS.some((p) => p.key === k)));
+});
+
+test('Belastung: gesetzte Tags plus Ableitung aus dem Namen', () => {
+	assert.deepEqual(stressOf({ name: 'Dips am Barren' }), ['dips']);
+	assert.deepEqual(stressOf({ name: 'Nackendrücken' }), ['behind_neck']);
+	assert.deepEqual(stressOf({ name: 'Überkopfdrücken' }), ['overhead_press']);
+	assert.deepEqual(stressOf({ name: 'Ueberkopf mit Kurzhantel' }), ['overhead_press']);
+	assert.deepEqual(stressOf({ name: 'Butterfly' }), ['deep_chest_stretch']);
+	assert.deepEqual(stressOf({ name: 'Latzug', stress: ['overhead', 'unbekannt'] }), ['overhead']);
+	assert.deepEqual(stressOf({ name: 'Butterfly', stress: ['deep_chest_stretch', 'hand_support'] }), ['deep_chest_stretch', 'hand_support']);
+	assert.deepEqual(stressOf({ name: 'Reverse Fly an der Maschine', stress: [] }), []);
+	assert.deepEqual(stressOf(undefined), []);
+});
+
+test('Eigene Übung: Hauptmuskel ab zwei Muskeln, Muster bei Kraft, sonst aus der Art', () => {
+	const base = { ...emptyExerciseForm('Seitheben am Kabel'), muscles: ['schultern', 'trizeps'], pattern: 'druck_v' };
+	assert.deepEqual(validateExercise({ ...base, primary: 'bizeps' }), { primary: 'Hauptmuskel wählen' });
+	assert.deepEqual(validateExercise({ ...base, primary: 'trizeps' }), {});
+	assert.deepEqual(validateExercise({ ...base, primary: '', muscles: ['schultern'] }), {}, 'bei genau einem Muskel ist er der Hauptmuskel');
+	assert.deepEqual(validateExercise({ ...base, primary: 'schultern', pattern: 'cardio' }), { pattern: 'Muster wählen' });
+	const d = exerciseFromForm({ ...base, primary: 'schultern', stress: ['overhead_press', 'overhead', 'quatsch', 'overhead'] });
+	assert.deepEqual([d.muscles, d.primary, d.pattern, d.stress], [['schultern', 'trizeps'], 'schultern', 'druck_v', ['overhead_press', 'overhead']]);
+	// Auswahlreihenfolge bestimmt die Vorgabe, gespeichert wird in Katalog-Reihenfolge
+	assert.equal(exerciseFromForm({ ...base, muscles: ['trizeps', 'brust'], primary: '' }).primary, 'trizeps');
+	assert.deepEqual(exerciseFromForm({ ...base, muscles: ['trizeps', 'brust'], primary: '' }).muscles, ['brust', 'trizeps']);
+	assert.equal(exerciseFromForm({ ...emptyExerciseForm('Mobi', 'schulter'), pattern: 'knie' }).pattern, 'schulterpflege');
+	assert.equal(exerciseFromForm(emptyExerciseForm('Dehnen', 'dehnen')).pattern, 'dehnen');
+	assert.equal(exerciseFromForm(emptyExerciseForm('Rad', 'cardio')).pattern, 'cardio');
+	assert.equal(exerciseToForm({ name: 'Alt', kind: 'kraft', muscles: ['brust', 'trizeps'] }).primary, 'brust', 'alte eigene Übung ohne primary');
+});
+
+test('Belastungs-Hinweise aus dem Trainingsprofil: Meiden und Nur Hinweis je Tag', () => {
+	const fp = exercises.find((e) => e.key === 'fp');
+	// ohne Entscheidung nur die bisherige Meiden-Regel, keine Hinweise
+	assert.deepEqual(stressWarning(stressOf(fp), {}), []);
+	assert.deepEqual(stressWarning(['overhead_press'], {}), ['Achtung: ‚Drücken über Kopf‘ steht in deinem Trainingsprofil unter ‚Meiden‘ (Schulter).']);
+	const c = { v: 1, restrictions: [LEGACY_SHOULDER] };
+	const w = stressWarning(stressOf(fp), c);
+	assert.equal(w.length, 1);
+	assert.match(w[0], /Arm seitlich angehoben und außenrotiert/);
+	assert.doesNotMatch(w[0], /Arm über Schulterhöhe/);
+	assert.match(w[0], /mit deinem Behandlungsteam klären \(Schulter\)/);
+	assert.deepEqual(stressWarning(['overhead_press'], { v: 1, restrictions: [] }), []);
 });
 
 test('Schulter-Warnung ohne Sperre', () => {

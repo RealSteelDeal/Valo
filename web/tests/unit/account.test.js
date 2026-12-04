@@ -2,6 +2,9 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { claimDevice, clearAccountData } from '../../src/lib/account.js';
+import { pb } from '../../src/lib/pb.js';
+import { pendingUserFields } from '../../src/lib/userField.js';
+import { coach, saveCoach, toCoachForm } from '../../src/lib/coach.js';
 
 const fill = () => {
 	for (const k of ['tl-outbox', 'tl-body_log', 'tl-profile', 'tl-live', 'tl-stats', 'tl-catalog', 'tl-push-device', 'tl-hr-device', 'tl-health', 'tl-local-notify']) localStorage.setItem(k, '1');
@@ -62,4 +65,28 @@ test('Ton-Schalter sind Gerätedaten und überstehen Kontowechsel und Abmelden',
 	clearAccountData();
 	assert.equal(localStorage.getItem('tl-sound'), 'false');
 	assert.equal(localStorage.getItem('tl-sound-warn'), 'true');
+});
+
+test('Trainingsprofil und Tipps sind Kontodaten: beim Kontowechsel und Abmelden gelöscht', () => {
+	localStorage.setItem('tl-coach', JSON.stringify({ value: { v: 1, restrictions: [] }, dirty: false }));
+	localStorage.setItem('tl-tips', JSON.stringify({ value: {}, dirty: false }));
+	localStorage.setItem('tl-owner', 'u1');
+	claimDevice('u2');
+	assert.equal(localStorage.getItem('tl-coach'), null);
+	assert.equal(localStorage.getItem('tl-tips'), null);
+	localStorage.setItem('tl-coach', '{}');
+	clearAccountData({ keepOwner: true });
+	assert.equal(localStorage.getItem('tl-coach'), null);
+});
+
+test('Offline geändertes Trainingsprofil zählt als noch nicht hochgeladen', async () => {
+	pb.authStore.save('token', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	pb.collection = () => ({ getOne: async () => { throw new Error('offline'); }, update: async () => { throw new Error('offline'); } });
+	assert.equal(pendingUserFields(), 0);
+	saveCoach({ ...toCoachForm({}), experience: 'lt6m' });
+	await coach.sync();
+	assert.equal(coach.pending(), true);
+	assert.equal(pendingUserFields(), 1);
+	assert.equal(coach.get().experience, 'lt6m');
+	pb.authStore.clear();
 });

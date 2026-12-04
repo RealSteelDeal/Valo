@@ -20,11 +20,14 @@ export async function loadCatalog() {
 			pb.collection('templates').getFullList({ sort: 'sort' })
 		]);
 		const cat = {
-			exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives, muscles, tracking, archived, user }) => ({
+			exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives, muscles, tracking, archived, user, pattern, primary, stress }) => ({
 				id, key, name, kind, hint, help: help || null,
 				alternatives: Array.isArray(alternatives) ? alternatives : [],
 				muscles: Array.isArray(muscles) ? muscles : [],
 				tracking: tracking || '',
+				pattern: pattern || '',
+				primary: primary || '',
+				stress: Array.isArray(stress) ? stress : [],
 				archived: !!archived,
 				user: user || ''
 			})),

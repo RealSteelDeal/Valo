@@ -8,8 +8,8 @@ const { exercises, templates } = loadSeed();
 const gk = templates.find((t) => t.key === 'gk');
 const mi = templates.find((t) => t.key === 'mi');
 
-test('Startdaten: 12 Plan-Übungen + 14 Alternativen + Unterarmstütz und 4 Dehnungen, 2 Vorlagen', () => {
-	assert.equal(exercises.length, 31);
+test('Startdaten: 12 Plan-Übungen + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket, 2 Vorlagen', () => {
+	assert.equal(exercises.length, 38);
 	assert.deepEqual(templates.map((t) => t.key), ['gk', 'mi']);
 });
 
@@ -32,7 +32,8 @@ test('Katalog: jede Übung hat Muskelgruppen, Erfassungsart passend zur Übung',
 	}
 	assert.equal(by.plk.kind, 'kraft');
 	assert.ok(['dh_hb', 'dh_bb', 'dh_wa', 'dh_ge'].every((k) => by[k].kind === 'dehnen'));
-	assert.equal(exercises.filter((e) => e.tracking === 'weight_reps').length, 21);
+	assert.equal(exercises.filter((e) => e.tracking === 'weight_reps').length, 27);
+	assert.equal(by.db.tracking, 'bodyweight');
 });
 
 for (const [phase, sets, cardioSec] of [['a', 2, 1680], ['b', 3, 1200]]) {

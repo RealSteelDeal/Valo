@@ -1,0 +1,162 @@
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { pb } from '../../src/lib/pb.js';
+import { loadSeed } from '../helpers/seed.js';
+import {
+	validCoach, coach, hasCoach, restrictionsDecided, restrictionsOf, hasSavedArea, avoidTags, askTags, exerciseFlags, ageOf, defaultKraftDays,
+	coachSummary, saveCoach, clearCoach, clearRestrictions, setRestrictions, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm,
+	LEGACY_AVOID, LEGACY_SHOULDER, STRESS_TAGS, AREAS
+} from '../../src/lib/coach.js';
+
+const { exercises } = loadSeed();
+const ex = (key) => exercises.find((e) => e.key === key);
+let server;
+
+beforeEach(() => {
+	localStorage.clear();
+	pb.authStore.save('token', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	server = {};
+	pb.collection = () => ({
+		getOne: async () => structuredClone(server),
+		update: async (_id, d) => { Object.assign(server, structuredClone(d)); return server; }
+	});
+});
+
+test('validCoach: Müll, Enums, Bereiche, unbekannte Schlüssel bleiben', () => {
+	for (const bad of [null, 'x', 3, []]) assert.deepEqual(validCoach(bad), {});
+	const v = validCoach({
+		v: 1, experience: 'profi', activity: 'etwas', work: 'sitzend', sit_hours: 17, days: { kraft: 7, ausdauer: 2 }, minutes: 50,
+		equipment: 'studio', missing: ['bp', 'bp', 3, 'x'.repeat(61)], goals: [{ key: 'gesundheit', weight: 3 }, { key: 'gesundheit', weight: 1 }, { key: 'fliegen', weight: 2 }, { key: 'kraft', weight: 4 }],
+		focus: ['ruecken', 'ganzkoerper', 'brust', 'arme', 'beine'], medical_clearance: 'vielleicht', prefs: { split: 'egal', supersets: 'ja', likes: ['bp'], extra: 1 },
+		plan_applied: '2026-12-01', cleared: 'ja', zukunft: { a: 1 }
+	});
+	assert.deepEqual(v, {
+		v: 1, activity: 'etwas', work: 'sitzend', days: { ausdauer: 2 }, equipment: 'studio', missing: ['bp'],
+		goals: [{ key: 'gesundheit', weight: 3 }], focus: ['ruecken', 'brust', 'arme'], prefs: { split: 'egal', likes: ['bp'], extra: 1 },
+		plan_applied: '2026-12-01', zukunft: { a: 1 }
+	});
+	assert.equal('v' in validCoach({ experience: 'lt6m' }), false, 'ohne v bleibt ohne v');
+	assert.equal(validCoach({ missing: Array.from({ length: 120 }, (_, i) => `k${i}`) }).missing.length, 100);
+});
+
+test('validCoach: Einschränkungen – bekannte Tags, Meiden gewinnt, höchstens 10, Notiz 200', () => {
+	const r = validCoach({ restrictions: [
+		{ area: 'schulter', side: 'x', kind: 'op', avoid: ['dips', 'overhead', 'quatsch'], ask: ['overhead', 'abd_er'], note: `  ${'n'.repeat(250)}  ` },
+		{ area: 'mond', avoid: [], ask: [] },
+		'kaputt'
+	] }).restrictions;
+	assert.equal(r.length, 1);
+	assert.deepEqual(r[0].avoid, ['dips', 'overhead']);
+	assert.deepEqual(r[0].ask, ['abd_er']);
+	assert.equal(r[0].side, '');
+	assert.equal(r[0].note.length, 200);
+	assert.equal(validCoach({ restrictions: Array.from({ length: 12 }, () => ({ area: 'knie', avoid: [], ask: [] })) }).restrictions.length, 10);
+	assert.equal('restrictions' in validCoach({ restrictions: 'nein' }), false);
+	assert.deepEqual(validCoach({ restrictions: [] }).restrictions, []);
+	assert.ok(AREAS.every((a) => [...a.avoid, ...a.ask].every((t) => STRESS_TAGS.some((s) => s.key === t))));
+});
+
+test('Einschränkungen: ohne Entscheidung nur die bisherige Meiden-Regel, Speichern anderer Felder entscheidet nichts', () => {
+	assert.deepEqual(restrictionsOf({}), [LEGACY_AVOID]);
+	assert.deepEqual(LEGACY_AVOID.ask, []);
+	assert.deepEqual(restrictionsOf({ v: 1, experience: 'lt6m' }), [LEGACY_AVOID]);
+	assert.deepEqual(restrictionsOf({ v: 1, restrictions: [] }), []);
+	assert.deepEqual(restrictionsOf({ v: 1, restrictions: [LEGACY_SHOULDER] }), [LEGACY_SHOULDER]);
+	assert.equal(restrictionsDecided({}), false);
+	assert.equal(hasSavedArea('schulter', {}), false, 'der Rückfall ist keine gespeicherte Einschränkung');
+	assert.equal(hasSavedArea('schulter', { restrictions: [LEGACY_SHOULDER] }), true);
+	assert.deepEqual([...avoidTags({})].sort(), [...LEGACY_SHOULDER.avoid].sort());
+	assert.deepEqual([...askTags({})], []);
+	assert.deepEqual([...askTags({ restrictions: [LEGACY_SHOULDER, { area: 'knie', avoid: ['overhead'], ask: ['impact'] }] })].sort(), ['abd_er', 'impact']);
+});
+
+test('exerciseFlags: Latzug ohne Entscheidung ohne Hinweis, mit Schulter-Einschränkung „mit dem Behandlungsteam klären“', () => {
+	assert.deepEqual(exerciseFlags(ex('lz'), {}), { avoid: [], ask: [] });
+	assert.deepEqual(exerciseFlags(ex('lz'), { restrictions: [LEGACY_SHOULDER] }), { avoid: [], ask: [{ tag: 'overhead', area: 'schulter' }] });
+	assert.deepEqual(exerciseFlags({ name: 'Dips am Barren', kind: 'kraft' }, {}), { avoid: [{ tag: 'dips', area: 'schulter' }], ask: [] });
+	assert.deepEqual(exerciseFlags({ name: 'Dips am Barren', kind: 'kraft' }, { restrictions: [] }), { avoid: [], ask: [] });
+	assert.deepEqual(exerciseFlags(ex('hy'), { restrictions: [{ area: 'ruecken', side: '', kind: 'chronisch', avoid: [], ask: ['loaded_flexion'] }] }).ask, [{ tag: 'loaded_flexion', area: 'ruecken' }]);
+});
+
+test('Vorgabe Krafttage, Alter, Kurzfassung', () => {
+	assert.equal(defaultKraftDays({}), 2);
+	assert.equal(defaultKraftDays({ experience: 'none' }), 2);
+	assert.equal(defaultKraftDays({ experience: 'lt6m' }), 2);
+	assert.equal(defaultKraftDays({ experience: '6m_2y' }), 3);
+	assert.equal(defaultKraftDays({ experience: 'gt2y' }), 3);
+	assert.equal(defaultKraftDays({ experience: 'gt2y', days: { kraft: 2 } }), 2);
+	assert.equal(ageOf({ birth_year: 1990 }, new Date(2026, 11, 4)), 36);
+	assert.equal(ageOf({ birth_year: '' }), null);
+	assert.equal(ageOf({}), null);
+	assert.equal(coachSummary({}), 'Noch nicht ausgefüllt');
+	assert.equal(coachSummary({ v: 1, days: { kraft: 2 }, minutes: 60, prefs: { split: 'ganzkoerper' }, restrictions: [LEGACY_SHOULDER] }), '2 Krafttage · 60 min · Ganzkörper · 1 Einschränkung');
+	assert.equal(coachSummary({ v: 1, days: { kraft: 1 }, prefs: { split: 'egal' } }), '1 Krafttag');
+	assert.equal(coachSummary({ v: 1, experience: 'lt6m' }), 'Ausgefüllt');
+	assert.equal(coachSummary({ v: 1, cleared: true, restrictions: [] }), 'Noch nicht ausgefüllt');
+});
+
+test('Formular: Rundlauf, Einschränkungen nur wenn berührt, Prüfung', () => {
+	const c = validCoach({
+		v: 1, experience: '6m_2y', activity: 'etwas', work: 'sitzend', sit_hours: 8, days: { kraft: 2, ausdauer: 1 }, minutes: 60, equipment: 'studio_klein',
+		missing: ['bp'], goals: [{ key: 'gesundheit', weight: 3 }, { key: 'ruecken', weight: 2 }], focus: ['ruecken'], medical_clearance: 'nein',
+		prefs: { split: 'ganzkoerper', supersets: false, likes: ['ru'], dislikes: ['lse'], zukunft: 1 }, plan_applied: '2026-12-01', zukunft: 2,
+		restrictions: [LEGACY_SHOULDER]
+	});
+	const form = toCoachForm(c);
+	assert.deepEqual(fromCoachForm(form, c), c);
+	// ohne gespeicherten Stand und ohne berührte Einschränkungen: kein restrictions-Schlüssel
+	const fresh = fromCoachForm({ ...toCoachForm({}), experience: 'lt6m' });
+	assert.equal('restrictions' in fresh, false);
+	assert.deepEqual(fresh, { experience: 'lt6m', prefs: { supersets: true } });
+	assert.deepEqual(fromCoachForm({ ...form, restrictions: [], restrictionsTouched: true }, c).restrictions, []);
+	// Stunden Sitzen nur bei sitzender Arbeit, leere Felder fallen weg
+	const g = fromCoachForm({ ...form, work: 'stehend', minutes: '', focus: [] }, c);
+	assert.equal('sit_hours' in g, false);
+	assert.equal('minutes' in g, false);
+	assert.equal('focus' in g, false);
+	assert.deepEqual(validateCoachForm(form), {});
+	assert.deepEqual(validateCoachForm({ ...form, kraft: 7, ausdauer: -1, sit_hours: 20, minutes: 50, focus: ['a', 'b', 'c', 'd'] }), {
+		kraft: '1 bis 6 Tage', ausdauer: '0 bis 6 Tage', sit_hours: '0 bis 16 Stunden', minutes: 'Dauer wählen', focus: 'Höchstens 3'
+	});
+});
+
+test('Speichern: lokal sofort, v 1, gespeicherte Einschränkungen bleiben unberührt', async () => {
+	assert.equal(hasCoach(), false);
+	assert.equal(showLegacyCard(), true);
+	saveCoach({ ...toCoachForm({}), experience: 'lt6m', kraft: 2 });
+	await coach.sync();
+	assert.equal(server.coach.v, 1);
+	assert.equal(server.coach.experience, 'lt6m');
+	assert.equal('restrictions' in server.coach, false);
+	assert.equal(showLegacyCard(), true, 'Speichern anderer Felder entscheidet nicht über Einschränkungen');
+	setRestrictions([LEGACY_SHOULDER]);
+	await coach.sync();
+	assert.deepEqual(server.coach.restrictions, [LEGACY_SHOULDER]);
+	saveCoach({ ...toCoachForm(coach.get()), minutes: 45 });
+	assert.deepEqual(coach.get().restrictions, [LEGACY_SHOULDER]);
+	assert.equal(coach.get().experience, 'lt6m');
+	assert.equal(showLegacyCard(), false);
+});
+
+test('Löschen: ganzes Profil hinterlässt einen Grabstein, die Regel kommt nicht zurück; nur Einschränkungen löschen', async () => {
+	saveCoach({ ...toCoachForm({}), experience: 'gt2y', minutes: 60 });
+	setRestrictions([LEGACY_SHOULDER]);
+	clearRestrictions();
+	assert.deepEqual(coach.get().restrictions, []);
+	assert.equal(coach.get().experience, 'gt2y');
+	clearCoach();
+	const c = coach.get();
+	assert.deepEqual(Object.keys(c).sort(), ['cleared', 'restrictions', 'updated', 'v']);
+	assert.deepEqual([c.v, c.cleared, c.restrictions], [1, true, []]);
+	assert.deepEqual(restrictionsOf(), []);
+	assert.equal(showLegacyCard(), false);
+	assert.equal(hasCoach(), false);
+	await coach.sync();
+	assert.deepEqual({ ...server.coach, updated: undefined }, { v: 1, cleared: true, restrictions: [], updated: undefined });
+	// Erneut ausfüllen: Grabstein weg, Entscheidung „keine Einschränkungen“ bleibt
+	saveCoach({ ...toCoachForm(coach.get()), experience: 'lt6m' });
+	assert.equal(hasCoach(), true);
+	assert.deepEqual(coach.get().restrictions, []);
+});

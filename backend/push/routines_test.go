@@ -27,11 +27,11 @@ func TestMigrationSchema(t *testing.T) {
 		}
 	}
 	has("templates", "format", "archived", "legacy")
-	has("exercises", "muscles", "tracking", "archived")
+	has("exercises", "muscles", "tracking", "archived", "pattern", "primary", "stress")
 	has("set_logs", "seconds", "type", "failure")
 	has("cardio_logs", "role")
 	has("sessions", "title")
-	has("users", "goal_log", "phase_log", "plates")
+	has("users", "goal_log", "phase_log", "plates", "coach", "tips")
 
 	values := func(col, field string) []string {
 		c, _ := testApp.FindCollectionByNameOrId(col)
@@ -52,10 +52,16 @@ func TestMigrationSchema(t *testing.T) {
 	if v := values("exercises", "tracking"); !reflect.DeepEqual(v, []string{"weight_reps", "assisted", "bodyweight", "time"}) {
 		t.Fatalf("exercises.tracking: %v", v)
 	}
+	if v := values("exercises", "pattern"); !reflect.DeepEqual(v, []string{"knie", "huefte", "druck_h", "druck_v", "zug_h", "zug_v", "rumpf", "arm", "schulterpflege", "bein_iso", "cardio", "dehnen"}) {
+		t.Fatalf("exercises.pattern: %v", v)
+	}
+	if v := values("exercises", "primary"); len(v) != 15 || !slices.Contains(v, "ganzkoerper") {
+		t.Fatalf("exercises.primary: %v", v)
+	}
 
 	global, err := testApp.FindRecordsByFilter("exercises", "user = ''", "", 0, 0)
-	if err != nil || len(global) != 31 {
-		t.Fatalf("31 globale Übungen erwartet: %d %v", len(global), err)
+	if err != nil || len(global) != 38 {
+		t.Fatalf("38 globale Übungen erwartet: %d %v", len(global), err)
 	}
 	by := map[string]*core.Record{}
 	for _, e := range global {
@@ -67,6 +73,21 @@ func TestMigrationSchema(t *testing.T) {
 	var muscles []string
 	if json.Unmarshal([]byte(by["fp"].GetString("muscles")), &muscles) != nil || !reflect.DeepEqual(muscles, []string{"ruecken_oben", "rotatoren", "schultern"}) {
 		t.Fatalf("fp.muscles: %v", muscles)
+	}
+	if by["lz"].GetString("pattern") != "zug_v" || by["hy"].GetString("primary") != "gesaess" {
+		t.Fatalf("Traits: lz.pattern %q, hy.primary %q", by["lz"].GetString("pattern"), by["hy"].GetString("primary"))
+	}
+	var stress []string
+	if json.Unmarshal([]byte(by["fp"].GetString("stress")), &stress) != nil || !reflect.DeepEqual(stress, []string{"abd_er"}) {
+		t.Fatalf("fp.stress: %v", stress)
+	}
+	if by["bbm"] == nil || by["bbm"].GetString("pattern") != "bein_iso" || by["bbm"].GetString("primary") != "beinbeuger" {
+		t.Fatal("bbm fehlt oder ohne Muster")
+	}
+	for _, e := range global {
+		if e.GetString("pattern") == "" || e.GetString("primary") == "" {
+			t.Fatalf("%s ohne pattern/primary", e.GetString("key"))
+		}
 	}
 	tpls, _ := testApp.FindRecordsByFilter("templates", "user = ''", "sort", 0, 0)
 	if len(tpls) != 2 || tpls[0].GetInt("format") != 0 || tpls[1].GetInt("format") != 0 {
@@ -167,6 +188,39 @@ func TestRoutineRules(t *testing.T) {
 	}
 	if r, err := testApp.FindRecordById("sessions", withTpl.Id); err != nil || r.GetString("template") != "" || r.GetString("title") != "Weg" {
 		t.Fatalf("Einheit nach dem Löschen der Vorlage: %v %v", r, err)
+	}
+}
+
+// Gesundheitsdaten (users.coach) erst, wenn feststeht: Konten liest und ändert nur ihr Besitzer.
+func TestUsersPrivate(t *testing.T) {
+	setup(t, time.Now())
+	a := newUser(t, nil)
+	b := newUser(t, nil)
+	c, _ := testApp.FindCollectionByNameOrId("users")
+	can := func(auth *core.Record, rule *string, body map[string]any) bool {
+		t.Helper()
+		ok, err := testApp.CanAccessRecord(a, &core.RequestInfo{Auth: auth, Body: body}, rule)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	for name, rule := range map[string]*string{"list": c.ListRule, "view": c.ViewRule, "update": c.UpdateRule} {
+		if rule == nil {
+			t.Fatalf("%s: Regel fehlt (nur Superuser), erwartet Besitzer-Regel", name)
+		}
+		if !can(a, rule, nil) {
+			t.Fatalf("%s: Besitzer muss dürfen", name)
+		}
+		if can(b, rule, nil) {
+			t.Fatalf("%s: anderes Konto darf nicht", name)
+		}
+		if can(nil, rule, nil) {
+			t.Fatalf("%s: ohne Anmeldung darf niemand", name)
+		}
+	}
+	if can(b, c.UpdateRule, map[string]any{"coach": map[string]any{"v": 1, "restrictions": []any{}}}) {
+		t.Fatal("anderes Konto darf coach nicht ändern")
 	}
 }
 

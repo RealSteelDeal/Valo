@@ -34,15 +34,19 @@ test('primaryOf: primary nur aus muscles, sonst der erste Muskel; Ganzkörper z�
 	assert.equal(primaryOf({ muscles: ['ganzkoerper'] }), '');
 	assert.equal(primaryOf({ muscles: [] }), '');
 	assert.equal(primaryOf(null), '');
-	assert.deepEqual(musclesOf(ex('hy')), { primary: 'ruecken_unten', secondary: ['gesaess', 'beinbeuger'] });
+	assert.deepEqual(musclesOf(ex('hy')), { primary: 'gesaess', secondary: ['ruecken_unten', 'beinbeuger'] });
+	// Rückfall ohne Feld primary (Katalog-Cache eines älteren Stands)
+	assert.deepEqual(musclesOf({ ...ex('hy'), primary: '' }), { primary: 'ruecken_unten', secondary: ['gesaess', 'beinbeuger'] });
 	assert.equal(COUNTED.length, 14);
 	assert.equal(GROUPS.length, 6);
 });
 
 test('creditByMuscle und creditByGroup: Haupt 1, Neben 0,5, je Gruppe höchstens einmal', () => {
 	assert.deepEqual(creditByMuscle(ex('br'), 3), { brust: 3, trizeps: 1.5, schultern: 1.5 });
-	// Hyperextension mit Rückfall muscles[0] = unterer Rücken (in Rücken und Rumpf)
-	assert.deepEqual(creditByGroup(ex('hy'), 2), { ruecken: 2, beine: 1, rumpf: 2 });
+	// Hyperextension: Hauptmuskel Gesäß; der untere Rücken zählt halb in Rücken und Rumpf
+	assert.deepEqual(creditByGroup(ex('hy'), 2), { ruecken: 1, beine: 2, rumpf: 1 });
+	// mit Rückfall muscles[0] = unterer Rücken; Beine nur einmal trotz zwei Nebenmuskeln
+	assert.deepEqual(creditByGroup({ ...ex('hy'), primary: '' }, 2), { ruecken: 2, beine: 1, rumpf: 2 });
 	assert.deepEqual(creditByGroup(ex('br'), 0), {});
 });
 
@@ -51,16 +55,16 @@ test('routineVolume: migrierte Standardroutine Phase b', () => {
 	assert.equal(v.total, 21);
 	assert.equal(v.items.length, 7);
 	assert.equal(v.groups.brust, 3);
-	assert.equal(v.groups.ruecken, 9); // lz 3 + ru 3 + hy 3 (Hauptmuskel unterer Rücken)
-	assert.equal(v.groups.rumpf, 3);
-	assert.equal(v.groups.beine, 4.5);
-	assert.deepEqual(v.items.find((i) => i.key === 'lz'), { key: 'lz', sets: 3, primary: 'ruecken_lat', pattern: '' });
+	assert.equal(v.groups.ruecken, 7.5); // lz 3 + ru 3 + hy 0,5 × 3
+	assert.equal(v.groups.rumpf, 1.5);
+	assert.equal(v.groups.beine, 6); // bp 3 + hy 3, Beinbeuger derselben Gruppe nicht noch einmal
+	assert.deepEqual(v.items.find((i) => i.key === 'lz'), { key: 'lz', sets: 3, primary: 'ruecken_lat', pattern: 'zug_v' });
 	// Format 1 (Standardvorlage) ergibt dasselbe
 	assert.deepEqual(routineVolume(seed.templates.find((t) => t.key === 'gk'), exercises, opts).groups, v.groups);
 	// Unbekannte Übung zählt nur in total
 	assert.deepEqual(routineVolume(routine('x', [['gibtsnicht', 2], ['bi', 3]]), exercises, opts), {
 		muscles: { bizeps: 3 }, groups: { arme: 3 }, total: 5,
-		items: [{ key: 'gibtsnicht', sets: 2, primary: '', pattern: '' }, { key: 'bi', sets: 3, primary: 'bizeps', pattern: '' }]
+		items: [{ key: 'gibtsnicht', sets: 2, primary: '', pattern: '' }, { key: 'bi', sets: 3, primary: 'bizeps', pattern: 'arm' }]
 	});
 });
 
@@ -74,14 +78,15 @@ test('planVolume: Standardplan, Rumpf-Tag nur mit Rumpf-Übung', () => {
 	const v = planVolume(PLAN, own, exercises, opts);
 	assert.equal(v.kraftDays, 2);
 	assert.deepEqual(v.groups.brust, { sets: 6, days: 2 });
-	assert.equal(v.groups.rumpf.sets, 6);
-	// Rückfall muscles[0]: Hauptmuskel der Hyperextension ist bis zum Feld primary der untere Rücken
-	assert.equal(v.groups.rumpf.days, 2);
+	assert.equal(v.groups.rumpf.sets, 3); // Gutschrift über die Hyperextension …
+	assert.equal(v.groups.rumpf.days, 0); // … macht keinen Rumpf-Tag
 	assert.equal(v.days.length, 2);
 	assert.deepEqual(planVolume(PLAN, own, exercises, { ...opts, includeBonus: true }).groups, v.groups); // Ausdauer ohne Übungsblock
 	const list = [routine('k', [['br', 3], ['ru', 3]]), routine('rp', [['plk', 3], ['bp', 3]])];
 	const plan2 = [{ day: 1, time: '16:00', kind: 'kraft', routine: 'k', optional: false }, { day: 5, time: '16:00', kind: 'kraft', routine: 'rp', optional: false }];
 	assert.deepEqual(planVolume(plan2, list, exercises, opts).groups.rumpf, { sets: 3, days: 1 });
+	// Rückenstrecker (Muster Rumpf, Hauptmuskel unterer Rücken) macht einen Rumpf-Tag
+	assert.equal(planVolume([plan2[0]], [routine('k', [['rsm', 2]])], exercises, opts).groups.rumpf.days, 1);
 });
 
 test('planVolume: Ausdauer-Routine mit Übungsblock zählt, Bonus nur mit includeBonus', () => {

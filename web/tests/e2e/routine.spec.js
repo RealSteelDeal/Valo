@@ -269,10 +269,13 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await form.getByRole('button', { name: 'Bauch' }).click();
 	await form.getByRole('radio', { name: /^Zeit/ }).click();
 	await form.getByRole('button', { name: 'Übung anlegen' }).click();
+	await expect(form.getByText('Muster wählen')).toBeVisible(); // Kraft braucht ein Muster
+	await form.getByRole('radio', { name: 'Rumpf', exact: true }).click();
+	await form.getByRole('button', { name: 'Übung anlegen' }).click();
 	await expect(picker.getByRole('button', { name: '1 Übung hinzufügen' })).toBeVisible();
 	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
 	await expect(row(page, 'Plank 2')).toContainText('s halten');
-	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Plank 2', kind: 'kraft', tracking: 'time', muscles: ['bauch'], user: 'u1' })]);
+	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Plank 2', kind: 'kraft', tracking: 'time', muscles: ['bauch'], primary: 'bauch', pattern: 'rumpf', stress: [], user: 'u1' })]);
 	await settled(page);
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
@@ -403,7 +406,7 @@ test('Tab-Leiste auf /plan und /plan/uebungen (Tab der Herkunft hervorgehoben), 
 
 	await tab('Einstellungen').click();
 	await expect(tab('Einstellungen')).toHaveAttribute('aria-current', 'page');
-	await page.locator('a.planlink').click();
+	await page.locator('a.planlink[href="/plan"]').click();
 	await expect(page).toHaveURL(/\/plan$/);
 	await expect(tab('Einstellungen')).toHaveAttribute('aria-current', 'true');
 	await page.getByRole('link', { name: 'Übungen verwalten' }).click();
