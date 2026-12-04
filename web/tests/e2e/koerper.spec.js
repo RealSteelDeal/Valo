@@ -17,7 +17,8 @@ test('Startseite: Gewicht heute eintragen, danach steht es als Zeile da; alter G
 	await page.getByLabel('Gewicht heute in kg').fill('88,6');
 	await page.getByRole('button', { name: 'Eintragen' }).click();
 	const row = page.locator('a.bodyrow');
-	await expect(row).toContainText('Heute 88,6 kg');
+	await expect(row).toContainText('Ø 7 Tage 88,6 kg');
+	await expect(row).not.toContainText('Trend');
 	await expect(page.getByLabel('Gewicht heute in kg')).toHaveCount(0);
 	await expect.poll(() => db.user.body_log).toEqual([{ date: '2026-10-01', kg: 91 }, { date: today(), kg: 88.6 }]);
 	await expect.poll(() => db.user.profile.weight_kg).toBe(88.6);
@@ -29,7 +30,7 @@ test('Startseite: Gewicht heute eintragen, danach steht es als Zeile da; alter G
 	await expect(page.getByRole('link', { name: 'Körper', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
-test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Trend, Bearbeiten und Löschen', async ({ page }) => {
+test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 Tage, Bearbeiten und Löschen', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88 };
 	// 21 Tage gleichmäßig −0,1 kg/Tag bis gestern (88,0 kg)
@@ -71,6 +72,9 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Trend,
 	await expect(chart).toBeVisible();
 	await expect(chart.locator('line.goal')).toHaveCount(1);
 	await expect(chart.locator('path.line.raw')).toHaveCount(1);
+	await expect(tile(page, 'Gewicht')).toContainText(/Ø 7 Tage 88,\d kg/);
+	await expect(page.getByText(/^Linie = Ø 7 Tage, Punkte = Einträge\./)).toBeVisible();
+	await expect(page.locator('main')).not.toContainText('Trend');
 	await page.getByLabel('Wert').selectOption('waist');
 	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf (Taille).')).toBeVisible();
 

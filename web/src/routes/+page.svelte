@@ -60,7 +60,7 @@
 	let today = $state(new Date()); // neu beim Zurückkehren in die App (über Mitternacht offen)
 	const todayKey = $derived(dayKey(today));
 	const todayKg = $derived(kgSeries.at(-1)?.date === todayKey ? kgSeries.at(-1).value : null);
-	const kgTrend = $derived(kgSeries.length > 1 ? movingAverage(kgSeries).at(-1).value : null);
+	const kgAvg = $derived(kgSeries.length > 1 ? movingAverage(kgSeries).at(-1).value : null);
 	const kgText = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 	function quickSave() {
 		const kg = measureValue('kg', quickKg);
@@ -255,7 +255,7 @@
 			{#if todayKg != null}
 				<a class="card bodyrow" href="/koerper">
 					<Scale class="ico" aria-hidden="true" />
-					<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgTrend != null}<span class="mute"> · Trend {kgText(kgTrend)} kg</span>{/if}</span>
+					<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute"> · Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
 					<Check class="okc" aria-label="eingetragen" />
 					<ChevronRight class="chev" aria-hidden="true" />
 				</a>

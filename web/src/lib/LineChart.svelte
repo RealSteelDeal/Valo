@@ -3,10 +3,10 @@
 
 	/**
 	 * points: [{ date: Date, value: number, pending?: boolean }]
-	 * trend: optional gleiche Länge/Daten wie points (z. B. 7-Tage-Mittel) – dann ist die Trendlinie die
+	 * trend: optional gleiche Länge/Daten wie points (z. B. 7-Tage-Mittel) – dann ist diese Linie die
 	 * Hauptlinie, die Einzelwerte bleiben als Punkte. goal: optionale Ziellinie (gestrichelt).
 	 */
-	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Trend' } = $props();
+	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel' } = $props();
 
 	let w = $state(340);
 	let active = $state(null);
