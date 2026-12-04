@@ -421,6 +421,7 @@ Die Werte gelten mit den Vorgabefarben der übrigen Rollen (wie in den Token-Tab
 | `--title-stretch` | `112.5%` | `100%` | `100%` |
 | `--page-title-size` | `clamp(28px, 8cqi, 36px)` | `clamp(34px, 9vw, 44px)` | `clamp(30px, 8vw, 36px)` |
 | `--page-title-sub-size` | `27px` | `32px` | `27px` |
+| `--page-title-sub-stretch` | `100%` | `100%` | `100%` |
 | `--section-title-size` | `21px` | `25px` | `21px` |
 | `--card-title-size` | `18px` | `18px` | `17px` |
 | `--card-title-font` | `var(--font-heading)` | `var(--font-sans)` | `var(--font-sans)` |
@@ -598,7 +599,7 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 | Rolle | Studio | Puls | Klar | Zeilenhöhe | Verwendung |
 |---|---|---|---|---|---|
 | Seitentitel (`h1`) | Archivo 800 125 % VERSAL 28–36 px (`clamp(28px, 8cqi, 36px)`) | Inter 750 34–44 px | Inter 650 30–36 px | 1,0 / 1,08 / 1,15 | je Seite einmal |
-| Seitentitel Unterseite | Archivo 800 100 % VERSAL 27 px | Inter 750 32 px | Inter 650 27 px | 1,05 | neben dem Zurück-Knopf; Regel: ≥ 1,25 × Abschnittstitel |
+| Seitentitel Unterseite | Archivo 800 100 % VERSAL 27 px (fest, auch bei 360 px; `--page-title-sub-stretch` 100 %) | Inter 750 32 px | Inter 650 27 px | 1,05 | neben dem Zurück-Knopf; Regel: ≥ 1,25 × Abschnittstitel |
 | Abschnittstitel (`h2`) | Archivo 800 100 % VERSAL 21 px | Inter 750 25 px | Inter 650 21 px | 1,05 | immer mit Icon (Studio Kachel, Puls/Klar frei) |
 | Sheet-Titel | 23 px | 27 px | 23 px | 1,1 | Abschnittstitel + 2 px |
 | Kartentitel (`h3`) | Archivo 800 112,5 % VERSAL 18 px | Inter 700 18 px | Inter 650 17 px | 1,15 | |
@@ -607,7 +608,7 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 | Klein/Meta | Inter 400 14 px, `--muted-foreground` | gleich | gleich | 1,4 | |
 | Überzeile (Eyebrow) | Inter 700 12 px VERSAL +0,08 em | gleich | gleich | 1,2 | Datum, „Heute · 16:00“ |
 | Knopf | Inter 700 15 px VERSAL +0,04 em | Inter 650 16 px | Inter 600 16 px | 1 | |
-| Tab-Beschriftung | Inter 700 11 px | Inter 650 11 px | Inter 600 11 px | 1,1 | fließend `clamp(8px, 2,85cqi, 11px)` an der Tab-Leiste: 11 px ab 386 px, bei 360 px 10,3 px |
+| Tab-Beschriftung | Inter 700 11 px | Inter 650 11 px | Inter 600 11 px | 1,1 | fließend `clamp(10.3px, 2.92cqi, 11px)` an der Tab-Leiste (cqi = Leiste ohne Seitenabstand): 11 px ab 386 px, darunter 10,3 px |
 | Zahl XL (Timer, Uhr) | Archivo 800 100 % 60 px −0,01 em | Inter 800 76 px −0,045 em | Inter 600 60 px −0,02 em | 1 | tabellarisch |
 | Zahl L (Pause, Kachel groß) | 38 px | 48 px | 36 px | 1 | |
 | Zahl M (KPI) | 28 px | 38 px | 26 px | 1 | Einheit 14 px daneben |

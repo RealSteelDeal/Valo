@@ -85,12 +85,14 @@ test('Segment, Chip, ChoiceCard und SettingRow behalten die Semantik, auf die si
 	assert.match(tokens, /--touch: 44px;/);
 });
 
-test('Meldungen: Fehler als alert, Status und OK als status, Warnfläche nur im Übungsformular', () => {
+test('Meldungen: Fehler als alert, Status und OK als status, Warnbox nur für Schulter-Hinweis und weggelassene Vorbereitung', () => {
 	const msg = read('src/lib/Message.svelte');
 	assert.match(msg, /kind === 'error' \? 'alert'/);
 	assert.match(msg, /kind === 'status' \|\| kind === 'ok' \? 'status'/);
 	const warn = files('src', '.svelte').filter((f) => /<Message[^>]*kind="warning"/.test(read(`src/${f}`)));
-	assert.deepEqual(warn, ['lib/ExerciseForm.svelte']);
+	assert.deepEqual(warn.sort(), ['lib/BudgetSheet.svelte', 'lib/ExerciseForm.svelte']); // Konzept 11.4
+	// Warnungen in der Warnrolle, nicht in der Fehlerfarbe
+	assert.doesNotMatch(read('src/lib/BudgetSheet.svelte'), /destructive/);
 });
 
 test('Knopf-Varianten: eine Definition je Variante, shadcn-Knöpfe tragen ihre Variante (Großschrift nur bei Aktionen)', () => {
@@ -98,4 +100,34 @@ test('Knopf-Varianten: eine Definition je Variante, shadcn-Knöpfe tragen ihre V
 	assert.match(app, /\[data-slot='button'\]:not\(\[data-variant='ghost'\], \[data-variant='link'\], \[data-variant='secondary'\]\)/);
 	assert.match(read('src/lib/components/ui/button/button.svelte'), /data-slot="button" data-variant=\{variant\}/);
 	assert.ok(existsSync(new URL('../../src/lib/Wordmark.svelte', import.meta.url)));
+});
+
+// Nachprüfung nach dem Release von R2
+test('shadcn-Karte: Rand wie .card statt des ring-Schattens, den --card-shadow sonst ersetzt', () => {
+	const rule = /\[data-slot='card'\] \{([^}]*)\}/.exec(app)[1];
+	assert.match(rule, /border: var\(--card-border-width\) solid var\(--line\)/);
+	assert.match(rule, /box-shadow: var\(--card-shadow\)/);
+	assert.match(tokens, /--card-border-width: 1px;/);
+	// Die Hervorhebungskarte steht danach und setzt ihren eigenen Rand
+	assert.ok(app.indexOf('.tl-hero {') > app.indexOf("[data-slot='card'] {"));
+});
+
+test('Schriftgrößen: Unterseiten-Titel ≥ 1,25 × Abschnittstitel, Tab-Beschriftung ≥ 10,3 px, keine automatische Silbentrennung im Segment', () => {
+	const val = (k) => new RegExp(`${k}: ([^;]+);`).exec(tokens)[1];
+	const sub = parseFloat(val('--page-title-sub-size'));
+	assert.match(val('--page-title-sub-size'), /^[\d.]+px$/, 'feste Größe, gilt auch bei 360 px');
+	assert.ok(sub >= 1.25 * parseFloat(val('--section-title-size')), `${sub}`);
+	assert.match(app, /\.tl-page-head--sub \.tl-page-title \{ font-size: var\(--page-title-sub-size\); font-stretch: var\(--page-title-sub-stretch\); \}/);
+	const tab = /font-size: clamp\(([\d.]+)px, [\d.]+cqi, 11px\)/.exec(read('src/lib/TabBar.svelte'));
+	assert.ok(tab && parseFloat(tab[1]) >= 10.3);
+	const seg = /\.tl-seg > button \{([^}]*)\}/.exec(app)[1];
+	assert.doesNotMatch(seg, /hyphens: auto|overflow-wrap: anywhere/);
+});
+
+test('KindIcon folgt --radius (Studio eckig), Routineneditor hat genau einen Seitentitel', () => {
+	assert.match(read('src/lib/KindIcon.svelte'), /border-radius: calc\(var\(--radius\) \* 0\.9\)/);
+	const ed = read('src/routes/plan/routine/+page.svelte');
+	assert.equal(ed.match(/<h1/g).length, 1);
+	assert.match(ed, /<h1 class="sr-only">\{form\.name \|\| 'Routine'\}<\/h1>/);
+	assert.match(ed, /\.ename \{[^}]*var\(--font-heading\)/);
 });

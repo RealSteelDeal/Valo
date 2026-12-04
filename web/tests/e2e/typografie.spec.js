@@ -1,0 +1,153 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+
+// Nachprüfung R2: Umbrüche, Größenverhältnisse und Überläufe der Überschriften und Bausteine bei 360 und 390 px,
+// Rand der shadcn-Karte, Tastaturbedienung des Segments.
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12 });
+
+const TEXT = '.tl-page-title, .tl-section-title, .tl-card-title, .tl-seg > button, .kpi .k';
+
+/** Wörter, die ohne Trennstelle (weiches Trennzeichen, Nullbreite, Bindestrich, Schrägstrich) über zwei Zeilen laufen. */
+const brokenWords = (page, sel = TEXT) => page.evaluate((sel) => {
+	const out = [];
+	for (const el of document.querySelectorAll(sel)) {
+		if (!el.offsetParent) continue;
+		const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+		for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+			for (const m of n.data.matchAll(/\S+/g)) {
+				if (/[­​/-]/.test(m[0])) continue;
+				const r = document.createRange();
+				r.setStart(n, m.index);
+				r.setEnd(n, m.index + m[0].length);
+				if (new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size > 1) out.push(m[0]);
+			}
+		}
+	}
+	return out;
+}, sel);
+/** Elemente, deren Inhalt breiter ist als sie selbst (Text ragt in den Nachbarn). */
+const overflowing = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)]
+	.filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 0.5)
+	.map((el) => `${el.textContent.trim()} ${el.scrollWidth}/${el.clientWidth}`), sel);
+const px = (loc, prop = 'fontSize') => loc.evaluate((el, prop) => parseFloat(getComputedStyle(el)[prop]), prop);
+const settle = (page) => page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
+
+for (const width of [360, 390]) {
+	test(`Überschriften und Bausteine bei ${width} px: kein Wort ohne Trennstelle umbrochen, nichts ragt über, Seitentitel ≥ 1,25 × Abschnitt`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page, { preset: presetRoutines() });
+		await login(page);
+		const sub = ['/einstellungen/training', '/plan', '/plan/uebungen', '/plan/aktualisieren', '/einheiten/bearbeiten?neu'];
+		for (const url of ['/', '/einheiten', '/koerper', '/auswertung', '/einstellungen', ...sub]) {
+			await page.goto(url);
+			await expect(page.locator('h1').first()).toBeVisible();
+			await settle(page);
+			expect(await brokenWords(page), url).toEqual([]);
+			expect(await overflowing(page, '.kpi .k, .tl-seg > button, nav.tabbar a'), url).toEqual([]);
+			if (sub.includes(url)) expect(await px(page.locator('.tl-page-title')), url).toBeGreaterThanOrEqual(1.25 * 21);
+			// Tab-Beschriftung ab 360 px mindestens 10,3 px (Konzept 7)
+			if (await page.locator('nav.tabbar').count()) expect(await px(page.locator('nav.tabbar a').first()), url).toBeGreaterThanOrEqual(10.3);
+		}
+		// Abschnittstitel daneben: das Verhältnis gilt gegen die tatsächliche Größe, nicht gegen eine Konstante
+		await page.goto('/plan');
+		await expect(page.locator('.tl-section-title').first()).toBeVisible();
+		expect(await px(page.locator('.tl-page-title'))).toBeGreaterThanOrEqual(1.25 * await px(page.locator('.tl-section-title').first()));
+
+		// Sheet „Einschränkung“ (Segmente Seite/Art/Belastung) und die Cardio-Segmente beim Nachtragen
+		await page.goto('/einstellungen/training');
+		await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Einschränkung' });
+		await expect(sheet.getByRole('radio', { name: 'Links' })).toBeVisible();
+		await settle(page);
+		expect(await brokenWords(page, '[role=dialog] .tl-seg > button')).toEqual([]);
+		expect(await overflowing(page, '[role=dialog] .tl-seg > button')).toEqual([]);
+		await page.keyboard.press('Escape');
+
+		await page.goto('/einheiten/bearbeiten?neu');
+		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+		await page.getByRole('button', { name: 'Weiter' }).click();
+		await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 1' })).toBeVisible();
+		await settle(page);
+		expect(await brokenWords(page)).toEqual([]);
+		expect(await overflowing(page, '.tl-seg > button')).toEqual([]);
+	});
+}
+
+test('Plan aktualisieren: Anzahl der Vorschläge als eigene Zeile unter dem Kartentitel, nie „·“ am Zeilenanfang', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 844 });
+	const p = presetRoutines({ phase: 'b' });
+	p.user.coach = { v: 1, missing: ['lz'] };
+	await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/plan/aktualisieren');
+	const head = page.getByRole('region', { name: 'Ganzkörper · Krafttag', exact: true }).getByRole('heading');
+	// Anzahl offen (seit U5 kommt S25 „Lücke im Plan-Check“ dazu); Screenreader hören den Trennpunkt weiter
+	await expect(head).toHaveText(/^Ganzkörper · Krafttag · \d+ Vorschläge?$/);
+	const count = head.locator('small');
+	await expect(count).toBeVisible();
+	// sichtbar nur die Anzahl, der Trennpunkt steht visuell verborgen davor
+	expect(await count.evaluate((el) => [...el.childNodes].filter((n) => !n.classList?.contains('sr-only')).map((n) => n.textContent).join('').trim())).toMatch(/^\d+ Vorschläge?$/);
+	expect(await count.locator('.sr-only').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+	// die Anzahl beginnt links unter dem Titel
+	const [h, c] = [await head.boundingBox(), await count.boundingBox()];
+	expect(Math.abs(c.x - h.x)).toBeLessThan(1);
+});
+
+test('Karten: die shadcn-Karte hat in Studio einen Rand von 1 px, die Heute-Karte ihren 2-px-Akzentrand', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines({ notify: { plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft' }] } }) });
+	await login(page);
+	const week = page.locator('[data-slot=card].week');
+	await expect(week).toBeVisible();
+	expect(await week.evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopWidth, s.borderTopStyle, s.borderBottomWidth]; })).toEqual(['1px', 'solid', '1px']);
+	const hero = page.locator('.today-card');
+	await expect(hero).toBeVisible();
+	expect(await px(hero, 'borderTopWidth')).toBe(2);
+	// „Heute“ steht nur einmal als Wort im Titel der Karte: Uhrzeit als Überzeile, Titel = Routinenname
+	await expect(hero.locator('.tl-eyebrow')).toHaveText('Heute · 16:00');
+	await expect(hero.getByRole('heading', { level: 3 })).toHaveText('Ganzkörper · Krafttag');
+	await expect(hero.getByText('Heute geplant')).toHaveCount(0);
+});
+
+test('Segment: Pfeiltasten wählen und fokussieren das nächste Feld, nur das gewählte ist per Tab erreichbar, Abwählen mit deselect', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen/training');
+	// numerische Schlüssel (0–3) im Ziel-Segment
+	const goal = page.getByRole('radiogroup', { name: 'Gesundheit' });
+	const radios = goal.getByRole('radio');
+	await expect(radios).toHaveCount(4);
+	await expect(radios.nth(0)).toHaveAttribute('aria-checked', 'true');
+	expect(await radios.evaluateAll((els) => els.map((el) => el.tabIndex))).toEqual([0, -1, -1, -1]);
+	await radios.nth(0).focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(radios.nth(1)).toHaveAttribute('aria-checked', 'true');
+	await expect(radios.nth(1)).toBeFocused();
+	expect(await radios.evaluateAll((els) => els.map((el) => el.tabIndex))).toEqual([-1, 0, -1, -1]);
+	await page.keyboard.press('ArrowLeft');
+	await page.keyboard.press('ArrowLeft'); // läuft am Anfang ans Ende
+	await expect(radios.nth(3)).toHaveAttribute('aria-checked', 'true');
+	await expect(radios.nth(3)).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(radios.nth(0)).toBeFocused();
+	await expect(radios.nth(0)).toHaveAttribute('aria-checked', 'true');
+
+	// Tab springt vom gewählten Feld aus der Gruppe heraus, nicht ins Nachbarfeld
+	await radios.nth(1).click();
+	await radios.nth(1).focus();
+	await page.keyboard.press('Tab');
+	expect(await page.evaluate(() => document.activeElement.closest('[role=radiogroup]')?.getAttribute('aria-labelledby'))).not.toBe(await goal.getAttribute('aria-labelledby'));
+
+	// leerer Schlüssel und Abwählen: zweiter Klick auf das gewählte Feld wählt ab (Trainingsprofil)
+	const work = page.getByRole('radiogroup', { name: 'Arbeit' });
+	await work.getByRole('radio', { name: 'Gemischt' }).click();
+	await expect(work.getByRole('radio', { name: 'Gemischt' })).toHaveAttribute('aria-checked', 'true');
+	await work.getByRole('radio', { name: 'Gemischt' }).click();
+	await expect(work.getByRole('radio', { checked: true })).toHaveCount(0);
+	// ohne Auswahl ist das erste Feld per Tab erreichbar, die Pfeiltaste wählt von dort aus
+	expect(await work.getByRole('radio').evaluateAll((els) => els.map((el) => el.tabIndex))).toEqual([0, -1, -1, -1]);
+	await work.getByRole('radio', { name: 'Sitzend' }).focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(work.getByRole('radio', { name: 'Gemischt' })).toHaveAttribute('aria-checked', 'true');
+	await expect(work.getByRole('radio', { name: 'Gemischt' })).toBeFocused();
+});

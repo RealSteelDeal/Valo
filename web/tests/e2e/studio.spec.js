@@ -393,7 +393,8 @@ test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, i
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
 	const preview = sheet.getByRole('status');
 	await expect(preview).toContainText('Weggelassen: Aufwärmen (weglassbar)');
-	await expect(preview.locator('li.warn')).toContainText('Schulter-Vorbereitung fällt weg – nur, weil es sonst nicht reicht.');
+	await expect(preview.locator('.tl-msg--warning')).toContainText('Schulter-Vorbereitung fällt weg – nur, weil es sonst nicht reicht.'); // Warnbox (Konzept 11.4), nicht in der Fehlerfarbe
+	await expect(preview.locator('li', { hasText: 'Schulter-Vorbereitung' })).toHaveCount(0);
 	await sheet.getByRole('button', { name: /starten · ca\. 15 min$/ }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	await goToStep(page, 'Schulter-Vorbereitung');

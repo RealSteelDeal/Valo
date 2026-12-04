@@ -436,6 +436,8 @@
 		<button class="back" aria-label="Zurück zum Plan" onclick={() => goto('/plan')}><ChevronLeft /></button>
 		{#if form}
 			<div class="etitle">
+				<!-- Seitentitel für Screenreader; sichtbar ist der Name als Eingabe im Titel-Stil (Konzept 11, Editor-Kopf) -->
+				<h1 class="sr-only">{form.name || 'Routine'}</h1>
 				<input class="ename" aria-label="Name der Routine" bind:value={form.name} maxlength="60" enterkeyhint="done" autocomplete="off" aria-invalid={!!errs.name} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
 				<small>{metaText}</small>
 			</div>
@@ -615,7 +617,12 @@
 		border-bottom: 1px solid var(--line);
 	}
 	.etitle { flex: 1; min-width: 0; display: grid; }
-	.ename { width: 100%; min-height: 44px; padding: 0 6px; margin-left: -6px; border-color: transparent; background: transparent; font: 600 20px var(--font-sans); }
+	.ename {
+		width: 100%; min-height: 44px; padding: 0 6px; margin-left: -6px; border-color: transparent; background: transparent; color: var(--heading);
+		font: var(--heading-weight) 20px/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
+	}
+	/* Titel-Schrift, aber nicht versal: Die Eingabe zeigt den Namen, wie er gespeichert wird, und typische Namen
+	   („Ganzkörper · Krafttag“) passen bei 360 px noch ganz ins Feld (versal wären sie abgeschnitten) (G). */
 	.ename:focus { border-color: var(--line); background: var(--card); }
 	.etitle small { font-size: 13px; color: var(--mute); padding-left: 0; }
 	.volbtn { width: 100%; min-height: 44px; margin: 8px 0 0; padding: 8px 10px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--info-ink); font-size: 14px; font-weight: 500; line-height: 1.4; }

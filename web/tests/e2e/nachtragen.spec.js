@@ -22,7 +22,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	let offline = false;
 	const db = await mockApi(page, { offline: () => offline, preset: { ...presetRoutines(), ...earlier('2026-11-24T16:00:00.000Z') } });
 	await login(page);
-	await expect(page.locator('.kpi', { hasText: 'Krafttage' }).locator('b')).toHaveText('0/2');
+	await expect(page.locator('.kpi', { hasText: 'Kraft' }).locator('b')).toHaveText('0/2');
 	await openBackfill(page);
 	await expect(page.getByLabel('Routine')).toHaveValue('own_mi'); // Wochenplan: heute Mittwoch · Ausdauer
 	await expect(page.getByText('Zählt als Ausdauertag')).toBeVisible();
@@ -70,7 +70,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	expect(s.started).toBe('2026-12-01T16:00:00.000Z');
 	expect(s.template).toBe('own_gk');
 	await expect.poll(() => db.set_logs.filter((x) => x.session === s.id).length).toBe(14);
-	await expect(page.locator('.kpi', { hasText: 'Krafttage' }).locator('b')).toHaveText('1/2');
+	await expect(page.locator('.kpi', { hasText: 'Kraft' }).locator('b')).toHaveText('1/2');
 	await expect(page.getByRole('listitem', { name: 'Di 1.: Krafttag erledigt' })).toBeVisible();
 });
 
