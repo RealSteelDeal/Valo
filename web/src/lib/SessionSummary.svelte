@@ -4,6 +4,8 @@
 	import { recordText } from './summary.js';
 	import TipCard from './TipCard.svelte';
 	import { pickTips, readTipContext } from './tips.js';
+	import { canFetchHealth, importInfo } from './hrImport.js';
+	import HealthHrButton from './HealthHrButton.svelte';
 
 	let { sum } = $props();
 	let outbox = $state(readOutbox());
@@ -12,6 +14,17 @@
 	const firsts = sum?.records?.filter((r) => r.type === 'first') ?? [];
 	const fmt = (v) => Math.round(v).toLocaleString('de-AT');
 	const date = sum ? new Date(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+
+	// Puls aus Apple Health (Web-App ohne Gurt): Die Kachel bleibt beim Stand des Speicherns, die Zeile darunter
+	// zeigt nach dem Abholen, was angekommen ist – Anzahl und Abstand verraten, ob Polar Flow dicht genug schreibt.
+	const healthOk = !!sum && !sum.hr && canFetchHealth();
+	const hrSession = sum ? { started: sum.started, duration_min: sum.duration_min } : null;
+	let hrNote = $state('');
+	function hrResult(list) {
+		if (!list) { hrNote = 'Abholen hat nicht geklappt – später erneut versuchen.'; return; }
+		const mine = list.find((r) => r.target?.ref === sum.client_id && r.state === 'applied');
+		hrNote = mine ? `Puls aus Apple Health übernommen: Ø ${mine.hr.avg} · max ${mine.hr.max} – ${importInfo(mine.info)}` : 'Noch kein Puls angekommen. Polar Flow übergibt erst nach dem Speichern an Health – später erneut versuchen.';
+	}
 
 	let tip = $state(null); // einmal beim Öffnen gewählt
 	onMount(() => {
@@ -40,6 +53,10 @@
 			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ {fmt(sum.kcal)}<small>&nbsp;kcal</small></b></div>{/if}
 			{#if sum.hr}<div><span class="k">Puls</span><b>{sum.hr.avg}<small>&nbsp;Ø · max {sum.hr.max}</small></b></div>{/if}
 		</section>
+		{#if healthOk}
+			<HealthHrButton session={hrSession} onresult={hrResult} />
+			{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}
+		{/if}
 
 		{#if records.length}
 			<section class="card recs">
@@ -91,5 +108,6 @@
 	.first h2 { font-size: 18px; }
 	.first :global(.ti) { width: 18px; height: 18px; color: var(--mute); }
 	.go { width: 100%; min-height: 52px; font-size: 17px; }
+	.hrnote { margin: 0; font-size: 14px; text-align: left; }
 	.go.primary { margin-top: 8px; }
 </style>

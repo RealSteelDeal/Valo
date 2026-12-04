@@ -23,7 +23,7 @@ function badSetLog(c, body) {
 
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
-	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], ...structuredClone(preset) };
+	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], hrKey: null, ...structuredClone(preset) };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
 	await page.route(/\/api\//, async (route) => {
 		if (offline()) return route.abort('internetdisconnected');
@@ -36,6 +36,16 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			db.push.push({ path: p, body: JSON.parse(req.postData() || '{}') });
 			if (p === 'test') return route.fulfill({ json: { sent: 1 } });
 			return route.fulfill({ json: { ok: true } });
+		}
+		// Import-Schlüssel für den Puls-Kurzbefehl wie backend/hrimport: GET ohne Geheimnis, POST liefert ihn einmal
+		if (/\/api\/hr\/key/.test(url)) {
+			if (failWrites() && req.method() !== 'GET') return route.fulfill({ status: 503, json: { message: 'Wartung' } });
+			if (req.method() === 'POST') {
+				db.hrKey = { created: pbNow(), last_used: '' };
+				return route.fulfill({ json: { key: `tlhr_0123456789abcdef_${'x'.repeat(43)}` } });
+			}
+			if (req.method() === 'DELETE') { db.hrKey = null; return route.fulfill({ json: { ok: true } }); }
+			return route.fulfill({ json: db.hrKey ? { exists: true, ...db.hrKey } : { exists: false } });
 		}
 		if (/\/api\/batch/.test(url)) {
 			if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
