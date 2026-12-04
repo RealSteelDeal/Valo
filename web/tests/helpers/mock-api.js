@@ -178,14 +178,16 @@ export async function login(page) {
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
 	await page.click('button:has-text("Anmelden")');
-	await page.waitForSelector('text=Ganzkörper · Krafttag');
+	// Ist die heute geplante Einheit schon gespeichert, steht die Routine nur noch an „Nochmal starten“ (Heute erledigt).
+	const name = 'Ganzkörper · Krafttag';
+	await page.getByText(name).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).first().waitFor();
 	// Neues Konto: die Startseite legt die Standardroutinen an und lädt neu; erst danach starten.
 	await page.waitForLoadState('networkidle');
 }
 
-/** Routine auf der Startseite starten (Heute-Karte oder „Weitere Routinen“). */
+/** Routine auf der Startseite starten (Heute-Karte, „Nochmal starten“ nach erledigter Einheit oder „Weitere Routinen“). */
 export async function startRoutine(page, name = 'Ganzkörper · Krafttag') {
-	await page.getByRole('button', { name: `${name} starten`, exact: true }).click();
+	await page.getByRole('button', { name: `${name} starten`, exact: true }).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).first().click();
 }
 
 /** Training über die Steuerung (Uhr) beenden und die Sicherheitsfrage bestätigen. */

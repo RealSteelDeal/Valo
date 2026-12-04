@@ -18,6 +18,29 @@ const writeOutbox = (items) => {
 };
 export const onOutbox = (f) => { listeners.add(f); return () => listeners.delete(f); };
 
+// Gerade hochgeladene Einheiten, bis der Auswertungsstand sie enthält: Sonst fehlt eine eben hochgeladene
+// Einheit auf der Startseite (Kalender, Heute-Karte), bis `loadStatsData` zurück ist. Kontodaten (tl-*).
+const DONE_KEY = 'tl-outbox-done';
+const DONE_KEEP_MS = 2 * 86400000;
+const DONE_MAX = 10;
+export const readUploaded = () => {
+	try { return JSON.parse(localStorage.getItem(DONE_KEY)) || []; } catch { return []; }
+};
+function rememberUploaded(it, now = Date.now()) {
+	const keep = readUploaded().filter((u) => u.client_id !== it.client_id && now - Date.parse(u.uploadedAt) < DONE_KEEP_MS);
+	try { localStorage.setItem(DONE_KEY, JSON.stringify([...keep, { ...it, uploadedAt: new Date(now).toISOString() }].slice(-DONE_MAX))); } catch { /* voll */ }
+}
+
+/**
+ * Hochgeladene Einheiten, die ein Auswertungsstand vom Zeitpunkt `statsAt` (ISO, `tl-stats.at`) noch nicht kennen
+ * kann: hochgeladen nach dem Laden und höchstens 2 Tage her. Ist der Stand neuer, gilt er allein (auch wenn die
+ * Einheit inzwischen am Server geändert oder gelöscht wurde).
+ */
+export function recentUploads(list = [], statsAt = '', now = Date.now()) {
+	const at = statsAt ? Date.parse(statsAt) : 0;
+	return list.filter((u) => u?.sessionId && u.uploadedAt && Date.parse(u.uploadedAt) > (at || 0) && now - Date.parse(u.uploadedAt) < DONE_KEEP_MS);
+}
+
 /** client_id einer Einheit: Startzeit (Ziffern) + Zufall, eindeutig je Einheit und Gerät. */
 export const newClientId = (startedIso) => String(startedIso).replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
 
@@ -112,6 +135,7 @@ async function doFlush() {
 			items = readOutbox();
 			if (items[0]?.client_id === it.client_id) {
 				items = items.slice(1);
+				rememberUploaded(it); // vor dem Melden, damit die Startseite sie im selben Schritt übernimmt
 				writeOutbox(items);
 			}
 		} catch (e) {
