@@ -1,0 +1,183 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login } from '../helpers/mock-api.js';
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12 });
+
+async function openHelp(page, query, name) {
+	await page.goto('/plan/uebungen');
+	await page.getByLabel('Übung im Katalog suchen').fill(query);
+	await page.getByRole('button', { name: `Hilfe zu ${name}` }).first().click();
+	const sheet = page.getByRole('dialog', { name });
+	await expect(sheet).toBeVisible();
+	return sheet;
+}
+
+// Relative Leuchtdichte einer berechneten CSS-Farbe (rgb(…) oder oklch(…) über ein Canvas aufgelöst)
+const luminance = (loc) => loc.evaluate((el) => {
+	const c = document.createElement('canvas').getContext('2d');
+	c.fillStyle = getComputedStyle(el).color;
+	c.fillRect(0, 0, 1, 1);
+	const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => {
+		const s = v / 255;
+		return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+});
+
+for (const scheme of ['light', 'dark']) {
+	test(`Hilfe-Sheet zeigt das Übungsbild in der Textfarbe (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await mockApi(page);
+		await login(page);
+		const requests = [];
+		page.on('request', (r) => requests.push(r.url()));
+		const sheet = await openHelp(page, 'beinpresse', 'Beinpresse');
+		const stage = sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 1 von 3' });
+		await expect(stage).toBeVisible();
+		const svg = stage.locator('svg');
+		await expect(svg).toBeVisible();
+		await expect(svg).toHaveAttribute('aria-hidden', 'true');
+		const box = await svg.boundingBox();
+		expect(box.height).toBeGreaterThan(150);
+		// Linien in der Textfarbe der App: currentColor = Farbe der Fläche = --foreground
+		const fill = await svg.locator('path').first().evaluate((p) => getComputedStyle(p).fill);
+		const fg = await page.evaluate(() => {
+			const probe = document.createElement('span');
+			probe.style.color = 'var(--foreground)';
+			document.body.append(probe);
+			const c = getComputedStyle(probe).color;
+			probe.remove();
+			return c;
+		});
+		expect(fill).toBe(fg);
+		expect(await stage.evaluate((el) => getComputedStyle(el).color)).toBe(fg);
+		const lum = await luminance(stage);
+		if (scheme === 'light') expect(lum).toBeLessThan(0.1);
+		else expect(lum).toBeGreaterThan(0.6);
+
+		// Bildfolge von Hand, ohne automatisches Weiterschalten
+		const frames = sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' });
+		await expect(frames.getByRole('radio')).toHaveCount(3);
+		await page.waitForTimeout(1500);
+		await expect(sheet.getByRole('img', { name: /Bild 1 von 3/ })).toBeVisible();
+		await frames.getByRole('radio', { name: 'Bild 2 von 3' }).click();
+		await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 2 von 3' }).locator('svg')).toBeVisible();
+		await expect(sheet.locator('.credit')).toHaveText('Bild: Bryl Lim (Workout Guide) · CC BY-SA 4.0 · Farben geändert');
+		await frames.getByRole('radio', { name: 'Bild 1 von 3' }).click();
+		await expect(sheet.locator('.credit')).toHaveText('Bild: Bryl Lim (Workout Guide), nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert');
+
+		// Nur vom eigenen Server, mit Prüfsumme im Query
+		const media = requests.filter((u) => u.includes('/media/'));
+		expect(media.length).toBeGreaterThan(0);
+		expect(media.every((u) => /^http:\/\/127\.0\.0\.1:\d+\/media\/bp\/\d\.svg\?v=[0-9a-f]{10}$/.test(u))).toBe(true);
+		expect(requests.filter((u) => !u.startsWith('http://127.0.0.1') && !u.startsWith('data:'))).toEqual([]);
+	});
+}
+
+test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit Anker in Alltagssprache', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	const sheet = await openHelp(page, 'latzug am kabelturm', 'Latzug am Kabelturm');
+	await expect(sheet.locator('.stage svg')).toBeVisible();
+	// Kein Link aus dem Sheet heraus auf eine andere Seite der App (Einheit, Nachtragen, Trainingsprofil)
+	const internal = await sheet.locator('figure.media a').evaluateAll((as) => as.filter((a) => !/^https:\/\//.test(a.getAttribute('href')) || a.target !== '_blank').length);
+	expect(internal).toBe(0);
+	const credits = sheet.locator('figure.media details');
+	await credits.locator('summary', { hasText: 'Bildnachweis' }).click();
+	await expect(credits).toContainText('„Close-Grip Lat Pulldown“ von Bryl Lim (Workout Guide), CC BY-SA 4.0.');
+	await expect(credits).toContainText('Nach der Everkinetic-Datei');
+	await expect(credits).toContainText('Unsere Änderungen: Farben geändert (weiße Linien in der Textfarbe der App)');
+	await expect(credits).not.toContainText('currentColor');
+	await expect(credits).toContainText('Einstellungen → Über die App → Bildnachweise');
+	await expect(credits.getByRole('link', { name: 'Quelle' })).toHaveAttribute('href', /github\.com\/bryllim\/workout-guide\/blob\/[0-9a-f]{40}\//);
+	await expect(credits.getByRole('link', { name: 'Vorlage' })).toHaveAttribute('href', /github\.com\/everkinetic\/data\/blob\/[0-9a-f]{40}\//);
+	await expect(page).toHaveURL(/\/plan\/uebungen$/);
+	await expect(sheet).toBeVisible();
+
+	await page.keyboard.press('Escape');
+	await page.goto('/einstellungen/bildnachweise#m-lz');
+	const card = page.locator('#m-lz');
+	await expect(card).toBeInViewport();
+	await expect(card.getByRole('heading')).toContainText('Latzug am Kabelturm');
+	await expect(card).toContainText('Bild 1: „Close-Grip Lat Pulldown“ von Bryl Lim, CC BY-SA 4.0');
+	await expect(card).toContainText('Unsere Änderungen:');
+	await expect(card).toContainText('Änderungsvermerk der Vorlage (englisch): „Rasterized');
+	await expect(card).not.toContainText('currentColor');
+	await expect(card).not.toContainText('frame-1');
+	await expect(card.getByRole('link', { name: 'Quelle' }).first()).toHaveAttribute('href', /github\.com\/bryllim\/workout-guide\/blob\/[0-9a-f]{40}\//);
+	await expect(card.getByRole('link', { name: 'Vorlage' })).toHaveAttribute('href', /github\.com\/everkinetic\/data\/blob\/[0-9a-f]{40}\//);
+	await expect(page.locator('nav.tabbar')).toHaveCount(0);
+	// Bild 1 der App ist Originalbild 2 der Quelle: so benannt statt „frame-2“
+	await expect(page.locator('#m-fp')).toContainText('Bild 1: „Face Pull“ (Originalbild 2)');
+	await expect(page.locator('main')).not.toContainText('currentColor');
+});
+
+test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abrufbar', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen');
+	await page.getByRole('link', { name: /Bildnachweise/ }).click();
+	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise$/);
+	await expect(page.getByRole('heading', { name: 'Bildnachweise' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'CC BY-SA 4.0 (Lizenztext)' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/legalcode.de');
+	await expect(page.locator('article.entry')).toHaveCount(36);
+	await expect(page.getByText(/Noch ohne Bild/)).toContainText('Brustpresse');
+	const res = await page.request.get('/media/LICENSES.md');
+	expect(res.ok()).toBe(true);
+	expect(await res.text()).toContain('CC BY-SA 4.0');
+});
+
+test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	let sheet = await openHelp(page, 'crosstrainer, rad', 'Crosstrainer, Rad oder Laufband, locker');
+	const devicesGroup = sheet.getByRole('radiogroup', { name: 'Gerät im Bild' });
+	await expect(devicesGroup.getByRole('radio', { name: 'Crosstrainer' })).toHaveAttribute('aria-checked', 'true');
+	// Sichtbar beschriftet und unter dem Bild: erst die Zeichnung, dann die Wahl des Geräts im Bild
+	await expect(sheet.getByText('Gerät im Bild', { exact: true })).toBeVisible();
+	const stageBox = await sheet.locator('.stage').boundingBox();
+	const groupBox = await devicesGroup.boundingBox();
+	expect(groupBox.y).toBeGreaterThan(stageBox.y + stageBox.height);
+	await devicesGroup.getByRole('radio', { name: 'Rudern' }).click();
+	await expect(sheet.getByRole('img', { name: 'Rudern: Strichzeichnung, Bild 1 von 3' }).locator('svg')).toBeVisible();
+	await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', 'cardio-rudern');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	sheet = await openHelp(page, 'brustpresse', 'Brustpresse Maschine, neutraler Griff');
+	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
+	await expect(sheet.locator('.stage')).toHaveCount(0);
+	await expect(sheet.locator('.credit')).toHaveCount(0);
+});
+
+test('Bilder werden nicht vorab geladen: Startseite und Einheit-Liste ohne /media/-Anfragen', async ({ page }) => {
+	const requests = [];
+	page.on('request', (r) => requests.push(r.url()));
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einheiten');
+	await page.goto('/einstellungen');
+	expect(requests.filter((u) => u.includes('/media/'))).toEqual([]);
+});
+
+test('Übungsbild ohne Netz und ohne Cache: Hinweis statt leerer Fläche', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await page.route('**/media/**', (r) => r.abort('internetdisconnected'));
+	const sheet = await openHelp(page, 'beinpresse', 'Beinpresse');
+	const hint = sheet.getByText('Bild noch nicht geladen – es braucht einmal Netz.');
+	await expect(hint).toBeVisible();
+	await expect(sheet.locator('.credit')).toBeVisible();
+	// Für Screenreader: keine angekündigte Zeichnung, der Hinweis ist erreichbar (nicht in einer Rolle img)
+	await expect(sheet.getByRole('img', { name: /Strichzeichnung/ })).toHaveCount(0);
+	expect(await hint.evaluate((el) => !!el.closest('[role=img]'))).toBe(false);
+	// Fläche niedrig wie der Platzhalter, Bildfolge erst mit einem geladenen Bild
+	expect((await sheet.locator('.stage').boundingBox()).height).toBeLessThan(140);
+	await expect(sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' })).toHaveCount(0);
+	// Wieder Netz: das Bild kommt ohne Schließen des Sheets
+	await page.unroute('**/media/**');
+	await page.evaluate(() => window.dispatchEvent(new Event('online')));
+	await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 1 von 3' }).locator('svg')).toBeVisible();
+	await expect(sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' })).toBeVisible();
+});

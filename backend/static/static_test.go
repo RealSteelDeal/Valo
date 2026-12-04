@@ -25,6 +25,7 @@ var site = fstest.MapFS{
 	"_app/immutable/assets/0.Cd.css":   {Data: []byte("a{}")},
 	"fonts/inter-latin.woff2":          {Data: []byte("font")},
 	"icon-192.png":                     {Data: []byte("png")},
+	"media/bp/1.svg":                   {Data: []byte("<svg/>")},
 }
 
 func serve(t *testing.T, target string) (*httptest.ResponseRecorder, error) {
@@ -56,6 +57,8 @@ func TestCacheControlHeaders(t *testing.T) {
 		{"/_app/immutable/assets/0.Cd.css", Immutable, "a{}"},
 		{"/fonts/inter-latin.woff2", "", "font"},
 		{"/icon-192.png", "", "png"},
+		{"/media/bp/1.svg?v=abc", "", "<svg/>"},
+		{"/mediathek", NoCache, "manifest"}, // nur das Verzeichnis media/ ohne Fallback
 	}
 	for _, c := range cases {
 		rec, err := serve(t, c.path)
@@ -73,9 +76,10 @@ func TestCacheControlHeaders(t *testing.T) {
 }
 
 // Ein Chunk eines älteren Stands fehlt nach dem Ausrollen: 404 statt index.html (sonst käme HTML als Skript
-// und würde ein Jahr lang als unveränderlich gecacht).
+// und würde ein Jahr lang als unveränderlich gecacht). Ebenso ein gestrichenes Übungsbild (sonst merkte der
+// Service Worker die index.html dauerhaft als Bild).
 func TestMissingAppFileIs404(t *testing.T) {
-	for _, p := range []string{"/_app/immutable/nodes/3.alt.js", "/_app/immutable/assets/alt.css", "/_app/"} {
+	for _, p := range []string{"/_app/immutable/nodes/3.alt.js", "/_app/immutable/assets/alt.css", "/_app/", "/media/xy/3.svg?v=alt", "/media/", "/media"} {
 		rec, err := serve(t, p)
 		if !errors.Is(err, router.ErrFileNotFound) {
 			t.Errorf("%s: erwartet ErrFileNotFound, bekam %v (Inhalt %q)", p, err, rec.Body.String())

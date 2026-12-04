@@ -2,17 +2,25 @@
 // Stände heißen `shell-<version>`; die Version ist der Zeitstempel des Builds (SvelteKit-Standard).
 
 export const PREFIX = 'shell-';
+/**
+ * Übungsbilder (/media/, etwa 2 MB) liegen nicht im Vorab-Cache eines Stands, sondern kommen beim ersten Ansehen in
+ * einen eigenen Cache, der Stände überdauert; die Prüfsumme im Query (`?v=`) trennt geänderte Dateien.
+ */
+export const MEDIA_CACHE = 'media';
+export const isMediaPath = (path) => path.startsWith('/media/');
+/** Vorab-Cache eines Stands: alle statischen Dateien außer den Übungsbildern. */
+export const precacheFiles = (files) => files.filter((f) => !isMediaPath(f));
 
 const versionOf = (key) => Number(key.slice(PREFIX.length)) || 0;
 
 /**
  * Welche Caches beim Aktivieren weg dürfen: alle außer dem eigenen Stand und dem unmittelbar vorigen (höchste
  * Version unter den übrigen `shell-*`). Den vorigen braucht eine noch offene alte Seite für ihre Chunks, die es
- * am Server nach dem Ausrollen nicht mehr gibt. Fremde Caches (ohne Präfix) fallen ebenfalls weg.
+ * am Server nach dem Ausrollen nicht mehr gibt. Der Bilder-Cache bleibt, fremde Caches (ohne Präfix) fallen weg.
  */
 export function cachesToDelete(keys, current) {
 	const shells = keys.filter((k) => k.startsWith(PREFIX) && k !== current).sort((a, b) => versionOf(a) - versionOf(b));
-	const keep = new Set([current, shells.at(-1)]);
+	const keep = new Set([current, shells.at(-1), MEDIA_CACHE]);
 	return keys.filter((k) => !keep.has(k));
 }
 
@@ -24,4 +32,33 @@ export function cachesToDelete(keys, current) {
 export async function cachedResponse(storage, current, req) {
 	const own = await (await storage.open(current)).match(req);
 	return own || (await storage.match(req)) || null;
+}
+
+/**
+ * Nur echte Bild- bzw. Textdateien merken: Eine fehlende Datei beantwortet ein Server ohne 404 für /media/ (z. B.
+ * ein älteres Backend) mit der index.html und Status 200 – die darf nicht dauerhaft als „Bild“ im Cache landen.
+ */
+export function cacheableMedia(path, res) {
+	if (!res?.ok) return false;
+	const type = (res.headers?.get?.('content-type') || '').toLowerCase();
+	if (path.endsWith('.svg')) return type.includes('image/svg+xml');
+	return !!type && !type.includes('text/html');
+}
+
+/**
+ * Übungsbild: aus dem Bilder-Cache, sonst aus dem Netz und dann gemerkt (nur `cacheableMedia`). Ältere Stände
+ * derselben Datei (anderes `?v=`) fallen dabei weg. Ohne Netz und ohne Cache bleibt der Fehler (die Hilfe zeigt
+ * dann den Hinweis).
+ */
+export async function mediaResponse(storage, req, fetcher) {
+	const cache = await storage.open(MEDIA_CACHE);
+	const hit = await cache.match(req);
+	if (hit) return hit;
+	const res = await fetcher(req);
+	if (cacheableMedia(new URL(req.url, 'http://x').pathname, res)) {
+		const old = await cache.keys(req, { ignoreSearch: true });
+		await Promise.all(old.map((k) => cache.delete(k)));
+		await cache.put(req, res.clone());
+	}
+	return res;
 }

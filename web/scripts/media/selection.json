@@ -1,0 +1,646 @@
+{
+	"$comment": "Auswahl der Übungsbilder (Paket Übungsmedien, Teil 1). Quelle der Entscheidungen: Medienauswahl vom 4. 12. 2026 (nicht im Repo), Zusammenfassung in docs/konzepte/medien.md. Erzeugt static/media/ und src/lib/media.data.js über scripts/media.mjs.",
+	"sources": {
+		"wg": {
+			"name": "Workout Guide",
+			"author": "Bryl Lim",
+			"authorUrl": "https://bryllim.com",
+			"repo": "bryllim/workout-guide",
+			"commit": "aac599224bb9780305239607ef98540b7e0ce389",
+			"base": "packages/workout-guide/assets/",
+			"manifest": "packages/workout-guide/manifest.json",
+			"license": "CC BY-SA 4.0",
+			"licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+			"licenseFiles": [
+				"LICENSE-ASSETS",
+				"ATTRIBUTION.md"
+			]
+		},
+		"ek": {
+			"name": "Everkinetic",
+			"author": "Greg Priday",
+			"repo": "everkinetic/data",
+			"commit": "446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6",
+			"base": "dist/svg/",
+			"license": "CC BY-SA 3.0/4.0",
+			"licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+			"licenseUrl2": "https://creativecommons.org/licenses/by-sa/4.0/",
+			"licenseFiles": [
+				"LICENSE.md",
+				"README.md"
+			]
+		},
+		"oea": {
+			"name": "Open Exercise Art",
+			"author": "Alex Mollard",
+			"repo": "AlexMollard/Open-Exercise-Art",
+			"commit": "0f11ea4680746970e58b83448cdcdb64e4fc2793",
+			"base": "svg/",
+			"license": "CC BY-SA 4.0",
+			"licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+			"licenseFiles": [
+				"ATTRIBUTION.md",
+				"PROVENANCE.md"
+			]
+		}
+	},
+	"media": [
+		{
+			"dir": "cardio-rad",
+			"src": "wg",
+			"id": "cycling",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"activity": "rad",
+					"fit": "ähnlich",
+					"note": "Abgebildet ist ein Indoor-Rad, kein Ergometer."
+				}
+			]
+		},
+		{
+			"dir": "cardio-crosstrainer",
+			"src": "wg",
+			"id": "elliptical",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"activity": "crosstrainer",
+					"fit": "genau"
+				},
+				{
+					"key": "warm",
+					"fit": "ähnlich",
+					"note": "Beispiel Crosstrainer; Rad oder Laufband gehen genauso."
+				}
+			]
+		},
+		{
+			"dir": "cardio-laufband-gehen",
+			"src": "wg",
+			"id": "walking",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"activity": "laufband_gehen",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "cardio-laufband-laufen",
+			"src": "wg",
+			"id": "running",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"activity": "laufband_laufen",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "cardio-rudern",
+			"src": "wg",
+			"id": "rowing",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"activity": "rudern",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "cardio-stepper",
+			"src": "wg",
+			"id": "stair-climber",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"activity": "stepper",
+					"fit": "ähnlich",
+					"note": "Abgebildet ist ein Treppensteiger."
+				}
+			]
+		},
+		{
+			"dir": "ar",
+			"src": "oea",
+			"id": "dumbbell-external-rotation",
+			"frames": [
+				1
+			],
+			"keys": [
+				{
+					"key": "ar",
+					"fit": "ähnlich",
+					"note": "Abgebildet mit Kurzhantel statt am Kabelzug."
+				}
+			],
+			"sha256": [
+				"a4ebf172a3f890134c32457a88780ae82d4155db7f0af1957e928203f74e3b20"
+			]
+		},
+		{
+			"dir": "pa",
+			"src": "wg",
+			"id": "band-pull-apart",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "pa",
+					"fit": "ähnlich",
+					"note": "Abgebildet mit Band statt am Kabelzug."
+				}
+			]
+		},
+		{
+			"dir": "fp",
+			"src": "wg",
+			"id": "face-pull",
+			"frames": [
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "fp",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "bp",
+			"src": "wg",
+			"id": "leg-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "bp",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lz",
+			"src": "wg",
+			"id": "close-grip-lat-pulldown",
+			"frames": [
+				1,
+				2
+			],
+			"keys": [
+				{
+					"key": "lz",
+					"fit": "genau"
+				},
+				{
+					"key": "lzk",
+					"fit": "ähnlich",
+					"note": "Abgebildet an der Latzugmaschine statt kniend am Kabelturm."
+				}
+			]
+		},
+		{
+			"dir": "ru",
+			"src": "wg",
+			"id": "seated-row",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ru",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "bi",
+			"src": "wg",
+			"id": "cable-curl",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "bi",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "tr",
+			"src": "wg",
+			"id": "rope-tricep-pushdown",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "tr",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "hy",
+			"src": "wg",
+			"id": "back-extension",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "hy",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "z2",
+			"src": "wg",
+			"id": "treadmill-incline-walk",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "z2",
+					"fit": "ähnlich",
+					"note": "Beispiel Laufband mit Steigung; Rad oder Crosstrainer gehen genauso.",
+					"label": "Laufband mit Steigung"
+				}
+			]
+		},
+		{
+			"dir": "gs",
+			"src": "wg",
+			"id": "goblet-squat",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "gs",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "bst",
+			"src": "wg",
+			"id": "leg-extension",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "bst",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kz",
+			"src": "wg",
+			"id": "assisted-pull-up",
+			"frames": [
+				1,
+				2
+			],
+			"keys": [
+				{
+					"key": "kz",
+					"fit": "ähnlich",
+					"note": "Abgebildet mit breitem Obergriff statt neutralem Griff."
+				}
+			]
+		},
+		{
+			"dir": "lse",
+			"src": "wg",
+			"id": "incline-push-up",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lse",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "rmb",
+			"src": "wg",
+			"id": "machine-row",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "rmb",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kr",
+			"src": "wg",
+			"id": "one-arm-dumbbell-row",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kr",
+					"fit": "genau",
+					"note": "Im letzten Bild ist der Arm ganz gestreckt – unten nicht ganz aushängen."
+				}
+			]
+		},
+		{
+			"dir": "bim",
+			"src": "wg",
+			"id": "preacher-curl",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "bim",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kc",
+			"src": "wg",
+			"id": "bicep-curl",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kc",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "tpe",
+			"src": "ek",
+			"id": "0166",
+			"frames": [
+				"relaxation",
+				"tension"
+			],
+			"keys": [
+				{
+					"key": "tpe",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "trm",
+			"src": "ek",
+			"id": "0210",
+			"frames": [
+				"relaxation",
+				"tension"
+			],
+			"keys": [
+				{
+					"key": "trm",
+					"fit": "genau",
+					"note": "Andere Bauart: Die Arme strecken nach vorn statt nach unten."
+				}
+			]
+		},
+		{
+			"dir": "bd",
+			"src": "wg",
+			"id": "bird-dog",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "bd",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "plk",
+			"src": "wg",
+			"id": "plank",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "plk",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "dh_hb",
+			"src": "wg",
+			"id": "kneeling-hip-flexor-stretch",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "dh_hb",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "dh_wa",
+			"src": "wg",
+			"id": "wall-calf-stretch",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "dh_wa",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "bbm",
+			"src": "wg",
+			"id": "seated-leg-curl",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "bbm",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "wh",
+			"src": "wg",
+			"id": "leg-press-calf-raise",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "wh",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "gb",
+			"src": "wg",
+			"id": "glute-bridge",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "gb",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ssk",
+			"src": "wg",
+			"id": "split-squat",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ssk",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "pp",
+			"src": "wg",
+			"id": "pallof-press",
+			"frames": [
+				1,
+				3
+			],
+			"keys": [
+				{
+					"key": "pp",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "db",
+			"src": "wg",
+			"id": "dead-bug",
+			"frames": [
+				3
+			],
+			"keys": [
+				{
+					"key": "db",
+					"fit": "genau",
+					"note": "Nur die Ausgangsstellung: Die Arme bleiben senkrecht über den Schultern."
+				}
+			]
+		}
+	],
+	"gaps": [
+		"br",
+		"bpk",
+		"rsm",
+		"dh_bb",
+		"dh_ge",
+		"rf"
+	]
+}
