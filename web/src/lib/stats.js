@@ -101,8 +101,9 @@ export function buildEntries(data, outbox, catalog) {
 			sets: (setsBy[s.id] || []).sort((a, b) => a.set_no - b.set_no),
 			cardio: cardioBy[s.id] || []
 		}));
+	// Gerade hochgeladene (recentUploads) zählen wie Server-Einheiten: Link und Anzeige ohne „wartet“.
 	const pending = outbox.map((o) => ({
-		id: o.client_id,
+		id: o.uploadedAt && o.sessionId ? o.sessionId : o.client_id,
 		started: o.session.started,
 		name: o.session.title || tplById[o.tplId]?.name || tplByKey[o.tplKey]?.name || o.tplKey || fallbackName(o.session.kind),
 		kind: o.session.kind,
@@ -116,7 +117,7 @@ export function buildEntries(data, outbox, catalog) {
 		setsPlanned: Number(o.session.sets_planned) || 0,
 		prepDone: Array.isArray(o.session.prep_done) ? o.session.prep_done : [],
 		planTrace: readPlanTrace(o.session.plan_trace),
-		pending: true,
+		pending: !(o.uploadedAt && o.sessionId),
 		sets: o.sets.map((x) => setRow(x.key, x)),
 		cardio: o.cardio.map(cardioRow)
 	}));
