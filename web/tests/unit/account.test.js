@@ -6,6 +6,7 @@ import { pb } from '../../src/lib/pb.js';
 import { pendingUserFields } from '../../src/lib/userField.js';
 import { coach, saveCoach, toCoachForm } from '../../src/lib/coach.js';
 import { tipsState, hide } from '../../src/lib/tips.js';
+import { loadSteps, setLoadStep } from '../../src/lib/loadsteps.js';
 
 const fill = () => {
 	for (const k of ['tl-outbox', 'tl-body_log', 'tl-profile', 'tl-live', 'tl-stats', 'tl-catalog', 'tl-push-device', 'tl-hr-device', 'tl-health', 'tl-local-notify']) localStorage.setItem(k, '1');
@@ -100,5 +101,22 @@ test('Offline ausgeblendeter Plan-Check-Hinweis (users.tips) zählt als noch nic
 	await tipsState.sync();
 	assert.equal(tipsState.pending(), true);
 	assert.equal(pendingUserFields(), 1);
+	pb.authStore.clear();
+});
+
+test('Gewichtsschritte (users.load_steps) sind Kontodaten; offline geändert zählen sie als nicht hochgeladen', async () => {
+	localStorage.setItem('tl-load_steps', JSON.stringify({ value: { bi: 1.25 }, dirty: false }));
+	localStorage.setItem('tl-owner', 'u1');
+	claimDevice('u2');
+	assert.equal(localStorage.getItem('tl-load_steps'), null);
+
+	pb.authStore.save('token', { id: 'u2', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	pb.collection = () => ({ getOne: async () => { throw new Error('offline'); }, update: async () => { throw new Error('offline'); } });
+	assert.equal(pendingUserFields(), 0);
+	setLoadStep('bi', 1.25);
+	await loadSteps.sync();
+	assert.equal(loadSteps.pending(), true);
+	assert.equal(pendingUserFields(), 1);
+	assert.deepEqual(loadSteps.get(), { bi: 1.25 });
 	pb.authStore.clear();
 });

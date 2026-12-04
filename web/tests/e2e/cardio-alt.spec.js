@@ -55,7 +55,7 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 
 test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegengewicht vor', async ({ page }) => {
 	const db = await mockApi(page);
-	for (const n of [2, 1]) db.set_logs.push({ id: `k${n}`, session: 's_alt', set_no: n, kg: 30, reps: 15, expand: { exercise: { key: 'kz' }, session: { id: 's_alt' } } });
+	for (const n of [2, 1]) db.set_logs.push({ id: `k${n}`, session: 's_alt', set_no: n, kg: 30, reps: 16, expand: { exercise: { key: 'kz' }, session: { id: 's_alt' } } });
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Latzug');
@@ -63,7 +63,7 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 	await expect(page.getByRole('dialog', { name: /Latzug/ })).toContainText('Unterstützte Klimmzüge, neutraler Griff');
 	await page.keyboard.press('Escape');
 	await card(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();
-	await expect(page.getByRole('dialog', { name: 'Gerät besetzt?' })).toContainText('Letztes Mal: 30 kg × 15 · 30 kg × 15');
+	await expect(page.getByRole('dialog', { name: 'Gerät besetzt?' })).toContainText('Letztes Mal: 30 kg × 16 · 30 kg × 16');
 	await page.locator('section.psec').first().locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
 	await expect(card(page, 'Unterstützte Klimmzüge').locator('.prog-hint')).toContainText('Weniger Unterstützung: 27,5 kg');
 });

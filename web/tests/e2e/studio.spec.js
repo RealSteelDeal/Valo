@@ -107,7 +107,7 @@ test('Rückstufung: zweimal in Folge meist unter der Untergrenze → leichter; �
 
 test('Gegenprobe: alle Sätze oben → Steigerung, keine Rückstufung', async ({ page }) => {
 	const sets = (reps) => reps.map((r) => ({ key: 'bp', kg: 60, reps: r }));
-	await mockApi(page, { preset: presetSessions([{ started: daysAgo(7), sets: sets([9, 10]) }, { started: daysAgo(3), sets: sets([15, 15]) }]) });
+	await mockApi(page, { preset: presetSessions([{ started: daysAgo(7), sets: sets([9, 10]) }, { started: daysAgo(3), sets: sets([16, 16]) }]) });
 	await login(page);
 	await startAt(page);
 	const hint = item(page, 'Beinpresse').locator('.prog-hint');
@@ -446,4 +446,57 @@ test('Übungsverlauf zeigt Reserve, Versagen, Drops und Aufwärmsätze; Zusammen
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
 	await expect(page.locator('main.done')).not.toContainText('Gekürzt');
+});
+
+// ---------- Steigerung prozentual (ACSM 2009: +2–10 %, erst ab einer Wdh über der oberen Grenze) ----------
+
+test('Steigerung in Prozent: 60 × 16 → 62,5 kg (+4 %)', async ({ page }) => {
+	const bp = (reps) => reps.map((r) => ({ key: 'bp', kg: 60, reps: r }));
+	await mockApi(page, { preset: presetSessions([{ started: daysAgo(3), sets: bp([16, 16]) }]) });
+	await login(page);
+	await startAt(page);
+	const hint = item(page, 'Beinpresse').locator('.prog-hint');
+	await expect(hint).toContainText('Steigern auf 62,5 kg');
+	await expect(hint).toContainText('Letztes Mal alle Sätze mit mindestens 16 Wdh · +4 % (Empfehlung 2–10 %)');
+});
+
+test('Gegenprobe: alle Sätze an der oberen Grenze (15) → noch kein Steigerungshinweis', async ({ page }) => {
+	await mockApi(page, { preset: presetSessions([{ started: daysAgo(3), sets: [15, 15].map((r) => ({ key: 'bp', kg: 60, reps: r })) }]) });
+	await login(page);
+	await startAt(page);
+	await expect(item(page, 'Beinpresse').locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('60');
+	await expect(item(page, 'Beinpresse').locator('.prog-hint')).toHaveCount(0);
+});
+
+test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,25 kg; am Konto gespeichert', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetSessions([{ started: daysAgo(3), sets: [16, 16, 16].map((r) => ({ key: 'bi', kg: 15, reps: r })) }]) });
+	await login(page);
+	await startAt(page, 'Bizeps-Curls am Kabel');
+	const bi = item(page, 'Bizeps-Curls am Kabel');
+	const hint = bi.locator('.prog-hint');
+	await expect(hint).toContainText('Erst mehr Wdh: Ziel 17');
+	await expect(hint).toContainText('Der kleinste Schritt (2,5 kg) wäre +17 % – erst Wdh steigern');
+
+	await bi.getByRole('button', { name: 'Verlauf und Notiz zu Bizeps-Curls am Kabel' }).click();
+	const hist = page.getByRole('dialog', { name: 'Bizeps-Curls am Kabel' });
+	const chips = hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' });
+	await expect(chips.getByRole('radio', { name: '2,5 kg (Standard)' })).toHaveAttribute('aria-checked', 'true');
+	await expect(hist).toContainText('Steckgewicht oder Hantelsprung am Gerät. Danach richtet sich der Steigerungsvorschlag.');
+	await chips.getByRole('radio', { name: '1,25 kg' }).click();
+	await expect(chips.getByRole('radio', { name: '1,25 kg' })).toHaveAttribute('aria-checked', 'true');
+	await expect.poll(() => db.patches.some((p) => p.load_steps?.bi === 1.25)).toBe(true);
+	await hist.getByRole('button', { name: 'Schließen' }).click();
+
+	await expect(hint).toContainText('Steigern auf 16,25 kg');
+	await expect(hint).toContainText('+8 %');
+	// kg-Stepper im selben Raster
+	await page.fill('[aria-label="Gewicht Bizeps-Curls am Kabel"]', '15');
+	await bi.getByRole('button', { name: 'Gewicht Bizeps-Curls am Kabel mehr' }).click();
+	await expect(page.locator('[aria-label="Gewicht Bizeps-Curls am Kabel"]')).toHaveValue('16,25');
+
+	// Mit Scheiben: Text statt Auswahl
+	await bi.getByRole('button', { name: 'Verlauf und Notiz zu Bizeps-Curls am Kabel' }).click();
+	await hist.getByRole('switch', { name: 'Mit Scheiben beladen' }).check();
+	await expect(hist).toContainText('Schritt aus den Scheiben: 2,5 kg (2 × 1,25)');
+	await expect(hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' })).toHaveCount(0);
 });

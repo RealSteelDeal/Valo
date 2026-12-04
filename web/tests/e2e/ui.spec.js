@@ -499,7 +499,7 @@ test('Kopfzeile flackert nicht an der Umschaltschwelle', async ({ page }) => {
 test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben waren', async ({ page }) => {
 	const db = await mockApi(page);
 	const add = (key, set_no, kg, reps) => db.set_logs.push({ id: `${key}${set_no}`, session: 's_alt', set_no, kg, reps, expand: { exercise: { key }, session: { id: 's_alt' } } });
-	add('bp', 2, 60, 15); add('bp', 1, 60, 15);
+	add('bp', 2, 60, 16); add('bp', 1, 60, 16);
 	add('lz', 2, 35, 13); add('lz', 1, 35, 15);
 	await login(page);
 	await startRoutine(page);

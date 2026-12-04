@@ -31,7 +31,7 @@ func TestMigrationSchema(t *testing.T) {
 	has("set_logs", "seconds", "type", "failure")
 	has("cardio_logs", "role")
 	has("sessions", "title")
-	has("users", "goal_log", "phase_log", "plates", "coach", "tips")
+	has("users", "goal_log", "phase_log", "plates", "coach", "tips", "load_steps")
 
 	values := func(col, field string) []string {
 		c, _ := testApp.FindCollectionByNameOrId(col)

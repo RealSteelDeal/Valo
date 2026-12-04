@@ -197,45 +197,72 @@ export function legacySessionPlan(s, catalog) {
 export const defaultReps = (reps) => Number(String(reps).split(/[–-]/).pop()) || 0;
 export const minReps = (reps) => Number(String(reps).split(/[–-]/)[0]) || 0;
 
-export const PROGRESSION_STEP_KG = 2.5;
+export const DEFAULT_LOAD_STEP = 2.5; // wie DEFAULT_STEP in loadsteps.js
+/** @deprecated nur noch Alias für alte Importe; die Steigerung rechnet in Prozent (progressionHint). */
+export const PROGRESSION_STEP_KG = DEFAULT_LOAD_STEP;
 export const PROGRESSION_STEP_REPS = 2;
 export const PROGRESSION_STEP_SECONDS = 5;
+const LOAD_MIN = 1.02; // ACSM 2009: +2–10 % Last
+const LOAD_MAX = 1.1;
+
+const round2 = (v) => Math.round(v * 100) / 100;
+/** Raster from + k × step (k ≥ 1), Ergebnis ≥ min. */
+const gridNext = (step) => (from, min) => round2(from + Math.max(1, Math.ceil((min - from) / step - 1e-9)) * step);
 
 /**
- * Steigerungsvorschlag: Haben beim letzten Mal alle Sätze die obere
- * Wiederholungsgrenze erreicht, das schwerste Gewicht um einen Schritt erhöhen.
- * Bei unterstützten Übungen (Gegengewicht) heißt steigern: weniger Unterstützung.
- * Eigengewicht: mehr Wiederholungen ({ type: 'reps' }); Zeit: länger halten ({ type: 'time' }, `reps` = Sekunden).
+ * Steigerungsvorschlag (nur Arbeitssätze, nichts automatisch).
+ * Gewicht × Wdh: Haben letztes Mal alle Sätze `threshold = top + 1` Wdh erreicht (ACSM 2009: +2–10 %, wenn
+ * 1–2 Wdh über der gewünschten Zahl gehen; Bericht 6: „über der oberen Grenze“), das kleinste erreichbare
+ * Gewicht L > from mit L ≥ from × 1,02 (`next(from, min)`, Vorgabe Raster mit `step`); bis +10 % → Vorschlag.
+ * Ist der kleinste Schritt größer (z. B. 15 kg am Kabel, Schritt 2,5 = +17 %), erst Wdh steigern
+ * (Faustregel, Bericht 6 ohne Quelle) mit Ziel top + 2 (Setzung); erreichen alle Sätze top + 2, doch der
+ * kleinste Schritt mit `big: true`. Alle Sätze mit 0 kg: wie Eigengewicht; gemischt 0 und > 0: nichts.
+ * Gegengewicht: gleicher Auslöser, ein Schritt weniger Unterstützung (`step`, Setzung).
+ * Eigengewicht und Zeit unverändert (obere Grenze; +2 Wdh bzw. +5 s), dort gibt es keine Last.
+ * → { from, kg, pct, big, reps, top, threshold, assisted } | { type: 'reps', kg, top, reps, threshold, why: 'step', step, pct }
+ *   | { type: 'reps', top, reps } | { type: 'time', top, seconds } | null
  */
-export function progressionHint(lastSets, reps, { step = PROGRESSION_STEP_KG, assisted = false, tracking = '' } = {}) {
+export function progressionHint(lastSets, reps, { step = DEFAULT_LOAD_STEP, assisted = false, tracking = '', next = null } = {}) {
 	const top = defaultReps(reps);
 	lastSets = (lastSets || []).filter(isWork); // Aufwärm- und Drop-Sätze zählen nicht
 	if (!top || !lastSets.length) return null;
-	if (tracking === 'bodyweight') {
-		if (!lastSets.every((x) => Number(x.reps) >= top)) return null;
-		return { type: 'reps', top, reps: top + PROGRESSION_STEP_REPS };
-	}
+	const kgs = lastSets.map((x) => Number(x.kg) || 0);
+	const repsAll = (n) => lastSets.every((x) => Number(x.reps) >= n);
 	if (tracking === 'time') {
 		const secs = lastSets.map((x) => Number(x.seconds) || 0);
 		if (!secs.every((v) => v >= top)) return null;
 		return { type: 'time', top, seconds: Math.max(...secs) + PROGRESSION_STEP_SECONDS };
 	}
+	if (tracking === 'bodyweight' || (tracking !== 'assisted' && !assisted && kgs.every((k) => k === 0))) {
+		if (!repsAll(top)) return null;
+		return { type: 'reps', top, reps: top + PROGRESSION_STEP_REPS };
+	}
 	if (tracking === 'assisted') assisted = true;
-	if (!lastSets.every((x) => Number(x.reps) >= top && Number(x.kg) > 0)) return null;
-	const kgs = lastSets.map((x) => Number(x.kg));
-	const from = assisted ? Math.min(...kgs) : Math.max(...kgs);
-	const kg = Math.round((from + (assisted ? -step : step)) * 100) / 100;
-	if (kg <= 0) return null;
-	return { from, kg, reps: minReps(reps) || top, top, assisted };
+	const threshold = top + 1;
+	if (!repsAll(threshold) || !kgs.every((k) => k > 0)) return null;
+	const bottom = minReps(reps) || top;
+	if (assisted) {
+		const from = Math.min(...kgs);
+		const kg = round2(from - step);
+		if (kg <= 0) return null;
+		return { from, kg, pct: null, big: false, reps: bottom, top, threshold, assisted: true };
+	}
+	const from = Math.max(...kgs);
+	const kg = (next || gridNext(step))(from, from * LOAD_MIN);
+	if (!(kg > from)) return null;
+	const pct = Math.round((kg / from - 1) * 100);
+	if (kg <= from * LOAD_MAX + 1e-9) return { from, kg, pct, big: false, reps: bottom, top, threshold, assisted: false };
+	if (repsAll(top + PROGRESSION_STEP_REPS)) return { from, kg, pct, big: true, reps: bottom, top, threshold, assisted: false };
+	return { type: 'reps', kg: from, top, reps: top + PROGRESSION_STEP_REPS, threshold, why: 'step', step: round2(kg - from), pct };
 }
 
-export const REGRESSION_STEP_KG = 2.5;
+export const REGRESSION_STEP_KG = DEFAULT_LOAD_STEP;
 
 /**
  * Rückstufung (nur Gewicht × Wdh und Gegengewicht): In den letzten zwei Einheiten der Übung hat jeweils
  * die Mehrheit der Arbeitssätze die untere Wdh-Grenze verfehlt (ein letzter Satz knapp darunter ist
- * normale Ermüdung). Dann das schwerste Gewicht der neuesten Einheit − 2,5 kg, bei Gegengewicht das
- * geringste + 2,5 kg (mehr Unterstützung). Eigengewicht und Zeit: kein Hinweis (nichts zu übernehmen).
+ * normale Ermüdung). Dann das schwerste Gewicht der neuesten Einheit − ein Schritt (`step`, Vorgabe 2,5 kg;
+ * die Einheit übergibt den kleinsten Schritt der Übung), bei Gegengewicht das geringste + ein Schritt. Eigengewicht und Zeit: kein Hinweis (nichts zu übernehmen).
  * sessions = Arbeitssätze der letzten Einheiten, neueste zuerst ([[…], […]]).
  * Liefert { type: 'down', from, kg, reps: bottom, bottom, assisted } oder null.
  */
@@ -264,8 +291,8 @@ const roundTo = (v, step) => Math.round(v / step) * step;
 
 /**
  * Aufwärmsätze vor dem ersten Arbeitssatz (nur Gewicht × Wdh, ab 20 kg): ab 40 kg 50 % × 10 und
- * 75 % × 5, darunter nur 50 % × 10. Auf 2,5 kg gerundet (mind. 2,5); mit `snap` (Scheiben-Übung) das
- * nächste erreichbare Gewicht darunter. Werte ≥ Arbeitsgewicht und doppelte fallen weg.
+ * 75 % × 5, darunter nur 50 % × 10. Ohne `snap` auf 2,5 kg gerundet (mind. 2,5); die Einheit übergibt
+ * `snap`: Scheiben-Übung → nächstes erreichbares Gewicht darunter, sonst das Raster des kleinsten Schritts. Werte ≥ Arbeitsgewicht und doppelte fallen weg.
  * Allgemeines Trainingswissen, nicht fachlich geprüft.
  */
 export function warmupSets(workKg, snap = null) {
