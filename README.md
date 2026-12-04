@@ -40,7 +40,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 | `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf) | nur eigene |
 | `set_logs` | Satz: Übung, Satznummer (fortlaufend inkl. Aufwärm- und Drop-Sätzen), kg, Wdh oder Sekunden, Satzart (`type`: Arbeitssatz, Aufwärmen, Drop), Versagen (`failure`), Reserve (`rpe` = 10 − RIR) | über die Einheit |
 | `cardio_logs` | Cardio: Rolle (Aufwärmen/Hauptteil/Cool-down), Zone 2 ja/nein, Gerät, Minuten, Distanz, Puls | über die Einheit |
-| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung), `load_steps` (kleinster Gewichtsschritt je Übung), `coach` (Trainingsprofil: Erfahrung, Alltag, Tage und Zeit, Ziele, Schwerpunkt, Geräte, Einschränkungen, Vorlieben), `tips` (Tipps an/aus, gesehen/ausgeblendet); `phase_log` nur noch als Rückfall | nur eigenes |
+| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung), `load_steps` (kleinster Gewichtsschritt je Übung), `coach` (Trainingsprofil: Erfahrung, Alltag, Tage und Zeit, Ziele, Schwerpunkt, Geräte, Einschränkungen, Vorlieben), `tips` (Tipps an/aus, gesehen/ausgeblendet); `phase_log` nur noch als Rückfall | nur eigenes; anlegen nur der Admin |
 | `push_subscriptions`, `push_jobs`, `push_keys` | Geräte, geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
 
 ## Datenschutz
@@ -54,7 +54,7 @@ Das Trainingsprofil (`users.coach`) enthält Gesundheitsangaben (Einschränkunge
 3. Auf dem VPS: Projekt unter `/docker/trainingslog/` mit `docker-compose.yml` und `.env` (`IMAGE=…`) anlegen, `docker compose up -d`. Alternativ über den Docker Manager im hPanel mit dem Inhalt der Compose-Datei (ohne `build:`).
 4. Den Block aus `caddy-snippet.txt` in `/docker/caddy/Caddyfile` ergänzen und Caddy neu laden.
 5. Admin anlegen: `docker exec trainingslog /pb/pocketbase superuser upsert ADMIN_EMAIL PASSWORT --dir /pb/pb_data`
-6. Unter `https://training.schuetters.at/_/` anmelden, in `users` dein Konto anlegen.
+6. Unter `https://training.schuetters.at/_/` anmelden, in `users` dein Konto anlegen. Eine Selbstregistrierung gibt es nicht (`users.createRule` = nur Superuser, Migration `1796918800_users_no_signup.js`); weitere Konten legt der Admin ebenso hier an.
 7. **Backups:** im Dashboard unter Settings → Backups einen täglichen Cron setzen, oder `/docker/trainingslog/pb_data` sichern.
 8. Daten aus dem Artefakt übernehmen: im Artefakt „Daten kopieren (JSON)“, in `export.json` speichern, dann
    `PB_URL=https://training.schuetters.at PB_EMAIL=… PB_PASSWORD=… node tools/import-artifact.mjs export.json`
