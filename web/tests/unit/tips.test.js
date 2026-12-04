@@ -4,7 +4,8 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	validTips, tipsState, hide, isHidden, hiddenOf, mergeTips, markShown, acknowledge, never, resetHidden, setTipsOn, setCat, hiddenCount,
-	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, COOLDOWN_DAYS, ACK_DAYS
+	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, COOLDOWN_DAYS, ACK_DAYS,
+	shoulderRise, SHOULDER_TAGS, dismissChange, changeResting, pruneUpd, UPD_MAX, UPD_REST_DAYS
 } from '../../src/lib/tips.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 import { loadSteps } from '../../src/lib/loadsteps.js';
@@ -154,6 +155,13 @@ test('shoulder_rise: Median + 2 genau ja, + 1 nein; 3× steigend; 0 zählt; mind
 	// Neu dabei: Übung mit abd_er/overhead, die in den 8 davor fehlte
 	const neu = tip(ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5], { sets: [...ws('fp', 10, 15), ...ws('bp', 100, 12)] })), 'shoulder_rise', 'start');
 	assert.match(neu.text, /Neu dabei: Face Pulls am Kabel\. /);
+	// wie „Plan aktualisieren“ (S3): auch hinter dem Nacken zählt
+	assert.deepEqual(SHOULDER_TAGS, ['abd_er', 'behind_neck', 'overhead']);
+	const nacken = { id: 'xn', key: 'xn', name: 'Latzug hinter dem Nacken', kind: 'kraft', pattern: 'zug_v', muscles: ['ruecken_lat'], stress: ['behind_neck'] };
+	const withNeck = tipContext({ entries: shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5], { sets: ws('xn', 40, 12) }), catalog: { exercises: [...exercises, nacken], templates: own }, plan: STANDARD, list: own, now: NOW, goalLog: GOAL, phaseKey: 'b' });
+	assert.match(tip(withNeck, 'shoulder_rise', 'start').text, /Neu dabei: Latzug hinter dem Nacken\. /);
+	assert.equal(shoulderRise(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 2])), null);
+	assert.deepEqual(shoulderRise(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 3])).vals.at(-1), 3);
 });
 
 test('clearance: nur bei „Ja“, ohne Zusatz', () => {
@@ -376,4 +384,52 @@ test('tipContext: künftige Einheiten zählen nicht', () => {
 	const ctx = ctxOf([...shoulders([1, 1, 1, 1, 1, 1, 1, 1, 1]), { ...ent(0), started: plus(1).toISOString(), shoulder: 9 }]);
 	assert.equal(ctx.entries.length, 9);
 	assert.equal(tip(ctx, 'shoulder_rise', 'start'), null);
+});
+
+// ---------- „Plan aktualisieren“: Vorschläge ablehnen ----------
+
+test('dismissChange: „Nicht jetzt“ ruht 8 Wochen ohne first, „Nicht mehr vorschlagen“ dauerhaft; resetHidden setzt beides zurück', () => {
+	dismissChange('S7:r1:warm', 'ok', NOW);
+	dismissChange(['S17:r1:a', 'S17:r1:b'], 'never', NOW);
+	const st = tipsState.get();
+	assert.deepEqual(st.seen['upd:S7:r1:warm'], { state: 'ok', until: plus(UPD_REST_DAYS).toISOString() });
+	assert.deepEqual(st.seen['upd:S17:r1:a'], { state: 'never' });
+	assert.ok(changeResting('S7:r1:warm', st, plus(55)));
+	assert.ok(!changeResting('S7:r1:warm', st, plus(57)));
+	assert.ok(changeResting('S17:r1:b', st, plus(9999)));
+	assert.ok(!changeResting('S1:r1:x', st, NOW));
+	assert.equal(hiddenCount(st), 3);
+	resetHidden();
+	assert.deepEqual(Object.keys(tipsState.get().seen), []);
+});
+
+test('pruneUpd: räumt Abgelaufenes und Ungültiges ab, höchstens 60 (älteste „ok“ zuerst); Tipp-Einträge bleiben', () => {
+	const seen = { fatigue: { state: 'ok', first: NOW.toISOString(), until: plus(1).toISOString() }, 'upd:S1:weg:x': { state: 'never' }, 'upd:S7:r1:alt': { state: 'ok', until: plus(-1).toISOString() } };
+	for (let i = 0; i < 70; i++) seen[`upd:S17:r1:i${i}`] = i < 20 ? { state: 'ok', until: plus(i + 1).toISOString() } : { state: 'never' };
+	pruneUpd(seen, { now: NOW, valid: (k) => !k.includes(':weg:') });
+	const upd = Object.keys(seen).filter((k) => k.startsWith('upd:'));
+	assert.equal(upd.length, UPD_MAX);
+	assert.ok(!('upd:S1:weg:x' in seen) && !('upd:S7:r1:alt' in seen));
+	assert.ok(!('upd:S17:r1:i0' in seen) && !('upd:S17:r1:i9' in seen) && 'upd:S17:r1:i10' in seen);
+	assert.ok('fatigue' in seen);
+});
+
+test('Vorschläge kosten höchstens etwa 6 kB: 60 lange Schlüssel plus 100 Tipp-Einträge bleiben unter maxSize 20 000 Byte', () => {
+	const seen = {};
+	for (let i = 0; i < 100; i++) seen[`stagnation:x${String(i).padStart(7, '0')}.u.abcdefghijklmno`] = { first: NOW.toISOString(), state: 'shown' };
+	for (let i = 0; i < 80; i++) dismissChange(`S10:abcdefghijklmno:i${String(i).padStart(6, '0')}`, i % 2 ? 'ok' : 'never', NOW);
+	tipsState.set({ ...tipsState.get(), seen: { ...tipsState.get().seen, ...seen } });
+	const st = validTips(tipsState.get());
+	const upd = Object.fromEntries(Object.entries(st.seen).filter(([k]) => k.startsWith('upd:')));
+	assert.equal(Object.keys(upd).length, UPD_MAX);
+	assert.ok(new TextEncoder().encode(JSON.stringify(upd)).length < 6000);
+	assert.ok(new TextEncoder().encode(JSON.stringify(st)).length < 20000);
+});
+
+test('mergeTips: zwei Geräte lehnen verschiedene Vorschläge ab, beide bleiben', () => {
+	const base = { v: 1, seen: {} };
+	const a = { v: 1, seen: { 'upd:S17:r1:a': { state: 'never' } } };
+	const b = { v: 1, seen: { 'upd:S7:r1:warm': { state: 'ok', until: plus(56).toISOString() } } };
+	const m = mergeTips(base, a, b);
+	assert.deepEqual(Object.keys(m.seen).sort(), ['upd:S17:r1:a', 'upd:S7:r1:warm']);
 });

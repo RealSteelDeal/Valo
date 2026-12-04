@@ -174,7 +174,8 @@ export function frameOf({ coach = {}, exercises = [], current = { plan: [], list
 
 // ---------- Kandidaten ----------
 
-function makeCtx({ coach, exercises, entries, now, legacy }) {
+/** Kontext für die Kandidatenwahl (Ausschlüsse, Vorlieben, Verlauf); auch für „Plan aktualisieren“. */
+export function makeCtx({ coach, exercises, entries, now, legacy }) {
 	const decided = restrictionsDecided(coach);
 	const from = new Date(now.getTime() - HISTORY_DAYS * 86400000);
 	const history = {};
@@ -199,7 +200,7 @@ function makeCtx({ coach, exercises, entries, now, legacy }) {
 }
 
 /** Kandidaten eines Platzes in Rangfolge (Schritte 2/3) und die wegen „Meiden“ ausgefallenen Tags. */
-function ranking(slotKey, ctx) {
+export function ranking(slotKey, ctx) {
 	const [pattern, muscle] = slotKey.split(':');
 	const kinds = pattern === 'schulterpflege' ? ['kraft', 'schulter'] : ['kraft'];
 	const avoided = new Set();

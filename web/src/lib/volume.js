@@ -1,5 +1,6 @@
 // Sätze je Muskelgruppe: Soll aus Wochenplan und Routinen, Ist aus erfassten Arbeitssätzen.
-// Gewichtung Hauptmuskel 1, jeder weitere Muskel 0,5 – eine Gestaltungsentscheidung (G), keine Messung.
+// Gewichtung Hauptmuskel 1, jeder weitere Muskel 0,5: der Faktor 0,5 für mitarbeitende Muskeln hat in Pelland 2026
+// (Quelle 10, „fractional“) die stärkste Stütze; welche Muskeln eine Übung mitzählt, bleibt eine Setzung (G).
 import { MUSCLES, MUSCLE_GROUPS } from './muscles.js';
 import { isWork } from './sets.js';
 import { fromLegacy } from './data.js';
@@ -8,7 +9,7 @@ import { weekStart } from './stats.js';
 import { patternOf } from './exercises.js';
 
 export const PRIMARY_WEIGHT = 1; // (G)
-export const SECONDARY_WEIGHT = 0.5; // (G)
+export const SECONDARY_WEIGHT = 0.5; // [10], Zuordnung der Muskeln (G)
 export const COUNTED = MUSCLES.map((m) => m.key).filter((k) => k !== 'ganzkoerper');
 export const GROUPS = MUSCLE_GROUPS.filter((g) => g.key !== 'ganzkoerper');
 // (G) Die Liste ist eine Setzung; belegt ist nur „alle großen Muskelgruppen“ (WHO 2020, ACSM).
