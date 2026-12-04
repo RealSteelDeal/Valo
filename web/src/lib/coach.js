@@ -35,7 +35,8 @@ export const GOAL_WEIGHTS = [{ key: 0, label: '–' }, { key: 1, label: 'wichtig
 export const FOCUS_GROUPS = MUSCLE_GROUPS.filter((g) => g.key !== 'ganzkoerper').map(({ key, label }) => ({ key, label }));
 export const MAX_FOCUS = 3; // (G) mehr als 3 ist kein Schwerpunkt mehr
 export const CLEARANCE = [{ key: 'nein', label: 'Nein' }, { key: 'ja', label: 'Ja' }, { key: 'geklaert', label: 'Ja, ist geklärt' }];
-export const SPLIT = [{ key: 'ganzkoerper', label: 'Ganzkörper' }, { key: 'ober_unter', label: 'Ober-/Unterkörper' }, { key: 'egal', label: 'Egal' }];
+// \u200b: Umbruch nach „/“ im schmalen Segment des Trainingsprofils (sonst läuft der Text in den Nachbarknopf)
+export const SPLIT = [{ key: 'ganzkoerper', label: 'Ganzkörper' }, { key: 'ober_unter', label: 'Ober-/\u200bUnterkörper' }, { key: 'egal', label: 'Egal' }];
 export const SIDES = [{ key: 'l', label: 'Links' }, { key: 'r', label: 'Rechts' }, { key: 'beide', label: 'Beide' }, { key: '', label: 'Unbekannt' }];
 export const RESTRICTION_KINDS = [{ key: 'op', label: 'Operiert' }, { key: 'chronisch', label: 'Chronisch' }, { key: 'akut', label: 'Akut' }];
 export const MAX_RESTRICTIONS = 10;

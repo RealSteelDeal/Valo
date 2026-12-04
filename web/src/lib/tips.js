@@ -145,6 +145,44 @@ export const never = (key, now = new Date()) =>
 /** Ausgeblendete und bestätigte Tipps (auch Plan-Check-Hinweise) wieder zeigen. */
 export const resetHidden = () =>
 	update((seen) => { for (const [k, e] of Object.entries(seen)) if (e.state !== 'shown') delete seen[k]; });
+// ---------- „Plan aktualisieren“: Vorschläge ablehnen ----------
+// Gleicher Speicher wie die Tipps (users.tips.seen), Schlüssel `upd:<Signal>:<Routine>:<Item|Block>` ohne Werte,
+// damit ein neuer Vorher/Nachher-Wert die Sperre nicht aufhebt. Ohne `first` und höchstens UPD_MAX Einträge (G):
+// users.tips hat maxSize 20 000 Byte, 300 volle Einträge wären etwa 37 kB.
+export const UPD_MAX = 60;
+export const UPD_REST_DAYS = 56; // „Nicht jetzt“ ruht 8 Wochen wie plan_review (G)
+const UPD = 'upd:';
+
+/**
+ * `upd:`-Einträge aufräumen (rein, ändert `seen`): abgelaufene „Nicht jetzt“, Schlüssel, die `valid(key)` nicht mehr
+ * kennt (archivierte Routine, entferntes Item), dann höchstens UPD_MAX (älteste „ok“ zuerst, dann die ältesten „never“).
+ */
+export function pruneUpd(seen, { now = new Date(), valid = () => true } = {}) {
+	for (const [k, e] of Object.entries(seen)) {
+		if (!k.startsWith(UPD)) continue;
+		if (!valid(k.slice(UPD.length)) || (e.state === 'ok' && (!e.until || new Date(e.until) <= now)) || e.state === 'shown') delete seen[k];
+	}
+	const keys = Object.keys(seen).filter((k) => k.startsWith(UPD));
+	if (keys.length <= UPD_MAX) return seen;
+	const ok = keys.filter((k) => seen[k].state === 'ok').sort((a, b) => String(seen[a].until).localeCompare(String(seen[b].until)));
+	const nev = keys.filter((k) => seen[k].state === 'never');
+	for (const k of [...ok, ...nev].slice(0, keys.length - UPD_MAX)) delete seen[k];
+	return seen;
+}
+
+/** „Nicht jetzt“ (`ok`, 8 Wochen) bzw. „Nicht mehr vorschlagen“ (`never`) für Vorschläge (Schlüssel ohne `upd:`). */
+export const dismissChange = (keys, state, now = new Date(), { valid } = {}) =>
+	update((seen) => {
+		for (const k of [].concat(keys)) seen[UPD + k] = state === 'never' ? { state: 'never' } : { state: 'ok', until: addDays(now, UPD_REST_DAYS).toISOString() };
+		pruneUpd(seen, { now, valid });
+	});
+
+/** Vorschlag ruht (abgelehnt oder „Nicht jetzt“ noch nicht abgelaufen). */
+export function changeResting(key, state, now = new Date()) {
+	const e = state?.seen?.[UPD + key];
+	return !!e && (e.state === 'never' || (e.state === 'ok' && !!e.until && new Date(e.until) > now));
+}
+
 export const setTipsOn = (on) => tipsState.set({ ...tipsState.get(), v: 1, on: !!on });
 export const setCat = (cat, on) => { const st = tipsState.get(); return tipsState.set({ ...st, v: 1, cats: { ...st.cats, [cat]: !!on } }); };
 export const tipsOn = (state) => state?.on !== false;
@@ -247,6 +285,25 @@ export function completedWeeks(entries, now, n) {
 	return out;
 }
 
+/** Belastungen, nach denen Tipp und „Plan aktualisieren“ bei steigendem Schulterwert schauen (Abd./Außenrotation, hinter dem Nacken, über Kopf). */
+export const SHOULDER_TAGS = ['abd_er', 'behind_neck', 'overhead'];
+
+/**
+ * Schulterwert steigt (Einheiten älteste zuerst, mindestens 9; 0 zählt als Wert): letzter Wert ≥ 3 und ≥ Median
+ * der 8 davor + 2, oder drei Werte in Folge steigend bis ≥ 3 (beides G). → null | { list, vals, last, med }
+ */
+export function shoulderRise(entries) {
+	if ((entries || []).length < 9) return null;
+	const list = entries.slice(-9);
+	const vals = list.map((e) => Number(e.shoulder) || 0);
+	const last = vals.at(-1);
+	const med = median(vals.slice(0, 8));
+	const [a, b] = vals.slice(-3);
+	const jump = last >= 3 && last >= med + 2; // (G)
+	const rising = a < b && b < last && last >= 3; // (G)
+	return jump || rising ? { list, vals, last, med } : null;
+}
+
 /** Mittel der Anstrengung (nur rpe > 0) im Zeitraum (from, to]. */
 export function avgEffort(entries, from, to) {
 	const rated = (entries || []).filter((e) => { const d = new Date(e.started); return e.rpe > 0 && d > from && d <= to; });
@@ -319,15 +376,10 @@ export const TIPS = [
 		// Der Schulterwert 0 zählt als Wert (G): der Regler startet bei 0.
 		minData: (ctx) => ctx.entries.length >= 9,
 		when(ctx) {
-			const list = ctx.entries.slice(-9);
-			const vals = list.map((e) => Number(e.shoulder) || 0);
-			const last = vals.at(-1);
-			const med = median(vals.slice(0, 8));
-			const [a, b] = vals.slice(-3);
-			const jump = last >= 3 && last >= med + 2; // (G)
-			const rising = a < b && b < last && last >= 3; // (G)
-			if (!jump && !rising) return null;
-			const tagged = (e) => new Set((e.sets || []).filter((s) => isWork(s) && stressOf(ctx.byKey[s.key]).some((t) => t === 'abd_er' || t === 'overhead')).map((s) => s.key));
+			const rise = shoulderRise(ctx.entries);
+			if (!rise) return null;
+			const { list, vals, last, med } = rise;
+			const tagged = (e) => new Set((e.sets || []).filter((s) => isWork(s) && stressOf(ctx.byKey[s.key]).some((t) => SHOULDER_TAGS.includes(t))).map((s) => s.key));
 			const before = new Set(list.slice(0, 8).flatMap((e) => [...tagged(e)]));
 			const fresh = [...tagged(list.at(-1))].filter((k) => !before.has(k)).map((k) => ctx.byKey[k]?.name || k);
 			return {

@@ -1,6 +1,6 @@
 <!--
 	„Warum?“ zu einem Hinweis oder Tipp: was die App sieht (data.lines, data.note) und die Grundlage (Quellen mit
-	Evidenzart und Link, Setzungen der App ausdrücklich ohne Beleg). Bei Tipps (onok/onnever) „Verstanden“ und
+	Evidenzart und Link, Setzungen der App ausdrücklich ohne Beleg; Prüfstand wie „nur Zusammenfassung geprüft“ aus sources.js). Bei Tipps (onok/onnever) „Verstanden“ und
 	„Nicht mehr zeigen“. Kein Autofokus.
 -->
 <script>
@@ -41,7 +41,7 @@
 						{@const src = typeof s === 'number' ? sourceOf(s) : null}
 						{#if src}
 							<li>
-								<span><b>{src.short}</b> · {src.type}</span>
+								<span><b>{src.short}</b> · {src.type}{#if src.note}{' · '}{src.note}{/if}</span>
 								{#if EVIDENCE_HINT[src.type]}<small>{EVIDENCE_HINT[src.type]}</small>{/if}
 								<a href={src.url} target="_blank" rel="noopener">Quelle öffnen<ExternalLink aria-hidden="true" /></a>
 							</li>
