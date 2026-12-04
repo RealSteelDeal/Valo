@@ -328,3 +328,163 @@ test('Jede Quelle der Begründungen, Warnungen und Hinweise ist belegt oder als 
 	}
 	assert.ok(STRESS_TAGS.length > 0);
 });
+
+// Katalog 3: Ausrüstung im Vorschlag
+const HOME = { equipment: 'zuhause', days: { kraft: 2, ausdauer: 0 }, minutes: 45, restrictions: [], focus: [] };
+const home = (coach = {}, extra = {}) => suggestPlan({ coach: { ...COACH, ...HOME, ...coach }, profile: {}, exercises, entries: [], now: NOW, legacy: false, ...extra });
+const allItems = (r) => r.routines.flatMap((x) => x.blocks.flatMap((b) => b.items.map((it) => it.exercise)));
+const OLD_SLOT_ORDER = {
+	knie: ['bp', 'gs', 'ssk'], huefte: ['hy', 'gb'], druck_h: ['br', 'bpk', 'lse'], zug_h: ['ru', 'rmb', 'kr'], zug_v: ['lz', 'lzk', 'kz'],
+	rumpf: ['plk', 'bd', 'pp', 'db', 'rsm'], 'arm:trizeps': ['tr', 'trm', 'tpe'], 'arm:bizeps': ['bi', 'kc', 'bim'],
+	'bein_iso:beinbeuger': ['bbm'], 'bein_iso:waden': ['wh'], 'bein_iso:quadrizeps': ['bst'], schulterpflege: ['ar', 'pa', 'fp', 'rf']
+};
+
+test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ausrüstungs-Hinweis, Zone 2 draußen', () => {
+	const r = home();
+	assert.deepEqual(r.routines.map(keys), [
+		['eg_kniebeuge', 'lse', 'eg_tischrudern', 'gb', 'plk', 'eg_trizeps'],
+		['eg_ausfall_r', 'eg_tischrudern', 'eg_liegestuetz', 'gb', 'bd', 'eg_trizeps']
+	]);
+	assert.ok(allItems(r).every((k) => !byKey[k] || !byKey[k].gear || byKey[k].gear.length === 0), 'nur ohne Gerät');
+	assert.deepEqual(r.warnings.map((w) => w.id), ['no_slot:zug_v', 'no_slot:arm:bizeps']);
+	const hint = r.notes.find((n) => n.id === 'gear_hint:zug_v');
+	assert.equal(hint.text, 'Zug senkrecht: mit Widerstandsband (Latzug (Band)) oder Klimmzugstange (Negative Klimmzüge) möglich.');
+	assert.ok(r.notes.some((n) => n.id === 'gear_hint:arm:bizeps'));
+	for (const x of r.routines) {
+		const cardio = x.blocks.filter((b) => b.type === 'cardio');
+		assert.deepEqual(cardio.map((b) => [b.name, b.cardio.activity]), [['Aufwärmen', 'gehen'], ['Zone 2 · draußen', 'gehen']]);
+		assert.deepEqual(cardio.map((b) => b.items[0].exercise), ['warm', 'z2'], 'Items bleiben warm/z2 (alte Clients)');
+		assert.ok(!x.blocks.some((b) => b.type === 'check'), 'keine Vorbereitung ohne Band');
+	}
+	const why = (x, key) => x.reasons[setsBlock(x).items.find((it) => it.exercise === key).id].map((y) => y.text);
+	assert.ok(why(r.routines[0], 'eg_kniebeuge').includes('passend zu deiner Ausrüstung'));
+	// Ausdauertag zuhause: neue Routine draußen
+	const a = home({ days: { kraft: 2, ausdauer: 1 } }, { current: { plan: [], list: [] } });
+	const aus = a.routines.find((x) => x.kind === 'ausdauer');
+	assert.deepEqual(aus.blocks.map((b) => [b.name, b.cardio.activity]), [['Aufwärmen', 'gehen'], ['Zone 2 · draußen', 'gehen']]);
+	// 4 Tage: Unterkörper mit Nordic Curls und einbeinigem Wadenheben
+	const four = home({ days: { kraft: 4, ausdauer: 0 } });
+	assert.ok(keys(four.routines[1]).includes('eg_nordic') && keys(four.routines[1]).includes('eg_waden1'));
+	assert.ok(four.warnings.some((w) => w.id === 'no_slot:schulterpflege'));
+});
+
+test('Katalog 3 – Zuhause mit Ausrüstung: Kurzhanteln, Kettlebell, Band, Kurzhanteln + Band + Stange', () => {
+	assert.deepEqual(home({ gear: ['kurzhantel'] }).routines.map(keys), [
+		['gs', 'lse', 'kr', 'gb', 'plk', 'kh_kickback', 'kc'],
+		['ssk', 'eg_tischrudern', 'kh_boden', 'gb', 'bd', 'kh_trizeps_ok', 'kh_hammer']
+	]);
+	assert.deepEqual(home({ gear: ['kettlebell'] }).routines.map(keys), [
+		['gs', 'lse', 'kr', 'gb', 'plk', 'eg_trizeps'],
+		['eg_kniebeuge', 'eg_tischrudern', 'eg_liegestuetz', 'gb', 'bd', 'eg_trizeps']
+	]);
+	const band = home({ gear: ['band'] });
+	assert.deepEqual(band.warnings, []);
+	for (const k of ['ba_latzug', 'ba_rudern', 'ba_trizeps', 'ba_curl']) assert.ok(band.routines.some((x) => keys(x).includes(k)), k);
+	const full = home({ gear: ['kurzhantel', 'band', 'stange'] });
+	assert.deepEqual(full.routines.map(keys), [
+		['gs', 'ba_latzug', 'lse', 'kr', 'gb', 'plk', 'ba_trizeps', 'kc'],
+		['ssk', 'ba_rudern', 'kh_boden', 'eg_klimm_neg', 'gb', 'bd', 'kh_kickback', 'kh_hammer']
+	]);
+	assert.ok(!full.warnings.some((w) => w.id.startsWith('no_slot')));
+	assert.equal(defaultTarget(byKey.eg_klimm_neg, { slot: 'zug_v', reps: '10–12' }).reps, '3–5');
+	assert.equal(setsBlock(full.routines[1]).items.find((it) => it.exercise === 'eg_klimm_neg').reps, '3–5');
+});
+
+test('Katalog 3 – Ausrüstung schlägt Vorliebe; kleines Studio ohne Antwort = Studio, mit Antwort ohne Maschinen', () => {
+	const like = { prefs: { ...COACH.prefs, likes: ['lh_bank'] } };
+	assert.ok(!allItems(home({ ...like, gear: ['kurzhantel', 'bank'] })).includes('lh_bank'));
+	const studio = suggestPlan({ coach: { days: { kraft: 2, ausdauer: 0 }, minutes: 60, ...like }, exercises, now: NOW, legacy: false });
+	const drueck = setsBlock(studio.routines[0]).items.find((it) => it.exercise === 'lh_bank');
+	assert.ok(drueck, 'Studio, neues Konto: Lieblingsübung am Platz Drücken waagrecht');
+	assert.deepEqual(strip(run({ equipment: 'studio_klein' })), strip(run()), 'kleines Studio ohne Antwort = Studio');
+	assert.deepEqual(strip(run({ equipment: 'studio', gear: ['band'] })), strip(run()), 'Studio: gespeicherte Antwort wirkt nicht');
+	const small = run({ equipment: 'studio_klein', gear: ['kurzhantel', 'bank', 'kabel'] });
+	assert.ok(!allItems(small).some((k) => byKey[k]?.gear?.includes('maschine')), 'keine Maschine');
+	assert.ok(allItems(small).length > 10);
+});
+
+test('Katalog 3 – Vorbereitung zuhause: Band statt Kabelzug, ohne Band keine Vorbereitung mit Hinweis', () => {
+	const withBand = run({ equipment: 'zuhause', gear: ['band'] });
+	for (const x of withBand.routines) {
+		const check = x.blocks.find((b) => b.type === 'check');
+		assert.deepEqual(check.items.map((it) => it.exercise), ['ba_ar', 'ba_pa', 'ba_fp']);
+		assert.equal(check.hint, 'Leichtes Widerstandsband statt Kabelzug.');
+		assert.ok(check.items.every((it) => x.reasons[it.id]?.some((y) => y.text === 'Vorbereitung mit Band statt Kabelzug – Ausrüstung')));
+	}
+	const without = run({ equipment: 'zuhause' });
+	for (const x of without.routines) assert.ok(!x.blocks.some((b) => b.type === 'check'));
+	assert.equal(without.notes.find((n) => n.id === 'prep_gear').text, 'Schulter-Vorbereitung braucht ein Widerstandsband – ohne entfällt sie im Vorschlag.');
+	assert.equal(without.notes.filter((n) => n.id === 'prep_gear').length, 1, 'Notiz nur einmal');
+	// Studio: Vorbereitung bleibt am Kabelzug
+	assert.deepEqual(run().routines[0].blocks[1].items.map((it) => it.exercise), ['ar', 'pa', 'fp']);
+});
+
+test('Katalog 3 – nie eine Übung unter „Meiden“, auch zuhause und mit allen neuen als Lieblingsübung', () => {
+	const fresh = exercises.filter((e) => /^(lh|sz|kh|kb|ma|eg|kt|ba)_/.test(e.key)).map((e) => e.key);
+	assert.equal(fresh.length, 94);
+	const avoid = new Set(LEGACY_SHOULDER.avoid);
+	const gears = [{}, { equipment: 'zuhause' }, { equipment: 'zuhause', gear: ['kurzhantel', 'band', 'stange', 'barren', 'kettlebell'] }];
+	for (const g of gears)
+		for (const [legacy, restrictions] of [[true, undefined], [false, [LEGACY_SHOULDER]]])
+			for (const days of [1, 2, 3, 4, 5, 6])
+				for (const split of ['ganzkoerper', 'ober_unter']) {
+					const coach = { ...COACH, ...g, days: { kraft: days, ausdauer: 0 }, prefs: { ...COACH.prefs, split, likes: fresh } };
+					if (restrictions) coach.restrictions = restrictions;
+					else delete coach.restrictions;
+					const r = suggestPlan({ coach, exercises, entries: [], now: NOW, legacy });
+					for (const k of allItems(r)) assert.ok(!stressOf(byKey[k] || {}).some((t) => avoid.has(t)), `${k} (${days}, ${split}, ${g.equipment || 'studio'})`);
+				}
+});
+
+test('Katalog 3 – SLOT_ORDER: bisherige Reihenfolge vorne, neue Keys je höchstens einmal und passend', () => {
+	for (const [slot, old] of Object.entries(OLD_SLOT_ORDER)) assert.deepEqual(SLOT_ORDER[slot].slice(0, old.length), old, slot);
+	const seen = new Map();
+	for (const [slot, list] of Object.entries(SLOT_ORDER)) {
+		for (const k of list.slice(OLD_SLOT_ORDER[slot].length)) {
+			assert.ok(!seen.has(k), `${k} doppelt`);
+			seen.set(k, slot);
+			const e = byKey[k];
+			assert.ok(e, k);
+			const [pattern, muscle] = slot.split(':');
+			assert.equal(e.pattern, pattern, `${k}: Muster`);
+			if (muscle) assert.equal(primaryOf(e), muscle, `${k}: Hauptmuskel`);
+		}
+	}
+	assert.equal(seen.size, 72);
+});
+
+test('Katalog 3 – Ziele je Übung, Ober/Unter Tag B, Ganzkörper A/B zuhause', () => {
+	const t = (key, s = { slot: 'rumpf' }) => defaultTarget(byKey[key], s);
+	assert.deepEqual(t('eg_radcrunch'), { reps: '8', perSide: true });
+	assert.deepEqual(t('ba_pallof'), { reps: '10–12', perSide: true });
+	assert.deepEqual(t('eg_seitstuetz'), { reps: '30–45', perSide: true });
+	assert.deepEqual(t('kt_getup'), { reps: '3', perSide: true });
+	assert.deepEqual(t('eg_klimmzug', { slot: 'zug_v', reps: '10–12' }), { reps: '5–8', perSide: false });
+	assert.deepEqual(t('bd'), { reps: '8', perSide: true });
+	assert.deepEqual(t('eg_hollow'), { reps: '30–45', perSide: false });
+	assert.deepEqual(t('eg_crunch'), { reps: '8–12', perSide: false });
+	const four = run({ days: { kraft: 4, ausdauer: 0 } });
+	assert.ok(keys(four.routines[3]).includes('ma_beinb_l') && keys(four.routines[3]).includes('ma_waden_si'), 'Unterkörper B nimmt die zweite Variante');
+	assert.ok(keys(four.routines[1]).includes('bbm') && keys(four.routines[1]).includes('wh'));
+	const ab = starterAB(exercises, templates, { equipment: 'zuhause', gear: [] }, { phaseKey: PHASE, legacy: false });
+	assert.deepEqual(ab.map((x) => x.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
+	for (const x of ab) {
+		for (const it of setsBlock(x).items) assert.deepEqual(byKey[it.exercise].gear, [], it.exercise);
+		assert.equal(zone2(x).name, 'Zone 2 · draußen');
+	}
+	assert.deepEqual(rows(starterAB(exercises, templates, {}, { phaseKey: PHASE })[1]), TABLE_B, 'Studio unverändert');
+});
+
+test('Katalog 3 – Studio-Vorschläge bleiben gleich (1–3, 5, 6 Tage, Ober/Unter mit 2, Bestandskonto-Rückfall)', () => {
+	const old = exercises.filter((e) => !/^(lh|sz|kh|kb|ma|eg|kt|ba)_/.test(e.key));
+	assert.equal(old.length, 38);
+	const cases = [...[1, 2, 3, 5, 6].map((d) => ({ days: { kraft: d, ausdauer: 1 } })), { prefs: { ...COACH.prefs, split: 'ober_unter' } }, { restrictions: undefined }];
+	for (const c of cases) {
+		const coach = { ...COACH, ...c };
+		if ('restrictions' in c) delete coach.restrictions;
+		const a = suggestPlan({ coach, profile: {}, exercises, entries: ENTRIES, current: { plan: STANDARD, list: own }, now: NOW, phaseKey: PHASE, legacy: true });
+		const b = suggestPlan({ coach, profile: {}, exercises: old, entries: ENTRIES, current: { plan: STANDARD, list: own }, now: NOW, phaseKey: PHASE, legacy: true });
+		assert.deepEqual(a.routines.map(rows), b.routines.map(rows), JSON.stringify(c));
+		assert.deepEqual(a.warnings.map((w) => w.id), b.warnings.map((w) => w.id));
+	}
+});

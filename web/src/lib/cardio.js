@@ -7,7 +7,9 @@ export const ACTIVITIES = [
 	{ key: 'laufband_gehen', label: 'Laufband gehen', fields: ['speed_kmh', 'incline_pct'] },
 	{ key: 'laufband_laufen', label: 'Laufband laufen', fields: ['speed_kmh', 'incline_pct'] },
 	{ key: 'rudern', label: 'Rudern', fields: ['watts'] },
-	{ key: 'stepper', label: 'Stepper', fields: [] }
+	{ key: 'stepper', label: 'Stepper', fields: [] },
+	{ key: 'gehen', label: 'Gehen (draußen)', fields: ['speed_kmh'] },
+	{ key: 'laufen', label: 'Laufen (draußen)', fields: ['speed_kmh'] }
 ];
 
 const LEGACY = { laufband: 'Laufband', gemischt: 'Gemischt' };

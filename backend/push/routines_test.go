@@ -28,7 +28,7 @@ func TestMigrationSchema(t *testing.T) {
 		}
 	}
 	has("templates", "format", "archived", "legacy")
-	has("exercises", "muscles", "tracking", "archived", "pattern", "primary", "stress")
+	has("exercises", "muscles", "tracking", "archived", "pattern", "primary", "stress", "gear")
 	has("set_logs", "seconds", "type", "failure")
 	has("cardio_logs", "role")
 	has("sessions", "title", "hr_source", "plan_trace")
@@ -61,8 +61,8 @@ func TestMigrationSchema(t *testing.T) {
 	}
 
 	global, err := testApp.FindRecordsByFilter("exercises", "user = ''", "", 0, 0)
-	if err != nil || len(global) != 38 {
-		t.Fatalf("38 globale Übungen erwartet: %d %v", len(global), err)
+	if err != nil || len(global) != 132 {
+		t.Fatalf("132 globale Übungen erwartet: %d %v", len(global), err)
 	}
 	by := map[string]*core.Record{}
 	for _, e := range global {
@@ -86,9 +86,49 @@ func TestMigrationSchema(t *testing.T) {
 		t.Fatal("bbm fehlt oder ohne Muster")
 	}
 	for _, e := range global {
-		if e.GetString("pattern") == "" || e.GetString("primary") == "" {
-			t.Fatalf("%s ohne pattern/primary", e.GetString("key"))
+		key := e.GetString("key")
+		if e.GetString("primary") == "" {
+			t.Fatalf("%s ohne primary", key)
 		}
+		// Kondition ohne Muster (Katalog 3): kein Vorschlagsplatz, kein unbekannter Select-Wert für alte Clients.
+		if noPattern := key == "eg_burpee" || key == "eg_hampelmann"; (e.GetString("pattern") == "") != noPattern {
+			t.Fatalf("%s: pattern %q", key, e.GetString("pattern"))
+		}
+	}
+	gear := func(key string) string {
+		t.Helper()
+		var v any
+		raw := by[key].GetString("gear")
+		if json.Unmarshal([]byte(raw), &v) != nil {
+			t.Fatalf("%s.gear: %q", key, raw)
+		}
+		out, _ := json.Marshal(v)
+		return string(out)
+	}
+	for key, want := range map[string]string{
+		"bp": `["maschine"]`, "gs": `[["kurzhantel","kettlebell"]]`, "lse": `[]`,
+		"lh_bank": `["langhantel","bank","rack"]`, "eg_kniebeuge": `[]`, "kh_rdl": `[["kurzhantel","kettlebell"]]`,
+	} {
+		if got := gear(key); got != want {
+			t.Fatalf("%s.gear = %s, erwartet %s", key, got, want)
+		}
+	}
+	if raw := by["warm"].GetString("gear"); raw != "" && raw != "null" {
+		t.Fatalf("warm ohne gear erwartet: %q", raw)
+	}
+	tags := func(key string) []string {
+		var v []string
+		json.Unmarshal([]byte(by[key].GetString("stress")), &v)
+		return v
+	}
+	if !reflect.DeepEqual(tags("lh_bank"), []string{"wide_press"}) || !slices.Contains(tags("eg_dips"), "dips") || !slices.Contains(tags("eg_pike"), "overhead_press") {
+		t.Fatalf("Katalog 3: Belastungen lh_bank %v, eg_dips %v, eg_pike %v", tags("lh_bank"), tags("eg_dips"), tags("eg_pike"))
+	}
+	if by["kh_farmer"].GetString("tracking") != "time" || by["ba_rudern"].GetString("tracking") != "bodyweight" || by["ba_ar"].GetString("kind") != "schulter" {
+		t.Fatal("Katalog 3: Erfassungsart bzw. Art falsch")
+	}
+	if v := values("cardio_logs", "device"); !slices.Contains(v, "gehen") || !slices.Contains(v, "laufen") || !slices.Contains(v, "laufband") {
+		t.Fatalf("cardio_logs.device: %v", v)
 	}
 	tpls, _ := testApp.FindRecordsByFilter("templates", "user = ''", "sort", 0, 0)
 	if len(tpls) != 2 || tpls[0].GetInt("format") != 0 || tpls[1].GetInt("format") != 0 {

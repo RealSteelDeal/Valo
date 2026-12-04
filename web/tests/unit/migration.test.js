@@ -9,7 +9,11 @@ import { fromLegacy } from '../../src/lib/data.js';
 import { phaseAt, dayKey } from '../../src/lib/phase.js';
 import { goalAt } from '../../src/lib/goal.js';
 import { shoulderWarning } from '../../src/lib/exercises.js';
-import { STRESS_KEYS } from '../../src/lib/coach.js';
+import { STRESS_KEYS, LEGACY_SHOULDER } from '../../src/lib/coach.js';
+import { stressOf, TRACKING, KRAFT_PATTERNS } from '../../src/lib/exercises.js';
+import { MUSCLE_KEYS } from '../../src/lib/muscles.js';
+import { validGear } from '../../src/lib/gear.js';
+import { ACTIVITIES as CARDIO_ACTIVITIES } from '../../src/lib/cardio.js';
 
 // Daten-Migration auf Routinen (1796745800_routines_data.js) gegen den Fake-`app`, Donnerstag 3.12.2026.
 const FILE = '1796745800_routines_data.js';
@@ -317,4 +321,151 @@ test('Katalog 2: 7 neue Übungen mit eigenen Feldern, Hilfe und bekannten Altern
 	runMigration('1796918500_exercise_catalog_2.js', keep, { down: true });
 	assert.equal(out.exercises.length, 32);
 	assert.equal(out.exercises.find((e) => e.key === 'gb').archived, true);
+});
+
+// Katalog 3 (1797091200) und Cardio draußen (1797091300).
+const UPTO2 = [...BEFORE, '1796918400_exercise_traits.js', '1796918500_exercise_catalog_2.js'];
+const K3 = '1797091200_exercise_catalog_3.js';
+const K3_OLD_GEAR = {
+	ar: ['kabel'], pa: ['kabel'], fp: ['kabel'], lzk: ['kabel'], ru: ['kabel'], bi: ['kabel'], tr: ['kabel'], bpk: ['kabel'], tpe: ['kabel'], pp: ['kabel'],
+	bp: ['maschine'], lz: ['maschine'], br: ['maschine'], bst: ['maschine'], kz: ['maschine'], rmb: ['maschine'], bim: ['maschine'], trm: ['maschine'],
+	rsm: ['maschine'], hy: ['maschine'], bbm: ['maschine'], wh: ['maschine'], rf: ['maschine'],
+	gs: [['kurzhantel', 'kettlebell']], kr: [['kurzhantel', 'kettlebell']], kc: ['kurzhantel'], ssk: ['kurzhantel'],
+	lse: [], bd: [], plk: [], db: [], gb: [], dh_hb: [], dh_bb: [], dh_wa: [], dh_ge: []
+};
+const K3_AVOID = ['lh_bank', 'lh_schraeg', 'ma_mp_bank', 'kh_bank', 'kh_schraeg', 'kh_fly', 'kb_crossover', 'ma_butterfly', 'lh_schulter', 'kh_schulter', 'ma_schulter', 'lh_landmine', 'eg_pike', 'kt_getup', 'eg_dips', 'eg_bankdips', 'ma_dips'];
+const K3_ASK = ['lh_kniebeuge', 'lh_front', 'lh_goodm', 'lh_ausfall', 'ma_mp_kb', 'sz_french', 'kh_trizeps_ok', 'kb_armzug', 'kb_crunch', 'eg_klimmzug', 'eg_beinheben', 'eg_ls_ab', 'eg_trizeps', 'eg_klimm_neg', 'eg_hampelmann', 'ba_fp', 'ba_latzug'];
+const K3_FLEX = ['lh_kreuz', 'lh_rdl', 'lh_goodm', 'lh_rudern', 'kh_rdl', 'kh_farmer', 'kb_crunch', 'ma_bauch', 'eg_beinheben', 'eg_crunch', 'eg_twist', 'eg_rdl1', 'eg_hollow', 'eg_radcrunch', 'kt_swing'];
+const K3_AXIAL = ['lh_kniebeuge', 'lh_front', 'lh_kreuz', 'lh_goodm', 'lh_schulter', 'lh_ausfall', 'kh_farmer', 'ma_hack', 'ma_waden_st', 'ma_mp_kb', 'kt_getup'];
+const NEUTRAL = 'Bei einer Schulter-Einschränkung vorher mit dem Behandlungsteam klären.';
+const sorted = (a) => [...a].sort();
+
+function k3World() {
+	const out = { exercises: [], templates: [] };
+	const app = fakeApp(out);
+	for (const f of UPTO2) runMigration(f, app);
+	return { out, app };
+}
+
+test('Katalog 3: 94 neue Übungen mit gültigen Feldern, Keys eindeutig, zusammen 132', () => {
+	const { out, app } = k3World();
+	const oldKeys = new Set(out.exercises.map((e) => e.key));
+	runMigration(K3, app);
+	assert.equal(out.exercises.length, 132);
+	const fresh = out.exercises.filter((e) => !oldKeys.has(e.key));
+	assert.equal(fresh.length, 94);
+	const keys = out.exercises.map((e) => e.key);
+	assert.equal(new Set(keys).size, 132);
+	const names = out.exercises.map((e) => e.name);
+	assert.equal(new Set(names).size, 132, 'Namen eindeutig');
+	const by = Object.fromEntries(out.exercises.map((e) => [e.key, e]));
+	for (const e of fresh) {
+		assert.match(e.key, /^(lh|sz|kh|kb|ma|eg|kt|ba)_[a-z0-9_]{2,13}$/, e.key);
+		assert.ok(e.key.length <= 16, e.key);
+		if (['ba_ar', 'ba_pa', 'ba_fp'].includes(e.key)) assert.equal(e.kind, 'schulter', e.key);
+		else assert.equal(e.kind, 'kraft', e.key);
+		if (e.pattern === '') assert.equal(e.primary, 'ganzkoerper', e.key);
+		else if (e.pattern === 'schulterpflege') assert.ok(['kh_revfly', 'ba_ar', 'ba_pa', 'ba_fp'].includes(e.key), e.key);
+		else assert.ok(KRAFT_PATTERNS.some((p) => p.key === e.pattern), `${e.key}: ${e.pattern}`);
+		if (e.primary === 'ganzkoerper') assert.equal(e.pattern, '', e.key);
+		assert.ok(e.muscles.includes(e.primary), e.key);
+		assert.ok(e.muscles.every((m) => MUSCLE_KEYS.includes(m)), e.key);
+		assert.ok(e.stress.every((t) => STRESS_KEYS.includes(t)), e.key);
+		assert.equal(new Set(e.stress).size, e.stress.length, e.key);
+		assert.ok(TRACKING.some((t) => t.key === e.tracking), e.key);
+		assert.ok(Array.isArray(e.gear), e.key);
+		assert.deepEqual(validGear(e.gear), e.gear, e.key);
+		assert.ok(e.name.length >= 2 && e.name.length <= 60, e.key);
+		assert.ok(e.hint.length <= 300, e.key);
+		assert.ok(e.help.geraet.trim() && e.help.schulter.trim(), e.key);
+		assert.ok(e.help.ausfuehrung.length >= 3 && e.help.ausfuehrung.length <= 5, e.key);
+		assert.ok(e.help.fehler.length >= 2 && e.help.fehler.length <= 3, e.key);
+		assert.deepEqual(e.help.alternativen, []);
+		assert.equal(e.alternatives.length, 2, e.key);
+		assert.ok(e.alternatives.every((k) => by[k] && k !== e.key), e.key);
+		assert.equal(e.archived, false);
+		// Die Namens-Ableitung fügt nichts hinzu: Belastung aus den Daten = Belastung im Client
+		assert.deepEqual(sorted(stressOf(e)), sorted(e.stress), e.key);
+		assert.ok(JSON.stringify(e.help).length < 20000 && JSON.stringify(e.gear).length < 1000, e.key);
+	}
+	// Erfassungsarten der 94: 58 Gewicht × Wdh, 30 nur Wdh, 6 Zeit
+	const count = (t) => fresh.filter((e) => e.tracking === t).length;
+	assert.deepEqual([count('weight_reps'), count('bodyweight'), count('time')], [58, 30, 6]);
+	assert.equal(fresh.filter((e) => e.gear.length === 0).length, 27);
+});
+
+test('Katalog 3: Meiden, Hinweis und Rücken-Belastungen genau wie festgelegt', () => {
+	const { out, app } = k3World();
+	const oldKeys = new Set(out.exercises.map((e) => e.key));
+	runMigration(K3, app);
+	const fresh = out.exercises.filter((e) => !oldKeys.has(e.key));
+	const has = (e, list) => e.stress.some((t) => list.includes(t));
+	const avoid = fresh.filter((e) => has(e, LEGACY_SHOULDER.avoid)).map((e) => e.key);
+	assert.deepEqual(sorted(avoid), sorted(K3_AVOID));
+	for (const e of fresh.filter((x) => K3_AVOID.includes(x.key))) assert.ok(e.help.schulter.startsWith(NEUTRAL), e.key);
+	const ask = fresh.filter((e) => !has(e, LEGACY_SHOULDER.avoid) && has(e, LEGACY_SHOULDER.ask)).map((e) => e.key);
+	assert.deepEqual(sorted(ask), sorted(K3_ASK));
+	assert.deepEqual(sorted(fresh.filter((e) => e.stress.includes('loaded_flexion')).map((e) => e.key)), sorted(K3_FLEX));
+	assert.deepEqual(sorted(fresh.filter((e) => e.stress.includes('axial_load')).map((e) => e.key)), sorted(K3_AXIAL));
+	assert.deepEqual(sorted(fresh.filter((e) => e.stress.includes('impact')).map((e) => e.key)), ['eg_burpee', 'eg_hampelmann']);
+	assert.ok(!fresh.some((e) => e.stress.includes('behind_neck')));
+	// Stütz auf den Händen bei Eigengewicht-Drücken
+	for (const e of fresh.filter((x) => ['druck_h', 'druck_v'].includes(x.pattern) && x.key.startsWith('eg_'))) assert.ok(e.stress.includes('hand_support'), e.key);
+	// kein Name mit „Überkopf“ oder „Nacken“
+	assert.ok(!fresh.some((e) => /überkopf|nacken/i.test(e.name)));
+});
+
+test('Katalog 3: die 38 bisherigen bekommen nur gear, sonst bleibt alles', () => {
+	const { out, app } = k3World();
+	const before = structuredClone(out.exercises);
+	runMigration(K3, app);
+	const by = Object.fromEntries(out.exercises.map((e) => [e.key, e]));
+	for (const old of before) {
+		const now = by[old.key];
+		const { gear, ...rest } = now;
+		assert.deepEqual(rest, old, `${old.key}: unverändert`);
+		if (old.key === 'warm' || old.key === 'z2') assert.equal(gear, undefined, old.key);
+		else assert.deepEqual(gear, K3_OLD_GEAR[old.key], old.key);
+	}
+	assert.equal(Object.keys(K3_OLD_GEAR).length, 36);
+	// Vorlagen und Routinen bleiben unberührt
+	assert.ok(!out.templates.some((t) => JSON.stringify(t).includes('"gear"')));
+});
+
+test('Katalog 3: erneutes up legt nichts doppelt an; down archiviert Benutztes, löscht den Rest, entfernt gear', () => {
+	const { out, app } = k3World();
+	runMigration(K3, app);
+	runMigration(K3, app);
+	assert.equal(out.exercises.length, 132);
+	const id = (k) => out.exercises.find((e) => e.key === k).id;
+	out.set_logs = [{ id: 's1', exercise: id('lh_bank'), kg: 60, reps: 8 }];
+	out.templates.push({ id: 'r1', key: 'r1.u.u1', user: 'u1', blocks: [{ id: 'kraft', type: 'sets', items: [{ id: 'i1', exercise: 'eg_kniebeuge', sets: 3 }] }] });
+	let removed = '';
+	const tracked = { ...app, findCollectionByNameOrId: (n) => ({ name: n, fields: { removeByName: (f) => { removed = f; } } }) };
+	runMigration(K3, tracked, { down: true });
+	assert.equal(removed, 'gear');
+	assert.equal(out.exercises.length, 40);
+	const archived = out.exercises.filter((e) => e.archived).map((e) => e.key).sort();
+	assert.deepEqual(archived, ['eg_kniebeuge', 'lh_bank']);
+	// Löschen scheitert (z. B. Relation): archivieren statt abbrechen
+	const w = k3World();
+	runMigration(K3, w.app);
+	const stubborn = { ...w.app, findCollectionByNameOrId: (n) => ({ name: n, fields: { removeByName() {} } }), delete: (r) => { if (r.get('key') === 'kh_bank') throw new Error('Relation'); w.app.delete(r); } };
+	runMigration(K3, stubborn, { down: true });
+	assert.equal(w.out.exercises.length, 39);
+	assert.equal(w.out.exercises.find((e) => e.key === 'kh_bank').archived, true);
+});
+
+test('Cardio draußen: up ergänzt gehen und laufen, down schreibt sie auf das Laufband um', () => {
+	const out = { cardio_logs: [{ id: 'c1', device: 'gehen' }, { id: 'c2', device: 'laufen' }, { id: 'c3', device: 'rad' }] };
+	const field = { values: ['crosstrainer', 'rad', 'laufband', 'gemischt', 'laufband_gehen', 'laufband_laufen', 'rudern', 'stepper'] };
+	const app = { ...fakeApp(out), findCollectionByNameOrId: (n) => ({ name: n, fields: { getByName: (f) => (f === 'device' ? field : {}) } }) };
+	runMigration('1797091300_cardio_outdoor.js', app);
+	assert.deepEqual(field.values.slice(-2), ['gehen', 'laufen']);
+	assert.equal(field.values.length, 10);
+	runMigration('1797091300_cardio_outdoor.js', app, { down: true });
+	assert.deepEqual(out.cardio_logs.map((c) => c.device), ['laufband_gehen', 'laufband_laufen', 'rad']);
+	assert.equal(field.values.length, 8);
+	assert.ok(!field.values.includes('gehen') && !field.values.includes('laufen'));
+	for (const a of ['gehen', 'laufen']) assert.ok(CARDIO_ACTIVITIES.some((c) => c.key === a), a);
 });

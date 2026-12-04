@@ -72,3 +72,17 @@ test('Rolle der Cardio-Teile: Cool-down leicht, Hauptteil ohne Zone 2 wie Hauptt
 	] }, adult, now);
 	assert.deepEqual(e.parts.slice(0, 4).map((p) => p.label), ['Aufwärmen', 'Ausdauer', 'Cardio', 'Cool-down']);
 });
+
+test('Cardio draußen: Gehen nach Tempo (Gehen auf ebenem Boden), Laufen wie die Lauf-Tabelle', () => {
+	const c = (x) => [cardioMet(x).met, cardioMet(x).codes[0]];
+	assert.deepEqual(c({ device: 'gehen', speed_kmh: 5.0 }), [3.8, '17190']); // 3,1 mph
+	assert.deepEqual(c({ device: 'gehen', speed_kmh: 6.5 }), [5.5, '17220']); // 4,0 mph
+	assert.deepEqual(c({ device: 'gehen', speed_kmh: 2.0 }), [2.3, '17151']);
+	const g = cardioMet({ device: 'gehen' });
+	assert.deepEqual([g.met, g.low, g.high], [3.8, 3.5, 4.8]);
+	assert.deepEqual(c({ device: 'laufen', speed_kmh: 9.7 }), c({ device: 'laufband_laufen', speed_kmh: 9.7 }));
+	const l = cardioMet({ device: 'laufen' });
+	assert.deepEqual([l.met, l.low, l.high], [7.5, 6.5, 9.3]);
+	// Steigung gibt es draußen nicht: wird ignoriert
+	assert.deepEqual(c({ device: 'gehen', speed_kmh: 5.0, incline_pct: 8 }), [3.8, '17190']);
+});

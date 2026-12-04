@@ -1,4 +1,5 @@
 import { userField } from './userField.js';
+import { gearKeys } from './gear.js';
 
 // Scheibenrechner (users.plates, am Konto, offline nachgereicht): verfügbare Scheiben und je Übung
 // Leergewicht (Stange/Schlitten) und ob beidseitig beladen wird. Nur für Gewicht × Wdh.
@@ -7,6 +8,19 @@ import { userField } from './userField.js';
 export const PLATE_CHOICES = [50, 25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
 export const DEFAULT_AVAIL = [25, 20, 15, 10, 5, 2.5, 1.25];
 export const DEFAULT_SETUP = { base: 20, sides: 2 };
+
+/**
+ * Vorbelegung beim Einschalten von „Mit Scheiben beladen“ nach der Ausrüstung der Übung (G): Langhantel 20 kg,
+ * SZ-Stange 10 kg, Kurzhantel 2 kg (Griff einer verstellbaren Hantel), Landmine nur die Scheiben (eine Seite).
+ */
+export function plateDefault(ex) {
+	if (ex?.key === 'lh_landmine') return { base: 0, sides: 1 };
+	const keys = gearKeys(ex);
+	if (keys.includes('langhantel')) return { ...DEFAULT_SETUP };
+	if (keys.includes('sz')) return { base: 10, sides: 2 };
+	if (keys.includes('kurzhantel') && !keys.includes('kettlebell')) return { base: 2, sides: 2 };
+	return { ...DEFAULT_SETUP };
+}
 const MAX_EX = 200;
 const MAX_BASE = 300;
 const MAX_SIDE_UNITS = 300 * 4; // höchstens 300 kg je Seite

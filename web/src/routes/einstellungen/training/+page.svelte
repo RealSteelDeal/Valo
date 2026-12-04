@@ -13,6 +13,7 @@
 		restrictionsDecided
 	} from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
+	import { GEAR, GEAR_KEYS } from '$lib/gear';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import CiteText from '$lib/CiteText.svelte';
 	import Stepper from '$lib/Stepper.svelte';
@@ -157,8 +158,18 @@
 		else if (picker === 'dislikes') form.dislikes = keys;
 		picker = null;
 	}
+	// Ausrüstung: zuhause nur die Geräte für daheim, im kleinen Studio alle (beim ersten Mal alle vorausgewählt)
+	const gearChoices = $derived(GEAR.filter((g) => form.equipment !== 'zuhause' || g.home));
+	function setEquipment(k) {
+		if (k === 'studio_klein' && !Array.isArray(form.gear)) form.gear = [...GEAR_KEYS];
+		form.equipment = k;
+	}
+	function toggleGear(k) {
+		const cur = form.gear || [];
+		form.gear = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
+	}
 	const PICKERS = {
-		missing: { title: 'Was fehlt in deinem Studio?', kind: 'kraft' },
+		missing: { title: 'Was fehlt dir?', kind: 'kraft' },
 		likes: { title: 'Lieblingsübungen', kind: '' },
 		dislikes: { title: 'Lieber nicht', kind: '' }
 	};
@@ -246,11 +257,20 @@
 
 	<section class="card" aria-labelledby="c-eq">
 		<SectionTitle icon={CARD_ICONS.eq} title="Geräte" id="c-eq" class="ct" />
-		{@render seg(EQUIPMENT, form.equipment, (k) => (form.equipment = k), 'Geräte')}
-		<button type="button" class="wide" onclick={() => (picker = 'missing')}>Fehlende Geräte markieren ({form.missing.length})</button>
+		{@render seg(EQUIPMENT, form.equipment, setEquipment, 'Geräte')}
 		{#if form.equipment === 'studio_klein' || form.equipment === 'zuhause'}
-			<p class="mute hint">Der Planvorschlag nutzt nur Übungen, die nicht als fehlend markiert sind.</p>
+			<span class="q" id="c-gear">{form.equipment === 'zuhause' ? 'Was hast du zuhause?' : 'Was gibt es dort?'}</span>
+			<div class="chips" role="group" aria-labelledby="c-gear">
+				{#each gearChoices as g (g.key)}
+					<Chip check pressed={!!form.gear?.includes(g.key)} onclick={() => toggleGear(g.key)}>{g.label}</Chip>
+				{/each}
+			</div>
+			{#if form.equipment === 'zuhause'}
+				<p class="mute hint">Boden, Wand, Stuhl und Treppe zählen immer. Ohne Auswahl schlägt der Plan nur Übungen ohne Gerät vor.</p>
+			{/if}
 		{/if}
+		<button type="button" class="wide" onclick={() => (picker = 'missing')}>Einzelne Übungen ausschließen ({form.missing.length})</button>
+		<p class="mute hint">Der Planvorschlag nimmt nur Übungen, für die du die Ausrüstung hast (Setzung).</p>
 	</section>
 
 	<section class="card" aria-labelledby="c-res">

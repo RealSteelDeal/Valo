@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const dir = new URL('../../../backend/pb_migrations/', import.meta.url);
-const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js', '1796918400_exercise_traits.js', '1796918500_exercise_catalog_2.js'];
+const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js', '1796918400_exercise_traits.js', '1796918500_exercise_catalog_2.js', '1797091200_exercise_catalog_3.js'];
 
 /** Datensatz wie in der JS-Migration von PocketBase; `d` ist die Zeile in `out`. */
 export class Record {
@@ -17,6 +17,27 @@ export class Record {
 	getBool(k) { return !!this.d[k]; }
 }
 const wrap = (c, row) => Object.assign(new Record(c), { d: row });
+
+// Kleiner Nachbau der PocketBase-Filter, soweit die Migrationen sie brauchen: `a = b`, `a ~ b`
+// (enthält, auch in JSON), verbunden mit `&&` bzw. `||`; Werte als {:name} oder 'Text'.
+function matcher(filter, params = {}) {
+	const value = (v) => (v.startsWith('{:') ? params[v.slice(2, -1)] : v.replace(/^'(.*)'$/, '$1'));
+	const cond = (part) => {
+		const [, field, op, raw] = part.trim().match(/^(\w+)\s*(=|~)\s*(.+)$/);
+		const want = String(value(raw.trim()) ?? '');
+		return (row) => {
+			const v = row[field];
+			const s = v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v ?? '');
+			return op === '=' ? s === want : s.includes(want);
+		};
+	};
+	if (filter.includes('||')) {
+		const parts = filter.split('||').map(cond);
+		return (row) => parts.some((f) => f(row));
+	}
+	const parts = filter.split('&&').map(cond);
+	return (row) => parts.every((f) => f(row));
+}
 
 /**
  * Nachbau der App-Schnittstelle, soweit die Daten-Migrationen sie brauchen. `out` hält die
@@ -38,6 +59,12 @@ export function fakeApp(out) {
 			return wrap(c, row);
 		},
 		findAllRecords: (c) => rows(c).map((row) => wrap(c, row)),
+		findFirstRecordByFilter: (c, filter, params) => {
+			const row = rows(c).find(matcher(filter, params));
+			if (!row) throw new Error('not found');
+			return wrap(c, row);
+		},
+		findRecordsByFilter: (c, filter, _sort, _limit, _offset, params) => rows(c).filter(matcher(filter, params)).map((row) => wrap(c, row)),
 		save: (r) => {
 			if (!(r instanceof Record) || r.d.id) return; // Collections und vorhandene Zeilen
 			r.d.id = `${r.c}_${rows(r.c).length}`;

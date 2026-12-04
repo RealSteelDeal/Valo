@@ -5,6 +5,7 @@
 	import { KIND_LABELS, TRACKING, KRAFT_PATTERNS, PATTERN_STRESS, emptyExerciseForm, exerciseToForm, validateExercise, saveExercise, shoulderWarning, stressWarning } from './exercises.js';
 	import { MUSCLES, muscleLabel } from './muscles.js';
 	import { coach, STRESS_TAGS } from './coach.js';
+	import { GEAR } from './gear.js';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import ChoiceCard from '$lib/ChoiceCard.svelte';
@@ -48,6 +49,13 @@
 	function toggleStress(t) {
 		form.stress = form.stress.includes(t) ? form.stress.filter((x) => x !== t) : [...form.stress, t];
 	}
+	// Ausrüstung: nichts gewählt = unbekannt (Feld nicht gesetzt), „Ohne Gerät“ = [], sonst alles davon nötig
+	function toggleGear(k) {
+		const cur = form.gear || [];
+		const next = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
+		form.gear = next.length ? next : null;
+	}
+	const noGear = () => (form.gear = Array.isArray(form.gear) && !form.gear.length ? null : []);
 
 	async function save() {
 		tried = true;
@@ -139,6 +147,20 @@
 			{/each}
 		</div>
 	</div>
+
+	{#if form.kind !== 'cardio'}
+		<div class="field">
+			<span id="xf-gear">Ausrüstung (optional)</span>
+			<small class="help">alles Gewählte ist nötig; ohne Angabe gilt die Übung überall als machbar</small>
+			<div class="mchips" role="group" aria-labelledby="xf-gear">
+				<Chip class="mchip" check pressed={Array.isArray(form.gear) && !form.gear.length} onclick={noGear}>Ohne Gerät</Chip>
+				{#each GEAR as g (g.key)}
+					<Chip class="mchip" check pressed={!!form.gear?.includes(g.key)} onclick={() => toggleGear(g.key)}>{g.label}</Chip>
+				{/each}
+			</div>
+			{#if show('gear')}<small class="perr">{show('gear')}</small>{/if}
+		</div>
+	{/if}
 
 	<label class="field">Hinweis (optional)
 		<input bind:value={form.hint} maxlength="300" autocomplete="off" placeholder="z. B. Sitz auf Stufe 4" aria-invalid={!!show('hint')} />

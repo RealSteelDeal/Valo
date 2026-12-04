@@ -194,13 +194,13 @@ test('Neues Konto (nach dem Stichtag angelegt): keine Vorschlagskarte, kein Meid
 	await expect(row).toContainText('Meiden (Schulter)');
 });
 
-test('Picker „Fehlende Geräte markieren“: Vorauswahl, „Übernehmen (n)“, kein Supersatz-Schalter', async ({ page }) => {
+test('Picker „Einzelne Übungen ausschließen“: Vorauswahl, „Übernehmen (n)“, kein Supersatz-Schalter', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.coach = { v: 1, missing: ['bp'] };
 	await login(page);
 	await openProfile(page);
-	await page.getByRole('button', { name: 'Fehlende Geräte markieren (1)' }).click();
-	const picker = page.getByRole('dialog', { name: 'Was fehlt in deinem Studio?' });
+	await page.getByRole('button', { name: 'Einzelne Übungen ausschließen (1)' }).click();
+	const picker = page.getByRole('dialog', { name: 'Was fehlt dir?' });
 	await expect(picker.getByRole('button', { name: /^Beinpresse/ })).toHaveAttribute('aria-pressed', 'true');
 	await expect(picker.getByRole('button', { name: 'Übernehmen (1)' })).toBeVisible();
 	await picker.getByRole('button', { name: /^Latzug, enger neutraler Griff/ }).click();
@@ -208,7 +208,7 @@ test('Picker „Fehlende Geräte markieren“: Vorauswahl, „Übernehmen (n)“
 	await expect(picker.getByText('Eigene Übung anlegen')).toHaveCount(0);
 	await picker.getByRole('button', { name: 'Übernehmen (2)' }).click();
 	await expect(picker).toBeHidden();
-	await expect(page.getByRole('button', { name: 'Fehlende Geräte markieren (2)' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Einzelne Übungen ausschließen (2)' })).toBeVisible();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => coachPatches(db).at(-1)?.missing).toEqual(['bp', 'lz']);
 });

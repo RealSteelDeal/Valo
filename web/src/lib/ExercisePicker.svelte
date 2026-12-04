@@ -2,12 +2,13 @@
 	// Übungs-Picker als Bottom-Sheet. Modi: „add“ (Übungen hinzufügen, Mehrfachauswahl in Reihenfolge),
 	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Gerät besetzt? in der Einheit, Alternativen zuerst),
 	// „select“ (Liste auswählen mit Vorauswahl `initial`, auch leer bestätigen; z. B. fehlende Geräte im Trainingsprofil).
-	// Suche über Name, Hinweis und Muskelgruppen; Filter nach Art und Muskelgruppe; Details im selben Sheet.
+	// Suche über Name, Hinweis, Muskelgruppen und Ausrüstung; Filter nach Art, Muskelgruppe und Gerät; Details im selben Sheet.
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
 	import ExerciseForm from './ExerciseForm.svelte';
 	import { pickerSections, KIND_FILTERS, trackingLabel, trackingOf, isOwn } from './exercises.js';
 	import { MUSCLE_GROUPS, muscleSummary } from './muscles.js';
+	import { GEAR_FILTERS, gearAvailable, gearShortText, ownGear } from './gear.js';
 	import { holder } from './gesture.js';
 	import { coach, exerciseFlags, areaLabel, stressLabel, stressShort } from './coach.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
@@ -47,6 +48,7 @@
 	let query = $state('');
 	let kind = $state('');
 	let group = $state('');
+	let gear = $state('');
 	let selected = $state([]);
 	let asSuperset = $state(false);
 	let detail = $state(null);
@@ -58,6 +60,7 @@
 			query = '';
 			kind = startKind;
 			group = '';
+			gear = '';
 			selected = mode === 'select' ? [...initial] : [];
 			asSuperset = false;
 			detail = null;
@@ -67,10 +70,13 @@
 
 	const keep = holder();
 	const view = $derived(keep(open ? { mode, swap, back } : null));
-	const sections = $derived(pickerSections(exercises, { query, kind, group, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude }));
 	// Hinweise aus dem Trainingsprofil je Übung (ohne Sperre, ohne Umsortieren); Spiegel, weil coach.get nicht reaktiv ist
 	let coachV = $state(coach.get());
 	$effect(() => coach.on((v) => (coachV = v)));
+	// „Meine Ausrüstung“ nur, wenn das Profil „Kleines Studio“ oder „Zuhause“ sagt; keine Vorauswahl
+	const gearFilters = $derived(GEAR_FILTERS.filter((f) => f.key !== 'mine' || ownGear(coachV)));
+	const avail = $derived(gearAvailable(coachV));
+	const sections = $derived(pickerSections(exercises, { query, kind, group, gear, avail, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude }));
 	const flagsOf = (e) => {
 		const f = exerciseFlags(e, coachV);
 		if (f.avoid.length) return { avoid: true, text: `Meiden (${areaLabel(f.avoid[0].area) || 'Schulter'})` };
@@ -78,7 +84,7 @@
 		if (f.ask.length) return { avoid: false, text: `Mit Behandlungsteam klären: ${stressShort(f.ask[0].tag)}`, title: `${stressLabel(f.ask[0].tag)} – mit Behandlungsteam klären` };
 		return null;
 	};
-	const meta = (e) => [muscleSummary(e.muscles), e.kind === 'cardio' ? 'Cardio' : trackingLabel(trackingOf(e))].filter(Boolean).join(' · ');
+	const meta = (e) => [muscleSummary(e.muscles), gearShortText(e), e.kind === 'cardio' ? 'Cardio' : trackingLabel(trackingOf(e))].filter(Boolean).join(' · ');
 
 	function choose(e) {
 		if (!multi) return onpick?.([e.key], {});
@@ -134,6 +140,11 @@
 				<div class="chips" role="group" aria-label="Muskelgruppe">
 					{#each MUSCLE_GROUPS as g (g.key)}
 						<Chip class="chip" pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}>{g.label}</Chip>
+					{/each}
+				</div>
+				<div class="chips" role="group" aria-label="Gerät">
+					{#each gearFilters as f (f.key)}
+						<Chip class="chip" pressed={gear === f.key} onclick={() => (gear = gear === f.key ? '' : f.key)}>{f.label}</Chip>
 					{/each}
 				</div>
 			</div>

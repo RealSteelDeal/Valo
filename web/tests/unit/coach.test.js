@@ -284,3 +284,34 @@ test('Neues Konto ohne Entscheidung: keine Meiden-Regel, keine Vorschlagskarte; 
 	assert.deepEqual(exerciseFlags(ex('lz')).ask, [{ tag: 'overhead', area: 'schulter' }]);
 	assert.equal(hasSavedArea('schulter'), true);
 });
+
+test('Ausrüstung: validCoach nur bekannte Keys, eindeutig, [] bleibt; Formular-Rundlauf; Kurzfassung zuhause', () => {
+	assert.deepEqual(validCoach({ v: 1, equipment: 'zuhause', gear: ['band', 'band', 'raumschiff', 3, 'kurzhantel'] }).gear, ['band', 'kurzhantel']);
+	assert.deepEqual(validCoach({ v: 1, equipment: 'zuhause', gear: [] }).gear, []);
+	assert.equal('gear' in validCoach({ v: 1, equipment: 'zuhause' }), false);
+	assert.deepEqual(validCoach({ v: 1, gear: 'band' }).gear, []);
+	assert.equal(validCoach({ v: 1, gear: ['band'], zukunft: 1 }).zukunft, 1, 'unbekannte Schlüssel bleiben');
+	const c = validCoach({ v: 1, equipment: 'zuhause', gear: ['kurzhantel', 'band'], prefs: { supersets: true } });
+	const form = toCoachForm(c);
+	assert.deepEqual(form.gear, ['kurzhantel', 'band']);
+	assert.deepEqual(fromCoachForm(form, c), c);
+	assert.equal(toCoachForm({}).gear, null);
+	assert.equal('gear' in fromCoachForm(toCoachForm({})), false, 'nicht beantwortet = kein Schlüssel');
+	assert.deepEqual(fromCoachForm({ ...toCoachForm({}), equipment: 'zuhause', gear: [] }).gear, []);
+	assert.equal(coachSummary({ v: 1, equipment: 'zuhause' }), 'Zuhause · ohne Gerät');
+	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['band', 'kurzhantel'] }), 'Zuhause · Kurzhanteln, Band');
+	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['kurzhantel', 'kettlebell', 'band', 'stange', 'bank'] }), 'Zuhause · Kurzhanteln, Kettlebell, Band +2');
+	assert.equal(coachSummary({ v: 1, equipment: 'studio', gear: ['band'] }), 'Ausgefüllt');
+});
+
+test('exerciseFlags Katalog 3: Meiden der bisherigen Schulterregel, Hinweise nur mit übernommener Einschränkung', () => {
+	for (const key of ['lh_bank', 'kh_schulter', 'eg_dips', 'ma_butterfly', 'eg_pike', 'kt_getup']) {
+		assert.ok(exerciseFlags(ex(key), {}, true).avoid.length > 0, `${key}: Bestandskonto ohne Entscheidung meidet`);
+		assert.deepEqual(exerciseFlags(ex(key), {}, false), { avoid: [], ask: [] }, `${key}: neues Konto ohne Einschränkung`);
+	}
+	const taken = { restrictions: [LEGACY_SHOULDER] };
+	assert.deepEqual(exerciseFlags(ex('lh_kniebeuge'), taken, true).ask, [{ tag: 'abd_er', area: 'schulter' }]);
+	assert.deepEqual(exerciseFlags(ex('eg_klimmzug'), taken, true).ask, [{ tag: 'overhead', area: 'schulter' }]);
+	assert.deepEqual(exerciseFlags(ex('eg_ls_ab'), taken, true).ask, [{ tag: 'overhead', area: 'schulter' }]);
+	assert.deepEqual(exerciseFlags(ex('lh_kniebeuge'), {}, true).ask, [], 'Rückfall ohne Hinweise');
+});

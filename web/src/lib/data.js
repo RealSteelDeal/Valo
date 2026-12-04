@@ -1,5 +1,6 @@
 import { pb } from './pb.js';
 import { trackingOf } from './exercises.js';
+import { validGear } from './gear.js';
 import { isWork, isWarmup, normalizeSet } from './sets.js';
 
 const CAT_KEY = 'tl-catalog';
@@ -20,7 +21,7 @@ export async function loadCatalog() {
 			pb.collection('templates').getFullList({ sort: 'sort' })
 		]);
 		const cat = {
-			exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives, muscles, tracking, archived, user, pattern, primary, stress }) => ({
+			exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives, muscles, tracking, archived, user, pattern, primary, stress, gear }) => ({
 				id, key, name, kind, hint, help: help || null,
 				alternatives: Array.isArray(alternatives) ? alternatives : [],
 				muscles: Array.isArray(muscles) ? muscles : [],
@@ -28,6 +29,7 @@ export async function loadCatalog() {
 				pattern: pattern || '',
 				primary: primary || '',
 				stress: Array.isArray(stress) ? stress : [],
+				gear: validGear(gear),
 				archived: !!archived,
 				user: user || ''
 			})),

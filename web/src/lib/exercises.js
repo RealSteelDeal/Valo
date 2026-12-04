@@ -1,5 +1,6 @@
 import { pb } from './pb.js';
 import { MUSCLE_KEYS, inGroup, muscleLabel } from './muscles.js';
+import { GEAR_KEYS, gearKeys, gearLabel, gearMatches, validGear } from './gear.js';
 // Zyklischer Import (coach.js nutzt stressOf): hier nur innerhalb von Funktionen verwenden.
 import { STRESS_KEYS, restrictionsOf, stressLabel, areaLabel } from './coach.js';
 
@@ -18,7 +19,7 @@ export const KIND_FILTERS = [
 export const TRACKING = [
 	{ key: 'weight_reps', label: 'Gewicht × Wdh', hint: 'z. B. 40 kg × 12' },
 	{ key: 'assisted', label: 'Gegengewicht (unterstützt)', hint: 'weniger kg ist besser' },
-	{ key: 'bodyweight', label: 'Eigengewicht', hint: 'nur Wiederholungen' },
+	{ key: 'bodyweight', label: 'Nur Wiederholungen', hint: 'Eigengewicht oder Band, ohne kg' },
 	{ key: 'time', label: 'Zeit', hint: 'Sekunden halten, z. B. Plank' }
 ];
 const TRACKING_KEYS = TRACKING.map((t) => t.key);
@@ -81,11 +82,11 @@ const some = (hay, term, test) => hay.some((h) => term.some((x) => test(h, x)));
 const wordStart = (h, x) => h.startsWith(x) || h.includes(` ${x}`);
 const within = (h, x) => h.includes(x);
 
-/** Treffergüte (schlechtester Begriff zählt): 3 = Wortanfang im Namen, 2 = im Namen, 1 = in Hinweis/Muskeln, 0 = keiner. */
+/** Treffergüte (schlechtester Begriff zählt): 3 = Wortanfang im Namen, 2 = im Namen, 1 = in Hinweis/Muskeln/Ausrüstung, 0 = keiner. */
 function score(ex, terms) {
 	if (!terms.length) return 1;
 	const name = normalizeText(ex.name);
-	const rest = normalizeText([ex.hint, ...(ex.muscles || []).map(muscleLabel)].join(' '));
+	const rest = normalizeText([ex.hint, ...(ex.muscles || []).map(muscleLabel), ...gearKeys(ex).map(gearLabel)].join(' '));
 	let s = 3;
 	for (const t of terms) {
 		const term = normalizeText(t);
@@ -99,11 +100,14 @@ function score(ex, terms) {
 
 const byName = (a, b) => a.name.localeCompare(b.name, 'de');
 
-/** Nicht archivierte Übungen nach Suche, Art und Muskelgruppe; beste Treffer zuerst, sonst A–Z. */
-export function searchExercises(exercises, { query = '', kind = '', group = '' } = {}) {
+/**
+ * Nicht archivierte Übungen nach Suche, Art, Muskelgruppe und Gerät (`gear`, Filter aus gear.js; `avail` für
+ * „Meine Ausrüstung“); beste Treffer zuerst, sonst A–Z.
+ */
+export function searchExercises(exercises, { query = '', kind = '', group = '', gear = '', avail = null } = {}) {
 	const terms = fold(query).split(' ').filter(Boolean);
 	return exercises
-		.filter((e) => !e.archived && (!kind || e.kind === kind) && inGroup(e.muscles, group))
+		.filter((e) => !e.archived && (!kind || e.kind === kind) && inGroup(e.muscles, group) && gearMatches(e, gear, avail))
 		.map((e) => ({ e, s: score(e, terms) }))
 		.filter((x) => x.s > 0)
 		.sort((a, b) => b.s - a.s || byName(a.e, b.e))
@@ -128,8 +132,8 @@ export function recentKeys(entries, limit = 6) {
  * Jede Übung erscheint nur im ersten passenden Abschnitt, archivierte nie, `exclude` (z. B. die
  * gerade eingesetzte Übung) gar nicht; leere Abschnitte entfallen.
  */
-export function pickerSections(exercises, { query = '', kind = '', group = '', uid = '', recent = [], swap = null, exclude = [] } = {}) {
-	const found = searchExercises(exercises, { query, kind, group });
+export function pickerSections(exercises, { query = '', kind = '', group = '', gear = '', avail = null, uid = '', recent = [], swap = null, exclude = [] } = {}) {
+	const found = searchExercises(exercises, { query, kind, group, gear, avail });
 	const byKey = Object.fromEntries(found.map((e) => [e.key, e]));
 	const used = new Set(exclude);
 	const take = (list) => list.filter((e) => e && !used.has(e.key) && used.add(e.key));
@@ -207,7 +211,8 @@ export function stressOf(ex) {
 /** Vorgewählte Belastungen je Muster (abwählbar): senkrechtes Drücken geht über Kopf. */
 export const PATTERN_STRESS = { druck_v: ['overhead_press', 'overhead'] };
 
-export const emptyExerciseForm = (name = '', kind = 'kraft') => ({ name, kind, muscles: [], primary: '', pattern: '', stress: [], tracking: kind === 'dehnen' ? 'time' : 'weight_reps', hint: '', steps: '' });
+// Ausrüstung im Formular: null = nicht angegeben (Feld wird nicht gesetzt, gilt als machbar), [] = ohne Gerät.
+export const emptyExerciseForm = (name = '', kind = 'kraft') => ({ name, kind, muscles: [], primary: '', pattern: '', stress: [], tracking: kind === 'dehnen' ? 'time' : 'weight_reps', gear: null, hint: '', steps: '' });
 
 export function exerciseToForm(ex) {
 	const muscles = [...(ex.muscles || [])];
@@ -219,6 +224,8 @@ export function exerciseToForm(ex) {
 		pattern: ex.kind === 'kraft' || !ex.kind ? (KRAFT_PATTERNS.some((p) => p.key === ex.pattern) ? ex.pattern : '') : patternOf(ex),
 		stress: Array.isArray(ex.stress) ? ex.stress.filter((t) => STRESS_KEYS.includes(t)) : [],
 		tracking: trackingOf(ex),
+		// eigene Übungen kennen nur UND; ODER-Gruppen (nur globale) werden flach
+		gear: Array.isArray(ex.gear) ? [...new Set(ex.gear.flat().filter((k) => GEAR_KEYS.includes(k)))] : null,
 		hint: ex.hint || '',
 		steps: (ex.help?.ausfuehrung || []).join('\n')
 	};
@@ -240,6 +247,7 @@ export function validateExercise(form) {
 	if (form.kind === 'kraft' && !err.muscles && form.muscles.length >= 2 && !form.muscles.includes(form.primary)) err.primary = 'Hauptmuskel wählen';
 	if (form.kind === 'kraft' && !KRAFT_PATTERNS.some((p) => p.key === form.pattern)) err.pattern = 'Muster wählen';
 	if (form.kind !== 'cardio' && !TRACKING_KEYS.includes(form.tracking)) err.tracking = 'Erfassung wählen';
+	if (form.gear != null && (!Array.isArray(form.gear) || !form.gear.every((k) => GEAR_KEYS.includes(k)))) err.gear = 'Unbekannte Ausrüstung';
 	if (form.hint.trim().length > 300) err.hint = 'Höchstens 300 Zeichen';
 	const s = steps(form.steps);
 	if (s.length > 20 || s.some((x) => x.length > 300)) err.steps = 'Höchstens 20 Schritte mit je 300 Zeichen';
@@ -256,6 +264,7 @@ export function exerciseFromForm(form) {
 		pattern: form.kind === 'kraft' ? form.pattern || '' : PATTERN_OF_KIND[form.kind] || '',
 		stress: [...new Set((form.stress || []).filter((t) => STRESS_KEYS.includes(t)))],
 		tracking: form.kind === 'cardio' ? '' : form.tracking,
+		...(Array.isArray(form.gear) ? { gear: validGear(GEAR_KEYS.filter((k) => form.gear.includes(k))) } : {}),
 		hint: form.hint.trim(),
 		help: s.length ? { ausfuehrung: s } : null
 	};
@@ -281,7 +290,8 @@ export async function saveExercise(form, existing = null) {
 	const uid = pb.authStore.record?.id;
 	if (!uid) throw new Error('Nicht angemeldet');
 	const data = exerciseFromForm(form);
-	if (existing?.id) return pb.collection('exercises').update(existing.id, data);
+	// Ausrüstung abgewählt: beim Ändern ausdrücklich leeren (PocketBase ändert nur gesendete Felder)
+	if (existing?.id) return pb.collection('exercises').update(existing.id, { gear: null, ...data });
 	return createWithKey('exercises', () => exerciseKey(uid), { ...data, user: uid, alternatives: [] });
 }
 

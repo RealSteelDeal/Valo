@@ -23,7 +23,7 @@
 	import { findRecords, liveRecord, recordSetIndex } from '$lib/records';
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
 	import { beep, warnDue, endFresh, unlockAudio } from '$lib/sound';
-	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, DEFAULT_SETUP } from '$lib/plates';
+	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, plateDefault } from '$lib/plates';
 	import { loadSteps, loadStep, setLoadStep, nextLoad, STEP_CHOICES, DEFAULT_STEP } from '$lib/loadsteps';
 	import RirPicker from '$lib/RirPicker.svelte';
 	import WarmupRow from '$lib/WarmupRow.svelte';
@@ -695,7 +695,7 @@
 		plateFor = null;
 	}
 	function togglePlates(key, on) {
-		plateCfg = setPlateSetup(key, on ? DEFAULT_SETUP : null);
+		plateCfg = setPlateSetup(key, on ? plateDefault(exByKey[key]) : null);
 	}
 	function setPlateBase(key, v) {
 		const base = Math.min(300, Math.max(0, num(v)));

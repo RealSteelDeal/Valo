@@ -4,6 +4,7 @@
 	import { KIND_LABELS, trackingLabel, trackingOf, patternOf, patternLabel, stressOf } from './exercises.js';
 	import { muscleLabel } from './muscles.js';
 	import { stressLabel } from './coach.js';
+	import { gearText } from './gear.js';
 
 	/** ex: { name, kind, hint, help, muscles, primary?, pattern?, stress?, tracking, user, altNames? } */
 	let { ex } = $props();
@@ -16,6 +17,7 @@
 	});
 	const pattern = $derived(ex?.kind === 'kraft' ? patternLabel(patternOf(ex)) : '');
 	const stress = $derived(stressOf(ex).map(stressLabel).filter(Boolean));
+	const gear = $derived(gearText(ex));
 	const meta = $derived([KIND_LABELS[ex?.kind], ex?.kind === 'cardio' ? '' : `Erfassung: ${trackingLabel(trackingOf(ex))}`, pattern ? `Muster: ${pattern}` : ''].filter(Boolean).join(' · '));
 	const steps = $derived(ex?.help?.ausfuehrung || []);
 </script>
@@ -27,6 +29,12 @@
 			<section>
 				<h3>Muskelgruppen</h3>
 				<p>{muscles.join(', ')}</p>
+			</section>
+		{/if}
+		{#if gear}
+			<section>
+				<h3>Ausrüstung</h3>
+				<p>{gear}</p>
 			</section>
 		{/if}
 		{#if stress.length}

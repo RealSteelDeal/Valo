@@ -301,7 +301,7 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await expect(page.locator('.orow', { hasText: 'Plank 2' })).toBeVisible();
 
 	// Katalog: nur lesen, Suche und Hilfe
-	await page.getByLabel('Übung im Katalog suchen').fill('hüftbeuger');
+	await page.getByLabel('Übung im Katalog suchen').fill('hüftbeuger-dehnung');
 	await expect(page.locator('.crow')).toHaveCount(1);
 	await page.getByRole('button', { name: /Hilfe zu Hüftbeuger-Dehnung/ }).click();
 	await expect(page.getByRole('dialog', { name: /Hüftbeuger-Dehnung/ })).toBeVisible();

@@ -17,3 +17,12 @@ test('Bezeichnungen: neue und ältere Werte lesbar', () => {
 	assert.equal(activityLabel(''), '');
 	assert.deepEqual(activityFields('crosstrainer'), ['watts']);
 });
+
+test('Cardio draußen: Gehen und Laufen mit Tempo, ohne Steigung und Watt', () => {
+	assert.equal(activityLabel('gehen'), 'Gehen (draußen)');
+	assert.equal(activityLabel('laufen'), 'Laufen (draußen)');
+	assert.deepEqual(activityFields('gehen'), ['speed_kmh']);
+	assert.deepEqual(activityFields('laufen'), ['speed_kmh']);
+	assert.deepEqual(cardioDetails('gehen', { speed_kmh: '5,5', incline_pct: '3', watts: '100' }), { speed_kmh: 5.5 });
+	assert.deepEqual(cardioDetails('laufen', { speed_kmh: '10', avg_hr: '150' }), { speed_kmh: 10, avg_hr: 150 });
+});

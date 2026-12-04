@@ -190,3 +190,14 @@ test('volumeLine und asWeek: Kurzzeile für Plan-Check und Editor', () => {
 	assert.equal(rows.find((r) => r.key === 'brust').soll, 3);
 	assert.equal(rows.find((r) => r.key === 'brust').muscles[0].sollDays, 0);
 });
+
+test('Katalog 3: Burpee zählt nirgends, Mountain Climber für Bauch 1, Kreuzheben für Beine und Rücken', () => {
+	assert.deepEqual(creditByMuscle(ex('eg_burpee'), 3), {});
+	assert.deepEqual(creditByGroup(ex('eg_burpee'), 3), {});
+	assert.deepEqual(creditByGroup(ex('eg_hampelmann'), 3), {});
+	const mc = creditByMuscle(ex('eg_mountain'), 1);
+	assert.equal(mc.bauch, 1);
+	assert.ok(Object.entries(mc).every(([k, v]) => k === 'bauch' || v === 0.5));
+	const kh = creditByGroup(ex('lh_kreuz'), 2);
+	assert.ok(kh.beine > 0 && kh.ruecken > 0, JSON.stringify(kh));
+});

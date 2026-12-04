@@ -36,7 +36,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 
 | Collection | Inhalt | Zugriff |
 |---|---|---|
-| `exercises` | Übungen (`key`, Name, Art inkl. Dehnen, Hinweis, Muskelgruppen mit Hauptmuskel, Bewegungsmuster, Belastungen wie „Arm über Schulterhöhe“, Erfassungsart Gewicht × Wdh / Gegengewicht / Eigengewicht / Zeit, archiviert) | global oder eigene |
+| `exercises` | Übungen (`key`, Name, Art inkl. Dehnen, Hinweis, Muskelgruppen mit Hauptmuskel, Bewegungsmuster, Belastungen wie „Arm über Schulterhöhe“, Erfassungsart Gewicht × Wdh / Gegengewicht / Nur Wiederholungen / Zeit, benötigte Ausrüstung, archiviert) | global oder eigene |
 | `templates` | Routinen: Blöcke (Cardio, Übungen, Checkliste, Dehnen; `format` 2), archiviert. Die globalen Standardvorlagen haben noch Phasen und dienen als Startpunkt | global oder eigene |
 | `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf, Quelle Gurt oder Apple Health) | nur eigene |
 | `set_logs` | Satz: Übung, Satznummer (fortlaufend inkl. Aufwärm- und Drop-Sätzen), kg, Wdh oder Sekunden, Satzart (`type`: Arbeitssatz, Aufwärmen, Drop), Versagen (`failure`), Reserve (`rpe` = 10 − RIR) | über die Einheit |
@@ -134,4 +134,5 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Puls aus Apple Health per Kurzbefehl (Web-App, Polar Flow): Import-Schlüssel, Zuordnung zur Einheit, Rückfrage bei Gurt-Puls – am iPhone noch nicht getestet
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [x] Trainer: Sätze je Muskelgruppe, Trainingsprofil, Plan-Check, Tipps mit Quellen, Planvorschlag, prozentuale Steigerung (7 neue Übungen, kleinster Gewichtsschritt je Übung)
+- [x] Katalog 3: 94 Übungen mit Lang- und Kurzhantel, Kabel, Maschine sowie für zuhause (Eigengewicht, Kettlebell, Widerstandsband), Ausrüstung je Übung, Gerätefilter im Picker, Ausrüstung im Trainingsprofil für Planvorschlag und Ganzkörper A/B, Cardio draußen (Gehen, Laufen)
 - [ ] Auswertung pro Monat/Jahr, Erholung je Muskelgruppe, SVG-Piktogramme für die Übungshilfe; bestehende Routinen mit dem Planvorschlag vergleichen
