@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetRoutines } from '../helpers/mock-api.js';
+import { routineFingerprint } from '../../src/lib/plantrace.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
 
@@ -126,7 +127,7 @@ test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Wegl
 	await saveSession(page);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	const t = db.sessions[0].plan_trace;
-	expect(t).toEqual({ v: 1, rv: '2026-01-01 00:00:00.000Z', budget: { minutes: 15, from: expect.any(Number), to: expect.any(Number), skip: ['prep'] } });
+	expect(t).toEqual({ v: 1, rv: expect.stringMatching(/^f1:[0-9a-f]{16}$/), budget: { minutes: 15, from: expect.any(Number), to: expect.any(Number), skip: ['prep'] } });
 	expect(t).not.toHaveProperty('skip');
 });
 
@@ -143,7 +144,8 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	await sheet.getByRole('radio', { name: '45 min' }).click();
 	await sheet.getByRole('button', { name: 'Gekürzt starten · ca. 45 min' }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
-	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.rv)).toBe('2026-01-01 00:00:00.000Z');
+	// rv = inhaltlicher Stand der Routine (Blöcke vor dem Kürzen), nicht templates.updated
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.rv)).toBe(routineFingerprint(gk));
 
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await page.getByRole('button', { name: 'Weglassen' }).click();
@@ -158,7 +160,7 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	await expect.poll(() => db.sessions.length).toBe(1);
 	const t = db.sessions[0].plan_trace;
 	// das Budget ließ hier keinen Block weg: budget.skip leer, die Vorbereitung ist eigenes Weglassen
-	expect(t).toEqual({ v: 1, rv: '2026-01-01 00:00:00.000Z', budget: { minutes: 45, from: 61, to: expect.any(Number), skip: [] }, skip: ['prep'], swaps: [{ item: bpItem, from: 'bp', to: 'gs' }] });
+	expect(t).toEqual({ v: 1, rv: routineFingerprint(gk), budget: { minutes: 45, from: 61, to: expect.any(Number), skip: [] }, skip: ['prep'], swaps: [{ item: bpItem, from: 'bp', to: 'gs' }] });
 	expect(t.budget.to).toBeLessThanOrEqual(45);
 	expect(db.sessions[0].template).toBe('own_gk');
 });

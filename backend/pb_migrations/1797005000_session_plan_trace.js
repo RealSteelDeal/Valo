@@ -2,7 +2,7 @@
 
 // Plan aktualisieren (Datenbasis): Was in der Einheit vom Plan abwich, damit spätere Vorschläge
 // Tausch, Weglassen und Zeitbudget mit dem Routinenstand vergleichen können.
-// sessions.plan_trace = { v: 1, rv?: templates.updated beim Start, budget?: { minutes, from, to, skip?: [Block-ID] },
+// sessions.plan_trace = { v: 1, rv?: Fingerabdruck der Routinen-Blöcke beim Start, budget?: { minutes, from, to, skip?: [Block-ID] },
 //   skip?: [Block-ID], swaps?: [{ item, from, to }] }
 // skip = selbst weggelassen, budget.skip = vom Zeitbudget weggelassen (getrennt, damit knappe Zeit nicht als
 // Entscheidung gilt).

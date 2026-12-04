@@ -92,3 +92,17 @@ test('Upload: Spur nur gültig und unter maxSize, sonst ohne Feld statt eines bl
 	assert.equal(readPlanTrace([1]), null);
 	assert.equal(readPlanTrace(undefined), null);
 });
+
+test('routineFingerprint: inhaltlicher Stand der Blöcke, unabhängig von Feldreihenfolge, Name, Sortierung und updated', async () => {
+	const { routineFingerprint } = await import('../../src/lib/plantrace.js');
+	const blocks = [{ id: 'kraft', type: 'sets', items: [{ id: 'i1', exercise: 'bp', sets: 3, reps: '12–15', rest: 90 }] }];
+	const a = { format: 2, name: 'A', sort: 1, updated: '2026-01-01', blocks };
+	const fp = routineFingerprint(a);
+	assert.match(fp, /^f1:[0-9a-f]{16}$/);
+	assert.equal(routineFingerprint({ ...a, name: 'B', sort: 5, updated: '2026-02-02', archived: true }), fp);
+	assert.equal(routineFingerprint({ ...a, blocks: [{ items: [{ rest: 90, reps: '12–15', sets: 3, exercise: 'bp', id: 'i1' }], type: 'sets', id: 'kraft' }] }), fp);
+	assert.notEqual(routineFingerprint({ ...a, blocks: [{ ...blocks[0], items: [{ ...blocks[0].items[0], sets: 2 }] }] }), fp);
+	assert.notEqual(routineFingerprint({ format: 0, blocks, phases: { a: { sets: 2 } } }), routineFingerprint({ format: 0, blocks, phases: { a: { sets: 3 } } }));
+	assert.equal(routineFingerprint({ format: 2, blocks: [] }), null);
+	assert.equal(routineFingerprint(null), null);
+});

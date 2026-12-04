@@ -5,6 +5,7 @@
 
 import { sessionPlan, legacySessionPlan } from './data.js';
 import { cutPlan, changeText } from './budget.js';
+import { routineFingerprint } from './plantrace.js';
 
 const KEY = 'tl-live';
 
@@ -25,11 +26,12 @@ export function persist() {
  * routine: Vorlage aus dem Katalog; `phaseKey` nur für Vorlagen im Format 1 (Phasen).
  * budget (Minuten): Plan-Kopie mit cutPlan kürzen; Weggelassenes landet in s.skip (umkehrbar mit „Doch machen“)
  * und zusätzlich als plan.budget.skip, damit die Spur Zeitbudget und eigenes Weglassen trennt.
- * plan.rv = Stand der Routine (templates.updated) beim Start, für sessions.plan_trace (plantrace.js).
+ * plan.rv = inhaltlicher Stand der Routine beim Start (routineFingerprint, vor dem Kürzen), für sessions.plan_trace.
  */
 export function startSession(routine, catalog, phaseKey = 'a', { budget = null } = {}) {
 	const plan = sessionPlan(routine, catalog.exercises, phaseKey);
-	if (routine.updated) plan.rv = routine.updated;
+	const rv = routineFingerprint(routine);
+	if (rv) plan.rv = rv;
 	let skip = {};
 	if (budget > 0) {
 		const cut = cutPlan(plan.blocks, budget);

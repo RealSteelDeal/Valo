@@ -1,7 +1,7 @@
 // Abweichungen einer Einheit vom Plan (sessions.plan_trace), Datenbasis für „Plan aktualisieren“.
 // Rein, ohne Abhängigkeiten. Nur App-intern: nie CSV, Apple Health, Push oder lokale Mitteilungen.
 //
-// { v: 1, rv?: templates.updated beim Start, budget?: { minutes, from, to, skip?: [Block-ID] }, skip?: [Block-ID],
+// { v: 1, rv?: Fingerabdruck der Routinen-Blöcke beim Start (routineFingerprint), budget?: { minutes, from, to, skip?: [Block-ID] }, skip?: [Block-ID],
 //   swaps?: [{ item: Item-ID, from: Übungs-Key im Plan, to: Übungs-Key in der Einheit }] }
 //
 // `skip` = selbst weggelassen, `budget.skip` = vom Zeitbudget weggelassen (cutPlan), beide nur, was beim
@@ -18,6 +18,34 @@ export const PLAN_TRACE_MAX_BYTES = 10000;
 // skip und budget.skip teilen sich die Grenze der Listen.
 export const TRACE_MAX_LIST = 25;
 export const TRACE_MAX_ID = 64;
+
+/** Schlüssel sortiert, damit dieselben Blöcke unabhängig von der Reihenfolge der Felder gleich ergeben. */
+function stable(v) {
+	if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+	if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+	return JSON.stringify(v ?? null);
+}
+
+function fnv1a(str, seed) {
+	let h = seed >>> 0;
+	for (let i = 0; i < str.length; i++) {
+		h ^= str.charCodeAt(i);
+		h = Math.imul(h, 0x01000193) >>> 0;
+	}
+	return h.toString(16).padStart(8, '0');
+}
+
+/**
+ * Inhaltlicher Stand einer Routine (`rv`): nur Blöcke (Format 2) bzw. Phasen und Blöcke (Format 1), vor dem
+ * Kürzen durch das Zeitbudget. Nicht `templates.updated`: das ändert sich auch beim Umbenennen, Sortieren
+ * und Archivieren, ohne dass sich der Plan ändert. Kein Kryptohash nötig, nur Gleichheit.
+ */
+export function routineFingerprint(routine) {
+	const blocks = routine?.blocks;
+	if (!Array.isArray(blocks) || !blocks.length) return null;
+	const src = stable(Number(routine.format) === 2 ? blocks : { blocks, phases: routine.phases ?? null });
+	return 'f1:' + fnv1a(src, 0x811c9dc5) + fnv1a(src, 0x01234567);
+}
 
 const okId = (v) => typeof v === 'string' && v.length > 0 && v.length <= TRACE_MAX_ID;
 const int = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
