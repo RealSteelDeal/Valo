@@ -17,7 +17,7 @@
 	import { dailyNeed } from '$lib/energy';
 	import { saveEntry } from '$lib/body';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
-	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording, openSettings } from '$lib/hr';
+	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording, knownState } from '$lib/hr';
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
@@ -122,8 +122,9 @@
 			found = await scan(8);
 			if (!found.length) hrMsg = 'Kein Gurt gefunden. Gurt anlegen, Elektroden anfeuchten und noch einmal suchen.';
 		} catch (e) {
+			// Nicht erlaubt: Status mit „Einstellungen öffnen“ als Hauptaktion (wie in der Einheit), kein Fließtext.
 			hrDenied = e?.code === 'unauthorized';
-			hrMsg = hrDenied ? 'Bluetooth ist für Trainingslog nicht erlaubt. In den iOS-Einstellungen erlauben, dann noch einmal suchen.' : e?.message || 'Suche hat nicht geklappt.';
+			hrMsg = hrDenied ? '' : e?.message || 'Suche hat nicht geklappt.';
 		}
 		scanning = false;
 	}
@@ -138,16 +139,27 @@
 		hrDev = null;
 		hrMsg = '';
 	}
-	// Ruhepuls: 2 min ruhig sitzen, niedrigstes 30-s-Mittel. Solange der Gurt keine Werte liefert, steht sein Status da.
+	// Ruhepuls: 2 min ruhig sitzen, niedrigstes 30-s-Mittel. Die 2 min laufen erst ab dem ersten Messwert; bis dahin
+	// (und nach einem Ausfall des Gurts, der die Messung neu beginnen lässt) steht nur der Gurt-Status mit seiner Aktion da.
 	async function measureRest() {
-		const list = [];
-		const started = Date.now();
+		let list = [];
 		hrMsg = '';
 		hrDenied = false;
-		measuring = { left: REST_SEC, bpm: null, state: '' };
+		measuring = { left: REST_SEC, bpm: null, state: '', since: 0 };
+		const restart = () => { list = []; measuring.since = 0; measuring.bpm = null; measuring.left = REST_SEC; };
 		const un = await listen({
-			onHr: (e) => { list.push(e); if (measuring) { measuring.bpm = e.bpm; measuring.state = 'connected'; } },
-			onStatus: (e) => { if (measuring) measuring.state = e.state; }
+			onHr: (e) => {
+				if (!measuring) return;
+				if (!measuring.since) { restart(); measuring.since = Date.now(); }
+				list.push(e);
+				measuring.bpm = e.bpm;
+				measuring.state = 'connected';
+			},
+			onStatus: (e) => {
+				if (!measuring) return;
+				measuring.state = e.state;
+				if (e.state !== 'connected' && measuring.since) restart();
+			}
 		});
 		try {
 			await connect(hrDev.id);
@@ -157,8 +169,11 @@
 			hrMsg = `Verbinden hat nicht geklappt: ${e?.message || 'unbekannter Fehler'}`;
 			return;
 		}
+		// Bluetooth aus oder Gurt schon verbunden, aber still: Das Modul meldet keinen Wechsel, also Stand abfragen.
+		knownState().then((st) => { if (measuring && !measuring.state && st) measuring.state = st; });
 		const iv = setInterval(() => {
-			const left = REST_SEC - Math.floor((Date.now() - started) / 1000);
+			if (!measuring?.since) return;
+			const left = REST_SEC - Math.floor((Date.now() - measuring.since) / 1000);
 			if (left > 0) measuring.left = left;
 			else stop(true);
 		}, 1000);
@@ -414,11 +429,15 @@
 				</ul>
 			</Disclosure>
 			{#if hrOk}
-				<div class="belt">
+				<div class="belt" id="pulsgurt">
 					<h3>Pulsgurt</h3>
 					{#if measuring}
-						<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left} s · {measuring.bpm ?? '–'} /min</p>
-						{#if measuring.state !== 'connected'}<BeltStatus status={measuring.state} />{/if}
+						{#if measuring.since}
+							<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left} s · {measuring.bpm ?? '–'} /min</p>
+						{:else}
+							<p class="mute">Die 2 Minuten beginnen mit dem ersten Messwert.</p>
+							<BeltStatus status={measuring.state} />
+						{/if}
 						<button onclick={() => stopMeasure?.(false)}>Abbrechen</button>
 					{:else if hrDev}
 						<p class="on"><span class="dot" aria-hidden="true"></span>{hrDev.name}</p>
@@ -429,7 +448,7 @@
 						{#if live.s}<p class="mute">Während einer laufenden Einheit nicht möglich.</p>{/if}
 					{:else}
 						<p class="mute">Brustgurt mit Bluetooth (z. B. Polar H10): Puls über die ganze Einheit, auch bei gesperrtem Bildschirm.</p>
-						<button class="primary wide" onclick={findBelt} disabled={scanning}>{scanning ? 'Suche läuft …' : 'Pulsgurt koppeln'}</button>
+						<button class={['wide', !hrDenied && 'primary']} onclick={findBelt} disabled={scanning}>{scanning ? 'Suche läuft …' : 'Pulsgurt koppeln'}</button>
 						{#if found?.length}
 							<ul class="found">
 								{#each found as d (d.id)}<li><button onclick={() => choose(d)}>{d.name}</button></li>{/each}
@@ -437,7 +456,7 @@
 						{/if}
 					{/if}
 					{#if hrMsg}<p class="msg" role="status">{hrMsg}</p>{/if}
-					{#if hrDenied}<button onclick={() => openSettings().catch(() => {})}>Einstellungen öffnen</button>{/if}
+					{#if hrDenied}<BeltStatus status="unauthorized" />{/if}
 				</div>
 			{/if}
 		</div>

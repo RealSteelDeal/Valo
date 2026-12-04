@@ -112,7 +112,8 @@
 	}
 	const zones = hrm.hrZones(profileValues(readProfile()), hrm.seenMax());
 	let hr = $state({ bpm: null, at: 0, state: '' });
-	let hrError = $state(''); // Aufzeichnung startete nicht (Fehler des nativen Moduls)
+	let hrError = $state(null); // Aufzeichnung startete nicht: { text, relink } aus hrm.startErrorOf
+	let hrTries = 0;
 	let beltOpen = $state(false);
 	let hrSum = $state(null);
 	const ZONE_LABEL = { below: 'unter Zone 2', z2: 'Zone 2', above: 'über Zone 2' };
@@ -325,6 +326,8 @@
 	const elapsed = $derived(s ? elapsedSec(s.clock, now) : 0);
 	const liveBpm = $derived(hr.bpm && now - hr.at < 10000 ? hr.bpm : null);
 	const liveZone = $derived(hrm.zoneOf(liveBpm, zones));
+	// Ohne Live-Wert: Warten (Verbinde …) bleibt grau „–“, ein Problem steht rot als „Gurt?“ da (Antippen → Sheet).
+	const beltProblem = $derived(!liveBpm && (!!hrError || hrm.beltStatus(hr.state).tone === 'problem'));
 	const restLeft = $derived(s?.rest ? Math.max(0, (s.rest.until - now) / 1000) : 0);
 
 	function toggleClock() {
@@ -898,8 +901,8 @@
 
 	// Aufzeichnung starten bzw. fortsetzen und verbinden; ein Fehler bleibt sichtbar (Puls-Sheet), statt still zu verschwinden.
 	async function startBelt(resume) {
-		hrError = '';
-		try { await hrm.startRecording(resume); } catch (e) { hrError = e?.message || 'Unbekannter Fehler'; }
+		hrError = null;
+		try { await hrm.startRecording(resume); hrTries = 0; } catch (e) { hrError = hrm.startErrorOf(e, ++hrTries); }
 	}
 
 	onMount(() => {
@@ -920,7 +923,7 @@
 			}).then((un) => {
 				unHr = un;
 				// Schon verbunden (z. B. nach dem Neuladen) meldet das Modul keinen Wechsel mehr: Stand einmal abfragen.
-				hrm.status().then((st) => { if (!hr.state && st?.state) hr.state = st.state; }).catch(() => {});
+				hrm.knownState().then((st) => { if (!hr.state && st) hr.state = st; });
 			});
 			if (s.ended) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		}
@@ -966,7 +969,7 @@
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter"><ChevronLeft /></a>
 		<div class="ttl">
 			<b>{plan.name}</b>
-			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}</span>{#if s.hr}<button class="hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={!!hrError} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''} – Pulsgurt` : `Kein Puls: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text} – Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{:else}<HeartOff class="hr-off" aria-hidden="true" />{/if}{liveBpm ?? '–'}</button>{/if}</span>
+			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}</span>{#if s.hr}<button class="hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''} – Pulsgurt` : `Kein Puls: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text} – Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}</span>
 		</div>
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
@@ -1405,7 +1408,7 @@
 
 	<BottomSheet open={beltOpen} onclose={() => (beltOpen = false)} title="Pulsgurt" class="beltsheet">
 		{#if hrm.savedDevice()}<p class="mute">{hrm.savedDevice().name}</p>{/if}
-		<BeltStatus status={hr.state} bpm={liveBpm} zone={liveZone ? ZONE_LABEL[liveZone] : ''} error={hrError} onrestart={() => startBelt(true)} />
+		<BeltStatus status={hr.state} bpm={liveBpm} zone={liveZone ? ZONE_LABEL[liveZone] : ''} error={hrError?.text} relink={hrError?.relink} onrestart={() => startBelt(true)} />
 		<button onclick={() => (beltOpen = false)}>Schließen</button>
 	</BottomSheet>
 

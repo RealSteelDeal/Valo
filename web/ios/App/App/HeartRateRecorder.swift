@@ -59,8 +59,12 @@ final class HeartRateRecorder: NSObject, CBCentralManagerDelegate, CBPeripheralD
     /// Beim App-Start (AppDelegate): Läuft laut Sicherung eine Aufzeichnung, entsteht der Recorder samt
     /// Bluetooth-Manager sofort – auch wenn iOS die App nur dafür im Hintergrund gestartet hat
     /// (launchOptions fehlen in Scene-Apps teils, deshalb zählt allein die Datei).
+    /// Synchron: Apple verlangt den Manager mit Restore-ID, bevor didFinishLaunching zurückkehrt. Die
+    /// Delegate-Aufrufe (auch willRestoreState) laufen weiter auf `queue`, also erst nach diesem Block.
     static func startIfRecording() {
-        if readSaved()?.recording == true { _ = shared }
+        guard readSaved()?.recording == true else { return }
+        let r = shared
+        r.queue.sync { r.withCentral { _ in } }
     }
 
     private override init() {
@@ -83,6 +87,7 @@ final class HeartRateRecorder: NSObject, CBCentralManagerDelegate, CBPeripheralD
             }
         }
         // Mit laufender Aufzeichnung den Manager gleich anlegen: Nur so übergibt iOS den wiederhergestellten Zustand.
+        // (Beim App-Start wartet startIfRecording() darauf; hier asynchron, weil init auf jedem Thread laufen kann.)
         if recording { queue.async { self.withCentral { _ in } } }
     }
 
@@ -115,8 +120,8 @@ final class HeartRateRecorder: NSObject, CBCentralManagerDelegate, CBPeripheralD
         }
     }
 
-    /// Mit dem Gurt verbinden. Ein ausdrücklicher Aufruf („Erneut suchen“) startet auch nach `notFound`
-    /// oder erschöpften Einrichtungs-Versuchen (`noData`) noch einmal.
+    /// Mit dem Gurt verbinden. Ein ausdrücklicher Aufruf („Erneut suchen“, „Neu verbinden“) startet auch nach
+    /// `notFound`, nach erschöpften Einrichtungs-Versuchen und bei einem stillen Gurt (`noData`) noch einmal.
     func connect(id: UUID, done: @escaping () -> Void) {
         queue.async {
             if self.wantedId != id { self.peripheralChanged() }
@@ -193,10 +198,19 @@ final class HeartRateRecorder: NSObject, CBCentralManagerDelegate, CBPeripheralD
         if let p = peripheral, p.identifier == id {
             if p.state == .connecting { return }
             if p.state == .connected {
-                // Verbunden, aber (noch) keine Messwerte eingerichtet: auf Wunsch neu einrichten.
-                if retry && !notifying {
+                guard retry else { return }
+                if !notifying {
+                    // Verbunden, aber (noch) keine Messwerte eingerichtet: neu einrichten.
                     setState("connecting")
                     p.discoverServices([Self.hrService])
+                } else if state == "noData" {
+                    // Verbunden, aber still („Neu verbinden“): Verbindung neu aufbauen, damit der Knopf sichtbar
+                    // etwas tut und ein hängendes Einrichten sich löst; ohne Hautkontakt folgt nach 15 s wieder „noData“.
+                    notifying = false
+                    watchToken += 1
+                    retryAfterDisconnect = true
+                    setState("connecting")
+                    central.cancelPeripheralConnection(p)
                 }
                 return
             }
@@ -362,7 +376,7 @@ final class HeartRateRecorder: NSObject, CBCentralManagerDelegate, CBPeripheralD
         watchToken += 1
         if retryAfterDisconnect {
             retryAfterDisconnect = false
-            connectLater(p) // Status bleibt „noData“, bis der neue Versuch die Messwerte einschaltet
+            connectLater(p) // Status bleibt („noData“ bzw. „connecting“), bis der neue Versuch die Messwerte einschaltet
             return
         }
         reconnect(p)
@@ -419,7 +433,7 @@ final class HeartRateRecorder: NSObject, CBCentralManagerDelegate, CBPeripheralD
     }
 
     /// Dienst, Merkmal oder Benachrichtigungen nicht eingerichtet: „Verbunden, aber keine Werte“, nach 3 s
-    /// neu verbinden, höchstens drei Versuche; danach bleibt „noData“ bis „Erneut suchen“.
+    /// neu verbinden, höchstens drei Versuche; danach bleibt „noData“ bis „Neu verbinden“.
     private func setupFailed(_ p: CBPeripheral) {
         guard let id = wantedId, p.identifier == id else { return }
         notifying = false

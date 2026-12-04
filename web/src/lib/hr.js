@@ -70,7 +70,7 @@ export async function listen({ onHr, onStatus }) {
 
 /**
  * Gurt-Status des nativen Moduls → Text und Aktion für Einheit und Ruhepuls-Messung.
- * action: 'retry' = noch einmal suchen/verbinden (connect), 'settings' = iOS-Einstellungen öffnen, null = keine.
+ * action: 'retry' = noch einmal suchen/verbinden (connect, Knopftext `label`), 'settings' = iOS-Einstellungen öffnen, null = keine.
  * tone: 'ok' verbunden, 'wait' läuft gerade, 'problem' braucht etwas von dir.
  */
 export function beltStatus(state) {
@@ -81,14 +81,26 @@ const BELT = {
 	connected: { text: 'Verbunden', action: null, tone: 'ok' },
 	searching: { text: 'Gurt wird gesucht …', action: null, tone: 'wait' },
 	connecting: { text: 'Verbinde …', action: null, tone: 'wait' },
-	notFound: { text: 'Nicht gefunden – Gurt anlegen (Hautkontakt), dann erneut suchen.', action: 'retry', tone: 'problem' },
-	noData: { text: 'Verbunden, aber keine Werte – Gurt befeuchten und anlegen, er sendet erst mit Hautkontakt.', action: 'retry', tone: 'problem' },
+	notFound: { text: 'Nicht gefunden – Gurt anlegen (Hautkontakt), dann erneut suchen.', action: 'retry', label: 'Erneut suchen', tone: 'problem' },
+	// Auch nach gescheitertem Einrichten der Messwerte: „Neu verbinden“ baut die Verbindung neu auf (HeartRateRecorder.connect).
+	noData: { text: 'Verbunden, aber keine Werte – sitzt der Gurt mit feuchten Elektroden auf der Haut? Sonst neu verbinden.', action: 'retry', label: 'Neu verbinden', tone: 'problem' },
 	off: { text: 'Bluetooth ist aus – einschalten, danach verbindet die App von selbst.', action: null, tone: 'problem' },
 	unauthorized: { text: 'Bluetooth nicht erlaubt – in den iOS-Einstellungen für Trainingslog erlauben.', action: 'settings', tone: 'problem' },
 	unsupported: { text: 'Dieses Gerät hat kein Bluetooth.', action: null, tone: 'problem' },
-	disconnected: { text: 'Nicht verbunden.', action: 'retry', tone: 'problem' }
+	disconnected: { text: 'Nicht verbunden.', action: 'retry', label: 'Erneut suchen', tone: 'problem' }
 };
 export const BELT_STATES = Object.keys(BELT);
+
+/**
+ * Fehler beim Start der Aufzeichnung → deutscher Text; relink = nur neu koppeln hilft (Einstellungen → Pulsgurt).
+ * badId: gespeicherte Geräte-ID unbrauchbar; nach dem zweiten erfolglosen Versuch gilt dasselbe für Unbekanntes.
+ */
+export function startErrorOf(e, tries = 1) {
+	if (e?.code === 'badId') return { text: 'Die gespeicherte Kennung des Gurts ist ungültig.', relink: true };
+	// Capacitor: Modul fehlt in diesem App-Stand (Meldung englisch); dann hilft nur ein App-Update.
+	if (e?.code === 'UNIMPLEMENTED' || e?.code === 'UNAVAILABLE') return { text: 'Diese App-Version kann den Gurt nicht ansprechen – App aktualisieren.', relink: false };
+	return { text: e?.message ? `Aufzeichnung startet nicht: ${e.message}` : 'Aufzeichnung startet nicht.', relink: tries >= 2 };
+}
 
 let system = null;
 /** Seite dieser App in den iOS-Einstellungen öffnen (natives Modul „System“, nur in der iPhone-App). */
@@ -105,6 +117,18 @@ export async function openSettings() {
 export async function status() {
 	const p = await plugin();
 	return p ? p.status() : { state: 'unsupported', recording: false, count: 0 };
+}
+
+/**
+ * Aktueller Gurt-Status für eine gerade geöffnete Anzeige (ein schon verbundener Gurt oder ausgeschaltetes
+ * Bluetooth meldet keinen Wechsel mehr). 'disconnected' heißt hier nur „noch nicht verbunden“: Das folgende
+ * bzw. laufende connect meldet sich selbst, sonst stünde kurz „Nicht verbunden“ da. '' = nichts Neues.
+ */
+export async function knownState() {
+	try {
+		const st = (await status())?.state || '';
+		return st === 'disconnected' ? '' : st;
+	} catch { return ''; }
 }
 
 /** Aufzeichnung beginnen (resume: laufende nach Neuladen fortsetzen) und mit dem gemerkten Gurt verbinden. */

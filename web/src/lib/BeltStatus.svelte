@@ -6,11 +6,13 @@
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Settings from '@lucide/svelte/icons/settings';
 	import CircleExclamationPoint from '@lucide/svelte/icons/circle-exclamation-point';
+	import Info from '@lucide/svelte/icons/info';
 	import { beltStatus, connect, openSettings, savedDevice } from '$lib/hr';
 
 	// Status des Pulsgurts mit der passenden Aktion („Erneut suchen“, „Einstellungen öffnen“).
-	// status = Status des nativen Moduls; bpm/zone = Live-Wert; error + onrestart: Aufzeichnung startete nicht.
-	let { status = '', bpm = null, zone = '', error = '', onrestart = null } = $props();
+	// status = Status des nativen Moduls; bpm/zone = Live-Wert; error + onrestart: Aufzeichnung startete nicht
+	// (Text aus hr.startErrorOf); relink: nur neu koppeln hilft, dann Weg in die Einstellungen statt „Erneut versuchen“.
+	let { status = '', bpm = null, zone = '', error = '', relink = false, onrestart = null } = $props();
 	const st = $derived(beltStatus(status));
 	const Icon = $derived(status === 'connected' ? BluetoothConnected : status === 'noData' ? HeartOff : st.tone === 'wait' ? BluetoothSearching : BluetoothOff);
 	let busy = $state(false);
@@ -28,17 +30,20 @@
 </script>
 
 <div class="belt-status" data-state={status || 'pending'}>
-	<p class="bs-line" role="status">
+	<p class="bs-line bs-state" role="status">
 		<Icon class="bs-ico" aria-hidden="true" />
 		<span>{#if status === 'connected'}<b>{st.text}</b>{#if bpm}{' · '}{bpm} /min{#if zone}{' · '}{zone}{/if}{:else}{' · '}wartet auf den ersten Wert{/if}{:else}{st.text}{/if}</span>
 	</p>
 	<!-- „Erneut versuchen“ startet die Aufzeichnung und verbindet; ein zweites „Erneut suchen“ daneben wäre doppelt. -->
 	{#if error}
-		<p class="bs-err" role="alert"><CircleExclamationPoint class="bs-ico" aria-hidden="true" /><span>Aufzeichnung startet nicht: {error}</span></p>
-		{#if onrestart}<button class="primary" disabled={busy} onclick={restart}><RefreshCw aria-hidden="true" />Erneut versuchen</button>{/if}
+		<p class="bs-err" role="alert"><CircleExclamationPoint class="bs-ico" aria-hidden="true" /><span>{error}</span></p>
+		{#if relink}
+			<p class="bs-line bs-hint"><Info class="bs-ico" aria-hidden="true" /><span>Gurt unter Einstellungen → Pulsgurt entfernen und neu koppeln. Die Einheit bleibt erhalten.</span></p>
+			<a class="btn primary" href="/einstellungen#pulsgurt"><Settings aria-hidden="true" />Zum Pulsgurt</a>
+		{:else if onrestart}<button class="primary" disabled={busy} onclick={restart}><RefreshCw aria-hidden="true" />Erneut versuchen</button>{/if}
 	{/if}
-	{#if st.action === 'retry' && !(error && onrestart)}
-		<button class="primary" disabled={busy} onclick={retry}><RefreshCw aria-hidden="true" />Erneut suchen</button>
+	{#if st.action === 'retry' && !error}
+		<button class="primary" disabled={busy} onclick={retry}><RefreshCw aria-hidden="true" />{st.label}</button>
 	{:else if st.action === 'settings'}
 		<button class={error ? '' : 'primary'} disabled={busy} onclick={settings}><Settings aria-hidden="true" />Einstellungen öffnen</button>
 	{/if}
@@ -52,7 +57,8 @@
 	.bs-err { color: var(--destructive-ink); font-weight: 600; }
 	.belt-status :global(.bs-ico) { flex: none; width: 22px; height: 22px; margin-top: -1px; }
 	.bs-line :global(.bs-ico) { color: var(--info-ink); }
-	.belt-status[data-state='connected'] .bs-line :global(.bs-ico) { color: var(--zone-in); }
-	.belt-status button { gap: 8px; min-height: 48px; font-size: 16px; }
-	.belt-status button :global(svg) { width: 18px; height: 18px; }
+	.belt-status[data-state='connected'] .bs-state :global(.bs-ico) { color: var(--zone-in); }
+	/* Größe wie die übrigen Knöpfe (globaler Stil), nur Abstand und Icon. */
+	.belt-status :is(button, .btn) { gap: 8px; }
+	.belt-status :is(button, .btn) :global(svg) { width: 18px; height: 18px; }
 </style>

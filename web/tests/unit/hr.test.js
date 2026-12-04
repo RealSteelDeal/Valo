@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { readFileSync } from 'node:fs';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { binSeries, seriesStats, rangesAvg, tanakaMax, hrZones, zoneOf, zoneMinutes, restingFrom, rememberSeenMax, seenMax, savedDevice, saveDevice, startRecording, stopRecording, hrSupported, connect, beltStatus, BELT_STATES, openSettings } from '../../src/lib/hr.js';
+import { binSeries, seriesStats, rangesAvg, tanakaMax, hrZones, zoneOf, zoneMinutes, restingFrom, rememberSeenMax, seenMax, savedDevice, saveDevice, startRecording, stopRecording, hrSupported, connect, beltStatus, BELT_STATES, openSettings, startErrorOf, knownState } from '../../src/lib/hr.js';
 import { validateProfile, profileValues, readProfile } from '../../src/lib/profile.js';
 
 beforeEach(() => { localStorage.clear(); delete globalThis.__tlHeartRate; delete globalThis.__tlSystem; });
@@ -129,7 +129,7 @@ test('Gurt-Status: jeder Zustand des nativen Moduls hat Text und passende Aktion
 		searching: [/gesucht/, null],
 		connecting: [/Verbinde/, null],
 		notFound: [/Nicht gefunden.*Hautkontakt/, 'retry'],
-		noData: [/Verbunden, aber keine Werte.*Hautkontakt/, 'retry'],
+		noData: [/Verbunden, aber keine Werte.*feuchten Elektroden.*neu verbinden/, 'retry'],
 		off: [/Bluetooth ist aus/, null],
 		unauthorized: [/nicht erlaubt/, 'settings'],
 		unsupported: [/kein Bluetooth/, null],
@@ -143,6 +143,14 @@ test('Gurt-Status: jeder Zustand des nativen Moduls hat Text und passende Aktion
 	}
 	assert.equal(beltStatus('connected').tone, 'ok');
 	assert.equal(beltStatus('noData').tone, 'problem');
+	// Knopftext: suchen nur, wo gesucht wird; ein verbundener, stiller Gurt wird neu verbunden.
+	assert.equal(beltStatus('notFound').label, 'Erneut suchen');
+	assert.equal(beltStatus('disconnected').label, 'Erneut suchen');
+	assert.equal(beltStatus('noData').label, 'Neu verbinden');
+	for (const st of BELT_STATES) if (beltStatus(st).action === 'retry') assert.ok(beltStatus(st).label, st);
+	// Warten vs. Problem (Farbe der Puls-Anzeige in der Kopfzeile)
+	for (const st of ['searching', 'connecting', '']) assert.equal(beltStatus(st).tone, 'wait', st);
+	for (const st of ['notFound', 'noData', 'off', 'unauthorized', 'unsupported', 'disconnected']) assert.equal(beltStatus(st).tone, 'problem', st);
 	// noch nichts gemeldet: verbindet gerade; Unbekanntes: nicht verbunden (mit „Erneut suchen“)
 	assert.equal(beltStatus('').text, beltStatus('connecting').text);
 	assert.equal(beltStatus(undefined).action, null);
@@ -182,4 +190,27 @@ test('iOS-Einstellungen öffnen: über das Modul „System“, im Browser nichts
 	globalThis.__tlSystem = { openSettings: async () => { opened++; } };
 	await openSettings();
 	assert.equal(opened, 1);
+});
+
+test('Startfehler: deutsche Texte, bei ungültiger Geräte-ID und nach dem zweiten Fehlschlag neu koppeln', () => {
+	assert.deepEqual(startErrorOf(Object.assign(new Error('Geräte-ID fehlt'), { code: 'badId' })), { text: 'Die gespeicherte Kennung des Gurts ist ungültig.', relink: true });
+	const mod = startErrorOf(Object.assign(new Error('"HeartRate" plugin is not implemented on ios'), { code: 'UNIMPLEMENTED' }));
+	assert.match(mod.text, /App aktualisieren/);
+	assert.doesNotMatch(mod.text, /plugin/);
+	assert.equal(mod.relink, false);
+	assert.deepEqual(startErrorOf(new Error('Speicher voll')), { text: 'Aufzeichnung startet nicht: Speicher voll', relink: false });
+	assert.deepEqual(startErrorOf(new Error('Speicher voll'), 2), { text: 'Aufzeichnung startet nicht: Speicher voll', relink: true });
+	assert.deepEqual(startErrorOf(null), { text: 'Aufzeichnung startet nicht.', relink: false });
+});
+
+test('knownState: Stand für eine frisch geöffnete Anzeige, „disconnected“ und Fehler zählen als nichts Neues', async () => {
+	globalThis.__tlHeartRate = { status: async () => ({ state: 'off', recording: false, count: 0 }) };
+	assert.equal(await knownState(), 'off');
+	globalThis.__tlHeartRate = { status: async () => ({ state: 'noData', recording: true, count: 3 }) };
+	assert.equal(await knownState(), 'noData');
+	globalThis.__tlHeartRate = { status: async () => ({ state: 'disconnected', recording: false, count: 0 }) };
+	assert.equal(await knownState(), '');
+	globalThis.__tlHeartRate = { status: async () => { throw new Error('weg'); } };
+	assert.equal(await knownState(), '');
+	delete globalThis.__tlHeartRate;
 });
