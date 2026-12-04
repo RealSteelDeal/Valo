@@ -1,6 +1,6 @@
 <!--
 	Erklärtext mit Quellen: Nummern aus dem Trainer-Bericht („[2][13]“) erscheinen als Kurznamen, darunter je Quelle
-	ein Link mit Evidenzart. Für „Warum fragen wir das?“ im Trainingsprofil und im Sheet „Einschränkung“.
+	ein Link mit Evidenzart und Prüfstand (z. B. „nur Zusammenfassung geprüft“). Für „Warum fragen wir das?“ im Trainingsprofil und im Sheet „Einschränkung“.
 -->
 <script>
 	import { cite } from './sources.js';
@@ -14,7 +14,7 @@
 {#if c.sources.length}
 	<ul class="cite-src" aria-label="Quellen">
 		{#each c.sources as s (s.n)}
-			<li><a href={s.url} target="_blank" rel="noopener">{s.short} · {s.type}<ExternalLink aria-hidden="true" /></a></li>
+			<li><a href={s.url} target="_blank" rel="noopener">{s.short} · {s.type}{#if s.note}{' · '}{s.note}{/if}<ExternalLink aria-hidden="true" /></a></li>
 		{/each}
 	</ul>
 {/if}

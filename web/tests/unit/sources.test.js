@@ -24,19 +24,59 @@ test('Jede verwendete Quellennummer steht in SOURCES, sonst eine benannte Grundl
 	for (const b of BASIS) assert.match(why, new RegExp(`\\b${b}:`), `WhySheet kennt ${b}`);
 });
 
-test('Nur geprüfte Quellen: 1–21 und 24–59, nicht 22, 23, 60; https-Links, Evidenzart mit Erklärung', () => {
+// Exakte Liste (Entscheidung A19): 1–21, 24–59 aus dem Trainer-Bericht, 61–86 aus den Recherchen vom 4. 12. 2026
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const EXPECTED = [...range(1, 21), ...range(24, 59), ...range(61, 86)];
+// Am Originaldatensatz nur die Zusammenfassung gelesen (Entscheidung A12): Vermerk im „Warum?“
+const ABSTRACT_ONLY = [2, 69, 70, 71, 73, 75, 76, 80, 83, 86];
+
+test('Nur geprüfte Quellen: exakte Nummernliste ohne 22, 23, 60; https-Links, Evidenzart mit Erklärung', () => {
 	const nums = Object.keys(SOURCES).map(Number).sort((a, b) => a - b);
-	const expected = [...Array.from({ length: 21 }, (_, i) => i + 1), ...Array.from({ length: 36 }, (_, i) => i + 24)];
-	assert.deepEqual(nums, expected);
+	assert.deepEqual(nums, EXPECTED);
+	assert.equal(new Set(nums).size, nums.length);
 	for (const n of [22, 23, 60]) assert.equal(sourceOf(n), null);
 	for (const [n, s] of Object.entries(SOURCES)) {
 		assert.match(s.url, /^https:\/\/[^?#]+$/, `Quelle ${n}`);
 		assert.ok(EVIDENCE_HINT[s.type], `Quelle ${n}: ${s.type}`);
 		assert.ok(s.short && s.title && Number.isInteger(s.year), `Quelle ${n}`);
+		assert.ok(s.year >= 1990 && s.year <= 2026, `Quelle ${n}: ${s.year}`);
 	}
 	assert.equal(sourceOf(49).short, 'Kolber 2010');
 	assert.equal(sourceOf(49).type, 'Review');
-	assert.equal(sourceOf(2).note, 'nur Zusammenfassung geprüft');
+	for (const n of ABSTRACT_ONLY) assert.equal(sourceOf(n).note, 'nur Zusammenfassung geprüft', `Quelle ${n}`);
+	const noted = Object.entries(SOURCES).filter(([, s]) => s.note === 'nur Zusammenfassung geprüft').map(([n]) => Number(n));
+	assert.deepEqual(noted, ABSTRACT_ONLY);
+});
+
+test('Kurznamen und Links eindeutig; gleichnamige Arbeiten unterscheidbar', () => {
+	const shorts = Object.values(SOURCES).map((s) => s.short);
+	assert.equal(new Set(shorts).size, shorts.length);
+	const urls = Object.values(SOURCES).map((s) => s.url);
+	assert.equal(new Set(urls).size, urls.length);
+	assert.equal(sourceOf(85).short, 'Smith 2017 (Schmerz)');
+	assert.notEqual(sourceOf(85).short, sourceOf(18).short);
+	assert.notEqual(sourceOf(73).short, sourceOf(9).short);
+	assert.notEqual(sourceOf(75).short, sourceOf(25).short);
+	assert.notEqual(sourceOf(76).short, sourceOf(24).short);
+	assert.equal(sourceOf(80).short, 'Foster 2001');
+	assert.equal(sourceOf(63).short, 'NICE NG246');
+	assert.equal(sourceOf(63).type, 'Leitlinie');
+});
+
+test('PAR-Q+ [5]: Vermerk „nicht abrufbar“, nie alleiniger Beleg', () => {
+	assert.match(sourceOf(5).note, /nicht abrufbar/);
+	const lists = [...CHECKS.map((c) => c.sources), ...TIPS.map((t) => t.sources), ...STRESS_TAGS.map((t) => [].concat(t.source))];
+	for (const l of lists) if (l.includes(5)) assert.ok(l.some((s) => typeof s === 'number' && s !== 5), `${l}`);
+	const why = readFileSync(new URL('../../src/routes/einstellungen/training/+page.svelte', import.meta.url), 'utf8');
+	for (const m of why.matchAll(/why\('([^']+)'/g)) if (/\[5\]/.test(m[1])) assert.match(m[1], /\[(?!5\])\d+\]/, m[1]);
+});
+
+test('„Warum?“ und CiteText zeigen den Prüfstand der Quelle', () => {
+	for (const f of ['../../src/lib/WhySheet.svelte', '../../src/lib/CiteText.svelte']) {
+		const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+		assert.match(src, /\.note\}/, f);
+	}
+	assert.equal(cite('[71]').sources[0].note, 'nur Zusammenfassung geprüft');
 });
 
 test('Plan-Check verweist nur auf Nummern, keine eigene Quellenliste mehr', () => {
