@@ -518,7 +518,7 @@
 	.sub { margin: 2px 0 0; }
 	section { margin-top: 24px; }
 	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--acc); }
+	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
 	.goalnote { margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
 	:global(.rlist) { gap: 8px; }
 	.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -528,23 +528,23 @@
 	.rtx { display: grid; min-width: 0; gap: 2px; }
 	.rtx b { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 	.rtx small { font-size: 13px; color: var(--mute); }
-	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: color-mix(in oklch, var(--acc) 16%, transparent); color: var(--acc); font-size: 12px; font-weight: 600; }
+	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
 	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--mute); }
 	.more :global(svg) { width: 22px; height: 22px; }
 	.suggest { width: 100%; min-height: 52px; margin-top: 10px; gap: 10px; background: transparent; font-size: 16px; }
-	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--acc); }
+	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.sgtx { display: grid; text-align: left; }
 	.sgtx small { font-size: 13px; font-weight: 400; color: var(--mute); }
 	.newr { width: 100%; min-height: 52px; margin-top: 10px; gap: 8px; border-style: dashed; background: transparent; font-size: 16px; }
 	.newr :global(svg) { width: 20px; height: 20px; }
 	.foot { margin-top: 24px; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; color: var(--ink); text-decoration: none; font-weight: 600; }
 	.foot span { flex: 1; }
-	.foot :global(.fi) { width: 20px; height: 20px; color: var(--acc); }
+	.foot :global(.fi) { width: 20px; height: 20px; color: var(--icon); }
 	.foot :global(.chev) { width: 20px; height: 20px; color: var(--mute); }
 	.acts { display: grid; gap: 6px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 16px; }
 	.acts :global(svg) { width: 20px; height: 20px; }
-	.danger { color: var(--destructive); }
+	.danger { color: var(--destructive-ink); }
 	.rform { display: grid; gap: 14px; }
 	.rform label { display: grid; gap: 6px; font-weight: 600; }
 	.rform input { width: 100%; font-weight: 400; }
@@ -552,9 +552,9 @@
 	.starts { display: grid; gap: 6px; }
 	.lbl { font-weight: 600; }
 	.scard { justify-content: flex-start; gap: 12px; min-height: 52px; text-align: left; font-weight: 500; padding: 8px 14px; }
-	.scard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
-	.scard[aria-checked='true'] { border-color: var(--acc); border-width: 2px; }
-	.scard[aria-checked='true'] .dot { border: 7px solid var(--acc); }
+	.scard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--control-border); }
+	.scard[aria-checked='true'] { border-color: var(--primary); border-width: 2px; }
+	.scard[aria-checked='true'] .dot { border: 7px solid var(--primary); }
 	.stx { display: grid; gap: 2px; }
 	.stx small { font-size: 13px; font-weight: 400; color: var(--mute); line-height: 1.35; }
 	.abnames { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 15px; line-height: 1.4; }
@@ -573,7 +573,7 @@
 	.abswitch small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
 	.abwrap .primary { min-height: 52px; font-size: 17px; }
 	.abskip { min-height: 52px; font-size: 16px; }
-	.perr { color: var(--destructive); font-size: 13px; font-weight: 400; margin: 0; }
+	.perr { color: var(--destructive-ink); font-size: 13px; font-weight: 400; margin: 0; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	@media (hover: hover) and (pointer: fine) {
 		.rlink:hover { background: var(--soft); }

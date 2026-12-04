@@ -157,7 +157,7 @@
 	.sub { margin: 2px 0 0; }
 	section { margin-top: 24px; display: grid; gap: 8px; }
 	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--acc); }
+	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
 	.list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
 	.orow { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 6px 6px 6px 14px; }
@@ -167,14 +167,14 @@
 	.txt .used { color: var(--ink); margin-top: 2px; }
 	.ib { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--mute); }
 	.ib :global(svg) { width: 20px; height: 20px; }
-	.del { color: var(--destructive); }
+	.del { color: var(--destructive-ink); }
 	.newx { width: 100%; min-height: 52px; gap: 8px; border-style: dashed; background: transparent; font-size: 16px; }
 	.newx :global(svg) { width: 20px; height: 20px; }
 	.search { width: 100%; }
 	.chips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 calc(-1 * max(4vw, 16px)); padding: 0 max(4vw, 16px); }
 	.chips::-webkit-scrollbar { display: none; }
 	.chip { flex: none; min-height: 44px; padding: 0; border: 0; background: transparent; }
-	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font-size: 14px; white-space: nowrap; }
+	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 14px; white-space: nowrap; }
 	.chip[aria-pressed='true'] { background: transparent; color: inherit; }
 	.chip[aria-pressed='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.crow { width: 100%; min-height: 56px; justify-content: space-between; gap: 10px; padding: 6px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }

@@ -73,7 +73,7 @@
 <style>
 	.pc { margin-top: 24px; }
 	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--acc); }
+	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
 	.pc-card { display: grid; gap: 4px; padding: 6px 14px; }
 	.pc-vol { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; justify-content: space-between; }
 	.pc-vol :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }
@@ -82,7 +82,7 @@
 	.pc-voltx span { font-size: 14px; font-weight: 400; color: var(--mute); overflow-wrap: anywhere; }
 	.pc-all { width: 100%; margin: 4px 0 8px; background: transparent; }
 	.pc-ok { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; font-size: 15px; line-height: 1.4; }
-	.pc-ok :global(svg) { width: 20px; height: 20px; flex: none; color: var(--success); }
+	.pc-ok :global(svg) { width: 20px; height: 20px; flex: none; color: var(--success-ink); }
 	.pc-sheet { display: grid; gap: 10px; }
 	.pc-sheet .mute { margin: 0; }
 	.small { font-size: 14px; line-height: 1.45; margin: 0 0 8px; }

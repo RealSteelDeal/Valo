@@ -122,8 +122,8 @@
 
 <style>
 	header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, var(--success) 14%, var(--card)); font-weight: 600; display: flex; gap: 8px; align-items: center; }
-	.notice :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success); }
+	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--success-soft); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+	.notice :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success-ink); }
 	section { margin-top: 22px; }
 	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }

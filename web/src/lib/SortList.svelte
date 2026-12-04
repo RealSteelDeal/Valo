@@ -199,8 +199,8 @@
 <style>
 	.sortlist { list-style: none; margin: 0; padding: 0; display: grid; }
 	.sortlist > li { position: relative; will-change: auto; }
-	.sortlist > :global(li.lifted) { box-shadow: 0 10px 28px rgb(0 0 0 / .18); border-radius: 14px; background: var(--card); }
-	.sortlist > li.grabbed { outline: 2px dashed var(--sup); outline-offset: -2px; border-radius: 12px; }
+	.sortlist > :global(li.lifted) { box-shadow: 0 10px 28px var(--shadow-strong); border-radius: 14px; background: var(--card); }
+	.sortlist > li.grabbed { outline: 2px dashed var(--ring); outline-offset: -2px; border-radius: 12px; }
 	.sortlist :global(.grip) {
 		flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 10px;
 		background: transparent; color: var(--mute); touch-action: none; cursor: grab;

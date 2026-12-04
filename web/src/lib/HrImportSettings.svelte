@@ -151,7 +151,7 @@
 <style>
 	section { margin-top: 24px; }
 	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--acc); }
+	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
 	.hri { display: grid; gap: 10px; }
 	.hri p { margin: 0; }
 	.key { width: 100%; font: 500 16px ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -161,7 +161,7 @@
 	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); flex: none; }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; min-height: 52px; font-size: 17px; }
-	.danger-text { color: var(--destructive); }
+	.danger-text { color: var(--destructive-ink); }
 	.msg { font-size: 14px; color: var(--mute); }
 	.openimp { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 	.openimp h3 { margin: 0; font-size: 16px; }
@@ -170,7 +170,7 @@
 	.openimp li + li { border-top: 1px solid var(--line); }
 	.openimp span { display: grid; min-width: 0; }
 	.openimp small { font-size: 13px; color: var(--mute); }
-	.openimp li button { flex: none; background: transparent; color: var(--destructive); }
+	.openimp li button { flex: none; background: transparent; color: var(--destructive-ink); }
 	.test { width: 100%; margin-top: 10px; text-decoration: none; }
-	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
+	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 </style>

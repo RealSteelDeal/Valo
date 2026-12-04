@@ -2,22 +2,39 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { tokensCss, backgroundHex } from '../../scripts/tokens.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const css = read('src/tokens.css');
 
-// OKLCH → sRGB-Hex (Björn Ottosson, „A perceptual color space for image processing“)
-function oklchHex(L, C, H) {
+// OKLCH → lineares sRGB (Björn Ottosson, „A perceptual color space for image processing“), unabhängig vom Generator
+function linear(L, C, H) {
 	const a = C * Math.cos((H * Math.PI) / 180), b = C * Math.sin((H * Math.PI) / 180);
 	const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
 	const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
 	const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-	const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
-	const gamma = (x) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
-	return '#' + rgb.map((x) => Math.round(Math.min(1, Math.max(0, gamma(x))) * 255).toString(16).padStart(2, '0')).join('');
+	return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((x) => Math.min(1, Math.max(0, x)));
 }
+const hex = (c) => '#' + linear(...c).map((x) => Math.round((x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055) * 255).toString(16).padStart(2, '0')).join('');
+// WCAG 2.2: relative Leuchtdichte aus linearem sRGB
+const luminance = (c) => { const [r, g, b] = linear(...c); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (x, y) => { const [a, b] = [luminance(x), luminance(y)].sort((p, q) => q - p); return (a + 0.05) / (b + 0.05); };
 
-test('theme-color und Manifest-Farben folgen dem Seitenhintergrund', () => {
-	const [light, dark] = [...read('src/app.css').matchAll(/--background: oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/g)].map((m) => oklchHex(+m[1], +m[2], +m[3]));
+/** Farb-Tokens eines Modus aus der ausgelieferten tokens.css (nur deckende oklch-Werte). */
+function tokensOf(mode) {
+	const dark = css.indexOf('@media (prefers-color-scheme: dark)');
+	const part = mode === 'light' ? css.slice(0, dark) : css.slice(dark, css.indexOf('\n\t}\n', dark));
+	return Object.fromEntries([...part.matchAll(/(--[\w-]+): oklch\(([\d.]+) ([\d.]+) ([\d.]+)\);/g)].map((m) => [m[1], [+m[2], +m[3], +m[4]]]));
+}
+const MODES = { light: tokensOf('light'), dark: tokensOf('dark') };
+
+test('src/tokens.css ist der aktuelle Stand des Generators (npm run tokens)', () => {
+	assert.equal(css, tokensCss());
+});
+
+test('theme-color und Manifest-Farben = Hex von --background (Manifest: dunkel)', () => {
+	const light = hex(MODES.light['--background']), dark = hex(MODES.dark['--background']);
+	assert.deepEqual(backgroundHex(), { light, dark });
 	const html = read('src/app.html');
 	assert.match(html, new RegExp(`theme-color" content="${light}" media="\\(prefers-color-scheme: light\\)`));
 	assert.match(html, new RegExp(`theme-color" content="${dark}" media="\\(prefers-color-scheme: dark\\)`));
@@ -27,51 +44,163 @@ test('theme-color und Manifest-Farben folgen dem Seitenhintergrund', () => {
 	assert.equal(manifest.orientation, 'portrait');
 });
 
-// WCAG-Kontrast aus OKLCH (relative Leuchtdichte aus linearem sRGB)
-function luminance(L, C, H) {
-	const a = C * Math.cos((H * Math.PI) / 180), b = C * Math.sin((H * Math.PI) / 180);
-	const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-	const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-	const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-	const [r, g, bl] = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((x) => Math.min(1, Math.max(0, x)));
-	return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-}
-const contrast = (x, y) => { const [a, b] = [luminance(...x), luminance(...y)].sort((p, q) => q - p); return (a + 0.05) / (b + 0.05); };
+// Vierer je Rolle: Fläche, Schrift darauf, Text/Icon in der Farbe, getönte Fläche
+const ROLES = [
+	['--primary', '--primary-foreground', '--primary-ink', '--primary-soft'],
+	['--info', '--on-info', '--info-ink', '--info-soft'],
+	['--icon-bg', '--on-icon', '--icon', '--icon-soft'],
+	['--success', '--on-success', '--success-ink', '--success-soft'],
+	['--destructive', '--destructive-foreground', '--destructive-ink', '--destructive-soft'],
+	['--warning', '--on-warning', '--warning-ink', '--warning-soft'],
+	['--record', '--on-record', '--record-ink', '--record-soft']
+];
+const SURFACES = ['--background', '--card', '--muted', '--surface-raised'];
+const SOFTS = ROLES.map((r) => r[3]);
+const TEXTS = ['--foreground', '--heading', '--muted-foreground', '--zone-below', '--zone-in', '--zone-above', ...ROLES.map((r) => r[2]).filter((k) => k !== '--icon')];
 
-test('Schrift auf Signalfarben (--on-color) hat in beiden Themes mindestens 4,5 : 1', () => {
-	const css = read('src/app.css');
-	const dark = css.indexOf('@media (prefers-color-scheme: dark) {');
-	const token = (name, from, to) => {
-		const m = new RegExp(`--${name}: oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`).exec(css.slice(from, to));
-		assert.ok(m, `--${name} fehlt`);
-		return [+m[1], +m[2], +m[3]];
-	};
-	for (const [theme, from, to] of [['hell', 0, dark], ['dunkel', dark, css.length]]) {
-		const on = token('on-color', from, to);
-		// --success hell bleibt bei weißer Schrift (3,6 : 1, älter als --on-color); dunkel gilt es für alle drei.
-		for (const fill of theme === 'hell' ? ['destructive', 'ring'] : ['destructive', 'ring', 'success']) {
-			assert.ok(contrast(on, token(fill, from, to)) >= 4.5, `${theme}: --on-color auf --${fill} ${contrast(on, token(fill, from, to)).toFixed(2)} : 1`);
-		}
-	}
-	// Rückstufung/Steigerung („Übernehmen“) und gedrücktes „Versagen“ nutzen das Token
-	assert.match(read('src/routes/einheit/+page.svelte'), /\.prog-hint button \{[^}]*color: var\(--on-color\)/);
-	assert.match(read('src/lib/RirPicker.svelte'), /\.fail\[aria-pressed='true'\] \{[^}]*color: var\(--on-color\)/);
+for (const [mode, tok] of Object.entries(MODES)) {
+	test(`Kontrast ${mode}: alle Rollen vollständig`, () => {
+		for (const k of [...SURFACES, ...TEXTS, ...ROLES.flat(), '--border', '--control-border', '--ring']) assert.ok(tok[k], `${k} fehlt`);
+		for (let i = 1; i <= 5; i++) assert.ok(tok[`--chart-${i}`] && tok[`--on-chart-${i}`], `--chart-${i} fehlt`);
+	});
+
+	test(`Kontrast ${mode}: Text auf allen Flächen und Tönungen aller Rollen ≥ 4,5 : 1 (Kreuzpaare)`, () => {
+		const bad = [];
+		for (const t of TEXTS) for (const s of [...SURFACES, ...SOFTS]) if (contrast(tok[t], tok[s]) < 4.5) bad.push(`${t} auf ${s}: ${contrast(tok[t], tok[s]).toFixed(2)}`);
+		assert.ok(contrast(tok['--foreground'], tok['--background']) >= 7, '--foreground auf --background < 7 : 1');
+		assert.deepEqual(bad, []);
+	});
+
+	test(`Kontrast ${mode}: Schrift auf Farbflächen ≥ 4,5 : 1`, () => {
+		const bad = [];
+		const pairs = [...ROLES.map((r) => [r[1], r[0]]), ...[1, 2, 3, 4, 5].map((i) => [`--on-chart-${i}`, `--chart-${i}`])];
+		for (const [on, fill] of pairs) if (contrast(tok[on], tok[fill]) < 4.5) bad.push(`${on} auf ${fill}: ${contrast(tok[on], tok[fill]).toFixed(2)}`);
+		assert.deepEqual(bad, []);
+	});
+
+	test(`Kontrast ${mode}: Flächen, Icons, Diagramme, Rahmen und Fokus ≥ 3 : 1`, () => {
+		const bad = [];
+		const need = (a, b) => { if (contrast(tok[a], tok[b]) < 3) bad.push(`${a} gegen ${b}: ${contrast(tok[a], tok[b]).toFixed(2)}`); };
+		for (const r of ROLES) for (const s of [...SURFACES, ...SOFTS]) need(r[0], s);
+		for (const s of [...SURFACES, ...SOFTS]) need('--icon', s);
+		for (let i = 1; i <= 5; i++) for (const s of ['--background', '--card', '--muted']) need(`--chart-${i}`, s);
+		for (const s of ['--background', '--card', '--muted']) need('--control-border', s);
+		for (const s of [...SURFACES, ...SOFTS]) need('--ring', s);
+		assert.deepEqual(bad, []);
+	});
+}
+
+test('Fokusring ist von den Hinweisen getrennt', () => {
+	for (const tok of Object.values(MODES)) assert.notDeepEqual(tok['--ring'], tok['--info']);
+	assert.match(read('src/app.css'), /:focus-visible \{ outline: 3px solid var\(--ring\)/);
 });
 
-const svelteFiles = (dir) => readdirSync(new URL(`../../${dir}`, import.meta.url), { recursive: true, withFileTypes: true })
-	.filter((d) => d.isFile() && d.name.endsWith('.svelte') && !d.parentPath.includes('components/ui'))
+const files = (dir, ext) => readdirSync(new URL(`../../${dir}`, import.meta.url), { recursive: true, withFileTypes: true })
+	.filter((d) => d.isFile() && d.name.endsWith(ext))
 	.map((d) => join(d.parentPath, d.name));
+const rel = (f) => f.split('/src/')[1];
+const styleOf = (src) => [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const rules = (style) => [...style.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
+const SVELTE = files('src', '.svelte');
+const OWN = SVELTE.filter((f) => !f.includes('components/ui'));
 
-test('Flächen in --success, --destructive oder --sup setzen ihre Schrift über --on-color, Fehlertexte ohne Hex', () => {
+test('Komponenten und app.css ohne feste Farben (Hex, rgb, hsl) – nur Tokens', () => {
 	const bad = [];
-	for (const file of svelteFiles('src')) {
-		const css = readFileSync(file, 'utf8');
-		for (const [rule] of css.matchAll(/[^{}]*\{[^{}]*\}/g)) {
-			if (!/(^|[\s;{])background: var\(--(success|destructive|sup)\)/.test(rule)) continue;
-			const color = /(^|[\s;{])color: ([^;}]+)/.exec(rule);
-			if (color && color[2].trim() !== 'var(--on-color)') bad.push(`${file.split('/src/')[1]}: ${rule.trim()}`);
-		}
-		if (/light-dark\(/.test(css)) bad.push(`${file.split('/src/')[1]}: light-dark() statt Token`);
+	const fixed = /#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(/;
+	for (const f of SVELTE) {
+		const src = readFileSync(f, 'utf8');
+		if (fixed.test(styleOf(src))) bad.push(`${rel(f)}: ${fixed.exec(styleOf(src))[0]} im Style`);
+		const attr = /\b(fill|stroke|color|background(-color)?|stop-color)\s*[=:]\s*["']?\s*(#[0-9a-fA-F]{3,8}\b|(rgba?|hsla?)\()/.exec(src.replace(/<style[^>]*>[\s\S]*?<\/style>/g, ''));
+		if (attr) bad.push(`${rel(f)}: ${attr[0]} im Markup`);
 	}
+	if (fixed.test(read('src/app.css'))) bad.push(`app.css: ${fixed.exec(read('src/app.css'))[0]}`);
+	assert.deepEqual(bad, []);
+});
+
+// Flächenfarben sind als Textfarbe zu schwach (nur ≥ 3 : 1); Text in einer Rollenfarbe nutzt ihr -ink-Token.
+const FILLS = ['primary', 'info', 'icon-bg', 'success', 'destructive', 'warning', 'record', 'chart-[1-5]', 'group-[a-d]', 'c-z2', 'c-line', 'c-warm', 'acc', 'sup'];
+const ON = { primary: 'primary-foreground', info: 'on-info', 'icon-bg': 'on-icon', success: 'on-success', destructive: 'destructive-foreground', warning: 'on-warning', record: 'on-record' };
+const onOf = (fill) => ON[fill] || fill.replace(/^(chart|group)-/, 'on-$1-');
+
+test('Text nie in einer Flächenfarbe, Schrift auf einer Farbfläche über ihr --on-Token', () => {
+	const bad = [];
+	const asText = new RegExp(`(^|[\\s;])color:\\s*var\\(--(${FILLS.join('|')})\\)`);
+	for (const f of OWN) {
+		for (const { sel, body } of rules(styleOf(readFileSync(f, 'utf8')))) {
+			if (asText.test(body)) bad.push(`${rel(f)}: ${sel} → ${asText.exec(body)[0].trim()}`);
+			const bg = /(^|[\s;])background(-color)?:\s*var\(--(primary|info|icon-bg|success|destructive|warning|record|chart-[1-5]|group-[a-d])\)/.exec(body);
+			const color = /(^|[\s;])color:\s*([^;]+)/.exec(body);
+			if (bg && color && color[2].trim() !== `var(--${onOf(bg[3])})`) bad.push(`${rel(f)}: ${sel} → auf --${bg[3]} gehört var(--${onOf(bg[3])}), nicht ${color[2].trim()}`);
+		}
+	}
+	assert.deepEqual(bad, []);
+});
+
+test('Eingaben und Schalter haben Rahmen bzw. Spur mit ≥ 3 : 1 (--control-border), nicht die dekorative Linie', () => {
+	const bad = [];
+	const sources = [['app.css', read('src/app.css')], ...OWN.map((f) => [rel(f), styleOf(readFileSync(f, 'utf8'))])];
+	for (const [name, style] of sources) {
+		for (const { sel, body } of rules(style)) {
+			if (!/(^|[\s,>])(input|select|textarea)\b(?![^,]*(::after|::before|\[type='range'\]))/.test(sel)) continue;
+			if (/(^|[\s;])(border(-color)?|background(-color)?):[^;]*var\(--(line|border|soft|muted)\)/.test(body)) bad.push(`${name}: ${sel}`);
+		}
+	}
+	assert.deepEqual(bad, []);
+	const app = read('src/app.css');
+	assert.match(app, /input, select, textarea \{[^}]*border: 1px solid var\(--control-border\)/);
+	assert.match(app, /input\.switch \{[^}]*background: var\(--switch-track-off\)/);
+});
+
+// Knöpfe, Chips, Stepper und Auswahlkreise sind Bedienelemente: Rand über --control-border (≥ 3 : 1), nicht die dekorative Linie
+const CONTROLS = [
+	['lib/ExercisePicker.svelte', '.chip span'], ['lib/ExercisePicker.svelte', '.mark'],
+	['lib/RestrictionSheet.svelte', '.chip span'], ['routes/einstellungen/training/+page.svelte', '.chip span'],
+	['routes/plan/uebungen/+page.svelte', '.chip span'], ['lib/ExerciseForm.svelte', '.mchip span'], ['lib/ExerciseForm.svelte', '.tcard .dot'],
+	['routes/plan/+page.svelte', '.scard .dot'], ['lib/NumStepper.svelte', '.row'],
+	['routes/einheit/+page.svelte', '.pp'], ['routes/einheit/+page.svelte', '.clock'], ['routes/einheit/+page.svelte', '.row']
+];
+
+test('Knöpfe, Chips und Stepper haben einen Rand mit ≥ 3 : 1 (--control-border)', () => {
+	const bad = [];
+	const weak = /(^|[\s;])border(-color)?:[^;]*var\(--(line|border)\)/;
+	for (const f of OWN) {
+		for (const { sel, body } of rules(styleOf(readFileSync(f, 'utf8')))) {
+			if (/(^|[\s,>(])(button\b|\.m?chip span)/.test(sel) && weak.test(body)) bad.push(`${rel(f)}: ${sel}`);
+		}
+	}
+	for (const [file, sel] of CONTROLS) {
+		const r = rules(styleOf(read(`src/${file}`))).filter((x) => x.sel === sel && /(^|[\s;])border:/.test(x.body));
+		if (!r.length) bad.push(`${file}: ${sel} ohne Rand`);
+		for (const x of r) if (!/border: \d+px solid var\(--control-border\)/.test(x.body)) bad.push(`${file}: ${sel} → ${/border:[^;]*/.exec(x.body)[0]}`);
+	}
+	// shadcn-Knopf „outline“: in beiden Modi --input (= --control-border), nicht --border
+	const outline = /outline: "([^"]*)"/.exec(read('src/lib/components/ui/button/button.svelte'))[1].split(' ');
+	if (!outline.includes('border-input') || outline.some((c) => /(^|:)border-border$/.test(c))) bad.push(`button.svelte outline: ${outline.filter((c) => c.includes('border-')).join(' ')}`);
+	assert.deepEqual(bad, []);
+	assert.match(css, /--input: var\(--control-border\)/);
+});
+
+test('Zone-2-Timer ist vom Aufwärm-Timer unterscheidbar (Ring wie im Wochendiagramm)', () => {
+	const style = rules(styleOf(read('src/routes/einheit/+page.svelte')));
+	const rc = (sel) => /--rc: var\(--([\w-]+)\)/.exec(style.find((x) => x.sel === sel).body)[1];
+	assert.equal(rc('.timer'), 'c-warm');
+	assert.equal(rc(".timer[data-zone2='true']"), 'c-z2');
+	const alias = (k) => new RegExp(`--${k}: var\\(--([\\w-]+)\\)`).exec(css)[1];
+	for (const tok of Object.values(MODES)) assert.notDeepEqual(tok[`--${alias('c-warm')}`], tok[`--${alias('c-z2')}`]);
+});
+
+test('Altnamen --acc, --sup und --on-color sind ersetzt', () => {
+	const bad = [...SVELTE, ...files('src', '.css'), ...files('src', '.js')].filter((f) => /var\(--(acc|sup|on-color)\)|--(acc|sup|on-color):/.test(readFileSync(f, 'utf8'))).map(rel);
+	assert.deepEqual(bad, []);
+});
+
+test('Plan-Check, Tipps und Planvorschlag ohne --warning (Hinweise bleiben neutral)', () => {
+	for (const name of ['PlanCheck', 'CheckItems', 'WhySheet', 'TipCard', 'TipLine', 'SuggestSheet']) {
+		assert.doesNotMatch(read(`src/lib/${name}.svelte`), /--warning/, name);
+	}
+});
+
+test('Kein light-dark() und kein prefers-color-scheme in Komponenten', () => {
+	const bad = SVELTE.filter((f) => /light-dark\(|prefers-color-scheme/.test(readFileSync(f, 'utf8'))).map(rel);
 	assert.deepEqual(bad, []);
 });

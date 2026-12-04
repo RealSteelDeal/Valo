@@ -170,29 +170,29 @@
 	.field input, .field textarea { width: 100%; font-weight: 400; }
 	.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
 	.seg button { border: 0; background: transparent; min-height: 44px; padding: 0 4px; font-size: 14px; }
-	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.mchips { display: flex; flex-wrap: wrap; gap: 0 6px; }
 	.mchip { min-height: 44px; max-width: 100%; padding: 0; border: 0; background: transparent; }
-	.mchip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 500; }
+	.mchip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 14px; font-weight: 500; }
 	.mchip span { min-height: 36px; height: auto; padding: 6px 12px; text-align: left; line-height: 1.25; }
 	.mchip[aria-pressed='true'], .mchip[aria-checked='true'] { background: transparent; color: inherit; }
 	.mchip[aria-pressed='true'] span, .mchip[aria-checked='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.help { font-size: 13px; font-weight: 400; color: var(--mute); margin-top: -4px; }
 	.tcards { display: grid; gap: 6px; }
 	.tcard { justify-content: flex-start; gap: 12px; min-height: 64px; text-align: left; padding: 8px 14px; font-weight: 400; }
-	.tcard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
-	.tcard[aria-checked='true'] { border-color: var(--acc); border-width: 2px; }
-	.tcard[aria-checked='true'] .dot { border: 7px solid var(--acc); }
+	.tcard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--control-border); }
+	.tcard[aria-checked='true'] { border-color: var(--primary); border-width: 2px; }
+	.tcard[aria-checked='true'] .dot { border: 7px solid var(--primary); }
 	.tx { display: grid; }
 	.tx b { font-size: 16px; font-weight: 600; }
 	.tx small { font-size: 13px; color: var(--mute); }
-	.warn { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklch, var(--destructive) 12%, transparent); font-size: 14px; }
+	.warn { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--destructive-soft); font-size: 14px; }
 	.warn p { margin: 0; }
 	.warn p + p { margin-top: 6px; }
-	.warn :global(svg) { width: 18px; height: 18px; flex: none; color: var(--destructive); margin-top: 2px; }
-	.perr { color: var(--destructive); font-size: 13px; font-weight: 400; }
+	.warn :global(svg) { width: 18px; height: 18px; flex: none; color: var(--destructive-ink); margin-top: 2px; }
+	.perr { color: var(--destructive-ink); font-size: 13px; font-weight: 400; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.msg { margin: 0; font-size: 14px; color: var(--destructive); }
+	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	.acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
 	.acts button { min-height: 52px; font-size: 17px; }
 </style>

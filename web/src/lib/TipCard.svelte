@@ -61,12 +61,12 @@
 <style>
 	.tipcard { display: grid; gap: 6px; padding: 14px 16px 8px; text-align: left; }
 	.tc-head { display: flex; align-items: flex-start; gap: 10px; }
-	.tc-ico { flex: none; padding-top: 1px; color: var(--sup); }
+	.tc-ico { flex: none; padding-top: 1px; color: var(--info-ink); }
 	.tc-ico :global(svg) { width: 20px; height: 20px; display: block; }
 	.tc-title { font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 	.tc-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--mute); overflow-wrap: anywhere; }
 	.compact .tc-text { font-size: 14px; }
-	.tc-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--sup); font-size: 15px; font-weight: 600; }
+	.tc-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: 15px; font-weight: 600; }
 	.tc-foot { display: flex; align-items: center; gap: 8px; }
 	.tc-foot :global(.tc-why) { min-width: 88px; }
 	.tc-foot :global(.tc-ok) { min-width: 120px; }

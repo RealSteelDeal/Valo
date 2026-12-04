@@ -107,12 +107,12 @@
 	.opt { justify-content: flex-start; gap: 12px; min-height: 52px; padding: 4px 8px; border: 0; background: transparent; text-align: left; font-weight: 500; font-size: 16px; }
 	.opt[aria-checked='true'] { background: var(--soft); }
 	.otx { flex: 1; min-width: 0; }
-	.opt :global(.ok) { width: 22px; height: 22px; color: var(--acc); flex: none; }
+	.opt :global(.ok) { width: 22px; height: 22px; color: var(--icon); flex: none; }
 	.trow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; }
 	.trow input { width: 140px; }
 	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
 	.switchrow b { display: block; font-size: 16px; }
 	.switchrow small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
 	.foot { margin: 4px 0 0; }
-	.foot a { color: var(--sup); display: inline-flex; min-height: 44px; align-items: center; }
+	.foot a { color: var(--info-ink); display: inline-flex; min-height: 44px; align-items: center; }
 </style>

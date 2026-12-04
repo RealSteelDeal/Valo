@@ -123,14 +123,14 @@
 	.small { margin: 0; font-size: 13px; font-weight: 400; }
 	.chips { display: flex; flex-wrap: wrap; gap: 0 6px; }
 	.chip { min-height: 44px; padding: 0; border: 0; background: transparent; }
-	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 500; }
+	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 14px; font-weight: 500; }
 	.chip[aria-checked='true'] { background: transparent; color: inherit; }
 	.chip[aria-checked='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.seg { display: grid; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
 	.seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.seg.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 	.seg button { border: 0; background: transparent; min-height: 44px; padding: 0 4px; font-size: 14px; }
-	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.trow { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
 	.tl { font-size: 14px; }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

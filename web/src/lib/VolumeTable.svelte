@@ -72,7 +72,7 @@
 	.vt-sub { font-size: 13px; color: var(--mute); min-height: 36px; }
 	.vt-sub .vt-name { padding-left: 24px; }
 	.vt-flat .vt-name { padding-left: 24px; }
-	.vt :global(.vt-chev) { width: 20px; height: 20px; flex: none; color: var(--sup); transition: transform 200ms var(--ease-out); }
+	.vt :global(.vt-chev) { width: 20px; height: 20px; flex: none; color: var(--info-ink); transition: transform 200ms var(--ease-out); }
 	.vt-grp[aria-expanded='true'] :global(.vt-chev) { transform: rotate(180deg); }
 	@media (prefers-reduced-motion: reduce) {
 		.vt :global(.vt-chev) { transition: none; }

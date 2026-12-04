@@ -122,7 +122,7 @@
 	.tip {
 		position: absolute; top: -8px; width: 160px; transform: translateY(-100%); pointer-events: none;
 		background: var(--ink); color: var(--bg); border-radius: 10px; padding: 6px 10px; font-size: 13px; line-height: 1.4;
-		display: grid; box-shadow: 0 4px 14px rgb(0 0 0 / .25);
+		display: grid; box-shadow: 0 4px 14px var(--shadow-strong);
 	}
 	.pend { opacity: .8; }
 </style>
