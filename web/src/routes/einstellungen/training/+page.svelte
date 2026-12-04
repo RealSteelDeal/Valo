@@ -196,7 +196,7 @@
 	<section class="card" aria-labelledby="c-goal">
 		<h2 class="ct" id="c-goal">Ziele</h2>
 		{#each GOALS as g (g.key)}
-			<div class="grow">
+			<div class="goalrow">
 				<span class="gl" id="g-{g.key}">{g.label}</span>
 				<div class="seg gseg" role="radiogroup" aria-labelledby="g-{g.key}">
 					{#each GOAL_WEIGHTS as w (w.key)}
@@ -340,7 +340,7 @@
 	.seg button { border: 0; background: transparent; min-height: 44px; padding: 2px 4px; font-size: 14px; line-height: 1.2; hyphens: auto; }
 	.gseg { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); }
 	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
-	.grow { display: grid; gap: 4px; }
+	.goalrow { display: grid; gap: 4px; }
 	.gl { font-size: 15px; font-weight: 600; }
 	.chips { display: flex; flex-wrap: wrap; gap: 0 6px; }
 	.chip { min-height: 44px; padding: 0; border: 0; background: transparent; }
