@@ -332,7 +332,7 @@
 			<p class="mute">Routinen werden geladen …</p>
 		{/if}
 		{#if own.length}
-			<SortList items={own} key={(r) => r.id} label={(r) => r.name} onmove={reorder} class="rlist">
+			<SortList items={own} key={(r) => r.id} label={(r) => r.name} onmove={reorder} class="rlist" insetBottom={100}>
 				{#snippet row(r, i, grip)}
 					<div class="rcard">
 						<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
@@ -367,7 +367,7 @@
 	<a class="foot card" href="/plan/uebungen"><ListPlus class="fi" aria-hidden="true" /><span>Übungen verwalten</span><ChevronRight class="chev" aria-hidden="true" /></a>
 </main>
 
-<UndoToast toast={toast.current} bottom={24} onundo={() => toast.undo()} />
+<UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
 <BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} title={menu?.name || ''}>
 	{#if menu}

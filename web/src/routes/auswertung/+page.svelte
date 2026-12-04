@@ -12,6 +12,7 @@
 	import { trackingOf } from '$lib/exercises';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
 
 	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['export', 'Export']];
 	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
@@ -183,14 +184,13 @@
 				<section>
 					<h3>Ausdauer-Minuten pro Woche</h3>
 					<WeekChart {weeks} />
-					<details class="info">
-						<summary>Wie wird das Soll berechnet?</summary>
+					<Disclosure class="info" variant="info" summary="Wie wird das Soll berechnet?">
 						<p class="mute small">
 							Soll aus deinem Wochenplan: {now.kraftSoll} {now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'} und Zone 2 {now.soll} min pro Woche (Tage mit „Bonus“ zählen nicht).
 							{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
 							WHO 150 bezieht sich auf die Summe aus Zone 2 und weiterem Cardio.
 						</p>
-					</details>
+					</Disclosure>
 				</section>
 
 				{#if weeks.some((k) => k.load)}
@@ -201,10 +201,9 @@
 							label="Trainingslast der letzten {weeks.length} Wochen"
 							fmt={(v) => fmtNum(v, 0)}
 						/>
-						<details class="info">
-							<summary>Was ist Trainingslast?</summary>
+						<Disclosure class="info" variant="info" summary="Was ist Trainingslast?">
 							<p class="mute small">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Einheiten ohne Angabe zählen nicht.</p>
-						</details>
+						</Disclosure>
 					</section>
 				{/if}
 
@@ -258,8 +257,7 @@
 							<div><span class="k">Einheiten</span><b>{series.length}</b></div>
 						</div>
 					</section>
-					<details>
-						<summary>Werte als Tabelle</summary>
+					<Disclosure summary="Werte als Tabelle">
 						<div class="tablewrap">
 							<table>
 								{#if metrics === METRICS.time}
@@ -279,7 +277,7 @@
 								{/if}
 							</table>
 						</div>
-					</details>
+					</Disclosure>
 				{:else}
 					<p class="mute empty">Für diese Übung gibt es noch keine erfassten Sätze.</p>
 				{/if}
@@ -299,8 +297,7 @@
 							<div><span class="k">Einheiten</span><b>{shoulder.length}</b></div>
 						</div>
 					</section>
-					<details>
-						<summary>Werte als Tabelle</summary>
+					<Disclosure summary="Werte als Tabelle">
 						<div class="tablewrap">
 							<table>
 								<thead><tr><th>Datum</th><th>Einheit</th><th>Schulter</th></tr></thead>
@@ -311,7 +308,7 @@
 								</tbody>
 							</table>
 						</div>
-					</details>
+					</Disclosure>
 				{:else}
 					<p class="mute empty">Noch keine Einheit erfasst.</p>
 				{/if}
@@ -370,11 +367,7 @@
 	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
 	.facts div { background: var(--soft); border: 0; border-radius: 12px; padding: 8px 10px; display: grid; }
 	.facts b { font-size: 17px; }
-	details { margin-top: 16px; }
-	summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; list-style: none; }
-	summary::-webkit-details-marker { display: none; }
-	summary::before { content: '›'; font-size: 22px; line-height: 1; transition: transform .2s; }
-	details[open] summary::before { transform: rotate(90deg); }
+	main :global(details.disclosure) { margin-top: 16px; }
 	.tablewrap { overflow-x: auto; }
 	table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 	th { text-align: left; font-weight: 600; color: var(--mute); font-size: 13px; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
@@ -387,5 +380,4 @@
 	.empty { display: grid; gap: 10px; margin-top: 16px; }
 	.empty h3 { margin: 0; }
 	.empty p { margin: 0; }
-	.info summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--sup); cursor: pointer; }
 </style>

@@ -41,6 +41,7 @@
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Check from '@lucide/svelte/icons/check';
 	import Heart from '@lucide/svelte/icons/heart';
+	import Disclosure from '$lib/Disclosure.svelte';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Minus from '@lucide/svelte/icons/minus';
@@ -1142,11 +1143,11 @@
 					{@const label = x.label}
 					{#if s.fin.parts[id] && !skipped(x.block)}
 						{@const p = s.fin.parts[id]}
-						<details class="part" bind:open={openParts[id]}>
-							<summary>
-								<span><b>{label}</b><small>{p.device ? activityLabel(p.device) : 'Aktivität wählen'} · {partMinutes(id)} min{p.avg_hr ? ` · ♥ ${p.avg_hr}` : ''}</small></span>
-								<span class="chg" aria-hidden="true">Ändern</span>
-							</summary>
+						<Disclosure class="part" bind:open={openParts[id]} style="--dc-min: 56px">
+							{#snippet summary()}
+								<span class="ptitle"><b>{label}</b><small>{p.device ? activityLabel(p.device) : 'Aktivität wählen'} · {partMinutes(id)} min{#if p.avg_hr}{' · '}<Heart class="hr-ico" role="img" aria-label="Ø Puls" />{p.avg_hr}{/if}</small></span>
+							{/snippet}
+							{#snippet trail()}<span class="chg" aria-hidden="true">Ändern</span>{/snippet}
 							<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
 								{#each ACTIVITIES as a (a.key)}
 									<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}>{a.label}</button>
@@ -1161,7 +1162,7 @@
 								<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="optional" /></label>
 							</div>
 							{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="{label} entfernen">Gerät entfernen</button>{/if}
-						</details>
+						</Disclosure>
 					{/if}
 				{/each}
 				<button class="add" onclick={() => addSection()}>+ Weiteres Gerät</button>
@@ -1544,14 +1545,13 @@
 
 	.fin { margin-top: 16px; display: grid; gap: 16px; }
 	.fin h2 { font-size: 30px; }
-	details.part { border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; }
-	details.part[open] { padding-bottom: 12px; display: grid; gap: 10px; }
-	details.part summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; cursor: pointer; }
-	details.part summary::-webkit-details-marker { display: none; }
-	details.part summary span:first-child { display: grid; }
-	details.part summary small { font-size: 14px; color: var(--mute); }
+	.fin :global(details.part) { border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; }
+	.fin :global(details.part[open]) { padding-bottom: 12px; display: grid; gap: 10px; }
+	.ptitle { display: grid; }
+	.ptitle small { font-size: 14px; font-weight: 400; color: var(--mute); }
+	.ptitle :global(.hr-ico) { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; fill: currentColor; }
 	.chg { font-size: 14px; font-weight: 600; color: var(--sup); }
-	details.part[open] .chg { visibility: hidden; }
+	:global(details.part[open]) .chg { visibility: hidden; }
 	.fin label { display: grid; gap: 6px; font-size: 15px; }
 	.fin p { margin: 0; }
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }

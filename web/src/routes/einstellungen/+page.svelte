@@ -1,5 +1,6 @@
 <script>
 	import OkText from '$lib/OkText.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -334,8 +335,7 @@
 			{:else}
 				<p class="mute">Geschlecht, Geburtsjahr und Gewicht eintragen, dann rechnet die App Grundumsatz und Trainings-kcal.</p>
 			{/if}
-			<details>
-				<summary>Wie wird gerechnet?</summary>
+			<Disclosure summary="Wie wird gerechnet?">
 				<ul class="method">
 					<li><b>Grundumsatz</b> nach Schofield aus Geschlecht, Alter und Gewicht (FAO/WHO/UNU 2004, Tabelle 5.2), mit dem dort angegebenen Standardfehler.</li>
 					<li><b>Alltag ohne Training:</b> Grundumsatz × 1,40–1,53 – Untergrenze „sitzend/leicht aktiv“ (Tabelle 5.3) bis zum FAO-Beispiel Büroarbeit (Tabelle 5.1).</li>
@@ -343,7 +343,7 @@
 					<li><b>Körperfett</b> wird gespeichert, fließt aber noch nicht ein: Die dafür nötige Formel (fettfreie Masse) ist noch nicht am Original geprüft.</li>
 					<li>Alle Werte sind Schätzungen. Auch Sportuhren liegen in Vergleichsstudien oft deutlich daneben, meist zu hoch.</li>
 				</ul>
-			</details>
+			</Disclosure>
 		</div>
 	</section>
 
@@ -364,15 +364,14 @@
 			{:else}
 				<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App Zone 2.</p>
 			{/if}
-			<details>
-				<summary>Wie wird Zone 2 berechnet?</summary>
+			<Disclosure summary="Wie wird Zone 2 berechnet?">
 				<ul class="method">
 					<li><b>HFmax</b> geschätzt nach Tanaka (2001): 208 − 0,7 × Alter. Einzelne Menschen weichen um etwa ±11 Schläge ab. Misst der Gurt in einer Einheit mehr (Mittel über 5 s, damit Ausreißer nicht zählen), gilt der gemessene Wert. Eine eigene Angabe, etwa aus einem Belastungstest, hat Vorrang.</li>
 					<li><b>Zone 2</b> = moderater Bereich nach ACSM: mit Ruhepuls 40–59 % der Herzfrequenzreserve (Karvonen), sonst 64–76 % der HFmax. Diese Prozentwerte stammen aus Sekundärquellen und sind nicht am Original geprüft.</li>
 					<li><b>Ruhepuls</b> morgens nach dem Aufwachen messen – oder mit dem Gurt: 2 Minuten ruhig sitzen, die App nimmt das niedrigste 30-Sekunden-Mittel.</li>
 					<li><b>Sprechtest:</b> In Zone 2 kannst du in ganzen Sätzen reden, aber nicht singen. Passt das nicht zum Bereich, gilt dein Gefühl.</li>
 				</ul>
-			</details>
+			</Disclosure>
 			{#if hrOk}
 				<div class="belt">
 					<h3>Pulsgurt</h3>
@@ -580,7 +579,6 @@
 	.need .k { font-size: 13px; color: var(--mute); }
 	.need b { font-size: 18px; }
 	.need small { font-size: 13px; color: var(--mute); }
-	details summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 	.save { min-height: 22px; margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
 	.save.err { color: var(--destructive); }

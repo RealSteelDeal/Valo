@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import OkText from '$lib/OkText.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
 	import LineChart from '$lib/LineChart.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import { holder } from '$lib/gesture';
@@ -63,7 +64,7 @@
 		const inRange = (p) => p.date >= from;
 		const toPt = (p) => ({ date: new Date(p.date + 'T12:00'), value: p.value });
 		const pts = all.filter(inRange).map(toPt);
-		// Trend über den ganzen Verlauf rechnen, damit der Anfang des Ausschnitts nicht zu wenig Werte hat.
+		// 7-Tage-Mittel über den ganzen Verlauf rechnen, damit der Anfang des Ausschnitts nicht zu wenig Werte hat.
 		const tr = shown === 'kg' ? movingAverage(all).filter(inRange).map(toPt) : null;
 		const g = shown === 'kg' ? pv.goal_kg : null;
 		const vals = pts.concat(tr ?? []).map((p) => p.value).concat(g ?? []);
@@ -180,8 +181,7 @@
 				<label class="date">Tag <input type="date" bind:value={fDate} max={today()} /></label>
 				<label>Gewicht (kg) <input inputmode="decimal" bind:value={form.kg} placeholder={lastKg ? fmt(lastKg.value) : 'z. B. 88,5'} aria-label="Gewicht in kg" /></label>
 			</div>
-			<details class="more">
-				<summary>Körperfett und Umfänge</summary>
+			<Disclosure class="more" summary="Körperfett und Umfänge" style="--dc-size: 15px">
 				<div class="grid2">
 					{#each MEASURES.filter((x) => x.key !== 'kg') as x (x.key)}
 						{@const prev = latest(log, x.key)}
@@ -189,7 +189,7 @@
 					{/each}
 				</div>
 				<p class="mute small">Taille: Mitte zwischen unterster Rippe und Beckenkamm (knapp über dem Bauchnabel), normal ausatmen, dann messen. Alle Umfänge immer an derselben Stelle und zur gleichen Tageszeit.</p>
-			</details>
+			</Disclosure>
 			{#if existing}<p class="mute small">Für diesen Tag gibt es schon Werte ({entryText(existing)}). Neue Werte ersetzen sie, leere Felder bleiben.</p>{/if}
 			<button class="primary">Speichern</button>
 			{#if formMsg}<p class="mute small" role="status"><OkText text={formMsg.text} ok={formMsg.ok} /></p>{/if}
@@ -200,7 +200,7 @@
 		<div class="tile">
 			<span class="k"><Scale aria-hidden="true" />Gewicht</span>
 			<b class="v">{lastKg ? `${fmt(lastKg.value)}` : '–'}<small>&nbsp;kg</small></b>
-			<span class="mute">{lastKg ? (avg.length > 1 ? `Trend ${fmt(avg.at(-1).value)} kg` : fmtDay(lastKg.date)) : 'noch kein Eintrag'}</span>
+			<span class="mute">{lastKg ? (avg.length > 1 ? `Ø 7 Tage ${fmt(avg.at(-1).value)} kg` : fmtDay(lastKg.date)) : 'noch kein Eintrag'}</span>
 		</div>
 		<div class="tile">
 			<span class="k"><TrendingUp aria-hidden="true" />30 Tage</span>
@@ -249,9 +249,9 @@
 			</div>
 		</div>
 		{#if chart.pts.length > 1}
-			<LineChart points={chart.pts} trend={chart.tr} trendLabel="7-Tage-Mittel" goal={chart.goal} yMin={chart.yMin} label="{m.label} im Verlauf" unit={m.unit} fmt={(v) => fmt(v)} />
+			<LineChart points={chart.pts} trend={chart.tr} trendLabel="Ø 7 Tage" goal={chart.goal} yMin={chart.yMin} label="{m.label} im Verlauf" unit={m.unit} fmt={(v) => fmt(v)} />
 			{#if shown === 'kg'}
-				<p class="mute small">Linie = 7-Tage-Mittel, Punkte = Einträge.{#if rate != null}{' '}Tempo der letzten 4 Wochen: <b>{signed(rate, 'kg')}/Woche</b>.{/if}</p>
+				<p class="mute small">Linie = Ø 7 Tage, Punkte = Einträge.{#if rate != null}{' '}Tempo der letzten 4 Wochen: <b>{signed(rate, 'kg')}/Woche</b>.{/if}</p>
 			{/if}
 		{:else}
 			<p class="mute empty">{chart.older ? 'In diesem Zeitraum gibt es weniger als zwei Einträge – längeren Zeitraum wählen.' : `Ab zwei Einträgen erscheint hier der Verlauf (${m.label}).`}</p>
@@ -276,18 +276,17 @@
 		</section>
 	{/if}
 
-	<details class="info">
-		<summary>Wie wird gerechnet?</summary>
+	<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: 15px">
 		<ul class="method">
-			<li><b>Trend:</b> 7-Tage-Mittel – je Eintrag der Durchschnitt aller Einträge der 7 Tage bis zu diesem Tag. Glättet Schwankungen von Tag zu Tag.</li>
+			<li><b>Ø 7 Tage:</b> je Eintrag der Durchschnitt aller Einträge der 7 Tage bis zu diesem Tag. Glättet Schwankungen von Tag zu Tag.</li>
 			<li><b>Tempo und Prognose:</b> Ausgleichsgerade durch die Einträge der letzten 4 Wochen (ab 14 Tagen Abstand und 4 Einträgen). Die Prognose teilt den Rest bis zum Ziel durch dieses Tempo – nur, wenn es in die richtige Richtung geht. Eine Schätzung, keine Zusage.</li>
 			<li><b>BMI</b> = Gewicht ÷ Größe² (WHO-Faktenblatt „Obesity and overweight“). Einordnung nach der Leitlinie NICE NG246, Empfehlung 1.9.10: 18,5–24,9 gesundes Gewicht, 25–29,9 Übergewicht, 30–34,9 / 35–39,9 / ab 40 Adipositas Grad 1 / 2 / 3. Für Menschen südasiatischer, chinesischer, anderer asiatischer, nahöstlicher, schwarzafrikanischer oder afrokaribischer Herkunft gelten niedrigere Schwellen: Übergewicht 23–27,4, Adipositas ab 27,5 (1.9.11). Mit viel Muskelmasse (1.9.12) und ab 65 Jahren (1.9.13) ist der BMI nur mit Vorsicht zu deuten.</li>
-			<li><b>Taille/Größe</b> nach NICE NG246, Empfehlung 1.9.14: 0,4–0,49 kein erhöhtes Gesundheitsrisiko, 0,5–0,59 erhöhtes, ab 0,6 weiter erhöhtes Risiko. Gilt bei einem BMI unter 35, für alle Geschlechter und Herkünfte, auch bei viel Muskelmasse.{#if bmiV != null && bmiV >= 35} Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.{/if}</li>
+			<li><b>Taille/Größe</b> nach NICE NG246, Empfehlung 1.9.14: 0,4–0,49 kein erhöhtes Gesundheitsrisiko, 0,5–0,59 erhöhtes, ab 0,6 weiter erhöhtes Risiko. Gilt bei einem BMI unter 35, für alle Geschlechter und Herkünfte, auch bei viel Muskelmasse.{#if bmiV != null && bmiV >= 35}{' '}Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.{/if}</li>
 			<li><b>Taille messen</b> (NICE NG246, Box 1): unterste Rippe und Oberkante des Beckens ertasten, Maßband in der Mitte dazwischen anlegen (knapp über dem Bauchnabel), normal ausatmen, dann messen.</li>
 			<li><b>Körperfett</b> trägst du aus deiner Waage oder Messung ein; die App rechnet damit noch nicht.</li>
 			<li>Das neueste Gewicht gilt auch für Grundumsatz und Kalorien; Gewicht und Körperfett stehen danach auch im Körperprofil.</li>
 		</ul>
-	</details>
+	</Disclosure>
 </main>
 
 <BottomSheet open={!!edit} onclose={() => (edit = null)} title={ev ? fmtDay(ev.date, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''}>
@@ -325,9 +324,7 @@
 	label input, label select { width: 100%; min-width: 0; font-weight: 600; color: var(--ink); }
 	.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 	.grid2 .wide { grid-column: 1 / -1; }
-	.more summary, .info summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; color: var(--ink); }
-	.more summary::-webkit-details-marker, .info summary::-webkit-details-marker { display: none; }
-	.more[open] .grid2 { margin-bottom: 8px; }
+	:global(details.more[open]) .grid2 { margin-bottom: 8px; }
 	.small { font-size: 13px; margin: 0; }
 	.tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 	.tile { display: grid; gap: 4px; align-content: start; justify-content: stretch; justify-items: start; text-align: left; padding: 10px 12px; border-radius: 12px; background: var(--soft); border: 0; color: var(--ink); font: inherit; min-height: 44px; }
@@ -353,7 +350,7 @@
 	.list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.all { width: 100%; margin-top: 10px; gap: 8px; }
 	.all :global(svg), button :global(svg) { width: 18px; height: 18px; }
-	.info { margin-top: 20px; }
+	main > :global(details.info) { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
 	.method b { color: var(--ink); }
 	.danger { background: var(--destructive); border: 0; color: var(--on-color); }

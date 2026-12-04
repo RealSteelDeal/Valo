@@ -1,0 +1,112 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, presetRoutines, touchDrag } from '../helpers/mock-api.js';
+
+const { defaultBrowserType: _d, ...desktop } = devices['Desktop Chrome'];
+const { defaultBrowserType: _i, ...iphone12 } = devices['iPhone 12'];
+
+const sheet = (page, name) => page.getByRole('dialog', { name, exact: true });
+const settled = (page) => page.waitForFunction(() => !document.body.style.overflow && !document.querySelector('[role=dialog]'));
+const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; });
+
+/** Sheet ist eingeblendet (keine laufende Animation) und liefert seine Lage. */
+async function placed(loc) {
+	await expect.poll(() => loc.evaluate((el) => el.getAnimations().length)).toBe(0);
+	// keine Linie in Schriftfarbe über der Rundung (border-t der shadcn-Komponente)
+	expect(await loc.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
+	return box(loc);
+}
+
+/** Die Sheets der App, über die Seiten verteilt: Picker und Übung im Editor, Tag unter /plan, Ziel unter /koerper. */
+async function eachSheet(page, check) {
+	await page.goto('/plan/routine?id=own_gk');
+	await page.getByRole('article', { name: 'Block Kraft', exact: true }).getByRole('button', { name: 'Übungen hinzufügen' }).click();
+	await check(sheet(page, 'Übungen hinzufügen'));
+	await page.keyboard.press('Escape');
+	await settled(page);
+	await page.locator('.ibtn', { hasText: 'Beinpresse' }).click();
+	await check(sheet(page, 'Beinpresse'));
+	await page.keyboard.press('Escape');
+	await settled(page);
+
+	await page.goto('/plan');
+	await page.getByRole('button', { name: /^Montag:/ }).click();
+	await check(sheet(page, 'Montag'));
+	await page.keyboard.press('Escape');
+	await settled(page);
+
+	await page.goto('/koerper');
+	await page.locator('.tile', { has: page.locator('.k', { hasText: /^Ziel$/ }) }).click();
+	await check(sheet(page, 'Größe und Ziel'));
+}
+
+for (const [width, height] of [[1280, 800], [700, 900]]) {
+	test.describe(`${width} px`, () => {
+		test.use({ ...desktop, viewport: { width, height } });
+		test(`Sheets liegen ab 640 px mittig und ganz im Bild (${width} × ${height})`, async ({ page }) => {
+			const db = await mockApi(page, { preset: presetRoutines() });
+			db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88 };
+			await login(page);
+			await eachSheet(page, async (loc) => {
+				const r = await placed(loc);
+				expect(r.l).toBeGreaterThanOrEqual(0);
+				expect(r.r).toBeLessThanOrEqual(width);
+				expect(r.t).toBeGreaterThanOrEqual(0);
+				expect(r.b).toBeLessThanOrEqual(height);
+				expect(Math.abs((r.l + r.r) / 2 - width / 2)).toBeLessThanOrEqual(2);
+				expect(r.w).toBe(480);
+				expect(Math.round(height - r.b)).toBe(16);
+			});
+		});
+	});
+}
+
+test.describe('390 px', () => {
+	test.use({ ...iphone12 });
+	test('Sheets auf dem Handy: unten bündig, volle Breite', async ({ page }) => {
+		const db = await mockApi(page, { preset: presetRoutines() });
+		db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88 };
+		await login(page);
+		const { width, height } = page.viewportSize();
+		await eachSheet(page, async (loc) => {
+			const r = await placed(loc);
+			expect([r.l, r.r]).toEqual([0, width]);
+			expect(Math.round(r.b)).toBe(height);
+		});
+	});
+});
+
+/** Lage und Deckkraft des Sheets je Frame ab jetzt, bis es ausgehängt ist. */
+const record = (page) => page.evaluate(() => new Promise((done) => {
+	const rec = [];
+	const loop = () => {
+		const el = document.querySelector('.bsheet[data-slot=sheet-content]');
+		if (!el) return done(rec);
+		rec.push({ top: el.getBoundingClientRect().top, op: Number(getComputedStyle(el).opacity), end: el.hasAttribute('data-ending-style') });
+		requestAnimationFrame(loop);
+	};
+	requestAnimationFrame(loop);
+}));
+
+for (const [label, use] of [['iPad 1024 px', { ...desktop, hasTouch: true, viewport: { width: 1024, height: 768 } }], ['iPhone 390 px', iphone12]]) {
+	test.describe(label, () => {
+		test.use(use);
+		test(`Nach unten ziehen: Sheet gleitet sichtbar ganz hinaus (${label})`, async ({ page }) => {
+			await mockApi(page, { preset: presetRoutines() });
+			await login(page);
+			await page.goto('/plan');
+			await page.getByRole('button', { name: /^Montag:/ }).click();
+			const loc = sheet(page, 'Montag');
+			const b = await placed(loc);
+			const frames = record(page);
+			await touchDrag(page, { x: (b.l + b.r) / 2, y: b.t + 20, dy: 200, steps: 8, ms: 240 });
+			const rec = await frames;
+			await expect(loc).toHaveCount(0);
+			const ending = rec.filter((f) => f.end);
+			expect(ending.length).toBeGreaterThan(2);
+			// Bis zuletzt voll sichtbar, statt mit data-ending-style (ab 640 px opacity 0) schlagartig weg …
+			expect(Math.min(...ending.map((f) => f.op))).toBe(1);
+			// … und unten aus dem Bild hinaus, auch über den Abstand zum Rand hinweg.
+			expect(Math.max(...ending.map((f) => f.top))).toBeGreaterThan(page.viewportSize().height - 40);
+		});
+	});
+}
