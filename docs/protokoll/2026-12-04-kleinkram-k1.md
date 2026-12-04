@@ -23,6 +23,10 @@ Keine Daten- oder Schemaänderung. Ältere App-Stände runden Drop-Sätze weiter
 ## Prüfung
 Sichtprüfung mit Playwright (vite preview, Port 4274) bei 390 und 360 px, hell und dunkel: Hinweise „Steigern auf 62,5 kg“, „Mehr Unterstützung: 32,5 kg“, „Leichter: 47,5 kg“, „Erst mehr Wdh: Ziel 17“, Zustand „übernommen“, Drop-Sheet, Trainingsprofil mit Icons. Titel einzeilig, „Übernehmen“ linksbündig unter der Begründung, kein horizontaler Scroll. Gegenprobe: mit dem alten Flex-Aufbau schlagen die Zeilentests für „Weniger/Mehr Unterstützung“ bei 390 px fehl.
 
+Review: Code- und Design-Review zusammen 0 Befunde, damit 0 umgesetzt und 0 abgelehnt. CLAUDE.md gegen den Code gelesen: `dropLoad` (Schritt, mindestens einer, nicht unter 0, Gegengewicht bei 0 kg ein Schritt, Scheiben über `snapDown` nie über dem Arbeitsgewicht), `view.step` im Drop-Sheet, Hinweis-Raster in der Einheit, `CARD_ICONS` (20 px in `--icon`) im Trainingsprofil stimmen mit der Beschreibung überein; `round25` kommt im Code nicht mehr vor.
+
+Finale Testläufe nach dem Review: Unit 445/445, Build ok, E2E (Port 4174) 202 grün, 1 rot nur wegen des Ports (`push.spec.js` erwartet den Ursprung 127.0.0.1:4173).
+
 ## Tests
 - Unit 445/445 (neu in `data.test.js`: 3 Tests `dropLoad` – Schritte 2,5/5/7/1,25, mindestens ein Schritt, nicht unter 0, ungültiger Schritt; Gegengewicht inkl. 0 kg; Scheiben inkl. nicht erreichbarem Ziel, Leergewicht, Arbeitsgewicht unter der Stange). `whitespace.test.js` grün.
 - Build ok.
