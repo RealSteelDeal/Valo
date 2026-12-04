@@ -1,0 +1,150 @@
+import '../helpers/tz.js';
+import '../helpers/env.js';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref } from '../../src/lib/today.js';
+import { buildEntries } from '../../src/lib/stats.js';
+import { recentUploads } from '../../src/lib/outbox.js';
+
+// Donnerstag, 3. 12. 2026, 18 Uhr in Wien (Tests laufen in Europe/Vienna, helpers/tz.js)
+const NOW = new Date(2026, 11, 3, 18, 0);
+const gk = { id: 'r_gk', key: 'gk.u.u1', name: 'Ganzkörper A', kind: 'kraft' };
+const gkB = { id: 'r_gkb', key: 'gkb.u.u1', name: 'Ganzkörper B', kind: 'kraft' };
+const aus = { id: 'r_aus', key: 'mi.u.u1', name: 'Ausdauer', kind: 'ausdauer' };
+const list = [gk, gkB, aus];
+const plan = [{ day: 4, time: '16:00', kind: 'kraft', routine: 'r_gk', optional: false }];
+const entry = (started, extra = {}) => ({ id: `s_${started}`, started, kind: 'kraft', template: '', name: 'Ganzkörper A', duration: 62, setsPlanned: 21, pending: false, sets: [], cardio: [], ...extra });
+
+test('heute erledigt: Einheit der geplanten Routine am selben Kalendertag', () => {
+	const e = entry(new Date(2026, 11, 3, 16, 5).toISOString(), { template: 'r_gk' });
+	const t = todayPlan({ entries: [e], plan, list, now: NOW });
+	assert.equal(t.next, null);
+	assert.equal(t.done.length, 1);
+	assert.equal(t.done[0].done, e);
+	assert.equal(t.done[0].routine, gk);
+});
+
+test('gestern erledigt zählt heute nicht', () => {
+	const e = entry(new Date(2026, 11, 2, 16, 5).toISOString(), { template: 'r_gk' });
+	const t = todayPlan({ entries: [e], plan, list, now: NOW });
+	assert.equal(t.done.length, 0);
+	assert.equal(t.next.routine, gk);
+});
+
+test('andere Routine gleicher Art erledigt den Tag, andere Art nicht', () => {
+	const b = entry(new Date(2026, 11, 3, 9).toISOString(), { template: 'r_gkb', name: 'Ganzkörper B' });
+	assert.equal(todayPlan({ entries: [b], plan, list, now: NOW }).done[0].done, b);
+	const a = entry(new Date(2026, 11, 3, 9).toISOString(), { template: 'r_aus', kind: 'ausdauer', name: 'Ausdauer' });
+	const t = todayPlan({ entries: [a], plan, list, now: NOW });
+	assert.equal(t.done.length, 0);
+	assert.equal(t.next.routine, gk);
+});
+
+test('nur in der Outbox (wartend, offline): zählt wie eine Server-Einheit, Link auf den wartenden Eintrag', () => {
+	const outbox = [{ client_id: '20261203160500-ab12', tplId: 'r_gk', tplKey: 'gk.u.u1', session: { started: new Date(2026, 11, 3, 16, 5).toISOString(), kind: 'kraft', title: 'Ganzkörper A', duration_min: 58, sets_planned: 21, phase: '' }, sets: [{ key: 'bp', set_no: 1, kg: 40, reps: 12 }, { key: 'bp', set_no: 2, kg: 20, reps: 10, type: 'warmup' }], cardio: [{ phase: 'ausdauer', role: 'main', minutes: 20 }] }];
+	const entries = buildEntries({ sessions: [], sets: [], cardio: [] }, outbox, { exercises: [], templates: list });
+	const t = todayPlan({ entries, plan, list, now: NOW });
+	assert.equal(t.next, null);
+	const e = t.done[0].done;
+	assert.equal(e.pending, true);
+	assert.equal(entryHref(e), '/einheiten/bearbeiten?pending=20261203160500-ab12');
+	// Aufwärmsätze zählen nicht zu den Sätzen
+	assert.equal(doneLine(e), '58 min · Sätze 1/21 · Zone 2 20 min');
+});
+
+test('laufende Einheit ist nicht gespeichert und erledigt nichts', () => {
+	// live.s steht nie in den Einträgen: ohne gespeicherte Einheit bleibt der Tag offen
+	const t = todayPlan({ entries: [], plan, list, now: NOW });
+	assert.equal(t.done.length, 0);
+	assert.equal(t.next.entry, plan[0]);
+});
+
+test('Zeitzone Europe/Vienna: 23:30 UTC am Vortag ist heute 0:30 Uhr', () => {
+	const e = entry('2026-12-02T23:30:00.000Z', { template: 'r_gk' });
+	assert.equal(todayPlan({ entries: [e], plan, list, now: NOW }).done.length, 1);
+	// PocketBase-Format mit Leerzeichen
+	const pb = entry('2026-12-02 23:30:00.000Z', { template: 'r_gk' });
+	assert.equal(todayPlan({ entries: [pb], plan, list, now: NOW }).done.length, 1);
+	// 22:59 UTC = 23:59 Uhr am Vortag
+	const late = entry('2026-12-02T22:59:00.000Z', { template: 'r_gk' });
+	assert.equal(todayPlan({ entries: [late], plan, list, now: NOW }).done.length, 0);
+});
+
+test('Mitternacht: gilt für den Kalendertag des Starts, nach Mitternacht ist der neue Tag wieder offen', () => {
+	const before = entry(new Date(2026, 11, 2, 23, 59, 59).toISOString(), { template: 'r_gk' });
+	const after = entry(new Date(2026, 11, 3, 0, 0, 0).toISOString(), { template: 'r_gk' });
+	assert.equal(todayPlan({ entries: [before], plan, list, now: new Date(2026, 11, 3, 0, 1) }).done.length, 0);
+	assert.equal(todayPlan({ entries: [after], plan, list, now: new Date(2026, 11, 3, 0, 1) }).done.length, 1);
+	// Am Mittwoch um 23:59 gestartet und über Mitternacht trainiert: erledigt den Mittwoch, nicht den Donnerstag
+	const wed = [{ day: 3, time: '20:00', kind: 'kraft', routine: 'r_gk' }];
+	assert.equal(todayPlan({ entries: [before], plan: wed, list, now: new Date(2026, 11, 2, 23, 59, 59) }).done.length, 1);
+});
+
+test('mehrere Einträge an einem Tag: je Einheit ein Eintrag, Routine vor Art, Bonus wie Soll', () => {
+	const two = [
+		{ day: 4, time: '18:00', kind: 'ausdauer', routine: 'r_aus', optional: true },
+		{ day: 4, time: '07:00', kind: 'kraft', routine: 'r_gk', optional: false }
+	];
+	const k = entry(new Date(2026, 11, 3, 7, 10).toISOString(), { template: 'r_gk' });
+	let t = todayPlan({ entries: [k], plan: two, list, now: NOW });
+	assert.deepEqual(t.slots.map((s) => s.entry.time), ['07:00', '18:00']);
+	assert.equal(t.done.length, 1);
+	assert.equal(t.next.routine, aus); // Bonus-Ausdauer bleibt offen
+	const a = entry(new Date(2026, 11, 3, 18, 10).toISOString(), { template: 'r_aus', kind: 'ausdauer' });
+	t = todayPlan({ entries: [k, a], plan: two, list, now: NOW });
+	assert.equal(t.next, null);
+	assert.deepEqual(t.done.map((s) => s.done), [k, a]);
+	// Zwei Krafttage geplant, eine Kraft-Einheit: nur einer erledigt
+	const kk = [{ day: 4, time: '07:00', kind: 'kraft', routine: 'r_gk' }, { day: 4, time: '17:00', kind: 'kraft', routine: 'r_gkb' }];
+	const b = entry(new Date(2026, 11, 3, 17, 5).toISOString(), { template: 'r_gkb' });
+	t = todayPlan({ entries: [b], plan: kk, list, now: NOW });
+	// Die Einheit von B gehört zum B-Eintrag, A bleibt offen
+	assert.equal(t.next.routine, gk);
+	assert.equal(t.done[0].routine, gkB);
+});
+
+test('Eintrag ohne Routine: Art des Eintrags entscheidet; ohne Plan kein Heute', () => {
+	const t = todayPlan({ entries: [entry(new Date(2026, 11, 3, 9).toISOString())], plan: [{ day: 4, time: '16:00', kind: 'kraft' }], list: [], now: NOW });
+	assert.equal(t.done.length, 1);
+	assert.equal(t.done[0].routine, null);
+	const none = todayPlan({ entries: [entry(new Date(2026, 11, 3, 9).toISOString())], plan: [], list, now: NOW });
+	assert.deepEqual([none.slots, none.next, none.done], [[], null, []]);
+});
+
+test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute', () => {
+	const e = entry(new Date(2026, 11, 3, 16, 5).toISOString(), { template: 'r_gk' });
+	const days = weekDays({ entries: [e], plan, list, now: NOW });
+	assert.deepEqual(days.map((d) => d.label), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
+	assert.deepEqual(days.map((d) => d.date), [30, 1, 2, 3, 4, 5, 6]);
+	const thu = days[3];
+	assert.deepEqual(thu, { label: 'Do', date: 3, today: true, kind: 'kraft', planned: 'kraft', plan: 'Do: Ganzkörper A, 16:00' });
+	assert.equal(days.filter((d) => d.today).length, 1);
+	assert.equal(dayKind(entriesOn([e], NOW)), 'kraft');
+	assert.equal(dayKind([entry(NOW.toISOString(), { kind: 'ausdauer' })]), 'ausdauer');
+	assert.equal(dayKind([]), '');
+	assert.equal(todayPlan({ entries: [e], plan, list, now: NOW }).done.length === 1, thu.kind !== '');
+});
+
+test('Kurzzeile und Link: Dauer, Sätze x/y, Zone 2; unter einer Minute „< 1 min“', () => {
+	const e = entry(NOW.toISOString(), { id: 'abc', sets: [{ type: '' }, { type: 'drop' }, { type: 'warmup' }, { type: '' }], cardio: [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 20 }] });
+	assert.equal(doneLine(e), '62 min · Sätze 2/21 · Zone 2 20 min');
+	assert.equal(doneLine({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }), '< 1 min · Zone 2 20 min');
+	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=abc');
+});
+
+test('Gerade hochgeladen: zählt bis zum nächsten Auswertungsstand, danach gilt der Server allein', () => {
+	const up = { client_id: 'c1', sessionId: 'srv1', uploadedAt: '2026-12-03T16:00:00.000Z', tplId: 'r_gk', session: { started: '2026-12-03T15:00:00.000Z', kind: 'kraft', title: 'Ganzkörper A', duration_min: 60, sets_planned: 21 }, sets: [], cardio: [] };
+	const now = Date.parse('2026-12-03T17:00:00.000Z');
+	assert.deepEqual(recentUploads([up], '2026-12-03T15:59:00.000Z', now), [up]);
+	assert.deepEqual(recentUploads([up], '', now), [up]); // noch nie geladen
+	assert.deepEqual(recentUploads([up], '2026-12-03T16:00:01.000Z', now), []); // Stand kennt sie schon (oder ihre Löschung)
+	assert.deepEqual(recentUploads([up], '', now + 2 * 86400000), []); // höchstens 2 Tage
+	assert.deepEqual(recentUploads([{ ...up, sessionId: null }], '', now), []);
+	// Als Einträge: wie eine Server-Einheit (Link auf die Server-ID, ohne „wartet“), gewinnt gegen den älteren Stand
+	const stale = { client_id: 'c1', id: 'srv1', started: up.session.started, kind: 'kraft', title: 'Ganzkörper A', duration_min: 0 };
+	const [e] = buildEntries({ sessions: [stale], sets: [], cardio: [] }, [up], { exercises: [], templates: list });
+	assert.equal(e.pending, false);
+	assert.equal(e.id, 'srv1');
+	assert.equal(e.duration, 60);
+	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=srv1');
+});

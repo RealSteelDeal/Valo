@@ -12,7 +12,7 @@ const ago = (days) => new Date(Date.now() - days * DAY - 3600000).toISOString();
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
 const settled = (page) => page.waitForFunction(() => !document.body.style.overflow && !document.querySelector('[role=dialog]'));
 
-// Routinen wie nach der Migration; heute steht der Krafttag im Plan (unabhängig vom Wochentag)
+// Routinen wie nach der Migration; heute (in der Zeitzone des Browsers) steht der Krafttag im Plan
 function withToday(extra = {}) {
 	const p = presetRoutines({ phase: 'b' });
 	p.user.notify.plan = [{ day: weekdayIn(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }];
