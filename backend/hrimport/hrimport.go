@@ -41,12 +41,12 @@ const (
 	MaxBody     = 1 << 20             // 1 MB je Anfrage
 	MaxLines    = 20000               // Messungen je Anfrage und je Datensatz (gut 5,5 h bei 1 s) (G)
 	MaxSpan     = 6 * time.Hour       // größtes Fenster je Lauf (G)
-	MaxAge      = 14 * 24 * time.Hour // ältere Messungen verworfen, Importe nach 14 Tagen gelöscht (G)
+	MaxAge      = 14 * 24 * time.Hour // ältere Messungen verworfen, Importe 14 Tage nach der letzten Änderung gelöscht (G)
 	MaxAhead    = 5 * time.Minute     // Uhr des iPhones darf etwas vorgehen (G)
 	MergeGap    = 10 * time.Minute    // Läufe näher als 10 min werden zusammengeführt, größere Lücken trennen (G)
 	MinBPM      = 25                  // Plausibilität wie im Gurt-Plugin
 	MaxBPM      = 240
-	ipLimit     = 30 // abgewiesene Anfragen (400/401) je IP in 10 min (G)
+	ipLimit     = 30 // abgewiesene Anfragen (400/401/413) je IP in 10 min (G)
 	keyLimit    = 10 // Importe je Schlüssel in 10 min (G)
 	limitWindow = 10 * time.Minute
 	keyPrefix   = "tlhr_"
