@@ -14,6 +14,8 @@ import { readNotify } from './notify.js';
 import { readOutbox } from './outbox.js';
 import { readProfile } from './profile.js';
 import { cachedPhaseLog, phaseAt, dayKey } from './phase.js';
+import { routineFingerprint } from './plantrace.js';
+import { planEntry, isOwnRoutine } from './planentry.js';
 
 // Tipps (Bericht 7.5): wenige Regeln mit geprüften Quellen, Mindestdaten und Cooldown, höchstens ein Tipp je
 // Fläche. Nie in Push, lokalen Mitteilungen, CSV oder Apple Health. Zustand am Konto (users.tips):
@@ -323,6 +325,36 @@ export function avgEffort(entries, from, to) {
 	return { n: rated.length, avg: rated.length ? rated.reduce((a, e) => a + e.rpe, 0) / rated.length : null };
 }
 
+export const REVIEW_DAYS = 56; // „Plan prüfen“ nach 8 Wochen ohne erkennbare Änderung (G)
+export const REVIEW_MIN_ENTRIES = 3; // ohne „Übernehmen“ nur mit mindestens 3 Einheiten in diesen 8 Wochen (G)
+
+/**
+ * Letzte erkennbare Planänderung (Tipp plan_review, Konzept #29 U5): „Übernehmen“ (coach.plan_applied), der letzte
+ * Eintrag im Soll-Verlauf (goal_log, Wochenplan bzw. Soll) oder eine inhaltliche Routinenänderung. Letztere ist an
+ * den Einheiten erkennbar (plan_trace.rv = Fingerabdruck der Blöcke, nicht templates.updated): gezählt wird die erste
+ * Einheit mit dem aktuellen Stand nach einer mit anderem; ohne eine solche gilt die Änderung als frisch (now).
+ * Der Soll-Verlauf zählt frühestens ab der ersten bekannten Einheit (G): Konten aus der Migration und neue Konten
+ * starten mit `from` 2000-01-03, das sagt nichts über das Alter des Plans.
+ * entries älteste zuerst (tipContext). → null | { at: Date, by: 'applied' | 'goal' | 'start' | 'routine' }
+ */
+export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = [], now = new Date() } = {}) {
+	const found = [];
+	const applied = parseDay(coach?.plan_applied);
+	if (applied) found.push({ at: applied, by: 'applied' });
+	const goal = parseDay(Array.isArray(goalLog) ? goalLog.at(-1)?.from : null);
+	const first = (entries || []).reduce((a, e) => { const d = new Date(e.started); return !Number.isNaN(+d) && (!a || d < a) ? d : a; }, null);
+	if (goal) found.push(first && first > goal ? { at: first, by: 'start' } : { at: goal, by: 'goal' });
+	for (const r of (list || []).filter(isOwnRoutine)) {
+		const fp = routineFingerprint(r);
+		const mine = (entries || []).filter((e) => e.template === r.id && e.planTrace?.rv);
+		const lastOld = mine.findLastIndex((e) => e.planTrace.rv !== fp);
+		if (lastOld < 0) continue;
+		const firstNew = mine.slice(lastOld + 1).find((e) => e.planTrace.rv === fp);
+		found.push({ at: firstNew ? new Date(firstNew.started) : now, by: 'routine' });
+	}
+	return found.reduce((a, x) => (!a || x.at > a.at ? x : a), null);
+}
+
 // ---------- Kontext ----------
 
 /**
@@ -378,6 +410,7 @@ export function readTipContext(now = new Date(), extra = {}) {
 
 // ---------- Regeln ----------
 
+const linkOf = (entry) => ({ href: entry.href, label: entry.label });
 const lastKraftSets = (ctx) => ctx.kraft.slice(-3).flatMap((e) => (e.sets || []).filter(isWork));
 const MILESTONES = [4, 8, 12, 26, 52];
 
@@ -447,23 +480,36 @@ export const TIPS = [
 			return {
 				title: 'Weniger geschafft als geplant',
 				text: `In den letzten 3 Wochen ${fmtSets(ist)} von ${fmtSets(soll)} geplanten Sätzen. „Wenig Zeit?“ beim Start kürzt die Routine. Zum Erhalten reicht Jüngeren schon eine Einheit pro Woche, Ältere brauchen eventuell zwei.`,
-				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`], note: 'Die Grenze von 70 % ist eine Setzung der App.' }
+				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`], note: 'Die Grenze von 70 % ist eine Setzung der App.' },
+				// Verzweigung wie auf /plan; die Seite zeigt beim Einstieg über diesen Tipp zuerst die Sätze je Gruppe (S14)
+				link: linkOf(planEntry(ctx.list, { from: 'soll' }))
 			};
 		}
 	},
 	{
 		id: 'plan_review', cat: 'plan', surfaces: ['start'], cooldownDays: 30, sources: ['G'],
-		minData: (ctx) => !!parseDay(ctx.coach.plan_applied),
+		// Auch ohne „Übernehmen“ (U5): ab der letzten erkennbaren Planänderung; dann nur, wenn auch trainiert wird.
+		minData(ctx) {
+			const change = lastPlanChange(ctx);
+			if (!change) return false;
+			if (change.by === 'applied') return true;
+			return ctx.entries.filter((e) => daysBetween(new Date(e.started), ctx.now) < REVIEW_DAYS).length >= REVIEW_MIN_ENTRIES;
+		},
 		when(ctx) {
-			const days = daysBetween(parseDay(ctx.coach.plan_applied), ctx.now);
-			return days >= 56
-				? {
-					title: 'Plan prüfen',
-					text: 'Dein Plan läuft seit 8 Wochen. Ein Blick auf den Plan-Check und die Sätze je Gruppe lohnt sich.',
-					data: { lines: [`Plan übernommen vor ${days} Tagen`] },
-					link: { href: '/plan', label: 'Zum Plan-Check' }
-				}
-				: null;
+			const change = lastPlanChange(ctx);
+			const days = daysBetween(change.at, ctx.now);
+			if (days < REVIEW_DAYS) return null;
+			const entry = planEntry(ctx.list);
+			const since = change.by === 'applied' ? 'Dein Plan läuft seit 8 Wochen.' : 'Dein Plan ist seit mindestens 8 Wochen unverändert.';
+			const next = entry.mode === 'update' ? '„Plan aktualisieren“ gleicht deine Routinen mit deinen Trainings ab.' : 'Ein neuer Vorschlag aus deinem Trainingsprofil kann sich lohnen.';
+			const ago = days > 365 ? 'mehr als einem Jahr' : `${days} Tagen`;
+			const line = change.by === 'applied' ? `Plan übernommen vor ${days} Tagen` : change.by === 'start' ? `Keine Planänderung erkennbar seit der ersten Einheit vor ${ago}` : `Letzte erkennbare Planänderung vor ${ago}`;
+			return {
+				title: 'Plan prüfen',
+				text: `${since} ${next}`,
+				data: { lines: [line], note: 'Die 8 Wochen sind eine Setzung der App.' },
+				link: linkOf(entry)
+			};
 		}
 	},
 	{

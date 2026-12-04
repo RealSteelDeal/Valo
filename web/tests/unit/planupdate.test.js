@@ -10,6 +10,7 @@ import { routineFingerprint } from '../../src/lib/plantrace.js';
 import { goalFromPlan } from '../../src/lib/goal.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { validateRoutine, toForm } from '../../src/lib/routine.js';
+import { planCheck } from '../../src/lib/plancheck.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 
 beforeEach(() => localStorage.clear());
@@ -74,7 +75,8 @@ test('isOwnRoutine/slotOf: nur eigene aktive Routinen im Format 2; Platz aus Mus
 test('ohne Einheiten: keine Kopfzeile, keine Daten-Signale, Zähler je Routine', () => {
 	const res = run([]);
 	assert.equal(res.head, null);
-	assert.deepEqual(all(res), []);
+	// ohne Daten nur Zeilen ohne Mindestdaten: im Standardplan die Plan-Check-Lücke Rumpf (S25)
+	assert.deepEqual(all(res).map((x) => x.key), [`S25:${kraftR.id}:kraft:plk`]);
 	assert.deepEqual(res.routines.map((r) => r.id).sort(), [kraftR.id, ausdauerR.id].sort());
 	assert.deepEqual(res.routines.find((r) => r.id === kraftR.id).data, { entries: 0, traced: 0, unknown: 0, older: 0, needed: 3 });
 });
@@ -773,4 +775,67 @@ test('Datenschutz: Ergebnis enthält keine Körper- oder Profilwerte', () => {
 	const res = run([1, 2, 3, 4].map((k) => ent(wk(k, 0), kraftR)), { profile, hold: true });
 	const text = JSON.stringify(res);
 	assert.ok(!text.includes('93.4') && !text.includes('93,4') && !text.includes('181') && !text.includes('1980'));
+});
+
+// ---------- S25: Lücke im Plan-Check (U5) ----------
+
+test('S25: nur wo der Plan-Check auslöst; Übung aus dem Planvorschlag (Platz), Grundübung vor Einzelübungen, nicht vorab angehakt', () => {
+	const r = mk('r1', [setsBlock([item('a', 'bp', 3, '8–12'), item('b', 'br', 3, '10–12'), item('c', 'bi', 3, '12–15')])]);
+	const plan = [planEntry(1, '16:00', r, false), planEntry(5, '16:00', r, false)];
+	const res = run([], { list: [r], plan, goalLog: [] });
+	const s25 = rows(res, 'S25');
+	assert.deepEqual(s25.map((x) => x.key), ['S25:r1:kraft:lz', 'S25:r1:kraft:plk']);
+	const [zug, rumpf] = s25;
+	assert.equal(zug.label, 'Hinzu');
+	assert.equal(zug.cat, 'plan');
+	assert.equal(zug.checked, false);
+	assert.match(zug.reason, /fehlt eine Zugübung/);
+	assert.deepEqual(zug.sources, [11, 'G']);
+	assert.deepEqual(rumpf.sources, [3, 6, 'G']);
+	assert.equal(zug.edits[0].before, 'c', 'Zug (mehrgelenkig) vor dem Bizeps');
+	assert.equal(rumpf.edits[0].before, '', 'Rumpf ans Ende');
+	assert.match(zug.edits[0].item.id, /^i[0-9a-z]{6}$/);
+	assert.ok(zug.edits[0].item.sets >= MIN_SETS);
+	// Übernehmen: Item-IDs bleiben, neue Übung an der richtigen Stelle, gültig, idempotent; Plan-Check danach ohne die Lücken
+	const ap = applyChanges(r, s25, exercises);
+	assert.ok(ap.ok);
+	assert.deepEqual(ap.routine.blocks[0].items.map((it) => it.exercise), ['bp', 'br', 'lz', 'bi', 'plk']);
+	assert.deepEqual(ap.routine.blocks[0].items.filter((it) => ['a', 'b', 'c'].includes(it.id)).map((it) => it.id), ['a', 'b', 'c']);
+	assert.equal(ap.routine.blocks[0].items[2].id, zug.edits[0].item.id);
+	assert.equal(ap.routine.format, 2);
+	assert.deepEqual(validateRoutine(toForm(ap.routine), exercises), {});
+	assert.deepEqual(applyChanges(ap.routine, s25, exercises).noop, s25.map((x) => x.key));
+	const after = planCheck({ plan, list: [ap.routine], exercises, coach: {}, now: NOW, legacy: false });
+	assert.ok(!after.items.some((x) => x.id === 'leg_pull_push' || x.id === 'major_twice'));
+	// danach keine Vorschläge mehr
+	assert.deepEqual(rows(run([], { list: [ap.routine], plan, goalLog: [] }), 'S25'), []);
+});
+
+test('S25: nicht an Bonus-Tagen, nicht an zu langen Routinen, ohne Kraft-Routine nichts; Ablehnen gilt je Übung', () => {
+	const r = mk('r1', [setsBlock([item('a', 'bp', 3, '8–12'), item('b', 'br', 3, '10–12')])]);
+	assert.deepEqual(rows(run([], { list: [r], plan: [planEntry(1, '16:00', r, true)], goalLog: [] }), 'S25'), [], 'nur Bonus');
+	const res = run([], { list: [r], plan: [planEntry(1, '16:00', r, false), planEntry(5, '16:00', r, false)], goalLog: [] });
+	const zug = rows(res, 'S25').find((x) => /Zug/.test(x.reason));
+	assert.ok(zug);
+	assert.ok(validUpdKey(zug.key, [r]));
+	const tips = { seen: { [`upd:${zug.key}`]: { state: 'never' } } };
+	assert.ok(!rows(run([], { list: [r], plan: [planEntry(1, '16:00', r, false), planEntry(5, '16:00', r, false)], goalLog: [], tips }), 'S25').some((x) => x.key === zug.key));
+	// zu lang (S7): keine Zusätze wie bei S15
+	const warm = { id: 'warm', type: 'cardio', name: 'Aufwärmen', optional: false, minutes: 30, cardio: { role: 'warm', zone2: false, activity: '', watts: 0, speed_kmh: 0, incline_pct: 0 }, items: [{ id: 'w1', exercise: 'warm', seconds: 1800 }] };
+	const rl = { ...r, blocks: [warm, ...r.blocks] };
+	const planL = [planEntry(1, '16:00', rl, false), planEntry(5, '16:00', rl, false)];
+	const long = [3, 2, 1].map((k) => ent(wk(k, 0), rl, { duration: 60 }));
+	assert.ok(rows(run([], { list: [rl], plan: planL, goalLog: [] }), 'S25').length > 0, 'ohne Daten: Lücke wird vorgeschlagen');
+	const resLong = run(long, { list: [rl], plan: planL, goalLog: [] });
+	assert.ok(rows(resLong, 'S7').length > 0);
+	assert.deepEqual(rows(resLong, 'S25'), []);
+});
+
+test('S25: Titel mit Zeit bei Halteübungen', () => {
+	const r = mk('r1', [setsBlock([item('a', 'bp', 3, '8–12'), item('b', 'br', 3, '10–12'), item('c', 'bi', 3, '12–15')])]);
+	const plan = [planEntry(1, '16:00', r, false), planEntry(5, '16:00', r, false)];
+	const [zug, rumpf] = rows(run([], { list: [r], plan, goalLog: [] }), 'S25');
+	assert.equal(zug.title, 'Latzug, enger neutraler Griff hinzu (2 × 10–12)');
+	assert.equal(rumpf.title, 'Unterarmstütz (Plank) hinzu (2 × 30–45 s)');
+	assert.equal(rumpf.edits[0].item.reps, '30–45');
 });

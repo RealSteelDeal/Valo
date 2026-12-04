@@ -4,8 +4,9 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	selectable, isChecked, allRows, selectedRows, splitRows, opOf, goalLine, groupForSave, previewOf, applyLabel,
-	outcomeLine, doneText, waiting, dataLines, VISIBLE_ROWS
+	outcomeLine, doneText, waiting, dataLines, rowTitle, topRow, focusFirst, VISIBLE_ROWS
 } from '../../src/lib/planupdateView.js';
+import { planEntry as entryOf, hasOwnKraft, isOwnRoutine, updateCount, UPDATE_PATH, SUGGEST_PATH } from '../../src/lib/planentry.js';
 import { planUpdate } from '../../src/lib/planupdate.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { goalFromPlan } from '../../src/lib/goal.js';
@@ -142,4 +143,50 @@ test('Wartende Routinen und „Was die App ausgewertet hat“ aus dem echten Erg
 	assert.ok(lines.some((l) => l.startsWith('1 Einheit ohne Angaben zum Ablauf (nachgetragen oder mit einer älteren App-Version)')));
 	assert.ok(!lines.some((l) => /Plan-Spur|Item/.test(l)));
 	assert.ok(!lines.some((l) => l.includes('vor der letzten Änderung einer Routine')));
+});
+
+// ---------- Einstiege (U5) ----------
+
+test('Verzweigung: mit eigener Kraft-Routine in den Abgleich (mit Herkunft), sonst Planvorschlag; archiviert, fremd, Format 1 zählen nicht', () => {
+	const own = migrated();
+	const kraft = own.find((r) => r.kind === 'kraft');
+	const ausdauer = own.find((r) => r.kind === 'ausdauer');
+	assert.ok(hasOwnKraft(own));
+	assert.deepEqual(entryOf(own), { mode: 'update', href: UPDATE_PATH, label: 'Plan aktualisieren' });
+	assert.deepEqual(entryOf(own, { from: 'soll' }), { mode: 'update', href: '/plan/aktualisieren?von=soll', label: 'Plan aktualisieren' });
+	for (const list of [[], [ausdauer], [{ ...kraft, archived: true }], [{ ...kraft, user: '' }], [{ ...kraft, format: 0 }], seed.templates.filter((t) => !t.user), null]) {
+		assert.deepEqual(entryOf(list), { mode: 'suggest', href: SUGGEST_PATH, label: 'Plan neu vorschlagen' });
+	}
+	assert.ok(isOwnRoutine(kraft));
+});
+
+test('Anzahl für den Einstieg: alle Zeilen der Routinen-Karten und der Woche, auch reine Hinweise', () => {
+	assert.equal(updateCount(null), 0);
+	assert.equal(updateCount({ routines: [], week: [] }), 0);
+	const result = { routines: [{ id: 'r1', changes: [row('S7'), row('S14', { edits: [] })] }, { id: 'r2', changes: [] }], week: [row('S24', { routineId: null })] };
+	assert.equal(updateCount(result), 3);
+	// echte Daten: Standardplan ohne Einheiten → nur die Rumpf-Lücke (S25)
+	const own = migrated();
+	const kraft = own.find((r) => r.kind === 'kraft');
+	const ausdauer = own.find((r) => r.kind === 'ausdauer');
+	const plan = [planEntry(1, '16:00', kraft, false), planEntry(3, '08:00', ausdauer, true), planEntry(5, '16:00', kraft, false)];
+	const res = planUpdate({ list: own, exercises, coach: {}, goalLog: [], plan, entries: [], tips: {}, now: new Date(2026, 11, 2, 12), legacy: false, profile: {}, phaseKey: 'b' });
+	assert.equal(updateCount(res), 1);
+	assert.equal(opOf(topRow(res)), 'add');
+});
+
+test('Zeilen außerhalb der Routinenkarte tragen den Routinennamen; Vorschau-Zeile wie auf der Seite; Herkunft nach vorn', () => {
+	const names = { r1: 'Ganzkörper A' };
+	assert.equal(rowTitle(row('S17', { title: 'Bankdrücken: 1 → 2 Sätze' }), names), 'Ganzkörper A: Bankdrücken: 1 → 2 Sätze');
+	assert.equal(rowTitle(row('S4', { title: 'Ganzkörper A am Freitag als Bonus' }), names), 'Ganzkörper A am Freitag als Bonus', 'Name schon im Titel');
+	assert.equal(rowTitle(row('S24', { routineId: null, title: 'Mittwoch · Ausdauer zählt zum Soll' }), names), 'Mittwoch · Ausdauer zählt zum Soll');
+	assert.equal(rowTitle(row('S17', { title: 'X' })), 'X', 'ohne Namen (in der Karte) unverändert');
+	const hint = row('S3', { edits: [], cat: 'sicherheit', title: 'Schulter' });
+	const plan = row('S7', { cat: 'plan' });
+	assert.equal(topRow({ routines: [{ id: 'r1', changes: [plan] }], week: [hint] }), hint, 'Sicherheit zuerst, auch als Hinweis');
+	assert.equal(topRow({ routines: [], week: [] }), null);
+	assert.equal(opOf({ edits: [{ type: 'add', blockId: 'kraft', item: { id: 'i', exercise: 'plk' } }] }), 'add');
+	const list = [row('S4', { id: 'a' }), row('S14', { id: 'b' }), row('S9', { id: 'c' }), row('S14', { id: 'd' })];
+	assert.deepEqual(focusFirst(list, 'S14').map((x) => x.key), ['S14:r1:b', 'S14:r1:d', 'S4:r1:a', 'S9:r1:c']);
+	assert.deepEqual(focusFirst(list, 'S99'), list);
 });

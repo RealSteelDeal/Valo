@@ -4,11 +4,12 @@
 	bleibt) und bei Bedarf „Im Editor öffnen“. Hinweise ohne Änderung haben kein Häkchen. Höchstens `limit` Zeilen auf
 	den ersten Blick, Sicherheit zuerst und nie unter „Weitere Vorschläge“.
 	Farbe nie allein: Icons neutral, nur „Meiden“ (S1) in --destructive wie im Plan-Check. Wird später im Onboarding
-	wiederverwendet (Konzept 5.3).
+	wiederverwendet (Konzept 5.3): außerhalb einer Routinenkarte `names` ({ routineId: name }) übergeben, dann trägt der
+	Titel den Routinennamen.
 -->
 <script>
 	import Disclosure from './Disclosure.svelte';
-	import { splitRows, isChecked, selectable, opOf, goalLine, VISIBLE_ROWS } from './planupdateView.js';
+	import { splitRows, isChecked, selectable, opOf, goalLine, rowTitle, VISIBLE_ROWS } from './planupdateView.js';
 	import Square from '@lucide/svelte/icons/square';
 	import SquareCheck from '@lucide/svelte/icons/square-check';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -17,7 +18,7 @@
 	import Info from '@lucide/svelte/icons/info';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 
-	let { rows = [], picks = {}, limit = VISIBLE_ROWS, onpick, onwhy, editorHref = null } = $props();
+	let { rows = [], picks = {}, limit = VISIBLE_ROWS, onpick, onwhy, editorHref = null, names = {} } = $props();
 	const parts = $derived(splitRows(rows, limit));
 	const ICONS = { add: Plus, remove: Minus, change: Pencil, hint: Info };
 </script>
@@ -27,9 +28,10 @@
 	{@const Icon = row.signal === 'S1' ? ShieldExclamationPoint : ICONS[op]}
 	{@const on = isChecked(row, picks)}
 	{@const goal = goalLine(row)}
+	{@const title = rowTitle(row, names)}
 	<li class="cl-row" data-key={row.key} data-signal={row.signal}>
 		{#if selectable(row)}
-			<button type="button" class="cl-box" role="checkbox" aria-checked={on} aria-label="Übernehmen: {row.title}" onclick={() => onpick?.(row, !on)}>
+			<button type="button" class="cl-box" role="checkbox" aria-checked={on} aria-label="Übernehmen: {title}" onclick={() => onpick?.(row, !on)}>
 				{#if on}<SquareCheck aria-hidden="true" />{:else}<Square aria-hidden="true" />{/if}
 			</button>
 		{:else}
@@ -37,11 +39,11 @@
 		{/if}
 		<div class="cl-body">
 			<span class="cl-op" class:avoid={row.signal === 'S1'}><Icon aria-hidden="true" />{row.label}</span>
-			<b class="cl-title">{row.title}</b>
+			<b class="cl-title">{title}</b>
 			<p class="cl-reason">{row.reason}</p>
 			{#if goal}<p class="cl-goal">{goal}</p>{/if}
 			<div class="cl-acts">
-				<button type="button" class="cl-link" aria-label="Warum: {row.title}" onclick={() => onwhy?.(row)}>Warum?</button>
+				<button type="button" class="cl-link" aria-label="Warum: {title}" onclick={() => onwhy?.(row)}>Warum?</button>
 				{#if row.picker && editorHref}<a class="cl-link" href={editorHref(row)}>Im Editor öffnen</a>{/if}
 			</div>
 		</div>
