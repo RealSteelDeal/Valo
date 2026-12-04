@@ -70,7 +70,7 @@
 	.tc-foot { display: flex; align-items: center; gap: 8px; }
 	.tc-foot :global(.tc-why) { min-width: 88px; }
 	.tc-foot :global(.tc-ok) { min-width: 120px; }
-	.tc-more { margin-left: auto; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--mute); }
+	.tc-more { flex: none; margin-left: auto; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--mute); }
 	.tc-more :global(svg) { width: 20px; height: 20px; }
 	.tc-opts { display: grid; gap: 4px; }
 	.tc-opt { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 4px; border: 0; background: transparent; color: var(--ink); font-size: 16px; font-weight: 500; text-decoration: none; text-align: left; }

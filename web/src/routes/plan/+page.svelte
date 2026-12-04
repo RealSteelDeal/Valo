@@ -30,7 +30,6 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
@@ -45,6 +44,9 @@
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import SectionTitle from '$lib/SectionTitle.svelte';
+	import ChoiceCard from '$lib/ChoiceCard.svelte';
 
 	let catalog = $state(cachedCatalog());
 	let notify = $state(readNotify());
@@ -368,16 +370,10 @@
 </script>
 
 <main class="planpage">
-	<header class="phead">
-		<button class="back" aria-label="Zurück" onclick={back}><ChevronLeft /></button>
-		<div>
-			<h1>Plan</h1>
-			<p class="mute sub">Wochenplan und Routinen</p>
-		</div>
-	</header>
+	<PageHeader title="Plan" {back} sub="Wochenplan und Routinen" class="phead" />
 
 	<section aria-labelledby="week-h">
-		<h2 class="sec" id="week-h"><CalendarDays aria-hidden="true" />Woche</h2>
+		<SectionTitle icon={CalendarDays} title="Woche" id="week-h" />
 		<WeekPlan {plan} {list} reminder={notify.reminder} onchange={changePlan} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
@@ -394,7 +390,7 @@
 	</button>
 
 	<section aria-labelledby="routines-h">
-		<h2 class="sec" id="routines-h"><Dumbbell aria-hidden="true" />Routinen</h2>
+		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h" />
 		{#if !list.length}
 			<p class="mute">Routinen werden geladen …</p>
 		{/if}
@@ -443,7 +439,7 @@
 			<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
 			<button onclick={() => moveBy(-1)} disabled={own[0]?.id === menu.id}><ArrowUp aria-hidden="true" />Nach oben</button>
 			<button onclick={() => moveBy(1)} disabled={own.at(-1)?.id === menu.id}><ArrowDown aria-hidden="true" />Nach unten</button>
-			<button class="danger" onclick={remove}><Trash aria-hidden="true" />Löschen</button>
+			<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Löschen</button>
 		</div>
 		{#if !online}<p class="mute">Offline – Änderungen an Routinen gehen nur mit Netz.</p>{/if}
 	{/if}
@@ -468,9 +464,7 @@
 		<div class="starts" role="radiogroup" aria-label="Starten mit">
 			<span class="lbl">Starten mit</span>
 			{#each starters as o (o.key)}
-				<button type="button" role="radio" class="scard" aria-checked={cStart === o.key} onclick={() => (cStart = o.key)}>
-					<span class="dot" aria-hidden="true"></span><span class="stx">{o.label}{#if o.hint}<small>{o.hint}</small>{/if}</span>
-				</button>
+				<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} onclick={() => (cStart = o.key)} />
 			{/each}
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}
@@ -523,22 +517,18 @@
 </BottomSheet>
 
 <style>
-	.phead { display: flex; align-items: center; gap: 12px; }
-	.sub { margin: 2px 0 0; }
-	section { margin-top: 24px; }
-	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
+	section { margin-top: 32px; }
 	.goalnote { margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
 	:global(.rlist) { gap: 8px; }
 	.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-	.rcard { display: flex; align-items: center; gap: 2px; min-height: 72px; padding: 0 4px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
-	.rlink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 6px 10px 12px; color: var(--ink); text-decoration: none; border-radius: 16px; }
+	.rcard { display: flex; align-items: center; gap: 2px; min-height: 72px; padding: 0 4px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); }
+	.rlink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 6px 10px 12px; color: var(--ink); text-decoration: none; border-radius: var(--card-radius); }
 	.rlink:active { background: var(--soft); }
 	.rtx { display: grid; min-width: 0; gap: 2px; }
 	.rtx b { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 	.rtx small { font-size: 13px; color: var(--mute); }
-	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
-	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--mute); }
+	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
+	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--mute); }
 	.more :global(svg) { width: 22px; height: 22px; }
 	.suggest { width: 100%; min-height: 52px; margin-top: 10px; gap: 10px; background: transparent; font-size: 16px; }
 	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
@@ -553,24 +543,18 @@
 	.acts { display: grid; gap: 6px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 16px; }
 	.acts :global(svg) { width: 20px; height: 20px; }
-	.danger { color: var(--destructive-ink); }
+	.danger-text { color: var(--destructive-ink); }
 	.rform { display: grid; gap: 14px; }
 	.rform label { display: grid; gap: 6px; font-weight: 600; }
 	.rform input { width: 100%; font-weight: 400; }
 	.rform .primary { min-height: 52px; font-size: 17px; }
 	.starts { display: grid; gap: 6px; }
 	.lbl { font-weight: 600; }
-	.scard { justify-content: flex-start; gap: 12px; min-height: 52px; text-align: left; font-weight: 500; padding: 8px 14px; }
-	.scard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--control-border); }
-	.scard[aria-checked='true'] { border-color: var(--primary); border-width: 2px; }
-	.scard[aria-checked='true'] .dot { border: 7px solid var(--primary); }
-	.stx { display: grid; gap: 2px; }
-	.stx small { font-size: 13px; font-weight: 400; color: var(--mute); line-height: 1.35; }
-	.abnames { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 15px; line-height: 1.4; }
+	.abnames { margin: 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); font-size: 15px; line-height: 1.4; }
 	.abwrap { display: grid; gap: 12px; }
 	.abintro, .abnote { margin: 0; font-size: 14px; line-height: 1.4; }
 	.abchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-	.abchanges li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+	.abchanges li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--card); }
 	.abday { width: 28px; flex: none; font: 600 18px var(--disp); color: var(--mute); }
 	.abtx { display: grid; gap: 2px; min-width: 0; }
 	.abline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }

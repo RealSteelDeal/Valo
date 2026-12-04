@@ -11,6 +11,7 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import Trash from '@lucide/svelte/icons/trash-2';
+	import Chip from '$lib/Chip.svelte';
 
 	let { open = false, block = null, bi = 0, ii = 0, byKey = {}, errs = {}, onset, onlink, onreplace, onhelp, onmove, onremove, onclose } = $props();
 
@@ -65,7 +66,7 @@
 						<Stepper value={v.it.rest} min={0} max={600} steps={[15]} unit="s" label="Pause" invalid={!!err('rest')} onchange={(x) => onset?.({ rest: x })} />
 						<div class="rchips" role="group" aria-label="Pause schnell wählen">
 							{#each RESTS as r (r)}
-								<button type="button" class="chip" aria-pressed={Number(v.it.rest) === r} onclick={() => onset?.({ rest: String(r) })}>{r} s</button>
+								<Chip class="chip" pressed={Number(v.it.rest) === r} onclick={() => onset?.({ rest: String(r) })}>{r} s</Chip>
 							{/each}
 						</div>
 						{#if lastOfGroup}<small class="note">Pause nach dem ganzen Supersatz</small>{/if}
@@ -85,7 +86,7 @@
 				{#if ex}<button onclick={() => onhelp?.(ex)}><CircleHelp aria-hidden="true" />Hilfe ansehen</button>{/if}
 				<button onclick={() => onmove?.(-1)} disabled={v.ii === 0}><ArrowUp aria-hidden="true" />Nach oben</button>
 				<button onclick={() => onmove?.(1)} disabled={v.ii === v.block.items.length - 1}><ArrowDown aria-hidden="true" />Nach unten</button>
-				<button class="danger" onclick={() => onremove?.()}><Trash aria-hidden="true" />Entfernen</button>
+				<button class="danger-text" onclick={() => onremove?.()}><Trash aria-hidden="true" />Entfernen</button>
 			</div>
 		</div>
 	{/if}
@@ -99,7 +100,7 @@
 	.pair label { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
 	.pair input { width: 100%; text-align: center; font-size: 18px; font-weight: 600; height: 48px; }
 	.rchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-	.chip { min-height: 44px; padding: 0 6px; font-size: 15px; }
+	.rchips :global(.chip) { padding: 0 6px; }
 	.note { margin: 0; font-size: 14px; color: var(--mute); }
 	.ferr { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
@@ -109,5 +110,5 @@
 	.acts { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 16px; }
 	.acts :global(svg) { width: 20px; height: 20px; }
-	.danger { color: var(--destructive-ink); }
+	.danger-text { color: var(--destructive-ink); }
 </style>

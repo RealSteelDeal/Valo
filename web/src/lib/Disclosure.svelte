@@ -30,7 +30,7 @@
 		font-size: var(--dc-size, inherit);
 		color: var(--ink);
 		cursor: pointer;
-		border-radius: 8px;
+		border-radius: var(--radius-control);
 		-webkit-user-select: none;
 		user-select: none;
 	}

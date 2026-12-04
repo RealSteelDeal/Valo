@@ -94,7 +94,7 @@
 	h3 { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
 	p { margin: 0; }
 	ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
-	.shoulder { background: var(--soft); border-left: 4px solid var(--primary); border-radius: 10px; padding: 10px 12px; }
+	.shoulder { background: var(--soft); border-left: 4px solid var(--primary); border-radius: var(--radius-control); padding: 10px 12px; }
 	.shoulder h3 { color: var(--ink); }
 	.note { margin-top: 18px; font-size: 13px; color: var(--mute); }
 	.note.tight { margin-top: 6px; }

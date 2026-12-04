@@ -13,13 +13,15 @@
 	import ExerciseForm from '$lib/ExerciseForm.svelte';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import Info from '@lucide/svelte/icons/info';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import BookOpen from '@lucide/svelte/icons/book-open';
+	import Chip from '$lib/Chip.svelte';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import SectionTitle from '$lib/SectionTitle.svelte';
 
 	let catalog = $state(cachedCatalog());
 	const toast = toaster();
@@ -81,16 +83,10 @@
 </script>
 
 <main>
-	<header class="phead">
-		<a class="back" href="/plan" aria-label="Zurück zum Plan"><ChevronLeft /></a>
-		<div>
-			<h1>Übungen</h1>
-			<p class="mute sub">Eigene Übungen und Katalog</p>
-		</div>
-	</header>
+	<PageHeader title="Übungen" back="/plan" backLabel="Zurück zum Plan" sub="Eigene Übungen und Katalog" class="phead" />
 
 	<section aria-labelledby="own-h">
-		<h2 class="sec" id="own-h"><UserRound aria-hidden="true" />Eigene Übungen</h2>
+		<SectionTitle icon={UserRound} title="Eigene Übungen" id="own-h" />
 		{#if mine.length}
 			<ul class="list card">
 				{#each mine as e (e.id)}
@@ -113,16 +109,16 @@
 	</section>
 
 	<section aria-labelledby="cat-h">
-		<h2 class="sec" id="cat-h"><BookOpen aria-hidden="true" />Katalog</h2>
+		<SectionTitle icon={BookOpen} title="Katalog" id="cat-h" />
 		<input type="search" class="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung im Katalog suchen" enterkeyhint="search" autocomplete="off" />
 		<div class="chips" role="group" aria-label="Art">
 			{#each KIND_FILTERS as f (f.key)}
-				<button class="chip" aria-pressed={kind === f.key} onclick={() => (kind = f.key)}><span>{f.label}</span></button>
+				<Chip class="chip" pressed={kind === f.key} onclick={() => (kind = f.key)}>{f.label}</Chip>
 			{/each}
 		</div>
 		<div class="chips" role="group" aria-label="Muskelgruppe">
 			{#each MUSCLE_GROUPS as g (g.key)}
-				<button class="chip" aria-pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}><span>{g.label}</span></button>
+				<Chip class="chip" pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}>{g.label}</Chip>
 			{/each}
 		</div>
 		<ul class="list card">
@@ -153,11 +149,8 @@
 <ExerciseHelp ex={help} onclose={() => (help = null)} />
 
 <style>
-	.phead { display: flex; align-items: center; gap: 12px; }
-	.sub { margin: 2px 0 0; }
-	section { margin-top: 24px; display: grid; gap: 8px; }
-	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
+	section { margin-top: 32px; display: grid; gap: 8px; }
+	section > :global(.tl-section-head) { margin-bottom: 4px; }
 	.list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
 	.orow { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 6px 6px 6px 14px; }
@@ -173,10 +166,7 @@
 	.search { width: 100%; }
 	.chips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 calc(-1 * max(4vw, 16px)); padding: 0 max(4vw, 16px); }
 	.chips::-webkit-scrollbar { display: none; }
-	.chip { flex: none; min-height: 44px; padding: 0; border: 0; background: transparent; }
-	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 14px; white-space: nowrap; }
-	.chip[aria-pressed='true'] { background: transparent; color: inherit; }
-	.chip[aria-pressed='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: 14px; white-space: nowrap; }
 	.crow { width: 100%; min-height: 56px; justify-content: space-between; gap: 10px; padding: 6px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
 	.crow :global(.ii) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.none { padding: 14px; color: var(--mute); font-size: 14px; }

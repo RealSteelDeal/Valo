@@ -58,7 +58,7 @@
 {#if href}
 	<a
 		bind:this={ref}
-		data-slot="button" class={cn(buttonVariants({ variant, size }), className)}
+		data-slot="button" data-variant={variant} class={cn(buttonVariants({ variant, size }), className)}
 		href={disabled ? undefined : href}
 		aria-disabled={disabled}
 		role={disabled ? "link": undefined}
@@ -70,7 +70,7 @@
 {:else}
 	<button
 		bind:this={ref}
-		data-slot="button" class={cn(buttonVariants({ variant, size }), className)}
+		data-slot="button" data-variant={variant} class={cn(buttonVariants({ variant, size }), className)}
 		{type}
 		{disabled}
 		{...restProps}

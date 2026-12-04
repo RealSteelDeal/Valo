@@ -1,6 +1,6 @@
 // Rohwerte der Themes (Ebene 1, nur hier). Der Generator scripts/tokens.mjs leitet daraus die semantischen
 // Tokens (Ebene 2) in src/tokens.css ab. Werte mit (G) sind Setzungen, nicht belegt.
-// Stand Redesign R1: nur Studio (Standard für alle Konten); Puls und Klar kommen mit R4, eigene Farben mit R5.
+// Stand Redesign R2: nur Studio (Standard für alle Konten; Farben seit R1, Schrift und Formen seit R2); Puls und Klar kommen mit R4, eigene Farben mit R5.
 
 // Neutrale Flächen je Modus (OKLCH). foreground, muted-foreground und control-border regelt der Generator
 // auf ≥ 7, ≥ 4,5 bzw. ≥ 3 : 1 nach, falls nötig.
@@ -38,10 +38,101 @@ export const SEMANTIC = {
 	zone: { name: 'Puls unter Zone 2', c: [0.66, 0.14, 240] }
 };
 
-// Schatten je Modus (G). Form-Tokens (Radien, Schrift, Knöpfe) folgen mit R2.
+// Schatten je Modus (G); --btn-shadow nur hell (Primärknopf leicht abgehoben, Konzept 3.1).
 export const SHADOW = {
 	studio: {
-		light: { '--shadow-color': 'oklch(0.2 0.002 106.5 / 0.16)', '--shadow-strong': 'oklch(0.2 0.002 106.5 / 0.28)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)' },
-		dark: { '--shadow-color': 'oklch(0 0 0 / 0.6)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)' }
+		light: { '--shadow-color': 'oklch(0.2 0.002 106.5 / 0.16)', '--shadow-strong': 'oklch(0.2 0.002 106.5 / 0.28)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)', '--card-shadow': 'none', '--btn-shadow': '0 1px 6px oklch(0 0 0 / 0.2)' },
+		dark: { '--shadow-color': 'oklch(0 0 0 / 0.6)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)', '--card-shadow': 'none', '--btn-shadow': 'none' }
 	}
+};
+
+// Form-, Schrift- und Bewegungs-Tokens je Theme (Ebene 3, Redesign R2; Konzept Kapitel 4.5 „Form-, Schrift- und
+// Bewegungs-Tokens“). Studio nach R0: breite Versal-Überschriften (Archivo 800), eckige Formen, Hervorhebungskarte
+// mit Akzentband und Schnittkante, Tab-Leiste mit Balken (G).
+export const FORM = {
+	studio: {
+		'--font-heading': "'Archivo', 'Inter', system-ui, sans-serif",
+		'--font-display': "'Archivo', 'Inter', system-ui, sans-serif",
+		'--heading-weight': '800',
+		'--heading-case': 'uppercase',
+		'--heading-tracking': '-0.01em',
+		'--heading-leading': '1',
+		'--heading-stretch': '125%',
+		'--title-stretch': '112.5%',
+		'--page-title-size': 'clamp(28px, 8cqi, 36px)',
+		'--page-title-sub-size': 'clamp(22px, 7.2cqi, 27px)',
+		'--section-title-size': '21px',
+		'--card-title-size': '18px',
+		'--card-title-font': 'var(--font-heading)',
+		'--card-title-weight': '800',
+		'--card-title-case': 'uppercase',
+		'--card-title-tracking': '0',
+		'--card-title-stretch': '112.5%',
+		'--section-title-tile': '40px',
+		'--section-title-tile-radius': '0px',
+		'--section-title-tile-bg': 'var(--icon-bg)',
+		'--section-title-tile-fg': 'var(--on-icon)',
+		'--section-title-line': '1px solid var(--border)',
+		'--section-title-bar-w': '56px',
+		'--section-title-bar-h': '3px',
+		'--radius': '0px',
+		'--radius-control': '2px',
+		'--radius-pill': '0px',
+		'--btn-height': '48px',
+		'--btn-font': '700 15px/1.15 var(--font-sans)',
+		'--btn-case': 'uppercase',
+		'--btn-tracking': '0.04em',
+		'--btn-radius': '0px',
+		'--btn-secondary-border': '2px',
+		'--btn-secondary-fg': 'var(--primary-ink)',
+		'--card-border-width': '1px',
+		'--card-radius': '4px',
+		'--card-pad': '16px',
+		'--card-hero-radius': '20px',
+		'--hero-band-h': '4px',
+		'--hero-band-rise': '5.2%',
+		'--hero-band-clip': 'polygon(0 0, 100% 0, 100% 4px, 0 100%)',
+		'--chip-radius': '0px',
+		'--sheet-radius': '16px',
+		'--tabbar-bg': 'var(--card)',
+		'--tabbar-blur': '0px',
+		'--tabbar-border': '1px solid var(--border)',
+		'--tab-fg': 'var(--muted-foreground)',
+		'--tab-active-fg': 'var(--foreground)',
+		'--tab-active-icon': 'var(--primary-ink)',
+		'--tab-pill-bg': 'transparent',
+		'--tab-pill-radius': '0px',
+		'--tab-bar-h': '3px',
+		'--tab-label-font': '700 11px/1.1 var(--font-sans)',
+		'--tab-label-tracking': '-0.01em',
+		'--press-scale': '1',
+		'--press-shift': '2px',
+		'--kind-bg': 'var(--icon-bg)',
+		'--kind-fg': 'var(--on-icon)',
+		'--kind-ausdauer-bg': 'var(--info)',
+		'--kind-ausdauer-fg': 'var(--on-info)'
+	}
+};
+
+// Gemeinsam für alle Themes (Konzept 4.5 „Gemeinsam“).
+export const COMMON = {
+	'--font-sans': "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+	'--ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
+	'--ease-sheet': 'cubic-bezier(0.32, 0.72, 0, 1)',
+	'--dur-press': '160ms',
+	'--dur-fast': '150ms',
+	'--dur-base': '200ms',
+	'--touch': '44px',
+	'--label-size': '14px',
+	'--label-weight': '600',
+	'--eyebrow-size': '12px',
+	'--eyebrow-tracking': '0.08em',
+	'--focus-width': '3px',
+	'--focus-offset': '2px',
+	// shadcn-Radien als Vielfache von --radius (Konzept 8), damit die Komponenten mit dem Theme eckig bzw. rund werden
+	'--radius-sm': 'calc(var(--radius) * 0.6)',
+	'--radius-md': 'calc(var(--radius) * 0.8)',
+	'--radius-lg': 'var(--radius)',
+	'--radius-xl': 'calc(var(--radius) * 1.2)',
+	'--radius-2xl': 'calc(var(--radius) * 1.5)'
 };

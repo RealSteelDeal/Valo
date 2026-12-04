@@ -178,13 +178,12 @@ test('Schriften kommen vom eigenen Server, nicht von Google', async ({ page }) =
 	await login(page);
 	const loaded = await page.evaluate(async () => {
 		await document.fonts.ready;
-		await Promise.all([document.fonts.load('600 16px Inter'), document.fonts.load('700 28px "Barlow Condensed"')]);
+		await Promise.all([document.fonts.load('600 16px Inter'), document.fonts.load('800 28px Archivo')]);
 		return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`);
 	});
-	expect(loaded).toEqual(expect.arrayContaining([expect.stringMatching(/Inter/), expect.stringMatching(/Barlow Condensed.* 700/)]));
+	expect(loaded).toEqual(expect.arrayContaining([expect.stringMatching(/Inter/), expect.stringMatching(/Archivo.* 800/)]));
 	expect(external).toEqual([]);
-	const res = await page.request.get('/fonts/inter-latin.woff2');
-	expect(res.ok()).toBe(true);
+	for (const f of ['inter-latin.woff2', 'archivo-800-latin.woff2', 'archivo-800-latin-ext.woff2']) expect((await page.request.get(`/fonts/${f}`)).ok()).toBe(true);
 });
 
 test('Startseite zeigt die Woche sofort aus dem letzten Stand, nicht erst 0', async ({ page }) => {
