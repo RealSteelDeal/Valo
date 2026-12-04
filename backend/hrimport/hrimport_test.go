@@ -662,3 +662,86 @@ func TestSessionHrSource(t *testing.T) {
 		}
 	}
 }
+
+// fromProxy: Anfrage wie hinter Caddy – Absender ist der Proxy, die Client-IP steht in X-Forwarded-For.
+func (e *env) fromProxy(body, xff string) resp {
+	e.t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/api/hr/import", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Forwarded-For", xff)
+	req.RemoteAddr = "172.18.0.2:4711" // Caddy im Docker-Netz
+	rec := httptest.NewRecorder()
+	e.mux.ServeHTTP(rec, req)
+	return resp{rec.Code, rec.Body.String()}
+}
+
+// Hinter Caddy gilt das Limit je echter Client-IP (Migration *_trusted_proxy.js), nicht je Proxy-IP.
+func TestRateLimitClientIP(t *testing.T) {
+	bad := `{"v":1,"key":"falsch"}`
+	exhaust := func(e *env, xff string) {
+		t.Helper()
+		for i := 0; i < ipLimit; i++ {
+			if r := e.fromProxy(bad, xff); r.code != 401 {
+				t.Fatalf("%s Anfrage %d: %d", xff, i+1, r.code)
+			}
+		}
+		if r := e.fromProxy(bad, xff); r.code != 429 {
+			t.Fatalf("%s über dem Limit: %d", xff, r.code)
+		}
+	}
+
+	e := setup(t)
+	exhaust(e, "203.0.113.7")
+	if r := e.fromProxy(bad, "203.0.113.8"); r.code != 401 {
+		t.Fatalf("anderer Absender hinter demselben Proxy: %d (getrenntes Limit erwartet)", r.code)
+	}
+
+	// Ein vom Client vorangestellter Eintrag ändert nichts: Caddy hängt die gesehene IP rechts an.
+	e = setup(t)
+	exhaust(e, "203.0.113.7")
+	for _, xff := range []string{"1.2.3.4, 203.0.113.7", "198.51.100.1,203.0.113.7", "kaputt, 203.0.113.7"} {
+		if r := e.fromProxy(bad, xff); r.code != 429 {
+			t.Fatalf("gefälschter linker Eintrag %q umgeht das Limit: %d", xff, r.code)
+		}
+	}
+	if r := e.fromProxy(bad, "203.0.113.7, 1.2.3.4"); r.code != 401 {
+		t.Fatalf("rechter Eintrag zählt: %d", r.code)
+	}
+
+	// IPv6: ein Limit je /64.
+	e = setup(t)
+	exhaust(e, "2001:db8:1:2::1")
+	for _, xff := range []string{"2001:db8:1:2::abcd", "2001:db8:1:2:ffff:ffff:ffff:ffff"} {
+		if r := e.fromProxy(bad, xff); r.code != 429 {
+			t.Fatalf("%s im selben /64: %d", xff, r.code)
+		}
+	}
+	if r := e.fromProxy(bad, "2001:db8:1:3::1"); r.code != 401 {
+		t.Fatalf("anderes /64: %d", r.code)
+	}
+
+	// Gültige Importe hinter dem Proxy bleiben vom Limit je IP unberührt.
+	e = setup(t)
+	k := e.key(newUser(t, nil))
+	exhaust(e, "203.0.113.9")
+	if r := e.fromProxy(payload(k, at(2, 0)+";90"), "203.0.113.9"); r.code != 200 {
+		t.Fatalf("gültiger Schlüssel trotz gesperrter IP: %d %s", r.code, r.body)
+	}
+}
+
+func TestLimitKey(t *testing.T) {
+	for in, want := range map[string]string{
+		"203.0.113.7":                             "203.0.113.7",
+		"::ffff:203.0.113.7":                      "203.0.113.7",
+		"2001:db8:1:2::1":                         "2001:db8:1:2::/64",
+		"2001:0db8:0001:0002:0000:0000:0000:0001": "2001:db8:1:2::/64",
+		"2001:db8:1:2:ffff::1":                    "2001:db8:1:2::/64",
+		"fe80::1%eth0":                            "fe80::/64",
+		"":                                        "",
+		"kaputt":                                  "kaputt",
+	} {
+		if got := limitKey(in); got != want {
+			t.Errorf("limitKey(%q) = %q, erwartet %q", in, got, want)
+		}
+	}
+}

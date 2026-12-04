@@ -1,7 +1,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets } from '$lib/data';
+	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad } from '$lib/data';
 	import { enqueue, flush, readOutbox, newClientId } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
 	import { isWork, isWarmup, isDrop, countsToVolume, effortText } from '$lib/sets';
@@ -284,11 +284,12 @@
 		const lower = h.type === 'down' ? !h.assisted : h.assisted;
 		return lower ? num(inp.kg) <= h.kg : num(inp.kg) >= h.kg;
 	}
+	// Titel als Text und Wert: der Wert („Ziel 17“, „27,5 kg“) bricht nie in sich um
 	const hintTitle = (h) =>
-		h.type === 'down' ? (h.assisted ? `Mehr Unterstützung: ${fmtKg(h.kg)} kg` : `Leichter: ${fmtKg(h.kg)} kg`)
-		: h.type === 'time' ? `Länger halten: ${h.seconds} s`
-		: h.type === 'reps' ? (h.why === 'step' ? `Erst mehr Wdh: Ziel ${h.reps}` : `Mehr Wdh: Ziel ${h.reps}`)
-		: h.assisted ? `Weniger Unterstützung: ${fmtKg(h.kg)} kg` : `Steigern auf ${fmtKg(h.kg)} kg`;
+		h.type === 'down' ? [h.assisted ? 'Mehr Unterstützung:' : 'Leichter:', `${fmtKg(h.kg)} kg`]
+		: h.type === 'time' ? ['Länger halten:', `${h.seconds} s`]
+		: h.type === 'reps' ? [h.why === 'step' ? 'Erst mehr Wdh:' : 'Mehr Wdh:', `Ziel ${h.reps}`]
+		: [h.assisted ? 'Weniger Unterstützung:' : 'Steigern auf', `${fmtKg(h.kg)} kg`];
 	// ACSM 2009: +2–10 % Last, wenn 1–2 Wdh über der gewünschten Zahl gehen
 	const hintWhy = (h) =>
 		h.type === 'down' ? `Zweimal in Folge meist unter ${h.bottom} Wdh`
@@ -624,19 +625,21 @@
 
 	// Drop-Satz: hängt am letzten Arbeitssatz (s.sets[id][i].drops), zählt nur zum Volumen, keine Pause.
 	const canDrop = (it) => it.tracking === 'weight_reps' || it.tracking === 'assisted';
-	const round25 = (v) => Math.max(0, Math.round(v / 2.5) * 2.5);
 	function openDrop(it) {
 		const i = setsOf(it).length - 1;
 		const w = setsOf(it)[i];
 		const assisted = it.tracking === 'assisted';
+		const step = stepOf(it.key);
+		// Scheiben nur bei Gewicht × Wdh: nächstes erreichbares Gewicht darunter; sonst relativ im Schritt der Übung (dropLoad)
+		const setup = assisted ? null : setupOf(it.key);
+		const snap = setup ? (kg) => snapDown(kg, setup, plateCfg.avail) : null;
 		closeToast();
-		// −20 % (Gegengewicht +20 %): allgemeines Trainingswissen, nicht fachlich geprüft
-		dropFor = { it, i, title: `Drop-Satz nach Satz ${i + 1}`, name: it.name, kg: kgIn(round25(w.kg * (assisted ? 1.2 : 0.8))), reps: String(w.reps), failure: false, assisted, edit: false };
+		dropFor = { it, i, title: `Drop-Satz nach Satz ${i + 1}`, name: it.name, kg: kgIn(dropLoad(w.kg, { assisted, step, snap })), reps: String(w.reps), failure: false, assisted, step, edit: false };
 	}
 	function editDrop(it, i, j) {
 		const d = s.sets[it.id][i].drops[j];
 		editSet = null;
-		dropFor = { it, i, j, title: `Drop-Satz ${j + 1} ändern`, name: it.name, kg: kgIn(d.kg), reps: String(d.reps), failure: !!d.failure, assisted: it.tracking === 'assisted', edit: true };
+		dropFor = { it, i, j, title: `Drop-Satz ${j + 1} ändern`, name: it.name, kg: kgIn(d.kg), reps: String(d.reps), failure: !!d.failure, assisted: it.tracking === 'assisted', step: stepOf(it.key), edit: true };
 	}
 	function saveDrop(v) {
 		const { it, i, j, edit } = dropFor;
@@ -1008,8 +1011,10 @@
 							{@const h = hintFor(it)}
 							{#if h}
 								{@const taken = hintTaken(it, h)}
+								{@const [titleText, titleValue] = hintTitle(h)}
 								<div class="prog-hint" class:taken class:down={h.type === 'down'}>
-									<span><b>{#if h.type === 'down'}<TrendingDown aria-hidden="true" />{:else}<TrendingUp aria-hidden="true" />{/if}{hintTitle(h)}</b><small>{hintWhy(h)}</small></span>
+									{#if h.type === 'down'}<TrendingDown aria-hidden="true" />{:else}<TrendingUp aria-hidden="true" />{/if}
+									<span class="ph-body"><b class="ph-title">{titleText}{' '}<span class="ph-val">{titleValue}</span></b><small>{hintWhy(h)}</small></span>
 									{#if taken}
 										<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>
 									{:else}
@@ -1522,20 +1527,23 @@
 	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
 	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: 10px; }
 	.hist small { color: var(--mute); font-size: 13px; }
+	/* Raster wie im Musterbuch: links das Icon, rechts Titel, Begründung und „Übernehmen“ untereinander – der Titel hat die ganze Breite */
 	.prog-hint {
-		display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px;
+		display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; align-items: start; margin-top: 10px; padding: 10px 12px;
 		border-radius: 12px; background: var(--success-soft); border: 1px solid color-mix(in oklch, var(--success) 45%, transparent);
 	}
-	.prog-hint b { display: flex; align-items: center; gap: 6px; font-size: 15px; }
-	.prog-hint b :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success-ink); }
+	.prog-hint > :global(svg) { width: 18px; height: 18px; margin-top: 2px; color: var(--success-ink); }
+	.ph-body { display: grid; gap: 2px; min-width: 0; }
+	.ph-title { font-size: 15px; line-height: 1.35; }
+	.ph-val { white-space: nowrap; }
 	/* Rückstufung: kein Fehler, nur ein ruhiger Hinweis */
 	.prog-hint.down { background: var(--info-soft); border-color: color-mix(in oklch, var(--info) 40%, transparent); }
-	.prog-hint.down b :global(svg) { color: var(--info-ink); }
+	.prog-hint.down > :global(svg) { color: var(--info-ink); }
 	.prog-hint.down button { background: var(--info); color: var(--on-info); }
-	.prog-hint > span:first-child { display: grid; gap: 2px; min-width: 0; }
 	.prog-hint small { font-size: 13px; line-height: 1.3; color: var(--mute); }
-	.prog-hint button { flex: none; background: var(--success); border: 0; color: var(--on-success); }
-	.ok-mark { flex: none; font-size: 14px; font-weight: 600; color: var(--success-ink); padding-right: 6px; display: inline-flex; align-items: center; gap: 4px; }
+	.prog-hint button, .ok-mark { grid-column: 2; justify-self: start; }
+	.prog-hint button { background: var(--success); border: 0; color: var(--on-success); }
+	.ok-mark { font-size: 14px; font-weight: 600; color: var(--success-ink); min-height: 24px; display: inline-flex; align-items: center; gap: 4px; }
 	.ok-mark :global(svg) { width: 16px; height: 16px; }
 
 	.steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }

@@ -81,11 +81,13 @@ jobs:
           # Die 401 oben wären auch ohne Tabellen grün: Collections positiv prüfen, hr_keys ohne API-Regeln
           HR_IMPORTS=$(curl -fs http://127.0.0.1:8090/api/collections/hr_imports -H "Authorization: $TOKEN" | jq -r .name)
           HR_KEYS_RULE=$(curl -fs http://127.0.0.1:8090/api/collections/hr_keys -H "Authorization: $TOKEN" | jq -r '[.listRule, .viewRule, .createRule, .updateRule, .deleteRule] | map(. == null) | all')
+          # Echte Client-IP hinter Caddy (trustedProxy aus *_trusted_proxy.js): der rechte X-Forwarded-For-Eintrag zählt
+          REAL_IP=$(curl -fs http://127.0.0.1:8090/api/health -H "Authorization: $TOKEN" -H 'X-Forwarded-For: 198.51.100.1, 203.0.113.7' | jq -r .data.realIP)
           V=$(curl -fs http://127.0.0.1:8090/version.json | jq -r .sha)
           curl -fs http://127.0.0.1:8090/ | grep -q manifest.webmanifest
           # Verschachtelte Routen bekommen beim direkten Aufruf die Start-index.html; Asset-Pfade müssen absolut sein
           curl -fsL 'http://127.0.0.1:8090/einheiten/bearbeiten?id=x' | grep -q 'href="/_app/'
-          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE"
+          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Client-IP=$REAL_IP"
           # 2 Vorlagen, 38 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket)
           # Je Prüfung eine Zeile: unter bash -e bricht nur ein einfacher Befehl ab, nicht ein Glied einer &&-Kette
           test "$T" = 2
@@ -98,6 +100,7 @@ jobs:
           test "$HR_NOKEY" = 401
           test "$HR_BADKEY" = 401
           test "$HR_KEY_ANON" = 401
+          test "$REAL_IP" = 203.0.113.7
           test "$HR_IMPORTS" = hr_imports
           test "$HR_KEYS_RULE" = true
       - name: Bei ghcr.io anmelden

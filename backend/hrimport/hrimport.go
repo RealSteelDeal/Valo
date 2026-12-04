@@ -22,6 +22,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"sort"
 	"strconv"
@@ -336,12 +337,12 @@ func tooLarge(err error) bool {
 	return errors.As(err, &mbe)
 }
 
-// handleImport: Das Limit je IP zählt nur abgewiesene Anfragen (400/401). Hinter dem Reverse-Proxy teilen sich
-// sonst alle eine IP, und wer keinen Schlüssel hat, könnte den Import für den Besitzer sperren. Ein gültiger
-// Schlüssel unterliegt nur dem Limit je Schlüssel.
+// handleImport: Das Limit je IP zählt nur abgewiesene Anfragen (400/401/413), damit niemand ohne Schlüssel den
+// Import für den Besitzer sperren kann (etwa aus demselben Netz). Ein gültiger Schlüssel unterliegt nur dem Limit
+// je Schlüssel. Die IP ist die echte Client-IP aus `X-Forwarded-For` (Migration `*_trusted_proxy.js`).
 func (s *Service) handleImport(e *core.RequestEvent) error {
 	now := s.Now()
-	ip := e.RealIP()
+	ip := limitKey(e.RealIP())
 	reject := func(err error) error {
 		if !s.ips.allow(ip, now) {
 			return e.TooManyRequestsError("Zu viele Anfragen – in 10 Minuten erneut versuchen.", nil)
@@ -608,6 +609,25 @@ func (s *Service) Cleanup(now time.Time) (int, error) {
 }
 
 // ---------- Rate-Limit ----------
+
+// limitKey fasst IPv6-Adressen auf ihr /64-Präfix zusammen, sonst könnte ein Anschluss mit einem ganzen Präfix
+// je Anfrage eine neue Adresse nehmen (G: üblich, für den einzelnen Anbieter nicht belegt). IPv4 (auch als
+// IPv4-in-IPv6) bleibt je Adresse; nicht lesbare Werte bleiben unverändert.
+func limitKey(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	p, err := addr.WithZone("").Prefix(64)
+	if err != nil {
+		return ip
+	}
+	return p.String()
+}
 
 // limiter zählt Anfragen je Schlüssel in einem gleitenden Fenster (im Speicher; ein Neustart setzt zurück).
 type limiter struct {
