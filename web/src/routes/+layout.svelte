@@ -7,6 +7,7 @@
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice, leaveOldAccount } from '$lib/account';
 	import { stopRecording } from '$lib/hr';
+	import { applyNative } from '$lib/appearance';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
 	import '$lib/profile';
 	import '$lib/body';
@@ -66,6 +67,8 @@
 	});
 
 	onMount(() => {
+		// iPhone-App: gemerkten Modus ans native Plugin (falls UserDefaults und tl-appearance auseinanderliefen)
+		if (isNative()) applyNative();
 		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) {
 			leaveOldAccount({ stopHr: stopRecording, release: releaseDevice }).finally(() => location.reload());
 			return;

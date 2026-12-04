@@ -7,5 +7,12 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(HeartRatePlugin())
         bridge?.registerPluginInstance(HealthPlugin())
         bridge?.registerPluginInstance(SystemPlugin())
+        bridge?.registerPluginInstance(AppearancePlugin())
+    }
+
+    // Gemerkte Darstellung schon vor dem Laden der Web-App (kein Aufblitzen des falschen Hintergrunds)
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        AppearanceStore.apply(AppearanceStore.load(), to: self)
     }
 }
