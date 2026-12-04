@@ -104,7 +104,7 @@
 
 <style>
 	.chart { position: relative; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: 6px; }
+	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: var(--radius-control); }
 	svg:focus-visible { outline-width: 2px; }
 	.gridline { stroke: var(--line); stroke-width: 1; }
 	.ax { fill: var(--mute); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
@@ -119,7 +119,7 @@
 	.cross { stroke: var(--mute); stroke-width: 1; }
 	.tip {
 		position: absolute; top: -8px; width: 140px; transform: translateY(-100%); pointer-events: none;
-		background: var(--ink); color: var(--bg); border-radius: 10px; padding: 6px 10px; font-size: 13px; line-height: 1.35;
+		background: var(--ink); color: var(--bg); border-radius: var(--radius-control); padding: 6px 10px; font-size: 13px; line-height: 1.35;
 		display: grid; box-shadow: 0 4px 14px var(--shadow-strong);
 	}
 	.tip b { font-size: 16px; }

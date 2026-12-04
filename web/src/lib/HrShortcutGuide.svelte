@@ -64,7 +64,7 @@
 	.guide ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
 	.guide ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 3px; }
 	.guide i { color: var(--mute); }
-	.warn { background: var(--soft); border-radius: 10px; padding: 8px 10px; }
+	.warn { background: var(--soft); border-radius: var(--radius-control); padding: 8px 10px; }
 	.untested { display: block; margin-top: 3px; font-size: 13px; color: var(--mute); }
 	code { font-size: 13px; overflow-wrap: anywhere; }
 </style>

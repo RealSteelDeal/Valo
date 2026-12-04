@@ -9,6 +9,7 @@
 	import { readKeyStatus, refreshKeyStatus, createKey, revokeKey, syncHrImports, discardImport, importInfo, shortcutUrl } from './hrImport.js';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Copy from '@lucide/svelte/icons/copy';
+	import SectionTitle from '$lib/SectionTitle.svelte';
 
 	// Einstellungen → „Puls aus Apple Health“ (Web-App): Import-Schlüssel für den Kurzbefehl erzeugen, kopieren,
 	// ersetzen, widerrufen; offene Importe ansehen und verwerfen. In der iPhone-App misst der Gurt selbst – dort
@@ -90,7 +91,7 @@
 
 {#if show}
 	<section id="health-puls">
-		<h2 class="sec"><HeartPulse aria-hidden="true" />Puls aus Apple Health</h2>
+		<SectionTitle icon={HeartPulse} title="Puls aus Apple Health" />
 		<div class="card hri">
 			{#if newKey}
 				<p><b>Dein Import-Schlüssel</b> – wird nur jetzt angezeigt:</p>
@@ -149,9 +150,7 @@
 </BottomSheet>
 
 <style>
-	section { margin-top: 24px; }
-	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-	.sec :global(svg) { width: 15px; height: 15px; color: var(--icon); }
+	section { margin-top: 32px; }
 	.hri { display: grid; gap: 10px; }
 	.hri p { margin: 0; }
 	.key { width: 100%; font: 500 16px ui-monospace, SFMono-Regular, Menlo, monospace; }

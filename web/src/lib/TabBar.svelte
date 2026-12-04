@@ -37,20 +37,26 @@
 </nav>
 
 <style>
+	/* Studio-Form über Tokens (R2): Balken über dem aktiven Tab statt Pille; Beschriftung wächst mit der Leiste. */
 	.tabbar {
 		position: fixed; inset: auto 0 0 0; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-		padding: 6px max(4px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-		border-top: 1px solid var(--line);
+		container-type: inline-size;
+		padding: 0 max(4px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
+		background: var(--tabbar-bg); backdrop-filter: blur(var(--tabbar-blur)); -webkit-backdrop-filter: blur(var(--tabbar-blur));
+		border-top: var(--tabbar-border);
 	}
-	a { display: grid; justify-items: center; gap: 2px; min-height: 52px; padding-top: 4px; color: var(--mute); text-decoration: none; font: 600 11px var(--font-sans); letter-spacing: -0.01em; white-space: nowrap; border-radius: 12px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-	a[aria-current] { color: var(--primary-ink); }
-	.pill { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
-	a[aria-current] .pill { background: var(--primary-soft); }
-	a:active .pill { transform: scale(0.94); background: color-mix(in oklch, var(--ink) 8%, transparent); transition-duration: 60ms; }
-	a[aria-current]:active .pill { background: var(--primary-soft); }
-	@media (prefers-reduced-motion: reduce) { a:active .pill { transform: none; } }
+	a {
+		position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 56px; padding-top: 10px;
+		color: var(--tab-fg); text-decoration: none; font: var(--tab-label-font); font-size: clamp(8px, 2.85cqi, 11px);
+		letter-spacing: var(--tab-label-tracking); white-space: nowrap; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+	}
+	a::before { content: ''; position: absolute; inset: 0 12% auto; height: var(--tab-bar-h); background: var(--primary); transform: scaleX(0); transition: transform var(--dur-base) var(--ease-out); }
+	a[aria-current] { color: var(--tab-active-fg); }
+	a[aria-current]::before { transform: scaleX(1); }
+	.pill { display: grid; place-items: center; width: 52px; height: 28px; border-radius: var(--tab-pill-radius); transition: background-color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out); }
+	a[aria-current] .pill { background: var(--tab-pill-bg); color: var(--tab-active-icon); }
+	a:active .pill { transform: scale(0.94); transition-duration: 60ms; }
+	@media (prefers-reduced-motion: reduce) { a:active .pill { transform: none; } a::before { transition: none; } }
 	.pill :global(svg) { width: 22px; height: 22px; }
-	/* fünf Beschriftungen nebeneinander: unter 390 px etwas kleiner, sonst berühren sich „Auswertung“ und „Einstellungen“ */
-	@media (max-width: 389px) { a { font-size: 10px; } .pill { width: 48px; } }
+	@media (max-width: 389px) { .pill { width: 48px; } }
 </style>

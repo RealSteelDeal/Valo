@@ -4,6 +4,8 @@
 	// gespeichert wird mit „Änderungen speichern“ bzw. „Einheit speichern“.
 	import BottomSheet from './BottomSheet.svelte';
 	import RirPicker from './RirPicker.svelte';
+	import Segment from '$lib/Segment.svelte';
+	import SettingRow from '$lib/SettingRow.svelte';
 
 	/**
 	 * view: { title, name, tracking } (bleibt beim Ausblenden stehen), set: { type, failure, rpe } des Formulars,
@@ -11,7 +13,7 @@
 	 */
 	let { open = false, view = null, set = null, onchange, onclose } = $props();
 
-	const TYPES = [['', 'Arbeitssatz'], ['warmup', 'Aufwärmen'], ['drop', 'Drop']];
+	const TYPES = [{ key: '', label: 'Arbeitssatz' }, { key: 'warmup', label: 'Aufwärmen' }, { key: 'drop', label: 'Drop' }];
 	const type = $derived(set?.type || '');
 
 	// Aufwärmsatz: nie Versagen, ohne Reserve. Drop: Versagen möglich, Reserve nicht.
@@ -29,16 +31,12 @@
 	{#if view && set}
 		<div class="field">
 			<span class="lbl" id="setsheet-type">Art</span>
-			<div class="seg3" role="radiogroup" aria-labelledby="setsheet-type">
-				{#each TYPES as [t, label] (t)}
-					<button type="button" role="radio" aria-checked={type === t} onclick={() => setType(t)}>{label}</button>
-				{/each}
-			</div>
+			<Segment class="seg3" options={TYPES} value={type} labelledby="setsheet-type" onchange={(t) => setType(t)} />
 		</div>
 		{#if type === 'warmup'}
 			<p class="mute">Zählt nicht zu Sätzen, Bestwerten und Volumen.</p>
 		{:else}
-			<label class="tgl"><span>Bis Muskelversagen</span><input type="checkbox" role="switch" class="switch" checked={!!set.failure} onchange={(e) => setFailure(e.currentTarget.checked)} /></label>
+			<SettingRow class="tgl" title="Bis Muskelversagen" checked={!!set.failure} onchange={(e) => setFailure(e.currentTarget.checked)} />
 			{#if type === 'drop'}<p class="mute">Gehört zum Arbeitssatz davor und zählt nur zum Volumen.</p>{/if}
 		{/if}
 		{#if !type && view.tracking !== 'time'}
@@ -51,9 +49,5 @@
 <style>
 	.field { display: grid; gap: 6px; }
 	.lbl { font-size: 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-	.seg3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-	.seg3 button { min-height: 44px; padding: 0 4px; font-size: 15px; }
-	.seg3 button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 16px; cursor: pointer; }
 	p { margin: 0; font-size: 14px; }
 </style>

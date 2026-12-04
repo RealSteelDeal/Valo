@@ -62,11 +62,11 @@
 
 <style>
 	p { margin: 0; }
-	.res { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--soft); }
+	.res { display: grid; gap: 8px; padding: 12px; border-radius: var(--card-radius); background: var(--soft); }
 	.big { font: 700 26px/1.1 var(--disp); font-variant-numeric: tabular-nums; }
 	.plates { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 	.plates li {
-		min-width: 40px; height: var(--h); padding: 0 8px; border-radius: 8px; display: grid; place-items: center;
+		min-width: 40px; height: var(--h); padding: 0 8px; border-radius: var(--radius-control); display: grid; place-items: center;
 		background: var(--ink); color: var(--bg); font: 700 15px var(--font-sans); font-variant-numeric: tabular-nums;
 	}
 	/* untereinander: „62,5 kg übernehmen“ bricht bei 360 px sonst um, die beiden Knöpfe wären ungleich */

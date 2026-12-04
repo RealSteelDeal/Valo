@@ -5,15 +5,18 @@
 	import { KIND_LABELS, TRACKING, KRAFT_PATTERNS, PATTERN_STRESS, emptyExerciseForm, exerciseToForm, validateExercise, saveExercise, shoulderWarning, stressWarning } from './exercises.js';
 	import { MUSCLES, muscleLabel } from './muscles.js';
 	import { coach, STRESS_TAGS } from './coach.js';
-	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import Segment from '$lib/Segment.svelte';
+	import Chip from '$lib/Chip.svelte';
+	import ChoiceCard from '$lib/ChoiceCard.svelte';
+	import Message from '$lib/Message.svelte';
 
 	let { exercise = null, name = '', kind = 'kraft', onsaved, oncancel } = $props();
 
 	const KINDS = [
-		['kraft', 'Kraft'],
-		['schulter', 'Mobilität'],
-		['dehnen', 'Dehnen'],
-		['cardio', 'Cardio']
+		{ key: 'kraft', label: 'Kraft' },
+		{ key: 'schulter', label: 'Mobilität' },
+		{ key: 'dehnen', label: 'Dehnen' },
+		{ key: 'cardio', label: 'Cardio' }
 	];
 	// Startwerte nur einmal beim Öffnen; danach gehört das Formular der Eingabe.
 	const initial = () => (exercise ? exerciseToForm(exercise) : emptyExerciseForm(name, KIND_LABELS[kind] ? kind : 'kraft'));
@@ -74,26 +77,19 @@
 		{#if show('name')}<small class="perr">{show('name')}</small>{/if}
 	</label>
 	{#if warnings.length}
-		<div class="warn" role="status">
-			<TriangleAlert aria-hidden="true" />
-			<div>{#each warnings as w (w)}<p>{w}</p>{/each}</div>
-		</div>
+		<Message class="warn" kind="warning" box role="status">{#each warnings as w (w)}<p>{w}</p>{/each}</Message>
 	{/if}
 
 	<div class="field">
 		<span id="xf-kind">Art</span>
-		<div class="seg" role="radiogroup" aria-labelledby="xf-kind">
-			{#each KINDS as [k, l] (k)}
-				<button type="button" role="radio" aria-checked={form.kind === k} onclick={() => setKind(k)}>{l}</button>
-			{/each}
-		</div>
+		<Segment options={KINDS} value={form.kind} labelledby="xf-kind" size="sm" onchange={(k) => setKind(k)} />
 	</div>
 
 	<div class="field">
 		<span id="xf-muscles">Muskelgruppen{form.kind === 'kraft' ? '' : ' (optional)'}</span>
 		<div class="mchips" role="group" aria-labelledby="xf-muscles">
 			{#each MUSCLES as m (m.key)}
-				<button type="button" class="mchip" aria-pressed={form.muscles.includes(m.key)} onclick={() => toggleMuscle(m.key)}><span>{m.label}</span></button>
+				<Chip class="mchip" check pressed={form.muscles.includes(m.key)} onclick={() => toggleMuscle(m.key)}>{m.label}</Chip>
 			{/each}
 		</div>
 		{#if show('muscles')}<small class="perr">{show('muscles')}</small>{/if}
@@ -105,7 +101,7 @@
 			<small class="help">zählt bei „Sätze je Gruppe“ ganz, die anderen halb</small>
 			<div class="mchips" role="radiogroup" aria-labelledby="xf-primary">
 				{#each form.muscles as m (m)}
-					<button type="button" role="radio" class="mchip" aria-checked={form.primary === m} onclick={() => (form.primary = m)}><span>{muscleLabel(m)}</span></button>
+					<Chip class="mchip" checked={form.primary === m} onclick={() => (form.primary = m)}>{muscleLabel(m)}</Chip>
 				{/each}
 			</div>
 			{#if show('primary')}<small class="perr">{show('primary')}</small>{/if}
@@ -117,7 +113,7 @@
 			<span id="xf-pattern">Muster</span>
 			<div class="mchips" role="radiogroup" aria-labelledby="xf-pattern">
 				{#each KRAFT_PATTERNS as p (p.key)}
-					<button type="button" role="radio" class="mchip" aria-checked={form.pattern === p.key} onclick={() => setPattern(p.key)}><span>{p.label}</span></button>
+					<Chip class="mchip" checked={form.pattern === p.key} onclick={() => setPattern(p.key)}>{p.label}</Chip>
 				{/each}
 			</div>
 			{#if show('pattern')}<small class="perr">{show('pattern')}</small>{/if}
@@ -129,10 +125,7 @@
 			<span id="xf-track">Erfassung</span>
 			<div class="tcards" role="radiogroup" aria-labelledby="xf-track">
 				{#each TRACKING as t (t.key)}
-					<button type="button" role="radio" class="tcard" aria-checked={form.tracking === t.key} onclick={() => (form.tracking = t.key)}>
-						<span class="dot" aria-hidden="true"></span>
-						<span class="tx"><b>{t.label}</b><small>{t.hint}</small></span>
-					</button>
+					<ChoiceCard class="tcard" title={t.label} hint={t.hint} checked={form.tracking === t.key} onclick={() => (form.tracking = t.key)} />
 				{/each}
 			</div>
 		</div>
@@ -142,7 +135,7 @@
 		<span id="xf-stress">Besondere Belastung (optional)</span>
 		<div class="mchips" role="group" aria-labelledby="xf-stress">
 			{#each STRESS_TAGS as t (t.key)}
-				<button type="button" class="mchip" aria-pressed={form.stress.includes(t.key)} onclick={() => toggleStress(t.key)}><span>{t.label}</span></button>
+				<Chip class="mchip" check pressed={form.stress.includes(t.key)} onclick={() => toggleStress(t.key)}>{t.label}</Chip>
 			{/each}
 		</div>
 	</div>
@@ -168,28 +161,12 @@
 	.field { display: grid; gap: 6px; font-size: 15px; font-weight: 600; }
 	.field > span { font-weight: 600; }
 	.field input, .field textarea { width: 100%; font-weight: 400; }
-	.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
-	.seg button { border: 0; background: transparent; min-height: 44px; padding: 0 4px; font-size: 14px; }
-	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
-	.mchips { display: flex; flex-wrap: wrap; gap: 0 6px; }
-	.mchip { min-height: 44px; max-width: 100%; padding: 0; border: 0; background: transparent; }
-	.mchip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 14px; font-weight: 500; }
-	.mchip span { min-height: 36px; height: auto; padding: 6px 12px; text-align: left; line-height: 1.25; }
-	.mchip[aria-pressed='true'], .mchip[aria-checked='true'] { background: transparent; color: inherit; }
-	.mchip[aria-pressed='true'] span, .mchip[aria-checked='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.mchips { display: flex; flex-wrap: wrap; gap: 6px; }
+	.mchips :global(.mchip) { max-width: 100%; min-height: 44px; height: auto; padding: 6px 12px; font-size: 14px; text-align: left; line-height: 1.25; }
+	:global(.warn) p { margin: 0; }
+	:global(.warn) p + p { margin-top: 6px; }
 	.help { font-size: 13px; font-weight: 400; color: var(--mute); margin-top: -4px; }
 	.tcards { display: grid; gap: 6px; }
-	.tcard { justify-content: flex-start; gap: 12px; min-height: 64px; text-align: left; padding: 8px 14px; font-weight: 400; }
-	.tcard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--control-border); }
-	.tcard[aria-checked='true'] { border-color: var(--primary); border-width: 2px; }
-	.tcard[aria-checked='true'] .dot { border: 7px solid var(--primary); }
-	.tx { display: grid; }
-	.tx b { font-size: 16px; font-weight: 600; }
-	.tx small { font-size: 13px; color: var(--mute); }
-	.warn { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--destructive-soft); font-size: 14px; }
-	.warn p { margin: 0; }
-	.warn p + p { margin-top: 6px; }
-	.warn :global(svg) { width: 18px; height: 18px; flex: none; color: var(--destructive-ink); margin-top: 2px; }
 	.perr { color: var(--destructive-ink); font-size: 13px; font-weight: 400; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }

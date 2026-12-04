@@ -18,6 +18,7 @@
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import Chip from '$lib/Chip.svelte';
 
 	let {
 		open = false,
@@ -127,12 +128,12 @@
 				<input type="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung suchen" enterkeyhint="search" autocomplete="off" />
 				<div class="chips" role="group" aria-label="Art">
 					{#each KIND_FILTERS as f (f.key)}
-						<button class="chip" aria-pressed={kind === f.key} onclick={() => (kind = f.key)}><span>{f.label}</span></button>
+						<Chip class="chip" pressed={kind === f.key} onclick={() => (kind = f.key)}>{f.label}</Chip>
 					{/each}
 				</div>
 				<div class="chips" role="group" aria-label="Muskelgruppe">
 					{#each MUSCLE_GROUPS as g (g.key)}
-						<button class="chip" aria-pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}><span>{g.label}</span></button>
+						<Chip class="chip" pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}>{g.label}</Chip>
 					{/each}
 				</div>
 			</div>
@@ -190,23 +191,20 @@
 	.top input { width: 100%; }
 	.chips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
 	.chips::-webkit-scrollbar { display: none; }
-	.chip { flex: none; min-height: 44px; padding: 0; border: 0; background: transparent; }
-	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 14px; white-space: nowrap; }
-	.chip[aria-pressed='true'] { background: transparent; color: inherit; }
-	.chip[aria-pressed='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: 14px; white-space: nowrap; }
 	.backto { justify-content: flex-start; gap: 8px; min-height: 52px; color: var(--info-ink); }
 	.backto :global(svg) { width: 18px; height: 18px; }
 	.psec { display: grid; gap: 4px; }
 	.sech { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 8px 0 0; }
 	ul { list-style: none; margin: 0; padding: 0; display: grid; }
 	.prow { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
-	.pick { flex: 1; min-width: 0; min-height: 56px; justify-content: flex-start; gap: 10px; text-align: left; padding: 6px 4px; border: 0; background: transparent; border-radius: 10px; }
+	.pick { flex: 1; min-width: 0; min-height: 56px; justify-content: flex-start; gap: 10px; text-align: left; padding: 6px 4px; border: 0; background: transparent; border-radius: var(--radius-control); }
 	.pick[aria-pressed='true'] { background: transparent; color: inherit; }
 	.pick.sel { background: var(--soft); }
 	.mark { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--control-border); display: grid; place-items: center; position: relative; }
 	.pick.sel .mark { border-color: transparent; color: var(--primary-ink); }
 	.mark :global(svg) { width: 28px; height: 28px; }
-	.ord { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 18px; text-align: center; }
+	.ord { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 18px; text-align: center; }
 	.txt { display: grid; min-width: 0; gap: 1px; }
 	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 	.txt small { font-size: 13px; color: var(--mute); font-weight: 400; }
@@ -215,7 +213,7 @@
 	.flag span { min-width: 0; overflow-wrap: anywhere; }
 	.flag :global(svg) { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 	.flag.avoid :global(svg) { color: var(--destructive-ink); }
-	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; }
+	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; }
 	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }
 	.none { margin: 16px 0; color: var(--mute); }

@@ -152,12 +152,10 @@ test('Eingaben und Schalter haben Rahmen bzw. Spur mit ≥ 3 : 1 (--control-bord
 });
 
 // Knöpfe, Chips, Stepper und Auswahlkreise sind Bedienelemente: Rand über --control-border (≥ 3 : 1), nicht die dekorative Linie
+// Chips, Radio-Karten und ihre Auswahlmarke sind seit R2 Grundbausteine (Chip.svelte, ChoiceCard.svelte) mit Regeln in app.css.
 const CONTROLS = [
-	['lib/ExercisePicker.svelte', '.chip span'], ['lib/ExercisePicker.svelte', '.mark'],
-	['lib/RestrictionSheet.svelte', '.chip span'], ['routes/einstellungen/training/+page.svelte', '.chip span'],
-	['routes/plan/uebungen/+page.svelte', '.chip span'], ['lib/ExerciseForm.svelte', '.mchip span'], ['lib/ExerciseForm.svelte', '.tcard .dot'],
-	['routes/plan/+page.svelte', '.scard .dot'], ['lib/NumStepper.svelte', '.row'],
-	['routes/einheit/+page.svelte', '.pp'], ['routes/einheit/+page.svelte', '.clock'], ['routes/einheit/+page.svelte', '.row']
+	['app.css', '.tl-chip'], ['app.css', '.tl-choice'], ['app.css', '.tl-choice-mark'], ['lib/ExercisePicker.svelte', '.mark'],
+	['lib/NumStepper.svelte', '.row'], ['routes/einheit/+page.svelte', '.pp'], ['routes/einheit/+page.svelte', '.clock'], ['routes/einheit/+page.svelte', '.row']
 ];
 
 test('Knöpfe, Chips und Stepper haben einen Rand mit ≥ 3 : 1 (--control-border)', () => {
@@ -169,7 +167,8 @@ test('Knöpfe, Chips und Stepper haben einen Rand mit ≥ 3 : 1 (--control-borde
 		}
 	}
 	for (const [file, sel] of CONTROLS) {
-		const r = rules(styleOf(read(`src/${file}`))).filter((x) => x.sel === sel && /(^|[\s;])border:/.test(x.body));
+		const src = read(`src/${file}`);
+		const r = rules(file.endsWith('.css') ? src : styleOf(src)).filter((x) => x.sel === sel && /(^|[\s;])border:/.test(x.body));
 		if (!r.length) bad.push(`${file}: ${sel} ohne Rand`);
 		for (const x of r) if (!/border: \d+px solid var\(--control-border\)/.test(x.body)) bad.push(`${file}: ${sel} → ${/border:[^;]*/.exec(x.body)[0]}`);
 	}

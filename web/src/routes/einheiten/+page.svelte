@@ -1,5 +1,4 @@
 <script>
-	import Check from '@lucide/svelte/icons/check';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -80,15 +79,16 @@
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '$lib/components/ui/button';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import Message from '$lib/Message.svelte';
 </script>
 
 <main>
-	<header>
-		<h1>Einheiten</h1>
-		<Button variant="outline" href="/einheiten/bearbeiten?neu" aria-label="Einheit nachtragen"><Plus aria-hidden="true" />Nachtragen</Button>
-	</header>
+	<PageHeader title="Einheiten">
+		{#snippet action()}<Button variant="outline" href="/einheiten/bearbeiten?neu" aria-label="Einheit nachtragen"><Plus aria-hidden="true" />Nachtragen</Button>{/snippet}
+	</PageHeader>
 
-	{#if notice}<p class="notice" role="status"><Check aria-hidden="true" />{notice}</p>{/if}
+	{#if notice}<Message class="notice" kind="ok" box text={notice} />{/if}
 	{#if offline}<p class="mute">Offline – hier stehen nur Einheiten, die noch nicht hochgeladen sind.</p>{/if}
 
 	{#if server === null}
@@ -98,7 +98,7 @@
 	{:else}
 		{#each rows as m (m.label)}
 			<section>
-				<h2 class="sec">{m.label}</h2>
+				<h2 class="tl-eyebrow month">{m.label}</h2>
 				<ul class="list">
 					{#each m.rows as r (r.href)}
 						<li>
@@ -121,12 +121,10 @@
 </main>
 
 <style>
-	header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-	.notice { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--success-soft); font-weight: 600; display: flex; gap: 8px; align-items: center; }
-	.notice :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success-ink); }
-	section { margin-top: 22px; }
-	.sec { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 0 0 8px; }
-	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+	:global(.notice) { margin-top: 14px; font-weight: 600; }
+	section { margin-top: 24px; }
+	.month { margin: 0 0 8px; }
+	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
 	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 12px 14px; min-height: 64px; color: var(--ink); text-decoration: none; }
 	.list a:active { background: var(--soft); }
