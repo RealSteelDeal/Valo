@@ -386,7 +386,7 @@
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.two button { padding: 0 8px; }
 	.txtacts { display: grid; gap: 2px; justify-items: start; }
-	.planlink { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px 0 14px; border: 1px solid var(--control-border); border-radius: 12px; color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none; }
+	.planlink { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px 0 14px; border: 1px solid var(--control-border); border-radius: var(--btn-radius); color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none; }
 	.planlink span { flex: 1; }
 	.planlink :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }
 	.planlink:active { background: var(--soft); }

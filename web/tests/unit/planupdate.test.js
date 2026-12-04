@@ -11,6 +11,7 @@ import { goalFromPlan } from '../../src/lib/goal.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { validateRoutine, toForm } from '../../src/lib/routine.js';
 import { planCheck } from '../../src/lib/plancheck.js';
+import { patternOf } from '../../src/lib/exercises.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 
 beforeEach(() => localStorage.clear());
@@ -790,7 +791,10 @@ test('S25: nur wo der Plan-Check auslöst; Übung aus dem Planvorschlag (Platz),
 	assert.equal(zug.cat, 'plan');
 	assert.equal(zug.checked, false);
 	assert.match(zug.reason, /fehlt eine Zugübung/);
-	assert.deepEqual(zug.sources, [11, 'G']);
+	// Latzug schließt allein auch die Rücken-Lücke (Rücken an 0 Tagen, die Routine läuft Mo und Fr)
+	assert.deepEqual(zug.sources, [11, 3, 6, 'G']);
+	assert.ok(zug.data.lines.includes('Danach: Zugübung im Plan'));
+	assert.ok(zug.data.lines.includes('Danach: Rücken an 2 von 2 Tagen'));
 	assert.deepEqual(rumpf.sources, [3, 6, 'G']);
 	assert.equal(zug.edits[0].before, 'c', 'Zug (mehrgelenkig) vor dem Bizeps');
 	assert.equal(rumpf.edits[0].before, '', 'Rumpf ans Ende');
@@ -835,7 +839,77 @@ test('S25: Titel mit Zeit bei Halteübungen', () => {
 	const r = mk('r1', [setsBlock([item('a', 'bp', 3, '8–12'), item('b', 'br', 3, '10–12'), item('c', 'bi', 3, '12–15')])]);
 	const plan = [planEntry(1, '16:00', r, false), planEntry(5, '16:00', r, false)];
 	const [zug, rumpf] = rows(run([], { list: [r], plan, goalLog: [] }), 'S25');
-	assert.equal(zug.title, 'Latzug, enger neutraler Griff hinzu (2 × 10–12)');
-	assert.equal(rumpf.title, 'Unterarmstütz (Plank) hinzu (2 × 30–45 s)');
+	// ohne doppeltes „hinzu“ (das Wort steht im Label), Dosis ohne Umbruch: geschützte Leerzeichen, Wortverbinder nach „–“
+	assert.equal(zug.title, 'Latzug, enger neutraler Griff: 2\u00a0×\u00a010–\u206012');
+	assert.equal(rumpf.title, 'Unterarmstütz (Plank): 2\u00a0×\u00a030–\u206045\u00a0s');
+	assert.ok(!/hinzu/i.test(zug.title));
 	assert.equal(rumpf.edits[0].item.reps, '30–45');
+});
+
+// Befund aus der Nachprüfung: r3 (Beinpresse, Bizeps, Plank) Mo, r4 (Beinpresse, Trizeps, Plank) Fr
+const gapPlan = () => {
+	const r3 = mk('r3', [setsBlock([item('a', 'bp'), item('b', 'bi'), item('c', 'plk', 2, '30–45')])]);
+	const r4 = mk('r4', [setsBlock([item('a', 'bp'), item('b', 'tr'), item('c', 'plk', 2, '30–45')])]);
+	return { list: [r3, r4], plan: [planEntry(1, '16:00', r3, false), planEntry(5, '16:00', r4, false)], goalLog: [] };
+};
+
+test('S25: Begründung und „Danach“ je Zeile gegen den Ausgangsplan; was erst zusammen reicht, steht dabei', () => {
+	const s25 = rows(run([], gapPlan()), 'S25');
+	assert.deepEqual(s25.map((x) => x.key), ['S25:r3:kraft:lz', 'S25:r3:kraft:br', 'S25:r4:kraft:bpk', 'S25:r4:kraft:rmb']);
+	const [, , brust, ruecken] = s25;
+	assert.match(brust.reason, /Brust an 0 von 2 Tagen/, 'Ausgangsplan, nicht „1 von 2“ nach der Brustpresse-Zeile');
+	assert.match(ruecken.reason, /Rücken an 0 von 2 Tagen/);
+	assert.ok(brust.data.lines.includes('Danach: Brust an 1 von 2 Tagen'));
+	assert.ok(brust.data.lines.includes('Zusammen mit „Brustpresse Maschine, neutraler Griff“: Brust an 2 von 2 Tagen'));
+	assert.ok(ruecken.data.lines.includes('Danach: Zugübung im Plan'), 'schließt allein auch die Zug-Lücke');
+	assert.ok(ruecken.data.lines.includes('Zusammen mit „Latzug, enger neutraler Griff“: Rücken an 2 von 2 Tagen'));
+	// jede Zeile allein übernommen: gültig, an der Stelle aus dem Ausgangsblock
+	for (const x of s25) {
+		const r = gapPlan().list.find((t) => t.id === x.routineId);
+		const ap = applyChanges(r, [x], exercises);
+		assert.ok(ap.ok, x.key);
+		assert.deepEqual(validateRoutine(toForm(ap.routine), exercises), {});
+	}
+});
+
+test('S25: abgelehnte Zeile verbraucht die Lücke nicht, es kommt der nächste Kandidat', () => {
+	const g = gapPlan();
+	const tips = { seen: { 'upd:S25:r3:kraft:lz': { state: 'never' } } };
+	const s25 = rows(run([], { ...g, tips }), 'S25');
+	assert.ok(!s25.some((x) => x.key === 'S25:r3:kraft:lz'));
+	const zug = s25.find((x) => /fehlt eine Zugübung/.test(x.reason));
+	assert.ok(zug, 'anderer Zug-Vorschlag');
+	assert.equal(patternOf(byKey[zug.edits[0].item.exercise]).startsWith('zug'), true);
+	const ruecken = s25.find((x) => /Rücken an/.test(x.reason));
+	assert.match(ruecken.reason, /Rücken an 0 von 2 Tagen/);
+	assert.ok(!ruecken.data.lines.some((l) => l.includes('Latzug')), 'nicht mit der abgelehnten Übung gerechnet');
+	// „Nicht jetzt“ ruht ebenso
+	const later = { seen: { 'upd:S25:r3:kraft:lz': { state: 'ok', until: new Date(NOW.getTime() + 86400000 * 30).toISOString() } } };
+	assert.ok(!rows(run([], { ...g, tips: later }), 'S25').some((x) => x.key === 'S25:r3:kraft:lz'));
+});
+
+test('S25: einseitige Rumpfübung mit „je Seite“ im Titel und im Hinweis des Blocks', () => {
+	const r = mk('r1', [setsBlock([item('a', 'bp', 3, '8–12'), item('b', 'br', 3, '10–12'), item('c', 'ru', 3, '10–12')])]);
+	const plan = [planEntry(1, '16:00', r, false), planEntry(5, '16:00', r, false)];
+	const coach = { v: 1, missing: ['plk'] };
+	const rumpf = rows(run([], { list: [r], plan, goalLog: [], coach }), 'S25').find((x) => /Rumpf/.test(x.reason));
+	assert.ok(rumpf);
+	const ex = byKey[rumpf.edits[0].item.exercise];
+	assert.ok(['db', 'bd', 'pp'].includes(ex.key), ex.key);
+	assert.match(rumpf.title, /\u00a0je\u00a0Seite$/);
+	assert.equal(rumpf.edits[0].note, `${ex.name}: ${rumpf.edits[0].item.reps} je Seite.`);
+	const ap = applyChanges(r, [rumpf], exercises);
+	assert.ok(ap.ok);
+	assert.ok(ap.routine.blocks[0].hint.includes(`${ex.name}: ${rumpf.edits[0].item.reps} je Seite.`));
+	assert.deepEqual(validateRoutine(toForm(ap.routine), exercises), {});
+	// Hinweis nur einmal, und nur solange er gültig bleibt (≤ 300 Zeichen)
+	assert.equal(applyChanges(ap.routine, [rumpf], exercises).routine.blocks[0].hint.split('je Seite').length, 2);
+	const full = { ...r, blocks: [{ ...r.blocks[0], hint: 'x'.repeat(295) }] };
+	assert.equal(applyChanges(full, [rumpf], exercises).routine.blocks[0].hint, 'x'.repeat(295));
+});
+
+test('trainedWeeks: Wochen mit Einheit im Fenster (höchstens WINDOW), damit die Seite „zu wenig Daten“ von „kein Muster“ trennt', () => {
+	assert.equal(run([]).trainedWeeks, 0);
+	assert.equal(run(weekly(1, 2)).trainedWeeks, 2);
+	assert.equal(run(weekly(1, 6)).trainedWeeks, WINDOW);
 });

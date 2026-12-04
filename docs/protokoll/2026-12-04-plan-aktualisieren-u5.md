@@ -80,3 +80,35 @@ Selbstprüfung von `git diff` (unabhängige Code- und Design-Review folgt nach d
 
 ## Offen
 Keine.
+
+## Nachprüfung nach dem Release
+Unabhängige Code- und Design-Review nach dem Merge von #50: zwölf Befunde, zwei davon gleich (Karte „aus deinen Trainings“). Alle geprüft und zutreffend, keiner abgelehnt. Alle sind umgesetzt, der Radius-Befund ohne neues Zeilenmuster (Grund unten).
+
+### Umgesetzt
+- **S25 rechnete die Zeilen kumulativ** (mittel). Die Zeilen sind einzeln wählbar, Begründung und „Danach“ setzten aber voraus, dass die früheren übernommen werden. Eine abgelehnte Zeile verbrauchte die Lücke trotzdem.
+  - Abgelehnte bzw. ruhende Schlüssel (`changeResting`) überspringt die Kandidatenwahl jetzt; es kommt der nächste Kandidat.
+  - Gewählt wird weiter nacheinander, damit zwei Zeilen nicht dieselbe Lücke doppelt füllen. Begründung („Brust an 0 von 2 Tagen“) und „Danach“ rechnen aber gegen den Ausgangsplan mit nur dieser einen Ergänzung. Was erst zusammen mit einer anderen Zeile reicht, steht als eigene Zeile dabei („Zusammen mit „Brustpresse …“: Brust an 2 von 2 Tagen“).
+  - „Danach“ nennt alle Lücken, die die Ergänzung allein schließt (z. B. Rudermaschine: Zugübung und Rücken), die Quellen entsprechend.
+  - Die Einfügestelle (`before`) kommt aus dem Ausgangsblock, damit jede Zeile auch allein an die richtige Stelle kommt.
+- **S14 vorn beim Einstieg über den Tipp** (mittel). `focusFirst` wirkte nicht, weil `splitRows` neu sortiert. Neu: Parameter `first` an `splitRows`/`ChangeList`. Das Signal steht direkt nach der Sicherheit (die nach dem Konzept immer zuerst kommt) und bleibt wie diese immer sichtbar. `focusFirst` ist entfernt.
+- **`lastPlanChange`: Routine außerhalb des Plans blockierte den Tipp für immer** (mittel). Routinen-Anker zählen nur noch für Routinen im Wochenplan oder mit einer Einheit in den letzten 56 Tagen. Ohne Einheit mit dem neuen Stand gilt `templates.updated`; nur ohne dieses Feld bleibt „jetzt“.
+- **Text „Dein Plan ist seit mindestens 8 Wochen unverändert“** (niedrig). Jetzt „Seit mindestens 8 Wochen ist keine Planänderung erkennbar.“ wie im Warum-Sheet. Dazu das späteste `updated` der eigenen aktiven Routinen als untere Schranke (`by: 'saved'`, Zeile „Zuletzt eine Routine gespeichert vor … Tagen“).
+  - Abweichung vom Konzept (Abschnitt 3: „nicht `updated`“): Dort geht es um den Anker, ab dem die Daten zählen. Hier ist `updated` nur Schranke: Umbenennen oder Sortieren verzögert den Tipp höchstens um 8 Wochen, er kommt nie häufiger. Dafür sieht er Änderungen vor `plan_trace` und noch nicht trainierte.
+- **Einleitung `?von=soll` ohne S14** (niedrig). „Dafür braucht es 4 Wochen mit Training“ nur noch, wenn wirklich weniger als 4 Wochen mit Einheit da sind (neu `planUpdate(...).trainedWeeks`). Sonst neutral: „Ein Vorschlag je Muskelgruppe steht gerade nicht an; meist fehlt eher Zeit, oder Einheiten fallen aus.“ Das passt auch, wenn S14 abgelehnt wurde.
+- **Karte auf /plan „aus deinen Trainings“** (zwei Befunde, mittel/niedrig). Jetzt „n Vorschläge für deinen Plan“; S25, S1 und S2 entstehen auch ohne Einheit.
+- **S25 ohne „je Seite“** (niedrig). `slotItems` liest es über `defaultTarget` des Planvorschlags. Der Titel endet dann auf „je Seite“, der Edit `add` schreibt „<Übung>: 8 je Seite.“ in den Hinweis des Blocks wie `sideNote` im Planvorschlag. Das geschieht nur einmal und nur, solange der Hinweis höchstens 300 Zeichen lang bleibt.
+- **Verzweigung auf /plan** (niedrig). Mit eigener Kraft-Routine steht die Karte jetzt immer da, ohne Vorschläge als „Gerade keine Vorschläge“; so bleibt „Nichts zu ändern“ bzw. „Noch zu wenig Trainings“ erreichbar. Der Knopf heißt dann „Ganz neuen Plan vorschlagen“ wie im Leerzustand der Seite. Ohne Kraft-Routine bleibt „Plan vorschlagen“ der einzige Weg. Die frühere Entscheidung „Karte nur mit Vorschlägen“ ist damit zurückgenommen, denn das Konzept verlangt einen Einstieg mit Verzweigung.
+- **S25-Titel „+ Hinzu“ über „… hinzu (2 × 30–45 s)“** (niedrig). Neu „Unterarmstütz (Plank): 2 × 30–45 s“ wie bei S15/S17. Die Dosis steht mit geschützten Leerzeichen und einem Wortverbinder nach dem Gedankenstrich, damit sie nicht umbricht.
+- **`.planlink` mit `border-radius: 12px`** (niedrig). Jetzt `var(--btn-radius)` wie die Knöpfe. Ein Zeilenmuster für Links gibt es noch nicht: `SettingRow` ist ein Schalter, `.rlink` ist randlos in einer Liste.
+- **„Nur online“ neben „Übernehmen nur mit Netz“** (niedrig). Der Knopf zeigt jetzt „Nur mit Netz“.
+
+### Tests
+- Unit: 546/546.
+  - `planupdate.test.js` +4: S25 gegen den Ausgangsplan mit „Zusammen mit …“, jede Zeile allein übernehmbar; Ablehnen und „Nicht jetzt“ bringen den nächsten Kandidaten, die Rücken-Zeile nennt 0 Tage; „je Seite“ in Titel und Block-Hinweis (einmal, ≤ 300); `trainedWeeks`.
+  - Angepasst: Quellen und „Danach“ der Zug-Zeile, Titel ohne „hinzu“.
+  - `planupdateView.test.js`: `splitRows` mit `first` (S14 vor S4/S24/S5, alle S14 sichtbar) statt `focusFirst`.
+  - `tips.test.js` +1: Routine außerhalb des Plans blockiert nicht; Speichern als untere Schranke, auch für eine geänderte, nicht trainierte Routine im Plan; Text vorsichtig.
+- Build ok.
+- E2E, betroffene Specs (`einstiege`, `suggest`, `planupdate`, `tips`, `coach`, `ui`, `sheets`): grün.
+  - `einstiege.spec.js` +2: ohne Einheiten „1 Vorschlag für deinen Plan“; ohne Vorschläge „Gerade keine Vorschläge“ mit Weg zur Seite. Dazu „Ganz neuen Plan vorschlagen“, offline „Nur mit Netz“ und `?von=soll` mit Bonus-Ausdauer: S24 wählbar, die S14-Zeilen trotzdem zuerst und sichtbar.
+  - `suggest.spec.js`: „Nur mit Netz“.
