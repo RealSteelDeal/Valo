@@ -16,12 +16,12 @@
 	import { coach, legacyAccount } from '$lib/coach';
 	import { profileField } from '$lib/profile';
 	import { tipsState, dismissChange, changeEntries, restoreChanges, hiddenOf } from '$lib/tips';
-	import { planUpdate, validUpdKey } from '$lib/planupdate';
+	import { planUpdate, validUpdKey, WINDOW } from '$lib/planupdate';
 	import { applyPlanUpdate } from '$lib/planActions';
 	import { planCheck } from '$lib/plancheck';
 	import { compareChecks } from '$lib/suggest';
 	import { volumeRows } from '$lib/volume';
-	import { selectedRows, groupForSave, previewOf, applyLabel, outcomeLine, doneText, waiting, dataLines, focusFirst } from '$lib/planupdateView';
+	import { selectedRows, groupForSave, previewOf, applyLabel, outcomeLine, doneText, waiting, dataLines } from '$lib/planupdateView';
 	import { toaster } from '$lib/toast.svelte.js';
 	import ChangeList from '$lib/ChangeList.svelte';
 	import WhySheet from '$lib/WhySheet.svelte';
@@ -75,7 +75,6 @@
 	const wait = $derived(waiting(result));
 	// Einstieg über soll_missed: misst Sätze, nicht Krafttage → zuerst die Sätze je Gruppe (S14) als Ursache zeigen
 	const fromSoll = $derived(from === 'soll');
-	const weekRows = $derived(fromSoll ? focusFirst(result.week, 'S14') : result.week);
 	const s14 = $derived(result.week.filter((x) => x.signal === 'S14'));
 
 	// Ebene 2: Plan-Check und Sätze je Gruppe vorher/nachher (nur angehakte Änderungen, nichts gespeichert)
@@ -248,8 +247,10 @@
 			<p class="solltx">
 				{#if s14.length}
 					Gezählt werden Sätze je Muskelgruppe. Wo und warum, steht in der Karte „Woche“. Zusätzliche Sätze schlägt die App dafür nicht vor.
+				{:else if result.trainedWeeks < WINDOW}
+					Gezählt werden Sätze je Muskelgruppe. Ein festes Muster sieht die App noch nicht, dafür braucht es {WINDOW} Wochen mit Training.
 				{:else}
-					Gezählt werden Sätze je Muskelgruppe. Ein festes Muster sieht die App noch nicht, dafür braucht es 4 Wochen mit Training.
+					Gezählt werden Sätze je Muskelgruppe. Ein Vorschlag je Muskelgruppe steht gerade nicht an; meist fehlt eher Zeit, oder Einheiten fallen aus.
 				{/if}
 			</p>
 		</section>
@@ -294,7 +295,7 @@
 			{#if result.week.length}
 				<section class="card rc" aria-label="Woche">
 					<h2 class="rch tl-card-title"><CalendarDays aria-hidden="true" />Woche<small>{' · '}{routineCount(result.week.length)}</small></h2>
-					<ChangeList rows={weekRows} {picks} onpick={pick} onwhy={openWhy} />
+					<ChangeList rows={result.week} {picks} onpick={pick} onwhy={openWhy} first={fromSoll ? 'S14' : ''} />
 				</section>
 			{/if}
 		{/snippet}

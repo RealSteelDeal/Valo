@@ -87,16 +87,17 @@
 	}
 	const checkHide = (it) => hide(hideKeysOf(it));
 
-	// „Plan aktualisieren“ (U5): mit eigener Kraft-Routine und Vorschlägen eine Karte mit Anzahl und der ersten Zeile
-	// (mit Routinennamen, weil außerhalb der Routinenkarte). Gerechnet aus Auswertungs-Cache + Outbox wie die Seite;
-	// Ansehen geht auch offline, nur das Übernehmen dort braucht Netz.
+	// „Plan aktualisieren“ (U5): mit eigener Kraft-Routine immer eine Karte (Verzweigung des Konzepts, auch ohne
+	// Vorschläge erreichbar), mit Anzahl und der ersten Zeile (mit Routinennamen, weil außerhalb der Routinenkarte).
+	// Gerechnet aus Auswertungs-Cache + Outbox wie die Seite; Ansehen geht auch offline, nur das Übernehmen braucht Netz.
+	// Ohne Kraft-Routine bleibt nur „Plan vorschlagen“ (Anlege-Pfad), mit ihr ist es der zweitrangige Weg.
 	const entry = $derived(planEntry(list));
 	const update = $derived.by(() => {
 		if (entry.mode !== 'update') return null;
 		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: buildEntries(cachedStatsData(), readOutbox(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
 		const count = updateCount(result);
 		const top = topRow(result);
-		return count ? { count, top: top ? rowTitle(top, Object.fromEntries(list.map((r) => [r.id, r.name]))) : '' } : null;
+		return { count, top: top ? rowTitle(top, Object.fromEntries(list.map((r) => [r.id, r.name]))) : '' };
 	});
 
 	// ---------- Wochenplan ----------
@@ -406,14 +407,18 @@
 			<RefreshCw class="ui" aria-hidden="true" />
 			<span class="uptx">
 				<b>Plan aktualisieren</b>
-				<small>{update.count} {update.count === 1 ? 'Vorschlag' : 'Vorschläge'} aus deinen Trainings{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
+				{#if update.count}
+					<small>{update.count} {update.count === 1 ? 'Vorschlag' : 'Vorschläge'} für deinen Plan{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
+				{:else}
+					<small>Gerade keine Vorschläge</small>
+				{/if}
 				{#if update.top}<span class="uptop">{update.top}</span>{/if}
 			</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}
 	<button class="suggest" onclick={openSuggest} disabled={!online}>
-		<WandSparkles aria-hidden="true" /><span class="sgtx">Plan vorschlagen{#if !online}<small>Nur online</small>{/if}</span>
+		<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}{#if !online}<small>Nur mit Netz</small>{/if}</span>
 	</button>
 
 	<section aria-labelledby="routines-h">

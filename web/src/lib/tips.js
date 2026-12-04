@@ -6,9 +6,9 @@ import { regressionHint, fromLegacy, cachedCatalog, routines } from './data.js';
 import { loadStep } from './loadsteps.js';
 import { buildEntries, cachedStatsData, weekStart, weekSummary } from './stats.js';
 import { planVolume, entriesVolume, fmtSets } from './volume.js';
-import { planForDay } from './schedule.js';
+import { planForDay, routineFor } from './schedule.js';
 import { trackingOf, stressOf } from './exercises.js';
-import { ageOf, coach as coachField } from './coach.js';
+import { ageOf, coach as coachField, parsePbDate } from './coach.js';
 import { goalAt, goalLog as goalLogField } from './goal.js';
 import { readNotify } from './notify.js';
 import { readOutbox } from './outbox.js';
@@ -331,26 +331,37 @@ export const REVIEW_MIN_ENTRIES = 3; // ohne „Übernehmen“ nur mit mindesten
 /**
  * Letzte erkennbare Planänderung (Tipp plan_review, Konzept #29 U5): „Übernehmen“ (coach.plan_applied), der letzte
  * Eintrag im Soll-Verlauf (goal_log, Wochenplan bzw. Soll) oder eine inhaltliche Routinenänderung. Letztere ist an
- * den Einheiten erkennbar (plan_trace.rv = Fingerabdruck der Blöcke, nicht templates.updated): gezählt wird die erste
- * Einheit mit dem aktuellen Stand nach einer mit anderem; ohne eine solche gilt die Änderung als frisch (now).
+ * den Einheiten erkennbar (plan_trace.rv = Fingerabdruck der Blöcke): gezählt wird die erste Einheit mit dem aktuellen
+ * Stand nach einer mit anderem. Das nur für Routinen im Wochenplan oder mit einer Einheit in den letzten REVIEW_DAYS;
+ * eine abgelegte Routine hält den Tipp sonst für immer auf.
+ * Untere Schranke (G): das späteste Speichern einer eigenen aktiven Routine (templates.updated). Es ändert sich auch
+ * beim Umbenennen oder Sortieren und verzögert den Tipp dann nur; dafür sieht der Tipp Änderungen vor plan_trace und
+ * noch nicht trainierte. Ohne `updated` gilt eine noch nicht trainierte Änderung als frisch (now).
  * Der Soll-Verlauf zählt frühestens ab der ersten bekannten Einheit (G): Konten aus der Migration und neue Konten
  * starten mit `from` 2000-01-03, das sagt nichts über das Alter des Plans.
- * entries älteste zuerst (tipContext). → null | { at: Date, by: 'applied' | 'goal' | 'start' | 'routine' }
+ * entries älteste zuerst (tipContext). → null | { at: Date, by: 'applied' | 'goal' | 'start' | 'routine' | 'saved' }
  */
-export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = [], now = new Date() } = {}) {
+export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = [], plan = [], now = new Date() } = {}) {
 	const found = [];
 	const applied = parseDay(coach?.plan_applied);
 	if (applied) found.push({ at: applied, by: 'applied' });
 	const goal = parseDay(Array.isArray(goalLog) ? goalLog.at(-1)?.from : null);
 	const first = (entries || []).reduce((a, e) => { const d = new Date(e.started); return !Number.isNaN(+d) && (!a || d < a) ? d : a; }, null);
 	if (goal) found.push(first && first > goal ? { at: first, by: 'start' } : { at: goal, by: 'goal' });
-	for (const r of (list || []).filter(isOwnRoutine)) {
+	const own = (list || []).filter(isOwnRoutine);
+	const planned = new Set((plan || []).map((e) => routineFor(e, own)?.id).filter(Boolean));
+	const recent = (r) => (entries || []).some((e) => e.template === r.id && daysBetween(new Date(e.started), now) < REVIEW_DAYS);
+	for (const r of own) {
+		const saved = parsePbDate(r.updated);
+		if (Number.isFinite(saved) && saved <= +now) found.push({ at: new Date(saved), by: 'saved' });
+		if (!planned.has(r.id) && !recent(r)) continue;
 		const fp = routineFingerprint(r);
 		const mine = (entries || []).filter((e) => e.template === r.id && e.planTrace?.rv);
 		const lastOld = mine.findLastIndex((e) => e.planTrace.rv !== fp);
 		if (lastOld < 0) continue;
 		const firstNew = mine.slice(lastOld + 1).find((e) => e.planTrace.rv === fp);
-		found.push({ at: firstNew ? new Date(firstNew.started) : now, by: 'routine' });
+		if (firstNew) found.push({ at: new Date(firstNew.started), by: 'routine' });
+		else if (!Number.isFinite(saved)) found.push({ at: now, by: 'routine' });
 	}
 	return found.reduce((a, x) => (!a || x.at > a.at ? x : a), null);
 }
@@ -500,10 +511,14 @@ export const TIPS = [
 			const days = daysBetween(change.at, ctx.now);
 			if (days < REVIEW_DAYS) return null;
 			const entry = planEntry(ctx.list);
-			const since = change.by === 'applied' ? 'Dein Plan läuft seit 8 Wochen.' : 'Dein Plan ist seit mindestens 8 Wochen unverändert.';
+			// vorsichtig wie im Warum-Sheet: erkannt werden nur Soll-, Routinen- und Speicher-Änderungen (lastPlanChange)
+			const since = change.by === 'applied' ? 'Dein Plan läuft seit 8 Wochen.' : 'Seit mindestens 8 Wochen ist keine Planänderung erkennbar.';
 			const next = entry.mode === 'update' ? '„Plan aktualisieren“ gleicht deine Routinen mit deinen Trainings ab.' : 'Ein neuer Vorschlag aus deinem Trainingsprofil kann sich lohnen.';
 			const ago = days > 365 ? 'mehr als einem Jahr' : `${days} Tagen`;
-			const line = change.by === 'applied' ? `Plan übernommen vor ${days} Tagen` : change.by === 'start' ? `Keine Planänderung erkennbar seit der ersten Einheit vor ${ago}` : `Letzte erkennbare Planänderung vor ${ago}`;
+			const line = change.by === 'applied' ? `Plan übernommen vor ${days} Tagen`
+				: change.by === 'start' ? `Keine Planänderung erkennbar seit der ersten Einheit vor ${ago}`
+				: change.by === 'saved' ? `Zuletzt eine Routine gespeichert vor ${ago}`
+				: `Letzte erkennbare Planänderung vor ${ago}`;
 			return {
 				title: 'Plan prüfen',
 				text: `${since} ${next}`,

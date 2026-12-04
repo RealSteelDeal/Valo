@@ -23,13 +23,15 @@ const catRank = (x) => (ALWAYS.has(x.signal) ? 0 : CATS.indexOf(x.cat) < 0 ? 1 :
  * Erste `limit` Zeilen plus alle Sicherheitszeilen; der Rest kommt unter „Weitere Vorschläge (n)“. Reihenfolge wie im
  * Konzept nach Kategorie (Sicherheit → Plan → Leistung → Komfort, Sicherheit auch als reiner Hinweis oben); erst
  * innerhalb einer Kategorie stehen Zeilen mit Änderung vor reinen Hinweisen (G), damit nichts Übernehmbares hinter
- * Erklärungen verschwindet.
+ * Erklärungen verschwindet. `first` = Signal, das direkt nach der Sicherheit steht und immer sichtbar bleibt (Einstieg
+ * über einen Tipp, z. B. S14 vom Tipp „Weniger geschafft als geplant“).
  */
-export function splitRows(rows = [], limit = VISIBLE_ROWS) {
+export function splitRows(rows = [], limit = VISIBLE_ROWS, first = '') {
 	const shown = [];
 	const more = [];
-	const order = rows.map((x, i) => [x, i]).sort(([a, i], [b, j]) => catRank(a) - catRank(b) || Number(!selectable(a)) - Number(!selectable(b)) || i - j);
-	order.forEach(([x], i) => (i < limit || ALWAYS.has(x.signal) ? shown : more).push(x));
+	const rank = (x) => (ALWAYS.has(x.signal) ? 0 : first && x.signal === first ? 0.5 : catRank(x));
+	const order = rows.map((x, i) => [x, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || Number(!selectable(a)) - Number(!selectable(b)) || i - j);
+	order.forEach(([x], i) => (i < limit || ALWAYS.has(x.signal) || (first && x.signal === first) ? shown : more).push(x));
 	return { shown, more };
 }
 
@@ -142,6 +144,3 @@ export function topRow(result) {
 	const rows = allRows(result);
 	return rows.length ? splitRows(rows, 1).shown[0] : null;
 }
-
-/** Zeilen eines Signals nach vorn (Einstieg über einen Tipp, z. B. S14 vom Tipp „Weniger geschafft als geplant“). */
-export const focusFirst = (rows = [], signal) => [...rows.filter((x) => x.signal === signal), ...rows.filter((x) => x.signal !== signal)];
