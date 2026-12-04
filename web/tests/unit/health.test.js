@@ -49,10 +49,10 @@ test('Schreiben nur nach Verbinden und je Einheit nur einmal', async () => {
 test('Apple Health: Workout ohne Trainingsprofil oder Tipps, health.js liest coach/tips nicht', async () => {
 	fake();
 	await enableHealth();
-	localStorage.setItem('tl-coach', JSON.stringify({ value: { v: 1, restrictions: [{ area: 'schulter', note: 'Labrum' }], medical_clearance: 'ja' }, dirty: false }));
+	localStorage.setItem('tl-coach', JSON.stringify({ value: { v: 1, restrictions: [{ area: 'schulter', note: 'Notiz-Probe' }], medical_clearance: 'ja' }, dirty: false }));
 	await writeSession({ ...entry, client_id: 'c9' }, profile);
 	const sent = JSON.stringify(calls.at(-1));
-	for (const k of ['coach', 'restrictions', 'Labrum', 'medical_clearance', 'tips', 'experience']) assert.ok(!sent.includes(k), k);
+	for (const k of ['coach', 'restrictions', 'Notiz-Probe', 'medical_clearance', 'tips', 'experience']) assert.ok(!sent.includes(k), k);
 	const { readFileSync } = await import('node:fs');
 	const src = readFileSync(new URL('../../src/lib/health.js', import.meta.url), 'utf8');
 	assert.ok(!/coach|tips/.test(src));

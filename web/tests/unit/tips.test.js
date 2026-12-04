@@ -368,8 +368,8 @@ test('Katalog: 12 Regeln, gültige Kategorien und Flächen, Einheit nur „stagn
 	assert.deepEqual(TIPS.filter((t) => t.surfaces.includes('einheit')).map((t) => t.id), ['stagnation']);
 	assert.deepEqual(TIPS.map((t) => t.id).sort(), ['age65', 'clearance', 'far_from_failure', 'fatigue', 'often_failure', 'plan_review', 'rir_practice', 'shoulder_rise', 'sitting', 'soll_missed', 'stagnation', 'streak']);
 	// Text-Regel: keine Einschränkungs-Notiz oder -Art in Tipp-Texten
-	const ctx = ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5]), { coach: { v: 1, restrictions: [{ area: 'knie', side: 'l', kind: 'op', avoid: [], ask: [], note: 'Meniskus 2024' }], medical_clearance: 'ja' } });
-	for (const t of pickTips(ctx, 'start', { state: state(), limit: 10 })) assert.ok(!/Meniskus|Knie|operiert/i.test(t.text + t.title), t.id);
+	const ctx = ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5]), { coach: { v: 1, restrictions: [{ area: 'knie', side: 'l', kind: 'op', avoid: [], ask: [], note: 'Notiz-Probe' }], medical_clearance: 'ja' } });
+	for (const t of pickTips(ctx, 'start', { state: state(), limit: 10 })) assert.ok(!/Notiz-Probe|Knie|operiert/i.test(t.text + t.title), t.id);
 });
 
 test('tipContext: künftige Einheiten zählen nicht', () => {

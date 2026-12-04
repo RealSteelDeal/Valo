@@ -16,6 +16,7 @@ web/src/lib/                Datenzugriff, Routinen, Wochenplan und Soll, Übungs
 web/src/routes/             Start (/), Einheit (/einheit), Einheiten bearbeiten und nachtragen (/einheiten), Körper (/koerper), Auswertungen (/auswertung),
                             Einstellungen (/einstellungen, Trainingsprofil /einstellungen/training), Routinen & Wochenplan (/plan, Editor /plan/routine, Übungen /plan/uebungen)
 tools/import-artifact.mjs   Import der Daten aus dem claude.ai-Artefakt
+docs/                       Spezifikationen und Trainer-Bericht mit Quellen (anonymisiert, Planungsstand vor der Umsetzung)
 Dockerfile                  baut Frontend und PocketBase in ein Image
 docker-compose.yml          Container im Netzwerk "web" hinter dem vorhandenen Caddy
 caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
@@ -45,7 +46,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 
 ## Datenschutz
 
-Das Trainingsprofil (`users.coach`) enthält Gesundheitsangaben (Einschränkungen, ärztliche Klärung). Es liegt nur am eigenen Konto – `users` darf nur der Besitzer lesen und ändern (Go-Test) – und lokal auf dem Gerät als Kontodaten, die beim Abmelden und Kontowechsel gelöscht werden. Es geht nie in Mitteilungen (Web Push, lokale Mitteilungen), den CSV-Export oder Apple Health; Tipps erscheinen nur in der App. Einschränkungen werden nur mit einer eigenen Handlung gespeichert (die bisherige Schulterregel steht als Vorschlag, bis sie übernommen oder abgelehnt wird). Löschbar in den Einstellungen: einzelne Einschränkung, alle Einschränkungen oder das ganze Profil; danach bleibt nur ein leerer Eintrag, damit der Vorschlag nicht wiederkommt. Quellen-Links öffnen nur die Quelle, ohne Profildaten.
+Das Trainingsprofil (`users.coach`) enthält Gesundheitsangaben (Einschränkungen, ärztliche Klärung). Es liegt nur am eigenen Konto – `users` darf nur der Besitzer lesen und ändern (Go-Test) – und lokal auf dem Gerät als Kontodaten, die beim Abmelden und Kontowechsel gelöscht werden. Es geht nie in Mitteilungen (Web Push, lokale Mitteilungen), den CSV-Export oder Apple Health; Tipps erscheinen nur in der App. Einschränkungen werden nur mit einer eigenen Handlung gespeichert (bei Konten, die vor dem 4. 12. 2026 angelegt wurden, steht die bisherige Schulterregel als Vorschlag, bis sie übernommen oder abgelehnt wird; neuere Konten starten ohne). Löschbar in den Einstellungen: einzelne Einschränkung, alle Einschränkungen oder das ganze Profil; danach bleibt nur ein leerer Eintrag, damit der Vorschlag nicht wiederkommt. Quellen-Links öffnen nur die Quelle, ohne Profildaten.
 
 ## Deployment auf dem VPS (srv1972658, Ubuntu 24.04, Docker, Caddy im Netzwerk `web`)
 

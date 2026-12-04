@@ -92,10 +92,10 @@ test('Neue Einschränkung: Vorschläge des Bereichs vorgewählt, Notiz', async (
 	await expect(sheet.getByRole('radio', { name: /^Tiefe Kniebeugung unter Last: Hinweis$/ })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('radio', { name: 'Links' }).click();
 	await sheet.getByRole('radio', { name: 'Chronisch' }).click();
-	await sheet.getByLabel('Notiz (optional)').fill('Meniskus');
+	await sheet.getByLabel('Notiz (optional)').fill('Notiz-Probe');
 	await sheet.getByRole('button', { name: 'Übernehmen', exact: true }).click();
 	await expect.poll(() => coachPatches(db).at(-1)?.restrictions).toEqual([
-		{ area: 'knie', side: 'l', kind: 'chronisch', avoid: [], ask: ['deep_knee', 'impact'], note: 'Meniskus' }
+		{ area: 'knie', side: 'l', kind: 'chronisch', avoid: [], ask: ['deep_knee', 'impact'], note: 'Notiz-Probe' }
 	]);
 	await expect(page.locator('.rest').filter({ hasText: 'Knie · chronisch · links' })).toContainText('Nur Hinweis: Tiefe Kniebeugung, Sprünge');
 	// Eine andere Einschränkung entscheidet nicht über den Schulter-Vorschlag: Karte und Meiden-Regel bleiben
