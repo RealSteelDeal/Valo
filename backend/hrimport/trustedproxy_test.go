@@ -1,6 +1,8 @@
 package hrimport
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -8,9 +10,33 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-// trustedProxyMigration: die JS-Migration *_trusted_proxy.js, wie jsvm sie registriert hat.
+// trustedProxyMigration: die JS-Migration *_trusted_proxy.js, wie jsvm sie registriert hat. Sie muss die
+// einzige Migration sein, die `trustedProxy` erwähnt (gleich unter welchem Dateinamen), sonst leert ein
+// `down` der anderen den gleich aussehenden Wert.
 func trustedProxyMigration(t *testing.T) *core.Migration {
 	t.Helper()
+	const dir = "../pb_migrations"
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mentions []string
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".js") {
+			continue
+		}
+		src, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(src), "trustedProxy") {
+			mentions = append(mentions, e.Name())
+		}
+	}
+	if len(mentions) != 1 || !strings.HasSuffix(mentions[0], "_trusted_proxy.js") {
+		t.Fatalf("trustedProxy muss in genau einer Migration *_trusted_proxy.js stehen, gefunden in %v", mentions)
+	}
+
 	var found *core.Migration
 	for _, m := range core.AppMigrations.Items() {
 		if strings.HasSuffix(m.File, "_trusted_proxy.js") {
