@@ -6,7 +6,9 @@ import { pb } from '../../src/lib/pb.js';
 import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, withoutRoutine, planSummary, abPlan } from '../../src/lib/schedule.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { linkPlan, adoptStandardPlan } from '../../src/lib/onboard.js';
-import { savePlan, removeRoutine, changePlan, saveRoutineChanges } from '../../src/lib/planActions.js';
+import { savePlan, removeRoutine, changePlan, saveRoutineChanges, applyPlanUpdate } from '../../src/lib/planActions.js';
+import { coach } from '../../src/lib/coach.js';
+import { tipsState, changeResting } from '../../src/lib/tips.js';
 import { writeDraft } from '../../src/lib/routine.js';
 import { goalLog } from '../../src/lib/goal.js';
 import { loadSeed } from '../helpers/seed.js';
@@ -251,4 +253,85 @@ test('saveRoutineChanges: abgewiesene Änderungen (Alt-ID würde wandern) stehen
 	assert.deepEqual(mixed.applied, ['S7:rw:a']);
 	assert.deepEqual(mixed.rejected, ['S12:rw:warm']);
 	assert.deepEqual(server.blocks.map((b) => b.id), ['warm', 'b12345', 'kraft']);
+});
+
+test('applyPlanUpdate: je Routine und Woche speichern, Teilfehler halten nichts auf, ein Rückgängig für alles', async () => {
+	const mk = (id, sets) => ({ id, name: `Kraft ${id}`, kind: 'kraft', user: 'u1', format: 2, updated: '2026-12-01 10:00:00.000Z', blocks: [{ id: 'kraft', type: 'sets', name: 'Übungen', optional: false, minutes: 10, items: [{ id: 'a', exercise: 'br', sets, reps: '10–12', rest: 60 }] }] });
+	const ra = mk('ra', 1);
+	const rb = mk('rb', 1);
+	const rm = { id: 'rm', name: 'Ausdauer', kind: 'ausdauer', user: 'u1', format: 2, updated: '2026-12-01 10:00:00.000Z', blocks: [{ id: 'cardio', type: 'cardio', name: 'Zone 2', optional: false, minutes: 20, cardio: { role: 'main', zone2: true }, items: [{ id: 'z', exercise: 'z2', seconds: 1200 }] }] };
+	const server = { ra: structuredClone(ra), rb: structuredClone(rb), rm: structuredClone(rm) };
+	const tpls = [ra, rb, rm].map((t) => structuredClone(t));
+	let failB = true;
+	pb.collection = (name) => ({
+		getOne: async (id) => structuredClone(name === 'templates' ? server[id] : user),
+		update: async (id, d) => {
+			calls.push({ op: 'update', name, id, d });
+			if (name === 'users') { Object.assign(user, structuredClone(d)); pb.authStore.save('token', structuredClone(user)); return structuredClone(user); }
+			if (id === 'rb' && failB) throw Object.assign(new Error('Wartung'), { status: 503, response: { message: 'Wartung' } });
+			server[id] = { ...server[id], ...structuredClone(d), updated: '2026-12-04 10:00:00.000Z' };
+			return structuredClone(server[id]);
+		}
+	});
+	const plan = [planEntry(1, '16:00', ra, false), planEntry(3, '08:00', rm, true), planEntry(5, '16:00', rb, false)];
+	await savePlan(plan, { templates: tpls, exercises: seed.exercises });
+	coach.set({ v: 1, missing: [], plan_applied: '2026-10-01' });
+	const s17 = (rid) => ({ key: `S17:${rid}:a`, signal: 'S17', routineId: rid, edits: [{ type: 'sets', blockId: 'kraft', itemId: 'a', from: 1, to: 2 }] });
+	const rest = { ...s17('ra'), key: 'S18:ra:a', signal: 'S18', rest: true, edits: [] };
+	const week = [{ key: 'S24:w:soll:3', signal: 'S24', routineId: null, edits: [{ type: 'dayOptional', day: 3, routine: 'rm', from: true, to: false }] }];
+	const now = new Date(2026, 11, 4, 12);
+	const res = await applyPlanUpdate({ groups: [{ id: 'ra', changes: [s17('ra'), rest] }, { id: 'rb', changes: [s17('rb')] }, { id: 'gone', name: 'Weg', changes: [s17('gone')] }], week, list: tpls, templates: tpls, exercises: seed.exercises, now });
+	assert.deepEqual(res.routines.map((o) => [o.id, o.ok, o.reason]), [['ra', true, undefined], ['rb', false, 'error'], ['gone', false, 'changed']]);
+	assert.equal(res.routines[1].net, false);
+	assert.equal(res.routines[1].message, 'Wartung');
+	assert.equal(res.week.ok, true);
+	assert.equal(res.applied, 2);
+	assert.equal(res.failed, 2);
+	assert.equal(server.ra.blocks[0].items[0].sets, 2);
+	assert.equal(server.ra.format, 2);
+	assert.equal(server.rb.blocks[0].items[0].sets, 1);
+	assert.equal(user.notify.plan.find((e) => e.day === 3).optional, false);
+	assert.equal(coach.get().plan_applied, '2026-12-04');
+	// Zeilen mit `rest` ruhen nach dem Übernehmen (keine Folgestufe auf denselben Daten)
+	assert.equal(changeResting('S18:ra:a', tipsState.get(), now), false, 'nur übernommene Zeilen');
+	// Rückgängig: Routine, Woche, plan_applied
+	assert.equal(await res.undo(), 0);
+	assert.equal(server.ra.blocks[0].items[0].sets, 1);
+	assert.equal(calls.filter((c) => c.name === 'templates' && c.id === 'ra').at(-1).d.format, 2);
+	assert.equal(user.notify.plan.find((e) => e.day === 3).optional, true);
+	assert.equal(coach.get().plan_applied, '2026-10-01');
+
+	// Erneut nur die fehlgeschlagene Routine; ohne Trainingsprofil bleibt plan_applied unberührt
+	failB = false;
+	coach.set({});
+	const again = await applyPlanUpdate({ groups: [{ id: 'rb', changes: [s17('rb')] }], list: tpls, templates: tpls, exercises: seed.exercises, now });
+	assert.equal(again.applied, 1);
+	assert.equal(again.failed, 0);
+	assert.equal(server.rb.blocks[0].items[0].sets, 2);
+	assert.equal(coach.get().plan_applied, undefined);
+	// Nichts übernommen (alles veraltet): kein Rückgängig
+	const none = await applyPlanUpdate({ groups: [{ id: 'rb', changes: [s17('rb')] }], list: tpls.map((t) => (t.id === 'rb' ? { ...t, updated: server.rb.updated } : t)), templates: tpls, exercises: seed.exercises, now });
+	assert.equal(none.applied, 0);
+	assert.equal(none.undo, null);
+});
+
+test('applyPlanUpdate: Ruhe-Marken (rest, Varianten) nach dem Übernehmen, Rückgängig nimmt sie zurück', async () => {
+	const r = { id: 'rv', name: 'Kraft', kind: 'kraft', user: 'u1', format: 2, updated: '2026-12-01 10:00:00.000Z', blocks: [{ id: 'kraft', type: 'sets', name: 'Übungen', optional: false, minutes: 10, items: [{ id: 'a', exercise: 'br', sets: 2, reps: '10–12', rest: 60 }] }] };
+	let server = structuredClone(r);
+	pb.collection = (name) => ({
+		getOne: async () => structuredClone(name === 'templates' ? server : user),
+		update: async (id, d) => {
+			if (name === 'users') { Object.assign(user, structuredClone(d)); return structuredClone(user); }
+			server = { ...server, ...structuredClone(d), updated: '2026-12-04 10:00:00.000Z' };
+			return structuredClone(server);
+		}
+	});
+	const tpls = [structuredClone(r)];
+	const now = new Date(2026, 11, 4, 12);
+	const row = { key: 'S18:rv:a', signal: 'S18', routineId: 'rv', rest: true, edits: [{ type: 'sets', blockId: 'kraft', itemId: 'a', from: 2, to: 3 }] };
+	const res = await applyPlanUpdate({ groups: [{ id: 'rv', changes: [row] }], list: tpls, templates: tpls, exercises: seed.exercises, now });
+	assert.equal(res.applied, 1);
+	assert.equal(changeResting('S18:rv:a', tipsState.get(), now), true);
+	await res.undo();
+	assert.equal(changeResting('S18:rv:a', tipsState.get(), now), false);
 });

@@ -3,9 +3,12 @@ import { refreshGoal } from './goal.js';
 import { refreshPush } from './push.js';
 import { archiveRoutine, restoreRoutine, saveRoutine, hasDraft, ROUTINE_FORMAT } from './routine.js';
 import { pb } from './pb.js';
-import { applyChanges } from './planupdate.js';
+import { applyChanges, applyPlanChanges, appliedMarks, validUpdKey } from './planupdate.js';
 import { routines } from './data.js';
 import { withoutRoutine } from './schedule.js';
+import { coach, hasCoach } from './coach.js';
+import { dismissChange, changeEntries, restoreChanges } from './tips.js';
+import { dayKey } from './phase.js';
 
 // Speichern von Wochenplan und Routinen sowie Löschen von Routinen (alles nur online), danach Soll und
 // Mitteilungen neu. Gemeinsam für /plan, den Routinen-Editor und „Plan aktualisieren“.
@@ -88,6 +91,87 @@ export async function saveRoutineChanges(routine, changes, { templates = [], exe
 			refreshGoal({ plan: readNotify().plan, templates, exercises });
 			refreshPush();
 			return back;
+		}
+	};
+}
+
+/**
+ * „Plan aktualisieren“ übernehmen (nur online): je Routine saveRoutineChanges (Entwurf, neuerer Serverstand und
+ * veraltete Änderungen stehen im Ergebnis), danach die Woche über applyPlanChanges + changePlan. Ist etwas
+ * übernommen: `coach.plan_applied` = heute (nur mit ausgefülltem Trainingsprofil, wie beim Planvorschlag) und die
+ * Ruhe-Marken aus appliedMarks. Ein Teilfehler hält das Übrige nicht auf.
+ * groups: [{ id, name, changes }] je Routine, week: Zeilen der Woche, list: Routinen (Katalog-Stand).
+ * → { routines: [outcome], week: outcome | null, applied (Zeilen), failed (Teile), undo | null }
+ *   outcome: { id, name, ok, reason?, applied, stale, rejected, net?, message? }
+ * `undo()` nimmt alles in umgekehrter Reihenfolge zurück und liefert die Zahl der fehlgeschlagenen Schritte.
+ */
+export async function applyPlanUpdate({ groups = [], week = [], list = [], templates = [], exercises = [], now = new Date() } = {}) {
+	const undos = [];
+	const done = [];
+	const fail = (base, e) => ({ ...base, ok: false, reason: 'error', net: !e?.status, message: e?.response?.message || e?.message || '' });
+	const outcomes = [];
+	for (const g of groups) {
+		const routine = list.find((r) => r.id === g.id);
+		const base = { id: g.id, name: routine?.name || g.name, applied: [], stale: [], rejected: [] };
+		if (!routine) {
+			outcomes.push({ ...base, ok: false, reason: 'changed' });
+			continue;
+		}
+		try {
+			const res = await saveRoutineChanges(routine, g.changes, { templates, exercises });
+			if (res.ok) {
+				undos.push(res.undo);
+				done.push(...g.changes.filter((c) => res.applied.includes(c.key)));
+			}
+			outcomes.push({ ...base, ok: res.ok, reason: res.reason, applied: res.applied || [], stale: res.stale || [], rejected: res.rejected || [] });
+		} catch (e) {
+			outcomes.push(fail(base, e));
+		}
+	}
+	let weekOut = null;
+	if (week.length) {
+		const base = { id: 'w', name: 'Wochenplan', applied: [], stale: [], rejected: [] };
+		const prev = readNotify().plan;
+		const res = applyPlanChanges(prev, week, list);
+		if (!res.applied.length) weekOut = { ...base, ok: !res.stale.length, reason: res.stale.length ? 'stale' : undefined, stale: res.stale };
+		else {
+			try {
+				const saved = await changePlan(res.plan, { prev, templates, exercises });
+				undos.push(saved.undo);
+				done.push(...week.filter((c) => res.applied.includes(c.key)));
+				weekOut = { ...base, ok: true, applied: res.applied, stale: res.stale };
+			} catch (e) {
+				weekOut = fail(base, e);
+			}
+		}
+	}
+	const failed = [...outcomes, ...(weekOut ? [weekOut] : [])].filter((o) => !o.ok).length;
+	if (!done.length) return { routines: outcomes, week: weekOut, applied: 0, failed, undo: null };
+
+	const coachBefore = coach.get();
+	const withCoach = hasCoach(coachBefore);
+	if (withCoach) coach.set({ ...coachBefore, plan_applied: dayKey(now) });
+	const marks = appliedMarks(done);
+	const marksBefore = changeEntries(marks);
+	if (marks.length) dismissChange(marks, 'ok', now, { valid: (k) => validUpdKey(k, routines(templates)) });
+
+	return {
+		routines: outcomes,
+		week: weekOut,
+		applied: done.length,
+		failed,
+		undo: async () => {
+			let errors = 0;
+			for (const u of [...undos].reverse()) {
+				try {
+					await u();
+				} catch {
+					errors++;
+				}
+			}
+			if (withCoach) coach.set({ ...coach.get(), plan_applied: coachBefore.plan_applied });
+			if (marks.length) restoreChanges(marksBefore);
+			return errors;
 		}
 	};
 }

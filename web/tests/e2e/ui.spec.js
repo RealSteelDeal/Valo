@@ -655,3 +655,34 @@ for (const width of [390, 360]) {
 		expect(await smallIn(page, '.hrinfo a, .hrinfo button')).toEqual([]);
 	});
 }
+
+// „Plan aktualisieren“ (U4): Konto mit Routinen, zweiter Kraft-Routine, Latzug als fehlend und Bonus-Ausdauer am Mittwoch
+for (const width of [390, 360]) {
+	test(`Plan aktualisieren bei ${width} px: kein Querscrollen, Touch-Ziele, Warum-Sheet`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const p = presetRoutines({ phase: 'b' });
+		const gk = p.templates.find((t) => t.id === 'own_gk');
+		p.templates.push({ ...structuredClone(gk), id: 'own_b', key: 'rbbbbbbbb.u.u1', name: 'Kraft B', sort: 3 });
+		p.user.coach = { v: 1, missing: ['lz'] };
+		const wed = (k) => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * k + 2); d.setHours(8, 0, 0, 0); return d.toISOString(); };
+		Object.assign(p, presetSessions([1, 2, 3, 4].map((k) => ({ started: wed(k), kind: 'ausdauer', template: 'own_mi', title: 'Mittwoch · Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }))));
+		await mockApi(page, { preset: p });
+		await login(page);
+		await page.goto('/plan/aktualisieren');
+		await expect(page.getByRole('heading', { name: 'Plan aktualisieren' })).toBeVisible();
+		await expect(page.getByRole('checkbox').first()).toBeVisible();
+		const closed = page.locator('main details:not([open]) > summary:visible');
+		for (let i = 0; i < 20 && await closed.count(); i++) await closed.first().click();
+		await expect(closed).toHaveCount(0);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'main button, main a, main summary, .savebar button')).toEqual([]);
+		const bar = await page.locator('.savebar').boundingBox();
+		expect(bar.x + bar.width).toBeLessThanOrEqual(width);
+
+		await page.getByRole('button', { name: /^Warum: Latzug/ }).first().click();
+		const why = page.getByRole('dialog');
+		await still(why);
+		expect((await why.boundingBox()).width).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+	});
+}

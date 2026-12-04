@@ -2,7 +2,7 @@
 	// Plan: Wochenplan (welche Routine an welchem Tag) und die Routinen selbst. Alles hier speichert
 	// sofort (nur online) und bietet 5 s „Rückgängig“ statt Rückfragen.
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
@@ -320,6 +320,15 @@
 				openOld();
 			});
 			pb.collection('users').authRefresh().then(() => (notify = readNotify())).catch(() => {});
+		}
+		// „Ganz neuen Plan vorschlagen“ aus „Plan aktualisieren“ (nur online, wie der Knopf)
+		if (new URLSearchParams(location.search).has('vorschlagen')) {
+			try {
+				replaceState('/plan', {});
+			} catch {
+				// Router noch nicht bereit: Parameter bleibt, schadet nicht
+			}
+			if (online) openSuggest();
 		}
 		const h = takeToast();
 		if (h)

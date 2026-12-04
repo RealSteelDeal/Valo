@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
 	validTips, tipsState, hide, isHidden, hiddenOf, mergeTips, markShown, acknowledge, never, resetHidden, setTipsOn, setCat, hiddenCount,
 	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, COOLDOWN_DAYS, ACK_DAYS,
-	shoulderRise, SHOULDER_TAGS, dismissChange, changeResting, pruneUpd, UPD_MAX, UPD_REST_DAYS
+	shoulderRise, SHOULDER_TAGS, dismissChange, changeResting, pruneUpd, UPD_MAX, UPD_REST_DAYS, changeEntries, restoreChanges
 } from '../../src/lib/tips.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 import { loadSteps } from '../../src/lib/loadsteps.js';
@@ -432,4 +432,16 @@ test('mergeTips: zwei Geräte lehnen verschiedene Vorschläge ab, beide bleiben'
 	const b = { v: 1, seen: { 'upd:S7:r1:warm': { state: 'ok', until: plus(56).toISOString() } } };
 	const m = mergeTips(base, a, b);
 	assert.deepEqual(Object.keys(m.seen).sort(), ['upd:S17:r1:a', 'upd:S7:r1:warm']);
+});
+
+test('changeEntries/restoreChanges: Rückgängig zu „Nicht jetzt“ stellt den alten Stand je Schlüssel her', () => {
+	dismissChange('S7:r1:warm', 'never', NOW);
+	const prev = changeEntries(['S7:r1:warm', 'S12:r1:b']);
+	assert.deepEqual(prev, { 'S7:r1:warm': { state: 'never' }, 'S12:r1:b': null });
+	dismissChange(['S7:r1:warm', 'S12:r1:b'], 'ok', NOW);
+	assert.equal(tipsState.get().seen['upd:S12:r1:b'].state, 'ok');
+	restoreChanges(prev);
+	assert.deepEqual(tipsState.get().seen['upd:S7:r1:warm'], { state: 'never' });
+	assert.equal('upd:S12:r1:b' in tipsState.get().seen, false);
+	assert.equal(changeResting('S12:r1:b', tipsState.get(), NOW), false);
 });

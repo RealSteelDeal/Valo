@@ -1,7 +1,11 @@
 // Hauptnavigation: auf welchen Seiten die Tab-Leiste steht und welcher Tab hervorgehoben ist.
 
 export const TAB_PATHS = ['/', '/einheiten', '/koerper', '/auswertung', '/einstellungen'];
-/** Unterseiten mit Tab-Leiste; sie gehören zu dem Tab, von dem aus sie geöffnet wurden. Nicht der Routineneditor. */
+/**
+ * Unterseiten mit Tab-Leiste; sie gehören zu dem Tab, von dem aus sie geöffnet wurden. Ohne Tab-Leiste bleiben
+ * Seiten mit eigener Aktionsleiste unten: Routineneditor (/plan/routine), „Plan aktualisieren“ (/plan/aktualisieren),
+ * Einheit, Bearbeiten/Nachtragen und Trainingsprofil.
+ */
 export const SUB_PATHS = ['/plan', '/plan/uebungen'];
 
 export const normPath = (p) => p.replace(/\/$/, '') || '/';

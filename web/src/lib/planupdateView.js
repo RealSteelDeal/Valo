@@ -1,0 +1,123 @@
+// „Plan aktualisieren“, Oberfläche (U4): reine Hilfen für die Seite /plan/aktualisieren und ChangeList – Auswahl,
+// sichtbare Zeilen, Art der Änderung, Vorschau (Plan und Routinen nach den angehakten Änderungen), Texte für
+// Ergebnis und Teilfehler. Ändert nichts; gespeichert wird über planActions.applyPlanUpdate.
+import { applyChanges, applyPlanChanges } from './planupdate.js';
+
+export const VISIBLE_ROWS = 3; // je Karte höchstens 3 Zeilen auf den ersten Blick, Rest unter „Weitere“ (G)
+// Sicherheit nie hinter „Weitere“ (Konzept, Leitlinie „Nie verstecken“): gemiedene Belastung, archiviert/fehlend, Schulterwert
+const ALWAYS = new Set(['S1', 'S2', 'S3']);
+
+/** Zeile mit Änderung (ohne edits = nur Hinweis, kein Häkchen). */
+export const selectable = (row) => !!row?.edits?.length;
+
+/** Angehakt: eigene Wahl (`picks[key]`), sonst die Vorauswahl aus planUpdate (A4: nur S1/S2). */
+export const isChecked = (row, picks = {}) => selectable(row) && (Object.hasOwn(picks, row.key) ? !!picks[row.key] : !!row.checked);
+
+export const allRows = (result) => [...(result?.routines || []).flatMap((r) => r.changes), ...(result?.week || [])];
+export const selectedRows = (result, picks) => allRows(result).filter((x) => isChecked(x, picks));
+
+/**
+ * Erste `limit` Zeilen plus alle Sicherheitszeilen; der Rest kommt unter „Weitere Vorschläge (n)“. Innerhalb der
+ * Reihenfolge aus planUpdate stehen Zeilen mit Änderung vor reinen Hinweisen (G), damit nichts Übernehmbares hinter
+ * Erklärungen verschwindet.
+ */
+export function splitRows(rows = [], limit = VISIBLE_ROWS) {
+	const shown = [];
+	const more = [];
+	[...rows.filter(selectable), ...rows.filter((x) => !selectable(x))].forEach((x, i) => (i < limit || ALWAYS.has(x.signal) ? shown : more).push(x));
+	return { shown, more };
+}
+
+const UP = new Set(['sets', 'minutes']);
+/**
+ * Art der Zeile für Icon und Wort: 'remove' (Item oder Block weg), 'add' (mehr Sätze/Minuten, zählt zum Soll),
+ * 'change' (tauschen, kürzen, weglassbar, verschieben …), 'hint' (ohne Änderung).
+ */
+export function opOf(row) {
+	if (!selectable(row)) return 'hint';
+	if (row.edits.some((e) => e.type === 'remove' || e.type === 'removeBlock')) return 'remove';
+	const more = (e) => (UP.has(e.type) && Number(e.to) > Number(e.from)) || (e.type === 'dayOptional' && !e.to);
+	return row.edits.every(more) ? 'add' : 'change';
+}
+
+const days = (n) => `${n} ${n === 1 ? 'Krafttag' : 'Krafttage'}`;
+/** Soll vorher → nachher für Zeilen, die das Wochen-Soll ändern (Krafttage und Zone 2), sonst ''. */
+export function goalLine(row) {
+	const g = row?.goal;
+	if (!g?.before || !g?.after) return '';
+	return `Soll: ${g.before.kraft} → ${days(g.after.kraft)} · Zone 2 ${g.before.zone2} → ${g.after.zone2} min`;
+}
+
+/** Angehakte Änderungen zum Speichern: je Routine (Reihenfolge der Karten) und die Woche. */
+export function groupForSave(result, picks) {
+	const routines = (result?.routines || [])
+		.map((r) => ({ id: r.id, name: r.name, changes: r.changes.filter((x) => isChecked(x, picks)) }))
+		.filter((r) => r.changes.length);
+	return { routines, week: (result?.week || []).filter((x) => isChecked(x, picks)) };
+}
+
+/**
+ * Vorschau nach den angehakten Änderungen (rein): Routinen über applyChanges, Woche über applyPlanChanges.
+ * → { list, plan } für Plan-Check und Sätze je Gruppe vorher/nachher.
+ */
+export function previewOf({ list = [], plan = [], exercises = [] }, rows = []) {
+	const byRoutine = new Map();
+	for (const x of rows.filter(selectable)) if (x.routineId) byRoutine.set(x.routineId, [...(byRoutine.get(x.routineId) || []), x]);
+	const next = list.map((r) => (byRoutine.has(r.id) ? applyChanges(r, byRoutine.get(r.id), exercises).routine : r));
+	const week = rows.filter((x) => !x.routineId && selectable(x));
+	return { list: next, plan: week.length ? applyPlanChanges(plan, week, next).plan : plan };
+}
+
+export function applyLabel(n) {
+	if (!n) return 'Nichts ausgewählt';
+	return `${n} ${n === 1 ? 'Änderung' : 'Änderungen'} übernehmen`;
+}
+
+const n_ = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const REASONS = {
+	draft: 'Im Editor liegt ein Entwurf – erst dort speichern oder verwerfen.',
+	changed: 'Inzwischen geändert – bitte neu prüfen.',
+	stale: 'Vorschläge passen nicht mehr zur Routine – bitte neu prüfen.',
+	rejected: 'Nicht möglich: Der Block lässt sich nicht entfernen, ohne ältere App-Stände durcheinanderzubringen.',
+	invalid: 'Nicht übernommen: Die Routine wäre danach unvollständig.'
+};
+/**
+ * Ergebniszeile je Routine bzw. Wochenplan (outcome aus applyPlanUpdate).
+ * → { ok, text, retry (nur bei Netz- oder Serverfehler), recheck (neu prüfen sinnvoll) }
+ */
+export function outcomeLine(o) {
+	if (o.ok) {
+		const extra = [
+			o.stale?.length ? `${n_(o.stale.length, 'Vorschlag', 'Vorschläge')} veraltet` : '',
+			o.rejected?.length ? `${n_(o.rejected.length, 'Vorschlag', 'Vorschläge')} nicht möglich` : ''
+		].filter(Boolean);
+		return { ok: true, text: `${o.name}: übernommen${extra.length ? ` · ${extra.join(' · ')}` : ''}`, retry: false, recheck: extra.length > 0 };
+	}
+	if (o.reason === 'error') {
+		return { ok: false, text: `${o.name}: ${o.net ? 'Kein Netz – nicht gespeichert.' : `Nicht gespeichert (${o.message || 'Fehler'}).`}`, retry: true, recheck: false };
+	}
+	return { ok: false, text: `${o.name}: ${REASONS[o.reason] || REASONS.changed}`, retry: false, recheck: o.reason !== 'draft' && o.reason !== 'invalid' };
+}
+
+/** Text des Rückgängig-Hinweises nach dem Übernehmen. */
+export function doneText({ applied = 0, failed = 0 } = {}) {
+	if (!applied) return failed ? 'Nichts übernommen' : 'Nichts zu übernehmen';
+	const a = n_(applied, 'Änderung', 'Änderungen');
+	return failed ? `${a} übernommen, ${failed} ${failed === 1 ? 'Teil' : 'Teile'} nicht` : `${a} übernommen`;
+}
+
+/**
+ * Routinen im Wochenplan, für die Dauer, Tausch und Weglassen noch Daten fehlen (seit der letzten inhaltlichen
+ * Änderung): [{ id, name, missing }] mit `missing` = noch nötige Einheiten.
+ */
+export const waiting = (result) =>
+	(result?.routines || []).filter((r) => r.planned && r.data.traced < r.data.needed).map((r) => ({ id: r.id, name: r.name, missing: r.data.needed - r.data.traced }));
+
+/** „Was die App ausgewertet hat“: je Routine Einheiten und Spur, dazu nicht ausgewertete Einheiten. */
+export function dataLines(result) {
+	const lines = (result?.routines || []).map((r) => `${r.name}: ${n_(r.data.entries, 'Einheit', 'Einheiten')}, davon ${r.data.traced} seit der letzten Änderung der Routine`);
+	const { unknown = 0, older = 0 } = result?.skipped || {};
+	if (unknown) lines.push(`${n_(unknown, 'Einheit', 'Einheiten')} ohne Plan-Spur (nachgetragen, ältere App oder vor diesem Stand) – zählen nur für die Woche`);
+	if (older) lines.push(`${n_(older, 'Einheit', 'Einheiten')} vor der letzten Änderung einer Routine`);
+	return lines;
+}
