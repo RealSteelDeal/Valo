@@ -137,3 +137,29 @@ test('Satztypen: alter Outbox-Eintrag und alte laufende Einheit ohne type/rpe/wa
 	]);
 	expect(db.sessions[1].volume_kg).toBe(Math.round(62.5 * 27));
 });
+
+test('Laufende Einheit eines älteren Stands mit laufender Pause ohne next/step/done: Panel ohne Zusatzzeilen, Weiter beendet nur die Pause', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines({ phase: 'b' }) });
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	// so hätte ein älterer App-Stand die Pause gespeichert: nur until/total
+	await page.evaluate(() => {
+		const s = JSON.parse(localStorage.getItem('tl-live'));
+		s.rest = { until: Date.now() + 60000, total: 75 };
+		localStorage.setItem('tl-live', JSON.stringify(s));
+	});
+	await page.reload();
+	const rest = page.locator('.rest.show');
+	await expect(rest).toBeVisible();
+	await expect(rest.locator('.rnext')).toHaveCount(0);
+	await expect(rest.locator('.rdone')).toHaveCount(0);
+	const heading = await page.getByRole('heading', { level: 2 }).first().textContent();
+	await rest.locator('.skip').click();
+	await expect(page.locator('.rest.show')).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(heading);
+	await expect(page.locator('.stepinfo')).toHaveText('0/21 Sätze');
+	expect(errors).toEqual([]);
+});
