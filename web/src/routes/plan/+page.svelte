@@ -15,7 +15,7 @@
 	import { readOutbox } from '$lib/outbox';
 	import { dayKey } from '$lib/phase';
 	import { move } from '$lib/reorder';
-	import { savePlan, removeRoutine } from '$lib/planActions';
+	import { changePlan as savePlanChange, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { planCheck, hideKeysOf, dayName } from '$lib/plancheck';
 	import { coach, hasCoach } from '$lib/coach';
@@ -82,23 +82,22 @@
 	const checkHide = (it) => hide(hideKeysOf(it));
 
 	// ---------- Wochenplan ----------
-	let saving = Promise.resolve();
-	// onsaved/onundo: was außer dem Plan mitgeht (Planvorschlag: coach.plan_applied)
+	// Sofort anzeigen, speichern über planActions (nacheinander); onsaved/onundo: was außer dem Plan mitgeht (Planvorschlag: coach.plan_applied)
 	function changePlan(next, text, undoable = true, { onsaved, onundo } = {}) {
 		const prev = notify.plan;
 		notify = { ...notify, plan: next };
-		saving = saving.then(async () => {
-			try {
-				const { saved } = await savePlan(next, { templates: catalog.templates, exercises: catalog.exercises });
+		savePlanChange(next, { prev, templates: catalog.templates, exercises: catalog.exercises }).then(
+			({ saved }) => {
 				notify = { ...notify, plan: saved.plan };
 				gLog = goalLog.get();
 				onsaved?.();
 				toast.show(text, undoable ? () => { onundo?.(); changePlan(prev, 'Wochenplan zurückgesetzt', false); } : null);
-			} catch {
+			},
+			() => {
 				notify = { ...notify, plan: prev };
 				toast.show('Kein Netz – Wochenplan nicht gespeichert');
 			}
-		});
+		);
 	}
 
 	// ---------- Routinen ----------

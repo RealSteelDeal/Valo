@@ -6,7 +6,8 @@ import { pb } from '../../src/lib/pb.js';
 import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, withoutRoutine, planSummary, abPlan } from '../../src/lib/schedule.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { linkPlan, adoptStandardPlan } from '../../src/lib/onboard.js';
-import { savePlan, removeRoutine } from '../../src/lib/planActions.js';
+import { savePlan, removeRoutine, changePlan, saveRoutineChanges } from '../../src/lib/planActions.js';
+import { writeDraft } from '../../src/lib/routine.js';
 import { goalLog } from '../../src/lib/goal.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -172,4 +173,58 @@ test('abPlan: Mo → A, Fr → B mit bisheriger Uhrzeit (sonst 16:00), zählt; M
 	const done = abPlan(res.plan, all, ga, gb);
 	assert.deepEqual(done.changes, []);
 	assert.equal(done.plan, res.plan);
+});
+
+test('changePlan: speichert nacheinander, liefert Rückgängig; Fehler lassen den Plan stehen', async () => {
+	const tpls = list.map((t) => ({ ...t }));
+	const a = [planEntry(1, '16:00', kraftA, false)];
+	const b = [planEntry(1, '16:00', kraftA, false), planEntry(5, '16:00', kraftB, false)];
+	await savePlan(a, { templates: tpls, exercises: [] });
+	const first = changePlan(b, { templates: tpls, exercises: [] });
+	const second = changePlan(a, { prev: b, templates: tpls, exercises: [] });
+	const [r1, r2] = await Promise.all([first, second]);
+	assert.equal(r1.saved.plan.length, 2);
+	assert.deepEqual(user.notify.plan.map((e) => e.day), [1]); // die spätere Änderung gewinnt
+	await r2.undo();
+	assert.deepEqual(user.notify.plan.map((e) => e.day), [1, 5]);
+	const update = pb.collection;
+	pb.collection = () => ({ update: async () => { throw new Error('offline'); } });
+	await assert.rejects(changePlan(a, { templates: tpls, exercises: [] }));
+	pb.collection = update;
+	// die Kette läuft nach einem Fehler weiter
+	assert.equal((await changePlan(a, { templates: tpls, exercises: [] })).saved.plan.length, 1);
+});
+
+test('saveRoutineChanges: nur ohne Konflikt, speichert mit format 2 und Item-IDs, Rückgängig schreibt die alten Blöcke', async () => {
+	const routine = { id: 'rr', name: 'Kraft', kind: 'kraft', user: 'u1', format: 2, updated: '2026-12-01 10:00:00.000Z', blocks: [{ id: 'kraft', type: 'sets', name: 'Übungen', optional: false, minutes: 10, items: [{ id: 'a', exercise: 'br', sets: 1, reps: '10–12', rest: 60 }, { id: 'b', exercise: 'ru', sets: 3, reps: '10–12', rest: 60 }] }] };
+	let server = structuredClone(routine);
+	const tpls = [structuredClone(routine)];
+	pb.collection = (name) => ({
+		getOne: async () => structuredClone(name === 'templates' ? server : user),
+		update: async (id, d) => {
+			calls.push({ op: 'update', name, id, d });
+			if (name === 'users') { Object.assign(user, structuredClone(d)); pb.authStore.save('token', structuredClone(user)); return structuredClone(user); }
+			server = { ...server, ...structuredClone(d), updated: '2026-12-04 10:00:00.000Z' };
+			return structuredClone(server);
+		}
+	});
+	const change = { key: 'S17:rr:a', routineId: 'rr', edits: [{ type: 'sets', blockId: 'kraft', itemId: 'a', from: 1, to: 2 }] };
+	const res = await saveRoutineChanges(routine, [change], { templates: tpls, exercises: seed.exercises });
+	assert.equal(res.ok, true);
+	const upd = calls.find((c) => c.name === 'templates');
+	assert.equal(upd.d.format, 2);
+	assert.deepEqual(upd.d.blocks[0].items.map((it) => [it.id, it.sets]), [['a', 2], ['b', 3]]);
+	assert.equal(tpls[0].blocks[0].items[0].sets, 2);
+	await res.undo();
+	assert.deepEqual(server.blocks, routine.blocks);
+	assert.equal(calls.filter((c) => c.name === 'templates').at(-1).d.format, 2);
+	// Konflikte: am Server geändert, Entwurf offen, Vorschlag veraltet
+	assert.deepEqual(await saveRoutineChanges(routine, [change], { templates: tpls, exercises: seed.exercises }), { ok: false, reason: 'changed' });
+	const fresh = { ...routine, updated: server.updated };
+	writeDraft('rr', server.updated, {});
+	assert.deepEqual(await saveRoutineChanges(fresh, [change], { templates: tpls, exercises: seed.exercises }), { ok: false, reason: 'draft' });
+	localStorage.clear();
+	server.blocks[0].items[0].sets = 4;
+	const stale = await saveRoutineChanges(fresh, [change], { templates: tpls, exercises: seed.exercises });
+	assert.deepEqual(stale, { ok: false, reason: 'stale', stale: ['S17:rr:a'] });
 });

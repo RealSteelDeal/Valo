@@ -93,7 +93,8 @@ export function routineStats(r) {
 // ---------- Block-IDs ----------
 
 const LEGACY_IDS = ['warm', 'cardio', 'prep', 'kraft'];
-function legacyId(b) {
+/** Alt-ID der Rolle eines Blocks (warm, cardio, prep, kraft) oder null; nur der erste Block der Rolle trägt sie. */
+export function legacyId(b) {
 	if (b.type === 'cardio') return b.cardio?.role === 'warm' ? 'warm' : b.cardio?.role === 'main' && b.cardio?.zone2 ? 'cardio' : null;
 	return b.type === 'check' ? 'prep' : b.type === 'sets' ? 'kraft' : null;
 }
