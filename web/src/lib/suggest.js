@@ -262,6 +262,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 	const chosen = new Set((prep?.block.items || []).map((it) => it.exercise));
 	const items = [];
 	const restOf = {};
+	const slots = {}; // Item-id → Platz (für „Plan aktualisieren“: welcher Platz füllt eine Lücke im Plan-Check)
 	const isB = tplKey.endsWith('_b');
 	for (const s of tpl.slots) {
 		if (s.rest) restOf[s.group] = s.rest;
@@ -281,6 +282,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 		const id = newId('i', 6);
 		const solo = !fitting.length && partners.length > 0;
 		items.push({ id, exercise: ex.key, group: s.group, sets: s.sets, reps: target.reps, rest: 0, perSide: target.perSide, solo });
+		slots[id] = s.slot;
 		add(id, REQUIRED.includes(s.slot) ? reason(`${SLOT_LABEL[s.slot]} – je eine Bein-, Zug- und Druckübung als Minimum`, [11]) : reason(SLOT_LABEL[s.slot], ['G']));
 		if (ctx.likes.has(ex.key)) add(id, reason('Lieblingsübung', ['eigen']));
 		const n = ctx.history[ex.key] || 0;
@@ -324,7 +326,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 	}
 	if (setsItems.length) blocks.push(setsBlock);
 	blocks.push(cardioBlock('z', 'main', ZONE2_SEC));
-	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, tplKey };
+	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, tplKey, slots };
 }
 
 // ---------- Woche ----------
@@ -352,7 +354,7 @@ const uniqueName = (name, taken) => {
  * entries (buildEntries, für „schon Verlauf“), current: { plan, list } (Vorbereitung, Tage, Uhrzeiten),
  * phaseKey (phaseAt(cachedPhaseLog(), now), für Routinen im Format 1), legacy (Bestandskonto, Vorgabe das
  * angemeldete Konto; nur dann gilt ohne Entscheidung der Meiden-Rückfall, siehe coach.js).
- * → { split, splitLabel, frame, routines: [{ name, kind, blocks (Format 2, ohne Block-IDs), reasons: { itemId: [Reason] } }],
+ * → { split, splitLabel, frame, routines: [{ name, kind, blocks (Format 2, ohne Block-IDs), reasons: { itemId: [Reason] }, slots: { itemId: Platz } }],
  *     plan: [{ day, time, kind, routineIndex | routineId, optional }], volume, check (planCheck),
  *     warnings: [{ id, text, sources }], notes: [{ id, text, sources }], intro: [{ text, sources }],
  *     minutes: [je Routine geschätzt], sets: [je Routine], replaced: [{ day, routine }] }
@@ -433,6 +435,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 				const b = r.blocks.find((x) => x.type === 'sets');
 				if (!b) continue;
 				b.items.push({ id, exercise: ex.key, sets: 2, reps: t.reps, rest: 60 });
+				r.slots = { ...r.slots, [id]: slotKey };
 				(r.reasons[id] ||= []).push(reason(`Zusatz für den Schwerpunkt ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1]), reason('2–3 Sätze pro Übung', [1]));
 				if (t.perSide) r.reasons[id].push(reason('je Seite', ['G']));
 			}
@@ -507,7 +510,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	const all = [...kraft, ...extraRoutines].map((r) => {
 		const name = uniqueName(r.name, taken);
 		taken.add(name);
-		return { name, kind: r.kind, blocks: r.blocks.map(({ id, ...b }) => ({ ...b, minutes: estimateMinutes(b) })), reasons: r.reasons };
+		return { name, kind: r.kind, blocks: r.blocks.map(({ id, ...b }) => ({ ...b, minutes: estimateMinutes(b) })), reasons: r.reasons, slots: r.slots || {} };
 	});
 	const sortedK = WEEK_ORDER.filter((d) => kDays.includes(d));
 	const entriesOut = [

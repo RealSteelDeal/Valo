@@ -4,7 +4,8 @@
 	import { onMount } from 'svelte';
 	import { goto, beforeNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { cachedCatalog, loadCatalog } from '$lib/data';
+	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
+	import { planEntry } from '$lib/planentry';
 	import {
 		coach, EXPERIENCE, ACTIVITY, WORK, MINUTES, EQUIPMENT, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, SPLIT,
 		SIDES, RESTRICTION_KINDS, MAX_RESTRICTIONS, LEGACY_SHOULDER, areaLabel, stressShort, defaultKraftDays, toCoachForm,
@@ -39,6 +40,8 @@
 	import Stethoscope from '@lucide/svelte/icons/stethoscope';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Database from '@lucide/svelte/icons/database';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	let coachV = $state(coach.get());
 	let form = $state(toCoachForm(coach.get()));
@@ -50,22 +53,34 @@
 	let okText = $state('');
 	let pendingUp = $state(false);
 	let leaving = false;
+	let online = $state(true);
 	const toast = toaster();
 
 	// Icon je Karte (Musterbuch „Trainingsprofil“), in --icon wie die Abschnitte der Einstellungen
-	const CARD_ICONS = { exp: Award, day: Armchair, time: CalendarDays, goal: Target, focus: Crosshair, eq: Dumbbell, res: Shield, med: Stethoscope, pref: Heart, data: Database };
+	const CARD_ICONS = { exp: Award, day: Armchair, time: CalendarDays, goal: Target, focus: Crosshair, eq: Dumbbell, res: Shield, med: Stethoscope, pref: Heart, plan: RefreshCw, data: Database };
 
 	const dirty = $derived(JSON.stringify(form) !== saved);
 	const err = $derived(validateCoachForm(form));
 	const restrictions = $derived(restrictionsDecided(coachV) ? coachV.restrictions : []);
 	const uid = () => pb.authStore.record?.id || '';
+	// „Plan neu vorschlagen“ bzw. „Plan aktualisieren“ (U5): dieselbe Verzweigung wie auf /plan
+	const entry = $derived(planEntry(routines(catalog.templates)));
 	const kraftView = $derived(form.kraft === '' ? String(defaultKraftDays({ experience: form.experience })) : String(form.kraft));
 
 	onMount(() => {
 		const off = coach.on((v) => (coachV = v));
 		coach.sync();
-		if (navigator.onLine) loadCatalog().then((c) => (catalog = c)).catch(() => {});
-		return off;
+		online = navigator.onLine;
+		if (online) loadCatalog().then((c) => (catalog = c)).catch(() => {});
+		const on = () => (online = true);
+		const offl = () => (online = false);
+		addEventListener('online', on);
+		addEventListener('offline', offl);
+		return () => {
+			off();
+			removeEventListener('online', on);
+			removeEventListener('offline', offl);
+		};
 	});
 
 	beforeNavigate(({ cancel, type }) => {
@@ -291,6 +306,22 @@
 		{@render why('Freude am Training fördert das Dranbleiben [3][17]; bei gleichem Umfang ist die Aufteilung Geschmackssache [8].')}
 	</section>
 
+	<section class="card" aria-labelledby="c-plan">
+		<SectionTitle icon={CARD_ICONS.plan} title="Plan" id="c-plan" class="ct" />
+		<p class="mute small">
+			{#if entry.mode === 'update'}
+				Gleicht deine Routinen mit deinen Trainings und diesem Profil ab. Vorher speichern, damit neue Angaben zählen.
+			{:else}
+				Schlägt Routinen und Wochenplan aus diesem Profil vor. Vorher speichern, damit neue Angaben zählen.
+			{/if}
+		</p>
+		{#if entry.mode === 'suggest' && !online}
+			<p class="offtxt" role="status">{entry.label}<small><CloudOff aria-hidden="true" />Nur mit Netz</small></p>
+		{:else}
+			<a class="planlink" href={entry.href} data-entry={entry.mode}><span>{entry.label}</span><ChevronRight aria-hidden="true" /></a>
+		{/if}
+	</section>
+
 	<section class="card" aria-labelledby="c-data">
 		<SectionTitle icon={CARD_ICONS.data} title="Daten" id="c-data" class="ct" />
 		<p class="mute small">Gelöscht wird am Konto und auf diesem Gerät. Die Vorschlagskarte kommt danach nicht wieder.</p>
@@ -355,6 +386,13 @@
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.two button { padding: 0 8px; }
 	.txtacts { display: grid; gap: 2px; justify-items: start; }
+	.planlink { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px 0 14px; border: 1px solid var(--control-border); border-radius: 12px; color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none; }
+	.planlink span { flex: 1; }
+	.planlink :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }
+	.planlink:active { background: var(--soft); }
+	.offtxt { margin: 0; display: grid; gap: 2px; font-size: 16px; font-weight: 600; color: var(--mute); }
+	.offtxt small { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
+	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
 	.textbtn { border: 0; background: transparent; padding: 0 4px; font-size: 16px; }
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;

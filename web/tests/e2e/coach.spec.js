@@ -230,11 +230,11 @@ test('Jede Karte des Trainingsprofils trägt ein Icon in der Überschrift', asyn
 	await login(page);
 	await openProfile(page);
 	const titles = page.locator('section.card h2');
-	await expect(titles).toHaveCount(10);
+	await expect(titles).toHaveCount(11);
 	for (const h of await titles.all()) {
 		await expect(h.locator('svg[aria-hidden="true"]')).toHaveCount(1);
 		const box = await h.locator('svg').boundingBox();
 		expect(box.width).toBe(20);
 	}
-	await expect(titles).toHaveText(['Erfahrung', 'Alltag', 'Tage und Zeit', 'Ziele', 'Schwerpunkt', 'Geräte', 'Einschränkungen', 'Gesundheit', 'Vorlieben', 'Daten']);
+	await expect(titles).toHaveText(['Erfahrung', 'Alltag', 'Tage und Zeit', 'Ziele', 'Schwerpunkt', 'Geräte', 'Einschränkungen', 'Gesundheit', 'Vorlieben', 'Plan', 'Daten']);
 });

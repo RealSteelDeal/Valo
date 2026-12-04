@@ -1,7 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
 
-// „Plan aktualisieren“ (U4): /plan/aktualisieren nur per URL (Einstiege folgen in U5)
+// „Plan aktualisieren“ (U4): Seite /plan/aktualisieren; Einstiege (U5) in einstiege.spec.js
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
@@ -19,9 +19,11 @@ function wednesday(k) {
 
 // Konto mit Routinen (Phase b), zweiter Kraft-Routine außerhalb des Wochenplans, Latzug im Profil als fehlend (S2,
 // vorab angehakt) und Bonus-Ausdauer an den letzten 4 Mittwochen (S24, nicht angehakt); Krafttage fehlen (S4, S14).
-function preset({ missing = ['lz'], sessions = true, birthYear = null } = {}) {
+// `plank`: Unterarmstütz in der Routine, damit der Plan-Check ruhig ist (sonst schlägt S25 ihn für den Rumpf vor).
+function preset({ missing = ['lz'], sessions = true, birthYear = null, plank = false } = {}) {
 	const p = presetRoutines({ phase: 'b' });
 	const gk = p.templates.find((t) => t.id === 'own_gk');
+	if (plank) gk.blocks.find((b) => b.id === 'kraft').items.push({ id: 'kraft-plk-7', exercise: 'plk', group: 'E', sets: 2, reps: '30', rest: 60 });
 	p.templates.push({ ...structuredClone(gk), id: 'own_b', key: 'rbbbbbbbb.u.u1', name: 'Kraft B', sort: 3 });
 	p.user.coach = { v: 1, missing };
 	if (birthYear) p.user.profile = { sex: 'm', birth_year: birthYear, weight_kg: 80 };
@@ -205,7 +207,7 @@ test('Offline: ansehen ja, Übernehmen gesperrt mit Hinweis', async ({ page }) =
 });
 
 test('Leerzustand: zu wenig Daten, Link zum ganz neuen Plan öffnet den Vorschlag', async ({ page }) => {
-	await mockApi(page, { preset: preset({ missing: [], sessions: false }) });
+	await mockApi(page, { preset: preset({ missing: [], sessions: false, plank: true }) });
 	await login(page);
 	await page.goto('/plan/aktualisieren');
 	await expect(page.getByText('Noch zu wenig Trainings seit der letzten Änderung.')).toBeVisible();
@@ -237,7 +239,7 @@ test('„Nur halten?“ fehlt ab 65', async ({ page }) => {
 });
 
 test('Leerzustand offline: kein toter Link; /plan?vorschlagen offline mit Hinweis', async ({ page }) => {
-	await mockApi(page, { preset: preset({ missing: [], sessions: false }) });
+	await mockApi(page, { preset: preset({ missing: [], sessions: false, plank: true }) });
 	await login(page);
 	await page.goto('/plan/aktualisieren');
 	await expect(page.getByText('Noch zu wenig Trainings seit der letzten Änderung.')).toBeVisible();

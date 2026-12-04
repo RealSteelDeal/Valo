@@ -1,0 +1,151 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+
+// login() aus mock-api wartet auf die Kraft-Routine; hier gibt es Konten ohne
+async function login(page) {
+	await page.goto('/');
+	await page.fill('input[type=email]', 'test@example.at');
+	await page.fill('input[type=password]', 'x');
+	await page.click('button:has-text("Anmelden")');
+	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+}
+
+// Einstiege „Plan aktualisieren“ (U5): Karte auf /plan, Tipp-Link auf der Startseite, Trainingsprofil; Verzweigung
+// ohne eigene Kraft-Routine in den Planvorschlag.
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const DAY = 86400000;
+const LZ = 'Latzug, enger neutraler Griff → Latzug am Kabelturm, V-Griff';
+
+/** Wochentag `wd` (0 = Montag) 10:00 Ortszeit, k Wochen vor der laufenden. */
+function weekday(k, wd = 0) {
+	const d = new Date();
+	d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * k + wd);
+	d.setHours(10, 0, 0, 0);
+	return d.toISOString();
+}
+
+// Konto mit Routinen (Phase b), zweiter Kraft-Routine und Latzug als fehlend (S2) wie in planupdate.spec
+function preset({ missing = ['lz'], sessions = [] } = {}) {
+	const p = presetRoutines({ phase: 'b' });
+	const gk = p.templates.find((t) => t.id === 'own_gk');
+	p.templates.push({ ...structuredClone(gk), id: 'own_b', key: 'rbbbbbbbb.u.u1', name: 'Kraft B', sort: 3 });
+	p.user.coach = { v: 1, missing };
+	return sessions.length ? { ...p, ...presetSessions(sessions) } : p;
+}
+// Ohne eigene Kraft-Routine (nur die Ausdauer-Routine): Einstieg führt in den Planvorschlag
+function noKraft() {
+	const p = presetRoutines({ phase: 'b' });
+	p.templates = p.templates.filter((t) => !(t.user && t.kind === 'kraft'));
+	p.user.notify.plan = p.user.notify.plan.filter((e) => e.kind !== 'kraft');
+	return p;
+}
+
+test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Routinennamen, offline ansehbar', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await login(page);
+	await page.goto('/plan');
+	const card = page.locator('a.updcard');
+	await expect(card).toBeVisible();
+	await expect(card.locator('b')).toHaveText('Plan aktualisieren');
+	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge aus deinen Trainings$/);
+	// Sicherheit zuerst; außerhalb der Routinenkarte trägt die Zeile den Routinennamen
+	await expect(card.locator('.uptop')).toHaveText(`Ganzkörper · Krafttag: ${LZ}`);
+	// Karte direkt über „Plan vorschlagen“, beide Wege bleiben
+	const order = await page.evaluate(() => !!(document.querySelector('a.updcard').compareDocumentPosition(document.querySelector('button.suggest')) & Node.DOCUMENT_POSITION_FOLLOWING));
+	expect(order).toBe(true);
+
+	// Einmal online hin und zurück (in der App hält der Service Worker die Seite vor, die Vite-Vorschau nicht)
+	await card.click();
+	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
+	await expect(page.getByRole('checkbox', { name: `Übernehmen: ${LZ}` }).first()).toBeVisible();
+	await page.goBack();
+	await expect(card).toBeVisible();
+	await expect(card).not.toContainText('Übernehmen nur mit Netz');
+
+	await page.context().setOffline(true);
+	await expect(card).toContainText('· Übernehmen nur mit Netz');
+	await expect(page.locator('button.suggest')).toBeDisabled();
+	await card.click();
+	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
+	await expect(page.getByRole('checkbox', { name: `Übernehmen: ${LZ}` }).first()).toBeVisible();
+	await expect(page.getByText('Übernehmen nur mit Netz')).toBeVisible();
+	await page.context().setOffline(false);
+});
+
+test('/plan: ohne eigene Kraft-Routine keine Karte, nur „Plan vorschlagen“', async ({ page }) => {
+	await mockApi(page, { preset: noKraft() });
+	await login(page);
+	await page.goto('/plan');
+	await expect(page.locator('button.suggest')).toBeVisible();
+	await expect(page.locator('a.updcard')).toHaveCount(0);
+});
+
+test('Tipp „Plan prüfen“ auf der Startseite führt zu „Plan aktualisieren“', async ({ page }) => {
+	const p = preset({ missing: [] });
+	p.user.coach.plan_applied = new Date(Date.now() - 60 * DAY).toISOString().slice(0, 10);
+	await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/');
+	const tip = page.locator('article.tipcard');
+	await expect(tip).toContainText('Dein Plan läuft seit 8 Wochen.');
+	await tip.getByRole('link', { name: 'Plan aktualisieren' }).click();
+	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
+	await expect(page.getByRole('heading', { name: 'Plan aktualisieren' })).toBeVisible();
+	await expect(page.getByText('Weniger geschafft als geplant')).toHaveCount(0);
+});
+
+test('Tipp „Weniger geschafft als geplant“ öffnet die Seite mit der Woche zuerst', async ({ page }) => {
+	// 4 abgeschlossene Wochen mit je einer kurzen Einheit (2 Sätze): weit unter 70 % der geplanten Sätze; ab 4 Wochen
+	// sieht die App auch das Muster je Muskelgruppe (S14) und zeigt die Karte „Woche“ zuerst
+	const sessions = [1, 2, 3, 4].map((k) => ({ started: weekday(k), template: 'own_gk', title: 'Ganzkörper · Krafttag', duration_min: 30, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 12 }] }));
+	await mockApi(page, { preset: preset({ missing: [], sessions }) });
+	await login(page);
+	await page.goto('/');
+	const tip = page.locator('article.tipcard');
+	await expect(tip).toContainText('Weniger geschafft als geplant');
+	await tip.getByRole('link', { name: 'Plan aktualisieren' }).click();
+	await expect(page).toHaveURL(/\/plan\/aktualisieren\?von=soll$/);
+	const intro = page.getByRole('region', { name: 'Weniger geschafft als geplant' });
+	await expect(intro).toContainText('Wo und warum, steht in der Karte „Woche“.');
+	const cards = await page.locator('main section.rc').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+	expect(cards[0]).toBe('Woche');
+	expect(cards).toContain('Ganzkörper · Krafttag');
+	const week = page.getByRole('region', { name: 'Woche', exact: true });
+	await expect(week.locator('li.cl-row').first()).toHaveAttribute('data-signal', 'S14');
+
+	// Direkt geöffnet (ohne Tipp): Woche wie bisher nach den Routinen, ohne Einleitung
+	await page.goto('/plan/aktualisieren');
+	await expect(page.getByRole('heading', { name: 'Plan aktualisieren' })).toBeVisible();
+	await expect(intro).toHaveCount(0);
+	const after = await page.locator('main section.rc').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+	expect(after.at(-1)).toBe('Woche');
+});
+
+test('Trainingsprofil: Karte „Plan“ verzweigt nach Routinen; ohne Kraft-Routine Planvorschlag, offline nur Hinweis', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await login(page);
+	await page.goto('/einstellungen/training');
+	const card = page.getByRole('region', { name: 'Plan', exact: true });
+	await expect(card).toContainText('Gleicht deine Routinen mit deinen Trainings und diesem Profil ab.');
+	await card.getByRole('link', { name: 'Plan aktualisieren' }).click();
+	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
+	await expect(page.getByRole('heading', { name: 'Plan aktualisieren' })).toBeVisible();
+});
+
+test('Trainingsprofil ohne Kraft-Routine: „Plan neu vorschlagen“ öffnet den Vorschlag, offline nur Hinweis', async ({ page }) => {
+	await mockApi(page, { preset: noKraft() });
+	await login(page);
+	await page.goto('/einstellungen/training');
+	const card = page.getByRole('region', { name: 'Plan', exact: true });
+	await expect(card).toContainText('Schlägt Routinen und Wochenplan aus diesem Profil vor.');
+	await page.context().setOffline(true);
+	await expect(card.getByRole('link')).toHaveCount(0);
+	await expect(card).toContainText('Nur mit Netz');
+	await page.context().setOffline(false);
+	await card.getByRole('link', { name: 'Plan neu vorschlagen' }).click();
+	await expect(page.getByRole('dialog', { name: 'Plan vorschlagen', exact: true })).toBeVisible();
+	await expect(page).toHaveURL(/\/plan$/);
+});

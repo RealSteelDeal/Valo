@@ -41,7 +41,7 @@ const UP = new Set(['sets', 'minutes']);
 export function opOf(row) {
 	if (!selectable(row)) return 'hint';
 	if (row.edits.some((e) => e.type === 'remove' || e.type === 'removeBlock')) return 'remove';
-	const more = (e) => (UP.has(e.type) && Number(e.to) > Number(e.from)) || (e.type === 'dayOptional' && !e.to);
+	const more = (e) => e.type === 'add' || (UP.has(e.type) && Number(e.to) > Number(e.from)) || (e.type === 'dayOptional' && !e.to);
 	return row.edits.every(more) ? 'add' : 'change';
 }
 
@@ -126,3 +126,22 @@ export function dataLines(result) {
 	if (older) lines.push(`${n_(older, 'Einheit', 'Einheiten')} vor der letzten Änderung einer Routine`);
 	return lines;
 }
+
+/**
+ * Titel einer Zeile außerhalb ihrer Routinenkarte (z. B. Vorschau auf /plan, später Onboarding): mit Routinennamen
+ * davor, solange der Titel ihn nicht schon nennt. `names` = { routineId: name }; Wochen-Zeilen bleiben, wie sie sind.
+ */
+export function rowTitle(row, names = {}) {
+	const name = row?.routineId ? names[row.routineId] : '';
+	if (!name || String(row.title).toLowerCase().includes(name.toLowerCase())) return row?.title || '';
+	return `${name}: ${row.title}`;
+}
+
+/** Erste Zeile für die Vorschau außerhalb der Seite: Reihenfolge wie dort (Sicherheit zuerst, Übernehmbares vor Hinweisen). */
+export function topRow(result) {
+	const rows = allRows(result);
+	return rows.length ? splitRows(rows, 1).shown[0] : null;
+}
+
+/** Zeilen eines Signals nach vorn (Einstieg über einen Tipp, z. B. S14 vom Tipp „Weniger geschafft als geplant“). */
+export const focusFirst = (rows = [], signal) => [...rows.filter((x) => x.signal === signal), ...rows.filter((x) => x.signal !== signal)];
