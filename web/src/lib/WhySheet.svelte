@@ -1,7 +1,7 @@
 <!--
 	„Warum?“ zu einem Hinweis oder Tipp: was die App sieht (data.lines, data.note) und die Grundlage (Quellen mit
 	Evidenzart und Link, Setzungen der App ausdrücklich ohne Beleg; Prüfstand wie „nur Zusammenfassung geprüft“ aus sources.js). Bei Tipps (onok/onnever) „Verstanden“ und
-	„Nicht mehr zeigen“. Kein Autofokus.
+	„Nicht mehr zeigen“, bei „Plan aktualisieren“ mit eigenen Beschriftungen („Nicht jetzt“ / „Nicht mehr vorschlagen“). Kein Autofokus.
 -->
 <script>
 	import BottomSheet from './BottomSheet.svelte';
@@ -10,7 +10,7 @@
 	import { Button } from './components/ui/button';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 
-	let { item = null, onclose, onok = null, onnever = null } = $props();
+	let { item = null, onclose, onok = null, onnever = null, okLabel = 'Verstanden', neverLabel = 'Nicht mehr zeigen' } = $props();
 	const keep = holder();
 	const view = $derived(keep(item));
 	const BASIS = {
@@ -53,8 +53,8 @@
 			</section>
 			{#if onok || onnever}
 				<div class="acts">
-					{#if onok}<Button variant="outline" class="h-11" onclick={() => onok(view)}>Verstanden</Button>{/if}
-					{#if onnever}<Button variant="ghost" class="h-11" onclick={() => onnever(view)}>Nicht mehr zeigen</Button>{/if}
+					{#if onok}<Button variant="outline" class="h-11" onclick={() => onok(view)}>{okLabel}</Button>{/if}
+					{#if onnever}<Button variant="ghost" class="h-11" onclick={() => onnever(view)}>{neverLabel}</Button>{/if}
 				</div>
 			{/if}
 		</div>

@@ -192,6 +192,8 @@ test('S4: Soll 2 verfehlt in 3 von 4 Wochen → Routine kürzen (mind. 2 Sätze)
 	const res = run(entries);
 	const [s4] = rows(res, 'S4');
 	assert.equal(s4.key, `S4:${kraftR.id}`);
+	assert.equal(s4.title, 'Je Übung 1 Satz weniger'); // steht in der Karte der Routine, Name nicht doppelt
+	assert.equal(s4.data.lines[0], `Routine: ${kraftR.name}`); // im Warum-Sheet bleibt die Routine erkennbar
 	assert.equal(s4.checked, false);
 	assert.equal(s4.edits.length, 7);
 	assert.ok(s4.edits.every((e) => e.type === 'sets' && e.from === 3 && e.to === MIN_SETS));
@@ -207,7 +209,10 @@ test('S4: Soll 3 → ein Krafttag als Bonus (Soll bleibt ≥ 2), Zone-2-Soll sin
 	const res = run(entries, { plan, goalLog });
 	const [s4] = rows(res, 'S4');
 	assert.equal(s4.routineId, null);
+	assert.equal(s4.title, `${kraftR.name} am Donnerstag als Bonus`);
 	assert.deepEqual(s4.goal, { before: { kraft: 3, zone2: 60 }, after: { kraft: 2, zone2: 40 } });
+	assert.equal(res.holdOffer, true);
+	assert.equal(run(entries, { plan, goalLog, profile: { birth_year: 1950 } }).holdOffer, false, 'ab 65 kein Halteplan, auch kein Knopf');
 	assert.deepEqual(s4.edits, [{ type: 'dayOptional', day: 3 + 1, routine: kraftR.id, from: false, to: true }]);
 	assert.ok(s4.data.lines.some((l) => l === 'Soll Zone 2 60 → 40 min (Bonus-Tage zählen nicht zum Soll)'));
 	const next = applyPlanChanges(plan, [s4], own).plan;
@@ -236,6 +241,14 @@ test('S4: nachgetragene Einheiten (ohne Spur) zählen für das Soll mit', () => 
 test('S4: Halteplan nur auf Wunsch und nie ab 65', () => {
 	const entries = [1, 2, 3, 4].map((k) => ent(wk(k, 0), kraftR));
 	assert.ok(!rows(run(entries), 'S4').some((x) => x.hold));
+	// Angebot schon bei Soll 2 (S4 nur als Routinen-Zeile „Kürzen“), nicht ohne S4, nicht ab 65, nicht nach dem Wunsch
+	const offer = run(entries);
+	assert.equal(offer.week.some((x) => x.signal === 'S4'), false);
+	assert.equal(offer.holdOffer, true);
+	assert.equal(run([...weekly(1, 4)]).holdOffer, false);
+	assert.equal(run(entries, { profile: { birth_year: 1960 } }).holdOffer, false);
+	assert.equal(run(entries, { hold: true }).holdOffer, false);
+	assert.equal(run(entries, { tips: { v: 1, seen: { 'upd:S4:w:halten': { state: 'never' } } } }).holdOffer, false);
 	const hold = rows(run(entries, { hold: true, profile: { birth_year: 1980 } }), 'S4').find((x) => x.hold);
 	assert.equal(hold.key, 'S4:w:halten');
 	assert.deepEqual(hold.goal.after, { kraft: 1, zone2: 20 });
@@ -630,8 +643,12 @@ test('S22: Kopfzeile seit 6 Wochen mit Bestwerten (ohne „erstes Mal“) und er
 	const { head } = run(entries);
 	assert.equal(head.text, 'Seit 21. 10.: 35 Bestwerte · Soll in 4 von 5 Wochen');
 	assert.deepEqual(head.sources, [84]);
-	const one = run([ent(wk(0, 0), kraftR)]).head;
-	assert.equal(one.text, 'Seit 21. 10.: 0 Bestwerte');
+	// Nur Erreichtes, keine Nullen; ohne jeden Erfolg keine Kopfzeile
+	assert.equal(run([ent(wk(0, 0), kraftR)]).head, null);
+	const noRecords = run([1, 2].flatMap((k) => [ent(wk(k, 0), kraftR, { sets: fullSets(50, 12) }), ent(wk(k, 4), kraftR, { sets: fullSets(50, 12) })])).head;
+	assert.equal(noRecords.text, 'Seit 21. 10.: Soll in 2 von 2 Wochen');
+	const noMet = run([ent(wk(2, 0), kraftR, { sets: fullSets(50, 12) }), ent(wk(1, 0), kraftR, { sets: fullSets(55, 12) })]).head;
+	assert.match(noMet.text, /^Seit 21\. 10\.: \d+ Bestwerte?$/);
 });
 
 test('S23: über 26 Wochen dabei und Soll meist erfüllt → Hinweis „3. Krafttag möglich“, nur ohne Angabe im Profil', () => {
@@ -648,6 +665,8 @@ test('S24: Bonus-Ausdauer in 3 von 4 Wochen gemacht → zählt zum Soll (Ortszei
 	const entries = [...weekly(1, 4), mid(1), mid(2, 0), mid(3)];
 	const [s24] = rows(run(entries), 'S24');
 	assert.equal(s24.key, 'S24:w:soll:3');
+	assert.equal(s24.title, ausdauerR.name.includes('Mittwoch') ? `${ausdauerR.name} zählt zum Soll` : `${ausdauerR.name} am Mittwoch zählt zum Soll`);
+	assert.ok(!/^Mittwoch: /.test(s24.title));
 	assert.deepEqual(s24.edits, [{ type: 'dayOptional', day: 3, routine: ausdauerR.id, from: true, to: false }]);
 	assert.deepEqual(s24.goal, { before: { kraft: 2, zone2: 40 }, after: { kraft: 2, zone2: 85 } });
 	const next = applyPlanChanges(STANDARD, [s24], own).plan;

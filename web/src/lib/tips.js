@@ -177,6 +177,19 @@ export const dismissChange = (keys, state, now = new Date(), { valid } = {}) =>
 		pruneUpd(seen, { now, valid });
 	});
 
+/** Stand der `upd:`-Einträge zu `keys` (null = keiner), für Rückgängig über restoreChanges. */
+export const changeEntries = (keys, state = tipsState.get()) =>
+	Object.fromEntries([].concat(keys).map((k) => [k, state?.seen?.[UPD + k] ? { ...state.seen[UPD + k] } : null]));
+
+/** Rückgängig zu dismissChange bzw. den Ruhe-Marken nach dem Übernehmen: alten Stand je Schlüssel wiederherstellen. */
+export const restoreChanges = (entries) =>
+	update((seen) => {
+		for (const [k, e] of Object.entries(entries || {})) {
+			if (e) seen[UPD + k] = e;
+			else delete seen[UPD + k];
+		}
+	});
+
 /** Vorschlag ruht (abgelehnt oder „Nicht jetzt“ noch nicht abgelaufen). */
 export function changeResting(key, state, now = new Date()) {
 	const e = state?.seen?.[UPD + key];

@@ -1,0 +1,145 @@
+import '../helpers/tz.js';
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+	selectable, isChecked, allRows, selectedRows, splitRows, opOf, goalLine, groupForSave, previewOf, applyLabel,
+	outcomeLine, doneText, waiting, dataLines, VISIBLE_ROWS
+} from '../../src/lib/planupdateView.js';
+import { planUpdate } from '../../src/lib/planupdate.js';
+import { planEntry } from '../../src/lib/notify.js';
+import { goalFromPlan } from '../../src/lib/goal.js';
+import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
+
+beforeEach(() => localStorage.clear());
+
+const seed = loadSeed();
+const exercises = seed.exercises;
+const row = (signal, extra = {}) => ({ key: `${signal}:r1:${extra.id || 'i'}`, signal, routineId: 'r1', label: 'Kürzen', title: signal, reason: '', edits: [{ type: 'sets', blockId: 'kraft', itemId: 'i', from: 3, to: 2 }], checked: false, ...extra });
+
+function migrated() {
+	const out = loadSeed();
+	out.users = [{ id: 'u1', phase_log: [{ phase: 'b', from: '2000-01-03' }] }];
+	runMigration('1796745800_routines_data.js', fakeApp(out));
+	return out.templates.filter((t) => t.user === 'u1');
+}
+
+test('Auswahl: nur Zeilen mit Änderung, Vorauswahl aus planUpdate, eigene Wahl geht vor', () => {
+	const pre = row('S2', { checked: true });
+	const off = row('S7', { id: 'b' });
+	const hint = row('S14', { id: 'h', edits: [], checked: false });
+	assert.equal(selectable(hint), false);
+	assert.equal(isChecked(pre), true);
+	assert.equal(isChecked(off), false);
+	assert.equal(isChecked(pre, { [pre.key]: false }), false);
+	assert.equal(isChecked(off, { [off.key]: true }), true);
+	assert.equal(isChecked(hint, { [hint.key]: true }), false, 'Hinweis ohne Änderung nie angehakt');
+	const result = { routines: [{ id: 'r1', name: 'A', changes: [pre, off, hint] }], week: [row('S24', { key: 'S24:w:soll:3', routineId: null, edits: [{ type: 'dayOptional', day: 3, routine: 'm', from: true, to: false }] })] };
+	assert.equal(allRows(result).length, 4);
+	assert.deepEqual(selectedRows(result, {}).map((x) => x.key), [pre.key]);
+	assert.deepEqual(selectedRows(result, { 'S24:w:soll:3': true }).map((x) => x.key), [pre.key, 'S24:w:soll:3']);
+	const g = groupForSave(result, { [off.key]: true, 'S24:w:soll:3': true });
+	assert.deepEqual(g.routines, [{ id: 'r1', name: 'A', changes: [pre, off] }]);
+	assert.deepEqual(g.week.map((x) => x.key), ['S24:w:soll:3']);
+	assert.deepEqual(groupForSave(result, { [pre.key]: false }).routines, [], 'Routine ohne Auswahl fällt weg');
+});
+
+test('Sichtbar: höchstens 3 Zeilen, Sicherheit (S1–S3) nie unter „Weitere“', () => {
+	const rows = ['S7', 'S7', 'S12', 'S17', 'S1', 'S3', 'S10'].map((s, i) => row(s, { id: `x${i}` }));
+	const { shown, more } = splitRows(rows);
+	assert.equal(VISIBLE_ROWS, 3);
+	assert.deepEqual(shown.map((x) => x.signal), ['S1', 'S3', 'S7']);
+	assert.deepEqual(more.map((x) => x.signal), ['S7', 'S12', 'S17', 'S10']);
+	assert.deepEqual(splitRows(rows.slice(0, 2)).more, []);
+	// Sicherheit (auch als reiner Hinweis) zuerst, dann Änderungen vor reinen Hinweisen
+	const mixed = [row('S14', { id: 'h1', edits: [] }), row('S14', { id: 'h2', edits: [] }), row('S14', { id: 'h3', edits: [] }), row('S24', { id: 'w' }), row('S3', { id: 's', edits: [] })];
+	const m = splitRows(mixed);
+	assert.deepEqual(m.shown.map((x) => x.key), ['S3:r1:s', 'S24:r1:w', 'S14:r1:h1']);
+	assert.deepEqual(m.more.map((x) => x.key), ['S14:r1:h2', 'S14:r1:h3']);
+	// Mehrere Sicherheitshinweise ohne Änderung bleiben vor Kürzen, Mehr und Hinzu; mit Änderung nur innerhalb der Kategorie vorn
+	const safety = [
+		row('S4', { id: 'k', cat: 'plan' }),
+		row('S8', { id: 'w', cat: 'plan' }),
+		row('S18', { id: 'h', cat: 'leistung', edits: [] }),
+		row('S17', { id: 'p', cat: 'plan' }),
+		row('S10', { id: 't', cat: 'leistung' }),
+		row('S1', { id: 'a', cat: 'sicherheit', edits: [] }),
+		row('S3', { id: 'b', cat: 'sicherheit', edits: [] })
+	];
+	const sf = splitRows(safety);
+	assert.deepEqual(sf.shown.map((x) => x.signal), ['S1', 'S3', 'S4']);
+	assert.deepEqual(sf.more.map((x) => x.signal), ['S8', 'S17', 'S10', 'S18']);
+});
+
+test('Art der Zeile: weg, mehr, ändern, Hinweis', () => {
+	assert.equal(opOf(row('S13', { edits: [{ type: 'remove', blockId: 'kraft', itemId: 'i', from: 'bi' }] })), 'remove');
+	assert.equal(opOf(row('S9', { edits: [{ type: 'removeBlock', blockId: 'b1', blockType: 'stretch' }] })), 'remove');
+	assert.equal(opOf(row('S17', { edits: [{ type: 'sets', from: 1, to: 2 }] })), 'add');
+	assert.equal(opOf(row('S8', { edits: [{ type: 'minutes', from: 20, to: 25 }] })), 'add');
+	assert.equal(opOf(row('S24', { edits: [{ type: 'dayOptional', from: true, to: false }] })), 'add');
+	assert.equal(opOf(row('S4', { edits: [{ type: 'dayOptional', from: false, to: true }] })), 'change');
+	assert.equal(opOf(row('S7', { edits: [{ type: 'sets', from: 3, to: 2 }] })), 'change');
+	assert.equal(opOf(row('S1', { edits: [{ type: 'swap', from: 'a', to: 'b' }] })), 'change');
+	assert.equal(opOf(row('S14', { edits: [] })), 'hint');
+});
+
+test('Soll-Zeile nennt Krafttage und Zone 2 vorher → nachher', () => {
+	assert.equal(goalLine(row('S4', { goal: { before: { kraft: 3, zone2: 60 }, after: { kraft: 2, zone2: 40 } } })), 'Soll: 3 → 2 Krafttage · Zone 2 60 → 40 min');
+	assert.equal(goalLine(row('S24', { goal: { before: { kraft: 2, zone2: 40 }, after: { kraft: 1, zone2: 70 } } })), 'Soll: 2 → 1 Krafttag · Zone 2 40 → 70 min');
+	assert.equal(goalLine(row('S7')), '');
+});
+
+test('Vorschau: angehakte Änderungen auf Routinen und Woche, ohne die Eingaben zu ändern', () => {
+	const own = migrated();
+	const kraftR = own.find((t) => t.kind === 'kraft');
+	const ausdauerR = own.find((t) => t.kind === 'ausdauer');
+	const plan = [planEntry(1, '16:00', kraftR, false), planEntry(3, '08:00', ausdauerR, true), planEntry(5, '16:00', kraftR, false)];
+	const it = kraftR.blocks.find((b) => b.type === 'sets').items[0];
+	const rows = [
+		{ key: 'S17:x', signal: 'S17', routineId: kraftR.id, edits: [{ type: 'sets', blockId: 'kraft', itemId: it.id, from: Number(it.sets), to: Number(it.sets) + 1 }] },
+		{ key: 'S24:w:soll:3', signal: 'S24', routineId: null, edits: [{ type: 'dayOptional', day: 3, routine: ausdauerR.id, from: true, to: false }] },
+		{ key: 'S14:w:brust', signal: 'S14', routineId: null, edits: [] }
+	];
+	const before = JSON.stringify({ own, plan });
+	const p = previewOf({ list: own, plan, exercises }, rows);
+	assert.equal(JSON.stringify({ own, plan }), before, 'rein');
+	const next = p.list.find((r) => r.id === kraftR.id).blocks.find((b) => b.type === 'sets').items[0];
+	assert.equal(Number(next.sets), Number(it.sets) + 1);
+	assert.equal(next.id, it.id);
+	assert.equal(p.plan.find((e) => e.day === 3).optional, false);
+	assert.ok(goalFromPlan(p.plan, p.list, { phaseKey: 'b', exercises }).zone2 > goalFromPlan(plan, own, { phaseKey: 'b', exercises }).zone2);
+	assert.deepEqual(previewOf({ list: own, plan, exercises }, []), { list: own, plan });
+});
+
+test('Texte: Knopf, Ergebnis je Routine, Teilfehler, Rückgängig-Hinweis', () => {
+	assert.equal(applyLabel(0), 'Nichts ausgewählt');
+	assert.equal(applyLabel(1), '1 Änderung übernehmen');
+	assert.equal(applyLabel(3), '3 Änderungen übernehmen');
+	assert.deepEqual(outcomeLine({ name: 'Kraft A', ok: true, stale: [], rejected: [] }), { ok: true, text: 'Kraft A: übernommen', retry: false, recheck: false });
+	assert.deepEqual(outcomeLine({ name: 'Kraft A', ok: true, stale: ['a'], rejected: ['b', 'c'] }), { ok: true, text: 'Kraft A: übernommen · 1 Vorschlag veraltet · 2 Vorschläge nicht möglich', retry: false, recheck: true });
+	assert.deepEqual(outcomeLine({ name: 'Kraft B', ok: false, reason: 'error', net: true }), { ok: false, text: 'Kraft B: Kein Netz – nicht gespeichert.', retry: true, recheck: false });
+	assert.equal(outcomeLine({ name: 'Kraft B', ok: false, reason: 'error', net: false, message: 'Wartung' }).text, 'Kraft B: Nicht gespeichert (Wartung).');
+	assert.equal(outcomeLine({ name: 'Kraft B', ok: false, reason: 'changed' }).text, 'Kraft B: Inzwischen geändert – bitte neu prüfen.');
+	assert.equal(outcomeLine({ name: 'Kraft B', ok: false, reason: 'changed' }).recheck, true);
+	assert.equal(outcomeLine({ name: 'Kraft B', ok: false, reason: 'draft' }).recheck, false);
+	assert.match(outcomeLine({ name: 'Wochenplan', ok: false, reason: 'stale' }).text, /^Wochenplan: Vorschläge passen nicht mehr/);
+	for (const reason of ['draft', 'changed', 'stale', 'rejected', 'invalid']) assert.equal(outcomeLine({ name: 'X', ok: false, reason }).retry, false);
+	assert.equal(doneText({ applied: 3, failed: 0 }), '3 Änderungen übernommen');
+	assert.equal(doneText({ applied: 1, failed: 1 }), '1 Änderung übernommen, 1 Teil nicht');
+	assert.equal(doneText({ applied: 0, failed: 2 }), 'Nichts übernommen');
+});
+
+test('Wartende Routinen und „Was die App ausgewertet hat“ aus dem echten Ergebnis', () => {
+	const own = migrated();
+	const kraftR = own.find((t) => t.kind === 'kraft');
+	const ausdauerR = own.find((t) => t.kind === 'ausdauer');
+	const plan = [planEntry(1, '16:00', kraftR, false), planEntry(3, '08:00', ausdauerR, true)];
+	const entry = { id: 'e1', started: new Date(2026, 10, 23, 16).toISOString(), kind: 'kraft', template: kraftR.id, duration: 60, sets: [], cardio: [], planTrace: null, prepDone: [] };
+	const res = planUpdate({ list: own, exercises, coach: {}, goalLog: [], plan, entries: [entry], tips: {}, now: new Date(2026, 11, 2, 12), legacy: false, profile: {}, phaseKey: 'b' });
+	assert.deepEqual(waiting(res).map((w) => [w.name, w.missing]).sort(), [[kraftR.name, 3], [ausdauerR.name, 3]].sort());
+	const lines = dataLines(res);
+	assert.ok(lines.includes(`${kraftR.name}: 1 Einheit, davon 0 seit der letzten Änderung der Routine`));
+	assert.ok(lines.some((l) => l.startsWith('1 Einheit ohne Angaben zum Ablauf (nachgetragen oder mit einer älteren App-Version)')));
+	assert.ok(!lines.some((l) => /Plan-Spur|Item/.test(l)));
+	assert.ok(!lines.some((l) => l.includes('vor der letzten Änderung einer Routine')));
+});
