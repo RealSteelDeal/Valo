@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions, presetNewAccount } from '../helpers/mock-api.js';
 import { addDays, dateIn } from '../helpers/clock.js';
 
 // Einheit nachtragen (/einheiten/bearbeiten?neu): gleiches Formular wie beim Bearbeiten, gespeichert über die Outbox.
@@ -119,6 +119,39 @@ test('Ohne Routine: Ausdauertag mit einem Cardio-Eintrag, Titel leer', async ({ 
 	await expect.poll(() => db.cardio_logs.length).toBe(1);
 	expect(db.cardio_logs[0]).toMatchObject({ phase: 'ausdauer', role: 'main', minutes: 30 });
 	await expect(page.locator('.list')).toContainText('Ausdauertag');
+});
+
+test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch bzw. nach Verlassen rot', async ({ page }) => {
+	await mockApi(page, { preset: presetNewAccount() });
+	await login(page);
+	await openBackfill(page);
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.locator('section.ex h3')).toHaveCount(7);
+	const kg = page.getByLabel('Gewicht Beinpresse Satz 1');
+	await expect(kg).toHaveValue('');
+	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0); // vorher 28 rote Felder (7 Übungen × 2 Sätze × 2)
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	// Datum und Dauer weiter sofort
+	const dur = page.getByLabel('Dauer (Minuten)');
+	const was = await dur.inputValue();
+	await dur.fill('0');
+	await expect(dur).toHaveAttribute('aria-invalid', 'true');
+	await dur.fill(was);
+	await expect(dur).toHaveAttribute('aria-invalid', 'false');
+	// Verlassen eines Feldes markiert nur dieses
+	await kg.focus();
+	await page.getByLabel('Wiederholungen Beinpresse Satz 1').focus();
+	await expect(kg).toHaveAttribute('aria-invalid', 'true');
+	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(1);
+	// Speicherversuch markiert alle und zeigt das erste markierte Feld (vorher ist nichts rot), nichts landet in der Outbox
+	await page.evaluate(() => scrollTo(0, 0));
+	await expect(kg).not.toBeInViewport();
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(28);
+	await expect(kg).toBeInViewport();
+	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
 });
 
 test('Zukunft: Start morgen wird markiert, nichts gespeichert; „Andere Routine“ fragt nur bei Änderungen', async ({ page }) => {

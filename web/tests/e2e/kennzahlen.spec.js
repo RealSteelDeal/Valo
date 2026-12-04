@@ -20,7 +20,7 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Zo
 	const rpe = page.getByRole('radiogroup', { name: 'Anstrengung der Einheit' });
 	await expect(page.locator('.rv')).toHaveText('antippen');
 	await rpe.getByRole('radio', { name: '8 – sehr schwer' }).click();
-	await expect(page.locator('.rv')).toHaveText('8 · sehr schwer');
+	await expect(page.locator('.rv')).toHaveText('8/10 · sehr schwer');
 	await rpe.getByRole('radio', { name: '7 – sehr schwer' }).click();
 	await page.getByLabel('Ausdauer-Minuten').fill('28');
 	await saveSession(page);
@@ -30,12 +30,12 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Zo
 	const row = page.locator('.recent li').first();
 	await expect(row).toContainText('Sätze 1/14');
 	await expect(row).toContainText('Zone 2 28 min');
-	await expect(row).toContainText('Anstrengung 7');
+	await expect(row).toContainText('Anstrengung 7/10 · Schulter 0');
 	await expect(row).not.toContainText(' kg');
 
 	await page.getByRole('link', { name: 'Alle Einheiten' }).click();
 	await expect(page.locator('.list li').first()).toContainText('Sätze 1/14 · Zone 2 28 min');
-	await expect(page.locator('.list li').first()).toContainText('Anstrengung 7');
+	await expect(page.locator('.list li').first()).toContainText('Anstrengung 7/10 · Schulter 0');
 });
 
 test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async ({ page }) => {

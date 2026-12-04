@@ -161,9 +161,14 @@ test('RIR je Satz: Auswahl nach dem Erfassen, Versagen, gespeichert als rpe/fail
 	await bp.locator('[aria-label="Satz 1"]').click();
 	const rir = bp.locator('.rir');
 	await expect(rir).toContainText('Satz 1 · Wdh in Reserve?');
+	// Alltagswort statt Abkürzung; der Fachbegriff steht nur in der Erklärung (Ebene 2) mit Quelle
+	await rir.locator('summary', { hasText: 'Was heißt das?' }).click();
+	await expect(rir).toContainText('englisch RIR');
+	await expect(rir.getByRole('link', { name: /Helms 2016/ })).toBeVisible();
 	await rir.getByRole('radio', { name: '2 in Reserve' }).click();
 	await expect(rir).toHaveCount(0);
-	await expect(bp.locator('[aria-label="Satz 1"]')).toContainText('RIR 2');
+	await expect(bp.locator('[aria-label="Satz 1"]')).toContainText('2 in Reserve');
+	await expect(bp.locator('[aria-label="Satz 1"]')).not.toContainText('RIR');
 
 	await bp.locator('[aria-label="Satz 2"]').click(); // Zeile ignorieren
 	await expect(rir).toContainText('Satz 2 · Wdh in Reserve?');
@@ -179,7 +184,7 @@ test('RIR je Satz: Auswahl nach dem Erfassen, Versagen, gespeichert als rpe/fail
 	const ed = page.getByRole('dialog', { name: 'Satz 2 ändern' });
 	await ed.getByRole('radio', { name: '1 in Reserve' }).click();
 	await ed.getByRole('button', { name: 'Speichern' }).click();
-	await expect(bp.locator('[aria-label="Satz 2"]')).toContainText('RIR 1');
+	await expect(bp.locator('[aria-label="Satz 2"]')).toContainText('1 in Reserve');
 
 	await endTraining(page);
 	await saveSession(page);
@@ -439,7 +444,7 @@ test('Übungsverlauf zeigt Reserve, Versagen, Drops und Aufwärmsätze; Zusammen
 	await startAt(page);
 	await item(page, 'Beinpresse').getByRole('button', { name: 'Verlauf und Notiz zu Beinpresse' }).click();
 	const hist = page.getByRole('dialog', { name: 'Beinpresse' });
-	await expect(hist.locator('.hist li').first()).toContainText('60 kg × 14 (RIR 2) · 60 kg × 12 (Versagen) · + Drop 45 × 8 · 1 Aufwärmsatz');
+	await expect(hist.locator('.hist li').first()).toContainText('60 kg × 14 (2 in Reserve) · 60 kg × 12 (Versagen) · + Drop 45 × 8 · 1 Aufwärmsatz');
 	await hist.getByRole('button', { name: 'Schließen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await endTraining(page);

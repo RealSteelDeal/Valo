@@ -56,3 +56,19 @@ export function pauseLabel(sec) {
 	if (sec < 120) return `${sec} s`;
 	return sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} min` : `${sec / 60} min`;
 }
+
+/** Bereichsname über dem Titel nur, wenn er nicht schon im Titel steht (Timer und Checklisten heißen wie ihr Block). */
+export const crumbName = (st, title) => (st.blockName && !String(title).startsWith(st.blockName) ? st.blockName : '');
+
+const hintWords = (t) => new Set(String(t || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3));
+/**
+ * Übungshinweis fast gleich dem Blockhinweis (G: mindestens 2 Wörter und 60 % seiner Wörter stehen schon im Blockhinweis),
+ * z. B. „Aufwärmen, Puls langsam hochfahren“ unter „Puls langsam hochfahren, locker bleiben.“ Dann zeigt die Einheit nur den
+ * Blockhinweis; der gehört zur Routine und erscheint immer.
+ */
+export function sameHint(blockHint, itemHint) {
+	const a = hintWords(blockHint), b = hintWords(itemHint);
+	if (!a.size || !b.size) return false;
+	const hit = [...b].filter((w) => a.has(w)).length;
+	return hit >= Math.min(2, b.size) && hit / b.size >= 0.6;
+}

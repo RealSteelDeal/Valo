@@ -152,6 +152,15 @@ export function presetRoutines({ phase = 'a', notify } = {}) {
 }
 
 /**
+ * Variante „neues Konto“ (Konzept Einfach & Onboarding, Testgrundlage): `created` nach dem Stichtag LEGACY_BEFORE,
+ * keine eigenen Routinen, keine Einheiten, kein Trainingsprofil. Als `preset` für mockApi; die Startseite legt bis zum
+ * Onboarding (E7) noch die Standardroutinen an.
+ */
+export function presetNewAccount() {
+	return { user: { ...user, created: '2026-12-04 10:00:00.000Z', phase_log: [] } };
+}
+
+/**
  * Server-Einheiten zum Vorbelegen (`preset`): presetSessions([{ started, kind, title, plan_trace?, sets: [{ key, kg, reps,
  * seconds?, type?, rpe?, failure? }], cardio?: [{ phase, role, device, minutes }] }]) → { sessions, set_logs,
  * cardio_logs }. Übungs-IDs aus den Startdaten, set_no fortlaufend je Übung und Einheit.

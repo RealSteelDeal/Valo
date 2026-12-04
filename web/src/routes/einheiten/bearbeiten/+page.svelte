@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto, beforeNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
@@ -57,7 +57,12 @@
 	const dirty = $derived(!!form && JSON.stringify(form) !== JSON.stringify(original));
 	let picking = $state(false);
 	let recent = $state([]);
-	const show = (k) => (tried || form) && errors[k];
+	// Fehler erst nach dem ersten Speicherversuch bzw. nach Verlassen des Feldes; Datum und Dauer sofort
+	// (sonst wären beim Nachtragen alle vorbelegten, noch leeren Sätze von Anfang an rot).
+	let left = $state({});
+	const LIVE = ['started', 'duration_min'];
+	const show = (k) => (tried || left[k] || LIVE.includes(k)) && errors[k];
+	const leave = (e) => { const k = e.target?.dataset?.field; if (k) left[k] = true; };
 	const discardText = () => (mode === 'new' ? 'Eingaben verwerfen?' : 'Änderungen verwerfen?');
 
 	beforeNavigate(({ cancel, type }) => {
@@ -113,6 +118,7 @@
 		form = backfillForm({ routine: newRoutine, plan: newPlan, kind: pick.kind, started: date, duration_min: Math.round(num(pick.duration)), last: cachedLastValues(), cardioLast: readCardioLast(), exercises: catalog.exercises });
 		original = structuredClone($state.snapshot(form));
 		tried = false;
+		left = {};
 		msg = '';
 		step = 2;
 		scrollTo({ top: 0 });
@@ -184,6 +190,7 @@
 		picking = false;
 	}
 	function removeSet(i, j) {
+		left = {}; // Feldschlüssel hängen am Index; nach dem Entfernen gelten sie nicht mehr
 		form.exercises[i].sets.splice(j, 1);
 		if (!form.exercises[i].sets.length) form.exercises.splice(i, 1);
 	}
@@ -196,6 +203,14 @@
 			: `Nicht gespeichert: ${e?.response?.message || m || 'unbekannter Fehler'}`;
 	}
 
+	/** Nach einem erfolglosen Speicherversuch das erste markierte Feld zeigen: vorher ist nichts rot, die Meldung allein hilft nicht. */
+	async function showFirstError() {
+		msg = 'Bitte die markierten Felder prüfen.';
+		await tick();
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		document.querySelector('main [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+	}
+
 	/** Nachgetragene Einheit wie eine gespeicherte über die Outbox (offline zuerst). */
 	function saveNew() {
 		// Doppeltipp: Bis goto() die Seite ersetzt, bleibt der Knopf bedienbar. Ein zweiter Eintrag hätte eine
@@ -203,7 +218,7 @@
 		if (saving || leaving) return;
 		tried = true;
 		msg = '';
-		if (!valid) { msg = 'Bitte die markierten Felder prüfen.'; return; }
+		if (!valid) return showFirstError();
 		saving = true;
 		const f = $state.snapshot(form);
 		const started = fromLocalInput(f.started);
@@ -226,7 +241,7 @@
 		if (mode === 'new') return saveNew();
 		tried = true;
 		msg = '';
-		if (!valid) { msg = 'Bitte die markierten Felder prüfen.'; return; }
+		if (!valid) return showFirstError();
 		saving = true;
 		try {
 			const f = $state.snapshot(form);
@@ -382,6 +397,7 @@
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
+	import ShoulderField from '$lib/ShoulderField.svelte';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Activity from '@lucide/svelte/icons/activity';
@@ -389,7 +405,7 @@
 	const COUNTS_AS = [{ key: 'kraft', label: 'Krafttag' }, { key: 'ausdauer', label: 'Ausdauertag' }];
 </script>
 
-<main>
+<main onfocusout={leave}>
 	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : 'Einheit bearbeiten'} back="/einheiten/" backLabel="Zurück zur Liste" sub={form ? `${form.tplName}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} />
 	{#if mode === 'new' && form}<button class="linkbtn" onclick={otherRoutine}>Andere Routine</button>{/if}
 
@@ -434,12 +450,9 @@
 				<input inputmode="numeric" bind:value={form.duration_min} aria-invalid={!!show('duration_min')} />
 				{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
 			</label>
-			<label class="shoulder">
-				<span class="row2"><span>Schulter</span><b>{form.shoulder}<small>{' / 10'}</small></b></span>
-				<input type="range" min="0" max="10" step="1" bind:value={form.shoulder} />
-			</label>
+			<ShoulderField bind:value={form.shoulder} />
 			<div class="field">
-				<span class="row2"><span>Anstrengung</span><b class="rv">{form.rpe ? `${form.rpe} · ${rpeLabel(form.rpe)}` : '–'}</b></span>
+				<span class="row2"><span>Anstrengung</span><b class="rv">{form.rpe ? `${form.rpe}/10 · ${rpeLabel(form.rpe)}` : '–'}</b></span>
 				<div class="rpegrid" role="radiogroup" aria-label="Anstrengung">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
 						<button role="radio" aria-checked={form.rpe === v} aria-pressed={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{v}</button>
@@ -463,17 +476,17 @@
 						<div class="set" class:timed={ex.tracking === 'time'}>
 							<button class="no" class:typed={!!s.type} aria-label="{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}</span>{#if effort}<small>{effort}</small>{/if}</button>
 							{#if ex.tracking === 'time'}
-								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" aria-invalid={!!show(`sec.${i}.${j}`)} />
+								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" data-field={`sec.${i}.${j}`} aria-invalid={!!show(`sec.${i}.${j}`)} />
 								<span class="unit">s +</span>
-								<input inputmode="decimal" bind:value={s.kg} aria-label="Zusatzgewicht {ex.name} {lb.long}" aria-invalid={!!show(`kg.${i}.${j}`)} />
+								<input inputmode="decimal" bind:value={s.kg} aria-label="Zusatzgewicht {ex.name} {lb.long}" data-field={`kg.${i}.${j}`} aria-invalid={!!show(`kg.${i}.${j}`)} />
 								<span class="unit">kg</span>
 							{:else if ex.tracking === 'bodyweight'}
-								<input class="wide" inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" aria-invalid={!!show(`reps.${i}.${j}`)} />
+								<input class="wide" inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" data-field={`reps.${i}.${j}`} aria-invalid={!!show(`reps.${i}.${j}`)} />
 								<span class="unit">Wdh</span>
 							{:else}
-								<input inputmode="decimal" bind:value={s.kg} aria-label="{ex.tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} {ex.name} {lb.long}" aria-invalid={!!show(`kg.${i}.${j}`)} />
+								<input inputmode="decimal" bind:value={s.kg} aria-label="{ex.tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} {ex.name} {lb.long}" data-field={`kg.${i}.${j}`} aria-invalid={!!show(`kg.${i}.${j}`)} />
 								<span class="unit">kg ×</span>
-								<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" aria-invalid={!!show(`reps.${i}.${j}`)} />
+								<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" data-field={`reps.${i}.${j}`} aria-invalid={!!show(`reps.${i}.${j}`)} />
 							{/if}
 							<button class="rm" aria-label="{lb.long} {ex.name} löschen" onclick={() => removeSet(i, j)}><X /></button>
 						</div>
@@ -491,11 +504,11 @@
 				{@const type = cardioType(c)}
 				<div class="cardio">
 					<Segment class="seg4" size="sm" cols={2} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
-					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => form.cardio.splice(i, 1)}><X /></button>
+					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => { left = {}; form.cardio.splice(i, 1); }}><X /></button>
 					<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}">
 						{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
 					</select>
-					<label class="min"><input inputmode="decimal" bind:value={c.minutes} aria-label="Minuten Eintrag {i + 1}" aria-invalid={!!show(`minutes.${i}`)} />min</label>
+					<label class="min"><input inputmode="decimal" bind:value={c.minutes} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
 					<div class="details">
 						{#each [...activityFields(c.device), 'avg_hr'] as f (f)}
 							<label>{DETAIL_LABELS[f]}<input inputmode="decimal" bind:value={c[f]} aria-label="{DETAIL_LABELS[f]} Eintrag {i + 1}" placeholder="–" /></label>
@@ -613,12 +626,10 @@
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
 	.row2 b { font: 700 28px/1 var(--disp); }
-	.row2 small { font: 500 14px var(--font-sans); color: var(--mute); }
 	.rv { font: 600 15px var(--font-sans) !important; }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
 	.rpegrid button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
-	.shoulder input { accent-color: var(--primary); padding: 0; height: 44px; border: 0; background: transparent; }
 	:global(.tl-section-head.sec) { margin: 32px 0 10px; }
 	.vol { font-size: 14px; font-weight: 600; color: var(--mute); padding-bottom: 12px; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }
@@ -628,7 +639,8 @@
 	.no { display: grid; align-content: center; justify-items: start; gap: 0; min-height: 44px; padding: 2px 6px; border: 0; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); text-align: left; line-height: 1.15; min-width: 0; }
 	.no span { font-size: 14px; font-weight: 600; white-space: nowrap; }
 	.no.typed span { color: var(--ink); }
-	.no small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+	/* „4+ in Reserve“ bricht am Leerzeichen um statt abgeschnitten zu werden */
+	.no small { font-size: 12px; max-width: 100%; }
 	.hint { margin: 0; font-size: 13px; }
 	.linkbtn { background: transparent; border: 0; color: var(--primary-ink); font-weight: 600; padding: 0 2px; margin: 4px 0 0 56px; min-height: 44px; }
 	.what { margin: 0; }

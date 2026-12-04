@@ -70,7 +70,8 @@ test('In der laufenden Einheit wird nicht neu geladen, erst nach dem Verwerfen a
 
 test('Offenes Sheet: kein Neuladen; der nächste Link wird ein vollständiger Seitenaufruf', async ({ page }) => {
 	await page.clock.install();
-	await mockApi(page);
+	// Heute-Karte an jedem Wochentag (der Standardplan hat sie nur Mo/Mi/Fr); Spec ohne timezoneId: Test und Browser in derselben Zone
+	await mockApi(page, { preset: presetRoutines({ notify: { plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] } }) });
 	const v = await versionMock(page);
 	await login(page);
 	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();

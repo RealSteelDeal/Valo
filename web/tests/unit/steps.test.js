@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC } from '../../src/lib/steps.js';
+import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC, crumbName, sameHint } from '../../src/lib/steps.js';
 
 const blocks = [
 	{ id: 'warm', name: 'Aufwärmen', minutes: 10, items: [{ id: 'w', type: 'timer', name: 'Rad' }] },
@@ -76,4 +76,23 @@ test('Nächster offener Schritt: erst danach, sonst davor, alles erledigt -1', (
 
 test('Pausen-Text: Sekunden bis 2 min, danach Minuten', () => {
 	assert.deepEqual([0, 45, 90, 119, 120, 150, 180, -5, 'x'].map(pauseLabel), ['0 s', '45 s', '90 s', '119 s', '2 min', '2:30 min', '3 min', '0 s', '0 s']);
+});
+
+test('Dubletten im Schritt: Bereichsname nur, wenn er nicht schon im Titel steht', () => {
+	assert.equal(crumbName({ blockName: 'Aufwärmen' }, 'Aufwärmen'), '');
+	assert.equal(crumbName({ blockName: 'Ausdauer' }, 'Ausdauer · 2'), ''); // weiteres Gerät
+	assert.equal(crumbName({ blockName: 'Kraft' }, 'Beinpresse + Latzug'), 'Kraft');
+	assert.equal(crumbName({ blockName: '' }, 'Beinpresse'), '');
+});
+
+test('Dubletten im Schritt: fast gleicher Übungshinweis unter dem Blockhinweis entfällt', () => {
+	// Standardvorlage: Block „Aufwärmen“ und Übung „warm“
+	assert.equal(sameHint('Puls langsam hochfahren, locker bleiben.', 'Aufwärmen, Puls langsam hochfahren'), true);
+	assert.equal(sameHint('Zone 2, gleichmäßiges Tempo.', 'Zone 2: Du kannst noch in ganzen Sätzen reden'), false); // Sprechtest bleibt
+	assert.equal(sameHint('Alles am Kabelzug, sehr leichtes Gewicht.', 'Ellbogen am Körper, nach außen drehen'), false);
+	assert.equal(sameHint('Locker bleiben', 'Locker bleiben'), true);
+	assert.equal(sameHint('', 'Locker bleiben'), false);
+	assert.equal(sameHint('Locker bleiben', ''), false);
+	assert.equal(sameHint('Puls langsam hochfahren', 'Puls ruhig halten, aufrecht sitzen'), false); // ein gemeinsames Wort reicht nicht
+	assert.equal(sameHint('Locker bleiben, Puls langsam hochfahren', 'Locker'), true); // ganz enthalten
 });
