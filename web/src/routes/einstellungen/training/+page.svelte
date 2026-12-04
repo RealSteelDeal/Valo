@@ -307,7 +307,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-plan">
-		<h2 class="ct" id="c-plan"><CARD_ICONS.plan aria-hidden="true" />Plan</h2>
+		<SectionTitle icon={CARD_ICONS.plan} title="Plan" id="c-plan" class="ct" />
 		<p class="mute small">
 			{#if entry.mode === 'update'}
 				Gleicht deine Routinen mit deinen Trainings und diesem Profil ab. Vorher speichern, damit neue Angaben zählen.
