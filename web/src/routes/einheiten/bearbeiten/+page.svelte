@@ -487,7 +487,7 @@
 			{#each form.cardio as c, i (i)}
 				{@const type = cardioType(c)}
 				<div class="cardio">
-					<Segment class="seg4" size="sm" options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
+					<Segment class="seg4" size="sm" cols={2} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => form.cardio.splice(i, 1)}><X /></button>
 					<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}">
 						{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
@@ -643,7 +643,7 @@
 	.set.timed { grid-template-columns: 68px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; }
 	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 	.cardio :global(.seg4) { grid-column: 1 / 3; }
-	.cardio :global(.seg4 > button) { font-size: 13px; padding: 0 2px; line-height: 1.15; }
+	/* zwei Zeilen à zwei Feldern: „Aufwärmen“ passt in vier Spalten bei 360–390 px nicht ohne Trennung (Konzept 7) */
 	.cardio select { width: 100%; }
 	.min { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); grid-column: 2 / 4; }
 	.min input { width: 100%; text-align: center; font-weight: 600; }

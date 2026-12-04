@@ -239,7 +239,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-res">
-		<SectionTitle icon={CARD_ICONS.res} title="Einschränkungen" id="c-res" class="ct" />
+		<SectionTitle icon={CARD_ICONS.res} title={'Einschrän\u00adkungen'} id="c-res" class="ct" />
 		<p class="mute hint">Speichert sofort.</p>
 		{#if showLegacyCard(coachV)}
 			<div class="rest legacy">

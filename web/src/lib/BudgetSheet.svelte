@@ -10,13 +10,13 @@
 	import Timer from '@lucide/svelte/icons/timer';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
-	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import Chip from '$lib/Chip.svelte';
+	import Message from '$lib/Message.svelte';
 
 	/** routine: Vorlage aus dem Katalog; onstart(minutes | null): null = ungekürzt starten. */
 	let { open = false, routine = null, catalog, phaseKey = 'a', onstart, onclose } = $props();
 
-	const ICONS = { skip: CircleMinus, warm: Timer, cool: Timer, stretch: Dumbbell, sets: Dumbbell, zone2: HeartPulse, prep: TriangleAlert };
+	const ICONS = { skip: CircleMinus, warm: Timer, cool: Timer, stretch: Dumbbell, sets: Dumbbell, zone2: HeartPulse };
 	const OWN_MIN = 15, OWN_MAX = 180;
 	// „3 → 2“ nie umbrechen (bei 360 px stünde die 2 sonst allein in der nächsten Zeile)
 	const keepArrow = (t) => t.replace(/ → /g, '\u00a0→\u00a0');
@@ -45,6 +45,9 @@
 	// Nichts zu kürzen heißt nicht „passt“: Ohne Kürzbares (z. B. nur Cardio ohne Zone 2) bleibt die Dauer über
 	// dem Budget. Gestartet wird dann ungekürzt, sonst stünde „Gekürzt auf …“ an einer unveränderten Einheit.
 	const unchanged = $derived(!!cut && !cut.changes.length);
+	// Die weggelassene Vorbereitung ist eine Warnung (Konzept 11.4, Warnbox), keine Zeile in der Liste der Kürzungen
+	const listed = $derived(cut ? cut.changes.filter((c) => c.kind !== 'prep') : []);
+	const prepCut = $derived(cut ? cut.changes.filter((c) => c.kind === 'prep') : []);
 </script>
 
 <BottomSheet {open} {onclose} title="Wenig Zeit?" class="budgetsheet">
@@ -66,12 +69,17 @@
 				<p class="limit">Kürzer als ca. {after} min geht es mit dieser Routine nicht.</p>
 			{:else}
 				{#if !cut.fits}<p class="limit">Kürzer als ca. {after} min geht es mit dieser Routine nicht.</p>{/if}
-				<ul>
-					{#each cut.changes as c, i (i)}
-						{@const Icon = ICONS[c.kind] || Timer}
-						<li class:warn={c.kind === 'prep'}><Icon aria-hidden="true" /><span>{keepArrow(changeText(c))}</span></li>
-					{/each}
-				</ul>
+				{#if listed.length}
+					<ul>
+						{#each listed as c, i (i)}
+							{@const Icon = ICONS[c.kind] || Timer}
+							<li><Icon aria-hidden="true" /><span>{keepArrow(changeText(c))}</span></li>
+						{/each}
+					</ul>
+				{/if}
+				{#each prepCut as c, i (i)}
+					<Message kind="warning" box class="prepwarn" text={changeText(c)} />
+				{/each}
 				<p class="foot">Gekürzt ca. {after} min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
 			{/if}
 		</div>
@@ -93,7 +101,7 @@
 	.preview ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.preview li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; line-height: 1.35; overflow-wrap: anywhere; }
 	.preview li :global(svg) { width: 18px; height: 18px; margin-top: 1px; color: var(--mute); }
-	.preview li.warn, .preview li.warn :global(svg) { color: var(--destructive-ink); font-weight: 600; }
+	.preview :global(.prepwarn) { font-size: 15px; }
 	.limit { font-weight: 600; }
 	.foot { font-size: 13px; color: var(--mute); }
 	.go { min-height: 52px; font-size: 17px; }

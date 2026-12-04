@@ -564,7 +564,7 @@ for (const width of [390, 360]) {
 		const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
 		await sheet.getByRole('radio', { name: 'Eigene' }).click();
 		await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
-		await expect(sheet.locator('li.warn')).toBeVisible();
+		await expect(sheet.locator('.tl-msg--warning')).toBeVisible();
 		await noScroll();
 		expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 		expect(await smallIn(page, '[role=dialog] button, [role=dialog] input')).toEqual([]);
