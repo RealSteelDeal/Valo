@@ -38,15 +38,19 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 |---|---|---|
 | `exercises` | Übungen (`key`, Name, Art inkl. Dehnen, Hinweis, Muskelgruppen mit Hauptmuskel, Bewegungsmuster, Belastungen wie „Arm über Schulterhöhe“, Erfassungsart Gewicht × Wdh / Gegengewicht / Eigengewicht / Zeit, archiviert) | global oder eigene |
 | `templates` | Routinen: Blöcke (Cardio, Übungen, Checkliste, Dehnen; `format` 2), archiviert. Die globalen Standardvorlagen haben noch Phasen und dienen als Startpunkt | global oder eigene |
-| `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf) | nur eigene |
+| `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf, Quelle Gurt oder Apple Health) | nur eigene |
 | `set_logs` | Satz: Übung, Satznummer (fortlaufend inkl. Aufwärm- und Drop-Sätzen), kg, Wdh oder Sekunden, Satzart (`type`: Arbeitssatz, Aufwärmen, Drop), Versagen (`failure`), Reserve (`rpe` = 10 − RIR) | über die Einheit |
 | `cardio_logs` | Cardio: Rolle (Aufwärmen/Hauptteil/Cool-down), Zone 2 ja/nein, Gerät, Minuten, Distanz, Puls | über die Einheit |
 | `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung), `load_steps` (kleinster Gewichtsschritt je Übung), `coach` (Trainingsprofil: Erfahrung, Alltag, Tage und Zeit, Ziele, Schwerpunkt, Geräte, Einschränkungen, Vorlieben), `tips` (Tipps an/aus, gesehen/ausgeblendet); `phase_log` nur noch als Rückfall | nur eigenes; anlegen nur der Admin |
 | `push_subscriptions`, `push_jobs`, `push_keys` | Geräte, geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
+| `hr_imports` | Puls aus Apple Health, vom Kurzbefehl gesendet und noch keiner Einheit zugeordnet (höchstens 14 Tage) | lesen/löschen nur eigene; anlegen nur über `/api/hr/import` |
+| `hr_keys` | Import-Schlüssel für den Kurzbefehl (nur als SHA-256-Hash) | nur über `/api/hr/key` |
 
 ## Datenschutz
 
 Das Trainingsprofil (`users.coach`) enthält Gesundheitsangaben (Einschränkungen, ärztliche Klärung). Es liegt nur am eigenen Konto – `users` darf nur der Besitzer lesen und ändern (Go-Test) – und lokal auf dem Gerät als Kontodaten, die beim Abmelden und Kontowechsel gelöscht werden. Es geht nie in Mitteilungen (Web Push, lokale Mitteilungen), den CSV-Export oder Apple Health; Tipps erscheinen nur in der App. Einschränkungen werden nur mit einer eigenen Handlung gespeichert (bei Konten, die vor dem 4. 12. 2026 angelegt wurden, steht die bisherige Schulterregel als Vorschlag, bis sie übernommen oder abgelehnt wird; neuere Konten starten ohne). Löschbar in den Einstellungen: einzelne Einschränkung, alle Einschränkungen oder das ganze Profil; danach bleibt nur ein leerer Eintrag, damit der Vorschlag nicht wiederkommt. Quellen-Links öffnen nur die Quelle, ohne Profildaten.
+
+Puls aus Apple Health (Web-App): Der Kurzbefehl sendet die Messungen mit einem Import-Schlüssel, der nur zum Senden berechtigt, am Server nur als Hash liegt und in den Einstellungen widerrufen werden kann. Die Antwort enthält nur Anzahlen. Rohwerte liegen höchstens 14 Tage am Server, bis die App sie einer Einheit zuordnet oder man sie verwirft; importierter Puls geht nicht zurück nach Apple Health und die Quelle nicht ins CSV. Den Kurzbefehl nie mit eingetragenem Schlüssel teilen. Anleitung: [`docs/kurzbefehl-puls.md`](docs/kurzbefehl-puls.md).
 
 ## Deployment auf dem VPS (srv1972658, Ubuntu 24.04, Docker, Caddy im Netzwerk `web`)
 
@@ -117,6 +121,7 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Übungs-Picker mit Suche und Filtern (Art, Muskelgruppe), Tauschen gegen jede Übung, eigene Übungen; Erfassung Gewicht × Wdh, Gegengewicht, Eigengewicht, Zeit (Stoppuhr)
 - [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körper-Tab (Gewicht, Umfänge, Ø 7 Tage, Ziel, BMI)
 - [x] Im Studio: Ton bei Pausen-/Timer-Ende, Rückstufungshinweis, Bestwert live, RIR je Satz, Aufwärm- und Drop-Sätze, Zeitbudget beim Start, Einheit nachtragen, Scheibenrechner
+- [x] Puls aus Apple Health per Kurzbefehl (Web-App, Polar Flow): Import-Schlüssel, Zuordnung zur Einheit, Rückfrage bei Gurt-Puls – am iPhone noch nicht getestet
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [x] Trainer: Sätze je Muskelgruppe, Trainingsprofil, Plan-Check, Tipps mit Quellen, Planvorschlag, prozentuale Steigerung (7 neue Übungen, kleinster Gewichtsschritt je Übung)
 - [ ] Auswertung pro Monat/Jahr, Erholung je Muskelgruppe, SVG-Piktogramme für die Übungshilfe; bestehende Routinen mit dem Planvorschlag vergleichen
