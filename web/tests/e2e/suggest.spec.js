@@ -66,6 +66,19 @@ test('Plan vorschlagen: Vorschau, Warum?, anlegen, Wochenplan übernehmen und r�
 	await expect(why).toBeHidden();
 	await expect(sheet(page)).toBeVisible();
 
+	// Nach „Warum?“ weiter unten steht die Vorschau wieder an derselben Stelle
+	const bWhy = b.locator('.sg-why').first();
+	await bWhy.scrollIntoViewIfNeeded();
+	const top = () => sheet(page).evaluate((el) => el.scrollTop);
+	await expect.poll(top).toBeGreaterThan(200);
+	const before = await top();
+	await bWhy.click();
+	await expect(sheet(page)).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(sheet(page)).toBeVisible();
+	await expect.poll(top).toBe(before);
+	await expect(b.locator('.sg-why').first()).toBeInViewport();
+
 	expect(db.templates).toHaveLength(2);
 	await sheet(page).getByRole('button', { name: 'Als neue Routinen anlegen' }).click();
 	await expect(sheet(page).getByText('2 Routinen angelegt. Deine bisherigen Routinen bleiben.')).toBeVisible();

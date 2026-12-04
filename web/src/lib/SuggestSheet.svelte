@@ -31,6 +31,7 @@
 	let busy = $state(false);
 	let counts = $state(true);
 	let why = $state(null);
+	let scroll = $state(0); // Scrollstand der Vorschau: bleibt, während „Warum?“ das Sheet kurz schließt
 	let wasOpen = false;
 
 	// Beim Öffnen: Rahmen aus Trainingsprofil und aktuellem Plan, wieder bei Schritt 1
@@ -43,6 +44,7 @@
 			created = [];
 			err = '';
 			counts = true;
+			scroll = 0;
 		}
 		wasOpen = open;
 	});
@@ -150,7 +152,7 @@
 	}
 </script>
 
-<BottomSheet open={open && !why} {onclose} title="Plan vorschlagen">
+<BottomSheet open={open && !why} {onclose} title="Plan vorschlagen" bind:scrollTop={scroll}>
 	{#if step === 1}
 		<div class="sg">
 			<div class="sg-field">

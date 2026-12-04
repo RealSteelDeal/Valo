@@ -3,6 +3,7 @@ import { userField } from './userField.js';
 import { isWork } from './sets.js';
 import { findRecords, weekStreak } from './records.js';
 import { regressionHint, fromLegacy, cachedCatalog, routines } from './data.js';
+import { loadStep } from './loadsteps.js';
 import { buildEntries, cachedStatsData, weekStart, weekSummary } from './stats.js';
 import { planVolume, entriesVolume, fmtSets } from './volume.js';
 import { planForDay } from './schedule.js';
@@ -195,9 +196,10 @@ export function declined(newer, older, tracking) {
 /**
  * Übungen mit Rückgang: neueste Einheit in den letzten 14 Tagen, schlechter als die vorletzte. Kein Rückgang, wenn
  * für die neueste Einheit eine Rückstufung vorgeschlagen war (regressionHint über vorletzte und vorvorletzte,
- * rein nachgerechnet, weil das Übernehmen nirgends gespeichert wird). repsOf(key): Wdh-Vorgabe der Routine.
+ * rein nachgerechnet, weil das Übernehmen nirgends gespeichert wird). repsOf(key): Wdh-Vorgabe der Routine;
+ * stepOf(key): kleinster Gewichtsschritt wie in der Einheit, sonst rechnet die Nachprüfung anders als der Hinweis.
  */
-export function declines(entries, { exercises = [], now = new Date(), repsOf = () => '' } = {}) {
+export function declines(entries, { exercises = [], now = new Date(), repsOf = () => '', stepOf = (key) => loadStep(key) } = {}) {
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
 	const from = new Date(now - 14 * DAY);
 	const keys = new Set();
@@ -213,7 +215,7 @@ export function declines(entries, { exercises = [], now = new Date(), repsOf = (
 		const tracking = trackingOf(byKey[key]);
 		if (!declined(newer.sets, older.sets, tracking)) continue;
 		const reps = repsOf(key);
-		if (reps && regressionHint([older.sets, list.at(-3)?.sets || []], reps, { tracking })) continue;
+		if (reps && regressionHint([older.sets, list.at(-3)?.sets || []], reps, { tracking, step: stepOf(key) })) continue;
 		out.push(key);
 	}
 	return out;
@@ -256,9 +258,9 @@ export function avgEffort(entries, from, to) {
 /**
  * Alles, was die Regeln brauchen, einmal berechnet. entries aus buildEntries (Server + Outbox), list = Routinen,
  * plan = users.notify.plan, goalLog = users.goal_log, phaseKey = phaseAt(cachedPhaseLog(), now), now Pflicht.
- * running: laufende Einheit hat heute begonnen.
+ * running: laufende Einheit hat heute begonnen. stepOf(key): kleinster Gewichtsschritt (Vorgabe loadStep).
  */
-export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal } = {}) {
+export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal, stepOf } = {}) {
 	const exercises = catalog.exercises || [];
 	const past = entries.filter((e) => new Date(e.started) <= now).sort((a, b) => new Date(a.started) - new Date(b.started));
 	const c = isObj(coach) && !coach.cleared ? coach : {};
@@ -282,6 +284,7 @@ export function tipContext({ entries = [], catalog = { exercises: [], templates:
 		running,
 		goal: goalOfWeek,
 		repsOf: (key) => repsBy[key] || '',
+		stepOf: stepOf || ((key) => loadStep(key)),
 		kraft: past.filter((e) => e.kind === 'kraft')
 	};
 }
@@ -409,7 +412,7 @@ export const TIPS = [
 			const a = avgEffort(ctx.entries, new Date(now - 14 * DAY), now);
 			const b = avgEffort(ctx.entries, new Date(now - 42 * DAY), new Date(now - 14 * DAY));
 			if (!(a.avg >= b.avg + 2)) return null; // (G)
-			const keys = declines(ctx.entries, { exercises: ctx.exercises, now, repsOf: ctx.repsOf });
+			const keys = declines(ctx.entries, { exercises: ctx.exercises, now, repsOf: ctx.repsOf, stepOf: ctx.stepOf });
 			if (keys.length < 2) return null; // (G)
 			return {
 				title: 'Leichtere Woche erwägen?',

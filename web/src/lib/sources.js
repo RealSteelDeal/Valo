@@ -86,3 +86,18 @@ export const EVIDENCE_HINT = {
 };
 
 export const sourceOf = (n) => SOURCES[n] || null;
+
+/**
+ * Fließtext mit Quellennummern („… taugt [2][13].“) für die Anzeige: jede Gruppe von Nummern wird zu Kurznamen
+ * („[ACSM 2009, Helms 2016]“), dazu die Quellen in Reihenfolge des ersten Vorkommens. Unbekannte Nummern bleiben stehen.
+ */
+export function cite(text) {
+	const sources = [];
+	const out = String(text ?? '').replace(/(?:\[\d+\])+/g, (group) => {
+		const nums = [...group.matchAll(/\d+/g)].map((m) => Number(m[0]));
+		if (!nums.every(sourceOf)) return group;
+		for (const n of nums) if (!sources.some((s) => s.n === n)) sources.push({ n, ...sourceOf(n) });
+		return `[${nums.map((n) => sourceOf(n).short).join(', ')}]`;
+	});
+	return { text: out, sources };
+}

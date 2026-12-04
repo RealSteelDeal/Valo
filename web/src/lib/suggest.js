@@ -551,7 +551,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
  * nur die bisherige Meiden-Regel). → [{ name, kind, blocks, reasons }] (2 Routinen)
  */
 export function starterAB(exercises, templates, c = {}, { phaseKey } = {}) {
-	const coach = { v: 1, days: { kraft: 2, ausdauer: 0 }, minutes: 60, missing: c?.missing || [], ...(restrictionsDecided(c) ? { restrictions: c.restrictions } : {}) };
+	const coach = { v: 1, days: { kraft: 2, ausdauer: 0 }, minutes: 60, missing: c?.missing || [], ...(restrictionsDecided(c) ? { restrictions: c.restrictions, ...(c.legacy_open === true ? { legacy_open: true } : {}) } : {}) };
 	return suggestPlan({ coach, exercises, entries: [], current: { plan: [], list: routineList(templates) }, phaseKey }).routines;
 }
 

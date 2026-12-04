@@ -9,9 +9,10 @@ import { stressOf } from './exercises.js';
 // Schema v1: { v: 1, updated, experience, activity, work, sit_hours, days: { kraft, ausdauer }, minutes,
 //   equipment, missing: [keys], goals: [{ key, weight }], focus: [gruppen], restrictions: [{ area, side,
 //   kind, avoid, ask, note? }], medical_clearance, prefs: { split, supersets, likes, dislikes },
-//   plan_applied?, cleared? }. Unbekannte Schlüssel bleiben erhalten (spätere Versionen).
+//   plan_applied?, cleared?, legacy_open? }. Unbekannte Schlüssel bleiben erhalten (spätere Versionen).
 // restrictions: Schlüssel fehlt = noch nicht entschieden (Rückfall: nur die bisherige Meiden-Regel der App);
-// vorhanden, auch [], = Entscheidung des Nutzers.
+// vorhanden, auch [], = Entscheidung des Nutzers. legacy_open: andere Einschränkungen sind gespeichert, über den
+// Schulter-Vorschlag ist aber noch nicht entschieden (Vorschlagskarte und Meiden-Rückfall bleiben).
 
 export const EXPERIENCE = [
 	{ key: 'none', label: 'Neu oder seit Jahren kein Krafttraining' },
@@ -145,6 +146,7 @@ export function validCoach(v) {
 	}
 	drop('plan_applied', typeof o.plan_applied === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.plan_applied));
 	drop('cleared', o.cleared === true);
+	drop('legacy_open', o.legacy_open === true && Array.isArray(o.restrictions) && !o.cleared);
 	return o;
 }
 
@@ -152,8 +154,13 @@ export const coach = userField('coach', {}, validCoach);
 export const hasCoach = (c = coach.get()) => c?.v === 1 && !c.cleared;
 /** Hat der Nutzer über Einschränkungen entschieden? (Schlüssel vorhanden, auch [] oder Grabstein) */
 export const restrictionsDecided = (c = coach.get()) => Array.isArray(c?.restrictions);
-/** Wirksame Einschränkungen: entschiedene genau so; sonst nur [LEGACY_AVOID] (keine Hinweise). */
-export const restrictionsOf = (c = coach.get()) => (restrictionsDecided(c) ? c.restrictions : [LEGACY_AVOID]);
+/** Schulter-Vorschlag noch offen? Ohne Entscheidung oder nach anderen Einschränkungen ohne Entscheidung darüber. */
+export const legacyOpen = (c = coach.get()) => !restrictionsDecided(c) || c.legacy_open === true;
+/** Wirksame Einschränkungen: gespeicherte genau so; solange der Vorschlag offen ist, dazu [LEGACY_AVOID] (keine Hinweise). */
+export const restrictionsOf = (c = coach.get()) => {
+	if (!restrictionsDecided(c)) return [LEGACY_AVOID];
+	return c.legacy_open === true ? [...c.restrictions, LEGACY_AVOID] : c.restrictions;
+};
 /** Gespeicherte Einschränkung eines Bereichs (nicht der Rückfall). */
 export const hasSavedArea = (area, c = coach.get()) => restrictionsDecided(c) && c.restrictions.some((r) => r.area === area);
 export const avoidTags = (c = coach.get()) => new Set(restrictionsOf(c).flatMap((r) => r.avoid));
@@ -289,20 +296,34 @@ const stamp = () => new Date().toISOString();
 
 export const saveCoach = (form, base = coach.get()) => coach.set({ ...fromCoachForm(form, base), v: 1, updated: stamp() });
 
-/** Einschränkungen setzen (eigene Handlung je Gesundheitsangabe); null = wieder unentschieden (Rückgängig). */
-export function setRestrictions(list) {
-	const c = { ...coach.get() };
+/**
+ * Einschränkungen setzen (eigene Handlung je Gesundheitsangabe); null = wieder unentschieden (Rückgängig).
+ * open: Schulter-Vorschlag bleibt offen. Vorgabe: offen bleibt er, wenn er es war und die Liste keine eigene
+ * Schulter-Einschränkung enthält – eine andere Einschränkung (z. B. Knie) entscheidet nicht über die Schulter.
+ * Übernehmen, Nicht übernehmen und „Einschränkungen löschen“ geben open: false.
+ */
+export function setRestrictions(list, { open } = {}) {
+	const cur = coach.get();
+	const c = { ...cur };
 	delete c.cleared;
+	delete c.legacy_open;
 	if (list === null) delete c.restrictions;
-	else c.restrictions = structuredClone(list);
+	else {
+		c.restrictions = structuredClone(list);
+		if (open ?? (legacyOpen(cur) && !list.some((r) => r.area === 'schulter'))) c.legacy_open = true;
+	}
 	if (list?.length) c.v = 1;
 	return coach.set({ ...c, updated: stamp() });
 }
 
+/** Stand der Einschränkungen für Rückgängig: { list, open } (list null = unentschieden). */
+export const restrictionsState = (c = coach.get()) => ({ list: restrictionsDecided(c) ? structuredClone(c.restrictions) : null, open: c.legacy_open === true });
+export const restoreRestrictions = ({ list, open }) => setRestrictions(list, { open });
+
 /** Ganzes Profil löschen: Grabstein ohne weitere Felder, die Vorschlagskarte kommt nicht wieder. */
 export const clearCoach = () => coach.set({ v: 1, cleared: true, restrictions: [], updated: stamp() });
 /** Nur die Einschränkungen löschen (Entscheidung „keine“). */
-export const clearRestrictions = () => setRestrictions([]);
+export const clearRestrictions = () => setRestrictions([], { open: false });
 
-/** Vorschlagskarte „Schulter · operiert“ zeigen? Nur solange nicht entschieden. */
-export const showLegacyCard = (c = coach.get()) => !restrictionsDecided(c);
+/** Vorschlagskarte „Schulter · operiert“ zeigen? Nur solange über sie nicht entschieden ist. */
+export const showLegacyCard = (c = coach.get()) => legacyOpen(c);

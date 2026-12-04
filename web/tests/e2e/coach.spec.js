@@ -22,6 +22,13 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await expect(legacy(page)).toContainText('Schulter · operiert');
 	await expect(legacy(page)).toContainText('Vorschlag');
 
+	// „Warum fragen wir das?“ nennt Quellen mit Namen und Link statt nackter Nummern
+	const whyExp = page.locator('section.card', { has: page.getByRole('heading', { name: 'Erfahrung' }) }).locator('details');
+	await whyExp.locator('summary').click();
+	await expect(whyExp).toContainText('schon zum Steuern taugt [ACSM 2009, Helms 2016]');
+	await expect(whyExp).not.toContainText('[2]');
+	await expect(whyExp.getByRole('link', { name: /ACSM 2009 · Leitlinie/ })).toHaveAttribute('href', /^https:\/\//);
+
 	await page.getByRole('radio', { name: '6 Monate bis 2 Jahre' }).click();
 	await expect(page.getByRole('textbox', { name: 'Krafttage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
 	await page.getByRole('button', { name: 'Krafttage pro Woche: 1 weniger' }).click();
@@ -91,7 +98,17 @@ test('Neue Einschränkung: Vorschläge des Bereichs vorgewählt, Notiz', async (
 		{ area: 'knie', side: 'l', kind: 'chronisch', avoid: [], ask: ['deep_knee', 'impact'], note: 'Meniskus' }
 	]);
 	await expect(page.locator('.rest').filter({ hasText: 'Knie · chronisch · links' })).toContainText('Nur Hinweis: Tiefe Kniebeugung, Sprünge');
-	await expect(legacy(page)).toHaveCount(0); // entschieden: keine Vorschlagskarte mehr
+	// Eine andere Einschränkung entscheidet nicht über den Schulter-Vorschlag: Karte und Meiden-Regel bleiben
+	expect(coachPatches(db).at(-1).legacy_open).toBe(true);
+	await expect(legacy(page)).toBeVisible();
+	await legacy(page).getByRole('button', { name: 'Übernehmen', exact: true }).click();
+	await expect.poll(() => coachPatches(db).at(-1).restrictions.map((r) => r.area)).toEqual(['knie', 'schulter']);
+	expect(coachPatches(db).at(-1)).not.toHaveProperty('legacy_open');
+	await expect(legacy(page)).toHaveCount(0);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => coachPatches(db).at(-1).restrictions.map((r) => r.area)).toEqual(['knie']);
+	expect(coachPatches(db).at(-1).legacy_open).toBe(true);
+	await expect(legacy(page)).toBeVisible();
 });
 
 test('Offline gespeichert, später hochgeladen', async ({ page }) => {

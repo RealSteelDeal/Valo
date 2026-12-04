@@ -7,6 +7,7 @@ import {
 	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, COOLDOWN_DAYS, ACK_DAYS
 } from '../../src/lib/tips.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
+import { loadSteps } from '../../src/lib/loadsteps.js';
 
 beforeEach(() => localStorage.clear());
 
@@ -185,6 +186,27 @@ test('fatigue: Rückgang bei 2 Übungen und Anstrengung + 2; Mindestdaten; vorge
 	const list12 = [routine('r1', [['bp', 3, '12–15'], ['lz', 3, '8–10']])];
 	assert.deepEqual(declines(fatigueEntries(), { exercises, now: NOW, repsOf: (k) => ({ bp: '12–15', lz: '8–10' })[k] }), ['lz']);
 	assert.equal(tip(ctxOf(fatigueEntries(), { list: list12 }), 'fatigue', 'start'), null);
+});
+
+test('fatigue/declines: Rückstufung mit dem Gewichtsschritt der Übung nachgerechnet, wie in der Einheit', () => {
+	// 5 kg, Schritt 5: die Einheit schlug keine Rückstufung vor (5 − 5 = 0) → der Rückgang zählt
+	const entries = [
+		ent(20, { rpe: 5, sets: [...ws('bp', 5, 10, 3), ...ws('lz', 60, 10, 3)] }),
+		ent(5, { rpe: 5, sets: [...ws('bp', 5, 10, 3), ...ws('lz', 60, 10, 3)] }),
+		ent(2, { rpe: 8, sets: [...ws('bp', 5, 9, 3), ...ws('lz', 55, 10, 3)] })
+	];
+	const repsOf = (k) => ({ bp: '12–15', lz: '8–10' })[k];
+	assert.deepEqual(declines(entries, { exercises, now: NOW, repsOf, stepOf: () => 2.5 }), ['lz']); // 2,5 kg vorgeschlagen
+	assert.deepEqual(declines(entries, { exercises, now: NOW, repsOf, stepOf: (k) => (k === 'bp' ? 5 : 2.5) }).sort(), ['bp', 'lz']);
+	// Vorgabe: loadStep aus users.load_steps
+	assert.deepEqual(declines(entries, { exercises, now: NOW, repsOf }), ['lz']);
+	loadSteps.set({ bp: 5 });
+	assert.deepEqual(declines(entries, { exercises, now: NOW, repsOf }).sort(), ['bp', 'lz']);
+	// Tipp: zwei Übungen mit Rückgang, Anstrengung 8 statt 5 (davor zwei Einheiten mit Angabe)
+	const list = [routine('r1', [['bp', 3, '12–15'], ['lz', 3, '8–10']])];
+	const more = [ent(30, { rpe: 5 }), ...entries.slice(0, 2), ent(3, { rpe: 8 }), entries[2]];
+	assert.ok(tip(ctxOf(more, { list }), 'fatigue', 'start'));
+	assert.equal(tip(ctxOf(more, { list, stepOf: () => 2.5 }), 'fatigue', 'start'), null);
 });
 
 // Wochen-Soll 10 Sätze (eine Routine mit 10 Sätzen Beinpresse am Montag), 3 Wochen = 30, 70 % = 21

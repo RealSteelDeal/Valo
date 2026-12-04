@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SOURCES, EVIDENCE_HINT, sourceOf } from '../../src/lib/sources.js';
+import { SOURCES, EVIDENCE_HINT, sourceOf, cite } from '../../src/lib/sources.js';
 import { CHECKS } from '../../src/lib/plancheck.js';
 import { TIPS } from '../../src/lib/tips.js';
 import { STRESS_TAGS } from '../../src/lib/coach.js';
@@ -55,5 +55,25 @@ test('Planvorschlag: Begründungen, Warnungen und Kopftext nur mit Nummern aus S
 	for (const x of all) for (const s of x.sources) {
 		if (typeof s === 'number') assert.ok(sourceOf(s), `${x.text}: Quelle ${s} fehlt`);
 		else assert.ok(BASIS.includes(s), `${x.text}: ${s}`);
+	}
+});
+
+test('cite: Nummern im Fließtext werden Kurznamen, Quellen einmal in Reihenfolge; Erklärtexte ohne nackte Nummern', async () => {
+	const c = cite('… taugt [2][13]. Es ist nur eine Vorgabe [1], siehe auch [2].');
+	assert.equal(c.text, '… taugt [ACSM 2009, Helms 2016]. Es ist nur eine Vorgabe [ACSM 2026], siehe auch [ACSM 2009].');
+	assert.deepEqual(c.sources.map((s) => [s.n, s.short, s.type]), [[2, 'ACSM 2009', 'Leitlinie'], [13, 'Helms 2016', sourceOf(13).type], [1, 'ACSM 2026', 'Leitlinie']]);
+	assert.equal(c.sources[0].url, sourceOf(2).url);
+	assert.deepEqual(cite('Ohne Quelle'), { text: 'Ohne Quelle', sources: [] });
+	assert.equal(cite('nicht geprüft [22]').text, 'nicht geprüft [22]');
+	// Jede Nummer in „Warum fragen wir das?“ (Trainingsprofil, Einschränkung) ist eine Quelle; die Texte laufen über CiteText
+	for (const file of ['../../src/routes/einstellungen/training/+page.svelte', '../../src/lib/RestrictionSheet.svelte']) {
+		const src = readFileSync(new URL(file, import.meta.url), 'utf8');
+		const texts = [...src.matchAll(/(?:why\('|CiteText text=")([^'"]+)/g)].map((m) => m[1]);
+		assert.ok(texts.length, file);
+		for (const t of texts) {
+			assert.doesNotMatch(cite(t).text, /\[\d+\]/, `${file}: ${t}`);
+			assert.ok(cite(t).sources.length, `${file}: ${t}`);
+		}
+		assert.doesNotMatch(src.replace(/(?:why\('|CiteText text=")[^'"]+/g, ''), / \[\d+\]/, `${file}: Nummer im Text außerhalb von CiteText`);
 	}
 });

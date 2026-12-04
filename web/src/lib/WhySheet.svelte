@@ -42,6 +42,7 @@
 						{#if src}
 							<li>
 								<span><b>{src.short}</b> · {src.type}</span>
+								{#if EVIDENCE_HINT[src.type]}<small>{EVIDENCE_HINT[src.type]}</small>{/if}
 								<a href={src.url} target="_blank" rel="noopener">Quelle öffnen<ExternalLink aria-hidden="true" /></a>
 							</li>
 						{:else if BASIS[s]}

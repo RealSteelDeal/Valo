@@ -6,6 +6,7 @@
 <script>
 	import BottomSheet from './BottomSheet.svelte';
 	import Disclosure from './Disclosure.svelte';
+	import CiteText from './CiteText.svelte';
 	import { holder } from './gesture.js';
 	import { AREAS, SIDES, RESTRICTION_KINDS, STRESS_TAGS, NOTE_MAX } from './coach.js';
 
@@ -105,7 +106,7 @@
 				<textarea rows="2" maxlength={NOTE_MAX} bind:value={note} placeholder="z. B. was das Behandlungsteam gesagt hat"></textarea>
 			</label>
 			<Disclosure class="info" variant="info" summary="Warum fragen wir das?">
-				<p class="mute small">Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.</p>
+				<CiteText text="Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin." />
 			</Disclosure>
 			<div class="acts">
 				<button type="button" onclick={() => onclose?.()}>Abbrechen</button>

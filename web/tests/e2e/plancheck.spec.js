@@ -34,6 +34,7 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	const why = sheet(page, 'Mittwoch zählt als Bonus');
 	await expect(why).toContainText('Cardio an Bonus-Tagen: 55 min');
 	await expect(why).toContainText('WHO 2020');
+	await expect(why).toContainText('Empfehlung einer Fachgesellschaft'); // Evidenz-Hinweis zur Leitlinie
 	await expect(why.getByRole('link', { name: /Quelle öffnen/ }).first()).toHaveAttribute('href', /^https:\/\//);
 	await page.keyboard.press('Escape');
 	await settled(page);
@@ -105,5 +106,9 @@ test('Picker: Meiden ohne Profil, „klären“ erst nach „Übernehmen“ der 
 
 	picker = await openPicker();
 	await picker.getByRole('searchbox').or(picker.getByRole('textbox')).first().fill('Latzug am Kabelturm');
-	await expect(picker.locator('.prow', { hasText: 'Latzug am Kabelturm' }).first()).toContainText('mit Behandlungsteam klären');
+	const flag = picker.locator('.prow', { hasText: 'Latzug am Kabelturm' }).first().locator('.flag');
+	await expect(flag).toHaveText('Mit Behandlungsteam klären: Arm über Schulterhöhe');
+	await expect(flag).toHaveAttribute('title', 'Arm über Schulterhöhe (über 90°), z. B. Latzug – mit Behandlungsteam klären');
+	// ganz lesbar, nicht mit Ellipse gekürzt
+	expect(await flag.locator('span').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')).toBe(true);
 });

@@ -35,6 +35,7 @@ test('Startseite: Schulter-Tipp unter „Heute“, „Warum?“ mit Quelle, „V
 	const why = page.getByRole('dialog', { name: 'Schulter: zuletzt 5' });
 	await expect(why).toContainText('Schulterwert der letzten Einheiten: 1, 1, 2, 1, 1, 2, 1, 1, 5');
 	await expect(why).toContainText('Kolber 2010 · Review');
+	await expect(why.locator('.src li').filter({ hasText: 'Kolber 2010' }).locator('small')).toHaveText('Übersicht'); // Evidenz-Hinweis (EVIDENCE_HINT)
 	await expect(why).toContainText('Faustregel, ohne Beleg');
 	await expect(why.getByRole('link', { name: /Quelle öffnen/ }).first()).toHaveAttribute('href', /^https:\/\//);
 	await page.keyboard.press('Escape');

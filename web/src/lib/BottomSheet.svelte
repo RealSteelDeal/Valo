@@ -1,16 +1,28 @@
 <script>
+	import { untrack } from 'svelte';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { sheetDrag } from '$lib/gesture';
 
 	// Bottom-Sheet für die Einhand-Bedienung: Titel benennt den Dialog. Schließen durch Ziehen nach
 	// unten (wenn der Inhalt oben steht), Tippen auf den Hintergrund, Escape oder onclose. Ein Tipp auf den
 	// Rückgängig-Hinweis (UndoToast) liegt außerhalb, schließt das Sheet aber nicht.
-	let { open = false, onclose, title, head, class: cls = '', children } = $props();
+	// bind:scrollTop (optional): Scrollstand merken und beim erneuten Öffnen wiederherstellen, z. B. wenn das Sheet
+	// für ein „Warum?“-Sheet kurz schließt (keine gestapelten Sheets). Ohne Bindung startet jedes Öffnen oben.
+	let { open = false, onclose, title, head, class: cls = '', children, scrollTop = $bindable() } = $props();
 	let ref = $state(null);
 
 	$effect(() => {
 		const el = ref;
 		if (el) return sheetDrag(el, () => onclose?.());
+	});
+
+	$effect(() => {
+		const el = ref;
+		if (!el || untrack(() => scrollTop) === undefined) return;
+		el.scrollTop = untrack(() => scrollTop);
+		const save = () => (scrollTop = el.scrollTop);
+		el.addEventListener('scroll', save, { passive: true });
+		return () => el.removeEventListener('scroll', save);
 	});
 </script>
 

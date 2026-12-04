@@ -8,10 +8,12 @@
 	import {
 		coach, EXPERIENCE, ACTIVITY, WORK, MINUTES, EQUIPMENT, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, SPLIT,
 		SIDES, RESTRICTION_KINDS, MAX_RESTRICTIONS, LEGACY_SHOULDER, areaLabel, stressShort, defaultKraftDays, toCoachForm,
-		validateCoachForm, saveCoach, setRestrictions, clearCoach, clearRestrictions, showLegacyCard, restrictionsDecided
+		validateCoachForm, saveCoach, setRestrictions, restrictionsState, restoreRestrictions, clearCoach, clearRestrictions, showLegacyCard,
+		restrictionsDecided
 	} from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
 	import Disclosure from '$lib/Disclosure.svelte';
+	import CiteText from '$lib/CiteText.svelte';
 	import Stepper from '$lib/Stepper.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import RestrictionSheet from '$lib/RestrictionSheet.svelte';
@@ -76,14 +78,15 @@
 		okText = pendingUp ? 'Gespeichert – wird hochgeladen, sobald Netz da ist' : 'Gespeichert';
 	}
 
-	// Einschränkungen: sofort speichern; Rückgängig stellt den vorherigen Stand der Liste wieder her (null = unentschieden)
-	function changeRestrictions(list, text) {
-		const prev = restrictionsDecided(coach.get()) ? structuredClone(coach.get().restrictions) : null;
-		setRestrictions(list);
-		toast.show(text, () => setRestrictions(prev));
+	// Einschränkungen: sofort speichern; Rückgängig stellt den vorherigen Stand wieder her (Liste und offener Vorschlag).
+	// Eine andere Einschränkung lässt den Schulter-Vorschlag offen; nur seine eigenen Knöpfe entscheiden darüber.
+	function changeRestrictions(list, text, opts) {
+		const prev = restrictionsState(coach.get());
+		setRestrictions(list, opts);
+		toast.show(text, () => restoreRestrictions(prev));
 	}
-	const adoptLegacy = () => changeRestrictions([LEGACY_SHOULDER], 'Einschränkung übernommen');
-	const declineLegacy = () => changeRestrictions([], 'Vorschlag nicht übernommen');
+	const adoptLegacy = () => changeRestrictions([...$state.snapshot(restrictions), LEGACY_SHOULDER], 'Einschränkung übernommen', { open: false });
+	const declineLegacy = () => changeRestrictions($state.snapshot(restrictions), 'Vorschlag nicht übernommen', { open: false });
 	function saveRestriction(r) {
 		const list = $state.snapshot(restrictions);
 		const edit = sheet.index >= 0;
@@ -132,7 +135,7 @@
 
 {#snippet why(text)}
 	<Disclosure class="why" variant="info" summary="Warum fragen wir das?">
-		<p class="mute whyt">{text}</p>
+		<CiteText {text} />
 	</Disclosure>
 {/snippet}
 
@@ -257,7 +260,7 @@
 				</div>
 			</div>
 		{/each}
-		{#if restrictions.length < MAX_RESTRICTIONS}
+		{#if restrictions.length + (showLegacyCard(coachV) ? 1 : 0) < MAX_RESTRICTIONS}
 			<button type="button" class="wide add" onclick={() => (sheet = { index: -1 })}><Plus aria-hidden="true" />Einschränkung hinzufügen</button>
 		{/if}
 		{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.')}
@@ -332,7 +335,6 @@
 	.q { margin: 0; font-size: 15px; line-height: 1.4; }
 	.hint, .small { margin: 0; font-size: 13px; }
 	.err { margin: 0; font-size: 14px; color: var(--destructive); }
-	.whyt { margin: 0 0 6px; font-size: 14px; line-height: 1.45; }
 	.radios { display: grid; gap: 6px; }
 	.rcard { justify-content: flex-start; text-align: left; min-height: 52px; padding: 8px 14px; font-weight: 500; line-height: 1.3; }
 	.rcard[aria-checked='true'] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); background: color-mix(in oklch, var(--acc) 10%, var(--card)); }

@@ -5,7 +5,7 @@ import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
 	validCoach, coach, hasCoach, restrictionsDecided, restrictionsOf, hasSavedArea, avoidTags, askTags, exerciseFlags, ageOf, defaultKraftDays,
-	coachSummary, saveCoach, clearCoach, clearRestrictions, setRestrictions, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm,
+	coachSummary, saveCoach, clearCoach, clearRestrictions, setRestrictions, restrictionsState, restoreRestrictions, legacyOpen, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm,
 	LEGACY_AVOID, LEGACY_SHOULDER, STRESS_TAGS, AREAS
 } from '../../src/lib/coach.js';
 
@@ -159,4 +159,56 @@ test('Löschen: ganzes Profil hinterlässt einen Grabstein, die Regel kommt nich
 	saveCoach({ ...toCoachForm(coach.get()), experience: 'lt6m' });
 	assert.equal(hasCoach(), true);
 	assert.deepEqual(coach.get().restrictions, []);
+});
+
+test('Andere Einschränkung entscheidet nicht über den Schulter-Vorschlag: Karte und Meiden-Regel bleiben', async () => {
+	const knie = { area: 'knie', side: '', kind: 'op', avoid: [], ask: ['deep_knee'] };
+	const dips = { name: 'Dips am Barren', kind: 'kraft' };
+	assert.equal(showLegacyCard(), true);
+	const before = restrictionsState();
+	setRestrictions([knie]);
+	await coach.sync();
+	assert.deepEqual(server.coach.restrictions, [knie]);
+	assert.equal(server.coach.legacy_open, true);
+	assert.equal(showLegacyCard(), true, 'Vorschlagskarte bleibt');
+	assert.equal(legacyOpen(), true);
+	assert.equal(hasSavedArea('schulter'), false);
+	assert.deepEqual(restrictionsOf(), [knie, LEGACY_AVOID]);
+	assert.deepEqual(exerciseFlags(dips).avoid, [{ tag: 'dips', area: 'schulter' }], 'Meiden-Rückfall wirkt weiter');
+	assert.deepEqual([...askTags()], ['deep_knee'], 'keine Schulter-Hinweise ohne Entscheidung');
+	assert.equal(coachSummary(coach.get()), '1 Einschränkung');
+	// Bearbeiten der Knie-Einschränkung lässt den Vorschlag offen
+	setRestrictions([{ ...knie, kind: 'chronisch' }]);
+	assert.equal(showLegacyCard(), true);
+	// Übernehmen hängt die Schulter an und schließt den Vorschlag; Rückgängig stellt den offenen Stand her
+	const open = restrictionsState();
+	assert.deepEqual(open, { list: [{ ...knie, kind: 'chronisch' }], open: true });
+	setRestrictions([...open.list, LEGACY_SHOULDER], { open: false });
+	assert.equal(showLegacyCard(), false);
+	assert.equal('legacy_open' in coach.get(), false);
+	assert.deepEqual(restrictionsOf(), [{ ...knie, kind: 'chronisch' }, LEGACY_SHOULDER]);
+	restoreRestrictions(open);
+	assert.equal(showLegacyCard(), true);
+	// Nicht übernehmen: Liste bleibt, Meiden-Regel entfällt
+	setRestrictions(open.list, { open: false });
+	assert.equal(showLegacyCard(), false);
+	assert.deepEqual(exerciseFlags(dips).avoid, []);
+	restoreRestrictions(before);
+	assert.equal(restrictionsDecided(), false);
+	assert.equal('legacy_open' in coach.get(), false);
+});
+
+test('Schulter-Vorschlag offen: eigene Schulter-Einschränkung und „Einschränkungen löschen“ entscheiden, validCoach räumt auf', () => {
+	setRestrictions([{ area: 'knie', side: '', kind: 'op', avoid: [], ask: [] }]);
+	assert.equal(legacyOpen(), true);
+	setRestrictions([...coach.get().restrictions, { area: 'schulter', side: 'l', kind: 'chronisch', avoid: ['dips'], ask: [] }]);
+	assert.equal(legacyOpen(), false, 'eigene Schulter-Einschränkung ersetzt den Vorschlag');
+	setRestrictions([{ area: 'knie', side: '', kind: 'op', avoid: [], ask: [] }], { open: true });
+	clearRestrictions();
+	assert.equal(legacyOpen(), false);
+	assert.deepEqual(coach.get().restrictions, []);
+	assert.equal('legacy_open' in validCoach({ legacy_open: true }), false, 'ohne Liste kein offener Vorschlag');
+	assert.equal('legacy_open' in validCoach({ legacy_open: 'ja', restrictions: [] }), false);
+	assert.equal(validCoach({ legacy_open: true, restrictions: [] }).legacy_open, true);
+	assert.equal('legacy_open' in validCoach({ legacy_open: true, restrictions: [], cleared: true }), false);
 });
