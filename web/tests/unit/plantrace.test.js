@@ -17,17 +17,38 @@ const plan = (extra = {}) => ({
 
 test('Spur: Routinenstand, Zeitbudget, Weggelassenes und Tausch', () => {
 	const s = {
-		plan: plan({ rv: '2026-11-30 10:00:00.000Z', budget: { minutes: 45, from: 61, to: 45, changes: ['Kürzer: Aufwärmen 10 → 5 min'] } }),
+		plan: plan({ rv: '2026-11-30 10:00:00.000Z', budget: { minutes: 45, from: 61, to: 45, changes: ['Kürzer: Aufwärmen 10 → 5 min'], skip: [] } }),
 		skip: { prep: true, warm: false },
 		swaps: { 'kraft-bp-0': 'gs' }
 	};
 	assert.deepEqual(planTrace(s), {
 		v: 1,
 		rv: '2026-11-30 10:00:00.000Z',
-		budget: { minutes: 45, from: 61, to: 45 },
+		budget: { minutes: 45, from: 61, to: 45, skip: [] },
 		skip: ['prep'],
 		swaps: [{ item: 'kraft-bp-0', from: 'bp', to: 'gs' }]
 	});
+});
+
+test('Spur trennt Weglassen durch das Zeitbudget von eigenem Weglassen; „Doch machen“ fällt aus beiden heraus', () => {
+	const cool = { id: 'b1cool', items: [{ id: 'b1cool-cool-0', key: 'warm', type: 'timer' }] };
+	const stretch = { id: 'b2dehn', items: [{ id: 'b2dehn-dh-0', key: 'dh', type: 'stretch' }] };
+	const p = plan({ budget: { minutes: 30, from: 70, to: 31, changes: [], skip: ['b1cool', 'b2dehn', 'prep'] } });
+	p.blocks.push(cool, stretch);
+	// Budget ließ Cool-down, Dehnen und Vorbereitung weg; Dehnen „Doch machen“; Aufwärmen selbst weggelassen
+	const s = { plan: p, skip: { b1cool: true, b2dehn: false, prep: true, warm: true } };
+	assert.deepEqual(planTrace(s), { v: 1, budget: { minutes: 30, from: 70, to: 31, skip: ['b1cool', 'prep'] }, skip: ['warm'] });
+	// nur vom Budget weggelassen: kein eigenes skip, auch wenn derselbe Block mehrmals so endet
+	assert.deepEqual(planTrace({ plan: p, skip: { b1cool: true } }), { v: 1, budget: { minutes: 30, from: 70, to: 31, skip: ['b1cool'] } });
+	// alles „Doch machen“: Budget bleibt, Liste leer
+	assert.deepEqual(planTrace({ plan: p, skip: { b1cool: false, prep: false } }), { v: 1, budget: { minutes: 30, from: 70, to: 31, skip: [] } });
+});
+
+test('Spur: Budget einer laufenden Einheit eines älteren Stands ohne Liste – Herkunft unbekannt, kein skip', () => {
+	const s = { plan: plan({ budget: { minutes: 45, from: 61, to: 45, changes: ['Weggelassen: Cool-down (weglassbar)'] } }), skip: { prep: true } };
+	assert.deepEqual(planTrace(s), { v: 1, budget: { minutes: 45, from: 61, to: 45 } });
+	// ohne Budget ist jedes Weglassen eigenes
+	assert.deepEqual(planTrace({ plan: plan(), skip: { prep: true } }), { v: 1, skip: ['prep'] });
 });
 
 test('Spur ohne Abweichung: nur Version und Stand; laufende Einheit eines älteren Stands ohne rv', () => {
@@ -47,12 +68,13 @@ test('Spur bleibt auch im schlimmsten Fall unter maxSize des Felds', () => {
 	const n = TRACE_MAX_LIST * 3;
 	const blocks = Array.from({ length: n }, (_, i) => ({ id: id('b', i), items: [{ id: id('i', i), key: id('k', i), type: 'sets' }] }));
 	const s = {
-		plan: { blocks, rv: 'r'.repeat(TRACE_MAX_ID), budget: { minutes: 180, from: 999, to: 180 } },
+		plan: { blocks, rv: 'r'.repeat(TRACE_MAX_ID), budget: { minutes: 180, from: 999, to: 180, skip: blocks.filter((_, i) => i % 2).map((b) => b.id) } },
 		skip: Object.fromEntries(blocks.map((b) => [b.id, true])),
 		swaps: Object.fromEntries(blocks.map((b, i) => [b.items[0].id, id('t', i)]))
 	};
 	const t = planTrace(s);
-	assert.equal(t.skip.length, TRACE_MAX_LIST);
+	assert.equal(t.skip.length + t.budget.skip.length, TRACE_MAX_LIST);
+	assert.ok(t.budget.skip.length > 0 && t.skip.length > 0);
 	assert.equal(t.swaps.length, TRACE_MAX_LIST);
 	assert.ok(new TextEncoder().encode(JSON.stringify(t)).length < PLAN_TRACE_MAX_BYTES);
 	// zu lange IDs fallen weg statt abgeschnitten zu werden

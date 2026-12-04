@@ -23,7 +23,8 @@ export function persist() {
 
 /**
  * routine: Vorlage aus dem Katalog; `phaseKey` nur für Vorlagen im Format 1 (Phasen).
- * budget (Minuten): Plan-Kopie mit cutPlan kürzen; Weggelassenes landet in s.skip (umkehrbar mit „Doch machen“).
+ * budget (Minuten): Plan-Kopie mit cutPlan kürzen; Weggelassenes landet in s.skip (umkehrbar mit „Doch machen“)
+ * und zusätzlich als plan.budget.skip, damit die Spur Zeitbudget und eigenes Weglassen trennt.
  * plan.rv = Stand der Routine (templates.updated) beim Start, für sessions.plan_trace (plantrace.js).
  */
 export function startSession(routine, catalog, phaseKey = 'a', { budget = null } = {}) {
@@ -33,7 +34,7 @@ export function startSession(routine, catalog, phaseKey = 'a', { budget = null }
 	if (budget > 0) {
 		const cut = cutPlan(plan.blocks, budget);
 		plan.blocks = cut.blocks;
-		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText) };
+		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText), skip: Object.keys(cut.skip) };
 		skip = cut.skip;
 	}
 	live.s = {

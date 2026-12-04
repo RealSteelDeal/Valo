@@ -105,6 +105,31 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
 });
 
+test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Weglassen, „Doch machen“ nimmt sie heraus', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.getByRole('button', { name: 'Wenig Zeit für Mittwoch · Ausdauer?' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	await sheet.getByRole('radio', { name: 'Eigene' }).click();
+	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
+	await expect(sheet.getByRole('status')).toContainText('Weggelassen: Aufwärmen (weglassbar)');
+	await sheet.getByRole('button', { name: /starten · ca\. 15 min$/ }).click();
+	await expect(page).toHaveURL(/\/einheit$/);
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.budget.skip)).toEqual(['warm', 'prep']);
+
+	// Aufwärmen doch machen; die Vorbereitung bleibt durch das Budget weggelassen, der Nutzer tippt nie „Weglassen“
+	await goToStep(page, 'Aufwärmen');
+	await page.getByRole('button', { name: 'Doch machen' }).click();
+	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+
+	await endTraining(page);
+	await saveSession(page);
+	await expect.poll(() => db.sessions.length).toBe(1);
+	const t = db.sessions[0].plan_trace;
+	expect(t).toEqual({ v: 1, rv: '2026-01-01 00:00:00.000Z', budget: { minutes: 15, from: expect.any(Number), to: expect.any(Number), skip: ['prep'] } });
+	expect(t).not.toHaveProperty('skip');
+});
+
 test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, Weglassen, Tausch', async ({ page }) => {
 	const p = presetRoutines({ phase: 'b' });
 	const gk = p.templates.find((t) => t.id === 'own_gk');
@@ -132,7 +157,8 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	await saveSession(page);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	const t = db.sessions[0].plan_trace;
-	expect(t).toEqual({ v: 1, rv: '2026-01-01 00:00:00.000Z', budget: { minutes: 45, from: 61, to: expect.any(Number) }, skip: ['prep'], swaps: [{ item: bpItem, from: 'bp', to: 'gs' }] });
+	// das Budget ließ hier keinen Block weg: budget.skip leer, die Vorbereitung ist eigenes Weglassen
+	expect(t).toEqual({ v: 1, rv: '2026-01-01 00:00:00.000Z', budget: { minutes: 45, from: 61, to: expect.any(Number), skip: [] }, skip: ['prep'], swaps: [{ item: bpItem, from: 'bp', to: 'gs' }] });
 	expect(t.budget.to).toBeLessThanOrEqual(45);
 	expect(db.sessions[0].template).toBe('own_gk');
 });

@@ -1,16 +1,21 @@
 // Abweichungen einer Einheit vom Plan (sessions.plan_trace), Datenbasis für „Plan aktualisieren“.
 // Rein, ohne Abhängigkeiten. Nur App-intern: nie CSV, Apple Health, Push oder lokale Mitteilungen.
 //
-// { v: 1, rv?: templates.updated beim Start, budget?: { minutes, from, to }, skip?: [Block-ID],
+// { v: 1, rv?: templates.updated beim Start, budget?: { minutes, from, to, skip?: [Block-ID] }, skip?: [Block-ID],
 //   swaps?: [{ item: Item-ID, from: Übungs-Key im Plan, to: Übungs-Key in der Einheit }] }
 //
-// Fehlt `rv`, ist der Routinenstand unbekannt (laufende Einheit eines älteren App-Stands). Fehlt das ganze
-// Feld, gilt die Einheit als unbekannt (alte Clients und Outbox-Einträge, nachgetragene Einheiten).
+// `skip` = selbst weggelassen, `budget.skip` = vom Zeitbudget weggelassen (cutPlan), beide nur, was beim
+// Speichern noch weggelassen ist. So verwechseln spätere Vorschläge knappe Zeit nicht mit einer Entscheidung.
+// Fehlt `rv`, ist der Routinenstand unbekannt (laufende Einheit eines älteren App-Stands). Fehlt bei einem
+// Budget `budget.skip` (ebenso älterer Stand), ist die Herkunft des Weggelassenen unbekannt: dann fehlt auch
+// `skip`. Fehlt das ganze Feld, gilt die Einheit als unbekannt (alte Clients und Outbox-Einträge,
+// nachgetragene Einheiten).
 
 export const PLAN_TRACE_VERSION = 1;
 /** maxSize des Felds in der Migration 1797005000_session_plan_trace.js. */
 export const PLAN_TRACE_MAX_BYTES = 10000;
 // Grenzen (G): halten den Eintrag sicher unter maxSize, damit ein zu großes Feld nie den Upload blockiert.
+// skip und budget.skip teilen sich die Grenze der Listen.
 export const TRACE_MAX_LIST = 25;
 export const TRACE_MAX_ID = 64;
 
@@ -19,20 +24,25 @@ const int = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
 
 /**
  * Spur aus der laufenden Einheit (s = tl-live). Ohne Plan-Kopie null.
- * Weggelassen zählt nur, was beim Speichern noch weggelassen ist („Doch machen“ nimmt es zurück);
- * Tausch nur, wenn die Übung tatsächlich eine andere ist.
+ * Weggelassen zählt nur, was beim Speichern noch weggelassen ist („Doch machen“ nimmt es zurück), getrennt
+ * nach Zeitbudget (plan.budget.skip) und eigener Wahl; Tausch nur, wenn die Übung tatsächlich eine andere ist.
  */
 export function planTrace(s) {
 	const plan = s?.plan;
 	if (!plan || !Array.isArray(plan.blocks)) return null;
 	const trace = { v: PLAN_TRACE_VERSION };
 	if (okId(plan.rv)) trace.rv = plan.rv;
-	if (plan.budget && Number(plan.budget.minutes) > 0) {
-		trace.budget = { minutes: int(plan.budget.minutes), from: int(plan.budget.from), to: int(plan.budget.to) };
-	}
 	const blockIds = new Set(plan.blocks.map((b) => b.id));
-	const skip = Object.keys(s.skip || {}).filter((id) => s.skip[id] && blockIds.has(id) && okId(id)).slice(0, TRACE_MAX_LIST);
-	if (skip.length) trace.skip = skip;
+	const skipped = Object.keys(s.skip || {}).filter((id) => s.skip[id] && blockIds.has(id) && okId(id)).slice(0, TRACE_MAX_LIST);
+	const budget = plan.budget && Number(plan.budget.minutes) > 0 ? plan.budget : null;
+	// Budget eines älteren Stands ohne Liste: Herkunft unbekannt
+	const byBudget = budget ? (Array.isArray(budget.skip) ? new Set(budget.skip) : null) : new Set();
+	if (budget) {
+		trace.budget = { minutes: int(budget.minutes), from: int(budget.from), to: int(budget.to) };
+		if (byBudget) trace.budget.skip = skipped.filter((id) => byBudget.has(id));
+	}
+	const own = byBudget ? skipped.filter((id) => !byBudget.has(id)) : [];
+	if (own.length) trace.skip = own;
 	const planKey = Object.fromEntries(plan.blocks.flatMap((b) => b.items || []).map((it) => [it.id, it.key]));
 	const swaps = Object.entries(s.swaps || {})
 		.filter(([item, to]) => okId(item) && okId(to) && okId(planKey[item]) && planKey[item] !== to)
