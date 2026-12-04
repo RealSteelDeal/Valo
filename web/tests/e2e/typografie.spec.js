@@ -82,11 +82,12 @@ test('Plan aktualisieren: Anzahl der Vorschläge als eigene Zeile unter dem Kart
 	await login(page);
 	await page.goto('/plan/aktualisieren');
 	const head = page.getByRole('region', { name: 'Ganzkörper · Krafttag', exact: true }).getByRole('heading');
-	await expect(head).toHaveText('Ganzkörper · Krafttag · 1 Vorschlag'); // Screenreader hören den Trennpunkt weiter
+	// Anzahl offen (seit U5 kommt S25 „Lücke im Plan-Check“ dazu); Screenreader hören den Trennpunkt weiter
+	await expect(head).toHaveText(/^Ganzkörper · Krafttag · \d+ Vorschläge?$/);
 	const count = head.locator('small');
 	await expect(count).toBeVisible();
 	// sichtbar nur die Anzahl, der Trennpunkt steht visuell verborgen davor
-	expect(await count.evaluate((el) => [...el.childNodes].filter((n) => !n.classList?.contains('sr-only')).map((n) => n.textContent).join('').trim())).toBe('1 Vorschlag');
+	expect(await count.evaluate((el) => [...el.childNodes].filter((n) => !n.classList?.contains('sr-only')).map((n) => n.textContent).join('').trim())).toMatch(/^\d+ Vorschläge?$/);
 	expect(await count.locator('.sr-only').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
 	// die Anzahl beginnt links unter dem Titel
 	const [h, c] = [await head.boundingBox(), await count.boundingBox()];
