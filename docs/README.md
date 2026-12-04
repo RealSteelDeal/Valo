@@ -8,6 +8,7 @@ Diese Dokumente sind Planungsstände vor der Umsetzung. Maßgeblich sind der Cod
 | [spec-paket1-plan-umbau.md](spec-paket1-plan-umbau.md) | Umsetzungsspezifikation für freie Routinen (Format 2), Wochenplan, Blöcke, Übungs-Picker und eigene Übungen, samt Migrationen und Verhalten alter Clients. |
 | [spec-paket2-im-studio.md](spec-paket2-im-studio.md) | Umsetzungsspezifikation für die Einheit im Studio: Ton, Rückstufung, Bestwert live, RIR je Satz, Aufwärm- und Drop-Sätze, Zeitbudget, Nachtragen und Scheibenrechner. |
 | [spec-trainer.md](spec-trainer.md) | Umsetzungsspezifikation des Trainer-Pakets: Sätze je Muskelgruppe, Trainingsprofil, Katalog-Erweiterung, Plan-Check, Tipps, Planvorschlag und prozentuale Steigerung, aufbauend auf dem Trainer-Bericht. |
+| [kurzbefehl-puls.md](kurzbefehl-puls.md) | Anleitung (kein Planungsstand): Kurzbefehl „Trainingslog Puls“, der Puls aus Apple Health an die Web-App schickt, mit gekennzeichneten ungetesteten Schritten, Selbsttest, Formaten und Grenzen des Servers. |
 
 In den Dokumenten stehen noch die Arbeitsnamen: `spec.md` = `spec-paket1-plan-umbau.md`, `spec2.md` = `spec-paket2-im-studio.md`, `spec3.md` = `spec-trainer.md`; `trainer-bericht.md` heißt gleich.
 

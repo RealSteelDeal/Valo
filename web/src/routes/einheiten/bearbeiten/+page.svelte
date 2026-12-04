@@ -22,10 +22,19 @@
 	import { sessionEnergy } from '$lib/energy';
 	import { hrZones, seenMax, zoneMinutes } from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
+	import { canFetchHealth, hrSourceOf, importInfo, syncHrImports, onHrImports, applyTo, discardImport, buildHr, sessionWindow, clearServer, clearPending, nearbyText, NO_HR_TEXT } from '$lib/hrImport';
+	import HealthHrButton from '$lib/HealthHrButton.svelte';
 	const profile = profileValues(readProfile());
 	const zones = hrZones(profile, seenMax());
 	let hrInfo = $state(null);
-	const hrOf = (x) => (x?.hr_avg ? { avg: x.hr_avg, max: x.hr_max, zones: zoneMinutes(x.hr_series, zones) } : null);
+	const hrOf = (x) => (x?.hr_avg ? { avg: x.hr_avg, max: x.hr_max, zones: zoneMinutes(x.hr_series, zones), source: hrSourceOf(x), meta: x.hr_series?.meta || null } : null);
+	// Puls aus Apple Health: Zeitraum der gespeicherten Einheit, offene Rückfrage (Gurt-Puls vorhanden), Hinweise.
+	let hrSession = $state(null);
+	let hrAsk = $state(null); // { imp, target, info, avg }
+	let hrMsg = $state('');
+	let hrClear = $state(false);
+	let hrBusy = $state(false);
+	const healthBtn = $derived(mode !== 'new' && !hrInfo && canFetchHealth());
 	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), cardio: form.cardio.map((c) => ({ ...c, minutes: Number(String(c.minutes).replace(',', '.')) })) }, profile) : null);
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 
@@ -134,6 +143,7 @@
 			mode = 'pending';
 			form = pendingToForm(entry, catalog);
 			hrInfo = hrOf(entry.session);
+			hrSession = entry.session;
 		} else {
 			ref = q.get('id') || '';
 			try {
@@ -145,6 +155,7 @@
 				]);
 				mode = 'server';
 				hrInfo = hrOf(session);
+				hrSession = session;
 				form = serverToForm({ session, sets: sets.filter((s) => s.session === ref), cardio: cardio.filter((c) => c.session === ref) }, catalog);
 			} catch (e) {
 				loadError = e?.status === 404 ? 'Diese Einheit gibt es nicht mehr.' : 'Laden fehlgeschlagen – bearbeiten geht nur mit Netz.';
@@ -262,10 +273,105 @@
 		saving = false;
 	}
 
+	/**
+	 * Puls neu lesen (nach Abholen, Ersetzen oder Entfernen). Die übrigen Eingaben bleiben, nur der Ø je Cardio-Teil
+	 * folgt dem Import (refreshCardioHr), sonst überschriebe das nächste Speichern den importierten Wert.
+	 */
+	async function reloadHr() {
+		if (mode === 'pending') {
+			const entry = readOutbox().find((o) => o.client_id === ref);
+			if (entry) hrSession = entry.session;
+			else {
+				// Inzwischen hochgeladen (z. B. während des Kurzbefehls): Puls der Server-Einheit zeigen.
+				try { hrSession = await pb.collection('sessions').getFirstListItem(pb.filter('client_id = {:c}', { c: ref })); } catch { /* bleibt */ }
+			}
+		} else if (mode === 'server') {
+			try { hrSession = await pb.collection('sessions').getOne(ref); } catch { return; }
+		}
+		hrInfo = hrOf(hrSession);
+		await refreshCardioHr();
+	}
+	/** Ø je Cardio-Teil aus der Quelle in Formular und Ausgangsstand übernehmen, solange das Feld nicht selbst geändert ist. */
+	async function refreshCardioHr() {
+		if (!form || !original) return;
+		let fresh;
+		if (mode === 'server') {
+			try {
+				const list = await pb.collection('cardio_logs').getFullList({ filter: pb.filter('session = {:id}', { id: ref }) });
+				fresh = new Map(list.filter((c) => c.session === ref).map((c) => [c.id, c.avg_hr ? String(c.avg_hr) : '']));
+			} catch { return; }
+		} else if (mode === 'pending') {
+			const entry = readOutbox().find((o) => o.client_id === ref);
+			if (!entry) return;
+			fresh = new Map(entry.cardio.map((c, i) => [i, c.avg_hr ? String(c.avg_hr) : '']));
+		} else return;
+		const keyOf = (c) => (mode === 'server' ? c.id : c.src);
+		for (const o of original.cardio) {
+			const k = keyOf(o);
+			if (k == null || !fresh.has(k)) continue;
+			const v = fresh.get(k);
+			const f = form.cardio.find((c) => keyOf(c) === k);
+			if (f && f.avg_hr === o.avg_hr) f.avg_hr = v;
+			o.avg_hr = v;
+		}
+	}
+	// Server-Einheit: Treffer über die id; wartende: über die client_id (ref), auch wenn sie inzwischen am Server ist.
+	const isMine = (r) => (mode === 'server' ? r.target?.session?.id === ref : r.target?.ref === ref);
+	async function hrResult(list) {
+		hrMsg = '';
+		if (!list) { hrMsg = 'Abholen hat nicht geklappt – später erneut versuchen.'; return; }
+		await reloadHr();
+		const ask = list.find((r) => r.state === 'ask' && isMine(r));
+		hrAsk = ask ? { ...ask, avg: buildHr(ask.imp, sessionWindow(ask.target.session))?.avg } : null;
+		const done = list.find((r) => r.state === 'applied' && isMine(r));
+		if (done) hrMsg = `Übernommen: ${importInfo(done.info)}.`;
+		else if (!ask && !hrInfo) hrMsg = list.some((r) => r.state === 'busy' && isMine(r)) ? 'Wird gerade hochgeladen – gleich noch einmal öffnen.' : nearbyText(list, hrSession) || NO_HR_TEXT;
+	}
+	async function replaceHr() {
+		hrBusy = true;
+		try {
+			await applyTo(hrAsk.target, hrAsk.imp);
+			hrAsk = null;
+			// Löscht den Import, sobald alle passenden Einheiten bedient sind.
+			await syncHrImports().catch(() => {});
+			await reloadHr();
+			hrMsg = 'Ersetzt.';
+		} catch (e) { fail(e); }
+		hrBusy = false;
+	}
+	async function dropHr() {
+		hrBusy = true;
+		try { await discardImport(hrAsk.imp.id); hrAsk = null; hrMsg = 'Verworfen – die Gurt-Werte bleiben.'; } catch (e) { fail(e); }
+		hrBusy = false;
+	}
+	/** Importierten Puls entfernen (falsche Zuordnung): Einheit und importierte Ø je Cardio-Teil, Batch bzw. Outbox. */
+	async function clearHr() {
+		hrBusy = true;
+		try {
+			if (mode === 'server' || hrSession?.id) await clearServer(hrSession);
+			else clearPending(ref);
+			hrClear = false;
+			await reloadHr();
+			hrMsg = 'Puls entfernt.';
+		} catch (e) {
+			hrClear = false;
+			fail(e);
+		}
+		hrBusy = false;
+	}
+
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
-		load();
+		load().then(() => { if (mode === 'server' || mode === 'pending') syncHrImports().then(hrResultQuiet).catch(() => {}); });
+		// Auch ein Abgleich von anderswo (Layout bei „online“) kann diese Einheit bedienen.
+		return onHrImports((list) => { if (list.some((r) => r.state === 'applied' && isMine(r))) reloadHr(); });
 	});
+	// Beim Öffnen nur still abgleichen: Übernommenes zeigen, Rückfrage anbieten, keine „noch nichts“-Meldung.
+	async function hrResultQuiet(list) {
+		await reloadHr();
+		const ask = list.find((r) => r.state === 'ask' && isMine(r));
+		if (ask) hrAsk = { ...ask, avg: buildHr(ask.imp, sessionWindow(ask.target.session))?.avg };
+	}
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -403,11 +509,31 @@
 			<button class="add" onclick={addCardio}><Plus aria-hidden="true" />Ausdauer-Eintrag</button>
 		</section>
 
-		{#if hrInfo}
+		{#if hrInfo || healthBtn || hrAsk || hrMsg}
 			<h2 class="sec">Puls</h2>
 			<section class="card hrinfo">
-				<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Zone 2 ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2} min · darüber {hrInfo.zones.above} min · darunter {hrInfo.zones.below} min</small>{/if}</p>
-				<p class="mute src">Vom Pulsgurt aufgezeichnet, nicht änderbar.</p>
+				{#if hrInfo}
+					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Zone 2 ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2} min · darüber {hrInfo.zones.above} min · darunter {hrInfo.zones.below} min</small>{/if}</p>
+					{#if hrInfo.source === 'health'}
+						<p class="mute src">Aus Apple Health übernommen{hrInfo.meta?.source ? ` (Quelle: ${hrInfo.meta.source})` : ''}, nicht änderbar.</p>
+						{#if hrInfo.meta}<p class="mute src">{importInfo(hrInfo.meta)}{hrInfo.meta.filled ? ' · Lücken bis 60 s mit dem letzten Wert gefüllt' : ''}</p>{/if}
+						<button class="danger-out hrclear" disabled={hrBusy} onclick={() => (hrClear = true)}>Puls entfernen</button>
+					{:else}
+						<p class="mute src">Vom Pulsgurt aufgezeichnet, nicht änderbar.</p>
+					{/if}
+				{:else if healthBtn}
+					<HealthHrButton session={hrSession} onresult={hrResult} />
+				{/if}
+				{#if hrAsk}
+					<div class="hrask" role="status">
+						<p>Puls aus Apple Health liegt vor{hrAsk.avg ? ` (Ø ${hrAsk.avg})` : ''} · {importInfo(hrAsk.info)}. Gurt-Werte ersetzen?</p>
+						<div class="row-btns">
+							<button class="primary" disabled={hrBusy} onclick={replaceHr}>Ersetzen</button>
+							<button disabled={hrBusy} onclick={dropHr}>Verwerfen</button>
+						</div>
+					</div>
+				{/if}
+				{#if hrMsg}<p class="src" role="status">{hrMsg}</p>{/if}
 			</section>
 		{/if}
 
@@ -466,6 +592,12 @@
 {/if}
 
 <SetDetailSheet open={!!setFor} view={setView} set={setView && form?.exercises[setView.i]?.sets[setView.j]} onchange={changeSet} onclose={() => (setFor = null)} />
+
+<BottomSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" class="delsheet">
+		<p>Ø, Max, Pulsverlauf und die daraus übernommenen Ø je Ausdauer-Eintrag werden von dieser Einheit entfernt; selbst eingetragene Werte bleiben. Danach lässt sich der Puls neu holen.</p>
+		<button class="danger" disabled={hrBusy} onclick={clearHr}>Ja, entfernen</button>
+		<button onclick={() => (hrClear = false)}>Abbrechen</button>
+</BottomSheet>
 
 <BottomSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" class="delsheet">
 		<p>Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen.</p>
@@ -541,6 +673,10 @@
 	.eparts li { display: flex; justify-content: space-between; gap: 10px; }
 	.src { margin: 0; }
 	.danger-out { width: 100%; margin-top: 28px; color: var(--destructive); background: transparent; }
+	.hrclear { margin-top: 4px; }
+	.hrask { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+	.hrask p { margin: 0; font-size: 15px; }
+	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);

@@ -25,6 +25,7 @@
 	import { coach, coachSummary } from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
 	import UndoToast from '$lib/UndoToast.svelte';
+	import HrImportSettings from '$lib/HrImportSettings.svelte';
 	import { tipsState, TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
 
 	const TOGGLES = [
@@ -424,6 +425,8 @@
 			{/if}
 		</div>
 	</section>
+
+	<HrImportSettings />
 
 	{#if healthOk}
 		<section>

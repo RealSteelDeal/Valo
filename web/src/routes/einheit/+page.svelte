@@ -824,7 +824,7 @@
 		if (s.hr) {
 			const sum = applyHr(await hrm.stopRecording().catch(() => []));
 			if (sum) {
-				hrData = { hr_avg: sum.avg, hr_max: sum.max, hr_series: sum.series };
+				hrData = { hr_avg: sum.avg, hr_max: sum.max, hr_series: sum.series, hr_source: 'gurt' };
 				hrm.rememberSeenMax(sum.max);
 			}
 			cardio.forEach((c, i) => { const p = s.fin.parts[used[i]]; Object.assign(c, cardioDetails(p.device, p)); });

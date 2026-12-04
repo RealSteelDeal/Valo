@@ -130,7 +130,8 @@ export function pendingToForm(entry, catalog) {
 		rpe: Number(s.rpe) || 0,
 		note: s.note || '',
 		exercises: groupSets(entry.sets, catalog.exercises, tpl),
-		cardio: sortCardio(entry.cardio.map((c) => cardioForm(c, null)))
+		// src: Index im Outbox-Eintrag, damit die Seite einen nachträglich importierten Ø Puls der richtigen Zeile zuordnet.
+		cardio: sortCardio(entry.cardio.map((c, i) => ({ ...cardioForm(c, null), src: i })))
 	};
 }
 

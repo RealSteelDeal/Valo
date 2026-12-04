@@ -622,3 +622,36 @@ for (const width of [390, 360]) {
 		expect(new Set(rir).size).toBe(1);
 	});
 }
+
+for (const width of [390, 360]) {
+	test(`Puls aus Apple Health bei ${width} px: Schlüssel, offene Importe, Anleitung, Bearbeiten – kein horizontaler Scroll, Ziele ≥ 44 px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const pb = (t) => new Date(t).toISOString().replace('T', ' ');
+		const t0 = Math.floor((Date.now() - 3 * 3600000) / 1000) * 1000;
+		const imp = { id: 'imp1', user: 'u1', from: pb(Date.now() - 6 * 3600000), to: pb(Date.now() - 6 * 3600000 + 299000), n: 300, source: 'Polar Flow mit sehr langem Quellnamen', samples: { t: Array.from({ length: 300 }, (_, i) => i), bpm: Array(300).fill(120) } };
+		await mockApi(page, { preset: { ...presetSessions([{ started: pb(t0), ended: pb(t0 + 3600000), duration_min: 60 }]), hr_imports: [imp] } });
+		await login(page);
+		await page.goto('/einstellungen');
+		const sec = page.locator('#health-puls');
+		const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
+		await expect(sec.getByLabel('Import-Schlüssel')).toBeVisible();
+		await expect(sec.locator('.openimp')).toContainText('keine passende Einheit');
+		await sec.getByText('So richtest du den Kurzbefehl ein').click();
+		await noScroll();
+		expect(await smallIn(page, '#health-puls button, #health-puls a.btn, #health-puls input, #health-puls summary')).toEqual([]);
+		expect(await sec.getByLabel('Import-Schlüssel').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+		await page.reload();
+		await sec.getByRole('button', { name: 'Neuen Schlüssel erzeugen' }).click();
+		const ask = page.getByRole('dialog', { name: 'Neuen Schlüssel erzeugen?' });
+		await still(ask);
+		await noScroll();
+		expect(await smallIn(page, '[role=dialog] button')).toEqual([]);
+		await ask.getByRole('button', { name: 'Abbrechen' }).click();
+
+		await page.goto('/einheiten/bearbeiten?id=ps0');
+		await expect(page.getByRole('link', { name: 'Puls aus Apple Health holen' })).toBeVisible();
+		await noScroll();
+		expect(await smallIn(page, '.hrinfo a, .hrinfo button')).toEqual([]);
+	});
+}

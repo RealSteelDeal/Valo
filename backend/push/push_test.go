@@ -453,3 +453,18 @@ func TestScheduledIgnoresCoachAndTips(t *testing.T) {
 		}
 	}
 }
+
+// Puls-Importe (hr_imports, hr_keys) sind Gesundheitsdaten und gehören nie in Mitteilungen: Push liest sie nicht.
+func TestPushIgnoresHrImports(t *testing.T) {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, word := range []string{"hr_imports", "hr_keys", "hr_series", "hr_avg", "hr_max", "hr_source"} {
+			if strings.Contains(string(src), word) {
+				t.Errorf("%s enthält %s", f, word)
+			}
+		}
+	}
+}
