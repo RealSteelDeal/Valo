@@ -12,7 +12,7 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
-	import { ACTIVITIES, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT, activityLabel } from '$lib/cardio';
+	import { activitiesFor, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
 	import { rpeLabel } from '$lib/metrics';
 	import { LIMIT, validKg, validReps, validSeconds } from '$lib/edit';
 	import * as hrm from '$lib/hr';
@@ -23,7 +23,7 @@
 	import { findRecords, liveRecord, recordSetIndex } from '$lib/records';
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
 	import { beep, warnDue, endFresh, unlockAudio } from '$lib/sound';
-	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, DEFAULT_SETUP } from '$lib/plates';
+	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, plateDefault } from '$lib/plates';
 	import { loadSteps, loadStep, setLoadStep, nextLoad, STEP_CHOICES, DEFAULT_STEP } from '$lib/loadsteps';
 	import RirPicker from '$lib/RirPicker.svelte';
 	import WarmupRow from '$lib/WarmupRow.svelte';
@@ -388,6 +388,10 @@
 	const zone2Block = (it) => phaseOf(it) === 'ausdauer' && (!!it.cardio || it.block === CARDIO_BLOCK);
 	const lastZone2Block = $derived(items.filter((it) => it.type === 'timer' && zone2Block(it)).at(-1)?.block ?? CARDIO_BLOCK);
 	const sectionLabel = (id) => sections.find((x) => x.id === id)?.label ?? '';
+	// Cardio draußen (Planvorschlag ohne Cardiogerät): Titel aus der Aktivität statt des Katalognamens von warm/z2 (Studiogeräte)
+	const presetOf = (blockId) => blocks.find((b) => b.id === blockId)?.cardio?.activity || '';
+	const outdoorItem = (it) => it.type === 'timer' && isOutdoor(it.cardio?.activity);
+	const cardName = (it) => (outdoorItem(it) ? activityLabel(s.fin.parts?.[it.id]?.device || it.cardio.activity) : it.name);
 	const titleOf = (st) => (st.kind === 'timer' && st.items[0].extra ? sectionLabel(st.items[0].id) : stepTitle(st));
 	function initParts() {
 		const migrated = migrateParts(s.fin.parts, sections);
@@ -695,7 +699,7 @@
 		plateFor = null;
 	}
 	function togglePlates(key, on) {
-		plateCfg = setPlateSetup(key, on ? DEFAULT_SETUP : null);
+		plateCfg = setPlateSetup(key, on ? plateDefault(exByKey[key]) : null);
 	}
 	function setPlateBase(key, v) {
 		const base = Math.min(300, Math.max(0, num(v)));
@@ -1005,7 +1009,7 @@
 						<div class="head">
 							{#if it.group}<span class="tag" aria-label="Supersatz {it.group}">{it.group}</span>{/if}
 							<div class="ttl2">
-								<h3>{it.name}</h3>
+								<h3>{cardName(it)}</h3>
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
 								{#if it.type === 'sets'}
 									<p class="plan">{targetText(it.sets, it.reps, it.tracking)}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {it.rest} s Pause{/if}</p>
@@ -1013,7 +1017,7 @@
 									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}`}</p>
 								{/if}
 							</div>
-							<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => (helpEx = ex ? { ...ex, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint })}><Info /></button>
+							{#if !outdoorItem(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => (helpEx = ex ? { ...ex, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint })}><Info /></button>{/if}
 							{#if it.type === 'sets' && !setsOf(it).length}
 								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => openSwap(it)}><ArrowLeftRight /></button>
 							{/if}
@@ -1136,7 +1140,7 @@
 								{@const p = s.fin.parts[it.id]}
 								{@const label = sectionLabel(it.id)}
 								<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
-									{#each ACTIVITIES as a (a.key)}
+									{#each activitiesFor(it.cardio?.activity) as a (a.key)}
 										<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.id, a.key)}>{a.label}</button>
 									{/each}
 								</div>
@@ -1226,7 +1230,7 @@
 							{/snippet}
 							{#snippet trail()}<span class="chg" aria-hidden="true">Ändern</span>{/snippet}
 							<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
-								{#each ACTIVITIES as a (a.key)}
+								{#each activitiesFor(presetOf(x.block)) as a (a.key)}
 									<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}>{a.label}</button>
 								{/each}
 							</div>

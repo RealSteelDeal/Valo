@@ -35,9 +35,11 @@ const BIKE = [[30, 3.5, '01210'], [50, 4.0, '01214'], [60, 5.0, '01216'], [80, 5
 const ROW = [[99, 5.0, '02071'], [149, 7.5, '02072'], [199, 11.0, '02073'], [Infinity, 14.0, '02074']];
 // Laufband gehen, 0 % Steigung, nach mph (17360–17366); Schwelle = Untergrenze des Eintrags
 const WALK = [[0, 2.1, '17360'], [1.0, 2.3, '17364'], [1.2, 2.8, '17368'], [2.0, 3.0, '17342'], [2.5, 3.5, '17346'], [3.0, 3.8, '17350'], [3.5, 4.8, '17354'], [4.0, 5.8, '17358'], [4.5, 6.8, '17362'], [5.0, 8.3, '17366']];
+// Gehen draußen, eben, fester Untergrund, nach mph (17151–17231; geprüft auf pacompendium.com, Kategorie Walking)
+const WALK_OUT = [[0, 2.3, '17151'], [2.0, 2.8, '17152'], [2.5, 3.0, '17170'], [2.8, 3.8, '17190'], [3.5, 4.8, '17200'], [4.0, 5.5, '17220'], [4.5, 7.0, '17230'], [5.0, 8.5, '17231']];
 // Gehen bergauf ohne Last nach Steigung % (17034–17036)
 const HILL = [[5, 5.3, '17034'], [10, 7.0, '17035'], [Infinity, 8.8, '17036']];
-// Laufen nach mph (12026–12132); Schwelle = Untergrenze des Eintrags
+// Laufen nach mph (12026–12132, Kategorie Running, nicht nur Laufband); Schwelle = Untergrenze des Eintrags
 const RUN = [[0, 3.3, '12026'], [4.0, 6.5, '12028'], [4.3, 7.8, '12029'], [5.0, 8.5, '12030'], [5.5, 9.0, '12045'], [6.0, 9.3, '12050'], [6.7, 10.5, '12060'], [7.0, 11.0, '12070'], [7.5, 11.8, '12080'], [8.0, 12.0, '12090'], [8.6, 12.5, '12100'], [9.0, 13.0, '12110'], [9.3, 14.8, '12115'], [11.0, 16.8, '12130'], [12.0, 18.5, '12132']];
 
 const upTo = (table, v) => table.find(([max]) => v <= max);
@@ -61,9 +63,15 @@ export function cardioMet({ device, phase, role, watts, speed_kmh, incline_pct }
 			return m(5.0, '02048'); // nur „moderate“ (5,0) und „vigorous“ (9,0) verfügbar
 		case 'stepper':
 			return m(9.3, '02065'); // „Stair treadmill ergometer, general“ – einziger Eintrag
+		case 'laufen':
 		case 'laufband_laufen': {
 			if (v) { const [, met, code] = from(RUN, v); return m(met, code); }
 			return { met: 7.5, low: 6.5, high: 9.3, codes: ['12020', '12028', '12050'] };
+		}
+		case 'gehen': {
+			if (v) { const [, met, code] = from(WALK_OUT, v); return m(met, code); }
+			// ohne Tempo: zum Vergnügen bis zügig
+			return { met: 3.8, low: 3.5, high: 4.8, codes: ['17190', '17160', '17200'] };
 		}
 		case 'laufband_gehen':
 		case 'laufband': {

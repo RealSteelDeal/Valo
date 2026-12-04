@@ -6,7 +6,7 @@ import { loadSeed } from '../helpers/seed.js';
 import {
 	searchExercises, normalizeText, pickerSections, recentKeys, trackingOf, validateExercise, exerciseFromForm, exerciseToForm,
 	emptyExerciseForm, saveExercise, archiveExercise, shoulderWarning, SHOULDER_WARNING, KIND_LABELS, newId, swapReps, defaultTarget,
-	patternOf, stressOf, stressWarning, PATTERNS, KRAFT_PATTERNS, MULTI_JOINT
+	patternOf, stressOf, stressWarning, PATTERNS, KRAFT_PATTERNS, MULTI_JOINT, trackingLabel
 } from '../../src/lib/exercises.js';
 import { LEGACY_SHOULDER } from '../../src/lib/coach.js';
 import { MUSCLES, MUSCLE_GROUPS, inGroup, muscleSummary, muscleLabel } from '../../src/lib/muscles.js';
@@ -123,7 +123,7 @@ test('Formular ↔ Übung: Ausführung zeilenweise, Muskeln in Katalog-Reihenfol
 	assert.deepEqual(data, { name: 'Plank 2', kind: 'kraft', muscles: ['ruecken_unten', 'bauch'], primary: 'bauch', pattern: 'rumpf', stress: ['hand_support'], tracking: 'time', hint: 'Ruhig atmen', help: { ausfuehrung: ['Unterarme aufstützen', 'Körper gerade'] } });
 	assert.equal(exerciseFromForm({ ...emptyExerciseForm('Rad', 'cardio') }).tracking, '');
 	assert.equal(exerciseFromForm(emptyExerciseForm('Ohne')).help, null);
-	assert.deepEqual(exerciseToForm({ ...data, user: 'u1' }), { name: 'Plank 2', kind: 'kraft', muscles: data.muscles, primary: 'bauch', pattern: 'rumpf', stress: ['hand_support'], tracking: 'time', hint: 'Ruhig atmen', steps: 'Unterarme aufstützen\nKörper gerade' });
+	assert.deepEqual(exerciseToForm({ ...data, user: 'u1' }), { name: 'Plank 2', kind: 'kraft', muscles: data.muscles, primary: 'bauch', pattern: 'rumpf', stress: ['hand_support'], tracking: 'time', gear: null, hint: 'Ruhig atmen', steps: 'Unterarme aufstützen\nKörper gerade' });
 });
 
 test('Muster: gesetztes vor der Art, sonst aus der Art; Kraft ohne Muster leer', () => {
@@ -221,4 +221,47 @@ test('Tauschen: Zielbereich des Plans nur bei gleicher Zählart, sonst Standard 
 	assert.equal(swapReps({ reps: '20–40', tracking: 'time' }, 'time'), '20–40');
 	assert.deepEqual(defaultTarget('time'), { from: '30', to: '45' });
 	assert.deepEqual(defaultTarget('weight_reps'), { from: '10', to: '12' });
+});
+
+test('Gerätefilter: Langhantel & SZ, Ohne Gerät, Kettlebell, Meine Geräte; eigene ohne Angabe', () => {
+	const keys = (opts) => searchExercises(all, opts).map((e) => e.key);
+	const lh = keys({ gear: 'langhantel' });
+	assert.equal(lh.length, 17);
+	assert.ok(lh.every((k) => k.startsWith('lh_') || k.startsWith('sz_')));
+	const ohne = keys({ gear: 'ohne' });
+	assert.equal(ohne.length, 36);
+	for (const k of ['lse', 'bd', 'plk', 'db', 'gb', 'dh_hb', 'eg_kniebeuge']) assert.ok(ohne.includes(k), k);
+	assert.ok(!ohne.includes(own.key), 'unbekannte Ausrüstung fällt bei „Ohne Gerät“ heraus');
+	assert.deepEqual(keys({ gear: 'kettlebell' }).sort(), ['gs', 'kh_farmer', 'kh_rdl', 'kr', 'kt_getup', 'kt_swing']);
+	const mine = keys({ gear: 'mine', avail: new Set(['kurzhantel']) });
+	assert.ok(mine.includes('kh_hammer') && mine.includes('eg_kniebeuge') && mine.includes(own.key));
+	assert.ok(!mine.includes('kh_bank') && !mine.includes('bp'));
+	assert.equal(keys({ gear: 'mine', avail: null }).length, keys({}).length, 'ohne Einschränkung alles');
+	assert.ok(keys({ gear: 'kabel' }).every((k) => exercises.find((e) => e.key === k).gear.flat().includes('kabel')));
+	// Picker-Abschnitte reichen den Filter durch
+	const s = pickerSections(all, { uid: 'u1', gear: 'ohne', kind: 'kraft' });
+	assert.ok(s.flatMap((x) => x.items).every((e) => Array.isArray(e.gear) && e.gear.length === 0));
+});
+
+test('Suche nach Ausrüstung: „band“ findet die 11 Band-Übungen, „kabel ruder“ bleibt eindeutig', () => {
+	const band = searchExercises(exercises, { query: 'band' }).map((e) => e.key);
+	const withBand = exercises.filter((e) => (e.gear || []).flat().includes('band')).map((e) => e.key);
+	assert.equal(withBand.length, 11);
+	for (const k of withBand) assert.ok(band.includes(k), k);
+	assert.deepEqual(band.filter((k) => !withBand.includes(k)).sort(), ['warm', 'z2'], 'sonst nur „Laufband“');
+	assert.deepEqual(names(searchExercises(all, { query: 'kabel ruder' })), ['Rudern am Kabel, neutral']);
+	assert.ok(names(searchExercises(all, { query: 'langhantel' })).includes('Bankdrücken (Langhantel)'));
+});
+
+test('Eigene Übung: Ausrüstung im Formular – nichts gewählt fehlt, „Ohne Gerät“ = [], unbekannt ist ein Fehler', () => {
+	const base = { ...emptyExerciseForm('Wandliegestütz'), muscles: ['brust'], pattern: 'druck_h' };
+	assert.equal('gear' in exerciseFromForm(base), false);
+	assert.deepEqual(exerciseFromForm({ ...base, gear: [] }).gear, []);
+	assert.deepEqual(exerciseFromForm({ ...base, gear: ['band', 'kurzhantel', 'band'] }).gear, ['kurzhantel', 'band']);
+	assert.deepEqual(validateExercise({ ...base, gear: ['band'] }), {});
+	assert.deepEqual(validateExercise({ ...base, gear: ['hantel'] }), { gear: 'Unbekanntes Gerät' });
+	const gs = exercises.find((e) => e.key === 'gs');
+	assert.deepEqual(exerciseToForm(gs).gear, ['kurzhantel', 'kettlebell'], 'ODER wird im Formular flach');
+	assert.deepEqual(exerciseToForm(exercises.find((e) => e.key === 'lse')).gear, []);
+	assert.equal(trackingLabel('bodyweight'), 'Nur Wiederholungen');
 });

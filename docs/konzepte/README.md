@@ -18,6 +18,7 @@ Anonymisierte Fassungen ohne Personen- und Gesundheitsdaten. Verweise auf Arbeit
 | [koerper-p4.md](koerper-p4.md) | Paket 4 Körper & Ausdauer: Aktivitäten außerhalb des Studios, eigene Messwerte, Zwischenziele und Fortschrittsfotos am Server (auf Wunsch verschlüsselt). |
 | [extras-p56.md](extras-p56.md) | Paket 5+6 Extras: was gebaut (Teilkarte, „Energie und Eiweiß“, Schlaf-Satz im „Warum?“), was anderswo erledigt und was verworfen wird (Chat, Ernährungstagebuch, Schlaf-Logbuch). |
 | [studio-ios-p17.md](studio-ios-p17.md) | PR C (#17): Studio-Erkennung nur im Vordergrund, Live-Aktivität auf dem Sperrbildschirm, Fehler im Pulsgurt-Plugin und Kleinkram (Drop-Satz-Schritt, echte Client-IP hinter Caddy). |
+| [katalog.md](katalog.md) | Katalog 3: 94 neue Übungen (Lang- und Kurzhantel, Standards an Kabel und Maschine, Training zuhause mit und ohne Ausrüstung), Feld `exercises.gear`, Ausrüstungsfrage im Trainingsprofil, Gerätefilter im Picker und Ausrüstung im Planvorschlag. |
 | [design.md](design.md) | Designkonzept: Logo, drei Themes (Studio, Puls, Klar) hell und dunkel, Farb-Engine mit Kontrastprüfung, eigene Farben, Schrift, Bausteine, Seiten und Redesign-Pakete R0–R8; Musterbuch unter [`design/musterbuch.html`](../../design/musterbuch.html). |
 
 Entscheidungsprotokoll des Tages: [`docs/protokoll/2026-12-04-entscheidungen.md`](../protokoll/2026-12-04-entscheidungen.md).

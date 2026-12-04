@@ -12,23 +12,29 @@ import { cutPlan, planSeconds } from './budget.js';
 import { planCheck } from './plancheck.js';
 import { routineFor, dayEntries, WEEK_ORDER } from './schedule.js';
 import { muscleLabel } from './muscles.js';
+import { gearAvailable, gearOk, gearMissing, missingText, HOME_GEAR } from './gear.js';
+import { isOutdoor } from './cardio.js';
 
 // ---------- Daten ----------
 
-/** Rangfolge je Platz („Katalogreihenfolge“, Bericht 7.3 Schritt 3; Auswahl (G)). Eigene Übungen danach, alphabetisch. */
+/**
+ * Rangfolge je Platz („Katalogreihenfolge“, Bericht 7.3 Schritt 3; Auswahl (G)). Eigene Übungen danach, alphabetisch.
+ * Katalog 3 steht hinter dem Bestand (Studio-Vorschläge bleiben gleich): geführt vor frei, schonend vor belastend,
+ * ohne Gerät die einfachere Variante zuerst (G).
+ */
 export const SLOT_ORDER = {
-	knie: ['bp', 'gs', 'ssk'],
-	huefte: ['hy', 'gb'],
-	druck_h: ['br', 'bpk', 'lse'],
-	zug_h: ['ru', 'rmb', 'kr'],
-	zug_v: ['lz', 'lzk', 'kz'],
-	rumpf: ['plk', 'bd', 'pp', 'db', 'rsm'],
-	'arm:trizeps': ['tr', 'trm', 'tpe'],
-	'arm:bizeps': ['bi', 'kc', 'bim'],
-	'bein_iso:beinbeuger': ['bbm'],
-	'bein_iso:waden': ['wh'],
+	knie: ['bp', 'gs', 'ssk', 'ma_hack', 'lh_kniebeuge', 'eg_kniebeuge', 'eg_ausfall_r', 'eg_bulgar', 'eg_stepup', 'eg_ausfall_v', 'lh_front', 'lh_ausfall', 'ma_mp_kb', 'eg_ausfall_s', 'eg_wandsitz'],
+	huefte: ['hy', 'gb', 'lh_hipthrust', 'kh_rdl', 'kt_swing', 'eg_bridge1', 'eg_rdl1', 'lh_rdl', 'lh_kreuz', 'lh_goodm'],
+	druck_h: ['br', 'bpk', 'lse', 'kh_bank', 'kh_boden', 'eg_liegestuetz', 'ba_druck', 'lh_bank', 'kh_schraeg', 'lh_schraeg', 'ma_mp_bank', 'eg_ls_knie', 'eg_ls_ab', 'lh_eng'],
+	zug_h: ['ru', 'rmb', 'kr', 'kh_rudern_sb', 'ba_rudern', 'eg_rudern', 'eg_tischrudern', 'lh_rudern'],
+	zug_v: ['lz', 'lzk', 'kz', 'ba_latzug', 'eg_klimm_neg', 'eg_klimmzug'],
+	rumpf: ['plk', 'bd', 'pp', 'db', 'rsm', 'eg_seitstuetz', 'ba_pallof', 'eg_hollow', 'eg_crunch', 'eg_superman', 'kh_farmer', 'ma_bauch', 'kb_crunch', 'eg_radcrunch', 'eg_mountain', 'kt_getup', 'eg_beinheben', 'eg_twist'],
+	'arm:trizeps': ['tr', 'trm', 'tpe', 'ba_trizeps', 'kh_kickback', 'sz_french', 'kh_trizeps_ok', 'eg_trizeps'],
+	'arm:bizeps': ['bi', 'kc', 'bim', 'kh_hammer', 'ba_curl', 'lh_curl', 'sz_curl', 'sz_scott', 'kh_konz'],
+	'bein_iso:beinbeuger': ['bbm', 'ma_beinb_l', 'eg_nordic'],
+	'bein_iso:waden': ['wh', 'ma_waden_si', 'ma_waden_st', 'eg_waden1'],
 	'bein_iso:quadrizeps': ['bst'],
-	schulterpflege: ['ar', 'pa', 'fp', 'rf']
+	schulterpflege: ['ar', 'pa', 'fp', 'rf', 'kh_revfly', 'ba_pa', 'ba_fp', 'ba_ar']
 };
 const SLOT_LABEL = {
 	knie: 'Bein, kniebetont', huefte: 'Bein, hüftbetont', druck_h: 'Drücken waagrecht', druck_v: 'Drücken senkrecht',
@@ -122,6 +128,18 @@ const WARM_SEC = 600;
 const HISTORY_DAYS = 84; // 12 Wochen
 const HISTORY_MIN = 3;
 const STANDARD_PREP = ['ar', 'pa', 'fp']; // Schulter-Vorbereitung der Standardvorlage
+// (G) Vorbereitung ohne Kabelzug: dieselben Übungen mit Widerstandsband
+export const PREP_SWAP = { ar: 'ba_ar', pa: 'ba_pa', fp: 'ba_fp' };
+const SAME_PREP = { ...PREP_SWAP, ...Object.fromEntries(Object.entries(PREP_SWAP).map(([a, b]) => [b, a])) };
+// Ziele einzelner Übungen: (G) wie bisher bzw. Zeit/Wdh je Seite; (F) Faustregeln für Get-up und Klimmzüge
+export const TARGETS = {
+	bd: { reps: '8', perSide: true }, db: { reps: '8', perSide: true }, eg_radcrunch: { reps: '8', perSide: true },
+	pp: { reps: '10–12', perSide: true }, ba_pallof: { reps: '10–12', perSide: true },
+	eg_seitstuetz: { reps: '30–45', perSide: true },
+	kt_getup: { reps: '3', perSide: true },
+	eg_klimmzug: { reps: '5–8', perSide: false },
+	eg_klimm_neg: { reps: '3–5', perSide: false }
+};
 
 const groupLabel = (k) => GROUPS.find((g) => g.key === k)?.label || k;
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -138,11 +156,11 @@ const tagSources = (tag) => {
  */
 export function defaultTarget(ex, s) {
 	const tracking = trackingOf(ex);
+	if (TARGETS[ex?.key]) return { ...TARGETS[ex.key] };
 	if (s?.slot === 'rumpf') {
 		if (tracking === 'time') return { reps: '30–45', perSide: false };
-		if (ex?.key === 'bd' || ex?.key === 'db') return { reps: '8', perSide: true };
 		if (tracking === 'bodyweight') return { reps: '8–12', perSide: false };
-		return { reps: '10–12', perSide: ex?.key === 'pp' };
+		return { reps: '10–12', perSide: false };
 	}
 	if (tracking === 'time') return { reps: '30–45', perSide: false };
 	return { reps: s?.reps || '12–15', perSide: false };
@@ -195,20 +213,33 @@ export function makeCtx({ coach, exercises, entries, now, legacy }) {
 		missing: new Set(coach?.missing || []),
 		likes: new Set(coach?.prefs?.likes || []),
 		dislikes: new Set(coach?.prefs?.dislikes || []),
+		// Ausrüstung (gear.js): null = alles da; zuhause ohne Cardiogerät Zone 2 draußen (G)
+		avail: gearAvailable(coach),
+		equipment: coach?.equipment || '',
 		history
 	};
 }
 
-/** Kandidaten eines Platzes in Rangfolge (Schritte 2/3) und die wegen „Meiden“ ausgefallenen Tags. */
+const cardioGear = (ctx) => !ctx.avail || ctx.avail.has('cardio');
+
+/**
+ * Kandidaten eines Platzes in Rangfolge (Schritte 2/3), die wegen „Meiden“ ausgefallenen Tags und ob die
+ * Ausrüstung etwas ausgeschlossen hat (`gearOut`). Ausrüstung filtert vor Vorlieben (G).
+ */
 export function ranking(slotKey, ctx) {
 	const [pattern, muscle] = slotKey.split(':');
 	const kinds = pattern === 'schulterpflege' ? ['kraft', 'schulter'] : ['kraft'];
 	const avoided = new Set();
 	const list = [];
+	let gearOut = false;
 	for (const ex of ctx.exercises) {
 		if (ex.archived || !kinds.includes(ex.kind || 'kraft') || patternOf(ex) !== pattern) continue;
 		if (muscle && primaryOf(ex) !== muscle) continue;
 		if (ctx.missing.has(ex.key) || ctx.dislikes.has(ex.key)) continue;
+		if (!gearOk(ex, ctx.avail)) {
+			gearOut = true;
+			continue;
+		}
 		const bad = stressOf(ex).filter((t) => ctx.avoid.has(t));
 		if (bad.length) {
 			bad.forEach((t) => avoided.add(t));
@@ -222,36 +253,107 @@ export function ranking(slotKey, ctx) {
 	const hist = (ex) => ((ctx.history[ex.key] || 0) >= HISTORY_MIN ? 0 : 1);
 	const liked = (ex) => (ctx.likes.has(ex.key) ? 0 : 1);
 	list.sort((a, b) => liked(a) - liked(b) || asks(a) - asks(b) || hist(a) - hist(b) || idx(a) - idx(b) || String(a.name).localeCompare(String(b.name), 'de'));
-	return { list, avoided: [...avoided] };
+	return { list, avoided: [...avoided], gearOut };
+}
+
+/**
+ * Welche Geräte einen leeren Platz füllen würden (G): die ersten zwei Kandidaten ohne Gerätefilter mit verschiedenen
+ * fehlenden Geräten; zuhause nur Geräte für daheim. Kein Kauf-Rat. → „Widerstandsband oder Klimmzugstange, z. B. …“ | ''
+ */
+function gearHint(slotKey, ctx, chosen) {
+	if (!ctx.avail) return '';
+	const all = ranking(slotKey, { ...ctx, avail: null }).list.filter((ex) => !chosen.has(ex.key));
+	const gear = [];
+	const names = [];
+	for (const ex of all) {
+		const miss = gearMissing(ex, ctx.avail);
+		if (!miss.length) continue;
+		if (ctx.equipment === 'zuhause' && !miss.flat().every((k) => HOME_GEAR.includes(k))) continue;
+		const text = missingText(miss);
+		if (gear.includes(text)) continue;
+		gear.push(text);
+		names.push(ex.name);
+		if (gear.length === 2) break;
+	}
+	return gear.length ? `${gear.join(' oder ')}, z. B. ${names.join(' oder ')}` : '';
+}
+
+/** Warnung für einen leeren Platz: Ursache Geräte mit Ausweg, sonst die allgemeine Liste der Gründe. */
+function slotWarning(slotKey, ctx, chosen, gearOut) {
+	const hint = gearOut && (REQUIRED.includes(slotKey) || slotKey.startsWith('arm:')) ? gearHint(slotKey, ctx, chosen) : '';
+	const label = SLOT_LABEL[slotKey];
+	const text = hint ? `Keine Übung für ${label} mit deinen Geräten – möglich mit ${hint}` : `Keine passende Übung für ${label} – Einschränkung, fehlende Geräte oder ‚Lieber nicht‘`;
+	return { id: `no_slot:${slotKey}`, text, sources: ['G'] };
 }
 
 // ---------- Ein Tag ----------
 
-const cardioBlock = (id, role, seconds, extra = {}) => ({
+// Ohne Cardiogerät (G): gehen bzw. locker laufen, Zone 2 draußen; Items bleiben warm/z2 (alte Clients, sections.js)
+const OUTDOOR = {
+	warm: { name: 'Aufwärmen', hint: 'Zügig gehen, Treppe steigen oder auf der Stelle gehen – Puls langsam hochfahren.' },
+	main: { name: 'Zone 2 · draußen', hint: 'Zügig gehen, bergauf gehen oder locker laufen – Sprechen geht noch.' }
+};
+const cardioBlock = (id, role, seconds, extra = {}, outdoor = false) => ({
 	id,
 	type: 'cardio',
-	name: role === 'warm' ? 'Aufwärmen' : 'Zone 2',
-	hint: role === 'warm' ? 'Puls langsam hochfahren, locker bleiben.' : 'Zone 2, gleichmäßiges Tempo.',
+	name: outdoor ? OUTDOOR[role].name : role === 'warm' ? 'Aufwärmen' : 'Zone 2',
+	hint: outdoor ? OUTDOOR[role].hint : role === 'warm' ? 'Puls langsam hochfahren, locker bleiben.' : 'Zone 2, gleichmäßiges Tempo.',
 	optional: false,
-	cardio: { role, zone2: role === 'main', activity: '', watts: 0, speed_kmh: 0, incline_pct: 0 },
+	cardio: { role, zone2: role === 'main', activity: outdoor ? 'gehen' : '', watts: 0, speed_kmh: 0, incline_pct: 0 },
 	items: [{ id: newId('i', 6), exercise: role === 'warm' ? 'warm' : 'z2', seconds }],
 	minutes: Math.round(seconds / 60),
 	...extra
 });
 
-/** Vorbereitung (Schritt 5): Kopie des check-Blocks der aktuellen Kraft-Routine, sonst bei gespeicherter Schulter-Einschränkung die Standard-Vorbereitung. */
+/**
+ * Ausrüstung der Vorbereitung (G): Items ohne passende Ausrüstung über PREP_SWAP durch die Band-Variante ersetzen,
+ * sonst weglassen. → { items, swapped: Set(itemIds) }
+ */
+function prepGear(items, ctx) {
+	const swapped = new Set();
+	const out = [];
+	for (const it of items) {
+		const ex = ctx.byKey[it.exercise];
+		if (!ex || gearOk(ex, ctx.avail)) {
+			out.push(it);
+			continue;
+		}
+		const alt = ctx.byKey[PREP_SWAP[it.exercise]];
+		if (alt && !alt.archived && !ctx.missing.has(alt.key) && gearOk(alt, ctx.avail) && !out.some((x) => x.exercise === alt.key)) {
+			out.push({ ...it, exercise: alt.key });
+			swapped.add(it.id);
+		}
+	}
+	return { items: out, swapped };
+}
+
+const PREP_NOTE = { id: 'prep_gear', text: 'Schulter-Vorbereitung braucht ein Widerstandsband – ohne entfällt sie im Vorschlag.', sources: ['G'] };
+const BAND_HINT = 'Leichtes Widerstandsband statt Kabelzug.';
+
+/**
+ * Vorbereitung (Schritt 5): Kopie des check-Blocks der aktuellen Kraft-Routine, sonst bei gespeicherter Schulter-Einschränkung
+ * die Standard-Vorbereitung; ohne passende Ausrüstung mit Band bzw. ohne (Notiz). → { block, why, swapped } | { note } | null
+ */
 function prepFor(ctx, cur) {
 	const check = (cur?.blocks || []).find((b) => b?.type === 'check');
+	let block;
+	let why;
 	if (check) {
-		const block = { ...clone(check), id: 'p' };
-		const why = reason('Vorbereitung aus deiner bisherigen Routine – kein unnötiger Wechsel', [12]);
-		return { block, why };
+		block = { ...clone(check), id: 'p' };
+		why = reason('Vorbereitung aus deiner bisherigen Routine – kein unnötiger Wechsel', [12]);
+	} else {
+		if (!hasSavedArea('schulter', ctx.coach)) return null;
+		const items = STANDARD_PREP.filter((k) => ctx.byKey[k] && !ctx.byKey[k].archived && !ctx.missing.has(k)).map((exercise) => ({ id: newId('i', 6), exercise, sets: 1, reps: '15' }));
+		if (!items.length) return null;
+		block = { id: 'p', type: 'check', name: 'Schulter-Vorbereitung', hint: 'Alles am Kabelzug, sehr leichtes Gewicht.', optional: false, items };
+		why = reason('Schulter-Vorbereitung wegen deiner Einschränkung', [45]);
 	}
-	if (!hasSavedArea('schulter', ctx.coach)) return null;
-	const items = STANDARD_PREP.filter((k) => ctx.byKey[k] && !ctx.byKey[k].archived && !ctx.missing.has(k)).map((exercise) => ({ id: newId('i', 6), exercise, sets: 1, reps: '15' }));
-	if (!items.length) return null;
-	const block = { id: 'p', type: 'check', name: 'Schulter-Vorbereitung', hint: 'Alles am Kabelzug, sehr leichtes Gewicht.', optional: false, items, minutes: estimateMinutes({ type: 'check', items }) };
-	return { block, why: reason('Schulter-Vorbereitung wegen deiner Einschränkung', [45]) };
+	const { items, swapped } = prepGear(block.items || [], ctx);
+	if (!items.length) return { note: PREP_NOTE };
+	block.items = items;
+	if (swapped.size) block.hint = BAND_HINT;
+	block.minutes = estimateMinutes({ type: 'check', items });
+	return { block, why, swapped };
 }
 
 function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
@@ -259,21 +361,22 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 	const reasons = {};
 	const warnings = [];
 	const add = (id, r) => (reasons[id] ||= []).push(r);
-	const chosen = new Set((prep?.block.items || []).map((it) => it.exercise));
+	// Was die Vorbereitung schon macht, kommt nicht noch einmal (auch nicht als Kabel- bzw. Band-Variante)
+	const chosen = new Set((prep?.block?.items || []).flatMap((it) => [it.exercise, SAME_PREP[it.exercise]]).filter(Boolean));
 	const items = [];
 	const restOf = {};
 	const slots = {}; // Item-id → Platz (für „Plan aktualisieren“: welcher Platz füllt eine Lücke im Plan-Check)
 	const isB = tplKey.endsWith('_b');
 	for (const s of tpl.slots) {
 		if (s.rest) restOf[s.group] = s.rest;
-		const { list, avoided } = ranking(s.slot, ctx);
+		const { list, avoided, gearOut } = ranking(s.slot, ctx);
 		const open = list.filter((ex) => !chosen.has(ex.key));
 		// (G) Supersatz-Partner nie mit demselben Hauptmuskel (Gegenspieler oder fachfremd, Paz 2017)
 		const partners = items.filter((it) => it.group === s.group).map((it) => primaryOf(ctx.byKey[it.exercise]));
 		const fitting = open.filter((ex) => !partners.includes(primaryOf(ex)));
 		const pool = fitting.length ? fitting : open;
 		if (!pool.length) {
-			warnings.push({ id: `no_slot:${s.slot}`, text: `Keine passende Übung für ${SLOT_LABEL[s.slot]} – Einschränkung, fehlende Geräte oder ‚Lieber nicht‘`, sources: ['G'] });
+			warnings.push(slotWarning(s.slot, ctx, chosen, gearOut));
 			continue;
 		}
 		const ex = pool[s.variant - 1] || pool.at(-1);
@@ -294,6 +397,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 			const areas = [...new Set(avoided.map((t) => areaLabel(ctx.restrictions.find((r) => r.avoid.includes(t))?.area)).filter(Boolean))];
 			add(id, reason(`ohne gemiedene Belastung (${areas.join(', ') || 'Einschränkung'})`, ['eigen']));
 		}
+		if (gearOut) add(id, reason('passend zu deinen Geräten', ['eigen']));
 		for (const t of stressOf(ex).filter((t) => ctx.ask.has(t))) add(id, reason(`Hinweis: ${stressShort(t)} – mit Behandlungsteam klären`, tagSources(t)));
 		if (target.perSide) add(id, reason('je Seite', ['G']));
 		if (solo) add(id, reason('Kein Supersatz: nur Übungen mit demselben Hauptmuskel übrig', [27]));
@@ -315,17 +419,19 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 	const setsItems = norm.map((it) => ({ id: it.id, exercise: it.exercise, ...(it.group ? { group: it.group } : {}), sets: it.sets, reps: it.reps, ...(Number(it.rest) > 0 ? { rest: Number(it.rest) } : {}) }));
 	const setsBlock = { id: 'k', type: 'sets', name: 'Kraft', hint: [tpl.hint, sideNote].filter(Boolean).join(' '), optional: false, items: setsItems };
 	setsBlock.minutes = estimateMinutes(setsBlock);
-	const blocks = [cardioBlock('w', 'warm', WARM_SEC)];
-	if (prep) {
+	const outdoor = !cardioGear(ctx);
+	const blocks = [cardioBlock('w', 'warm', WARM_SEC, {}, outdoor)];
+	if (prep?.block) {
 		const p = clone(prep.block);
 		blocks.push(p);
 		for (const it of p.items) {
 			add(it.id, prep.why);
+			if (prep.swapped.has(it.id)) add(it.id, reason('Vorbereitung mit Band statt Kabelzug – passend zu deinen Geräten', ['G']));
 			for (const t of stressOf(ctx.byKey[it.exercise]).filter((t) => ctx.ask.has(t))) add(it.id, reason(`Hinweis: ${stressShort(t)} – mit Behandlungsteam klären`, tagSources(t)));
 		}
 	}
 	if (setsItems.length) blocks.push(setsBlock);
-	blocks.push(cardioBlock('z', 'main', ZONE2_SEC));
+	blocks.push(cardioBlock('z', 'main', ZONE2_SEC, {}, outdoor));
 	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, tplKey, slots };
 }
 
@@ -370,6 +476,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	const warnings = [];
 	const notes = [];
 	const warn = (w) => { if (!warnings.some((x) => x.id === w.id)) warnings.push(w); };
+	const note = (n) => { if (!notes.some((x) => x.id === n.id)) notes.push(n); };
 
 	// 1. Aufteilung
 	let splitKey = String(k);
@@ -384,6 +491,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	// 2.–5. Tage aus den Vorlagen
 	const cur = currentKraft(current, exercises, phaseKey);
 	const prep = prepFor(ctx, cur);
+	if (prep?.note) note(prep.note);
 	const supersets = coach?.prefs?.supersets !== false;
 	let kraft = split.templates.map((t) => {
 		const day = buildDay(t, ctx, prep, { supersets, kraftDays: k });
@@ -491,13 +599,16 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 		return (es.find((e) => kindOf(e) === kind) || es[0])?.time || DEFAULT_TIME[kind];
 	};
 
-	// 8. Ausdauertage: vorhandene Ausdauer-Routine, sonst eine neue; zählt zum Soll (WHO 2020, ACSM 2011)
-	const endurance = list.find((r) => r.kind === 'ausdauer');
+	// 8. Ausdauertage: vorhandene Ausdauer-Routine, sonst eine neue; zählt zum Soll (WHO 2020, ACSM 2011).
+	// Ohne Cardiogerät nur eine, deren Cardio-Blöcke draußen vorgeben (G), sonst eine neue mit „Zone 2 · draußen“.
+	const outdoor = !cardioGear(ctx);
+	const outdoorOk = (r) => (r.blocks || []).filter((b) => b?.type === 'cardio').every((b) => isOutdoor(b.cardio?.activity));
+	const endurance = list.find((r) => r.kind === 'ausdauer' && (!outdoor || outdoorOk(r)));
 	const extraRoutines = [];
 	if (a > 0 && !endurance) {
-		const blocks = [cardioBlock('w', 'warm', WARM_SEC, { optional: true })];
-		if (prep) blocks.push({ ...clone(prep.block), optional: true });
-		blocks.push(cardioBlock('z', 'main', 2700));
+		const blocks = [cardioBlock('w', 'warm', WARM_SEC, { optional: true }, outdoor)];
+		if (prep?.block) blocks.push({ ...clone(prep.block), optional: true });
+		blocks.push(cardioBlock('z', 'main', 2700, {}, outdoor));
 		extraRoutines.push({ name: 'Ausdauer', kind: 'ausdauer', blocks, reasons: {}, tplKey: 'ausdauer' });
 	}
 
@@ -552,11 +663,16 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 
 /**
  * Startpunkt „Ganzkörper A/B“ ohne Verlauf: die zwei Krafttage des Vorschlags mit 2 Tagen à 60 min.
- * Einschränkungen und fehlende Geräte aus dem übergebenen Trainingsprofil (entschiedene genau so, sonst bei
+ * Einschränkungen, fehlende Geräte und Ausrüstung aus dem übergebenen Trainingsprofil (entschiedene genau so, sonst bei
  * Bestandskonten nur die bisherige Meiden-Regel). → [{ name, kind, blocks, reasons }] (2 Routinen)
  */
 export function starterAB(exercises, templates, c = {}, { phaseKey, legacy } = {}) {
-	const coach = { v: 1, days: { kraft: 2, ausdauer: 0 }, minutes: 60, missing: c?.missing || [], ...(restrictionsDecided(c) ? { restrictions: c.restrictions, ...(c.legacy_open === true ? { legacy_open: true } : {}) } : {}) };
+	const coach = {
+		v: 1, days: { kraft: 2, ausdauer: 0 }, minutes: 60, missing: c?.missing || [],
+		...(c?.equipment ? { equipment: c.equipment } : {}),
+		...(Array.isArray(c?.gear) ? { gear: c.gear } : {}),
+		...(restrictionsDecided(c) ? { restrictions: c.restrictions, ...(c.legacy_open === true ? { legacy_open: true } : {}) } : {})
+	};
 	return suggestPlan({ coach, exercises, entries: [], current: { plan: [], list: routineList(templates) }, phaseKey, legacy }).routines;
 }
 

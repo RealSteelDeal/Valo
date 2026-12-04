@@ -22,6 +22,7 @@
 	import Info from '@lucide/svelte/icons/info';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
 	const SPLIT_OPTS = [{ key: 'ganzkoerper', label: 'Ganzkörper A/B' }, { key: 'ober_unter', label: 'Ober/Unter' }];
 
 	let { open = false, onclose, exercises = [], list = [], own = [], plan = [], coach = {}, profile = {}, entries = [], currentCheck = null, phaseKey, oncreated, onapply } = $props();
@@ -198,7 +199,11 @@
 					<ul>{#each result.warnings as w (w.id)}<li>{w.text}</li>{/each}</ul>
 				</div>
 			{/if}
-			{#each result.notes as n (n.id)}<p class="sg-text">{n.text}</p>{/each}
+			{#if result.notes.length}
+				<Disclosure class="sg-more" variant="info" summary="Weitere Hinweise ({result.notes.length})">
+					<ul class="sg-notes">{#each result.notes as n (n.id)}<li>{n.text}</li>{/each}</ul>
+				</Disclosure>
+			{/if}
 
 			{#each result.routines as r, ri (ri)}
 				<section class="sg-card" aria-label={r.name}>
@@ -300,6 +305,7 @@
 	.sg-intro small { font-size: 13px; }
 	.sg-warn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--soft); }
 	.sg-warn :global(svg) { width: 20px; height: 20px; color: var(--info-ink); }
+	.sg-notes { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
 	.sg-warn ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 	.sg-card { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--card); }
 	.sg-card h3, .sg-sec h3 { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }

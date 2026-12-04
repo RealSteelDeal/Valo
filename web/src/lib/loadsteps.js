@@ -5,7 +5,7 @@ import { plates as platesField, plateSetup, loadFor } from './plates.js';
 // Scheiben: Steckgewicht der Maschine, Hantelsprung. Danach richten sich Steigerung, Rückstufung,
 // kg-Stepper und das Raster der Aufwärmsätze. Scheiben-Übungen rechnen mit dem Scheibenrechner.
 
-export const STEP_CHOICES = [0.5, 1, 1.25, 2, 2.5, 5, 7, 10]; // 7/10: Steckgewichte mancher Maschinen
+export const STEP_CHOICES = [0.5, 1, 1.25, 2, 2.5, 4, 5, 7, 10]; // 4: Kettlebell-Stufen; 7/10: Steckgewichte mancher Maschinen (G)
 export const DEFAULT_STEP = 2.5;
 const MAX_EX = 200;
 
