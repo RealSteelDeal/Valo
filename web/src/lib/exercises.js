@@ -1,5 +1,7 @@
 import { pb } from './pb.js';
 import { MUSCLE_KEYS, inGroup, muscleLabel } from './muscles.js';
+// Zyklischer Import (coach.js nutzt stressOf): hier nur innerhalb von Funktionen verwenden.
+import { STRESS_KEYS, restrictionsOf, stressLabel, areaLabel } from './coach.js';
 
 // Übungskatalog: Arten, Erfassungsarten, Suche und Abschnitte für den Picker, eigene Übungen
 // anlegen/ändern/archivieren (nur online; Löschen verweigert PocketBase bei benutzten Übungen ohnehin).
@@ -140,22 +142,90 @@ export function pickerSections(exercises, { query = '', kind = '', group = '', u
 }
 
 const SHOULDER = /dips|nacken|überkopf|ueberkopf|butterfly/i;
-export const SHOULDER_WARNING = 'Achtung Schulter: Diese Art Übung steht auf deiner Ausschlussliste.';
-/** Hinweis ohne Sperre, wenn der Name nach einer ausgeschlossenen Übungsart klingt. */
+// Gilt für jedes Konto, daher neutral: kein Bezug auf eine eigene Ausschlussliste (die hat nicht jedes Konto).
+export const SHOULDER_WARNING = 'Achtung Schulter: Bei einer Schulter-Einschränkung diese Art Übung vorher mit dem Behandlungsteam klären.';
+/** Hinweis ohne Sperre, wenn der Name nach Dips, Nacken, Überkopf oder Butterfly klingt. */
 export const shoulderWarning = (name) => (SHOULDER.test(String(name ?? '')) ? SHOULDER_WARNING : '');
 
-export const emptyExerciseForm = (name = '', kind = 'kraft') => ({ name, kind, muscles: [], tracking: kind === 'dehnen' ? 'time' : 'weight_reps', hint: '', steps: '' });
+/** Belastungs-Hinweise aus dem Trainingsprofil zu den Tags einer Übung (ohne Sperre). */
+export function stressWarning(stress, c, legacy) {
+	const list = restrictionsOf(c, legacy);
+	const out = [];
+	for (const tag of [...new Set(stress || [])]) {
+		const a = list.find((r) => r.avoid.includes(tag));
+		if (a) {
+			// Rückfall LEGACY_AVOID: im Profil ist noch nichts gespeichert
+			out.push(a.legacy ? `Achtung: ‚${stressLabel(tag)}‘ steht in der bisherigen Schulterregel unter ‚Meiden‘.` : `Achtung: ‚${stressLabel(tag)}‘ steht in deinem Trainingsprofil unter ‚Meiden‘ (${areaLabel(a.area)}).`);
+			continue;
+		}
+		const q = list.find((r) => r.ask.includes(tag));
+		if (q) out.push(`Hinweis: ${stressLabel(tag)} – mit deinem Behandlungsteam klären (${areaLabel(q.area)}).`);
+	}
+	return out;
+}
+
+// Bewegungsmuster (exercises.pattern). Die Einteilung ist eine Setzung; belegt ist nur das Minimum
+// Bein/Zug/Druck (Iversen 2021).
+export const PATTERNS = [
+	{ key: 'knie', label: 'Knie (Beinpresse, Kniebeuge)' },
+	{ key: 'huefte', label: 'Hüfte (Hüftstrecken)' },
+	{ key: 'druck_h', label: 'Drücken waagrecht' },
+	{ key: 'druck_v', label: 'Drücken senkrecht' },
+	{ key: 'zug_h', label: 'Ziehen waagrecht' },
+	{ key: 'zug_v', label: 'Ziehen senkrecht' },
+	{ key: 'rumpf', label: 'Rumpf' },
+	{ key: 'arm', label: 'Arm isoliert' },
+	{ key: 'bein_iso', label: 'Bein isoliert' },
+	{ key: 'schulterpflege', label: 'Schulterpflege' },
+	{ key: 'cardio', label: 'Cardio' },
+	{ key: 'dehnen', label: 'Dehnen' }
+];
+const PATTERN_KEYS = PATTERNS.map((p) => p.key);
+/** Muster, die eine eigene Kraftübung haben kann (die übrigen folgen aus der Art). */
+export const KRAFT_PATTERNS = PATTERNS.filter((p) => !['schulterpflege', 'cardio', 'dehnen'].includes(p.key));
+export const MULTI_JOINT = ['knie', 'huefte', 'druck_h', 'druck_v', 'zug_h', 'zug_v'];
+export const patternLabel = (key) => PATTERNS.find((p) => p.key === key)?.label || '';
+const PATTERN_OF_KIND = { cardio: 'cardio', dehnen: 'dehnen', schulter: 'schulterpflege' };
+
+/** Muster: gesetztes Muster zuerst; sonst aus der Art (Cardio, Dehnen, Mobilität), bei Kraft leer. */
+export function patternOf(ex) {
+	if (PATTERN_KEYS.includes(ex?.pattern)) return ex.pattern;
+	return PATTERN_OF_KIND[ex?.kind] || '';
+}
+
+// Rückfall aus dem Namen, damit alte eigene Übungen ohne `stress` nicht durch die Meiden-Regel fallen
+const NAME_TAGS = [[/dips/i, 'dips'], [/nacken/i, 'behind_neck'], [/überkopf|ueberkopf/i, 'overhead_press'], [/butterfly/i, 'deep_chest_stretch']];
+
+/** Belastungs-Tags: ex.stress (nur bekannte) und die Ableitung aus dem Namen. */
+export function stressOf(ex) {
+	const set = Array.isArray(ex?.stress) ? ex.stress.filter((t) => STRESS_KEYS.includes(t)) : [];
+	const name = String(ex?.name ?? '');
+	if (SHOULDER.test(name)) for (const [re, tag] of NAME_TAGS) if (re.test(name)) set.push(tag);
+	return [...new Set(set)];
+}
+
+/** Vorgewählte Belastungen je Muster (abwählbar): senkrechtes Drücken geht über Kopf. */
+export const PATTERN_STRESS = { druck_v: ['overhead_press', 'overhead'] };
+
+export const emptyExerciseForm = (name = '', kind = 'kraft') => ({ name, kind, muscles: [], primary: '', pattern: '', stress: [], tracking: kind === 'dehnen' ? 'time' : 'weight_reps', hint: '', steps: '' });
 
 export function exerciseToForm(ex) {
+	const muscles = [...(ex.muscles || [])];
 	return {
 		name: ex.name || '',
 		kind: ex.kind || 'kraft',
-		muscles: [...(ex.muscles || [])],
+		muscles,
+		primary: ex.primary && muscles.includes(ex.primary) ? ex.primary : muscles[0] || '',
+		pattern: ex.kind === 'kraft' || !ex.kind ? (KRAFT_PATTERNS.some((p) => p.key === ex.pattern) ? ex.pattern : '') : patternOf(ex),
+		stress: Array.isArray(ex.stress) ? ex.stress.filter((t) => STRESS_KEYS.includes(t)) : [],
 		tracking: trackingOf(ex),
 		hint: ex.hint || '',
 		steps: (ex.help?.ausfuehrung || []).join('\n')
 	};
 }
+
+/** Hauptmuskel aus dem Formular: bei genau einem Muskel dieser, sonst die Wahl, sonst die erste Auswahl. */
+const formPrimary = (form) => (form.muscles.includes(form.primary) ? form.primary : form.muscles[0] || '');
 
 const steps = (text) => String(text || '').split('\n').map((s) => s.trim()).filter(Boolean);
 
@@ -167,6 +237,8 @@ export function validateExercise(form) {
 	if (!KIND_LABELS[form.kind]) err.kind = 'Art wählen';
 	if (!form.muscles.every((m) => MUSCLE_KEYS.includes(m))) err.muscles = 'Unbekannte Muskelgruppe';
 	else if (form.kind === 'kraft' && !form.muscles.length) err.muscles = 'Mindestens eine Muskelgruppe';
+	if (form.kind === 'kraft' && !err.muscles && form.muscles.length >= 2 && !form.muscles.includes(form.primary)) err.primary = 'Hauptmuskel wählen';
+	if (form.kind === 'kraft' && !KRAFT_PATTERNS.some((p) => p.key === form.pattern)) err.pattern = 'Muster wählen';
 	if (form.kind !== 'cardio' && !TRACKING_KEYS.includes(form.tracking)) err.tracking = 'Erfassung wählen';
 	if (form.hint.trim().length > 300) err.hint = 'Höchstens 300 Zeichen';
 	const s = steps(form.steps);
@@ -180,6 +252,9 @@ export function exerciseFromForm(form) {
 		name: form.name.trim(),
 		kind: form.kind,
 		muscles: MUSCLE_KEYS.filter((m) => form.muscles.includes(m)),
+		primary: formPrimary(form),
+		pattern: form.kind === 'kraft' ? form.pattern || '' : PATTERN_OF_KIND[form.kind] || '',
+		stress: [...new Set((form.stress || []).filter((t) => STRESS_KEYS.includes(t)))],
 		tracking: form.kind === 'cardio' ? '' : form.tracking,
 		hint: form.hint.trim(),
 		help: s.length ? { ausfuehrung: s } : null

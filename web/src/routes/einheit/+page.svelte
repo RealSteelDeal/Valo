@@ -23,6 +23,7 @@
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
 	import { beep, warnDue, endFresh, unlockAudio } from '$lib/sound';
 	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, DEFAULT_SETUP } from '$lib/plates';
+	import { loadSteps, loadStep, setLoadStep, nextLoad, STEP_CHOICES, DEFAULT_STEP } from '$lib/loadsteps';
 	import RirPicker from '$lib/RirPicker.svelte';
 	import WarmupRow from '$lib/WarmupRow.svelte';
 	import DropSheet from '$lib/DropSheet.svelte';
@@ -33,6 +34,8 @@
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import Disc from '@lucide/svelte/icons/disc';
 	import SessionSummary from '$lib/SessionSummary.svelte';
+	import TipLine from '$lib/TipLine.svelte';
+	import { pickTips, readTipContext } from '$lib/tips';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -76,6 +79,7 @@
 	let dropFor = $state(null); // Drop-Satz erfassen/ändern: { it, i (Arbeitssatz), j?, title, name, kg, reps, failure, assisted, edit }
 	let plateFor = $state(null); // Scheiben-Sheet: { it, name, kg, setup }
 	let plateCfg = $state(plates.get());
+	let stepCfg = $state(loadSteps.get());
 	// RIR-Zeile unter dem Satzraster: nur für den zuletzt erfassten Arbeitssatz, nicht in tl-live.
 	let rirAsk = $state(null); // { itemId, index }
 	const dropView = $derived(keepDrop(dropFor));
@@ -247,15 +251,23 @@
 		const g = items.filter((x) => x.block === it.block && x.group && x.group === it.group);
 		return g[g.indexOf(it) + 1] || null;
 	};
-	const STEP = { kg: 2.5, reps: 1, sec: 5 };
+	const STEP = { kg: DEFAULT_STEP, reps: 1, sec: 5 };
+	// kg-Schritt je Übung: Scheiben bzw. „Kleinster Gewichtsschritt“ aus dem Verlauf-Sheet ($state-Spiegel, wirkt sofort)
+	const stepOf = (key) => loadStep(key, { plates: plateCfg, steps: stepCfg });
+	const stepFor = (key, field) => (field === 'kg' ? stepOf(key) : STEP[field]);
 	const fmtKg = (v) => String(v).replace('.', ',');
 	// Ein Hinweis je Karte: erst Steigerung (letztes Mal), sonst Rückstufung (letzte zwei Einheiten).
-	const hintFor = (it) => (it.type === 'sets' ? loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking }) : null);
+	const hintFor = (it) =>
+		it.type === 'sets'
+			? loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking, step: stepOf(it.key), next: (from, min) => nextLoad(from, min, { key: it.key, plates: plateCfg, steps: stepCfg }) })
+			: null;
 	function applyHint(it, h) {
 		const inp = s.inputs[it.key];
 		if (h.type === 'time') inp.sec = String(h.seconds);
-		else if (h.type === 'reps') inp.reps = String(h.reps);
-		else {
+		else if (h.type === 'reps') {
+			if (h.why === 'step') inp.kg = kgIn(h.kg);
+			inp.reps = String(h.reps);
+		} else {
 			inp.kg = kgIn(h.kg);
 			inp.reps = String(h.reps);
 		}
@@ -273,11 +285,20 @@
 	}
 	const hintTitle = (h) =>
 		h.type === 'down' ? (h.assisted ? `Mehr Unterstützung: ${fmtKg(h.kg)} kg` : `Leichter: ${fmtKg(h.kg)} kg`)
-		: h.type === 'time' ? `Länger halten: ${h.seconds} s` : h.type === 'reps' ? `Mehr Wdh: Ziel ${h.reps}` : h.assisted ? `Weniger Unterstützung: ${fmtKg(h.kg)} kg` : `Steigern auf ${fmtKg(h.kg)} kg`;
-	const hintWhy = (h) => (h.type === 'down' ? `Zweimal in Folge meist unter ${h.bottom} Wdh` : h.type === 'time' ? `Letztes Mal alle Sätze mindestens ${h.top} s gehalten` : `Letztes Mal alle Sätze mit ${h.top} Wdh geschafft`);
+		: h.type === 'time' ? `Länger halten: ${h.seconds} s`
+		: h.type === 'reps' ? (h.why === 'step' ? `Erst mehr Wdh: Ziel ${h.reps}` : `Mehr Wdh: Ziel ${h.reps}`)
+		: h.assisted ? `Weniger Unterstützung: ${fmtKg(h.kg)} kg` : `Steigern auf ${fmtKg(h.kg)} kg`;
+	// ACSM 2009: +2–10 % Last, wenn 1–2 Wdh über der gewünschten Zahl gehen
+	const hintWhy = (h) =>
+		h.type === 'down' ? `Zweimal in Folge meist unter ${h.bottom} Wdh`
+		: h.type === 'time' ? `Letztes Mal alle Sätze mindestens ${h.top} s gehalten`
+		: h.type === 'reps' ? (h.why === 'step' ? `Der kleinste Schritt (${fmtKg(h.step)} kg) wäre +${h.pct} % – erst Wdh steigern` : `Letztes Mal alle Sätze mit ${h.top} Wdh geschafft`)
+		: h.assisted ? `Letztes Mal alle Sätze mit mindestens ${h.threshold} Wdh`
+		: h.big ? `Kleinster Schritt, +${h.pct} % – mehr als die empfohlenen 2–10 %`
+		: `Letztes Mal alle Sätze mit mindestens ${h.threshold} Wdh · +${h.pct} % (Empfehlung 2–10 %)`;
 	const hintValue = (h) => (h.type === 'time' ? `${h.seconds} s` : h.type === 'reps' ? `${h.reps} Wdh` : `${fmtKg(h.kg)} kg`);
 	function step(it, field, dir) {
-		const v = Math.max(0, num(s.inputs[it.key][field]) + dir * STEP[field]);
+		const v = Math.max(0, num(s.inputs[it.key][field]) + dir * stepFor(it.key, field));
 		s.inputs[it.key][field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
 		persist();
 	}
@@ -513,7 +534,7 @@
 	}
 
 	function stepEdit(field, dir) {
-		const v = Math.max(0, num(editSet[field]) + dir * STEP[field]);
+		const v = Math.max(0, num(editSet[field]) + dir * stepFor(editSet.it.key, field));
 		editSet[field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
 		editSet.err = '';
 	}
@@ -570,7 +591,13 @@
 	const warmId = (it) => (it.swappedFrom ? `${it.id}|${it.key}` : it.id);
 	const warmOf = (it) => s.warm?.[warmId(it)] || [];
 	const setupOf = (key) => plateSetup(key, plateCfg);
-	const snapFor = (key) => { const setup = setupOf(key); return setup ? (kg) => snapDown(kg, setup, plateCfg.avail) : null; };
+	// Aufwärmsätze: Scheiben → nächstes erreichbares Gewicht darunter; sonst Raster des kleinsten Schritts der Übung
+	const snapFor = (key) => {
+		const setup = setupOf(key);
+		if (setup) return (kg) => snapDown(kg, setup, plateCfg.avail);
+		const st = stepOf(key);
+		return (raw) => Math.max(st, Math.round(raw / st) * st);
+	};
 	const warmPlan = (it, inp) => (it.tracking === 'weight_reps' && !setsOf(it).length && !warmOf(it).length ? warmupSets(num(inp.kg), snapFor(it.key)) : []);
 	function addWarmups(it) {
 		if (!s.warm) s.warm = {};
@@ -660,6 +687,13 @@
 		plateCfg = setPlateSetup(key, { ...setupOf(key), base });
 	}
 	const setPlateSides = (key, sides) => (plateCfg = setPlateSetup(key, { ...setupOf(key), sides }));
+	const pickStep = (key, kg) => (stepCfg = setLoadStep(key, kg));
+	/** „2,5 kg (2 × 1,25)“ */
+	const plateStepText = (key) => {
+		const setup = setupOf(key);
+		const min = Math.min(...plateCfg.avail);
+		return `${fmtKg(stepOf(key))} kg${setup.sides === 2 ? ` (2 × ${fmtKg(min)})` : ''}`;
+	};
 
 	/** Pause verlängern oder kürzen (±15 s); Mitteilung wird neu geplant. */
 	function adjustRest(sec) {
@@ -844,8 +878,20 @@
 		scrollTo({ top: 0 });
 	}
 
+	// Höchstens ein Tipp je Einheit: „stagnation“ an der ersten Übung im Plan, für die er gilt (einmal beim Öffnen).
+	let lineTip = $state(null); // { itemId, exKey, tip }
+	function pickLineTip() {
+		const ctx = readTipContext(new Date());
+		for (const it of items) {
+			if (it.type !== 'sets') continue;
+			const tip = pickTips(ctx, 'einheit', { arg: it.key })[0];
+			if (tip) { lineTip = { itemId: it.id, exKey: it.key, tip }; return; }
+		}
+	}
+
 	onMount(() => {
 		if (!live.s || !plan) { if (!summary) goto('/'); return; }
+		pickLineTip();
 		initParts();
 		if (s.ended) openParts = openPartsFor();
 		if (s.step == null) { s.step = firstOpenStep(steps, isDone); persist(); }
@@ -885,13 +931,14 @@
 		// iOS gibt Web Audio erst nach einer Berührung frei: bei jedem Tipp entsperren (kostet nichts, wenn er schon läuft).
 		addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
 		const unPlates = plates.on((v) => (plateCfg = v));
+		const unSteps = loadSteps.on((v) => (stepCfg = v));
 		plates.sync(); // Scheiben eines anderen Geräts übernehmen bzw. offline Eingerichtetes nachreichen
 		// Hysterese: Die Kopfzeile ändert beim Umschalten ihre Höhe und damit scrollY; eine einzige Schwelle würde flackern.
 		const onScroll = () => { if (!compact && scrollY > 64) compact = true; else if (compact && scrollY < 8) compact = false; };
 		addEventListener('scroll', onScroll, { passive: true });
 		let wake = null;
 		navigator.wakeLock?.request('screen').then((w) => (wake = w)).catch(() => {});
-		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
+		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
 	});
 </script>
 
@@ -967,6 +1014,7 @@
 									{/if}
 								</div>
 							{/if}
+							{#if lineTip && lineTip.itemId === it.id && lineTip.exKey === it.key && !s.rest}<TipLine tip={lineTip.tip} />{/if}
 						{/if}
 						{#if it.type === 'sets'}
 							{#if !isDone(it) && s.inputs[it.key]}
@@ -1226,7 +1274,18 @@
 							<button type="button" role="radio" aria-checked={setup.sides === 2} onclick={() => setPlateSides(histView.key, 2)}>Beide Seiten</button>
 							<button type="button" role="radio" aria-checked={setup.sides === 1} onclick={() => setPlateSides(histView.key, 1)}>Eine Seite</button>
 						</div>
+						<p class="mute">Schritt aus den Scheiben: {plateStepText(histView.key)}</p>
 					{/if}
+				{/if}
+				{#if (histView.tracking === 'weight_reps' && !setupOf(histView.key)) || histView.tracking === 'assisted'}
+					{@const cur = stepOf(histView.key)}
+					<h3 class="sec" id="stepsec">Kleinster Gewichtsschritt</h3>
+					<div class="stepchips" role="radiogroup" aria-labelledby="stepsec">
+						{#each STEP_CHOICES as c (c)}
+							<button type="button" role="radio" aria-checked={cur === c} aria-label="{fmtKg(c)} kg{c === DEFAULT_STEP ? ' (Standard)' : ''}" onclick={() => pickStep(histView.key, c)}>{fmtKg(c)}</button>
+						{/each}
+					</div>
+					<p class="mute">Steckgewicht oder Hantelsprung am Gerät. Danach richtet sich der Steigerungsvorschlag.</p>
 				{/if}
 				<h3 class="sec">Letzte Einheiten</h3>
 				{#if histView.list.length}
@@ -1503,6 +1562,9 @@
 	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 16px; cursor: pointer; }
 	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 	.seg2 button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+	.stepchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+	.stepchips button { min-height: 44px; padding: 0; font-variant-numeric: tabular-nums; }
+	.stepchips button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 	.drops { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.drops li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--soft); border-radius: 10px; font-size: 15px; }
 	.drops li span { flex: 1; min-width: 0; }

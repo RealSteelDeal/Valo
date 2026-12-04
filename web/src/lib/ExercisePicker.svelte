@@ -1,6 +1,7 @@
 <script>
 	// Übungs-Picker als Bottom-Sheet. Modi: „add“ (Übungen hinzufügen, Mehrfachauswahl in Reihenfolge),
-	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Gerät besetzt? in der Einheit, Alternativen zuerst).
+	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Gerät besetzt? in der Einheit, Alternativen zuerst),
+	// „select“ (Liste auswählen mit Vorauswahl `initial`, auch leer bestätigen; z. B. fehlende Geräte im Trainingsprofil).
 	// Suche über Name, Hinweis und Muskelgruppen; Filter nach Art und Muskelgruppe; Details im selben Sheet.
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
@@ -8,6 +9,9 @@
 	import { pickerSections, KIND_FILTERS, trackingLabel, trackingOf, isOwn } from './exercises.js';
 	import { MUSCLE_GROUPS, muscleSummary } from './muscles.js';
 	import { holder } from './gesture.js';
+	import { coach, exerciseFlags, areaLabel, stressLabel, stressShort } from './coach.js';
+	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
+	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 	import Info from '@lucide/svelte/icons/info';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -28,13 +32,17 @@
 		superset = false, // Mehrfachauswahl: Schalter „als Supersatz“ anbieten
 		back = null, // { name, onclick }: „Zurück zu X“ (getauschte Übung)
 		oncreated = null, // eigene Übung angelegt/geändert: Aufrufer lädt den Katalog neu (Promise)
+		initial = [], // Modus select: Vorauswahl (Keys)
+		title = '', // eigener Titel (Modus select)
+		confirmLabel = null, // Modus select: (n) => „Übernehmen (n)“
 		onpick,
 		onclose
 	} = $props();
 
 	const TITLES = { add: 'Übungen hinzufügen', replace: 'Übung tauschen', swap: 'Gerät besetzt?' };
 	let editing = $state(null); // { exercise, name, kind } – Formular für eine eigene Übung
-	const multi = $derived(mode === 'add');
+	const multi = $derived(mode === 'add' || mode === 'select');
+	const selecting = $derived(mode === 'select');
 	let query = $state('');
 	let kind = $state('');
 	let group = $state('');
@@ -49,7 +57,7 @@
 			query = '';
 			kind = startKind;
 			group = '';
-			selected = [];
+			selected = mode === 'select' ? [...initial] : [];
 			asSuperset = false;
 			detail = null;
 		}
@@ -59,6 +67,16 @@
 	const keep = holder();
 	const view = $derived(keep(open ? { mode, swap, back } : null));
 	const sections = $derived(pickerSections(exercises, { query, kind, group, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude }));
+	// Hinweise aus dem Trainingsprofil je Übung (ohne Sperre, ohne Umsortieren); Spiegel, weil coach.get nicht reaktiv ist
+	let coachV = $state(coach.get());
+	$effect(() => coach.on((v) => (coachV = v)));
+	const flagsOf = (e) => {
+		const f = exerciseFlags(e, coachV);
+		if (f.avoid.length) return { avoid: true, text: `Meiden (${areaLabel(f.avoid[0].area) || 'Schulter'})` };
+		// Das Entscheidende zuerst und mit Kurzlabel, damit es am Handy ganz lesbar bleibt; volles Label im title
+		if (f.ask.length) return { avoid: false, text: `Mit Behandlungsteam klären: ${stressShort(f.ask[0].tag)}`, title: `${stressLabel(f.ask[0].tag)} – mit Behandlungsteam klären` };
+		return null;
+	};
 	const meta = (e) => [muscleSummary(e.muscles), e.kind === 'cardio' ? 'Cardio' : trackingLabel(trackingOf(e))].filter(Boolean).join(' · ');
 
 	function choose(e) {
@@ -79,11 +97,13 @@
 		else onpick?.([rec.key], {});
 	}
 	function confirm() {
+		if (selecting) return onpick?.([...selected], {});
 		if (selected.length) onpick?.([...selected], { superset: superset && asSuperset && selected.length > 1 });
 	}
+	const confirmText = (n) => (confirmLabel ? confirmLabel(n) : `Übernehmen (${n})`);
 </script>
 
-<BottomSheet {open} onclose={() => onclose?.()} title={editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : TITLES[view?.mode] || TITLES.add} class="pickersheet">
+<BottomSheet {open} onclose={() => onclose?.()} title={editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : title || TITLES[view?.mode] || TITLES.add} class="pickersheet">
 	{#if view}
 		{#if editing}
 			<div class="detail">
@@ -125,6 +145,7 @@
 					<ul>
 						{#each sec.items as e (e.key)}
 							{@const n = selected.indexOf(e.key)}
+							{@const fl = flagsOf(e)}
 							<li class="prow">
 								<button class="pick" class:sel={n >= 0} aria-pressed={multi ? n >= 0 : undefined} onclick={() => choose(e)}>
 									{#if multi}<span class="mark" aria-hidden="true">{#if n >= 0}<CircleCheck /><b class="ord">{n + 1}</b>{/if}</span>{/if}
@@ -132,6 +153,7 @@
 										<b>{e.name}</b>
 										<small>{meta(e)}{#if isOwn(e, uid)}<span class="own">Eigene</span>{/if}</small>
 										{#if lastText}<small class="lastline">Letztes Mal: {lastText(e.key)}</small>{/if}
+										{#if fl}<small class="flag" class:avoid={fl.avoid} title={fl.title || fl.text}>{#if fl.avoid}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{fl.text}</span></small>{/if}
 									</span>
 								</button>
 								<button class="info" aria-label="Details zu {e.name}" onclick={() => (detail = e)}><Info /></button>
@@ -141,17 +163,21 @@
 				</section>
 			{:else}
 				<p class="none">{query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'}</p>
-				{#if oncreated && query.trim()}<button class="create first" onclick={newExercise}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>{/if}
+				{#if oncreated && !selecting && query.trim()}<button class="create first" onclick={newExercise}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>{/if}
 			{/each}
-			{#if oncreated}<button class="create" onclick={newExercise}><Plus aria-hidden="true" />Eigene Übung anlegen</button>{/if}
+			{#if oncreated && !selecting}<button class="create" onclick={newExercise}><Plus aria-hidden="true" />Eigene Übung anlegen</button>{/if}
 			{#if multi}
 				<div class="pbar">
-					{#if superset && selected.length > 1}
+					{#if superset && !selecting && selected.length > 1}
 						<label class="ss"><span>als Supersatz</span><input type="checkbox" role="switch" class="switch" bind:checked={asSuperset} /></label>
 					{/if}
-					<button class="primary" disabled={!selected.length} onclick={confirm}>
-						{selected.length ? `${selected.length} ${selected.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Übungen auswählen'}
-					</button>
+					{#if selecting}
+						<button class="primary" onclick={confirm}>{confirmText(selected.length)}</button>
+					{:else}
+						<button class="primary" disabled={!selected.length} onclick={confirm}>
+							{selected.length ? `${selected.length} ${selected.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Übungen auswählen'}
+						</button>
+					{/if}
 				</div>
 			{/if}
 		{/if}
@@ -185,6 +211,10 @@
 	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 	.txt small { font-size: 13px; color: var(--mute); font-weight: 400; }
 	.lastline { color: var(--sup) !important; }
+	.flag { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+	.flag span { min-width: 0; overflow-wrap: anywhere; }
+	.flag :global(svg) { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+	.flag.avoid :global(svg) { color: var(--destructive); }
 	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; }
 	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }

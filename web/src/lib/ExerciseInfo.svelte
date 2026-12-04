@@ -1,13 +1,22 @@
 <script>
 	// Inhalt der Übungshilfe: Art, Erfassung, Muskelgruppen und (falls vorhanden) Gerät, Ausführung,
 	// Schulter, Fehler, Alternativen. Genutzt im Hilfe-Sheet und in der Detailansicht des Pickers.
-	import { KIND_LABELS, trackingLabel, trackingOf } from './exercises.js';
+	import { KIND_LABELS, trackingLabel, trackingOf, patternOf, patternLabel, stressOf } from './exercises.js';
 	import { muscleLabel } from './muscles.js';
+	import { stressLabel } from './coach.js';
 
-	/** ex: { name, kind, hint, help, muscles, tracking, user, altNames? } */
+	/** ex: { name, kind, hint, help, muscles, primary?, pattern?, stress?, tracking, user, altNames? } */
 	let { ex } = $props();
-	const muscles = $derived((ex?.muscles || []).map(muscleLabel).filter(Boolean));
-	const meta = $derived([KIND_LABELS[ex?.kind], ex?.kind === 'cardio' ? '' : `Erfassung: ${trackingLabel(trackingOf(ex))}`].filter(Boolean).join(' · '));
+	// Hauptmuskel zuerst und markiert, sobald es mehrere gibt
+	const muscles = $derived.by(() => {
+		const list = (ex?.muscles || []).filter((m) => muscleLabel(m));
+		const primary = ex?.primary && list.includes(ex.primary) ? ex.primary : '';
+		if (!primary || list.length < 2) return list.map(muscleLabel);
+		return [`${muscleLabel(primary)} (Haupt)`, ...list.filter((m) => m !== primary).map(muscleLabel)];
+	});
+	const pattern = $derived(ex?.kind === 'kraft' ? patternLabel(patternOf(ex)) : '');
+	const stress = $derived(stressOf(ex).map(stressLabel).filter(Boolean));
+	const meta = $derived([KIND_LABELS[ex?.kind], ex?.kind === 'cardio' ? '' : `Erfassung: ${trackingLabel(trackingOf(ex))}`, pattern ? `Muster: ${pattern}` : ''].filter(Boolean).join(' · '));
 	const steps = $derived(ex?.help?.ausfuehrung || []);
 </script>
 
@@ -18,6 +27,12 @@
 			<section>
 				<h3>Muskelgruppen</h3>
 				<p>{muscles.join(', ')}</p>
+			</section>
+		{/if}
+		{#if stress.length}
+			<section>
+				<h3>Belastung</h3>
+				<p>{stress.join(' · ')}</p>
 			</section>
 		{/if}
 		{#if ex.help?.geraet}

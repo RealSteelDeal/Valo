@@ -18,6 +18,13 @@
 	import { refreshPush } from '$lib/push';
 	import { removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
+	import { routineVolume, volumeLine, volumeRows, asWeek } from '$lib/volume';
+	import { routineCheck } from '$lib/plancheck';
+	import { coach } from '$lib/coach';
+	import { tipsState, hiddenOf } from '$lib/tips';
+	import VolumeTable from '$lib/VolumeTable.svelte';
+	import CheckItems from '$lib/CheckItems.svelte';
+	import WhySheet from '$lib/WhySheet.svelte';
 	import { toaster, passToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import SortList from '$lib/SortList.svelte';
@@ -56,6 +63,10 @@
 	let msg = $state('');
 	let ok = $state('');
 	const toast = toaster();
+	let coachV = $state(coach.get());
+	let tipsV = $state(tipsState.get());
+	let volOpen = $state(false);
+	let why = $state(null);
 
 	const uid = () => pb.authStore.record?.id || '';
 	const own = $derived(routines(catalog.templates).filter((r) => r.user));
@@ -67,6 +78,16 @@
 	const stats = $derived(form ? (dirty || !routine ? routineStats(fromForm(form)) : { ...routineStats(fromForm(form)), minutes: routineStats(fromLegacy(routine, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises)).minutes }) : null);
 	const metaText = $derived(stats ? [form.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${stats.minutes} min`, stats.sets ? `${stats.sets} Sätze` : ''].filter(Boolean).join(' · ') : '');
 	const exName = (key) => byKey[key]?.name || key;
+	// Sätze je Gruppe und Hinweise zur Routine, live aus dem Formular
+	const phaseKey = () => phaseAt(cachedPhaseLog(), new Date());
+	const formRoutine = $derived(form ? { ...fromForm($state.snapshot(form)), id: routineId || 'neu' } : null);
+	const hasSets = $derived(!!form?.blocks.some((b) => b.type === 'sets'));
+	const vol = $derived(formRoutine && hasSets ? routineVolume(formRoutine, catalog.exercises, { phaseKey: phaseKey() }) : null);
+	const volChecks = $derived(formRoutine ? routineCheck(formRoutine, { exercises: catalog.exercises, coach: coachV, phaseKey: phaseKey(), hidden: hiddenOf(tipsV) }) : []);
+	function openWhy(it) {
+		volOpen = false;
+		why = it;
+	}
 	const blockIndex = (id) => form.blocks.findIndex((b) => b.id === id);
 	const snap = (v) => JSON.parse(JSON.stringify(v));
 
@@ -381,7 +402,11 @@
 		addEventListener('offline', off);
 		addEventListener('pagehide', flushDraft);
 		init(new URLSearchParams(location.search).get('id') || '');
+		const unCoach = coach.on((v) => (coachV = v));
+		const unTips = tipsState.on((v) => (tipsV = v));
 		return () => {
+			unCoach();
+			unTips();
 			removeEventListener('online', on);
 			removeEventListener('offline', off);
 			removeEventListener('pagehide', flushDraft);
@@ -416,6 +441,9 @@
 		{/if}
 	</header>
 	{#if errs.name}<p class="ferr top">Name: {errs.name}</p>{/if}
+	{#if vol}
+		<button class="volbtn" onclick={() => (volOpen = true)}>Sätze je Gruppe: {volumeLine(vol.groups)}</button>
+	{/if}
 
 	{#if missing}
 		<p class="mute">Routine nicht gefunden. <a href="/plan">Zum Plan</a></p>
@@ -475,6 +503,18 @@
 {/if}
 
 <UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
+
+<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title="Sätze je Gruppe – {form?.name || 'Routine'}">
+	{#if vol}
+		<div class="volsheet">
+			<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Gruppe', soll: 'Diese Routine' }} />
+			{#if volChecks.length}<CheckItems items={volChecks} onwhy={openWhy} />{/if}
+			<p class="mute">Für die ganze Woche: Plan-Check unter Routinen & Wochenplan.</p>
+		</div>
+	{/if}
+</BottomSheet>
+
+<WhySheet item={why} onclose={() => (why = null)} />
 
 <BottomSheet open={menu} onclose={() => (menu = false)} title={form?.name || 'Routine'}>
 	{#if form}
@@ -579,6 +619,9 @@
 	.ename { width: 100%; min-height: 44px; padding: 0 6px; margin-left: -6px; border-color: transparent; background: transparent; font: 600 20px var(--font-sans); }
 	.ename:focus { border-color: var(--line); background: var(--card); }
 	.etitle small { font-size: 13px; color: var(--mute); padding-left: 0; }
+	.volbtn { width: 100%; min-height: 44px; margin: 8px 0 0; padding: 8px 10px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--sup); font-size: 14px; font-weight: 500; line-height: 1.4; }
+	.volsheet { display: grid; gap: 12px; }
+	.volsheet .mute { margin: 0; }
 	.emore { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.emore :global(svg) { width: 22px; height: 22px; }
 	.banner { margin-top: 14px; display: grid; gap: 10px; border-color: var(--acc); }

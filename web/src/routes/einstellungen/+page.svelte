@@ -22,8 +22,10 @@
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
 	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep } from '$lib/sound';
 	import { plates, PLATE_CHOICES, setAvailable, setPlateSetup } from '$lib/plates';
+	import { coach, coachSummary } from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
 	import UndoToast from '$lib/UndoToast.svelte';
+	import { tipsState, TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
 
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
@@ -201,6 +203,8 @@
 	}
 	const toggleWarn = (on) => { warnOn = on; setWarn(on); };
 	let plateCfg = $state(plates.get());
+	// Spiegel des Trainingsprofils (userField ist nicht reaktiv)
+	let coachV = $state(coach.get());
 	let plateHint = $state('');
 	const toast = toaster();
 	const fmtKg = (v) => String(v).replace('.', ',');
@@ -216,6 +220,15 @@
 		const prev = { base: row.base, sides: row.sides };
 		plateCfg = setPlateSetup(row.key, null);
 		toast.show(`${row.name} entfernt`, () => { plateCfg = setPlateSetup(row.key, prev); });
+	}
+
+	// Tipps (am Konto, users.tips): Hauptschalter, Kategorien, Ausgeblendete zurücksetzen.
+	let tipsV = $state(tipsState.get());
+	let tipsMsg = $state('');
+	const hiddenTips = $derived(hiddenCount(tipsV));
+	function resetTips() {
+		tipsV = resetHidden();
+		tipsMsg = 'Zurückgesetzt';
 	}
 
 	function refreshStatus() {
@@ -284,10 +297,15 @@
 		loadCatalog().then((c) => (catalog = c)).catch(() => {});
 		const unPlates = plates.on((v) => (plateCfg = v));
 		plates.sync();
-		if (location.hash === '#studio') document.getElementById('studio')?.scrollIntoView();
-		return () => { un(); unProf(); unPlates(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		const unCoach = coach.on((v) => (coachV = v));
+		coach.sync();
+		const unTips = tipsState.on((v) => (tipsV = v));
+		tipsState.sync();
+		if (location.hash === '#studio' || location.hash === '#tipps') document.getElementById(location.hash.slice(1))?.scrollIntoView();
+		return () => { un(); unProf(); unPlates(); unCoach(); unTips(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -296,6 +314,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
+	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 </script>
 
 <main>
@@ -321,7 +340,7 @@
 				</div>
 			</div>
 			<div class="pgrid">
-				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1985" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1990" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
 				<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
 				<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 				<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>
@@ -347,6 +366,12 @@
 		</div>
 	</section>
 
+
+	<section>
+		<h2 class="sec"><ClipboardList aria-hidden="true" />Trainingsprofil</h2>
+		<a class="btn planlink" href="/einstellungen/training"><span><b>Trainingsprofil</b><small>{coachSummary(coachV)}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+		<p class="mute intro after">Für Plan-Check, Tipps und Planvorschlag. Bleibt an deinem Konto; Einschränkungen gehen nie in Mitteilungen, CSV oder Apple Health.</p>
+	</section>
 
 	<section>
 		<h2 class="sec"><HeartPulse aria-hidden="true" />Puls</h2>
@@ -456,6 +481,25 @@
 		</div>
 	</section>
 
+	<section id="tipps">
+		<h2 class="sec"><Lightbulb aria-hidden="true" />Tipps</h2>
+		<div class="card list">
+			<label class="toggle">
+				<span><b>Tipps anzeigen</b><small>Höchstens ein Tipp je Seite, in der Einheit höchstens einer je Einheit.</small></span>
+				<input type="checkbox" role="switch" checked={tipsOn(tipsV)} onchange={(e) => (tipsV = setTipsOn(e.currentTarget.checked))} />
+			</label>
+			{#each TIP_CATS as c (c.key)}
+				<label class="toggle" class:off={!tipsOn(tipsV)}>
+					<span><b>{c.label}</b></span>
+					<input type="checkbox" role="switch" checked={catOn(tipsV, c.key)} disabled={!tipsOn(tipsV)} onchange={(e) => (tipsV = setCat(c.key, e.currentTarget.checked))} />
+				</label>
+			{/each}
+		</div>
+		{#if hiddenTips > 0}<button class="linkbtn" onclick={resetTips}>Ausgeblendete Tipps zurücksetzen ({hiddenTips})</button>{/if}
+		{#if tipsMsg}<p class="msg" role="status"><OkText text={tipsMsg} ok /></p>{/if}
+		<p class="mute tipsnote">Tipps erscheinen nur in der App, nie als Mitteilung. Jeder Tipp nennt seine Quelle unter „Warum?“.</p>
+	</section>
+
 	<section>
 		<h2 class="sec"><Bell aria-hidden="true" />Benachrichtigungen auf diesem Gerät</h2>
 		<div class="card device">
@@ -544,6 +588,8 @@
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; min-height: 52px; font-size: 17px; }
 	.msg { font-size: 14px; color: var(--mute); }
+	.linkbtn { margin-top: 8px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--sup); font-weight: 600; }
+	.tipsnote { margin: 8px 2px 0; font-size: 14px; }
 	.list { padding: 4px 14px; }
 	.toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; min-height: 56px; cursor: pointer; }
 	.toggle + .toggle { border-top: 1px solid var(--line); }
@@ -557,6 +603,7 @@
 	.toggle input:checked { background: var(--acc); }
 	.toggle input:checked::after { transform: translateX(20px); }
 	.intro { margin: 0 0 8px; }
+	.intro.after { margin: 8px 0 0; }
 	.profile { display: grid; gap: 12px; }
 	.profile .field { display: grid; gap: 6px; font-size: 15px; }
 	.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }

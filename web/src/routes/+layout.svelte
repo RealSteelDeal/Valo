@@ -11,6 +11,9 @@
 	import '$lib/body';
 	import '$lib/exNotes';
 	import '$lib/plates';
+	import '$lib/loadsteps';
+	import '$lib/coach';
+	import '$lib/tips';
 	import { refreshPush, releaseDevice } from '$lib/push';
 	import { pb } from '$lib/pb';
 	import { page } from '$app/state';

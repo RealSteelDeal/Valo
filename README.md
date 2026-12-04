@@ -9,12 +9,14 @@ PocketBase liefert das gebaute Frontend selbst aus. Ein einziger Container reich
 ## Aufbau
 
 ```
-backend/pb_migrations/      Datenbankschema + Startdaten (Übungen, Standardvorlagen, Hilfetexte) + Umstellung auf Routinen
+backend/pb_migrations/      Datenbankschema + Startdaten (Übungen mit Muster, Hauptmuskel und Belastung, Standardvorlagen, Hilfetexte) + Umstellung auf Routinen
 backend/main.go, push/      PocketBase + Push-Versand (Pausen, Timer, Erinnerungen, Wochenrückblick)
-web/src/lib/                Datenzugriff, Routinen, Wochenplan und Soll, Übungskatalog, Offline-Outbox, laufende Einheit, Push
+web/src/lib/                Datenzugriff, Routinen, Wochenplan und Soll, Übungskatalog, Offline-Outbox, laufende Einheit, Push,
+                            Sätze je Muskelgruppe, Trainingsprofil, Plan-Check, Tipps mit Quellen, Planvorschlag, Gewichtsschritte
 web/src/routes/             Start (/), Einheit (/einheit), Einheiten bearbeiten und nachtragen (/einheiten), Körper (/koerper), Auswertungen (/auswertung),
-                            Einstellungen (/einstellungen), Routinen & Wochenplan (/plan, Editor /plan/routine, Übungen /plan/uebungen)
+                            Einstellungen (/einstellungen, Trainingsprofil /einstellungen/training), Routinen & Wochenplan (/plan, Editor /plan/routine, Übungen /plan/uebungen)
 tools/import-artifact.mjs   Import der Daten aus dem claude.ai-Artefakt
+docs/                       Spezifikationen und Trainer-Bericht mit Quellen (anonymisiert, Planungsstand vor der Umsetzung)
 Dockerfile                  baut Frontend und PocketBase in ein Image
 docker-compose.yml          Container im Netzwerk "web" hinter dem vorhandenen Caddy
 caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
@@ -27,20 +29,24 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 - Die laufende Einheit liegt im Browser-Speicher. Neuladen, Bildschirmsperre oder Funkloch verlieren nichts; Timer rechnen mit Zeitstempeln und laufen im Hintergrund weiter.
 - „Einheit speichern“ legt die Einheit in eine Outbox. Sie wird hochgeladen, sobald Netz und Anmeldung da sind. Jeder Schritt wird gemerkt, ein Abbruch mittendrin erzeugt keine Duplikate (`client_id`). Nachgetragene Einheiten (/einheiten → „Nachtragen“) gehen wie gespeicherte über die Outbox, auch offline.
 - Übungen, Routinen und Vorwerte werden zwischengespeichert, damit eine Einheit auch offline startet. Die Einheit kopiert den Plan beim Start; Änderungen an der Routine wirken erst bei der nächsten.
-- Kontoeinstellungen wie Notizen, Körperdaten, Profil und Scheibenrechner werden lokal zuerst gespeichert und mit Netz nachgereicht.
-- Routinen, eigene Übungen und der Wochenplan werden nur mit Netz gespeichert. Im Routineneditor bleibt ein lokaler Entwurf, bis wieder Netz da ist.
+- Kontoeinstellungen wie Notizen, Körperdaten, Profil, Scheibenrechner, Gewichtsschritte, Trainingsprofil und Tipp-Zustand werden lokal zuerst gespeichert und mit Netz nachgereicht.
+- Routinen, eigene Übungen und der Wochenplan werden nur mit Netz gespeichert, ebenso Routinen aus „Plan vorschlagen“. Im Routineneditor bleibt ein lokaler Entwurf, bis wieder Netz da ist.
 
 ## Datenmodell
 
 | Collection | Inhalt | Zugriff |
 |---|---|---|
-| `exercises` | Übungen (`key`, Name, Art inkl. Dehnen, Hinweis, Muskelgruppen, Erfassungsart Gewicht × Wdh / Gegengewicht / Eigengewicht / Zeit, archiviert) | global oder eigene |
+| `exercises` | Übungen (`key`, Name, Art inkl. Dehnen, Hinweis, Muskelgruppen mit Hauptmuskel, Bewegungsmuster, Belastungen wie „Arm über Schulterhöhe“, Erfassungsart Gewicht × Wdh / Gegengewicht / Eigengewicht / Zeit, archiviert) | global oder eigene |
 | `templates` | Routinen: Blöcke (Cardio, Übungen, Checkliste, Dehnen; `format` 2), archiviert. Die globalen Standardvorlagen haben noch Phasen und dienen als Startpunkt | global oder eigene |
 | `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf) | nur eigene |
 | `set_logs` | Satz: Übung, Satznummer (fortlaufend inkl. Aufwärm- und Drop-Sätzen), kg, Wdh oder Sekunden, Satzart (`type`: Arbeitssatz, Aufwärmen, Drop), Versagen (`failure`), Reserve (`rpe` = 10 − RIR) | über die Einheit |
 | `cardio_logs` | Cardio: Rolle (Aufwärmen/Hauptteil/Cool-down), Zone 2 ja/nein, Gerät, Minuten, Distanz, Puls | über die Einheit |
-| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung); `phase_log` nur noch als Rückfall | nur eigenes |
+| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung), `load_steps` (kleinster Gewichtsschritt je Übung), `coach` (Trainingsprofil: Erfahrung, Alltag, Tage und Zeit, Ziele, Schwerpunkt, Geräte, Einschränkungen, Vorlieben), `tips` (Tipps an/aus, gesehen/ausgeblendet); `phase_log` nur noch als Rückfall | nur eigenes; anlegen nur der Admin |
 | `push_subscriptions`, `push_jobs`, `push_keys` | Geräte, geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
+
+## Datenschutz
+
+Das Trainingsprofil (`users.coach`) enthält Gesundheitsangaben (Einschränkungen, ärztliche Klärung). Es liegt nur am eigenen Konto – `users` darf nur der Besitzer lesen und ändern (Go-Test) – und lokal auf dem Gerät als Kontodaten, die beim Abmelden und Kontowechsel gelöscht werden. Es geht nie in Mitteilungen (Web Push, lokale Mitteilungen), den CSV-Export oder Apple Health; Tipps erscheinen nur in der App. Einschränkungen werden nur mit einer eigenen Handlung gespeichert (bei Konten, die vor dem 4. 12. 2026 angelegt wurden, steht die bisherige Schulterregel als Vorschlag, bis sie übernommen oder abgelehnt wird; neuere Konten starten ohne). Löschbar in den Einstellungen: einzelne Einschränkung, alle Einschränkungen oder das ganze Profil; danach bleibt nur ein leerer Eintrag, damit der Vorschlag nicht wiederkommt. Quellen-Links öffnen nur die Quelle, ohne Profildaten.
 
 ## Deployment auf dem VPS (srv1972658, Ubuntu 24.04, Docker, Caddy im Netzwerk `web`)
 
@@ -49,7 +55,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 3. Auf dem VPS: Projekt unter `/docker/trainingslog/` mit `docker-compose.yml` und `.env` (`IMAGE=…`) anlegen, `docker compose up -d`. Alternativ über den Docker Manager im hPanel mit dem Inhalt der Compose-Datei (ohne `build:`).
 4. Den Block aus `caddy-snippet.txt` in `/docker/caddy/Caddyfile` ergänzen und Caddy neu laden.
 5. Admin anlegen: `docker exec trainingslog /pb/pocketbase superuser upsert ADMIN_EMAIL PASSWORT --dir /pb/pb_data`
-6. Unter `https://training.schuetters.at/_/` anmelden, in `users` dein Konto anlegen.
+6. Unter `https://training.schuetters.at/_/` anmelden, in `users` dein Konto anlegen. Eine Selbstregistrierung gibt es nicht (`users.createRule` = nur Superuser, Migration `1796918800_users_no_signup.js`); weitere Konten legt der Admin ebenso hier an. Die Sperre wirkt nur nach vorne: Konten, die sich vor dem Ausrollen dieser Migration selbst registriert haben, bleiben bestehen und können sich weiter anmelden. Nach dem ersten Ausrollen deshalb die `users`-Liste auf fremde Konten prüfen und diese hier löschen.
 7. **Backups:** im Dashboard unter Settings → Backups einen täglichen Cron setzen, oder `/docker/trainingslog/pb_data` sichern.
 8. Daten aus dem Artefakt übernehmen: im Artefakt „Daten kopieren (JSON)“, in `export.json` speichern, dann
    `PB_URL=https://training.schuetters.at PB_EMAIL=… PB_PASSWORD=… node tools/import-artifact.mjs export.json`
@@ -61,7 +67,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 (cd backend && go run . serve --dir=pb_data --migrationsDir=pb_migrations)   # Go lädt die Toolchain laut go.mod
 (cd backend && go test ./...)          # Backend-Tests gegen echte Datenbank
 cd web && npm ci && npm run dev        # leitet /api und /_/ an :8090 weiter
-npm run test:unit                       # Logik (Routinen, Soll, Migration, Outbox, Auswertungen, Push, Satztypen, Zeitbudget, Scheiben)
+npm run test:unit                       # Logik (Routinen, Soll, Migration, Outbox, Auswertungen, Push, Satztypen, Zeitbudget, Scheiben, Sätze je Gruppe, Plan-Check, Tipps, Planvorschlag)
 npm run build && npm run test:e2e       # Browser-Tests mit gemockter API
 ```
 
@@ -109,7 +115,8 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Plan selbst anpassen (Übungen, Sätze, Wiederholungen, Pausen, Supersätze, Phasen) – abgelöst durch Routinen
 - [x] Routinen & Wochenplan: beliebige Routinen aus Blöcken (Cardio mit Rolle und Zone 2, Übungen mit Supersätzen, Checkliste, Dehnen), Umsortieren per Griff, Entwurf, Routine je Wochentag mit „Bonus“, Wochen-Soll aus dem Plan
 - [x] Übungs-Picker mit Suche und Filtern (Art, Muskelgruppe), Tauschen gegen jede Übung, eigene Übungen; Erfassung Gewicht × Wdh, Gegengewicht, Eigengewicht, Zeit (Stoppuhr)
-- [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körper-Tab (Gewicht, Umfänge, Trend, Ziel, BMI)
+- [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körper-Tab (Gewicht, Umfänge, Ø 7 Tage, Ziel, BMI)
 - [x] Im Studio: Ton bei Pausen-/Timer-Ende, Rückstufungshinweis, Bestwert live, RIR je Satz, Aufwärm- und Drop-Sätze, Zeitbudget beim Start, Einheit nachtragen, Scheibenrechner
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
-- [ ] Auswertung pro Monat/Jahr und nach Muskelgruppen, SVG-Piktogramme für die Übungshilfe
+- [x] Trainer: Sätze je Muskelgruppe, Trainingsprofil, Plan-Check, Tipps mit Quellen, Planvorschlag, prozentuale Steigerung (7 neue Übungen, kleinster Gewichtsschritt je Übung)
+- [ ] Auswertung pro Monat/Jahr, Erholung je Muskelgruppe, SVG-Piktogramme für die Übungshilfe; bestehende Routinen mit dem Planvorschlag vergleichen

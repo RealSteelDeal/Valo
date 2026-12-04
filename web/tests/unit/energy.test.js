@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { bmr, cardioMet, sessionEnergy, dailyNeed, ageOf } from '../../src/lib/energy.js';
 
 const now = new Date(2026, 10, 29);
-const lukas = { sex: 'm', birth_year: 1985, weight_kg: 90 };
+const adult = { sex: 'm', birth_year: 1979, weight_kg: 80 };
 
 test('Grundumsatz nach Schofield (FAO 2004, Tabelle 5.2) mit Standardfehler', () => {
-	assert.equal(ageOf(1985, now), 41);
-	assert.deepEqual(bmr(lukas, now), { kcal: 11.472 * 90 + 873.1, see: 167 });
+	assert.equal(ageOf(1979, now), 47);
+	assert.deepEqual(bmr(adult, now), { kcal: 11.472 * 80 + 873.1, see: 167 });
 	assert.deepEqual(bmr({ sex: 'f', birth_year: 2000, weight_kg: 60 }, now), { kcal: 14.818 * 60 + 486.6, see: 119 });
 	assert.deepEqual(bmr({ sex: 'm', birth_year: 1960, weight_kg: 80 }, now), { kcal: 11.711 * 80 + 587.7, see: 164 });
 	assert.equal(bmr({ sex: 'm', birth_year: 2012, weight_kg: 50 }, now), null); // unter 18
-	assert.equal(bmr({ sex: 'm', birth_year: 1985 }, now), null);
+	assert.equal(bmr({ sex: 'm', birth_year: 1979 }, now), null);
 	assert.equal(bmr(null, now), null);
 });
 
@@ -37,9 +37,9 @@ test('Aktive kcal einer Einheit: Brutto minus eigener Grundumsatz, als Bereich',
 	const e = sessionEnergy({ kind: 'kraft', duration_min: 64, cardio: [
 		{ phase: 'aufwaermen', device: 'rad', minutes: 10, watts: 50 },
 		{ phase: 'ausdauer', device: 'rad', minutes: 28, watts: 100 }
-	] }, lukas, now);
-	const b = 11.472 * 90 + 873.1;
-	const act = (met, min) => met * 90 * min / 60 - b / 1440 * min;
+	] }, adult, now);
+	const b = 11.472 * 80 + 873.1;
+	const act = (met, min) => met * 80 * min / 60 - b / 1440 * min;
 	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes, p.met]), [['Aufwärmen', 10, 4.0], ['Ausdauer', 28, 6.0], ['Schulter-Vorbereitung', 4, 2.8], ['Kraft', 22, 3.5]]);
 	assert.equal(e.active, Math.round(act(4, 10) + act(6, 28) + act(2.8, 4) + act(3.5, 22)));
 	assert.ok(e.low < e.active && e.active < e.high, `${e.low} < ${e.active} < ${e.high}`);
@@ -47,14 +47,14 @@ test('Aktive kcal einer Einheit: Brutto minus eigener Grundumsatz, als Bereich',
 });
 
 test('Ausdauertag: Rest als leichte Aktivität; ohne Profil keine Zahl', () => {
-	const e = sessionEnergy({ kind: 'ausdauer', duration_min: 59, cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8 }] }, lukas, now);
+	const e = sessionEnergy({ kind: 'ausdauer', duration_min: 59, cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8 }] }, adult, now);
 	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes]), [['Ausdauer', 45], ['Vorbereitung und Übergänge', 14]]);
 	assert.equal(sessionEnergy({ kind: 'kraft', duration_min: 60, cardio: [] }, {}, now), null);
 });
 
 test('Tagesbedarf ohne Training: Grundumsatz × PAL 1,40–1,53', () => {
-	const d = dailyNeed(lukas, now);
-	const b = 11.472 * 90 + 873.1;
+	const d = dailyNeed(adult, now);
+	const b = 11.472 * 80 + 873.1;
 	assert.deepEqual(d, { bmr: Math.round(b), see: 167, low: Math.round(b * 1.4), high: Math.round(b * 1.53) });
 });
 
@@ -69,6 +69,6 @@ test('Rolle der Cardio-Teile: Cool-down leicht, Hauptteil ohne Zone 2 wie Hauptt
 		{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 },
 		{ phase: 'aufwaermen', role: 'main', device: 'rad', minutes: 10 },
 		{ phase: 'aufwaermen', role: 'cool', device: 'rad', minutes: 5 }
-	] }, lukas, now);
+	] }, adult, now);
 	assert.deepEqual(e.parts.slice(0, 4).map((p) => p.label), ['Aufwärmen', 'Ausdauer', 'Cardio', 'Cool-down']);
 });

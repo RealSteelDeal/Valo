@@ -126,3 +126,28 @@ test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholu
 		expect.objectContaining({ exercise: seed.exercises.find((e) => e.key === 'plk').id, set_no: 1, kg: 0, reps: 0, seconds: 30 })
 	]);
 });
+
+test('Eigene Übung mit Hauptmuskel, Muster und Belastung: „Drücken senkrecht“ wählt „Drücken über Kopf“ vor und warnt', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('button', { name: 'Neue Übung' }).click();
+	const form = page.getByRole('dialog', { name: 'Neue Übung' });
+	await form.getByLabel('Name').fill('Seitheben am Kabel');
+	await expect(form.locator('.warn')).toHaveCount(0); // der Name allein warnt nicht
+	const muscles = form.getByRole('group', { name: /^Muskelgruppen/ });
+	await muscles.getByRole('button', { name: 'Schultern' }).click();
+	await muscles.getByRole('button', { name: 'Trizeps' }).click();
+	const primary = form.getByRole('radiogroup', { name: 'Hauptmuskel' });
+	await expect(primary.getByRole('radio', { name: 'Schultern' })).toHaveAttribute('aria-checked', 'true'); // erste Auswahl
+	await primary.getByRole('radio', { name: 'Trizeps' }).click();
+	await primary.getByRole('radio', { name: 'Schultern' }).click();
+	await form.getByRole('radiogroup', { name: 'Muster' }).getByRole('radio', { name: 'Drücken senkrecht' }).click();
+	const stress = form.getByRole('group', { name: 'Besondere Belastung (optional)' });
+	await expect(stress.getByRole('button', { name: 'Drücken über Kopf' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(stress.getByRole('button', { name: /^Arm über Schulterhöhe/ })).toHaveAttribute('aria-pressed', 'true');
+	await expect(form.locator('.warn')).toContainText('‚Drücken über Kopf‘ steht in der bisherigen Schulterregel unter ‚Meiden‘.'); // Bestandskonto ohne Entscheidung
+	await form.getByRole('button', { name: 'Übung anlegen' }).click();
+	await expect(form).toBeHidden();
+	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Seitheben am Kabel', kind: 'kraft', muscles: ['schultern', 'trizeps'], primary: 'schultern', pattern: 'druck_v', stress: expect.arrayContaining(['overhead_press']) })]);
+});

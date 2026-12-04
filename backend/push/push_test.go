@@ -438,3 +438,18 @@ func TestWeekHelpers(t *testing.T) {
 		t.Fatalf("leere Woche: %s", m.Body)
 	}
 }
+
+// Trainingsprofil und Tipps (users.coach, users.tips) gehören nie in Mitteilungstexte: der Zeitplan liest sie nicht.
+func TestScheduledIgnoresCoachAndTips(t *testing.T) {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, word := range []string{`"coach"`, `"tips"`, "coach.", "tips."} {
+			if strings.Contains(string(src), word) {
+				t.Errorf("%s enthält %s", f, word)
+			}
+		}
+	}
+}

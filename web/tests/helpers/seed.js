@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const dir = new URL('../../../backend/pb_migrations/', import.meta.url);
-const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js'];
+const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js', '1796918400_exercise_traits.js', '1796918500_exercise_catalog_2.js'];
 
 /** Datensatz wie in der JS-Migration von PocketBase; `d` ist die Zeile in `out`. */
 export class Record {

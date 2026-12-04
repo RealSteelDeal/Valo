@@ -179,3 +179,16 @@ test('Neu planen: offline mit Outbox, heutiger Tag mit Einheit entfällt, erledi
 	assert.ok([...pending.values()].some((n) => n.extra.ref === 'upload|2026-02-02T10:00:00.000Z'));
 	assert.ok(refs.some((r) => r.startsWith('weekly|')) || today.getDay() === 0);
 });
+
+test('Geplante Mitteilungen enthalten nie Tipp-Titel', async () => {
+	const { readFileSync } = await import('node:fs');
+	const tipsSrc = readFileSync(new URL('../../src/lib/tips.js', import.meta.url), 'utf8');
+	const stems = [...tipsSrc.matchAll(/title: [`']([^`'$]+)/g)].map((m) => m[1].trim()).filter((t) => t.length >= 8);
+	assert.ok(stems.length >= 10, `${stems.length} Titel`);
+	const now = new Date(2026, 11, 2, 9, 0);
+	const week = { key: '2026-W49', week: 49, sessions: 2, kraft: 1, kraftSoll: 2, zone2: 28, warm: 20, soll: 56, shoulder: 5 };
+	const list = planNotifications({ notify: DEFAULT_NOTIFY, sessionDays: new Set(), week, now });
+	assert.ok(list.length > 1);
+	const texts = [...list, reminderMessage('kraft'), weeklyMessage(week)].map((n) => `${n.title} ${n.body}`).join('\n');
+	for (const t of stems) assert.ok(!texts.includes(t), t);
+});

@@ -90,3 +90,12 @@ test('Wochenplan speichern: Zusatzfelder gehen ans Konto', async () => {
 	await saveNotify({ rest: true, reminder: true, upload: true, weekly: false, plan });
 	assert.deepEqual(sent.notify.plan, [plan[1], plan[0]]);
 });
+
+test('Mitteilungen: push.js und localNotify.js lesen Trainingsprofil und Tipps nicht', async () => {
+	const { readFileSync } = await import('node:fs');
+	for (const f of ['push.js', 'localNotify.js']) {
+		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
+		assert.ok(!/from '\.\/(coach|tips|plancheck)\.js'/.test(src), f);
+		assert.ok(!/\bcoach\b|\btips\b/.test(src), f);
+	}
+});

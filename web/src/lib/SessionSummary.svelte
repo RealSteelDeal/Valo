@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
 	import { recordText } from './summary.js';
+	import TipCard from './TipCard.svelte';
+	import { pickTips, readTipContext } from './tips.js';
 
 	let { sum } = $props();
 	let outbox = $state(readOutbox());
@@ -11,7 +13,11 @@
 	const fmt = (v) => Math.round(v).toLocaleString('de-AT');
 	const date = sum ? new Date(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
-	onMount(() => onOutbox((items) => (outbox = items)));
+	let tip = $state(null); // einmal beim Öffnen gewählt
+	onMount(() => {
+		if (sum) tip = pickTips(readTipContext(new Date()), 'summary')[0] || null;
+		return onOutbox((items) => (outbox = items));
+	});
 	import Check from '@lucide/svelte/icons/check';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import CloudCheck from '@lucide/svelte/icons/cloud-check';
@@ -45,6 +51,7 @@
 				</ul>
 			</section>
 		{/if}
+		<TipCard {tip} compact />
 		{#if firsts.length}
 			<section class="card recs first">
 				<h2><Sparkles class="ti" aria-hidden="true" />Zum ersten Mal</h2>

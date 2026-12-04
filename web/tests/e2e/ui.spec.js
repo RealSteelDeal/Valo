@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine } from '../helpers/mock-api.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
 const smallIn = (page, sel) => page.evaluate((sel) =>
@@ -7,6 +7,8 @@ const smallIn = (page, sel) => page.evaluate((sel) =>
 		.filter((el) => el.offsetParent)
 		.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; })
 		.filter((r) => r.w < 44 || r.h < 44), sel);
+// Sheet fertig eingeblendet (Maße erst nach der Einblend-Animation)
+const still = (loc) => expect.poll(() => loc.evaluate((el) => !el.matches('[data-starting-style],[data-ending-style]') && el.getAnimations({ subtree: true }).length === 0)).toBe(true);
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
@@ -274,6 +276,153 @@ for (const width of [390, 360]) {
 	});
 }
 
+for (const width of [390, 360]) {
+	test(`Auswertung „Sätze je Muskelgruppe“ aufgeklappt bei ${width} px ohne horizontalen Scroll`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const started = new Date(Date.now() - 5 * 60e3).toISOString();
+		await mockApi(page, { preset: presetSessions([{ started, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'hy', kg: 0, reps: 12 }, { key: 'br', kg: 40, reps: 12 }] }]) });
+		await login(page);
+		await page.goto('/auswertung');
+		const sec = page.locator('section.vol');
+		await sec.getByRole('button', { name: /Beine & Gesäß/ }).click();
+		await sec.getByRole('button', { name: /Rücken/ }).click();
+		await expect(sec.locator('.vt-sub').first()).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'section.vol button, section.vol summary')).toEqual([]);
+	});
+}
+
+for (const width of [390, 360]) {
+	test(`Trainingsprofil und Einschränkung-Sheet bei ${width} px: Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page);
+		await login(page);
+		await page.goto('/einstellungen/training');
+		await expect(page.locator('.rest.legacy')).toBeVisible();
+		await page.getByRole('radio', { name: 'Sitzend' }).click(); // Stepper „Stunden Sitzen“ sichtbar
+		for (const d of await page.locator('main details').all()) await d.locator('summary').click();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		// Schalter (32 px) sitzt in einer 52 px hohen Zeile, die ihn bedient
+		expect(await smallIn(page, 'main button, main input:not(.switch), main a, main summary, main textarea, main label.swrow, .savebar button')).toEqual([]);
+
+		await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Einschränkung' });
+		await sheet.getByText('Weitere Belastungen').click();
+		await expect(sheet.getByRole('radio', { name: /^Sprünge, Stoßbelastung: Meiden$/ })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		const sheetBox = await sheet.boundingBox();
+		expect(sheetBox.width).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] summary, [role=dialog] textarea')).toEqual([]);
+		// Kein Segment ragt aus dem Sheet
+		const over = await page.evaluate(() => [...document.querySelectorAll('[role=dialog] .seg')].filter((el) => el.scrollWidth > el.clientWidth + 1).length);
+		expect(over).toBe(0);
+	});
+}
+
+for (const width of [390, 360]) {
+	test(`Plan-Check mit „Alle Hinweise“ und Editor-Sheet „Sätze je Gruppe“ bei ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const preset = presetRoutines({ phase: 'b' });
+		preset.user.coach = { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'] }] };
+		await mockApi(page, { preset });
+		await login(page);
+		await page.goto('/plan');
+		const card = page.locator('section.pc');
+		await expect(card.getByRole('button', { name: 'Alle Hinweise (4)' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'section.pc button, section.pc a')).toEqual([]);
+		await card.getByRole('button', { name: 'Alle Hinweise (4)' }).click();
+		const all = page.getByRole('dialog', { name: 'Alle Hinweise' });
+		await expect(all).toContainText('Mit dem Behandlungsteam klären');
+		await still(all);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect((await all.boundingBox()).width).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+		await all.getByRole('button', { name: /^Warum: Mit dem Behandlungsteam/ }).click();
+		await expect(page.getByRole('dialog', { name: /^Mit dem Behandlungsteam klären/ })).toContainText('Villarreal-Espinosa 2024');
+		await page.keyboard.press('Escape');
+		await page.waitForFunction(() => !document.querySelector('[role=dialog]'));
+
+		await page.goto('/plan/routine?id=own_gk');
+		await page.locator('button.volbtn').click();
+		const vol = page.getByRole('dialog', { name: /^Sätze je Gruppe – / });
+		await expect(vol).toContainText('Mit dem Behandlungsteam klären');
+		await still(vol);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+	});
+}
+
+for (const width of [390, 360]) {
+	test(`Plan vorschlagen bei ${width} px: Rahmen, Vorschau, Anlegen – Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const preset = presetRoutines({ phase: 'b' });
+		preset.user.coach = { v: 1, days: { kraft: 2, ausdauer: 1 }, minutes: 60, focus: ['ruecken'], restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'], note: '' }] };
+		await mockApi(page, { preset });
+		await login(page);
+		await page.goto('/plan');
+		const btn = page.getByRole('button', { name: 'Plan vorschlagen' });
+		expect((await btn.boundingBox()).height).toBeGreaterThanOrEqual(44);
+		await btn.click();
+		const s = page.getByRole('dialog', { name: 'Plan vorschlagen' });
+		const check = async () => {
+			await still(s);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			expect((await s.boundingBox()).width).toBeLessThanOrEqual(width);
+			expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+			const over = await page.evaluate(() => [...document.querySelectorAll('[role=dialog] .sg-item, [role=dialog] .sg-week li, [role=dialog] .sg-chips, [role=dialog] table')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.className}: ${el.scrollWidth}/${el.clientWidth} ${el.textContent.trim().slice(0, 40)}`));
+			expect(over).toEqual([]);
+		};
+		await expect(s.getByRole('button', { name: 'Vorschau zeigen' })).toBeVisible();
+		await check();
+		await s.getByRole('button', { name: 'Vorschau zeigen' }).click();
+		await expect(s.getByRole('region', { name: 'Ganzkörper A · Knie' })).toBeVisible();
+		await check();
+		await s.getByRole('button', { name: 'Als neue Routinen anlegen' }).click();
+		await expect(s.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+		await check();
+	});
+}
+
+for (const width of [390, 360]) {
+	test(`Tipps bei ${width} px: Karte auf Start, Warum-Sheet, Tipp-Zeile in der Einheit`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const preset = presetRoutines({ phase: 'b' });
+		preset.user.notify.plan = [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }];
+		const ago = (d) => new Date(Date.now() - d * 86400000 - 3600000).toISOString();
+		const vals = [1, 1, 2, 1, 1, 2, 1, 1, 5];
+		const weekly = [29, 22, 15, 8];
+		Object.assign(preset, presetSessions([
+			...weekly.map((d) => ({ started: ago(d + 0.5), shoulder: 1, sets: [{ key: 'bp', kg: 100, reps: 12 }, { key: 'bp', kg: 100, reps: 12 }] })),
+			...vals.map((v, i) => ({ started: ago(vals.length - i), shoulder: v, sets: i === vals.length - 1 ? [{ key: 'bp', kg: 100, reps: 12 }] : [] }))
+		]));
+		await mockApi(page, { preset });
+		await login(page);
+		await page.goto('/');
+		const card = page.locator('article.tipcard');
+		await expect(card).toContainText('Schulter: zuletzt 5');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'article.tipcard button, article.tipcard a')).toEqual([]);
+		const foot = await card.locator('.tc-foot').boundingBox();
+		expect(foot.width).toBeLessThanOrEqual(width - 32);
+		await card.getByRole('button', { name: 'Warum?' }).click();
+		const why = page.getByRole('dialog', { name: 'Schulter: zuletzt 5' });
+		await expect(why).toContainText('Kolber 2010');
+		await still(why);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect((await why.boundingBox()).width).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+		await page.keyboard.press('Escape');
+		await page.waitForFunction(() => !document.querySelector('[role=dialog]'));
+
+		await startRoutine(page);
+		await goToStep(page, 'Beinpresse');
+		await expect(page.locator('.tipline')).toHaveCount(1);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, '.tipline button')).toEqual([]);
+	});
+}
+
 test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }) => {
 	await startKraft(page);
 	await goToStep(page, 'Beinpresse');
@@ -350,7 +499,7 @@ test('Kopfzeile flackert nicht an der Umschaltschwelle', async ({ page }) => {
 test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben waren', async ({ page }) => {
 	const db = await mockApi(page);
 	const add = (key, set_no, kg, reps) => db.set_logs.push({ id: `${key}${set_no}`, session: 's_alt', set_no, kg, reps, expand: { exercise: { key }, session: { id: 's_alt' } } });
-	add('bp', 2, 60, 15); add('bp', 1, 60, 15);
+	add('bp', 2, 60, 16); add('bp', 1, 60, 16);
 	add('lz', 2, 35, 13); add('lz', 1, 35, 15);
 	await login(page);
 	await startRoutine(page);

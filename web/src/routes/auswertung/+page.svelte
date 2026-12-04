@@ -1,8 +1,11 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { loadCatalog, cachedCatalog } from '$lib/data';
+	import { loadCatalog, cachedCatalog, routines } from '$lib/data';
+	import { readNotify } from '$lib/notify';
+	import { cachedPhaseLog, phaseAt } from '$lib/phase';
+	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { loadStatsData, buildEntries, exerciseSeries, shoulderSeries, weekSummary, toCsv, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
@@ -13,6 +16,11 @@
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
+	import VolumeTable from '$lib/VolumeTable.svelte';
+	import { entriesVolume, avgVolume, volumeRows, planVolume, fmtSets, GROUPS, FOCUS_UNITS } from '$lib/volume';
+	import { muscleLabel } from '$lib/muscles';
+	import TipCard from '$lib/TipCard.svelte';
+	import { pickTips, tipContext } from '$lib/tips';
 
 	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['export', 'Export']];
 	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
@@ -30,6 +38,8 @@
 	let catalog = $state(cachedCatalog());
 	let outbox = $state(readOutbox());
 	let gLog = $state(goalLog.get());
+	let coachV = $state(coach.get());
+	let notifyV = $state(readNotify());
 
 	const entries = $derived(data ? buildEntries(data, outbox, catalog) : []);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates) }));
@@ -55,6 +65,48 @@
 	const metricDef = $derived(metrics.find((m) => m[0] === metric) || metrics[0]);
 	const shoulder = $derived(shoulderSeries(entries));
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);
+	// Sätze je Muskelgruppe: laufende Woche und Ø der abgeschlossenen Wochen (höchstens 4)
+	const volume = $derived.by(() => {
+		const today = new Date();
+		const from = weekStart(today);
+		const to = new Date(from);
+		to.setDate(to.getDate() + 7);
+		const avg = avgVolume(entries, catalog.exercises, { now: today });
+		const ist = entriesVolume(entries, catalog.exercises, { from, to });
+		const soll = planVolume(notifyV.plan, routines(catalog.templates), catalog.exercises, { phaseKey: phaseAt(cachedPhaseLog(), today) });
+		// Neutraler Hinweis nur nach 4 vollen Wochen: Schwerpunkt im Mittel unter etwa 10 Sätzen (ACSM 2026)
+		const low = avg.weeks === 4 ? (coachV.focus || []).filter((g) => (avg.focus[g]?.sets ?? 0) < 10) : [];
+		const focusNotes = low.map((g) => {
+			const label = GROUPS.find((x) => x.key === g)?.label || g;
+			const unit = (FOCUS_UNITS[g] || []).length > 1 ? `${muscleLabel(avg.focus[g]?.unit?.[0])} ` : '';
+			return `Schwerpunkt ${label}: ${unit}im Schnitt ${fmtSets(avg.focus[g]?.sets || 0)} Sätze pro Woche in den letzten 4 abgeschlossenen Wochen. Für Muskelaufbau helfen etwa 10 [ACSM 2026].`;
+		});
+		return { rows: volumeRows({ soll, ist, avg }), labels: { name: 'Gruppe', soll: 'Soll', ist: 'diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` }, focusNotes };
+	});
+	// Tipps: je Abschnitt höchstens einer, einmal gewählt, sobald die Daten da sind (Übung: je gewählter Übung).
+	let sectionTips = $state({ woche: null, schulter: null });
+	let exTip = $state(null);
+	let tipsPicked = false;
+	let exTipKey = null;
+	function tipCtx() {
+		const today = new Date();
+		return tipContext({ entries, catalog, coach: coachV, profile: readProfile(), plan: notifyV.plan, list: routines(catalog.templates), now: today, goalLog: gLog, phaseKey: phaseAt(cachedPhaseLog(), today), goal: goalOf(gLog, catalog.templates) });
+	}
+	$effect(() => {
+		if (!data || tipsPicked) return;
+		tipsPicked = true;
+		const ctx = untrack(tipCtx);
+		sectionTips = {
+			woche: pickTips(ctx, 'auswertung', { only: ['soll_missed', 'fatigue', 'streak'] })[0] || null,
+			schulter: pickTips(ctx, 'auswertung', { only: ['shoulder_rise'] })[0] || null
+		};
+	});
+	$effect(() => {
+		const k = exKey;
+		if (!data || k === exTipKey) return;
+		exTipKey = k;
+		exTip = pickTips(untrack(tipCtx), 'auswertung', { only: ['stagnation'], arg: k })[0] || null;
+	});
 	const csvRows = $derived(entries.reduce((a, e) => a + e.sets.length + e.cardio.length, 0));
 
 	function syncUrl() {
@@ -94,8 +146,9 @@
 		if (q.get('u')) exKey = q.get('u');
 		load();
 		const offGoal = goalLog.on((v) => (gLog = v));
+		const offCoach = coach.on((v) => (coachV = v));
 		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length) load(); });
-		return () => { offGoal(); offOutbox(); };
+		return () => { offGoal(); offCoach(); offOutbox(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -172,6 +225,7 @@
 						</div>
 					</div>
 				</section>
+				<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 
 				{#if !entries.length}
 					<section class="card empty">
@@ -189,6 +243,19 @@
 							Soll aus deinem Wochenplan: {now.kraftSoll} {now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'} und Zone 2 {now.soll} min pro Woche (Tage mit „Bonus“ zählen nicht).
 							{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
 							WHO 150 bezieht sich auf die Summe aus Zone 2 und weiterem Cardio.
+						</p>
+					</Disclosure>
+				</section>
+
+				<section class="vol">
+					<h3>Sätze je Muskelgruppe <span class="sub">Soll aus deinem Wochenplan, Ist aus erfassten Arbeitssätzen</span></h3>
+					<VolumeTable rows={volume.rows} cols={['soll', 'ist', 'avg']} labels={volume.labels} />
+					{#each volume.focusNotes as n (n)}<p class="focusnote">{n}</p>{/each}
+					<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
+						<p class="mute small">
+							Gezählt werden erfasste Arbeitssätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das ist eine Setzung der App, keine Messung. Aufwärm- und Drop-Sätze zählen nicht.
+							Muskelaufbau profitiert von etwa 10 oder mehr Sätzen je Muskelgruppe und Woche, über etwa 20 bringt es laut ACSM kaum mehr [ACSM 2026].
+							Für die Gesundheit reicht weniger: zwei Tage pro Woche mit allen großen Muskelgruppen [WHO 2020].
 						</p>
 					</Disclosure>
 				</section>
@@ -242,6 +309,7 @@
 						{/each}
 					</div>
 				</section>
+				<TipCard tip={exTip} compact class="sec-tip" />
 				{#if series.length}
 					<section>
 						<h3>{metricDef[3]}</h3>
@@ -282,6 +350,7 @@
 					<p class="mute empty">Für diese Übung gibt es noch keine erfassten Sätze.</p>
 				{/if}
 			{:else if tab === 'schulter'}
+				<TipCard tip={sectionTips.schulter} compact class="sec-tip" />
 				{#if shoulder.length}
 					<section>
 						<h3>Schulterwert pro Einheit <span class="sub">0 = keine Beschwerden</span></h3>
@@ -335,11 +404,14 @@
 	.tabs button { border: 0; background: transparent; padding: 0 2px; font-size: 14px; }
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 	.status { margin: 10px 0 0; }
+	:global(.sec-tip) { margin-top: 12px; }
 	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
 	.pend-note::before { margin-right: 6px; }
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
 	section { margin-top: 20px; }
 	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
+	.vol h3 .sub { display: block; margin-top: 2px; }
+	.focusnote { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
 	h3 { font-size: 17px; margin: 0 0 10px; }
 	.now h2 { font-size: 24px; }
 	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }

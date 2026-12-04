@@ -8,8 +8,8 @@ const { exercises, templates } = loadSeed();
 const gk = templates.find((t) => t.key === 'gk');
 const mi = templates.find((t) => t.key === 'mi');
 
-test('Startdaten: 12 Plan-Übungen + 14 Alternativen + Unterarmstütz und 4 Dehnungen, 2 Vorlagen', () => {
-	assert.equal(exercises.length, 31);
+test('Startdaten: 12 Plan-Übungen + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket, 2 Vorlagen', () => {
+	assert.equal(exercises.length, 38);
 	assert.deepEqual(templates.map((t) => t.key), ['gk', 'mi']);
 });
 
@@ -32,7 +32,8 @@ test('Katalog: jede Übung hat Muskelgruppen, Erfassungsart passend zur Übung',
 	}
 	assert.equal(by.plk.kind, 'kraft');
 	assert.ok(['dh_hb', 'dh_bb', 'dh_wa', 'dh_ge'].every((k) => by[k].kind === 'dehnen'));
-	assert.equal(exercises.filter((e) => e.tracking === 'weight_reps').length, 21);
+	assert.equal(exercises.filter((e) => e.tracking === 'weight_reps').length, 27);
+	assert.equal(by.db.tracking, 'bodyweight');
 });
 
 for (const [phase, sets, cardioSec] of [['a', 2, 1680], ['b', 3, 1200]]) {
@@ -83,13 +84,18 @@ test('Hilfetexte: jede Übung hat Gerät, Ausführung und Schulter-Hinweis', () 
 	assert.match(exercises.find((e) => e.key === 'hy').help.geraet, /Hyperextension-Bank/);
 });
 
-test('Steigerungsvorschlag nur, wenn alle Sätze die obere Grenze erreicht haben', async () => {
+test('Steigerungsvorschlag nur, wenn alle Sätze eine Wdh über der oberen Grenze geschafft haben', async () => {
 	const { progressionHint } = await import('../../src/lib/data.js');
-	assert.deepEqual(progressionHint([{ kg: 60, reps: 15 }, { kg: 60, reps: 15 }], '12–15'), { from: 60, kg: 62.5, reps: 12, top: 15, assisted: false });
-	assert.equal(progressionHint([{ kg: 60, reps: 15 }, { kg: 60, reps: 14 }], '12–15'), null);
-	assert.deepEqual(progressionHint([{ kg: 20, reps: 12 }], '12'), { from: 20, kg: 22.5, reps: 12, top: 12, assisted: false });
-	assert.deepEqual(progressionHint([{ kg: 57.5, reps: 16 }, { kg: 60, reps: 15 }], '12-15'), { from: 60, kg: 62.5, reps: 12, top: 15, assisted: false });
-	assert.equal(progressionHint([{ kg: 0, reps: 15 }], '12–15'), null); // ohne Gewicht kein Vorschlag
+	const up = (from, kg, pct, top = 15, reps = 12) => ({ from, kg, pct, big: false, reps, top, threshold: top + 1, assisted: false });
+	assert.deepEqual(progressionHint([{ kg: 60, reps: 16 }, { kg: 60, reps: 16 }], '12–15'), up(60, 62.5, 4));
+	assert.equal(progressionHint([{ kg: 60, reps: 15 }, { kg: 60, reps: 15 }], '12–15'), null, 'obere Grenze allein reicht nicht mehr');
+	assert.equal(progressionHint([{ kg: 60, reps: 16 }, { kg: 60, reps: 15 }], '12–15'), null);
+	assert.equal(progressionHint([{ kg: 20, reps: 12 }, { kg: 20, reps: 12 }], '12'), null);
+	assert.deepEqual(progressionHint([{ kg: 20, reps: 13 }, { kg: 20, reps: 13 }], '12'), { type: 'reps', kg: 20, top: 12, reps: 14, threshold: 13, why: 'step', step: 2.5, pct: 13 }, 'Einzelwert: +2,5 auf 20 kg wären 12,5 % → erst Wdh');
+	assert.deepEqual(progressionHint([{ kg: 40, reps: 13 }], '12'), up(40, 42.5, 6, 12, 12));
+	assert.deepEqual(progressionHint([{ kg: 57.5, reps: 17 }, { kg: 60, reps: 16 }], '12-15'), up(60, 62.5, 4));
+	assert.deepEqual(progressionHint([{ kg: 0, reps: 15 }, { kg: 0, reps: 15 }], '12–15'), { type: 'reps', top: 15, reps: 17 }, '0 kg wie Eigengewicht');
+	assert.equal(progressionHint([{ kg: 0, reps: 16 }, { kg: 20, reps: 16 }], '12–15'), null, 'gemischt 0 und > 0');
 	assert.equal(progressionHint([], '12–15'), null);
 	assert.equal(progressionHint(undefined, '12–15'), null);
 	assert.equal(progressionHint([{ kg: 60, reps: 15 }], ''), null);
@@ -97,8 +103,11 @@ test('Steigerungsvorschlag nur, wenn alle Sätze die obere Grenze erreicht haben
 
 test('Steigerung bei unterstützter Übung: weniger Gegengewicht', async () => {
 	const { progressionHint } = await import('../../src/lib/data.js');
-	assert.deepEqual(progressionHint([{ kg: 30, reps: 15 }, { kg: 27.5, reps: 15 }], '12–15', { assisted: true }), { from: 27.5, kg: 25, reps: 12, top: 15, assisted: true });
-	assert.equal(progressionHint([{ kg: 2.5, reps: 15 }], '12–15', { assisted: true }), null); // ohne Unterstützung: kein Vorschlag mehr
+	const less = (from, kg) => ({ from, kg, pct: null, big: false, reps: 12, top: 15, threshold: 16, assisted: true });
+	assert.deepEqual(progressionHint([{ kg: 30, reps: 16 }, { kg: 27.5, reps: 16 }], '12–15', { assisted: true }), less(27.5, 25));
+	assert.equal(progressionHint([{ kg: 30, reps: 15 }, { kg: 27.5, reps: 15 }], '12–15', { assisted: true }), null);
+	assert.equal(progressionHint([{ kg: 2.5, reps: 16 }], '12–15', { assisted: true }), null); // ohne Unterstützung: kein Vorschlag mehr
+	assert.deepEqual(progressionHint([{ kg: 30, reps: 16 }], '12–15', { assisted: true, step: 5 }), less(30, 25), 'Schritt 5 → −5');
 });
 
 test('Alternativen: jede Kraftübung des Plans hat zwei, alle existieren, sind Kraft und haben Hilfe', () => {
@@ -176,7 +185,8 @@ test('Steigerung je Erfassungsart: Eigengewicht mehr Wdh, Zeit länger halten, G
 	assert.equal(progressionHint([{ kg: 0, reps: 15 }, { kg: 0, reps: 13 }], '12–15', { tracking: 'bodyweight' }), null);
 	assert.deepEqual(progressionHint([{ kg: 0, reps: 0, seconds: 45 }, { kg: 0, reps: 0, seconds: 50 }], '30–45', { tracking: 'time' }), { type: 'time', top: 45, seconds: 55 });
 	assert.equal(progressionHint([{ kg: 0, reps: 0, seconds: 45 }, { kg: 0, reps: 0, seconds: 40 }], '30–45', { tracking: 'time' }), null);
-	assert.deepEqual(progressionHint([{ kg: 30, reps: 15 }], '12–15', { tracking: 'assisted' }), { from: 30, kg: 27.5, reps: 12, top: 15, assisted: true });
+	assert.deepEqual(progressionHint([{ kg: 30, reps: 16 }], '12–15', { tracking: 'assisted' }), { from: 30, kg: 27.5, pct: null, big: false, reps: 12, top: 15, threshold: 16, assisted: true });
+	assert.equal(progressionHint([{ kg: 30, reps: 15 }], '12–15', { tracking: 'assisted' }), null);
 });
 
 test('Plan-Kopie der Einheit: aus der Routine bzw. aus Vorlage und Phase eines älteren App-Stands', async () => {
@@ -227,13 +237,14 @@ test('Rückstufung: Aufwärm- und Drop-Sätze zählen nicht', () => {
 
 test('loadHint: Steigerung geht vor, sonst Rückstufung', () => {
 	const down = [reps(60, 9, 10), reps(60, 9, 10)];
-	assert.equal(loadHint(reps(60, 15, 15), down, '12–15').kg, 62.5);
+	assert.equal(loadHint(reps(60, 16, 16), down, '12–15').kg, 62.5);
+	assert.equal(loadHint(reps(60, 9, 10), down, '12–15', { step: 5 }).kg, 55, 'Rückstufung mit dem Schritt der Übung');
 	assert.equal(loadHint(reps(60, 9, 10), down, '12–15').type, 'down');
 	assert.equal(loadHint(reps(60, 12, 13), [reps(60, 12, 13)], '12–15'), null);
 });
 
 test('Steigerungsvorschlag ignoriert Aufwärm- und Drop-Sätze', () => {
-	assert.equal(progHint([...reps(60, 15, 15), { kg: 45, reps: 8, type: 'drop' }, { kg: 30, reps: 10, type: 'warmup' }], '12–15').kg, 62.5);
+	assert.equal(progHint([...reps(60, 16, 16), { kg: 45, reps: 8, type: 'drop' }, { kg: 30, reps: 10, type: 'warmup' }], '12–15').kg, 62.5);
 	assert.equal(progHint([{ kg: 45, reps: 8, type: 'drop' }], '12–15'), null);
 });
 
@@ -300,4 +311,52 @@ test('Nach dem Speichern als Vorwerte: ohne Aufwärmsätze, mit Satzart und Rese
 	const last = cachedLastValues();
 	assert.deepEqual(last.bp.map((x) => [x.set_no, x.type, x.rpe]), [[2, '', 8], [3, 'drop', 0]]);
 	assert.equal(last.hy, undefined);
+});
+
+// ---------- Steigerung in Prozent (ACSM 2009: +2–10 %) ----------
+
+test('Steigerung prozentual: kleinstes erreichbares Gewicht mit mindestens +2 % und höchstens +10 %', () => {
+	const all = (kg, n, k = 3) => Array.from({ length: k }, () => ({ kg, reps: n }));
+	assert.deepEqual(progHint(all(150, 16), '12–15'), { from: 150, kg: 155, pct: 3, big: false, reps: 12, top: 15, threshold: 16, assisted: false }, '152,5 wäre unter 2 %');
+	assert.deepEqual(progHint(all(25, 16), '12–15'), { from: 25, kg: 27.5, pct: 10, big: false, reps: 12, top: 15, threshold: 16, assisted: false }, '10 % genau ist erlaubt');
+	assert.deepEqual(progHint(all(15, 16), '12–15'), { type: 'reps', kg: 15, top: 15, reps: 17, threshold: 16, why: 'step', step: 2.5, pct: 17 }, 'Schritt zu grob: erst Wdh');
+	assert.deepEqual(progHint(all(15, 17), '12–15'), { from: 15, kg: 17.5, pct: 17, big: true, reps: 12, top: 15, threshold: 16, assisted: false }, 'Ziel erreicht: kleinster Schritt, gekennzeichnet');
+	assert.deepEqual(progHint(all(15, 16), '12–15', { step: 1.25 }), { from: 15, kg: 16.25, pct: 8, big: false, reps: 12, top: 15, threshold: 16, assisted: false });
+	assert.equal(progHint(all(60, 15), '12–15'), null);
+	// eigene Rechnung für erreichbare Gewichte (Scheiben)
+	assert.equal(progHint(all(60, 16), '12–15', { next: (from, min) => Math.ceil(min / 5) * 5 }).kg, 65);
+	assert.equal(progHint(all(60, 16), '12–15', { next: () => null }), null);
+});
+
+test('Steigerung mit Scheiben: Stange 20, beidseitig, 1,25 verfügbar → 62,5 auf 65', async () => {
+	const { nextLoad } = await import('../../src/lib/loadsteps.js');
+	const plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bd: { base: 20, sides: 2 } } };
+	const next = (from, min) => nextLoad(from, min, { key: 'bd', plates, steps: {} });
+	assert.equal(next(62.5, 62.5 * 1.02), 65);
+	const h = progHint([{ kg: 62.5, reps: 16 }, { kg: 62.5, reps: 16 }], '12–15', { next });
+	assert.deepEqual([h.kg, h.pct, h.big], [65, 4, false]);
+});
+
+test('Eigenschaft: der Vorschlag liegt immer über dem Ausgangsgewicht und ohne big bei höchstens +10 %', () => {
+	let seed = 11;
+	const rnd = (n) => (seed = (seed * 16807) % 2147483647) % n;
+	const steps = [0.5, 1, 1.25, 2, 2.5, 5, 7, 10];
+	for (let k = 0; k < 3000; k++) {
+		const from = 0.5 * (1 + rnd(400));
+		const step = steps[rnd(steps.length)];
+		const n = 16 + rnd(3);
+		const h = progHint([{ kg: from, reps: n }, { kg: from, reps: n }], '12–15', { step });
+		assert.ok(h, JSON.stringify({ from, step, n }));
+		if (h.type === 'reps') { assert.equal(h.kg, from); assert.ok(h.reps > n - 1); continue; }
+		assert.ok(h.kg > from, JSON.stringify({ from, step, h }));
+		assert.ok(h.kg >= from * 1.02 - 1e-9, JSON.stringify({ from, step, h }));
+		if (!h.big) assert.ok(h.kg <= from * 1.1 + 1e-9, JSON.stringify({ from, step, h }));
+	}
+});
+
+test('Aufwärmsätze mit dem Schritt der Übung (ohne Scheiben)', () => {
+	const snap = (step) => (raw) => Math.max(step, Math.round(raw / step) * step);
+	assert.deepEqual(warmupSets(40, snap(5)), [{ kg: 20, reps: 10 }, { kg: 30, reps: 5 }]);
+	assert.deepEqual(warmupSets(42, snap(1)), [{ kg: 21, reps: 10 }, { kg: 32, reps: 5 }]);
+	assert.deepEqual(warmupSets(42), [{ kg: 20, reps: 10 }, { kg: 32.5, reps: 5 }], 'ohne snap weiter 2,5');
 });

@@ -170,6 +170,20 @@ test('CSV: Sekunden bei Halteübungen, Cardio-Art aus Rolle und Zone 2', () => {
 	assert.equal(lines[2], '01.12.2026;Kraft A;;Cool-down;;;;;5;0;;;;;;;;;;;;');
 });
 
+test('CSV: unverändert bei gesetztem Trainingsprofil und Tipp-Zustand (keine Profilangaben)', async () => {
+	const before = toCsv(entries, catalog.exercises);
+	const { coach } = await import('../../src/lib/coach.js');
+	const { tipsState } = await import('../../src/lib/tips.js');
+	coach.set({ v: 1, experience: 'gt2y', work: 'sitzend', goals: [{ key: 'muskel', weight: 3 }], restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: [], note: 'Notiz-Probe' }], medical_clearance: 'ja' });
+	tipsState.set({ v: 1, on: true, seen: { shoulder_rise: { state: 'ok', first: '2026-12-01T00:00:00.000Z' } } });
+	const after = toCsv(entries, catalog.exercises);
+	assert.equal(after, before);
+	assert.equal(after.split('\r\n')[0], CSV_HEADER.join(';'));
+	assert.ok(!/Notiz-Probe|sitzend|Muskelaufbau|coach|tips/i.test(after.split('\r\n')[0]));
+	assert.ok(!/Notiz-Probe|sitzend|gt2y/.test(after));
+	localStorage.clear();
+});
+
 test('Auswertungs-Cache gehört zum Konto, das ihn geladen hat', async () => {
 	const login = (id) => pb.authStore.save('t', { id, collectionId: '_pb_users_auth_', collectionName: 'users' });
 	const rows = { sessions: [{ id: 's1' }], set_logs: [], cardio_logs: [] };

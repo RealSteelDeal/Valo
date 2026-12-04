@@ -10,7 +10,8 @@ const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect()
 
 /** Sheet ist eingeblendet (keine laufende Animation) und liefert seine Lage. */
 async function placed(loc) {
-	await expect.poll(() => loc.evaluate((el) => el.getAnimations().length)).toBe(0);
+	// Erst wenn bits-ui data-starting-style entfernt hat, läuft die Transition; davor ist getAnimations() schon leer.
+	await expect.poll(() => loc.evaluate((el) => !el.matches('[data-starting-style],[data-ending-style]') && el.getAnimations().length === 0)).toBe(true);
 	// keine Linie in Schriftfarbe über der Rundung (border-t der shadcn-Komponente)
 	expect(await loc.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
 	return box(loc);

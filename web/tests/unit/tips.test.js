@@ -1,0 +1,379 @@
+import '../helpers/tz.js';
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+	validTips, tipsState, hide, isHidden, hiddenOf, mergeTips, markShown, acknowledge, never, resetHidden, setTipsOn, setCat, hiddenCount,
+	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, COOLDOWN_DAYS, ACK_DAYS
+} from '../../src/lib/tips.js';
+import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
+import { loadSteps } from '../../src/lib/loadsteps.js';
+
+beforeEach(() => localStorage.clear());
+
+const DAY = 864e5;
+const NOW = new Date(2026, 11, 2, 12, 0); // Mittwoch
+const seed = loadSeed();
+const exercises = seed.exercises;
+const at = (days, h = 10) => { const d = new Date(NOW); d.setDate(d.getDate() - days); d.setHours(h, 0, 0, 0); return d; };
+const plus = (days) => new Date(NOW.getTime() + days * DAY);
+const ws = (key, kg, reps, n = 1, extra = {}) => Array.from({ length: n }, () => ({ key, kg, reps, seconds: 0, type: '', failure: false, rpe: 0, ...extra }));
+const ent = (days, extra = {}) => ({ started: at(days).toISOString(), kind: 'kraft', shoulder: 0, rpe: 0, sets: [], cardio: [], pending: false, ...extra });
+const GOAL = [{ from: '2000-01-03', kraft: 2, zone2: 40 }];
+
+function migrated(phase = 'b') {
+	const out = loadSeed();
+	out.users = [{ id: 'u1', phase_log: [{ phase, from: '2000-01-03' }] }];
+	runMigration('1796745800_routines_data.js', fakeApp(out));
+	return out.templates.filter((t) => t.user === 'u1');
+}
+const own = migrated();
+const kraftR = own.find((t) => t.kind === 'kraft');
+const ausdauerR = own.find((t) => t.kind === 'ausdauer');
+const STANDARD = [
+	{ day: 1, time: '16:00', kind: 'kraft', routine: kraftR.id, optional: false },
+	{ day: 3, time: '08:00', kind: 'ausdauer', routine: ausdauerR.id, optional: true },
+	{ day: 5, time: '16:00', kind: 'kraft', routine: kraftR.id, optional: false }
+];
+const routine = (id, items, kind = 'kraft') => ({ id, name: id, kind, format: 2, user: 'u1', blocks: [{ id: 'kraft', type: 'sets', name: 'Übungen', optional: false, minutes: 30, items: items.map(([exercise, sets, reps], i) => ({ id: `k-${i}`, exercise, sets, reps, rest: 60 })) }] });
+
+const ctxOf = (entries, extra = {}) => tipContext({ entries, catalog: { exercises, templates: own }, coach: {}, profile: {}, plan: STANDARD, list: own, now: NOW, goalLog: GOAL, phaseKey: 'b', ...extra });
+const state = (extra = {}) => ({ v: 1, seen: {}, ...extra });
+const pick = (ctx, surface, opts = {}) => pickTips(ctx, surface, { state: state(), ...opts });
+const ids = (list) => list.map((t) => t.id);
+const tip = (ctx, id, surface, opts = {}) => pickTips(ctx, surface, { state: state(), only: [id], ...opts })[0] || null;
+
+// ---------- Zustand ----------
+
+test('validTips: unbekannte Zustände und Kategorien fallen weg, höchstens 300 Einträge (älteste „shown“ zuerst)', () => {
+	assert.deepEqual(validTips(null), { seen: {} });
+	assert.deepEqual(validTips({ seen: { a: { state: 'x' }, b: { state: 'never', first: '2026-01-01T00:00:00.000Z', junk: 1 } } }).seen, { b: { state: 'never', first: '2026-01-01T00:00:00.000Z' } });
+	assert.deepEqual(validTips({ on: 'ja', cats: { plan: false, quatsch: true, leistung: 'x' } }), { cats: { plan: false }, seen: {} });
+	const seen = {};
+	for (let i = 0; i < 305; i++) seen[`t${i}`] = { state: i < 10 ? 'shown' : 'never', first: new Date(2026, 0, 1 + i).toISOString() };
+	const out = validTips({ seen }).seen;
+	assert.equal(Object.keys(out).length, 300);
+	assert.ok(!('t0' in out) && !('t4' in out) && 't5' in out);
+});
+
+test('hide/hiddenOf: Plan-Check-Schlüssel als „never“ unter plan:<key>', () => {
+	hide(['ask_tag:lz', 'ask_tag:fp'], new Date(2026, 11, 2));
+	hide('push_pull');
+	assert.equal(tipsState.get().seen['plan:ask_tag:lz'].state, 'never');
+	assert.ok(isHidden('push_pull'));
+	assert.ok(!isHidden('cardio_first:x'));
+	assert.deepEqual([...hiddenOf()].sort(), ['ask_tag:fp', 'ask_tag:lz', 'push_pull']);
+	assert.equal(tipsState.get().v, 1);
+});
+
+test('markShown/acknowledge/never/resetHidden/hiddenCount und Schalter', () => {
+	markShown('clearance', NOW);
+	const first = tipsState.get().seen.clearance.first;
+	markShown('clearance', new Date(NOW.getTime() + 3600e3)); // gleicher Tag: bleibt
+	assert.equal(tipsState.get().seen.clearance.first, first);
+	markShown('clearance', plus(20)); // nach dem Cooldown neu gesetzt
+	assert.equal(tipsState.get().seen.clearance.first, plus(20).toISOString());
+	acknowledge('fatigue', NOW);
+	assert.deepEqual(tipsState.get().seen.fatigue, { first: NOW.toISOString(), state: 'ok', until: plus(ACK_DAYS).toISOString() });
+	never('sitting', NOW);
+	hide('push_pull', NOW);
+	markShown('sitting', plus(1)); // „never“ bleibt
+	assert.equal(tipsState.get().seen.sitting.state, 'never');
+	assert.equal(hiddenCount(tipsState.get()), 3);
+	resetHidden();
+	assert.deepEqual(Object.keys(tipsState.get().seen), ['clearance']);
+	assert.equal(hiddenCount(tipsState.get()), 0);
+	setTipsOn(false);
+	setCat('plan', false);
+	assert.equal(tipsState.get().on, false);
+	assert.deepEqual(tipsState.get().cats, { plan: false });
+});
+
+test('mergeTips: never schlägt shown, spätere Zeit gewinnt, Schalter vom geänderten Stand, Zurückgesetztes bleibt weg', () => {
+	const t = (d) => new Date(2026, 10, d).toISOString();
+	const base = { v: 1, on: true, cats: { plan: true }, seen: { a: { state: 'shown', first: t(1) }, gone: { state: 'never', first: t(1) } } };
+	const local = { v: 1, on: false, cats: { plan: true }, seen: { a: { state: 'shown', first: t(1) }, b: { state: 'shown', first: t(5) } } }; // gone lokal zurückgesetzt
+	const server = { v: 1, on: true, cats: { plan: false }, seen: { a: { state: 'never', first: t(2) }, b: { state: 'shown', first: t(3) }, gone: { state: 'never', first: t(1) }, c: { state: 'ok', first: t(4), until: t(30) } } };
+	const m = mergeTips(base, local, server);
+	assert.equal(m.on, false); // lokal geändert
+	assert.equal(m.cats.plan, false); // nur am Server geändert
+	assert.equal(m.seen.a.state, 'never');
+	assert.equal(m.seen.b.first, t(5));
+	assert.ok(!('gone' in m.seen));
+	assert.equal(m.seen.c.state, 'ok');
+	// am Server zurückgesetzt, lokal unverändert: bleibt weg; lokal neu ausgeblendet: bleibt
+	const m2 = mergeTips(base, { ...base, seen: { ...base.seen, d: { state: 'never', first: t(6) } } }, { ...base, seen: {} });
+	assert.deepEqual(Object.keys(m2.seen), ['d']);
+});
+
+// ---------- Hilfsrechnungen ----------
+
+test('median, Rückgang je Erfassungsart, Wochenfenster, Mittel der Anstrengung', () => {
+	assert.equal(median([3, 1, 2]), 2);
+	assert.equal(median([1, 2, 3, 4]), 2.5);
+	assert.equal(median([]), null);
+	assert.ok(declined(ws('bp', 95, 10), ws('bp', 100, 10), 'weight_reps'));
+	assert.ok(declined(ws('bp', 100, 9), ws('bp', 100, 10), 'weight_reps'));
+	assert.ok(!declined(ws('bp', 100, 10), ws('bp', 100, 10), 'weight_reps'));
+	assert.ok(declined(ws('kz', 30, 8), ws('kz', 25, 8), 'assisted'));
+	assert.ok(!declined(ws('kz', 25, 8), ws('kz', 30, 8), 'assisted'));
+	assert.ok(declined(ws('lse', 0, 10), ws('lse', 0, 12), 'bodyweight'));
+	assert.ok(declined([{ key: 'plk', kg: 0, reps: 0, seconds: 40 }], [{ key: 'plk', kg: 0, reps: 0, seconds: 50 }], 'time'));
+	assert.ok(!declined([{ key: 'plk', kg: 10, reps: 0, seconds: 40 }], [{ key: 'plk', kg: 0, reps: 0, seconds: 50 }], 'time'));
+	const entries = [ent(30), ent(9), ent(2)];
+	assert.deepEqual(completedWeeks(entries, NOW, 3).map((d) => d.getDate()), [23, 16, 9]);
+	assert.deepEqual(completedWeeks([ent(9)], NOW, 3).map((d) => d.getDate()), [23]);
+	assert.deepEqual(avgEffort([ent(1, { rpe: 8 }), ent(2, { rpe: 0 }), ent(3, { rpe: 6 }), ent(20, { rpe: 2 })], new Date(NOW - 14 * DAY), NOW), { n: 2, avg: 7 });
+});
+
+test('sinceBest: Einheiten seit dem letzten Bestwert (auch dem ersten)', () => {
+	const list = [28, 21, 14, 7, 1].map((d) => ent(d, { sets: ws('bp', 100, 12, 3) }));
+	assert.deepEqual(sinceBest(list, 'bp', 'weight_reps', NOW), { sessions: 5, n: 4, since: at(28) });
+	list[2].sets = ws('bp', 100, 13, 3);
+	assert.equal(sinceBest(list, 'bp', 'weight_reps', NOW).n, 2);
+	assert.equal(sinceBest(list, 'xx', 'weight_reps', NOW).since, null);
+});
+
+// ---------- Regeln ----------
+
+const shoulders = (vals, last = {}) => vals.map((v, i) => ent(vals.length - i, { shoulder: v, ...(i === vals.length - 1 ? last : {}) }));
+
+test('shoulder_rise: Median + 2 genau ja, + 1 nein; 3× steigend; 0 zählt; mindestens 9 Einheiten', () => {
+	const t = tip(ctxOf(shoulders([1, 1, 2, 1, 1, 2, 1, 1, 5])), 'shoulder_rise', 'start');
+	assert.equal(t.title, 'Schulter: zuletzt 5');
+	assert.match(t.text, /^Sonst meist um 1\. Was war anders\? Zieht eine Übung/);
+	assert.match(t.text, /Arzt oder Physio\.$/);
+	assert.deepEqual(t.sources, [49, 45, 46, 'F']);
+	assert.equal(t.data.lines[0], 'Schulterwert der letzten Einheiten: 1, 1, 2, 1, 1, 2, 1, 1, 5');
+	assert.ok(tip(ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 3])), 'shoulder_rise', 'start')); // Median 1 + 2
+	assert.equal(tip(ctxOf(shoulders([2, 2, 2, 2, 2, 2, 2, 2, 3])), 'shoulder_rise', 'start'), null); // nur + 1
+	assert.ok(tip(ctxOf(shoulders([2, 2, 2, 2, 2, 2, 1, 2, 3])), 'shoulder_rise', 'start')); // 1, 2, 3 steigend
+	assert.equal(tip(ctxOf(shoulders([0, 0, 0, 0, 0, 0, 0, 1, 2])), 'shoulder_rise', 'start'), null); // steigend, aber letzter 2
+	assert.ok(tip(ctxOf(shoulders([0, 0, 0, 0, 0, 0, 0, 0, 3])), 'shoulder_rise', 'start')); // 0 zählt als Wert
+	assert.equal(tip(ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 5])), 'shoulder_rise', 'start'), null); // nur 8 Einheiten
+	// Neu dabei: Übung mit abd_er/overhead, die in den 8 davor fehlte
+	const neu = tip(ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5], { sets: [...ws('fp', 10, 15), ...ws('bp', 100, 12)] })), 'shoulder_rise', 'start');
+	assert.match(neu.text, /Neu dabei: Face Pulls am Kabel\. /);
+});
+
+test('clearance: nur bei „Ja“, ohne Zusatz', () => {
+	const t = tip(ctxOf([], { coach: { v: 1, medical_clearance: 'ja' } }), 'clearance', 'start');
+	assert.equal(t.title, 'Vor intensivem Training ärztlich klären');
+	assert.ok(!/moderat/i.test(t.text));
+	assert.equal(tip(ctxOf([], { coach: { v: 1, medical_clearance: 'geklaert' } }), 'clearance', 'start'), null);
+	assert.equal(tip(ctxOf([], { coach: { v: 1, cleared: true, medical_clearance: 'ja' } }), 'clearance', 'start'), null);
+});
+
+function fatigueEntries({ lastRated = 2, prevRated = 2 } = {}) {
+	return [
+		ent(30, { rpe: 0, sets: [...ws('bp', 100, 10, 3), ...ws('lz', 60, 10, 3)] }),
+		ent(25, { rpe: prevRated >= 2 ? 5 : 0, sets: [...ws('bp', 100, 10, 3), ...ws('lz', 60, 10, 3)] }),
+		ent(20, { rpe: prevRated >= 1 ? 5 : 0, sets: [...ws('bp', 100, 10, 3), ...ws('lz', 60, 10, 3)] }),
+		ent(5, { rpe: lastRated >= 2 ? 8 : 0, sets: [...ws('bp', 100, 10, 3), ...ws('lz', 60, 10, 3)] }),
+		ent(2, { rpe: 8, sets: [...ws('bp', 95, 10, 3), ...ws('lz', 55, 10, 3)] })
+	];
+}
+
+test('fatigue: Rückgang bei 2 Übungen und Anstrengung + 2; Mindestdaten; vorgeschlagene Rückstufung zählt nicht', () => {
+	const list8 = [routine('r1', [['bp', 3, '8–10'], ['lz', 3, '8–10']])];
+	const ctxOf8 = (entries) => ctxOf(entries, { list: list8 });
+	const t = tip(ctxOf8(fatigueEntries()), 'fatigue', 'start');
+	assert.equal(t.title, 'Leichtere Woche erwägen?');
+	assert.equal(t.text, 'Bei 2 Übungen ging es zuletzt zurück, und die Einheiten fühlten sich schwerer an (Ø 8 statt 5). Eine Woche mit weniger Sätzen oder Gewicht kann helfen – geplant oder nach Bedarf.');
+	assert.equal(tip(ctxOf8(fatigueEntries({ prevRated: 1 })), 'fatigue', 'start'), null); // nur 1 Einheit mit Anstrengung davor
+	assert.equal(tip(ctxOf8(fatigueEntries({ lastRated: 1 })), 'fatigue', 'start'), null);
+	// Beinpresse 12–15: die beiden Einheiten davor (20 und 5 Tage) lagen meist unter 12 → Rückstufung vorgeschlagen, zählt nicht
+	const list12 = [routine('r1', [['bp', 3, '12–15'], ['lz', 3, '8–10']])];
+	assert.deepEqual(declines(fatigueEntries(), { exercises, now: NOW, repsOf: (k) => ({ bp: '12–15', lz: '8–10' })[k] }), ['lz']);
+	assert.equal(tip(ctxOf(fatigueEntries(), { list: list12 }), 'fatigue', 'start'), null);
+});
+
+test('fatigue/declines: Rückstufung mit dem Gewichtsschritt der Übung nachgerechnet, wie in der Einheit', () => {
+	// 5 kg, Schritt 5: die Einheit schlug keine Rückstufung vor (5 − 5 = 0) → der Rückgang zählt
+	const entries = [
+		ent(20, { rpe: 5, sets: [...ws('bp', 5, 10, 3), ...ws('lz', 60, 10, 3)] }),
+		ent(5, { rpe: 5, sets: [...ws('bp', 5, 10, 3), ...ws('lz', 60, 10, 3)] }),
+		ent(2, { rpe: 8, sets: [...ws('bp', 5, 9, 3), ...ws('lz', 55, 10, 3)] })
+	];
+	const repsOf = (k) => ({ bp: '12–15', lz: '8–10' })[k];
+	assert.deepEqual(declines(entries, { exercises, now: NOW, repsOf, stepOf: () => 2.5 }), ['lz']); // 2,5 kg vorgeschlagen
+	assert.deepEqual(declines(entries, { exercises, now: NOW, repsOf, stepOf: (k) => (k === 'bp' ? 5 : 2.5) }).sort(), ['bp', 'lz']);
+	// Vorgabe: loadStep aus users.load_steps
+	assert.deepEqual(declines(entries, { exercises, now: NOW, repsOf }), ['lz']);
+	loadSteps.set({ bp: 5 });
+	assert.deepEqual(declines(entries, { exercises, now: NOW, repsOf }).sort(), ['bp', 'lz']);
+	// Tipp: zwei Übungen mit Rückgang, Anstrengung 8 statt 5 (davor zwei Einheiten mit Angabe)
+	const list = [routine('r1', [['bp', 3, '12–15'], ['lz', 3, '8–10']])];
+	const more = [ent(30, { rpe: 5 }), ...entries.slice(0, 2), ent(3, { rpe: 8 }), entries[2]];
+	assert.ok(tip(ctxOf(more, { list }), 'fatigue', 'start'));
+	assert.equal(tip(ctxOf(more, { list, stepOf: () => 2.5 }), 'fatigue', 'start'), null);
+});
+
+// Wochen-Soll 10 Sätze (eine Routine mit 10 Sätzen Beinpresse am Montag), 3 Wochen = 30, 70 % = 21
+const TEN = [routine('r10', [['bp', 10, '10–12']])];
+const TEN_PLAN = [{ day: 1, time: '16:00', kind: 'kraft', routine: 'r10', optional: false }];
+const weekly = (perWeek, weeks = [23, 16, 9]) => weeks.flatMap((d) => {
+	const days = Math.round((NOW - new Date(2026, 10, d, 10)) / DAY);
+	return [ent(days, { sets: ws('bp', 100, 10, perWeek) })];
+});
+
+test('soll_missed: 70 % genau nein, darunter ja; nur Wochen nach der letzten Planänderung und ab der ersten Einheit', () => {
+	const ctx = (entries, extra = {}) => ctxOf(entries, { list: TEN, plan: TEN_PLAN, ...extra });
+	assert.equal(tip(ctx(weekly(7)), 'soll_missed', 'start'), null); // 21 von 30 = 70 %
+	const low = [...weekly(7, [23, 16]), ...weekly(6, [9])];
+	const t2 = tip(ctx(low), 'soll_missed', 'start');
+	assert.equal(t2.title, 'Weniger geschafft als geplant');
+	assert.match(t2.text, /^In den letzten 3 Wochen 20 von 30 geplanten Sätzen\. „Wenig Zeit\?“ beim Start kürzt die Routine\./);
+	assert.match(t2.text, /Ältere brauchen eventuell zwei\.$/);
+	// goal_log-Eintrag vor 2 Wochen: zu wenige Wochen nach der Änderung
+	assert.equal(tip(ctx(low, { goalLog: [...GOAL, { from: '2026-11-16', kraft: 1, zone2: 0 }] }), 'soll_missed', 'start'), null);
+	assert.equal(tip(ctx(low, { coach: { v: 1, plan_applied: '2026-11-10' } }), 'soll_missed', 'start'), null);
+	// erste Einheit vor 2 Wochen: noch keine 3 Wochen
+	assert.equal(tip(ctx(weekly(1, [23, 16])), 'soll_missed', 'start'), null);
+	// Kraft-Soll 0
+	assert.equal(tip(ctx(low, { goalLog: [{ from: '2000-01-03', kraft: 0, zone2: 0 }] }), 'soll_missed', 'start'), null);
+	// Standardplan: 2 × 21 Sätze pro Woche
+	assert.match(tip(ctxOf(low), 'soll_missed', 'start').text, /20 von 126 /);
+});
+
+test('plan_review: ab 56 Tagen nach „Plan übernommen“, mit Link', () => {
+	const applied = (days) => { const d = at(days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+	const t = tip(ctxOf([], { coach: { v: 1, plan_applied: applied(56) } }), 'plan_review', 'start');
+	assert.deepEqual(t.link, { href: '/plan', label: 'Zum Plan-Check' });
+	assert.equal(tip(ctxOf([], { coach: { v: 1, plan_applied: applied(55) } }), 'plan_review', 'start'), null);
+	assert.equal(tip(ctxOf([]), 'plan_review', 'start'), null);
+});
+
+test('stagnation: Bestwert seit 4 Einheiten und 21 Tagen gleich, je Übung (arg), nur Gewicht × Wdh', () => {
+	const list = [28, 21, 14, 7, 1].map((d) => ent(d, { sets: [...ws('bp', 100, 12, 3), ...ws('lse', 0, 10, 2)] }));
+	const t = tip(ctxOf(list), 'stagnation', 'einheit', { arg: 'bp' });
+	assert.equal(t.key, 'stagnation:bp');
+	assert.equal(t.title, 'Seit 4 Einheiten gleich');
+	assert.equal(t.text, 'Erst 1–2 Wdh über der oberen Grenze ausreizen, dann 2–10 % mehr Gewicht. Die Übung nicht vorschnell wechseln.');
+	assert.deepEqual(t.sources, [2, 12]);
+	assert.equal(tip(ctxOf(list.slice(1)), 'stagnation', 'einheit', { arg: 'bp' }), null); // nur 3 danach
+	assert.equal(tip(ctxOf(list), 'stagnation', 'einheit', { arg: 'lse' }), null); // Eigengewicht
+	const daily = [5, 4, 3, 2, 1].map((d) => ent(d, { sets: ws('bp', 100, 12, 3) }));
+	assert.equal(tip(ctxOf(daily), 'stagnation', 'einheit', { arg: 'bp' }), null); // keine 21 Tage
+	const better = list.map((e, i) => (i === 4 ? { ...e, sets: ws('bp', 102.5, 12, 3) } : e));
+	assert.equal(tip(ctxOf(better), 'stagnation', 'einheit', { arg: 'bp' }), null);
+	assert.equal(tip(ctxOf(list), 'stagnation', 'einheit'), null); // ohne Übung nichts
+});
+
+const kraftSets = (sets) => [3, 2, 1].map((d, i) => ent(d, { sets: sets.slice(i * 4, i * 4 + 4) }));
+
+test('far_from_failure: Erfahrene mit Ziel Muskelaufbau, 2/3 genau mit RIR 4+ ja', () => {
+	const coach = { v: 1, experience: 'gt2y', goals: [{ key: 'muskel', weight: 2 }] };
+	const sets = (far) => [...ws('bp', 100, 12, far, { rpe: 6 }), ...ws('bp', 100, 12, 12 - far, { rpe: 8 })];
+	const t = tip(ctxOf(kraftSets(sets(8)), { coach }), 'far_from_failure', 'summary');
+	assert.equal(t.text, '67 % deiner Sätze endeten mit 4 oder mehr Wdh in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.');
+	assert.equal(tip(ctxOf(kraftSets(sets(7)), { coach }), 'far_from_failure', 'summary'), null);
+	assert.equal(tip(ctxOf(kraftSets(sets(8)), { coach: { ...coach, goals: [{ key: 'kraft', weight: 2 }] } }), 'far_from_failure', 'summary'), null);
+	assert.equal(tip(ctxOf(kraftSets(sets(8)), { coach: { ...coach, experience: 'lt6m' } }), 'far_from_failure', 'summary'), null);
+	assert.equal(tip(ctxOf(kraftSets(sets(8).slice(0, 11)), { coach }), 'far_from_failure', 'summary'), null); // < 12 mit RIR
+});
+
+test('often_failure: 50 % genau ja, ab 12 Arbeitssätzen', () => {
+	const sets = (fail, n = 12) => [...ws('bp', 100, 12, fail, { failure: true, rpe: 10 }), ...ws('bp', 100, 12, n - fail)];
+	const t = tip(ctxOf(kraftSets(sets(6))), 'often_failure', 'start');
+	assert.equal(t.title, 'Oft bis zum Versagen');
+	assert.match(t.text, /^50 % deiner Sätze gingen bis zum Versagen\./);
+	assert.equal(tip(ctxOf(kraftSets(sets(5))), 'often_failure', 'start'), null);
+	assert.equal(tip(ctxOf(kraftSets(sets(6, 11))), 'often_failure', 'start'), null);
+	// Aufwärmsätze zählen nicht
+	const warm = kraftSets(sets(6)).map((e) => ({ ...e, sets: [...e.sets, ...ws('bp', 50, 10, 4, { type: 'warmup' })] }));
+	assert.ok(tip(ctxOf(warm), 'often_failure', 'start'));
+});
+
+test('rir_practice: Einsteiger, unter 30 % mit Reserve', () => {
+	const coach = { v: 1, experience: 'none' };
+	const sets = (rated) => [...ws('bp', 100, 12, rated, { rpe: 8 }), ...ws('bp', 100, 12, 10 - rated)];
+	const three = (s) => [ent(3, { sets: s.slice(0, 4) }), ent(2, { sets: s.slice(4, 8) }), ent(1, { sets: s.slice(8) })];
+	assert.equal(tip(ctxOf(three(sets(2)), { coach }), 'rir_practice', 'summary').title, 'Reserve notieren');
+	assert.equal(tip(ctxOf(three(sets(3)), { coach }), 'rir_practice', 'summary'), null);
+	assert.equal(tip(ctxOf([], { coach }), 'rir_practice', 'summary'), null);
+	assert.equal(tip(ctxOf(three(sets(0)), { coach: { v: 1, experience: 'gt2y' } }), 'rir_practice', 'summary'), null);
+});
+
+test('sitting: sitzend, heute keine Einheit, keine laufende und kein Plan-Eintrag', () => {
+	const coach = { v: 1, work: 'sitzend' };
+	const plan = STANDARD.filter((e) => e.day !== 3);
+	assert.equal(tip(ctxOf([], { coach, plan }), 'sitting', 'start').text, 'Steh zwischendurch auf und geh ein paar Schritte – jede Bewegung statt Sitzen zählt.');
+	assert.equal(tip(ctxOf([], { coach }), 'sitting', 'start'), null); // Mittwoch geplant
+	assert.equal(tip(ctxOf([ent(0)], { coach, plan }), 'sitting', 'start'), null);
+	assert.equal(tip(ctxOf([], { coach, plan, running: true }), 'sitting', 'start'), null);
+	assert.equal(tip(ctxOf([], { coach: { v: 1, work: 'stehend' }, plan }), 'sitting', 'start'), null);
+});
+
+test('streak: nur beim Meilenstein und genau einmal', () => {
+	const weeksBack = (n) => Array.from({ length: n }, (_, i) => [7 * (i + 1), 7 * (i + 1) - 2]).flat().map((d) => ent(d));
+	const t = tip(ctxOf(weeksBack(4)), 'streak', 'summary');
+	assert.equal(t.key, 'streak:4');
+	assert.equal(t.title, '4 Wochen in Folge');
+	assert.equal(t.data.note, 'Untersucht an chronisch Kranken und Älteren; dass es für dich genauso gilt, ist eine Annahme.');
+	assert.equal(tip(ctxOf(weeksBack(5)), 'streak', 'summary'), null);
+	const seen = { 'streak:4': { state: 'shown', first: NOW.toISOString() } };
+	assert.ok(pickTips(ctxOf(weeksBack(4)), 'summary', { state: state({ seen }), only: ['streak'] }).length); // am selben Tag
+	assert.equal(pickTips(ctxOf(weeksBack(4), { now: plus(1) }), 'summary', { state: state({ seen }), now: plus(1), only: ['streak'] }).length, 0);
+});
+
+test('age65: ab 65 laut Körperprofil', () => {
+	assert.equal(tip(ctxOf([], { profile: { birth_year: '1960' } }), 'age65', 'start').title, 'Ab 65: Gleichgewicht dazunehmen');
+	assert.equal(tip(ctxOf([], { profile: { birth_year: '1962' } }), 'age65', 'start'), null);
+});
+
+// ---------- Sichtbarkeit, Priorität ----------
+
+test('Sichtbarkeit: gleicher Tag bleibt, Tag 2–13 nicht, Tag 14 wieder; „ok“ 30 Tage; „never“ dauerhaft', () => {
+	const t = TIPS.find((x) => x.id === 'clearance');
+	const first = NOW.toISOString();
+	assert.ok(seenAllows(undefined, t, NOW));
+	assert.ok(seenAllows({ state: 'shown', first }, t, new Date(2026, 11, 2, 23, 0)));
+	for (const d of [1, 2, 13]) assert.ok(!seenAllows({ state: 'shown', first }, t, plus(d)), `Tag ${d}`);
+	assert.ok(seenAllows({ state: 'shown', first }, t, plus(COOLDOWN_DAYS)));
+	assert.ok(!seenAllows({ state: 'shown', first }, TIPS.find((x) => x.id === 'shoulder_rise'), plus(6)));
+	assert.ok(seenAllows({ state: 'shown', first }, TIPS.find((x) => x.id === 'shoulder_rise'), plus(7)));
+	const ok = { state: 'ok', first, until: plus(30).toISOString() };
+	assert.ok(!seenAllows(ok, t, plus(29)));
+	assert.ok(seenAllows(ok, t, plus(30)));
+	assert.ok(!seenAllows({ state: 'never', first }, t, plus(400)));
+	const ctx = ctxOf([], { coach: { v: 1, medical_clearance: 'ja' } });
+	assert.equal(pickTips(ctx, 'start', { state: state({ seen: { clearance: { state: 'shown', first } } }), now: plus(5) }).length, 0);
+});
+
+test('Hauptschalter, Kategorie, Priorität (Sicherheit vor Leistung) und limit; stillShown', () => {
+	const fail = [...ws('bp', 100, 12, 6, { failure: true, rpe: 10 }), ...ws('bp', 100, 12, 6)];
+	const list = shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5]).map((e, i) => (i >= 6 ? { ...e, sets: fail.slice((i - 6) * 4, (i - 5) * 4) } : e));
+	const ctx = ctxOf(list);
+	assert.deepEqual(ids(pick(ctx, 'start')), ['shoulder_rise']);
+	assert.deepEqual(ids(pick(ctx, 'start', { limit: 5 })), ['shoulder_rise', 'often_failure']);
+	assert.deepEqual(ids(pickTips(ctx, 'start', { state: state({ cats: { sicherheit: false } }) })), ['often_failure']);
+	assert.deepEqual(pickTips(ctx, 'start', { state: state({ on: false }) }), []);
+	assert.deepEqual(ids(pick(ctx, 'einheit')), []); // Fläche ohne passende Regel
+	const shown = pick(ctx, 'start')[0];
+	assert.ok(stillShown(shown, state(), NOW));
+	assert.ok(!stillShown(shown, state({ on: false }), NOW));
+	assert.ok(!stillShown(shown, state({ cats: { sicherheit: false } }), NOW));
+	assert.ok(!stillShown(shown, state({ seen: { shoulder_rise: { state: 'ok', first: NOW.toISOString(), until: plus(30).toISOString() } } }), NOW));
+});
+
+test('Katalog: 12 Regeln, gültige Kategorien und Flächen, Einheit nur „stagnation“, nie Push', () => {
+	assert.equal(TIPS.length, 12);
+	const cats = TIP_CATS.map((c) => c.key);
+	for (const t of TIPS) {
+		assert.ok(cats.includes(t.cat), t.id);
+		assert.ok(t.surfaces.every((s) => ['start', 'summary', 'einheit', 'auswertung'].includes(s)), t.id);
+		assert.ok(t.sources.length, t.id);
+	}
+	assert.deepEqual(TIPS.filter((t) => t.surfaces.includes('einheit')).map((t) => t.id), ['stagnation']);
+	assert.deepEqual(TIPS.map((t) => t.id).sort(), ['age65', 'clearance', 'far_from_failure', 'fatigue', 'often_failure', 'plan_review', 'rir_practice', 'shoulder_rise', 'sitting', 'soll_missed', 'stagnation', 'streak']);
+	// Text-Regel: keine Einschränkungs-Notiz oder -Art in Tipp-Texten
+	const ctx = ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5]), { coach: { v: 1, restrictions: [{ area: 'knie', side: 'l', kind: 'op', avoid: [], ask: [], note: 'Notiz-Probe' }], medical_clearance: 'ja' } });
+	for (const t of pickTips(ctx, 'start', { state: state(), limit: 10 })) assert.ok(!/Notiz-Probe|Knie|operiert/i.test(t.text + t.title), t.id);
+});
+
+test('tipContext: künftige Einheiten zählen nicht', () => {
+	const ctx = ctxOf([...shoulders([1, 1, 1, 1, 1, 1, 1, 1, 1]), { ...ent(0), started: plus(1).toISOString(), shoulder: 9 }]);
+	assert.equal(ctx.entries.length, 9);
+	assert.equal(tip(ctx, 'shoulder_rise', 'start'), null);
+});

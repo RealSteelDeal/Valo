@@ -8,6 +8,8 @@ import { legacyZone2Soll, weekStart } from '../../src/lib/stats.js';
 import { fromLegacy } from '../../src/lib/data.js';
 import { phaseAt, dayKey } from '../../src/lib/phase.js';
 import { goalAt } from '../../src/lib/goal.js';
+import { shoulderWarning } from '../../src/lib/exercises.js';
+import { STRESS_KEYS } from '../../src/lib/coach.js';
 
 // Daten-Migration auf Routinen (1796745800_routines_data.js) gegen den Fake-`app`, Donnerstag 3.12.2026.
 const FILE = '1796745800_routines_data.js';
@@ -244,4 +246,75 @@ test('Montag der laufenden Woche in der Zeitzone des Nutzers (Lauf am Montag 00:
 	assert.equal(from('u3'), '2026-11-30', 'UTC: noch Sonntag');
 	assert.equal(from('u4'), '2026-12-07', 'unbekannte Zone: Europe/Vienna');
 	assert.deepEqual(user(out, 'u1').goal_log, [{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: '2026-12-07', kraft: 3, zone2: 84 }]);
+});
+
+// Trainer-Paket: Muster, Hauptmuskel und Belastung (1796918400) sowie 7 neue Übungen (1796918500).
+const BEFORE = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js'];
+const TRAITS = {
+	warm: ['cardio', 'ganzkoerper', []], z2: ['cardio', 'ganzkoerper', []],
+	ar: ['schulterpflege', 'rotatoren', []], pa: ['schulterpflege', 'ruecken_oben', []], fp: ['schulterpflege', 'ruecken_oben', ['abd_er']],
+	bp: ['knie', 'quadrizeps', []], gs: ['knie', 'quadrizeps', ['deep_knee']], bst: ['bein_iso', 'quadrizeps', []],
+	lz: ['zug_v', 'ruecken_lat', ['overhead']], lzk: ['zug_v', 'ruecken_lat', ['overhead']], kz: ['zug_v', 'ruecken_lat', ['overhead']],
+	br: ['druck_h', 'brust', []], bpk: ['druck_h', 'brust', []], lse: ['druck_h', 'brust', ['hand_support']],
+	ru: ['zug_h', 'ruecken_oben', []], rmb: ['zug_h', 'ruecken_oben', []], kr: ['zug_h', 'ruecken_oben', ['hand_support']],
+	bi: ['arm', 'bizeps', []], bim: ['arm', 'bizeps', []], kc: ['arm', 'bizeps', []],
+	tr: ['arm', 'trizeps', []], tpe: ['arm', 'trizeps', []], trm: ['arm', 'trizeps', []],
+	hy: ['huefte', 'gesaess', ['loaded_flexion']], rsm: ['rumpf', 'ruecken_unten', ['loaded_flexion']],
+	bd: ['rumpf', 'bauch', ['hand_support']], plk: ['rumpf', 'bauch', ['hand_support']],
+	dh_hb: ['dehnen', 'hueftbeuger', []], dh_bb: ['dehnen', 'beinbeuger', []], dh_wa: ['dehnen', 'waden', []], dh_ge: ['dehnen', 'gesaess', []]
+};
+const NEW7 = {
+	bbm: ['bein_iso', 'beinbeuger', [], ['beinbeuger'], 'weight_reps', ['hy', 'gb']],
+	wh: ['bein_iso', 'waden', [], ['waden'], 'weight_reps', []],
+	gb: ['huefte', 'gesaess', [], ['gesaess', 'beinbeuger'], 'weight_reps', ['hy', 'bbm']],
+	ssk: ['knie', 'quadrizeps', ['deep_knee'], ['quadrizeps', 'gesaess'], 'weight_reps', ['bp', 'gs']],
+	pp: ['rumpf', 'bauch', [], ['bauch'], 'weight_reps', ['plk', 'bd']],
+	db: ['rumpf', 'bauch', [], ['bauch'], 'bodyweight', ['bd', 'plk']],
+	rf: ['schulterpflege', 'ruecken_oben', [], ['ruecken_oben', 'schultern'], 'weight_reps', ['pa', 'fp']]
+};
+
+test('Traits-Migration: alle 31 vorhandenen Übungen bekommen Muster, Hauptmuskel und Belastung', () => {
+	const out = { exercises: [], templates: [] };
+	const app = fakeApp(out);
+	for (const f of BEFORE) runMigration(f, app);
+	assert.equal(out.exercises.length, 31);
+	runMigration('1796918400_exercise_traits.js', app);
+	assert.deepEqual(Object.keys(TRAITS).sort(), out.exercises.map((e) => e.key).sort());
+	for (const e of out.exercises) assert.deepEqual([e.pattern, e.primary, e.stress], TRAITS[e.key], e.key);
+});
+
+test('Katalog 2: 7 neue Übungen mit eigenen Feldern, Hilfe und bekannten Alternativen; down entfernt sie', () => {
+	const out = { exercises: [], templates: [] };
+	const app = fakeApp(out);
+	for (const f of [...BEFORE, '1796918400_exercise_traits.js']) runMigration(f, app);
+	const altBefore = Object.fromEntries(out.exercises.map((e) => [e.key, structuredClone(e.alternatives)]));
+	runMigration('1796918500_exercise_catalog_2.js', app);
+	assert.equal(out.exercises.length, 38);
+	const by = Object.fromEntries(out.exercises.map((e) => [e.key, e]));
+	for (const [key, [pattern, primary, stress, muscles, tracking, alternatives]] of Object.entries(NEW7)) {
+		const e = by[key];
+		assert.deepEqual([e.kind, e.pattern, e.primary, e.stress, e.muscles, e.tracking, e.alternatives], ['kraft', pattern, primary, stress, muscles, tracking, alternatives], key);
+		assert.ok(e.help.ausfuehrung.length >= 3, key);
+		assert.ok(e.help.schulter.trim(), key);
+		assert.ok(e.help.geraet.trim() && e.hint.trim() && e.help.fehler.length, key);
+		assert.deepEqual(e.help.alternativen, []);
+		assert.ok(e.alternatives.every((k) => by[k]), key);
+	}
+	for (const [k, alt] of Object.entries(altBefore)) assert.deepEqual(by[k].alternatives, alt, `${k}: Alternativen unverändert`);
+	// Alle 38: Muster und Hauptmuskel, Hauptmuskel unter den Muskeln
+	for (const e of out.exercises) {
+		assert.ok(e.pattern && e.primary, e.key);
+		assert.ok(e.muscles.includes(e.primary), e.key);
+		assert.ok(e.stress.every((t) => STRESS_KEYS.includes(t)), e.key);
+	}
+	// Schulter-Schutz: nichts über Kopf, keine Dips, nichts hinter dem Nacken, kein breites Drücken, keine tiefe Brustdehnung
+	assert.ok(!out.exercises.some((e) => e.pattern === 'druck_v'));
+	assert.ok(!out.exercises.some((e) => e.stress.some((t) => ['dips', 'behind_neck', 'wide_press', 'deep_chest_stretch', 'overhead_press'].includes(t))));
+	for (const e of out.exercises) assert.equal(shoulderWarning(e.name), '', e.name);
+
+	// down: gelöscht, mit Sätzen nur archiviert
+	const keep = { ...app, delete: (r) => { if (r.get('key') === 'gb') throw new Error('Pflicht-Relation'); app.delete(r); } };
+	runMigration('1796918500_exercise_catalog_2.js', keep, { down: true });
+	assert.equal(out.exercises.length, 32);
+	assert.equal(out.exercises.find((e) => e.key === 'gb').archived, true);
 });
