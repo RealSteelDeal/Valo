@@ -4,7 +4,7 @@
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
 	import { adoptStandardPlan } from '$lib/onboard';
-	import { readOutbox, onOutbox, flush } from '$lib/outbox';
+	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { claimDevice } from '$lib/account';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck, releaseDevice } from '$lib/push';
@@ -16,7 +16,7 @@
 	import { loadStatsData, cachedStatsData, buildEntries, weekSummary, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf } from '$lib/goal';
-	import { routineFor, planForDay } from '$lib/schedule';
+	import { weekDays, todayPlan, doneParts, entryHref } from '$lib/today';
 	import { weekStreak } from '$lib/records';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -60,6 +60,7 @@
 	let recent = $state([]);
 	let recentStats = $state({});
 	let outbox = $state(readOutbox());
+	let uploaded = $state(readUploaded());
 	let online = $state(true);
 	let gLog = $state(goalLog.get());
 	let body = $state(bodyLog.get());
@@ -81,7 +82,8 @@
 		profileFromLog(body, ['kg']); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
 	}
 	let statsData = $state(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
-	const entries = $derived(statsData ? buildEntries(statsData, outbox, catalog) : []);
+	// Gerade hochgeladene zählen, bis der Auswertungsstand sie enthält (sonst springt „erledigt“ kurz zurück).
+	const entries = $derived(statsData ? buildEntries(statsData, [...outbox, ...recentUploads(uploaded, statsData.at)], catalog) : []);
 	// Fenster bis zur ersten Einheit, damit die Serie nicht bei 26 Wochen stehen bleibt
 	const span = $derived(entries.length ? Math.round((weekStart(today) - weekStart(new Date(Math.min(...entries.map((e) => +new Date(e.started)))))) / (7 * 86400000)) + 1 : 1);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: Math.max(26, span) }));
@@ -91,28 +93,16 @@
 	const shown = $derived(routines(catalog.templates));
 	// Phase nur noch für Vorlagen im Format 1 (Konto ohne eigene Routinen).
 	const phaseKey = $derived(user ? phaseAt(cachedPhaseLog(), today) : 'a');
-	const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-	const days = $derived.by(() => {
-		const mon = weekStart(today);
-		return DAYS.map((label, i) => {
-			const d = new Date(mon);
-			d.setDate(d.getDate() + i);
-			const done = entries.filter((e) => dayKey(new Date(e.started)) === dayKey(d));
-			const entry = planForDay(plan, d);
-			const routine = routineFor(entry, shown);
-			return {
-				label,
-				date: d.getDate(),
-				today: dayKey(d) === dayKey(today),
-				kind: done.some((e) => e.kind === 'kraft') ? 'kraft' : done.length ? 'ausdauer' : '',
-				planned: entry ? routine?.kind || entry.kind : '',
-				plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag')}, ${entry.time}` : ''
-			};
-		});
-	});
-	const todayEntry = $derived(planForDay(plan, today));
-	const todayRoutine = $derived(routineFor(todayEntry, shown));
-	const others = $derived(shown.filter((t) => t.id !== todayRoutine?.id));
+	// Kalender und Heute-Karte aus denselben Einträgen (today.js), damit „erledigt“ überall gleich ist.
+	const days = $derived(weekDays({ entries, plan, list: shown, now: today }));
+	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today }));
+	const todayEntry = $derived(todayState.next?.entry || null);
+	const todayRoutine = $derived(todayState.next?.routine || null);
+	// Alles Geplante erledigt: „Nochmal starten“ bietet die zuletzt erledigte Routine an.
+	const againRoutine = $derived(todayState.next ? null : todayState.done.map((s) => s.routine || shown.find((t) => t.id === s.done.template)).filter(Boolean).at(-1) || null);
+	const runningToday = $derived(!!live.s && !!todayRoutine && (live.s.plan?.tplId ? live.s.plan.tplId === todayRoutine.id : live.s.tplKey === todayRoutine.key));
+	const hasToday = $derived(!!todayRoutine || todayState.done.length > 0);
+	const others = $derived(shown.filter((t) => t.id !== (todayRoutine || againRoutine)?.id));
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
 	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
@@ -120,6 +110,7 @@
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
 		statsData = cachedStatsData();
+		uploaded = readUploaded();
 		body = bodyLog.get(); // nach dem Anmelden: Verlauf aus dem Konto statt leer
 		gLog = goalLog.get();
 	});
@@ -189,7 +180,7 @@
 		const off = () => (online = false);
 		addEventListener('online', on);
 		addEventListener('offline', off);
-		const un = onOutbox((items) => { outbox = items; if (!items.length) load(); });
+		const un = onOutbox((items) => { outbox = items; uploaded = readUploaded(); if (!items.length) load(); });
 		const unGoal = goalLog.on((v) => (gLog = v));
 		const unBody = bodyLog.on((v) => (body = v));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
@@ -290,10 +281,37 @@
 		</section>
 
 		<section>
+			{#if hasToday}<SectionTitle icon={CalendarCheck} title="Heute" />{/if}
+			{#if todayState.done.length}
+				<Card.Root class="today-done gap-0 py-0" data-state="done">
+					<ul class="done-list">
+						{#each todayState.done as slot (slot.done.id)}
+							{@const e = slot.done}
+							<li>
+								<a href={entryHref(e)}>
+									<KindIcon kind={e.kind} size="sm" />
+									<span class="dtx">
+										<span class="tl-eyebrow"><OkText text="Heute erledigt" ok /></span>
+										<b>{e.name}</b>
+										<small>{#each doneParts(e) as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
+										{#if e.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
+									</span>
+									<ChevronRight class="chev" aria-hidden="true" />
+								</a>
+							</li>
+						{/each}
+					</ul>
+					{#if againRoutine && !live.s}
+						<div class="again">
+							<Button variant="outline" class="h-11 flex-1 text-[15px]" aria-label="{againRoutine.name} nochmal starten" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
+							<button class="budget" aria-label="Wenig Zeit für {againRoutine.name}?" onclick={() => (budgetFor = againRoutine)}><Timer aria-hidden="true" /></button>
+						</div>
+					{/if}
+				</Card.Root>
+			{/if}
 			{#if todayRoutine}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
-				<SectionTitle icon={CalendarCheck} title="Heute" />
-				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-4">
+				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-4" data-state="planned">
 					<Card.Content class="grid gap-3 px-4">
 						<div class="tpl-head">
 							<KindIcon kind={todayRoutine.kind} />
@@ -304,15 +322,20 @@
 							</div>
 						</div>
 						<ol class="flow">{#each r.blocks as b (b.id)}<li>{b.name}</li>{/each}</ol>
-						<Button size="lg" class="primary h-14 w-full text-[17px]" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
-							{#if !live.s}<Play class="size-5" />{/if}{live.s ? 'Andere Einheit läuft' : 'Starten'}
-						</Button>
-						<Button variant="outline" class="short h-11 w-full text-[15px]" disabled={!!live.s} onclick={() => (budgetFor = todayRoutine)}><Timer />Wenig Zeit?</Button>
+						{#if runningToday}
+							<!-- Diese Routine läuft gerade: „Weiter“ statt gesperrtem Start, Hauptaktion bleibt „fortsetzen“ oben. -->
+							<Button href="/einheit" variant="outline" size="lg" class="h-14 w-full text-[17px]"><Play class="size-5" />{live.s.ended ? 'Abschließen' : 'Weiter'}</Button>
+						{:else}
+							<Button size="lg" class="primary h-14 w-full text-[17px]" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
+								{#if !live.s}<Play class="size-5" />{/if}{live.s ? 'Andere Einheit läuft' : 'Starten'}
+							</Button>
+							<Button variant="outline" class="short h-11 w-full text-[15px]" disabled={!!live.s} onclick={() => (budgetFor = todayRoutine)}><Timer />Wenig Zeit?</Button>
+						{/if}
 					</Card.Content>
 				</Card.Root>
 			{/if}
 			<TipCard tip={startTip} class="start-tip" />
-			<SectionTitle icon={ListChecks} title={todayRoutine ? 'Weitere Routinen' : 'Training starten'} class={todayRoutine || startTip ? 'gap' : ''} />
+			<SectionTitle icon={ListChecks} title={hasToday ? 'Weitere Routinen' : 'Training starten'} class={hasToday || startTip ? 'gap' : ''} />
 			{#if !catalog.templates.length}
 				<p class="mute">Routinen werden geladen …</p>
 			{/if}
@@ -402,6 +425,19 @@
 	.budget { flex: none; width: 44px; padding: 0; margin-right: -4px; color: var(--mute); }
 	.budget :global(svg) { width: 20px; height: 20px; }
 	.adopted { margin: 10px 2px 0; }
+	.done-list { list-style: none; margin: 0; padding: 0; }
+	.done-list li + li { border-top: 1px solid var(--line); }
+	.done-list a { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px; color: var(--ink); text-decoration: none; }
+	.done-list a:active { background: var(--soft); }
+	.dtx { flex: 1; display: grid; gap: 2px; min-width: 0; line-height: 1.25; }
+	.dtx b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+	.dtx small { font-size: 14px; color: var(--mute); }
+	.dtx .nw { white-space: nowrap; }
+	.dtx .tl-eyebrow { color: var(--success-ink); }
+	.done-list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.again { display: flex; align-items: center; gap: 8px; padding: 0 10px 12px 14px; }
+	.again :global(svg) { width: 16px; height: 16px; }
+	:global(.today-done) + :global(.today-card) { margin-top: 12px; }
 	:global(.start-tip) { margin-top: 12px; }
 	:global(.start-tip:first-child) { margin-top: 0; }
 	:global(.tpl) h3 { margin: 0; font: var(--card-title-weight) 22px/1.05 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); color: var(--heading); overflow-wrap: break-word; }
