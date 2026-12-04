@@ -18,7 +18,7 @@ import { patternOf, stressOf, trackingOf, defaultTarget, MULTI_JOINT, newId } fr
 import { primaryOf, planVolume, entriesVolume, MAJOR_GROUPS, GROUPS, fmtSets } from './volume.js';
 import { MUSCLE_GROUPS } from './muscles.js';
 import { ageOf, stressLabel, restrictionsDecided, STRESS_TAGS } from './coach.js';
-import { makeCtx, ranking, suggestPlan } from './suggest.js';
+import { makeCtx, ranking, suggestPlan, defaultTarget as slotTarget } from './suggest.js';
 import { cutPlan, planSeconds } from './budget.js';
 import { planCheck } from './plancheck.js';
 import { toForm, fromForm, validateRoutine, assignBlockIds, legacyId, linkNext, normalizeGroups, runs, blockSeconds } from './routine.js';
@@ -760,11 +760,17 @@ function gapsOf(c, list) {
 	};
 }
 
-/** Übungen eines Vorschlags-Tags mit Platz und Pause (Einzelübung: Pause der Gruppe). */
-function slotItems(day) {
+/**
+ * Übungen eines Vorschlags-Tags mit Platz und Pause (Einzelübung: Pause der Gruppe). `perSide` wie im Planvorschlag
+ * (Dead Bug, Bird-Dog, Pallof Press „je Seite“); dort steht es nur im Block-Hinweis, nicht am Item.
+ */
+function slotItems(day, c) {
 	const items = (day.blocks || []).filter((b) => b.type === 'sets').flatMap((b) => b.items);
 	const restOfGroup = (it) => (Number(it.rest) > 0 ? Number(it.rest) : Number(items.findLast((x) => x.group && x.group === it.group && Number(x.rest) > 0)?.rest) || 60);
-	return items.filter((it) => day.slots?.[it.id]).map((it) => ({ exercise: it.exercise, sets: Number(it.sets) || 2, reps: it.reps, rest: restOfGroup(it), slot: day.slots[it.id] }));
+	return items.filter((it) => day.slots?.[it.id]).map((it) => ({
+		exercise: it.exercise, sets: Number(it.sets) || 2, reps: it.reps, rest: restOfGroup(it), slot: day.slots[it.id],
+		perSide: !!slotTarget(c.byKey[it.exercise], { slot: day.slots[it.id], reps: it.reps }).perSide
+	}));
 }
 
 /** Neue Übung vor der ersten Runde ohne Grundübung (mehrgelenkig vor eingelenkig, Plan-Check „Reihenfolge“), sonst ans Ende. */
@@ -787,6 +793,10 @@ function withItem(r, blockId, it, before) {
 	};
 }
 
+/** Dosis ohne Umbruch im Wert („2 × 30–45 s“): geschützte Leerzeichen, Wortverbinder nach dem Gedankenstrich. */
+const dose = (sets, reps, time, perSide) => `${sets}\u00a0×\u00a0${String(reps).replace(/–/g, '–\u2060')}${time ? '\u00a0s' : ''}${perSide ? '\u00a0je\u00a0Seite' : ''}`;
+const sideNote = (ex, reps) => `${ex.name}: ${reps} je Seite.`;
+
 function s25(c) {
 	const start = gapsOf(c, c.list);
 	if (!start.miss.length && !start.groups.length) return [];
@@ -799,56 +809,79 @@ function s25(c) {
 	const days = sug.routines.filter((r) => r.kind === 'kraft');
 	if (!days.length) return [];
 	// Vorschlags-Tag i passt zur i-ten Kraft-Routine der Woche (A zu A, B zu B), danach die übrigen
-	const pool = (i) => [days[i % days.length], ...days.filter((_, j) => j !== i % days.length)].flatMap(slotItems);
+	const pool = (i) => [days[i % days.length], ...days.filter((_, j) => j !== i % days.length)].flatMap((d) => slotItems(d, c));
+	// Gewählt wird nacheinander (`list` = Plan mit den bisher gewählten Ergänzungen), damit zwei Zeilen nicht dieselbe
+	// Lücke doppelt füllen. Die Zeilen sind aber einzeln wählbar: Begründung und „Danach“ rechnen deshalb gegen den
+	// Ausgangsplan mit nur dieser einen Ergänzung; was erst zusammen mit einer anderen Zeile reicht, steht dabei.
 	let list = c.list;
 	const current = (r) => list.find((x) => x.id === r.id) || r;
 	const out = [];
+	const raised = []; // je Zeile: Übungsname und welche Gruppen-Tage sie allein erhöht (für „Zusammen mit …“)
+
+	// Wirkung einer einzelnen Ergänzung auf den Ausgangsplan: geschlossene Grundmuster, Gruppen mit mehr Tagen
+	const effectsOf = (alone) => ({
+		miss: start.miss.filter((l) => !alone.miss.includes(l)),
+		groups: start.groups.filter((g) => alone.days(g) > start.days(g))
+	});
 
 	// Versucht, an Routine `ti` die erste passende Übung zu ergänzen; ok(gaps) sagt, ob die Lücke danach kleiner ist.
-	function tryAdd(ti, fits, ok, why) {
-		const r = current(targets[ti]);
+	// Abgelehnte bzw. ruhende Zeilen (`upd:<key>`) überspringt sie und nimmt den nächsten Kandidaten.
+	function tryAdd(ti, fits, ok, gap) {
+		const orig = targets[ti];
+		const r = current(orig);
 		const block = setsBlocks(r)[0];
+		const origBlock = setsBlocks(orig).find((b) => b.id === block.id);
 		const inRoutine = new Set(setsBlocks(r).flatMap((b) => b.items.map((it) => it.exercise)));
 		for (const cand of pool(ti).filter((x) => fits(x) && !inRoutine.has(x.exercise))) {
 			const ex = c.byKey[cand.exercise];
 			if (!ex) continue;
+			const id = `${block.id}:${cand.exercise}`;
+			if (changeResting(`S25:${r.id}:${id}`, c.tips, c.now)) continue;
 			const item = { id: newId('i', 6), exercise: cand.exercise, sets: cand.sets, reps: cand.reps, ...(cand.rest > 0 ? { rest: cand.rest } : {}) };
-			const before = insertBefore(block, cand.exercise, c);
-			const next = withItem(r, block.id, item, before);
-			const nextList = list.map((x) => (x.id === r.id ? next : x));
+			// Stelle im Ausgangsblock, damit die Zeile auch allein übernommen an die richtige Stelle kommt
+			const before = insertBefore(origBlock, cand.exercise, c);
+			const nextList = list.map((x) => (x.id === r.id ? withItem(r, block.id, item, before) : x));
 			const after = gapsOf(c, nextList);
 			if (!ok(after)) continue;
 			list = nextList;
+			const alone = gapsOf(c, c.list.map((x) => (x.id === orig.id ? withItem(orig, block.id, item, before) : x)));
+			const fx = effectsOf(alone);
+			const time = trackingOf(ex) === 'time';
+			const lines = [
+				...fx.miss.map((l) => `Danach: ${l}übung im Plan`),
+				...fx.groups.map((g) => `Danach: ${groupLabel(g)} an ${alone.days(g)} von 2 Tagen`)
+			];
+			if (gap.group && after.days(gap.group) > alone.days(gap.group)) {
+				const with_ = raised.filter((x) => x.groups.includes(gap.group)).map((x) => `„${x.name}“`);
+				if (with_.length) lines.push(`Zusammen mit ${with_.join(' und ')}: ${groupLabel(gap.group)} an ${after.days(gap.group)} von 2 Tagen`);
+			}
+			const sources = [...new Set([...(fx.miss.length || gap.miss ? [11] : []), ...(fx.groups.length || gap.group ? [3, 6] : [])])];
+			const reason = gap.miss
+				? `Plan-Check: Im Wochenplan fehlt eine ${gap.miss}übung. Minimum ist je eine Bein-, Zug- und Druckübung.`
+				: `Plan-Check: ${groupLabel(gap.group)} an ${start.days(gap.group)} von 2 Tagen. Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.`;
 			const plus = Math.max(1, Math.round(blockSeconds({ type: 'sets', items: [item] }) / 60));
-			const { reason, lines, sources } = why(after);
-			out.push(row('S25', { routine: r, id: `${block.id}:${cand.exercise}`, cat: 'plan', label: 'Hinzu', title: `${ex.name} hinzu (${cand.sets} × ${cand.reps}${trackingOf(ex) === 'time' ? ' s' : ''})`, reason,
-				lines: [`Routine: ${targets[ti].name} · ${block.name}`, ...lines, `Übung und Sätze wie im Planvorschlag (Einschränkungen, Geräte, Vorlieben, Verlauf); die Einheit wird etwa ${plus} min länger`],
-				note: 'Übernommen wird nur diese eine Übung; alles andere in der Routine bleibt.', sources: [...sources, 'G'],
-				edits: [{ type: 'add', blockId: block.id, item, before }] }));
+			raised.push({ name: ex.name, groups: fx.groups });
+			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name}: ${dose(cand.sets, cand.reps, time, cand.perSide)}`, reason,
+				lines: [`Routine: ${orig.name} · ${block.name}`, ...lines, `Übung und Sätze wie im Planvorschlag (Einschränkungen, Geräte, Vorlieben, Verlauf); die Einheit wird etwa ${plus} min länger`],
+				note: `Übernommen wird nur diese eine Übung${cand.perSide ? ' (mit „je Seite“ im Hinweis des Blocks)' : ''}; alles andere in der Routine bleibt.`, sources: [...sources, 'G'],
+				edits: [{ type: 'add', blockId: block.id, item, before, ...(cand.perSide ? { note: sideNote(ex, cand.reps) } : {}) }] }));
 			return true;
 		}
 		return false;
 	}
 
 	for (const l of start.miss) {
+		if (!gapsOf(c, list).miss.includes(l)) continue; // durch eine Ergänzung oben schon erledigt
 		const needs = PATTERN_NEEDS[l];
 		for (let i = 0; i < targets.length; i++) {
-			const done = tryAdd(i, (x) => needs.includes(x.slot.split(':')[0]), (g) => !g.miss.includes(l), () => ({
-				reason: `Plan-Check: Im Wochenplan fehlt eine ${l}übung. Minimum ist je eine Bein-, Zug- und Druckübung.`, lines: [`Danach: ${l}übung im Plan`], sources: [11]
-			}));
-			if (done) break;
+			if (tryAdd(i, (x) => needs.includes(x.slot.split(':')[0]), (g) => !g.miss.includes(l), { miss: l })) break;
 		}
 	}
 	for (const g of start.groups) {
-		const before = gapsOf(c, list).days(g);
-		if (before >= 2) continue; // durch eine Ergänzung oben schon erledigt
 		const inGroup = (x) => (g === 'rumpf' ? x.slot === 'rumpf' : groupOfMuscle(primaryOf(c.byKey[x.exercise])) === g);
 		for (let i = 0; i < targets.length && gapsOf(c, list).days(g) < 2; i++) {
 			const had = gapsOf(c, list).days(g);
-			tryAdd(i, inGroup, (a) => a.days(g) > had, (a) => ({
-				reason: `Plan-Check: ${groupLabel(g)} an ${had} von 2 Tagen. Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.`,
-				lines: [`Danach: ${groupLabel(g)} an ${a.days(g)} Tagen`], sources: [3, 6]
-			}));
+			tryAdd(i, inGroup, (a) => a.days(g) > had, { group: g });
 		}
 	}
 	return out;
@@ -992,7 +1025,8 @@ const sortRows = (rows) => rows.map((r, i) => [r, i]).sort((a, b) => CATS.indexO
  * Abgleich. ctx: { list (Routinen bzw. Vorlagen), exercises, coach, goalLog, plan (notify.plan), entries (buildEntries inkl.
  * Outbox), tips (users.tips), now, legacy, profile, phaseKey, hold (Halteplan ausdrücklich gewünscht) }.
  * → { head (S22 oder null), routines: [{ id, name, planned, changes, data: { entries, traced, unknown, older } }],
- *     week: changes, skipped: { unknown, older }, holdOffer (S4 hat ausgelöst, Halteplan auf Wunsch möglich) }
+ *     week: changes, skipped: { unknown, older }, holdOffer (S4 hat ausgelöst, Halteplan auf Wunsch möglich),
+ *     trainedWeeks (Wochen mit Einheit im Fenster, höchstens WINDOW) }
  * Abgelehnte bzw. ruhende Vorschläge (tips.seen `upd:<key>`) fehlen.
  */
 export function planUpdate(input) {
@@ -1043,7 +1077,9 @@ export function planUpdate(input) {
 		})),
 		week: sortRows(week.filter(live)),
 		skipped: Object.values(c.data).reduce((a, d) => ({ unknown: a.unknown + d.unknown, older: a.older + d.older }), { unknown: 0, older: 0 }),
-		holdOffer: !c.hold && c.fired.has('S4') && holdAllowed(c) && live({ key: 'S4:w:halten' })
+		holdOffer: !c.hold && c.fired.has('S4') && holdAllowed(c) && live({ key: 'S4:w:halten' }),
+		// Wochen mit Einheit im Fenster der Wochen-Signale (S14 braucht WINDOW): die Seite unterscheidet „zu wenig Daten“
+		trainedWeeks: dataWeeks(c.weeks).length
 	};
 }
 
@@ -1093,6 +1129,9 @@ function doEdit(form, e) {
 		const i = e.before ? b.items.findIndex((x) => x.id === e.before) : -1;
 		b.items.splice(i < 0 ? b.items.length : i, 0, it);
 		if (b.type === 'sets') b.items = normalizeGroups(b.items);
+		// „je Seite“ wie im Planvorschlag (sideNote) im Hinweis des Blocks; nur wenn er dadurch gültig bleibt (≤ 300)
+		const hint = String(b.hint || '').trim();
+		if (e.note && !hint.includes(e.note) && `${hint} ${e.note}`.trim().length <= 300) b.hint = `${hint} ${e.note}`.trim();
 	}
 	else {
 		const i = b.items.findIndex((it) => it.id === e.itemId);

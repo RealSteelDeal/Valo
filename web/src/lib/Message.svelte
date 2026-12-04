@@ -5,7 +5,7 @@
 	import TriangleAlert from '@lucide/svelte/icons/triangle-exclamation-point';
 
 	// Inline-Meldung (Konzept 11.4): status (neutral, role=status), error (role=alert), ok (circle-check), info/neutral
-	// (Hinweis, Lucide info), warning (nur der Schulter-Hinweis im Übungsformular). `box` = Hinweisfläche statt Zeile.
+	// (Hinweis, Lucide info), warning (Warnbox: Schulter-Hinweis im Übungsformular, weggelassene Vorbereitung in „Wenig Zeit?“). `box` = Hinweisfläche statt Zeile.
 	let { kind = 'status', text = undefined, title = undefined, box = false, icon = undefined, role = undefined, class: cls = '', children = undefined } = $props();
 	const ICONS = { ok: CircleCheck, error: CircleAlert, info: Info, neutral: Info, warning: TriangleAlert };
 	const Icon = $derived(icon === null ? null : (icon ?? ICONS[kind] ?? null));

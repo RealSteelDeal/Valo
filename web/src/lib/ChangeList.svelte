@@ -5,7 +5,7 @@
 	den ersten Blick, Sicherheit zuerst und nie unter „Weitere Vorschläge“.
 	Farbe nie allein: Icons neutral, nur „Meiden“ (S1) in --destructive wie im Plan-Check. Wird später im Onboarding
 	wiederverwendet (Konzept 5.3): außerhalb einer Routinenkarte `names` ({ routineId: name }) übergeben, dann trägt der
-	Titel den Routinennamen.
+	Titel den Routinennamen. `first` = Signal, das nach der Sicherheit vorn steht und sichtbar bleibt (Einstieg über einen Tipp).
 -->
 <script>
 	import Disclosure from './Disclosure.svelte';
@@ -18,8 +18,8 @@
 	import Info from '@lucide/svelte/icons/info';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 
-	let { rows = [], picks = {}, limit = VISIBLE_ROWS, onpick, onwhy, editorHref = null, names = {} } = $props();
-	const parts = $derived(splitRows(rows, limit));
+	let { rows = [], picks = {}, limit = VISIBLE_ROWS, onpick, onwhy, editorHref = null, names = {}, first = '' } = $props();
+	const parts = $derived(splitRows(rows, limit, first));
 	const ICONS = { add: Plus, remove: Minus, change: Pencil, hint: Info };
 </script>
 

@@ -410,7 +410,8 @@
 	.now h2 { font-size: 24px; }
 	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 	.kpi { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
-	.k { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+	/* Laufweite 0,02 em: „Trainingslast“ passt sonst bei 360 px nicht in die halbe Spalte */
+	.k { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--mute); }
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
 	.eico { width: 52px; height: 52px; border-radius: var(--card-radius); display: grid; place-items: center; background: var(--icon-soft); color: var(--icon); }
 	.eico :global(svg) { width: 26px; height: 26px; }

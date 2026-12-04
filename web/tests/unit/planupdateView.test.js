@@ -4,7 +4,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	selectable, isChecked, allRows, selectedRows, splitRows, opOf, goalLine, groupForSave, previewOf, applyLabel,
-	outcomeLine, doneText, waiting, dataLines, rowTitle, topRow, focusFirst, VISIBLE_ROWS
+	outcomeLine, doneText, waiting, dataLines, rowTitle, topRow, VISIBLE_ROWS
 } from '../../src/lib/planupdateView.js';
 import { planEntry as entryOf, hasOwnKraft, isOwnRoutine, updateCount, UPDATE_PATH, SUGGEST_PATH } from '../../src/lib/planentry.js';
 import { planUpdate } from '../../src/lib/planupdate.js';
@@ -175,7 +175,7 @@ test('Anzahl für den Einstieg: alle Zeilen der Routinen-Karten und der Woche, a
 	assert.equal(opOf(topRow(res)), 'add');
 });
 
-test('Zeilen außerhalb der Routinenkarte tragen den Routinennamen; Vorschau-Zeile wie auf der Seite; Herkunft nach vorn', () => {
+test('Zeilen außerhalb der Routinenkarte tragen den Routinennamen; Vorschau-Zeile wie auf der Seite', () => {
 	const names = { r1: 'Ganzkörper A' };
 	assert.equal(rowTitle(row('S17', { title: 'Bankdrücken: 1 → 2 Sätze' }), names), 'Ganzkörper A: Bankdrücken: 1 → 2 Sätze');
 	assert.equal(rowTitle(row('S4', { title: 'Ganzkörper A am Freitag als Bonus' }), names), 'Ganzkörper A am Freitag als Bonus', 'Name schon im Titel');
@@ -186,7 +186,27 @@ test('Zeilen außerhalb der Routinenkarte tragen den Routinennamen; Vorschau-Zei
 	assert.equal(topRow({ routines: [{ id: 'r1', changes: [plan] }], week: [hint] }), hint, 'Sicherheit zuerst, auch als Hinweis');
 	assert.equal(topRow({ routines: [], week: [] }), null);
 	assert.equal(opOf({ edits: [{ type: 'add', blockId: 'kraft', item: { id: 'i', exercise: 'plk' } }] }), 'add');
-	const list = [row('S4', { id: 'a' }), row('S14', { id: 'b' }), row('S9', { id: 'c' }), row('S14', { id: 'd' })];
-	assert.deepEqual(focusFirst(list, 'S14').map((x) => x.key), ['S14:r1:b', 'S14:r1:d', 'S4:r1:a', 'S9:r1:c']);
-	assert.deepEqual(focusFirst(list, 'S99'), list);
+});
+
+test('Herkunft nach vorn (`first`): nach der Sicherheit, vor übernehmbaren Plan-Zeilen, und nie unter „Weitere“', () => {
+	// Einstieg über den Tipp „Weniger geschafft als geplant“: S14 (Hinweis, plan) steht sonst hinter S4/S24 (wählbar)
+	const week = [
+		row('S4', { id: 'bonus', cat: 'plan' }),
+		row('S24', { id: 'soll', cat: 'plan' }),
+		row('S5', { id: 'tag', cat: 'plan' }),
+		row('S14', { id: 'ruecken', cat: 'plan', edits: [] }),
+		row('S14', { id: 'brust', cat: 'plan', edits: [] }),
+		row('S3', { id: 'sch', cat: 'sicherheit', edits: [] })
+	];
+	const plain = splitRows(week);
+	assert.deepEqual(plain.more.map((x) => x.key), ['S5:r1:tag', 'S14:r1:ruecken', 'S14:r1:brust'], 'ohne Herkunft: S14 hinten');
+	const f = splitRows(week, VISIBLE_ROWS, 'S14');
+	assert.deepEqual(f.shown.map((x) => x.key), ['S3:r1:sch', 'S14:r1:ruecken', 'S14:r1:brust']);
+	assert.deepEqual(f.more.map((x) => x.key), ['S4:r1:bonus', 'S24:r1:soll', 'S5:r1:tag']);
+	// mehr S14-Zeilen als `limit`: alle bleiben sichtbar
+	const many = ['a', 'b', 'c', 'd'].map((id) => row('S14', { id, edits: [] }));
+	const mf = splitRows([row('S24', { id: 'x' }), ...many], VISIBLE_ROWS, 'S14');
+	assert.deepEqual(mf.shown.map((x) => x.signal), ['S14', 'S14', 'S14', 'S14']);
+	assert.deepEqual(mf.more.map((x) => x.key), ['S24:r1:x']);
+	assert.deepEqual(splitRows(week, VISIBLE_ROWS, 'S99'), plain, 'unbekanntes Signal ändert nichts');
 });

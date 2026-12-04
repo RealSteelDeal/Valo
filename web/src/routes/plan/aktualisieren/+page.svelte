@@ -16,12 +16,12 @@
 	import { coach, legacyAccount } from '$lib/coach';
 	import { profileField } from '$lib/profile';
 	import { tipsState, dismissChange, changeEntries, restoreChanges, hiddenOf } from '$lib/tips';
-	import { planUpdate, validUpdKey } from '$lib/planupdate';
+	import { planUpdate, validUpdKey, WINDOW } from '$lib/planupdate';
 	import { applyPlanUpdate } from '$lib/planActions';
 	import { planCheck } from '$lib/plancheck';
 	import { compareChecks } from '$lib/suggest';
 	import { volumeRows } from '$lib/volume';
-	import { selectedRows, groupForSave, previewOf, applyLabel, outcomeLine, doneText, waiting, dataLines, focusFirst } from '$lib/planupdateView';
+	import { selectedRows, groupForSave, previewOf, applyLabel, outcomeLine, doneText, waiting, dataLines } from '$lib/planupdateView';
 	import { toaster } from '$lib/toast.svelte.js';
 	import ChangeList from '$lib/ChangeList.svelte';
 	import WhySheet from '$lib/WhySheet.svelte';
@@ -75,7 +75,6 @@
 	const wait = $derived(waiting(result));
 	// Einstieg über soll_missed: misst Sätze, nicht Krafttage → zuerst die Sätze je Gruppe (S14) als Ursache zeigen
 	const fromSoll = $derived(from === 'soll');
-	const weekRows = $derived(fromSoll ? focusFirst(result.week, 'S14') : result.week);
 	const s14 = $derived(result.week.filter((x) => x.signal === 'S14'));
 
 	// Ebene 2: Plan-Check und Sätze je Gruppe vorher/nachher (nur angehakte Änderungen, nichts gespeichert)
@@ -248,8 +247,10 @@
 			<p class="solltx">
 				{#if s14.length}
 					Gezählt werden Sätze je Muskelgruppe. Wo und warum, steht in der Karte „Woche“. Zusätzliche Sätze schlägt die App dafür nicht vor.
+				{:else if result.trainedWeeks < WINDOW}
+					Gezählt werden Sätze je Muskelgruppe. Ein festes Muster sieht die App noch nicht, dafür braucht es {WINDOW} Wochen mit Training.
 				{:else}
-					Gezählt werden Sätze je Muskelgruppe. Ein festes Muster sieht die App noch nicht, dafür braucht es 4 Wochen mit Training.
+					Gezählt werden Sätze je Muskelgruppe. Ein Vorschlag je Muskelgruppe steht gerade nicht an; meist fehlt eher Zeit, oder Einheiten fallen aus.
 				{/if}
 			</p>
 		</section>
@@ -293,15 +294,15 @@
 		{#snippet weekCard()}
 			{#if result.week.length}
 				<section class="card rc" aria-label="Woche">
-					<h2 class="rch tl-card-title"><CalendarDays aria-hidden="true" />Woche<small>{' · '}{routineCount(result.week.length)}</small></h2>
-					<ChangeList rows={weekRows} {picks} onpick={pick} onwhy={openWhy} />
+					<h2 class="rch tl-card-title"><CalendarDays aria-hidden="true" />Woche<small><span class="sr-only">{' · '}</span>{routineCount(result.week.length)}</small></h2>
+					<ChangeList rows={result.week} {picks} onpick={pick} onwhy={openWhy} first={fromSoll ? 'S14' : ''} />
 				</section>
 			{/if}
 		{/snippet}
 		{#if fromSoll}{@render weekCard()}{/if}
 		{#each withChanges as r (r.id)}
 			<section class="card rc" aria-label={r.name}>
-				<h2 class="rch tl-card-title">{r.name}<small>{' · '}{routineCount(r.changes.length)}</small></h2>
+				<h2 class="rch tl-card-title">{r.name}<small><span class="sr-only">{' · '}</span>{routineCount(r.changes.length)}</small></h2>
 				<ChangeList rows={r.changes} {picks} onpick={pick} onwhy={openWhy} {editorHref} />
 				{#if r.planned && r.data.traced < r.data.needed}
 					<p class="note">Für Dauer, Tausch und Weglassen noch {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'Einheit' : 'Einheiten'} seit der letzten Änderung nötig.</p>
@@ -357,8 +358,10 @@
 	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
 	.offlbar :global(svg) { width: 16px; height: 16px; flex: none; }
 	.rc, .res, .emptyc { margin-top: 14px; }
-	.rch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; overflow-wrap: anywhere; }
-	.rch small { font: 400 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
+	/* Anzahl als eigene Zeile unter dem Titel: beim Umbruch stünde sonst „· 2 Vorschläge“ am Zeilenanfang. Der Trennpunkt
+	   bleibt nur für Screenreader („Ganzkörper · Krafttag · 2 Vorschläge“). */
+	.rch { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; margin: 0 0 4px; overflow-wrap: break-word; }
+	.rch small { flex-basis: 100%; font: 400 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
 	.rch :global(svg) { width: 18px; height: 18px; color: var(--icon); }
 	.note { margin: 10px 2px 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.rc .note { margin: 6px 0 0; }

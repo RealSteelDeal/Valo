@@ -266,7 +266,9 @@ test('plan_review ohne „Übernehmen“: ab der letzten erkennbaren Planänderu
 	assert.deepEqual(lastPlanChange({ coach: {}, goalLog: GOAL, list: [], entries: three, now: NOW }), { at: at(50), by: 'start' });
 	const old = [ent(400), ...three];
 	const t = tip(ctxOf(old), 'plan_review', 'start');
-	assert.match(t.text, /seit mindestens 8 Wochen unverändert/);
+	// vorsichtig: erkannt werden nur Soll-, Routinen- und Speicher-Änderungen
+	assert.match(t.text, /^Seit mindestens 8 Wochen ist keine Planänderung erkennbar\./);
+	assert.ok(!/unverändert/.test(t.text));
 	assert.deepEqual(t.data.lines, ['Keine Planänderung erkennbar seit der ersten Einheit vor mehr als einem Jahr']);
 	assert.equal(t.link.href, '/plan/aktualisieren');
 	assert.deepEqual(tip(ctxOf([ent(70), ...three]), 'plan_review', 'start').data.lines, ['Keine Planänderung erkennbar seit der ersten Einheit vor 70 Tagen']);
@@ -287,6 +289,32 @@ test('plan_review ohne „Übernehmen“: ab der letzten erkennbaren Planänderu
 	assert.equal(lastPlanChange({ coach: {}, goalLog: [], list: own, entries: [traced(50, fp), ent(40)], now: NOW }), null);
 	// Archivierte Routine zählt nicht
 	assert.equal(lastPlanChange({ coach: {}, goalLog: [], list: [{ ...kraftR, archived: true }], entries: [traced(50, 'f1:alt'), traced(30, fp)], now: NOW }), null);
+});
+
+test('plan_review: eine geänderte Routine außerhalb des Wochenplans hält den Tipp nicht für immer auf; Speichern ist untere Schranke', () => {
+	// „Krafttag“ zuletzt vor 120 Tagen trainiert (alter Stand), danach geändert und nicht mehr im Plan (A/B übernommen)
+	const other = { ...kraftR, id: 'ab_a', name: 'Ganzkörper A' };
+	const planAB = STANDARD.map((e) => (e.kind === 'kraft' ? { ...e, routine: 'ab_a' } : e));
+	const abFp = routineFingerprint(other);
+	const entries = [ent(400), ent(120, { template: kraftR.id, planTrace: { v: 1, rv: 'f1:alt' } }), ...[70, 50, 30, 10].map((d) => ent(d, { template: 'ab_a', planTrace: { v: 1, rv: abFp } }))];
+	const list = [kraftR, other];
+	assert.notEqual(lastPlanChange({ coach: {}, goalLog: GOAL, list, plan: planAB, entries, now: NOW })?.by, 'routine');
+	const t = tip(ctxOf(entries, { list, plan: planAB }), 'plan_review', 'start');
+	assert.ok(t, 'Tipp kommt trotz der abgelegten Routine');
+	// steht die geänderte Routine im Wochenplan, gilt die Änderung weiter als frisch (noch nicht trainiert)
+	assert.deepEqual(lastPlanChange({ coach: {}, goalLog: GOAL, list, plan: STANDARD.map((e) => (e.kind === 'kraft' ? { ...e, routine: kraftR.id } : e)), entries, now: NOW }), { at: NOW, by: 'routine' });
+	// mit templates.updated: Speichern vor 30 Tagen ist die untere Schranke (verzögert nur), auch vor plan_trace
+	const saved = (d) => { const x = at(d, 10); return x.toISOString().replace('T', ' '); };
+	const withSaved = [{ ...kraftR, updated: saved(30) }, { ...other, updated: saved(200) }];
+	assert.deepEqual(lastPlanChange({ coach: {}, goalLog: GOAL, list: withSaved, plan: planAB, entries, now: NOW }), { at: at(30, 10), by: 'saved' });
+	assert.equal(tip(ctxOf(entries, { list: withSaved, plan: planAB }), 'plan_review', 'start'), null, 'vor 30 Tagen gespeichert');
+	const old = [{ ...kraftR, updated: saved(90) }, { ...other, updated: saved(200) }];
+	assert.deepEqual(tip(ctxOf(entries, { list: old, plan: planAB }), 'plan_review', 'start').data.lines, ['Zuletzt eine Routine gespeichert vor 90 Tagen']);
+	// geändert im Plan, noch nicht trainiert, mit updated: nicht „jetzt“, sondern der Zeitpunkt des Speicherns
+	const planK = STANDARD.map((e) => (e.kind === 'kraft' ? { ...e, routine: kraftR.id } : e));
+	assert.deepEqual(lastPlanChange({ coach: {}, goalLog: GOAL, list: old, plan: planK, entries, now: NOW }), { at: at(90, 10), by: 'saved' });
+	// Speichern in der Zukunft (Uhr des Geräts) zählt nicht
+	assert.equal(lastPlanChange({ coach: {}, goalLog: [], list: [{ ...other, updated: new Date(NOW.getTime() + DAY).toISOString() }], plan: [], entries: [], now: NOW }), null);
 });
 
 test('soll_missed verlinkt in den Abgleich mit Herkunft, ohne eigene Kraft-Routine zum Planvorschlag', () => {
