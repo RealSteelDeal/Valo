@@ -14,14 +14,16 @@ import { weekStart } from './stats.js';
 import { goalAt, goalFromPlan } from './goal.js';
 import { routineFor, isOptional, dayEntries, dayShort, WEEK_ORDER } from './schedule.js';
 import { planEntry } from './notify.js';
-import { patternOf, stressOf, trackingOf, defaultTarget } from './exercises.js';
+import { patternOf, stressOf, trackingOf, defaultTarget, MULTI_JOINT, newId } from './exercises.js';
 import { primaryOf, planVolume, entriesVolume, MAJOR_GROUPS, GROUPS, fmtSets } from './volume.js';
 import { MUSCLE_GROUPS } from './muscles.js';
 import { ageOf, stressLabel, restrictionsDecided, STRESS_TAGS } from './coach.js';
-import { makeCtx, ranking } from './suggest.js';
+import { makeCtx, ranking, suggestPlan } from './suggest.js';
 import { cutPlan, planSeconds } from './budget.js';
+import { planCheck } from './plancheck.js';
 import { toForm, fromForm, validateRoutine, assignBlockIds, legacyId, linkNext, normalizeGroups, runs, blockSeconds } from './routine.js';
 import { routineFingerprint } from './plantrace.js';
+import { isOwnRoutine } from './planentry.js';
 import { median, sinceBest, exerciseSessions, shoulderRise, SHOULDER_TAGS, changeResting } from './tips.js';
 
 // ---------- Schwellen (alle G, A2: wie vorgeschlagen) ----------
@@ -86,8 +88,7 @@ const groupOfMuscle = (m) => MUSCLE_GROUPS.find((g) => g.key !== 'ganzkoerper' &
 const groupLabel = (k) => GROUPS.find((g) => g.key === k)?.label || k;
 const tagSources = (tags) => [...new Set(tags.flatMap((t) => { const s = STRESS_TAGS.find((x) => x.key === t)?.source; return Array.isArray(s) ? s : []; }))];
 
-/** Eigene, aktive Routine im Format 2 (nur solche bekommen Vorschläge). */
-export const isOwnRoutine = (r) => !!r && !r.archived && Number(r.format) === 2 && !!r.user && Array.isArray(r.blocks);
+export { isOwnRoutine };
 
 /**
  * Platz einer bestehenden Übung für die Kandidatenwahl wie im Planvorschlag (G): Muster, bei „Arm isoliert“ und
@@ -740,6 +741,119 @@ function s17(c, r) {
 			edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: 1, to: 2 }] })));
 }
 
+// ---------- S25: Lücke im Plan-Check (Bein/Zug/Druck fehlt, große Gruppe an < 2 Tagen) ----------
+// Minimaler Diff aus dem Planvorschlag: nur wo der Plan-Check auslöst, je Lücke eine Übung aus suggestPlan, deren Platz
+// (buildDay → slots) die Lücke füllt. Hinzugefügt wird an Kraft-Routinen im Wochenplan (Soll-Tage), die nicht ohnehin zu
+// lang oder gekürzt sind (wie S15); geprüft wird mit dem Plan-Check danach, ob die Lücke wirklich kleiner wird.
+
+const PATTERN_NEEDS = { Bein: ['knie', 'huefte'], Zug: ['zug_h', 'zug_v'], Druck: ['druck_h', 'druck_v'] };
+
+/** Lücken laut Plan-Check: fehlende Grundmuster und große Gruppen an weniger als 2 Tagen. */
+function gapsOf(c, list) {
+	const res = planCheck({ plan: c.plan, list, exercises: c.exercises, coach: c.rawCoach, profile: c.profile, phaseKey: c.phaseKey, hidden: new Set(), now: c.now, legacy: c.legacy });
+	const fired = new Set(res.items.map((x) => x.id));
+	const patterns = new Set(res.volume.days.flatMap((d) => d.volume.items).filter((it) => it.sets > 0).map((it) => it.pattern));
+	return {
+		miss: fired.has('leg_pull_push') ? Object.keys(PATTERN_NEEDS).filter((l) => !PATTERN_NEEDS[l].some((p) => patterns.has(p))) : [],
+		groups: res.items.find((x) => x.id === 'major_twice')?.data.groups || [],
+		days: (g) => res.volume.groups[g]?.days || 0
+	};
+}
+
+/** Übungen eines Vorschlags-Tags mit Platz und Pause (Einzelübung: Pause der Gruppe). */
+function slotItems(day) {
+	const items = (day.blocks || []).filter((b) => b.type === 'sets').flatMap((b) => b.items);
+	const restOfGroup = (it) => (Number(it.rest) > 0 ? Number(it.rest) : Number(items.findLast((x) => x.group && x.group === it.group && Number(x.rest) > 0)?.rest) || 60);
+	return items.filter((it) => day.slots?.[it.id]).map((it) => ({ exercise: it.exercise, sets: Number(it.sets) || 2, reps: it.reps, rest: restOfGroup(it), slot: day.slots[it.id] }));
+}
+
+/** Neue Übung vor der ersten Runde ohne Grundübung (mehrgelenkig vor eingelenkig, Plan-Check „Reihenfolge“), sonst ans Ende. */
+function insertBefore(block, exercise, c) {
+	if (!MULTI_JOINT.includes(patternOf(c.byKey[exercise]))) return '';
+	const run = runs(block.items).find((idx) => idx.every((i) => !MULTI_JOINT.includes(patternOf(c.byKey[block.items[i].exercise]))));
+	return run ? block.items[run[0]].id : '';
+}
+
+function withItem(r, blockId, it, before) {
+	return {
+		...r,
+		blocks: r.blocks.map((b) => {
+			if (b.id !== blockId) return b;
+			const i = before ? b.items.findIndex((x) => x.id === before) : -1;
+			const items = [...b.items];
+			items.splice(i < 0 ? items.length : i, 0, it);
+			return { ...b, items };
+		})
+	};
+}
+
+function s25(c) {
+	const start = gapsOf(c, c.list);
+	if (!start.miss.length && !start.groups.length) return [];
+	const firstDay = (r) => Math.min(...(c.planned.get(r.id) || []).filter((e) => !isOptional(e)).map((e) => WEEK_ORDER.indexOf(e.day)));
+	const targets = c.own
+		.filter((r) => r.kind === 'kraft' && countedDays(c, r) > 0 && setsBlocks(r).length && !c.long.has(r.id) && !c.shortened.has(r.id))
+		.sort((a, b) => firstDay(a) - firstDay(b));
+	if (!targets.length) return [];
+	const sug = suggestPlan({ coach: isObj(c.rawCoach) ? c.rawCoach : {}, profile: c.profile, exercises: c.exercises, entries: c.entries, current: { plan: c.plan, list: c.list }, now: c.now, phaseKey: c.phaseKey, legacy: c.legacy });
+	const days = sug.routines.filter((r) => r.kind === 'kraft');
+	if (!days.length) return [];
+	// Vorschlags-Tag i passt zur i-ten Kraft-Routine der Woche (A zu A, B zu B), danach die übrigen
+	const pool = (i) => [days[i % days.length], ...days.filter((_, j) => j !== i % days.length)].flatMap(slotItems);
+	let list = c.list;
+	const current = (r) => list.find((x) => x.id === r.id) || r;
+	const out = [];
+
+	// Versucht, an Routine `ti` die erste passende Übung zu ergänzen; ok(gaps) sagt, ob die Lücke danach kleiner ist.
+	function tryAdd(ti, fits, ok, why) {
+		const r = current(targets[ti]);
+		const block = setsBlocks(r)[0];
+		const inRoutine = new Set(setsBlocks(r).flatMap((b) => b.items.map((it) => it.exercise)));
+		for (const cand of pool(ti).filter((x) => fits(x) && !inRoutine.has(x.exercise))) {
+			const ex = c.byKey[cand.exercise];
+			if (!ex) continue;
+			const item = { id: newId('i', 6), exercise: cand.exercise, sets: cand.sets, reps: cand.reps, ...(cand.rest > 0 ? { rest: cand.rest } : {}) };
+			const before = insertBefore(block, cand.exercise, c);
+			const next = withItem(r, block.id, item, before);
+			const nextList = list.map((x) => (x.id === r.id ? next : x));
+			const after = gapsOf(c, nextList);
+			if (!ok(after)) continue;
+			list = nextList;
+			const plus = Math.max(1, Math.round(blockSeconds({ type: 'sets', items: [item] }) / 60));
+			const { reason, lines, sources } = why(after);
+			out.push(row('S25', { routine: r, id: `${block.id}:${cand.exercise}`, cat: 'plan', label: 'Hinzu', title: `${ex.name} hinzu (${cand.sets} × ${cand.reps}${trackingOf(ex) === 'time' ? ' s' : ''})`, reason,
+				lines: [`Routine: ${targets[ti].name} · ${block.name}`, ...lines, `Übung und Sätze wie im Planvorschlag (Einschränkungen, Geräte, Vorlieben, Verlauf); die Einheit wird etwa ${plus} min länger`],
+				note: 'Übernommen wird nur diese eine Übung; alles andere in der Routine bleibt.', sources: [...sources, 'G'],
+				edits: [{ type: 'add', blockId: block.id, item, before }] }));
+			return true;
+		}
+		return false;
+	}
+
+	for (const l of start.miss) {
+		const needs = PATTERN_NEEDS[l];
+		for (let i = 0; i < targets.length; i++) {
+			const done = tryAdd(i, (x) => needs.includes(x.slot.split(':')[0]), (g) => !g.miss.includes(l), () => ({
+				reason: `Plan-Check: Im Wochenplan fehlt eine ${l}übung. Minimum ist je eine Bein-, Zug- und Druckübung.`, lines: [`Danach: ${l}übung im Plan`], sources: [11]
+			}));
+			if (done) break;
+		}
+	}
+	for (const g of start.groups) {
+		const before = gapsOf(c, list).days(g);
+		if (before >= 2) continue; // durch eine Ergänzung oben schon erledigt
+		const inGroup = (x) => (g === 'rumpf' ? x.slot === 'rumpf' : groupOfMuscle(primaryOf(c.byKey[x.exercise])) === g);
+		for (let i = 0; i < targets.length && gapsOf(c, list).days(g) < 2; i++) {
+			const had = gapsOf(c, list).days(g);
+			tryAdd(i, inGroup, (a) => a.days(g) > had, (a) => ({
+				reason: `Plan-Check: ${groupLabel(g)} an ${had} von 2 Tagen. Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.`,
+				lines: [`Danach: ${groupLabel(g)} an ${a.days(g)} Tagen`], sources: [3, 6]
+			}));
+		}
+	}
+	return out;
+}
+
 // ---------- S18: Stagnation ----------
 
 function s18(c) {
@@ -908,6 +1022,7 @@ export function planUpdate(input) {
 	}
 	put(s14(c));
 	put(s15(c));
+	put(s25(c));
 	const taken = new Set(Object.values(byRoutine).flat().filter((x) => x.signal === 'S7').flatMap((x) => x.edits.map((e) => e.itemId)));
 	put(s16(c, taken));
 	put(s18(c));
@@ -944,6 +1059,7 @@ function editState(form, e) {
 	const same = (v, x) => String(v) === String(x);
 	if (e.type === 'minutes') return same(b.minutes, e.to) ? 'to' : same(b.minutes, e.from) ? 'from' : 'stale';
 	if (e.type === 'optional') return !!b.optional === !!e.to ? 'to' : !!b.optional === !!e.from ? 'from' : 'stale';
+	if (e.type === 'add') return b.items.some((it) => it.id === e.item.id || it.exercise === e.item.exercise) ? 'to' : 'from';
 	const i = b.items.findIndex((it) => it.id === e.itemId);
 	if (e.type === 'remove') return i < 0 ? 'to' : b.items[i].exercise === e.from ? 'from' : 'stale';
 	if (i < 0) return 'stale';
@@ -970,6 +1086,14 @@ function doEdit(form, e) {
 	}
 	if (e.type === 'minutes') b.minutes = String(e.to);
 	else if (e.type === 'optional') b.optional = !!e.to;
+	else if (e.type === 'add') {
+		// neue Übung als Einzelübung (eigene Pause), vor `before` oder am Ende; Item-ID aus dem Vorschlag (i<6>)
+		const r = String(e.item.reps ?? '').split(/[–-]/).map((x) => x.trim());
+		const it = { id: e.item.id, exercise: e.item.exercise, sets: String(e.item.sets), repsFrom: r[0] || '', repsTo: r[1] || '', rest: String(e.item.rest ?? 0), group: '', hold: '', side: false };
+		const i = e.before ? b.items.findIndex((x) => x.id === e.before) : -1;
+		b.items.splice(i < 0 ? b.items.length : i, 0, it);
+		if (b.type === 'sets') b.items = normalizeGroups(b.items);
+	}
 	else {
 		const i = b.items.findIndex((it) => it.id === e.itemId);
 		const it = b.items[i];

@@ -5,10 +5,12 @@ import assert from 'node:assert/strict';
 import {
 	validTips, tipsState, hide, isHidden, hiddenOf, mergeTips, markShown, acknowledge, never, resetHidden, setTipsOn, setCat, hiddenCount,
 	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, COOLDOWN_DAYS, ACK_DAYS,
-	shoulderRise, SHOULDER_TAGS, dismissChange, changeResting, pruneUpd, UPD_MAX, UPD_REST_DAYS, changeEntries, restoreChanges
+	shoulderRise, SHOULDER_TAGS, dismissChange, changeResting, pruneUpd, UPD_MAX, UPD_REST_DAYS, changeEntries, restoreChanges, lastPlanChange
 } from '../../src/lib/tips.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 import { loadSteps } from '../../src/lib/loadsteps.js';
+import { routineFingerprint } from '../../src/lib/plantrace.js';
+import { dayKey } from '../../src/lib/phase.js';
 
 beforeEach(() => localStorage.clear());
 
@@ -247,9 +249,53 @@ test('soll_missed: 70 % genau nein, darunter ja; nur Wochen nach der letzten Pla
 test('plan_review: ab 56 Tagen nach „Plan übernommen“, mit Link', () => {
 	const applied = (days) => { const d = at(days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 	const t = tip(ctxOf([], { coach: { v: 1, plan_applied: applied(56) } }), 'plan_review', 'start');
-	assert.deepEqual(t.link, { href: '/plan', label: 'Zum Plan-Check' });
+	// Verzweigung (U5): mit eigener Kraft-Routine in den Abgleich, sonst zum Planvorschlag
+	assert.deepEqual(t.link, { href: '/plan/aktualisieren', label: 'Plan aktualisieren' });
+	assert.match(t.text, /seit 8 Wochen.*Plan aktualisieren/);
+	assert.deepEqual(t.data.lines, ['Plan übernommen vor 56 Tagen']);
 	assert.equal(tip(ctxOf([], { coach: { v: 1, plan_applied: applied(55) } }), 'plan_review', 'start'), null);
 	assert.equal(tip(ctxOf([]), 'plan_review', 'start'), null);
+	const noKraft = tip(ctxOf([], { coach: { v: 1, plan_applied: applied(60) }, list: [ausdauerR] }), 'plan_review', 'start');
+	assert.deepEqual(noKraft.link, { href: '/plan?vorschlagen', label: 'Plan neu vorschlagen' });
+});
+
+test('plan_review ohne „Übernehmen“: ab der letzten erkennbaren Planänderung (goal_log, Routinen-Fingerabdruck), nur mit 3 Einheiten in 8 Wochen', () => {
+	const three = [50, 30, 10].map((d) => ent(d));
+	// Soll-Verlauf seit 2000 (Migration, neues Konto): zählt erst ab der ersten bekannten Einheit
+	assert.equal(tip(ctxOf(three), 'plan_review', 'start'), null, 'erste Einheit vor 50 Tagen');
+	assert.deepEqual(lastPlanChange({ coach: {}, goalLog: GOAL, list: [], entries: three, now: NOW }), { at: at(50), by: 'start' });
+	const old = [ent(400), ...three];
+	const t = tip(ctxOf(old), 'plan_review', 'start');
+	assert.match(t.text, /seit mindestens 8 Wochen unverändert/);
+	assert.deepEqual(t.data.lines, ['Keine Planänderung erkennbar seit der ersten Einheit vor mehr als einem Jahr']);
+	assert.equal(t.link.href, '/plan/aktualisieren');
+	assert.deepEqual(tip(ctxOf([ent(70), ...three]), 'plan_review', 'start').data.lines, ['Keine Planänderung erkennbar seit der ersten Einheit vor 70 Tagen']);
+	assert.equal(tip(ctxOf([ent(400), ...three.slice(1)]), 'plan_review', 'start'), null, 'nur 2 Einheiten in 8 Wochen');
+	assert.equal(tip(ctxOf([ent(400), ...three.slice(1), ent(60)]), 'plan_review', 'start'), null, 'dritte Einheit älter als 8 Wochen');
+	// Neuer Soll-Eintrag vor 55 Tagen: noch nicht
+	const goal55 = [...GOAL, { from: dayKey(at(55)), kraft: 2, zone2: 40 }];
+	assert.equal(tip(ctxOf(old, { goalLog: goal55 }), 'plan_review', 'start'), null);
+	assert.deepEqual(tip(ctxOf(old, { goalLog: [...GOAL, { from: dayKey(at(70)), kraft: 2, zone2: 40 }] }), 'plan_review', 'start').data.lines, ['Letzte erkennbare Planänderung vor 70 Tagen']);
+	// Inhaltliche Routinenänderung: erste Einheit mit dem neuen Stand nach einer mit altem
+	const fp = routineFingerprint(kraftR);
+	const traced = (d, rv) => ent(d, { template: kraftR.id, planTrace: { v: 1, rv } });
+	assert.equal(tip(ctxOf([ent(400), traced(50, 'f1:alt'), traced(30, fp), traced(10, fp)]), 'plan_review', 'start'), null, 'geändert vor 30 Tagen');
+	assert.deepEqual(lastPlanChange({ coach: {}, goalLog: GOAL, list: own, entries: [traced(50, 'f1:alt'), traced(30, fp)], now: NOW }), { at: at(30), by: 'routine' });
+	// Geändert, aber noch nicht mit dem neuen Stand trainiert: gilt als frisch (der Tipp kommt nicht häufiger)
+	assert.deepEqual(lastPlanChange({ coach: {}, goalLog: GOAL, list: own, entries: [traced(50, 'f1:alt')], now: NOW }), { at: NOW, by: 'routine' });
+	// Nur alte Einheiten ohne Spur oder mit dem aktuellen Stand: keine Routinenänderung erkennbar
+	assert.equal(lastPlanChange({ coach: {}, goalLog: [], list: own, entries: [traced(50, fp), ent(40)], now: NOW }), null);
+	// Archivierte Routine zählt nicht
+	assert.equal(lastPlanChange({ coach: {}, goalLog: [], list: [{ ...kraftR, archived: true }], entries: [traced(50, 'f1:alt'), traced(30, fp)], now: NOW }), null);
+});
+
+test('soll_missed verlinkt in den Abgleich mit Herkunft, ohne eigene Kraft-Routine zum Planvorschlag', () => {
+	const week = (k, n) => [ent(k * 7 - 4, { sets: ws('bp', 50, 12, n) })];
+	const low = [1, 2, 3].flatMap((k) => week(k, 4)).concat([ent(40, { sets: ws('bp', 50, 12, 4) })]);
+	const t = tip(ctxOf(low), 'soll_missed', 'start');
+	assert.deepEqual(t.link, { href: '/plan/aktualisieren?von=soll', label: 'Plan aktualisieren' });
+	const legacy = tip(ctxOf(low, { list: seed.templates.filter((x) => !x.user), plan: STANDARD.map((e) => ({ ...e, routine: '' })) }), 'soll_missed', 'start');
+	assert.deepEqual(legacy.link, { href: '/plan?vorschlagen', label: 'Plan neu vorschlagen' });
 });
 
 test('stagnation: Bestwert seit 4 Einheiten und 21 Tagen gleich, je Übung (arg), nur Gewicht × Wdh', () => {
@@ -354,8 +400,9 @@ test('Hauptschalter, Kategorie, Priorität (Sicherheit vor Leistung) und limit; 
 	const list = shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5]).map((e, i) => (i >= 6 ? { ...e, sets: fail.slice((i - 6) * 4, (i - 5) * 4) } : e));
 	const ctx = ctxOf(list);
 	assert.deepEqual(ids(pick(ctx, 'start')), ['shoulder_rise']);
+	// plan_review (U5) ohne „Übernehmen“ erst 8 Wochen nach der ersten Einheit: hier nicht
 	assert.deepEqual(ids(pick(ctx, 'start', { limit: 5 })), ['shoulder_rise', 'often_failure']);
-	assert.deepEqual(ids(pickTips(ctx, 'start', { state: state({ cats: { sicherheit: false } }) })), ['often_failure']);
+	assert.deepEqual(ids(pickTips(ctx, 'start', { state: state({ cats: { sicherheit: false, plan: false } }) })), ['often_failure']);
 	assert.deepEqual(pickTips(ctx, 'start', { state: state({ on: false }) }), []);
 	assert.deepEqual(ids(pick(ctx, 'einheit')), []); // Fläche ohne passende Regel
 	const shown = pick(ctx, 'start')[0];

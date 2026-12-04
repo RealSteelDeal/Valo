@@ -49,7 +49,7 @@ const keys = (r) => (setsBlock(r)?.items || []).map((it) => it.exercise);
 const zone2 = (r) => r.blocks.find((b) => b.type === 'cardio' && b.cardio?.zone2);
 const ids = (items) => items.map((i) => i.id);
 const counted = (items) => items.filter((i) => i.cat === 'regel' || i.cat === 'plan');
-const strip = (r) => ({ ...r, routines: r.routines.map((x) => ({ ...x, blocks: x.blocks.map((b) => ({ ...b, items: b.items.map(({ id, ...it }) => it) })), reasons: Object.values(x.reasons) })), check: null, volume: null });
+const strip = (r) => ({ ...r, routines: r.routines.map((x) => ({ ...x, blocks: x.blocks.map((b) => ({ ...b, items: b.items.map(({ id, ...it }) => it) })), reasons: Object.values(x.reasons), slots: Object.values(x.slots) })), check: null, volume: null });
 
 const TABLE_A = [['bp', 'A', 3, '8–12', undefined], ['lz', 'A', 3, '10–12', 90], ['br', 'B', 3, '10–12', undefined], ['ru', 'B', 3, '10–12', 75],
 	['hy', 'C', 2, '12–15', undefined], ['plk', 'C', 2, '30–45', 60], ['tr', 'D', 3, '12–15', undefined], ['bi', 'D', 3, '12–15', 60]];
@@ -292,6 +292,14 @@ test('starterAB = Tabelle 5.5 ohne Verlauf, auch mit leerem Profil; fehlendes Ge
 	// Rückfall ohne entschiedene Einschränkungen: nur die alte Meiden-Regel, keine Klären-Gründe
 	const fallback = starterAB(exercises, templates, {});
 	assert.ok(!fallback.flatMap((x) => Object.values(x.reasons).flat()).some((y) => /Behandlungsteam/.test(y.text)));
+});
+
+test('slots: je Übung der Platz aus der Tages-Vorlage (für „Plan aktualisieren“), nicht in den Blöcken', () => {
+	const ab = starterAB(exercises, templates, COACH, { phaseKey: PHASE });
+	const slotsOf = (r) => setsBlock(r).items.map((it) => r.slots[it.id]);
+	assert.deepEqual(slotsOf(ab[0]), ['knie', 'zug_v', 'druck_h', 'zug_h', 'huefte', 'rumpf', 'arm:trizeps', 'arm:bizeps']);
+	assert.deepEqual(slotsOf(ab[1]), ['knie', 'zug_h', 'druck_h', 'zug_v', 'huefte', 'rumpf', 'arm:trizeps', 'arm:bizeps']);
+	assert.ok(ab.every((r) => r.blocks.every((b) => (b.items || []).every((it) => !('slot' in it)))));
 });
 
 test('Meiden-Rückfall ohne Entscheidung nur für Bestandskonten: Lieblingsübung „Dips“ nur bei neuen Konten im Vorschlag', () => {

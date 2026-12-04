@@ -18,9 +18,12 @@
 	import { changePlan as savePlanChange, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { planCheck, hideKeysOf, dayName } from '$lib/plancheck';
-	import { coach, hasCoach } from '$lib/coach';
+	import { coach, hasCoach, legacyAccount } from '$lib/coach';
 	import { profileField } from '$lib/profile';
 	import { tipsState, hide, hiddenOf } from '$lib/tips';
+	import { planUpdate } from '$lib/planupdate';
+	import { planEntry, updateCount } from '$lib/planentry';
+	import { rowTitle, topRow } from '$lib/planupdateView';
 	import PlanCheck from '$lib/PlanCheck.svelte';
 	import SuggestSheet from '$lib/SuggestSheet.svelte';
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
@@ -45,6 +48,7 @@
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 
 	let catalog = $state(cachedCatalog());
 	let notify = $state(readNotify());
@@ -80,6 +84,18 @@
 		changePlan($state.snapshot(next), `${names.join(', ')} ${names.length === 1 ? 'zählt' : 'zählen'} jetzt zum Soll`);
 	}
 	const checkHide = (it) => hide(hideKeysOf(it));
+
+	// „Plan aktualisieren“ (U5): mit eigener Kraft-Routine und Vorschlägen eine Karte mit Anzahl und der ersten Zeile
+	// (mit Routinennamen, weil außerhalb der Routinenkarte). Gerechnet aus Auswertungs-Cache + Outbox wie die Seite;
+	// Ansehen geht auch offline, nur das Übernehmen dort braucht Netz.
+	const entry = $derived(planEntry(list));
+	const update = $derived.by(() => {
+		if (entry.mode !== 'update') return null;
+		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: buildEntries(cachedStatsData(), readOutbox(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
+		const count = updateCount(result);
+		const top = topRow(result);
+		return count ? { count, top: top ? rowTitle(top, Object.fromEntries(list.map((r) => [r.id, r.name]))) : '' } : null;
+	});
 
 	// ---------- Wochenplan ----------
 	// Sofort anzeigen, speichern über planActions (nacheinander); onsaved/onundo: was außer dem Plan mitgeht (Planvorschlag: coach.plan_applied)
@@ -389,6 +405,17 @@
 	</section>
 
 	<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />
+	{#if update}
+		<a class="updcard card" href={entry.href} data-entry="update">
+			<RefreshCw class="ui" aria-hidden="true" />
+			<span class="uptx">
+				<b>Plan aktualisieren</b>
+				<small>{update.count} {update.count === 1 ? 'Vorschlag' : 'Vorschläge'} aus deinen Trainings{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
+				{#if update.top}<span class="uptop">{update.top}</span>{/if}
+			</span>
+			<ChevronRight class="chev" aria-hidden="true" />
+		</a>
+	{/if}
 	<button class="suggest" onclick={openSuggest} disabled={!online}>
 		<WandSparkles aria-hidden="true" /><span class="sgtx">Plan vorschlagen{#if !online}<small>Nur online</small>{/if}</span>
 	</button>
@@ -540,6 +567,14 @@
 	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
 	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--mute); }
 	.more :global(svg) { width: 22px; height: 22px; }
+	.updcard { display: flex; align-items: center; gap: 12px; min-height: 64px; margin-top: 10px; padding: 10px 12px 10px 14px; color: var(--ink); text-decoration: none; }
+	.updcard:active { background: var(--soft); }
+	.updcard :global(.ui) { width: 22px; height: 22px; flex: none; color: var(--icon); }
+	.updcard :global(.chev) { width: 20px; height: 20px; flex: none; color: var(--mute); }
+	.uptx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+	.uptx b { font-size: 16px; font-weight: 600; }
+	.uptx small { font-size: 13px; color: var(--mute); }
+	.uptop { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 	.suggest { width: 100%; min-height: 52px; margin-top: 10px; gap: 10px; background: transparent; font-size: 16px; }
 	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.sgtx { display: grid; text-align: left; }
@@ -585,6 +620,6 @@
 	.perr { color: var(--destructive-ink); font-size: 13px; font-weight: 400; margin: 0; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	@media (hover: hover) and (pointer: fine) {
-		.rlink:hover { background: var(--soft); }
+		.rlink:hover, .updcard:hover { background: var(--soft); }
 	}
 </style>

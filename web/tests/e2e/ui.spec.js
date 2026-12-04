@@ -686,3 +686,30 @@ for (const width of [390, 360]) {
 		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
 	});
 }
+
+// Einstiege (U5): Karte „Plan aktualisieren“ auf /plan, Karte „Plan“ im Trainingsprofil, Einstieg über den Soll-Tipp
+for (const width of [390, 360]) {
+	test(`Einstiege „Plan aktualisieren“ bei ${width} px: Touch-Ziele ≥ 44 px, kein Querscrollen`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const p = presetRoutines({ phase: 'b' });
+		p.user.coach = { v: 1, missing: ['lz'] };
+		await mockApi(page, { preset: p });
+		await login(page);
+		await page.goto('/plan');
+		const card = page.locator('a.updcard');
+		await expect(card.locator('.uptop')).toContainText('Ganzkörper · Krafttag: Latzug');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'a.updcard, button.suggest')).toEqual([]);
+		const box = await card.boundingBox();
+		expect(box.x + box.width).toBeLessThanOrEqual(width);
+
+		await page.goto('/einstellungen/training');
+		await expect(page.locator('a.planlink')).toHaveText('Plan aktualisieren');
+		expect(await smallIn(page, 'a.planlink')).toEqual([]);
+
+		await page.goto('/plan/aktualisieren?von=soll');
+		await expect(page.getByRole('region', { name: 'Weniger geschafft als geplant' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'main button, main a, .savebar button')).toEqual([]);
+	});
+}

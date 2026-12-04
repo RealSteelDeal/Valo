@@ -1,8 +1,9 @@
 <script>
 	// „Plan aktualisieren“ (Paket #29, U4): bestehende Routinen und Wochenplan mit den absolvierten Trainings
 	// abgleichen (planupdate.js), einzelne Änderungen anhaken und gemeinsam übernehmen (nur online), ein Rückgängig
-	// für alles. Ansehen geht auch offline (Auswertungs-Cache + Outbox). Ohne TabBar wie der Routineneditor; noch
-	// ohne Einstieg (U5), nur per URL.
+	// für alles. Ansehen geht auch offline (Auswertungs-Cache + Outbox). Ohne TabBar wie der Routineneditor.
+	// Einstiege (U5): Karte auf /plan, Tipps plan_review und soll_missed (`?von=soll`: Sätze je Gruppe zuerst, S14),
+	// Trainingsprofil.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -20,7 +21,7 @@
 	import { planCheck } from '$lib/plancheck';
 	import { compareChecks } from '$lib/suggest';
 	import { volumeRows } from '$lib/volume';
-	import { selectedRows, groupForSave, previewOf, applyLabel, outcomeLine, doneText, waiting, dataLines } from '$lib/planupdateView';
+	import { selectedRows, groupForSave, previewOf, applyLabel, outcomeLine, doneText, waiting, dataLines, focusFirst } from '$lib/planupdateView';
 	import { toaster } from '$lib/toast.svelte.js';
 	import ChangeList from '$lib/ChangeList.svelte';
 	import WhySheet from '$lib/WhySheet.svelte';
@@ -54,6 +55,7 @@
 	let barIn = $state(52); // Höhe der Speicherleiste (ohne Ränder): Rückgängig-Hinweis und Seitenende darüber
 	// Rückgängig des letzten Übernehmens, solange sein Hinweis steht: „Erneut speichern“ nimmt es mit auf
 	let lastUndo = null; // { toast (Hinweis-Objekt), undo, applied }
+	let from = $state(''); // Herkunft (?von=soll: Tipp „Weniger geschafft als geplant“)
 	const toast = toaster();
 
 	const phaseKey = phaseAt(cachedPhaseLog(), now);
@@ -71,6 +73,10 @@
 	const empty = $derived(!withChanges.length && !result.week.length);
 	const chosen = $derived(selectedRows(result, picks));
 	const wait = $derived(waiting(result));
+	// Einstieg über soll_missed: misst Sätze, nicht Krafttage → zuerst die Sätze je Gruppe (S14) als Ursache zeigen
+	const fromSoll = $derived(from === 'soll');
+	const weekRows = $derived(fromSoll ? focusFirst(result.week, 'S14') : result.week);
+	const s14 = $derived(result.week.filter((x) => x.signal === 'S14'));
 
 	// Ebene 2: Plan-Check und Sätze je Gruppe vorher/nachher (nur angehakte Änderungen, nichts gespeichert)
 	const checkOf = (l, p) => planCheck({ plan: p, list: l, exercises: catalog.exercises, coach: coachV, profile: profileV, phaseKey, hidden: hiddenOf(tipsV), now, legacy: legacyAccount() });
@@ -201,6 +207,7 @@
 			return;
 		}
 		online = navigator.onLine;
+		from = new URLSearchParams(location.search).get('von') || '';
 		if (online) {
 			reload();
 			loadStatsData().then((d) => (stats = d)).catch(() => {});
@@ -241,6 +248,19 @@
 		<p class="head"><Trophy aria-hidden="true" /><span>{result.head.text}</span></p>
 	{/if}
 
+	{#if fromSoll}
+		<section class="card soll" aria-label="Weniger geschafft als geplant">
+			<p class="sollh"><Info aria-hidden="true" /><b>Weniger geschafft als geplant</b></p>
+			<p class="solltx">
+				{#if s14.length}
+					Gezählt werden Sätze je Muskelgruppe. Wo und warum, steht in der Karte „Woche“. Zusätzliche Sätze schlägt die App dafür nicht vor.
+				{:else}
+					Gezählt werden Sätze je Muskelgruppe. Ein festes Muster sieht die App noch nicht, dafür braucht es 4 Wochen mit Training.
+				{/if}
+			</p>
+		</section>
+	{/if}
+
 	{#if outcomes?.length}
 		<section class="card res" aria-label="Ergebnis">
 			<ul role="status">
@@ -276,6 +296,15 @@
 			{/if}
 		</section>
 	{:else}
+		{#snippet weekCard()}
+			{#if result.week.length}
+				<section class="card rc" aria-label="Woche">
+					<h2 class="rch"><CalendarDays aria-hidden="true" />Woche<small>{' · '}{routineCount(result.week.length)}</small></h2>
+					<ChangeList rows={weekRows} {picks} onpick={pick} onwhy={openWhy} />
+				</section>
+			{/if}
+		{/snippet}
+		{#if fromSoll}{@render weekCard()}{/if}
 		{#each withChanges as r (r.id)}
 			<section class="card rc" aria-label={r.name}>
 				<h2 class="rch">{r.name}<small>{' · '}{routineCount(r.changes.length)}</small></h2>
@@ -285,12 +314,7 @@
 				{/if}
 			</section>
 		{/each}
-		{#if result.week.length}
-			<section class="card rc" aria-label="Woche">
-				<h2 class="rch"><CalendarDays aria-hidden="true" />Woche<small>{' · '}{routineCount(result.week.length)}</small></h2>
-				<ChangeList rows={result.week} {picks} onpick={pick} onwhy={openWhy} />
-			</section>
-		{/if}
+		{#if !fromSoll}{@render weekCard()}{/if}
 		{#if result.holdOffer && !hold}
 			<button class="textbtn hold" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
 		{/if}
@@ -358,6 +382,10 @@
 	.offtxt small { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
 	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
 	.hold { margin: 10px 2px 0; }
+	.soll { margin-top: 14px; display: grid; gap: 4px; }
+	.sollh { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; }
+	.sollh :global(svg) { width: 18px; height: 18px; flex: none; color: var(--info-ink); }
+	.solltx { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.textbtn { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--info-ink); font-size: 15px; font-weight: 600; text-decoration: none; text-align: left; }
 	.lvl2 { margin-top: 20px; display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
 	.l2tx { margin: 4px 0 8px; font-size: 14px; line-height: 1.4; color: var(--mute); }
