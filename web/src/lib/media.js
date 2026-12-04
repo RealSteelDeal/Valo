@@ -7,9 +7,6 @@ import { ACTIVITIES } from './cardio.js';
 export { MEDIA_ITEMS, MEDIA_BY_KEY, MEDIA_BY_ACTIVITY, MEDIA_GAPS, MEDIA_SOURCES };
 
 export const MEDIA_BASE = '/media/';
-/** Seite mit allen Nachweisen; je Ordner ein Anker `m-<ordner>`. */
-export const CREDITS_PATH = '/einstellungen/bildnachweise';
-export const creditsHref = (dir) => `${CREDITS_PATH}#m-${dir}`;
 
 /** URL eines Bilds; `v` (Prüfsumme) im Query, damit ein geändertes Bild nie aus einem alten Cache kommt. */
 export const mediaUrl = (frame) => `${MEDIA_BASE}${frame.file}?v=${frame.v}`;
@@ -54,6 +51,36 @@ export function creditLine(item, frame) {
 	return [who, 'CC BY-SA 4.0', item.src === 'oea' ? 'unverändert' : 'Farben geändert'].join(' · ');
 }
 
+/**
+ * Unsere Änderungen in Alltagssprache: ohne den technischen Begriff „currentColor“ (in `LICENSES.md` und den
+ * Metadaten der Dateien bleibt er stehen).
+ */
+export const plainChanges = (text) => String(text ?? '').replace(/\s*\(currentColor[^)]*\)/g, '').replace(/,\s*currentColor\)/g, ')');
+
+/** Welches Bild der Quelle: leer, wenn Bild n auch dort Bild n ist; sonst „Originalbild 2“ bzw. der Dateiname. */
+export function originalOf(frame, index) {
+	const m = /^frame-(\d+)$/.exec(frame?.frame || '');
+	if (m) return Number(m[1]) === index + 1 ? '' : `Originalbild ${m[1]}`;
+	return frame?.frame ? `Datei „${frame.frame}“` : '';
+}
+
+/** Vermerk der Vorlage: bei Workout Guide wörtlich aus deren Nachweis (englisch), deshalb als Zitat gekennzeichnet. */
+export const upstreamNoteLabel = (src) => (src === 'wg' ? 'Änderungsvermerk der Vorlage (englisch)' : 'Hinweis der Quelle');
+
+/**
+ * Nachweis eines einzelnen Bilds (aufklappbar im Sheet, ohne Seitenwechsel): Urheber, Titel, Quelle, ggf. Vorlage,
+ * Lizenz und unsere Änderungen. → { author, source, title, ai, original, url, license, licenseUrl, up, changes }
+ */
+export function frameCredit(item, frame) {
+	const src = MEDIA_SOURCES[item.src];
+	const index = Math.max(0, item.frames.indexOf(frame));
+	const up = frame?.up && src.upstream ? { file: frame.up.title, url: frame.up.url, name: src.upstream.name, author: src.upstream.author, license: src.upstream.license } : null;
+	return {
+		author: src.author, source: src.name, title: item.title, ai: !!item.ai, original: originalOf(frame, index),
+		url: frame?.url || src.repo, license: src.license, licenseUrl: src.licenseUrl, up, changes: plainChanges(src.changes)
+	};
+}
+
 /** Alt-Text: Name, Art der Darstellung und Stellung bzw. Bildnummer. */
 export function altText(name, item, frame) {
 	const kind = item.frames.length > 1 ? `${frame.label}` : 'Einzelbild';
@@ -70,17 +97,22 @@ export function safeSvg(text) {
 }
 
 const cache = new Map();
-/** SVG-Text eines Bilds; Ergebnisse bleiben für die Sitzung im Speicher. */
+/**
+ * SVG-Text eines Bilds; Ergebnisse bleiben für die Sitzung im Speicher. Ohne Netz (und ohne Cache) bleibt der
+ * Fehler von fetch (TypeError); fehlt das Bild oder ist es ungültig, ein Fehler mit `missing` (`loadProblem`).
+ */
 export async function loadSvg(url, fetcher = globalThis.fetch) {
 	if (cache.has(url)) return cache.get(url);
 	const res = await fetcher(url);
-	if (!res.ok) throw new Error(`Bild ${res.status}`);
+	if (!res.ok) throw Object.assign(new Error(`Bild ${res.status}`), { missing: true });
 	const svg = safeSvg(await res.text());
-	if (!svg) throw new Error('Bild ungültig');
+	if (!svg) throw Object.assign(new Error('Bild ungültig'), { missing: true });
 	cache.set(url, svg);
 	return svg;
 }
 export const cachedSvg = (url) => cache.get(url) || '';
+/** Fehler von `loadSvg` → 'missing' (Bild fehlt/ungültig) oder 'offline' (kein Netz, noch nicht im Cache). */
+export const loadProblem = (err) => (err?.missing ? 'missing' : 'offline');
 
 /**
  * Nachweis-Seite: je Ordner die Verwendung (Übungsnamen aus dem Katalog, sonst Key; Cardio-Aktivitäten mit Namen).

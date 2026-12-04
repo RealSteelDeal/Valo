@@ -43,9 +43,24 @@ func CacheControl(name string, exists bool) string {
 	return "" // Schriften, Icons: wie bisher (heuristisch über last-modified)
 }
 
+// Verzeichnisse ohne SPA-Fallback: Eine fehlende Datei darin ist ein 404, nie die index.html.
+// _app: Eine noch offene alte Seite erkennt einen fehlenden Chunk dann als Ladefehler (SvelteKit prüft die
+// Version und lädt vollständig neu), statt HTML als Skript zu bekommen.
+// media: Übungsbilder; der Service Worker merkt sie dauerhaft, eine index.html darf dort nie als Bild landen
+// (z. B. ein gestrichenes Bild, das eine noch offene Seite eines älteren Stands anfragt).
+var noFallback = []string{"_app", "media"}
+
+func withoutFallback(name string) bool {
+	for _, dir := range noFallback {
+		if name == dir || strings.HasPrefix(name, dir+"/") {
+			return true
+		}
+	}
+	return false
+}
+
 // Handler ersetzt apis.Static(fsys, indexFallback) für die Route GET /{path...}. Fehlende Dateien unter
-// _app/ bekommen 404 statt der index.html: Eine noch offene alte Seite erkennt den fehlenden Chunk dann als
-// Ladefehler (SvelteKit prüft die Version und lädt vollständig neu), statt HTML als Skript zu bekommen.
+// noFallback bekommen 404 statt der index.html.
 func Handler(fsys fs.FS, indexFallback bool) func(*core.RequestEvent) error {
 	serve := apis.Static(fsys, indexFallback)
 	return func(e *core.RequestEvent) error {
@@ -53,7 +68,7 @@ func Handler(fsys fs.FS, indexFallback bool) func(*core.RequestEvent) error {
 		fi, err := fs.Stat(fsys, name)
 		// Ein Verzeichnis liefert seine index.html bzw. eine Weiterleitung: wie der Fallback behandeln.
 		exists := err == nil && !fi.IsDir()
-		if !exists && (name == "_app" || strings.HasPrefix(name, "_app/")) {
+		if !exists && withoutFallback(name) {
 			e.Response.Header().Set("Cache-Control", NoCache)
 			return router.ErrFileNotFound
 		}

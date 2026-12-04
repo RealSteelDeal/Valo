@@ -35,15 +35,27 @@ export async function cachedResponse(storage, current, req) {
 }
 
 /**
- * Übungsbild: aus dem Bilder-Cache, sonst aus dem Netz und dann gemerkt. Ältere Stände derselben Datei (anderes
- * `?v=`) fallen dabei weg. Ohne Netz und ohne Cache bleibt der Fehler (die Hilfe zeigt dann den Platzhalter).
+ * Nur echte Bild- bzw. Textdateien merken: Eine fehlende Datei beantwortet ein Server ohne 404 für /media/ (z. B.
+ * ein älteres Backend) mit der index.html und Status 200 – die darf nicht dauerhaft als „Bild“ im Cache landen.
+ */
+export function cacheableMedia(path, res) {
+	if (!res?.ok) return false;
+	const type = (res.headers?.get?.('content-type') || '').toLowerCase();
+	if (path.endsWith('.svg')) return type.includes('image/svg+xml');
+	return !!type && !type.includes('text/html');
+}
+
+/**
+ * Übungsbild: aus dem Bilder-Cache, sonst aus dem Netz und dann gemerkt (nur `cacheableMedia`). Ältere Stände
+ * derselben Datei (anderes `?v=`) fallen dabei weg. Ohne Netz und ohne Cache bleibt der Fehler (die Hilfe zeigt
+ * dann den Hinweis).
  */
 export async function mediaResponse(storage, req, fetcher) {
 	const cache = await storage.open(MEDIA_CACHE);
 	const hit = await cache.match(req);
 	if (hit) return hit;
 	const res = await fetcher(req);
-	if (res.ok) {
+	if (cacheableMedia(new URL(req.url, 'http://x').pathname, res)) {
 		const old = await cache.keys(req, { ignoreSearch: true });
 		await Promise.all(old.map((k) => cache.delete(k)));
 		await cache.put(req, res.clone());

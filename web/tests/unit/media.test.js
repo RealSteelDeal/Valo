@@ -5,10 +5,10 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fakeApp, runMigration, loadSeed } from '../helpers/seed.js';
-import { MEDIA_ITEMS, MEDIA_BY_KEY, MEDIA_BY_ACTIVITY, MEDIA_GAPS, MEDIA_SOURCES, mediaOf, activityMediaOf, mediaChoices, mediaUrl, creditLine, altText, safeSvg, loadSvg, creditEntries, creditsHref, isMediaGap } from '../../src/lib/media.js';
+import { MEDIA_ITEMS, MEDIA_BY_KEY, MEDIA_BY_ACTIVITY, MEDIA_GAPS, MEDIA_SOURCES, mediaOf, activityMediaOf, mediaChoices, mediaUrl, creditLine, altText, safeSvg, loadSvg, creditEntries, isMediaGap, plainChanges, originalOf, frameCredit, upstreamNoteLabel, loadProblem } from '../../src/lib/media.js';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { roundPath, absolutePoints, parsePath, serializePath, transformSvg, svgBox, cropSvg } from '../../scripts/media/svg.mjs';
-import { MEDIA_CACHE, precacheFiles, isMediaPath, cachesToDelete, mediaResponse } from '../../src/lib/swCache.js';
+import { MEDIA_CACHE, precacheFiles, isMediaPath, cachesToDelete, mediaResponse, cacheableMedia } from '../../src/lib/swCache.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const MEDIA = join(root, 'static/media');
@@ -153,7 +153,36 @@ test('Medien: Kurz-Nachweis und Alt-Text', () => {
 	assert.equal(altText('Beinpresse', bp, bp.frames[1]), 'Beinpresse: Strichzeichnung, Bild 2 von 3');
 	assert.equal(altText('Trizeps-Pushdown', MEDIA_ITEMS.tpe, MEDIA_ITEMS.tpe.frames[0]), 'Trizeps-Pushdown: Strichzeichnung, Ausgangsstellung');
 	assert.equal(altText('Dead Bug', MEDIA_ITEMS.db, MEDIA_ITEMS.db.frames[0]), 'Dead Bug: Strichzeichnung, Einzelbild');
-	assert.equal(creditsHref('lz'), '/einstellungen/bildnachweise#m-lz');
+});
+
+test('Medien: Nachweis je Bild im Sheet und Texte der Nachweis-Seite in Alltagssprache', () => {
+	const bp = MEDIA_ITEMS.bp;
+	const c = frameCredit(bp, bp.frames[0]);
+	assert.equal(c.author, 'Bryl Lim');
+	assert.equal(c.source, 'Workout Guide');
+	assert.equal(c.title, 'Leg Press');
+	assert.equal(c.original, '');
+	assert.match(c.url, /^https:\/\/github\.com\/bryllim\/workout-guide\/blob\/[0-9a-f]{40}\//);
+	assert.deepEqual({ ...c.up, url: undefined }, { file: c.up.file, url: undefined, name: 'Everkinetic', author: 'Greg Priday', license: 'CC BY-SA 3.0/4.0' });
+	assert.match(c.up.file, /^\d{4}-\w+\.svg$/);
+	assert.equal(frameCredit(bp, bp.frames[1]).up, null);
+	assert.equal(c.licenseUrl, 'https://creativecommons.org/licenses/by-sa/4.0/');
+	// Bild n der App ist ein anderes Bild der Quelle bzw. eine Datei mit Namen
+	assert.equal(originalOf(MEDIA_ITEMS.fp.frames[0], 0), 'Originalbild 2');
+	assert.equal(originalOf(MEDIA_ITEMS.pp.frames[1], 1), 'Originalbild 3');
+	assert.equal(originalOf(MEDIA_ITEMS.tpe.frames[0], 0), 'Datei „0166-relaxation“');
+	assert.equal(frameCredit(MEDIA_ITEMS.ar, MEDIA_ITEMS.ar.frames[0]).ai, true);
+	// „currentColor“ nur in LICENSES.md und den Metadaten, nicht im Nutzertext
+	for (const s of Object.values(MEDIA_SOURCES)) {
+		assert.match(s.changes, /currentColor/);
+		assert.doesNotMatch(plainChanges(s.changes), /currentColor|\(\s*\)|,\s*\)/);
+	}
+	assert.ok(plainChanges(MEDIA_SOURCES.wg.changes).startsWith('Farben geändert (weiße Linien in der Textfarbe der App), '));
+	assert.equal(plainChanges(MEDIA_SOURCES.oea.changes), 'Datei unverändert; die App zeigt sie in ihrer Textfarbe.');
+	assert.equal(upstreamNoteLabel('wg'), 'Änderungsvermerk der Vorlage (englisch)');
+	const page = readFileSync(join(root, 'src/routes/einstellungen/bildnachweise/+page.svelte'), 'utf8');
+	assert.doesNotMatch(page, /\(\{f\.frame\}\)/);
+	assert.match(page, /plainChanges\(e\.source\.changes\)/);
 });
 
 test('Medien: Nachweis-Seite listet jeden Ordner mit Verwendung (Katalogname, Cardio-Aktivität)', () => {
@@ -175,7 +204,10 @@ test('Medien: safeSvg setzt nur unbedenkliche SVGs ein, loadSvg merkt sich Ergeb
 	assert.match(await loadSvg('/media/t/1.svg?v=1', fetcher), /^<svg aria-hidden/);
 	await loadSvg('/media/t/1.svg?v=1', fetcher);
 	assert.equal(calls, 1);
-	await assert.rejects(loadSvg('/media/t/2.svg?v=1', async () => ({ ok: false, status: 404 })));
+	// Fehlt das Bild bzw. ist es ungültig: „missing“; ohne Netz bleibt der TypeError von fetch: „offline“
+	await assert.rejects(loadSvg('/media/t/2.svg?v=1', async () => ({ ok: false, status: 404 })), (e) => loadProblem(e) === 'missing');
+	await assert.rejects(loadSvg('/media/t/3.svg?v=1', async () => ({ ok: true, text: async () => '<!doctype html><html></html>' })), (e) => loadProblem(e) === 'missing');
+	await assert.rejects(loadSvg('/media/t/4.svg?v=1', async () => { throw new TypeError('Failed to fetch'); }), (e) => loadProblem(e) === 'offline');
 });
 
 test('SVG-Pfade: Bogen-Flags ohne Trenner, kurze Schreibweise, Runden ohne aufsummierten Fehler', () => {
@@ -222,13 +254,22 @@ test('Service Worker: Übungsbilder nicht im Vorab-Cache, eigener Cache bleibt �
 	};
 	const storage = { open: async (name) => { assert.equal(name, MEDIA_CACHE); return cache; } };
 	let fetches = 0;
-	const fetcher = async (r) => { fetches++; return { ok: true, url: r.url, clone() { return this; } }; };
+	const svgHeaders = { get: (h) => (h === 'content-type' ? 'image/svg+xml' : null) };
+	const fetcher = async (r) => { fetches++; return { ok: true, url: r.url, headers: svgHeaders, clone() { return this; } }; };
 	await mediaResponse(storage, { url: 'https://x/media/bp/1.svg?v=a' }, fetcher);
 	await mediaResponse(storage, { url: 'https://x/media/bp/1.svg?v=a' }, fetcher);
 	assert.equal(fetches, 1);
 	await mediaResponse(storage, { url: 'https://x/media/bp/1.svg?v=b' }, fetcher);
 	assert.deepEqual([...store.keys()], ['https://x/media/bp/1.svg?v=b']);
 	await assert.rejects(mediaResponse(storage, { url: 'https://x/media/bp/2.svg?v=a' }, async () => { throw new TypeError('offline'); }));
+	// SPA-Fallback (index.html mit 200) für ein fehlendes Bild: weitergeben, aber nie merken
+	const html = { ok: true, headers: { get: () => 'text/html; charset=utf-8' }, clone() { return this; } };
+	assert.equal(await mediaResponse(storage, { url: 'https://x/media/xy/3.svg?v=alt' }, async () => html), html);
+	assert.deepEqual([...store.keys()], ['https://x/media/bp/1.svg?v=b']);
+	assert.equal(cacheableMedia('/media/bp/1.svg', { ok: false, headers: svgHeaders }), false);
+	assert.equal(cacheableMedia('/media/bp/1.svg', { ok: true, headers: { get: () => null } }), false);
+	assert.equal(cacheableMedia('/media/LICENSES.md', { ok: true, headers: { get: () => 'text/markdown; charset=utf-8' } }), true);
+	assert.equal(cacheableMedia('/media/LICENSES.md', { ok: true, headers: { get: () => 'text/html' } }), false);
 	const sw = readFileSync(join(root, 'src/service-worker.js'), 'utf8');
 	assert.match(sw, /precacheFiles\(files\)/);
 	assert.match(sw, /mediaResponse\(caches, req, fetch\)/);

@@ -31,7 +31,7 @@ Je Quelle ist ein fester Commit festgehalten; alle Links im Nachweis zeigen auf 
 **Weitergabe:** Alle Bilder stehen in der App unter CC BY-SA 4.0. Die App selbst steht nicht unter dieser Lizenz (Sammlung, kein Bearbeitungsverhältnis zum Code).
 
 **Nachweis (CC BY-SA 4.0, 3(a)(1)):** Urheber, Titel, Link zur Quelle, Lizenz mit Link, Hinweis auf Änderungen. Umgesetzt dreifach:
-- kurz unter jedem Bild („Bild: Bryl Lim (Workout Guide), nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert“) mit Link „Bildnachweis“,
+- kurz unter jedem Bild („Bild: Bryl Lim (Workout Guide), nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert“) darunter aufklappbar „Bildnachweis“ mit dem Nachweis des Bilds (ohne Seitenwechsel, das Bild steht nur in Sheets),
 - vollständig auf der Seite „Bildnachweise“ (Einstellungen → Über die App), je Bild mit Anker; eine solche Sammelseite ist nach 3(a)(2) zulässig („in any reasonable manner“),
 - maschinenlesbar in `web/static/media/LICENSES.md` und als `<metadata>` in jeder bearbeiteten Datei.
 
@@ -60,7 +60,7 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 - Dateien unter `/media/<ordner>/<n>.svg`, im Web-Build und im Bundle der iPhone-App; kein externes Laden zur Laufzeit.
 - **Nicht vorab** im Service Worker: `/media/` ist aus dem App-Shell-Cache ausgenommen. Ein Bild wird beim ersten Ansehen geladen und landet im eigenen Cache `media` (cache-first), der App-Updates überdauert.
 - `?v=<prüfsumme>` im Query: Ein geändertes Bild kommt nie aus einem alten Cache; ältere Stände derselben Datei werden beim Nachladen gelöscht.
-- Ohne Netz und ohne Cache: Hinweis „Bild ohne Netz noch nicht geladen“ statt leerer Fläche; Text und Nachweis bleiben.
+- Ohne Netz und ohne Cache: Hinweis „Bild noch nicht geladen – es braucht einmal Netz.“ in einer niedrigen Fläche statt leerer Fläche; Text und Nachweis bleiben.
 
 ## Erzeugung
 

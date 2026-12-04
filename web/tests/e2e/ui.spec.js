@@ -35,6 +35,11 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	// Übungsbild oben im Sheet, mit Kurz-Nachweis
 	await expect(sheet.getByRole('img', { name: 'Hyperextension: Strichzeichnung, Bild 1 von 3' }).locator('svg')).toBeVisible();
 	await expect(sheet.locator('.credit')).toContainText('CC BY-SA 4.0');
+	// Der Bildnachweis klappt im Sheet auf und führt nicht aus der Einheit heraus
+	await sheet.locator('figure.media summary', { hasText: 'Bildnachweis' }).click();
+	await expect(sheet.locator('figure.media details')).toContainText('Bryl Lim');
+	expect(await sheet.locator('a').evaluateAll((as) => as.filter((a) => a.target !== '_blank').map((a) => a.getAttribute('href')))).toEqual([]);
+	await expect(page).toHaveURL(/\/einheit$/);
 	await sheet.getByRole('button', { name: 'Hilfe schließen' }).click();
 	await expect(sheet).toBeHidden();
 
@@ -60,7 +65,8 @@ for (const width of [390, 360]) {
 		expect(fig.x).toBeGreaterThanOrEqual(0);
 		expect(fig.x + fig.width).toBeLessThanOrEqual(width);
 		expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-		expect(await smallIn(page, '[role=dialog] figure.media button, [role=dialog] figure.media a')).toEqual([]);
+		await sheet.locator('figure.media summary').click();
+		expect(await smallIn(page, '[role=dialog] figure.media button, [role=dialog] figure.media a, [role=dialog] figure.media summary')).toEqual([]);
 		await page.keyboard.press('Escape');
 		await page.goto('/einstellungen/bildnachweise');
 		await expect(page.locator('article.entry').first()).toBeVisible();

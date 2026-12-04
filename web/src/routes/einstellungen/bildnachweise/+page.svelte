@@ -1,11 +1,12 @@
 <script>
 	// Bildnachweise der Übungsbilder (CC BY-SA): je Ordner Verwendung, je Bild Urheber, Titel, Quelle (fester Commit),
-	// Vorlage mit früheren Änderungen, Lizenz und unsere Änderungen. Anker `m-<ordner>` für den Link unter dem Bild.
+	// Vorlage mit früheren Änderungen, Lizenz und unsere Änderungen. Anker `m-<ordner>` je Bild. Texte in Alltagssprache: technische Angaben (Dateinamen,
+	// englische Vermerke der Vorlage) als Zitat gekennzeichnet; „currentColor“ nur in LICENSES.md und den Metadaten.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, loadCatalog } from '$lib/data';
 	import { isNative, SERVER } from '$lib/platform';
-	import { creditEntries, MEDIA_SOURCES, MEDIA_GAPS } from '$lib/media';
+	import { creditEntries, MEDIA_SOURCES, MEDIA_GAPS, originalOf, plainChanges, upstreamNoteLabel } from '$lib/media';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
@@ -72,18 +73,20 @@
 				<p class="muted">„{e.item.title}“ · {e.source.name}</p>
 				<ol>
 					{#each e.item.frames as f, i (f.file)}
+						{@const orig = originalOf(f, i)}
 						<li>
-							<span>{e.item.frames.length > 1 ? `Bild ${i + 1}` : 'Bild'}: „{e.item.title}“ ({f.frame}) von {e.source.author}{e.item.ai ? ' (KI-generiert)' : ''}, {e.source.license}</span>
+							<span>{e.item.frames.length > 1 ? `Bild ${i + 1}` : 'Bild'}: „{e.item.title}“{orig ? ` (${orig})` : ''} von {e.source.author}{e.item.ai ? ' (KI-generiert)' : ''}, {e.source.license}</span>
 							<a href={f.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
 							{#if f.up}
-								<span>Nach „{f.up.title}“ von {e.source.upstream.name} ({e.source.upstream.author}), {e.source.upstream.license}. Frühere Änderungen: „{e.source.upstream.changes}“</span>
+								<span>Nach der {e.source.upstream.name}-Datei „{f.up.title}“ von {e.source.upstream.author}, {e.source.upstream.license}.</span>
+								<span class="muted">{upstreamNoteLabel(e.item.src)}: „{e.source.upstream.changes}“</span>
 								<a href={f.up.url} target="_blank" rel="noopener">Vorlage<ExternalLink aria-hidden="true" /></a>
 							{/if}
 						</li>
 					{/each}
 				</ol>
 				{#if e.item.ai}<p class="muted">{e.source.upstream.changes} Vorlagen: {e.source.upstream.author}.</p>{/if}
-				<p><b>Unsere Änderungen:</b> {e.source.changes}</p>
+				<p><b>Unsere Änderungen:</b> {plainChanges(e.source.changes)}</p>
 				<p class="muted">Weitergabe unter CC BY-SA 4.0, ohne Gewähr.</p>
 			</article>
 		{/each}

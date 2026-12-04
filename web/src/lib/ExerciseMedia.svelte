@@ -1,12 +1,17 @@
 <script>
 	// Übungsbild in der Übungshilfe (Hilfe-Sheet, Picker-Details): Strichzeichnung in der Textfarbe der App (SVG inline,
 	// currentColor), Bildfolge über „1 · 2 · 3“ durchschaltbar (kein automatisches Abspielen), bei Cardio-Übungen je
-	// Gerät. Darunter Hinweis bei ähnlicher Ausführung und Kurz-Nachweis mit Link zur Nachweis-Seite.
+	// Gerät (Chips unter dem Bild mit sichtbarer Beschriftung „Gerät im Bild“). Darunter Hinweis bei ähnlicher
+	// Ausführung, Kurz-Nachweis und der Nachweis des Bilds zum Aufklappen – ohne Seitenwechsel, weil das Bild nur in
+	// Sheets steht (Einheit, Nachtragen, Trainingsprofil); die Sammelseite liegt unter Einstellungen → „Über die App“.
 	// Ohne Bild bei globalen Übungen ein neutraler Platzhalter mit dem Symbol des Musters; eigene Übungen ohne Fläche.
-	import { mediaChoices, mediaUrl, creditLine, creditsHref, altText, loadSvg, cachedSvg } from './media.js';
+	import { onMount } from 'svelte';
+	import { mediaChoices, mediaUrl, creditLine, frameCredit, altText, loadSvg, cachedSvg, loadProblem } from './media.js';
 	import { patternOf } from './exercises.js';
 	import Segment from './Segment.svelte';
 	import Chip from './Chip.svelte';
+	import Disclosure from './Disclosure.svelte';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import ImageOff from '@lucide/svelte/icons/image-off';
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import PersonStanding from '@lucide/svelte/icons/person-standing';
@@ -40,17 +45,28 @@
 	const placeholder = $derived(!choices.length && ex && !ex.user);
 	const Icon = $derived(PATTERN_ICONS[patternOf(ex)] || Dumbbell);
 	const frameOptions = $derived(item ? item.frames.map((f, i) => ({ key: i, label: String(i + 1), aria: f.label })) : []);
+	const credit = $derived(item && frame ? frameCredit(item, frame) : null);
+	const uid = $props.id();
 
 	let svg = $state('');
-	let failed = $state(false);
+	/** '' | 'offline' (noch nicht im Cache, kein Netz) | 'missing' (Bild fehlt oder ungültig) */
+	let failed = $state('');
+	let attempt = $state(0);
 	$effect(() => {
 		const u = url;
+		attempt;
 		if (!u) return;
 		let alive = true;
 		svg = cachedSvg(u);
-		failed = false;
-		if (!svg) loadSvg(u).then((t) => { if (alive) svg = t; }).catch(() => { if (alive) failed = true; });
+		failed = '';
+		if (!svg) loadSvg(u).then((t) => { if (alive) svg = t; }).catch((e) => { if (alive) failed = loadProblem(e); });
 		return () => { alive = false; };
+	});
+	// Wieder Netz: ein fehlendes Bild gleich neu laden, ohne das Sheet zu schließen.
+	onMount(() => {
+		const retry = () => { if (failed === 'offline') attempt++; };
+		window.addEventListener('online', retry);
+		return () => window.removeEventListener('online', retry);
 	});
 	function pickChoice(id) {
 		choiceId = id;
@@ -60,27 +76,47 @@
 
 {#if item && frame}
 	<figure class="media" data-media={choice.dir}>
-		{#if choices.length > 1}
-			<div class="devices" role="radiogroup" aria-label="Gerät im Bild">
-				{#each choices as c (c.id)}
-					<Chip checked={c.id === choice.id} onclick={() => pickChoice(c.id)}>{c.label}</Chip>
-				{/each}
+		<!-- Ohne Bild keine Rolle img: Sonst läse ein Screenreader die Zeichnung vor und nicht den Hinweis. -->
+		{#if failed}
+			<div class="stage off">
+				<p><ImageOff aria-hidden="true" />{failed === 'offline' ? 'Bild noch nicht geladen – es braucht einmal Netz.' : 'Bild gerade nicht verfügbar.'}</p>
+			</div>
+		{:else}
+			<div class="stage" role="img" aria-label={altText(choice.id === 'own' ? ex.name : choice.label, item, frame)} aria-busy={!svg}>
+				{#if svg}{@html svg}{/if}
 			</div>
 		{/if}
-		<div class="stage" role="img" aria-label={altText(choice.id === 'own' ? ex.name : choice.label, item, frame)} aria-busy={!svg && !failed}>
-			{#if svg}
-				{@html svg}
-			{:else if failed}
-				<span class="off"><ImageOff aria-hidden="true" />Bild ohne Netz noch nicht geladen</span>
-			{/if}
-		</div>
-		{#if frameOptions.length > 1}
+		{#if frameOptions.length > 1 && !failed}
 			<Segment class="frames" size="sm" label="Bild der Bildfolge" options={frameOptions} optionLabel={(o) => o.aria} bind:value={frameKey} />
+		{/if}
+		{#if choices.length > 1}
+			<div class="devices">
+				<span class="devlabel" id="{uid}-dev">Gerät im Bild</span>
+				<div class="chips" role="radiogroup" aria-labelledby="{uid}-dev">
+					{#each choices as c (c.id)}
+						<Chip checked={c.id === choice.id} onclick={() => pickChoice(c.id)}>{c.label}</Chip>
+					{/each}
+				</div>
+			</div>
 		{/if}
 		<figcaption>
 			{#if choice.note}<p class="similar">{choice.note}</p>{/if}
 			<p class="credit">{creditLine(item, frame)}</p>
-			<a class="credlink" href={creditsHref(choice.dir)}>Bildnachweis</a>
+			{#if credit}
+				<Disclosure summary="Bildnachweis" variant="info" class="credits">
+					<div class="credbody">
+						<p>„{credit.title}“{credit.original ? ` (${credit.original})` : ''} von {credit.author} ({credit.source}){credit.ai ? ', KI-generiert' : ''}, {credit.license}.</p>
+						<a href={credit.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
+						{#if credit.up}
+							<p>Nach der {credit.up.name}-Datei „{credit.up.file}“ von {credit.up.author}, {credit.up.license}.</p>
+							<a href={credit.up.url} target="_blank" rel="noopener">Vorlage<ExternalLink aria-hidden="true" /></a>
+						{/if}
+						<p><b>Unsere Änderungen:</b>{' '}{credit.changes}</p>
+						<a href={credit.licenseUrl} target="_blank" rel="noopener">Lizenz {credit.license}<ExternalLink aria-hidden="true" /></a>
+						<p class="all">Alle Bildnachweise: Einstellungen → Über die App → Bildnachweise.</p>
+					</div>
+				</Disclosure>
+			{/if}
 		</figcaption>
 	</figure>
 {:else if placeholder}
@@ -94,14 +130,21 @@
 	.media { margin: 0 0 4px; display: grid; gap: 8px; }
 	.stage { display: grid; place-items: center; height: min(60vw, 260px); background: var(--muted); color: var(--foreground); border-radius: var(--radius-control); padding: 8px; overflow: hidden; }
 	.stage :global(svg) { width: 100%; height: 100%; display: block; }
-	.off { display: grid; justify-items: center; gap: 6px; font-size: 14px; color: var(--mute); text-align: center; }
+	/* Ohne Bild so niedrig wie der Platzhalter, damit Ausführung und Hinweise im ersten Blick bleiben. */
+	.stage.off { height: auto; min-height: 96px; }
+	.off p { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: 14px; color: var(--mute); text-align: center; }
 	.off :global(svg) { width: 24px; height: 24px; }
-	.devices { display: flex; flex-wrap: wrap; gap: 6px; }
+	.devices { display: grid; gap: 4px; }
+	.devlabel { font-size: 14px; color: var(--mute); }
+	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 	figcaption { display: grid; gap: 2px; }
 	figcaption p { margin: 0; }
 	.similar { font-size: 14px; color: var(--ink); }
 	.credit { font-size: 13px; color: var(--mute); }
-	.credlink { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; font-size: 14px; font-weight: 600; color: var(--info-ink); }
+	.credbody { display: grid; gap: 2px; padding-bottom: 4px; font-size: 14px; overflow-wrap: anywhere; }
+	.credbody a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; font-weight: 600; color: var(--info-ink); }
+	.credbody a :global(svg) { width: 16px; height: 16px; flex: none; }
+	.all { color: var(--mute); }
 	.empty { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 96px; background: var(--muted); color: var(--mute); border-radius: var(--radius-control); font-size: 14px; }
 	.empty :global(svg) { width: 28px; height: 28px; }
 </style>
