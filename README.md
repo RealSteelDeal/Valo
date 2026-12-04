@@ -114,7 +114,7 @@ Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-Ap
 - [x] Plan selbst anpassen (Übungen, Sätze, Wiederholungen, Pausen, Supersätze, Phasen) – abgelöst durch Routinen
 - [x] Routinen & Wochenplan: beliebige Routinen aus Blöcken (Cardio mit Rolle und Zone 2, Übungen mit Supersätzen, Checkliste, Dehnen), Umsortieren per Griff, Entwurf, Routine je Wochentag mit „Bonus“, Wochen-Soll aus dem Plan
 - [x] Übungs-Picker mit Suche und Filtern (Art, Muskelgruppe), Tauschen gegen jede Übung, eigene Übungen; Erfassung Gewicht × Wdh, Gegengewicht, Eigengewicht, Zeit (Stoppuhr)
-- [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körper-Tab (Gewicht, Umfänge, Trend, Ziel, BMI)
+- [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körper-Tab (Gewicht, Umfänge, Ø 7 Tage, Ziel, BMI)
 - [x] Im Studio: Ton bei Pausen-/Timer-Ende, Rückstufungshinweis, Bestwert live, RIR je Satz, Aufwärm- und Drop-Sätze, Zeitbudget beim Start, Einheit nachtragen, Scheibenrechner
 - [ ] Pulsbasierte kcal; Körperfett in die Rechnung
 - [x] Trainer: Sätze je Muskelgruppe, Trainingsprofil, Plan-Check, Tipps mit Quellen, Planvorschlag, prozentuale Steigerung (7 neue Übungen, kleinster Gewichtsschritt je Übung)
