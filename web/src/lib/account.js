@@ -37,3 +37,13 @@ export function claimDevice(uid) {
 	ls.setItem(OWNER, uid);
 	return switched;
 }
+
+/**
+ * Kontowechsel ohne Abmelden (claimDevice meldet true): erst eine laufende Puls-Aufzeichnung beenden –
+ * ihre Werte gehören dem alten Konto, dessen laufende Einheit schon gelöscht ist –, dann das Gerät
+ * (Web Push bzw. lokale Mitteilungen) abmelden. Fehler halten den Wechsel nicht auf.
+ */
+export async function leaveOldAccount({ stopHr, release }) {
+	await Promise.resolve().then(stopHr).catch(() => {});
+	await Promise.resolve().then(release).catch(() => {});
+}

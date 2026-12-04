@@ -7,7 +7,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Läuft eine Puls-Aufzeichnung, den Bluetooth-Manager sofort anlegen: Hat iOS die App für den Gurt
+        // im Hintergrund neu gestartet, übergibt es die Verbindung nur so (Restore-ID, willRestoreState).
+        HeartRateRecorder.startIfRecording()
         return true
     }
 

@@ -5,36 +5,59 @@ const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 // iPhone-App mit gemocktem nativem Pulsmodul: sendet alle 0,5 s „120“, zeichnet je Sekunde auf.
-async function fakeBelt(page, { paired = false } = {}) {
-	await page.addInitScript((paired) => {
+// state: Status nach connect (wie HeartRateRecorder.swift); nur „connected“ liefert Werte.
+// window.__tlBelt.emit(state) spielt einen Statuswechsel des Moduls nach; startError lässt startRecording scheitern,
+// connectError (message, code) connect. initial = Stand vor dem ersten connect (status()); silent: connect meldet
+// keinen Wechsel (Bluetooth aus mit schon angelegtem Manager, Gurt schon verbunden).
+async function fakeBelt(page, { paired = false, state = 'connected', startError = '', scanError = null, connectError = null, initial = 'disconnected', silent = false } = {}) {
+	await page.addInitScript(({ paired, state, startError, scanError, connectError, initial, silent }) => {
 		window.Capacitor = { isNativePlatform: () => true };
 		window.__tlHaptic = async (k) => (window.__tlHaptics = [...(window.__tlHaptics || []), k]);
 		if (paired) localStorage.setItem('tl-hr-device', JSON.stringify({ id: 'H10-1', name: 'Polar H10 ABCD1234' }));
 		const listeners = { hr: [], status: [] };
 		let startT = null;
 		let iv = null;
+		let cur = initial;
 		const gen = () => {
 			const t = [], bpm = [];
 			for (let x = startT; startT && x <= Date.now(); x += 1000) { t.push(x); bpm.push(120); }
 			return { t, bpm };
 		};
+		const emit = (st) => {
+			cur = st;
+			listeners.status.forEach((f) => f({ state: st, name: 'Polar H10' }));
+			if (st === 'connected' && !iv) iv = setInterval(() => listeners.hr.forEach((f) => f({ bpm: 120, t: Date.now() })), 500);
+			if (st !== 'connected') { clearInterval(iv); iv = null; }
+		};
+		window.__tlBelt = { emit, startError, connectError };
 		window.__tlCalls = [];
+		window.__tlSystem = { openSettings: async () => window.__tlCalls.push(['openSettings']) };
 		window.__tlHeartRate = {
-			scan: async () => ({ devices: [{ id: 'H10-1', name: 'Polar H10 ABCD1234' }] }),
+			scan: async () => {
+				if (scanError) throw Object.assign(new Error(scanError.message), { code: scanError.code });
+				return { devices: [{ id: 'H10-1', name: 'Polar H10 ABCD1234' }] };
+			},
 			connect: async (o) => {
 				window.__tlCalls.push(['connect', o.id]);
-				listeners.status.forEach((f) => f({ state: 'connected', name: 'Polar H10' }));
-				if (!iv) iv = setInterval(() => listeners.hr.forEach((f) => f({ bpm: 120, t: Date.now() })), 500);
+				const err = window.__tlBelt.connectError;
+				if (err) throw Object.assign(new Error(err.message), { code: err.code });
+				if (!silent) emit(state);
 			},
 			disconnect: async () => { window.__tlCalls.push(['disconnect']); clearInterval(iv); iv = null; },
 			addListener: async (ev, f) => { listeners[ev].push(f); return { remove: () => { listeners[ev] = listeners[ev].filter((x) => x !== f); } }; },
-			startRecording: async ({ resume }) => { window.__tlCalls.push(['start', resume]); if (!(resume && startT)) startT = Date.now(); },
+			startRecording: async ({ resume }) => {
+				window.__tlCalls.push(['start', resume]);
+				if (window.__tlBelt.startError) throw new Error(window.__tlBelt.startError);
+				if (!(resume && startT)) startT = Date.now();
+			},
 			getSamples: async () => gen(),
 			stopRecording: async () => { const r = gen(); startT = null; window.__tlCalls.push(['stop']); return r; },
-			status: async () => ({ state: 'connected', recording: !!startT, count: 0 })
+			status: async () => ({ state: cur, recording: !!startT, count: 0 })
 		};
-	}, paired);
+	}, { paired, state, startError, scanError, connectError, initial, silent });
 }
+
+const calls = (page, name) => page.evaluate((n) => window.__tlCalls.filter((c) => c[0] === n).length, name);
 
 test('Einstellungen: Gurt koppeln, Zone 2 aus Alter und Ruhepuls', async ({ page }) => {
 	await fakeBelt(page);
@@ -133,4 +156,195 @@ test('Abmelden während einer Einheit beendet die Aufzeichnung und trennt den Gu
 	await sheet.getByRole('button', { name: 'Abmelden und löschen' }).click();
 	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
 	expect(await page.evaluate(() => [sessionStorage.getItem('tl-test-stopRecording'), sessionStorage.getItem('tl-test-disconnect')])).toEqual(['1', '1']);
+});
+
+const destructiveInk = (page) => page.evaluate(() => {
+	const probe = document.createElement('span');
+	probe.style.color = 'var(--destructive-ink)';
+	document.body.append(probe);
+	const c = getComputedStyle(probe).color;
+	probe.remove();
+	return c;
+});
+
+test('Einheit: Gurt-Status im Puls-Sheet – jeder Status zeigt Text und Aktion, die Kopfzeile Warten oder Problem', async ({ page }) => {
+	await fakeBelt(page, { paired: true, state: 'searching' });
+	await mockApi(page);
+	await login(page);
+	await startRoutine(page);
+	const pill = page.locator('.bar .hrv');
+	await expect(pill).toHaveText('–');
+	await expect(pill).toHaveAccessibleName(/Kein Puls: Gurt wird gesucht/);
+	const box = await pill.boundingBox();
+	expect(box.height).toBeGreaterThanOrEqual(44);
+	expect(box.width).toBeGreaterThanOrEqual(44);
+	const red = await destructiveInk(page);
+	await pill.click();
+	const sheet = page.getByRole('dialog', { name: 'Pulsgurt' });
+	await expect(sheet).toContainText('Polar H10 ABCD1234');
+	const status = sheet.locator('.bs-state');
+	const settings = sheet.getByRole('button', { name: 'Einstellungen öffnen' });
+	const anyRetry = sheet.getByRole('button', { name: /Erneut suchen|Neu verbinden/ });
+	const cases = [
+		['searching', /Gurt wird gesucht/, null],
+		['connecting', /Verbinde/, null],
+		['notFound', /Nicht gefunden – Gurt anlegen \(Hautkontakt\), dann erneut suchen/, 'Erneut suchen'],
+		['noData', /Verbunden, aber keine Werte – sitzt der Gurt mit feuchten Elektroden auf der Haut\? Sonst neu verbinden/, 'Neu verbinden'],
+		['off', /Bluetooth ist aus/, null],
+		['unauthorized', /Bluetooth nicht erlaubt/, 'settings'],
+		['unsupported', /kein Bluetooth/, null],
+		['disconnected', /Nicht verbunden/, 'Erneut suchen']
+	];
+	for (const [state, text, action] of cases) {
+		await page.evaluate((st) => window.__tlBelt.emit(st), state);
+		await expect(status, state).toHaveText(text);
+		// Kopfzeile: Warten grau „–“, Problem rot „Gurt?“
+		const waiting = state === 'searching' || state === 'connecting';
+		await expect(pill, state).toHaveText(waiting ? '–' : 'Gurt?');
+		if (waiting) await expect(pill, state).not.toHaveClass(/problem/);
+		else {
+			await expect(pill, state).toHaveClass(/problem/);
+			await expect(pill, state).toHaveCSS('color', red);
+		}
+		const isRetry = action && action !== 'settings';
+		await expect(anyRetry, state).toHaveCount(isRetry ? 1 : 0);
+		await expect(settings, state).toHaveCount(action === 'settings' ? 1 : 0);
+		if (isRetry) {
+			await expect(anyRetry, state).toHaveText(action);
+			const before = await calls(page, 'connect');
+			await anyRetry.click();
+			await expect.poll(() => calls(page, 'connect'), state).toBe(before + 1);
+			expect(await page.evaluate(() => window.__tlCalls.at(-1))).toEqual(['connect', 'H10-1']);
+		}
+		if (action === 'settings') {
+			await settings.click();
+			await expect.poll(() => calls(page, 'openSettings')).toBe(1);
+		}
+	}
+	// Knöpfe im globalen Stil: gleich hoch wie „Schließen“ daneben
+	await page.evaluate(() => window.__tlBelt.emit('noData'));
+	const h = async (name) => (await sheet.getByRole('button', { name }).boundingBox()).height;
+	expect(await h('Neu verbinden')).toBe(await h('Schließen'));
+	await page.evaluate(() => window.__tlBelt.emit('connected'));
+	await expect(status).toHaveText(/Verbunden · 120 \/min · Zone 2|Verbunden · 120 \/min/);
+	await expect(sheet.getByRole('button', { name: /Erneut|Einstellungen|Neu verbinden/ })).toHaveCount(0);
+	await sheet.getByRole('button', { name: 'Schließen' }).click();
+	await expect(pill).toHaveText('120');
+	await expect(pill).not.toHaveClass(/problem/);
+	await expect(pill).toHaveAccessibleName(/^Puls 120/);
+});
+
+test('Einheit: Fehler beim Start der Aufzeichnung bleibt sichtbar, „Erneut versuchen“ startet neu', async ({ page }) => {
+	await fakeBelt(page, { paired: true, startError: 'Speicher voll' });
+	await mockApi(page);
+	await login(page);
+	await startRoutine(page);
+	const pill = page.locator('.bar .hrv');
+	await expect(pill).toHaveClass(/problem/);
+	await expect(pill).toHaveText('Gurt?');
+	await expect(pill).toHaveAccessibleName(/Aufzeichnung startet nicht/);
+	await pill.click();
+	const sheet = page.getByRole('dialog', { name: 'Pulsgurt' });
+	await expect(sheet.getByRole('alert')).toHaveText('Aufzeichnung startet nicht: Speicher voll');
+	expect(await calls(page, 'connect')).toBe(0); // startRecording scheiterte vor dem Verbinden
+	await page.evaluate(() => { window.__tlBelt.startError = ''; });
+	await sheet.getByRole('button', { name: 'Erneut versuchen' }).click();
+	await expect(sheet.getByRole('alert')).toHaveCount(0);
+	await expect.poll(() => page.evaluate(() => window.__tlCalls.filter((c) => c[0] === 'start').map((c) => c[1]))).toEqual([false, true]);
+	await expect(sheet.locator('.bs-state')).toHaveText(/Verbunden · 120/);
+	await expect(pill).not.toHaveClass(/problem/);
+});
+
+test('Einheit: ungültige Geräte-ID bzw. zweiter Fehlschlag – Weg zum Neu-Koppeln statt „Erneut versuchen“', async ({ page }) => {
+	await fakeBelt(page, { paired: true, connectError: { message: 'Geräte-ID fehlt', code: 'badId' } });
+	await mockApi(page);
+	await login(page);
+	await startRoutine(page);
+	const pill = page.locator('.bar .hrv');
+	await expect(pill).toHaveText('Gurt?');
+	await pill.click();
+	const sheet = page.getByRole('dialog', { name: 'Pulsgurt' });
+	await expect(sheet.getByRole('alert')).toHaveText('Die gespeicherte Kennung des Gurts ist ungültig.');
+	await expect(sheet).toContainText('neu koppeln');
+	await expect(sheet.getByRole('button', { name: 'Erneut versuchen' })).toHaveCount(0);
+	const link = sheet.getByRole('link', { name: 'Zum Pulsgurt' });
+	await expect(link).toHaveAttribute('href', '/einstellungen#pulsgurt');
+	await link.click();
+	await expect(page).toHaveURL(/\/einstellungen#pulsgurt$/);
+	expect(await page.evaluate(() => !!localStorage.getItem('tl-live'))).toBe(true); // Einheit bleibt erhalten
+});
+
+test('Einheit: zweimal derselbe unbekannte Startfehler – danach Hinweis zum Neu-Koppeln', async ({ page }) => {
+	await fakeBelt(page, { paired: true, startError: 'Speicher voll' });
+	await mockApi(page);
+	await login(page);
+	await startRoutine(page);
+	await page.locator('.bar .hrv').click();
+	const sheet = page.getByRole('dialog', { name: 'Pulsgurt' });
+	await expect(sheet.getByRole('alert')).toHaveText('Aufzeichnung startet nicht: Speicher voll');
+	await sheet.getByRole('button', { name: 'Erneut versuchen' }).click();
+	await expect(sheet.getByRole('link', { name: 'Zum Pulsgurt' })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: 'Erneut versuchen' })).toHaveCount(0);
+});
+
+test('Ruhepuls messen: erst der Gurt-Status, die 2 min laufen ab dem ersten Wert, ein Ausfall beginnt neu', async ({ page }) => {
+	await fakeBelt(page, { paired: true, state: 'searching' });
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen');
+	await page.getByRole('button', { name: 'Ruhepuls messen' }).click();
+	const belt = page.locator('.belt');
+	await expect(belt.locator('.bs-state')).toHaveText(/Gurt wird gesucht/);
+	await expect(belt).toContainText('beginnen mit dem ersten Messwert');
+	await expect(belt).not.toContainText('Ruhig sitzen');
+	await page.evaluate(() => window.__tlBelt.emit('notFound'));
+	await expect(belt.locator('.bs-state')).toHaveText(/Nicht gefunden/);
+	await belt.getByRole('button', { name: 'Erneut suchen' }).click();
+	await expect.poll(() => calls(page, 'connect')).toBe(2);
+	await page.waitForTimeout(1500); // ohne Werte läuft nichts herunter
+	await expect(belt).not.toContainText('Ruhig sitzen');
+	await page.evaluate(() => window.__tlBelt.emit('connected'));
+	await expect(belt.locator('.bs-state')).toHaveCount(0);
+	await expect(belt).toContainText('Ruhig sitzen');
+	await expect(belt).toContainText(/noch 1[12]\d s · 120 \/min/);
+	// Gurt fällt aus: Messung beginnt neu, wieder nur der Status mit „Neu verbinden“
+	await page.evaluate(() => window.__tlBelt.emit('noData'));
+	await expect(belt).not.toContainText('Ruhig sitzen');
+	await expect(belt.locator('.bs-state')).toHaveText(/keine Werte/);
+	await expect(belt.getByRole('button', { name: 'Neu verbinden' })).toBeVisible();
+	await page.evaluate(() => window.__tlBelt.emit('connected'));
+	await expect(belt).toContainText(/noch 120 s|noch 119 s/);
+	await belt.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByRole('button', { name: 'Ruhepuls messen' })).toBeVisible();
+});
+
+test('Ruhepuls messen bei ausgeschaltetem Bluetooth: Status ohne Wechsel-Ereignis wird abgefragt', async ({ page }) => {
+	await fakeBelt(page, { paired: true, initial: 'off', silent: true });
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen');
+	await page.getByRole('button', { name: 'Ruhepuls messen' }).click();
+	const belt = page.locator('.belt');
+	await expect(belt.locator('.bs-state')).toHaveText(/Bluetooth ist aus/);
+	await expect(belt).not.toContainText('Verbinde');
+	await expect(belt).not.toContainText('Ruhig sitzen');
+});
+
+test('Gurt koppeln ohne Bluetooth-Erlaubnis: Hinweis mit Weg in die iOS-Einstellungen', async ({ page }) => {
+	await fakeBelt(page, { scanError: { message: 'Bluetooth-Zugriff nicht erlaubt', code: 'unauthorized' } });
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen');
+	const pair = page.getByRole('button', { name: 'Pulsgurt koppeln' });
+	await expect(pair).toHaveClass(/primary/);
+	await pair.click();
+	await expect(page.locator('.belt .bs-state')).toContainText('nicht erlaubt');
+	await expect(page.locator('.belt .msg')).toHaveCount(0);
+	// Hauptaktion ist jetzt der Weg in die Einstellungen (mit Icon), nicht ein neues Koppeln
+	await expect(pair).not.toHaveClass(/primary/);
+	const open = page.locator('.belt').getByRole('button', { name: 'Einstellungen öffnen' });
+	await expect(open).toHaveClass(/primary/);
+	await expect(open.locator('svg')).toHaveCount(1);
+	await open.click();
+	await expect.poll(() => calls(page, 'openSettings')).toBe(1);
 });

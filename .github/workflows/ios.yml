@@ -33,6 +33,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: Xcode-Version (Protokoll)
+        run: xcodebuild -version
+      - name: Swift-Prüfungen (reine Logik, ohne Xcode-Target)
+        run: >
+          swiftc ios/App/App/HeartRateParse.swift ios/checks/main.swift -o "$RUNNER_TEMP/checks"
+          && "$RUNNER_TEMP/checks"
       - run: npm ci
       - run: npm run build
       - run: npx cap sync ios
