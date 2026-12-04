@@ -528,7 +528,7 @@
 	.planlink span:last-child { font-size: 24px; color: var(--mute); }
 	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
 	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-	.danger { background: var(--destructive); border: 0; color: var(--primary-foreground); }
+	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
 	header { display: flex; align-items: center; gap: 12px; }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
 	section { margin-top: 24px; }

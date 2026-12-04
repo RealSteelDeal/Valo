@@ -18,7 +18,8 @@ tools/import-artifact.mjs   Import der Daten aus dem claude.ai-Artefakt
 Dockerfile                  baut Frontend und PocketBase in ein Image
 docker-compose.yml          Container im Netzwerk "web" hinter dem vorhandenen Caddy
 caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
-.github/workflows/image.yml baut das Image bei jedem Push nach ghcr.io
+.github/workflows/image.yml testet und baut das Image bei jedem Pull Request; auf main zusätzlich Push nach ghcr.io und Ausrollen
+.github/workflows/ios.yml   iPhone-App: Simulator-Build; auf main mit Secrets Archiv und Upload zu TestFlight
 ```
 
 ## Offline-Verhalten

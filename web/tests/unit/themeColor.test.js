@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -55,4 +56,22 @@ test('Schrift auf Signalfarben (--on-color) hat in beiden Themes mindestens 4,5 
 	// Rückstufung/Steigerung („Übernehmen“) und gedrücktes „Versagen“ nutzen das Token
 	assert.match(read('src/routes/einheit/+page.svelte'), /\.prog-hint button \{[^}]*color: var\(--on-color\)/);
 	assert.match(read('src/lib/RirPicker.svelte'), /\.fail\[aria-pressed='true'\] \{[^}]*color: var\(--on-color\)/);
+});
+
+const svelteFiles = (dir) => readdirSync(new URL(`../../${dir}`, import.meta.url), { recursive: true, withFileTypes: true })
+	.filter((d) => d.isFile() && d.name.endsWith('.svelte') && !d.parentPath.includes('components/ui'))
+	.map((d) => join(d.parentPath, d.name));
+
+test('Flächen in --success, --destructive oder --sup setzen ihre Schrift über --on-color, Fehlertexte ohne Hex', () => {
+	const bad = [];
+	for (const file of svelteFiles('src')) {
+		const css = readFileSync(file, 'utf8');
+		for (const [rule] of css.matchAll(/[^{}]*\{[^{}]*\}/g)) {
+			if (!/(^|[\s;{])background: var\(--(success|destructive|sup)\)/.test(rule)) continue;
+			const color = /(^|[\s;{])color: ([^;}]+)/.exec(rule);
+			if (color && color[2].trim() !== 'var(--on-color)') bad.push(`${file.split('/src/')[1]}: ${rule.trim()}`);
+		}
+		if (/light-dark\(/.test(css)) bad.push(`${file.split('/src/')[1]}: light-dark() statt Token`);
+	}
+	assert.deepEqual(bad, []);
 });

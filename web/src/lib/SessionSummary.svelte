@@ -63,7 +63,7 @@
 
 <style>
 	.done { text-align: center; display: grid; gap: 12px; padding-top: 32px; }
-	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: #fff; background: var(--success); box-shadow: 0 0 0 8px color-mix(in oklch, var(--success) 20%, transparent); }
+	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: var(--on-color); background: var(--success); box-shadow: 0 0 0 8px color-mix(in oklch, var(--success) 20%, transparent); }
 	.check :global(svg) { width: 38px; height: 38px; }
 	:global(.ti) { width: 22px; height: 22px; color: var(--acc); vertical-align: -3px; margin-right: 6px; }
 	.sub { margin: -6px 0 0; font-size: 15px; }

@@ -551,5 +551,5 @@
 	.msg { margin: 0; font-size: 14px; color: var(--destructive); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: 52px; font-size: 17px; }
-	.danger { background: var(--destructive); border: 0; color: #fff; }
+	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
 </style>

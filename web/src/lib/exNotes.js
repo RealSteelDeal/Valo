@@ -1,6 +1,6 @@
 import { userField } from './userField.js';
 import { formatSet } from './exercises.js';
-import { isWarmup, isDrop, effortText } from './sets.js';
+import { isWarmup, isDrop, isWork, effortText } from './sets.js';
 
 // Notiz je Übung (z. B. Geräteeinstellung), am Konto: users.ex_notes { key: text }.
 const valid = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([k, v]) => k && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.slice(0, 300)])) : {});
@@ -30,6 +30,11 @@ export function exerciseHistory(entries, key, limit = 5) {
 		.sort((a, b) => new Date(b.started) - new Date(a.started))
 		.slice(0, limit)
 		.map((e) => ({ date: new Date(e.started), pending: e.pending, sets: e.sets.filter((s) => s.key === key).sort((a, b) => a.set_no - b.set_no).map(historySet) }));
+}
+
+/** Arbeitssätze der letzten Einheiten einer Übung (neueste zuerst); Einheiten nur mit Aufwärmsätzen zählen nicht. */
+export function recentWorkSets(entries, key, limit = 2) {
+	return exerciseHistory(entries, key, Infinity).map((h) => h.sets.filter(isWork)).filter((l) => l.length).slice(0, limit);
 }
 
 /**

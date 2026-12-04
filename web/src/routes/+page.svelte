@@ -344,7 +344,7 @@
 	.login { display: grid; gap: 14px; margin-top: 12px; }
 	.login input { width: 100%; }
 	.login button { min-height: 52px; font-size: 17px; }
-	.err { color: light-dark(#b42318, #ff8a7a); margin: 0; font-size: 14px; }
+	.err { color: var(--destructive); margin: 0; font-size: 14px; }
 	label { display: grid; gap: 4px; font-size: 15px; }
 	.top h1 { font-size: 40px; }
 	.date { margin: 0; font-size: 14px; font-weight: 600; color: var(--mute); text-transform: capitalize; }

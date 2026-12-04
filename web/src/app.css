@@ -4,7 +4,7 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
 
-/* Dunkel/hell folgt dem System (wie bisher über light-dark()), kein Umschalter. */
+/* Dunkel/hell folgt dem System (prefers-color-scheme, Tokens unten), kein Umschalter. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 /* Schriften liegen in static/fonts (SIL OFL, Lizenztexte daneben) und kommen über den Service Worker offline mit. */

@@ -47,7 +47,7 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Timer from '@lucide/svelte/icons/timer';
-	import { exNotes, setNote, exerciseHistory, historyLine } from '$lib/exNotes';
+	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
@@ -99,7 +99,7 @@
 	const history = pastEntries.flatMap((e) => e.sets);
 	const recentCache = new Map();
 	function recentOf(key) {
-		if (!recentCache.has(key)) recentCache.set(key, exerciseHistory(pastEntries, key, 2).map((h) => h.sets.filter(isWork)));
+		if (!recentCache.has(key)) recentCache.set(key, recentWorkSets(pastEntries, key));
 		return recentCache.get(key);
 	}
 	const zones = hrm.hrZones(profileValues(readProfile()), hrm.seenMax());
@@ -1427,8 +1427,8 @@
 	.plan { margin: 2px 0 0; font-size: 14px; color: var(--mute); }
 	.tag { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; font: 700 22px var(--disp); background: var(--soft); }
 	[data-g='A'] .tag { background: #f4a259; color: #2a1600; }
-	[data-g='B'] .tag { background: var(--sup); color: light-dark(#fff, #0b1736); }
-	[data-g='C'] .tag { background: var(--success); color: #fff; }
+	[data-g='B'] .tag { background: var(--sup); color: var(--on-color); }
+	[data-g='C'] .tag { background: var(--success); color: var(--on-color); }
 	[data-g='D'] .tag { background: var(--ink); color: var(--bg); }
 	.info {
 		width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%;
@@ -1570,13 +1570,13 @@
 	:global(.ctlsheet) button { min-height: 52px; font-size: 17px; }
 	.big { display: grid; }
 	.big .num { font: 700 48px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.danger { background: var(--destructive); border: 0; color: #fff; }
+	.danger { background: var(--destructive); border: 0; color: var(--on-color); }
 	.danger-out { color: var(--destructive); background: transparent; }
 	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
 	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }
 	.ovrow[aria-current='step'] { background: var(--soft); border-color: var(--line); }
 	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--font-sans); border: 2px solid var(--line); color: var(--mute); }
-	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: #fff; }
+	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: var(--on-color); }
 	.ovrow .dot :global(svg) { width: 16px; height: 16px; }
 	.ovrow .dot[data-st='cur'] { border-color: var(--acc); color: var(--acc); }
 	.ovtxt { display: grid; min-width: 0; }
