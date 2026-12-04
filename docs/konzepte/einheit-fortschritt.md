@@ -43,7 +43,7 @@ Nach dem letzten Satz bzw. Haken eines Schritts und nach einem frisch abgelaufen
 | zum nächsten Block (auch Cardio → Kraft, Kraft → Zone 2) | Pause der Übung, mindestens 90 s (G) |
 
 - Das Pausen-Panel zeigt oben „Geschafft: <Schritt>“ (Lucide `check`), darunter „Gleich: <nächster Schritt>“. „Weiter“ beendet die Pause und springt zum nächsten Schritt (`aria-label` „Weiter zu …“). Ohne Antippen bleibt die Ansicht stehen: Nach der Pause wird nicht automatisch geblättert, Wischen und „Weiter“ entscheiden (G, Kontrolle beim Nutzer).
-- Die Übergangs-Pause ersetzt eine laufende Pause. „Rückgängig“ beim letzten Satz nimmt sie mit zurück.
+- Die Übergangs-Pause startet nur beim Wechsel von offen zu erledigt und je Schritt einmal. Sie ersetzt eine laufende Pause nur, wenn der fertige Schritt der angezeigte ist; ein abgehakter Timer hält an (Nachtrag nach der Prüfung). „Rückgängig“ beim letzten Satz nimmt sie mit zurück.
 - Ist alles erledigt, kommt keine Pause.
 - Ein Timer, der während Sperre oder Hintergrund ablief, startet keinen Übergang (gleiche Regel wie Ton und Haptik, `endFresh`).
 - Mitteilung wie bei jeder Pause (Web Push bzw. lokale Mitteilung) mit „Weiter mit <Schritt>.“; Schritt- und Übungsnamen, keine Profil- oder Gesundheitsdaten.
@@ -52,7 +52,7 @@ Nach dem letzten Satz bzw. Haken eines Schritts und nach einem frisch abgelaufen
 Die Pause zwischen den Runden zeigt „Gleich: <Übung> · Satz n“ (im Supersatz die erste Übung der Gruppe). Ohne Pause der Übung (Supersatz-Partner davor) gibt es weiterhin keine Pause.
 
 ### 4.3 „Danach“-Zeile (Überschneidung mit E8)
-E8 in [`einfach-onboarding.md`](einfach-onboarding.md) plant die „Pausen-Zeile ‚Danach‘“: Im Pausen-Panel stand „Danach“ nur unter dem Falz, gewünscht war eine Zeile „Danach: Latzug, Satz 1“ im Panel. Gebaut ist sie hier als „Gleich: Latzug · Satz 1“ (4.1, 4.2): „Gleich“ passt zur laufenden Pause, „Danach“ bleibt für die Zeile unter dem Schritt. Diese zeigt jetzt zusätzlich die Pause: „Danach: <Schritt> · erst 90 s Pause“. E8 baut beides nicht noch einmal. Die Plan-Zeile der Übung zeigt „danach 75 s Pause“ ohne Umbruch zwischen Zahl und Einheit, ab 2 min als „2 min“ bzw. „2:30 min“.
+E8 in [`einfach-onboarding.md`](einfach-onboarding.md) plant die „Pausen-Zeile ‚Danach‘“: Im Pausen-Panel stand „Danach“ nur unter dem Falz, gewünscht war eine Zeile „Danach: Latzug, Satz 1“ im Panel. Gebaut ist sie hier als „Gleich: Latzug · Satz 1“ (4.1, 4.2): „Gleich“ passt zur laufenden Pause, „Danach“ bleibt für die Zeile unter dem Schritt. Diese zeigt jetzt zusätzlich die Pause: „Danach: <Schritt> · erst 90 s Pause“, mit demselben Ziel wie der Übergang (nächster offene, nicht weggelassene Schritt), und entfällt, solange das Panel diesen Schritt schon als „Gleich“ zeigt. E8 baut beides nicht noch einmal. Die Plan-Zeile der Übung zeigt „danach 75 s Pause“ ohne Umbruch zwischen Zahl und Einheit, ab 2 min als „2 min“ bzw. „2:30 min“.
 
 ### 4.4 Editor
 Jeder Übungs-, Checklisten- und Dehnblock zeigt rechts „ca. X min“ (Schätzung inkl. Pausen und Wechsel) statt der Anzahl der Übungen, die Liste darunter zeigt die Anzahl ohnehin; kurz gehalten, damit der Blockname bei 360 px Platz hat. Cardio zeigt wie bisher seine Dauer. Die Kopfzeile „Kraft · ca. 75 min · 21 Sätze“ nutzt dieselbe Schätzung.

@@ -183,6 +183,9 @@
 	let flashId = $state(null);
 	let restH = $state(0);
 	const REST_BASE_H = 122; // Panel ohne „Geschafft“-/„Gleich“-Zeile: darüber hebt UndoToast `up` den Hinweis
+	let ovFootH = $state(0);
+	// Abstand der Übersicht-Knöpfe vom unteren Rand: Innenabstand des Sheets (20 px), ab 640 px schwebt es 16 px darüber; dazu 12 px Luft
+	const OV_FOOT_GAP = 20 + 16 + 12;
 	const blockMinutes = (id) => { const b = blocks.find((x) => x.id === id); return b ? estimateMinutes(b) : 0; };
 	let flashTimer;
 	function flash(id) {
@@ -191,14 +194,21 @@
 		flashTimer = setTimeout(() => (flashId = null), 900);
 	}
 	const stepIndexOf = (it) => steps.findIndex((st) => st.items.some((x) => x.id === it.id));
+	// Schritte, deren Abschluss schon einen Übergang ausgelöst hat (nur in der Seite): Haken weg und wieder dran
+	// startet die Pause nicht noch einmal und ersetzt keine laufende Satzpause.
+	const celebrated = new Set();
 	/**
 	 * Übergangs-Pause nach einem fertigen Schritt: „Pause · gleich: <nächster Schritt>“ (Dauer: transitionSeconds, G).
-	 * Ersetzt eine laufende Pause; Mitteilung wie bei jeder Pause. Ohne offenen Schritt danach keine Pause.
+	 * Nur beim Wechsel von offen zu erledigt (`was` = vorher schon erledigt) und je Schritt einmal. Ersetzt eine
+	 * laufende Pause nur, wenn der fertige Schritt der angezeigte ist (ein Timer, der auf einem anderen Schritt
+	 * abläuft, lässt die Satzpause stehen). Mitteilung wie bei jeder Pause. Ohne offenen Schritt danach keine Pause.
 	 */
-	function startTransition(i) {
+	function startTransition(i, was = false) {
 		const st = steps[i];
-		if (!st || s.ended || !stepDone(st)) return;
+		if (!st || s.ended || was || celebrated.has(st.id) || !stepDone(st)) return;
+		celebrated.add(st.id);
 		flash(st.id);
+		if (i !== stepIdx && restLeft > 0) return;
 		const j = nextOpenStep(steps, i, isDone);
 		if (j < 0) return;
 		const next = steps[j];
@@ -365,6 +375,11 @@
 	// Ohne Live-Wert: Warten (Verbinde …) bleibt grau „–“, ein Problem steht rot als „Gurt?“ da (Antippen → Sheet).
 	const beltProblem = $derived(!liveBpm && (!!hrError || hrm.beltStatus(hr.state).tone === 'problem'));
 	const restLeft = $derived(s?.rest ? Math.max(0, (s.rest.until - now) / 1000) : 0);
+	// Übergangs-Pause nach einem fertigen Schritt läuft (Panel mit „Gleich: …“)
+	const inTransition = $derived(restLeft > 0 && !!s?.rest?.step);
+	// „Danach“ unter dem Schritt: dasselbe Ziel wie der Übergang (nächster offene, nicht weggelassene Schritt); entfällt,
+	// solange das Pausen-Panel genau diesen Schritt schon als „Gleich: …“ zeigt (keine Dublette)
+	const thenIdx = $derived(s && cur ? nextOpenStep(steps, stepIdx, isDone) : -1);
 
 	function toggleClock() {
 		const c = s.clock;
@@ -531,11 +546,13 @@
 			// Bestwert gegen Verlauf und die früheren Sätze dieser Einheit; „zum ersten Mal“ gilt live nicht.
 			const record = liveRecord(it.key, rec, sessionSets(it.key).map((x) => x.set), history, trackingFn);
 			const before = list.length;
+			const was = isDone(it); // ein Satz über die geplante Zahl hinaus beginnt keinen neuen Übergang
 			while (list.length <= i) list.push({ ...rec });
 			haptic(record || (isDone(it) && stepDone(cur)) ? 'success' : 'light');
 			rirAsk = it.tracking === 'time' ? null : { itemId: it.id, index: list.length - 1 };
 			showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : `${shortName(it.name)}: Satz ${i + 1} erfasst`, () => {
 				s.sets[it.id].length = before;
+				if (!was) celebrated.delete(steps[stepIndexOf(it)]?.id); // erneut erfasst = neuer Übergang
 				clearRest();
 			});
 			if (it.rest && list.length < it.sets) {
@@ -546,7 +563,7 @@
 					body: next ? `Weiter mit ${shortName(next.name)}.` : 'Weiter geht’s.',
 					url: '/einheit'
 				});
-			} else if (isDone(it)) startTransition(stepIndexOf(it));
+			} else if (isDone(it)) startTransition(stepIndexOf(it), was);
 		}
 		persist();
 	}
@@ -832,9 +849,16 @@
 	}
 
 	function toggleCheck(it) {
+		const i = stepIndexOf(it);
+		const was = stepDone(steps[i]); // z. B. „Erledigt“ an einem schon abgelaufenen Timer
 		s.checks[it.id] = !s.checks[it.id];
-		if (it.type === 'timer' && s.checks[it.id]) cancelPush(timerRef(it));
-		if (s.checks[it.id]) startTransition(stepIndexOf(it));
+		if (it.type === 'timer' && s.checks[it.id]) {
+			cancelPush(timerRef(it));
+			// Ein abgehakter Timer läuft nicht weiter, sonst meldet sich sein Ende später noch einmal
+			const t = s.timers[it.id];
+			if (t?.since) { t.left = timerLeft(t, Date.now()); t.since = null; closeRun(t, Date.now()); }
+		}
+		if (s.checks[it.id]) startTransition(i, was);
 		persist();
 	}
 
@@ -1000,7 +1024,7 @@
 					const end = t.since + t.left * 1000;
 					closeRun(t, end); t.left = 0; t.since = null;
 					// Übergang nur für ein gerade erreichtes Ende (sonst lief die Pause unbemerkt ab, wie Ton und Haptik)
-					if (endFresh((now - end) / 1000)) startTransition(stepIndexOf(it));
+					if (endFresh((now - end) / 1000) && !s.checks[it.id]) startTransition(stepIndexOf(it));
 					persist(); ended(end);
 				}
 			}
@@ -1234,14 +1258,14 @@
 						{/if}
 					</article>
 				{/each}
-				{#if nextStep}<p class="then">Danach: <b>{titleOf(nextStep)}</b>{' · '}<span class="tp">erst {pauseLabel(transitionSeconds(cur, nextStep))} Pause</span></p>{/if}
+				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}<p class="then">Danach: <b>{titleOf(steps[thenIdx])}</b>{' · '}<span class="tp">erst {pauseLabel(transitionSeconds(cur, steps[thenIdx]))} Pause</span></p>{/if}
 			</section>
 		{/if}
 		<nav class="stepnav" aria-label="Schritte">
 			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt"><ChevronLeft /></button>
 			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="Übersicht, Schritt {stepIdx + 1} von {steps.length}"><b>{stepIdx + 1}/{steps.length}</b><span>Übersicht</span></button>
 			{#if nextStep}
-				<button class="nav next" class:primary={stepDone(cur)} onclick={() => go(stepIdx + 1)} aria-label="Nächster Schritt">{stepDone(cur) ? 'Weiter' : 'Später'}<ChevronRight aria-hidden="true" /></button>
+				<button class="nav next" class:primary={stepDone(cur) && !inTransition} onclick={() => go(stepIdx + 1)} aria-label="Nächster Schritt">{stepDone(cur) ? 'Weiter' : 'Später'}<ChevronRight aria-hidden="true" /></button>
 			{:else}
 				<button class="nav next primary endbtn" onclick={() => (menu = 'end')}>Beenden</button>
 			{/if}
@@ -1305,7 +1329,8 @@
 		{/if}
 	</main>
 
-	<UndoToast {toast} up={restLeft > 0} bottom={84 + Math.max(0, restH - REST_BASE_H)} onundo={undoToast} />
+	<!-- Bei offener Übersicht über ihren Knöpfen (sonst verdeckt der Hinweis „Training beenden“), sonst über Leiste bzw. Pausen-Panel -->
+	<UndoToast {toast} up={restLeft > 0 && !overview} bottom={overview ? ovFootH + OV_FOOT_GAP : 84 + Math.max(0, restH - REST_BASE_H)} onundo={undoToast} />
 
 	<div class="rest" class:show={restLeft > 0} bind:clientHeight={restH} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
 		{#if s.rest?.done}<p class="rdone"><Check aria-hidden="true" />Geschafft: {s.rest.done}</p>{/if}
@@ -1332,6 +1357,7 @@
 					{#each steps as st, i (st.id)}
 						{@const sets = st.items.filter((x) => x.type === 'sets')}
 						{@const pr = prog.steps[i]}
+						{@const j = pr.skipped ? -1 : prog.steps.findIndex((x, k) => k > i && !x.skipped)}
 						<li>
 							<button class="ovrow" aria-current={i === stepIdx ? 'step' : undefined} onclick={() => { go(i); overview = false; }}>
 								<span class="dot" data-st={stepDone(st) ? 'done' : i === stepIdx ? 'cur' : 'open'} aria-hidden="true">{#if stepDone(st)}<Check strokeWidth={3} />{:else}{i + 1}{/if}</span>
@@ -1339,14 +1365,15 @@
 									{#if !pr.skipped && pr.frac > 0 && !pr.done}<span class="ovbar" aria-hidden="true"><i style:width="{pr.frac * 100}%"></i></span>{/if}
 								</span>
 							</button>
+							<!-- Pause bzw. Wechsel zum nächsten nicht weggelassenen Schritt, im selben Listeneintrag (Schrittzahl bleibt) -->
+							{#if j >= 0}<span class="ovpause">{steps[j].blockId !== st.blockId ? 'Wechsel' : 'Pause'} · {pauseLabel(transitionSeconds(st, steps[j]))}</span>{/if}
 						</li>
-						{#if steps[i + 1] && !pr.skipped && !prog.steps[i + 1]?.skipped}
-							<li class="ovpause">{steps[i + 1].blockId !== st.blockId ? 'Wechsel' : 'Pause'} · {pauseLabel(transitionSeconds(st, steps[i + 1]))}</li>
-						{/if}
 					{/each}
 				</ol>
-				<button class="primary" onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
-				<button onclick={() => (overview = false)}>Schließen</button>
+				<div class="ovfoot" bind:clientHeight={ovFootH}>
+					<button class="primary" onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
+					<button onclick={() => (overview = false)}>Schließen</button>
+				</div>
 	</BottomSheet>
 
 	<BottomSheet open={!!histFor} onclose={() => (histFor = null)} title={histView?.name ?? ''}>
@@ -1570,10 +1597,12 @@
 	.stepnav .next { font-weight: 700; }
 	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); --reveal-bottom: calc(320px + env(safe-area-inset-bottom)); }
 	.endbtn { font-size: 17px; }
-	/* Fortschritt je Schritt: Segmente nach geschätzter Arbeitszeit breit, Füllung = erledigter Anteil */
-	.prog { grid-column: 1 / -1; display: flex; gap: 3px; height: 6px; }
-	.prog .seg { flex: 1 1 0; min-width: 4px; height: 100%; background: var(--soft); border-radius: 3px; overflow: hidden; transform-origin: center; }
-	.prog .seg.cur { box-shadow: inset 0 0 0 1px var(--control-border); }
+	/* Fortschritt je Schritt: Segmente nach geschätzter Arbeitszeit breit, Füllung = erledigter Anteil. Die Spur hat
+	   einen Rahmen in --control-border (≥ 3 : 1 gegen den Grund), sonst verschwinden offene Segmente im hellen Modus
+	   (--soft auf --background ≈ 1,06 : 1); die Füllung deckt ihn. Das aktuelle Segment ist höher. */
+	.prog { grid-column: 1 / -1; display: flex; align-items: center; gap: 3px; height: 10px; }
+	.prog .seg { flex: 1 1 0; min-width: 4px; height: 6px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--control-border); border-radius: 3px; overflow: hidden; transform-origin: center; }
+	.prog .seg.cur { height: 10px; border-radius: 4px; }
 	.prog .seg i { display: block; height: 100%; background: var(--primary); transition: width .3s var(--ease-out); }
 	.prog .seg.full i { background: var(--success); }
 	.prog .seg.flash { animation: seg-done 700ms var(--ease-out); }
@@ -1751,7 +1780,8 @@
 	.ovrow .dot[data-st='cur'] { border-color: var(--primary); color: var(--primary-ink); }
 	.ovbar { display: block; height: 4px; margin-top: 6px; background: var(--soft); border-radius: 2px; overflow: hidden; max-width: 160px; }
 	.ovbar i { display: block; height: 100%; background: var(--primary); }
-	.ovpause { margin: 0 0 0 25px; padding: 0 0 0 22px; border-left: 2px dashed var(--line); font-size: 13px; line-height: 22px; color: var(--mute); }
+	.ovfoot { display: grid; gap: 10px; }
+	.ovpause { display: block; margin: 2px 0 0 25px; padding: 0 0 0 22px; border-left: 2px dashed var(--line); font-size: 13px; line-height: 22px; color: var(--mute); }
 	.ovtxt { display: grid; min-width: 0; }
 	.ovtxt b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.ovtxt small { font-size: 13px; color: var(--mute); font-weight: 400; }

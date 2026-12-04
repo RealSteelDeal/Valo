@@ -10,7 +10,7 @@ import {
 	normalizeGroups, linkNext, unlink, linked, moveItem, moveBlock, dissolvedGroups, newBlock, newItem, starterOptions, starterRoutine, createRoutines,
 	saveRoutine, createRoutine, copyRoutine, archiveRoutine, restoreRoutine, saveRoutineOrder, ensureRoutines,
 	readDraft, writeDraft, clearDraft, hasDraft, draftConflict, emptyForm, trackingLookup,
-	setSeconds, runSeconds, routineSeconds, REP_SEC, SET_SETUP_SEC, PARTNER_SEC, WARMUP_SEC, BLOCK_CHANGE_SEC, TRANSITION_SEC
+	setSeconds, runSeconds, routineSeconds, blockMinutesList, REP_SEC, SET_SETUP_SEC, PARTNER_SEC, WARMUP_SEC, BLOCK_CHANGE_SEC, TRANSITION_SEC
 } from '../../src/lib/routine.js';
 import { starterAB } from '../../src/lib/suggest.js';
 
@@ -471,4 +471,22 @@ test('Zeitschätzung: Satz, Runde, Übergänge und Routine (Werte G/F)', () => {
 	assert.equal(blockSeconds({ type: 'sets', items: [plk] }, { tracking: tl }), 2 * 60 + 90);
 	// estimateMinutes: Cardio = reine Dauer (Feld `minutes` für alte Clients), sonst inkl. Wechsel
 	assert.equal(estimateMinutes({ type: 'cardio', items: [{ seconds: 1200 }] }), 20);
+});
+
+test('blockMinutesList: Minuten je Block inkl. Wechsel ergeben zusammen genau die Gesamtschätzung', () => {
+	const tl = trackingLookup(exercises);
+	for (const phase of ['a', 'b']) {
+		const r = fromLegacy(gk, phase, exercises);
+		const list = blockMinutesList(r.blocks, { tracking: tl });
+		assert.equal(list.length, r.blocks.length);
+		assert.equal(list.reduce((a, x) => a + x, 0), routineStats(r, exercises).minutes, `Phase ${phase}`);
+		// Aufwärmen 10 min + Wechsel 90 s → ca. 12 min; Zone 2 am Ende ohne Wechsel = reine Dauer
+		assert.equal(list[0], 12);
+		assert.equal(list.at(-1), phase === 'a' ? 28 : 20);
+	}
+	// Rundung nach größtem Rest: Die gerundeten Einzelwerte ergeben auch bei kleinen Blöcken die Summe
+	const tiny = [1, 2, 3].map(() => ({ type: 'cardio', items: [{ seconds: 50 }] }));
+	const sum = blockMinutesList(tiny).reduce((a, x) => a + x, 0);
+	assert.equal(sum, Math.round(routineSeconds(tiny) / 60));
+	assert.deepEqual(blockMinutesList([]), []);
 });

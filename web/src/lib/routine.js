@@ -113,6 +113,22 @@ export function routineSeconds(blocks, skip = {}, opts) {
 	return list.length ? Math.max(0, sum - BLOCK_CHANGE_SEC) : 0;
 }
 
+/**
+ * Minuten je Block für die Blockkarten im Editor, inklusive Wechsel zum nächsten Block (nach dem letzten nicht).
+ * Gerundet nach größtem Rest, damit die Summe genau die Gesamtschätzung (`routineSeconds`) ergibt.
+ */
+export function blockMinutesList(blocks, opts) {
+	const list = blocks || [];
+	const sec = list.map((b, i) => Math.max(0, blockSeconds(b, opts) - (i === list.length - 1 && list.length ? BLOCK_CHANGE_SEC : 0)));
+	const target = Math.round(routineSeconds(list, {}, opts) / 60);
+	const out = sec.map((x) => Math.floor(x / 60));
+	let rest = target - out.reduce((a, x) => a + x, 0);
+	const order = sec.map((x, i) => [x / 60 - out[i], i]).sort((p, q) => q[0] - p[0]);
+	for (let k = 0; rest > 0 && k < order.length; k++, rest--) out[order[k][1]]++;
+	for (let k = order.length - 1; rest < 0 && k >= 0; k--) if (out[order[k][1]] > 0) { out[order[k][1]]--; rest++; }
+	return out;
+}
+
 /** Erfassungsart je Item aus dem Katalog (für Routinen, deren Items sie nicht tragen). */
 export const trackingLookup = (exercises) => {
 	const byKey = Object.fromEntries((exercises || []).map((e) => [e.key, e]));

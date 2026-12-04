@@ -54,7 +54,7 @@ Konzept: [`docs/konzepte/einheit-fortschritt.md`](../konzepte/einheit-fortschrit
 - Gespeicherte `blocks[].minutes` ändern sich erst beim nächsten Speichern einer Routine. Cardio behält die reine Dauer. `data.js` (`totalMin`) ist wegen der Migrationsparität unverändert.
 - Ältere Clients rechnen weiter mit ihrer alten Schätzung.
 
-## Prüfung
+## Sichtprüfung
 - **Sichtprüfung:** Vite-Vorschau auf Port 4279 mit gemockter API, bei 390 und 360 px, hell und dunkel. Geprüft wurden Startseite, Satzpause („Gleich: Beinpresse · Satz 2“), Übergang nach der Checkliste („Geschafft … Gleich: Beinpresse + Latzug“, Pause 1:30), Schritt mit „Danach“-Zeile, Übersicht mit Pausen- und Wechselzeilen und Routineneditor. Auf keiner Ansicht gibt es horizontalen Scroll. Die Screenshots liegen im Arbeitsverzeichnis der Sitzung (`shots-einheit-fortschritt/`).
 - **Befunde der Sichtprüfung, behoben:**
   - Im Editor wurde der Blockname bei 360 px zerdrückt. Jetzt steht dort nur „ca. X min“.
@@ -74,6 +74,32 @@ Konzept: [`docs/konzepte/einheit-fortschritt.md`](../konzepte/einheit-fortschrit
   - `tips.spec.js` „Startseite: Schulter-Tipp …“ schlug nur zwischen 23 und 24 Uhr UTC fehl, unabhängig von dieser Änderung (beim ersten vollen Lauf um 22:40 UTC war er grün). Der Test rechnete den Wochentag des Wochenplans mit `new Date().getDay()` in UTC, der Browser läuft in Europe/Vienna. Behoben mit `weekdayIn()` aus `tests/helpers/clock.js`, wie es CLAUDE.md für Specs mit `timezoneId` verlangt. `tips.spec.js` danach 4/4 (`--repeat-each 2`).
   - Neu ist `fortschritt.spec.js` mit 5 Tests: Kopfzeile und Übergang, Satzpause und „Danach“, Übersicht, reduzierte Bewegung, Schätzung im Editor. Dazu kommt ein neuer Test in `kompatibel.spec.js`.
   - Angepasst wurden Minutenwerte in `studio.spec.js` („Wenig Zeit?“ 60 statt 45 min, 75/58 bzw. 47 min), `session.spec.js` (Budget 60 min, damit die Vorbereitung eigenes Weglassen bleibt) und `suggest.spec.js` (je ca. 64 min, 18 Sätze).
+
+## Prüfung
+Nach dem ersten Commit liefen ein Code-Review und ein Design-Review (Sichtprüfung bei 390/360 px, hell und dunkel). Zusammen 10 Befunde: 4 aus dem Code-Review, 6 aus dem Design-Review. Jeder Befund wurde selbst nachvollzogen. Umgesetzt: 10, abgelehnt: 0. Zwei davon in einer etwas anderen Form als vorgeschlagen (siehe unten).
+
+**Code-Review (4, alle umgesetzt)**
+- **Abgehakter Timer läuft weiter (mittel):** Bestätigt. `toggleCheck` stoppte den Timer nicht, sein späteres Ende startete einen zweiten Übergang und ersetzte die Satzpause. Jetzt hält „Erledigt“ einen laufenden Timer an (wie `toggleSkip`). Das Ende eines Timers startet den Übergang nur, wenn er nicht abgehakt ist. Zusätzlich ersetzt ein Übergang eine laufende Pause nur, wenn der fertige Schritt der angezeigte ist, damit ein Timer im Hintergrund nie eine Satzpause überschreibt.
+- **Übergang auch an schon erledigten Schritten (niedrig):** Bestätigt. Der Übergang startet jetzt nur beim Wechsel von offen zu erledigt (`was` vor der Änderung) und je Schritt einmal (Menge `celebrated`, nur in der Seite). Haken weg und wieder dran, „Erledigt“ an einem abgelaufenen Timer und Sätze über die geplante Zahl starten keine neue Pause. Nimmt „Rückgängig“ den letzten Satz zurück, startet ein erneut erfasster Satz den Übergang wieder.
+- **„Danach“ und Übersicht nennen weggelassene Schritte (niedrig):** Bestätigt. „Danach“ nimmt jetzt dasselbe Ziel wie der Übergang (`nextOpenStep`). Die Übersicht zeigt die Pause bzw. den Wechsel zum nächsten nicht weggelassenen Schritt.
+- **Tests fehlen (niedrig):** Neu in `fortschritt.spec.js`: Timer läuft mit der Uhr ab (`page.clock`); abgehakter Timer ersetzt später keine Satzpause; Haken weg und wieder dran lässt die Satzpause stehen; weggelassener Schritt in „Danach“ und Übersicht; Rückgängig-Hinweis in der Übersicht. Gegenprobe mit dem alten Stand der Seite: Die fünf neuen Einheit-Tests schlagen dort fehl.
+
+**Design-Review (6, alle umgesetzt)**
+- **Zwei Primärknöpfe während des Übergangs (mittel):** Der untere „Weiter“ ist während einer Übergangs-Pause nicht primär. Hauptaktion bleibt „Weiter“ im Panel. Er springt weiter nur einen Schritt, die Pause läuft weiter, so wie „Später“ während einer Satzpause.
+- **Leere Segmente im hellen Modus unsichtbar (mittel):** Jedes Segment hat einen 1-px-Rahmen in `--control-border` (≥ 3 : 1 gegen `--background`), die Füllung deckt ihn. Das aktuelle Segment ist statt des Rahmens höher (10 statt 6 px). Es gibt keine neuen Farben. Neuer Test in `themeColor.test.js`.
+- **„Danach“ doppelt zum Panel (niedrig), anders gelöst:** Die Zeile entfällt nur, solange das Panel denselben Schritt als „Gleich: …“ zeigt. Der Befund schlug vor, sie während jeder Übergangs-Pause auszublenden. Ist man während der Pause schon zum nächsten Schritt gewechselt, nennt „Danach“ aber den übernächsten. Das ist keine Dublette und hilft weiter (`ui.spec.js` prüft genau diesen Fall).
+- **Blockangaben im Editor ergeben nicht die Kopfzeile (niedrig):** Neu ist `blockMinutesList` in `routine.js`: Minuten je Block inklusive Wechsel zum nächsten Block, nach dem letzten ohne. Gerundet wird nach dem größten Rest, damit die Summe genau „ca. X min“ der Kopfzeile ergibt. Cardio zeigt „ca. 12 min“ (10 min + Wechsel). Ohne Wechsel, also als letzter Block, zeigt es die Dauer ohne „ca.“. Die reine Dauer steht weiter in der Gerätezeile. Das gespeicherte `minutes` ist unverändert. Unit-Test (Summe = Gesamtschätzung), E2E-Test (Summe 75).
+- **Rückgängig-Hinweis verdeckt „Training beenden“ (niedrig):** Bei offener Übersicht steht der Hinweis über den Knöpfen des Sheets. Der Abstand kommt aus der gemessenen Höhe der Knopfgruppe plus Innenabstand. Das Pausen-Panel hebt ihn dann nicht.
+- **Pausenzeilen als eigene Listeneinträge (niedrig), anders gelöst:** Die Zeile steht im `<li>` des Schritts davor, so hat die Liste wieder je Schritt einen Eintrag (7 statt 13). Sie bleibt für Screenreader lesbar statt `aria-hidden`, weil sie zum Schritt gehört.
+
+## Tests nach der Prüfung
+- **Unit 606/606.** Neu: `routine.test.js` (`blockMinutesList`) und `themeColor.test.js` (Rahmen der Segmente).
+- **Build:** ok.
+- **E2E (Port 4179), nur die geänderten Bereiche:** `fortschritt`, `session`, `studio`, `kompatibel`, `cardio-flex`, `cardio-alt`, `hr`, `sheets`, `ui`, `typografie`, `routine`, `ganzkoerper`, `kennzahlen`, `push`. Ergebnis 144/145.
+  - Einziger Fehlschlag: `push.spec.js` „Aktivieren, Test senden, Ausschalten“. Er erwartet fest den Ursprung `127.0.0.1:4173`; in der CI ist er grün.
+  - Nach der letzten Änderung an der „Danach“-Zeile liefen `ui` und `fortschritt` noch einmal: 48/48.
+  - `fortschritt.spec.js` hat jetzt 10 Tests (vorher 5).
+  - Den vollen Lauf macht die CI.
 
 ## Offen
 Keine.

@@ -6,8 +6,8 @@ const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3'
 const kraft3 = () => presetRoutines({ phase: 'b' }); // 3 Sätze je Übung: 21 Arbeitssätze
 
 async function logSets(page, name, n, from = 1) {
-	await page.fill(`[aria-label="Gewicht ${name}"]`, '20');
-	await page.fill(`[aria-label="Wiederholungen ${name}"]`, '12');
+	await page.fill(`[aria-label^="Gewicht ${name}"]:not(button)`, '20');
+	await page.fill(`[aria-label^="Wiederholungen ${name}"]:not(button)`, '12');
 	for (let k = from; k < from + n; k++) await item(page, name).locator(`[aria-label="Satz ${k}"]`).click();
 }
 
@@ -95,5 +95,102 @@ test('Routineneditor und Startseite: realistische Schätzung je Block und gesamt
 	await expect(page.getByText('ca. 75 min').first()).toBeVisible();
 	await page.goto('/plan/routine?id=own_gk');
 	await expect(page.getByText('Kraft · ca. 75 min · 21 Sätze')).toBeVisible();
-	await expect(page.locator('.bsum')).toHaveText(['10 min', 'ca. 5 min', 'ca. 38 min', '20 min']);
+	// Je Block inkl. Wechsel zum nächsten (Aufwärmen 10 min + 90 s), zusammen genau die Kopfzeile; Zone 2 am Ende = reine Dauer
+	await expect(page.locator('.bsum')).toHaveText(['ca. 12 min', 'ca. 5 min', 'ca. 38 min', '20 min']);
+	const sum = (await page.locator('.bsum').allTextContents()).reduce((a, x) => a + Number(/(\d+) min/.exec(x)[1]), 0);
+	expect(sum).toBe(75);
+});
+
+test('Timer läuft mit der Uhr ab: Übergang „Geschafft“/„Gleich“; „Erledigt“ am abgelaufenen Timer startet die Pause nicht neu', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.clock.fastForward('09:58');
+	await page.clock.runFor(3000);
+	const rest = page.locator('.rest.show');
+	await expect(rest.locator('.rdone')).toHaveText(/^Geschafft: Aufwärmen/);
+	await expect(rest.locator('.rnext')).toHaveText('Gleich: Schulter-Vorbereitung');
+	await expect(page.locator('.then')).toHaveCount(0); // keine Dublette zum Panel, solange der Übergang läuft
+	await expect(page.locator('.stepnav .primary')).toHaveCount(0); // nur „Weiter“ im Panel ist Hauptaktion
+	await page.clock.runFor(10000);
+	await expect(rest.locator('.num')).toHaveText(/Pause 1:(1\d|2[0-1])/);
+	await page.getByRole('button', { name: 'Erledigt' }).click();
+	await expect(rest.locator('.num')).toHaveText(/Pause 1:(1\d|2[0-1])/);
+});
+
+test('Abgehakter Timer läuft nicht weiter: sein Ende ersetzt später keine Satzpause', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.clock.fastForward('09:30');
+	await page.getByRole('button', { name: 'Erledigt' }).click(); // 30 s vor dem Ende
+	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
+	await expect(page.getByRole('button', { name: 'Weiter', exact: true }).first()).toBeVisible();
+	await goToStep(page, 'Beinpresse');
+	await logSets(page, 'Beinpresse', 1);
+	await logSets(page, 'Latzug', 1);
+	const rest = page.locator('.rest.show');
+	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
+	await page.clock.runFor(35000); // das ursprüngliche Ende des Aufwärm-Timers ist vorbei
+	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
+	await expect(rest.locator('.rdone')).toHaveCount(0);
+});
+
+test('Haken an einem erledigten Schritt weg und wieder dran: die laufende Satzpause bleibt', async ({ page }) => {
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Schulter-Vorbereitung');
+	const boxes = page.locator('.it .chk');
+	for (let k = 0; k < 3; k++) await boxes.nth(k).click();
+	await expect(page.locator('.rest.show .rdone')).toHaveText('Geschafft: Schulter-Vorbereitung');
+	await expect(page.locator('.stepnav .next')).not.toHaveClass(/primary/); // während des Übergangs genau eine Hauptaktion
+	await goToStep(page, 'Beinpresse');
+	await logSets(page, 'Beinpresse', 1);
+	await logSets(page, 'Latzug', 1);
+	const rest = page.locator('.rest.show');
+	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
+	await goToStep(page, 'Schulter-Vorbereitung');
+	await boxes.nth(1).click();
+	await boxes.nth(1).click();
+	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
+	await expect(rest.locator('.rdone')).toHaveCount(0);
+});
+
+test('Weggelassener Schritt: „Danach“ und Übersicht nennen den nächsten nicht weggelassenen, je Schritt ein Listeneintrag', async ({ page }) => {
+	const p = kraft3();
+	const gk = p.templates.find((t) => t.id === 'own_gk');
+	gk.blocks = gk.blocks.map((b) => (b.id === 'prep' ? { ...b, optional: true } : b));
+	await mockApi(page, { preset: p });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Schulter-Vorbereitung');
+	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await goToStep(page, 'Aufwärmen');
+	await expect(page.locator('.then')).toHaveText('Danach: Beinpresse + Latzug · erst 90 s Pause');
+	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	const ov = page.getByRole('dialog', { name: 'Übersicht' });
+	await expect(ov.locator('.ovlist > li')).toHaveCount(7);
+	await expect(ov.locator('.ovlist > li').nth(0).locator('.ovpause')).toHaveText('Wechsel · 90 s'); // Aufwärmen → Kraft
+	await expect(ov.locator('.ovlist > li').nth(1).locator('.ovpause')).toHaveCount(0); // weggelassen
+});
+
+test('Rückgängig-Hinweis verdeckt in der Übersicht nicht „Training beenden“', async ({ page }) => {
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await logSets(page, 'Beinpresse', 1);
+	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	const ov = page.getByRole('dialog', { name: 'Übersicht' });
+	const end = ov.getByRole('button', { name: 'Training beenden' });
+	const toast = page.locator('[data-undo-toast]');
+	await expect(toast).toBeVisible();
+	await page.waitForTimeout(600); // Sheet ist eingeblendet
+	const [a, b] = [await toast.boundingBox(), await end.boundingBox()];
+	expect(a.y + a.height).toBeLessThanOrEqual(b.y);
 });

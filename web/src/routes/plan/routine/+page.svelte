@@ -8,7 +8,7 @@
 	import {
 		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
 		normalizeGroups, NEW_BLOCKS, newBlock, newItem, newId, saveRoutine, createRoutine, readDraft, writeDraft, clearDraft, draftConflict,
-		NEW_ROUTINE, emptyForm, blockSeconds, trackingLookup
+		NEW_ROUTINE, emptyForm, blockMinutesList, trackingLookup
 	} from '$lib/routine';
 	import { trackingOf, recentKeys } from '$lib/exercises';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
@@ -78,12 +78,9 @@
 	const dirty = $derived(!!form && json !== saved);
 	// Unverändert: gespeicherte Minuten wie in der Liste und auf der Startseite; geändert: neu geschätzt
 	const stats = $derived(form ? (dirty || !routine ? routineStats(fromForm(form), catalog.exercises) : { ...routineStats(fromForm(form), catalog.exercises), minutes: routineStats(fromLegacy(routine, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes }) : null);
-	// Geschätzte Minuten je Block (inkl. Pausen und Wechsel zum nächsten Block) für die Kopfzeile der Blockkarten
-	const blockMin = $derived.by(() => {
-		if (!form) return [];
-		const tracking = trackingLookup(catalog.exercises);
-		return fromForm(form, catalog.exercises).blocks.map((b) => Math.max(1, Math.round(blockSeconds(b, { tracking }) / 60)));
-	});
+	// Geschätzte Minuten je Block (inkl. Pausen und Wechsel zum nächsten Block) für die Kopfzeile der Blockkarten;
+	// zusammen ergeben sie die Gesamtschätzung der Kopfzeile
+	const blockMin = $derived(form ? blockMinutesList(fromForm(form, catalog.exercises).blocks, { tracking: trackingLookup(catalog.exercises) }) : []);
 	const metaText = $derived(stats ? [form.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${stats.minutes} min`, stats.sets ? `${stats.sets} Sätze` : ''].filter(Boolean).join(' · ') : '');
 	const exName = (key) => byKey[key]?.name || key;
 	// Sätze je Gruppe und Hinweise zur Routine, live aus dem Formular
