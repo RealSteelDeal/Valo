@@ -347,7 +347,7 @@
 	.chips { display: flex; flex-wrap: wrap; gap: 0 6px; }
 	.chip { min-height: 44px; padding: 0; border: 0; background: transparent; }
 	.chip[aria-pressed='true'], .chip[aria-checked='true'] { background: transparent; color: inherit; }
-	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font-size: 15px; font-weight: 500; }
+	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 15px; font-weight: 500; }
 	.chip[aria-pressed='true'] span, .chip[aria-checked='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.wide { width: 100%; gap: 8px; }
 	.wide :global(svg), .racts :global(svg) { width: 18px; height: 18px; }

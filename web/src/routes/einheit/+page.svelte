@@ -1424,7 +1424,7 @@
 	.ttl b { font: 700 19px/1.15 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.ttl .sub { display: flex; gap: 6px; align-items: baseline; font-size: 13px; color: var(--mute); }
 	.ttl .stepinfo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: 13px; color: var(--primary-ink); background: var(--soft); border: 1px solid var(--line); }
+	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: 13px; color: var(--primary-ink); background: var(--soft); border: 1px solid var(--control-border); }
 	.pp.paused { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 	.bar.compact { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 6px; }
 	.bar.compact .ttl b { font-size: 16px; }
@@ -1438,7 +1438,7 @@
 	.hrv[data-z='below'] { color: var(--zone-below); }
 	.hrv[data-z='above'] { color: var(--zone-above); }
 	.hrsum { margin: 0; font-weight: 600; }
-	.clock { gap: 8px; padding: 0 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); min-height: 48px; border-radius: 14px; }
+	.clock { gap: 8px; padding: 0 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--control-border); min-height: 48px; border-radius: 14px; }
 	.clock .num { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.clock :global(.ic) { width: 18px; height: 18px; color: var(--mute); }
 	.clock.paused { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
@@ -1544,7 +1544,7 @@
 	.addkg :global(svg) { width: 18px; height: 18px; }
 	.stepper { display: grid; gap: 4px; }
 	.lbl { font-size: 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
+	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden; background: var(--bg); }
 	.row input { border: 0; border-radius: 0; text-align: center; font: 700 20px var(--font-sans); padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; font-size: 24px; background: var(--soft); }
 	/* Im verbundenen Stepper würde Skalieren abgeschnitten: stattdessen tönen */
@@ -1575,7 +1575,8 @@
 	.budget ul { margin: 0; padding-left: 18px; color: var(--mute); }
 	.it.ok .sets { margin-top: 10px; }
 
-	.timer { display: grid; justify-items: center; gap: 14px; margin-top: 14px; --rc: var(--primary); }
+	/* Ring wie im Wochendiagramm: Zone 2 in --c-z2, Aufwärmen, Cardio und Cool-down in --c-warm (G) */
+	.timer { display: grid; justify-items: center; gap: 14px; margin-top: 14px; --rc: var(--c-warm); }
 	.timer[data-zone2='true'] { --rc: var(--c-z2); }
 	.dial { position: relative; width: 196px; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; }
 	.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }

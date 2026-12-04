@@ -371,7 +371,9 @@
 	.days li { display: grid; gap: 6px; justify-items: center; }
 	.dl { font-size: 12px; font-weight: 600; color: var(--mute); }
 	.dm { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--font-sans); border: 2px solid transparent; background: var(--soft); }
-	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-color: var(--primary); border-style: dashed; background: transparent; }
+	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-style: dashed; background: transparent; }
+	.days li[data-planned='kraft'] .dm { border-color: var(--primary); }
+	.days li[data-planned='ausdauer'] .dm { border-color: var(--info); }
 	.days li.today .dm { border: 2px solid var(--ink); }
 	.days li[data-kind='kraft'] .dm { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
 	.days li[data-kind='ausdauer'] .dm { background: var(--info); color: var(--on-info); border-color: var(--info); }

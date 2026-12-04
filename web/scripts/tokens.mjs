@@ -40,7 +40,9 @@ export function computeMode(t, m, choice = THEMES[t].defaults) {
 	const pick = (v) => (v === 'accent' ? colorOf(t, choice.accent, m) : colorOf(t, v, m));
 	// Jede -ink-Farbe wird gegen die Tönungen ALLER Rollen gesichert (Kreuzpaare, z. B. Link im Hinweis-Kasten).
 	const r = E.deriveRoles(roleInput(pick(choice.accent), pick(choice.info), pick(choice.icon)), md);
-	const ring = E.fitAgainst(th.ring, [md.bg, md.card], 3, dir);
+	// Fokusring auch auf gedämpften und getönten Flächen (Segmente, RIR-Feld, Chips) ≥ 3 : 1
+	const softs = Object.entries(r).filter(([k]) => k !== 'zone').map(([, x]) => x.soft);
+	const ring = E.fitAgainst(th.ring, [md.bg, md.card, md.muted, md.raised, ...softs], 3, dir);
 	const c1 = pick(choice.chart);
 	const bases = [c1, ...th.charts.slice(1).map((id) => colorOf(t, id, m))];
 	for (let i = 1; i < bases.length; i++) if (E.deltaE(bases[i], c1) < 0.08) bases[i] = colorOf(t, th.charts[0], m);

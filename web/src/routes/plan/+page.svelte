@@ -552,7 +552,7 @@
 	.starts { display: grid; gap: 6px; }
 	.lbl { font-weight: 600; }
 	.scard { justify-content: flex-start; gap: 12px; min-height: 52px; text-align: left; font-weight: 500; padding: 8px 14px; }
-	.scard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
+	.scard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--control-border); }
 	.scard[aria-checked='true'] { border-color: var(--primary); border-width: 2px; }
 	.scard[aria-checked='true'] .dot { border: 7px solid var(--primary); }
 	.stx { display: grid; gap: 2px; }

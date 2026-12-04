@@ -173,14 +173,14 @@
 	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.mchips { display: flex; flex-wrap: wrap; gap: 0 6px; }
 	.mchip { min-height: 44px; max-width: 100%; padding: 0; border: 0; background: transparent; }
-	.mchip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 500; }
+	.mchip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 14px; font-weight: 500; }
 	.mchip span { min-height: 36px; height: auto; padding: 6px 12px; text-align: left; line-height: 1.25; }
 	.mchip[aria-pressed='true'], .mchip[aria-checked='true'] { background: transparent; color: inherit; }
 	.mchip[aria-pressed='true'] span, .mchip[aria-checked='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.help { font-size: 13px; font-weight: 400; color: var(--mute); margin-top: -4px; }
 	.tcards { display: grid; gap: 6px; }
 	.tcard { justify-content: flex-start; gap: 12px; min-height: 64px; text-align: left; padding: 8px 14px; font-weight: 400; }
-	.tcard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
+	.tcard .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--control-border); }
 	.tcard[aria-checked='true'] { border-color: var(--primary); border-width: 2px; }
 	.tcard[aria-checked='true'] .dot { border: 7px solid var(--primary); }
 	.tx { display: grid; }

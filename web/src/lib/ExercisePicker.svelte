@@ -191,7 +191,7 @@
 	.chips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
 	.chips::-webkit-scrollbar { display: none; }
 	.chip { flex: none; min-height: 44px; padding: 0; border: 0; background: transparent; }
-	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); font-size: 14px; white-space: nowrap; }
+	.chip span { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--control-border); background: var(--card); font-size: 14px; white-space: nowrap; }
 	.chip[aria-pressed='true'] { background: transparent; color: inherit; }
 	.chip[aria-pressed='true'] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.backto { justify-content: flex-start; gap: 8px; min-height: 52px; color: var(--info-ink); }
@@ -203,7 +203,7 @@
 	.pick { flex: 1; min-width: 0; min-height: 56px; justify-content: flex-start; gap: 10px; text-align: left; padding: 6px 4px; border: 0; background: transparent; border-radius: 10px; }
 	.pick[aria-pressed='true'] { background: transparent; color: inherit; }
 	.pick.sel { background: var(--soft); }
-	.mark { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; position: relative; }
+	.mark { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--control-border); display: grid; place-items: center; position: relative; }
 	.pick.sel .mark { border-color: transparent; color: var(--primary-ink); }
 	.mark :global(svg) { width: 28px; height: 28px; }
 	.ord { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 18px; text-align: center; }

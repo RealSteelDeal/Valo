@@ -85,7 +85,7 @@ for (const [mode, tok] of Object.entries(MODES)) {
 		for (const s of [...SURFACES, ...SOFTS]) need('--icon', s);
 		for (let i = 1; i <= 5; i++) for (const s of ['--background', '--card', '--muted']) need(`--chart-${i}`, s);
 		for (const s of ['--background', '--card', '--muted']) need('--control-border', s);
-		for (const s of ['--background', '--card']) need('--ring', s);
+		for (const s of [...SURFACES, ...SOFTS]) need('--ring', s);
 		assert.deepEqual(bad, []);
 	});
 }
@@ -149,6 +149,44 @@ test('Eingaben und Schalter haben Rahmen bzw. Spur mit ≥ 3 : 1 (--control-bord
 	const app = read('src/app.css');
 	assert.match(app, /input, select, textarea \{[^}]*border: 1px solid var\(--control-border\)/);
 	assert.match(app, /input\.switch \{[^}]*background: var\(--switch-track-off\)/);
+});
+
+// Knöpfe, Chips, Stepper und Auswahlkreise sind Bedienelemente: Rand über --control-border (≥ 3 : 1), nicht die dekorative Linie
+const CONTROLS = [
+	['lib/ExercisePicker.svelte', '.chip span'], ['lib/ExercisePicker.svelte', '.mark'],
+	['lib/RestrictionSheet.svelte', '.chip span'], ['routes/einstellungen/training/+page.svelte', '.chip span'],
+	['routes/plan/uebungen/+page.svelte', '.chip span'], ['lib/ExerciseForm.svelte', '.mchip span'], ['lib/ExerciseForm.svelte', '.tcard .dot'],
+	['routes/plan/+page.svelte', '.scard .dot'], ['lib/NumStepper.svelte', '.row'],
+	['routes/einheit/+page.svelte', '.pp'], ['routes/einheit/+page.svelte', '.clock'], ['routes/einheit/+page.svelte', '.row']
+];
+
+test('Knöpfe, Chips und Stepper haben einen Rand mit ≥ 3 : 1 (--control-border)', () => {
+	const bad = [];
+	const weak = /(^|[\s;])border(-color)?:[^;]*var\(--(line|border)\)/;
+	for (const f of OWN) {
+		for (const { sel, body } of rules(styleOf(readFileSync(f, 'utf8')))) {
+			if (/(^|[\s,>(])(button\b|\.m?chip span)/.test(sel) && weak.test(body)) bad.push(`${rel(f)}: ${sel}`);
+		}
+	}
+	for (const [file, sel] of CONTROLS) {
+		const r = rules(styleOf(read(`src/${file}`))).filter((x) => x.sel === sel && /(^|[\s;])border:/.test(x.body));
+		if (!r.length) bad.push(`${file}: ${sel} ohne Rand`);
+		for (const x of r) if (!/border: \d+px solid var\(--control-border\)/.test(x.body)) bad.push(`${file}: ${sel} → ${/border:[^;]*/.exec(x.body)[0]}`);
+	}
+	// shadcn-Knopf „outline“: in beiden Modi --input (= --control-border), nicht --border
+	const outline = /outline: "([^"]*)"/.exec(read('src/lib/components/ui/button/button.svelte'))[1].split(' ');
+	if (!outline.includes('border-input') || outline.some((c) => /(^|:)border-border$/.test(c))) bad.push(`button.svelte outline: ${outline.filter((c) => c.includes('border-')).join(' ')}`);
+	assert.deepEqual(bad, []);
+	assert.match(css, /--input: var\(--control-border\)/);
+});
+
+test('Zone-2-Timer ist vom Aufwärm-Timer unterscheidbar (Ring wie im Wochendiagramm)', () => {
+	const style = rules(styleOf(read('src/routes/einheit/+page.svelte')));
+	const rc = (sel) => /--rc: var\(--([\w-]+)\)/.exec(style.find((x) => x.sel === sel).body)[1];
+	assert.equal(rc('.timer'), 'c-warm');
+	assert.equal(rc(".timer[data-zone2='true']"), 'c-z2');
+	const alias = (k) => new RegExp(`--${k}: var\\(--([\\w-]+)\\)`).exec(css)[1];
+	for (const tok of Object.values(MODES)) assert.notDeepEqual(tok[`--${alias('c-warm')}`], tok[`--${alias('c-z2')}`]);
 });
 
 test('Altnamen --acc, --sup und --on-color sind ersetzt', () => {

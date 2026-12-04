@@ -72,7 +72,7 @@
 			--heading: oklch(0.975 0 0);
 			--border: oklch(0.409 0.002 106.5);
 			--control-border: oklch(0.62 0.003 106.5);
-			--ring: oklch(0.6 0.19 262);
+			--ring: oklch(0.633 0.19 262);
 			--primary: oklch(0.72 0.168 60);
 			--primary-foreground: oklch(0.191 0.002 106.5);
 			--primary-ink: oklch(0.744 0.168 60);
