@@ -354,6 +354,37 @@ for (const width of [390, 360]) {
 }
 
 for (const width of [390, 360]) {
+	test(`Plan vorschlagen bei ${width} px: Rahmen, Vorschau, Anlegen – Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const preset = presetRoutines({ phase: 'b' });
+		preset.user.coach = { v: 1, days: { kraft: 2, ausdauer: 1 }, minutes: 60, focus: ['ruecken'], restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'], note: '' }] };
+		await mockApi(page, { preset });
+		await login(page);
+		await page.goto('/plan');
+		const btn = page.getByRole('button', { name: 'Plan vorschlagen' });
+		expect((await btn.boundingBox()).height).toBeGreaterThanOrEqual(44);
+		await btn.click();
+		const s = page.getByRole('dialog', { name: 'Plan vorschlagen' });
+		const check = async () => {
+			await still(s);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			expect((await s.boundingBox()).width).toBeLessThanOrEqual(width);
+			expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
+			const over = await page.evaluate(() => [...document.querySelectorAll('[role=dialog] .sg-item, [role=dialog] .sg-week li, [role=dialog] .sg-chips, [role=dialog] table')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.className}: ${el.scrollWidth}/${el.clientWidth} ${el.textContent.trim().slice(0, 40)}`));
+			expect(over).toEqual([]);
+		};
+		await expect(s.getByRole('button', { name: 'Vorschau zeigen' })).toBeVisible();
+		await check();
+		await s.getByRole('button', { name: 'Vorschau zeigen' }).click();
+		await expect(s.getByRole('region', { name: 'Ganzkörper A · Knie' })).toBeVisible();
+		await check();
+		await s.getByRole('button', { name: 'Als neue Routinen anlegen' }).click();
+		await expect(s.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+		await check();
+	});
+}
+
+for (const width of [390, 360]) {
 	test(`Tipps bei ${width} px: Karte auf Start, Warum-Sheet, Tipp-Zeile in der Einheit`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		const preset = presetRoutines({ phase: 'b' });

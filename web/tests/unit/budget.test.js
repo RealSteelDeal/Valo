@@ -139,3 +139,25 @@ test('Regression: blockSeconds und estimateMinutes der Standardvorlagen unverän
 	assert.deepEqual(ausdauer().map(estimateMinutes), [10, 2, 45]);
 	assert.equal(estimateMinutes({ type: 'check', items: [] }), 1);
 });
+
+test('Planvorschlag-Optionen: minSets hält die Untergrenze, later kürzt markierte Supersätze erst zuletzt', () => {
+	const two = () => kraft().map((b) => (b.id === 'kraft' ? { ...b, items: b.items.map((it) => ({ ...it, sets: 2 })) } : b));
+	const plain = cutPlan(two(), 40);
+	assert.deepEqual(sets(plain), [2, 2, 1, 1, 1, 1, 1], 'ohne Option bis 1 Satz');
+	const kept = cutPlan(two(), 40, { minSets: 2 });
+	assert.deepEqual(sets(kept), [2, 2, 2, 2, 2, 2, 2], 'nie unter 2 Sätze');
+	assert.equal(kept.fits, false);
+	assert.deepEqual(kept.changes.map((c) => c.kind), ['warm', 'zone2']);
+
+	assert.deepEqual(texts(cutPlan(kraft(), 52)).slice(1), [
+		'Weniger Sätze: Supersatz D (Hyperextension) 3 → 2',
+		'Weniger Sätze: Supersatz C (Bizeps-Curls am Kabel + Trizeps-Pushdown am Kabel) 3 → 2'
+	]);
+	const focus = cutPlan(kraft(), 52, { later: (it) => it.key === 'hy' });
+	assert.deepEqual(texts(focus).slice(1), [
+		'Weniger Sätze: Supersatz C (Bizeps-Curls am Kabel + Trizeps-Pushdown am Kabel) 3 → 2',
+		'Weniger Sätze: Supersatz B (Brustpresse Maschine, neutraler Griff + Rudern am Kabel, neutral) 3 → 2'
+	], 'Supersatz D (Schwerpunkt) bleibt bei 3 Sätzen');
+	assert.deepEqual(sets(focus), [3, 3, 2, 2, 2, 2, 3]);
+	assert.deepEqual(cutPlan(kraft(), 45, { later: () => true }).after, cutPlan(kraft(), 45).after, 'alle markiert = wie ohne Option');
+});

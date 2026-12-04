@@ -1,0 +1,310 @@
+import '../helpers/tz.js';
+import '../helpers/env.js';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { suggestPlan, starterAB, defaultTarget, compareChecks, frameOf, DAY_TEMPLATES, SPLITS, SLOT_ORDER } from '../../src/lib/suggest.js';
+import { LEGACY_SHOULDER, STRESS_TAGS } from '../../src/lib/coach.js';
+import { primaryOf } from '../../src/lib/volume.js';
+import { stressOf } from '../../src/lib/exercises.js';
+import { planSeconds } from '../../src/lib/budget.js';
+import { zone2Minutes } from '../../src/lib/routine.js';
+import { sourceOf } from '../../src/lib/sources.js';
+import { planCheck } from '../../src/lib/plancheck.js';
+import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
+
+const { exercises, templates } = loadSeed();
+const NOW = new Date(2026, 11, 2, 12, 0); // Mittwoch
+const PHASE = 'b';
+const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
+
+function migrated() {
+	const out = loadSeed();
+	out.users = [{ id: 'u1', phase_log: [{ phase: PHASE, from: '2000-01-03' }] }];
+	runMigration('1796745800_routines_data.js', fakeApp(out));
+	return out.templates.filter((t) => t.user === 'u1');
+}
+const own = migrated();
+const kraftR = own.find((t) => t.kind === 'kraft');
+const ausdauerR = own.find((t) => t.kind === 'ausdauer');
+const STANDARD = [
+	{ day: 1, time: '16:00', kind: 'kraft', routine: kraftR.id, optional: false },
+	{ day: 3, time: '08:00', kind: 'ausdauer', routine: ausdauerR.id },
+	{ day: 5, time: '16:00', kind: 'kraft', routine: kraftR.id, optional: false }
+];
+// je 6 Einheiten der letzten 12 Wochen mit dem Standardplan
+const ENTRIES = Array.from({ length: 6 }, (_, i) => ({
+	started: new Date(NOW.getTime() - (i + 1) * 7 * 86400000).toISOString(),
+	sets: ['bp', 'lz', 'br', 'ru', 'bi', 'tr', 'hy'].map((key) => ({ key, kg: 20, reps: 12, type: '' }))
+}));
+const COACH = {
+	v: 1, experience: '6m_2y', work: 'sitzend', days: { kraft: 2, ausdauer: 1 }, minutes: 60, focus: ['ruecken'],
+	restrictions: [LEGACY_SHOULDER], prefs: { split: 'ganzkoerper', supersets: true, likes: [], dislikes: [] }
+};
+const run = (coach = {}, extra = {}) =>
+	suggestPlan({ coach: { ...COACH, ...coach }, profile: {}, exercises, entries: ENTRIES, current: { plan: STANDARD, list: own }, now: NOW, phaseKey: PHASE, ...extra });
+
+const setsBlock = (r) => r.blocks.find((b) => b.type === 'sets');
+const rows = (r) => setsBlock(r).items.map((it) => [it.exercise, it.group, it.sets, it.reps, it.rest]);
+const keys = (r) => (setsBlock(r)?.items || []).map((it) => it.exercise);
+const zone2 = (r) => r.blocks.find((b) => b.type === 'cardio' && b.cardio?.zone2);
+const ids = (items) => items.map((i) => i.id);
+const counted = (items) => items.filter((i) => i.cat === 'regel' || i.cat === 'plan');
+const strip = (r) => ({ ...r, routines: r.routines.map((x) => ({ ...x, blocks: x.blocks.map((b) => ({ ...b, items: b.items.map(({ id, ...it }) => it) })), reasons: Object.values(x.reasons) })), check: null, volume: null });
+
+const TABLE_A = [['bp', 'A', 3, '8–12', undefined], ['lz', 'A', 3, '10–12', 90], ['br', 'B', 3, '10–12', undefined], ['ru', 'B', 3, '10–12', 75],
+	['hy', 'C', 2, '12–15', undefined], ['plk', 'C', 2, '30–45', 60], ['tr', 'D', 3, '12–15', undefined], ['bi', 'D', 3, '12–15', 60]];
+const TABLE_B = [['gs', 'A', 3, '12–15', undefined], ['rmb', 'A', 3, '10–12', 90], ['bpk', 'B', 3, '12–15', undefined], ['lzk', 'B', 3, '12–15', 75],
+	['hy', 'C', 3, '12–15', undefined], ['bd', 'C', 2, '8', 60], ['trm', 'D', 2, '12–15', undefined], ['kc', 'D', 2, '12–15', 60]];
+
+test('Beispiel 1 (5.5): 2 Krafttage, 60 min, Schwerpunkt Rücken – Tabelle, Zeiten, Plan, Hinweise', () => {
+	const r = run();
+	assert.equal(r.split, '2');
+	assert.equal(r.splitLabel, 'Ganzkörper A/B');
+	assert.deepEqual(r.routines.map((x) => [x.name, x.kind]), [['Ganzkörper A · Knie', 'kraft'], ['Ganzkörper B · Hüfte', 'kraft']]);
+	assert.deepEqual(rows(r.routines[0]), TABLE_A);
+	assert.deepEqual(rows(r.routines[1]), TABLE_B);
+	assert.deepEqual(r.routines.map((x) => planSeconds(x.blocks)), [3705, 3660]);
+	assert.deepEqual(r.minutes, [62, 61]);
+	assert.deepEqual(r.sets, [22, 21]);
+	for (const x of r.routines) {
+		assert.deepEqual(x.blocks.map((b) => [b.type, b.name]), [['cardio', 'Aufwärmen'], ['check', 'Schulter-Vorbereitung'], ['sets', 'Kraft'], ['cardio', 'Zone 2']]);
+		assert.ok(x.blocks.every((b) => !('id' in b)), 'Block-IDs vergibt createRoutine');
+		assert.deepEqual(x.blocks[1].items.map((it) => [it.exercise, it.sets, it.reps]), [['ar', 1, '15'], ['pa', 1, '15'], ['fp', 1, '15']]);
+		assert.equal(zone2Minutes(x), 20);
+	}
+	assert.deepEqual(r.plan, [
+		{ day: 1, time: '16:00', kind: 'kraft', routineIndex: 0, optional: false },
+		{ day: 3, time: '08:00', kind: 'ausdauer', routineId: ausdauerR.id, optional: false },
+		{ day: 5, time: '16:00', kind: 'kraft', routineIndex: 1, optional: false }
+	]);
+	assert.deepEqual(r.replaced, []);
+	assert.deepEqual(r.warnings, []);
+	assert.deepEqual(ids(r.notes), ['shoulder_indirect']);
+	assert.equal(r.notes[0].text, 'Schultern werden über das Drücken mittrainiert. Direkte Übungen meidet der Plan wegen der Einschränkung.');
+	// Schwerpunkt Rücken (Lat + oberer Rücken) 12, Gruppe Rücken gesamt 15,5
+	assert.equal(r.volume.focus.ruecken.sets, 12);
+	assert.equal(r.volume.groups.ruecken.sets, 15.5);
+	assert.equal(r.volume.groups.schultern.sets, 3);
+
+	// Plan-Check des Vorschlags: nur Infos
+	assert.deepEqual(counted(r.check.items), []);
+	const ask = r.check.items.filter((i) => i.id === 'ask_tag');
+	assert.equal(ask.length, 1);
+	assert.deepEqual([...ask[0].data.exercises].sort(), ['fp', 'lz', 'lzk']);
+	assert.equal(r.check.items.find((i) => i.id === 'endurance').title, 'Ausdauer im Plan: 115 min pro Woche');
+	assert.equal(r.check.items.find((i) => i.id === 'push_pull').title, 'Drücken 6 : Ziehen 12 Sätze');
+
+	// Vergleich mit dem aktuellen Plan
+	const before = planCheck({ plan: STANDARD, list: own, exercises, coach: COACH, profile: {}, phaseKey: PHASE, hidden: new Set(), now: NOW });
+	const cmp = compareChecks(before.items, r.check.items);
+	assert.deepEqual([cmp.before, cmp.after], [2, 0]);
+	assert.deepEqual(cmp.lines.map((l) => l.text), ['Erledigt: Rumpf an 0 von 2 Tagen', 'Bleibt als Info: Ausdauer im Plan: 115 min pro Woche']);
+	assert.deepEqual(cmp.infos.map((i) => i.id).sort(), ['ask_tag', 'push_pull']);
+
+	// Begründungen: Verlauf, Variante, Hauptübung, Klären-Hinweis
+	const why = (x, key) => x.reasons[setsBlock(x).items.find((it) => it.exercise === key).id].map((y) => y.text);
+	assert.ok(why(r.routines[0], 'bp').includes('6 Einheiten Verlauf – kein unnötiger Wechsel'));
+	assert.ok(why(r.routines[1], 'rmb').includes('Variante für Tag B: anderes Gerät, gleiches Muster'));
+	assert.ok(why(r.routines[1], 'hy').includes('Hauptübung bleibt an beiden Tagen'));
+	assert.ok(why(r.routines[0], 'lz').some((t) => /mit Behandlungsteam klären/.test(t)));
+	assert.ok(why(r.routines[1], 'bd').includes('je Seite'));
+	assert.match(setsBlock(r.routines[1]).hint, /Bird-Dog am Boden: 8 je Seite\./);
+	assert.equal(r.intro.length, 3);
+	assert.match(r.intro[1].text, /1–2 Wdh mehr als die obere Grenze.*2–10 %/);
+});
+
+test('Beispiel 2 (5.5): Schwerpunkt Brust – 60 min ohne Zusatz mit Warnung, 75 min mit Schrägbankdrücken', () => {
+	const r = run({ focus: ['brust'] });
+	assert.deepEqual(rows(r.routines[0]), TABLE_A);
+	assert.deepEqual(rows(r.routines[1]), TABLE_B);
+	assert.deepEqual(r.warnings.map((w) => w.text), ['Schwerpunkt Brust: 6 von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Krafttag']);
+	assert.deepEqual(r.warnings[0].sources, [1]);
+
+	const long = run({ focus: ['brust'], minutes: 75 });
+	for (const x of long.routines) {
+		assert.deepEqual(rows(x).at(-1), ['lse', undefined, 2, '12–15', 60]);
+		assert.equal(zone2Minutes(x), 20, 'Zone 2 bleibt 20 min (3915 + 600 > 4500)');
+	}
+	assert.deepEqual(long.routines.map((x) => planSeconds(x.blocks)), [3915, 3870]);
+	assert.equal(long.volume.focus.brust.sets, 10);
+	assert.deepEqual(long.warnings, []);
+});
+
+test('Beispiel 3 (5.5): 45 min – Aufwärmen 5, Schwerpunkt-Supersätze zuletzt, Untergrenze 2 Sätze, Warnung Rücken 8', () => {
+	const r = run({ minutes: 45 });
+	assert.deepEqual(r.routines.map((x) => planSeconds(x.blocks)), [2910, 2910]);
+	assert.deepEqual(r.minutes, [49, 49]);
+	for (const x of r.routines) {
+		assert.equal(x.blocks[0].items[0].seconds, 300);
+		assert.equal(zone2Minutes(x), 20);
+		assert.ok(setsBlock(x).items.every((it) => it.sets === 2));
+	}
+	assert.deepEqual(rows(r.routines[0]).map((x) => x[0]), TABLE_A.map((x) => x[0]));
+	assert.deepEqual(r.warnings.map((w) => w.text), ['Schwerpunkt Rücken: 8 von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Krafttag']);
+	const hy = setsBlock(r.routines[1]).items.find((it) => it.exercise === 'hy');
+	assert.ok(r.routines[1].reasons[hy.id].some((x) => x.text === 'gekürzt wegen 45 min, Reihenfolge wie ‚Wenig Zeit?‘ (Setzung)'));
+	for (const g of ['brust', 'ruecken', 'beine', 'rumpf', 'arme']) assert.ok(r.volume.groups[g].sets >= 4, g);
+});
+
+test('Wochentage: bisherige Krafttage zuerst, Ausdauer auf freie Tage, übrige werden Ruhetag', () => {
+	const sat = { day: 6, time: '10:00', kind: 'ausdauer', routine: ausdauerR.id, optional: true };
+	const plan = [{ ...STANDARD[0] }, { day: 3, time: '16:00', kind: 'kraft', routine: kraftR.id, optional: false }, { ...STANDARD[2] }, sat];
+	const r = run({}, { current: { plan, list: own } });
+	assert.deepEqual(r.plan.map((e) => [e.day, e.kind, e.time]), [[1, 'kraft', '16:00'], [5, 'kraft', '16:00'], [6, 'ausdauer', '10:00']]);
+	assert.deepEqual(r.replaced.map((x) => [x.day, x.routine?.id]), [[3, kraftR.id]]);
+
+	const three = run({ days: { kraft: 3, ausdauer: 1 } });
+	assert.deepEqual(three.plan.map((e) => [e.day, e.kind, e.routineIndex ?? e.routineId]), [[1, 'kraft', 0], [3, 'kraft', 1], [5, 'kraft', 0], [6, 'ausdauer', ausdauerR.id]]);
+	assert.equal(three.split, '3');
+	assert.deepEqual(three.replaced, []);
+
+	const none = suggestPlan({ coach: { v: 1, days: { kraft: 2, ausdauer: 1 }, minutes: 60 }, exercises, now: NOW });
+	assert.deepEqual(none.plan.map((e) => [e.day, e.time, e.kind]), [[1, '16:00', 'kraft'], [3, '08:00', 'ausdauer'], [5, '16:00', 'kraft']]);
+	assert.deepEqual(none.routines.map((x) => x.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte', 'Ausdauer']);
+	assert.equal(none.plan[1].routineIndex, 2, 'ohne Ausdauer-Routine eine neue');
+	const aus = none.routines[2];
+	assert.deepEqual(aus.blocks.map((b) => [b.type, b.optional]), [['cardio', true], ['cardio', false]]);
+	assert.equal(zone2Minutes(aus), 45);
+
+	const many = run({ days: { kraft: 6, ausdauer: 3 } });
+	assert.ok(many.warnings.some((w) => w.id === 'days_over'));
+	assert.equal(many.plan.length, 7);
+});
+
+test('Ziele je Platz: Rumpf nach der Übung (pp „10–12“ je Seite, plk nie „8“), Beine-Tag C mit Ziel', () => {
+	const r = run({ missing: ['bd'] });
+	assert.deepEqual(rows(r.routines[1])[5], ['pp', 'C', 2, '10–12', 60]);
+	assert.match(setsBlock(r.routines[1]).hint, /Pallof Press[^:]*: 10–12 je Seite/);
+	for (const x of [r, run(), run({ days: { kraft: 5 } }), run({ days: { kraft: 4 } })])
+		for (const rt of x.routines) for (const it of setsBlock(rt)?.items || []) if (it.exercise === 'plk') assert.equal(it.reps, '30–45');
+	assert.deepEqual(defaultTarget(byKey.plk, { slot: 'rumpf' }), { reps: '30–45', perSide: false });
+	assert.deepEqual(defaultTarget(byKey.bd, { slot: 'rumpf' }), { reps: '8', perSide: true });
+	assert.deepEqual(defaultTarget(byKey.pp, { slot: 'rumpf' }), { reps: '10–12', perSide: true });
+	assert.deepEqual(defaultTarget(byKey.bp, { slot: 'knie', reps: '8–12' }), { reps: '8–12', perSide: false });
+	assert.deepEqual(defaultTarget(byKey.plk, { slot: 'knie', reps: '8–12' }), { reps: '30–45', perSide: false });
+	const legs = run({ days: { kraft: 6, ausdauer: 0 } }).routines.find((x) => x.name === 'Beine');
+	const c = setsBlock(legs).items.at(-1);
+	assert.ok(c.reps, 'Beine C hat ein Ziel');
+	assert.equal(c.exercise, 'pp');
+	assert.equal(c.reps, '10–12');
+});
+
+test('Schulter: ohne Einschränkung eigene Notiz, keine Vorbereitung ohne check-Block, keine Klären-Gründe', () => {
+	const noPrep = own.map((t) => (t.kind === 'kraft' ? { ...t, blocks: t.blocks.filter((b) => b.type !== 'check') } : t));
+	const r = suggestPlan({ coach: { v: 1, days: { kraft: 2, ausdauer: 1 }, minutes: 60 }, exercises, entries: ENTRIES, current: { plan: STANDARD, list: noPrep }, now: NOW, phaseKey: PHASE });
+	assert.equal(r.notes.find((n) => n.id === 'shoulder_indirect').text, 'Schultern werden über das Drücken mittrainiert. Eine eigene Schulterübung sieht der Vorschlag nicht vor.');
+	for (const x of r.routines) {
+		assert.ok(!x.blocks.some((b) => b.type === 'check'), 'keine Vorbereitung');
+		assert.ok(!Object.values(x.reasons).flat().some((y) => /Behandlungsteam/.test(y.text)));
+	}
+	// gespeicherte Schulter-Einschränkung ohne check-Block: Standard-Vorbereitung
+	const withR = suggestPlan({ coach: { ...COACH }, exercises, entries: ENTRIES, current: { plan: STANDARD, list: noPrep }, now: NOW, phaseKey: PHASE });
+	assert.deepEqual(withR.routines[0].blocks[1].items.map((it) => it.exercise), ['ar', 'pa', 'fp']);
+});
+
+test('Aufteilungen: 1 Tag mit Warnung, 3 = A/B/A, 4 = Ober/Unter × 2, 5/6 = Drücken/Ziehen/Beine, Ober/Unter bei 2 mit Warnung', () => {
+	const one = run({ days: { kraft: 1, ausdauer: 1 } });
+	assert.deepEqual(one.routines.map((x) => x.name), ['Ganzkörper']);
+	assert.deepEqual(rows(one.routines[0]).map((x) => x[0]), TABLE_A.map((x) => x[0]));
+	assert.ok(one.warnings.some((w) => w.id === 'one_day'));
+
+	const three = run({ days: { kraft: 3, ausdauer: 0 } });
+	assert.deepEqual(three.routines.map((x) => x.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
+	assert.deepEqual(three.plan.map((e) => e.routineIndex), [0, 1, 0]);
+
+	const four = run({ days: { kraft: 4, ausdauer: 0 } });
+	assert.deepEqual(four.routines.map((x) => x.name), ['Oberkörper A', 'Unterkörper A', 'Oberkörper B', 'Unterkörper B']);
+	assert.equal(four.plan.length, 4);
+	for (const g of ['brust', 'ruecken', 'beine', 'rumpf', 'arme']) assert.ok(four.volume.groups[g].days >= 2, `${g} an 2 Tagen`);
+
+	const five = run({ days: { kraft: 5, ausdauer: 0 } });
+	assert.deepEqual(five.routines.map((x) => x.name), ['Drücken', 'Ziehen', 'Beine', 'Oberkörper A', 'Unterkörper A']);
+	const six = run({ days: { kraft: 6, ausdauer: 0 } });
+	assert.deepEqual(six.routines.map((x) => x.name), ['Drücken', 'Ziehen', 'Beine']);
+	assert.deepEqual(six.plan.map((e) => e.routineIndex), [0, 1, 2, 0, 1, 2]);
+
+	const ou = run({ prefs: { ...COACH.prefs, split: 'ober_unter' } });
+	assert.deepEqual(ou.routines.map((x) => x.name), ['Oberkörper A', 'Unterkörper A']);
+	assert.equal(ou.warnings.find((w) => w.id === 'split_once').text, 'Jede Gruppe nur 1× pro Woche – unter der ACSM-Empfehlung, für genau dieses Schema gibt es keine direkte Studie');
+	assert.ok(run({ days: { kraft: 3 }, prefs: { ...COACH.prefs, split: 'ober_unter' } }).notes.some((n) => n.id === 'split_ignored'));
+});
+
+test('Einschränkung „Überkopf meiden“: Zug senkrecht entfällt mit Warnung, Bein/Zug/Drücken bleibt erfüllt', () => {
+	const r = run({ restrictions: [{ ...LEGACY_SHOULDER, avoid: [...LEGACY_SHOULDER.avoid, 'overhead'], ask: ['abd_er'] }] });
+	for (const x of r.routines) assert.ok(!keys(x).some((k) => ['lz', 'lzk', 'kz'].includes(k)));
+	assert.ok(r.warnings.some((w) => w.id === 'no_slot:zug_v' && /Zug senkrecht/.test(w.text)));
+	assert.ok(!r.check.items.some((i) => i.id === 'leg_pull_push'));
+	assert.ok(keys(r.routines[0]).includes('ru'));
+});
+
+test('Katalog und Vorlieben: fehlendes Gerät, Lieblingsübung, ohne Supersätze', () => {
+	assert.equal(keys(run({ missing: ['bp'] }).routines[0])[0], 'gs');
+	const liked = run({ prefs: { ...COACH.prefs, likes: ['kc'] } });
+	assert.equal(keys(liked.routines[0]).at(-1), 'kc');
+	const lid = setsBlock(liked.routines[0]).items.at(-1).id;
+	assert.ok(liked.routines[0].reasons[lid].some((x) => x.text === 'Lieblingsübung'));
+	assert.ok(!keys(run({ prefs: { ...COACH.prefs, dislikes: ['bp'] } }).routines[0]).includes('bp'));
+
+	const solo = run({ prefs: { ...COACH.prefs, supersets: false } });
+	for (const x of solo.routines) {
+		assert.ok(setsBlock(x).items.every((it) => !it.group), 'keine Gruppen');
+		assert.deepEqual(setsBlock(x).items.slice(0, 2).map((it) => it.rest), [90, 90], 'Pause der Gruppe je Item');
+	}
+});
+
+test('Supersatz-Paare nie mit gleichem Hauptmuskel, kein Item mit gemiedenem Tag – alle Aufteilungen und Varianten', () => {
+	const coaches = [{}, { restrictions: [] }, { missing: ['bp', 'lz', 'ru', 'br'] }, { missing: ['bd', 'plk'] }, { restrictions: [{ ...LEGACY_SHOULDER, avoid: ['overhead', 'dips'] }] }];
+	for (const c of coaches)
+		for (const days of [1, 2, 3, 4, 5, 6])
+			for (const split of ['ganzkoerper', 'ober_unter']) {
+				const r = run({ ...c, days: { kraft: days, ausdauer: 0 }, prefs: { ...COACH.prefs, split } });
+				const avoid = new Set((c.restrictions || COACH.restrictions).flatMap((x) => x.avoid));
+				for (const x of r.routines) {
+					const items = x.blocks.filter((b) => b.type === 'sets' || b.type === 'check').flatMap((b) => b.items);
+					for (const it of items) assert.ok(!stressOf(byKey[it.exercise]).some((t) => avoid.has(t)), `${it.exercise} gemieden`);
+					const groups = {};
+					for (const it of setsBlock(x)?.items || []) if (it.group) (groups[it.group] ||= []).push(primaryOf(byKey[it.exercise]));
+					for (const [g, m] of Object.entries(groups)) {
+						assert.equal(new Set(m).size, m.length, `${x.name} ${g}: ${m}`);
+						assert.ok(m.length >= 2, 'Supersatz mit mindestens 2');
+					}
+				}
+			}
+	assert.ok(Object.keys(DAY_TEMPLATES).length === 9 && Object.keys(SPLITS).length === 7 && SLOT_ORDER.knie[0] === 'bp');
+});
+
+test('Determinismus, Alter ab 65, Rahmen aus Profil bzw. aktueller Routine', () => {
+	assert.deepEqual(strip(run()), strip(run()));
+	assert.ok(run({}, { profile: { birth_year: 1955 } }).warnings.some((w) => w.id === 'age65'));
+	assert.deepEqual(frameOf({ coach: COACH }), { kraft: 2, ausdauer: 1, minutes: 60, split: 'ganzkoerper' });
+	const f = frameOf({ coach: {}, exercises, current: { plan: STANDARD, list: own }, phaseKey: PHASE });
+	assert.deepEqual(f, { kraft: 2, ausdauer: 1, minutes: 60, split: 'ganzkoerper' }, 'Schätzung der aktuellen Kraft-Routine (61 min) → 60');
+});
+
+test('starterAB = Tabelle 5.5 ohne Verlauf, auch mit leerem Profil; fehlendes Gerät aus dem Profil', () => {
+	for (const c of [COACH, {}]) {
+		const ab = starterAB(exercises, templates, c, { phaseKey: PHASE });
+		assert.deepEqual(ab.map((x) => x.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
+		assert.deepEqual(rows(ab[0]), TABLE_A);
+		assert.deepEqual(rows(ab[1]), TABLE_B);
+	}
+	assert.equal(keys(starterAB(exercises, templates, { missing: ['bp'] })[0])[0], 'gs');
+	// Rückfall ohne entschiedene Einschränkungen: nur die alte Meiden-Regel, keine Klären-Gründe
+	const fallback = starterAB(exercises, templates, {});
+	assert.ok(!fallback.flatMap((x) => Object.values(x.reasons).flat()).some((y) => /Behandlungsteam/.test(y.text)));
+});
+
+test('Jede Quelle der Begründungen, Warnungen und Hinweise ist belegt oder als Grundlage benannt', () => {
+	const BASIS = ['G', 'F', 'regel', 'eigen', 'none'];
+	const variants = [run(), run({ focus: ['brust'] }), run({ minutes: 30 }), run({ days: { kraft: 1 } }), run({ prefs: { ...COACH.prefs, split: 'ober_unter', likes: ['kc'] } }),
+		run({ restrictions: [{ ...LEGACY_SHOULDER, avoid: ['overhead'] }] }), run({}, { profile: { birth_year: 1950 } }), run({ days: { kraft: 6, ausdauer: 3 } })];
+	for (const r of variants) {
+		const all = [...r.warnings, ...r.notes, ...r.intro, ...r.routines.flatMap((x) => Object.values(x.reasons).flat())];
+		assert.ok(all.length > 0);
+		for (const x of all) {
+			assert.ok(Array.isArray(x.sources) && x.sources.length, x.text);
+			for (const s of x.sources) assert.ok(typeof s === 'number' ? sourceOf(s) : BASIS.includes(s), `${x.text}: ${s}`);
+		}
+	}
+	assert.ok(STRESS_TAGS.length > 0);
+});

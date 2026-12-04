@@ -24,11 +24,13 @@ const cardioSeconds = (b) => (b.items || []).reduce((a, it) => a + (Number(it.se
 
 /**
  * Plan-Blöcke (sessionPlan) auf `minutes` kürzen. Rein, verändert die Eingabe nicht.
+ * Optionen (Planvorschlag, ohne Optionen wie beim Start): `minSets` = Untergrenze in Schritt 5 (Vorgabe 1);
+ * `later(item)` = Supersätze/Einzelübungen mit einem solchen Item kürzt Schritt 5 erst in einem zweiten Durchgang.
  * → { blocks (Kopie, Sätze/Sekunden/minutes angepasst), skip: { blockId: true },
  *     changes: [{ kind: 'skip'|'warm'|'cool'|'stretch'|'sets'|'zone2'|'prep', blockId, itemIds, label, from, to }],
  *     before (s), after (s), fits, warn (true bei 'prep') }
  */
-export function cutPlan(blocks, budgetMin) {
+export function cutPlan(blocks, budgetMin, { minSets = 1, later = null } = {}) {
 	const out = JSON.parse(JSON.stringify(blocks)); // auch für Svelte-Proxys
 	const skip = {};
 	const changes = [];
@@ -76,19 +78,24 @@ export function cutPlan(blocks, budgetMin) {
 		changes.push({ kind: 'stretch', blockId: b.id, itemIds: items.map((it) => it.id), label: b.name, from, to: 1 });
 	}
 
-	// 5. Kraft: −1 Satz je Supersatz bzw. Einzelübung (min. 1, je Einheit einmal), hinten zuerst
-	for (const b of backwards((b) => b.type === 'sets')) {
-		for (const run of runs(b.items).reverse()) {
-			if (fits()) break;
-			const group = run.map((i) => b.items[i]);
-			const items = group.filter((it) => Number(it.sets) > 1);
-			if (!items.length) continue;
-			const from = Math.max(...group.map((it) => Number(it.sets)));
-			for (const it of items) it.sets = Number(it.sets) - 1;
-			changed.add(b.id);
-			const names = group.map((it) => it.name).join(' + ');
-			const label = group[0].group ? `Supersatz ${group[0].group} (${names})` : names;
-			changes.push({ kind: 'sets', blockId: b.id, itemIds: items.map((it) => it.id), label, from, to: from - 1 });
+	// 5. Kraft: −1 Satz je Supersatz bzw. Einzelübung (min. `minSets`, je Einheit einmal), hinten zuerst;
+	// mit `later` erst die Einheiten ohne markiertes Item, dann die übrigen
+	const passes = later ? [false, true] : [null];
+	for (const pass of passes) {
+		for (const b of backwards((b) => b.type === 'sets')) {
+			for (const run of runs(b.items).reverse()) {
+				if (fits()) break;
+				const group = run.map((i) => b.items[i]);
+				if (pass !== null && group.some((it) => later(it)) !== pass) continue;
+				const items = group.filter((it) => Number(it.sets) > minSets);
+				if (!items.length) continue;
+				const from = Math.max(...group.map((it) => Number(it.sets)));
+				for (const it of items) it.sets = Number(it.sets) - 1;
+				changed.add(b.id);
+				const names = group.map((it) => it.name).join(' + ');
+				const label = group[0].group ? `Supersatz ${group[0].group} (${names})` : names;
+				changes.push({ kind: 'sets', blockId: b.id, itemIds: items.map((it) => it.id), label, from, to: from - 1 });
+			}
 		}
 	}
 

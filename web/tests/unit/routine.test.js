@@ -7,10 +7,11 @@ import { resolveTemplate as legacyResolve } from '../helpers/legacyResolve.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
 	fromLegacy, toForm, fromForm, validateRoutine, estimateMinutes, blockSeconds, zone2Minutes, deriveKind, routineStats, assignBlockIds,
-	normalizeGroups, linkNext, unlink, linked, moveItem, moveBlock, dissolvedGroups, newBlock, newItem, starterOptions, starterRoutine, starterAB, AB_NAMES, createRoutines,
+	normalizeGroups, linkNext, unlink, linked, moveItem, moveBlock, dissolvedGroups, newBlock, newItem, starterOptions, starterRoutine, createRoutines,
 	saveRoutine, createRoutine, copyRoutine, archiveRoutine, restoreRoutine, saveRoutineOrder, ensureRoutines,
 	readDraft, writeDraft, clearDraft, hasDraft, draftConflict, emptyForm
 } from '../../src/lib/routine.js';
+import { starterAB } from '../../src/lib/suggest.js';
 
 const { exercises, templates } = loadSeed();
 const gk = templates.find((t) => t.key === 'gk');
@@ -247,7 +248,7 @@ test('Startpunkte: Leer, Einstieg, Aufbau, Ausdauertag, Kopie', () => {
 	const opts = starterOptions(templates, own);
 	assert.deepEqual(opts.map((o) => o.label), ['Leer', 'Standard Krafttag – Einstieg (2 Sätze, Zone 2 28 min)', 'Standard Krafttag – Aufbau (3 Sätze, Zone 2 20 min)', 'Ganzkörper A/B (2 Routinen)', 'Standard Ausdauertag', 'Kopie von Kraft A']);
 	assert.equal(opts.find((o) => o.key === 'ab').hint, 'Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche');
-	assert.deepEqual(starterOptions(templates.filter((t) => t.key !== 'gk')).map((o) => o.key), ['empty', 'ausdauer'], 'ohne Standardvorlage kein A/B');
+	assert.deepEqual(starterOptions(templates.filter((t) => t.key !== 'gk')).map((o) => o.key), ['empty', 'ab', 'ausdauer'], 'A/B kommt aus dem Planvorschlag, braucht keine Standardvorlage');
 	assert.deepEqual(starterRoutine('empty', templates, exercises), { kind: 'kraft', blocks: [] });
 	const a = starterRoutine('einstieg', templates, exercises);
 	assert.equal(a.kind, 'kraft');
@@ -355,12 +356,10 @@ test('ensureRoutines: anderes Gerät war schneller → conflict; ohne Anmeldung 
 	assert.ok(mi);
 });
 
-test('starterAB: zwei Krafttage aus „Aufbau“, nur der Übungsblock ersetzt – Supersätze A–D, Sätze, Wdh, Pausen', () => {
-	const ab = starterAB(templates, exercises);
+test('starterAB (Planvorschlag, 2 Krafttage, 60 min): Supersätze A–D, Sätze, Wdh, Pausen, Aufwärmen, Schulter-Vorbereitung, Zone 2', () => {
+	const ab = starterAB(exercises, templates, {}, { phaseKey: 'b' });
 	assert.equal(ab.length, 2);
 	assert.deepEqual(ab.map((r) => r.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
-	assert.deepEqual(AB_NAMES, ab.map((r) => r.name));
-	const aufbau = starterRoutine('aufbau', templates, exercises).blocks;
 	const row = (it) => [it.exercise, it.group, it.sets, it.reps, it.rest];
 	const expected = [
 		[['bp', 'A', 3, '8–12', undefined], ['lz', 'A', 3, '10–12', 90], ['br', 'B', 3, '10–12', undefined], ['ru', 'B', 3, '10–12', 75],
@@ -371,21 +370,20 @@ test('starterAB: zwei Krafttage aus „Aufbau“, nur der Übungsblock ersetzt �
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
 	ab.forEach((r, d) => {
 		assert.equal(r.kind, 'kraft');
-		assert.deepEqual(r.blocks.map((b) => [b.id, b.type, b.name]), aufbau.map((b) => [b.id, b.type, b.name]), 'gleiche Bausteine und Alt-IDs wie „Aufbau“');
-		for (const [i, b] of r.blocks.entries()) if (b.type !== 'sets') assert.deepEqual(b, aufbau[i], 'Aufwärmen, Schulter-Vorbereitung, Zone 2 unverändert');
-		assert.deepEqual(r.blocks.find((b) => b.id === 'prep').items.map((i) => [i.exercise, i.sets, i.reps]), [['ar', 1, '15'], ['pa', 1, '15'], ['fp', 1, '15']]);
+		assert.deepEqual(r.blocks.map((b) => [b.type, b.name]), [['cardio', 'Aufwärmen'], ['check', 'Schulter-Vorbereitung'], ['sets', 'Kraft'], ['cardio', 'Zone 2']]);
+		assert.deepEqual(r.blocks[0].items.map((i) => [i.exercise, i.seconds]), [['warm', 600]]);
+		assert.deepEqual(r.blocks.find((b) => b.type === 'check').items.map((i) => [i.exercise, i.sets, i.reps]), [['ar', 1, '15'], ['pa', 1, '15'], ['fp', 1, '15']], 'aus der bisherigen Kraft-Routine');
 		assert.equal(zone2Minutes(r), 20);
 		const kraft = r.blocks.find((b) => b.type === 'sets');
-		assert.equal(kraft.id, 'kraft');
 		assert.deepEqual(kraft.items.map(row), expected[d]);
 		assert.ok(kraft.items.every((it) => /^i[a-z0-9]{6}$/.test(it.id)), 'neue Item-IDs');
 		assert.equal(new Set(kraft.items.map((it) => it.id)).size, kraft.items.length);
 		assert.ok(kraft.items.every((it) => byKey[it.exercise] && !byKey[it.exercise].archived), 'alle Übungen im Katalog');
-		assert.match(kraft.hint, d ? /^Hüft- und Rücken-Schwerpunkt.*Bird-Dog: 8 je Seite/ : /^Knie-Schwerpunkt.*1–3 Wdh Reserve/);
+		assert.match(kraft.hint, d ? /^Hüft- und Rücken-Schwerpunkt.*Bird-Dog am Boden: 8 je Seite/ : /^Knie-Schwerpunkt.*1–3 Wdh Reserve/);
 		assert.equal(kraft.minutes, estimateMinutes(kraft));
 		assert.ok(kraft.minutes >= 25 && kraft.minutes <= 32, `Kraft etwa 30 min (${kraft.minutes})`);
 		// Format wie aus dem Editor: Formular hin und zurück ändert nichts, Prüfung ohne Fehler
-		assert.deepEqual(fromForm(toForm(r)).blocks.find((b) => b.type === 'sets'), kraft);
+		assert.deepEqual(fromForm(toForm(r)).blocks.find((b) => b.type === 'sets'), { ...kraft, id: undefined }, 'Block-IDs vergibt erst createRoutine');
 		assert.deepEqual(validateRoutine(toForm(r), exercises), {});
 	});
 	const plank = ab[0].blocks.find((b) => b.type === 'sets').items.find((it) => it.exercise === 'plk');
@@ -395,20 +393,22 @@ test('starterAB: zwei Krafttage aus „Aufbau“, nur der Übungsblock ersetzt �
 	assert.notEqual(ab[0].blocks[0], ab[1].blocks[0], 'je Tag eigene Objekte');
 });
 
-test('starterAB: fehlende oder archivierte Übung fällt weg, ohne Standardvorlage nichts', () => {
+test('starterAB: fehlende oder archivierte Übung wird durch die nächste passende ersetzt, ohne Standardvorlage ohne Schulter-Vorbereitung', () => {
 	const without = exercises.filter((e) => e.key !== 'plk').map((e) => (e.key === 'rmb' ? { ...e, archived: true } : e));
-	const [a, b] = starterAB(templates, without);
+	const [a, b] = starterAB(without, templates);
 	const items = (r) => r.blocks.find((x) => x.type === 'sets').items.map((it) => [it.exercise, it.group, it.rest]);
-	assert.deepEqual(items(a).slice(4), [['hy', undefined, 60], ['tr', 'C', undefined], ['bi', 'C', 60]], 'hy allein mit Pause, Gruppen neu benannt');
-	assert.deepEqual(items(b).slice(0, 2), [['gs', undefined, 90], ['bpk', 'A', undefined]]);
+	assert.deepEqual(items(a).slice(4, 6), [['hy', 'C', undefined], ['bd', 'C', 60]], 'Rumpf statt Unterarmstütz');
+	assert.deepEqual(items(b).slice(0, 2), [['gs', 'A', undefined], ['kr', 'A', 90]], 'Hüfte statt archiviertem Rumänischem Kreuzheben');
 	assert.deepEqual(validateRoutine(toForm(a), without), {});
-	assert.deepEqual(starterAB(templates.filter((t) => t.key !== 'gk'), exercises), []);
-	const none = starterAB(templates, exercises.filter((e) => e.kind !== 'kraft' || ['ar', 'pa', 'fp'].includes(e.key)));
+	const noStd = starterAB(exercises, templates.filter((t) => t.key !== 'gk'));
+	assert.equal(noStd.length, 2);
+	assert.ok(noStd.every((r) => !r.blocks.some((x) => x.type === 'check')), 'ohne Kraft-Routine mit Checkliste und ohne Schulter-Einschränkung keine Vorbereitung');
+	const none = starterAB(exercises.filter((e) => e.kind !== 'kraft' || ['ar', 'pa', 'fp'].includes(e.key)), templates);
 	assert.ok(none.every((r) => !r.blocks.some((x) => x.type === 'sets')), 'ohne Kraftübungen kein leerer Übungsblock');
 });
 
 test('createRoutines: beide nacheinander mit fortlaufender Reihenfolge; scheitert die zweite, wird die erste archiviert', async () => {
-	const ab = starterAB(templates, exercises);
+	const ab = starterAB(exercises, templates);
 	const made = await createRoutines(ab, [{ sort: 2 }]);
 	assert.deepEqual(made.map((r) => [r.name, r.sort, r.format, r.kind, r.user]), [['Ganzkörper A · Knie', 3, 2, 'kraft', 'u1'], ['Ganzkörper B · Hüfte', 4, 2, 'kraft', 'u1']]);
 	assert.deepEqual(made[0].blocks.map((b) => b.id), ['warm', 'prep', 'kraft', 'cardio']);

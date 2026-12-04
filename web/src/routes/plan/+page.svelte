@@ -9,15 +9,20 @@
 	import { routineDays, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { goalLog, goalFromPlan, goalSince } from '$lib/goal';
-	import { routineStats, starterOptions, starterRoutine, starterAB, AB_NAMES, createRoutine, createRoutines, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
+	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
+	import { starterAB } from '$lib/suggest';
+	import { buildEntries, cachedStatsData } from '$lib/stats';
+	import { readOutbox } from '$lib/outbox';
+	import { dayKey } from '$lib/phase';
 	import { move } from '$lib/reorder';
 	import { savePlan, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { planCheck, hideKeysOf, dayName } from '$lib/plancheck';
-	import { coach } from '$lib/coach';
+	import { coach, hasCoach } from '$lib/coach';
 	import { profileField } from '$lib/profile';
 	import { tipsState, hide, hiddenOf } from '$lib/tips';
 	import PlanCheck from '$lib/PlanCheck.svelte';
+	import SuggestSheet from '$lib/SuggestSheet.svelte';
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekPlan from '$lib/WeekPlan.svelte';
@@ -39,6 +44,7 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 
 	let catalog = $state(cachedCatalog());
 	let notify = $state(readNotify());
@@ -77,7 +83,8 @@
 
 	// ---------- Wochenplan ----------
 	let saving = Promise.resolve();
-	function changePlan(next, text, undoable = true) {
+	// onsaved/onundo: was außer dem Plan mitgeht (Planvorschlag: coach.plan_applied)
+	function changePlan(next, text, undoable = true, { onsaved, onundo } = {}) {
 		const prev = notify.plan;
 		notify = { ...notify, plan: next };
 		saving = saving.then(async () => {
@@ -85,7 +92,8 @@
 				const { saved } = await savePlan(next, { templates: catalog.templates, exercises: catalog.exercises });
 				notify = { ...notify, plan: saved.plan };
 				gLog = goalLog.get();
-				toast.show(text, undoable ? () => changePlan(prev, 'Wochenplan zurückgesetzt', false) : null);
+				onsaved?.();
+				toast.show(text, undoable ? () => { onundo?.(); changePlan(prev, 'Wochenplan zurückgesetzt', false); } : null);
 			} catch {
 				notify = { ...notify, plan: prev };
 				toast.show('Kein Netz – Wochenplan nicht gespeichert');
@@ -234,6 +242,8 @@
 	const keepAB = holder();
 	const abView = $derived(keepAB(abFor));
 	const abPhase = () => ({ phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog.exercises });
+	const abPair = () => starterAB(catalog.exercises, catalog.templates, $state.snapshot(coachV), { phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
+	const abNames = $derived(isAB ? abPair().map((r) => r.name) : []);
 	// Vorschlag aus dem Plan beim Öffnen: „Übernehmen“ ändert `plan` sofort, das Sheet soll beim Ausblenden aber stehen bleiben.
 	const abProposal = $derived(abView ? abPlan(abView.plan, list, abView.a, abView.b, { wedCounts }) : null);
 	const abGoal = $derived(abProposal ? goalFromPlan(abProposal.plan, list, abPhase()) : null);
@@ -244,9 +254,9 @@
 			cMsg = noNet;
 			return;
 		}
-		const pair = starterAB(catalog.templates, catalog.exercises);
+		const pair = abPair();
 		if (pair.length !== 2) {
-			cMsg = 'Nicht angelegt: Standardvorlage fehlt';
+			cMsg = 'Nicht angelegt: zu wenige passende Übungen';
 			return;
 		}
 		try {
@@ -266,6 +276,23 @@
 		const next = abProposal.plan;
 		abFor = null;
 		changePlan(next, 'Wochenplan angepasst');
+	}
+
+	// ---------- Plan vorschlagen ----------
+	let suggesting = $state(false);
+	let entries = $state([]);
+	function openSuggest() {
+		entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
+		suggesting = true;
+	}
+	// „Übernehmen“: genau die Tage des Vorschlags; plan_applied nur mit ausgefülltem Profil, Rückgängig nimmt es mit zurück
+	function applySuggest(next) {
+		const before = $state.snapshot(coachV);
+		const withCoach = hasCoach(before);
+		changePlan(next, 'Wochenplan übernommen', true, {
+			onsaved: () => { if (withCoach) coach.set({ ...before, plan_applied: dayKey(new Date()) }); },
+			onundo: () => { if (withCoach) coach.set(before); }
+		});
 	}
 
 	function back() {
@@ -353,6 +380,9 @@
 	</section>
 
 	<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />
+	<button class="suggest" onclick={openSuggest} disabled={!online}>
+		<WandSparkles aria-hidden="true" /><span class="sgtx">Plan vorschlagen{#if !online}<small>Nur online</small>{/if}</span>
+	</button>
 
 	<section aria-labelledby="routines-h">
 		<h2 class="sec" id="routines-h"><Dumbbell aria-hidden="true" />Routinen</h2>
@@ -422,7 +452,7 @@
 <BottomSheet open={creating} onclose={() => (creating = false)} title="Neue Routine">
 	<form class="rform" onsubmit={(e) => { e.preventDefault(); create(); }}>
 		{#if isAB}
-			<p class="abnames">Namen: {AB_NAMES.join(' und ')} – später umbenennbar.</p>
+			<p class="abnames">Namen: {abNames.join(' und ')} – später umbenennbar.</p>
 		{:else}
 			<label>Name <input bind:value={cName} maxlength="60" placeholder="z. B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
 		{/if}
@@ -438,6 +468,22 @@
 		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : 'Anlegen'}</button>
 	</form>
 </BottomSheet>
+
+<SuggestSheet
+	open={suggesting}
+	onclose={() => (suggesting = false)}
+	exercises={catalog.exercises}
+	{list}
+	{own}
+	{plan}
+	coach={coachV}
+	profile={profileV}
+	{entries}
+	currentCheck={check}
+	phaseKey={phaseAt(cachedPhaseLog(), new Date())}
+	oncreated={() => reload().catch(() => {})}
+	onapply={applySuggest}
+/>
 
 <BottomSheet open={!!abFor} onclose={() => (abFor = null)} title="Wochenplan anpassen?">
 	{#if abView && abProposal}
@@ -485,6 +531,10 @@
 	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: color-mix(in oklch, var(--acc) 16%, transparent); color: var(--acc); font-size: 12px; font-weight: 600; }
 	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--mute); }
 	.more :global(svg) { width: 22px; height: 22px; }
+	.suggest { width: 100%; min-height: 52px; margin-top: 10px; gap: 10px; background: transparent; font-size: 16px; }
+	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--acc); }
+	.sgtx { display: grid; text-align: left; }
+	.sgtx small { font-size: 13px; font-weight: 400; color: var(--mute); }
 	.newr { width: 100%; min-height: 52px; margin-top: 10px; gap: 8px; border-style: dashed; background: transparent; font-size: 16px; }
 	.newr :global(svg) { width: 20px; height: 20px; }
 	.foot { margin-top: 24px; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; color: var(--ink); text-decoration: none; font-weight: 600; }

@@ -43,3 +43,17 @@ test('Plan-Check verweist nur auf Nummern, keine eigene Quellenliste mehr', () =
 	const src = readFileSync(new URL('../../src/lib/plancheck.js', import.meta.url), 'utf8');
 	assert.ok(!/PRELIM_SOURCES|https?:\/\//.test(src));
 });
+
+test('Planvorschlag: Begründungen, Warnungen und Kopftext nur mit Nummern aus SOURCES oder benannter Grundlage', async () => {
+	const { suggestPlan } = await import('../../src/lib/suggest.js');
+	const { loadSeed } = await import('../helpers/seed.js');
+	const { exercises } = loadSeed();
+	const coach = { v: 1, experience: 'none', days: { kraft: 1, ausdauer: 1 }, minutes: 30, focus: ['brust'], restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['overhead'], ask: ['abd_er'], note: '' }] };
+	const r = suggestPlan({ coach, profile: { birth_year: 1950 }, exercises, now: new Date(2026, 11, 2) });
+	const all = [...r.warnings, ...r.notes, ...r.intro, ...r.routines.flatMap((x) => Object.values(x.reasons).flat())];
+	assert.ok(all.length > 10);
+	for (const x of all) for (const s of x.sources) {
+		if (typeof s === 'number') assert.ok(sourceOf(s), `${x.text}: Quelle ${s} fehlt`);
+		else assert.ok(BASIS.includes(s), `${x.text}: ${s}`);
+	}
+});

@@ -1,0 +1,575 @@
+// Planvorschlag (Trainer-Bericht 7.3): regelbasiert aus Trainingsprofil, Katalog, Verlauf und bisherigem
+// Plan. Rein, ändert nichts – Anlegen und Übernehmen erledigt die Oberfläche (SuggestSheet). Grundlagen
+// wie im Plan-Check: Zahlen = Quellen aus sources.js, 'G' = Gestaltungsentscheidung (ohne Beleg),
+// 'F' = Faustregel (ohne Beleg), 'eigen' = Angabe im Trainingsprofil. Die Übungsauswahl je Platz ist
+// allgemeines Trainingswissen, nicht fachlich geprüft.
+import { fromLegacy, routines as routineList } from './data.js';
+import { patternOf, stressOf, trackingOf, newId } from './exercises.js';
+import { primaryOf, planVolume, FOCUS_UNITS, COUNTED, GROUPS, fmtSets } from './volume.js';
+import { avoidTags, askTags, restrictionsOf, restrictionsDecided, hasSavedArea, defaultKraftDays, ageOf, stressShort, areaLabel, STRESS_TAGS, MINUTES } from './coach.js';
+import { normalizeGroups, estimateMinutes } from './routine.js';
+import { cutPlan, planSeconds } from './budget.js';
+import { planCheck } from './plancheck.js';
+import { routineFor, dayEntries, WEEK_ORDER } from './schedule.js';
+import { muscleLabel } from './muscles.js';
+
+// ---------- Daten ----------
+
+/** Rangfolge je Platz („Katalogreihenfolge“, Bericht 7.3 Schritt 3; Auswahl (G)). Eigene Übungen danach, alphabetisch. */
+export const SLOT_ORDER = {
+	knie: ['bp', 'gs', 'ssk'],
+	huefte: ['hy', 'gb'],
+	druck_h: ['br', 'bpk', 'lse'],
+	zug_h: ['ru', 'rmb', 'kr'],
+	zug_v: ['lz', 'lzk', 'kz'],
+	rumpf: ['plk', 'bd', 'pp', 'db', 'rsm'],
+	'arm:trizeps': ['tr', 'trm', 'tpe'],
+	'arm:bizeps': ['bi', 'kc', 'bim'],
+	'bein_iso:beinbeuger': ['bbm'],
+	'bein_iso:waden': ['wh'],
+	'bein_iso:quadrizeps': ['bst'],
+	schulterpflege: ['ar', 'pa', 'fp', 'rf']
+};
+const SLOT_LABEL = {
+	knie: 'Bein, kniebetont', huefte: 'Bein, hüftbetont', druck_h: 'Drücken waagrecht', druck_v: 'Drücken senkrecht',
+	zug_h: 'Zug waagrecht', zug_v: 'Zug senkrecht', rumpf: 'Rumpf', 'arm:trizeps': 'Arm, Trizeps', 'arm:bizeps': 'Arm, Bizeps',
+	'bein_iso:beinbeuger': 'Beinbeuger', 'bein_iso:waden': 'Waden', 'bein_iso:quadrizeps': 'Beinstrecker', schulterpflege: 'Schulterpflege'
+};
+// Minimum je eine Bein-, Zug- und Druckübung (Iversen 2021)
+const REQUIRED = ['knie', 'huefte', 'druck_h', 'zug_h', 'zug_v'];
+const RESERVE = 'Sätze mit 1–3 Wdh Reserve beenden.';
+
+const slot = (slotKey, variant, group, sets, reps, rest) => ({ slot: slotKey, variant, group, sets, ...(reps ? { reps } : {}), ...(rest ? { rest } : {}) });
+const toB = (slots) => slots.map((s) => ({ ...s, variant: s.slot === 'huefte' ? 1 : 2 })); // Hauptübung Hüfte bleibt (Kassiano 2022)
+
+const UPPER = [
+	slot('zug_v', 1, 'A', 3, '10–12'), slot('druck_h', 1, 'A', 3, '10–12', 90),
+	slot('zug_h', 1, 'B', 3, '10–12'), slot('rumpf', 1, 'B', 2, '', 75),
+	slot('arm:trizeps', 1, 'C', 3, '12–15'), slot('arm:bizeps', 1, 'C', 3, '12–15', 60)
+];
+const LOWER = [
+	slot('knie', 1, 'A', 3, '8–12'), slot('schulterpflege', 1, 'A', 2, '12–15', 90),
+	slot('huefte', 1, 'B', 3, '12–15'), slot('bein_iso:beinbeuger', 1, 'B', 3, '12–15', 75),
+	slot('bein_iso:waden', 1, 'C', 2, '12–15'), slot('rumpf', 2, 'C', 2, '', 60)
+];
+
+/** Tages-Vorlagen (Werte aus Bericht 6 bzw. 5.3 der Spezifikation); `rest` nur am letzten Item der Gruppe. */
+export const DAY_TEMPLATES = {
+	full_a: {
+		name: 'Ganzkörper A · Knie', focus: 'knie', hint: `Knie-Schwerpunkt. ${RESERVE}`,
+		slots: [
+			slot('knie', 1, 'A', 3, '8–12'), slot('zug_v', 1, 'A', 3, '10–12', 90),
+			slot('druck_h', 1, 'B', 3, '10–12'), slot('zug_h', 1, 'B', 3, '10–12', 75),
+			slot('huefte', 1, 'C', 2, '12–15'), slot('rumpf', 1, 'C', 2, '', 60),
+			slot('arm:trizeps', 1, 'D', 3, '12–15'), slot('arm:bizeps', 1, 'D', 3, '12–15', 60)
+		]
+	},
+	full_b: {
+		name: 'Ganzkörper B · Hüfte', focus: 'huefte', hint: `Hüft- und Rücken-Schwerpunkt, andere Geräte. ${RESERVE}`,
+		slots: [
+			slot('knie', 2, 'A', 3, '12–15'), slot('zug_h', 2, 'A', 3, '10–12', 90),
+			slot('druck_h', 2, 'B', 3, '12–15'), slot('zug_v', 2, 'B', 3, '12–15', 75),
+			slot('huefte', 1, 'C', 3, '12–15'), slot('rumpf', 2, 'C', 2, '', 60),
+			slot('arm:trizeps', 2, 'D', 2, '12–15'), slot('arm:bizeps', 2, 'D', 2, '12–15', 60)
+		]
+	},
+	upper_a: { name: 'Oberkörper A', focus: 'zug_v', hint: RESERVE, slots: UPPER },
+	lower_a: { name: 'Unterkörper A', focus: 'knie', hint: RESERVE, slots: LOWER },
+	upper_b: { name: 'Oberkörper B', focus: 'zug_v', hint: RESERVE, slots: toB(UPPER) },
+	lower_b: { name: 'Unterkörper B', focus: 'huefte', hint: RESERVE, slots: toB(LOWER) },
+	push: {
+		name: 'Drücken', focus: 'druck_h', hint: RESERVE,
+		slots: [slot('druck_h', 1, 'A', 3, '10–12'), slot('rumpf', 1, 'A', 2, '', 90), slot('druck_h', 2, 'B', 3, '12–15'), slot('schulterpflege', 1, 'B', 2, '12–15', 75), slot('arm:trizeps', 1, 'C', 3, '12–15', 60)]
+	},
+	pull: {
+		name: 'Ziehen', focus: 'zug_v', hint: RESERVE,
+		slots: [slot('zug_v', 1, 'A', 3, '10–12'), slot('rumpf', 2, 'A', 2, '', 90), slot('zug_h', 1, 'B', 3, '10–12'), slot('schulterpflege', 1, 'B', 2, '12–15', 75), slot('arm:bizeps', 1, 'C', 3, '12–15', 60)]
+	},
+	legs: {
+		name: 'Beine', focus: 'knie', hint: RESERVE,
+		slots: [slot('knie', 1, 'A', 3, '8–12'), slot('bein_iso:waden', 1, 'A', 2, '12–15', 90), slot('huefte', 1, 'B', 3, '12–15'), slot('bein_iso:beinbeuger', 1, 'B', 3, '12–15', 75), slot('rumpf', 3, 'C', 2, '', 60)]
+	}
+};
+
+/**
+ * Aufteilung nach Krafttagen (Bericht 7.3 Schritt 1): Routinen (Vorlagen) und ihre Folge über die Krafttage.
+ * 2 Tage: Ganzkörper A/B (ACSM 2011, Ramos-Campo 2024; G), mit `ober_unter` Ober/Unter (Warnung).
+ */
+export const SPLITS = {
+	1: { label: 'Ganzkörper', templates: ['full_a'], seq: [0] },
+	2: { label: 'Ganzkörper A/B', templates: ['full_a', 'full_b'], seq: [0, 1] },
+	'2u': { label: 'Ober/Unter', templates: ['upper_a', 'lower_a'], seq: [0, 1] },
+	3: { label: 'Ganzkörper A/B/A', templates: ['full_a', 'full_b'], seq: [0, 1, 0] },
+	4: { label: 'Ober/Unter × 2', templates: ['upper_a', 'lower_a', 'upper_b', 'lower_b'], seq: [0, 1, 2, 3] },
+	5: { label: 'Drücken/Ziehen/Beine + Ober/Unter', templates: ['push', 'pull', 'legs', 'upper_a', 'lower_a'], seq: [0, 1, 2, 3, 4] },
+	6: { label: 'Drücken/Ziehen/Beine × 2', templates: ['push', 'pull', 'legs'], seq: [0, 1, 2, 0, 1, 2] }
+};
+
+// (G) Wochentage: Krafttage möglichst verteilt, Ausdauer auf die übrigen
+const KRAFT_DAYS = [1, 5, 3, 2, 4, 6, 0];
+const AUSDAUER_DAYS = [3, 6, 2, 4, 0, 1, 5];
+const DEFAULT_TIME = { kraft: '16:00', ausdauer: '08:00' };
+
+const FOCUS_MIN = 10; // ACSM 2026
+const MAX_USEFUL = 20; // ACSM 2026
+const GROUP_MIN = 4; // Iversen 2021: mindestens 4 Sätze je Muskelgruppe und Woche
+const MIN_GROUPS = ['brust', 'ruecken', 'beine', 'rumpf', 'arme']; // Gruppen mit eigenem Platz in den Tages-Vorlagen
+// (G) Platz für ein Zusatz-Item je Schwerpunkt-Einheit (erster Muskel der Einheit)
+const UNIT_SLOT = { brust: 'druck_h', ruecken_lat: 'zug_h', schultern: 'schulterpflege', bizeps: 'arm:bizeps', trizeps: 'arm:trizeps', quadrizeps: 'knie', gesaess: 'huefte', beinbeuger: 'bein_iso:beinbeuger', bauch: 'rumpf' };
+const ZONE2_SEC = 1200;
+const ZONE2_MAX_SEC = 1800; // (G)
+const WARM_SEC = 600;
+const HISTORY_DAYS = 84; // 12 Wochen
+const HISTORY_MIN = 3;
+const STANDARD_PREP = ['ar', 'pa', 'fp']; // Schulter-Vorbereitung der Standardvorlage
+
+const groupLabel = (k) => GROUPS.find((g) => g.key === k)?.label || k;
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const reason = (text, sources) => ({ text, sources });
+const tagSources = (tag) => {
+	const s = STRESS_TAGS.find((t) => t.key === tag)?.source;
+	return Array.isArray(s) ? s : s && s !== 'regel' ? [s] : ['regel'];
+};
+
+/**
+ * Ziel eines Platzes für die gewählte Übung (G): Rumpf-Plätze immer nach der Übung (Zeit „30–45“ s,
+ * Bird-Dog und Dead Bug „8“ je Seite, übriges Eigengewicht „8–12“, mit Gewicht „10–12“, Pallof Press je Seite);
+ * sonst die Wdh des Platzes, eine Zeitübung „30–45“. → { reps, perSide }
+ */
+export function defaultTarget(ex, s) {
+	const tracking = trackingOf(ex);
+	if (s?.slot === 'rumpf') {
+		if (tracking === 'time') return { reps: '30–45', perSide: false };
+		if (ex?.key === 'bd' || ex?.key === 'db') return { reps: '8', perSide: true };
+		if (tracking === 'bodyweight') return { reps: '8–12', perSide: false };
+		return { reps: '10–12', perSide: ex?.key === 'pp' };
+	}
+	if (tracking === 'time') return { reps: '30–45', perSide: false };
+	return { reps: s?.reps || '12–15', perSide: false };
+}
+
+const nearestMinutes = (m) => MINUTES.reduce((best, x) => (Math.abs(x - m) < Math.abs(best - m) ? x : best), MINUTES[0]);
+
+/** Aktuelle Kraft-Routine: die des ersten Krafttags im Plan, sonst die erste aktive Kraft-Routine (Format 2). */
+function currentKraft(current, exercises, phaseKey) {
+	const list = (current?.list || []).filter((r) => r && !r.archived);
+	const fromPlan = WEEK_ORDER.map((d) => dayEntries(current?.plan || [], d).map((e) => routineFor(e, list)).find((r) => r?.kind === 'kraft')).find(Boolean);
+	const r = fromPlan || list.find((x) => x.kind === 'kraft');
+	return r ? fromLegacy(r, phaseKey, exercises) : null;
+}
+
+/** Rahmen des Vorschlags (Schritt 1): Krafttage, Ausdauertage, Minuten, Aufteilung – auch Vorbelegung im Sheet. */
+export function frameOf({ coach = {}, exercises = [], current = { plan: [], list: [] }, phaseKey } = {}) {
+	const kraft = defaultKraftDays(coach);
+	const ausdauer = Number.isInteger(coach?.days?.ausdauer) ? coach.days.ausdauer : 1;
+	let minutes = coach?.minutes;
+	if (!MINUTES.includes(minutes)) {
+		const cur = currentKraft(current, exercises, phaseKey);
+		const sec = cur ? planSeconds(cur.blocks || []) : 0;
+		minutes = sec > 0 ? nearestMinutes(Math.round(sec / 300) * 5) : 60;
+	}
+	const split = coach?.prefs?.split === 'ober_unter' ? 'ober_unter' : 'ganzkoerper';
+	return { kraft, ausdauer, minutes, split };
+}
+
+// ---------- Kandidaten ----------
+
+function makeCtx({ coach, exercises, entries, now }) {
+	const decided = restrictionsDecided(coach);
+	const from = new Date(now.getTime() - HISTORY_DAYS * 86400000);
+	const history = {};
+	for (const e of entries || []) {
+		const d = new Date(e.started);
+		if (!(d >= from && d <= now)) continue;
+		for (const key of new Set((e.sets || []).filter((x) => !x.type).map((x) => x.key))) history[key] = (history[key] || 0) + 1;
+	}
+	return {
+		coach,
+		exercises,
+		byKey: Object.fromEntries(exercises.map((e) => [e.key, e])),
+		decided,
+		avoid: avoidTags(coach),
+		ask: askTags(coach),
+		restrictions: restrictionsOf(coach),
+		missing: new Set(coach?.missing || []),
+		likes: new Set(coach?.prefs?.likes || []),
+		dislikes: new Set(coach?.prefs?.dislikes || []),
+		history
+	};
+}
+
+/** Kandidaten eines Platzes in Rangfolge (Schritte 2/3) und die wegen „Meiden“ ausgefallenen Tags. */
+function ranking(slotKey, ctx) {
+	const [pattern, muscle] = slotKey.split(':');
+	const kinds = pattern === 'schulterpflege' ? ['kraft', 'schulter'] : ['kraft'];
+	const avoided = new Set();
+	const list = [];
+	for (const ex of ctx.exercises) {
+		if (ex.archived || !kinds.includes(ex.kind || 'kraft') || patternOf(ex) !== pattern) continue;
+		if (muscle && primaryOf(ex) !== muscle) continue;
+		if (ctx.missing.has(ex.key) || ctx.dislikes.has(ex.key)) continue;
+		const bad = stressOf(ex).filter((t) => ctx.avoid.has(t));
+		if (bad.length) {
+			bad.forEach((t) => avoided.add(t));
+			continue;
+		}
+		list.push(ex);
+	}
+	const order = SLOT_ORDER[slotKey] || [];
+	const idx = (ex) => (order.includes(ex.key) ? order.indexOf(ex.key) : order.length);
+	const asks = (ex) => stressOf(ex).filter((t) => ctx.ask.has(t)).length;
+	const hist = (ex) => ((ctx.history[ex.key] || 0) >= HISTORY_MIN ? 0 : 1);
+	const liked = (ex) => (ctx.likes.has(ex.key) ? 0 : 1);
+	list.sort((a, b) => liked(a) - liked(b) || asks(a) - asks(b) || hist(a) - hist(b) || idx(a) - idx(b) || String(a.name).localeCompare(String(b.name), 'de'));
+	return { list, avoided: [...avoided] };
+}
+
+// ---------- Ein Tag ----------
+
+const cardioBlock = (id, role, seconds, extra = {}) => ({
+	id,
+	type: 'cardio',
+	name: role === 'warm' ? 'Aufwärmen' : 'Zone 2',
+	hint: role === 'warm' ? 'Puls langsam hochfahren, locker bleiben.' : 'Zone 2, gleichmäßiges Tempo.',
+	optional: false,
+	cardio: { role, zone2: role === 'main', activity: '', watts: 0, speed_kmh: 0, incline_pct: 0 },
+	items: [{ id: newId('i', 6), exercise: role === 'warm' ? 'warm' : 'z2', seconds }],
+	minutes: Math.round(seconds / 60),
+	...extra
+});
+
+/** Vorbereitung (Schritt 5): Kopie des check-Blocks der aktuellen Kraft-Routine, sonst bei gespeicherter Schulter-Einschränkung die Standard-Vorbereitung. */
+function prepFor(ctx, cur) {
+	const check = (cur?.blocks || []).find((b) => b?.type === 'check');
+	if (check) {
+		const block = { ...clone(check), id: 'p' };
+		const why = reason('Vorbereitung aus deiner bisherigen Routine – kein unnötiger Wechsel', [12]);
+		return { block, why };
+	}
+	if (!hasSavedArea('schulter', ctx.coach)) return null;
+	const items = STANDARD_PREP.filter((k) => ctx.byKey[k] && !ctx.byKey[k].archived && !ctx.missing.has(k)).map((exercise) => ({ id: newId('i', 6), exercise, sets: 1, reps: '15' }));
+	if (!items.length) return null;
+	const block = { id: 'p', type: 'check', name: 'Schulter-Vorbereitung', hint: 'Alles am Kabelzug, sehr leichtes Gewicht.', optional: false, items, minutes: estimateMinutes({ type: 'check', items }) };
+	return { block, why: reason('Schulter-Vorbereitung wegen deiner Einschränkung', [45]) };
+}
+
+function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
+	const tpl = DAY_TEMPLATES[tplKey];
+	const reasons = {};
+	const warnings = [];
+	const add = (id, r) => (reasons[id] ||= []).push(r);
+	const chosen = new Set((prep?.block.items || []).map((it) => it.exercise));
+	const items = [];
+	const restOf = {};
+	const isB = tplKey.endsWith('_b');
+	for (const s of tpl.slots) {
+		if (s.rest) restOf[s.group] = s.rest;
+		const { list, avoided } = ranking(s.slot, ctx);
+		const open = list.filter((ex) => !chosen.has(ex.key));
+		// (G) Supersatz-Partner nie mit demselben Hauptmuskel (Gegenspieler oder fachfremd, Paz 2017)
+		const partners = items.filter((it) => it.group === s.group).map((it) => primaryOf(ctx.byKey[it.exercise]));
+		const fitting = open.filter((ex) => !partners.includes(primaryOf(ex)));
+		const pool = fitting.length ? fitting : open;
+		if (!pool.length) {
+			warnings.push({ id: `no_slot:${s.slot}`, text: `Keine passende Übung für ${SLOT_LABEL[s.slot]} – Einschränkung, fehlende Geräte oder ‚Lieber nicht‘`, sources: ['G'] });
+			continue;
+		}
+		const ex = pool[s.variant - 1] || pool.at(-1);
+		chosen.add(ex.key);
+		const target = defaultTarget(ex, s);
+		const id = newId('i', 6);
+		const solo = !fitting.length && partners.length > 0;
+		items.push({ id, exercise: ex.key, group: s.group, sets: s.sets, reps: target.reps, rest: 0, perSide: target.perSide, solo });
+		add(id, REQUIRED.includes(s.slot) ? reason(`${SLOT_LABEL[s.slot]} – je eine Bein-, Zug- und Druckübung als Minimum`, [11]) : reason(SLOT_LABEL[s.slot], ['G']));
+		if (ctx.likes.has(ex.key)) add(id, reason('Lieblingsübung', ['eigen']));
+		const n = ctx.history[ex.key] || 0;
+		if (n >= HISTORY_MIN) add(id, reason(`${n} Einheiten Verlauf – kein unnötiger Wechsel`, [12]));
+		if (!pool[s.variant - 1] && s.variant > 1) add(id, reason('Nur eine passende Übung', ['G']));
+		else if (isB && s.variant > 1) add(id, reason('Variante für Tag B: anderes Gerät, gleiches Muster', [12]));
+		else if (isB && s.slot === tpl.focus && kraftDays > 1) add(id, reason('Hauptübung bleibt an beiden Tagen', [12]));
+		if (ctx.decided && avoided.length) {
+			const areas = [...new Set(avoided.map((t) => areaLabel(ctx.restrictions.find((r) => r.avoid.includes(t))?.area)).filter(Boolean))];
+			add(id, reason(`ohne gemiedene Belastung (${areas.join(', ') || 'Einschränkung'})`, ['eigen']));
+		}
+		for (const t of stressOf(ex).filter((t) => ctx.ask.has(t))) add(id, reason(`Hinweis: ${stressShort(t)} – mit Behandlungsteam klären`, tagSources(t)));
+		if (target.perSide) add(id, reason('je Seite', ['G']));
+		if (solo) add(id, reason('Kein Supersatz: nur Übungen mit demselben Hauptmuskel übrig', [27]));
+		add(id, reason('2–3 Sätze pro Übung', [1]));
+	}
+	// Pause am letzten Item der Gruppe; ohne Supersätze (bzw. bei gleichem Hauptmuskel) je Item die Pause der Gruppe
+	const byGroup = {};
+	for (const it of items) (byGroup[it.group] ||= []).push(it);
+	for (const [g, list] of Object.entries(byGroup)) {
+		const split = supersets === false || list.some((it) => it.solo);
+		if (split) list.forEach((it) => Object.assign(it, { group: '', rest: restOf[g] || 0 }));
+		else list.at(-1).rest = restOf[g] || 0;
+	}
+	// normalizeGroups benennt fortlaufend neu; ein Supersatz mit nur noch einer Übung wird Einzelübung
+	const norm = normalizeGroups(items);
+	for (const it of norm) if (it.group) add(it.id, reason('Supersatz mit Gegenspieler – gleiches Volumen in kürzerer Zeit', [27]));
+	const perSide = norm.filter((it) => it.perSide);
+	const sideNote = perSide.map((it) => `${ctx.byKey[it.exercise]?.name || it.exercise}: ${it.reps} je Seite.`).join(' ');
+	const setsItems = norm.map((it) => ({ id: it.id, exercise: it.exercise, ...(it.group ? { group: it.group } : {}), sets: it.sets, reps: it.reps, ...(Number(it.rest) > 0 ? { rest: Number(it.rest) } : {}) }));
+	const setsBlock = { id: 'k', type: 'sets', name: 'Kraft', hint: [tpl.hint, sideNote].filter(Boolean).join(' '), optional: false, items: setsItems };
+	setsBlock.minutes = estimateMinutes(setsBlock);
+	const blocks = [cardioBlock('w', 'warm', WARM_SEC)];
+	if (prep) {
+		const p = clone(prep.block);
+		blocks.push(p);
+		for (const it of p.items) {
+			add(it.id, prep.why);
+			for (const t of stressOf(ctx.byKey[it.exercise]).filter((t) => ctx.ask.has(t))) add(it.id, reason(`Hinweis: ${stressShort(t)} – mit Behandlungsteam klären`, tagSources(t)));
+		}
+	}
+	if (setsItems.length) blocks.push(setsBlock);
+	blocks.push(cardioBlock('z', 'main', ZONE2_SEC));
+	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, tplKey };
+}
+
+// ---------- Woche ----------
+
+const setsItemsOf = (r) => r.blocks.filter((b) => b.type === 'sets').flatMap((b) => b.items);
+const keysOf = (r) => r.blocks.filter((b) => b.type !== 'cardio').flatMap((b) => b.items.map((it) => it.exercise));
+const refreshMinutes = (r) => r.blocks.forEach((b) => (b.minutes = estimateMinutes(b)));
+
+/** Wochen-Sätze der Krafttage (Folge `seq` über die Routinen) über planVolume. */
+function weekVolume(kraft, seq, ctx, phaseKey) {
+	const list = kraft.map((r, i) => ({ ...r, id: `k${i}`, format: 2 }));
+	const plan = seq.map((ri, d) => ({ day: d, time: '16:00', kind: 'kraft', routine: `k${ri}`, optional: false }));
+	return planVolume(plan, list, ctx.exercises, { phaseKey });
+}
+
+const uniqueName = (name, taken) => {
+	if (!taken.has(name)) return name;
+	let n = 2;
+	while (taken.has(`${name} (${n})`)) n++;
+	return `${name} (${n})`;
+};
+
+/**
+ * Regelbasierter Planvorschlag. Ändert nichts. Eingaben: coach (coach.js), profile, exercises (Katalog),
+ * entries (buildEntries, für „schon Verlauf“), current: { plan, list } (Vorbereitung, Tage, Uhrzeiten),
+ * phaseKey (phaseAt(cachedPhaseLog(), now), für Routinen im Format 1).
+ * → { split, splitLabel, frame, routines: [{ name, kind, blocks (Format 2, ohne Block-IDs), reasons: { itemId: [Reason] } }],
+ *     plan: [{ day, time, kind, routineIndex | routineId, optional }], volume, check (planCheck),
+ *     warnings: [{ id, text, sources }], notes: [{ id, text, sources }], intro: [{ text, sources }],
+ *     minutes: [je Routine geschätzt], sets: [je Routine], replaced: [{ day, routine }] }
+ * Reason: { text, sources: [n | 'G' | 'F' | 'eigen'] }
+ */
+export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries = [], current = { plan: [], list: [] }, now = new Date(), phaseKey } = {}) {
+	const ctx = makeCtx({ coach, exercises, entries, now });
+	const frame = frameOf({ coach, exercises, current, phaseKey });
+	const { kraft: k } = frame;
+	let a = frame.ausdauer;
+	const minutes = frame.minutes;
+	const target = (minutes + 5) * 60; // (G) Toleranz für die Ungenauigkeit der Schätzung
+	const warnings = [];
+	const notes = [];
+	const warn = (w) => { if (!warnings.some((x) => x.id === w.id)) warnings.push(w); };
+
+	// 1. Aufteilung
+	let splitKey = String(k);
+	if (k === 2 && frame.split === 'ober_unter') {
+		splitKey = '2u';
+		warn({ id: 'split_once', text: 'Jede Gruppe nur 1× pro Woche – unter der ACSM-Empfehlung, für genau dieses Schema gibt es keine direkte Studie', sources: [3, 30, 31] });
+	} else if (frame.split === 'ober_unter' && (k === 1 || k === 3))
+		notes.push({ id: 'split_ignored', text: `Ober/Unter passt nicht zu ${k} ${k === 1 ? 'Krafttag' : 'Krafttagen'} – der Vorschlag nimmt Ganzkörper.`, sources: ['G'] });
+	if (k === 1) warn({ id: 'one_day', text: 'Nur 1 Krafttag – Leitlinien nennen mindestens 2 Tage pro Woche.', sources: [3, 35] });
+	const split = SPLITS[splitKey];
+
+	// 2.–5. Tage aus den Vorlagen
+	const cur = currentKraft(current, exercises, phaseKey);
+	const prep = prepFor(ctx, cur);
+	const supersets = coach?.prefs?.supersets !== false;
+	let kraft = split.templates.map((t) => {
+		const day = buildDay(t, ctx, prep, { supersets, kraftDays: k });
+		day.warnings.forEach(warn);
+		return day;
+	});
+	if (k === 1) kraft[0].name = 'Ganzkörper';
+
+	// 6. Zeit: kürzen wie „Wenig Zeit?“, Untergrenze 2 Sätze (ACSM 2026), Schwerpunkt zuletzt (G)
+	const focusMuscles = new Set((coach?.focus || []).flatMap((g) => (FOCUS_UNITS[g] || []).flat()));
+	const isFocusItem = (it) => focusMuscles.has(primaryOf(ctx.byKey[it.exercise]));
+	const seconds = (r) => planSeconds(r.blocks);
+	for (const r of kraft) {
+		if (seconds(r) <= target) continue;
+		const res = cutPlan(r.blocks, minutes + 5, { minSets: 2, later: isFocusItem });
+		r.blocks = res.blocks.filter((b) => !res.skip[b.id]);
+		for (const c of res.changes) if (c.kind === 'sets') for (const id of c.itemIds) (r.reasons[id] ||= []).push(reason(`gekürzt wegen ${minutes} min, Reihenfolge wie ‚Wenig Zeit?‘ (Setzung)`, ['G']));
+		if (res.fits) continue;
+		r.blocks = r.blocks.filter((b) => !(b.type === 'cardio' && b.cardio?.zone2));
+		warn({ id: 'zone2_dropped', text: `Zone 2 passt nicht in ${minutes} min – Zone 2 dann an Ausdauertagen`, sources: ['G'] });
+		if (seconds(r) > target) warn({ id: `too_long:${r.tplKey}`, text: `${r.name}: ca. ${Math.round(seconds(r) / 60)} min – kürzer geht nur mit weniger Übungen`, sources: ['G'] });
+	}
+
+	// 7. Schwerpunkt (Bericht 7.3 Schritt 5): etwa 10 Sätze je Muskelgruppe (ACSM 2026)
+	const vol = () => weekVolume(kraft, split.seq, ctx, phaseKey);
+	const allFit = (list) => list.every((r) => seconds(r) <= target);
+	for (const g of coach?.focus || []) {
+		let f = vol().focus[g];
+		if (!f || f.sets >= FOCUS_MIN) continue;
+		const unit = f.unit;
+		const inUnit = (it) => unit.includes(primaryOf(ctx.byKey[it.exercise]));
+		const raised = clone(kraft);
+		let changed = false;
+		for (const r of raised) for (const it of setsItemsOf(r)) if (inUnit(it) && it.sets < 3) { it.sets = 3; changed = true; }
+		if (changed && allFit(raised)) {
+			raised.forEach(refreshMinutes);
+			kraft = raised;
+		}
+		f = vol().focus[g];
+		if (f.sets >= FOCUS_MIN) continue;
+		const slotKey = UNIT_SLOT[unit[0]];
+		const week = new Set(kraft.flatMap(keysOf));
+		const ex = slotKey && ranking(slotKey, ctx).list.find((x) => !week.has(x.key));
+		if (ex) {
+			const t = defaultTarget(ex, { slot: slotKey, reps: '12–15' });
+			const id = newId('i', 6);
+			const withExtra = clone(kraft);
+			for (const r of withExtra) {
+				const b = r.blocks.find((x) => x.type === 'sets');
+				if (!b) continue;
+				b.items.push({ id, exercise: ex.key, sets: 2, reps: t.reps, rest: 60 });
+				(r.reasons[id] ||= []).push(reason(`Zusatz für den Schwerpunkt ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1]), reason('2–3 Sätze pro Übung', [1]));
+				if (t.perSide) r.reasons[id].push(reason('je Seite', ['G']));
+			}
+			if (allFit(withExtra)) {
+				withExtra.forEach(refreshMinutes);
+				kraft = withExtra;
+			}
+		}
+		f = vol().focus[g];
+		if (f.sets < FOCUS_MIN) warn({ id: `focus:${g}`, text: `Schwerpunkt ${groupLabel(g)}: ${fmtSets(f.sets)} von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Krafttag`, sources: [1] });
+	}
+	const v = vol();
+	for (const m of COUNTED) {
+		const n = v.muscles[m]?.sets || 0;
+		if (n > MAX_USEFUL) warn({ id: `over20:${m}`, text: `${muscleLabel(m)}: ${fmtSets(n)} Sätze pro Woche – über etwa 20 bringt es kaum mehr`, sources: [1] });
+	}
+	for (const g of MIN_GROUPS) {
+		const n = v.groups[g]?.sets || 0;
+		if (n < GROUP_MIN) warn({ id: `min4:${g}`, text: `${groupLabel(g)}: ${fmtSets(n)} Sätze pro Woche – als Minimum gelten etwa 4`, sources: [11] });
+	}
+	if ((v.groups.schultern?.sets || 0) < GROUP_MIN)
+		notes.push({
+			id: 'shoulder_indirect',
+			text: `Schultern werden über das Drücken mittrainiert. ${hasSavedArea('schulter', coach) ? 'Direkte Übungen meidet der Plan wegen der Einschränkung.' : 'Eine eigene Schulterübung sieht der Vorschlag nicht vor.'}`,
+			sources: ['G']
+		});
+
+	// 7b. Zone 2 verlängern, solange an allen Krafttagen 10 min Luft bleibt (G: Ausdauer zuerst)
+	const zone2Of = (r) => r.blocks.find((b) => b.type === 'cardio' && b.cardio?.zone2);
+	while (kraft.every((r) => zone2Of(r) && seconds(r) + 600 <= minutes * 60 && Number(zone2Of(r).items[0].seconds) + 300 <= ZONE2_MAX_SEC))
+		for (const r of kraft) {
+			const z = zone2Of(r);
+			z.items[0].seconds = Number(z.items[0].seconds) + 300;
+			z.minutes = Math.round(z.items[0].seconds / 60);
+		}
+
+	// 10. Wochentage (vor 8, damit die Ausdauertage freie Tage bekommen)
+	const list = (current?.list || []).filter((r) => r && !r.archived);
+	const plan = current?.plan || [];
+	const kindOf = (e) => routineFor(e, list)?.kind || e?.kind;
+	const daysOf = (kind) => new Set(plan.filter((e) => kindOf(e) === kind).map((e) => e.day));
+	const prevK = daysOf('kraft');
+	const kDays = [...KRAFT_DAYS.filter((d) => prevK.has(d)), ...KRAFT_DAYS.filter((d) => !prevK.has(d))].slice(0, k);
+	if (k + a > 7) {
+		warn({ id: 'days_over', text: `${k} Krafttage und ${a} Ausdauertage sind mehr als 7 – Ausdauertage gekürzt`, sources: ['G'] });
+		a = 7 - k;
+	}
+	const prevA = daysOf('ausdauer');
+	const freeA = AUSDAUER_DAYS.filter((d) => !kDays.includes(d));
+	const aDays = [...freeA.filter((d) => prevA.has(d)), ...freeA.filter((d) => !prevA.has(d))].slice(0, a);
+	const timeOf = (day, kind) => {
+		const es = dayEntries(plan, day);
+		return (es.find((e) => kindOf(e) === kind) || es[0])?.time || DEFAULT_TIME[kind];
+	};
+
+	// 8. Ausdauertage: vorhandene Ausdauer-Routine, sonst eine neue; zählt zum Soll (WHO 2020, ACSM 2011)
+	const endurance = list.find((r) => r.kind === 'ausdauer');
+	const extraRoutines = [];
+	if (a > 0 && !endurance) {
+		const blocks = [cardioBlock('w', 'warm', WARM_SEC, { optional: true })];
+		if (prep) blocks.push({ ...clone(prep.block), optional: true });
+		blocks.push(cardioBlock('z', 'main', 2700));
+		extraRoutines.push({ name: 'Ausdauer', kind: 'ausdauer', blocks, reasons: {}, tplKey: 'ausdauer' });
+	}
+
+	// 9. Alter
+	const age = ageOf(profile, now);
+	if (age != null && age >= 65) warn({ id: 'age65', text: 'Ab 65: an mindestens 3 Tagen Gleichgewicht und Kraft kombinieren', sources: [6, 52] });
+
+	// 13. Ergebnis: eindeutige Namen, Plan, Plan-Check
+	const taken = new Set(list.map((r) => r.name));
+	const all = [...kraft, ...extraRoutines].map((r) => {
+		const name = uniqueName(r.name, taken);
+		taken.add(name);
+		return { name, kind: r.kind, blocks: r.blocks.map(({ id, ...b }) => ({ ...b, minutes: estimateMinutes(b) })), reasons: r.reasons };
+	});
+	const sortedK = WEEK_ORDER.filter((d) => kDays.includes(d));
+	const entriesOut = [
+		...sortedK.map((day, i) => ({ day, time: timeOf(day, 'kraft'), kind: 'kraft', routineIndex: split.seq[i], optional: false })),
+		...aDays.map((day) => ({ day, time: timeOf(day, 'ausdauer'), kind: 'ausdauer', ...(endurance ? { routineId: endurance.id } : { routineIndex: kraft.length }), optional: false }))
+	].sort((x, y) => WEEK_ORDER.indexOf(x.day) - WEEK_ORDER.indexOf(y.day));
+	const used = new Set(entriesOut.map((e) => e.day));
+	const replaced = WEEK_ORDER.filter((d) => !used.has(d) && dayEntries(plan, d).length).map((day) => ({ day, routine: routineFor(dayEntries(plan, day)[0], list) }));
+
+	const ids = all.map((_, i) => `neu:${i}`);
+	const checkList = [...list, ...all.map((r, i) => ({ ...r, id: ids[i], format: 2, user: 'neu' }))];
+	const checkPlan = entriesOut.map((e) => ({ day: e.day, time: e.time, kind: e.kind, routine: e.routineId || ids[e.routineIndex], optional: e.optional }));
+	const check = planCheck({ plan: checkPlan, list: checkList, exercises, coach, profile, phaseKey, hidden: new Set(), now });
+
+	// 11./12. Begründungstext im Kopf der Vorschau
+	const intro = [
+		{ text: 'Sätze mit etwas Reserve beenden, nicht bis zum Versagen – als Faustregel 1–3 Wdh.', sources: [1, 15, 56, 'F'] },
+		{ text: 'Steigern, wenn in allen Sätzen 1–2 Wdh mehr als die obere Grenze gehen, dann 2–10 % mehr Gewicht.', sources: [2] }
+	];
+	if (['none', 'lt6m'].includes(coach?.experience)) intro.push({ text: 'Reserve anfangs nur schätzen und üben.', sources: [13] });
+	intro.push({ text: 'Nach etwa 8 Wochen Plan-Check ansehen; eine Entlastung schlägt bei Bedarf ein Tipp vor.', sources: ['G', 14] });
+
+	return {
+		split: splitKey,
+		splitLabel: split.label,
+		frame: { ...frame, ausdauer: a },
+		routines: all,
+		plan: entriesOut,
+		volume: check.volume,
+		check,
+		warnings,
+		notes,
+		intro,
+		minutes: all.map((r) => Math.round(planSeconds(r.blocks) / 60)),
+		sets: all.map((r) => setsItemsOf(r).reduce((s, it) => s + (Number(it.sets) || 0), 0)),
+		replaced
+	};
+}
+
+/**
+ * Startpunkt „Ganzkörper A/B“ ohne Verlauf: die zwei Krafttage des Vorschlags mit 2 Tagen à 60 min.
+ * Einschränkungen und fehlende Geräte aus dem übergebenen Trainingsprofil (entschiedene genau so, sonst
+ * nur die bisherige Meiden-Regel). → [{ name, kind, blocks, reasons }] (2 Routinen)
+ */
+export function starterAB(exercises, templates, c = {}, { phaseKey } = {}) {
+	const coach = { v: 1, days: { kraft: 2, ausdauer: 0 }, minutes: 60, missing: c?.missing || [], ...(restrictionsDecided(c) ? { restrictions: c.restrictions } : {}) };
+	return suggestPlan({ coach, exercises, entries: [], current: { plan: [], list: routineList(templates) }, phaseKey }).routines;
+}
+
+/** Plan-Check vorher/nachher (Vergleich über die Prüfung `id`): nur Kategorien regel und plan zählen. */
+export function compareChecks(before = [], after = []) {
+	const counts = (it) => it.cat === 'regel' || it.cat === 'plan';
+	const cur = before.filter(counts);
+	const next = after.filter(counts);
+	const lines = [];
+	const seen = new Set();
+	for (const it of cur) {
+		if (seen.has(it.id)) continue;
+		seen.add(it.id);
+		const same = after.filter((x) => x.id === it.id);
+		if (!same.length) for (const x of cur.filter((c) => c.id === it.id)) lines.push({ kind: 'done', text: `Erledigt: ${x.title}` });
+		else for (const x of same) lines.push(counts(x) ? { kind: 'stays', text: `Bleibt: ${x.title}` } : { kind: 'info', text: `Bleibt als Info: ${x.title}` });
+	}
+	for (const x of next) if (!cur.some((c) => c.id === x.id)) lines.push({ kind: 'new', text: `Neu: ${x.title}` });
+	const infos = after.filter((x) => !counts(x) && !cur.some((c) => c.id === x.id));
+	return { before: cur.length, after: next.length, lines, infos };
+}
