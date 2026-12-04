@@ -97,6 +97,16 @@ test('avoid_tag: eigene Übung „Dips“ ohne stress steht als Regel an erster 
 	assert.ok(!planCheck({ plan: [entry(1, 'k')], list, exercises, coach: { restrictions: [] }, phaseKey: PHASE, now: NOW }).items.some((i) => i.id === 'avoid_tag'));
 });
 
+test('avoid_tag: Meiden-Rückfall ohne Entscheidung nur für Bestandskonten (legacy), eigene Einschränkung immer', () => {
+	const list = [routine('k', [sets([['bp'], ['x_dips'], ['ru']])])];
+	const check = (coach, legacy) => planCheck({ plan: [entry(1, 'k'), entry(5, 'k')], list, exercises, coach, phaseKey: PHASE, now: NOW, legacy });
+	assert.ok(check({}, true).items.some((i) => i.id === 'avoid_tag'));
+	assert.ok(!check({}, false).items.some((i) => i.id === 'avoid_tag'), 'neues Konto ohne Entscheidung: keine Meiden-Regel');
+	assert.ok(check({ restrictions: [LEGACY_SHOULDER] }, false).items.some((i) => i.id === 'avoid_tag'));
+	assert.ok(routineCheck(list[0], { exercises, coach: {}, legacy: true }).some((i) => i.id === 'avoid_tag'));
+	assert.ok(!routineCheck(list[0], { exercises, coach: {}, legacy: false }).some((i) => i.id === 'avoid_tag'));
+});
+
 test('no_kraft und one_day', () => {
 	const noKraft = run({ plan: [STANDARD[1]] });
 	assert.ok(ids(noKraft).includes('no_kraft'));

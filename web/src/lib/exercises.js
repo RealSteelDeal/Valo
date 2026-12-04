@@ -147,8 +147,8 @@ export const SHOULDER_WARNING = 'Achtung Schulter: Diese Art Übung steht auf de
 export const shoulderWarning = (name) => (SHOULDER.test(String(name ?? '')) ? SHOULDER_WARNING : '');
 
 /** Belastungs-Hinweise aus dem Trainingsprofil zu den Tags einer Übung (ohne Sperre). */
-export function stressWarning(stress, c) {
-	const list = restrictionsOf(c);
+export function stressWarning(stress, c, legacy) {
+	const list = restrictionsOf(c, legacy);
 	const out = [];
 	for (const tag of [...new Set(stress || [])]) {
 		const a = list.find((r) => r.avoid.includes(tag));

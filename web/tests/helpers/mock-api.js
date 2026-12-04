@@ -4,7 +4,8 @@ import { loadSeed, fakeApp, runMigration } from './seed.js';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id: 'u1', type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`;
 const pbNow = () => new Date().toISOString().replace('T', ' ');
-const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users' };
+// created vor dem Stichtag LEGACY_BEFORE (coach.js): Bestandskonto mit Meiden-Rückfall und Schulter-Vorschlag.
+const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z' };
 
 // `db` aus einem früheren Aufruf übergeben, um ein zweites Gerät mit demselben Konto zu simulieren.
 // templates.blocks ist in PocketBase ein Pflicht-JSON-Feld: [] oder null gilt als leer.

@@ -63,10 +63,10 @@ const sortItems = (items) => items.sort((a, b) => ORDER.indexOf(a.cat) - ORDER.i
 const allItems = (r) => (r?.blocks || []).flatMap((b) => (b?.items || []).map((it) => ({ block: b, it })));
 
 /** Belastungs-Tags aus dem Profil: Meiden je Übung, „klären“ gesammelt (nur bei entschiedenen Einschränkungen). */
-function tagFindings(routines, byKey, coach) {
-	const avoid = avoidTags(coach);
-	const ask = restrictionsDecided(coach) ? askTags(coach) : new Set();
-	const list = restrictionsOf(coach);
+function tagFindings(routines, byKey, coach, legacy) {
+	const avoid = avoidTags(coach, legacy);
+	const ask = restrictionsDecided(coach) ? askTags(coach, legacy) : new Set();
+	const list = restrictionsOf(coach, legacy);
 	const avoided = new Map(); // key → { tag, area, routines }
 	const asked = new Map(); // key → { tags }
 	for (const r of routines) {
@@ -214,8 +214,8 @@ function unknownPatternItems(routines, byKey) {
 }
 
 /** Prüfungen je Routine (für Plan und Editor), noch ohne Sortierung und Ausblenden. */
-function routineFindings(routines, byKey, coach, hidden) {
-	const { avoided, asked } = tagFindings(routines, byKey, coach);
+function routineFindings(routines, byKey, coach, hidden, legacy) {
+	const { avoided, asked } = tagFindings(routines, byKey, coach, legacy);
 	return [
 		...avoidItems(avoided, byKey),
 		...askItem(asked, byKey, hidden),
@@ -418,27 +418,28 @@ const routinesOfPlan = (plan, list, phaseKey, exercises) => {
 };
 
 /**
- * Prüft Wochenplan und Routinen. ctx: { plan, list, exercises, coach, profile, phaseKey, hidden: Set, now }
- * (phaseKey = phaseAt(cachedPhaseLog(), now); coach/hidden aus den $state-Spiegeln der Seite).
+ * Prüft Wochenplan und Routinen. ctx: { plan, list, exercises, coach, profile, phaseKey, hidden: Set, now, legacy? }
+ * (phaseKey = phaseAt(cachedPhaseLog(), now); coach/hidden aus den $state-Spiegeln der Seite; legacy = Bestandskonto,
+ * Vorgabe das angemeldete Konto, siehe coach.js).
  * → { items, volume: planVolume(...), cardio: planCardio(...) }
  * Item: { id, key, cat, icon, title, text, sources, data: { lines, … }, hideable, action?, link? }
  */
 export function planCheck(ctx) {
-	const { plan = [], list = [], exercises = [], coach = {}, phaseKey, hidden = new Set() } = ctx;
+	const { plan = [], list = [], exercises = [], coach = {}, phaseKey, hidden = new Set(), legacy } = ctx;
 	const byKey = byKeyOf(exercises);
 	const volume = planVolume(plan, list, exercises, { phaseKey });
 	const cardio = planCardio(plan, list, { phaseKey, exercises });
 	const routines = routinesOfPlan(plan, list, phaseKey, exercises);
-	const items = [...routineFindings(routines, byKey, coach, hidden), ...weekFindings(ctx, volume, cardio, byKey)];
+	const items = [...routineFindings(routines, byKey, coach, hidden, legacy), ...weekFindings(ctx, volume, cardio, byKey)];
 	return { items: sortItems(visible(items, hidden)), volume, cardio };
 }
 
 /** Nur die Prüfungen, die für eine einzelne Routine Sinn haben (Editor). Routine im Format 1 oder 2 bzw. fromForm. */
 export function routineCheck(routineOrForm, ctx = {}) {
-	const { exercises = [], coach = {}, phaseKey, hidden = new Set() } = ctx;
+	const { exercises = [], coach = {}, phaseKey, hidden = new Set(), legacy } = ctx;
 	const byKey = byKeyOf(exercises);
 	const r = fromLegacy(routineOrForm, phaseKey, exercises);
-	const items = routineFindings([{ ...r, id: r.id || 'neu', name: r.name || 'Routine' }], byKey, coach, hidden).filter((it) => ROUTINE_CHECKS.includes(it.id));
+	const items = routineFindings([{ ...r, id: r.id || 'neu', name: r.name || 'Routine' }], byKey, coach, hidden, legacy).filter((it) => ROUTINE_CHECKS.includes(it.id));
 	return sortItems(visible(items, hidden));
 }
 

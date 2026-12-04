@@ -174,7 +174,7 @@ export function frameOf({ coach = {}, exercises = [], current = { plan: [], list
 
 // ---------- Kandidaten ----------
 
-function makeCtx({ coach, exercises, entries, now }) {
+function makeCtx({ coach, exercises, entries, now, legacy }) {
 	const decided = restrictionsDecided(coach);
 	const from = new Date(now.getTime() - HISTORY_DAYS * 86400000);
 	const history = {};
@@ -188,9 +188,9 @@ function makeCtx({ coach, exercises, entries, now }) {
 		exercises,
 		byKey: Object.fromEntries(exercises.map((e) => [e.key, e])),
 		decided,
-		avoid: avoidTags(coach),
-		ask: askTags(coach),
-		restrictions: restrictionsOf(coach),
+		avoid: avoidTags(coach, legacy),
+		ask: askTags(coach, legacy),
+		restrictions: restrictionsOf(coach, legacy),
 		missing: new Set(coach?.missing || []),
 		likes: new Set(coach?.prefs?.likes || []),
 		dislikes: new Set(coach?.prefs?.dislikes || []),
@@ -349,15 +349,16 @@ const uniqueName = (name, taken) => {
 /**
  * Regelbasierter Planvorschlag. Ändert nichts. Eingaben: coach (coach.js), profile, exercises (Katalog),
  * entries (buildEntries, für „schon Verlauf“), current: { plan, list } (Vorbereitung, Tage, Uhrzeiten),
- * phaseKey (phaseAt(cachedPhaseLog(), now), für Routinen im Format 1).
+ * phaseKey (phaseAt(cachedPhaseLog(), now), für Routinen im Format 1), legacy (Bestandskonto, Vorgabe das
+ * angemeldete Konto; nur dann gilt ohne Entscheidung der Meiden-Rückfall, siehe coach.js).
  * → { split, splitLabel, frame, routines: [{ name, kind, blocks (Format 2, ohne Block-IDs), reasons: { itemId: [Reason] } }],
  *     plan: [{ day, time, kind, routineIndex | routineId, optional }], volume, check (planCheck),
  *     warnings: [{ id, text, sources }], notes: [{ id, text, sources }], intro: [{ text, sources }],
  *     minutes: [je Routine geschätzt], sets: [je Routine], replaced: [{ day, routine }] }
  * Reason: { text, sources: [n | 'G' | 'F' | 'eigen'] }
  */
-export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries = [], current = { plan: [], list: [] }, now = new Date(), phaseKey } = {}) {
-	const ctx = makeCtx({ coach, exercises, entries, now });
+export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries = [], current = { plan: [], list: [] }, now = new Date(), phaseKey, legacy } = {}) {
+	const ctx = makeCtx({ coach, exercises, entries, now, legacy });
 	const frame = frameOf({ coach, exercises, current, phaseKey });
 	const { kraft: k } = frame;
 	let a = frame.ausdauer;
@@ -518,7 +519,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	const ids = all.map((_, i) => `neu:${i}`);
 	const checkList = [...list, ...all.map((r, i) => ({ ...r, id: ids[i], format: 2, user: 'neu' }))];
 	const checkPlan = entriesOut.map((e) => ({ day: e.day, time: e.time, kind: e.kind, routine: e.routineId || ids[e.routineIndex], optional: e.optional }));
-	const check = planCheck({ plan: checkPlan, list: checkList, exercises, coach, profile, phaseKey, hidden: new Set(), now });
+	const check = planCheck({ plan: checkPlan, list: checkList, exercises, coach, profile, phaseKey, hidden: new Set(), now, legacy });
 
 	// 11./12. Begründungstext im Kopf der Vorschau
 	const intro = [
@@ -547,12 +548,12 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 
 /**
  * Startpunkt „Ganzkörper A/B“ ohne Verlauf: die zwei Krafttage des Vorschlags mit 2 Tagen à 60 min.
- * Einschränkungen und fehlende Geräte aus dem übergebenen Trainingsprofil (entschiedene genau so, sonst
- * nur die bisherige Meiden-Regel). → [{ name, kind, blocks, reasons }] (2 Routinen)
+ * Einschränkungen und fehlende Geräte aus dem übergebenen Trainingsprofil (entschiedene genau so, sonst bei
+ * Bestandskonten nur die bisherige Meiden-Regel). → [{ name, kind, blocks, reasons }] (2 Routinen)
  */
-export function starterAB(exercises, templates, c = {}, { phaseKey } = {}) {
+export function starterAB(exercises, templates, c = {}, { phaseKey, legacy } = {}) {
 	const coach = { v: 1, days: { kraft: 2, ausdauer: 0 }, minutes: 60, missing: c?.missing || [], ...(restrictionsDecided(c) ? { restrictions: c.restrictions, ...(c.legacy_open === true ? { legacy_open: true } : {}) } : {}) };
-	return suggestPlan({ coach, exercises, entries: [], current: { plan: [], list: routineList(templates) }, phaseKey }).routines;
+	return suggestPlan({ coach, exercises, entries: [], current: { plan: [], list: routineList(templates) }, phaseKey, legacy }).routines;
 }
 
 /** Plan-Check vorher/nachher (Vergleich über die Prüfung `id`): nur Kategorien regel und plan zählen. */

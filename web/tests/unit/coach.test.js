@@ -6,8 +6,9 @@ import { loadSeed } from '../helpers/seed.js';
 import {
 	validCoach, coach, hasCoach, restrictionsDecided, restrictionsOf, hasSavedArea, avoidTags, askTags, exerciseFlags, ageOf, defaultKraftDays,
 	coachSummary, saveCoach, clearCoach, clearRestrictions, setRestrictions, restrictionsState, restoreRestrictions, legacyOpen, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm,
-	LEGACY_AVOID, LEGACY_SHOULDER, STRESS_TAGS, AREAS
+	LEGACY_AVOID, LEGACY_SHOULDER, LEGACY_BEFORE, STRESS_TAGS, AREAS, isLegacyAccount, legacyAccount, parsePbDate
 } from '../../src/lib/coach.js';
+import { stressWarning } from '../../src/lib/exercises.js';
 
 const { exercises } = loadSeed();
 const ex = (key) => exercises.find((e) => e.key === key);
@@ -211,4 +212,75 @@ test('Schulter-Vorschlag offen: eigene Schulter-Einschränkung und „Einschrän
 	assert.equal('legacy_open' in validCoach({ legacy_open: 'ja', restrictions: [] }), false);
 	assert.equal(validCoach({ legacy_open: true, restrictions: [] }).legacy_open, true);
 	assert.equal('legacy_open' in validCoach({ legacy_open: true, restrictions: [], cleared: true }), false);
+});
+
+const OLD = '2026-11-20 08:15:00.123Z';
+const NEW = '2026-12-04 10:00:00.123Z';
+const login = (created) => pb.authStore.save('token', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', ...(created === undefined ? {} : { created }) });
+
+test('parsePbDate: PocketBase-Format mit Leerzeichen, ISO, Müll', () => {
+	assert.equal(parsePbDate(NEW), Date.UTC(2026, 11, 4, 10, 0, 0, 123));
+	assert.equal(parsePbDate('2026-12-04T10:00:00Z'), Date.UTC(2026, 11, 4, 10));
+	assert.equal(parsePbDate(' 2026-12-03 23:59:59.999Z '), Date.UTC(2026, 11, 3, 23, 59, 59, 999));
+	for (const bad of [undefined, null, '', '   ', 'gestern', 3, {}]) assert.ok(Number.isNaN(parsePbDate(bad)), String(bad));
+});
+
+test('isLegacyAccount: vor dem Stichtag oder ohne created = Bestandskonto, ab dem Stichtag neu', () => {
+	assert.equal(LEGACY_BEFORE, '2026-12-04T00:00:00Z');
+	assert.equal(isLegacyAccount({ created: OLD }), true);
+	assert.equal(isLegacyAccount({ created: '2026-12-03 23:59:59.999Z' }), true);
+	assert.equal(isLegacyAccount({ created: '2026-12-04 00:00:00.000Z' }), false, 'genau der Stichtag ist neu');
+	assert.equal(isLegacyAccount({ created: NEW }), false);
+	assert.equal(isLegacyAccount({ created: '2026-12-04T10:00:00Z' }), false);
+	for (const r of [undefined, null, {}, { created: '' }, { created: 'kaputt' }]) assert.equal(isLegacyAccount(r), true, `konservativ: ${JSON.stringify(r)}`);
+	// angemeldetes Konto, auch offline aus dem gespeicherten authStore
+	login(NEW);
+	assert.equal(legacyAccount(), false);
+	login(OLD);
+	assert.equal(legacyAccount(), true);
+	login(undefined);
+	assert.equal(legacyAccount(), true);
+});
+
+test('Bestandskonto ohne Entscheidung: Meiden-Rückfall und Vorschlagskarte wie bisher', () => {
+	login(OLD);
+	const dips = { name: 'Dips am Barren', kind: 'kraft' };
+	assert.deepEqual(restrictionsOf({}), [LEGACY_AVOID]);
+	assert.equal(showLegacyCard({}), true);
+	assert.deepEqual(exerciseFlags(dips, {}).avoid, [{ tag: 'dips', area: 'schulter' }]);
+	assert.equal(stressWarning(['dips'], {}).length, 1);
+	assert.deepEqual(restrictionsOf({}, true), [LEGACY_AVOID], 'explizit übergeben');
+});
+
+test('Neues Konto ohne Entscheidung: keine Meiden-Regel, keine Vorschlagskarte; eigene Einschränkungen und Hinweise wirken', async () => {
+	login(NEW);
+	const dips = { name: 'Dips am Barren', kind: 'kraft' };
+	assert.deepEqual(restrictionsOf({}), []);
+	assert.deepEqual(restrictionsOf({ v: 1, experience: 'lt6m' }), []);
+	assert.deepEqual([...avoidTags({})], []);
+	assert.deepEqual([...askTags({})], []);
+	assert.equal(legacyOpen({}), false);
+	assert.equal(showLegacyCard({}), false);
+	assert.equal(showLegacyCard(), false);
+	assert.deepEqual(exerciseFlags(dips, {}), { avoid: [], ask: [] });
+	assert.deepEqual(stressWarning(['dips', 'overhead'], {}), []);
+	assert.deepEqual(restrictionsOf({}, false), [], 'explizit übergeben');
+	assert.deepEqual(restrictionsOf({}, true), [LEGACY_AVOID], 'explizit Bestandskonto');
+	// Eine Knie-Einschränkung öffnet keinen Schulter-Vorschlag
+	const knie = { area: 'knie', side: '', kind: 'op', avoid: [], ask: ['deep_knee'] };
+	setRestrictions([knie]);
+	await coach.sync();
+	assert.equal('legacy_open' in server.coach, false);
+	assert.deepEqual(restrictionsOf(), [knie]);
+	assert.deepEqual([...askTags()], ['deep_knee']);
+	// Ein (fremd gesetztes) legacy_open wirkt bei neuen Konten nicht
+	assert.deepEqual(restrictionsOf({ restrictions: [knie], legacy_open: true }), [knie]);
+	assert.equal(showLegacyCard({ restrictions: [knie], legacy_open: true }), false);
+	setRestrictions([knie], { open: true });
+	assert.equal('legacy_open' in coach.get(), false);
+	// Eigene Schulter-Einschränkung: Meiden und Hinweise wie bei jedem Konto
+	setRestrictions([LEGACY_SHOULDER]);
+	assert.deepEqual(exerciseFlags(dips).avoid, [{ tag: 'dips', area: 'schulter' }]);
+	assert.deepEqual(exerciseFlags(ex('lz')).ask, [{ tag: 'overhead', area: 'schulter' }]);
+	assert.equal(hasSavedArea('schulter'), true);
 });

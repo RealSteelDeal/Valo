@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
 
 // Trainingsprofil (users.coach): Speichern ohne Einschränkungen, Vorschlagskarte, Löschen, offline, Kontowechsel, Picker.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -158,6 +158,40 @@ test('„Trainingsprofil löschen“ hinterlässt einen Grabstein, die Vorschlag
 	page.off('load', onLoad);
 	// Das fremde Profil ist weg; danach steht höchstens wieder der Stand dieses Kontos vom Server da
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-coach') || 'null')?.value?.experience)).toBeUndefined();
+});
+
+test('Neues Konto (nach dem Stichtag angelegt): keine Vorschlagskarte, kein Meiden-Rückfall im Picker; eigene Einschränkung wirkt', async ({ page }) => {
+	const p = presetRoutines({ phase: 'b' });
+	p.user.created = '2026-12-04 10:00:00.000Z';
+	p.exercises = [{ id: 'ex_dips', key: 'xdips001.u.u1', name: 'Dips', kind: 'kraft', user: 'u1', muscles: ['trizeps'], tracking: 'weight_reps', archived: false, hint: '', help: {} }];
+	await mockApi(page, { preset: p });
+	await login(page);
+	await openProfile(page);
+	await expect(page.getByRole('button', { name: 'Einschränkung hinzufügen' })).toBeVisible();
+	await expect(legacy(page)).toHaveCount(0);
+	await expect(page.getByText('Schulter · operiert')).toHaveCount(0);
+
+	const openPicker = async () => {
+		await page.goto('/plan/routine?id=own_gk');
+		await page.getByRole('article', { name: 'Block Kraft', exact: true }).getByRole('button', { name: 'Übungen hinzufügen' }).click();
+		const picker = page.getByRole('dialog', { name: 'Übungen hinzufügen', exact: true });
+		await picker.getByRole('searchbox').or(picker.getByRole('textbox')).first().fill('Dips');
+		return picker.locator('.prow', { hasText: 'Dips' }).first();
+	};
+	let row = await openPicker();
+	await expect(row).toBeVisible();
+	await expect(row).not.toContainText('Meiden');
+	await expect(row.locator('.flag')).toHaveCount(0);
+
+	// Eine selbst angelegte Schulter-Einschränkung wirkt wie bei jedem Konto
+	await openProfile(page);
+	await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Einschränkung' });
+	await sheet.getByRole('radio', { name: 'Schulter', exact: true }).click();
+	await sheet.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+	await expect(page.locator('.rest').filter({ hasText: 'Schulter' })).toContainText(/Meiden: .*Dips/);
+	row = await openPicker();
+	await expect(row).toContainText('Meiden (Schulter)');
 });
 
 test('Picker „Fehlende Geräte markieren“: Vorauswahl, „Übernehmen (n)“, kein Supersatz-Schalter', async ({ page }) => {

@@ -1,4 +1,5 @@
 import { userField } from './userField.js';
+import { pb } from './pb.js';
 import { MUSCLE_GROUPS } from './muscles.js';
 import { stressOf } from './exercises.js';
 
@@ -13,6 +14,8 @@ import { stressOf } from './exercises.js';
 // restrictions: Schlüssel fehlt = noch nicht entschieden (Rückfall: nur die bisherige Meiden-Regel der App);
 // vorhanden, auch [], = Entscheidung des Nutzers. legacy_open: andere Einschränkungen sind gespeichert, über den
 // Schulter-Vorschlag ist aber noch nicht entschieden (Vorschlagskarte und Meiden-Rückfall bleiben).
+// Rückfall und Vorschlagskarte gibt es nur für Bestandskonten (angelegt vor LEGACY_BEFORE): Sie ersetzen die frühere
+// fest eingebaute Schulterregel der App. Neuere Konten starten ohne Einschränkungen.
 
 export const EXPERIENCE = [
 	{ key: 'none', label: 'Neu oder seit Jahren kein Krafttraining' },
@@ -152,26 +155,43 @@ export function validCoach(v) {
 
 export const coach = userField('coach', {}, validCoach);
 export const hasCoach = (c = coach.get()) => c?.v === 1 && !c.cleared;
+
+/** Stichtag: Konten, die davor angelegt wurden, behalten den Meiden-Rückfall und die Vorschlagskarte (G). */
+export const LEGACY_BEFORE = '2026-12-04T00:00:00Z';
+/** Zeitpunkt eines PocketBase-Datums („2026-12-04 10:00:00.123Z“, Safari parst das Leerzeichen nicht) in ms, sonst NaN. */
+export function parsePbDate(v) {
+	if (typeof v !== 'string' || !v.trim()) return NaN;
+	return Date.parse(v.trim().replace(' ', 'T'));
+}
+/** Bestandskonto? created vor dem Stichtag; fehlt es oder ist es unlesbar, gilt das Konto als Bestandskonto (Schutzregel bleibt). */
+export function isLegacyAccount(record) {
+	const t = parsePbDate(record?.created);
+	return !Number.isFinite(t) || t < Date.parse(LEGACY_BEFORE);
+}
+/** Das angemeldete Konto (auch offline aus dem gespeicherten authStore). */
+export const legacyAccount = () => isLegacyAccount(pb.authStore.record);
+
+// Die folgenden Funktionen nehmen `legacy` (Bestandskonto?) als letzten Parameter; Vorgabe: das angemeldete Konto.
 /** Hat der Nutzer über Einschränkungen entschieden? (Schlüssel vorhanden, auch [] oder Grabstein) */
 export const restrictionsDecided = (c = coach.get()) => Array.isArray(c?.restrictions);
-/** Schulter-Vorschlag noch offen? Ohne Entscheidung oder nach anderen Einschränkungen ohne Entscheidung darüber. */
-export const legacyOpen = (c = coach.get()) => !restrictionsDecided(c) || c.legacy_open === true;
+/** Schulter-Vorschlag noch offen? Nur bei Bestandskonten: ohne Entscheidung oder nach anderen Einschränkungen ohne Entscheidung darüber. */
+export const legacyOpen = (c = coach.get(), legacy = legacyAccount()) => !!legacy && (!restrictionsDecided(c) || c.legacy_open === true);
 /** Wirksame Einschränkungen: gespeicherte genau so; solange der Vorschlag offen ist, dazu [LEGACY_AVOID] (keine Hinweise). */
-export const restrictionsOf = (c = coach.get()) => {
-	if (!restrictionsDecided(c)) return [LEGACY_AVOID];
-	return c.legacy_open === true ? [...c.restrictions, LEGACY_AVOID] : c.restrictions;
+export const restrictionsOf = (c = coach.get(), legacy = legacyAccount()) => {
+	const saved = restrictionsDecided(c) ? c.restrictions : [];
+	return legacyOpen(c, legacy) ? [...saved, LEGACY_AVOID] : saved;
 };
 /** Gespeicherte Einschränkung eines Bereichs (nicht der Rückfall). */
 export const hasSavedArea = (area, c = coach.get()) => restrictionsDecided(c) && c.restrictions.some((r) => r.area === area);
-export const avoidTags = (c = coach.get()) => new Set(restrictionsOf(c).flatMap((r) => r.avoid));
-export const askTags = (c = coach.get()) => {
-	const avoid = avoidTags(c);
-	return new Set(restrictionsOf(c).flatMap((r) => r.ask).filter((t) => !avoid.has(t)));
+export const avoidTags = (c = coach.get(), legacy = legacyAccount()) => new Set(restrictionsOf(c, legacy).flatMap((r) => r.avoid));
+export const askTags = (c = coach.get(), legacy = legacyAccount()) => {
+	const avoid = avoidTags(c, legacy);
+	return new Set(restrictionsOf(c, legacy).flatMap((r) => r.ask).filter((t) => !avoid.has(t)));
 };
 
 /** { avoid: [{ tag, area }], ask: [{ tag, area }] } für eine Übung; Tags über stressOf (inkl. Rückfall aus dem Namen). */
-export function exerciseFlags(ex, c = coach.get()) {
-	const list = restrictionsOf(c);
+export function exerciseFlags(ex, c = coach.get(), legacy = legacyAccount()) {
+	const list = restrictionsOf(c, legacy);
 	const out = { avoid: [], ask: [] };
 	for (const tag of stressOf(ex)) {
 		const a = list.find((r) => r.avoid.includes(tag));
@@ -302,7 +322,7 @@ export const saveCoach = (form, base = coach.get()) => coach.set({ ...fromCoachF
  * Schulter-Einschränkung enthält – eine andere Einschränkung (z. B. Knie) entscheidet nicht über die Schulter.
  * Übernehmen, Nicht übernehmen und „Einschränkungen löschen“ geben open: false.
  */
-export function setRestrictions(list, { open } = {}) {
+export function setRestrictions(list, { open, legacy = legacyAccount() } = {}) {
 	const cur = coach.get();
 	const c = { ...cur };
 	delete c.cleared;
@@ -310,7 +330,7 @@ export function setRestrictions(list, { open } = {}) {
 	if (list === null) delete c.restrictions;
 	else {
 		c.restrictions = structuredClone(list);
-		if (open ?? (legacyOpen(cur) && !list.some((r) => r.area === 'schulter'))) c.legacy_open = true;
+		if (legacy && (open ?? (legacyOpen(cur, legacy) && !list.some((r) => r.area === 'schulter')))) c.legacy_open = true;
 	}
 	if (list?.length) c.v = 1;
 	return coach.set({ ...c, updated: stamp() });
@@ -325,5 +345,5 @@ export const clearCoach = () => coach.set({ v: 1, cleared: true, restrictions: [
 /** Nur die Einschränkungen löschen (Entscheidung „keine“). */
 export const clearRestrictions = () => setRestrictions([], { open: false });
 
-/** Vorschlagskarte „Schulter · operiert“ zeigen? Nur solange über sie nicht entschieden ist. */
-export const showLegacyCard = (c = coach.get()) => legacyOpen(c);
+/** Vorschlagskarte „Schulter · operiert“ zeigen? Nur bei Bestandskonten, solange über sie nicht entschieden ist. */
+export const showLegacyCard = (c = coach.get(), legacy = legacyAccount()) => legacyOpen(c, legacy);

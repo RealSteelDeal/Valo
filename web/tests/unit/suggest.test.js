@@ -294,6 +294,18 @@ test('starterAB = Tabelle 5.5 ohne Verlauf, auch mit leerem Profil; fehlendes Ge
 	assert.ok(!fallback.flatMap((x) => Object.values(x.reasons).flat()).some((y) => /Behandlungsteam/.test(y.text)));
 });
 
+test('Meiden-Rückfall ohne Entscheidung nur für Bestandskonten: Lieblingsübung „Dips“ nur bei neuen Konten im Vorschlag', () => {
+	const dips = { id: 'id_x', key: 'x_dips', name: 'Dips am Barren', kind: 'kraft', user: 'u1', muscles: ['trizeps', 'brust'], primary: 'trizeps', pattern: 'arm', tracking: 'bodyweight' };
+	const has = (legacy, coach = {}) => suggestPlan({ coach: { days: { kraft: 2, ausdauer: 0 }, minutes: 60, prefs: { likes: ['x_dips'] }, ...coach }, exercises: [...exercises, dips], now: NOW, legacy })
+		.routines.some((r) => keys(r).includes('x_dips'));
+	assert.equal(has(true), false, 'Bestandskonto: Rückfall meidet Dips');
+	assert.equal(has(false), true, 'neues Konto: keine Meiden-Regel ohne Entscheidung');
+	assert.equal(has(false, { restrictions: [LEGACY_SHOULDER] }), false, 'eigene Einschränkung wirkt immer');
+	const ab = (legacy) => starterAB([...exercises, dips], templates, {}, { phaseKey: PHASE, legacy });
+	assert.deepEqual(rows(ab(false)[0]), TABLE_A, 'starterAB ohne Profil: gleiche Tabelle');
+	assert.deepEqual(rows(ab(true)[0]), TABLE_A);
+});
+
 test('Jede Quelle der Begründungen, Warnungen und Hinweise ist belegt oder als Grundlage benannt', () => {
 	const BASIS = ['G', 'F', 'regel', 'eigen', 'none'];
 	const variants = [run(), run({ focus: ['brust'] }), run({ minutes: 30 }), run({ days: { kraft: 1 } }), run({ prefs: { ...COACH.prefs, split: 'ober_unter', likes: ['kc'] } }),
