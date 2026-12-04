@@ -183,6 +183,9 @@ const kindFields = (s) => ({ type: s.type, failure: s.failure, rpe: s.rpe });
 /** Volumen ohne Aufwärmsätze (Drop-Sätze zählen mit). */
 export const volumeOf = (form) => Math.round(setsOf(form).filter(countsToVolume).reduce((a, s) => a + s.kg * s.reps, 0));
 
+// Nur diese Felder ändert das Bearbeiten. Alles andere (plan_trace, sets_planned, prep_done, template, hr_*)
+// bleibt unverändert: Server-Einheiten bekommen nur geänderte Felder (buildChanges), wartende Einträge
+// behalten ihr session-Objekt (applyToPending).
 function sessionFields(form) {
 	const started = fromLocalInput(form.started);
 	const duration = num(form.duration_min);

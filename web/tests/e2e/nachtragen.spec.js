@@ -115,6 +115,7 @@ test('Ohne Routine: Ausdauertag mit einem Cardio-Eintrag, Titel leer', async ({ 
 	await expect(page).toHaveURL(/nachgetragen/);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	expect(db.sessions[0]).toMatchObject({ kind: 'ausdauer', title: '', template: '', sets_planned: 0, duration_min: 30 });
+	expect(db.sessions[0]).not.toHaveProperty('plan_trace'); // nachgetragen: Abweichungen vom Plan unbekannt
 	await expect.poll(() => db.cardio_logs.length).toBe(1);
 	expect(db.cardio_logs[0]).toMatchObject({ phase: 'ausdauer', role: 'main', minutes: 30 });
 	await expect(page.locator('.list')).toContainText('Ausdauertag');

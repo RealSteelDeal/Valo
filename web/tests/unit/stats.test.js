@@ -239,3 +239,42 @@ test('CSV: Satzart, RIR und Versagen hinten; Cardio-Zeilen leer', () => {
 	assert.deepEqual(lines.slice(1, 6).map((l) => l.split(';').slice(-3)), [['Aufwärmen', '', ''], ['Arbeitssatz', '4+', ''], ['Drop', '0', 'ja'], ['Arbeitssatz', '1', ''], ['', '', '']]);
 	assert.ok(lines.slice(1, 6).every((l) => l.split(';').length === CSV_HEADER.length));
 });
+
+test('buildEntries: Routine, geplante Sätze, Vorbereitung und plan_trace für „Plan aktualisieren“', () => {
+	const own = { id: 'own_gk', key: 'gk.u.u1', name: 'Ganzkörper · Krafttag', kind: 'kraft', user: 'u1' };
+	const cat = { exercises: catalog.exercises, templates: [...catalog.templates, own] };
+	const trace = { v: 1, rv: '2026-11-30 10:00:00.000Z', skip: ['prep'], swaps: [{ item: 'kraft-bp-0', from: 'bp', to: 'gs' }] };
+	const d = {
+		sessions: [
+			{ id: 'a', template: own.id, kind: 'kraft', started: '2026-11-30T17:00:00Z', sets_planned: 14, prep_done: ['ar', 'pa'], plan_trace: trace },
+			{ id: 'b', template: '', kind: 'kraft', started: '2026-12-01T17:00:00Z', plan_trace: null }
+		],
+		sets: [],
+		cardio: []
+	};
+	const pend = [
+		{ client_id: 'p1', tplId: own.id, tplKey: own.key, session: { kind: 'kraft', started: '2026-12-02T17:00:00Z', sets_planned: 12, prep_done: [], plan_trace: { v: 1, budget: { minutes: 45, from: 61, to: 45 } } }, sets: [], cardio: [] },
+		{ client_id: 'p2', tplKey: 'gk', session: { kind: 'kraft', started: '2026-12-03T17:00:00Z' }, sets: [], cardio: [] }
+	];
+	const e = buildEntries(d, pend, cat);
+	assert.deepEqual(e.map((x) => [x.id, x.template, x.setsPlanned, x.prepDone, x.planTrace]), [
+		['a', own.id, 14, ['ar', 'pa'], trace],
+		['b', '', 0, [], null],
+		['p1', own.id, 12, [], { v: 1, budget: { minutes: 45, from: 61, to: 45 } }],
+		['p2', gk.id, 0, [], null] // alter Eintrag: Vorlage über den Schlüssel, Spur unbekannt
+	]);
+	// nie im CSV
+	const csv = toCsv(e, catalog.exercises);
+	assert.ok(!/plan_trace|planTrace|2026-11-30 10:00|kraft-bp-0|prep/.test(csv));
+	assert.ok(!CSV_HEADER.some((h) => /plan|trace|tausch|budget/i.test(h)));
+});
+
+test('Auswertungs-Daten laden plan_trace, template, sets_planned und prep_done mit', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	const asked = {};
+	pb.collection = (c) => ({ getFullList: async (o) => { asked[c] = o.fields.split(','); return []; } });
+	await loadStatsData();
+	for (const f of ['template', 'sets_planned', 'prep_done', 'plan_trace']) assert.ok(asked.sessions.includes(f), f);
+	pb.authStore.clear();
+	localStorage.clear();
+});

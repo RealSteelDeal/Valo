@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -30,7 +31,7 @@ func TestMigrationSchema(t *testing.T) {
 	has("exercises", "muscles", "tracking", "archived", "pattern", "primary", "stress")
 	has("set_logs", "seconds", "type", "failure")
 	has("cardio_logs", "role")
-	has("sessions", "title")
+	has("sessions", "title", "hr_source", "plan_trace")
 	has("users", "goal_log", "phase_log", "plates", "coach", "tips", "load_steps")
 
 	values := func(col, field string) []string {
@@ -92,6 +93,40 @@ func TestMigrationSchema(t *testing.T) {
 	tpls, _ := testApp.FindRecordsByFilter("templates", "user = ''", "sort", 0, 0)
 	if len(tpls) != 2 || tpls[0].GetInt("format") != 0 || tpls[1].GetInt("format") != 0 {
 		t.Fatal("globale Vorlagen bleiben im Format 1")
+	}
+}
+
+// plan_trace (Abweichungen vom Plan) ist optional und begrenzt; alte Clients schicken es nicht.
+func TestSessionPlanTrace(t *testing.T) {
+	setup(t, time.Now())
+	me := newUser(t, nil)
+	c, _ := testApp.FindCollectionByNameOrId("sessions")
+	if f, ok := c.Fields.GetByName("plan_trace").(*core.JSONField); !ok || f.MaxSize != 10000 {
+		t.Fatalf("sessions.plan_trace: JSON mit maxSize 10000 erwartet: %#v", c.Fields.GetByName("plan_trace"))
+	}
+	old := save(t, "sessions", map[string]any{"user": me.Id, "kind": "kraft", "started": time.Now()})
+	if raw := old.GetString("plan_trace"); raw != "" && raw != "null" {
+		t.Fatalf("ohne Angabe leer: %q", raw)
+	}
+	trace := map[string]any{"v": 1, "rv": "2026-11-30 10:00:00.000Z", "skip": []string{"prep"}, "swaps": []any{map[string]any{"item": "kraft-bp-0", "from": "bp", "to": "gs"}}}
+	s := save(t, "sessions", map[string]any{"user": me.Id, "kind": "kraft", "started": time.Now(), "plan_trace": trace})
+	var got map[string]any
+	if json.Unmarshal([]byte(s.GetString("plan_trace")), &got) != nil || got["rv"] != "2026-11-30 10:00:00.000Z" {
+		t.Fatalf("plan_trace: %s", s.GetString("plan_trace"))
+	}
+	// Ein Update ohne das Feld (Bearbeiten, Puls-Import) lässt es stehen.
+	s.Set("shoulder", 3)
+	if err := testApp.Save(s); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := testApp.FindRecordById("sessions", s.Id)
+	if again.GetString("plan_trace") != s.GetString("plan_trace") {
+		t.Fatal("plan_trace beim Update verloren")
+	}
+	big := core.NewRecord(c)
+	big.Load(map[string]any{"user": me.Id, "kind": "kraft", "started": time.Now(), "plan_trace": map[string]any{"v": 1, "rv": strings.Repeat("x", 10001)}})
+	if testApp.Save(big) == nil {
+		t.Fatal("plan_trace über maxSize muss abgelehnt werden")
 	}
 }
 

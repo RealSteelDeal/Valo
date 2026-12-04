@@ -168,3 +168,16 @@ test('Während des Uploads geleerte Outbox (Kontowechsel) wird nicht wiederherge
 	await running;
 	assert.equal(localStorage.getItem('tl-outbox'), null);
 });
+
+test('plan_trace geht im selben Create mit; alter Eintrag ohne Feld lädt ohne hoch, zu großes fällt weg', async () => {
+	const trace = { v: 1, rv: '2026-11-30 10:00:00.000Z', budget: { minutes: 45, from: 61, to: 45 }, skip: ['prep'], swaps: [{ item: 'kraft-bp-0', from: 'bp', to: 'gs' }] };
+	enqueue({ ...entry('p1'), session: { ...entry('p1').session, plan_trace: trace } });
+	enqueue(entry('p2'));
+	enqueue({ ...entry('p3'), session: { ...entry('p3').session, plan_trace: { v: 1, rv: 'x'.repeat(20000) } } });
+	await flush();
+	assert.equal(readOutbox().length, 0);
+	assert.deepEqual(db.sessions[0].plan_trace, trace);
+	assert.ok(!('plan_trace' in db.sessions[1]));
+	assert.ok(!('plan_trace' in db.sessions[2]));
+	assert.equal(db.set_logs.length, 9);
+});

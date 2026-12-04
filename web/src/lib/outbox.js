@@ -1,5 +1,6 @@
 import { pb } from './pb.js';
 import { cachedCatalog } from './data.js';
+import { traceForUpload } from './plantrace.js';
 
 // Gespeicherte Einheiten landen zuerst hier (localStorage) und werden
 // hochgeladen, sobald Netz und gültige Anmeldung da sind. Jeder Schritt wird
@@ -86,7 +87,8 @@ async function doFlush() {
 				try {
 					const template = templateOf(it);
 					const title = it.session.title || tplById[template]?.name || '';
-					const rec = await pb.collection('sessions').create({ ...it.session, title, user: uid, template, client_id: it.client_id });
+					// plan_trace im selben Create; ältere Einträge haben keins, dann fehlt das Feld (= unbekannt).
+					const rec = await pb.collection('sessions').create({ ...traceForUpload(it.session), title, user: uid, template, client_id: it.client_id });
 					it.sessionId = rec.id;
 				} catch (e) {
 					const existing = e?.status === 400 ? await findSession(it.client_id) : null;

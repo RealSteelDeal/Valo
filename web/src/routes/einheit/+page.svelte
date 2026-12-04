@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets } from '$lib/data';
 	import { enqueue, flush, readOutbox, newClientId } from '$lib/outbox';
+	import { planTrace } from '$lib/plantrace';
 	import { isWork, isWarmup, isDrop, countsToVolume, effortText } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
 	import { pb } from '$lib/pb';
@@ -830,6 +831,7 @@
 			cardio.forEach((c, i) => { const p = s.fin.parts[used[i]]; Object.assign(c, cardioDetails(p.device, p)); });
 		}
 		const clientId = newClientId(s.startedAt);
+		const trace = planTrace($state.snapshot(s));
 		const entry = {
 			client_id: clientId,
 			tplKey: plan.tplKey,
@@ -847,7 +849,8 @@
 				shoulder: Math.round(num(s.fin.shoulder)),
 				note: String(s.fin.note).slice(0, 1000),
 				prep_done: items.filter((it) => it.type === 'check' && s.checks[it.id]).map((it) => it.key),
-				...hrData
+				...hrData,
+				...(trace ? { plan_trace: trace } : {})
 			},
 			sets,
 			cardio
