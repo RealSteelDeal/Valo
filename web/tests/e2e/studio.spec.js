@@ -500,3 +500,85 @@ test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,
 	await expect(hist).toContainText('Schritt aus den Scheiben: 2,5 kg (2 × 1,25)');
 	await expect(hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' })).toHaveCount(0);
 });
+
+test('Drop-Satz im kleinsten Gewichtsschritt der Übung: eigener Schritt 7 kg → 49 kg wird 42, Stepper springt um 7', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await startAt(page, 'Bizeps-Curls am Kabel');
+	const bi = item(page, 'Bizeps-Curls am Kabel');
+	await bi.getByRole('button', { name: 'Verlauf und Notiz zu Bizeps-Curls am Kabel' }).click();
+	const hist = page.getByRole('dialog', { name: 'Bizeps-Curls am Kabel' });
+	await hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' }).getByRole('radio', { name: '7 kg' }).click();
+	await expect.poll(() => db.patches.some((p) => p.load_steps?.bi === 7)).toBe(true);
+	await hist.getByRole('button', { name: 'Schließen' }).click();
+
+	await page.fill('[aria-label="Gewicht Bizeps-Curls am Kabel"]', '49');
+	await bi.locator('[aria-label="Satz 1"]').click();
+	await bi.getByRole('button', { name: 'Drop-Satz' }).click();
+	const drop = page.getByRole('dialog', { name: 'Drop-Satz nach Satz 1' });
+	const kg = drop.getByRole('textbox', { name: 'Gewicht Drop-Satz' });
+	await expect(kg).toHaveValue('42'); // bisher fest auf 2,5 kg gerundet: 40, am Stapel nicht einstellbar
+	await drop.getByRole('button', { name: 'Gewicht Drop-Satz weniger' }).click();
+	await expect(kg).toHaveValue('35');
+	await drop.getByRole('button', { name: 'Gewicht Drop-Satz mehr' }).click();
+	await drop.getByRole('button', { name: 'Gewicht Drop-Satz mehr' }).click();
+	await expect(kg).toHaveValue('49');
+	await drop.getByRole('button', { name: 'Gewicht Drop-Satz weniger' }).click();
+	await drop.getByRole('button', { name: 'Erfassen' }).click();
+	await expect(bi.locator('[aria-label="Satz 1"]')).toContainText('+ Drop 42 × ');
+});
+
+// Steigerungs-/Rückstufungshinweis: Raster wie im Musterbuch, der Titel liegt bei 390 und 360 px auf einer Zeile, „Übernehmen“ ≥ 44 px.
+async function expectHintsOnOneLine(page, checks) {
+	for (const width of [390, 360]) {
+		await page.setViewportSize({ width, height: 844 });
+		for (const [step, name, title] of checks) {
+			await goToStep(page, step);
+			const hint = item(page, name).locator('.prog-hint');
+			await expect(hint.locator('.ph-title')).toHaveText(title);
+			const lines = await hint.locator('.ph-title').evaluate((el) => {
+				const r = document.createRange();
+				r.selectNodeContents(el);
+				return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+			});
+			expect(lines, `${title} bei ${width} px`).toBe(1);
+			const btn = await hint.getByRole('button', { name: /übernehmen/ }).boundingBox();
+			expect(btn.height, `Übernehmen bei ${width} px`).toBeGreaterThanOrEqual(44);
+			expect(await hint.locator('.ph-val').evaluate((el) => el.getClientRects().length)).toBe(1);
+		}
+	}
+}
+
+test('Hinweistitel ohne Umbruch: Steigern, Erst mehr Wdh, Mehr Wdh, Leichter, Länger halten bei 390 und 360 px', async ({ page }) => {
+	const sets = (key, kg, reps, more = {}) => reps.map((r) => ({ key, kg, reps: r, ...more }));
+	await mockApi(page, { preset: presetSessions([
+		{ started: daysAgo(7), sets: sets('ru', 50, [9, 10]) },
+		{ started: daysAgo(3), sets: [...sets('bp', 60, [16, 16]), ...sets('lz', 0, [16, 16]), ...sets('ru', 50, [9, 10]), ...sets('bi', 15, [16, 16, 16]), ...sets('plk', 0, [0, 0], { seconds: 90 })] }
+	]) });
+	await login(page);
+	await startAt(page, 'Hyperextension');
+	await item(page, 'Hyperextension').getByRole('button', { name: /Alternative für Hyperextension/ }).click();
+	await page.getByRole('dialog', { name: 'Gerät besetzt?' }).getByRole('searchbox').fill('Unterarmstütz');
+	await page.locator('button.pick', { hasText: 'Unterarmstütz' }).first().click();
+	await expectHintsOnOneLine(page, [
+		['Beinpresse', 'Beinpresse', 'Steigern auf 62,5 kg'],
+		['Beinpresse', 'Latzug', 'Mehr Wdh: Ziel 17'],
+		['Brustpresse', 'Rudern am Kabel', 'Leichter: 47,5 kg'],
+		['Bizeps', 'Bizeps-Curls am Kabel', 'Erst mehr Wdh: Ziel 17'],
+		['Unterarmstütz', 'Unterarmstütz', 'Länger halten: 95 s']
+	]);
+});
+
+for (const [label, history, title] of [
+	['Weniger Unterstützung', [[3, [16, 16]]], 'Weniger Unterstützung: 27,5 kg'],
+	['Mehr Unterstützung', [[7, [9, 10]], [3, [9, 10]]], 'Mehr Unterstützung: 32,5 kg']
+]) {
+	test(`Hinweistitel ohne Umbruch: ${label} bei 390 und 360 px`, async ({ page }) => {
+		await mockApi(page, { preset: presetSessions(history.map(([d, reps]) => ({ started: daysAgo(d), sets: reps.map((r) => ({ key: 'kz', kg: 30, reps: r })) }))) });
+		await login(page);
+		await startAt(page);
+		await item(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();
+		await page.locator('section.psec').first().locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
+		await expectHintsOnOneLine(page, [['Beinpresse', 'Unterstützte Klimmzüge', title]]);
+	});
+}

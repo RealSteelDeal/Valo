@@ -224,3 +224,17 @@ test('Ungespeicherte Änderungen: Verlassen fragt nach', async ({ page }) => {
 	await expect.poll(() => asked).toBe('Änderungen verwerfen?');
 	await expect(page.getByRole('heading', { name: 'Trainingsprofil', level: 1 })).toBeVisible();
 });
+
+test('Jede Karte des Trainingsprofils trägt ein Icon in der Überschrift', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await openProfile(page);
+	const titles = page.locator('section.card h2');
+	await expect(titles).toHaveCount(10);
+	for (const h of await titles.all()) {
+		await expect(h.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+		const box = await h.locator('svg').boundingBox();
+		expect(box.width).toBe(20);
+	}
+	await expect(titles).toHaveText(['Erfahrung', 'Alltag', 'Tage und Zeit', 'Ziele', 'Schwerpunkt', 'Geräte', 'Einschränkungen', 'Gesundheit', 'Vorlieben', 'Daten']);
+});
