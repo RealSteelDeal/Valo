@@ -24,6 +24,16 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
+	import Award from '@lucide/svelte/icons/award';
+	import Armchair from '@lucide/svelte/icons/armchair';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import Target from '@lucide/svelte/icons/target';
+	import Crosshair from '@lucide/svelte/icons/crosshair';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import Shield from '@lucide/svelte/icons/shield';
+	import Stethoscope from '@lucide/svelte/icons/stethoscope';
+	import Heart from '@lucide/svelte/icons/heart';
+	import Database from '@lucide/svelte/icons/database';
 
 	let coachV = $state(coach.get());
 	let form = $state(toCoachForm(coach.get()));
@@ -36,6 +46,9 @@
 	let pendingUp = $state(false);
 	let leaving = false;
 	const toast = toaster();
+
+	// Icon je Karte (Musterbuch „Trainingsprofil“), in --icon wie die Abschnitte der Einstellungen
+	const CARD_ICONS = { exp: Award, day: Armchair, time: CalendarDays, goal: Target, focus: Crosshair, eq: Dumbbell, res: Shield, med: Stethoscope, pref: Heart, data: Database };
 
 	const dirty = $derived(JSON.stringify(form) !== saved);
 	const err = $derived(validateCoachForm(form));
@@ -155,7 +168,7 @@
 	<p class="mute lead">Alle Fragen sind freiwillig. Die Antworten nutzen Plan-Check, Tipps und Planvorschlag.</p>
 
 	<section class="card" aria-labelledby="c-exp">
-		<h2 class="ct" id="c-exp">Erfahrung</h2>
+		<h2 class="ct" id="c-exp"><CARD_ICONS.exp aria-hidden="true" />Erfahrung</h2>
 		<div class="radios" role="radiogroup" aria-labelledby="c-exp">
 			{#each EXPERIENCE as o (o.key)}
 				<button type="button" role="radio" class="rcard" aria-checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)}>{o.label}</button>
@@ -165,7 +178,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-day">
-		<h2 class="ct" id="c-day">Alltag</h2>
+		<h2 class="ct" id="c-day"><CARD_ICONS.day aria-hidden="true" />Alltag</h2>
 		<p class="lbl">Bewegung außerhalb des Trainings</p>
 		{@render seg(ACTIVITY, form.activity, (k) => (form.activity = k), 'Bewegung außerhalb des Trainings')}
 		<p class="lbl">Arbeit</p>
@@ -179,7 +192,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-time">
-		<h2 class="ct" id="c-time">Tage und Zeit</h2>
+		<h2 class="ct" id="c-time"><CARD_ICONS.time aria-hidden="true" />Tage und Zeit</h2>
 		<p class="lbl">Krafttage pro Woche</p>
 		<Stepper value={kraftView} min={1} max={6} label="Krafttage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
 		{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
@@ -197,7 +210,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-goal">
-		<h2 class="ct" id="c-goal">Ziele</h2>
+		<h2 class="ct" id="c-goal"><CARD_ICONS.goal aria-hidden="true" />Ziele</h2>
 		{#each GOALS as g (g.key)}
 			<div class="goalrow">
 				<span class="gl" id="g-{g.key}">{g.label}</span>
@@ -212,7 +225,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-focus">
-		<h2 class="ct" id="c-focus">Schwerpunkt</h2>
+		<h2 class="ct" id="c-focus"><CARD_ICONS.focus aria-hidden="true" />Schwerpunkt</h2>
 		<p class="mute hint">Höchstens {MAX_FOCUS} Gruppen</p>
 		<div class="chips">
 			{#each FOCUS_GROUPS as g (g.key)}
@@ -224,7 +237,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-eq">
-		<h2 class="ct" id="c-eq">Geräte</h2>
+		<h2 class="ct" id="c-eq"><CARD_ICONS.eq aria-hidden="true" />Geräte</h2>
 		{@render seg(EQUIPMENT, form.equipment, (k) => (form.equipment = k), 'Geräte')}
 		<button type="button" class="wide" onclick={() => (picker = 'missing')}>Fehlende Geräte markieren ({form.missing.length})</button>
 		{#if form.equipment === 'studio_klein' || form.equipment === 'zuhause'}
@@ -233,7 +246,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-res">
-		<h2 class="ct" id="c-res">Einschränkungen</h2>
+		<h2 class="ct" id="c-res"><CARD_ICONS.res aria-hidden="true" />Einschränkungen</h2>
 		<p class="mute hint">Speichert sofort.</p>
 		{#if showLegacyCard(coachV)}
 			<div class="rest legacy">
@@ -267,14 +280,14 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-med">
-		<h2 class="ct" id="c-med">Gesundheit</h2>
+		<h2 class="ct" id="c-med"><CARD_ICONS.med aria-hidden="true" />Gesundheit</h2>
 		<p class="q">Gibt es gesundheitliche Gründe (z. B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>
 		{@render seg(CLEARANCE, form.medical_clearance, (k) => (form.medical_clearance = k), 'Ärztlich zu klären')}
 		{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].')}
 	</section>
 
 	<section class="card" aria-labelledby="c-pref">
-		<h2 class="ct" id="c-pref">Vorlieben</h2>
+		<h2 class="ct" id="c-pref"><CARD_ICONS.pref aria-hidden="true" />Vorlieben</h2>
 		<p class="lbl">Aufteilung</p>
 		{@render seg(SPLIT, form.split, (k) => (form.split = k), 'Aufteilung')}
 		<label class="swrow">
@@ -289,7 +302,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-data">
-		<h2 class="ct" id="c-data">Daten</h2>
+		<h2 class="ct" id="c-data"><CARD_ICONS.data aria-hidden="true" />Daten</h2>
 		<p class="mute small">Gelöscht wird am Konto und auf diesem Gerät. Die Vorschlagskarte kommt danach nicht wieder.</p>
 		<div class="txtacts">
 			<button type="button" class="textbtn danger" onclick={wipeRestrictions}>Einschränkungen löschen</button>
@@ -330,7 +343,8 @@
 	.phead { display: flex; align-items: center; gap: 12px; }
 	.lead { margin: 0 0 4px; }
 	.card { display: grid; gap: 8px; min-width: 0; }
-	.ct { font: 600 18px var(--font-sans); margin: 0 0 4px; }
+	.ct { font: 600 18px var(--font-sans); margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+	.ct :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.lbl { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
 	.q { margin: 0; font-size: 15px; line-height: 1.4; }
 	.hint, .small { margin: 0; font-size: 13px; }

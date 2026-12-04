@@ -309,6 +309,21 @@ export function warmupSets(workKg, snap = null) {
 	return out;
 }
 
+/**
+ * Vorbelegung eines Drop-Satzes: −20 % (Gegengewicht +20 %) auf ein erreichbares Gewicht.
+ * Mit `snap` (Scheiben-Übung) das nächste erreichbare Gewicht darunter, mindestens Leergewicht, nie über dem Arbeitsgewicht;
+ * sonst relativ zum Arbeitsgewicht in ganzen Schritten der Übung (mindestens einer, nicht unter 0), damit Steckgewichte
+ * auf dem Stapel bleiben – wie die Rückstufung „schwerstes kg − Schritt“. Allgemeines Trainingswissen, nicht fachlich geprüft.
+ */
+export function dropLoad(workKg, { assisted = false, step = DEFAULT_LOAD_STEP, snap = null } = {}) {
+	const kg = Math.max(0, Number(workKg) || 0);
+	const st = Number(step) > 0 ? Number(step) : DEFAULT_LOAD_STEP;
+	const steps = Math.max(1, Math.round((0.2 * kg) / st));
+	if (assisted) return round2(kg + steps * st);
+	if (snap) return round2(Math.min(kg, snap(kg * 0.8)));
+	return round2(Math.max(0, kg - steps * st));
+}
+
 const lastRow = (l) => normalizeSet({ set_no: l.set_no, kg: l.kg, reps: l.reps, seconds: Number(l.seconds) || 0, type: l.type, rpe: l.rpe, failure: l.failure });
 
 /** Sätze der letzten Einheit pro Übung (für Vorwerte), ohne Aufwärmsätze. */

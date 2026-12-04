@@ -5,7 +5,7 @@
 	import NumStepper from './NumStepper.svelte';
 	import { validKg, validReps } from './edit.js';
 
-	/** view: { title, name, kg, reps, failure, assisted, edit } (kg/reps als Text); onsave({ kg, reps, failure }). */
+	/** view: { title, name, kg, reps, failure, assisted, step?, edit } (kg/reps als Text, step = kleinster Gewichtsschritt der Übung, sonst 2,5); onsave({ kg, reps, failure }). */
 	let { open = false, view = null, onsave, ondelete, onclose } = $props();
 
 	let kg = $state('');
@@ -35,7 +35,7 @@
 	{#if view}
 		<p class="mute">{view.name}</p>
 		<div class="two">
-			<NumStepper bind:value={kg} step={2.5} max={500} label={view.assisted ? 'Gegengewicht (kg)' : 'Gewicht (kg)'} name="Gewicht Drop-Satz" onchange={() => (err = '')} />
+			<NumStepper bind:value={kg} step={view.step || 2.5} max={500} label={view.assisted ? 'Gegengewicht (kg)' : 'Gewicht (kg)'} name="Gewicht Drop-Satz" onchange={() => (err = '')} />
 			<NumStepper bind:value={reps} step={1} max={100} decimal={false} label="Wiederholungen" name="Wiederholungen Drop-Satz" onchange={() => (err = '')} />
 		</div>
 		<label class="tgl"><span>Bis Muskelversagen</span><input type="checkbox" role="switch" class="switch" bind:checked={failure} /></label>

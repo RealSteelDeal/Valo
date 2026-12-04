@@ -205,7 +205,7 @@ test('Plan-Kopie der Einheit: aus der Routine bzw. aus Vorlage und Phase eines �
 
 // ---------- Paket 2: Rückstufung, Aufwärmsätze, Vorwerte nur aus Arbeits- und Drop-Sätzen ----------
 
-const { regressionHint, loadHint, progressionHint: progHint, warmupSets, loadLastValues, rememberLastValues, cachedLastValues } = await import('../../src/lib/data.js');
+const { regressionHint, loadHint, progressionHint: progHint, warmupSets, dropLoad, loadLastValues, rememberLastValues, cachedLastValues } = await import('../../src/lib/data.js');
 const { snapDown } = await import('../../src/lib/plates.js');
 const { pb } = await import('../../src/lib/pb.js');
 const reps = (kg, ...r) => r.map((n) => ({ kg, reps: n }));
@@ -273,6 +273,38 @@ test('Aufwärmsätze mit Scheiben: nächstes erreichbares Gewicht darunter, mind
 	assert.deepEqual(warmupSets(30, snap), [{ kg: 20, reps: 10 }]);
 	assert.deepEqual(warmupSets(20, snap), []);
 	assert.deepEqual(warmupSets(62.5, (kg) => snapDown(kg, bar, [20, 10, 5])), [{ kg: 30, reps: 10 }, { kg: 40, reps: 5 }]);
+});
+
+test('Drop-Satz-Vorbelegung: −20 % in ganzen Schritten der Übung, relativ zum Arbeitsgewicht', () => {
+	assert.equal(dropLoad(60), 47.5); // Vorgabe 2,5 kg, wie bisher
+	assert.equal(dropLoad(60, { step: 2.5 }), 47.5);
+	assert.equal(dropLoad(50, { step: 5 }), 40);
+	assert.equal(dropLoad(49, { step: 7 }), 42); // Steckgewicht: bisher 40, am Stapel nicht einstellbar
+	assert.equal(dropLoad(70, { step: 7 }), 56);
+	assert.equal(dropLoad(20, { step: 1.25 }), 16.25); // bisher 15
+	assert.equal(dropLoad(10, { step: 2.5 }), 7.5); // mindestens ein Schritt
+	assert.equal(dropLoad(5, { step: 7 }), 0); // nicht unter 0
+	assert.equal(dropLoad(0, { step: 2.5 }), 0);
+	assert.equal(dropLoad('', { step: 2.5 }), 0);
+	assert.equal(dropLoad(60, { step: 0 }), 47.5); // ungültiger Schritt → 2,5
+});
+
+test('Drop-Satz-Vorbelegung mit Gegengewicht: +20 % in ganzen Schritten, bei 0 kg ein Schritt', () => {
+	assert.equal(dropLoad(28, { assisted: true, step: 7 }), 35);
+	assert.equal(dropLoad(40, { assisted: true, step: 2.5 }), 47.5);
+	assert.equal(dropLoad(30, { assisted: true }), 35); // +6 kg → 2 Schritte à 2,5 (wie bisher)
+	assert.equal(dropLoad(0, { assisted: true, step: 2.5 }), 2.5);
+	assert.equal(dropLoad(0, { assisted: true, step: 7 }), 7);
+});
+
+test('Drop-Satz-Vorbelegung mit Scheiben: nächstes erreichbares Gewicht darunter, mindestens Leergewicht, nie über dem Arbeitsgewicht', () => {
+	const bar = { base: 20, sides: 2 };
+	const snap = (kg) => snapDown(kg, bar);
+	assert.equal(dropLoad(62.5, { snap, step: 2.5 }), 50);
+	assert.equal(dropLoad(60, { snap, step: 2.5 }), 47.5);
+	assert.equal(dropLoad(62.5, { snap: (kg) => snapDown(kg, bar, [20, 10]), step: 20 }), 40); // nur 10er und 20er: 50 nicht erreichbar → 40
+	assert.equal(dropLoad(22.5, { snap, step: 2.5 }), 20); // unter dem Leergewicht → Leergewicht
+	assert.equal(dropLoad(15, { snap, step: 2.5 }), 15); // Arbeitsgewicht schon unter der Stange: nicht darüber
 });
 
 test('Vorwerte vom Server: Aufwärmsätze zählen nicht, eine Einheit nur mit Aufwärmen ist nicht „letztes Mal“', async () => {
