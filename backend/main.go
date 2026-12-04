@@ -1,6 +1,6 @@
 // PocketBase als Go-Programm: Verhalten wie das offizielle Binary (JS-Migrationen,
-// Hooks, statisches Frontend), ergänzt um den Push-Versand unter /api/push und den Puls-Import aus
-// Apple Health unter /api/hr.
+// Hooks, statisches Frontend mit Cache-Control), ergänzt um den Push-Versand unter /api/push und den
+// Puls-Import aus Apple Health unter /api/hr.
 package main
 
 import (
@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 
 	"github.com/pocketbase/pocketbase"
-	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/jsvm"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
@@ -19,6 +18,7 @@ import (
 
 	"trainingslog/hrimport"
 	"trainingslog/push"
+	"trainingslog/static"
 
 	_ "time/tzdata" // Zeitzonen auch im schlanken Alpine-Image
 )
@@ -57,7 +57,8 @@ func main() {
 	app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
 		Func: func(e *core.ServeEvent) error {
 			if !e.Router.HasRoute(http.MethodGet, "/{path...}") {
-				e.Router.GET("/{path...}", apis.Static(os.DirFS(publicDir), indexFallback))
+				// wie apis.Static, zusätzlich Cache-Control (static.Handler), damit Updates der Web-App ankommen
+				e.Router.GET("/{path...}", static.Handler(os.DirFS(publicDir), indexFallback))
 			}
 			return e.Next()
 		},

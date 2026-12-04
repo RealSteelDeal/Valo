@@ -1,0 +1,99 @@
+package static
+
+import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/router"
+)
+
+// Aufbau wie der Build in pb_public (adapter-static + version.json aus dem Dockerfile).
+var site = fstest.MapFS{
+	"index.html":                       {Data: []byte(`<html><link rel="manifest" href="/manifest.webmanifest"></html>`)},
+	"einheiten/index.html":             {Data: []byte("<html>einheiten</html>")},
+	"einheiten/bearbeiten.html":        {Data: []byte("<html>bearbeiten</html>")},
+	"service-worker.js":                {Data: []byte("self.x=1")},
+	"version.json":                     {Data: []byte(`{"sha":"abc"}`)},
+	"manifest.webmanifest":             {Data: []byte(`{"name":"Trainingslog"}`)},
+	"_app/version.json":                {Data: []byte(`{"version":"1"}`)},
+	"_app/immutable/entry/start.Ab.js": {Data: []byte("export{}")},
+	"_app/immutable/assets/0.Cd.css":   {Data: []byte("a{}")},
+	"fonts/inter-latin.woff2":          {Data: []byte("font")},
+	"icon-192.png":                     {Data: []byte("png")},
+}
+
+func serve(t *testing.T, target string) (*httptest.ResponseRecorder, error) {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, target, nil)
+	req.SetPathValue("path", strings.TrimPrefix(strings.SplitN(target, "?", 2)[0], "/"))
+	rec := httptest.NewRecorder()
+	e := new(core.RequestEvent)
+	e.Request = req
+	e.Response = rec
+	return rec, Handler(site, true)(e)
+}
+
+func TestCacheControlHeaders(t *testing.T) {
+	cases := []struct {
+		path, want, body string
+	}{
+		{"/", NoCache, "manifest"},
+		{"/index.html", NoCache, ""},                        // Weiterleitung auf /
+		{"/plan", NoCache, "manifest"},                      // SPA-Fallback
+		{"/einheiten/bearbeiten?id=x", NoCache, "manifest"}, // Fallback (Datei heißt .html)
+		{"/einheiten/", NoCache, "einheiten"},
+		{"/einheiten/bearbeiten.html", NoCache, "bearbeiten"},
+		{"/service-worker.js", NoCache, "self.x"},
+		{"/version.json", NoCache, "sha"},
+		{"/manifest.webmanifest", NoCache, "Trainingslog"},
+		{"/_app/version.json", NoCache, "version"},
+		{"/_app/immutable/entry/start.Ab.js", Immutable, "export"},
+		{"/_app/immutable/assets/0.Cd.css", Immutable, "a{}"},
+		{"/fonts/inter-latin.woff2", "", "font"},
+		{"/icon-192.png", "", "png"},
+	}
+	for _, c := range cases {
+		rec, err := serve(t, c.path)
+		if err != nil {
+			t.Errorf("%s: Fehler %v", c.path, err)
+			continue
+		}
+		if got := rec.Header().Get("Cache-Control"); got != c.want {
+			t.Errorf("%s: Cache-Control %q, erwartet %q", c.path, got, c.want)
+		}
+		if c.body != "" && !strings.Contains(rec.Body.String(), c.body) {
+			t.Errorf("%s: Inhalt %q enthält nicht %q", c.path, rec.Body.String(), c.body)
+		}
+	}
+}
+
+// Ein Chunk eines älteren Stands fehlt nach dem Ausrollen: 404 statt index.html (sonst käme HTML als Skript
+// und würde ein Jahr lang als unveränderlich gecacht).
+func TestMissingAppFileIs404(t *testing.T) {
+	for _, p := range []string{"/_app/immutable/nodes/3.alt.js", "/_app/immutable/assets/alt.css", "/_app/"} {
+		rec, err := serve(t, p)
+		if !errors.Is(err, router.ErrFileNotFound) {
+			t.Errorf("%s: erwartet ErrFileNotFound, bekam %v (Inhalt %q)", p, err, rec.Body.String())
+		}
+		if got := rec.Header().Get("Cache-Control"); got != NoCache {
+			t.Errorf("%s: Cache-Control %q", p, got)
+		}
+	}
+}
+
+func TestCacheControlRule(t *testing.T) {
+	if got := CacheControl("_app/immutable/chunks/x.js", false); got != NoCache {
+		t.Errorf("fehlende Datei: %q", got)
+	}
+	if got := CacheControl("plan.html", true); got != NoCache {
+		t.Errorf("HTML: %q", got)
+	}
+	if got := CacheControl("fonts/a.woff2", true); got != "" {
+		t.Errorf("Schrift: %q", got)
+	}
+}

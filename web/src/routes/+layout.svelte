@@ -1,7 +1,7 @@
 <script>
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { flush, onOutbox } from '$lib/outbox';
+	import { goto, beforeNavigate, afterNavigate } from '$app/navigation';
+	import { flush, onOutbox, uploading } from '$lib/outbox';
 	import { onLocalTap } from '$lib/localNotify';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
@@ -18,7 +18,10 @@
 	import { refreshPush, releaseDevice } from '$lib/push';
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
 	import { pb } from '$lib/pb';
-	import { page } from '$app/state';
+	import { page, updated } from '$app/state';
+	import { appUpdater, fullNavigation } from '$lib/appUpdate';
+	import { live } from '$lib/live.svelte.js';
+	import { isNative } from '$lib/platform';
 	import TabBar from '$lib/TabBar.svelte';
 	import { showsTabs } from '$lib/nav';
 	import '../app.css';
@@ -34,6 +37,31 @@
 		if (authed && !was) hrStart(); // gerade angemeldet
 	});
 	const showTabs = $derived(authed && showsTabs(page.url.pathname));
+
+	// Neue Version der Web-App: neu laden, sobald es sicher ist (appUpdate.js), nie in der iPhone-App.
+	const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]), textarea, select, [contenteditable="true"]';
+	const updateState = () => ({
+		native: isNative(),
+		path: location.pathname,
+		running: !!live.s,
+		uploading: !!uploading(),
+		sheet: !!document.querySelector('[data-slot="sheet-content"]'),
+		typing: !!document.activeElement?.matches?.(TYPING),
+		toast: !!document.querySelector('[data-undo-toast]')
+	});
+	const updater = appUpdater({ check: () => updated.check(), isUpdated: () => updated.current, state: updateState, reload: () => location.reload() });
+	beforeNavigate((nav) => {
+		const to = nav.to?.url;
+		if (!fullNavigation({ pending: updated.current, type: nav.type, willUnload: nav.willUnload, sameOrigin: to?.origin === location.origin, state: updateState() })) return;
+		nav.cancel();
+		location.href = to.href;
+	});
+	// Nach einer Navigation (z. B. weg von der Einheit): gleich bzw. nach dem Ausblenden eines Sheets (1 s, G).
+	let retry;
+	afterNavigate(() => {
+		clearTimeout(retry);
+		if (!updater.maybeReload() && updated.current) retry = setTimeout(updater.maybeReload, 1000);
+	});
 
 	onMount(() => {
 		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) {
@@ -52,8 +80,11 @@
 			Promise.resolve(uploaded).finally(hrStart);
 		})();
 		// Wie beim Start erst hochladen, dann zuordnen (sonst träfe der Abgleich wartende Einheiten mitten im Upload).
-		const online = () => { syncUserFields(); adoptPendingPhase(); Promise.resolve(flush()).finally(hrImports); };
+		const online = () => { syncUserFields(); adoptPendingPhase(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
 		addEventListener('online', online);
+		updater.run();
+		const visible = () => { if (document.visibilityState === 'visible') updater.run(); };
+		document.addEventListener('visibilitychange', visible);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu.
 		let t;
 		const unOutbox = onOutbox(() => { clearTimeout(t); t = setTimeout(refreshPush, 2000); });
@@ -61,7 +92,7 @@
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { unOutbox(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('touchstart', noop); };
+		return () => { unOutbox(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 
