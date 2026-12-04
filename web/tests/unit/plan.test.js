@@ -226,5 +226,29 @@ test('saveRoutineChanges: nur ohne Konflikt, speichert mit format 2 und Item-IDs
 	localStorage.clear();
 	server.blocks[0].items[0].sets = 4;
 	const stale = await saveRoutineChanges(fresh, [change], { templates: tpls, exercises: seed.exercises });
-	assert.deepEqual(stale, { ok: false, reason: 'stale', stale: ['S17:rr:a'] });
+	assert.deepEqual(stale, { ok: false, reason: 'stale', stale: ['S17:rr:a'], rejected: [] });
+});
+
+test('saveRoutineChanges: abgewiesene Änderungen (Alt-ID würde wandern) stehen im Ergebnis', async () => {
+	const warm = (id) => ({ id, type: 'cardio', name: 'Aufwärmen', optional: false, minutes: 10, cardio: { role: 'warm', zone2: false }, items: [{ id: `${id}-w`, exercise: 'warm', seconds: 600 }] });
+	const routine = { id: 'rw', name: 'Kraft', kind: 'kraft', user: 'u1', format: 2, updated: '2026-12-01 10:00:00.000Z', blocks: [warm('warm'), warm('b12345'), { id: 'kraft', type: 'sets', name: 'Übungen', optional: false, minutes: 10, items: [{ id: 'a', exercise: 'br', sets: 3, reps: '10–12', rest: 60 }] }] };
+	let server = structuredClone(routine);
+	pb.collection = (name) => ({
+		getOne: async () => structuredClone(server),
+		update: async (id, d) => {
+			calls.push({ op: 'update', name, id, d });
+			server = { ...server, ...structuredClone(d), updated: '2026-12-04 10:00:00.000Z' };
+			return structuredClone(server);
+		}
+	});
+	const remove = { key: 'S12:rw:warm', routineId: 'rw', edits: [{ type: 'removeBlock', blockId: 'warm', blockType: 'cardio' }] };
+	const sets = { key: 'S7:rw:a', routineId: 'rw', edits: [{ type: 'sets', blockId: 'kraft', itemId: 'a', from: 3, to: 2 }] };
+	const only = await saveRoutineChanges(routine, [remove], { templates: [], exercises: seed.exercises });
+	assert.deepEqual(only, { ok: false, reason: 'rejected', stale: [], rejected: ['S12:rw:warm'] });
+	assert.equal(calls.filter((c) => c.name === 'templates').length, 0);
+	const mixed = await saveRoutineChanges(routine, [remove, sets], { templates: [], exercises: seed.exercises });
+	assert.equal(mixed.ok, true);
+	assert.deepEqual(mixed.applied, ['S7:rw:a']);
+	assert.deepEqual(mixed.rejected, ['S12:rw:warm']);
+	assert.deepEqual(server.blocks.map((b) => b.id), ['warm', 'b12345', 'kraft']);
 });

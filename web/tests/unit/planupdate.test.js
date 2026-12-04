@@ -244,6 +244,30 @@ test('S4: Halteplan nur auf Wunsch und nie ab 65', () => {
 	assert.ok(!rows(run(entries, { hold: true, profile: { birth_year: 1960 } }), 'S4').some((x) => x.hold));
 });
 
+test('S4 (Soll 2): nach dem Übernehmen keine Folgestufe auf denselben Wochen; ohne Spur ruht es über appliedMarks', () => {
+	const four = structuredClone(kraftR);
+	for (const it of four.blocks[2].items) it.sets = 4;
+	const list = (r) => own.map((x) => (x.id === kraftR.id ? r : x));
+	const entries = [1, 2, 3, 4].map((k) => ent(wk(k, 0), four));
+	const [s4] = rows(run(entries, { list: list(four) }), 'S4');
+	assert.ok(s4.edits.every((e) => e.from === 4 && e.to === 3));
+	assert.equal(s4.rest, true);
+	assert.deepEqual(appliedMarks([s4]), [s4.key]);
+	const next = applyChanges(four, [s4], exercises).routine;
+	// Einheiten mit Spur: die Änderung ist erkennbar, die Wochen davor zählen nicht mehr
+	assert.deepEqual(rows(run(entries, { list: list(next) }), 'S4'), []);
+	// ohne Spur ist sie nicht erkennbar: ohne Sperre käme gleich 3 → 2, mit der Sperre aus appliedMarks nicht
+	const untraced = entries.map((e) => ({ ...e, planTrace: null }));
+	assert.equal(rows(run(untraced, { list: list(next) }), 'S4')[0].edits[0].from, 3);
+	const tips = { seen: { [`upd:${s4.key}`]: { state: 'ok', until: new Date(2027, 0, 27).toISOString() } } };
+	assert.deepEqual(rows(run(untraced, { list: list(next), tips }), 'S4'), []);
+	// drei Wochen nach der Änderung wieder verfehlt: neue Daten, neuer Vorschlag
+	const after = [...entries, ...[0, -1, -2].map((k) => ent(wk(k, 0), next))];
+	const [again] = rows(run(after, { list: list(next), now: new Date(2026, 11, 23, 12) }), 'S4');
+	assert.ok(again.edits.every((e) => e.from === 3 && e.to === MIN_SETS));
+	assert.match(again.reason, /3 von 3 Wochen/);
+});
+
 // ---------- S5 ----------
 
 test('S5: in 3 von 4 Wochen an einem anderen Tag → verschieben, Uhrzeit = Median auf 15 min; belegter Zieltag nie', () => {
@@ -276,6 +300,29 @@ test('S6: Zone 2 unter 70 % in 3 von 4 Wochen → Zone-2-Block kürzen (nie unte
 	// erreicht in 2 von 4 Wochen → nichts
 	const mixed = [...[1, 2].flatMap(low), ...weekly(3, 2)];
 	assert.deepEqual(rows(run(mixed), 'S6'), []);
+});
+
+test('S6: nie unter 15 min, auch bei 16–19 min; nach dem Übernehmen (neues Soll) keine Folgestufe', () => {
+	for (const min of [16, 17, 18, 19]) {
+		const r = structuredClone(kraftR);
+		r.blocks[3].items[0].seconds = min * 60;
+		const list = own.map((x) => (x.id === kraftR.id ? r : x));
+		const entries = [1, 2, 3, 4].flatMap((k) => [0, 4].map((d) => ent(wk(k, d), r, { cardio: [{ phase: 'ausdauer', role: 'main', minutes: 2 }] })));
+		const [s6] = rows(run(entries, { list }), 'S6');
+		assert.deepEqual(s6.edits, [{ type: 'minutes', blockId: 'cardio', from: min, to: ZONE2_FLOOR }], `${min} min`);
+	}
+	const r = structuredClone(kraftR);
+	r.blocks[3].items[0].seconds = 30 * 60;
+	const list = own.map((x) => (x.id === kraftR.id ? r : x));
+	// 41 von 60 min (68 %): 30 → 20 min
+	const entries = [1, 2, 3, 4].flatMap((k) => [[0, 21], [4, 20]].map(([d, minutes]) => ent(wk(k, d), r, { cardio: [{ phase: 'ausdauer', role: 'main', minutes }] })));
+	const [s6] = rows(run(entries, { list, goalLog: [{ from: '2000-01-03', kraft: 2, zone2: 60 }] }), 'S6');
+	assert.deepEqual(s6.edits[0], { type: 'minutes', blockId: 'cardio', from: 30, to: 20 });
+	const next = own.map((x) => (x.id === kraftR.id ? applyChanges(r, [s6], exercises).routine : x));
+	assert.ok(rows(run(entries, { list: next, goalLog: [{ from: '2000-01-03', kraft: 2, zone2: 60 }] }), 'S6').length > 0); // ohne neues Soll: Folgestufe
+	// refreshGoal schreibt das neue Soll ab dieser Woche: die Wochen davor zählen nicht mehr
+	const goalLog = [{ from: '2000-01-03', kraft: 2, zone2: 60 }, { from: '2026-11-30', kraft: 2, zone2: 40 }];
+	assert.deepEqual(rows(run(entries, { list: next, goalLog }), 'S6'), []);
 });
 
 // ---------- S7, S8, S9 ----------
@@ -355,6 +402,20 @@ test('S9: Zeitbudget in 3 von 4 Einheiten → Kürzungen wie cutPlan als Zeilen,
 	assert.ok(done.ok);
 });
 
+test('S9: kürzt nie unter 2 Sätze je Übung; danach kein S17 (1 → 2); Quelle nur (G)', () => {
+	const two = structuredClone(kraftR);
+	for (const it of two.blocks[2].items) it.sets = 2;
+	const list = own.map((x) => (x.id === kraftR.id ? two : x));
+	const budget = { minutes: 30, from: 50, to: 30, skip: [] };
+	const entries = [1, 2, 3].map((k) => ent(wk(k, 0), two, { duration: 35, planTrace: tr(two, { budget }) }));
+	const s9 = rows(run(entries, { list }), 'S9');
+	assert.ok(s9.length > 0);
+	assert.ok(s9.every((x) => x.edits.every((e) => e.type !== 'sets' || e.to >= MIN_SETS)));
+	assert.ok(s9.every((x) => x.sources.length === 1 && x.sources[0] === 'G'));
+	const next = own.map((x) => (x.id === kraftR.id ? applyChanges(two, s9, exercises).routine : x));
+	assert.deepEqual(rows(run(entries, { list: next }), 'S17'), []);
+});
+
 // ---------- S10, S11 ----------
 
 test('S10: X → Y in 3 von 4 → Y fest (Item-ID bleibt); S11: wechselnde Ziele nur Hinweis mit Picker', () => {
@@ -365,6 +426,7 @@ test('S10: X → Y in 3 von 4 → Y fest (Item-ID bleibt); S11: wechselnde Ziele
 	assert.equal(s10.cat, 'leistung');
 	assert.equal(s10.missing, 'lz');
 	assert.deepEqual(s10.edits, [{ type: 'swap', blockId: 'kraft', itemId: 'kraft-lz-1', from: 'lz', to: 'lzk' }]);
+	assert.deepEqual(s10.sources, ['G']); // [11] zu Verfügbarkeit/Vorlieben nicht am Original geprüft
 	const done = applyChanges(kraftR, [s10], exercises);
 	assert.deepEqual(done.routine.blocks[2].items.map((it) => it.id), kraftR.blocks[2].items.map((it) => it.id));
 	const varied = [1, 2, 3].map((k, i) => ent(wk(k, 0), kraftR, { planTrace: swap(['lzk', 'kz', 'ru'][i]) }));
@@ -394,6 +456,7 @@ test('S12: weglassbares Aufwärmen oft weggelassen → kürzen; Budget-Weglassun
 	const s12 = rows(res, 'S12');
 	const warm = s12.find((x) => x.key === `S12:${ausdauerR.id}:warm`);
 	assert.deepEqual(warm.edits, [{ type: 'minutes', blockId: 'warm', from: 10, to: 5 }]);
+	assert.deepEqual(warm.sources, [11, 'G']);
 	const prep = s12.find((x) => x.key === `S12:${ausdauerR.id}:prep`);
 	assert.equal(prep.hint, true);
 	assert.match(prep.reason, /bleibt im Plan/);
@@ -423,6 +486,7 @@ test('S12: nicht weglassbarer Block (Checkliste über prep_done) → nur Hinweis
 	assert.equal(s.find((x) => x.key.endsWith(':warm')).hint, true); // zweiter Aufwärm-Block würde „warm“ erben
 	const cool = s.find((x) => x.key.endsWith(':b3'));
 	assert.deepEqual(cool.edits, [{ type: 'removeBlock', blockId: 'b3', blockType: 'cardio' }]);
+	assert.deepEqual(cool.sources, ['G']); // [11] nur für Aufwärmen und Dehnen geprüft
 	const done = applyChanges(two, [cool], exercises);
 	assert.ok(done.ok);
 	assert.deepEqual(done.routine.blocks.map((b) => b.id), ['warm', 'kraft', 'b2']);
@@ -516,6 +580,11 @@ test('S18 (b)/(c): Steigerung war fällig → +1 Satz, wenn die Gruppe unter 10;
 	const s18 = rows(run(entries), 'S18');
 	const br = s18.find((x) => x.key.endsWith('kraft-br-2'));
 	assert.deepEqual(br.edits, [{ type: 'sets', blockId: 'kraft', itemId: 'kraft-br-2', from: 3, to: 4 }]);
+	assert.equal(br.rest, true);
+	assert.deepEqual(appliedMarks([br]), [br.key]);
+	// nach dem Übernehmen zählen nur Einheiten seit der Änderung: keine Folgestufe (4 → 5 bzw. Variante) auf denselben Daten
+	const next = own.map((x) => (x.id === kraftR.id ? applyChanges(kraftR, [br], exercises).routine : x));
+	assert.deepEqual(rows(run(entries, { list: next }), 'S18').filter((x) => x.key.endsWith('kraft-br-2')), []);
 	const variants = s18.filter((x) => x.variant);
 	assert.equal(variants.length, 1);
 	assert.equal(variants[0].checked, false);

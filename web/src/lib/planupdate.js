@@ -157,18 +157,23 @@ function pauseOf(weeks, now) {
 /** Fenster „3 von 4“ über Wochen: die letzten WINDOW Wochen mit Einheit (Pause-Wochen zählen weder noch). */
 const dataWeeks = (weeks) => weeks.filter((w) => w.entries.length).slice(0, WINDOW);
 
-/** Einheiten einer Routine, getrennt nach Spur: aktuell (rv passt), älter (anderer Stand), unbekannt (ohne Spur/rv). */
+/**
+ * Einheiten einer Routine, getrennt nach Spur: aktuell (rv passt), älter (anderer Stand), unbekannt (ohne Spur/rv).
+ * `changed` = Start der letzten Einheit mit anderem rv: die letzte bekannte inhaltliche Änderung kam danach (sonst null).
+ */
 function routineData(r, entries) {
 	const fp = routineFingerprint(r);
 	const all = entries.filter((e) => e.template === r.id);
 	const known = (e) => !!e.planTrace?.rv;
 	const traced = all.filter((e) => known(e) && e.planTrace.rv === fp);
+	const older = all.filter((e) => known(e) && e.planTrace.rv !== fp);
 	return {
 		all,
 		traced,
 		recent: traced.slice(-WINDOW),
 		unknown: all.filter((e) => !known(e)).length,
-		older: all.filter((e) => known(e) && e.planTrace.rv !== fp).length
+		older: older.length,
+		changed: older.length ? new Date(older.at(-1).started) : null
 	};
 }
 
@@ -306,24 +311,36 @@ function lastPlanChange(c) {
 	return days.length ? new Date(Math.max(...days)) : null;
 }
 
+/** Krafttage je Woche gegen das Soll, nur Wochen nach `since` (null = alle). → { stats, lines, reason } oder null */
+function kraftMissed(c, since) {
+	const weeks = dataWeeks(c.weeks).filter((w) => (!since || w.start > since) && c.goalOfWeek(w.start).kraft > 0);
+	if (weeks.length < HITS) return null;
+	const stats = weeks.map((w) => ({ w, soll: c.goalOfWeek(w.start).kraft, ist: w.entries.filter((e) => e.kind === 'kraft').length }));
+	const missed = stats.filter((x) => x.ist < x.soll);
+	if (missed.length < HITS) return null;
+	return {
+		stats,
+		lines: stats.map((x) => `Woche ab ${dm(x.w.start)}: ${x.ist} von ${x.soll} Krafttagen`),
+		reason: `Krafttage in ${missed.length} von ${stats.length} Wochen unter dem Soll.`
+	};
+}
+
+const later = (a, b) => (!a ? b : !b ? a : a > b ? a : b);
+
 function s4(c) {
 	if (c.pause.resting) return [];
 	const change = lastPlanChange(c);
-	const weeks = dataWeeks(c.weeks).filter((w) => (!change || w.start > change) && c.goalOfWeek(w.start).kraft > 0);
-	if (weeks.length < HITS) return [];
-	const stats = weeks.map((w) => ({ w, soll: c.goalOfWeek(w.start).kraft, ist: w.entries.filter((e) => e.kind === 'kraft').length }));
-	const missed = stats.filter((x) => x.ist < x.soll);
-	if (missed.length < HITS) return [];
+	const res = kraftMissed(c, change);
+	if (!res) return [];
+	const { stats, lines, reason } = res;
 	c.fired.add('S4');
-	const lines = stats.map((x) => `Woche ab ${dm(x.w.start)}: ${x.ist} von ${x.soll} Krafttagen`);
-	const reason = `Krafttage in ${missed.length} von ${stats.length} Wochen unter dem Soll.`;
 	const note = 'Die Leitlinie empfiehlt mindestens 2 Krafttage. „3 von 4 Wochen“ ist eine Setzung der App; Wochen ohne jede Einheit zählen als Pause.';
 	const out = [];
 	const kraftDays = WEEK_ORDER.flatMap((d) => dayEntries(c.plan, d).filter((e) => !isOptional(e) && routineFor(e, c.own)?.kind === 'kraft'));
 	const before = c.goalNow;
 	if (before.kraft >= 3) {
 		// Der Tag, an dem im Fenster am seltensten Kraft trainiert wurde; bei Gleichstand der spätere (G)
-		const done = (day) => weeks.filter((w) => w.entries.some((e) => e.kind === 'kraft' && new Date(e.started).getDay() === day)).length;
+		const done = (day) => stats.filter(({ w }) => w.entries.some((e) => e.kind === 'kraft' && new Date(e.started).getDay() === day)).length;
 		const pick = [...kraftDays].reverse().reduce((best, e) => (!best || done(e.day) < done(best.day) ? e : best), null);
 		const r = routineFor(pick, c.own);
 		const edit = { type: 'dayOptional', day: pick.day, routine: r.id, from: false, to: true };
@@ -332,13 +349,17 @@ function s4(c) {
 			lines: [...lines, `Soll Krafttage ${before.kraft} → ${after.kraft}`, `Soll Zone 2 ${before.zone2} → ${after.zone2} min (Bonus-Tage zählen nicht zum Soll)`],
 			note, sources: [6, 3, 35, 10, 'G'], edits: [edit], goal: { before, after } }));
 	} else if (before.kraft === 2) {
-		// Soll 2: kürzer statt seltener, Sätze bis mindestens 2 [1]
+		// Soll 2: kürzer statt seltener, Sätze bis mindestens 2 [1]. Nur Wochen nach der letzten inhaltlichen Änderung
+		// der Routine, sonst folgt nach dem Übernehmen auf denselben Wochen gleich die nächste Stufe; `rest` lässt den
+		// Vorschlag nach dem Übernehmen ruhen, auch wenn die Einheiten davor keine Spur (rv) haben.
 		for (const r of c.own.filter((x) => x.kind === 'kraft' && kraftDays.some((e) => routineFor(e, c.own)?.id === x.id))) {
+			const since = kraftMissed(c, later(change, c.data[r.id].changed));
+			if (!since) continue;
 			const edits = setsBlocks(r).flatMap((b) => b.items.filter((it) => Number(it.sets) > MIN_SETS).map((it) => ({ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) - 1 })));
 			if (!edits.length) continue;
 			c.shortened.add(r.id);
-			out.push(row('S4', { routine: r, cat: 'plan', label: 'Kürzen', title: `${r.name}: je Übung 1 Satz weniger`, reason: `${reason} Kürzer statt seltener; Gewicht halten.`,
-				lines: [...lines, `${edits.length} Übungen mit mehr als ${MIN_SETS} Sätzen, je −1 (mindestens ${MIN_SETS})`], note, sources: [6, 35, 1, 86, 'G'], edits }));
+			out.push(row('S4', { routine: r, cat: 'plan', label: 'Kürzen', title: `${r.name}: je Übung 1 Satz weniger`, reason: `${since.reason} Kürzer statt seltener; Gewicht halten.`,
+				lines: [...since.lines, `${edits.length} Übungen mit mehr als ${MIN_SETS} Sätzen, je −1 (mindestens ${MIN_SETS})`], note, sources: [6, 35, 1, 86, 'G'], edits, rest: true }));
 		}
 	}
 	// Halteplan nur auf ausdrücklichen Wunsch, nie ab 65 [35]; unter der Leitlinie [6][3]
@@ -384,7 +405,10 @@ function s5(c) {
 
 function s6(c) {
 	if (c.pause.resting) return [];
-	const weeks = dataWeeks(c.weeks).filter((w) => c.goalOfWeek(w.start).zone2 > 0);
+	// Wie S4 nur Wochen nach der letzten Planänderung: Kürzen ändert das Zone-2-Soll (neuer goal_log-Eintrag), sonst
+	// käme auf denselben Wochen gleich die nächste Stufe
+	const change = lastPlanChange(c);
+	const weeks = dataWeeks(c.weeks).filter((w) => (!change || w.start > change) && c.goalOfWeek(w.start).zone2 > 0);
 	if (weeks.length < HITS) return [];
 	const z2 = (w) => w.entries.reduce((a, e) => a + (e.cardio || []).filter((x) => x.phase === 'ausdauer').reduce((b, x) => b + (Number(x.minutes) || 0), 0), 0);
 	const all = (w) => w.entries.reduce((a, e) => a + (e.cardio || []).reduce((b, x) => b + (Number(x.minutes) || 0), 0), 0);
@@ -400,7 +424,7 @@ function s6(c) {
 		for (const b of r.blocks.filter(isZone2)) {
 			const from = minutesOf(b);
 			if (from <= ZONE2_FLOOR) continue;
-			const to = Math.min(from - ZONE2_STEP, Math.max(ZONE2_FLOOR, Math.floor((from * ratio) / ZONE2_STEP) * ZONE2_STEP));
+			const to = Math.max(ZONE2_FLOOR, Math.min(from - ZONE2_STEP, Math.floor((from * ratio) / ZONE2_STEP) * ZONE2_STEP));
 			const edit = { type: 'minutes', blockId: b.id, from, to };
 			const changed = applyChanges(r, [{ routineId: r.id, key: 'x', edits: [edit] }], c.exercises).routine;
 			const after = goalFromPlan(c.plan, c.own.map((x) => (x.id === r.id ? changed : x)), { phaseKey: c.phaseKey, exercises: c.exercises });
@@ -506,10 +530,10 @@ function s9(c, r) {
 	const counts = {};
 	for (const e of with_) counts[e.planTrace.budget.minutes] = (counts[e.planTrace.budget.minutes] || 0) + 1;
 	const minutes = Number(Object.entries(counts).sort((a, b) => b[1] - a[1] || Number(b[0]) - Number(a[0]))[0][0]);
-	const cut = cutPlan(r.blocks.map((b) => ({ ...b, items: (b.items || []).map((it) => ({ ...it, name: exName(c, it.exercise) })) })), minutes);
+	const cut = cutPlan(r.blocks.map((b) => ({ ...b, items: (b.items || []).map((it) => ({ ...it, name: exName(c, it.exercise) })) })), minutes, { minSets: MIN_SETS });
 	const reason = `„Wenig Zeit?“ in ${with_.length} von ${recent.length} Einheiten genutzt, meist ${minutes} min.`;
 	const lines = [`Routine dauerhaft auf etwa ${minutes} min (Schätzung jetzt ${Math.round(cut.before / 60)} min)`];
-	const note = 'Gekürzt in derselben Reihenfolge wie „Wenig Zeit?“; die Schulter-Vorbereitung bleibt.';
+	const note = `Gekürzt in derselben Reihenfolge wie „Wenig Zeit?“, aber nie unter ${MIN_SETS} Sätze je Übung; die Schulter-Vorbereitung bleibt.`;
 	const out = [];
 	for (const ch of cut.changes) {
 		const b = r.blocks.find((x) => x.id === ch.blockId);
@@ -532,7 +556,8 @@ function s9(c, r) {
 			title = `${ch.label}: 1 Satz weniger`;
 		}
 		if (!edits.length) continue;
-		out.push(row('S9', { routine: r, id: edits[0].itemId || b.id, cat: 'plan', label, title, reason, lines, note, sources: [11, 'G'], edits }));
+		// [11] zum Zeitaufwand ist nicht am Original geprüft (Konzept, Korrekturen): bis dahin (G)
+		out.push(row('S9', { routine: r, id: edits[0].itemId || b.id, cat: 'plan', label, title, reason, lines, note, sources: ['G'], edits }));
 	}
 	return out;
 }
@@ -562,7 +587,7 @@ function s10s11(c, r) {
 			if (n >= HITS && !excluded) {
 				out.push(row('S10', { routine: r, id: it.id, cat: 'leistung', label: 'Tauschen', title: `${exName(c, it.exercise)} → ${target.name}`,
 					reason: `In ${n} von ${recent.length} Einheiten gegen ${target.name} getauscht.`, lines,
-					note: 'Item und Verlauf je Übung bleiben. Fehlt das Gerät dauerhaft, lässt es sich im Trainingsprofil als fehlend markieren.', sources: [11, 'G'],
+					note: 'Item und Verlauf je Übung bleiben. Fehlt das Gerät dauerhaft, lässt es sich im Trainingsprofil als fehlend markieren.', sources: ['G'], // [11] ungeprüft
 					edits: [swapEdit(c, b, it, to)], missing: it.exercise }));
 			} else if (n < HITS) {
 				out.push(row('S11', { routine: r, id: it.id, cat: 'komfort', label: 'Hinweis', title: `${exName(c, it.exercise)}: Gerät oft besetzt?`,
@@ -580,6 +605,8 @@ function s12(c, r) {
 	if (recent.length < MIN_SESSIONS) return [];
 	const out = [];
 	for (const b of r.blocks) {
+		// [11] ist nur für Aufwärmen und Dehnen am Original geprüft (Zitate bei S7), sonst (G)
+		const srcOf = roleOf(b) === 'warm' || b.type === 'stretch' ? [11, 'G'] : ['G'];
 		const skipped = recent.filter((e) => {
 			if (budgetSkip(e).has(b.id)) return false;
 			if (traceSkip(e).has(b.id)) return true;
@@ -596,14 +623,14 @@ function s12(c, r) {
 			if (from > ZONE2_FLOOR) out.push(row('S12', { ...base, label: 'Kürzen', title: `${b.name}: ${from} → ${ZONE2_FLOOR} min`, sources: [6, 35, 'G'], edits: [{ type: 'minutes', blockId: b.id, from, to: ZONE2_FLOOR }] }));
 			else if (!b.optional) out.push(row('S12', { ...base, label: 'Weglassbar', title: `${b.name}: weglassbar`, sources: ['G'], edits: [{ type: 'optional', blockId: b.id, from: false, to: true }] }));
 		} else if (!b.optional) {
-			out.push(row('S12', { ...base, label: 'Weglassbar', title: `${b.name}: weglassbar`, sources: [11, 'G'], edits: [{ type: 'optional', blockId: b.id, from: false, to: true }] }));
+			out.push(row('S12', { ...base, label: 'Weglassbar', title: `${b.name}: weglassbar`, sources: srcOf, edits: [{ type: 'optional', blockId: b.id, from: false, to: true }] }));
 		} else if (roleOf(b) === 'warm' && minutesOf(b) > WARM_FLOOR) {
 			const from = minutesOf(b);
 			out.push(row('S12', { ...base, label: 'Kürzen', title: `${b.name}: ${from} → ${WARM_FLOOR} min`, sources: [11, 'G'], edits: [{ type: 'minutes', blockId: b.id, from, to: WARM_FLOOR }] }));
 		} else if (b.type === 'stretch' && b.items.some((it) => Number(it.sets) > 1)) {
 			out.push(row('S12', { ...base, label: 'Kürzen', title: `${b.name}: je 1 Satz`, sources: [11, 'G'], edits: b.items.filter((it) => Number(it.sets) > 1).map((it) => ({ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: 1 })) }));
 		} else if (removableBlock(r.blocks, b)) {
-			out.push(row('S12', { ...base, label: 'Weg', title: `${b.name} entfernen`, sources: [11, 'G'], edits: [{ type: 'removeBlock', blockId: b.id, blockType: b.type }] }));
+			out.push(row('S12', { ...base, label: 'Weg', title: `${b.name} entfernen`, sources: srcOf, edits: [{ type: 'removeBlock', blockId: b.id, blockType: b.type }] }));
 		} else {
 			out.push(row('S12', { ...base, label: 'Hinweis', title: `${b.name} oft ausgelassen`, reason: `${reason} Er ist schon weglassbar.`, sources: ['G'] }));
 		}
@@ -726,28 +753,34 @@ function s18(c) {
 				seenKeys.add(key);
 				const best = sinceBest(c.entries, key, 'weight_reps', c.now);
 				if (!best.since || best.n < STAG_SESSIONS) continue;
-				const pauseDays = 7 * c.pause.emptyStarts.filter((w) => w >= weekStart(best.since)).length;
-				if (daysBetween(best.since, c.now) - pauseDays < STAG_DAYS) continue;
-				const sessions = exerciseSessions(c.entries, key, c.now).filter((x) => x.started >= best.since);
+				// Nur Einheiten seit der letzten inhaltlichen Änderung der Routine (z. B. +1 Satz übernommen), sonst
+				// schlägt derselbe Stillstand gleich die nächste Stufe vor
+				const changed = c.data[r.id].changed;
+				const from = later(best.since, changed);
+				const sessions = exerciseSessions(c.entries, key, c.now).filter((x) => x.started >= best.since && (!changed || x.started > changed));
+				const n = sessions.filter((x) => x.started > best.since).length;
+				if (n < STAG_SESSIONS) continue;
+				const pauseDays = 7 * c.pause.emptyStarts.filter((w) => w >= weekStart(from)).length;
+				if (daysBetween(from, c.now) - pauseDays < STAG_DAYS) continue;
 				const top = upper(it.reps);
 				const triggered = top > 0 && sessions.some((x) => x.sets.every((s) => Number(s.reps) >= top + 1));
-				const lines = [`${ex.name}: letzter Bestwert am ${dm(best.since)}`, `Einheiten seitdem ohne neuen Bestwert: ${best.n}`];
+				const lines = [`${ex.name}: letzter Bestwert am ${dm(best.since)}`, `Einheiten ohne neuen Bestwert${from > best.since ? ' seit der letzten Änderung der Routine' : ' seitdem'}: ${n}`];
 				const base = { routine: r, id: it.id, cat: 'leistung', lines };
 				if (!triggered) {
-					out.push(row('S18', { ...base, label: 'Hinweis', title: `${ex.name}: erst Wdh ausreizen`, reason: `Seit ${best.n} Einheiten gleich; die Wdh lagen nie über ${top}. Die Karte in der Einheit schlägt mehr Gewicht vor, sobald alle Sätze darüber liegen.`, sources: [2] }));
+					out.push(row('S18', { ...base, label: 'Hinweis', title: `${ex.name}: erst Wdh ausreizen`, reason: `Seit ${n} Einheiten gleich; die Wdh lagen nie über ${top}. Die Karte in der Einheit schlägt mehr Gewicht vor, sobald alle Sätze darüber liegen.`, sources: [2] }));
 					continue;
 				}
 				const g = groupOfMuscle(primaryOf(ex));
 				if ((c.volume.groups[g]?.sets || 0) < FOCUS_SETS && !c.long.has(r.id) && !c.shortened.has(r.id) && Number(it.sets) < STAG_ITEM_MAX) {
-					out.push(row('S18', { ...base, label: 'Hinzu', title: `${ex.name}: ${it.sets} → ${Number(it.sets) + 1} Sätze`, reason: `Seit ${best.n} Einheiten gleich, obwohl die Steigerung schon angeboten war.`,
-						lines: [...lines, `${groupLabel(g)}: ${fmtSets(c.volume.groups[g]?.sets || 0)} Sätze pro Woche im Plan`], sources: [1, 'G'], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) + 1 }] }));
+					out.push(row('S18', { ...base, label: 'Hinzu', title: `${ex.name}: ${it.sets} → ${Number(it.sets) + 1} Sätze`, reason: `Seit ${n} Einheiten gleich, obwohl die Steigerung schon angeboten war.`,
+						lines: [...lines, `${groupLabel(g)}: ${fmtSets(c.volume.groups[g]?.sets || 0)} Sätze pro Woche im Plan`], sources: [1, 'G'], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) + 1 }], rest: true }));
 					continue;
 				}
 				if (variant || focusMuscles.has(primaryOf(ex))) continue; // Hauptübung des Schwerpunkts bleibt
 				const cand = candidateFor(c, ex, r, { same: (x) => primaryOf(x) === primaryOf(ex) && patternOf(x) === patternOf(ex) });
 				if (!cand) continue;
 				variant = true;
-				out.push(row('S18', { ...base, label: 'Tauschen', title: `${ex.name} → ${cand.name}`, reason: `Seit ${best.n} Einheiten gleich. Variante für denselben Muskel – Wirkung unklar.`,
+				out.push(row('S18', { ...base, label: 'Tauschen', title: `${ex.name} → ${cand.name}`, reason: `Seit ${n} Einheiten gleich. Variante für denselben Muskel – Wirkung unklar.`,
 					note: 'Höchstens eine Variante je Routine in 8 Wochen; zu häufiger Wechsel kann ungünstig sein.', sources: [1, 12, 'G'], edits: [swapEdit(c, b, it, cand.key)], variant: true }));
 			}
 		}
@@ -1035,5 +1068,12 @@ export function validUpdKey(key, list = []) {
 	return r.blocks.some((b) => b.id === id || (b.items || []).some((it) => it.id === id));
 }
 
-/** Nach dem Übernehmen zu merken (tips.seen, „ok“ 8 Wochen): übernommene Varianten (S18) sperren weitere je Routine. */
-export const appliedMarks = (changes) => [...new Set(changes.filter((x) => x.variant && x.routineId).map((x) => `S18v:${x.routineId}`))];
+/**
+ * Nach dem Übernehmen zu merken (tips.seen, „ok“ 8 Wochen): übernommene Varianten (S18) sperren weitere je Routine;
+ * Zeilen mit `rest` (S4 kürzen bei Soll 2, S18 +1 Satz) ruhen selbst, damit nicht gleich die nächste Stufe folgt –
+ * auch wenn die Einheiten vor der Änderung keine Spur (rv) haben und die Änderung deshalb nicht erkennbar ist.
+ */
+export const appliedMarks = (changes) => [...new Set(changes.flatMap((x) => [
+	...(x.variant && x.routineId ? [`S18v:${x.routineId}`] : []),
+	...(x.rest ? [x.key] : [])
+]))];

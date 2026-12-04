@@ -60,7 +60,9 @@ export function changePlan(next, { prev = readNotify().plan, templates, exercise
  * Vorschläge („Plan aktualisieren“) in eine Routine übernehmen: neu laden, bei abweichendem `updated` oder offenem
  * Editor-Entwurf nichts tun (Konflikt), sonst applyChanges und Speichern wie im Editor (format: 2, Alt-IDs bleiben).
  * `templates` (Katalog-Stand) wird angepasst, danach Soll und Mitteilungen neu.
- * → { ok: true, routine, applied, stale, undo } | { ok: false, reason: 'draft'|'changed'|'stale'|'invalid', errors? }
+ * Abgewiesene Änderungen (Block entfernen, bei dem eine Alt-ID wandern würde) stehen in `rejected`.
+ * → { ok: true, routine, applied, stale, rejected, undo }
+ *   | { ok: false, reason: 'draft'|'changed'|'stale'|'rejected'|'invalid', errors?, stale?, rejected? }
  */
 export async function saveRoutineChanges(routine, changes, { templates = [], exercises = [] } = {}) {
 	if (hasDraft(routine.id)) return { ok: false, reason: 'draft' };
@@ -68,7 +70,7 @@ export async function saveRoutineChanges(routine, changes, { templates = [], exe
 	if (routine.updated && current.updated !== routine.updated) return { ok: false, reason: 'changed' };
 	const res = applyChanges(current, changes, exercises);
 	if (!res.ok) return { ok: false, reason: 'invalid', errors: res.errors };
-	if (!res.applied.length) return { ok: false, reason: 'stale', stale: res.stale };
+	if (!res.applied.length) return { ok: false, reason: res.rejected.length ? 'rejected' : 'stale', stale: res.stale, rejected: res.rejected };
 	const saved = await saveRoutine(current, res.form);
 	const set = (blocks, updated) => templates.filter((t) => t.id === routine.id).forEach((t) => Object.assign(t, { blocks, format: ROUTINE_FORMAT, ...(updated ? { updated } : {}) }));
 	set(saved.blocks || res.routine.blocks, saved.updated);
@@ -79,6 +81,7 @@ export async function saveRoutineChanges(routine, changes, { templates = [], exe
 		routine: saved,
 		applied: res.applied,
 		stale: res.stale,
+		rejected: res.rejected,
 		undo: async () => {
 			const back = await pb.collection('templates').update(routine.id, { blocks: current.blocks, format: ROUTINE_FORMAT });
 			set(current.blocks, back?.updated);

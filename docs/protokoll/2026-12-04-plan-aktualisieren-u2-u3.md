@@ -6,7 +6,7 @@ Paket #29 „Plan aktualisieren“. Zwei Commits in einem PR. Konzept: `docs/kon
 
 ### U2: Quellen 61–86
 - `sources.js`: 26 neue Quellen (Ziele, BMI, Plan aktualisieren). Die Titel sind am Datensatz abgeglichen.
-- Evidenzart mit Vermerk: „nur Zusammenfassung geprüft“ bzw. bei PAR-Q+ [5] „Original nicht abrufbar“. Der Vermerk ist im „Warum?“ (`WhySheet`) und in `CiteText` sichtbar.
+- Evidenzart mit Vermerk: „nur Zusammenfassung geprüft“ bzw. bei PAR-Q+ [5] „Original nicht geprüft, nur ergänzend“ (A20, nach dem Design-Review in Alltagssprache). Der Vermerk ist im „Warum?“ (`WhySheet`) und in `CiteText` sichtbar, in `CiteText` als eigene Zeile unter dem Link.
 - Trainer-Bericht Abschnitt 9: Einträge 61–86 und ein Nachtrag zum Prüfstand.
   - NICE NG246 1.9.10–1.9.14 am Original geprüft.
   - ACSM 2026 gilt nicht als Beleg bei Adipositas.
@@ -80,8 +80,29 @@ Paket #29 „Plan aktualisieren“. Zwei Commits in einem PR. Konzept: `docs/kon
 - Datenschutz: Das Ergebnis enthält keine Körper- oder Profilwerte. `plan_trace` bleibt außerhalb von Mitteilungen, CSV und Health (bestehende Tests).
 - Sichtprüfung (Playwright, 390 und 360 px, hell und dunkel): /plan nach dem Herauslösen von `changePlan` (Wochenplan ändern, Rückgängig) und das „Warum?“-Sheet mit Evidenz-Vermerk. Keine Auffälligkeiten.
 
+### Code- und Design-Review
+8 Befunde (Code-Review 6, Design-Review 2), alle selbst nachgeprüft: 8 umgesetzt, 0 abgelehnt.
+
+Code-Review:
+1. **S9 kürzte bis 1 Satz** (`cutPlan` ohne `minSets`), danach schlug S17 sofort 1 → 2 vor. Umgesetzt: `cutPlan(…, { minSets: MIN_SETS })` wie im Planvorschlag, Hinweistext nennt die Untergrenze. Test: Routine mit 2 Sätzen, kein Satz unter 2, nach dem Übernehmen kein S17.
+2. **S4 (Soll 2) und S18 (+1 Satz) schlugen nach dem Übernehmen sofort die nächste Stufe vor**, auf denselben Daten. Umgesetzt mit beiden vorgeschlagenen Wegen, weil keiner allein reicht:
+   - Daten: Routinen-Signale zählen nur Einheiten seit der letzten erkennbaren inhaltlichen Änderung (`routineData().changed` = Start der letzten Einheit mit anderem `rv`). S4 bei Soll 2 zählt nur Wochen danach, S18 nur Einheiten danach (Anzahl und 21 Tage ab der Änderung).
+   - Sperre: Einheiten vor U1 haben keine Spur, dann ist die Änderung nicht erkennbar. Zeilen mit `rest` (S4 kürzen, S18 +1 Satz) ruhen nach dem Übernehmen über `appliedMarks` selbst (wie die Varianten-Sperre, „ok“ 8 Wochen).
+   - Gleiche Lücke selbst gefunden bei **S6**: Kürzen ändert das Zone-2-Soll, die alten Wochen zählten weiter. S6 zählt jetzt wie S4 nur Wochen nach der letzten Planänderung (`goal_log`, `plan_applied`).
+   - Tests: zweiter Lauf nach `applyChanges` ohne Folgestufe (S4, S6, S18), ohne Spur ruht S4 über die Sperre, neue verfehlte Wochen nach der Änderung lösen wieder aus.
+3. **S6 unter 15 min** bei 16–19 min Zone 2 (`min` vor `max`). Umgesetzt: `max(ZONE2_FLOOR, min(from − 5, …))`, Test für 16–19 min.
+4. **[11] als Beleg bei S9, S10 und S12 (andere Blöcke):** laut Konzept (Korrekturen) nicht am Original geprüft. Umgesetzt: S9 und S10 nur (G); S12 nennt [11] nur bei Aufwärm- und Dehnblöcken, sonst (G). [12]/[28] bei S10 nicht ergänzt, weil das Konzept sie nur als schwache Stütze führt.
+5. **CLAUDE.md beschrieb S2 als „Klären“.** Umgesetzt: „S2 archivierte oder fehlende Übung“; dazu Datenregel, Sperre und Untergrenzen ergänzt.
+6. **`saveRoutineChanges` verschwieg abgewiesene Änderungen.** Umgesetzt: `rejected` im Ergebnis; nur Abgewiesenes ergibt `reason: 'rejected'` statt `'stale'`. Test in `plan.test.js`.
+
+Design-Review:
+7. **Vermerk an PAR-Q+ [5] zu lang und Fachsprache, mitten im Linktext.** Umgesetzt: Text „Original nicht geprüft, nur ergänzend“ (Sinn von A20, ohne „Nachprüfung“ und ohne den Widerspruch „nicht abrufbar“ neben dem Link). `CiteText` setzt den Vermerk als eigene Zeile (14 px, `--mute`) unter den Link; der Linkname bleibt kurz.
+8. **Segment „Ober-/Unterkörper“ lief in den Nachbarknopf** (schon auf `main`). Umgesetzt, weil klein und auf derselben Seite: Umbruchstelle nach „/“ im Label (`\u200b`) und `overflow-wrap: anywhere` als Rückfall für alle Segmente der Seite. Sichtprüfung 360 px dunkel und 390 px hell: kein Überlauf (`scrollWidth` ≤ Breite), Vermerk ohne Überlappung.
+
 ## Tests
 Nach dem Rebase auf Redesign R1 (#42, #43): Go `go vet` + `go test` grün · Unit 497/497 (davon `planupdate.test.js` 46, neu in `tips.test.js` 4, `plan.test.js` 2) · Build ok · E2E 198/198.
+
+Nach dem Review (final): Go `go vet` + `go test -count=1` grün · Unit 501/501 (`planupdate.test.js` 49, `plan.test.js` 12) · Build ok · E2E 198/198.
 
 Im ersten E2E-Lauf schlug `tips.spec.js` „Startseite: Schulter-Tipp …“ einmal fehl: `tips.on` kam innerhalb von 5 s nicht am Mock-Server an. Der Fehler tritt auch auf `main` ohne diese Änderungen auf (1 von 12 Wiederholungen). Er hängt nicht an `tips.js`; dort sind `setTipsOn` und `userField` unverändert. Der zweite volle Lauf war grün.
 

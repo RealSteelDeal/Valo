@@ -10,7 +10,7 @@ export const SOURCES = {
 	2: { short: 'ACSM 2009', title: 'Progression models in resistance training for healthy adults', year: 2009, type: 'Leitlinie', url: 'https://europepmc.org/article/MED/19204579', note: 'nur Zusammenfassung geprüft' },
 	3: { short: 'ACSM 2011', title: 'Quantity and quality of exercise …', year: 2011, type: 'Leitlinie', url: 'https://europepmc.org/article/MED/21694556' },
 	4: { short: 'ACSM 2015 (Screening)', title: "Updating ACSM's Recommendations for Exercise Preparticipation Health Screening", year: 2015, type: 'Leitlinie', url: 'https://europepmc.org/article/MED/26473759' },
-	5: { short: 'PAR-Q+ 2013', title: 'PAR-Q+ and ePARmed-X+', year: 2013, type: 'Praxis/Werkzeugbeschreibung', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3596208/', note: 'Original bei der Nachprüfung nicht abrufbar, nur ergänzend' },
+	5: { short: 'PAR-Q+ 2013', title: 'PAR-Q+ and ePARmed-X+', year: 2013, type: 'Praxis/Werkzeugbeschreibung', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3596208/', note: 'Original nicht geprüft, nur ergänzend' },
 	6: { short: 'WHO 2020', title: 'WHO 2020 guidelines on physical activity and sedentary behaviour', year: 2020, type: 'Leitlinie', url: 'https://europepmc.org/article/PMC/PMC7719906' },
 	7: { short: 'Schoenfeld 2019', title: 'How many times per week should a muscle be trained …?', year: 2019, type: 'Meta-Analyse', url: 'https://europepmc.org/article/MED/30558493' },
 	8: { short: 'Ramos-Campo 2024', title: 'Efficacy of Split Versus Full-Body Resistance Training …', year: 2024, type: 'Meta-Analyse', url: 'https://europepmc.org/article/MED/38595233' },

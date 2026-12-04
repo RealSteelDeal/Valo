@@ -339,7 +339,7 @@
 	.rcard { justify-content: flex-start; text-align: left; min-height: 52px; padding: 8px 14px; font-weight: 500; line-height: 1.3; }
 	.rcard[aria-checked='true'] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-soft); }
 	.seg { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
-	.seg button { border: 0; background: transparent; min-height: 44px; padding: 2px 4px; font-size: 14px; line-height: 1.2; hyphens: auto; }
+	.seg button { border: 0; background: transparent; min-height: 44px; padding: 2px 4px; font-size: 14px; line-height: 1.2; hyphens: auto; overflow-wrap: anywhere; }
 	.gseg { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); }
 	.seg button[aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.goalrow { display: grid; gap: 4px; }

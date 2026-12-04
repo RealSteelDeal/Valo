@@ -63,8 +63,8 @@ test('Kurznamen und Links eindeutig; gleichnamige Arbeiten unterscheidbar', () =
 	assert.equal(sourceOf(63).type, 'Leitlinie');
 });
 
-test('PAR-Q+ [5]: Vermerk „nicht abrufbar“, nie alleiniger Beleg', () => {
-	assert.match(sourceOf(5).note, /nicht abrufbar/);
+test('PAR-Q+ [5]: Vermerk „Original nicht geprüft“ in Alltagssprache, nie alleiniger Beleg', () => {
+	assert.equal(sourceOf(5).note, 'Original nicht geprüft, nur ergänzend');
 	const lists = [...CHECKS.map((c) => c.sources), ...TIPS.map((t) => t.sources), ...STRESS_TAGS.map((t) => [].concat(t.source))];
 	for (const l of lists) if (l.includes(5)) assert.ok(l.some((s) => typeof s === 'number' && s !== 5), `${l}`);
 	const why = readFileSync(new URL('../../src/routes/einstellungen/training/+page.svelte', import.meta.url), 'utf8');
