@@ -141,8 +141,9 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	await login(page);
 	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
-	await sheet.getByRole('radio', { name: '45 min' }).click();
-	await sheet.getByRole('button', { name: 'Gekürzt starten · ca. 45 min' }).click();
+	// 60 min reichen ohne die Vorbereitung wegzulassen (realistische Schätzung ca. 75 min)
+	await sheet.getByRole('radio', { name: '60 min' }).click();
+	await sheet.getByRole('button', { name: /^Gekürzt starten · ca\. \d+ min$/ }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	// rv = inhaltlicher Stand der Routine (Blöcke vor dem Kürzen), nicht templates.updated
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.rv)).toBe(routineFingerprint(gk));
@@ -160,7 +161,7 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	await expect.poll(() => db.sessions.length).toBe(1);
 	const t = db.sessions[0].plan_trace;
 	// das Budget ließ hier keinen Block weg: budget.skip leer, die Vorbereitung ist eigenes Weglassen
-	expect(t).toEqual({ v: 1, rv: routineFingerprint(gk), budget: { minutes: 45, from: 61, to: expect.any(Number), skip: [] }, skip: ['prep'], swaps: [{ item: bpItem, from: 'bp', to: 'gs' }] });
-	expect(t.budget.to).toBeLessThanOrEqual(45);
+	expect(t).toEqual({ v: 1, rv: routineFingerprint(gk), budget: { minutes: 60, from: 75, to: expect.any(Number), skip: [] }, skip: ['prep'], swaps: [{ item: bpItem, from: 'bp', to: 'gs' }] });
+	expect(t.budget.to).toBeLessThanOrEqual(60);
 	expect(db.sessions[0].template).toBe('own_gk');
 });

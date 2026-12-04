@@ -41,12 +41,12 @@ test('Plan vorschlagen: Vorschau, Warum?, anlegen, Wochenplan übernehmen und r�
 	await login(page);
 	const s = await openPreview(page);
 
-	await expect(s.getByText('2 Krafttage · Ganzkörper A/B · ca. 61–62 min')).toBeVisible();
+	await expect(s.getByText('2 Krafttage · Ganzkörper A/B · je ca. 64 min')).toBeVisible();
 	const a = s.getByRole('region', { name: 'Ganzkörper A · Knie' });
 	const b = s.getByRole('region', { name: 'Ganzkörper B · Hüfte' });
-	await expect(a).toContainText('ca. 62 min · 22 Sätze');
+	await expect(a).toContainText('ca. 64 min · 18 Sätze') // 60 min: realistisch geschätzt gekürzt (Tabelle 5.5 braucht 75);
 	await expect(a.locator('.sg-item').first()).toContainText('Beinpresse · 3 × 8–12');
-	await expect(b).toContainText('ca. 61 min · 21 Sätze');
+	await expect(b).toContainText('ca. 64 min · 18 Sätze');
 	await expect(b.locator('.sg-item').first()).toContainText('Goblet-Squat');
 	await expect(s.getByText('Aktuell 2 Hinweise · Vorschlag 0 Hinweise')).toBeVisible();
 	await expect(s.getByText('Erledigt: Rumpf an 0 von 2 Tagen')).toBeVisible();

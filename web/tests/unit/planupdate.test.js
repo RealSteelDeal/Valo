@@ -344,7 +344,9 @@ test('S6: nie unter 15 min, auch bei 16–19 min; nach dem Übernehmen (neues So
 // ---------- S7, S8, S9 ----------
 
 test('S7: Median über Ziel + 10 min → Aufwärmen, dann −1 Satz je Supersatz; nie Vorbereitung, nie Pausen', () => {
-	const entries = [1, 2, 3].map((k) => ent(wk(k, 0), kraftR, { duration: 80 }));
+	// Ohne Profil-Minuten ist das Ziel die Schätzung der Routine (realistisch ca. 75 min) → über 85 min
+	assert.deepEqual(rows(run([1, 2, 3].map((k) => ent(wk(k, 0), kraftR, { duration: 85 }))), 'S7'), []);
+	const entries = [1, 2, 3].map((k) => ent(wk(k, 0), kraftR, { duration: 90 }));
 	const res = run(entries);
 	const s7 = rows(res, 'S7');
 	assert.equal(s7[0].title, 'Aufwärmen: 10 → 5 min');
@@ -362,11 +364,11 @@ test('S7: Median über Ziel + 10 min → Aufwärmen, dann −1 Satz je Supersatz
 });
 
 test('S7: unter 3 Einheiten, mit Zeitbudget oder „vergessen zu beenden“ zählt nicht', () => {
-	assert.deepEqual(rows(run([1, 2].map((k) => ent(wk(k, 0), kraftR, { duration: 80 }))), 'S7'), []);
-	const budget = [1, 2].map((k) => ent(wk(k, 0), kraftR, { duration: 80 }));
-	budget.push(ent(wk(3, 0), kraftR, { duration: 80, planTrace: tr(kraftR, { budget: { minutes: 45, from: 61, to: 45, skip: [] } }) }));
+	assert.deepEqual(rows(run([1, 2].map((k) => ent(wk(k, 0), kraftR, { duration: 90 }))), 'S7'), []);
+	const budget = [1, 2].map((k) => ent(wk(k, 0), kraftR, { duration: 90 }));
+	budget.push(ent(wk(3, 0), kraftR, { duration: 90, planTrace: tr(kraftR, { budget: { minutes: 45, from: 61, to: 45, skip: [] } }) }));
 	assert.deepEqual(rows(run(budget), 'S7'), []);
-	const forgot = [...[1, 2].map((k) => ent(wk(k, 0), kraftR, { duration: 80 })), ent(wk(3, 0), kraftR, { duration: 300 })];
+	const forgot = [...[1, 2].map((k) => ent(wk(k, 0), kraftR, { duration: 90 })), ent(wk(3, 0), kraftR, { duration: 300 })];
 	assert.deepEqual(rows(run(forgot), 'S7'), []);
 });
 

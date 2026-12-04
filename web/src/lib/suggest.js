@@ -7,7 +7,7 @@ import { fromLegacy, routines as routineList } from './data.js';
 import { patternOf, stressOf, trackingOf, newId } from './exercises.js';
 import { primaryOf, planVolume, FOCUS_UNITS, COUNTED, GROUPS, fmtSets } from './volume.js';
 import { avoidTags, askTags, restrictionsOf, restrictionsDecided, hasSavedArea, defaultKraftDays, ageOf, stressShort, areaLabel, STRESS_TAGS, MINUTES } from './coach.js';
-import { normalizeGroups, estimateMinutes } from './routine.js';
+import { normalizeGroups, estimateMinutes, trackingLookup } from './routine.js';
 import { cutPlan, planSeconds } from './budget.js';
 import { planCheck } from './plancheck.js';
 import { routineFor, dayEntries, WEEK_ORDER } from './schedule.js';
@@ -183,7 +183,7 @@ export function frameOf({ coach = {}, exercises = [], current = { plan: [], list
 	let minutes = coach?.minutes;
 	if (!MINUTES.includes(minutes)) {
 		const cur = currentKraft(current, exercises, phaseKey);
-		const sec = cur ? planSeconds(cur.blocks || []) : 0;
+		const sec = cur ? planSeconds(cur.blocks || [], {}, { tracking: trackingLookup(exercises) }) : 0;
 		minutes = sec > 0 ? nearestMinutes(Math.round(sec / 300) * 5) : 60;
 	}
 	const split = coach?.prefs?.split === 'ober_unter' ? 'ober_unter' : 'ganzkoerper';
@@ -206,6 +206,7 @@ export function makeCtx({ coach, exercises, entries, now, legacy }) {
 		coach,
 		exercises,
 		byKey: Object.fromEntries(exercises.map((e) => [e.key, e])),
+		est: { tracking: trackingLookup(exercises) },
 		decided,
 		avoid: avoidTags(coach, legacy),
 		ask: askTags(coach, legacy),
@@ -352,7 +353,7 @@ function prepFor(ctx, cur) {
 	if (!items.length) return { note: PREP_NOTE };
 	block.items = items;
 	if (swapped.size) block.hint = BAND_HINT;
-	block.minutes = estimateMinutes({ type: 'check', items });
+	block.minutes = estimateMinutes({ type: 'check', items }, ctx.est);
 	return { block, why, swapped };
 }
 
@@ -418,7 +419,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 	const sideNote = perSide.map((it) => `${ctx.byKey[it.exercise]?.name || it.exercise}: ${it.reps} je Seite.`).join(' ');
 	const setsItems = norm.map((it) => ({ id: it.id, exercise: it.exercise, ...(it.group ? { group: it.group } : {}), sets: it.sets, reps: it.reps, ...(Number(it.rest) > 0 ? { rest: Number(it.rest) } : {}) }));
 	const setsBlock = { id: 'k', type: 'sets', name: 'Kraft', hint: [tpl.hint, sideNote].filter(Boolean).join(' '), optional: false, items: setsItems };
-	setsBlock.minutes = estimateMinutes(setsBlock);
+	setsBlock.minutes = estimateMinutes(setsBlock, ctx.est);
 	const outdoor = !cardioGear(ctx);
 	const blocks = [cardioBlock('w', 'warm', WARM_SEC, {}, outdoor)];
 	if (prep?.block) {
@@ -439,7 +440,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 
 const setsItemsOf = (r) => r.blocks.filter((b) => b.type === 'sets').flatMap((b) => b.items);
 const keysOf = (r) => r.blocks.filter((b) => b.type !== 'cardio').flatMap((b) => b.items.map((it) => it.exercise));
-const refreshMinutes = (r) => r.blocks.forEach((b) => (b.minutes = estimateMinutes(b)));
+const refreshMinutes = (r, est) => r.blocks.forEach((b) => (b.minutes = estimateMinutes(b, est)));
 
 /** Wochen-Sätze der Krafttage (Folge `seq` über die Routinen) über planVolume. */
 function weekVolume(kraft, seq, ctx, phaseKey) {
@@ -503,10 +504,10 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	// 6. Zeit: kürzen wie „Wenig Zeit?“, Untergrenze 2 Sätze (ACSM 2026), Schwerpunkt zuletzt (G)
 	const focusMuscles = new Set((coach?.focus || []).flatMap((g) => (FOCUS_UNITS[g] || []).flat()));
 	const isFocusItem = (it) => focusMuscles.has(primaryOf(ctx.byKey[it.exercise]));
-	const seconds = (r) => planSeconds(r.blocks);
+	const seconds = (r) => planSeconds(r.blocks, {}, ctx.est);
 	for (const r of kraft) {
 		if (seconds(r) <= target) continue;
-		const res = cutPlan(r.blocks, minutes + 5, { minSets: 2, later: isFocusItem });
+		const res = cutPlan(r.blocks, minutes + 5, { minSets: 2, later: isFocusItem, tracking: ctx.est.tracking });
 		r.blocks = res.blocks.filter((b) => !res.skip[b.id]);
 		for (const c of res.changes) if (c.kind === 'sets') for (const id of c.itemIds) (r.reasons[id] ||= []).push(reason(`gekürzt wegen ${minutes} min, Reihenfolge wie ‚Wenig Zeit?‘ (Setzung)`, ['G']));
 		if (res.fits) continue;
@@ -527,7 +528,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 		let changed = false;
 		for (const r of raised) for (const it of setsItemsOf(r)) if (inUnit(it) && it.sets < 3) { it.sets = 3; changed = true; }
 		if (changed && allFit(raised)) {
-			raised.forEach(refreshMinutes);
+			raised.forEach((r) => refreshMinutes(r, ctx.est));
 			kraft = raised;
 		}
 		f = vol().focus[g];
@@ -548,7 +549,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 				if (t.perSide) r.reasons[id].push(reason('je Seite', ['G']));
 			}
 			if (allFit(withExtra)) {
-				withExtra.forEach(refreshMinutes);
+				withExtra.forEach((r) => refreshMinutes(r, ctx.est));
 				kraft = withExtra;
 			}
 		}
@@ -621,7 +622,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	const all = [...kraft, ...extraRoutines].map((r) => {
 		const name = uniqueName(r.name, taken);
 		taken.add(name);
-		return { name, kind: r.kind, blocks: r.blocks.map(({ id, ...b }) => ({ ...b, minutes: estimateMinutes(b) })), reasons: r.reasons, slots: r.slots || {} };
+		return { name, kind: r.kind, blocks: r.blocks.map(({ id, ...b }) => ({ ...b, minutes: estimateMinutes(b, ctx.est) })), reasons: r.reasons, slots: r.slots || {} };
 	});
 	const sortedK = WEEK_ORDER.filter((d) => kDays.includes(d));
 	const entriesOut = [
@@ -655,20 +656,21 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 		warnings,
 		notes,
 		intro,
-		minutes: all.map((r) => Math.round(planSeconds(r.blocks) / 60)),
+		minutes: all.map((r) => Math.round(planSeconds(r.blocks, {}, ctx.est) / 60)),
 		sets: all.map((r) => setsItemsOf(r).reduce((s, it) => s + (Number(it.sets) || 0), 0)),
 		replaced
 	};
 }
 
 /**
- * Startpunkt „Ganzkörper A/B“ ohne Verlauf: die zwei Krafttage des Vorschlags mit 2 Tagen à 60 min.
+ * Startpunkt „Ganzkörper A/B“ ohne Verlauf: die zwei Krafttage des Vorschlags mit 2 Tagen à 75 min (G: mit der
+ * realistischen Zeitschätzung passen die Sätze der Tabelle 5.5 erst in 75 min; vorher als 60 min geschätzt).
  * Einschränkungen, fehlende Geräte und Ausrüstung aus dem übergebenen Trainingsprofil (entschiedene genau so, sonst bei
  * Bestandskonten nur die bisherige Meiden-Regel). → [{ name, kind, blocks, reasons }] (2 Routinen)
  */
 export function starterAB(exercises, templates, c = {}, { phaseKey, legacy } = {}) {
 	const coach = {
-		v: 1, days: { kraft: 2, ausdauer: 0 }, minutes: 60, missing: c?.missing || [],
+		v: 1, days: { kraft: 2, ausdauer: 0 }, minutes: 75, missing: c?.missing || [],
 		...(c?.equipment ? { equipment: c.equipment } : {}),
 		...(Array.isArray(c?.gear) ? { gear: c.gear } : {}),
 		...(restrictionsDecided(c) ? { restrictions: c.restrictions, ...(c.legacy_open === true ? { legacy_open: true } : {}) } : {})

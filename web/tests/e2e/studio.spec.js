@@ -350,35 +350,34 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	expect(db.user.plates.ex.bp).toEqual({ base: 0, sides: 2 });
 });
 
-test('Wenig Zeit? Krafttag auf 45 min: Vorschau = Start, gekürzter Plan, sets_planned gekürzt', async ({ page }) => {
+test('Wenig Zeit? Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start, gekürzter Plan, sets_planned gekürzt', async ({ page }) => {
 	const p = kraft3();
 	p.user.notify = { ...(p.user.notify || {}), plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
 	const db = await mockApi(page, { preset: p });
 	await login(page);
 	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
-	await expect(sheet).toContainText('Ganzkörper · Krafttag – geplant ca. 61 min');
+	await expect(sheet).toContainText('Ganzkörper · Krafttag – geplant ca. 75 min');
 	await expect(sheet.getByRole('radio', { name: '60 min' })).toHaveAttribute('aria-checked', 'true');
-	await sheet.getByRole('radio', { name: '45 min' }).click();
 	const preview = sheet.getByRole('status');
 	await expect(preview).toContainText('Kürzer: Aufwärmen 10 → 5 min');
 	await expect(preview).toContainText('Weniger Sätze: Supersatz D (Hyperextension) 3 → 2');
-	await expect(preview).toContainText('Gekürzt ca. 45 min · Pausen bleiben gleich · Wochen-Soll bleibt');
-	await sheet.getByRole('button', { name: 'Gekürzt starten · ca. 45 min' }).click();
+	await expect(preview).toContainText('Gekürzt ca. 58 min · Pausen bleiben gleich · Wochen-Soll bleibt');
+	await sheet.getByRole('button', { name: 'Gekürzt starten · ca. 58 min' }).click();
 
 	await expect(page).toHaveURL(/\/einheit$/);
 	await expect(page.locator('.timer .of')).toHaveText('von 5 min');
 	await page.getByRole('button', { name: /^Übersicht/ }).click();
-	await expect(page.getByRole('dialog', { name: 'Übersicht' })).toContainText('Gekürzt auf 45 min (geplant ca. 61 min)');
+	await expect(page.getByRole('dialog', { name: 'Übersicht' })).toContainText('Gekürzt auf 58 min (geplant ca. 75 min)');
 	await page.getByRole('dialog', { name: 'Übersicht' }).getByRole('button', { name: 'Schließen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await goToStep(page, 'Hyperextension');
 	await expect(item(page, 'Hyperextension').locator('.plan')).toContainText('2 × 12 Wdh');
 	await endTraining(page);
-	await expect(page.locator('.fin')).toContainText('Gekürzt auf 45 min');
+	await expect(page.locator('.fin')).toContainText('Gekürzt auf 58 min');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
-	await expect(page.locator('main.done')).toContainText('Gekürzt auf 45 min (geplant ca. 61 min)');
+	await expect(page.locator('main.done')).toContainText('Gekürzt auf 58 min (geplant ca. 75 min)');
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await expect.poll(() => db.sessions.length).toBe(1);
 	expect(db.sessions[0].sets_planned).toBe(14);
@@ -404,7 +403,7 @@ test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, i
 
 test('Wenig Zeit? Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt“ und startet ungekürzt', async ({ page }) => {
 	const p = presetRoutines();
-	// Ausdauertag mit Aufwärmen 5 min (schon an der Untergrenze) und 40 min Cardio ohne Zone 2: nichts lässt sich kürzen
+	// Ausdauertag mit Aufwärmen 5 min (+ 90 s Wechsel) (schon an der Untergrenze) und 40 min Cardio ohne Zone 2: nichts lässt sich kürzen
 	const mi = p.templates.find((t) => t.id === 'own_mi');
 	mi.blocks = mi.blocks.filter((b) => b.id !== 'prep').map((b) => b.id === 'warm'
 		? { ...b, optional: false, minutes: 5, items: [{ ...b.items[0], seconds: 300 }] }
@@ -413,16 +412,16 @@ test('Wenig Zeit? Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt
 	await login(page);
 	await page.getByRole('button', { name: 'Wenig Zeit für Mittwoch · Ausdauer?' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
-	await expect(sheet).toContainText('geplant ca. 45 min');
+	await expect(sheet).toContainText('geplant ca. 47 min');
 	await sheet.getByRole('radio', { name: '30 min' }).click();
 	const preview = sheet.getByRole('status');
-	await expect(preview).toHaveText('Kürzer als ca. 45 min geht es mit dieser Routine nicht.');
+	await expect(preview).toHaveText('Kürzer als ca. 47 min geht es mit dieser Routine nicht.');
 	await expect(sheet.getByRole('button', { name: 'Starten', exact: true })).toHaveCount(0);
 	await sheet.getByRole('radio', { name: '60 min' }).click();
-	await expect(preview).toHaveText('Passt ohne Kürzen (ca. 45 min).');
+	await expect(preview).toHaveText('Passt ohne Kürzen (ca. 47 min).');
 	await expect(sheet.getByRole('button', { name: 'Starten', exact: true })).toBeVisible();
 	await sheet.getByRole('radio', { name: '30 min' }).click();
-	await sheet.getByRole('button', { name: 'Mit ca. 45 min starten' }).click();
+	await sheet.getByRole('button', { name: 'Mit ca. 47 min starten' }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.budget)).toBeFalsy();
 	await page.getByRole('button', { name: /^Übersicht/ }).click();

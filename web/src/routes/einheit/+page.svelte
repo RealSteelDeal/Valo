@@ -18,7 +18,9 @@
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
-	import { buildSteps, firstOpenStep, stepTitle } from '$lib/steps';
+	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel } from '$lib/steps';
+	import { sessionProgress, progressText } from '$lib/progress';
+	import { estimateMinutes } from '$lib/routine';
 	import { haptic } from '$lib/haptic';
 	import { findRecords, liveRecord, recordSetIndex } from '$lib/records';
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
@@ -175,6 +177,35 @@
 	const nowItem = $derived(s ? items.find((it) => !isDone(it)) : null);
 	const isNow = (it) => !!nowItem && !isDone(it) && (it === nowItem || (!!it.group && it.block === nowItem.block && it.group === nowItem.group));
 	const stepDone = (st) => !!st && st.items.every(isDone);
+	// Fortschritt: Schritte nach geschätzter Arbeitszeit gewichtet, nur Arbeitssätze, Timer nach Laufzeit, Weggelassenes zählt nicht
+	const prog = $derived(s ? sessionProgress(steps, s, now) : null);
+	// Kurzer Moment beim Abschluss eines Schritts: Segment in der Kopfzeile leuchtet einmal auf (reduzierte Bewegung: ohne)
+	let flashId = $state(null);
+	let restH = $state(0);
+	const REST_BASE_H = 122; // Panel ohne „Geschafft“-/„Gleich“-Zeile: darüber hebt UndoToast `up` den Hinweis
+	const blockMinutes = (id) => { const b = blocks.find((x) => x.id === id); return b ? estimateMinutes(b) : 0; };
+	let flashTimer;
+	function flash(id) {
+		clearTimeout(flashTimer);
+		flashId = id;
+		flashTimer = setTimeout(() => (flashId = null), 900);
+	}
+	const stepIndexOf = (it) => steps.findIndex((st) => st.items.some((x) => x.id === it.id));
+	/**
+	 * Übergangs-Pause nach einem fertigen Schritt: „Pause · gleich: <nächster Schritt>“ (Dauer: transitionSeconds, G).
+	 * Ersetzt eine laufende Pause; Mitteilung wie bei jeder Pause. Ohne offenen Schritt danach keine Pause.
+	 */
+	function startTransition(i) {
+		const st = steps[i];
+		if (!st || s.ended || !stepDone(st)) return;
+		flash(st.id);
+		const j = nextOpenStep(steps, i, isDone);
+		if (j < 0) return;
+		const next = steps[j];
+		const sec = transitionSeconds(st, next);
+		s.rest = { until: Date.now() + sec * 1000, total: sec, next: titleOf(next), step: next.id, done: titleOf(st) };
+		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body: `Weiter mit ${titleOf(next)}.`, url: '/einheit' });
+	}
 	let mainEl = $state(null);
 	let stepEl = $state(null);
 	let stepAnim = null;
@@ -508,14 +539,14 @@
 				clearRest();
 			});
 			if (it.rest && list.length < it.sets) {
-				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest };
 				const next = nextAfterRest(it);
+				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
 				schedulePush('rest', restRef(), s.rest.until, {
 					title: 'Pause vorbei',
 					body: next ? `Weiter mit ${shortName(next.name)}.` : 'Weiter geht’s.',
 					url: '/einheit'
 				});
-			}
+			} else if (isDone(it)) startTransition(stepIndexOf(it));
 		}
 		persist();
 	}
@@ -720,7 +751,15 @@
 		s.rest.until = Math.max(Date.now() + 1000, s.rest.until + sec * 1000);
 		s.rest.total = Math.max(1, s.rest.total + sec);
 		persist();
-		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body: 'Weiter geht’s.', url: '/einheit' });
+		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body: s.rest.step && s.rest.next ? `Weiter mit ${s.rest.next}.` : 'Weiter geht’s.', url: '/einheit' });
+	}
+
+	/** „Weiter“ im Pausen-Panel: Pause beenden; nach einer Übergangs-Pause gleich zum nächsten Schritt. */
+	function skipRest() {
+		const id = s.rest?.step;
+		clearRest();
+		const i = id ? steps.findIndex((st) => st.id === id) : -1;
+		if (i >= 0 && i !== stepIdx) go(i);
 	}
 
 	function toggleTimer(it) {
@@ -795,6 +834,7 @@
 	function toggleCheck(it) {
 		s.checks[it.id] = !s.checks[it.id];
 		if (it.type === 'timer' && s.checks[it.id]) cancelPush(timerRef(it));
+		if (s.checks[it.id]) startTransition(stepIndexOf(it));
 		persist();
 	}
 
@@ -956,7 +996,13 @@
 			for (const it of items) {
 				const t = s?.timers[it.id];
 				if (t?.since) warn(it.id, t.since + t.left * 1000, secOf(it));
-				if (t?.since && timerLeft(t, now) <= 0) { const end = t.since + t.left * 1000; closeRun(t, end); t.left = 0; t.since = null; persist(); ended(end); }
+				if (t?.since && timerLeft(t, now) <= 0) {
+					const end = t.since + t.left * 1000;
+					closeRun(t, end); t.left = 0; t.since = null;
+					// Übergang nur für ein gerade erreichtes Ende (sonst lief die Pause unbemerkt ab, wie Ton und Haptik)
+					if (endFresh((now - end) / 1000)) startTransition(stepIndexOf(it));
+					persist(); ended(end);
+				}
 			}
 		}, 500);
 		// iOS gibt Web Audio erst nach einer Berührung frei: bei jedem Tipp entsperren (kostet nichts, wenn er schon läuft).
@@ -980,20 +1026,24 @@
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter"><ChevronLeft /></a>
 		<div class="ttl">
 			<b>{plan.name}</b>
-			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : `Schritt ${stepIdx + 1}/${steps.length}`}</span>{#if s.hr}<button class="hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''} – Pulsgurt` : `Kein Puls: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text} – Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}</span>
+			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : progressText(prog)}</span>{#if s.hr}<button class="hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''} – Pulsgurt` : `Kein Puls: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text} – Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}</span>
 		</div>
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
 			<Ellipsis class="ic" aria-hidden="true" />
 		</button>
-		<div class="prog" aria-hidden="true"><span style="width:{(done / items.length) * 100}%"></span></div>
+		<div class="prog" role="progressbar" aria-label="Fortschritt der Einheit" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(prog.pct * 100)} aria-valuetext="{Math.round(prog.pct * 100)} %, {progressText(prog)}, {prog.done} von {prog.total} Schritten erledigt">
+			{#each prog.steps as p, i (p.id)}
+				{#if !p.skipped}<span class="seg" class:cur={i === stepIdx && !s.ended} class:full={p.done} class:flash={flashId === p.id} style:flex-grow={p.weight}><i style:width="{p.frac * 100}%"></i></span>{/if}
+			{/each}
+		</div>
 	</header>
 
 	<main bind:this={mainEl} class:focus={!s.ended} class:resting={restLeft > 0}>
 		{#if !s.ended}
 		{#if cur}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
-				<p class="crumb"><span>{cur.blockName}{cur.group ? ` · Supersatz ${cur.group}` : ''}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : cur.minutes} min</em></p>
+				<p class="crumb"><span>{cur.blockName}{cur.group ? ` · Supersatz ${cur.group}` : ''}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
 				{#if cur.hint && !skipped(cur.blockId)}<p class="bhint">{cur.hint}</p>{/if}
 				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind)}
@@ -1012,7 +1062,7 @@
 								<h3>{cardName(it)}</h3>
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
 								{#if it.type === 'sets'}
-									<p class="plan">{targetText(it.sets, it.reps, it.tracking)}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {it.rest} s Pause{/if}</p>
+									<p class="plan">{targetText(it.sets, it.reps, it.tracking)}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {pauseLabel(it.rest).replace(" ", "\u00a0")} Pause{/if}</p>
 								{:else if it.type === 'check' && (it.hold || it.reps)}
 									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}`}</p>
 								{/if}
@@ -1184,7 +1234,7 @@
 						{/if}
 					</article>
 				{/each}
-				{#if nextStep}<p class="then">Danach: <b>{titleOf(nextStep)}</b></p>{/if}
+				{#if nextStep}<p class="then">Danach: <b>{titleOf(nextStep)}</b>{' · '}<span class="tp">erst {pauseLabel(transitionSeconds(cur, nextStep))} Pause</span></p>{/if}
 			</section>
 		{/if}
 		<nav class="stepnav" aria-label="Schritte">
@@ -1255,17 +1305,19 @@
 		{/if}
 	</main>
 
-	<UndoToast {toast} up={restLeft > 0} onundo={undoToast} />
+	<UndoToast {toast} up={restLeft > 0} bottom={84 + Math.max(0, restH - REST_BASE_H)} onundo={undoToast} />
 
-	<div class="rest" class:show={restLeft > 0} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
+	<div class="rest" class:show={restLeft > 0} bind:clientHeight={restH} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
+		{#if s.rest?.done}<p class="rdone"><Check aria-hidden="true" />Geschafft: {s.rest.done}</p>{/if}
 		<div class="rtop">
 			<span class="num" aria-live="polite">Pause {fmt(restLeft)}</span>
 			<div class="rb"><span style="width:{s.rest ? Math.min(100, (restLeft / s.rest.total) * 100) : 0}%"></span></div>
 		</div>
+		{#if s.rest?.next}<p class="rnext">Gleich: <b>{s.rest.next}</b></p>{/if}
 		<div class="rbtns">
 			<button onclick={() => adjustRest(-15)} aria-label="Pause 15 Sekunden kürzer">−15 s</button>
 			<button onclick={() => adjustRest(15)} aria-label="Pause 15 Sekunden länger">+15 s</button>
-			<button class="skip" onclick={clearRest}>Weiter</button>
+			<button class="skip" onclick={skipRest} aria-label={s.rest?.step ? `Weiter zu ${s.rest.next}` : undefined}>Weiter</button>
 		</div>
 	</div>
 
@@ -1279,12 +1331,18 @@
 				<ol class="ovlist">
 					{#each steps as st, i (st.id)}
 						{@const sets = st.items.filter((x) => x.type === 'sets')}
+						{@const pr = prog.steps[i]}
 						<li>
 							<button class="ovrow" aria-current={i === stepIdx ? 'step' : undefined} onclick={() => { go(i); overview = false; }}>
 								<span class="dot" data-st={stepDone(st) ? 'done' : i === stepIdx ? 'cur' : 'open'} aria-hidden="true">{#if stepDone(st)}<Check strokeWidth={3} />{:else}{i + 1}{/if}</span>
-								<span class="ovtxt"><b>{titleOf(st)}</b><small>{st.blockName}{sets.length ? ` · ${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : ''}{stepDone(st) ? ' · erledigt' : ''}</small></span>
+								<span class="ovtxt"><b>{titleOf(st)}</b><small>{st.blockName}{sets.length ? ` · ${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : ''}{pr.skipped ? ' · weggelassen' : stepDone(st) ? ' · erledigt' : ''}</small>
+									{#if !pr.skipped && pr.frac > 0 && !pr.done}<span class="ovbar" aria-hidden="true"><i style:width="{pr.frac * 100}%"></i></span>{/if}
+								</span>
 							</button>
 						</li>
+						{#if steps[i + 1] && !pr.skipped && !prog.steps[i + 1]?.skipped}
+							<li class="ovpause">{steps[i + 1].blockId !== st.blockId ? 'Wechsel' : 'Pause'} · {pauseLabel(transitionSeconds(st, steps[i + 1]))}</li>
+						{/if}
 					{/each}
 				</ol>
 				<button class="primary" onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
@@ -1494,6 +1552,7 @@
 	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: anywhere; }
 	.then { margin: 16px 2px 0; font-size: 14px; color: var(--mute); }
 	.then b { color: var(--ink); font-weight: 600; }
+	.then .tp { white-space: nowrap; }
 	.stepnav, .rest, .dial { -webkit-user-select: none; user-select: none; }
 	.stepnav {
 		position: fixed; inset: auto 0 0 0; z-index: 4; display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px;
@@ -1511,8 +1570,14 @@
 	.stepnav .next { font-weight: 700; }
 	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); --reveal-bottom: calc(320px + env(safe-area-inset-bottom)); }
 	.endbtn { font-size: 17px; }
-	.prog { grid-column: 1 / -1; height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
-	.prog span { display: block; height: 100%; background: var(--primary); transition: width .3s; }
+	/* Fortschritt je Schritt: Segmente nach geschätzter Arbeitszeit breit, Füllung = erledigter Anteil */
+	.prog { grid-column: 1 / -1; display: flex; gap: 3px; height: 6px; }
+	.prog .seg { flex: 1 1 0; min-width: 4px; height: 100%; background: var(--soft); border-radius: 3px; overflow: hidden; transform-origin: center; }
+	.prog .seg.cur { box-shadow: inset 0 0 0 1px var(--control-border); }
+	.prog .seg i { display: block; height: 100%; background: var(--primary); transition: width .3s var(--ease-out); }
+	.prog .seg.full i { background: var(--success); }
+	.prog .seg.flash { animation: seg-done 700ms var(--ease-out); }
+	@keyframes seg-done { 30% { transform: scaleY(1.8); } 100% { transform: none; } }
 
 	.block { margin-top: 26px; }
 	.block:first-child { margin-top: 6px; }
@@ -1684,6 +1749,9 @@
 	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: var(--on-success); }
 	.ovrow .dot :global(svg) { width: 16px; height: 16px; }
 	.ovrow .dot[data-st='cur'] { border-color: var(--primary); color: var(--primary-ink); }
+	.ovbar { display: block; height: 4px; margin-top: 6px; background: var(--soft); border-radius: 2px; overflow: hidden; max-width: 160px; }
+	.ovbar i { display: block; height: 100%; background: var(--primary); }
+	.ovpause { margin: 0 0 0 25px; padding: 0 0 0 22px; border-left: 2px dashed var(--line); font-size: 13px; line-height: 22px; color: var(--mute); }
 	.ovtxt { display: grid; min-width: 0; }
 	.ovtxt b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.ovtxt small { font-size: 13px; color: var(--mute); font-weight: 400; }
@@ -1698,12 +1766,17 @@
 	.rbtns { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
 	.rest .skip { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); font-weight: 700; }
 	.rest .num { font: 700 32px/1 var(--disp); white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.rdone, .rnext { margin: 0; font-size: 15px; line-height: 1.3; }
+	.rdone { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+	.rdone :global(svg) { width: 18px; height: 18px; flex: none; }
+	.rnext b { font-weight: 700; }
 	.rb { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
 	.rb span { display: block; height: 100%; background: var(--primary); }
 	.rest button { background: transparent; color: var(--bg); border-color: currentColor; min-height: 48px; }
 	.err { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	@media (prefers-reduced-motion: reduce) {
-		.rest, .rest.show, .prog span, .it, .timer:not(.running) .dial .fill { transition: none; }
+		.rest, .rest.show, .prog .seg i, .it, .timer:not(.running) .dial .fill { transition: none; }
+		.prog .seg.flash { animation: none; }
 		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: none; }
 	}
 </style>

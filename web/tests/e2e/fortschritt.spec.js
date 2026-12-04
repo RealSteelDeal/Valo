@@ -1,0 +1,99 @@
+import { test, expect } from '@playwright/test';
+import { mockApi, login, goToStep, presetRoutines, startRoutine } from '../helpers/mock-api.js';
+
+// Fortschritt in der Einheit, Übergangs-Pausen („Pause · gleich: …“) und Pausen in der Übersicht.
+const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
+const kraft3 = () => presetRoutines({ phase: 'b' }); // 3 Sätze je Übung: 21 Arbeitssätze
+
+async function logSets(page, name, n, from = 1) {
+	await page.fill(`[aria-label="Gewicht ${name}"]`, '20');
+	await page.fill(`[aria-label="Wiederholungen ${name}"]`, '12');
+	for (let k = from; k < from + n; k++) await item(page, name).locator(`[aria-label="Satz ${k}"]`).click();
+}
+
+test('Fortschritt: Kopfzeile x/y Sätze, Segmente, Übergang nach der Checkliste mit „Geschafft“ und „Gleich“, Weiter springt', async ({ page }) => {
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	const bar = page.getByRole('progressbar', { name: 'Fortschritt der Einheit' });
+	await expect(page.locator('.stepinfo')).toHaveText('0/21 Sätze');
+	await expect(bar).toHaveAttribute('aria-valuenow', '0');
+	await expect(bar.locator('.seg')).toHaveCount(7);
+
+	await goToStep(page, 'Schulter-Vorbereitung');
+	const boxes = page.locator('.it .chk');
+	for (let k = 0; k < 3; k++) await boxes.nth(k).click();
+	const rest = page.locator('.rest.show');
+	await expect(rest).toBeVisible();
+	await expect(rest.locator('.rdone')).toHaveText('Geschafft: Schulter-Vorbereitung');
+	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse + Latzug');
+	await expect(rest.locator('.num')).toHaveText(/Pause 1:(30|29|28)/); // Blockwechsel 90 s (G)
+	await expect(bar.locator('.seg.full')).toHaveCount(1);
+	expect(Number(await bar.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+
+	await rest.getByRole('button', { name: 'Weiter zu Beinpresse + Latzug' }).click();
+	await expect(page.locator('.rest.show')).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 2, name: /Beinpresse/ }).first()).toBeVisible();
+});
+
+test('Satzpause zeigt den nächsten Satz, letzter Satz startet den Übergang zum nächsten offenen Schritt; „Danach“ nennt die Pause', async ({ page }) => {
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Hyperextension');
+	await expect(page.locator('.then')).toHaveText(/^Danach: .+ · erst 90 s Pause$/);
+	await logSets(page, 'Hyperextension', 1);
+	const rest = page.locator('.rest.show');
+	await expect(rest.locator('.rnext')).toHaveText('Gleich: Hyperextension · Satz 2');
+	await expect(rest.locator('.rdone')).toHaveCount(0);
+	await item(page, 'Hyperextension').locator('[aria-label="Satz 2"]').click();
+	await item(page, 'Hyperextension').locator('[aria-label="Satz 3"]').click();
+	await expect(rest.locator('.rdone')).toHaveText('Geschafft: Hyperextension');
+	await expect(rest.locator('.rnext')).toHaveText(/^Gleich: /);
+	await expect(page.locator('.stepinfo')).toHaveText('3/21 Sätze');
+	const next = (await rest.locator('.rnext b').textContent()).trim();
+	await rest.getByRole('button', { name: `Weiter zu ${next}` }).click();
+	await expect(page.getByRole('heading', { level: 2, name: new RegExp(next) }).first()).toBeVisible();
+});
+
+test('Übersicht: Pausen und Wechsel zwischen den Schritten, Anteil je Schritt, weggelassen', async ({ page }) => {
+	const p = kraft3();
+	const gk = p.templates.find((t) => t.id === 'own_gk');
+	gk.blocks = gk.blocks.map((b) => (b.id === 'warm' ? { ...b, optional: true } : b));
+	await mockApi(page, { preset: p });
+	await login(page);
+	await startRoutine(page);
+	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await goToStep(page, 'Beinpresse');
+	await logSets(page, 'Beinpresse', 1);
+	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	const ov = page.getByRole('dialog', { name: 'Übersicht' });
+	await expect(ov.locator('.ovrow').first()).toContainText('weggelassen');
+	const pauses = ov.locator('.ovpause');
+	await expect(pauses.first()).toHaveText('Wechsel · 90 s'); // Vorbereitung → Kraft (die Pause davor fällt mit dem weggelassenen Aufwärmen weg)
+	await expect(ov.locator('.ovpause', { hasText: 'Pause · 75 s' })).toHaveCount(2); // Supersatz A → B, B → C
+	await expect(ov.locator('.ovbar')).toHaveCount(1); // Beinpresse + Latzug angefangen
+});
+
+test('Reduzierte Bewegung: kein Aufleuchten des Segments, Fortschritt trotzdem sichtbar', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Schulter-Vorbereitung');
+	const boxes = page.locator('.it .chk');
+	for (let k = 0; k < 3; k++) await boxes.nth(k).click();
+	const flash = page.locator('.prog .seg.flash');
+	await expect(flash).toHaveCount(1);
+	expect(await flash.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+	await expect(page.locator('.prog .seg.full')).toHaveCount(1);
+});
+
+test('Routineneditor und Startseite: realistische Schätzung je Block und gesamt (inkl. Pausen und Wechsel)', async ({ page }) => {
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await expect(page.getByText('ca. 75 min').first()).toBeVisible();
+	await page.goto('/plan/routine?id=own_gk');
+	await expect(page.getByText('Kraft · ca. 75 min · 21 Sätze')).toBeVisible();
+	await expect(page.locator('.bsum')).toHaveText(['10 min', 'ca. 5 min', 'ca. 38 min', '20 min']);
+});

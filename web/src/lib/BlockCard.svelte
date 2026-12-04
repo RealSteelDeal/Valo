@@ -17,7 +17,7 @@
 	import Unlink2 from '@lucide/svelte/icons/unlink-2';
 	import Plus from '@lucide/svelte/icons/plus';
 
-	let { block, bi, grip, byKey = {}, errs = {}, onmenu, oncardio, onitem, onadd, onmoveitem, onlink } = $props();
+	let { block, bi, grip, byKey = {}, errs = {}, minutes = 0, onmenu, oncardio, onitem, onadd, onmoveitem, onlink } = $props();
 
 	const ICONS = { cardio: HeartPulse, sets: Dumbbell, check: ListChecks, stretch: StretchHorizontal };
 	const Icon = $derived(ICONS[block.type] || Dumbbell);
@@ -34,7 +34,9 @@
 	const summary = $derived.by(() => {
 		if (block.type === 'cardio') return `${n(block.minutes) || '?'} min`;
 		const k = block.items.length;
-		return k === 1 ? '1 Übung' : `${k} Übungen`;
+		// Schätzung inkl. Pausen und Wechsel (routine.js) statt der Anzahl (die Liste darunter zeigt sie); kurz, damit der
+		// Blockname auch bei 360 px Platz hat. Ohne Übungen keine Zeit.
+		return k && minutes ? `ca. ${minutes} min` : k === 1 ? '1 Übung' : `${k} Übungen`;
 	});
 
 	const cardioLine = $derived.by(() => {

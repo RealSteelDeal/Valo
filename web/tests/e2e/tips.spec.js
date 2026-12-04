@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, goToStep, startRoutine, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+import { weekdayIn } from '../helpers/clock.js';
 
 // Tipps: Karte auf der Startseite unter „Heute“, „Warum?“ mit Quelle, „Verstanden“ am Konto, Einstellungen,
 // in der Einheit höchstens eine Zeile (stagnation), nie in Mitteilungen.
@@ -14,7 +15,7 @@ const settled = (page) => page.waitForFunction(() => !document.body.style.overfl
 // Routinen wie nach der Migration; heute steht der Krafttag im Plan (unabhängig vom Wochentag)
 function withToday(extra = {}) {
 	const p = presetRoutines({ phase: 'b' });
-	p.user.notify.plan = [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }];
+	p.user.notify.plan = [{ day: weekdayIn(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }];
 	return { ...p, ...extra, user: { ...p.user, ...(extra.user || {}) } };
 }
 const SHOULDER = [1, 1, 2, 1, 1, 2, 1, 1, 5];

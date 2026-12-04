@@ -3,6 +3,9 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
+	import { planSeconds } from '$lib/budget';
+	// Geschätzte Dauer aus den aufgelösten Blöcken (realistische Schätzung, nicht die gespeicherten Block-Minuten)
+	const estMin = (r) => Math.round(planSeconds(r.blocks) / 60);
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush } from '$lib/outbox';
 	import { claimDevice } from '$lib/account';
@@ -300,7 +303,7 @@
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">Heute · {todayEntry.time}</p>
 								<h3>{todayRoutine.name}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {r.totalMin} min</span>
+								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
 							</div>
 						</div>
 						<ol class="flow">{#each r.blocks as b (b.id)}<li>{b.name}</li>{/each}</ol>
@@ -322,7 +325,7 @@
 						{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
 						<li class="tpl">
 							<KindIcon kind={t.kind} size="sm" />
-							<span class="ttx"><b>{t.name}</b><small>ca. {r.totalMin} min · {r.blocks.length} {r.blocks.length === 1 ? 'Block' : 'Blöcke'}</small></span>
+							<span class="ttx"><b>{t.name}</b><small>ca. {estMin(r)} min · {r.blocks.length} {r.blocks.length === 1 ? 'Block' : 'Blöcke'}</small></span>
 							<button class="budget" disabled={!!live.s} aria-label="Wenig Zeit für {t.name}?" onclick={() => (budgetFor = t)}><Timer aria-hidden="true" /></button>
 							<button class="go" disabled={!!live.s} aria-label="{t.name} starten" onclick={() => start(t)}><Play aria-hidden="true" />Starten</button>
 						</li>
