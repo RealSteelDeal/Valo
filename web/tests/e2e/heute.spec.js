@@ -29,12 +29,13 @@ async function layoutOk(page, width) {
 }
 
 for (const scheme of ['light', 'dark']) {
-	test(`Server-Einheit heute: „Heute erledigt“ statt „Starten“, Link zur Einheit, Nochmal starten (${scheme})`, async ({ page }) => {
+	test(`Server-Einheit heute: „Erledigt“ unter „Heute“ statt „Starten“, Link zur Einheit, Nochmal starten (${scheme})`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
 		await mockApi(page, { preset: preset([{ started: justNow(), kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 62, sets_planned: 14, sets: [{ key: 'bp', kg: 40, reps: 12 }, { key: 'bp', kg: 40, reps: 12 }, { key: 'bp', kg: 20, reps: 10, type: 'warmup' }], cardio: [{ phase: 'ausdauer', role: 'main', minutes: 20 }] }]) });
 		await login(page);
 		const card = page.locator('.today-done');
-		await expect(card).toContainText('Heute erledigt');
+		await expect(card).toContainText('Erledigt');
+		await expect(card).not.toContainText('Heute erledigt'); // „Heute“ steht schon als Abschnittsüberschrift darüber
 		await expect(card).toContainText(NAME);
 		await expect(card).toContainText('62 min · Sätze 2/14 · Zone 2 20 min');
 		await expect(card).not.toContainText('noch nicht hochgeladen');
@@ -49,7 +50,12 @@ for (const scheme of ['light', 'dark']) {
 		await expect(page.getByRole('button', { name: 'Mittwoch · Ausdauer starten' })).toBeVisible();
 		await layoutOk(page, 390);
 		await layoutOk(page, 360);
-		await card.getByRole('link', { name: /Heute erledigt/ }).click();
+		// Timer-Knopf wie sein Nachbar: Outline (gleiche Füllung in hell und dunkel), Icon 20 px wie unter „Weitere Routinen“
+		const [again, timer] = await Promise.all([card.getByRole('button', { name: `${NAME} nochmal starten` }), card.getByRole('button', { name: `Wenig Zeit für ${NAME}?` })].map((l) => l.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor, icon: el.querySelector('svg').getBoundingClientRect().height }))));
+		expect(timer.bg).toBe(again.bg);
+		expect(timer.border).toBe(again.border);
+		expect(timer.icon).toBe(20);
+		await card.getByRole('link', { name: /Erledigt/ }).click();
 		await expect(page).toHaveURL(/\/einheiten\/bearbeiten\?id=ps0$/);
 	});
 
@@ -74,7 +80,7 @@ for (const scheme of ['light', 'dark']) {
 		await expect(card).toContainText('noch nicht hochgeladen');
 		await expect(page.locator('.today-card')).toHaveCount(0);
 		await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
-		await expect(card.getByRole('link', { name: /Heute erledigt/ })).toHaveAttribute('href', '/einheiten/bearbeiten?pending=heute-1');
+		await expect(card.getByRole('link', { name: /Erledigt/ })).toHaveAttribute('href', '/einheiten/bearbeiten?pending=heute-1');
 		await layoutOk(page, 390);
 		await layoutOk(page, 360);
 
@@ -93,7 +99,7 @@ for (const scheme of ['light', 'dark']) {
 		expect(await page.locator('.today-card').count()).toBe(0); // sofort, ohne Warten
 		expect(statsDone).toBe(false); // Auswertungsstand noch nicht neu geladen
 		await expect(card).toContainText('47 min · Sätze 1/14');
-		await expect(card.getByRole('link', { name: /Heute erledigt/ })).toHaveAttribute('href', `/einheiten/bearbeiten?id=${db.sessions[0].id}`);
+		await expect(card.getByRole('link', { name: /Erledigt/ })).toHaveAttribute('href', `/einheiten/bearbeiten?id=${db.sessions[0].id}`);
 		await expect.poll(() => statsDone).toBe(true);
 		await expect(page.locator('.today-card')).toHaveCount(0);
 	});
@@ -121,5 +127,48 @@ test('Laufende Einheit der heutigen Routine: Karte bietet „Weiter“, nicht �
 	const card = page.locator('.today-card');
 	await expect(card.getByRole('link', { name: 'Weiter' })).toHaveAttribute('href', '/einheit');
 	await expect(card.getByRole('button', { name: 'Wenig Zeit?' })).toHaveCount(0);
-	await expect(page.getByRole('link', { name: /Laufende Einheit fortsetzen/ })).toBeVisible();
+	const resume = page.getByRole('link', { name: 'Einheit fortsetzen' });
+	await expect(resume).toBeVisible();
+	for (const width of [390, 360]) {
+		await page.setViewportSize({ width, height: 844 });
+		// Hauptknopf läuft nicht über: Text passt, der Chevron liegt nicht auf dem Text
+		expect(await resume.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		const [text, chev] = await resume.evaluate((el) => [el.querySelector('span').getBoundingClientRect().right, el.querySelector(':scope > svg').getBoundingClientRect().left]);
+		expect(text).toBeLessThanOrEqual(chev);
+	}
+});
+
+test('Ohne Routine nachgetragen: kein „Nochmal starten“, die Plan-Routine steht unter „Weitere Routinen“ ohne Worttrennung', async ({ page }) => {
+	await mockApi(page, { preset: preset([{ started: justNow(), kind: 'kraft', title: '', template: '', duration_min: 40 }]) });
+	await login(page);
+	const card = page.locator('.today-done');
+	await expect(card).toContainText('Krafttag');
+	await expect(card).toContainText('40 min');
+	await expect(card.getByRole('button')).toHaveCount(0); // „Nochmal“ verspräche eine Wiederholung des Gezeigten
+	await expect(page.getByRole('button', { name: `${NAME} nochmal starten` })).toHaveCount(0);
+	const row = page.locator('.tpls li').filter({ hasText: NAME });
+	await expect(row.getByRole('button', { name: `${NAME} starten`, exact: true })).toBeVisible();
+	await expect(row.getByRole('button', { name: `Wenig Zeit für ${NAME}?` })).toBeVisible();
+	for (const width of [390, 360]) {
+		await page.setViewportSize({ width, height: 844 });
+		// unter 390 px ist „Starten“ nur das Icon (Name im aria-label), damit der Name Platz hat
+		const go = row.getByRole('button', { name: `${NAME} starten`, exact: true });
+		if (width < 390) await expect(go.getByText('Starten')).toBeHidden();
+		else await expect(go.getByText('Starten')).toBeVisible();
+		const box = await go.boundingBox();
+		expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+		// Namen brechen nur zwischen Wörtern um, nie mitten im Wort
+		const split = await page.locator('.tpls .ttx b').evaluateAll((els) => els.flatMap((b) => {
+			const node = b.firstChild;
+			const out = [];
+			for (const m of node.textContent.matchAll(/\S+/g)) {
+				const r = document.createRange();
+				r.setStart(node, m.index);
+				r.setEnd(node, m.index + m[0].length);
+				if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(m[0]);
+			}
+			return out;
+		}));
+		expect(split).toEqual([]);
+	}
 });
