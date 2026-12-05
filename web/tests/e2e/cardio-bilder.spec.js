@@ -28,6 +28,10 @@ const rgbOf = (loc, prop = 'color') => loc.evaluate((el, prop) => {
 	return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
 }, prop);
 
+// WCAG-Kontrast zweier sRGB-Farben (0–255)
+const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
 for (const scheme of ['light', 'dark']) {
 	test(`Timer-Karte: Vorschaubild des gewählten Geräts in der Textfarbe, öffnet die Hilfe mit diesem Gerät (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
@@ -38,7 +42,8 @@ for (const scheme of ['light', 'dark']) {
 		await expect(t).toHaveAttribute('data-thumb', 'rad');
 		const btn = page.getByRole('button', { name: `Hilfe zu ${WARM} – Rad: Strichzeichnung – Abgebildet ist ein Indoor-Rad, kein Ergometer.` });
 		await expect(btn).toBeVisible();
-		const svg = t.locator('svg');
+		// Die Zeichnung selbst (direktes Kind); das Info-Symbol in der Ecke liegt in .tap
+		const svg = t.locator(':scope > svg');
 		await expect(svg).toHaveAttribute('aria-hidden', 'true');
 		// Linien in der Textfarbe (--foreground), Fläche --muted
 		const fg = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--foreground)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
@@ -50,6 +55,14 @@ for (const scheme of ['light', 'dark']) {
 		const head = await page.locator('section.step .it .head').boundingBox();
 		expect(head.height).toBeLessThanOrEqual(60);
 		await expect(page.locator('.dial')).toBeVisible();
+		// Als Knopf erkennbar: Rahmen in --control-border mit ≥ 3 : 1 gegen die Karte und das Info-Symbol in der Ecke
+		const border = await rgbOf(t, 'borderTopColor');
+		expect(await t.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
+		expect(contrast(border, await rgbOf(page.locator('section.step .it').first(), 'backgroundColor'))).toBeGreaterThanOrEqual(3);
+		const tap = t.locator('.tap');
+		await expect(tap.locator('svg')).toBeVisible();
+		await expect(tap).toHaveAttribute('aria-hidden', 'true');
+		expect(contrast(await rgbOf(tap), await rgbOf(tap, 'backgroundColor'))).toBeGreaterThanOrEqual(3);
 		await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 		// Wechsel des Geräts wechselt das Bild
 		await warmGroup(page).getByRole('radio', { name: 'Rudern' }).click();
@@ -114,6 +127,9 @@ test('Draußen ohne Bild: Piktogramm ohne Knopf; Laufband aus dem Cache auch off
 	await expect(pict).toBeVisible();
 	await expect(pict).toHaveAttribute('data-state', 'piktogramm');
 	await expect(step.getByRole('button', { name: /^Hilfe zu/ })).toHaveCount(0);
+	// Nicht antippbar sieht anders aus als der Knopf: kein Rahmen, kein Info-Symbol
+	expect(await pict.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
+	await expect(pict.locator('.tap')).toHaveCount(0);
 	await step.getByRole('radio', { name: 'Laufen (draußen)' }).click();
 	await expect(step.getByRole('img', { name: 'Laufen (draußen): Piktogramm' }).locator('svg')).toHaveAttribute('data-icon', 'laufen');
 	// Ein Studiogerät auf derselben Karte zeigt sein Bild; einmal geladen, bleibt es in der Sitzung ohne Netz
@@ -123,6 +139,24 @@ test('Draußen ohne Bild: Piktogramm ohne Knopf; Laufband aus dem Cache auch off
 	await page.route('**/media/**', (r) => r.abort('internetdisconnected'));
 	await step.getByRole('radio', { name: 'Laufband gehen' }).click();
 	await expect(thumb(page)).toHaveAttribute('data-state', 'bild');
+});
+
+test('Studio-Block mit gewähltem Draußen-Gerät: Piktogramm bleibt der Hilfe-Knopf, die Hilfe öffnet ohne Gerät', async ({ page }) => {
+	await startKraft(page);
+	for (const name of ['Gehen (draußen)', 'Laufen (draußen)']) {
+		await warmGroup(page).getByRole('radio', { name }).click();
+		const btn = page.getByRole('button', { name: `Hilfe zu ${WARM} – ${name}: Piktogramm` });
+		await expect(btn).toBeVisible();
+		await expect(btn).toHaveAttribute('data-state', 'piktogramm');
+		await expect(btn.locator('.tap svg')).toBeVisible();
+	}
+	await page.getByRole('button', { name: /^Hilfe zu / }).click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet).toContainText(WARM);
+	// Kein Gerät vorausgewählt: das eigene Bild der Übung (Aufwärmen zeigt den Crosstrainer)
+	await expect(sheet.getByRole('radiogroup', { name: 'Gerät im Bild' }).getByRole('radio', { name: 'Crosstrainer' })).toHaveAttribute('aria-checked', 'true');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
 });
 
 test('Bearbeiten: Piktogramm der gewählten Aktivität vor dem Auswahlfeld, Altwert „laufband“ wie Laufband', async ({ page }) => {

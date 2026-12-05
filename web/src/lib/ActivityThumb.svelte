@@ -5,8 +5,11 @@
 	// Piktogramm der Aktivität in der Fläche – wie der Platzhalter der Übungshilfe, ohne Status-Text auf der Karte; der
 	// Hinweis „Bild noch nicht geladen“ steht im Namen der Fläche und groß in der Übungshilfe.
 	// Mit `onopen` ist die Fläche der Hilfe-Knopf der Karte: Sie öffnet die Übungshilfe mit diesem Gerät (großes Bild und
-	// Bildnachweis direkt am Bild, CC BY-SA 3(a)(2)).
+	// Bildnachweis direkt am Bild, CC BY-SA 3(a)(2)). Als Knopf trägt sie einen Rahmen in --control-border (≥ 3 : 1 wie jedes
+	// Bedienelement) und unten rechts das Info-Symbol des bisherigen Hilfe-Knopfs; die bloße Anzeige (draußen) hat beides
+	// nicht, damit man antippbar und nicht antippbar unterscheidet.
 	import { onMount } from 'svelte';
+	import Info from '@lucide/svelte/icons/info';
 	import { activityThumb, thumbAlt, loadSvg, cachedSvg, loadProblem } from './media.js';
 	import ActivityIcon from './ActivityIcon.svelte';
 
@@ -43,16 +46,22 @@
 {/snippet}
 
 {#if onopen}
-	<button type="button" class="thumb" data-thumb={key} data-state={shown} aria-label="{help} – {alt}" aria-haspopup="dialog" onclick={onopen}>{@render inner()}</button>
+	<button type="button" class="thumb" data-thumb={key} data-state={shown} aria-label="{help} – {alt}" aria-haspopup="dialog" onclick={onopen}>{@render inner()}<span class="tap" aria-hidden="true"><Info /></span></button>
 {:else}
 	<div class="thumb" data-thumb={key} data-state={shown} role="img" aria-label={alt} aria-busy={shown === 'laden'}>{@render inner()}</div>
 {/if}
 
 <style>
 	.thumb {
-		width: 56px; height: 56px; flex: none; padding: 4px; display: grid; place-items: center; overflow: hidden;
+		position: relative; width: 56px; height: 56px; flex: none; padding: 4px; display: grid; place-items: center; overflow: hidden;
 		background: var(--muted); color: var(--foreground); border: 0; border-radius: var(--radius-control);
 	}
+	button.thumb { border: 1px solid var(--control-border); }
 	.thumb :global(svg) { width: 100%; height: 100%; display: block; }
 	.thumb :global(svg.pict) { width: 30px; height: 30px; }
+	.tap {
+		position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; display: grid; place-items: center;
+		border-radius: 50%; background: var(--card); color: var(--icon);
+	}
+	.thumb .tap :global(svg) { width: 14px; height: 14px; }
 </style>

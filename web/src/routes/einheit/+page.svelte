@@ -1099,9 +1099,12 @@
 								{/if}
 							</div>
 							{#if it.type === 'timer' && s.fin.parts?.[it.id]?.device}
-								<!-- Vorschaubild des gewählten Geräts; mit Bild zugleich der Hilfe-Knopf (großes Bild, Nachweis) -->
+								<!-- Vorschaubild des gewählten Geräts ist zugleich der Hilfe-Knopf (mit Bild: Hilfe mit diesem Gerät, großes Bild,
+								     Nachweis). Ohne Knopf nur bei Blöcken mit Draußen-Vorgabe, wie bisher; ein im Studio-Block gewähltes Gerät ohne
+								     Bild (draußen, Altwert „gemischt“) öffnet die Hilfe des Blocks ohne Gerät. -->
 								{@const dev = s.fin.parts[it.id].device}
-								<ActivityThumb key={dev} label={activityLabel(dev)} help="Hilfe zu {it.name}" onopen={activityThumb(dev) && ex ? () => openHelp(it, ex, dev) : null} />
+								{@const withImage = !!activityThumb(dev)}
+								<ActivityThumb key={dev} label={activityLabel(dev)} help="Hilfe zu {it.name}" onopen={withImage || !outdoorItem(it) ? () => openHelp(it, ex, withImage ? dev : '') : null} />
 							{:else if !outdoorItem(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => openHelp(it, ex)}><Info /></button>{/if}
 							{#if it.type === 'sets' && !setsOf(it).length}
 								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => openSwap(it)}><ArrowLeftRight /></button>

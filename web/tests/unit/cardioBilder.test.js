@@ -106,6 +106,12 @@ test('Oberflächen: Piktogramme in jeder Aktivitätswahl, Vorschaubild auf der T
 	const einheit = read('src/routes/einheit/+page.svelte');
 	assert.equal((einheit.match(/<ActivityIcon key=\{a\.key\} \/>/g) || []).length, 2);
 	assert.match(einheit, /<ActivityThumb key=\{dev\}/);
+	// Ohne Hilfe-Knopf nur bei Draußen-Vorgabe des Blocks; ein gewähltes Gerät ohne Bild öffnet die Hilfe ohne Gerät
+	assert.match(einheit, /onopen=\{withImage \|\| !outdoorItem\(it\) \? \(\) => openHelp\(it, ex, withImage \? dev : ''\) : null\}/);
+	// Als Knopf erkennbar (Info-Symbol), die bloße Anzeige ohne
+	const thumb = read('src/lib/ActivityThumb.svelte');
+	assert.match(thumb, /<button [^>]*class="thumb"[^>]*>\{@render inner\(\)\}<span class="tap" aria-hidden="true"><Info \/><\/span><\/button>/);
+	assert.doesNotMatch(thumb.split('{:else}').pop(), /class="tap"/);
 	assert.match(read('src/lib/CardioBlockSheet.svelte'), /<ActivityIcon key=\{a\.key\} \/>/);
 	assert.match(read('src/routes/einheiten/bearbeiten/+page.svelte'), /<ActivityIcon key=\{c\.device\} \/>/);
 	const credits = read('src/routes/einstellungen/bildnachweise/+page.svelte');
