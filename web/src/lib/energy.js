@@ -1,10 +1,15 @@
 // Energieumsatz – nur mit am Original geprüften Quellen:
-// • 2024 Adult Compendium of Physical Activities (Herrmann et al., J Sport Health Sci 2024;
-//   PMC10818145): 1 MET = 3,5 ml O2/kg/min ≈ 1,0 kcal/kg/h; MET-Werte mit Aktivitätscode.
+// • 2024 Adult Compendium of Physical Activities, Website pacompendium.com (Kategorien Bicycling,
+//   Conditioning Exercise, Running, Walking; Codes und MET-Werte am 5. 12. 2026 Zeile für Zeile
+//   abgeglichen, Kopie mit Beschreibungen in tests/unit/energy.test.js). Seite „Unit Conversions“:
+//   1 MET = 3,5 ml/kg/min = 1 kcal/kg/h. Fachartikel: Herrmann et al., J Sport Health Sci 2024
+//   (PMC10818145), hier nur als Literaturangabe, der Volltext ist nicht automatisch abrufbar.
 // • FAO/WHO/UNU 2004, Human energy requirements, Kap. 5: Tabelle 5.2 Grundumsatz nach
 //   Schofield (inkl. Standardfehler), Tabelle 5.3 PAL-Bereiche, Tabelle 5.1 Büro-Beispiel PAL 1,53.
 // Aktive kcal = Brutto (MET × kg × h) − eigener Grundumsatz im gleichen Zeitraum.
 // Angezeigt wird ein Bereich aus unsicherem MET (Intensität unbekannt) und Standardfehler.
+// Belegt sind Code und MET-Wert je Eintrag; welcher Eintrag zu welcher Eingabe gehört (Lücken
+// zwischen den Einträgen, Werte außerhalb, Bereiche ohne Intensität), ist eine Setzung der App (G).
 
 // [ab Alter, bis Alter, kcal je kg, Konstante, Standardfehler kcal]
 const SCHOFIELD = {
@@ -27,23 +32,51 @@ export function bmr(profile, now = new Date()) {
 }
 
 const KMH_PER_MPH = 1.609344;
-const m = (met, code, low = met, high = met) => ({ met, low, high, codes: [code] });
+// Eingaben in km/h, Grenzen im Original in mph: Grenze auf 0,1 km/h gerundet, wie die km/h-Angaben des
+// Originals (z. B. 17355 „3.0 to 3.4 mph (4.8 to 5.5 km/h)“); Eingabe ebenfalls auf 0,1 km/h (G).
+const tenth = (x) => Math.round(x * 10) / 10;
+const kmhOf = (mph) => tenth(mph * KMH_PER_MPH);
 
-// Stationäres Rad nach Watt (01210–01248). Zwischen 251 und 269 W gibt es keinen Eintrag: 01240.
-const BIKE = [[30, 3.5, '01210'], [50, 4.0, '01214'], [60, 5.0, '01216'], [80, 5.8, '01218'], [100, 6.0, '01220'], [125, 6.8, '01224'], [150, 8.0, '01228'], [199, 10.3, '01232'], [229, 10.8, '01236'], [269, 12.5, '01240'], [325, 13.8, '01244'], [Infinity, 16.3, '01248']];
-// Rudergerät nach Watt (02071–02074)
-const ROW = [[99, 5.0, '02071'], [149, 7.5, '02072'], [199, 11.0, '02073'], [Infinity, 14.0, '02074']];
-// Laufband gehen, 0 % Steigung, nach mph (17360–17366); Schwelle = Untergrenze des Eintrags
-const WALK = [[0, 2.1, '17360'], [1.0, 2.3, '17364'], [1.2, 2.8, '17368'], [2.0, 3.0, '17342'], [2.5, 3.5, '17346'], [3.0, 3.8, '17350'], [3.5, 4.8, '17354'], [4.0, 5.8, '17358'], [4.5, 6.8, '17362'], [5.0, 8.3, '17366']];
-// Gehen draußen, eben, fester Untergrund, nach mph (17151–17231; geprüft auf pacompendium.com, Kategorie Walking)
-const WALK_OUT = [[0, 2.3, '17151'], [2.0, 2.8, '17152'], [2.5, 3.0, '17170'], [2.8, 3.8, '17190'], [3.5, 4.8, '17200'], [4.0, 5.5, '17220'], [4.5, 7.0, '17230'], [5.0, 8.5, '17231']];
-// Gehen bergauf ohne Last nach Steigung % (17034–17036)
-const HILL = [[5, 5.3, '17034'], [10, 7.0, '17035'], [Infinity, 8.8, '17036']];
-// Laufen nach mph (12026–12132, Kategorie Running, nicht nur Laufband); Schwelle = Untergrenze des Eintrags
-const RUN = [[0, 3.3, '12026'], [4.0, 6.5, '12028'], [4.3, 7.8, '12029'], [5.0, 8.5, '12030'], [5.5, 9.0, '12045'], [6.0, 9.3, '12050'], [6.7, 10.5, '12060'], [7.0, 11.0, '12070'], [7.5, 11.8, '12080'], [8.0, 12.0, '12090'], [8.6, 12.5, '12100'], [9.0, 13.0, '12110'], [9.3, 14.8, '12115'], [11.0, 16.8, '12130'], [12.0, 18.5, '12132']];
+// MET je Code, 2024 Adult Compendium (pacompendium.com, geprüft 5. 12. 2026). Nur Codes, die die App nutzt.
+export const COMPENDIUM = {
+	'01210': 3.5, '01214': 4.0, '01216': 5.0, '01218': 5.8, '01220': 6.0, '01224': 6.8, '01228': 8.0,
+	'01232': 10.3, '01236': 10.8, '01240': 12.5, '01244': 13.8, '01248': 16.3,
+	'02024': 2.8, '02048': 5.0, '02054': 3.5, '02055': 5.8, '02065': 9.3,
+	'02070': 7.3, '02071': 5.0, '02072': 7.5, '02073': 11.0, '02074': 14.0,
+	'12020': 7.5, '12026': 3.3, '12028': 6.5, '12029': 7.8, '12030': 8.5, '12045': 9.0, '12050': 9.3,
+	'12060': 10.5, '12070': 11.0, '12080': 11.8, '12090': 12.0, '12100': 12.5, '12110': 13.0, '12115': 14.8,
+	'12120': 14.8, '12130': 16.8, '12132': 18.5, '12134': 19.8, '12135': 23.0,
+	'17034': 5.3, '17035': 7.0, '17036': 8.8,
+	'17151': 2.3, '17152': 2.8, '17160': 3.5, '17170': 3.0, '17190': 3.8, '17200': 4.8, '17220': 5.5, '17230': 7.0, '17231': 8.5,
+	'17340': 2.1, '17343': 2.3, '17346': 2.8, '17349': 3.0, '17352': 3.5, '17355': 3.8, '17358': 4.8, '17361': 5.8, '17364': 6.8, '17367': 8.3
+};
+
+const met = (code) => COMPENDIUM[code];
+const m = (code) => { const v = met(code); return { met: v, low: v, high: v, codes: [code] }; };
+// Bereich ohne Intensitätsangabe: erster Code = Mittelwert, dazu die Codes der Grenzen (G)
+const span = (mid, lo, hi) => ({ met: met(mid), low: met(lo), high: met(hi), codes: [mid, lo, hi].filter((c, i, a) => a.indexOf(c) === i) });
+
+// Stationäres Rad nach Watt, Obergrenze des Eintrags (01210–01248). Lücken (G): unter 25 W → 01210,
+// 251–269 W → 01240 (230–250 W), 306–325 W → 01244 (270–305 W); erst über 325 W 01248.
+const BIKE = [[30, '01210'], [50, '01214'], [60, '01216'], [80, '01218'], [100, '01220'], [125, '01224'], [150, '01228'], [199, '01232'], [229, '01236'], [269, '01240'], [325, '01244'], [Infinity, '01248']];
+// Rudergerät nach Watt (02071 < 100 W … 02074 ≥ 200 W)
+const ROW = [[99, '02071'], [149, '02072'], [199, '02073'], [Infinity, '02074']];
+// Laufband gehen, 0 % Steigung, nach mph (17340–17367); Schwelle = Untergrenze des Eintrags.
+// 17343 gilt für „1.0 mph“, bis 1,2 mph (G); über 5,5 mph bleibt 17367 (G).
+const WALK = [[0, '17340'], [1.0, '17343'], [1.2, '17346'], [2.0, '17349'], [2.5, '17352'], [3.0, '17355'], [3.5, '17358'], [4.0, '17361'], [4.5, '17364'], [5.0, '17367']];
+// Gehen draußen, eben, fester Untergrund, nach mph (17151–17231, Kategorie Walking).
+// 17170 („2.5 mph“) bis 2,8 mph, über 5,5 mph bleibt 17231 (G).
+const WALK_OUT = [[0, '17151'], [2.0, '17152'], [2.5, '17170'], [2.8, '17190'], [3.5, '17200'], [4.0, '17220'], [4.5, '17230'], [5.0, '17231']];
+// Steigung auf dem Laufband: Das Compendium hat keine Laufband-Einträge mit Steigung, nur „Climbing hills,
+// no load“ nach Steigung (17034 1–5 %, 17035 6–10 %, 17036 11–20 %); Übertragung aufs Laufband, unabhängig
+// vom Tempo, und über 20 % 17036 sind Setzung (G).
+const HILL = [[5, '17034'], [10, '17035'], [Infinity, '17036']];
+// Laufen nach mph (Kategorie Running, nicht nur Laufband); Schwelle = Untergrenze des Eintrags.
+// Zwischen zwei Einträgen gilt der untere, unter 2,6 mph 12026 (Jogging 2.6–3.7 mph) (G).
+const RUN = [[0, '12026'], [4.0, '12028'], [4.3, '12029'], [5.0, '12030'], [5.5, '12045'], [6.0, '12050'], [6.7, '12060'], [7.0, '12070'], [7.5, '12080'], [8.0, '12090'], [8.6, '12100'], [9.0, '12110'], [9.3, '12115'], [10.0, '12120'], [11.0, '12130'], [12.0, '12132'], [13.0, '12134'], [14.0, '12135']];
 
 const upTo = (table, v) => table.find(([max]) => v <= max);
-const from = (table, v) => [...table].reverse().find(([min]) => v >= min);
+const from = (table, kmh) => [...table].reverse().find(([mph]) => kmh >= kmhOf(mph));
 
 // Aufwärmen und Cool-down sind locker; Hauptteil auch ohne Zone 2 mit den Hauptwerten. Altzeilen ohne Rolle: über phase.
 const isLight = (role, phase) => (role ? role === 'warm' || role === 'cool' : phase === 'aufwaermen');
@@ -51,47 +84,45 @@ const isLight = (role, phase) => (role ? role === 'warm' || role === 'cool' : ph
 /** MET für einen Cardio-Eintrag; ohne Intensitätsangabe mit Bereich. */
 export function cardioMet({ device, phase, role, watts, speed_kmh, incline_pct }) {
 	const W = Number(watts) || 0;
-	const v = (Number(speed_kmh) || 0) / KMH_PER_MPH;
+	const v = tenth(Number(speed_kmh) || 0);
 	const inc = Number(incline_pct) || 0;
 	switch (device) {
 		case 'rudern': {
-			if (W) { const [, met, code] = upTo(ROW, W); return m(met, code); }
-			return { met: 5.0, low: 5.0, high: 7.3, codes: ['02071', '02070'] };
+			if (W) return m(upTo(ROW, W)[1]);
+			return span('02071', '02071', '02070'); // ohne Watt: moderat bis „general, vigorous“ (G)
 		}
 		case 'crosstrainer':
 		case 'gemischt':
-			return m(5.0, '02048'); // nur „moderate“ (5,0) und „vigorous“ (9,0) verfügbar
+			return m('02048'); // nur „moderate“ (02048) und „vigorous“ (02049) verfügbar; moderat (G), auch für den Altwert gemischt
 		case 'stepper':
-			return m(9.3, '02065'); // „Stair treadmill ergometer, general“ – einziger Eintrag
+			return m('02065'); // „Stair treadmill ergometer, general“ – einziger Eintrag für ein Treppengerät
 		case 'laufen':
 		case 'laufband_laufen': {
-			if (v) { const [, met, code] = from(RUN, v); return m(met, code); }
-			return { met: 7.5, low: 6.5, high: 9.3, codes: ['12020', '12028', '12050'] };
+			if (v) return m(from(RUN, v)[1]);
+			return span('12020', '12028', '12050'); // ohne Tempo: Jogging allgemein, 4–6,3 mph (G)
 		}
 		case 'gehen': {
-			if (v) { const [, met, code] = from(WALK_OUT, v); return m(met, code); }
-			// ohne Tempo: zum Vergnügen bis zügig
-			return { met: 3.8, low: 3.5, high: 4.8, codes: ['17190', '17160', '17200'] };
+			if (v) return m(from(WALK_OUT, v)[1]);
+			return span('17190', '17160', '17200'); // ohne Tempo: zum Vergnügen bis zügig (G)
 		}
 		case 'laufband_gehen':
 		case 'laufband': {
-			if (inc >= 1) { const [, met, code] = upTo(HILL, inc); return m(met, code); }
-			if (v) { const [, met, code] = from(WALK, v); return m(met, code); }
-			return { met: 3.8, low: 3.5, high: 4.8, codes: ['17350', '17346', '17354'] };
+			if (inc >= 1) return m(upTo(HILL, inc)[1]);
+			if (v) return m(from(WALK, v)[1]);
+			return span('17355', '17352', '17358'); // ohne Tempo: 2,5–3,9 mph (G)
 		}
 		default: {
-			if (W) { const [, met, code] = upTo(BIKE, W); return m(met, code); }
-			return isLight(role, phase)
-				? { met: 4.0, low: 3.5, high: 5.0, codes: ['01214', '01210', '01216'] }
-				: { met: 5.0, low: 4.0, high: 6.0, codes: ['01216', '01214', '01220'] };
+			if (W) return m(upTo(BIKE, W)[1]);
+			// ohne Watt: locker 25–60 W, sonst 50–100 W (G)
+			return isLight(role, phase) ? span('01214', '01210', '01216') : span('01216', '01214', '01220');
 		}
 	}
 }
 
 // Krafttraining „multiple exercises, 8–15 reps“ (02054); obere Grenze Supersatz-Zirkel (02055)
-export const STRENGTH = { met: 3.5, low: 3.5, high: 5.8, codes: ['02054', '02055'] };
+export const STRENGTH = { met: met('02054'), low: met('02054'), high: met('02055'), codes: ['02054', '02055'] };
 // Schulter-Vorbereitung und Übergänge: Calisthenics, light (02024)
-export const LIGHT = m(2.8, '02024');
+export const LIGHT = m('02024');
 export const PREP_MIN = 4;
 
 const cardioLabel = (c) => (c.role === 'cool' ? 'Cool-down' : c.role === 'warm' || (!c.role && c.phase === 'aufwaermen') ? 'Aufwärmen' : c.phase === 'ausdauer' ? 'Ausdauer' : 'Cardio');
