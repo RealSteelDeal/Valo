@@ -6,7 +6,7 @@ import { pb } from '../../src/lib/pb.js';
 import {
 	bodyMore, validMore, validGoal, mergeMore, goalUpdate, syncGoalStart, markSeen, checkDef, addDef, hideMeasure, showMeasure,
 	formMeasures, hiddenMeasures, usedDefs, withMoreEntry, withoutMoreEntry, moreSeries, moreCsvColumns, saveMoreEntry, updateMore,
-	deleteDay, newDefKey, fieldLabel, MORE_UNITS, HIDEABLE
+	deleteDay, newDefKey, fieldLabel, ownDefs, ownValues, MORE_UNITS, HIDEABLE
 } from '../../src/lib/bodyMore.js';
 import { bodyCsv, bodyLog, saveEntry } from '../../src/lib/body.js';
 import { DEVICE_KEYS, clearAccountData } from '../../src/lib/account.js';
@@ -134,10 +134,13 @@ test('validMore: Definitionen, ausgeblendete Standardwerte und Tageswerte geprü
 			{ date: '3.12.2026', v: { uwade01: 38 } }
 		]
 	});
-	assert.deepEqual(v.defs.map((d) => d.key), ['uwade01', 'uhals06']);
-	assert.deepEqual(v.defs[1], { ...HALS, key: 'uhals06', label: 'Nacken', off: true, neu: 1 }, 'getrimmt, unbekannte Schlüssel bleiben');
-	assert.deepEqual(v.hide, ['waist', 'fat'], 'Gewicht nie ausgeblendet');
-	assert.deepEqual(v.log, [{ date: '2026-12-02', v: { uwade01: 38.4 } }], 'Text, außerhalb des Bereichs, unbekannt und leere Tage fallen weg');
+	// Ohne gültigen Schlüssel und doppelte Schlüssel fallen weg; fremde (Einheit, Bereich, Name unbekannt) bleiben unverändert
+	assert.deepEqual(v.defs.map((d) => d.key), ['uwade01', 'uhals01', 'uhals02', 'uhals03', 'uhals04', 'uhals05', 'uhals06']);
+	assert.deepEqual(v.defs[1], { ...HALS, unit: '/min' }, 'fremd: unverändert');
+	assert.deepEqual(ownDefs(v).map((d) => d.key), ['uwade01', 'uhals06'], 'angezeigt nur, was dieser Stand kennt');
+	assert.deepEqual(v.defs[6], { ...HALS, key: 'uhals06', label: 'Nacken', off: true, neu: 1 }, 'getrimmt, unbekannte Schlüssel bleiben');
+	assert.deepEqual(v.hide, ['waist', 'zeh', 'fat'], 'Gewicht nie ausgeblendet, unbekannte Standardwerte bleiben');
+	assert.deepEqual(v.log, [{ date: '2026-12-02', v: { uwade01: 38.4, fremd: 3 } }], 'bekannte: Text, außerhalb des Bereichs und leere Tage fallen weg; unbekannte bleiben');
 	assert.equal(HIDEABLE.includes('kg'), false);
 	assert.deepEqual(MORE_UNITS, ['cm', 'mm', 'kg', '%', '']);
 });
@@ -151,7 +154,8 @@ test('checkDef: Name doppelt (auch gegen Standard), Bereich, höchstens 8 aktiv 
 	assert.equal(checkDef(m, { label: ' wade ', unit: 'cm', min: '1', max: '2' }).errors.label, '„wade“ gibt es schon.');
 	assert.equal(checkDef(m, { label: 'x'.repeat(31), unit: 'cm', min: '1', max: '2' }).errors.label, 'Höchstens 30 Zeichen.');
 	assert.equal(checkDef(m, { label: 'Hals', unit: '/min', min: '1', max: '2' }).errors.unit, 'Bitte eine Einheit wählen.');
-	assert.deepEqual(checkDef(m, { label: 'Hals', unit: 'cm', min: '', max: '10001' }).errors, { min: 'Bitte 0–10 000.', max: 'Bitte 0–10 000.' });
+	assert.deepEqual(checkDef(m, { label: 'Hals', unit: 'cm', min: '', max: '10001' }).errors, { min: 'Bitte einen Wert eingeben (0–10 000).', max: 'Bitte 0–10 000.' }, 'leer sagt, dass ein Wert fehlt');
+	assert.equal(checkDef(m, { label: 'Hals', unit: 'cm', min: ' ', max: '-1' }).errors.max, 'Bitte 0–10 000.');
 	assert.equal(checkDef(m, { label: 'Hals', unit: 'cm', min: '60', max: '25' }).errors.max, 'Muss größer sein als „Von“.');
 	assert.equal(checkDef(m, { label: 'Hals', unit: 'cm', min: '30', max: '30' }).errors.max, 'Muss größer sein als „Von“.');
 	assert.deepEqual(checkDef(m, { label: 'Gelenk', unit: '', min: '0', max: '10' }).errors, {}, 'ohne Einheit');
@@ -264,4 +268,51 @@ test('Löschen eines Tages leert beide Felder (body_log und body_more.log), loka
 	assert.deepEqual(deleteDay('2026-12-04').more.log, []);
 	// body_log bleibt im Format unverändert (ältere Clients): keine Schlüssel eigener Messwerte
 	assert.equal(JSON.stringify(bodyLog.get()).includes('uwade01'), false);
+});
+
+test('Vorwärts verträglich: Messwert, Werte und Ausblendung eines neueren Clients überstehen Prüfung und Abgleich', () => {
+	// neuerer Client: Einheit „ml“, langer Name, neuer Standardwert `neck` ausgeblendet, unbekannter Schlüssel je Tag
+	const ML = { key: 'uarml01', label: 'Arm links', unit: 'ml', min: 0, max: 5000, color: 'blau' };
+	const LONG = { key: 'ulang01', label: 'x'.repeat(40), unit: 'cm', min: 0, max: 100 };
+	const server = { v: 1, defs: [WADE, ML, LONG], hide: ['neck', 'waist'], log: [{ date: '2026-12-01', v: { uwade01: 38, uarml01: 1200, ulang01: 50, neu: 'x' } }] };
+	const v = validMore(server);
+	assert.deepEqual(v.defs, server.defs);
+	assert.deepEqual(v.hide, ['neck', 'waist']);
+	assert.deepEqual(v.log, server.log);
+	// dieser Stand zeigt nur, was er kennt, und rechnet nichts mit fremden Werten
+	assert.deepEqual(formMeasures(v).map((x) => x.key), ['fat', 'chest', 'arm', 'hip', 'thigh', 'uwade01']);
+	assert.deepEqual(usedDefs(v).map((x) => x.key), ['uwade01']);
+	assert.deepEqual(moreCsvColumns(v).map((c) => c.head), ['Wade (cm)']);
+	assert.deepEqual(ownValues(v, v.log[0].v), { uwade01: 38 });
+	assert.equal(checkDef(v, { label: 'arm links', unit: 'cm', min: '1', max: '2' }).errors.label, '„arm links“ gibt es schon.', 'Name auch gegen fremde');
+	// hier einen Wert am selben Tag ändern: fremde Werte des Tags bleiben
+	const local = withMoreEntry(v, '2026-12-01', { uwade01: '39', uarml01: '5' });
+	assert.deepEqual(local.log[0].v, { uwade01: 39, uarml01: 1200, ulang01: 50, neu: 'x' });
+	// Abgleich wie im userField: base, local und server normalisiert, dann zusammengeführt und wieder normalisiert
+	const out = validMore(mergeMore(validMore(server), validMore(hideMeasure(local, 'chest')), validMore(server)));
+	assert.deepEqual(out.defs, server.defs);
+	assert.deepEqual(out.hide, ['neck', 'waist', 'chest']);
+	assert.deepEqual(out.log, [{ date: '2026-12-01', v: { uwade01: 39, uarml01: 1200, ulang01: 50, neu: 'x' } }]);
+	// ein neuer eigener Schlüssel kollidiert nicht mit fremden
+	assert.equal(newDefKey(v, () => 0) !== 'uarml01', true);
+});
+
+test('Körper-CSV: Namen mit Trennzeichen und Anführungszeichen stehen in einer Zelle', () => {
+	const m = more({ defs: [{ ...WADE, label: 'Wade; links' }, { ...HALS, label: 'Hals "oben"' }], log: [{ date: '2026-12-01', v: { uwade01: 38, uhals01: 36 } }] });
+	const lines = bodyCsv([], { columns: moreCsvColumns(m), log: m.log }).split('\r\n');
+	assert.equal(lines[0], 'Datum;Gewicht (kg);Körperfett (%);Taille (cm);Brust (cm);Oberarm (cm);Hüfte (cm);Oberschenkel (cm);"Wade; links (cm)";"Hals ""oben"" (cm)"');
+	assert.equal(lines[1], '2026-12-01;;;;;;;;38;36');
+	// gleich viele Spalten in Kopf und Zeile, wenn man die Anführungszeichen beachtet
+	const cols = (l) => l.match(/("([^"]|"")*"|[^;]*)(;|$)/g).filter(Boolean).length;
+	assert.equal(cols(lines[0]), cols(lines[1]));
+});
+
+test('Tag löschen: ein Feld ohne den Tag bleibt unberührt (kein Upload ohne Änderung; gesperrt in userFieldSecret.test.js)', () => {
+	updateMore(() => more({ defs: [WADE] }));
+	saveMoreEntry('2026-12-04', { uwade01: '38' });
+	saveEntry('2026-12-05', { kg: '80' });
+	// body_log kennt den 4. nicht: nur body_more ändert sich
+	const before = JSON.stringify(bodyLog.get());
+	assert.deepEqual(deleteDay('2026-12-04').more.log, []);
+	assert.equal(JSON.stringify(bodyLog.get()), before);
 });

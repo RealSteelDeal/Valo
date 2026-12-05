@@ -9,7 +9,10 @@ import { profileField } from './profile.js';
 // Eigenes Feld statt profile/body_log, weil ältere Clients unbekannte Schlüssel dort beim Speichern löschen.
 // Eigene Messwerte (P4-3): `defs` in Anlagereihenfolge, nie gelöscht, nur ausgeblendet (`off`); `hide` blendet
 // Standardwerte im Eintragen-Formular aus (nie das Gewicht); `log` ein Eintrag je Tag. Unbekannte Schlüssel (oben und
-// je Messwert) reicht dieser Stand durch, damit er Daten eines neueren Clients nicht verliert.
+// je Messwert) reicht dieser Stand durch, damit er Daten eines neueren Clients nicht verliert. Ebenso „fremde“
+// Messwerte (gültiger Schlüssel, aber Einheit, Name oder Bereich, die dieser Stand nicht kennt), ihre Tageswerte und
+// unbekannte Schlüssel in `hide`: Sie bleiben unverändert stehen, nur Formular, Verlauf und CSV lassen sie aus
+// (`ownDefs`). Sonst löschte dieser Stand beim nächsten Abgleich still, was ein neuerer angelegt hat.
 // Das Zielgewicht selbst bleibt profile.goal_kg (eine Quelle); `goal.kg` merkt nur, zu welchem Ziel der Start gehört.
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -48,6 +51,7 @@ const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const byKey = (defs) => new Map(defs.map((d) => [d.key, d]));
 const nameKey = (s) => String(s ?? '').trim().toLocaleLowerCase('de');
 
+/** Messwert, den dieser Stand kennt und anzeigt: normalisiert, sonst null. */
 function validDef(d) {
 	if (!obj(d) || !KEY.test(d.key ?? '')) return null;
 	const label = typeof d.label === 'string' ? d.label.trim() : '';
@@ -58,14 +62,22 @@ function validDef(d) {
 	else delete out.off;
 	return out;
 }
+/** Kennt dieser Stand den Messwert (sonst „fremd“ von einem neueren Client: aufheben, nicht anzeigen)? */
+export const isOwnDef = (d) => validDef(d) != null;
+/** Eigene Messwerte, die dieser Stand anzeigt und prüft; fremde bleiben nur gespeichert. */
+export const ownDefs = (more) => more.defs.filter(isOwnDef);
 
-/** Gültige Definitionen, je Schlüssel die erste, in Anlagereihenfolge. */
+/**
+ * Definitionen je Schlüssel einmal (die erste), in Anlagereihenfolge: bekannte normalisiert, fremde (gültiger
+ * Schlüssel, sonst Unbekanntes) unverändert; ohne gültigen Schlüssel entfällt ein Eintrag.
+ */
 export function validDefs(defs) {
 	const seen = new Set();
 	const out = [];
 	for (const d of Array.isArray(defs) ? defs : []) {
-		const c = validDef(d);
-		if (c && !seen.has(c.key)) { seen.add(c.key); out.push(c); }
+		if (!obj(d) || !KEY.test(d.key ?? '') || seen.has(d.key)) continue;
+		seen.add(d.key);
+		out.push(validDef(d) ?? d);
 	}
 	return out;
 }
@@ -79,14 +91,18 @@ export function moreValue(def, v) {
 	return r >= def.min && r <= def.max ? r : null;
 }
 
-/** Einträge je Tag (der letzte gewinnt), nur Zahlen bekannter Messwerte im Bereich; ein Tag ohne Wert entfällt. */
+/**
+ * Einträge je Tag (der letzte gewinnt). Werte bekannter Messwerte nur als Zahl im Bereich, auf 0,1 gerundet; Werte
+ * fremder oder unbekannter Schlüssel bleiben unverändert (ein neuerer Client prüft sie). Ein Tag ohne Wert entfällt.
+ */
 export function validMoreLog(log, defs) {
-	const known = byKey(defs);
+	const known = byKey(defs.filter(isOwnDef));
 	const byDay = new Map();
 	for (const e of Array.isArray(log) ? log : []) {
 		if (!obj(e) || !DATE.test(e.date ?? '') || !obj(e.v)) continue;
 		const v = {};
 		for (const [k, x] of Object.entries(e.v)) {
+			if (!known.has(k)) { if (x != null) v[k] = x; continue; }
 			const n = typeof x === 'number' ? moreValue(known.get(k), x) : null;
 			if (n != null) v[k] = n;
 		}
@@ -96,7 +112,8 @@ export function validMoreLog(log, defs) {
 	return [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
-const validHide = (h) => [...new Set((Array.isArray(h) ? h : []).filter((k) => HIDEABLE.includes(k)))];
+// Ausgeblendete Standardwerte: Texte außer dem Gewicht; unbekannte (Standardwert eines neueren Clients) bleiben stehen.
+const validHide = (h) => [...new Set((Array.isArray(h) ? h : []).filter((k) => typeof k === 'string' && k && k !== 'kg'))];
 
 export function validMore(v) {
 	const o = obj(v) ? v : {};
@@ -197,16 +214,22 @@ const own = (d) => ({ key: d.key, label: d.label, unit: d.unit, min: d.min, max:
 /** Felder im Eintragen-Formular unter dem Gewicht: sichtbare Standardwerte, dann aktive eigene in Anlagereihenfolge. */
 export const formMeasures = (more) => [
 	...MEASURES.filter((m) => m.key !== 'kg' && !more.hide.includes(m.key)).map(std),
-	...more.defs.filter((d) => !d.off).map(own)
+	...ownDefs(more).filter((d) => !d.off).map(own)
 ];
 /** Ausgeblendete Messwerte (Standard und eigene) für „Wieder zeigen“. */
 export const hiddenMeasures = (more) => [
 	...MEASURES.filter((m) => more.hide.includes(m.key)).map(std),
-	...more.defs.filter((d) => d.off).map(own)
+	...ownDefs(more).filter((d) => d.off).map(own)
 ];
 /** Eigene Messwerte mit mindestens einem Wert (auch ausgeblendete), für Verlauf und Einträge. */
-export const usedDefs = (more) => more.defs.filter((d) => more.log.some((e) => e.v[d.key] != null)).map(own);
-export const activeCount = (more) => more.defs.filter((d) => !d.off).length;
+export const usedDefs = (more) => ownDefs(more).filter((d) => more.log.some((e) => e.v[d.key] != null)).map(own);
+export const activeCount = (more) => ownDefs(more).filter((d) => !d.off).length;
+/** Wert-Teil eines Tages nur mit Messwerten, die dieser Stand kennt (fremde bleiben gespeichert, ohne Anzeige). */
+export function ownValues(more, v) {
+	const out = {};
+	for (const d of ownDefs(more)) if (v?.[d.key] != null) out[d.key] = v[d.key];
+	return out;
+}
 /** Text eines Werts wie bei den Umfängen: „Wade 38 cm“, ohne Einheit „Gelenk 4“. */
 export const unitSuffix = (unit) => (unit ? ` ${unit}` : '');
 /** Name im Formular und im Verlauf: „Wade (cm)“, ohne Einheit nur der Name. */
@@ -222,7 +245,7 @@ export function checkDef(more, { label, unit, min, max }) {
 	const name = String(label ?? '').trim();
 	const n = nameKey(name);
 	const hiddenStd = MEASURES.find((m) => nameKey(m.label) === n && more.hide.includes(m.key));
-	const hiddenOwn = more.defs.find((d) => d.off && nameKey(d.label) === n);
+	const hiddenOwn = ownDefs(more).find((d) => d.off && nameKey(d.label) === n);
 	const revive = hiddenStd ? { key: hiddenStd.key, own: false, label: hiddenStd.label } : hiddenOwn ? { key: hiddenOwn.key, own: true, label: hiddenOwn.label } : null;
 	if (!name) errors.label = 'Bitte einen Namen eingeben.';
 	else if (chars(name) > MORE_LABEL_MAX) errors.label = `Höchstens ${MORE_LABEL_MAX} Zeichen.`;
@@ -239,8 +262,10 @@ export function checkDef(more, { label, unit, min, max }) {
 		return Number.isFinite(x) && x >= 0 && x <= MORE_RANGE_MAX ? round1(x) : null;
 	};
 	const lo = num(min), hi = num(max);
-	if (lo == null) errors.min = 'Bitte 0–10 000.';
-	if (hi == null) errors.max = 'Bitte 0–10 000.';
+	const empty = (raw) => !String(raw ?? '').trim();
+	const rangeErr = (raw) => (empty(raw) ? 'Bitte einen Wert eingeben (0–10 000).' : 'Bitte 0–10 000.');
+	if (lo == null) errors.min = rangeErr(min);
+	if (hi == null) errors.max = rangeErr(max);
 	else if (lo != null && lo >= hi) errors.max = 'Muss größer sein als „Von“.';
 	return { errors, revive: null, def: Object.keys(errors).length ? null : { label: name, unit, min: lo, max: hi } };
 }
@@ -278,7 +303,7 @@ export function hideMeasure(more, key) {
 /** Wieder zeigen; ein eigener nur, solange weniger als 8 aktiv sind (sonst unverändert). */
 export function showMeasure(more, key) {
 	if (HIDEABLE.includes(key)) return { ...more, hide: more.hide.filter((k) => k !== key) };
-	const d = more.defs.find((x) => x.key === key);
+	const d = ownDefs(more).find((x) => x.key === key);
 	if (!d?.off || activeCount(more) >= MORE_ACTIVE_MAX) return more;
 	return { ...more, defs: more.defs.map((x) => (x.key === key ? (({ off, ...rest }) => rest)(x) : x)) };
 }
@@ -292,7 +317,7 @@ const keyOf = (date) => (typeof date === 'string' ? date : dayKey(date));
 export function withMoreEntry(more, date, values) {
 	const d = keyOf(date);
 	if (!DATE.test(d)) return more;
-	const defs = byKey(more.defs);
+	const defs = byKey(ownDefs(more));
 	const next = { ...(more.log.find((e) => e.date === d)?.v || {}) };
 	for (const [k, x] of Object.entries(values)) {
 		if (!defs.has(k)) continue;
@@ -317,7 +342,7 @@ export const moreLatest = (more, key) => moreSeries(more, key).at(-1) ?? null;
  * Kopf „Name (Einheit)“, ohne Einheit nur „Name“.
  */
 export const moreCsvColumns = (more) =>
-	more.defs.filter((d) => !d.off || more.log.some((e) => e.v[d.key] != null)).map((d) => ({ key: d.key, head: fieldLabel(d) }));
+	ownDefs(more).filter((d) => !d.off || more.log.some((e) => e.v[d.key] != null)).map((d) => ({ key: d.key, head: fieldLabel(d) }));
 
 // ---------- Am Konto speichern ----------
 
@@ -334,12 +359,15 @@ export function updateMore(fn) {
 }
 
 /**
- * Einen Tag ganz löschen: beide Felder, `body_log` und `body_more.log` (Risiko aus Konzept 7.1). Ergebnis
- * `{ log, more }` = neuer Stand beider.
+ * Einen Tag ganz löschen: beide Felder, `body_log` und `body_more.log` (Risiko aus Konzept 7.1), auch Werte fremder
+ * Messwerte des Tags. Ein Feld, das den Tag nicht hat oder gesperrt ist, bleibt unberührt (kein Upload ohne Änderung;
+ * gesperrt bleiben dessen Werte bis zum Entsperren, die Oberfläche sagt es). Ergebnis `{ log, more }` = neuer Stand beider.
  */
 export function deleteDay(date) {
-	const log = deleteEntry(date);
-	const had = !bodyMore.locked() && bodyMore.get().log.some((e) => e.date === keyOf(date));
-	const more = had ? bodyMore.set(withoutMoreEntry(bodyMore.get(), date)) : bodyMore.get();
+	const d = keyOf(date);
+	const inLog = !bodyLog.locked() && bodyLog.get().some((e) => e.date === d);
+	const log = inLog ? deleteEntry(d) : bodyLog.get();
+	const had = !bodyMore.locked() && bodyMore.get().log.some((e) => e.date === d);
+	const more = had ? bodyMore.set(withoutMoreEntry(bodyMore.get(), d)) : bodyMore.get();
 	return { log, more };
 }

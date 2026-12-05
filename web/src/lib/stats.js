@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { csvCell } from './csv.js';
 import { activityLabel } from './cardio.js';
 import { sessionLoad } from './metrics.js';
 import { planTemplates } from './data.js';
@@ -293,10 +294,7 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 const pad = (n) => String(n).padStart(2, '0');
 export const fmtDate = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 const dec = (n) => (n === '' || n == null ? '' : String(n).replace('.', ','));
-const cell = (v) => {
-	const s = String(v ?? '');
-	return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
+const cell = csvCell;
 
 // Neue Spalten („Sekunden“, Satzart, RIR, Versagen; P4-2 „Strecke km“, „Intensität“) stehen hinten, damit bestehende
 // Auswertungen ihre Spalten behalten.

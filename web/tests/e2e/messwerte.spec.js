@@ -33,6 +33,8 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	await expect(sheet.getByRole('radio', { name: 'cm' })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('button', { name: 'Hinzufügen' }).click();
 	await expect(sheet.getByText('Bitte einen Namen eingeben.')).toBeVisible();
+	// leere Bereichsfelder sagen, dass ein Wert fehlt; die Gruppe heißt „Möglicher Bereich“
+	await expect(sheet.getByRole('group', { name: 'Möglicher Bereich' }).getByText('Bitte einen Wert eingeben (0–10 000).')).toHaveCount(2);
 	await sheet.getByLabel('Name').fill('taille');
 	await expect(sheet.getByText('„taille“ gibt es schon.')).toBeVisible();
 	await sheet.getByLabel('Name').fill('Wade');
@@ -53,8 +55,9 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	await expect(page.locator('.fld', { has: wade }).getByText('Eigener')).toBeVisible();
 	await wade.fill('90');
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByText('Wade: bitte 20–60 cm')).toBeVisible();
+	await expect(page.locator('.fld', { has: wade }).getByRole('alert')).toHaveText('Bitte 20–60 cm.');
 	await expect(wade).toHaveAttribute('aria-invalid', 'true');
+	await expect(wade).toHaveCSS('border-top-width', '2px');
 	await wade.fill('38,5');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.body_more.log).toEqual([{ date: today(), v: { [key]: 38.5 } }]);
@@ -64,6 +67,11 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	// zweiter Wert über das Bearbeiten-Sheet eines älteren Tags
 	await page.getByRole('button', { name: /^Eintrag vom .* bearbeiten$/ }).last().click();
 	const edit = page.getByRole('dialog');
+	// Feldfehler im Sheet am Feld
+	await edit.getByLabel('Wade (cm)').fill('999');
+	await edit.getByRole('button', { name: 'Speichern' }).click();
+	await expect(edit.locator('.fld', { has: page.getByRole('textbox', { name: 'Wade (cm)' }) }).getByRole('alert')).toHaveText('Bitte 20–60 cm.');
+	await expect(edit.getByLabel('Wade (cm)')).toHaveAttribute('aria-invalid', 'true');
 	await edit.getByLabel('Wade (cm)').fill('37');
 	await edit.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.body_more.log.map((e) => [e.date, e.v[key]])).toEqual([[daysAgo(3), 37], [today(), 38.5]]);
@@ -119,11 +127,63 @@ test('ausblenden mit Rückgängig, Werte bleiben, Standardwert ausblenden und wi
 	const sheet = page.getByRole('dialog', { name: 'Neuer Messwert' });
 	await sheet.getByLabel('Name').fill('wade');
 	await expect(sheet.getByText('„Wade“ ist ausgeblendet.')).toBeVisible();
+	// Beim Ausblenden bleibt der Inhalt stehen (springt nicht auf „Hinzufügen“ mit Einheiten und Bereich)
+	const frames = page.evaluate(() => new Promise((done) => {
+		const out = [];
+		const t0 = performance.now();
+		const tick = () => {
+			const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => x.textContent.includes('Neuer Messwert'));
+			if (d) out.push(`${d.querySelector('button.primary')?.textContent.trim()} | ${d.querySelector('[role="radiogroup"]') ? 'Einheit' : '-'}`);
+			if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
+			else done(out);
+		};
+		requestAnimationFrame(tick);
+	}));
 	await sheet.getByRole('button', { name: 'Wieder zeigen' }).click();
+	expect(new Set(await frames)).toEqual(new Set(['Wieder zeigen | -']));
 	await expect(sheet).toBeHidden();
 	await expect(page.getByRole('textbox', { name: 'Wade (cm)' })).toBeVisible();
 	await expect.poll(() => 'off' in db.user.body_more.defs[0]).toBe(false);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('Bearbeiten-Sheet: Eingaben einer Zeile bündig, auch wenn ein langer Name umbricht; 360 px', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
+	db.user.body_log = [{ date: daysAgo(1), kg: 80 }];
+	// Standardwerte sind 7 (ungerade): die beiden eigenen stehen daher nicht nebeneinander; „Gewicht“ + „Körperfett“ schon
+	const LONG = { key: 'uhand01', label: 'Handgelenk links gemessen', unit: 'cm', min: 10, max: 30 };
+	db.user.body_more = { v: 1, defs: [LONG, { ...WADE, key: 'uschl01', label: 'Schlaf', unit: '' }], hide: [], log: [{ date: daysAgo(1), v: { uhand01: 17 } }] };
+	await page.setViewportSize({ width: 360, height: 780 });
+	await login(page);
+	await page.getByRole('link', { name: 'Körper', exact: true }).click();
+	await page.getByRole('button', { name: /^Eintrag vom .* bearbeiten$/ }).first().click();
+	const edit = page.getByRole('dialog');
+	// beide in einem Zug messen: das Sheet gleitet beim Öffnen noch herein
+	const names = ['Oberschenkel (cm)', 'Handgelenk links gemessen (cm)'];
+	const [a, b] = await page.evaluate((ns) => ns.map((n) => {
+		const label = [...document.querySelectorAll('[role="dialog"] label')].find((l) => l.textContent.trim() === n);
+		const r = document.getElementById(label.htmlFor).getBoundingClientRect();
+		return { y: r.y, height: r.height };
+	}), names);
+	// Oberschenkel (links) und Handgelenk (rechts, zwei Zeilen Beschriftung) teilen sich eine Zeile
+	const lines = await edit.getByText('Handgelenk links gemessen (cm)').evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || '16')));
+	expect(lines).toBeGreaterThan(1);
+	expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+	expect(Math.abs(a.height - b.height)).toBeLessThan(1);
+});
+
+test('gesperrtes Gerät: kein Ausblenden, eingetippte Werte bleiben', async ({ page }) => {
+	const VEC = JSON.parse(readFileSync(new URL('../fixtures/vault-vectors.json', import.meta.url), 'utf8'));
+	const db = await mockApi(page);
+	Object.assign(db.user, { id: VEC.uid, e2e_on: true, crypt: VEC.crypt });
+	await login(page);
+	await openKoerper(page);
+	await expect(page.getByText('Eigene Messwerte sind verschlüsselt – erst auf diesem Gerät entsperren. Bis dahin lässt sich auch nichts ausblenden.')).toBeVisible();
+	await page.getByRole('textbox', { name: 'Taille (cm)' }).fill('89');
+	await expect(page.getByRole('button', { name: /ausblenden$/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Messwert hinzufügen' })).toHaveCount(0);
+	await expect(page.getByRole('textbox', { name: 'Taille (cm)' })).toHaveValue('89');
 });
 
 test('offline eintragen und nachreichen; Tag löschen leert body_log und body_more', async ({ page }) => {
@@ -184,16 +244,18 @@ test('Konto mit Verschlüsselung: eigene Messwerte gehen nur als enc_body_more h
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.patches.filter((p) => 'enc_body_more' in p).length).toBeGreaterThan(0);
 	await expect(page.locator('.list').getByText('Wade 38 cm')).toBeVisible();
-	expect(db.patches.some((p) => 'body_more' in p)).toBe(false);
-	const blob = db.user.enc_body_more;
-	expect(blob).toMatchObject({ v: 1, kid: VEC.kid });
-	expect(JSON.stringify(db.patches)).not.toContain('Wade');
-	// Gegenprobe: entschlüsselt steht der Messwert drin
-	const plain = await page.evaluate(async ({ uid, kid, dek, blob }) => {
+	// Gegenprobe: entschlüsselt steht der Messwert drin (Anlegen und Eintragen können zwei Uploads sein: auf den Wert warten)
+	const decrypt = (blob) => page.evaluate(async ({ uid, kid, dek, blob }) => {
 		const v = await import('/__vault/vault.js');
 		const key = await v.importDek(new Uint8Array(dek.match(/../g).map((x) => parseInt(x, 16))));
 		return v.decryptField(key, kid, uid, 'body_more', blob);
 	}, { uid: VEC.uid, kid: VEC.kid, dek: VEC.hex.dek, blob });
+	await expect.poll(async () => (await decrypt(db.user.enc_body_more)).log.length).toBe(1);
+	expect(db.patches.some((p) => 'body_more' in p)).toBe(false);
+	const blob = db.user.enc_body_more;
+	expect(blob).toMatchObject({ v: 1, kid: VEC.kid });
+	expect(JSON.stringify(db.patches)).not.toContain('Wade');
+	const plain = await decrypt(blob);
 	expect(plain.defs.map((d) => d.label)).toEqual(['Wade']);
 	expect(plain.log.at(-1).v).toEqual({ [plain.defs[0].key]: 38 });
 });

@@ -541,6 +541,10 @@ test('eigene Messwerte (body_more, P4-3): verschlüsselt herunter und hoch, gesp
 	assert.equal(bodyMore.locked(), true);
 	saveMoreEntry('2026-12-02', { uwade01: '39' });
 	assert.equal(localStorage.getItem('tl-body_more'), null);
+	// Tag löschen gesperrt: wirft nicht, ändert nichts (die Oberfläche sagt, dass eigene Werte bleiben)
+	assert.deepEqual(deleteDay('2026-12-01'), { log: [], more: { v: 1, defs: [], hide: [], log: [] } });
+	assert.equal(localStorage.getItem('tl-body_log'), null);
+	assert.equal(localStorage.getItem('tl-body_more'), null);
 	await syncUserFields();
 	assert.deepEqual(updates(), []);
 	// entsperrt: Definitionen und Werte kommen entschlüsselt an
