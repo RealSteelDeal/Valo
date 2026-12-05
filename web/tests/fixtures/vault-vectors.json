@@ -1,0 +1,120 @@
+{
+	"note": "Testvektoren für vault.js (Konzept freunde-e2e.md 5.1). Erzeugt nur mit node:crypto, unabhängig von vault.js; dieselben Werte gelten für ein späteres natives Gegenstück. Alle Bytes als Base64url ohne Auffüllung, Hilfswerte als hex.",
+	"uid": "abc123def456ghi",
+	"kid": "0123456789abcdef",
+	"passphrase": "Grüne Hantel am Morgen 42",
+	"iter": 600000,
+	"hex": {
+		"dek": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+		"codeBytes": "a0a1a2a3a4a5a6a7a8a9aaabacadae",
+		"saltP": "101112131415161718191a1b1c1d1e1f",
+		"ivP": "202122232425262728292a2b",
+		"saltR": "303132333435363738393a3b3c3d3e3f",
+		"ivR": "404142434445464748494a4b"
+	},
+	"code": "M2GT-58X4-MPKA-FA59-NANT-SBDE",
+	"kekP": "d88476f4542313a1f537ce76970e50df0668b298b06b421a7464ba3b24d11b88",
+	"kekR": "a60e3b0e4a8aca42ffefffbc46df3e6654eee69032d64e5c1fbb4c7bc2e20cf9",
+	"crypt": {
+		"v": 1,
+		"kid": "0123456789abcdef",
+		"alg": "A256GCM",
+		"kdf": {
+			"name": "PBKDF2",
+			"hash": "SHA-256",
+			"iter": 600000,
+			"salt": "EBESExQVFhcYGRobHB0eHw"
+		},
+		"wp": {
+			"iv": "ICEiIyQlJicoKSor",
+			"ct": "nOLkE9DXHaxjoFLCcaKdd7MJ0DC2TAXKvh-4_x6Gqt0RjMb3_USn1lT8Bgl72QFo"
+		},
+		"wr": {
+			"salt": "MDEyMzQ1Njc4OTo7PD0-Pw",
+			"iv": "QEFCQ0RFRkdISUpL",
+			"ct": "Nc4OKTpmVgovyhuc0s6FDYYVSLFKWVCqas4iPpyddSODukSizG9AC2m8gqAw71Mx"
+		},
+		"created": "2026-12-05T12:00:00.000Z",
+		"changed": "2026-12-05T12:00:00.000Z"
+	},
+	"fields": [
+		{
+			"field": "coach",
+			"value": {
+				"v": 1,
+				"days": {
+					"kraft": 2,
+					"ausdauer": 1
+				},
+				"minutes": 60
+			},
+			"ivHex": "505152535455565758595a5b",
+			"blob": {
+				"v": 1,
+				"kid": "0123456789abcdef",
+				"iv": "UFFSU1RVVldYWVpb",
+				"ct": "6QVAVt5hlcQ410QW79v494hdnI1WU6AQCKuBroMk9AE0najnWlu_lgSzi-uh54r16x1GZDZ0ho1E4wp5YuckefPGeec"
+			}
+		},
+		{
+			"field": "profile",
+			"value": {
+				"sex": "f",
+				"birth_year": 1990,
+				"height_cm": 170
+			},
+			"ivHex": "606162636465666768696a6b",
+			"blob": {
+				"v": 1,
+				"kid": "0123456789abcdef",
+				"iv": "YGFiY2RlZmdoaWpr",
+				"ct": "kfnoMMNiuU0aNNUJEOSzN04q8OzlFhDjkpi5XFDQn23b_lCM-2h4hAEQ3MVjUPdxuNJjkxnmpGkIuvh66A"
+			}
+		},
+		{
+			"field": "body_log",
+			"value": [
+				{
+					"date": "2026-12-01",
+					"kg": 70.5
+				}
+			],
+			"ivHex": "707172737475767778797a7b",
+			"blob": {
+				"v": 1,
+				"kid": "0123456789abcdef",
+				"iv": "cHFyc3R1dnd4eXp7",
+				"ct": "TPyYQ9K9-RZ-CATi43ac5p8a9bwmt27RwqwDc3SZI0MyHc8lMzV2OfbP8bw-RAqesQ"
+			}
+		},
+		{
+			"field": "ex_notes",
+			"value": {
+				"bp": "Sitz Stufe 4, Lehne 3"
+			},
+			"ivHex": "808182838485868788898a8b",
+			"blob": {
+				"v": 1,
+				"kid": "0123456789abcdef",
+				"iv": "gIGCg4SFhoeIiYqL",
+				"ct": "G4cMa2Mow8L3_28QFQffQ8J-gdMq_GhiQ5ig-5SBKkKI3KhglKgMJVfpWTE8Qw"
+			}
+		},
+		{
+			"field": "tips",
+			"value": {
+				"v": 1,
+				"on": true,
+				"cats": {},
+				"seen": {}
+			},
+			"ivHex": "909192939495969798999a9b",
+			"blob": {
+				"v": 1,
+				"kid": "0123456789abcdef",
+				"iv": "kJGSk5SVlpeYmZqb",
+				"ct": "jeiDHQKo0t0gkmIZHguaO0Y71m1Wzbw592Rs1J3Xj9oKeFGBT2GBG-LZ6OS-XAn14-Nfs4w"
+			}
+		}
+	]
+}

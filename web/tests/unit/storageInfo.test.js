@@ -14,8 +14,8 @@ function files(dir) {
 	});
 }
 const sources = files(SRC).map((p) => ({ p, src: readFileSync(p, 'utf8') }));
-// Namen mit tl-, die kein Speicher sind: Ereignis der Darstellung (Startskript).
-const NOT_STORAGE = new Set(['tl-mode']);
+// Namen mit tl-, die kein Speicher sind: Ereignis der Darstellung (Startskript), HKDF-Kennung des Wiederherstellungscodes.
+const NOT_STORAGE = new Set(['tl-mode', 'tl-recovery-v1']);
 
 test('jeder tl-*-Schlüssel und jedes Präfix im Code steht in der Liste', () => {
 	const found = new Map();
@@ -67,5 +67,20 @@ test('jeder Eintrag vollständig, Gruppen decken alles ab', () => {
 	}
 	assert.equal(new Set(STORAGE.map((e) => e.key)).size, STORAGE.length);
 	const groups = storageGroups();
-	assert.equal(groups.reduce((n, g) => n + g.items.length, 0), STORAGE.length);
+	const shown = STORAGE.filter((e) => !e.planned);
+	assert.equal(groups.reduce((n, g) => n + g.items.length, 0), shown.length);
+});
+
+test('vorbereitete Speicher erscheinen erst, wenn eine Funktion sie anlegt (F-E1)', () => {
+	// tl-vault (IndexedDB, vault.js) legt erst die Verschlüsselung ab F-E3/F-E4 an; bis dahin nicht auf /datenschutz.
+	const planned = STORAGE.filter((e) => e.planned).map((e) => e.key);
+	assert.deepEqual(planned, ['tl-vault']);
+	const vault = entryFor('tl-vault');
+	assert.equal(vault.store, 'idb');
+	assert.equal(vault.scope, 'konto');
+	assert.ok(!DEVICE_KEYS.has('tl-vault'));
+	assert.ok(!storageGroups().some((g) => g.items.some((e) => e.planned)));
+	// solange geplant: kein Aufrufer außer vault.js selbst
+	const users = sources.filter(({ p, src }) => !p.endsWith('lib/vault.js') && !p.endsWith('lib/storageInfo.js') && /vault/.test(src));
+	assert.deepEqual(users.map((u) => u.p.replace(SRC, '')), []);
 });
