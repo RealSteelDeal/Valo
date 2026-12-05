@@ -149,11 +149,11 @@
 <ExerciseHelp ex={help} onclose={() => (help = null)} />
 
 <style>
-	section { margin-top: 32px; display: grid; gap: 8px; }
+	section { margin-top: var(--section-gap); display: grid; gap: 8px; }
 	section > :global(.tl-section-head) { margin-bottom: 4px; }
 	.list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
-	.orow { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 6px 6px 6px 14px; }
+	.orow { display: flex; align-items: center; gap: 4px; min-height: var(--row-min-sub); padding: 6px 6px 6px 14px; }
 	.txt { flex: 1; display: grid; min-width: 0; line-height: 1.3; }
 	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 	.txt small { font-size: 13px; color: var(--mute); }
@@ -167,7 +167,7 @@
 	.chips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 calc(-1 * max(4vw, 16px)); padding: 0 max(4vw, 16px); }
 	.chips::-webkit-scrollbar { display: none; }
 	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: 14px; white-space: nowrap; }
-	.crow { width: 100%; min-height: 56px; justify-content: space-between; gap: 10px; padding: 6px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
+	.crow { width: 100%; min-height: var(--row-min); justify-content: space-between; gap: 10px; padding: 6px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
 	.crow :global(.ii) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.none { padding: 14px; color: var(--mute); font-size: 14px; }
 	@media (hover: hover) and (pointer: fine) {

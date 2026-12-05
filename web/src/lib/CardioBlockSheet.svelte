@@ -99,7 +99,7 @@
 	.ints input { width: 100%; }
 	.ferr { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.switchrow b { display: block; font-size: 16px; }
 	.switchrow small { display: block; font-size: 13px; color: var(--mute); }
 </style>

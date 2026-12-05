@@ -474,7 +474,7 @@
 	.vol h3 .sub { display: block; margin-top: 2px; }
 	.focusnote { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
 	h3 { font-size: 17px; margin: 0 0 10px; }
-	.now h2 { font-size: 24px; }
+	.now h2 { font-size: var(--card-title-size); }
 	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 	.kpi { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
 	/* Laufweite 0,02 em: „Trainingslast“ passt sonst bei 360 px nicht in die halbe Spalte */
@@ -484,7 +484,7 @@
 	.eico :global(svg) { width: 26px; height: 26px; }
 	.export button, .empty .btn { gap: 8px; }
 	.export button :global(svg), .empty .btn :global(svg) { width: 20px; height: 20px; }
-	.v { font: 700 30px/1.1 var(--disp); }
+	.v { font: 700 var(--num-md)/1.1 var(--disp); }
 	.v small { font: 500 15px var(--font-sans); color: var(--mute); }
 	.kpi .mute { font-size: 13px; }
 	.profbtn { margin-top: 4px; font-size: 14px; }

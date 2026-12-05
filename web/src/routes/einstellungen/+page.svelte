@@ -620,14 +620,14 @@
 </BottomSheet>
 
 <style>
-	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: 64px; padding: 10px 14px; gap: 10px; }
+	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: var(--row-min-sub); padding: 8px var(--card-pad); gap: 10px; }
 	.planlink + .planlink { margin-top: 8px; }
 	.planlink span:first-child { display: grid; }
 	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
 	.planlink span:last-child { font-size: 24px; color: var(--mute); }
-	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
+	.logout { margin-top: var(--section-gap); background: transparent; color: var(--mute); width: 100%; }
 	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-	section { margin-top: 32px; }
+	section { margin-top: var(--section-gap); }
 	.planlink :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.logout { gap: 6px; }
 	.logout :global(svg) { width: 18px; height: 18px; }

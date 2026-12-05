@@ -479,7 +479,7 @@
 	.tile.act:active { background: color-mix(in oklch, var(--ink) 8%, var(--soft)); }
 	.k { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
 	.k :global(svg) { width: 14px; height: 14px; flex: none; color: var(--icon); }
-	.v { font: 700 28px/1.1 var(--disp); font-variant-numeric: tabular-nums; }
+	.v { font: 700 var(--num-md)/1.1 var(--disp); font-variant-numeric: tabular-nums; }
 	.v small { font: 500 14px var(--font-sans); color: var(--mute); }
 	.tile .mute { font-size: 13px; line-height: 1.3; }
 	.ctl { display: grid; gap: 10px; margin-bottom: 12px; }
@@ -488,7 +488,7 @@
 	.empty { margin: 8px 0 0; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
-	.list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 14px; min-height: 56px; border: 0; border-radius: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; font-size: 15px; }
+	.list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px var(--card-pad); min-height: var(--row-min); border: 0; border-radius: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; font-size: 15px; }
 	.list button:active { background: var(--soft); }
 	.txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
 	.txt span { color: var(--mute); font-size: 14px; overflow-wrap: anywhere; }

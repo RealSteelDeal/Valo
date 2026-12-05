@@ -1,5 +1,6 @@
 <script>
-	// Abschnittstitel (Konzept 7, Ebene 2): echtes h2, immer mit Icon (aria-hidden, Studio in Akzentkachel), optional Intro und Aktion rechts.
+	// Abschnittstitel (Titeltreppe Stufe 2, Verschlanken N4): echtes h2, immer mit Icon (aria-hidden, Größe und Farbe über Tokens,
+	// Studio frei 20 px in --icon), optional Intro und Aktion rechts.
 	let { icon: Icon, title, id = undefined, level = 2, intro = undefined, action = undefined, class: cls = '' } = $props();
 </script>
 

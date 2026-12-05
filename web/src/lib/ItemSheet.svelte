@@ -104,7 +104,7 @@
 	.note { margin: 0; font-size: 14px; color: var(--mute); }
 	.ferr { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.switchrow b { display: block; font-size: 16px; }
 	.switchrow small { display: block; font-size: 13px; color: var(--mute); }
 	.acts { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }

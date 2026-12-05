@@ -77,11 +77,11 @@ test('Segment, Chip, ChoiceCard und SettingRow behalten die Semantik, auf die si
 	assert.match(chip, /role=\{checked !== undefined \? 'radio' : undefined\}/);
 	assert.match(read('src/lib/ChoiceCard.svelte'), /role="radio" aria-checked=\{checked\}/);
 	assert.match(read('src/lib/SettingRow.svelte'), /<label class="tl-setting[^"]*">[\s\S]*type="checkbox" role="switch" class="switch"/);
-	// Touch-Ziele: Segment-Feld und Chip mindestens 44 px, Radio-Karte und Einstellungszeile 60 px
+	// Touch-Ziele: Segment-Feld und Chip mindestens 44 px, Radio-Karte und Einstellungszeile mit Untertitel 52 px (Verschlanken N1)
 	assert.match(app, /\.tl-seg > button \{[^}]*min-height: var\(--touch\)/);
 	assert.match(app, /\.tl-chip \{[^}]*min-height: var\(--touch\)/);
-	assert.match(app, /\.tl-choice \{[^}]*min-height: 60px/);
-	assert.match(app, /\.tl-setting \{[^}]*min-height: 60px/);
+	assert.match(app, /\.tl-choice \{[^}]*min-height: var\(--row-min-sub\)/);
+	assert.match(app, /\.tl-setting \{[^}]*min-height: var\(--row-min-sub\)/);
 	assert.match(tokens, /--touch: 44px;/);
 });
 
@@ -130,4 +130,57 @@ test('KindIcon folgt --radius (Studio eckig), Routineneditor hat genau einen Sei
 	assert.equal(ed.match(/<h1/g).length, 1);
 	assert.match(ed, /<h1 class="sr-only">\{form\.name \|\| 'Routine'\}<\/h1>/);
 	assert.match(ed, /\.ename \{[^}]*var\(--font-heading\)/);
+});
+
+// Verschlanken S1 (V1 b, V2 b, V3 b): Grundstufe eine Stufe kleiner und Titeltreppe nur über Tokens
+const tok = (k) => { const m = new RegExp(`${k}: ([^;]+);`).exec(tokens); assert.ok(m, k); return m[1]; };
+
+test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Zeilen 48/52 px, Kennzahl 22 px, Kalendertag 34 px, Hauptaktion 48 px', () => {
+	for (const [k, v] of [['--section-gap', '24px'], ['--section-head-gap', '8px'], ['--card-pad', '12px'], ['--row-min', '48px'], ['--row-min-sub', '52px'],
+		['--num-md', '22px'], ['--day-size', '34px'], ['--btn-height', '48px'], ['--touch', '44px']]) assert.equal(tok(k), v, k);
+	// nie unter der Trefferfläche
+	for (const k of ['--row-min', '--row-min-sub', '--day-size', '--btn-height']) assert.ok(parseFloat(tok(k)) >= 34, k);
+	assert.ok(parseFloat(tok('--row-min')) >= parseFloat(tok('--touch')));
+	assert.match(app, /\.tl-section \{ margin-top: var\(--section-gap\); \}/);
+	assert.match(app, /\.tl-section-head \{[^}]*margin: 0 0 var\(--section-head-gap\)/);
+	assert.match(app, /\.card \{[^}]*padding: var\(--card-pad\)/);
+	// Seiten nutzen die Tokens statt fester Abstände und Größen
+	const start = read('src/routes/+page.svelte');
+	assert.match(start, /\.dm \{[^}]*width: var\(--day-size\); height: var\(--day-size\)/);
+	assert.match(start, /\.kpi b \{ font: 700 var\(--num-md\)/);
+	assert.doesNotMatch(start, /h-14/, 'Hauptaktion außerhalb der Einheit 48 px, auch „Starten“');
+	for (const f of ['routes/koerper/+page.svelte', 'routes/auswertung/+page.svelte', 'lib/SessionSummary.svelte']) assert.match(read(`src/${f}`), /var\(--num-md\)/, f);
+	for (const f of files('src', '.svelte')) {
+		const src = read(`src/${f}`);
+		assert.doesNotMatch(src, /(^|\s)section \{ margin-top: 32px/, f);
+		if (!/routes\/einheit\/|BlockCard|PlateSheet/.test(f)) assert.doesNotMatch(src, /min-height: 6[04]px/, f);
+	}
+});
+
+test('Titeltreppe (N3–N5): Seitentitel 24 px, Abschnitt 18 px ohne Kachel, Linie und Balken, Gruppenbeschriftung 12 px', () => {
+	assert.equal(tok('--page-title-size'), '24px');
+	assert.equal(tok('--page-title-sub-size'), '24px');
+	assert.equal(tok('--heading-stretch'), '112.5%');
+	assert.equal(tok('--page-title-sub-stretch'), '100%');
+	assert.equal(tok('--heading-leading'), '1.05');
+	assert.equal(tok('--section-title-size'), '18px');
+	assert.equal(tok('--card-title-size'), '18px');
+	for (const k of ['--page-title-size', '--page-title-sub-size']) assert.ok(parseFloat(tok(k)) >= 1.25 * parseFloat(tok('--section-title-size')), k);
+	// Icon frei in --icon, keine Kachel, keine Linie, kein Balken
+	assert.equal(tok('--section-title-tile'), '20px');
+	assert.equal(tok('--section-title-tile-bg'), 'transparent');
+	assert.equal(tok('--section-title-tile-fg'), 'var(--icon)');
+	assert.equal(tok('--section-title-line'), '0 solid transparent');
+	assert.equal(tok('--section-title-bar-w'), '0px');
+	assert.equal(tok('--section-title-pad'), '0px');
+	assert.match(app, /\.tl-section-title \{[^}]*padding-bottom: var\(--section-title-pad\); border-bottom: var\(--section-title-line\)/);
+	// Sheet-Titel und Heute-Karte bleiben eigene Größen
+	assert.equal(tok('--sheet-title-size'), '23px');
+	assert.match(read('src/lib/BottomSheet.svelte'), /font-size: var\(--sheet-title-size\)/);
+	assert.match(read('src/routes/+page.svelte'), /:global\(\.tpl\) h3 \{[^}]*22px/);
+	// Stufe 3: Gruppenbeschriftung
+	const label = /\.tl-group-label \{([^}]*)\}/.exec(app)[1];
+	assert.match(label, /font: 700 12px\/1\.2 var\(--font-sans\)/);
+	assert.match(label, /text-transform: uppercase/);
+	assert.match(label, /color: var\(--muted-foreground\)/);
 });
