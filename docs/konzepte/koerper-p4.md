@@ -142,7 +142,7 @@ down: Collection löschen
   |---|---|---|
   | Gehen | `footprints` | |
   | Radfahren | `bike` | |
-  | Laufen | `person-standing` | (G); Lucide 1.74.0 hat kein Lauf-Icon (geprüft im Paket: kein Name mit „run“) |
+  | Laufen | Piktogramm „Laufen (draußen)“ aus `activityIcons.js` | (G); Lucide 1.74.0 hat kein Lauf-Icon (geprüft im Paket: kein Name mit „run“), `person-standing` ist das Icon des Tabs „Körper“ (geändert in der Prüfung von P4-1) |
   | Schwimmen | `waves-ladder` | |
   | Wandern | `mountain` | |
   | Sonstiges | `ellipsis` | |
@@ -461,7 +461,7 @@ Grundlage: `freunde-e2e.md` (DEK je Konto, AES-GCM 256, `kid`, AAD bindet an Kon
 18. **Fotos werden für Konten mit Verschlüsselung Ende-zu-Ende verschlüsselt** (Umschlag je Foto, 3.5); das Bestandskonto ohne `e2e_on` nutzt bis zum Einschalten den unverschlüsselten Weg – entschieden (Empfehlung). Grund: `freunde-e2e.md` 11 und der Vault-Hook verlangen es für neue Konten; der Umschlag erspart den Dateiaustausch bei neuem Schlüssel.
 19. **Fotos nicht im JSON-Export, dafür Metadaten im Export und „Alle Fotos sichern“** – entschieden (Empfehlung), F9.
 20. **Einordnung in die Paketreihenfolge:** nach Backlog-Plan (nicht im Repo), also nach #29, R1–R7, Einfach & Onboarding, Übungsmedien, Freunde und Paket 3, vor Paket 5+6 – entschieden (Empfehlung). Grund: Der Backlog ist der Auftrag des Nutzers. Freunde liefert Verschlüsselung, Export und Konto löschen, die P4 erweitert statt vorwegzunehmen. Paket 3 baut den Kalender offen für Aktivitäten (A19).
-21. **Laufen-Icon `person-standing`** (Lucide 1.74.0 hat kein Lauf-Icon), KindIcon `outside` auf `--muted` – entschieden (Empfehlung, G).
+21. **Laufen-Icon:** eigene Läuferfigur „Laufen (draußen)“ aus `activityIcons.js` statt `person-standing` (Lucide 1.74.0 hat kein Lauf-Icon, `person-standing` ist schon der Tab „Körper“), KindIcon `outside` auf `--muted` – entschieden (Empfehlung, G; geändert in der Prüfung von P4-1).
 22. **Vorschaubilder erzeugt der Client** (360 × 480), keine PocketBase-`thumbs` – entschieden (Empfehlung). Grund: Für verschlüsselte Dateien kann der Server keine erzeugen; ein Weg für beide Fälle.
 23. **`body_more` ist ein geheimes Kontofeld** (`enc_body_more`) wie `body_log` – entschieden (Empfehlung). Grund: Körpermaße sind wie `body_log` eingestuft (`freunde-e2e.md` 2, „wahrscheinlich“ Gesundheitsdaten).
 24. **Eine Erhöhung von `POLICY_VERSION` in P4-6** statt je PR – entschieden (Empfehlung, G), 4.

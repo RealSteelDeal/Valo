@@ -25,6 +25,7 @@ test('Neu laden nur, wenn sicher: iPhone-App, laufende Einheit, Upload, Schreibz
 
 test('Geschützte Seiten: nur die mit Eingaben, nicht deren Nachbarn', () => {
 	assert.ok(GUARDED_PATHS.includes('/einheiten/bearbeiten'));
+	assert.ok(GUARDED_PATHS.includes('/koerper/aktivitaet'));
 	for (const p of ['/', '/einheiten', '/einheiten/', '/plan', '/plan/uebungen', '/einstellungen', '/koerper', '/auswertung', '/einheitx']) {
 		assert.equal(guardedPath(p), false, p);
 	}

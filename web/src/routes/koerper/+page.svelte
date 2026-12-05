@@ -29,6 +29,11 @@
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Segment from '$lib/Segment.svelte';
+	import Message from '$lib/Message.svelte';
+	import ActivityRow from '$lib/ActivityRow.svelte';
+	import Footprints from '@lucide/svelte/icons/footprints';
+	import Plus from '@lucide/svelte/icons/plus';
+	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
 
 	const RANGES = [['30', '30 T', 30], ['90', '90 T', 90], ['365', '1 J', 365], ['all', 'Alle', null]];
 	const RANGE_OPTS = RANGES.map(([key, label]) => ({ key, label }));
@@ -168,18 +173,57 @@
 		setTimeout(() => URL.revokeObjectURL(url), 2000);
 	}
 
+	// Aktivitäten außerhalb des Studios (Ebene 2): die letzten 3 aus Server und Warteschlange; wartende gehen vor.
+	const ACT_NOTICE = { gespeichert: ['ok', 'Aktivität gespeichert.'], wartet: ['status', 'Offline – wird gespeichert und später hochgeladen.'], geloescht: ['ok', 'Aktivität gelöscht.'] };
+	let actNotice = $state(null);
+	let actServer = $state(null); // null = lädt
+	let actOffline = $state(false);
+	let actQueue = $state(readActivityQueue());
+	const activities = $derived.by(() => {
+		const waiting = new Set(actQueue.map((a) => a.client_id));
+		return [
+			...actQueue.map((a) => ({ ...a, pending: true, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}` })),
+			...(actServer || []).filter((a) => !waiting.has(a.client_id)).map((a) => ({ ...a, href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}` }))
+		]
+			.sort((x, y) => new Date(String(y.started).replace(' ', 'T')) - new Date(String(x.started).replace(' ', 'T')))
+			.slice(0, 3);
+	});
+	const ACT_FIELDS = 'id,started,duration_min,type,intensity,km,client_id';
+	async function loadActivities() {
+		try {
+			actServer = (await pb.collection('activities').getList(1, 3, { sort: '-started', fields: ACT_FIELDS })).items;
+			actOffline = false;
+		} catch {
+			actServer = actServer ?? [];
+			actOffline = true;
+		}
+	}
+
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
+		const n = new URLSearchParams(location.search).get('aktivitaet');
+		if (ACT_NOTICE[n]) {
+			actNotice = ACT_NOTICE[n];
+			history.replaceState(history.state, '', location.pathname);
+		}
 		const offBody = bodyLog.on((v) => (log = v));
 		const offProf = profileField.on(() => (prof = readProfile()));
+		// Eben hochgeladen: in die Liste übernehmen, bis der nächste Abruf ihn ohnehin bringt.
+		const offAct = onActivityQueue((items, uploaded) => {
+			actQueue = items;
+			if (uploaded && actServer && !actServer.some((a) => a.id === uploaded.id)) actServer = [uploaded, ...actServer];
+		});
 		bodyLog.sync();
 		profileField.sync();
-		return () => { offBody(); offProf(); };
+		loadActivities();
+		flushActivitiesIfWaiting(); // nach einem gescheiterten Upload nicht erst beim nächsten Kaltstart
+		return () => { offBody(); offProf(); offAct(); };
 	});
 </script>
 
 <main>
 	<PageHeader title="Körper" />
+	{#if actNotice}<Message class="actnotice" kind={actNotice[0]} box text={actNotice[1]} />{/if}
 
 	<section class="card entry">
 		<SectionTitle icon={PencilLine} title="Eintragen" />
@@ -279,6 +323,20 @@
 		</section>
 	{/if}
 
+	<section aria-labelledby="act-title">
+		<SectionTitle icon={Footprints} title="Aktivitäten" id="act-title" />
+		{#if activities.length}
+			<ul class="list acts">
+				{#each activities as a (a.href)}<li><ActivityRow {a} href={a.href} /></li>{/each}
+			</ul>
+		{:else if actServer !== null}
+			<p class="mute small">Bewegung außerhalb des Studios, z. B. Radfahren oder Wandern.</p>
+		{/if}
+		{#if actOffline}<p class="mute small actoff">Offline – hochgeladene Aktivitäten erscheinen mit Netz.</p>{/if}
+		<a class="btn all" href="/koerper/aktivitaet?neu"><Plus aria-hidden="true" />Aktivität eintragen</a>
+		{#if activities.length}<a class="alllink" href="/einheiten/">Alle in Einheiten</a>{/if}
+	</section>
+
 	<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: 15px">
 		<ul class="method">
 			<li><b>Ø 7 Tage:</b> je Eintrag der Durchschnitt aller Einträge der 7 Tage bis zu diesem Tag. Glättet Schwankungen von Tag zu Tag.</li>
@@ -350,6 +408,11 @@
 	.list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.all { width: 100%; margin-top: 10px; gap: 8px; }
 	.all :global(svg), button :global(svg) { width: 18px; height: 18px; }
+	:global(.actnotice) { margin-top: 14px; font-weight: 600; }
+	.acts { margin-bottom: 0; }
+	.actoff { margin-top: 8px; }
+	a.all { display: flex; align-items: center; justify-content: center; }
+	.alllink { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; color: var(--primary-ink); font-weight: 600; text-decoration: none; }
 	main > :global(details.info) { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
 	.method b { color: var(--ink); }

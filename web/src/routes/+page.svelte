@@ -9,6 +9,7 @@
 	const estMin = (r) => Math.round(planSeconds(r.blocks) / 60);
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
+	import { flushActivities } from '$lib/activityOutbox';
 	import { claimDevice } from '$lib/account';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck, releaseDevice } from '$lib/push';
@@ -133,6 +134,7 @@
 			loadSessionStats(recent.map((x) => x.id)).then((st) => (recentStats = st));
 		} catch { /* offline */ }
 		flush();
+		flushActivities();
 		goalLog.sync();
 		bodyLog.sync();
 		statsData = await loadStatsData();

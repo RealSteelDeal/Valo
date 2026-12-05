@@ -109,3 +109,11 @@ test('Mitteilungen: push.js und localNotify.js lesen plan_trace nicht', async ()
 		assert.ok(!/plan_trace|plantrace|planTrace/.test(src), f);
 	}
 });
+
+test('Mitteilungen: push.js und localNotify.js lesen Aktivitäten außerhalb nicht (P4-1; der Wochenrückblick folgt mit P4-2)', async () => {
+	const { readFileSync } = await import('node:fs');
+	for (const f of ['push.js', 'localNotify.js']) {
+		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
+		assert.ok(!/activit|tl-activity/i.test(src), f);
+	}
+});

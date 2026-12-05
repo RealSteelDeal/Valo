@@ -88,3 +88,15 @@ test('Gewicht aus Health: gerundet, Vorschlag nur bei Abweichung', async () => {
 	assert.equal(weightDiffers(84.6, '84,6'), false);
 	assert.equal(weightDiffers(84.6, ''), true);
 });
+
+test('Apple Health: Workouts nur aus Einheiten, nie aus Aktivitäten außerhalb (A5)', async () => {
+	fake();
+	await enableHealth();
+	localStorage.setItem('tl-activity-outbox', JSON.stringify([{ client_id: 'a1', started: '2026-12-01T08:00:00.000Z', duration_min: 45, type: 'rad', intensity: 'mittel', km: 14, note: 'Notiz-Probe' }]));
+	await writeSession({ ...entry, client_id: 'c11' }, profile);
+	assert.equal(calls.length, 1);
+	const sent = JSON.stringify(calls);
+	for (const k of ['Notiz-Probe', 'a1', 'intensity', 'mittel', '08:00']) assert.ok(!sent.includes(k), k);
+	const { readFileSync } = await import('node:fs');
+	assert.ok(!/activit/i.test(readFileSync(new URL('../../src/lib/health.js', import.meta.url), 'utf8')));
+});
