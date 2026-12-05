@@ -349,8 +349,8 @@
 		}
 	}
 
-	// Fortschrittsfotos (P4-6): nur eine Link-Zeile mit der Anzahl, keine Vorschaubilder im Tab (3.4.3). Bis P4-7 nur
-	// für Bestandskonten ohne Verschlüsselung (`photosAvailable`).
+	// Fortschrittsfotos (P4-6): nur eine Link-Zeile mit der Anzahl, keine Vorschaubilder im Tab (3.4.3). Seit P4-7 für
+	// alle Konten (`photosAvailable`); ohne eingerichtete Verschlüsselung warten neue Fotos auf dem Gerät.
 	const photosOn = photosAvailable(pb.authStore.record);
 	let photoServer = $state(null); // Anzahl am Server, null = unbekannt (offline bzw. lädt)
 	let photoWaiting = $state(0);

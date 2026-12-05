@@ -4,7 +4,7 @@ import { mockApi, login, presetRoutines, presetNewAccount, jpegMarkers, photoHas
 // Fortschrittsfotos in der App (Paket 4, P4-6, Konzept koerper-p4.md 3.4): Foto mit EXIF-GPS aufnehmen → hochgeladene
 // Bytes ohne Metadaten, Raster mit Datei-Token, offline wartend und ohne Duplikat nach Abbruch, Vergleich per Tastatur,
 // Löschen mit Rückfrage, Kontowechsel löscht die Warteschlange, keine Vorschaubilder im Körper-Tab, sehr großes Foto,
-// neue Konten bis P4-7 ohne Fotos, Datenschutz Fassung 2. Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
+// neue Konten mit Hinweis auf die Verschlüsselung (P4-7, fotos-vault.spec.js), Datenschutz Fassung 2. Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, locale: 'de-AT' });
 
@@ -277,15 +277,16 @@ test('Sehr großes Foto (6000 × 8000 px) wird verkleinert statt abzustürzen; u
 	await expect(page.getByRole('dialog', { name: 'Foto speichern' })).toHaveCount(0);
 });
 
-test('Neues Konto bis P4-7: keine Link-Zeile, die Seite nimmt nichts auf', async ({ page }) => {
+test('Neues Konto seit P4-7: Link-Zeile und Seite, Fotos warten bis zum Einrichten der Verschlüsselung', async ({ page }) => {
 	const p = presetRoutines();
-	await setup(page, { preset: { ...p, user: { ...presetNewAccount().user, notify: p.user?.notify } } });
+	const db = await setup(page, { preset: { ...p, user: { ...presetNewAccount().user, notify: p.user?.notify } } });
 	await page.goto('/koerper');
 	await expect(page.getByRole('heading', { level: 1, name: 'Körper' })).toBeVisible();
-	await expect(page.getByTestId('photos-link')).toHaveCount(0);
+	await expect(page.getByTestId('photos-link')).toBeVisible();
 	await page.goto('/koerper/fotos');
-	await expect(page.getByText('Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.')).toBeVisible();
-	await expect(page.locator('input[type=file]')).toHaveCount(0);
+	await expect(page.getByTestId('photos-vault')).toHaveText('Fotos werden erst nach dem Einrichten der Verschlüsselung gesichert.');
+	await expect(page.locator('input[type=file]')).toHaveCount(1);
+	expect(db.photoPosts || 0).toBe(0);
 });
 
 test('Datenschutz Fassung 2: Änderungsliste nennt Fotos, Aktivitäten und eigene Messwerte', async ({ page }) => {

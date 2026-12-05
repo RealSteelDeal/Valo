@@ -58,7 +58,7 @@ export function vaultState(rec = pb.authStore.record) {
 
 // Stand von `e2e_on`/`crypt` am Server in den angemeldeten Datensatz übernehmen (ein anderes Gerät hat eingerichtet,
 // den Schlüssel neu erzeugt oder zurückgesetzt), damit `locked()` und der nächste Abgleich davon ausgehen.
-function noteVault(uid, rec) {
+export function noteVault(uid, rec) {
 	const cur = pb.authStore.record;
 	if (!cur || cur.id !== uid || !('e2e_on' in rec)) return;
 	const crypt = rec.crypt ?? null;
