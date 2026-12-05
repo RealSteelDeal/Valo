@@ -4,7 +4,7 @@
 	import { pb } from '$lib/pb';
 	import { noConnection, reachedServer } from '$lib/safeSend';
 	import {
-		ACTIVITY_TYPES, INTENSITIES, ACTIVITY_LIMIT, activityLabel, intensityOf, activityMet, whoLine, validateActivity,
+		ACTIVITY_TYPES, INTENSITIES, ACTIVITY_LIMIT, activityLabel, intensityOf, activityMet, whoLine, countsForWho, WHO_NOT_YET, metCodes, validateActivity,
 		activityFromForm, activityToForm, newActivityForm, defaultStart, parseNumber, toLocalInput
 	} from '$lib/activity';
 	import { activityEnergy } from '$lib/energy';
@@ -32,7 +32,8 @@
 	let loadError = $state('');
 	let tried = $state(false);
 	let saving = $state(false);
-	let msg = $state('');
+	let msg = $state(''); // Server- und Netzfehler; Feldfehler meldet `invalidMsg`
+	let rejected = $state(false); // wartender Eintrag, den der Server abgewiesen hat
 	let confirm = $state(false);
 	let leaving = false;
 	// Neuer Eintrag: Solange der Start nicht von Hand gesetzt ist, folgt er der Dauer (jetzt minus Dauer).
@@ -44,6 +45,8 @@
 	const errors = $derived(form ? validateActivity(form, Date.now()) : {});
 	const dirty = $derived(!!form && JSON.stringify(form) !== JSON.stringify(original));
 	const show = (k) => tried && errors[k];
+	// Aus den Fehlern abgeleitet: Sind alle behoben, verschwindet auch die Meldung in der Leiste (keine Fehlerfarbe ohne Fehler).
+	const invalidMsg = $derived(tried && Object.keys(errors).length ? 'Bitte die markierten Felder prüfen.' : '');
 	const minutes = $derived(form ? parseNumber(form.duration_min) : null);
 	const energy = $derived(form && Number.isInteger(minutes) && minutes > 0 ? activityEnergy({ type: form.type, intensity: form.intensity, duration_min: minutes }, profile) : null);
 	const met = $derived(form ? activityMet(form.type, form.intensity) : null);
@@ -70,6 +73,7 @@
 			const it = readActivityQueue().find((x) => x.client_id === ref);
 			if (!it) { loadError = 'Diese Aktivität wartet nicht mehr – sie ist inzwischen hochgeladen oder gelöscht.'; return; }
 			form = activityToForm(it);
+			rejected = !!it.error;
 		} else if (q.get('id')) {
 			mode = 'server';
 			ref = q.get('id');
@@ -87,7 +91,6 @@
 	}
 
 	async function showFirstError() {
-		msg = 'Bitte die markierten Felder prüfen.';
 		await tick();
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		document.querySelector('main [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
@@ -112,11 +115,22 @@
 				done('gespeichert');
 				return;
 			}
+			let id = ref;
 			if (mode === 'pending') changePendingActivity(ref, () => fields);
-			else enqueueActivity(fields);
+			else id = enqueueActivity(fields);
 			// Sofort hochladen, wenn Netz da ist; offline bleibt der Eintrag in der Warteschlange.
 			await Promise.race([flushActivities().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
-			done(readActivityQueue().length ? 'wartet' : 'gespeichert');
+			const left = readActivityQueue().find((x) => x.client_id === id);
+			if (!left) { done('gespeichert'); return; }
+			if (!left.error) { done('wartet'); return; }
+			// Vom Server abgewiesen: auf der Seite bleiben, jetzt als wartender Eintrag (erneutes Speichern ändert ihn,
+			// statt einen zweiten anzulegen).
+			mode = 'pending';
+			ref = id;
+			rejected = true;
+			original = structuredClone($state.snapshot(form));
+			history.replaceState(history.state, '', `${location.pathname}?pending=${encodeURIComponent(id)}${back === '/einheiten/' ? '&von=einheiten' : ''}`);
+			msg = 'Nicht hochgeladen – der Server hat die Aktivität nicht angenommen.';
 		} catch (e) {
 			msg = e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal speichern.' : e?.message === 'missing' ? 'Diese Aktivität ist inzwischen hochgeladen – bitte in der Liste neu öffnen.' : failText(e);
 		} finally {
@@ -161,6 +175,7 @@
 	{:else if !form}
 		<p class="mute">Wird geladen …</p>
 	{:else}
+		{#if rejected}<Message kind="error" box class="loaderr" text="Der Server hat diese Aktivität nicht angenommen. Bitte die Angaben prüfen und neu speichern – oder die Aktivität löschen." />{/if}
 		<section class="card fields" data-unsaved={dirty ? '' : undefined}>
 			<div class="field">
 				<span id="atype-label">Art</span>
@@ -175,12 +190,12 @@
 				{#if show('type')}<small class="err">{errors.type}</small>{/if}
 			</div>
 
-			<label>Start
+			<label>Datum und Startzeit
 				<input type="datetime-local" max={nowInput()} bind:value={form.started} oninput={() => (startTouched = true)} aria-invalid={show('started') ? 'true' : undefined} />
 				{#if show('started')}<small class="err">{errors.started}</small>{/if}
 			</label>
 			<div class="two">
-				<label>Dauer (min)
+				<label>Dauer (Minuten)
 					<input inputmode="numeric" bind:value={form.duration_min} oninput={followDuration} aria-invalid={show('duration_min') ? 'true' : undefined} />
 				</label>
 				<label>Strecke (km)
@@ -192,17 +207,19 @@
 
 			<div class="field">
 				<span id="aint-label">Intensität</span>
-				<Segment options={INT_OPTS} bind:value={form.intensity} labelledby="aint-label" />
+				<Segment class="aint" options={INT_OPTS} bind:value={form.intensity} labelledby="aint-label" />
 				{#if anchor}<small class="anchor">{anchor}</small>{/if}
 			</div>
 
 			{#if form.type}
 				<div class="calc">
 					<Message kind="neutral" text={whoLine(form)} />
+					{#if countsForWho(form)}<small class="notyet">{WHO_NOT_YET}</small>{/if}
 					{#if energy}
 						<p class="kcal"><b>ca. {fk(energy.low)}–{fk(energy.high)} kcal</b> aktiv</p>
 					{:else if met}
-						<p class="kcal mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht). <a href="/einstellungen">Körperprofil ausfüllen</a></p>
+						<p class="kcal mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
+						<a class="proflink" href="/einstellungen">Körperprofil ausfüllen</a>
 					{:else}
 						<p class="kcal mute">Für „Sonstiges“ rechnet die App keine kcal.</p>
 					{/if}
@@ -218,7 +235,7 @@
 		<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: 15px">
 			<ul class="method">
 				<li><b>150 min (WHO):</b> Bewegung zählt ab mittlerer Intensität – nach der WHO ab dem Dreifachen des Ruheumsatzes (3 MET) bzw. ab etwa 5 von 10 auf der Anstrengungsskala; auch kurze Abschnitte zählen. „Gehen leicht“ liegt darunter, bei „Sonstiges“ zählt deine Einschätzung ab „mittel“. Anstrengende Minuten zählen einfach, nicht doppelt.</li>
-				<li><b>Aktive kcal</b> = MET-Wert × Gewicht × Dauer minus dein Grundumsatz in dieser Zeit (Schofield, FAO/WHO/UNU 2004), als Bereich. MET-Werte: 2024 Adult Compendium.{#if met}{' '}Hier: {activityLabel(form.type)} {intensityOf(form.intensity)?.label}, Code {met.codes.join(' bis ')}, {met.low === met.high ? fm(met.met) : `${fm(met.low)}–${fm(met.high)}`} MET.{/if} Die Strecke geht nicht ein.</li>
+				<li><b>Aktive kcal</b> = MET-Wert × Gewicht × Dauer minus dein Grundumsatz in dieser Zeit (Schofield, FAO/WHO/UNU 2004), als Bereich. MET-Werte: 2024 Adult Compendium.{#if met}{' '}Hier: {activityLabel(form.type)} {intensityOf(form.intensity)?.label}, {metCodes(met.codes)}, {met.low === met.high ? fm(met.met) : `${fm(met.low)}–${fm(met.high)}`} MET.{/if} Die Strecke geht nicht ein.</li>
 				<li>Die Zuordnung der Stufen zu den Einträgen des Compendium ist eine Setzung der App.</li>
 				<li>Aktivitäten zählen nicht zum Wochen-Soll und nicht als Zone 2.</li>
 			</ul>
@@ -230,7 +247,7 @@
 		{/if}
 
 		<div class="savebar">
-			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
+			{#if msg || invalidMsg}<p class="msg" role="alert">{msg || invalidMsg}</p>{/if}
 			<button class="primary" disabled={saving || (mode !== 'new' && !dirty)} onclick={save}>{saving ? 'Speichert …' : mode === 'new' || dirty ? 'Speichern' : 'Keine Änderungen'}</button>
 		</div>
 	{/if}
@@ -265,6 +282,12 @@
 	.calc { display: grid; gap: 6px; }
 	.kcal { margin: 0; font-size: 15px; }
 	.kcal.mute { font-size: 14px; }
+	.notyet { font-size: 13px; color: var(--mute); }
+	/* eigene Zeile mit 44 px Trefferfläche wie `.alllink` im Körper-Tab, Farbe aus dem Akzent statt Browser-Blau */
+	.proflink { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--primary-ink); font-weight: 600; font-size: 15px; text-decoration: none; }
+	.proflink:visited { color: var(--primary-ink); }
+	/* Intensität: ungleiche Breiten, damit „anstrengend“ auch bei 360 px mit Abstand im Feld steht */
+	.field :global(.tl-seg.aint) { grid-template-columns: repeat(3, auto); }
 	main > :global(details.info) { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
 	.method b { color: var(--ink); }

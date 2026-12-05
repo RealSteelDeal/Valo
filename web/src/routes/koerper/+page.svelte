@@ -33,7 +33,7 @@
 	import ActivityRow from '$lib/ActivityRow.svelte';
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import Plus from '@lucide/svelte/icons/plus';
-	import { readActivityQueue, onActivityQueue } from '$lib/activityOutbox';
+	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
 
 	const RANGES = [['30', '30 T', 30], ['90', '90 T', 90], ['365', '1 J', 365], ['all', 'Alle', null]];
 	const RANGE_OPTS = RANGES.map(([key, label]) => ({ key, label }));
@@ -216,6 +216,7 @@
 		bodyLog.sync();
 		profileField.sync();
 		loadActivities();
+		flushActivitiesIfWaiting(); // nach einem gescheiterten Upload nicht erst beim nächsten Kaltstart
 		return () => { offBody(); offProf(); offAct(); };
 	});
 </script>

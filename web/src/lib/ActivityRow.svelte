@@ -5,9 +5,11 @@
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
 
 	// Listenzeile einer Aktivität außerhalb des Studios (Körper-Tab, /einheiten): Titel = Art, darunter Tag und
-	// Uhrzeit, Dauer · Intensität · Strecke, Badge „außerhalb“ und ggf. „noch nicht hochgeladen“.
+	// Uhrzeit, Dauer · Intensität · Strecke, Badge „außerhalb“ und ggf. „noch nicht hochgeladen“. Hat der Server einen
+	// wartenden Eintrag abgewiesen (`error`), steht statt dessen „Nicht hochgeladen – bitte prüfen“: Ändern oder Löschen hilft.
 	let { a, href } = $props();
 </script>
 
@@ -18,8 +20,9 @@
 		<small>{activityLine(a)}</small>
 		<span class="badges">
 			<Badge variant="secondary" class="h-6 w-fit gap-1"><MapPin aria-hidden="true" />außerhalb</Badge>
-			{#if a.pending}<Badge variant="secondary" class="h-6 w-fit gap-1"><CloudUpload aria-hidden="true" />noch nicht hochgeladen</Badge>{/if}
+			{#if a.pending && !a.error}<Badge variant="secondary" class="h-6 w-fit gap-1"><CloudUpload aria-hidden="true" />noch nicht hochgeladen</Badge>{/if}
 		</span>
+		{#if a.pending && a.error}<small class="rejected"><CircleAlert aria-hidden="true" />Nicht hochgeladen – bitte prüfen</small>{/if}
 	</span>
 	<ChevronRight class="chev" aria-hidden="true" />
 </a>
@@ -33,5 +36,7 @@
 	.what small { font-size: 13px; color: var(--mute); }
 	.when { white-space: nowrap; flex: none; }
 	.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+	.what .rejected { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--destructive-ink); font-weight: 600; }
+	.rejected :global(svg) { width: 16px; height: 16px; flex: none; }
 	.arow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 </style>

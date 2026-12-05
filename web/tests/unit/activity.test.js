@@ -3,12 +3,12 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-	ACTIVITY_TYPES, INTENSITIES, activityMet, countsForWho, whoLine, WHO_YES, WHO_NO, validateActivity, activityFromForm,
+	ACTIVITY_TYPES, INTENSITIES, activityMet, countsForWho, whoLine, WHO_YES, WHO_NO, WHO_NOT_YET, metCodes, validateActivity, activityFromForm,
 	activityToForm, activityLine, activityWhen, newActivityForm, defaultStart, kmRange, parseNumber
 } from '../../src/lib/activity.js';
 import { OUTSIDE, COMPENDIUM, activityEnergy } from '../../src/lib/energy.js';
 import { pb } from '../../src/lib/pb.js';
-import { enqueueActivity, readActivityQueue, flushActivities, changePendingActivity, onActivityQueue, pendingActivities, ACTIVITY_QUEUE_KEY } from '../../src/lib/activityOutbox.js';
+import { enqueueActivity, readActivityQueue, flushActivities, flushActivitiesIfWaiting, changePendingActivity, onActivityQueue, pendingActivities, ACTIVITY_QUEUE_KEY } from '../../src/lib/activityOutbox.js';
 import { clearAccountData, claimDevice, DEVICE_KEYS } from '../../src/lib/account.js';
 import { guardSend } from '../../src/lib/safeSend.js';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
@@ -266,4 +266,54 @@ test('Warteschlange ist Kontodaten: Kontowechsel und Abmelden löschen sie', () 
 	enqueueActivity(fields());
 	clearAccountData({ keepOwner: true });
 	assert.equal(localStorage.getItem(ACTIVITY_QUEUE_KEY), null);
+});
+
+test('„Wie wird gerechnet?“: Codes aufsteigend, zwei Einträge mit „und“; Hinweis bis P4-2', () => {
+	assert.equal(metCodes(activityMet('schwimmen', 'anstrengend').codes), 'Codes 18230 und 18290');
+	assert.equal(metCodes(activityMet('rad', 'mittel').codes), 'Code 01016');
+	assert.match(WHO_NOT_YET, /Auswertung/);
+});
+
+test('Warteschlange: während eines hängenden Uploads abgelegt → derselbe Aufruf lädt beide hoch', async () => {
+	const real = pb.collection;
+	let release;
+	let first = true;
+	pb.collection = (name) => {
+		const c = real(name);
+		return { ...c, create: (d) => (first ? ((first = false), new Promise((r) => (release = () => r(c.create(d))))) : c.create(d)) };
+	};
+	const a = enqueueActivity(fields({ type: 'gehen' }));
+	const up = flushActivities();
+	await new Promise((r) => setImmediate(r));
+	const b = enqueueActivity(fields({ type: 'laufen' }));
+	const again = flushActivities(); // läuft schon: gleiches Promise, aber mit neuem Durchlauf danach
+	assert.equal(again, up);
+	release();
+	await again;
+	assert.deepEqual(db.map((x) => x.client_id).sort(), [a, b].sort());
+	assert.deepEqual(readActivityQueue(), []);
+});
+
+test('Warteschlange: nur bei Wartenden hochladen; nie unter einem anderen Konto als dem Besitzer', async () => {
+	await flushActivitiesIfWaiting();
+	assert.equal(calls, 0);
+	localStorage.setItem('tl-owner', 'anderes');
+	enqueueActivity(fields());
+	await flushActivitiesIfWaiting(); // Anmeldung eines anderen Kontos, bevor claimDevice die Daten entfernt
+	assert.equal(calls, 0);
+	assert.equal(readActivityQueue().length, 1);
+	localStorage.setItem('tl-owner', 'u1');
+	await flushActivitiesIfWaiting();
+	assert.equal(db.length, 1);
+	assert.deepEqual(readActivityQueue(), []);
+});
+
+test('Hochladen beim Öffnen von Start, Körper und Einheiten, nach dem Anmelden und im Vordergrund', () => {
+	const src = (p) => readFileSync(new URL(`../../src/routes/${p}`, import.meta.url), 'utf8');
+	assert.match(src('+page.svelte'), /flush\(\);\s*flushActivities\(\);/);
+	assert.match(src('koerper/+page.svelte'), /flushActivitiesIfWaiting\(\)/);
+	assert.match(src('einheiten/+page.svelte'), /flushActivitiesIfWaiting\(\)/);
+	const layout = src('+layout.svelte');
+	assert.match(layout, /authed && !was\) \{ hrStart\(\); flushActivitiesIfWaiting\(\); \}/);
+	assert.match(layout, /visibilityState === 'visible'\) \{ updater\.run\(\); flushActivitiesIfWaiting\(\); \}/);
 });

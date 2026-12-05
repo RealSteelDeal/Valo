@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto, beforeNavigate, afterNavigate } from '$app/navigation';
 	import { flush, onOutbox, uploading } from '$lib/outbox';
-	import { flushActivities } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
+	import { flushActivities, flushActivitiesIfWaiting } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
 	import { onLocalTap } from '$lib/localNotify';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
@@ -36,7 +36,7 @@
 	pb.authStore.onChange(() => {
 		const was = authed;
 		authed = pb.authStore.isValid;
-		if (authed && !was) hrStart(); // gerade angemeldet
+		if (authed && !was) { hrStart(); flushActivitiesIfWaiting(); } // gerade angemeldet (anderes Konto: activityOutbox wartet auf claimDevice)
 	});
 	const showTabs = $derived(authed && showsTabs(page.url.pathname));
 
@@ -90,7 +90,8 @@
 		const online = () => { syncUserFields(); adoptPendingPhase(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
 		addEventListener('online', online);
 		updater.run();
-		const visible = () => { if (document.visibilityState === 'visible') updater.run(); };
+		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.
+		const visible = () => { if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); } };
 		document.addEventListener('visibilitychange', visible);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu.
 		let t;

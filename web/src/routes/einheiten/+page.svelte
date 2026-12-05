@@ -7,7 +7,7 @@
 	import { loadSessionStats, pendingStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
-	import { readActivityQueue, onActivityQueue } from '$lib/activityOutbox';
+	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
 	import ActivityRow from '$lib/ActivityRow.svelte';
 	const profile = profileValues(readProfile());
 	const kcalOf = (kind, duration_min, cardio) => sessionEnergy({ kind, duration_min, cardio }, profile)?.active;
@@ -16,7 +16,7 @@
 	let server = $state(null);
 	let offline = $state(false);
 	let outbox = $state(readOutbox());
-	let notice = $state('');
+	let notice = $state(null); // [kind, text]
 	let stats = $state({});
 	// Aktivitäten außerhalb des Studios stehen chronologisch zwischen den Einheiten (Konzept koerper-p4.md 3.1.1).
 	let acts = $state([]);
@@ -74,8 +74,10 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		const q = new URLSearchParams(location.search);
-		const ACT = { gespeichert: 'Aktivität gespeichert.', wartet: 'Offline – wird gespeichert und später hochgeladen.', geloescht: 'Aktivität gelöscht.' };
-		notice = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : q.has('nachgetragen') ? 'Einheit nachgetragen.' : ACT[q.get('aktivitaet')] || '';
+		// Wie im Körper-Tab: „wartet“ ist ein Status, kein Erfolg (noch nicht hochgeladen).
+		const ACT = { gespeichert: ['ok', 'Aktivität gespeichert.'], wartet: ['status', 'Offline – wird gespeichert und später hochgeladen.'], geloescht: ['ok', 'Aktivität gelöscht.'] };
+		const text = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : q.has('nachgetragen') ? 'Einheit nachgetragen.' : '';
+		notice = text ? ['ok', text] : ACT[q.get('aktivitaet')] || null;
 		loadCatalog().then((c) => (catalog = c));
 		pb.collection('sessions')
 			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg' })
@@ -91,6 +93,7 @@
 			if (uploaded && !acts.some((a) => a.id === uploaded.id)) acts = [uploaded, ...acts];
 		});
 		const offOut = onOutbox((items) => (outbox = items));
+		flushActivitiesIfWaiting();
 		return () => { offAct(); offOut(); };
 	});
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -109,7 +112,7 @@
 		{#snippet action()}<Button variant="outline" href="/einheiten/bearbeiten?neu" aria-label="Einheit nachtragen"><Plus aria-hidden="true" />Nachtragen</Button>{/snippet}
 	</PageHeader>
 
-	{#if notice}<Message class="notice" kind="ok" box text={notice} />{/if}
+	{#if notice}<Message class="notice" kind={notice[0]} box text={notice[1]} />{/if}
 	{#if offline}<p class="mute">Offline – hier steht nur, was noch nicht hochgeladen ist.</p>{/if}
 
 	{#if server === null}

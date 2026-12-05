@@ -11,10 +11,10 @@ const PROFILE = { sex: 'm', birth_year: 1986, weight_kg: 80 };
 const types = (page) => page.getByRole('radiogroup', { name: 'Art' });
 const actSection = (page) => page.locator('section[aria-labelledby="act-title"]');
 
-async function setup(page, { offline = () => false, preset = {} } = {}) {
+async function setup(page, { offline = () => false, preset = {}, profile = PROFILE } = {}) {
 	await page.clock.setFixedTime(NOW);
 	const db = await mockApi(page, { offline, preset: { ...presetRoutines(), ...preset } });
-	db.user.profile = PROFILE;
+	db.user.profile = profile;
 	await login(page);
 	return db;
 }
@@ -25,27 +25,31 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 	await expect(actSection(page)).toContainText('Bewegung außerhalb des Studios');
 	await actSection(page).getByRole('link', { name: 'Aktivität eintragen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität eintragen' })).toBeVisible();
-	await expect(page.getByLabel('Start')).toHaveValue('2026-12-02T11:30');
-	await expect(page.getByLabel('Dauer (min)')).toHaveValue('30');
+	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-02T11:30');
+	await expect(page.getByLabel('Dauer (Minuten)')).toHaveValue('30');
 	await expect(types(page).getByRole('radio', { checked: true })).toHaveCount(0);
 	await expect(page.locator('.err')).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Bitte eine Art wählen.')).toBeVisible();
+	await expect(page.locator('.savebar .msg')).toHaveText('Bitte die markierten Felder prüfen.');
 	expect(db.activities).toHaveLength(0);
 
 	await types(page).getByRole('radio', { name: 'Radfahren' }).click();
 	await expect(page.getByText('Bitte eine Art wählen.')).toBeHidden();
-	await page.getByLabel('Dauer (min)').fill('45');
-	await expect(page.getByLabel('Start')).toHaveValue('2026-12-02T11:15'); // Start folgt der Dauer
+	await expect(page.locator('.savebar .msg')).toHaveCount(0); // behoben: keine Fehlerfarbe mehr in der Leiste
+	await page.getByLabel('Dauer (Minuten)').fill('45');
+	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-02T11:15'); // Start folgt der Dauer
 	await page.getByLabel('Strecke (km)').fill('14,5');
 	await expect(page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'mittel' })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByText('Zählt zu den 150 min Ausdauer (WHO).')).toBeVisible();
+	await expect(page.getByText('Die Auswertung rechnet Aktivitäten erst mit einem späteren Update mit.')).toBeVisible();
 	await expect(page.locator('.kcal')).toContainText(/ca\. \d+–\d+ kcal/);
 	// „Gehen leicht“ liegt unter 3 MET und zählt nicht
 	await types(page).getByRole('radio', { name: 'Gehen' }).click();
 	await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'leicht' }).click();
 	await expect(page.getByText('Zählt nicht zu den 150 min (WHO): erst ab mittlerer Intensität.')).toBeVisible();
+	await expect(page.locator('.notyet')).toHaveCount(0);
 	// „Sonstiges“ ohne kcal
 	await types(page).getByRole('radio', { name: 'Sonstiges' }).click();
 	await expect(page.getByText('Für „Sonstiges“ rechnet die App keine kcal.')).toBeVisible();
@@ -76,9 +80,9 @@ test('Offline eintragen: wartet, „noch nicht hochgeladen“, ändern, mit Netz
 	offline = true;
 	await context.setOffline(true);
 	await types(page).getByRole('radio', { name: 'Wandern' }).click();
-	await page.getByLabel('Start').fill('2026-12-02T08:00'); // von Hand: folgt der Dauer nicht mehr
-	await page.getByLabel('Dauer (min)').fill('120');
-	await expect(page.getByLabel('Start')).toHaveValue('2026-12-02T08:00');
+	await page.getByLabel('Datum und Startzeit').fill('2026-12-02T08:00'); // von Hand: folgt der Dauer nicht mehr
+	await page.getByLabel('Dauer (Minuten)').fill('120');
+	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-02T08:00');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Offline – wird gespeichert und später hochgeladen.')).toBeVisible();
 	const row = actSection(page).locator('.arow');
@@ -89,7 +93,7 @@ test('Offline eintragen: wartet, „noch nicht hochgeladen“, ändern, mit Netz
 	await row.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität bearbeiten' })).toBeVisible();
 	await expect(page.locator('.sub')).toHaveText('noch nicht hochgeladen');
-	await page.getByLabel('Dauer (min)').fill('150');
+	await page.getByLabel('Dauer (Minuten)').fill('150');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(row).toContainText('150 min');
 	expect(db.activities).toHaveLength(0);
@@ -137,7 +141,7 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	await row.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität bearbeiten' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeDisabled();
-	await page.getByLabel('Dauer (min)').fill('90');
+	await page.getByLabel('Dauer (Minuten)').fill('90');
 
 	// Zurück mit Änderungen fragt nach; „Abbrechen“ bleibt auf der Seite
 	page.once('dialog', (d) => d.dismiss());
@@ -199,6 +203,16 @@ for (const width of [390, 360]) {
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 			const names = await types(page).getByRole('radio').evaluateAll((els) => els.map((b) => ({ t: b.textContent.trim(), over: b.scrollWidth > b.clientWidth })));
 			for (const n of names) expect(n.over, n.t).toBe(false);
+			// Intensität: jedes Wort mit mindestens 4 px Abstand zum Rand seines Felds (gewählt mit Rahmen)
+			await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'anstrengend' }).click();
+			const gaps = await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio').evaluateAll((els) => els.map((b) => {
+				const range = document.createRange();
+				range.selectNodeContents(b);
+				const t = range.getBoundingClientRect();
+				const r = b.getBoundingClientRect();
+				return { t: b.textContent.trim(), left: t.left - r.left, right: r.right - t.right };
+			}));
+			for (const g of gaps) expect(Math.min(g.left, g.right), g.t).toBeGreaterThanOrEqual(4);
 			await expect(page.locator('nav.tabbar')).toHaveCount(0);
 			// Genau eine Hauptaktion, ganz sichtbar
 			const save = page.getByRole('button', { name: 'Speichern' });
@@ -215,4 +229,89 @@ test('Körper-Tab: Abschnitt „Aktivitäten“ bei 360 px ohne Überlauf, Liste
 	await expect(actSection(page).locator('.arow').first()).toContainText('34 min');
 	await expect(actSection(page).getByRole('link', { name: 'Alle in Einheiten' })).toHaveAttribute('href', '/einheiten/');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('Gescheiterter Upload ohne „online“-Ereignis: Öffnen von Start bzw. Körper lädt hoch, Meldung in /einheiten neutral', async ({ page }) => {
+	const db = await setup(page);
+	let block = true;
+	await page.route(/\/collections\/activities\/records$/, (route) => (block && route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.fallback()));
+	await page.goto('/koerper/aktivitaet?neu&von=einheiten');
+	await types(page).getByRole('radio', { name: 'Laufen' }).click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page).toHaveURL(/\/einheiten\/\?aktivitaet=wartet$/);
+	const notice = page.locator('.tl-msg', { hasText: 'Offline – wird gespeichert und später hochgeladen.' });
+	await expect(notice).toHaveClass(/tl-msg--status/); // kein Erfolgshaken für etwas, das noch wartet
+	await expect(notice).not.toHaveClass(/tl-msg--ok/);
+	const row = page.locator('.arow', { hasText: 'Laufen' });
+	await expect(row).toContainText('noch nicht hochgeladen');
+	await expect(row.locator('svg[data-icon="laufen"]')).toHaveCount(1); // eigene Läuferfigur, nicht das Icon des Tabs „Körper“
+	expect(db.activities).toHaveLength(0);
+
+	block = false; // Netz wieder da, aber navigator.onLine war nie false
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Start' }).click();
+	await expect.poll(() => db.activities.length).toBe(1);
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('tl-activity-outbox'))).toBe('[]');
+
+	block = true;
+	await page.goto('/koerper/aktivitaet?neu&von=einheiten');
+	await types(page).getByRole('radio', { name: 'Schwimmen' }).click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page).toHaveURL(/\/einheiten\/\?aktivitaet=wartet$/);
+	block = false;
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Körper' }).click();
+	await expect(actSection(page).locator('.arow', { hasText: 'Schwimmen' })).not.toContainText('noch nicht hochgeladen');
+	expect(db.activities).toHaveLength(2);
+});
+
+test('Vom Server abgewiesen: Formular bleibt mit Fehler, Liste zeigt „Nicht hochgeladen – bitte prüfen“', async ({ page }) => {
+	const db = await setup(page);
+	let reject = true;
+	await page.route(/\/collections\/activities\/records$/, (route) => (reject && route.request().method() === 'POST'
+		? route.fulfill({ status: 400, json: { message: 'Failed to create record.', data: { note: { code: 'validation_length_out_of_range', message: 'Too long.' } } } })
+		: route.fallback()));
+	await page.goto('/koerper/aktivitaet?neu');
+	await types(page).getByRole('radio', { name: 'Wandern' }).click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.locator('.tl-msg--error')).toContainText('Der Server hat diese Aktivität nicht angenommen.');
+	await expect(page.locator('.savebar .msg')).toHaveText('Nicht hochgeladen – der Server hat die Aktivität nicht angenommen.');
+	await expect(page).toHaveURL(/\?pending=/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität bearbeiten' })).toBeVisible();
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-activity-outbox')).length)).toBe(1); // kein zweiter Eintrag
+
+	await page.getByRole('link', { name: 'Zurück' }).click();
+	const row = actSection(page).locator('.arow', { hasText: 'Wandern' });
+	await expect(row.locator('.rejected')).toHaveText('Nicht hochgeladen – bitte prüfen');
+	await expect(row).not.toContainText('noch nicht hochgeladen');
+
+	// Ändern und neu speichern: angenommen
+	reject = false;
+	await row.click();
+	await expect(page.locator('.tl-msg--error')).toBeVisible();
+	await page.getByLabel('Dauer (Minuten)').fill('20');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Aktivität gespeichert.')).toBeVisible();
+	expect(db.activities).toHaveLength(1);
+	expect(db.activities[0].duration_min).toBe(20);
+});
+
+test('Ohne Körperprofil: Link „Körperprofil ausfüllen“ im Akzent der App, 44 px hoch; Codes aufsteigend', async ({ page }) => {
+	await setup(page, { profile: {} });
+	await page.goto('/koerper/aktivitaet?neu');
+	await types(page).getByRole('radio', { name: 'Gehen' }).click();
+	const link = page.getByRole('link', { name: 'Körperprofil ausfüllen' });
+	await expect(link).toBeVisible();
+	const { color, ink, h } = await link.evaluate((a) => {
+		const probe = document.createElement('span');
+		probe.style.color = 'var(--primary-ink)';
+		a.parentElement.append(probe);
+		const ink = getComputedStyle(probe).color;
+		probe.remove();
+		return { color: getComputedStyle(a).color, ink, h: a.getBoundingClientRect().height };
+	});
+	expect(color).toBe(ink);
+	expect(h).toBeGreaterThanOrEqual(44);
+	await types(page).getByRole('radio', { name: 'Schwimmen' }).click();
+	await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'anstrengend' }).click();
+	await page.getByText('Wie wird gerechnet?').click();
+	await expect(page.locator('.method')).toContainText('Codes 18230 und 18290');
 });

@@ -37,6 +37,7 @@ export function enqueueActivity(fields) {
 }
 
 let running = null;
+let again = false;
 
 /**
  * Wartende Aktivität ändern (fn liefert die neuen Felder) oder löschen (fn = null). Nicht während eines Uploads:
@@ -56,9 +57,32 @@ export function changePendingActivity(clientId, fn) {
 export const uploadingActivities = () => running;
 export const pendingActivities = () => readActivityQueue().length;
 
+/**
+ * Lädt die Warteschlange hoch. Läuft schon ein Upload, gibt es dessen Promise zurück und merkt sich einen neuen
+ * Durchlauf: Ein während des Uploads abgelegter Eintrag steht nicht in dessen Liste und ginge sonst erst beim nächsten
+ * Anlass hoch (Speichern meldete dann „wartet“, obwohl Netz da ist).
+ */
 export function flushActivities() {
-	if (!running) running = doFlush().finally(() => (running = null));
+	if (running) {
+		again = true;
+		return running;
+	}
+	running = (async () => {
+		do {
+			again = false;
+			await doFlush();
+		} while (again);
+	})().finally(() => (running = null));
 	return running;
+}
+
+/** Nur hochladen, wenn etwas wartet (Seitenaufruf, Rückkehr in den Vordergrund). */
+export function flushActivitiesIfWaiting() {
+	return readActivityQueue().length ? flushActivities() : Promise.resolve();
+}
+
+function ownerOf() {
+	try { return localStorage.getItem('tl-owner'); } catch { return null; }
 }
 
 async function findActivity(clientId) {
@@ -70,6 +94,10 @@ async function doFlush() {
 	if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 	if (!pb.authStore.isValid) return;
 	const uid = pb.authStore.record?.id;
+	// Gerade ein anderes Konto angemeldet, aber `claimDevice` hat die Daten des vorigen noch nicht entfernt: nichts
+	// unter dem neuen Konto hochladen (die Warteschlange gehört dem Besitzer in `tl-owner`).
+	const owner = ownerOf();
+	if (!uid || (owner && owner !== uid)) return;
 	for (const it of readActivityQueue()) {
 		// Inzwischen gelöscht (Konto gewechselt, Daten gelöscht)? Dann nicht mehr hochladen.
 		if (!readActivityQueue().some((x) => x.client_id === it.client_id)) continue;
