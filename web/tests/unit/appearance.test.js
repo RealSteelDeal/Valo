@@ -44,6 +44,8 @@ function browser({ stored, systemDark = false, storageThrows = false, noMatchMed
 		metas: live,
 		color: () => live()[0]?.getAttribute('content'),
 		system(dark) { mq.matches = dark; listeners.forEach((f) => f()); },
+		/** Abfrage ändert sich ohne change-Ereignis (WKWebView nach overrideUserInterfaceStyle, nicht garantiert). */
+		silent(dark) { mq.matches = dark; },
 		flush() { while (frames.length) frames.shift()(); }
 	};
 }
@@ -176,6 +178,51 @@ test('iPhone-App: Modus und Theme-Hintergründe an das native Plugin „Appearan
 	assert.deepEqual(got, [{ mode: 'dark', light: '#fcfcfc', dark: '#141413' }]);
 	globalThis.__tlAppearancePlugin = { set: async () => { throw new Error('UNIMPLEMENTED'); } };
 	assert.equal(await applyNative(), false); // älterer App-Stand ohne Plugin: still
+});
+
+// Nachprüfung nach dem Release von R3
+test('iPhone-App: „Automatisch“ wird nach dem nativen Rückweg neu aufgelöst, auch ohne change-Ereignis', async () => {
+	const tick = () => new Promise((r) => setTimeout(r, 0));
+	for (const [forced, system] of [['light', true], ['dark', false]]) {
+		// WebView noch auf den vorigen Modus gezwungen: prefers-color-scheme meldet ihn statt des Systems
+		const b = browser({ stored: { v: 1, theme: 'studio', mode: forced }, systemDark: forced === 'dark' });
+		globalThis.__tlAppearance = b.ctx.__tlAppearance;
+		const calls = [];
+		globalThis.__tlAppearancePlugin = { set: async (o) => { calls.push(o.mode); if (o.mode === 'auto') b.silent(system); } };
+		const first = setMode('auto');
+		assert.equal(first, forced, 'vor dem nativen Rückweg noch der alte Stand');
+		const events = b.events.length;
+		await tick();
+		const want = system ? 'dark' : 'light';
+		assert.deepEqual(calls, ['auto']);
+		assert.equal(b.attrs.get('data-mode'), want, forced);
+		assert.equal(b.color(), THEME_COLORS.studio[want]);
+		assert.ok(b.events.length > events, '„tl-mode“ meldet den neuen Stand (Hinweis „gerade …“)');
+		delete globalThis.__tlAppearance;
+	}
+
+	// Inzwischen „Dunkel“ gewählt: der späte Rückweg von „Automatisch“ überschreibt das nicht
+	const b = browser({ stored: { v: 1, theme: 'studio', mode: 'light' } });
+	globalThis.__tlAppearance = b.ctx.__tlAppearance;
+	let release;
+	globalThis.__tlAppearancePlugin = { set: (o) => (o.mode === 'auto' ? new Promise((r) => { release = () => { b.silent(false); r(); }; }) : Promise.resolve()) };
+	setMode('auto');
+	await tick();
+	setMode('dark');
+	release();
+	await tick();
+	assert.equal(b.attrs.get('data-mode'), 'dark');
+
+	// Ohne Plugin (Browser) bleibt es beim einen Aufruf
+	delete globalThis.__tlAppearancePlugin;
+	const w = browser({ stored: { v: 1, theme: 'studio', mode: 'light' } });
+	globalThis.__tlAppearance = w.ctx.__tlAppearance;
+	const sets = [];
+	const orig = w.ctx.__tlAppearance.set;
+	globalThis.__tlAppearance = { ...w.ctx.__tlAppearance, set: (m) => { sets.push(m); return orig(m); } };
+	setMode('auto');
+	await tick();
+	assert.deepEqual(sets, ['auto']);
 });
 
 test('theme-color je Modus und Kurzfassung', () => {

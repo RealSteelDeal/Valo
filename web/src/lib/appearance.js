@@ -53,18 +53,26 @@ export function themeColor(theme, mode) {
 	return (THEME_COLORS[theme] ?? THEME_COLORS.studio)[mode === 'dark' ? 'dark' : 'light'];
 }
 
+/** Modus am <html> anwenden (über das Startskript, sonst selbst); gibt den aufgelösten Modus zurück. */
+function applyWeb(mode) {
+	const boot = globalThis.__tlAppearance;
+	if (boot?.set) return boot.set(mode);
+	const resolved = mode === 'auto' ? (systemDark() ? 'dark' : 'light') : mode;
+	globalThis.document?.documentElement?.setAttribute('data-mode', resolved);
+	return resolved;
+}
+
 /** Modus wählen: speichert auf dem Gerät und wirkt sofort; gibt den aufgelösten Modus zurück. */
 export function setMode(mode) {
 	const next = normalizeAppearance({ ...readAppearance(), mode });
 	try { storage()?.setItem(APPEARANCE_KEY, JSON.stringify(next)); } catch { /* privat: gilt bis zum Neuladen */ }
-	let resolved;
-	const boot = globalThis.__tlAppearance;
-	if (boot?.set) resolved = boot.set(next.mode);
-	else {
-		resolved = next.mode === 'auto' ? (systemDark() ? 'dark' : 'light') : next.mode;
-		globalThis.document?.documentElement?.setAttribute('data-mode', resolved);
-	}
-	applyNative(next).catch(() => {});
+	const resolved = applyWeb(next.mode);
+	// iPhone-App: Bis das Plugin den erzwungenen Stil aufgehoben hat, meldet prefers-color-scheme im WKWebView noch den
+	// vorigen Modus. „Automatisch“ daher nach dem nativen Rückweg (löst erst nach apply auf dem Main-Thread auf) noch
+	// einmal auflösen, statt sich allein auf ein change-Ereignis der MediaQueryList zu verlassen.
+	applyNative(next)
+		.then((ok) => { if (ok && next.mode === 'auto' && modePref() === 'auto') applyWeb('auto'); })
+		.catch(() => {});
 	return resolved;
 }
 
