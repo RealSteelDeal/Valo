@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, startRoutine, endTraining } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
+import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -56,10 +57,12 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 	await mockApi(page, { preset });
 	await login(page);
 
-	await page.goto('/einstellungen');
+	// Seit E2 liegen beide in Akkordeons (Verschlanken N14); auch deren Zeilen sind Aufklapper mit Chevron
+	await openSetting(page, 'koerperprofil');
+	await openSetting(page, 'puls', { goto: false });
 	await expect(page.getByText('Wie wird Zone 2 berechnet?')).toBeVisible();
 	expectOk(await disclosures(page), ['Wie wird gerechnet?', 'Wie wird Zone 2 berechnet?']);
-	const kcal = page.locator('details.disclosure', { hasText: 'Wie wird gerechnet?' });
+	const kcal = page.locator('#koerperprofil details.disclosure', { hasText: 'Wie wird gerechnet?' });
 	expect(await chevTransform(kcal)).toBe('none');
 	await expect(kcal.locator('.method')).toBeHidden();
 	await kcal.locator('summary').click();

@@ -3,7 +3,7 @@
 	import { pendingPhotoCount } from '$lib/photoQueue';
 	import OkText from '$lib/OkText.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { actionError } from '$lib/safeSend';
@@ -11,7 +11,7 @@
 	import { planSummary } from '$lib/schedule';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
-	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
+	import { readProfile, saveProfile, validateProfile, profileValues, profileField, profileLine } from '$lib/profile';
 	import { clearAccountData, accountCleared } from '$lib/account';
 	import { flush, readOutbox } from '$lib/outbox';
 	import { flushActivities, pendingActivities } from '$lib/activityOutbox';
@@ -25,13 +25,15 @@
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
-	import { MODE_CHOICES, modePref, resolvedMode, setMode } from '$lib/appearance';
+	import { MODE_CHOICES, modePref, resolvedMode, setMode, modeSummary } from '$lib/appearance';
 	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep } from '$lib/sound';
 	import { plates, PLATE_CHOICES, setAvailable, setPlateSetup } from '$lib/plates';
 	import { coach, coachSummary } from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import HrImportSettings from '$lib/HrImportSettings.svelte';
+	import DataExport from '$lib/DataExport.svelte';
+	import { isNative } from '$lib/platform';
 	import { tipsState, TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
 
 	const TOGGLES = [
@@ -350,17 +352,16 @@
 		tipsState.sync();
 		const onMode = () => { modeV = modePref(); modeNow = resolvedMode(); };
 		window.addEventListener('tl-mode', onMode);
-		if (location.hash === '#studio' || location.hash === '#tipps' || location.hash === '#darstellung') document.getElementById(location.hash.slice(1))?.scrollIntoView();
-		return () => { window.removeEventListener('tl-mode', onMode); un(); unProf(); unPlates(); unCoach(); unTips(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		openFromHash();
+		window.addEventListener('hashchange', openFromHash);
+		return () => { window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unCoach(); unTips(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import SunMoon from '@lucide/svelte/icons/sun-moon';
 	import Sun from '@lucide/svelte/icons/sun';
 	import Moon from '@lucide/svelte/icons/moon';
-	import Heart from '@lucide/svelte/icons/heart';
 	import Bell from '@lucide/svelte/icons/bell';
-	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import LogOut from '@lucide/svelte/icons/log-out';
@@ -369,241 +370,295 @@
 	import Palette from '@lucide/svelte/icons/palette';
 	import Info from '@lucide/svelte/icons/info';
 	import PageHeader from '$lib/PageHeader.svelte';
-	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import Message from '$lib/Message.svelte';
 
 	const SEX = [{ key: 'm', label: 'Mann' }, { key: 'f', label: 'Frau' }];
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+	import Database from '@lucide/svelte/icons/database';
+
+	// Eine Seite mit vier Gruppen (Verschlanken N14, V10 a): je Zeile ein Link oder ein Akkordeon mit Kurzfassung des
+	// Stands; Handlungsbedarf als Markierung im Teaser. Anker öffnen ihr Akkordeon (auch #pulsgurt/#health-puls im
+	// Akkordeon „Puls & Verbindungen“) und scrollen zum Ziel.
+	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, daten: false });
+	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls' };
+	async function openFromHash() {
+		const id = decodeURIComponent(location.hash.slice(1));
+		const key = HASH_ACC[id] || (id in acc ? id : null);
+		if (!key) return;
+		acc[key] = true;
+		await tick();
+		document.getElementById(id)?.scrollIntoView();
+	}
+
+	let hri = $state({ show: false, exists: false, open: 0 });
+	const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+	const profTeaser = $derived(profileLine(prof, profErr) || 'Noch nicht ausgefüllt');
+	const profFlags = $derived(profState === 'ungültig' && profFrom === 'body' ? [{ text: 'Eingabe prüfen – nicht gespeichert', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht übertragen', tone: 'info' }] : []);
+	const pulsTeaser = $derived([
+		zones ? `Zone 2 ${zones.z2[0]}–${zones.z2[1]} /min` : 'Zone 2 noch offen',
+		hrOk ? (hrDev ? `Gurt ${hrDev.name}` : 'kein Gurt') : '',
+		hri.show && !isNative() ? `Apple Health: ${hri.exists ? 'Schlüssel eingerichtet' : 'kein Schlüssel'}` : '',
+		healthOk ? (healthOn ? 'Health verbunden' : 'Health nicht verbunden') : ''
+	].filter(Boolean).join(' · '));
+	const pulsFlags = $derived([
+		profState === 'ungültig' && profFrom === 'hr' ? { text: 'Eingabe prüfen – nicht gespeichert', tone: 'error' } : null,
+		hri.open ? { text: hri.open === 1 ? '1 offener Puls-Import' : `${hri.open} offene Puls-Importe`, tone: 'info' } : null,
+		weightHint ? { text: 'Health: Gewicht zum Übernehmen', tone: 'info' } : null
+	].filter(Boolean));
+	const studioTeaser = $derived(`Ton ${soundOn ? 'an' : 'aus'} · Vorwarnung ${soundOn && warnOn ? 'an' : 'aus'} · ${plural(plateCfg.avail.length, 'Scheibe', 'Scheiben')}${plateRows.length ? ` · ${plural(plateRows.length, 'Scheiben-Übung', 'Scheiben-Übungen')}` : ''}`);
+	const catsOn = $derived(TIP_CATS.filter((c) => catOn(tipsV, c.key)).length);
+	const catsText = $derived(catsOn === TIP_CATS.length ? `alle ${TIP_CATS.length} Arten` : `${catsOn} von ${TIP_CATS.length} Arten`);
+	const tipsTeaser = $derived(tipsOn(tipsV) ? `An · ${catsText}${hiddenTips ? ` · ${hiddenTips} ausgeblendet` : ''}` : 'Aus');
+	const kindsOn = $derived(TOGGLES.filter(([k]) => n[k]).length);
+	const notifyTeaser = $derived([
+		support === 'none' ? 'Browser ohne Mitteilungen' : support === 'install' || perm === 'denied' ? '' : enabled ? 'Aktiv auf diesem Gerät' : 'Auf diesem Gerät aus',
+		`${kindsOn} von ${TOGGLES.length} Arten an`
+	].filter(Boolean).join(' · '));
+	const notifyFlags = $derived([
+		support === 'install' ? { text: 'Erst installieren', tone: 'info' } : null,
+		support !== 'install' && support !== 'none' && perm === 'denied' ? { text: 'Blockiert', tone: 'error' } : null,
+		saveState === 'fehler' ? { text: 'Nicht gespeichert', tone: 'error' } : null
+	].filter(Boolean));
 </script>
 
 <main>
 	<PageHeader title="Einstellungen" />
 
-	<section>
-		<SectionTitle icon={CalendarDays} title="Training" />
-		<a class="btn planlink" href="/plan"><span><b>Routinen & Wochenplan</b><small>{planText || 'Kein Trainingstag geplant'}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
-		<a class="btn planlink" href="/einstellungen/training"><span><b>Trainingsprofil</b><small>{coachSummary(coachV)}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
-		<p class="mute intro after">Das Trainingsprofil nutzen Plan-Check, Tipps und Planvorschlag. Es bleibt an deinem Konto; Einschränkungen gehen nie in Mitteilungen, CSV oder Apple Health.</p>
-	</section>
+	<h2 class="tl-group-label">Training</h2>
+	<div class="tl-acc">
+		<a class="tl-acc-link planlink" href="/plan">
+			<span class="dc-icon" aria-hidden="true"><CalendarDays /></span>
+			<span class="dc-body"><span class="dc-title">Routinen & Wochenplan</span><span class="dc-teaser">{planText || 'Kein Trainingstag geplant'}</span></span>
+			<ChevronRight class="dc-chev" aria-hidden="true" />
+		</a>
+		<a class="tl-acc-link" href="/einstellungen/training">
+			<span class="dc-icon" aria-hidden="true"><ClipboardList /></span>
+			<span class="dc-body"><span class="dc-title">Trainingsprofil</span><span class="dc-teaser">{coachSummary(coachV)}</span></span>
+			<ChevronRight class="dc-chev" aria-hidden="true" />
+		</a>
+	</div>
 
-	<section id="darstellung">
-		<SectionTitle icon={Palette} title="Darstellung" />
-		<div class="card appearance">
-			<h3 id="mode-label" class="tl-group-label">Hell oder dunkel</h3>
-			<Segment options={modeOptions} value={modeV} labelledby="mode-label" onchange={pickMode} />
-			<p class="mute" aria-live="polite">{modeHelp}</p>
-		</div>
-	</section>
-
-	<section>
-		<SectionTitle icon={User} title="Körperprofil" intro="Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett landen auch im Verlauf unter „Körper“." />
-		<div class="card profile" data-unsaved={profState === 'speichert' || profState === 'ungültig' ? '' : undefined}>
-			<div class="field">
-				<span>Geschlecht</span>
-				<Segment options={SEX} value={prof.sex} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
-			</div>
-			<div class="pgrid">
-				<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1990" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
-				<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
-				<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
-				<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>
-			</div>
-			<p class="save" aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
-			{#if need}
-				<div class="need" role="status">
-					<div><span class="k">Grundumsatz</span><b>≈ {fmtK(need.bmr)} kcal</b><small>± {need.see} kcal je Tag</small></div>
-					<div><span class="k">Alltag ohne Training</span><b>{fmtK(need.low)}–{fmtK(need.high)} kcal</b><small>An Trainingstagen kommen die aktiven Trainings-kcal dazu.</small></div>
+	<h2 class="tl-group-label">Über dich</h2>
+	<div class="tl-acc">
+		<Disclosure variant="teaser" id="koerperprofil" level={3} icon={User} title="Körperprofil" teaser={profTeaser} flags={profFlags} bind:open={acc.koerperprofil}>
+			<div class="profile" data-unsaved={profState === 'speichert' || profState === 'ungültig' ? '' : undefined}>
+				<p class="mute intro">Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett landen auch im Verlauf unter „Körper“.</p>
+				<div class="field">
+					<span>Geschlecht</span>
+					<Segment options={SEX} value={prof.sex} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
 				</div>
-			{:else}
-				<p class="mute">Geschlecht, Geburtsjahr und Gewicht eintragen, dann rechnet die App Grundumsatz und Trainings-kcal.</p>
-			{/if}
-			<Disclosure summary="Wie wird gerechnet?">
-				<ul class="method">
-					<li><b>Grundumsatz</b> nach Schofield aus Geschlecht, Alter und Gewicht (FAO/WHO/UNU 2004, Tabelle 5.2), mit dem dort angegebenen Standardfehler.</li>
-					<li><b>Alltag ohne Training:</b> Grundumsatz × 1,40–1,53 – Untergrenze „sitzend/leicht aktiv“ (Tabelle 5.3) bis zum FAO-Beispiel Büroarbeit (Tabelle 5.1).</li>
-					<li><b>Training:</b> MET-Werte des 2024 Adult Compendium je Aktivität und Intensität (Watt, km/h, Steigung). Angezeigt werden <b>aktive</b> kcal: Brutto minus dein Grundumsatz in derselben Zeit. Ohne Intensitätsangabe wird ein Bereich gezeigt. Liegt dein Tempo oder deine Wattzahl zwischen zwei Einträgen, nimmt die App den niedrigeren; Steigung auf dem Laufband rechnet sie wie Bergaufgehen. Diese Zuordnung ist eine Setzung der App.</li>
-					<li><b>Körperfett</b> wird gespeichert, fließt aber noch nicht ein: Die dafür nötige Formel (fettfreie Masse) ist noch nicht am Original geprüft.</li>
-					<li>Alle Werte sind Schätzungen. Auch Sportuhren liegen in Vergleichsstudien oft deutlich daneben, meist zu hoch.</li>
-				</ul>
-			</Disclosure>
-		</div>
-	</section>
-
-
-	<section>
-		<SectionTitle icon={HeartPulse} title="Puls" intro="Für Zone 2 in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest." />
-		<div class="card profile">
-			<div class="pgrid two">
-				<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
-				<label>HFmax (/min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
-			</div>
-			<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
-			{#if zones}
-				<div class="need" role="status">
-					<div><span class="k">Zone 2</span><b>{zones.z2[0]}–{zones.z2[1]} /min</b><small>HFmax {zones.max} ({zones.source}){zones.rest ? ` · Ruhepuls ${zones.rest}` : ''} · nach {zones.method}</small></div>
+				<div class="pgrid">
+					<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1990" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+					<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
+					<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
+					<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>
 				</div>
-			{:else}
-				<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App Zone 2.</p>
-			{/if}
-			<Disclosure summary="Wie wird Zone 2 berechnet?">
-				<ul class="method">
-					<li><b>HFmax</b> geschätzt nach Tanaka (2001): 208 − 0,7 × Alter. Einzelne Menschen weichen um etwa ±11 Schläge ab. Misst der Gurt in einer Einheit mehr (Mittel über 5 s, damit Ausreißer nicht zählen), gilt der gemessene Wert. Eine eigene Angabe, etwa aus einem Belastungstest, hat Vorrang.</li>
-					<li><b>Zone 2</b> = moderater Bereich nach ACSM: mit Ruhepuls 40–59 % der Herzfrequenzreserve (Karvonen), sonst 64–76 % der HFmax. Diese Prozentwerte stammen aus Sekundärquellen und sind nicht am Original geprüft.</li>
-					<li><b>Ruhepuls</b> morgens nach dem Aufwachen messen – oder mit dem Gurt: 2 Minuten ruhig sitzen, die App nimmt das niedrigste 30-Sekunden-Mittel.</li>
-					<li><b>Sprechtest:</b> In Zone 2 kannst du in ganzen Sätzen reden, aber nicht singen. Passt das nicht zum Bereich, gilt dein Gefühl.</li>
-				</ul>
-			</Disclosure>
-			{#if hrOk}
-				<div class="belt" id="pulsgurt">
-					<h3 class="tl-group-label">Pulsgurt</h3>
-					{#if measuring}
-						{#if measuring.since}
-							<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left} s · {measuring.bpm ?? '–'} /min</p>
-						{:else}
-							<p class="mute">Die 2 Minuten beginnen mit dem ersten Messwert.</p>
-							<BeltStatus status={measuring.state} />
-						{/if}
-						<button onclick={() => stopMeasure?.(false)}>Abbrechen</button>
-					{:else if hrDev}
-						<p class="on"><span class="dot" aria-hidden="true"></span>{hrDev.name}</p>
-						<div class="row-btns">
-							<button onclick={measureRest} disabled={!!live.s}>Ruhepuls messen</button>
-							<button onclick={forget}>Gurt entfernen</button>
-						</div>
-						{#if live.s}<p class="mute">Während einer laufenden Einheit nicht möglich.</p>{/if}
-					{:else}
-						<p class="mute">Brustgurt mit Bluetooth (z. B. Polar H10): Puls über die ganze Einheit, auch bei gesperrtem Bildschirm.</p>
-						<button class={['wide', !hrDenied && 'primary']} onclick={findBelt} disabled={scanning}>{scanning ? 'Suche läuft …' : 'Pulsgurt koppeln'}</button>
-						{#if found?.length}
-							<ul class="found">
-								{#each found as d (d.id)}<li><button onclick={() => choose(d)}>{d.name}</button></li>{/each}
-							</ul>
-						{/if}
-					{/if}
-					{#if hrMsg}<Message class="msg" text={hrMsg} />{/if}
-					{#if hrDenied}<BeltStatus status="unauthorized" />{/if}
-				</div>
-			{/if}
-		</div>
-	</section>
-
-	<HrImportSettings />
-
-	{#if healthOk}
-		<section>
-			<SectionTitle icon={Heart} title="Apple Health" />
-			<div class="card device">
-				{#if healthOn}
-					<p class="on"><span class="dot" aria-hidden="true"></span>Verbunden</p>
-					<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer, geschätzten aktiven kcal und – mit Gurt – Pulsverlauf in Health. Spätere Änderungen oder Löschen hier erreichen Health nicht.</p>
-					{#if weightHint}
-						<p role="status">Health: <b>{String(weightHint.kg).replace('.', ',')} kg</b> vom {weightHint.date.toLocaleDateString('de-AT')} · Profil: {prof.weight_kg || '–'} kg</p>
-						<button class="primary" onclick={takeWeight}>Gewicht übernehmen</button>
-					{/if}
-					<button onclick={disconnectHealth}>Health trennen</button>
+				<p class="save" aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
+				{#if need}
+					<p class="need" role="status"><span>Grundumsatz <b>≈ {fmtK(need.bmr)} kcal</b></span>{' · '}<span>Alltag ohne Training <b>{fmtK(need.low)}–{fmtK(need.high)} kcal</b></span></p>
 				{:else}
-					<p>Einheiten nach dem Speichern als Workout in Health eintragen (Trainings- und Bewegungsring) und das Gewicht aus Health fürs Profil vorschlagen.</p>
-					<button class="primary wide" onclick={connectHealth}>Mit Health verbinden</button>
+					<p class="mute">Geschlecht, Geburtsjahr und Gewicht eintragen, dann rechnet die App Grundumsatz und Trainings-kcal.</p>
 				{/if}
-				{#if healthMsg}<Message class="msg" text={healthMsg} />{/if}
+				<Disclosure summary="Wie wird gerechnet?">
+					<ul class="method">
+						<li><b>Grundumsatz</b> nach Schofield aus Geschlecht, Alter und Gewicht (FAO/WHO/UNU 2004, Tabelle 5.2), mit dem dort angegebenen Standardfehler{#if need}{' '}(± {need.see} kcal je Tag){/if}.</li>
+						<li><b>Alltag ohne Training:</b> Grundumsatz × 1,40–1,53 – Untergrenze „sitzend/leicht aktiv“ (Tabelle 5.3) bis zum FAO-Beispiel Büroarbeit (Tabelle 5.1). An Trainingstagen kommen die aktiven Trainings-kcal dazu.</li>
+						<li><b>Training:</b> MET-Werte des 2024 Adult Compendium je Aktivität und Intensität (Watt, km/h, Steigung). Angezeigt werden <b>aktive</b> kcal: Brutto minus dein Grundumsatz in derselben Zeit. Ohne Intensitätsangabe wird ein Bereich gezeigt. Liegt dein Tempo oder deine Wattzahl zwischen zwei Einträgen, nimmt die App den niedrigeren; Steigung auf dem Laufband rechnet sie wie Bergaufgehen. Diese Zuordnung ist eine Setzung der App.</li>
+						<li><b>Körperfett</b> wird gespeichert, fließt aber noch nicht ein: Die dafür nötige Formel (fettfreie Masse) ist noch nicht am Original geprüft.</li>
+						<li>Alle Werte sind Schätzungen. Auch Sportuhren liegen in Vergleichsstudien oft deutlich daneben, meist zu hoch.</li>
+					</ul>
+				</Disclosure>
 			</div>
-		</section>
-	{/if}
+		</Disclosure>
 
-	<section id="studio">
-		<SectionTitle icon={Volume2} title="Im Studio" />
-		<div class="card list">
-			<SettingRow title="Ton bei Pausen- und Timer-Ende" help="Kurzer Piepton, solange die Einheit offen ist. Im Hintergrund meldet sich die Mitteilung. Der Stummschalter am iPhone schaltet den Ton aus." checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
-			<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
-		</div>
-		<div class="card plates">
-			<h3 id="plates-avail" class="tl-group-label">Verfügbare Scheiben</h3>
-			<p class="mute">Für den Scheibenrechner: Antippen wählt ab oder dazu (kg je Scheibe).</p>
-			<div class="pchips" role="group" aria-labelledby="plates-avail">
-				{#each PLATE_CHOICES as p (p)}
-					{@const on = plateCfg.avail.includes(p)}
-					<Chip pressed={on} label="{fmtKg(p)} kg" aria-disabled={on && plateCfg.avail.length === 1 ? 'true' : undefined} onclick={() => togglePlate(p)}>{fmtKg(p)}</Chip>
+		<Disclosure variant="teaser" id="puls" level={3} icon={HeartPulse} title="Puls & Verbindungen" teaser={pulsTeaser} flags={pulsFlags} bind:open={acc.puls}>
+			<div class="profile hrprof" data-unsaved={profFrom === 'hr' && (profState === 'speichert' || profState === 'ungültig') ? '' : undefined}>
+				<p class="mute intro">Für Zone 2 in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest.</p>
+				<div class="pgrid two">
+					<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
+					<label>HFmax (/min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
+				</div>
+				<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
+				{#if zones}
+					<p class="need" role="status"><span>Zone 2 <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax {zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls ${zones.rest}` : ''} · nach {zones.method}</small></p>
+				{:else}
+					<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App Zone 2.</p>
+				{/if}
+				<Disclosure summary="Wie wird Zone 2 berechnet?">
+					<ul class="method">
+						<li><b>HFmax</b> geschätzt nach Tanaka (2001): 208 − 0,7 × Alter. Einzelne Menschen weichen um etwa ±11 Schläge ab. Misst der Gurt in einer Einheit mehr (Mittel über 5 s, damit Ausreißer nicht zählen), gilt der gemessene Wert. Eine eigene Angabe, etwa aus einem Belastungstest, hat Vorrang.</li>
+						<li><b>Zone 2</b> = moderater Bereich nach ACSM: mit Ruhepuls 40–59 % der Herzfrequenzreserve (Karvonen), sonst 64–76 % der HFmax. Diese Prozentwerte stammen aus Sekundärquellen und sind nicht am Original geprüft.</li>
+						<li><b>Ruhepuls</b> morgens nach dem Aufwachen messen – oder mit dem Gurt: 2 Minuten ruhig sitzen, die App nimmt das niedrigste 30-Sekunden-Mittel.</li>
+						<li><b>Sprechtest:</b> In Zone 2 kannst du in ganzen Sätzen reden, aber nicht singen. Passt das nicht zum Bereich, gilt dein Gefühl.</li>
+					</ul>
+				</Disclosure>
+				{#if hrOk}
+					<div class="belt" id="pulsgurt">
+						<h4 class="tl-group-label">Pulsgurt</h4>
+						{#if measuring}
+							{#if measuring.since}
+								<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left} s · {measuring.bpm ?? '–'} /min</p>
+							{:else}
+								<p class="mute">Die 2 Minuten beginnen mit dem ersten Messwert.</p>
+								<BeltStatus status={measuring.state} />
+							{/if}
+							<button onclick={() => stopMeasure?.(false)}>Abbrechen</button>
+						{:else if hrDev}
+							<p class="on"><span class="dot" aria-hidden="true"></span>{hrDev.name}</p>
+							<div class="row-btns">
+								<button onclick={measureRest} disabled={!!live.s}>Ruhepuls messen</button>
+								<button onclick={forget}>Gurt entfernen</button>
+							</div>
+							{#if live.s}<p class="mute">Während einer laufenden Einheit nicht möglich.</p>{/if}
+						{:else}
+							<p class="mute">Brustgurt mit Bluetooth (z. B. Polar H10): Puls über die ganze Einheit, auch bei gesperrtem Bildschirm.</p>
+							<button class="wide" onclick={findBelt} disabled={scanning}>{scanning ? 'Suche läuft …' : 'Pulsgurt koppeln'}</button>
+							{#if found?.length}
+								<ul class="found">
+									{#each found as d (d.id)}<li><button onclick={() => choose(d)}>{d.name}</button></li>{/each}
+								</ul>
+							{/if}
+						{/if}
+						{#if hrMsg}<Message class="msg" text={hrMsg} />{/if}
+						{#if hrDenied}<BeltStatus status="unauthorized" />{/if}
+					</div>
+				{/if}
+				<HrImportSettings onstate={(v) => (hri = v)} />
+				{#if healthOk}
+					<div class="belt health">
+						<h4 class="tl-group-label">Apple Health</h4>
+						{#if healthOn}
+							<p class="on"><span class="dot" aria-hidden="true"></span>Verbunden</p>
+							<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer, geschätzten aktiven kcal und – mit Gurt – Pulsverlauf in Health. Spätere Änderungen oder Löschen hier erreichen Health nicht.</p>
+							{#if weightHint}
+								<p role="status">Health: <b>{String(weightHint.kg).replace('.', ',')} kg</b> vom {weightHint.date.toLocaleDateString('de-AT')} · Profil: {prof.weight_kg || '–'} kg</p>
+								<button onclick={takeWeight}>Gewicht übernehmen</button>
+							{/if}
+							<button onclick={disconnectHealth}>Health trennen</button>
+						{:else}
+							<p>Einheiten nach dem Speichern als Workout in Health eintragen (Trainings- und Bewegungsring) und das Gewicht aus Health fürs Profil vorschlagen.</p>
+							<button class="wide" onclick={connectHealth}>Mit Health verbinden</button>
+						{/if}
+						{#if healthMsg}<Message class="msg" text={healthMsg} />{/if}
+					</div>
+				{/if}
+			</div>
+		</Disclosure>
+	</div>
+
+	<h2 class="tl-group-label">In der App</h2>
+	<div class="tl-acc">
+		<Disclosure variant="teaser" id="studio" level={3} icon={Volume2} title="Im Studio" teaser={studioTeaser} bind:open={acc.studio}>
+			<div class="list">
+				<SettingRow title="Ton bei Pausen- und Timer-Ende" help="Kurzer Piepton, solange die Einheit offen ist. Im Hintergrund meldet sich die Mitteilung. Der Stummschalter am iPhone schaltet den Ton aus." checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
+				<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
+			</div>
+			<div class="plates">
+				<h4 class="tl-group-label">Scheiben-Übungen</h4>
+				{#if plateRows.length}
+					<ul class="prows">
+						{#each plateRows as r (r.key)}
+							<li><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Scheibenrechner für {r.name} entfernen" onclick={() => removePlates(r)}>Entfernen</button></li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="mute">Noch keine. Einrichten in der Einheit über „Letztes Mal“ bei einer Übung.</p>
+				{/if}
+				<Disclosure id="scheiben" open={plateRows.length > 0}>
+					{#snippet summary()}<span id="plates-avail">Verfügbare Scheiben</span>{' · '}<span class="sumv">{plateCfg.avail.length} von {PLATE_CHOICES.length}</span>{/snippet}
+					<p class="mute">Für den Scheibenrechner: Antippen wählt ab oder dazu (kg je Scheibe).</p>
+					<div class="pchips" role="group" aria-labelledby="plates-avail">
+						{#each PLATE_CHOICES as p (p)}
+							{@const on = plateCfg.avail.includes(p)}
+							<Chip pressed={on} label="{fmtKg(p)} kg" aria-disabled={on && plateCfg.avail.length === 1 ? 'true' : undefined} onclick={() => togglePlate(p)}>{fmtKg(p)}</Chip>
+						{/each}
+					</div>
+					{#if plateHint}<Message class="msg" text={plateHint} />{/if}
+				</Disclosure>
+			</div>
+		</Disclosure>
+
+		<Disclosure variant="teaser" id="tipps" level={3} icon={Lightbulb} title="Tipps" teaser={tipsTeaser} bind:open={acc.tipps}>
+			<div class="list">
+				<SettingRow title="Tipps anzeigen" help="Höchstens ein Tipp je Seite, in der Einheit höchstens einer je Einheit." checked={tipsOn(tipsV)} onchange={(e) => (tipsV = setTipsOn(e.currentTarget.checked))} />
+			</div>
+			<Disclosure id="tipp-arten">
+				{#snippet summary()}Welche Tipps?{' · '}<span class="sumv">{catsText}</span>{/snippet}
+				<div class="list">
+					{#each TIP_CATS as c (c.key)}
+						<SettingRow title={c.label} checked={catOn(tipsV, c.key)} disabled={!tipsOn(tipsV)} onchange={(e) => (tipsV = setCat(c.key, e.currentTarget.checked))} />
+					{/each}
+				</div>
+			</Disclosure>
+			{#if hiddenTips > 0}<button class="tl-textbtn" onclick={resetTips}>Ausgeblendete Tipps zurücksetzen ({hiddenTips})</button>{/if}
+			{#if tipsMsg}<Message class="msg" kind="ok" text={tipsMsg} />{/if}
+			<p class="mute tipsnote">Tipps erscheinen nur in der App, nie als Mitteilung. Jeder Tipp nennt seine Quelle unter dem i-Knopf.</p>
+		</Disclosure>
+
+		<Disclosure variant="teaser" id="mitteilungen" level={3} icon={Bell} title="Mitteilungen" teaser={notifyTeaser} flags={notifyFlags} bind:open={acc.mitteilungen}>
+			<div class="device">
+				<h4 class="tl-group-label">Auf diesem Gerät</h4>
+				{#if support === 'install'}
+					<p><b>Erst installieren.</b> Auf dem iPhone kommen Benachrichtigungen nur bei der installierten App an:</p>
+					<ol>
+						<li>In Safari unten auf <b>Teilen</b> tippen.</li>
+						<li><b>Zum Home-Bildschirm</b> wählen.</li>
+						<li>Die App vom Home-Bildschirm öffnen und hier aktivieren.</li>
+					</ol>
+				{:else if support === 'none'}
+					<p>Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
+				{:else if perm === 'denied'}
+					<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → Trainingslog, dann hier erneut aktivieren.</p>
+					{#if enabled && support === 'native'}<button onclick={disable}>Ausschalten</button>{/if}
+				{:else if enabled}
+					<p class="on"><span class="dot" aria-hidden="true"></span>Aktiv auf diesem Gerät</p>
+					<div class="row-btns">
+						<button disabled={busy} onclick={test}>Test senden</button>
+						<button disabled={busy} onclick={disable}>Ausschalten</button>
+					</div>
+				{:else}
+					<p>Pausen-Ende, Erinnerungen und Wochenrückblick als Mitteilung aufs Handy.</p>
+					{#if support === 'native'}<p class="mute">Die App plant die Mitteilungen direkt am iPhone, auch ohne Netz. Ist die Web-App auf diesem iPhone ebenfalls mit Mitteilungen aktiv, dort ausschalten – sonst kommen Erinnerungen doppelt.</p>{/if}
+					<button class="wide" disabled={busy} onclick={enable}>Benachrichtigungen aktivieren</button>
+				{/if}
+				{#if msg}<Message class="msg" text={msg} />{/if}
+			</div>
+			<h4 class="tl-group-label kinds">Was soll sich melden?</h4>
+			<div class="list">
+				{#each TOGGLES as [key, label, hint] (key)}
+					<SettingRow title={label} help={hint} bind:checked={n[key]} onchange={changed} />
 				{/each}
 			</div>
-			{#if plateHint}<Message class="msg" text={plateHint} />{/if}
-			<h3 class="tl-group-label">Scheiben-Übungen</h3>
-			{#if plateRows.length}
-				<ul class="prows">
-					{#each plateRows as r (r.key)}
-						<li><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Scheibenrechner für {r.name} entfernen" onclick={() => removePlates(r)}>Entfernen</button></li>
-					{/each}
-				</ul>
-			{:else}
-				<p class="mute">Noch keine. Einrichten in der Einheit über „Letztes Mal“ bei einer Übung.</p>
-			{/if}
-		</div>
-	</section>
+			<p class="save" class:err={saveState === 'fehler'} aria-live="polite">
+				<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''} ok={saveState === 'gespeichert'} />
+			</p>
+		</Disclosure>
 
-	<section id="tipps">
-		<SectionTitle icon={Lightbulb} title="Tipps" />
-		<div class="card list">
-			<SettingRow title="Tipps anzeigen" help="Höchstens ein Tipp je Seite, in der Einheit höchstens einer je Einheit." checked={tipsOn(tipsV)} onchange={(e) => (tipsV = setTipsOn(e.currentTarget.checked))} />
-			{#each TIP_CATS as c (c.key)}
-				<SettingRow title={c.label} checked={catOn(tipsV, c.key)} disabled={!tipsOn(tipsV)} onchange={(e) => (tipsV = setCat(c.key, e.currentTarget.checked))} />
-			{/each}
-		</div>
-		{#if hiddenTips > 0}<button class="linkbtn" onclick={resetTips}>Ausgeblendete Tipps zurücksetzen ({hiddenTips})</button>{/if}
-		{#if tipsMsg}<Message class="msg" kind="ok" text={tipsMsg} />{/if}
-		<p class="mute tipsnote">Tipps erscheinen nur in der App, nie als Mitteilung. Jeder Tipp nennt seine Quelle unter dem i-Knopf.</p>
-	</section>
+		<Disclosure variant="teaser" id="darstellung" level={3} icon={Palette} title="Darstellung" teaser={modeSummary(modeV, modeNow)} bind:open={acc.darstellung}>
+			<div class="appearance">
+				<h4 id="mode-label" class="tl-group-label">Hell oder dunkel</h4>
+				<Segment options={modeOptions} value={modeV} labelledby="mode-label" onchange={pickMode} />
+				<p class="mute" aria-live="polite">{modeHelp}</p>
+			</div>
+		</Disclosure>
+	</div>
 
-	<section>
-		<SectionTitle icon={Bell} title={'Benachrich\u00adtigungen auf diesem Gerät'} />
-		<div class="card device">
-			{#if support === 'install'}
-				<p><b>Erst installieren.</b> Auf dem iPhone kommen Benachrichtigungen nur bei der installierten App an:</p>
-				<ol>
-					<li>In Safari unten auf <b>Teilen</b> tippen.</li>
-					<li><b>Zum Home-Bildschirm</b> wählen.</li>
-					<li>Die App vom Home-Bildschirm öffnen und hier aktivieren.</li>
-				</ol>
-			{:else if support === 'none'}
-				<p>Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
-			{:else if perm === 'denied'}
-				<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → Trainingslog, dann hier erneut aktivieren.</p>
-				{#if enabled && support === 'native'}<button onclick={disable}>Ausschalten</button>{/if}
-			{:else if enabled}
-				<p class="on"><span class="dot" aria-hidden="true"></span>Aktiv auf diesem Gerät</p>
-				<div class="row-btns">
-					<button class="primary" disabled={busy} onclick={test}>Test senden</button>
-					<button disabled={busy} onclick={disable}>Ausschalten</button>
-				</div>
-			{:else}
-				<p>Pausen-Ende, Erinnerungen und Wochenrückblick als Mitteilung aufs Handy.</p>
-				{#if support === 'native'}<p class="mute">Die App plant die Mitteilungen direkt am iPhone, auch ohne Netz. Ist die Web-App auf diesem iPhone ebenfalls mit Mitteilungen aktiv, dort ausschalten – sonst kommen Erinnerungen doppelt.</p>{/if}
-				<button class="primary wide" disabled={busy} onclick={enable}>Benachrichtigungen aktivieren</button>
-			{/if}
-			{#if msg}<Message class="msg" text={msg} />{/if}
-		</div>
-	</section>
+	<h2 class="tl-group-label">Konto</h2>
+	<div class="tl-acc">
+		<Disclosure variant="teaser" id="daten" level={3} icon={Database} title="Daten" teaser="Einheiten und Körperdaten als CSV" bind:open={acc.daten}>
+			<DataExport active={acc.daten} />
+		</Disclosure>
+		<a class="tl-acc-link" href="/ueber">
+			<span class="dc-icon" aria-hidden="true"><Info /></span>
+			<span class="dc-body"><span class="dc-title">Über die App</span><span class="dc-teaser">Stand, Datenschutz, Lizenzen, Bildnachweise</span></span>
+			<ChevronRight class="dc-chev" aria-hidden="true" />
+		</a>
+	</div>
 
-	<section>
-		<SectionTitle icon={BellRing} title="Was soll sich melden?" />
-		<div class="card list">
-			{#each TOGGLES as [key, label, hint] (key)}
-				<SettingRow title={label} help={hint} bind:checked={n[key]} onchange={changed} />
-			{/each}
-		</div>
-		<p class="save" class:err={saveState === 'fehler'} aria-live="polite">
-			<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''} ok={saveState === 'gespeichert'} />
-		</p>
-	</section>
-
-	<section>
-		<SectionTitle icon={Info} title="Über die App" />
-		<a class="btn planlink" href="/datenschutz"><span><b>Datenschutz</b><small>Was gespeichert wird und deine Rechte</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
-		<a class="btn planlink" href="/ueber"><span><b>Stand, Betreiber und Lizenzen</b><small>Version, Kontakt, Schriften und Bibliotheken</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
-		<a class="btn planlink" href="/einstellungen/bildnachweise"><span><b>Bildnachweise</b><small>Herkunft und Lizenzen der Übungsbilder</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
-	</section>
-
-	<button class="logout" onclick={() => logout()} disabled={loggingOut}><LogOut aria-hidden="true" />Abmelden</button>
+	<button class="tl-textbtn logout" onclick={() => logout()} disabled={loggingOut}><LogOut aria-hidden="true" />Abmelden</button>
 </main>
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
@@ -625,34 +680,28 @@
 </BottomSheet>
 
 <style>
-	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: var(--row-min-sub); padding: 8px var(--card-pad); gap: 10px; }
-	.planlink + .planlink { margin-top: 8px; }
-	.planlink span:first-child { display: grid; }
-	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
-	.planlink span:last-child { font-size: 24px; color: var(--mute); }
-	.logout { margin-top: var(--section-gap); background: transparent; color: var(--mute); width: 100%; }
-	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-	section { margin-top: var(--section-gap); }
-	.planlink :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.logout { gap: 6px; }
+	main > .tl-group-label:first-of-type { margin-top: var(--section-head-gap); }
+	.tl-acc :global(.dc-content) { display: grid; gap: 12px; }
+	.intro { margin: 0; font-size: 14px; }
+	.logout { margin: var(--section-gap) auto 0; color: var(--destructive-ink); }
 	.logout :global(svg) { width: 18px; height: 18px; }
+	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 	.device { display: grid; gap: 10px; }
-	.device p, .device ol { margin: 0; }
+	.device p, .device ol, .device h4 { margin: 0; }
 	.device ol { padding-left: 22px; display: grid; gap: 4px; }
+	.kinds { margin: 4px 0 0; }
 	.on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-	.wide { width: 100%; min-height: 52px; font-size: 17px; }
-	.linkbtn { margin-top: 8px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-weight: 600; }
-	.tipsnote { margin: 8px 2px 0; font-size: 14px; }
-	.list { padding: 4px 14px; }
-	.intro.after { margin: 8px 0 0; }
+	.wide { width: 100%; }
+	.tipsnote { margin: 0; font-size: 14px; }
+	.list { padding: 0; }
 	.profile { display: grid; gap: 12px; }
 	.profile .field { display: grid; gap: 6px; font-size: 15px; }
 	.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pgrid.two { grid-template-columns: 1fr 1fr; }
 	.belt { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
-	.belt p, .belt h3 { margin: 0; }
+	.belt p, .belt h4 { margin: 0; }
 	.found { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.found button { width: 100%; min-height: 48px; text-align: left; }
 	.pgrid label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); align-content: start; }
@@ -660,22 +709,20 @@
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.perr { color: var(--destructive-ink); font-size: 12px; }
 	.profile .save { margin: 0; min-height: 0; }
-	.need { display: grid; gap: 10px; background: var(--soft); border-radius: var(--radius-control); padding: 10px 12px; }
-	.need div { display: grid; }
-	.need .k { font-size: 13px; color: var(--mute); }
-	.need b { font-size: 18px; }
-	.need small { font-size: 13px; color: var(--mute); }
+	.need { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; background: var(--soft); border-radius: var(--radius-control); padding: 10px 12px; font-size: 15px; }
+	.need span { white-space: nowrap; }
+	.need small { flex-basis: 100%; font-size: 13px; color: var(--mute); }
 	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
-	.save { min-height: 22px; margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
+	.save { min-height: 22px; margin: 0 2px; font-size: 14px; color: var(--mute); }
 	.save.err { color: var(--destructive-ink); }
 	.appearance { display: grid; gap: 10px; }
-	.appearance h3, .appearance p { margin: 0; }
+	.appearance h4, .appearance p { margin: 0; }
 	.appearance p { font-size: 14px; }
-	.plates { display: grid; gap: 8px; margin-top: 10px; }
-	.plates h3 { margin: 4px 0 0; }
-	.plates h3:not(:first-child) { margin-top: 12px; }
+	.plates { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+	.plates h4 { margin: 0; }
 	.plates p { margin: 0; font-size: 14px; }
-	.pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
+	.sumv { font-weight: 400; color: var(--muted-foreground); }
+	.pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-top: 8px; }
 	.pchips :global(.tl-chip) { padding: 0 2px; font-size: 16px; font-variant-numeric: tabular-nums; }
 	.pchips :global(.tl-chip[aria-disabled='true']) { opacity: .7; }
 	.prows { list-style: none; margin: 0; padding: 0; display: grid; }

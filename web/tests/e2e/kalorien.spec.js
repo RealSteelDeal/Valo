@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
+import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -12,6 +13,8 @@ test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte
 	const db = await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
+	await expect(page.locator('#koerperprofil > summary')).toContainText('Noch nicht ausgefüllt');
+	await openSetting(page, 'koerperprofil', { goto: false });
 	await expect(page.getByText(/Geschlecht, Geburtsjahr und Gewicht eintragen/)).toBeVisible();
 	await page.getByRole('radio', { name: 'Mann' }).click();
 	await page.getByLabel('Geburtsjahr').fill('1985');
@@ -23,6 +26,8 @@ test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte
 	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('2 668–2 916 kcal');
 	await expect.poll(() => db.user.profile).toEqual({ sex: 'm', birth_year: 1985, weight_kg: 90, body_fat_pct: null, hr_rest: null, hr_max: null, height_cm: null, goal_kg: null });
 	expect(db.patches.some((p) => p.profile?.weight_kg === 20)).toBe(false);
+	// Teaser: Kurzfassung ohne ungültige Werte (Verschlanken N14)
+	await expect(page.locator('#koerperprofil > summary')).toContainText('90 kg · Jahrgang 1985');
 	await page.getByText('Wie wird gerechnet?').click();
 	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('Körperfett wird gespeichert, fließt aber noch nicht ein');
 	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('nimmt die App den niedrigeren');

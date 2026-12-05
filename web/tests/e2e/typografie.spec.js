@@ -61,6 +61,8 @@ for (const width of [360, 390]) {
 		await page.goto('/einstellungen/training');
 		await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click();
 		const sheet = page.getByRole('dialog', { name: 'Einschränkung' });
+		// neu ohne Vorbelegung (Konzept Einfach 3.7): Seite und Art erscheinen erst mit dem Bereich
+		await sheet.getByRole('radio', { name: 'Schulter' }).click();
 		await expect(sheet.getByRole('radio', { name: 'Links' })).toBeVisible();
 		await settle(page);
 		expect(await brokenWords(page, '[role=dialog] .tl-seg > button')).toEqual([]);
@@ -82,7 +84,8 @@ for (const width of [360, 390]) {
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page, { preset: presetRoutines() });
 		await login(page);
-		for (const url of ['/einstellungen', '/einstellungen/training']) {
+		// Einstellungen haben seit E2 neu keine Abschnittstitel mehr, nur Gruppen (Verschlanken N14, unten geprüft)
+		for (const url of ['/plan', '/einstellungen/training']) {
 			await page.goto(url);
 			await expect(page.locator('.tl-section-title').first()).toBeVisible();
 			await settle(page);
@@ -108,11 +111,20 @@ for (const width of [360, 390]) {
 			expect((await title.boundingBox()).height, url).toBeLessThanOrEqual(24);
 		}
 		// Abstand zwischen Abschnitten 24 px, Titel → Inhalt 8 px
-		await page.goto('/einstellungen');
+		await page.goto('/plan');
 		const sec = page.locator('main section').nth(1);
 		expect(await px(sec, 'marginTop')).toBe(24);
 		const head = page.locator('.tl-section-head').first();
 		expect(await px(head, 'marginBottom')).toBe(8);
+		// Einstellungen (E2 neu, N14): Gruppen als Stufe 3 (12 px versal), 24 px zwischen den Gruppen, 8 px zur Liste
+		await page.goto('/einstellungen');
+		const groups = page.locator('main > h2.tl-group-label');
+		await expect(groups).toHaveText(['Training', 'Über dich', 'In der App', 'Konto']);
+		expect(await px(groups.nth(1))).toBe(12);
+		expect(await groups.nth(1).evaluate((el) => getComputedStyle(el).textTransform)).toBe('uppercase');
+		expect(await px(groups.nth(1), 'marginTop')).toBe(24);
+		expect(await px(groups.nth(1), 'marginBottom')).toBe(8);
+		await expect(page.locator('main .tl-section-title')).toHaveCount(0);
 	});
 }
 
@@ -174,22 +186,25 @@ test('Karten: die shadcn-Karte hat in Studio einen Rand von 1 px, die Heute-Kart
 test('Segment: Pfeiltasten wählen und fokussieren das nächste Feld, nur das gewählte ist per Tab erreichbar, Abwählen mit deselect', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
-	await page.goto('/einstellungen/training');
-	// numerische Schlüssel (0–3) im Ziel-Segment
+	await page.goto('/einstellungen/training#q-goal');
+	// numerische Schlüssel (1–3) im Gewichts-Segment der Ziele; seit E2 neu Chips mit Gewicht 2, „Gewichten“ aufklappbar
+	await page.getByRole('button', { name: 'Gesundheit' }).click();
+	await page.locator('details.weigh > summary').click();
 	const goal = page.getByRole('radiogroup', { name: 'Gesundheit' });
 	const radios = goal.getByRole('radio');
-	await expect(radios).toHaveCount(4);
-	await expect(radios.nth(0)).toHaveAttribute('aria-checked', 'true');
-	expect(await radios.evaluateAll((els) => els.map((el) => el.tabIndex))).toEqual([0, -1, -1, -1]);
-	await radios.nth(0).focus();
-	await page.keyboard.press('ArrowRight');
+	await expect(radios).toHaveCount(3);
 	await expect(radios.nth(1)).toHaveAttribute('aria-checked', 'true');
-	await expect(radios.nth(1)).toBeFocused();
-	expect(await radios.evaluateAll((els) => els.map((el) => el.tabIndex))).toEqual([-1, 0, -1, -1]);
+	expect(await radios.evaluateAll((els) => els.map((el) => el.tabIndex))).toEqual([-1, 0, -1]);
+	await radios.nth(1).focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(radios.nth(2)).toHaveAttribute('aria-checked', 'true');
+	await expect(radios.nth(2)).toBeFocused();
+	expect(await radios.evaluateAll((els) => els.map((el) => el.tabIndex))).toEqual([-1, -1, 0]);
+	await page.keyboard.press('ArrowLeft');
 	await page.keyboard.press('ArrowLeft');
 	await page.keyboard.press('ArrowLeft'); // läuft am Anfang ans Ende
-	await expect(radios.nth(3)).toHaveAttribute('aria-checked', 'true');
-	await expect(radios.nth(3)).toBeFocused();
+	await expect(radios.nth(2)).toHaveAttribute('aria-checked', 'true');
+	await expect(radios.nth(2)).toBeFocused();
 	await page.keyboard.press('ArrowDown');
 	await expect(radios.nth(0)).toBeFocused();
 	await expect(radios.nth(0)).toHaveAttribute('aria-checked', 'true');
@@ -201,6 +216,7 @@ test('Segment: Pfeiltasten wählen und fokussieren das nächste Feld, nur das ge
 	expect(await page.evaluate(() => document.activeElement.closest('[role=radiogroup]')?.getAttribute('aria-labelledby'))).not.toBe(await goal.getAttribute('aria-labelledby'));
 
 	// leerer Schlüssel und Abwählen: zweiter Klick auf das gewählte Feld wählt ab (Trainingsprofil)
+	await page.locator('#q-day > summary').click();
 	const work = page.getByRole('radiogroup', { name: 'Arbeit' });
 	await work.getByRole('radio', { name: 'Gemischt' }).click();
 	await expect(work.getByRole('radio', { name: 'Gemischt' })).toHaveAttribute('aria-checked', 'true');

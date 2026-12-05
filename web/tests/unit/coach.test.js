@@ -5,7 +5,7 @@ import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
 	validCoach, coach, hasCoach, restrictionsDecided, restrictionsOf, hasSavedArea, avoidTags, askTags, exerciseFlags, ageOf, defaultKraftDays,
-	coachSummary, saveCoach, clearCoach, setEase, easeState, clearRestrictions, setRestrictions, restrictionsState, restoreRestrictions, legacyOpen, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm,
+	coachSummary, saveCoach, clearCoach, setEase, easeState, clearRestrictions, setRestrictions, restrictionsState, restoreRestrictions, legacyOpen, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm, coachTeasers, changedQuestions,
 	LEGACY_AVOID, LEGACY_SHOULDER, LEGACY_BEFORE, STRESS_TAGS, AREAS, isLegacyAccount, legacyAccount, parsePbDate
 } from '../../src/lib/coach.js';
 import { stressWarning } from '../../src/lib/exercises.js';
@@ -371,4 +371,44 @@ test('E6: Trainingsprofil löschen behält nur ein gesetztes „nicht nötig“ 
 	setEase({ floor: undefined, impact: undefined });
 	clearCoach();
 	assert.deepEqual(Object.keys(coach.get()).sort(), ['cleared', 'restrictions', 'updated', 'v']);
+});
+
+test('coachTeasers (N15): Antwort als Kurzfassung, leer = noch offen, Vorgaben getrennt genannt', () => {
+	const empty = coachTeasers(toCoachForm({}));
+	for (const k of ['exp', 'time', 'goal', 'med', 'day', 'focus', 'eq', 'pref']) assert.equal(empty[k], '', k);
+	assert.equal(empty.timeDefault, 'Vorgabe 2 Krafttage');
+	assert.equal(empty.prefDefault, 'Vorgabe Supersätze an');
+	assert.equal(coachTeasers(toCoachForm({}), { kraftDefault: 3 }).timeDefault, 'Vorgabe 3 Krafttage');
+	const form = toCoachForm({
+		experience: 'lt6m', days: { kraft: 2, ausdauer: 1 }, minutes: 60, goals: [{ key: 'gesundheit', weight: 1 }, { key: 'muskel', weight: 3 }],
+		medical_clearance: 'ja', work: 'sitzend', sit_hours: 8, activity: 'etwas', focus: ['ruecken'], equipment: 'studio_klein', gear: ['kh', 'band', 'bank'],
+		missing: ['bp', 'lz'], prefs: { split: 'ober_unter', supersets: false, likes: ['kr'], dislikes: [] }
+	});
+	const t = coachTeasers(form);
+	assert.equal(t.exp, 'Weniger als 6 Monate');
+	assert.equal(t.time, '2 Krafttage · 1 Ausdauertag · 60 min');
+	assert.equal(t.goal, 'Muskelaufbau · Gesundheit', 'nach Gewicht');
+	assert.equal(t.med, 'Ärztlich klären: ja');
+	assert.equal(coachTeasers({ medical_clearance: 'geklaert' }).med, 'Ärztlich geklärt');
+	assert.equal(t.day, 'Sitzend · 8 h Sitzen · Bewegung: etwas');
+	assert.match(t.focus, /^Rücken/);
+	assert.equal(t.eq, 'Kleines Studio · 3 Geräte · 2 Übungen ausgeschlossen');
+	assert.equal(coachTeasers({ equipment: 'zuhause', gear: [] }).eq, 'Zuhause · ohne Gerät');
+	assert.equal(coachTeasers({ equipment: 'studio_klein', gear: null }).eq, 'Kleines Studio', 'ohne Antwort zur Ausrüstung keine Zahl');
+	assert.equal(t.pref, 'Ober-/Unterkörper · Supersätze aus · 1 Lieblingsübung', 'ohne Umbruch-Zeichen');
+	assert.ok(!/\u200b/.test(JSON.stringify(t)));
+	// Keine Körperwerte, kein BMI im Teaser
+	assert.ok(!/BMI|kg/.test(JSON.stringify(t)));
+});
+
+test('changedQuestions: markiert nur die Fragen, deren Antwort sich gegenüber dem gespeicherten Stand geändert hat', () => {
+	const base = toCoachForm({ experience: 'lt6m', days: { kraft: 2 }, goals: [{ key: 'gesundheit', weight: 2 }] });
+	assert.deepEqual(changedQuestions(structuredClone(base), base), []);
+	const form = structuredClone(base);
+	form.kraft = 3;
+	form.goals.kraft = 2;
+	form.likes = ['kr'];
+	assert.deepEqual(changedQuestions(form, base), ['time', 'goal', 'pref']);
+	form.kraft = 2; // zurückgesetzt: nicht mehr geändert
+	assert.deepEqual(changedQuestions(form, base), ['goal', 'pref']);
 });

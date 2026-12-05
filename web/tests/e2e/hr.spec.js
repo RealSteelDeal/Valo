@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, endTraining, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -65,9 +66,12 @@ test('Einstellungen: Gurt koppeln, Zone 2 aus Alter und Ruhepuls', async ({ page
 	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
 	await login(page);
 	await page.goto('/einstellungen');
+	// Seit E2 im Akkordeon „Puls & Verbindungen“; zugeklappt nennt der Teaser Zone 2 und den Gurt
+	await expect(page.locator('#puls > summary')).toContainText('Zone 2 115–137 /min · kein Gurt');
+	await openSetting(page, 'puls', { goto: false });
 	const z = page.locator('.need', { hasText: 'Zone 2' });
 	await expect(z).toContainText('115–137 /min');
-	await expect(z).toContainText('HFmax 180 (geschätzt (Tanaka))');
+	await expect(z).toContainText('HFmax 180 · geschätzt (Tanaka)');
 	await page.getByLabel('Ruhepuls (/min)').fill('60');
 	await expect(z).toContainText('108–131 /min');
 	await expect(z).toContainText('Herzfrequenzreserve');
@@ -77,6 +81,7 @@ test('Einstellungen: Gurt koppeln, Zone 2 aus Alter und Ruhepuls', async ({ page
 	await page.getByRole('button', { name: 'Polar H10 ABCD1234' }).click();
 	await expect(page.locator('.belt .on')).toHaveText('Polar H10 ABCD1234');
 	await expect(page.getByRole('button', { name: 'Ruhepuls messen' })).toBeEnabled();
+	await expect(page.locator('#puls > summary')).toContainText('Gurt Polar H10 ABCD1234');
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-hr-device')))).toEqual({ id: 'H10-1', name: 'Polar H10 ABCD1234' });
 	await page.getByRole('button', { name: 'Gurt entfernen' }).click();
 	await expect(page.getByRole('button', { name: 'Pulsgurt koppeln' })).toBeVisible();
@@ -87,7 +92,7 @@ test('Browser ohne App: kein Pulsgurt-Bereich, Zone 2 trotzdem berechnet', async
 	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90, hr_max: 186 };
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.locator('.need', { hasText: 'Zone 2' })).toContainText('HFmax 186 (eigene Angabe)');
+	await expect(page.locator('.need', { hasText: 'Zone 2' })).toContainText('HFmax 186 · eigene Angabe');
 	await expect(page.getByRole('button', { name: 'Pulsgurt koppeln' })).toHaveCount(0);
 });
 
@@ -271,6 +276,9 @@ test('Einheit: ungültige Geräte-ID bzw. zweiter Fehlschlag – Weg zum Neu-Kop
 	await expect(link).toHaveAttribute('href', '/einstellungen#pulsgurt');
 	await link.click();
 	await expect(page).toHaveURL(/\/einstellungen#pulsgurt$/);
+	// Der Anker öffnet das Akkordeon „Puls & Verbindungen“ und zeigt den Pulsgurt
+	await expect(page.locator('#puls')).toHaveAttribute('open', '');
+	await expect(page.locator('#pulsgurt')).toBeInViewport();
 	expect(await page.evaluate(() => !!localStorage.getItem('tl-live'))).toBe(true); // Einheit bleibt erhalten
 });
 
@@ -291,9 +299,9 @@ test('Ruhepuls messen: erst der Gurt-Status, die 2 min laufen ab dem ersten Wert
 	await fakeBelt(page, { paired: true, state: 'searching' });
 	await mockApi(page);
 	await login(page);
-	await page.goto('/einstellungen');
+	await openSetting(page, 'pulsgurt');
 	await page.getByRole('button', { name: 'Ruhepuls messen' }).click();
-	const belt = page.locator('.belt');
+	const belt = page.locator('#pulsgurt');
 	await expect(belt.locator('.bs-state')).toHaveText(/Gurt wird gesucht/);
 	await expect(belt).toContainText('beginnen mit dem ersten Messwert');
 	await expect(belt).not.toContainText('Ruhig sitzen');
@@ -322,9 +330,9 @@ test('Ruhepuls messen bei ausgeschaltetem Bluetooth: Status ohne Wechsel-Ereigni
 	await fakeBelt(page, { paired: true, initial: 'off', silent: true });
 	await mockApi(page);
 	await login(page);
-	await page.goto('/einstellungen');
+	await openSetting(page, 'pulsgurt');
 	await page.getByRole('button', { name: 'Ruhepuls messen' }).click();
-	const belt = page.locator('.belt');
+	const belt = page.locator('#pulsgurt');
 	await expect(belt.locator('.bs-state')).toHaveText(/Bluetooth ist aus/);
 	await expect(belt).not.toContainText('Verbinde');
 	await expect(belt).not.toContainText('Ruhig sitzen');
@@ -334,15 +342,16 @@ test('Gurt koppeln ohne Bluetooth-Erlaubnis: Hinweis mit Weg in die iOS-Einstell
 	await fakeBelt(page, { scanError: { message: 'Bluetooth-Zugriff nicht erlaubt', code: 'unauthorized' } });
 	await mockApi(page);
 	await login(page);
-	await page.goto('/einstellungen');
+	await openSetting(page, 'pulsgurt');
 	const pair = page.getByRole('button', { name: 'Pulsgurt koppeln' });
-	await expect(pair).toHaveClass(/primary/);
+	// Einstellungen ohne Handlungsbedarf ohne gefüllte Fläche (Verschlanken N14/N6): Koppeln ist Nebenaktion
+	await expect(pair).not.toHaveClass(/primary/);
 	await pair.click();
 	await expect(page.locator('.belt .bs-state')).toContainText('nicht erlaubt');
 	await expect(page.locator('.belt .msg')).toHaveCount(0);
 	// Hauptaktion ist jetzt der Weg in die Einstellungen (mit Icon), nicht ein neues Koppeln
 	await expect(pair).not.toHaveClass(/primary/);
-	const open = page.locator('.belt').getByRole('button', { name: 'Einstellungen öffnen' });
+	const open = page.locator('#pulsgurt').getByRole('button', { name: 'Einstellungen öffnen' });
 	await expect(open).toHaveClass(/primary/);
 	await expect(open.locator('svg')).toHaveCount(1);
 	await open.click();

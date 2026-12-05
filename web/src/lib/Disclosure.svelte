@@ -4,8 +4,9 @@
 	summary: Text oder Snippet; trail: optionaler Zusatz vor dem Chevron (z. B. „Ändern“).
 	variant: 'default' (fett, Textfarbe), 'info' (Erklärung, 14 px in --info-ink) oder 'teaser' (Akkordeon mit Stand,
 	Verschlanken N8): title (bzw. summary) 16/600, darunter teaser (Text oder Snippet, Werte in <b>) in 13 px, höchstens
-	2 Zeilen, keine Frage; optional icon (Lucide-Komponente) links und flags = [{ text, tone: 'avoid' | 'ask' }] –
-	„Nie verstecken“-Inhalte nur mit Markierung im Teaser (N9), die nie abgeschnitten wird. Mehrere dürfen offen sein.
+	2 Zeilen, keine Frage; optional icon (Lucide-Komponente) links und flags = [{ text, tone: 'avoid' | 'ask' | 'info' | 'error' | 'changed' }] –
+	„Nie verstecken“-Inhalte nur mit Markierung im Teaser (N9), die nie abgeschnitten wird; 'info' für Handlungsbedarf
+	ohne Gesundheitsbezug („1 offener Puls-Import“, N14), 'error' für eine Eingabe, die nicht gespeichert ist, 'changed' für „geändert“ (N15). Mehrere dürfen offen sein.
 	Ein Anker auf die id (#id beim Laden oder später) und ein Feldfehler (invalid) im Inhalt öffnen den Bereich.
 	Nie darin: Hauptaktion, Fehler, Rückfragen, Upload-Status. Keine eigene Animation (A3 kommt mit dem Animationen-Paket).
 -->
@@ -14,6 +15,9 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
+	import Info from '@lucide/svelte/icons/info';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+	import PencilLine from '@lucide/svelte/icons/pencil-line';
 
 	let {
 		summary, title, teaser, icon: Icon, flags = [], level, trail, children, open = $bindable(), variant = 'default',
@@ -22,6 +26,8 @@
 
 	const isTeaser = $derived(variant === 'teaser');
 	const heading = $derived(title ?? summary);
+	const TONES = { avoid: ShieldExclamationPoint, ask: ShieldQuestionMark, info: Info, error: CircleAlert, changed: PencilLine };
+	const toneOf = (f) => (TONES[f.tone] ? f.tone : 'avoid');
 
 	onMount(() => {
 		if (!id) return;
@@ -44,9 +50,8 @@
 				{#if flags.length}
 					<span class="tl-flags">
 						{#each flags as f (f.text)}
-							<span class="tl-flag tl-flag--{f.tone === 'ask' ? 'ask' : 'avoid'}">
-								{#if f.tone === 'ask'}<ShieldQuestionMark aria-hidden="true" />{:else}<ShieldExclamationPoint aria-hidden="true" />{/if}{f.text}
-							</span>
+							{@const FlagIcon = TONES[toneOf(f)]}
+							<span class="tl-flag tl-flag--{toneOf(f)}"><FlagIcon aria-hidden="true" />{f.text}</span>
 						{/each}
 					</span>
 				{/if}
