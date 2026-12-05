@@ -47,6 +47,9 @@
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
+	import Images from '@lucide/svelte/icons/images';
+	import { photosAvailable, countServerPhotos, waitingText } from '$lib/photos';
+	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
 
 	const RANGES = [['30', '30 T', 30], ['90', '90 T', 90], ['365', '1 J', 365], ['all', 'Alle', null]];
 	const RANGE_OPTS = RANGES.map(([key, label]) => ({ key, label }));
@@ -346,8 +349,22 @@
 		}
 	}
 
+	// Fortschrittsfotos (P4-6): nur eine Link-Zeile mit der Anzahl, keine Vorschaubilder im Tab (3.4.3). Bis P4-7 nur
+	// für Bestandskonten ohne Verschlüsselung (`photosAvailable`).
+	const photosOn = photosAvailable(pb.authStore.record);
+	let photoServer = $state(null); // Anzahl am Server, null = unbekannt (offline bzw. lädt)
+	let photoWaiting = $state(0);
+	// Ohne Serverstand keine Gesamtzahl: „1 Foto“ sähe aus, als wären die übrigen weg. Dann nur die wartenden.
+	const photoLine = $derived(photoServer === null ? (photoWaiting ? `Fotos ansehen und vergleichen · ${waitingText(photoWaiting)}` : 'Fotos ansehen und vergleichen') : photoServer + photoWaiting === 0 ? 'Noch keine Fotos' : `${photoServer + photoWaiting} ${photoServer + photoWaiting === 1 ? 'Foto' : 'Fotos'}`);
+	async function loadPhotoCount() {
+		photoWaiting = (await readPhotoQueue()).length;
+		try { photoServer = await countServerPhotos(); } catch { /* offline: nur wartende */ }
+	}
+
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
+		const offPhotos = photosOn ? onPhotoQueue(() => loadPhotoCount()) : () => {};
+		if (photosOn) loadPhotoCount();
 		const n = new URLSearchParams(location.search).get('aktivitaet');
 		if (ACT_NOTICE[n]) {
 			actNotice = ACT_NOTICE[n];
@@ -364,7 +381,7 @@
 		Promise.all([bodyLog.sync(), profileField.sync(), bodyMore.sync()]).finally(() => (ready = true));
 		loadActivities();
 		flushActivitiesIfWaiting(); // nach einem gescheiterten Upload nicht erst beim nächsten Kaltstart
-		return () => { offBody(); offProf(); offMore(); offAct(); };
+		return () => { offBody(); offProf(); offMore(); offAct(); offPhotos(); };
 	});
 </script>
 
@@ -557,6 +574,14 @@
 		{#if activities.length}<a class="alllink" href="/einheiten/">Alle in Einheiten</a>{/if}
 	</section>
 
+	{#if photosOn}
+		<a class="photorow" href="/koerper/fotos" data-testid="photos-link">
+			<span class="photoic"><Images aria-hidden="true" /></span>
+			<span class="txt"><b>Fortschrittsfotos</b><span>{photoLine}</span></span>
+			<ChevronRight class="chev" aria-hidden="true" />
+		</a>
+	{/if}
+
 	<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: 15px">
 		<ul class="method">
 			<li><b>Ø 7 Tage:</b> je Eintrag der Durchschnitt aller Einträge der 7 Tage bis zu diesem Tag. Glättet Schwankungen von Tag zu Tag.</li>
@@ -669,6 +694,11 @@
 	.actoff { margin-top: 8px; }
 	a.all { display: flex; align-items: center; justify-content: center; }
 	.alllink { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; color: var(--primary-ink); font-weight: 600; text-decoration: none; }
+	.photorow { display: flex; align-items: center; gap: 12px; margin-top: var(--section-gap); padding: 10px var(--card-pad); min-height: var(--row-min-sub); background: var(--card); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); color: var(--ink); text-decoration: none; }
+	.photorow:active { background: var(--soft); }
+	.photorow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.photoic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); background: var(--icon-bg); color: var(--on-icon); }
+	.photoic :global(svg) { width: 20px; height: 20px; }
 	main > :global(details.info) { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
 	.method b { color: var(--ink); }

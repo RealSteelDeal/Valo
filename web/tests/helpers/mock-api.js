@@ -33,7 +33,7 @@ function badSession(c, body) {
 
 const CLOSED = ['invites', 'inviters', 'consent_log'];
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 1, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 2, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -63,9 +63,107 @@ function consentRoute(db, req) {
 	return { json: state() };
 }
 
+// ——— Fortschrittsfotos (P4-6): body_photos multipart wie backend/photos, geschützte Dateien mit Datei-Token ———
+const PHOTO_IDS = ['Exif\0', 'http://ns.adobe.com/xap/1.0/\0', 'http://ns.adobe.com/xmp/extension/\0', 'Photoshop 3.0\0'].map((x) => Buffer.from(x, 'latin1'));
+/** Marker der Kopf-Segmente eines JPEG bis SOS (für Tests: hochgeladene Bytes ohne APP1/APP13). */
+export function jpegMarkers(b) {
+	const out = [];
+	let i = 2;
+	while (i + 4 <= b.length && b[i] === 0xff) {
+		const m = b[i + 1];
+		if (m === 0xff) { i++; continue; }
+		out.push(m);
+		if (m === 0xda || m === 0xd9) break;
+		if ((m >= 0xd0 && m <= 0xd7) || m === 0x01) { i += 2; continue; }
+		i += 2 + b.readUInt16BE(i + 2);
+	}
+	return out;
+}
+/** Unabhängige Prüfung (nicht der Code aus photos.js): irgendwo eine Exif-, XMP- oder IPTC-Kennung? */
+export const photoHasMeta = (b) => PHOTO_IDS.some((id) => b.includes(id));
+function parseMultipart(buf, type) {
+	const boundary = /boundary=(?:"([^"]+)"|([^;]+))/.exec(type || '');
+	const fields = {};
+	const files = {};
+	if (!boundary || !buf) return { fields, files };
+	const sep = Buffer.from(`--${boundary[1] || boundary[2]}`);
+	let at = buf.indexOf(sep);
+	while (at >= 0) {
+		const next = buf.indexOf(sep, at + sep.length);
+		if (next < 0) break;
+		const part = buf.subarray(at + sep.length + 2, next - 2);
+		const head = part.indexOf('\r\n\r\n');
+		const headers = part.subarray(0, head).toString('latin1');
+		const body = part.subarray(head + 4);
+		const name = /name="([^"]+)"/.exec(headers)?.[1];
+		if (name) {
+			if (/filename="/.test(headers)) files[name] = Buffer.from(body);
+			else fields[name] = body.toString('utf8');
+		}
+		at = next;
+	}
+	return { fields, files };
+}
+const LEGACY_BEFORE_MS = Date.parse('2026-12-04T00:00:00Z');
+const PHOTO_FIELDS = ['id', 'collectionId', 'collectionName', 'user', 'client_id', 'date', 'pose', 'file', 'thumb', 'width', 'height', 'enc', 'created'];
+const photoErr = (field, code, status = 400) => ({ status, json: { status, message: 'Failed to create record.', data: { [field]: { code, message: 'Ungültig' } } } });
+
+/** body_photos: Anlegen (multipart), Liste (Filter client_id, Sortierung -date,-created, fields), Ändern (JSON), Löschen. */
+function photoRoute(db, req, url, rid) {
+	const m = req.method();
+	if (m === 'POST') {
+		const { fields: f, files } = parseMultipart(req.postDataBuffer(), req.headers()['content-type']);
+		db.photoPosts = (db.photoPosts || 0) + 1;
+		const legacy = !db.user.created || Date.parse(String(db.user.created).replace(' ', 'T')) < LEGACY_BEFORE_MS;
+		if (!legacy || db.user.e2e_on) return photoErr('file', 'photo_plain');
+		if (f.user !== db.user.id) return photoErr('user', 'validation_invalid');
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date || '') || !['vorne', 'seite', 'hinten'].includes(f.pose)) return photoErr('date', 'photo_meta');
+		for (const k of ['file', 'thumb']) {
+			const b = files[k];
+			if (!b || b[0] !== 0xff || b[1] !== 0xd8) return photoErr(k, 'photo_format');
+			if (b.length > (k === 'file' ? 3146752 : 262144)) return photoErr(k, 'photo_size');
+			if (photoHasMeta(b)) return photoErr(k, 'photo_meta');
+		}
+		if (f.client_id && db.photos.some((x) => x.client_id === f.client_id)) return photoErr('client_id', 'validation_not_unique');
+		const id = `photo${String(db.photos.length + (db.photoSeq = (db.photoSeq || 0) + 1)).padStart(10, '0')}`;
+		const rec = { id, collectionId: 'pbc_body_photos', collectionName: 'body_photos', user: f.user, client_id: f.client_id, date: f.date, pose: f.pose, width: Number(f.width), height: Number(f.height), file: `foto_${id}.jpg`, thumb: `vorschau_${id}.jpg`, enc: null, created: pbNow() };
+		db.photos.push(rec);
+		db.photoFiles[rec.file] = files.file;
+		db.photoFiles[rec.thumb] = files.thumb;
+		// Abgerissene Antwort nachstellen: angelegt, aber der Client sieht nur einen Netzfehler
+		if (db.cutPhotoUploads > 0) { db.cutPhotoUploads--; return 'abort'; }
+		return { json: rec };
+	}
+	if (rid) {
+		const i = db.photos.findIndex((x) => x.id === rid);
+		if (i < 0) return { status: 404, json: { message: 'Not found' } };
+		if (m === 'DELETE') {
+			const [gone] = db.photos.splice(i, 1);
+			delete db.photoFiles[gone.file];
+			delete db.photoFiles[gone.thumb];
+			return { status: 204 };
+		}
+		if (m === 'PATCH') {
+			const d = JSON.parse(req.postData() || '{}');
+			if (Object.keys(d).some((k) => !['date', 'pose'].includes(k))) return photoErr('file', 'photo_fixed');
+			Object.assign(db.photos[i], d);
+		}
+		return { json: db.photos[i] };
+	}
+	const q = new URL(url).searchParams;
+	const f = /client_id="([^"]*)"/.exec(q.get('filter') || '')?.[1];
+	const items = db.photos.filter((x) => f === undefined || x.client_id === f).sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : String(b.created).localeCompare(String(a.created))));
+	const per = Number(q.get('perPage')) || 30;
+	const page = Number(q.get('page')) || 1;
+	const fields = q.get('fields')?.split(',');
+	const pick = (x) => (fields ? Object.fromEntries(fields.filter((k) => k in x).map((k) => [k, x[k]])) : Object.fromEntries(PHOTO_FIELDS.map((k) => [k, x[k]])));
+	const slice = items.slice((page - 1) * per, page * per);
+	return { json: { page, perPage: per, totalItems: items.length, totalPages: Math.ceil(items.length / per), items: slice.map(pick) } };
+}
+
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
-	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], hrKey: null, consent: [], about: ABOUT, ...structuredClone(preset) };
+	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], photos: [], photoFiles: {}, fileTokens: [], hrKey: null, consent: [], about: ABOUT, ...structuredClone(preset) };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
 	await page.route(/\/api\//, async (route) => {
 		if (offline()) return route.abort('internetdisconnected');
@@ -112,6 +210,25 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 				out.push({ status: r.method === 'DELETE' ? 204 : 200, body: {} });
 			}
 			return route.fulfill({ json: out });
+		}
+		// Datei-Token und geschützte Dateien (Fortschrittsfotos): nur mit gültigem Token, sonst 404 wie PocketBase
+		if (/\/api\/files\/token/.test(url)) {
+			const token = `ft_${db.fileTokens.length + 1}`;
+			db.fileTokens.push(token);
+			return route.fulfill({ json: { token } });
+		}
+		const fm = /\/api\/files\/[^/]+\/([^/]+)\/([^/?]+)/.exec(url);
+		if (fm) {
+			const token = new URL(url).searchParams.get('token');
+			const bytes = db.photoFiles[decodeURIComponent(fm[2])];
+			db.fileReads = [...(db.fileReads || []), decodeURIComponent(fm[2])];
+			if (!bytes || !db.fileTokens.includes(token) || (db.expiredTokens || []).includes(token)) return route.fulfill({ status: 404, json: { message: 'Not found' } });
+			return route.fulfill({ status: 200, contentType: 'image/jpeg', body: bytes });
+		}
+		if (/\/collections\/body_photos\/records/.test(url)) {
+			if (failWrites() && req.method() !== 'GET') return route.fulfill({ status: 503, json: { message: 'Wartung' } });
+			const out = photoRoute(db, req, url, /\/records\/([^/?]+)/.exec(url)?.[1]);
+			return out === 'abort' ? route.abort('connectionreset') : route.fulfill(out);
 		}
 		const [, c, rid] = /\/collections\/([a-z_]+)\/records(?:\/([^/?]+))?/.exec(url) || [];
 		if (!c) return route.fulfill({ status: 404, json: {} });
@@ -225,7 +342,7 @@ export function presetNewAccount() {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 1, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 2, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 

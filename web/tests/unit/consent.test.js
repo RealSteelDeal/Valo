@@ -9,7 +9,7 @@ import {
 } from '../../src/lib/consent.js';
 
 const goSrc = (f) => readFileSync(new URL(`../../../backend/account/${f}`, import.meta.url), 'utf8');
-const entry = (o = {}) => ({ given: true, text: 'a1', policy: 1, source: 'register', at: '2026-12-05T10:00:00Z', ...o });
+const entry = (o = {}) => ({ given: true, text: 'a1', policy: POLICY_VERSION, source: 'register', at: '2026-12-05T10:00:00Z', ...o });
 
 let calls;
 const login = (id) => pb.authStore.save('token', { id, collectionId: '_pb_users_auth_', collectionName: 'users' });
@@ -19,13 +19,18 @@ beforeEach(() => {
 	calls = [];
 	pb.send = async (path, opts) => {
 		calls.push({ path, ...opts });
-		if (opts.method === 'POST') return { policy: 1, a: null, b: { given: opts.body.given, text: opts.body.text, policy: opts.body.policy, source: opts.body.source, at: '2026-12-05T10:00:00Z' } };
-		return { policy: 1, a: entry(), b: null };
+		if (opts.method === 'POST') return { policy: POLICY_VERSION, a: null, b: { given: opts.body.given, text: opts.body.text, policy: opts.body.policy, source: opts.body.source, at: '2026-12-05T10:00:00Z' } };
+		return { policy: POLICY_VERSION, a: entry(), b: null };
 	};
 });
 
 test('Fassung, Kennungen und Herkunft wie im Go-Paket', () => {
 	assert.equal(Number(/const PolicyVersion = (\d+)/.exec(goSrc('account.go'))[1]), POLICY_VERSION);
+	// P4-6 erhöht die Fassung einmal (Fotos, Aktivitäten, eigene Messwerte; koerper-p4.md 4, Entscheidung 24).
+	assert.equal(POLICY_VERSION, 2);
+	// Der E2E-Mock meldet dieselbe Fassung wie /api/about.
+	const mock = readFileSync(new URL('../helpers/mock-api.js', import.meta.url), 'utf8');
+	assert.match(mock, new RegExp(`server_location: '', policy: ${POLICY_VERSION},`));
 	const go = goSrc('consent.go');
 	const pairs = [.../"([a-z][a-z0-9]*)": "([ab])"/g[Symbol.matchAll](/consentTexts = map\[string\]string\{([^}]*)\}/.exec(go)[1])].map((m) => [m[1], m[2]]);
 	assert.deepEqual(Object.fromEntries(pairs), Object.fromEntries(Object.entries(CONSENT_TEXTS).map(([k, v]) => [k, v.kind])));
@@ -45,7 +50,7 @@ test('normalizeConsent: nur gültige Einträge, falsche Art oder Kennung = keine
 	assert.equal(normalizeConsent(null), null);
 	assert.equal(normalizeConsent('x'), null);
 	assert.deepEqual(normalizeConsent({}), { policy: POLICY_VERSION, a: null, b: null });
-	const st = normalizeConsent({ policy: 1, a: entry(), b: entry({ text: 'b1', given: false, source: 'settings' }) });
+	const st = normalizeConsent({ policy: POLICY_VERSION, a: entry(), b: entry({ text: 'b1', given: false, source: 'settings' }) });
 	assert.equal(st.a.given, true);
 	assert.equal(st.b.given, false);
 	for (const bad of [entry({ text: 'b1' }), entry({ given: 'ja' }), entry({ policy: 0 }), entry({ policy: 1.5 }), entry({ source: 'dashboard' }), entry({ at: 'gestern' }), 'a1']) {
@@ -55,10 +60,10 @@ test('normalizeConsent: nur gültige Einträge, falsche Art oder Kennung = keine
 
 test('consentStatus: unbekannt, ohne A, ältere Fassung, gültig', () => {
 	assert.equal(consentStatus(null), 'unknown');
-	assert.equal(consentStatus({ policy: 1, a: null, b: null }), 'none');
-	assert.equal(consentStatus({ policy: 1, a: entry({ given: false }), b: null }), 'none');
-	assert.equal(consentStatus({ policy: 1, a: entry(), b: null }), 'ok');
-	assert.equal(consentStatus({ policy: 1, a: { ...entry(), policy: 0 }, b: null }), 'outdated');
+	assert.equal(consentStatus({ policy: POLICY_VERSION, a: null, b: null }), 'none');
+	assert.equal(consentStatus({ policy: POLICY_VERSION, a: entry({ given: false }), b: null }), 'none');
+	assert.equal(consentStatus({ policy: POLICY_VERSION, a: entry(), b: null }), 'ok');
+	assert.equal(consentStatus({ policy: POLICY_VERSION, a: { ...entry(), policy: POLICY_VERSION - 1 }, b: null }), 'outdated');
 	assert.equal(hasA({ a: entry() }), true);
 	assert.equal(hasB({ b: entry({ text: 'b1', given: false }) }), false);
 	assert.equal(hasB(null), false);
@@ -101,7 +106,7 @@ test('Spiegel gehört einem Konto: Antwort nach Kontowechsel wird nicht gespiege
 	localStorage.clear();
 	login('u1');
 	let release;
-	pb.send = (path, opts) => new Promise((res) => { calls.push({ path, ...opts }); release = () => res({ policy: 1, a: entry(), b: null }); });
+	pb.send = (path, opts) => new Promise((res) => { calls.push({ path, ...opts }); release = () => res({ policy: POLICY_VERSION, a: entry(), b: null }); });
 	const pending = loadConsent();
 	login('u2');
 	localStorage.clear();
@@ -120,13 +125,13 @@ test('Spiegel gehört einem Konto: Antwort nach Kontowechsel wird nicht gespiege
 });
 
 test('Spiegel ohne Konto-ID (älterer Stand) gilt als unbekannt', () => {
-	localStorage.setItem(CONSENT_KEY, JSON.stringify({ policy: 1, a: entry(), b: null }));
+	localStorage.setItem(CONSENT_KEY, JSON.stringify({ policy: POLICY_VERSION, a: entry(), b: null }));
 	assert.equal(readConsent(), null);
 });
 
 test('tl-consent ist Kontodaten: geht beim Kontowechsel mit', () => {
 	assert.equal(DEVICE_KEYS.has(CONSENT_KEY), false);
-	localStorage.setItem(CONSENT_KEY, JSON.stringify({ policy: 1, a: entry(), b: null }));
+	localStorage.setItem(CONSENT_KEY, JSON.stringify({ policy: POLICY_VERSION, a: entry(), b: null }));
 	clearAccountData();
 	assert.equal(localStorage.getItem(CONSENT_KEY), null);
 });

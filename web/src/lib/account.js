@@ -2,8 +2,11 @@
 // alles Kontobezogene gelöscht, sonst sähe es fremde Daten und lüde fremde Einheiten hoch.
 // Gerätebezogene Einstellungen (gekoppelter Pulsgurt, Health-, Mitteilungs- und Ton-Schalter, Darstellung) bleiben.
 // Kontodaten ist auch der Schlüssel der Ende-zu-Ende-Verschlüsselung (IndexedDB `tl-vault`, Konzept freunde-e2e.md 5.5, 7.10):
-// Abmelden und Kontowechsel löschen ihn mit (`clearVault`); `vaultCleared()` wartet darauf.
+// Abmelden und Kontowechsel löschen ihn mit (`clearVault`); `vaultCleared()` wartet darauf. Ebenso die Warteschlange der
+// Fortschrittsfotos (IndexedDB `tl-photos`, P4-6, koerper-p4.md 3.4.1): `clearPhotoQueue`, `accountCleared()` wartet
+// auf beides.
 import { forgetVaultKey } from './vaultKey.js';
+import { clearPhotoQueue } from './photoQueue.js';
 
 const OWNER = 'tl-owner';
 // Gerätedaten: bleiben beim Abmelden und Kontowechsel (Pulsgurt, Schalter, Ton, Darstellung samt Farb-Cache ab R5).
@@ -20,6 +23,7 @@ function storage() {
  */
 export function clearAccountData({ keepOwner = false } = {}) {
 	clearVault();
+	clearPhotos();
 	const ls = storage();
 	if (!ls) return 0;
 	const keys = [];
@@ -48,6 +52,19 @@ export function clearVault() {
 
 /** Vor dem Neuladen nach Abmelden bzw. Kontowechsel: wartet, bis `tl-vault` gelöscht ist (höchstens ~2 s, vault.js). */
 export const vaultCleared = () => vaultClearing ?? Promise.resolve(true);
+
+let photosClearing = null;
+/** Warteschlange der Fortschrittsfotos löschen (Teil von `clearAccountData`); `false`, wenn ein anderer Tab blockiert. */
+export function clearPhotos() {
+	const p = clearPhotoQueue().catch(() => false);
+	photosClearing = p;
+	p.finally(() => {
+		if (photosClearing === p) photosClearing = null;
+	});
+	return p;
+}
+/** Vor dem Neuladen nach Abmelden bzw. Kontowechsel: wartet auf `tl-vault` und `tl-photos` (je höchstens ~2 s). */
+export const accountCleared = () => Promise.all([vaultCleared(), photosClearing ?? Promise.resolve(true)]).then(([v, p]) => v && p);
 
 /** Nach dem Anmelden: true, wenn Daten eines anderen Kontos entfernt wurden (dann neu laden). */
 export function claimDevice(uid) {

@@ -57,6 +57,7 @@ export const STORAGE = [
 	{ key: 'tl-health-written', store: 'local', scope: 'konto', purpose: 'Welche Einheiten schon in Apple Health eingetragen sind (nur Kennungen), damit nichts doppelt landet.', until: ACCOUNT_GONE },
 	{ key: 'tl-push-device', store: 'local', scope: 'konto', purpose: 'Adresse des Mitteilungs-Abos dieses Geräts, um es wieder abzumelden.', until: ACCOUNT_GONE },
 	{ key: 'tl-local-refs', store: 'local', scope: 'konto', purpose: 'Geplante Mitteilungen in der iPhone-App, um sie wieder zu entfernen.', until: ACCOUNT_GONE },
+	{ key: 'tl-photos', store: 'idb', scope: 'konto', purpose: 'Warteschlange: Fortschrittsfotos (verkleinert, ohne Standort- und Kameradaten) mit Datum und Ansicht, die noch nicht am Server sind. Fotos vom Server speichert die App auf dem Gerät nicht.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-vault', store: 'idb', scope: 'konto', planned: true, purpose: 'Schlüssel für deine geschützten Angaben zu Körper und Gesundheit, nicht auslesbar.', until: ACCOUNT_GONE },
 	{ key: 'tl-local-week', store: 'local', scope: 'konto', purpose: 'Zahlen der laufenden Woche für den Wochenrückblick in der iPhone-App.', until: ACCOUNT_GONE },
 
