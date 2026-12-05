@@ -98,6 +98,24 @@ test('Planvorschlag: Begründungen, Warnungen und Kopftext nur mit Nummern aus S
 	}
 });
 
+test('Planvorschlag mit Zielen (E5): Ziel-Gründe, Warnungen und Begründungen nur mit Nummern aus SOURCES; [1] nie für das Ziel Gewicht', async () => {
+	const { suggestPlan } = await import('../../src/lib/suggest.js');
+	const { loadSeed } = await import('../helpers/seed.js');
+	const { exercises } = loadSeed();
+	const goals = ['gesundheit', 'ausdauer', 'muskel', 'kraft', 'ruecken', 'gewicht'].map((key, i) => ({ key, weight: (i % 3) + 1 }));
+	for (const profile of [{ weight_kg: 95, goal_kg: 80 }, { weight_kg: 70, goal_kg: 80 }, {}]) {
+		const coach = { v: 1, experience: 'gt2y', days: { kraft: 2 }, minutes: 60, goals };
+		const r = suggestPlan({ coach, profile, exercises, now: new Date(2026, 11, 2) });
+		const all = [...r.goals.reasons, ...r.warnings, ...r.notes, ...r.routines.flatMap((x) => Object.values(x.reasons).flat())];
+		for (const x of all) for (const s of x.sources) {
+			if (typeof s === 'number') assert.ok(sourceOf(s), `${x.text}: Quelle ${s} fehlt`);
+			else assert.ok(BASIS.includes(s), `${x.text}: ${s}`);
+		}
+		const weight = r.goals.reasons.find((x) => /Ziel Gewicht|Zielgewicht/.test(x.text));
+		assert.ok(weight && !weight.sources.includes(1), 'ACSM 2026 ist kein Beleg bei Adipositas');
+	}
+});
+
 test('cite: Nummern im Fließtext werden Kurznamen, Quellen einmal in Reihenfolge; Erklärtexte ohne nackte Nummern', async () => {
 	const c = cite('… taugt [2][13]. Es ist nur eine Vorgabe [1], siehe auch [2].');
 	assert.equal(c.text, '… taugt [ACSM 2009, Helms 2016]. Es ist nur eine Vorgabe [ACSM 2026], siehe auch [ACSM 2009].');

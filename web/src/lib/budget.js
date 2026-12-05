@@ -26,12 +26,13 @@ const cardioSeconds = (b) => (b.items || []).reduce((a, it) => a + (Number(it.se
  * Plan-Blöcke (sessionPlan) auf `minutes` kürzen. Rein, verändert die Eingabe nicht.
  * Optionen (Planvorschlag, ohne Optionen wie beim Start): `minSets` = Untergrenze in Schritt 5 (Vorgabe 1);
  * `later(item)` = Supersätze/Einzelübungen mit einem solchen Item kürzt Schritt 5 erst in einem zweiten Durchgang;
- * `tracking(item)` = Erfassungsart für Routinen ohne aufgelöste Items (Schätzung wie blockSeconds).
+ * `tracking(item)` = Erfassungsart für Routinen ohne aufgelöste Items (Schätzung wie blockSeconds);
+ * `zone2First` = Zone 2 (Schritt 6) vor den Sätzen (Schritt 5) kürzen – Ziele mit Kraft vor Ausdauer (Z3, G).
  * → { blocks (Kopie, Sätze/Sekunden/minutes angepasst), skip: { blockId: true },
  *     changes: [{ kind: 'skip'|'warm'|'cool'|'stretch'|'sets'|'zone2'|'prep', blockId, itemIds, label, from, to }],
  *     before (s), after (s), fits, warn (true bei 'prep') }
  */
-export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking = null } = {}) {
+export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking = null, zone2First = false } = {}) {
 	const est = { tracking };
 	const blockSec = (b) => blockSeconds(b, est);
 	const out = JSON.parse(JSON.stringify(blocks)); // auch für Svelte-Proxys
@@ -81,6 +82,8 @@ export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking
 		changes.push({ kind: 'stretch', blockId: b.id, itemIds: items.map((it) => it.id), label: b.name, from, to: 1 });
 	}
 
+	if (zone2First) shorten('zone2', backwards(isZone2), MIN_ZONE2_SEC);
+
 	// 5. Kraft: −1 Satz je Supersatz bzw. Einzelübung (min. `minSets`, je Einheit einmal), hinten zuerst;
 	// mit `later` erst die Einheiten ohne markiertes Item, dann die übrigen
 	const passes = later ? [false, true] : [null];
@@ -102,7 +105,7 @@ export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking
 		}
 	}
 
-	shorten('zone2', backwards(isZone2), MIN_ZONE2_SEC);
+	if (!zone2First) shorten('zone2', backwards(isZone2), MIN_ZONE2_SEC);
 
 	// 7. Weglassbare Vorbereitung nur, wenn es sonst nicht reicht
 	let warn = false;

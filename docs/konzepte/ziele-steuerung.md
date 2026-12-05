@@ -215,7 +215,7 @@ Spalte „Plan“ = was sich im Vorschlag ändert. Was dort mit (G) markiert ist
 1. Zone 2 an allen Krafttagen über die bestehende +5-min-Logik verlängern (Schritt 7b, 10 min Luft je Tag bleiben), Obergrenze wie heute 30 min (`ZONE2_MAX_SEC`). Eine Obergrenze 40 min ist nicht entschieden (siehe „Nicht entschieden“).
 2. Fehlt `coach.days.ausdauer`: Vorgabe der Ausdauertage in `frameOf` = `ceil(Lücke / 45)`, höchstens 7 − Krafttage. Eine eigene Angabe schlägt das Ziel. Diese abgeleitete Vorgabe ist nur Vorbelegung. Gespeichert werden im Onboarding nur Werte, die der Nutzer geändert hat (Schritte 4/5 und „Rahmen ändern“); eine nur angezeigte Vorgabe wird nicht gespeichert (`einfach-onboarding.md` 4.3).
 3. Dauer der neuen Ausdauer-Routine = Lücke / Tage, begrenzt auf 30–60 min. Eine vorhandene Ausdauer-Routine bleibt, wie sie ist.
-4. Wird das Ziel nicht erreicht: neutrale Warnung „Ausdauer: x von y min pro Woche – mit einem weiteren Ausdauertag erreichbar“ mit Quelle [6], ohne Ampel. Ausdauertage zählen im Vorschlag wie heute zum Soll.
+4. Wird das Ziel nicht erreicht: neutrale Warnung „Ausdauer: x von y min pro Woche – mit einem weiteren Ausdauertag erreichbar“ mit Quelle [6], ohne Ampel. (Nachtrag E5-Prüfung: „erreichbar“ nur, wenn ein freier Tag mit der Zone 2 der neuen bzw. vorhandenen Ausdauer-Routine die Lücke wirklich schließt; sonst „mehr geht mit weiteren oder längeren Ausdauertagen“.) Ausdauertage zählen im Vorschlag wie heute zum Soll.
 5. Mehrminuten aus Zielen kommen nur aus übriger Zeit. Sätze werden nie gekürzt, um sie unterzubringen (Kraft erhält die fettfreie Masse [71][61]).
 
 ### Zusammenspiel mit der BMI-Umsortierung (B4/B5, `bmi-uebungen.md` Abschnitt 5)
@@ -273,7 +273,7 @@ Spalte „Plan“ = was sich im Vorschlag ändert. Was dort mit (G) markiert ist
 - Muskel (nur wenn das Sätze-Ziel entschieden wird): „Ziel etwa 10 Sätze pro Woche je große Gruppe, Muskelaufbau hängt vor allem an der Satzzahl [1][9]. Der Wdh-Bereich ist dafür zweitrangig [1].“ Mit Z1–Z3 allein: „Muskelaufbau: Beim Kürzen kommen die Sätze zuletzt dran.“ (nur bei K > A)
 - Ausdauer: „Zone 2 an jedem Krafttag 30 min plus ein Ausdauertag, zusammen etwa 225 von 150–300 empfohlenen Minuten [6].“
 - Rücken (nur Info, keine Planwirkung): „Für den Rücken reicht allgemeines Training: Kraft plus Ausdauer oder Dehnen, 2–3-mal pro Woche [36][19]. Ein eigenes Rumpfprogramm ist nicht besser [18].“
-- Nicht erreicht: „Ausdauer: 160 von 225 min – mit einem weiteren Ausdauertag erreichbar [6].“
+- Nicht erreicht: „Ausdauer: 160 von 225 min – mit einem weiteren Ausdauertag erreichbar [6].“ (Nachtrag E5-Prüfung: nur richtig, wenn ein Tag mindestens 65 min bringt; mit einer 45-min-Routine heißt es „mehr geht mit weiteren Ausdauertagen oder einer längeren Ausdauer-Routine“.)
 - Kraft und Gewicht: siehe Z1 und Z2.
 
 ### Nicht entschieden (nicht Teil von Z1–Z3, nur nach Rückfrage bauen)

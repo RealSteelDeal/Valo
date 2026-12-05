@@ -15,6 +15,7 @@
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { coach, legacyAccount } from '$lib/coach';
 	import { profileField } from '$lib/profile';
+	import { bodyLog } from '$lib/body';
 	import { tipsState, dismissChange, changeEntries, restoreChanges, hiddenOf } from '$lib/tips';
 	import { planUpdate, validUpdKey, WINDOW } from '$lib/planupdate';
 	import { applyPlanUpdate } from '$lib/planActions';
@@ -45,6 +46,7 @@
 	let coachV = $state(coach.get());
 	let tipsV = $state(tipsState.get());
 	let profileV = $state(profileField.get());
+	let bodyV = $state(bodyLog.get());
 	let online = $state(true);
 	let hold = $state(false); // Halteplan (1 Krafttag) nur auf ausdrücklichen Wunsch (A3)
 	let picks = $state({}); // eigene Häkchen je Zeile; sonst gilt die Vorauswahl (A4)
@@ -66,7 +68,7 @@
 		return buildEntries(stats, readOutbox(), catalog);
 	});
 	const result = $derived(
-		planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries, tips: tipsV, now, legacy: legacyAccount(), profile: profileV, phaseKey, hold })
+		planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries, tips: tipsV, now, legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey, hold })
 	);
 	const withChanges = $derived(result.routines.filter((r) => r.changes.length));
 	const quiet = $derived(result.routines.filter((r) => !r.changes.length && r.planned));
@@ -221,6 +223,7 @@
 		const unCoach = coach.on((v) => (coachV = v));
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
+		const unBody = bodyLog.on((v) => (bodyV = v));
 		return () => {
 			removeEventListener('online', on);
 			removeEventListener('offline', off);
@@ -229,6 +232,7 @@
 			unCoach();
 			unTips();
 			unProfile();
+			unBody();
 			toast.clear();
 		};
 	});

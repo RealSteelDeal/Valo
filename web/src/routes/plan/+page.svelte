@@ -20,6 +20,7 @@
 	import { planCheck, hideKeysOf, dayName } from '$lib/plancheck';
 	import { coach, hasCoach, legacyAccount } from '$lib/coach';
 	import { profileField } from '$lib/profile';
+	import { bodyLog } from '$lib/body';
 	import { tipsState, hide, hiddenOf } from '$lib/tips';
 	import { planUpdate } from '$lib/planupdate';
 	import { planEntry, updateCount } from '$lib/planentry';
@@ -60,6 +61,7 @@
 	let coachV = $state(coach.get());
 	let tipsV = $state(tipsState.get());
 	let profileV = $state(profileField.get());
+	let bodyV = $state(bodyLog.get());
 	const toast = toaster();
 
 	const list = $derived(routines(catalog.templates));
@@ -94,7 +96,7 @@
 	const entry = $derived(planEntry(list));
 	const update = $derived.by(() => {
 		if (entry.mode !== 'update') return null;
-		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: buildEntries(cachedStatsData(), readOutbox(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
+		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: buildEntries(cachedStatsData(), readOutbox(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
 		const count = updateCount(result);
 		const top = topRow(result);
 		return { count, top: top ? rowTitle(top, Object.fromEntries(list.map((r) => [r.id, r.name]))) : '' };
@@ -374,10 +376,12 @@
 		const unCoach = coach.on((v) => (coachV = v));
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
+		const unBody = bodyLog.on((v) => (bodyV = v));
 		return () => {
 			unCoach();
 			unTips();
 			unProfile();
+			unBody();
 			removeEventListener('online', on);
 			removeEventListener('offline', off);
 			unGoal();
@@ -513,6 +517,7 @@
 	{plan}
 	coach={coachV}
 	profile={profileV}
+	body={bodyV}
 	{entries}
 	currentCheck={check}
 	phaseKey={phaseAt(cachedPhaseLog(), new Date())}

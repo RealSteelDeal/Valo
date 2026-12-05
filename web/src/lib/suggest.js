@@ -5,15 +5,16 @@
 // allgemeines Trainingswissen, nicht fachlich geprüft.
 import { fromLegacy, routines as routineList } from './data.js';
 import { patternOf, stressOf, trackingOf, newId } from './exercises.js';
-import { primaryOf, planVolume, FOCUS_UNITS, COUNTED, GROUPS, fmtSets } from './volume.js';
+import { primaryOf, planVolume, FOCUS_UNITS, COUNTED, GROUPS, MAJOR_GROUPS, fmtSets } from './volume.js';
 import { avoidTags, askTags, restrictionsOf, restrictionsDecided, hasSavedArea, defaultKraftDays, ageOf, stressShort, areaLabel, STRESS_TAGS, MINUTES } from './coach.js';
-import { normalizeGroups, estimateMinutes, trackingLookup } from './routine.js';
+import { normalizeGroups, estimateMinutes, trackingLookup, zone2Minutes } from './routine.js';
 import { cutPlan, planSeconds } from './budget.js';
 import { planCheck } from './plancheck.js';
 import { routineFor, dayEntries, WEEK_ORDER } from './schedule.js';
 import { muscleLabel } from './muscles.js';
-import { gearAvailable, gearOk, gearMissing, missingText, HOME_GEAR } from './gear.js';
+import { gearAvailable, gearOk, gearMissing, missingText, gearOf, HOME_GEAR } from './gear.js';
 import { isOutdoor } from './cardio.js';
+import { goalWeights, currentWeight, heavyTarget, enduranceDays, enduranceGapText, goalsLine, weightReason, MUSCLE_REST_MIN, MUSCLE_SETS } from './coachGoals.js';
 
 // ---------- Daten ----------
 
@@ -176,10 +177,17 @@ function currentKraft(current, exercises, phaseKey) {
 	return r ? fromLegacy(r, phaseKey, exercises) : null;
 }
 
-/** Rahmen des Vorschlags (Schritt 1): Krafttage, Ausdauertage, Minuten, Aufteilung – auch Vorbelegung im Sheet. */
-export function frameOf({ coach = {}, exercises = [], current = { plan: [], list: [] }, phaseKey } = {}) {
+/** Ziele des Profils mit dem aktuellen Gewicht (neuester Eintrag im Körper-Tab, sonst Profil) und dem Zielgewicht. */
+const goalsOf = (coach, profile, body) => goalWeights(coach, { weight: currentWeight(profile, body), goalKg: profile?.goal_kg });
+
+/**
+ * Rahmen des Vorschlags (Schritt 1): Krafttage, Ausdauertage, Minuten, Aufteilung – auch Vorbelegung im Sheet.
+ * Ohne eigene Angabe zu Ausdauertagen folgt die Vorgabe dem Ausdauer-Wochenziel der Ziele (höchstens 2, A23), sonst 1.
+ */
+export function frameOf({ coach = {}, exercises = [], current = { plan: [], list: [] }, phaseKey, profile = {}, body = [] } = {}) {
 	const kraft = defaultKraftDays(coach);
-	const ausdauer = Number.isInteger(coach?.days?.ausdauer) ? coach.days.ausdauer : 1;
+	const target = Number.isInteger(coach?.days?.ausdauer) ? null : goalsOf(coach, profile, body).endurance;
+	const ausdauer = Number.isInteger(coach?.days?.ausdauer) ? coach.days.ausdauer : target ? enduranceDays(target, kraft) : 1;
 	let minutes = coach?.minutes;
 	if (!MINUTES.includes(minutes)) {
 		const cur = currentKraft(current, exercises, phaseKey);
@@ -357,7 +365,24 @@ function prepFor(ctx, cur) {
 	return { block, why, swapped };
 }
 
-function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
+// Geräte, die selbst Last bringen (G): ohne eines davon (z. B. Eigengewicht mit optionalem Gewicht, nur Bank oder Barren)
+// gibt es nichts zum Beladen, der schwerere Bereich passt dann nicht. Unbekannte Ausrüstung (eigene Übungen) zählt als beladbar.
+const LOAD_GEAR = ['langhantel', 'sz', 'kurzhantel', 'kettlebell', 'kabel', 'maschine'];
+const loadable = (ex) => {
+	const g = gearOf(ex);
+	return !g || g.flat().some((k) => LOAD_GEAR.includes(k));
+};
+
+/**
+ * Ziel Kraft (Z2) an der Übung des ersten Platzes: nur Gewicht × Wdh und Gegengewicht mit Gerät für Last, nicht bei
+ * offener Klären-Frage oder Meiden-Tag (G; kein Weiterreichen an eine andere Übung). → 'heavy' | 'ask' | 'plain'
+ */
+function heavyFor(ex, ctx) {
+	if (!['weight_reps', 'assisted'].includes(trackingOf(ex)) || !loadable(ex)) return 'plain';
+	return stressOf(ex).some((t) => ctx.ask.has(t) || ctx.avoid.has(t)) ? 'ask' : 'heavy';
+}
+
+function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restMin = 0 }) {
 	const tpl = DAY_TEMPLATES[tplKey];
 	const reasons = {};
 	const warnings = [];
@@ -368,6 +393,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 	const restOf = {};
 	const slots = {}; // Item-id → Platz (für „Plan aktualisieren“: welcher Platz füllt eine Lücke im Plan-Check)
 	const isB = tplKey.endsWith('_b');
+	let heavyId = '';
 	for (const s of tpl.slots) {
 		if (s.rest) restOf[s.group] = s.rest;
 		const { list, avoided, gearOut } = ranking(s.slot, ctx);
@@ -385,6 +411,11 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 		const target = defaultTarget(ex, s);
 		const id = newId('i', 6);
 		const solo = !fitting.length && partners.length > 0;
+		const z2 = heavy && s === tpl.slots[0] ? heavyFor(ex, ctx) : '';
+		if (z2 === 'heavy') {
+			target.reps = heavy.reps;
+			heavyId = id;
+		}
 		items.push({ id, exercise: ex.key, group: s.group, sets: s.sets, reps: target.reps, rest: 0, perSide: target.perSide, solo });
 		slots[id] = s.slot;
 		add(id, REQUIRED.includes(s.slot) ? reason(`${SLOT_LABEL[s.slot]} – je eine Bein-, Zug- und Druckübung als Minimum`, [11]) : reason(SLOT_LABEL[s.slot], ['G']));
@@ -403,14 +434,27 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 		if (target.perSide) add(id, reason('je Seite', ['G']));
 		if (solo) add(id, reason('Kein Supersatz: nur Übungen mit demselben Hauptmuskel übrig', [27]));
 		add(id, reason('2–3 Sätze pro Übung', [1]));
+		if (z2 === 'heavy') add(id, reason(`${heavy.reps} Wdh mit 1–3 Wdh Reserve, ${heavy.why}: Maximalkraft steigt mehr mit schweren Lasten und wenn die Übung früh in der Einheit kommt. Den belegten Bereich (ab 80 % der Maximallast) erreicht es nur teilweise; das genaue Fenster ist eine Faustregel.`, [1, 72, 'F']));
+		if (z2 === 'ask') add(id, reason('Hier bleibt der übliche Wdh-Bereich, weil die Übung eine Belastung hat, die du mit deinem Behandlungsteam klären willst.', ['G']));
+		if (z2 === 'plain') add(id, reason('Hier bleibt der übliche Wdh-Bereich: ohne Zusatzgewicht bzw. bei Wiederholungen oder Zeit gibt es keinen schwereren Bereich.', ['G']));
 	}
 	// Pause am letzten Item der Gruppe; ohne Supersätze (bzw. bei gleichem Hauptmuskel) je Item die Pause der Gruppe
 	const byGroup = {};
 	for (const it of items) (byGroup[it.group] ||= []).push(it);
+	// Muskelaufbau (A8): Gruppenpausen unter 75 s auf 75 s; Ziel Kraft (Z2): an der ersten Hauptübung mindestens 120 s
+	// (im Supersatz die Pause der Gruppe, sonst nur dieses Item). Pausen werden nie gesenkt.
+	const lifted = (sec) => (restMin && sec > 0 && sec < restMin ? restMin : sec);
+	const heavyRest = (sec) => Math.max(sec, heavy?.rest || 0);
 	for (const [g, list] of Object.entries(byGroup)) {
 		const split = supersets === false || list.some((it) => it.solo);
-		if (split) list.forEach((it) => Object.assign(it, { group: '', rest: restOf[g] || 0 }));
-		else list.at(-1).rest = restOf[g] || 0;
+		const base = lifted(restOf[g] || 0);
+		if (split) list.forEach((it) => Object.assign(it, { group: '', rest: it.id === heavyId ? heavyRest(base) : base }));
+		else list.at(-1).rest = list.some((it) => it.id === heavyId) ? heavyRest(base) : base;
+		for (const it of list) {
+			if (!it.rest) continue;
+			if (it.rest > base) add(heavyId, reason(`${it.rest / 60} min Pause: Mit Trainingserfahrung braucht maximale Kraft eher längere Pausen`, [75, 'G']));
+			else if (base > (restOf[g] || 0)) add(it.id, reason(`${base} s Pause für Muskelaufbau: Über 60 s gibt es eventuell einen kleinen Vorteil, 75 s sind eine Setzung`, [77, 'G']));
+		}
 	}
 	// normalizeGroups benennt fortlaufend neu; ein Supersatz mit nur noch einer Übung wird Einzelübung
 	const norm = normalizeGroups(items);
@@ -433,7 +477,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays }) {
 	}
 	if (setsItems.length) blocks.push(setsBlock);
 	blocks.push(cardioBlock('z', 'main', ZONE2_SEC, {}, outdoor));
-	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, tplKey, slots };
+	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, tplKey, slots, heavied: !!heavyId };
 }
 
 // ---------- Woche ----------
@@ -460,16 +504,19 @@ const uniqueName = (name, taken) => {
  * Regelbasierter Planvorschlag. Ändert nichts. Eingaben: coach (coach.js), profile, exercises (Katalog),
  * entries (buildEntries, für „schon Verlauf“), current: { plan, list } (Vorbereitung, Tage, Uhrzeiten),
  * phaseKey (phaseAt(cachedPhaseLog(), now), für Routinen im Format 1), legacy (Bestandskonto, Vorgabe das
- * angemeldete Konto; nur dann gilt ohne Entscheidung der Meiden-Rückfall, siehe coach.js).
+ * angemeldete Konto; nur dann gilt ohne Entscheidung der Meiden-Rückfall, siehe coach.js), body (users.body_log,
+ * aktuelles Gewicht für das Ziel Gewicht). Ziele (coach.goals) wirken über coachGoals.js; ohne Ziele wie bisher.
  * → { split, splitLabel, frame, routines: [{ name, kind, blocks (Format 2, ohne Block-IDs), reasons: { itemId: [Reason] }, slots: { itemId: Platz } }],
  *     plan: [{ day, time, kind, routineIndex | routineId, optional }], volume, check (planCheck),
  *     warnings: [{ id, text, sources }], notes: [{ id, text, sources }], intro: [{ text, sources }],
- *     minutes: [je Routine geschätzt], sets: [je Routine], replaced: [{ day, routine }] }
+ *     minutes: [je Routine geschätzt], sets: [je Routine], replaced: [{ day, routine }],
+ *     goals: null | { line, reasons: [Reason], target, planned } }
  * Reason: { text, sources: [n | 'G' | 'F' | 'eigen'] }
  */
-export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries = [], current = { plan: [], list: [] }, now = new Date(), phaseKey, legacy } = {}) {
+export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [], entries = [], current = { plan: [], list: [] }, now = new Date(), phaseKey, legacy } = {}) {
 	const ctx = makeCtx({ coach, exercises, entries, now, legacy });
-	const frame = frameOf({ coach, exercises, current, phaseKey });
+	const gw = goalsOf(coach, profile, body);
+	const frame = frameOf({ coach, exercises, current, phaseKey, profile, body });
 	const { kraft: k } = frame;
 	let a = frame.ausdauer;
 	const minutes = frame.minutes;
@@ -494,20 +541,24 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	const prep = prepFor(ctx, cur);
 	if (prep?.note) note(prep.note);
 	const supersets = coach?.prefs?.supersets !== false;
+	const ht = heavyTarget(gw, coach?.experience);
+	const heavy = ht && { ...ht, why: gw.w.muskel > 0 ? 'weil du Kraft vor Muskelaufbau gewichtet hast' : 'weil dir Kraft wichtig ist' };
+	const restMin = gw.muscle ? MUSCLE_REST_MIN : 0;
 	let kraft = split.templates.map((t) => {
-		const day = buildDay(t, ctx, prep, { supersets, kraftDays: k });
+		const day = buildDay(t, ctx, prep, { supersets, kraftDays: k, heavy, restMin });
 		day.warnings.forEach(warn);
 		return day;
 	});
 	if (k === 1) kraft[0].name = 'Ganzkörper';
 
-	// 6. Zeit: kürzen wie „Wenig Zeit?“, Untergrenze 2 Sätze (ACSM 2026), Schwerpunkt zuletzt (G)
+	// 6. Zeit: kürzen wie „Wenig Zeit?“, Untergrenze 2 Sätze (ACSM 2026), Schwerpunkt zuletzt (G);
+	// Ziele mit Kraft vor Ausdauer (K > A, Z3): Zone 2 vor den Sätzen
 	const focusMuscles = new Set((coach?.focus || []).flatMap((g) => (FOCUS_UNITS[g] || []).flat()));
 	const isFocusItem = (it) => focusMuscles.has(primaryOf(ctx.byKey[it.exercise]));
 	const seconds = (r) => planSeconds(r.blocks, {}, ctx.est);
 	for (const r of kraft) {
 		if (seconds(r) <= target) continue;
-		const res = cutPlan(r.blocks, minutes + 5, { minSets: 2, later: isFocusItem, tracking: ctx.est.tracking });
+		const res = cutPlan(r.blocks, minutes + 5, { minSets: 2, later: isFocusItem, tracking: ctx.est.tracking, zone2First: gw.zone2First });
 		r.blocks = res.blocks.filter((b) => !res.skip[b.id]);
 		for (const c of res.changes) if (c.kind === 'sets') for (const id of c.itemIds) (r.reasons[id] ||= []).push(reason(`gekürzt wegen ${minutes} min, Reihenfolge wie ‚Wenig Zeit?‘ (Setzung)`, ['G']));
 		if (res.fits) continue;
@@ -516,12 +567,16 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 		if (seconds(r) > target) warn({ id: `too_long:${r.tplKey}`, text: `${r.name}: ca. ${Math.round(seconds(r) / 60)} min – kürzer geht nur mit weniger Übungen`, sources: ['G'] });
 	}
 
-	// 7. Schwerpunkt (Bericht 7.3 Schritt 5): etwa 10 Sätze je Muskelgruppe (ACSM 2026)
+	// 7. Schwerpunkt (Bericht 7.3 Schritt 5): etwa 10 Sätze je Muskelgruppe (ACSM 2026). Ziel Muskelaufbau (A6):
+	// dasselbe für die übrigen großen Gruppen, nur innerhalb der Minuten; ohne Rumpf (G: kein Bauchprogramm als Pflicht)
 	const vol = () => weekVolume(kraft, split.seq, ctx, phaseKey);
 	const allFit = (list) => list.every((r) => seconds(r) <= target);
-	for (const g of coach?.focus || []) {
+	const focusList = coach?.focus || [];
+	const muscleList = gw.muscle ? MAJOR_GROUPS.filter((g) => g !== 'rumpf' && !focusList.includes(g)) : [];
+	const raiseGroup = (g) => {
+		const byGoal = !focusList.includes(g);
 		let f = vol().focus[g];
-		if (!f || f.sets >= FOCUS_MIN) continue;
+		if (!f || f.sets >= FOCUS_MIN) return;
 		const unit = f.unit;
 		const inUnit = (it) => unit.includes(primaryOf(ctx.byKey[it.exercise]));
 		const raised = clone(kraft);
@@ -532,7 +587,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 			kraft = raised;
 		}
 		f = vol().focus[g];
-		if (f.sets >= FOCUS_MIN) continue;
+		if (f.sets >= FOCUS_MIN) return;
 		const slotKey = UNIT_SLOT[unit[0]];
 		const week = new Set(kraft.flatMap(keysOf));
 		const ex = slotKey && ranking(slotKey, ctx).list.find((x) => !week.has(x.key));
@@ -543,9 +598,10 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 			for (const r of withExtra) {
 				const b = r.blocks.find((x) => x.type === 'sets');
 				if (!b) continue;
-				b.items.push({ id, exercise: ex.key, sets: 2, reps: t.reps, rest: 60 });
+				b.items.push({ id, exercise: ex.key, sets: 2, reps: t.reps, rest: restMin || 60 });
 				r.slots = { ...r.slots, [id]: slotKey };
-				(r.reasons[id] ||= []).push(reason(`Zusatz für den Schwerpunkt ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1]), reason('2–3 Sätze pro Übung', [1]));
+				(r.reasons[id] ||= []).push(byGoal ? reason(`Zusatz für Muskelaufbau ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1, 9]) : reason(`Zusatz für den Schwerpunkt ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1]), reason('2–3 Sätze pro Übung', [1]));
+				if (restMin) r.reasons[id].push(reason(`${restMin} s Pause für Muskelaufbau: Über 60 s gibt es eventuell einen kleinen Vorteil, 75 s sind eine Setzung`, [77, 'G']));
 				if (t.perSide) r.reasons[id].push(reason('je Seite', ['G']));
 			}
 			if (allFit(withExtra)) {
@@ -554,8 +610,34 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 			}
 		}
 		f = vol().focus[g];
-		if (f.sets < FOCUS_MIN) warn({ id: `focus:${g}`, text: `Schwerpunkt ${groupLabel(g)}: ${fmtSets(f.sets)} von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Krafttag`, sources: [1] });
+		if (f.sets >= FOCUS_MIN) return;
+		if (byGoal) note({ id: `muscle:${g}`, text: `Muskelaufbau ${groupLabel(g)}: ${fmtSets(f.sets)} von etwa ${MUSCLE_SETS} Sätzen pro Woche – mehr geht mit mehr Zeit oder einem weiteren Krafttag`, sources: [1, 9] });
+		else warn({ id: `focus:${g}`, text: `Schwerpunkt ${groupLabel(g)}: ${fmtSets(f.sets)} von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Krafttag`, sources: [1] });
+	};
+
+	// 7b. Zone 2 verlängern, solange an allen Krafttagen 10 min Luft bleibt (G: Ausdauer zuerst)
+	const zone2Of = (r) => r.blocks.find((b) => b.type === 'cardio' && b.cardio?.zone2);
+	const extendZone2 = () => {
+		while (kraft.every((r) => zone2Of(r) && seconds(r) + 600 <= minutes * 60 && Number(zone2Of(r).items[0].seconds) + 300 <= ZONE2_MAX_SEC))
+			for (const r of kraft) {
+				const z = zone2Of(r);
+				z.items[0].seconds = Number(z.items[0].seconds) + 300;
+				z.minutes = Math.round(z.items[0].seconds / 60);
+			}
+	};
+
+	// Der Schwerpunkt ist eine ausdrückliche Wahl und kommt immer zuerst. Die Zusätze für Muskelaufbau nutzen die übrige
+	// Zeit nur vor der Zone-2-Verlängerung, wenn die Kraft-Seite höher gewichtet ist (K > A, Z3); sonst bleibt es bei
+	// „Ausdauer zuerst“ und sie bekommen, was danach noch übrig ist (G)
+	focusList.forEach(raiseGroup);
+	if (gw.zone2First) {
+		muscleList.forEach(raiseGroup);
+		extendZone2();
+	} else {
+		extendZone2();
+		muscleList.forEach(raiseGroup);
 	}
+
 	const v = vol();
 	for (const m of COUNTED) {
 		const n = v.muscles[m]?.sets || 0;
@@ -571,15 +653,6 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 			text: `Schultern werden über das Drücken mittrainiert. ${hasSavedArea('schulter', coach) ? 'Direkte Übungen meidet der Plan wegen der Einschränkung.' : 'Eine eigene Schulterübung sieht der Vorschlag nicht vor.'}`,
 			sources: ['G']
 		});
-
-	// 7b. Zone 2 verlängern, solange an allen Krafttagen 10 min Luft bleibt (G: Ausdauer zuerst)
-	const zone2Of = (r) => r.blocks.find((b) => b.type === 'cardio' && b.cardio?.zone2);
-	while (kraft.every((r) => zone2Of(r) && seconds(r) + 600 <= minutes * 60 && Number(zone2Of(r).items[0].seconds) + 300 <= ZONE2_MAX_SEC))
-		for (const r of kraft) {
-			const z = zone2Of(r);
-			z.items[0].seconds = Number(z.items[0].seconds) + 300;
-			z.minutes = Math.round(z.items[0].seconds / 60);
-		}
 
 	// 10. Wochentage (vor 8, damit die Ausdauertage freie Tage bekommen)
 	const list = (current?.list || []).filter((r) => r && !r.archived);
@@ -606,11 +679,22 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	const outdoorOk = (r) => (r.blocks || []).filter((b) => b?.type === 'cardio').every((b) => isOutdoor(b.cardio?.activity));
 	const endurance = list.find((r) => r.kind === 'ausdauer' && (!outdoor || outdoorOk(r)));
 	const extraRoutines = [];
+	// Ziele (Z1/Z3): Zone 2 der neuen Ausdauer-Routine = Lücke zum Ausdauer-Wochenziel je Ausdauertag, 30–60 min (G)
+	const kraftZone2 = split.seq.reduce((sum, i) => sum + zone2Minutes(kraft[i]), 0);
+	const goalTarget = gw.endurance;
+	const enduranceMin = goalTarget && a > 0 ? Math.min(60, Math.max(30, Math.round((goalTarget - kraftZone2) / a / 5) * 5)) : 45;
 	if (a > 0 && !endurance) {
 		const blocks = [cardioBlock('w', 'warm', WARM_SEC, { optional: true }, outdoor)];
 		if (prep?.block) blocks.push({ ...clone(prep.block), optional: true });
-		blocks.push(cardioBlock('z', 'main', 2700, {}, outdoor));
+		blocks.push(cardioBlock('z', 'main', enduranceMin * 60, {}, outdoor));
 		extraRoutines.push({ name: 'Ausdauer', kind: 'ausdauer', blocks, reasons: {}, tplKey: 'ausdauer' });
+	}
+	const enduranceZone2 = endurance ? zone2Minutes(fromLegacy(endurance, phaseKey, exercises)) : 0;
+	const endurancePlanned = Math.round(kraftZone2 + a * (endurance ? enduranceZone2 : a > 0 ? enduranceMin : 0));
+	if (goalTarget && endurancePlanned < goalTarget) {
+		// Ein weiterer Tag bringt die Zone 2 der vorhandenen Routine bzw. der neuen; ohne Ausdauertage, was ein erster bekäme
+		const dayMin = endurance ? enduranceZone2 : a > 0 ? enduranceMin : Math.min(60, Math.max(30, Math.round((goalTarget - kraftZone2) / 5) * 5));
+		warn({ id: 'endurance_goal', text: enduranceGapText(endurancePlanned, goalTarget, { dayMin, freeDay: k + a < 7, existing: !!endurance }), sources: [6] });
 	}
 
 	// 9. Alter
@@ -646,6 +730,7 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 	intro.push({ text: 'Nach etwa 8 Wochen Plan-Check ansehen; eine Entlastung schlägt bei Bedarf ein Tipp vor.', sources: ['G', 14] });
 
 	return {
+		goals: goalsResult(gw, { kraft, seq: split.seq, a, endurance: !!endurance, enduranceMin, planned: endurancePlanned, heavy, restMin }),
 		split: splitKey,
 		splitLabel: split.label,
 		frame: { ...frame, ausdauer: a },
@@ -663,6 +748,42 @@ export function suggestPlan({ coach = {}, profile = {}, exercises = [], entries 
 }
 
 /**
+ * Ziel-Zeile und Gründe für die Vorschau (nur mit Zielen, sonst null): je Ziel eine Zeile, ohne Körperwerte.
+ * → { line, reasons: [{ text, sources }], target, planned }
+ */
+function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heavy, restMin }) {
+	if (!gw.any) return null;
+	const reasons = [];
+	if (gw.endurance) {
+		const z2 = seq.map((i) => Math.round(zone2Minutes(kraft[i])));
+		const [lo, hi] = [Math.min(...z2), Math.max(...z2)];
+		const parts = [hi > 0 ? `Zone 2 an jedem Krafttag ${lo === hi ? lo : `${lo}–${hi}`} min` : 'keine Zone 2 an den Krafttagen'];
+		if (a > 0) parts.push(`${a} ${a === 1 ? 'Ausdauertag' : 'Ausdauertage'}${endurance ? '' : ` à ${enduranceMin} min Zone 2`}`);
+		reasons.push({ text: `Ausdauer: ${parts.join(' plus ')}, zusammen etwa ${planned} von ${gw.endurance} min pro Woche (empfohlen sind 150–300 min).`, sources: [6, 'G'] });
+	}
+	const wr = weightReason(gw);
+	if (wr) reasons.push(wr);
+	if (heavy) {
+		const head = gw.w.muskel > 0 ? 'Kraft vor Muskelaufbau' : 'Ziel Kraft';
+		const n = seq.filter((i) => kraft[i].heavied).length;
+		const dose = `mit ${heavy.reps} Wdh${heavy.rest ? ` und ${heavy.rest / 60} min Pause` : ''}`;
+		if (n === 0) reasons.push({ text: `${head}: Die erste Hauptübung bleibt beim üblichen Wdh-Bereich (Begründung an der Übung).`, sources: ['G'] });
+		else reasons.push({
+			text: `${head}: die erste Hauptübung ${n === seq.length ? 'jedes Krafttags' : `an ${n} von ${seq.length} Krafttagen (sonst bleibt der übliche Bereich, Begründung an der Übung)`} ${dose}. Das genaue Fenster ist eine Faustregel.`,
+			sources: heavy.rest ? [1, 72, 75, 'F'] : [1, 72, 'F']
+		});
+	}
+	if (gw.muscle) reasons.push({ text: `Muskelaufbau: etwa ${MUSCLE_SETS} Sätze pro Woche je große Gruppe, soweit die Minuten reichen; Pausen mindestens ${restMin} s.`, sources: [1, 9, 77, 'G'] });
+	if (gw.zone2First) {
+		const head = gw.A > 0 ? `${gw.w.kraft >= gw.w.muskel ? 'Kraft' : 'Muskelaufbau'} ist dir wichtiger als Ausdauer` : 'Ausdauer hast du nicht als Ziel gewählt';
+		const kept = seq.some((i) => zone2Minutes(kraft[i]) > 0);
+		reasons.push({ text: kept ? `${head}: Beim Kürzen kommt Zone 2 (bis 15 min) vor den Sätzen dran.` : `${head}: Zone 2 passt an den Krafttagen nicht in die Zeit; beim Kürzen kam sie vor den Sätzen dran.`, sources: ['G'] });
+	}
+	if (gw.w.ruecken) reasons.push({ text: 'Rücken: Allgemeines Training reicht – Kraft plus Ausdauer oder Dehnen, 2–3-mal pro Woche. Ein eigenes Rumpfprogramm ist nicht besser.', sources: [36, 19, 18] });
+	return { line: `${goalsLine(gw)} Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern.`, reasons, target: gw.endurance, planned };
+}
+
+/**
  * Startpunkt „Ganzkörper A/B“ ohne Verlauf: die zwei Krafttage des Vorschlags mit 2 Tagen à 75 min (G: mit der
  * realistischen Zeitschätzung passen die Sätze der Tabelle 5.5 erst in 75 min; vorher als 60 min geschätzt).
  * Einschränkungen, fehlende Geräte und Ausrüstung aus dem übergebenen Trainingsprofil (entschiedene genau so, sonst bei
@@ -676,6 +797,13 @@ export function starterAB(exercises, templates, c = {}, { phaseKey, legacy } = {
 		...(restrictionsDecided(c) ? { restrictions: c.restrictions, ...(c.legacy_open === true ? { legacy_open: true } : {}) } : {})
 	};
 	return suggestPlan({ coach, exercises, entries: [], current: { plan: [], list: routineList(templates) }, phaseKey, legacy }).routines;
+}
+
+/** Quellen für ein „Warum?“: ohne Dubletten, belegte Nummern zuerst (in der Reihenfolge des Auftretens), dann 'eigen', 'F', 'G'. */
+export function orderSources(list = []) {
+	const uniq = [...new Set(list)];
+	const marks = ['eigen', 'F', 'G'];
+	return [...uniq.filter((s) => typeof s === 'number'), ...marks.filter((m) => uniq.includes(m)), ...uniq.filter((s) => typeof s !== 'number' && !marks.includes(s))];
 }
 
 /** Plan-Check vorher/nachher (Vergleich über die Prüfung `id`): nur Kategorien regel und plan zählen. */

@@ -149,3 +149,44 @@ test('Plan vorschlagen: offline gesperrt mit „Nur mit Netz“', async ({ page,
 	await expect(btn).toBeEnabled();
 	expect(db.templates).toHaveLength(2);
 });
+
+test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübung schwerer', async ({ page }) => {
+	const p = preset();
+	p.user.coach.goals = [{ key: 'kraft', weight: 2 }, { key: 'ausdauer', weight: 1 }];
+	await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/plan');
+	await page.getByRole('button', { name: 'Plan vorschlagen' }).click();
+	const s = sheet(page);
+	await expect(s.getByText('Aus deinem Trainingsprofil: Schwerpunkt Rücken · 1 Einschränkung · 2 Ziele')).toBeVisible();
+	await s.getByRole('button', { name: 'Vorschau zeigen' }).click();
+	const line = s.locator('.sg-goals');
+	await expect(line).toContainText('Deine Ziele: Kraft (sehr wichtig), Ausdauer (wichtig). Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern.');
+	const a = s.getByRole('region', { name: 'Ganzkörper A · Knie' });
+	await expect(a.locator('.sg-item').first()).toContainText('Beinpresse · 3 × 6–8');
+	const btn = line.getByRole('button', { name: 'Warum: Deine Ziele' });
+	const box = await btn.boundingBox();
+	expect(box.height).toBeGreaterThanOrEqual(44);
+	expect(box.width).toBeGreaterThanOrEqual(44);
+	await btn.click();
+	const why = page.getByRole('dialog', { name: 'Deine Ziele' });
+	// ohne Ziel Muskelaufbau kein „Kraft vor Muskelaufbau“
+	await expect(why).toContainText('Ziel Kraft: die erste Hauptübung jedes Krafttags mit 6–8 Wdh und 2 min Pause.');
+	await expect(why).not.toContainText('Kraft vor Muskelaufbau');
+	// Quellen: belegte zuerst, Faustregel und Setzung am Ende
+	await expect(why).toContainText(/Quelle öffnen\s*Faustregel, ohne Beleg\s*Setzung der App, ohne Beleg\s*$/);
+	await expect(why).toContainText('Kraft ist dir wichtiger als Ausdauer: Beim Kürzen kommt Zone 2 (bis 15 min) vor den Sätzen dran.');
+	await expect(why).toContainText(/Ausdauer: Zone 2 an jedem Krafttag/);
+	await expect(sheet(page)).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(why).toBeHidden();
+	await expect(sheet(page).locator('.sg-goals')).toBeVisible();
+});
+
+test('Plan vorschlagen ohne Ziele: keine Ziel-Zeile', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await login(page);
+	const s = await openPreview(page);
+	await expect(s.getByText('2 Krafttage · Ganzkörper A/B · je ca. 64 min')).toBeVisible();
+	await expect(s.locator('.sg-goals')).toHaveCount(0);
+});
