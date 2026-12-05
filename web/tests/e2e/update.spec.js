@@ -141,8 +141,12 @@ test('Eingetippt, aber nicht gespeichert: kein Neuladen, auch ohne Fokus im Feld
 	await expect(kg).toHaveValue('81,4');
 
 	// Nach dem Speichern ist das Formular leer: Der nächste Moment im Vordergrund lädt neu.
+	// Erst wenn der Schreibzugriff am Server (body_log) fertig ist, sonst sperrt `saving` das Neuladen zu Recht
+	// (auf einem langsamen CI-Runner lief er sonst noch beim Zurückkehren).
+	const written = page.waitForResponse((r) => /\/api\/collections\/users\/records\//.test(r.url()) && r.request().method() === 'PATCH');
 	await page.getByRole('button', { name: 'Speichern' }).first().click();
 	await expect(kg).toHaveValue('');
+	await written;
 	const load = page.waitForEvent('load');
 	await backToForeground(page);
 	await load;
