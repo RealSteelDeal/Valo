@@ -1,6 +1,6 @@
 <script>
 	// Bildnachweise der Übungsbilder (CC BY-SA): je Ordner Verwendung, je Bild Urheber, Titel, Quelle (fester Commit),
-	// Vorlage mit früheren Änderungen, Lizenz und unsere Änderungen. Anker `m-<ordner>` je Bild. Texte in Alltagssprache: technische Angaben (Dateinamen,
+	// Vorlage mit früheren Änderungen, Lizenz und unsere Änderungen; am Ende die Piktogramme der Cardio-Aktivitäten (eigene Zeichnungen). Anker `m-<ordner>` je Bild. Texte in Alltagssprache: technische Angaben (Dateinamen,
 	// englische Vermerke der Vorlage) als Zitat gekennzeichnet; „currentColor“ nur in LICENSES.md und den Metadaten.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -13,6 +13,9 @@
 	import Images from '@lucide/svelte/icons/images';
 	import Library from '@lucide/svelte/icons/library';
 	import Scale from '@lucide/svelte/icons/scale';
+	import Shapes from '@lucide/svelte/icons/shapes';
+	import ActivityIcon from '$lib/ActivityIcon.svelte';
+	import { ACTIVITIES } from '$lib/cardio';
 
 	let names = $state({});
 	const nameMap = (cat) => Object.fromEntries((cat?.exercises || []).map((e) => [e.key, e.name]));
@@ -94,6 +97,18 @@
 			<p class="muted gaps">Noch ohne Bild (dort steht ein Symbol als Platzhalter): {gaps.join(', ')}. Alle übrigen Übungen bekommen ihre Bilder in einem späteren Schritt.</p>
 		{/if}
 	</section>
+
+	<section id="piktogramme">
+		<SectionTitle icon={Shapes} title="Piktogramme" />
+		<div class="card text">
+			<p>Die kleinen Piktogramme der Cardio-Aktivitäten (Auswahl auf der Timer-Karte, im Abschluss, beim Bearbeiten und im Routineneditor) sind eigene Zeichnungen der App, ohne fremde Vorlage. Rad, „Gemischt“ und „Keine Vorgabe“ nutzen Icons aus Lucide (ISC-Lizenz), wie die übrigen Symbole der App.</p>
+			<p>Auf der Timer-Karte steht klein das erste Bild des gewählten Geräts aus der Liste oben; Antippen zeigt es groß mit seinem Nachweis. Ohne Bild (draußen) oder bevor es geladen ist, steht dort das Piktogramm.</p>
+			<ul class="picts">
+				{#each ACTIVITIES as a (a.key)}<li><ActivityIcon key={a.key} />{a.label}</li>{/each}
+			</ul>
+			<a href="https://lucide.dev/license" target="_blank" rel="noopener">Lucide-Lizenz (ISC)<ExternalLink aria-hidden="true" /></a>
+		</div>
+	</section>
 </main>
 
 <style>
@@ -113,4 +128,7 @@
 	.entry ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
 	.entry li { display: grid; gap: 0; padding-top: 6px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 	.gaps { margin: 6px 2px 0; }
+	.picts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; font-size: 15px; }
+	.picts li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+	.picts :global(.act-ico) { width: 24px; height: 24px; }
 </style>

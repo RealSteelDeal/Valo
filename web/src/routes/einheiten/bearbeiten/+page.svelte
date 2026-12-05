@@ -18,6 +18,7 @@
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
+	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import { rpeLabel } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { hrZones, seenMax, zoneMinutes } from '$lib/hr';
@@ -492,9 +493,13 @@
 				<div class="cardio">
 					<Segment class="seg4" size="sm" cols={2} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => form.cardio.splice(i, 1)}><X /></button>
-					<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}">
-						{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
-					</select>
+					<!-- Natives Auswahlfeld (kompakt, 8 Werte plus Altwerte); das Piktogramm der gewählten Aktivität steht davor -->
+					<span class="dsel" data-device={c.device}>
+						{#if c.device}<ActivityIcon key={c.device} />{/if}
+						<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}" class:withicon={!!c.device}>
+							{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
+						</select>
+					</span>
 					<label class="min"><input inputmode="decimal" bind:value={c.minutes} aria-label="Minuten Eintrag {i + 1}" aria-invalid={!!show(`minutes.${i}`)} />min</label>
 					<div class="details">
 						{#each [...activityFields(c.device), 'avg_hr'] as f (f)}
@@ -647,9 +652,13 @@
 	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 	.cardio :global(.seg4) { grid-column: 1 / 3; }
 	/* zwei Zeilen à zwei Feldern: „Aufwärmen“ passt in vier Spalten bei 360–390 px nicht ohne Trennung (Konzept 7) */
-	.cardio select { width: 100%; }
-	.min { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); grid-column: 2 / 4; }
-	.min input { width: 100%; text-align: center; font-weight: 600; }
+	/* Aktivität in einer eigenen Zeile: Mit Piktogramm passen lange Namen („Laufen (draußen)“) bei 360 px sonst nicht */
+	.dsel { position: relative; display: block; min-width: 0; grid-column: 1 / -1; }
+	.dsel select { width: 100%; }
+	.dsel select.withicon { padding-left: 38px; }
+	.dsel :global(.act-ico) { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; pointer-events: none; color: var(--ink); }
+	.min { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); grid-column: 1 / -1; }
+	.min input { width: 50%; text-align: center; font-weight: 600; }
 	.details { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 	.details label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	.details input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }

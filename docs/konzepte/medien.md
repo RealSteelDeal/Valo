@@ -1,6 +1,6 @@
 # Übungsmedien (Stand 4. 12. 2026)
 
-> Planungsstand und Begründung; maßgeblich sind Code und `CLAUDE.md`. Teil 1 (bisherige 38 Übungen und die Cardio-Geräte) ist umgesetzt, siehe [`docs/protokoll/2026-12-04-medien-1.md`](../protokoll/2026-12-04-medien-1.md).
+> Planungsstand und Begründung; maßgeblich sind Code und `CLAUDE.md`. Teil 1 (bisherige 38 Übungen und die Cardio-Geräte) ist umgesetzt, siehe [`docs/protokoll/2026-12-04-medien-1.md`](../protokoll/2026-12-04-medien-1.md); die Ergänzung „Cardio-Bilder“ (unten) ebenfalls, siehe [`docs/protokoll/2026-12-05-cardio-bilder.md`](../protokoll/2026-12-05-cardio-bilder.md).
 
 ## Ziel
 
@@ -65,6 +65,18 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 ## Erzeugung
 
 `web/scripts/media.mjs` lädt die Auswahl (`web/scripts/media/selection.json`) am festen Commit, prüft Lizenzangaben und Prüfsummen, färbt um, beschneidet, rundet und schreibt `web/static/media/`, `web/src/lib/media.data.js` und `LICENSES.md`. Dateien nie von Hand ändern; ein Unit-Test prüft Prüfsummen, Vollständigkeit der Nachweise und dass keine Datei ohne Nachweis liegt.
+
+## Cardio-Bilder (Ergänzung 5. 12. 2026)
+
+Wunsch: bei den Cardio-Übungen Icons bzw. Vorschaubilder. Kein eigenes Konzept; entschieden nach Empfehlung (der Nutzer hat offene Fragen an die Empfehlung übergeben).
+
+- **Vorschaubild auf der Timer-Karte:** erstes Bild der Folge des gewählten Geräts, 56 × 56 px rechts neben dem Titel an der Stelle des Hilfe-Knopfs, inline in der Textfarbe auf `--muted` wie in der Übungshilfe. Kopfzeile wird nur um rund 12 px höher, Timer-Ring, Start und Dauer bleiben, wo sie waren (Ebene 1). Kein Gerät gewählt: wie bisher nur der Hilfe-Knopf.
+- **Antippen öffnet die Übungshilfe** mit dem gewählten Gerät vorausgewählt („Gerät im Bild“): großes Bild, Bildfolge und Nachweis. Damit ist der Nachweis einen Tipp vom Bild entfernt (CC BY-SA 4.0, 3(a)(2) „in any reasonable manner“) und es gibt keinen zweiten Knopf für dieselbe Hilfe (keine Dublette). Der Name des Knopfs beginnt wie bisher mit „Hilfe zu <Übung>“ und nennt danach das Bild.
+- **Ohne Netz bzw. bis das Bild da ist:** in der Fläche das Piktogramm der Aktivität (wie der Platzhalter der Übungshilfe), der Hinweis „Bild noch nicht geladen – es braucht einmal Netz.“ steht im Namen der Fläche und groß in der Übungshilfe; kein Status-Text auf der Karte (Leitlinie: kein Status ohne Handlungsbedarf). Wieder online lädt das Bild nach. Laden wie bisher beim ersten Ansehen in den Cache `media`, nichts vorab.
+- **Aktivitäten ohne Bild** (Gehen/Laufen draußen; Workout Guide zeigt Gehen und Laufen nur auf dem Laufband): Piktogramm in derselben Fläche, nicht antippbar (die Übungshilfe von Aufwärmen/Zone 2 beschreibt Studiogeräte; draußen gab es schon bisher keinen Hilfe-Knopf).
+- **Piktogramme in der Aktivitätswahl** (Timer-Karte, Abschluss, Cardio-Block-Sheet im Routineneditor, vor dem Auswahlfeld beim Bearbeiten/Nachtragen): eigene Zeichnungen im Stil von Lucide (24er-Raster, 2 px, `currentColor`), weil Lucide 1.74.0 weder Laufband, Crosstrainer, Rudergerät, Treppensteiger noch eine laufende Figur hat; Rad über Lucide `bike`. Altwerte: „laufband“ wie Laufband gehen, „gemischt“ `heart-pulse`, „Keine Vorgabe (zuletzt gewählt)“ `rotate-ccw`. Die Strichzeichnungen selbst taugen dafür nicht: bei 20 px nicht lesbar, und die Wahl muss offline sofort stehen. Lizenz: eigene Zeichnung ohne fremde Vorlage, Vermerk in `activityIcons.js` und auf der Seite „Bildnachweise“ (Abschnitt „Piktogramme“).
+- **Bearbeiten/Nachtragen** behält das native Auswahlfeld (kompakt, Bedienung über das System); das Piktogramm der gewählten Aktivität steht davor, das Feld hat dafür eine eigene Zeile (lange Namen passten bei 360 px schon vorher nicht ganz).
+- Piktogramme sind dekorativ (`aria-hidden`), der Name der Aktivität bleibt der Name des Knopfs; Alt-Texte deutsch.
 
 ## Nächste Schritte
 
