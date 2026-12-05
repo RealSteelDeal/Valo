@@ -149,11 +149,10 @@ var (
 	plainThmb = jpegOf(36, 48)
 )
 
-// cipher: Bytes wie ein verschlüsseltes Foto (zufällig, fester Startwert, beginnt nicht mit der JPEG-Kennung).
+// cipher: Bytes wie ein verschlüsseltes Foto (zufällig mit festem Startwert, ohne Präfix wie das echte Chiffrat).
 func cipher(n int, seed int64) []byte {
 	b := make([]byte, n)
 	rand.New(rand.NewSource(seed)).Read(b)
-	b[0] = 0x00
 	return b
 }
 
@@ -210,6 +209,12 @@ func tokenOf(t *testing.T, u *core.Record) string {
 // multipartReq: Anlegen bzw. Ändern mit Dateien wie das SDK (multipart, JSON-Werte als Text).
 func multipartReq(t *testing.T, method, path string, data fields, fs files) *http.Request {
 	t.Helper()
+	return multipartNamed(t, method, path, data, fs, nil)
+}
+
+// multipartNamed: wie multipartReq, mit Dateinamen je Feld (sonst „<feld>.bin“).
+func multipartNamed(t *testing.T, method, path string, data fields, fs files, names map[string]string) *http.Request {
+	t.Helper()
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
 	for k, v := range data {
@@ -221,7 +226,11 @@ func multipartReq(t *testing.T, method, path string, data fields, fs files) *htt
 		_ = w.WriteField(k, s)
 	}
 	for k, b := range fs {
-		part, _ := w.CreateFormFile(k, k+".bin")
+		name := names[k]
+		if name == "" {
+			name = k + ".bin"
+		}
+		part, _ := w.CreateFormFile(k, name)
 		_, _ = part.Write(b)
 	}
 	_ = w.Close()
@@ -380,6 +389,14 @@ func TestEncryptedWay(t *testing.T) {
 	jpegLike := append([]byte{0xFF, 0xD8, 0xFF}, cipher(800, 4)...)
 	expect(t, "verschlüsselt, aber JPEG-Kennung", create(t, u, fields{"enc": encOf(vec.Kid)}, files{"file": jpegLike, "thumb": cipher(300, 5)}), "file", "photo_plain")
 	expect(t, "Vorschaubild mit JPEG-Kennung", create(t, u, fields{"enc": encOf(vec.Kid)}, files{"file": cipher(800, 6), "thumb": plainThmb}), "thumb", "photo_plain")
+	// Chiffrat beginnt zufällig auch mit der Signatur eines anderen Formats (etwa jede 2500. Datei): PocketBase
+	// prüft den Typ nicht (keine mimeTypes), der Upload geht durch.
+	for what, sig := range map[string][]byte{"gzip": {0x1F, 0x8B}, "MP3": {0xFF, 0xFB}, "EXE": []byte("MZ"),
+		"zlib": {0x78, 0x9C}, "UTF-16": {0xFF, 0xFE}, "JPEG XL": {0xFF, 0x0A}} {
+		f := append(append([]byte{}, sig...), cipher(3000, 20)...)
+		th := append(append([]byte{}, sig...), cipher(600, 21)...)
+		mustOK(t, "Chiffrat mit "+what+"-Signatur", create(t, u, fields{"enc": encOf(vec.Kid)}, files{"file": f, "thumb": th}))
+	}
 
 	// Bestandskonto mit eingeschalteter Verschlüsselung: ab dann nur noch verschlüsselt.
 	lu := newUser(t, true, true)
@@ -536,6 +553,60 @@ func TestOnlyOwner(t *testing.T) {
 	}
 }
 
+// Der Dateiname aus der Galerie (Aufnahmezeit, Ort) landet weder im Datensatz noch in den .attrs-Dateien des
+// Speichers: gespeichert wird photo_<zufall>.jpg bzw. .bin, als Originalname photo.jpg bzw. photo.bin.
+func TestNeutralNames(t *testing.T) {
+	names := map[string]string{"file": "IMG_20261201_143000_Musterstadt.jpg", "thumb": "IMG_20261201_143000_Musterstadt-klein.jpg"}
+	plain := newUser(t, true, false)
+	enc := newUser(t, false, true)
+	for _, c := range []struct {
+		what, ext string
+		u         *core.Record
+		data      fields
+		fs        files
+	}{
+		{"Klartext", ".jpg", plain, fields{}, files{"file": plainJPEG, "thumb": plainThmb}},
+		{"verschlüsselt", ".bin", enc, fields{"enc": encOf(vec.Kid)}, files{"file": cipher(3000, 30), "thumb": cipher(500, 31)}},
+	} {
+		clientN++
+		data := fields{"user": c.u.Id, "client_id": fmt.Sprintf("c%d", clientN), "date": "2026-12-01", "pose": "vorne", "width": 64, "height": 48}
+		for k, v := range c.data {
+			data[k] = v
+		}
+		id := mustOK(t, c.what, send(t, multipartNamed(t, http.MethodPost, recordsPath, data, c.fs, names), tokenOf(t, c.u)))
+		rec, _ := testApp.FindRecordById(Collection, id)
+		pattern := regexp.MustCompile(`^photo_[a-z0-9]{10}` + regexp.QuoteMeta(c.ext) + `$`)
+		for _, field := range []string{"file", "thumb"} {
+			if !pattern.MatchString(rec.GetString(field)) {
+				t.Errorf("%s %s: gespeicherter Name %q", c.what, field, rec.GetString(field))
+			}
+		}
+		entries, err := os.ReadDir(storageDir(t, id))
+		if err != nil || len(entries) == 0 {
+			t.Fatalf("%s: Speicherordner %v", c.what, err)
+		}
+		attrs := 0
+		for _, e := range entries {
+			low := strings.ToLower(e.Name())
+			if strings.Contains(low, "20261201") || strings.Contains(low, "musterstadt") || strings.Contains(low, "img") {
+				t.Errorf("%s: Datei %q trägt den Originalnamen", c.what, e.Name())
+			}
+			if !strings.HasSuffix(e.Name(), ".attrs") {
+				continue
+			}
+			attrs++
+			b, _ := os.ReadFile(filepath.Join(storageDir(t, id), e.Name()))
+			low = strings.ToLower(string(b))
+			if strings.Contains(low, "20261201") || strings.Contains(low, "musterstadt") || !strings.Contains(string(b), "photo"+c.ext) {
+				t.Errorf("%s: .attrs mit Originalnamen bzw. ohne neutralen Namen: %s", c.what, b)
+			}
+		}
+		if attrs != 2 {
+			t.Errorf("%s: %d .attrs-Dateien, erwartet 2", c.what, attrs)
+		}
+	}
+}
+
 // ---------- Konto löschen und Export (Freunde-Routen) ----------
 
 func storageDir(t *testing.T, id string) string {
@@ -663,7 +734,8 @@ func TestMigrationMatchesLimits(t *testing.T) {
 		if !ok || !ff.Protected || ff.MaxSize != f.limit || ff.MaxSelect != 1 || !ff.Required || len(ff.Thumbs) != 0 {
 			t.Errorf("Feld %s: %+v", f.name, ff)
 		}
-		if strings.Join(ff.MimeTypes, ",") != "image/jpeg,application/octet-stream" {
+		// Kein Typ-Filter: Chiffrat sähe zufällig wie eine Signatur aus; Klartext prüft checkJPEG.
+		if len(ff.MimeTypes) != 0 {
 			t.Errorf("%s: MIME %v", f.name, ff.MimeTypes)
 		}
 	}

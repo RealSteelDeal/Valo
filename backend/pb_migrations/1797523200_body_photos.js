@@ -5,13 +5,15 @@
 // geschützt: PocketBase liefert sie nur mit kurzlebigem Datei-Token und wendet dabei die viewRule an, also nur an den
 // Besitzer. Vorschaubild (`thumb`) erzeugt der Client, weil der Server verschlüsselte Dateien nicht verkleinern kann
 // (6.22); deshalb keine PocketBase-`thumbs`. `enc` leer = unverschlüsselt, sonst der Umschlag je Foto (3.5, P4-7).
+// Keine `mimeTypes`: PocketBase erkennt den Typ am Inhalt, und zufälliges Chiffrat sieht etwa jedes 2500. Mal wie
+// eine bekannte Signatur aus (gzip, MP3, EXE …) – verschlüsselte Uploads scheiterten dann zufällig. Klartext prüft
+// der Hook selbst auf JPEG; den Dateinamen ersetzt er durch einen neutralen.
 // Weitere Prüfungen (JPEG, Metadaten, Verschlüsselungspflicht, Anzahl, Dateien nicht austauschbar) macht der
 // Go-Hook backend/photos. Löschen des Kontos löscht Datensätze und Dateien mit (cascadeDelete).
 
 const AUTHED = '@request.auth.id != ""';
 const OWN = `${AUTHED} && user = @request.auth.id`;
 const USER_FIXED = "(@request.body.user:isset = false || @request.body.user = @request.auth.id)";
-const MIME = ["image/jpeg", "application/octet-stream"];
 
 migrate((app) => {
   const usersId = app.findCollectionByNameOrId("users").id;
@@ -28,8 +30,8 @@ migrate((app) => {
       { type: "text", name: "client_id", max: 60 },
       { type: "text", name: "date", required: true, pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
       { type: "select", name: "pose", required: true, maxSelect: 1, values: ["vorne", "seite", "hinten"] },
-      { type: "file", name: "file", required: true, maxSelect: 1, maxSize: 3146752, mimeTypes: MIME, protected: true },
-      { type: "file", name: "thumb", required: true, maxSelect: 1, maxSize: 262144, mimeTypes: MIME, protected: true },
+      { type: "file", name: "file", required: true, maxSelect: 1, maxSize: 3146752, protected: true },
+      { type: "file", name: "thumb", required: true, maxSelect: 1, maxSize: 262144, protected: true },
       { type: "json", name: "enc", maxSize: 2000 },
       { type: "number", name: "width", required: true, onlyInt: true, min: 1, max: 2048 },
       { type: "number", name: "height", required: true, onlyInt: true, min: 1, max: 2048 },

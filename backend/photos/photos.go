@@ -10,6 +10,11 @@
 //     Kontoschlüssels (vault.ValidPhotoEnc); Dateien ohne `enc` oder mit JPEG-Kennung am Anfang weist er ab. Den
 //     Inhalt kann der Server nicht prüfen.
 //   - Höchstens 500 Fotos je Konto (G).
+//   - Der Dateiname trägt nie Inhalt: Der Hook ersetzt Name und Originalnamen jeder hochgeladenen Datei durch
+//     `photo_<zufall>.jpg` bzw. `.bin` (verschlüsselt), sonst stünden etwa Aufnahmedatum oder Ort aus dem
+//     Galerienamen im Datensatz und in den `.attrs`-Dateien des Speichers (Konzept 3.5 „Was im Klartext bleibt“).
+//     Den Typ prüft PocketBase nicht (keine `mimeTypes`, Chiffrat sähe zufällig wie eine Signatur aus), Klartext
+//     prüft checkJPEG.
 //   - Beim Ändern bleiben `file`, `thumb`, `client_id`, `width` und `height` gleich (G); änderbar sind `date`,
 //     `pose` und bei verschlüsselten Fotos `enc` (neu eingepackter Foto-Schlüssel, iv_file/iv_thumb gleich).
 //
@@ -31,6 +36,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/filesystem"
 	"github.com/pocketbase/pocketbase/tools/router"
+	"github.com/pocketbase/pocketbase/tools/security"
 
 	"trainingslog/vault"
 )
@@ -81,6 +87,7 @@ func reject(e *core.RecordRequestEvent, p *problem) error {
 }
 
 func guardCreate(e *core.RecordRequestEvent) error {
+	neutralNames(e.Record)
 	if e.HasSuperuserAuth() {
 		return e.Next()
 	}
@@ -149,6 +156,7 @@ func checkCreate(r, user *core.Record) *problem {
 }
 
 func guardUpdate(e *core.RecordRequestEvent) error {
+	neutralNames(e.Record)
 	if e.HasSuperuserAuth() {
 		return e.Next()
 	}
@@ -192,6 +200,28 @@ func checkUpdate(app core.App, r *core.Record) *problem {
 	}
 	return nil
 }
+
+// neutralNames ersetzt den Namen jeder ungespeicherten Datei, bevor PocketBase ihn in den gespeicherten Dateinamen
+// und als `original-filename` in die `.attrs`-Datei übernimmt (auch für Superuser: der Name trägt nie Inhalt).
+// Endung nur `.jpg` (Klartext) bzw. `.bin` (verschlüsselt), damit auch die Auslieferung keinen Typ aus der Endung
+// ableitet (PocketBase setzt z. B. für `.svg` den Content-Type nach der Endung).
+func neutralNames(r *core.Record) {
+	ext := ".jpg"
+	if !vault.Empty(vault.Raw(r, "enc")) {
+		ext = ".bin"
+	}
+	for _, f := range fileFields {
+		for _, u := range r.GetUnsavedFiles(f.name) {
+			if u == nil {
+				continue
+			}
+			u.OriginalName = "photo" + ext
+			u.Name = "photo_" + security.RandomStringWithAlphabet(10, nameAlphabet) + ext
+		}
+	}
+}
+
+const nameAlphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
 
 // readLimited liest eine hochgeladene Datei bis zur Grenze; false, wenn sie größer ist oder sich nicht lesen lässt.
 func readLimited(f *filesystem.File, limit int64) ([]byte, bool) {
