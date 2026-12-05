@@ -1,6 +1,6 @@
 # Übungsmedien (Stand 4. 12. 2026)
 
-> Planungsstand und Begründung; maßgeblich sind Code und `CLAUDE.md`. Teil 1 (bisherige 38 Übungen und die Cardio-Geräte) und Teil 2 (die 94 Übungen aus Katalog 3) sind umgesetzt, siehe [`docs/protokoll/2026-12-04-medien-1.md`](../protokoll/2026-12-04-medien-1.md) und [`docs/protokoll/2026-12-04-medien-2.md`](../protokoll/2026-12-04-medien-2.md).
+> Planungsstand und Begründung; maßgeblich sind Code und `CLAUDE.md`. Teil 1 (bisherige 38 Übungen und die Cardio-Geräte) und Teil 2 (die 94 Übungen aus Katalog 3) sind umgesetzt, siehe [`docs/protokoll/2026-12-04-medien-1.md`](../protokoll/2026-12-04-medien-1.md) und [`docs/protokoll/2026-12-04-medien-2.md`](../protokoll/2026-12-04-medien-2.md); die Ergänzung „Cardio-Bilder“ (unten) ebenfalls, siehe [`docs/protokoll/2026-12-05-cardio-bilder.md`](../protokoll/2026-12-05-cardio-bilder.md).
 
 ## Ziel
 
@@ -190,6 +190,19 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 | Bizeps-Curls (Band) | Everkinetic „Quick Alternating Biceps Curls with Band“, beide Bilder | genau |
 | Trizepsdrücken (Band) | Ordner tr (Workout Guide) | ähnlich: Abgebildet am Kabelzug mit Seil statt mit Band. |
 | Monster Walk (Band) | Workout Guide „Banded Lateral Walk“, Bild 1–3 | genau |
+
+## Cardio-Bilder (Ergänzung 5. 12. 2026)
+
+Wunsch: bei den Cardio-Übungen Icons bzw. Vorschaubilder. Kein eigenes Konzept; entschieden nach Empfehlung (der Nutzer hat offene Fragen an die Empfehlung übergeben).
+
+- **Vorschaubild auf der Timer-Karte:** erstes Bild der Folge des gewählten Geräts, 56 × 56 px rechts neben dem Titel an der Stelle des Hilfe-Knopfs, inline in der Textfarbe auf `--muted` wie in der Übungshilfe. Kopfzeile wird nur um rund 12 px höher, Timer-Ring, Start und Dauer bleiben, wo sie waren (Ebene 1). Kein Gerät gewählt: wie bisher nur der Hilfe-Knopf.
+- **Antippen öffnet die Übungshilfe** mit dem gewählten Gerät vorausgewählt („Gerät im Bild“): großes Bild, Bildfolge und Nachweis. Damit ist der Nachweis einen Tipp vom Bild entfernt (CC BY-SA 4.0, 3(a)(2) „in any reasonable manner“) und es gibt keinen zweiten Knopf für dieselbe Hilfe (keine Dublette). Der Name des Knopfs beginnt wie bisher mit „Hilfe zu <Übung>“ und nennt danach das Bild.
+- **Ohne Netz bzw. bis das Bild da ist:** in der Fläche das Piktogramm der Aktivität (wie der Platzhalter der Übungshilfe), der Hinweis „Bild noch nicht geladen – es braucht einmal Netz.“ steht im Namen der Fläche und groß in der Übungshilfe; kein Status-Text auf der Karte (Leitlinie: kein Status ohne Handlungsbedarf). Wieder online lädt das Bild nach. Laden wie bisher beim ersten Ansehen in den Cache `media`, nichts vorab.
+- **Aktivitäten ohne Bild** (Gehen/Laufen draußen; Workout Guide zeigt Gehen und Laufen nur auf dem Laufband): Piktogramm in derselben Fläche. Bei Blöcken mit Draußen-Vorgabe nicht antippbar (die Übungshilfe von Aufwärmen/Zone 2 beschreibt Studiogeräte; dort gab es schon bisher keinen Hilfe-Knopf). Wird draußen in einem Studio-Block gewählt (oder steht dort der Altwert `gemischt`), bleibt das Piktogramm der Hilfe-Knopf und öffnet die Übungshilfe ohne vorausgewähltes Gerät – vorher war die Hilfe dort immer erreichbar, sie darf durch die Wahl nicht verschwinden (Prüfung nach dem Bau).
+- **Als Knopf erkennbar:** Die antippbare Fläche trägt einen Rahmen in `--control-border` (≥ 3 : 1 wie jedes Bedienelement) und unten rechts das Info-Symbol des bisherigen Hilfe-Knopfs (`--icon` auf `--card`); die nicht antippbare Fläche hat beides nicht. So findet, wer den Info-Knopf kennt, Hilfe und Nachweis weiter an derselben Stelle.
+- **Piktogramme in der Aktivitätswahl** (Timer-Karte, Abschluss, Cardio-Block-Sheet im Routineneditor, vor dem Auswahlfeld beim Bearbeiten/Nachtragen): eigene Zeichnungen im Stil von Lucide (24er-Raster, 2 px, `currentColor`), weil Lucide 1.74.0 weder Laufband, Crosstrainer, Rudergerät, Treppensteiger noch eine laufende Figur hat; Rad über Lucide `bike`. Altwerte: „laufband“ wie Laufband gehen, „gemischt“ `heart-pulse`, „Keine Vorgabe (zuletzt gewählt)“ `rotate-ccw`. Die Strichzeichnungen selbst taugen dafür nicht: bei 20 px nicht lesbar, und die Wahl muss offline sofort stehen. Lizenz: eigene Zeichnung ohne fremde Vorlage, Vermerk in `activityIcons.js` und auf der Seite „Bildnachweise“ (Abschnitt „Piktogramme“).
+- **Bearbeiten/Nachtragen** behält das native Auswahlfeld (kompakt, Bedienung über das System); das Piktogramm der gewählten Aktivität steht davor, das Feld hat dafür eine eigene Zeile (lange Namen passten bei 360 px schon vorher nicht ganz).
+- Piktogramme sind dekorativ (`aria-hidden`), der Name der Aktivität bleibt der Name des Knopfs; Alt-Texte deutsch.
 
 ## Nächste Schritte
 

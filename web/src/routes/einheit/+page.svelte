@@ -8,6 +8,9 @@
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
 	import { pb } from '$lib/pb';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
+	import ActivityIcon from '$lib/ActivityIcon.svelte';
+	import ActivityThumb from '$lib/ActivityThumb.svelte';
+	import { activityThumb } from '$lib/media';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
@@ -439,6 +442,10 @@
 	const outdoorItem = (it) => it.type === 'timer' && isOutdoor(it.cardio?.activity);
 	const cardName = (it) => (outdoorItem(it) ? activityLabel(s.fin.parts?.[it.id]?.device || it.cardio.activity) : it.name);
 	const titleOf = (st) => (st.kind === 'timer' && st.items[0].extra ? sectionLabel(st.items[0].id) : stepTitle(st));
+	// Übungshilfe; aus der Timer-Karte mit dem gewählten Gerät (Bild vorausgewählt)
+	function openHelp(it, ex, device = '') {
+		helpEx = ex ? { ...ex, device, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint };
+	}
 	function initParts() {
 		const migrated = migrateParts(s.fin.parts, sections);
 		if (migrated !== s.fin.parts) s.fin.parts = migrated;
@@ -1091,7 +1098,14 @@
 									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}`}</p>
 								{/if}
 							</div>
-							{#if !outdoorItem(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => (helpEx = ex ? { ...ex, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint })}><Info /></button>{/if}
+							{#if it.type === 'timer' && s.fin.parts?.[it.id]?.device}
+								<!-- Vorschaubild des gewählten Geräts ist zugleich der Hilfe-Knopf (mit Bild: Hilfe mit diesem Gerät, großes Bild,
+								     Nachweis). Ohne Knopf nur bei Blöcken mit Draußen-Vorgabe, wie bisher; ein im Studio-Block gewähltes Gerät ohne
+								     Bild (draußen, Altwert „gemischt“) öffnet die Hilfe des Blocks ohne Gerät. -->
+								{@const dev = s.fin.parts[it.id].device}
+								{@const withImage = !!activityThumb(dev)}
+								<ActivityThumb key={dev} label={activityLabel(dev)} help="Hilfe zu {it.name}" onopen={withImage || !outdoorItem(it) ? () => openHelp(it, ex, withImage ? dev : '') : null} />
+							{:else if !outdoorItem(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => openHelp(it, ex)}><Info /></button>{/if}
 							{#if it.type === 'sets' && !setsOf(it).length}
 								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => openSwap(it)}><ArrowLeftRight /></button>
 							{/if}
@@ -1215,7 +1229,7 @@
 								{@const label = sectionLabel(it.id)}
 								<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
 									{#each activitiesFor(it.cardio?.activity) as a (a.key)}
-										<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.id, a.key)}>{a.label}</button>
+										<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
 									{/each}
 								</div>
 								{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
@@ -1305,7 +1319,7 @@
 							{#snippet trail()}<span class="chg" aria-hidden="true">Ändern</span>{/snippet}
 							<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
 								{#each activitiesFor(presetOf(x.block)) as a (a.key)}
-									<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}>{a.label}</button>
+									<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
 								{/each}
 							</div>
 							{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
@@ -1641,7 +1655,10 @@
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
 	.rpegrid button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-	.acts button { min-height: 44px; font-size: 15px; padding: 0 6px; }
+	/* Icon links, Name daneben (bricht bei 360 px nicht um); das Piktogramm ist dekorativ, der Name bleibt der Name des Knopfs */
+	.acts button { min-height: 44px; font-size: 15px; padding: 0 8px; justify-content: flex-start; gap: 8px; text-align: left; }
+	.acts button :global(.act-ico) { width: 20px; height: 20px; flex: none; }
+	.acts button span { min-width: 0; line-height: 1.15; text-wrap: balance; }
 	.acts button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 	.hintline { margin: 0; font-size: 13px; color: var(--mute); }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }

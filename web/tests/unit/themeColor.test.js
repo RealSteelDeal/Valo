@@ -174,7 +174,8 @@ test('Eingaben und Schalter haben Rahmen bzw. Spur mit ≥ 3 : 1 (--control-bord
 // Chips, Radio-Karten und ihre Auswahlmarke sind seit R2 Grundbausteine (Chip.svelte, ChoiceCard.svelte) mit Regeln in app.css.
 const CONTROLS = [
 	['app.css', '.tl-chip'], ['app.css', '.tl-choice'], ['app.css', '.tl-choice-mark'], ['lib/ExercisePicker.svelte', '.mark'],
-	['lib/NumStepper.svelte', '.row'], ['routes/einheit/+page.svelte', '.pp'], ['routes/einheit/+page.svelte', '.clock'], ['routes/einheit/+page.svelte', '.row']
+	['lib/NumStepper.svelte', '.row'], ['routes/einheit/+page.svelte', '.pp'], ['routes/einheit/+page.svelte', '.clock'], ['routes/einheit/+page.svelte', '.row'],
+	['lib/ActivityThumb.svelte', 'button.thumb']
 ];
 
 test('Knöpfe, Chips und Stepper haben einen Rand mit ≥ 3 : 1 (--control-border)', () => {

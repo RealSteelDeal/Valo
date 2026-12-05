@@ -6,7 +6,7 @@
 	// Sheets steht (Einheit, Nachtragen, Trainingsprofil); die Sammelseite liegt unter Einstellungen → „Über die App“.
 	// Ohne Bild bei globalen Übungen ein neutraler Platzhalter mit dem Symbol des Musters; eigene Übungen ohne Fläche.
 	import { onMount } from 'svelte';
-	import { mediaChoices, mediaUrl, creditLine, frameCredit, altText, loadSvg, cachedSvg, loadProblem } from './media.js';
+	import { mediaChoices, initialChoice, mediaUrl, creditLine, frameCredit, altText, loadSvg, cachedSvg, loadProblem } from './media.js';
 	import { patternOf } from './exercises.js';
 	import Segment from './Segment.svelte';
 	import Chip from './Chip.svelte';
@@ -26,7 +26,7 @@
 	import StretchHorizontal from '@lucide/svelte/icons/stretch-horizontal';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 
-	/** ex: Übung aus dem Katalog ({ key, name, kind, pattern, user, … }) */
+	/** ex: Übung aus dem Katalog ({ key, name, kind, pattern, user, … }); `device` = in der Einheit gewähltes Gerät (vorausgewählt) */
 	let { ex } = $props();
 
 	// Symbol je Muster für den Platzhalter (G): nur zur Orientierung, kein Ersatz für ein Bild.
@@ -36,7 +36,8 @@
 	};
 
 	const choices = $derived(mediaChoices(ex));
-	let choiceId = $state('own');
+	let picked = $state(null);
+	const choiceId = $derived(picked ?? initialChoice(choices, ex?.device));
 	let frameKey = $state(0);
 	const choice = $derived(choices.find((c) => c.id === choiceId) || choices[0]);
 	const item = $derived(choice?.item);
@@ -69,7 +70,7 @@
 		return () => window.removeEventListener('online', retry);
 	});
 	function pickChoice(id) {
-		choiceId = id;
+		picked = id;
 		frameKey = 0;
 	}
 </script>
