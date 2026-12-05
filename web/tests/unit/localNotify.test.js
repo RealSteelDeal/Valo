@@ -192,3 +192,9 @@ test('Geplante Mitteilungen enthalten nie Tipp-Titel', async () => {
 	const texts = [...list, reminderMessage('kraft'), weeklyMessage(week)].map((n) => `${n.title} ${n.body}`).join('\n');
 	for (const t of stems) assert.ok(!texts.includes(t), t);
 });
+
+test('E6: lokale Mitteilungen kennen BMI und „Was fällt schwer?“ nicht', async () => {
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
+	assert.ok(!/from '\.\/(ease|body|coachGoals|coach)\.js'|\bbmi\b|easeOf|prefs\.(floor|impact)/i.test(src));
+});

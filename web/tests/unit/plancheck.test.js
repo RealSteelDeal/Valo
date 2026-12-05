@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { planCheck, routineCheck, planCardio, hideKeysOf, CHECKS, ORDER, ROUTINE_CHECKS } from '../../src/lib/plancheck.js';
 import { LEGACY_SHOULDER } from '../../src/lib/coach.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
+import { readFileSync } from 'node:fs';
 
 const seed = loadSeed();
 const NOW = new Date(2026, 11, 2, 12, 0); // Mittwoch
@@ -236,4 +237,11 @@ test('routineCheck liefert nur Prüfungen für eine Routine', () => {
 	// Format 1 geht auch; keine Wochen-Prüfungen
 	assert.deepEqual(routineCheck(seed.templates.find((t) => t.key === 'gk'), { exercises, phaseKey: 'a' }), []);
 	assert.equal(CHECKS.length, 17);
+});
+
+test('E6: BMI und „Was fällt schwer?“ ändern den Plan-Check nicht (keine Regel, nur Umsortieren im Vorschlag)', () => {
+	const base = JSON.stringify(run({}));
+	assert.equal(JSON.stringify(run({ profile: { height_cm: 170, weight_kg: 120 }, body: [{ date: '2026-12-01', kg: 120, waist: 120 }] })), base);
+	assert.equal(JSON.stringify(run({ coach: { v: 1, prefs: { floor: true, impact: true } } })), base);
+	assert.ok(!/ease\.js|\bbmi\b/i.test(readFileSync(new URL('../../src/lib/plancheck.js', import.meta.url), 'utf8')));
 });

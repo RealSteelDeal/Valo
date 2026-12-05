@@ -19,13 +19,15 @@
 	import { sourceOf } from './sources.js';
 	import { restrictionsDecided, FOCUS_GROUPS, MINUTES } from './coach.js';
 	import { trackingOf } from './exercises.js';
+	import { readCardioLast } from './sections.js';
+	import { untrack } from 'svelte';
 	import Info from '@lucide/svelte/icons/info';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	const SPLIT_OPTS = [{ key: 'ganzkoerper', label: 'Ganzkörper A/B' }, { key: 'ober_unter', label: 'Ober/Unter' }];
 
-	let { open = false, onclose, exercises = [], list = [], own = [], plan = [], coach = {}, profile = {}, body = [], entries = [], currentCheck = null, phaseKey, oncreated, onapply } = $props();
+	let { open = false, onclose, exercises = [], list = [], own = [], plan = [], coach = {}, profile = {}, body = [], entries = [], currentCheck = null, phaseKey, oncreated, onapply, onease } = $props();
 
 	let step = $state(1);
 	let form = $state({ kraft: '2', ausdauer: '1', minutes: 60, split: 'ganzkoerper' });
@@ -70,9 +72,26 @@
 	function preview() {
 		const c = $state.snapshot(coach) || {};
 		const frame = { ...c, days: { kraft: kraftN, ausdauer: ausdauerN }, minutes: form.minutes, prefs: { ...(c.prefs || {}), split: kraftN === 2 ? form.split : c.prefs?.split } };
-		result = suggestPlan({ coach: frame, profile: $state.snapshot(profile), body: $state.snapshot(body), exercises: $state.snapshot(exercises), entries, current: { plan: $state.snapshot(plan), list: $state.snapshot(list) }, phaseKey, now: new Date() });
+		result = suggestPlan({ coach: frame, profile: $state.snapshot(profile), body: $state.snapshot(body), exercises: $state.snapshot(exercises), entries, current: { plan: $state.snapshot(plan), list: $state.snapshot(list) }, phaseKey, now: new Date(), cardioLast: readCardioLast() });
+		easeSeen = easeKey;
 		err = '';
 		step = 2;
+	}
+
+	// „Was fällt schwer?“: nach „Nicht nötig“ bzw. Rückgängig rechnet die Vorschau neu (ohne bzw. wieder mit Automatik)
+	const easeKey = $derived(JSON.stringify([coach?.prefs?.floor, coach?.prefs?.impact]));
+	let easeSeen = '';
+	$effect(() => {
+		if (step === 2 && easeKey !== easeSeen) untrack(preview);
+	});
+	function openEase() {
+		const e = result?.ease;
+		if (e) why = { title: 'Reihenfolge der Übungen', sources: orderSources(e.sources), data: { lines: e.lines }, ease: true };
+	}
+	function easeNotNeeded() {
+		const e = result?.ease;
+		why = null;
+		if (e?.auto) onease?.(e.open);
 	}
 
 	const routineName = (e) => (e.routineId ? list.find((r) => r.id === e.routineId)?.name || 'Ausdauer' : result.routines[e.routineIndex]?.name || '');
@@ -201,6 +220,17 @@
 						<button type="button" class="sg-why" aria-label="Warum: Deine Ziele" onclick={openGoals}>Warum?</button>
 					</p>
 				{/if}
+				{#if result.ease}
+					<div class="sg-ease" data-ease-line>
+						<p class="sg-goals">
+							<span>{result.ease.line}</span>
+							<button type="button" class="sg-why" aria-label="Warum: Reihenfolge der Übungen" onclick={openEase}>Warum?</button>
+						</p>
+						{#if result.ease.auto && onease}
+							<button type="button" class="sg-not" onclick={easeNotNeeded}>Nicht nötig</button>
+						{/if}
+					</div>
+				{/if}
 				<ul class="sg-intro">
 					{#each result.intro as t (t.text)}<li>{t.text}{#if shorts(t.sources)}<small>{' '}({shorts(t.sources)})</small>{/if}</li>{/each}
 				</ul>
@@ -300,7 +330,7 @@
 	</ul>
 {/snippet}
 
-<WhySheet item={why} onclose={() => (why = null)} />
+<WhySheet item={why} onclose={() => (why = null)} onnever={why?.ease && result?.ease?.auto && onease ? easeNotNeeded : null} neverLabel="Nicht nötig" />
 
 <style>
 	.sg { display: grid; gap: 14px; }
@@ -314,6 +344,8 @@
 	.sg-head { display: grid; gap: 6px; }
 	.sg-head b { font-size: 17px; }
 	.sg-goals { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, auto); column-gap: 4px; align-items: center; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+	.sg-ease { display: grid; justify-items: start; }
+	.sg-not { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-size: 15px; font-weight: 600; }
 	.sg-intro { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.sg-intro small { font-size: 13px; }
 	.sg-warn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--soft); }

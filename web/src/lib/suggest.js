@@ -15,6 +15,7 @@ import { muscleLabel } from './muscles.js';
 import { gearAvailable, gearOk, gearMissing, missingText, gearOf, HOME_GEAR } from './gear.js';
 import { isOutdoor } from './cardio.js';
 import { goalWeights, currentWeight, heavyTarget, enduranceDays, enduranceGapText, goalsLine, weightReason, MUSCLE_REST_MIN, MUSCLE_SETS } from './coachGoals.js';
+import { easeOf, isFloor, floorReason, floorKept, easeLine, easeWhy, NO_EASE } from './ease.js';
 
 // ---------- Daten ----------
 
@@ -200,8 +201,11 @@ export function frameOf({ coach = {}, exercises = [], current = { plan: [], list
 
 // ---------- Kandidaten ----------
 
-/** Kontext für die Kandidatenwahl (Ausschlüsse, Vorlieben, Verlauf); auch für „Plan aktualisieren“. */
-export function makeCtx({ coach, exercises, entries, now, legacy }) {
+/**
+ * Kontext für die Kandidatenwahl (Ausschlüsse, Vorlieben, Verlauf); auch für „Plan aktualisieren“.
+ * `ease` (ease.js): „Am Boden“ sortiert um, nie aus; ohne Angabe wie bisher.
+ */
+export function makeCtx({ coach, exercises, entries, now, legacy, ease = NO_EASE }) {
 	const decided = restrictionsDecided(coach);
 	const from = new Date(now.getTime() - HISTORY_DAYS * 86400000);
 	const history = {};
@@ -225,7 +229,8 @@ export function makeCtx({ coach, exercises, entries, now, legacy }) {
 		// Ausrüstung (gear.js): null = alles da; zuhause ohne Cardiogerät Zone 2 draußen (G)
 		avail: gearAvailable(coach),
 		equipment: coach?.equipment || '',
-		history
+		history,
+		ease
 	};
 }
 
@@ -261,7 +266,11 @@ export function ranking(slotKey, ctx) {
 	const asks = (ex) => stressOf(ex).filter((t) => ctx.ask.has(t)).length;
 	const hist = (ex) => ((ctx.history[ex.key] || 0) >= HISTORY_MIN ? 0 : 1);
 	const liked = (ex) => (ctx.likes.has(ex.key) ? 0 : 1);
-	list.sort((a, b) => liked(a) - liked(b) || asks(a) - asks(b) || hist(a) - hist(b) || idx(a) - idx(b) || String(a.name).localeCompare(String(b.name), 'de'));
+	// „Am Boden“ (B4/B5, G): selbst gesetzt vor dem Verlauf, die Automatik danach (ersetzt keine Übung mit Verlauf, [12])
+	const floorMode = ctx.ease?.floor || '';
+	const floor = (ex) => (floorMode && isFloor(ex) ? 1 : 0);
+	const own = floorMode === 'own';
+	list.sort((a, b) => liked(a) - liked(b) || asks(a) - asks(b) || (own && floor(a) - floor(b)) || hist(a) - hist(b) || (!own && floor(a) - floor(b)) || idx(a) - idx(b) || String(a.name).localeCompare(String(b.name), 'de'));
 	return { list, avoided: [...avoided], gearOut };
 }
 
@@ -302,13 +311,13 @@ const OUTDOOR = {
 	warm: { name: 'Aufwärmen', hint: 'Zügig gehen, Treppe steigen oder auf der Stelle gehen – Puls langsam hochfahren.' },
 	main: { name: 'Zone 2 · draußen', hint: 'Zügig gehen, bergauf gehen oder locker laufen – Sprechen geht noch.' }
 };
-const cardioBlock = (id, role, seconds, extra = {}, outdoor = false) => ({
+const cardioBlock = (id, role, seconds, extra = {}, outdoor = false, activity = '') => ({
 	id,
 	type: 'cardio',
 	name: outdoor ? OUTDOOR[role].name : role === 'warm' ? 'Aufwärmen' : 'Zone 2',
 	hint: outdoor ? OUTDOOR[role].hint : role === 'warm' ? 'Puls langsam hochfahren, locker bleiben.' : 'Zone 2, gleichmäßiges Tempo.',
 	optional: false,
-	cardio: { role, zone2: role === 'main', activity: outdoor ? 'gehen' : '', watts: 0, speed_kmh: 0, incline_pct: 0 },
+	cardio: { role, zone2: role === 'main', activity: outdoor ? 'gehen' : activity, watts: 0, speed_kmh: 0, incline_pct: 0 },
 	items: [{ id: newId('i', 6), exercise: role === 'warm' ? 'warm' : 'z2', seconds }],
 	minutes: Math.round(seconds / 60),
 	...extra
@@ -393,20 +402,27 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 	const restOf = {};
 	const slots = {}; // Item-id → Platz (für „Plan aktualisieren“: welcher Platz füllt eine Lücke im Plan-Check)
 	const isB = tplKey.endsWith('_b');
+	const eased = new Set(); // Modi von „Am Boden“, die hier eine Wahl geändert haben
 	let heavyId = '';
+	// „Am Boden“ (ease.js): dieselbe Wahl ohne Umsortieren, um zu sehen, ob sich etwas ändert (nur dann ein Grund)
+	const plain = ctx.ease?.floor ? { ...ctx, ease: NO_EASE } : null;
 	for (const s of tpl.slots) {
 		if (s.rest) restOf[s.group] = s.rest;
-		const { list, avoided, gearOut } = ranking(s.slot, ctx);
-		const open = list.filter((ex) => !chosen.has(ex.key));
 		// (G) Supersatz-Partner nie mit demselben Hauptmuskel (Gegenspieler oder fachfremd, Paz 2017)
 		const partners = items.filter((it) => it.group === s.group).map((it) => primaryOf(ctx.byKey[it.exercise]));
-		const fitting = open.filter((ex) => !partners.includes(primaryOf(ex)));
-		const pool = fitting.length ? fitting : open;
+		const pick = (c) => {
+			const r = ranking(s.slot, c);
+			const open = r.list.filter((ex) => !chosen.has(ex.key));
+			const fitting = open.filter((ex) => !partners.includes(primaryOf(ex)));
+			const pool = fitting.length ? fitting : open;
+			return { ...r, fitting, pool, ex: pool[s.variant - 1] || pool.at(-1) };
+		};
+		const { avoided, gearOut, fitting, pool, ex } = pick(ctx);
 		if (!pool.length) {
 			warnings.push(slotWarning(s.slot, ctx, chosen, gearOut));
 			continue;
 		}
-		const ex = pool[s.variant - 1] || pool.at(-1);
+		const was = plain && pick(plain).ex;
 		chosen.add(ex.key);
 		const target = defaultTarget(ex, s);
 		const id = newId('i', 6);
@@ -420,6 +436,12 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		slots[id] = s.slot;
 		add(id, REQUIRED.includes(s.slot) ? reason(`${SLOT_LABEL[s.slot]} – je eine Bein-, Zug- und Druckübung als Minimum`, [11]) : reason(SLOT_LABEL[s.slot], ['G']));
 		if (ctx.likes.has(ex.key)) add(id, reason('Lieblingsübung', ['eigen']));
+		// Grund nur, wenn die Reihenfolge eine Bodenübung durch eine ohne Boden ersetzt hat; verschiebt sie nur die
+		// Variante (Tag B), sodass eine Bodenübung bleibt, gilt wie sonst „keine weitere passende Übung ohne Boden“
+		if (was && was.key !== ex.key && isFloor(was) && !isFloor(ex)) {
+			add(id, floorReason(ctx.ease.floor));
+			eased.add(ctx.ease.floor);
+		} else if (plain && isFloor(ex) && pool.indexOf(ex) >= pool.filter((x) => !isFloor(x)).length) add(id, floorKept(!pool.some((x) => !isFloor(x))));
 		const n = ctx.history[ex.key] || 0;
 		if (n >= HISTORY_MIN) add(id, reason(`${n} Einheiten Verlauf – kein unnötiger Wechsel`, [12]));
 		if (!pool[s.variant - 1] && s.variant > 1) add(id, reason('Nur eine passende Übung', ['G']));
@@ -465,7 +487,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 	const setsBlock = { id: 'k', type: 'sets', name: 'Kraft', hint: [tpl.hint, sideNote].filter(Boolean).join(' '), optional: false, items: setsItems };
 	setsBlock.minutes = estimateMinutes(setsBlock, ctx.est);
 	const outdoor = !cardioGear(ctx);
-	const blocks = [cardioBlock('w', 'warm', WARM_SEC, {}, outdoor)];
+	const blocks = [cardioBlock('w', 'warm', WARM_SEC, {}, outdoor, ctx.cardioPick?.warm)];
 	if (prep?.block) {
 		const p = clone(prep.block);
 		blocks.push(p);
@@ -476,8 +498,8 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		}
 	}
 	if (setsItems.length) blocks.push(setsBlock);
-	blocks.push(cardioBlock('z', 'main', ZONE2_SEC, {}, outdoor));
-	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, tplKey, slots, heavied: !!heavyId };
+	blocks.push(cardioBlock('z', 'main', ZONE2_SEC, {}, outdoor, ctx.cardioPick?.main));
+	return { name: tpl.name, kind: 'kraft', blocks, reasons, warnings, tplKey, slots, heavied: !!heavyId, eased: [...eased] };
 }
 
 // ---------- Woche ----------
@@ -513,8 +535,13 @@ const uniqueName = (name, taken) => {
  *     goals: null | { line, reasons: [Reason], target, planned } }
  * Reason: { text, sources: [n | 'G' | 'F' | 'eigen'] }
  */
-export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [], entries = [], current = { plan: [], list: [] }, now = new Date(), phaseKey, legacy } = {}) {
-	const ctx = makeCtx({ coach, exercises, entries, now, legacy });
+export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [], entries = [], current = { plan: [], list: [] }, now = new Date(), phaseKey, legacy, cardioLast = {} } = {}) {
+	const ease = easeOf({ coach, profile, body });
+	const ctx = makeCtx({ coach, exercises, entries, now, legacy, ease });
+	// „Stoßbelastung“ (B4, A13): Rad vorbelegen, nur wenn die letzte Wahl der Rolle Laufband laufen ist oder fehlt (G);
+	// draußen (ohne Cardiogerät) bleibt „gehen“. tl-cardio-last: { warm, cardio }, als Option, damit es rein bleibt.
+	const radFor = (last) => (ease.impact && cardioGear(ctx) && (!last || last === 'laufband_laufen') ? 'rad' : '');
+	ctx.cardioPick = { warm: radFor(cardioLast?.warm), main: radFor(cardioLast?.cardio) };
 	const gw = goalsOf(coach, profile, body);
 	const frame = frameOf({ coach, exercises, current, phaseKey, profile, body });
 	const { kraft: k } = frame;
@@ -684,9 +711,9 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 	const goalTarget = gw.endurance;
 	const enduranceMin = goalTarget && a > 0 ? Math.min(60, Math.max(30, Math.round((goalTarget - kraftZone2) / a / 5) * 5)) : 45;
 	if (a > 0 && !endurance) {
-		const blocks = [cardioBlock('w', 'warm', WARM_SEC, { optional: true }, outdoor)];
+		const blocks = [cardioBlock('w', 'warm', WARM_SEC, { optional: true }, outdoor, ctx.cardioPick.warm)];
 		if (prep?.block) blocks.push({ ...clone(prep.block), optional: true });
-		blocks.push(cardioBlock('z', 'main', enduranceMin * 60, {}, outdoor));
+		blocks.push(cardioBlock('z', 'main', enduranceMin * 60, {}, outdoor, ctx.cardioPick.main));
 		extraRoutines.push({ name: 'Ausdauer', kind: 'ausdauer', blocks, reasons: {}, tplKey: 'ausdauer' });
 	}
 	const enduranceZone2 = endurance ? zone2Minutes(fromLegacy(endurance, phaseKey, exercises)) : 0;
@@ -729,7 +756,15 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 	if (['none', 'lt6m'].includes(coach?.experience)) intro.push({ text: 'Reserve anfangs nur schätzen und üben.', sources: [13] });
 	intro.push({ text: 'Nach etwa 8 Wochen Plan-Check ansehen; eine Entlastung schlägt bei Bedarf ein Tipp vor.', sources: ['G', 14] });
 
+	// „Was fällt schwer?“ sichtbar statt still (Leitplanke 2): nur, wenn sich eine Wahl oder eine Vorbelegung geändert hat
+	const floorChanged = kraft.some((r) => r.eased.includes(ease.floor)) ? ease.floor : '';
+	const cardioChanged = all.some((r) => r.blocks.some((b) => b.type === 'cardio' && b.cardio?.activity === 'rad')) ? ease.impact : '';
+	const easeOut = floorChanged || cardioChanged
+		? { line: easeLine({ floor: floorChanged, cardio: cardioChanged }), auto: floorChanged === 'auto' || cardioChanged === 'auto', open: ease.open, ...easeWhy({ floor: floorChanged, cardio: cardioChanged }) }
+		: null;
+
 	return {
+		ease: easeOut,
 		goals: goalsResult(gw, { kraft, seq: split.seq, a, endurance: !!endurance, enduranceMin, planned: endurancePlanned, heavy, restMin }),
 		split: splitKey,
 		splitLabel: split.label,
@@ -787,16 +822,20 @@ function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heav
  * Startpunkt „Ganzkörper A/B“ ohne Verlauf: die zwei Krafttage des Vorschlags mit 2 Tagen à 75 min (G: mit der
  * realistischen Zeitschätzung passen die Sätze der Tabelle 5.5 erst in 75 min; vorher als 60 min geschätzt).
  * Einschränkungen, fehlende Geräte und Ausrüstung aus dem übergebenen Trainingsprofil (entschiedene genau so, sonst bei
- * Bestandskonten nur die bisherige Meiden-Regel). → [{ name, kind, blocks, reasons }] (2 Routinen)
+ * Bestandskonten nur die bisherige Meiden-Regel). „Was fällt schwer?“ (prefs.floor/impact) wird durchgereicht; ohne
+ * Vorschau-Zeile wirkt nur die eigene Angabe, nie die BMI-Automatik (kein Körperprofil, bmi-uebungen.md 5.2).
+ * → [{ name, kind, blocks, reasons }] (2 Routinen)
  */
-export function starterAB(exercises, templates, c = {}, { phaseKey, legacy } = {}) {
+export function starterAB(exercises, templates, c = {}, { phaseKey, legacy, cardioLast } = {}) {
+	const prefs = Object.fromEntries(['floor', 'impact'].filter((k) => typeof c?.prefs?.[k] === 'boolean').map((k) => [k, c.prefs[k]]));
 	const coach = {
 		v: 1, days: { kraft: 2, ausdauer: 0 }, minutes: 75, missing: c?.missing || [],
+		...(Object.keys(prefs).length ? { prefs } : {}),
 		...(c?.equipment ? { equipment: c.equipment } : {}),
 		...(Array.isArray(c?.gear) ? { gear: c.gear } : {}),
 		...(restrictionsDecided(c) ? { restrictions: c.restrictions, ...(c.legacy_open === true ? { legacy_open: true } : {}) } : {})
 	};
-	return suggestPlan({ coach, exercises, entries: [], current: { plan: [], list: routineList(templates) }, phaseKey, legacy }).routines;
+	return suggestPlan({ coach, exercises, entries: [], current: { plan: [], list: routineList(templates) }, phaseKey, legacy, cardioLast }).routines;
 }
 
 /** Quellen für ein „Warum?“: ohne Dubletten, belegte Nummern zuerst (in der Reihenfolge des Auftretens), dann 'eigen', 'F', 'G'. */

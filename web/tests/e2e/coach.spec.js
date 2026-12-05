@@ -238,3 +238,92 @@ test('Jede Karte des Trainingsprofils trägt ein Icon in der Überschrift', asyn
 	}
 	await expect(titles).toHaveText(['Erfahrung', 'Alltag', 'Tage und Zeit', 'Ziele', 'Schwerpunkt', 'Geräte', 'Einschränkungen', 'Gesundheit', 'Vorlieben', 'Plan', 'Daten']);
 });
+
+test('E6 „Was fällt schwer?“: speichert sofort mit Rückgängig, „Speichern“ berührt es nicht, „Automatisch an“ ab BMI 30', async ({ page }) => {
+	const p = presetRoutines({ phase: 'b' });
+	p.user.profile = { sex: 'f', birth_year: 1980, weight_kg: 90, height_cm: 165 };
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await openProfile(page);
+	const ease = page.locator('[data-ease]');
+	const floor = ease.getByRole('switch', { name: /Am Boden/ });
+	const impact = ease.getByRole('switch', { name: /Stoßbelastung/ });
+	await expect(ease.locator('[data-ease-auto]')).toContainText('Am Boden und Stoßbelastung: automatisch an (BMI\u00a0≥\u00a030)');
+	await expect(floor).toBeChecked();
+	await expect(impact).toBeChecked();
+	await expect(ease).not.toContainText('90');
+
+	// „Nicht nötig“: beide offenen aus, mit Rückgängig
+	await ease.getByRole('button', { name: 'Nicht nötig' }).click();
+	await expect(ease.locator('[data-ease-auto]')).toHaveCount(0);
+	await expect(floor).not.toBeChecked();
+	await expect.poll(() => coachPatches(db).length).toBe(1);
+	expect(coachPatches(db)[0].prefs).toEqual({ floor: false, impact: false });
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(ease.locator('[data-ease-auto]')).toBeVisible();
+	await expect.poll(() => coachPatches(db).length).toBe(2);
+	expect(coachPatches(db)[1].prefs).toEqual({});
+
+	// Eigene Angabe: „Am Boden“ aus → gespeichert, Automatik gilt nur noch für „Stoßbelastung“
+	await floor.click();
+	await expect(floor).not.toBeChecked();
+	await expect.poll(() => coachPatches(db).length).toBe(3);
+	expect(coachPatches(db)[2].prefs).toEqual({ floor: false });
+	await expect(ease.locator('[data-ease-auto]')).toHaveText(/^Stoßbelastung: automatisch an/);
+	await floor.click();
+	await expect(floor).toBeChecked();
+	await expect.poll(() => coachPatches(db).length).toBe(4);
+	expect(coachPatches(db)[3].prefs).toEqual({ floor: true });
+
+	// „Speichern“ unten lässt floor/impact unberührt
+	await page.getByRole('radio', { name: '60', exact: true }).click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect.poll(() => coachPatches(db).length).toBe(5);
+	expect(coachPatches(db)[4].prefs).toMatchObject({ floor: true });
+	expect(coachPatches(db)[4].prefs).not.toHaveProperty('impact');
+	expect(coachPatches(db)[4].minutes).toBe(60);
+});
+
+test('E6 „Was fällt schwer?“: Einschränkung mit Stoßbelastung zeigt den Schalter an (gesperrt); „Nicht nötig“ in Info-Farbe', async ({ page }) => {
+	const p = presetRoutines({ phase: 'b' });
+	p.user.profile = { sex: 'f', birth_year: 1980, weight_kg: 90, height_cm: 165 };
+	p.user.coach = { v: 1, restrictions: [{ area: 'knie', side: '', kind: 'chronisch', avoid: ['impact'], ask: [] }] };
+	await mockApi(page, { preset: p });
+	await login(page);
+	await openProfile(page);
+	const ease = page.locator('[data-ease]');
+	const impact = ease.getByRole('switch', { name: /Stoßbelastung/ });
+	await expect(impact).toBeChecked();
+	await expect(impact).toBeDisabled();
+	await expect(ease.locator('.swrow').filter({ hasText: 'Stoßbelastung' })).toContainText('an wegen deiner Einschränkung');
+	// Die Automatik betrifft nur noch „Am Boden“; die Zeile nennt den Schalter
+	await expect(ease.locator('[data-ease-auto]')).toHaveText(/^Am Boden: automatisch an/);
+	const btn = ease.getByRole('button', { name: 'Nicht nötig' });
+	const color = (sel) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).color, sel);
+	const info = await page.evaluate(() => {
+		const el = document.createElement('span');
+		el.style.color = 'var(--info-ink)';
+		document.body.append(el);
+		const c = getComputedStyle(el).color;
+		el.remove();
+		return c;
+	});
+	await expect(btn).toBeVisible();
+	expect(await color('[data-ease-auto] button')).toBe(info);
+});
+
+test('E6 „Was fällt schwer?“: ohne Körperdaten aus, kein „Automatisch an“; Schalter 44 px', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await openProfile(page);
+	const ease = page.locator('[data-ease]');
+	await expect(ease.locator('[data-ease-auto]')).toHaveCount(0);
+	const impact = ease.getByRole('switch', { name: /Stoßbelastung/ });
+	await expect(impact).not.toBeChecked();
+	const row = ease.locator('.swrow').filter({ hasText: 'Stoßbelastung' });
+	expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(44);
+	await impact.click();
+	await expect.poll(() => coachPatches(db).length).toBe(1);
+	expect(coachPatches(db)[0].prefs).toEqual({ impact: true });
+	await expect(page.getByText('Stoßbelastung: fällt schwer')).toBeVisible();
+});
