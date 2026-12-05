@@ -13,6 +13,7 @@
 	import { readProfile, profileValues } from '$lib/profile';
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
+	import { repRecords } from '$lib/records';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -62,6 +63,9 @@
 	const exTracking = $derived(trackingOf(catalog.exercises.find((e) => e.key === exKey)));
 	const series = $derived(exerciseSeries(entries, exKey, exTracking));
 	const metrics = $derived(METRICS[exTracking] || METRICS.weight_reps);
+	// Meiste Wdh je Gewicht: höchstens 10 Zeilen sichtbar, der Rest aufklappbar
+	const repRows = $derived(repRecords(entries, exKey, exTracking));
+	const REP_LIMIT = 10;
 	const metricDef = $derived(metrics.find((m) => m[0] === metric) || metrics[0]);
 	const shoulder = $derived(shoulderSeries(entries));
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);
@@ -157,11 +161,31 @@
 	import Flame from '@lucide/svelte/icons/flame';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Download from '@lucide/svelte/icons/download';
+	import Trophy from '@lucide/svelte/icons/trophy';
+	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
+	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Play from '@lucide/svelte/icons/play';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Segment from '$lib/Segment.svelte';
 </script>
+
+{#snippet repTable(rows)}
+	<div class="tablewrap">
+		<table class="reps">
+			<thead><tr><th>{exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'}</th><th>Wdh</th><th>Datum</th></tr></thead>
+			<tbody>
+				{#each rows as r (r.kg)}
+					<tr class:beaten={r.beaten}>
+						<td>{fmtNum(r.kg)}&nbsp;kg</td>
+						<td><span class="rv">{r.reps}{#if r.trophy}<Trophy class="cup" aria-hidden="true" /><span class="sr-only">{' · '}jüngster nicht übertroffener Wert</span>{/if}{#if r.beaten}<span class="beat">{' '}übertroffen</span>{/if}</span></td>
+						<td><span class="rv">{fmtDate(r.date)}{#if r.pending}<CloudUpload class="cloud" aria-hidden="true" /><span class="sr-only">{' · '}noch nicht hochgeladen</span>{/if}</span></td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+{/snippet}
 
 <main>
 	<PageHeader title="Auswertungen" />
@@ -342,6 +366,19 @@
 							</table>
 						</div>
 					</Disclosure>
+					<section class="reprec">
+						<SectionTitle icon={Trophy} level={3} title="Meiste Wdh je Gewicht" intro={repRows.length ? 'Je Gewicht die meisten Wiederholungen in einem Arbeitssatz und der Tag, an dem du sie zuerst geschafft hast. Der Pokal steht beim jüngsten Wert, der nicht übertroffen ist.' : undefined} />
+						{#if repRows.length}
+							{@render repTable(repRows.slice(0, REP_LIMIT))}
+							{#if repRows.length > REP_LIMIT}
+								<Disclosure summary="Alle Gewichte ({repRows.length - REP_LIMIT} weitere)">{@render repTable(repRows.slice(REP_LIMIT))}</Disclosure>
+							{/if}
+						{:else if exTracking === 'weight_reps' || exTracking === 'assisted'}
+							<p class="mute">Bisher nur Sätze ohne {exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} – die Tabelle erscheint mit dem ersten Satz mit {exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'}.</p>
+						{:else}
+							<p class="mute">Für diese Erfassungsart gibt es keine Tabelle je Gewicht.</p>
+						{/if}
+					</section>
 				{:else}
 					<p class="mute empty">Für diese Übung gibt es noch keine erfassten Sätze.</p>
 				{/if}
@@ -440,6 +477,14 @@
 	/* sieben Spalten: bei 360 px reicht der Platz nur mit schmalerem Abstand */
 	table.weeks th, table.weeks td { padding-right: 4px; }
 	.empty { margin-top: 24px; }
+	.reprec { margin-top: 28px; }
+	.reprec > p { margin: 0; font-size: 14px; line-height: 1.45; }
+	.rv { display: inline-flex; align-items: center; gap: 6px; }
+	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }
+	.reps :global(.cloud) { width: 16px; height: 16px; flex: none; color: var(--mute); }
+	/* übertroffen: blass über die Textfarbe (Kontrast bleibt), dazu das Wort */
+	.reps tr.beaten td { color: var(--mute); }
+	.beat { font-size: 13px; }
 	.export { display: grid; gap: 10px; margin-top: 20px; }
 	.export p { margin: 0; }
 	.export button { font-size: 17px; }

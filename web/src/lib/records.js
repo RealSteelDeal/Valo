@@ -74,6 +74,44 @@ export function findRecords(sets, history, tracking = new Set()) {
 	return out;
 }
 
+/**
+ * Meiste Wiederholungen je Gewicht einer Übung (Auswertung → Übungen), nur Gewicht × Wdh und Gegengewicht.
+ * entries: Einheiten aus `buildEntries` (Server + Outbox). Nur Arbeitssätze mit kg > 0 und Wdh > 0; Gewicht auf
+ * 0,25 kg gerundet. Je Gewicht die meisten Wdh und die Einheit, in der dieser Wert zuerst erreicht wurde.
+ * `beaten`: ein schwereres Gewicht (Gegengewicht: weniger Unterstützung) mit mindestens so vielen Wdh.
+ * `trophy`: die nicht übertroffene Zeile mit dem jüngsten Datum (genau eine). Sortiert nach Gewicht absteigend,
+ * Gegengewicht aufsteigend (G). Andere Erfassungsarten und nur 0 kg: [].
+ * Liefert [{ kg, reps, date, pending, beaten, trophy }].
+ */
+export function repRecords(entries, key, tracking = 'weight_reps') {
+	const t = tracking || 'weight_reps';
+	if (t !== 'weight_reps' && t !== 'assisted') return [];
+	const assisted = t === 'assisted';
+	const byKg = new Map();
+	const list = [...entries].sort((a, b) => new Date(a.started) - new Date(b.started));
+	for (const e of list) {
+		const date = new Date(e.started);
+		if (Number.isNaN(date.getTime())) continue;
+		for (const set of e.sets || []) {
+			if (set.key !== key || !isWork(set)) continue;
+			const kg = Math.round((Number(set.kg) || 0) * 4) / 4;
+			const reps = Number(set.reps) || 0;
+			if (kg <= 0 || reps <= 0) continue;
+			const row = byKg.get(kg);
+			// Gleicher Wert später: das Datum des ersten Erreichens bleibt.
+			if (!row || reps > row.reps) byKg.set(kg, { kg, reps, date, pending: !!e.pending });
+		}
+	}
+	const better = (a, b) => (assisted ? a.kg < b.kg : a.kg > b.kg);
+	const rows = [...byKg.values()]
+		.sort((a, b) => (assisted ? a.kg - b.kg : b.kg - a.kg))
+		.map((r, _, all) => ({ ...r, beaten: all.some((o) => better(o, r) && o.reps >= r.reps), trophy: false }));
+	let top = null;
+	for (const r of rows) if (!r.beaten && (!top || r.date > top.date)) top = r;
+	if (top) top.trophy = true;
+	return rows;
+}
+
 const withKey = (key, list) => list.map((x) => ({ ...x, key }));
 
 /**
