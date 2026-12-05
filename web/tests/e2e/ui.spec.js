@@ -764,6 +764,8 @@ for (const width of [390, 360]) {
 		const closed = page.locator('main details:not([open]) > summary:visible');
 		for (let i = 0; i < 20 && await closed.count(); i++) await closed.first().click();
 		await expect(closed).toHaveCount(0);
+		// Maße erst nach der Einblend-Animation der Aufklapp-Bereiche (translateY ergibt sonst Bruchteile unter 44 px)
+		await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, 'main button, main a, main summary, .savebar button')).toEqual([]);
 		const bar = await page.locator('.savebar').boundingBox();
