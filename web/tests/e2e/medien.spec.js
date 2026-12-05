@@ -101,7 +101,9 @@ test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit A
 	await expect(card).toBeInViewport();
 	await expect(card.getByRole('heading')).toContainText('Latzug am Kabelturm');
 	await expect(card).toContainText('Bild 1: „Close-Grip Lat Pulldown“ von Bryl Lim, CC BY-SA 4.0');
-	await expect(card).toContainText('Unsere Änderungen:');
+	// Änderungsvermerk einmal je Quelle, nicht auf jeder Karte
+	await expect(card).not.toContainText('Unsere Änderungen:');
+	await expect(page.locator('ul.sources')).toContainText('Unsere Änderungen: Farben geändert (weiße Linien in der Textfarbe der App)');
 	await expect(card).toContainText('Änderungsvermerk der Vorlage (englisch): „Rasterized');
 	await expect(card).not.toContainText('currentColor');
 	await expect(card).not.toContainText('frame-1');
@@ -121,8 +123,20 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise$/);
 	await expect(page.getByRole('heading', { name: 'Bildnachweise' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'CC BY-SA 4.0 (Lizenztext)' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/legalcode.de');
-	await expect(page.locator('article.entry')).toHaveCount(36);
-	await expect(page.getByText(/Noch ohne Bild/)).toContainText('Brustpresse');
+	await expect(page.locator('article.entry')).toHaveCount(119);
+	// Sprungliste A–Z: führt zur ersten Karte des Buchstabens (alphabetisch sortiert)
+	const jump = page.getByRole('navigation', { name: 'Nach Anfangsbuchstabe springen' });
+	await jump.getByRole('link', { name: 'R', exact: true }).click();
+	const first = page.locator('article.entry:target');
+	await expect(first).toBeInViewport();
+	await expect(first.getByRole('heading')).toHaveText(/^R/);
+	const gaps = page.getByText(/Noch ohne Bild/);
+	await expect(gaps).toContainText('Brustpresse');
+	await expect(gaps).toContainText('Turkish Get-up (Kettlebell)');
+	await expect(gaps).toContainText('Superman (Rückenstrecken am Boden)');
+	await expect(gaps).not.toContainText('späteren Schritt');
+	// Ein Ordner für mehrere Übungen: Verwendung nennt beide
+	await expect(page.locator('#m-eg_rudern').getByRole('heading')).toContainText('Rudern unter dem Tisch');
 	const res = await page.request.get('/media/LICENSES.md');
 	expect(res.ok()).toBe(true);
 	expect(await res.text()).toContain('CC BY-SA 4.0');
@@ -149,6 +163,28 @@ test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', 
 	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
 	await expect(sheet.locator('.stage')).toHaveCount(0);
 	await expect(sheet.locator('.credit')).toHaveCount(0);
+});
+
+test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, Lücke mit Platzhalter', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	let sheet = await openHelp(page, 'bizeps-curls (langhantel)', 'Bizeps-Curls (Langhantel)');
+	await expect(sheet.getByRole('img', { name: 'Bizeps-Curls (Langhantel): Strichzeichnung, Ausgangsstellung' }).locator('svg')).toBeVisible();
+	await expect(sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' }).getByRole('radio')).toHaveCount(2);
+	await expect(sheet.locator('.credit')).toHaveText('Bild: Greg Priday (Everkinetic) · CC BY-SA 4.0 · Farben geändert');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	// Band-Übung mit dem Bild der Kurzhantel-Variante aus Teil 1: Hinweis zur Abweichung, Datei aus dem Ordner ar
+	sheet = await openHelp(page, 'außenrotation (band)', 'Außenrotation (Band)');
+	await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', 'ar');
+	await expect(sheet.locator('.similar')).toHaveText('Abgebildet mit Kurzhantel statt mit Band.');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	sheet = await openHelp(page, 'turkish get-up', 'Turkish Get-up (Kettlebell)');
+	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
+	await expect(sheet.locator('.stage')).toHaveCount(0);
 });
 
 test('Bilder werden nicht vorab geladen: Startseite und Einheit-Liste ohne /media/-Anfragen', async ({ page }) => {

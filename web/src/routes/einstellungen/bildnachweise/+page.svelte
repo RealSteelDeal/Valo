@@ -1,12 +1,12 @@
 <script>
 	// Bildnachweise der Übungsbilder (CC BY-SA): je Ordner Verwendung, je Bild Urheber, Titel, Quelle (fester Commit),
-	// Vorlage mit früheren Änderungen, Lizenz und unsere Änderungen. Anker `m-<ordner>` je Bild. Texte in Alltagssprache: technische Angaben (Dateinamen,
+	// Vorlage mit früheren Änderungen und Lizenz; unsere Änderungen einmal je Quelle. Anker `m-<ordner>` je Bild, Sprungliste A–Z. Texte in Alltagssprache: technische Angaben (Dateinamen,
 	// englische Vermerke der Vorlage) als Zitat gekennzeichnet; „currentColor“ nur in LICENSES.md und den Metadaten.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, loadCatalog } from '$lib/data';
 	import { isNative, SERVER } from '$lib/platform';
-	import { creditEntries, MEDIA_SOURCES, MEDIA_GAPS, originalOf, plainChanges, upstreamNoteLabel } from '$lib/media';
+	import { creditEntries, creditIndex, MEDIA_SOURCES, MEDIA_GAPS, originalOf, plainChanges, upstreamNoteLabel } from '$lib/media';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
@@ -20,7 +20,8 @@
 		names = nameMap(cachedCatalog());
 		if (!Object.keys(names).length) loadCatalog().then((cat) => (names = nameMap(cat))).catch(() => {});
 	});
-	const entries = $derived(creditEntries(names));
+	// Alphabetisch mit Sprungliste: 120 Karten sind sonst nur durch langes Scrollen zu finden (G)
+	const index = $derived(creditIndex(creditEntries(names)));
 	const gaps = $derived(MEDIA_GAPS.map((k) => names[k] || k));
 	const short = (sha) => sha.slice(0, 7);
 	// Die Dateien liegen auch ohne Anmeldung frei am Server (keine technische Sperre, CC BY-SA 4.0 Abschnitt 2(a)(5)(C)).
@@ -39,7 +40,7 @@
 		<SectionTitle icon={Scale} title="Lizenz" />
 		<div class="card text">
 			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Sie stehen unter <b>Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0</b> (CC BY-SA 4.0) und dürfen unter diesen Bedingungen geteilt und bearbeitet werden. Die App selbst steht nicht unter dieser Lizenz.</p>
-			<p>Für die App sind die Bilder bearbeitet: Linien in der Textfarbe der App (hell und dunkel), leerer Rand beschnitten, Pfade gerundet, Größenangaben entfernt. Was je Bild geändert ist, steht unten. Bearbeitete Bilder geben wir unter CC BY-SA 4.0 weiter.</p>
+			<p>Für die App sind die Bilder bearbeitet: Linien in der Textfarbe der App (hell und dunkel), leerer Rand beschnitten, Pfade gerundet, Größenangaben entfernt. Was wir an den Bildern einer Quelle geändert haben, steht unter „Quellen“. Bearbeitete Bilder geben wir unter CC BY-SA 4.0 weiter.</p>
 			<p>Ohne Gewähr: Die Lizenzgeber schließen Gewährleistung und Haftung aus (Abschnitt 5 der Lizenz).</p>
 			<div class="links">
 				<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-SA 4.0 (Übersicht)<ExternalLink aria-hidden="true" /></a>
@@ -58,6 +59,7 @@
 					<b>{s.name}</b>
 					<span>{s.author}{id === 'oea' ? ' · KI-generierte Zeichnungen, einzeln geprüft (laut Quelle)' : ''}</span>
 					<span>Lizenz {s.license} · Stand {short(s.commit)}</span>
+					<span><b>Unsere Änderungen:</b> {plainChanges(s.changes)}</span>
 					{#if id === 'ek'}<span class="muted">opentraining und wger führen die Everkinetic-Bilder als CC BY-SA 3.0, das Repository als 4.0; Bearbeitungen von 3.0-Material dürfen unter 4.0 stehen.</span>{/if}
 					<a href={s.repo} target="_blank" rel="noopener">Quelle öffnen<ExternalLink aria-hidden="true" /></a>
 				</li>
@@ -67,7 +69,12 @@
 
 	<section>
 		<SectionTitle icon={Images} title="Je Bild" />
-		{#each entries as e (e.dir)}
+		<nav class="jump" aria-label="Nach Anfangsbuchstabe springen">
+			{#each index.letters as l (l.letter)}
+				<a href="#m-{l.dir}">{l.letter}</a>
+			{/each}
+		</nav>
+		{#each index.sorted as e (e.dir)}
 			<article class="card entry" id="m-{e.dir}">
 				<h3>{e.users.join(', ')}</h3>
 				<p class="muted">„{e.item.title}“ · {e.source.name}</p>
@@ -86,12 +93,10 @@
 					{/each}
 				</ol>
 				{#if e.item.ai}<p class="muted">{e.source.upstream.changes} Vorlagen: {e.source.upstream.author}.</p>{/if}
-				<p><b>Unsere Änderungen:</b> {plainChanges(e.source.changes)}</p>
-				<p class="muted">Weitergabe unter CC BY-SA 4.0, ohne Gewähr.</p>
 			</article>
 		{/each}
 		{#if gaps.length}
-			<p class="muted gaps">Noch ohne Bild (dort steht ein Symbol als Platzhalter): {gaps.join(', ')}. Alle übrigen Übungen bekommen ihre Bilder in einem späteren Schritt.</p>
+			<p class="muted gaps">Noch ohne Bild (dort steht ein Symbol als Platzhalter): {gaps.join(', ')}. Dafür gibt es in den freien Quellen keine Zeichnung, die zur beschriebenen Ausführung passt.</p>
 		{/if}
 	</section>
 </main>
@@ -113,4 +118,6 @@
 	.entry ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
 	.entry li { display: grid; gap: 0; padding-top: 6px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 	.gaps { margin: 6px 2px 0; }
+	.jump { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+	.jump a { justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); }
 </style>
