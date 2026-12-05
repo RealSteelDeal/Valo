@@ -63,3 +63,18 @@ func (l *Limiter) Allow(k string, now time.Time) bool {
 	l.hits[k] = append(list, now)
 	return true
 }
+
+// Full meldet, ob das Limit für den Schlüssel erreicht ist, ohne einen Treffer zu zählen. Für Prüfungen, die vor
+// der eigentlichen Arbeit sperren müssen (z. B. Passwort): Sonst verriete eine richtige Antwort nach der Sperre
+// trotzdem den Treffer.
+func (l *Limiter) Full(k string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for _, t := range l.hits[k] {
+		if now.Sub(t) < l.win {
+			n++
+		}
+	}
+	return n >= l.max
+}

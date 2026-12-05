@@ -28,6 +28,25 @@ func TestLimiterWindow(t *testing.T) {
 	}
 }
 
+func TestLimiterFull(t *testing.T) {
+	l := New(2, time.Minute)
+	t0 := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	if l.Full("a", t0) {
+		t.Fatal("leerer Schlüssel voll")
+	}
+	l.Allow("a", t0)
+	if l.Full("a", t0) || l.Full("a", t0) {
+		t.Fatal("Full zählt mit oder meldet zu früh")
+	}
+	l.Allow("a", t0.Add(time.Second))
+	if !l.Full("a", t0.Add(2*time.Second)) {
+		t.Fatal("nach zwei Treffern nicht voll")
+	}
+	if l.Full("a", t0.Add(time.Minute)) {
+		t.Fatal("erster Treffer nach dem Fenster noch gezählt")
+	}
+}
+
 func TestIPKey(t *testing.T) {
 	for in, want := range map[string]string{
 		"203.0.113.7":         "203.0.113.7",
