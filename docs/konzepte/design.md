@@ -21,7 +21,8 @@ Neugestaltung der App: Logo, Farben, drei Themes mit Hell- und Dunkelmodus, eige
 5. **Eine neue Schrift für Studio, sonst keine.** Inter (variabel, jetzt 100–900 genutzt) trägt Fließtext überall sowie Puls und Klar. Studio bekommt **Archivo** 800 mit Breitenachse 75–125 % (SIL OFL 1.1, selbst gehostet, ca. 70 KB) als Ersatz für die breite Werbeschrift des Vorbild-Studios; Barlow Condensed entfällt in der App und bleibt nur als Pfade in der Wortmarke.
 6. **WCAG 2.2 AA in allen 6 Kombinationen und für jede Palettenfarbe** ist rechnerisch geprüft, auch jede Textfarbe auf jeder getönten Fläche anderer Rollen (Kreuzpaare). Dazu kommt ein Eigenschaftstest über 5 400 „eigene Farben“ (Ergebnis in Kapitel 4.4). Dabei fallen fünf Verstöße des heutigen Stands weg (Kapitel 15.1).
 7. **Verhalten bleibt gleich.** Bottom-Sheets, Disclosure, Tab-Leiste, Rückgängig-Hinweis, OkText und Gesten funktionieren unverändert. Es ändern sich nur Form und Anmutung.
-8. **Recherche R0 erledigt** (4. 12. 2026, Recherche-Notiz nicht im Repo): Farben, Schrift, Formen und Energie des Vorbild-Studios sind ausgewertet und in Studio übernommen, soweit Kontrast- und Markenregeln es erlauben (Kapitel 2.3, 3.2). **Entschieden** (4. 12. 2026): Logo A mit kleiner Variante, Studio als Standard-Theme, Studio-Festlegung vorerst abgenommen, Farben je Theme, ein App-Icon (18.1–18.5). **Offen:** die Statusleiste der iOS-PWA bei manuellem Modus (Prüfung auf dem Gerät).
+8. **Eine Hauptaktion, Gewählt ≠ Aktion** (Revision Verschlanken N6/N7, 5. 12. 2026; vorher alle Aktionsknöpfe versal, gewählt = Akzentfläche). Je Ansicht genau eine Hauptaktion gefüllt in `--primary`, versal (`--btn-case`), 48 px; Nebenaktionen als Rahmen in Satzschrift 44 px, leichte Aktionen als Textknopf. Gewählte Chips, Segmente, erledigte Kalendertage, erfasste Sätze und gewählte Werte in Rastern sind getönt (`--primary-soft`, 2 px `--primary`, Schrift `--primary-ink`), nie gefüllt.
+9. **Recherche R0 erledigt** (4. 12. 2026, Recherche-Notiz nicht im Repo): Farben, Schrift, Formen und Energie des Vorbild-Studios sind ausgewertet und in Studio übernommen, soweit Kontrast- und Markenregeln es erlauben (Kapitel 2.3, 3.2). **Entschieden** (4. 12. 2026): Logo A mit kleiner Variante, Studio als Standard-Theme, Studio-Festlegung vorerst abgenommen, Farben je Theme, ein App-Icon (18.1–18.5). **Offen:** die Statusleiste der iOS-PWA bei manuellem Modus (Prüfung auf dem Gerät).
 
 ---
 
@@ -95,7 +96,7 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 | KindIcon, Hinweis-Callout | volle Kachel (Kraft `--icon-bg`, Ausdauer `--info`) bzw. getönte Fläche | getönte Kachel bzw. Fläche | ohne Kachel; Callout auf `--muted` |
 | Grundradius | 0 px (Eingaben 2 px, Karten 4 px, Hervorhebungskarte 20 px) | 20 px (Knöpfe Pille) | 12 px (Knöpfe 10 px) |
 | Karten | 1 px Rand, flach; hervorgehoben (Heute-Karte) als dunkle Umkehrfläche mit 20-px-Radius und Akzentband mit schräger Schnittkante oben, Starten-Knopf orange mit dunkler Schrift | ohne Rand, weicher Schatten | 1 px Rand, flach |
-| Knöpfe | 48 px, eckig, Inter 700 versal +0,04 em, Primärknopf im Hellmodus mit leichtem Schatten (`--btn-shadow`); Zweitknopf 2-px-Umriss, Schrift in `--primary-ink` | 48 px, Pille | 46 px, ruhig |
+| Knöpfe | Hauptaktion 48 px, eckig, Inter 700 versal +0,04 em, im Hellmodus mit leichtem Schatten (`--btn-shadow`); Nebenaktion 44 px, 1-px-Rahmen `--control-border`, Inter 600 15 px in Satzschrift, Schrift `--foreground` (Verschlanken N6) | 48 px, Pille | 46 px, ruhig |
 | Abschnittstitel | 18 px, Icon 20 px frei in `--icon`, ohne Kachel, Linie und Balken (Verschlanken N4; bis dahin 21 px mit Akzentkachel 40 px und Akzentbalken) | 25 px, Icon 26 px frei in `--icon` (ohne Kachel) | 21 px, Icon frei in Schriftfarbe, Haarlinie darunter |
 | Seitentitel Unterseite | 24 px (Breite 100 %; Tab-Seiten ebenfalls 24 px, 112,5 %; N3) | 32 px | 27 px |
 | Tab-Leiste | Kartenfläche mit Linie, aktiver Tab mit 3-px-Balken oben und Icon in `--primary-ink`, Beschriftung Inter 700 11 px (fließend, ab 360 px ≥ 10,3 px; Inter-Versalien passen in 5 Tabs nicht) | Glas (Blur), aktiver Tab als getönte Pille | ruhig, aktiver Tab dunkler + Punkt |
@@ -118,7 +119,7 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 | Zweitfarbe | Magenta `#d8356e`, Verlauf Magenta → Orange | nur als Palettenfarbe *Magenta* wählbar; kein Verlauf (Verläufe nie unter Text, 3.3) |
 | Hinweise | – (Status nur in Formularen) | *Graphit* (`#4a4a49` hell, `#d1d1cf` dunkel): Orange bleibt die einzige Signalfarbe, Hinweise sind neutral (Regel aus CLAUDE.md) |
 | Überschriften | Annonce (kommerziell), sehr breit (Breite/Höhe 1,37), 700–900 versal, −0,01 bis −0,02 em, Zeilenhöhe 1,0–1,125 | **Archivo** 800 (OFL), versal, −0,01 em, Zeilenhöhe 1,0; Breite als Hierarchie: Seitentitel 125 % (lange Titel `tl-page-title--long` 112,5 %), Kartentitel 112,5 %, Abschnitt und Zahlen 100 %, Zahlenfelder 75 %; lange Komposita bekommen weiche Trennstellen (`&shy;`, z. B. „Benach&shy;richtigungen“), Titel brechen mit `overflow-wrap: break-word` nur im Notfall mitten im Wort |
-| Knöpfe | Radius 0, flach Orange, Roboto 700 versal +1,4 px (≈ 0,085 em), 48–60 px, Druck `translateY(2px)`; Zweitknopf Umriss | Radius 0, 48 px, Inter 700 15 px versal +0,04 em, mehrzeilig erlaubt (`text-wrap: balance`, „Gekürzt starten“ / „ca. 45 min“ zweizeilig), Druck `translateY(2px)`, Zweitknopf 2-px-Umriss |
+| Knöpfe | Radius 0, flach Orange, Roboto 700 versal +1,4 px (≈ 0,085 em), 48–60 px, Druck `translateY(2px)`; Zweitknopf Umriss | Radius 0, Hauptaktion 48 px, Inter 700 15 px versal +0,04 em, mehrzeilig erlaubt (`text-wrap: balance`, „Gekürzt starten“ / „ca. 45 min“ zweizeilig), Druck `translateY(2px)`; Nebenaktion 44 px, 1-px-Umriss in Satzschrift (Verschlanken N6: nur eine versale Hauptaktion je Ansicht) |
 | Kacheln, Listen | quadratische randlose Farbflächen ohne Radius, weißes Linien-Icon; Listenbalken fast eckig | Abschnittskachel, KindIcon und Kennzahl-Kachel eckig (Radius 0), Icons Lucide (Linien, passt) |
 | Karten | Foto-Karten Radius 20 px, sonst Basis 4 px | Karten 4 px, nur die Hervorhebungskarte (Heute) 20 px; keine Fotos |
 | Diagonalen | Schnittkanten per `clip-path` mit ≈ 3,7°, kein `skew`; schräges Laufband | Akzentband oben an der Hervorhebungskarte mit schräger Schnittkante (`--hero-band-clip`, Gefälle 5,2 % der Kartenbreite über `padding-top` in Prozent ≈ 3°, ohne Container-Query, etwas flacher als die 3,7° der Vorlage, bei jeder Breite gleich), dekorativ, kein Inhalt darin. Kein Laufband, keine Schräge an Eingaben, Knöpfen und Sheets (`clip-path` schneidet den Fokusring) |
@@ -453,8 +454,11 @@ Die Werte gelten mit den Vorgabefarben der übrigen Rollen (wie in den Token-Tab
 | `--btn-case` | `uppercase` | `none` | `none` |
 | `--btn-tracking` | `0.04em` | `-0.01em` | `0` |
 | `--btn-radius` | `0px` | `999px` | `10px` |
-| `--btn-secondary-border` | `2px` | `1px` | `1px` |
-| `--btn-secondary-fg` | `var(--primary-ink)` | `var(--foreground)` | `var(--foreground)` |
+| `--btn-secondary-border` | `1px` (N6, vorher 2 px) | `1px` | `1px` |
+| `--btn-secondary-fg` | `var(--foreground)` (N6, vorher `--primary-ink`) | `var(--foreground)` | `var(--foreground)` |
+| `--btn-secondary-line` | `var(--control-border)` | `var(--control-border)` | `var(--control-border)` |
+| `--btn-secondary-font` | `600 15px/1.2 var(--font-sans)` | `600 16px/1 var(--font-sans)` | `600 16px/1 var(--font-sans)` |
+| `--btn-secondary-height` | `44px` | `44px` | `44px` |
 | `--card-border-width` | `1px` | `0px` | `1px` |
 | `--card-radius` | `4px` | `20px` | `12px` |
 | `--card-pad` | `12px` | `18px` | `16px` |
@@ -616,13 +620,14 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 | Fließtext | Inter 400 16 px | gleich | gleich | 1,55 | |
 | Klein/Meta | Inter 400 14 px, `--muted-foreground` | gleich | gleich | 1,4 | |
 | Überzeile (Eyebrow) | Inter 700 12 px VERSAL +0,08 em | gleich | gleich | 1,2 | Datum, „Heute · 16:00“ |
-| Knopf | Inter 700 15 px VERSAL +0,04 em | Inter 650 16 px | Inter 600 16 px | 1 | |
+| Knopf (Hauptaktion) | Inter 700 15 px VERSAL +0,04 em | Inter 650 16 px | Inter 600 16 px | 1 | genau einer je Ansicht (N6) |
+| Knopf (Nebenaktion, Textknopf) | Inter 600 15 px, Satzschrift | Inter 600 16 px | Inter 600 16 px | 1,2 | Rahmen 44 px bzw. ohne Rahmen (N6) |
 | Tab-Beschriftung | Inter 700 11 px | Inter 650 11 px | Inter 600 11 px | 1,1 | fließend `clamp(10.3px, 2.92cqi, 11px)` an der Tab-Leiste (cqi = Leiste ohne Seitenabstand): 11 px ab 386 px, darunter 10,3 px |
 | Zahl XL (Timer, Uhr) | Archivo 800 100 % 60 px −0,01 em | Inter 800 76 px −0,045 em | Inter 600 60 px −0,02 em | 1 | tabellarisch |
 | Zahl L (Pause, Kachel groß) | 38 px | 48 px | 36 px | 1 | |
 | Zahl M (KPI) | 22 px (`--num-md`, N1) | 38 px | 26 px | 1 | Einheit 14 px daneben |
 
-Regeln: Eingaben immer 16 px (kein iOS-Zoom). Weniger als 12 px nur für Tab-Beschriftungen (fließend, 11 px; ab 360 px ≥ 10,3 px). Zahlen immer `font-variant-numeric: tabular-nums`, damit Timer nicht springen. Versalien nur bei Studio-Überschriften, Knöpfen, Tabs und Überzeilen, nie im Fließtext. Zeilenlänge höchstens 65 Zeichen. `text-wrap: balance` für Titel; Seiten- und Abschnittstitel zusätzlich `overflow-wrap: break-word` als Rückfall (nicht `anywhere`, das bricht Wörter schon, bevor eine Trennstelle greift), lange Komposita mit `&shy;`. Seitenkopf mit Aktion bricht um (`flex-wrap`), die Aktion rutscht unter den Titel. Container-Query-Einheiten (`cqi`) beziehen sich auf die Inhaltsspalte (`main`), nie auf Elemente mit fixierten Kindern (Tab-Leiste, Pausen-Panel). Studio: Seitentitel ≥ 1,25 × Abschnitt gilt auch bei 360 px (24 : 18 px, Verschlanken N3/N4). Gruppenbeschriftung (Stufe 3, `.tl-group-label`): Inter 700 12 px VERSAL in `--muted-foreground`, nur über Listen, Zeilengruppen und Akkordeon-Gruppen, nie allein als Titel eines Abschnitts mit Karten (N5).
+Regeln: Eingaben immer 16 px (kein iOS-Zoom). Weniger als 12 px nur für Tab-Beschriftungen (fließend, 11 px; ab 360 px ≥ 10,3 px). Zahlen immer `font-variant-numeric: tabular-nums`, damit Timer nicht springen. Versalien nur bei Studio-Überschriften, der Hauptaktion (N6), Tabs und Überzeilen, nie im Fließtext oder an Nebenaktionen. Zeilenlänge höchstens 65 Zeichen. `text-wrap: balance` für Titel; Seiten- und Abschnittstitel zusätzlich `overflow-wrap: break-word` als Rückfall (nicht `anywhere`, das bricht Wörter schon, bevor eine Trennstelle greift), lange Komposita mit `&shy;`. Seitenkopf mit Aktion bricht um (`flex-wrap`), die Aktion rutscht unter den Titel. Container-Query-Einheiten (`cqi`) beziehen sich auf die Inhaltsspalte (`main`), nie auf Elemente mit fixierten Kindern (Tab-Leiste, Pausen-Panel). Studio: Seitentitel ≥ 1,25 × Abschnitt gilt auch bei 360 px (24 : 18 px, Verschlanken N3/N4). Gruppenbeschriftung (Stufe 3, `.tl-group-label`): Inter 700 12 px VERSAL in `--muted-foreground`, nur über Listen, Zeilengruppen und Akkordeon-Gruppen, nie allein als Titel eines Abschnitts mit Karten (N5).
 
 ---
 
@@ -740,7 +745,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 
 | Baustein | Anatomie | Varianten · Zustände | Maße | Do / Don't |
 |---|---|---|---|---|
-| Button | optional Icon 20 px + Text | Standard (Rahmen), **Primär** (`--primary`/`--primary-foreground`), Sekundär (Kontur), Ghost, Weich, Gefahr, Gefahr-Kontur, Link, groß, breit; deaktiviert (45 %), busy (Spinner + „Speichert …“, `aria-busy`), gedrückt | Höhe `--btn-height` (46–48), groß 56, Rand ≥ 1 px `--control-border` | Do: eine Primäraktion je Bildschirm, Verb als Text. Don't: `#fff` als Schrift, zwei Primärknöpfe nebeneinander |
+| Button | optional Icon 20 px + Text | Standard (Rahmen), **Primär** (`--primary`/`--primary-foreground`, versal über `--btn-case`), Sekundär (Kontur 1 px `--control-border`, Satzschrift), Ghost, Weich, Gefahr (gefüllt, nur in der Rückfrage), Gefahr-Kontur (`--destructive-ink`, Satzschrift), Textknopf (`.tl-textbtn`, `--primary-ink`; in Hinweisen und Tipps `.tl-textbtn--info` in `--info-ink`), Link, groß, breit; deaktiviert (45 %), busy (Spinner + „Speichert …“, `aria-busy`), gedrückt | Hauptaktion `--btn-height` (46–48), Nebenaktion `--btn-secondary-height` 44, Rand ≥ 1 px `--control-border` | Do: genau eine Hauptaktion je Ansicht, versal nur sie (Verschlanken N6), Verb als Text; ist nichts zu tun, höchstens eine. Don't: `#fff` als Schrift, zwei gefüllte Knöpfe in einer Ansicht, Versalien an Nebenaktionen |
 | Icon-Button | rundes Ziel, Icon 20–24 px, `aria-label` | transparent, weich (`--muted`), primär; Budget-Timer je Routinenzeile | 44 × 44 px | Don't: kleiner als 44 px, ohne Label |
 | Sheet-Aktionsliste | Icon (`--icon`) + Text, volle Breite | normal, Gefahr (Löschen, `--destructive-ink`), deaktiviert + „Nur online“ | Zeile 52 px | Do: Löschen zuletzt, abgesetzt |
 | Texteingabe | Label oben, Feld, Hilfe/Fehler unten | leer, Platzhalter „optional“, Fokus, ungültig (`aria-invalid`, 2 px Fehlerrand + Text mit Icon), deaktiviert; Zahl mit `inputmode` | 44 px, 16 px Schrift, Radius `--radius-control` | Do: Fehler am Feld und als Text. Don't: nur roter Rand |
@@ -753,14 +758,14 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | NumStepper | Label, −, Eingabe, + | dezimal/ganz | 44 px | – |
 | Stepper (Formular) | −/+ oder −5 −1 +1 +5, Wert mit Einheit | Grenze (deaktiviert), ungültig | 44 px | – |
 | Dauer-Stepper | −5 · −1 · „20 min“ · +1 · +5 | Grenzen 1–180 | 44 px | – |
-| Segment | Gruppe mit Radio-Semantik, gewähltes Feld als Karte | 2/3/4 Felder, abwählbar (Trainingsprofil), gesperrt (Grund als Zeile, siehe 11.4) | 44 px Feld in 50 px Gruppe | Do: eine Komponente `Segment.svelte` statt `.seg/.seg2/.seg3/.seg4/.sg-seg` |
+| Segment | Gruppe mit Radio-Semantik, gewähltes Feld getönt (`--primary-soft`, 2 px `--primary` innen, Schrift `--primary-ink`; N7) | 2/3/4 Felder, abwählbar (Trainingsprofil), gesperrt (Grund als Zeile, siehe 11.4) | 44 px Feld in 50 px Gruppe | Do: eine Komponente `Segment.svelte` statt `.seg/.seg2/.seg3/.seg4/.sg-seg` |
 | Tabs | `role=tablist`, Unterstrich bzw. Pille je Theme | Woche/Übung/Schulter/Export | 44 px | Don't: Tabs für Aktionen |
-| Chips | Label + Input (Radio/Checkbox) oder `aria-pressed` | Filter (einfach, abwählbar), Mehrfach, Radio (Minuten, Pausen 15–120 s, Gewichtsschritt), Scheiben-Chips (letzter gesperrt) | 44 px, Radius `--chip-radius` | Do: gewählt = Akzentfläche **und** Häkchen bei Mehrfach. Don't: `.chip/.mchip/.sg-chip` getrennt |
+| Chips | Label + Input (Radio/Checkbox) oder `aria-pressed` | Filter (einfach, abwählbar), Mehrfach, Radio (Minuten, Pausen 15–120 s, Gewichtsschritt), Scheiben-Chips (letzter gesperrt) | 44 px, Radius `--chip-radius` | Do: gewählt = getönt (`--primary-soft`, 2 px `--primary`, Schrift `--primary-ink`; Verschlanken N7, vorher Akzentfläche) **und** Häkchen bei Mehrfach; Radio- und Filter-Chips markiert der Rand (schmale Raster). Don't: gefüllte Akzentfläche für Gewählt, `.chip/.mchip/.sg-chip` getrennt |
 | Radio-Karten | Karte mit Titel, Hinweis, Auswahlmarke | Starten mit, Erfassungsart, Erfahrung, Aktivität, Routine je Tag, Ruhetag | ≥ 52 px (N1) | Do: gewählt = 2 px Akzentrand + `circle-check` |
 | Schalter | Titel + Hilfe links, `input role=switch` rechts | an (`--primary`, Knopf `--primary-foreground`), aus (`--control-border` ≥ 3 : 1), deaktiviert mit Grund | 52 × 32 px in 60-px-Zeile | Don't: `label.toggle` mit nacktem `role=switch` neben `input.switch` – eine Variante |
 | Schieberegler | Schulter 0–10, Skala unter dem Regler | Wert, ohne Angabe | Daumen 28 px, Spur 6 px | Do: Wert als Zahl daneben |
-| Skalen-Raster | 1–10 als Radio-Raster, Ankertexte | gewählt, abwählbar | 44 px je Feld, 5 × 2 bei 360 px | – |
-| RIR-Auswahl | „Satz n · Wdh in Reserve?“, 0 · 1 · 2 · 3 · 4+, „Versagen“ | eingeblendet nach Satz, ohne Versagen | Chips 44 px | Don't: als Pflicht darstellen |
+| Skalen-Raster | 1–10 als Radio-Raster, Ankertexte | gewählt (getönt, N7), abwählbar | 44 px je Feld, 5 × 2 bei 360 px | – |
+| RIR-Auswahl | „Satz n · Wdh in Reserve?“, 0 · 1 · 2 · 3 · 4+, „Versagen“ | eingeblendet nach Satz, ohne Versagen; gewählt getönt (N7), „Versagen“ getönt in `--destructive-soft` | Chips 44 px | Don't: als Pflicht darstellen |
 | Griff | `grip-vertical` | ruhig, gegriffen (angehoben, Schatten), Ausweichen, Tastatur (Pfeile), Ansage | 44 px Ziel | Do: nur am Griff ziehbar |
 | Supersatz-Verbinder | Link/Unlink-Knopf zwischen Items, Gruppenbuchstabe A–D (`--group-*`) | verbunden, getrennt | 44 px | – |
 | Mehrfachauswahl-Marke | Kreis mit Häkchen und Reihenfolgenummer | leer, gewählt (Zahl) | 28 px in 44-px-Ziel | – |
@@ -810,7 +815,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Avatar/Initialen (neu) | Kreis `--icon-soft` mit Initialen bzw. Bild | 32/40/56 px | – | Don't: Farbe als einzige Unterscheidung |
 | Gefahrenzone (neu) | Karte mit 2 px `--destructive`, Titel, Erklärung, Gefahr-Kontur-Knopf | Profil löschen, Konto löschen | – | Do: zweistufige Bestätigung |
 | Kennzahl-Kachel | Icon + Label, Zahl (`tl-num--md`) + Einheit/Soll, Unterzeile, Balken/Punkte; Fläche je Theme (`--kpi-bg`: Studio `--muted` eckig ohne Rand, Puls `--primary-soft`, Klar Karte mit Haarlinie) | klickbar (Ziel, BMI), leer „–“ + Handlungshinweis | min. 120 px breit | Do: Icon in jeder Kachel (Regel aus CLAUDE.md) |
-| Wochenkalender | 7 Tage, heute markiert, erledigt (Häkchen, Kraft/Ausdauer), geplant (Kontur) | Name als `title` | Tag 40 × 56 px, reine Anzeige (nicht tappbar) | Do: Status nicht nur per Farbe |
+| Wochenkalender | 7 Tage, heute markiert, erledigt (Häkchen, getönt: Kraft `--primary-soft` mit Rand `--primary`, Ausdauer `--info-soft` mit Rand `--info`, Schrift `-ink`; Verschlanken N7, vorher gefüllt), geplant (gestrichelte Kontur) | Name als `title` | Tag 40 × 56 px, reine Anzeige (nicht tappbar) | Do: Status nicht nur per Farbe |
 | Fakten-Zeile | Zuletzt / Bestwert / Einheiten | – | – | – |
 | Tabelle | Kopf, Zeilen, Zahlen rechtsbündig tabellarisch | wartende Zeilen markiert, horizontal scrollbar im Wrapper | Zeile 44 px | – |
 | Volumentabelle | Gruppenzeilen aufklappbar mit Muskeln, 1–3 Zahlenspalten | flach | – | – |
@@ -844,7 +849,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Eingabe je Erfassungsart | Stepper-Paar in einer Reihe | kg + Wdh, Gegengewicht + Wdh, nur Wdh, Sekunden + Stoppuhr (läuft/Stopp) + „+ Gewicht“ | Knöpfe 44 × 56 px | – |
 | Hinweis Steigerung/Rückstufung | eine Zeile (`trending-up/-down`, Vorschlag, „Übernehmen“) nach dem Satzraster, Begründung im Sheet | – | ≥ 44 px | – |
 | Scheiben-Knopf | Text „Je Seite 20 + 1,25“ / „nicht genau“ / „Scheiben“ | – | 44 px | – |
-| Satzraster | 1–4 Spalten; Satz offen („antippen“), erfasst (Häkchen, Werte, RIR/Versagen, Drop-Zeile), Bestwert (Pokal `--record`) | – | Feld ≥ 64 × 64 px | Do: Bestwert nur an einem Satz. **Abnahme:** bei 390 × 844 steht das Satzraster der ersten Übung eines Schritts vollständig über der Schrittnavigation |
+| Satzraster | 1–4 Spalten; Satz offen („antippen“), erfasst (getönt `--primary-soft`, Rand `--primary`, Häkchen, Werte, RIR/Versagen, Drop-Zeile; N7), Bestwert (Pokal `--record`) | – | Feld ≥ 64 × 64 px | Do: Bestwert nur an einem Satz. **Abnahme:** bei 390 × 844 steht das Satzraster der ersten Übung eines Schritts vollständig über der Schrittnavigation |
 | Aufwärm-Zeile | Knopf „Aufwärmsätze“, Raster „Aufw. n“, „Entfernen“ | offen/erfasst | 44 px | – |
 | Drop-Satz-Knopf | „+ Drop-Satz“ | ab erstem Arbeitssatz | 44 px | – |
 | Checklisten-Item | Häkchen-Box, Name, Halten/Wdh | erledigt | 56 px | – |

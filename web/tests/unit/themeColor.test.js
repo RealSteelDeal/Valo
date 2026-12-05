@@ -120,6 +120,21 @@ test('Art-Punkt: neutral, Rand ≥ 3 : 1 gegen --card, Ring --card ≥ 3 : 1 geg
 	for (const tok of Object.values(MODES)) {
 		assert.ok(contrast(tok['--foreground'], tok['--card']) >= 3);
 		for (const s of ['--primary', '--info']) assert.ok(contrast(tok['--card'], tok[s]) >= 3, s);
+		// seit Verschlanken S2 sind erledigte Tage getönt (N7): der Rand des Punkts hebt sich auch davon ab
+		for (const s of ['--primary-soft', '--info-soft', '--muted']) assert.ok(contrast(tok['--foreground'], tok[s]) >= 3, s);
+	}
+});
+
+// Verschlanken S2 (N7): Gewählt ist getönt – Rand in der Rollenfarbe auf der eigenen Tönung und auf den Flächen, auf
+// denen Chips, Segmente, Kalendertage und Raster stehen, ≥ 3 : 1; Schrift -ink auf der Tönung ≥ 4,5 : 1.
+test('Gewählt getönt (N7): Rand --primary auf --primary-soft ≥ 3 : 1, Schrift -ink ≥ 4,5 : 1', () => {
+	for (const [mode, tok] of Object.entries(MODES)) {
+		for (const role of ['primary', 'info', 'destructive']) {
+			const fill = `--${role}`, soft = `--${role}-soft`, ink = `--${role}-ink`;
+			assert.ok(contrast(tok[fill], tok[soft]) >= 3, `${mode}: ${fill} auf ${soft} ${contrast(tok[fill], tok[soft]).toFixed(2)}`);
+			assert.ok(contrast(tok[ink], tok[soft]) >= 4.5, `${mode}: ${ink} auf ${soft}`);
+			for (const s of SURFACES) assert.ok(contrast(tok[fill], tok[s]) >= 3, `${mode}: ${fill} auf ${s}`);
+		}
 	}
 });
 
@@ -245,4 +260,32 @@ test('Fortschrittsbalken der Einheit: Segmente mit Rahmen in --control-border (�
 	assert.ok(seg, '.prog .seg fehlt');
 	assert.match(seg.body, /box-shadow: inset 0 0 0 1px var\(--control-border\)/);
 	for (const tok of Object.values(MODES)) assert.ok(contrast(tok['--control-border'], tok['--background']) >= 3);
+});
+
+// Verschlanken S2, Prüfung: Auf einer Tönung erreicht -ink nur knapp 4,5 : 1. Text, der im Grundzustand über die
+// Deckkraft abgeschwächt ist (z. B. „62,5 × 12“ und „2 in Reserve“ im Satzknopf), braucht im getönten Gewählt-Zustand
+// eine Regel mit opacity: 1, sonst fällt er unter 4,5 : 1.
+test('Gewählt getönt (N7): Text darin nie über opacity < 1 abgeschwächt', () => {
+	const bad = [];
+	const STATE = /\[aria-(pressed|checked|current|selected)=['"]?true['"]?\]/;
+	const sels = (r) => r.sel.split(',').map((x) => x.trim());
+	const check = (name, style) => {
+		const list = rules(style);
+		const tinted = list.flatMap((r) => (/background:\s*var\(--[\w-]+-soft\)/.test(r.body) ? sels(r).filter((s) => STATE.test(s)) : []));
+		for (const t of tinted) {
+			const base = t.replace(STATE, '');
+			for (const r of list) {
+				const op = /(^|[;\s])opacity:\s*([\d.]+)/.exec(r.body);
+				if (!op || +op[2] >= 1) continue;
+				for (const s of sels(r).filter((x) => x.startsWith(base + ' '))) {
+					const child = s.slice(base.length);
+					if (!list.some((o) => /opacity:\s*1\s*(;|$)/.test(o.body) && sels(o).includes(t + child))) bad.push(`${name}: ${s} (opacity ${op[2]}) in ${t}`);
+				}
+			}
+		}
+	};
+	for (const f of OWN) check(rel(f), styleOf(readFileSync(f, 'utf8')));
+	check('app.css', read('src/app.css'));
+	assert.deepEqual(bad, []);
+	for (const tok of Object.values(MODES)) assert.ok(contrast(tok['--foreground'], tok['--card']) >= 4.5, 'neutraler Leerwert im Segment');
 });

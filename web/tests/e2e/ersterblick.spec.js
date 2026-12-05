@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetSessions, presetNewAccount, startRoutine } from '../helpers/mock-api.js';
 import { firstView } from '../helpers/firstview.js';
+import { weekdayIn } from '../helpers/clock.js';
 
 // Leitlinie „Einfach: drei Ebenen“, Ebene 1 (CLAUDE.md): Was am iPhone 12 (390 × 844) ohne Scrollen über der TabBar
 // steht – je Hauptseite in den Zuständen „neu“ (Konto ab Stichtag, ohne Daten) und „aktiv“ (Bestandskonto mit Einheiten).
@@ -22,9 +23,10 @@ const active = () => ({
 const STATES = { neu: presetNewAccount, aktiv: active };
 
 // exact: genau eine Primäraktion, ganz sichtbar. later: Schnitt, der die Hauptaktion der Seite erst ordnet (bis dahin
-// gilt dort nur „höchstens eine“ bzw. auf der Startseite gar keine Zählung: heute „Eintragen“ und „Starten“, E3).
+// gilt dort „höchstens eine“). Start seit Verschlanken S2 (N6) mit höchstens einer: „Eintragen“ ist Nebenaktion,
+// an einem Trainingstag ist „Starten“ die eine (eigener Test unten).
 const PAGES = [
-	{ url: '/', ready: 'Diese Woche', later: 'E3', many: true },
+	{ url: '/', ready: 'Diese Woche', later: 'E3' },
 	{ url: '/einheiten', later: 'E3' },
 	{ url: '/koerper', exact: true },
 	{ url: '/auswertung', later: 'E3' },
@@ -41,7 +43,7 @@ function checkView(v, p) {
 	const where = p.name || p.url;
 	expect(v.cards.length, `${where}: Karten im ersten Bildschirm ${v.cards.join(' | ')}`).toBeLessThanOrEqual(3);
 	expect(v.errors, `${where}: Fehlerfarbe vor einer Eingabe`).toEqual([]);
-	if (!p.many) expect(v.primaries.length, `${where}: Primäraktionen ${JSON.stringify(v.primaries)}`).toBeLessThanOrEqual(1);
+	expect(v.primaries.length, `${where}: Primäraktionen ${JSON.stringify(v.primaries)}`).toBeLessThanOrEqual(1);
 	if (p.exact) {
 		expect(v.primaries, where).toHaveLength(1);
 		const [a] = v.primaries;
@@ -100,4 +102,64 @@ test('Erster Blick (neu): Einheit, erster Schritt – eine Hauptaktion, Zähler 
 	await expect(page.locator('.crumb')).toHaveText(/^\s*10 min$/);
 	await expect(page.locator('.bhint')).toHaveText('Puls langsam hochfahren, locker bleiben.');
 	await expect(page.locator('.step .hint')).toHaveCount(0);
+});
+
+// Verschlanken S2 (V4 b, N6/N7): am Trainingstag genau eine Hauptaktion „Starten“ (gefüllt, versal, ganz sichtbar),
+// „Eintragen“ und „Wenig Zeit?“ als Rahmen in Satzschrift, der erledigte Tag getönt statt gefüllt.
+for (const width of [390, 360]) {
+	test(`Erster Blick (Trainingstag, ${width} px): Start mit genau einer Hauptaktion, Gewählt getönt`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const p = active();
+		p.user.notify = { ...(p.user.notify || {}), plan: [{ day: weekdayIn(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
+		p.sessions[0].started = daysAgo(1);
+		await mockApi(page, { preset: p });
+		await login(page);
+		await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+		const start = page.getByRole('button', { name: 'Ganzkörper · Krafttag starten' });
+		await expect(start).toBeVisible();
+		await settle(page);
+		const v = await firstView(page);
+		checkView(v, { name: `Start Trainingstag ${width}`, exact: true });
+		expect(v.primaries[0].text).toBe('Ganzkörper · Krafttag starten');
+		const look = (l) => l.evaluate((el) => { const c = getComputedStyle(el); return { tt: c.textTransform, h: el.getBoundingClientRect().height, bg: c.backgroundColor }; });
+		expect((await look(start)).tt).toBe('uppercase');
+		for (const l of [page.getByRole('button', { name: 'Eintragen' }), page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' })]) {
+			const x = await look(l);
+			expect(x.tt).toBe('none');
+			expect(x.h).toBeGreaterThanOrEqual(44);
+		}
+		// erledigter Tag (gestern bzw. Vorwoche) getönt: Fläche nicht --primary
+		const done = page.locator(".days li:is([data-kind='kraft'], [data-kind='ausdauer']) .dm").first();
+		if (await done.count()) {
+			const [bg, primary] = await done.evaluate((el) => {
+				const probe = document.createElement('i'); probe.style.cssText = 'display:none;background:var(--primary)'; el.append(probe);
+				const out = [getComputedStyle(el).backgroundColor, getComputedStyle(probe).backgroundColor]; probe.remove(); return out;
+			});
+			expect(bg).not.toBe(primary);
+		}
+	});
+}
+
+// Verschlanken S2, Prüfung: Ein erledigter Tag, der auch geplant war, hat einen durchgezogenen Rand; gestrichelt
+// bleibt nur der noch offene geplante Tag. Feste Uhr (Mittwoch), damit in der Woche sicher ein erledigter Tag liegt.
+test('Wochenkalender: erledigter geplanter Tag durchgezogen und getönt, offener geplanter gestrichelt', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-02T11:00:00Z')); // Mittwoch 12:00 in Wien
+	const p = { ...presetRoutines(), ...presetSessions([{ started: '2026-11-30T15:00:00Z', title: 'Ganzkörper · Krafttag', sets_planned: 14, sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) };
+	p.user.notify = { ...(p.user.notify || {}), plan: [1, 5].map((day) => ({ day, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false })) };
+	await mockApi(page, { preset: p });
+	await login(page);
+	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+	const style = (l) => l.evaluate((el) => {
+		const probe = document.createElement('i'); probe.style.cssText = 'display:none;background:var(--primary)'; el.append(probe);
+		const c = getComputedStyle(el); const out = { border: c.borderTopStyle, bg: c.backgroundColor, primary: getComputedStyle(probe).backgroundColor };
+		probe.remove(); return out;
+	});
+	const done = page.locator(".days li[data-kind='kraft'][data-planned='kraft'] .dm");
+	await expect(done).toHaveCount(1);
+	const d = await style(done);
+	expect(d.border).toBe('solid');
+	expect(d.bg).not.toBe(d.primary);
+	const open = page.locator(".days li:not([data-kind='kraft']):not([data-kind='ausdauer'])[data-planned='kraft']:not(.today) .dm");
+	await expect(open).toHaveCount(1);
+	expect((await style(open)).border).toBe('dashed');
 });

@@ -1,6 +1,7 @@
 <script>
 	// Segment (Konzept 11.3): Radio-Gruppe, gewähltes Feld als Karte. `deselect` erlaubt Abwählen (Trainingsprofil).
 	// Optional je Feld ein Lucide-Icon (`icon`), dann steht es 16 px über dem Text (Darstellung, Musterbuch #darst-modus).
+	// Feld mit `neutral` (Leerwert wie „–“ = keine Angabe) bleibt auch gewählt neutral, ohne Akzentfarbe (Verschlanken S2).
 	// Pfeiltasten wechseln wie bei nativen Radios; nur das gewählte Feld ist per Tab erreichbar.
 	let {
 		options, value = $bindable(), label = undefined, labelledby = undefined, deselect = false, cols = undefined,
@@ -35,6 +36,6 @@
 <!-- svelte-ignore a11y_interactive_supports_focus -->
 <div bind:this={root} class="tl-seg seg {cls}" class:tl-seg--sm={size === 'sm'} class:tl-seg--icons={icons} style:--seg-cols={cols ?? options.length} role="radiogroup" aria-label={label} aria-labelledby={labelledby} aria-disabled={disabled || undefined} {onkeydown}>
 	{#each options as o (keyOf(o))}
-		<button type="button" role="radio" data-key={keyOf(o)} aria-checked={value === keyOf(o)} aria-label={optionLabel?.(o)} tabindex={keyOf(o) === focusKey ? 0 : -1} disabled={disabled || o.disabled} onclick={() => pick(o)}>{#if o.icon}<o.icon size={16} aria-hidden="true" />{/if}{o.label}</button>
+		<button type="button" role="radio" data-key={keyOf(o)} aria-checked={value === keyOf(o)} data-neutral={o.neutral || undefined} aria-label={optionLabel?.(o)} tabindex={keyOf(o) === focusKey ? 0 : -1} disabled={disabled || o.disabled} onclick={() => pick(o)}>{#if o.icon}<o.icon size={16} aria-hidden="true" />{/if}{o.label}</button>
 	{/each}
 </div>

@@ -1,6 +1,6 @@
 <!--
 	Tipp als Karte (Startseite, Zusammenfassung, Auswertung): Kategorie-Icon, Titel, Text, Fußzeile „Warum?“ ·
-	„Verstanden“ · weitere Optionen („Nicht mehr zeigen“, „Tipps einstellen“). Die Fläche wählt den Tipp einmal
+	„Verstanden“ (Textknopf in --info-ink, Verschlanken N6) · weitere Optionen („Nicht mehr zeigen“, „Tipps einstellen“). Die Fläche wählt den Tipp einmal
 	(pickTips) und hält ihn; die Karte markiert ihn beim Anzeigen und verschwindet, sobald Schalter, Kategorie
 	oder Zustand ihn ausblenden (Spiegel von users.tips).
 -->
@@ -43,7 +43,7 @@
 		{#if tip.link}<a class="tc-link" href={tip.link.href}>{tip.link.label}</a>{/if}
 		<div class="tc-foot">
 			<Button variant="ghost" class="tc-why h-11" onclick={() => (why = tip)}>Warum?</Button>
-			<Button variant="outline" class="tc-ok h-11" onclick={() => ok(tip)}>Verstanden</Button>
+			<button class="tc-ok tl-textbtn tl-textbtn--info" onclick={() => ok(tip)}>Verstanden</button>
 			<button class="tc-more" aria-label="Weitere Optionen zum Tipp" onclick={() => (more = true)}><Ellipsis aria-hidden="true" /></button>
 		</div>
 	</article>
@@ -69,7 +69,7 @@
 	.tc-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: 15px; font-weight: 600; }
 	.tc-foot { display: flex; align-items: center; gap: 8px; }
 	.tc-foot :global(.tc-why) { min-width: 88px; }
-	.tc-foot :global(.tc-ok) { min-width: 120px; }
+	.tc-ok { padding: 0 8px; }
 	.tc-more { flex: none; margin-left: auto; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--mute); }
 	.tc-more :global(svg) { width: 20px; height: 20px; }
 	.tc-opts { display: grid; gap: 4px; }

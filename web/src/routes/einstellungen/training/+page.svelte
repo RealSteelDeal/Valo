@@ -62,6 +62,8 @@
 	let online = $state(true);
 	const toast = toaster();
 
+	// „–“ = keine Angabe: gewählt neutral, nur echte Gewichtungen getönt (Verschlanken S2, Prüfung)
+	const GOAL_OPTIONS = GOAL_WEIGHTS.map((w) => (w.key ? w : { ...w, neutral: true }));
 	// Icon je Karte (Musterbuch „Trainingsprofil“), in --icon wie die Abschnitte der Einstellungen
 	const CARD_ICONS = { exp: Award, day: Armchair, time: CalendarDays, goal: Target, focus: Crosshair, eq: Dumbbell, res: Shield, med: Stethoscope, pref: Heart, plan: RefreshCw, data: Database };
 
@@ -279,7 +281,7 @@
 		{#each GOALS as g (g.key)}
 			<div class="goalrow">
 				<span class="gl" id="g-{g.key}">{g.label}</span>
-				<Segment class="gseg" size="sm" options={GOAL_WEIGHTS} value={form.goals[g.key] || 0} labelledby="g-{g.key}" optionLabel={(w) => `${g.label}: ${w.key ? w.label : 'keine Angabe'}`} onchange={(k) => (form.goals[g.key] = k)} />
+				<Segment class="gseg" size="sm" options={GOAL_OPTIONS} value={form.goals[g.key] || 0} labelledby="g-{g.key}" optionLabel={(w) => `${g.label}: ${w.key ? w.label : 'keine Angabe'}`} onchange={(k) => (form.goals[g.key] = k)} />
 			</div>
 		{/each}
 		{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3]. Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.')}

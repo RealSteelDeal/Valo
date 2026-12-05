@@ -296,7 +296,7 @@
 			{:else}
 				<form class="card quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
 					<label>Gewicht heute (kg) <input inputmode="decimal" bind:value={quickKg} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : 'z. B. 75,5'} aria-label="Gewicht heute in kg" /></label>
-					<button class="primary">Eintragen</button>
+					<button class="secondary">Eintragen</button>
 				</form>
 				{#if quickErr}<p class="mute" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
 			{/if}
@@ -348,7 +348,8 @@
 							<!-- Diese Routine läuft gerade: „Weiter“ statt gesperrtem Start, Hauptaktion bleibt „fortsetzen“ oben. -->
 							<Button href="/einheit" variant="outline" size="lg" class="h-12 w-full"><Play class="size-5" />{live.s.ended ? 'Abschließen' : 'Weiter'}</Button>
 						{:else}
-							<Button size="lg" class="primary h-12 w-full" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
+							<!-- Läuft eine andere Einheit, ist „fortsetzen“ oben die Hauptaktion: der gesperrte Start ist dann nur Rahmen (N6) -->
+							<Button size="lg" variant={live.s ? 'outline' : 'default'} class="h-12 w-full {live.s ? '' : 'primary'}" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
 								{#if !live.s}<Play class="size-5" />{/if}{live.s ? 'Andere Einheit läuft' : 'Starten'}
 							</Button>
 							<Button variant="outline" class="short h-11 w-full text-[15px]" disabled={!!live.s} onclick={() => (budgetFor = todayRoutine)}><Timer />Wenig Zeit?</Button>
@@ -427,8 +428,10 @@
 	.days li[data-planned='kraft'] .dm { border-color: var(--primary); }
 	.days li[data-planned='ausdauer'] .dm { border-color: var(--info); }
 	.days li.today .dm { border: 2px solid var(--ink); }
-	.days li[data-kind='kraft'] .dm { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
-	.days li[data-kind='ausdauer'] .dm { background: var(--info); color: var(--on-info); border-color: var(--info); }
+	/* Erledigt = getönt mit Häkchen, nicht gefüllt (Verschlanken N7): Kraft --primary, Ausdauer --info */
+	/* durchgezogen, auch wenn der Tag geplant war (sonst bliebe der gestrichelte Rand von data-planned) */
+	.days li[data-kind='kraft'] .dm { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); border-style: solid; }
+	.days li[data-kind='ausdauer'] .dm { background: var(--info-soft); color: var(--info-ink); border-color: var(--info); border-style: solid; }
 	.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 	.kpi { display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: var(--radius-control); background: var(--soft); }
 	.kpi .k { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
