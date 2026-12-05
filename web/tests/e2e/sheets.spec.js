@@ -111,3 +111,38 @@ for (const [label, use] of [['iPad 1024 px', { ...desktop, hasTouch: true, viewp
 		});
 	});
 }
+
+// Rückgängig-Hinweis bei offenem Sheet (Konzept Einfach 3.0): steht über der Oberkante des Sheets und verdeckt keinen
+// Knopf darin (vorher lag er in der Steuerung genau auf „Einheit verwerfen“); „Rückgängig“ geht, das Sheet bleibt offen.
+for (const [label, use] of [['iPhone 390 px', iphone12], ['Desktop 1280 px', { ...desktop, viewport: { width: 1280, height: 800 } }]]) {
+	test.describe(label, () => {
+		test.use(use);
+		test(`Rückgängig-Hinweis über offenem Sheet verdeckt keinen Knopf (${label})`, async ({ page }) => {
+			await mockApi(page, { preset: presetRoutines() });
+			await login(page);
+			await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).click();
+			await page.getByRole('button', { name: /^Übersicht/ }).click();
+			await sheet(page, 'Übersicht').locator('.ovrow', { hasText: 'Beinpresse' }).first().click();
+			await settled(page);
+			await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+			const set1 = page.locator('article.it', { hasText: 'Beinpresse' }).first().locator('[aria-label="Satz 1"]');
+			await set1.click();
+			const toast = page.locator('[data-undo-toast]');
+			await expect(toast).toContainText('Satz 1 erfasst');
+			await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
+			const menu = sheet(page, 'Training');
+			const s = await placed(menu);
+			await expect.poll(async () => (await box(toast)).b).toBeLessThanOrEqual(s.t);
+			const t = await box(toast);
+			expect(t.t).toBeGreaterThanOrEqual(0);
+			for (const b of await menu.getByRole('button').all()) {
+				const r = await box(b);
+				expect(r.t >= t.b || r.b <= t.t || r.l >= t.r || r.r <= t.l, `verdeckt: ${await b.textContent()}`).toBe(true);
+			}
+			await toast.getByRole('button', { name: 'Rückgängig' }).click();
+			await expect(set1).toHaveAttribute('aria-pressed', 'false');
+			await expect(menu).toBeVisible();
+			await expect(menu.getByRole('button', { name: 'Einheit verwerfen' })).toBeVisible();
+		});
+	});
+}

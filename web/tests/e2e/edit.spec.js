@@ -48,11 +48,15 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 3')).toHaveValue('62,5');
 	await page.getByLabel('Wiederholungen Beinpresse Satz 3').fill('12');
 	await page.getByLabel('Minuten Eintrag 2').fill('30');
-	await page.locator('input[type=range]').fill('4');
+	// Schulterwert mit Skala in der Beschriftung und „Warum?“ wie im Abschluss
+	await expect(page.locator('.shoulder .sv')).toHaveText('2');
+	await page.getByLabel('Schulter (0 = keine, 10 = stark)').fill('4');
+	await expect(page.locator('.shoulder summary')).toHaveText('Warum?');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 
 	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
 	await expect(page.getByRole('status')).toHaveText('Änderungen gespeichert.');
+	await expect(page.locator('.list li').first()).toContainText('Schulter 4'); // Liste unverändert ohne Skala
 	expect(db.batches).toHaveLength(1);
 	const ops = db.batches[0].map((r) => `${r.method} ${r.url.replace('/api/collections/', '')}`);
 	expect(ops).toEqual(['PATCH sessions/records/s1', 'DELETE set_logs/records/l3', 'PATCH set_logs/records/l2', 'POST set_logs/records', 'PATCH cardio_logs/records/c2']);
@@ -66,6 +70,9 @@ test('Ungültige Werte werden markiert und nicht gespeichert', async ({ page }) 
 	const db = await mockApi(page, { preset: preset() });
 	await openEdit(page);
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('abc');
+	// Fehler erst nach Verlassen des Feldes (bzw. nach dem Speicherversuch), nicht schon beim Tippen
+	await expect(page.getByLabel('Wiederholungen Beinpresse Satz 1')).toHaveAttribute('aria-invalid', 'false');
+	await page.getByLabel('Wiederholungen Beinpresse Satz 1').press('Tab');
 	await expect(page.getByLabel('Wiederholungen Beinpresse Satz 1')).toHaveAttribute('aria-invalid', 'true');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByRole('alert')).toHaveText('Bitte die markierten Felder prüfen.');
@@ -158,7 +165,7 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	await expect(sheet.getByRole('radio', { name: 'Arbeitssatz' })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('radio', { name: '1 in Reserve' }).click();
 	await done(sheet);
-	await expect(page.getByRole('button', { name: 'Satz 2 Beinpresse: Art und Reserve' })).toContainText('RIR 1');
+	await expect(page.getByRole('button', { name: 'Satz 2 Beinpresse: Art und Reserve' })).toContainText('1 in Reserve');
 
 	sheet = await openSet('Satz 3', 'Satz 3 · Beinpresse');
 	await sheet.getByRole('switch', { name: 'Bis Muskelversagen' }).check();

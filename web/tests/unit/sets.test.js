@@ -29,9 +29,10 @@ test('RIR ↔ rpe: rpe = 10 − RIR, 4+ = 6, 0 = keine Angabe', () => {
 	assert.equal(rirLabel(0), '');
 });
 
-test('Kurztext: Versagen vor RIR, sonst leer', () => {
-	assert.equal(effortText({ rpe: 8 }), 'RIR 2');
-	assert.equal(effortText({ rpe: 6 }), 'RIR 4+');
+test('Kurztext im Alltagswort: „2 in Reserve“, Versagen vor der Reserve, sonst leer', () => {
+	assert.equal(effortText({ rpe: 8 }), '2 in Reserve');
+	assert.equal(effortText({ rpe: 6 }), '4+ in Reserve');
+	assert.equal(effortText({ rpe: 10 }), '0 in Reserve');
 	assert.equal(effortText({ rpe: 10, failure: true }), 'Versagen');
 	assert.equal(effortText({}), '');
 	assert.equal(effortText(null), '');

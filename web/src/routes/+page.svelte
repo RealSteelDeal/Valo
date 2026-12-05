@@ -261,8 +261,8 @@
 							<Progress value={week.soll ? Math.min(100, (week.zone2 / week.soll) * 100) : 0} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-[var(--c-z2)]" aria-label="Zone 2" />
 						</div>
 						<div class="kpi">
-							<span class="k"><Sparkles />Extra</span>
-							<b>{week.bonus}<small>&nbsp;{week.bonus === 1 ? 'Tag' : 'Tage'}</small></b>
+							<span class="k"><Sparkles />Weitere</span>
+							<b>{week.bonus}<small>{' '}{week.bonus === 1 ? 'Einheit' : 'Einheiten'}</small></b>
 						</div>
 					</div>
 				{/if}
@@ -374,7 +374,7 @@
 								<span class="txt">
 									<b>{fmtDate(s.started)}</b>
 									<span>{[s.kind === 'kraft' ? 'Kraft' : 'Ausdauer', `${s.duration_min} min`, ...summaryParts({ kind: s.kind, sets: recentStats[s.id]?.sets, setsPlanned: s.sets_planned, zone2: recentStats[s.id]?.zone2, kcal: recentStats[s.id] && kcalOf(s, recentStats[s.id]) })].join(' · ')}</span>
-									<span class="sh">{s.rpe ? `Anstrengung ${s.rpe} · ` : ''}Schulter {s.shoulder}</span>
+									<span class="sh">{s.rpe ? `Anstrengung ${s.rpe}/10 · ` : ''}Schulter {s.shoulder}</span>
 								</span>
 								<ChevronRight class="chev" aria-hidden="true" />
 							</a>

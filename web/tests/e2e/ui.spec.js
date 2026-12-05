@@ -497,6 +497,9 @@ test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }
 	await goToStep(page, 'Beinpresse');
 	const bar = page.locator('header.bar');
 	await expect(bar.locator('.stepinfo')).toHaveCSS('font-size', '13px');
+	// Der Schrittzähler steht einmal, unten in „Übersicht“; der Kopf zeigt Sätze statt „Schritt n/m“
+	await expect(bar).not.toContainText(/Schritt \d/);
+	await expect(page.getByRole('button', { name: /^Übersicht, Schritt \d+ von \d+$/ })).toBeVisible();
 	const tall = (await bar.boundingBox()).height;
 	expect(tall).toBeLessThan(90);
 	await page.mouse.wheel(0, 1500);

@@ -27,5 +27,5 @@ export const rirLabel = (rpe) => {
 	const r = rpeToRir(rpe);
 	return r == null ? '' : r >= 4 ? '4+' : String(r);
 };
-/** Kurztext der Satzangaben: „RIR 2“, „Versagen“ oder ''. */
-export const effortText = (s) => (s?.failure ? 'Versagen' : rirLabel(s?.rpe) ? `RIR ${rirLabel(s.rpe)}` : '');
+/** Kurztext der Satzangaben im Alltagswort: „2 in Reserve“, „4+ in Reserve“, „Versagen“ oder ''. Die CSV-Spalte „RIR“ nutzt rirLabel. */
+export const effortText = (s) => (s?.failure ? 'Versagen' : rirLabel(s?.rpe) ? `${rirLabel(s.rpe)} in Reserve` : '');

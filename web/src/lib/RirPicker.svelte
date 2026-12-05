@@ -3,11 +3,14 @@
 	// Nie Pflicht; erneutes Antippen desselben Werts nimmt ihn zurück. Gespeichert wird rpe = 10 − RIR.
 	import { onMount } from 'svelte';
 	import { RIR_OPTIONS, rirToRpe, rpeToRir } from './sets.js';
+	import Disclosure from './Disclosure.svelte';
+	import CiteText from './CiteText.svelte';
 
 	/**
 	 * title: Zeile links („Satz 2 · Wdh in Reserve?“), label: Name der Gruppe für Screenreader, onpick({ rpe, failure }).
 	 * reveal: beim Erscheinen so weit scrollen, dass die Zeile nicht unter Leiste, Hinweis oder Pausen-Panel liegt
 	 * (Abstand unten über --reveal-bottom der Seite). withFailure: Knopf „Versagen“ (aus, wenn daneben ein eigener Schalter steht).
+	 * Darunter „Was heißt das?“ (Ebene 2): Der Fachbegriff RIR steht nur dort in Klammern.
 	 */
 	let { title, label, rpe = 0, failure = false, reveal = false, withFailure = true, onpick } = $props();
 	let el;
@@ -23,6 +26,7 @@
 
 	const cur = $derived(failure ? null : rpeToRir(rpe));
 	const pickRir = (v) => onpick?.(cur === v ? { rpe: 0, failure: false } : { rpe: rirToRpe(v), failure: false });
+	const EXPLAIN = 'Wie viele Wiederholungen du noch geschafft hättest (Reserve, englisch RIR): 2 in Reserve heißt, zwei wären noch gegangen, „Versagen“ heißt, keine mehr. Freiwillig; damit lässt sich das Gewicht feiner anpassen [13].';
 	const toggleFailure = () => onpick?.(failure ? { rpe: 0, failure: false } : { rpe: 10, failure: true });
 </script>
 
@@ -36,6 +40,9 @@
 			<button type="button" role="radio" aria-checked={cur === v} aria-label="{v >= 4 ? '4 oder mehr' : v} in Reserve" onclick={() => pickRir(v)}>{v >= 4 ? '4+' : v}</button>
 		{/each}
 	</div>
+	<Disclosure class="rexp" variant="info" summary="Was heißt das?">
+		<CiteText text={EXPLAIN} />
+	</Disclosure>
 </div>
 
 <style>
@@ -46,6 +53,7 @@
 	.fail[aria-pressed='true'] { background: var(--destructive); border-color: var(--destructive); color: var(--destructive-foreground); }
 	.rgrid { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 6px; }
 	.rgrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); font-variant-numeric: tabular-nums; background: var(--card); }
+	.rexp { margin: -4px 0 -6px; }
 	.rgrid button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 	/* Erscheint nach fast jedem Satz: nur kurz einblenden, keine Bewegung */
 	@media (prefers-reduced-motion: no-preference) {

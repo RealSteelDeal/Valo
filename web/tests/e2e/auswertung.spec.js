@@ -44,6 +44,11 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page.locator('.now')).toContainText('Weiteres Cardio');
 	await expect(page.locator('.now')).toContainText('Weitere Einheiten');
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
+	// Wortliste (Konzept Einfach): eine Sache, ein Wort – Diagramm und Tabelle heißen wie die Kacheln
+	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toHaveAttribute('aria-label', /Zone 2 und weiteres Cardio gestapelt/);
+	await expect(page.locator('.legend')).toContainText('Weiteres Cardio');
+	await expect(page.locator('.legend')).not.toContainText('Aufwärmen');
+	await expect(page.locator('thead th')).toHaveText(['KW', 'Kraft', 'Weitere Einheiten', 'Zone 2', 'Weiteres Cardio', 'Summe', 'Last']);
 	// ab der Woche der ersten Einheit (vor 15 Tagen), keine Nullzeilen davor; 3 oder 4 Wochen je nach Wochentag
 	const ws = (iso) => Date.parse(mondayIn(Date.parse(iso)));
 	const rows = Math.round((ws(new Date().toISOString()) - ws(daysAgo(15))) / (7 * 86400000)) + 1;

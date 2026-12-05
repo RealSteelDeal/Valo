@@ -1,16 +1,34 @@
 <script>
 	// Hinweis unten am Bildschirm, optional mit „Rückgängig“. Statt Rückfragen: erst handeln, dann
 	// 5 s die Möglichkeit, es zurückzunehmen. Ein neuer Hinweis ersetzt den alten (toaster()).
+	// Ist ein Sheet offen, steht der Hinweis über dessen Oberkante, damit er keinen Knopf im Sheet verdeckt
+	// (z. B. „Einheit verwerfen“ in der Steuerung); „Rückgängig“ bleibt dabei bedienbar.
 	import { fly, fade } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 
 	/** toast: { text, undo? } | null; up: über ein Panel am unteren Rand angehoben; bottom: Abstand in px über dem Safe-Area-Rand. */
 	let { toast = null, up = false, bottom = 84, onundo } = $props();
+
+	let lift = $state(null); // Abstand vom unteren Rand bis über das offene Sheet, sonst null
+	let height = $state(0);
+	$effect(() => {
+		if (!toast) return;
+		let id;
+		// Folgt dem Sheet auch beim Ein-/Ausblenden und Ziehen; läuft nur, solange der Hinweis steht (≤ 5 s).
+		const tick = () => {
+			const sheet = document.querySelector('[data-slot="sheet-content"][data-state="open"]');
+			const top = sheet?.getBoundingClientRect().top;
+			lift = top != null && top < innerHeight ? Math.round(innerHeight - top + 8) : null;
+			id = requestAnimationFrame(tick);
+		};
+		tick();
+		return () => cancelAnimationFrame(id);
+	});
 </script>
 
 {#if toast}
-	<div class="toast" class:up role="status" data-undo-toast style:--toast-bottom="{bottom}px" in:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
+	<div class="toast" class:up={up && lift == null} class:over={lift != null} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" in:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
 		<span>{toast.text}</span>
 		{#if toast.undo}<button onclick={() => onundo?.()}>Rückgängig</button>{/if}
 	</div>
@@ -26,6 +44,8 @@
 		/* Ein offenes Sheet (bits-ui Dialog) setzt am body pointer-events: none; „Rückgängig“ muss trotzdem gehen. */
 		pointer-events: auto;
 	}
+	/* über der Oberkante des offenen Sheets, aber nie unter die Statusleiste (sehr hohes Sheet: dann über dessen Titel) */
+	.toast.over { bottom: min(var(--toast-lift), calc(100dvh - env(safe-area-inset-top) - 8px - var(--toast-h))); }
 	/* über dem Pausen-Panel der Einheit, gleiche Bewegung wie das Panel (222 − 84 px) */
 	.toast.up { translate: 0 -138px; transition-duration: 300ms; transition-timing-function: var(--ease-sheet); }
 	.toast span { flex: 1; min-width: 0; }

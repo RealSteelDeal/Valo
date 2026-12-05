@@ -21,7 +21,7 @@
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
-	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel } from '$lib/steps';
+	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint } from '$lib/steps';
 	import { sessionProgress, progressText } from '$lib/progress';
 	import { estimateMinutes } from '$lib/routine';
 	import { haptic } from '$lib/haptic';
@@ -31,6 +31,7 @@
 	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, plateDefault } from '$lib/plates';
 	import { loadSteps, loadStep, setLoadStep, nextLoad, STEP_CHOICES, DEFAULT_STEP } from '$lib/loadsteps';
 	import RirPicker from '$lib/RirPicker.svelte';
+	import ShoulderField from '$lib/ShoulderField.svelte';
 	import WarmupRow from '$lib/WarmupRow.svelte';
 	import DropSheet from '$lib/DropSheet.svelte';
 	import PlateSheet from '$lib/PlateSheet.svelte';
@@ -186,9 +187,6 @@
 	let flashId = $state(null);
 	let restH = $state(0);
 	const REST_BASE_H = 122; // Panel ohne „Geschafft“-/„Gleich“-Zeile: darüber hebt UndoToast `up` den Hinweis
-	let ovFootH = $state(0);
-	// Abstand der Übersicht-Knöpfe vom unteren Rand: Innenabstand des Sheets (20 px), ab 640 px schwebt es 16 px darüber; dazu 12 px Luft
-	const OV_FOOT_GAP = 20 + 16 + 12;
 	const blockMinutes = (id) => { const b = blocks.find((x) => x.id === id); return b ? estimateMinutes(b) : 0; };
 	let flashTimer;
 	function flash(id) {
@@ -1074,7 +1072,7 @@
 		{#if !s.ended}
 		{#if cur}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
-				<p class="crumb"><span>{cur.blockName}{cur.group ? ` · Supersatz ${cur.group}` : ''}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
+				<p class="crumb"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `Supersatz ${cur.group}` : ''].filter(Boolean).join(' · ')}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
 				{#if cur.hint && !skipped(cur.blockId)}<p class="bhint">{cur.hint}</p>{/if}
 				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind)}
@@ -1114,7 +1112,7 @@
 							{/if}
 						</div>
 						{#if !isDone(it)}
-							{#if it.hint}<p class="hint">{it.hint}</p>{/if}
+							{#if it.hint && !sameHint(cur.hint, it.hint)}<p class="hint">{it.hint}</p>{/if}
 							{#if it.type === 'sets'}
 								<button class="last" onclick={() => openHistory(it)} aria-label="Verlauf und Notiz zu {it.name}">
 									<span>{last[it.key]?.length ? `Letztes Mal: ${lastLine(it.key, it.tracking)}` : 'Verlauf und Notiz'}</span>
@@ -1292,13 +1290,9 @@
 			{#if hrSum}
 				<p class="hrsum" role="status"><Heart aria-hidden="true" />Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Zone 2 ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
 			{/if}
-			<label class="shoulder">
-				<span class="row2"><span>Schulter heute</span><b class="sv">{s.fin.shoulder}<small>{' / 10'}</small></b></span>
-				<input type="range" min="0" max="10" step="1" bind:value={s.fin.shoulder} onchange={persist} />
-				<span class="scale"><span>0 keine Beschwerden</span><span>10 stark</span></span>
-			</label>
+			<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />
 			<div class="rpe">
-				<span class="row2"><span>Anstrengung der Einheit</span><b class="rv">{s.fin.rpe ? `${s.fin.rpe} · ${rpeLabel(s.fin.rpe)}` : 'antippen'}</b></span>
+				<span class="row2"><span>Anstrengung der Einheit</span><b class="rv">{s.fin.rpe ? `${s.fin.rpe}/10 · ${rpeLabel(s.fin.rpe)}` : 'antippen'}</b></span>
 				<div class="rpegrid" role="radiogroup" aria-label="Anstrengung der Einheit">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
 						<button role="radio" aria-checked={s.fin.rpe === v} aria-pressed={s.fin.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => { s.fin.rpe = s.fin.rpe === v ? 0 : v; persist(); }}>{v}</button>
@@ -1343,8 +1337,8 @@
 		{/if}
 	</main>
 
-	<!-- Bei offener Übersicht über ihren Knöpfen (sonst verdeckt der Hinweis „Training beenden“), sonst über Leiste bzw. Pausen-Panel -->
-	<UndoToast {toast} up={restLeft > 0 && !overview} bottom={overview ? ovFootH + OV_FOOT_GAP : 84 + Math.max(0, restH - REST_BASE_H)} onundo={undoToast} />
+	<!-- Über Leiste bzw. Pausen-Panel; bei offenem Sheet (Übersicht, Steuerung …) stellt sich UndoToast selbst über dessen Oberkante -->
+	<UndoToast {toast} up={restLeft > 0 && !overview} bottom={84 + Math.max(0, restH - REST_BASE_H)} onundo={undoToast} />
 
 	<div class="rest" class:show={restLeft > 0} bind:clientHeight={restH} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
 		{#if s.rest?.done}<p class="rdone"><Check aria-hidden="true" />Geschafft: {s.rest.done}</p>{/if}
@@ -1371,11 +1365,12 @@
 					{#each steps as st, i (st.id)}
 						{@const sets = st.items.filter((x) => x.type === 'sets')}
 						{@const pr = prog.steps[i]}
+						{@const sub = [crumbName(st, titleOf(st)), sets.length ? `${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : '', pr.skipped ? 'weggelassen' : stepDone(st) ? 'erledigt' : ''].filter(Boolean).join(' · ')}
 						{@const j = pr.skipped ? -1 : prog.steps.findIndex((x, k) => k > i && !x.skipped)}
 						<li>
 							<button class="ovrow" aria-current={i === stepIdx ? 'step' : undefined} onclick={() => { go(i); overview = false; }}>
 								<span class="dot" data-st={stepDone(st) ? 'done' : i === stepIdx ? 'cur' : 'open'} aria-hidden="true">{#if stepDone(st)}<Check strokeWidth={3} />{:else}{i + 1}{/if}</span>
-								<span class="ovtxt"><b>{titleOf(st)}</b><small>{st.blockName}{sets.length ? ` · ${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : ''}{pr.skipped ? ' · weggelassen' : stepDone(st) ? ' · erledigt' : ''}</small>
+								<span class="ovtxt"><b>{titleOf(st)}</b>{#if sub}<small>{sub}</small>{/if}
 									{#if !pr.skipped && pr.frac > 0 && !pr.done}<span class="ovbar" aria-hidden="true"><i style:width="{pr.frac * 100}%"></i></span>{/if}
 								</span>
 							</button>
@@ -1384,8 +1379,8 @@
 						</li>
 					{/each}
 				</ol>
-				<div class="ovfoot" bind:clientHeight={ovFootH}>
-					<button class="primary" onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
+				<div class="ovfoot">
+					<button onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
 					<button onclick={() => (overview = false)}>Schließen</button>
 				</div>
 	</BottomSheet>
@@ -1771,9 +1766,7 @@
 	.fin label { display: grid; gap: 6px; font-size: 15px; }
 	.fin p { margin: 0; }
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
-	.sv { font: 700 34px/1 var(--disp); }
-	.sv small { font: 500 15px var(--font-sans); color: var(--mute); }
-	.shoulder input[type='range'] { accent-color: var(--primary); padding: 0; width: 100%; height: 44px; border: 0; background: transparent; }
+	.fin :global(.fin-sh) { --sv-size: 34px; }
 	.scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--mute); }
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 	.two input, .two select { width: 100%; }

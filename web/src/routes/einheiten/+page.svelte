@@ -107,7 +107,7 @@
 								<span class="what">
 									<span class="top"><b>{r.name}</b><small class="when">{fmtDay(r.started)} · {fmtTime(r.started)}</small></span>
 									<small>{[`${r.duration} min`, ...r.line].join(' · ')}</small>
-									<small>{r.rpe ? `Anstrengung ${r.rpe} · ` : ''}Schulter {r.shoulder}{#if r.hr}{' · '}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>
+									<small>{r.rpe ? `Anstrengung ${r.rpe}/10 · ` : ''}Schulter {r.shoulder}{#if r.hr}{' · '}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>
 									{#if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 								</span>
 								<ChevronRight class="chev" aria-hidden="true" />

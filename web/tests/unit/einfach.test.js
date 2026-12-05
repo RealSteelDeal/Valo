@@ -1,0 +1,75 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { effortText, rirLabel } from '../../src/lib/sets.js';
+import { historyLine } from '../../src/lib/exNotes.js';
+
+// Einfach & Onboarding E1: Wortliste (eine Sache, ein Wort), Schulter-Beschriftung, Dubletten in der Einheit.
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const einheit = read('src/routes/einheit/+page.svelte');
+const edit = read('src/routes/einheiten/bearbeiten/+page.svelte');
+
+test('Wortliste: „2 in Reserve“ auf Satzknöpfen und im Verlauf, die CSV-Spalte „RIR“ bleibt bei rirLabel', () => {
+	assert.equal(effortText({ rpe: 8 }), '2 in Reserve');
+	assert.equal(historyLine([{ kg: 60, reps: 12, rpe: 6 }]), '60 kg × 12 (4+ in Reserve)');
+	assert.equal(rirLabel(8), '2');
+	assert.match(read('src/lib/stats.js'), /rirLabel\(s\.rpe\)/);
+	// Erklärung nur auf Ebene 2, mit Quelle [13] Helms 2016
+	const rir = read('src/lib/RirPicker.svelte');
+	assert.match(rir, /summary="Was heißt das\?"/);
+	assert.match(rir, /englisch RIR\).*\[13\]/s);
+});
+
+test('Wortliste: „Weiteres Cardio“ und „Weitere Einheiten“ statt Aufwärmen/Extra/Weitere/Cardio', () => {
+	const chart = read('src/lib/WeekChart.svelte');
+	assert.doesNotMatch(chart, /Aufwärmen/);
+	assert.match(chart, /Weiteres Cardio/);
+	const auswertung = read('src/routes/auswertung/+page.svelte');
+	assert.match(auswertung, /<th>Weitere Einheiten<\/th><th>Zone 2<\/th><th>Weiteres Cardio<\/th>/);
+	const start = read('src/routes/+page.svelte');
+	assert.doesNotMatch(start, />Extra</);
+	assert.match(start, /'Einheit' : 'Einheiten'/); // zählt Einheiten, nicht Tage
+});
+
+test('Wortliste: „Anstrengung 7/10“ in Listen, Abschluss und Bearbeiten', () => {
+	assert.match(read('src/routes/+page.svelte'), /`Anstrengung \$\{s\.rpe\}\/10 · `/);
+	assert.match(read('src/routes/einheiten/+page.svelte'), /`Anstrengung \$\{r\.rpe\}\/10 · `/);
+	assert.match(einheit, /`\$\{s\.fin\.rpe\}\/10 · \$\{rpeLabel/);
+	assert.match(edit, /`\$\{form\.rpe\}\/10 · \$\{rpeLabel/);
+});
+
+test('Schulter: eine Beschriftung mit Skala und „Warum?“ in Abschluss und Bearbeiten, Listen unverändert', () => {
+	const field = read('src/lib/ShoulderField.svelte');
+	assert.match(field, /Schulter \(0 = keine, 10 = stark\)/);
+	assert.match(field, /summary="Warum\?"/);
+	assert.match(field, /Keine Diagnose\./);
+	for (const [name, src] of [['Abschluss', einheit], ['Bearbeiten', edit]]) {
+		assert.match(src, /<ShoulderField bind:value=/, name);
+		assert.doesNotMatch(src, /Schulter heute|' \/ 10'/, name);
+	}
+	assert.match(read('src/routes/einheiten/+page.svelte'), /Schulter \{r\.shoulder\}/);
+	assert.match(read('src/routes/+page.svelte'), /Schulter \{s\.shoulder\}/);
+});
+
+test('Dubletten in der Einheit: kein Schrittzähler im Kopf, Übersicht ohne doppelten Bereichsnamen', () => {
+	assert.doesNotMatch(einheit, /`Schritt \$\{stepIdx \+ 1\}/);
+	assert.match(einheit, /aria-label="Übersicht, Schritt \{stepIdx \+ 1\} von \{steps\.length\}"/);
+	assert.match(einheit, /crumbName\(cur, titleOf\(cur\)\)/);
+	assert.match(einheit, /crumbName\(st, titleOf\(st\)\)/);
+	assert.match(einheit, /!sameHint\(cur\.hint, it\.hint\)/);
+});
+
+test('Nachtragen/Bearbeiten: Fehler erst nach Versuch bzw. Verlassen, Datum und Dauer sofort', () => {
+	assert.match(edit, /const show = \(k\) => \(tried \|\| left\[k\] \|\| LIVE\.includes\(k\)\) && errors\[k\];/);
+	assert.match(edit, /const LIVE = \['started', 'duration_min'\];/);
+	assert.match(edit, /<main onfocusout=\{leave\}>/);
+	assert.equal(edit.match(/if \(!valid\) return showFirstError\(\);/g)?.length, 2); // Nachtragen und Bearbeiten
+	for (const k of ['sec', 'kg', 'reps']) assert.match(edit, new RegExp(`data-field=\\{\`${k}\\.\\$\\{i\\}\\.\\$\\{j\\}\`\\}`), k);
+});
+
+test('Rückgängig-Hinweis: über der Oberkante eines offenen Sheets, nie unter der Statusleiste', () => {
+	const toast = read('src/lib/UndoToast.svelte');
+	assert.match(toast, /\[data-slot="sheet-content"\]\[data-state="open"\]/);
+	assert.match(toast, /\.toast\.over \{ bottom: min\(var\(--toast-lift\), calc\(100dvh - env\(safe-area-inset-top\)/);
+	assert.match(toast, /pointer-events: auto/);
+});

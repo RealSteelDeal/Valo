@@ -39,7 +39,7 @@
 
 <ul class="legend" aria-hidden="true">
 	<li><i class="sw z2"></i>Zone 2</li>
-	<li><i class="sw warm"></i>Aufwärmen</li>
+	<li><i class="sw warm"></i>Weiteres Cardio</li>
 	<li><i class="ln"></i>Soll Zone 2</li>
 	<li><i class="ln who"></i>WHO 150 (gesamt)</li>
 </ul>
@@ -49,7 +49,7 @@
 		width={w}
 		height={H}
 		role="img"
-		aria-label="Ausdauer-Minuten der letzten {weeks.length} Wochen, Zone 2 und Aufwärmen gestapelt"
+		aria-label="Ausdauer-Minuten der letzten {weeks.length} Wochen, Zone 2 und weiteres Cardio gestapelt"
 		tabindex="0"
 		onpointerdown={pick}
 		onpointermove={pick}
@@ -91,7 +91,7 @@
 		<div class="tip" style="left:{tipLeft}px" role="status">
 			<b>KW {k.week} · ab {fmtShort(k.start)}</b>
 			<span>Zone 2: {k.zone2} von {k.soll} min</span>
-			<span>Aufwärmen: {k.warm} min</span>
+			<span>Weiteres Cardio: {k.warm} min</span>
 			<span>Summe: {k.total} min</span>
 			{#if k.pending}<span class="pend">inkl. noch nicht hochgeladen</span>{/if}
 		</div>

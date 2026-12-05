@@ -33,7 +33,14 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 
 	await endTraining(page);
 	await page.fill('textarea', 'Test-Notiz');
-	await page.locator('input[type=range]').fill('3');
+	// Schulterwert: Skala in der Beschriftung, „Warum?“ aufklappbar (Konzept Einfach, Entscheidung 3)
+	const shoulder = page.getByLabel('Schulter (0 = keine, 10 = stark)');
+	await expect(shoulder).toHaveAttribute('type', 'range');
+	await expect(page.getByText('0 keine Beschwerden')).toHaveCount(0);
+	await page.locator('.shoulder summary', { hasText: 'Warum?' }).click();
+	await expect(page.locator('.shoulder')).toContainText('Keine Diagnose.');
+	await shoulder.fill('3');
+	await expect(page.locator('.shoulder .sv')).toHaveText('3');
 	await saveSession(page);
 	await expect(page).toHaveURL(/\/$/);
 	await expect.poll(() => db.set_logs.length).toBe(2);
@@ -43,6 +50,7 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	expect(s.prep_done).toEqual(['ar']);
 	expect(db.set_logs.map((x) => [x.set_no, x.kg, x.reps])).toEqual([[1, 60, 15], [1, 35, 13]]);
 	await expect(page.locator('.recent li')).toHaveCount(1);
+	await expect(page.locator('.recent li')).toContainText('Schulter 3'); // Liste unverändert
 	expect(errors).toEqual([]);
 });
 

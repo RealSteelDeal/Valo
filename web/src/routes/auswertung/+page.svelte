@@ -278,7 +278,7 @@
 					<h3>Wochen im Detail</h3>
 					<div class="tablewrap">
 						<table>
-							<thead><tr><th>KW</th><th>Kraft</th><th>Weitere</th><th>Zone 2</th><th title="Weiteres Cardio (min)">Cardio</th><th>Summe</th><th>Last</th></tr></thead>
+							<thead><tr><th>KW</th><th>Kraft</th><th>Weitere Einheiten</th><th>Zone 2</th><th>Weiteres Cardio</th><th>Summe</th><th>Last</th></tr></thead>
 							<tbody>
 								{#each [...shownWeeks].reverse() as k (k.key)}
 									<tr class:pending={k.pending}>
