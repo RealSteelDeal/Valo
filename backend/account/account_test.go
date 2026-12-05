@@ -462,6 +462,16 @@ func TestConsentRoutes(t *testing.T) {
 		t.Fatalf("anderes Konto sieht fremde Einwilligung: %v", o)
 	}
 
+	for body, code := range map[string]string{
+		`{"kind":"b","given":true,"text":"b1","policy":2,"source":"settings"}`: "consent_policy",
+		`{"kind":"b","given":true,"text":"b1","policy":0,"source":"settings"}`: "consent_policy",
+	} {
+		data, _ := e.do("POST", "/api/account/consent", body, other).json(t)["data"].(map[string]any)
+		if f, _ := data["policy"].(map[string]any); f["code"] != code {
+			t.Errorf("%s: Code %v, erwartet %s", body, f["code"], code)
+		}
+	}
+
 	for body, field := range map[string]string{
 		`{"kind":"c","given":true,"text":"a1","policy":1,"source":"settings"}`:  "kind",
 		`{"kind":"b","text":"b1","policy":1,"source":"settings"}`:               "given",
@@ -484,6 +494,24 @@ func TestConsentRoutes(t *testing.T) {
 	}
 	if n, _ := testApp.CountRecords("consent_log"); n != 3 {
 		t.Fatalf("abgewiesene Anfragen haben angehängt: %d Einträge", n)
+	}
+}
+
+// Nur die aktuelle Fassung zählt: eine ältere (alter Client) überdeckt sonst eine schon erteilte neuere.
+func TestConsentPolicyOnlyCurrent(t *testing.T) {
+	for _, c := range []struct {
+		policy, current int
+		code            string
+	}{
+		{2, 2, ""}, {1, 2, "consent_policy_outdated"}, {3, 2, "consent_policy"}, {0, 2, "consent_policy"},
+		{PolicyVersion, PolicyVersion, ""},
+	} {
+		if got := policyCode(c.policy, c.current); got != c.code {
+			t.Errorf("policyCode(%d, %d) = %q, erwartet %q", c.policy, c.current, got, c.code)
+		}
+	}
+	if PolicyVersion > 1 && policyCode(PolicyVersion-1, PolicyVersion) != "consent_policy_outdated" {
+		t.Fatal("Fassung − 1 muss als veraltet abgewiesen werden")
 	}
 }
 

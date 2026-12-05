@@ -92,6 +92,19 @@ func (s *Service) handleConsentGet(e *core.RequestEvent) error {
 	return e.JSON(http.StatusOK, st)
 }
 
+// policyCode prüft die Fassung einer Einwilligung: nur die aktuelle wird angenommen. Eine ältere (z. B. von einer
+// noch nicht aktualisierten iPhone-App) würde sonst als jüngster Eintrag eine schon erteilte neuere Fassung
+// überdecken und den Stand auf „outdated“ zurückwerfen (D9). "" = gültig.
+func policyCode(policy, current int) string {
+	switch {
+	case policy < 1 || policy > current:
+		return "consent_policy"
+	case policy < current:
+		return "consent_policy_outdated"
+	}
+	return ""
+}
+
 type consentInput struct {
 	Kind   string `json:"kind"`
 	Given  *bool  `json:"given"`
@@ -115,8 +128,13 @@ func (s *Service) handleConsentPost(e *core.RequestEvent) error {
 		return badField(e, "given", "consent_given", "Angabe fehlt, ob eingewilligt wird.")
 	case consentTexts[in.Text] != in.Kind:
 		return badField(e, "text", "consent_text", "Unbekannter Wortlaut der Einwilligung.")
-	case in.Policy < 1 || in.Policy > PolicyVersion:
-		return badField(e, "policy", "consent_policy", "Unbekannte Fassung der Datenschutzerklärung.")
+	case policyCode(in.Policy, PolicyVersion) != "":
+		code := policyCode(in.Policy, PolicyVersion)
+		msg := "Unbekannte Fassung der Datenschutzerklärung."
+		if code == "consent_policy_outdated" {
+			msg = "Die Datenschutzerklärung ist inzwischen neu – bitte die App aktualisieren."
+		}
+		return badField(e, "policy", code, msg)
 	case !clientSources[in.Source]:
 		return badField(e, "source", "consent_source", "Unbekannte Herkunft der Einwilligung.")
 	case in.Kind == "a" && !*in.Given:

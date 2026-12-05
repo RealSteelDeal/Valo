@@ -2,7 +2,8 @@
 // A = Trainings-, Körper- und Pulsdaten (Pflicht für neue Konten; Widerruf = Konto löschen),
 // B = Einschränkungen und ärztliche Klärung (freiwillig, jederzeit widerrufbar).
 // Nachweis ist das Protokoll am Server (consent_log, nur über /api/account/consent, nie per Migration oder nebenbei);
-// `tl-consent` ist nur ein Spiegel des letzten bekannten Stands (Kontodaten). Stand F1: noch ohne Oberfläche,
+// `tl-consent` ist nur ein Spiegel des letzten bekannten Stands (Kontodaten, mit der Konto-ID wie `tl-stats`: eine
+// Antwort, die erst nach einem Kontowechsel ankommt, landet nie beim neuen Konto). Stand F1: noch ohne Oberfläche,
 // die Bildschirme kommen mit F6 (Onboarding) bzw. F8 (Registrierung).
 import { pb } from './pb.js';
 
@@ -43,12 +44,21 @@ export function normalizeConsent(raw) {
 	return { policy, a: entryOf(raw.a, 'a'), b: entryOf(raw.b, 'b') };
 }
 
-/** Letzter bekannter Stand dieses Geräts; null = unbekannt (noch nie geladen). */
+const currentUser = () => pb.authStore.record?.id || '';
+
+/** Letzter bekannter Stand des angemeldeten Kontos; null = unbekannt (noch nie geladen bzw. Spiegel eines anderen Kontos). */
 export function readConsent() {
-	try { return normalizeConsent(JSON.parse(localStorage.getItem(CONSENT_KEY))); } catch { return null; }
+	try {
+		const raw = JSON.parse(localStorage.getItem(CONSENT_KEY));
+		const user = currentUser();
+		if (!user || raw?.user !== user) return null;
+		return normalizeConsent(raw);
+	} catch { return null; }
 }
-function writeConsent(st) {
-	try { localStorage.setItem(CONSENT_KEY, JSON.stringify(st)); } catch { /* voll oder gesperrt */ }
+/** Spiegelt nur, wenn noch das Konto angemeldet ist, für das die Anfrage lief. */
+function writeConsent(st, user) {
+	if (!st || !user || currentUser() !== user) return;
+	try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ user, ...st })); } catch { /* voll oder gesperrt */ }
 }
 
 export const hasA = (st) => !!st?.a?.given;
@@ -66,8 +76,9 @@ export function consentStatus(st) {
 
 /** Stand vom Server holen (nur online) und spiegeln. */
 export async function loadConsent() {
+	const user = currentUser();
 	const st = normalizeConsent(await pb.send('/api/account/consent', { method: 'GET' }));
-	if (st) writeConsent(st);
+	writeConsent(st, user);
 	return st;
 }
 
@@ -80,7 +91,8 @@ export async function setConsent(kind, given, source) {
 	if (!CONSENT_SOURCES.includes(source)) throw new Error(`Unbekannte Herkunft: ${source}`);
 	if (kind === 'a' && !given) throw new Error('Die Einwilligung A widerruft nur „Konto löschen“.');
 	const body = { kind, given: !!given, text: CURRENT_TEXT[kind], policy: POLICY_VERSION, source };
+	const user = currentUser();
 	const st = normalizeConsent(await pb.send('/api/account/consent', { method: 'POST', body }));
-	if (st) writeConsent(st);
+	writeConsent(st, user);
 	return st;
 }

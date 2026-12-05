@@ -12,8 +12,10 @@ const goSrc = (f) => readFileSync(new URL(`../../../backend/account/${f}`, impor
 const entry = (o = {}) => ({ given: true, text: 'a1', policy: 1, source: 'register', at: '2026-12-05T10:00:00Z', ...o });
 
 let calls;
+const login = (id) => pb.authStore.save('token', { id, collectionId: '_pb_users_auth_', collectionName: 'users' });
 beforeEach(() => {
 	localStorage.clear();
+	login('u1');
 	calls = [];
 	pb.send = async (path, opts) => {
 		calls.push({ path, ...opts });
@@ -84,6 +86,42 @@ test('setConsent schickt Kennung und Fassung, A nie widerrufen, nur bekannte Her
 	await assert.rejects(setConsent('c', true, 'settings'));
 	await assert.rejects(setConsent('b', true, 'register'));
 	assert.equal(calls.length, 2);
+});
+
+test('Spiegel gehört einem Konto: Antwort nach Kontowechsel wird nicht gespiegelt, fremder Spiegel = unbekannt', async () => {
+	await loadConsent();
+	assert.equal(JSON.parse(localStorage.getItem(CONSENT_KEY)).user, 'u1');
+	assert.equal(consentStatus(readConsent()), 'ok');
+	login('u2');
+	assert.equal(readConsent(), null, 'Spiegel von u1 gilt nicht für u2');
+	pb.authStore.clear();
+	assert.equal(readConsent(), null, 'abgemeldet');
+
+	// Antwort für u1 kommt erst an, nachdem u2 angemeldet ist (claimDevice hat die Kontodaten schon gelöscht).
+	localStorage.clear();
+	login('u1');
+	let release;
+	pb.send = (path, opts) => new Promise((res) => { calls.push({ path, ...opts }); release = () => res({ policy: 1, a: entry(), b: null }); });
+	const pending = loadConsent();
+	login('u2');
+	localStorage.clear();
+	release();
+	const st = await pending;
+	assert.equal(st.a.given, true, 'der Aufrufer bekommt die Antwort');
+	assert.equal(localStorage.getItem(CONSENT_KEY), null, 'aber nichts im Spiegel');
+	assert.equal(consentStatus(readConsent()), 'unknown');
+
+	login('u1');
+	const posting = setConsent('b', true, 'settings');
+	login('u2');
+	release();
+	await posting;
+	assert.equal(localStorage.getItem(CONSENT_KEY), null);
+});
+
+test('Spiegel ohne Konto-ID (älterer Stand) gilt als unbekannt', () => {
+	localStorage.setItem(CONSENT_KEY, JSON.stringify({ policy: 1, a: entry(), b: null }));
+	assert.equal(readConsent(), null);
 });
 
 test('tl-consent ist Kontodaten: geht beim Kontowechsel mit', () => {

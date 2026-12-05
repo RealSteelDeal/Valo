@@ -42,15 +42,17 @@ function consentRoute(db, req) {
 			const e = db.consent.filter((x) => x.kind === kind).at(-1);
 			return e ? { given: e.given, text: e.text, policy: e.policy, source: e.source, at: e.at } : null;
 		};
-		return { policy: 1, a: last('a'), b: last('b') };
+		return { policy: ABOUT.policy, a: last('a'), b: last('b') };
 	};
 	if (req.method() !== 'POST') return { json: state() };
 	const b = JSON.parse(req.postData() || '{}');
-	const bad = (field) => ({ status: 400, json: { status: 400, message: 'Ungültig', data: { [field]: { code: `consent_${field}`, message: 'Ungültig' } } } });
+	const bad = (field, code = `consent_${field}`) => ({ status: 400, json: { status: 400, message: 'Ungültig', data: { [field]: { code, message: 'Ungültig' } } } });
 	if (!['a', 'b'].includes(b.kind)) return bad('kind');
 	if (typeof b.given !== 'boolean' || (b.kind === 'a' && !b.given)) return bad('given');
 	if (CONSENT_TEXTS[b.text] !== b.kind) return bad('text');
-	if (b.policy !== 1) return bad('policy');
+	// Nur die aktuelle Fassung (policyCode in consent.go); eine ältere = veraltet.
+	if (!Number.isInteger(b.policy) || b.policy < 1 || b.policy > ABOUT.policy) return bad('policy');
+	if (b.policy < ABOUT.policy) return bad('policy', 'consent_policy_outdated');
 	if (!CONSENT_SOURCES.includes(b.source)) return bad('source');
 	const prev = state()[b.kind];
 	if (!prev || prev.given !== b.given || prev.text !== b.text || prev.policy !== b.policy) {

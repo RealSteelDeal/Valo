@@ -33,6 +33,11 @@ test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht wider
 	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 1, source: 'onboarding' });
 	expect(b.json.b).toMatchObject({ given: true, text: 'b1' });
 	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 1, source: 'settings' });
+	for (const policy of [0, 2]) {
+		const r = await call('/api/account/consent', 'POST', { kind: 'b', given: false, text: 'b1', policy, source: 'settings' });
+		expect(r.status).toBe(400);
+		expect(r.json.data.policy.code).toBe('consent_policy');
+	}
 	expect(db.consent.map((e) => `${e.kind}:${e.given}`)).toEqual(['a:true', 'b:true']);
 });
 
