@@ -222,6 +222,7 @@
 				<button class="primary">Anmelden</button>
 				{#if error}<p role="alert" class="err">{error}</p>{/if}
 			</form>
+			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
 		</div>
 	{:else}
 		<PageHeader title={greeting} eyebrow={dateLabel} class="top">
@@ -411,6 +412,8 @@
 	.login { display: grid; gap: 14px; margin-top: 12px; }
 	.login input { width: 100%; }
 	.login button { min-height: 52px; font-size: 17px; }
+	.legal { display: flex; justify-content: center; gap: 16px; }
+	.legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mute); font-size: 15px; }
 	.err { color: var(--destructive-ink); margin: 0; font-size: 14px; }
 	label { display: grid; gap: 4px; font-size: 15px; }
 	.brand { font-size: 44px; color: var(--heading); }

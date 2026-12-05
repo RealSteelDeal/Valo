@@ -99,6 +99,23 @@ for (const width of [390, 360]) {
 	});
 }
 
+for (const width of [390, 360]) {
+	test(`Datenschutz, Über die App und Lizenzen bei ${width} px ohne Anmeldung: Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const db = await mockApi(page);
+		db.about = { ...db.about, operator: { name: 'Beispiel Betrieb mit einem recht langen Namen', contact: 'eine-sehr-lange-adresse@beispiel-betrieb.example.org', place: 'Musterort' }, host_backup_days: 14 };
+		await page.goto('/');
+		expect(await smallIn(page, 'nav.legal a')).toEqual([]);
+		for (const url of ['/datenschutz', '/ueber', '/ueber/lizenzen']) {
+			await page.goto(url);
+			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+			if (url === '/datenschutz') for (const s of await page.locator('details summary').all()) await s.click();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(width);
+			expect(await smallIn(page, 'main a, main button, main summary'), url).toEqual([]);
+		}
+	});
+}
+
 test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-Anzeige', async ({ page }) => {
 	await startKraft(page);
 	const h = page.getByRole('heading', { level: 2 });

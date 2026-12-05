@@ -1,0 +1,134 @@
+// Datenschutz und „Über die App“ (Freunde-Paket 3.7, 6.3, D19–D21, D31). Texte sind ein Entwurf ohne
+// Rechtsberatung; die Endfassung wird mit einer Fachperson geklärt (Konzept 10). Grundsatz (6.3, D31): Kein Text
+// verspricht mehr Verschlüsselung, als gebaut ist. Stand F3: Ende-zu-Ende-Verschlüsselung gibt es noch nicht
+// (`E2E_STAGE` 0, kommt mit F-E1–F-E5); alle Angaben liegen am Server unverschlüsselt. Test: consentText.test.js.
+import { pb } from './pb.js';
+import { POLICY_VERSION } from './consent.js';
+
+export { POLICY_VERSION };
+/** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (dann fragt die App erneut, D9). */
+export const POLICY_DATE = '2026-12-05';
+/** Stufe der Verschlüsselung auf dem Gerät: 0 = keine (heute), 1 = Profil- und Körperangaben, 2 = auch Einheiten. */
+export const E2E_STAGE = 0;
+export const DRAFT_NOTE = 'Entwurf ohne Rechtsberatung: Die Endfassung dieser Erklärung wird mit einer Fachperson geklärt.';
+export const PENDING = 'Angaben folgen';
+
+/**
+ * Ein Satz oben auf /datenschutz (3.7: Zusammenfassung in einem Satz). Was am Server verschlüsselt ist und was nicht,
+ * sagen darunter die Kernpunkte (6.3, Stand ohne Verschlüsselung), damit nichts doppelt steht.
+ */
+export const PRIVACY_SUMMARY = 'Diese App speichert deine Trainings- und Körperdaten nur, damit du sie erfassen und auswerten kannst.';
+
+/** Drei Kernpunkte (6.3; Registrierung und „Deine Daten“ übernehmen sie ab F6/F8). */
+export const CORE_POINTS = [
+	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto – nur du siehst sie, andere Konten nicht.',
+	'Deine Angaben liegen derzeit unverschlüsselt am Server. Der Betreiber des Servers kann sie technisch lesen.',
+	'Keine Werbung, keine Analyse, keine Weitergabe. Ändern und Löschen einzelner Einträge jederzeit in der App.'
+];
+
+/** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
+export const DATA_CATEGORIES = [
+	{ title: 'Konto', text: 'E-Mail-Adresse und Passwort (nur als Hash gespeichert, nicht lesbar), Zeitpunkt der Anlage.', why: 'Anmelden und dein Konto von anderen trennen.' },
+	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
+	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls), Körperdaten je Tag, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
+	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
+	{ title: 'Mitteilungen', text: 'Mitteilungs-Abo deines Geräts und geplante Mitteilungen (Pausen- und Timer-Ende, Erinnerung, Wochenrückblick).', why: 'Dich zur richtigen Zeit erinnern.' },
+	{ title: 'Einwilligungen', text: 'Wann du welcher Fassung zugestimmt oder widersprochen hast.', why: 'Nachweis der Einwilligung (Art. 7 Abs. 1 DSGVO).' }
+];
+export const LEGAL_BASIS = 'Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a und, weil Trainings-, Körper- und Pulsangaben Gesundheitsdaten sein können, Art. 9 Abs. 2 lit. a DSGVO).';
+
+/** Empfänger (lit. e, f). */
+export const RECIPIENTS = [
+	'Der Hoster des Servers als Auftragsverarbeiter.',
+	'Die Push-Dienste der Browser- bzw. Geräthersteller stellen Mitteilungen zu, möglicherweise auch außerhalb der EU. Sie sehen Titel und Text der Mitteilung.',
+	'Apple Health nur, wenn du es in der iPhone-App selbst verbindest; die Daten bleiben dann auf deinem iPhone.',
+	'Puls aus Apple Health kommt nur über einen Kurzbefehl, den du selbst einrichtest und startest.',
+	'Sonst niemand: keine Werbung, keine Analyse, kein Tracking, keine Schriften oder Bilder von fremden Servern.'
+];
+
+/** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App. Stand F3: Export und Konto löschen in der App folgen mit F4. */
+export const RIGHTS = [
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Auswertung und Körper exportieren als CSV; den vollständigen Export (JSON) bekommst du vom Betreiber.' },
+	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
+	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto löscht der Betreiber auf Wunsch.' },
+	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },
+	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft; Einschränkungen im Trainingsprofil löschen bzw. das Konto löschen lassen.' },
+	{ title: 'Beschwerde', way: 'Bei der Datenschutzbehörde (in Österreich: dsb.gv.at).' }
+];
+
+/** Speicherdauer (Abs. 2 lit. a); die Sicherungen ergänzt `backupRetention` aus /api/about. */
+export const RETENTION = [
+	'Deine Angaben: bis du sie löschst bzw. dein Konto gelöscht wird.',
+	'Puls aus Apple Health, der noch keiner Einheit zugeordnet ist: höchstens 14 Tage nach dem letzten Import.',
+	'Protokolle des Servers (Anfragen mit IP-Adresse, zum Schutz vor Missbrauch): 5 Tage.',
+	'Einwilligungen: bis dein Konto gelöscht wird.',
+	'Liste gelöschter Konten (nur Konto-ID und Zeitpunkt, ohne E-Mail): bis keine Sicherung das Konto mehr enthält, plus 7 Tage, damit ein zurückgespieltes Konto wieder gelöscht wird.'
+];
+
+/** Mitteilungen (3.7 Punkt 8, 5.5): Texte nach der Stufe des Kontos. */
+export const NOTIFY_TEXT = 'Mitteilungen enthalten keine Angaben aus Trainingsprofil oder Körperdaten. Der Wochenrückblick nennt Krafttage, Zone-2- und Cardio-Minuten; bei Konten, die vor dem 4. 12. 2026 angelegt wurden, auch den durchschnittlichen Schulterwert.';
+
+/** Tage, die PocketBase Sicherungen aufhebt: täglich × Anzahl bzw. wöchentlich × 7 × Anzahl; 0 ohne Sicherungen, null unbekannt. */
+export function pbBackupDays(backups) {
+	const cron = String(backups?.cron || '').trim();
+	if (!cron) return 0;
+	const keep = Number(backups?.keep);
+	if (!Number.isInteger(keep) || keep < 1) return null;
+	const f = cron.split(/\s+/);
+	if (f.length !== 5 || !/^\d+$/.test(f[0]) || !/^\d+$/.test(f[1]) || f[2] !== '*' || f[3] !== '*') return null;
+	if (f[4] === '*') return keep;
+	if (/^\d$/.test(f[4])) return keep * 7;
+	return null;
+}
+
+/**
+ * Speicherdauer der Sicherungen: die längere Frist aus PocketBase und Hoster (3.7). Fehlt die Angabe des Hosters,
+ * steht „Angaben folgen“ statt einer zu kurzen Zahl (Art. 13 Abs. 2 lit. a). → { days: Zahl|null, text }
+ */
+export function backupRetention(about) {
+	const pb = pbBackupDays(about?.backups);
+	const host = Number.isInteger(about?.host_backup_days) ? about.host_backup_days : null;
+	if (pb === null || host === null) return { days: null, text: `Sicherungen: ${PENDING}.` };
+	const days = Math.max(pb, host);
+	if (days === 0) return { days: 0, text: 'Es gibt keine Sicherungen.' };
+	return { days, text: `Sicherungen werden nach spätestens ${days} ${days === 1 ? 'Tag' : 'Tagen'} überschrieben. Bis dahin sind gelöschte Angaben darin noch enthalten, werden aber nicht mehr verwendet.` };
+}
+
+/** Betreiberangaben bzw. „Angaben folgen“ je Feld. */
+export function operatorLines(about) {
+	const op = about?.operator || {};
+	const val = (v) => (typeof v === 'string' && v.trim() ? v.trim() : PENDING);
+	return [
+		{ label: 'Name', value: val(op.name) },
+		{ label: 'Kontakt', value: val(op.contact) },
+		{ label: 'Ort', value: val(op.place) }
+	];
+}
+export const serverLocation = (about) => (typeof about?.server_location === 'string' && about.server_location.trim() ? about.server_location.trim() : PENDING);
+/** Kurzform des Server-Stands (Commit). */
+export const shortVersion = (v) => (typeof v === 'string' && /^[0-9a-f]{7,64}$/i.test(v) ? v.slice(0, 7) : typeof v === 'string' && v.trim() ? v.trim().slice(0, 20) : PENDING);
+
+/** Stand der App aus der SvelteKit-Version (Build-Zeitpunkt in ms) als „5. 12. 2026, 14:03“, sonst der Wert selbst. */
+export function appBuild(v) {
+	const s = String(v ?? '').trim();
+	if (!/^\d{12,14}$/.test(s)) return s || PENDING;
+	const d = new Date(Number(s));
+	const p = (n) => String(n).padStart(2, '0');
+	return `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Öffentliche Angaben vom Server (ohne Anmeldung); null, wenn sie nicht erreichbar sind (offline). */
+export async function loadAbout() {
+	try {
+		const raw = await pb.send('/api/about', { method: 'GET' });
+		return raw && typeof raw === 'object' ? raw : null;
+	} catch {
+		return null;
+	}
+}
+
+/** „5. 12. 2026“ aus YYYY-MM-DD. */
+export const fmtDate = (iso) => {
+	const [y, m, d] = String(iso).split('-').map(Number);
+	return `${d}. ${m}. ${y}`;
+};

@@ -8,6 +8,7 @@ import { buildEntries, buildActivities, weekSummary, weekStart, isoWeek, ACTIVIT
 import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 import { goalLog, goalAt } from './goal.js';
 import { routineFor } from './schedule.js';
+import { isLegacyAccount } from './legacy.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
 // Upload-Meldungen plant die Einheit direkt (über push.js). Trainingserinnerungen und den
@@ -117,7 +118,9 @@ export function weeklyMessage(w) {
 	if (!w.sessions) return { title, body: 'Diese Woche keine Einheit erfasst. Neue Woche, neuer Anlauf.', url: '/auswertung' };
 	const kraft = w.kraftSoll ? `Kraft ${w.kraft}/${w.kraftSoll}` : `Kraft ${w.kraft}`;
 	const zone2 = w.soll ? `Zone 2 ${fmtNum(w.zone2)}/${w.soll} min` : `Zone 2 ${fmtNum(w.zone2)} min`;
-	return { title, body: `${kraft} · ${zone2} · Weiteres Cardio ${fmtNum(w.warm)} min · Schulter Ø ${fmtNum(w.shoulder, 1)}`, url: '/auswertung' };
+	// Konten ab dem Stichtag ohne Schulterwert (Freunde-Paket 5.5, D22; wie WeeklyMessage im Go-Backend).
+	const shoulder = w.noShoulder ? '' : ` · Schulter Ø ${fmtNum(w.shoulder, 1)}`;
+	return { title, body: `${kraft} · ${zone2} · Weiteres Cardio ${fmtNum(w.warm)} min${shoulder}`, url: '/auswertung' };
 }
 
 /**
@@ -224,6 +227,7 @@ async function doRefresh(now = new Date()) {
 	await localCancel('reminder|', true);
 	await localCancel('weekly|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
+	week.noShoulder = !isLegacyAccount(pb.authStore.record); // Konten ab dem Stichtag ohne Schulterwert (5.5)
 	const list = routines(catalog.templates);
 	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week, routines: list, now })) await localSchedule(n.ref, n.at, n);
 }

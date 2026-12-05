@@ -594,6 +594,8 @@
 
 	<section>
 		<SectionTitle icon={Info} title="Über die App" />
+		<a class="btn planlink" href="/datenschutz"><span><b>Datenschutz</b><small>Was gespeichert wird und deine Rechte</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+		<a class="btn planlink" href="/ueber"><span><b>Stand, Betreiber und Lizenzen</b><small>Version, Kontakt, Schriften und Bibliotheken</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 		<a class="btn planlink" href="/einstellungen/bildnachweise"><span><b>Bildnachweise</b><small>Herkunft und Lizenzen der Übungsbilder</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 	</section>
 

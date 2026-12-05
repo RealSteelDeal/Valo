@@ -117,6 +117,19 @@ type Week struct {
 	Warm      float64 // übriges Cardio (Aufwärmen, Cool-down, Cardio ohne Zone 2) plus zählende Aktivitäten außerhalb
 	Soll      int     // Zone 2 in Minuten
 	Shoulder  float64 // Durchschnitt; -1 ohne Einheit
+	// NoShoulder: ohne „Schulter Ø“ im Text – Konten ab LegacyBefore (Freunde-Paket 5.5, D22), damit die Aussage der
+	// Datenschutzseite „keine Gesundheitsangaben in Mitteilungen“ für sie stimmt; Bestandskonten behalten den Text.
+	NoShoulder bool
+}
+
+// LegacyBefore ist der Stichtag der Bestandskonten, gleich LEGACY_BEFORE im Trainingsprofil des Clients
+// (web/src/lib, Test in localNotify.test.js).
+var LegacyBefore = time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
+
+// LegacyAccount: Konto vor dem Stichtag angelegt; ohne lesbares created gilt es als Bestandskonto (wie isLegacyAccount).
+func LegacyAccount(user *core.Record) bool {
+	created := user.GetDateTime("created")
+	return created.IsZero() || created.Time().Before(LegacyBefore)
 }
 
 func fmtNum(v float64, digits int) string {
@@ -144,7 +157,10 @@ func WeeklyMessage(w Week) Message {
 	if w.Soll == 0 {
 		zone2 = fmt.Sprintf("Zone 2 %s min", fmtNum(w.Zone2, 0))
 	}
-	m.Body = fmt.Sprintf("%s · %s · Weiteres Cardio %s min · Schulter Ø %s", kraft, zone2, fmtNum(w.Warm, 0), fmtNum(w.Shoulder, 1))
+	m.Body = fmt.Sprintf("%s · %s · Weiteres Cardio %s min", kraft, zone2, fmtNum(w.Warm, 0))
+	if !w.NoShoulder {
+		m.Body += " · Schulter Ø " + fmtNum(w.Shoulder, 1)
+	}
 	return m
 }
 
@@ -226,7 +242,7 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 	from := WeekStart(local)
 	to := from.AddDate(0, 0, 7)
 	_, num := from.ISOWeek()
-	w := Week{Number: num, Shoulder: -1}
+	w := Week{Number: num, Shoulder: -1, NoShoulder: !LegacyAccount(user)}
 	if kraft, zone2, ok := GoalAt([]byte(user.GetString("goal_log")), from); ok {
 		w.KraftSoll, w.Soll = kraft, zone2
 	} else {

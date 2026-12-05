@@ -297,3 +297,34 @@ test('P4-2: eben hochgeladene Aktivität zählt im lokalen Rückblick, auch wenn
 		assert.match(weekly.body, /Weiteres Cardio 40 min/);
 	}
 });
+
+// Freunde-Paket 5.5 (D22): Wochenrückblick neuer Konten ohne „Schulter Ø“, wie WeeklyMessage im Go-Backend;
+// Bestandskonten (und Konten ohne lesbares created) behalten den Text.
+test('F3: Wochenrückblick ohne Schulterwert für Konten ab dem Stichtag, gleicher Stichtag wie im Go-Backend', async () => {
+	const w = { week: 49, sessions: 2, kraft: 1, kraftSoll: 2, zone2: 20, soll: 40, warm: 5, shoulder: 3 };
+	assert.equal(weeklyMessage(w).body, 'Kraft 1/2 · Zone 2 20/40 min · Weiteres Cardio 5 min · Schulter Ø 3');
+	assert.equal(weeklyMessage({ ...w, noShoulder: true }).body, 'Kraft 1/2 · Zone 2 20/40 min · Weiteres Cardio 5 min');
+	assert.equal(weeklyMessage({ week: 49, sessions: 0, noShoulder: true }).body, weeklyMessage({ week: 49, sessions: 0 }).body);
+	const { readFileSync } = await import('node:fs');
+	const { LEGACY_BEFORE } = await import('../../src/lib/legacy.js');
+	const go = readFileSync(new URL('../../../backend/push/scheduled.go', import.meta.url), 'utf8');
+	const m = go.match(/LegacyBefore = time\.Date\((\d+), (\d+), (\d+), (\d+), (\d+), (\d+), 0, time\.UTC\)/);
+	assert.ok(m, 'LegacyBefore in scheduled.go');
+	const [y, mo, d, h, mi, s] = m.slice(1).map(Number);
+	assert.equal(Date.UTC(y, mo - 1, d, h, mi, s), Date.parse(LEGACY_BEFORE));
+	// localNotify.js lädt dafür nicht das Trainingsprofil
+	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
+	assert.ok(src.includes("from './legacy.js'") && !src.includes("from './coach.js'"));
+
+	if (new Date().getDay() === 0 && new Date().getHours() >= 19) return; // Rückblick dieser Woche schon vorbei
+	for (const [created, shoulder] of [['2026-12-04 00:00:00.000Z', false], ['2026-11-01 08:00:00.000Z', true], [undefined, true]]) {
+		fakePlugin();
+		globalThis.Capacitor = { isNativePlatform: () => true };
+		pb.authStore.save('token', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', notify: null, ...(created ? { created } : {}) });
+		await enableLocal();
+		pb.collection = (name) => ({ getFullList: async () => (name === 'sessions' ? [{ ...SESSION()[0], shoulder: 4 }] : []) });
+		await refreshLocalPlan();
+		const weekly = [...pending.values()].find((n) => n.extra.ref.startsWith('weekly|'));
+		assert.equal(/Schulter/.test(weekly.body), shoulder, `${created}: ${weekly.body}`);
+	}
+});
