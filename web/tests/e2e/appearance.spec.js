@@ -133,6 +133,17 @@ for (const width of [390, 360]) {
 		expect((await page.evaluate(() => window.__first)).mode).toBe('dark');
 		await expect(page.getByRole('radiogroup', { name: 'Hell oder dunkel' }).getByRole('radio', { name: 'Dunkel' })).toHaveAttribute('aria-checked', 'true');
 
+		// Zurück auf Automatisch: folgt wieder dem (hellen) System, live auch dem Wechsel
+		const group2 = page.getByRole('radiogroup', { name: 'Hell oder dunkel' });
+		await group2.getByRole('radio', { name: 'Automatisch' }).click();
+		expect((await state(page)).mode).toBe('light');
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await expect(page.getByText('Folgt der Einstellung des Geräts, gerade dunkel.', { exact: false })).toBeVisible();
+		expect((await state(page)).metas).toEqual([DARK]);
+		await page.emulateMedia({ colorScheme: 'light' });
+		await group2.getByRole('radio', { name: 'Dunkel' }).click();
+		expect((await state(page)).mode).toBe('dark');
+
 		// Anderes Konto auf diesem Gerät: Kontodaten weg, die Darstellung bleibt (Gerätedaten)
 		await page.evaluate(() => { localStorage.setItem('tl-owner', 'anderes-konto'); localStorage.setItem('tl-last', '{}'); });
 		let loads = 0;
@@ -143,14 +154,7 @@ for (const width of [390, 360]) {
 		page.off('load', onLoad);
 		expect(await page.evaluate(() => localStorage.getItem('tl-last'))).toBeNull();
 		expect((await state(page)).mode).toBe('dark');
-
-		// Zurück auf Automatisch: folgt wieder dem (hellen) System
-		await page.goto('/einstellungen#darstellung');
-		await page.getByRole('radiogroup', { name: 'Hell oder dunkel' }).getByRole('radio', { name: 'Automatisch' }).click();
-		expect((await state(page)).mode).toBe('light');
-		await page.emulateMedia({ colorScheme: 'dark' });
-		await expect(page.getByText('Folgt der Einstellung des Geräts, gerade dunkel.', { exact: false })).toBeVisible();
-		expect((await state(page)).metas).toEqual([DARK]);
+		expect(JSON.parse((await state(page)).stored).mode).toBe('dark');
 	});
 }
 
