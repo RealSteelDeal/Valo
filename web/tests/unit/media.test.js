@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fakeApp, runMigration, loadSeed } from '../helpers/seed.js';
-import { MEDIA_ITEMS, MEDIA_BY_KEY, MEDIA_BY_ACTIVITY, MEDIA_GAPS, MEDIA_SOURCES, mediaOf, activityMediaOf, mediaChoices, mediaUrl, creditLine, altText, safeSvg, loadSvg, creditEntries, isMediaGap, plainChanges, originalOf, frameCredit, upstreamNoteLabel, loadProblem } from '../../src/lib/media.js';
+import { MEDIA_ITEMS, MEDIA_BY_KEY, MEDIA_BY_ACTIVITY, MEDIA_GAPS, MEDIA_SOURCES, mediaOf, activityMediaOf, mediaChoices, mediaUrl, creditLine, altText, safeSvg, loadSvg, creditEntries, isMediaGap, plainChanges, creditIndex, originalOf, frameCredit, upstreamNoteLabel, loadProblem } from '../../src/lib/media.js';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { roundPath, absolutePoints, parsePath, serializePath, transformSvg, svgBox, cropSvg } from '../../scripts/media/svg.mjs';
 import { MEDIA_CACHE, precacheFiles, isMediaPath, cachesToDelete, mediaResponse, cacheableMedia } from '../../src/lib/swCache.js';
@@ -22,7 +22,7 @@ function walk(dir) {
 	});
 }
 
-// Übungen vor Katalog 3 (die „bisherigen“ 38): Teil 1 der Übungsmedien deckt genau diese ab
+// Übungen vor Katalog 3 (die „bisherigen“ 38): Teil 1 der Übungsmedien, Katalog 3 (94) Teil 2
 function oldKeys() {
 	const out = { exercises: [], templates: [] };
 	const app = fakeApp(out);
@@ -79,9 +79,9 @@ test('Medien: Nachweis vollständig (Urheber, Titel/Quelle mit festem Commit, Li
 			assert.ok(f.up.url.startsWith(`${MEDIA_SOURCES.ek.repo}/blob/${MEDIA_SOURCES.ek.commit}/`));
 		}
 	}
-	// Workout Guide: genau die Frames 1 haben eine Everkinetic-Vorlage (13 Übungen laut Auswahl, lz/lzk teilen sich eine)
+	// Workout Guide: genau die Frames 1 haben eine Everkinetic-Vorlage (Teil 1: 12 Ordner, Teil 2: 39 laut Manifest)
 	const withUp = new Set(frames.filter(({ f }) => f.up).map(({ dir }) => dir));
-	assert.deepEqual([...withUp].sort(), ['bbm', 'bi', 'bim', 'bp', 'bst', 'gb', 'hy', 'kc', 'lz', 'ru', 'tr', 'wh']);
+	assert.deepEqual([...withUp].sort(), ['bbm', 'bi', 'bim', 'bp', 'bst', 'eg_ausfall_r', 'eg_dips', 'eg_klimmzug', 'eg_liegestuetz', 'eg_radcrunch', 'eg_rudern', 'eg_seitstuetz', 'eg_stepup', 'gb', 'hy', 'kb_armzug', 'kb_crossover', 'kb_crunch', 'kb_kickback', 'kc', 'kh_bank', 'kh_fly', 'kh_front', 'kh_hammer', 'kh_kickback', 'kh_konz', 'kh_schraeg', 'kh_shrug', 'kh_trizeps_ok', 'lh_bank', 'lh_eng', 'lh_front', 'lh_goodm', 'lh_kniebeuge', 'lh_kreuz', 'lh_rdl', 'lh_rudern', 'lh_schraeg', 'lz', 'ma_beinb_l', 'ma_dips', 'ma_hack', 'ma_mp_bank', 'ma_mp_kb', 'ma_waden_si', 'ma_waden_st', 'ru', 'sz_curl', 'sz_french', 'tr', 'wh']);
 	assert.ok(frames.filter(({ f }) => f.up).every(({ f }) => f.frame === 'frame-1'));
 });
 
@@ -99,20 +99,32 @@ test('Medien: SVGs nur mit currentColor, viewBox, ohne Skript und ohne externe V
 		}
 		assert.ok(safeSvg(svg), `${f.file}: safeSvg lehnt ab`);
 	}
-	// Open Exercise Art bleibt byte-genau wie an der Quelle (Prüfsumme aus der Auswahl)
-	const oea = SEL.media.find((m) => m.src === 'oea');
-	assert.equal(createHash('sha256').update(readFileSync(join(MEDIA, `${oea.dir}/1.svg`))).digest('hex'), oea.sha256[0]);
+	// Open Exercise Art bleibt byte-genau wie an der Quelle (Prüfsumme aus der Auswahl), jede Datei
+	const oea = SEL.media.filter((m) => m.src === 'oea');
+	assert.deepEqual(oea.map((m) => m.dir).sort(), ['ar', 'kh_rudern_sb']);
+	for (const m of oea) {
+		assert.equal(m.sha256.length, m.frames.length, m.dir);
+		m.frames.forEach((_, i) => assert.equal(createHash('sha256').update(readFileSync(join(MEDIA, `${m.dir}/${i + 1}.svg`))).digest('hex'), m.sha256[i], m.dir));
+	}
 });
 
-test('Medien: Zuordnung deckt die bisherigen 38 Übungen ab (Bild oder bewusste Lücke), Cardio-Aktivitäten mit Bild', () => {
+test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lücke), Cardio-Aktivitäten mit Bild', () => {
 	const old = oldKeys();
 	assert.equal(old.length, 38);
-	const all = new Set(loadSeed().exercises.map((e) => e.key));
+	const seed = loadSeed().exercises;
+	const all = new Set(seed.map((e) => e.key));
+	assert.equal(all.size, 132);
 	for (const k of Object.keys(MEDIA_BY_KEY)) assert.ok(all.has(k), `unbekannte Übung ${k}`);
 	for (const k of MEDIA_GAPS) assert.ok(all.has(k) && !MEDIA_BY_KEY[k], `Lücke ${k}`);
-	assert.deepEqual([...Object.keys(MEDIA_BY_KEY), ...MEDIA_GAPS].sort(), [...old].sort());
-	assert.deepEqual([...MEDIA_GAPS].sort(), ['bpk', 'br', 'dh_bb', 'dh_ge', 'rf', 'rsm']);
+	assert.deepEqual([...Object.keys(MEDIA_BY_KEY), ...MEDIA_GAPS].sort(), [...all].sort());
+	// Teil 1 (die bisherigen 38) und Teil 2 (Katalog 3, 94 Übungen) mit ihren Lücken
+	assert.deepEqual(MEDIA_GAPS.filter((k) => old.includes(k)).sort(), ['bpk', 'br', 'dh_bb', 'dh_ge', 'rf', 'rsm']);
+	assert.deepEqual(MEDIA_GAPS.filter((k) => !old.includes(k)).sort(), ['ba_druck', 'eg_superman', 'eg_trizeps', 'kt_getup', 'ma_bauch']);
+	assert.equal(Object.keys(MEDIA_BY_KEY).filter((k) => !old.includes(k)).length, 89);
 	for (const a of ACTIVITIES.filter((x) => !['gehen', 'laufen'].includes(x.key))) assert.ok(activityMediaOf(a.key), a.key);
+	// Draußen gehen/laufen bewusst ohne Bild: Workout Guide zeigt dafür ein Laufband
+	assert.equal(activityMediaOf('gehen'), null);
+	assert.equal(activityMediaOf('laufen'), null);
 	for (const v of [...Object.values(MEDIA_BY_KEY), ...Object.values(MEDIA_BY_ACTIVITY)]) {
 		assert.ok(MEDIA_ITEMS[v.dir], v.dir);
 		assert.ok(['genau', 'ähnlich'].includes(v.fit));
@@ -125,10 +137,33 @@ test('Medien: Zuordnung deckt die bisherigen 38 Übungen ab (Bild oder bewusste 
 	assert.deepEqual(frameIds('kz'), ['frame-1', 'frame-2']);
 	assert.deepEqual(frameIds('db'), ['frame-3']);
 	assert.deepEqual(frameIds('pp'), ['frame-1', 'frame-3']);
+	// Teil 2: Hanteln unter der Körperlinie, Arm über bzw. auf Schulterhöhe, ganz ausgehängt, Arme über Kopf
+	assert.deepEqual(frameIds('kh_fly'), ['frame-1', 'frame-3']);
+	assert.deepEqual(frameIds('kh_seit'), ['frame-3']);
+	assert.deepEqual(frameIds('kb_crossover'), ['frame-1', 'frame-2']);
+	assert.deepEqual(frameIds('kb_seit'), ['frame-3', 'frame-2']);
+	assert.deepEqual(frameIds('eg_klimmzug'), ['frame-1', 'frame-2']);
+	assert.deepEqual(frameIds('eg_klimm_neg'), ['frame-3', 'frame-1']);
+	assert.deepEqual(frameIds('eg_hollow'), ['frame-2', 'frame-3']);
+	assert.deepEqual(frameIds('eg_burpee'), ['frame-2', 'frame-1']);
+	assert.deepEqual(frameIds('kt_swing'), ['frame-3', 'frame-2']);
+	assert.deepEqual(frameIds('ba_fp'), ['frame-3', 'frame-2']);
 	assert.equal(mediaOf('lzk').dir, 'lz');
 	assert.equal(mediaOf('warm').dir, 'cardio-crosstrainer');
+	// Ordner aus Teil 1 bzw. innerhalb von Teil 2 geteilt; ähnliche Ausführung mit Hinweis
+	assert.deepEqual(['sz_scott', 'ba_pa', 'ba_ar', 'ba_trizeps', 'eg_tischrudern', 'ba_seit'].map((k) => mediaOf(k).dir), ['bim', 'pa', 'ar', 'tr', 'eg_rudern', 'kb_seit']);
+	assert.equal(mediaOf('ba_ar').fit, 'ähnlich');
+	assert.match(mediaOf('kh_seit').note, /knapp unter Schulterhöhe/);
+	// Bild widerspricht sonst der Ausführung (Hände an den Schläfen, „Am Kopf ziehen“ als Fehler): ähnlich mit Hinweis
+	assert.equal(mediaOf('eg_radcrunch').fit, 'ähnlich');
+	assert.match(mediaOf('eg_radcrunch').note, /Händen hinter dem Kopf.*Schläfen/);
+	assert.equal(mediaOf('eg_crunch').fit, 'ähnlich');
+	// Superman: kein Bild zeigt Bauchlage mit Armen neben dem Körper und das Anheben – Lücke statt Bild ohne Bewegung
+	assert.equal(mediaOf('eg_superman'), null);
+	assert.ok(isMediaGap('eg_superman'));
 	assert.equal(mediaOf('br'), null);
-	assert.ok(isMediaGap('br') && !isMediaGap('bp'));
+	assert.equal(mediaOf('kt_getup'), null);
+	assert.ok(isMediaGap('br') && isMediaGap('kt_getup') && !isMediaGap('bp') && !isMediaGap('lh_bank'));
 });
 
 test('Medien: Auswahl in der Hilfe – Cardio-Übung je Gerät ohne Doppel, Kraftübung nur ihr Bild', () => {
@@ -182,7 +217,9 @@ test('Medien: Nachweis je Bild im Sheet und Texte der Nachweis-Seite in Alltagss
 	assert.equal(upstreamNoteLabel('wg'), 'Änderungsvermerk der Vorlage (englisch)');
 	const page = readFileSync(join(root, 'src/routes/einstellungen/bildnachweise/+page.svelte'), 'utf8');
 	assert.doesNotMatch(page, /\(\{f\.frame\}\)/);
-	assert.match(page, /plainChanges\(e\.source\.changes\)/);
+	// Änderungsvermerk einmal je Quelle statt auf jeder Karte (Dublette auf einem Bildschirm)
+	assert.match(page, /plainChanges\(s\.changes\)/);
+	assert.doesNotMatch(page, /plainChanges\(e\.source\.changes\)|Weitergabe unter CC BY-SA 4\.0, ohne Gewähr/);
 });
 
 test('Medien: Nachweis-Seite listet jeden Ordner mit Verwendung (Katalogname, Cardio-Aktivität)', () => {
@@ -191,6 +228,16 @@ test('Medien: Nachweis-Seite listet jeden Ordner mit Verwendung (Katalogname, Ca
 	assert.deepEqual(list.find((e) => e.dir === 'lz').users, ['Latzug eng', 'Latzug Kabelturm']);
 	assert.deepEqual(list.find((e) => e.dir === 'cardio-crosstrainer').users, ['Aufwärmen', 'Cardio: Crosstrainer']);
 	assert.ok(list.every((e) => e.users.length && e.source));
+	// Sprungliste: deutsch sortiert, je Anfangsbuchstabe (Umlaut wie Grundbuchstabe) der erste Ordner
+	const idx = creditIndex([
+		{ dir: 'b', users: ['Übung'] }, { dir: 'a', users: ['Beinpresse'] }, { dir: 'c', users: ['Aufwärmen', 'Cardio: Rad'] },
+		{ dir: 'd', users: ['Bizeps-Curls'] }, { dir: 'e', users: ['90/90'] }, { dir: 'f', users: ['Ausfallschritt'] }
+	]);
+	assert.deepEqual(idx.sorted.map((e) => e.dir), ['e', 'c', 'f', 'a', 'd', 'b']);
+	assert.deepEqual(idx.letters, [{ letter: '#', dir: 'e' }, { letter: 'A', dir: 'c' }, { letter: 'B', dir: 'a' }, { letter: 'U', dir: 'b' }]);
+	const all = creditIndex(creditEntries({}));
+	assert.equal(all.sorted.length, Object.keys(MEDIA_ITEMS).length);
+	assert.equal(new Set(all.letters.map((l) => l.letter)).size, all.letters.length);
 });
 
 test('Medien: safeSvg setzt nur unbedenkliche SVGs ein, loadSvg merkt sich Ergebnisse', async () => {

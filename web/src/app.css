@@ -6,8 +6,9 @@
 @import 'tw-animate-css';
 @import './tokens.css';
 
-/* Dunkel/hell folgt dem System (prefers-color-scheme, Tokens in tokens.css), kein Umschalter. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Modus (R3): Das Startskript in app.html setzt data-mode am <html> auf den aufgelösten Modus (light|dark),
+   Einstellungen → Darstellung wählt Automatisch | Hell | Dunkel. Tokens und dark:-Variante folgen dem Attribut. */
+@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));
 
 /* Schriften liegen in static/fonts (SIL OFL, Lizenztexte daneben) und kommen über den Service Worker offline mit.
    Inter variabel 100–900 (Fließtext); Archivo als Teil-Instanz Gewicht 800, Breite 75–125 % (Studio: Überschriften, Zahlen). */
@@ -64,6 +65,8 @@
    Form-Tokens aus tokens.css (R2), damit ein anderes Theme nur Tokens tauscht. */
 @layer base {
 	* { box-sizing: border-box; min-width: 0; }
+	/* Moduswechsel: für einen Frame ohne Übergänge (setzt das Startskript), sonst blenden Flächen einzeln über */
+	[data-theme-switching], [data-theme-switching] * { transition: none !important; }
 	body {
 		margin: 0;
 		background: var(--bg);

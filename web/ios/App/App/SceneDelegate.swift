@@ -8,6 +8,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
+        // Gewählter Modus (Plugin „Appearance“) gilt für Statusleiste und Startbildschirm schon vor der Web-App
+        window?.overrideUserInterfaceStyle = AppearanceStore.style(for: AppearanceStore.load().mode)
         window?.rootViewController = MainViewController()
         window?.makeKeyAndVisible()
 

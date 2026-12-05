@@ -163,3 +163,20 @@ export function creditEntries(names = {}) {
 		return { dir, item, source: MEDIA_SOURCES[item.src], users };
 	});
 }
+
+const initialOf = (text) => {
+	const c = (text || '').trim().charAt(0).toUpperCase().normalize('NFD').charAt(0);
+	return /[A-Z]/.test(c) ? c : '#';
+};
+
+/** Nachweis-Seite: Karten nach Verwendung sortiert (deutsch), dazu die Sprungliste je Anfangsbuchstabe (erster Ordner). */
+export function creditIndex(entries) {
+	const head = (e) => e.users.join(', ');
+	const sorted = [...entries].sort((a, b) => head(a).localeCompare(head(b), 'de'));
+	const letters = [];
+	for (const e of sorted) {
+		const letter = initialOf(head(e));
+		if (letters.at(-1)?.letter !== letter) letters.push({ letter, dir: e.dir });
+	}
+	return { sorted, letters };
+}
