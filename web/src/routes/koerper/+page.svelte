@@ -693,7 +693,7 @@
 	.actoff { margin-top: 8px; }
 	a.all { display: flex; align-items: center; justify-content: center; }
 	.alllink { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; color: var(--primary-ink); font-weight: 600; text-decoration: none; }
-	.photorow { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 10px 14px; min-height: 60px; background: var(--card); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); color: var(--ink); text-decoration: none; }
+	.photorow { display: flex; align-items: center; gap: 12px; margin-top: var(--section-gap); padding: 10px var(--card-pad); min-height: var(--row-min-sub); background: var(--card); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); color: var(--ink); text-decoration: none; }
 	.photorow:active { background: var(--soft); }
 	.photorow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.photoic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); background: var(--icon-bg); color: var(--on-icon); }

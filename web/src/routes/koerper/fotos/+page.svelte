@@ -500,7 +500,7 @@
 	.file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 	:global(.later), :global(.notice) { margin-top: 16px; }
 	.status { margin: 12px 0 0; font-size: 14px; }
-	.empty { margin-top: 20px; display: grid; gap: 14px; }
+	.empty { margin-top: var(--section-gap); display: grid; gap: 14px; }
 	.empty p { margin: 0; font-size: 16px; line-height: 1.5; }
 	.first, .all { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; font-size: 17px; }
 	.first :global(svg), .all :global(svg), .acts :global(svg) { width: 18px; height: 18px; flex: none; }
@@ -532,10 +532,10 @@
 	.pickgrid .tile[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--ring); }
 	.mark { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); }
 	.mark :global(svg) { width: 16px; height: 16px; }
-	.backup { margin-top: 20px; display: grid; gap: 6px; }
+	.backup { margin-top: var(--section-gap); display: grid; gap: 6px; }
 	.small { font-size: 13px; margin: 0; }
 	.ok { color: var(--success-ink); }
-	.private { display: flex; gap: 10px; align-items: flex-start; margin-top: 20px; padding: 12px 14px; border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
+	.private { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--section-gap); padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
 	.private p { margin: 0; font-size: 14px; line-height: 1.45; }
 	.private :global(.lock) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	main > :global(details.info) { margin-top: 12px; }
@@ -548,7 +548,7 @@
 	:global(.photosheet) p { margin: 10px 0 0; }
 	:global(.photosheet) .meta { font-size: 15px; }
 	:global(.photosheet) .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-	:global(.photosheet) .acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 6px 4px; font-size: 14px; }
+	:global(.photosheet) .acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: var(--row-min-sub); padding: 6px 4px; font-size: 14px; }
 	.err { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>
