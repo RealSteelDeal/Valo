@@ -268,7 +268,7 @@ Keine. Eigene Messwerte werden weder bewertet noch eingeordnet. Hilfetext: „Ei
 
 #### 3.3.2 Datenmodell
 
-`body_more.goal` (3.2.2). Keine eigene Migration, das Feld kommt mit P4-3. Reine Funktionen in `body.js`: `milestones(start, goal, step = 2)` und `milestoneState(points, goal, now)` mit Liste, nächstem Ziel und neu erreichten. Die Spanne ±0,3 kg für „Ziel erreicht“ ist die von `goalForecast` (`body.js:160`). Sie steht als gemeinsame Konstante `GOAL_TOLERANCE` in `body.js`. Angelegt wird sie in Einfach E5, das vor P4 baut (`ziele-steuerung.md`: „die Grenze als gemeinsame Konstante nutzen“). Fehlt sie beim Bau von P4-4 noch, legt P4-4 sie an.
+`body_more.goal` (3.2.2). Keine eigene Migration, das Feld kommt mit P4-3. *Nachtrag Umsetzung (5. 12. 2026):* P4-4 wurde vor P4-3 gebaut (P4-3 wartet auf den Tresor) und bringt deshalb die Migration `1797350400_user_body_more.js` mit, nur mit `users.body_more`, und ordnet das Feld gleich in die Export-Allowlist ein (`exportFields["users"]`, Regel „Freunde-Paket“); `enc_body_more`, Vault-Hook und Tresor-Abgleich kommen mit P4-3 (Protokoll `2026-12-05-koerper-p4-4.md`). Reine Funktionen in `body.js`: `milestones(start, goal, step = 2)` und `milestoneState(points, goal, now)` mit Liste, nächstem Ziel und neu erreichten. Die Spanne ±0,3 kg für „Ziel erreicht“ ist die von `goalForecast` (`body.js:160`). Sie steht als gemeinsame Konstante `GOAL_TOLERANCE` in `body.js`. Angelegt wird sie in Einfach E5, das vor P4 baut (`ziele-steuerung.md`: „die Grenze als gemeinsame Konstante nutzen“). Fehlt sie beim Bau von P4-4 noch, legt P4-4 sie an.
 
 #### 3.3.3 Oberfläche
 
@@ -507,7 +507,7 @@ Vor jedem Commit laufen `npm run test:unit`, `npm run build` und `npm run test:e
   - **E7:** Onboarding schreibt `goal_kg` über `saveProfile`; der Zwischenziel-Start folgt über die Abweichungserkennung, E7 braucht keine Änderung.
   - **E9:** Nachtragen Schritt 1 bekommt die Auswahlkarte.
 - **Freunde (vor P4 gebaut):** P4 erweitert, statt vorwegzunehmen:
-  - Export-Allowlist: `activities` (P4-1), `body_more` (P4-3), `body_photos` nur Metadaten (P4-5).
+  - Export-Allowlist: `activities` (P4-1), `body_more` (mit P4-4 eingeordnet; bei Verschlüsselung in P4-3 der entschlüsselte Inhalt), `body_photos` nur Metadaten (P4-5).
   - Server-Sperre ohne A: `activities`, `body_photos`.
   - Konto löschen: Zähler im Sheet; Dateien über `cascadeDelete`, Go-Test in P4-5; `clearAccountData` löscht `tl-photos`.
   - E2E Stufe 1: `body_more` als sechstes Feld (P4-3), Fotos (P4-7). E2E Stufe 2 (F-E6): `activities.note` gehört in ihren Umfang.

@@ -155,18 +155,125 @@ export const GOAL_TOLERANCE_KG = 0.3;
 
 /**
  * Ziel: Rest bis zum Ziel und – wenn das Tempo in die richtige Richtung zeigt (mind. 0,05 kg/Woche) –
- * voraussichtliches Datum (höchstens 2 Jahre). Innerhalb ±0,3 kg gilt das Ziel als erreicht.
+ * voraussichtliches Datum (höchstens 2 Jahre). Innerhalb ±0,3 kg gilt das Ziel als erreicht (`tolerance`; 0 für
+ * Zwischenziele, die erst ab dem Wert selbst erreicht sind).
  */
-export function goalForecast(current, goal, rate, now = new Date()) {
+export function goalForecast(current, goal, rate, now = new Date(), { tolerance = GOAL_TOLERANCE_KG } = {}) {
 	if (current == null || goal == null) return null;
-	const rest = round1(goal - current);
-	if (Math.abs(rest) <= GOAL_TOLERANCE_KG) return { rest, reached: true, date: null };
-	if (rate == null || Math.abs(rate) < 0.05 || Math.sign(rate) !== Math.sign(rest)) return { rest, reached: false, date: null };
-	const weeks = rest / rate;
+	const diff = goal - current;
+	const rest = round1(diff);
+	// Ohne Toleranz (Zwischenziele) zählt der ungerundete Abstand, sonst gälte 78,04 → 78 schon als erreicht.
+	const exact = !(tolerance > 0);
+	if ((exact ? Math.abs(diff) : Math.abs(rest)) <= tolerance) return { rest, reached: true, date: null };
+	if (rate == null || Math.abs(rate) < 0.05 || Math.sign(rate) !== Math.sign(exact ? diff : rest)) return { rest, reached: false, date: null };
+	const weeks = (exact ? diff : rest) / rate;
 	if (weeks > 104) return { rest, reached: false, date: null };
 	const date = new Date(now);
 	date.setDate(date.getDate() + Math.round(weeks * 7));
 	return { rest, reached: false, date };
+}
+
+/**
+ * Zwischenziele zum Zielgewicht (G, Konzept koerper-p4.md 3.3): alle Vielfachen von `step` kg zwischen Start und
+ * Ziel, vom Start aus in Richtung Ziel. Ausgelassen wird, was weniger als 1 kg vom Start oder vom Ziel entfernt ist;
+ * unter 2 kg Spanne gibt es keine. Zunehmen geht symmetrisch.
+ */
+export function milestones(start, goal, step = 2) {
+	if (!Number.isFinite(start) || !Number.isFinite(goal) || !(step > 0)) return [];
+	if (Math.abs(goal - start) < step) return [];
+	// in Hundertstel-Kilos rechnen, damit Kommawerte nicht an Gleitkomma-Resten hängen
+	const s = Math.round(start * 100), g = Math.round(goal * 100), st = Math.round(step * 100), gap = 100;
+	const lo = Math.min(s, g), hi = Math.max(s, g);
+	const out = [];
+	for (let m = Math.ceil(lo / st) * st; m <= hi; m += st) {
+		if (Math.abs(m - s) < gap || Math.abs(m - g) < gap) continue;
+		out.push(m / 100);
+	}
+	return g < s ? out.reverse() : out;
+}
+
+/**
+ * Stand der Zwischenziele aus dem Verlauf „Ø 7 Tage“ (`points` = [{ date: 'YYYY-MM-DD', value }], alt → neu).
+ * `goal` = { kg, start, from, seen }. Erreicht ist ein Zwischenziel am ersten Tag ab `from`, an dem das Mittel es
+ * erreicht oder überschreitet (beim Abnehmen ≤, beim Zunehmen ≥), und es bleibt erreicht (G). Das Ziel selbst gilt
+ * wie bei `goalForecast` schon innerhalb ±GOAL_TOLERANCE_KG als erreicht. `fresh` = erreichte, die `seen` noch
+ * nicht kennt (einmaliger Hinweis); ein Ziel, das schon beim Start erreicht war, meldet sich nicht.
+ * Mit `rate` (kg/Woche) bekommt das nächste Ziel die Prognose aus `goalForecast`.
+ */
+export function milestoneState(points, goal, { now = new Date(), rate = null } = {}) {
+	if (!goal || !Number.isFinite(goal.kg) || !Number.isFinite(goal.start)) return null;
+	const down = goal.kg < goal.start;
+	const from = goal.from || '';
+	const after = (points || []).filter((p) => p.date >= from && Number.isFinite(p.value));
+	const firstDay = (hit) => after.find((p) => hit(p.value))?.date ?? null;
+	const passes = (m) => (v) => (down ? v <= m : v >= m);
+	const list = milestones(goal.start, goal.kg).map((kg) => ({ kg, goal: false, reached: firstDay(passes(kg)) }));
+	const tol = GOAL_TOLERANCE_KG;
+	const startReached = Math.abs(goal.kg - goal.start) <= tol;
+	list.push({ kg: goal.kg, goal: true, reached: firstDay(passes(down ? goal.kg + tol : goal.kg - tol)) });
+	const current = (points || []).at(-1)?.value ?? null;
+	const next = list.find((m) => !m.reached) ?? null;
+	const seen = new Set((goal.seen || []).map((v) => Math.round(v * 100)));
+	const fresh = list.filter((m) => m.reached && !seen.has(Math.round(m.kg * 100)) && !(m.goal && startReached)).map((m) => m.kg);
+	// Zum Zwischenziel ohne Toleranz: erreicht zählt dort erst ab dem Wert selbst, die Dauer soll bis dahin reichen.
+	const forecast = next && current != null ? goalForecast(current, next.kg, rate, now, next.goal ? {} : { tolerance: 0 }) : null;
+	return { list, next: next ? { ...next, date: forecast?.date ?? null } : null, fresh, current };
+}
+
+/**
+ * Liste „Zwischenziele“ kurz halten (Leitlinie „einblenden nach Bedarf“, G): sichtbar das zuletzt erreichte, das
+ * nächste und das Ziel. Ab zwei älteren erreichten steht eine Sammelzeile (`older`), ab zwei offenen zwischen dem
+ * nächsten und dem Ziel ein Aufklapp-Bereich (`more`); einzelne bleiben als Zeile stehen. Ergebnis in Listenfolge:
+ * [{ type: 'row', m } | { type: 'older', items } | { type: 'more', items }].
+ */
+export function milestoneView(state) {
+	if (!state?.list?.length) return [];
+	const list = state.list;
+	const done = list.filter((m) => m.reached);
+	const open = list.filter((m) => !m.reached);
+	const row = (m) => ({ type: 'row', m });
+	const out = [];
+	const older = done.slice(0, -1);
+	if (older.length >= 2) out.push({ type: 'older', items: older });
+	else out.push(...older.map(row));
+	if (done.length) out.push(row(done.at(-1)));
+	if (open.length) out.push(row(open[0]));
+	const tail = open.slice(1);
+	const goal = tail.at(-1)?.goal ? tail.at(-1) : null;
+	const middle = goal ? tail.slice(0, -1) : tail;
+	if (middle.length >= 2) out.push({ type: 'more', items: middle });
+	else out.push(...middle.map(row));
+	if (goal) out.push(row(goal));
+	return out;
+}
+
+/**
+ * Zwischenziele im Verlauf (G, wie Musterbuch `charts`): höchstens zwei Linien, das zuletzt erreichte und das nächste
+ * (das Ziel hat seine eigene Linie). Das nächste zuerst, damit es beim Platz für die Beschriftung Vorrang hat.
+ */
+export function chartMilestones(state) {
+	if (!state?.list?.length) return [];
+	const own = state.list.filter((m) => !m.goal);
+	const next = own.find((m) => !m.reached);
+	const last = own.filter((m) => m.reached).at(-1);
+	return [next, last].filter(Boolean);
+}
+
+/** „ca. 10 Wochen“ bis zu einem Datum (mindestens 1 Woche, Zahl und Wort ohne Umbruch); ohne Datum ''. */
+export function weeksUntil(date, now = new Date()) {
+	if (!date) return '';
+	const w = Math.max(1, Math.round((date - now) / (7 * 864e5)));
+	return `ca. ${w}\u00a0${w === 1 ? 'Woche' : 'Wochen'}`;
+}
+
+/**
+ * Start der Zwischenziele beim Festlegen eines Ziels: aktuelles „Ø 7 Tage“ (Mittel des neuesten Gewichtseintrags),
+ * sonst das Profilgewicht; ohne beides null.
+ */
+export function goalStartValue(log, profileKg) {
+	const avg = movingAverage(series(log, 'kg')).at(-1);
+	if (avg) return avg.value;
+	return Number.isFinite(profileKg) && profileKg > 0 ? profileKg : null;
 }
 
 /** BMI = kg / m² (WHO-Faktenblatt „Obesity and overweight“; NICE NG246, 1.9.10). */
