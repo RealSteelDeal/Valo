@@ -1,4 +1,6 @@
 <script>
+	import { flushPhotosIfWaiting } from '$lib/photos';
+	import { pendingPhotoCount } from '$lib/photoQueue';
 	import OkText from '$lib/OkText.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import { onMount } from 'svelte';
@@ -10,7 +12,7 @@
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
-	import { clearAccountData, vaultCleared } from '$lib/account';
+	import { clearAccountData, accountCleared } from '$lib/account';
 	import { flush, readOutbox } from '$lib/outbox';
 	import { flushActivities, pendingActivities } from '$lib/activityOutbox';
 	import { syncUserFields, pendingUserFields } from '$lib/userField';
@@ -90,11 +92,12 @@
 		loggingOut = true;
 		if (profTimer) { clearTimeout(profTimer); profTimer = null; saveProfNow(); } // Eingabe der letzten 600 ms nicht verlieren
 		if (!force) {
-			await Promise.all([flush(), flushActivities(), syncUserFields()].map((p) => p.catch(() => {})));
+			await Promise.all([flush(), flushActivities(), flushPhotosIfWaiting(), syncUserFields()].map((p) => Promise.resolve(p).catch(() => {})));
 			const waiting = readOutbox().length;
 			const activities = pendingActivities();
+			const photos = await pendingPhotoCount();
 			const unsent = pendingUserFields() > 0;
-			if (waiting || activities || live.s || unsent) { logoutAsk = { waiting, activities, running: !!live.s, unsent }; loggingOut = false; return; }
+			if (waiting || activities || photos || live.s || unsent) { logoutAsk = { waiting, activities, photos, running: !!live.s, unsent }; loggingOut = false; return; }
 		}
 		if (live.s?.hr) await stopRecording().catch(() => {}); // laufende Einheit fällt weg: Aufzeichnung beenden, Gurt trennen
 		// Gerät abmelden, solange die Anmeldung noch gilt – sonst kämen die Meldungen dieses Kontos weiter.
@@ -102,7 +105,7 @@
 		else if (deviceEnabled()) await disablePush().catch(() => {});
 		clearAccountData({ keepOwner: true });
 		pb.authStore.clear();
-		await vaultCleared(); // Schlüssel der Verschlüsselung (tl-vault) ist weg, bevor die Seite neu startet
+		await accountCleared(); // Schlüssel der Verschlüsselung (tl-vault) und wartende Fotos (tl-photos) sind weg, bevor die Seite neu startet
 		location.replace('/'); // frischer Start: nichts aus dem Speicher des alten Kontos bleibt stehen
 	}
 
@@ -611,6 +614,7 @@
 		<ul class="unsent">
 			{#if logoutView.waiting}<li>{logoutView.waiting === 1 ? 'eine gespeicherte Einheit' : `${logoutView.waiting} gespeicherte Einheiten`}</li>{/if}
 			{#if logoutView.activities}<li>{logoutView.activities === 1 ? 'eine gespeicherte Aktivität' : `${logoutView.activities} gespeicherte Aktivitäten`}</li>{/if}
+			{#if logoutView.photos}<li>{logoutView.photos === 1 ? 'ein Fortschrittsfoto' : `${logoutView.photos} Fortschrittsfotos`}</li>{/if}
 			{#if logoutView.running}<li>die laufende Einheit</li>{/if}
 			{#if logoutView.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
 		</ul>

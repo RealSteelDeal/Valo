@@ -29,6 +29,8 @@ const PAGES = [
 	{ url: '/koerper', exact: true },
 	{ url: '/auswertung', later: 'E3' },
 	{ url: '/einstellungen', later: 'E2' },
+	// Fortschrittsfotos (P4-6): bis P4-7 nur Bestandskonten ohne Verschlüsselung; leer genau „Erstes Foto“
+	{ url: '/koerper/fotos', exact: true, only: 'aktiv', ready: 'Fotos' },
 	{ url: '/einheiten/bearbeiten?neu', ready: 'Was hast du gemacht?', exact: true, name: 'Nachtragen Schritt 1' },
 	{ url: '/einheiten/bearbeiten?neu', ready: 'Was hast du gemacht?', exact: true, name: 'Nachtragen Schritt 2', next: true }
 ];
@@ -53,6 +55,7 @@ for (const [state, preset] of Object.entries(STATES)) {
 		await mockApi(page, { preset: preset() });
 		await login(page);
 		for (const p of PAGES) {
+			if (p.only && p.only !== state) continue;
 			await page.goto(p.url);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 			if (p.ready) await expect(page.getByRole('heading', { name: p.ready })).toBeVisible();

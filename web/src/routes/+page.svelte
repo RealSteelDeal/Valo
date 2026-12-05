@@ -10,7 +10,7 @@
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { claimDevice, vaultCleared } from '$lib/account';
+	import { claimDevice, accountCleared } from '$lib/account';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck, releaseDevice } from '$lib/push';
 	import { loadSessionStats, summaryParts } from '$lib/metrics';
@@ -159,7 +159,7 @@
 		}
 		password = '';
 		// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
-		if (claimDevice(auth.record.id)) { await Promise.all([releaseDevice(), vaultCleared()]); location.replace('/'); return; }
+		if (claimDevice(auth.record.id)) { await Promise.all([releaseDevice(), accountCleared()]); location.replace('/'); return; }
 		pickStartTip();
 		await load();
 	}

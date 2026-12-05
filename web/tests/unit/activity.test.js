@@ -336,8 +336,8 @@ test('Hochladen beim Öffnen von Start, Körper und Einheiten, nach dem Anmelden
 	assert.match(src('koerper/+page.svelte'), /flushActivitiesIfWaiting\(\)/);
 	assert.match(src('einheiten/+page.svelte'), /flushActivitiesIfWaiting\(\)/);
 	const layout = src('+layout.svelte');
-	assert.match(layout, /authed && !was\) \{ hrStart\(\); flushActivitiesIfWaiting\(\); \}/);
-	assert.match(layout, /visibilityState === 'visible'\) \{ updater\.run\(\); flushActivitiesIfWaiting\(\); \}/);
+	assert.match(layout, /authed && !was\) \{ hrStart\(\); flushActivitiesIfWaiting\(\);[^}]*\}/);
+	assert.match(layout, /visibilityState === 'visible'\) \{ updater\.run\(\); flushActivitiesIfWaiting\(\);[^}]*\}/);
 });
 
 // Nachprüfung P4-2: eben hochgeladene Aktivitäten zählen wie `recentUploads` bei Einheiten weiter, bis der

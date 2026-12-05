@@ -5,18 +5,22 @@ import { readFileSync } from 'node:fs';
 import {
 	POLICY_VERSION, POLICY_DATE, E2E_STAGE, DRAFT_NOTE, PENDING, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, RECIPIENTS,
 	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate,
-	LOADING, OFFLINE, aboutState
+	LOADING, OFFLINE, aboutState, POLICY_CHANGES
 } from '../../src/lib/privacy.js';
+import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
 
 // Freunde-Paket F3 (Konzept 6.3, D31): Kein Text verspricht mehr Verschlüsselung, als gebaut ist. Stand: keine
 // Ende-zu-Ende-Verschlüsselung (E2E_STAGE 0); erst F-E1–F-E5 bzw. F-E6 passen die Texte an.
-const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT];
+// P4-6: Änderungsliste der Fassung 2 und die Texte der Fotos-Seite gehören dazu.
+const PHOTO_TEXTS = [PHOTO_STORAGE, PHOTO_PRIVATE.title, PHOTO_PRIVATE.text, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER];
+const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), ...PHOTO_TEXTS];
 const page = readFileSync(new URL('../../src/routes/datenschutz/+page.svelte', import.meta.url), 'utf8');
+const photoPage = readFileSync(new URL('../../src/routes/koerper/fotos/+page.svelte', import.meta.url), 'utf8');
 
 test('Kurzfassung und Kernpunkte: keine Verschlüsselung versprochen, solange es keine gibt', () => {
 	assert.equal(E2E_STAGE, 0);
-	for (const t of [...ALL(), page]) {
+	for (const t of [...ALL(), page, photoPage]) {
 		// „verschlüsselt“ nur als „unverschlüsselt“ bzw. für den Transport (HTTPS direkt dabei)
 		for (const m of t.matchAll(/(\p{L}*)verschlüsselt/giu)) {
 			const ok = /^un$/i.test(m[1]) || /HTTPS/.test(t.slice(m.index, m.index + 40));
@@ -117,4 +121,25 @@ test('Server-Angaben: „wird geladen …“ bis zur Antwort, ohne Netz eigener 
 	}
 	assert.match(page, /backupRetention\(about, state\)/);
 	assert.match(ueber, /shortVersion\(about\?\.version, state\)/);
+});
+
+test('Fassung 2 (P4-6): Änderungsliste mit Fotos, Aktivitäten und eigenen Messwerten, Kurztexte nennen sie', () => {
+	assert.equal(POLICY_VERSION, 2);
+	const changes = POLICY_CHANGES[POLICY_VERSION];
+	assert.ok(Array.isArray(changes) && changes.length === 3);
+	const fotos = changes.find((c) => /Fortschrittsfotos/.test(c));
+	assert.match(fotos, /unverschlüsselt/, 'Speicherort und Stand der Verschlüsselung');
+	assert.match(fotos, /Sicherungen/);
+	assert.match(fotos, /Alle Fotos sichern/, 'Übertragbarkeit');
+	assert.match(fotos, /ohne Standort- und Kameradaten/);
+	assert.ok(changes.some((c) => /Aktivitäten außerhalb des Studios/.test(c) && /Trainings/.test(c)));
+	assert.ok(changes.some((c) => /Eigene Messwerte/.test(c) && /Körperdaten/.test(c)));
+	// Kurztexte (Freunde 6.3): Fotos und Aktivitäts-Notizen bei „unverschlüsselt“ (Stufe 0; verschlüsselt erst P4-7)
+	assert.ok(CORE_POINTS.some((p) => /Fortschrittsfotos/.test(p) && /Notizen zu Aktivitäten/.test(p) && /unverschlüsselt/.test(p)));
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Fortschrittsfotos'));
+	assert.ok(DATA_CATEGORIES.some((c) => /eigene Messwerte/.test(c.text)));
+	assert.ok(RIGHTS.some((r) => /Alle Fotos sichern/.test(r.way)));
+	assert.ok(RETENTION.some((r) => /Fortschrittsfotos/.test(r)));
+	assert.ok(page.includes('POLICY_CHANGES'), 'die Datenschutzseite zeigt die Änderungen');
+	assert.ok(photoPage.includes('PHOTO_STORAGE') && photoPage.includes('PHOTO_PRIVATE'));
 });

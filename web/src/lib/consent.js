@@ -8,7 +8,7 @@
 import { pb } from './pb.js';
 
 /** Fassung der Datenschutzerklärung; gleich `PolicyVersion` in backend/account (Test). Höher = erneut fragen (D9). */
-export const POLICY_VERSION = 1;
+export const POLICY_VERSION = 2;
 export const CONSENT_KEY = 'tl-consent';
 
 /** Wortlaut je Kennung; gespeichert wird nur die Kennung. Neue Fassung = neue Kennung (auch im Go-Paket). */

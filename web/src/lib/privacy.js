@@ -2,10 +2,25 @@
 // Rechtsberatung; die Endfassung wird mit einer Fachperson geklärt (Konzept 10). Grundsatz (6.3, D31): Kein Text
 // verspricht mehr Verschlüsselung, als gebaut ist. Stand F3: Ende-zu-Ende-Verschlüsselung gibt es noch nicht
 // (`E2E_STAGE` 0, kommt mit F-E1–F-E5); alle Angaben liegen am Server unverschlüsselt. Test: consentText.test.js.
+// Fassung 2 (P4-6, koerper-p4.md 4, Entscheidung 24): Fortschrittsfotos neu, Aktivitäten außerhalb des Studios und
+// eigene Messwerte zur Klarstellung (`POLICY_CHANGES`); den Bildschirm „Die Datenschutzerklärung hat sich geändert“
+// baut Freunde F6, bis dahin steht die Liste auf /datenschutz.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
 export { POLICY_VERSION };
+/**
+ * Änderungen je Fassung (Freunde 3.6: Liste auf dem Bildschirm „Die Datenschutzerklärung hat sich geändert“, ab F6;
+ * bis dahin auf /datenschutz). Fassung 1 ist die erste und hat keine Liste.
+ */
+export const POLICY_CHANGES = {
+	2: [
+		'Neu: Fortschrittsfotos. Sie liegen verkleinert und ohne Standort- und Kameradaten an deinem Konto am Server, derzeit unverschlüsselt. Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird. Alle Fotos sichern kannst du auf der Fotos-Seite.',
+		'Klarstellung: Aktivitäten außerhalb des Studios (Art, Dauer, Strecke, Intensität, Notiz) gehören zu den Trainings.',
+		'Klarstellung: Eigene Messwerte gehören zu den Körperdaten.'
+	]
+};
+
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (dann fragt die App erneut, D9). */
 export const POLICY_DATE = '2026-12-05';
 /** Stufe der Verschlüsselung auf dem Gerät: 0 = keine (heute), 1 = Profil- und Körperangaben, 2 = auch Einheiten. */
@@ -30,7 +45,7 @@ export const PRIVACY_SUMMARY = 'Diese App speichert deine Trainings- und Körper
 /** Drei Kernpunkte (6.3; Registrierung und „Deine Daten“ übernehmen sie ab F6/F8). */
 export const CORE_POINTS = [
 	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto – nur du siehst sie, andere Konten nicht.',
-	'Deine Angaben liegen derzeit unverschlüsselt am Server. Der Betreiber des Servers kann sie technisch lesen.',
+	'Deine Angaben, auch Fortschrittsfotos und Notizen zu Aktivitäten, liegen derzeit unverschlüsselt am Server. Der Betreiber des Servers kann sie technisch lesen.',
 	'Keine Werbung, keine Analyse, keine Weitergabe. Ändern und Löschen einzelner Einträge jederzeit in der App.'
 ];
 
@@ -38,7 +53,8 @@ export const CORE_POINTS = [
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse und Passwort (nur als Hash gespeichert, nicht lesbar), Zeitpunkt der Anlage.', why: 'Anmelden und dein Konto von anderen trennen.' },
 	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
-	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
+	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
+	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
 	{ title: 'Mitteilungen', text: 'Mitteilungs-Abo deines Geräts sowie geplante und gesendete Mitteilungen mit Titel und Text (Pausen- und Timer-Ende, Erinnerung, Wochenrückblick).', why: 'Dich zur richtigen Zeit erinnern.' },
 	{ title: 'Einwilligungen', text: 'Wann du welcher Fassung zugestimmt oder widersprochen hast.', why: 'Nachweis der Einwilligung (Art. 7 Abs. 1 DSGVO).' }
@@ -56,7 +72,7 @@ export const RECIPIENTS = [
 
 /** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App. Stand F3: Export und Konto löschen in der App folgen mit F4. */
 export const RIGHTS = [
-	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Auswertung und Körper exportieren als CSV; den vollständigen Export (JSON) bekommst du vom Betreiber.' },
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Auswertung und Körper exportieren als CSV, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite; den vollständigen Export (JSON, bei Fotos nur Datum und Ansicht) bekommst du vom Betreiber.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
 	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto löscht der Betreiber auf Wunsch.' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },
@@ -68,6 +84,7 @@ export const RIGHTS = [
 export const RETENTION = [
 	'Deine Angaben: bis du sie löschst bzw. dein Konto gelöscht wird.',
 	'Puls aus Apple Health, der noch keiner Einheit zugeordnet ist: höchstens 14 Tage nach dem letzten Import.',
+	'Fortschrittsfotos: bis du sie löschst bzw. dein Konto gelöscht wird; Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird.',
 	'Protokolle des Servers (Anfragen mit IP-Adresse, zum Schutz vor Missbrauch): 5 Tage.',
 	'Gesendete Mitteilungen (Titel und Text): bis dein Konto gelöscht wird.',
 	'Einwilligungen: bis dein Konto gelöscht wird.',
