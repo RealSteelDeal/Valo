@@ -25,6 +25,8 @@ test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte
 	expect(db.patches.some((p) => p.profile?.weight_kg === 20)).toBe(false);
 	await page.getByText('Wie wird gerechnet?').click();
 	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('Körperfett wird gespeichert, fließt aber noch nicht ein');
+	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('nimmt die App den niedrigeren');
+	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('Diese Zuordnung ist eine Setzung der App.');
 });
 
 test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite und Auswertung zeigen kcal', async ({ page }) => {
@@ -62,4 +64,21 @@ test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toBeVisible();
 	await page.goto('/auswertung');
 	await expect(page.getByRole('link', { name: 'Profil ausfüllen' })).toBeVisible();
+});
+
+test('Laufband gehen: Codes wie im Compendium, Grenze nach der km/h-Angabe des Originals', async ({ page }) => {
+	const db = await mockApi(page, { preset: {
+		sessions: [{ id: 's1', template: gk.id, kind: 'ausdauer', phase: '', started: new Date(Date.now() - 60e3).toISOString(), duration_min: 40, shoulder: 0, rpe: 4, sets_planned: 0, client_id: 'c1' }],
+		set_logs: [],
+		cardio_logs: [{ id: 'c1', session: 's1', phase: 'ausdauer', role: 'main', device: 'laufband_gehen', minutes: 30, speed_kmh: 4.8 }]
+	} });
+	db.user.profile = { sex: 'f', birth_year: 1990, weight_kg: 70 };
+	await login(page);
+	await page.goto('/einheiten/bearbeiten?id=s1');
+	const box = page.locator('.energy');
+	await expect(box).toContainText('Ausdauer · 30 min · 3,8 MET');
+	await expect(box).toContainText('Codes 17355, 02024)');
+	await page.getByLabel('km/h Eintrag 1').fill('4,7');
+	await expect(box).toContainText('Ausdauer · 30 min · 3,5 MET');
+	await expect(box).toContainText('Codes 17352, 02024)');
 });
