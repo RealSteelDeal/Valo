@@ -1,6 +1,7 @@
 import { pb } from './pb.js';
 import { reachedServer } from './safeSend.js';
 import { newClientId } from './outbox.js';
+import { ACTIVITY_FIELDS } from './stats.js';
 
 // Warteschlange der Aktivitäten außerhalb des Studios (P4-1): Speichern legt den Eintrag immer zuerst hier ab
 // (localStorage, Kontodaten) und lädt hoch, sobald Netz und Anmeldung da sind. Je Eintrag ein einziges Create mit
@@ -26,6 +27,48 @@ function write(items, uploaded = null) {
 }
 /** Änderungen der Warteschlange; `uploaded` = eben hochgeladener Server-Datensatz (sonst null). */
 export const onActivityQueue = (f) => { listeners.add(f); return () => listeners.delete(f); };
+
+// Eben hochgeladene Aktivitäten, bis der Auswertungsstand sie enthält (wie `tl-outbox-done` bei Einheiten): Sonst
+// fehlte eine gerade hochgeladene Aktivität auf einer neu geöffneten Seite bis zum nächsten Abruf, offline ganz.
+// Nur die Felder der Auswertung, nie die Notiz. Kontodaten (tl-*).
+export const ACTIVITY_DONE_KEY = 'tl-activity-done';
+const DONE_KEEP_MS = 2 * 86400000;
+const DONE_MAX = 10;
+const DONE_FIELDS = ACTIVITY_FIELDS.split(',');
+const pickDone = (a) => Object.fromEntries(DONE_FIELDS.filter((k) => k in a).map((k) => [k, a[k]]));
+
+export function readUploadedActivities() {
+	try {
+		const v = JSON.parse(localStorage.getItem(ACTIVITY_DONE_KEY));
+		return Array.isArray(v) ? v.filter((x) => x && typeof x.id === 'string') : [];
+	} catch {
+		return [];
+	}
+}
+function writeDone(list) {
+	try { localStorage.setItem(ACTIVITY_DONE_KEY, JSON.stringify(list)); } catch { /* voll */ }
+}
+function rememberUploaded(rec, now = Date.now()) {
+	if (!rec?.id) return;
+	const keep = readUploadedActivities().filter((u) => u.id !== rec.id && now - Date.parse(u.uploadedAt) < DONE_KEEP_MS);
+	writeDone([...keep, { ...pickDone(rec), uploadedAt: new Date(now).toISOString() }].slice(-DONE_MAX));
+}
+
+/**
+ * Hochgeladene Aktivitäten, die ein Auswertungsstand vom Zeitpunkt `statsAt` (ISO) noch nicht kennen kann:
+ * hochgeladen nach dem Abruf und höchstens 2 Tage her (wie `recentUploads` in outbox.js).
+ */
+export function recentActivityUploads(list = [], statsAt = '', now = Date.now()) {
+	const at = statsAt ? Date.parse(statsAt) : 0;
+	return list.filter((u) => u?.id && u.uploadedAt && Date.parse(u.uploadedAt) > (at || 0) && now - Date.parse(u.uploadedAt) < DONE_KEEP_MS);
+}
+
+/** Gerade hochgeladene Aktivität nach Bearbeiten (fields) oder Löschen (null) am Server nachziehen. */
+export function updateUploadedActivity(id, fields) {
+	const list = readUploadedActivities();
+	if (!list.some((u) => u.id === id)) return;
+	writeDone(list.flatMap((u) => (u.id !== id ? [u] : fields ? [{ ...u, ...pickDone(fields), id, uploadedAt: u.uploadedAt }] : [])));
+}
 
 const pick = (a) => Object.fromEntries(FIELDS.filter((k) => k in a).map((k) => [k, a[k]]));
 
@@ -117,6 +160,7 @@ async function doFlush() {
 			write(readActivityQueue().map((x) => (x.client_id === it.client_id ? { ...x, error: String(e?.message || e).slice(0, 200) } : x)));
 			continue;
 		}
+		rememberUploaded(rec);
 		write(readActivityQueue().filter((x) => x.client_id !== it.client_id), rec);
 	}
 }

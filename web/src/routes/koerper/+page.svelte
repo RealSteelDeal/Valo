@@ -179,25 +179,26 @@
 	let actServer = $state(null); // null = lädt
 	let actOffline = $state(false);
 	let actQueue = $state(readActivityQueue());
+	// Eben hochgeladen: bleibt sichtbar, auch wenn ein gleichzeitig laufender Abruf ihn noch nicht kannte.
+	let actUploaded = $state([]);
 	const activities = $derived.by(() => {
 		const waiting = new Set(actQueue.map((a) => a.client_id));
+		const known = new Set((actServer || []).map((a) => a.id));
+		const server = actServer ? [...actServer, ...actUploaded.filter((a) => !known.has(a.id))] : null;
 		return [
 			...actQueue.map((a) => ({ ...a, pending: true, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}` })),
-			...(actServer || []).filter((a) => !waiting.has(a.client_id)).map((a) => ({ ...a, href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}` }))
+			...(server || []).filter((a) => !waiting.has(a.client_id)).map((a) => ({ ...a, href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}` }))
 		]
 			.sort((x, y) => new Date(String(y.started).replace(' ', 'T')) - new Date(String(x.started).replace(' ', 'T')))
 			.slice(0, 3);
 	});
 	const ACT_FIELDS = 'id,started,duration_min,type,intensity,km,client_id';
-	const actUploaded = []; // auf dieser Seite hochgeladen (nicht reaktiv, nur für den Abgleich mit der Liste)
 	async function loadActivities() {
 		try {
-			const items = (await pb.collection('activities').getList(1, 3, { sort: '-started', fields: ACT_FIELDS })).items;
-			// Eine Antwort, die vor dem Upload abgeschickt wurde, kennt den eben hochgeladenen Eintrag noch nicht.
-			actServer = [...actUploaded.filter((u) => !items.some((a) => a.id === u.id)), ...items];
+			actServer = (await pb.collection('activities').getList(1, 3, { sort: '-started', fields: ACT_FIELDS })).items;
 			actOffline = false;
 		} catch {
-			actServer = actServer ?? [...actUploaded];
+			actServer = actServer ?? [];
 			actOffline = true;
 		}
 	}
@@ -214,8 +215,7 @@
 		// Eben hochgeladen: in die Liste übernehmen, bis der nächste Abruf ihn ohnehin bringt.
 		const offAct = onActivityQueue((items, uploaded) => {
 			actQueue = items;
-			if (uploaded) actUploaded.push(uploaded);
-			if (uploaded && actServer && !actServer.some((a) => a.id === uploaded.id)) actServer = [uploaded, ...actServer];
+			if (uploaded) actUploaded = [...actUploaded.filter((a) => a.id !== uploaded.id), uploaded];
 		});
 		bodyLog.sync();
 		profileField.sync();

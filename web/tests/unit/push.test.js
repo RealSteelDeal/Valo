@@ -110,10 +110,14 @@ test('Mitteilungen: push.js und localNotify.js lesen plan_trace nicht', async ()
 	}
 });
 
-test('Mitteilungen: push.js und localNotify.js lesen Aktivitäten außerhalb nicht (P4-1; der Wochenrückblick folgt mit P4-2)', async () => {
+test('Mitteilungen: push.js liest Aktivitäten außerhalb nicht; localNotify.js nur für den Wochenrückblick ohne Notiz (P4-2)', async () => {
 	const { readFileSync } = await import('node:fs');
-	for (const f of ['push.js', 'localNotify.js']) {
-		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
-		assert.ok(!/activit|tl-activity/i.test(src), f);
-	}
+	const push = readFileSync(new URL('../../src/lib/push.js', import.meta.url), 'utf8');
+	assert.ok(!/activit|tl-activity/i.test(push), 'push.js');
+	const ln = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
+	// genau ein Abruf, immer mit der Feldliste ohne Notiz; die Aktivitäten gehen nur in currentWeek (Wochenrückblick)
+	assert.equal(ln.match(/collection\('activities'\)/g)?.length, 1);
+	assert.ok(/fields: ACTIVITY_FIELDS/.test(ln));
+	assert.ok(!/\bnote\b|\.km\b|intensityOf|activityLabel/.test(ln), 'keine Notiz, Art oder Strecke in Mitteilungen');
+	assert.ok(ln.includes('phaseLog: cachedPhaseLog() }, activities);'));
 });

@@ -4,7 +4,8 @@ import { readNotify } from './notify.js';
 import { readOutbox } from './outbox.js';
 import { cachedCatalog, routines } from './data.js';
 import { cachedPhaseLog, dayKey } from './phase.js';
-import { buildEntries, weekSummary, weekStart, isoWeek } from './stats.js';
+import { buildEntries, buildActivities, weekSummary, weekStart, isoWeek, ACTIVITY_FIELDS } from './stats.js';
+import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 import { goalLog, goalAt } from './goal.js';
 import { routineFor } from './schedule.js';
 
@@ -150,11 +151,13 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 
 /**
  * Wochenzahlen wie im Rückblick des Servers (inkl. wartender Einheiten), Soll aus `goal_log`.
- * `fallback` ({ templates, phaseLog }) gilt für Konten ohne goal_log.
+ * `fallback` ({ templates, phaseLog }) gilt für Konten ohne goal_log. `activities` (aus `buildActivities`, P4-2):
+ * Die zählenden Minuten gehen wie im Go-Rückblick in „Weiteres Cardio“; „keine Einheit“ und der Schulterwert
+ * richten sich weiter nur nach den Einheiten.
  */
-export function currentWeek(entries, log, now = new Date(), fallback = {}) {
+export function currentWeek(entries, log, now = new Date(), fallback = {}, activities = []) {
 	const start = weekStart(now);
-	const [w] = weekSummary(entries, { goal: goalAt(log, start, fallback), now, weeks: 1 });
+	const [w] = weekSummary(entries, { goal: goalAt(log, start, fallback), now, weeks: 1, activities });
 	const inWeek = entries.filter((e) => new Date(e.started) >= start);
 	const { year, week } = isoWeek(start);
 	return {
@@ -172,17 +175,24 @@ export function currentWeek(entries, log, now = new Date(), fallback = {}) {
 
 async function weekData(monday) {
 	const since = monday.toISOString().replace('T', ' ');
+	const at = new Date().toISOString(); // Beginn des Abrufs, wie `tl-stats.at` (für eben hochgeladene Aktivitäten)
+	const cached = () => {
+		const c = store.get('tl-local-week', null);
+		return c?.monday === dayKey(monday) ? c.data : null;
+	};
 	try {
-		const [sessions, cardio] = await Promise.all([
+		const [sessions, cardio, fetched] = await Promise.all([
 			pb.collection('sessions').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,client_id' }),
-			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,role,device,minutes' })
+			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,role,device,minutes' }),
+			// Scheitert nur dieser Abruf, bleibt der zuletzt bekannte Stand derselben Woche (wie in `loadStatsData`).
+			pb.collection('activities').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: ACTIVITY_FIELDS }).catch(() => undefined)
 		]);
-		const data = { sessions, sets: [], cardio };
+		const activities = Array.isArray(fetched) ? fetched : cached()?.activities || [];
+		const data = { at, sessions, sets: [], cardio, activities };
 		store.set('tl-local-week', { monday: dayKey(monday), data });
 		return data;
 	} catch {
-		const cached = store.get('tl-local-week', null);
-		return cached?.monday === dayKey(monday) ? cached.data : { sessions: [], sets: [], cardio: [] };
+		return cached() || { sessions: [], sets: [], cardio: [], activities: [] };
 	}
 }
 
@@ -204,13 +214,16 @@ async function doRefresh(now = new Date()) {
 
 	const catalog = cachedCatalog();
 	const monday = weekStart(now);
-	const entries = buildEntries(await weekData(monday), outbox, catalog);
+	const data = await weekData(monday);
+	const entries = buildEntries(data, outbox, catalog);
+	// Aktivitäten zählen nur im Rückblick („Weiteres Cardio“), nie als Einheit des Tags: die Erinnerung bleibt (G).
+	const activities = buildActivities(data, readActivityQueue(), recentActivityUploads(readUploadedActivities(), data.at));
 	const days = new Set(entries.map((e) => dayKey(new Date(e.started))));
 	if (live?.startedAt) days.add(dayKey(new Date(live.startedAt)));
 
 	await localCancel('reminder|', true);
 	await localCancel('weekly|', true);
-	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() });
+	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
 	const list = routines(catalog.templates);
 	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week, routines: list, now })) await localSchedule(n.ref, n.at, n);
 }

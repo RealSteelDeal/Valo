@@ -74,7 +74,7 @@ func (f *fake) titles() []string {
 
 func setup(t *testing.T, now time.Time) (*Service, *fake) {
 	t.Helper()
-	for _, c := range []string{"push_jobs", "push_subscriptions", "cardio_logs", "set_logs", "sessions", "users"} {
+	for _, c := range []string{"push_jobs", "push_subscriptions", "cardio_logs", "set_logs", "sessions", "activities", "users"} {
 		if _, err := testApp.DB().NewQuery("DELETE FROM " + c).Execute(); err != nil {
 			t.Fatal(err)
 		}
@@ -377,6 +377,94 @@ func TestWeekly(t *testing.T) {
 	w, _ = s.SummarizeWeek(u, sun19)
 	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Zone 2 65 min · Weiteres Cardio 20 min · Schulter Ø 1,5" {
 		t.Fatalf("ohne Soll: %s", got)
+	}
+}
+
+// Gemeinsame Testfälle mit web/tests/unit/localNotify.test.js (testdata/weekly_activities.json): zählende Aktivitäten
+// außerhalb des Studios gehen in „Weiteres Cardio“, der Text bleibt sonst gleich (P4-2).
+func TestWeeklyActivitiesShared(t *testing.T) {
+	raw, err := os.ReadFile("testdata/weekly_activities.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var table struct {
+		Who   [][]any `json:"who"`
+		Weeks []struct {
+			Name     string
+			Goal     struct{ Kraft, Zone2 int }
+			Sessions []struct {
+				Day         int
+				Kind        string
+				Shoulder    int
+				Zone2, Warm float64
+			}
+			Activities []struct {
+				Day             int
+				Type, Intensity string
+				Minutes         int
+			}
+			Body string
+		} `json:"weeks"`
+	}
+	if err := json.Unmarshal(raw, &table); err != nil {
+		t.Fatal(err)
+	}
+	if len(table.Who) < 18 || len(table.Weeks) < 4 {
+		t.Fatalf("Tabelle unvollständig: %d/%d", len(table.Who), len(table.Weeks))
+	}
+	for _, c := range table.Who {
+		if got := ActivityCountsForWho(c[0].(string), c[1].(string)); got != c[2].(bool) {
+			t.Errorf("%v/%v zählt %v, erwartet %v", c[0], c[1], got, c[2])
+		}
+	}
+	sun19 := time.Date(2026, 11, 29, 19, 0, 0, 0, vienna)
+	monday := time.Date(2026, 11, 23, 17, 0, 0, 0, vienna)
+	for _, c := range table.Weeks {
+		s, _ := setup(t, sun19)
+		u := newUser(t, nil)
+		u.Set("goal_log", []map[string]any{{"from": "2026-11-23", "kraft": c.Goal.Kraft, "zone2": c.Goal.Zone2}})
+		if err := testApp.Save(u); err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range c.Sessions {
+			rec := save(t, "sessions", map[string]any{"user": u.Id, "kind": x.Kind, "started": monday.AddDate(0, 0, x.Day).UTC(), "shoulder": x.Shoulder})
+			if x.Zone2 > 0 {
+				save(t, "cardio_logs", map[string]any{"session": rec.Id, "phase": "ausdauer", "minutes": x.Zone2})
+			}
+			if x.Warm > 0 {
+				save(t, "cardio_logs", map[string]any{"session": rec.Id, "phase": "aufwaermen", "minutes": x.Warm})
+			}
+		}
+		for i, a := range c.Activities {
+			save(t, "activities", map[string]any{"user": u.Id, "client_id": fmt.Sprintf("w%d", i), "started": monday.AddDate(0, 0, a.Day).UTC(), "duration_min": a.Minutes, "type": a.Type, "intensity": a.Intensity, "note": "Notiz-Probe"})
+		}
+		w, err := s.SummarizeWeek(u, sun19)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := WeeklyMessage(w)
+		if m.Body != c.Body || m.Title != "Wochenrückblick KW 48" {
+			t.Errorf("%s: %q / %q", c.Name, m.Title, m.Body)
+		}
+		if strings.Contains(m.Body, "Notiz-Probe") {
+			t.Errorf("%s: Notiz im Text", c.Name)
+		}
+	}
+}
+
+// Eine Aktivität außerhalb hebt die Trainingserinnerung des Tages nicht auf (G: ein Spaziergang ersetzt keinen
+// geplanten Krafttag), eine Einheit schon.
+func TestActivityKeepsReminder(t *testing.T) {
+	mon16 := time.Date(2026, 11, 30, 16, 0, 0, 0, vienna)
+	s, f := setup(t, mon16)
+	walker := newUser(t, nil, "w")
+	save(t, "activities", map[string]any{"user": walker.Id, "client_id": "r1", "started": mon16.Add(-3 * time.Hour).UTC(), "duration_min": 60, "type": "rad", "intensity": "anstrengend"})
+	if err := s.RunScheduled(mon16); err != nil {
+		t.Fatal(err)
+	}
+	s.RunDue(context.Background())
+	if got := strings.Join(f.titles(), ","); got != "Heute ist Krafttag" {
+		t.Fatalf("Erinnerung trotz Aktivität erwartet: %q", got)
 	}
 }
 

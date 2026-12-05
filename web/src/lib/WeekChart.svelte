@@ -34,7 +34,9 @@
 		else return;
 		e.preventDefault();
 	}
-	const tipLeft = $derived(active == null ? 0 : Math.min(Math.max(cx(active) - 80, 0), w - 160));
+	// Breite nach Inhalt (gemessen), damit „Wert: n min“ nicht nach dem Doppelpunkt umbricht; am Rand der Fläche bleiben.
+	let tipW = $state(160);
+	const tipLeft = $derived(active == null ? 0 : Math.max(0, Math.min(cx(active) - tipW / 2, w - tipW)));
 </script>
 
 <ul class="legend" aria-hidden="true">
@@ -88,10 +90,11 @@
 	</svg>
 	{#if active != null}
 		{@const k = weeks[active]}
-		<div class="tip" style="left:{tipLeft}px" role="status">
+		<div class="tip" style="left:{tipLeft}px" role="status" bind:offsetWidth={tipW}>
 			<b>KW {k.week} · ab {fmtShort(k.start)}</b>
 			<span>Zone 2: {k.zone2} von {k.soll} min</span>
-			<span>Weiteres Cardio: {k.warm} min</span>
+			<span>Weiteres Cardio:&nbsp;{k.warm}&nbsp;min</span>
+			{#if k.outside}<span class="outs">davon außerhalb:&nbsp;{k.outside}&nbsp;min</span>{/if}
 			<span>Summe: {k.total} min</span>
 			{#if k.pending}<span class="pend">inkl. noch nicht hochgeladen</span>{/if}
 		</div>
@@ -115,12 +118,13 @@
 	.z2 { fill: var(--c-z2); }
 	.warm { fill: var(--c-warm); }
 	.pending { opacity: .55; }
+	.outs { padding-left: 10px; }
 	.hl { fill: var(--soft); }
 	.ref { stroke: var(--ink); stroke-width: 1.5; }
 	.ref.who { stroke: var(--mute); stroke-width: 1; }
 	.step { fill: none; stroke-linejoin: round; }
 	.tip {
-		position: absolute; top: -8px; width: 160px; transform: translateY(-100%); pointer-events: none;
+		position: absolute; top: -8px; width: max-content; max-width: min(240px, 100%); transform: translateY(-100%); pointer-events: none;
 		background: var(--ink); color: var(--bg); border-radius: var(--radius-control); padding: 6px 10px; font-size: 13px; line-height: 1.4;
 		display: grid; box-shadow: 0 4px 14px var(--shadow-strong);
 	}

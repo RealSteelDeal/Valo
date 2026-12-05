@@ -213,3 +213,87 @@ test('E6: lokale Mitteilungen kennen BMI und „Was fällt schwer?“ nicht', as
 	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
 	assert.ok(!/from '\.\/(ease|body|coachGoals|coach)\.js'|\bbmi\b|easeOf|prefs\.(floor|impact)/i.test(src));
 });
+
+// Gemeinsame Testfälle mit backend/push/push_test.go (TestWeeklyActivitiesShared): gleicher Rückblick in App und Web Push.
+test('P4-2: Wochenrückblick mit Aktivitäten außerhalb wie im Go-Backend (gemeinsame Tabelle)', async () => {
+	const { readFileSync } = await import('node:fs');
+	const { buildActivities } = await import('../../src/lib/stats.js');
+	const table = JSON.parse(readFileSync(new URL('../../../backend/push/testdata/weekly_activities.json', import.meta.url), 'utf8'));
+	assert.ok(table.weeks.length >= 4);
+	const at = (day) => new Date(2026, 10, 23 + day, 17, 0);
+	for (const c of table.weeks) {
+		const entries = c.sessions.map((x) => ({
+			started: at(x.day).toISOString(), kind: x.kind, shoulder: x.shoulder, rpe: 0, duration: 60, sets: [], pending: false,
+			cardio: [...(x.zone2 ? [{ phase: 'ausdauer', minutes: x.zone2 }] : []), ...(x.warm ? [{ phase: 'aufwaermen', minutes: x.warm }] : [])]
+		}));
+		const activities = buildActivities({ activities: c.activities.map((a, i) => ({ id: `a${i}`, client_id: `w${i}`, started: at(a.day).toISOString(), duration_min: a.minutes, type: a.type, intensity: a.intensity })) });
+		const w = currentWeek(entries, [{ from: '2026-11-23', ...c.goal }], new Date(2026, 10, 29, 19), {}, activities);
+		const m = weeklyMessage(w);
+		assert.equal(m.title, 'Wochenrückblick KW 48', c.name);
+		assert.equal(m.body, c.body, c.name);
+	}
+});
+
+test('P4-2: Rückblick ohne Aktivitäten unverändert, refresh liest Aktivitäten ohne Notiz', async () => {
+	const e = [{ started: '2026-11-30T15:00:00', kind: 'kraft', shoulder: 1, rpe: 0, duration: 60, sets: [], cardio: [{ phase: 'aufwaermen', minutes: 10 }] }];
+	assert.deepEqual(currentWeek(e, [], new Date(2026, 11, 2, 12)), currentWeek(e, [], new Date(2026, 11, 2, 12), {}, []));
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
+	assert.ok(src.includes("collection('activities').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: ACTIVITY_FIELDS })"));
+	const { ACTIVITY_FIELDS } = await import('../../src/lib/stats.js');
+	assert.ok(!ACTIVITY_FIELDS.split(',').includes('note'));
+});
+
+// Eine Einheit der Woche, sonst lautet der Rückblick „keine Einheit erfasst“ (Aktivitäten allein reichen nicht).
+const SESSION = () => [{ id: 's1', template: '', title: '', kind: 'kraft', phase: '', started: new Date().toISOString(), duration_min: 60, shoulder: 0, rpe: 0, client_id: 'k1' }];
+
+// Nachprüfung P4-2: Scheitert nur der Abruf der Aktivitäten, bleibt der zuletzt bekannte Stand derselben Woche
+// (wie in `loadStatsData`), statt `tl-local-week` mit einer leeren Liste zu überschreiben.
+test('P4-2: Teilausfall beim Abruf der Aktivitäten behält den bekannten Stand der Woche', async () => {
+	const { weekStart } = await import('../../src/lib/stats.js');
+	const { dayKey } = await import('../../src/lib/phase.js');
+	fakePlugin();
+	globalThis.Capacitor = { isNativePlatform: () => true };
+	await enableLocal();
+	const monday = dayKey(weekStart(new Date()));
+	const known = { id: 'x1', client_id: 'c1', started: new Date().toISOString(), duration_min: 60, type: 'rad', intensity: 'mittel', km: 0 };
+	localStorage.setItem('tl-local-week', JSON.stringify({ monday, data: { sessions: [], sets: [], cardio: [], activities: [known] } }));
+	const asked = [];
+	pb.collection = (name) => ({
+		getFullList: async () => {
+			asked.push(name);
+			if (name === 'activities') { const e = new Error('abgerissen'); e.status = 0; throw e; }
+			return name === 'sessions' ? SESSION() : [];
+		}
+	});
+	await refreshLocalPlan();
+	assert.deepEqual(asked.sort(), ['activities', 'cardio_logs', 'sessions']);
+	const week = JSON.parse(localStorage.getItem('tl-local-week'));
+	assert.equal(week.monday, monday);
+	assert.deepEqual(week.data.activities, [known]);
+	assert.ok(week.data.at); // Abrufzeit für eben hochgeladene Aktivitäten
+	const now = new Date();
+	if (now.getDay() !== 0 || now.getHours() < 19) {
+		const weekly = [...pending.values()].find((n) => n.extra.ref.startsWith('weekly|'));
+		assert.match(weekly.body, /Weiteres Cardio 60 min/);
+	}
+	// Anderer Montag im Speicher: nichts Fremdes übernehmen
+	localStorage.setItem('tl-local-week', JSON.stringify({ monday: '2020-01-06', data: { sessions: [], sets: [], cardio: [], activities: [known] } }));
+	await refreshLocalPlan();
+	assert.deepEqual(JSON.parse(localStorage.getItem('tl-local-week')).data.activities, []);
+});
+
+test('P4-2: eben hochgeladene Aktivität zählt im lokalen Rückblick, auch wenn Warteschlange und Abruf sie nicht kennen', async () => {
+	fakePlugin();
+	globalThis.Capacitor = { isNativePlatform: () => true };
+	await enableLocal();
+	const started = new Date().toISOString();
+	localStorage.setItem('tl-activity-done', JSON.stringify([{ id: 'x9', client_id: 'c9', started, duration_min: 40, type: 'laufen', intensity: 'mittel', km: 0, uploadedAt: new Date(Date.now() + 60000).toISOString() }]));
+	pb.collection = (name) => ({ getFullList: async () => (name === 'sessions' ? SESSION() : []) }); // Abruf kam vor dem Upload an
+	await refreshLocalPlan();
+	const now = new Date();
+	if (now.getDay() !== 0 || now.getHours() < 19) {
+		const weekly = [...pending.values()].find((n) => n.extra.ref.startsWith('weekly|'));
+		assert.match(weekly.body, /Weiteres Cardio 40 min/);
+	}
+});

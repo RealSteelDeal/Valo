@@ -19,7 +19,10 @@
 	let notice = $state(null); // [kind, text]
 	let stats = $state({});
 	// Aktivitäten außerhalb des Studios stehen chronologisch zwischen den Einheiten (Konzept koerper-p4.md 3.1.1).
-	let acts = $state([]);
+	let actsServer = $state([]);
+	// Eben hochgeladen: bleibt in der Liste, auch wenn ein gleichzeitig laufender Abruf ihn noch nicht kannte.
+	let actsUploaded = $state([]);
+	const acts = $derived([...actsServer, ...actsUploaded.filter((a) => !actsServer.some((x) => x.id === a.id))]);
 	let actQueue = $state(readActivityQueue());
 
 	const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
@@ -84,16 +87,13 @@
 			.then((list) => { server = list; return loadSessionStats(list.map((x) => x.id)); })
 			.then((st) => st && (stats = st))
 			.catch(() => { offline = true; server = []; });
-		const uploadedHere = []; // auf dieser Seite hochgeladen
 		pb.collection('activities')
 			.getFullList({ sort: '-started', fields: 'id,started,duration_min,type,intensity,km,client_id' })
-			// Eine Antwort, die vor dem Upload abgeschickt wurde, kennt den eben hochgeladenen Eintrag noch nicht.
-			.then((list) => (acts = [...uploadedHere.filter((u) => !list.some((a) => a.id === u.id)), ...list]))
+			.then((list) => (actsServer = list))
 			.catch(() => {});
 		const offAct = onActivityQueue((items, uploaded) => {
 			actQueue = items;
-			if (uploaded) uploadedHere.push(uploaded);
-			if (uploaded && !acts.some((a) => a.id === uploaded.id)) acts = [uploaded, ...acts];
+			if (uploaded) actsUploaded = [...actsUploaded.filter((a) => a.id !== uploaded.id), uploaded];
 		});
 		const offOut = onOutbox((items) => (outbox = items));
 		flushActivitiesIfWaiting();

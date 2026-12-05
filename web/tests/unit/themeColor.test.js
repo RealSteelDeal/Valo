@@ -109,6 +109,20 @@ for (const [mode, tok] of Object.entries(MODES)) {
 	});
 }
 
+// P4-2 Nachprüfung: Der Art-Punkt am Kalendertag ist neutral (keine Art-Farbe) und hohl; sein Rand in --foreground
+// hebt sich ≥ 3 : 1 vom Ring in --card ab, der Ring ≥ 3 : 1 von den Tagesflächen --primary (Kraft) und --info (Ausdauer).
+test('Art-Punkt: neutral, Rand ≥ 3 : 1 gegen --card, Ring --card ≥ 3 : 1 gegen die Tagesflächen', () => {
+	const rule = /\.tl-art-dot \{([^}]*)\}/.exec(read('src/app.css'))?.[1] || '';
+	assert.match(rule, /border: 2px solid var\(--foreground\)/);
+	assert.match(rule, /background: var\(--card\)/);
+	assert.match(rule, /box-shadow: 0 0 0 2px var\(--card\)/);
+	assert.ok(!/--icon|--primary|--info|--kind-/.test(rule), rule);
+	for (const tok of Object.values(MODES)) {
+		assert.ok(contrast(tok['--foreground'], tok['--card']) >= 3);
+		for (const s of ['--primary', '--info']) assert.ok(contrast(tok['--card'], tok[s]) >= 3, s);
+	}
+});
+
 test('Fokusring ist von den Hinweisen getrennt', () => {
 	for (const tok of Object.values(MODES)) assert.notDeepEqual(tok['--ring'], tok['--info']);
 	assert.match(read('src/app.css'), /:focus-visible \{ outline: 3px solid var\(--ring\)/);

@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref } from '../../src/lib/today.js';
+import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText } from '../../src/lib/today.js';
 import { buildEntries } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
@@ -117,7 +117,7 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 	assert.deepEqual(days.map((d) => d.label), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
 	assert.deepEqual(days.map((d) => d.date), [30, 1, 2, 3, 4, 5, 6]);
 	const thu = days[3];
-	assert.deepEqual(thu, { label: 'Do', date: 3, today: true, kind: 'kraft', planned: 'kraft', plan: 'Do: Ganzkörper A, 16:00' });
+	assert.deepEqual(thu, { label: 'Do', date: 3, today: true, kind: 'kraft', outside: 0, planned: 'kraft', plan: 'Do: Ganzkörper A, 16:00' });
 	assert.equal(days.filter((d) => d.today).length, 1);
 	assert.equal(dayKind(entriesOn([e], NOW)), 'kraft');
 	assert.equal(dayKind([entry(NOW.toISOString(), { kind: 'ausdauer' })]), 'ausdauer');
@@ -149,4 +149,27 @@ test('Gerade hochgeladen: zählt bis zum nächsten Auswertungsstand, danach gilt
 	assert.equal(e.id, 'srv1');
 	assert.equal(e.duration, 60);
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=srv1');
+});
+
+test('P4-2: Aktivitäten außerhalb nur als Art-Punkt – erledigen keinen geplanten Tag, ändern die Art nicht', () => {
+	const act = (d, h, extra = {}) => ({ id: `a${d}${h}`, started: new Date(2026, 11, d, h, 0).toISOString(), duration: 40, type: 'rad', intensity: 'mittel', counts: true, ...extra });
+	// Do (geplanter Krafttag) nur mit Aktivität, Di mit zwei, Mo mit Einheit und Aktivität
+	const acts = [act(3, 7), act(1, 9), act(1, 20, { type: 'gehen', intensity: 'leicht', counts: false }), { ...act(30, 12), started: new Date(2026, 10, 30, 12, 0).toISOString() }];
+	const mon = entry(new Date(2026, 10, 30, 17, 0).toISOString(), { kind: 'ausdauer' });
+	const days = weekDays({ entries: [mon], plan, list, now: NOW, activities: acts });
+	assert.deepEqual(days.map((d) => d.outside), [1, 2, 0, 1, 0, 0, 0]);
+	assert.equal(days[3].kind, '', 'Aktivität erledigt den geplanten Krafttag nicht');
+	assert.equal(days[3].planned, 'kraft');
+	assert.equal(days[1].kind, '', 'Tag nur mit Aktivitäten bleibt ohne Art');
+	assert.equal(days[0].kind, 'ausdauer');
+	// todayPlan kennt keine Aktivitäten
+	assert.equal(todayPlan({ entries: [], plan, list, now: NOW }).done.length, 0);
+	// Ohne Option wie bisher: outside 0
+	assert.deepEqual(weekDays({ entries: [mon], plan, list, now: NOW }).map((d) => d.outside), [0, 0, 0, 0, 0, 0, 0]);
+	// Kalendertag in Ortszeit, PocketBase-Datum mit Leerzeichen
+	assert.equal(activitiesOn([{ started: '2026-12-02 23:30:00.000Z' }], new Date(2026, 11, 3, 10)).length, 1, '00:30 Wien = Donnerstag');
+	assert.equal(activitiesOn([{ started: '2026-12-02 22:30:00.000Z' }], new Date(2026, 11, 3, 10)).length, 0);
+	assert.equal(outsideText(0), '');
+	assert.equal(outsideText(1), '1 Aktivität außerhalb');
+	assert.equal(outsideText(3), '3 Aktivitäten außerhalb');
 });
