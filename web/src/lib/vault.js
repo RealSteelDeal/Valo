@@ -448,30 +448,74 @@ function req(r) {
 	});
 }
 
+/** Wartezeit von `clear`, wenn eine fremde Verbindung das Löschen blockiert (G). */
+export const CLEAR_WAIT_MS = 2000;
+
+// Eine Verbindung je IndexedDB und Datenbankname für alle keyStore-Instanzen dieser Seite: Mehrere offene Verbindungen
+// im selben Tab ließen `deleteDatabase` warten. Jede Verbindung schließt sich bei `versionchange` (Löschen bzw. Upgrade
+// aus einem anderen Tab oder einer anderen Modul-Instanz) und bei `close` (Browser schließt sie) wird sie vergessen.
+const conns = new WeakMap();
+
+function connection(idb, name) {
+	let map = conns.get(idb);
+	if (!map) conns.set(idb, (map = new Map()));
+	if (!map.has(name)) {
+		const r = idb.open(name, 1);
+		r.onupgradeneeded = () => {
+			if (!r.result.objectStoreNames.contains(VAULT_STORE)) r.result.createObjectStore(VAULT_STORE);
+		};
+		const p = req(r).then((db) => {
+			const forget = () => {
+				if (map.get(name) === p) map.delete(name);
+			};
+			db.onversionchange = () => {
+				db.close();
+				forget();
+			};
+			db.onclose = forget;
+			return db;
+		});
+		p.catch(() => {
+			if (map.get(name) === p) map.delete(name);
+		});
+		map.set(name, p);
+	}
+	return map.get(name);
+}
+
+async function closeConnection(idb, name) {
+	const p = conns.get(idb)?.get(name);
+	if (!p) return;
+	conns.get(idb).delete(name);
+	try {
+		(await p).close();
+	} catch {
+		/* nie geöffnet */
+	}
+}
+
 /**
  * Ablage des nicht extrahierbaren DEK: IndexedDB `tl-vault`, Store `keys`, Schlüssel = uid, Wert `{ kid, key }`.
  * Rückfall (G): Fehlt IndexedDB oder lässt sich ein `CryptoKey` dort nicht ablegen (unbelegt für Safari/WKWebView),
  * hält der Schlüssel nur im Speicher und die App fragt nach jedem Kaltstart neu. `persistent` sagt, was gilt.
  * Kontodaten: Abmelden und Kontowechsel löschen die Datenbank (`clear`, Anbindung in `account.js` mit F-E3).
  */
-export function keyStore({ idb = globalThis.indexedDB, name = VAULT_DB } = {}) {
+export function keyStore({ idb = globalThis.indexedDB, name = VAULT_DB, wait = CLEAR_WAIT_MS } = {}) {
 	const mem = new Map();
 	let persistent = !!idb;
-	let dbp = null;
-	const open = () => {
-		if (!dbp) {
-			const r = idb.open(name, 1);
-			r.onupgradeneeded = () => {
-				if (!r.result.objectStoreNames.contains(VAULT_STORE)) r.result.createObjectStore(VAULT_STORE);
-			};
-			dbp = req(r);
-		}
-		return dbp;
-	};
 	// Abschluss-Handler vor dem ersten await setzen; ein `put` mit nicht ablegbarem Wert wirft sofort (DataCloneError).
-	const tx = async (mode, fn) => {
-		const db = await open();
-		const t = db.transaction(VAULT_STORE, mode);
+	// Ist die gemerkte Verbindung inzwischen geschlossen (InvalidStateError), einmal mit einer neuen versuchen.
+	const tx = async (mode, fn, retry = true) => {
+		const p = connection(idb, name);
+		const db = await p;
+		let t;
+		try {
+			t = db.transaction(VAULT_STORE, mode);
+		} catch (e) {
+			if (!retry || e?.name !== 'InvalidStateError') throw e;
+			if (conns.get(idb)?.get(name) === p) conns.get(idb).delete(name);
+			return tx(mode, fn, false);
+		}
 		const done = new Promise((resolve, reject) => {
 			t.oncomplete = () => resolve();
 			t.onerror = () => reject(t.error);
@@ -521,21 +565,40 @@ export function keyStore({ idb = globalThis.indexedDB, name = VAULT_DB } = {}) {
 				/* nichts abgelegt */
 			}
 		},
-		/** Alles weg (Abmelden, Kontowechsel): Speicher und Datenbank. */
+		/**
+		 * Alles weg (Abmelden, Kontowechsel): Speicher, Inhalt des Stores und die Datenbank. Erst den Store leeren – das
+		 * geht auch, solange eine fremde Verbindung offen ist –, dann löschen. Blockiert eine Verbindung, die sich nicht
+		 * schließt, das Löschen länger als `wait`, endet `clear` mit `false` (die Schlüssel sind dann schon weg; das
+		 * Löschen bleibt beim Browser angefordert und läuft, sobald die Verbindung zu ist). Sonst `true`.
+		 */
 		async clear() {
 			mem.clear();
-			if (!idb) return;
+			if (!idb) return true;
 			try {
-				if (dbp) (await dbp).close();
+				await tx('readwrite', (s) => s.clear());
 			} catch {
-				/* nie geöffnet */
+				/* nicht zu öffnen oder nicht vorhanden */
 			}
-			dbp = null;
-			try {
-				await req(idb.deleteDatabase(name));
-			} catch {
-				/* blockiert oder nicht vorhanden: beim nächsten Start erneut */
-			}
+			await closeConnection(idb, name);
+			return new Promise((resolve) => {
+				let timer = null;
+				const end = (ok) => {
+					if (timer) clearTimeout(timer);
+					timer = null;
+					resolve(ok);
+				};
+				let r;
+				try {
+					r = idb.deleteDatabase(name);
+				} catch {
+					return end(false);
+				}
+				r.onsuccess = () => end(true);
+				r.onerror = () => end(false);
+				r.onblocked = () => {
+					if (!timer) timer = setTimeout(() => end(false), wait);
+				};
+			});
 		}
 	};
 }

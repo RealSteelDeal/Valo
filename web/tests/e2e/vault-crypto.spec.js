@@ -99,3 +99,43 @@ test('nicht extrahierbarer Schlüssel übersteht in IndexedDB ein Neuladen; clea
 	expect(second.after).not.toContain('tl-vault');
 	expect(second.gone).toBeNull();
 });
+
+test('clear endet trotz zweiter Instanz und zweitem Tab mit offener Verbindung', async ({ page, context }) => {
+	const uid = 'abc123def456ghi';
+	await page.evaluate(async (uid) => {
+		const v = await import('/__vault/vault.js');
+		const r = await v.createVault({ uid, passphrase: 'vier zufällige wörter hier' });
+		await v.keyStore().put(uid, { kid: r.crypt.kid, key: r.key });
+	}, uid);
+	// zweiter Tab derselben Web-App hält eine Verbindung offen
+	const tab2 = await context.newPage();
+	await tab2.route('**/__vault/page.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>vault</title>' }));
+	await tab2.route('**/__vault/vault.js', (r) => r.fulfill({ contentType: 'text/javascript', body: VAULT }));
+	await tab2.goto('/__vault/page.html');
+	const held = await tab2.evaluate(async (uid) => {
+		const v = await import('/__vault/vault.js');
+		window.__store = v.keyStore();
+		return !!(await window.__store.get(uid));
+	}, uid);
+	expect(held).toBe(true);
+	const out = await page.evaluate(async (uid) => {
+		const v = await import('/__vault/vault.js');
+		const a = v.keyStore();
+		const b = v.keyStore(); // zweite Instanz im selben Tab, auch sie liest
+		const had = !!(await b.get(uid));
+		const t0 = performance.now();
+		const ok = await Promise.race([a.clear(), new Promise((res) => setTimeout(() => res('hängt'), 5000))]);
+		const ms = performance.now() - t0;
+		const names = (await indexedDB.databases()).map((d) => d.name);
+		const after = await b.get(uid);
+		return { had, ok, ms, names, after };
+	}, uid);
+	expect(out.had).toBe(true);
+	expect(out.ok).toBe(true);
+	expect(out.ms).toBeLessThan(2000);
+	expect(out.names).not.toContain('tl-vault');
+	expect(out.after).toBeNull();
+	// der andere Tab öffnet danach neu und sieht den Schlüssel nicht mehr
+	expect(await tab2.evaluate((uid) => window.__store.get(uid), uid)).toBeNull();
+	await tab2.close();
+});

@@ -337,10 +337,16 @@ test('WebCrypto verfügbar nur im sicheren Kontext', () => {
 });
 
 // Kleine IndexedDB im Speicher (nur das, was keyStore nutzt). `clone: false` wirft wie Safari, falls ein CryptoKey nicht
-// ablegbar wäre (DataCloneError, synchron aus put).
+// ablegbar wäre (DataCloneError, synchron aus put). Verbindungen wie im Browser: `deleteDatabase` schickt jeder offenen
+// Verbindung `versionchange`, bleibt eine offen, kommt `blocked` und das Löschen wartet, bis die letzte zu ist; eine
+// geschlossene Verbindung wirft bei `transaction` einen InvalidStateError.
 function fakeIdb({ clone = true, openFails = false } = {}) {
 	const dbs = new Map();
+	const conns = new Map(); // Name → Set offener Verbindungen
+	const waiting = new Map(); // Name → [Lösch-Anfragen]
+	const queued = new Map(); // Name → [Öffnen, das hinter einem Löschen wartet]
 	const later = (fn) => setTimeout(fn, 0);
+	const named = (n) => Object.assign(new Error(n), { name: n });
 	const request = (fn) => {
 		const r = {};
 		later(() => {
@@ -354,25 +360,43 @@ function fakeIdb({ clone = true, openFails = false } = {}) {
 		});
 		return r;
 	};
+	const open = (name) => conns.get(name) || conns.set(name, new Set()).get(name);
+	const finishDelete = (name) => {
+		const list = waiting.get(name) || [];
+		if (!list.length || open(name).size) return;
+		waiting.delete(name);
+		dbs.delete(name);
+		for (const r of list) later(() => r.onsuccess?.());
+		for (const run of queued.get(name) || []) later(run);
+		queued.delete(name);
+	};
 	const idb = {
 		opened: 0,
 		deleted: 0,
 		open(name) {
 			const r = {};
-			later(() => {
+			const run = () => {
+				if (waiting.has(name)) return queued.set(name, [...(queued.get(name) || []), run]);
 				if (openFails) {
-					r.error = new Error('InvalidStateError');
+					r.error = named('InvalidStateError');
 					return r.onerror?.();
 				}
 				idb.opened++;
 				const isNew = !dbs.has(name);
 				if (isNew) dbs.set(name, { stores: new Map() });
 				const data = dbs.get(name);
-				r.result = {
+				const conn = {
+					closed: false,
 					objectStoreNames: { contains: (n) => data.stores.has(n) },
 					createObjectStore: (n) => data.stores.set(n, new Map()),
-					close() {},
+					close() {
+						if (conn.closed) return;
+						conn.closed = true;
+						open(name).delete(conn);
+						finishDelete(name);
+					},
 					transaction(store, mode) {
+						if (conn.closed) throw named('InvalidStateError');
 						const map = data.stores.get(store);
 						const t = {};
 						const done = () => later(() => t.oncomplete?.());
@@ -384,7 +408,7 @@ function fakeIdb({ clone = true, openFails = false } = {}) {
 							put: (val, k) => {
 								assert.equal(mode, 'readwrite');
 								if (!clone) {
-									const e = new Error('DataCloneError');
+									const e = named('DataCloneError');
 									later(() => {
 										t.error = e;
 										t.onabort?.();
@@ -397,24 +421,47 @@ function fakeIdb({ clone = true, openFails = false } = {}) {
 							delete: (k) => {
 								done();
 								return request(() => map.delete(k) && undefined);
+							},
+							clear: () => {
+								assert.equal(mode, 'readwrite');
+								done();
+								return request(() => map.clear());
 							}
 						});
 						return t;
 					}
 				};
+				open(name).add(conn);
+				r.result = conn;
 				if (isNew) r.onupgradeneeded?.();
 				r.onsuccess?.();
-			});
+			};
+			later(run);
 			return r;
 		},
 		deleteDatabase(name) {
 			idb.deleted++;
-			return request(() => dbs.delete(name) && undefined);
+			const r = {};
+			later(() => {
+				if (!dbs.has(name)) return r.onsuccess?.();
+				waiting.set(name, [...(waiting.get(name) || []), r]);
+				for (const c of [...open(name)]) c.onversionchange?.({});
+				if (open(name).size) r.onblocked?.();
+				finishDelete(name);
+			});
+			return r;
 		},
-		has: (name) => dbs.has(name)
+		has: (name) => dbs.has(name),
+		keys: (name) => [...(dbs.get(name)?.stores.get(VAULT_STORE_NAME)?.keys() || [])],
+		// Browser schließt die Verbindungen ohne Ereignis (z. B. nach einem Fehler im Speicher)
+		dropAll: (name) => {
+			for (const c of open(name)) c.closed = true;
+			open(name).clear();
+		}
 	};
 	return idb;
 }
+const VAULT_STORE_NAME = 'keys';
 
 test('Ablage am Gerät: IndexedDB tl-vault, Store keys, Schlüssel = uid', async () => {
 	const r = await shared;
@@ -467,6 +514,67 @@ test('Ablage am Gerät: Rückfall in den Speicher ohne IndexedDB bzw. ohne ableg
 	assert.equal(await broken.get(UID), null);
 	assert.equal(await broken.put(UID, { kid: r.crypt.kid, key: r.key }), false);
 	assert.equal((await broken.get(UID)).key, r.key);
+});
+
+test('Ablage am Gerät: clear endet trotz offener Verbindungen anderer Instanzen und Tabs', async () => {
+	const r = await shared;
+	const entry = { kid: r.crypt.kid, key: r.key };
+	const idb = fakeIdb();
+	// zweite Modul-Instanz = zweiter Tab derselben Web-App mit eigener offener Verbindung
+	const tab2 = await import('../../src/lib/vault.js?tab2');
+	const a = v.keyStore({ idb });
+	const b = v.keyStore({ idb }); // gleiche Seite: teilt die Verbindung
+	const c = tab2.keyStore({ idb });
+	assert.equal(await a.put(UID, entry), true);
+	assert.equal((await b.get(UID)).kid, r.crypt.kid);
+	assert.equal((await c.get(UID)).kid, r.crypt.kid);
+	const t0 = Date.now();
+	assert.equal(await a.clear(), true, 'die anderen Verbindungen schließen sich bei versionchange');
+	assert.ok(Date.now() - t0 < 1000);
+	assert.ok(!idb.has('tl-vault'));
+	// die anderen Instanzen öffnen danach neu statt mit der geschlossenen Verbindung still null zu liefern
+	assert.equal(await b.get(UID), null);
+	assert.equal(await c.get(UID), null);
+	assert.equal(await c.put(UID, entry), true);
+	assert.equal(c.persistent, true);
+	assert.equal((await b.get(UID)).kid, r.crypt.kid);
+	assert.equal(await c.clear(), true);
+	assert.ok(!idb.has('tl-vault'));
+});
+
+test('Ablage am Gerät: fremde Verbindung blockiert – clear endet nach der Zeitgrenze, Schlüssel sind schon weg', async () => {
+	const r = await shared;
+	const idb = fakeIdb();
+	const s = v.keyStore({ idb, wait: 30 });
+	assert.equal(await s.put(UID, { kid: r.crypt.kid, key: r.key }), true);
+	// Verbindung ohne versionchange-Handler (fremder Code, ältere Seite)
+	const raw = await new Promise((resolve) => {
+		const q = idb.open('tl-vault', 1);
+		q.onsuccess = () => resolve(q.result);
+	});
+	assert.equal(await s.clear(), false);
+	assert.deepEqual(idb.keys('tl-vault'), [], 'Inhalt vor dem Löschen geleert');
+	assert.ok(idb.has('tl-vault'), 'noch blockiert');
+	const later = s.get(UID); // wartet wie im Browser hinter dem angeforderten Löschen
+	raw.close();
+	await new Promise((res) => setTimeout(res, 5));
+	assert.equal(idb.deleted, 1);
+	assert.equal(await later, null);
+	assert.deepEqual(idb.keys('tl-vault'), [], 'danach leer neu angelegt');
+	assert.equal(v.CLEAR_WAIT_MS, 2000);
+});
+
+test('Ablage am Gerät: vom Browser geschlossene Verbindung wird ersetzt', async () => {
+	const r = await shared;
+	const idb = fakeIdb();
+	const s = v.keyStore({ idb });
+	assert.equal(await s.put(UID, { kid: r.crypt.kid, key: r.key }), true);
+	idb.dropAll('tl-vault');
+	assert.equal((await s.get(UID)).kid, r.crypt.kid, 'nicht still null');
+	idb.dropAll('tl-vault');
+	assert.equal(await s.put(OTHER, { kid: r.crypt.kid, key: r.key }), true, 'kein Rückfall in den Speicher');
+	assert.equal(s.persistent, true);
+	assert.equal(await s.clear(), true);
 });
 
 test('Modul ohne Importe, ohne Netz und ohne Klartext-Ablage', () => {
