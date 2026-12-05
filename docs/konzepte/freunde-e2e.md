@@ -452,6 +452,8 @@ Für die Datenschutzseite und die Zustimmung (verbindlicher Text im Freunde-Pake
 | **F-E5 Datenschutz-Tests** | `push.test.js`, `localNotify.test.js`, `stats.test.js`, `health.test.js`: lesen weder `enc_*` noch `crypt`; CSV ohne `enc` | Unit |
 | F-E6 Stufe 2 (später) | 10 | Outbox mit Abbruch (keine Duplikate), `kompatibel.spec.js`, Bearbeiten, Puls-Import, Go-Wochenrückblick ohne Schulter |
 
+Stand 5. 12. 2026: F-E1 gebaut (`web/src/lib/vault.js`, Protokoll `docs/protokoll/2026-12-05-freunde-fe1.md`); F-E0 und F-E1b entfallen vorerst (Web zuerst), eine Browser-Spec (`vault-crypto.spec.js`) prüft WebCrypto und IndexedDB in Chromium.
+
 Je Schnitt vor dem Commit: `go test ./...` (F-E2, F-E6), `npm run test:unit`, `npm run build`, `npm run test:e2e`.
 
 **CLAUDE.md-Ergänzungen bei der Umsetzung:**

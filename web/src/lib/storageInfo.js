@@ -12,6 +12,7 @@ export const STORES = {
 	local: 'Speicher des Browsers bzw. der App',
 	session: 'Speicher dieses Tabs',
 	cache: 'Cache des Service Workers',
+	idb: 'Datenbank des Browsers bzw. der App (IndexedDB)',
 	app: 'nur iPhone-App'
 };
 
@@ -20,6 +21,8 @@ const DEVICE_STAYS = 'bleibt beim Abmelden; weg, wenn du die Website-Daten lösc
 
 /**
  * Je Eintrag: `key` (Schlüssel bzw. mit `prefix` der Anfang), `store`, `scope`, `purpose` (wofür), `until` (wann gelöscht).
+ * `planned`: im Code schon vorhanden, aber noch von keiner Funktion angelegt; erscheint nicht auf /datenschutz, bis der
+ * Schnitt, der ihn nutzt, das Feld entfernt (tl-vault: Ende-zu-Ende-Verschlüsselung ab F-E3/F-E4).
  * Reihenfolge = Anzeige: erst Anmeldung, dann Kontodaten, dann Gerätedaten, dann Caches und App.
  */
 export const STORAGE = [
@@ -53,6 +56,7 @@ export const STORAGE = [
 	{ key: 'tl-health-written', store: 'local', scope: 'konto', purpose: 'Welche Einheiten schon in Apple Health eingetragen sind (nur Kennungen), damit nichts doppelt landet.', until: ACCOUNT_GONE },
 	{ key: 'tl-push-device', store: 'local', scope: 'konto', purpose: 'Adresse des Mitteilungs-Abos dieses Geräts, um es wieder abzumelden.', until: ACCOUNT_GONE },
 	{ key: 'tl-local-refs', store: 'local', scope: 'konto', purpose: 'Geplante Mitteilungen in der iPhone-App, um sie wieder zu entfernen.', until: ACCOUNT_GONE },
+	{ key: 'tl-vault', store: 'idb', scope: 'konto', planned: true, purpose: 'Schlüssel für deine geschützten Angaben zu Körper und Gesundheit, nicht auslesbar.', until: ACCOUNT_GONE },
 	{ key: 'tl-local-week', store: 'local', scope: 'konto', purpose: 'Zahlen der laufenden Woche für den Wochenrückblick in der iPhone-App.', until: ACCOUNT_GONE },
 
 	{ key: 'tl-hr-device', store: 'local', scope: 'geraet', purpose: 'Gekoppelter Pulsgurt (Kennung und Name).', until: DEVICE_STAYS },
@@ -77,8 +81,9 @@ export const FIXED_KEYS = ['pocketbase_auth', 'shell-', 'media', 'hr-recording.j
 /** Passt ein Schlüssel zu einem Eintrag (genau bzw. über das Präfix)? */
 export const entryFor = (key) => STORAGE.find((e) => (e.prefix ? key.startsWith(e.key) : e.key === key)) || null;
 
-/** Gruppen für die Anzeige: Kontodaten, Gerätedaten (Browser-Speicher), Caches, nur App. */
-export function storageGroups(list = STORAGE) {
+/** Gruppen für die Anzeige: Kontodaten, Gerätedaten (Browser-Speicher), Caches, nur App; ohne `planned`. */
+export function storageGroups(all = STORAGE) {
+	const list = all.filter((e) => !e.planned);
 	return [
 		{ id: 'konto', title: 'Kontodaten', note: 'Weg beim Abmelden oder wenn sich ein anderes Konto anmeldet.', items: list.filter((e) => e.scope === 'konto') },
 		{ id: 'geraet', title: 'Gerätedaten', note: 'Einstellungen dieses Geräts; sie bleiben beim Abmelden.', items: list.filter((e) => e.scope === 'geraet' && (e.store === 'local' || e.store === 'session')) },

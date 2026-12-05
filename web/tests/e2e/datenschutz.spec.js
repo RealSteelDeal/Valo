@@ -27,6 +27,8 @@ test('ohne Anmeldung erreichbar, ohne TabBar, Platzhalter ohne Umgebungswerte', 
 	await page.getByText(/^Kontodaten \(\d+\)$/).click();
 	await expect(page.getByText('pocketbase_auth', { exact: true })).toBeVisible();
 	await expect(page.getByText('tl-outbox', { exact: true })).toBeVisible();
+	// vorbereitet, aber noch von keiner Funktion angelegt (F-E1): erscheint erst mit der Verschlüsselung
+	await expect(page.getByText('tl-vault', { exact: true })).toHaveCount(0);
 	// Zurück ohne Verlauf führt zum Login
 	await page.goto('/datenschutz');
 	await page.getByRole('button', { name: 'Zurück' }).click();
