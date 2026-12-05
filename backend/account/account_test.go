@@ -53,10 +53,18 @@ type env struct {
 
 func setup(t *testing.T) *env {
 	t.Helper()
-	for _, c := range []string{"consent_log", "invites", "inviters", "users"} {
-		if _, err := testApp.DB().NewQuery("DELETE FROM " + c).Execute(); err != nil {
+	for _, q := range []string{
+		"DELETE FROM set_logs", "DELETE FROM cardio_logs", "DELETE FROM sessions", "DELETE FROM activities",
+		"DELETE FROM hr_imports", "DELETE FROM hr_keys", "DELETE FROM push_subscriptions", "DELETE FROM push_jobs",
+		"DELETE FROM templates WHERE [[user]] != ''", "DELETE FROM exercises WHERE [[user]] != ''",
+		"DELETE FROM consent_log", "DELETE FROM invites", "DELETE FROM inviters", "DELETE FROM users",
+	} {
+		if _, err := testApp.DB().NewQuery(q).Execute(); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if dir, err := PrivateDir(testApp); err == nil {
+		os.Remove(filepath.Join(dir, deletedListName))
 	}
 	vars := map[string]string{}
 	s := New(testApp, Config{})

@@ -1,12 +1,14 @@
 // Package account bündelt die Server-Teile des Freunde-Pakets (docs/konzepte/freunde.md): öffentliche Angaben zur
-// App (/api/about), Einwilligungsprotokoll (/api/account/consent), später Einladung, Export und Konto löschen.
-// Stand F1: Grundlage ohne Einladung; die Registrierung bleibt zu (users.createRule null).
+// App (/api/about), Einwilligungsprotokoll (/api/account/consent), Datenexport (/api/account/export), Konto löschen
+// (/api/account/delete, /api/account/exists) mit Lösch-Liste in pb_data/tl_private; später Einladung und Reset-Code.
+// Stand F2: ohne Einladung; die Registrierung bleibt zu (users.createRule null).
 //
 // Datenschutz: Antworten und Logs enthalten keine E-Mail-Adressen, Codes oder Inhalte, nur Anzahlen und IDs.
 // Das Paket liest am Konto nie Trainingsprofil, Körperdaten oder Tipps.
 package account
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -37,6 +39,12 @@ type Service struct {
 	publicDir string
 
 	consentHits *limit.Limiter
+	deleteFails *limit.Limiter
+	existsHits  *limit.Limiter
+	exportHits  *limit.Limiter
+	countHits   *limit.Limiter
+
+	listMu sync.Mutex // Lösch-Liste in tl_private
 
 	versionOnce sync.Once
 	version     string
@@ -49,6 +57,10 @@ func New(app core.App, cfg Config) *Service {
 		Getenv:      os.Getenv,
 		publicDir:   cfg.PublicDir,
 		consentHits: limit.New(consentLimit, time.Hour),
+		deleteFails: limit.New(deleteFailLimit, deleteWindow),
+		existsHits:  limit.New(existsLimit, deleteWindow),
+		exportHits:  limit.New(exportLimit, time.Hour),
+		countHits:   limit.New(countLimit, time.Hour),
 	}
 }
 
@@ -56,6 +68,7 @@ func New(app core.App, cfg Config) *Service {
 func Register(app core.App, cfg Config) *Service {
 	s := New(app, cfg)
 	RegisterHooks(app)
+	s.registerPurge(app)
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		s.Bind(e.Router)
 		return e.Next()
@@ -68,6 +81,9 @@ func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
 	g := r.Group("/api/account")
 	g.GET("/consent", s.handleConsentGet).Bind(apis.RequireAuth("users"))
 	g.POST("/consent", s.handleConsentPost).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
+	g.GET("/export", s.handleExport).Bind(apis.RequireAuth("users"))
+	g.POST("/delete", s.handleDelete).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
+	g.GET("/exists", s.handleExists)
 }
 
 var errConsentLocked = errors.New("Das Einwilligungsprotokoll ist nicht änderbar.")
@@ -97,6 +113,12 @@ type fieldErr struct{ code, msg string }
 
 func (f fieldErr) Code() string  { return f.code }
 func (f fieldErr) Error() string { return f.msg }
+
+// MarshalJSON: Das Request-Log von PocketBase schreibt die Fehlerdetails als JSON; ohne diese Methode scheitert
+// der Log-Eintrag („Failed to write log“).
+func (f fieldErr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"code": f.code, "message": f.msg})
+}
 
 func badField(e *core.RequestEvent, field, code, msg string) error {
 	return e.BadRequestError(msg, map[string]router.SafeErrorItem{field: fieldErr{code, msg}})
