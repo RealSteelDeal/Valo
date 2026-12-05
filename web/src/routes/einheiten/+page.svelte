@@ -84,12 +84,15 @@
 			.then((list) => { server = list; return loadSessionStats(list.map((x) => x.id)); })
 			.then((st) => st && (stats = st))
 			.catch(() => { offline = true; server = []; });
+		const uploadedHere = []; // auf dieser Seite hochgeladen
 		pb.collection('activities')
 			.getFullList({ sort: '-started', fields: 'id,started,duration_min,type,intensity,km,client_id' })
-			.then((list) => (acts = list))
+			// Eine Antwort, die vor dem Upload abgeschickt wurde, kennt den eben hochgeladenen Eintrag noch nicht.
+			.then((list) => (acts = [...uploadedHere.filter((u) => !list.some((a) => a.id === u.id)), ...list]))
 			.catch(() => {});
 		const offAct = onActivityQueue((items, uploaded) => {
 			actQueue = items;
+			if (uploaded) uploadedHere.push(uploaded);
 			if (uploaded && !acts.some((a) => a.id === uploaded.id)) acts = [uploaded, ...acts];
 		});
 		const offOut = onOutbox((items) => (outbox = items));
