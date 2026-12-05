@@ -23,7 +23,7 @@ import (
 // Die CLAUDE.md-Regel „nie hart löschen“ schützt Verweise alter Clients; für das ganze Konto gilt sie nicht (G).
 
 const (
-	deleteFailLimit = 5 // Fehlversuche (falsches Passwort) je Konto in 10 min (G, Konzept 5.3)
+	deleteFailLimit = 5 // Versuche mit Passwort je Konto in 10 min (G, Konzept 5.3)
 	deleteWindow    = 10 * time.Minute
 	existsLimit     = 30 // Anfragen je IP in 10 min (G, Konzept 5.3)
 )
@@ -65,21 +65,23 @@ type deleteInput struct {
 	Password string `json:"password"`
 }
 
-// handleDelete: Fehlversuche zählen je Konto; ist das Limit erreicht, wird das Passwort gar nicht erst geprüft
-// (sonst verriete eine richtige Eingabe nach der Sperre den Treffer).
+// handleDelete: Jeder Versuch mit lesbarer Anfrage belegt seinen Platz im Limit, bevor das Passwort geprüft wird.
+// Belegen und Prüfen des Limits sind ein Schritt (Allow unter einem Mutex): Gleichzeitige Anfragen kommen so nicht
+// alle an einer noch leeren Sperre vorbei, während bcrypt noch rechnet. Ist das Limit erreicht, wird das Passwort
+// gar nicht erst geprüft (sonst verriete eine richtige Eingabe nach der Sperre den Treffer). Ein Versuch mit dem
+// richtigen Passwort zählt mit; er löscht das Konto, danach gibt es nichts mehr zu zählen.
 func (s *Service) handleDelete(e *core.RequestEvent) error {
 	noStore(e)
 	now := s.Now()
 	uid := e.Auth.Id
-	if s.deleteFails.Full(uid, now) {
-		return e.TooManyRequestsError("Zu viele Fehlversuche – in 10 Minuten erneut versuchen.", nil)
-	}
 	var in deleteInput
 	if err := e.BindBody(&in); err != nil {
 		return e.BadRequestError("Anfrage unlesbar", nil)
 	}
+	if !s.deleteFails.Allow(uid, now) {
+		return e.TooManyRequestsError("Zu viele Fehlversuche – in 10 Minuten erneut versuchen.", nil)
+	}
 	if in.Password == "" || !e.Auth.ValidatePassword(in.Password) {
-		s.deleteFails.Allow(uid, now)
 		return badField(e, "password", "account_password", "Das Passwort stimmt nicht.")
 	}
 	n, err := DeleteAccount(s.app, uid)

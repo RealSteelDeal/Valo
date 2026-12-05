@@ -1,6 +1,8 @@
 package limit
 
 import (
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -28,22 +30,24 @@ func TestLimiterWindow(t *testing.T) {
 	}
 }
 
-func TestLimiterFull(t *testing.T) {
-	l := New(2, time.Minute)
+// Allow prüft und zählt in einem Schritt: Gleichzeitige Treffer bekommen zusammen nie mehr als `max` Plätze.
+func TestLimiterAllowConcurrent(t *testing.T) {
+	l := New(5, time.Minute)
 	t0 := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
-	if l.Full("a", t0) {
-		t.Fatal("leerer Schlüssel voll")
+	var ok atomic.Int32
+	var wg sync.WaitGroup
+	for i := 0; i < 50; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if l.Allow("a", t0) {
+				ok.Add(1)
+			}
+		}()
 	}
-	l.Allow("a", t0)
-	if l.Full("a", t0) || l.Full("a", t0) {
-		t.Fatal("Full zählt mit oder meldet zu früh")
-	}
-	l.Allow("a", t0.Add(time.Second))
-	if !l.Full("a", t0.Add(2*time.Second)) {
-		t.Fatal("nach zwei Treffern nicht voll")
-	}
-	if l.Full("a", t0.Add(time.Minute)) {
-		t.Fatal("erster Treffer nach dem Fenster noch gezählt")
+	wg.Wait()
+	if n := ok.Load(); n != 5 {
+		t.Fatalf("%d gleichzeitige Treffer erlaubt, erwartet 5", n)
 	}
 }
 

@@ -7,7 +7,10 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -19,7 +22,7 @@ import (
 // Routine. Eine Log-Zeile taugt dafür nicht: _logs hält nur 5 Tage und steckt selbst in jeder Sicherung.
 //
 // Ein Eintrag fällt weg, sobald jede Sicherung, die ihn noch brauchen könnte, mindestens 7 Tage jünger ist als das
-// Löschen (G): die älteste PocketBase-Sicherung (Dateien im Backup-Speicher) und die älteste mögliche Sicherung
+// Löschen (G): die älteste PocketBase-Sicherung (Stand laut Dateiname im Backup-Speicher, backupTime) und die älteste mögliche Sicherung
 // beim Hoster (jetzt − TL_HOST_BACKUP_DAYS). Ist die Aufbewahrung beim Hoster unbekannt, bleibt der Eintrag (G):
 // Sonst brächte ein Restore aus einer unbekannt alten VM-Sicherung gelöschte Konten zurück. Die Liste enthält nur
 // Zufalls-IDs und Zeitpunkte.
@@ -89,8 +92,32 @@ func writeDeletedList(path string, list []deletedEntry, broken [][]byte) error {
 	return os.Rename(tmp, path)
 }
 
+// backupName: Name einer PocketBase-Sicherung (`pb_backup_<app>_<YYYYMMDDHHMMSS>.zip`, automatisch mit `@auto_`
+// davor; generateBackupName in PocketBase, Zeit in UTC). Ein heruntergeladener und wieder hochgeladener Stand
+// behält den Namen.
+var backupName = regexp.MustCompile(`^(?:@auto_)?pb_backup_.*_(\d{14})\.zip$`)
+
+// backupTime: Stand der Daten einer Sicherung. Die Datei-Zeit taugt dafür allein nicht: Beim Hochladen im
+// Dashboard bzw. beim Hineinkopieren ist sie der Zeitpunkt des Hochladens, nicht der des Stands. Maßgeblich ist
+// die Zeit im Namen (bzw. die frühere von beiden); bei einem anderen Namen ist der Stand unbekannt (ok = false).
+func backupTime(name string, mod time.Time) (time.Time, bool) {
+	m := backupName.FindStringSubmatch(name)
+	if m == nil {
+		return time.Time{}, false
+	}
+	t, err := time.Parse("20060102150405", m[1])
+	if err != nil {
+		return time.Time{}, false
+	}
+	if !mod.IsZero() && mod.Before(t) {
+		t = mod
+	}
+	return t, true
+}
+
 // oldestBackup: Zeitpunkt der ältesten Sicherung, die noch einen gelöschten Eintrag enthalten kann; nil = keine
-// bekannte Grenze (Aufbewahrung beim Hoster unbekannt).
+// bekannte Grenze (Aufbewahrung beim Hoster unbekannt oder eine Sicherung mit unbekanntem Stand im Speicher, G:
+// lieber eine längere Liste als ein wiederkehrendes Konto). Nur `.zip` zählt, nur das spielt PocketBase zurück.
 func (s *Service) oldestBackup(now time.Time) (*time.Time, error) {
 	days := s.About().HostBackupDays
 	if days == nil {
@@ -107,8 +134,15 @@ func (s *Service) oldestBackup(now time.Time) (*time.Time, error) {
 		return nil, err
 	}
 	for _, o := range objs {
-		if !o.ModTime.IsZero() && o.ModTime.Before(oldest) {
-			oldest = o.ModTime
+		if !strings.HasSuffix(strings.ToLower(o.Key), ".zip") {
+			continue
+		}
+		t, ok := backupTime(path.Base(o.Key), o.ModTime)
+		if !ok {
+			return nil, nil
+		}
+		if t.Before(oldest) {
+			oldest = t
 		}
 	}
 	return &oldest, nil

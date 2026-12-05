@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -263,6 +265,48 @@ func TestDeletePasswordAndLimit(t *testing.T) {
 	}
 }
 
+// Gleichzeitige Versuche: Das Limit wird vor der Passwortprüfung belegt, also prüfen auch 20 parallele Anfragen
+// höchstens 5 Passwörter; der Rest bekommt 429.
+func TestDeleteLimitConcurrent(t *testing.T) {
+	e := setup(t)
+	u := newUser(t)
+	tok, err := u.NewAuthToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const n = 20
+	codes := make(chan int, n)
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			body := fmt.Sprintf(`{"password":"falsch-%02d"}`, i)
+			req := httptest.NewRequest("POST", "/api/account/delete", strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", tok)
+			rec := httptest.NewRecorder()
+			e.mux.ServeHTTP(rec, req)
+			codes <- rec.Code
+		}(i)
+	}
+	wg.Wait()
+	close(codes)
+	count := map[int]int{}
+	for c := range codes {
+		count[c]++
+	}
+	if count[http.StatusBadRequest] != deleteFailLimit || count[http.StatusTooManyRequests] != n-deleteFailLimit {
+		t.Fatalf("Antworten %v, erwartet %d × 400 und %d × 429", count, deleteFailLimit, n-deleteFailLimit)
+	}
+	if r := e.deleteWith(u, "geheim-12345"); r.code != http.StatusTooManyRequests {
+		t.Fatalf("richtiges Passwort nach der Welle: %d, erwartet 429", r.code)
+	}
+	if _, err := testApp.FindRecordById("users", u.Id); err != nil {
+		t.Fatal("Konto trotz Sperre gelöscht")
+	}
+}
+
 // Die Route löscht immer das angemeldete Konto; eine mitgeschickte ID ändert daran nichts.
 func TestDeleteOnlyOwnAccount(t *testing.T) {
 	e := setup(t)
@@ -413,19 +457,44 @@ func TestDeletedListExpiry(t *testing.T) {
 	if err != nil || o == nil || !o.Equal(real.Add(-14*day)) {
 		t.Fatalf("Hoster 14 Tage: %v %v", o, err)
 	}
-	// Eine ältere PocketBase-Sicherung verschiebt die Grenze nach hinten.
-	name := "probe_old.zip"
-	if err := testApp.CreateBackup(context.Background(), name); err != nil {
-		t.Fatal(err)
-	}
-	p := filepath.Join(testApp.DataDir(), core.LocalBackupsDirName, name)
-	t.Cleanup(func() { os.Remove(p) })
+	// Eine ältere PocketBase-Sicherung verschiebt die Grenze nach hinten. Maßgeblich ist der Stand im Namen, nicht
+	// die Datei-Zeit: Eine alte Sicherung, die eben hochgeladen wurde (Datei-Zeit jetzt), zählt mit ihrem Stand.
 	old := real.Add(-30 * day)
-	if err := os.Chtimes(p, old, old); err != nil {
+	backup := func(name string, mod time.Time) string {
+		t.Helper()
+		if err := testApp.CreateBackup(context.Background(), name); err != nil {
+			t.Fatal(err)
+		}
+		p := filepath.Join(testApp.DataDir(), core.LocalBackupsDirName, name)
+		t.Cleanup(func() { os.Remove(p) })
+		if err := os.Chtimes(p, mod, mod); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	p := backup("pb_backup_trainingslog_"+old.Format("20060102150405")+".zip", real)
+	if o, _ := e.s.oldestBackup(real); o == nil || !o.Equal(old) {
+		t.Fatalf("alte Sicherung, neu hochgeladen: %v, erwartet %v", o, old)
+	}
+	// Ist die Datei älter als ihr Name, gilt die Datei-Zeit (frühere von beiden).
+	older := real.Add(-35 * day)
+	if err := os.Chtimes(p, older, older); err != nil {
 		t.Fatal(err)
 	}
+	if o, _ := e.s.oldestBackup(real); o == nil || !o.Equal(older) {
+		t.Fatalf("Datei älter als der Name: %v, erwartet %v", o, older)
+	}
+	os.Remove(p)
+	// Automatische Sicherung mit leerem App-Namen.
+	p = backup("@auto_pb_backup__"+old.Format("20060102150405")+".zip", real)
 	if o, _ := e.s.oldestBackup(real); o == nil || !o.Equal(old) {
-		t.Fatalf("ältere PB-Sicherung: %v, erwartet %v", o, old)
+		t.Fatalf("automatische Sicherung: %v, erwartet %v", o, old)
+	}
+	os.Remove(p)
+	// Unbekannter Name = unbekannter Stand: keine Grenze, nichts läuft ab, auch wenn die Datei neu aussieht.
+	p = backup("probe_eigener_name.zip", real)
+	if o, err := e.s.oldestBackup(real); err != nil || o != nil {
+		t.Fatalf("Sicherung mit unbekanntem Stand: %v %v, erwartet keine Grenze", o, err)
 	}
 
 	// Ende zu Ende über die Datei: der abgelaufene Eintrag fällt beim Start weg, kaputte Zeilen bleiben.
@@ -495,5 +564,24 @@ func TestFieldErrJSON(t *testing.T) {
 	b, err := json.Marshal(map[string]any{"password": fieldErr{"account_password", "Das Passwort stimmt nicht."}})
 	if err != nil || string(b) != `{"password":{"code":"account_password","message":"Das Passwort stimmt nicht."}}` {
 		t.Fatalf("%s %v", b, err)
+	}
+}
+
+func TestBackupTime(t *testing.T) {
+	want := time.Date(2026, 11, 20, 3, 0, 0, 0, time.UTC)
+	later := want.Add(48 * time.Hour)
+	for name, ok := range map[string]bool{
+		"pb_backup_trainingslog_20261120030000.zip":       true,
+		"@auto_pb_backup_trainingslog_20261120030000.zip": true,
+		"pb_backup__20261120030000.zip":                   true,
+		"pb_backup_trainingslog_20261340030000.zip":       false, // Monat 13
+		"pb_backup_trainingslog.zip":                      false,
+		"eigene_sicherung_20261120030000.zip":             false,
+		"pb_backup_trainingslog_20261120030000.zip.bak":   false,
+	} {
+		got, gotOK := backupTime(name, later)
+		if gotOK != ok || (ok && !got.Equal(want)) {
+			t.Errorf("%s: %v %v", name, got, gotOK)
+		}
 	}
 }
