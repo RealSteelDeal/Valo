@@ -56,9 +56,11 @@ const m = (code) => { const v = met(code); return { met: v, low: v, high: v, cod
 // Bereich ohne Intensitätsangabe: erster Code = Mittelwert, dazu die Codes der Grenzen (G)
 const span = (mid, lo, hi) => ({ met: met(mid), low: met(lo), high: met(hi), codes: [mid, lo, hi].filter((c, i, a) => a.indexOf(c) === i) });
 
-// Stationäres Rad nach Watt, Obergrenze des Eintrags (01210–01248). Lücken (G): unter 25 W → 01210,
-// 251–269 W → 01240 (230–250 W), 306–325 W → 01244 (270–305 W); erst über 325 W 01248.
-const BIKE = [[30, '01210'], [50, '01214'], [60, '01216'], [80, '01218'], [100, '01220'], [125, '01224'], [150, '01228'], [199, '01232'], [229, '01236'], [269, '01240'], [325, '01244'], [Infinity, '01248']];
+// Stationäres Rad nach ganzen Watt (01210–01248); Grenze = letzter Wert vor dem nächsten Eintrag.
+// Zwischen zwei Einträgen gilt der untere (G): 31–49 W → 01210 (25–30 W), 51–59 W → 01214 (50 W),
+// 61–69 W → 01216 (60 W), 81–89 W → 01218 (70–80 W), 251–269 W → 01240 (230–250 W),
+// 306–325 W → 01244 (270–305 W); unter 25 W 01210, erst über 325 W 01248.
+const BIKE = [[49, '01210'], [59, '01214'], [69, '01216'], [89, '01218'], [100, '01220'], [125, '01224'], [150, '01228'], [199, '01232'], [229, '01236'], [269, '01240'], [325, '01244'], [Infinity, '01248']];
 // Rudergerät nach Watt (02071 < 100 W … 02074 ≥ 200 W)
 const ROW = [[99, '02071'], [149, '02072'], [199, '02073'], [Infinity, '02074']];
 // Laufband gehen, 0 % Steigung, nach mph (17340–17367); Schwelle = Untergrenze des Eintrags.
@@ -83,7 +85,7 @@ const isLight = (role, phase) => (role ? role === 'warm' || role === 'cool' : ph
 
 /** MET für einen Cardio-Eintrag; ohne Intensitätsangabe mit Bereich. */
 export function cardioMet({ device, phase, role, watts, speed_kmh, incline_pct }) {
-	const W = Number(watts) || 0;
+	const W = Math.round(Number(watts) || 0); // ganze Watt wie gespeichert (cardio.js), sonst fielen Kommawerte in die Lücken der Tabellen
 	const v = tenth(Number(speed_kmh) || 0);
 	const inc = Number(incline_pct) || 0;
 	switch (device) {
@@ -125,7 +127,7 @@ export const STRENGTH = { met: met('02054'), low: met('02054'), high: met('02055
 export const LIGHT = m('02024');
 export const PREP_MIN = 4;
 
-const cardioLabel = (c) => (c.role === 'cool' ? 'Cool-down' : c.role === 'warm' || (!c.role && c.phase === 'aufwaermen') ? 'Aufwärmen' : c.phase === 'ausdauer' ? 'Ausdauer' : 'Cardio');
+const cardioLabel = (c) => (c.role === 'cool' ? 'Cool-down' : c.role === 'warm' || (!c.role && c.phase === 'aufwaermen') ? 'Aufwärmen' : c.phase === 'ausdauer' ? 'Zone 2' : 'Cardio');
 
 /**
  * Aktive kcal einer Einheit. session: { kind, duration_min, cardio: [{ phase, role?, device, minutes, … }] }.

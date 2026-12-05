@@ -566,7 +566,7 @@
 				<p class="big"><b>≈ {fk(energy.active)} kcal aktiv</b><small>Bereich {fk(energy.low)}–{fk(energy.high)} kcal · brutto inkl. Grundumsatz ≈ {fk(energy.gross)} kcal</small></p>
 				<ul class="eparts">
 					{#each energy.parts as p, i (i)}
-						<li><span>{p.label} · {fk(p.minutes)} min · {String(p.met).replace('.', ',')} MET{p.low !== p.high ? ` (${String(p.low).replace('.', ',')}–${String(p.high).replace('.', ',')})` : ''}</span><b>{fk(p.active)} kcal</b></li>
+						<li><span>{p.label}{' · '}<span class="nobr">{fk(p.minutes)} min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)} kcal</b></li>
 					{/each}
 				</ul>
 				<p class="mute src">MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
@@ -685,6 +685,9 @@
 	.energy .big small, .hrinfo .big small, .src { font-size: 13px; color: var(--mute); }
 	.eparts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 	.eparts li { display: flex; justify-content: space-between; gap: 10px; }
+	/* Zahl und Einheit bzw. MET-Bereich nie getrennt umbrechen */
+	.eparts li b, .eparts .nobr { white-space: nowrap; }
+	.eparts li b { flex-shrink: 0; }
 	.src { margin: 0; }
 	.danger-out { width: 100%; margin-top: 28px; color: var(--destructive-ink); background: transparent; }
 	.hrclear { margin-top: 4px; }

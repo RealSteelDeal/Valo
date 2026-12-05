@@ -40,7 +40,7 @@ test('Aktive kcal einer Einheit: Brutto minus eigener Grundumsatz, als Bereich',
 	] }, adult, now);
 	const b = 11.472 * 80 + 873.1;
 	const act = (met, min) => met * 80 * min / 60 - b / 1440 * min;
-	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes, p.met]), [['Aufwärmen', 10, 4.0], ['Ausdauer', 28, 6.0], ['Schulter-Vorbereitung', 4, 2.8], ['Kraft', 22, 3.5]]);
+	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes, p.met]), [['Aufwärmen', 10, 4.0], ['Zone 2', 28, 6.0], ['Schulter-Vorbereitung', 4, 2.8], ['Kraft', 22, 3.5]]);
 	assert.equal(e.active, Math.round(act(4, 10) + act(6, 28) + act(2.8, 4) + act(3.5, 22)));
 	assert.ok(e.low < e.active && e.active < e.high, `${e.low} < ${e.active} < ${e.high}`);
 	assert.ok(e.gross > e.active);
@@ -48,7 +48,7 @@ test('Aktive kcal einer Einheit: Brutto minus eigener Grundumsatz, als Bereich',
 
 test('Ausdauertag: Rest als leichte Aktivität; ohne Profil keine Zahl', () => {
 	const e = sessionEnergy({ kind: 'ausdauer', duration_min: 59, cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8 }] }, adult, now);
-	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes]), [['Ausdauer', 45], ['Vorbereitung und Übergänge', 14]]);
+	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes]), [['Zone 2', 45], ['Vorbereitung und Übergänge', 14]]);
 	assert.equal(sessionEnergy({ kind: 'kraft', duration_min: 60, cardio: [] }, {}, now), null);
 });
 
@@ -70,7 +70,7 @@ test('Rolle der Cardio-Teile: Cool-down leicht, Hauptteil ohne Zone 2 wie Hauptt
 		{ phase: 'aufwaermen', role: 'main', device: 'rad', minutes: 10 },
 		{ phase: 'aufwaermen', role: 'cool', device: 'rad', minutes: 5 }
 	] }, adult, now);
-	assert.deepEqual(e.parts.slice(0, 4).map((p) => p.label), ['Aufwärmen', 'Ausdauer', 'Cardio', 'Cool-down']);
+	assert.deepEqual(e.parts.slice(0, 4).map((p) => p.label), ['Aufwärmen', 'Zone 2', 'Cardio', 'Cool-down']);
 });
 
 test('Cardio draußen: Gehen nach Tempo (Gehen auf ebenem Boden), Laufen wie die Lauf-Tabelle', () => {
@@ -238,8 +238,12 @@ test('Gehen draußen und Rad/Rudern: Codes an den Grenzen wie im Original', () =
 	const g = (mph) => cardioMet({ device: 'gehen', speed_kmh: mph * KMH }).codes[0];
 	assert.deepEqual([1.9, 2.0, 2.4, 2.5, 2.8, 3.4, 3.5, 4.0, 4.5, 5.0, 6.0].map(g), ['17151', '17152', '17152', '17170', '17190', '17190', '17200', '17220', '17230', '17231', '17231']);
 	const r = (watts, device = 'rad') => cardioMet({ device, watts }).codes[0];
-	assert.deepEqual([20, 30, 31, 50, 60, 80, 100, 101, 125, 150, 199, 200, 229, 230, 250, 260, 270, 305, 325, 326].map((w) => r(w)),
-		['01210', '01210', '01214', '01214', '01216', '01218', '01220', '01224', '01224', '01228', '01232', '01236', '01236', '01240', '01240', '01240', '01244', '01244', '01244', '01248']);
+	// zwischen zwei Einträgen der untere, wie „Wie wird gerechnet?“ es sagt
+	assert.deepEqual([20, 30, 31, 49, 50, 55, 59, 60, 65, 69, 70, 80, 85, 89, 90, 100, 101, 125, 150, 199, 200, 229, 230, 250, 260, 270, 305, 325, 326].map((w) => r(w)),
+		['01210', '01210', '01210', '01210', '01214', '01214', '01214', '01216', '01216', '01216', '01218', '01218', '01218', '01218', '01220', '01220', '01224', '01224', '01228', '01232', '01236', '01236', '01240', '01240', '01240', '01244', '01244', '01244', '01248']);
+	// Kommawerte (Routinen-Vorgabe) zählen als ganze Watt, nicht als Lücke
+	assert.deepEqual([49.4, 49.5, 99.4, 99.6].map((w) => r(w)), ['01210', '01214', '01220', '01220']);
+	assert.deepEqual([99.4, 99.6].map((w) => r(w, 'rudern')), ['02071', '02072']);
 	assert.deepEqual([50, 99, 100, 149, 150, 199, 200].map((w) => r(w, 'rudern')), ['02071', '02071', '02072', '02072', '02073', '02073', '02074']);
 	assert.deepEqual(cardioMet({ device: 'rudern' }).codes, ['02071', '02070']);
 	assert.deepEqual(cardioMet({ device: 'gemischt' }).codes, ['02048']);
