@@ -44,13 +44,13 @@ export const pendingStats = (o) => ({
 	zone2: o.cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0)
 });
 
-/** Kurzzeile für Listen, z. B. „Sätze 14/14 · Zone 2 28 min“. */
+/** Kurzzeile für Listen, z. B. „Sätze 14/14 · Zone 2 28 min“ (geschützte Leerzeichen: „Zone 2 28 min“ bricht nie um). */
 export function summaryParts({ kind, sets, setsPlanned, zone2, kcal }) {
 	const parts = [];
 	// sets undefined = noch nicht geladen bzw. offline: Strich statt falscher 0
 	if (sets == null) { if (kind === 'kraft') parts.push(`Sätze –${setsPlanned ? `/${setsPlanned}` : ''}`); }
 	else if (kind === 'kraft' || sets) parts.push(`Sätze ${sets}${setsPlanned ? `/${setsPlanned}` : ''}`);
-	if (zone2) parts.push(`Zone 2 ${Math.round(zone2)} min`);
+	if (zone2) parts.push(`Zone\u00a02\u00a0${Math.round(zone2)}\u00a0min`);
 	if (kcal) parts.push(`≈ ${Math.round(kcal).toLocaleString('de-AT')} kcal aktiv`);
 	return parts;
 }

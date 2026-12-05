@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
 
 // Nachprüfung R2: Umbrüche, Größenverhältnisse und Überläufe der Überschriften und Bausteine bei 360 und 390 px,
 // Rand der shadcn-Karte, Tastaturbedienung des Segments.
@@ -170,4 +170,61 @@ test('Segment: Pfeiltasten wählen und fokussieren das nächste Feld, nur das ge
 	await page.keyboard.press('ArrowRight');
 	await expect(work.getByRole('radio', { name: 'Gemischt' })).toHaveAttribute('aria-checked', 'true');
 	await expect(work.getByRole('radio', { name: 'Gemischt' })).toBeFocused();
+});
+
+/** Zeilen, über die `text` im ersten Treffer von `sel` mit diesem Text läuft (1 = nicht umbrochen, -1 = nicht gefunden). */
+const linesOf = (page, sel, text) => page.evaluate(([sel, text]) => {
+	const el = [...document.querySelectorAll(sel)].find((x) => x.textContent.replace(/\s/g, ' ').includes(text));
+	if (!el) return -1;
+	const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+	let all = '', nodes = [];
+	for (let n = walk.nextNode(); n; n = walk.nextNode()) { nodes.push([n, all.length]); all += n.data; }
+	const at = all.replace(/\s/g, ' ').indexOf(text);
+	if (at < 0) return -1;
+	const pos = (i) => { const [n, o] = nodes.findLast(([, o]) => o <= i); return [n, i - o]; };
+	const r = document.createRange();
+	r.setStart(...pos(at));
+	r.setEnd(...pos(at + text.length - 1));
+	r.setEnd(r.endContainer, r.endOffset + 1);
+	return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+}, [sel, text]);
+
+test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben zusammen, „in Reserve“ bricht nicht', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 844 });
+	const day = 864e5;
+	// fünf Wochen mit je zwei langen Einheiten: Last vierstellig, Zone 2 mit Soll
+	const list = [];
+	for (let w = 0; w < 5; w++) for (const d of [0, 2]) list.push({
+		started: new Date(Date.now() - (w * 7 + d) * day - 3600e3).toISOString(), title: 'Ganzkörper · Krafttag', sets_planned: 14, duration_min: 95, rpe: 7,
+		sets: [{ key: 'bp', kg: 60, reps: 12, rpe: 6 }, { key: 'bp', kg: 60, reps: 12, rpe: 8 }, { key: 'bp', kg: 60, reps: 10, rpe: 10, failure: true }],
+		cardio: [{ phase: 'aufwaermen', role: 'warm', minutes: 10 }, { minutes: 20 }]
+	});
+	await mockApi(page, { preset: { ...presetRoutines(), ...presetSessions(list) } });
+	await login(page);
+
+	await page.goto('/auswertung');
+	const wrap = page.locator('.tablewrap').first();
+	await expect(wrap.locator('tbody tr').first()).toBeVisible();
+	await settle(page);
+	const [sw, cw] = await wrap.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+	expect(sw).toBeLessThanOrEqual(cw); // „Last“ nicht abgeschnitten, kein inneres Scrollen
+	expect(await brokenWords(page, '.tablewrap th')).toEqual([]);
+	expect(await linesOf(page, '.tablewrap thead', 'Zone 2')).toBe(1);
+	expect(await linesOf(page, '.kpi .mute', 'Cardio 20 min')).toBeGreaterThan(0);
+	expect(await linesOf(page, '.kpi .mute', '20 min')).toBe(1); // „Weiteres Cardio 20 min“: Zahl und Einheit zusammen
+
+	await page.goto('/einheiten');
+	await expect(page.locator('.list li').first()).toContainText('Zone 2 20 min');
+	await settle(page);
+	expect(await linesOf(page, '.list li', 'Zone 2 20 min')).toBe(1);
+
+	await page.goto('/einheiten/bearbeiten?id=ps0');
+	const no = page.locator('.set .no');
+	await expect(no.first()).toContainText('4+ in Reserve');
+	await settle(page);
+	expect(await overflowing(page, '.set .no, .set .no small')).toEqual([]);
+	expect(await linesOf(page, '.set .no small', 'in Reserve')).toBe(1);
+	// alle Satzknöpfe mit Reserve oder Versagen gleich hoch
+	const hs = await no.evaluateAll((els) => els.filter((el) => el.querySelector('small')).map((el) => Math.round(el.getBoundingClientRect().height)));
+	expect(new Set(hs).size, hs.join('/')).toBe(1);
 });

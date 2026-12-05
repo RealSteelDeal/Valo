@@ -25,7 +25,7 @@ test('Wortliste: „Weiteres Cardio“ und „Weitere Einheiten“ statt Aufwär
 	assert.doesNotMatch(chart, /Aufwärmen/);
 	assert.match(chart, /Weiteres Cardio/);
 	const auswertung = read('src/routes/auswertung/+page.svelte');
-	assert.match(auswertung, /<th>Weitere Einheiten<\/th><th>Zone 2<\/th><th>Weiteres Cardio<\/th>/);
+	assert.match(auswertung, /<th>Weitere Einheiten<\/th><th>Zone&nbsp;2<\/th><th>Weiteres Cardio<\/th>/);
 	const start = read('src/routes/+page.svelte');
 	assert.doesNotMatch(start, />Extra</);
 	assert.match(start, /'Einheit' : 'Einheiten'/); // zählt Einheiten, nicht Tage

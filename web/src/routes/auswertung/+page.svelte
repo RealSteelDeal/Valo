@@ -196,7 +196,7 @@
 						<div class="kpi">
 							<span class="k"><HeartPulse aria-hidden="true" />Zone 2</span>
 							<span class="v">{fmtNum(now.zone2, 0)}<small>{now.soll ? ` / ${now.soll} min` : ' min'}</small></span>
-							<span class="mute">Weiteres Cardio {fmtNum(now.warm, 0)} min</span>
+							<span class="mute">Weiteres Cardio {fmtNum(now.warm, 0)}&nbsp;min</span>
 						</div>
 						<div class="kpi">
 							<span class="k"><Sigma aria-hidden="true" />Summe</span>
@@ -277,8 +277,8 @@
 				<section>
 					<h3>Wochen im Detail</h3>
 					<div class="tablewrap">
-						<table>
-							<thead><tr><th>KW</th><th>Kraft</th><th>Weitere Einheiten</th><th>Zone 2</th><th>Weiteres Cardio</th><th>Summe</th><th>Last</th></tr></thead>
+						<table class="weeks">
+							<thead><tr><th>KW</th><th>Kraft</th><th>Weitere Einheiten</th><th>Zone&nbsp;2</th><th>Weiteres Cardio</th><th>Summe</th><th>Last</th></tr></thead>
 							<tbody>
 								{#each [...shownWeeks].reverse() as k (k.key)}
 									<tr class:pending={k.pending}>
@@ -437,6 +437,8 @@
 	th { text-align: left; font-weight: 600; color: var(--mute); font-size: 13px; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
 	td { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 	td.nm { white-space: normal; overflow-wrap: anywhere; }
+	/* sieben Spalten: bei 360 px reicht der Platz nur mit schmalerem Abstand */
+	table.weeks th, table.weeks td { padding-right: 4px; }
 	.empty { margin-top: 24px; }
 	.export { display: grid; gap: 10px; margin-top: 20px; }
 	.export p { margin: 0; }

@@ -565,7 +565,7 @@ export const TIPS = [
 			return {
 				arg: key,
 				title: `Seit ${r.n} Einheiten gleich`,
-				text: 'Erst 1–2 Wdh über der oberen Grenze ausreizen, dann 2–10 % mehr Gewicht. Die Übung nicht vorschnell wechseln.',
+				text: 'Erst 1–2 Wdh über der oberen Grenze ausreizen, dann 2–10\u00a0% mehr Gewicht. Die Übung nicht vorschnell wechseln.',
 				data: { lines: [`${ctx.byKey[key]?.name || key}: letzter Bestwert am ${r.since.toLocaleDateString('de-AT')}`, `Einheiten seitdem ohne neuen Bestwert: ${r.n}`] }
 			};
 		}
