@@ -8,7 +8,7 @@ import {
 } from '../../src/lib/activity.js';
 import { OUTSIDE, COMPENDIUM, activityEnergy } from '../../src/lib/energy.js';
 import { pb } from '../../src/lib/pb.js';
-import { enqueueActivity, readActivityQueue, flushActivities, flushActivitiesIfWaiting, changePendingActivity, onActivityQueue, pendingActivities, ACTIVITY_QUEUE_KEY } from '../../src/lib/activityOutbox.js';
+import { enqueueActivity, readActivityQueue, flushActivities, flushActivitiesIfWaiting, changePendingActivity, onActivityQueue, pendingActivities, ACTIVITY_QUEUE_KEY, ACTIVITY_DONE_KEY, readUploadedActivities, recentActivityUploads, updateUploadedActivity } from '../../src/lib/activityOutbox.js';
 import { clearAccountData, claimDevice, DEVICE_KEYS } from '../../src/lib/account.js';
 import { guardSend } from '../../src/lib/safeSend.js';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
@@ -338,4 +338,84 @@ test('Hochladen beim Öffnen von Start, Körper und Einheiten, nach dem Anmelden
 	const layout = src('+layout.svelte');
 	assert.match(layout, /authed && !was\) \{ hrStart\(\); flushActivitiesIfWaiting\(\); \}/);
 	assert.match(layout, /visibilityState === 'visible'\) \{ updater\.run\(\); flushActivitiesIfWaiting\(\); \}/);
+});
+
+// Nachprüfung P4-2: eben hochgeladene Aktivitäten zählen wie `recentUploads` bei Einheiten weiter, bis der
+// Auswertungsstand sie kennt – auch auf einer neu geöffneten Seite und offline (leere Warteschlange, alter Cache).
+test('Hochgeladen: tl-activity-done ohne Notiz, zählt offline weiter, bis der Auswertungsstand sie kennt', async () => {
+	const { buildActivities, weekSummary } = await import('../../src/lib/stats.js');
+	const before = new Date(Date.now() - 60000).toISOString(); // Abruf vor dem Upload
+	const started = new Date(Date.now() - 45 * 60000).toISOString();
+	const id = enqueueActivity(fields({ started: started.slice(0, 16), note: 'Notiz-Probe' }));
+	await flushActivities();
+	assert.deepEqual(readActivityQueue(), []);
+	const done = readUploadedActivities();
+	assert.equal(done.length, 1);
+	assert.equal(done[0].id, 'a0');
+	assert.equal(done[0].client_id, id);
+	assert.ok(done[0].uploadedAt);
+	assert.ok(!('note' in done[0]) && !localStorage.getItem(ACTIVITY_DONE_KEY).includes('Notiz-Probe'));
+	assert.ok(!('user' in done[0]));
+	// Neue Seite, offline: alter Cache ohne die Aktivität, Warteschlange leer → zählt trotzdem
+	const stale = { at: before, activities: [] };
+	const acts = buildActivities(stale, readActivityQueue(), recentActivityUploads(readUploadedActivities(), stale.at));
+	assert.equal(acts.length, 1);
+	assert.equal(acts[0].pending, false);
+	const [w] = weekSummary([], { weeks: 1, activities: acts, now: new Date(String(done[0].started).replace(' ', 'T')) });
+	assert.equal(w.outsideCount, 1);
+	assert.equal(w.bonus, 1);
+	// Ein neuerer Stand gilt allein (kennt sie oder hat sie schon nicht mehr)
+	assert.deepEqual(recentActivityUploads(readUploadedActivities(), new Date(Date.now() + 1000).toISOString()), []);
+	// Kein Stand (offline ohne Cache): zählt
+	assert.equal(recentActivityUploads(readUploadedActivities(), null).length, 1);
+	// Älter als 2 Tage: fällt weg
+	assert.deepEqual(recentActivityUploads(readUploadedActivities(), '', Date.now() + 3 * 86400000), []);
+});
+
+test('Hochgeladen: Bearbeiten und Löschen am Server ziehen tl-activity-done und den Auswertungs-Cache nach', async () => {
+	const { patchCachedActivity, cachedStatsData } = await import('../../src/lib/stats.js');
+	enqueueActivity(fields());
+	await flushActivities();
+	updateUploadedActivity('a0', { duration_min: 90, intensity: 'anstrengend', note: 'Notiz-Probe' });
+	assert.equal(readUploadedActivities()[0].duration_min, 90);
+	assert.equal(readUploadedActivities()[0].intensity, 'anstrengend');
+	assert.ok(!('note' in readUploadedActivities()[0]));
+	updateUploadedActivity('a0', null);
+	assert.deepEqual(readUploadedActivities(), []);
+	updateUploadedActivity('fremd', null); // unbekannt: nichts
+	localStorage.setItem('tl-stats', JSON.stringify({ at: '2026-12-01T00:00:00.000Z', user: 'u1', sessions: [], sets: [], cardio: [], activities: [{ id: 'x1', started: '2026-12-01 08:00:00.000Z', duration_min: 30, type: 'rad', intensity: 'mittel', km: 0, client_id: 'c1' }, { id: 'x2', started: '2026-12-02 08:00:00.000Z', duration_min: 20, type: 'gehen', intensity: 'mittel', km: 0, client_id: 'c2' }] }));
+	patchCachedActivity('x1', { duration_min: 60, type: 'laufen', note: 'Notiz-Probe' });
+	assert.deepEqual(cachedStatsData().activities.map((a) => [a.id, a.duration_min, a.type]), [['x1', 60, 'laufen'], ['x2', 20, 'gehen']]);
+	assert.ok(!localStorage.getItem('tl-stats').includes('Notiz-Probe'));
+	patchCachedActivity('x2', null);
+	assert.deepEqual(cachedStatsData().activities.map((a) => a.id), ['x1']);
+	assert.equal(cachedStatsData().at, '2026-12-01T00:00:00.000Z'); // Abrufzeit bleibt
+});
+
+test('Hochgeladen: höchstens 10 Einträge, tl-activity-done ist Kontodaten', async () => {
+	for (let i = 0; i < 12; i++) enqueueActivity(fields());
+	await flushActivities();
+	assert.equal(readUploadedActivities().length, 10);
+	assert.equal(readUploadedActivities().at(-1).id, 'a11');
+	assert.ok(!DEVICE_KEYS.has(ACTIVITY_DONE_KEY));
+	clearAccountData();
+	assert.equal(localStorage.getItem(ACTIVITY_DONE_KEY), null);
+});
+
+test('Mitteilungen neu planen: Layout bei jeder Änderung der Warteschlange, Seite nach Bearbeiten/Löschen am Server', () => {
+	const src = (p) => readFileSync(new URL(`../../src/routes/${p}`, import.meta.url), 'utf8');
+	const layout = src('+layout.svelte');
+	assert.match(layout, /const replan = \(\) => \{ clearTimeout\(t\); t = setTimeout\(refreshPush, 2000\); \};/);
+	assert.match(layout, /onOutbox\(replan\)/);
+	assert.match(layout, /const unActs = onActivityQueue\(replan\)/);
+	assert.match(layout, /unActs\(\);/);
+	const page = src('koerper/aktivitaet/+page.svelte');
+	assert.match(page, /function serverChanged\(fields\) \{\s*patchCachedActivity\(ref, fields\);\s*updateUploadedActivity\(ref, fields\);\s*refreshPush\(\)/);
+	assert.match(page, /collection\('activities'\)\.update\(ref, fields\);[\s\S]*?serverChanged\(fields\);\s*done\('gespeichert'\)/);
+	assert.match(page, /collection\('activities'\)\.delete\(ref\);[\s\S]*?serverChanged\(null\);/);
+	// Start und Auswertung lesen die gemerkten Uploads (neu geöffnete Seite, offline)
+	for (const p of ['+page.svelte', 'auswertung/+page.svelte']) {
+		assert.match(src(p), /let actUploaded = \$state\(readUploadedActivities\(\)\);/, p);
+		assert.match(src(p), /recentActivityUploads\(actUploaded, /, p);
+	}
 });

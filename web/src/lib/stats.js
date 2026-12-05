@@ -55,6 +55,19 @@ export async function loadStatsData() {
 	}
 }
 
+/**
+ * Aktivität im Auswertungs-Cache nach Bearbeiten (fields) bzw. Löschen (null) am Server nachziehen: Sonst zählten
+ * Startseite und Auswertung offline bis zum nächsten Abruf den alten Stand. Nur Felder aus `ACTIVITY_FIELDS`.
+ */
+export function patchCachedActivity(id, fields) {
+	const cached = readCache();
+	if (!cached || !Array.isArray(cached.activities) || !cached.activities.some((a) => a?.id === id)) return;
+	const keys = ACTIVITY_FIELDS.split(',');
+	const pick = (a) => Object.fromEntries(keys.filter((k) => k in a).map((k) => [k, a[k]]));
+	const activities = cached.activities.flatMap((a) => (a?.id !== id ? [a] : fields ? [{ ...a, ...pick(fields), id }] : []));
+	try { localStorage.setItem(KEY, JSON.stringify({ ...cached, activities })); } catch { /* voll oder gesperrt */ }
+}
+
 // Altzeilen ohne Rolle: Aufwärmen → warm, Zone 2 → main. `phase` heißt seit den Routinen „Zone 2 ja/nein“.
 export const cardioRole = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
 const setRow = (key, x) => {

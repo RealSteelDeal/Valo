@@ -9,7 +9,7 @@
 	const estMin = (r) => Math.round(planSeconds(r.blocks) / 60);
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
-	import { flushActivities, readActivityQueue, onActivityQueue } from '$lib/activityOutbox';
+	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { claimDevice } from '$lib/account';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck, releaseDevice } from '$lib/push';
@@ -91,8 +91,8 @@
 	const entries = $derived(statsData ? buildEntries(statsData, [...outbox, ...recentUploads(uploaded, statsData.at)], catalog) : []);
 	// Aktivitäten außerhalb (P4-2): Server + Warteschlange + eben hochgeladene (bis der Auswertungsstand sie kennt).
 	let actQueue = $state(readActivityQueue());
-	let actUploaded = $state([]);
-	const activities = $derived(buildActivities(statsData, actQueue, actUploaded));
+	let actUploaded = $state(readUploadedActivities());
+	const activities = $derived(buildActivities(statsData, actQueue, recentActivityUploads(actUploaded, statsData?.at)));
 	// Fenster bis zur ersten Einheit, damit die Serie nicht bei 26 Wochen stehen bleibt
 	const span = $derived(entries.length ? Math.round((weekStart(today) - weekStart(new Date(Math.min(...entries.map((e) => +new Date(e.started)))))) / (7 * 86400000)) + 1 : 1);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: Math.max(26, span), activities }));
@@ -122,7 +122,7 @@
 		statsData = cachedStatsData();
 		uploaded = readUploaded();
 		actQueue = readActivityQueue();
-		actUploaded = [];
+		actUploaded = readUploadedActivities();
 		body = bodyLog.get(); // nach dem Anmelden: Verlauf aus dem Konto statt leer
 		gLog = goalLog.get();
 	});
@@ -144,8 +144,7 @@
 		goalLog.sync();
 		bodyLog.sync();
 		statsData = await loadStatsData();
-		const known = new Set((statsData?.activities || []).map((x) => x.id));
-		actUploaded = actUploaded.filter((x) => !known.has(x.id));
+		actUploaded = readUploadedActivities();
 	}
 
 	async function login(e) {
@@ -200,7 +199,7 @@
 		const un = onOutbox((items) => { outbox = items; uploaded = readUploaded(); if (!items.length) load(); });
 		const unAct = onActivityQueue((items, rec) => {
 			actQueue = items;
-			if (rec) actUploaded = [...actUploaded.filter((a) => a.client_id !== rec.client_id), rec];
+			if (rec) actUploaded = readUploadedActivities();
 		});
 		const unGoal = goalLog.on((v) => (gLog = v));
 		const unBody = bodyLog.on((v) => (body = v));
@@ -277,6 +276,7 @@
 						<div class="kpi">
 							<span class="k"><Sparkles />Weitere</span>
 							<b>{week.bonus}<small>{' '}{week.bonus === 1 ? 'Einheit' : 'Einheiten'}</small></b>
+							{#if week.outsideCount}<small class="sub">davon {week.outsideCount}&nbsp;außerhalb</small>{/if}
 						</div>
 					</div>
 				{/if}
@@ -432,6 +432,7 @@
 	.kpi .k :global(svg) { width: 14px; height: 14px; flex: none; }
 	.kpi b { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.kpi small { font: 500 12px var(--font-sans); color: var(--mute); }
+	.kpi .sub { line-height: 1.25; }
 	section { margin-top: 32px; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
 	:global(.tl-section-head.gap) { margin-top: 28px; }

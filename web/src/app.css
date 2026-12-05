@@ -141,8 +141,10 @@
    SettingRow und Message. In @layer components, damit Seiten Abstände und Spalten mit eigenen Klassen anpassen können. */
 @layer components {
 	/* Art-Punkt (P4-2): Tag mit Aktivität außerhalb des Studios im Kalender. Liegt am unteren Rand der Tagesfläche
-	   (Eltern `position: relative`), erledigt nie einen Tag (G); Paket 3 nutzt ihn für Monat und Jahr (A19). */
-	.tl-art-dot { position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; translate: -50% 0; border-radius: 50%; background: var(--icon); box-shadow: 0 0 0 2px var(--card); pointer-events: none; }
+	   (Eltern `position: relative`), erledigt nie einen Tag (G); Paket 3 nutzt ihn für Monat und Jahr (A19).
+	   Neutral und hohl (G): keine Art-Farbe (Kraft `--primary`/`--icon`, Ausdauer `--info`), damit er nicht als Teil
+	   eines Kraft- oder Ausdauertags gelesen wird; der Ring in `--card` trennt ihn von jeder Tagesfläche. */
+	.tl-art-dot { position: absolute; left: 50%; bottom: -5px; box-sizing: border-box; width: 10px; height: 10px; translate: -50% 0; border-radius: 50%; border: 2px solid var(--foreground); background: var(--card); box-shadow: 0 0 0 2px var(--card); pointer-events: none; }
 	.tl-page-head { display: grid; gap: 4px; margin: 0 0 4px; container-type: inline-size; }
 	.tl-page-head--sub { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; }
 	.tl-page-head--sub > .tl-page-sub, .tl-page-head--sub > .tl-page-extra { grid-column: 2; }

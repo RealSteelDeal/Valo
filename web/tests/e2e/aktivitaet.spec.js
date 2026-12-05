@@ -333,6 +333,7 @@ test('Startseite: Art-Punkt am Tag, „Weitere“ zählt Aktivitäten, ein gepla
 	await expect(days.nth(1).locator('.tl-art-dot')).toBeVisible(); // auch nicht zählende Aktivität: Punkt
 	await expect(days.nth(2).locator('.tl-art-dot')).toHaveCount(0);
 	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('2 Einheiten');
+	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('davon 2 außerhalb'); // gleiches Wort wie die Auswertung
 	await expect(page.locator('.kpi').filter({ hasText: 'Zone 2' })).toContainText('0');
 	expect(db.activityReads.every((f) => f && !f.split(',').includes('note'))).toBe(true);
 	// Neue Aktivität offline: zählt sofort mit
@@ -344,12 +345,14 @@ test('Startseite: Art-Punkt am Tag, „Weitere“ zählt Aktivitäten, ein gepla
 	await expect(page).toHaveURL(/\/koerper/);
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Start' }).click();
 	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('3 Einheiten');
+	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('davon 3 außerhalb');
 	await expect(days.nth(2)).toHaveAttribute('aria-label', /1 Aktivität außerhalb/);
 	await page.context().setOffline(false);
 });
 
 test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit Aktivitäten ohne Notiz', async ({ page }) => {
 	const db = await setup(page, { preset: { activities: structuredClone(ACTS) } });
+	await page.setViewportSize({ width: 360, height: 800 }); // schmalstes Layout: Tooltip und Zählzeile ohne Umbruch im Wert
 	await page.goto('/auswertung');
 	const kpi = (t) => page.locator('.kpi').filter({ hasText: t });
 	await expect(kpi('Zone 2')).toContainText('Weiteres Cardio 45 min (davon 45 min außerhalb)');
@@ -369,10 +372,20 @@ test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit 
 	await page.touchscreen.tap(box.x + box.width - 16, box.y + box.height / 2);
 	await expect(page.locator('.tip')).toContainText('Weiteres Cardio: 45 min');
 	await expect(page.locator('.tip')).toContainText('davon außerhalb: 45 min');
+	// Jede Zeile des Tooltips einzeilig (Wert nicht allein in der nächsten Zeile), Tooltip ganz in der Diagrammfläche
+	for (const h of await page.locator('.tip > *').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(24);
+	const tip = await page.locator('.tip').boundingBox();
+	const chart = await page.locator('.tip').locator('xpath=..').boundingBox();
+	expect(tip.x).toBeGreaterThanOrEqual(chart.x - 0.5);
+	expect(tip.x + tip.width).toBeLessThanOrEqual(chart.x + chart.width + 0.5);
 	expect(db.activityReads.every((f) => f && !f.split(',').includes('note'))).toBe(true);
 
 	await page.getByRole('tab', { name: 'Export' }).click();
 	await expect(page.locator('.export')).toContainText('0 Einheiten · 2 Aktivitäten außerhalb · 2 Zeilen');
+	await expect(page.locator('.export')).toContainText('je Aktivität außerhalb des Studios');
+	// Zahl und Wort bleiben zusammen (geschützte Leerzeichen), auch bei 360 px
+	const counts = await page.locator('.export .counts').textContent();
+	for (const t of ['0\u00a0Einheiten', '2\u00a0Aktivitäten\u00a0außerhalb', '2\u00a0Zeilen']) expect(counts).toContain(t);
 	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV herunterladen' }).click()]);
 	const { readFileSync } = await import('node:fs');
 	const csv = readFileSync(await download.path(), 'utf8');

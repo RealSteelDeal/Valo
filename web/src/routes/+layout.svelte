@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto, beforeNavigate, afterNavigate } from '$app/navigation';
 	import { flush, onOutbox, uploading } from '$lib/outbox';
-	import { flushActivities, flushActivitiesIfWaiting } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
+	import { flushActivities, flushActivitiesIfWaiting, onActivityQueue } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
 	import { onLocalTap } from '$lib/localNotify';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
@@ -93,14 +93,17 @@
 		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.
 		const visible = () => { if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); } };
 		document.addEventListener('visibilitychange', visible);
-		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu.
+		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu, ebenso jede Änderung
+		// der Aktivitäten-Warteschlange (der lokale Wochenrückblick zählt ihre Minuten bei „Weiteres Cardio“).
 		let t;
-		const unOutbox = onOutbox(() => { clearTimeout(t); t = setTimeout(refreshPush, 2000); });
+		const replan = () => { clearTimeout(t); t = setTimeout(refreshPush, 2000); };
+		const unOutbox = onOutbox(replan);
+		const unActs = onActivityQueue(replan);
 		const unTap = onLocalTap((url) => goto(url));
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { unOutbox(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
+		return () => { unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 

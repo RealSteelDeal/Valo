@@ -7,7 +7,7 @@
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox } from '$lib/outbox';
-	import { readActivityQueue, onActivityQueue } from '$lib/activityOutbox';
+	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, toCsv, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
@@ -44,11 +44,11 @@
 	let notifyV = $state(readNotify());
 
 	let actQueue = $state(readActivityQueue());
-	let actUploaded = $state([]);
+	let actUploaded = $state(readUploadedActivities());
 
 	const entries = $derived(data ? buildEntries(data, outbox, catalog) : []);
 	// Aktivitäten außerhalb (P4-2): zählen bei „Weitere Einheiten“, zählende Minuten bei „Weiteres Cardio“ und Summe.
-	const activities = $derived(data ? buildActivities(data, actQueue, actUploaded) : []);
+	const activities = $derived(data ? buildActivities(data, actQueue, recentActivityUploads(actUploaded, data.at)) : []);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), activities }));
 	const now = $derived(weeks[weeks.length - 1]);
 	// Tabelle ab der Woche der ersten Einheit bzw. Aktivität statt Zeilen voller Nullen.
@@ -144,8 +144,7 @@
 		catalog = await loadCatalog();
 		goalLog.sync();
 		data = await loadStatsData();
-		const known = new Set((data?.activities || []).map((x) => x.id));
-		actUploaded = actUploaded.filter((x) => !known.has(x.id));
+		actUploaded = readUploadedActivities();
 	}
 
 	function download() {
@@ -180,7 +179,7 @@
 		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length) load(); });
 		const offActs = onActivityQueue((items, rec) => {
 			actQueue = items;
-			if (rec) actUploaded = [...actUploaded.filter((a) => a.client_id !== rec.client_id), rec];
+			if (rec) actUploaded = readUploadedActivities();
 		});
 		return () => { offGoal(); offCoach(); offOutbox(); offActs(); };
 	});
@@ -448,8 +447,8 @@
 			{:else}
 				<section class="card export">
 					<h2>CSV-Export</h2>
-					<p>Alle Einheiten in einer Datei: eine Zeile pro Satz, Ausdauer- und Aufwärm-Eintrag, mit Datum und Einheit in jeder Zeile. Format für Excel: Semikolon und Dezimalkomma.</p>
-					<p class="mute">{entries.length} {entries.length === 1 ? 'Einheit' : 'Einheiten'}{#if activities.length}{' · '}{activities.length} {activities.length === 1 ? 'Aktivität' : 'Aktivitäten'} außerhalb{/if} · {csvRows} {csvRows === 1 ? 'Zeile' : 'Zeilen'}{#if csvSpan}{' · '}{fmtDate(csvSpan[0])} bis {fmtDate(csvSpan[1])}{/if}</p>
+					<p>Alle Einheiten in einer Datei: eine Zeile pro Satz, Ausdauer- und Aufwärm-Eintrag und je Aktivität außerhalb des Studios, mit Datum und Einheit in jeder Zeile. Format für Excel: Semikolon und Dezimalkomma.</p>
+					<p class="mute counts">{entries.length}&nbsp;{entries.length === 1 ? 'Einheit' : 'Einheiten'}{#if activities.length}{' · '}{activities.length}&nbsp;{activities.length === 1 ? 'Aktivität' : 'Aktivitäten'}&nbsp;außerhalb{/if} · {csvRows}&nbsp;{csvRows === 1 ? 'Zeile' : 'Zeilen'}{#if csvSpan}{' · '}{fmtDate(csvSpan[0])} bis {fmtDate(csvSpan[1])}{/if}</p>
 					{#if pendingCount || pendingActs}<p class="mute">Noch nicht Hochgeladenes ist enthalten und in der Spalte „Status“ markiert.</p>{/if}
 					<button class="primary" disabled={!csvRows} onclick={download}><Download aria-hidden="true" />CSV herunterladen</button>
 				</section>

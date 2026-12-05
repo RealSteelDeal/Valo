@@ -5,7 +5,7 @@ import { readOutbox } from './outbox.js';
 import { cachedCatalog, routines } from './data.js';
 import { cachedPhaseLog, dayKey } from './phase.js';
 import { buildEntries, buildActivities, weekSummary, weekStart, isoWeek, ACTIVITY_FIELDS } from './stats.js';
-import { readActivityQueue } from './activityOutbox.js';
+import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 import { goalLog, goalAt } from './goal.js';
 import { routineFor } from './schedule.js';
 
@@ -175,18 +175,24 @@ export function currentWeek(entries, log, now = new Date(), fallback = {}, activ
 
 async function weekData(monday) {
 	const since = monday.toISOString().replace('T', ' ');
+	const at = new Date().toISOString(); // Beginn des Abrufs, wie `tl-stats.at` (für eben hochgeladene Aktivitäten)
+	const cached = () => {
+		const c = store.get('tl-local-week', null);
+		return c?.monday === dayKey(monday) ? c.data : null;
+	};
 	try {
-		const [sessions, cardio, activities] = await Promise.all([
+		const [sessions, cardio, fetched] = await Promise.all([
 			pb.collection('sessions').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,client_id' }),
 			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,role,device,minutes' }),
-			pb.collection('activities').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: ACTIVITY_FIELDS }).catch(() => [])
+			// Scheitert nur dieser Abruf, bleibt der zuletzt bekannte Stand derselben Woche (wie in `loadStatsData`).
+			pb.collection('activities').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: ACTIVITY_FIELDS }).catch(() => undefined)
 		]);
-		const data = { sessions, sets: [], cardio, activities };
+		const activities = Array.isArray(fetched) ? fetched : cached()?.activities || [];
+		const data = { at, sessions, sets: [], cardio, activities };
 		store.set('tl-local-week', { monday: dayKey(monday), data });
 		return data;
 	} catch {
-		const cached = store.get('tl-local-week', null);
-		return cached?.monday === dayKey(monday) ? cached.data : { sessions: [], sets: [], cardio: [], activities: [] };
+		return cached() || { sessions: [], sets: [], cardio: [], activities: [] };
 	}
 }
 
@@ -211,7 +217,7 @@ async function doRefresh(now = new Date()) {
 	const data = await weekData(monday);
 	const entries = buildEntries(data, outbox, catalog);
 	// Aktivitäten zählen nur im Rückblick („Weiteres Cardio“), nie als Einheit des Tags: die Erinnerung bleibt (G).
-	const activities = buildActivities(data, readActivityQueue());
+	const activities = buildActivities(data, readActivityQueue(), recentActivityUploads(readUploadedActivities(), data.at));
 	const days = new Set(entries.map((e) => dayKey(new Date(e.started))));
 	if (live?.startedAt) days.add(dayKey(new Date(live.startedAt)));
 

@@ -8,7 +8,9 @@
 		activityFromForm, activityToForm, newActivityForm, defaultStart, parseNumber, toLocalInput
 	} from '$lib/activity';
 	import { activityEnergy } from '$lib/energy';
-	import { enqueueActivity, flushActivities, changePendingActivity, readActivityQueue } from '$lib/activityOutbox';
+	import { enqueueActivity, flushActivities, changePendingActivity, readActivityQueue, updateUploadedActivity } from '$lib/activityOutbox';
+	import { patchCachedActivity } from '$lib/stats';
+	import { refreshPush } from '$lib/push';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { ACTIVITY_ICONS } from '$lib/activityTypeIcons';
 	import { fmtNum } from '$lib/chart';
@@ -99,6 +101,14 @@
 	const failText = (e) => (noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.' : `Nicht gespeichert: ${e?.response?.message || e?.message || 'unbekannter Fehler'}`);
 	const done = (state) => { leaving = true; goto(`${back}?aktivitaet=${state}`); };
 
+	// Server-Aktivität geändert (fields) bzw. gelöscht (null): lokale Stände nachziehen (offline zählen sonst bis zum
+	// nächsten Abruf die alten Werte) und Mitteilungen neu planen (lokaler Wochenrückblick der iPhone-App).
+	function serverChanged(fields) {
+		patchCachedActivity(ref, fields);
+		updateUploadedActivity(ref, fields);
+		refreshPush().catch(() => {});
+	}
+
 	async function save() {
 		tried = true;
 		msg = '';
@@ -112,6 +122,7 @@
 				} catch (e) {
 					if (!reachedServer(e)) throw e; // ausgeführt, nur die Antwort kam nicht ganz an
 				}
+				serverChanged(fields);
 				done('gespeichert');
 				return;
 			}
@@ -148,6 +159,7 @@
 				} catch (e) {
 					if (!reachedServer(e)) throw e;
 				}
+				serverChanged(null);
 			} else {
 				changePendingActivity(ref, null);
 			}
