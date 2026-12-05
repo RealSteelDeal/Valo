@@ -229,6 +229,8 @@
 	let modeV = $state(modePref());
 	let modeNow = $state(resolvedMode());
 	const pickMode = (m) => { modeV = m; modeNow = setMode(m); };
+	const MODE_ICONS = { auto: SunMoon, light: Sun, dark: Moon };
+	const modeOptions = MODE_CHOICES.map((c) => ({ ...c, icon: MODE_ICONS[c.key] }));
 	const modeHelp = $derived(modeV === 'auto' ? `Folgt der Einstellung des Geräts, gerade ${modeNow === 'dark' ? 'dunkel' : 'hell'}. Gilt nur auf diesem Gerät.` : 'Gilt nur auf diesem Gerät.');
 
 	// Im Studio: Ton (Gerätedaten) und Scheibenrechner (am Konto, offline nachgereicht).
@@ -346,6 +348,9 @@
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import SunMoon from '@lucide/svelte/icons/sun-moon';
+	import Sun from '@lucide/svelte/icons/sun';
+	import Moon from '@lucide/svelte/icons/moon';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Bell from '@lucide/svelte/icons/bell';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
@@ -380,8 +385,8 @@
 		<SectionTitle icon={Palette} title="Darstellung" />
 		<div class="card appearance">
 			<h3 id="mode-label" class="tl-card-title">Hell oder dunkel</h3>
-			<Segment options={MODE_CHOICES} value={modeV} labelledby="mode-label" onchange={pickMode} />
-			<p class="mute">{modeHelp}</p>
+			<Segment options={modeOptions} value={modeV} labelledby="mode-label" onchange={pickMode} />
+			<p class="mute" aria-live="polite">{modeHelp}</p>
 		</div>
 	</section>
 

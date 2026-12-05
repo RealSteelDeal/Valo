@@ -574,7 +574,7 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 ### 5.3 Bedienung (Einstellungen → Darstellung)
 
 - Theme-Karten mit Mini-Vorschau (Kopf, Abschnittstitel, Knopf, Tab-Leiste) und Radio-Semantik.
-- Segment „Automatisch | Hell | Dunkel“.
+- Segment „Automatisch | Hell | Dunkel“, je Feld Lucide-Icon 16 px über dem Text (`sun-moon`, `sun`, `moon`), Felder 52 px hoch, Schrift 14 px: So passt „Automatisch“ auch bei 360 px ins Feld. Der Hinweis darunter („gerade hell/dunkel“) mit `aria-live="polite"`.
 - Vier Farbzeilen (Akzent, Hinweise, Icons, Diagramme). Jede Zeile zeigt Swatches (Kreis 32 px in 56-px-Ziel) mit Namen, bei Hinweisen und Icons zuerst „Wie Akzent“, am Ende „Eigene“. Darunter die Live-Vorschau: Knopf, Schalter, Hinweis-Box, Diagrammlinie in hell **und** dunkel nebeneinander, mit Kontrast-Badge (Lucide `circle-check` + „AA · 5,2 : 1“). Bei Bedarf folgt der Nachregel-Hinweis.
 - „Zurücksetzen“ (nur aktiv, wenn etwas geändert ist) setzt die Farben des aktuellen Themes zurück, mit 5 s Rückgängig.
 - Keine App-Icon-Wahl: ein App-Icon für alle Themes (18.5).

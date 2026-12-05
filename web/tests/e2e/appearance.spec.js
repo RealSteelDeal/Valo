@@ -116,6 +116,29 @@ for (const width of [390, 360]) {
 			expect(box.height).toBeGreaterThanOrEqual(44);
 		}
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+		// Icon über dem Text (Musterbuch #darst-modus); „Automatisch“ bleibt auch bei 360 px im Polster des Felds
+		const fit = await group.evaluate((g) => [...g.querySelectorAll('[role=radio]')].map((b) => {
+			const cs = getComputedStyle(b);
+			const box = b.getBoundingClientRect();
+			const text = [...b.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+			const r = document.createRange();
+			r.selectNodeContents(text);
+			const t = r.getBoundingClientRect();
+			const icon = b.querySelector('svg');
+			return {
+				label: text.textContent.trim(), overflow: b.scrollWidth > b.clientWidth,
+				left: t.left - (box.left + parseFloat(cs.paddingLeft)), right: box.right - parseFloat(cs.paddingRight) - t.right,
+				icon: icon ? { h: icon.getBoundingClientRect().height, above: icon.getBoundingClientRect().bottom <= t.top + 1, hidden: icon.getAttribute('aria-hidden') } : null
+			};
+		}));
+		expect(fit.map((f) => f.label)).toEqual(['Automatisch', 'Hell', 'Dunkel']);
+		for (const f of fit) {
+			expect(f.overflow, f.label).toBe(false);
+			expect(f.left, f.label).toBeGreaterThanOrEqual(0);
+			expect(f.right, f.label).toBeGreaterThanOrEqual(0);
+			expect(f.icon, f.label).toEqual({ h: 16, above: true, hidden: 'true' });
+		}
+		await expect(page.locator('#darstellung p.mute')).toHaveAttribute('aria-live', 'polite');
 
 		await group.getByRole('radio', { name: 'Dunkel' }).click();
 		// sofort, ohne Neuladen
