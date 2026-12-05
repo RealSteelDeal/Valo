@@ -35,3 +35,17 @@ E2E: `auswertung.spec.js` neuer Test „Meiste Wdh je Gewicht“ (Kopfzeile, 10 
 
 ## Offen
 Keine.
+
+## Nachprüfung nach dem Release
+Vier Befunde aus der unabhängigen Review (Code und Design), je geprüft:
+
+1. **Gewicht auf eine Nachkommastelle gerundet (21,25 → „21,3 kg“)** – umgesetzt. `repRecords` rechnet im 0,25-kg-Raster, die Tabelle zeigte aber `fmtNum(r.kg)` (höchstens 1 Nachkommastelle) und damit Gewichte, die nie aufgelegt wurden (kleinster Schritt 1,25, Landmine mit 1,25er-Scheibe). Jetzt `fmtNum(r.kg, 2)`: 62,5 und 60 bleiben ohne Null am Ende, 21,25/61,25 stehen genau.
+2. **Dasselbe mit 61,25 → „61,3 kg“** – umgesetzt (gleiche Ursache und Änderung wie 1). Die bestehenden kg-Spalten im Verlauf und die Kachel „Bestwert“ runden weiterhin auf eine Stelle; das war schon vor diesem Schnitt so und betrifft dort auch Mittelwerte, deshalb hier nicht mitgeändert (eigener Schnitt, wenn es stört).
+3. **Abschnitt bei Zeit bzw. „Nur Wiederholungen“ nur mit dem Satz „keine Tabelle“** – umgesetzt. Ein Status ohne Handlungsbedarf (Leitlinie Einfach, Ebene 1, Regeln 6/7), und „Wdh je Gewicht“ passt zu einer Halteübung nicht. Der Abschnitt erscheint nur noch bei Gewicht × Wdh und Gegengewicht; der Leertext „Bisher nur Sätze ohne Gewicht …“ bleibt, dort folgt eine Handlung. Abweichung vom Musterbuch-Zustand „Leer · andere Erfassungsart“ bewusst: die Leitlinie geht vor. CLAUDE.md nachgezogen.
+4. **„Alle Gewichte“ unter der Spalte „Gegengewicht“** – umgesetzt (Wortliste: eine Sache, ein Wort). Bei Gegengewicht heißt der Aufklapp-Bereich „Alle Gegengewichte (n weitere)“.
+
+Abgelehnt: keiner.
+
+Tests: `auswertung.spec.js` „Meiste Wdh je Gewicht“ erweitert (31,25 kg Gegengewicht und 61,25 kg Gewicht × Wdh genau mit zwei Nachkommastellen, „Alle Gegengewichte (1 weitere)“ und kein „Alle Gewichte“ bei Gegengewicht, bei Zeit und Eigengewicht kein `section.reprec` und keine Überschrift). Unit 721/721, Build ok, `auswertung.spec.js` + `ersterblick.spec.js` 10/10 (Port 4176). Den vollen E2E-Lauf macht die CI.
+
+iOS: unverändert reine Web-Oberfläche, kein natives Gegenstück nötig.
