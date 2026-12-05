@@ -22,9 +22,15 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await expect(legacy(page)).toContainText('Schulter · operiert');
 	await expect(legacy(page)).toContainText('Vorschlag');
 
-	// „Warum fragen wir das?“ nennt Quellen mit Namen und Link statt nackter Nummern
-	const whyExp = page.locator('section.card', { has: page.getByRole('heading', { name: 'Erfahrung' }) }).locator('details');
-	await whyExp.locator('summary').click();
+	// i-Knopf (N10): Blase „Warum fragen wir das?“ nennt Quellen mit Namen und Link statt nackter Nummern
+	const expCard = page.locator('section.card', { has: page.getByRole('heading', { name: 'Erfahrung' }) });
+	const infoExp = expCard.getByRole('button', { name: 'Warum: Erfahrung' });
+	await expect(infoExp).toHaveAttribute('aria-expanded', 'false');
+	await infoExp.click();
+	await expect(infoExp).toHaveAttribute('aria-expanded', 'true');
+	const whyExp = page.locator('#why-exp');
+	await expect(whyExp).toBeVisible();
+	await expect(whyExp).toContainText('Warum fragen wir das?');
 	await expect(whyExp).toContainText('schon zum Steuern taugt [ACSM 2009, Helms 2016]');
 	await expect(whyExp).not.toContainText('[2]');
 	await expect(whyExp.getByRole('link', { name: /ACSM 2009 · Leitlinie/ })).toHaveAttribute('href', /^https:\/\//);

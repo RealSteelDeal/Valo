@@ -123,6 +123,13 @@
 		background: var(--bg); color: var(--ink); padding: 0 10px;
 	}
 	textarea { padding: 8px 10px; width: 100%; }
+	/* Gleiche Feldhöhe (Verschlanken N12, G): Eingaben und Auswahlfelder fest --control-h hoch (Zeilen mit einer
+	   Hauptaktion --control-h-lg), damit Felder und Knöpfe einer Zeile gleich hoch stehen; Datumsfelder ohne die
+	   WebKit-Innenmaße, die sie in Safari sonst höher oder niedriger machen als ein Textfeld */
+	input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select { height: var(--control-h); line-height: 1.2; }
+	input:is([type='date'], [type='datetime-local'], [type='time']) { -webkit-appearance: none; appearance: none; text-align: left; }
+	input::-webkit-date-and-time-value { margin: 0; text-align: left; }
+	input::-webkit-datetime-edit { padding: 0; }
 	:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 	.card { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
@@ -212,6 +219,53 @@
 		color: var(--primary-ink); font: 600 15px/1.2 var(--font-sans); text-transform: none; letter-spacing: normal; text-decoration: none;
 	}
 	.tl-textbtn--info { color: var(--info-ink); }
+
+	/* Info-Knopf (Verschlanken N10, InfoButton.svelte): sichtbar ein Punkt --info-dot in --info-soft mit 1 px
+	   --control-border und eigenem „i“ in --info-ink, offen gefüllt --info/--on-info; Trefferfläche 44 × 44 über
+	   negativen Rand, damit die Zeile nicht höher wird. Auf getönten Flächen setzt die Fläche --info-dot-surface. */
+	.tl-info {
+		flex: none; display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); min-height: var(--touch);
+		margin: calc((var(--info-dot) - var(--touch)) / 2); padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--info-ink); vertical-align: middle;
+	}
+	.tl-info--sm { --info-dot: var(--info-dot-sm); }
+	.tl-info-dot {
+		display: grid; place-items: center; width: var(--info-dot); height: var(--info-dot); border-radius: 50%;
+		background: var(--info-dot-surface); border: 1px solid var(--control-border); color: var(--info-ink);
+	}
+	.tl-info-dot svg { width: 100%; height: 100%; }
+	.tl-info[aria-expanded='true'] .tl-info-dot, .tl-info[data-open] .tl-info-dot { background: var(--info); border-color: var(--info); color: var(--on-info); }
+	/* Blase unter der Zeile: kurze Erklärung ohne Daten und Quelle (bzw. im Trainingsprofil mit Quellnamen), ohne Pfeil (G) */
+	.tl-bubble { margin: 6px 0 0; padding: 10px 12px; border-radius: var(--card-radius); background: var(--muted); color: var(--foreground); font: 400 14px/1.5 var(--font-sans); }
+	.tl-bubble > :first-child { margin-top: 0; }
+	.tl-bubble > :last-child { margin-bottom: 0; }
+
+	/* Markierung im Teaser eines Akkordeons (Verschlanken N9): Meiden in --destructive-ink, Klären in --info-ink */
+	.tl-flags { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
+	.tl-flag { display: inline-flex; align-items: center; gap: 4px; font: 600 13px/1.35 var(--font-sans); }
+	.tl-flag svg { width: 16px; height: 16px; flex: none; }
+	.tl-flag--avoid { color: var(--destructive-ink); }
+	.tl-flag--ask { color: var(--info-ink); }
+
+	/* Akkordeon-Gruppe (Verschlanken N8): mehrere Disclosure variant="teaser" in einer Karte, getrennt durch 1 px */
+	.tl-acc { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+	.tl-acc > .disclosure[data-variant='teaser'] { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+	.tl-acc > .disclosure[data-variant='teaser'] + .disclosure[data-variant='teaser'] { border-top: 1px solid var(--border); }
+
+	/* Kennzahlenzeile (Verschlanken N13, KpiRow.svelte): bis 3 Werte (ab 390 px 4), Beschriftung 12/600, Wert 20 px
+	   in der Überschriftenschrift, Bezug darunter, ohne Icons */
+	.tl-kpi { display: grid; grid-template-columns: repeat(var(--kpi-cols, 3), minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+	@media (min-width: 390px) { .tl-kpi { grid-template-columns: repeat(var(--kpi-cols-wide, 3), minmax(0, 1fr)); } }
+	.tl-kpi-cell {
+		display: grid; align-content: start; justify-items: start; gap: 2px; min-height: var(--touch); padding: 10px 12px; text-align: left;
+		background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); color: var(--foreground);
+		font: 400 var(--kpi-sub-size)/1.35 var(--font-sans); text-transform: none; letter-spacing: normal; width: 100%;
+	}
+	button.tl-kpi-cell { border-color: var(--control-border); }
+	.tl-kpi-label { font: var(--kpi-label-font); color: var(--muted-foreground); }
+	.tl-kpi-value { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--kpi-value-size); line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--foreground); white-space: nowrap; }
+	.tl-kpi-value small { font: 500 14px var(--font-sans); color: var(--muted-foreground); margin-left: 2px; }
+	.tl-kpi-action { color: var(--primary-ink); font: 600 15px/1.3 var(--font-sans); }
+	.tl-kpi-sub { color: var(--muted-foreground); font-size: var(--kpi-sub-size); line-height: 1.35; overflow-wrap: anywhere; }
 
 	/* Radio-Karte: gewählt = 2 px Akzentrand, getönte Fläche, circle-check */
 	.tl-choice {

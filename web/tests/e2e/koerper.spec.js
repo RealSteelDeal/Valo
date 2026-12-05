@@ -7,7 +7,9 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
 const daysAgo = (n) => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
-const tile = (page, name) => page.locator('.tile', { has: page.locator('.k', { hasText: new RegExp(`^${name}$`) }) });
+// Kennzahlenzeile (N13) bzw. Zeilen im Akkordeon „Weitere Werte“ (N8)
+const kpi = (page, name) => page.locator('.tl-kpi-cell', { has: page.locator('.tl-kpi-label', { hasText: new RegExp(`^${name}$`) }) });
+const row = (page, name) => page.locator('.xrow', { has: page.locator('.xk', { hasText: new RegExp(`^${name}$`) }) });
 
 test('Startseite: Gewicht heute eintragen, danach steht es als Zeile da; alter Gewicht-Link führt zu „Körper“', async ({ page }) => {
 	const db = await mockApi(page);
@@ -25,8 +27,8 @@ test('Startseite: Gewicht heute eintragen, danach steht es als Zeile da; alter G
 
 	await page.goto('/auswertung?tab=gewicht');
 	await expect(page).toHaveURL(/\/koerper$/);
-	await expect(tile(page, 'Gewicht')).toContainText('88,6');
-	await expect(tile(page, '30 Tage')).toContainText('−2,4');
+	await expect(kpi(page, 'Gewicht')).toContainText('88,6');
+	await expect(kpi(page, '30 Tage')).toContainText('−2,4');
 	await expect(page.getByRole('link', { name: 'Körper', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
@@ -37,10 +39,10 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	db.user.body_log = Array.from({ length: 21 }, (_, i) => ({ date: daysAgo(21 - i), kg: Math.round((90 - 0.1 * i) * 10) / 10 }));
 	await login(page);
 	await page.getByRole('link', { name: 'Körper', exact: true }).click();
-	await expect(tile(page, 'Ziel')).toContainText('Ziel festlegen');
-	await expect(tile(page, 'BMI')).toContainText('Größe eintragen');
+	await expect(kpi(page, 'Ziel')).toContainText('Ziel festlegen');
+	await expect(row(page, 'BMI')).toContainText('Größe eintragen');
 
-	await tile(page, 'Ziel').click();
+	await kpi(page, 'Ziel').click();
 	const goalSheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await goalSheet.getByLabel('Größe (cm)').fill('100');
 	await expect(goalSheet.getByText('120–230 cm')).toBeVisible();
@@ -49,34 +51,34 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await goalSheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect(goalSheet).toBeHidden();
 	await expect.poll(() => [db.user.profile.height_cm, db.user.profile.goal_kg]).toEqual([182, 85]);
-	await expect(tile(page, 'BMI')).toContainText('26,6');
-	await expect(tile(page, 'BMI')).toContainText('Übergewicht');
-	await expect(tile(page, 'Ziel')).toContainText('−3');
-	await expect(tile(page, 'Ziel')).toContainText('−0,7 kg/Woche');
+	await expect(row(page, 'BMI')).toContainText('26,6');
+	await expect(row(page, 'BMI')).toContainText('Übergewicht');
+	await expect(kpi(page, 'Ziel')).toContainText('−3');
+	await expect(row(page, 'Prognose')).toContainText('−0,7 kg/Woche');
 
 	await page.getByLabel('Gewicht in kg').fill('87,9');
 	await page.getByText('Körperfett, Umfänge und mehr').click();
 	await page.getByLabel('Taille (cm)').fill('500');
-	await page.getByRole('button', { name: 'Speichern' }).click();
-	// Fehler am Feld: Meldung darunter, Rahmen sichtbar markiert; unter „Speichern“ nur der Hinweis
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
+	// Fehler am Feld: Meldung darunter, Rahmen sichtbar markiert; unter „Eintragen“ nur der Hinweis
 	await expect(page.getByLabel('Taille (cm)')).toHaveAttribute('aria-invalid', 'true');
 	await expect(page.locator('.fld', { has: page.getByLabel('Taille (cm)') }).getByRole('alert')).toHaveText('Bitte 40–200 cm.');
 	await expect(page.getByLabel('Taille (cm)')).toHaveCSS('border-top-width', '2px');
 	await expect(page.getByRole('status')).toContainText('Bitte das markierte Feld prüfen.');
 	await page.getByLabel('Taille (cm)').fill('94');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect(page.getByRole('status')).toContainText('Gespeichert');
 	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), kg: 87.9, waist: 94 });
 	await expect.poll(() => db.user.profile.weight_kg).toBe(87.9);
-	await expect(tile(page, 'Taille/Größe')).toContainText('0,52');
-	await expect(tile(page, 'Taille/Größe')).toContainText('erhöhtes Gesundheitsrisiko');
-	await expect(tile(page, 'Ziel')).toContainText('−2,9');
+	await expect(row(page, 'Taille/Größe')).toContainText('0,52');
+	await expect(row(page, 'Taille/Größe')).toContainText('erhöhtes Gesundheitsrisiko');
+	await expect(kpi(page, 'Ziel')).toContainText('−2,9');
 
 	const chart = page.getByRole('img', { name: 'Gewicht im Verlauf' });
 	await expect(chart).toBeVisible();
 	await expect(chart.locator('line.goal')).toHaveCount(1);
 	await expect(chart.locator('path.line.raw')).toHaveCount(1);
-	await expect(tile(page, 'Gewicht')).toContainText(/Ø 7 Tage 88,\d kg/);
+	await expect(kpi(page, 'Gewicht')).toContainText(/Ø 7 Tage 88,\d kg/);
 	await expect(page.getByText(/^Linie = Ø 7 Tage, Punkte = Einträge\./)).toBeVisible();
 	await expect(page.locator('main')).not.toContainText('Trend');
 	await page.getByLabel('Wert').selectOption('waist');
@@ -116,7 +118,7 @@ test('Nachgetragener älterer Tag ändert das Profilgewicht nicht; Körperfett a
 	await page.goto('/koerper');
 	await page.getByLabel('Tag').fill(daysAgo(10));
 	await page.getByLabel('Gewicht in kg').fill('89,5');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect.poll(() => db.user.body_log).toEqual([{ date: daysAgo(10), kg: 89.5 }, { date: daysAgo(1), kg: 88 }]);
 	expect(db.user.profile.weight_kg).toBe(88);
 	expect(db.patches.some((p) => 'profile' in p)).toBe(false);
@@ -128,8 +130,8 @@ test('Nachgetragener älterer Tag ändert das Profilgewicht nicht; Körperfett a
 	await expect.poll(() => db.user.profile.height_cm).toBe(182);
 	expect(db.user.body_log.length).toBe(3); // Größe gehört nicht in den Verlauf
 	await page.getByRole('link', { name: 'Körper', exact: true }).click();
-	await expect(tile(page, 'Körperfett')).toContainText('21');
-	await expect(tile(page, 'BMI')).toContainText('26,6');
+	await expect(row(page, 'Körperfett')).toContainText('21');
+	await expect(row(page, 'BMI')).toContainText('26,6');
 });
 
 test('Kein Eintrag in der Zukunft; Taille/Größe ab BMI 35 ohne Einordnung', async ({ page }) => {
@@ -138,14 +140,14 @@ test('Kein Eintrag in der Zukunft; Taille/Größe ab BMI 35 ohne Einordnung', as
 	db.user.body_log = [{ date: daysAgo(1), kg: 105, waist: 110 }];
 	await login(page);
 	await page.goto('/koerper');
-	await expect(tile(page, 'BMI')).toContainText('36,3');
-	await expect(tile(page, 'Taille/Größe')).toContainText('0,65');
-	await expect(tile(page, 'Taille/Größe')).toContainText('bei BMI ab 35 nicht eingeordnet');
+	await expect(row(page, 'BMI')).toContainText('36,3');
+	await expect(row(page, 'Taille/Größe')).toContainText('0,65');
+	await expect(row(page, 'Taille/Größe')).toContainText('bei BMI ab 35 nicht eingeordnet');
 	await page.getByText('Wie wird gerechnet?').click();
 	await expect(page.locator('.method')).toContainText('auch bei viel Muskelmasse. Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.');
 	await page.getByLabel('Tag').fill(daysAgo(-1));
 	await page.getByLabel('Gewicht in kg').fill('104');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect(page.getByRole('status')).toContainText('Bitte ein Datum bis heute wählen.');
 	expect(db.user.body_log).toEqual([{ date: daysAgo(1), kg: 105, waist: 110 }]);
 });

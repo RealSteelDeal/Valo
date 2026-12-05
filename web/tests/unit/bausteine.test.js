@@ -30,6 +30,10 @@ test('Jede in den Grundbausteinen genutzte Variable ist als Token definiert', ()
 	// Spaltenzahl setzt das Segment selbst (style:--seg-cols), mit Rückfall 2
 	assert.match(read('src/lib/Segment.svelte'), /style:--seg-cols=/);
 	defined.add('seg-cols');
+	// ebenso die Spaltenzahl der Kennzahlenzeile (KpiRow, Verschlanken N13)
+	assert.match(read('src/lib/KpiRow.svelte'), /style="--kpi-cols: \{[^}]+\}; --kpi-cols-wide: \{[^}]+\}"/);
+	defined.add('kpi-cols');
+	defined.add('kpi-cols-wide');
 	assert.deepEqual([...used].filter((k) => !defined.has(k)), []);
 });
 
@@ -225,7 +229,9 @@ test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Z
 	assert.match(start, /\.dm \{[^}]*width: var\(--day-size\); height: var\(--day-size\)/);
 	assert.match(start, /\.kpi b \{ font: 700 var\(--num-md\)/);
 	assert.doesNotMatch(start, /h-14/, 'Hauptaktion außerhalb der Einheit 48 px, auch „Starten“');
-	for (const f of ['routes/koerper/+page.svelte', 'routes/auswertung/+page.svelte', 'lib/SessionSummary.svelte']) assert.match(read(`src/${f}`), /var\(--num-md\)/, f);
+	for (const f of ['routes/auswertung/+page.svelte', 'lib/SessionSummary.svelte']) assert.match(read(`src/${f}`), /var\(--num-md\)/, f);
+	// Körper zeigt seine Kennzahlen seit Verschlanken S3 als Kennzahlenzeile (N13, --kpi-value-size)
+	assert.match(read('src/routes/koerper/+page.svelte'), /<KpiRow items=\{kpis\}/);
 	for (const f of files('src', '.svelte')) {
 		const src = read(`src/${f}`);
 		// Abschnittsabstand nur über --section-gap (N1); Ausnahme die Einheit (N2, im Training groß) und die Unterabschnitte der Übungshilfe im Sheet
@@ -271,4 +277,114 @@ test('Titeltreppe (N3–N5): Seitentitel 24 px, Abschnitt 18 px ohne Kachel, Lin
 	assert.match(label, /font: 700 12px\/1\.2 var\(--font-sans\)/);
 	assert.match(label, /text-transform: uppercase/);
 	assert.match(label, /color: var\(--muted-foreground\)/);
+});
+
+// Verschlanken S3: Bausteine Akkordeon mit Teaser (N8/N9), Info-Knopf (N10), Tipp (N11), Feldhöhe (N12), Kennzahlenzeile (N13)
+test('Akkordeon mit Teaser (N8/N9): Variante teaser, Teaser höchstens 2 Zeilen, Markierungen nie abgeschnitten, Anker und Feldfehler öffnen', () => {
+	const d = read('src/lib/Disclosure.svelte');
+	assert.match(d, /variant === 'teaser'/);
+	assert.match(d, /class="dc-teaser"/);
+	assert.match(d, /\.dc-teaser \{[^}]*-webkit-line-clamp: 2;[^}]*line-clamp: 2;/);
+	// Markierungen (Meiden in --destructive-ink, Klären in --info-ink) stehen außerhalb des abgeschnittenen Teasers
+	assert.match(d, /<span class="tl-flags">/);
+	assert.ok(d.indexOf('class="tl-flags"') > d.indexOf('class="dc-teaser"'));
+	assert.match(app, /\.tl-flag--avoid \{ color: var\(--destructive-ink\); \}/);
+	assert.match(app, /\.tl-flag--ask \{ color: var\(--info-ink\); \}/);
+	assert.match(d, /location\.hash === `#\$\{id\}`/);
+	assert.match(d, /addEventListener\('hashchange'/);
+	assert.match(d, /oninvalidcapture=\{\(\) => \(open = true\)\}/);
+	assert.match(d, /\.dc-title \{[^}]*font: var\(--acc-title-font\)/);
+	assert.match(tokens, /--acc-title-font: 600 16px\/1\.25 var\(--font-sans\);/);
+	assert.match(tokens, /--acc-teaser-size: 13px;/);
+	assert.match(tokens, /--acc-row-min: 60px;/);
+	// keine neue Bewegung (A3 kommt mit dem Animationen-Paket): nur die bisherige Drehung des Chevrons
+	assert.equal((d.match(/transition:/g) || []).length, 2);
+	assert.doesNotMatch(d, /@keyframes|animation:/);
+});
+
+test('Info-Knopf (N10): Punkt 22 px, Trefferfläche 44 × 44, Name „Warum: …“, Blase oder WhySheet, kein sichtbares „Warum?“', () => {
+	const b = read('src/lib/InfoButton.svelte');
+	assert.match(tokens, /--info-dot: 22px;/);
+	assert.match(tokens, /--info-dot-sm: 20px;/);
+	assert.match(app, /\.tl-info \{[^}]*width: var\(--touch\); height: var\(--touch\); min-height: var\(--touch\);/);
+	assert.match(app, /margin: calc\(\(var\(--info-dot\) - var\(--touch\)\) \/ 2\)/);
+	assert.match(b, /aria-label=\{label\}/);
+	assert.match(b, /aria-expanded=\{controls \? !!open : undefined\}/);
+	// bind:open an einen noch leeren Zustand (whyOpen[key]) darf nicht an einer Vorgabe scheitern (props_invalid_value)
+	assert.match(b, /open = \$bindable\(\)/);
+	assert.match(b, /aria-haspopup=\{controls \? undefined : 'dialog'\}/);
+	assert.match(b, /stroke-width="3"/);
+	assert.match(b, /e\.key === 'Escape'/);
+	// Kein sichtbares „Warum?“ mehr an den umgestellten Stellen; der zugängliche Name nennt den Titel
+	for (const f of ['lib/CheckItems.svelte', 'lib/ChangeList.svelte', 'lib/TipCard.svelte', 'lib/TipLine.svelte', 'lib/SuggestSheet.svelte', 'lib/ShoulderField.svelte',
+		'lib/RestrictionSheet.svelte', 'routes/plan/aktualisieren/+page.svelte', 'routes/einstellungen/training/+page.svelte']) {
+		const src = read(`src/${f}`);
+		assert.match(src, /<InfoButton /, f);
+		assert.doesNotMatch(src, />Warum\?</, f);
+		assert.doesNotMatch(src, /summary="Warum/, f);
+		for (const m of src.matchAll(/<InfoButton [^>]*label="([^"]+)"/g)) assert.match(m[1], /^Warum: /, `${f}: ${m[1]}`);
+	}
+	// Trainingsprofil und Einschränkung: Blase mit Quellnamen über CiteText (keine Sheets, Text über why(…))
+	const coach = read('src/routes/einstellungen/training/+page.svelte');
+	assert.match(coach, /<div class="tl-bubble why" id="why-\{key\}"><b>Warum fragen wir das\?<\/b> <CiteText \{text\} \/><\/div>/);
+	assert.equal((coach.match(/\{@render info\('/g) || []).length, 9);
+	assert.equal((coach.match(/\{@render why\('/g) || []).length, 9);
+	assert.match(read('src/lib/RestrictionSheet.svelte'), /class="tl-bubble rwhy"[^>]*><b>Warum fragen wir das\?<\/b> <CiteText /);
+	assert.match(read('src/routes/einstellungen/+page.svelte'), /Jeder Tipp nennt seine Quelle unter dem i-Knopf\./);
+});
+
+test('Tipp (N11): keine Karte, Kante links, Überzeile „Tipp · <Kategorie>“, Kachel, Info-Knopf am Titel, „Verstanden“ als Textknopf', () => {
+	const t = read('src/lib/TipCard.svelte');
+	assert.match(t, /<article class="tipcard \{cls\}"/);
+	assert.match(t, /<p class="tc-eyebrow"><Lightbulb aria-hidden="true" \/>Tipp\{#if catLabel\}\{' · '\}\{catLabel\}\{\/if\}<\/p>/);
+	assert.match(t, /<InfoButton label="Warum: \{tip\.title\}"/);
+	assert.match(t, /class="tc-ok tl-textbtn tl-textbtn--info"/);
+	assert.match(t, /aria-label="Weitere Optionen zum Tipp"/);
+	assert.match(t, /\.tc-ico \{[^}]*width: var\(--tip-icon\); height: var\(--tip-icon\)/);
+	assert.match(tokens, /--tip-edge: 4px;/);
+	assert.match(tokens, /--tip-icon: 32px;/);
+	const l = read('src/lib/TipLine.svelte');
+	assert.match(l, /<InfoButton label="Warum: \{tip\.title\}"/);
+	assert.doesNotMatch(l, /border-top/);
+});
+
+test('Gleiche Feldhöhe (N12): Eingaben über --control-h, Datumsfelder ohne WebKit-Innenmaße, Körper mit Datums-Chip', () => {
+	assert.match(tokens, /--control-h: 44px;/);
+	assert.match(tokens, /--control-h-lg: 48px;/);
+	assert.match(app, /input:not\(\[type='checkbox'\], \[type='radio'\], \[type='range'\], \[type='file'\], \[type='color'\]\), select \{ height: var\(--control-h\); line-height: 1\.2; \}/);
+	assert.match(app, /input:is\(\[type='date'\], \[type='datetime-local'\], \[type='time'\]\) \{ -webkit-appearance: none; appearance: none;/);
+	assert.match(app, /input::-webkit-date-and-time-value \{ margin: 0; text-align: left; \}/);
+	assert.ok(parseFloat(tok('--control-h')) >= parseFloat(tok('--touch')));
+	const k = read('src/routes/koerper/+page.svelte');
+	// Datum als Chip; das echte Feld heißt weiter „Tag“ und liegt unsichtbar darüber (16 px, kein iOS-Zoom)
+	assert.match(k, /<input type="date" class="dateinput" bind:value=\{fDate\} max=\{today\(\)\} aria-label="Tag"/);
+	assert.match(k, /\.dateinput \{[^}]*opacity: 0;[^}]*font-size: 16px;/);
+	// Feld und Hauptaktion einer Zeile gleich hoch (--control-h-lg), Einheit im Feld
+	assert.match(k, /\.kgfield input \{[^}]*height: var\(--control-h-lg\)/);
+	assert.match(k, /\.wrow \.primary \{[^}]*height: var\(--control-h-lg\); min-height: var\(--control-h-lg\)/);
+	assert.match(k, /<span class="kgunit" aria-hidden="true">kg<\/span>/);
+	assert.match(k, /<button class="primary">Eintragen<\/button>/);
+	// „Körperfett, Umfänge und mehr“ als Textknopf mit aria-expanded (Ausnahme von der Disclosure-Regel, N12)
+	assert.match(k, /class="tl-textbtn moretoggle" aria-expanded=\{moreOpen\} aria-controls="more-fields"/);
+});
+
+test('Kennzahlenzeile (N13): ohne Icons, nie „–“, Wert 20 px in der Überschriftenschrift, Rest in „Weitere Werte“', () => {
+	const r = read('src/lib/KpiRow.svelte').replace(/<!--[\s\S]*?-->/, '');
+	assert.doesNotMatch(r, /@lucide|<svg|–/);
+	assert.match(r, /\.slice\(0, 4\)/);
+	assert.match(app, /\.tl-kpi-value \{[^}]*font-family: var\(--font-heading\);[^}]*font-size: var\(--kpi-value-size\)/);
+	assert.match(app, /\.tl-kpi-label \{ font: var\(--kpi-label-font\);/);
+	assert.match(tokens, /--kpi-value-size: 20px;/);
+	assert.match(tokens, /--kpi-label-font: 600 12px\/1\.2 var\(--font-sans\);/);
+	const k = read('src/routes/koerper/+page.svelte');
+	const body = k.slice(k.indexOf('<main>'), k.indexOf('</main>'));
+	assert.match(body, /<KpiRow items=\{kpis\} \/>/);
+	assert.match(body, /<Disclosure variant="teaser" class="xvals" id="weitere-werte" icon=\{Gauge\} title="Weitere Werte"/);
+	// keine Kachel mit „–“ mehr; leere Werte nur als Handlung
+	assert.doesNotMatch(body, /'–'|>–</);
+	for (const a of ['Größe eintragen', 'Taille messen', 'Körperfett eintragen']) assert.match(body, new RegExp(`class="tl-textbtn xact"[^\\n]*>${a}</button>`), a);
+	assert.match(k, /action: 'Ziel festlegen'/);
+	// Einordnungen (BMI, Taille/Größe) nur im Akkordeon mit Info-Knopf
+	assert.match(body, /<InfoButton small label="Warum: BMI"/);
+	assert.match(body, /<InfoButton small label="Warum: Taille\/Größe"/);
 });

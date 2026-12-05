@@ -548,7 +548,7 @@
 		</div>
 		{#if hiddenTips > 0}<button class="linkbtn" onclick={resetTips}>Ausgeblendete Tipps zurücksetzen ({hiddenTips})</button>{/if}
 		{#if tipsMsg}<Message class="msg" kind="ok" text={tipsMsg} />{/if}
-		<p class="mute tipsnote">Tipps erscheinen nur in der App, nie als Mitteilung. Jeder Tipp nennt seine Quelle unter „Warum?“.</p>
+		<p class="mute tipsnote">Tipps erscheinen nur in der App, nie als Mitteilung. Jeder Tipp nennt seine Quelle unter dem i-Knopf.</p>
 	</section>
 
 	<section>

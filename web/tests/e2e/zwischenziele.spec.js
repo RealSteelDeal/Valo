@@ -9,7 +9,8 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
 const daysAgo = (n) => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
-const tile = (page, name) => page.locator('.tile', { has: page.locator('.k', { hasText: new RegExp(`^${name}$`) }) });
+const kpi = (page, name) => page.locator('.tl-kpi-cell', { has: page.locator('.tl-kpi-label', { hasText: new RegExp(`^${name}$`) }) });
+const row = (page, name) => page.locator('.xrow', { has: page.locator('.xk', { hasText: new RegExp(`^${name}$`) }) });
 const shortDay = (key) => new Date(key + 'T12:00:00Z').toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 // 28 Tage gleichmäßig −0,1 kg/Tag bis gestern: 84,0 → 81,3 kg, Ø 7 Tage zuletzt 81,6 kg
 const falling = () => Array.from({ length: 28 }, (_, i) => ({ date: daysAgo(28 - i), kg: Math.round((84 - 0.1 * i) * 10) / 10 }));
@@ -22,7 +23,7 @@ test('Ziel setzen: Start aus Ø 7 Tage, Liste, Linien im Diagramm und Unterzeile
 	await page.goto('/koerper');
 	await expect(page.getByRole('heading', { name: 'Zwischenziele' })).toHaveCount(0);
 
-	await tile(page, 'Ziel').click();
+	await kpi(page, 'Ziel').click();
 	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await sheet.getByLabel('Zielgewicht (kg)').fill('76');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
@@ -44,12 +45,12 @@ test('Ziel setzen: Start aus Ø 7 Tage, Liste, Linien im Diagramm und Unterzeile
 	await expect(chart.locator('line.goal')).toHaveCount(1);
 
 	// Die bisherige Prognose bleibt, die Unterzeile zum nächsten Zwischenziel kommt dazu.
-	await expect(tile(page, 'Ziel')).toContainText('−0,7 kg/Woche');
-	await expect(tile(page, 'Ziel').locator('.nextmile')).toHaveText(/^nächstes: 80\s+kg · ca\. 2\s+Wochen$/);
+	await expect(row(page, 'Prognose')).toContainText('−0,7 kg/Woche');
+	await expect(page.locator('.nextmile')).toHaveText(/^nächstes: 80\s+kg · ca\. 2\s+Wochen$/);
 
 	// Dasselbe Ziel noch einmal speichern behält den Start.
 	const patches = db.patches.length;
-	await tile(page, 'Ziel').click();
+	await kpi(page, 'Ziel').click();
 	await sheet.getByLabel('Größe (cm)').fill('180');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.profile.height_cm).toBe(180);
@@ -108,7 +109,7 @@ test('Ziel anderswo geändert (älterer Client, anderes Gerät): beim Öffnen ne
 	await expect(page.locator('.milemsg')).toHaveCount(0);
 
 	// Ziel gelöscht: goal entfällt, Liste und Linien verschwinden.
-	await tile(page, 'Ziel').click();
+	await kpi(page, 'Ziel').click();
 	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await sheet.getByLabel('Zielgewicht (kg)').fill('');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
@@ -124,7 +125,7 @@ test('Ohne Netz: Ziel setzen zeigt die Zwischenziele sofort, Start wird später 
 	await login(page);
 	await page.goto('/koerper');
 	await context.setOffline(true);
-	await tile(page, 'Ziel').click();
+	await kpi(page, 'Ziel').click();
 	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await sheet.getByLabel('Zielgewicht (kg)').fill('76');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
@@ -136,7 +137,7 @@ test('Ohne Netz: Ziel setzen zeigt die Zwischenziele sofort, Start wird später 
 });
 
 // Große Spanne (Review): höchstens zwei Linien im Diagramm, Liste kurz, Beschriftungen frei von Daten und Linien,
-// Unterzeile der Ziel-Kachel höchstens zwei Zeilen – bei 360 px, hell und dunkel.
+// Zeile zum nächsten Zwischenziel höchstens zwei Zeilen – bei 360 px, hell und dunkel.
 for (const scheme of ['light', 'dark']) {
 	test(`Große Spanne 123,5 → 90 kg bei 360 px (${scheme}): zwei Linien, kurze Liste, lesbare Beschriftungen`, async ({ page }) => {
 		await page.setViewportSize({ width: 360, height: 780 });
@@ -183,8 +184,10 @@ for (const scheme of ['light', 'dark']) {
 		expect(clash).toEqual([]);
 		await expect(chart.locator('text.goaltx')).toHaveText('Ziel 90 kg');
 
-		// Unterzeile der Ziel-Kachel höchstens zwei Zeilen
-		const sub = tile(page, 'Ziel').locator('.nextmile');
+		// Zeile „Zwischenziel“ in „Weitere Werte“ (N13: aus der Ziel-Zelle dorthin) höchstens zwei Zeilen
+		await page.getByText('Weitere Werte', { exact: true }).click();
+		const sub = page.locator('.nextmile');
+		await expect(sub).toBeVisible();
 		await expect(sub).toContainText(/^nächstes: 114\s+kg/);
 		const lines = await sub.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
 		expect(lines).toBeLessThanOrEqual(2);
@@ -201,8 +204,8 @@ test('Ziel laut Kachel erreicht (letzter Eintrag), Ø noch darüber: keine Unter
 	db.user.body_more = { v: 1, defs: [], hide: [], log: [], goal: { kg: 76, start: 82.4, from: daysAgo(20), seen: [80] } };
 	await login(page);
 	await page.goto('/koerper');
-	await expect(tile(page, 'Ziel')).toContainText('erreicht');
+	await expect(kpi(page, 'Ziel')).toContainText('erreicht');
 	await expect(page.locator('ol.steps li.next')).toContainText('78');
-	await expect(tile(page, 'Ziel').locator('.nextmile')).toHaveCount(0);
+	await expect(page.locator('.nextmile')).toHaveCount(0);
 	await expect(page.getByText('Erreicht zählt, sobald Ø 7 Tage den Wert erreicht.')).toBeVisible();
 });

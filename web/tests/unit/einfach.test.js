@@ -38,10 +38,13 @@ test('Wortliste: „Anstrengung 7/10“ in Listen, Abschluss und Bearbeiten', ()
 	assert.match(edit, /`\$\{form\.rpe\}\/10 · \$\{rpeLabel/);
 });
 
-test('Schulter: eine Beschriftung mit Skala und „Warum?“ in Abschluss und Bearbeiten, Listen unverändert', () => {
+test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss und Bearbeiten, Listen unverändert', () => {
 	const field = read('src/lib/ShoulderField.svelte');
 	assert.match(field, /Schulter \(0 = keine, 10 = stark\)/);
-	assert.match(field, /summary="Warum\?"/);
+	assert.match(field, /<InfoButton label="Warum: Schulter" controls=/);
+	assert.match(field, /class="tl-bubble[^"]*"/);
+	assert.doesNotMatch(field, /<Disclosure|>Warum\?</); // kein sichtbares „Warum?“ mehr
+	assert.match(field, /<label class="sh-lbl" for=/); // Knopf nicht im label
 	assert.match(field, /Keine Diagnose\./);
 	for (const [name, src] of [['Abschluss', einheit], ['Bearbeiten', edit]]) {
 		assert.match(src, /<ShoulderField bind:value=/, name);

@@ -491,7 +491,7 @@ for (const width of [390, 360]) {
 		expect(await smallIn(page, 'article.tipcard button, article.tipcard a')).toEqual([]);
 		const foot = await card.locator('.tc-foot').boundingBox();
 		expect(foot.width).toBeLessThanOrEqual(width - 32);
-		await card.getByRole('button', { name: 'Warum?' }).click();
+		await card.getByRole('button', { name: 'Warum: Schulter: zuletzt 5' }).click();
 		const why = page.getByRole('dialog', { name: 'Schulter: zuletzt 5' });
 		await expect(why).toContainText('Kolber 2010');
 		await still(why);

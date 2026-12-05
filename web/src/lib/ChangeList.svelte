@@ -1,6 +1,6 @@
 <!--
 	Vorschläge von „Plan aktualisieren“ als Liste (eine Zeile je Änderung): Häkchen, Icon + Wort, Vorher → Nachher,
-	ein Satz Begründung mit Daten, „Warum?“ (dort im Fuß „Nicht jetzt“ / „Nicht mehr vorschlagen“, damit die Zeile kurz
+	ein Satz Begründung mit Daten, Info-Knopf am Titel (WhySheet, N10; dort im Fuß „Nicht jetzt“ / „Nicht mehr vorschlagen“, damit die Zeile kurz
 	bleibt) und bei Bedarf „Im Editor öffnen“. Hinweise ohne Änderung haben kein Häkchen. Höchstens `limit` Zeilen auf
 	den ersten Blick, Sicherheit zuerst und nie unter „Weitere Vorschläge“.
 	Farbe nie allein: Icons neutral, nur „Meiden“ (S1) in --destructive wie im Plan-Check. Wird später im Onboarding
@@ -9,6 +9,7 @@
 -->
 <script>
 	import Disclosure from './Disclosure.svelte';
+	import InfoButton from './InfoButton.svelte';
 	import { splitRows, isChecked, selectable, opOf, goalLine, rowTitle, VISIBLE_ROWS } from './planupdateView.js';
 	import Square from '@lucide/svelte/icons/square';
 	import SquareCheck from '@lucide/svelte/icons/square-check';
@@ -39,13 +40,15 @@
 		{/if}
 		<div class="cl-body">
 			<span class="cl-op" class:avoid={row.signal === 'S1'}><Icon aria-hidden="true" />{row.label}</span>
-			<b class="cl-title">{title}</b>
+			<div class="cl-titlerow">
+				<b class="cl-title">{title}</b>
+				<InfoButton label="Warum: {title}" onclick={() => onwhy?.(row)} />
+			</div>
 			<p class="cl-reason">{row.reason}</p>
 			{#if goal}<p class="cl-goal">{goal}</p>{/if}
-			<div class="cl-acts">
-				<button type="button" class="cl-link" aria-label="Warum: {title}" onclick={() => onwhy?.(row)}>Warum?</button>
-				{#if row.picker && editorHref}<a class="cl-link" href={editorHref(row)}>Im Editor öffnen</a>{/if}
-			</div>
+			{#if row.picker && editorHref}
+				<div class="cl-acts"><a class="cl-link" href={editorHref(row)}>Im Editor öffnen</a></div>
+			{/if}
 		</div>
 	</li>
 {/snippet}
@@ -73,7 +76,9 @@
 	.cl-op { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--info-ink); }
 	.cl-op :global(svg) { width: 16px; height: 16px; flex: none; }
 	.cl-op.avoid :global(svg) { color: var(--destructive-ink); }
-	.cl-title { font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+	.cl-titlerow { display: flex; align-items: flex-start; gap: 8px; }
+	.cl-titlerow > :global(.tl-info) { margin-top: -10px; margin-bottom: -10px; }
+	.cl-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 	.cl-reason, .cl-goal { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
 	.cl-goal { color: var(--ink); }
 	.cl-acts { display: flex; flex-wrap: wrap; column-gap: 4px; margin-left: -8px; }

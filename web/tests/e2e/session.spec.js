@@ -33,12 +33,19 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 
 	await endTraining(page);
 	await page.fill('textarea', 'Test-Notiz');
-	// Schulterwert: Skala in der Beschriftung, „Warum?“ aufklappbar (Konzept Einfach, Entscheidung 3)
+	// Schulterwert: Skala in der Beschriftung, Info-Knopf mit Blase unter der Zeile (Verschlanken N10)
 	const shoulder = page.getByLabel('Schulter (0 = keine, 10 = stark)');
 	await expect(shoulder).toHaveAttribute('type', 'range');
 	await expect(page.getByText('0 keine Beschwerden')).toHaveCount(0);
-	await page.locator('.shoulder summary', { hasText: 'Warum?' }).click();
-	await expect(page.locator('.shoulder')).toContainText('Keine Diagnose.');
+	const info = page.locator('.shoulder').getByRole('button', { name: 'Warum: Schulter' });
+	await expect(info).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.locator('.shoulder')).not.toContainText('Keine Diagnose.');
+	await info.click();
+	await expect(info).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.locator('.shoulder .tl-bubble')).toContainText('Keine Diagnose.');
+	await page.keyboard.press('Escape'); // schließt die Blase, Fokus zurück auf den Knopf
+	await expect(page.locator('.shoulder .tl-bubble')).toHaveCount(0);
+	await expect(info).toBeFocused();
 	await shoulder.fill('3');
 	await expect(page.locator('.shoulder .sv')).toHaveText('3');
 	await saveSession(page);

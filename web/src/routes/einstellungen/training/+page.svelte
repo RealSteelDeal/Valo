@@ -17,7 +17,7 @@
 	import { bodyLog } from '$lib/body';
 	import { toaster } from '$lib/toast.svelte.js';
 	import { GEAR, GEAR_KEYS, HOME_GEAR } from '$lib/gear';
-	import Disclosure from '$lib/Disclosure.svelte';
+	import InfoButton from '$lib/InfoButton.svelte';
 	import CiteText from '$lib/CiteText.svelte';
 	import Stepper from '$lib/Stepper.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
@@ -54,6 +54,7 @@
 	let saved = $state(JSON.stringify(toCoachForm(coach.get())));
 	let catalog = $state(cachedCatalog());
 	let picker = $state(null); // 'missing' | 'likes' | 'dislikes'
+	let whyOpen = $state({}); // offene Blasen „Warum fragen wir das?“ je Karte
 	let sheet = $state(null); // { index } – index -1 = neu
 	let focusMsg = $state('');
 	let okText = $state('');
@@ -221,10 +222,14 @@
 
 <svelte:head><title>Trainingsprofil · Trainingslog</title></svelte:head>
 
-{#snippet why(text)}
-	<Disclosure class="why" variant="info" summary="Warum fragen wir das?">
-		<CiteText {text} />
-	</Disclosure>
+<!-- „Warum fragen wir das?“ (Verschlanken N10): Info-Knopf am Kartentitel, Blase mit Quellnamen und Links am Kartenende -->
+{#snippet info(key, title)}
+	<InfoButton label="Warum: {title}" controls="why-{key}" bind:open={whyOpen[key]} />
+{/snippet}
+{#snippet why(text, key)}
+	{#if whyOpen[key]}
+		<div class="tl-bubble why" id="why-{key}"><b>Warum fragen wir das?</b> <CiteText {text} /></div>
+	{/if}
 {/snippet}
 
 {#snippet seg(list, value, onpick, label, cols = list.length)}
@@ -235,17 +240,21 @@
 	<PageHeader title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig. Die Antworten nutzen Plan-Check, Tipps und Planvorschlag." class="phead" />
 
 	<section class="card" aria-labelledby="c-exp">
-		<SectionTitle icon={CARD_ICONS.exp} title="Erfahrung" id="c-exp" class="ct" />
+		<SectionTitle icon={CARD_ICONS.exp} title="Erfahrung" id="c-exp" class="ct">
+			{#snippet action()}{@render info('exp', 'Erfahrung')}{/snippet}
+		</SectionTitle>
 		<div class="radios" role="radiogroup" aria-labelledby="c-exp">
 			{#each EXPERIENCE as o (o.key)}
 				<ChoiceCard class="rcard" title={o.label} checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)} />
 			{/each}
 		</div>
-		{@render why('Danach richtet sich die Vorgabe für die Zahl der Krafttage und ob die Reserve je Satz (RIR) schon zum Steuern taugt [2][13]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].')}
+		{@render why('Danach richtet sich die Vorgabe für die Zahl der Krafttage und ob die Reserve je Satz (RIR) schon zum Steuern taugt [2][13]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
 	</section>
 
 	<section class="card" aria-labelledby="c-day">
-		<SectionTitle icon={CARD_ICONS.day} title="Alltag" id="c-day" class="ct" />
+		<SectionTitle icon={CARD_ICONS.day} title="Alltag" id="c-day" class="ct">
+			{#snippet action()}{@render info('day', 'Alltag')}{/snippet}
+		</SectionTitle>
 		<p class="lbl">Bewegung außerhalb des Trainings</p>
 		{@render seg(ACTIVITY, form.activity, (k) => (form.activity = k), 'Bewegung außerhalb des Trainings')}
 		<p class="lbl">Arbeit</p>
@@ -255,11 +264,13 @@
 			<Stepper bind:value={form.sit_hours} min={0} max={16} unit="h" label="Stunden Sitzen pro Tag" invalid={!!err.sit_hours} />
 			{#if err.sit_hours}<p class="err">{err.sit_hours}</p>{/if}
 		{/if}
-		{@render why('Wer viel sitzt, soll Sitzphasen öfter unterbrechen; jede Bewegung statt Sitzen nützt [6][3].')}
+		{@render why('Wer viel sitzt, soll Sitzphasen öfter unterbrechen; jede Bewegung statt Sitzen nützt [6][3].', 'day')}
 	</section>
 
 	<section class="card" aria-labelledby="c-time">
-		<SectionTitle icon={CARD_ICONS.time} title="Tage und Zeit" id="c-time" class="ct" />
+		<SectionTitle icon={CARD_ICONS.time} title="Tage und Zeit" id="c-time" class="ct">
+			{#snippet action()}{@render info('time', 'Tage und Zeit')}{/snippet}
+		</SectionTitle>
 		<p class="lbl">Krafttage pro Woche</p>
 		<Stepper value={kraftView} min={1} max={6} label="Krafttage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
 		{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
@@ -273,22 +284,26 @@
 				<Chip checked={Number(form.minutes) === m} onclick={() => (form.minutes = Number(form.minutes) === m ? '' : m)}>{m}</Chip>
 			{/each}
 		</div>
-		{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].')}
+		{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].', 'time')}
 	</section>
 
 	<section class="card" aria-labelledby="c-goal">
-		<SectionTitle icon={CARD_ICONS.goal} title="Ziele" id="c-goal" class="ct" />
+		<SectionTitle icon={CARD_ICONS.goal} title="Ziele" id="c-goal" class="ct">
+			{#snippet action()}{@render info('goal', 'Ziele')}{/snippet}
+		</SectionTitle>
 		{#each GOALS as g (g.key)}
 			<div class="goalrow">
 				<span class="gl" id="g-{g.key}">{g.label}</span>
 				<Segment class="gseg" size="sm" options={GOAL_OPTIONS} value={form.goals[g.key] || 0} labelledby="g-{g.key}" optionLabel={(w) => `${g.label}: ${w.key ? w.label : 'keine Angabe'}`} onchange={(k) => (form.goals[g.key] = k)} />
 			</div>
 		{/each}
-		{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3]. Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.')}
+		{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3]. Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.', 'goal')}
 	</section>
 
 	<section class="card" aria-labelledby="c-focus">
-		<SectionTitle icon={CARD_ICONS.focus} title="Schwerpunkt" id="c-focus" class="ct" />
+		<SectionTitle icon={CARD_ICONS.focus} title="Schwerpunkt" id="c-focus" class="ct">
+			{#snippet action()}{@render info('focus', 'Schwerpunkt')}{/snippet}
+		</SectionTitle>
 		<p class="mute hint">Höchstens {MAX_FOCUS} Gruppen</p>
 		<div class="chips">
 			{#each FOCUS_GROUPS as g (g.key)}
@@ -296,7 +311,7 @@
 			{/each}
 		</div>
 		{#if focusMsg}<p class="err" role="status">{focusMsg}</p>{/if}
-		{@render why('Für Muskelaufbau in einer Gruppe helfen etwa 10 Sätze pro Woche [1].')}
+		{@render why('Für Muskelaufbau in einer Gruppe helfen etwa 10 Sätze pro Woche [1].', 'focus')}
 	</section>
 
 	<section class="card" aria-labelledby="c-eq">
@@ -317,7 +332,9 @@
 	</section>
 
 	<section class="card" aria-labelledby="c-res">
-		<SectionTitle icon={CARD_ICONS.res} title={'Einschrän\u00adkungen'} id="c-res" class="ct" />
+		<SectionTitle icon={CARD_ICONS.res} title={'Einschrän\u00adkungen'} id="c-res" class="ct">
+			{#snippet action()}{@render info('res', 'Einschränkungen')}{/snippet}
+		</SectionTitle>
 		<p class="mute hint">Speichert sofort.</p>
 		{#if showLegacyCard(coachV)}
 			<div class="rest legacy">
@@ -347,18 +364,22 @@
 		{#if restrictions.length + (showLegacyCard(coachV) ? 1 : 0) < MAX_RESTRICTIONS}
 			<button type="button" class="wide add" onclick={() => (sheet = { index: -1 })}><Plus aria-hidden="true" />Einschränkung hinzufügen</button>
 		{/if}
-		{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.')}
+		{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
 	</section>
 
 	<section class="card" aria-labelledby="c-med">
-		<SectionTitle icon={CARD_ICONS.med} title="Gesundheit" id="c-med" class="ct" />
+		<SectionTitle icon={CARD_ICONS.med} title="Gesundheit" id="c-med" class="ct">
+			{#snippet action()}{@render info('med', 'Gesundheit')}{/snippet}
+		</SectionTitle>
 		<p class="q">Gibt es gesundheitliche Gründe (z. B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>
 		{@render seg(CLEARANCE, form.medical_clearance, (k) => (form.medical_clearance = k), 'Ärztlich zu klären')}
-		{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].')}
+		{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
 	</section>
 
 	<section class="card" aria-labelledby="c-pref">
-		<SectionTitle icon={CARD_ICONS.pref} title="Vorlieben" id="c-pref" class="ct" />
+		<SectionTitle icon={CARD_ICONS.pref} title="Vorlieben" id="c-pref" class="ct">
+			{#snippet action()}{@render info('pref', 'Vorlieben')}{/snippet}
+		</SectionTitle>
 		<p class="lbl">Aufteilung</p>
 		{@render seg(SPLIT, form.split, (k) => (form.split = k), 'Aufteilung')}
 		<SettingRow class="swrow" title="Supersätze" bind:checked={form.supersets} />
@@ -366,9 +387,9 @@
 			<button type="button" onclick={() => (picker = 'likes')}>Lieblingsübungen ({form.likes.length})</button>
 			<button type="button" onclick={() => (picker = 'dislikes')}>Lieber nicht ({form.dislikes.length})</button>
 		</div>
-		{@render why('Freude am Training fördert das Dranbleiben [3][17]; bei gleichem Umfang ist die Aufteilung Geschmackssache [8].')}
+		{@render why('Freude am Training fördert das Dranbleiben [3][17]; bei gleichem Umfang ist die Aufteilung Geschmackssache [8].', 'pref')}
 		<div class="ease" data-ease>
-			<p class="lbl" id="ease-h">Was fällt schwer?</p>
+			<div class="easehead"><p class="lbl" id="ease-h">Was fällt schwer?</p>{@render info('ease', 'Was fällt schwer?')}</div>
 			<p class="mute hint">Speichert sofort. Der Vorschlag ändert nur die Reihenfolge, es fällt nichts weg.</p>
 			<SettingRow class="swrow" title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={easeOn('floor')} data-ease-key="floor" onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
 			<SettingRow
@@ -386,7 +407,7 @@
 					<button type="button" class="textbtn" onclick={easeNotNeeded}>Nicht nötig</button>
 				</div>
 			{/if}
-			{@render why('Ab einem BMI von 30 ist die Reihenfolge ohne eigene Angabe automatisch an. Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung) [61]. Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle; die Grenze 30 und die Auswahl sind eine Gestaltungsentscheidung. Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um [63]. Rad statt Laufband laufen ist bei Schmerzen belegt [66]. Gesundheitsnutzen gibt es bei jedem Gewicht [70].')}
+			{@render why('Ab einem BMI von 30 ist die Reihenfolge ohne eigene Angabe automatisch an. Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung) [61]. Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle; die Grenze 30 und die Auswahl sind eine Gestaltungsentscheidung. Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um [63]. Rad statt Laufband laufen ist bei Schmerzen belegt [66]. Gesundheitsnutzen gibt es bei jedem Gewicht [70].', 'ease')}
 		</div>
 	</section>
 
@@ -479,6 +500,8 @@
 	.offtxt small { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
 	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
 	.textbtn { border: 0; background: transparent; padding: 0 4px; font-size: 16px; }
+	.easehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	.easehead .lbl { margin: 0; }
 	.ease { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 	.autoline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 	.autoline p { margin: 0; font-size: 15px; }

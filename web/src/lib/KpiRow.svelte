@@ -1,0 +1,39 @@
+<!--
+	Kennzahlenzeile (Verschlanken N13, G): bis 3 Werte (ab 390 px 4), Beschriftung 12/600, Wert 20 px in der
+	Überschriftenschrift, darunter optional ein Bezug (Soll, Zeitraum, Ø), ohne Icons. Leere Werte gehören nicht
+	hierher: Der Aufrufer lässt sie weg bzw. bietet sie als Handlung an (nie „–“); weitere Werte stehen im Akkordeon
+	„Weitere Werte“.
+	items: [{ key?, label, value, unit?, lines?: [Text | { text, class }], onclick?, title? }] – mit onclick ist die
+	Zelle ein Knopf (zugänglicher Name aus title bzw. Beschriftung und Wert). Ein leerer Wert als Handlung:
+	{ label, action: 'Ziel festlegen', onclick } (Text in --primary-ink statt eines Werts).
+-->
+<script>
+	let { items = [], class: cls = '', ...rest } = $props();
+
+	const shown = $derived(items.filter((it) => it && ((it.value != null && it.value !== '') || (it.action && it.onclick))).slice(0, 4));
+	const lineOf = (l) => (typeof l === 'string' ? { text: l } : l);
+</script>
+
+{#snippet cell(it)}
+	<span class="tl-kpi-label">{it.label}</span>
+	{#if it.action && (it.value == null || it.value === '')}
+		<span class="tl-kpi-action">{it.action}</span>
+	{:else}
+		<span class="tl-kpi-value">{it.value}{#if it.unit}<small>{it.unit}</small>{/if}</span>
+	{/if}
+	{#each (it.lines || []).map(lineOf).filter((l) => l.text) as l, i (i)}
+		<span class="tl-kpi-sub {l.class || ''}">{l.text}</span>
+	{/each}
+{/snippet}
+
+<ul {...rest} class="tl-kpi {cls}" style="--kpi-cols: {Math.min(shown.length, 3) || 1}; --kpi-cols-wide: {shown.length || 1}">
+	{#each shown as it (it.key || it.label)}
+		<li class="tl-kpi-item">
+			{#if it.onclick}
+				<button type="button" class="tl-kpi-cell" onclick={it.onclick} aria-label={it.title}>{@render cell(it)}</button>
+			{:else}
+				<div class="tl-kpi-cell">{@render cell(it)}</div>
+			{/if}
+		</li>
+	{/each}
+</ul>
