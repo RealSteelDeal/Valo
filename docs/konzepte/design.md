@@ -693,15 +693,12 @@ Das Verhalten bleibt, die Werte werden Tokens.
 | Disclosure-Chevron | 200 ms, 180° | `--ease-out` | ohne Drehung-Animation |
 | Schalter | 200 ms | `--ease-out` | sofort |
 | Schrittwechsel Einheit | Karte folgt dem Finger, Wechsel ab 25 % oder schnellem Wisch | wie heute (`gesture.js`) | Wechsel ohne Gleiten |
-| Theme-Wechsel | Überblendung 280 ms als View Transition (F1 b, Revision 5. 12. 2026), Übergänge der Seite weiter aus (1 Frame `data-theme-switching`) | linear | sofort |
-| Seitenwechsel (neu) | View Transition 220 ms, neue Seite 16 px von unten; Tab-Wechsel sofort (A1 b) | `--ease-out` | Überblendung 120 ms |
-| Skelett | Schimmer erst nach 300 ms, höchstens 3 Durchgänge (A4 c, Revision; WCAG 2.2.2) | linear | ohne Schimmer, statisch |
+| Theme-Wechsel | **keine** Übergänge (1 Frame `data-theme-switching`) | – | – |
+| Skelett | Schimmer 1,6 s linear, Endlosschleife | linear | ohne Schimmer, statisch |
 | Bestwert-Moment (neu, G) | Pokal `scale(.6→1)` 300 ms + Haptik `success` | `--ease-out` | nur Haptik + Text |
 | Timer-Ring | ohne Transition, solange er läuft | – | – |
 
 Regeln: Animiert werden nur `transform` und `opacity`. Alles ist unterbrechbar. Tastatur- und Hochfrequenzaktionen (Satz erfassen, ±15 s) bekommen keine Animation, nur Rückmeldung (Haptik, Text, Ton). Keine Animation auf Daten (Diagramme springen nicht ein).
-
-**Revision 5. 12. 2026 (Konzept [`animationen.md`](animationen.md), Abschnitt 13):** Die Rückmeldung am eben erfassten Satz (B1 b: helle Ebene 320 ms, Haken zeichnet sich 250 ms) ist die eine Ausnahme von „Hochfrequenz ohne Animation“ – sie läuft nur am angetippten Satz und blockiert nichts. Zeichnen über `stroke-dashoffset` gilt wie `transform`/`opacity`; einzige weitere Ausnahme ist der Umriss eines ungültigen Felds (E5, einmal 800 ms). Zahlen zählen nur in einem Feier-Moment hoch (Zusammenfassung, Wochenziel), Diagramme springen weiter nicht ein. Leuchten = Deckkraft einer Schattenebene, höchstens eines je Bildschirm und Moment (G). Nichts wiederholt sich, nichts läuft länger als 5 s. Keine Feier bei Schulterwert ab 4 oder steigendem Schulterwert und kein Glanz bei gemiedener Belastung (Prinzip 12). Reduziert: Überblendung statt Weg, kein Skalieren, kein Überschwingen; die Information bleibt.
 
 ---
 

@@ -3,8 +3,7 @@
 	import { readOutbox, onOutbox } from './outbox.js';
 	import { recordText } from './summary.js';
 	import TipCard from './TipCard.svelte';
-	import { pickTips, readTipContext, shoulderRise } from './tips.js';
-	import { celebrationAllowed, countUp, reducedMotion } from './motion.js';
+	import { pickTips, readTipContext } from './tips.js';
 	import { canFetchHealth, importInfo, nearbyText, NO_HR_TEXT } from './hrImport.js';
 	import HealthHrButton from './HealthHrButton.svelte';
 
@@ -14,7 +13,6 @@
 	const records = sum?.records?.filter((r) => r.type !== 'first') ?? [];
 	const firsts = sum?.records?.filter((r) => r.type === 'first') ?? [];
 	const fmt = (v) => Math.round(v).toLocaleString('de-AT');
-	const count = (node, to) => (celebrate ? countUp(node, { to, ms: 700, delay: 150, format: fmt }) : {});
 	const date = sum ? new Date(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
 	// Puls aus Apple Health (Web-App ohne Gurt): Die Kachel bleibt beim Stand des Speicherns, die Zeile darunter
@@ -32,17 +30,8 @@
 	}
 
 	let tip = $state(null); // einmal beim Öffnen gewählt
-	// C1 c: Kacheln erscheinen gestaffelt (50 ms), der Haken zeichnet sich, Zahlen zählen 700 ms hoch (Screenreader lesen
-	// sofort den Endwert). Mit Schulterwert ab 4 oder steigendem Schulterwert (Prinzip 12) ohne Feier: nur gestaffelt,
-	// Haken und Zahlen stehen. Keine Haptik. Reduziert: alles steht.
-	let celebrate = $state(false);
-	const still = reducedMotion();
 	onMount(() => {
-		if (sum) {
-			const ctx = readTipContext(new Date());
-			tip = pickTips(ctx, 'summary')[0] || null;
-			celebrate = !still && celebrationAllowed({ shoulder: sum.shoulder, shoulderRise: !!shoulderRise(ctx.entries) });
-		}
+		if (sum) tip = pickTips(readTipContext(new Date()), 'summary')[0] || null;
 		return onOutbox((items) => (outbox = items));
 	});
 	import Check from '@lucide/svelte/icons/check';
@@ -53,17 +42,17 @@
 </script>
 
 {#if sum}
-	<main class="done" class:stagger={!still} class:celebrate>
-		<div class="check" aria-hidden="true">{#key celebrate}<Check strokeWidth={3} class={celebrate ? "tl-draw" : ''} />{/key}</div>
+	<main class="done">
+		<div class="check" aria-hidden="true"><Check strokeWidth={3} /></div>
 		<h1>Einheit gespeichert</h1>
 		<p class="mute sub">{sum.name} · {date}</p>
 		{#if sum.budget}<p class="mute sub cut">Gekürzt auf {sum.budget.minutes} min (geplant ca. {sum.budget.from} min)</p>{/if}
 		<p class="up" class:wait={waiting} role="status">{#if waiting}<CloudUpload aria-hidden="true" />Wird hochgeladen, sobald Netz da ist{:else}<CloudCheck aria-hidden="true" />Hochgeladen{/if}</p>
 
 		<section class="tiles" aria-label="Kennzahlen">
-			<div><span class="k">Dauer</span><b>{#key celebrate}<span use:count={sum.duration_min}>{sum.duration_min}</span>{/key}<small>&nbsp;min</small></b></div>
-			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b>{#key celebrate}<span use:count={sum.sets}>{sum.sets}</span>{/key}<small>/{sum.setsPlanned}</small></b></div>{/if}
-			{#if sum.zone2}<div><span class="k">Zone 2</span><b>{#key celebrate}<span use:count={Math.round(sum.zone2)}>{fmt(sum.zone2)}</span>{/key}<small>&nbsp;min</small></b></div>{/if}
+			<div><span class="k">Dauer</span><b>{sum.duration_min}<small>&nbsp;min</small></b></div>
+			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b>{sum.sets}<small>/{sum.setsPlanned}</small></b></div>{/if}
+			{#if sum.zone2}<div><span class="k">Zone 2</span><b>{fmt(sum.zone2)}<small>&nbsp;min</small></b></div>{/if}
 			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ {fmt(sum.kcal)}<small>&nbsp;kcal</small></b></div>{/if}
 			{#if sum.hr}<div><span class="k">Puls</span><b>{sum.hr.avg}<small>&nbsp;Ø · max {sum.hr.max}</small></b></div>{/if}
 		</section>
@@ -124,15 +113,4 @@
 	.go { width: 100%; min-height: 52px; font-size: 17px; }
 	.hrnote { margin: 0; font-size: 14px; text-align: left; }
 	.go.primary { margin-top: 8px; }
-	/* C1 c */
-	.stagger > :global(*) { animation: tl-rise 320ms var(--ease-out) both; --rise-from: 8px; }
-	.stagger > :global(:nth-child(2)) { animation-delay: 50ms; }
-	.stagger > :global(:nth-child(3)) { animation-delay: 100ms; }
-	.stagger > :global(:nth-child(4)) { animation-delay: 150ms; }
-	.stagger > :global(:nth-child(5)) { animation-delay: 200ms; }
-	.stagger > :global(:nth-child(n + 6)) { animation-delay: 250ms; }
-	.celebrate .check { animation: check-pop 420ms var(--ease-spring) both; }
-	.celebrate .check :global(.tl-draw) { --draw-delay: 180ms; }
-	@keyframes check-pop { from { transform: scale(0.6); opacity: 0; } }
-	.tiles b span { font-variant-numeric: tabular-nums; }
 </style>

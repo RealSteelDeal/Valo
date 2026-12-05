@@ -52,7 +52,6 @@
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Wordmark from '$lib/Wordmark.svelte';
 	import { holder } from '$lib/gesture';
-	import { waveClick, dueMoments, readMoments, writeMoments, traceBorder, reducedMotion } from '$lib/motion';
 	import { unlockAudio } from '$lib/sound';
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
@@ -86,7 +85,6 @@
 		quickErr = '';
 		today = new Date();
 		profileFromLog(body, ['kg']); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
-		flashFx('weighed', 900); // D8 b
 	}
 	let statsData = $state(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
 	// Gerade hochgeladene zählen, bis der Auswertungsstand sie enthält (sonst springt „erledigt“ kurz zurück).
@@ -118,46 +116,6 @@
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
 	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
-
-	// Einmalige Momente (Konzept Animationen, motion.js): Lichtlauf um die Heute-Karte (D3, einmal je Trainingstag),
-	// „Erledigt“ (D4, je Einheit einmal), Wochenziel (C2 + C4 + D10, einmal je Woche), Zone-2-Soll (D9), Gewicht
-	// eingetragen (D8), Upload fertig (D15). Erst mit einem Auswertungsstand, sonst feierte ein später Abruf Altes.
-	let fx = $state({ today: false, done: [], week: false, zone2: false, weighed: false, uploaded: false });
-	let goalReached = $state(false); // „Wochenziel erreicht“ bleibt nach dem Moment für diesen Besuch stehen
-	const fxTimers = {};
-	function flashFx(kind, ms) {
-		fx[kind] = true;
-		clearTimeout(fxTimers[kind]);
-		fxTimers[kind] = setTimeout(() => { fx[kind] = false; }, ms);
-	}
-	let todayCard = $state(null);
-	let weekCard = $state(null);
-	$effect(() => {
-		if (!user || !statsData || !week) return;
-		const { due, next } = dueMoments(readMoments(), {
-			day: todayKey,
-			week: dayKey(weekStart(today)),
-			planned: !!todayRoutine && !live.s,
-			doneIds: todayState.done.map((x) => x.done.id),
-			kraftMet: !!week.kraftSoll && week.kraft >= week.kraftSoll,
-			zone2Met: !!week.soll && week.zone2 >= week.soll
-		});
-		writeMoments(next);
-		if (due.done.length) { fx.done = due.done; setTimeout(() => (fx.done = []), 1200); }
-		if (due.week) { fx.week = true; goalReached = true; }
-		if (due.zone2) flashFx('zone2', 1200);
-		if (due.today) flashFx('today', 1200);
-	});
-	// Rand-Licht erst, wenn die Karte im DOM steht (traceBorder misst sie)
-	$effect(() => { if (fx.today && todayCard) return traceBorder(todayCard, { mode: 'run', ms: 1000, delay: 200 }); });
-	$effect(() => { if (fx.week && weekCard) return traceBorder(weekCard, { mode: 'fill', ms: 1200, delay: 700 }); });
-	// D15 b: Upload fertig (Warteschlange leer, online) → Wolke mit Haken leuchtet kurz
-	let hadOutbox = readOutbox().length > 0;
-	$effect(() => {
-		const n = outbox.length;
-		if (hadOutbox && !n && online) flashFx('uploaded', 1500);
-		hadOutbox = n > 0;
-	});
 
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
@@ -270,12 +228,12 @@
 		<PageHeader title={greeting} eyebrow={dateLabel} class="top">
 			{#snippet extra()}
 			<div class="sync" role="status">
-				<Badge variant={outbox.length ? 'secondary' : 'outline'} class={['h-7 gap-1.5 px-2.5 text-[13px]', fx.uploaded && "tl-glow tl-glow--ok"]}>
-					{#if outbox.length}<CloudUpload />{:else if fx.uploaded}<Check class="tl-draw" />{:else if online}<Wifi />{:else}<WifiOff />{/if}
-					{fx.uploaded && !outbox.length ? 'Hochgeladen' : online ? 'Online' : 'Offline'}
+				<Badge variant={outbox.length ? 'secondary' : 'outline'} class="h-7 gap-1.5 px-2.5 text-[13px]">
+					{#if outbox.length}<CloudUpload />{:else if online}<Wifi />{:else}<WifiOff />{/if}
+					{online ? 'Online' : 'Offline'}
 				</Badge>
 				<span class="mute">
-					{#if !online}<span class="tl-rise offline-in">Einheiten werden später hochgeladen</span>{/if}
+					{#if !online}Einheiten werden später hochgeladen{/if}
 					{#if outbox.length}{!online ? ' · ' : ''}{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} auf Upload{/if}
 					{#if outbox[0]?.error} · Fehler: {outbox[0].error}{/if}
 				</span>
@@ -290,29 +248,28 @@
 			</Button>
 		{/if}
 
-		<Card.Root bind:ref={weekCard} class="week relative mt-5 gap-3 py-(--card-pad)" aria-labelledby="week-title" data-fx={fx.week ? 'week' : undefined}>
+		<Card.Root class="week mt-5 gap-3 py-(--card-pad)" aria-labelledby="week-title">
 			<Card.Header class="whead px-(--card-pad)">
 				<Card.Title><h2 id="week-title" class="tl-card-title">Diese Woche</h2></Card.Title>
-				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="Wochen in Folge mit erfülltem Kraft-Soll"><Flame class="flame" /><span class="roll-s">{streak}</span> {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
+				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="Wochen in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
 			</Card.Header>
 			<Card.Content class="grid gap-3 px-(--card-pad)">
 				<ol class="days" aria-label="Trainingstage dieser Woche">
 					{#each days as d (d.label)}
 						<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} title={d.plan || undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Krafttag' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}">
 							<span class="dl">{d.label}</span>
-							<span class="dm" aria-hidden="true">{#if d.kind}<Check class={['size-4', fx.week && d.today && "tl-draw"]} strokeWidth={3} />{:else}{d.date}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
+							<span class="dm" aria-hidden="true">{#if d.kind}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
 						</li>
 					{/each}
 				</ol>
 				{#if week}
 					<div class="kpis">
-						<div class="kpi kraft">
+						<div class="kpi">
 							<span class="k"><Dumbbell />Kraft</span>
-							<b><span class="roll-k">{week.kraft}</span>{#if week.kraftSoll}<small>/{week.kraftSoll}</small>{/if}</b>
+							<b>{week.kraft}{#if week.kraftSoll}<small>/{week.kraftSoll}</small>{/if}</b>
 							<Progress value={week.kraftSoll ? Math.min(100, (week.kraft / week.kraftSoll) * 100) : 0} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-primary" aria-label="Krafttage" />
-							{#if goalReached}<small class="sub goalok" role="status"><Check class="size-3.5" aria-hidden="true" />Wochenziel erreicht</small>{/if}
 						</div>
-						<div class="kpi" class:tl-glow={fx.zone2}>
+						<div class="kpi">
 							<span class="k"><HeartPulse />Zone 2</span>
 							<b>{Math.round(week.zone2)}<small>{week.soll ? `/${week.soll}` : ''} min</small></b>
 							<Progress value={week.soll ? Math.min(100, (week.zone2 / week.soll) * 100) : 0} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-[var(--c-z2)]" aria-label="Zone 2" />
@@ -330,10 +287,10 @@
 		<section class="bodyq">
 			<SectionTitle icon={Scale} title="Körper" />
 			{#if todayKg != null}
-				<a class="card bodyrow" class:tl-glow={fx.weighed} class:tl-glow--ok={fx.weighed} href="/koerper">
+				<a class="card bodyrow" href="/koerper">
 					<Scale class="ico" aria-hidden="true" />
 					<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
-					<Check class={['okc', fx.weighed && "tl-draw"]} aria-label="eingetragen" />
+					<Check class="okc" aria-label="eingetragen" />
 					<ChevronRight class="chev" aria-hidden="true" />
 				</a>
 			{:else}
@@ -352,7 +309,7 @@
 					<ul class="done-list">
 						{#each todayState.done as slot (slot.done.id)}
 							{@const e = slot.done}
-							<li class:fresh={fx.done.includes(e.id)}>
+							<li>
 								<a href={entryHref(e)}>
 									<KindIcon kind={e.kind} size="sm" />
 									<span class="dtx">
@@ -376,7 +333,7 @@
 			{/if}
 			{#if todayRoutine}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
-				<Card.Root bind:ref={todayCard} class="tpl today-card planned tl-hero gap-3 pb-(--card-pad)" data-state="planned">
+				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad)" data-state="planned">
 					<Card.Content class="grid gap-3 px-(--card-pad)">
 						<div class="tpl-head">
 							<KindIcon kind={todayRoutine.kind} />
@@ -391,7 +348,7 @@
 							<!-- Diese Routine läuft gerade: „Weiter“ statt gesperrtem Start, Hauptaktion bleibt „fortsetzen“ oben. -->
 							<Button href="/einheit" variant="outline" size="lg" class="h-12 w-full"><Play class="size-5" />{live.s.ended ? 'Abschließen' : 'Weiter'}</Button>
 						{:else}
-							<Button size="lg" class="primary tl-wave h-12 w-full" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={(e) => { waveClick(e); start(todayRoutine); }}>
+							<Button size="lg" class="primary h-12 w-full" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
 								{#if !live.s}<Play class="size-5" />{/if}{live.s ? 'Andere Einheit läuft' : 'Starten'}
 							</Button>
 							<Button variant="outline" class="short h-11 w-full text-[15px]" disabled={!!live.s} onclick={() => (budgetFor = todayRoutine)}><Timer />Wenig Zeit?</Button>
@@ -502,25 +459,6 @@
 	.done-list li + li { border-top: 1px solid var(--line); }
 	.done-list a { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; }
 	.done-list a:active { background: var(--soft); }
-	/* Momente (Konzept Animationen): C2 b + C4 b + D10 c Wochenziel, D4 b Erledigt, D8 b Gewicht, F6 b Offline */
-	:global(.week[data-fx='week']) .days li.today .dm { animation: tl-spring var(--dur-slow) var(--ease-spring) both; }
-	:global(.week[data-fx='week']) .kraft .roll-k { display: inline-block; animation: tl-roll 450ms var(--ease-out) 150ms both; }
-	:global(.week[data-fx='week']) .kraft :global([data-slot='progress-indicator']) { animation: kraft-fill 400ms var(--ease-out) 150ms both; }
-	@keyframes kraft-fill { from { transform: translateX(-100%); } }
-	.goalok { display: inline-flex; align-items: center; gap: 4px; color: var(--success-ink); font-weight: 600; animation: tl-rise 300ms var(--ease-out) 350ms both; }
-	:global(.week[data-fx='week'] .streak) .roll-s { display: inline-block; animation: tl-roll 450ms var(--ease-out) 550ms both; }
-	:global(.week[data-fx='week'] .streak .flame) { animation: flame-grow 600ms var(--ease-out) 550ms both; }
-	@keyframes flame-grow { 50% { transform: scale(1.35); } 100% { transform: scale(1); } }
-	.done-list li.fresh { animation: tl-fade-in 200ms var(--ease-out) both; }
-	.done-list li.fresh :global(.ok-icon) { stroke-dasharray: 24; animation: tl-draw var(--dur-draw) var(--ease-out) 150ms both; }
-	.done-list li.fresh { position: relative; }
-	.done-list li.fresh::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 2px var(--success), 0 0 var(--glow-blur) var(--glow-spread) var(--success); animation: tl-glow var(--dur-glow) var(--ease-out) both; }
-	.offline-in { display: inline-block; --rise-from: -8px; --rise-ms: 240ms; }
-	@media (prefers-reduced-motion: reduce) {
-		:global(.week[data-fx='week']) .days li.today .dm, :global(.week[data-fx='week']) .kraft .roll-k, :global(.week[data-fx='week']) .kraft :global([data-slot='progress-indicator']),
-		:global(.week[data-fx='week'] .streak) .roll-s, :global(.week[data-fx='week'] .streak .flame), .done-list li.fresh :global(.ok-icon) { animation: none; }
-		.goalok { animation-name: tl-fade-in; }
-	}
 	.dtx { flex: 1; display: grid; gap: 2px; min-width: 0; line-height: 1.25; }
 	.dtx b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 	.dtx small { font-size: 14px; color: var(--mute); }

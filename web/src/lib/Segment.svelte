@@ -6,32 +6,7 @@
 		options, value = $bindable(), label = undefined, labelledby = undefined, deselect = false, cols = undefined,
 		disabled = false, size = 'md', class: cls = '', onchange = undefined, optionLabel = undefined
 	} = $props();
-	import { tick } from 'svelte';
-	import { play, reducedMotion } from './motion.js';
-
 	let root = $state();
-	// D6 b: Die gewählte Fläche gleitet zum neuen Feld (320 ms, ease-in-out). Eine Kopie der Fläche läuft vom alten zum
-	// neuen Feld, solange trägt das neue Feld keine eigene; sonst bleibt alles statisch wie bisher. Reduziert: springt.
-	async function glide(from, to) {
-		if (!root || from === to || reducedMotion()) return;
-		const btn = (k) => root.querySelector(`[data-key="${CSS.escape(String(k))}"]`);
-		const a = btn(from);
-		if (!a) return;
-		const r0 = a.getBoundingClientRect();
-		await tick();
-		const b = btn(to);
-		if (!b) return;
-		const r1 = b.getBoundingClientRect();
-		const box = root.getBoundingClientRect();
-		const ghost = document.createElement('span');
-		ghost.className = "tl-seg-thumb";
-		Object.assign(ghost.style, { left: `${r1.left - box.left - root.clientLeft}px`, top: `${r1.top - box.top - root.clientTop}px`, width: `${r1.width}px`, height: `${r1.height}px` });
-		root.prepend(ghost);
-		root.classList.add("tl-seg--gliding");
-		const run = play(ghost, [{ transform: `translate(${r0.left - r1.left}px, ${r0.top - r1.top}px) scaleX(${r0.width / r1.width})` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' });
-		const done = () => { ghost.remove(); root?.classList.remove("tl-seg--gliding"); };
-		if (run) { run.onfinish = done; run.oncancel = done; } else done();
-	}
 	const keyOf = (o) => (o.key ?? o.value);
 	const icons = $derived(options.some((o) => o.icon));
 	const focusKey = $derived(options.some((o) => keyOf(o) === value && !o.disabled) ? value : keyOf(options.find((o) => !o.disabled) ?? options[0]));
@@ -39,7 +14,6 @@
 	function pick(o) {
 		if (o.disabled || disabled) return;
 		const next = deselect && value === keyOf(o) ? '' : keyOf(o);
-		if (value !== '' && next !== '') glide(value, next);
 		value = next;
 		onchange?.(next);
 	}
@@ -51,7 +25,6 @@
 		const i = list.findIndex((o) => keyOf(o) === focusKey);
 		const o = list[(i + dir + list.length) % list.length];
 		if (!o) return;
-		glide(value, keyOf(o));
 		value = keyOf(o);
 		onchange?.(value);
 		queueMicrotask(() => root?.querySelector(`[data-key="${CSS.escape(String(keyOf(o)))}"]`)?.focus());

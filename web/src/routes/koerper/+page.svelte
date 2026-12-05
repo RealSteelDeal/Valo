@@ -1,6 +1,5 @@
 <script>
 	import { onMount, tick } from 'svelte';
-	import { listOut, listFlip } from '$lib/motion';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import OkText from '$lib/OkText.svelte';
@@ -531,7 +530,7 @@
 			<SectionTitle icon={List} title="Einträge" />
 			<ul class="list">
 				{#each [...days].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
-					<li out:listOut animate:listFlip>
+					<li>
 						<button onclick={() => openEdit(e)} aria-label="Eintrag vom {fmtDay(e.date)} bearbeiten">
 							<span class="txt"><b>{fmtDay(e.date, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</b><span>{entryText(e)}</span></span>
 							<ChevronRight class="chev" aria-hidden="true" />

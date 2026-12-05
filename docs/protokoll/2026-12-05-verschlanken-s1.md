@@ -27,7 +27,7 @@ Erster Schnitt nach [`docs/konzepte/verschlanken.md`](../konzepte/verschlanken.m
 - **Kartentitel und Abschnittstitel gleich groß (18 px)** wie im Konzept (V3 b „Nervt“): Abgrenzung über die Lage außerhalb bzw. innerhalb der Karte; die Heute-Karte behält 22 px.
 - **`withUnit` (Zahl und Einheit zusammen, V1 b „Tut“) kommt mit S3/E3** (Kennzahlenzeile V9 b, `KpiRow`), weil dort die Kennzahlen neu gesetzt werden; heute halten Seiten Zahl und Einheit bereits mit geschütztem Leerzeichen bzw. `nw`-Spannen zusammen (`typografie.spec.js` prüft es). Kein neuer Baustein ohne Verwender in S1.
 - **Musterbuch** (`design/musterbuch.html`) bleibt der Entwurfsstand von R0–R3; maßgeblich sind Code, `design.md` und `CLAUDE.md` (wie bei R1–R3).
-- **Bewegung als eigener Schnitt auf demselben Branch** (siehe „Animationen“ unten): S1 selbst ändert nur Größen und Abstände.
+- **Keine Bewegung geändert.** S1 ändert nur Größen und Abstände; Übergänge, Kurven und Dauern sind unberührt.
 
 ## Alte Clients
 - Nur Darstellung: keine Daten, keine Migration, keine Server-Änderung. Ältere Web- und App-Stände zeigen bis zum Update die bisherigen Größen.
@@ -43,49 +43,29 @@ iOS: kein natives Gegenstück nötig. Gleicher Build in WKWebView; nur Token-Wer
 - `npm run build`: ok; `node scripts/tokens.mjs --check`: `tokens.css` aktuell.
 - Playwright (Port 4176): 360 Tests, 358 bestanden, 2 fehlgeschlagen. `push.spec.js:41` erwartet den Ursprung `127.0.0.1:4173` fest (Port der lokalen Konfiguration, in CI grün). `push.spec.js:85` lief im Gesamtlauf einmal in eine Zeitüberschreitung beim Seitenwechsel über die Übersicht (Einheit, von S1 nicht berührt), allein danach 7 von 7 grün (`--repeat-each 6` plus Einzellauf). `typografie.spec.js` 11 von 11 (neu 2).
 
+## Animationen
 
-## Animationen (zweiter Schnitt auf diesem Branch)
+Animationen aus diesem PR herausgelöst (Auswahl des Nutzers steht aus), gesichert auf Branch `claude/dreamy-brown-9juy5t-anim`.
 
-Auftrag des Nutzers: „Baust du die Animationen auch schon, die sind auch schon entschieden.“ Gebaut nach den Empfehlungen des Animations-Konzepts (Abschnitte 5 und 11), offene Fragen aus Abschnitt 8 wie empfohlen (1, 2, 3, 4, 6 = Ja; 5 entfällt mit A0 a). Konzept jetzt im Repo: [`docs/konzepte/animationen.md`](../konzepte/animationen.md) (anonymisiert, Vorschauseite und Filmstreifen „nicht im Repo“), Abschnitt 13 mit der Tabelle, was wo gebaut ist.
-
-**Entscheidungen:** A0 a · A1 b · A2 b · A3 b · A4 c (nur Regel) · B1 b · B2 b · B3 b · C1 c · C2 b + C4 b + D10 c · C3 zurückgestellt · D1 c · D2 b · D3 b · D4 b · D5 b · D6 b · D8 b · D9 b · D12 b · D14 b · D15 b · D16 a · E1 b · E4 b · E5 c · E8 nicht gebaut · E9 b · F1 b · F2 b · F5 b · F6 b; unverändert D7, D11, D13, E2, E3, E6, E7, F3, F4.
-
-**Entscheidungen mit Grund:**
-- **Rand-Licht ohne `@property`** (D3, D10, G): eine SVG-Linie über dem Kartenrand mit `stroke-dashoffset` (`traceBorder`) statt `conic-gradient` mit animierter Eigenschaft; bleibt bei „nur transform/opacity/Zeichnen“ und läuft ab iOS 15. Reduziert leuchtet nur der Rand.
-- **E5 mit Umriss** (G): Ein Eingabefeld hat kein Pseudo-Element; der rote Umriss läuft einmal 800 ms ohne `fill`, danach gilt wieder der Fokusring. Einzige Ausnahme im Test (`tl-invalid`).
-- **Prinzip 12 ohne Gamification-Schalter** (G, K1 nicht gebaut): keine Feier ab Schulterwert 4 oder bei steigendem Schulterwert (`shoulderRise`), kein Glanz an einer Übung mit gemiedener Belastung. Dafür steht der Schulterwert in `tl-last-summary` (nur auf dem Gerät, wie die übrige Zusammenfassung).
-- **Einmal-Momente über `tl-moments`** (Kontodaten, nur Tag, Woche und IDs von Einheiten; in `storageInfo.js`, damit `/datenschutz` ihn nennt). Ohne gespeicherten Stand (neues Gerät, frisch aktualisiert) gilt alles schon Erledigte als gesehen, damit nichts Altes feiert; das Wochenziel verdrängt das Zone-2-Leuchten (D16 a).
-- **„Wochenziel erreicht“ bleibt als Text** für den Besuch (`role=status`), damit der Moment nicht nur aus Bewegung besteht (reduziert die einzige Rückmeldung).
-- **D1 an „Starten“**: Die Welle startet beim Loslassen, der Seitenwechsel deckt sie fast ganz zu; bewusst kein Warten vor der Navigation. Sichtbar ist sie an „Einheit speichern“.
-- **B3 Balken als CSS-Animation** mit negativer Verzögerung (Restzeit), neu aufgesetzt bei ±15 s; läuft auch reduziert (Fortschrittsanzeige, linear, wie bisher die Breite).
-- **F1 setzt den Modus im Rückruf der View Transition** (nächster Frame), der Rückgabewert von `setMode` steht trotzdem sofort fest; ohne Unterstützung bzw. reduziert sofort wie bisher.
-- **A2 nicht in `SortList`** (Prüfung aus Konzept Abschnitt 5): Eine ausblendende Zeile bliebe 150 ms im DOM; SortList misst seine Zeilen für die Zielpositionen, und der Routineneditor las direkt nach „Block löschen“ noch den alten Block (`routine.spec.js:13`). Routinen- und Blocklisten wechseln deshalb sofort; Ausblenden und Nachrücken gibt es bei Körper-Einträgen und Scheiben-Übungen.
-- **`reducedMotion` wohnt jetzt in `motion.js`**, `gesture.js` exportiert es weiter (keine doppelte Abfrage).
-- **Nicht gebaut, weil der Auslöser fehlt:** A4 (kein Skelett bis R7), C3 (Meilensteine Paket 3), E8 (kein Zähler am Tab).
-
-**Tests:** `tests/unit/motion.test.js` (11: reine Regeln, `tl-moments`, Prüfung über alle Komponenten und `app.css`), `tests/e2e/motion.spec.js` (10, je normal und reduziert), `storageInfo.js` um `tl-moments` ergänzt.
-
-iOS: CSS-Animationen, Web Animations (ab iOS 13.4) und SVG laufen in WKWebView ab iOS 15; View Transitions (A1, F1) erst ab iOS 18, davor sofort wie bisher. Kein natives Gegenstück; Haptik unverändert. Am Gerät bei Gelegenheit ansehen (kein Blocker): Seitenwechsel in der installierten Web-App, Licht um die Heute-Karte, Pausenende.
+Der dort gesicherte Stand baute die Empfehlungen des Animations-Konzepts; die Auswahl des Nutzers liegt noch nicht vor. Die Animationen kommen deshalb als eigenes Paket, das erst nach der Auswahl gebaut wird (Ausgangspunkt der genannte Branch). Auf diesem Branch zurückgenommen: der Commit „Animationen nach dem Bewegungskonzept (Abschnitt 5)“ (per `git revert`, samt Konzept `docs/konzepte/animationen.md`, `motion.js`, Bewegungs-Tokens, `tl-moments` in `storageInfo.js`, `motion.test.js`, `motion.spec.js` und den Einträgen in `CLAUDE.md`, `design.md` und `docs/konzepte/README.md`) sowie die nur wegen der Animationen nötigen Test-Anpassungen: `appearance.spec.js` prüft den Modus wieder sofort nach dem Wechsel (ohne Überblendung setzt `setMode` ihn im selben Aufruf), `ui.spec.js` misst die Touch-Ziele im Trainingsprofil und in „Plan aktualisieren“ wieder direkt nach dem Aufklappen (kein Warten auf eine Einblendung mehr). Geblieben ist `medien.spec.js` mit beiden Maßen im selben Frame: Das Sheet gleitet auch ohne dieses Paket herein (bits-ui, 500 ms), die Prüfung ist dieselbe.
 
 ## Prüfung (Code- und Design-Review)
 
-4 Befunde, 4 umgesetzt, 0 abgelehnt:
-1. Animationen nach Konzept Abschnitt 5 bauen, mit Tests, CLAUDE.md, Konzept in `docs/konzepte/` und Protokoll – umgesetzt (Abschnitt „Animationen“ oben).
-2. Abschnittsabstände auf `var(--section-gap)` – umgesetzt (Commit 89d5fc6).
-3. `bausteine.test.js` prüft gegen `--touch` – umgesetzt (Commit 89d5fc6).
-4. Gruppenüberschriften der Einstellungen als `.tl-group-label` statt `h3` – umgesetzt (Commit 89d5fc6).
-
-Beim Gegenprüfen selbst gefunden und behoben: `routine.spec.js:13` (A2 in `SortList`, siehe oben) und `ui.spec.js:369` (Touch-Ziele im Trainingsprofil wurden gemessen, während die aufgeklappten Bereiche noch 220 ms über `transform` hineinglitten – 43,99 px; der Test wartet jetzt wie bei Sheets mit `still` auf das Ende, die 44-px-Regel bleibt unverändert). CLAUDE.md gegen den Code gelesen: `motion.js`, Tokens, `tl-moments` in `storageInfo.js`, `motion.spec.js` stimmen; ergänzt um die SortList-Ausnahme und die Messregel.
-
-**Tests (Endstand):**
-- `npm run test:unit`: 858 Tests, 858 bestanden (neu 11 in `motion.test.js`, 1 in `bausteine.test.js`).
-- `npm run build`: ok; `node scripts/tokens.mjs --check`: `tokens.css` aktuell.
-- Playwright (Port 4176), Gesamtlauf: 370 Tests, 367 bestanden, 3 fehlgeschlagen – `push.spec.js:41` (Ursprung `127.0.0.1:4173` fest erwartet, nur lokal), `routine.spec.js:13` und `ui.spec.js:369` (beide behoben). Danach erneut: `routine.spec.js`, `motion.spec.js`, `plan.spec.js` 22 von 22; `ui.spec.js` und `coach.spec.js` 56 von 56.
-
+4 Befunde: 3 umgesetzt (Commit 89d5fc6), 1 herausgelöst:
+1. Animationen nach Konzept Abschnitt 5 bauen – herausgelöst (siehe „Animationen“), gesichert auf `claude/dreamy-brown-9juy5t-anim`.
+2. Abschnittsabstände auf `var(--section-gap)` – umgesetzt.
+3. `bausteine.test.js` prüft gegen `--touch` – umgesetzt.
+4. Gruppenüberschriften der Einstellungen als `.tl-group-label` statt `h3` – umgesetzt.
 
 ## Release (Merge mit main)
 
-- `main` mit F-E3 (`userField` mit `secret`) und danach mit P4-3 (eigene Messwerte) zusammengeführt; Konflikte in `CLAUDE.md` (Testlisten) und `koerper/+page.svelte` (Import `tick` neben `listOut`/`listFlip`, Einträge über `days` mit `out:listOut animate:listFlip`), beide Seiten erhalten.
-- Drei Specs prüften mitten in einer Animation dieses Pakets und waren dadurch unzuverlässig; behoben, ohne eine Regel zu lockern: `appearance.spec.js` wartet nach dem Wechsel auf `data-mode` (F1 setzt ihn im Rückruf der View Transition), `ui.spec.js` „Plan aktualisieren“ misst Touch-Ziele erst nach der Einblendung der Aufklapp-Bereiche (44 px bleibt), `medien.spec.js` vergleicht Bild und Gerätewahl im selben Frame (das Sheet glitt sonst zwischen beiden Messungen).
-- `npm run test:unit`: 879 Tests, 879 bestanden; `npm run build`: ok. Nach dem zweiten Merge (P4-3): 892 von 892, Build ok; `koerper`, `zwischenziele`, `motion`, `ui`, `aktivitaet`, `appearance`, `typografie`, `ersterblick` 109 von 109, `disclosure`, `messwerte`, `coach` 21 von 21.
-- Playwright (Port 4176), Gesamtlauf: 372 Tests, 370 bestanden, 2 fehlgeschlagen – `push.spec.js:41` (Ursprung `127.0.0.1:4173` fest erwartet, nur lokal) und `medien.spec.js:145` (behoben, danach 8 von 8); `appearance.spec.js` 25 von 25 (5 Wiederholungen), `ui.spec.js:751` 6 von 6.
+- `main` mit F-E3 (`userField` mit `secret`) und danach mit P4-3 (eigene Messwerte) zusammengeführt; Konflikte in `CLAUDE.md` (Testlisten) und `koerper/+page.svelte`, beide Seiten erhalten. Beim Herauslösen der Animationen blieb in `koerper/+page.svelte` der Stand von P4-3 (Import `tick`, Einträge über `days`), ohne Ausblenden und Nachrücken.
+- `medien.spec.js` vergleicht Bild und Gerätewahl im selben Frame (das hereingleitende Sheet verschob sonst zwischen beiden Messungen das zweite Maß).
+
+## Tests (Endstand)
+- `npm run test:unit`: 881 Tests, 881 bestanden (892 nach dem Merge mit P4-3, ohne die 11 aus `motion.test.js`).
+- `npm run build`: ok; `node scripts/tokens.mjs --check`: `tokens.css` aktuell.
+- Playwright (Port 4176), Gesamtlauf: 368 Tests, 367 bestanden, 1 fehlgeschlagen – `push.spec.js:41` erwartet den Ursprung `127.0.0.1:4173` fest (Port der lokalen Konfiguration, in CI grün). `appearance.spec.js` und `ui.spec.js` mit den zurückgenommenen Anpassungen grün.
+
+## Offen
+- Animationen: eigenes Paket nach der Auswahl des Nutzers (Branch `claude/dreamy-brown-9juy5t-anim`).

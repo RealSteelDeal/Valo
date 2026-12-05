@@ -2,7 +2,6 @@
 	import OkText from '$lib/OkText.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import { onMount } from 'svelte';
-	import { listOut, listFlip } from '$lib/motion';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { actionError } from '$lib/safeSend';
@@ -530,7 +529,7 @@
 			{#if plateRows.length}
 				<ul class="prows">
 					{#each plateRows as r (r.key)}
-						<li out:listOut animate:listFlip><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Scheibenrechner für {r.name} entfernen" onclick={() => removePlates(r)}>Entfernen</button></li>
+						<li><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Scheibenrechner für {r.name} entfernen" onclick={() => removePlates(r)}>Entfernen</button></li>
 					{/each}
 				</ul>
 			{:else}

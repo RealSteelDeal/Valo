@@ -38,7 +38,6 @@ export const STORAGE = [
 	{ key: 'tl-last-summary', store: 'local', scope: 'konto', purpose: 'Zusammenfassung der zuletzt gespeicherten Einheit.', until: ACCOUNT_GONE },
 	{ key: 'tl-routine-draft:', prefix: true, store: 'local', scope: 'konto', purpose: 'Entwurf einer Routine im Editor, je Routine.', until: 'beim Speichern oder Verwerfen des Entwurfs' },
 	{ key: 'tl-stats', store: 'local', scope: 'konto', purpose: 'Zwischenspeicher der Auswertung (Einheiten, Sätze, Cardio, Aktivitäten ohne Notiz), damit die App ohne Netz startet.', until: ACCOUNT_GONE },
-	{ key: 'tl-moments', store: 'local', scope: 'konto', purpose: 'Welche kleinen Animationen der Startseite schon gelaufen sind (Datum, Woche, IDs von Einheiten), damit jede nur einmal kommt.', until: ACCOUNT_GONE },
 	{ key: 'tl-catalog', store: 'local', scope: 'konto', purpose: 'Zwischenspeicher der Übungen und Routinen.', until: ACCOUNT_GONE },
 	{ key: 'tl-last', store: 'local', scope: 'konto', purpose: 'Werte vom letzten Mal je Übung (Vorbelegung).', until: ACCOUNT_GONE },
 	{ key: 'tl-cardio-last', store: 'local', scope: 'konto', purpose: 'Zuletzt gewähltes Cardio-Gerät und seine Werte (Vorbelegung).', until: ACCOUNT_GONE },

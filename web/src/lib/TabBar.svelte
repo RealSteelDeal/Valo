@@ -43,7 +43,7 @@
 	   breiter (Ersatzschrift, auf ganze Pixel gerundete Glyphenbreiten), bekommt ihr Tab den Platz, statt in den Nachbarn
 	   zu ragen. max-content, weil `* { min-width: 0 }` die min-content-Breite des Tabs auf die Pille drückt. */
 	.tabbar {
-		position: fixed; inset: auto 0 0 0; z-index: 8; view-transition-name: tl-tabbar; /* steht beim Seitenwechsel still (A1) */ display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr));
+		position: fixed; inset: auto 0 0 0; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr));
 		container-type: inline-size;
 		padding: 0 max(4px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
 		background: var(--tabbar-bg); backdrop-filter: blur(var(--tabbar-blur)); -webkit-backdrop-filter: blur(var(--tabbar-blur));
