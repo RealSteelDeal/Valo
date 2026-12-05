@@ -174,13 +174,16 @@ test('CSV: unverändert bei gesetztem Trainingsprofil und Tipp-Zustand (keine Pr
 	const before = toCsv(entries, catalog.exercises);
 	const { coach } = await import('../../src/lib/coach.js');
 	const { tipsState } = await import('../../src/lib/tips.js');
-	coach.set({ v: 1, experience: 'gt2y', work: 'sitzend', equipment: 'zuhause', gear: ['kettlebell'], goals: [{ key: 'muskel', weight: 3 }], restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: [], note: 'Notiz-Probe' }], medical_clearance: 'ja' });
+	coach.set({ v: 1, experience: 'gt2y', work: 'sitzend', equipment: 'zuhause', gear: ['kettlebell'], goals: [{ key: 'muskel', weight: 3 }], restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: [], note: 'Notiz-Probe' }], medical_clearance: 'ja', prefs: { floor: true, impact: false } });
 	tipsState.set({ v: 1, on: true, seen: { shoulder_rise: { state: 'ok', first: '2026-12-01T00:00:00.000Z' } } });
 	const after = toCsv(entries, catalog.exercises);
 	assert.equal(after, before);
 	assert.equal(after.split('\r\n')[0], CSV_HEADER.join(';'));
 	assert.ok(!/Notiz-Probe|sitzend|Muskelaufbau|coach|tips/i.test(after.split('\r\n')[0]));
 	assert.ok(!/Notiz-Probe|sitzend|gt2y|zuhause|kettlebell/i.test(after));
+	assert.ok(!/BMI|Boden|floor|impact|Stoßbelastung/i.test(after), 'E6: ohne BMI und „Was fällt schwer?“');
+	const { readFileSync } = await import('node:fs');
+	assert.ok(!/ease\.js|\bbmi\b|easeOf/i.test(readFileSync(new URL('../../src/lib/stats.js', import.meta.url), 'utf8')));
 	localStorage.clear();
 });
 

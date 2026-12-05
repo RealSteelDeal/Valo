@@ -10,8 +10,11 @@
 		coach, EXPERIENCE, ACTIVITY, WORK, MINUTES, EQUIPMENT, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, SPLIT,
 		SIDES, RESTRICTION_KINDS, MAX_RESTRICTIONS, LEGACY_SHOULDER, areaLabel, stressShort, defaultKraftDays, toCoachForm,
 		validateCoachForm, saveCoach, setRestrictions, restrictionsState, restoreRestrictions, clearCoach, clearRestrictions, showLegacyCard,
-		restrictionsDecided
+		restrictionsDecided, setEase, easeState
 	} from '$lib/coach';
+	import { easeOf } from '$lib/ease';
+	import { profileField } from '$lib/profile';
+	import { bodyLog } from '$lib/body';
 	import { toaster } from '$lib/toast.svelte.js';
 	import { GEAR, GEAR_KEYS, HOME_GEAR } from '$lib/gear';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -45,6 +48,8 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	let coachV = $state(coach.get());
+	let profileV = $state(profileField.get());
+	let bodyV = $state(bodyLog.get());
 	let form = $state(toCoachForm(coach.get()));
 	let saved = $state(JSON.stringify(toCoachForm(coach.get())));
 	let catalog = $state(cachedCatalog());
@@ -66,10 +71,17 @@
 	const uid = () => pb.authStore.record?.id || '';
 	// „Plan neu vorschlagen“ bzw. „Plan aktualisieren“ (U5): dieselbe Verzweigung wie auf /plan
 	const entry = $derived(planEntry(routines(catalog.templates)));
+	// „Was fällt schwer?“ (B4/B5): Schalter zeigt die Wirkung (eigene Angabe oder Automatik ab BMI ≥ 30)
+	const ease = $derived(easeOf({ coach: coachV, profile: profileV, body: bodyV }));
+	// Schalter zeigen die Wirkung: eigene Angabe, Automatik oder (nur Stoßbelastung) eine Einschränkung (A13, gesperrt)
+	const easeOn = (k) => !!ease[k];
+	const autoKeys = $derived(['floor', 'impact'].filter((k) => ease[k] === 'auto'));
 	const kraftView = $derived(form.kraft === '' ? String(defaultKraftDays({ experience: form.experience })) : String(form.kraft));
 
 	onMount(() => {
 		const off = coach.on((v) => (coachV = v));
+		const offProfile = profileField.on((v) => (profileV = v));
+		const offBody = bodyLog.on((v) => (bodyV = v));
 		coach.sync();
 		online = navigator.onLine;
 		if (online) loadCatalog().then((c) => (catalog = c)).catch(() => {});
@@ -79,6 +91,8 @@
 		addEventListener('offline', offl);
 		return () => {
 			off();
+			offProfile();
+			offBody();
 			removeEventListener('online', on);
 			removeEventListener('offline', offl);
 		};
@@ -132,6 +146,20 @@
 	function removeRestriction(i) {
 		const list = $state.snapshot(restrictions).filter((_, j) => j !== i);
 		changeRestrictions(list, `${areaLabel(restrictions[i].area)} gelöscht`);
+	}
+
+	// „Was fällt schwer?“ speichert sofort mit Rückgängig (wie Einschränkungen); „Speichern“ unten berührt es nicht.
+	// Zurück auf „nicht festgelegt“ geht nur über Rückgängig.
+	const EASE_LABEL = { floor: 'Am Boden', impact: 'Stoßbelastung' };
+	function toggleEase(k, on) {
+		const prev = easeState(coach.get());
+		setEase({ [k]: on });
+		toast.show(`${EASE_LABEL[k]}: ${on ? 'fällt schwer' : 'kein Problem'}`, () => setEase(prev));
+	}
+	function easeNotNeeded() {
+		const prev = easeState(coach.get());
+		setEase(Object.fromEntries(ease.open.map((k) => [k, false])));
+		toast.show('Reihenfolge wieder wie immer', () => setEase(prev));
 	}
 
 	function wipeRestrictions() {
@@ -337,6 +365,27 @@
 			<button type="button" onclick={() => (picker = 'dislikes')}>Lieber nicht ({form.dislikes.length})</button>
 		</div>
 		{@render why('Freude am Training fördert das Dranbleiben [3][17]; bei gleichem Umfang ist die Aufteilung Geschmackssache [8].')}
+		<div class="ease" data-ease>
+			<p class="lbl" id="ease-h">Was fällt schwer?</p>
+			<p class="mute hint">Speichert sofort. Der Vorschlag ändert nur die Reihenfolge, es fällt nichts weg.</p>
+			<SettingRow class="swrow" title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={easeOn('floor')} data-ease-key="floor" onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
+			<SettingRow
+				class="swrow"
+				title="Stoßbelastung"
+				help={ease.impact === 'restriction' ? 'z. B. Laufen · an wegen deiner Einschränkung, Rad ist vorbelegt' : 'z. B. Laufen'}
+				checked={easeOn('impact')}
+				disabled={ease.impact === 'restriction'}
+				data-ease-key="impact"
+				onchange={(e) => toggleEase('impact', e.currentTarget.checked)}
+			/>
+			{#if autoKeys.length && ease.open.length}
+				<div class="autoline" data-ease-auto>
+					<p>{autoKeys.map((k) => EASE_LABEL[k]).join(' und ')}: automatisch an (BMI&nbsp;≥&nbsp;30)</p>
+					<button type="button" class="textbtn" onclick={easeNotNeeded}>Nicht nötig</button>
+				</div>
+			{/if}
+			{@render why('Ab einem BMI von 30 ist die Reihenfolge ohne eigene Angabe automatisch an. Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung) [61]. Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle; die Grenze 30 und die Auswahl sind eine Gestaltungsentscheidung. Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um [63]. Rad statt Laufband laufen ist bei Schmerzen belegt [66]. Gesundheitsnutzen gibt es bei jedem Gewicht [70].')}
+		</div>
 	</section>
 
 	<section class="card" aria-labelledby="c-plan">
@@ -428,6 +477,10 @@
 	.offtxt small { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
 	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
 	.textbtn { border: 0; background: transparent; padding: 0 4px; font-size: 16px; }
+	.ease { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+	.autoline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+	.autoline p { margin: 0; font-size: 15px; }
+	.autoline .textbtn { min-height: 44px; color: var(--info-ink); font-weight: 600; }
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));

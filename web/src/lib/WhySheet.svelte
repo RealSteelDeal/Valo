@@ -13,6 +13,10 @@
 	let { item = null, onclose, onok = null, onnever = null, okLabel = 'Verstanden', neverLabel = 'Nicht mehr zeigen' } = $props();
 	const keep = holder();
 	const view = $derived(keep(item));
+	// Aktionen und Beschriftungen gehören zum Inhalt: beim Ausblenden (item = null) bleibt der Fuß stehen, auch wenn
+	// die Seite sie am Live-Wert festmacht (sonst wechselt der gerade angetippte Knopf sichtbar seine Beschriftung)
+	const keepActs = holder();
+	const acts = $derived(keepActs(item ? { onok, onnever, okLabel, neverLabel } : null));
 	const BASIS = {
 		G: 'Setzung der App, ohne Beleg',
 		F: 'Faustregel, ohne Beleg',
@@ -51,10 +55,10 @@
 					{/each}
 				</ul>
 			</section>
-			{#if onok || onnever}
+			{#if acts?.onok || acts?.onnever}
 				<div class="acts">
-					{#if onok}<Button variant="outline" class="h-11" onclick={() => onok(view)}>{okLabel}</Button>{/if}
-					{#if onnever}<Button variant="ghost" class="h-11" onclick={() => onnever(view)}>{neverLabel}</Button>{/if}
+					{#if acts.onok}<Button variant="outline" class="h-11" onclick={() => acts.onok(view)}>{acts.okLabel}</Button>{/if}
+					{#if acts.onnever}<Button variant="ghost" class="h-11" onclick={() => acts.onnever(view)}>{acts.neverLabel}</Button>{/if}
 				</div>
 			{/if}
 		</div>

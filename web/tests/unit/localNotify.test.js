@@ -207,3 +207,9 @@ test('Aktivitäten außerhalb: geplante Mitteilungen ohne Notiz, eine Aktivität
 	const key = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 	if (today.getHours() < 23) assert.ok([...pending.values()].some((n) => n.extra.ref === `reminder|${key}|23:59`));
 });
+
+test('E6: lokale Mitteilungen kennen BMI und „Was fällt schwer?“ nicht', async () => {
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
+	assert.ok(!/from '\.\/(ease|body|coachGoals|coach)\.js'|\bbmi\b|easeOf|prefs\.(floor|impact)/i.test(src));
+});

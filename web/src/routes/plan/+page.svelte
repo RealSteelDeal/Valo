@@ -18,7 +18,8 @@
 	import { changePlan as savePlanChange, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { planCheck, hideKeysOf, dayName } from '$lib/plancheck';
-	import { coach, hasCoach, legacyAccount } from '$lib/coach';
+	import { coach, hasCoach, legacyAccount, setEase, easeState } from '$lib/coach';
+	import { readCardioLast } from '$lib/sections';
 	import { profileField } from '$lib/profile';
 	import { bodyLog } from '$lib/body';
 	import { tipsState, hide, hiddenOf } from '$lib/tips';
@@ -262,7 +263,13 @@
 	const keepAB = holder();
 	const abView = $derived(keepAB(abFor));
 	const abPhase = () => ({ phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog.exercises });
-	const abPair = () => starterAB(catalog.exercises, catalog.templates, $state.snapshot(coachV), { phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
+	const abPair = () => starterAB(catalog.exercises, catalog.templates, $state.snapshot(coachV), { phaseKey: phaseAt(cachedPhaseLog(), new Date()), cardioLast: readCardioLast() });
+	// „Nicht nötig“ in der Vorschau (A18): beide noch offenen Kategorien aus, sofort mit 5 s Rückgängig
+	function easeNotNeeded(open) {
+		const prev = easeState(coach.get());
+		setEase(Object.fromEntries(open.map((k) => [k, false])));
+		toast.show('Reihenfolge wieder wie immer', () => setEase(prev));
+	}
 	const abNames = $derived(isAB ? abPair().map((r) => r.name) : []);
 	// Vorschlag aus dem Plan beim Öffnen: „Übernehmen“ ändert `plan` sofort, das Sheet soll beim Ausblenden aber stehen bleiben.
 	const abProposal = $derived(abView ? abPlan(abView.plan, list, abView.a, abView.b, { wedCounts }) : null);
@@ -523,6 +530,7 @@
 	phaseKey={phaseAt(cachedPhaseLog(), new Date())}
 	oncreated={() => reload().catch(() => {})}
 	onapply={applySuggest}
+	onease={easeNotNeeded}
 />
 
 <BottomSheet open={!!abFor} onclose={() => (abFor = null)} title="Wochenplan anpassen?">

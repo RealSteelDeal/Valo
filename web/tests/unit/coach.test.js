@@ -5,7 +5,7 @@ import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
 	validCoach, coach, hasCoach, restrictionsDecided, restrictionsOf, hasSavedArea, avoidTags, askTags, exerciseFlags, ageOf, defaultKraftDays,
-	coachSummary, saveCoach, clearCoach, clearRestrictions, setRestrictions, restrictionsState, restoreRestrictions, legacyOpen, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm,
+	coachSummary, saveCoach, clearCoach, setEase, easeState, clearRestrictions, setRestrictions, restrictionsState, restoreRestrictions, legacyOpen, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm,
 	LEGACY_AVOID, LEGACY_SHOULDER, LEGACY_BEFORE, STRESS_TAGS, AREAS, isLegacyAccount, legacyAccount, parsePbDate
 } from '../../src/lib/coach.js';
 import { stressWarning } from '../../src/lib/exercises.js';
@@ -318,4 +318,57 @@ test('exerciseFlags Katalog 3: Meiden der bisherigen Schulterregel, Hinweise nur
 	assert.deepEqual(exerciseFlags(ex('eg_klimmzug'), taken, true).ask, [{ tag: 'overhead', area: 'schulter' }]);
 	assert.deepEqual(exerciseFlags(ex('eg_ls_ab'), taken, true).ask, [{ tag: 'overhead', area: 'schulter' }]);
 	assert.deepEqual(exerciseFlags(ex('lh_kniebeuge'), {}, true).ask, [], 'Rückfall ohne Hinweise');
+});
+
+test('E6 „Was fällt schwer?“: validCoach nur Bool, setEase sofort mit Rückgängig, Formular und Speichern berühren es nicht', async () => {
+	assert.deepEqual(validCoach({ v: 1, prefs: { floor: true, impact: 'ja' } }).prefs, { floor: true });
+	assert.deepEqual(validCoach({ v: 1, prefs: { floor: false, impact: 1 } }).prefs, { floor: false });
+	saveCoach({ ...toCoachForm({}), experience: 'gt2y' });
+	assert.deepEqual(easeState(), { floor: undefined, impact: undefined });
+	setEase({ floor: true });
+	assert.deepEqual(coach.get().prefs.floor, true);
+	assert.equal(coach.get().experience, 'gt2y');
+	const prev = easeState();
+	setEase({ floor: false, impact: false });
+	assert.deepEqual([coach.get().prefs.floor, coach.get().prefs.impact], [false, false]);
+	setEase(prev); // Rückgängig: impact wieder nicht festgelegt
+	assert.deepEqual(easeState(), { floor: true, impact: undefined });
+	assert.ok(!('impact' in coach.get().prefs));
+	// unverändertes Formular und „Speichern“ unten schreiben floor/impact nicht
+	const form = toCoachForm(coach.get());
+	assert.equal('floor' in form || 'impact' in form, false);
+	assert.deepEqual(fromCoachForm(form, coach.get()).prefs.floor, true);
+	assert.ok(!('impact' in fromCoachForm(form, coach.get()).prefs));
+	assert.ok(!('floor' in fromCoachForm(toCoachForm({}), {}).prefs));
+	saveCoach({ ...form, supersets: false });
+	assert.deepEqual([coach.get().prefs.floor, coach.get().prefs.supersets, 'impact' in coach.get().prefs], [true, false, false]);
+	await coach.sync();
+	assert.equal(server.coach.prefs.floor, true);
+});
+
+test('E6: nur „Was fällt schwer?“ gesetzt gilt nicht als ausgefülltes Trainingsprofil', () => {
+	coach.set({});
+	setEase({ floor: false, impact: false }); // „Nicht nötig“ ohne Trainingsprofil
+	assert.equal(coach.get().v, 1);
+	assert.equal(hasCoach(), false);
+	assert.equal(coachSummary(), 'Noch nicht ausgefüllt');
+	setEase({ floor: true });
+	assert.equal(hasCoach(), false);
+	// jede weitere Angabe macht es zum Profil
+	assert.equal(hasCoach({ ...coach.get(), experience: 'none' }), true);
+	assert.equal(hasCoach({ ...coach.get(), prefs: { ...coach.get().prefs, supersets: true } }), true);
+	assert.equal(hasCoach({ ...coach.get(), restrictions: [] }), true);
+});
+
+test('E6: Trainingsprofil löschen behält nur ein gesetztes „nicht nötig“ (A15)', () => {
+	saveCoach({ ...toCoachForm({}), experience: 'gt2y' });
+	setEase({ floor: true, impact: false });
+	clearCoach();
+	assert.deepEqual({ ...coach.get(), updated: undefined }, { v: 1, cleared: true, restrictions: [], prefs: { impact: false }, updated: undefined });
+	assert.equal(hasCoach(), false);
+	setEase({ floor: true });
+	assert.equal(coach.get().cleared, true, 'Grabstein bleibt');
+	setEase({ floor: undefined, impact: undefined });
+	clearCoach();
+	assert.deepEqual(Object.keys(coach.get()).sort(), ['cleared', 'restrictions', 'updated', 'v']);
 });
