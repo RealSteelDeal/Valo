@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
-import { guardSend, validAuthData, wholeBody } from '../../src/lib/safeSend.js';
+import { actionError, guardSend, loginError, noConnection, reachedServer, validAuthData, wholeBody } from '../../src/lib/safeSend.js';
 
 // Token mit Ablauf in einer Stunde (das SDK prüft nur `exp`).
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -49,6 +49,33 @@ test('Abgerissener Körper: Fehler mit Status 0 (wie ohne Netz) für Listen, Dat
 	await assert.rejects(pb.collection('sessions').getFullList({ fetch: brokenBody }), (e) => e.status === 0 && !e.isAbort);
 	await assert.rejects(pb.collection('users').getOne('u1', { fetch: brokenBody }), (e) => e.status === 0);
 	await assert.rejects(pb.collection('sessions').create({ title: 'x' }, { fetch: brokenBody }), (e) => e.status === 0);
+});
+
+test('Abgerissener Körper nach 2xx: der Fehler trägt den Status (reachedServer), ohne Antwort nicht', async () => {
+	const pb = client();
+	const lost = await pb.collection('set_logs').create({ kg: 60 }, { fetch: brokenBody }).catch((e) => e);
+	assert.equal(lost.status, 0);
+	assert.equal(noConnection(lost), true);
+	assert.equal(reachedServer(lost), true);
+	const offline = await pb.collection('set_logs').create({ kg: 60 }, { fetch: async () => { throw new TypeError('Failed to fetch'); } }).catch((e) => e);
+	assert.equal(offline.status, 0);
+	assert.equal(noConnection(offline), true);
+	assert.equal(reachedServer(offline), false);
+	const created = await pb.collection('sessions').create({ kg: 60 }, { fetch: async (url) => ({ ...(await brokenBody(url)), status: 201 }) }).catch((e) => e);
+	assert.equal(reachedServer(created), true);
+	assert.equal(reachedServer(new Error('x')), false);
+	assert.equal(noConnection(new Error('x')), false);
+	assert.equal(noConnection(undefined), false);
+});
+
+test('Abgerissener Körper bei Fehlerstatus: Status bleibt wie bisher (401 meldet ab, 400 ist kein Netzfehler)', async () => {
+	const pb = client();
+	const failing = (status) => async (url) => ({ ...(await brokenBody(url)), status });
+	const dup = await pb.collection('sessions').create({ client_id: 'a' }, { fetch: failing(400) }).catch((e) => e);
+	assert.equal(dup.status, 400);
+	assert.equal(reachedServer(dup), false);
+	await assert.rejects(pb.collection('users').authRefresh({ fetch: failing(401) }), (e) => e.status === 401);
+	assert.equal(pb.authStore.isValid, false);
 });
 
 test('authRefresh mit abgerissenem Körper: Fehler, die Anmeldung bleibt unverändert', async () => {
@@ -117,4 +144,34 @@ test('Die App nutzt den Schutz: Anmeldung und Auswertungs-Cache bleiben bei abge
 	await assert.rejects(pb.collection('users').authRefresh(), (e) => e.status === 0);
 	assert.equal(pb.authStore.token, OLD);
 	pb.authStore.clear();
+});
+
+test('loginError: nur eine Ablehnung verdächtigt E-Mail und Passwort, Status 0 heißt keine Verbindung', async () => {
+	const pb = client();
+	pb.authStore.clear();
+	const empty = await pb.collection('users').authWithPassword('a@example.at', 'x', { fetch: reply(200) }).catch((e) => e);
+	const cutOff = await pb.collection('users').authWithPassword('a@example.at', 'x', { fetch: brokenBody }).catch((e) => e);
+	const offline = await pb.collection('users').authWithPassword('a@example.at', 'x', { fetch: async () => { throw new TypeError('Failed to fetch'); } }).catch((e) => e);
+	const wrong = await pb.collection('users').authWithPassword('a@example.at', 'x', { fetch: reply(400, { message: 'Failed to authenticate.' }) }).catch((e) => e);
+	const server = await pb.collection('users').authWithPassword('a@example.at', 'x', { fetch: reply(502, {}) }).catch((e) => e);
+	const net = 'Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz nochmal versuchen.';
+	for (const e of [empty, cutOff, offline]) assert.equal(loginError(e), net);
+	assert.equal(loginError(wrong), 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
+	assert.equal(loginError({ status: 401 }), 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
+	assert.equal(loginError(wrong, false), net);
+	assert.equal(loginError(server), 'Anmeldung gerade nicht möglich – bitte später nochmal versuchen.');
+});
+
+test('actionError: deutsch statt „Something went wrong.“, abgerissene Antwort nach 2xx eigens', async () => {
+	const pb = client();
+	const offline = await pb.send('/api/hr/key', { method: 'POST', fetch: async () => { throw new TypeError('Failed to fetch'); } }).catch((e) => e);
+	const cutOff = await pb.send('/api/hr/key', { method: 'POST', fetch: brokenBody }).catch((e) => e);
+	const denied = await pb.send('/api/hr/key', { method: 'POST', fetch: reply(403, { message: 'Nicht erlaubt.' }) }).catch((e) => e);
+	assert.equal(offline.message, 'Something went wrong.'); // ohne Unterscheidung stünde das in der App
+	assert.equal(actionError(offline), 'Keine Verbindung – mit Netz nochmal versuchen.');
+	assert.equal(actionError(offline, 'Kein Netz – nichts geändert.'), 'Kein Netz – nichts geändert.');
+	assert.match(actionError(cutOff), /^Die Antwort kam nicht ganz an/);
+	assert.equal(actionError(denied), 'Hat nicht geklappt: Nicht erlaubt.');
+	assert.equal(actionError(new Error('Registrierung abgelehnt')), 'Hat nicht geklappt: Registrierung abgelehnt');
+	for (const e of [offline, cutOff, denied]) assert.doesNotMatch(actionError(e), /Something went wrong/);
 });
