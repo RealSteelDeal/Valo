@@ -95,4 +95,9 @@ test('Dubletten im Schritt: fast gleicher Übungshinweis unter dem Blockhinweis 
 	assert.equal(sameHint('Locker bleiben', ''), false);
 	assert.equal(sameHint('Puls langsam hochfahren', 'Puls ruhig halten, aufrecht sitzen'), false); // ein gemeinsames Wort reicht nicht
 	assert.equal(sameHint('Locker bleiben, Puls langsam hochfahren', 'Locker'), true); // ganz enthalten
+	// Füllwörter zählen nicht: Hinweise, die etwas anderes sagen, bleiben stehen
+	assert.equal(sameHint('Nur die Arme bewegen, Rumpf ruhig', 'Nur die Beine bewegen'), false);
+	assert.equal(sameHint('Mit der Hüfte führen', 'Mit der Ferse'), false);
+	assert.equal(sameHint('Mit der Hüfte führen', 'Mit der Hüfte'), true); // Inhaltswort ganz enthalten
+	assert.equal(sameHint('Nur die Arme', 'Nur die'), false); // nur Füllwörter
 });

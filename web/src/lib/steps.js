@@ -60,9 +60,17 @@ export function pauseLabel(sec) {
 /** Bereichsname über dem Titel nur, wenn er nicht schon im Titel steht (Timer und Checklisten heißen wie ihr Block). */
 export const crumbName = (st, title) => (st.blockName && !String(title).startsWith(st.blockName) ? st.blockName : '');
 
-const hintWords = (t) => new Set(String(t || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3));
+// Füllwörter tragen keinen Inhalt: „Nur die Beine bewegen“ und „Nur die Arme bewegen“ sagen Verschiedenes.
+const FILLER = new Set(
+	'und oder aber die der das den dem des ein eine einen einem einer eines mit nur bis zur zum zu auf aus bei von vom für '
+		.concat('nach über unter vor ohne gegen durch nicht noch auch dann etwa sehr ganz immer wie als ist sind wird es sie du dich dir sich dein deine')
+		.split(' ')
+);
+const hintWords = (t) =>
+	new Set(String(t || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !FILLER.has(w)));
 /**
- * Übungshinweis fast gleich dem Blockhinweis (G: mindestens 2 Wörter und 60 % seiner Wörter stehen schon im Blockhinweis),
+ * Übungshinweis fast gleich dem Blockhinweis (G: nur Inhaltswörter ab 3 Zeichen ohne Füllwörter zählen; mindestens 2 davon,
+ * bei einem Hinweis aus einem Inhaltswort dieses, und 60 % seiner Inhaltswörter stehen schon im Blockhinweis),
  * z. B. „Aufwärmen, Puls langsam hochfahren“ unter „Puls langsam hochfahren, locker bleiben.“ Dann zeigt die Einheit nur den
  * Blockhinweis; der gehört zur Routine und erscheint immer.
  */

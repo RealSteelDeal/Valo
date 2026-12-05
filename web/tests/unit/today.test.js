@@ -49,7 +49,7 @@ test('nur in der Outbox (wartend, offline): zählt wie eine Server-Einheit, Link
 	assert.equal(e.pending, true);
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?pending=20261203160500-ab12');
 	// Aufwärmsätze zählen nicht zu den Sätzen
-	assert.equal(doneLine(e), '58 min · Sätze 1/21 · Zone 2 20 min');
+	assert.equal(doneLine(e), '58 min · Sätze 1/21 · Zone\u00a02\u00a020\u00a0min');
 });
 
 test('laufende Einheit ist nicht gespeichert und erledigt nichts', () => {
@@ -127,8 +127,8 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 
 test('Kurzzeile und Link: Dauer, Sätze x/y, Zone 2; unter einer Minute „< 1 min“', () => {
 	const e = entry(NOW.toISOString(), { id: 'abc', sets: [{ type: '' }, { type: 'drop' }, { type: 'warmup' }, { type: '' }], cardio: [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 20 }] });
-	assert.equal(doneLine(e), '62 min · Sätze 2/21 · Zone 2 20 min');
-	assert.equal(doneLine({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }), '< 1 min · Zone 2 20 min');
+	assert.equal(doneLine(e), '62 min · Sätze 2/21 · Zone\u00a02\u00a020\u00a0min');
+	assert.equal(doneLine({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }), '< 1 min · Zone\u00a02\u00a020\u00a0min');
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=abc');
 });
 

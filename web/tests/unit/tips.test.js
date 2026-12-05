@@ -331,7 +331,7 @@ test('stagnation: Bestwert seit 4 Einheiten und 21 Tagen gleich, je Übung (arg)
 	const t = tip(ctxOf(list), 'stagnation', 'einheit', { arg: 'bp' });
 	assert.equal(t.key, 'stagnation:bp');
 	assert.equal(t.title, 'Seit 4 Einheiten gleich');
-	assert.equal(t.text, 'Erst 1–2 Wdh über der oberen Grenze ausreizen, dann 2–10 % mehr Gewicht. Die Übung nicht vorschnell wechseln.');
+	assert.equal(t.text, 'Erst 1–2 Wdh über der oberen Grenze ausreizen, dann 2–10\u00a0% mehr Gewicht. Die Übung nicht vorschnell wechseln.');
 	assert.deepEqual(t.sources, [2, 12]);
 	assert.equal(tip(ctxOf(list.slice(1)), 'stagnation', 'einheit', { arg: 'bp' }), null); // nur 3 danach
 	assert.equal(tip(ctxOf(list), 'stagnation', 'einheit', { arg: 'lse' }), null); // Eigengewicht

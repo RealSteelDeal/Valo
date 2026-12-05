@@ -479,7 +479,7 @@
 						{@const lb = labels[j]}
 						{@const effort = effortText(s)}
 						<div class="set" class:timed={ex.tracking === 'time'}>
-							<button class="no" class:typed={!!s.type} aria-label="{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}</span>{#if effort}<small>{effort}</small>{/if}</button>
+							<button class="no" class:typed={!!s.type} aria-label="{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}</span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
 							{#if ex.tracking === 'time'}
 								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" data-field={`sec.${i}.${j}`} aria-invalid={!!show(`sec.${i}.${j}`)} />
 								<span class="unit">s +</span>
@@ -643,12 +643,12 @@
 	.vol { font-size: 14px; font-weight: 600; color: var(--mute); padding-bottom: 12px; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }
 	.ex h3 { margin: 0 0 2px; font-size: 17px; }
-	.set { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
+	.set { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
 	.set input { width: 100%; text-align: center; font-weight: 600; }
-	.no { display: grid; align-content: center; justify-items: start; gap: 0; min-height: 44px; padding: 2px 6px; border: 0; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); text-align: left; line-height: 1.15; min-width: 0; }
+	.no { display: grid; align-content: center; justify-items: start; gap: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); text-align: left; line-height: 1.15; min-width: 0; }
 	.no span { font-size: 14px; font-weight: 600; white-space: nowrap; }
 	.no.typed span { color: var(--ink); }
-	/* „4+ in Reserve“ bricht am Leerzeichen um statt abgeschnitten zu werden */
+	/* „4+ in Reserve“ bricht nur vor „in Reserve“ um (geschütztes Leerzeichen im Markup); drei Zeilen passen in 44 px */
 	.no small { font-size: 12px; max-width: 100%; }
 	.hint { margin: 0; font-size: 13px; }
 	.linkbtn { background: transparent; border: 0; color: var(--primary-ink); font-weight: 600; padding: 0 2px; margin: 4px 0 0 56px; min-height: 44px; }
@@ -664,7 +664,7 @@
 	.add :global(svg) { width: 18px; height: 18px; }
 	.addex { margin-top: 12px; width: 100%; }
 	.set input.wide { grid-column: 2 / 4; }
-	.set.timed { grid-template-columns: 68px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; }
+	.set.timed { grid-template-columns: 70px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; }
 	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 	.cardio :global(.seg4) { grid-column: 1 / 3; }
 	/* zwei Zeilen à zwei Feldern: „Aufwärmen“ passt in vier Spalten bei 360–390 px nicht ohne Trennung (Konzept 7) */
