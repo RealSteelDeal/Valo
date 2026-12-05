@@ -388,7 +388,8 @@ test('coachTeasers (N15): Antwort als Kurzfassung, leer = noch offen, Vorgaben g
 	assert.equal(t.exp, 'Weniger als 6 Monate');
 	assert.equal(t.time, '2 Krafttage · 1 Ausdauertag · 60 min');
 	assert.equal(t.goal, 'Muskelaufbau · Gesundheit', 'nach Gewicht');
-	assert.equal(t.med, 'Ärztlich klären: ja');
+	assert.equal(t.med, 'Gesundheitliche Gründe genannt', 'bei „Ja“ trägt die Markierung „Ärztlich klären“, der Teaser wiederholt sie nicht');
+	assert.equal(coachTeasers({ medical_clearance: 'nein' }).med, 'Nichts ärztlich zu klären');
 	assert.equal(coachTeasers({ medical_clearance: 'geklaert' }).med, 'Ärztlich geklärt');
 	assert.equal(t.day, 'Sitzend · 8 h Sitzen · Bewegung: etwas');
 	assert.match(t.focus, /^Rücken/);

@@ -147,6 +147,8 @@ test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', as
 	await page.getByRole('link', { name: 'Auswertung' }).click();
 	await expect(page.getByRole('heading', { name: 'Noch keine Einheit' })).toBeVisible();
 	await expect(page.locator('table')).toHaveCount(0);
+	// Leerzustand: ein Satz und eine Aktion – kein Link zu einem Export ohne Inhalt (Review E2)
+	await expect(page.getByRole('link', { name: /Einstellungen → Daten/ })).toHaveCount(0);
 	await page.getByRole('link', { name: 'Training starten' }).click();
 	await expect(page).toHaveURL(/\/$/);
 });

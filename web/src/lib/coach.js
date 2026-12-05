@@ -258,6 +258,7 @@ export function changedQuestions(form, base) {
 	return Object.keys(QUESTION_FIELDS).filter((q) => QUESTION_FIELDS[q].some((k) => !same(form?.[k], base?.[k])));
 }
 
+const MED_TEASER = { nein: 'Nichts ärztlich zu klären', ja: 'Gesundheitliche Gründe genannt', geklaert: 'Ärztlich geklärt' };
 const label = (list, key) => (list.find((x) => x.key === key)?.label || '').replace(/\u200b/g, '');
 
 /**
@@ -293,7 +294,8 @@ export function coachTeasers(form = {}, { kraftDefault = 2 } = {}) {
 		time: time.length ? time.join(' · ') : '',
 		timeDefault: `Vorgabe ${plural(kraftDefault, 'Krafttag', 'Krafttage')}`,
 		goal: goals.join(' · '),
-		med: f.medical_clearance === 'geklaert' ? 'Ärztlich geklärt' : f.medical_clearance ? `Ärztlich klären: ${label(CLEARANCE, f.medical_clearance).toLowerCase()}` : '',
+		// „Ja“ nennt die Markierung „Ärztlich klären“ (Seite); der Teaser wiederholt sie nicht (keine Dublette)
+		med: MED_TEASER[f.medical_clearance] || '',
 		day: day.join(' · '),
 		focus: FOCUS_GROUPS.filter((g) => f.focus?.includes(g.key)).map((g) => g.label).join(' · '),
 		eq: eq.join(' · '),

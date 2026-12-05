@@ -34,7 +34,7 @@ test('Trainingsprofil: Zuhause → „Was hast du zuhause?“ → Kurzhanteln �
 	await expect(page.getByText('Boden, Wand, Stuhl und Treppe zählen immer.', { exact: false })).toBeVisible();
 	await gear.getByRole('button', { name: 'Kurzhanteln' }).click();
 	await expect(gear.getByRole('button', { name: 'Kurzhanteln' })).toHaveAttribute('aria-pressed', 'true');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect.poll(() => coachPatches(db).at(-1)?.gear).toEqual(['kurzhantel']);
 	expect(coachPatches(db).at(-1).equipment).toBe('zuhause');
 	await expect(page.locator('#q-eq > summary')).toContainText('Zuhause · 1 Gerät');
@@ -63,7 +63,7 @@ test('Geräte je Modus getrennt: Kleines Studio → Zuhause speichert kein Kabel
 	for (const b of await home.getByRole('button').all()) await expect(b).toHaveAttribute('aria-pressed', 'false');
 	await home.getByRole('button', { name: 'Kurzhanteln' }).click();
 	await home.getByRole('button', { name: 'Widerstandsband' }).click();
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect.poll(() => coachPatches(db).at(-1)?.gear).toEqual(['kurzhantel', 'band']);
 	expect(coachPatches(db).at(-1).equipment).toBe('zuhause');
 
@@ -71,7 +71,7 @@ test('Geräte je Modus getrennt: Kleines Studio → Zuhause speichert kein Kabel
 	await page.getByRole('radio', { name: 'Kleines Studio' }).click();
 	await expect(there.getByRole('button', { name: 'Maschinen' })).toHaveAttribute('aria-pressed', 'false');
 	await expect(there.getByRole('button', { name: 'Kabelzug' })).toHaveAttribute('aria-pressed', 'true');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect.poll(() => coachPatches(db).at(-1)?.equipment).toBe('studio_klein');
 	expect(coachPatches(db).at(-1).gear).toHaveLength(11);
 	expect(coachPatches(db).at(-1).gear).not.toContain('maschine');
@@ -87,7 +87,7 @@ test('Kleines Studio ohne Antwort: alle Chips gewählt, der erste Tipp wählt ge
 	await there.getByRole('button', { name: 'Maschinen' }).click();
 	await expect(there.getByRole('button', { name: 'Maschinen' })).toHaveAttribute('aria-pressed', 'false');
 	await expect(there.getByRole('button', { name: 'Kurzhanteln' })).toHaveAttribute('aria-pressed', 'true');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect.poll(() => coachPatches(db).at(-1)?.gear?.length).toBe(11);
 	expect(coachPatches(db).at(-1).gear).not.toContain('maschine');
 });

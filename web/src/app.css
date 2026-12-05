@@ -251,13 +251,14 @@
 
 	/* Akkordeon-Gruppe (Verschlanken N8): mehrere Disclosure variant="teaser" in einer Karte, getrennt durch 1 px */
 	.tl-acc { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
-	.tl-acc > .disclosure[data-variant='teaser'] { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+	/* Die Zeilen selbst verlieren Kasten und Radius in Disclosure.svelte (ungeschichtet, sonst gewinnt dessen Grundregel) */
 	/* Link-Zeile in einer Akkordeon-Gruppe (Einstellungen, N14): gleiche Maße wie die Akkordeon-Zeile, Pfeil nach rechts */
 	.tl-acc-link {
 		display: flex; align-items: center; gap: 12px; min-height: var(--acc-row-min); padding: 10px 14px; border-radius: var(--card-radius);
 		color: var(--foreground); text-decoration: none; text-transform: none; letter-spacing: normal; font-weight: 400;
 	}
-	.tl-acc > :is(.tl-acc-link, .disclosure[data-variant='teaser']) + :is(.tl-acc-link, .disclosure[data-variant='teaser']) { border-top: 1px solid var(--border); }
+	.tl-acc > .tl-acc-link { border-radius: 0; }
+	.tl-acc > :is(.tl-acc-link, .disclosure[data-variant='teaser']) + .tl-acc-link { border-top: 1px solid var(--border); }
 	.tl-acc-link:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
 	.tl-acc-link .dc-icon { flex: none; display: grid; place-items: center; width: 32px; color: var(--icon); }
 	.tl-acc-link .dc-icon svg { width: var(--acc-icon); height: var(--acc-icon); }

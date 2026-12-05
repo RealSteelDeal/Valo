@@ -15,7 +15,7 @@ async function question(page, id) {
 	await expect(d).toHaveAttribute('open', '');
 	return d;
 }
-const saveBtn = (page) => page.getByRole('button', { name: 'Änderungen speichern' });
+const saveBtn = (page) => page.getByRole('button', { name: 'Speichern', exact: true });
 
 async function openProfile(page) {
 	await page.goto('/einstellungen');
@@ -296,9 +296,9 @@ test('Trainingsprofil in drei Stufen: jede Frage ein Akkordeon mit Icon, Einschr
 	await mockApi(page);
 	await login(page);
 	await openProfile(page);
-	await expect(page.locator('main h2.tl-group-label')).toHaveText(['Das Wichtigste', 'Genauer', 'Vorlieben', 'Plan und Daten']);
+	await expect(page.locator('main h2.tl-group-label')).toHaveText(['Das Wichtigste', 'Genauer', 'Vorlieben', 'Plan und Löschen']);
 	const qs = page.locator('details[id^="q-"]');
-	await expect(qs.locator(':scope > summary .dc-title')).toHaveText(['Erfahrung', 'Tage und Zeit', 'Ziele', 'Gesundheit', 'Alltag', 'Schwerpunkt', 'Geräte', 'Aufteilung und Übungen', 'Was fällt schwer?', 'Daten']);
+	await expect(qs.locator(':scope > summary .dc-title')).toHaveText(['Erfahrung', 'Tage und Zeit', 'Ziele', 'Gesundheit', 'Alltag', 'Schwerpunkt', 'Geräte', 'Aufteilung und Übungen', 'Was fällt schwer?', 'Löschen']);
 	for (const d of await qs.all()) {
 		await expect(d).not.toHaveAttribute('open', '');
 		const icon = d.locator(':scope > summary .dc-icon svg');
@@ -317,6 +317,47 @@ test('Trainingsprofil in drei Stufen: jede Frage ein Akkordeon mit Icon, Einschr
 	await (await question(page, 'data')).getByRole('button', { name: 'Einschränkungen löschen' }).isVisible();
 	await expect(page.locator('#q-data').getByRole('button', { name: 'Trainingsprofil löschen' })).toHaveCount(0);
 	await expect(page.locator('a.planlink .dc-title')).toHaveText(/Plan/);
+});
+
+test('Review E2: Prüffehler im zugeklappten Akkordeon ist markiert, „Speichern“ öffnet es und springt zum Feld; Gruppe ohne Einzelkästen', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await openProfile(page);
+	// Akkordeon-Gruppe (N8): Zeilen ohne eigenen Rahmen und Radius, nur eine Trennlinie zwischen ihnen
+	const rows = await page.locator('.tl-acc').first().locator(':scope > details').evaluateAll((els) => els.map((el) => {
+		const cs = getComputedStyle(el);
+		return { left: cs.borderLeftWidth, bottom: cs.borderBottomWidth, top: cs.borderTopWidth, radius: cs.borderTopLeftRadius, bg: cs.backgroundColor };
+	}));
+	expect(rows.length).toBeGreaterThan(1);
+	rows.forEach((r, i) => {
+		expect(r).toMatchObject({ left: '0px', bottom: '0px', radius: '0px', bg: 'rgba(0, 0, 0, 0)' });
+		expect(r.top).toBe(i === 0 ? '0px' : '1px');
+	});
+
+	const day = await question(page, 'day');
+	await day.getByRole('radio', { name: 'Sitzend' }).click();
+	await day.getByRole('textbox', { name: 'Stunden Sitzen pro Tag' }).fill('20');
+	await expect(day.locator('.err')).toHaveText('0 bis 16 Stunden');
+	await day.locator(':scope > summary').click();
+	await expect(day).not.toHaveAttribute('open', '');
+	await expect(day.locator(':scope > summary .tl-flag--error')).toHaveText('Eingabe prüfen');
+	await expect(page.locator('.savebar')).toContainText('Bitte das markierte Feld prüfen.');
+	const save = saveBtn(page);
+	await expect(save).toBeEnabled();
+	// Hauptaktion einzeilig auch bei 360 px (Speicherleiste)
+	await page.setViewportSize({ width: 360, height: 640 });
+	const box = await save.boundingBox();
+	expect(box.height).toBeLessThanOrEqual(52);
+	await save.click();
+	await expect(day).toHaveAttribute('open', '');
+	await expect(day.getByRole('textbox', { name: 'Stunden Sitzen pro Tag' })).toBeFocused();
+	expect(coachPatches(db)).toHaveLength(0);
+	await day.getByRole('textbox', { name: 'Stunden Sitzen pro Tag' }).fill('8');
+	await expect(day.locator(':scope > summary .tl-flag--error')).toHaveCount(0);
+	await expect(page.locator('.savebar')).not.toContainText('markierte Feld');
+	await save.click();
+	await expect.poll(() => coachPatches(db).length).toBe(1);
+	expect(coachPatches(db)[0]).toMatchObject({ work: 'sitzend', sit_hours: 8 });
 });
 
 test('E6 „Was fällt schwer?“: speichert sofort mit Rückgängig, „Speichern“ berührt es nicht, „Automatisch an“ ab BMI 30', async ({ page }) => {
@@ -356,7 +397,7 @@ test('E6 „Was fällt schwer?“: speichert sofort mit Rückgängig, „Speiche
 	await expect.poll(() => coachPatches(db).length).toBe(4);
 	expect(coachPatches(db)[3].prefs).toEqual({ floor: true });
 
-	// „Änderungen speichern“ unten lässt floor/impact unberührt
+	// „Speichern“ unten lässt floor/impact unberührt
 	await question(page, 'time');
 	await page.getByRole('radio', { name: '60', exact: true }).click();
 	await saveBtn(page).click();

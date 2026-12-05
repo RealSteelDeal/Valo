@@ -146,6 +146,8 @@
 <style>
 	.hri { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
 	.hri p, .hri h4 { margin: 0; }
+	/* Fließtext im Akkordeon „Puls & Verbindungen“ wie die übrigen Erklärungen dort (14 px) */
+	.hri p { font-size: 14px; }
 	.key { width: 100%; font: 500 16px ui-monospace, SFMono-Regular, Menlo, monospace; }
 	.hri button :global(svg) { width: 18px; height: 18px; }
 	.hri button { gap: 6px; }

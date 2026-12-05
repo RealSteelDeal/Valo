@@ -15,6 +15,7 @@
 	import { dayKey } from './phase.js';
 	import { downloadCsv } from './download.js';
 	import Download from '@lucide/svelte/icons/download';
+	import CloudOff from '@lucide/svelte/icons/cloud-off';
 
 	let { active = false } = $props();
 
@@ -49,6 +50,8 @@
 		}
 	}
 	$effect(() => { if (active && !data) load(); });
+	// Ohne Netz zeigt der Export den Cache-Stand (wie die Auswertung „Offline · Stand vom …“); kommt das Netz zurück, neu laden
+	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 	const sessionsCsv = () => downloadCsv(toCsv(entries, catalog.exercises, activities), `trainingslog-${new Date().toISOString().slice(0, 10)}.csv`);
 	const bodyCsvFile = () => downloadCsv(bodyCsv(log, { columns: moreCsvColumns(more), log: more.log }), `koerper-${dayKey(new Date())}.csv`);
@@ -58,7 +61,9 @@
 		const offActs = onActivityQueue((items, rec) => { actQueue = items; if (rec) actUploaded = readUploadedActivities(); });
 		const offLog = bodyLog.on((v) => (log = v));
 		const offMore = bodyMore.on((v) => (more = v));
-		return () => { offOutbox(); offActs(); offLog(); offMore(); };
+		const onOnline = () => { if (data?.offline) load(); };
+		addEventListener('online', onOnline);
+		return () => { offOutbox(); offActs(); offLog(); offMore(); removeEventListener('online', onOnline); };
 	});
 </script>
 
@@ -68,6 +73,7 @@
 		<h4 class="tl-group-label">Einheiten</h4>
 		<p>Eine Zeile pro Satz, Cardio-Teil und Aktivität außerhalb des Studios, mit Datum in jeder Zeile.</p>
 		{#if data}
+			{#if data.offline}<p class="mute offl" role="status" data-export-offline><CloudOff aria-hidden="true" />{data.at ? `Offline · Stand vom ${fmtWhen(data.at)}` : 'Offline · ohne Netz noch keine Einheiten geladen'}</p>{/if}
 			<p class="mute counts">{plural(entries.length, 'Einheit', 'Einheiten')}{#if activities.length}{' · '}{plural(activities.length, 'Aktivität', 'Aktivitäten')}&nbsp;außerhalb{/if} · {plural(rows, 'Zeile', 'Zeilen')}{#if span}{' · '}{fmtDate(span[0])} bis {fmtDate(span[1])}{/if}</p>
 			{#if pending}<p class="mute">Noch nicht Hochgeladenes ist enthalten und in der Spalte „Status“ markiert.</p>{/if}
 		{:else}
@@ -91,4 +97,6 @@
 	.part h4 { margin: 0; }
 	.part button { gap: 8px; }
 	.part button :global(svg) { width: 18px; height: 18px; }
+	.offl { display: flex; align-items: center; gap: 6px; }
+	.offl :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

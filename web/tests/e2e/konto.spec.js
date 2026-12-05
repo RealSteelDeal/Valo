@@ -198,3 +198,29 @@ test('Kontowechsel löscht den Schlüssel des vorigen Kontos (tl-vault)', async 
 	await expect.poll(() => vaultDbs(page)).toEqual([]);
 	expect(await page.evaluate(() => localStorage.getItem('tl-owner'))).toBe('u1');
 });
+
+test('Review E2: Hinweis unter Puls führt zum Geburtsjahr im Körperprofil', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = {};
+	await login(page);
+	const puls = await openSetting(page, 'puls');
+	await expect(puls).toContainText('Geburtsjahr (oder HFmax) eintragen');
+	await puls.getByRole('button', { name: 'Geburtsjahr im Körperprofil eintragen' }).click();
+	await expect(page.locator('#koerperprofil')).toHaveAttribute('open', '');
+	await expect(page.getByLabel('Geburtsjahr')).toBeFocused();
+	await expect(page.getByLabel('Geburtsjahr')).toBeInViewport();
+});
+
+test('Review E2: Export ohne Netz nennt den Stand und lädt bei „online“ neu', async ({ page }) => {
+	let offline = false;
+	await mockApi(page, { offline: () => offline });
+	await login(page);
+	await page.goto('/einstellungen');
+	offline = true;
+	const daten = await openSetting(page, 'daten', { goto: false });
+	await expect(daten.locator('[data-export-offline]')).toContainText(/^Offline · (Stand vom|ohne Netz noch keine Einheiten geladen)/);
+	offline = false;
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect(daten.locator('[data-export-offline]')).toHaveCount(0);
+	await expect(daten).toContainText(/\d+\sEinheit/);
+});

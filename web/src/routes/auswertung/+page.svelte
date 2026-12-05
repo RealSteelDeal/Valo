@@ -428,7 +428,7 @@
 				{/if}
 			{/if}
 		</div>
-		<p class="exportlink mute"><a href="/einstellungen#daten">Alle Einheiten als CSV: Einstellungen → Daten</a></p>
+		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">Alle Einheiten als CSV: Einstellungen → Daten</a></p>{/if}
 	{/if}
 </main>
 

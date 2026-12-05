@@ -100,13 +100,17 @@
 		summary :global(.dc-chev) { transition: none; }
 	}
 
-	/* Akkordeon mit Teaser (N8): Zeile ≥ --acc-row-min als eigene Fläche; in .tl-acc ohne Rand, mit Trennlinie (app.css) */
+	/* Akkordeon mit Teaser (N8): Zeile ≥ --acc-row-min als eigene Fläche; in .tl-acc ohne Rand, mit Trennlinie (unten) */
 	[data-variant='teaser'] {
 		background: var(--card);
 		border: var(--card-border-width) solid var(--line);
 		border-radius: var(--card-radius);
 		box-shadow: var(--card-shadow);
 	}
+	/* In der Gruppe .tl-acc (N8/N14) ohne eigenen Kasten, nur Trennlinie: hier statt in app.css, weil diese
+	   ungeschichtete Regel sonst die Aufhebung in @layer components überstimmt (Review E2) */
+	:global(.tl-acc) > [data-variant='teaser'] { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+	:global(.tl-acc > :is(.tl-acc-link, .disclosure)) + [data-variant='teaser'] { border-top: 1px solid var(--border); }
 	[data-variant='teaser'] > summary {
 		min-height: var(--acc-row-min);
 		gap: 12px;

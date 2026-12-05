@@ -393,6 +393,15 @@
 		document.getElementById(id)?.scrollIntoView();
 	}
 
+	// Hinweis unter Puls (Review E2): das Geburtsjahr steht im Akkordeon „Körperprofil“ – dorthin öffnen und das Feld fokussieren
+	async function toBirthYear() {
+		acc.koerperprofil = true;
+		await tick();
+		const el = document.getElementById('birth-year');
+		el?.scrollIntoView({ block: 'center' });
+		el?.focus({ preventScroll: true });
+	}
+
 	let hri = $state({ show: false, exists: false, open: 0 });
 	const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 	const profTeaser = $derived(profileLine(prof, profErr) || 'Noch nicht ausgefüllt');
@@ -451,7 +460,7 @@
 					<Segment options={SEX} value={prof.sex} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
 				</div>
 				<div class="pgrid">
-					<label>Geburtsjahr <input inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1990" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+					<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1990" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
 					<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
 					<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 					<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>
@@ -486,6 +495,7 @@
 					<p class="need" role="status"><span>Zone 2 <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax {zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls ${zones.rest}` : ''} · nach {zones.method}</small></p>
 				{:else}
 					<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App Zone 2.</p>
+					<button type="button" class="tl-textbtn tobirth" onclick={toBirthYear}>Geburtsjahr im Körperprofil eintragen</button>
 				{/if}
 				<Disclosure summary="Wie wird Zone 2 berechnet?">
 					<ul class="method">
@@ -688,12 +698,14 @@
 	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 	.device { display: grid; gap: 10px; }
 	.device p, .device ol, .device h4 { margin: 0; }
+	.device p, .device ol { font-size: 14px; }
 	.device ol { padding-left: 22px; display: grid; gap: 4px; }
 	.kinds { margin: 4px 0 0; }
 	.on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; }
+	.tobirth { justify-self: start; }
 	.tipsnote { margin: 0; font-size: 14px; }
 	.list { padding: 0; }
 	.profile { display: grid; gap: 12px; }
