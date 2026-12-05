@@ -574,8 +574,8 @@ func TestPushIgnoresHrImports(t *testing.T) {
 }
 
 // BMI-Automatik und „Was fällt schwer?“ (E6, coach.prefs.floor/impact) sind Gesundheitsdaten: Push liest weder
-// Körperdaten (auch nicht body_more mit Start und Zwischenzielen, P4-4, und eigenen Messwerten, P4-3) noch diese
-// Vorlieben, und kein Text nennt den BMI.
+// Körperdaten (auch nicht body_more mit Start und Zwischenzielen, P4-4, und eigenen Messwerten, P4-3, und keine
+// Fortschrittsfotos body_photos, P4-5) noch diese Vorlieben, und kein Text nennt den BMI.
 func TestPushIgnoresBodyAndEase(t *testing.T) {
 	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
 		src, err := os.ReadFile(f)
@@ -583,7 +583,7 @@ func TestPushIgnoresBodyAndEase(t *testing.T) {
 			t.Fatal(err)
 		}
 		lower := strings.ToLower(string(src))
-		for _, word := range []string{"body_log", "body_more", "height_cm", "goal_kg", "zwischenziel", "messwert", "defs", `"profile"`, "floor", "impact", "bmi", "boden", "stoßbelastung"} {
+		for _, word := range []string{"body_log", "body_more", "height_cm", "goal_kg", "zwischenziel", "messwert", "defs", `"profile"`, "floor", "impact", "bmi", "boden", "stoßbelastung", "body_photos", "photo", "foto"} {
 			if strings.Contains(lower, word) {
 				t.Errorf("%s enthält %s", f, word)
 			}
