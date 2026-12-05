@@ -7,6 +7,8 @@
 	import { loadSessionStats, pendingStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
+	import { readActivityQueue, onActivityQueue } from '$lib/activityOutbox';
+	import ActivityRow from '$lib/ActivityRow.svelte';
 	const profile = profileValues(readProfile());
 	const kcalOf = (kind, duration_min, cardio) => sessionEnergy({ kind, duration_min, cardio }, profile)?.active;
 
@@ -16,6 +18,9 @@
 	let outbox = $state(readOutbox());
 	let notice = $state('');
 	let stats = $state({});
+	// Aktivitäten außerhalb des Studios stehen chronologisch zwischen den Einheiten (Konzept koerper-p4.md 3.1.1).
+	let acts = $state([]);
+	let actQueue = $state(readActivityQueue());
 
 	const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
 	const tplName = (s) => s.title || catalog.templates.find((t) => t.id === s.template)?.name || fallbackName(s.kind);
@@ -46,6 +51,12 @@
 				hr: o.session.hr_avg,
 				kind: o.session.kind,
 				pending: true
+			})),
+			...actQueue.map((a) => ({ act: a, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}&von=einheiten`, started: new Date(a.started) })),
+			...acts.filter((a) => !a.client_id || !actQueue.some((q) => q.client_id === a.client_id)).map((a) => ({
+				act: a,
+				href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}&von=einheiten`,
+				started: new Date(String(a.started).replace(' ', 'T'))
 			}))
 		].sort((a, b) => b.started - a.started);
 		const months = [];
@@ -63,14 +74,24 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		const q = new URLSearchParams(location.search);
-		notice = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : q.has('nachgetragen') ? 'Einheit nachgetragen.' : '';
+		const ACT = { gespeichert: 'Aktivität gespeichert.', wartet: 'Offline – wird gespeichert und später hochgeladen.', geloescht: 'Aktivität gelöscht.' };
+		notice = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : q.has('nachgetragen') ? 'Einheit nachgetragen.' : ACT[q.get('aktivitaet')] || '';
 		loadCatalog().then((c) => (catalog = c));
 		pb.collection('sessions')
 			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg' })
 			.then((list) => { server = list; return loadSessionStats(list.map((x) => x.id)); })
 			.then((st) => st && (stats = st))
 			.catch(() => { offline = true; server = []; });
-		return onOutbox((items) => (outbox = items));
+		pb.collection('activities')
+			.getFullList({ sort: '-started', fields: 'id,started,duration_min,type,intensity,km,client_id' })
+			.then((list) => (acts = list))
+			.catch(() => {});
+		const offAct = onActivityQueue((items, uploaded) => {
+			actQueue = items;
+			if (uploaded && !acts.some((a) => a.id === uploaded.id)) acts = [uploaded, ...acts];
+		});
+		const offOut = onOutbox((items) => (outbox = items));
+		return () => { offAct(); offOut(); };
 	});
 	import KindIcon from '$lib/KindIcon.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -89,7 +110,7 @@
 	</PageHeader>
 
 	{#if notice}<Message class="notice" kind="ok" box text={notice} />{/if}
-	{#if offline}<p class="mute">Offline – hier stehen nur Einheiten, die noch nicht hochgeladen sind.</p>{/if}
+	{#if offline}<p class="mute">Offline – hier steht nur, was noch nicht hochgeladen ist.</p>{/if}
 
 	{#if server === null}
 		<p class="mute">Einheiten werden geladen …</p>
@@ -102,16 +123,20 @@
 				<ul class="list">
 					{#each m.rows as r (r.href)}
 						<li>
-							<a href={r.href}>
-								<KindIcon kind={r.kind} size="sm" />
-								<span class="what">
-									<span class="top"><b>{r.name}</b><small class="when">{fmtDay(r.started)} · {fmtTime(r.started)}</small></span>
-									<small>{[`${r.duration} min`, ...r.line].join(' · ')}</small>
-									<small>{r.rpe ? `Anstrengung ${r.rpe}/10 · ` : ''}Schulter {r.shoulder}{#if r.hr}{' · '}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>
-									{#if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
-								</span>
-								<ChevronRight class="chev" aria-hidden="true" />
-							</a>
+							{#if r.act}
+								<ActivityRow a={{ ...r.act, pending: r.href.includes('pending=') }} href={r.href} />
+							{:else}
+								<a href={r.href}>
+									<KindIcon kind={r.kind} size="sm" />
+									<span class="what">
+										<span class="top"><b>{r.name}</b><small class="when">{fmtDay(r.started)} · {fmtTime(r.started)}</small></span>
+										<small>{[`${r.duration} min`, ...r.line].join(' · ')}</small>
+										<small>{r.rpe ? `Anstrengung ${r.rpe}/10 · ` : ''}Schulter {r.shoulder}{#if r.hr}{' · '}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>
+										{#if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
+									</span>
+									<ChevronRight class="chev" aria-hidden="true" />
+								</a>
+							{/if}
 						</li>
 					{/each}
 				</ul>

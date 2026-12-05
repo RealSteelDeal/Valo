@@ -407,6 +407,8 @@
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Activity from '@lucide/svelte/icons/activity';
 	import Flame from '@lucide/svelte/icons/flame';
+	import Footprints from '@lucide/svelte/icons/footprints';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	const COUNTS_AS = [{ key: 'kraft', label: 'Krafttag' }, { key: 'ausdauer', label: 'Ausdauertag' }];
 </script>
 
@@ -419,6 +421,8 @@
 	{:else if mode === 'new' && !form}
 		<section class="card fields">
 			<h2 class="what tl-card-title">Was hast du gemacht?</h2>
+			<!-- Nach E9 wird das die erste Auswahlkarte (ChoiceCard) von Schritt 1 (Konzept koerper-p4.md 3.1.1). -->
+			<a class="btn outside" href="/koerper/aktivitaet?neu&von=einheiten"><Footprints aria-hidden="true" /><span>Aktivität außerhalb des Studios<small>z. B. Radfahren, Wandern, Schwimmen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 			<label>Routine
 				<select bind:value={pick.routineId} onchange={() => { pick.kind = picked?.kind === 'ausdauer' ? 'ausdauer' : pick.kind; pickDefaults(); }}>
 					<option value="">Ohne Routine</option>
@@ -654,6 +658,11 @@
 	.linkbtn { background: transparent; border: 0; color: var(--primary-ink); font-weight: 600; padding: 0 2px; margin: 4px 0 0 56px; min-height: 44px; }
 	.what { margin: 0; }
 	.counts { margin: -6px 0 0; font-size: 14px; }
+	.outside { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 56px; padding-block: 10px; text-align: left; font-weight: 600; line-height: 1.3; }
+	.outside span { flex: 1; display: grid; gap: 1px; }
+	.outside small { font-size: 13px; font-weight: 400; color: var(--mute); }
+	.outside :global(svg) { width: 22px; height: 22px; flex: none; color: var(--icon); }
+	.outside :global(.chev) { width: 20px; height: 20px; color: var(--mute); }
 	.next { min-height: 52px; font-size: 17px; }
 	label select { width: 100%; }
 	.healthrow { margin-top: 24px; padding: 4px 14px; }

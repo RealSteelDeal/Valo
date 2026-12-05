@@ -81,6 +81,9 @@ jobs:
           # Die 401 oben wären auch ohne Tabellen grün: Collections positiv prüfen, hr_keys ohne API-Regeln
           HR_IMPORTS=$(curl -fs http://127.0.0.1:8090/api/collections/hr_imports -H "Authorization: $TOKEN" | jq -r .name)
           HR_KEYS_RULE=$(curl -fs http://127.0.0.1:8090/api/collections/hr_keys -H "Authorization: $TOKEN" | jq -r '[.listRule, .viewRule, .createRule, .updateRule, .deleteRule] | map(. == null) | all')
+          # Aktivitäten außerhalb des Studios: Collection vorhanden, anonym anlegen abgewiesen (4xx)
+          ACT_COL=$(curl -fs http://127.0.0.1:8090/api/collections/activities -H "Authorization: $TOKEN" | jq -r .name)
+          ACT_ANON=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/collections/activities/records -H 'Content-Type: application/json' -d '{"started":"2026-12-03 16:30:00.000Z","duration_min":30,"type":"rad","intensity":"mittel"}')
           # Echte Client-IP hinter Caddy (trustedProxy aus *_trusted_proxy.js): der rechte X-Forwarded-For-Eintrag zählt
           REAL_IP=$(curl -fs http://127.0.0.1:8090/api/health -H "Authorization: $TOKEN" -H 'X-Forwarded-For: 198.51.100.1, 203.0.113.7' | jq -r .data.realIP)
           V=$(curl -fs http://127.0.0.1:8090/version.json | jq -r .sha)
@@ -97,7 +100,7 @@ jobs:
           START=$(curl -fs http://127.0.0.1:8090/ | grep -o '/_app/immutable/entry/start[^"]*\.js' | head -1)
           CC_IMM=$(cc "$START")
           CHUNK_GONE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/_app/immutable/nodes/alt.js)
-          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Client-IP=$REAL_IP Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
+          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
           # 2 Vorlagen, 132 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket + 94 aus Katalog 3)
           # Je Prüfung eine Zeile: unter bash -e bricht nur ein einfacher Befehl ab, nicht ein Glied einer &&-Kette
           test "$T" = 2
@@ -113,6 +116,9 @@ jobs:
           test "$REAL_IP" = 203.0.113.7
           test "$HR_IMPORTS" = hr_imports
           test "$HR_KEYS_RULE" = true
+          test "$ACT_COL" = activities
+          test "$ACT_ANON" -ge 400
+          test "$ACT_ANON" -lt 500
           test "$CC_INDEX" = no-cache
           test "$CC_SPA" = no-cache
           test "$CC_SW" = no-cache

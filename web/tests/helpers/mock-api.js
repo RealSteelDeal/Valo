@@ -30,7 +30,7 @@ function badSession(c, body) {
 
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
-	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], hrKey: null, ...structuredClone(preset) };
+	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], hrKey: null, ...structuredClone(preset) };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
 	await page.route(/\/api\//, async (route) => {
 		if (offline()) return route.abort('internetdisconnected');
@@ -115,6 +115,10 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (blankBlocks(c, body)) return route.fulfill({ status: 400, json: BLANK_BLOCKS });
 			if (badSetLog(c, body)) return route.fulfill({ status: 400, json: badSetLog(c, body) });
 			if (badSession(c, body)) return route.fulfill({ status: 400, json: badSession(c, body) });
+			// activities: client_id je Konto eindeutig (Index in 1797177600_activities.js)
+			if (c === 'activities' && body.client_id && db.activities.some((x) => x.client_id === body.client_id)) {
+				return route.fulfill({ status: 400, json: { message: 'Failed to create record.', data: { client_id: { code: 'validation_not_unique', message: 'Value must be unique.' } } } });
+			}
 			if ((c === 'templates' || c === 'exercises') && body.key && [...seed[c], ...db[c]].some((x) => x.key === body.key)) {
 				return route.fulfill({ status: 400, json: { message: 'Failed to create record.', data: { key: { code: 'validation_not_unique', message: 'Value must be unique.' } } } });
 			}
@@ -125,6 +129,13 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		if (c === 'templates') return route.fulfill({ json: list([...seed.templates, ...db.templates]) }); // eigene Kopien dazu
 		if (c === 'exercises') return route.fulfill({ json: list([...seed.exercises, ...(db.exercises || [])]) }); // eigene Übungen dazu
 		if (c in seed) return route.fulfill({ json: list(seed[c]) });
+		if (c === 'activities') {
+			// Filter nur nach client_id (Wiederfinden nach abgerissener Antwort), sortiert nach Start absteigend
+			const f = /client_id="([^"]*)"/.exec(new URL(url).searchParams.get('filter') || '')?.[1];
+			const items = db.activities.filter((x) => f === undefined || x.client_id === f).sort((a, b) => String(b.started).localeCompare(String(a.started)));
+			const per = Number(new URL(url).searchParams.get('perPage')) || 500;
+			return route.fulfill({ json: { ...list(items.slice(0, per)), perPage: per, totalItems: items.length } });
+		}
 		// set_logs mit expand wie die echte API (loadLastValues liest Übung und Einheit daraus)
 		const exKey = (id) => [...seed.exercises, ...(db.exercises || [])].find((e) => e.id === id)?.key;
 		const withExpand = (x) => (c !== 'set_logs' || x.expand ? x : { ...x, expand: { exercise: { key: exKey(x.exercise) }, session: db.sessions.find((y) => y.id === x.session) } });

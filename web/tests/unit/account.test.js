@@ -148,3 +148,16 @@ test('Kontowechsel: ein Fehler beim Beenden der Aufzeichnung hält das Abmelden 
 	});
 	assert.deepEqual(calls, ['stop', 'release']);
 });
+
+test('Warteschlange der Aktivitäten außerhalb (tl-activity-outbox) ist Kontodaten: beim Kontowechsel und Abmelden gelöscht', () => {
+	const q = JSON.stringify([{ client_id: 'a1', started: '2026-12-01T08:00:00.000Z', duration_min: 30, type: 'gehen', intensity: 'mittel', km: 0, note: '' }]);
+	localStorage.setItem('tl-owner', 'u1');
+	localStorage.setItem('tl-activity-outbox', q);
+	assert.equal(claimDevice('u1'), false);
+	assert.equal(localStorage.getItem('tl-activity-outbox'), q);
+	assert.equal(claimDevice('u2'), true);
+	assert.equal(localStorage.getItem('tl-activity-outbox'), null);
+	localStorage.setItem('tl-activity-outbox', q);
+	clearAccountData();
+	assert.equal(localStorage.getItem('tl-activity-outbox'), null);
+});

@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto, beforeNavigate, afterNavigate } from '$app/navigation';
 	import { flush, onOutbox, uploading } from '$lib/outbox';
+	import { flushActivities } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
 	import { onLocalTap } from '$lib/localNotify';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
@@ -78,6 +79,7 @@
 				try { await pb.collection('users').authRefresh(); } catch (e) { if (e?.status === 401) pb.authStore.clear(); }
 			}
 			const uploaded = flush();
+			flushActivities();
 			syncUserFields();
 			adoptPendingPhase();
 			refreshPush();

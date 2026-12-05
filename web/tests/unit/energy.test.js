@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bmr, cardioMet, sessionEnergy, dailyNeed, ageOf, COMPENDIUM, STRENGTH, LIGHT } from '../../src/lib/energy.js';
+import { bmr, cardioMet, sessionEnergy, dailyNeed, ageOf, COMPENDIUM, STRENGTH, LIGHT, OUTSIDE, outsideMet } from '../../src/lib/energy.js';
 
 const now = new Date(2026, 10, 29);
 const adult = { sex: 'm', birth_year: 1979, weight_kg: 80 };
@@ -88,8 +88,11 @@ test('Cardio draußen: Gehen nach Tempo (Gehen auf ebenem Boden), Laufen wie die
 });
 
 // Abschrift von pacompendium.com (2024 Adult Compendium), Kategorien Bicycling, Conditioning Exercise,
-// Running, Walking, abgeglichen am 5. 12. 2026: Code → [MET, Beschreibung] (Taylor-Kennungen weggelassen).
+// Running, Walking, Water Activities, abgeglichen am 5. 12. 2026: Code → [MET, Beschreibung] (Taylor-Kennungen weggelassen).
 const ORIGINAL = {
+	'01015': [4.3, 'Bicycling, self-selected easy pace'],
+	'01016': [7.0, 'Bicycling, self-selected moderate pace'],
+	'01017': [9.0, 'Bicycling, self-selected vigorous pace'],
 	'01210': [3.5, 'Bicycling, stationary, 25-30 watts, very light to light effort'],
 	'01214': [4.0, 'Bicycling, stationary, 50 watts, light effort'],
 	'01216': [5.0, 'Bicycling, stationary, 60 watts, light to moderate effort'],
@@ -112,6 +115,7 @@ const ORIGINAL = {
 	'02072': [7.5, 'Rowing, stationary, 100 to 149 watts, vigorous effort'],
 	'02073': [11.0, 'Rowing, stationary, 150 to 199 watts, vigorous effort'],
 	'02074': [14.0, 'Rowing, stationary, ≥ 200 watts, very vigorous effort'],
+	'12010': [6.0, 'Jog/walk combination (jogging component of less than 10 minutes)'],
 	'12020': [7.5, 'Jogging, general, self-selected pace'],
 	'12026': [3.3, 'Jogging 2.6 to 3.7 mph'],
 	'12028': [6.5, 'Running, 4 to 4.2 mph (13 min/mile)'],
@@ -131,9 +135,13 @@ const ORIGINAL = {
 	'12132': [18.5, 'Running, 12 mph (5.0 min/mile)'],
 	'12134': [19.8, 'Running, 13 mph (4.6 min/mile)'],
 	'12135': [23.0, 'Running, 14 mph (4.3 min/mile)'],
+	'12145': [10.5, 'Running, self-selected pace'],
 	'17034': [5.3, 'Climbing hills, no load, 1 to 5% grade, moderate-to-brisk pace'],
 	'17035': [7.0, 'Climbing hills, no load, 6 to 10% grade, moderate-to-brisk pace'],
 	'17036': [8.8, 'Climbing hills, no load, 11 to 20% grade, slow-to-moderate pace'],
+	'17080': [6.0, 'Hiking, cross country'],
+	'17081': [3.8, 'Hiking slowly or ambling through fields and hillsides, no load'],
+	'17082': [5.3, 'Hiking or walking at a normal pace through fields and hillsides, no load'],
 	'17151': [2.3, 'Walking, less than 2.0 mph, level, strolling, very slow'],
 	'17152': [2.8, 'Walking, 2.0 to 2.4 mph, level, slow pace, firm surface'],
 	'17160': [3.5, 'Walking for pleasure'],
@@ -152,7 +160,11 @@ const ORIGINAL = {
 	'17358': [4.8, 'Walking, treadmill, 3.5 to 3.9 mph (5.6 to 6.3 km/h), 0% grade'],
 	'17361': [5.8, 'Walking, treadmill, 4.0 to 4.4 mph (6.4 to 7.1 km/h), 0% grade'],
 	'17364': [6.8, 'Walking, treadmill, 4.5 to 4.9 mph (7.2 to 7.9 km/h), 0% grade'],
-	'17367': [8.3, 'Walking, treadmill, 5.0 to 5.5 mph (8.0 to 8.9 km/h), 0% grade']
+	'17367': [8.3, 'Walking, treadmill, 5.0 to 5.5 mph (8.0 to 8.9 km/h), 0% grade'],
+	'18230': [9.8, 'Swimming laps, freestyle, fast, vigorous effort'],
+	'18265': [5.3, 'Swimming breaststroke, recreational'],
+	'18290': [8.0, 'Swimming, crawl, medium speed, ~50 yards/minute, vigorous effort'],
+	'18292': [5.8, 'Swimming, crawl, slow speed, 30-45 yards/minute, moderate effort']
 };
 
 const KMH = 1.609344;
@@ -247,4 +259,16 @@ test('Gehen draußen und Rad/Rudern: Codes an den Grenzen wie im Original', () =
 	assert.deepEqual([50, 99, 100, 149, 150, 199, 200].map((w) => r(w, 'rudern')), ['02071', '02071', '02072', '02072', '02073', '02073', '02074']);
 	assert.deepEqual(cardioMet({ device: 'rudern' }).codes, ['02071', '02070']);
 	assert.deepEqual(cardioMet({ device: 'gemischt' }).codes, ['02048']);
+});
+
+test('Aktivitäten außerhalb: jeder Code der Tabelle OUTSIDE ist geprüft, Bereich aus seinen Codes', () => {
+	for (const [type, rows] of Object.entries(OUTSIDE)) {
+		for (const [intensity, codes] of Object.entries(rows)) {
+			for (const c of codes) assert.ok(ORIGINAL[c], `${type} ${intensity}: ${c}`);
+			const m = outsideMet(type, intensity);
+			assert.equal(m.met, ORIGINAL[codes[0]][0]);
+			assert.equal(m.high, ORIGINAL[codes.at(-1)][0]);
+			assert.ok(m.low <= m.met && m.met <= m.high);
+		}
+	}
 });

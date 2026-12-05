@@ -303,3 +303,14 @@ test('Auswertungs-Daten laden plan_trace, template, sets_planned und prep_done m
 	pb.authStore.clear();
 	localStorage.clear();
 });
+
+test('CSV: Aktivitäten außerhalb ändern P4-1 nichts, Notizen nie im Export', async () => {
+	const before = toCsv(entries, catalog.exercises);
+	localStorage.setItem('tl-activity-outbox', JSON.stringify([{ client_id: 'a1', started: '2026-12-01T08:00:00.000Z', duration_min: 45, type: 'rad', intensity: 'mittel', km: 14, note: 'Notiz-Probe' }]));
+	assert.equal(toCsv(entries, catalog.exercises), before);
+	assert.ok(!/Notiz-Probe/.test(before));
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/lib/stats.js', import.meta.url), 'utf8');
+	assert.ok(!/'activities'|tl-activity|activityOutbox|activity\.js/.test(src), 'stats.js liest Aktivitäten erst mit P4-2');
+	localStorage.clear();
+});

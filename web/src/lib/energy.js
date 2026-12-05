@@ -1,6 +1,6 @@
 // Energieumsatz – nur mit am Original geprüften Quellen:
 // • 2024 Adult Compendium of Physical Activities, Website pacompendium.com (Kategorien Bicycling,
-//   Conditioning Exercise, Running, Walking; Codes und MET-Werte am 5. 12. 2026 Zeile für Zeile
+//   Conditioning Exercise, Running, Walking, Water Activities; Codes und MET-Werte am 5. 12. 2026 Zeile für Zeile
 //   abgeglichen, Kopie mit Beschreibungen in tests/unit/energy.test.js). Seite „Unit Conversions“:
 //   1 MET = 3,5 ml/kg/min = 1 kcal/kg/h. Fachartikel: Herrmann et al., J Sport Health Sci 2024
 //   (PMC10818145), hier nur als Literaturangabe, der Volltext ist nicht automatisch abrufbar.
@@ -39,16 +39,18 @@ const kmhOf = (mph) => tenth(mph * KMH_PER_MPH);
 
 // MET je Code, 2024 Adult Compendium (pacompendium.com, geprüft 5. 12. 2026). Nur Codes, die die App nutzt.
 export const COMPENDIUM = {
+	'01015': 4.3, '01016': 7.0, '01017': 9.0,
 	'01210': 3.5, '01214': 4.0, '01216': 5.0, '01218': 5.8, '01220': 6.0, '01224': 6.8, '01228': 8.0,
 	'01232': 10.3, '01236': 10.8, '01240': 12.5, '01244': 13.8, '01248': 16.3,
 	'02024': 2.8, '02048': 5.0, '02054': 3.5, '02055': 5.8, '02065': 9.3,
 	'02070': 7.3, '02071': 5.0, '02072': 7.5, '02073': 11.0, '02074': 14.0,
-	'12020': 7.5, '12026': 3.3, '12028': 6.5, '12029': 7.8, '12030': 8.5, '12045': 9.0, '12050': 9.3,
+	'12010': 6.0, '12020': 7.5, '12145': 10.5, '12026': 3.3, '12028': 6.5, '12029': 7.8, '12030': 8.5, '12045': 9.0, '12050': 9.3,
 	'12060': 10.5, '12070': 11.0, '12080': 11.8, '12090': 12.0, '12100': 12.5, '12110': 13.0, '12115': 14.8,
 	'12120': 14.8, '12130': 16.8, '12132': 18.5, '12134': 19.8, '12135': 23.0,
-	'17034': 5.3, '17035': 7.0, '17036': 8.8,
+	'17034': 5.3, '17035': 7.0, '17036': 8.8, '17080': 6.0, '17081': 3.8, '17082': 5.3,
 	'17151': 2.3, '17152': 2.8, '17160': 3.5, '17170': 3.0, '17190': 3.8, '17200': 4.8, '17220': 5.5, '17230': 7.0, '17231': 8.5,
-	'17340': 2.1, '17343': 2.3, '17346': 2.8, '17349': 3.0, '17352': 3.5, '17355': 3.8, '17358': 4.8, '17361': 5.8, '17364': 6.8, '17367': 8.3
+	'17340': 2.1, '17343': 2.3, '17346': 2.8, '17349': 3.0, '17352': 3.5, '17355': 3.8, '17358': 4.8, '17361': 5.8, '17364': 6.8, '17367': 8.3,
+	'18230': 9.8, '18265': 5.3, '18290': 8.0, '18292': 5.8
 };
 
 const met = (code) => COMPENDIUM[code];
@@ -162,6 +164,48 @@ export function sessionEnergy(session, profile, now = new Date()) {
 		high: Math.round(sum('high', Math.max(0, base.kcal - base.see))),
 		gross: Math.round(parts.reduce((a, p) => a + p.met * kg * (p.minutes / 60), 0)),
 		parts: parts.map((p) => ({ ...p, active: Math.round(active(p.met, p.minutes, base.kcal)) }))
+	};
+}
+
+// Aktivitäten außerhalb des Studios (P4-1, Konzept koerper-p4.md 3.1.4): je Art und Intensitätsstufe ein Eintrag.
+// Codes und Werte sind belegt (am Original geprüft am 5. 12. 2026, Kategorien Bicycling, Walking (mit Hiking),
+// Running, Water Activities); welcher Eintrag zu welcher Stufe gehört, ist eine Setzung der App (G). „Sonstiges“ hat
+// keinen Eintrag (keine kcal). Schwimmen anstrengend: Obergrenze des Bereichs 18230 („fast, vigorous effort“) (G).
+export const OUTSIDE = {
+	gehen: { leicht: ['17152'], mittel: ['17190'], anstrengend: ['17200'] },
+	rad: { leicht: ['01015'], mittel: ['01016'], anstrengend: ['01017'] },
+	laufen: { leicht: ['12010'], mittel: ['12020'], anstrengend: ['12145'] },
+	schwimmen: { leicht: ['18265'], mittel: ['18292'], anstrengend: ['18290', '18230'] },
+	wandern: { leicht: ['17081'], mittel: ['17082'], anstrengend: ['17080'] }
+};
+
+/** MET einer Aktivität (Art × Stufe) mit Bereich und Codes; null bei „Sonstiges“ oder unbekannter Eingabe. */
+export function outsideMet(type, intensity) {
+	const codes = OUTSIDE[type]?.[intensity];
+	if (!codes) return null;
+	const [code, top = code] = codes;
+	return { met: met(code), low: met(code), high: met(top), codes: [...codes] };
+}
+
+/**
+ * Aktive kcal einer Aktivität außerhalb des Studios wie bei Einheiten: MET × kg × h − eigener Grundumsatz im
+ * Zeitraum, als Bereich über den Standardfehler nach Schofield. Die Strecke geht bewusst nicht ein (G).
+ * null ohne vollständiges Körperprofil oder ohne MET (Sonstiges).
+ */
+export function activityEnergy({ type, intensity, duration_min }, profile, now = new Date()) {
+	const base = bmr(profile, now);
+	const x = outsideMet(type, intensity);
+	const min = Number(duration_min) || 0;
+	if (!base || !x || !(min > 0)) return null;
+	const kg = Number(profile.weight_kg);
+	const active = (v, bmrKcal) => Math.max(0, v * kg * (min / 60) - (bmrKcal / 1440) * min);
+	return {
+		active: Math.round(active(x.met, base.kcal)),
+		low: Math.round(active(x.low, base.kcal + base.see)),
+		high: Math.round(active(x.high, Math.max(0, base.kcal - base.see))),
+		gross: Math.round(x.met * kg * (min / 60)),
+		met: x.met,
+		codes: x.codes
 	};
 }
 

@@ -12,6 +12,7 @@
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
 	import { clearAccountData } from '$lib/account';
 	import { flush, readOutbox } from '$lib/outbox';
+	import { flushActivities, pendingActivities } from '$lib/activityOutbox';
 	import { syncUserFields, pendingUserFields } from '$lib/userField';
 	import { holder } from '$lib/gesture';
 	import BottomSheet from '$lib/BottomSheet.svelte';
@@ -89,10 +90,11 @@
 		loggingOut = true;
 		if (profTimer) { clearTimeout(profTimer); profTimer = null; saveProfNow(); } // Eingabe der letzten 600 ms nicht verlieren
 		if (!force) {
-			await Promise.all([flush(), syncUserFields()].map((p) => p.catch(() => {})));
+			await Promise.all([flush(), flushActivities(), syncUserFields()].map((p) => p.catch(() => {})));
 			const waiting = readOutbox().length;
+			const activities = pendingActivities();
 			const unsent = pendingUserFields() > 0;
-			if (waiting || live.s || unsent) { logoutAsk = { waiting, running: !!live.s, unsent }; loggingOut = false; return; }
+			if (waiting || activities || live.s || unsent) { logoutAsk = { waiting, activities, running: !!live.s, unsent }; loggingOut = false; return; }
 		}
 		if (live.s?.hr) await stopRecording().catch(() => {}); // laufende Einheit fällt weg: Aufzeichnung beenden, Gurt trennen
 		// Gerät abmelden, solange die Anmeldung noch gilt – sonst kämen die Meldungen dieses Kontos weiter.
@@ -605,6 +607,7 @@
 		<p>Auf diesem Gerät ist noch etwas, das nicht am Server liegt:</p>
 		<ul class="unsent">
 			{#if logoutView.waiting}<li>{logoutView.waiting === 1 ? 'eine gespeicherte Einheit' : `${logoutView.waiting} gespeicherte Einheiten`}</li>{/if}
+			{#if logoutView.activities}<li>{logoutView.activities === 1 ? 'eine gespeicherte Aktivität' : `${logoutView.activities} gespeicherte Aktivitäten`}</li>{/if}
 			{#if logoutView.running}<li>die laufende Einheit</li>{/if}
 			{#if logoutView.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
 		</ul>

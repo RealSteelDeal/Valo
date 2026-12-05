@@ -192,3 +192,18 @@ test('Geplante Mitteilungen enthalten nie Tipp-Titel', async () => {
 	const texts = [...list, reminderMessage('kraft'), weeklyMessage(week)].map((n) => `${n.title} ${n.body}`).join('\n');
 	for (const t of stems) assert.ok(!texts.includes(t), t);
 });
+
+test('Aktivitäten außerhalb: geplante Mitteilungen ohne Notiz, eine Aktivität hebt die Erinnerung nicht auf', async () => {
+	fakePlugin();
+	globalThis.Capacitor = { isNativePlatform: () => true };
+	await enableLocal();
+	const today = new Date();
+	localStorage.setItem('tl-activity-outbox', JSON.stringify([{ client_id: 'a1', started: today.toISOString(), duration_min: 45, type: 'rad', intensity: 'mittel', km: 14, note: 'Notiz-Probe Knie' }]));
+	pb.authStore.record.notify = { plan: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, time: '23:59', kind: 'kraft' })) };
+	await refreshLocalPlan();
+	const all = JSON.stringify([...pending.values()]);
+	assert.ok(!/Notiz-Probe|Knie|rad\b|Aktivit/.test(all));
+	const pad = (n) => String(n).padStart(2, '0');
+	const key = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+	if (today.getHours() < 23) assert.ok([...pending.values()].some((n) => n.extra.ref === `reminder|${key}|23:59`));
+});
