@@ -1,0 +1,48 @@
+// Freunde-Paket F1 (Testgrundlage, docs/konzepte/freunde.md 9): zweites Konto u2 (neu, mit Einwilligung A) im Mock,
+// Server-Routen /api/about und /api/account/consent nachgebaut, Einladungen/Einwilligungen ohne Records-Zugriff.
+// Für das Bestandskonto u1 ändert F1 nichts Sichtbares.
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, presetFriend } from '../helpers/mock-api.js';
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+test('Freund u2: Anmeldung wie gewohnt, Gerät und angelegte Routinen gehören u2', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetFriend() });
+	await login(page);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('tl-owner'))).toBe('u2');
+	await expect.poll(() => db.templates.length).toBeGreaterThan(0);
+	expect(db.templates.every((t) => t.user === 'u2')).toBe(true);
+});
+
+test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht widerrufbar, about ohne Betreiber', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetFriend() });
+	await login(page);
+	const call = (path, method = 'GET', body) => page.evaluate(async ({ path, method, body }) => {
+		const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+		return { status: r.status, json: await r.json().catch(() => null) };
+	}, { path, method, body });
+
+	for (const c of ['consent_log', 'invites', 'inviters']) expect((await call(`/api/collections/${c}/records`)).status).toBe(403);
+	const about = await call('/api/about');
+	expect(about.json).toMatchObject({ operator_ok: false, policy: 1, ip_header: true, host_backup_days: null });
+
+	expect((await call('/api/account/consent')).json.a).toMatchObject({ given: true, text: 'a1', source: 'register' });
+	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a1', policy: 1, source: 'settings' })).status).toBe(400);
+	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 1, source: 'onboarding' });
+	expect(b.json.b).toMatchObject({ given: true, text: 'b1' });
+	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 1, source: 'settings' });
+	expect(db.consent.map((e) => `${e.kind}:${e.given}`)).toEqual(['a:true', 'b:true']);
+});
+
+test('Bestandskonto u1: keine Einwilligungsfrage, kein Aufruf der neuen Routen', async ({ page }) => {
+	const urls = [];
+	page.on('request', (r) => urls.push(r.url()));
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen');
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.getByText(/willige ein/)).toHaveCount(0);
+	expect(urls.filter((u) => /\/api\/(about|account|invite)/.test(u))).toEqual([]);
+});

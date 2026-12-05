@@ -498,3 +498,18 @@ func TestPushIgnoresPlanTrace(t *testing.T) {
 		}
 	}
 }
+
+// Einwilligungen und Einladungen (Freunde-Paket) gehören nie in Mitteilungen: Push liest sie nicht.
+func TestPushIgnoresConsentAndInvites(t *testing.T) {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, word := range []string{"consent_log", "invites", "inviters"} {
+			if strings.Contains(string(src), word) {
+				t.Errorf("%s enthält %s", f, word)
+			}
+		}
+	}
+}

@@ -1,0 +1,94 @@
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { pb } from '../../src/lib/pb.js';
+import { DEVICE_KEYS, clearAccountData } from '../../src/lib/account.js';
+import {
+	POLICY_VERSION, CONSENT_KEY, CONSENT_TEXTS, CURRENT_TEXT, CONSENT_SOURCES, normalizeConsent, readConsent, consentStatus, hasA, hasB, loadConsent, setConsent
+} from '../../src/lib/consent.js';
+
+const goSrc = (f) => readFileSync(new URL(`../../../backend/account/${f}`, import.meta.url), 'utf8');
+const entry = (o = {}) => ({ given: true, text: 'a1', policy: 1, source: 'register', at: '2026-12-05T10:00:00Z', ...o });
+
+let calls;
+beforeEach(() => {
+	localStorage.clear();
+	calls = [];
+	pb.send = async (path, opts) => {
+		calls.push({ path, ...opts });
+		if (opts.method === 'POST') return { policy: 1, a: null, b: { given: opts.body.given, text: opts.body.text, policy: opts.body.policy, source: opts.body.source, at: '2026-12-05T10:00:00Z' } };
+		return { policy: 1, a: entry(), b: null };
+	};
+});
+
+test('Fassung, Kennungen und Herkunft wie im Go-Paket', () => {
+	assert.equal(Number(/const PolicyVersion = (\d+)/.exec(goSrc('account.go'))[1]), POLICY_VERSION);
+	const go = goSrc('consent.go');
+	const pairs = [.../"([a-z][a-z0-9]*)": "([ab])"/g[Symbol.matchAll](/consentTexts = map\[string\]string\{([^}]*)\}/.exec(go)[1])].map((m) => [m[1], m[2]]);
+	assert.deepEqual(Object.fromEntries(pairs), Object.fromEntries(Object.entries(CONSENT_TEXTS).map(([k, v]) => [k, v.kind])));
+	const sources = [.../"([a-z]+)": true/g[Symbol.matchAll](/clientSources = map\[string\]bool\{([^}]*)\}/.exec(go)[1])].map((m) => m[1]);
+	assert.deepEqual(sources.sort(), [...CONSENT_SOURCES].sort());
+	for (const [kind, id] of Object.entries(CURRENT_TEXT)) assert.equal(CONSENT_TEXTS[id].kind, kind);
+});
+
+test('Wortlaut: A nennt Gesundheitsdaten, B Einschränkungen und ärztliche Klärung', () => {
+	assert.match(CONSENT_TEXTS.a1.text, /Gesundheitsdaten/);
+	assert.match(CONSENT_TEXTS.a1.text, /Pulswerte/);
+	assert.match(CONSENT_TEXTS.b1.text, /Einschränkungen/);
+	assert.match(CONSENT_TEXTS.b1.text, /ärztlichen Klärung/);
+});
+
+test('normalizeConsent: nur gültige Einträge, falsche Art oder Kennung = keiner', () => {
+	assert.equal(normalizeConsent(null), null);
+	assert.equal(normalizeConsent('x'), null);
+	assert.deepEqual(normalizeConsent({}), { policy: POLICY_VERSION, a: null, b: null });
+	const st = normalizeConsent({ policy: 1, a: entry(), b: entry({ text: 'b1', given: false, source: 'settings' }) });
+	assert.equal(st.a.given, true);
+	assert.equal(st.b.given, false);
+	for (const bad of [entry({ text: 'b1' }), entry({ given: 'ja' }), entry({ policy: 0 }), entry({ policy: 1.5 }), entry({ source: 'dashboard' }), entry({ at: 'gestern' }), 'a1']) {
+		assert.equal(normalizeConsent({ a: bad }).a, null, JSON.stringify(bad));
+	}
+});
+
+test('consentStatus: unbekannt, ohne A, ältere Fassung, gültig', () => {
+	assert.equal(consentStatus(null), 'unknown');
+	assert.equal(consentStatus({ policy: 1, a: null, b: null }), 'none');
+	assert.equal(consentStatus({ policy: 1, a: entry({ given: false }), b: null }), 'none');
+	assert.equal(consentStatus({ policy: 1, a: entry(), b: null }), 'ok');
+	assert.equal(consentStatus({ policy: 1, a: { ...entry(), policy: 0 }, b: null }), 'outdated');
+	assert.equal(hasA({ a: entry() }), true);
+	assert.equal(hasB({ b: entry({ text: 'b1', given: false }) }), false);
+	assert.equal(hasB(null), false);
+});
+
+test('loadConsent holt den Stand und spiegelt ihn in tl-consent', async () => {
+	assert.equal(readConsent(), null);
+	const st = await loadConsent();
+	assert.deepEqual(calls.map((c) => [c.path, c.method]), [['/api/account/consent', 'GET']]);
+	assert.equal(st.a.text, 'a1');
+	assert.deepEqual(readConsent(), st);
+	localStorage.setItem(CONSENT_KEY, '{kaputt');
+	assert.equal(readConsent(), null);
+});
+
+test('setConsent schickt Kennung und Fassung, A nie widerrufen, nur bekannte Herkunft', async () => {
+	const st = await setConsent('b', true, 'onboarding');
+	assert.deepEqual(calls[0].body, { kind: 'b', given: true, text: 'b1', policy: POLICY_VERSION, source: 'onboarding' });
+	assert.equal(calls[0].method, 'POST');
+	assert.equal(st.b.given, true);
+	assert.deepEqual(readConsent(), st);
+	await setConsent('b', false, 'settings');
+	assert.equal(calls[1].body.given, false);
+	await assert.rejects(setConsent('a', false, 'settings'));
+	await assert.rejects(setConsent('c', true, 'settings'));
+	await assert.rejects(setConsent('b', true, 'register'));
+	assert.equal(calls.length, 2);
+});
+
+test('tl-consent ist Kontodaten: geht beim Kontowechsel mit', () => {
+	assert.equal(DEVICE_KEYS.has(CONSENT_KEY), false);
+	localStorage.setItem(CONSENT_KEY, JSON.stringify({ policy: 1, a: entry(), b: null }));
+	clearAccountData();
+	assert.equal(localStorage.getItem(CONSENT_KEY), null);
+});

@@ -1,0 +1,65 @@
+// Package limit zählt Anfragen im Speicher (gleitendes Fenster), für die eigenen Rate-Limits der Go-Routen
+// (hrimport, account). Ein Neustart setzt die Zähler zurück (G).
+package limit
+
+import (
+	"net/netip"
+	"sync"
+	"time"
+)
+
+// IPKey fasst IPv6-Adressen auf ihr /64-Präfix zusammen, sonst könnte ein Anschluss mit einem ganzen Präfix
+// je Anfrage eine neue Adresse nehmen (G: üblich, für den einzelnen Anbieter nicht belegt). IPv4 (auch als
+// IPv4-in-IPv6) bleibt je Adresse; nicht lesbare Werte bleiben unverändert.
+func IPKey(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	p, err := addr.WithZone("").Prefix(64)
+	if err != nil {
+		return ip
+	}
+	return p.String()
+}
+
+// Limiter erlaubt je Schlüssel höchstens `max` Treffer im Fenster `win`.
+type Limiter struct {
+	mu   sync.Mutex
+	max  int
+	win  time.Duration
+	hits map[string][]time.Time
+}
+
+func New(max int, win time.Duration) *Limiter {
+	return &Limiter{max: max, win: win, hits: map[string][]time.Time{}}
+}
+
+// Allow zählt einen Treffer, wenn das Limit noch nicht erreicht ist; sonst false (ohne zu zählen).
+func (l *Limiter) Allow(k string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(l.hits) > 10000 { // Speicher begrenzen: abgelaufene Einträge entfernen
+		for key, list := range l.hits {
+			if len(list) == 0 || now.Sub(list[len(list)-1]) >= l.win {
+				delete(l.hits, key)
+			}
+		}
+	}
+	list := l.hits[k]
+	i := 0
+	for i < len(list) && now.Sub(list[i]) >= l.win {
+		i++
+	}
+	list = list[i:]
+	if len(list) >= l.max {
+		l.hits[k] = list
+		return false
+	}
+	l.hits[k] = append(list, now)
+	return true
+}
