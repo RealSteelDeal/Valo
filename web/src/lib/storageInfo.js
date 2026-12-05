@@ -39,6 +39,7 @@ export const STORAGE = [
 	{ key: 'tl-cardio-last', store: 'local', scope: 'konto', purpose: 'Zuletzt gewähltes Cardio-Gerät und seine Werte (Vorbelegung).', until: ACCOUNT_GONE },
 	{ key: 'tl-profile', store: 'local', scope: 'konto', purpose: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Puls), auch ohne Netz änderbar.', until: ACCOUNT_GONE },
 	{ key: 'tl-body_log', store: 'local', scope: 'konto', purpose: 'Körperdaten (Gewicht, Körperfett, Umfänge je Tag).', until: ACCOUNT_GONE },
+	{ key: 'tl-body_more', store: 'local', scope: 'konto', purpose: 'Weitere Körperdaten, derzeit der Startpunkt der Zwischenziele zum Zielgewicht.', until: ACCOUNT_GONE },
 	{ key: 'tl-coach', store: 'local', scope: 'konto', purpose: 'Trainingsprofil mit Zielen und Einschränkungen.', until: ACCOUNT_GONE },
 	{ key: 'tl-ex_notes', store: 'local', scope: 'konto', purpose: 'Notizen zu Übungen.', until: ACCOUNT_GONE },
 	{ key: 'tl-goal_log', store: 'local', scope: 'konto', purpose: 'Wochen-Soll im Verlauf.', until: ACCOUNT_GONE },

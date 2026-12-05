@@ -38,7 +38,7 @@ export const CORE_POINTS = [
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse und Passwort (nur als Hash gespeichert, nicht lesbar), Zeitpunkt der Anlage.', why: 'Anmelden und dein Konto von anderen trennen.' },
 	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
-	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls), Körperdaten je Tag, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
+	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
 	{ title: 'Mitteilungen', text: 'Mitteilungs-Abo deines Geräts sowie geplante und gesendete Mitteilungen mit Titel und Text (Pausen- und Timer-Ende, Erinnerung, Wochenrückblick).', why: 'Dich zur richtigen Zeit erinnern.' },
 	{ title: 'Einwilligungen', text: 'Wann du welcher Fassung zugestimmt oder widersprochen hast.', why: 'Nachweis der Einwilligung (Art. 7 Abs. 1 DSGVO).' }
