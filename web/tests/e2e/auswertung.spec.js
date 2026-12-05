@@ -182,13 +182,14 @@ test('Sätze je Muskelgruppe: Arbeitssätze dieser Woche, Haupt- und Nebenmuskel
 	await expect(sec).toContainText('Aufwärm- und Drop-Sätze zählen nicht');
 });
 
-test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufklappbar, andere Erfassungsarten mit Leertext', async ({ page }) => {
+test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufklappbar, Viertel-Kilos genau, ohne Abschnitt bei Zeit und Eigengewicht', async ({ page }) => {
 	const light = [20, 22.5, 25, 27.5, 30, 32.5, 35, 37.5, 40].map((kg) => ({ key: 'bp', kg, reps: 12 }));
+	const assist = [31.25, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50].map((kg) => ({ key: 'kz', kg, reps: 6 }));
 	await mockApi(page, { preset: presetSessions([
 		{ started: daysAgo(20), sets: [{ key: 'bp', kg: 80, reps: 10, type: 'warmup' }, ...light, { key: 'bp', kg: 50, reps: 15 }, { key: 'bp', kg: 60, reps: 12 }] },
 		{ started: daysAgo(10), sets: [
 			{ key: 'bp', kg: 62.5, reps: 12 }, { key: 'bp', kg: 60, reps: 15 },
-			{ key: 'kz', kg: 30, reps: 10 }, { key: 'kz', kg: 25, reps: 8 },
+			{ key: 'kz', kg: 30, reps: 10 }, { key: 'kz', kg: 25, reps: 8 }, ...assist, { key: 'br', kg: 61.25, reps: 12 },
 			{ key: 'plk', seconds: 45 }, { key: 'lse', reps: 15 }, { key: 'lz', kg: 0, reps: 12 }
 		] }
 	]) });
@@ -220,11 +221,21 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 	await expect(sec.locator('thead th').first()).toHaveText('Gegengewicht');
 	await expect(sec.locator('tbody tr').first()).toContainText('25 kg');
 	await expect(sec.locator('tbody tr').nth(1)).toContainText('30 kg');
+	// Viertel-Kilos genau, nicht auf eine Nachkommastelle gerundet; Aufklapp-Bereich im Wort der Spalte
+	await expect(sec.locator('tbody tr').nth(2).locator('td').first()).toHaveText(/^31,25\s?kg$/);
+	await expect(sec.getByText('Alle Gegengewichte (1 weitere)')).toBeVisible();
+	await expect(sec.getByText('Alle Gewichte', { exact: false })).toHaveCount(0);
 
+	await page.goto('/auswertung?tab=uebung&u=br');
+	await expect(sec.locator('tbody tr').first().locator('td').first()).toHaveText(/^61,25\s?kg$/);
+
+	// Zeit und Eigengewicht: kein Abschnitt, kein Status ohne Handlung
 	for (const key of ['plk', 'lse']) {
 		await page.goto(`/auswertung?tab=uebung&u=${key}`);
-		await expect(sec).toContainText('Für diese Erfassungsart gibt es keine Tabelle je Gewicht.');
-		await expect(sec.locator('table')).toHaveCount(0);
+		await expect(page.locator('#panel')).toBeVisible();
+		await expect(page.getByText('Werte als Tabelle')).toBeVisible();
+		await expect(sec).toHaveCount(0);
+		await expect(page.getByText('Meiste Wdh je Gewicht')).toHaveCount(0);
 	}
 	await page.goto('/auswertung?tab=uebung&u=lz');
 	await expect(sec).toContainText('Bisher nur Sätze ohne Gewicht');

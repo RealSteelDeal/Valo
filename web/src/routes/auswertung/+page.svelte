@@ -177,7 +177,7 @@
 			<tbody>
 				{#each rows as r (r.kg)}
 					<tr class:beaten={r.beaten}>
-						<td>{fmtNum(r.kg)}&nbsp;kg</td>
+						<td>{fmtNum(r.kg, 2)}&nbsp;kg</td>
 						<td><span class="rv">{r.reps}{#if r.trophy}<Trophy class="cup" aria-hidden="true" /><span class="sr-only">{' · '}jüngster nicht übertroffener Wert</span>{/if}{#if r.beaten}<span class="beat">{' '}übertroffen</span>{/if}</span></td>
 						<td><span class="rv">{fmtDate(r.date)}{#if r.pending}<CloudUpload class="cloud" aria-hidden="true" /><span class="sr-only">{' · '}noch nicht hochgeladen</span>{/if}</span></td>
 					</tr>
@@ -366,19 +366,19 @@
 							</table>
 						</div>
 					</Disclosure>
-					<section class="reprec">
-						<SectionTitle icon={Trophy} level={3} title="Meiste Wdh je Gewicht" intro={repRows.length ? 'Je Gewicht die meisten Wiederholungen in einem Arbeitssatz und der Tag, an dem du sie zuerst geschafft hast. Der Pokal steht beim jüngsten Wert, der nicht übertroffen ist.' : undefined} />
-						{#if repRows.length}
-							{@render repTable(repRows.slice(0, REP_LIMIT))}
-							{#if repRows.length > REP_LIMIT}
-								<Disclosure summary="Alle Gewichte ({repRows.length - REP_LIMIT} weitere)">{@render repTable(repRows.slice(REP_LIMIT))}</Disclosure>
+					{#if exTracking === 'weight_reps' || exTracking === 'assisted'}
+						<section class="reprec">
+							<SectionTitle icon={Trophy} level={3} title="Meiste Wdh je Gewicht" intro={repRows.length ? 'Je Gewicht die meisten Wiederholungen in einem Arbeitssatz und der Tag, an dem du sie zuerst geschafft hast. Der Pokal steht beim jüngsten Wert, der nicht übertroffen ist.' : undefined} />
+							{#if repRows.length}
+								{@render repTable(repRows.slice(0, REP_LIMIT))}
+								{#if repRows.length > REP_LIMIT}
+									<Disclosure summary="Alle {exTracking === 'assisted' ? 'Gegengewichte' : 'Gewichte'} ({repRows.length - REP_LIMIT} weitere)">{@render repTable(repRows.slice(REP_LIMIT))}</Disclosure>
+								{/if}
+							{:else}
+								<p class="mute">Bisher nur Sätze ohne {exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} – die Tabelle erscheint mit dem ersten Satz mit {exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'}.</p>
 							{/if}
-						{:else if exTracking === 'weight_reps' || exTracking === 'assisted'}
-							<p class="mute">Bisher nur Sätze ohne {exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} – die Tabelle erscheint mit dem ersten Satz mit {exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'}.</p>
-						{:else}
-							<p class="mute">Für diese Erfassungsart gibt es keine Tabelle je Gewicht.</p>
-						{/if}
-					</section>
+						</section>
+					{/if}
 				{:else}
 					<p class="mute empty">Für diese Übung gibt es noch keine erfassten Sätze.</p>
 				{/if}
