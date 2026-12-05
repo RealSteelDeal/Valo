@@ -82,3 +82,10 @@ Beim Gegenprüfen selbst gefunden und behoben: `routine.spec.js:13` (A2 in `Sort
 - `npm run build`: ok; `node scripts/tokens.mjs --check`: `tokens.css` aktuell.
 - Playwright (Port 4176), Gesamtlauf: 370 Tests, 367 bestanden, 3 fehlgeschlagen – `push.spec.js:41` (Ursprung `127.0.0.1:4173` fest erwartet, nur lokal), `routine.spec.js:13` und `ui.spec.js:369` (beide behoben). Danach erneut: `routine.spec.js`, `motion.spec.js`, `plan.spec.js` 22 von 22; `ui.spec.js` und `coach.spec.js` 56 von 56.
 
+
+## Release (Merge mit main)
+
+- `main` mit F-E3 (`userField` mit `secret`) zusammengeführt; Konflikt nur in `CLAUDE.md` (Testlisten), beide Ergänzungen erhalten.
+- Drei Specs prüften mitten in einer Animation dieses Pakets und waren dadurch unzuverlässig; behoben, ohne eine Regel zu lockern: `appearance.spec.js` wartet nach dem Wechsel auf `data-mode` (F1 setzt ihn im Rückruf der View Transition), `ui.spec.js` „Plan aktualisieren“ misst Touch-Ziele erst nach der Einblendung der Aufklapp-Bereiche (44 px bleibt), `medien.spec.js` vergleicht Bild und Gerätewahl im selben Frame (das Sheet glitt sonst zwischen beiden Messungen).
+- `npm run test:unit`: 879 Tests, 879 bestanden; `npm run build`: ok.
+- Playwright (Port 4176), Gesamtlauf: 372 Tests, 370 bestanden, 2 fehlgeschlagen – `push.spec.js:41` (Ursprung `127.0.0.1:4173` fest erwartet, nur lokal) und `medien.spec.js:145` (behoben, danach 8 von 8); `appearance.spec.js` 25 von 25 (5 Wiederholungen), `ui.spec.js:751` 6 von 6.

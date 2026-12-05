@@ -150,9 +150,10 @@ test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', 
 	await expect(devicesGroup.getByRole('radio', { name: 'Crosstrainer' })).toHaveAttribute('aria-checked', 'true');
 	// Sichtbar beschriftet und unter dem Bild: erst die Zeichnung, dann die Wahl des Geräts im Bild
 	await expect(sheet.getByText('Gerät im Bild', { exact: true })).toBeVisible();
-	const stageBox = await sheet.locator('.stage').boundingBox();
-	const groupBox = await devicesGroup.boundingBox();
-	expect(groupBox.y).toBeGreaterThan(stageBox.y + stageBox.height);
+	// beide Maße im selben Frame, sonst verschiebt die noch laufende Einblendung des Sheets das zweite
+	const handles = [await sheet.locator('.stage').elementHandle(), await devicesGroup.elementHandle()];
+	const [stageBottom, groupTop] = await page.evaluate(([stage, group]) => [stage.getBoundingClientRect().bottom, group.getBoundingClientRect().top], handles);
+	expect(groupTop).toBeGreaterThan(stageBottom);
 	await devicesGroup.getByRole('radio', { name: 'Rudern' }).click();
 	await expect(sheet.getByRole('img', { name: 'Rudern: Strichzeichnung, Bild 1 von 3' }).locator('svg')).toBeVisible();
 	await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', 'cardio-rudern');
