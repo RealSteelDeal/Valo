@@ -5,7 +5,8 @@
 	Zwei Wege, eine Regel:
 	- Blase (kurze Erklärung ohne Daten und Quelle, im Trainingsprofil mit Quellnamen): controls = id der Blase
 	  (div.tl-bubble direkt unter der Zeile, nur gerendert, solange open), bind:open; der Knopf schaltet selbst um,
-	  Escape schließt und gibt den Fokus zurück. Ein offenes Sheet bleibt dabei offen.
+	  Escape schließt und gibt den Fokus zurück (steht die Blase in einem Sheet, bleibt es offen; liegt sie hinter
+	  einem Sheet, schließt Escape das Sheet).
 	- WhySheet (Begründung mit Daten oder Quelle): onclick öffnet es, open zeigt den gefüllten Zustand, solange es offen ist.
 -->
 <script>
@@ -19,8 +20,16 @@
 		else open = !open;
 	}
 
+	// Escape gehört der Blase, solange der Fokus bei Knopf oder Blase liegt bzw. kein Dialog darüber offen ist.
+	// Liegt die Blase hinter einem modalen Sheet, schließt Escape das Sheet (bits-ui), nicht die verdeckte Blase.
+	function mine() {
+		const active = document.activeElement;
+		if (btn?.contains(active) || document.getElementById(controls)?.contains(active)) return true;
+		return [...document.querySelectorAll('[role="dialog"]')].every((d) => d.contains(btn));
+	}
+
 	function onkeydown(e) {
-		if (e.key === 'Escape' && open && controls) {
+		if (e.key === 'Escape' && open && controls && mine()) {
 			e.preventDefault();
 			e.stopPropagation();
 			open = false;

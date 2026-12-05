@@ -39,10 +39,14 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	db.user.body_log = Array.from({ length: 21 }, (_, i) => ({ date: daysAgo(21 - i), kg: Math.round((90 - 0.1 * i) * 10) / 10 }));
 	await login(page);
 	await page.getByRole('link', { name: 'Körper', exact: true }).click();
-	await expect(kpi(page, 'Ziel')).toContainText('Ziel festlegen');
+	// Handlung ohne Wert: „Ziel festlegen“ ohne doppelte Beschriftung, links bündig wie die Wertzellen
+	const setGoal = page.locator('.tl-kpi-cell', { hasText: 'Ziel festlegen' });
+	await expect(setGoal.locator('.tl-kpi-label')).toHaveCount(0);
+	const pad = async (cell, sel) => (await cell.locator(sel).boundingBox()).x - (await cell.boundingBox()).x;
+	expect(Math.abs((await pad(setGoal, '.tl-kpi-action')) - (await pad(kpi(page, 'Gewicht'), '.tl-kpi-label')))).toBeLessThan(1);
 	await expect(row(page, 'BMI')).toContainText('Größe eintragen');
 
-	await kpi(page, 'Ziel').click();
+	await setGoal.click();
 	const goalSheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await goalSheet.getByLabel('Größe (cm)').fill('100');
 	await expect(goalSheet.getByText('120–230 cm')).toBeVisible();
@@ -54,6 +58,13 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(row(page, 'BMI')).toContainText('26,6');
 	await expect(row(page, 'BMI')).toContainText('Übergewicht');
 	await expect(kpi(page, 'Ziel')).toContainText('−3');
+	// Kennzahlenzeile (N13): Knopf- und Wertzellen fluchten links und sind gleich hoch; „kg“ bleibt bei der Zahl
+	const cells = ['Gewicht', '30 Tage', 'Ziel'].map((n) => kpi(page, n));
+	const pads = await Promise.all(cells.map((c) => pad(c, '.tl-kpi-label')));
+	expect(Math.max(...pads) - Math.min(...pads)).toBeLessThan(1);
+	const hs = await Promise.all(cells.map(async (c) => (await c.boundingBox()).height));
+	expect(Math.max(...hs) - Math.min(...hs)).toBeLessThan(1);
+	await expect.poll(() => kpi(page, 'Gewicht').locator('.tl-kpi-sub').evaluate((e) => e.textContent)).toMatch(/\u00a0kg$/);
 	await expect(row(page, 'Prognose')).toContainText('−0,7 kg/Woche');
 
 	await page.getByLabel('Gewicht in kg').fill('87,9');
@@ -63,6 +74,9 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	// Fehler am Feld: Meldung darunter, Rahmen sichtbar markiert; unter „Eintragen“ nur der Hinweis
 	await expect(page.getByLabel('Taille (cm)')).toHaveAttribute('aria-invalid', 'true');
 	await expect(page.locator('.fld', { has: page.getByLabel('Taille (cm)') }).getByRole('alert')).toHaveText('Bitte 40–200 cm.');
+	// Fehlertext wächst nur nach unten: Felder einer Zeile bleiben auf gleicher Höhe (N12)
+	const top = async (label) => (await page.getByLabel(label).boundingBox()).y;
+	expect(Math.abs((await top('Taille (cm)')) - (await top('Körperfett (%)')))).toBeLessThan(1);
 	await expect(page.getByLabel('Taille (cm)')).toHaveCSS('border-top-width', '2px');
 	await expect(page.getByRole('status')).toContainText('Bitte das markierte Feld prüfen.');
 	await page.getByLabel('Taille (cm)').fill('94');
@@ -78,7 +92,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(chart).toBeVisible();
 	await expect(chart.locator('line.goal')).toHaveCount(1);
 	await expect(chart.locator('path.line.raw')).toHaveCount(1);
-	await expect(kpi(page, 'Gewicht')).toContainText(/Ø 7 Tage 88,\d kg/);
+	await expect(kpi(page, 'Gewicht')).toContainText(/Ø 7 Tage 88,\d\skg/);
 	await expect(page.getByText(/^Linie = Ø 7 Tage, Punkte = Einträge\./)).toBeVisible();
 	await expect(page.locator('main')).not.toContainText('Trend');
 	await page.getByLabel('Wert').selectOption('waist');
@@ -158,4 +172,42 @@ test('Startseite nach dem Anmelden: heute eingetragenes Gewicht steht da statt d
 	await login(page);
 	await expect(page.locator('a.bodyrow')).toContainText('Heute 88,4 kg');
 	await expect(page.getByLabel('Gewicht heute in kg')).toHaveCount(0);
+});
+
+test('Ziel ohne Gewicht im Verlauf: Zelle „Ziel“ bleibt der Einstieg zu „Größe und Ziel“', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, height_cm: 182, goal_kg: 80 };
+	db.user.body_log = [{ date: daysAgo(3), waist: 90 }];
+	await login(page);
+	await page.goto('/koerper');
+	const goal = kpi(page, 'Ziel');
+	await expect(goal).toContainText('80');
+	await expect(goal).toContainText('erst Gewicht eintragen');
+	await goal.click();
+	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
+	await expect(sheet.getByLabel('Zielgewicht (kg)')).toHaveValue('80');
+	await sheet.getByLabel('Zielgewicht (kg)').fill('');
+	await sheet.getByRole('button', { name: 'Speichern' }).click();
+	await expect(sheet).toBeHidden();
+	await expect.poll(() => db.user.profile.goal_kg).toBeFalsy();
+	await expect(page.getByRole('button', { name: 'Ziel festlegen' })).toBeVisible();
+});
+
+test('Info-Blase hinter einem Sheet: Escape schließt das Sheet, danach die Blase', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88, height_cm: 182 };
+	db.user.body_log = [{ date: daysAgo(2), kg: 88 }];
+	await login(page);
+	await page.goto('/koerper#weitere-werte');
+	await page.getByRole('button', { name: 'Warum: BMI' }).click();
+	await expect(page.locator('#xi-bmi')).toBeVisible();
+	await page.getByRole('button', { name: 'Ziel festlegen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
+	await expect(sheet).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	await expect(page.locator('#xi-bmi')).toBeVisible();
+	await page.getByRole('button', { name: 'Warum: BMI' }).focus();
+	await page.keyboard.press('Escape');
+	await expect(page.locator('#xi-bmi')).toHaveCount(0);
 });

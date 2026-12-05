@@ -254,9 +254,11 @@
 	/* Kennzahlenzeile (Verschlanken N13, KpiRow.svelte): bis 3 Werte (ab 390 px 4), Beschriftung 12/600, Wert 20 px
 	   in der Überschriftenschrift, Bezug darunter, ohne Icons */
 	.tl-kpi { display: grid; grid-template-columns: repeat(var(--kpi-cols, 3), minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+	.tl-kpi-item { display: grid; min-width: 0; }
 	@media (min-width: 390px) { .tl-kpi { grid-template-columns: repeat(var(--kpi-cols-wide, 3), minmax(0, 1fr)); } }
 	.tl-kpi-cell {
-		display: grid; align-content: start; justify-items: start; gap: 2px; min-height: var(--touch); padding: 10px 12px; text-align: left;
+		/* justify-content: start gegen die zentrierende Knopf-Regel: Knopf- und Wertzellen fluchten links, alle füllen die Zeile */
+		display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-content: start; justify-items: start; gap: 2px; min-height: var(--touch); height: 100%; padding: 10px 12px; text-align: left;
 		background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); color: var(--foreground);
 		font: 400 var(--kpi-sub-size)/1.35 var(--font-sans); text-transform: none; letter-spacing: normal; width: 100%;
 	}

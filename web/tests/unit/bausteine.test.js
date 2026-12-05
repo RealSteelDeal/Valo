@@ -384,6 +384,10 @@ test('Kennzahlenzeile (N13): ohne Icons, nie „–“, Wert 20 px in der Übers
 	assert.doesNotMatch(body, /'–'|>–</);
 	for (const a of ['Größe eintragen', 'Taille messen', 'Körperfett eintragen']) assert.match(body, new RegExp(`class="tl-textbtn xact"[^\\n]*>${a}</button>`), a);
 	assert.match(k, /action: 'Ziel festlegen'/);
+	// Ziel ohne Gewicht: Zelle bleibt Einstieg ins Sheet; „kg“ in Unterzeilen nie allein in einer Zeile
+	assert.match(k, /lines: \['erst Gewicht eintragen'\], onclick: openGoal/);
+	assert.doesNotMatch(k.slice(k.indexOf('const kpis'), k.indexOf('].filter(Boolean)', k.indexOf('const kpis'))), / kg`/);
+	assert.match(app, /\.tl-kpi-cell \{[^}]*justify-content: start;[^}]*height: 100%/);
 	// Einordnungen (BMI, Taille/Größe) nur im Akkordeon mit Info-Knopf
 	assert.match(body, /<InfoButton small label="Warum: BMI"/);
 	assert.match(body, /<InfoButton small label="Warum: Taille\/Größe"/);

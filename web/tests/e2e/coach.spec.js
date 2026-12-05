@@ -34,6 +34,13 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await expect(whyExp).toContainText('schon zum Steuern taugt [ACSM 2009, Helms 2016]');
 	await expect(whyExp).not.toContainText('[2]');
 	await expect(whyExp.getByRole('link', { name: /ACSM 2009 · Leitlinie/ })).toHaveAttribute('href', /^https:\/\//);
+	// Blase direkt unter dem Kartentitel: auch in langen Karten nach dem Antippen im Bild
+	const infoGoal = page.getByRole('button', { name: 'Warum: Ziele' });
+	await infoGoal.click();
+	await expect(page.locator('#why-goal')).toBeInViewport();
+	const below = (await page.locator('#why-goal').boundingBox()).y - (await infoGoal.boundingBox()).y;
+	expect(below).toBeLessThan(80);
+	await infoGoal.click();
 
 	await page.getByRole('radio', { name: '6 Monate bis 2 Jahre' }).click();
 	await expect(page.getByRole('textbox', { name: 'Krafttage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung

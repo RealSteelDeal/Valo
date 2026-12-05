@@ -5,17 +5,21 @@
 	„Weitere Werte“.
 	items: [{ key?, label, value, unit?, lines?: [Text | { text, class }], onclick?, title? }] – mit onclick ist die
 	Zelle ein Knopf (zugänglicher Name aus title bzw. Beschriftung und Wert). Ein leerer Wert als Handlung:
-	{ label, action: 'Ziel festlegen', onclick } (Text in --primary-ink statt eines Werts).
+	{ label, action: 'Ziel festlegen', onclick } (Text in --primary-ink statt eines Werts; nennt die Handlung die
+	Beschriftung schon, entfällt diese).
 -->
 <script>
 	let { items = [], class: cls = '', ...rest } = $props();
 
 	const shown = $derived(items.filter((it) => it && ((it.value != null && it.value !== '') || (it.action && it.onclick))).slice(0, 4));
 	const lineOf = (l) => (typeof l === 'string' ? { text: l } : l);
+	// Handlung ohne Wert, die die Beschriftung schon nennt („Ziel festlegen“): Beschriftung nicht doppelt zeigen
+	const isEmpty = (it) => it.value == null || it.value === '';
+	const repeats = (it) => !!it.action && isEmpty(it) && it.action.toLowerCase().includes(String(it.label).toLowerCase());
 </script>
 
 {#snippet cell(it)}
-	<span class="tl-kpi-label">{it.label}</span>
+	{#if !repeats(it)}<span class="tl-kpi-label">{it.label}</span>{/if}
 	{#if it.action && (it.value == null || it.value === '')}
 		<span class="tl-kpi-action">{it.action}</span>
 	{:else}

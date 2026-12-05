@@ -23,7 +23,7 @@ test('Ziel setzen: Start aus Ø 7 Tage, Liste, Linien im Diagramm und Unterzeile
 	await page.goto('/koerper');
 	await expect(page.getByRole('heading', { name: 'Zwischenziele' })).toHaveCount(0);
 
-	await kpi(page, 'Ziel').click();
+	await page.getByRole('button', { name: 'Ziel festlegen' }).click(); // ohne Ziel nur die Handlung, ohne doppelte Beschriftung
 	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await sheet.getByLabel('Zielgewicht (kg)').fill('76');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
@@ -125,7 +125,7 @@ test('Ohne Netz: Ziel setzen zeigt die Zwischenziele sofort, Start wird später 
 	await login(page);
 	await page.goto('/koerper');
 	await context.setOffline(true);
-	await kpi(page, 'Ziel').click();
+	await page.getByRole('button', { name: 'Ziel festlegen' }).click(); // ohne Ziel nur die Handlung, ohne doppelte Beschriftung
 	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await sheet.getByLabel('Zielgewicht (kg)').fill('76');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();

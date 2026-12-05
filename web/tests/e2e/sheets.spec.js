@@ -36,7 +36,7 @@ async function eachSheet(page, check) {
 	await settled(page);
 
 	await page.goto('/koerper');
-	await page.locator('.tl-kpi-cell', { has: page.locator('.tl-kpi-label', { hasText: /^Ziel$/ }) }).click();
+	await page.locator('.tl-kpi-cell', { hasText: /^\s*Ziel/ }).click();
 	await check(sheet(page, 'Größe und Ziel'));
 }
 

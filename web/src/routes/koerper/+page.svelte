@@ -191,11 +191,14 @@
 
 	// Kennzahlenzeile (N13): Gewicht, 30 Tage, Ziel; leere Werte fallen weg, „Ziel festlegen“ nur als Handlung.
 	const kpis = $derived([
-		lastKg && { key: 'kg', label: 'Gewicht', value: fmt(lastKg.value), unit: 'kg', lines: [avg.length > 1 ? `Ø 7 Tage ${fmt(avg.at(-1).value)} kg` : fmtDay(lastKg.date)] },
+		lastKg && { key: 'kg', label: 'Gewicht', value: fmt(lastKg.value), unit: 'kg', lines: [avg.length > 1 ? `Ø 7 Tage ${fmt(avg.at(-1).value)}\u00a0kg` : fmtDay(lastKg.date)] },
 		change && { key: 'change', label: '30 Tage', value: signed(change.diff), unit: 'kg', lines: [`seit ${fmtDay(change.from.date, { day: '2-digit', month: '2-digit' })}`] },
 		goal
-			? { key: 'goal', label: 'Ziel', value: goal.reached ? 'erreicht' : signed(goal.rest), unit: goal.reached ? '' : 'kg', lines: [`${goal.reached ? 'Ziel' : 'bis'} ${fmt(pv.goal_kg)} kg`], onclick: openGoal }
-			: !pv.goal_kg && { key: 'goal', label: 'Ziel', action: 'Ziel festlegen', onclick: openGoal }
+			? { key: 'goal', label: 'Ziel', value: goal.reached ? 'erreicht' : signed(goal.rest), unit: goal.reached ? '' : 'kg', lines: [`${goal.reached ? 'Ziel' : 'bis'} ${fmt(pv.goal_kg)}\u00a0kg`], onclick: openGoal }
+			: pv.goal_kg
+				// Ziel ohne Gewicht im Verlauf (noch keins bzw. alle gelöscht): die Zelle bleibt der Einstieg ins Sheet
+				? { key: 'goal', label: 'Ziel', value: fmt(pv.goal_kg), unit: 'kg', lines: ['erst Gewicht eintragen'], onclick: openGoal, title: `Ziel ${fmt(pv.goal_kg)} kg, erst Gewicht eintragen – Größe und Ziel ändern` }
+				: { key: 'goal', label: 'Ziel', action: 'Ziel festlegen', onclick: openGoal }
 	].filter(Boolean));
 
 	// „Weitere Werte“ (N13): BMI, Taille/Größe, Körperfett mit Einordnung, Prognose und nächstes Zwischenziel;
@@ -786,6 +789,12 @@
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
 	.method b { color: var(--ink); }
 	.fld { display: grid; gap: 4px; min-width: 0; align-content: end; }
+	/* Felder einer Zeile fluchten (N12): Name, Eingabe und Fehlertext je eine Zeile des Rasters (subgrid). Ein
+	   zweizeiliger Name schiebt beide Eingaben gleich, ein Fehlertext wächst nur nach unten. */
+	.grid2 { align-items: start; }
+	.grid2 > .fld { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+	.grid2 > .fld > :first-child { align-self: end; margin-bottom: 4px; }
+	.grid2 > .fld > .perr { margin-top: 4px; }
 	.fhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 32px; font-size: 13px; color: var(--mute); }
 	/* Name bricht an Leerzeichen um (nur ein überlanges Wort mitten drin), das Badge rutscht bei Bedarf in die nächste Zeile. */
 	.fname { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
