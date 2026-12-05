@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tokensCss, backgroundHex } from '../../scripts/tokens.mjs';
+import { THEME_COLORS } from '../../src/lib/appearanceBoot.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const css = read('src/tokens.css');
@@ -35,6 +36,8 @@ test('src/tokens.css ist der aktuelle Stand des Generators (npm run tokens)', ()
 test('theme-color und Manifest-Farben = Hex von --background (Manifest: dunkel)', () => {
 	const light = hex(MODES.light['--background']), dark = hex(MODES.dark['--background']);
 	assert.deepEqual(backgroundHex(), { light, dark });
+	// Startskript setzt theme-color je aufgelöstem Modus; die beiden Metas in app.html sind nur der Rückfall ohne Skript
+	assert.deepEqual(THEME_COLORS.studio, { light, dark });
 	const html = read('src/app.html');
 	assert.match(html, new RegExp(`theme-color" content="${light}" media="\\(prefers-color-scheme: light\\)`));
 	assert.match(html, new RegExp(`theme-color" content="${dark}" media="\\(prefers-color-scheme: dark\\)`));
@@ -42,6 +45,22 @@ test('theme-color und Manifest-Farben = Hex von --background (Manifest: dunkel)'
 	assert.equal(manifest.background_color, dark);
 	assert.equal(manifest.theme_color, dark);
 	assert.equal(manifest.orientation, 'portrait');
+});
+
+test('Modus: data-mode erzwingt Hell/Dunkel, ohne Attribut gilt das System (gleiche Werte je Modus)', () => {
+	const body = (sel) => {
+		const i = css.indexOf(`${sel} {`);
+		assert.ok(i >= 0, `${sel} fehlt`);
+		return css.slice(css.indexOf('{', i) + 1, css.indexOf('}', i)).replace(/\s+/g, ' ').trim();
+	};
+	assert.equal(body(":root[data-mode='dark']"), body(":root:not([data-mode='light'])"));
+	assert.equal(body(":root[data-mode='light'] .tl-hero"), body(":root:not([data-mode='dark']) .tl-hero"));
+	assert.match(body(":root[data-mode='dark']"), /color-scheme: dark;/);
+	assert.match(css, /@media \(prefers-color-scheme: dark\) \{\s+:root:not\(\[data-mode='light'\]\) \{/);
+	assert.match(css, /@media not \(prefers-color-scheme: dark\) \{\s+:root:not\(\[data-mode='dark'\]\) \.tl-hero \{/);
+	// Tailwinds dark:-Variante folgt dem Attribut, nicht mehr der Media Query
+	assert.match(read('src/app.css'), /@custom-variant dark \(&:where\(\[data-mode='dark'\], \[data-mode='dark'\] \*\)\);/);
+	assert.doesNotMatch(read('src/app.css'), /prefers-color-scheme/);
 });
 
 // Vierer je Rolle: Fläche, Schrift darauf, Text/Icon in der Farbe, getönte Fläche
