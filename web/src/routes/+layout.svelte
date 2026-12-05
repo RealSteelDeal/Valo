@@ -12,6 +12,7 @@
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
 	import '$lib/profile';
 	import '$lib/body';
+	import '$lib/bodyMore';
 	import '$lib/exNotes';
 	import '$lib/plates';
 	import '$lib/loadsteps';

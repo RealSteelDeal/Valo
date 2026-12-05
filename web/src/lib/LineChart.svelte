@@ -5,8 +5,10 @@
 	 * points: [{ date: Date, value: number, pending?: boolean }]
 	 * trend: optional gleiche Länge/Daten wie points (z. B. 7-Tage-Mittel) – dann ist diese Linie die
 	 * Hauptlinie, die Einzelwerte bleiben als Punkte. goal: optionale Ziellinie (gestrichelt).
+	 * marks: optionale Meilenstein-Linien [{ value, label, reached }] (Zwischenziele), gestrichelt in der Textfarbe;
+	 * nur im sichtbaren Bereich, Beschriftung links über der Linie, entfällt, wo sie eine andere überdecken würde.
 	 */
-	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel' } = $props();
+	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel', marks = [] } = $props();
 
 	let w = $state(340);
 	let active = $state(null);
@@ -27,6 +29,16 @@
 	const path = $derived(line(points));
 	const trendPath = $derived(trend?.length > 1 ? line(trend) : '');
 	const showGoal = $derived(goal != null && goal >= bottom && goal <= top);
+	const MARK_GAP = 14; // Zeilenhöhe der Beschriftung (12 px Schrift)
+	const markLines = $derived.by(() => {
+		const placed = showGoal ? [y(goal)] : [];
+		return (marks || []).filter((m) => Number.isFinite(m.value) && m.value >= bottom && m.value <= top && m.value !== goal).map((m) => {
+			const my = y(m.value);
+			const room = my - P.t >= MARK_GAP && placed.every((py) => Math.abs(py - my) >= MARK_GAP);
+			if (room) placed.push(my);
+			return { ...m, y: my, text: room };
+		});
+	});
 	const dotR = $derived(points.length > 60 ? 2.5 : trend ? 3 : 4);
 	const xLabels = $derived(points.length > 1 ? [points[0], points[points.length - 1]] : points);
 
@@ -73,6 +85,10 @@
 		{#if active != null}
 			<line class="cross" x1={x(points[active])} x2={x(points[active])} y1={P.t} y2={H - P.b} />
 		{/if}
+		{#each markLines as mk (mk.value)}
+			<line class="mark" class:reached={mk.reached} x1={P.l} x2={w - P.r} y1={mk.y} y2={mk.y} />
+			{#if mk.text}<text class="marktx" x={P.l + 4} y={mk.y - 6}>{mk.label}</text>{/if}
+		{/each}
 		{#if showGoal}
 			<line class="goal" x1={P.l} x2={w - P.r} y1={y(goal)} y2={y(goal)} />
 			<text class="goaltx" x={P.l + 4} y={y(goal) - 6}>Ziel {fmt(goal)}{unit ? ` ${unit}` : ''}</text>
@@ -116,6 +132,8 @@
 	.dot.faint:not(.on) { fill: color-mix(in oklch, var(--c-line) 45%, var(--card)); stroke-width: 1; }
 	.goal { stroke: var(--success); stroke-width: 1.5; stroke-dasharray: 5 4; }
 	.goaltx { fill: var(--success-ink); font: 600 12px var(--font-sans); }
+	.mark { stroke: var(--foreground); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .7; }
+	.marktx { fill: var(--foreground); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 	.cross { stroke: var(--mute); stroke-width: 1; }
 	.tip {
 		position: absolute; top: -8px; width: 140px; transform: translateY(-100%); pointer-events: none;

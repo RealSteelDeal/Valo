@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, mergeLog } from '../../src/lib/body.js';
+import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, mergeLog, milestones, milestoneState, weeksUntil, goalStartValue, GOAL_TOLERANCE_KG } from '../../src/lib/body.js';
 import { readProfile, profileField } from '../../src/lib/profile.js';
 import { exNotes, noteFor, setNote, exerciseHistory, recentWorkSets, historyLine } from '../../src/lib/exNotes.js';
 import { regressionHint } from '../../src/lib/data.js';
@@ -266,4 +266,90 @@ test('Tempo nur aus den letzten 4 Wochen; Veränderung auch für Körperfett', (
 	const log = [{ date: '2026-01-10', fat: 25 }, { date: '2026-11-28', kg: 88, fat: 21 }, { date: '2026-12-01', fat: 20 }];
 	const t = trend(log, 30, new Date(2026, 11, 1), 'fat');
 	assert.deepEqual([t.from.date, t.diff], ['2026-01-10', -5]);
+});
+
+// Zwischenziele (P4-4, Konzept koerper-p4.md 3.3)
+
+test('Zwischenziele: alle 2 kg, ≥ 1 kg Abstand zu Start und Ziel, vom Start aus', () => {
+	assert.deepEqual(milestones(82.4, 76), [80, 78]); // 82 liegt nur 0,4 vom Start entfernt
+	assert.deepEqual(milestones(79.5, 76), [78]);
+	assert.deepEqual(milestones(90, 80), [88, 86, 84, 82]);
+	assert.deepEqual(milestones(77, 85), [78, 80, 82, 84], 'Zunehmen symmetrisch; genau 1 kg Abstand bleibt');
+});
+
+test('Zwischenziele: Grenzen bei Spanne und Abstand', () => {
+	assert.deepEqual(milestones(77.9, 76), [], 'unter 2 kg Spanne keine');
+	assert.deepEqual(milestones(76, 77.9), []);
+	assert.deepEqual(milestones(79, 77), [78], 'genau 2 kg Spanne');
+	assert.deepEqual(milestones(80, 76.9), [78]);
+	assert.deepEqual(milestones(80, 77.1), [], '78 liegt 0,9 kg vom Ziel, 80 ist der Start');
+	assert.deepEqual(milestones(80.9, 76), [78], '80 liegt 0,9 kg vom Start');
+	assert.deepEqual(milestones(81, 76), [80, 78], '80 liegt genau 1 kg vom Start');
+	assert.deepEqual(milestones(null, 76), []);
+});
+
+const day = (n) => `2026-11-${String(n).padStart(2, '0')}`;
+
+test('Erreicht über Ø 7 Tage statt Einzelwert, erstes Datum ab dem Start, bleibt erreicht', () => {
+	// Einzelwert 79,6 am 10. (Ø noch 80,6) reicht nicht; erst das Mittel unter 80 am 14. zählt.
+	const raw = [[1, 81], [3, 81], [6, 80.8], [10, 79.6], [12, 80.2], [14, 79.5], [16, 79.4], [20, 80.6], [24, 81]].map(([d, v]) => ({ date: day(d), value: v }));
+	const avg = movingAverage(raw);
+	const goal = { kg: 76, start: 81, from: day(1), seen: [] };
+	const st = milestoneState(avg, goal, { now: new Date(2026, 10, 24) });
+	assert.equal(avg.find((p) => p.date === day(10)).value > 80, true);
+	assert.deepEqual(st.list.map((x) => [x.kg, x.goal, x.reached]), [[80, false, day(14)], [78, false, null], [76, true, null]]);
+	assert.equal(st.current > 80, true, 'Ø wieder über 80 – trotzdem bleibt 80 erreicht');
+	assert.equal(st.next.kg, 78);
+	assert.deepEqual(st.fresh, [80]);
+	// vor dem Start Erreichtes zählt nicht
+	assert.equal(milestoneState(avg, { ...goal, from: day(21) }, { now: new Date(2026, 10, 24) }).list[0].reached, null);
+});
+
+test('Zunehmen: erreicht bei ≥; Ziel innerhalb ±0,3 kg wie goalForecast', () => {
+	const avg = [{ date: day(1), value: 60 }, { date: day(8), value: 62.1 }, { date: day(15), value: 63.75 }];
+	const st = milestoneState(avg, { kg: 64, start: 60, from: day(1), seen: [62] }, { now: new Date(2026, 10, 15) });
+	assert.deepEqual(st.list.map((x) => [x.kg, x.reached]), [[62, day(8)], [64, day(15)]]);
+	assert.deepEqual(st.fresh, [64], '62 ist schon gesehen');
+	assert.equal(st.next, null);
+	assert.equal(goalForecast(63.75, 64, null).reached, true, 'gleiche Spanne wie die Prognose');
+	assert.equal(GOAL_TOLERANCE_KG, 0.3);
+});
+
+test('Ziel schon beim Start erreicht meldet sich nicht; ohne Start kein Stand', () => {
+	const avg = [{ date: day(1), value: 76.2 }];
+	const st = milestoneState(avg, { kg: 76, start: 76.2, from: day(1), seen: [] });
+	assert.deepEqual(st.list.map((x) => x.kg), [76]);
+	assert.equal(st.list[0].reached, day(1));
+	assert.deepEqual(st.fresh, []);
+	assert.equal(milestoneState(avg, null), null);
+	assert.equal(milestoneState(avg, { kg: 76, start: null, from: day(1), seen: [] }), null);
+});
+
+test('Prognose zum nächsten Zwischenziel aus goalForecast, in Wochen', () => {
+	const now = new Date(2026, 10, 20, 12);
+	const avg = [{ date: day(1), value: 82.4 }, { date: day(20), value: 81.5 }];
+	const goal = { kg: 76, start: 82.4, from: day(1), seen: [] };
+	const st = milestoneState(avg, goal, { now, rate: -0.5 });
+	assert.equal(st.next.kg, 80);
+	// 1,5 kg bei 0,5 kg/Woche = 3 Wochen, genau wie goalForecast(81,5; 80; −0,5)
+	assert.deepEqual(st.next.date, goalForecast(81.5, 80, -0.5, now).date);
+	assert.equal(weeksUntil(st.next.date, now), 'ca. 3\u00a0Wochen');
+	assert.equal(weeksUntil(new Date(now.getTime() + 2 * 864e5), now), 'ca. 1\u00a0Woche');
+	assert.equal(weeksUntil(null), '');
+	// Tempo in die falsche Richtung oder fehlend: ohne Dauer
+	assert.equal(milestoneState(avg, goal, { now, rate: 0.4 }).next.date, null);
+	assert.equal(milestoneState(avg, goal, { now }).next.date, null);
+});
+
+test('Start: Ø 7 Tage des neuesten Eintrags, sonst Profilgewicht', () => {
+	const log = [{ date: '2026-11-18', kg: 82 }, { date: '2026-11-20', kg: 81 }, { date: '2026-11-21', waist: 90 }];
+	assert.equal(goalStartValue(log, 90), 81.5);
+	assert.equal(goalStartValue([{ date: '2026-11-21', waist: 90 }], 90), 90);
+	assert.equal(goalStartValue([], null), null);
+});
+
+test('goalForecast bleibt unverändert (Prognose der Ziel-Kachel)', () => {
+	const now = new Date(2026, 10, 30);
+	assert.deepEqual(goalForecast(88, 85, -0.5, now), { rest: -3, reached: false, date: new Date(2026, 11, 42) });
+	assert.deepEqual(goalForecast(85.3, 85, -0.5, now), { rest: -0.3, reached: true, date: null });
 });
