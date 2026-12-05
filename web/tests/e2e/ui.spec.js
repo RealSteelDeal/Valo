@@ -802,3 +802,49 @@ for (const width of [390, 360]) {
 		expect(await smallIn(page, 'main button, main a, .savebar button')).toEqual([]);
 	});
 }
+
+// Fortschrittsfotos (P4-6): Raster, Vergleich und Sheets in hell und dunkel ohne horizontalen Scroll, Ziele ≥ 44 px.
+for (const width of [390, 360]) {
+	for (const colorScheme of ['light', 'dark']) {
+		test(`Fotos bei ${width} px (${colorScheme}): Raster, Vergleich, Sheets – Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await page.emulateMedia({ colorScheme });
+			const db = await mockApi(page);
+			await login(page);
+			const b64 = await page.evaluate(async () => {
+				const c = new OffscreenCanvas(360, 480);
+				const x = c.getContext('2d');
+				x.fillStyle = 'gray';
+				x.fillRect(0, 0, 360, 480);
+				const u = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer());
+				return btoa(String.fromCharCode(...u));
+			});
+			for (const [i, date] of ['2026-09-01', '2026-10-01', '2026-11-01', '2026-11-20'].entries()) {
+				const id = `photo${String(i).padStart(10, '0')}`;
+				db.photos.push({ id, collectionId: 'pbc_body_photos', collectionName: 'body_photos', user: 'u1', client_id: `c${i}`, date, pose: 'vorne', width: 1200, height: 1600, file: `f${i}.jpg`, thumb: `t${i}.jpg`, enc: null, created: `${date} 10:00:00Z` });
+				db.photoFiles[`f${i}.jpg`] = db.photoFiles[`t${i}.jpg`] = Buffer.from(b64, 'base64');
+			}
+			const small = () => smallIn(page, 'main button, main input:not([type=file]), main a, main summary, nav.tabbar a, [role="dialog"] button, [role="dialog"] input');
+			const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			await page.goto('/koerper/fotos');
+			await expect(page.locator('ul.grid .tile img')).toHaveCount(4);
+			await page.getByText('Wie werden Fotos gespeichert?').click();
+			await noScroll();
+			expect(await small()).toEqual([]);
+			await page.getByRole('radio', { name: 'Vergleich' }).click();
+			await expect(page.locator('.stage img.layer')).toHaveCount(2);
+			await noScroll();
+			expect(await small()).toEqual([]);
+			await page.getByRole('radio', { name: 'Raster' }).click();
+			await page.getByRole('button', { name: /Foto vom 1\. Oktober/ }).click();
+			const sheet = page.getByRole('dialog', { name: 'Foto' });
+			await still(sheet);
+			await expect(sheet.getByRole('img')).toBeVisible();
+			await noScroll();
+			expect(await small()).toEqual([]);
+			await sheet.getByRole('button', { name: 'Ändern' }).click();
+			await still(page.getByRole('dialog', { name: 'Datum und Ansicht' }));
+			expect(await small()).toEqual([]);
+		});
+	}
+}

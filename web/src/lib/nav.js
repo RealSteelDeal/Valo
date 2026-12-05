@@ -2,12 +2,13 @@
 
 export const TAB_PATHS = ['/', '/einheiten', '/koerper', '/auswertung', '/einstellungen'];
 /**
- * Unterseiten mit Tab-Leiste; sie gehören zu dem Tab, von dem aus sie geöffnet wurden. Ohne Tab-Leiste bleiben
+ * Unterseiten mit Tab-Leiste (Routinen & Wochenplan, Übungen, Fortschrittsfotos /koerper/fotos); sie gehören zu dem
+ * Tab, von dem aus sie geöffnet wurden. Ohne Tab-Leiste bleiben
  * Seiten mit eigener Aktionsleiste unten: Routineneditor (/plan/routine), „Plan aktualisieren“ (/plan/aktualisieren),
  * Einheit, Bearbeiten/Nachtragen, Aktivität eintragen (/koerper/aktivitaet) und Trainingsprofil. Ebenfalls ohne:
  * die öffentlichen Seiten /datenschutz, /ueber und /ueber/lizenzen (auch ohne Anmeldung erreichbar) und die Bildnachweise.
  */
-export const SUB_PATHS = ['/plan', '/plan/uebungen'];
+export const SUB_PATHS = ['/plan', '/plan/uebungen', '/koerper/fotos'];
 
 export const normPath = (p) => p.replace(/\/$/, '') || '/';
 

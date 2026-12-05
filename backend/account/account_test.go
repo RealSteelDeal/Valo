@@ -428,6 +428,11 @@ func TestAboutVersion(t *testing.T) {
 
 // ---------- Einwilligung ----------
 
+// pol setzt die aktuelle Fassung (@P), eine zu neue (@N) bzw. die vorige (@O) in einen Anfragekörper ein.
+func pol(s string) string {
+	return strings.NewReplacer("@P", fmt.Sprint(PolicyVersion), "@N", fmt.Sprint(PolicyVersion+1), "@O", fmt.Sprint(PolicyVersion-1)).Replace(s)
+}
+
 func TestConsentRoutes(t *testing.T) {
 	e := setup(t)
 	u := newUser(t)
@@ -436,7 +441,7 @@ func TestConsentRoutes(t *testing.T) {
 	if r := e.do("GET", "/api/account/consent", "", nil); r.code != http.StatusUnauthorized {
 		t.Fatalf("ohne Anmeldung: %d", r.code)
 	}
-	if r := e.do("POST", "/api/account/consent", `{"kind":"b","given":true,"text":"b1","policy":1,"source":"settings"}`, nil); r.code != http.StatusUnauthorized {
+	if r := e.do("POST", "/api/account/consent", pol(`{"kind":"b","given":true,"text":"b1","policy":@P,"source":"settings"}`), nil); r.code != http.StatusUnauthorized {
 		t.Fatalf("POST ohne Anmeldung: %d", r.code)
 	}
 	m := e.do("GET", "/api/account/consent", "", u).json(t)
@@ -444,7 +449,7 @@ func TestConsentRoutes(t *testing.T) {
 		t.Fatalf("leerer Stand: %v", m)
 	}
 
-	r := e.do("POST", "/api/account/consent", `{"kind":"b","given":true,"text":"b1","policy":1,"source":"onboarding"}`, u)
+	r := e.do("POST", "/api/account/consent", pol(`{"kind":"b","given":true,"text":"b1","policy":@P,"source":"onboarding"}`), u)
 	if r.code != http.StatusOK {
 		t.Fatalf("B erteilen: %d %s", r.code, r.body)
 	}
@@ -453,16 +458,16 @@ func TestConsentRoutes(t *testing.T) {
 		t.Fatalf("B: %v", b)
 	}
 	// Gleicher Stand: kein zweiter Eintrag; Widerruf hängt an, der jüngste gilt.
-	e.do("POST", "/api/account/consent", `{"kind":"b","given":true,"text":"b1","policy":1,"source":"settings"}`, u)
+	e.do("POST", "/api/account/consent", pol(`{"kind":"b","given":true,"text":"b1","policy":@P,"source":"settings"}`), u)
 	e.s.Now = func() time.Time { return now.Add(time.Minute) }
-	m = e.do("POST", "/api/account/consent", `{"kind":"b","given":false,"text":"b1","policy":1,"source":"settings"}`, u).json(t)
+	m = e.do("POST", "/api/account/consent", pol(`{"kind":"b","given":false,"text":"b1","policy":@P,"source":"settings"}`), u).json(t)
 	if b := m["b"].(map[string]any); b["given"] != false || b["at"] != "2026-12-05T10:01:00Z" {
 		t.Fatalf("Widerruf B: %v", b)
 	}
 	if n, _ := testApp.CountRecords("consent_log"); n != 2 {
 		t.Fatalf("%d Einträge, erwartet 2 (erteilt, widerrufen)", n)
 	}
-	m = e.do("POST", "/api/account/consent", `{"kind":"a","given":true,"text":"a1","policy":1,"source":"policy"}`, u).json(t)
+	m = e.do("POST", "/api/account/consent", pol(`{"kind":"a","given":true,"text":"a1","policy":@P,"source":"policy"}`), u).json(t)
 	if a := m["a"].(map[string]any); a["given"] != true || m["b"].(map[string]any)["given"] != false {
 		t.Fatalf("A neben B: %v", m)
 	}
@@ -471,8 +476,10 @@ func TestConsentRoutes(t *testing.T) {
 	}
 
 	for body, code := range map[string]string{
-		`{"kind":"b","given":true,"text":"b1","policy":2,"source":"settings"}`: "consent_policy",
-		`{"kind":"b","given":true,"text":"b1","policy":0,"source":"settings"}`: "consent_policy",
+		pol(`{"kind":"b","given":true,"text":"b1","policy":@N,"source":"settings"}`): "consent_policy",
+		// Fassung 1 → 2 (P4-6): eine Einwilligung zur vorigen Fassung überdeckt keine neuere
+		pol(`{"kind":"b","given":true,"text":"b1","policy":@O,"source":"settings"}`): "consent_policy_outdated",
+		`{"kind":"b","given":true,"text":"b1","policy":0,"source":"settings"}`:       "consent_policy",
 	} {
 		data, _ := e.do("POST", "/api/account/consent", body, other).json(t)["data"].(map[string]any)
 		if f, _ := data["policy"].(map[string]any); f["code"] != code {
@@ -481,14 +488,14 @@ func TestConsentRoutes(t *testing.T) {
 	}
 
 	for body, field := range map[string]string{
-		`{"kind":"c","given":true,"text":"a1","policy":1,"source":"settings"}`:  "kind",
-		`{"kind":"b","text":"b1","policy":1,"source":"settings"}`:               "given",
-		`{"kind":"b","given":true,"text":"a1","policy":1,"source":"settings"}`:  "text",
-		`{"kind":"b","given":true,"text":"b9","policy":1,"source":"settings"}`:  "text",
-		`{"kind":"b","given":true,"text":"b1","policy":2,"source":"settings"}`:  "policy",
-		`{"kind":"b","given":true,"text":"b1","policy":0,"source":"settings"}`:  "policy",
-		`{"kind":"b","given":true,"text":"b1","policy":1,"source":"register"}`:  "source",
-		`{"kind":"a","given":false,"text":"a1","policy":1,"source":"settings"}`: "given",
+		pol(`{"kind":"c","given":true,"text":"a1","policy":@P,"source":"settings"}`):  "kind",
+		pol(`{"kind":"b","text":"b1","policy":@P,"source":"settings"}`):               "given",
+		pol(`{"kind":"b","given":true,"text":"a1","policy":@P,"source":"settings"}`):  "text",
+		pol(`{"kind":"b","given":true,"text":"b9","policy":@P,"source":"settings"}`):  "text",
+		pol(`{"kind":"b","given":true,"text":"b1","policy":@N,"source":"settings"}`):  "policy",
+		`{"kind":"b","given":true,"text":"b1","policy":0,"source":"settings"}`:        "policy",
+		pol(`{"kind":"b","given":true,"text":"b1","policy":@P,"source":"register"}`):  "source",
+		pol(`{"kind":"a","given":false,"text":"a1","policy":@P,"source":"settings"}`): "given",
 	} {
 		r := e.do("POST", "/api/account/consent", body, other)
 		if r.code != http.StatusBadRequest {
@@ -527,14 +534,14 @@ func TestConsentRateLimit(t *testing.T) {
 	e := setup(t)
 	u := newUser(t)
 	for i := 0; i < consentLimit; i++ {
-		if r := e.do("POST", "/api/account/consent", `{"kind":"b","given":true,"text":"b1","policy":1,"source":"settings"}`, u); r.code != http.StatusOK {
+		if r := e.do("POST", "/api/account/consent", pol(`{"kind":"b","given":true,"text":"b1","policy":@P,"source":"settings"}`), u); r.code != http.StatusOK {
 			t.Fatalf("Anfrage %d: %d", i+1, r.code)
 		}
 	}
-	if r := e.do("POST", "/api/account/consent", `{"kind":"b","given":false,"text":"b1","policy":1,"source":"settings"}`, u); r.code != http.StatusTooManyRequests {
+	if r := e.do("POST", "/api/account/consent", pol(`{"kind":"b","given":false,"text":"b1","policy":@P,"source":"settings"}`), u); r.code != http.StatusTooManyRequests {
 		t.Fatalf("über dem Limit: %d", r.code)
 	}
-	if r := e.do("POST", "/api/account/consent", `{"kind":"b","given":true,"text":"b1","policy":1,"source":"settings"}`, newUser(t)); r.code != http.StatusOK {
+	if r := e.do("POST", "/api/account/consent", pol(`{"kind":"b","given":true,"text":"b1","policy":@P,"source":"settings"}`), newUser(t)); r.code != http.StatusOK {
 		t.Fatalf("anderes Konto: %d", r.code)
 	}
 }

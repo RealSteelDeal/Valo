@@ -3,10 +3,11 @@
 	import { goto, beforeNavigate, afterNavigate } from '$app/navigation';
 	import { flush, onOutbox, uploading } from '$lib/outbox';
 	import { flushActivities, flushActivitiesIfWaiting, onActivityQueue } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
+	import { flushPhotosIfWaiting } from '$lib/photos'; // Fortschrittsfotos (P4-6): Warteschlange in IndexedDB
 	import { onLocalTap } from '$lib/localNotify';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
-	import { claimDevice, leaveOldAccount, vaultCleared } from '$lib/account';
+	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
 	import { stopRecording } from '$lib/hr';
 	import { applyNative } from '$lib/appearance';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
@@ -37,7 +38,7 @@
 	pb.authStore.onChange(() => {
 		const was = authed;
 		authed = pb.authStore.isValid;
-		if (authed && !was) { hrStart(); flushActivitiesIfWaiting(); } // gerade angemeldet (anderes Konto: activityOutbox wartet auf claimDevice)
+		if (authed && !was) { hrStart(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); } // gerade angemeldet (anderes Konto: activityOutbox wartet auf claimDevice)
 	});
 	const showTabs = $derived(authed && showsTabs(page.url.pathname));
 
@@ -72,7 +73,7 @@
 		// iPhone-App: gemerkten Modus ans native Plugin (falls UserDefaults und tl-appearance auseinanderliefen)
 		if (isNative()) applyNative();
 		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) {
-			Promise.all([leaveOldAccount({ stopHr: stopRecording, release: releaseDevice }), vaultCleared()]).finally(() => location.reload());
+			Promise.all([leaveOldAccount({ stopHr: stopRecording, release: releaseDevice }), accountCleared()]).finally(() => location.reload());
 			return;
 		}
 		(async () => {
@@ -81,6 +82,7 @@
 			}
 			const uploaded = flush();
 			flushActivities();
+			flushPhotosIfWaiting();
 			syncUserFields();
 			adoptPendingPhase();
 			refreshPush();
@@ -88,11 +90,11 @@
 			Promise.resolve(uploaded).finally(hrStart);
 		})();
 		// Wie beim Start erst hochladen, dann zuordnen (sonst träfe der Abgleich wartende Einheiten mitten im Upload).
-		const online = () => { syncUserFields(); adoptPendingPhase(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
+		const online = () => { syncUserFields(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
 		addEventListener('online', online);
 		updater.run();
 		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.
-		const visible = () => { if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); } };
+		const visible = () => { if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); } };
 		document.addEventListener('visibilitychange', visible);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu, ebenso jede Änderung
 		// der Aktivitäten-Warteschlange (der lokale Wochenrückblick zählt ihre Minuten bei „Weiteres Cardio“).
