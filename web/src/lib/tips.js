@@ -132,8 +132,12 @@ export const isHidden = (key, state = tipsState.get()) => state?.seen?.[`plan:${
 export const hiddenOf = (state = tipsState.get()) =>
 	new Set(Object.entries(state?.seen || {}).filter(([k, e]) => k.startsWith('plan:') && e.state === 'never').map(([k]) => k.slice(5)));
 
-/** Beim ersten Anzeigen (nur aus onMount/$effect): `first` setzen; am selben Tag bleibt der Stand. */
+/**
+ * Beim ersten Anzeigen (nur aus onMount/$effect): `first` setzen; am selben Tag bleibt der Stand. Gesperrt
+ * (verschlüsselt, auf diesem Gerät noch nicht entschlüsselt): nichts schreiben, statt im Effect zu werfen.
+ */
 export function markShown(key, now = new Date()) {
+	if (tipsState.locked()) return tipsState.get();
 	const e = tipsState.get().seen?.[key];
 	if (e?.state === 'never' || (e?.state === 'shown' && e.first && daysBetween(new Date(e.first), now) === 0)) return tipsState.get();
 	return update((seen) => { seen[key] = { first: now.toISOString(), state: 'shown' }; });
@@ -673,7 +677,8 @@ export function stillShown(tip, state, now = new Date()) {
  * arg = z. B. Übungs-Key; only = nur diese Tipp-IDs (Abschnitte der Auswertung).
  */
 export function pickTips(ctx, surface, { state = tipsState.get(), now = ctx?.now || new Date(), limit = 1, arg, only } = {}) {
-	if (!tipsOn(state)) return [];
+	// Gesperrt: Gesehen/Ausgeblendet ist unbekannt, also keine Tipps (sonst kämen bestätigte wieder).
+	if (!tipsOn(state) || tipsState.locked()) return [];
 	const out = [];
 	for (const tip of ORDERED) {
 		if (out.length >= limit) break;

@@ -7,11 +7,11 @@ import { userField, syncUserFields, pendingUserFields, secretUserFields, vaultSt
 import { setVaultKey, vaultKey, loadVaultKey, forgetVaultKey } from '../../src/lib/vaultKey.js';
 import { claimDevice, clearAccountData, vaultCleared } from '../../src/lib/account.js';
 import { coach } from '../../src/lib/coach.js';
-import { bodyLog, validLog, mergeLog } from '../../src/lib/body.js';
-import { tipsState, validTips, mergeTips } from '../../src/lib/tips.js';
-import '../../src/lib/profile.js';
+import { bodyLog, validLog, mergeLog, profileFromLog } from '../../src/lib/body.js';
+import { tipsState, validTips, mergeTips, markShown, pickTips } from '../../src/lib/tips.js';
+import { profileField, saveProfile } from '../../src/lib/profile.js';
 import '../../src/lib/exNotes.js';
-import '../../src/lib/bodyMore.js';
+import { bodyMore, syncGoalStart, markSeen } from '../../src/lib/bodyMore.js';
 
 // Ende-zu-Ende-Verschlüsselung Stufe 1, Schnitt F-E3 (Konzept freunde-e2e.md 7.1, 7.4, 7.10): userField mit `secret`
 // gegen einen Fake-Server, der sich wie PocketBase mit dem Hook aus backend/vault verhält (Klartext bei e2e_on → 400).
@@ -35,6 +35,7 @@ function fakeServer(init = {}) {
 	pb.collection = () => ({
 		async getOne(id, { fields } = {}) {
 			calls.push(['get', fields]);
+			if (server.gate) await server.gate;
 			if (server.offline) throw Object.assign(new Error('offline'), { status: 0 });
 			const out = {};
 			for (const f of fields.split(',')) out[f] = server[f] ?? (f === 'e2e_on' ? false : null);
@@ -88,12 +89,12 @@ test('ohne Verschlüsselung am Konto wie bisher: Klartext hoch, kein zusätzlich
 	assert.deepEqual(calls, [['update', 'x_note']]);
 	assert.deepEqual(server.x_note, { bp: 'Sitz 4' });
 	assert.equal(server.enc_x_note, undefined);
-	// mit merge: erst Klartext holen, dann zusammenführen (unverändert)
+	// mit merge: erst Klartext holen (geheimes Feld: mit e2e_on/crypt, siehe „veralteter Datensatz“), dann zusammenführen
 	server.x_log = [{ date: '2026-12-01', kg: 80 }];
 	calls = [];
 	log.set([{ date: '2026-12-02', kg: 79.5 }]);
 	await log.sync();
-	assert.deepEqual(calls, [['get', 'x_log'], ['update', 'x_log']]);
+	assert.deepEqual(calls, [['get', 'e2e_on,crypt,x_log'], ['update', 'x_log']]);
 	assert.deepEqual(server.x_log.map((e) => e.date), ['2026-12-01', '2026-12-02']);
 	// Kontrolle: ein Feld ohne secret bleibt ohnehin unverändert
 	plain.set({ a: 1 });
@@ -251,6 +252,9 @@ test('Klartext abgewiesen (auf einem anderen Gerät eingerichtet): Stand holen u
 	fakeServer({ e2e_on: true, crypt: vault.crypt, enc_x_note: await enc('x_note', { bp: 'Sitz 4' }) });
 	await setVaultKey(UID, KEY);
 	await syncUserFields();
+	assert.equal(pb.authStore.record.e2e_on, true, 'schon der Abruf erkennt den neuen Stand');
+	assert.deepEqual(note.get(), { bp: 'Sitz 4' });
+	login({}); // wieder veraltet: der Upload eines nicht leeren Werts scheitert mit 400
 	localStorage.removeItem('tl-x_note');
 	calls = [];
 	localStorage.setItem('tl-x_note', JSON.stringify({ value: { bp: 'Sitz 4', lz: 'neu' }, dirty: true }));
@@ -406,4 +410,121 @@ test('während des Herunterladens lokal geändert: im selben Abgleich verschlüs
 	assert.deepEqual(note.get(), { bp: 'Gerät' });
 	assert.deepEqual(await dec('x_note'), { bp: 'Gerät' });
 	assert.equal(note.pending(), false);
+});
+
+test('veralteter Datensatz (e2e_on hier noch aus, am Server an): Abruf ersetzt den lokalen Stand nicht durch leeren Klartext', async () => {
+	// Review F-E3: Gerät B kennt e2e_on noch nicht; am Server ist der Klartext nach dem Einrichten null.
+	login({});
+	fakeServer({ e2e_on: true, crypt: vault.crypt, x_note: null, x_log: null, enc_x_note: await enc('x_note', { bp: 'Server' }), enc_x_log: await enc('x_log', [{ date: '2026-12-01', kg: 80 }]) });
+	localStorage.setItem('tl-x_note', JSON.stringify({ value: { bp: 'lokal' }, dirty: false }));
+	const logLocal = [{ date: '2026-11-30', kg: 80.4 }];
+	localStorage.setItem('tl-x_log', JSON.stringify({ value: logLocal, dirty: false, base: logLocal }));
+	await note.sync();
+	await log.sync();
+	assert.deepEqual(note.get(), { bp: 'lokal' }, 'ohne Änderung: lokaler Stand bleibt');
+	assert.deepEqual(log.get(), logLocal, 'mit merge ebenso');
+	assert.deepEqual(updates(), []);
+	assert.equal(pb.authStore.record.e2e_on, true, 'Stand übernommen');
+	assert.equal(pb.authStore.record.crypt.kid, vault.crypt.kid);
+	assert.equal(vaultState(), 'locked');
+	// mit merge und lokaler Änderung: nichts im Klartext, bleibt „dirty“
+	login({});
+	log.set([...logLocal, { date: '2026-12-02', kg: 79.8 }]);
+	await log.sync();
+	assert.deepEqual(updates(), []);
+	assert.equal(log.pending(), true);
+	// nach dem Entsperren: Serverwert herunter bzw. zusammengeführt verschlüsselt hoch
+	await setVaultKey(UID, KEY);
+	await syncUserFields();
+	assert.deepEqual(note.get(), { bp: 'Server' });
+	// zusammengeführt wie ohne Verschlüsselung (der Server hat 30.11. inzwischen nicht mehr: gilt als gelöscht)
+	assert.deepEqual(await dec('x_log'), mergeLog(logLocal, [...logLocal, { date: '2026-12-02', kg: 79.8 }], [{ date: '2026-12-01', kg: 80 }]));
+	assert.deepEqual((await dec('x_log')).map((e) => e.date), ['2026-12-01', '2026-12-02']);
+	assert.equal(server.x_note, null);
+	assert.equal(server.x_log, null);
+});
+
+test('veralteter Datensatz: ein geleerter Wert gilt nicht als abgeglichen (der Hook ließe leeren Klartext durch)', async () => {
+	login({});
+	fakeServer({ e2e_on: true, crypt: vault.crypt, enc_x_note: await enc('x_note', { bp: 'Server' }) });
+	localStorage.setItem('tl-x_note', JSON.stringify({ value: { bp: 'lokal' }, dirty: false }));
+	note.set({});
+	await note.sync();
+	assert.deepEqual(updates(), [], 'kein Klartext-Upload, auch kein leerer');
+	assert.equal(note.pending(), true);
+	assert.equal(pb.authStore.record.e2e_on, true);
+	await setVaultKey(UID, KEY);
+	await syncUserFields();
+	assert.deepEqual(await dec('x_note'), {}, 'das Leeren geht verschlüsselt hoch');
+	assert.equal(note.pending(), false);
+	// ohne Verschlüsselung am Konto: Leeren wie bisher im Klartext (ein Abruf mehr)
+	await forgetVaultKey();
+	localStorage.clear();
+	login({});
+	fakeServer({ x_note: { bp: 'alt' } });
+	note.set({});
+	await note.sync();
+	assert.deepEqual(calls, [['get', 'e2e_on,crypt'], ['update', 'x_note']]);
+	assert.deepEqual(server.x_note, {});
+	assert.equal(note.pending(), false);
+});
+
+test('neuer Schlüssel während eines laufenden Abgleichs: danach folgt noch ein Abgleich', async () => {
+	login({ e2e_on: true, crypt: vault.crypt });
+	fakeServer({ e2e_on: true, crypt: vault.crypt, enc_x_note: await enc('x_note', { bp: 'Server' }) });
+	let open;
+	server.gate = new Promise((r) => (open = r));
+	const p = note.sync();
+	await new Promise((r) => setTimeout(r, 0));
+	await setVaultKey(UID, KEY); // meldet sich: syncUserFields({ rerun: true }) trifft den laufenden Lauf
+	server.gate = null;
+	open();
+	await p;
+	const gets = calls.filter((c) => c[0] === 'get' && c[1] === 'e2e_on,crypt,enc_x_note');
+	assert.equal(gets.length, 2, 'zweiter Lauf nach dem ersten');
+	assert.deepEqual(note.get(), { bp: 'Server' });
+	// ohne Anlass (normales sync während eines Laufs): kein zweiter Lauf
+	calls = [];
+	server.gate = new Promise((r) => (open = r));
+	const q = note.sync();
+	await new Promise((r) => setTimeout(r, 0));
+	note.sync();
+	server.gate = null;
+	open();
+	await q;
+	assert.equal(calls.filter((c) => c[0] === 'get' && c[1] === 'e2e_on,crypt,enc_x_note').length, 1);
+});
+
+test('gesperrt: automatische Schreibzugriffe (Tipp gezeigt, Profil nachziehen, Zwischenziele) laufen ruhig ins Leere', async () => {
+	// Review F-E3: Ein LockedError im $effect (TipCard/TipLine) bzw. in onMount bräche die Seite ab.
+	login({ e2e_on: true, crypt: vault.crypt });
+	fakeServer({ e2e_on: true, crypt: vault.crypt });
+	assert.equal(tipsState.locked(), true);
+	assert.doesNotThrow(() => markShown('stagnation'));
+	assert.equal(localStorage.getItem('tl-tips'), null, 'nichts geschrieben');
+	assert.deepEqual(pickTips({ now: new Date() }, 'start'), [], 'gesperrt: keine Tipps (Gesehen ist unbekannt)');
+	// Gewicht auf diesem Gerät eingetragen (body_log lokal), Profil noch gesperrt
+	localStorage.setItem('tl-body_log', JSON.stringify({ value: [{ date: '2026-12-05', kg: 79 }], dirty: true, base: [] }));
+	assert.equal(profileField.locked(), true);
+	assert.doesNotThrow(() => profileFromLog(bodyLog.get(), ['kg']));
+	assert.equal(localStorage.getItem('tl-profile'), null);
+	// Zwischenziele: ohne Profil (Ziel) würde der Start sonst entfernt
+	localStorage.setItem('tl-body_more', JSON.stringify({ value: { v: 1, defs: [], hide: [], log: [], goal: { kg: 75, start: 80, from: '2026-11-01', seen: [] } }, dirty: false, base: {} }));
+	assert.equal(syncGoalStart({ goalKg: '', log: bodyLog.get(), profileKg: '' }), false);
+	assert.equal(bodyMore.get().goal.kg, 75, 'Start bleibt');
+	localStorage.removeItem('tl-body_more');
+	assert.doesNotThrow(() => markSeen([78]));
+	assert.equal(localStorage.getItem('tl-body_more'), null);
+	// ausdrückliches Speichern bleibt gesperrt (die Oberfläche sperrt es vorher, F-E4)
+	assert.throws(() => saveProfile({ weight_kg: '79' }), LockedError);
+	await syncUserFields();
+	assert.deepEqual(updates(), []);
+	// Gegenprobe ohne Verschlüsselung: markShown und profileFromLog schreiben wie bisher
+	localStorage.clear();
+	login({});
+	fakeServer();
+	markShown('stagnation');
+	assert.equal(tipsState.get().seen.stagnation.state, 'shown');
+	profileFromLog([{ date: '2026-12-05', kg: 79 }], ['kg']);
+	assert.equal(profileField.get().weight_kg, 79);
 });

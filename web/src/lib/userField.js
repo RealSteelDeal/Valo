@@ -17,8 +17,11 @@ import { isLegacyAccount } from './legacy.js';
 
 const fields = new Set();
 
-/** Alle Felder abgleichen (App-Start, wieder online, nach dem Entsperren). */
-export const syncUserFields = () => Promise.all([...fields].map((f) => f.sync()));
+/**
+ * Alle Felder abgleichen (App-Start, wieder online, nach dem Entsperren). `{ rerun: true }`: Läuft schon ein Abgleich,
+ * folgt danach noch einer (ein neuer Schlüssel kam mitten in einen Lauf, der ihn noch nicht kannte).
+ */
+export const syncUserFields = ({ rerun = false } = {}) => Promise.all([...fields].map((f) => f.sync(rerun === true)));
 /** Felder mit Änderungen, die noch nicht am Server sind (auch gesperrte bzw. nur auf dem Gerät gehaltene). */
 export const pendingUserFields = () => [...fields].filter((f) => f.pending()).length;
 /** Namen der geheimen Felder (Test: gleich `SECRET_FIELDS` aus vault.js). */
@@ -65,8 +68,11 @@ function noteVault(uid, rec) {
 
 // Ein neuer Schlüssel (eingerichtet bzw. entsperrt): Wartendes verschlüsselt hochladen, Gesperrtes herunterladen.
 onVaultKey((k) => {
-	if (k) syncUserFields();
+	if (k) syncUserFields({ rerun: true });
 });
+
+// Ohne Inhalt wie `empty` im Hook (backend/vault): null, '', {} oder []. Ein leerer Klartext geht auch bei e2e_on durch.
+const emptyValue = (x) => x == null || x === '' || (typeof x === 'object' && Object.keys(x).length === 0);
 
 export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false } = {}) {
 	const key = `tl-${field}`;
@@ -91,20 +97,36 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 	const users = () => pb.collection('users');
 	let running = null;
+	let again = false;
+	// Geheimes Feld: beim Klartext-Abgleich auch `e2e_on`/`crypt` mitlesen. Der angemeldete Datensatz kann veraltet sein
+	// (PWA tagelang offen, ein anderes Gerät hat eingerichtet); dann ist der Klartext am Server leer und darf weder den
+	// lokalen Stand ersetzen noch von einem leeren Upload überdeckt werden.
+	const plainFields = secret ? `e2e_on,crypt,${field}` : field;
+	const nowEncrypted = (uid, rec) => {
+		if (!secret || !rec?.e2e_on) return false;
+		noteVault(uid, rec);
+		return true;
+	};
 
-	// Klartext am Konto (ohne Verschlüsselung): wie vor F-E3.
-	async function plainSync(uid, gone) {
+	// Klartext am Konto (ohne Verschlüsselung): wie vor F-E3. `hop`: aus secretSync gekommen, nicht zurückspringen.
+	async function plainSync(uid, gone, hop = false) {
 		// Wird während des Hochladens weiter geändert, geht die neue Fassung gleich hinterher.
 		for (let round = 0; round < 5; round++) {
 			const st = read();
 			if (st.dirty) {
 				let value = st.value;
 				if (merge) {
-					const rec = await users().getOne(uid, { fields: field });
+					const rec = await users().getOne(uid, { fields: plainFields });
 					if (gone()) return;
+					if (nowEncrypted(uid, rec)) return hop ? undefined : secretSync(uid, gone, true);
 					const server = normalize(rec[field]);
 					// Ohne gespeicherten Stand (Cache einer älteren Version): nur ergänzen, nichts löschen.
 					value = normalize(merge(st.base ?? normalize(fallback), st.value, server));
+				} else if (secret && emptyValue(value)) {
+					// Leer nimmt der Hook auch bei e2e_on an: vorher prüfen, sonst gälte das Leeren als abgeglichen.
+					const rec = await users().getOne(uid, { fields: 'e2e_on,crypt' });
+					if (gone()) return;
+					if (nowEncrypted(uid, rec)) return hop ? undefined : secretSync(uid, gone, true);
 				}
 				await users().update(uid, { [field]: value });
 				if (gone()) return;
@@ -115,14 +137,15 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 				continue;
 			}
 			if (round > 0) return;
-			const rec = await users().getOne(uid, { fields: field });
+			const rec = await users().getOne(uid, { fields: plainFields });
 			if (gone()) return;
+			if (nowEncrypted(uid, rec)) return hop ? undefined : secretSync(uid, gone, true);
 			if (!read().dirty) { const v = normalize(rec[field]); write(v, false, v); return; }
 		}
 	}
 
 	// Verschlüsselt (7.1): Server-Blob holen und entschlüsseln, auf dem Klartext zusammenführen, verschlüsselt hochladen.
-	async function secretSync(uid, gone) {
+	async function secretSync(uid, gone, hop = false) {
 		for (let round = 0; round < 5; round++) {
 			const st = read();
 			if (!st.dirty && round > 0) return;
@@ -131,8 +154,8 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 			noteVault(uid, rec);
 			if (!rec.e2e_on) {
 				// Neues Konto ohne eingerichtete Verschlüsselung: nur auf dem Gerät, nie Klartext an den Server.
-				if (mustEncrypt()) return;
-				return plainSync(uid, gone); // zurückgesetzt (Bestandskonto): wieder Klartext wie vorher
+				if (mustEncrypt() || hop) return;
+				return plainSync(uid, gone, true); // zurückgesetzt (Bestandskonto): wieder Klartext wie vorher
 			}
 			const k = await loadVaultKey(uid);
 			if (gone() || !k) return; // gesperrt: nichts hoch, nichts herunter
@@ -185,7 +208,20 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 			} catch { /* später */ }
 		}
 	}
-	const sync = () => (running ||= doSync().finally(() => (running = null)));
+	// `rerun`: Ein laufender Abgleich hat den Anlass womöglich verpasst (neuer Schlüssel): danach noch einmal.
+	const sync = (rerun = false) => {
+		if (running) {
+			if (rerun === true) again = true;
+			return running;
+		}
+		running = (async () => {
+			do {
+				again = false;
+				await doSync();
+			} while (again);
+		})().finally(() => (running = null));
+		return running;
+	};
 	const api = {
 		get: () => read().value,
 		/** Wert und ob er gesperrt (unbekannt) ist. */
