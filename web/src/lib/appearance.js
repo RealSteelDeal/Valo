@@ -62,11 +62,30 @@ function applyWeb(mode) {
 	return resolved;
 }
 
+// F1 b: Wechsel hell/dunkel als Überblendung (280 ms, CSS in app.css unter data-vt="theme"), nur mit View Transitions
+// und ohne „Bewegung reduzieren“, sonst sofort. Der aufgelöste Modus steht sofort fest; mit Überblendung setzt ihn
+// der Rückruf der View Transition im nächsten Frame (der alte Stand muss vorher als Bild erfasst sein).
+function crossfade(mode) {
+	const doc = globalThis.document;
+	const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const target = mode === 'auto' ? (systemDark() ? 'dark' : 'light') : mode;
+	if (!doc || typeof doc.startViewTransition !== 'function' || reduce || target === resolvedMode()) return applyWeb(mode);
+	try {
+		doc.documentElement.dataset.vt = 'theme';
+		const vt = doc.startViewTransition(() => { applyWeb(mode); });
+		vt.finished.catch(() => {}).finally(() => { delete doc.documentElement.dataset.vt; });
+		return target;
+	} catch {
+		delete doc.documentElement.dataset.vt;
+		return applyWeb(mode);
+	}
+}
+
 /** Modus wählen: speichert auf dem Gerät und wirkt sofort; gibt den aufgelösten Modus zurück. */
 export function setMode(mode) {
 	const next = normalizeAppearance({ ...readAppearance(), mode });
 	try { storage()?.setItem(APPEARANCE_KEY, JSON.stringify(next)); } catch { /* privat: gilt bis zum Neuladen */ }
-	const resolved = applyWeb(next.mode);
+	const resolved = crossfade(next.mode);
 	// iPhone-App: Bis das Plugin den erzwungenen Stil aufgehoben hat, meldet prefers-color-scheme im WKWebView noch den
 	// vorigen Modus. „Automatisch“ daher nach dem nativen Rückweg (löst erst nach apply auf dem Main-Thread auf) noch
 	// einmal auflösen, statt sich allein auf ein change-Ereignis der MediaQueryList zu verlassen.

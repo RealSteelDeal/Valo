@@ -1,4 +1,5 @@
 <script>
+	import { readyGlow } from '$lib/motion';
 	import { onMount, tick } from 'svelte';
 	import { goto, beforeNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -595,7 +596,7 @@
 			{#if mode === 'new'}
 				<button class="primary" disabled={saving} onclick={save}>Einheit speichern</button>
 			{:else}
-				<button class="primary" disabled={saving || !dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
+				<button class="primary" disabled={saving || !dirty} use:readyGlow={!dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
 			{/if}
 		</div>
 	{/if}

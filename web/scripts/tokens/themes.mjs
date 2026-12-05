@@ -137,6 +137,18 @@ export const COMMON = {
 	'--dur-press': '160ms',
 	'--dur-fast': '150ms',
 	'--dur-base': '200ms',
+	// Animationen (Konzept docs/konzepte/animationen.md, Prinzip 6, G): Unterseite/Aufklappen 220 ms, langsam 300 ms,
+	// Häkchen zeichnen 250 ms, Feier einmalig 700 ms, Leuchten einmalig 900 ms; Federkurve mit leichtem Überschwingen
+	// über cubic-bezier (läuft ab iOS 15, linear() erst ab 17.2), ease-in-out für Bewegung im Bild (Segment).
+	'--dur-page': '220ms',
+	'--dur-slow': '300ms',
+	'--dur-draw': '250ms',
+	'--dur-celebrate': '700ms',
+	'--dur-glow': '900ms',
+	'--ease-in-out': 'cubic-bezier(0.77, 0, 0.175, 1)',
+	'--ease-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+	'--glow-spread': '3px',
+	'--glow-blur': '16px',
 	'--touch': '44px',
 	'--label-size': '14px',
 	'--label-weight': '600',

@@ -376,6 +376,7 @@ for (const width of [390, 360]) {
 		await page.getByRole('radio', { name: 'Kleines Studio' }).click(); // Ausrüstungsfrage mit allen 12 Chips
 		await expect(page.getByRole('group', { name: 'Was gibt es dort?' }).getByRole('button')).toHaveCount(12);
 		for (const d of await page.locator('main details').all()) await d.locator('summary').click();
+		await still(page.locator('main')); // Maße erst nach dem Aufklappen (A3: Inhalt gleitet 220 ms über transform)
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		// Schalter (32 px) sitzt in einer 52 px hohen Zeile, die ihn bedient
 		expect(await smallIn(page, 'main button, main input:not(.switch), main a, main summary, main textarea, main label.swrow, .savebar button')).toEqual([]);

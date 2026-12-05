@@ -181,6 +181,11 @@
 	.tl-seg > button[aria-checked='true'] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 3px var(--shadow-color), 0 0 0 1px var(--control-border); }
 	.tl-seg > button:focus-visible { outline-offset: 1px; }
 	.tl-seg--sm > button { font-size: 14px; }
+	/* D6 b: gleitende Fläche (Segment.svelte), nur während des Wechsels */
+	.tl-seg { position: relative; }
+	.tl-seg > button { position: relative; z-index: 1; }
+	.tl-seg-thumb { position: absolute; z-index: 0; border-radius: var(--radius-control); background: var(--card); box-shadow: 0 1px 3px var(--shadow-color), 0 0 0 1px var(--control-border); pointer-events: none; transform-origin: left center; }
+	.tl-seg--gliding > button[aria-checked='true'] { background: transparent; box-shadow: none; }
 	/* Mit Icon (Darstellung): Icon über dem Text, damit „Automatisch“ auch bei 360 px im Polster bleibt */
 	.tl-seg--icons > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; font-size: 14px; letter-spacing: -0.005em; }
 	.tl-seg--icons > button > svg { flex: none; }
@@ -258,4 +263,98 @@
 @media (prefers-reduced-motion: reduce) {
 	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: none; filter: brightness(0.94); }
 	input.switch, input.switch::after { transition: none; }
+}
+
+/* Bewegung (Konzept docs/konzepte/animationen.md, Helfer in lib/motion.js). Nur transform und opacity, beim Zeichnen
+   stroke-dashoffset; nichts wiederholt sich, nichts läuft länger als 5 s. Reduziert: Überblenden statt Weg, kein
+   Skalieren, kein Überschwingen (Block am Ende). */
+
+/* A1 b: Seitenwechsel als View Transition (ab iOS 18, sonst sofort). Neue Seite 16 px von unten, die alte blendet aus;
+   die Tab-Leiste bleibt stehen. F1 b: Wechsel hell/dunkel als Überblendung (data-vt="theme" am <html>). */
+@keyframes tl-vt-out { to { opacity: 0; } }
+@keyframes tl-vt-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes tl-fade-in { from { opacity: 0; } }
+::view-transition-old(root) { animation: tl-vt-out calc(var(--dur-page) * 0.6) var(--ease-out) both; }
+::view-transition-new(root) { animation: tl-vt-in var(--dur-page) var(--ease-out) both; }
+::view-transition-group(tl-tabbar) { animation: none; }
+::view-transition-old(tl-tabbar), ::view-transition-new(tl-tabbar) { animation: none; }
+html[data-vt='theme']::view-transition-old(root) { animation: tl-vt-out 280ms linear both; }
+html[data-vt='theme']::view-transition-new(root) { animation: tl-fade-in 280ms linear both; }
+
+@layer components {
+	/* Häkchen zeichnet sich (B1, C1, D4, D8, D15, E1): Lucide-Striche mit fester Länge */
+	@keyframes tl-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+	.tl-draw :is(path, polyline, line) { stroke-dasharray: 24; animation: tl-draw var(--dur-draw) var(--ease-out) both; animation-delay: var(--draw-delay, 0ms); }
+
+	/* Leuchten: einmal auf und wieder weg, nur Deckkraft einer Schattenebene (D2, D8, D9, D12, D14, D15, E5).
+	   Farbe über --glow (Vorgabe --primary). Höchstens ein Leuchten je Bildschirm und Moment (G). */
+	@keyframes tl-glow { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+	.tl-glow { position: relative; }
+	.tl-glow::after {
+		content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+		box-shadow: 0 0 var(--glow-blur) var(--glow-spread) var(--glow, var(--primary)), inset 0 0 0 2px var(--glow, var(--primary));
+		animation: tl-glow var(--glow-ms, var(--dur-glow)) var(--ease-out) 1 both;
+	}
+	.tl-glow--ok { --glow: var(--success); }
+	.tl-glow--error { --glow: var(--destructive); --glow-ms: 800ms; }
+
+	/* F2 b: schmale Leiste mit dem Seitentitel (PageHeader, Tab-Seiten) */
+	.tl-mini-bar {
+		position: fixed; inset: 0 0 auto 0; z-index: 7; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; text-align: center;
+		font: 700 15px/1.2 var(--font-sans); color: var(--foreground); background: var(--background); border-bottom: 1px solid var(--border);
+		white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; visibility: hidden;
+		transition: opacity 200ms var(--ease-out), visibility 0s linear 200ms;
+	}
+	.tl-mini-bar--show { opacity: 1; visibility: visible; transition: opacity 200ms var(--ease-out), visibility 0s; }
+
+	/* Rand-Licht (traceBorder in motion.js): SVG über dem Rand der Karte, bedient nichts */
+	.tl-trace { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: visible; }
+
+	/* Erscheinen: blendet mit kleinem Weg ein (E5 Fehlermeldung 8 px, F6 Offline-Hinweis von oben) */
+	@keyframes tl-rise { from { opacity: 0; transform: translateY(var(--rise-from, 8px)); } }
+	.tl-rise { animation: tl-rise var(--rise-ms, var(--dur-page)) var(--ease-out) both; }
+	.tl-msg--error { animation: tl-rise 220ms var(--ease-out) both; --rise-from: -8px; }
+
+	/* E5 c: ein Feld, das gerade ungültig wird, leuchtet einmal rot (800 ms). Ausnahme von „nur transform/opacity“:
+	   ein Umriss an einem einzelnen Feld, einmal (G); ohne fill, damit danach der Fokusring wieder gilt. */
+	@keyframes tl-invalid { from { outline: 3px solid var(--destructive); outline-offset: 0; } to { outline: 3px solid transparent; outline-offset: 3px; } }
+	:is(input, select, textarea)[aria-invalid='true'] { animation: tl-invalid 800ms var(--ease-out) 1; }
+
+	/* E4 b: gewählte Radio-Karte federt einmal (Häkchen 90 → 108 → 100 %) */
+	@keyframes tl-spring { 0% { transform: scale(0.9); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+	.tl-choice[aria-checked='true'] .tl-choice-mark svg { animation: tl-spring var(--dur-slow) var(--ease-out) both; }
+
+	/* F5 b: gedrückte Karte (Link-Karten, z. B. Routinen auf /plan): 2 px Akzentrand und Tönung, nur Deckkraft */
+	.tl-press-card { position: relative; }
+	.tl-press-card::before {
+		content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+		background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); transition: opacity 80ms var(--ease-out);
+	}
+	.tl-press-card:active::before { opacity: 1; }
+	.tl-press-card > * { position: relative; }
+
+	/* D1 c: Lichtwelle beim Loslassen (nur Starten und Einheit speichern): ein heller Streifen läuft einmal quer */
+	@keyframes tl-wave { from { transform: translateX(-100%); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+	.tl-wave { position: relative; overflow: hidden; isolation: isolate; }
+	.tl-wave-run::after {
+		content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+		background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--wave, var(--primary-foreground)) 40%, transparent) 50%, transparent 80%);
+		animation: tl-wave 550ms var(--ease-out) 1 both;
+	}
+
+	/* Zahl rollt (C2, C4): kleiner Weg von unten */
+	@keyframes tl-roll { from { opacity: 0; transform: translateY(0.4em); } }
+	.tl-roll { display: inline-block; animation: tl-roll 450ms var(--ease-out) both; animation-delay: var(--roll-delay, 0ms); }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-old(root) { animation: tl-vt-out 120ms linear both; }
+	::view-transition-new(root) { animation: tl-fade-in 120ms linear both; }
+	.tl-draw :is(path, polyline, line) { animation: none; }
+	.tl-rise, .tl-msg--error, .tl-roll { animation-name: tl-fade-in; }
+	.tl-choice[aria-checked='true'] .tl-choice-mark svg { animation: none; }
+	:is(input, select, textarea)[aria-invalid='true'] { animation-duration: 400ms; }
+	/* Lichtwelle → nur Leuchten (D1 c reduziert) */
+	.tl-wave-run::after { background: color-mix(in oklab, var(--wave, var(--primary-foreground)) 25%, transparent); animation: tl-glow 550ms linear 1 both; }
 }

@@ -1,6 +1,7 @@
 <script>
 	import { onMount } from 'svelte';
-	import { goto, beforeNavigate, afterNavigate } from '$app/navigation';
+	import { goto, beforeNavigate, afterNavigate, onNavigate } from '$app/navigation';
+	import { pageTransition, standaloneApp, canViewTransition } from '$lib/motion';
 	import { flush, onOutbox, uploading } from '$lib/outbox';
 	import { flushActivities, flushActivitiesIfWaiting, onActivityQueue } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
 	import { onLocalTap } from '$lib/localNotify';
@@ -60,6 +61,16 @@
 		if (!fullNavigation({ pending: updated.current, type: nav.type, willUnload: nav.willUnload, sameOrigin: to?.origin === location.origin, state: updateState() })) return;
 		nav.cancel();
 		location.href = to.href;
+	});
+	// A1 b: Seitenwechsel als View Transition (CSS in app.css); Tab-Wechsel, Zurück im Safari-Tab und ohne Unterstützung sofort.
+	onNavigate((nav) => {
+		const kind = pageTransition({ from: nav.from?.url.pathname, to: nav.to?.url.pathname, type: nav.type, willUnload: nav.willUnload, standalone: standaloneApp(), supported: canViewTransition() });
+		if (!kind) return;
+		return new Promise((resolve) => {
+			try {
+				document.startViewTransition(async () => { resolve(); await nav.complete; });
+			} catch { resolve(); }
+		});
 	});
 	// Nach einer Navigation (z. B. weg von der Einheit): gleich bzw. nach dem Ausblenden eines Sheets (1 s, G).
 	let retry;
