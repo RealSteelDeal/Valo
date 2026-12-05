@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto, beforeNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { reachedServer, noConnection } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
 	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded } from '$lib/outbox';
 	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
@@ -193,7 +194,8 @@
 	function fail(e) {
 		const m = e?.message || '';
 		msg = m === 'busy' ? 'Wird gerade hochgeladen – in ein paar Sekunden nochmal versuchen.'
-			: e?.status === 0 || e?.isAbort || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.'
+			: reachedServer(e) ? 'Gespeichert – die Antwort kam aber nicht ganz an. Bitte neu laden und prüfen.'
+			: noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.'
 			: `Nicht gespeichert: ${e?.response?.message || m || 'unbekannter Fehler'}`;
 	}
 
@@ -233,7 +235,9 @@
 			const f = $state.snapshot(form);
 			if (mode === 'server') {
 				const exIdByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e.id]));
-				await saveServer(buildChanges(ref, original, f, exIdByKey));
+				// Ein Batch ist ganz oder gar nicht ausgeführt: Kam nach 2xx nur die Antwort nicht an, ist alles gespeichert.
+				// Ein zweites Speichern legte neue Sätze doppelt an bzw. scheiterte an schon gelöschten.
+				await saveServer(buildChanges(ref, original, f, exIdByKey)).catch((e) => { if (!reachedServer(e)) throw e; });
 				updateUploaded(ref, (u) => applyToPending(u, f));
 			} else {
 				const before = readOutbox().find((o) => o.client_id === ref)?.session.started;
@@ -259,7 +263,7 @@
 		msg = '';
 		try {
 			if (mode === 'server') {
-				await pb.collection('sessions').delete(ref);
+				await pb.collection('sessions').delete(ref).catch((e) => { if (!reachedServer(e)) throw e; });
 				updateUploaded(ref, null);
 			} else {
 				const started = readOutbox().find((o) => o.client_id === ref)?.session.started;

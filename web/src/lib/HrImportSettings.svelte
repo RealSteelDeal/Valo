@@ -7,6 +7,7 @@
 	import { holder } from './gesture.js';
 	import { isNative, apiBase } from './platform.js';
 	import { readKeyStatus, refreshKeyStatus, createKey, revokeKey, syncHrImports, discardImport, importInfo, shortcutUrl } from './hrImport.js';
+	import { actionError } from './safeSend.js';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Copy from '@lucide/svelte/icons/copy';
 	import SectionTitle from '$lib/SectionTitle.svelte';
@@ -62,7 +63,7 @@
 			await fn();
 			if (done) { msg = done; ok = true; }
 		} catch (e) {
-			msg = `Hat nicht geklappt: ${e?.response?.message || e?.message || 'kein Netz?'}`;
+			msg = actionError(e, 'Kein Netz – nichts geändert. Mit Netz nochmal versuchen.');
 		}
 		busy = false;
 	}
