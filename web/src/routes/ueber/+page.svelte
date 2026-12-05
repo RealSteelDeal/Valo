@@ -73,7 +73,7 @@
 	.doc p, .doc li { font-size: 17px; line-height: 1.6; }
 	.doc p { margin: 8px 0 0; }
 	.doc p.muted { color: var(--mute); font-size: 15px; }
-	section { margin-top: 28px; }
+	section { margin-top: var(--section-gap); }
 	.plain { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 	.facts { margin: 0; display: grid; gap: 8px; }
 	.facts div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 8px; }

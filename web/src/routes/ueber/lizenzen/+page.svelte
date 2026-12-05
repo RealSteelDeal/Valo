@@ -71,7 +71,7 @@
 
 <style>
 	.doc { max-width: 65ch; }
-	section { margin-top: 28px; }
+	section { margin-top: var(--section-gap); }
 	.list { list-style: none; margin: 0; padding: 4px 14px; display: grid; }
 	.list li { display: grid; gap: 2px; padding: 10px 0; font-size: 15px; overflow-wrap: anywhere; }
 	.list li + li { border-top: 1px solid var(--line); }

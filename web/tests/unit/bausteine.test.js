@@ -138,9 +138,9 @@ const tok = (k) => { const m = new RegExp(`${k}: ([^;]+);`).exec(tokens); assert
 test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Zeilen 48/52 px, Kennzahl 22 px, Kalendertag 34 px, Hauptaktion 48 px', () => {
 	for (const [k, v] of [['--section-gap', '24px'], ['--section-head-gap', '8px'], ['--card-pad', '12px'], ['--row-min', '48px'], ['--row-min-sub', '52px'],
 		['--num-md', '22px'], ['--day-size', '34px'], ['--btn-height', '48px'], ['--touch', '44px']]) assert.equal(tok(k), v, k);
-	// nie unter der Trefferfläche
-	for (const k of ['--row-min', '--row-min-sub', '--day-size', '--btn-height']) assert.ok(parseFloat(tok(k)) >= 34, k);
-	assert.ok(parseFloat(tok('--row-min')) >= parseFloat(tok('--touch')));
+	// Zeilen und Hauptaktion nie unter der Trefferfläche; der Kalendertag ist kein Bedienelement, er bleibt nur lesbar groß
+	for (const k of ['--row-min', '--row-min-sub', '--btn-height']) assert.ok(parseFloat(tok(k)) >= parseFloat(tok('--touch')), k);
+	assert.ok(parseFloat(tok('--day-size')) >= 34, '--day-size');
 	assert.match(app, /\.tl-section \{ margin-top: var\(--section-gap\); \}/);
 	assert.match(app, /\.tl-section-head \{[^}]*margin: 0 0 var\(--section-head-gap\)/);
 	assert.match(app, /\.card \{[^}]*padding: var\(--card-pad\)/);
@@ -152,9 +152,21 @@ test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Z
 	for (const f of ['routes/koerper/+page.svelte', 'routes/auswertung/+page.svelte', 'lib/SessionSummary.svelte']) assert.match(read(`src/${f}`), /var\(--num-md\)/, f);
 	for (const f of files('src', '.svelte')) {
 		const src = read(`src/${f}`);
-		assert.doesNotMatch(src, /(^|\s)section \{ margin-top: 32px/, f);
+		// Abschnittsabstand nur über --section-gap (N1); Ausnahme die Einheit (N2, im Training groß) und die Unterabschnitte der Übungshilfe im Sheet
+		if (!/routes\/einheit\/|ExerciseInfo/.test(f)) {
+			assert.doesNotMatch(src, /(^|[\s,}>+~])section[.:\w-]*(\s[^{]*)?\{[^}]*margin(-top)?: *\d/, `${f}: section mit festem Abstand statt var(--section-gap)`);
+			assert.doesNotMatch(src, /\.reprec \{[^}]*margin-top: *\d/, f);
+		}
 		if (!/routes\/einheit\/|BlockCard|PlateSheet/.test(f)) assert.doesNotMatch(src, /min-height: 6[04]px/, f);
 	}
+});
+
+test('Unterüberschriften in Karten unter einem Abschnittstitel sind Stufe 3 (Einstellungen)', () => {
+	// Abschnitts- und Kartentitel sind beide 18 px: Eine Kartenüberschrift direkt unter einem SectionTitle sähe aus wie ein
+	// eigener Abschnitt. Darum dort die Gruppenbeschriftung (Inter 12 px versal), nicht .tl-card-title.
+	const page = read('src/routes/einstellungen/+page.svelte');
+	assert.doesNotMatch(page, /class="tl-card-title"/);
+	for (const t of ['Hell oder dunkel', 'Pulsgurt', 'Verfügbare Scheiben', 'Scheiben-Übungen']) assert.match(page, new RegExp(`<h3[^>]*class="tl-group-label">${t}</h3>`), t);
 });
 
 test('Titeltreppe (N3–N5): Seitentitel 24 px, Abschnitt 18 px ohne Kachel, Linie und Balken, Gruppenbeschriftung 12 px', () => {

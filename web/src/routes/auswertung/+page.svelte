@@ -469,7 +469,7 @@
 	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
 	.pend-note::before { margin-right: 6px; }
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
-	section { margin-top: 20px; }
+	section { margin-top: var(--section-gap); }
 	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
 	.vol h3 .sub { display: block; margin-top: 2px; }
 	.focusnote { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
@@ -508,7 +508,7 @@
 	table.weeks th, table.weeks td { padding-right: 4px; }
 	.outs { display: block; font-size: 11px; line-height: 1.2; color: var(--mute); white-space: normal; }
 	.empty { margin-top: 24px; }
-	.reprec { margin-top: 28px; }
+	.reprec { margin-top: var(--section-gap); }
 	.reprec > p { margin: 0; font-size: 14px; line-height: 1.45; }
 	.rv { display: inline-flex; align-items: center; gap: 6px; }
 	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }

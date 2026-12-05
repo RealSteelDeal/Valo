@@ -463,7 +463,7 @@
 </BottomSheet>
 
 <style>
-	section { margin-top: 28px; }
+	section { margin-top: var(--section-gap); }
 
 	.entry form { display: grid; gap: 12px; }
 	.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }

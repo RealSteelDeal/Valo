@@ -153,7 +153,7 @@
 
 <style>
 	:global(.notice) { margin-top: 14px; font-weight: 600; }
-	section { margin-top: 24px; }
+	section { margin-top: var(--section-gap); }
 	.month { margin: 0 0 8px; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
