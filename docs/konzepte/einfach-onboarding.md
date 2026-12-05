@@ -91,7 +91,7 @@ Diese Punkte stehen immer auf Ebene 1, höchstens auf Ebene 2 mit sichtbarem Ein
 - Offline- bzw. Upload-Status, solange Einheiten warten
 - Warnung beim Weglassen der Schulter-Vorbereitung
 - Rückgängig-Hinweise. Sie dürfen keine Aktion in einem Sheet verdecken.
-- **Automatische Anpassungen des Vorschlags aus Körperdaten** (Zeile „Übungen ohne Boden zuerst, weil BMI ≥ 30“ mit „Warum?“ und „Nicht nötig“). Sie stehen auf Ebene 1 der Vorschau, nie nur im „Warum?“ (Entscheidung B5).
+- **Automatische Anpassungen des Vorschlags aus Körperdaten** (Zeile „Übungen ohne Boden zuerst, weil BMI ≥ 30“ mit „Warum?“ – seit Verschlanken N10 als Info-Knopf – und „Nicht nötig“). Sie stehen auf Ebene 1 der Vorschau, nie nur im „Warum?“ (Entscheidung B5).
 
 **Nichts streichen.** Erlaubt ist Umordnen. Entfernt wird nur, was ausdrücklich als „entfernen“ markiert und begründet ist (Dublette).
 
@@ -104,7 +104,7 @@ Diese Punkte stehen immer auf Ebene 1, höchstens auf Ebene 2 mit sichtbarem Ein
 | „RIR 2“ auf Satzknöpfen und im Verlauf | **„2 in Reserve“**. „RIR“ steht nur in Erklärungen in Klammern. |
 | „Zone 2“ ohne Erklärung | **Zone 2** mit Erklärung „locker, du kannst noch in ganzen Sätzen sprechen; der Sprechtest entscheidet“ (G, wie bei den Pulszonen) |
 | „Anstrengung 7“ | **Anstrengung 7/10** |
-| Schulterwert: Abschluss „Schulter heute“ mit Skala „0 keine Beschwerden … 10 stark“, Bearbeiten „Schulter 3 / 10“ ohne Anker | **Schulter (0 = keine, 10 = stark)** mit „Warum?“ in Abschluss und Bearbeiten (Entscheidung 3). Listen bleiben unverändert („Schulter 2“). |
+| Schulterwert: Abschluss „Schulter heute“ mit Skala „0 keine Beschwerden … 10 stark“, Bearbeiten „Schulter 3 / 10“ ohne Anker | **Schulter (0 = keine, 10 = stark)** mit „Warum?“ in Abschluss und Bearbeiten (Entscheidung 3; seit Verschlanken N10, 5. 12. 2026, als Info-Knopf „i“ mit Blase statt sichtbarem „Warum?“). Listen bleiben unverändert („Schulter 2“). |
 | „Gerät frei“ | **Gerät nach Wahl** |
 
 **Vorbilder aus der App** (so weitermachen):
@@ -561,7 +561,7 @@ Jeder Schnitt wird geprüft mit `npm run test:unit`, `npm run build`, `npm run t
 
 **Körperdaten (B4–B6)** → 4.2, E4, E6
 - **B4 Was fällt schwer:** „Am Boden“ (Hinlegen/Aufstehen, Stütz auf den Händen) und „Stoßbelastung“ (Laufband laufen → Rad/Crosstrainer vorziehen). Eigengewicht über die Erfassungsart Gegengewicht, keine eigene Kategorie.
-- **B5 BMI:** automatisch umsortieren ab BMI ≥ 30 mit vier Leitplanken: nur umsortieren, sichtbar mit „Warum?“, mit „Nicht nötig“ abschaltbar (eigene Vorliebe gilt unabhängig vom BMI), Gegenprobe Taille/Größe < 0,5. Schwelle und Gegenprobe (G). Keine Plan-Check-Regel, kein Tausch-Signal, gilt auch in „Plan aktualisieren“. BMI lokal, nie in Push/CSV/Health.
+- **B5 BMI:** automatisch umsortieren ab BMI ≥ 30 mit vier Leitplanken: nur umsortieren, sichtbar mit „Warum?“ (seit Verschlanken N10 als Info-Knopf „i“ an der sichtbaren Zeile, das WhySheet bleibt), mit „Nicht nötig“ abschaltbar (eigene Vorliebe gilt unabhängig vom BMI), Gegenprobe Taille/Größe < 0,5. Schwelle und Gegenprobe (G). Keine Plan-Check-Regel, kein Tausch-Signal, gilt auch in „Plan aktualisieren“. BMI lokal, nie in Push/CSV/Health.
 - **B6 Quellen:** eine Liste ab 61 ohne Doppelte (`quellen-neu.md`, 61–86), Aufnahme in Trainer-Bericht und `sources.js` in der Umsetzung; zitierfähig nur Geprüftes, sonst „unbelegt“.
 
 **Noch offen** (vor bzw. in der Umsetzung klären)

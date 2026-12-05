@@ -7,6 +7,7 @@
 	import BottomSheet from './BottomSheet.svelte';
 	import Disclosure from './Disclosure.svelte';
 	import CiteText from './CiteText.svelte';
+	import InfoButton from './InfoButton.svelte';
 	import { holder } from './gesture.js';
 	import { AREAS, SIDES, RESTRICTION_KINDS, STRESS_TAGS, NOTE_MAX } from './coach.js';
 	import Segment from '$lib/Segment.svelte';
@@ -21,6 +22,8 @@
 	let note = $state('');
 	let level = $state({}); // { tag: '' | 'ask' | 'avoid' } – Objekt, damit Svelte jede Änderung sieht
 	let wasOpen = false;
+	let whyOpen = $state(false);
+	const uid = $props.id();
 
 	const preset = (a) => {
 		const def = AREAS.find((x) => x.key === a) || AREAS[0];
@@ -83,7 +86,10 @@
 				<Segment options={RESTRICTION_KINDS} value={kind} labelledby="rs-kind" size="sm" onchange={(k) => (kind = k)} />
 			</div>
 			<div class="fld">
-				<span>Belastungen</span>
+				<span class="fhead">Belastungen <InfoButton label="Warum: Belastungen" controls="{uid}-why" bind:open={whyOpen} /></span>
+				{#if whyOpen}
+					<div class="tl-bubble rwhy" id="{uid}-why"><b>Warum fragen wir das?</b> <CiteText text="Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin." /></div>
+				{/if}
 				<p class="mute small">Meiden: kommt in Vorschlägen nicht vor und wird markiert. Hinweis: „mit dem Behandlungsteam klären“.</p>
 				{#each suggested as t (t.key)}{@render tagRow(t)}{/each}
 				{#if others.length}
@@ -95,9 +101,6 @@
 			<label class="fld">Notiz (optional)
 				<textarea rows="2" maxlength={NOTE_MAX} bind:value={note} placeholder="z. B. was das Behandlungsteam gesagt hat"></textarea>
 			</label>
-			<Disclosure class="info" variant="info" summary="Warum fragen wir das?">
-				<CiteText text="Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin." />
-			</Disclosure>
 			<div class="acts">
 				<button type="button" onclick={() => onclose?.()}>Abbrechen</button>
 				<button type="button" class="primary" onclick={save}>Übernehmen</button>
@@ -109,6 +112,8 @@
 <style>
 	.rs { display: grid; gap: 16px; }
 	.fld { display: grid; gap: 6px; font-size: 15px; font-weight: 600; }
+	.fhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	.rwhy { margin: 0; font-weight: 400; }
 	.fld textarea { font-weight: 400; }
 	.small { margin: 0; font-size: 13px; font-weight: 400; }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }

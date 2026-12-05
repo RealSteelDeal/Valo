@@ -54,12 +54,12 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	const wade = page.getByRole('textbox', { name: 'Wade (cm)' });
 	await expect(page.locator('.fld', { has: wade }).getByText('Eigener')).toBeVisible();
 	await wade.fill('90');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect(page.locator('.fld', { has: wade }).getByRole('alert')).toHaveText('Bitte 20–60 cm.');
 	await expect(wade).toHaveAttribute('aria-invalid', 'true');
 	await expect(wade).toHaveCSS('border-top-width', '2px');
 	await wade.fill('38,5');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect.poll(() => db.user.body_more.log).toEqual([{ date: today(), v: { [key]: 38.5 } }]);
 	expect(db.user.body_log).toEqual([{ date: daysAgo(3), kg: 80 }]);
 	await expect(page.locator('.list').getByText('Wade 38,5 cm')).toBeVisible();
@@ -198,7 +198,7 @@ test('offline eintragen und nachreichen; Tag löschen leert body_log und body_mo
 	off = true;
 	await page.getByLabel('Gewicht in kg').fill('80');
 	await page.getByRole('textbox', { name: 'Wade (cm)' }).fill('38');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect(page.getByText('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.')).toBeVisible();
 	await expect(page.locator('.list').getByText('80 kg · Wade 38 cm')).toBeVisible();
 	expect(db.user.body_more.log).toEqual([]);
@@ -241,7 +241,7 @@ test('Konto mit Verschlüsselung: eigene Messwerte gehen nur als enc_body_more h
 	await sheet.getByLabel('Bis (cm)').fill('60');
 	await sheet.getByRole('button', { name: 'Hinzufügen' }).click();
 	await page.getByRole('textbox', { name: 'Wade (cm)' }).fill('38');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect.poll(() => db.patches.filter((p) => 'enc_body_more' in p).length).toBeGreaterThan(0);
 	await expect(page.locator('.list').getByText('Wade 38 cm')).toBeVisible();
 	// Gegenprobe: entschlüsselt steht der Messwert drin (Anlegen und Eintragen können zwei Uploads sein: auf den Wert warten)

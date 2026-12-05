@@ -2,21 +2,62 @@
 	Aufklapp-Bereich (details/summary). Chevron rechts wie in iOS-Listen: Er zeigt nach unten und dreht sich
 	beim Öffnen, damit man sieht, dass sich die Zeile aufklappen lässt. Die ganze Zeile ist tippbar.
 	summary: Text oder Snippet; trail: optionaler Zusatz vor dem Chevron (z. B. „Ändern“).
-	variant: 'default' (fett, Textfarbe) oder 'info' (Erklärung, 14 px in --sup).
+	variant: 'default' (fett, Textfarbe), 'info' (Erklärung, 14 px in --info-ink) oder 'teaser' (Akkordeon mit Stand,
+	Verschlanken N8): title (bzw. summary) 16/600, darunter teaser (Text oder Snippet, Werte in <b>) in 13 px, höchstens
+	2 Zeilen, keine Frage; optional icon (Lucide-Komponente) links und flags = [{ text, tone: 'avoid' | 'ask' }] –
+	„Nie verstecken“-Inhalte nur mit Markierung im Teaser (N9), die nie abgeschnitten wird. Mehrere dürfen offen sein.
+	Ein Anker auf die id (#id beim Laden oder später) und ein Feldfehler (invalid) im Inhalt öffnen den Bereich.
+	Nie darin: Hauptaktion, Fehler, Rückfragen, Upload-Status. Keine eigene Animation (A3 kommt mit dem Animationen-Paket).
 -->
 <script>
+	import { onMount } from 'svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
+	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 
-	let { summary, trail, children, open = $bindable(), variant = 'default', class: cls = '', ...rest } = $props();
+	let {
+		summary, title, teaser, icon: Icon, flags = [], level, trail, children, open = $bindable(), variant = 'default',
+		class: cls = '', id, ...rest
+	} = $props();
+
+	const isTeaser = $derived(variant === 'teaser');
+	const heading = $derived(title ?? summary);
+
+	onMount(() => {
+		if (!id) return;
+		const check = () => { if (location.hash === `#${id}`) open = true; };
+		check();
+		addEventListener('hashchange', check);
+		return () => removeEventListener('hashchange', check);
+	});
 </script>
 
-<details {...rest} class={['disclosure', cls]} data-variant={variant} bind:open>
+{#snippet text(value)}{#if typeof value === 'function'}{@render value()}{:else}{value}{/if}{/snippet}
+
+<details {...rest} {id} class={['disclosure', cls]} data-variant={variant} bind:open oninvalidcapture={() => (open = true)}>
 	<summary>
-		<span class="dc-label">{#if typeof summary === 'function'}{@render summary()}{:else}{summary}{/if}</span>
+		{#if isTeaser}
+			{#if Icon}<span class="dc-icon" aria-hidden="true"><Icon /></span>{/if}
+			<span class="dc-body">
+				<span class="dc-title" role={level ? 'heading' : undefined} aria-level={level}>{@render text(heading)}</span>
+				{#if teaser}<span class="dc-teaser">{@render text(teaser)}</span>{/if}
+				{#if flags.length}
+					<span class="tl-flags">
+						{#each flags as f (f.text)}
+							<span class="tl-flag tl-flag--{f.tone === 'ask' ? 'ask' : 'avoid'}">
+								{#if f.tone === 'ask'}<ShieldQuestionMark aria-hidden="true" />{:else}<ShieldExclamationPoint aria-hidden="true" />{/if}{f.text}
+							</span>
+						{/each}
+					</span>
+				{/if}
+			</span>
+		{:else}
+			<span class="dc-label">{@render text(summary)}</span>
+		{/if}
 		{#if trail}{@render trail()}{/if}
 		<ChevronDown class="dc-chev" aria-hidden="true" />
 	</summary>
-	{@render children?.()}
+	{#if isTeaser}<div class="dc-content">{@render children?.()}</div>{:else}{@render children?.()}{/if}
 </details>
 
 <style>
@@ -48,9 +89,40 @@
 	}
 	details[open] > summary :global(.dc-chev) { transform: rotate(180deg); }
 	@media (hover: hover) and (pointer: fine) {
-		summary:hover .dc-label { text-decoration: underline; text-underline-offset: 3px; }
+		summary:hover .dc-label, summary:hover .dc-title { text-decoration: underline; text-underline-offset: 3px; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		summary :global(.dc-chev) { transition: none; }
 	}
+
+	/* Akkordeon mit Teaser (N8): Zeile ≥ --acc-row-min als eigene Fläche; in .tl-acc ohne Rand, mit Trennlinie (app.css) */
+	[data-variant='teaser'] {
+		background: var(--card);
+		border: var(--card-border-width) solid var(--line);
+		border-radius: var(--card-radius);
+		box-shadow: var(--card-shadow);
+	}
+	[data-variant='teaser'] > summary {
+		min-height: var(--acc-row-min);
+		gap: 12px;
+		padding: 10px 14px;
+		font-weight: 400;
+		border-radius: var(--card-radius);
+	}
+	.dc-icon { flex: none; display: grid; place-items: center; width: 32px; color: var(--icon); }
+	.dc-icon :global(svg) { width: var(--acc-icon); height: var(--acc-icon); }
+	.dc-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+	.dc-title { margin: 0; font: var(--acc-title-font); color: var(--foreground); text-transform: none; letter-spacing: normal; font-stretch: normal; }
+	.dc-teaser {
+		font-size: var(--acc-teaser-size);
+		line-height: 1.35;
+		color: var(--muted-foreground);
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+	.dc-teaser :global(b) { font-weight: 700; color: var(--foreground); }
+	.dc-content { padding: 0 14px 14px; }
 </style>

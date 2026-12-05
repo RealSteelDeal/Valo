@@ -4,6 +4,7 @@
 	// für alles. Ansehen geht auch offline (Auswertungs-Cache + Outbox). Ohne TabBar wie der Routineneditor.
 	// Einstiege (U5): Karte auf /plan, Tipps plan_review und soll_missed (`?von=soll`: Sätze je Gruppe zuerst, S14),
 	// Trainingsprofil.
+	import InfoButton from '$lib/InfoButton.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -257,9 +258,8 @@
 	{/if}
 	{#if result.ease}
 		<div class="ease" data-ease-line>
-			<p class="head"><Info aria-hidden="true" /><span>{result.ease.line}</span></p>
+			<p class="head"><Info aria-hidden="true" /><span>{result.ease.line}</span><InfoButton label="Warum: Reihenfolge der Übungen" onclick={openEase} /></p>
 			<div class="easeacts">
-				<button type="button" class="easebtn" aria-label="Warum: Reihenfolge der Übungen" onclick={openEase}>Warum?</button>
 				<button type="button" class="easebtn" onclick={easeNotNeeded}>Nicht nötig</button>
 			</div>
 		</div>
@@ -385,9 +385,11 @@
 
 <style>
 	.head { display: flex; align-items: flex-start; gap: 8px; margin: 14px 2px 0; font-size: 15px; line-height: 1.4; }
+	.head > span { flex: 1; min-width: 0; }
+	.head > :global(.tl-info) { margin-top: -11px; }
 	.easeacts { display: flex; gap: 8px; margin: 0 0 0 26px; }
 	.easebtn { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-size: 15px; font-weight: 600; }
-	.head :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
+	.head > :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
 	.offlbar :global(svg) { width: 16px; height: 16px; flex: none; }
 	.rc, .res, .emptyc { margin-top: 14px; }
