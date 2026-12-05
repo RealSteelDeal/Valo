@@ -5,6 +5,8 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 // Token des angemeldeten Kontos (u1 bzw. mit presetFriend() u2).
 const tokenFor = (id) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id, type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`;
 const pbNow = () => new Date().toISOString().replace('T', ' ');
+// Geheime Kontofelder (vault.js SECRET_FIELDS): bei e2e_on nur als enc_<feld>
+const VAULT_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_more'];
 // created vor dem Stichtag LEGACY_BEFORE (coach.js): Bestandskonto mit Meiden-Rückfall und Schulter-Vorschlag.
 const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z' };
 
@@ -142,6 +144,9 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (req.method() === 'PATCH') {
 				if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
 				const d = JSON.parse(req.postData());
+				// Vault-Hook (backend/vault): mit e2e_on kein Klartext in den geheimen Feldern
+				const plainSecret = db.user.e2e_on && VAULT_FIELDS.find((f) => d[f] != null && d[f] !== '' && !(typeof d[f] === 'object' && !Object.keys(d[f]).length));
+				if (plainSecret) return route.fulfill({ status: 400, json: { status: 400, message: 'Failed to update record.', data: { [plainSecret]: { code: 'vault_plain', message: 'Nur verschlüsselt.' } } } });
 				db.patches.push(d);
 				Object.assign(db.user, d);
 			}

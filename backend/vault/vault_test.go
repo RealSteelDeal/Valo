@@ -560,3 +560,51 @@ func TestExactKeys(t *testing.T) {
 		}
 	}
 }
+
+// Eigene Messwerte (P4-3, koerper-p4.md 3.2): body_more mit Definitionen und Werten folgt denselben Regeln wie
+// die übrigen geheimen Felder; Einschalten mit body_more: null geht.
+func TestBodyMore(t *testing.T) {
+	more := map[string]any{"v": 1,
+		"defs": []any{map[string]any{"key": "uwade01", "label": "Wade", "unit": "cm", "min": 20, "max": 60}},
+		"hide": []any{"chest"},
+		"log":  []any{map[string]any{"date": "2026-12-05", "v": map[string]any{"uwade01": 38.5}}}}
+
+	withNewAccountGuard(t)
+	u := newUser(t, false, nil)
+	code, errs := patch(t, u, map[string]any{"body_more": more})
+	expect(t, "neues Konto body_more im Klartext", code, errs, 400, "body_more", "vault_plain")
+
+	b := enableBody()
+	if v, ok := b["body_more"]; !ok || v != nil {
+		t.Fatal("enableBody setzt body_more nicht auf null")
+	}
+	code, errs = patch(t, u, b)
+	expect(t, "Einschalten mit body_more: null", code, errs, 200, "", "")
+	r := reload(t, u)
+	if !empty(rawOf(r, "body_more")) || empty(rawOf(r, "enc_body_more")) {
+		t.Fatal("nach dem Einschalten: body_more im Klartext bzw. enc_body_more fehlt")
+	}
+
+	code, errs = patch(t, u, map[string]any{"body_more": more})
+	expect(t, "E2E-Konto body_more im Klartext", code, errs, 400, "body_more", "vault_plain")
+	for name, blob := range map[string]any{
+		"Klartext im enc": more,
+		"fremde Kennung":  func() map[string]any { m := blobOf("body_more"); m["kid"] = "fedcba9876543210"; return m }(),
+		"IV zu kurz":      func() map[string]any { m := blobOf("body_more"); m["iv"] = "AAAA"; return m }(),
+	} {
+		code, errs := patch(t, u, map[string]any{"enc_body_more": blob})
+		expect(t, "enc_body_more "+name, code, errs, 400, "enc_body_more", "vault_form")
+	}
+	nb := blobOf("body_more")
+	nb["iv"] = "BBBBBBBBBBBBBBBB"
+	code, errs = patch(t, u, map[string]any{"enc_body_more": nb, "body_log": nil})
+	expect(t, "enc_body_more neu (Messwert eingetragen)", code, errs, 200, "", "")
+
+	// Bestandskonto ohne Verschlüsselung: Klartext mit eigenen Messwerten wie bisher
+	old := newUser(t, true, nil)
+	code, errs = patch(t, old, map[string]any{"body_more": more})
+	expect(t, "Bestandskonto body_more", code, errs, 200, "", "")
+	if empty(rawOf(reload(t, old), "body_more")) {
+		t.Fatal("Bestandskonto: body_more nicht gespeichert")
+	}
+}

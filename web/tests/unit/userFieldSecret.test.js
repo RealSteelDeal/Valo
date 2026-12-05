@@ -11,7 +11,7 @@ import { bodyLog, validLog, mergeLog, profileFromLog } from '../../src/lib/body.
 import { tipsState, validTips, mergeTips, markShown, pickTips } from '../../src/lib/tips.js';
 import { profileField, saveProfile } from '../../src/lib/profile.js';
 import '../../src/lib/exNotes.js';
-import { bodyMore, syncGoalStart, markSeen } from '../../src/lib/bodyMore.js';
+import { bodyMore, syncGoalStart, markSeen, addDef, saveMoreEntry, deleteDay } from '../../src/lib/bodyMore.js';
 
 // Ende-zu-Ende-Verschlüsselung Stufe 1, Schnitt F-E3 (Konzept freunde-e2e.md 7.1, 7.4, 7.10): userField mit `secret`
 // gegen einen Fake-Server, der sich wie PocketBase mit dem Hook aus backend/vault verhält (Klartext bei e2e_on → 400).
@@ -527,4 +527,49 @@ test('gesperrt: automatische Schreibzugriffe (Tipp gezeigt, Profil nachziehen, Z
 	assert.equal(tipsState.get().seen.stagnation.state, 'shown');
 	profileFromLog([{ date: '2026-12-05', kg: 79 }], ['kg']);
 	assert.equal(profileField.get().weight_kg, 79);
+});
+
+test('eigene Messwerte (body_more, P4-3): verschlüsselt herunter und hoch, gesperrt nichts lokal, Tag löschen leert beide verschlüsselt', async () => {
+	const WADE = { key: 'uwade01', label: 'Wade', unit: 'cm', min: 20, max: 60 };
+	login({ e2e_on: true, crypt: vault.crypt });
+	fakeServer({
+		e2e_on: true, crypt: vault.crypt,
+		enc_body_more: await enc('body_more', { v: 1, defs: [WADE], hide: ['chest'], log: [{ date: '2026-12-01', v: { uwade01: 38 } }] }),
+		enc_body_log: await enc('body_log', [{ date: '2026-12-01', kg: 80 }])
+	});
+	// gesperrt: Eintragen ist ein stilles Nichts, nichts landet lokal oder am Server
+	assert.equal(bodyMore.locked(), true);
+	saveMoreEntry('2026-12-02', { uwade01: '39' });
+	assert.equal(localStorage.getItem('tl-body_more'), null);
+	// Tag löschen gesperrt: wirft nicht, ändert nichts (die Oberfläche sagt, dass eigene Werte bleiben)
+	assert.deepEqual(deleteDay('2026-12-01'), { log: [], more: { v: 1, defs: [], hide: [], log: [] } });
+	assert.equal(localStorage.getItem('tl-body_log'), null);
+	assert.equal(localStorage.getItem('tl-body_more'), null);
+	await syncUserFields();
+	assert.deepEqual(updates(), []);
+	// entsperrt: Definitionen und Werte kommen entschlüsselt an
+	await setVaultKey(UID, KEY);
+	await syncUserFields();
+	assert.deepEqual(bodyMore.get().defs, [WADE]);
+	assert.deepEqual(bodyMore.get().hide, ['chest']);
+	assert.deepEqual(bodyMore.get().log, [{ date: '2026-12-01', v: { uwade01: 38 } }]);
+	calls = [];
+	const r = addDef(bodyMore.get(), { label: 'Hals', unit: 'cm', min: '25', max: '60' });
+	bodyMore.set(r.more);
+	saveMoreEntry('2026-12-02', { uwade01: '39', [r.key]: '36,5' });
+	await syncUserFields();
+	assert.ok(updates().length >= 1);
+	assert.ok(updates().every((c) => c[1] === 'enc_body_more'), 'nur verschlüsselt, nie body_more im Klartext');
+	assert.equal(server.body_more, undefined);
+	const up = await dec('body_more');
+	assert.deepEqual(up.defs.map((d) => d.label), ['Wade', 'Hals']);
+	assert.deepEqual(up.log.at(-1), { date: '2026-12-02', v: { uwade01: 39, [r.key]: 36.5 } });
+	// Tag löschen: beide Felder, beide verschlüsselt
+	calls = [];
+	deleteDay('2026-12-01');
+	await syncUserFields();
+	assert.deepEqual([...new Set(updates().map((c) => c[1]))].sort(), ['enc_body_log', 'enc_body_more']);
+	assert.deepEqual(await dec('body_log'), []);
+	assert.deepEqual((await dec('body_more')).log.map((e) => e.date), ['2026-12-02']);
+	assert.equal(server.body_log, undefined);
 });

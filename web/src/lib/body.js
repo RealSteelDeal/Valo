@@ -1,6 +1,7 @@
 import { userField } from './userField.js';
 import { dayKey } from './phase.js';
 import { readProfile, saveProfile, profileField } from './profile.js';
+import { csvCell } from './csv.js';
 
 // Körperdaten am Konto (users.body_log): ein Eintrag je Tag, neuester zuletzt.
 // { date: 'YYYY-MM-DD', kg?, fat?, waist?, chest?, arm?, hip?, thigh? } – jeder Wert optional.
@@ -314,11 +315,21 @@ export function whtrClass(v) {
 	return 'hoch';
 }
 
-/** CSV der Körperdaten (Semikolon, Dezimalkomma wie der Einheiten-Export). */
-export function bodyCsv(log) {
-	const head = ['Datum', ...MEASURES.map((m) => `${m.label} (${m.unit})`)];
-	const rows = log.map((e) => [e.date, ...MEASURES.map((m) => (e[m.key] != null ? String(e[m.key]).replace('.', ',') : ''))]);
-	return [head, ...rows].map((r) => r.join(';')).join('\r\n') + '\r\n';
+/**
+ * CSV der Körperdaten (Semikolon, Dezimalkomma wie der Einheiten-Export). `extra` = eigene Messwerte (P4-3,
+ * `moreCsvColumns` und `body_more.log` aus bodyMore.js): zusätzliche Spalten am Ende, Zeilen für jeden Tag mit Wert.
+ * Jede Zelle über `csvCell`: Namen eigener Messwerte sind Freitext und dürfen `;` oder `"` enthalten.
+ */
+export function bodyCsv(log, extra = null) {
+	const cols = extra?.columns || [];
+	const more = new Map((extra?.log || []).map((e) => [e.date, e.v]));
+	const days = new Map(log.map((e) => [e.date, e]));
+	if (cols.length) for (const d of more.keys()) if (!days.has(d)) days.set(d, { date: d });
+	const num = (v) => (v != null ? String(v).replace('.', ',') : '');
+	const head = ['Datum', ...MEASURES.map((m) => `${m.label} (${m.unit})`), ...cols.map((c) => c.head)];
+	const rows = [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1))
+		.map((e) => [e.date, ...MEASURES.map((m) => num(e[m.key])), ...cols.map((c) => num(more.get(e.date)?.[c.key]))]);
+	return [head, ...rows].map((r) => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
 }
 
 const PROFILE_KEY = { kg: 'weight_kg', fat: 'body_fat_pct' };

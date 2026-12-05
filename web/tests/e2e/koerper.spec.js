@@ -55,10 +55,14 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(tile(page, 'Ziel')).toContainText('−0,7 kg/Woche');
 
 	await page.getByLabel('Gewicht in kg').fill('87,9');
-	await page.getByText('Körperfett und Umfänge').click();
+	await page.getByText('Körperfett, Umfänge und mehr').click();
 	await page.getByLabel('Taille (cm)').fill('500');
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByRole('status')).toContainText('Taille: bitte 40–200 cm');
+	// Fehler am Feld: Meldung darunter, Rahmen sichtbar markiert; unter „Speichern“ nur der Hinweis
+	await expect(page.getByLabel('Taille (cm)')).toHaveAttribute('aria-invalid', 'true');
+	await expect(page.locator('.fld', { has: page.getByLabel('Taille (cm)') }).getByRole('alert')).toHaveText('Bitte 40–200 cm.');
+	await expect(page.getByLabel('Taille (cm)')).toHaveCSS('border-top-width', '2px');
+	await expect(page.getByRole('status')).toContainText('Bitte das markierte Feld prüfen.');
 	await page.getByLabel('Taille (cm)').fill('94');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('status')).toContainText('Gespeichert');
