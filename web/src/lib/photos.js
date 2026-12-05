@@ -64,15 +64,24 @@ export class PhotoError extends Error {
  * `photoTexts` bei Konten, die nur verschlüsselt speichern (consentText.test.js).
  */
 export const PHOTO_PRIVATE = { title: 'Nur für dich sichtbar', text: 'Fotos liegen an deinem Konto, ohne Freigabe für andere. Nie in Mitteilungen, CSV oder Apple Health.' };
+/** Bis F-E4 für Konten, die nur verschlüsselt speichern dürfen, aber noch nicht einrichten können (Review P4-7). */
+export const PHOTO_LATER = 'Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.';
 export const PHOTO_STORAGE = 'Fotos liegen verkleinert und ohne Standort- und Kameradaten unverschlüsselt am Server von Trainingslog, nur dein Konto kann sie abrufen. Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird. Wer den Server betreibt, hat technisch Zugriff auf den Speicher.';
 export const PHOTO_EMPTY = 'Gleiches Licht, gleiche Haltung und gleicher Abstand machen Fotos vergleichbar. Vergleichen geht ab zwei Fotos.';
 export const PHOTO_OFFLINE = 'Ohne Netz siehst du nur Fotos, die noch auf diesem Gerät warten.';
 
+/**
+ * Was am Server im Klartext bleibt (3.5: `date`, `pose`, `width`, `height`, Dateigröße und Anzahl; dazu Zeitpunkt über
+ * `created`/`client_id`). Abschnitt 4 des Konzepts nannte nur Datum und Ansicht; die Texte nennen alles (Review P4-7).
+ */
+export const PHOTO_READABLE = 'Datum, Ansicht, Bildmaße, Dateigröße, Anzahl und Zeitpunkt des Hochladens';
 /** Texte für Konten mit Verschlüsselung bzw. ohne eingerichtete Verschlüsselung (3.5, 4). */
 export const PHOTO_VAULT = {
-	storage: 'Fotos werden auf deinem Gerät verkleinert, ohne Standort- und Kameradaten gespeichert und verschlüsselt. Am Server von Trainingslog liegen sie nur verschlüsselt; Datum und Ansicht sind lesbar.',
-	setupStorage: 'Fotos werden auf deinem Gerät verkleinert und ohne Standort- und Kameradaten gespeichert. Zum Server gehen sie erst nach dem Einrichten der Verschlüsselung, dann nur verschlüsselt; Datum und Ansicht bleiben lesbar.',
-	setup: 'Fotos werden erst nach dem Einrichten der Verschlüsselung gesichert.',
+	storage: `Fotos werden auf deinem Gerät verkleinert, ohne Standort- und Kameradaten gespeichert und verschlüsselt. Am Server von Trainingslog liegen sie nur verschlüsselt; lesbar sind ${PHOTO_READABLE}.`,
+	setupStorage: `Fotos werden auf deinem Gerät verkleinert und ohne Standort- und Kameradaten gespeichert. Zum Server gehen sie erst nach dem Einrichten der Verschlüsselung, dann nur verschlüsselt; lesbar bleiben ${PHOTO_READABLE}.`,
+	// „hochgeladen“ statt „gesichert“: „Alle Fotos sichern“ meint das Weitergeben als JPEG (Einfach 5)
+	setup: 'Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.',
+	setupPrivate: { title: 'Nur für dich sichtbar', text: 'Fotos bleiben vorerst auf diesem Gerät, ohne Freigabe für andere. Nie in Mitteilungen, CSV oder Apple Health.' },
 	setupAction: 'Verschlüsselung einrichten',
 	locked: 'Deine Fotos sind verschlüsselt. Entsperre dieses Gerät, um sie zu sehen und neue hochzuladen.',
 	lockedTile: 'Entsperren',
@@ -80,6 +89,9 @@ export const PHOTO_VAULT = {
 	unlockAction: 'Entsperren',
 	unreadableTile: 'Nicht mehr lesbar',
 	unreadableDetail: 'Dieses Foto lässt sich nicht mehr entschlüsseln – der Schlüssel dazu ist nicht mehr da. Es lässt sich nur noch löschen.',
+	compareLocked: 'Erst auf diesem Gerät entsperren.',
+	compareUnreadable: 'Vergleichen geht ab zwei lesbaren Fotos derselben Ansicht.',
+	backupNone: 'Keine lesbaren Fotos zum Sichern.',
 	// kurz: Warum es wartet, sagt der Hinweis über dem Raster (keine Dublette, Einfach 8)
 	savedLocal: 'Foto auf diesem Gerät gespeichert.',
 	backupLocked: 'Erst auf diesem Gerät entsperren.',
@@ -99,8 +111,12 @@ export const VAULT_READY = false;
 
 /** Darf dieses Konto Fotos unverschlüsselt hochladen? Nur Bestandskonten ohne `e2e_on` (3.5, 6.18). */
 export const canUploadPlain = (record) => !!record && isLegacyAccount(record) && !record.e2e_on;
-/** Fotos-Seite und Link-Zeile im Körper-Tab: seit P4-7 für alle angemeldeten Konten (7.1). */
-export const photosAvailable = (record) => !!record;
+/**
+ * Fotos-Seite und Link-Zeile im Körper-Tab (7.1): Bestandskonten ohne `e2e_on`, Konten mit Verschlüsselung und – sobald
+ * man sie einrichten kann (`VAULT_READY`, F-E4) – alle. Bis dahin hätten neue Konten keinen Weg, wartende Fotos je
+ * hochzuladen; sie lägen unbefristet nur auf dem Gerät (Review P4-7, wie unter P4-6 nur der Hinweis PHOTO_LATER).
+ */
+export const photosAvailable = (record, ready = VAULT_READY) => !!record && (ready || canUploadPlain(record) || !!record.e2e_on);
 
 /**
  * Weg neuer Fotos (3.5, gleiche Regel wie vault.MustEncrypt am Server): 'plain' (Bestandskonto ohne `e2e_on`),
@@ -127,11 +143,27 @@ export function photoView(enc, record, key) {
 	return kid && wrapFor(enc, kid) ? 'locked' : 'unreadable';
 }
 
-/** Texte der Seite nach dem Weg des Kontos: { storage, wait } – `wait` = Satz über wartende Fotos bzw. ''. */
+/**
+ * Texte der Seite nach dem Weg des Kontos: { storage, wait, private } – `wait` = Satz über wartende Fotos bzw. '',
+ * `private` = Kasten „Nur für dich sichtbar“ (ohne Einrichten liegen Fotos noch nicht am Konto).
+ */
 export function photoTexts(record) {
-	if (canUploadPlain(record)) return { storage: PHOTO_STORAGE, wait: '' };
-	if (!record?.e2e_on) return { storage: PHOTO_VAULT.setupStorage, wait: PHOTO_VAULT.setup };
-	return { storage: PHOTO_VAULT.storage, wait: '' };
+	if (canUploadPlain(record)) return { storage: PHOTO_STORAGE, wait: '', private: PHOTO_PRIVATE };
+	if (!record?.e2e_on) return { storage: PHOTO_VAULT.setupStorage, wait: PHOTO_VAULT.setup, private: PHOTO_VAULT.setupPrivate };
+	return { storage: PHOTO_VAULT.storage, wait: '', private: PHOTO_PRIVATE };
+}
+
+/** Satz unter „Vergleich“, wenn keine zwei Fotos zu vergleichen sind: nach dem Grund (gesperrt bzw. nicht mehr lesbar). */
+export function compareText(views) {
+	if (views.includes('locked')) return PHOTO_VAULT.compareLocked;
+	if (views.includes('unreadable')) return PHOTO_VAULT.compareUnreadable;
+	return 'Vergleichen geht ab zwei Fotos derselben Ansicht.';
+}
+
+/** Meldung nach „Alle Fotos sichern“: n weitergegeben, nicht mehr lesbare ehrlich genannt. */
+export function backupDoneText(n, unreadable = 0) {
+	const head = unreadable ? `${n} ${n === 1 ? 'Foto' : 'Fotos'} weitergegeben` : n === 1 ? 'Foto weitergegeben' : `Alle ${n} Fotos weitergegeben`;
+	return unreadable ? `${head}, ${unreadable} nicht mehr lesbar.` : `${head}.`;
 }
 
 // ——— Bildgrößen (rein) ———
@@ -414,13 +446,14 @@ export async function fetchPhotoBlob(rec, name = 'thumb', { fetchFn = (...a) => 
 		try {
 			res = await fetchFn(pb.files.getURL(rec, rec[name], { token: t }), { cache: 'no-store' });
 		} catch {
-			throw new PhotoError('load');
+			throw loadError(0);
 		}
 		if (res.ok) return res.blob();
-		if (![401, 403, 404].includes(res.status)) break;
+		if (attempt || ![401, 403, 404].includes(res.status)) throw loadError(res.status);
 	}
-	throw new PhotoError('load');
 }
+/** `load` mit dem HTTP-Status (0 = keine Antwort): Das Umladen unterscheidet so Netz von einer fehlenden Datei. */
+const loadError = (status) => Object.assign(new PhotoError('load'), { status });
 
 /** Datenschlüssel des angemeldeten Kontos ({ uid, kid, key }) bzw. null; ohne `e2e_on` wird `tl-vault` nicht geöffnet. */
 async function accountKey(rec = pb.authStore.record) {
@@ -469,6 +502,51 @@ export const updateServerPhoto = (id, { date, pose }) => pb.collection(COLLECTIO
 export async function deleteServerPhoto(id) {
 	await pb.collection(COLLECTION).delete(id);
 	if (knownServer) knownServer--;
+}
+
+// Von der Person gelöschte Datensätze (diese Seite): Das Umladen legt sie nicht verschlüsselt neu an.
+const removed = new Set();
+
+/** Datensatz mit dieser client_id bzw. null (404); wirft bei anderen Fehlern (z. B. ohne Netz). */
+async function lookupPhoto(clientId) {
+	const safe = clientId.replace(/[^0-9A-Za-z-]/g, '');
+	try {
+		return await pb.collection(COLLECTION).getFirstListItem(`client_id="${safe}"`, { fields: FIELDS });
+	} catch (e) {
+		if (e?.status === 404) return null;
+		throw e;
+	}
+}
+
+/**
+ * Foto am Server löschen (nur online), samt seinem Gegenstück aus dem Umladen (Review P4-7): zur verschlüsselten
+ * Fassung `<alt>-e` das noch nicht gelöschte Original, zum Original eine schon angelegte Fassung `<alt>-e`. Erst das
+ * unverschlüsselte, dann das verschlüsselte – bricht es dazwischen ab, bleibt kein Klartext zurück, und das Foto ist
+ * noch zu sehen. Gibt die gelöschten IDs zurück.
+ */
+export async function removeServerPhoto(rec) {
+	const isSealed = sealed(rec.enc);
+	const pairCid = isSealed ? (String(rec.client_id || '').endsWith('-e') ? rec.client_id.slice(0, -2) : '') : convertedId(rec);
+	const added = [rec.id];
+	const gone = [];
+	removed.add(rec.id);
+	try {
+		const other = pairCid ? await lookupPhoto(pairCid) : null;
+		const partner = other && other.id !== rec.id && sealed(other.enc) !== isSealed ? other : null;
+		if (partner) {
+			removed.add(partner.id);
+			added.push(partner.id);
+		}
+		const order = partner ? (isSealed ? [partner.id, rec.id] : [rec.id, partner.id]) : [rec.id];
+		for (const id of order) {
+			await deleteIgnoringGone(id); // schon weg (anderes Gerät) zählt als gelöscht
+			gone.push(id);
+		}
+		return order;
+	} catch (e) {
+		for (const id of added) if (!gone.includes(id)) removed.delete(id);
+		throw e;
+	}
 }
 
 // ——— Warteschlange und Upload ———
@@ -727,27 +805,28 @@ async function doConvert() {
 	const promote = list.map((r) => ({ id: r.id, enc: promoteNext(r.enc, key.kid) })).filter((x) => x.enc);
 	let done = 0;
 	let queued = false;
+	let later = false; // Netz weg, Wartung, Anmeldung: beim nächsten Auslöser noch einmal
 	try {
 		if (plain.length) setProgress({ done, total: plain.length });
 		for (const r of plain) {
-			const target = convertedId(r);
-			const have = byCid.get(target);
-			if (!(have && sealed(have.enc)) && !(await pendingPhoto(target))) {
-				const res = await convertOne(r, target, uid, key);
-				if (res === 'skip') continue; // abgewiesen: Original bleibt, nächstes Foto
-				if (res === 'queued') queued = true;
-			}
+			// Fehler je Foto (Review P4-7): vorübergehend → abbrechen und später weiter, dauerhaft (z. B. Datei fehlt,
+			// 404) → nur dieses Foto auslassen, damit es die übrigen nicht blockiert.
 			try {
-				await deleteServerPhoto(r.id);
+				if (removed.has(r.id)) continue; // gerade gelöscht (Seite): nicht verschlüsselt neu anlegen
+				const res = await convertFor(r, byCid, uid, key);
+				if (res === 'skip') continue;
+				if (res === 'queued') queued = true;
 			} catch (e) {
-				if (e?.status !== 404) throw e;
+				if (retryLater(e)) { later = true; break; }
+				continue;
 			}
 			setProgress({ done: ++done, total: plain.length });
 		}
-		if (promote.length) await updateEncs(promote);
-		converted.add(tag);
-	} catch (e) {
-		if (!transientError(e)) converted.add(tag); // abgewiesen: in dieser Seite nicht wieder versuchen
+		// `next` übernehmen, auch wenn das Umladen abbrach bzw. Fotos ausgelassen wurden
+		if (promote.length) {
+			try { await updateEncs(promote); } catch (e) { if (retryLater(e)) later = true; }
+		}
+		if (!later) converted.add(tag); // dauerhafte Abweisungen: in dieser Seite nicht wieder versuchen
 	} finally {
 		setProgress(null);
 		notifyPhotoQueue();
@@ -756,10 +835,43 @@ async function doConvert() {
 	return done;
 }
 
-/** Ein Foto umladen → 'ok' | 'queued' (Grenze erreicht, wartet auf dem Gerät) | 'skip' (abgewiesen); wirft vorübergehende Fehler. */
+/** Vorübergehend (`transientError`) bzw. ohne HTTP-Status (WebCrypto, IndexedDB, Abriss beim Lesen): später noch einmal. */
+const retryLater = (e) => transientError(e) || typeof e?.status !== 'number';
+
+/**
+ * Ein Foto umladen und das Original löschen → 'ok' | 'queued' | 'skip'; wirft Fehler (vorübergehende wie dauerhafte).
+ * Löscht die Person das Foto, während es umgeladen wird (`removeServerPhoto`), wird die neue Fassung wieder entfernt.
+ */
+async function convertFor(r, byCid, uid, key) {
+	const target = convertedId(r);
+	const have = byCid.get(target);
+	let res = 'ok';
+	if (!(have && sealed(have.enc)) && !(await pendingPhoto(target))) {
+		res = await convertOne(r, target, uid, key);
+		if (res === 'skip') return res; // abgewiesen: Original bleibt
+	}
+	await deleteIgnoringGone(r.id);
+	if (removed.has(r.id)) {
+		const now = await lookupPhoto(target);
+		if (now) await deleteIgnoringGone(now.id);
+		if (res === 'queued') await removePendingPhoto(target);
+	}
+	return res;
+}
+
+async function deleteIgnoringGone(id) {
+	try {
+		await deleteServerPhoto(id);
+	} catch (e) {
+		if (e?.status !== 404) throw e;
+	}
+}
+
+/** Ein Foto umladen → 'ok' | 'queued' (Grenze erreicht, wartet auf dem Gerät) | 'skip' (abgewiesen); wirft sonst. */
 async function convertOne(r, target, uid, key) {
 	const file = await toBytes(await fetchPhotoBlob(r, 'file'));
 	const thumb = await toBytes(await fetchPhotoBlob(r, 'thumb'));
+	if (removed.has(r.id)) return 'skip'; // während des Ladens gelöscht
 	const it = { client_id: target, date: r.date, pose: r.pose, width: r.width, height: r.height };
 	const box = await sealPhoto({ key: key.key, kid: key.kid, uid, clientId: target, file, thumb });
 	try {

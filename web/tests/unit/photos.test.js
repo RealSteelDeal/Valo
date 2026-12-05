@@ -9,7 +9,8 @@ import {
 	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, retryPendingPhoto, transientError, photoLimitReached, waitingText, photoForm, rejectText, fetchPhotoBlob, fileToken,
 	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY,
 	photoMode, photoView, photoTexts, photoImage, photoViewOf, PHOTO_VAULT, convertPhotos, conversionProgress, onConversion, convertedId,
-	uploadingPhotos, preparePhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine
+	uploadingPhotos, preparePhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine,
+	VAULT_READY, PHOTO_LATER, compareText, backupDoneText, removeServerPhoto
 } from '../../src/lib/photos.js';
 import { aadPhoto, sealPhoto, openPhoto, addNextKey, promoteNext, wrapFor, validPhotoEnc, sealed } from '../../src/lib/photoCrypt.js';
 import { setVaultKey, forgetVaultKey } from '../../src/lib/vaultKey.js';
@@ -103,15 +104,23 @@ test('Grenzen und Ansichten wie Migration und Hook', () => {
 	assert.ok(MAX_EDGE <= 2048);
 });
 
-test('Wer: unverschlüsselt nur Bestandskonten ohne Verschlüsselung, Fotos-Seite seit P4-7 für alle', () => {
+test('Wer: unverschlüsselt nur Bestandskonten ohne Verschlüsselung, Fotos-Seite mit Verschlüsselung bzw. ab F-E4 für alle', () => {
 	const old = { id: 'u1', created: '2025-11-27 09:00:00.000Z' };
 	assert.equal(canUploadPlain(old), true);
 	assert.equal(canUploadPlain({ ...old, e2e_on: true }), false);
 	assert.equal(canUploadPlain({ id: 'u2', created: '2026-12-05 09:00:00.000Z' }), false);
 	assert.equal(canUploadPlain(null), false);
 	assert.equal(photosAvailable(old), true);
-	assert.equal(photosAvailable({ id: 'u2', created: '2026-12-05 09:00:00.000Z' }), true, 'neues Konto: Link-Zeile und Seite (7.1)');
+	const fresh = { id: 'u2', created: '2026-12-05 09:00:00.000Z' };
+	// Review P4-7: Bis man die Verschlüsselung einrichten kann (F-E4), hätten wartende Fotos keinen Weg zum Server
+	assert.equal(VAULT_READY, false);
+	assert.equal(photosAvailable(fresh), false, 'neues Konto ohne Einrichten: nur der Hinweis');
+	assert.equal(photosAvailable(fresh, true), true, 'ab F-E4: Link-Zeile und Seite (7.1)');
+	assert.equal(photosAvailable({ ...fresh, e2e_on: true }), true, 'mit Verschlüsselung');
+	assert.equal(photosAvailable({ ...old, e2e_on: true }), true);
 	assert.equal(photosAvailable(null), false);
+	assert.equal(photosAvailable(null, true), false);
+	assert.match(PHOTO_LATER, /zusammen mit der Verschlüsselung/);
 });
 
 test('Liste: Server und Warteschlange, neueste zuerst, wartende ersetzen gleiche client_id', () => {
@@ -184,8 +193,12 @@ test('Abruf mit Datei-Token: einmal neu bei abgelaufenem Token, kein Token in ei
 		assert.match(urls[1], /\/api\/files\/pbc_body_photos\/r1\/v\.jpg\?token=t2/);
 		assert.equal(await fileToken(false, Date.now()), 't2', 'gemerkt');
 		assert.equal(await fileToken(false, Date.now() + 200e3), 't3', 'nach Ablauf neu');
-		await assert.rejects(fetchPhotoBlob(rec, 'file', { fetchFn: async () => ({ ok: false, status: 404 }) }), (e) => e.message === PHOTO_ERRORS.load);
-		await assert.rejects(fetchPhotoBlob(rec, 'file', { fetchFn: async () => { throw new TypeError('offline'); } }), PhotoError);
+		await assert.rejects(fetchPhotoBlob(rec, 'file', { fetchFn: async () => ({ ok: false, status: 404 }) }), (e) => e.message === PHOTO_ERRORS.load && e.status === 404);
+		await assert.rejects(fetchPhotoBlob(rec, 'file', { fetchFn: async () => { throw new TypeError('offline'); } }), (e) => e instanceof PhotoError && e.status === 0);
+		await assert.rejects(fetchPhotoBlob(rec, 'file', { fetchFn: async () => ({ ok: false, status: 503 }) }), (e) => e.code === 'load' && e.status === 503);
+		// Netz bzw. Wartung = vorübergehend, fehlende Datei nicht (Umladen, Review P4-7)
+		assert.equal(transientError(Object.assign(new PhotoError('load'), { status: 0 })), true);
+		assert.equal(transientError(Object.assign(new PhotoError('load'), { status: 404 })), false);
 		// Seite und Hilfen setzen Bilder nur als Object-URL
 		const page = readFileSync(new URL('../../src/routes/koerper/fotos/+page.svelte', import.meta.url), 'utf8');
 		assert.doesNotMatch(page, /getURL|token=/);
@@ -554,9 +567,26 @@ test('Weg und Anzeige je Konto: unverschlüsselt, „Später“, verschlüsselt,
 	assert.equal(photoView(PV.enc, fresh, null), 'unreadable', 'nach dem Zurücksetzen');
 	assert.equal(photoView(PV.enc, { ...on, crypt: { kid: 'ffffffffffffffff' } }, null), 'unreadable', 'anderer Schlüssel am Konto');
 
-	assert.deepEqual(photoTexts(legacy), { storage: PHOTO_STORAGE, wait: '' });
-	assert.deepEqual(photoTexts(fresh), { storage: PHOTO_VAULT.setupStorage, wait: 'Fotos werden erst nach dem Einrichten der Verschlüsselung gesichert.' });
+	assert.deepEqual(photoTexts(legacy), { storage: PHOTO_STORAGE, wait: '', private: PHOTO_PRIVATE });
+	assert.deepEqual(photoTexts(fresh), { storage: PHOTO_VAULT.setupStorage, wait: 'Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.', private: PHOTO_VAULT.setupPrivate });
 	assert.equal(photoTexts(on).storage, PHOTO_VAULT.storage);
+	assert.equal(photoTexts(on).private, PHOTO_PRIVATE);
+	// „Später“: Fotos liegen noch nicht am Konto; „sichern“ bleibt dem Weitergeben als JPEG (Einfach 5)
+	assert.match(PHOTO_VAULT.setupPrivate.text, /auf diesem Gerät/);
+	assert.doesNotMatch(PHOTO_VAULT.setupPrivate.text, /an deinem Konto/);
+	assert.doesNotMatch(PHOTO_VAULT.setup, /sicher/);
+	// Vergleich: Text nach dem Grund (Review P4-7)
+	assert.equal(compareText(['open', 'locked']), 'Erst auf diesem Gerät entsperren.');
+	assert.equal(compareText(['unreadable', 'open']), 'Vergleichen geht ab zwei lesbaren Fotos derselben Ansicht.');
+	assert.equal(compareText(['unreadable', 'locked']), 'Erst auf diesem Gerät entsperren.');
+	assert.equal(compareText(['plain']), 'Vergleichen geht ab zwei Fotos derselben Ansicht.');
+	assert.equal(compareText([]), 'Vergleichen geht ab zwei Fotos derselben Ansicht.');
+	// Sichern: ehrlich, wenn nicht mehr lesbare fehlen
+	assert.equal(backupDoneText(12), 'Alle 12 Fotos weitergegeben.');
+	assert.equal(backupDoneText(1), 'Foto weitergegeben.');
+	assert.equal(backupDoneText(3, 2), '3 Fotos weitergegeben, 2 nicht mehr lesbar.');
+	assert.equal(backupDoneText(1, 1), '1 Foto weitergegeben, 1 nicht mehr lesbar.');
+	assert.equal(PHOTO_VAULT.backupNone, 'Keine lesbaren Fotos zum Sichern.');
 	assert.equal(PHOTO_VAULT.converting(3, 12), 'Fotos werden verschlüsselt: 3 von 12');
 	assert.equal(resetPhotosLine(0), '');
 	assert.equal(resetPhotosLine(1), 'und ein Fortschrittsfoto');
@@ -785,6 +815,142 @@ test('Umladen an der Grenze von 500: verschlüsselte Fassung wartet auf dem Ger�
 	assert.ok(sealed(st.photos[0].enc));
 	assert.equal(st.photos[0].pose, 'seite');
 	assert.equal((await readPhotoQueue()).length, 0, 'nach dem Löschen hochgeladen');
+});
+
+/** Unverschlüsselte Fotos eines Bestandskontos anlegen (vor dem Einschalten), IDs r1, r2, … */
+async function plainPhotos(uid, n) {
+	for (let i = 0; i < n; i++) {
+		const f = new FormData();
+		for (const [k, v] of Object.entries({ user: uid, client_id: `c${i}`, date: `2026-10-0${i + 1}`, pose: 'vorne', width: '1200', height: '1600' })) f.append(k, v);
+		f.append('file', new Blob([JPEG]));
+		f.append('thumb', new Blob([SMALL]));
+		await pb.collection('body_photos').create(f);
+	}
+}
+
+test('Umladen (Review P4-7): Netzfehler bricht ab und geht später weiter, eine fehlende Datei blockiert die übrigen nicht', async () => {
+	const uid = 'alt000000000004';
+	await forgetVaultKey();
+	const st = vaultServer({ id: uid, created: LEGACY_AT });
+	st.n = 400; // IDs eindeutig über die Tests (gelöschte merkt photos.js je Seite)
+	await plainPhotos(uid, 4);
+	// ein schon verschlüsseltes Foto mit `next` für den Schlüssel des Kontos (Schlüsselwechsel auf einem anderen Gerät)
+	const old = await sealPhoto({ key: NEXT, kid: PV.next.kid, uid, clientId: 'n0', file: SMALL, thumb: SMALL });
+	const enc = await addNextKey({ key: NEXT, kid: PV.next.kid, uid, clientId: 'n0', enc: old.enc, nextKey: DEK, nextKid: PV.kid });
+	st.photos.push({ id: 'n0', client_id: 'n0', date: '2026-09-01', pose: 'vorne', enc, file: 'f.bin', thumb: 't.bin', created: '0000' });
+	st.files.delete('r404/file'); // c3: Datei am Server dauerhaft weg (404)
+	const base = globalThis.fetch;
+	let netDown = true;
+	globalThis.fetch = async (url, o) => {
+		if (netDown && url.includes('/r402/')) throw new TypeError('Load failed'); // Empfang reißt beim zweiten Foto ab
+		return base(url, o);
+	};
+	st.user.e2e_on = true;
+	st.user.crypt = CRYPT;
+	pb.authStore.save('token', { ...st.user });
+	st.forms = [];
+	await setVaultKey(uid, { kid: PV.kid, key: DEK });
+	await settle();
+	const cids = () => st.photos.map((p) => p.client_id).sort();
+	assert.deepEqual(cids(), ['c0-e', 'c1', 'c2', 'c3', 'n0'], 'abgebrochen beim zweiten Foto, nichts verloren');
+	assert.equal(st.photos.find((p) => p.id === 'n0').enc.kid, PV.kid, '`next` trotz Abbruch übernommen');
+	assert.ok(!st.photos.find((p) => p.id === 'n0').enc.next);
+
+	netDown = false; // wieder Empfang: der nächste Auslöser (online, Vordergrund) lädt weiter um
+	await convertPhotos();
+	assert.deepEqual(cids(), ['c0-e', 'c1-e', 'c2-e', 'c3', 'n0'], 'fehlende Datei lässt nur c3 aus');
+	assert.ok(st.photos.filter((p) => p.client_id !== 'c3').every((p) => sealed(p.enc)));
+	const n = st.forms.length;
+	await convertPhotos();
+	assert.equal(st.forms.length, n, 'danach in dieser Seite nicht wieder (c3 bleibt bis zum nächsten Aufruf)');
+	globalThis.fetch = base;
+});
+
+test('Löschen (Review P4-7): verschlüsselte Fassung nimmt das Original mit, das Original eine schon angelegte Fassung', async () => {
+	const uid = 'alt000000000005';
+	await forgetVaultKey();
+	const st = vaultServer({ id: uid, created: LEGACY_AT });
+	st.n = 500;
+	await plainPhotos(uid, 2);
+	st.user.e2e_on = true;
+	st.user.crypt = CRYPT;
+	pb.authStore.save('token', { ...st.user });
+	// Abbruch nach dem Anlegen von c0-e und c1-e, die Originale liegen noch am Server (mergePhotos blendet sie aus)
+	for (const cid of ['c0', 'c1']) {
+		const box = await sealPhoto({ key: DEK, kid: PV.kid, uid, clientId: `${cid}-e`, file: JPEG, thumb: SMALL });
+		st.photos.push({ id: `${cid}e`, client_id: `${cid}-e`, date: '2026-10-01', pose: 'vorne', enc: box.enc, file: 'f.bin', thumb: 't.bin', created: '0009' });
+	}
+	assert.deepEqual(mergePhotos(st.photos, []).map((p) => p.client_id).sort(), ['c0-e', 'c1-e']);
+	// 1. Die Person löscht das sichtbare c0-e: das unverschlüsselte Original geht zuerst
+	st.deletes = [];
+	assert.deepEqual(await removeServerPhoto(st.photos.find((p) => p.client_id === 'c0-e')), ['r501', 'c0e']);
+	assert.deepEqual(st.deletes, ['r501', 'c0e']);
+	// 2. Umgekehrt: das Original (z. B. auf einem älteren Stand der Liste) nimmt die schon angelegte Fassung mit
+	st.deletes = [];
+	assert.deepEqual(await removeServerPhoto(st.photos.find((p) => p.client_id === 'c1')), ['r502', 'c1e']);
+	assert.deepEqual(st.photos, []);
+	// Gegenstück schon weg: nur das eine
+	const raw = (id, cid) => st.photos.push({ id, client_id: cid, date: '2026-10-01', pose: 'vorne', enc: null, file: 'f.bin', thumb: 't.bin', created: '0010' });
+	raw('r510', 'c9');
+	assert.deepEqual(await removeServerPhoto(st.photos[0]), ['r510']);
+	// ohne Netz bei der Suche: nichts gelöscht, Fehler an die Seite
+	raw('r511', 'c8');
+	const col = pb.collection;
+	pb.collection = (name) => ({ ...col(name), getFirstListItem: async () => { throw Object.assign(new Error('offline'), { status: 0 }); } });
+	await assert.rejects(removeServerPhoto(st.photos[0]), (e) => e.status === 0);
+	pb.collection = col;
+	assert.deepEqual(st.photos.map((p) => p.id), ['r511']);
+});
+
+test('Umladen und Löschen gleichzeitig (Review P4-7): gelöschtes Original wird nicht verschlüsselt neu angelegt', async () => {
+	const uid = 'alt000000000006';
+	await forgetVaultKey();
+	const st = vaultServer({ id: uid, created: LEGACY_AT });
+	st.n = 600;
+	await plainPhotos(uid, 2);
+	st.user.e2e_on = true;
+	st.user.crypt = CRYPT;
+	pb.authStore.save('token', { ...st.user });
+	// Die Person löscht c0, während das Umladen es schon heruntergeladen hat
+	const base = globalThis.fetch;
+	let deleting = null;
+	globalThis.fetch = async (url, o) => {
+		const res = await base(url, o);
+		if (url === 'mem://r601/thumb' && !deleting) deleting = removeServerPhoto(st.photos.find((p) => p.id === 'r601'));
+		return res;
+	};
+	await setVaultKey(uid, { kid: PV.kid, key: DEK });
+	await settle();
+	await deleting;
+	globalThis.fetch = base;
+	assert.deepEqual(st.photos.map((p) => p.client_id), ['c1-e'], 'c0 bleibt gelöscht, kein c0-e');
+	// Die Person löscht das Original genau zwischen Anlegen von c1-e und Löschen des Originals: die neue Fassung geht wieder weg
+	const uid2 = 'alt000000000007';
+	await forgetVaultKey();
+	const st2 = vaultServer({ id: uid2, created: LEGACY_AT });
+	st2.n = 700;
+	await plainPhotos(uid2, 1);
+	st2.user.e2e_on = true;
+	st2.user.crypt = CRYPT;
+	pb.authStore.save('token', { ...st2.user });
+	const col = pb.collection;
+	let gone = null;
+	pb.collection = (name) => {
+		const c = col(name);
+		if (name !== 'body_photos') return c;
+		return { ...c, async create(form, o) {
+			// Die Seite löscht das Original nach dem Herunterladen, aber bevor c0-e angelegt ist: Ihre Suche nach c0-e
+			// findet noch nichts, das Umladen legt c0-e danach an und muss es selbst wieder entfernen.
+			if (!gone) gone = removeServerPhoto(st2.photos.find((p) => p.client_id === 'c0'));
+			await gone;
+			assert.deepEqual(st2.photos, []);
+			return c.create(form, o);
+		} };
+	};
+	await setVaultKey(uid2, { kid: PV.kid, key: DEK });
+	await settle();
+	pb.collection = col;
+	assert.deepEqual(st2.photos, [], 'Original und neue Fassung gelöscht');
 });
 
 test('F-E5 vorbereitet: Schlüssel neu erzeugen in Batches ≤ 100, Zurücksetzen löscht verschlüsselte Fotos', async () => {

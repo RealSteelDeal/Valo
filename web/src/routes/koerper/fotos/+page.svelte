@@ -5,10 +5,10 @@
 	import { noConnection } from '$lib/safeSend';
 	import { dayKey } from '$lib/phase';
 	import {
-		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_VAULT, VAULT_PATH, VAULT_READY,
-		photosAvailable, photoMode, photoView, photoTexts, accountKid, onPhotoAccess, onConversion, conversionProgress,
+		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, VAULT_PATH, VAULT_READY,
+		photosAvailable, photoMode, photoView, photoTexts, compareText, backupDoneText, accountKid, onPhotoAccess, onConversion, conversionProgress,
 		preparePhoto, jpegBlob, validPhotoDate, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair,
-		photoFileNames, groupsOf, loadServerPhotos, photoImage, updateServerPhoto, deleteServerPhoto, enqueuePhoto,
+		photoFileNames, groupsOf, loadServerPhotos, photoImage, updateServerPhoto, removeServerPhoto, enqueuePhoto,
 		changePendingPhoto, retryPendingPhoto, flushPhotos, flushPhotosIfWaiting, uploadingPhotos, shareFiles, photoLimitReached, waitingText
 	} from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
@@ -33,8 +33,9 @@
 	// die Seite verlassen wird; auf dem Gerät bleibt davon nichts. P4-7 (3.5): Konten mit Verschlüsselung entschlüsseln
 	// beim Ansehen; gesperrt zeigt das Schloss, ohne Schlüssel „Nicht mehr lesbar“; ohne eingerichtete
 	// Verschlüsselung warten neue Fotos auf dem Gerät („Später“).
-	const available = photosAvailable(pb.authStore.record);
 	let account = $state(pb.authStore.record);
+	// reaktiv: Der Abgleich der Anmeldung beim Start (Layout) kann `e2e_on` erst nach dem Öffnen bringen
+	const available = $derived(photosAvailable(account));
 	let kid = $state(null); // Kennung des entsperrten Schlüssels auf diesem Gerät
 	let converting = $state(conversionProgress());
 	const keyOf = () => (kid ? { kid } : null);
@@ -68,6 +69,7 @@
 	const shown = $derived(all.filter((p) => p.pose === pose));
 	// Vergleichen und Sichern nur mit Fotos, die sich auf diesem Gerät öffnen lassen
 	const shownCmp = $derived(shown.filter(viewable));
+	const readable = $derived(all.filter(viewable));
 	const anyLocked = $derived(all.some((p) => viewOf(p) === 'locked'));
 	const ready = $derived(server !== null || offline);
 	// Ohne Serverstand keine Gesamtzahl (sonst stünde „1 Foto“ da, als wären die übrigen weg), nur die wartenden.
@@ -302,9 +304,9 @@
 				await changePendingPhoto(cur.client_id, null);
 				await loadQueue();
 			} else {
-				await deleteServerPhoto(cur.id);
-				const id = cur.id;
-				server = (server || []).filter((x) => x.id !== id);
+				// samt Gegenstück aus dem Umladen (Original bzw. `<alt>-e`), sonst käme das Foto wieder
+				const ids = await removeServerPhoto(cur.rec);
+				server = (server || []).filter((x) => !ids.includes(x.id));
 			}
 			detailOpen = false;
 			say('ok', 'Foto gelöscht.');
@@ -386,6 +388,7 @@
 		backup.state = 'loading';
 		backup.files = null;
 		const offset = backup.groups.slice(0, backup.i).flat().length;
+		if (!backup.groups[backup.i]?.length) { backup = null; return; }
 		try {
 			const files = [];
 			for (const [n, p] of backup.groups[backup.i].entries()) {
@@ -401,8 +404,9 @@
 	}
 	const cancelBackup = () => (backup = null);
 	function startBackup() {
-		const list = all.filter(viewable).reverse(); // älteste zuerst, wie ein Fotoalbum; nicht mehr lesbare fehlen
-		backup = { groups: groupsOf(list), names: photoFileNames(list), i: 0, files: null, state: 'loading' };
+		const list = readable.slice().reverse(); // älteste zuerst, wie ein Fotoalbum; nicht mehr lesbare fehlen
+		if (!list.length) return;
+		backup = { groups: groupsOf(list), names: photoFileNames(list), i: 0, files: null, state: 'loading', skipped: all.length - list.length };
 		prepareGroup();
 	}
 	async function shareGroup() {
@@ -423,7 +427,20 @@
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
-		if (!available) return;
+		let stop = null;
+		const start = () => {
+			account = pb.authStore.record;
+			if (!stop && photosAvailable(account)) stop = init();
+		};
+		const offStart = pb.authStore.onChange(start);
+		start();
+		return () => {
+			offStart();
+			stop?.();
+		};
+	});
+
+	function init() {
 		const off = onPhotoQueue(async (uploaded) => {
 			if (uploaded && server) server = [uploaded, ...server.filter((x) => x.id !== uploaded.id && x.client_id !== uploaded.client_id)];
 			await loadQueue();
@@ -465,13 +482,15 @@
 			for (const u of urls) URL.revokeObjectURL(u);
 			urls.clear();
 		};
-	});
+	}
 </script>
 
 <main data-unsaved={picking ? '' : undefined}>
 	<PageHeader title="Fotos" back="/koerper" backLabel="Zurück" {sub} />
 
-	{#if available}
+	{#if !available}
+		<Message kind="neutral" box text={PHOTO_LATER} class="later" />
+	{:else}
 		<input bind:this={fileInput} class="file" type="file" accept="image/*" onchange={onFile} tabindex="-1" aria-hidden="true" />
 		{#if notice}<Message class="notice" kind={notice.kind} box text={notice.text} />{/if}
 		{#if pickErr}<Message class="notice" kind="error" box text={pickErr} />{/if}
@@ -525,7 +544,7 @@
 				</ul>
 				{#if !shown.length}<p class="mute status">Noch keine Fotos „{poseLabel(pose)}“.</p>{/if}
 			{:else if !cmp}
-				<p class="mute status">{shownCmp.length < shown.length && shown.length >= 2 ? PHOTO_ERRORS.locked : 'Vergleichen geht ab zwei Fotos derselben Ansicht.'}</p>
+				<p class="mute status" data-testid="compare-none">{compareText(shown.map(viewOf))}</p>
 			{:else}
 				<section class="cmp" aria-label="Vergleich">
 					<div class="stage" style:--pos="{pos}%" bind:this={stageEl} onpointerdown={pdown} onpointermove={pmove} onpointerup={pup} onpointercancel={() => (drag = null)}>
@@ -555,8 +574,8 @@
 
 			<section class="backup">
 				{#if !backup || backup.state === 'done'}
-					<button class="all" disabled={offline || anyLocked} onclick={startBackup}><Download aria-hidden="true" />Alle Fotos sichern</button>
-					{#if offline}<p class="mute small">Nur mit Netz.</p>{:else if anyLocked}<p class="mute small">{PHOTO_VAULT.backupLocked}</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">Alle {backup.groups.flat().length} Fotos weitergegeben.</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
+					<button class="all" disabled={offline || anyLocked || !readable.length} onclick={startBackup}><Download aria-hidden="true" />Alle Fotos sichern</button>
+					{#if offline}<p class="mute small">Nur mit Netz.</p>{:else if anyLocked}<p class="mute small">{PHOTO_VAULT.backupLocked}</p>{:else if !readable.length}<p class="mute small">{PHOTO_VAULT.backupNone}</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">{backupDoneText(backup.groups.flat().length, backup.skipped)}</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
 				{:else if backup.state === 'loading'}
 					<p class="mute small" role="status">Fotos {range(backup)} werden geladen …</p>
 					<button class="linkbtn cancel" onclick={cancelBackup}>Abbrechen</button>
@@ -574,7 +593,7 @@
 
 		<div class="private">
 			<Lock class="lock" aria-hidden="true" />
-			<p><b>{PHOTO_PRIVATE.title}</b>{' – '}{PHOTO_PRIVATE.text}</p>
+			<p><b>{texts.private.title}</b>{' – '}{texts.private.text}</p>
 		</div>
 		<Disclosure class="info" summary="Wie werden Fotos gespeichert?" style="--dc-size: 15px">
 			<p class="method">{texts.storage}</p>
@@ -634,7 +653,8 @@
 			{/if}
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
 			<div class="acts">
-				<button onclick={startEdit}><PencilLine aria-hidden="true" />Ändern</button>
+				<!-- nicht mehr lesbar: nur noch Löschen (Datum/Ansicht eines nie wieder sichtbaren Fotos zu ändern hat keinen Zweck) -->
+				<button disabled={fullState === 'unreadable'} onclick={startEdit}><PencilLine aria-hidden="true" />Ändern</button>
 				<button disabled={!fulls[tid(p)]} onclick={saveOne}><Share aria-hidden="true" />Sichern</button>
 				<button class="danger-out" disabled={!p.pending && offline} onclick={askDelete}><Trash aria-hidden="true" />Löschen</button>
 			</div>
@@ -645,7 +665,7 @@
 
 <style>
 	.file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-	:global(.notice) { margin-top: 16px; }
+	:global(.later), :global(.notice) { margin-top: 16px; }
 	.vault { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
 	.vault p { margin: 0; font-size: 15px; line-height: 1.45; }
 	.vault :global(.lock) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }

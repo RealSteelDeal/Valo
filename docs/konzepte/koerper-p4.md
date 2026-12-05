@@ -406,6 +406,7 @@ Grundlage: `freunde-e2e.md` (DEK je Konto, AES-GCM 256, `kid`, AAD bindet an Kon
   - Der Link „Verschlüsselung einrichten“/„Entsperren“ zeigt auf `/einstellungen/sicherheit` (`VAULT_PATH`). Bis F-E4 die Seite baut, ist `VAULT_READY` aus und der Hinweis steht ohne Link. Aus demselben Grund fehlt im Hinweis des Bestandskontos noch „Verschlüsseln kannst du sie unter Einstellungen → Konto → Sicherheit.“ (`consentText.test.js`).
   - Den Dialog „Zurücksetzen“ baut F-E5. Er nutzt `countSealedPhotos`, `resetPhotosLine` und `deleteSealedPhotos`. Für „Schlüssel neu erzeugen“ nutzt er `preparePhotoKeyChange`/`finishPhotoKeyChange`.
   - Umladen bei 500 Fotos: Die verschlüsselte Fassung wartet auf dem Gerät, bis das Original gelöscht ist.
+  - Nach der Prüfung (Protokoll `2026-12-05-koerper-p4-7.md`): Bis F-E4 sieht ein neues Konto ohne Verschlüsselung wie unter P4-6 nur den Hinweis, ohne Aufnahme und ohne Link-Zeile; sonst lägen Fotos ohne Ausweg nur auf dem Gerät. Ab `VAULT_READY` gilt die Link-Zeile für alle Konten (7.1). Die Texte nennen alles, was am Server lesbar bleibt (Datum, Ansicht, Bildmaße, Dateigröße, Anzahl, Zeitpunkt des Hochladens); der Wortlaut in Abschnitt 4 („Datum und Ansicht“) war enger als 3.5. „Später“ sagt „hochgeladen“ statt „gesichert“, weil „sichern“ für „Alle Fotos sichern“ steht.
 
 ---
 

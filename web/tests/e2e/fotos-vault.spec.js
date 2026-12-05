@@ -4,7 +4,7 @@ import { mockApi, login, presetRoutines, presetNewAccount } from '../helpers/moc
 
 // Fortschrittsfotos verschlüsselt (Paket 4, P4-7, Konzept koerper-p4.md 3.5 und 7.1) gegen die Mock-API mit dem Hook aus
 // backend/photos: neues Konto lädt nur application/octet-stream mit `enc` hoch, ein zweites Gerät entsperrt und sieht
-// das Bild, gesperrt zeigt das Schloss, „Später“ behält Fotos auf dem Gerät, Einschalten lädt alte Fotos um und löscht
+// das Bild, gesperrt zeigt das Schloss, „Später“ zeigt bis F-E4 nur den Hinweis, Einschalten lädt alte Fotos um und löscht
 // sie, nach dem Zurücksetzen „Nicht mehr lesbar“ mit Löschen nach Rückfrage (der Dialog „Zurücksetzen“ selbst ist F-E5).
 // Den Schlüssel legt der Test ab wie später „Entsperren“ (F-E4): nicht extrahierbar in IndexedDB tl-vault.
 // Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
@@ -25,11 +25,11 @@ async function setup(page, user = {}, db = null) {
 	return d;
 }
 /** Gerät entsperren: Schlüssel des Kontos ablegen (wie „Entsperren“ ab F-E4). */
-const unlock = (page) => page.evaluate(async ({ uid, kid, dek }) => {
+const unlock = (page, kid = VEC.kid) => page.evaluate(async ({ uid, kid, dek }) => {
 	const v = await import('/__vault/vault.js');
 	const key = await v.importDek(new Uint8Array(dek.match(/../g).map((x) => parseInt(x, 16))));
 	await v.keyStore().put(uid, { kid, key });
-}, { uid: VEC.uid, kid: VEC.kid, dek: VEC.hex.dek });
+}, { uid: VEC.uid, kid, dek: VEC.hex.dek });
 
 /** JPEG aus einem Canvas-Verlauf. */
 const canvasJpeg = (page, w = 600, h = 800) => page.evaluate(async ([w, h]) => {
@@ -116,33 +116,30 @@ test('Neues Konto: nur octet-stream mit enc; zweites Gerät gesperrt mit Schloss
 	await ctx.close();
 });
 
-test('„Später“: neues Konto ohne Verschlüsselung – Link-Zeile, Foto bleibt auf dem Gerät, nach dem Einrichten verschlüsselt hoch', async ({ page }) => {
+test('„Später“ bis F-E4: neues Konto ohne Verschlüsselung sieht nur den Hinweis; eingerichtet Zeile und Seite, Upload verschlüsselt', async ({ page }) => {
 	const db = await setup(page);
+	await page.goto('/koerper');
+	await expect(page.getByRole('heading', { level: 1, name: 'Körper' })).toBeVisible();
+	// Review P4-7: Ohne Weg zum Einrichten (F-E4) lägen Fotos unbefristet nur auf dem Gerät – wie unter P4-6 nur der Hinweis
+	await expect(page.getByTestId('photos-link')).toHaveCount(0);
+	await page.goto('/koerper/fotos');
+	await expect(page.getByText('Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.')).toBeVisible();
+	await expect(page.locator('input[type=file]')).toHaveCount(0);
+	await expect(page.getByTestId('photos-vault')).toHaveCount(0);
+
+	// Auf einem anderen Gerät eingerichtet, hier entsperrt: der Abgleich der Anmeldung beim Start bringt e2e_on
+	Object.assign(db.user, { e2e_on: true, crypt: VEC.crypt });
+	await unlock(page);
 	await page.goto('/koerper');
 	await expect(page.getByTestId('photos-link')).toBeVisible();
 	await page.getByTestId('photos-link').click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Fotos' })).toBeVisible();
-	await expect(page.getByTestId('photos-vault')).toHaveText('Fotos werden erst nach dem Einrichten der Verschlüsselung gesichert.');
-	await expect(page.getByTestId('photos-vault').getByRole('link')).toHaveCount(0); // Seite zum Einrichten kommt mit F-E4
+	await expect(page.getByTestId('photos-vault')).toHaveCount(0);
 	await addPhoto(page);
-	await expect(page.getByText('Foto auf diesem Gerät gespeichert.')).toBeVisible();
-	await expect(tiles(page)).toHaveCount(1);
-	await expect(tiles(page).first()).toContainText('wartet');
-	await expect(tiles(page).first().locator('img')).toBeVisible(); // aus der Warteschlange
-	await page.reload();
-	await expect(tiles(page)).toHaveCount(1);
-	expect(db.photoPosts || 0).toBe(0);
-	expect(await queueSize(page)).toBe(1);
-
-	// Auf einem anderen Gerät eingerichtet, hier entsperrt: lädt verschlüsselt hoch
-	Object.assign(db.user, { e2e_on: true, crypt: VEC.crypt });
-	await unlock(page);
-	await page.reload();
 	await expect.poll(() => db.photos.length).toBe(1);
 	await expect.poll(() => queueSize(page)).toBe(0);
 	expect(db.photoParts.map((p) => p.file)).toEqual(['application/octet-stream']);
 	expect(db.photos[0].enc.kid).toBe(VEC.kid);
-	await expect(page.getByTestId('photos-vault')).toHaveCount(0);
 });
 
 test('Einschalten: alte Fotos werden verschlüsselt umgeladen und gelöscht, mit Fortschritt und ohne Duplikat', async ({ page }) => {
@@ -199,10 +196,25 @@ test('Nach dem Zurücksetzen: „Nicht mehr lesbar“ mit Löschen nach Rückfra
 	await expect(dead.getByText('Nicht mehr lesbar')).toBeVisible();
 	await page.getByRole('radio', { name: 'Vergleich' }).click();
 	await expect(page.locator('.stage')).toHaveCount(0);
+
+	// Review P4-7: Gerät mit dem neuen Schlüssel entsperrt – kein Sperr-Hinweis, Texte nach dem Grund
+	await unlock(page, OTHER_KID);
+	await page.reload();
+	await page.getByRole('radio', { name: 'Raster' }).click();
+	await expect(dead).toHaveAccessibleName(/, nicht mehr lesbar$/);
+	await expect(page.getByTestId('photos-vault')).toHaveCount(0);
+	await page.getByRole('radio', { name: 'Vergleich' }).click();
+	await expect(page.getByTestId('compare-none')).toHaveText('Vergleichen geht ab zwei lesbaren Fotos derselben Ansicht.');
+	await expect(page.getByText('Erst auf diesem Gerät entsperren.')).toHaveCount(0);
+	// „Alle Fotos sichern“ ohne lesbares Foto: gesperrt mit neutralem Hinweis statt Fehler
+	await expect(page.getByRole('button', { name: 'Alle Fotos sichern' })).toBeDisabled();
+	await expect(page.getByText('Keine lesbaren Fotos zum Sichern.')).toBeVisible();
+	await expect(page.getByRole('alert')).toHaveCount(0);
 	await page.getByRole('radio', { name: 'Raster' }).click();
 	await dead.click();
 	const sheet = page.getByRole('dialog', { name: 'Foto' });
 	await expect(sheet.getByText('Dieses Foto lässt sich nicht mehr entschlüsseln')).toBeVisible();
+	await expect(sheet.getByRole('button', { name: 'Ändern' })).toBeDisabled(); // nur noch Löschen
 	await sheet.getByRole('button', { name: 'Löschen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Foto löschen?' });
 	await expect(ask).toBeVisible();
@@ -214,7 +226,7 @@ test('Nach dem Zurücksetzen: „Nicht mehr lesbar“ mit Löschen nach Rückfra
 
 for (const [w, h] of [[390, 844], [360, 640]]) {
 	for (const scheme of ['light', 'dark']) {
-		test(`Gesperrt und „Später“ bei ${w} px (${scheme}): kein waagrechter Scroll, Kacheln lesbar`, async ({ page }) => {
+		test(`Gesperrt und nicht mehr lesbar bei ${w} px (${scheme}): kein waagrechter Scroll, Kacheln lesbar`, async ({ page }) => {
 			await page.setViewportSize({ width: w, height: h });
 			await page.emulateMedia({ colorScheme: scheme });
 			const db = await setup(page, { e2e_on: true, crypt: VEC.crypt });

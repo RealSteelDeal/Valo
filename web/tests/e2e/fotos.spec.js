@@ -277,15 +277,15 @@ test('Sehr großes Foto (6000 × 8000 px) wird verkleinert statt abzustürzen; u
 	await expect(page.getByRole('dialog', { name: 'Foto speichern' })).toHaveCount(0);
 });
 
-test('Neues Konto seit P4-7: Link-Zeile und Seite, Fotos warten bis zum Einrichten der Verschlüsselung', async ({ page }) => {
+test('Neues Konto ohne Verschlüsselung bis F-E4: keine Link-Zeile, Seite nur mit Hinweis, keine Aufnahme', async ({ page }) => {
 	const p = presetRoutines();
 	const db = await setup(page, { preset: { ...p, user: { ...presetNewAccount().user, notify: p.user?.notify } } });
 	await page.goto('/koerper');
 	await expect(page.getByRole('heading', { level: 1, name: 'Körper' })).toBeVisible();
-	await expect(page.getByTestId('photos-link')).toBeVisible();
+	await expect(page.getByTestId('photos-link')).toHaveCount(0);
 	await page.goto('/koerper/fotos');
-	await expect(page.getByTestId('photos-vault')).toHaveText('Fotos werden erst nach dem Einrichten der Verschlüsselung gesichert.');
-	await expect(page.locator('input[type=file]')).toHaveCount(1);
+	await expect(page.getByText('Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.')).toBeVisible();
+	await expect(page.locator('input[type=file]')).toHaveCount(0);
 	expect(db.photoPosts || 0).toBe(0);
 });
 
