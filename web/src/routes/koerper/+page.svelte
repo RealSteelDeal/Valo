@@ -189,12 +189,15 @@
 			.slice(0, 3);
 	});
 	const ACT_FIELDS = 'id,started,duration_min,type,intensity,km,client_id';
+	const actUploaded = []; // auf dieser Seite hochgeladen (nicht reaktiv, nur für den Abgleich mit der Liste)
 	async function loadActivities() {
 		try {
-			actServer = (await pb.collection('activities').getList(1, 3, { sort: '-started', fields: ACT_FIELDS })).items;
+			const items = (await pb.collection('activities').getList(1, 3, { sort: '-started', fields: ACT_FIELDS })).items;
+			// Eine Antwort, die vor dem Upload abgeschickt wurde, kennt den eben hochgeladenen Eintrag noch nicht.
+			actServer = [...actUploaded.filter((u) => !items.some((a) => a.id === u.id)), ...items];
 			actOffline = false;
 		} catch {
-			actServer = actServer ?? [];
+			actServer = actServer ?? [...actUploaded];
 			actOffline = true;
 		}
 	}
@@ -211,6 +214,7 @@
 		// Eben hochgeladen: in die Liste übernehmen, bis der nächste Abruf ihn ohnehin bringt.
 		const offAct = onActivityQueue((items, uploaded) => {
 			actQueue = items;
+			if (uploaded) actUploaded.push(uploaded);
 			if (uploaded && actServer && !actServer.some((a) => a.id === uploaded.id)) actServer = [uploaded, ...actServer];
 		});
 		bodyLog.sync();
