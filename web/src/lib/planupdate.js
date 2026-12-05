@@ -7,7 +7,8 @@
 // Änderung der Routine (sessions.plan_trace.rv = routineFingerprint); ohne plan_trace (vor U1, alte Clients,
 // nachgetragen) bzw. ohne rv zählen Einheiten nur für Wochen-Signale; ein Zeitbudget ohne budget.skip lässt die
 // Herkunft des Weggelassenen offen. Nie geändert: Pausen, die Schulter-Vorbereitung (Checklisten), Einschränkungen.
-// Ohne Ziel-Steuerung (Ziele und BMI-Umsortierung kommen mit U6).
+// Ziele (U6, E5) über coachGoals.js; „Was fällt schwer?“ und BMI-Automatik (U6, E6) über ease.js nur in der Kandidatenwahl
+// (S1, S2, S3, S18 (c), S25): sortiert um, schließt nichts aus, kein eigenes Signal „BMI“.
 import { isWork } from './sets.js';
 import { findRecords } from './records.js';
 import { weekStart } from './stats.js';
@@ -20,6 +21,7 @@ import { MUSCLE_GROUPS } from './muscles.js';
 import { ageOf, stressLabel, restrictionsDecided, STRESS_TAGS } from './coach.js';
 import { goalWeights, currentWeight, enduranceGapText, DAY_MIN } from './coachGoals.js';
 import { makeCtx, ranking, suggestPlan, defaultTarget as slotTarget } from './suggest.js';
+import { easeOf, easeLine, easeWhy, floorReason, NO_EASE } from './ease.js';
 import { cutPlan, planSeconds } from './budget.js';
 import { planCheck } from './plancheck.js';
 import { toForm, fromForm, validateRoutine, assignBlockIds, legacyId, linkNext, normalizeGroups, runs, blockSeconds, runSeconds, zone2Minutes } from './routine.js';
@@ -195,7 +197,9 @@ function context(input) {
 	const own = list.filter(isOwnRoutine);
 	const coachOk = isObj(coach) && !coach.cleared ? coach : {};
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
-	const mctx = makeCtx({ coach: isObj(coach) ? coach : {}, exercises, entries: past, now, legacy });
+	// „Am Boden“ liest die Vorlieben auch aus einem Grabstein (A15: ein gesetztes „Nicht nötig“ bleibt)
+	const ease = easeOf({ coach: isObj(coach) ? coach : {}, profile, body });
+	const mctx = makeCtx({ coach: isObj(coach) ? coach : {}, exercises, entries: past, now, legacy, ease });
 	const weeks = weeksOf(past, now);
 	const pause = pauseOf(weeks, now);
 	const planned = new Map(); // Routinen-id → Plan-Einträge
@@ -208,8 +212,8 @@ function context(input) {
 	const volume = planVolume(plan, own, exercises, { phaseKey });
 	const data = Object.fromEntries(own.map((r) => [r.id, routineData(r, past)]));
 	return {
-		list, own, exercises, byKey, coach: coachOk, rawCoach: coach, goalLog, plan: plan || [], entries: past, tips, now, legacy, profile, phaseKey, hold,
-		mctx, weeks, pause, planned, goalOfWeek, goalNow, volume, data,
+		list, own, exercises, byKey, coach: coachOk, rawCoach: coach, goalLog, plan: plan || [], entries: past, tips, now, legacy, profile, body, phaseKey, hold,
+		mctx, plainCtx: ease.floor ? { ...mctx, ease: NO_EASE } : null, eased: new Set(), weeks, pause, planned, goalOfWeek, goalNow, volume, data,
 		age: ageOf(profile, now),
 		// Ziele (U6, ziele-steuerung.md Z1/Z3): nur S6–S9 nutzen sie; ohne Ziele wie bisher
 		gw: goalWeights(coachOk, { weight: currentWeight(profile, body), goalKg: profile?.goal_kg }),
@@ -217,13 +221,22 @@ function context(input) {
 	};
 }
 
-/** Kandidat für einen Tausch wie im Planvorschlag (ranking), ohne die Übungen der Routine und ohne `without`-Tags. */
+/**
+ * Kandidat für einen Tausch wie im Planvorschlag (ranking), ohne die Übungen der Routine und ohne `without`-Tags.
+ * Ändert „Am Boden“ die Wahl (ease.js), trägt der Kandidat `eased` mit dem Grund (Modus wird für die Kopfzeile gemerkt).
+ */
 function candidateFor(c, ex, routine, { without = [], same = null } = {}) {
 	const slot = slotOf(ex);
 	if (!slot) return null;
 	const inRoutine = new Set(setsBlocks(routine).flatMap((b) => b.items.map((it) => it.exercise)));
-	return ranking(slot, c.mctx).list.find((x) => x.key !== ex.key && !inRoutine.has(x.key) && !stressOf(x).some((t) => without.includes(t)) && (!same || same(x))) || null;
+	const find = (ctx) => ranking(slot, ctx).list.find((x) => x.key !== ex.key && !inRoutine.has(x.key) && !stressOf(x).some((t) => without.includes(t)) && (!same || same(x))) || null;
+	const cand = find(c.mctx);
+	if (!cand || !c.plainCtx || find(c.plainCtx)?.key === cand.key) return cand;
+	c.eased.add(c.mctx.ease.floor);
+	return { ...cand, eased: floorReason(c.mctx.ease.floor) };
 }
+/** Begründung und Quellen einer Tausch-Zeile um den Grund aus „Am Boden“ ergänzen. */
+const withEase = (cand, reason, sources) => (cand?.eased ? { reason: `${reason} ${cand.eased.text}.`, sources: [...new Set([...sources.filter((x) => typeof x === 'number'), ...cand.eased.sources, ...sources.filter((x) => typeof x !== 'number')])] } : { reason, sources });
 
 /** Edit für einen Tausch; wechselt die Erfassung zwischen Zeit und Wdh, auch der Zielbereich (wie im Editor). */
 function swapEdit(c, block, it, to) {
@@ -259,7 +272,7 @@ function s1s2(c) {
 				const cand = b.type === 'sets' && ex ? candidateFor(c, ex, r, { without: bad }) : null;
 				if (cand) {
 					lines.push('Ersatz: gleicher Platz, Reihenfolge wie im Planvorschlag; Platz in der Routine und bisheriger Verlauf bleiben');
-					out.push(row(signal, { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${name} → ${cand.name}`, reason: why, lines, sources, edits: [swapEdit(c, b, it, cand.key)] }));
+					out.push(row(signal, { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${name} → ${cand.name}`, ...withEase(cand, why, sources), lines, edits: [swapEdit(c, b, it, cand.key)] }));
 				} else {
 					out.push(row(signal, { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${name}: im Editor tauschen`, reason: `${why} Keine passende Übung gefunden.`, lines, sources, picker: { blockId: b.id, itemId: it.id } }));
 				}
@@ -301,7 +314,7 @@ function s3(c) {
 				const cand = candidateFor(c, ex, r, { without: SHOULDER_TAGS });
 				const itemLines = [...lines, `${ex.name}: neu oder schwerer seit dem Anstieg`];
 				out.push(cand
-					? row('S3', { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${ex.name} → ${cand.name}`, reason: reasonText, lines: itemLines, note, sources, edits: [swapEdit(c, b, it, cand.key)] })
+					? row('S3', { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${ex.name} → ${cand.name}`, ...withEase(cand, reasonText, sources), lines: itemLines, note, edits: [swapEdit(c, b, it, cand.key)] })
 					: row('S3', { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${ex.name}: im Editor tauschen`, reason: reasonText, lines: itemLines, note, sources, picker: { blockId: b.id, itemId: it.id } }));
 			}
 		}
@@ -795,7 +808,8 @@ function slotItems(day, c) {
 	const restOfGroup = (it) => (Number(it.rest) > 0 ? Number(it.rest) : Number(items.findLast((x) => x.group && x.group === it.group && Number(x.rest) > 0)?.rest) || 60);
 	return items.filter((it) => day.slots?.[it.id]).map((it) => ({
 		exercise: it.exercise, sets: Number(it.sets) || 2, reps: it.reps, rest: restOfGroup(it), slot: day.slots[it.id],
-		perSide: !!slotTarget(c.byKey[it.exercise], { slot: day.slots[it.id], reps: it.reps }).perSide
+		perSide: !!slotTarget(c.byKey[it.exercise], { slot: day.slots[it.id], reps: it.reps }).perSide,
+		eased: (day.reasons?.[it.id] || []).find((x) => x.ease) || null
 	}));
 }
 
@@ -832,7 +846,7 @@ function s25(c) {
 		.sort((a, b) => firstDay(a) - firstDay(b));
 	if (!targets.length) return [];
 	// Ohne Ziele: Plan aktualisieren zieht Wdh-Bereich und Pausen der Ziele nicht nach (ziele-steuerung.md Z2, A8)
-	const sug = suggestPlan({ coach: isObj(c.rawCoach) ? { ...c.rawCoach, goals: [] } : {}, profile: c.profile, exercises: c.exercises, entries: c.entries, current: { plan: c.plan, list: c.list }, now: c.now, phaseKey: c.phaseKey, legacy: c.legacy });
+	const sug = suggestPlan({ coach: isObj(c.rawCoach) ? { ...c.rawCoach, goals: [] } : {}, profile: c.profile, body: c.body, exercises: c.exercises, entries: c.entries, current: { plan: c.plan, list: c.list }, now: c.now, phaseKey: c.phaseKey, legacy: c.legacy });
 	const days = sug.routines.filter((r) => r.kind === 'kraft');
 	if (!days.length) return [];
 	// Vorschlags-Tag i passt zur i-ten Kraft-Routine der Woche (A zu A, B zu B), danach die übrigen
@@ -888,9 +902,10 @@ function s25(c) {
 				: `Plan-Check: ${groupLabel(gap.group)} an ${start.days(gap.group)} von 2 Tagen. Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.`;
 			const plus = Math.max(1, Math.round(runSeconds([item], { last: false, tracking: c.mctx.est.tracking }) / 60));
 			raised.push({ name: ex.name, groups: fx.groups });
-			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name}: ${dose(cand.sets, cand.reps, time, cand.perSide)}`, reason,
+			if (cand.eased) c.eased.add(cand.eased.ease);
+			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name}: ${dose(cand.sets, cand.reps, time, cand.perSide)}`, ...withEase(cand, reason, [...sources, 'G']),
 				lines: [`Routine: ${orig.name} · ${block.name}`, ...lines, `Übung und Sätze wie im Planvorschlag (Einschränkungen, Geräte, Vorlieben, Verlauf); die Einheit wird etwa ${plus} min länger`],
-				note: `Übernommen wird nur diese eine Übung${cand.perSide ? ' (mit „je Seite“ im Hinweis des Blocks)' : ''}; alles andere in der Routine bleibt.`, sources: [...sources, 'G'],
+				note: `Übernommen wird nur diese eine Übung${cand.perSide ? ' (mit „je Seite“ im Hinweis des Blocks)' : ''}; alles andere in der Routine bleibt.`,
 				edits: [{ type: 'add', blockId: block.id, item, before, ...(cand.perSide ? { note: sideNote(ex, cand.reps) } : {}) }] }));
 			return true;
 		}
@@ -959,8 +974,8 @@ function s18(c) {
 				const cand = candidateFor(c, ex, r, { same: (x) => primaryOf(x) === primaryOf(ex) && patternOf(x) === patternOf(ex) });
 				if (!cand) continue;
 				variant = true;
-				out.push(row('S18', { ...base, label: 'Tauschen', title: `${ex.name} → ${cand.name}`, reason: `Seit ${n} Einheiten gleich. Variante für denselben Muskel – Wirkung unklar.`,
-					note: 'Höchstens eine Variante je Routine in 8 Wochen; zu häufiger Wechsel kann ungünstig sein.', sources: [1, 12, 'G'], edits: [swapEdit(c, b, it, cand.key)], variant: true }));
+				out.push(row('S18', { ...base, label: 'Tauschen', title: `${ex.name} → ${cand.name}`, ...withEase(cand, `Seit ${n} Einheiten gleich. Variante für denselben Muskel – Wirkung unklar.`, [1, 12, 'G']),
+					note: 'Höchstens eine Variante je Routine in 8 Wochen; zu häufiger Wechsel kann ungünstig sein.', edits: [swapEdit(c, b, it, cand.key)], variant: true }));
 			}
 		}
 	}
@@ -1053,7 +1068,7 @@ const sortRows = (rows) => rows.map((r, i) => [r, i]).sort((a, b) => CATS.indexO
  * Outbox), tips (users.tips), now, legacy, profile, body (users.body_log, aktuelles Gewicht für Ziele), phaseKey, hold (Halteplan ausdrücklich gewünscht) }.
  * → { head (S22 oder null), routines: [{ id, name, planned, changes, data: { entries, traced, unknown, older } }],
  *     week: changes, skipped: { unknown, older }, holdOffer (S4 hat ausgelöst, Halteplan auf Wunsch möglich),
- *     trainedWeeks (Wochen mit Einheit im Fenster, höchstens WINDOW) }
+ *     trainedWeeks (Wochen mit Einheit im Fenster, höchstens WINDOW), ease (Kopfzeile der BMI-Automatik oder null) }
  * Abgelehnte bzw. ruhende Vorschläge (tips.seen `upd:<key>`) fehlen.
  */
 export function planUpdate(input) {
@@ -1107,7 +1122,10 @@ export function planUpdate(input) {
 		skipped: Object.values(c.data).reduce((a, d) => ({ unknown: a.unknown + d.unknown, older: a.older + d.older }), { unknown: 0, older: 0 }),
 		holdOffer: !c.hold && c.fired.has('S4') && holdAllowed(c) && live({ key: 'S4:w:halten' }),
 		// Wochen mit Einheit im Fenster der Wochen-Signale (S14 braucht WINDOW): die Seite unterscheidet „zu wenig Daten“
-		trainedWeeks: dataWeeks(c.weeks).length
+		trainedWeeks: dataWeeks(c.weeks).length,
+		// Kopfzeile „Übungen ohne Boden zuerst, weil BMI ≥ 30“ nur, wenn die Automatik einen Kandidaten geändert hat
+		// (plan-aktualisieren.md 5.2; eine eigene Angabe steht nur in der Begründung der Zeile)
+		ease: c.eased.has('auto') ? { line: easeLine({ floor: 'auto' }), auto: true, open: c.mctx.ease.open, ...easeWhy({ floor: 'auto' }) } : null
 	};
 }
 

@@ -915,3 +915,32 @@ test('trainedWeeks: Wochen mit Einheit im Fenster (höchstens WINDOW), damit die
 	assert.equal(run(weekly(1, 2)).trainedWeeks, 2);
 	assert.equal(run(weekly(1, 6)).trainedWeeks, WINDOW);
 });
+
+// ---------- E6: „Was fällt schwer?“ und BMI-Automatik in der Kandidatenwahl ----------
+
+test('E6: Kandidatenwahl sortiert wie der Planvorschlag; Grund an der Zeile, Kopfzeile nur bei Automatik; kein Signal „BMI“', () => {
+	const ex = exercises.map((e) => (e.key === 'br' ? { ...e, archived: true } : e));
+	const base = { list: own, exercises: ex, plan: STANDARD, entries: [], now: NOW, goalLog: GOAL };
+	const s2 = (res) => rows(res, 'S2').find((x) => x.key.endsWith('kraft-br-2'));
+	const plain = planUpdate({ ...base, coach: { v: 1, missing: ['bpk'] } });
+	assert.equal(s2(plain).edits[0].to, 'lse');
+	assert.equal(plain.ease, null);
+	const own_ = planUpdate({ ...base, coach: { v: 1, missing: ['bpk'], prefs: { floor: true } } });
+	assert.notEqual(s2(own_).edits[0].to, 'lse');
+	assert.match(s2(own_).reason, /Ohne Boden zuerst – du hast „Am Boden“ als schwer markiert/);
+	assert.ok(s2(own_).sources.includes('eigen'));
+	assert.equal(own_.ease, null, 'eigene Angabe: nur der Grund an der Zeile');
+	const body = { profile: { height_cm: 170, weight_kg: 95 } };
+	const auto = planUpdate({ ...base, coach: { v: 1, missing: ['bpk'] }, ...body });
+	assert.equal(s2(auto).edits[0].to, s2(own_).edits[0].to, 'gleiche Reihenfolge wie bei eigener Angabe');
+	assert.match(s2(auto).reason, /weil BMI\s≥\s30/);
+	assert.deepEqual([auto.ease.line, auto.ease.auto, auto.ease.open], ['Übungen ohne Boden zuerst, weil BMI\u00a0≥\u00a030', true, ['floor', 'impact']]);
+	assert.ok(auto.ease.sources.includes(61) && auto.ease.sources.includes('G'));
+	assert.ok(all(auto).every((x) => /^S\d+$/.test(x.signal)), 'kein Signal „BMI“');
+	assert.deepEqual(all(auto).map((x) => x.signal), all(plain).map((x) => x.signal), 'keine zusätzlichen Signale');
+	// „Nicht nötig“ (false) gilt auch ab BMI 30, auch im Grabstein (A15)
+	assert.equal(s2(planUpdate({ ...base, coach: { v: 1, missing: ['bpk'], prefs: { floor: false } }, ...body })).edits[0].to, 'lse');
+	assert.equal(planUpdate({ ...base, coach: { v: 1, cleared: true, restrictions: [], prefs: { floor: false, impact: false } }, ...body }).ease, null);
+	// Datenschutz: keine Körperwerte im Ergebnis
+	assert.doesNotMatch(JSON.stringify(auto.ease), /\b(95|170)\b/);
+});

@@ -97,6 +97,8 @@ test('Mitteilungen: push.js und localNotify.js lesen Trainingsprofil und Tipps n
 		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
 		assert.ok(!/from '\.\/(coach|tips|plancheck)\.js'/.test(src), f);
 		assert.ok(!/\bcoach\b|\btips\b/.test(src), f);
+		// E6: BMI-Automatik und „Was fällt schwer?“ nie in Mitteilungen
+		assert.ok(!/from '\.\/(ease|body|coachGoals)\.js'|\bbmi\b|easeOf|prefs\.(floor|impact)/i.test(src), f);
 	}
 });
 

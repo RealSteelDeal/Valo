@@ -11,6 +11,7 @@ import { trackingLookup } from '../../src/lib/routine.js';
 import { zone2Minutes } from '../../src/lib/routine.js';
 import { sourceOf } from '../../src/lib/sources.js';
 import { planCheck } from '../../src/lib/plancheck.js';
+import { isFloor } from '../../src/lib/ease.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 
 const { exercises, templates } = loadSeed();
@@ -533,4 +534,86 @@ test('Katalog 3 – Studio-Vorschläge bleiben gleich (1–3, 5, 6 Tage, Ober/Un
 		assert.deepEqual(a.routines.map(rows), b.routines.map(rows), JSON.stringify(c));
 		assert.deepEqual(a.warnings.map((w) => w.id), b.warnings.map((w) => w.id));
 	}
+});
+
+// ---------- E6: „Was fällt schwer?“ und BMI-Automatik (ease.js) ----------
+
+const BMI30 = { height_cm: 170, weight_kg: 86.7 }; // BMI 30,0
+const BMI299 = { height_cm: 170, weight_kg: 86.4 }; // BMI 29,9
+const floorOf = (r) => keys(r).filter((k) => isFloor(byKey[k]));
+
+test('E6: ohne Vorliebe und unter BMI 30 byte-gleich; Opt-out gilt auch ab BMI 30; Taille unter der Hälfte der Größe → nichts', () => {
+	const base = strip(run());
+	assert.equal(base.ease, null);
+	for (const extra of [{ profile: BMI299 }, { profile: { ...BMI30, weight_kg: 120 }, body: [{ date: '2026-12-01', waist: 83 }] }]) assert.deepEqual(strip(run({}, extra)), base, JSON.stringify(extra));
+	assert.deepEqual(strip(run({ prefs: { ...COACH.prefs, floor: false, impact: false } }, { profile: { ...BMI30, weight_kg: 120 } })), base, '„Nicht nötig“');
+	assert.notEqual(run({}, { profile: BMI30 }).ease, null, 'BMI 30,0 sortiert um');
+});
+
+test('E6: „Am Boden“ sortiert nur um – keine Übung fällt weg, Sätze bleiben, Grund an der getauschten Übung', () => {
+	const base = run({ minutes: 75 });
+	const own = run({ minutes: 75, prefs: { ...COACH.prefs, floor: true } });
+	for (const [a, b] of base.routines.map((r, i) => [r, own.routines[i]])) {
+		assert.equal(keys(a).length, keys(b).length, a.name);
+		assert.deepEqual(setsBlock(a).items.map((it) => it.sets), setsBlock(b).items.map((it) => it.sets));
+	}
+	assert.deepEqual(floorOf(base.routines[0]), ['plk']);
+	assert.deepEqual(floorOf(own.routines[0]), []);
+	assert.deepEqual(keys(own.routines[0]), ['bp', 'lz', 'br', 'ru', 'hy', 'pp', 'tr', 'bi']);
+	const reasons = Object.values(own.routines[0].reasons).flat().filter((x) => /Boden/.test(x.text));
+	assert.deepEqual(reasons.map((x) => [x.text, x.sources]), [['Ohne Boden zuerst – du hast „Am Boden“ als schwer markiert', ['eigen']]]);
+	assert.deepEqual(own.ease && [own.ease.line, own.ease.auto, own.ease.open], ['Übungen ohne Boden zuerst (deine Angabe)', false, ['impact']]);
+	assert.deepEqual(own.check.items.map((i) => i.id), run({ minutes: 75, prefs: { ...COACH.prefs, floor: true } }).check.items.map((i) => i.id));
+});
+
+test('E6: einzige Bodenübung bleibt (zuhause ohne Gerät) mit Hinweis; Lieblingsübung bleibt vorn', () => {
+	const home = (prefs) => suggestPlan({ coach: { v: 1, equipment: 'zuhause', gear: [], days: { kraft: 2, ausdauer: 1 }, minutes: 60, prefs }, exercises, now: NOW, legacy: false });
+	const a = home({});
+	const b = home({ floor: true, impact: true });
+	for (const [x, y] of a.routines.map((r, i) => [r, b.routines[i]])) assert.equal(keys(x).length, keys(y).length, x.name);
+	assert.ok(floorOf(b.routines[0]).length > 0, 'Bodenübungen bleiben, wo es nichts anderes gibt');
+	assert.ok(Object.values(b.routines[0].reasons).flat().some((x) => /keine passende Übung ohne Boden/.test(x.text)));
+	// draußen bleibt „gehen“, auch mit „Stoßbelastung“
+	assert.ok(b.routines.flatMap((r) => r.blocks).filter((bl) => bl.type === 'cardio').every((bl) => bl.cardio.activity === 'gehen'));
+	const liked = run({ minutes: 75, prefs: { ...COACH.prefs, floor: true, likes: ['plk'] } });
+	assert.ok(keys(liked.routines[0]).includes('plk'), 'Lieblingsübung vor „Was fällt schwer?“');
+});
+
+test('E6: Automatik ersetzt keine Übung mit Verlauf, die eigene Angabe schon', () => {
+	const hist = ENTRIES.map((e) => ({ ...e, sets: [...e.sets, { key: 'plk', kg: 0, reps: 0, seconds: 40, type: '' }] }));
+	const auto = run({ minutes: 75 }, { profile: BMI30, entries: hist });
+	assert.ok(keys(auto.routines[0]).includes('plk'));
+	const own = run({ minutes: 75, prefs: { ...COACH.prefs, floor: true } }, { entries: hist });
+	assert.ok(!keys(own.routines[0]).includes('plk'));
+	const fresh = run({ minutes: 75 }, { profile: BMI30 });
+	assert.ok(!keys(fresh.routines[0]).includes('plk'));
+	assert.deepEqual([fresh.ease.line, fresh.ease.auto, fresh.ease.open], ['Übungen ohne Boden zuerst · Rad statt Laufband laufen, weil BMI\u00a0≥\u00a030', true, ['floor', 'impact']]);
+	assert.deepEqual(Object.values(fresh.routines[0].reasons).flat().filter((x) => /Boden/.test(x.text)).map((x) => x.sources), [[61, 'G']]);
+});
+
+test('E6: Rad nur bei letzter Wahl Laufband laufen oder ohne letzte Wahl; Einschränkung mit Stoßbelastung (A13)', () => {
+	const cardio = (r) => r.routines.flatMap((x) => x.blocks).filter((b) => b.type === 'cardio').map((b) => b.cardio.activity);
+	const imp = { ...COACH.prefs, impact: true };
+	assert.ok(cardio(run()).every((a) => a === ''));
+	assert.ok(cardio(run({ prefs: imp })).every((a) => a === 'rad'));
+	assert.ok(cardio(run({ prefs: imp }, { cardioLast: { warm: 'laufband_laufen', cardio: 'laufband_laufen' } })).every((a) => a === 'rad'));
+	const mixed = run({ prefs: imp }, { cardioLast: { warm: 'rudern', cardio: 'laufband_laufen' } });
+	const blocks = mixed.routines[0].blocks.filter((b) => b.type === 'cardio');
+	assert.deepEqual(blocks.map((b) => [b.cardio.role, b.cardio.activity]), [['warm', ''], ['main', 'rad']]);
+	assert.ok(cardio(run({ prefs: imp }, { cardioLast: { warm: 'stepper', cardio: 'crosstrainer' } })).every((a) => a === ''));
+	assert.equal(run({ prefs: imp }, { cardioLast: { warm: 'stepper', cardio: 'crosstrainer' } }).ease, null, 'nichts geändert → keine Zeile');
+	const knee = { area: 'knie', side: '', kind: 'chronisch', avoid: [], ask: ['impact'] };
+	const r = run({ restrictions: [LEGACY_SHOULDER, knee] });
+	assert.ok(cardio(r).every((a) => a === 'rad'));
+	assert.equal(r.ease.line, 'Rad statt Laufband laufen (wegen deiner Einschränkung)');
+	assert.equal(r.ease.auto, false);
+});
+
+test('E6: starterAB reicht prefs.floor/impact und cardioLast durch, ohne Automatik', () => {
+	assert.deepEqual(rows(starterAB(exercises, templates, {}, { phaseKey: PHASE })[0]), TABLE_A);
+	const ab = starterAB(exercises, templates, { prefs: { floor: true, impact: true } }, { phaseKey: PHASE, cardioLast: { warm: 'rudern' } });
+	assert.deepEqual(keys(ab[0]), ['bp', 'lz', 'br', 'ru', 'hy', 'pp', 'tr', 'bi']);
+	assert.ok(!keys(ab[1]).includes('bd'));
+	assert.deepEqual(ab[0].blocks.filter((b) => b.type === 'cardio').map((b) => b.cardio.activity), ['', 'rad']);
+	assert.deepEqual(rows(starterAB(exercises, templates, { prefs: { floor: false } }, { phaseKey: PHASE })[0]), TABLE_A);
 });

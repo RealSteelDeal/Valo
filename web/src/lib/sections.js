@@ -141,3 +141,13 @@ export function migrateParts(parts, sections) {
 	}
 	return out;
 }
+
+/** Zuletzt gewählte Cardio-Aktivität je Rolle (`tl-cardio-last`: { warm, cardio }), {} ohne Speicher oder bei Fehlern. */
+export function readCardioLast() {
+	try {
+		const v = JSON.parse(localStorage.getItem('tl-cardio-last'));
+		return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+	} catch {
+		return {};
+	}
+}

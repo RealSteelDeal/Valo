@@ -10,11 +10,13 @@ import { GEAR_KEYS, HOME_GEAR } from './gear.js';
 //
 // Schema v1: { v: 1, updated, experience, activity, work, sit_hours, days: { kraft, ausdauer }, minutes,
 //   equipment, gear?: [Ausrüstung aus gear.js], missing: [keys], goals: [{ key, weight }], focus: [gruppen], restrictions: [{ area, side,
-//   kind, avoid, ask, note? }], medical_clearance, prefs: { split, supersets, likes, dislikes },
+//   kind, avoid, ask, note? }], medical_clearance, prefs: { split, supersets, likes, dislikes, floor?, impact? },
 //   plan_applied?, cleared?, legacy_open? }. Unbekannte Schlüssel bleiben erhalten (spätere Versionen).
 // restrictions: Schlüssel fehlt = noch nicht entschieden (Rückfall: nur die bisherige Meiden-Regel der App);
 // vorhanden, auch [], = Entscheidung des Nutzers. legacy_open: andere Einschränkungen sind gespeichert, über den
 // Schulter-Vorschlag ist aber noch nicht entschieden (Vorschlagskarte und Meiden-Rückfall bleiben).
+// prefs.floor/impact („Was fällt schwer?“, B4): true = schwer, false = nicht nötig (auch gegen die BMI-Automatik),
+// fehlt = nicht festgelegt. Gespeichert nur über setEase (sofort, eigene Handlung), nie über das Formular.
 // Rückfall und Vorschlagskarte gibt es nur für Bestandskonten (angelegt vor LEGACY_BEFORE): Sie ersetzen die frühere
 // fest eingebaute Schulterregel der App. Neuere Konten starten ohne Einschränkungen.
 
@@ -84,6 +86,8 @@ export const LEGACY_SHOULDER = Object.freeze({ area: 'schulter', side: '', kind:
 export const LEGACY_AVOID = Object.freeze({ area: 'schulter', side: '', kind: '', avoid: LEGACY_SHOULDER.avoid, ask: [], legacy: true });
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+/** „Was fällt schwer?“ (B4): Schlüssel in prefs; gleiche Liste wie EASE_KEYS in ease.js. */
+const EASE_PREFS = ['floor', 'impact'];
 const inList = (list, v) => list.some((x) => x.key === v);
 const intIn = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const strings = (v, max) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && x && x.length <= 60))].slice(0, max) : []);
@@ -148,6 +152,7 @@ export function validCoach(v) {
 			if ('supersets' in p && typeof p.supersets !== 'boolean') delete p.supersets;
 			if ('likes' in p) p.likes = strings(p.likes, 50);
 			if ('dislikes' in p) p.dislikes = strings(p.dislikes, 50);
+			for (const k of EASE_PREFS) if (k in p && typeof p[k] !== 'boolean') delete p[k];
 			o.prefs = p;
 		}
 	}
@@ -354,8 +359,33 @@ export function setRestrictions(list, { open, legacy = legacyAccount() } = {}) {
 export const restrictionsState = (c = coach.get()) => ({ list: restrictionsDecided(c) ? structuredClone(c.restrictions) : null, open: c.legacy_open === true });
 export const restoreRestrictions = ({ list, open }) => setRestrictions(list, { open });
 
-/** Ganzes Profil löschen: Grabstein ohne weitere Felder, die Vorschlagskarte kommt nicht wieder. */
-export const clearCoach = () => coach.set({ v: 1, cleared: true, restrictions: [], updated: stamp() });
+/**
+ * „Was fällt schwer?“ setzen: { floor?, impact? } mit true/false, undefined = wieder nicht festgelegt (Rückgängig).
+ * Speichert sofort; übrige Angaben und ein Grabstein bleiben (A15: nach „Trainingsprofil löschen“ hält ein Opt-out).
+ */
+export function setEase(patch = {}) {
+	const c = { ...coach.get() };
+	const prefs = { ...(isObj(c.prefs) ? c.prefs : {}) };
+	for (const k of EASE_PREFS) {
+		if (!(k in patch)) continue;
+		if (typeof patch[k] === 'boolean') prefs[k] = patch[k];
+		else delete prefs[k];
+	}
+	return coach.set({ ...c, prefs, v: 1, updated: stamp() });
+}
+
+/** Stand für Rückgängig: { floor, impact } (undefined = nicht festgelegt). */
+export const easeState = (c = coach.get()) => Object.fromEntries(EASE_PREFS.map((k) => [k, typeof c?.prefs?.[k] === 'boolean' ? c.prefs[k] : undefined]));
+
+/**
+ * Ganzes Profil löschen: Grabstein ohne weitere Felder, die Vorschlagskarte kommt nicht wieder. Ein gesetztes „nicht
+ * nötig“ (prefs.floor/impact = false) bleibt, sonst käme die BMI-Automatik ungefragt zurück (A15).
+ */
+export function clearCoach() {
+	const p = coach.get()?.prefs;
+	const keep = Object.fromEntries(EASE_PREFS.filter((k) => p?.[k] === false).map((k) => [k, false]));
+	return coach.set({ v: 1, cleared: true, restrictions: [], ...(Object.keys(keep).length ? { prefs: keep } : {}), updated: stamp() });
+}
 /** Nur die Einschränkungen löschen (Entscheidung „keine“). */
 export const clearRestrictions = () => setRestrictions([], { open: false });
 

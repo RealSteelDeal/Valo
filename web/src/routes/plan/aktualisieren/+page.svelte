@@ -13,7 +13,8 @@
 	import { goalLog } from '$lib/goal';
 	import { buildEntries, cachedStatsData, loadStatsData } from '$lib/stats';
 	import { readOutbox, onOutbox } from '$lib/outbox';
-	import { coach, legacyAccount } from '$lib/coach';
+	import { coach, legacyAccount, setEase, easeState } from '$lib/coach';
+	import { orderSources } from '$lib/suggest';
 	import { profileField } from '$lib/profile';
 	import { bodyLog } from '$lib/body';
 	import { tipsState, dismissChange, changeEntries, restoreChanges, hiddenOf } from '$lib/tips';
@@ -100,6 +101,15 @@
 		const prev = changeEntries([row.key]);
 		dismissChange([row.key], state, new Date(), { valid: (k) => validUpdKey(k, list) });
 		toast.show(state === 'never' ? 'Wird nicht mehr vorgeschlagen' : 'Ruht 8 Wochen', () => restoreChanges(prev));
+	}
+
+	// BMI-Automatik (B5): Zeile nur, wenn sie einen Kandidaten geändert hat; „Nicht nötig“ (A18) sofort mit Rückgängig
+	const openEase = () => result.ease && (why = { title: 'Reihenfolge der Übungen', sources: orderSources(result.ease.sources), data: { lines: result.ease.lines }, ease: true });
+	function easeNotNeeded() {
+		why = null;
+		const prev = easeState(coach.get());
+		setEase(Object.fromEntries((result.ease?.open || []).map((k) => [k, false])));
+		toast.show('Reihenfolge wieder wie immer', () => setEase(prev));
 	}
 
 	const later = (row) => {
@@ -244,6 +254,15 @@
 	{#if result.head}
 		<p class="head"><Trophy aria-hidden="true" /><span>{result.head.text}</span></p>
 	{/if}
+	{#if result.ease}
+		<div class="ease" data-ease-line>
+			<p class="head"><Info aria-hidden="true" /><span>{result.ease.line}</span></p>
+			<div class="easeacts">
+				<button type="button" class="easebtn" aria-label="Warum: Reihenfolge der Übungen" onclick={openEase}>Warum?</button>
+				<button type="button" class="easebtn" onclick={easeNotNeeded}>Nicht nötig</button>
+			</div>
+		</div>
+	{/if}
 
 	{#if fromSoll}
 		<section class="card soll" aria-label="Weniger geschafft als geplant">
@@ -354,10 +373,19 @@
 <UndoToast toast={toast.current} bottom={empty ? 24 : barIn + 52} onundo={() => toast.undo()} />
 
 <!-- „Nicht jetzt“ / „Nicht mehr vorschlagen“ im Fuß des Warum-Sheets statt je Zeile (kein gestapeltes Sheet) -->
-<WhySheet item={why} onclose={() => (why = null)} onok={later} onnever={never} okLabel="Nicht jetzt" neverLabel="Nicht mehr vorschlagen" />
+<WhySheet
+	item={why}
+	onclose={() => (why = null)}
+	onok={why?.ease ? null : later}
+	onnever={why?.ease ? easeNotNeeded : never}
+	okLabel="Nicht jetzt"
+	neverLabel={why?.ease ? 'Nicht nötig' : 'Nicht mehr vorschlagen'}
+/>
 
 <style>
 	.head { display: flex; align-items: flex-start; gap: 8px; margin: 14px 2px 0; font-size: 15px; line-height: 1.4; }
+	.easeacts { display: flex; gap: 8px; margin: 0 0 0 26px; }
+	.easebtn { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-size: 15px; font-weight: 600; }
 	.head :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
 	.offlbar :global(svg) { width: 16px; height: 16px; flex: none; }

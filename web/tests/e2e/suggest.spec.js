@@ -190,3 +190,52 @@ test('Plan vorschlagen ohne Ziele: keine Ziel-Zeile', async ({ page }) => {
 	await expect(s.getByText('2 Krafttage · Ganzkörper A/B · je ca. 64 min')).toBeVisible();
 	await expect(s.locator('.sg-goals')).toHaveCount(0);
 });
+
+test('E6: BMI-Zeile in der Vorschau mit „Warum?“; „Nicht nötig“ speichert „aus“ mit Rückgängig', async ({ page }) => {
+	const p = preset();
+	p.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 95, height_cm: 170 };
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	const s = await openPreview(page);
+	const line = s.locator('[data-ease-line]');
+	await expect(line).toContainText('Übungen ohne Boden zuerst · Rad statt Laufband laufen, weil BMI\u00a0≥\u00a030');
+	await expect(line).not.toContainText('95');
+	const a = s.getByRole('region', { name: 'Ganzkörper A · Knie' });
+	await expect(a).not.toContainText('Unterarmstütz');
+
+	await line.getByRole('button', { name: 'Warum: Reihenfolge der Übungen' }).click();
+	const why = page.getByRole('dialog', { name: 'Reihenfolge der Übungen' });
+	await expect(why).toContainText('Es fällt keine Übung weg, nur die Reihenfolge ändert sich.');
+	await expect(why).toContainText('Oppert 2021 (EASO)');
+	await expect(why).toContainText('NICE NG246');
+	await expect(why.getByRole('button', { name: 'Nicht nötig' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(why).toBeHidden();
+	await expect(sheet(page)).toBeVisible();
+
+	await line.getByRole('button', { name: 'Nicht nötig' }).click();
+	await expect(s.locator('[data-ease-line]')).toHaveCount(0);
+	await expect(a).toContainText('Unterarmstütz');
+	await expect.poll(() => db.patches.filter((x) => 'coach' in x).length).toBe(1);
+	const off = db.patches.filter((x) => 'coach' in x)[0].coach;
+	expect(off.prefs).toMatchObject({ floor: false, impact: false, split: 'ganzkoerper' });
+	expect(off.restrictions).toHaveLength(1);
+
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(s.locator('[data-ease-line]')).toBeVisible();
+	await expect.poll(() => db.patches.filter((x) => 'coach' in x).length).toBe(2);
+	const back = db.patches.filter((x) => 'coach' in x)[1].coach;
+	expect(back.prefs).not.toHaveProperty('floor');
+	expect(back.prefs).not.toHaveProperty('impact');
+});
+
+test('E6: ohne BMI-Automatik keine Zeile; eigene Angabe nur mit Grund, ohne „Nicht nötig“', async ({ page }) => {
+	const p = preset();
+	p.user.coach.prefs.floor = true;
+	await mockApi(page, { preset: p });
+	await login(page);
+	const s = await openPreview(page);
+	const line = s.locator('[data-ease-line]');
+	await expect(line).toContainText('Übungen ohne Boden zuerst (deine Angabe)');
+	await expect(line.getByRole('button', { name: 'Nicht nötig' })).toHaveCount(0);
+});
