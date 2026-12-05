@@ -107,6 +107,26 @@ jobs:
           VAULT_PLAIN=$(upatch '{"coach":{"v":1,"restrictions":[]}}')
           VAULT_OFF=$(upatch '{"e2e_on":false}')
           VAULT_NOTIFY=$(upatch '{"notify":{"tz":"Europe/Vienna","plan":[]}}')
+          # Paket 4 P4-5: Fortschrittsfotos mit geschützten Dateifeldern; anonym anlegen 4xx; das Testkonto (neu, mit
+          # Verschlüsselung) darf kein Klartext-JPEG hochladen (backend/photos), ein verschlüsseltes Foto schon; die Datei
+          # gibt es nur mit Datei-Token des Besitzers; nach dem Konto löschen ist der Ordner in pb_data/storage weg.
+          # Die Zufallsbytes beginnen absichtlich mit der gzip-Signatur (echtes Chiffrat tut das zufällig, PocketBase
+          # prüft keinen MIME-Typ); der Galeriename landet nicht im gespeicherten Dateinamen (photo_<zufall>.bin)
+          echo '/9j/2wCEABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2MBERISGBUYLxoaL2NCOEJjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY//AAAsIAAgACAEBEQD/xADSAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/aAAgBAQAAPwDz+v/Z' | base64 -d > /tmp/smoke.jpg
+          { printf '\037\213'; head -c 3000 /dev/urandom; } > /tmp/smoke.enc
+          PHOTO_ENC_JSON=$(jq -c '{v: 1, kid, wk: {iv: "AAAAAAAAAAAAAAAA", ct: ("B" * 64)}, iv_file: "CCCCCCCCCCCCCCCC", iv_thumb: "DDDDDDDDDDDDDDDD"}' web/tests/fixtures/vault-vectors.json)
+          PHOTO_COL=$(curl -fs http://127.0.0.1:8090/api/collections/body_photos -H "Authorization: $TOKEN" | jq -c '[.name, (.fields[] | select(.type == "file") | .protected, (.mimeTypes | length))]')
+          photo() { curl -s -X POST http://127.0.0.1:8090/api/collections/body_photos/records "$@" --form-string "user=$SMOKE_ID" --form-string date=2026-12-01 --form-string pose=vorne --form-string width=8 --form-string height=8; }
+          PHOTO_ANON=$(photo -o /dev/null -w '%{http_code}' -F 'file=@/tmp/smoke.jpg;type=image/jpeg' -F 'thumb=@/tmp/smoke.jpg;type=image/jpeg')
+          PHOTO_PLAIN=$(photo -o /dev/null -w '%{http_code}' -H "Authorization: $UTOKEN" -F 'file=@/tmp/smoke.jpg;type=image/jpeg' -F 'thumb=@/tmp/smoke.jpg;type=image/jpeg')
+          PHOTO_REC=$(photo -H "Authorization: $UTOKEN" -F 'file=@/tmp/smoke.enc;filename=IMG_20261201_143000.jpg;type=application/octet-stream' -F 'thumb=@/tmp/smoke.enc;type=application/octet-stream' --form-string "enc=$PHOTO_ENC_JSON")
+          PHOTO_ID=$(echo "$PHOTO_REC" | jq -r .id)
+          PHOTO_NAME=$(echo "$PHOTO_REC" | jq -r .file)
+          PHOTO_URL="http://127.0.0.1:8090/api/files/body_photos/$PHOTO_ID/$(echo "$PHOTO_REC" | jq -r .file)"
+          PHOTO_COLID=$(echo "$PHOTO_REC" | jq -r .collectionId)
+          FILE_TOKEN=$(curl -fs -X POST http://127.0.0.1:8090/api/files/token -H "Authorization: $UTOKEN" | jq -r .token)
+          PHOTO_NOTOKEN=$(curl -s -o /dev/null -w '%{http_code}' "$PHOTO_URL")
+          PHOTO_OWN=$(curl -s -o /dev/null -w '%{http_code}' "$PHOTO_URL?token=$FILE_TOKEN")
           # Freunde-Paket F2: Export und Konto löschen nur angemeldet; das Testkonto exportiert (ohne Zugangsdaten),
           # löscht sich mit Passwort (falsches 400), danach meldet exists false und die Lösch-Liste in tl_private hat die ID
           EXPORT_ANON=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/api/account/export)
@@ -117,6 +137,8 @@ jobs:
           DELETE_OK=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/account/delete -H "Authorization: $UTOKEN" -H 'Content-Type: application/json' -d '{"password":"smoke-Passwort-123"}')
           EXISTS_AFTER=$(curl -fs "http://127.0.0.1:8090/api/account/exists?id=$SMOKE_ID" | jq -r .exists)
           DELETED_LIST=$(docker exec tlsmoke cat /pb/pb_data/tl_private/deleted_accounts.jsonl | grep -c "\"$SMOKE_ID\"")
+          # PocketBase löscht die Dateien nach dem Commit im Hintergrund: bis zu 5 s warten
+          for i in $(seq 1 25); do PHOTO_GONE=$(docker exec tlsmoke sh -c "test -e /pb/pb_data/storage/$PHOTO_COLID/$PHOTO_ID && echo da || echo weg"); test "$PHOTO_GONE" = weg && break; sleep 0.2; done
           # Zwei Absender hinter dem Proxy zählen getrennt: 30 abgewiesene Puls-Importe von einem → der 31. 429, der andere 401
           for i in $(seq 1 30); do curl -s -o /dev/null -X POST http://127.0.0.1:8090/api/hr/import -H 'Content-Type: application/json' -H 'X-Forwarded-For: 198.51.100.21' -d '{"v":1,"key":"tlhr_0000000000000000_falsch","data":""}'; done
           XFF_ONE=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/hr/import -H 'Content-Type: application/json' -H 'X-Forwarded-For: 198.51.100.21' -d '{"v":1,"key":"tlhr_0000000000000000_falsch","data":""}')
@@ -135,7 +157,7 @@ jobs:
           START=$(curl -fs http://127.0.0.1:8090/ | grep -o '/_app/immutable/entry/start[^"]*\.js' | head -1)
           CC_IMM=$(cc "$START")
           CHUNK_GONE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/_app/immutable/nodes/alt.js)
-          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Tresor=$VAULT_FIELDS/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
+          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Tresor=$VAULT_FIELDS/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Fotos=$PHOTO_COL/anonym:$PHOTO_ANON/Klartext:$PHOTO_PLAIN/verschlüsselt:$PHOTO_ID/Name:$PHOTO_NAME/ohne-Token:$PHOTO_NOTOKEN/Besitzer:$PHOTO_OWN/nach-Löschen:$PHOTO_GONE Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
           # 2 Vorlagen, 132 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket + 94 aus Katalog 3)
           # Je Prüfung eine Zeile: unter bash -e bricht nur ein einfacher Befehl ab, nicht ein Glied einer &&-Kette
           test "$T" = 2
@@ -170,6 +192,15 @@ jobs:
           test "$DELETE_OK" = 200
           test "$EXISTS_AFTER" = false
           test "$DELETED_LIST" = 1
+          test "$PHOTO_COL" = '["body_photos",true,0,true,0]'
+          test "$PHOTO_ANON" -ge 400
+          test "$PHOTO_ANON" -lt 500
+          test "$PHOTO_PLAIN" = 400
+          test "${#PHOTO_ID}" = 15
+          echo "$PHOTO_NAME" | grep -Eq '^photo_[a-z0-9]{10}\.bin$'
+          test "$PHOTO_NOTOKEN" = 404
+          test "$PHOTO_OWN" = 200
+          test "$PHOTO_GONE" = weg
           test "$XFF_ONE" = 429
           test "$XFF_TWO" = 401
           test "$HR_IMPORTS" = hr_imports

@@ -1,9 +1,12 @@
 package account
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -15,6 +18,7 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/filesystem"
 )
 
 // ---------- Testdaten ----------
@@ -33,6 +37,20 @@ func mk(t *testing.T, app core.App, collection string, data map[string]any) *cor
 		t.Fatalf("%s anlegen: %v", collection, err)
 	}
 	return r
+}
+
+// testJPEG: kleines erzeugtes JPEG (keine echten Fotos), als Datei zum Speichern.
+func testJPEG(t *testing.T) *filesystem.File {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, image.NewGray(image.Rect(0, 0, 8, 8)), nil); err != nil {
+		t.Fatal(err)
+	}
+	f, err := filesystem.NewFileFromBytes(buf.Bytes(), "foto.jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
 }
 
 func globalExercise(t *testing.T) *core.Record {
@@ -92,6 +110,9 @@ func fillAccount(t *testing.T, u *core.Record, inviter *core.Record) fixture {
 	mk(t, testApp, "set_logs", map[string]any{"session": f.session.Id, "exercise": globalExercise(t).Id, "set_no": 1, "kg": 60, "reps": 10, "type": "warmup"})
 	mk(t, testApp, "cardio_logs", map[string]any{"session": f.session.Id, "phase": "ausdauer", "role": "main", "device": "rad", "minutes": 20})
 	mk(t, testApp, "activities", map[string]any{"user": u.Id, "started": "2026-12-02 08:00:00.000Z", "duration_min": 30, "type": "rad", "intensity": "mittel"})
+	photo := mk(t, testApp, "body_photos", map[string]any{"user": u.Id, "client_id": fmt.Sprintf("p%d", n), "date": "2026-12-01",
+		"pose": "vorne", "width": 8, "height": 8, "file": testJPEG(t), "thumb": testJPEG(t)})
+	f.secrets = append(f.secrets, photo.GetString("file"), photo.GetString("thumb"), fmt.Sprintf(`"p%d"`, n))
 	mk(t, testApp, "hr_imports", map[string]any{"user": u.Id, "from": "2026-12-01 16:00:00.000Z", "to": "2026-12-01 16:01:00.000Z", "n": 2,
 		"samples": map[string]any{"t": []int{0, 1}, "bpm": []int{90, 91}}})
 	keyHash := hex('d', 64)
@@ -107,7 +128,7 @@ func fillAccount(t *testing.T, u *core.Record, inviter *core.Record) fixture {
 	ownHash := hex('a', 64)
 	f.ownInvite = mk(t, testApp, "invites", map[string]any{"kind": "invite", "code_hash": ownHash, "created_by": u.Id,
 		"expires": "2026-12-19 10:00:00.000Z"})
-	f.secrets = []string{keyHash, ownHash, p256, auth, "geheimer-pfad", u.TokenKey()}
+	f.secrets = append(f.secrets, keyHash, ownHash, p256, auth, "geheimer-pfad", u.TokenKey())
 	if inviter != nil {
 		// Einladung eines anderen Kontos, mit der dieses Konto entstand; dazu ein Reset-Code für dieses Konto.
 		fh := hex('b', 64)
@@ -126,7 +147,7 @@ func owned(t *testing.T, uid string) map[string]int64 {
 	t.Helper()
 	out := map[string]int64{}
 	for c, field := range map[string]string{
-		"sessions": "user", "templates": "user", "exercises": "user", "activities": "user", "hr_imports": "user",
+		"sessions": "user", "templates": "user", "exercises": "user", "activities": "user", "body_photos": "user", "hr_imports": "user",
 		"hr_keys": "user", "push_subscriptions": "user", "push_jobs": "user", "consent_log": "user", "inviters": "user",
 		"invites": "created_by",
 	} {

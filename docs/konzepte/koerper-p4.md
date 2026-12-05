@@ -331,8 +331,8 @@ body_photos (base)
   client_id  text, max 60
   date       text, required, pattern ^\d{4}-\d{2}-\d{2}$   (lokaler Tag wie body_log)
   pose       select, required: vorne | seite | hinten
-  file       file, required, maxSelect 1, maxSize 3146752, mimeTypes ["image/jpeg", "application/octet-stream"], protected: true
-  thumb      file, required, maxSelect 1, maxSize 262144,  mimeTypes ["image/jpeg", "application/octet-stream"], protected: true
+  file       file, required, maxSelect 1, maxSize 3146752, protected: true   (ohne mimeTypes, siehe Nachtrag)
+  thumb      file, required, maxSelect 1, maxSize 262144,  protected: true    (ohne mimeTypes, siehe Nachtrag)
   enc        json, maxSize 2000   (leer = unverschlüsselt; Aufbau 3.5)
   width, height  number, onlyInt, 1–2048
   created, updated (autodate)
@@ -358,6 +358,8 @@ down: Collection löschen (mit Dateien)
   Die Logs enthalten nur Anzahlen und Fehlerarten, keine Dateinamen und keine Pfade.
 - **Speicherort:** lokaler PocketBase-Speicher `pb_data/storage/<collection>/<record>/`. Er liegt im bestehenden Volume `/docker/trainingslog/pb_data`, also ohne neue Infrastruktur und ohne Secret. PocketBase-Backups (Settings → Backups) enthalten die Fotos.
 - **Speicherbedarf** (Schätzung, G): etwa 0,4 MB je Foto plus etwa 40 kB Vorschaubild; 3 Ansichten monatlich ergeben etwa 16 MB pro Jahr und Konto.
+
+*Nachtrag Umsetzung P4-5 (5. 12. 2026, Protokoll `docs/protokoll/2026-12-05-koerper-p4-5.md`):* Migration `1797523200_body_photos.js` wie oben, Hook `backend/photos`. Aus `backend/vault` exportiert: `MustEncrypt` (die Regel aus 6.2), `Key` und `ValidPhotoEnc`. Für Fotos gilt `MustEncrypt` sofort, nicht erst mit `guardNewAccounts`/F-E4: Für Fotos gibt es keinen Klartext-Weg neuer Konten, der bis F-E4 offen bleiben müsste. Beim Ändern bleiben zusätzlich `client_id` (Teil der AAD), `width` und `height` sowie `iv_file`/`iv_thumb` im Umschlag gleich (G). Die Metadaten-Prüfung sucht auch in eingebetteten Bildern (ganze Datei, nicht nur der Kopf). Im Export stehen nur Metadaten (`id`, `date`, `pose`, `width`, `height`, `created`, `updated`, `encrypted`), die Dateien folgen mit „Alle Fotos sichern“ (F9). PocketBase löscht Dateien nach dem Commit im Hintergrund; `SweepOrphans` räumt beim Start Dateiordner ohne Datensatz weg.
 - **Freunde:**
   - **Konto löschen** löscht Datensätze und Dateien über `cascadeDelete`. Der Go-Test in P4-5 prüft, dass nach `POST /api/account/delete` keine Datei unter `pb_data/storage` übrig bleibt. Das Sheet nennt „m Fortschrittsfotos“.
   - **Export-Allowlist:** `body_photos` mit `date`, `pose`, `width`, `height`, `created` und `encrypted: true|false`, ohne Dateien und ohne `enc`. Die Bilder sichert „Alle Fotos sichern“ (F9).
@@ -392,6 +394,8 @@ Grundlage: `freunde-e2e.md` (DEK je Konto, AES-GCM 256, `kid`, AAD bindet an Kon
 - **„Schlüssel neu erzeugen“ (`freunde-e2e.md` 7.7 b):** Vor dem Umschalten des Kontos schreibt der Client je Foto `enc.next = { kid: neu, wk }` (Batch, höchstens 100 je Anfrage). Nach dem erfolgreichen Update am Konto übernimmt er `next` in `wk`/`kid`. Beim Lesen gilt: Passt `kid` nicht, probiert die App `next`. Ein Abbruch ist dadurch unkritisch.
 - **„Verschlüsselte Angaben zurücksetzen“ (7.7 c):** Verschlüsselte Fotos sind dann nicht mehr lesbar. Der Dialog nennt „und n Fortschrittsfotos“ und löscht sie vor dem Zurücksetzen. Scheitert das Löschen, bleiben sie als „Nicht mehr lesbar“ mit „Löschen“ stehen.
 - **Was im Klartext bleibt:** `date`, `pose`, `width`, `height`, Dateigröße und Anzahl. Die Texte nennen das (4).
+  - **Der Dateiname trägt nie Inhalt** (Nachtrag P4-5-Prüfung): Der Hook ersetzt Name und Originalnamen jeder hochgeladenen Datei durch `photo_<zufall>.jpg` bzw. `.bin`. Sonst stünden der Galeriename (z. B. Aufnahmezeit, Ort) im Datensatz und als `original-filename` in den `.attrs`-Dateien des Speichers und der Sicherungen. Der Client darf trotzdem einen neutralen Namen senden.
+  - **Kein Präfix im Chiffrat:** Die Dateien sind reines AES-GCM-Chiffrat. Weil zufällige Bytes etwa jedes 2500. Mal wie eine bekannte Signatur aussehen (gzip, MP3, EXE …), haben `file`/`thumb` keine `mimeTypes`; der Server prüft Klartext selbst auf JPEG.
 - **Export und „Alle Fotos sichern“:** entschlüsseln auf dem Gerät; ein gesperrtes Gerät muss erst entsperren.
 
 ---
