@@ -99,6 +99,16 @@ jobs:
           UTOKEN=$(curl -fs -X POST http://127.0.0.1:8090/api/collections/users/auth-with-password -H 'Content-Type: application/json' -d '{"identity":"smoke-konto@example.com","password":"smoke-Passwort-123"}' | jq -r .token)
           SELF_DELETE=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "http://127.0.0.1:8090/api/collections/users/records/$SMOKE_ID" -H "Authorization: $UTOKEN")
           CONSENT_USER=$(curl -fs http://127.0.0.1:8090/api/account/consent -H "Authorization: $UTOKEN" | jq -c '[.a, .b]')
+          # Freunde-Paket F2: Export und Konto löschen nur angemeldet; das Testkonto exportiert (ohne Zugangsdaten),
+          # löscht sich mit Passwort (falsches 400), danach meldet exists false und die Lösch-Liste in tl_private hat die ID
+          EXPORT_ANON=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/api/account/export)
+          DELETE_ANON=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/account/delete -H 'Content-Type: application/json' -d '{"password":"x"}')
+          EXPORT_USER=$(curl -fs http://127.0.0.1:8090/api/account/export -H "Authorization: $UTOKEN" | jq -c --arg id "$SMOKE_ID" '[.format, .account.id == $id, (.sessions | length), (.account | has("password") or has("tokenKey"))]')
+          EXISTS_BEFORE=$(curl -fs "http://127.0.0.1:8090/api/account/exists?id=$SMOKE_ID" | jq -r .exists)
+          DELETE_WRONG=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/account/delete -H "Authorization: $UTOKEN" -H 'Content-Type: application/json' -d '{"password":"falsch-falsch"}')
+          DELETE_OK=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/account/delete -H "Authorization: $UTOKEN" -H 'Content-Type: application/json' -d '{"password":"smoke-Passwort-123"}')
+          EXISTS_AFTER=$(curl -fs "http://127.0.0.1:8090/api/account/exists?id=$SMOKE_ID" | jq -r .exists)
+          DELETED_LIST=$(docker exec tlsmoke cat /pb/pb_data/tl_private/deleted_accounts.jsonl | grep -c "\"$SMOKE_ID\"")
           # Zwei Absender hinter dem Proxy zählen getrennt: 30 abgewiesene Puls-Importe von einem → der 31. 429, der andere 401
           for i in $(seq 1 30); do curl -s -o /dev/null -X POST http://127.0.0.1:8090/api/hr/import -H 'Content-Type: application/json' -H 'X-Forwarded-For: 198.51.100.21' -d '{"v":1,"key":"tlhr_0000000000000000_falsch","data":""}'; done
           XFF_ONE=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/hr/import -H 'Content-Type: application/json' -H 'X-Forwarded-For: 198.51.100.21' -d '{"v":1,"key":"tlhr_0000000000000000_falsch","data":""}')
@@ -117,7 +127,7 @@ jobs:
           START=$(curl -fs http://127.0.0.1:8090/ | grep -o '/_app/immutable/entry/start[^"]*\.js' | head -1)
           CC_IMM=$(cc "$START")
           CHUNK_GONE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/_app/immutable/nodes/alt.js)
-          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
+          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
           # 2 Vorlagen, 132 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket + 94 aus Katalog 3)
           # Je Prüfung eine Zeile: unter bash -e bricht nur ein einfacher Befehl ab, nicht ein Glied einer &&-Kette
           test "$T" = 2
@@ -139,6 +149,14 @@ jobs:
           test "$RATE" = '[true,["*:auth"]]'
           test "$SELF_DELETE" = 403
           test "$CONSENT_USER" = '[null,null]'
+          test "$EXPORT_ANON" = 401
+          test "$DELETE_ANON" = 401
+          test "$EXPORT_USER" = '["trainingslog-export",true,0,false]'
+          test "$EXISTS_BEFORE" = true
+          test "$DELETE_WRONG" = 400
+          test "$DELETE_OK" = 200
+          test "$EXISTS_AFTER" = false
+          test "$DELETED_LIST" = 1
           test "$XFF_ONE" = 429
           test "$XFF_TWO" = 401
           test "$HR_IMPORTS" = hr_imports

@@ -155,14 +155,18 @@ export const GOAL_TOLERANCE_KG = 0.3;
 
 /**
  * Ziel: Rest bis zum Ziel und – wenn das Tempo in die richtige Richtung zeigt (mind. 0,05 kg/Woche) –
- * voraussichtliches Datum (höchstens 2 Jahre). Innerhalb ±0,3 kg gilt das Ziel als erreicht.
+ * voraussichtliches Datum (höchstens 2 Jahre). Innerhalb ±0,3 kg gilt das Ziel als erreicht (`tolerance`; 0 für
+ * Zwischenziele, die erst ab dem Wert selbst erreicht sind).
  */
-export function goalForecast(current, goal, rate, now = new Date()) {
+export function goalForecast(current, goal, rate, now = new Date(), { tolerance = GOAL_TOLERANCE_KG } = {}) {
 	if (current == null || goal == null) return null;
-	const rest = round1(goal - current);
-	if (Math.abs(rest) <= GOAL_TOLERANCE_KG) return { rest, reached: true, date: null };
-	if (rate == null || Math.abs(rate) < 0.05 || Math.sign(rate) !== Math.sign(rest)) return { rest, reached: false, date: null };
-	const weeks = rest / rate;
+	const diff = goal - current;
+	const rest = round1(diff);
+	// Ohne Toleranz (Zwischenziele) zählt der ungerundete Abstand, sonst gälte 78,04 → 78 schon als erreicht.
+	const exact = !(tolerance > 0);
+	if ((exact ? Math.abs(diff) : Math.abs(rest)) <= tolerance) return { rest, reached: true, date: null };
+	if (rate == null || Math.abs(rate) < 0.05 || Math.sign(rate) !== Math.sign(exact ? diff : rest)) return { rest, reached: false, date: null };
+	const weeks = (exact ? diff : rest) / rate;
 	if (weeks > 104) return { rest, reached: false, date: null };
 	const date = new Date(now);
 	date.setDate(date.getDate() + Math.round(weeks * 7));
@@ -211,8 +215,48 @@ export function milestoneState(points, goal, { now = new Date(), rate = null } =
 	const next = list.find((m) => !m.reached) ?? null;
 	const seen = new Set((goal.seen || []).map((v) => Math.round(v * 100)));
 	const fresh = list.filter((m) => m.reached && !seen.has(Math.round(m.kg * 100)) && !(m.goal && startReached)).map((m) => m.kg);
-	const forecast = next && current != null ? goalForecast(current, next.kg, rate, now) : null;
+	// Zum Zwischenziel ohne Toleranz: erreicht zählt dort erst ab dem Wert selbst, die Dauer soll bis dahin reichen.
+	const forecast = next && current != null ? goalForecast(current, next.kg, rate, now, next.goal ? {} : { tolerance: 0 }) : null;
 	return { list, next: next ? { ...next, date: forecast?.date ?? null } : null, fresh, current };
+}
+
+/**
+ * Liste „Zwischenziele“ kurz halten (Leitlinie „einblenden nach Bedarf“, G): sichtbar das zuletzt erreichte, das
+ * nächste und das Ziel. Ab zwei älteren erreichten steht eine Sammelzeile (`older`), ab zwei offenen zwischen dem
+ * nächsten und dem Ziel ein Aufklapp-Bereich (`more`); einzelne bleiben als Zeile stehen. Ergebnis in Listenfolge:
+ * [{ type: 'row', m } | { type: 'older', items } | { type: 'more', items }].
+ */
+export function milestoneView(state) {
+	if (!state?.list?.length) return [];
+	const list = state.list;
+	const done = list.filter((m) => m.reached);
+	const open = list.filter((m) => !m.reached);
+	const row = (m) => ({ type: 'row', m });
+	const out = [];
+	const older = done.slice(0, -1);
+	if (older.length >= 2) out.push({ type: 'older', items: older });
+	else out.push(...older.map(row));
+	if (done.length) out.push(row(done.at(-1)));
+	if (open.length) out.push(row(open[0]));
+	const tail = open.slice(1);
+	const goal = tail.at(-1)?.goal ? tail.at(-1) : null;
+	const middle = goal ? tail.slice(0, -1) : tail;
+	if (middle.length >= 2) out.push({ type: 'more', items: middle });
+	else out.push(...middle.map(row));
+	if (goal) out.push(row(goal));
+	return out;
+}
+
+/**
+ * Zwischenziele im Verlauf (G, wie Musterbuch `charts`): höchstens zwei Linien, das zuletzt erreichte und das nächste
+ * (das Ziel hat seine eigene Linie). Das nächste zuerst, damit es beim Platz für die Beschriftung Vorrang hat.
+ */
+export function chartMilestones(state) {
+	if (!state?.list?.length) return [];
+	const own = state.list.filter((m) => !m.goal);
+	const next = own.find((m) => !m.reached);
+	const last = own.filter((m) => m.reached).at(-1);
+	return [next, last].filter(Boolean);
 }
 
 /** „ca. 10 Wochen“ bis zu einem Datum (mindestens 1 Woche, Zahl und Wort ohne Umbruch); ohne Datum ''. */

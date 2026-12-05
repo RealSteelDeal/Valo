@@ -38,13 +38,14 @@ test('Ziel setzen: Start aus Ø 7 Tage, Liste, Linien im Diagramm und Unterzeile
 	await expect(page.getByRole('heading', { name: 'Zwischenziele' })).toBeVisible();
 
 	const chart = page.getByRole('img', { name: 'Gewicht im Verlauf' });
-	await expect(chart.locator('line.mark')).toHaveCount(2);
-	await expect(chart.locator('text.marktx')).toHaveText(['Zwischenziel 80 kg', 'Zwischenziel 78 kg']);
+	// Im Diagramm nur das nächste Zwischenziel (noch keins erreicht), die übrigen stehen in der Liste.
+	await expect(chart.locator('line.mark')).toHaveCount(1);
+	await expect(chart.locator('text.marktx')).toHaveText(['Zwischenziel 80 kg']);
 	await expect(chart.locator('line.goal')).toHaveCount(1);
 
 	// Die bisherige Prognose bleibt, die Unterzeile zum nächsten Zwischenziel kommt dazu.
 	await expect(tile(page, 'Ziel')).toContainText('−0,7 kg/Woche');
-	await expect(tile(page, 'Ziel').locator('.nextmile')).toHaveText(/^nächstes Zwischenziel 80 kg · ca\. 2 Wochen$/);
+	await expect(tile(page, 'Ziel').locator('.nextmile')).toHaveText(/^nächstes: 80\s+kg · ca\. 2\s+Wochen$/);
 
 	// Dasselbe Ziel noch einmal speichern behält den Start.
 	const patches = db.patches.length;
@@ -76,7 +77,10 @@ test('Erreicht über Ø 7 Tage: Hinweis einmal, nicht nach Neuladen, bleibt in L
 	await expect(steps.nth(0)).toHaveClass(/done/);
 	await expect(steps.nth(1)).toContainText('78');
 	await expect(steps.nth(1)).toHaveClass(/next/);
-	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' }).locator('text.marktx').first()).toHaveText('Zwischenziel 80 kg erreicht');
+	// Diagramm: das zuletzt erreichte und das nächste Zwischenziel
+	const chart = page.getByRole('img', { name: 'Gewicht im Verlauf' });
+	await expect(chart.locator('line.mark')).toHaveCount(2);
+	await expect(chart.locator('line.mark.reached')).toHaveCount(1);
 
 	await page.reload();
 	await expect(steps.nth(0)).toContainText('erreicht am');
@@ -129,4 +133,76 @@ test('Ohne Netz: Ziel setzen zeigt die Zwischenziele sofort, Start wird später 
 	await context.setOffline(false);
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
 	await expect.poll(() => db.user.body_more?.goal).toEqual({ kg: 76, start: 81.6, from: today(), seen: [] });
+});
+
+// Große Spanne (Review): höchstens zwei Linien im Diagramm, Liste kurz, Beschriftungen frei von Daten und Linien,
+// Unterzeile der Ziel-Kachel höchstens zwei Zeilen – bei 360 px, hell und dunkel.
+for (const scheme of ['light', 'dark']) {
+	test(`Große Spanne 123,5 → 90 kg bei 360 px (${scheme}): zwei Linien, kurze Liste, lesbare Beschriftungen`, async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 780 });
+		await page.emulateMedia({ colorScheme: scheme });
+		const db = await mockApi(page);
+		db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 115.5, goal_kg: 90 };
+		// 60 Tage gleichmäßig von 123,5 auf 115,5 kg: 122 … 116 erreicht, 114 als nächstes
+		db.user.body_log = Array.from({ length: 61 }, (_, i) => ({ date: daysAgo(61 - i), kg: Math.round((123.5 - (8 * i) / 60) * 10) / 10 }));
+		db.user.body_more = { v: 1, defs: [], hide: [], log: [], goal: { kg: 90, start: 123.5, from: daysAgo(61), seen: [122, 120, 118, 116] } };
+		await login(page);
+		await page.goto('/koerper');
+
+		const top = page.locator('section:has(#mile-title) > ol.steps > li');
+		await expect(top).toHaveCount(5);
+		await expect(top.nth(0)).toContainText(/122–118\s*kg\s*3 Zwischenziele erreicht/);
+		await expect(top.nth(1)).toContainText(/116\s*kg\s*erreicht am/);
+		await expect(top.nth(2)).toContainText(/114\s*kg\s*nächstes/);
+		await expect(top.nth(3)).toContainText('Weitere Zwischenziele (11)');
+		await expect(top.nth(4)).toContainText(/90\s*kg\s*Ziel/);
+		await expect(top.nth(3).locator('ol.steps li')).toHaveCount(11);
+		await expect(top.nth(3).locator('ol.steps li').first()).toBeHidden();
+		await top.nth(3).getByText('Weitere Zwischenziele (11)').click();
+		await expect(top.nth(3).locator('ol.steps li').first()).toContainText(/112\s*kg\s*danach/);
+
+		const chart = page.getByRole('img', { name: 'Gewicht im Verlauf' });
+		await chart.scrollIntoViewIfNeeded();
+		await expect(chart.locator('line.mark')).toHaveCount(2);
+		// Keine Beschriftung überlappt eine andere, den Endwert, eine Linie oder die Daten (Punkte).
+		const clash = await chart.evaluate((svg) => {
+			const box = (el) => el.getBoundingClientRect();
+			const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+			const labels = [...svg.querySelectorAll('text.marktx, text.goaltx, text.end')].map(box);
+			const lines = [...svg.querySelectorAll('line.mark, line.goal')].map(box);
+			const dots = [...svg.querySelectorAll('circle.dot')].map(box);
+			const out = [];
+			labels.forEach((a, i) => labels.forEach((b, j) => { if (i < j && over(a, b)) out.push(`Text ${i}/${j}`); }));
+			const tags = [...svg.querySelectorAll('text.marktx, text.goaltx')].map(box);
+			tags.forEach((t, i) => {
+				for (const l of lines) if (l.top > t.top + 2 && l.top < t.bottom - 2) out.push(`Linie durch Text ${i}`);
+				for (const d of dots) if (over(t, d)) out.push(`Punkt in Text ${i}`);
+			});
+			return out;
+		});
+		expect(clash).toEqual([]);
+		await expect(chart.locator('text.goaltx')).toHaveText('Ziel 90 kg');
+
+		// Unterzeile der Ziel-Kachel höchstens zwei Zeilen
+		const sub = tile(page, 'Ziel').locator('.nextmile');
+		await expect(sub).toContainText(/^nächstes: 114\s+kg/);
+		const lines = await sub.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+		expect(lines).toBeLessThanOrEqual(2);
+	});
+}
+
+test('Ziel laut Kachel erreicht (letzter Eintrag), Ø noch darüber: keine Unterzeile zum Zwischenziel', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 76.2, goal_kg: 76 };
+	db.user.body_log = [
+		{ date: daysAgo(20), kg: 82.4 }, { date: daysAgo(6), kg: 80.5 }, { date: daysAgo(4), kg: 80 },
+		{ date: daysAgo(2), kg: 79.5 }, { date: daysAgo(1), kg: 76.2 }
+	];
+	db.user.body_more = { v: 1, defs: [], hide: [], log: [], goal: { kg: 76, start: 82.4, from: daysAgo(20), seen: [80] } };
+	await login(page);
+	await page.goto('/koerper');
+	await expect(tile(page, 'Ziel')).toContainText('erreicht');
+	await expect(page.locator('ol.steps li.next')).toContainText('78');
+	await expect(tile(page, 'Ziel').locator('.nextmile')).toHaveCount(0);
+	await expect(page.getByText('Erreicht zählt, sobald Ø 7 Tage den Wert erreicht.')).toBeVisible();
 });

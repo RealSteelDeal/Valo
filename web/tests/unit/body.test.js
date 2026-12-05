@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, mergeLog, milestones, milestoneState, weeksUntil, goalStartValue, GOAL_TOLERANCE_KG } from '../../src/lib/body.js';
+import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, mergeLog, milestones, milestoneState, milestoneView, chartMilestones, weeksUntil, goalStartValue, GOAL_TOLERANCE_KG } from '../../src/lib/body.js';
 import { readProfile, profileField } from '../../src/lib/profile.js';
 import { exNotes, noteFor, setNote, exerciseHistory, recentWorkSets, historyLine } from '../../src/lib/exNotes.js';
 import { regressionHint } from '../../src/lib/data.js';
@@ -339,6 +339,52 @@ test('Prognose zum nächsten Zwischenziel aus goalForecast, in Wochen', () => {
 	// Tempo in die falsche Richtung oder fehlend: ohne Dauer
 	assert.equal(milestoneState(avg, goal, { now, rate: 0.4 }).next.date, null);
 	assert.equal(milestoneState(avg, goal, { now }).next.date, null);
+});
+
+test('Zwischenziel ohne Toleranz: knapp davor bekommt es eine Dauer, das Ziel behält ±0,3 kg', () => {
+	// Zunehmen 63,4 → 72, Ø 65,9 bei +0,8 kg/Woche: 66 liegt 0,1 kg entfernt und ist noch nicht erreicht.
+	const now = new Date(2026, 10, 20, 12);
+	const avg = [{ date: day(1), value: 63.4 }, { date: day(20), value: 65.9 }];
+	const st = milestoneState(avg, { kg: 72, start: 63.4, from: day(1), seen: [] }, { now, rate: 0.8 });
+	assert.equal(st.next.kg, 66);
+	assert.equal(st.next.reached, null);
+	assert.ok(st.next.date instanceof Date, 'Dauer statt „erreicht“ innerhalb der Ziel-Toleranz');
+	assert.equal(weeksUntil(st.next.date, now), 'ca. 1\u00a0Woche');
+	assert.equal(goalForecast(65.9, 66, 0.8).reached, true, 'mit Toleranz gälte es schon als erreicht');
+	assert.equal(goalForecast(65.9, 66, 0.8, now, { tolerance: 0 }).reached, false);
+	assert.equal(goalForecast(66, 66, 0.8, now, { tolerance: 0 }).reached, true);
+	// Abnehmen: 78,04 kg vor 78 ist rund 0,0 kg entfernt, aber nicht erreicht
+	const f = goalForecast(78.04, 78, -0.5, now, { tolerance: 0 });
+	assert.deepEqual([f.reached, f.date instanceof Date], [false, true]);
+	// Das Ziel selbst rechnet wie die Ziel-Kachel (goalForecast mit Toleranz).
+	const near = milestoneState([{ date: day(1), value: 70 }, { date: day(20), value: 75 }], { kg: 76, start: 70, from: day(1), seen: [] }, { now, rate: 0.5 });
+	assert.equal(near.next.goal, true);
+	assert.deepEqual(near.next.date, goalForecast(75, 76, 0.5, now).date);
+});
+
+test('Liste kurz: zuletzt erreichtes, nächstes und Ziel; ältere erreichte und weitere offene gesammelt', () => {
+	const now = new Date(2026, 10, 24);
+	const kinds = (v) => v.map((x) => (x.type === 'row' ? x.m.kg : `${x.type}:${x.items.map((m) => m.kg).join(',')}`));
+	// 123,5 → 90: 16 Zwischenziele, Ø bei 115,5 (122 … 116 erreicht)
+	const big = { kg: 90, start: 123.5, from: day(1), seen: [] };
+	const st = milestoneState([{ date: day(1), value: 123.5 }, { date: day(20), value: 115.5 }], big, { now });
+	assert.equal(st.list.length, 17);
+	assert.deepEqual(kinds(milestoneView(st)), ['older:122,120,118', 116, 114, 'more:112,110,108,106,104,102,100,98,96,94,92', 90]);
+	assert.deepEqual(chartMilestones(st).map((m) => m.kg), [114, 116], 'Diagramm: nächstes und zuletzt erreichtes');
+	// einzelne bleiben Zeilen
+	const small = milestoneState([{ date: day(1), value: 82.4 }, { date: day(20), value: 79.5 }], { kg: 76, start: 82.4, from: day(1), seen: [] }, { now });
+	assert.deepEqual(kinds(milestoneView(small)), [80, 78, 76]);
+	const fresh = milestoneState([{ date: day(1), value: 82.6 }], { kg: 70, start: 82.6, from: day(1), seen: [] }, { now });
+	assert.deepEqual(kinds(milestoneView(fresh)), [80, 'more:78,76,74,72', 70]);
+	assert.deepEqual(chartMilestones(fresh).map((m) => m.kg), [80]);
+	const one = milestoneState([{ date: day(1), value: 79.5 }], { kg: 76, start: 79.5, from: day(1), seen: [] }, { now });
+	assert.deepEqual(kinds(milestoneView(one)), [78, 76]);
+	// Ziel erreicht: Sammelzeile der Zwischenziele und das Ziel; im Diagramm nur das letzte Zwischenziel
+	const done = milestoneState([{ date: day(1), value: 86 }, { date: day(20), value: 79.8 }], { kg: 80, start: 86, from: day(1), seen: [] }, { now });
+	assert.deepEqual(kinds(milestoneView(done)), ['older:84,82', 80]);
+	assert.deepEqual(chartMilestones(done).map((m) => m.kg), [82]);
+	assert.deepEqual(milestoneView(null), []);
+	assert.deepEqual(chartMilestones(null), []);
 });
 
 test('Start: Ø 7 Tage des neuesten Eintrags, sonst Profilgewicht', () => {

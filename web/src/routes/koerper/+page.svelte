@@ -12,7 +12,7 @@
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
 	import {
 		MEASURES, MEASURE, measureValue, bodyLog, saveEntry, deleteEntry, series, latest, trend, movingAverage,
-		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, milestoneState, weeksUntil
+		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, milestoneState, milestoneView, chartMilestones, weeksUntil
 	} from '$lib/body';
 	import { bodyMore, syncGoalStart, markSeen } from '$lib/bodyMore';
 	import Flag from '@lucide/svelte/icons/flag';
@@ -72,7 +72,10 @@
 	// Zwischenziele nur zum gespeicherten Start desselben Ziels; sonst setzt der $effect unten erst einen neuen Start.
 	const goalStart = $derived(more.goal && pv.goal_kg != null && Math.round(more.goal.kg * 100) === Math.round(pv.goal_kg * 100) ? more.goal : null);
 	const miles = $derived(milestoneState(avg, goalStart, { rate }));
-	const nextMile = $derived(miles?.next && !miles.next.goal ? miles.next : null);
+	// Kachel misst „erreicht“ am letzten Eintrag, die Zwischenziele am Ø 7 Tage: Ist das Ziel laut Kachel erreicht,
+	// entfällt die Unterzeile, sonst stünde „erreicht“ neben einem offenen Zwischenziel.
+	const nextMile = $derived(miles?.next && !miles.next.goal && !goal?.reached ? miles.next : null);
+	const mileView = $derived(milestoneView(miles));
 	const bmiV = $derived(bmi(lastKg?.value, pv.height_cm));
 	const waist = $derived(latest(log, 'waist'));
 	const whtr = $derived(waistToHeight(waist?.value, pv.height_cm));
@@ -94,7 +97,7 @@
 		const tr = shown === 'kg' ? movingAverage(all).filter(inRange).map(toPt) : null;
 		const g = shown === 'kg' ? pv.goal_kg : null;
 		const vals = pts.concat(tr ?? []).map((p) => p.value).concat(g ?? []);
-		const marks = shown === 'kg' && miles ? miles.list.filter((x) => !x.goal).map((x) => ({ value: x.kg, label: `Zwischenziel ${fmt(x.kg)} kg${x.reached ? ' erreicht' : ''}`, reached: !!x.reached })) : [];
+		const marks = shown === 'kg' ? chartMilestones(miles).map((x) => ({ value: x.kg, label: `Zwischenziel ${fmt(x.kg)} kg${x.reached ? ' erreicht' : ''}`, reached: !!x.reached })) : [];
 		return { pts, tr, goal: g, marks, yMin: vals.length ? Math.floor(Math.min(...vals) - 1) : 0, older: all.length > pts.length };
 	});
 
@@ -314,7 +317,7 @@
 				<b class="v">–</b>
 				<span class="mute">{pv.goal_kg ? 'erst Gewicht eintragen' : 'Ziel festlegen'}</span>
 			{/if}
-			{#if nextMile}<span class="mute nextmile">nächstes Zwischenziel {fmt(nextMile.kg)}&nbsp;kg{#if nextMile.date}{' · '}{weeksUntil(nextMile.date)}{/if}</span>{/if}
+			{#if nextMile}<span class="mute nextmile"><span class="nw">nächstes: {fmt(nextMile.kg)}&nbsp;kg</span>{#if nextMile.date}{' '}<span class="nw">· {weeksUntil(nextMile.date)}</span>{/if}</span>{/if}
 		</button>
 		<button class="tile act" onclick={openGoal}>
 			<span class="k"><Gauge aria-hidden="true" />BMI</span>
@@ -357,16 +360,36 @@
 		<section aria-labelledby="mile-title">
 			<SectionTitle icon={Flag} title="Zwischenziele" id="mile-title" />
 			<ol class="steps">
-				{#each miles.list as x (`${x.goal}-${x.kg}`)}
-					{@const r = mileRow(x)}
-					<li class="step {r.state}">
-						<span class="stepic"><r.icon aria-hidden="true" /></span>
-						<span class="txt"><b>{fmt(x.kg)}&nbsp;kg</b><span>{r.meta}</span></span>
-					</li>
+				{#each mileView as part (part.type === 'row' ? `${part.m.goal}-${part.m.kg}` : part.type)}
+					{#if part.type === 'row'}
+						{@render mileLine(part.m)}
+					{:else if part.type === 'older'}
+						<li class="step done">
+							<span class="stepic"><Check aria-hidden="true" /></span>
+							<span class="txt"><b>{fmt(part.items[0].kg)}–{fmt(part.items.at(-1).kg)}&nbsp;kg</b><span>{part.items.length} Zwischenziele erreicht</span></span>
+						</li>
+					{:else}
+						<li class="stepmore">
+							<Disclosure summary="Weitere Zwischenziele ({part.items.length})" style="--dc-size: 15px">
+								<ol class="steps">
+									{#each part.items as m (m.kg)}{@render mileLine(m)}{/each}
+								</ol>
+							</Disclosure>
+						</li>
+					{/if}
 				{/each}
 			</ol>
+			<p class="mute small">Erreicht zählt, sobald Ø 7 Tage den Wert erreicht.</p>
 		</section>
 	{/if}
+
+	{#snippet mileLine(x)}
+		{@const r = mileRow(x)}
+		<li class="step {r.state}">
+			<span class="stepic"><r.icon aria-hidden="true" /></span>
+			<span class="txt"><b>{fmt(x.kg)}&nbsp;kg</b><span>{r.meta}</span></span>
+		</li>
+	{/snippet}
 
 	{#if log.length}
 		<section>
@@ -488,6 +511,9 @@
 	.step + .step::before { content: ''; position: absolute; left: 17px; top: -12px; height: 24px; width: 2px; background: var(--border); }
 	.stepic { position: relative; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--muted); color: var(--muted-foreground); }
 	.stepic :global(svg) { width: 18px; height: 18px; }
+	.stepmore { padding-left: 48px; }
+	.stepmore .steps { padding-bottom: 4px; }
+	.nextmile .nw { white-space: nowrap; }
 	.step.done .stepic { background: var(--success); color: var(--on-success); }
 	.step.next .stepic { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary-ink); }
 </style>
