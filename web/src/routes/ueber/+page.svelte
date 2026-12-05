@@ -8,7 +8,7 @@
 	import { pb } from '$lib/pb';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
-	import { operatorLines, serverLocation, shortVersion, loadAbout, appBuild } from '$lib/privacy';
+	import { operatorLines, serverLocation, shortVersion, loadAbout, appBuild, aboutState } from '$lib/privacy';
 	import Info from '@lucide/svelte/icons/info';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import ScrollText from '@lucide/svelte/icons/scroll-text';
@@ -20,7 +20,8 @@
 	onMount(() => {
 		loadAbout().then((a) => { about = a; loaded = true; });
 	});
-	const operator = $derived(operatorLines(about));
+	const state = $derived(aboutState(loaded, about));
+	const operator = $derived(operatorLines(about, state));
 
 	function back() {
 		if (history.length > 1) history.back();
@@ -33,18 +34,19 @@
 
 	<section>
 		<SectionTitle icon={Info} title="Stand" />
-		<dl class="facts card">
+		<dl class="facts card" aria-busy={state === 'loading'}>
 			<div><dt>App</dt><dd>{appBuild(version)}</dd></div>
-			<div><dt>Server</dt><dd>{loaded && !about ? 'ohne Netz nicht abrufbar' : shortVersion(about?.version)}</dd></div>
+			<div><dt>Server</dt><dd>{shortVersion(about?.version, state)}</dd></div>
 		</dl>
 	</section>
 
 	<section>
 		<SectionTitle icon={UserRound} title="Betreiber" />
-		<dl class="facts card">
+		<dl class="facts card" aria-busy={state === 'loading'}>
 			{#each operator as o (o.label)}<div><dt>{o.label}</dt><dd>{o.value}</dd></div>{/each}
-			<div><dt>Server-Standort</dt><dd>{serverLocation(about)}</dd></div>
+			<div><dt>Server-Standort</dt><dd>{serverLocation(about, state)}</dd></div>
 		</dl>
+		{#if state === 'offline'}<p class="muted" role="status">Diese Angaben kommen vom Server; ohne Netz stehen sie hier nicht.</p>{/if}
 		<p>Privates Angebot ohne Werbung und ohne Bezahlung. Die App ersetzt keine ärztliche oder therapeutische Beratung.</p>
 	</section>
 
@@ -70,6 +72,7 @@
 	.doc { max-width: 65ch; }
 	.doc p, .doc li { font-size: 17px; line-height: 1.6; }
 	.doc p { margin: 8px 0 0; }
+	.doc p.muted { color: var(--mute); font-size: 15px; }
 	section { margin-top: 28px; }
 	.plain { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 	.facts { margin: 0; display: grid; gap: 8px; }

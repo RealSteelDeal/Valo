@@ -113,6 +113,8 @@ export function reminderMessage(kind, name = '') {
 		: { title: 'Heute ist Krafttag', body: 'Noch keine Einheit erfasst. Tippen, um zu starten.', url: '/' };
 	return name ? { ...m, title: `Heute: ${name}` } : m;
 }
+/** Konten ab dem Stichtag ohne Schulterwert im Rückblick (Freunde-Paket 5.5, D22; wie `NoShoulder` in scheduled.go). */
+export const weekForAccount = (week, record) => ({ ...week, noShoulder: !isLegacyAccount(record) });
 export function weeklyMessage(w) {
 	const title = `Wochenrückblick KW ${w.week}`;
 	if (!w.sessions) return { title, body: 'Diese Woche keine Einheit erfasst. Neue Woche, neuer Anlauf.', url: '/auswertung' };
@@ -200,13 +202,13 @@ async function weekData(monday) {
 }
 
 let refreshing = null;
-/** Erinnerungen und Wochenrückblick neu planen; erledigte Upload-Hinweise entfernen. */
-export function refreshLocalPlan() {
-	if (!refreshing) refreshing = doRefresh().catch(() => {}).finally(() => (refreshing = null));
+/** Erinnerungen und Wochenrückblick neu planen; erledigte Upload-Hinweise entfernen (`now` nur für Tests). */
+export function refreshLocalPlan(now = new Date()) {
+	if (!refreshing) refreshing = doRefresh(now).catch(() => {}).finally(() => (refreshing = null));
 	return refreshing;
 }
 
-async function doRefresh(now = new Date()) {
+async function doRefresh(now) {
 	if (!(await api()) || !localEnabled() || !pb.authStore.isValid) return;
 	const outbox = readOutbox();
 	const live = store.get('tl-live', null);
@@ -227,7 +229,6 @@ async function doRefresh(now = new Date()) {
 	await localCancel('reminder|', true);
 	await localCancel('weekly|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
-	week.noShoulder = !isLegacyAccount(pb.authStore.record); // Konten ab dem Stichtag ohne Schulterwert (5.5)
 	const list = routines(catalog.templates);
-	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week, routines: list, now })) await localSchedule(n.ref, n.at, n);
+	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now })) await localSchedule(n.ref, n.at, n);
 }

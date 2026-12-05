@@ -1,7 +1,7 @@
 <script>
 	// Datenschutzerklärung (Freunde-Paket 3.7, 6.3, D20/D21): öffentlich, ohne Anmeldung und ohne TabBar, vorgerendert
 	// und über die App-Shell auch offline erreichbar. Betreiber, Standort und Sicherungen kommen zur Laufzeit aus
-	// /api/about (fehlen sie oder ist kein Netz da: „Angaben folgen“). Entwurf ohne Rechtsberatung (Konzept 10).
+	// /api/about (bis zur Antwort „wird geladen …“, ohne Netz „ohne Netz nicht abrufbar“ mit Hinweis, fehlt ein Wert: „Angaben folgen“). Entwurf ohne Rechtsberatung (Konzept 10).
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -11,7 +11,7 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	import {
 		POLICY_VERSION, POLICY_DATE, DRAFT_NOTE, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, LEGAL_BASIS, RECIPIENTS,
-		RIGHTS, RETENTION, NOTIFY_TEXT, backupRetention, operatorLines, serverLocation, loadAbout, fmtDate
+		RIGHTS, RETENTION, NOTIFY_TEXT, backupRetention, operatorLines, serverLocation, loadAbout, aboutState, fmtDate
 	} from '$lib/privacy';
 	import { STORAGE, STORES, storageGroups } from '$lib/storageInfo';
 	import UserRound from '@lucide/svelte/icons/user-round';
@@ -29,8 +29,9 @@
 	onMount(() => {
 		loadAbout().then((a) => { about = a; loaded = true; });
 	});
-	const operator = $derived(operatorLines(about));
-	const backups = $derived(backupRetention(about));
+	const state = $derived(aboutState(loaded, about));
+	const operator = $derived(operatorLines(about, state));
+	const backups = $derived(backupRetention(about, state));
 	const groups = storageGroups(STORAGE).filter((g) => g.items.length);
 
 	function back() {
@@ -49,11 +50,11 @@
 
 	<section>
 		<SectionTitle icon={UserRound} title="Wer verantwortlich ist" />
-		<dl class="facts card">
+		<dl class="facts card" aria-busy={state === 'loading'}>
 			{#each operator as o (o.label)}<div><dt>{o.label}</dt><dd>{o.value}</dd></div>{/each}
-			<div><dt>Server-Standort</dt><dd>{serverLocation(about)}</dd></div>
+			<div><dt>Server-Standort</dt><dd>{serverLocation(about, state)}</dd></div>
 		</dl>
-		{#if loaded && !about}<p class="muted" role="status">Diese Angaben kommen vom Server; ohne Netz stehen sie hier nicht.</p>{/if}
+		{#if state === 'offline'}<p class="muted" role="status">Diese Angaben kommen vom Server; ohne Netz stehen sie hier nicht.</p>{/if}
 	</section>
 
 	<section>

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
 	POLICY_VERSION, POLICY_DATE, E2E_STAGE, DRAFT_NOTE, PENDING, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, RECIPIENTS,
-	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate
+	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate,
+	LOADING, OFFLINE, aboutState
 } from '../../src/lib/privacy.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
 
@@ -75,4 +76,45 @@ test('Betreiber, Standort, Version: ohne Werte „Angaben folgen“', () => {
 	assert.equal(appBuild(''), PENDING);
 	assert.equal(appBuild('abc'), 'abc');
 	assert.match(appBuild(String(new Date(2026, 11, 5, 14, 3).getTime())), /^5\. 12\. 2026, 14:03$/);
+});
+
+test('Empfänger und Speicherdauer: Push-Dienste lesen keine Inhalte, gesendete Mitteilungen bleiben am Konto', () => {
+	// backend/push/push.go verschlüsselt den Inhalt für das Abo (RFC 8291); der Push-Dienst sieht nur Zeitpunkt und Größe.
+	const push = RECIPIENTS.find((r) => /Push-Dienste/.test(r));
+	assert.match(push, /nicht lesen/);
+	assert.match(push, /Zeitpunkt und Größe/);
+	assert.match(push, /iPhone-App[^.]*nur auf dem Gerät/);
+	assert.doesNotMatch(ALL().join(' '), /sehen Titel und Text|Geräthersteller/);
+	// push_jobs räumt der Server nicht auf (nur mit dem Konto gelöscht): ehrlich benennen
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Mitteilungen').text, /geplante und gesendete Mitteilungen mit Titel und Text/);
+	assert.ok(RETENTION.some((r) => /^Gesendete Mitteilungen[^:]*: bis dein Konto gelöscht wird/.test(r)));
+});
+
+test('Server-Angaben: „wird geladen …“ bis zur Antwort, ohne Netz eigener Text, „Angaben folgen“ nur nach einer Antwort', () => {
+	assert.equal(aboutState(false, null), 'loading');
+	assert.equal(aboutState(true, null), 'offline');
+	assert.equal(aboutState(true, {}), 'ok');
+	const full = { operator: { name: 'A', contact: 'b', place: 'c' }, server_location: 'EU', version: 'abcdef0123', backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: 14 };
+	assert.deepEqual(operatorLines(null, 'loading').map((o) => o.value), [LOADING, LOADING, LOADING]);
+	assert.deepEqual(operatorLines(null, 'offline').map((o) => o.value), [OFFLINE, OFFLINE, OFFLINE]);
+	assert.deepEqual(operatorLines(full, 'ok').map((o) => o.value), ['A', 'b', 'c']);
+	assert.equal(serverLocation(null, 'loading'), LOADING);
+	assert.equal(serverLocation(null, 'offline'), OFFLINE);
+	assert.equal(shortVersion(undefined, 'loading'), LOADING);
+	assert.equal(shortVersion(undefined, 'offline'), OFFLINE);
+	assert.equal(shortVersion(full.version, 'ok'), 'abcdef0');
+	assert.deepEqual(backupRetention(null, 'loading'), { days: null, text: `Sicherungen: ${LOADING}` });
+	assert.deepEqual(backupRetention(null, 'offline'), { days: null, text: `Sicherungen: ${OFFLINE}.` });
+	assert.equal(backupRetention(full, 'ok').days, 14);
+	for (const t of [LOADING, OFFLINE]) assert.notEqual(t, PENDING);
+	// Beide Seiten zeigen bis zur Antwort nicht „Angaben folgen“ und ohne Netz den Hinweis
+	const ueber = readFileSync(new URL('../../src/routes/ueber/+page.svelte', import.meta.url), 'utf8');
+	for (const src of [page, ueber]) {
+		assert.match(src, /aboutState\(loaded, about\)/);
+		assert.match(src, /operatorLines\(about, state\)/);
+		assert.match(src, /serverLocation\(about, state\)/);
+		assert.match(src, /Diese Angaben kommen vom Server; ohne Netz stehen sie hier nicht\./);
+	}
+	assert.match(page, /backupRetention\(about, state\)/);
+	assert.match(ueber, /shortVersion\(about\?\.version, state\)/);
 });

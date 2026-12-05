@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
+import { EXERCISE_NAMES } from '../../src/lib/exerciseNames.js';
 
 // Freunde-Paket F3 (Konzept 3.7, 6.3, 9): Datenschutz und „Über die App“ öffentlich, ohne TabBar, Betreiberangaben
 // und Sicherungsfrist zur Laufzeit aus /api/about; ohne Werte „Angaben folgen“.
@@ -49,7 +50,55 @@ test('ohne Netz: Seite bleibt lesbar, Hinweis statt Betreiberangaben', async ({ 
 	await page.goto('/datenschutz');
 	await expect(page.getByRole('heading', { level: 1, name: 'Datenschutz' })).toBeVisible();
 	await expect(page.getByText('Diese Angaben kommen vom Server; ohne Netz stehen sie hier nicht.')).toBeVisible();
-	await expect(page.getByTestId('backups')).toHaveText('Sicherungen: Angaben folgen.');
+	// ohne Netz nicht „Angaben folgen“: das hieße, der Betreiber habe noch nichts eingetragen (Review F3)
+	await expect(page.locator('dl.facts dd')).toHaveText(Array(4).fill('ohne Netz nicht abrufbar'));
+	await expect(page.getByTestId('backups')).toHaveText('Sicherungen: ohne Netz nicht abrufbar.');
+	// /ueber genauso: Stand des Servers und Betreiber mit demselben Hinweis
+	await page.goto('/ueber');
+	await expect(page.getByRole('heading', { level: 1, name: 'Über die App' })).toBeVisible();
+	await expect(page.getByText('Diese Angaben kommen vom Server; ohne Netz stehen sie hier nicht.')).toBeVisible();
+	await expect(page.locator('dl.facts').nth(1).locator('dd')).toHaveText(Array(4).fill('ohne Netz nicht abrufbar'));
+	await expect(page.locator('dl.facts').first().locator('dd').nth(1)).toHaveText('ohne Netz nicht abrufbar');
+	await expect(page.getByText('Angaben folgen')).toHaveCount(0);
+});
+
+test('langsames Netz: bis zur Antwort „wird geladen …“ statt „Angaben folgen“', async ({ page }) => {
+	const db = await mockApi(page);
+	db.about = { ...db.about, ...OPERATOR, host_backup_days: 14 };
+	let release;
+	const gate = new Promise((r) => (release = r));
+	await page.route(/\/api\/about/, async (route) => { await gate; await route.fulfill({ json: db.about }); });
+	for (const path of ['/datenschutz', '/ueber']) {
+		await page.goto(path);
+		await expect(page.locator('dl.facts[aria-busy="true"]').first()).toBeVisible();
+		await expect(page.getByText('wird geladen …').first()).toBeVisible();
+		await expect(page.getByText('Angaben folgen')).toHaveCount(0);
+		await expect(page.getByText('Diese Angaben kommen vom Server')).toHaveCount(0);
+	}
+	await expect(page.locator('dl.facts').first().locator('dd').nth(1)).toHaveText('wird geladen …');
+	release();
+	await expect(page.locator('dl.facts').nth(1).locator('dd')).toHaveText(['Beispiel Betrieb', 'kontakt@example.org', 'Musterort', 'Deutschland (EU)']);
+	await expect(page.locator('dl.facts[aria-busy="true"]')).toHaveCount(0);
+	await page.goto('/datenschutz');
+	await expect(page.getByTestId('backups')).toContainText('nach spätestens 14 Tagen überschrieben');
+});
+
+test('Bildnachweise ohne Anmeldung: Übungsnamen statt Keys, kein Katalog im Speicher', async ({ page }) => {
+	await mockApi(page);
+	const catalogReads = [];
+	page.on('request', (r) => { if (/\/api\/collections\/(exercises|templates)\//.test(r.url())) catalogReads.push(r.url()); });
+	await page.goto('/');
+	await page.getByRole('navigation', { name: 'Rechtliches' }).getByRole('link', { name: /Über die App/ }).click();
+	await page.getByRole('link', { name: /^Bildnachweise/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Bildnachweise' })).toBeVisible();
+	await expect(page.locator('#m-lz h3')).toContainText('Latzug');
+	const heads = await page.locator('article.entry h3').allTextContents();
+	expect(heads.length).toBeGreaterThan(50);
+	const keys = new Set(Object.keys(EXERCISE_NAMES));
+	for (const h of heads) for (const part of h.split(', ')) expect(keys.has(part), h).toBe(false);
+	await expect(page.locator('.gaps')).not.toContainText(/\b(br|bpk|rsm|dh_bb|ba_druck)\b/);
+	expect(await page.evaluate(() => localStorage.getItem('tl-catalog'))).toBeNull();
+	expect(catalogReads).toEqual([]);
 });
 
 test('Einstellungen → Über die App: Stand, Betreiber, Lizenzen, Bildnachweise; zurück in die Einstellungen', async ({ page }) => {

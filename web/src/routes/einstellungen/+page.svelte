@@ -5,7 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { actionError } from '$lib/safeSend';
-	import { readNotify, saveNotify } from '$lib/notify';
+	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
 	import { planSummary } from '$lib/schedule';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
@@ -36,7 +36,7 @@
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
 		['reminder', 'Trainingserinnerung', 'Zur Uhrzeit im Trainingsplan, wenn an dem Tag noch keine Einheit erfasst ist.'],
 		['upload', 'Upload-Hinweis', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
-		['weekly', 'Wochenrückblick', 'Sonntag um 19:00: Krafttage, Zone 2 und Schulter der Woche.']
+		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record)]
 	];
 
 	let n = $state(readNotify());
