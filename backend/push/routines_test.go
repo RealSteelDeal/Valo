@@ -297,6 +297,22 @@ func TestUsersPrivate(t *testing.T) {
 	if can(b, c.UpdateRule, map[string]any{"coach": map[string]any{"v": 1, "restrictions": []any{}}}) {
 		t.Fatal("anderes Konto darf coach nicht ändern")
 	}
+	// Anlegen und Löschen nur als Superuser bzw. über eigene Routen (Freunde-Paket, users_auth_hardening).
+	if c.CreateRule != nil || c.DeleteRule != nil {
+		t.Fatalf("users.createRule/deleteRule = %v/%v, erwartet null", c.CreateRule, c.DeleteRule)
+	}
+	// Einladungen, Einladungsrecht und Einwilligungsprotokoll: keine API-Regeln, nur Go-Routen.
+	for _, name := range []string{"invites", "inviters", "consent_log"} {
+		col, err := testApp.FindCollectionByNameOrId(name)
+		if err != nil {
+			t.Fatalf("%s fehlt", name)
+		}
+		for _, rule := range []*string{col.ListRule, col.ViewRule, col.CreateRule, col.UpdateRule, col.DeleteRule} {
+			if rule != nil {
+				t.Fatalf("%s: Regel %q, erwartet null", name, *rule)
+			}
+		}
+	}
 }
 
 func TestRoutinesDataMigration(t *testing.T) {

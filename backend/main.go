@@ -1,6 +1,6 @@
 // PocketBase als Go-Programm: Verhalten wie das offizielle Binary (JS-Migrationen,
-// Hooks, statisches Frontend mit Cache-Control), ergänzt um den Push-Versand unter /api/push und den
-// Puls-Import aus Apple Health unter /api/hr.
+// Hooks, statisches Frontend mit Cache-Control), ergänzt um den Push-Versand unter /api/push, den
+// Puls-Import aus Apple Health unter /api/hr und die Konto-Routen des Freunde-Pakets (/api/about, /api/account).
 package main
 
 import (
@@ -16,6 +16,7 @@ import (
 	"github.com/pocketbase/pocketbase/tools/hook"
 	"github.com/pocketbase/pocketbase/tools/osutils"
 
+	"trainingslog/account"
 	"trainingslog/hrimport"
 	"trainingslog/push"
 	"trainingslog/static"
@@ -53,6 +54,7 @@ func main() {
 
 	push.Register(app)
 	hrimport.Register(app)
+	account.Register(app, account.Config{PublicDir: publicDir})
 
 	app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
 		Func: func(e *core.ServeEvent) error {
