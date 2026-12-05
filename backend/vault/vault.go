@@ -2,8 +2,9 @@
 // Stufe 1, docs/konzepte/freunde-e2e.md 6.2, Schnitt F-E2). Ver- und entschlüsselt wird nur im Client
 // (web/src/lib/vault.js); der Server kennt keinen Schlüssel und prüft nur, was am Datensatz `users` landet:
 //
-//   - Bei eingeschalteter Verschlüsselung (`e2e_on`) und bei neuen Konten (ab dem Stichtag push.LegacyBefore) dürfen
-//     die geheimen Felder (`PlainFields`) keinen Klartext bekommen; sie stehen dann nur als `enc_<feld>` am Konto.
+//   - Bei eingeschalteter Verschlüsselung (`e2e_on`) dürfen die geheimen Felder (`PlainFields`) keinen Klartext
+//     bekommen; sie stehen dann nur als `enc_<feld>` am Konto. Für neue Konten (ab dem Stichtag push.LegacyBefore)
+//     gilt das auch ohne `e2e_on`, sobald `guardNewAccounts` an ist (mit F-E4, vor F8).
 //   - `e2e_on` lässt sich nicht ausschalten, nur zurücksetzen (Schlüsseldaten und alle `enc_*` zugleich leer).
 //   - `crypt` und `enc_*` brauchen den Aufbau aus vault.js (`validCrypt`, `validBlob`) und gehören zu `e2e_on`.
 //
@@ -42,6 +43,11 @@ const (
 	ivChars   = 16      // 12 Byte als Base64url ohne Auffüllung
 	ctMin     = 22      // mindestens das GCM-Tag (16 Byte)
 )
+
+// guardNewAccounts: Klartext-Sperre für neue Konten auch ohne `e2e_on` (Konzept 6.2). Aus, bis der Client
+// verschlüsseln kann (F-E4 schaltet sie ein, vor der ersten Einladung F8): Sonst blieben Gesundheitsangaben eines
+// im Dashboard angelegten Kontos nur auf dem Gerät, und das Abmelden löschte sie (G, Protokoll F-E2 „Prüfung“).
+var guardNewAccounts = false
 
 // EncField: Feld der verschlüsselten Fassung (`enc_coach` …).
 func EncField(field string) string { return "enc_" + field }
@@ -91,9 +97,10 @@ func Check(r *core.Record) (field, code, msg string) {
 		return "e2e_on", "vault_off", msgOff
 	}
 
-	// Klartext: bei E2E bzw. neuen Konten (beim Anlegen immer neu). Nur Felder, die diese Anfrage setzt bzw. die beim
-	// Einschalten noch stehen; ein älterer Wert blockiert keine andere Änderung (z. B. Wochenplan), G.
-	if on || isNew || !push.LegacyAccount(r) {
+	// Klartext: bei E2E bzw. (mit guardNewAccounts) neuen Konten (beim Anlegen immer neu). Nur Felder, die diese
+	// Anfrage setzt bzw. die beim Einschalten noch stehen; ein älterer Wert blockiert keine andere Änderung (z. B.
+	// Wochenplan), G.
+	if on || (guardNewAccounts && (isNew || !push.LegacyAccount(r))) {
 		for _, f := range PlainFields {
 			if !empty(rawOf(r, f)) && (changed(f) || turningOn) {
 				return f, "vault_plain", msgPlain
@@ -178,70 +185,87 @@ func empty(raw []byte) bool {
 	return false
 }
 
-// validCrypt: Aufbau wie vault.js validCrypt; liefert die Kennung des Schlüssels.
+// validCrypt: Aufbau wie vault.js validCrypt; liefert die Kennung des Schlüssels. Schlüssel nur exakt (wie `c.kid` im
+// Client): json.Unmarshal in ein Struct ordnete auch `KID` oder `Kdf` zu, die vault.js nicht kennt.
 func validCrypt(raw []byte) (string, bool) {
-	if empty(raw) {
+	c, ok := object(raw)
+	if !ok {
 		return "", false
 	}
-	var c struct {
-		V   any    `json:"v"`
-		Kid string `json:"kid"`
-		Alg string `json:"alg"`
-		Kdf *struct {
-			Name string `json:"name"`
-			Hash string `json:"hash"`
-			Iter any    `json:"iter"`
-			Salt string `json:"salt"`
-		} `json:"kdf"`
-		Wp *wrapped `json:"wp"`
-		Wr *wrapped `json:"wr"`
-	}
-	if err := json.Unmarshal(raw, &c); err != nil {
+	kid, okKid := str(c, "kid")
+	alg, _ := str(c, "alg")
+	if !isInt(c["v"], Version, Version) || alg != Alg || !okKid || !kidRE.MatchString(kid) {
 		return "", false
 	}
-	if !isInt(c.V, Version, Version) || c.Alg != Alg || !kidRE.MatchString(c.Kid) {
+	k, ok := object(c["kdf"])
+	if !ok {
 		return "", false
 	}
-	k := c.Kdf
-	if k == nil || k.Name != "PBKDF2" || k.Hash != "SHA-256" || !isInt(k.Iter, IterMin, IterMax) {
+	name, _ := str(k, "name")
+	hash, _ := str(k, "hash")
+	if name != "PBKDF2" || hash != "SHA-256" || !isInt(k["iter"], IterMin, IterMax) || b64Len(k, "salt") != SaltBytes {
 		return "", false
 	}
-	if c.Wp == nil || c.Wr == nil || bytesLen(k.Salt) != SaltBytes || bytesLen(c.Wr.Salt) != SaltBytes {
+	wp, okP := object(c["wp"])
+	wr, okR := object(c["wr"])
+	if !okP || !okR || b64Len(wr, "salt") != SaltBytes {
 		return "", false
 	}
-	for _, w := range []*wrapped{c.Wp, c.Wr} {
-		if bytesLen(w.IV) != IVBytes || bytesLen(w.CT) != WrapBytes {
+	for _, w := range []map[string]json.RawMessage{wp, wr} {
+		if b64Len(w, "iv") != IVBytes || b64Len(w, "ct") != WrapBytes {
 			return "", false
 		}
 	}
-	return c.Kid, true
-}
-
-type wrapped struct {
-	Salt string `json:"salt"`
-	IV   string `json:"iv"`
-	CT   string `json:"ct"`
+	return kid, true
 }
 
 // validBlob: Aufbau wie vault.js validBlob ({ v: 1, kid, iv (16 Zeichen), ct }) und gleiche Kennung wie crypt.
 func validBlob(raw []byte, kid string) bool {
-	var b struct {
-		V   any    `json:"v"`
-		Kid string `json:"kid"`
-		IV  string `json:"iv"`
-		CT  string `json:"ct"`
-	}
-	if err := json.Unmarshal(raw, &b); err != nil {
+	b, ok := object(raw)
+	if !ok {
 		return false
 	}
-	return isInt(b.V, Version, Version) && kidRE.MatchString(b.Kid) && b.Kid == kid &&
-		len(b.IV) == ivChars && b64RE.MatchString(b.IV) && len(b.CT) >= ctMin && b64RE.MatchString(b.CT)
+	bk, okK := str(b, "kid")
+	iv, okI := str(b, "iv")
+	ct, okC := str(b, "ct")
+	return isInt(b["v"], Version, Version) && okK && kidRE.MatchString(bk) && bk == kid &&
+		okI && len(iv) == ivChars && b64RE.MatchString(iv) && okC && len(ct) >= ctMin && b64RE.MatchString(ct)
+}
+
+// object: JSON-Objekt mit exakten Schlüsseln (bei doppelten gilt wie in JSON.parse der letzte).
+func object(raw []byte) (map[string]json.RawMessage, bool) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil || m == nil {
+		return nil, false
+	}
+	return m, true
+}
+
+// str: Zeichenkette unter genau diesem Schlüssel.
+func str(m map[string]json.RawMessage, key string) (string, bool) {
+	var s string
+	if raw, ok := m[key]; !ok || json.Unmarshal(raw, &s) != nil {
+		return "", false
+	}
+	return s, true
+}
+
+// b64Len: Länge der Base64url-Zeichenkette unter dem Schlüssel in Byte; -1, wenn sie fehlt oder ungültig ist.
+func b64Len(m map[string]json.RawMessage, key string) int {
+	s, ok := str(m, key)
+	if !ok {
+		return -1
+	}
+	return bytesLen(s)
 }
 
 // isInt: JSON-Zahl (keine Zeichenkette, wie Number.isInteger in vault.js) im Bereich.
-func isInt(v any, min, max float64) bool {
-	f, ok := v.(float64)
-	return ok && f == math.Trunc(f) && f >= min && f <= max
+func isInt(raw json.RawMessage, min, max float64) bool {
+	var f float64
+	if len(raw) == 0 || json.Unmarshal(raw, &f) != nil {
+		return false
+	}
+	return f == math.Trunc(f) && f >= min && f <= max
 }
 
 // bytesLen: Länge nach Base64url (ohne Auffüllung, wie fromB64u in vault.js); -1 bei ungültigem Text.

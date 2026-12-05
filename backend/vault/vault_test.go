@@ -257,8 +257,41 @@ func TestLegacyUnchanged(t *testing.T) {
 	}
 }
 
-// Neues Konto: Gesundheitsangaben nie im Klartext; andere Felder und leere Werte gehen.
+// withNewAccountGuard schaltet die Sperre für neue Konten für einen Test ein (Stand ab F-E4).
+func withNewAccountGuard(t *testing.T) {
+	t.Helper()
+	guardNewAccounts = true
+	t.Cleanup(func() { guardNewAccounts = false })
+}
+
+// Bis F-E4 (Client verschlüsselt erst dann): neues Konto ohne e2e_on speichert wie bisher, nichts bleibt hängen.
+// Mit e2e_on gilt die Sperre schon jetzt (TestEnableAndAfter, TestReset).
+func TestNewAccountPlainUntilFE4(t *testing.T) {
+	if guardNewAccounts {
+		t.Fatal("Sperre für neue Konten ist an; erst mit F-E4 einschalten")
+	}
+	u := newUser(t, false, nil)
+	for f, v := range plain {
+		code, errs := patch(t, u, map[string]any{f: v})
+		expect(t, "neues Konto "+f, code, errs, 200, "", "")
+	}
+	r := reload(t, u)
+	for f := range plain {
+		if empty(rawOf(r, f)) {
+			t.Errorf("neues Konto: %s nicht gespeichert", f)
+		}
+	}
+	c, _ := testApp.FindCollectionByNameOrId("users")
+	n := core.NewRecord(c)
+	n.Set("coach", plain["coach"])
+	if f, _, _ := Check(n); f != "" {
+		t.Fatalf("Anlegen mit Klartext ohne Sperre: %q", f)
+	}
+}
+
+// Ab F-E4 (guardNewAccounts): neues Konto nie im Klartext; andere Felder und leere Werte gehen.
 func TestNewAccountRejectsPlaintext(t *testing.T) {
+	withNewAccountGuard(t)
 	u := newUser(t, false, nil)
 	for f, v := range plain {
 		code, errs := patch(t, u, map[string]any{f: v})
@@ -356,6 +389,9 @@ func TestFormErrors(t *testing.T) {
 		"Version als Text": bad(func(m map[string]any) { m["v"] = "1" }),
 		"Klartext im enc":  map[string]any{"v": 1, "restrictions": []any{}},
 		"Liste":            []any{1, 2},
+		"Kennung groß":     bad(func(m map[string]any) { m["KID"] = m["kid"]; delete(m, "kid") }),
+		"alles groß":       upper(blobOf("coach")),
+		"iv als Zahl":      bad(func(m map[string]any) { m["iv"] = 1234567890123456 }),
 	} {
 		code, errs := patch(t, u, map[string]any{"enc_coach": blob})
 		expect(t, name, code, errs, 400, "enc_coach", "vault_form")
@@ -376,6 +412,9 @@ func TestFormErrors(t *testing.T) {
 		"wr fehlt":        badCrypt(func(m map[string]any) { delete(m, "wr") }),
 		"wp kurz":         badCrypt(func(m map[string]any) { m["wp"].(map[string]any)["ct"] = "AAAA" }),
 		"Kennung":         badCrypt(func(m map[string]any) { m["kid"] = "XYZ" }),
+		"kdf groß":        badCrypt(func(m map[string]any) { m["Kdf"] = m["kdf"]; delete(m, "kdf") }),
+		"wp groß":         badCrypt(func(m map[string]any) { m["WP"] = m["wp"]; delete(m, "wp") }),
+		"Runden groß":     badCrypt(func(m map[string]any) { k := m["kdf"].(map[string]any); k["ITER"] = k["iter"]; delete(k, "iter") }),
 	} {
 		code, errs := patch(t, u, map[string]any{"crypt": c})
 		expect(t, "crypt "+name, code, errs, 400, "crypt", "vault_form")
@@ -396,6 +435,15 @@ func TestFormErrors(t *testing.T) {
 	}
 	code, errs = patch(t, u, b)
 	expect(t, "Schlüssel neu erzeugt", code, errs, 200, "", "")
+}
+
+// upper: alle Schlüssel großgeschrieben (Go ordnete sie einem Struct trotzdem zu, vault.js nicht).
+func upper(m map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range m {
+		out[strings.ToUpper(k)] = v
+	}
+	return out
 }
 
 func firstKey(m map[string]string) string {
@@ -476,8 +524,9 @@ func TestSuperuserExempt(t *testing.T) {
 	}
 }
 
-// Check direkt: ein neues Konto beim Anlegen gilt immer als neu (created fehlt noch).
+// Check direkt (Stand ab F-E4): ein neues Konto beim Anlegen gilt immer als neu (created fehlt noch).
 func TestCheckCreate(t *testing.T) {
+	withNewAccountGuard(t)
 	c, _ := testApp.FindCollectionByNameOrId("users")
 	r := core.NewRecord(c)
 	r.Set("coach", plain["coach"])
@@ -488,5 +537,26 @@ func TestCheckCreate(t *testing.T) {
 	r.Set("notify", map[string]any{"tz": "Europe/Vienna"})
 	if f, _, _ := Check(r); f != "" {
 		t.Fatalf("Anlegen ohne Gesundheitsangaben: %q", f)
+	}
+}
+
+// Schlüssel wie JSON.parse in vault.js: exakt, bei doppelten gilt der letzte, unbekannte bleiben unbeachtet.
+func TestExactKeys(t *testing.T) {
+	b := blobOf("coach")
+	tail := fmt.Sprintf(`"v":1,"iv":%q,"ct":%q}`, b["iv"], b["ct"])
+	for name, c := range map[string]struct {
+		raw  string
+		want bool
+	}{
+		"doppelt, letzter passt": {fmt.Sprintf(`{"kid":"fedcba9876543210","kid":%q,`, vec.Kid) + tail, true},
+		"doppelt, letzter fremd": {fmt.Sprintf(`{"kid":%q,"kid":"fedcba9876543210",`, vec.Kid) + tail, false},
+		"groß neben klein":       {fmt.Sprintf(`{"kid":%q,"KID":"fedcba9876543210",`, vec.Kid) + tail, true},
+		"unbekannter Schlüssel":  {fmt.Sprintf(`{"kid":%q,"x":1,`, vec.Kid) + tail, true},
+		"Version null":           {fmt.Sprintf(`{"kid":%q,"iv":%q,"ct":%q,"v":null}`, vec.Kid, b["iv"], b["ct"]), false},
+		"Version als Exponent":   {fmt.Sprintf(`{"kid":%q,"iv":%q,"ct":%q,"v":1e0}`, vec.Kid, b["iv"], b["ct"]), true},
+	} {
+		if got := validBlob([]byte(c.raw), vec.Kid); got != c.want {
+			t.Errorf("%s: %v, erwartet %v", name, got, c.want)
+		}
 	}
 }
