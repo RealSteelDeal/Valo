@@ -171,3 +171,46 @@ test('Segment: Pfeiltasten wählen und fokussieren das nächste Feld, nur das ge
 	await expect(work.getByRole('radio', { name: 'Gemischt' })).toHaveAttribute('aria-checked', 'true');
 	await expect(work.getByRole('radio', { name: 'Gemischt' })).toBeFocused();
 });
+
+/** Zahl mit Einheit („104 kcal“, „2 min“, „3,8 MET“) bzw. MET-Bereich („(3,5–4,8)“), die über zwei Zeilen laufen. */
+const splitUnits = (page, sel) => page.evaluate((sel) => {
+	const out = [];
+	for (const el of document.querySelectorAll(sel)) {
+		const nodes = [];
+		let text = '';
+		const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+		for (let n = walk.nextNode(); n; n = walk.nextNode()) { nodes.push([n, text.length]); text += n.data; }
+		const at = (i) => { let k = nodes.length - 1; while (k > 0 && nodes[k][1] > i) k--; return [nodes[k][0], i - nodes[k][1]]; };
+		for (const m of text.matchAll(/\([\d,]+–[\d,]+\)|\d[\d,   ]*\s(?:min|MET|kcal)/g)) {
+			const r = document.createRange();
+			r.setStart(...at(m.index));
+			const [end, off] = at(m.index + m[0].length - 1);
+			r.setEnd(end, off + 1);
+			if (new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size > 1) out.push(m[0]);
+		}
+	}
+	return out;
+}, sel);
+
+for (const width of [360, 390]) {
+	test(`Energie beim Bearbeiten bei ${width} px: Zahl und Einheit bzw. MET-Bereich bleiben in einer Zeile`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const db = await mockApi(page, { preset: {
+			sessions: [{ id: 's1', kind: 'ausdauer', phase: '', started: new Date(Date.now() - 60e3).toISOString(), duration_min: 40, shoulder: 0, rpe: 4, sets_planned: 0, client_id: 'c1' }],
+			set_logs: [],
+			cardio_logs: [
+				{ id: 'c1', session: 's1', phase: 'ausdauer', role: 'main', device: 'laufband_gehen', minutes: 30 },
+				{ id: 'c2', session: 's1', phase: 'ausdauer', role: 'main', device: 'rudern', minutes: 8 }
+			]
+		} });
+		db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
+		await login(page);
+		await page.goto('/einheiten/bearbeiten?id=s1');
+		const box = page.locator('.energy');
+		await expect(box).toContainText('Zone 2 · 30 min · 3,8 MET (3,5–4,8)');
+		await expect(box).toContainText('Vorbereitung und Übergänge · 2 min · 2,8 MET');
+		await settle(page);
+		expect(await splitUnits(page, '.eparts li')).toEqual([]);
+		expect(await overflowing(page, '.eparts li')).toEqual([]);
+	});
+}
