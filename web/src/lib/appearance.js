@@ -69,9 +69,15 @@ export function setMode(mode) {
 }
 
 let plugin;
+// Nur laden, wenn die App das Plugin mitbringt (Kopfzeilen der nativen Plugins, vor @capacitor/core gesetzt):
+// So bleibt @capacitor/core beim Start ungeladen, wo es nichts zu tun gibt.
+const nativeAvailable = () => {
+	const cap = globalThis.Capacitor;
+	return !!(cap?.PluginHeaders?.some?.((h) => h?.name === 'Appearance') || cap?.isPluginAvailable?.('Appearance'));
+};
 async function nativePlugin() {
 	if (globalThis.__tlAppearancePlugin) return globalThis.__tlAppearancePlugin; // Test-Hook
-	if (!isNative()) return null;
+	if (!isNative() || !nativeAvailable()) return null;
 	if (!plugin) {
 		const { registerPlugin } = await import('@capacitor/core');
 		plugin = registerPlugin('Appearance');

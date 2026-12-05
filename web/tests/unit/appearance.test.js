@@ -23,7 +23,7 @@ function browser({ stored, systemDark = false, storageThrows = false, noMatchMed
 	const events = [];
 	const frames = [];
 	const doc = {
-		documentElement: { setAttribute: (k, v) => attrs.set(k, String(v)), getAttribute: (k) => attrs.get(k) ?? null, removeAttribute: (k) => attrs.delete(k) },
+		documentElement: { setAttribute: (k, v) => attrs.set(k, String(v)), getAttribute: (k) => attrs.get(k) ?? null, hasAttribute: (k) => attrs.has(k), removeAttribute: (k) => attrs.delete(k) },
 		querySelectorAll: (sel) => (sel === 'meta[name=theme-color]' ? metas.filter((m) => !m.removed) : [])
 	};
 	const store = new Map(stored === undefined ? [] : [['tl-appearance', typeof stored === 'string' ? stored : JSON.stringify(stored)]]);
@@ -63,6 +63,7 @@ test('Ohne Wahl: Automatisch folgt dem System (hell bzw. dunkel), eine theme-col
 	assert.equal(b.color(), THEME_COLORS.studio.light);
 	assert.equal(b.metas()[0].getAttribute('media'), null);
 	assert.equal(b.ctx.__tlAppearance.pref(), 'auto');
+	assert.ok(!b.attrs.has('data-theme-switching')); // beim Start ist noch nichts gemalt (auch mit angehaltener Uhr)
 	const d = browser({ systemDark: true });
 	assert.equal(d.attrs.get('data-mode'), 'dark');
 	assert.equal(d.color(), THEME_COLORS.studio.dark);
@@ -164,6 +165,10 @@ test('Ohne Startskript (z. B. Test) setzt setMode data-mode selbst', () => {
 
 test('iPhone-App: Modus und Theme-Hintergründe an das native Plugin „Appearance“', async () => {
 	assert.equal(await applyNative(), false); // Browser: kein Plugin
+	globalThis.Capacitor = { isNativePlatform: () => true };
+	try {
+		assert.equal(await applyNative(), false); // App ohne Plugin-Kopfzeile (älterer Build): @capacitor/core bleibt ungeladen
+	} finally { delete globalThis.Capacitor; }
 	const got = [];
 	globalThis.__tlAppearancePlugin = { set: async (o) => { got.push(o); } };
 	setMode('dark');
