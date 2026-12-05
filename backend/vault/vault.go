@@ -49,6 +49,72 @@ const (
 // im Dashboard angelegten Kontos nur auf dem Gerät, und das Abmelden löschte sie (G, Protokoll F-E2 „Prüfung“).
 var guardNewAccounts = false
 
+// MustEncrypt entscheidet, ob ein Konto Gesundheitsangaben nur verschlüsselt speichern darf (freunde-e2e.md 6.2):
+// mit eingeschalteter Verschlüsselung (`e2e_on`) oder wenn es kein Bestandskonto ist (ab dem Stichtag
+// push.LegacyBefore; beim Anlegen immer). Die Regel steht nur hier; der Foto-Hook (backend/photos, koerper-p4.md
+// 3.4.2) nutzt sie unmittelbar. Für die Kontofelder gilt der zweite Teil erst mit guardNewAccounts (F-E4), weil
+// heutige Clients sie dort noch im Klartext schreiben; für Fotos gibt es keinen solchen Weg (G, Protokoll P4-5).
+func MustEncrypt(user *core.Record) bool {
+	return user.GetBool("e2e_on") || user.IsNew() || !push.LegacyAccount(user)
+}
+
+// Key liefert die Kennung (`kid`) des Kontoschlüssels, wenn die Verschlüsselung eingeschaltet ist und `crypt` den
+// Aufbau aus vault.js hat; sonst false.
+func Key(user *core.Record) (string, bool) {
+	if !user.GetBool("e2e_on") {
+		return "", false
+	}
+	return validCrypt(rawOf(user, "crypt"))
+}
+
+// Raw: JSON eines Felds ohne Leerraum außen; nil, wenn nicht gesetzt (für Vergleiche in anderen Hooks).
+func Raw(r *core.Record, name string) []byte { return rawOf(r, name) }
+
+// Empty: JSON ohne Inhalt (nichts, null, "", {} oder []).
+func Empty(raw []byte) bool { return empty(raw) }
+
+// ValidPhotoEnc prüft den Umschlag eines verschlüsselten Fotos (koerper-p4.md 3.5, Gegenstück photos.js ab P4-7):
+// { v: 1, kid, wk: { iv, ct }, iv_file, iv_thumb, next?: { kid, wk } }. `wk` ist der mit dem Kontoschlüssel
+// eingepackte Foto-Schlüssel (AES-256 plus GCM-Tag), `kid` gleich dem des Kontos; `next` trägt beim neuen
+// Kontoschlüssel (freunde-e2e.md 7.7 b) den neu eingepackten Foto-Schlüssel und darf eine andere Kennung haben.
+// Mit `prev` (gespeicherter Umschlag) müssen iv_file und iv_thumb gleich bleiben: Die Dateien ändern sich nie, nur
+// das Einpacken des Foto-Schlüssels (G).
+func ValidPhotoEnc(raw, prev []byte, kid string) bool {
+	m, ok := object(raw)
+	if !ok || !isInt(m["v"], Version, Version) {
+		return false
+	}
+	if k, ok := str(m, "kid"); !ok || k != kid || !kidRE.MatchString(k) || !validWrap(m["wk"]) {
+		return false
+	}
+	ivFile, okF := str(m, "iv_file")
+	ivThumb, okT := str(m, "iv_thumb")
+	if !okF || !okT || bytesLen(ivFile) != IVBytes || bytesLen(ivThumb) != IVBytes {
+		return false
+	}
+	if next, ok := m["next"]; ok && string(bytes.TrimSpace(next)) != "null" {
+		n, ok := object(next)
+		if k, okK := str(n, "kid"); !ok || !okK || !kidRE.MatchString(k) || !validWrap(n["wk"]) {
+			return false
+		}
+	}
+	if prev != nil {
+		p, ok := object(prev)
+		pf, _ := str(p, "iv_file")
+		pt, _ := str(p, "iv_thumb")
+		if !ok || pf != ivFile || pt != ivThumb {
+			return false
+		}
+	}
+	return true
+}
+
+// validWrap: eingepackter AES-256-Schlüssel { iv (12 Byte), ct (32 Byte plus GCM-Tag) } wie `wp` in crypt.
+func validWrap(raw json.RawMessage) bool {
+	w, ok := object(raw)
+	return ok && b64Len(w, "iv") == IVBytes && b64Len(w, "ct") == WrapBytes
+}
+
 // EncField: Feld der verschlüsselten Fassung (`enc_coach` …).
 func EncField(field string) string { return "enc_" + field }
 
@@ -100,7 +166,7 @@ func Check(r *core.Record) (field, code, msg string) {
 	// Klartext: bei E2E bzw. (mit guardNewAccounts) neuen Konten (beim Anlegen immer neu). Nur Felder, die diese
 	// Anfrage setzt bzw. die beim Einschalten noch stehen; ein älterer Wert blockiert keine andere Änderung (z. B.
 	// Wochenplan), G.
-	if on || (guardNewAccounts && (isNew || !push.LegacyAccount(r))) {
+	if on || (guardNewAccounts && MustEncrypt(r)) {
 		for _, f := range PlainFields {
 			if !empty(rawOf(r, f)) && (changed(f) || turningOn) {
 				return f, "vault_plain", msgPlain

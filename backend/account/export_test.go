@@ -97,6 +97,7 @@ type exportDoc struct {
 	Templates         []map[string]any `json:"templates"`
 	Exercises         []map[string]any `json:"exercises"`
 	Activities        []map[string]any `json:"activities"`
+	BodyPhotos        []map[string]any `json:"body_photos"`
 	HrImports         []map[string]any `json:"hr_imports"`
 	PushSubscriptions []map[string]any `json:"push_subscriptions"`
 	PushJobs          []map[string]any `json:"push_jobs"`
@@ -158,7 +159,7 @@ func TestExportContent(t *testing.T) {
 	}
 	// Je Kategorie die eigenen Datensätze, nichts vom anderen Konto.
 	for name, n := range map[string]int{"consent_log": len(doc.ConsentLog), "templates": len(doc.Templates),
-		"exercises": len(doc.Exercises), "activities": len(doc.Activities), "hr_imports": len(doc.HrImports),
+		"exercises": len(doc.Exercises), "activities": len(doc.Activities), "body_photos": len(doc.BodyPhotos), "hr_imports": len(doc.HrImports),
 		"push_subscriptions": len(doc.PushSubscriptions), "push_jobs": len(doc.PushJobs), "invites": len(doc.Invites),
 		"sessions": len(doc.Sessions)} {
 		if n != 1 {
@@ -179,6 +180,13 @@ func TestExportContent(t *testing.T) {
 	}
 	if inv := doc.Invites[0]; inv["id"] != f.ownInvite.Id || inv["kind"] != "invite" || inv["code_hash"] != nil || inv["used_by"] != nil {
 		t.Errorf("Einladung: %v", inv)
+	}
+	// Fortschrittsfotos nur mit Metadaten (koerper-p4.md 3.4.2, F9): ohne Dateinamen, Schlüssel und Upload-Kennung.
+	wantPhoto := append([]string{"encrypted"}, exportFields["body_photos"]...)
+	sort.Strings(wantPhoto)
+	if p := doc.BodyPhotos[0]; strings.Join(keysOf(p), ",") != strings.Join(wantPhoto, ",") || p["encrypted"] != false ||
+		p["date"] != "2026-12-01" || p["pose"] != "vorne" || p["width"] != float64(8) {
+		t.Errorf("Foto: %v", p)
 	}
 	if c := doc.ConsentLog[0]; c["kind"] != "a" || c["given"] != true || c["text"] != "a1" || c["source"] != "register" {
 		t.Errorf("Einwilligung: %v", c)

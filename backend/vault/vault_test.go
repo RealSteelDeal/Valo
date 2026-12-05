@@ -608,3 +608,29 @@ func TestBodyMore(t *testing.T) {
 		t.Fatal("Bestandskonto: body_more nicht gespeichert")
 	}
 }
+
+// MustEncrypt ist die eine Regel „nur verschlüsselt“ (freunde-e2e.md 6.2), die auch der Foto-Hook nutzt
+// (backend/photos, koerper-p4.md 3.4.2): e2e_on oder kein Bestandskonto, unabhängig von guardNewAccounts.
+func TestMustEncryptAndKey(t *testing.T) {
+	legacy := newUser(t, true, nil)
+	fresh := newUser(t, false, nil)
+	on := newUser(t, true, map[string]any{"crypt": vec.Crypt, "e2e_on": true})
+	c, _ := testApp.FindCollectionByNameOrId("users")
+	for what, c := range map[string]struct {
+		r    *core.Record
+		want bool
+	}{"Bestandskonto": {legacy, false}, "neues Konto": {fresh, true}, "Bestandskonto mit e2e_on": {on, true},
+		"beim Anlegen": {core.NewRecord(c), true}} {
+		if got := MustEncrypt(c.r); got != c.want {
+			t.Errorf("%s: MustEncrypt %v, erwartet %v", what, got, c.want)
+		}
+	}
+	if kid, ok := Key(on); !ok || kid != vec.Kid {
+		t.Errorf("Key mit e2e_on: %q %v", kid, ok)
+	}
+	for what, r := range map[string]*core.Record{"ohne e2e_on": legacy, "neues Konto ohne Schlüssel": fresh} {
+		if _, ok := Key(r); ok {
+			t.Errorf("Key %s: ok", what)
+		}
+	}
+}

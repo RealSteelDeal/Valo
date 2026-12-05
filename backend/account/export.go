@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/pocketbase/dbx"
@@ -46,6 +47,7 @@ var exportFields = map[string][]string{
 	"exercises": {"id", "key", "name", "kind", "hint", "muscles", "primary", "pattern", "stress", "tracking", "gear",
 		"archived", "help", "alternatives", "created", "updated"},
 	"activities":         {"id", "client_id", "started", "duration_min", "type", "intensity", "km", "note", "created", "updated"},
+	"body_photos":        {"id", "date", "pose", "width", "height", "created", "updated"},
 	"hr_imports":         {"id", "from", "to", "n", "source", "samples", "created", "updated"},
 	"push_subscriptions": {"id", "origin", "ua", "failures", "created", "updated"},
 	"push_jobs": {"id", "kind", "ref", "fire_at", "title", "body", "url", "sent", "cancelled", "error",
@@ -58,13 +60,16 @@ var exportFields = map[string][]string{
 
 // exportOmitted: bewusst nicht im Export, mit Grund.
 var exportOmitted = map[string]map[string]string{
-	"users":              {"password": "Zugangsdaten", "tokenKey": "Zugangsdaten"},
-	"sessions":           {"user": "Besitzer"},
-	"set_logs":           {"session": "steht unter der Einheit"},
-	"cardio_logs":        {"session": "steht unter der Einheit"},
-	"templates":          {"user": "Besitzer"},
-	"exercises":          {"user": "Besitzer"},
-	"activities":         {"user": "Besitzer"},
+	"users":       {"password": "Zugangsdaten", "tokenKey": "Zugangsdaten"},
+	"sessions":    {"user": "Besitzer"},
+	"set_logs":    {"session": "steht unter der Einheit"},
+	"cardio_logs": {"session": "steht unter der Einheit"},
+	"templates":   {"user": "Besitzer"},
+	"exercises":   {"user": "Besitzer"},
+	"activities":  {"user": "Besitzer"},
+	"body_photos": {"user": "Besitzer", "file": "Bilddatei (sichern über „Alle Fotos sichern“, koerper-p4.md F9)",
+		"thumb": "Vorschaubild", "enc": "Schlüssel des Fotos (ohne Datei nutzlos); im Export nur `encrypted`",
+		"client_id": "interne Kennung des Uploads"},
 	"hr_imports":         {"user": "Besitzer"},
 	"push_subscriptions": {"user": "Besitzer", "endpoint": "Zugangsdaten (nur der Host)", "p256dh": "Zugangsdaten", "auth": "Zugangsdaten"},
 	"push_jobs":          {"user": "Besitzer"},
@@ -139,8 +144,11 @@ func (s *Service) ownRecords(collection, field, uid, sort string) ([]map[string]
 	out := make([]map[string]any, 0, len(list))
 	for _, r := range list {
 		m := recordMap(r, exportFields[collection])
-		if collection == "push_subscriptions" {
+		switch collection {
+		case "push_subscriptions":
 			m["endpoint_host"] = endpointHost(r.GetString("endpoint"))
+		case "body_photos":
+			m["encrypted"] = !emptyJSON(r.GetString("enc"))
 		}
 		out = append(out, m)
 	}
@@ -222,6 +230,7 @@ func (s *Service) handleExport(e *core.RequestEvent) error {
 		{"templates", "user", "sort,created"},
 		{"exercises", "user", "created"},
 		{"activities", "user", "started"},
+		{"body_photos", "user", "date,created"},
 		{"hr_imports", "user", "from"},
 		{"push_subscriptions", "user", "created"},
 		{"push_jobs", "user", "fire_at"},
@@ -332,6 +341,15 @@ func (s *Service) streamSessions(x *exportWriter, uid string, exKeys map[string]
 			return n, nil
 		}
 	}
+}
+
+// emptyJSON: JSON-Feld ohne Inhalt (wie vault.Empty; hier ohne Abhängigkeit vom Tresor-Paket).
+func emptyJSON(s string) bool {
+	switch strings.TrimSpace(s) {
+	case "", "null", `""`, "{}", "[]":
+		return true
+	}
+	return false
 }
 
 func orEmpty(l []map[string]any) []map[string]any {
