@@ -2,8 +2,8 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { DEFAULT_NOTIFY } from '../../src/lib/notify.js';
-import { idOf, planNotifications, weeklyMessage, reminderMessage, currentWeek, localSchedule, localCancel, enableLocal, disableLocal, refreshLocalPlan, localEnabled } from '../../src/lib/localNotify.js';
+import { DEFAULT_NOTIFY, weeklyHint } from '../../src/lib/notify.js';
+import { idOf, planNotifications, weeklyMessage, reminderMessage, currentWeek, localSchedule, localCancel, enableLocal, disableLocal, refreshLocalPlan, localEnabled, weekForAccount } from '../../src/lib/localNotify.js';
 import { schedulePush, cancelPush } from '../../src/lib/push.js';
 
 let pending;
@@ -296,4 +296,69 @@ test('P4-2: eben hochgeladene Aktivität zählt im lokalen Rückblick, auch wenn
 		const weekly = [...pending.values()].find((n) => n.extra.ref.startsWith('weekly|'));
 		assert.match(weekly.body, /Weiteres Cardio 40 min/);
 	}
+});
+
+// Freunde-Paket 5.5 (D22): Wochenrückblick neuer Konten ohne „Schulter Ø“, wie WeeklyMessage im Go-Backend;
+// Bestandskonten (und Konten ohne lesbares created) behalten den Text.
+test('F3: Wochenrückblick ohne Schulterwert für Konten ab dem Stichtag, gleicher Stichtag wie im Go-Backend', async () => {
+	const w = { week: 49, sessions: 2, kraft: 1, kraftSoll: 2, zone2: 20, soll: 40, warm: 5, shoulder: 3 };
+	assert.equal(weeklyMessage(w).body, 'Kraft 1/2 · Zone 2 20/40 min · Weiteres Cardio 5 min · Schulter Ø 3');
+	assert.equal(weeklyMessage({ ...w, noShoulder: true }).body, 'Kraft 1/2 · Zone 2 20/40 min · Weiteres Cardio 5 min');
+	assert.equal(weeklyMessage({ week: 49, sessions: 0, noShoulder: true }).body, weeklyMessage({ week: 49, sessions: 0 }).body);
+	const { readFileSync } = await import('node:fs');
+	const { LEGACY_BEFORE } = await import('../../src/lib/legacy.js');
+	const go = readFileSync(new URL('../../../backend/push/scheduled.go', import.meta.url), 'utf8');
+	const m = go.match(/LegacyBefore = time\.Date\((\d+), (\d+), (\d+), (\d+), (\d+), (\d+), 0, time\.UTC\)/);
+	assert.ok(m, 'LegacyBefore in scheduled.go');
+	const [y, mo, d, h, mi, s] = m.slice(1).map(Number);
+	assert.equal(Date.UTC(y, mo - 1, d, h, mi, s), Date.parse(LEGACY_BEFORE));
+	// localNotify.js lädt dafür nicht das Trainingsprofil
+	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
+	assert.ok(src.includes("from './legacy.js'") && !src.includes("from './coach.js'"));
+
+	if (new Date().getDay() === 0 && new Date().getHours() >= 19) return; // Rückblick dieser Woche schon vorbei
+	for (const [created, shoulder] of [['2026-12-04 00:00:00.000Z', false], ['2026-11-01 08:00:00.000Z', true], [undefined, true]]) {
+		fakePlugin();
+		globalThis.Capacitor = { isNativePlatform: () => true };
+		pb.authStore.save('token', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', notify: null, ...(created ? { created } : {}) });
+		await enableLocal();
+		pb.collection = (name) => ({ getFullList: async () => (name === 'sessions' ? [{ ...SESSION()[0], shoulder: 4 }] : []) });
+		await refreshLocalPlan();
+		const weekly = [...pending.values()].find((n) => n.extra.ref.startsWith('weekly|'));
+		assert.equal(/Schulter/.test(weekly.body), shoulder, `${created}: ${weekly.body}`);
+	}
+});
+
+// Freunde-Paket 5.5 (D22): Konten ab dem Stichtag bekommen den Rückblick ohne Schulterwert – auch in der iPhone-App
+// (geplant über refreshLocalPlan) und in der Beschreibung des Schalters in den Einstellungen.
+test('D22: Wochenrückblick der App ohne „Schulter“ für neue Konten, mit für Bestandskonten', async () => {
+	const w = { key: '2026-W49', week: 49, sessions: 1, kraft: 1, kraftSoll: 2, zone2: 0, warm: 0, soll: 0, shoulder: 3 };
+	assert.equal(weekForAccount(w, { created: '2026-12-04 00:00:00.000Z' }).noShoulder, true);
+	assert.equal(weekForAccount(w, { created: '2026-12-03 23:59:59.999Z' }).noShoulder, false);
+	assert.equal(weekForAccount(w, {}).noShoulder, false); // unbekannt = Bestandskonto
+	assert.equal(w.noShoulder, undefined, 'Eingabe bleibt unverändert');
+	const scheduled = async (created) => {
+		fakePlugin();
+		globalThis.Capacitor = { isNativePlatform: () => true };
+		await enableLocal();
+		pending.clear();
+		// Sonntag nach dem Rückblick wäre der nächste erst nächste Woche: dann mit Montag rechnen
+		const real = new Date();
+		const now = real.getDay() === 0 ? new Date(real.getFullYear(), real.getMonth(), real.getDate() + 1, 10, 0) : real;
+		localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'c1', tplKey: 'x', session: { kind: 'kraft', started: now.toISOString(), shoulder: 3 }, sets: [], cardio: [] }]));
+		pb.authStore.record.created = created;
+		pb.authStore.record.notify = { weekly: true, plan: [] };
+		await refreshLocalPlan(now);
+		const weekly = [...pending.values()].filter((n) => n.extra.ref.startsWith('weekly|'));
+		assert.equal(weekly.length, 1);
+		return weekly[0].body;
+	};
+	const fresh = await scheduled('2026-12-10 08:00:00.000Z');
+	assert.match(fresh, /^Kraft 1/);
+	assert.doesNotMatch(fresh, /Schulter/);
+	assert.match(await scheduled('2026-01-10 08:00:00.000Z'), /Schulter Ø 3/);
+	assert.equal(weeklyHint({ created: '2026-12-10 08:00:00.000Z' }), 'Sonntag um 19:00: Krafttage, Zone 2 und weiteres Cardio der Woche.');
+	assert.equal(weeklyHint({ created: '2026-01-10 08:00:00.000Z' }), 'Sonntag um 19:00: Krafttage, Zone 2, weiteres Cardio und Schulter der Woche.');
+	const settings = (await import('node:fs')).readFileSync(new URL('../../src/routes/einstellungen/+page.svelte', import.meta.url), 'utf8');
+	assert.match(settings, /\['weekly', 'Wochenrückblick', weeklyHint\(pb\.authStore\.record\)\]/);
 });

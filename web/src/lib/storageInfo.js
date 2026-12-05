@@ -1,0 +1,88 @@
+// Was die App auf dem Gerät speichert (Freunde-Paket 3.7 Punkt 7, D21): Grundlage der Tabelle „Auf deinem Gerät“
+// auf /datenschutz (TKG § 165 Abs. 3 Satz 1, Auslegung: nur unbedingt Erforderliches, daher kein Cookie-Banner).
+// Test (storageInfo.test.js): Jeder `tl-*`-Schlüssel und jedes Präfix im Code steht hier, die Gerätedaten stimmen mit
+// DEVICE_KEYS (account.js) überein, die festen Einträge sind vorhanden. Neuer Schlüssel = neuer Eintrag hier.
+
+/** Kontodaten verschwinden beim Abmelden und wenn sich ein anderes Konto anmeldet (account.js), Gerätedaten bleiben. */
+export const SCOPES = {
+	konto: 'Kontodaten',
+	geraet: 'Gerätedaten'
+};
+export const STORES = {
+	local: 'Speicher des Browsers bzw. der App',
+	session: 'Speicher dieses Tabs',
+	cache: 'Cache des Service Workers',
+	app: 'nur iPhone-App'
+};
+
+const ACCOUNT_GONE = 'beim Abmelden oder wenn sich ein anderes Konto anmeldet';
+const DEVICE_STAYS = 'bleibt beim Abmelden; weg, wenn du die Website-Daten löschst bzw. die App entfernst';
+
+/**
+ * Je Eintrag: `key` (Schlüssel bzw. mit `prefix` der Anfang), `store`, `scope`, `purpose` (wofür), `until` (wann gelöscht).
+ * Reihenfolge = Anzeige: erst Anmeldung, dann Kontodaten, dann Gerätedaten, dann Caches und App.
+ */
+export const STORAGE = [
+	{ key: 'pocketbase_auth', store: 'local', scope: 'konto', purpose: 'Anmeldung: Zugangsschlüssel (Token) und dein Kontodatensatz mit E-Mail und den Angaben am Konto (Trainingsprofil, Körperprofil, Körperdaten, Wochenplan, Einstellungen), damit die App auch ohne Netz weiß, wer angemeldet ist.', until: 'beim Abmelden' },
+	{ key: 'tl-owner', store: 'local', scope: 'geraet', purpose: 'Welchem Konto die gespeicherten Daten auf diesem Gerät gehören (nur die Konto-ID).', until: 'wird beim Anmelden eines anderen Kontos ersetzt' },
+
+	{ key: 'tl-outbox', store: 'local', scope: 'konto', purpose: 'Warteschlange: gespeicherte Einheiten, die noch nicht am Server sind.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
+	{ key: 'tl-outbox-done', store: 'local', scope: 'konto', purpose: 'Eben hochgeladene Einheiten (höchstens 10), damit Start und Auswertung nicht kurz zurückspringen.', until: 'nach 2 Tagen' },
+	{ key: 'tl-activity-outbox', store: 'local', scope: 'konto', purpose: 'Warteschlange: Aktivitäten außerhalb des Studios, die noch nicht am Server sind.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
+	{ key: 'tl-activity-done', store: 'local', scope: 'konto', purpose: 'Eben hochgeladene Aktivitäten (ohne Notiz, höchstens 10).', until: 'nach 2 Tagen' },
+	{ key: 'tl-live', store: 'local', scope: 'konto', purpose: 'Die laufende Einheit (Plan, erfasste Sätze, Zeiten), damit sie ein Neuladen übersteht.', until: 'beim Speichern oder Verwerfen der Einheit' },
+	{ key: 'tl-last-summary', store: 'local', scope: 'konto', purpose: 'Zusammenfassung der zuletzt gespeicherten Einheit.', until: ACCOUNT_GONE },
+	{ key: 'tl-routine-draft:', prefix: true, store: 'local', scope: 'konto', purpose: 'Entwurf einer Routine im Editor, je Routine.', until: 'beim Speichern oder Verwerfen des Entwurfs' },
+	{ key: 'tl-stats', store: 'local', scope: 'konto', purpose: 'Zwischenspeicher der Auswertung (Einheiten, Sätze, Cardio, Aktivitäten ohne Notiz), damit die App ohne Netz startet.', until: ACCOUNT_GONE },
+	{ key: 'tl-catalog', store: 'local', scope: 'konto', purpose: 'Zwischenspeicher der Übungen und Routinen.', until: ACCOUNT_GONE },
+	{ key: 'tl-last', store: 'local', scope: 'konto', purpose: 'Werte vom letzten Mal je Übung (Vorbelegung).', until: ACCOUNT_GONE },
+	{ key: 'tl-cardio-last', store: 'local', scope: 'konto', purpose: 'Zuletzt gewähltes Cardio-Gerät und seine Werte (Vorbelegung).', until: ACCOUNT_GONE },
+	{ key: 'tl-profile', store: 'local', scope: 'konto', purpose: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Puls), auch ohne Netz änderbar.', until: ACCOUNT_GONE },
+	{ key: 'tl-body_log', store: 'local', scope: 'konto', purpose: 'Körperdaten (Gewicht, Körperfett, Umfänge je Tag).', until: ACCOUNT_GONE },
+	{ key: 'tl-body_more', store: 'local', scope: 'konto', purpose: 'Weitere Körperdaten, derzeit der Startpunkt der Zwischenziele zum Zielgewicht.', until: ACCOUNT_GONE },
+	{ key: 'tl-coach', store: 'local', scope: 'konto', purpose: 'Trainingsprofil mit Zielen und Einschränkungen.', until: ACCOUNT_GONE },
+	{ key: 'tl-ex_notes', store: 'local', scope: 'konto', purpose: 'Notizen zu Übungen.', until: ACCOUNT_GONE },
+	{ key: 'tl-goal_log', store: 'local', scope: 'konto', purpose: 'Wochen-Soll im Verlauf.', until: ACCOUNT_GONE },
+	{ key: 'tl-plates', store: 'local', scope: 'konto', purpose: 'Verfügbare Scheiben und Scheiben-Übungen.', until: ACCOUNT_GONE },
+	{ key: 'tl-load_steps', store: 'local', scope: 'konto', purpose: 'Kleinster Gewichtsschritt je Übung.', until: ACCOUNT_GONE },
+	{ key: 'tl-tips', store: 'local', scope: 'konto', purpose: 'Tipps: Einstellungen und welche schon gezeigt wurden.', until: ACCOUNT_GONE },
+	{ key: 'tl-phase-log', store: 'local', scope: 'konto', purpose: 'Älterer Stand des Wochen-Solls (nur noch gelesen).', until: ACCOUNT_GONE },
+	{ key: 'tl-consent', store: 'local', scope: 'konto', purpose: 'Zuletzt bekannter Stand deiner Einwilligungen (der Nachweis liegt am Server).', until: ACCOUNT_GONE },
+	{ key: 'tl-hr-key', store: 'local', scope: 'konto', purpose: 'Ob ein Schlüssel für den Puls-Import existiert (nie der Schlüssel selbst).', until: ACCOUNT_GONE },
+	{ key: 'tl-hr-seen', store: 'local', scope: 'konto', purpose: 'Höchster gemessener Puls, für die Pulszonen.', until: ACCOUNT_GONE },
+	{ key: 'tl-health-written', store: 'local', scope: 'konto', purpose: 'Welche Einheiten schon in Apple Health eingetragen sind (nur Kennungen), damit nichts doppelt landet.', until: ACCOUNT_GONE },
+	{ key: 'tl-push-device', store: 'local', scope: 'konto', purpose: 'Adresse des Mitteilungs-Abos dieses Geräts, um es wieder abzumelden.', until: ACCOUNT_GONE },
+	{ key: 'tl-local-refs', store: 'local', scope: 'konto', purpose: 'Geplante Mitteilungen in der iPhone-App, um sie wieder zu entfernen.', until: ACCOUNT_GONE },
+	{ key: 'tl-local-week', store: 'local', scope: 'konto', purpose: 'Zahlen der laufenden Woche für den Wochenrückblick in der iPhone-App.', until: ACCOUNT_GONE },
+
+	{ key: 'tl-hr-device', store: 'local', scope: 'geraet', purpose: 'Gekoppelter Pulsgurt (Kennung und Name).', until: DEVICE_STAYS },
+	{ key: 'tl-health', store: 'local', scope: 'geraet', purpose: 'Schalter „Apple Health“.', until: DEVICE_STAYS },
+	{ key: 'tl-local-notify', store: 'local', scope: 'geraet', purpose: 'Schalter „Mitteilungen“ in der iPhone-App.', until: DEVICE_STAYS },
+	{ key: 'tl-sound', store: 'local', scope: 'geraet', purpose: 'Schalter „Ton“.', until: DEVICE_STAYS },
+	{ key: 'tl-sound-warn', store: 'local', scope: 'geraet', purpose: 'Schalter „Vorwarnung“.', until: DEVICE_STAYS },
+	{ key: 'tl-appearance', store: 'local', scope: 'geraet', purpose: 'Darstellung: hell, dunkel oder automatisch.', until: DEVICE_STAYS },
+	{ key: 'tl-appearance-css', store: 'local', scope: 'geraet', purpose: 'Vorgesehen für eigene Farben der Darstellung; derzeit leer.', until: DEVICE_STAYS },
+
+	{ key: 'tl-update-reload', store: 'session', scope: 'geraet', purpose: 'Zeitpunkt des letzten automatischen Neuladens nach einem Update.', until: 'beim Schließen des Tabs' },
+
+	{ key: 'shell-', prefix: true, store: 'cache', scope: 'geraet', purpose: 'Dateien der App (Seiten, Skripte, Schriften, Symbole), damit sie ohne Netz startet. Keine Trainingsdaten.', until: 'beim nächsten Update (der vorige Stand bleibt einmal stehen)' },
+	{ key: 'media', store: 'cache', scope: 'geraet', purpose: 'Übungsbilder, die du schon einmal angesehen hast. Keine Trainingsdaten.', until: 'neuere Fassungen ersetzen ältere; weg mit den Website-Daten' },
+	{ key: 'hr-recording.json', store: 'app', scope: 'geraet', purpose: 'Pulswerte der laufenden Aufzeichnung mit dem Gurt, damit sie ein Beenden der App im Hintergrund übersteht.', until: 'beim Speichern oder Verwerfen der Einheit' },
+	{ key: 'Darstellung (iOS-Einstellungen der App)', store: 'app', scope: 'geraet', purpose: 'Hell, dunkel oder automatisch, damit die App schon beim Start richtig aussieht.', until: 'mit der App' }
+];
+
+/** Feste Einträge außerhalb der `tl-*`-Schlüssel (Konzept 3.7 Punkt 7); der Test prüft, dass sie da sind. */
+export const FIXED_KEYS = ['pocketbase_auth', 'shell-', 'media', 'hr-recording.json'];
+
+/** Passt ein Schlüssel zu einem Eintrag (genau bzw. über das Präfix)? */
+export const entryFor = (key) => STORAGE.find((e) => (e.prefix ? key.startsWith(e.key) : e.key === key)) || null;
+
+/** Gruppen für die Anzeige: Kontodaten, Gerätedaten (Browser-Speicher), Caches, nur App. */
+export function storageGroups(list = STORAGE) {
+	return [
+		{ id: 'konto', title: 'Kontodaten', note: 'Weg beim Abmelden oder wenn sich ein anderes Konto anmeldet.', items: list.filter((e) => e.scope === 'konto') },
+		{ id: 'geraet', title: 'Gerätedaten', note: 'Einstellungen dieses Geräts; sie bleiben beim Abmelden.', items: list.filter((e) => e.scope === 'geraet' && (e.store === 'local' || e.store === 'session')) },
+		{ id: 'cache', title: 'Caches', note: 'Dateien der App, damit sie ohne Netz läuft.', items: list.filter((e) => e.store === 'cache') },
+		{ id: 'app', title: 'Nur in der iPhone-App', note: '', items: list.filter((e) => e.store === 'app') }
+	];
+}

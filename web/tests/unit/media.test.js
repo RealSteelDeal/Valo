@@ -321,3 +321,17 @@ test('Service Worker: Übungsbilder nicht im Vorab-Cache, eigener Cache bleibt �
 	assert.match(sw, /precacheFiles\(files\)/);
 	assert.match(sw, /mediaResponse\(caches, req, fetch\)/);
 });
+
+test('Medien: Namen der Nachweis-Seite fest im Code, gleich den Migrationen, Seite lädt keinen Katalog', async () => {
+	// Die Seite ist ohne Anmeldung erreichbar (über /ueber); die Übungs-API liefert dann nichts (Review F3).
+	const { EXERCISE_NAMES } = await import('../../src/lib/exerciseNames.js');
+	const seed = Object.fromEntries(loadSeed().exercises.filter((e) => !e.user).map((e) => [e.key, e.name]));
+	const keys = [...new Set([...Object.keys(MEDIA_BY_KEY), ...MEDIA_GAPS])].sort();
+	assert.deepEqual(Object.keys(EXERCISE_NAMES).sort(), keys);
+	for (const k of keys) assert.equal(EXERCISE_NAMES[k], seed[k], k);
+	const list = creditEntries(EXERCISE_NAMES);
+	assert.ok(list.every((e) => e.users.every((u) => !/^[a-z0-9_]+$/.test(u))), 'keine Keys als Verwendung');
+	const page = readFileSync(join(root, 'src/routes/einstellungen/bildnachweise/+page.svelte'), 'utf8');
+	assert.doesNotMatch(page, /loadCatalog|cachedCatalog/);
+	assert.match(page, /EXERCISE_NAMES/);
+});

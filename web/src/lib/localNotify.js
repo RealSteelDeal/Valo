@@ -8,6 +8,7 @@ import { buildEntries, buildActivities, weekSummary, weekStart, isoWeek, ACTIVIT
 import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 import { goalLog, goalAt } from './goal.js';
 import { routineFor } from './schedule.js';
+import { isLegacyAccount } from './legacy.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
 // Upload-Meldungen plant die Einheit direkt (über push.js). Trainingserinnerungen und den
@@ -112,12 +113,16 @@ export function reminderMessage(kind, name = '') {
 		: { title: 'Heute ist Krafttag', body: 'Noch keine Einheit erfasst. Tippen, um zu starten.', url: '/' };
 	return name ? { ...m, title: `Heute: ${name}` } : m;
 }
+/** Konten ab dem Stichtag ohne Schulterwert im Rückblick (Freunde-Paket 5.5, D22; wie `NoShoulder` in scheduled.go). */
+export const weekForAccount = (week, record) => ({ ...week, noShoulder: !isLegacyAccount(record) });
 export function weeklyMessage(w) {
 	const title = `Wochenrückblick KW ${w.week}`;
 	if (!w.sessions) return { title, body: 'Diese Woche keine Einheit erfasst. Neue Woche, neuer Anlauf.', url: '/auswertung' };
 	const kraft = w.kraftSoll ? `Kraft ${w.kraft}/${w.kraftSoll}` : `Kraft ${w.kraft}`;
 	const zone2 = w.soll ? `Zone 2 ${fmtNum(w.zone2)}/${w.soll} min` : `Zone 2 ${fmtNum(w.zone2)} min`;
-	return { title, body: `${kraft} · ${zone2} · Weiteres Cardio ${fmtNum(w.warm)} min · Schulter Ø ${fmtNum(w.shoulder, 1)}`, url: '/auswertung' };
+	// Konten ab dem Stichtag ohne Schulterwert (Freunde-Paket 5.5, D22; wie WeeklyMessage im Go-Backend).
+	const shoulder = w.noShoulder ? '' : ` · Schulter Ø ${fmtNum(w.shoulder, 1)}`;
+	return { title, body: `${kraft} · ${zone2} · Weiteres Cardio ${fmtNum(w.warm)} min${shoulder}`, url: '/auswertung' };
 }
 
 /**
@@ -197,13 +202,13 @@ async function weekData(monday) {
 }
 
 let refreshing = null;
-/** Erinnerungen und Wochenrückblick neu planen; erledigte Upload-Hinweise entfernen. */
-export function refreshLocalPlan() {
-	if (!refreshing) refreshing = doRefresh().catch(() => {}).finally(() => (refreshing = null));
+/** Erinnerungen und Wochenrückblick neu planen; erledigte Upload-Hinweise entfernen (`now` nur für Tests). */
+export function refreshLocalPlan(now = new Date()) {
+	if (!refreshing) refreshing = doRefresh(now).catch(() => {}).finally(() => (refreshing = null));
 	return refreshing;
 }
 
-async function doRefresh(now = new Date()) {
+async function doRefresh(now) {
 	if (!(await api()) || !localEnabled() || !pb.authStore.isValid) return;
 	const outbox = readOutbox();
 	const live = store.get('tl-live', null);
@@ -225,5 +230,5 @@ async function doRefresh(now = new Date()) {
 	await localCancel('weekly|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
 	const list = routines(catalog.templates);
-	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week, routines: list, now })) await localSchedule(n.ref, n.at, n);
+	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now })) await localSchedule(n.ref, n.at, n);
 }

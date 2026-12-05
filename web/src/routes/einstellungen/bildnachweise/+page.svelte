@@ -2,9 +2,8 @@
 	// Bildnachweise der Übungsbilder (CC BY-SA): je Ordner Verwendung, je Bild Urheber, Titel, Quelle (fester Commit),
 	// Vorlage mit früheren Änderungen und Lizenz; unsere Änderungen einmal je Quelle; am Ende die Piktogramme der Cardio-Aktivitäten (eigene Zeichnungen). Anker `m-<ordner>` je Bild, Sprungliste A–Z. Texte in Alltagssprache: technische Angaben (Dateinamen,
 	// englische Vermerke der Vorlage) als Zitat gekennzeichnet; „currentColor“ nur in LICENSES.md und den Metadaten.
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { cachedCatalog, loadCatalog } from '$lib/data';
+	import { EXERCISE_NAMES as names } from '$lib/exerciseNames';
 	import { isNative, SERVER } from '$lib/platform';
 	import { creditEntries, creditIndex, MEDIA_SOURCES, MEDIA_GAPS, originalOf, plainChanges, upstreamNoteLabel } from '$lib/media';
 	import PageHeader from '$lib/PageHeader.svelte';
@@ -17,15 +16,11 @@
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import { ACTIVITIES } from '$lib/cardio';
 
-	let names = $state({});
-	const nameMap = (cat) => Object.fromEntries((cat?.exercises || []).map((e) => [e.key, e.name]));
-	onMount(() => {
-		names = nameMap(cachedCatalog());
-		if (!Object.keys(names).length) loadCatalog().then((cat) => (names = nameMap(cat))).catch(() => {});
-	});
+	// Namen fest im Code statt aus dem Katalog: Die Seite ist auch ohne Anmeldung erreichbar (über „Über die App“),
+	// dann liefert die API keine Übungen, und ein leerer Katalog darf nicht als Kontodaten im Speicher landen.
 	// Alphabetisch mit Sprungliste: 120 Karten sind sonst nur durch langes Scrollen zu finden (G)
-	const index = $derived(creditIndex(creditEntries(names)));
-	const gaps = $derived(MEDIA_GAPS.map((k) => names[k] || k));
+	const index = creditIndex(creditEntries(names));
+	const gaps = MEDIA_GAPS.map((k) => names[k] || k);
 	const short = (sha) => sha.slice(0, 7);
 	// Die Dateien liegen auch ohne Anmeldung frei am Server (keine technische Sperre, CC BY-SA 4.0 Abschnitt 2(a)(5)(C)).
 	const filesHref = isNative() ? `${SERVER}/media/LICENSES.md` : '/media/LICENSES.md';

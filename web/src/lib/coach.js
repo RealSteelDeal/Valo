@@ -1,5 +1,6 @@
 import { userField } from './userField.js';
 import { pb } from './pb.js';
+import { LEGACY_BEFORE, parsePbDate, isLegacyAccount } from './legacy.js';
 import { MUSCLE_GROUPS } from './muscles.js';
 import { stressOf } from './exercises.js';
 import { GEAR_KEYS, HOME_GEAR } from './gear.js';
@@ -171,18 +172,7 @@ const easeOnly = (c) =>
 	Object.keys(c).every((k) => ['v', 'updated', 'prefs'].includes(k)) && Object.keys(isObj(c.prefs) ? c.prefs : {}).every((k) => EASE_PREFS.includes(k));
 export const hasCoach = (c = coach.get()) => c?.v === 1 && !c.cleared && !easeOnly(c);
 
-/** Stichtag: Konten, die davor angelegt wurden, behalten den Meiden-Rückfall und die Vorschlagskarte (G). */
-export const LEGACY_BEFORE = '2026-12-04T00:00:00Z';
-/** Zeitpunkt eines PocketBase-Datums („2026-12-04 10:00:00.123Z“, Safari parst das Leerzeichen nicht) in ms, sonst NaN. */
-export function parsePbDate(v) {
-	if (typeof v !== 'string' || !v.trim()) return NaN;
-	return Date.parse(v.trim().replace(' ', 'T'));
-}
-/** Bestandskonto? created vor dem Stichtag; fehlt es oder ist es unlesbar, gilt das Konto als Bestandskonto (Schutzregel bleibt). */
-export function isLegacyAccount(record) {
-	const t = parsePbDate(record?.created);
-	return !Number.isFinite(t) || t < Date.parse(LEGACY_BEFORE);
-}
+export { LEGACY_BEFORE, parsePbDate, isLegacyAccount };
 /** Das angemeldete Konto (auch offline aus dem gespeicherten authStore). */
 export const legacyAccount = () => isLegacyAccount(pb.authStore.record);
 

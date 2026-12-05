@@ -4,7 +4,7 @@ import { showsTabs, activeTab, normPath } from '../../src/lib/nav.js';
 
 test('Tab-Leiste: Tab-Seiten, /plan und /plan/uebungen, nicht im Routineneditor und in der Einheit', () => {
 	for (const p of ['/', '/einheiten/', '/koerper', '/auswertung', '/einstellungen', '/plan', '/plan/', '/plan/uebungen']) assert.equal(showsTabs(p), true, p);
-	for (const p of ['/plan/routine', '/plan/aktualisieren', '/plan/aktualisieren/', '/einheit', '/einheiten/bearbeiten', '/einstellungen/training', '/koerper/aktivitaet', '/planx']) assert.equal(showsTabs(p), false, p);
+	for (const p of ['/plan/routine', '/plan/aktualisieren', '/plan/aktualisieren/', '/einheit', '/einheiten/bearbeiten', '/einstellungen/training', '/koerper/aktivitaet', '/planx', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise']) assert.equal(showsTabs(p), false, p);
 });
 
 test('Aktiver Tab: Tab-Seite selbst, Unterseite nach Herkunft, sonst Start', () => {

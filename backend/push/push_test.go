@@ -15,6 +15,7 @@ import (
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/jsvm"
+	"github.com/pocketbase/pocketbase/tools/types"
 )
 
 var testApp core.App
@@ -107,15 +108,30 @@ var userN int
 func newUser(t *testing.T, notify any, devices ...string) *core.Record {
 	t.Helper()
 	userN++
+	// Bestandskonto (vor LegacyBefore), wie das Testkonto der E2E-Tests; neue Konten über newAccount.
 	data := map[string]any{"email": fmt.Sprintf("u%d@example.com", userN), "password": "geheim-12345", "passwordConfirm": "geheim-12345"}
 	if notify != nil {
 		data["notify"] = notify
 	}
 	u := save(t, "users", data)
+	setCreated(t, u, "2026-11-01 08:00:00.000Z")
 	for _, d := range devices {
 		save(t, "push_subscriptions", map[string]any{"user": u.Id, "endpoint": "https://push.example/" + d, "p256dh": "p", "auth": "a", "origin": "https://training.example"})
 	}
 	return u
+}
+
+// setCreated setzt users.created (Autodate: Record.Set ist dort wirkungslos, SetRaw beim Update bleibt).
+func setCreated(t *testing.T, u *core.Record, at string) {
+	t.Helper()
+	dt, err := types.ParseDateTime(at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.SetRaw("created", dt)
+	if err := testApp.Save(u); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func openJobs(t *testing.T, userID string) []*core.Record {
@@ -599,5 +615,47 @@ func TestPushIgnoresConsentAndInvites(t *testing.T) {
 				t.Errorf("%s enthält %s", f, word)
 			}
 		}
+	}
+}
+
+// Freunde-Paket 5.5 (D22): Der Wochenrückblick neuer Konten (ab LegacyBefore) nennt keinen Schulterwert, damit die
+// Aussage der Datenschutzseite stimmt; Bestandskonten behalten den Text (vom Nutzer festgelegt).
+func TestWeeklyNoShoulderForNewAccounts(t *testing.T) {
+	sun19 := time.Date(2026, 11, 29, 19, 0, 0, 0, vienna)
+	monday := time.Date(2026, 11, 23, 17, 0, 0, 0, vienna)
+	s, _ := setup(t, sun19)
+	body := func(u *core.Record) string {
+		t.Helper()
+		u.Set("goal_log", []map[string]any{{"from": "2026-11-23", "kraft": 2, "zone2": 40}})
+		if err := testApp.Save(u); err != nil {
+			t.Fatal(err)
+		}
+		save(t, "sessions", map[string]any{"user": u.Id, "kind": "kraft", "started": monday.UTC(), "shoulder": 3})
+		w, err := s.SummarizeWeek(u, sun19)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return WeeklyMessage(w).Body
+	}
+	legacy := newUser(t, nil)
+	if got := body(legacy); got != "Kraft 1/2 · Zone 2 0/40 min · Weiteres Cardio 0 min · Schulter Ø 3" {
+		t.Fatalf("Bestandskonto: %s", got)
+	}
+	fresh := newUser(t, nil)
+	setCreated(t, fresh, "2026-12-04 00:00:00.000Z")
+	if LegacyAccount(fresh) {
+		t.Fatal("Konto am Stichtag gilt als neu")
+	}
+	if got := body(fresh); got != "Kraft 1/2 · Zone 2 0/40 min · Weiteres Cardio 0 min" || strings.Contains(got, "Schulter") {
+		t.Fatalf("neues Konto: %s", got)
+	}
+	// ohne lesbares created: Bestandskonto (Schutzregel wie isLegacyAccount in coach.js)
+	c, _ := testApp.FindCollectionByNameOrId("users")
+	if !LegacyAccount(core.NewRecord(c)) {
+		t.Fatal("ohne created: Bestandskonto erwartet")
+	}
+	// Leere Woche: gleicher Text für beide
+	if WeeklyMessage(Week{Number: 2, NoShoulder: true}).Body != WeeklyMessage(Week{Number: 2}).Body {
+		t.Fatal("leere Woche unterscheidet sich")
 	}
 }
