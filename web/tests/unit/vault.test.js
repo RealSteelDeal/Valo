@@ -577,6 +577,29 @@ test('Ablage am Gerät: vom Browser geschlossene Verbindung wird ersetzt', async
 	assert.equal(await s.clear(), true);
 });
 
+test('Datenexport öffnen: enc_* entschlüsselt in die Klartextfelder, auch body_more (P4-3)', async () => {
+	const r = await shared;
+	const kid = r.crypt.kid;
+	const more = { v: 1, defs: [{ key: 'uwade01', label: 'Wade', unit: 'cm', min: 20, max: 60 }], hide: [], log: [{ date: '2026-12-01', v: { uwade01: 38 } }] };
+	const account = {
+		id: UID, e2e_on: true, crypt: r.crypt, body_more: null, body_log: null, coach: null,
+		enc_body_more: await v.encryptField(r.key, kid, UID, 'body_more', more),
+		enc_body_log: await v.encryptField(r.key, kid, UID, 'body_log', [{ date: '2026-12-01', kg: 80 }]),
+		enc_coach: null
+	};
+	const open = await v.openAccount(account, { key: r.key, kid });
+	assert.deepEqual(open.body_more, more);
+	assert.deepEqual(open.body_log, [{ date: '2026-12-01', kg: 80 }]);
+	assert.equal(open.coach, null);
+	assert.equal(Object.keys(open).some((k) => k.startsWith('enc_')), false);
+	assert.ok(account.enc_body_more, 'Eingabe unverändert');
+	const plainAccount = { id: UID, e2e_on: false, body_more: more };
+	assert.equal(await v.openAccount(plainAccount, { key: r.key, kid }), plainAccount);
+	// anderes Konto bzw. vertauschtes Feld: nicht still unvollständig
+	await code(v.openAccount({ ...account, id: OTHER }, { key: r.key, kid }), 'corrupt');
+	await code(v.openAccount({ ...account, enc_body_more: account.enc_body_log }, { key: r.key, kid }), 'corrupt');
+});
+
 test('Modul ohne Importe, ohne Netz und ohne Klartext-Ablage', () => {
 	assert.ok(!/^\s*import\s/m.test(SRC), 'keine Importe (Browser-Prüfung lädt die Datei direkt)');
 	assert.ok(!/fetch\(|XMLHttpRequest|pb\.|localStorage|sessionStorage|console\./.test(SRC), 'kein Netz, kein localStorage, keine Logs');

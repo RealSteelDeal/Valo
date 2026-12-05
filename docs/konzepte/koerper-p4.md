@@ -243,6 +243,8 @@ body_more = {
 
 Musterbuch `p-paket4` „Weitere Messwerte“: Feldraster mit Einheit im Feld, Badge „Eigener“, Entfernen-Knopf als Icon-Button (`x`, Lucide), Sheet „Neuer Messwert“ mit Chips und Feldfehlern. Abschnittsüberschrift „Eintragen“ unverändert, Icon `ruler` für eigene Messwerte in der Wert-Auswahl (G). Die Chip-Reihe enthält kein „/min“ (M4).
 
+*Nachtrag Umsetzung P4-3 (5. 12. 2026, Protokoll `docs/protokoll/2026-12-05-koerper-p4-3.md`):* Die Einheit steht wie bei den Standardwerten in der Beschriftung („Wade (cm)“), nicht im Feld; die Wert-Auswahl ist ein natives `select` ohne Icons, eigene Messwerte stehen dort in der Gruppe „Eigene Messwerte“; „erst ab 2 Werten“ baut Einfach E3. Gesperrtes Gerät: bis F-E4 nur der Hinweis „Eigene Messwerte sind verschlüsselt – erst auf diesem Gerät entsperren.“ statt „Messwert hinzufügen“. Der Datenexport enthält bei Verschlüsselung den Blob; `openAccount` in `vault.js` entschlüsselt ihn auf dem Gerät, die Oberfläche dazu und der Zähler im Sheet „Konto löschen“ kommen mit F4/F6. Keine Migration: `users.body_more` kam mit P4-4, `enc_body_more` mit F-E2.
+
 #### 3.2.4 Fachliche Regeln
 
 Keine. Eigene Messwerte werden weder bewertet noch eingeordnet. Hilfetext: „Eigene Messwerte zeigt die App nur an, sie rechnet nichts daraus.“

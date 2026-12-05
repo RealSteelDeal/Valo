@@ -64,7 +64,9 @@ func fillAccount(t *testing.T, u *core.Record, inviter *core.Record) fixture {
 	u.Set("name", "Testkonto")
 	u.Set("profile", map[string]any{"sex": "m", "birth_year": 1990, "weight_kg": 80})
 	u.Set("body_log", []map[string]any{{"date": "2026-12-01", "kg": 80.5}})
-	u.Set("body_more", map[string]any{"v": 1, "defs": []any{}, "hide": []any{}, "log": []any{},
+	u.Set("body_more", map[string]any{"v": 1,
+		"defs": []any{map[string]any{"key": "uwade01", "label": "Wade", "unit": "cm", "min": 20, "max": 60}},
+		"hide": []any{"chest"}, "log": []any{map[string]any{"date": "2026-12-01", "v": map[string]any{"uwade01": 38.5}}},
 		"goal": map[string]any{"kg": 76, "start": 82.4, "from": "2026-11-02", "seen": []any{80}}})
 	u.Set("ex_notes", map[string]string{"bp": "Sitz 4"})
 	u.Set("coach", map[string]any{"v": 1, "restrictions": []any{}})

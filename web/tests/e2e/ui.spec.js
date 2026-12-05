@@ -336,7 +336,7 @@ for (const width of [390, 360]) {
 		await expect(page.getByRole('tab', { name: 'Woche' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		await page.goto('/koerper');
-		await page.getByText('Körperfett und Umfänge').click();
+		await page.getByText('Körperfett, Umfänge und mehr').click();
 		await expect(page.getByLabel('Oberschenkel (cm)')).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const smallBody = await page.evaluate(() =>
