@@ -1707,6 +1707,8 @@
 	.set small { font: 500 12px var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
 	.set[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 	.set .eff { font-weight: 600; opacity: .85; }
+	/* Auf der Tönung reicht -ink nur knapp (≥ 4,5 : 1): dort keine Abschwächung über die Deckkraft */
+	.set[aria-pressed='true'] small, .set[aria-pressed='true'] .eff { opacity: 1; }
 	.platebtn, .warmbtn, .dropbtn { margin-top: 10px; gap: 8px; }
 	.platebtn { width: 100%; justify-content: flex-start; background: var(--soft); border-color: transparent; font-variant-numeric: tabular-nums; }
 	.platebtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

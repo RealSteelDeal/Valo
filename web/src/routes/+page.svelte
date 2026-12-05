@@ -429,8 +429,9 @@
 	.days li[data-planned='ausdauer'] .dm { border-color: var(--info); }
 	.days li.today .dm { border: 2px solid var(--ink); }
 	/* Erledigt = getönt mit Häkchen, nicht gefüllt (Verschlanken N7): Kraft --primary, Ausdauer --info */
-	.days li[data-kind='kraft'] .dm { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); }
-	.days li[data-kind='ausdauer'] .dm { background: var(--info-soft); color: var(--info-ink); border-color: var(--info); }
+	/* durchgezogen, auch wenn der Tag geplant war (sonst bliebe der gestrichelte Rand von data-planned) */
+	.days li[data-kind='kraft'] .dm { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); border-style: solid; }
+	.days li[data-kind='ausdauer'] .dm { background: var(--info-soft); color: var(--info-ink); border-color: var(--info); border-style: solid; }
 	.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 	.kpi { display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: var(--radius-control); background: var(--soft); }
 	.kpi .k { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }

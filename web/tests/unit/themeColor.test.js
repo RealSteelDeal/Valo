@@ -261,3 +261,31 @@ test('Fortschrittsbalken der Einheit: Segmente mit Rahmen in --control-border (�
 	assert.match(seg.body, /box-shadow: inset 0 0 0 1px var\(--control-border\)/);
 	for (const tok of Object.values(MODES)) assert.ok(contrast(tok['--control-border'], tok['--background']) >= 3);
 });
+
+// Verschlanken S2, Prüfung: Auf einer Tönung erreicht -ink nur knapp 4,5 : 1. Text, der im Grundzustand über die
+// Deckkraft abgeschwächt ist (z. B. „62,5 × 12“ und „2 in Reserve“ im Satzknopf), braucht im getönten Gewählt-Zustand
+// eine Regel mit opacity: 1, sonst fällt er unter 4,5 : 1.
+test('Gewählt getönt (N7): Text darin nie über opacity < 1 abgeschwächt', () => {
+	const bad = [];
+	const STATE = /\[aria-(pressed|checked|current|selected)=['"]?true['"]?\]/;
+	const sels = (r) => r.sel.split(',').map((x) => x.trim());
+	const check = (name, style) => {
+		const list = rules(style);
+		const tinted = list.flatMap((r) => (/background:\s*var\(--[\w-]+-soft\)/.test(r.body) ? sels(r).filter((s) => STATE.test(s)) : []));
+		for (const t of tinted) {
+			const base = t.replace(STATE, '');
+			for (const r of list) {
+				const op = /(^|[;\s])opacity:\s*([\d.]+)/.exec(r.body);
+				if (!op || +op[2] >= 1) continue;
+				for (const s of sels(r).filter((x) => x.startsWith(base + ' '))) {
+					const child = s.slice(base.length);
+					if (!list.some((o) => /opacity:\s*1\s*(;|$)/.test(o.body) && sels(o).includes(t + child))) bad.push(`${name}: ${s} (opacity ${op[2]}) in ${t}`);
+				}
+			}
+		}
+	};
+	for (const f of OWN) check(rel(f), styleOf(readFileSync(f, 'utf8')));
+	check('app.css', read('src/app.css'));
+	assert.deepEqual(bad, []);
+	for (const tok of Object.values(MODES)) assert.ok(contrast(tok['--foreground'], tok['--card']) >= 4.5, 'neutraler Leerwert im Segment');
+});

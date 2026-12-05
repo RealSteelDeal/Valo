@@ -327,3 +327,26 @@ test('E6 „Was fällt schwer?“: ohne Körperdaten aus, kein „Automatisch an
 	expect(coachPatches(db)[0].prefs).toEqual({ impact: true });
 	await expect(page.getByText('Stoßbelastung: fällt schwer')).toBeVisible();
 });
+
+// Verschlanken S2, Prüfung: Ein unbeantwortetes Ziel („–“ = keine Angabe) ist gewählt, aber neutral; erst eine echte
+// Gewichtung ist getönt. Die Akzentfarbe zeigt nie das Fehlen einer Wahl.
+test('Ziele: „–“ gewählt neutral, eine Gewichtung getönt', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await openProfile(page);
+	const empty = page.getByRole('radio', { name: 'Kraft: keine Angabe' });
+	const weight = page.getByRole('radio', { name: 'Kraft: wichtig', exact: true });
+	await expect(empty).toHaveAttribute('aria-checked', 'true');
+	const look = (l) => l.evaluate((el) => {
+		const probe = document.createElement('i'); probe.style.cssText = 'display:none;background:var(--primary-soft);color:var(--card)'; el.append(probe);
+		const c = getComputedStyle(el), p = getComputedStyle(probe); const out = { bg: c.backgroundColor, soft: p.backgroundColor, card: p.color };
+		probe.remove(); return out;
+	});
+	const a = await look(empty);
+	expect(a.bg).toBe(a.card);
+	await weight.click();
+	await expect(weight).toHaveAttribute('aria-checked', 'true');
+	await expect(empty).toHaveAttribute('aria-checked', 'false');
+	const b = await look(weight);
+	expect(b.bg).toBe(b.soft);
+});

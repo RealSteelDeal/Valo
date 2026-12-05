@@ -168,6 +168,14 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.match(read('src/routes/+page.svelte'), /\{#if d\.kind\}<Check /);
 	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else if x\}<Check class="setok"/);
 	assert.match(read('src/lib/Chip.svelte'), /\{#if check && on\}<Check/);
+	// Prüfung S2: ein erledigter Tag bleibt durchgezogen, auch wenn er geplant war (geplant = gestrichelt)
+	for (const k of ['kraft', 'ausdauer']) assert.match(body(start, `.days li[data-kind='${k}'] .dm`), /border-style: solid/, k);
+	// Leerwert eines Segments (Ziele „–“ = keine Angabe) gewählt neutral, ohne Tönung
+	const neutral = body(app, ".tl-seg > button[aria-checked='true'][data-neutral]");
+	assert.match(neutral, /background: var\(--card\)/);
+	assert.ok(!/-soft|--primary/.test(neutral), neutral);
+	assert.match(read('src/lib/Segment.svelte'), /data-neutral=\{o\.neutral \|\| undefined\}/);
+	assert.match(read('src/routes/einstellungen/training/+page.svelte'), /GOAL_WEIGHTS\.map\(\(w\) => \(w\.key \? w : \{ \.\.\.w, neutral: true \}\)\)/);
 });
 
 // Nachprüfung nach dem Release von R2

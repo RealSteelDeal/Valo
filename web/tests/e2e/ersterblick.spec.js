@@ -126,7 +126,7 @@ for (const width of [390, 360]) {
 			expect(x.h).toBeGreaterThanOrEqual(44);
 		}
 		// erledigter Tag (gestern bzw. Vorwoche) getönt: Fläche nicht --primary
-		const done = page.locator('.days li[data-kind] .dm').first();
+		const done = page.locator(".days li:is([data-kind='kraft'], [data-kind='ausdauer']) .dm").first();
 		if (await done.count()) {
 			const [bg, primary] = await done.evaluate((el) => {
 				const probe = document.createElement('i'); probe.style.cssText = 'display:none;background:var(--primary)'; el.append(probe);
@@ -136,3 +136,27 @@ for (const width of [390, 360]) {
 		}
 	});
 }
+
+// Verschlanken S2, Prüfung: Ein erledigter Tag, der auch geplant war, hat einen durchgezogenen Rand; gestrichelt
+// bleibt nur der noch offene geplante Tag. Feste Uhr (Mittwoch), damit in der Woche sicher ein erledigter Tag liegt.
+test('Wochenkalender: erledigter geplanter Tag durchgezogen und getönt, offener geplanter gestrichelt', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-02T11:00:00Z')); // Mittwoch 12:00 in Wien
+	const p = { ...presetRoutines(), ...presetSessions([{ started: '2026-11-30T15:00:00Z', title: 'Ganzkörper · Krafttag', sets_planned: 14, sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) };
+	p.user.notify = { ...(p.user.notify || {}), plan: [1, 5].map((day) => ({ day, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false })) };
+	await mockApi(page, { preset: p });
+	await login(page);
+	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+	const style = (l) => l.evaluate((el) => {
+		const probe = document.createElement('i'); probe.style.cssText = 'display:none;background:var(--primary)'; el.append(probe);
+		const c = getComputedStyle(el); const out = { border: c.borderTopStyle, bg: c.backgroundColor, primary: getComputedStyle(probe).backgroundColor };
+		probe.remove(); return out;
+	});
+	const done = page.locator(".days li[data-kind='kraft'][data-planned='kraft'] .dm");
+	await expect(done).toHaveCount(1);
+	const d = await style(done);
+	expect(d.border).toBe('solid');
+	expect(d.bg).not.toBe(d.primary);
+	const open = page.locator(".days li:not([data-kind='kraft']):not([data-kind='ausdauer'])[data-planned='kraft']:not(.today) .dm");
+	await expect(open).toHaveCount(1);
+	expect((await style(open)).border).toBe('dashed');
+});

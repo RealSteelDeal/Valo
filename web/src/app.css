@@ -187,6 +187,8 @@
 		font: 600 15px/1.2 var(--font-sans); text-align: center; overflow-wrap: break-word; box-shadow: none;
 	}
 	.tl-seg > button[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary); }
+	/* Leerwert („–“ = keine Angabe) gewählt: neutral wie eine Karte, damit die Akzentfarbe nie das Fehlen einer Wahl zeigt */
+	.tl-seg > button[aria-checked='true'][data-neutral] { background: var(--card); color: var(--foreground); box-shadow: inset 0 0 0 1px var(--control-border); }
 	.tl-seg > button:focus-visible { outline-offset: 1px; }
 	.tl-seg--sm > button { font-size: 14px; }
 	/* Mit Icon (Darstellung): Icon über dem Text, damit „Automatisch“ auch bei 360 px im Polster bleibt */
