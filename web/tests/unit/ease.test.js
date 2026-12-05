@@ -66,6 +66,12 @@ test('Texte: neutral, ohne Körperwerte; Gründe einmal am Ende; „Warum?“ mi
 	assert.deepEqual(auto.sources, [61, 63, 70, 66, 'G']);
 	for (const s of auto.sources) if (typeof s === 'number') assert.ok(sourceOf(s), `Quelle ${s}`);
 	assert.ok(auto.lines.some((l) => /fällt keine Übung weg/.test(l)));
+	// Ebene 2: zuerst, was die App erkannt und geändert hat, dann die Grundlage
+	assert.equal(auto.lines[0], 'Aus Gewicht und Größe ergibt sich ein BMI ab 30. Deshalb stehen Übungen ohne Boden vorn und ist Rad vorbelegt.');
+	assert.match(auto.lines[1], /fällt keine Übung weg/);
+	assert.equal(easeWhy({ floor: 'auto' }).lines[0], 'Aus Gewicht und Größe ergibt sich ein BMI ab 30. Deshalb stehen Übungen ohne Boden vorn.');
+	assert.equal(easeWhy({ cardio: 'auto' }).lines[0], 'Aus Gewicht und Größe ergibt sich ein BMI ab 30. Deshalb ist Rad vorbelegt.');
+	assert.equal(floorReason('auto').text, 'Gewählt statt einer Übung am Boden', 'Ursache steht in der Kopfzeile, kein Fachwort');
 	assert.ok(auto.lines.some((l) => /Taille/.test(l) && /35/.test(l)), 'Gegenprobe und Grenze 35 (A24)');
 	assert.deepEqual(easeWhy({ floor: 'own' }).sources, ['eigen', 'G']);
 	assert.deepEqual(floorReason('auto').sources, [61, 'G']);

@@ -107,8 +107,9 @@
 	const openEase = () => result.ease && (why = { title: 'Reihenfolge der Übungen', sources: orderSources(result.ease.sources), data: { lines: result.ease.lines }, ease: true });
 	function easeNotNeeded() {
 		why = null;
+		if (!result.ease) return; // schon erledigt (zweiter Tipp, solange das Sheet ausblendet)
 		const prev = easeState(coach.get());
-		setEase(Object.fromEntries((result.ease?.open || []).map((k) => [k, false])));
+		setEase(Object.fromEntries(result.ease.open.map((k) => [k, false])));
 		toast.show('Reihenfolge wieder wie immer', () => setEase(prev));
 	}
 

@@ -346,6 +346,20 @@ test('E6 „Was fällt schwer?“: validCoach nur Bool, setEase sofort mit Rück
 	assert.equal(server.coach.prefs.floor, true);
 });
 
+test('E6: nur „Was fällt schwer?“ gesetzt gilt nicht als ausgefülltes Trainingsprofil', () => {
+	coach.set({});
+	setEase({ floor: false, impact: false }); // „Nicht nötig“ ohne Trainingsprofil
+	assert.equal(coach.get().v, 1);
+	assert.equal(hasCoach(), false);
+	assert.equal(coachSummary(), 'Noch nicht ausgefüllt');
+	setEase({ floor: true });
+	assert.equal(hasCoach(), false);
+	// jede weitere Angabe macht es zum Profil
+	assert.equal(hasCoach({ ...coach.get(), experience: 'none' }), true);
+	assert.equal(hasCoach({ ...coach.get(), prefs: { ...coach.get().prefs, supersets: true } }), true);
+	assert.equal(hasCoach({ ...coach.get(), restrictions: [] }), true);
+});
+
 test('E6: Trainingsprofil löschen behält nur ein gesetztes „nicht nötig“ (A15)', () => {
 	saveCoach({ ...toCoachForm({}), experience: 'gt2y' });
 	setEase({ floor: true, impact: false });

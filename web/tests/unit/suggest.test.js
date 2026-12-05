@@ -591,6 +591,22 @@ test('E6: Automatik ersetzt keine Übung mit Verlauf, die eigene Angabe schon', 
 	assert.deepEqual(Object.values(fresh.routines[0].reasons).flat().filter((x) => /Boden/.test(x.text)).map((x) => x.sources), [[61, 'G']]);
 });
 
+test('E6: Tag B – verschiebt die Umsortierung nur die Variante, bleibt die Bodenübung mit „keine weitere“ statt Grund', () => {
+	// Im Rumpf-Platz passt nur eine Übung ohne Boden (pp): A nimmt sie, B (Variante 2) rückt dadurch auf plk
+	const missing = ['rsm', 'ba_pallof', 'kh_farmer', 'ma_bauch', 'kb_crunch', 'eg_beinheben'];
+	const plain = run({ minutes: 90, missing });
+	const auto = run({ minutes: 90, missing }, { profile: { height_cm: 170, weight_kg: 100 } });
+	const rumpf = (r) => keys(r).filter((k) => ['pp', 'plk', 'bd'].includes(k));
+	assert.deepEqual(plain.routines.slice(0, 2).map(rumpf), [['plk'], ['bd']]);
+	assert.deepEqual(auto.routines.slice(0, 2).map(rumpf), [['pp'], ['plk']]);
+	const why = (r, key) => r.reasons[setsBlock(r).items.find((it) => it.exercise === key).id].map((x) => x.text);
+	assert.ok(why(auto.routines[0], 'pp').includes('Gewählt statt einer Übung am Boden'));
+	const b = why(auto.routines[1], 'plk');
+	assert.ok(!b.some((t) => /Gewählt statt/.test(t)), 'kein Grund an einer Bodenübung');
+	assert.ok(b.includes('Hier gab es keine weitere passende Übung ohne Boden.'));
+	assert.equal(auto.ease?.auto, true, 'Tag A hat eine Bodenübung ersetzt');
+});
+
 test('E6: Rad nur bei letzter Wahl Laufband laufen oder ohne letzte Wahl; Einschränkung mit Stoßbelastung (A13)', () => {
 	const cardio = (r) => r.routines.flatMap((x) => x.blocks).filter((b) => b.type === 'cardio').map((b) => b.cardio.activity);
 	const imp = { ...COACH.prefs, impact: true };

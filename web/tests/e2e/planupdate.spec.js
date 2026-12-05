@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+import { footFrames } from '../helpers/footFrames.js';
 
 // „Plan aktualisieren“ (U4): Seite /plan/aktualisieren; Einstiege (U5) in einstiege.spec.js
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -253,4 +254,35 @@ test('Leerzustand offline: kein toter Link; /plan?vorschlagen offline mit Hinwei
 	await page.goto('/plan?vorschlagen');
 	await expect(page.locator('[data-undo-toast]')).toContainText('Plan vorschlagen geht nur mit Netz');
 	await expect(page.getByRole('dialog', { name: 'Plan vorschlagen', exact: true })).toHaveCount(0);
+});
+
+test('E6: Kopfzeile der BMI-Automatik; Fuß des Warum-Sheets bleibt beim Schließen „Nicht nötig“; speichert „aus“ mit Rückgängig', async ({ page }) => {
+	// Brustpresse fehlt (S2): ohne Automatik wäre der Ersatz eine Übung am Boden, mit BMI ≥ 30 eine ohne
+	const p = preset({ missing: ['lz', 'br', 'bpk'] });
+	p.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 95, height_cm: 170 };
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await open(page);
+	const line = page.locator('[data-ease-line]');
+	await expect(line).toContainText('Übungen ohne Boden zuerst, weil BMI\u00a0≥\u00a030');
+	// Grund an der Zeile ohne Fachwort und ohne die Ursache doppelt
+	await expect(page.getByText('Gewählt statt einer Übung am Boden.', { exact: false }).first()).toBeVisible();
+	await expect(page.locator('main')).not.toContainText('Gestaltungsentscheidung');
+
+	await line.getByRole('button', { name: 'Warum: Reihenfolge der Übungen' }).click();
+	const why = page.getByRole('dialog', { name: 'Reihenfolge der Übungen' });
+	await expect(why.locator('.seen li').first()).toHaveText('Aus Gewicht und Größe ergibt sich ein BMI ab 30. Deshalb stehen Übungen ohne Boden vorn.');
+	await expect(why).not.toContainText('95');
+	await expect(why.getByRole('button', { name: 'Nicht jetzt' })).toHaveCount(0);
+	const frames = footFrames(page, 'Reihenfolge der Übungen');
+	await why.getByRole('button', { name: 'Nicht nötig' }).click();
+	expect(new Set(await frames)).toEqual(new Set(['Nicht nötig']));
+	await expect(why).toBeHidden();
+	await expect(line).toHaveCount(0);
+	const patches = () => db.patches.filter((x) => 'coach' in x).map((x) => x.coach);
+	await expect.poll(() => patches().length).toBe(1);
+	expect(patches()[0].prefs).toEqual({ floor: false, impact: false });
+	await expect(page.getByText('Ruht 8 Wochen')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(line).toBeVisible();
 });

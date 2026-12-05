@@ -213,7 +213,7 @@ function context(input) {
 	const data = Object.fromEntries(own.map((r) => [r.id, routineData(r, past)]));
 	return {
 		list, own, exercises, byKey, coach: coachOk, rawCoach: coach, goalLog, plan: plan || [], entries: past, tips, now, legacy, profile, body, phaseKey, hold,
-		mctx, plainCtx: ease.floor ? { ...mctx, ease: NO_EASE } : null, eased: new Set(), weeks, pause, planned, goalOfWeek, goalNow, volume, data,
+		mctx, plainCtx: ease.floor ? { ...mctx, ease: NO_EASE } : null, weeks, pause, planned, goalOfWeek, goalNow, volume, data,
 		age: ageOf(profile, now),
 		// Ziele (U6, ziele-steuerung.md Z1/Z3): nur S6–S9 nutzen sie; ohne Ziele wie bisher
 		gw: goalWeights(coachOk, { weight: currentWeight(profile, body), goalKg: profile?.goal_kg }),
@@ -223,7 +223,7 @@ function context(input) {
 
 /**
  * Kandidat für einen Tausch wie im Planvorschlag (ranking), ohne die Übungen der Routine und ohne `without`-Tags.
- * Ändert „Am Boden“ die Wahl (ease.js), trägt der Kandidat `eased` mit dem Grund (Modus wird für die Kopfzeile gemerkt).
+ * Ändert „Am Boden“ die Wahl (ease.js), trägt der Kandidat `eased` mit dem Grund; die Zeile merkt sich den Modus (`ease`).
  */
 function candidateFor(c, ex, routine, { without = [], same = null } = {}) {
 	const slot = slotOf(ex);
@@ -232,11 +232,13 @@ function candidateFor(c, ex, routine, { without = [], same = null } = {}) {
 	const find = (ctx) => ranking(slot, ctx).list.find((x) => x.key !== ex.key && !inRoutine.has(x.key) && !stressOf(x).some((t) => without.includes(t)) && (!same || same(x))) || null;
 	const cand = find(c.mctx);
 	if (!cand || !c.plainCtx || find(c.plainCtx)?.key === cand.key) return cand;
-	c.eased.add(c.mctx.ease.floor);
 	return { ...cand, eased: floorReason(c.mctx.ease.floor) };
 }
-/** Begründung und Quellen einer Tausch-Zeile um den Grund aus „Am Boden“ ergänzen. */
-const withEase = (cand, reason, sources) => (cand?.eased ? { reason: `${reason} ${cand.eased.text}.`, sources: [...new Set([...sources.filter((x) => typeof x === 'number'), ...cand.eased.sources, ...sources.filter((x) => typeof x !== 'number')])] } : { reason, sources });
+/**
+ * Begründung und Quellen einer Zeile um den Grund aus „Am Boden“ ergänzen; `ease` = Modus, der den Kandidaten geändert
+ * hat (für die Kopfzeile, die nur aus den am Ende sichtbaren Zeilen entsteht).
+ */
+const withEase = (cand, reason, sources) => (cand?.eased ? { reason: `${reason} ${cand.eased.text}.`, sources: [...new Set([...sources.filter((x) => typeof x === 'number'), ...cand.eased.sources, ...sources.filter((x) => typeof x !== 'number')])], ease: cand.eased.ease } : { reason, sources });
 
 /** Edit für einen Tausch; wechselt die Erfassung zwischen Zeit und Wdh, auch der Zielbereich (wie im Editor). */
 function swapEdit(c, block, it, to) {
@@ -902,7 +904,6 @@ function s25(c) {
 				: `Plan-Check: ${groupLabel(gap.group)} an ${start.days(gap.group)} von 2 Tagen. Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.`;
 			const plus = Math.max(1, Math.round(runSeconds([item], { last: false, tracking: c.mctx.est.tracking }) / 60));
 			raised.push({ name: ex.name, groups: fx.groups });
-			if (cand.eased) c.eased.add(cand.eased.ease);
 			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name}: ${dose(cand.sets, cand.reps, time, cand.perSide)}`, ...withEase(cand, reason, [...sources, 'G']),
 				lines: [`Routine: ${orig.name} · ${block.name}`, ...lines, `Übung und Sätze wie im Planvorschlag (Einschränkungen, Geräte, Vorlieben, Verlauf); die Einheit wird etwa ${plus} min länger`],
 				note: `Übernommen wird nur diese eine Übung${cand.perSide ? ' (mit „je Seite“ im Hinweis des Blocks)' : ''}; alles andere in der Routine bleibt.`,
@@ -1109,23 +1110,27 @@ export function planUpdate(input) {
 	const live = (x) => !changeResting(x.key, c.tips, c.now);
 	const outside = (r) => !c.planned.has(r.id);
 	const OUTSIDE = new Set(['S1', 'S2', 'S15', 'S17', 'S7']); // Routinen außerhalb des Wochenplans (G)
+	const routines = c.own.map((r) => ({
+		id: r.id,
+		name: r.name,
+		planned: !outside(r),
+		changes: sortRows(byRoutine[r.id].filter((x) => live(x) && (!outside(r) || OUTSIDE.has(x.signal)))),
+		data: { entries: c.data[r.id].all.length, traced: c.data[r.id].traced.length, unknown: c.data[r.id].unknown, older: c.data[r.id].older, needed: MIN_SESSIONS }
+	}));
+	const weekRows = sortRows(week.filter(live));
+	// Kopfzeile nur aus den Zeilen, die die Seite zeigt (abgelehnte, ruhende und ausgefilterte zählen nicht)
+	const autoEased = [...routines.flatMap((r) => r.changes), ...weekRows].some((x) => x.ease === 'auto');
 	return {
 		head: s22(c),
-		routines: c.own.map((r) => ({
-			id: r.id,
-			name: r.name,
-			planned: !outside(r),
-			changes: sortRows(byRoutine[r.id].filter((x) => live(x) && (!outside(r) || OUTSIDE.has(x.signal)))),
-			data: { entries: c.data[r.id].all.length, traced: c.data[r.id].traced.length, unknown: c.data[r.id].unknown, older: c.data[r.id].older, needed: MIN_SESSIONS }
-		})),
-		week: sortRows(week.filter(live)),
+		routines,
+		week: weekRows,
 		skipped: Object.values(c.data).reduce((a, d) => ({ unknown: a.unknown + d.unknown, older: a.older + d.older }), { unknown: 0, older: 0 }),
 		holdOffer: !c.hold && c.fired.has('S4') && holdAllowed(c) && live({ key: 'S4:w:halten' }),
 		// Wochen mit Einheit im Fenster der Wochen-Signale (S14 braucht WINDOW): die Seite unterscheidet „zu wenig Daten“
 		trainedWeeks: dataWeeks(c.weeks).length,
 		// Kopfzeile „Übungen ohne Boden zuerst, weil BMI ≥ 30“ nur, wenn die Automatik einen Kandidaten geändert hat
 		// (plan-aktualisieren.md 5.2; eine eigene Angabe steht nur in der Begründung der Zeile)
-		ease: c.eased.has('auto') ? { line: easeLine({ floor: 'auto' }), auto: true, open: c.mctx.ease.open, ...easeWhy({ floor: 'auto' }) } : null
+		ease: autoEased ? { line: easeLine({ floor: 'auto' }), auto: true, open: c.mctx.ease.open, ...easeWhy({ floor: 'auto' }) } : null
 	};
 }
 

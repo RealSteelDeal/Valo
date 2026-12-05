@@ -436,7 +436,9 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		slots[id] = s.slot;
 		add(id, REQUIRED.includes(s.slot) ? reason(`${SLOT_LABEL[s.slot]} – je eine Bein-, Zug- und Druckübung als Minimum`, [11]) : reason(SLOT_LABEL[s.slot], ['G']));
 		if (ctx.likes.has(ex.key)) add(id, reason('Lieblingsübung', ['eigen']));
-		if (was && was.key !== ex.key) {
+		// Grund nur, wenn die Reihenfolge eine Bodenübung durch eine ohne Boden ersetzt hat; verschiebt sie nur die
+		// Variante (Tag B), sodass eine Bodenübung bleibt, gilt wie sonst „keine weitere passende Übung ohne Boden“
+		if (was && was.key !== ex.key && isFloor(was) && !isFloor(ex)) {
 			add(id, floorReason(ctx.ease.floor));
 			eased.add(ctx.ease.floor);
 		} else if (plain && isFloor(ex) && pool.indexOf(ex) >= pool.filter((x) => !isFloor(x)).length) add(id, floorKept(!pool.some((x) => !isFloor(x))));

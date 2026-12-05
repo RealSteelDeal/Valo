@@ -1,4 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
+import { footFrames } from '../helpers/footFrames.js';
 import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -209,7 +210,10 @@ test('E6: BMI-Zeile in der Vorschau mit „Warum?“; „Nicht nötig“ speiche
 	await expect(why).toContainText('Oppert 2021 (EASO)');
 	await expect(why).toContainText('NICE NG246');
 	await expect(why.getByRole('button', { name: 'Nicht nötig' })).toBeVisible();
+	// Beim Ausblenden bleibt der Fuß stehen (kein Höhensprung)
+	const frames = footFrames(page, 'Reihenfolge der Übungen');
 	await page.keyboard.press('Escape');
+	expect(new Set(await frames)).toEqual(new Set(['Nicht nötig']));
 	await expect(why).toBeHidden();
 	await expect(sheet(page)).toBeVisible();
 

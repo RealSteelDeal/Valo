@@ -73,7 +73,9 @@
 	const entry = $derived(planEntry(routines(catalog.templates)));
 	// „Was fällt schwer?“ (B4/B5): Schalter zeigt die Wirkung (eigene Angabe oder Automatik ab BMI ≥ 30)
 	const ease = $derived(easeOf({ coach: coachV, profile: profileV, body: bodyV }));
-	const easeOn = (k) => ease[k] === 'own' || ease[k] === 'auto';
+	// Schalter zeigen die Wirkung: eigene Angabe, Automatik oder (nur Stoßbelastung) eine Einschränkung (A13, gesperrt)
+	const easeOn = (k) => !!ease[k];
+	const autoKeys = $derived(['floor', 'impact'].filter((k) => ease[k] === 'auto'));
 	const kraftView = $derived(form.kraft === '' ? String(defaultKraftDays({ experience: form.experience })) : String(form.kraft));
 
 	onMount(() => {
@@ -370,14 +372,15 @@
 			<SettingRow
 				class="swrow"
 				title="Stoßbelastung"
-				help={ease.impact === 'restriction' ? 'z. B. Laufen · wegen deiner Einschränkung ist Rad vorbelegt' : 'z. B. Laufen'}
+				help={ease.impact === 'restriction' ? 'z. B. Laufen · an wegen deiner Einschränkung, Rad ist vorbelegt' : 'z. B. Laufen'}
 				checked={easeOn('impact')}
+				disabled={ease.impact === 'restriction'}
 				data-ease-key="impact"
 				onchange={(e) => toggleEase('impact', e.currentTarget.checked)}
 			/>
-			{#if ease.auto && ease.open.length}
+			{#if autoKeys.length && ease.open.length}
 				<div class="autoline" data-ease-auto>
-					<p>Automatisch an (BMI&nbsp;≥&nbsp;30)</p>
+					<p>{autoKeys.map((k) => EASE_LABEL[k]).join(' und ')}: automatisch an (BMI&nbsp;≥&nbsp;30)</p>
 					<button type="button" class="textbtn" onclick={easeNotNeeded}>Nicht nötig</button>
 				</div>
 			{/if}
@@ -477,7 +480,7 @@
 	.ease { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 	.autoline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 	.autoline p { margin: 0; font-size: 15px; }
-	.autoline .textbtn { min-height: 44px; color: var(--primary-ink); font-weight: 600; }
+	.autoline .textbtn { min-height: 44px; color: var(--info-ink); font-weight: 600; }
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));

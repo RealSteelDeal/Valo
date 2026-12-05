@@ -163,7 +163,13 @@ export function validCoach(v) {
 }
 
 export const coach = userField('coach', {}, validCoach);
-export const hasCoach = (c = coach.get()) => c?.v === 1 && !c.cleared;
+/**
+ * Nur „Was fällt schwer?“ gesetzt (z. B. „Nicht nötig“ ohne Trainingsprofil): gilt nicht als ausgefülltes Profil,
+ * sonst stünde in den Einstellungen „Ausgefüllt“ und „Übernehmen“ schriebe `plan_applied` (G).
+ */
+const easeOnly = (c) =>
+	Object.keys(c).every((k) => ['v', 'updated', 'prefs'].includes(k)) && Object.keys(isObj(c.prefs) ? c.prefs : {}).every((k) => EASE_PREFS.includes(k));
+export const hasCoach = (c = coach.get()) => c?.v === 1 && !c.cleared && !easeOnly(c);
 
 /** Stichtag: Konten, die davor angelegt wurden, behalten den Meiden-Rückfall und die Vorschlagskarte (G). */
 export const LEGACY_BEFORE = '2026-12-04T00:00:00Z';

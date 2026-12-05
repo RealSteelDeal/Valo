@@ -83,9 +83,12 @@ export function easeLine({ floor = '', cardio = '' } = {}) {
 	return parts.map((p, i) => `${p.text}${parts[i + 1]?.why === p.why ? '' : CAUSE[p.why]}`).join(' · ');
 }
 
-/** Begründung an einer Übung, deren Wahl sich durch die Reihenfolge ändert. */
+/**
+ * Begründung an einer Übung, die eine Bodenübung ersetzt. Bei der Automatik nur das Ergebnis: die Ursache steht in der
+ * Kopfzeile, die Herkunft (Setzung) im „Warum?“ über die Quelle 'G'.
+ */
 export const floorReason = (mode) =>
-	mode === 'auto' ? { text: 'Ohne Boden zuerst, weil BMI\u00a0≥\u00a030 (Gestaltungsentscheidung)', sources: [61, 'G'], ease: 'auto' } : { text: 'Ohne Boden zuerst – du hast „Am Boden“ als schwer markiert', sources: ['eigen'], ease: 'own' };
+	mode === 'auto' ? { text: 'Gewählt statt einer Übung am Boden', sources: [61, 'G'], ease: 'auto' } : { text: 'Ohne Boden zuerst – du hast „Am Boden“ als schwer markiert', sources: ['eigen'], ease: 'own' };
 
 /** Begründung, wenn trotz „ohne Boden zuerst“ eine Übung am Boden bleibt (nie ausschließen). */
 export const floorKept = (none) => ({ text: none ? 'Hier gab es keine passende Übung ohne Boden.' : 'Hier gab es keine weitere passende Übung ohne Boden.', sources: ['G'] });
@@ -98,10 +101,13 @@ export function easeWhy({ floor = '', cardio = '' } = {}) {
 	const lines = [];
 	const sources = [];
 	if (floor === 'auto' || cardio === 'auto') {
+		// Zuerst, was die App erkannt und geändert hat (Ebene 2: erst die Entscheidung), ohne Körperwerte
+		const did = [floor === 'auto' && 'stehen Übungen ohne Boden vorn', cardio === 'auto' && 'ist Rad vorbelegt'].filter(Boolean).join(' und ');
 		lines.push(
+			`Aus Gewicht und Größe ergibt sich ein BMI ab 30. Deshalb ${did}.`,
+			'Es fällt keine Übung weg, nur die Reihenfolge ändert sich.',
 			'Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung).',
 			'Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle. Die Grenze 30 und die Auswahl sind eine Gestaltungsentscheidung.',
-			'Es fällt keine Übung weg, nur die Reihenfolge ändert sich.',
 			'Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um. Die Leitlinie nutzt dieses Verhältnis bis zu einem BMI von 35, darüber ist es eine Gestaltungsentscheidung.',
 			'Gesundheitsnutzen gibt es bei jedem Gewicht.'
 		);
