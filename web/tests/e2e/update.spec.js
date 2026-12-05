@@ -70,8 +70,10 @@ test('In der laufenden Einheit wird nicht neu geladen, erst nach dem Verwerfen a
 
 test('Offenes Sheet: kein Neuladen; der nächste Link wird ein vollständiger Seitenaufruf', async ({ page }) => {
 	await page.clock.install();
-	// Heute-Karte an jedem Wochentag (der Standardplan hat sie nur Mo/Mi/Fr); Spec ohne timezoneId: Test und Browser in derselben Zone
-	await mockApi(page, { preset: presetRoutines({ notify: { plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] } }) });
+	// Heute geplant, damit die Heute-Karte an jedem Wochentag da ist (ohne timezoneId: Zeitzone des Prozesses).
+	const p = presetRoutines();
+	p.user.notify = { ...(p.user.notify || {}), plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
+	await mockApi(page, { preset: p });
 	const v = await versionMock(page);
 	await login(page);
 	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
@@ -142,8 +144,12 @@ test('Eingetippt, aber nicht gespeichert: kein Neuladen, auch ohne Fokus im Feld
 	await expect(kg).toHaveValue('81,4');
 
 	// Nach dem Speichern ist das Formular leer: Der nächste Moment im Vordergrund lädt neu.
+	// Erst wenn der Schreibzugriff am Server (body_log) fertig ist, sonst sperrt `saving` das Neuladen zu Recht
+	// (auf einem langsamen CI-Runner lief er sonst noch beim Zurückkehren).
+	const written = page.waitForResponse((r) => /\/api\/collections\/users\/records\//.test(r.url()) && r.request().method() === 'PATCH');
 	await page.getByRole('button', { name: 'Speichern' }).first().click();
 	await expect(kg).toHaveValue('');
+	await written;
 	const load = page.waitForEvent('load');
 	await backToForeground(page);
 	await load;
