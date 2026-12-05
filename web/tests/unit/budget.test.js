@@ -169,3 +169,17 @@ test('Planvorschlag-Optionen: minSets hält die Untergrenze, later kürzt markie
 	assert.deepEqual(sets(focus), [3, 3, 2, 2, 2, 2, 3]);
 	assert.deepEqual(cutPlan(kraft(), 45, { later: () => true }).after, cutPlan(kraft(), 45).after, 'alle markiert = wie ohne Option');
 });
+
+test('zone2First (Ziele mit Kraft vor Ausdauer, Z3): Zone 2 bis 15 min vor den Sätzen, ohne Option wie bisher', () => {
+	const plain = cutPlan(kraft(), 60);
+	const first = cutPlan(kraft(), 60, { zone2First: true });
+	assert.deepEqual(first.changes.map((c) => c.kind), ['warm', 'zone2', 'sets', 'sets']);
+	assert.equal(block(first, 'cardio').items[0].seconds, MIN_ZONE2_SEC, 'Untergrenze 15 min');
+	assert.ok(sets(first).filter((n) => n === 3).length > sets(plain).filter((n) => n === 3).length, 'mehr Sätze bleiben');
+	assert.ok(sets(first).every((n) => n >= 2));
+	assert.equal(first.fits, true);
+	// Pausen bleiben
+	assert.deepEqual(block(first, 'kraft').items.map((it) => it.rest), block(plain, 'kraft').items.map((it) => it.rest));
+	// Reicht schon Aufwärmen, ändert die Option nichts
+	assert.deepEqual(cutPlan(kraft(), 72, { zone2First: true }).changes, cutPlan(kraft(), 72).changes);
+});

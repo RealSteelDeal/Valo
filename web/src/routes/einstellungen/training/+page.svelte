@@ -254,7 +254,7 @@
 				<Segment class="gseg" size="sm" options={GOAL_WEIGHTS} value={form.goals[g.key] || 0} labelledby="g-{g.key}" optionLabel={(w) => `${g.label}: ${w.key ? w.label : 'keine Angabe'}`} onchange={(k) => (form.goals[g.key] = k)} />
 			</div>
 		{/each}
-		{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3].')}
+		{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3]. Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.')}
 	</section>
 
 	<section class="card" aria-labelledby="c-focus">

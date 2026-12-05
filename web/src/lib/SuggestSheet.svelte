@@ -1,6 +1,6 @@
 <!--
 	„Plan vorschlagen“ auf /plan: Schritt 1 Rahmen (nur für die Vorschau, nichts ins Profil), Schritt 2 Vorschau
-	(Routinen mit „Warum?“, Sätze je Gruppe, Plan-Check vorher/nachher, Woche), Schritt 3 nach dem Anlegen
+	(Ziel-Zeile mit „Warum?“, Routinen mit „Warum?“, Sätze je Gruppe, Plan-Check vorher/nachher, Woche), Schritt 3 nach dem Anlegen
 	„Wochenplan übernehmen?“. Angelegt wird nur mit „Als neue Routinen anlegen“, der Wochenplan ändert sich
 	erst mit „Übernehmen“ (über die Seite, mit Rückgängig). Bestehende Routinen bleiben unverändert.
 -->
@@ -25,7 +25,7 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	const SPLIT_OPTS = [{ key: 'ganzkoerper', label: 'Ganzkörper A/B' }, { key: 'ober_unter', label: 'Ober/Unter' }];
 
-	let { open = false, onclose, exercises = [], list = [], own = [], plan = [], coach = {}, profile = {}, entries = [], currentCheck = null, phaseKey, oncreated, onapply } = $props();
+	let { open = false, onclose, exercises = [], list = [], own = [], plan = [], coach = {}, profile = {}, body = [], entries = [], currentCheck = null, phaseKey, oncreated, onapply } = $props();
 
 	let step = $state(1);
 	let form = $state({ kraft: '2', ausdauer: '1', minutes: 60, split: 'ganzkoerper' });
@@ -41,7 +41,7 @@
 	// Beim Öffnen: Rahmen aus Trainingsprofil und aktuellem Plan, wieder bei Schritt 1
 	$effect.pre(() => {
 		if (open && !wasOpen) {
-			const f = frameOf({ coach, exercises, current: { plan, list }, phaseKey });
+			const f = frameOf({ coach, exercises, current: { plan, list }, phaseKey, profile: $state.snapshot(profile), body: $state.snapshot(body) });
 			form = { kraft: String(f.kraft), ausdauer: String(Math.min(3, f.ausdauer)), minutes: f.minutes, split: f.split };
 			step = 1;
 			result = null;
@@ -62,14 +62,15 @@
 	const byKey = $derived(Object.fromEntries(exercises.map((e) => [e.key, e])));
 	const focusText = $derived((coach?.focus || []).map((k) => FOCUS_GROUPS.find((g) => g.key === k)?.label).filter(Boolean).join(', '));
 	const nRestr = $derived(restrictionsDecided(coach) ? coach.restrictions.length : 0);
+	const nGoals = $derived(Array.isArray(coach?.goals) ? coach.goals.filter((g) => g?.weight > 0).length : 0);
 	const profileLine = $derived(
-		[focusText && `Schwerpunkt ${focusText}`, nRestr && `${nRestr} ${nRestr === 1 ? 'Einschränkung' : 'Einschränkungen'}`].filter(Boolean).join(' · ') || 'nichts angegeben'
+		[focusText && `Schwerpunkt ${focusText}`, nRestr && `${nRestr} ${nRestr === 1 ? 'Einschränkung' : 'Einschränkungen'}`, nGoals && `${nGoals} ${nGoals === 1 ? 'Ziel' : 'Ziele'}`].filter(Boolean).join(' · ') || 'nichts angegeben'
 	);
 
 	function preview() {
 		const c = $state.snapshot(coach) || {};
 		const frame = { ...c, days: { kraft: kraftN, ausdauer: ausdauerN }, minutes: form.minutes, prefs: { ...(c.prefs || {}), split: kraftN === 2 ? form.split : c.prefs?.split } };
-		result = suggestPlan({ coach: frame, profile: $state.snapshot(profile), exercises: $state.snapshot(exercises), entries, current: { plan: $state.snapshot(plan), list: $state.snapshot(list) }, phaseKey, now: new Date() });
+		result = suggestPlan({ coach: frame, profile: $state.snapshot(profile), body: $state.snapshot(body), exercises: $state.snapshot(exercises), entries, current: { plan: $state.snapshot(plan), list: $state.snapshot(list) }, phaseKey, now: new Date() });
 		err = '';
 		step = 2;
 	}
@@ -121,6 +122,11 @@
 	function openWhy(r, it) {
 		const reasons = r.reasons[it.id] || [];
 		why = { title: byKey[it.exercise]?.name || it.exercise, sources: [...new Set(reasons.flatMap((x) => x.sources))], data: { lines: reasons.map((x) => x.text) } };
+	}
+	// Ziele (coachGoals.js): eine Zeile in der Vorschau, die Gründe je Ziel im „Warum?“
+	function openGoals() {
+		const g = result?.goals;
+		if (g) why = { title: 'Deine Ziele', sources: [...new Set(g.reasons.flatMap((x) => x.sources))], data: { lines: g.reasons.map((x) => x.text) } };
 	}
 
 	async function create() {
@@ -189,6 +195,12 @@
 		<div class="sg">
 			<div class="sg-head">
 				<b>{headLine}</b>
+				{#if result.goals}
+					<p class="sg-goals">
+						<span>{result.goals.line}</span>
+						<button type="button" class="sg-why" aria-label="Warum: Deine Ziele" onclick={openGoals}>Warum?</button>
+					</p>
+				{/if}
 				<ul class="sg-intro">
 					{#each result.intro as t (t.text)}<li>{t.text}{#if shorts(t.sources)}<small>{' '}({shorts(t.sources)})</small>{/if}</li>{/each}
 				</ul>
@@ -301,6 +313,7 @@
 	.sg-note, .sg-text { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.sg-head { display: grid; gap: 6px; }
 	.sg-head b { font-size: 17px; }
+	.sg-goals { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, auto); column-gap: 4px; align-items: center; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
 	.sg-intro { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.sg-intro small { font-size: 13px; }
 	.sg-warn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--soft); }

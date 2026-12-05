@@ -150,6 +150,9 @@ export function weeklyRate(points, now = new Date(), window = 28) {
 	return den ? Math.round((num / den) * 7 * 100) / 100 : null;
 }
 
+/** (G) Innerhalb ±0,3 kg gilt ein Zielgewicht als erreicht (Prognose und Ziele-Steuerung im Planvorschlag). */
+export const GOAL_TOLERANCE_KG = 0.3;
+
 /**
  * Ziel: Rest bis zum Ziel und – wenn das Tempo in die richtige Richtung zeigt (mind. 0,05 kg/Woche) –
  * voraussichtliches Datum (höchstens 2 Jahre). Innerhalb ±0,3 kg gilt das Ziel als erreicht.
@@ -157,7 +160,7 @@ export function weeklyRate(points, now = new Date(), window = 28) {
 export function goalForecast(current, goal, rate, now = new Date()) {
 	if (current == null || goal == null) return null;
 	const rest = round1(goal - current);
-	if (Math.abs(rest) <= 0.3) return { rest, reached: true, date: null };
+	if (Math.abs(rest) <= GOAL_TOLERANCE_KG) return { rest, reached: true, date: null };
 	if (rate == null || Math.abs(rate) < 0.05 || Math.sign(rate) !== Math.sign(rest)) return { rest, reached: false, date: null };
 	const weeks = rest / rate;
 	if (weeks > 104) return { rest, reached: false, date: null };
