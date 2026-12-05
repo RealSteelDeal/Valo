@@ -211,7 +211,7 @@ down: Collection löschen
 
 Neue Migration `<ts>_user_body_more.js`:
 - `users.body_more` als JSON mit `maxSize` 1 000 000 (wie `body_log` nach `1796659200_body_log_size.js`).
-- `users.enc_body_more` als JSON mit `maxSize` 1 500 000 (wie `enc_body_log` in `freunde-e2e.md` 6.1, Base64 plus GCM ≈ × 1,34).
+- `users.enc_body_more` als JSON mit `maxSize` 1 500 000 (wie `enc_body_log` in `freunde-e2e.md` 6.1, Base64 plus GCM ≈ × 1,34). *Nachtrag Umsetzung (5. 12. 2026):* Das Feld und die Prüfung im Go-Hook (`body_more` kein Klartext bei `e2e_on` bzw. neuen Konten, Formprüfung von `enc_body_more`, `TestUsersPrivate`, `push_test.go`) kamen schon mit Freunde F-E2 (`1797436800_user_vault.js`, Protokoll `2026-12-05-freunde-fe2.md`); P4-3 braucht dafür keine Migration mehr, nur `body_more` in `SECRET_FIELDS`/`ENC_LIMITS` von `vault.js` und den Abgleich.
 - `down` entfernt beide Felder.
 
 ```

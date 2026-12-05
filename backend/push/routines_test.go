@@ -305,6 +305,26 @@ func TestUsersPrivate(t *testing.T) {
 	if can(b, c.UpdateRule, map[string]any{"body_more": map[string]any{"v": 1, "goal": map[string]any{"kg": 76, "start": 82, "from": "2026-12-05", "seen": []any{}}}}) {
 		t.Fatal("anderes Konto darf body_more nicht ändern")
 	}
+	// Ende-zu-Ende-Verschlüsselung (1797436800_user_vault.js): Schlüsseldaten, Schalter und verschlüsselte Felder
+	// gehören wie das übrige Konto nur dem Besitzer; lesen deckt die list/view-Regel oben für den ganzen Datensatz ab.
+	for _, f := range []string{"crypt", "e2e_on", "enc_coach", "enc_profile", "enc_body_log", "enc_body_more", "enc_ex_notes", "enc_tips"} {
+		if c.Fields.GetByName(f) == nil {
+			t.Fatalf("users.%s fehlt", f)
+		}
+		if c.Fields.GetByName(f).GetHidden() {
+			t.Fatalf("users.%s ist versteckt, der Besitzer muss es lesen", f)
+		}
+		var v any = map[string]any{"v": 1, "kid": "0123456789abcdef", "iv": "AAAAAAAAAAAAAAAA", "ct": "AAAAAAAAAAAAAAAAAAAAAA"}
+		if f == "e2e_on" {
+			v = false
+		}
+		if can(b, c.UpdateRule, map[string]any{f: v}) {
+			t.Fatalf("anderes Konto darf %s nicht ändern", f)
+		}
+		if !can(a, c.UpdateRule, map[string]any{f: v}) {
+			t.Fatalf("Besitzer muss %s ändern dürfen (Form prüft der Hook in backend/vault)", f)
+		}
+	}
 	// Anlegen und Löschen nur als Superuser bzw. über eigene Routen (Freunde-Paket, users_auth_hardening).
 	if c.CreateRule != nil || c.DeleteRule != nil {
 		t.Fatalf("users.createRule/deleteRule = %v/%v, erwartet null", c.CreateRule, c.DeleteRule)

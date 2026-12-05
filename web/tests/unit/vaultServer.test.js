@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import * as v from '../../src/lib/vault.js';
+
+// Client (vault.js, F-E1) und Server (Migration *_user_vault.js und Hook backend/vault, F-E2) müssen dieselben
+// Felder, Größen und Grenzen kennen, sonst weist der Server ab, was der Client schreibt (oder umgekehrt).
+const root = new URL('../../../backend/', import.meta.url);
+const migDir = new URL('pb_migrations/', root);
+const migFile = readdirSync(migDir).filter((f) => f.endsWith('_user_vault.js'));
+const MIG = readFileSync(new URL(migFile[0], migDir), 'utf8');
+const GO = readFileSync(new URL('vault/vault.go', root), 'utf8');
+
+const goConst = (name) => {
+	const m = GO.match(new RegExp(`\\b${name}\\s*=\\s*([0-9_]+)`));
+	assert.ok(m, `Go-Konstante ${name} fehlt`);
+	return Number(m[1].replaceAll('_', ''));
+};
+
+test('genau eine Migration *_user_vault.js', () => {
+	assert.equal(migFile.length, 1);
+});
+
+test('Migration: Größe je enc_* und crypt wie ENC_LIMITS/CRYPT_LIMIT', () => {
+	const sizes = Object.fromEntries([...MIG.matchAll(/\["(\w+)",\s*(\d+)\]/g)].map((m) => [m[1], Number(m[2])]));
+	assert.equal(sizes.crypt, v.CRYPT_LIMIT);
+	for (const f of v.SECRET_FIELDS) assert.equal(sizes[v.encField(f)], v.ENC_LIMITS[f], f);
+	// body_more ist das sechste geheime Feld (koerper-p4.md 3.2.2); vault.js nimmt es mit P4-3 auf, gleiche Grenze wie body_log
+	assert.equal(sizes.enc_body_more, v.ENC_LIMITS.body_log);
+	assert.match(MIG, /BoolField\(\{ name: "e2e_on" \}\)/);
+});
+
+test('Hook: geheime Felder = SECRET_FIELDS plus body_more', () => {
+	const m = GO.match(/var PlainFields = \[\]string\{([^}]*)\}/);
+	assert.ok(m, 'PlainFields fehlt');
+	const go = [...m[1].matchAll(/"(\w+)"/g)].map((x) => x[1]);
+	assert.deepEqual([...go].sort(), [...v.SECRET_FIELDS, 'body_more'].sort());
+});
+
+test('Hook: Grenzen wie vault.js', () => {
+	assert.equal(goConst('IterMin'), v.KDF_ITER_MIN);
+	assert.equal(goConst('IterMax'), v.KDF_ITER_MAX);
+	assert.ok(v.KDF_ITER >= v.KDF_ITER_MIN && v.KDF_ITER <= v.KDF_ITER_MAX);
+	assert.equal(goConst('SaltBytes'), v.SALT_BYTES);
+	assert.equal(goConst('IVBytes'), v.IV_BYTES);
+	assert.match(GO, new RegExp(`Alg\\s*=\\s*"${v.ALG}"`));
+	// IV-Text: 12 Byte als Base64url ohne Auffüllung
+	assert.equal(goConst('ivChars'), Math.ceil((v.IV_BYTES * 4) / 3));
+});

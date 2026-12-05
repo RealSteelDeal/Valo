@@ -323,3 +323,38 @@ func (e *env) raw(method, path string, auth *core.Record) *httptest.ResponseReco
 	e.mux.ServeHTTP(rec, req)
 	return rec
 }
+
+// Konto mit Ende-zu-Ende-Verschlüsselung (F-E2): Der Server exportiert Schlüsseldaten und verschlüsselte Felder
+// unverändert (er kann sie nicht lesen); das Entschlüsseln übernimmt der Client (freunde.md 3.8, ab F-E4).
+func TestExportVault(t *testing.T) {
+	e := setup(t)
+	u := newUser(t)
+	blob := map[string]any{"v": 1, "kid": "0123456789abcdef", "iv": "AAAAAAAAAAAAAAAA", "ct": "AAAAAAAAAAAAAAAAAAAAAAAA"}
+	u.Set("e2e_on", true)
+	u.Set("crypt", map[string]any{"v": 1, "kid": "0123456789abcdef", "alg": "A256GCM"})
+	u.Set("enc_coach", blob)
+	u.Set("enc_body_more", blob)
+	if err := testApp.Save(u); err != nil {
+		t.Fatal(err)
+	}
+	req := e.do("GET", "/api/account/export", "", u)
+	if req.code != http.StatusOK {
+		t.Fatalf("Export: %d %s", req.code, req.body)
+	}
+	var doc exportDoc
+	if err := json.Unmarshal([]byte(req.body), &doc); err != nil {
+		t.Fatal(err)
+	}
+	a := doc.Account
+	if a["e2e_on"] != true || a["crypt"].(map[string]any)["kid"] != "0123456789abcdef" {
+		t.Fatalf("Schlüsseldaten: %v %v", a["e2e_on"], a["crypt"])
+	}
+	for _, f := range []string{"enc_coach", "enc_body_more"} {
+		if m, _ := a[f].(map[string]any); m["ct"] != blob["ct"] {
+			t.Errorf("%s: %v", f, a[f])
+		}
+	}
+	if a["coach"] != nil || a["enc_profile"] != nil {
+		t.Errorf("leere Felder: coach %v, enc_profile %v", a["coach"], a["enc_profile"])
+	}
+}

@@ -1,6 +1,7 @@
 // PocketBase als Go-Programm: Verhalten wie das offizielle Binary (JS-Migrationen,
 // Hooks, statisches Frontend mit Cache-Control), ergänzt um den Push-Versand unter /api/push, den
-// Puls-Import aus Apple Health unter /api/hr und die Konto-Routen des Freunde-Pakets (/api/about, /api/account).
+// Puls-Import aus Apple Health unter /api/hr, die Konto-Routen des Freunde-Pakets (/api/about, /api/account) und den
+// Schutz der Gesundheitsangaben vor Klartext bei Ende-zu-Ende-Verschlüsselung (vault).
 package main
 
 import (
@@ -20,6 +21,7 @@ import (
 	"trainingslog/hrimport"
 	"trainingslog/push"
 	"trainingslog/static"
+	"trainingslog/vault"
 
 	_ "time/tzdata" // Zeitzonen auch im schlanken Alpine-Image
 )
@@ -55,6 +57,7 @@ func main() {
 	push.Register(app)
 	hrimport.Register(app)
 	account.Register(app, account.Config{PublicDir: publicDir})
+	vault.Register(app)
 
 	app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
 		Func: func(e *core.ServeEvent) error {

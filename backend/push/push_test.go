@@ -590,6 +590,22 @@ func TestPushIgnoresBodyAndEase(t *testing.T) {
 	}
 }
 
+// Verschlüsselte Gesundheitsangaben (Freunde F-E2, users.crypt und enc_*) liest der Zeitplan nie: Der Server hat keinen
+// Schlüssel, und Mitteilungen brauchen sie nicht (freunde-e2e.md 3). e2e_on darf er später lesen (Stufe 2, 10.2).
+func TestPushIgnoresVault(t *testing.T) {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, word := range []string{"enc_", `"crypt"`, "crypt.", "vault"} {
+			if strings.Contains(string(src), word) {
+				t.Errorf("%s enthält %s", f, word)
+			}
+		}
+	}
+}
+
 // Abweichungen vom Plan (sessions.plan_trace) sind App-intern und gehören nie in Mitteilungen.
 func TestPushIgnoresPlanTrace(t *testing.T) {
 	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
