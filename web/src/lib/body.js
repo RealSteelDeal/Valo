@@ -1,6 +1,6 @@
 import { userField } from './userField.js';
 import { dayKey } from './phase.js';
-import { readProfile, saveProfile } from './profile.js';
+import { readProfile, saveProfile, profileField } from './profile.js';
 
 // Körperdaten am Konto (users.body_log): ein Eintrag je Tag, neuester zuletzt.
 // { date: 'YYYY-MM-DD', kg?, fat?, waist?, chest?, arm?, hip?, thigh? } – jeder Wert optional.
@@ -69,7 +69,7 @@ export function mergeLog(base, local, server) {
 	return validLog([...out.values()]);
 }
 
-export const bodyLog = userField('body_log', [], validLog, { merge: mergeLog });
+export const bodyLog = userField('body_log', [], validLog, { merge: mergeLog, secret: true });
 
 const keyOf = (date) => (typeof date === 'string' ? date : dayKey(date));
 
@@ -329,6 +329,8 @@ const PROFILE_KEY = { kg: 'weight_kg', fat: 'body_fat_pct' };
  * nicht durch eine andere Eingabe zurück. Kalorien rechnen mit dem Gewicht.
  */
 export function profileFromLog(log, keys) {
+	// Automatisch nachgezogen: bei gesperrtem Profil bzw. Verlauf (verschlüsselt, hier noch nicht entschlüsselt) nichts.
+	if (profileField.locked() || bodyLog.locked()) return;
 	const p = readProfile();
 	const next = { ...p };
 	for (const k of keys) {

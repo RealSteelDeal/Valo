@@ -11,7 +11,7 @@
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
-	import { clearAccountData } from '$lib/account';
+	import { clearAccountData, vaultCleared } from '$lib/account';
 	import { flush, readOutbox } from '$lib/outbox';
 	import { flushActivities, pendingActivities } from '$lib/activityOutbox';
 	import { syncUserFields, pendingUserFields } from '$lib/userField';
@@ -103,6 +103,7 @@
 		else if (deviceEnabled()) await disablePush().catch(() => {});
 		clearAccountData({ keepOwner: true });
 		pb.authStore.clear();
+		await vaultCleared(); // Schlüssel der Verschlüsselung (tl-vault) ist weg, bevor die Seite neu startet
 		location.replace('/'); // frischer Start: nichts aus dem Speicher des alten Kontos bleibt stehen
 	}
 
