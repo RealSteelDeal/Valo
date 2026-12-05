@@ -36,3 +36,7 @@ Selbstprüfung des Diffs: Antworten ohne Körper (204 bei `delete`, Realtime-Abo
 
 ## Offen
 Keine.
+
+## Nachtrag: main-Lauf nach dem Merge (#70)
+- Der `test`-Job auf main scheiterte an `update.spec.js` „Eingetippt, aber nicht gespeichert …“ (auch in der Wiederholung): Nach „Speichern“ auf /koerper wartete der Test nur auf das erste PATCH an `users`. Es sind zwei (`body_log` und, weil sich das Gewicht ändert, `profile` über `profileFromLog`); lief das zweite beim Zurückkehren noch, sperrte `saving` (`pendingWrites()`) das Neuladen zu Recht, und danach kam kein weiterer Anlass. Im PR-Lauf und lokal (30/30) grün, also Zeitfrage auf dem Runner.
+- Fix im Test (keine Abschwächung): Er zählt alle Schreibzugriffe an `/api/` und kehrt erst zurück, wenn keiner mehr offen ist (lokal geprüft: genau 2). Die Erwartung bleibt „der nächste Moment im Vordergrund lädt neu“. `update.spec.js --repeat-each 10` 60/60.
