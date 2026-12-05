@@ -111,3 +111,43 @@ test('Nach dem Abmelden zurückgeschriebene Daten sieht ein anderes Konto nicht'
 	await login(page);
 	expect(await page.evaluate(() => localStorage.getItem('tl-ex_notes') ?? '')).not.toContain('fremde Notiz');
 });
+
+test('Anmelde-Auffrischung ohne lesbare Antwort meldet nicht ab (auch nicht in der nächsten Seite)', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	// 200 ohne Körper – wie eine Antwort, deren Körper beim Verlassen der Seite nicht mehr gelesen wird.
+	let refreshes = 0;
+	await page.route(/\/api\/collections\/users\/auth-refresh/, (route) => { refreshes++; return route.fulfill({ status: 200, contentType: 'application/json', body: '' }); });
+	await page.goto('/einstellungen');
+	await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
+	await expect.poll(() => refreshes).toBeGreaterThanOrEqual(1);
+	await page.goto('/');
+	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+	await expect.poll(() => refreshes).toBeGreaterThanOrEqual(2);
+	await expect(page.getByRole('button', { name: 'Anmelden' })).toHaveCount(0);
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pocketbase_auth') || '{}').token)).toMatch(/\./);
+});
+
+test('Anmeldung ohne lesbare Antwort: Hinweis auf die Verbindung, nicht auf E-Mail und Passwort', async ({ page }) => {
+	await mockApi(page);
+	let reply = 'leer';
+	await page.route(/\/api\/collections\/users\/auth-with-password/, (route) => {
+		if (reply === 'leer') return route.fulfill({ status: 200, contentType: 'application/json', body: '' });
+		if (reply === 'abgelehnt') return route.fulfill({ status: 400, json: { status: 400, message: 'Failed to authenticate.', data: {} } });
+		return route.fallback();
+	});
+	await page.goto('/');
+	await page.fill('input[type=email]', 'test@example.at');
+	await page.fill('input[type=password]', 'x');
+	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz nochmal versuchen.');
+	expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
+
+	reply = 'abgelehnt';
+	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
+
+	reply = 'ok';
+	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+});

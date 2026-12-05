@@ -16,6 +16,42 @@ const withItem = (ref) => (ref && MEDIA_ITEMS[ref.dir] ? { ...ref, item: MEDIA_I
 /** Bilder einer Übung (Key) bzw. Cardio-Aktivität: { dir, fit, note?, item } oder null. */
 export const mediaOf = (key) => withItem(MEDIA_BY_KEY[key]);
 export const activityMediaOf = (key) => withItem(MEDIA_BY_ACTIVITY[key]);
+// Altwert „laufband“ (ohne gehen/laufen, ältere Einträge) zeigt das Laufband im Gehen; „gemischt“ und draußen haben kein Bild.
+const ACTIVITY_ALIAS = { laufband: 'laufband_gehen' };
+/** Bild einer Aktivität inkl. Altwerte → wie `activityMediaOf` oder null. */
+export const activityMediaFor = (key) => activityMediaOf(ACTIVITY_ALIAS[key] || key);
+
+/**
+ * Vorschaubild auf der Timer-Karte: erstes Bild der Folge des gewählten Geräts → { media, frame, url } bzw. null
+ * (keine Aktivität gewählt oder Aktivität ohne Bild, z. B. draußen: dann nur das Piktogramm).
+ */
+export function activityThumb(key) {
+	const media = key ? activityMediaFor(key) : null;
+	if (!media) return null;
+	const frame = media.item.frames[0];
+	return { media, frame, url: mediaUrl(frame) };
+}
+
+/**
+ * Name der Fläche des Vorschaubilds (deutsch). state: 'bild' (Zeichnung geladen) | 'offline' | 'missing' | 'laden' |
+ * 'piktogramm' (Aktivität ohne Bild). Bis das Bild da ist bzw. ohne Netz steht das Piktogramm in der Fläche.
+ */
+export function thumbAlt(label, state, note = '') {
+	if (state === 'bild') return `${label}: Strichzeichnung${note ? ` – ${note}` : ''}`;
+	if (state === 'offline') return `${label}: Piktogramm, Bild noch nicht geladen – es braucht einmal Netz.`;
+	if (state === 'missing') return `${label}: Piktogramm, Bild gerade nicht verfügbar.`;
+	return `${label}: Piktogramm`;
+}
+
+/**
+ * Übungshilfe aus der Timer-Karte: das in der Einheit gewählte Gerät vorauswählen (gleicher Ordner), sonst das Bild
+ * der Übung. → id aus `mediaChoices`
+ */
+export function initialChoice(choices, device) {
+	const dir = device ? activityMediaFor(device)?.dir : '';
+	return (dir && choices.find((c) => c.dir === dir)?.id) || choices[0]?.id || 'own';
+}
+
 /** Globale Übung ohne passendes Bild (bewusste Lücke laut Auswahl). */
 export const isMediaGap = (key) => MEDIA_GAPS.includes(key);
 
@@ -126,4 +162,21 @@ export function creditEntries(names = {}) {
 		];
 		return { dir, item, source: MEDIA_SOURCES[item.src], users };
 	});
+}
+
+const initialOf = (text) => {
+	const c = (text || '').trim().charAt(0).toUpperCase().normalize('NFD').charAt(0);
+	return /[A-Z]/.test(c) ? c : '#';
+};
+
+/** Nachweis-Seite: Karten nach Verwendung sortiert (deutsch), dazu die Sprungliste je Anfangsbuchstabe (erster Ordner). */
+export function creditIndex(entries) {
+	const head = (e) => e.users.join(', ');
+	const sorted = [...entries].sort((a, b) => head(a).localeCompare(head(b), 'de'));
+	const letters = [];
+	for (const e of sorted) {
+		const letter = initialOf(head(e));
+		if (letters.at(-1)?.letter !== letter) letters.push({ letter, dir: e.dir });
+	}
+	return { sorted, letters };
 }

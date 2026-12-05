@@ -1,6 +1,7 @@
 import { pb } from './pb.js';
 import { cachedCatalog } from './data.js';
 import { traceForUpload } from './plantrace.js';
+import { reachedServer } from './safeSend.js';
 
 // Gespeicherte Einheiten landen zuerst hier (localStorage) und werden
 // hochgeladen, sobald Netz und gültige Anmeldung da sind. Jeder Schritt wird
@@ -93,6 +94,18 @@ async function findSession(clientId) {
 	try { return (await pb.collection('sessions').getFirstListItem(`client_id="${safe}"`)).id; } catch { return null; }
 }
 
+/**
+ * Kind-Datensatz anlegen. Kam die Antwort (2xx) nicht ganz an, ist er trotzdem angelegt und zählt als erledigt:
+ * Anders als Einheiten (client_id) hätte ein zweiter Versuch keinen Schutz vor einem Duplikat.
+ */
+async function created(create) {
+	try {
+		await create();
+	} catch (e) {
+		if (!reachedServer(e)) throw e;
+	}
+}
+
 async function doFlush() {
 	if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 	if (!pb.authStore.isValid) return;
@@ -126,7 +139,8 @@ async function doFlush() {
 					const rec = await pb.collection('sessions').create({ ...traceForUpload(it.session), title, user: uid, template, client_id: it.client_id });
 					it.sessionId = rec.id;
 				} catch (e) {
-					const existing = e?.status === 400 ? await findSession(it.client_id) : null;
+					// 400 = client_id schon vergeben; reachedServer = angelegt, nur die Antwort kam nicht an.
+					const existing = e?.status === 400 || reachedServer(e) ? await findSession(it.client_id) : null;
 					if (!existing) throw e;
 					it.sessionId = existing;
 				}
@@ -135,12 +149,12 @@ async function doFlush() {
 			while (it.doneSets < it.sets.length) {
 				const s = it.sets[it.doneSets];
 				// Einträge älterer Stände ohne Satztyp/Reserve: Arbeitssatz ohne Angabe.
-				if (exId[s.key]) await pb.collection('set_logs').create({ session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure });
+				if (exId[s.key]) await created(() => pb.collection('set_logs').create({ session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure }));
 				it.doneSets++;
 				save();
 			}
 			while (it.doneCardio < it.cardio.length) {
-				await pb.collection('cardio_logs').create({ session: it.sessionId, ...it.cardio[it.doneCardio] });
+				await created(() => pb.collection('cardio_logs').create({ session: it.sessionId, ...it.cardio[it.doneCardio] }));
 				it.doneCardio++;
 				save();
 			}

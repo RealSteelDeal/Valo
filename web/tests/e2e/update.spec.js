@@ -15,6 +15,17 @@ async function versionMock(page) {
 	return m;
 }
 
+/** Zählt Schreibzugriffe (alles außer GET) an /api/: offen und fertig (auch gescheitert). */
+async function trackApiWrites(page) {
+	const w = { open: 0, done: 0 };
+	const isWrite = (req) => req.method() !== 'GET' && new URL(req.url()).pathname.startsWith('/api/');
+	page.on('request', (req) => { if (isWrite(req)) w.open++; });
+	const end = (req) => { if (isWrite(req)) { w.open--; w.done++; } };
+	page.on('requestfinished', end);
+	page.on('requestfailed', end);
+	return w;
+}
+
 const mark = (page) => page.evaluate(() => { window.__alterStand = true; });
 const marked = (page) => page.evaluate(() => window.__alterStand === true);
 
@@ -144,12 +155,21 @@ test('Eingetippt, aber nicht gespeichert: kein Neuladen, auch ohne Fokus im Feld
 	await expect(kg).toHaveValue('81,4');
 
 	// Nach dem Speichern ist das Formular leer: Der nächste Moment im Vordergrund lädt neu.
-	// Erst wenn der Schreibzugriff am Server (body_log) fertig ist, sonst sperrt `saving` das Neuladen zu Recht
-	// (auf einem langsamen CI-Runner lief er sonst noch beim Zurückkehren).
-	const written = page.waitForResponse((r) => /\/api\/collections\/users\/records\//.test(r.url()) && r.request().method() === 'PATCH');
+	// Erst wenn beide Kontofelder am Server sind (body_log und, weil sich das Gewicht ändert, das Körperprofil),
+	// sonst sperrt `saving` das Neuladen zu Recht. Nicht auf einen Zwischenstand der Zähler warten: body_log
+	// fragt vor seinem PATCH erst den Serverstand ab (GET, kein Schreibzugriff); ist das Profil-PATCH vorher
+	// fertig, wären kurz keine Schreibzugriffe offen, obwohl einer noch kommt. `dirty` fällt erst nach dem PATCH.
+	const writes = await trackApiWrites(page);
 	await page.getByRole('button', { name: 'Speichern' }).first().click();
 	await expect(kg).toHaveValue('');
-	await written;
+	const synced = () => page.evaluate(() => ['tl-body_log', 'tl-profile'].every((k) => {
+		const st = JSON.parse(localStorage.getItem(k) || 'null');
+		return !!st && !st.dirty;
+	}));
+	await expect.poll(synced).toBe(true);
+	await expect.poll(() => writes.done).toBeGreaterThanOrEqual(2);
+	await expect.poll(() => writes.open).toBe(0);
+	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))); // Antwort im Client verarbeitet
 	const load = page.waitForEvent('load');
 	await backToForeground(page);
 	await load;

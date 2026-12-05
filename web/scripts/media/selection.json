@@ -1,5 +1,5 @@
 {
-	"$comment": "Auswahl der Übungsbilder (Paket Übungsmedien, Teil 1). Quelle der Entscheidungen: Medienauswahl vom 4. 12. 2026 (nicht im Repo), Zusammenfassung in docs/konzepte/medien.md. Erzeugt static/media/ und src/lib/media.data.js über scripts/media.mjs.",
+	"$comment": "Auswahl der Übungsbilder (Paket Übungsmedien, Teil 1 und 2). Quelle der Entscheidungen: Medienauswahl vom 4. 12. 2026 (nicht im Repo), Zusammenfassung in docs/konzepte/medien.md. Erzeugt static/media/ und src/lib/media.data.js über scripts/media.mjs.",
 	"sources": {
 		"wg": {
 			"name": "Workout Guide",
@@ -160,6 +160,11 @@
 					"key": "ar",
 					"fit": "ähnlich",
 					"note": "Abgebildet mit Kurzhantel statt am Kabelzug."
+				},
+				{
+					"key": "ba_ar",
+					"fit": "ähnlich",
+					"note": "Abgebildet mit Kurzhantel statt mit Band."
 				}
 			],
 			"sha256": [
@@ -180,6 +185,10 @@
 					"key": "pa",
 					"fit": "ähnlich",
 					"note": "Abgebildet mit Band statt am Kabelzug."
+				},
+				{
+					"key": "ba_pa",
+					"fit": "genau"
 				}
 			]
 		},
@@ -279,6 +288,11 @@
 				{
 					"key": "tr",
 					"fit": "genau"
+				},
+				{
+					"key": "ba_trizeps",
+					"fit": "ähnlich",
+					"note": "Abgebildet am Kabelzug mit Seil statt mit Band."
 				}
 			]
 		},
@@ -425,6 +439,10 @@
 			"keys": [
 				{
 					"key": "bim",
+					"fit": "genau"
+				},
+				{
+					"key": "sz_scott",
 					"fit": "genau"
 				}
 			]
@@ -633,6 +651,1340 @@
 					"note": "Nur die Ausgangsstellung: Die Arme bleiben senkrecht über den Schultern."
 				}
 			]
+		},
+		{
+			"dir": "lh_bank",
+			"src": "wg",
+			"id": "bench-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_bank",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_schraeg",
+			"src": "wg",
+			"id": "incline-bench-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_schraeg",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_eng",
+			"src": "wg",
+			"id": "close-grip-bench-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_eng",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_kniebeuge",
+			"src": "wg",
+			"id": "squat",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_kniebeuge",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_front",
+			"src": "wg",
+			"id": "front-squat",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_front",
+					"fit": "genau",
+					"note": "Abgebildet mit Kreuzgriff (Arme vor der Brust gekreuzt)."
+				}
+			]
+		},
+		{
+			"dir": "lh_kreuz",
+			"src": "wg",
+			"id": "deadlift",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_kreuz",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_rdl",
+			"src": "wg",
+			"id": "romanian-deadlift",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_rdl",
+					"fit": "genau",
+					"note": "Im letzten Bild geht die Stange tiefer als nötig – bis knapp unter die Knie reicht."
+				}
+			]
+		},
+		{
+			"dir": "lh_goodm",
+			"src": "wg",
+			"id": "good-morning",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_goodm",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_rudern",
+			"src": "wg",
+			"id": "barbell-row",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_rudern",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_schulter",
+			"src": "wg",
+			"id": "overhead-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_schulter",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_curl",
+			"src": "ek",
+			"id": "0211",
+			"frames": [
+				"relaxation",
+				"tension"
+			],
+			"keys": [
+				{
+					"key": "lh_curl",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_hipthrust",
+			"src": "wg",
+			"id": "hip-thrust",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_hipthrust",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_ausfall",
+			"src": "ek",
+			"id": "0114",
+			"frames": [
+				"relaxation",
+				"tension"
+			],
+			"keys": [
+				{
+					"key": "lh_ausfall",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "lh_landmine",
+			"src": "wg",
+			"id": "landmine-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "lh_landmine",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "sz_curl",
+			"src": "wg",
+			"id": "ez-bar-curl",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "sz_curl",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "sz_french",
+			"src": "wg",
+			"id": "skull-crusher",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "sz_french",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_bank",
+			"src": "wg",
+			"id": "dumbbell-bench-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_bank",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_schraeg",
+			"src": "wg",
+			"id": "incline-dumbbell-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_schraeg",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_fly",
+			"src": "wg",
+			"id": "dumbbell-fly",
+			"frames": [
+				1,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_fly",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_schulter",
+			"src": "wg",
+			"id": "seated-dumbbell-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_schulter",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_seit",
+			"src": "wg",
+			"id": "lateral-raise",
+			"frames": [
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_seit",
+					"fit": "genau",
+					"note": "Nur die Ausgangsstellung: gehoben wird nur bis knapp unter Schulterhöhe."
+				}
+			]
+		},
+		{
+			"dir": "kh_front",
+			"src": "wg",
+			"id": "front-raise",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_front",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_revfly",
+			"src": "ek",
+			"id": "0032",
+			"frames": [
+				"relaxation",
+				"tension"
+			],
+			"keys": [
+				{
+					"key": "kh_revfly",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_rudern_sb",
+			"src": "oea",
+			"id": "chest-supported-row",
+			"frames": [
+				1
+			],
+			"keys": [
+				{
+					"key": "kh_rudern_sb",
+					"fit": "genau"
+				}
+			],
+			"sha256": [
+				"03aa61f8692ea44523b3b98f236c7670e1e439cf660094e650d62a42fabe9c60"
+			]
+		},
+		{
+			"dir": "kh_hammer",
+			"src": "wg",
+			"id": "hammer-curl",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_hammer",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_konz",
+			"src": "wg",
+			"id": "concentration-curl",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_konz",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_kickback",
+			"src": "wg",
+			"id": "tricep-kickback",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_kickback",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_trizeps_ok",
+			"src": "wg",
+			"id": "dumbbell-overhead-tricep-extension",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_trizeps_ok",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_rdl",
+			"src": "wg",
+			"id": "dumbbell-romanian-deadlift",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_rdl",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_shrug",
+			"src": "wg",
+			"id": "dumbbell-shrug",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_shrug",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_farmer",
+			"src": "wg",
+			"id": "farmer-carry",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kh_farmer",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kh_boden",
+			"src": "ek",
+			"id": "0070",
+			"frames": [
+				"relaxation",
+				"tension"
+			],
+			"keys": [
+				{
+					"key": "kh_boden",
+					"fit": "ähnlich",
+					"note": "Abgebildet einarmig mit Langhantel statt mit zwei Kurzhanteln."
+				}
+			]
+		},
+		{
+			"dir": "kb_crossover",
+			"src": "wg",
+			"id": "cable-fly",
+			"frames": [
+				1,
+				2
+			],
+			"keys": [
+				{
+					"key": "kb_crossover",
+					"fit": "ähnlich",
+					"note": "Abgebildet mit den Rollen oben statt auf Schulterhöhe."
+				}
+			]
+		},
+		{
+			"dir": "kb_seit",
+			"src": "wg",
+			"id": "cable-lateral-raise",
+			"frames": [
+				3,
+				2
+			],
+			"keys": [
+				{
+					"key": "kb_seit",
+					"fit": "ähnlich",
+					"note": "Abgebildet beidarmig; einarmig genauso, nur bis knapp unter Schulterhöhe."
+				},
+				{
+					"key": "ba_seit",
+					"fit": "ähnlich",
+					"note": "Abgebildet am Kabelzug; mit dem Band unter den Füßen genauso, nur bis knapp unter Schulterhöhe."
+				}
+			]
+		},
+		{
+			"dir": "kb_armzug",
+			"src": "wg",
+			"id": "straight-arm-pulldown",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kb_armzug",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kb_crunch",
+			"src": "wg",
+			"id": "cable-crunch",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kb_crunch",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kb_kickback",
+			"src": "wg",
+			"id": "cable-kickback",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "kb_kickback",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_butterfly",
+			"src": "wg",
+			"id": "pec-deck",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_butterfly",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_schulter",
+			"src": "wg",
+			"id": "machine-shoulder-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_schulter",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_hack",
+			"src": "wg",
+			"id": "hack-squat",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_hack",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_beinb_l",
+			"src": "wg",
+			"id": "lying-leg-curl",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_beinb_l",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_abd",
+			"src": "wg",
+			"id": "hip-abduction-machine",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_abd",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_waden_st",
+			"src": "wg",
+			"id": "standing-calf-raise",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_waden_st",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_waden_si",
+			"src": "wg",
+			"id": "seated-calf-raise",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_waden_si",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_mp_kb",
+			"src": "wg",
+			"id": "smith-machine-squat",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_mp_kb",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_mp_bank",
+			"src": "wg",
+			"id": "smith-machine-bench-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_mp_bank",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ma_dips",
+			"src": "wg",
+			"id": "assisted-dip",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ma_dips",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_dips",
+			"src": "wg",
+			"id": "dip",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_dips",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_bankdips",
+			"src": "wg",
+			"id": "chair-dip",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_bankdips",
+					"fit": "ähnlich",
+					"note": "Abgebildet mit gestreckten Beinen; mit angewinkelten Beinen ist es leichter."
+				}
+			]
+		},
+		{
+			"dir": "eg_klimmzug",
+			"src": "wg",
+			"id": "chin-up",
+			"frames": [
+				1,
+				2
+			],
+			"keys": [
+				{
+					"key": "eg_klimmzug",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_liegestuetz",
+			"src": "wg",
+			"id": "push-up",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_liegestuetz",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_rudern",
+			"src": "wg",
+			"id": "inverted-row",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_rudern",
+					"fit": "genau"
+				},
+				{
+					"key": "eg_tischrudern",
+					"fit": "ähnlich",
+					"note": "Abgebildet an einer Stange; unter dem Tisch greifst du die Tischkante."
+				}
+			]
+		},
+		{
+			"dir": "eg_beinheben",
+			"src": "wg",
+			"id": "hanging-knee-raise",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_beinheben",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_crunch",
+			"src": "wg",
+			"id": "weighted-crunch",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_crunch",
+					"fit": "ähnlich",
+					"note": "Abgebildet mit Gewichtsscheibe; ohne Gewicht die Hände vor der Brust oder an den Schläfen."
+				}
+			]
+		},
+		{
+			"dir": "eg_seitstuetz",
+			"src": "wg",
+			"id": "side-plank",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_seitstuetz",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_twist",
+			"src": "wg",
+			"id": "russian-twist",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_twist",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_ausfall_v",
+			"src": "wg",
+			"id": "forward-lunge",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_ausfall_v",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_bulgar",
+			"src": "wg",
+			"id": "bulgarian-split-squat",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_bulgar",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_stepup",
+			"src": "wg",
+			"id": "step-up",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_stepup",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_waden1",
+			"src": "wg",
+			"id": "single-leg-calf-raise",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_waden1",
+					"fit": "ähnlich",
+					"note": "Abgebildet am Boden; auf einer Stufe sinkt die Ferse tiefer."
+				}
+			]
+		},
+		{
+			"dir": "eg_kniebeuge",
+			"src": "wg",
+			"id": "bodyweight-squat",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_kniebeuge",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_ausfall_r",
+			"src": "wg",
+			"id": "reverse-lunge",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_ausfall_r",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_ausfall_s",
+			"src": "wg",
+			"id": "lateral-lunge",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_ausfall_s",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_wandsitz",
+			"src": "wg",
+			"id": "wall-sit",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_wandsitz",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_bridge1",
+			"src": "wg",
+			"id": "single-leg-glute-bridge",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_bridge1",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_rdl1",
+			"src": "wg",
+			"id": "single-leg-romanian-deadlift",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_rdl1",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_nordic",
+			"src": "wg",
+			"id": "nordic-hamstring-curl",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_nordic",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_ls_knie",
+			"src": "wg",
+			"id": "knee-push-up",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_ls_knie",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_ls_ab",
+			"src": "wg",
+			"id": "decline-push-up",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_ls_ab",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_pike",
+			"src": "wg",
+			"id": "pike-push-up",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_pike",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_klimm_neg",
+			"src": "wg",
+			"id": "negative-pull-up",
+			"frames": [
+				3,
+				1
+			],
+			"keys": [
+				{
+					"key": "eg_klimm_neg",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_hollow",
+			"src": "wg",
+			"id": "hollow-body-hold",
+			"frames": [
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_hollow",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_radcrunch",
+			"src": "wg",
+			"id": "bicycle-crunch",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_radcrunch",
+					"fit": "ähnlich",
+					"note": "Abgebildet mit verschränkten Händen hinter dem Kopf; besser die Hände an die Schläfen legen."
+				}
+			]
+		},
+		{
+			"dir": "eg_mountain",
+			"src": "wg",
+			"id": "mountain-climber",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "eg_mountain",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_burpee",
+			"src": "wg",
+			"id": "burpee",
+			"frames": [
+				2,
+				1
+			],
+			"keys": [
+				{
+					"key": "eg_burpee",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "eg_hampelmann",
+			"src": "wg",
+			"id": "jumping-jack",
+			"frames": [
+				3,
+				2,
+				1
+			],
+			"keys": [
+				{
+					"key": "eg_hampelmann",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "kt_swing",
+			"src": "wg",
+			"id": "kettlebell-swing",
+			"frames": [
+				3,
+				2
+			],
+			"keys": [
+				{
+					"key": "kt_swing",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ba_fp",
+			"src": "wg",
+			"id": "banded-face-pull",
+			"frames": [
+				3,
+				2
+			],
+			"keys": [
+				{
+					"key": "ba_fp",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ba_rudern",
+			"src": "wg",
+			"id": "banded-row",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ba_rudern",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ba_latzug",
+			"src": "wg",
+			"id": "banded-lat-pulldown",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ba_latzug",
+					"fit": "ähnlich",
+					"note": "Abgebildet sitzend statt kniend."
+				}
+			]
+		},
+		{
+			"dir": "ba_pallof",
+			"src": "wg",
+			"id": "banded-pallof-press",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ba_pallof",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ba_curl",
+			"src": "ek",
+			"id": "0261",
+			"frames": [
+				"relaxation",
+				"tension"
+			],
+			"keys": [
+				{
+					"key": "ba_curl",
+					"fit": "genau"
+				}
+			]
+		},
+		{
+			"dir": "ba_monster",
+			"src": "wg",
+			"id": "banded-lateral-walk",
+			"frames": [
+				1,
+				2,
+				3
+			],
+			"keys": [
+				{
+					"key": "ba_monster",
+					"fit": "genau"
+				}
+			]
 		}
 	],
 	"gaps": [
@@ -641,6 +1993,11 @@
 		"rsm",
 		"dh_bb",
 		"dh_ge",
-		"rf"
+		"rf",
+		"ma_bauch",
+		"eg_trizeps",
+		"eg_superman",
+		"kt_getup",
+		"ba_druck"
 	]
 }

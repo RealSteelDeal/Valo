@@ -206,16 +206,17 @@ test('Auswertungs-Cache: `at` = Beginn des Abrufs; eine später ankommende älte
 	const gates = [];
 	let rows = { sessions: [], set_logs: [], cardio_logs: [] };
 	pb.collection = (c) => ({ getFullList: async () => { const r = rows[c]; if (c === 'sessions') await new Promise((ok) => gates.push(ok)); return r; } });
-	const t0 = Date.now();
 	const first = loadStatsData(); // Abruf mitten im Upload: Einheit fehlt noch
 	await new Promise((r) => setTimeout(r, 5));
 	rows = { sessions: [{ id: 's1' }], set_logs: [], cardio_logs: [] };
+	const t1 = Date.now();
 	const second = loadStatsData(); // nach dem Upload
 	await new Promise((r) => setTimeout(r, 0));
 	gates[1](); // die neuere Antwort kommt zuerst
 	const b = await second;
 	assert.equal(b.sessions.length, 1);
-	assert.ok(Date.parse(b.at) < Date.now() && Date.parse(b.at) >= t0);
+	// `at` ist der Beginn dieses Abrufs: nicht vor seinem Start, nicht nach der Antwort (gleiche Millisekunde möglich)
+	assert.ok(Date.parse(b.at) >= t1 && Date.parse(b.at) <= Date.now());
 	gates[0]();
 	const a = await first;
 	assert.equal(a.sessions.length, 1, 'die ältere Antwort liefert den neueren Stand');

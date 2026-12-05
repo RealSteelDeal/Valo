@@ -3,7 +3,7 @@
 
 export const PREFIX = 'shell-';
 /**
- * Übungsbilder (/media/, etwa 2 MB) liegen nicht im Vorab-Cache eines Stands, sondern kommen beim ersten Ansehen in
+ * Übungsbilder (/media/, etwa 5,5 MB) liegen nicht im Vorab-Cache eines Stands, sondern kommen beim ersten Ansehen in
  * einen eigenen Cache, der Stände überdauert; die Prüfsumme im Query (`?v=`) trennt geänderte Dateien.
  */
 export const MEDIA_CACHE = 'media';

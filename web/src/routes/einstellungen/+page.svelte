@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { actionError } from '$lib/safeSend';
 	import { readNotify, saveNotify } from '$lib/notify';
 	import { planSummary } from '$lib/schedule';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
@@ -21,6 +22,7 @@
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
+	import { MODE_CHOICES, modePref, resolvedMode, setMode } from '$lib/appearance';
 	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep } from '$lib/sound';
 	import { plates, PLATE_CHOICES, setAvailable, setPlateSetup } from '$lib/plates';
 	import { coach, coachSummary } from '$lib/coach';
@@ -224,6 +226,14 @@
 	let catalog = $state(cachedCatalog());
 	const planText = $derived(planSummary(n.plan, routines(catalog.templates)));
 
+	// Darstellung (Gerätedaten, wirkt sofort über das Startskript; R3). Systemwechsel bei „Automatisch“ meldet „tl-mode“.
+	let modeV = $state(modePref());
+	let modeNow = $state(resolvedMode());
+	const pickMode = (m) => { modeV = m; modeNow = setMode(m); };
+	const MODE_ICONS = { auto: SunMoon, light: Sun, dark: Moon };
+	const modeOptions = MODE_CHOICES.map((c) => ({ ...c, icon: MODE_ICONS[c.key] }));
+	const modeHelp = $derived(modeV === 'auto' ? `Folgt der Einstellung des Geräts, gerade ${modeNow === 'dark' ? 'dunkel' : 'hell'}. Gilt nur auf diesem Gerät.` : 'Gilt nur auf diesem Gerät.');
+
 	// Im Studio: Ton (Gerätedaten) und Scheibenrechner (am Konto, offline nachgereicht).
 	let soundOn = $state(soundEnabled());
 	let warnOn = $state(warnEnabled());
@@ -297,7 +307,7 @@
 			msg = ok(r);
 		} catch (e) {
 			const m = e?.message || '';
-			msg = m === 'denied' ? 'Benachrichtigungen wurden abgelehnt.' : m === 'dismissed' ? 'Keine Erlaubnis erteilt.' : `Hat nicht geklappt: ${e?.response?.message || m || 'kein Netz?'}`;
+			msg = m === 'denied' ? 'Benachrichtigungen wurden abgelehnt.' : m === 'dismissed' ? 'Keine Erlaubnis erteilt.' : actionError(e);
 		}
 		busy = false;
 		refreshStatus();
@@ -332,11 +342,16 @@
 		coach.sync();
 		const unTips = tipsState.on((v) => (tipsV = v));
 		tipsState.sync();
-		if (location.hash === '#studio' || location.hash === '#tipps') document.getElementById(location.hash.slice(1))?.scrollIntoView();
-		return () => { un(); unProf(); unPlates(); unCoach(); unTips(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		const onMode = () => { modeV = modePref(); modeNow = resolvedMode(); };
+		window.addEventListener('tl-mode', onMode);
+		if (location.hash === '#studio' || location.hash === '#tipps' || location.hash === '#darstellung') document.getElementById(location.hash.slice(1))?.scrollIntoView();
+		return () => { window.removeEventListener('tl-mode', onMode); un(); unProf(); unPlates(); unCoach(); unTips(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import SunMoon from '@lucide/svelte/icons/sun-moon';
+	import Sun from '@lucide/svelte/icons/sun';
+	import Moon from '@lucide/svelte/icons/moon';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Bell from '@lucide/svelte/icons/bell';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
@@ -345,6 +360,7 @@
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
+	import Palette from '@lucide/svelte/icons/palette';
 	import Info from '@lucide/svelte/icons/info';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
@@ -364,6 +380,15 @@
 		<a class="btn planlink" href="/plan"><span><b>Routinen & Wochenplan</b><small>{planText || 'Kein Trainingstag geplant'}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 		<a class="btn planlink" href="/einstellungen/training"><span><b>Trainingsprofil</b><small>{coachSummary(coachV)}</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 		<p class="mute intro after">Das Trainingsprofil nutzen Plan-Check, Tipps und Planvorschlag. Es bleibt an deinem Konto; Einschränkungen gehen nie in Mitteilungen, CSV oder Apple Health.</p>
+	</section>
+
+	<section id="darstellung">
+		<SectionTitle icon={Palette} title="Darstellung" />
+		<div class="card appearance">
+			<h3 id="mode-label" class="tl-card-title">Hell oder dunkel</h3>
+			<Segment options={modeOptions} value={modeV} labelledby="mode-label" onchange={pickMode} />
+			<p class="mute" aria-live="polite">{modeHelp}</p>
+		</div>
 	</section>
 
 	<section>
@@ -633,6 +658,9 @@
 	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 	.save { min-height: 22px; margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
 	.save.err { color: var(--destructive-ink); }
+	.appearance { display: grid; gap: 10px; }
+	.appearance h3, .appearance p { margin: 0; }
+	.appearance p { font-size: 14px; }
 	.plates { display: grid; gap: 8px; margin-top: 10px; }
 	.plates h3 { margin: 4px 0 0; }
 	.plates p { margin: 0; font-size: 14px; }

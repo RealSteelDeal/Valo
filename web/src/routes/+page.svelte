@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { loginError } from '$lib/safeSend';
 	import { loadCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
 	import { planSeconds } from '$lib/budget';
 	// Geschätzte Dauer aus den aufgelösten Blöcken (realistische Schätzung, nicht die gespeicherten Block-Minuten)
@@ -140,16 +141,18 @@
 	async function login(e) {
 		e.preventDefault();
 		error = '';
+		let auth;
 		try {
-			const auth = await pb.collection('users').authWithPassword(email, password);
-			password = '';
-			// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
-			if (claimDevice(auth.record.id)) { await releaseDevice(); location.replace('/'); return; }
-			pickStartTip();
-			await load();
-		} catch {
-			error = 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.';
+			auth = await pb.collection('users').authWithPassword(email, password);
+		} catch (e) {
+			error = loginError(e, navigator.onLine);
+			return;
 		}
+		password = '';
+		// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
+		if (claimDevice(auth.record.id)) { await releaseDevice(); location.replace('/'); return; }
+		pickStartTip();
+		await load();
 	}
 
 	// „Wenig Zeit?“: Sheet mit Vorschau; der Inhalt bleibt beim Ausblenden stehen.

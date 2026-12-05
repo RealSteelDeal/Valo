@@ -3,6 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<!-- Rückfall ohne Skript; das Startskript unten lässt eine Meta übrig und setzt sie nach dem Modus -->
 		<meta name="theme-color" content="#fcfcfc" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -11,6 +12,8 @@
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/icon-192.png" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<title>Trainingslog</title>
+		<!-- Darstellung vor dem ersten Rendern (Quelle: src/lib/appearanceBoot.js, Test vergleicht) -->
+		<script>(function(w,d){var C={"studio":{"light":"#fcfcfc","dark":"#141413"}},h=d.documentElement,S='data-theme-switching',a,q,m,t='studio';try{a=JSON.parse(localStorage.getItem('tl-appearance'))}catch(e){}a=a||{};if({}.hasOwnProperty.call(C,a.theme))t=a.theme;try{q=w.matchMedia('(prefers-color-scheme: dark)')}catch(e){}function set(p){m=p=='light'||p=='dark'?p:'auto';var r=m=='auto'?q&&q.matches?'dark':'light':m,x=d.querySelectorAll('meta[name=theme-color]'),i=x.length;var z=h.hasAttribute('data-mode');z&&h.setAttribute(S,'');h.setAttribute('data-theme',t);h.setAttribute('data-mode',r);while(i-->1)x[i].remove();x[0]&&(x[0].setAttribute('content',C[t][r]),x[0].removeAttribute('media'));z&&requestAnimationFrame(function(){requestAnimationFrame(function(){h.removeAttribute(S)})});w.dispatchEvent(new Event('tl-mode'));return r}set(a.mode);q&&q.addEventListener&&q.addEventListener('change',function(){m=='auto'&&set(m)});w.__tlAppearance={set:set,pref:function(){return m}}})(window,document)</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

@@ -51,6 +51,28 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 });
 
 for (const width of [390, 360]) {
+	test(`Timer-Karte mit Vorschaubild und Piktogrammen bei ${width} px: Touch-Ziele ≥ 44 px, kein Überlauf`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await startKraft(page);
+		const acts = page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' });
+		await acts.getByRole('radio', { name: 'Laufen (draußen)' }).click();
+		await expect(page.locator('section.step .thumb')).toHaveAttribute('data-state', 'piktogramm');
+		await acts.getByRole('radio', { name: 'Crosstrainer' }).click();
+		await expect(page.locator('section.step .thumb')).toHaveAttribute('data-state', 'bild');
+		expect(await smallIn(page, 'section.step button')).toEqual([]);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		// Namen brechen höchstens in den Knopf um, ragen nie hinaus; die Knöpfe bleiben niedrig
+		const boxes = await acts.getByRole('radio').evaluateAll((els) => els.map((b) => ({ t: b.textContent, over: b.scrollWidth > b.clientWidth, h: b.getBoundingClientRect().height })));
+		for (const b of boxes) {
+			expect(b.over, b.t).toBe(false);
+			expect(b.h, b.t).toBeLessThanOrEqual(48);
+		}
+		const thumb = await page.locator('section.step .thumb').boundingBox();
+		expect(thumb.x + thumb.width).toBeLessThanOrEqual(width);
+	});
+}
+
+for (const width of [390, 360]) {
 	test(`Übungsbild im Hilfe-Sheet und Bildnachweise bei ${width} px: Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page);

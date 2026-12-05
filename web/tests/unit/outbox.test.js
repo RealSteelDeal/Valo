@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
+import PocketBase, { BaseAuthStore } from 'pocketbase';
+import { guardSend, reachedServer } from '../../src/lib/safeSend.js';
 
 const seed = loadSeed();
-let db, failAt, calls;
+let db, failAt, lostAt, calls, lostError;
 
 function mockApi() {
 	pb.collection = (name) => ({
@@ -16,6 +18,7 @@ function mockApi() {
 			if (name === 'sessions' && db.sessions.some((s) => s.client_id === d.client_id)) { const e = new Error('unique'); e.status = 400; throw e; }
 			const r = { id: `${name}_${db[name].length}`, ...d };
 			db[name].push(r);
+			if (calls === lostAt) throw lostError; // angelegt, aber die Antwort reißt nach dem Status ab
 			return r;
 		},
 		getFirstListItem: async (filter) => {
@@ -34,9 +37,22 @@ beforeEach(() => {
 	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
 	db = { sessions: [], set_logs: [], cardio_logs: [] };
 	failAt = -1;
+	lostAt = -1;
 	calls = 0;
 	mockApi();
 });
+
+/** Fehler, wie ihn der echte Client (pb.js mit guardSend) bei 200 und abgerissenem Körper wirft. */
+async function lostAfterOk() {
+	const c = guardSend(new PocketBase('http://127.0.0.1:1', new BaseAuthStore()));
+	const cut = () => Promise.reject(new TypeError('network error'));
+	try {
+		await c.collection('set_logs').create({ kg: 60 }, { fetch: async (url) => ({ url, status: 200, headers: new Headers(), json: cut, text: cut }) });
+	} catch (e) {
+		return e;
+	}
+	throw new Error('kein Fehler');
+}
 
 const entry = (id) => ({
 	client_id: id,
@@ -198,4 +214,43 @@ test('Gerade hochgeladen: Bearbeiten zieht die Brücke nach, Löschen entfernt s
 	updateUploaded('sessions_0', null);
 	assert.deepEqual(readUploaded(), []);
 	assert.deepEqual(recentUploads(readUploaded(), ''), []);
+});
+
+test('Antwort reißt nach 200 ab: Satz bzw. Cardio-Teil gilt als angelegt, ein weiterer Upload legt nichts doppelt an', async () => {
+	lostError = await lostAfterOk();
+	assert.equal(lostError.status, 0);
+	assert.equal(reachedServer(lostError), true);
+	for (const at of [3, 5]) { // zweiter Satz bzw. Cardio-Teil
+		db = { sessions: [], set_logs: [], cardio_logs: [] };
+		calls = 0;
+		lostAt = at;
+		enqueue(entry(`l${at}`));
+		await flush();
+		assert.equal(readOutbox().length, 0, `lostAt ${at}`);
+		await flush();
+		assert.equal(db.sessions.length, 1);
+		assert.equal(db.set_logs.length, 3);
+		assert.equal(db.cardio_logs.length, 1);
+		assert.deepEqual(db.set_logs.map((x) => x.set_no), [1, 2, 1]);
+	}
+});
+
+test('Antwort reißt nach 200 ab beim Anlegen der Einheit: über client_id gefunden, keine zweite Einheit', async () => {
+	lostError = await lostAfterOk();
+	lostAt = 1;
+	enqueue(entry('l1'));
+	await flush();
+	assert.equal(readOutbox().length, 0);
+	assert.equal(db.sessions.length, 1);
+	assert.equal(db.set_logs.length, 3);
+	assert.ok(db.set_logs.every((x) => x.session === db.sessions[0].id));
+});
+
+test('Ohne Netz (Status 0 ohne Antwort) zählt nichts als angelegt', async () => {
+	failAt = 3;
+	enqueue(entry('n1'));
+	await flush();
+	assert.equal(readOutbox()[0].doneSets, 1);
+	assert.equal(readOutbox()[0].error, '');
+	assert.equal(db.set_logs.length, 1);
 });

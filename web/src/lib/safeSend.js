@@ -1,0 +1,94 @@
+import { ClientResponseError } from 'pocketbase';
+
+// Antworten, die nicht ganz ankommen, sind Fehler (wie ohne Netz), keine leeren Daten.
+// Das SDK fängt einen Fehler beim Lesen des Körpers ab und macht bei Status 2xx `{}` daraus: getList
+// liefert dann eine leere Liste, getOne einen leeren Datensatz, authRefresh speichert eine leere Anmeldung.
+// Das passiert, wenn die Seite verlassen oder neu geladen wird, während eine Antwort noch gelesen wird –
+// die alte Seite schreibt danach noch in localStorage, und die schon geladene neue Seite übernimmt es
+// (storage-Ereignis): abgemeldet bzw. ein Auswertungs-Cache ohne Einheiten. Rein: Der Client wird übergeben.
+
+const AUTH_PATH = /\/auth-(refresh|with-password|with-oauth2|with-otp)$/;
+
+/** true, wenn die Antwort eines Anmelde-Endpunkts eine Anmeldung trägt (Token und Datensatz mit id). */
+export function validAuthData(data) {
+	return typeof data?.token === 'string' && data.token !== '' && typeof data?.record?.id === 'string' && data.record.id !== '';
+}
+
+/**
+ * fetch, das den Körper ganz liest, bevor es die Antwort weitergibt: Reißt er bei Status 2xx ab, scheitert der
+ * Aufruf mit Status 0 (wie ohne Netz), statt dass das SDK `{}` daraus macht. Der empfangene Status bleibt am
+ * Fehler (`reachedServer`): Ein Schreibzugriff ist dann am Server ausgeführt, nur die Antwort fehlt.
+ * Fehlerstatus (ab 400) mit abgerissenem Körper wie bisher: Das SDK meldet den Status mit leeren Daten
+ * (401 meldet ab, 400 bei doppelter client_id findet die Einheit).
+ */
+export function wholeBody(fetchFn = (url, init) => globalThis.fetch(url, init)) {
+	return async (url, init) => {
+		const res = await fetchFn(url, init);
+		let text;
+		try {
+			text = await res.text();
+		} catch (err) {
+			if (res.status >= 400) {
+				res.json = () => Promise.reject(err);
+				return res;
+			}
+			throw lostBody(url, res.status, err);
+		}
+		res.json = async () => JSON.parse(text); // leerer Körper (z. B. 204): SyntaxError, das SDK nimmt {} wie bisher
+		return res;
+	};
+}
+
+function lostBody(url, status, cause) {
+	const original = Object.assign(new Error('Antwort nicht ganz angekommen'), { bodyLost: true, status, cause });
+	return new ClientResponseError({ url: String(url), status: 0, data: {}, isAbort: cause?.name === 'AbortError', originalError: original });
+}
+
+/**
+ * true, wenn der Server mit 2xx geantwortet hat, der Körper aber nicht ankam (Fehler aus `wholeBody`).
+ * Bei einem Schreibzugriff heißt das: am Server ausgeführt – nicht noch einmal anlegen.
+ */
+export function reachedServer(e) {
+	const o = e?.originalError;
+	return o?.bodyLost === true && o.status >= 200 && o.status < 300;
+}
+
+/** Keine Verbindung aus Sicht des Nutzers: kein Netz, Abbruch oder abgerissene Antwort (Status 0). */
+export const noConnection = (e) => e?.status === 0 || e?.isAbort === true;
+
+/**
+ * Hängt beides an client.send: Körper ganz lesen, und eine Anmelde-Antwort ohne Token ist ein Fehler
+ * ohne Status (sonst überschriebe das SDK die gespeicherte Anmeldung mit einer leeren).
+ */
+export function guardSend(client) {
+	const send = client.send.bind(client);
+	client.send = async (path, options = {}) => {
+		const data = await send(path, { ...options, fetch: wholeBody(options.fetch) });
+		if (AUTH_PATH.test(String(path).split('?')[0]) && !validAuthData(data)) {
+			throw new ClientResponseError({ url: String(path), status: 0, data: {}, originalError: new Error('Anmelde-Antwort ohne Token') });
+		}
+		return data;
+	};
+	return client;
+}
+
+/**
+ * Text für eine gescheiterte Anmeldung: Nur eine Ablehnung (400/401/403) liegt an E-Mail oder Passwort.
+ * Ohne Verbindung bzw. mit abgerissener Antwort (Status 0) nicht die Zugangsdaten verdächtigen.
+ */
+export function loginError(e, online = true) {
+	if (noConnection(e) || online === false) return 'Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz nochmal versuchen.';
+	if ([400, 401, 403].includes(e?.status)) return 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.';
+	return 'Anmeldung gerade nicht möglich – bitte später nochmal versuchen.';
+}
+
+/**
+ * Text für einen gescheiterten Schreibzugriff in den Einstellungen. Status 0 hat keinen Servertext (das SDK
+ * meldet dann englisch „Something went wrong.“), deshalb vorher unterscheiden: kein Netz bzw. Antwort
+ * abgerissen nach 2xx (ausgeführt, nur unklar, was zurückkam).
+ */
+export function actionError(e, offlineText = 'Keine Verbindung – mit Netz nochmal versuchen.') {
+	if (reachedServer(e)) return 'Die Antwort kam nicht ganz an – ob es geklappt hat, ist unklar. Mit Netz nochmal versuchen.';
+	if (noConnection(e)) return offlineText;
+	return `Hat nicht geklappt: ${e?.response?.message || e?.message || 'unbekannter Fehler'}`;
+}
