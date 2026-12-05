@@ -85,7 +85,7 @@ Beim Gegenprüfen selbst gefunden und behoben: `routine.spec.js:13` (A2 in `Sort
 
 ## Release (Merge mit main)
 
-- `main` mit F-E3 (`userField` mit `secret`) zusammengeführt; Konflikt nur in `CLAUDE.md` (Testlisten), beide Ergänzungen erhalten.
+- `main` mit F-E3 (`userField` mit `secret`) und danach mit P4-3 (eigene Messwerte) zusammengeführt; Konflikte in `CLAUDE.md` (Testlisten) und `koerper/+page.svelte` (Import `tick` neben `listOut`/`listFlip`, Einträge über `days` mit `out:listOut animate:listFlip`), beide Seiten erhalten.
 - Drei Specs prüften mitten in einer Animation dieses Pakets und waren dadurch unzuverlässig; behoben, ohne eine Regel zu lockern: `appearance.spec.js` wartet nach dem Wechsel auf `data-mode` (F1 setzt ihn im Rückruf der View Transition), `ui.spec.js` „Plan aktualisieren“ misst Touch-Ziele erst nach der Einblendung der Aufklapp-Bereiche (44 px bleibt), `medien.spec.js` vergleicht Bild und Gerätewahl im selben Frame (das Sheet glitt sonst zwischen beiden Messungen).
-- `npm run test:unit`: 879 Tests, 879 bestanden; `npm run build`: ok.
+- `npm run test:unit`: 879 Tests, 879 bestanden; `npm run build`: ok. Nach dem zweiten Merge (P4-3): 892 von 892, Build ok; `koerper`, `zwischenziele`, `motion`, `ui`, `aktivitaet`, `appearance`, `typografie`, `ersterblick` 109 von 109, `disclosure`, `messwerte`, `coach` 21 von 21.
 - Playwright (Port 4176), Gesamtlauf: 372 Tests, 370 bestanden, 2 fehlgeschlagen – `push.spec.js:41` (Ursprung `127.0.0.1:4173` fest erwartet, nur lokal) und `medien.spec.js:145` (behoben, danach 8 von 8); `appearance.spec.js` 25 von 25 (5 Wiederholungen), `ui.spec.js:751` 6 von 6.
