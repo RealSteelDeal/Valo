@@ -22,12 +22,10 @@ import (
 	"io"
 	"math"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/pocketbase/dbx"
@@ -35,6 +33,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/router"
 	"github.com/pocketbase/pocketbase/tools/types"
+
+	"trainingslog/limit"
 )
 
 // Grenzen. Alle (G) = Gestaltungsentscheidung ohne Beleg, siehe docs/kurzbefehl-puls.md.
@@ -344,7 +344,7 @@ func (s *Service) handleImport(e *core.RequestEvent) error {
 	now := s.Now()
 	ip := limitKey(e.RealIP())
 	reject := func(err error) error {
-		if !s.ips.allow(ip, now) {
+		if !s.ips.Allow(ip, now) {
 			return e.TooManyRequestsError("Zu viele Anfragen – in 10 Minuten erneut versuchen.", nil)
 		}
 		return err
@@ -367,7 +367,7 @@ func (s *Service) handleImport(e *core.RequestEvent) error {
 	if !ok {
 		return reject(e.UnauthorizedError("Import-Schlüssel ungültig.", nil))
 	}
-	if !s.keys.allow(key.GetString("key_id"), now) {
+	if !s.keys.Allow(key.GetString("key_id"), now) {
 		return e.TooManyRequestsError("Zu viele Importe – in 10 Minuten erneut versuchen.", nil)
 	}
 	user, _ := s.app.FindRecordById("users", key.GetString("user"))
@@ -610,57 +610,10 @@ func (s *Service) Cleanup(now time.Time) (int, error) {
 
 // ---------- Rate-Limit ----------
 
-// limitKey fasst IPv6-Adressen auf ihr /64-Präfix zusammen, sonst könnte ein Anschluss mit einem ganzen Präfix
-// je Anfrage eine neue Adresse nehmen (G: üblich, für den einzelnen Anbieter nicht belegt). IPv4 (auch als
-// IPv4-in-IPv6) bleibt je Adresse; nicht lesbare Werte bleiben unverändert.
-func limitKey(ip string) string {
-	addr, err := netip.ParseAddr(ip)
-	if err != nil {
-		return ip
-	}
-	addr = addr.Unmap()
-	if addr.Is4() {
-		return addr.String()
-	}
-	p, err := addr.WithZone("").Prefix(64)
-	if err != nil {
-		return ip
-	}
-	return p.String()
-}
+// Mechanik in backend/limit (geteilt mit backend/account).
+type limiter = limit.Limiter
 
-// limiter zählt Anfragen je Schlüssel in einem gleitenden Fenster (im Speicher; ein Neustart setzt zurück).
-type limiter struct {
-	mu   sync.Mutex
-	max  int
-	win  time.Duration
-	hits map[string][]time.Time
-}
-
-func newLimiter(max int, win time.Duration) *limiter {
-	return &limiter{max: max, win: win, hits: map[string][]time.Time{}}
-}
-
-func (l *limiter) allow(k string, now time.Time) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if len(l.hits) > 10000 { // Speicher begrenzen: abgelaufene Einträge entfernen
-		for key, list := range l.hits {
-			if len(list) == 0 || now.Sub(list[len(list)-1]) >= l.win {
-				delete(l.hits, key)
-			}
-		}
-	}
-	list := l.hits[k]
-	i := 0
-	for i < len(list) && now.Sub(list[i]) >= l.win {
-		i++
-	}
-	list = list[i:]
-	if len(list) >= l.max {
-		l.hits[k] = list
-		return false
-	}
-	l.hits[k] = append(list, now)
-	return true
-}
+var (
+	newLimiter = limit.New
+	limitKey   = limit.IPKey
+)

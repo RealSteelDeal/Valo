@@ -2,7 +2,8 @@
 import { loadSeed, fakeApp, runMigration } from './seed.js';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id: 'u1', type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`;
+// Token des angemeldeten Kontos (u1 bzw. mit presetFriend() u2).
+const tokenFor = (id) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id, type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`;
 const pbNow = () => new Date().toISOString().replace('T', ' ');
 // created vor dem Stichtag LEGACY_BEFORE (coach.js): Bestandskonto mit Meiden-Rückfall und Schulter-Vorschlag.
 const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z' };
@@ -28,15 +29,50 @@ function badSession(c, body) {
 	return { message: 'Failed to save record.', data: { plan_trace: { code: 'validation_json_size_limit', message: 'The maximum allowed JSON size is 10000 bytes.' } } };
 }
 
+const CLOSED = ['invites', 'inviters', 'consent_log'];
+// GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 1, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
+const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
+const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
+
+/** /api/account/consent wie backend/account/consent.go: jüngster Eintrag je Art, nur anhängen, A nicht widerrufbar. */
+function consentRoute(db, req) {
+	const state = () => {
+		const last = (kind) => {
+			const e = db.consent.filter((x) => x.kind === kind).at(-1);
+			return e ? { given: e.given, text: e.text, policy: e.policy, source: e.source, at: e.at } : null;
+		};
+		return { policy: ABOUT.policy, a: last('a'), b: last('b') };
+	};
+	if (req.method() !== 'POST') return { json: state() };
+	const b = JSON.parse(req.postData() || '{}');
+	const bad = (field, code = `consent_${field}`) => ({ status: 400, json: { status: 400, message: 'Ungültig', data: { [field]: { code, message: 'Ungültig' } } } });
+	if (!['a', 'b'].includes(b.kind)) return bad('kind');
+	if (typeof b.given !== 'boolean' || (b.kind === 'a' && !b.given)) return bad('given');
+	if (CONSENT_TEXTS[b.text] !== b.kind) return bad('text');
+	// Nur die aktuelle Fassung (policyCode in consent.go); eine ältere = veraltet.
+	if (!Number.isInteger(b.policy) || b.policy < 1 || b.policy > ABOUT.policy) return bad('policy');
+	if (b.policy < ABOUT.policy) return bad('policy', 'consent_policy_outdated');
+	if (!CONSENT_SOURCES.includes(b.source)) return bad('source');
+	const prev = state()[b.kind];
+	if (!prev || prev.given !== b.given || prev.text !== b.text || prev.policy !== b.policy) {
+		db.consent.push({ kind: b.kind, given: b.given, text: b.text, policy: b.policy, source: b.source, at: new Date().toISOString().replace(/\.\d+Z$/, 'Z') });
+	}
+	return { json: state() };
+}
+
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
-	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], hrKey: null, ...structuredClone(preset) };
+	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], hrKey: null, consent: [], about: ABOUT, ...structuredClone(preset) };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
 	await page.route(/\/api\//, async (route) => {
 		if (offline()) return route.abort('internetdisconnected');
 		const req = route.request();
 		const url = req.url();
-		if (/auth-with-password|auth-refresh/.test(url)) return route.fulfill({ json: { token, record: db.user } });
+		if (/auth-with-password|auth-refresh/.test(url)) return route.fulfill({ json: { token: tokenFor(db.user.id), record: db.user } });
+		// Freunde-Paket (backend/account): öffentliche Angaben und Einwilligungsprotokoll
+		if (/\/api\/about/.test(url)) return route.fulfill({ json: db.about });
+		if (/\/api\/account\/consent/.test(url)) return route.fulfill(consentRoute(db, req));
 		const p = /\/api\/push\/([a-z]+)/.exec(url)?.[1];
 		if (p) {
 			if (p === 'key') return route.fulfill({ json: { publicKey: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U' } });
@@ -77,6 +113,8 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		}
 		const [, c, rid] = /\/collections\/([a-z_]+)\/records(?:\/([^/?]+))?/.exec(url) || [];
 		if (!c) return route.fulfill({ status: 404, json: {} });
+		// Ohne API-Regeln: nur Superuser bzw. Go-Routen (Migrationen invites, inviters, consent_log)
+		if (CLOSED.includes(c)) return route.fulfill({ status: 403, json: { status: 403, message: 'Only superusers can perform this action.', data: {} } });
 		if (rid && c !== 'users' && db[c]) {
 			const i = db[c].findIndex((x) => x.id === rid);
 			if (i < 0) return route.fulfill({ status: 404, json: { message: 'Not found' } });
@@ -169,6 +207,17 @@ export function presetRoutines({ phase = 'a', notify } = {}) {
  */
 export function presetNewAccount() {
 	return { user: { ...user, created: '2026-12-04 10:00:00.000Z', phase_log: [] } };
+}
+
+/**
+ * Zweites Konto „Freund“ (Freunde-Paket, Testgrundlage F1): `u2`, `created` nach dem Stichtag LEGACY_BEFORE, mit
+ * Einwilligung A aus der Registrierung, ohne Routinen und Einheiten. Als `preset` für mockApi; `u1` bleibt Bestandskonto.
+ */
+export function presetFriend() {
+	return {
+		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 1, source: 'register', at: '2026-12-05T09:00:00Z' }]
+	};
 }
 
 /**
