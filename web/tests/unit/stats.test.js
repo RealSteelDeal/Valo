@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntries, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData } from '../../src/lib/stats.js';
+import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData } from '../../src/lib/stats.js';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -140,25 +140,25 @@ test('CSV: Langformat, Semikolon, Dezimalkomma, Escaping', () => {
 	const e = [...entries.slice(1, 3), { ...entries[3], name: 'Mittwoch; "lang"' }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
 	assert.equal(lines[0], CSV_HEADER.join(';'));
-	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;;;Arbeitssatz;;');
-	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Zone 2;Rad;;;;25;1;;;;;;;;;;;;');
-	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;;;Arbeitssatz;;');
-	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;;;;;');
-	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;;;;;;;');
+	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;;;Arbeitssatz;;;;');
+	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Zone 2;Rad;;;;25;1;;;;;;;;;;;;;;');
+	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;;;Arbeitssatz;;;;');
+	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;;;;;;;');
+	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;;;;;;;;;');
 	assert.equal(lines.length, 10); // Kopf + 8 Zeilen + abschließendes CRLF
 });
 
 test('CSV: Aktivität als Name, Intensität und Puls in eigenen Spalten', () => {
 	const e = [{ started: '2026-11-25T08:00:00Z', name: 'Mittwoch · Ausdauer', phase: '', shoulder: 0, pending: false, sets: [],
 		cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 122 }] }];
-	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Zone 2;Laufband gehen;;;;45;0;;5,5;8;;122;;;;;;;');
+	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Zone 2;Laufband gehen;;;;45;0;;5,5;8;;122;;;;;;;;;');
 	e[0].hrAvg = 131;
 	e[0].hrMax = 168;
-	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168;;;;'));
+	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168;;;;;;'));
 });
 
 test('CSV: Sekunden bei Halteübungen, Cardio-Art aus Rolle und Zone 2', () => {
-	assert.deepEqual(CSV_HEADER.slice(-4), ['Sekunden', 'Satzart', 'RIR', 'Versagen']);
+	assert.deepEqual(CSV_HEADER.slice(-6, -2), ['Sekunden', 'Satzart', 'RIR', 'Versagen']);
 	assert.deepEqual(
 		[{ role: 'warm', phase: 'aufwaermen' }, { role: 'main', phase: 'ausdauer' }, { role: 'main', phase: 'aufwaermen' }, { role: 'cool', phase: 'aufwaermen' }, { phase: 'aufwaermen' }, { phase: 'ausdauer' }].map(cardioType),
 		['Aufwärmen', 'Zone 2', 'Cardio', 'Cool-down', 'Aufwärmen', 'Zone 2']
@@ -166,8 +166,8 @@ test('CSV: Sekunden bei Halteübungen, Cardio-Art aus Rolle und Zone 2', () => {
 	const e = [{ started: '2026-12-01T17:00:00Z', name: 'Kraft A', phase: '', shoulder: 0, pending: false,
 		sets: [{ key: 'plk', set_no: 1, kg: 0, reps: 0, seconds: 45 }], cardio: [{ phase: 'aufwaermen', role: 'cool', device: '', minutes: 5 }] }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
-	assert.equal(lines[1], '01.12.2026;Kraft A;;Satz;Unterarmstütz (Plank);1;0;0;;0;;;;;;;;;45;Arbeitssatz;;');
-	assert.equal(lines[2], '01.12.2026;Kraft A;;Cool-down;;;;;5;0;;;;;;;;;;;;');
+	assert.equal(lines[1], '01.12.2026;Kraft A;;Satz;Unterarmstütz (Plank);1;0;0;;0;;;;;;;;;45;Arbeitssatz;;;;');
+	assert.equal(lines[2], '01.12.2026;Kraft A;;Cool-down;;;;;5;0;;;;;;;;;;;;;;');
 });
 
 test('CSV: unverändert bei gesetztem Trainingsprofil und Tipp-Zustand (keine Profilangaben)', async () => {
@@ -264,7 +264,8 @@ test('CSV: Satzart, RIR und Versagen hinten; Cardio-Zeilen leer', () => {
 			{ key: 'bp', set_no: 4, kg: 60, reps: 11, seconds: 0, type: '', failure: false, rpe: 9 }
 		], cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20 }] }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
-	assert.deepEqual(lines.slice(1, 6).map((l) => l.split(';').slice(-3)), [['Aufwärmen', '', ''], ['Arbeitssatz', '4+', ''], ['Drop', '0', 'ja'], ['Arbeitssatz', '1', ''], ['', '', '']]);
+	assert.deepEqual(lines.slice(1, 6).map((l) => l.split(';').slice(-5, -2)), [['Aufwärmen', '', ''], ['Arbeitssatz', '4+', ''], ['Drop', '0', 'ja'], ['Arbeitssatz', '1', ''], ['', '', '']]);
+	assert.ok(lines.slice(1, 6).every((l) => l.endsWith(';;')), 'Strecke und Intensität leer bei Einheiten');
 	assert.ok(lines.slice(1, 6).every((l) => l.split(';').length === CSV_HEADER.length));
 });
 
@@ -307,13 +308,80 @@ test('Auswertungs-Daten laden plan_trace, template, sets_planned und prep_done m
 	localStorage.clear();
 });
 
-test('CSV: Aktivitäten außerhalb ändern P4-1 nichts, Notizen nie im Export', async () => {
-	const before = toCsv(entries, catalog.exercises);
-	localStorage.setItem('tl-activity-outbox', JSON.stringify([{ client_id: 'a1', started: '2026-12-01T08:00:00.000Z', duration_min: 45, type: 'rad', intensity: 'mittel', km: 14, note: 'Notiz-Probe' }]));
-	assert.equal(toCsv(entries, catalog.exercises), before);
-	assert.ok(!/Notiz-Probe/.test(before));
-	const { readFileSync } = await import('node:fs');
-	const src = readFileSync(new URL('../../src/lib/stats.js', import.meta.url), 'utf8');
-	assert.ok(!/'activities'|tl-activity|activityOutbox|activity\.js/.test(src), 'stats.js liest Aktivitäten erst mit P4-2');
+test('P4-2: buildActivities – Server, Warteschlange, eben hochgeladen; wartende gewinnen; alter Cache ohne Feld', () => {
+	const srv = [
+		{ id: 'r1', client_id: 'a1', started: '2026-11-24 17:00:00.000Z', duration_min: 45, type: 'rad', intensity: 'mittel', km: 14.5 },
+		{ id: 'r2', client_id: 'a2', started: '2026-11-25 07:00:00.000Z', duration_min: 30, type: 'gehen', intensity: 'leicht', km: 0 }
+	];
+	const queue = [
+		{ client_id: 'a2', started: '2026-11-25T07:00:00.000Z', duration_min: 40, type: 'gehen', intensity: 'mittel', km: 0, note: 'Notiz-Probe', error: '' },
+		{ client_id: 'a3', started: '2026-11-23T12:00:00.000Z', duration_min: 20, type: 'sonstiges', intensity: 'leicht', km: 0, note: '', error: '' }
+	];
+	const up = [{ id: 'r4', client_id: 'a4', started: '2026-11-26 18:00:00.000Z', duration_min: 60, type: 'laufen', intensity: 'anstrengend', km: 10 }, srv[0]];
+	const a = buildActivities({ activities: srv }, queue, up);
+	assert.deepEqual(a.map((x) => [x.id, x.duration, x.counts, x.pending]), [
+		['a3', 20, false, true], ['r1', 45, true, false], ['a2', 40, true, true], ['r4', 60, true, false]
+	]);
+	assert.ok(!JSON.stringify(a).includes('Notiz-Probe'), 'keine Notiz');
+	assert.deepEqual(buildActivities({ sessions: [] }), []);
+	assert.deepEqual(buildActivities(undefined, undefined), []);
+	assert.deepEqual(buildActivities({ activities: [{ id: 'x', started: 'kaputt', duration_min: 5, type: 'rad', intensity: 'mittel' }] }), []);
+});
+
+test('P4-2: Wochenübersicht mit Aktivitäten – Weitere Einheiten, Weiteres Cardio, Summe; ohne Option gleich wie vorher', () => {
+	const now = new Date('2026-11-27T12:00:00Z');
+	const goal = { kraft: 2, zone2: 56 };
+	const before = weekSummary(entries, { goal, now, weeks: 3 });
+	assert.equal(JSON.stringify(weekSummary(entries, { goal, now, weeks: 3, activities: undefined })), JSON.stringify(before));
+	assert.ok(!('outside' in before[2]) && !('outsideCount' in before[2]));
+	const acts = buildActivities({ activities: [
+		{ id: 'r1', client_id: 'a1', started: '2026-11-24T17:00:00Z', duration_min: 45, type: 'rad', intensity: 'mittel' },
+		{ id: 'r2', client_id: 'a2', started: '2026-11-25T07:00:00Z', duration_min: 30, type: 'gehen', intensity: 'leicht' }, // zählt nicht
+		{ id: 'r3', client_id: 'a3', started: '2026-11-05T07:00:00Z', duration_min: 90, type: 'wandern', intensity: 'mittel' } // vor dem Fenster
+	] }, [{ client_id: 'a9', started: '2026-11-18T07:00:00Z', duration_min: 25, type: 'laufen', intensity: 'mittel' }]);
+	const w = weekSummary(entries, { goal, now, weeks: 3, activities: acts });
+	assert.deepEqual(w.map(({ kraft, bonus, zone2, warm, total, load, soll, kraftSoll, pending, outside, outsideCount }) => ({ kraft, bonus, zone2, warm, total, load, soll, kraftSoll, pending, outside, outsideCount })), [
+		{ kraft: 0, bonus: 0, zone2: 0, warm: 0, total: 0, load: 0, soll: 56, kraftSoll: 2, pending: false, outside: 0, outsideCount: 0 },
+		{ kraft: 2, bonus: 1, zone2: 53, warm: 35, total: 88, load: 0, soll: 56, kraftSoll: 2, pending: true, outside: 25, outsideCount: 1 },
+		{ kraft: 1, bonus: 3, zone2: 73, warm: 65, total: 138, load: 0, soll: 56, kraftSoll: 2, pending: true, outside: 45, outsideCount: 2 }
+	]);
+	// Krafttage, Zone 2, Soll und Trainingslast bleiben ohne Aktivitäten
+	assert.deepEqual(w.map((k) => [k.kraft, k.zone2, k.soll, k.load, k.rated]), before.map((k) => [k.kraft, k.zone2, k.soll, k.load, k.rated]));
+});
+
+test('P4-2: CSV – Aktivität als Zeile „Außerhalb“, Strecke und Intensität hinten, ohne Notiz', () => {
+	assert.deepEqual(CSV_HEADER.slice(-2), ['Strecke km', 'Intensität']);
+	assert.deepEqual(CSV_HEADER.slice(0, 22), ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen']);
+	const acts = buildActivities({ activities: [{ id: 'r1', client_id: 'a1', started: '2026-11-24T17:00:00Z', duration_min: 45, type: 'rad', intensity: 'mittel', km: 14.5, note: 'Notiz-Probe' }] },
+		[{ client_id: 'a2', started: '2026-11-30T07:00:00Z', duration_min: 30, type: 'schwimmen', intensity: 'leicht', km: 0.75, note: 'Notiz-Probe' }]);
+	const lines = toCsv(entries.slice(1, 3), catalog.exercises, acts).split('\r\n');
+	assert.equal(lines[0], CSV_HEADER.join(';'));
+	assert.ok(lines.slice(1, -1).every((l) => l.split(';').length === CSV_HEADER.length));
+	const out = lines.filter((l) => l.includes(';Außerhalb;'));
+	assert.deepEqual(out, [
+		'24.11.2026;;;Außerhalb;Radfahren;;;;45;;;;;;;;;;;;;;14,5;mittel',
+		'30.11.2026;;;Außerhalb;Schwimmen;;;;30;;nicht hochgeladen;;;;;;;;;;;;0,75;leicht'
+	]);
+	// chronologisch zwischen den Einheiten (19.11., 23.11., dann 24.11., 30.11.)
+	assert.deepEqual(lines.slice(1, -1).map((l) => l.slice(0, 10)), ['19.11.2026', '19.11.2026', '19.11.2026', '23.11.2026', '23.11.2026', '23.11.2026', '24.11.2026', '30.11.2026']);
+	assert.ok(!/Notiz-Probe/.test(lines.join('\n')));
+	// ohne Aktivitäten: gleiche Zeilen wie mit leerer Liste
+	assert.equal(toCsv(entries, catalog.exercises), toCsv(entries, catalog.exercises, []));
+});
+
+test('P4-2: Auswertungs-Daten laden Aktivitäten ohne Notiz; Fehler nur dort lässt den Rest online', async () => {
+	pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	const asked = {};
+	pb.collection = (c) => ({ getFullList: async (o) => { asked[c] = o.fields.split(','); return c === 'activities' ? [{ id: 'r1', started: '2026-11-24T17:00:00Z', duration_min: 45, type: 'rad', intensity: 'mittel' }] : []; } });
+	const d = await loadStatsData();
+	assert.ok(!asked.activities.includes('note'));
+	assert.deepEqual(asked.activities, ['id', 'started', 'duration_min', 'type', 'intensity', 'km', 'client_id']);
+	assert.equal(d.activities.length, 1);
+	assert.equal(cachedStatsData().activities.length, 1);
+	pb.collection = (c) => ({ getFullList: async () => { if (c === 'activities') throw new Error('nur hier'); return []; } });
+	const d2 = await loadStatsData();
+	assert.equal(d2.offline, false);
+	assert.equal(d2.activities.length, 1, 'letzter Stand bleibt');
+	pb.authStore.clear();
 	localStorage.clear();
 });

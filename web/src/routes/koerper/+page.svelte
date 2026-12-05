@@ -179,11 +179,15 @@
 	let actServer = $state(null); // null = lädt
 	let actOffline = $state(false);
 	let actQueue = $state(readActivityQueue());
+	// Eben hochgeladen: bleibt sichtbar, auch wenn ein gleichzeitig laufender Abruf ihn noch nicht kannte.
+	let actUploaded = $state([]);
 	const activities = $derived.by(() => {
 		const waiting = new Set(actQueue.map((a) => a.client_id));
+		const known = new Set((actServer || []).map((a) => a.id));
+		const server = actServer ? [...actServer, ...actUploaded.filter((a) => !known.has(a.id))] : null;
 		return [
 			...actQueue.map((a) => ({ ...a, pending: true, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}` })),
-			...(actServer || []).filter((a) => !waiting.has(a.client_id)).map((a) => ({ ...a, href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}` }))
+			...(server || []).filter((a) => !waiting.has(a.client_id)).map((a) => ({ ...a, href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}` }))
 		]
 			.sort((x, y) => new Date(String(y.started).replace(' ', 'T')) - new Date(String(x.started).replace(' ', 'T')))
 			.slice(0, 3);
@@ -211,7 +215,7 @@
 		// Eben hochgeladen: in die Liste übernehmen, bis der nächste Abruf ihn ohnehin bringt.
 		const offAct = onActivityQueue((items, uploaded) => {
 			actQueue = items;
-			if (uploaded && actServer && !actServer.some((a) => a.id === uploaded.id)) actServer = [uploaded, ...actServer];
+			if (uploaded) actUploaded = [...actUploaded.filter((a) => a.id !== uploaded.id), uploaded];
 		});
 		bodyLog.sync();
 		profileField.sync();

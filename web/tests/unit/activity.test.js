@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-	ACTIVITY_TYPES, INTENSITIES, activityMet, countsForWho, whoLine, WHO_YES, WHO_NO, WHO_NOT_YET, metCodes, validateActivity, activityFromForm,
+	ACTIVITY_TYPES, INTENSITIES, activityMet, countsForWho, whoLine, WHO_YES, WHO_NO, metCodes, validateActivity, activityFromForm,
 	activityToForm, activityLine, activityWhen, newActivityForm, defaultStart, kmRange, parseNumber
 } from '../../src/lib/activity.js';
 import { OUTSIDE, COMPENDIUM, activityEnergy } from '../../src/lib/energy.js';
@@ -268,10 +268,32 @@ test('Warteschlange ist Kontodaten: Kontowechsel und Abmelden löschen sie', () 
 	assert.equal(localStorage.getItem(ACTIVITY_QUEUE_KEY), null);
 });
 
-test('„Wie wird gerechnet?“: Codes aufsteigend, zwei Einträge mit „und“; Hinweis bis P4-2', () => {
+test('„Wie wird gerechnet?“: Codes aufsteigend, zwei Einträge mit „und“; Hinweis „erst später“ seit P4-2 weg', async () => {
 	assert.equal(metCodes(activityMet('schwimmen', 'anstrengend').codes), 'Codes 18230 und 18290');
 	assert.equal(metCodes(activityMet('rad', 'mittel').codes), 'Code 01016');
-	assert.match(WHO_NOT_YET, /Auswertung/);
+	const mod = await import('../../src/lib/activity.js');
+	assert.equal(mod.WHO_NOT_YET, undefined);
+	const { readFileSync } = await import('node:fs');
+	const page = readFileSync(new URL('../../src/routes/koerper/aktivitaet/+page.svelte', import.meta.url), 'utf8');
+	assert.ok(!/späteren Update|notyet/.test(page));
+	assert.match(page, /bei „Weitere Einheiten“, die Minuten ab mittlerer Intensität bei „Weiteres Cardio“/);
+});
+
+// Gemeinsame Testfälle mit backend/push/push_test.go: dieselbe WHO-Regel in JS (countsForWho) und Go (ActivityCountsForWho).
+test('P4-2: WHO-Zählung gleich wie im Go-Wochenrückblick (gemeinsame Tabelle)', async () => {
+	const { readFileSync } = await import('node:fs');
+	const table = JSON.parse(readFileSync(new URL('../../../backend/push/testdata/weekly_activities.json', import.meta.url), 'utf8'));
+	const combos = new Set(table.who.map(([t, i]) => `${t}/${i}`));
+	for (const { key: t } of ACTIVITY_TYPES) for (const { key: i } of INTENSITIES) assert.ok(combos.has(`${t}/${i}`), `${t}/${i} fehlt in der Tabelle`);
+	for (const [type, intensity, counts] of table.who) assert.equal(countsForWho({ type, intensity }), counts, `${type}/${intensity}`);
+	// Die MET-Werte in scheduled.go entsprechen OUTSIDE in energy.js (erster Code je Stufe).
+	const go = readFileSync(new URL('../../../backend/push/scheduled.go', import.meta.url), 'utf8');
+	for (const { key: t } of ACTIVITY_TYPES.filter((x) => x.key !== 'sonstiges')) {
+		const row = new RegExp(`"${t}":\\s*\\{"leicht": ([\\d.]+), "mittel": ([\\d.]+), "anstrengend": ([\\d.]+)\\}`).exec(go);
+		assert.ok(row, `${t} fehlt in outsideMET`);
+		assert.deepEqual(row.slice(1).map(Number), INTENSITIES.map((i) => activityMet(t, i.key).met), t);
+	}
+	assert.ok(!/"sonstiges":\s*\{/.test(go));
 });
 
 test('Warteschlange: während eines hängenden Uploads abgelegt → derselbe Aufruf lädt beide hoch', async () => {

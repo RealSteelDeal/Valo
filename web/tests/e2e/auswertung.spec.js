@@ -77,7 +77,9 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv.charCodeAt(0)).toBe(0xfeff);
 	const lines = csv.slice(1).trim().split('\r\n');
-	expect(lines[0]).toBe('Datum;Einheit;Phase;Typ;Übung / Gerät;Satz;kg;Wdh;Minuten;Schulter;Status;km/h;Steigung %;Watt;Ø Puls;Anstrengung;Puls Ø Einheit;Puls max Einheit;Sekunden;Satzart;RIR;Versagen');
+	expect(lines[0]).toBe('Datum;Einheit;Phase;Typ;Übung / Gerät;Satz;kg;Wdh;Minuten;Schulter;Status;km/h;Steigung %;Watt;Ø Puls;Anstrengung;Puls Ø Einheit;Puls max Einheit;Sekunden;Satzart;RIR;Versagen;Strecke km;Intensität'); // P4-2: zwei Spalten am Ende
+	expect(lines.every((l) => l.split(';').length === 24)).toBe(true);
+	expect(lines.some((l) => l.includes(';Außerhalb;'))).toBe(false); // ohne Aktivitäten keine Zeile „Außerhalb“
 	expect(lines.filter((l) => /^[^;]*;[^;]*;[^;]*;Satz;/.test(l))).toHaveLength(4);
 	expect(lines.filter((l) => l.includes(';Aufwärmen;'))).toHaveLength(1);
 	expect(lines.some((l) => l.includes(';Beinpresse;1;62,5;15;'))).toBe(true);

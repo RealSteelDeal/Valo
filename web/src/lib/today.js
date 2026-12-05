@@ -19,8 +19,23 @@ export const dayKind = (list = []) => (list.some((e) => e.kind === 'kraft') ? 'k
 
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
-/** Wochenkalender Mo–So der Woche von `now`: erledigte Art, geplante Art und Titel je Tag. */
-export function weekDays({ entries = [], plan = [], list = [], now = new Date() }) {
+/**
+ * Aktivitäten außerhalb des Studios (aus `buildActivities`) am Kalendertag von `date` (Ortszeit). Sie erledigen nie
+ * einen geplanten Tag (G), im Kalender stehen sie nur als Art-Punkt (P4-2; Paket 3 nutzt denselben für Monat/Jahr).
+ */
+export function activitiesOn(activities = [], date = new Date()) {
+	const key = dayKey(date);
+	return activities.filter((a) => dayKey(new Date(String(a.started).replace(' ', 'T'))) === key);
+}
+
+/** Text für den Art-Punkt im Kalender (Bildschirmleser, `title`): „1 Aktivität außerhalb“. */
+export const outsideText = (n) => (n ? `${n} ${n === 1 ? 'Aktivität' : 'Aktivitäten'} außerhalb` : '');
+
+/**
+ * Wochenkalender Mo–So der Woche von `now`: erledigte Art, geplante Art und Titel je Tag; `outside` = Anzahl der
+ * Aktivitäten außerhalb an dem Tag (ändert `kind` nie).
+ */
+export function weekDays({ entries = [], plan = [], list = [], now = new Date(), activities = [] }) {
 	const monday = weekStart(now);
 	return DAYS.map((label, i) => {
 		const d = new Date(monday);
@@ -32,6 +47,7 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date() 
 			date: d.getDate(),
 			today: dayKey(d) === dayKey(now),
 			kind: dayKind(entriesOn(entries, d)),
+			outside: activitiesOn(activities, d).length,
 			planned: entry ? routine?.kind || entry.kind : '',
 			plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag')}, ${entry.time}` : ''
 		};

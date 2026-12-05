@@ -149,10 +149,16 @@ func TestPushIgnoresActivityNotes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, word := range []string{`"note"`, `"activities"`} {
-			if strings.Contains(string(src), word) {
-				t.Errorf("%s enthält %s", f, word)
-			}
+		if strings.Contains(string(src), `"note"`) {
+			t.Errorf("%s enthält \"note\"", f)
+		}
+		// Aktivitäten liest nur der Wochenrückblick (P4-2), und nur Art, Stufe und Dauer.
+		n := strings.Count(string(src), `"activities"`)
+		if f != "scheduled.go" && n > 0 {
+			t.Errorf("%s liest activities", f)
+		}
+		if f == "scheduled.go" && (n != 1 || !strings.Contains(string(src), `Select("type", "intensity", "duration_min").From("activities")`)) {
+			t.Errorf("scheduled.go darf activities nur mit type, intensity und duration_min lesen")
 		}
 	}
 }

@@ -114,7 +114,7 @@ type Week struct {
 	KraftSoll int
 	Sessions  int
 	Zone2     float64
-	Warm      float64 // übriges Cardio (Aufwärmen, Cool-down, Cardio ohne Zone 2)
+	Warm      float64 // übriges Cardio (Aufwärmen, Cool-down, Cardio ohne Zone 2) plus zählende Aktivitäten außerhalb
 	Soll      int     // Zone 2 in Minuten
 	Shoulder  float64 // Durchschnitt; -1 ohne Einheit
 }
@@ -261,7 +261,56 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 			w.Warm += c.GetFloat("minutes")
 		}
 	}
+	outside, err := s.outsideMinutes(user.Id, from, to)
+	if err != nil {
+		return w, err
+	}
+	w.Warm += outside
 	return w, nil
+}
+
+// outsideMET ist der MET-Wert je Art und Stufe einer Aktivität außerhalb des Studios, wie OUTSIDE in
+// web/src/lib/energy.js (2024 Adult Compendium, erster Code der Stufe; Zuordnung der Stufen (G)).
+// „sonstiges“ hat keinen Wert.
+var outsideMET = map[string]map[string]float64{
+	"gehen":     {"leicht": 2.8, "mittel": 3.8, "anstrengend": 4.8},
+	"rad":       {"leicht": 4.3, "mittel": 7.0, "anstrengend": 9.0},
+	"laufen":    {"leicht": 6.0, "mittel": 7.5, "anstrengend": 10.5},
+	"schwimmen": {"leicht": 5.3, "mittel": 5.8, "anstrengend": 8.0},
+	"wandern":   {"leicht": 3.8, "mittel": 5.3, "anstrengend": 6.0},
+}
+
+// ActivityCountsForWho entspricht countsForWho in web/src/lib/activity.js: Eine Aktivität zählt zu den 150 min der
+// WHO ab mittlerer Intensität, also ab 3 MET; ohne MET-Wert („sonstiges“) nach der relativen Skala erst ab „mittel“
+// (WHO 2020, Glossar). Gemeinsame Testfälle: testdata/weekly_activities.json.
+func ActivityCountsForWho(kind, intensity string) bool {
+	if intensity != "leicht" && intensity != "mittel" && intensity != "anstrengend" {
+		return false
+	}
+	if met, ok := outsideMET[kind][intensity]; ok {
+		return met >= 3
+	}
+	return kind == "sonstiges" && intensity != "leicht"
+}
+
+// outsideMinutes summiert die Minuten der zählenden Aktivitäten außerhalb des Studios in [from, to). Gelesen werden
+// nur Art, Stufe und Dauer – nie die Notiz.
+func (s *Service) outsideMinutes(userID string, from, to time.Time) (float64, error) {
+	var rows []struct {
+		Kind      string  `db:"type"`
+		Intensity string  `db:"intensity"`
+		Minutes   float64 `db:"duration_min"`
+	}
+	err := s.app.DB().Select("type", "intensity", "duration_min").From("activities").
+		Where(dbx.NewExp("[[user]] = {:u} AND [[started]] >= {:a} AND [[started]] < {:b}", dbx.Params{"u": userID, "a": dt(from), "b": dt(to)})).
+		All(&rows)
+	sum := 0.0
+	for _, r := range rows {
+		if ActivityCountsForWho(r.Kind, r.Intensity) {
+			sum += r.Minutes
+		}
+	}
+	return sum, err
 }
 
 func (s *Service) weekly(user *core.Record, local time.Time) error {

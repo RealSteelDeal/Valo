@@ -91,7 +91,8 @@
 		<div class="tip" style="left:{tipLeft}px" role="status">
 			<b>KW {k.week} · ab {fmtShort(k.start)}</b>
 			<span>Zone 2: {k.zone2} von {k.soll} min</span>
-			<span>Weiteres Cardio: {k.warm} min</span>
+			<span>Weiteres Cardio: {k.warm}&nbsp;min</span>
+			{#if k.outside}<span class="outs">davon außerhalb: {k.outside}&nbsp;min</span>{/if}
 			<span>Summe: {k.total} min</span>
 			{#if k.pending}<span class="pend">inkl. noch nicht hochgeladen</span>{/if}
 		</div>
@@ -115,6 +116,7 @@
 	.z2 { fill: var(--c-z2); }
 	.warm { fill: var(--c-warm); }
 	.pending { opacity: .55; }
+	.outs { padding-left: 10px; }
 	.hl { fill: var(--soft); }
 	.ref { stroke: var(--ink); stroke-width: 1.5; }
 	.ref.who { stroke: var(--mute); stroke-width: 1; }

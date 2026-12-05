@@ -4,10 +4,13 @@ import { sessionLoad } from './metrics.js';
 import { planTemplates } from './data.js';
 import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
 import { readPlanTrace } from './plantrace.js';
+import { countsForWho, activityLabel as outsideLabel, intensityOf } from './activity.js';
 
 const KEY = 'tl-stats';
+/** Felder der Aktivitäten für Auswertungen: nie `note` (Freitext, nicht ins CSV und nicht in den Cache). */
+export const ACTIVITY_FIELDS = 'id,started,duration_min,type,intensity,km,client_id';
 const DAY = 86400000;
-const EMPTY = { at: null, sessions: [], sets: [], cardio: [] };
+const EMPTY = { at: null, sessions: [], sets: [], cardio: [], activities: [] };
 
 export const WHO_MINUTES = 150;
 /** Rückfall für Wochen ohne goal_log: 2 Krafttage. */
@@ -34,12 +37,15 @@ export function cachedStatsData() {
 export async function loadStatsData() {
 	const at = new Date().toISOString();
 	try {
-		const [sessions, sets, cardio] = await Promise.all([
+		const [sessions, sets, cardio, fetched] = await Promise.all([
 			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,sets_planned,prep_done,client_id,hr_avg,hr_max,plan_trace' }),
 			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe' }),
-			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr' })
+			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr' }),
+			// Aktivitäten außerhalb (P4-2) ohne Notiz. Scheitert nur dieser Abruf, bleibt der letzte Stand statt alles offline.
+			pb.collection('activities').getFullList({ fields: ACTIVITY_FIELDS }).catch(() => undefined)
 		]);
-		const data = { at, user: pb.authStore.record?.id, sessions, sets, cardio };
+		const activities = Array.isArray(fetched) ? fetched : readCache()?.activities || [];
+		const data = { at, user: pb.authStore.record?.id, sessions, sets, cardio, activities };
 		const newer = readCache();
 		if (newer?.at && newer.at > at) return { ...newer, offline: false };
 		try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* voll oder gesperrt */ }
@@ -133,6 +139,41 @@ export function buildEntries(data, outbox, catalog) {
 		.sort((a, b) => new Date(a.started) - new Date(b.started));
 }
 
+const parseDate = (v) => new Date(String(v ?? '').replace(' ', 'T'));
+
+/**
+ * Aktivitäten außerhalb des Studios (P4-2) aus dem Auswertungsstand (`data.activities`, fehlt in älteren Caches),
+ * der Warteschlange (`tl-activity-outbox`) und eben hochgeladenen Datensätzen (`uploaded`, bis der nächste Abruf sie
+ * bringt). Bei gleicher client_id gewinnt der wartende Eintrag. `counts` = zählt zu den 150 min der WHO
+ * (`countsForWho`). Getrennt von `buildEntries`: Aktivitäten sind keine Einheiten (Konzept koerper-p4.md 6.1).
+ * → [{ id, client_id, started, duration, type, intensity, km, counts, pending }], nach Start sortiert.
+ */
+export function buildActivities(data, queue = [], uploaded = []) {
+	const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+	const waiting = new Set(list(queue).map((a) => a.client_id).filter(Boolean));
+	const seen = new Set();
+	const server = [...list(data?.activities), ...list(uploaded)].filter((a) => {
+		const key = a.id || a.client_id;
+		if (!key || seen.has(key) || (a.client_id && waiting.has(a.client_id))) return false;
+		seen.add(key);
+		return true;
+	});
+	const row = (a, pending) => ({
+		id: pending ? a.client_id : a.id,
+		client_id: a.client_id || '',
+		started: a.started,
+		duration: Number(a.duration_min) || 0,
+		type: a.type || '',
+		intensity: a.intensity || '',
+		km: Number(a.km) || 0,
+		counts: countsForWho(a),
+		pending
+	});
+	return [...server.map((a) => row(a, false)), ...list(queue).map((a) => row(a, true))]
+		.filter((a) => !Number.isNaN(parseDate(a.started).getTime()))
+		.sort((a, b) => parseDate(a.started) - parseDate(b.started));
+}
+
 /**
  * Pro Einheit: schwerstes Gewicht (Gegengewicht: geringstes), Ø und meiste Wiederholungen je Satz, längste
  * Haltezeit und Satzzahl aus den Arbeitssätzen; Volumen (Σ kg × Wdh) mit Drop-, ohne Aufwärmsätze.
@@ -192,8 +233,12 @@ export function legacyZone2Soll(templates, phaseKey) {
  * Die letzten `weeks` Wochen bis einschließlich der aktuellen, älteste zuerst.
  * `goal`: { kraft, zone2 } oder (Wochenstart) => { kraft, zone2 } – das Soll, das in der Woche galt.
  * Zone 2 = Cardio mit phase „ausdauer“, weiteres Cardio (Aufwärmen, Cool-down, Cardio ohne Zone 2) = „aufwaermen“.
+ * `activities` (aus `buildActivities`, P4-2): Jede Aktivität zählt bei „Weitere Einheiten“ (`bonus`), die Minuten
+ * der zählenden (WHO ab mittlerer Intensität) bei „Weiteres Cardio“ (`warm`) und `total`; dazu `outside` (diese
+ * Minuten) und `outsideCount` (Anzahl). Nie Krafttage, Zone 2, Soll oder Trainingslast. Ohne die Option bleibt das
+ * Ergebnis wie vor P4-2 (ohne `outside`/`outsideCount`).
  */
-export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, now = new Date(), weeks = 8 } = {}) {
+export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, now = new Date(), weeks = 8, activities } = {}) {
 	const out = [];
 	const current = weekStart(now);
 	for (let i = weeks - 1; i >= 0; i--) {
@@ -204,7 +249,10 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 		const inWeek = entries.filter((e) => { const d = new Date(e.started); return d >= start && d < end; });
 		const minutes = (phase) => inWeek.reduce((a, e) => a + e.cardio.filter((c) => c.phase === phase).reduce((b, c) => b + c.minutes, 0), 0);
 		const zone2 = minutes('ausdauer');
-		const warm = minutes('aufwaermen');
+		const studioWarm = minutes('aufwaermen');
+		const acts = activities ? activities.filter((a) => { const d = parseDate(a.started); return d >= start && d < end; }) : [];
+		const outside = acts.filter((a) => a.counts).reduce((x, a) => x + a.duration, 0);
+		const warm = studioWarm + outside;
 		const rated = inWeek.filter((e) => e.rpe >= 1);
 		const g = typeof goal === 'function' ? goal(start) : goal;
 		const { year, week } = isoWeek(start);
@@ -214,7 +262,7 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 			start,
 			kraft: inWeek.filter((e) => e.kind === 'kraft').length,
 			kraftSoll: Number.isFinite(g?.kraft) ? g.kraft : KRAFT_SOLL,
-			bonus: inWeek.filter((e) => e.kind !== 'kraft').length,
+			bonus: inWeek.filter((e) => e.kind !== 'kraft').length + acts.length,
 			zone2,
 			warm,
 			total: zone2 + warm,
@@ -222,7 +270,8 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 			rated: rated.length,
 			rpeAvg: rated.length ? rated.reduce((a, e) => a + e.rpe, 0) / rated.length : 0,
 			soll: Number.isFinite(g?.zone2) ? g.zone2 : 0,
-			pending: inWeek.some((e) => e.pending)
+			pending: inWeek.some((e) => e.pending) || acts.some((a) => a.pending),
+			...(activities ? { outside, outsideCount: acts.length } : {})
 		});
 	}
 	return out;
@@ -236,8 +285,11 @@ const cell = (v) => {
 	return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-// Neue Spalten („Sekunden“, Satzart, RIR, Versagen) stehen hinten, damit bestehende Auswertungen ihre Spalten behalten.
-export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen'];
+// Neue Spalten („Sekunden“, Satzart, RIR, Versagen; P4-2 „Strecke km“, „Intensität“) stehen hinten, damit bestehende
+// Auswertungen ihre Spalten behalten.
+export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen', 'Strecke km', 'Intensität'];
+/** Typ der CSV-Zeile einer Aktivität außerhalb des Studios. */
+export const CSV_OUTSIDE = 'Außerhalb';
 const SET_KIND = { '': 'Arbeitssatz', warmup: 'Aufwärmen', drop: 'Drop' };
 
 /** Art einer Cardio-Zeile aus Rolle und Zone 2. */
@@ -248,18 +300,28 @@ export function cardioType(c) {
 	return c.phase === 'ausdauer' ? 'Zone 2' : 'Cardio';
 }
 
-/** Langformat für Excel (AT): Semikolon, Dezimalkomma, CRLF. Eine Zeile pro Satz bzw. Cardio-Eintrag. */
-export function toCsv(entries, exercises) {
+/**
+ * Langformat für Excel (AT): Semikolon, Dezimalkomma, CRLF. Eine Zeile pro Satz bzw. Cardio-Eintrag; mit
+ * `activities` (aus `buildActivities`) dazu eine Zeile je Aktivität außerhalb (Typ „Außerhalb“, Art als
+ * „Übung / Gerät“, Minuten, Strecke und Intensität), chronologisch einsortiert. Notizen nie.
+ */
+export function toCsv(entries, exercises, activities = []) {
 	const name = Object.fromEntries(exercises.map((e) => [e.key, e.name]));
 	const rows = [CSV_HEADER];
-	for (const e of entries) {
+	const items = [...entries.map((e) => ({ at: new Date(e.started), e })), ...activities.map((a) => ({ at: parseDate(a.started), a }))]
+		.sort((x, y) => x.at - y.at);
+	for (const { e, a, at } of items) {
+		if (a) {
+			rows.push([fmtDate(at), '', '', CSV_OUTSIDE, outsideLabel(a.type), '', '', '', dec(a.duration), '', a.pending ? 'nicht hochgeladen' : '', '', '', '', '', '', '', '', '', '', '', '', a.km ? dec(a.km) : '', intensityOf(a.intensity)?.label || '']);
+			continue;
+		}
 		const base = [fmtDate(new Date(e.started)), e.name, e.phase];
 		const tail = [dec(e.shoulder), e.pending ? 'nicht hochgeladen' : ''];
 		const rpe = e.rpe >= 1 ? e.rpe : '';
 		const hr = [e.hrAvg || '', e.hrMax || ''];
 		const opt = (v) => (v ? dec(v) : '');
-		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe, ...hr, opt(s.seconds), SET_KIND[s.type || ''] || SET_KIND[''], rirLabel(s.rpe), s.failure ? 'ja' : '']);
-		for (const c of e.cardio) rows.push([...base, cardioType(c), activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe, ...hr, '', '', '', '']);
+		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe, ...hr, opt(s.seconds), SET_KIND[s.type || ''] || SET_KIND[''], rirLabel(s.rpe), s.failure ? 'ja' : '', '', '']);
+		for (const c of e.cardio) rows.push([...base, cardioType(c), activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe, ...hr, '', '', '', '', '', '']);
 	}
 	return rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
 }

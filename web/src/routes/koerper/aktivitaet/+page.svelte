@@ -4,7 +4,7 @@
 	import { pb } from '$lib/pb';
 	import { noConnection, reachedServer } from '$lib/safeSend';
 	import {
-		ACTIVITY_TYPES, INTENSITIES, ACTIVITY_LIMIT, activityLabel, intensityOf, activityMet, whoLine, countsForWho, WHO_NOT_YET, metCodes, validateActivity,
+		ACTIVITY_TYPES, INTENSITIES, ACTIVITY_LIMIT, activityLabel, intensityOf, activityMet, whoLine, countsForWho, metCodes, validateActivity,
 		activityFromForm, activityToForm, newActivityForm, defaultStart, parseNumber, toLocalInput
 	} from '$lib/activity';
 	import { activityEnergy } from '$lib/energy';
@@ -214,7 +214,6 @@
 			{#if form.type}
 				<div class="calc">
 					<Message kind="neutral" text={whoLine(form)} />
-					{#if countsForWho(form)}<small class="notyet">{WHO_NOT_YET}</small>{/if}
 					{#if energy}
 						<p class="kcal"><b>ca. {fk(energy.low)}–{fk(energy.high)} kcal</b> aktiv</p>
 					{:else if met}
@@ -237,7 +236,7 @@
 				<li><b>150 min (WHO):</b> Bewegung zählt ab mittlerer Intensität – nach der WHO ab dem Dreifachen des Ruheumsatzes (3 MET) bzw. ab etwa 5 von 10 auf der Anstrengungsskala; auch kurze Abschnitte zählen. „Gehen leicht“ liegt darunter, bei „Sonstiges“ zählt deine Einschätzung ab „mittel“. Anstrengende Minuten zählen einfach, nicht doppelt.</li>
 				<li><b>Aktive kcal</b> = MET-Wert × Gewicht × Dauer minus dein Grundumsatz in dieser Zeit (Schofield, FAO/WHO/UNU 2004), als Bereich. MET-Werte: 2024 Adult Compendium.{#if met}{' '}Hier: {activityLabel(form.type)} {intensityOf(form.intensity)?.label}, {metCodes(met.codes)}, {met.low === met.high ? fm(met.met) : `${fm(met.low)}–${fm(met.high)}`} MET.{/if} Die Strecke geht nicht ein.</li>
 				<li>Die Zuordnung der Stufen zu den Einträgen des Compendium ist eine Setzung der App.</li>
-				<li>Aktivitäten zählen nicht zum Wochen-Soll und nicht als Zone 2.</li>
+				<li>Aktivitäten zählen nicht zum Wochen-Soll und nicht als Zone 2. In der Auswertung zählt jede bei „Weitere Einheiten“, die Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und in der Summe für die 150 min.</li>
 			</ul>
 			<p class="mute src">Quellen: WHO 2020 (Bull et al., Br J Sports Med 2020); 2024 Adult Compendium of Physical Activities (pacompendium.com).</p>
 		</Disclosure>
@@ -282,7 +281,6 @@
 	.calc { display: grid; gap: 6px; }
 	.kcal { margin: 0; font-size: 15px; }
 	.kcal.mute { font-size: 14px; }
-	.notyet { font-size: 13px; color: var(--mute); }
 	/* eigene Zeile mit 44 px Trefferfläche wie `.alllink` im Körper-Tab, Farbe aus dem Akzent statt Browser-Blau */
 	.proflink { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--primary-ink); font-weight: 600; font-size: 15px; text-decoration: none; }
 	.proflink:visited { color: var(--primary-ink); }

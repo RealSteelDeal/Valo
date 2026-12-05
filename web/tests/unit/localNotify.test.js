@@ -213,3 +213,33 @@ test('E6: lokale Mitteilungen kennen BMI und „Was fällt schwer?“ nicht', as
 	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
 	assert.ok(!/from '\.\/(ease|body|coachGoals|coach)\.js'|\bbmi\b|easeOf|prefs\.(floor|impact)/i.test(src));
 });
+
+// Gemeinsame Testfälle mit backend/push/push_test.go (TestWeeklyActivitiesShared): gleicher Rückblick in App und Web Push.
+test('P4-2: Wochenrückblick mit Aktivitäten außerhalb wie im Go-Backend (gemeinsame Tabelle)', async () => {
+	const { readFileSync } = await import('node:fs');
+	const { buildActivities } = await import('../../src/lib/stats.js');
+	const table = JSON.parse(readFileSync(new URL('../../../backend/push/testdata/weekly_activities.json', import.meta.url), 'utf8'));
+	assert.ok(table.weeks.length >= 4);
+	const at = (day) => new Date(2026, 10, 23 + day, 17, 0);
+	for (const c of table.weeks) {
+		const entries = c.sessions.map((x) => ({
+			started: at(x.day).toISOString(), kind: x.kind, shoulder: x.shoulder, rpe: 0, duration: 60, sets: [], pending: false,
+			cardio: [...(x.zone2 ? [{ phase: 'ausdauer', minutes: x.zone2 }] : []), ...(x.warm ? [{ phase: 'aufwaermen', minutes: x.warm }] : [])]
+		}));
+		const activities = buildActivities({ activities: c.activities.map((a, i) => ({ id: `a${i}`, client_id: `w${i}`, started: at(a.day).toISOString(), duration_min: a.minutes, type: a.type, intensity: a.intensity })) });
+		const w = currentWeek(entries, [{ from: '2026-11-23', ...c.goal }], new Date(2026, 10, 29, 19), {}, activities);
+		const m = weeklyMessage(w);
+		assert.equal(m.title, 'Wochenrückblick KW 48', c.name);
+		assert.equal(m.body, c.body, c.name);
+	}
+});
+
+test('P4-2: Rückblick ohne Aktivitäten unverändert, refresh liest Aktivitäten ohne Notiz', async () => {
+	const e = [{ started: '2026-11-30T15:00:00', kind: 'kraft', shoulder: 1, rpe: 0, duration: 60, sets: [], cardio: [{ phase: 'aufwaermen', minutes: 10 }] }];
+	assert.deepEqual(currentWeek(e, [], new Date(2026, 11, 2, 12)), currentWeek(e, [], new Date(2026, 11, 2, 12), {}, []));
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
+	assert.ok(src.includes("collection('activities').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: ACTIVITY_FIELDS })"));
+	const { ACTIVITY_FIELDS } = await import('../../src/lib/stats.js');
+	assert.ok(!ACTIVITY_FIELDS.split(',').includes('note'));
+});

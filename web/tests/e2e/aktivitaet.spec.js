@@ -43,7 +43,7 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 	await page.getByLabel('Strecke (km)').fill('14,5');
 	await expect(page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'mittel' })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByText('Zählt zu den 150 min Ausdauer (WHO).')).toBeVisible();
-	await expect(page.getByText('Die Auswertung rechnet Aktivitäten erst mit einem späteren Update mit.')).toBeVisible();
+	await expect(page.getByText('Die Auswertung rechnet Aktivitäten erst mit einem späteren Update mit.')).toHaveCount(0); // P4-2 rechnet sie mit
 	await expect(page.locator('.kcal')).toContainText(/ca\. \d+–\d+ kcal/);
 	// „Gehen leicht“ liegt unter 3 MET und zählt nicht
 	await types(page).getByRole('radio', { name: 'Gehen' }).click();
@@ -314,4 +314,72 @@ test('Ohne Körperprofil: Link „Körperprofil ausfüllen“ im Akzent der App,
 	await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'anstrengend' }).click();
 	await page.getByText('Wie wird gerechnet?').click();
 	await expect(page.locator('.method')).toContainText('Codes 18230 und 18290');
+});
+
+// P4-2: Aktivitäten in Startseite, Auswertung und CSV. Mo 30. 11. Radfahren mittel 45 min (zählt), Di 1. 12. Gehen
+// leicht 30 min (zählt nicht zur WHO), beide mit Notiz, die nie geladen wird.
+const ACTS = [
+	{ id: 'act1', user: 'u1', client_id: '20261130061500-a1', started: '2026-11-30 06:15:00.000Z', duration_min: 45, type: 'rad', intensity: 'mittel', km: 14.5, note: 'Notiz-Probe' },
+	{ id: 'act2', user: 'u1', client_id: '20261201170000-a2', started: '2026-12-01 17:00:00.000Z', duration_min: 30, type: 'gehen', intensity: 'leicht', km: 0, note: 'Notiz-Probe' }
+];
+
+test('Startseite: Art-Punkt am Tag, „Weitere“ zählt Aktivitäten, ein geplanter Tag bleibt offen', async ({ page }) => {
+	const db = await setup(page, { preset: { activities: structuredClone(ACTS) } });
+	const days = page.locator('ol.days li');
+	await expect(days.nth(0)).toHaveAttribute('aria-label', /Mo 30\..*1 Aktivität außerhalb/);
+	await expect(days.nth(0).locator('.tl-art-dot')).toBeVisible();
+	await expect(days.nth(0)).toHaveAttribute('data-kind', ''); // geplanter Krafttag gilt nicht als erledigt
+	await expect(days.nth(0).locator('.dm')).toHaveText('30');
+	await expect(days.nth(1).locator('.tl-art-dot')).toBeVisible(); // auch nicht zählende Aktivität: Punkt
+	await expect(days.nth(2).locator('.tl-art-dot')).toHaveCount(0);
+	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('2 Einheiten');
+	await expect(page.locator('.kpi').filter({ hasText: 'Zone 2' })).toContainText('0');
+	expect(db.activityReads.every((f) => f && !f.split(',').includes('note'))).toBe(true);
+	// Neue Aktivität offline: zählt sofort mit
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Körper' }).click();
+	await actSection(page).getByRole('link', { name: 'Aktivität eintragen' }).click();
+	await types(page).getByRole('radio', { name: 'Laufen' }).click();
+	await page.context().setOffline(true);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page).toHaveURL(/\/koerper/);
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Start' }).click();
+	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('3 Einheiten');
+	await expect(days.nth(2)).toHaveAttribute('aria-label', /1 Aktivität außerhalb/);
+	await page.context().setOffline(false);
+});
+
+test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit Aktivitäten ohne Notiz', async ({ page }) => {
+	const db = await setup(page, { preset: { activities: structuredClone(ACTS) } });
+	await page.goto('/auswertung');
+	const kpi = (t) => page.locator('.kpi').filter({ hasText: t });
+	await expect(kpi('Zone 2')).toContainText('Weiteres Cardio 45 min (davon 45 min außerhalb)');
+	await expect(kpi('Summe')).toContainText('45 min');
+	await expect(kpi('Weitere Einheiten')).toContainText('2');
+	await expect(kpi('Weitere Einheiten')).toContainText('nicht im Soll · davon 2 außerhalb');
+	await expect(kpi('Krafttage').locator('.v')).toHaveText(/^0/);
+	await expect(page.getByText('Noch keine Einheit')).toHaveCount(0); // Aktivitäten reichen für die Woche
+	const row = page.locator('table.weeks tbody tr').first();
+	await expect(row.locator('td').nth(0)).toHaveText('49');
+	await expect(row.locator('td').nth(2)).toHaveText('2');
+	await expect(row.locator('td').nth(4)).toHaveText('45davon 45 außerhalb');
+	await expect(page.locator('table.weeks tbody tr')).toHaveCount(1); // ab der Woche der ersten Aktivität
+	const svg = page.getByRole('img', { name: /Ausdauer-Minuten/ });
+	await svg.scrollIntoViewIfNeeded();
+	const box = await svg.boundingBox();
+	await page.touchscreen.tap(box.x + box.width - 16, box.y + box.height / 2);
+	await expect(page.locator('.tip')).toContainText('Weiteres Cardio: 45 min');
+	await expect(page.locator('.tip')).toContainText('davon außerhalb: 45 min');
+	expect(db.activityReads.every((f) => f && !f.split(',').includes('note'))).toBe(true);
+
+	await page.getByRole('tab', { name: 'Export' }).click();
+	await expect(page.locator('.export')).toContainText('0 Einheiten · 2 Aktivitäten außerhalb · 2 Zeilen');
+	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV herunterladen' }).click()]);
+	const { readFileSync } = await import('node:fs');
+	const csv = readFileSync(await download.path(), 'utf8');
+	const lines = csv.trim().split(/\r?\n/);
+	expect(lines[0].endsWith(';Strecke km;Intensität')).toBe(true);
+	expect(lines[1]).toContain(';Außerhalb;Radfahren;');
+	expect(lines[1].endsWith(';14,5;mittel')).toBe(true);
+	expect(lines[2]).toContain(';Außerhalb;Gehen;');
+	expect(csv).not.toContain('Notiz-Probe');
 });

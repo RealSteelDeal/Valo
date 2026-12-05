@@ -134,7 +134,11 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			const f = /client_id="([^"]*)"/.exec(new URL(url).searchParams.get('filter') || '')?.[1];
 			const items = db.activities.filter((x) => f === undefined || x.client_id === f).sort((a, b) => String(b.started).localeCompare(String(a.started)));
 			const per = Number(new URL(url).searchParams.get('perPage')) || 500;
-			return route.fulfill({ json: { ...list(items.slice(0, per)), perPage: per, totalItems: items.length } });
+			// `fields` wie PocketBase: nur die genannten Felder (die Auswertung lädt die Notiz nie)
+			const fields = new URL(url).searchParams.get('fields')?.split(',');
+			const pick = (x) => (fields ? Object.fromEntries(fields.filter((k) => k in x).map((k) => [k, x[k]])) : x);
+			db.activityReads = [...(db.activityReads || []), new URL(url).searchParams.get('fields') || ''];
+			return route.fulfill({ json: { ...list(items.slice(0, per).map(pick)), perPage: per, totalItems: items.length } });
 		}
 		// set_logs mit expand wie die echte API (loadLastValues liest Übung und Einheit daraus)
 		const exKey = (id) => [...seed.exercises, ...(db.exercises || [])].find((e) => e.id === id)?.key;

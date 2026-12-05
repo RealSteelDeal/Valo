@@ -46,9 +46,6 @@ export function countsForWho({ type, intensity } = {}) {
 export const WHO_YES = 'Zählt zu den 150 min Ausdauer (WHO).';
 export const WHO_NO = 'Zählt nicht zu den 150 min (WHO): erst ab mittlerer Intensität.';
 export const whoLine = (a) => (countsForWho(a) ? WHO_YES : WHO_NO);
-// Bis P4-2 rechnet die Auswertung (WHO-Hinweis, „Weiteres Cardio“) Aktivitäten noch nicht mit; ohne diesen Satz
-// widersprächen sich Formular und Auswertung. P4-2 entfernt ihn.
-export const WHO_NOT_YET = 'Die Auswertung rechnet Aktivitäten erst mit einem späteren Update mit.';
 
 /** Compendium-Codes für „Wie wird gerechnet?“: aufsteigend; zwei Einträge sind zwei Werte, kein Bereich dazwischen. */
 export const metCodes = (codes = []) => {
