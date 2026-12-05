@@ -5,9 +5,10 @@
 	import { noConnection } from '$lib/safeSend';
 	import { dayKey } from '$lib/phase';
 	import {
-		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_PRIVATE, PHOTO_STORAGE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER,
-		photosAvailable, preparePhoto, jpegBlob, validPhotoDate, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair,
-		photoFileNames, groupsOf, loadServerPhotos, fetchPhotoBlob, updateServerPhoto, deleteServerPhoto, enqueuePhoto,
+		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, VAULT_PATH, VAULT_READY,
+		photosAvailable, photoMode, photoView, photoTexts, compareText, backupDoneText, accountKid, onPhotoAccess, onConversion, conversionProgress,
+		preparePhoto, jpegBlob, validPhotoDate, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair,
+		photoFileNames, groupsOf, loadServerPhotos, photoImage, updateServerPhoto, removeServerPhoto, enqueuePhoto,
 		changePendingPhoto, retryPendingPhoto, flushPhotos, flushPhotosIfWaiting, uploadingPhotos, shareFiles, photoLimitReached, waitingText
 	} from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
@@ -29,8 +30,20 @@
 
 	// Fortschrittsfotos (P4-6, Konzept koerper-p4.md 3.4.1/3.4.3): Raster je Ansicht, Vergleich mit Schieber, Detail-Sheet,
 	// „Alle Fotos sichern“. Server-Dateien kommen nur als Blob mit Datei-Token (photos.js) und leben als Object-URL, bis
-	// die Seite verlassen wird; auf dem Gerät bleibt davon nichts. Bis P4-7 nur Bestandskonten ohne Verschlüsselung.
-	const available = photosAvailable(pb.authStore.record);
+	// die Seite verlassen wird; auf dem Gerät bleibt davon nichts. P4-7 (3.5): Konten mit Verschlüsselung entschlüsseln
+	// beim Ansehen; gesperrt zeigt das Schloss, ohne Schlüssel „Nicht mehr lesbar“; ohne eingerichtete
+	// Verschlüsselung warten neue Fotos auf dem Gerät („Später“).
+	let account = $state(pb.authStore.record);
+	// reaktiv: Der Abgleich der Anmeldung beim Start (Layout) kann `e2e_on` erst nach dem Öffnen bringen
+	const available = $derived(photosAvailable(account));
+	let kid = $state(null); // Kennung des entsperrten Schlüssels auf diesem Gerät
+	let converting = $state(conversionProgress());
+	const keyOf = () => (kid ? { kid } : null);
+	const upMode = $derived(photoMode(account, keyOf()));
+	const texts = $derived(photoTexts(account));
+	/** 'plain' | 'open' | 'locked' | 'unreadable' – wartende liegen ohne Umschlag auf dem Gerät (IndexedDB). */
+	const viewOf = (p) => (p.pending ? 'plain' : photoView(p.rec?.enc, account, keyOf()));
+	const viewable = (p) => ['plain', 'open'].includes(viewOf(p));
 	const today = () => dayKey(new Date());
 	const POSE_OPTS = POSES.map((p) => ({ key: p.key, label: p.label }));
 	const VIEW_OPTS = [{ key: 'raster', label: 'Raster' }, { key: 'vergleich', label: 'Vergleich' }];
@@ -54,12 +67,17 @@
 
 	const all = $derived(mergePhotos(server || [], queue));
 	const shown = $derived(all.filter((p) => p.pose === pose));
+	// Vergleichen und Sichern nur mit Fotos, die sich auf diesem Gerät öffnen lassen
+	const shownCmp = $derived(shown.filter(viewable));
+	const readable = $derived(all.filter(viewable));
+	const anyLocked = $derived(all.some((p) => viewOf(p) === 'locked'));
 	const ready = $derived(server !== null || offline);
 	// Ohne Serverstand keine Gesamtzahl (sonst stünde „1 Foto“ da, als wären die übrigen weg), nur die wartenden.
 	const sub = $derived((server !== null ? photoSummary(all, today()) : waitingText(queue.length)) || undefined);
 	const tid = (p) => p.client_id || p.id;
 	const longDate = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('de-AT', { day: 'numeric', month: 'long', year: 'numeric' });
-	const tileLabel = (p) => `Foto vom ${longDate(p.date)}, ${poseLabel(p.pose)}${p.pending ? (p.error ? ', nicht hochgeladen' : ', noch nicht hochgeladen') : ''}`;
+	const tileState = (p) => ({ locked: ', gesperrt', unreadable: ', nicht mehr lesbar' })[viewOf(p)] || '';
+	const tileLabel = (p) => `Foto vom ${longDate(p.date)}, ${poseLabel(p.pose)}${p.pending ? (p.error ? ', nicht hochgeladen' : ', noch nicht hochgeladen') : tileState(p)}`;
 	const queueItem = (p) => queue.find((q) => q.client_id === p.client_id);
 
 	// ——— Bilder als Object-URL (beim Verlassen freigegeben) ———
@@ -83,10 +101,10 @@
 		while (active < PARALLEL && wanted.length) {
 			const p = wanted.shift();
 			const k = tid(p);
-			if (thumbs[k]) continue;
+			if (thumbs[k] || !viewable(p)) continue;
 			active++;
 			const qi = p.pending ? queueItem(p) : null;
-			(qi ? Promise.resolve(jpegBlob(qi.thumb)) : fetchPhotoBlob(p.rec, 'thumb'))
+			(qi ? Promise.resolve(jpegBlob(qi.thumb)) : photoImage(p.rec, 'thumb'))
 				.then((b) => { thumbs[k] = toUrl(b); delete failed[k]; }, () => { failed[k] = true; })
 				.finally(() => { active--; pump(); });
 		}
@@ -111,7 +129,7 @@
 		const f = fulls[tid(p)];
 		if (f) return f.blob;
 		const qi = p.pending ? queueItem(p) : null;
-		return qi ? jpegBlob(qi.file) : fetchPhotoBlob(p.rec, 'file');
+		return qi ? jpegBlob(qi.file) : photoImage(p.rec, 'file');
 	}
 	/** Großes Bild für Detail bzw. Vergleich; die ältesten über FULL_CACHE werden freigegeben, außer sie sind zu sehen. */
 	async function loadFull(p) {
@@ -193,7 +211,9 @@
 			view = 'raster';
 			draftOpen = false;
 			await loadQueue();
-			if (navigator.onLine) {
+			if (upMode === 'setup' || upMode === 'locked') {
+				say('ok', PHOTO_VAULT.savedLocal);
+			} else if (navigator.onLine) {
 				say('ok', 'Foto gespeichert.');
 				flushPhotos();
 			} else {
@@ -227,12 +247,14 @@
 		detailOpen = true;
 		mode = 'view';
 		detailErr = '';
+		const v = viewOf(p);
+		if (v === 'locked' || v === 'unreadable') { fullState = v; return; }
 		fullState = fulls[tid(p)] ? '' : 'loading';
 		try {
 			await loadFull(p);
 			fullState = '';
-		} catch {
-			fullState = 'error';
+		} catch (e) {
+			fullState = ['locked', 'unreadable'].includes(e?.code) ? e.code : 'error';
 		}
 	}
 	const closeDetail = () => { detailOpen = false; };
@@ -282,9 +304,9 @@
 				await changePendingPhoto(cur.client_id, null);
 				await loadQueue();
 			} else {
-				await deleteServerPhoto(cur.id);
-				const id = cur.id;
-				server = (server || []).filter((x) => x.id !== id);
+				// samt Gegenstück aus dem Umladen (Original bzw. `<alt>-e`), sonst käme das Foto wieder
+				const ids = await removeServerPhoto(cur.rec);
+				server = (server || []).filter((x) => !ids.includes(x.id));
 			}
 			detailOpen = false;
 			say('ok', 'Foto gelöscht.');
@@ -319,8 +341,8 @@
 	let pairs = $state({}); // pose → [key, key]
 	let pos = $state(50);
 	let cmpErr = $state('');
-	const pair = $derived(shown.length >= 2 ? (pairs[pose]?.every((k) => shown.some((p) => p.key === k)) ? pairs[pose] : defaultPair(shown)) : null);
-	const cmp = $derived(pair ? orderPair(pair, shown) : null);
+	const pair = $derived(shownCmp.length >= 2 ? (pairs[pose]?.every((k) => shownCmp.some((p) => p.key === k)) ? pairs[pose] : defaultPair(shownCmp)) : null);
+	const cmp = $derived(pair ? orderPair(pair, shownCmp) : null);
 	function choose(p) {
 		pairs[pose] = pickPair(pair, p.key);
 	}
@@ -366,6 +388,7 @@
 		backup.state = 'loading';
 		backup.files = null;
 		const offset = backup.groups.slice(0, backup.i).flat().length;
+		if (!backup.groups[backup.i]?.length) { backup = null; return; }
 		try {
 			const files = [];
 			for (const [n, p] of backup.groups[backup.i].entries()) {
@@ -381,8 +404,9 @@
 	}
 	const cancelBackup = () => (backup = null);
 	function startBackup() {
-		const list = [...all].reverse(); // älteste zuerst, wie ein Fotoalbum
-		backup = { groups: groupsOf(list), names: photoFileNames(list), i: 0, files: null, state: 'loading' };
+		const list = readable.slice().reverse(); // älteste zuerst, wie ein Fotoalbum; nicht mehr lesbare fehlen
+		if (!list.length) return;
+		backup = { groups: groupsOf(list), names: photoFileNames(list), i: 0, files: null, state: 'loading', skipped: all.length - list.length };
 		prepareGroup();
 	}
 	async function shareGroup() {
@@ -403,7 +427,20 @@
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
-		if (!available) return;
+		let stop = null;
+		const start = () => {
+			account = pb.authStore.record;
+			if (!stop && photosAvailable(account)) stop = init();
+		};
+		const offStart = pb.authStore.onChange(start);
+		start();
+		return () => {
+			offStart();
+			stop?.();
+		};
+	});
+
+	function init() {
 		const off = onPhotoQueue(async (uploaded) => {
 			if (uploaded && server) server = [uploaded, ...server.filter((x) => x.id !== uploaded.id && x.client_id !== uploaded.client_id)];
 			await loadQueue();
@@ -411,6 +448,20 @@
 			if (notice?.wait && !queue.some((q) => !q.error)) notice = null;
 		});
 		const online = () => { loadServer(); flushPhotosIfWaiting(); };
+		// Schlüssel bzw. Stand der Verschlüsselung geändert (entsperrt, anderes Gerät): Kacheln neu laden
+		const access = async () => {
+			account = pb.authStore.record;
+			kid = await accountKid();
+			for (const k of Object.keys(failed)) delete failed[k];
+			wanted = [];
+		};
+		const offAccess = onPhotoAccess(access);
+		const offAuth = pb.authStore.onChange(() => { if (pb.authStore.record?.id === account?.id) access(); });
+		const offConv = onConversion((p) => {
+			converting = p;
+			if (!p) loadServer(); // umgeladen: neue Datensätze und gelöschte Originale holen
+		});
+		access();
 		const gone = () => (offline = true);
 		// iOS-PWA bekommt „online“ oft nicht: beim Zurückkehren in den Vordergrund den Serverstand neu holen.
 		const visible = () => { if (document.visibilityState === 'visible' && (offline || server === null)) loadServer(); };
@@ -421,6 +472,9 @@
 		loadServer();
 		return () => {
 			off();
+			offAccess();
+			offAuth();
+			offConv();
 			removeEventListener('online', online);
 			removeEventListener('offline', gone);
 			document.removeEventListener('visibilitychange', visible);
@@ -428,7 +482,7 @@
 			for (const u of urls) URL.revokeObjectURL(u);
 			urls.clear();
 		};
-	});
+	}
 </script>
 
 <main data-unsaved={picking ? '' : undefined}>
@@ -442,6 +496,15 @@
 		{#if pickErr}<Message class="notice" kind="error" box text={pickErr} />{/if}
 		{#if picking}<p class="mute status" role="status">Foto wird verkleinert …</p>{/if}
 		{#if offline && server === null}<p class="mute status" data-testid="photos-offline">{PHOTO_OFFLINE}</p>{/if}
+		{#if upMode === 'setup' || upMode === 'locked'}
+			<div class="vault" data-testid="photos-vault">
+				<Lock class="lock" aria-hidden="true" />
+				<p>{upMode === 'setup' ? texts.wait : PHOTO_VAULT.locked}
+					{#if VAULT_READY}<a class="vaultlink" href={VAULT_PATH}>{upMode === 'setup' ? PHOTO_VAULT.setupAction : PHOTO_VAULT.unlockAction}</a>{/if}
+				</p>
+			</div>
+		{/if}
+		{#if converting}<p class="mute status" role="status" data-testid="photos-converting">{PHOTO_VAULT.converting(converting.done, converting.total)}</p>{/if}
 
 		{#if !ready}
 			<p class="mute status">Wird geladen …</p>
@@ -462,10 +525,13 @@
 					<li>
 						<button class="tile add primary" disabled={picking} onclick={pick} aria-label="Foto hinzufügen"><ImagePlus aria-hidden="true" /><span>Foto</span></button>
 					</li>
-					{#each shown as p (p.key)}
+					<!-- Schlüssel mit dem Zustand: nach dem Entsperren entsteht die Kachel neu und lädt ihr Vorschaubild -->
+					{#each shown as p (`${p.key}:${viewOf(p)}`)}
 						<li>
 							<button class="tile" class:pend={p.pending} use:lazy={p} onclick={() => openDetail(p)} aria-label={tileLabel(p)}>
-								{#if thumbs[tid(p)]}<img src={thumbs[tid(p)]} alt="" />{:else if failed[tid(p)]}<TriangleAlert class="tfail" aria-hidden="true" />{/if}
+								{#if viewOf(p) === 'locked'}<span class="sealed"><Lock aria-hidden="true" />{PHOTO_VAULT.lockedTile}</span>
+								{:else if viewOf(p) === 'unreadable'}<span class="sealed"><TriangleAlert aria-hidden="true" />{PHOTO_VAULT.unreadableTile}</span>
+								{:else if thumbs[tid(p)]}<img src={thumbs[tid(p)]} alt="" />{:else if failed[tid(p)]}<TriangleAlert class="tfail" aria-hidden="true" />{/if}
 								{#if p.pending}
 									<span class="state" class:err={p.error}>
 										{#if p.error}<TriangleAlert aria-hidden="true" />nicht hochgeladen{:else}<CloudUpload aria-hidden="true" />{uploading && !offline ? 'lädt hoch' : 'wartet'}{/if}
@@ -478,7 +544,7 @@
 				</ul>
 				{#if !shown.length}<p class="mute status">Noch keine Fotos „{poseLabel(pose)}“.</p>{/if}
 			{:else if !cmp}
-				<p class="mute status">Vergleichen geht ab zwei Fotos derselben Ansicht.</p>
+				<p class="mute status" data-testid="compare-none">{compareText(shown.map(viewOf))}</p>
 			{:else}
 				<section class="cmp" aria-label="Vergleich">
 					<div class="stage" style:--pos="{pos}%" bind:this={stageEl} onpointerdown={pdown} onpointermove={pmove} onpointerup={pup} onpointercancel={() => (drag = null)}>
@@ -493,7 +559,7 @@
 					{#if cmpErr}<Message kind="error" text={cmpErr} />{/if}
 					<p class="mute hint">Zwei Fotos wählen – links das ältere, rechts das neuere.</p>
 					<ul class="grid pickgrid" aria-label="Auswahl für den Vergleich">
-						{#each shown as p (p.key)}
+						{#each shownCmp as p (p.key)}
 							<li>
 								<button class="tile" use:lazy={p} aria-pressed={pair.includes(p.key)} onclick={() => choose(p)} aria-label="Foto vom {longDate(p.date)}">
 									{#if thumbs[tid(p)]}<img src={thumbs[tid(p)]} alt="" />{/if}
@@ -508,8 +574,8 @@
 
 			<section class="backup">
 				{#if !backup || backup.state === 'done'}
-					<button class="all" disabled={offline} onclick={startBackup}><Download aria-hidden="true" />Alle Fotos sichern</button>
-					{#if offline}<p class="mute small">Nur mit Netz.</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">Alle {backup.groups.flat().length} Fotos weitergegeben.</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
+					<button class="all" disabled={offline || anyLocked || !readable.length} onclick={startBackup}><Download aria-hidden="true" />Alle Fotos sichern</button>
+					{#if offline}<p class="mute small">Nur mit Netz.</p>{:else if anyLocked}<p class="mute small">{PHOTO_VAULT.backupLocked}</p>{:else if !readable.length}<p class="mute small">{PHOTO_VAULT.backupNone}</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">{backupDoneText(backup.groups.flat().length, backup.skipped)}</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
 				{:else if backup.state === 'loading'}
 					<p class="mute small" role="status">Fotos {range(backup)} werden geladen …</p>
 					<button class="linkbtn cancel" onclick={cancelBackup}>Abbrechen</button>
@@ -527,10 +593,10 @@
 
 		<div class="private">
 			<Lock class="lock" aria-hidden="true" />
-			<p><b>{PHOTO_PRIVATE.title}</b>{' – '}{PHOTO_PRIVATE.text}</p>
+			<p><b>{texts.private.title}</b>{' – '}{texts.private.text}</p>
 		</div>
 		<Disclosure class="info" summary="Wie werden Fotos gespeichert?" style="--dc-size: 15px">
-			<p class="method">{PHOTO_STORAGE}</p>
+			<p class="method">{texts.storage}</p>
 		</Disclosure>
 	{/if}
 </main>
@@ -576,6 +642,8 @@
 		{:else}
 			<div class="sheetimg">
 				{#if fulls[tid(p)]}<img src={fulls[tid(p)].url} alt="Foto vom {longDate(p.date)}, {poseLabel(p.pose)}" />
+				{:else if fullState === 'locked'}<div class="sealedmsg"><Lock aria-hidden="true" /><p>{PHOTO_VAULT.lockedDetail}</p>{#if VAULT_READY}<a class="vaultlink" href={VAULT_PATH}>{PHOTO_VAULT.unlockAction}</a>{/if}</div>
+				{:else if fullState === 'unreadable'}<div class="sealedmsg"><TriangleAlert aria-hidden="true" /><p>{PHOTO_VAULT.unreadableDetail}</p></div>
 				{:else if fullState === 'error'}<p class="mute">{PHOTO_ERRORS.load}</p>{/if}
 			</div>
 			<p class="meta"><b>{longDate(p.date)}</b>{' · '}{poseLabel(p.pose)}{#if p.pending}{' · '}{p.error ? 'nicht hochgeladen' : 'noch nicht hochgeladen'}{/if}</p>
@@ -585,7 +653,8 @@
 			{/if}
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
 			<div class="acts">
-				<button onclick={startEdit}><PencilLine aria-hidden="true" />Ändern</button>
+				<!-- nicht mehr lesbar: nur noch Löschen (Datum/Ansicht eines nie wieder sichtbaren Fotos zu ändern hat keinen Zweck) -->
+				<button disabled={fullState === 'unreadable'} onclick={startEdit}><PencilLine aria-hidden="true" />Ändern</button>
 				<button disabled={!fulls[tid(p)]} onclick={saveOne}><Share aria-hidden="true" />Sichern</button>
 				<button class="danger-out" disabled={!p.pending && offline} onclick={askDelete}><Trash aria-hidden="true" />Löschen</button>
 			</div>
@@ -597,6 +666,15 @@
 <style>
 	.file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 	:global(.later), :global(.notice) { margin-top: 16px; }
+	.vault { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
+	.vault p { margin: 0; font-size: 15px; line-height: 1.45; }
+	.vault :global(.lock) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
+	.vaultlink { display: inline-flex; align-items: center; min-height: 44px; color: var(--info-ink); font-weight: 600; }
+	.sealed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 0 4px 22px; color: var(--ink); font-size: 13px; font-weight: 600; text-align: center; }
+	.sealed :global(svg) { width: 22px; height: 22px; color: var(--icon); }
+	:global(.photosheet) .sealedmsg { display: grid; justify-items: center; gap: 6px; padding: 20px 16px; text-align: center; }
+	:global(.photosheet) .sealedmsg :global(svg) { width: 24px; height: 24px; color: var(--icon); }
+	:global(.photosheet) .sealedmsg p { margin: 0; font-size: 15px; line-height: 1.45; }
 	.status { margin: 12px 0 0; font-size: 14px; }
 	.empty { margin-top: var(--section-gap); display: grid; gap: 14px; }
 	.empty p { margin: 0; font-size: 16px; line-height: 1.5; }

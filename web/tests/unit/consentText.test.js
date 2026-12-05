@@ -7,13 +7,14 @@ import {
 	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate,
 	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE
 } from '../../src/lib/privacy.js';
-import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER } from '../../src/lib/photos.js';
+import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, PHOTO_READABLE, photoTexts } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
 
 // Freunde-Paket F3 (Konzept 6.3, D31): Kein Text verspricht mehr Verschlüsselung, als gebaut ist. Stand: keine
 // Ende-zu-Ende-Verschlüsselung (E2E_STAGE 0); erst F-E1–F-E5 bzw. F-E6 passen die Texte an.
-// P4-6: Änderungsliste der Fassung 2 und die Texte der Fotos-Seite gehören dazu.
-const PHOTO_TEXTS = [PHOTO_STORAGE, PHOTO_PRIVATE.title, PHOTO_PRIVATE.text, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER];
+// P4-6: Änderungsliste der Fassung 2 und die Texte der Fotos-Seite gehören dazu. P4-7: Die Texte zur Verschlüsselung
+// der Fotos (PHOTO_VAULT) stehen nur bei Konten, deren Fotos der Server nur verschlüsselt annimmt (eigener Test unten).
+const PHOTO_TEXTS = [PHOTO_STORAGE, PHOTO_PRIVATE.title, PHOTO_PRIVATE.text, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT.setupPrivate.title, PHOTO_VAULT.setupPrivate.text];
 const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS];
 const page = readFileSync(new URL('../../src/routes/datenschutz/+page.svelte', import.meta.url), 'utf8');
 const photoPage = readFileSync(new URL('../../src/routes/koerper/fotos/+page.svelte', import.meta.url), 'utf8');
@@ -141,7 +142,7 @@ test('Fassung 2 (P4-6): Änderungsliste mit Fotos, Aktivitäten und eigenen Mess
 	assert.ok(RIGHTS.some((r) => /Alle Fotos sichern/.test(r.way)));
 	assert.ok(RETENTION.some((r) => /Fortschrittsfotos/.test(r)));
 	assert.ok(page.includes('POLICY_CHANGES'), 'die Datenschutzseite zeigt die Änderungen');
-	assert.ok(photoPage.includes('PHOTO_STORAGE') && photoPage.includes('PHOTO_PRIVATE'));
+	assert.ok(photoPage.includes('photoTexts(account)') && photoPage.includes('texts.private'), 'PHOTO_STORAGE über photoTexts');
 });
 
 test('Stand: keine Rückfrage versprochen, solange es keine Einwilligungs-Bildschirme gibt (bis F6)', () => {
@@ -151,4 +152,29 @@ test('Stand: keine Rückfrage versprochen, solange es keine Einwilligungs-Bildsc
 	for (const t of [...ALL(), page]) assert.doesNotMatch(t, asks);
 	assert.ok(page.includes('POLICY_NOTE'));
 	assert.match(POLICY_NOTE, /späteren Version/);
+});
+
+test('Fotos (P4-7): Texte zur Verschlüsselung nur bei Konten, deren Fotos nur verschlüsselt gesichert werden', () => {
+	const legacy = { id: 'u1', created: '2025-11-27 09:00:00.000Z' };
+	const fresh = { id: 'u2', created: '2026-12-05 09:00:00.000Z' };
+	// Bestandskonto ohne e2e_on: weiter „unverschlüsselt am Server“, kein Wort über Verschlüsselung der Fotos
+	assert.equal(photoTexts(legacy).storage, PHOTO_STORAGE);
+	assert.equal(photoTexts(legacy).wait, '');
+	// Neues Konto ohne Einrichten: nichts geht unverschlüsselt zum Server (backend/photos, vault.MustEncrypt)
+	assert.match(photoTexts(fresh).storage, /erst nach dem Einrichten der Verschlüsselung, dann nur verschlüsselt/);
+	assert.equal(photoTexts(fresh).wait, 'Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.');
+	// ohne Einrichten liegen Fotos noch nicht am Konto: der Kasten sagt „auf diesem Gerät“ (Review P4-7)
+	assert.match(photoTexts(fresh).private.text, /vorerst auf diesem Gerät/);
+	assert.equal(photoTexts(legacy).private, PHOTO_PRIVATE);
+	assert.match(photoTexts({ ...legacy, e2e_on: true }).storage, /Am Server von Trainingslog liegen sie nur verschlüsselt; lesbar sind Datum, Ansicht/);
+	// was im Klartext bleibt, steht vollständig dabei (3.5: date, pose, width/height, Dateigröße, Anzahl; Review P4-7);
+	// keine Aussage über andere Angaben
+	for (const w of [/Datum/, /Ansicht/, /Bildmaße/, /Dateigröße/, /Anzahl/, /Zeitpunkt/]) assert.match(PHOTO_READABLE, w);
+	for (const t of [PHOTO_VAULT.storage, PHOTO_VAULT.setupStorage]) {
+		assert.ok(t.includes(PHOTO_READABLE));
+		assert.doesNotMatch(t, /Gesundheitsangaben|Körperdaten|Trainingsprofil/);
+	}
+	// Die Seite holt alle Texte über photoTexts bzw. PHOTO_VAULT, nie als eigenen Wortlaut
+	assert.ok(photoPage.includes('photoTexts(') && photoPage.includes('PHOTO_VAULT'));
+	assert.ok(photoPage.includes('texts.private.text') && !photoPage.includes('PHOTO_PRIVATE.text'), 'Kasten je Weg über photoTexts');
 });

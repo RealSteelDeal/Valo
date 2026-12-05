@@ -417,9 +417,10 @@
 		}
 	}
 
-	// Fortschrittsfotos (P4-6): nur eine Link-Zeile mit der Anzahl, keine Vorschaubilder im Tab (3.4.3). Bis P4-7 nur
-	// für Bestandskonten ohne Verschlüsselung (`photosAvailable`).
-	const photosOn = photosAvailable(pb.authStore.record);
+	// Fortschrittsfotos (P4-6): nur eine Link-Zeile mit der Anzahl, keine Vorschaubilder im Tab (3.4.3). Seit P4-7 auch
+	// für Konten mit Verschlüsselung; für alle erst, wenn man sie einrichten kann (`photosAvailable`, F-E4).
+	// reaktiv: Der Abgleich der Anmeldung beim Start (Layout) kann `e2e_on` erst nach dem Öffnen bringen
+	let photosOn = $state(photosAvailable(pb.authStore.record));
 	let photoServer = $state(null); // Anzahl am Server, null = unbekannt (offline bzw. lädt)
 	let photoWaiting = $state(0);
 	// Ohne Serverstand keine Gesamtzahl: „1 Foto“ sähe aus, als wären die übrigen weg. Dann nur die wartenden.
@@ -431,7 +432,12 @@
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
-		const offPhotos = photosOn ? onPhotoQueue(() => loadPhotoCount()) : () => {};
+		const offPhotos = onPhotoQueue(() => { if (photosOn) loadPhotoCount(); });
+		const offPhotoAuth = pb.authStore.onChange(() => {
+			if (photosOn || !photosAvailable(pb.authStore.record)) return;
+			photosOn = true;
+			loadPhotoCount();
+		});
 		if (photosOn) loadPhotoCount();
 		const n = new URLSearchParams(location.search).get('aktivitaet');
 		if (ACT_NOTICE[n]) {
@@ -449,7 +455,7 @@
 		Promise.all([bodyLog.sync(), profileField.sync(), bodyMore.sync()]).finally(() => (ready = true));
 		loadActivities();
 		flushActivitiesIfWaiting(); // nach einem gescheiterten Upload nicht erst beim nächsten Kaltstart
-		return () => { offBody(); offProf(); offMore(); offAct(); offPhotos(); };
+		return () => { offBody(); offProf(); offMore(); offAct(); offPhotos(); offPhotoAuth(); };
 	});
 </script>
 

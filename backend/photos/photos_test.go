@@ -2,6 +2,10 @@ package photos
 
 import (
 	"bytes"
+	"crypto/aes"
+	gocipher "crypto/cipher"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -794,4 +798,96 @@ func TestNoLogsNoNames(t *testing.T) {
 	if strings.Contains(r.raw, "file.bin") || strings.Contains(r.raw, "storage") {
 		t.Errorf("Fehler nennt Dateiname oder Pfad: %s", r.raw)
 	}
+}
+
+// ---------- Testvektoren des Umschlags (P4-7, web/tests/fixtures/photo-vectors.json) ----------
+
+type photoVectors struct {
+	UID      string            `json:"uid"`
+	Kid      string            `json:"kid"`
+	ClientID string            `json:"client_id"`
+	AAD      map[string]string `json:"aad"`
+	Hex      map[string]string `json:"hex"`
+	File     string            `json:"file"`
+	Thumb    string            `json:"thumb"`
+	Enc      map[string]any    `json:"enc"`
+	Ct       map[string]string `json:"ct"`
+	Next     map[string]any    `json:"next"`
+}
+
+func gcmOpen(t *testing.T, keyHex, ivB64, aad, ctB64 string) ([]byte, error) {
+	t.Helper()
+	key, _ := hex.DecodeString(keyHex)
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := gocipher.NewGCM(block)
+	if err != nil {
+		t.Fatal(err)
+	}
+	iv, _ := base64.RawURLEncoding.DecodeString(ivB64)
+	ct, _ := base64.RawURLEncoding.DecodeString(ctB64)
+	return g.Open(nil, iv, ct, []byte(aad))
+}
+
+// Derselbe Umschlag wie photoCrypt.js: unabhängig mit crypto/aes geöffnet (AAD bindet Konto, Foto und Teil), und der
+// Hook nimmt Umschlag und Chiffrat der Testvektoren an; `next` nur mit der Kennung des Kontos als `kid`.
+func TestPhotoVectors(t *testing.T) {
+	raw, err := os.ReadFile("../../web/tests/fixtures/photo-vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pv photoVectors
+	if err := json.Unmarshal(raw, &pv); err != nil {
+		t.Fatal(err)
+	}
+	if pv.Kid != vec.Kid {
+		t.Fatalf("Kennung %s, Konto %s", pv.Kid, vec.Kid)
+	}
+	wk := pv.Enc["wk"].(map[string]any)
+	pk, err := gcmOpen(t, pv.Hex["dek"], wk["iv"].(string), pv.AAD["key"], wk["ct"].(string))
+	if err != nil || hex.EncodeToString(pk) != pv.Hex["photoKey"] {
+		t.Fatalf("Foto-Schlüssel: %v", err)
+	}
+	for part, want := range map[string]string{"file": pv.File, "thumb": pv.Thumb} {
+		got, err := gcmOpen(t, pv.Hex["photoKey"], pv.Enc["iv_"+part].(string), pv.AAD[part], pv.Ct[part])
+		if err != nil || base64.RawURLEncoding.EncodeToString(got) != want {
+			t.Fatalf("%s: %v", part, err)
+		}
+	}
+	// vertauschter Teil bzw. anderes Foto: GCM weist ab
+	if _, err := gcmOpen(t, pv.Hex["photoKey"], pv.Enc["iv_file"].(string), pv.AAD["thumb"], pv.Ct["file"]); err == nil {
+		t.Fatal("Datei mit der AAD des Vorschaubilds geöffnet")
+	}
+	if _, err := gcmOpen(t, pv.Hex["dek"], wk["iv"].(string), strings.Replace(pv.AAD["key"], pv.ClientID, "anderes-foto", 1), wk["ct"].(string)); err == nil {
+		t.Fatal("Foto-Schlüssel mit fremder client_id geöffnet")
+	}
+	nwk := pv.Next["wk"].(map[string]any)
+	if npk, err := gcmOpen(t, pv.Hex["nextDek"], nwk["iv"].(string), pv.AAD["key"], nwk["ct"].(string)); err != nil || hex.EncodeToString(npk) != pv.Hex["photoKey"] {
+		t.Fatalf("next: %v", err)
+	}
+
+	u := newUser(t, false, true)
+	file, _ := base64.RawURLEncoding.DecodeString(pv.Ct["file"])
+	thumb, _ := base64.RawURLEncoding.DecodeString(pv.Ct["thumb"])
+	id := mustOK(t, "Testvektoren", create(t, u, fields{"enc": pv.Enc, "client_id": pv.ClientID}, files{"file": file, "thumb": thumb}))
+	withNext := map[string]any{}
+	for k, v := range pv.Enc {
+		withNext[k] = v
+	}
+	withNext["next"] = pv.Next
+	mustOK(t, "enc.next vor dem Update am Konto", patch(t, u, id, fields{"enc": withNext}, nil))
+	promoted := map[string]any{"v": 1, "kid": pv.Next["kid"], "wk": nwk, "iv_file": pv.Enc["iv_file"], "iv_thumb": pv.Enc["iv_thumb"]}
+	expect(t, "übernommen, solange das Konto die alte Kennung hat", patch(t, u, id, fields{"enc": promoted}, nil), "enc", "photo_form")
+	crypt := map[string]any{}
+	for k, v := range vec.Crypt {
+		crypt[k] = v
+	}
+	crypt["kid"] = pv.Next["kid"] // Schlüssel neu erzeugt (Aufbau sonst unverändert gültig)
+	u.Set("crypt", crypt)
+	if err := testApp.UnsafeWithoutHooks().Save(u); err != nil {
+		t.Fatal(err)
+	}
+	mustOK(t, "übernommen nach dem Update am Konto", patch(t, u, id, fields{"enc": promoted}, nil))
 }

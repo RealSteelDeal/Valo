@@ -399,6 +399,14 @@ Grundlage: `freunde-e2e.md` (DEK je Konto, AES-GCM 256, `kid`, AAD bindet an Kon
   - **Der Dateiname trägt nie Inhalt** (Nachtrag P4-5-Prüfung): Der Hook ersetzt Name und Originalnamen jeder hochgeladenen Datei durch `photo_<zufall>.jpg` bzw. `.bin`. Sonst stünden der Galeriename (z. B. Aufnahmezeit, Ort) im Datensatz und als `original-filename` in den `.attrs`-Dateien des Speichers und der Sicherungen. Der Client darf trotzdem einen neutralen Namen senden.
   - **Kein Präfix im Chiffrat:** Die Dateien sind reines AES-GCM-Chiffrat. Weil zufällige Bytes etwa jedes 2500. Mal wie eine bekannte Signatur aussehen (gzip, MP3, EXE …), haben `file`/`thumb` keine `mimeTypes`; der Server prüft Klartext selbst auf JPEG.
 - **Export und „Alle Fotos sichern“:** entschlüsseln auf dem Gerät; ein gesperrtes Gerät muss erst entsperren.
+- **Nachtrag P4-7 (Umsetzung, 5. 12. 2026):**
+  - Der DEK aus `vault.js` hat nur `encrypt`/`decrypt`. Deshalb wird der Foto-Schlüssel als 32 Rohbytes mit AES-GCM verschlüsselt (48 Byte mit Tag, gleiche Länge wie `wrapKey`), nicht mit `wrapKey`. Code in `photoCrypt.js`, Testvektoren in `web/tests/fixtures/photo-vectors.json` (nur `node:crypto`), Go öffnet sie unabhängig (`TestPhotoVectors`).
+  - Beginnt ein Chiffrat zufällig mit `FF D8 FF`, verschlüsselt der Client mit neuen IVs neu, weil der Hook es sonst als Klartext abweist.
+  - `enc.next` bleibt beim Update mit der alten `kid`, denn der Hook verlangt die Kennung des Kontos. Übernommen wird es nach dem Update am Konto (`finishPhotoKeyChange`) bzw. beim nächsten Öffnen durch `convertPhotos`.
+  - Der Link „Verschlüsselung einrichten“/„Entsperren“ zeigt auf `/einstellungen/sicherheit` (`VAULT_PATH`). Bis F-E4 die Seite baut, ist `VAULT_READY` aus und der Hinweis steht ohne Link. Aus demselben Grund fehlt im Hinweis des Bestandskontos noch „Verschlüsseln kannst du sie unter Einstellungen → Konto → Sicherheit.“ (`consentText.test.js`).
+  - Den Dialog „Zurücksetzen“ baut F-E5. Er nutzt `countSealedPhotos`, `resetPhotosLine` und `deleteSealedPhotos`. Für „Schlüssel neu erzeugen“ nutzt er `preparePhotoKeyChange`/`finishPhotoKeyChange`.
+  - Umladen bei 500 Fotos: Die verschlüsselte Fassung wartet auf dem Gerät, bis das Original gelöscht ist.
+  - Nach der Prüfung (Protokoll `2026-12-05-koerper-p4-7.md`): Bis F-E4 sieht ein neues Konto ohne Verschlüsselung wie unter P4-6 nur den Hinweis, ohne Aufnahme und ohne Link-Zeile; sonst lägen Fotos ohne Ausweg nur auf dem Gerät. Ab `VAULT_READY` gilt die Link-Zeile für alle Konten (7.1). Die Texte nennen alles, was am Server lesbar bleibt (Datum, Ansicht, Bildmaße, Dateigröße, Anzahl, Zeitpunkt des Hochladens); der Wortlaut in Abschnitt 4 („Datum und Ansicht“) war enger als 3.5. „Später“ sagt „hochgeladen“ statt „gesichert“, weil „sichern“ für „Alle Fotos sichern“ steht.
 
 ---
 
