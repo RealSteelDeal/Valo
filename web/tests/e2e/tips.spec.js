@@ -32,7 +32,7 @@ test('Startseite: Schulter-Tipp unter „Heute“, „Warum?“ mit Quelle, „V
 	expect(below).toBe(true);
 	await expect.poll(() => db.user.tips?.seen?.shoulder_rise?.state).toBe('shown');
 
-	await card.getByRole('button', { name: 'Warum?' }).click();
+	await card.getByRole('button', { name: 'Warum: Schulter: zuletzt 5' }).click();
 	const why = page.getByRole('dialog', { name: 'Schulter: zuletzt 5' });
 	await expect(why).toContainText('Schulterwert der letzten Einheiten: 1, 1, 2, 1, 1, 2, 1, 1, 5');
 	await expect(why).toContainText('Kolber 2010 · Review');

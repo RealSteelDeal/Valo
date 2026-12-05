@@ -1,14 +1,18 @@
 <!--
-	Tipp als Karte (Startseite, Zusammenfassung, Auswertung): Kategorie-Icon, Titel, Text, Fußzeile „Warum?“ ·
-	„Verstanden“ (Textknopf in --info-ink, Verschlanken N6) · weitere Optionen („Nicht mehr zeigen“, „Tipps einstellen“). Die Fläche wählt den Tipp einmal
+	Tipp, abgehoben (Startseite, Zusammenfassung, Auswertung; Verschlanken N11, G): keine Kartenfläche, sondern auf
+	--background mit Kante --tip-edge links in --info, Überzeile „Tipp · <Kategorie>“ (Glühbirne, --info-ink), Kategorie-
+	Icon in einer Kachel --tip-icon in --info/--on-info, Titel mit Info-Knopf (WhySheet, Name „Warum: <Titel>“), Text in
+	--foreground, Fuß „Verstanden“ (Textknopf in --info-ink, N6) · weitere Optionen („Nicht mehr zeigen“, „Tipps
+	einstellen“). Keine Warnfarbe, keine Ampel; Sicherheits-Tipps nie zugeklappt. Die Fläche wählt den Tipp einmal
 	(pickTips) und hält ihn; die Karte markiert ihn beim Anzeigen und verschwindet, sobald Schalter, Kategorie
 	oder Zustand ihn ausblenden (Spiegel von users.tips).
 -->
 <script>
 	import WhySheet from './WhySheet.svelte';
 	import BottomSheet from './BottomSheet.svelte';
-	import { Button } from './components/ui/button';
-	import { tipsState, markShown, acknowledge, never, stillShown } from './tips.js';
+	import InfoButton from './InfoButton.svelte';
+	import { tipsState, markShown, acknowledge, never, stillShown, TIP_CATS } from './tips.js';
+	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 	import Shield from '@lucide/svelte/icons/shield';
 	import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
@@ -25,6 +29,7 @@
 	let more = $state(false);
 	const visible = $derived(stillShown(tip, tv));
 	const Icon = $derived(ICONS[tip?.cat] || Sparkles);
+	const catLabel = $derived(TIP_CATS.find((c) => c.key === tip?.cat)?.label);
 
 	$effect(() => tipsState.on((v) => (tv = v)));
 	$effect(() => { if (tip) markShown(tip.key); });
@@ -34,15 +39,16 @@
 </script>
 
 {#if tip && visible}
-	<article class="card tipcard {cls}" class:compact data-tip={tip.id} aria-label="Tipp: {tip.title}">
+	<article class="tipcard {cls}" class:compact data-tip={tip.id} aria-label="Tipp: {tip.title}">
+		<p class="tc-eyebrow"><Lightbulb aria-hidden="true" />Tipp{#if catLabel}{' · '}{catLabel}{/if}</p>
 		<div class="tc-head">
 			<span class="tc-ico" aria-hidden="true"><Icon /></span>
 			<b class="tc-title">{tip.title}</b>
+			<InfoButton label="Warum: {tip.title}" open={why === tip} onclick={() => (why = tip)} />
 		</div>
 		<p class="tc-text">{tip.text}</p>
 		{#if tip.link}<a class="tc-link" href={tip.link.href}>{tip.link.label}</a>{/if}
 		<div class="tc-foot">
-			<Button variant="ghost" class="tc-why h-11" onclick={() => (why = tip)}>Warum?</Button>
 			<button class="tc-ok tl-textbtn tl-textbtn--info" onclick={() => ok(tip)}>Verstanden</button>
 			<button class="tc-more" aria-label="Weitere Optionen zum Tipp" onclick={() => (more = true)}><Ellipsis aria-hidden="true" /></button>
 		</div>
@@ -59,17 +65,25 @@
 </BottomSheet>
 
 <style>
-	.tipcard { display: grid; gap: 6px; padding: 14px 16px 8px; text-align: left; }
-	.tc-head { display: flex; align-items: flex-start; gap: 10px; }
-	.tc-ico { flex: none; padding-top: 1px; color: var(--info-ink); }
-	.tc-ico :global(svg) { width: 20px; height: 20px; display: block; }
-	.tc-title { font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-	.tc-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--mute); overflow-wrap: anywhere; }
+	.tipcard {
+		display: grid; gap: 6px; padding: 4px 0 0 calc(var(--tip-edge) + 12px); text-align: left;
+		background: var(--background); border-left: var(--tip-edge) solid var(--info); border-radius: 0;
+	}
+	.tc-eyebrow {
+		display: flex; align-items: center; gap: 6px; margin: 0;
+		font: 700 var(--eyebrow-size)/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: var(--eyebrow-tracking); color: var(--info-ink);
+	}
+	.tc-eyebrow :global(svg) { width: 16px; height: 16px; flex: none; }
+	.tc-head { display: flex; align-items: center; gap: 12px; min-height: var(--touch); }
+	.tc-ico { flex: none; display: grid; place-items: center; width: var(--tip-icon); height: var(--tip-icon); border-radius: var(--radius-control); background: var(--info); color: var(--on-info); }
+	.tc-ico :global(svg) { width: 18px; height: 18px; display: block; }
+	.tc-title { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--foreground); overflow-wrap: anywhere; }
+	.tc-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--foreground); overflow-wrap: anywhere; }
 	.compact .tc-text { font-size: 14px; }
+	.compact .tc-title { font-size: 16px; }
 	.tc-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: 15px; font-weight: 600; }
 	.tc-foot { display: flex; align-items: center; gap: 8px; }
-	.tc-foot :global(.tc-why) { min-width: 88px; }
-	.tc-ok { padding: 0 8px; }
+	.tc-ok { padding: 0 4px; }
 	.tc-more { flex: none; margin-left: auto; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--mute); }
 	.tc-more :global(svg) { width: 20px; height: 20px; }
 	.tc-opts { display: grid; gap: 4px; }

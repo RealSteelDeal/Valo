@@ -160,7 +160,7 @@ test('Eingetippt, aber nicht gespeichert: kein Neuladen, auch ohne Fokus im Feld
 	// fragt vor seinem PATCH erst den Serverstand ab (GET, kein Schreibzugriff); ist das Profil-PATCH vorher
 	// fertig, wären kurz keine Schreibzugriffe offen, obwohl einer noch kommt. `dirty` fällt erst nach dem PATCH.
 	const writes = await trackApiWrites(page);
-	await page.getByRole('button', { name: 'Speichern' }).first().click();
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect(kg).toHaveValue('');
 	const synced = () => page.evaluate(() => ['tl-body_log', 'tl-profile'].every((k) => {
 		const st = JSON.parse(localStorage.getItem(k) || 'null');

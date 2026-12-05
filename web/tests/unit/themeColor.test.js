@@ -289,3 +289,31 @@ test('Gewählt getönt (N7): Text darin nie über opacity < 1 abgeschwächt', ()
 	assert.deepEqual(bad, []);
 	for (const tok of Object.values(MODES)) assert.ok(contrast(tok['--foreground'], tok['--card']) >= 4.5, 'neutraler Leerwert im Segment');
 });
+
+// Verschlanken S3 (N10, N11): Info-Punkt und abgehobener Tipp nur über Rollen-Tokens; die Paare explizit je Modus.
+test('Info-Knopf (N10) und Tipp (N11): Tönungen und Rand mit genug Kontrast, nur Rollen-Tokens', () => {
+	const app = read('src/app.css');
+	const dot = /\.tl-info-dot \{([^}]*)\}/.exec(app)?.[1] || '';
+	assert.match(dot, /background: var\(--info-dot-surface\)/);
+	assert.match(dot, /border: 1px solid var\(--control-border\)/);
+	assert.match(dot, /color: var\(--info-ink\)/);
+	assert.match(css, /--info-dot-surface: var\(--info-soft\);/);
+	assert.match(app, /\.tl-info\[aria-expanded='true'\] \.tl-info-dot, \.tl-info\[data-open\] \.tl-info-dot \{ background: var\(--info\); border-color: var\(--info\); color: var\(--on-info\); \}/);
+	assert.match(app, /\.tl-bubble \{[^}]*background: var\(--muted\); color: var\(--foreground\)/);
+	const tip = styleOf(read('src/lib/TipCard.svelte'));
+	assert.match(tip, /border-left: var\(--tip-edge\) solid var\(--info\)/);
+	assert.match(tip, /\.tc-ico \{[^}]*background: var\(--info\); color: var\(--on-info\)/);
+	assert.match(tip, /\.tc-eyebrow \{[^}]*color: var\(--info-ink\)/);
+	assert.match(tip, /\.tc-text \{[^}]*color: var\(--foreground\)/);
+	assert.doesNotMatch(read('src/lib/TipCard.svelte'), /class="card /, 'Tipp ohne Kartenfläche');
+	assert.match(styleOf(read('src/lib/TipLine.svelte')), /border-left: var\(--tip-edge\) solid var\(--info\)/);
+	for (const [mode, tok] of Object.entries(MODES)) {
+		const need = (a, b, min) => assert.ok(contrast(tok[a], tok[b]) >= min, `${mode}: ${a} auf ${b} ${contrast(tok[a], tok[b]).toFixed(2)} < ${min}`);
+		for (const s of ['--info-soft', '--card', '--background', '--muted']) need('--info-ink', s, 4.5); // „i“, Überzeile, Textknopf
+		need('--on-info', '--info', 4.5); // „i“ im offenen Punkt, Icon in der Tipp-Kachel
+		for (const s of ['--background', '--card', '--muted']) need('--control-border', s, 3); // Rand des Punkts
+		for (const s of ['--background', '--card']) need('--info', s, 3); // Kante des Tipps, offener Punkt
+		need('--foreground', '--muted', 4.5); // Blase
+		need('--foreground', '--background', 4.5); // Tipp-Text ohne Kartenfläche
+	}
+});

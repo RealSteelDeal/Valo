@@ -1,8 +1,9 @@
 <!--
-	Hinweise des Plan-Checks als Liste: Icon, Titel, Text, rechts „Warum?“; optional Aktion (volle Breite),
+	Hinweise des Plan-Checks als Liste: Icon, Titel, Text, rechts der Info-Knopf (WhySheet, „Warum: <Titel>“, N10); optional Aktion (volle Breite),
 	Link und „Ausblenden“. Neutral: nur der Hinweis auf eine eigene Meiden-Angabe ist in --destructive.
 -->
 <script>
+	import InfoButton from './InfoButton.svelte';
 	import Info from '@lucide/svelte/icons/info';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -26,7 +27,7 @@
 				{#if it.action && onaction}<button class="ck-act" onclick={() => onaction(it)}>{it.action.label}</button>{/if}
 				{#if it.hideable && onhide}<button class="ck-hide" onclick={() => onhide(it)}>Ausblenden</button>{/if}
 			</div>
-			<button class="ck-why" aria-label="Warum: {it.title}" onclick={() => onwhy?.(it)}>Warum?</button>
+			<InfoButton class="ck-why" label="Warum: {it.title}" onclick={() => onwhy?.(it)} />
 		</li>
 	{/each}
 </ul>
@@ -44,5 +45,5 @@
 	.ck-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: 15px; font-weight: 600; }
 	.ck-act { width: 100%; margin-top: 4px; background: transparent; }
 	.ck-hide { justify-self: start; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-weight: 500; }
-	.ck-why { min-width: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--info-ink); font-weight: 500; }
+	.ck-row > :global(.ck-why) { margin-top: -11px; }
 </style>

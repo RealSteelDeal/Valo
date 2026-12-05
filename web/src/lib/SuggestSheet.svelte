@@ -1,10 +1,11 @@
 <!--
 	„Plan vorschlagen“ auf /plan: Schritt 1 Rahmen (nur für die Vorschau, nichts ins Profil), Schritt 2 Vorschau
-	(Ziel-Zeile mit „Warum?“, Routinen mit „Warum?“, Sätze je Gruppe, Plan-Check vorher/nachher, Woche), Schritt 3 nach dem Anlegen
+	(Ziel-Zeile und Übungen der Routinen mit Info-Knopf (N10), Sätze je Gruppe, Plan-Check vorher/nachher, Woche), Schritt 3 nach dem Anlegen
 	„Wochenplan übernehmen?“. Angelegt wird nur mit „Als neue Routinen anlegen“, der Wochenplan ändert sich
 	erst mit „Übernehmen“ (über die Seite, mit Rückgängig). Bestehende Routinen bleiben unverändert.
 -->
 <script>
+	import InfoButton from './InfoButton.svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import WhySheet from './WhySheet.svelte';
 	import VolumeTable from './VolumeTable.svelte';
@@ -217,14 +218,14 @@
 				{#if result.goals}
 					<p class="sg-goals">
 						<span>{result.goals.line}</span>
-						<button type="button" class="sg-why" aria-label="Warum: Deine Ziele" onclick={openGoals}>Warum?</button>
+						<InfoButton class="sg-why" label="Warum: Deine Ziele" onclick={openGoals} />
 					</p>
 				{/if}
 				{#if result.ease}
 					<div class="sg-ease" data-ease-line>
 						<p class="sg-goals">
 							<span>{result.ease.line}</span>
-							<button type="button" class="sg-why" aria-label="Warum: Reihenfolge der Übungen" onclick={openEase}>Warum?</button>
+							<InfoButton class="sg-why" label="Warum: Reihenfolge der Übungen" onclick={openEase} />
 						</p>
 						{#if result.ease.auto && onease}
 							<button type="button" class="sg-not" onclick={easeNotNeeded}>Nicht nötig</button>
@@ -259,7 +260,7 @@
 									<li class="sg-item">
 										<span class="sg-grp">{it.group || ''}</span>
 										<span class="sg-itx">{itemText(it)}</span>
-										<button type="button" class="sg-why" aria-label="Warum: {byKey[it.exercise]?.name || it.exercise}" onclick={() => openWhy(r, it)}>Warum?</button>
+										<InfoButton class="sg-why" label="Warum: {byKey[it.exercise]?.name || it.exercise}" onclick={() => openWhy(r, it)} />
 									</li>
 								{/each}
 							{:else}
@@ -361,7 +362,7 @@
 	.sg-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(44px, auto); column-gap: 4px; align-items: center; min-height: 44px; border-top: 1px solid var(--line); font-size: 15px; }
 	.sg-grp { font-weight: 600; color: var(--mute); }
 	.sg-itx { overflow-wrap: anywhere; padding: 4px 0; }
-	.sg-why { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--info-ink); font-size: 13px; font-weight: 500; }
+	.sg-blocks :global(.sg-why), .sg-goals :global(.sg-why) { margin: 0; justify-self: end; }
 	.sg-sec { display: grid; gap: 8px; }
 	.sg-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 	.sg-lines .info { color: var(--mute); }

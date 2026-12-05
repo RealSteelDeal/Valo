@@ -72,10 +72,13 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 	await expect.poll(() => chevTransform(kcal)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
 
 	await page.goto('/koerper');
-	await expect(page.getByText('Körperfett, Umfänge und mehr')).toBeVisible();
-	expectOk(await disclosures(page), ['Körperfett, Umfänge und mehr', 'Wie wird gerechnet?']);
-	const more = page.locator('details.disclosure', { hasText: 'Körperfett, Umfänge und mehr' });
-	await more.locator('summary').click();
+	// „Körperfett, Umfänge und mehr“ ist seit N12 ein Textknopf mit aria-expanded, kein Aufklapper
+	const moreBtn = page.getByRole('button', { name: 'Körperfett, Umfänge und mehr' });
+	await expect(moreBtn).toHaveAttribute('aria-expanded', 'false');
+	expectOk(await disclosures(page), ['Wie wird gerechnet?']);
+	await expect(page.getByLabel('Taille (cm)')).toBeHidden();
+	await moreBtn.click();
+	await expect(moreBtn).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.getByLabel('Taille (cm)')).toBeVisible();
 
 	await page.goto('/auswertung');
@@ -96,6 +99,44 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 	await page.getByRole('tab', { name: 'Schulter' }).click();
 	await expect(page.getByText('Werte als Tabelle')).toBeVisible();
 	expectOk(await disclosures(page), ['Werte als Tabelle']);
+});
+
+test('Akkordeon mit Teaser (N8): „Weitere Werte“ zeigt den Stand zugeklappt, ein Anker öffnet es', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88, height_cm: 182 };
+	db.user.body_log = [{ date: daysAgo(3).slice(0, 10), kg: 88.4 }, { date: daysAgo(1).slice(0, 10), kg: 88, waist: 94 }];
+	await login(page);
+	await page.goto('/koerper');
+	const acc = page.locator('details.disclosure[data-variant="teaser"]#weitere-werte');
+	await expect(acc).not.toHaveAttribute('open', '');
+	const sum = acc.locator('summary');
+	await expect(sum.locator('.dc-title')).toHaveText('Weitere Werte');
+	// Teaser: Werte fett, fehlender Wert als Handlung, keine Frage, höchstens zwei Zeilen
+	await expect(sum.locator('.dc-teaser')).toHaveText(/^BMI 26,6 · Taille\/Größe 0,52 · Körperfett eintragen$/);
+	await expect(sum.locator('.dc-teaser b')).toHaveText(['26,6', '0,52']);
+	await expect(sum.locator('.dc-teaser')).not.toContainText('?');
+	const lines = await sum.locator('.dc-teaser').evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+	expect(lines).toBeLessThanOrEqual(2);
+	expectOk(await disclosures(page), ['Wie wird gerechnet?']);
+	expect((await sum.boundingBox()).height).toBeGreaterThanOrEqual(60);
+	await expect(acc.locator('.xrow').first()).toBeHidden();
+	await sum.click();
+	await expect(acc).toHaveAttribute('open', '');
+	await expect(acc.locator('.xrow', { hasText: 'BMI' })).toContainText('Übergewicht');
+
+	// Anker beim Laden und später (hashchange) öffnen das Akkordeon
+	await page.goto('/koerper#weitere-werte');
+	await expect(page.locator('#weitere-werte')).toHaveAttribute('open', '');
+	await page.goto('/koerper');
+	await expect(page.locator('#weitere-werte')).not.toHaveAttribute('open', '');
+	await page.evaluate(() => { location.hash = 'weitere-werte'; });
+	await expect(page.locator('#weitere-werte')).toHaveAttribute('open', '');
+	// Ohne Einträge kein Akkordeon (leerer Zustand), die Kennzahlenzeile bietet nur „Ziel festlegen“
+	db.user.body_log = [];
+	await page.evaluate(() => localStorage.removeItem('tl-body_log'));
+	await page.reload();
+	await expect(page.getByRole('button', { name: /Ziel festlegen/ })).toBeVisible();
+	await expect(page.locator('#weitere-werte')).toHaveCount(0);
 });
 
 test('Cardio-Teile im Abschluss: Chevron neben „Ändern“, Puls mit Herz-Icon statt Glyphe', async ({ page }) => {

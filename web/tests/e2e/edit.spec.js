@@ -48,10 +48,10 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 3')).toHaveValue('62,5');
 	await page.getByLabel('Wiederholungen Beinpresse Satz 3').fill('12');
 	await page.getByLabel('Minuten Eintrag 2').fill('30');
-	// Schulterwert mit Skala in der Beschriftung und „Warum?“ wie im Abschluss
+	// Schulterwert mit Skala in der Beschriftung und Info-Knopf wie im Abschluss
 	await expect(page.locator('.shoulder .sv')).toHaveText('2');
 	await page.getByLabel('Schulter (0 = keine, 10 = stark)').fill('4');
-	await expect(page.locator('.shoulder summary')).toHaveText('Warum?');
+	await expect(page.locator('.shoulder').getByRole('button', { name: 'Warum: Schulter' })).toHaveAttribute('aria-expanded', 'false');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 
 	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
