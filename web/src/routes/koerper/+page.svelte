@@ -11,10 +11,20 @@
 	import { dayKey } from '$lib/phase';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
 	import {
-		MEASURES, MEASURE, measureValue, bodyLog, saveEntry, deleteEntry, series, latest, trend, movingAverage,
+		MEASURES, MEASURE, measureValue, bodyLog, saveEntry, series, latest, trend, movingAverage,
 		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, milestoneState, milestoneView, chartMilestones, weeksUntil
 	} from '$lib/body';
-	import { bodyMore, syncGoalStart, markSeen } from '$lib/bodyMore';
+	import {
+		bodyMore, syncGoalStart, markSeen, formMeasures, hiddenMeasures, usedDefs, activeCount, fieldLabel, unitSuffix, unitLabel, moreValue,
+		moreSeries, moreLatest, moreCsvColumns, checkDef, addDef, hideMeasure, showMeasure, saveMoreEntry, updateMore, deleteDay,
+		MORE_UNITS, MORE_ACTIVE_MAX, MORE_LABEL_MAX
+	} from '$lib/bodyMore';
+	import { Badge } from '$lib/components/ui/badge';
+	import Chip from '$lib/Chip.svelte';
+	import UndoToast from '$lib/UndoToast.svelte';
+	import { toaster } from '$lib/toast.svelte.js';
+	import X from '@lucide/svelte/icons/x';
+	import Eye from '@lucide/svelte/icons/eye';
 	import Flag from '@lucide/svelte/icons/flag';
 	import Check from '@lucide/svelte/icons/check';
 	import Scale from '@lucide/svelte/icons/scale';
@@ -40,13 +50,15 @@
 
 	const RANGES = [['30', '30 T', 30], ['90', '90 T', 90], ['365', '1 J', 365], ['all', 'Alle', null]];
 	const RANGE_OPTS = RANGES.map(([key, label]) => ({ key, label }));
-	const emptyForm = () => Object.fromEntries(MEASURES.map((m) => [m.key, '']));
+	const emptyForm = () => ({ kg: '' });
 	const today = () => dayKey(new Date());
 
 	let log = $state(bodyLog.get());
 	let prof = $state(readProfile());
 	const pv = $derived(profileValues(prof));
 	let more = $state(bodyMore.get());
+	// Verschlüsselt und auf diesem Gerät noch nicht entsperrt (F-E3): eigene Messwerte sind unbekannt, nicht leer.
+	let moreLocked = $state(bodyMore.locked());
 	// Erst nach dem Abgleich prüfen, ob der Start der Zwischenziele passt und was neu erreicht ist, damit ein anderes
 	// Gerät den Hinweis nicht ein zweites Mal auslöst.
 	let ready = $state(false);
@@ -57,7 +69,20 @@
 	// Eingetippt, aber noch nicht gespeichert: Ein Update lädt dann nicht neu (appUpdate.js).
 	const formDirty = $derived(Object.values(form).some((v) => String(v ?? '').trim()));
 	let formMsg = $state(null);
-	const existing = $derived(log.find((e) => e.date === fDate));
+	let formErr = $state(''); // Schlüssel des Felds mit dem Fehler der letzten Prüfung
+	const toast = toaster();
+
+	// Eintragen: sichtbare Standardwerte und aktive eigene Messwerte (P4-3), ausgeblendete zum Wiederzeigen.
+	const fields = $derived(moreLocked ? formMeasures({ ...more, defs: [] }) : formMeasures(more));
+	const hidden = $derived(moreLocked ? hiddenMeasures({ ...more, defs: [] }) : hiddenMeasures(more));
+	const ownFull = $derived(activeCount(more) >= MORE_ACTIVE_MAX);
+	// Ein Tag in der Liste „Einträge“: Standardwerte aus body_log, eigene aus body_more.log.
+	const days = $derived.by(() => {
+		const byDay = new Map(log.map((e) => [e.date, { date: e.date, std: e, own: {} }]));
+		for (const e of more.log) byDay.set(e.date, { date: e.date, std: byDay.get(e.date)?.std ?? { date: e.date }, own: e.v });
+		return [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+	});
+	const existing = $derived(days.find((e) => e.date === fDate));
 
 	let metric = $state('kg');
 	let range = $state('90');
@@ -82,12 +107,15 @@
 	const fat = $derived(latest(log, 'fat'));
 	const fatChange = $derived(trend(log, 30, new Date(), 'fat'));
 
-	const metrics = $derived(MEASURES.filter((m) => m.key === 'kg' || log.some((e) => e[m.key] != null)));
+	// Wert-Auswahl: Standardwerte mit Eintrag (Gewicht immer), dann eigene mit mindestens einem Wert, auch ausgeblendete.
+	const stdMetrics = $derived(MEASURES.filter((x) => x.key === 'kg' || log.some((e) => e[x.key] != null)));
+	const ownMetrics = $derived(usedDefs(more));
+	const metrics = $derived([...stdMetrics, ...ownMetrics]);
 	// Verschwindet der letzte Wert des gewählten Maßes, zeigt der Verlauf wieder das Gewicht.
 	const shown = $derived(metrics.some((x) => x.key === metric) ? metric : 'kg');
-	const m = $derived(MEASURE[shown]);
+	const m = $derived(metrics.find((x) => x.key === shown) ?? MEASURE.kg);
 	const chart = $derived.by(() => {
-		const all = series(log, shown);
+		const all = MEASURE[shown] ? series(log, shown) : moreSeries(more, shown);
 		const days = RANGES.find((r) => r[0] === range)[2];
 		const from = days ? dayKey(new Date(Date.now() - days * 864e5)) : '';
 		const inRange = (p) => p.date >= from;
@@ -104,7 +132,11 @@
 	const fmt = (v, d = 1) => fmtNum(v, d);
 	const signed = (v, unit = '') => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${fmt(Math.abs(v))}${unit ? ` ${unit}` : ''}`;
 	const fmtDay = (key, opts = { day: '2-digit', month: '2-digit', year: 'numeric' }) => new Date(key + 'T12:00').toLocaleDateString('de-AT', opts);
-	const entryText = (e) => MEASURES.filter((x) => e[x.key] != null).map((x) => (x.key === 'kg' ? `${fmt(e.kg)} kg` : `${x.label} ${fmt(e[x.key])} ${x.unit}`)).join(' · ');
+	/** Zeile eines Tages: Standardwerte, dann eigene wie Umfänge („Wade 38 cm“), auch ausgeblendete. */
+	const entryText = (day) => [
+		...MEASURES.filter((x) => day.std[x.key] != null).map((x) => (x.key === 'kg' ? `${fmt(day.std.kg)} kg` : `${x.label} ${fmt(day.std[x.key])} ${x.unit}`)),
+		...more.defs.filter((d) => day.own[d.key] != null).map((d) => `${d.label} ${fmt(day.own[d.key])}${unitSuffix(d.unit)}`)
+	].join(' · ');
 	const shortDay = (key) => fmtDay(key, { day: 'numeric', month: 'numeric' });
 	/** Zeile der Liste „Zwischenziele“: Zustand, Icon und Text (Musterbuch `charts` → „Zwischenziele“). */
 	function mileRow(x) {
@@ -133,57 +165,106 @@
 
 	const WHTR_TEXT = { gesund: 'gesunder Bereich', 'erhöht': 'erhöhtes Gesundheitsrisiko', hoch: 'weiter erhöhtes Risiko' };
 
-	/** Eingaben prüfen: { values } oder { error }. Leere Felder: `keepEmpty` = als '' mitgeben (löschen). */
-	function collect(values, keepEmpty) {
-		const out = {};
-		for (const x of MEASURES) {
+	/**
+	 * Eingaben prüfen: { std, own } (Standardwerte für body_log, eigene für body_more) oder { error, key }. `list` = die
+	 * Felder; leere: `keepEmpty` = als '' mitgeben (löschen).
+	 */
+	function collect(values, keepEmpty, list) {
+		const std = {}, own = {};
+		for (const x of list) {
 			const raw = String(values[x.key] ?? '').trim();
-			if (!raw) { if (keepEmpty) out[x.key] = ''; continue; }
-			if (measureValue(x.key, raw) == null) return { error: `${x.label}: bitte ${fmt(x.min, 0)}–${fmt(x.max, 0)} ${x.unit}` };
-			out[x.key] = raw;
+			const into = x.own ? own : std;
+			if (!raw) { if (keepEmpty) into[x.key] = ''; continue; }
+			if ((x.own ? moreValue(x, raw) : measureValue(x.key, raw)) == null) {
+				return { error: `${x.label}: bitte ${fmt(x.min, 1)}–${fmt(x.max, 1)}${unitSuffix(x.unit)}`, key: x.key };
+			}
+			into[x.key] = raw;
 		}
-		return { values: out };
+		return { std, own };
 	}
 
 	async function afterSave(keys, setMsg = () => {}) {
 		if (!metrics.some((x) => x.key === metric)) metric = 'kg'; // letzter Wert des gewählten Maßes gelöscht
 		profileFromLog(log, keys);
-		await bodyLog.sync();
+		await Promise.all([bodyLog.sync(), bodyMore.sync()]);
 		profileFromLog(bodyLog.get(), keys); // nach dem Zusammenführen kann ein anderes Gerät Neueres haben
-		if (bodyLog.pending()) setMsg('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.');
+		if (bodyLog.pending() || bodyMore.pending()) setMsg('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.');
 	}
 
 	function save() {
 		if (!fDate || fDate > today()) { formMsg = { text: 'Bitte ein Datum bis heute wählen.', ok: false }; return; }
-		const r = collect(form, false);
+		const r = collect(form, false, [MEASURE.kg, ...fields]);
+		formErr = r.key ?? '';
 		if (r.error) { formMsg = { text: r.error, ok: false }; return; }
-		if (!Object.keys(r.values).length) { formMsg = { text: 'Bitte mindestens einen Wert eintragen.', ok: false }; return; }
-		log = saveEntry(fDate, r.values);
+		if (!Object.keys(r.std).length && !Object.keys(r.own).length) { formMsg = { text: 'Bitte mindestens einen Wert eintragen.', ok: false }; return; }
+		if (Object.keys(r.std).length) log = saveEntry(fDate, r.std);
+		if (Object.keys(r.own).length) more = saveMoreEntry(fDate, r.own);
 		form = emptyForm();
 		formMsg = { text: 'Gespeichert', ok: true };
-		afterSave(Object.keys(r.values), (t) => (formMsg = { text: t, ok: true }));
+		afterSave(Object.keys(r.std), (t) => (formMsg = { text: t, ok: true }));
+	}
+
+	// Ausblenden (Standard über `hide`, eigene über `off`): nur die Anzeige im Formular, Werte bleiben; 5 s Rückgängig.
+	function hideField(x) {
+		more = updateMore((cur) => hideMeasure(cur, x.key));
+		delete form[x.key];
+		if (formErr === x.key) formErr = '';
+		toast.show(`${x.label} ausgeblendet`, () => (more = updateMore((cur) => showMeasure(cur, x.key))));
+	}
+	function showField(x) {
+		more = updateMore((cur) => showMeasure(cur, x.key));
+	}
+
+	// Sheet „Neuer Messwert“: Fehler erst nach dem ersten Versuch (Leitlinie „Einfach“).
+	const keepAdd = holder();
+	let add = $state(null);
+	const av = $derived(keepAdd(add));
+	const addCheck = $derived(add ? checkDef(more, add) : { errors: {}, revive: null });
+	const addErr = $derived(add?.tried ? addCheck.errors : {});
+	function openAdd() {
+		add = { label: '', unit: 'cm', min: '', max: '', tried: false };
+	}
+	function saveAdd() {
+		add.tried = true;
+		const r = addDef(more, $state.snapshot(add));
+		if (r.errors) return;
+		// Name vor dem Speichern lesen: danach ist der Messwert nicht mehr ausgeblendet und `addCheck.revive` leer.
+		const name = r.revived ? addCheck.revive.label : add.label.trim();
+		more = updateMore(() => r.more);
+		formMsg = { text: r.revived ? `${name} wird wieder gezeigt.` : `Messwert „${name}“ hinzugefügt.`, ok: true };
+		add = null;
+		bodyMore.sync();
 	}
 
 	// Eintrag bearbeiten / löschen
 	const keepEdit = holder();
 	let edit = $state(null);
 	const ev = $derived(keepEdit(edit));
-	function openEdit(e) {
-		edit = { date: e.date, values: Object.fromEntries(MEASURES.map((x) => [x.key, e[x.key] != null ? fmt(e[x.key]) : ''])), err: '', confirm: false };
+	// Beide Teile eines Tages: alle Standardwerte, dazu eigene, die aktiv sind oder an dem Tag einen Wert haben.
+	function openEdit(day) {
+		const own = moreLocked ? [] : more.defs.filter((d) => !d.off || day.own[d.key] != null).map((d) => ({ ...d, own: true }));
+		const values = Object.fromEntries([
+			...MEASURES.map((x) => [x.key, day.std[x.key] != null ? fmt(day.std[x.key]) : '']),
+			...own.map((d) => [d.key, day.own[d.key] != null ? fmt(day.own[d.key]) : ''])
+		]);
+		edit = { date: day.date, own, values, err: '', errKey: '', confirm: false };
 	}
 	function saveEdit() {
-		const r = collect(edit.values, true);
+		const r = collect(edit.values, true, [...MEASURES, ...edit.own]);
+		edit.errKey = r.key ?? '';
 		if (r.error) { edit.err = r.error; return; }
 		const date = edit.date, before = log.find((e) => e.date === date) || {};
-		log = saveEntry(date, r.values);
+		if (log.some((e) => e.date === date) || Object.values(r.std).some((v) => v !== '')) log = saveEntry(date, r.std);
+		if (edit.own.length) more = saveMoreEntry(date, r.own);
 		const after = log.find((e) => e.date === date) || {};
 		edit = null;
 		afterSave(MEASURES.map((x) => x.key).filter((k) => before[k] !== after[k]));
 	}
+	// Ein Tag ohne jeden Wert entfällt in beiden Feldern (body_log und body_more.log).
 	function removeEdit() {
 		if (!edit.confirm) { edit.confirm = true; return; }
 		const date = edit.date, before = log.find((e) => e.date === date) || {};
-		log = deleteEntry(date);
+		({ log, more } = deleteDay(date));
 		edit = null;
 		afterSave(Object.keys(before).filter((k) => k !== 'date'));
 	}
@@ -207,7 +288,7 @@
 	}
 
 	function download() {
-		const blob = new Blob(['﻿' + bodyCsv(log)], { type: 'text/csv;charset=utf-8' });
+		const blob = new Blob(['﻿' + bodyCsv(log, { columns: moreCsvColumns(more), log: more.log })], { type: 'text/csv;charset=utf-8' });
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement('a');
 		a.href = url;
@@ -257,7 +338,7 @@
 		}
 		const offBody = bodyLog.on((v) => (log = v));
 		const offProf = profileField.on(() => (prof = readProfile()));
-		const offMore = bodyMore.on((v) => (more = v));
+		const offMore = bodyMore.on((v, st) => { more = v; moreLocked = !!st?.locked; });
 		// Eben hochgeladen: in die Liste übernehmen, bis der nächste Abruf ihn ohnehin bringt.
 		const offAct = onActivityQueue((items, uploaded) => {
 			actQueue = items;
@@ -280,16 +361,46 @@
 		<form novalidate data-unsaved={formDirty ? '' : undefined} onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="row">
 				<label class="date">Tag <input type="date" bind:value={fDate} max={today()} /></label>
-				<label>Gewicht (kg) <input inputmode="decimal" bind:value={form.kg} placeholder={lastKg ? fmt(lastKg.value) : 'z. B. 75,5'} aria-label="Gewicht in kg" /></label>
+				<label>Gewicht (kg) <input inputmode="decimal" bind:value={form.kg} placeholder={lastKg ? fmt(lastKg.value) : 'z. B. 75,5'} aria-label="Gewicht in kg" aria-invalid={formErr === 'kg' || undefined} /></label>
 			</div>
-			<Disclosure class="more" summary="Körperfett und Umfänge" style="--dc-size: 15px">
-				<div class="grid2">
-					{#each MEASURES.filter((x) => x.key !== 'kg') as x (x.key)}
-						{@const prev = latest(log, x.key)}
-						<label>{x.label} ({x.unit}) <input inputmode="decimal" bind:value={form[x.key]} placeholder={prev ? fmt(prev.value) : 'optional'} /></label>
-					{/each}
-				</div>
-				<p class="mute small">Taille: Mitte zwischen unterster Rippe und Beckenkamm (knapp über dem Bauchnabel), normal ausatmen, dann messen. Alle Umfänge immer an derselben Stelle und zur gleichen Tageszeit.</p>
+			<Disclosure class="more" summary="Körperfett, Umfänge und mehr" style="--dc-size: 15px">
+				{#if fields.length}
+					<div class="grid2">
+						{#each fields as x (x.key)}
+							{@const prev = x.own ? moreLatest(more, x.key) : latest(log, x.key)}
+							<div class="fld">
+								<div class="fhead">
+									<span class="fname">
+										<label for="f-{x.key}">{fieldLabel(x)}</label>
+										{#if x.own}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}
+									</span>
+									<button type="button" class="rm" aria-label="{x.label} ausblenden" onclick={() => hideField(x)}><X aria-hidden="true" /></button>
+								</div>
+								<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder={prev ? fmt(prev.value) : 'optional'} aria-invalid={formErr === x.key || undefined} />
+							</div>
+						{/each}
+					</div>
+				{/if}
+				{#if fields.some((x) => !x.own)}<p class="mute small">Taille: Mitte zwischen unterster Rippe und Beckenkamm (knapp über dem Bauchnabel), normal ausatmen, dann messen. Alle Umfänge immer an derselben Stelle und zur gleichen Tageszeit.</p>{/if}
+				{#if moreLocked}
+					<p class="mute small">Eigene Messwerte sind verschlüsselt – erst auf diesem Gerät entsperren.</p>
+				{:else}
+					<button type="button" class="addm" onclick={openAdd} disabled={ownFull}><Plus aria-hidden="true" />Messwert hinzufügen</button>
+					{#if ownFull}<p class="mute small">Höchstens {MORE_ACTIVE_MAX} eigene Messwerte – blende einen aus, um einen neuen anzulegen.</p>{/if}
+				{/if}
+				{#if hidden.length}
+					<Disclosure class="hiddenm" summary="Ausgeblendete Messwerte ({hidden.length})" style="--dc-size: 14px">
+						<ul class="hlist">
+							{#each hidden as x (x.key)}
+								<li>
+									<span>{x.label}{#if x.own}{' '}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}</span>
+									<button type="button" class="show" onclick={() => showField(x)} disabled={x.own && ownFull} aria-label="{x.label} wieder zeigen"><Eye aria-hidden="true" />Wieder zeigen</button>
+								</li>
+							{/each}
+						</ul>
+						<p class="mute small">Ausblenden ändert nur dieses Formular. Werte bleiben im Verlauf, in den Einträgen und im CSV.</p>
+					</Disclosure>
+				{/if}
 			</Disclosure>
 			{#if existing}<p class="mute small">Für diesen Tag gibt es schon Werte ({entryText(existing)}). Neue Werte ersetzen sie, leere Felder bleiben.</p>{/if}
 			<button class="primary">Speichern</button>
@@ -341,7 +452,12 @@
 		<div class="ctl">
 			<label class="field">Wert
 				<select value={shown} onchange={(e) => (metric = e.currentTarget.value)}>
-					{#each metrics as x (x.key)}<option value={x.key}>{x.label}</option>{/each}
+					{#each stdMetrics as x (x.key)}<option value={x.key}>{x.label}</option>{/each}
+					{#if ownMetrics.length}
+						<optgroup label="Eigene Messwerte">
+							{#each ownMetrics as x (x.key)}<option value={x.key}>{fieldLabel(x)}</option>{/each}
+						</optgroup>
+					{/if}
 				</select>
 			</label>
 			<Segment options={RANGE_OPTS} value={range} label="Zeitraum" size="sm" onchange={(v) => (range = v)} />
@@ -391,11 +507,11 @@
 		</li>
 	{/snippet}
 
-	{#if log.length}
+	{#if days.length}
 		<section>
 			<SectionTitle icon={List} title="Einträge" />
 			<ul class="list">
-				{#each [...log].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
+				{#each [...days].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
 					<li>
 						<button onclick={() => openEdit(e)} aria-label="Eintrag vom {fmtDay(e.date)} bearbeiten">
 							<span class="txt"><b>{fmtDay(e.date, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</b><span>{entryText(e)}</span></span>
@@ -404,7 +520,7 @@
 					</li>
 				{/each}
 			</ul>
-			{#if log.length > 20 && !showAll}<button class="all" onclick={() => (showAll = true)}>Alle {log.length} Einträge anzeigen</button>{/if}
+			{#if days.length > 20 && !showAll}<button class="all" onclick={() => (showAll = true)}>Alle {days.length} Einträge anzeigen</button>{/if}
 			<button class="all" onclick={download}><Download aria-hidden="true" />Körperdaten als CSV</button>
 		</section>
 	{/if}
@@ -432,6 +548,7 @@
 			<li><b>Taille/Größe</b> nach NICE NG246, Empfehlung 1.9.14: 0,4–0,49 kein erhöhtes Gesundheitsrisiko, 0,5–0,59 erhöhtes, ab 0,6 weiter erhöhtes Risiko. Gilt bei einem BMI unter 35, für alle Geschlechter und Herkünfte, auch bei viel Muskelmasse.{#if bmiV != null && bmiV >= 35}{' '}Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.{/if}</li>
 			<li><b>Taille messen</b> (NICE NG246, Box 1): unterste Rippe und Oberkante des Beckens ertasten, Maßband in der Mitte dazwischen anlegen (knapp über dem Bauchnabel), normal ausatmen, dann messen.</li>
 			<li><b>Körperfett</b> trägst du aus deiner Waage oder Messung ein; die App rechnet damit noch nicht.</li>
+			<li><b>Eigene Messwerte</b> zeigt die App nur an, sie rechnet nichts daraus. Der Bereich beim Anlegen schützt vor Tippfehlern. Ausgeblendete Werte (auch Standardwerte wie die Taille) bleiben gespeichert und zählen weiter, z. B. die Taille für Taille/Größe.</li>
 			<li>Das neueste Gewicht gilt auch für Grundumsatz und Kalorien; Gewicht und Körperfett stehen danach auch im Körperprofil.</li>
 		</ul>
 	</Disclosure>
@@ -440,8 +557,8 @@
 <BottomSheet open={!!edit} onclose={() => (edit = null)} title={ev ? fmtDay(ev.date, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''}>
 	{#if ev}
 		<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveEdit(); }}>
-			{#each MEASURES as x (x.key)}
-				<label>{x.label} ({x.unit}) <input inputmode="decimal" bind:value={ev.values[x.key]} placeholder="–" /></label>
+			{#each [...MEASURES, ...ev.own] as x (x.key)}
+				<label>{fieldLabel(x)} <input inputmode="decimal" bind:value={ev.values[x.key]} placeholder="–" aria-invalid={ev.errKey === x.key || undefined} /></label>
 			{/each}
 			<button class="primary wide">Speichern</button>
 		</form>
@@ -450,6 +567,32 @@
 		<button class={ev.confirm ? 'danger' : ''} onclick={removeEdit}><Trash aria-hidden="true" />{ev.confirm ? 'Wirklich löschen?' : 'Eintrag löschen'}</button>
 	{/if}
 </BottomSheet>
+
+<BottomSheet open={!!add} onclose={() => (add = null)} title="Neuer Messwert">
+	{#if av}
+		<form class="addform" novalidate onsubmit={(e) => { e.preventDefault(); saveAdd(); }}>
+			<label>Name <input bind:value={av.label} maxlength={MORE_LABEL_MAX} autocomplete="off" aria-invalid={!!addErr.label} />{#if addErr.label}<small class="perr" role="alert">{addErr.label}</small>{/if}</label>
+			{#if addCheck.revive}
+				<p class="mute small">„{addCheck.revive.label}“ ist ausgeblendet. „Wieder zeigen“ holt ihn mit seinen Werten zurück.</p>
+			{:else}
+				<div class="unitf">
+					<span id="unit-l" class="ulabel">Einheit</span>
+					<div class="chips" role="radiogroup" aria-labelledby="unit-l">
+						{#each MORE_UNITS as u (u)}<Chip checked={av.unit === u} onclick={() => (av.unit = u)}>{unitLabel(u)}</Chip>{/each}
+					</div>
+				</div>
+				<div class="grid2">
+					<label>{fieldLabel({ label: 'Von', unit: av.unit })} <input inputmode="decimal" bind:value={av.min} placeholder="z. B. 20" aria-invalid={!!addErr.min} />{#if addErr.min}<small class="perr" role="alert">{addErr.min}</small>{/if}</label>
+					<label>{fieldLabel({ label: 'Bis', unit: av.unit })} <input inputmode="decimal" bind:value={av.max} placeholder="z. B. 80" aria-invalid={!!addErr.max} />{#if addErr.max}<small class="perr" role="alert">{addErr.max}</small>{/if}</label>
+				</div>
+				<p class="mute small">Der Bereich schützt vor Tippfehlern. Eigene Messwerte zeigt die App nur an, sie rechnet nichts daraus.</p>
+			{/if}
+			<button class="primary wide">{addCheck.revive ? 'Wieder zeigen' : 'Hinzufügen'}</button>
+		</form>
+	{/if}
+</BottomSheet>
+
+<UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
 <BottomSheet open={!!goalEdit} onclose={() => (goalEdit = null)} title="Größe und Ziel">
 	{#if gv}
@@ -503,6 +646,25 @@
 	main > :global(details.info) { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
 	.method b { color: var(--ink); }
+	.fld { display: grid; gap: 4px; min-width: 0; align-content: end; }
+	.fhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 32px; font-size: 13px; color: var(--mute); }
+	/* Name bricht an Leerzeichen um (nur ein überlanges Wort mitten drin), das Badge rutscht bei Bedarf in die nächste Zeile. */
+	.fname { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+	.fname label { display: block; min-width: 0; overflow-wrap: break-word; }
+	.fname :global([data-slot='badge']) { flex: none; }
+	.rm { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: -6px -10px -6px -6px; padding: 0; border: 0; background: transparent; color: var(--mute); }
+	.rm :global(svg) { width: 18px; height: 18px; }
+	.fld input { width: 100%; min-width: 0; font-weight: 600; color: var(--ink); }
+	.addm { width: 100%; gap: 8px; margin-top: 4px; }
+	:global(details.hiddenm) { margin-top: 8px; }
+	.hlist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+	.hlist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 15px; }
+	.hlist li > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+	.show { flex: none; gap: 6px; }
+	.addform { display: grid; gap: 14px; }
+	.unitf { display: grid; gap: 6px; }
+	.ulabel { font-size: 13px; color: var(--mute); }
+	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 	.perr { color: var(--destructive-ink); font-size: 12px; }
 	.milemsg { margin: 14px 0 0; font-weight: 600; }

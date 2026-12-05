@@ -72,9 +72,9 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 	await expect.poll(() => chevTransform(kcal)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
 
 	await page.goto('/koerper');
-	await expect(page.getByText('Körperfett und Umfänge')).toBeVisible();
-	expectOk(await disclosures(page), ['Körperfett und Umfänge', 'Wie wird gerechnet?']);
-	const more = page.locator('details.disclosure', { hasText: 'Körperfett und Umfänge' });
+	await expect(page.getByText('Körperfett, Umfänge und mehr')).toBeVisible();
+	expectOk(await disclosures(page), ['Körperfett, Umfänge und mehr', 'Wie wird gerechnet?']);
+	const more = page.locator('details.disclosure', { hasText: 'Körperfett, Umfänge und mehr' });
 	await more.locator('summary').click();
 	await expect(page.getByLabel('Taille (cm)')).toBeVisible();
 

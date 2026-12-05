@@ -55,7 +55,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(tile(page, 'Ziel')).toContainText('−0,7 kg/Woche');
 
 	await page.getByLabel('Gewicht in kg').fill('87,9');
-	await page.getByText('Körperfett und Umfänge').click();
+	await page.getByText('Körperfett, Umfänge und mehr').click();
 	await page.getByLabel('Taille (cm)').fill('500');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('status')).toContainText('Taille: bitte 40–200 cm');

@@ -442,6 +442,23 @@ export async function decryptField(key, kid, uid, field, blob) {
 	}
 }
 
+/**
+ * Konto aus dem Datenexport (`account`, Freunde 3.8) auf dem Gerät öffnen: jedes `enc_<feld>` aus SECRET_FIELDS
+ * wird entschlüsselt in `<feld>` geschrieben, `enc_*` fallen weg (auch `body_more` mit den eigenen Messwerten,
+ * P4-3). Ohne `e2e_on` unverändert. Ein unlesbarer Blob wirft (der Export soll nicht still unvollständig sein).
+ * Die Oberfläche „Daten exportieren“ (F4) ruft das mit dem Schlüssel aus `vaultKey.js` auf.
+ */
+export async function openAccount(account, { key, kid }, uid = account?.id) {
+	if (!account?.e2e_on) return account;
+	const out = { ...account };
+	for (const field of SECRET_FIELDS) {
+		const blob = account[encField(field)];
+		delete out[encField(field)];
+		if (blob != null && blob !== '') out[field] = await decryptField(key, kid, uid, field, blob);
+	}
+	return out;
+}
+
 // ---------- Ablage am Gerät (5.5) ----------
 
 function req(r) {
