@@ -5,8 +5,12 @@
 	 * points: [{ date: Date, value: number, pending?: boolean }]
 	 * trend: optional gleiche Länge/Daten wie points (z. B. 7-Tage-Mittel) – dann ist diese Linie die
 	 * Hauptlinie, die Einzelwerte bleiben als Punkte. goal: optionale Ziellinie (gestrichelt).
+	 * marks: optionale Meilenstein-Linien [{ value, label, reached }] (Zwischenziele, höchstens zwei übergeben),
+	 * gestrichelt in der Textfarbe; nur im sichtbaren Bereich. Beschriftung links über, sonst unter der Linie – je
+	 * nachdem, wo sie weder Daten (Linien, Punkte, Endwert) noch andere Linien oder Beschriftungen berührt; sonst
+	 * entfällt sie. Beschriftungen liegen über den Daten.
 	 */
-	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel' } = $props();
+	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel', marks = [] } = $props();
 
 	let w = $state(340);
 	let active = $state(null);
@@ -27,6 +31,59 @@
 	const path = $derived(line(points));
 	const trendPath = $derived(trend?.length > 1 ? line(trend) : '');
 	const showGoal = $derived(goal != null && goal >= bottom && goal <= top);
+	const textW = (s) => s.length * 7; // 12 px, halbfett: etwa 7 px je Zeichen (lieber zu breit)
+	const unitText = (v) => `${fmt(v)}${unit ? ` ${unit}` : ''}`;
+	const endPoint = $derived(trend?.length > 1 ? trend[trend.length - 1] : points[points.length - 1]);
+	// Rechteck schneidet Strecke (Liang–Barsky), mit 3 px Rand um den Text
+	function hits(a, b, r) {
+		let t0 = 0, t1 = 1;
+		const dx = b.x - a.x, dy = b.y - a.y;
+		for (const [p, q] of [[-dx, a.x - r.x0], [dx, r.x1 - a.x], [-dy, a.y - r.y0], [dy, r.y1 - a.y]]) {
+			if (p === 0) { if (q < 0) return false; continue; }
+			const t = q / p;
+			if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+			if (t0 > t1) return false;
+		}
+		return true;
+	}
+	const markLines = $derived.by(() => {
+		const pad = 3;
+		const box = (x0, x1, y0, y1) => ({ x0: x0 - pad, x1: x1 + pad, y0: y0 - pad, y1: y1 + pad });
+		const segs = [];
+		for (const list of [points, trend?.length > 1 ? trend : []]) {
+			const ps = list.map((p) => ({ x: x(p), y: y(p.value) }));
+			ps.forEach((p, i) => segs.push([ps[i - 1] ?? p, p]));
+		}
+		const taken = [];
+		if (endPoint) {
+			const ex = Math.min(x(endPoint), w - P.r), ey = y(endPoint.value) - 12;
+			taken.push(box(ex - textW(unitText(endPoint.value)), ex, ey - 12, ey + 3));
+		}
+		const lines = (marks || []).filter((m) => Number.isFinite(m.value) && m.value >= bottom && m.value <= top && m.value !== goal).map((m) => ({ ...m, y: y(m.value) }));
+		const lineYs = lines.map((m) => m.y).concat(showGoal ? [y(goal)] : []);
+		const free = (r) => r.y0 >= 0 && r.y1 <= H - P.b + pad
+			&& !segs.some(([a, b]) => hits(a, b, r))
+			&& !taken.some((t) => t.x0 < r.x1 && r.x0 < t.x1 && t.y0 < r.y1 && r.y0 < t.y1)
+			&& !lineYs.some((ly) => ly > r.y0 && ly < r.y1);
+		const spots = (ly, text) => {
+			const x0 = P.l + 4, x1 = x0 + textW(text);
+			return [{ ty: ly - 6, r: box(x0, x1, ly - 18, ly - 3) }, { ty: ly + 15, r: box(x0, x1, ly + 3, ly + 18) }];
+		};
+		// Das Ziel steht immer da (wie bisher über der Linie, wenn unten auch nichts frei ist).
+		let goalTy = null;
+		if (showGoal) {
+			const c = spots(y(goal), `Ziel ${unitText(goal)}`);
+			const spot = c.find((s) => free(s.r)) ?? c[0];
+			taken.push(spot.r);
+			goalTy = spot.ty;
+		}
+		const list = lines.map((m) => {
+			const spot = spots(m.y, m.label).find((c) => free(c.r));
+			if (spot) taken.push(spot.r);
+			return { ...m, text: !!spot, ty: spot?.ty };
+		});
+		return { list, goalTy };
+	});
 	const dotR = $derived(points.length > 60 ? 2.5 : trend ? 3 : 4);
 	const xLabels = $derived(points.length > 1 ? [points[0], points[points.length - 1]] : points);
 
@@ -73,9 +130,11 @@
 		{#if active != null}
 			<line class="cross" x1={x(points[active])} x2={x(points[active])} y1={P.t} y2={H - P.b} />
 		{/if}
+		{#each markLines.list as mk (mk.value)}
+			<line class="mark" class:reached={mk.reached} x1={P.l} x2={w - P.r} y1={mk.y} y2={mk.y} />
+		{/each}
 		{#if showGoal}
 			<line class="goal" x1={P.l} x2={w - P.r} y1={y(goal)} y2={y(goal)} />
-			<text class="goaltx" x={P.l + 4} y={y(goal) - 6}>Ziel {fmt(goal)}{unit ? ` ${unit}` : ''}</text>
 		{/if}
 		{#if trendPath}
 			<path class="line raw" d={path} />
@@ -89,6 +148,12 @@
 		{#if points.length}
 			{@const last = trendPath ? trend[trend.length - 1] : points[points.length - 1]}
 			<text class="end" x={Math.min(x(last), w - P.r)} y={y(last.value) - 12} text-anchor="end">{fmt(last.value)}{unit ? ` ${unit}` : ''}</text>
+		{/if}
+		{#each markLines.list as mk (mk.value)}
+			{#if mk.text}<text class="marktx" x={P.l + 4} y={mk.ty}>{mk.label}</text>{/if}
+		{/each}
+		{#if showGoal}
+			<text class="goaltx" x={P.l + 4} y={markLines.goalTy}>Ziel {fmt(goal)}{unit ? ` ${unit}` : ''}</text>
 		{/if}
 	</svg>
 	{#if active != null}
@@ -115,7 +180,9 @@
 	.line.raw { stroke-width: 1; opacity: .35; }
 	.dot.faint:not(.on) { fill: color-mix(in oklch, var(--c-line) 45%, var(--card)); stroke-width: 1; }
 	.goal { stroke: var(--success); stroke-width: 1.5; stroke-dasharray: 5 4; }
-	.goaltx { fill: var(--success-ink); font: 600 12px var(--font-sans); }
+	.goaltx { fill: var(--success-ink); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+	.mark { stroke: var(--foreground); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .7; }
+	.marktx { fill: var(--foreground); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 	.cross { stroke: var(--mute); stroke-width: 1; }
 	.tip {
 		position: absolute; top: -8px; width: 140px; transform: translateY(-100%); pointer-events: none;

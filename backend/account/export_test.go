@@ -147,6 +147,11 @@ func TestExportContent(t *testing.T) {
 	if log, _ := doc.Account["body_log"].([]any); len(log) != 1 {
 		t.Fatalf("body_log: %v", doc.Account["body_log"])
 	}
+	if more, _ := doc.Account["body_more"].(map[string]any); more == nil {
+		t.Fatalf("body_more: %v", doc.Account["body_more"])
+	} else if goal, _ := more["goal"].(map[string]any); goal["start"] != 82.4 {
+		t.Fatalf("body_more.goal: %v", more["goal"])
+	}
 	// Je Kategorie die eigenen Datensätze, nichts vom anderen Konto.
 	for name, n := range map[string]int{"consent_log": len(doc.ConsentLog), "templates": len(doc.Templates),
 		"exercises": len(doc.Exercises), "activities": len(doc.Activities), "hr_imports": len(doc.HrImports),

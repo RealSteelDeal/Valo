@@ -32,7 +32,12 @@ func TestMigrationSchema(t *testing.T) {
 	has("set_logs", "seconds", "type", "failure")
 	has("cardio_logs", "role")
 	has("sessions", "title", "hr_source", "plan_trace")
-	has("users", "goal_log", "phase_log", "plates", "coach", "tips", "load_steps")
+	has("users", "goal_log", "phase_log", "plates", "coach", "tips", "load_steps", "body_more")
+	// body_more trägt später auch eigene Messwerte je Tag (P4-3): 1 MB wie body_log.
+	users, _ := testApp.FindCollectionByNameOrId("users")
+	if f, ok := users.Fields.GetByName("body_more").(*core.JSONField); !ok || f.MaxSize != 1000000 {
+		t.Fatalf("users.body_more: JSON mit maxSize 1000000 erwartet, ist %#v", users.Fields.GetByName("body_more"))
+	}
 
 	values := func(col, field string) []string {
 		c, _ := testApp.FindCollectionByNameOrId(col)
@@ -296,6 +301,9 @@ func TestUsersPrivate(t *testing.T) {
 	}
 	if can(b, c.UpdateRule, map[string]any{"coach": map[string]any{"v": 1, "restrictions": []any{}}}) {
 		t.Fatal("anderes Konto darf coach nicht ändern")
+	}
+	if can(b, c.UpdateRule, map[string]any{"body_more": map[string]any{"v": 1, "goal": map[string]any{"kg": 76, "start": 82, "from": "2026-12-05", "seen": []any{}}}}) {
+		t.Fatal("anderes Konto darf body_more nicht ändern")
 	}
 	// Anlegen und Löschen nur als Superuser bzw. über eigene Routen (Freunde-Paket, users_auth_hardening).
 	if c.CreateRule != nil || c.DeleteRule != nil {

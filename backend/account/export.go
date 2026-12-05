@@ -31,7 +31,7 @@ const (
 // exportFields: je Collection die Felder im Export (Reihenfolge = Ausgabe).
 var exportFields = map[string][]string{
 	"users": {"id", "email", "name", "avatar", "emailVisibility", "verified", "created", "updated",
-		"notify", "goal_log", "phase_log", "plates", "load_steps", "profile", "body_log", "coach", "tips", "ex_notes"},
+		"notify", "goal_log", "phase_log", "plates", "load_steps", "profile", "body_log", "body_more", "coach", "tips", "ex_notes"},
 	"sessions": {"id", "template", "title", "kind", "phase", "started", "ended", "duration_min", "volume_kg",
 		"shoulder", "rpe", "sets_planned", "note", "prep_done", "client_id", "hr_avg", "hr_max", "hr_series",
 		"hr_source", "plan_trace", "created", "updated"},
