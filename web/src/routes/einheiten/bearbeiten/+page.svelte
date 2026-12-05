@@ -642,7 +642,7 @@
 	.rv { font: 600 15px var(--font-sans) !important; }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
-	.rpegrid button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+	.rpegrid button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }
 	.vol { font-size: 14px; font-weight: 600; color: var(--mute); padding-bottom: 12px; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }

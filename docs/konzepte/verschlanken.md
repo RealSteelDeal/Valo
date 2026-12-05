@@ -6,7 +6,7 @@
 > - Zusatzfrage 2 (eigener Verschlanken-Vorschlag für Plan aktualisieren): nicht gewählt = nein; Plan aktualisieren wird nur über V3 und V6 schlanker.
 > - V10 a ist eine bewusste **Revision** der früheren E2-Festlegung „gruppierte Liste mit Unterseiten“: Die Einstellungen werden eine Seite mit vier Gruppen und Akkordeons (Links nur für Routinen & Wochenplan, Trainingsprofil, Über die App).
 > - Bei V1 b und V15 b gilt V15 b für die Übungskarte (Stepper 44 px).
-> - Umsetzung in Schnitten nach Abschnitt 7: **S1** (V1 b, V2 b, V3 b; Regeln N1–N5) am 5. 12. 2026 ([Protokoll](../protokoll/2026-12-05-verschlanken-s1.md)), danach S2, S3, E2 neu, E3 neu, E8 neu, E9 neu, N. Jeder Schnitt zieht die Regeln seiner Varianten in `design.md` und `CLAUDE.md` nach; maßgeblich sind danach Code und `CLAUDE.md`.
+> - Umsetzung in Schnitten nach Abschnitt 7: **S1** (V1 b, V2 b, V3 b; Regeln N1–N5) am 5. 12. 2026 ([Protokoll](../protokoll/2026-12-05-verschlanken-s1.md)), **S2** (V4 b; Regeln N6/N7) am 5. 12. 2026 ([Protokoll](../protokoll/2026-12-05-verschlanken-s2.md)), danach S3, E2 neu, E3 neu, E8 neu, E9 neu, N. Jeder Schnitt zieht die Regeln seiner Varianten in `design.md` und `CLAUDE.md` nach; maßgeblich sind danach Code und `CLAUDE.md`.
 >
 > Anonymisierte Fassung: alle Zahlen sind erfundene Beispielwerte, keine Personen- oder Gesundheitsdaten. Arbeitsdateien (Auswahlseite mit Handy-Entwürfen, Messungen, Teile g1–g4, Prüfskript) liegen nicht im Repo. Die Abschnitte 1–12 sind der Stand der Auswahl (Anrede „du“ = der Nutzer bei der Wahl); in Abschnitt 11 ist die Wahl oben getroffen.
 

@@ -95,11 +95,79 @@ test('Meldungen: Fehler als alert, Status und OK als status, Warnbox nur für Sc
 	assert.doesNotMatch(read('src/lib/BudgetSheet.svelte'), /destructive/);
 });
 
-test('Knopf-Varianten: eine Definition je Variante, shadcn-Knöpfe tragen ihre Variante (Großschrift nur bei Aktionen)', () => {
+test('Knopf-Varianten: eine Definition je Variante, shadcn-Knöpfe tragen ihre Variante', () => {
 	for (const v of ['primary', 'secondary', 'danger', 'danger-out']) assert.match(app, new RegExp(`\\.${v} \\{ background:`), v);
-	assert.match(app, /\[data-slot='button'\]:not\(\[data-variant='ghost'\], \[data-variant='link'\], \[data-variant='secondary'\]\)/);
 	assert.match(read('src/lib/components/ui/button/button.svelte'), /data-slot="button" data-variant=\{variant\}/);
 	assert.ok(existsSync(new URL('../../src/lib/Wordmark.svelte', import.meta.url)));
+});
+
+// Verschlanken S2 (V4 b, N6): Großschrift und 48 px nur an der Hauptaktion, Nebenaktionen in Satzschrift 44 px
+test('Großschrift nur an der Hauptaktion (N6): .primary, .danger und shadcn default; Nebenaktionen in Satzschrift', () => {
+	const rule = (sel) => new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(app)?.[1];
+	const main = rule(".primary, .danger, [data-slot='button'][data-variant='default']");
+	assert.ok(main, 'Regel der Hauptaktion fehlt');
+	assert.match(main, /text-transform: var\(--btn-case\)/);
+	assert.match(main, /font: var\(--btn-font\)/);
+	const side = rule(".secondary, .danger-out, [data-slot='button']:is([data-variant='outline'], [data-variant='destructive'])");
+	assert.ok(side, 'Regel der Nebenaktionen fehlt');
+	assert.match(side, /font: var\(--btn-secondary-font\)/);
+	assert.match(side, /text-transform: none/);
+	// --btn-case steht genau einmal in app.css und in keiner Komponente
+	assert.equal(app.match(/var\(--btn-case\)/g).length, 1);
+	for (const f of files('src', '.svelte')) assert.doesNotMatch(read(`src/${f}`), /--btn-case/, f);
+	assert.match(app, /:where\(\.primary, \.danger\) \{ min-height: max\(var\(--touch\), var\(--btn-height\)\)/);
+	assert.match(app, /:where\(\.secondary, \.danger-out\) \{ min-height: max\(var\(--touch\), var\(--btn-secondary-height\)\)/);
+	const val = (k) => new RegExp(`${k}: ([^;]+);`).exec(tokens)[1];
+	assert.equal(val('--btn-height'), '48px');
+	assert.equal(val('--btn-secondary-height'), '44px');
+	assert.equal(val('--btn-secondary-font'), '600 15px/1.2 var(--font-sans)');
+	assert.equal(val('--btn-secondary-border'), '1px');
+	assert.equal(val('--btn-secondary-line'), 'var(--control-border)');
+	assert.match(rule('.secondary'), /border: var\(--btn-secondary-border\) solid var\(--btn-secondary-line\)/);
+	// Textknopf: leichte Aktion ohne Fläche, Ziel ≥ 44 px; in Tipps in --info-ink
+	const text = rule('.tl-textbtn');
+	assert.match(text, /min-height: var\(--touch\)/);
+	assert.match(text, /background: transparent/);
+	assert.match(text, /color: var\(--primary-ink\)/);
+	assert.match(app, /\.tl-textbtn--info \{ color: var\(--info-ink\); \}/);
+	assert.match(read('src/lib/TipCard.svelte'), /class="tc-ok tl-textbtn tl-textbtn--info".*>Verstanden<\/button>/);
+	// Startseite: „Eintragen“ ist Nebenaktion, nur „Starten“ bzw. „fortsetzen“ ist gefüllt
+	const start = read('src/routes/+page.svelte');
+	assert.match(start, /<button class="secondary">Eintragen<\/button>/);
+	assert.doesNotMatch(start, /class="primary">Eintragen/);
+});
+
+// Verschlanken S2 (V4 b, N7): gewählte Chips, Segmente, erledigte Kalendertage, erfasste Sätze und gewählte Werte in
+// Rastern sind getönt (--*-soft, Rand in der Rollenfarbe, Schrift -ink), nie die gefüllte Fläche einer Aktion.
+test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllung', () => {
+	const own = files('src', '.svelte').filter((f) => !f.includes('components/ui'));
+	const styleOf = (src) => [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+	const rulesOf = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
+	const chosen = /\[aria-(pressed|checked|selected)='true'\]|\[data-kind=/;
+	const filled = /background(-color)?: var\(--(primary|info|ink|destructive|success|foreground)\)/;
+	const bad = [];
+	for (const [name, css] of [['app.css', app], ...own.map((f) => [f, styleOf(read(`src/${f}`))])]) {
+		for (const r of rulesOf(css)) if (chosen.test(r.sel) && filled.test(r.body)) bad.push(`${name}: ${r.sel}`);
+	}
+	assert.deepEqual(bad, []);
+	const body = (css, sel) => rulesOf(css).find((r) => r.sel === sel)?.body || '';
+	const tinted = (b, role = 'primary') => b.includes(`var(--${role}-soft)`) && b.includes(`var(--${role}-ink)`) && b.includes(`var(--${role})`);
+	assert.ok(tinted(body(app, ".tl-chip[aria-pressed='true'], .tl-chip[aria-checked='true']")), 'Chip');
+	assert.ok(tinted(body(app, ".tl-seg > button[aria-checked='true']")), 'Segment');
+	assert.ok(tinted(body(app, "[aria-pressed='true']")), 'Grundform');
+	const start = styleOf(read('src/routes/+page.svelte'));
+	assert.ok(tinted(body(start, ".days li[data-kind='kraft'] .dm")), 'Kalender Kraft');
+	assert.ok(tinted(body(start, ".days li[data-kind='ausdauer'] .dm"), 'info'), 'Kalender Ausdauer');
+	const unit = styleOf(read('src/routes/einheit/+page.svelte'));
+	for (const sel of [".set[aria-pressed='true']", ".box[aria-pressed='true']", ".rpegrid button[aria-pressed='true']", ".acts button[aria-pressed='true']"]) assert.ok(tinted(body(unit, sel)), sel);
+	const rir = styleOf(read('src/lib/RirPicker.svelte'));
+	assert.ok(tinted(body(rir, ".rgrid button[aria-checked='true']")), 'RIR');
+	assert.ok(tinted(body(rir, ".fail[aria-pressed='true']"), 'destructive'), 'Versagen');
+	assert.ok(tinted(body(styleOf(read('src/routes/einheiten/bearbeiten/+page.svelte')), ".rpegrid button[aria-pressed='true']")), 'Anstrengung beim Bearbeiten');
+	// Häkchen bzw. Auswahlmarke: erledigte Tage und erfasste Sätze tragen ein Häkchen, Mehrfach-Chips ebenso
+	assert.match(read('src/routes/+page.svelte'), /\{#if d\.kind\}<Check /);
+	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else if x\}<Check class="setok"/);
+	assert.match(read('src/lib/Chip.svelte'), /\{#if check && on\}<Check/);
 });
 
 // Nachprüfung nach dem Release von R2

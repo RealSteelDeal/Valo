@@ -92,9 +92,10 @@
 	/* Druck: Studio 2 px nach unten ohne Skalierung (--press-shift/--press-scale) */
 	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: translateY(var(--press-shift)) scale(var(--press-scale)); transition-duration: 60ms; }
 	.mute { color: var(--mute); font-size: 14px; }
-	/* Knopf-Varianten (Konzept 11.3): Standard = Rahmen; Primär, Sekundär (Kontur), Gefahr, Gefahr-Kontur, Link; .wide, .big.
-	   Die Grundform trägt auch Chips, Satzraster und Listenzeilen, deshalb bleibt sie in normaler Schreibung;
-	   die Aktionsknöpfe tragen die Knopfschrift des Themes (Studio: Inter 700 versal, 48 px). */
+	/* Knopf-Varianten (Konzept 11.3, Verschlanken N6): Standard = Rahmen; Primär, Sekundär (Kontur), Gefahr, Gefahr-Kontur,
+	   Link; .wide, .big. Die Grundform trägt auch Chips, Satzraster und Listenzeilen und bleibt in Satzschrift.
+	   Großschrift (--btn-case) und 48 px nur an der Hauptaktion (gefüllt: .primary, .danger in der Rückfrage, shadcn
+	   `default`); Nebenaktionen (.secondary, .danger-out, shadcn `outline`) in Satzschrift (--btn-secondary-font), 44 px. */
 	button, .btn {
 		font: 600 15px var(--font-sans); min-height: 44px; border-radius: var(--btn-radius); border: 1px solid var(--control-border);
 		background: var(--card); color: var(--ink); padding: 0 14px; cursor: pointer; text-decoration: none;
@@ -103,12 +104,16 @@
 	button:disabled { opacity: .5; }
 	a[data-slot='button'] { color: var(--ink); text-decoration: none; }
 	a[data-slot='button'].primary, a[data-slot='button'][class*='bg-primary'] { color: var(--primary-foreground); }
-	.primary, .secondary, .danger, .danger-out, [data-slot='button']:not([data-variant='ghost'], [data-variant='link'], [data-variant='secondary']) {
+	.primary, .danger, [data-slot='button'][data-variant='default'] {
 		font: var(--btn-font); text-transform: var(--btn-case); letter-spacing: var(--btn-tracking); text-wrap: balance;
 	}
-	:where(.primary, .secondary, .danger, .danger-out) { min-height: max(var(--touch), var(--btn-height)); padding-block: 6px; }
+	.secondary, .danger-out, [data-slot='button']:is([data-variant='outline'], [data-variant='destructive']) {
+		font: var(--btn-secondary-font); text-transform: none; letter-spacing: normal; text-wrap: balance;
+	}
+	:where(.primary, .danger) { min-height: max(var(--touch), var(--btn-height)); padding-block: 6px; }
+	:where(.secondary, .danger-out) { min-height: max(var(--touch), var(--btn-secondary-height)); padding-block: 6px; }
 	.primary { background: var(--primary); color: var(--primary-foreground); border: 0; box-shadow: var(--btn-shadow); }
-	.secondary { background: transparent; color: var(--btn-secondary-fg); border: var(--btn-secondary-border) solid var(--btn-secondary-fg); }
+	.secondary { background: transparent; color: var(--btn-secondary-fg); border: var(--btn-secondary-border) solid var(--btn-secondary-line); }
 	.danger { background: var(--destructive); color: var(--destructive-foreground); border: 0; }
 	.danger-out { background: transparent; color: var(--destructive-ink); border: var(--btn-secondary-border) solid var(--destructive-ink); }
 	.linkbtn { background: none; border: 0; padding: 0 4px; color: var(--primary-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -122,7 +127,10 @@
 	.card { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
 	.back svg { width: 24px; height: 24px; }
-	[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+	/* Gewählt ist nie eine Aktionsfläche (Verschlanken N7, G): getönt wie ChoiceCard – Fläche --primary-soft, Rand --primary,
+	   Schrift --primary-ink. Chips, Segmente, Satz- und Zahlenraster setzen den 2-px-Rand selbst (1 px Rand + 1 px innen,
+	   damit nichts springt). Gefüllt bleiben Hauptaktion und Schalter „an“. */
+	[aria-pressed='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); }
 	/* Schalter im iOS-Stil (input type=checkbox role=switch class=switch) */
 	input.switch {
 		appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; min-height: 32px; padding: 0; border-radius: 16px;
@@ -172,28 +180,36 @@
 	.tl-group-label { font: 700 12px/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: var(--eyebrow-tracking); color: var(--muted-foreground); margin: var(--section-gap) 0 var(--section-head-gap); }
 	.tl-section-intro { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.45; max-width: 60ch; }
 
-	/* Segment: Radio-Gruppe, gewähltes Feld als Karte (44 px Feld in 50 px Gruppe) */
+	/* Segment: Radio-Gruppe, gewähltes Feld getönt mit 2 px Rand innen (N7; 44 px Feld in 50 px Gruppe) */
 	.tl-seg { display: grid; grid-template-columns: repeat(var(--seg-cols, 2), minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: calc(var(--radius-control) + 3px); background: var(--muted); border: 1px solid var(--border); }
 	.tl-seg > button {
 		min-height: var(--touch); padding: 2px 6px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted-foreground);
 		font: 600 15px/1.2 var(--font-sans); text-align: center; overflow-wrap: break-word; box-shadow: none;
 	}
-	.tl-seg > button[aria-checked='true'] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 3px var(--shadow-color), 0 0 0 1px var(--control-border); }
+	.tl-seg > button[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary); }
 	.tl-seg > button:focus-visible { outline-offset: 1px; }
 	.tl-seg--sm > button { font-size: 14px; }
 	/* Mit Icon (Darstellung): Icon über dem Text, damit „Automatisch“ auch bei 360 px im Polster bleibt */
 	.tl-seg--icons > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; font-size: 14px; letter-spacing: -0.005em; }
 	.tl-seg--icons > button > svg { flex: none; }
 
-	/* Chips: Filter, Mehrfach (mit Häkchen), Radio; gewählt = Akzentfläche */
+	/* Chips: Filter, Mehrfach (mit Häkchen), Radio; gewählt = getönt mit 2 px Rand (N7), Häkchen bei Mehrfach */
 	.tl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.tl-chip {
 		display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--touch); padding: 0 14px;
 		border-radius: var(--chip-radius); border: 1px solid var(--control-border); background: var(--card); color: var(--foreground); font: 600 15px/1.2 var(--font-sans);
 	}
-	.tl-chip[aria-pressed='true'], .tl-chip[aria-checked='true'] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+	.tl-chip[aria-pressed='true'], .tl-chip[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.tl-chip svg { width: 16px; height: 16px; flex: none; }
 	.tl-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+	/* Textknopf (Verschlanken N6): leichte Aktion ohne Fläche und Rahmen, Ziel ≥ 44 px, in --primary-ink;
+	   in Hinweisen und Tipps („Verstanden“) in --info-ink, damit neben der Hauptaktion keine zweite Akzentfarbe steht */
+	.tl-textbtn {
+		display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 4px; border: 0; background: transparent; box-shadow: none;
+		color: var(--primary-ink); font: 600 15px/1.2 var(--font-sans); text-transform: none; letter-spacing: normal; text-decoration: none;
+	}
+	.tl-textbtn--info { color: var(--info-ink); }
 
 	/* Radio-Karte: gewählt = 2 px Akzentrand, getönte Fläche, circle-check */
 	.tl-choice {

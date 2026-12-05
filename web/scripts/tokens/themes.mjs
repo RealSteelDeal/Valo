@@ -98,8 +98,13 @@ export const FORM = {
 		'--btn-case': 'uppercase',
 		'--btn-tracking': '0.04em',
 		'--btn-radius': '0px',
-		'--btn-secondary-border': '2px',
-		'--btn-secondary-fg': 'var(--primary-ink)',
+		// Nebenaktion (Verschlanken N6, G): Rahmen 1 px --control-border, Schrift --foreground in Satzschrift, 44 px;
+		// Großschrift (--btn-case) und 48 px nur an der Hauptaktion
+		'--btn-secondary-border': '1px',
+		'--btn-secondary-fg': 'var(--foreground)',
+		'--btn-secondary-line': 'var(--control-border)',
+		'--btn-secondary-font': '600 15px/1.2 var(--font-sans)',
+		'--btn-secondary-height': '44px',
 		'--card-border-width': '1px',
 		'--card-radius': '4px',
 		'--card-pad': '12px',

@@ -120,6 +120,21 @@ test('Art-Punkt: neutral, Rand ≥ 3 : 1 gegen --card, Ring --card ≥ 3 : 1 geg
 	for (const tok of Object.values(MODES)) {
 		assert.ok(contrast(tok['--foreground'], tok['--card']) >= 3);
 		for (const s of ['--primary', '--info']) assert.ok(contrast(tok['--card'], tok[s]) >= 3, s);
+		// seit Verschlanken S2 sind erledigte Tage getönt (N7): der Rand des Punkts hebt sich auch davon ab
+		for (const s of ['--primary-soft', '--info-soft', '--muted']) assert.ok(contrast(tok['--foreground'], tok[s]) >= 3, s);
+	}
+});
+
+// Verschlanken S2 (N7): Gewählt ist getönt – Rand in der Rollenfarbe auf der eigenen Tönung und auf den Flächen, auf
+// denen Chips, Segmente, Kalendertage und Raster stehen, ≥ 3 : 1; Schrift -ink auf der Tönung ≥ 4,5 : 1.
+test('Gewählt getönt (N7): Rand --primary auf --primary-soft ≥ 3 : 1, Schrift -ink ≥ 4,5 : 1', () => {
+	for (const [mode, tok] of Object.entries(MODES)) {
+		for (const role of ['primary', 'info', 'destructive']) {
+			const fill = `--${role}`, soft = `--${role}-soft`, ink = `--${role}-ink`;
+			assert.ok(contrast(tok[fill], tok[soft]) >= 3, `${mode}: ${fill} auf ${soft} ${contrast(tok[fill], tok[soft]).toFixed(2)}`);
+			assert.ok(contrast(tok[ink], tok[soft]) >= 4.5, `${mode}: ${ink} auf ${soft}`);
+			for (const s of SURFACES) assert.ok(contrast(tok[fill], tok[s]) >= 3, `${mode}: ${fill} auf ${s}`);
+		}
 	}
 });
 
