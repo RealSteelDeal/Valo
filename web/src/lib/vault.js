@@ -2,8 +2,8 @@
 // Abschnitt 5 und 12): Schlüssel erzeugen, ableiten, einpacken, entpacken, Felder mit AAD ver- und entschlüsseln,
 // Wiederherstellungscode (Crockford-Base32), Stärke der Passphrase, Ablage des Schlüssels am Gerät.
 // Nur WebCrypto (`crypto.subtle`), keine Abhängigkeit und keine Importe: Der Unit-Test (Node) und die Browser-Prüfung
-// (`tests/e2e/vault-crypto.spec.js`, Chromium) laden genau diese Datei. Noch ohne Aufrufer: `userField` (F-E3) und die
-// Oberfläche (F-E4) folgen. Gerätetest F-E0 entfällt vorerst (Web zuerst): In der Web-App läuft WebCrypto im sicheren
+// (`tests/e2e/vault-crypto.spec.js`, Chromium) laden genau diese Datei. Aufrufer: `vaultKey.js` und `userField` (F-E3);
+// die Oberfläche (F-E4) folgt. Gerätetest F-E0 entfällt vorerst (Web zuerst): In der Web-App läuft WebCrypto im sicheren
 // Kontext; ob `crypto.subtle` in der iPhone-App (WKWebView unter `capacitor://localhost`) vorhanden ist, ist unbelegt
 // und wird in der iOS-Phase geprüft – bis dahin meldet `available()` dort ehrlich, was die Seite sieht.
 //
@@ -33,11 +33,14 @@ export const MIN_PASSPHRASE = 12; // (G)
 export const VAULT_DB = 'tl-vault';
 export const VAULT_STORE = 'keys';
 
-/** Die fünf Kontofelder der Stufe 1 (Konzept 2) und ihre verschlüsselten Gegenstücke. */
-export const SECRET_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips'];
+/**
+ * Die Kontofelder der Stufe 1 (Konzept 2) und ihre verschlüsselten Gegenstücke: die fünf aus dem Konzept und seit F-E3
+ * `body_more` (weitere Körperdaten, koerper-p4.md 3.2.2; Feld `enc_body_more` seit der Migration aus F-E2).
+ */
+export const SECRET_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_more'];
 export const encField = (field) => `enc_${field}`;
 /** Höchstgröße je verschlüsseltem Feld als JSON (Konzept 6.1, gleiche Werte wie die Migration in F-E2). */
-export const ENC_LIMITS = { coach: 30_000, profile: 4_000, body_log: 1_500_000, ex_notes: 30_000, tips: 30_000 };
+export const ENC_LIMITS = { coach: 30_000, profile: 4_000, body_log: 1_500_000, ex_notes: 30_000, tips: 30_000, body_more: 1_500_000 };
 export const CRYPT_LIMIT = 4_000;
 
 const UID_RE = /^[a-z0-9]{15}$/;

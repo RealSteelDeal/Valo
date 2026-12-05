@@ -72,7 +72,7 @@ test('jeder Eintrag vollständig, Gruppen decken alles ab', () => {
 });
 
 test('vorbereitete Speicher erscheinen erst, wenn eine Funktion sie anlegt (F-E1)', () => {
-	// tl-vault (IndexedDB, vault.js) legt erst die Verschlüsselung ab F-E3/F-E4 an; bis dahin nicht auf /datenschutz.
+	// tl-vault (IndexedDB, vault.js) legt erst die Verschlüsselung ab F-E4 an (Einrichten, Entsperren); bis dahin nicht auf /datenschutz.
 	const planned = STORAGE.filter((e) => e.planned).map((e) => e.key);
 	assert.deepEqual(planned, ['tl-vault']);
 	const vault = entryFor('tl-vault');
@@ -80,7 +80,11 @@ test('vorbereitete Speicher erscheinen erst, wenn eine Funktion sie anlegt (F-E1
 	assert.equal(vault.scope, 'konto');
 	assert.ok(!DEVICE_KEYS.has('tl-vault'));
 	assert.ok(!storageGroups().some((g) => g.items.some((e) => e.planned)));
-	// solange geplant: kein Aufrufer außer vault.js selbst
-	const users = sources.filter(({ p, src }) => !p.endsWith('lib/vault.js') && !p.endsWith('lib/storageInfo.js') && /vault/.test(src));
-	assert.deepEqual(users.map((u) => u.p.replace(SRC, '')), []);
+	// Solange geplant, legt nichts einen Schlüssel an: Seit F-E3 lesen `userField` und `vaultKey` ihn und das Abmelden
+	// löscht `tl-vault`, aber Einrichten und Entsperren (createVault, unlockWith…, setVaultKey) ruft erst die Oberfläche
+	// aus F-E4 auf – die entfernt dann `planned`. Bis dahin importieren vault.js bzw. vaultKey.js nur diese Module.
+	const users = sources.filter(({ src }) => /from '[^']*\/vault(Key)?(\.js)?'/.test(src)).map((u) => u.p.replace(SRC, ''));
+	assert.deepEqual(users.sort(), ['lib/account.js', 'lib/userField.js', 'lib/vaultKey.js']);
+	const writers = sources.filter(({ p, src }) => !/lib\/vault(Key)?\.js$/.test(p) && /\b(createVault|unlockWithPassphrase|unlockWithCode|setVaultKey|keyStore)\b/.test(src));
+	assert.deepEqual(writers.map((u) => u.p.replace(SRC, '')), []);
 });

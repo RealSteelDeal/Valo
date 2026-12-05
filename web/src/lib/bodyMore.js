@@ -50,7 +50,7 @@ export function mergeMore(base, local, server) {
 	return out;
 }
 
-export const bodyMore = userField('body_more', { v: 1, defs: [], hide: [], log: [] }, validMore, { merge: mergeMore });
+export const bodyMore = userField('body_more', { v: 1, defs: [], hide: [], log: [] }, validMore, { merge: mergeMore, secret: true });
 
 /**
  * Welcher Start zum Zielgewicht `goalKg` gehört (rein): `undefined` = nichts zu tun, `null` = `goal` entfernen,

@@ -69,7 +69,7 @@ export function mergeLog(base, local, server) {
 	return validLog([...out.values()]);
 }
 
-export const bodyLog = userField('body_log', [], validLog, { merge: mergeLog });
+export const bodyLog = userField('body_log', [], validLog, { merge: mergeLog, secret: true });
 
 const keyOf = (date) => (typeof date === 'string' ? date : dayKey(date));
 

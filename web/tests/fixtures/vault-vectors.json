@@ -115,6 +115,28 @@
 				"iv": "kJGSk5SVlpeYmZqb",
 				"ct": "jeiDHQKo0t0gkmIZHguaO0Y71m1Wzbw592Rs1J3Xj9oKeFGBT2GBG-LZ6OS-XAn14-Nfs4w"
 			}
+		},
+		{
+			"field": "body_more",
+			"value": {
+				"v": 1,
+				"defs": [],
+				"hide": [],
+				"log": [],
+				"goal": {
+					"kg": 66,
+					"start": 70.5,
+					"from": "2026-12-01",
+					"seen": []
+				}
+			},
+			"ivHex": "a0a1a2a3a4a5a6a7a8a9aaab",
+			"blob": {
+				"v": 1,
+				"kid": "0123456789abcdef",
+				"iv": "oKGio6Slpqeoqaqr",
+				"ct": "nToKD3_6Lp0GAOGgJUCbg1yOMXn20mBWx1MKpBPEEiPoLRrTjUU8XDO-PrMrEeTbfS1wZECjbh8zKilkk0CrhZie4x1fyMba1tDPKrnj_YjgO5qG6ePqH4sbHKDqxzDpJ-TkLc_T8z_Hb7yvZq4Vqw"
+			}
 		}
 	]
 }

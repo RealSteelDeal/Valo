@@ -113,7 +113,7 @@ export function mergeTips(base, local, server) {
 	return validTips(out);
 }
 
-export const tipsState = userField('tips', {}, validTips, { merge: mergeTips });
+export const tipsState = userField('tips', {}, validTips, { merge: mergeTips, secret: true });
 
 const update = (f) => {
 	const st = tipsState.get();

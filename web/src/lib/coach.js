@@ -163,7 +163,7 @@ export function validCoach(v) {
 	return o;
 }
 
-export const coach = userField('coach', {}, validCoach);
+export const coach = userField('coach', {}, validCoach, { secret: true });
 /**
  * Nur „Was fällt schwer?“ gesetzt (z. B. „Nicht nötig“ ohne Trainingsprofil): gilt nicht als ausgefülltes Profil,
  * sonst stünde in den Einstellungen „Ausgefüllt“ und „Übernehmen“ schriebe `plan_applied` (G).

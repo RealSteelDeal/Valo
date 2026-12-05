@@ -158,7 +158,7 @@ func blobOf(field string) map[string]any {
 			return clone(f.Blob)
 		}
 	}
-	return clone(vec.Fields[0].Blob) // body_more: gleicher Aufbau (vault.js kennt das Feld erst mit P4-3)
+	panic("kein Testvektor für " + field) // seit F-E3 hat jedes geheime Feld einen eigenen Vektor
 }
 
 // enableBody: Einschalten in einem Update (Konzept 7.2 Schritt 4): Schlüsseldaten, alle enc_*, Klartext null.
@@ -195,8 +195,8 @@ func TestFixtureMatchesServerForm(t *testing.T) {
 	if !ok || kid != vec.Kid {
 		t.Fatalf("crypt der Testvektoren abgewiesen (kid %q)", kid)
 	}
-	if len(vec.Fields) != 5 {
-		t.Fatalf("%d Felder in den Testvektoren, erwartet 5", len(vec.Fields))
+	if len(vec.Fields) != len(PlainFields) {
+		t.Fatalf("%d Felder in den Testvektoren, erwartet %d", len(vec.Fields), len(PlainFields))
 	}
 	for _, f := range vec.Fields {
 		b, _ := json.Marshal(f.Blob)
