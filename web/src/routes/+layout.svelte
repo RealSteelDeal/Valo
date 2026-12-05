@@ -6,7 +6,7 @@
 	import { onLocalTap } from '$lib/localNotify';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
-	import { claimDevice, leaveOldAccount } from '$lib/account';
+	import { claimDevice, leaveOldAccount, vaultCleared } from '$lib/account';
 	import { stopRecording } from '$lib/hr';
 	import { applyNative } from '$lib/appearance';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
@@ -72,7 +72,7 @@
 		// iPhone-App: gemerkten Modus ans native Plugin (falls UserDefaults und tl-appearance auseinanderliefen)
 		if (isNative()) applyNative();
 		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) {
-			leaveOldAccount({ stopHr: stopRecording, release: releaseDevice }).finally(() => location.reload());
+			Promise.all([leaveOldAccount({ stopHr: stopRecording, release: releaseDevice }), vaultCleared()]).finally(() => location.reload());
 			return;
 		}
 		(async () => {

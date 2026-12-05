@@ -1,6 +1,7 @@
 import { userField } from './userField.js';
 import { dayKey } from './phase.js';
-import { goalStartValue } from './body.js';
+import { goalStartValue, bodyLog } from './body.js';
+import { profileField } from './profile.js';
 
 // Weitere Körperdaten am Konto (users.body_more, Konzept koerper-p4.md 3.2.2):
 // { v: 1, defs: [], hide: [], log: [], goal?: { kg, start, from: 'YYYY-MM-DD', seen: [kg] } }.
@@ -50,7 +51,7 @@ export function mergeMore(base, local, server) {
 	return out;
 }
 
-export const bodyMore = userField('body_more', { v: 1, defs: [], hide: [], log: [] }, validMore, { merge: mergeMore });
+export const bodyMore = userField('body_more', { v: 1, defs: [], hide: [], log: [] }, validMore, { merge: mergeMore, secret: true });
 
 /**
  * Welcher Start zum Zielgewicht `goalKg` gehört (rein): `undefined` = nichts zu tun, `null` = `goal` entfernen,
@@ -74,6 +75,9 @@ function writeGoal(goal) {
 
 /** Start an das aktuelle Zielgewicht angleichen; gibt `true` zurück, wenn etwas geschrieben wurde. */
 export function syncGoalStart(ctx) {
+	// Automatisch: Ist eine der Quellen gesperrt (verschlüsselt, hier noch nicht entschlüsselt), fehlen Ziel bzw. Gewicht
+	// nur scheinbar – nichts schreiben, sonst fiele der Start weg.
+	if (bodyMore.locked() || profileField.locked() || bodyLog.locked()) return false;
 	const next = goalUpdate(bodyMore.get().goal ?? null, ctx);
 	if (next === undefined) return false;
 	writeGoal(next);
@@ -82,6 +86,7 @@ export function syncGoalStart(ctx) {
 
 /** Erreichte Zwischenziele als gesehen merken (einmaliger Hinweis je Konto, nicht je Gerät). */
 export function markSeen(kgs) {
+	if (bodyMore.locked()) return;
 	const goal = bodyMore.get().goal;
 	if (!goal || !kgs.length) return;
 	const seen = [...new Set([...goal.seen, ...kgs.map(kgOf).filter((v) => v != null)])];

@@ -230,6 +230,7 @@ body_more = {
   - Einschalten, „Schlüssel neu erzeugen“ und „Zurücksetzen“ (`freunde-e2e.md` 7.2, 7.7) behandeln das Feld mit den anderen in **einem** Update.
   - `TestUsersPrivate` deckt `enc_body_more` ab.
   - `push_test.go` prüft, dass `scheduled.go` weder `body_more` noch `enc_body_more` liest.
+  - *Nachtrag Umsetzung (5. 12. 2026):* Im Client kam `body_more` mit Freunde F-E3 dazu (`SECRET_FIELDS`/`ENC_LIMITS` in `vault.js` mit eigenem Testvektor, `bodyMore` mit `secret: true`, Protokoll `docs/protokoll/2026-12-05-freunde-fe3.md`); P4-3 braucht dafür nichts mehr. Das Einschalten in einem Update (7.2) baut F-E4 über `SECRET_FIELDS`, also mit `body_more`.
 - **`mergeMore`** (3-Wege wie `mergeLog`, bei Verschlüsselung auf dem entschlüsselten Klartext wie in `freunde-e2e.md` 7.1):
   - `log` je Tag und Schlüssel.
   - `defs` je `key`: Hier Neues oder Geändertes gilt, sonst der Serverstand. Nichts wird gelöscht, nur `off`.

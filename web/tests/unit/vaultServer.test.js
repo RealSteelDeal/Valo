@@ -25,16 +25,18 @@ test('Migration: Größe je enc_* und crypt wie ENC_LIMITS/CRYPT_LIMIT', () => {
 	const sizes = Object.fromEntries([...MIG.matchAll(/\["(\w+)",\s*(\d+)\]/g)].map((m) => [m[1], Number(m[2])]));
 	assert.equal(sizes.crypt, v.CRYPT_LIMIT);
 	for (const f of v.SECRET_FIELDS) assert.equal(sizes[v.encField(f)], v.ENC_LIMITS[f], f);
-	// body_more ist das sechste geheime Feld (koerper-p4.md 3.2.2); vault.js nimmt es mit P4-3 auf, gleiche Grenze wie body_log
+	// body_more ist seit F-E3 auch in vault.js das sechste geheime Feld (koerper-p4.md 3.2.2), gleiche Grenze wie body_log
+	assert.ok(v.SECRET_FIELDS.includes('body_more'));
 	assert.equal(sizes.enc_body_more, v.ENC_LIMITS.body_log);
+	assert.deepEqual(Object.keys(sizes).filter((k) => k.startsWith('enc_')).sort(), v.SECRET_FIELDS.map(v.encField).sort());
 	assert.match(MIG, /BoolField\(\{ name: "e2e_on" \}\)/);
 });
 
-test('Hook: geheime Felder = SECRET_FIELDS plus body_more', () => {
+test('Hook: geheime Felder = SECRET_FIELDS (seit F-E3 mit body_more)', () => {
 	const m = GO.match(/var PlainFields = \[\]string\{([^}]*)\}/);
 	assert.ok(m, 'PlainFields fehlt');
 	const go = [...m[1].matchAll(/"(\w+)"/g)].map((x) => x[1]);
-	assert.deepEqual([...go].sort(), [...v.SECRET_FIELDS, 'body_more'].sort());
+	assert.deepEqual([...go].sort(), [...v.SECRET_FIELDS].sort());
 });
 
 test('Hook: Grenzen wie vault.js', () => {

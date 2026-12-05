@@ -22,7 +22,8 @@ const DEVICE_STAYS = 'bleibt beim Abmelden; weg, wenn du die Website-Daten lösc
 /**
  * Je Eintrag: `key` (Schlüssel bzw. mit `prefix` der Anfang), `store`, `scope`, `purpose` (wofür), `until` (wann gelöscht).
  * `planned`: im Code schon vorhanden, aber noch von keiner Funktion angelegt; erscheint nicht auf /datenschutz, bis der
- * Schnitt, der ihn nutzt, das Feld entfernt (tl-vault: Ende-zu-Ende-Verschlüsselung ab F-E3/F-E4).
+ * Schnitt, der ihn nutzt, das Feld entfernt (tl-vault: seit F-E3 gelesen und beim Abmelden gelöscht, angelegt erst mit
+ * Einrichten bzw. Entsperren in F-E4).
  * Reihenfolge = Anzeige: erst Anmeldung, dann Kontodaten, dann Gerätedaten, dann Caches und App.
  */
 export const STORAGE = [

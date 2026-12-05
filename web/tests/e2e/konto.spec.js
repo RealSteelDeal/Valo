@@ -151,3 +151,46 @@ test('Anmeldung ohne lesbare Antwort: Hinweis auf die Verbindung, nicht auf E-Ma
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 });
+
+// Ende-zu-Ende-Verschlüsselung F-E3 (Konzept freunde-e2e.md 5.5, 7.10): Der Schlüssel in IndexedDB `tl-vault` gehört
+// dem Konto. Hier legt ihn der Test von Hand ab (Einrichten und Entsperren kommen mit F-E4).
+const vaultDbs = (page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name).filter((n) => n === 'tl-vault'));
+const putVaultKey = (page, uid) => page.evaluate(async (uid) => {
+	const db = await new Promise((resolve, reject) => {
+		const r = indexedDB.open('tl-vault', 1);
+		r.onupgradeneeded = () => r.result.createObjectStore('keys');
+		r.onsuccess = () => resolve(r.result);
+		r.onerror = () => reject(r.error);
+	});
+	const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+	await new Promise((resolve, reject) => {
+		const t = db.transaction('keys', 'readwrite');
+		t.objectStore('keys').put({ kid: '0123456789abcdef', key }, uid);
+		t.oncomplete = resolve;
+		t.onerror = () => reject(t.error);
+	});
+	db.close();
+}, uid);
+
+test('Abmelden löscht den Schlüssel der Verschlüsselung (tl-vault)', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen');
+	await putVaultKey(page, 'u1');
+	expect(await vaultDbs(page)).toEqual(['tl-vault']);
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	expect(await vaultDbs(page)).toEqual([]);
+});
+
+test('Kontowechsel löscht den Schlüssel des vorigen Kontos (tl-vault)', async ({ page }) => {
+	await mockApi(page);
+	await page.goto('/');
+	await page.evaluate(() => localStorage.setItem('tl-owner', 'u0'));
+	await putVaultKey(page, 'u0');
+	expect(await vaultDbs(page)).toEqual(['tl-vault']);
+	await login(page);
+	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+	await expect.poll(() => vaultDbs(page)).toEqual([]);
+	expect(await page.evaluate(() => localStorage.getItem('tl-owner'))).toBe('u1');
+});

@@ -1,6 +1,9 @@
 // Lokale Daten (localStorage „tl-*“) gehören einem Konto. Meldet sich ein anderes Konto an, wird
 // alles Kontobezogene gelöscht, sonst sähe es fremde Daten und lüde fremde Einheiten hoch.
 // Gerätebezogene Einstellungen (gekoppelter Pulsgurt, Health-, Mitteilungs- und Ton-Schalter, Darstellung) bleiben.
+// Kontodaten ist auch der Schlüssel der Ende-zu-Ende-Verschlüsselung (IndexedDB `tl-vault`, Konzept freunde-e2e.md 5.5, 7.10):
+// Abmelden und Kontowechsel löschen ihn mit (`clearVault`); `vaultCleared()` wartet darauf.
+import { forgetVaultKey } from './vaultKey.js';
 
 const OWNER = 'tl-owner';
 // Gerätedaten: bleiben beim Abmelden und Kontowechsel (Pulsgurt, Schalter, Ton, Darstellung samt Farb-Cache ab R5).
@@ -16,6 +19,7 @@ function storage() {
  * alten Konto und wird bei der Anmeldung eines anderen gelöscht.
  */
 export function clearAccountData({ keepOwner = false } = {}) {
+	clearVault();
 	const ls = storage();
 	if (!ls) return 0;
 	const keys = [];
@@ -27,6 +31,23 @@ export function clearAccountData({ keepOwner = false } = {}) {
 	if (!keepOwner) ls.removeItem(OWNER);
 	return keys.length;
 }
+
+let vaultClearing = null;
+/**
+ * Schlüssel der Verschlüsselung vergessen und `tl-vault` löschen (Teil von `clearAccountData`). Ergebnis `false`, wenn
+ * ein anderer Tab das Löschen der Datenbank blockiert; die Schlüssel darin sind dann trotzdem schon weg (vault.js).
+ */
+export function clearVault() {
+	const p = forgetVaultKey().catch(() => false);
+	vaultClearing = p;
+	p.finally(() => {
+		if (vaultClearing === p) vaultClearing = null;
+	});
+	return p;
+}
+
+/** Vor dem Neuladen nach Abmelden bzw. Kontowechsel: wartet, bis `tl-vault` gelöscht ist (höchstens ~2 s, vault.js). */
+export const vaultCleared = () => vaultClearing ?? Promise.resolve(true);
 
 /** Nach dem Anmelden: true, wenn Daten eines anderen Kontos entfernt wurden (dann neu laden). */
 export function claimDevice(uid) {

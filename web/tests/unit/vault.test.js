@@ -300,8 +300,8 @@ test('Formprüfung der Blobs und Größen je Feld (Konzept 6.1)', async () => {
 		assert.equal(v.validBlob(bad), false, JSON.stringify(bad));
 	}
 	await code(v.decryptField(r.key, kid, UID, 'coach', { coach: 'klartext' }), 'form');
-	assert.deepEqual(v.ENC_LIMITS, { coach: 30000, profile: 4000, body_log: 1500000, ex_notes: 30000, tips: 30000 });
-	assert.deepEqual(v.SECRET_FIELDS.map(v.encField), ['enc_coach', 'enc_profile', 'enc_body_log', 'enc_ex_notes', 'enc_tips']);
+	assert.deepEqual(v.ENC_LIMITS, { coach: 30000, profile: 4000, body_log: 1500000, ex_notes: 30000, tips: 30000, body_more: 1500000 });
+	assert.deepEqual(v.SECRET_FIELDS.map(v.encField), ['enc_coach', 'enc_profile', 'enc_body_log', 'enc_ex_notes', 'enc_tips', 'enc_body_more']);
 	await code(v.encryptField(r.key, kid, UID, 'profile', { note: 'x'.repeat(4000) }), 'too_large');
 	// Kontodaten-Grenze body_log: 1 MB Klartext passt verschlüsselt (Base64 + GCM ≈ × 1,34)
 	const log = Array.from({ length: 14000 }, (_, i) => ({ date: `20${String(10 + (i % 80)).padStart(2, '0')}-01-01`, kg: 80.5, fat: 20.1, waist: 90.5, chest: 100.5 }));
