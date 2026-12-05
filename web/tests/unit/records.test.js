@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findRecords, weekStreak, liveRecord, recordSetIndex } from '../../src/lib/records.js';
+import { findRecords, weekStreak, liveRecord, recordSetIndex, repRecords } from '../../src/lib/records.js';
 
 const s = (key, kg, reps) => ({ key, kg, reps });
 
@@ -95,4 +95,68 @@ test('Markierung: genau ein Satz je Übung, wandert auf den späteren, besseren 
 	assert.equal(recordSetIndex('cu', [{ kg: 10, reps: 12 }], hist, track), -1); // ohne Verlauf keine Markierung
 	assert.equal(recordSetIndex('kz', [{ kg: 30, reps: 10 }, { kg: 27.5, reps: 9 }], hist, track), 1);
 	assert.equal(recordSetIndex('plk', [{ kg: 0, reps: 0, seconds: 40 }, { kg: 0, reps: 0, seconds: 55 }], hist, track), 1);
+});
+
+// ---------- Meiste Wdh je Gewicht ----------
+
+const ent = (started, sets, pending = false) => ({ started, pending, sets: sets.map(([key, kg, reps, type = '']) => ({ key, kg, reps, type })) });
+const pick = (rows) => rows.map(({ kg, reps, beaten, trophy }) => [kg, reps, beaten, trophy]);
+
+test('Wdh je Gewicht: meiste Wdh je Gewicht, absteigend, Datum des ersten Erreichens, übertroffen, Pokal', () => {
+	const entries = [
+		ent('2026-11-02T16:00:00Z', [['bp', 60, 12], ['bp', 60, 15], ['bp', 50, 15]]),
+		ent('2026-11-09T16:00:00Z', [['bp', 60, 15], ['bp', 62.5, 12], ['lz', 80, 20]]),
+		ent('2026-11-16T16:00:00Z', [['bp', 50, 14], ['bp', 55, 10]])
+	];
+	const rows = repRecords(entries, 'bp', 'weight_reps');
+	assert.deepEqual(pick(rows), [
+		[62.5, 12, false, true],
+		[60, 15, false, false],
+		[55, 10, true, false],
+		[50, 15, true, false]
+	]);
+	// 60 × 15 zuerst am 2. 11., die Wiederholung am 9. 11. ändert das Datum nicht
+	assert.equal(rows[1].date.toISOString(), '2026-11-02T16:00:00.000Z');
+	// Pokal: nicht übertroffen und am jüngsten → 62,5 × 12 (9. 11.), nicht 55 × 10 (16. 11., übertroffen)
+	assert.deepEqual(rows.filter((r) => r.trophy).map((r) => r.kg), [62.5]);
+	// Reihenfolge der Einheiten egal
+	assert.deepEqual(pick(repRecords([...entries].reverse(), 'bp', 'weight_reps')), pick(rows));
+});
+
+test('Wdh je Gewicht: mehr Wdh später verschiebt das Datum; Pokal wandert zur jüngsten nicht übertroffenen Zeile', () => {
+	const rows = repRecords([
+		ent('2026-11-02T16:00:00Z', [['bp', 60, 12], ['bp', 70, 8]]),
+		ent('2026-11-20T16:00:00Z', [['bp', 60, 13]])
+	], 'bp');
+	assert.deepEqual(pick(rows), [[70, 8, false, false], [60, 13, false, true]]);
+	assert.equal(rows[1].date.toISOString(), '2026-11-20T16:00:00.000Z');
+	// gleiche Wdh bei schwererem Gewicht übertrifft
+	assert.deepEqual(pick(repRecords([ent('2026-11-02T16:00:00Z', [['bp', 60, 12], ['bp', 65, 12]])], 'bp')), [[65, 12, false, true], [60, 12, true, false]]);
+});
+
+test('Wdh je Gewicht: Gegengewicht umgekehrt – weniger Unterstützung zuerst und übertrifft', () => {
+	const rows = repRecords([
+		ent('2026-11-02T16:00:00Z', [['kz', 30, 10], ['kz', 20, 6]]),
+		ent('2026-11-09T16:00:00Z', [['kz', 25, 10]])
+	], 'kz', 'assisted');
+	assert.deepEqual(pick(rows), [[20, 6, false, false], [25, 10, false, true], [30, 10, true, false]]);
+});
+
+test('Wdh je Gewicht: nur Arbeitssätze, kg 0 und Wdh 0 nie, 0,25-kg-Raster, wartende Einheit', () => {
+	const rows = repRecords([
+		ent('2026-11-02T16:00:00Z', [['bp', 80, 10, 'warmup'], ['bp', 45, 20, 'drop'], ['bp', 0, 30], ['bp', 60, 0], ['bp', 60.1, 12], ['lz', 99, 9]]),
+		ent('2026-11-09T16:00:00Z', [['bp', 59.9, 13]], true)
+	], 'bp');
+	assert.deepEqual(rows.map(({ kg, reps, pending }) => [kg, reps, pending]), [[60, 13, true]]);
+	assert.deepEqual(repRecords([ent('2026-11-02T16:00:00Z', [['bp', 62.4, 8], ['bp', 62.6, 9]])], 'bp').map((r) => r.kg), [62.5]);
+});
+
+test('Wdh je Gewicht: Eigengewicht, Zeit, nur 0 kg, ohne Sätze → leer', () => {
+	const e = [ent('2026-11-02T16:00:00Z', [['hx', 0, 15], ['plk', 10, 0], ['bp', 0, 12]])];
+	assert.deepEqual(repRecords(e, 'hx', 'bodyweight'), []);
+	assert.deepEqual(repRecords(e, 'plk', 'time'), []);
+	assert.deepEqual(repRecords(e, 'bp', 'weight_reps'), []);
+	assert.deepEqual(repRecords([], 'bp', 'weight_reps'), []);
+	// leere Erfassungsart = Gewicht × Wdh
+	assert.equal(repRecords([ent('2026-11-02T16:00:00Z', [['bp', 60, 12]])], 'bp', '').length, 1);
 });

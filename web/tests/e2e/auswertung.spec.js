@@ -114,6 +114,11 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await expect(page.getByRole('img', { name: 'Beinpresse: Gewicht über 3 Einheiten' })).toBeVisible();
 	await expect(page.locator('.dot.pending')).toHaveCount(1);
 	await expect(page.locator('.facts')).toContainText('70 kg');
+	// Meiste Wdh je Gewicht: die wartende Einheit trägt die Wolke
+	const top = page.locator('section.reprec tbody tr').first();
+	await expect(top.locator('td').first()).toHaveText(/^70\s?kg$/);
+	await expect(top).toContainText('noch nicht hochgeladen');
+	await expect(top.locator('.cloud')).toBeVisible();
 
 	await page.getByRole('tab', { name: 'Schulter' }).click();
 	await expect(page.locator('.facts')).toContainText('5');
@@ -175,4 +180,59 @@ test('Sätze je Muskelgruppe: Arbeitssätze dieser Woche, Haupt- und Nebenmuskel
 	await expect(sec.locator('.focusnote')).toHaveCount(0);
 	await sec.getByText('Wie wird gezählt?').click();
 	await expect(sec).toContainText('Aufwärm- und Drop-Sätze zählen nicht');
+});
+
+test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufklappbar, andere Erfassungsarten mit Leertext', async ({ page }) => {
+	const light = [20, 22.5, 25, 27.5, 30, 32.5, 35, 37.5, 40].map((kg) => ({ key: 'bp', kg, reps: 12 }));
+	await mockApi(page, { preset: presetSessions([
+		{ started: daysAgo(20), sets: [{ key: 'bp', kg: 80, reps: 10, type: 'warmup' }, ...light, { key: 'bp', kg: 50, reps: 15 }, { key: 'bp', kg: 60, reps: 12 }] },
+		{ started: daysAgo(10), sets: [
+			{ key: 'bp', kg: 62.5, reps: 12 }, { key: 'bp', kg: 60, reps: 15 },
+			{ key: 'kz', kg: 30, reps: 10 }, { key: 'kz', kg: 25, reps: 8 },
+			{ key: 'plk', seconds: 45 }, { key: 'lse', reps: 15 }, { key: 'lz', kg: 0, reps: 12 }
+		] }
+	]) });
+	await login(page);
+	await page.goto('/auswertung?tab=uebung&u=bp');
+	const sec = page.locator('section.reprec');
+	await expect(sec.getByRole('heading', { name: 'Meiste Wdh je Gewicht' })).toBeVisible();
+	const table = sec.locator('table.reps').first();
+	await expect(table.locator('thead th')).toHaveText(['Gewicht', 'Wdh', 'Datum']);
+	const rows = table.locator('tbody tr');
+	await expect(rows).toHaveCount(10);
+	// schwerstes zuerst, Aufwärmsatz (80 kg) nie; Pokal an der jüngsten nicht übertroffenen Zeile
+	await expect(rows.nth(0)).toContainText('62,5 kg');
+	await expect(rows.nth(0)).toContainText('jüngster nicht übertroffener Wert');
+	await expect(rows.nth(0).locator('.beat')).toHaveCount(0);
+	await expect(rows.nth(1).locator('td').nth(0)).toHaveText(/^60\s?kg$/);
+	await expect(rows.nth(1).locator('td').nth(1)).toHaveText('15');
+	await expect(rows.nth(2)).toContainText('50 kg');
+	await expect(rows.nth(2).locator('.beat')).toHaveText('übertroffen');
+	await expect(rows.nth(2)).toHaveClass(/beaten/);
+	await expect(sec.locator('.cup')).toHaveCount(1);
+	await expect(sec).not.toContainText('80 kg');
+	await expect(rows.nth(0).locator('td').nth(2)).toHaveText(/^\d{2}\.\d{2}\.\d{4}$/);
+	await sec.getByText('Alle Gewichte (2 weitere)').click();
+	await expect(sec.locator('table.reps').nth(1).locator('tbody tr')).toHaveCount(2);
+	await expect(sec.locator('table.reps').nth(1)).toContainText('20 kg');
+
+	await page.goto('/auswertung?tab=uebung&u=kz');
+	await expect(sec.locator('thead th').first()).toHaveText('Gegengewicht');
+	await expect(sec.locator('tbody tr').first()).toContainText('25 kg');
+	await expect(sec.locator('tbody tr').nth(1)).toContainText('30 kg');
+
+	for (const key of ['plk', 'lse']) {
+		await page.goto(`/auswertung?tab=uebung&u=${key}`);
+		await expect(sec).toContainText('Für diese Erfassungsart gibt es keine Tabelle je Gewicht.');
+		await expect(sec.locator('table')).toHaveCount(0);
+	}
+	await page.goto('/auswertung?tab=uebung&u=lz');
+	await expect(sec).toContainText('Bisher nur Sätze ohne Gewicht');
+	await expect(sec.locator('table')).toHaveCount(0);
+
+	await page.setViewportSize({ width: 360, height: 780 });
+	await page.goto('/auswertung?tab=uebung&u=bp');
+	await expect(sec.locator('table.reps').first()).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+	expect(await sec.locator('.tablewrap').first().evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
