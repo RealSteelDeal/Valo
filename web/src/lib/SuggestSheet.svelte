@@ -11,7 +11,7 @@
 	import Stepper from './Stepper.svelte';
 	import OkText from './OkText.svelte';
 	import { Button } from './components/ui/button';
-	import { suggestPlan, frameOf, compareChecks } from './suggest.js';
+	import { suggestPlan, frameOf, compareChecks, orderSources } from './suggest.js';
 	import { createRoutine } from './routine.js';
 	import { planEntry } from './notify.js';
 	import { volumeRows } from './volume.js';
@@ -121,12 +121,12 @@
 	};
 	function openWhy(r, it) {
 		const reasons = r.reasons[it.id] || [];
-		why = { title: byKey[it.exercise]?.name || it.exercise, sources: [...new Set(reasons.flatMap((x) => x.sources))], data: { lines: reasons.map((x) => x.text) } };
+		why = { title: byKey[it.exercise]?.name || it.exercise, sources: orderSources(reasons.flatMap((x) => x.sources)), data: { lines: reasons.map((x) => x.text) } };
 	}
 	// Ziele (coachGoals.js): eine Zeile in der Vorschau, die Gründe je Ziel im „Warum?“
 	function openGoals() {
 		const g = result?.goals;
-		if (g) why = { title: 'Deine Ziele', sources: [...new Set(g.reasons.flatMap((x) => x.sources))], data: { lines: g.reasons.map((x) => x.text) } };
+		if (g) why = { title: 'Deine Ziele', sources: orderSources(g.reasons.flatMap((x) => x.sources)), data: { lines: g.reasons.map((x) => x.text) } };
 	}
 
 	async function create() {

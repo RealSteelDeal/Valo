@@ -16,7 +16,7 @@ export const MUSCLE_REST_MIN = 75; // (G) A8: über 60 s eventuell ein kleiner V
 export const MUSCLE_SETS = 10; // A6: etwa 10 Sätze je große Gruppe [1][9]
 // (G) Annahme für die Vorgabe der Ausdauertage: Zone 2 je Krafttag höchstens 30 min, ein Ausdauertag etwa 45 min
 const KRAFT_ZONE2_MIN = 30;
-const DAY_MIN = 45;
+export const DAY_MIN = 45;
 export const EXTRA_DAYS_MAX = 2; // A23: ohne Profilangabe höchstens 2 Ausdauertage (G)
 const TRAINED = ['6m_2y', 'gt2y']; // (G) „trainiert“ ab 6 Monaten, angelehnt an [2]
 
@@ -80,6 +80,21 @@ export function enduranceDays(target, kraftDays) {
 	const gap = target - kraftDays * KRAFT_ZONE2_MIN;
 	const days = Math.min(EXTRA_DAYS_MAX, Math.max(1, Math.ceil(gap / DAY_MIN)));
 	return Math.max(0, Math.min(days, 7 - kraftDays));
+}
+
+/**
+ * Lücke zum Ausdauer-Wochenziel als neutraler Satz. „Mit einem weiteren Ausdauertag erreichbar“ nur, wenn ein freier
+ * Wochentag da ist und ein Tag mit `dayMin` Minuten Zone 2 die Lücke wirklich schließt; sonst ohne Versprechen.
+ * `existing`: eine vorhandene Ausdauer-Routine (bleibt im Planvorschlag unverändert).
+ */
+export function enduranceGapText(planned, target, { dayMin = DAY_MIN, freeDay = true, existing = false } = {}) {
+	const p = Math.round(planned);
+	const d = Math.round(dayMin);
+	let how;
+	if (freeDay && p + d >= target) how = 'mit einem weiteren Ausdauertag erreichbar';
+	else if (freeDay) how = existing ? 'mehr geht mit weiteren Ausdauertagen oder einer längeren Ausdauer-Routine' : 'mehr geht mit weiteren oder längeren Ausdauertagen';
+	else how = existing ? 'mehr geht mit einer längeren Ausdauer-Routine' : 'mehr geht mit längeren Ausdauertagen';
+	return `Ausdauer: ${p} von ${target} min pro Woche – ${how}`;
 }
 
 const LABEL = Object.fromEntries(GOALS.map((g) => [g.key, g.label]));

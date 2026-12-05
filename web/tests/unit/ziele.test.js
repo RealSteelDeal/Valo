@@ -4,10 +4,10 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-	currentWeight, weightDirection, goalWeights, heavyTarget, enduranceDays, goalsLine, weightReason,
+	currentWeight, weightDirection, goalWeights, heavyTarget, enduranceDays, enduranceGapText, goalsLine, weightReason,
 	ENDURANCE_MIN, LOSE_BY_WEIGHT, ENDURANCE_BY_WEIGHT, MUSCLE_REST_MIN, EXTRA_DAYS_MAX
 } from '../../src/lib/coachGoals.js';
-import { suggestPlan, starterAB, frameOf } from '../../src/lib/suggest.js';
+import { suggestPlan, starterAB, frameOf, orderSources } from '../../src/lib/suggest.js';
 import { planUpdate } from '../../src/lib/planupdate.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
 import { GOAL_TOLERANCE_KG, goalForecast } from '../../src/lib/body.js';
@@ -256,8 +256,10 @@ test('Z1/Z3: Ausdauertage aus dem Ziel (höchstens 2), Profil geht vor; Abnehmen
 	assert.ok(zone2Minutes(aus) >= 30 && zone2Minutes(aus) <= 60);
 	assert.equal(lose.goals.target, 250);
 	assert.ok(lose.goals.planned < 250);
+	// 2 neue Ausdauertage à 60 min: ein dritter (60 min) reicht nicht bis 250 → kein Versprechen
 	const w = lose.warnings.find((x) => x.id === 'endurance_goal');
-	assert.match(w.text, /^Ausdauer: \d+ von 250 min pro Woche – mit einem weiteren Ausdauertag erreichbar$/);
+	assert.equal(w.text, `Ausdauer: ${lose.goals.planned} von 250 min pro Woche – mehr geht mit weiteren oder längeren Ausdauertagen`);
+	assert.ok(lose.goals.planned + 60 < 250);
 	// Körper-Tab vor Profil: neuestes Gewicht am Ziel → nur noch 150
 	const reached = plan({ goals: g(['gewicht', 3]) }, { profile: { weight_kg: 90, goal_kg: 80 }, body: [{ date: '2026-11-30', kg: 80.1 }] });
 	assert.equal(reached.goals.target, 150);
@@ -270,6 +272,92 @@ test('Z1/Z3: Ausdauertage aus dem Ziel (höchstens 2), Profil geht vor; Abnehmen
 	assert.equal(frameOf({ coach: { ...BASE, goals: g(['gesundheit', 1]) }, exercises }).ausdauer, 2);
 	assert.equal(frameOf({ coach: { ...BASE, days: { kraft: 2, ausdauer: 1 }, goals: g(['ausdauer', 3]) }, exercises }).ausdauer, 1);
 	assert.equal(frameOf({ coach: BASE, exercises }).ausdauer, 1);
+});
+
+test('enduranceGapText: „mit einem weiteren Ausdauertag erreichbar“ nur, wenn ein freier Tag die Lücke wirklich schließt', () => {
+	assert.equal(enduranceGapText(120, 150, { dayMin: 60 }), 'Ausdauer: 120 von 150 min pro Woche – mit einem weiteren Ausdauertag erreichbar');
+	assert.equal(enduranceGapText(160, 300, { dayMin: 60 }), 'Ausdauer: 160 von 300 min pro Woche – mehr geht mit weiteren oder längeren Ausdauertagen');
+	assert.equal(enduranceGapText(90, 300, { dayMin: 45, existing: true }), 'Ausdauer: 90 von 300 min pro Woche – mehr geht mit weiteren Ausdauertagen oder einer längeren Ausdauer-Routine');
+	assert.equal(enduranceGapText(120, 150, { dayMin: 60, freeDay: false }), 'Ausdauer: 120 von 150 min pro Woche – mehr geht mit längeren Ausdauertagen');
+	assert.equal(enduranceGapText(120, 150, { dayMin: 45, freeDay: false, existing: true }), 'Ausdauer: 120 von 150 min pro Woche – mehr geht mit einer längeren Ausdauer-Routine');
+});
+
+test('Warnung zum Ausdauer-Ziel rechnet mit der Dauer eines weiteren Tags (neue bzw. vorhandene 45-min-Routine)', () => {
+	// neue Ausdauer-Routine: Ziel 300 bei 60 min → 160 von 300, ein dritter Tag (60 min) reicht nicht
+	const high = plan({ goals: g(['ausdauer', 3]) });
+	assert.equal(high.warnings.find((x) => x.id === 'endurance_goal').text, `Ausdauer: ${high.goals.planned} von 300 min pro Woche – mehr geht mit weiteren oder längeren Ausdauertagen`);
+	// 3 Krafttage ohne Zone 2 (45 min), 2 Ausdauertage à 60 min → 120 von 150, ein dritter Tag reicht
+	const three = plan({ days: { kraft: 3 }, minutes: 45, goals: g(['kraft', 3], ['ausdauer', 1]) });
+	assert.match(three.warnings.find((x) => x.id === 'endurance_goal').text, /^Ausdauer: \d+ von 150 min pro Woche – mit einem weiteren Ausdauertag erreichbar$/);
+	// vorhandene Ausdauer-Routine (45 min Zone 2) bleibt unverändert: Ziel 300 bzw. 250 nicht mit einem Tag mehr
+	const list = [ausdauerR];
+	const cur = { plan: [{ day: 3, time: '08:00', kind: 'ausdauer', routine: ausdauerR.id }], list };
+	assert.equal(zone2Minutes(ausdauerR), 45);
+	for (const [goals, profile, target] of [[g(['ausdauer', 3]), {}, 300], [g(['gewicht', 3]), { weight_kg: 90, goal_kg: 80 }, 250]]) {
+		const r = plan({ minutes: 45, goals }, { current: cur, profile });
+		const w = r.warnings.find((x) => x.id === 'endurance_goal');
+		assert.ok(r.goals.planned + 45 < target);
+		assert.equal(w.text, `Ausdauer: ${r.goals.planned} von ${target} min pro Woche – mehr geht mit weiteren Ausdauertagen oder einer längeren Ausdauer-Routine`);
+	}
+});
+
+test('A ≥ K: ein zusätzliches, schwächer gewichtetes Muskel-Ziel senkt Zone 2 nicht (Ausdauer zuerst)', () => {
+	for (const minutes of [60, 75, 90]) {
+		const a = plan({ minutes, goals: g(['ausdauer', 3]) });
+		const am = plan({ minutes, goals: g(['ausdauer', 3], ['muskel', 1]) });
+		assert.deepEqual(kraftDays(am).map(zone2Minutes), kraftDays(a).map(zone2Minutes), `${minutes} min`);
+		assert.ok(am.goals.planned >= a.goals.planned);
+	}
+	// K > A: Zusätze vor der Zone-2-Verlängerung (wie bisher)
+	const k = plan({ minutes: 90, goals: g(['muskel', 3]) });
+	assert.ok(kraftDays(k).every((d) => zone2Minutes(d) >= 20));
+});
+
+test('Z2: Eigengewicht ohne Gerät für Last bleibt beim üblichen Bereich; Sheet-Text zählt die Tage', () => {
+	const home = plan({ equipment: 'zuhause', gear: [], experience: 'gt2y', goals: g(['kraft', 3]) });
+	for (const day of kraftDays(home)) {
+		const first = setsOf(day)[0];
+		assert.notEqual(first.reps, '6–8', first.exercise);
+		assert.ok(day.reasons[first.id].some((x) => /ohne Zusatzgewicht/.test(x.text)), first.exercise);
+		assert.ok(!day.reasons[first.id].some((x) => /schweren Lasten/.test(x.text)));
+	}
+	assert.ok(home.goals.reasons.some((x) => /bleibt beim üblichen Wdh-Bereich/.test(x.text)));
+	assert.ok(!home.goals.reasons.some((x) => /jedes Krafttags/.test(x.text)));
+	// Knie mit Klären-Frage: nur Tag A schwerer → „an 1 von 2 Krafttagen“
+	const knee = plan({ restrictions: [{ area: 'knie', side: 'beide', kind: 'chronisch', avoid: [], ask: ['deep_knee'] }], goals: g(['kraft', 1]) });
+	assert.ok(knee.goals.reasons.some((x) => /an 1 von 2 Krafttagen \(sonst bleibt der übliche Bereich/.test(x.text)));
+	// alle Tage schwerer → „jedes Krafttags“
+	assert.ok(plan({ goals: g(['kraft', 1]) }).goals.reasons.some((x) => /die erste Hauptübung jedes Krafttags mit 6–8 Wdh/.test(x.text)));
+});
+
+test('Texte nach Lage: ohne Muskelaufbau „Ziel Kraft“, ohne Ausdauer-Ziel kein „wichtiger als Ausdauer“, Zone 2 weggefallen', () => {
+	const k = plan({ goals: g(['kraft', 3]) });
+	const texts = k.goals.reasons.map((x) => x.text).join(' ');
+	assert.ok(!/Kraft vor Muskelaufbau|wichtiger als Ausdauer/.test(texts), texts);
+	assert.match(texts, /Ziel Kraft: /);
+	assert.match(texts, /Ausdauer hast du nicht als Ziel gewählt: /);
+	const day = kraftDays(k)[0];
+	const first = setsOf(day)[0];
+	assert.ok(day.reasons[first.id].some((x) => /weil dir Kraft wichtig ist/.test(x.text)));
+	const km = plan({ goals: g(['kraft', 3], ['muskel', 1]) });
+	assert.ok(km.goals.reasons.some((x) => /^Kraft vor Muskelaufbau: /.test(x.text)));
+	assert.ok(kraftDays(km)[0].reasons[setsOf(kraftDays(km)[0])[0].id].some((x) => /weil du Kraft vor Muskelaufbau gewichtet hast/.test(x.text)));
+	// 3 Krafttage à 45 min: Zone 2 entfällt an den Krafttagen → kein „(bis 15 min) vor den Sätzen“
+	const tight = plan({ days: { kraft: 3 }, minutes: 45, goals: g(['kraft', 3], ['ausdauer', 1]) });
+	assert.ok(tight.warnings.some((w) => w.id === 'zone2_dropped'));
+	const t = tight.goals.reasons.map((x) => x.text).join(' ');
+	assert.ok(!/bis 15 min/.test(t), t);
+	assert.match(t, /Kraft ist dir wichtiger als Ausdauer: Zone 2 passt an den Krafttagen nicht in die Zeit/);
+});
+
+test('Ziel-Begründung: Spanne der Zone-2-Minuten aufsteigend; Quellen im „Warum?“ mit Nummern zuerst', () => {
+	for (const minutes of [45, 60, 75, 90]) for (const kraft of [2, 3, 4]) for (const goals of [g(['kraft', 3], ['ausdauer', 1]), g(['ausdauer', 2]), g(['muskel', 2], ['gesundheit', 1])]) {
+		const r = plan({ days: { kraft }, minutes, goals });
+		const m = r.goals.reasons.map((x) => x.text).join(' ').match(/an jedem Krafttag (\d+)(?:–(\d+))? min/);
+		if (m?.[2]) assert.ok(Number(m[1]) < Number(m[2]), m[0]);
+	}
+	assert.deepEqual(orderSources([6, 'G', 71, 61, 'G', 'F', 1, 'eigen']), [6, 71, 61, 1, 'eigen', 'F', 'G']);
+	assert.deepEqual(orderSources([]), []);
 });
 
 test('Ziel-Zeile und Gründe: Quellen geprüft, ohne Körperwerte, nichts davon in starterAB', () => {
@@ -320,17 +408,20 @@ test('U6 S8: Auslöser mit dem Ausdauer-Ziel statt 150 min; Abnehmen mit Zusatzz
 	assert.deepEqual(plain.sources, [6, 'G']);
 	const coach = { v: 1, goals: g(['gewicht', 3]) };
 	const [lose] = rowsOf(update(entries, { coach, profile: { weight_kg: 95, goal_kg: 80 } }), 'S8');
+	// nach S8 50 von 250; ein weiterer Tag mit der eigenen Ausdauer-Routine (45 min) reicht nicht → kein Versprechen
 	assert.match(lose.reason, /von 250 min pro Woche/);
 	assert.deepEqual(lose.sources, [6, 71, 61, 'G']);
 	assert.ok(lose.data.lines.includes('Ausdauer-Ziel aus deinen Zielen: 250 min pro Woche'));
 	assert.ok(lose.data.lines.includes('Mehr Ausdauer, Krafttraining bleibt, um Muskelmasse zu halten.'));
-	assert.ok(lose.data.lines.some((l) => /^Ausdauer: \d+ von 250 min pro Woche – mit einem weiteren Ausdauertag erreichbar$/.test(l)));
+	assert.ok(lose.data.lines.includes('Ausdauer: 50 von 250 min pro Woche – mehr geht mit weiteren Ausdauertagen oder einer längeren Ausdauer-Routine'), lose.data.lines.join(' | '));
+	assert.ok(!lose.data.lines.some((l) => /erreichbar/.test(l)));
 	assert.ok(!JSON.stringify(lose).includes('95'));
 	assert.deepEqual(lose.edits, plain.edits, 'gleiche Änderung, nur der Auslöser und die Begründung wechseln');
 });
 
 test('U6 S7: Kraft vor Ausdauer → Zone 2 auf 15 min vor dem Sätze-Kürzen; ohne Ziele wie bisher', () => {
-	const entries = [1, 2, 3].map((k) => ent(wk(k, 0), kraftR, { duration: 90 }));
+	// Zone 2 erfüllt (40 von 40 min je Woche), damit S6 nicht auslöst
+	const entries = [1, 2, 3].map((k) => ent(wk(k, 0), kraftR, { duration: 90, cardio: [{ phase: 'ausdauer', role: 'main', minutes: 40 }] }));
 	const plain = rowsOf(update(entries), 'S7');
 	assert.ok(!plain.some((x) => x.edits.some((e) => e.type === 'minutes' && e.blockId === 'cardio')));
 	const first = rowsOf(update(entries, { coach: { v: 1, goals: g(['kraft', 2]) } }), 'S7');
@@ -343,6 +434,31 @@ test('U6 S7: Kraft vor Ausdauer → Zone 2 auf 15 min vor dem Sätze-Kürzen; oh
 	// Ausdauer gleich wichtig → wie ohne Ziele
 	const even = rowsOf(update(entries, { coach: { v: 1, goals: g(['kraft', 2], ['ausdauer', 2]) } }), 'S7');
 	assert.deepEqual(even.map((x) => x.title), plain.map((x) => x.title));
+});
+
+test('U6 S7 neben S6: dieselbe Zone-2-Kürzung erscheint nur einmal', () => {
+	const entries = [1, 2, 3].map((k) => ent(wk(k, 0), kraftR, { duration: 90 }));
+	const res = update(entries, { coach: { v: 1, goals: g(['kraft', 2]) } });
+	const s6 = rowsOf(res, 'S6');
+	assert.ok(s6.some((x) => x.edits.some((e) => e.type === 'minutes' && e.blockId === 'cardio')), 'S6 kürzt Zone 2');
+	assert.ok(!rowsOf(res, 'S7').some((x) => x.edits.some((e) => e.type === 'minutes' && e.blockId === 'cardio')), 'S7 ohne zweite Zone-2-Zeile');
+	const card = res.routines.find((r) => r.id === kraftR.id).changes.filter((x) => x.edits.some((e) => e.type === 'minutes' && e.blockId === 'cardio'));
+	assert.equal(card.length, 1);
+});
+
+test('U6 S7 und S8 widersprechen sich nicht: kürzt S7 die Routine, verlängert S8 Zone 2 dort nicht', () => {
+	// 45 min im Profil, Kraft vor Ausdauer, je Woche 2 Einheiten à 58 min mit 20 min Zone 2 (Soll 40 erfüllt)
+	const z2 = [{ phase: 'ausdauer', role: 'main', minutes: 20 }];
+	const entries = [1, 2, 3].flatMap((k) => [ent(wk(k, 0), kraftR, { duration: 58, cardio: z2 }), ent(wk(k, 4), kraftR, { duration: 58, cardio: z2 })]);
+	const res = update(entries, { coach: { v: 1, minutes: 45, goals: g(['kraft', 2], ['gesundheit', 1]) } });
+	assert.deepEqual(rowsOf(res, 'S6'), []);
+	const s7 = rowsOf(res, 'S7');
+	assert.ok(s7.some((x) => x.title === 'Zone 2: 20 → 15 min' || /: 20 → 15 min$/.test(x.title)), s7.map((x) => x.title).join(' | '));
+	assert.deepEqual(rowsOf(res, 'S8'), []);
+	// Gegenprobe: ohne Profil-Minuten kürzt S7 nicht, S8 verlängert
+	const plain = update(entries, { coach: { v: 1, goals: g(['kraft', 2], ['gesundheit', 1]) } });
+	assert.deepEqual(rowsOf(plain, 'S7'), []);
+	assert.equal(rowsOf(plain, 'S8').length, 1);
 });
 
 test('U6 S9: Zeitbudget kürzt mit Kraft vor Ausdauer erst Zone 2', () => {

@@ -170,7 +170,11 @@ test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübun
 	expect(box.width).toBeGreaterThanOrEqual(44);
 	await btn.click();
 	const why = page.getByRole('dialog', { name: 'Deine Ziele' });
-	await expect(why).toContainText('Kraft vor Muskelaufbau: die erste Hauptübung jedes Krafttags mit 6–8 Wdh und 2 min Pause.');
+	// ohne Ziel Muskelaufbau kein „Kraft vor Muskelaufbau“
+	await expect(why).toContainText('Ziel Kraft: die erste Hauptübung jedes Krafttags mit 6–8 Wdh und 2 min Pause.');
+	await expect(why).not.toContainText('Kraft vor Muskelaufbau');
+	// Quellen: belegte zuerst, Faustregel und Setzung am Ende
+	await expect(why).toContainText(/Quelle öffnen\s*Faustregel, ohne Beleg\s*Setzung der App, ohne Beleg\s*$/);
 	await expect(why).toContainText('Kraft ist dir wichtiger als Ausdauer: Beim Kürzen kommt Zone 2 (bis 15 min) vor den Sätzen dran.');
 	await expect(why).toContainText(/Ausdauer: Zone 2 an jedem Krafttag/);
 	await expect(sheet(page)).toBeHidden();

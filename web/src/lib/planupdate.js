@@ -18,11 +18,11 @@ import { patternOf, stressOf, trackingOf, defaultTarget, MULTI_JOINT, newId } fr
 import { primaryOf, planVolume, entriesVolume, MAJOR_GROUPS, GROUPS, fmtSets } from './volume.js';
 import { MUSCLE_GROUPS } from './muscles.js';
 import { ageOf, stressLabel, restrictionsDecided, STRESS_TAGS } from './coach.js';
-import { goalWeights, currentWeight } from './coachGoals.js';
+import { goalWeights, currentWeight, enduranceGapText, DAY_MIN } from './coachGoals.js';
 import { makeCtx, ranking, suggestPlan, defaultTarget as slotTarget } from './suggest.js';
 import { cutPlan, planSeconds } from './budget.js';
 import { planCheck } from './plancheck.js';
-import { toForm, fromForm, validateRoutine, assignBlockIds, legacyId, linkNext, normalizeGroups, runs, blockSeconds, runSeconds } from './routine.js';
+import { toForm, fromForm, validateRoutine, assignBlockIds, legacyId, linkNext, normalizeGroups, runs, blockSeconds, runSeconds, zone2Minutes } from './routine.js';
 import { routineFingerprint } from './plantrace.js';
 import { isOwnRoutine } from './planentry.js';
 import { median, sinceBest, exerciseSessions, shoulderRise, SHOULDER_TAGS, changeResting } from './tips.js';
@@ -213,7 +213,7 @@ function context(input) {
 		age: ageOf(profile, now),
 		// Ziele (U6, ziele-steuerung.md Z1/Z3): nur S6–S9 nutzen sie; ohne Ziele wie bisher
 		gw: goalWeights(coachOk, { weight: currentWeight(profile, body), goalKg: profile?.goal_kg }),
-		long: new Set(), shortened: new Set(), fired: new Set()
+		long: new Set(), shortened: new Set(), fired: new Set(), s6Blocks: new Set()
 	};
 }
 
@@ -435,6 +435,7 @@ function s6(c) {
 			if (from <= ZONE2_FLOOR) continue;
 			const to = Math.max(ZONE2_FLOOR, Math.min(from - ZONE2_STEP, Math.floor((from * ratio) / ZONE2_STEP) * ZONE2_STEP));
 			const edit = { type: 'minutes', blockId: b.id, from, to };
+			c.s6Blocks.add(`${r.id}:${b.id}`);
 			const changed = applyChanges(r, [{ routineId: r.id, key: 'x', edits: [edit] }], c.exercises).routine;
 			const after = goalFromPlan(c.plan, c.own.map((x) => (x.id === r.id ? changed : x)), { phaseKey: c.phaseKey, exercises: c.exercises });
 			out.push(row('S6', { routine: r, id: b.id, cat: 'plan', label: 'Kürzen', title: `${b.name}: ${from} → ${to} min`,
@@ -505,9 +506,10 @@ function s7(c, r) {
 			i++;
 		}
 	}
-	// Ziele mit Kraft vor Ausdauer (K > A, Z3): Zone 2 bis 15 min vor dem Sätze-Kürzen (G)
+	// Ziele mit Kraft vor Ausdauer (K > A, Z3): Zone 2 bis 15 min vor dem Sätze-Kürzen (G); nicht, wenn S6 denselben
+	// Block schon kürzt (sonst zwei Zeilen zur selben Änderung)
 	if (c.gw.zone2First) {
-		for (const b of r.blocks.filter(isZone2)) {
+		for (const b of r.blocks.filter((x) => isZone2(x) && !c.s6Blocks.has(`${r.id}:${x.id}`))) {
 			const from = minutesOf(b);
 			if (from > ZONE2_FLOOR) add(b.id, 'Kürzen', `${b.name}: ${from} → ${ZONE2_FLOOR} min`, [{ type: 'minutes', blockId: b.id, from, to: ZONE2_FLOOR }], (from - ZONE2_FLOOR) * 60, ['G']);
 		}
@@ -540,7 +542,12 @@ function s8(c, r) {
 	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration} min`).join(', ')} (Median ${Math.round(med)} min)`, `Schätzung der Routine: ${Math.round(est)} min`];
 	if (c.gw.endurance) lines.push(`Ausdauer-Ziel aus deinen Zielen: ${c.gw.endurance} min pro Woche`);
 	if (lose) lines.push('Mehr Ausdauer, Krafttraining bleibt, um Muskelmasse zu halten.');
-	if (c.gw.endurance && afterWeek < need) lines.push(`Ausdauer: ${afterWeek} von ${need} min pro Woche – mit einem weiteren Ausdauertag erreichbar`);
+	if (c.gw.endurance && afterWeek < need) {
+		// „Ein weiterer Ausdauertag“ = die Zone 2 der eigenen Ausdauer-Routine, sonst die übliche Länge (G)
+		const aus = c.own.find((x) => x.kind === 'ausdauer' && c.planned.has(x.id)) || c.own.find((x) => x.kind === 'ausdauer');
+		const freeDay = new Set(c.plan.map((e) => e.day)).size < 7;
+		lines.push(enduranceGapText(afterWeek, need, { dayMin: aus ? zone2Minutes(aus) : DAY_MIN, freeDay, existing: !!aus }));
+	}
 	return [row('S8', { routine: r, id: b.id, cat: 'plan', label: 'Mehr', title: `${b.name}: ${from} → ${to} min`,
 		reason: `Einheiten meist ${Math.round(est - med)} min kürzer als geplant; Zone 2 im Plan ${c.goalNow.zone2} von ${need} min pro Woche.`,
 		lines,
@@ -1065,7 +1072,8 @@ export function planUpdate(input) {
 		if (s9rows.length) { c.fired.add('S9'); c.shortened.add(r.id); put(s9rows); } // das Zeitbudget ist der ausdrückliche Wunsch: geht vor S7
 		else put(s7(c, r));
 		if (c.long.has(r.id)) c.shortened.add(r.id);
-		put(s8(c, r));
+		// S8 verlängert Zone 2: nicht in einer Routine, die S7 bzw. S9 gerade kürzen (sonst widersprechen sich die Zeilen)
+		if (!s9rows.length && !c.long.has(r.id)) put(s8(c, r));
 		put(s10s11(c, r));
 		const s12rows = s12(c, r);
 		if (s12rows.length) c.fired.add('S12');
