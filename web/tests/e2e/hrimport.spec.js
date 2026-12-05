@@ -56,6 +56,18 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-hr-key')).exists)).toBe(false);
 });
 
+test('Einstellungen: Schlüssel erzeugen ohne Verbindung – deutscher Hinweis statt Servertext', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await page.route(/\/api\/hr\/key/, (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.fallback()));
+	await page.goto('/einstellungen');
+	const sec = page.locator('#health-puls');
+	await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
+	await expect(sec.getByRole('status')).toHaveText('Kein Netz – nichts geändert. Mit Netz nochmal versuchen.');
+	await expect(sec).not.toContainText('Something went wrong');
+	await expect(sec.getByLabel('Import-Schlüssel')).toHaveCount(0);
+});
+
 test('Server-Einheit ohne Puls: Import wird beim Start übernommen, Bearbeiten zeigt Herkunft, Entfernen mit Rückfrage', async ({ page }) => {
 	const { start, preset } = serverSession();
 	const db = await mockApi(page, { preset: { ...preset, hr_imports: [healthImport(start)], hrKey: { created: pbTime(Date.now() - 86400000), last_used: pbTime(Date.now()) } } });

@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { actionError } from '$lib/safeSend';
 	import { readNotify, saveNotify } from '$lib/notify';
 	import { planSummary } from '$lib/schedule';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
@@ -306,7 +307,7 @@
 			msg = ok(r);
 		} catch (e) {
 			const m = e?.message || '';
-			msg = m === 'denied' ? 'Benachrichtigungen wurden abgelehnt.' : m === 'dismissed' ? 'Keine Erlaubnis erteilt.' : `Hat nicht geklappt: ${e?.response?.message || m || 'kein Netz?'}`;
+			msg = m === 'denied' ? 'Benachrichtigungen wurden abgelehnt.' : m === 'dismissed' ? 'Keine Erlaubnis erteilt.' : actionError(e);
 		}
 		busy = false;
 		refreshStatus();

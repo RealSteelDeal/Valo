@@ -127,3 +127,27 @@ test('Anmelde-Auffrischung ohne lesbare Antwort meldet nicht ab (auch nicht in d
 	await expect(page.getByRole('button', { name: 'Anmelden' })).toHaveCount(0);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pocketbase_auth') || '{}').token)).toMatch(/\./);
 });
+
+test('Anmeldung ohne lesbare Antwort: Hinweis auf die Verbindung, nicht auf E-Mail und Passwort', async ({ page }) => {
+	await mockApi(page);
+	let reply = 'leer';
+	await page.route(/\/api\/collections\/users\/auth-with-password/, (route) => {
+		if (reply === 'leer') return route.fulfill({ status: 200, contentType: 'application/json', body: '' });
+		if (reply === 'abgelehnt') return route.fulfill({ status: 400, json: { status: 400, message: 'Failed to authenticate.', data: {} } });
+		return route.fallback();
+	});
+	await page.goto('/');
+	await page.fill('input[type=email]', 'test@example.at');
+	await page.fill('input[type=password]', 'x');
+	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz nochmal versuchen.');
+	expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
+
+	reply = 'abgelehnt';
+	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
+
+	reply = 'ok';
+	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+});
