@@ -242,18 +242,18 @@
 		</PageHeader>
 
 		{#if live.s}
-			<Button href="/einheit" size="lg" class="resume primary mt-5 h-14 w-full justify-between text-[17px]">
+			<Button href="/einheit" size="lg" class="resume primary mt-5 h-12 w-full justify-between">
 				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
 				<ChevronRight class="size-6" />
 			</Button>
 		{/if}
 
-		<Card.Root class="week mt-5 gap-4 py-4" aria-labelledby="week-title">
-			<Card.Header class="whead px-4">
+		<Card.Root class="week mt-5 gap-3 py-(--card-pad)" aria-labelledby="week-title">
+			<Card.Header class="whead px-(--card-pad)">
 				<Card.Title><h2 id="week-title" class="tl-card-title">Diese Woche</h2></Card.Title>
 				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="Wochen in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
 			</Card.Header>
-			<Card.Content class="grid gap-4 px-4">
+			<Card.Content class="grid gap-3 px-(--card-pad)">
 				<ol class="days" aria-label="Trainingstage dieser Woche">
 					{#each days as d (d.label)}
 						<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} title={d.plan || undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Krafttag' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}">
@@ -333,8 +333,8 @@
 			{/if}
 			{#if todayRoutine}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
-				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-4" data-state="planned">
-					<Card.Content class="grid gap-3 px-4">
+				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad)" data-state="planned">
+					<Card.Content class="grid gap-3 px-(--card-pad)">
 						<div class="tpl-head">
 							<KindIcon kind={todayRoutine.kind} />
 							<div class="grid gap-1">
@@ -346,9 +346,9 @@
 						<ol class="flow">{#each r.blocks as b (b.id)}<li>{b.name}</li>{/each}</ol>
 						{#if runningToday}
 							<!-- Diese Routine läuft gerade: „Weiter“ statt gesperrtem Start, Hauptaktion bleibt „fortsetzen“ oben. -->
-							<Button href="/einheit" variant="outline" size="lg" class="h-14 w-full text-[17px]"><Play class="size-5" />{live.s.ended ? 'Abschließen' : 'Weiter'}</Button>
+							<Button href="/einheit" variant="outline" size="lg" class="h-12 w-full"><Play class="size-5" />{live.s.ended ? 'Abschließen' : 'Weiter'}</Button>
 						{:else}
-							<Button size="lg" class="primary h-14 w-full text-[17px]" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
+							<Button size="lg" class="primary h-12 w-full" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
 								{#if !live.s}<Play class="size-5" />{/if}{live.s ? 'Andere Einheit läuft' : 'Starten'}
 							</Button>
 							<Button variant="outline" class="short h-11 w-full text-[15px]" disabled={!!live.s} onclick={() => (budgetFor = todayRoutine)}><Timer />Wenig Zeit?</Button>
@@ -411,7 +411,7 @@
 	.login-wrap { min-height: 70dvh; display: grid; align-content: center; gap: 8px; max-width: 420px; margin: 0 auto; }
 	.login { display: grid; gap: 14px; margin-top: 12px; }
 	.login input { width: 100%; }
-	.login button { min-height: 52px; font-size: 17px; }
+	.login button { min-height: var(--btn-height); }
 	.legal { display: flex; justify-content: center; gap: 16px; }
 	.legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mute); font-size: 15px; }
 	.err { color: var(--destructive-ink); margin: 0; font-size: 14px; }
@@ -422,7 +422,7 @@
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 	.days li { display: grid; gap: 6px; justify-items: center; }
 	.dl { font-size: 12px; font-weight: 600; color: var(--mute); }
-	.dm { position: relative; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--font-sans); border: 2px solid transparent; background: var(--soft); }
+	.dm { position: relative; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--font-sans); border: 2px solid transparent; background: var(--soft); }
 	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-style: dashed; background: transparent; }
 	.days li[data-planned='kraft'] .dm { border-color: var(--primary); }
 	.days li[data-planned='ausdauer'] .dm { border-color: var(--info); }
@@ -433,14 +433,14 @@
 	.kpi { display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: var(--radius-control); background: var(--soft); }
 	.kpi .k { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 	.kpi .k :global(svg) { width: 14px; height: 14px; flex: none; }
-	.kpi b { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	.kpi b { font: 700 var(--num-md)/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.kpi small { font: 500 12px var(--font-sans); color: var(--mute); }
 	.kpi .sub { line-height: 1.25; }
-	section { margin-top: 32px; }
+	section { margin-top: var(--section-gap); }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
-	:global(.tl-section-head.gap) { margin-top: 28px; }
+	:global(.tl-section-head.gap) { margin-top: var(--section-gap); }
 	.tpls { list-style: none; margin: 0; padding: 0; overflow: hidden; }
-	.tpls li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 10px 8px 12px; }
+	.tpls li { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px 10px 8px 12px; }
 	.tpls li + li { border-top: 1px solid var(--line); }
 	.ttx { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
 	.ttx b { font-size: 16px; font-weight: 600; overflow-wrap: break-word; }
@@ -457,7 +457,7 @@
 	.adopted { margin: 10px 2px 0; }
 	.done-list { list-style: none; margin: 0; padding: 0; }
 	.done-list li + li { border-top: 1px solid var(--line); }
-	.done-list a { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px; color: var(--ink); text-decoration: none; }
+	.done-list a { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; }
 	.done-list a:active { background: var(--soft); }
 	.dtx { flex: 1; display: grid; gap: 2px; min-width: 0; line-height: 1.25; }
 	.dtx b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
@@ -474,16 +474,16 @@
 	.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 	.flow li { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: var(--chip-radius); background: var(--soft); color: var(--mute); }
 	.recent { list-style: none; padding: 0; margin: 0; background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
-	.recent li a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-size: 15px; color: var(--ink); text-decoration: none; min-height: 64px; }
+	.recent li a { display: flex; align-items: center; gap: 12px; padding: 10px var(--card-pad); font-size: 15px; color: var(--ink); text-decoration: none; min-height: var(--row-min-sub); }
 	.recent li a:active { background: var(--soft); }
 	.recent .txt { flex: 1; display: grid; gap: 1px; }
 	.recent :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.recent li + li { border-top: 1px solid var(--line); }
 	.recent .sh { color: var(--mute); font-size: 14px; }
-	.quick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; padding: 12px 14px; }
+	.quick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; padding: var(--card-pad); }
 	.quick label { font-size: 13px; color: var(--mute); }
 	.quick input { width: 100%; font-weight: 600; color: var(--ink); }
-	.bodyrow { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; color: var(--ink); text-decoration: none; font-size: 15px; }
+	.bodyrow { display: flex; align-items: center; gap: 10px; min-height: var(--row-min); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; font-size: 15px; }
 	.bodyrow:active { background: var(--soft); }
 	.bodyrow .txt { flex: 1; }
 	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }

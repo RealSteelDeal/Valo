@@ -469,12 +469,12 @@
 	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
 	.pend-note::before { margin-right: 6px; }
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
-	section { margin-top: 20px; }
+	section { margin-top: var(--section-gap); }
 	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
 	.vol h3 .sub { display: block; margin-top: 2px; }
 	.focusnote { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
 	h3 { font-size: 17px; margin: 0 0 10px; }
-	.now h2 { font-size: 24px; }
+	.now h2 { font-size: var(--card-title-size); }
 	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 	.kpi { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
 	/* Laufweite 0,02 em: „Trainingslast“ passt sonst bei 360 px nicht in die halbe Spalte */
@@ -484,7 +484,7 @@
 	.eico :global(svg) { width: 26px; height: 26px; }
 	.export button, .empty .btn { gap: 8px; }
 	.export button :global(svg), .empty .btn :global(svg) { width: 20px; height: 20px; }
-	.v { font: 700 30px/1.1 var(--disp); }
+	.v { font: 700 var(--num-md)/1.1 var(--disp); }
 	.v small { font: 500 15px var(--font-sans); color: var(--mute); }
 	.kpi .mute { font-size: 13px; }
 	.profbtn { margin-top: 4px; font-size: 14px; }
@@ -508,7 +508,7 @@
 	table.weeks th, table.weeks td { padding-right: 4px; }
 	.outs { display: block; font-size: 11px; line-height: 1.2; color: var(--mute); white-space: normal; }
 	.empty { margin-top: 24px; }
-	.reprec { margin-top: 28px; }
+	.reprec { margin-top: var(--section-gap); }
 	.reprec > p { margin: 0; font-size: 14px; line-height: 1.45; }
 	.rv { display: inline-flex; align-items: center; gap: 6px; }
 	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }

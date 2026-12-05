@@ -101,7 +101,7 @@
 	.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-top: 8px; }
 	.tiles div { background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); padding: 12px 8px; display: grid; gap: 4px; }
 	.k { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
-	.tiles b { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	.tiles b { font: 700 var(--num-md)/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.tiles small { font: 500 13px var(--font-sans); color: var(--mute); }
 	.recs { text-align: left; display: grid; gap: 8px; }
 	.recs h2 { font-size: 22px; }

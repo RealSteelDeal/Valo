@@ -71,7 +71,7 @@
 
 <style>
 	.doc { max-width: 65ch; }
-	section { margin-top: 28px; }
+	section { margin-top: var(--section-gap); }
 	.list { list-style: none; margin: 0; padding: 4px 14px; display: grid; }
 	.list li { display: grid; gap: 2px; padding: 10px 0; font-size: 15px; overflow-wrap: anywhere; }
 	.list li + li { border-top: 1px solid var(--line); }
@@ -80,7 +80,7 @@
 	.links { display: grid; }
 	a:not(.btn) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
 	a :global(svg) { width: 16px; height: 16px; flex: none; }
-	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: 64px; padding: 10px 14px; gap: 10px; }
+	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: var(--row-min-sub); padding: 8px var(--card-pad); gap: 10px; }
 	.planlink span:first-child { display: grid; }
 	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
 	.planlink :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }

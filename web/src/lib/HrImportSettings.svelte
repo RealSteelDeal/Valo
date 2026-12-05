@@ -151,7 +151,7 @@
 </BottomSheet>
 
 <style>
-	section { margin-top: 32px; }
+	section { margin-top: var(--section-gap); }
 	.hri { display: grid; gap: 10px; }
 	.hri p { margin: 0; }
 	.key { width: 100%; font: 500 16px ui-monospace, SFMono-Regular, Menlo, monospace; }

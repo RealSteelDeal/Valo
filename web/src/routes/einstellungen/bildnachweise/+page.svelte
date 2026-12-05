@@ -112,7 +112,7 @@
 </main>
 
 <style>
-	section { margin-top: 28px; }
+	section { margin-top: var(--section-gap); }
 	.text { display: grid; gap: 10px; font-size: 15px; }
 	.text p, .entry p { margin: 0; }
 	.links { display: grid; }
