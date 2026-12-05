@@ -50,11 +50,12 @@
 	.rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; }
 	.rt { font-size: 14px; font-weight: 600; color: var(--ink); min-width: 0; }
 	.fail { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; background: var(--card); }
-	.fail[aria-pressed='true'] { background: var(--destructive); border-color: var(--destructive); color: var(--destructive-foreground); }
+	/* Gewählt getönt, nicht gefüllt (Verschlanken N7); „Versagen“ in der Gefahr-Rolle */
+	.fail[aria-pressed='true'] { background: var(--destructive-soft); border-color: var(--destructive); color: var(--destructive-ink); box-shadow: inset 0 0 0 1px var(--destructive); }
 	.rgrid { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 6px; }
 	.rgrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); font-variant-numeric: tabular-nums; background: var(--card); }
 	.rexp { margin: -4px 0 -6px; }
-	.rgrid button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+	.rgrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	/* Erscheint nach fast jedem Satz: nur kurz einblenden, keine Bewegung */
 	@media (prefers-reduced-motion: no-preference) {
 		.rir { transition: opacity 150ms var(--ease-out); }
