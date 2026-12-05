@@ -82,7 +82,7 @@ export function colorTokens(t, m) {
 	return tok;
 }
 
-/** Hex des Seitenhintergrunds je Modus (theme-color in app.html, Manifest). */
+/** Hex des Seitenhintergrunds je Modus (theme-color über das Startskript, Manifest). */
 export function backgroundHex(t = THEME) {
 	return { light: E.toHex(THEMES[t].light.bg), dark: E.toHex(THEMES[t].dark.bg) };
 }
@@ -107,6 +107,13 @@ const block = (sel, obj, ind = '\t') =>
 /** Verweise (var(…)) werden dort aufgelöst, wo sie stehen: In der Umkehrfläche müssen sie neu stehen. */
 const refs = (obj) => Object.fromEntries(Object.entries(obj).filter(([k, v]) => !k.startsWith('/*') && v.includes('var(')));
 
+// Modus (Redesign R3, Konzept 15.2): Das Startskript (lib/appearanceBoot.js) setzt `data-mode` auf den aufgelösten
+// Modus (light|dark). Ohne Attribut bzw. mit `auto` gilt das System (prefers-color-scheme, Rückfall ohne JS).
+const DARK_FORCED = ":root[data-mode='dark']";
+const DARK_SYSTEM = ":root:not([data-mode='light'])";
+const HERO_FORCED = ":root[data-mode='light'] .tl-hero";
+const HERO_SYSTEM = ":root:not([data-mode='dark']) .tl-hero";
+
 export function tokensCss(t = THEME) {
 	const bg = backgroundHex(t);
 	const L = { 'color-scheme': 'light', ...colorTokens(t, 'light'), ...SHADOW[t].light };
@@ -114,17 +121,20 @@ export function tokensCss(t = THEME) {
 	const shared = { ...ALIAS, '/* Schrift, Formen, Bewegung (R2) */': '', ...COMMON, ...FORM[t] };
 	const hero = { ...D, ...refs(ALIAS), ...refs(COMMON), ...refs(FORM[t]) };
 	return `/* Design-Tokens, Theme ${THEMES[t].name} hell/dunkel. ERZEUGT von scripts/tokens.mjs aus scripts/tokens/themes.mjs –
-   nicht von Hand ändern, sondern dort und dann \`npm run tokens\`. Hintergrund = theme-color ${bg.light} / ${bg.dark}. */
+   nicht von Hand ändern, sondern dort und dann \`npm run tokens\`. Hintergrund = theme-color ${bg.light} / ${bg.dark}.
+   Modus: data-mode="light|dark" am <html> erzwingt, ohne Attribut (bzw. "auto") folgt das System. */
 @layer tokens {
 ${block(':root', L)}
 	@media (prefers-color-scheme: dark) {
-${block(':root', D, '\t\t')}
+${block(DARK_SYSTEM, D, '\t\t')}
 	}
+${block(DARK_FORCED, D)}
 ${block(':root', shared)}
 	/* Hervorhebungskarte (Heute) im Hellmodus als dunkle Umkehrfläche */
 	@media not (prefers-color-scheme: dark) {
-${block('.tl-hero', hero, '\t\t')}
+${block(HERO_SYSTEM, hero, '\t\t')}
 	}
+${block(HERO_FORCED, hero)}
 }
 `;
 }

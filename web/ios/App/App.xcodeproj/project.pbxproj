@@ -22,6 +22,7 @@
 		A1B2C3D40000000000000009 /* HeartRateRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* HeartRateRecorder.swift */; };
 		A1B2C3D4000000000000000B /* HeartRateParse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000A /* HeartRateParse.swift */; };
 		A1B2C3D4000000000000000D /* SystemPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000C /* SystemPlugin.swift */; };
+		A1B2C3D4000000000000000F /* AppearancePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000E /* AppearancePlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +44,7 @@
 		A1B2C3D40000000000000008 /* HeartRateRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRateRecorder.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000A /* HeartRateParse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRateParse.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000C /* SystemPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemPlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000E /* AppearancePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -87,6 +89,7 @@
 				A1B2C3D40000000000000008 /* HeartRateRecorder.swift */,
 				A1B2C3D4000000000000000A /* HeartRateParse.swift */,
 				A1B2C3D4000000000000000C /* SystemPlugin.swift */,
+				A1B2C3D4000000000000000E /* AppearancePlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -186,6 +189,7 @@
 				A1B2C3D40000000000000009 /* HeartRateRecorder.swift in Sources */,
 				A1B2C3D4000000000000000B /* HeartRateParse.swift in Sources */,
 				A1B2C3D4000000000000000D /* SystemPlugin.swift in Sources */,
+				A1B2C3D4000000000000000F /* AppearancePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
