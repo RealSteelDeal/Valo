@@ -287,14 +287,35 @@ export const groupsOf = (list, n = SHARE_GROUP) => Array.from({ length: Math.cei
 
 const FIELDS = 'id,collectionId,collectionName,client_id,date,pose,file,thumb,width,height,created';
 
+// Zuletzt bekannte Anzahl am Server, nur im Speicher der Seite (nichts auf dem Gerät): Grenze beim Speichern ohne
+// Netz (`photoLimitReached`). Nach einem Neuladen ohne Netz unbekannt; dann entscheidet der Server (photo_limit).
+let knownServer = null;
 /** Fotos des angemeldeten Kontos (höchstens 500 je Konto). Wirft ohne Netz. */
 export async function loadServerPhotos() {
-	return pb.collection(COLLECTION).getFullList({ sort: '-date,-created', fields: FIELDS, batch: PHOTO_LIMIT });
+	const list = await pb.collection(COLLECTION).getFullList({ sort: '-date,-created', fields: FIELDS, batch: PHOTO_LIMIT });
+	knownServer = list.length;
+	return list;
 }
 /** Anzahl am Server (Link-Zeile im Körper-Tab); wirft ohne Netz. */
 export async function countServerPhotos() {
-	return (await pb.collection(COLLECTION).getList(1, 1, { fields: 'id' })).totalItems;
+	knownServer = (await pb.collection(COLLECTION).getList(1, 1, { fields: 'id' })).totalItems;
+	return knownServer;
 }
+/** Zuletzt in dieser Seite gelesene Anzahl am Server, sonst null. */
+export const lastServerCount = () => knownServer;
+
+/**
+ * Ist die Grenze von 500 erreicht? `server` = Liste vom Server bzw. null (unbekannt), `queue` = wartende. Ohne
+ * Serverstand zählt die zuletzt bekannte Anzahl plus Warteschlange; ist auch die unbekannt, nur die Warteschlange –
+ * der Server weist dann ab, und die Abweisung bleibt am Foto stehen, ohne erneuten Upload (`doFlush`).
+ */
+export function photoLimitReached(server, queue, known = knownServer) {
+	if (server) return mergePhotos(server, queue).length >= PHOTO_LIMIT;
+	return (known ?? 0) + queue.length >= PHOTO_LIMIT;
+}
+
+/** Anzahl wartender Fotos als kurze Zeile, wenn der Serverstand unbekannt ist („1 Foto wartet“); '' ohne. */
+export const waitingText = (n) => (n > 0 ? `${n} ${n === 1 ? 'Foto wartet' : 'Fotos warten'}` : '');
 
 let token = null; // { value, at }
 /** Kurzlebiges Datei-Token (geschützte Dateien, nur der Besitzer); `fresh` holt ein neues. */
@@ -327,7 +348,10 @@ export async function fetchPhotoBlob(rec, name = 'thumb', { fetchFn = (...a) => 
 
 /** Datum bzw. Ansicht eines Fotos am Server ändern (nur online); Dateien bleiben (Hook). */
 export const updateServerPhoto = (id, { date, pose }) => pb.collection(COLLECTION).update(id, { date, pose });
-export const deleteServerPhoto = (id) => pb.collection(COLLECTION).delete(id);
+export async function deleteServerPhoto(id) {
+	await pb.collection(COLLECTION).delete(id);
+	if (knownServer) knownServer--;
+}
 
 // ——— Warteschlange und Upload ———
 
@@ -340,16 +364,37 @@ export async function enqueuePhoto({ date, pose, file, thumb, width, height }) {
 
 let running = null;
 let again = false;
+// client_ids, die `changePendingPhoto` gerade ändert bzw. löscht: Der Upload lässt sie aus, sonst läse er zwischen
+// den Zugriffen auf IndexedDB den alten Stand und lüde ihn hoch (Rennen zwischen Löschen und Vordergrund).
+const changing = new Set();
+const skipped = new Set();
 /** Laufender Upload (Promise) oder null. */
 export const uploadingPhotos = () => running;
 
-/** Wartendes Foto ändern (Datum, Ansicht) bzw. löschen (fields = null); nicht während eines Uploads. */
+/**
+ * Wartendes Foto ändern (Datum, Ansicht; fehlende Felder bleiben) bzw. löschen (fields = null); nicht während eines
+ * Uploads. Eine Änderung setzt eine Abweisung zurück, danach lädt der nächste Upload es wieder hoch.
+ */
 export async function changePendingPhoto(clientId, fields) {
 	if (running) throw new Error('busy');
-	const it = await pendingPhoto(clientId);
-	if (!it) throw new Error('missing');
-	if (!fields) return removePendingPhoto(clientId);
-	return putPendingPhoto({ ...it, date: fields.date, pose: fields.pose, error: '' });
+	if (changing.has(clientId)) throw new Error('busy');
+	changing.add(clientId); // vor dem ersten await: ein jetzt startender Upload lässt das Foto aus
+	try {
+		const it = await pendingPhoto(clientId);
+		if (!it) throw new Error('missing');
+		if (!fields) return await removePendingPhoto(clientId);
+		return await putPendingPhoto({ ...it, date: fields.date ?? it.date, pose: fields.pose ?? it.pose, error: '' });
+	} finally {
+		changing.delete(clientId);
+		// Ein Upload hat es währenddessen ausgelassen: geändert gleich hinterher (gelöscht gibt es nichts mehr).
+		if (skipped.delete(clientId) && fields) flushPhotos();
+	}
+}
+
+/** Abgewiesenes Foto ausdrücklich noch einmal hochladen („Erneut versuchen“); automatisch geschieht das nicht. */
+export async function retryPendingPhoto(clientId) {
+	await changePendingPhoto(clientId, {});
+	return flushPhotos();
 }
 
 /** Lädt die Warteschlange hoch; ein zweiter Aufruf während des Uploads hängt einen Durchlauf an (wie bei Aktivitäten). */
@@ -370,8 +415,9 @@ export function flushPhotos() {
 	notifyPhotoQueue();
 	return running;
 }
+/** Nur, wenn ein Foto auf den Upload wartet; vom Server abgewiesene warten auf eine Änderung bzw. „Erneut versuchen“. */
 export async function flushPhotosIfWaiting() {
-	if (!(await readPhotoQueue()).length) return;
+	if (!(await readPhotoQueue()).some((q) => !q.error)) return;
 	return flushPhotos();
 }
 
@@ -407,6 +453,14 @@ export function rejectText(e) {
 	return 'Vom Server abgewiesen.';
 }
 
+/**
+ * Vorübergehend (wie ohne Netz: abbrechen, später noch einmal, kein Fehler am Foto): keine Antwort, abgebrochen,
+ * 401 (Anmeldung abgelaufen; das SDK meldet ab), 408, 429 und 5xx (Wartung). Alles andere (400 mit photo_limit,
+ * photo_meta, photo_plain, photo_state, photo_format, photo_size, photo_form … bzw. 403/404/413) ist eine Abweisung
+ * und bleibt am Foto stehen.
+ */
+export const transientError = (e) => !e || e.status === 0 || e.isAbort || [401, 408, 429].includes(e.status) || e.status >= 500;
+
 async function doFlush() {
 	if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 	if (!pb.authStore.isValid) return;
@@ -416,8 +470,12 @@ async function doFlush() {
 	if (!uid || (owner && owner !== uid)) return; // Warteschlange gehört dem Besitzer in tl-owner
 	if (!canUploadPlain(rec)) return; // verschlüsselt erst mit P4-7; bis dahin bleibt es wartend
 	for (const { client_id } of await readPhotoQueue()) {
+		if (changing.has(client_id)) { skipped.add(client_id); continue; }
 		const it = await pendingPhoto(client_id);
 		if (!it) continue; // inzwischen gelöscht
+		// Abgewiesen: bis zu einer Änderung bzw. „Erneut versuchen“ nicht wieder hochladen (bis zu 3 MB je Versuch).
+		if (it.error) continue;
+		if (changing.has(client_id)) { skipped.add(client_id); continue; }
 		let saved = null;
 		try {
 			try {
@@ -428,11 +486,12 @@ async function doFlush() {
 				if (!saved) throw e;
 			}
 		} catch (e) {
-			if (e?.status === 0 || e?.isAbort) return; // Netz weg: später noch einmal
+			if (transientError(e)) return; // Netz weg, Wartung, Anmeldung: später noch einmal
 			const now = await pendingPhoto(client_id);
 			if (now) await putPendingPhoto({ ...now, error: rejectText(e) });
 			continue;
 		}
+		if (knownServer !== null) knownServer++;
 		await removePendingPhoto(client_id, saved);
 	}
 }

@@ -21,8 +21,13 @@ export const POLICY_CHANGES = {
 	]
 };
 
-/** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (dann fragt die App erneut, D9). */
+/** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
 export const POLICY_DATE = '2026-12-05';
+/**
+ * Satz unter „Stand“: Bis F6 (Einwilligungs-Bildschirme) fragt die App bei einer neuen Fassung nicht nach, also
+ * verspricht die Seite das auch nicht (consentText.test.js).
+ */
+export const POLICY_NOTE = 'Was sich in dieser Fassung geändert hat, steht darunter. Eine Rückfrage in der App bei wesentlichen Änderungen kommt mit einer späteren Version.';
 /** Stufe der Verschlüsselung auf dem Gerät: 0 = keine (heute), 1 = Profil- und Körperangaben, 2 = auch Einheiten. */
 export const E2E_STAGE = 0;
 export const DRAFT_NOTE = 'Entwurf ohne Rechtsberatung: Die Endfassung dieser Erklärung wird mit einer Fachperson geklärt.';

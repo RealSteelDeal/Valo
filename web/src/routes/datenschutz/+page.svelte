@@ -10,7 +10,7 @@
 	import Message from '$lib/Message.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import {
-		POLICY_VERSION, POLICY_DATE, DRAFT_NOTE, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, LEGAL_BASIS, RECIPIENTS,
+		POLICY_VERSION, POLICY_DATE, POLICY_NOTE, DRAFT_NOTE, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, LEGAL_BASIS, RECIPIENTS,
 		RIGHTS, RETENTION, NOTIFY_TEXT, POLICY_CHANGES, backupRetention, operatorLines, serverLocation, loadAbout, aboutState, fmtDate
 	} from '$lib/privacy';
 	import { STORAGE, STORES, storageGroups } from '$lib/storageInfo';
@@ -117,7 +117,7 @@
 
 	<section>
 		<SectionTitle icon={FileText} title="Stand" />
-		<p>Fassung {POLICY_VERSION} vom {fmtDate(POLICY_DATE)}. Ändert sich etwas Wesentliches, fragt die App dich erneut.</p>
+		<p>Fassung {POLICY_VERSION} vom {fmtDate(POLICY_DATE)}.{' '}{POLICY_NOTE}</p>
 		{#if POLICY_CHANGES[POLICY_VERSION]?.length}
 			<Disclosure class="store changes" summary="Neu in Fassung {POLICY_VERSION}">
 				<ul class="cats" data-testid="policy-changes">

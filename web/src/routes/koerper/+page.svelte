@@ -48,7 +48,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
 	import Images from '@lucide/svelte/icons/images';
-	import { photosAvailable, countServerPhotos } from '$lib/photos';
+	import { photosAvailable, countServerPhotos, waitingText } from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
 
 	const RANGES = [['30', '30 T', 30], ['90', '90 T', 90], ['365', '1 J', 365], ['all', 'Alle', null]];
@@ -354,7 +354,8 @@
 	const photosOn = photosAvailable(pb.authStore.record);
 	let photoServer = $state(null); // Anzahl am Server, null = unbekannt (offline bzw. lädt)
 	let photoWaiting = $state(0);
-	const photoCount = $derived(photoServer === null && !photoWaiting ? null : (photoServer || 0) + photoWaiting);
+	// Ohne Serverstand keine Gesamtzahl: „1 Foto“ sähe aus, als wären die übrigen weg. Dann nur die wartenden.
+	const photoLine = $derived(photoServer === null ? (photoWaiting ? `Fotos ansehen und vergleichen · ${waitingText(photoWaiting)}` : 'Fotos ansehen und vergleichen') : photoServer + photoWaiting === 0 ? 'Noch keine Fotos' : `${photoServer + photoWaiting} ${photoServer + photoWaiting === 1 ? 'Foto' : 'Fotos'}`);
 	async function loadPhotoCount() {
 		photoWaiting = (await readPhotoQueue()).length;
 		try { photoServer = await countServerPhotos(); } catch { /* offline: nur wartende */ }
@@ -576,7 +577,7 @@
 	{#if photosOn}
 		<a class="photorow" href="/koerper/fotos" data-testid="photos-link">
 			<span class="photoic"><Images aria-hidden="true" /></span>
-			<span class="txt"><b>Fortschrittsfotos</b><span>{photoCount === null ? 'Fotos ansehen und vergleichen' : photoCount === 0 ? 'Noch keine Fotos' : `${photoCount} ${photoCount === 1 ? 'Foto' : 'Fotos'}`}</span></span>
+			<span class="txt"><b>Fortschrittsfotos</b><span>{photoLine}</span></span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}

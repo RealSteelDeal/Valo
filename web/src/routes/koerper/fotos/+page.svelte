@@ -5,10 +5,10 @@
 	import { noConnection } from '$lib/safeSend';
 	import { dayKey } from '$lib/phase';
 	import {
-		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_PRIVATE, PHOTO_STORAGE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_LIMIT,
+		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_PRIVATE, PHOTO_STORAGE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER,
 		photosAvailable, preparePhoto, jpegBlob, validPhotoDate, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair,
 		photoFileNames, groupsOf, loadServerPhotos, fetchPhotoBlob, updateServerPhoto, deleteServerPhoto, enqueuePhoto,
-		changePendingPhoto, flushPhotos, flushPhotosIfWaiting, uploadingPhotos, shareFiles
+		changePendingPhoto, retryPendingPhoto, flushPhotos, flushPhotosIfWaiting, uploadingPhotos, shareFiles, photoLimitReached, waitingText
 	} from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
 	import PageHeader from '$lib/PageHeader.svelte';
@@ -36,6 +36,10 @@
 	const VIEW_OPTS = [{ key: 'raster', label: 'Raster' }, { key: 'vergleich', label: 'Vergleich' }];
 	/** Vorschaubilder gleichzeitig laden (G). */
 	const PARALLEL = 4;
+	/** Große Bilder im Speicher der Seite (Detail, Vergleich), ältere werden freigegeben (G: iOS beendet sonst die WebView). */
+	const FULL_CACHE = 8;
+	/** OK-Hinweise („Foto gespeichert.“) blenden sich nach dieser Zeit aus (G). */
+	const NOTICE_MS = 4000;
 
 	let server = $state(null); // null = lädt bzw. offline ohne Stand
 	let offline = $state(false);
@@ -43,7 +47,7 @@
 	let uploading = $state(false);
 	let pose = $state('vorne');
 	let view = $state('raster');
-	let notice = $state(null); // [kind, text]
+	let notice = $state(null); // { kind, text, wait } – wait: Offline-Hinweis, gilt nur, solange ein Foto wartet
 	let picking = $state(false);
 	let pickErr = $state('');
 	let fileInput = $state();
@@ -51,7 +55,8 @@
 	const all = $derived(mergePhotos(server || [], queue));
 	const shown = $derived(all.filter((p) => p.pose === pose));
 	const ready = $derived(server !== null || offline);
-	const sub = $derived(photoSummary(all, today()) || undefined);
+	// Ohne Serverstand keine Gesamtzahl (sonst stünde „1 Foto“ da, als wären die übrigen weg), nur die wartenden.
+	const sub = $derived((server !== null ? photoSummary(all, today()) : waitingText(queue.length)) || undefined);
 	const tid = (p) => p.client_id || p.id;
 	const longDate = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('de-AT', { day: 'numeric', month: 'long', year: 'numeric' });
 	const tileLabel = (p) => `Foto vom ${longDate(p.date)}, ${poseLabel(p.pose)}${p.pending ? (p.error ? ', nicht hochgeladen' : ', noch nicht hochgeladen') : ''}`;
@@ -59,13 +64,18 @@
 
 	// ——— Bilder als Object-URL (beim Verlassen freigegeben) ———
 	let thumbs = $state({}); // tid → URL
-	let fulls = $state({}); // tid → { url, blob }
+	let fulls = $state({}); // tid → { url, blob }; höchstens FULL_CACHE (LRU)
+	let fullOrder = []; // tid, zuletzt benutzt am Ende
 	let failed = $state({}); // tid → true (Vorschaubild ließ sich nicht laden)
 	const urls = new Set();
 	const toUrl = (blob) => {
 		const u = URL.createObjectURL(blob);
 		urls.add(u);
 		return u;
+	};
+	const freeUrl = (u) => {
+		URL.revokeObjectURL(u);
+		urls.delete(u);
 	};
 	let wanted = [];
 	let active = 0;
@@ -96,12 +106,29 @@
 		io.observe(node);
 		return { update(next) { cur = next; }, destroy: () => io.disconnect() };
 	}
+	/** Großes Bild als Blob, ohne es zu merken (Sichern: nur die laufende Zehnergruppe bleibt im Speicher). */
+	async function fullBlob(p) {
+		const f = fulls[tid(p)];
+		if (f) return f.blob;
+		const qi = p.pending ? queueItem(p) : null;
+		return qi ? jpegBlob(qi.file) : fetchPhotoBlob(p.rec, 'file');
+	}
+	/** Großes Bild für Detail bzw. Vergleich; die ältesten über FULL_CACHE werden freigegeben, außer sie sind zu sehen. */
 	async function loadFull(p) {
 		const k = tid(p);
-		if (fulls[k]) return fulls[k];
-		const qi = p.pending ? queueItem(p) : null;
-		const blob = qi ? jpegBlob(qi.file) : await fetchPhotoBlob(p.rec, 'file');
-		fulls[k] = { url: toUrl(blob), blob };
+		if (!fulls[k]) {
+			const blob = await fullBlob(p);
+			if (!fulls[k]) fulls[k] = { url: toUrl(blob), blob };
+		}
+		fullOrder = [...fullOrder.filter((x) => x !== k), k];
+		const keep = new Set([k, sel && tid(sel), ...(cmp || []).map(tid)]);
+		while (fullOrder.length > FULL_CACHE) {
+			const old = fullOrder.find((x) => !keep.has(x));
+			if (!old) break;
+			fullOrder = fullOrder.filter((x) => x !== old);
+			freeUrl(fulls[old].url);
+			delete fulls[old];
+		}
 		return fulls[k];
 	}
 
@@ -118,6 +145,12 @@
 			offline = true;
 		}
 	}
+	let noticeTimer;
+	function say(kind, text, wait = false) {
+		clearTimeout(noticeTimer);
+		notice = { kind, text, wait };
+		if (kind === 'ok') noticeTimer = setTimeout(() => (notice = null), NOTICE_MS);
+	}
 
 	// ——— Aufnehmen ———
 	let draft = $state(null); // { date, pose, file, thumb, width, height, url }; bleibt beim Ausblenden stehen
@@ -129,6 +162,7 @@
 	function pick() {
 		pickErr = '';
 		notice = null;
+		clearTimeout(noticeTimer);
 		fileInput?.click();
 	}
 	async function onFile(e) {
@@ -150,7 +184,7 @@
 	async function saveDraft() {
 		draftTried = true;
 		if (!draftDateOk || saving) return;
-		if (all.length >= PHOTO_LIMIT) { pickErr = PHOTO_ERRORS.limit; draftOpen = false; return; }
+		if (photoLimitReached(server, queue)) { pickErr = PHOTO_ERRORS.limit; draftOpen = false; return; }
 		saving = true;
 		try {
 			const { date, pose: p, file, thumb, width, height } = $state.snapshot(draft);
@@ -160,10 +194,10 @@
 			draftOpen = false;
 			await loadQueue();
 			if (navigator.onLine) {
-				notice = ['ok', 'Foto gespeichert.'];
+				say('ok', 'Foto gespeichert.');
 				flushPhotos();
 			} else {
-				notice = ['status', 'Offline – das Foto wartet auf diesem Gerät und wird später hochgeladen.'];
+				say('status', 'Offline – das Foto wartet auf diesem Gerät und wird später hochgeladen.', true);
 			}
 		} catch {
 			pickErr = 'Foto ließ sich auf diesem Gerät nicht ablegen.';
@@ -185,6 +219,7 @@
 	let detailErr = $state('');
 	let fullState = $state(''); // '' | 'loading' | 'error'
 	let cancelBtn = $state();
+	let editBox = $state();
 	const editDateOk = $derived(validPhotoDate(edit.date, today()));
 
 	async function openDetail(p) {
@@ -201,11 +236,14 @@
 		}
 	}
 	const closeDetail = () => { detailOpen = false; };
-	function startEdit() {
+	async function startEdit() {
 		edit = { date: cur.date, pose: cur.pose };
 		editTried = false;
 		detailErr = '';
 		mode = 'edit';
+		// Fokus nicht auf das Datumsfeld (iOS öffnet sonst gleich das Datumsrad), sondern auf die gewählte Ansicht.
+		await tick();
+		editBox?.querySelector('[role="radio"][aria-checked="true"]')?.focus();
 	}
 	const failText = (e, what) => (e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal versuchen.' : e?.message === 'missing' ? 'Dieses Foto ist inzwischen hochgeladen – bitte neu öffnen.' : noConnection(e) || !navigator.onLine ? `Keine Verbindung – nichts ${what}. Mit Netz nochmal versuchen.` : `Das ging nicht – nichts ${what}.`);
 	async function saveEdit() {
@@ -249,9 +287,22 @@
 				server = (server || []).filter((x) => x.id !== id);
 			}
 			detailOpen = false;
-			notice = ['ok', 'Foto gelöscht.'];
+			say('ok', 'Foto gelöscht.');
 		} catch (e) {
 			detailErr = failText(e, 'gelöscht');
+		} finally {
+			busy = false;
+		}
+	}
+	async function retry() {
+		if (busy) return;
+		busy = true;
+		detailErr = '';
+		try {
+			await retryPendingPhoto(cur.client_id);
+			await loadQueue();
+		} catch (e) {
+			detailErr = failText(e, 'hochgeladen');
 		} finally {
 			busy = false;
 		}
@@ -273,6 +324,34 @@
 	function choose(p) {
 		pairs[pose] = pickPair(pair, p.key);
 	}
+	// Schieber: Ziehen über die ganze Bildfläche (Pointer); der Range-Regler bleibt für Tastatur und Screenreader.
+	// iOS lässt einen nativen Regler nur am Daumen ziehen, Tippen auf die Spur bewegt ihn nicht. Senkrecht scrollt
+	// die Seite weiter (`touch-action: pan-y`); ein Tipp setzt die Linie, waagrechtes Ziehen führt sie mit.
+	let stageEl = $state();
+	let drag = null; // { id, x, y, on }
+	function posAt(e) {
+		const r = stageEl.getBoundingClientRect();
+		if (r.width > 0) pos = Math.round(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)));
+	}
+	function pdown(e) {
+		if (e.button > 0) return;
+		drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+	}
+	function pmove(e) {
+		if (!drag || e.pointerId !== drag.id) return;
+		if (!drag.on) {
+			const dx = Math.abs(e.clientX - drag.x);
+			if (dx < 6 || dx < Math.abs(e.clientY - drag.y)) return;
+			drag.on = true;
+			stageEl.setPointerCapture?.(e.pointerId);
+		}
+		posAt(e);
+	}
+	function pup(e) {
+		if (!drag || e.pointerId !== drag.id) return;
+		posAt(e);
+		drag = null;
+	}
 	$effect(() => {
 		if (view !== 'vergleich' || !cmp) return;
 		cmpErr = '';
@@ -290,15 +369,17 @@
 		try {
 			const files = [];
 			for (const [n, p] of backup.groups[backup.i].entries()) {
-				const { blob } = await loadFull(p);
+				const blob = await fullBlob(p);
+				if (!backup) return; // abgebrochen
 				files.push(new File([blob], backup.names[offset + n], { type: 'image/jpeg' }));
 			}
 			backup.files = files;
 			backup.state = 'ready';
 		} catch {
-			backup.state = 'error';
+			if (backup) backup.state = 'error';
 		}
 	}
+	const cancelBackup = () => (backup = null);
 	function startBackup() {
 		const list = [...all].reverse(); // älteste zuerst, wie ein Fotoalbum
 		backup = { groups: groupsOf(list), names: photoFileNames(list), i: 0, files: null, state: 'loading' };
@@ -306,7 +387,8 @@
 	}
 	async function shareGroup() {
 		const r = await shareFiles(backup.files);
-		if (r === 'aborted') return;
+		if (r === 'aborted' || !backup) return;
+		backup.files = null; // Dateien der Gruppe freigeben, bevor die nächste lädt
 		if (backup.i + 1 < backup.groups.length) {
 			backup.i++;
 			prepareGroup();
@@ -322,20 +404,27 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		if (!available) return;
-		const off = onPhotoQueue((uploaded) => {
+		const off = onPhotoQueue(async (uploaded) => {
 			if (uploaded && server) server = [uploaded, ...server.filter((x) => x.id !== uploaded.id && x.client_id !== uploaded.client_id)];
-			loadQueue();
+			await loadQueue();
+			// Offline-Hinweis gilt nur, solange etwas wartet (sonst veralteter Status über dem Raster)
+			if (notice?.wait && !queue.some((q) => !q.error)) notice = null;
 		});
 		const online = () => { loadServer(); flushPhotosIfWaiting(); };
 		const gone = () => (offline = true);
+		// iOS-PWA bekommt „online“ oft nicht: beim Zurückkehren in den Vordergrund den Serverstand neu holen.
+		const visible = () => { if (document.visibilityState === 'visible' && (offline || server === null)) loadServer(); };
 		addEventListener('online', online);
 		addEventListener('offline', gone);
+		document.addEventListener('visibilitychange', visible);
 		loadQueue().then(() => flushPhotosIfWaiting());
 		loadServer();
 		return () => {
 			off();
 			removeEventListener('online', online);
 			removeEventListener('offline', gone);
+			document.removeEventListener('visibilitychange', visible);
+			clearTimeout(noticeTimer);
 			for (const u of urls) URL.revokeObjectURL(u);
 			urls.clear();
 		};
@@ -349,7 +438,7 @@
 		<Message kind="neutral" box text={PHOTO_LATER} class="later" />
 	{:else}
 		<input bind:this={fileInput} class="file" type="file" accept="image/*" onchange={onFile} tabindex="-1" aria-hidden="true" />
-		{#if notice}<Message class="notice" kind={notice[0]} box text={notice[1]} />{/if}
+		{#if notice}<Message class="notice" kind={notice.kind} box text={notice.text} />{/if}
 		{#if pickErr}<Message class="notice" kind="error" box text={pickErr} />{/if}
 		{#if picking}<p class="mute status" role="status">Foto wird verkleinert …</p>{/if}
 		{#if offline && server === null}<p class="mute status" data-testid="photos-offline">{PHOTO_OFFLINE}</p>{/if}
@@ -357,9 +446,10 @@
 		{#if !ready}
 			<p class="mute status">Wird geladen …</p>
 		{:else if !all.length}
+			<!-- Ohne Serverstand ist „Noch keine Fotos“ nicht sicher: dann nur die Aktion -->
 			<section class="empty">
-				<p><b>Noch keine Fotos.</b>{' '}{PHOTO_EMPTY}</p>
-				<button class="primary first" disabled={picking} onclick={pick}><Camera aria-hidden="true" />Erstes Foto</button>
+				{#if server !== null}<p><b>Noch keine Fotos.</b>{' '}{PHOTO_EMPTY}</p>{/if}
+				<button class="primary first" disabled={picking} onclick={pick}><Camera aria-hidden="true" />{server !== null ? 'Erstes Foto' : 'Foto hinzufügen'}</button>
 			</section>
 		{:else}
 			<div class="ctl">
@@ -391,9 +481,9 @@
 				<p class="mute status">Vergleichen geht ab zwei Fotos derselben Ansicht.</p>
 			{:else}
 				<section class="cmp" aria-label="Vergleich">
-					<div class="stage" style:--pos="{pos}%">
+					<div class="stage" style:--pos="{pos}%" bind:this={stageEl} onpointerdown={pdown} onpointermove={pmove} onpointerup={pup} onpointercancel={() => (drag = null)}>
 						{#each cmp as p, i (p.key)}
-							{#if fulls[tid(p)]}<img class="layer" class:top={i === 1} src={fulls[tid(p)].url} alt="Foto vom {longDate(p.date)}" />{/if}
+							{#if fulls[tid(p)]}<img class="layer" class:top={i === 1} src={fulls[tid(p)].url} alt="Foto vom {longDate(p.date)}" draggable="false" />{/if}
 						{/each}
 						<span class="lbl l">{shortDate(cmp[0].date, today())}</span>
 						<span class="lbl r">{shortDate(cmp[1].date, today())}</span>
@@ -422,12 +512,15 @@
 					{#if offline}<p class="mute small">Nur mit Netz.</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">Alle {backup.groups.flat().length} Fotos weitergegeben.</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
 				{:else if backup.state === 'loading'}
 					<p class="mute small" role="status">Fotos {range(backup)} werden geladen …</p>
+					<button class="linkbtn cancel" onclick={cancelBackup}>Abbrechen</button>
 				{:else if backup.state === 'ready'}
 					<button class="all" onclick={shareGroup}><Share aria-hidden="true" />Fotos {range(backup)} sichern</button>
-					<p class="mute small">{backup.groups.length > 1 ? `Teil ${backup.i + 1} von ${backup.groups.length}.` : ''}</p>
+					<p class="mute small" role="status">Bereit – antippen, um die Fotos zu teilen oder zu speichern.{backup.groups.length > 1 ? ` Teil ${backup.i + 1} von ${backup.groups.length}.` : ''}</p>
+					<button class="linkbtn cancel" onclick={cancelBackup}>Abbrechen</button>
 				{:else}
 					<Message kind="error" text={PHOTO_ERRORS.load} />
 					<button class="all" onclick={prepareGroup}>Erneut versuchen</button>
+					<button class="linkbtn cancel" onclick={cancelBackup}>Abbrechen</button>
 				{/if}
 			</section>
 		{/if}
@@ -444,7 +537,7 @@
 
 <BottomSheet open={draftOpen} onclose={() => (draftOpen = false)} title="Foto speichern" class="photosheet">
 	{#if draft}
-		<div class="sheetimg"><img src={draft.url} alt="Vorschau des neuen Fotos" /></div>
+		<div class="sheetimg draftimg"><img src={draft.url} alt="Vorschau des neuen Fotos" /></div>
 		<label class="fld">Datum
 			<input type="date" max={today()} bind:value={draft.date} aria-invalid={draftTried && !draftDateOk ? 'true' : undefined} />
 			{#if draftTried && !draftDateOk}<small class="err">Datum bis heute wählen.</small>{/if}
@@ -453,7 +546,7 @@
 			<span id="draft-pose">Ansicht</span>
 			<Segment options={POSE_OPTS} bind:value={draft.pose} labelledby="draft-pose" />
 		</div>
-		<button class="primary big" disabled={saving} onclick={saveDraft}>{saving ? 'Speichert …' : 'Speichern'}</button>
+		<div class="pbar"><button class="primary" disabled={saving} onclick={saveDraft}>{saving ? 'Speichert …' : 'Speichern'}</button></div>
 	{/if}
 </BottomSheet>
 
@@ -466,6 +559,7 @@
 			<button class="danger big" disabled={busy} onclick={remove}>Ja, löschen</button>
 			<button class="big" bind:this={cancelBtn} onclick={() => (mode = 'view')}>Abbrechen</button>
 		{:else if mode === 'edit'}
+			<div class="editform" bind:this={editBox}>
 			<label class="fld">Datum
 				<input type="date" max={today()} bind:value={edit.date} aria-invalid={editTried && !editDateOk ? 'true' : undefined} />
 				{#if editTried && !editDateOk}<small class="err">Datum bis heute wählen.</small>{/if}
@@ -478,13 +572,17 @@
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
 			<button class="primary big" disabled={busy || (!p.pending && offline)} onclick={saveEdit}>{busy ? 'Speichert …' : 'Speichern'}</button>
 			<button class="big" onclick={() => (mode = 'view')}>Abbrechen</button>
+			</div>
 		{:else}
 			<div class="sheetimg">
 				{#if fulls[tid(p)]}<img src={fulls[tid(p)].url} alt="Foto vom {longDate(p.date)}, {poseLabel(p.pose)}" />
 				{:else if fullState === 'error'}<p class="mute">{PHOTO_ERRORS.load}</p>{/if}
 			</div>
 			<p class="meta"><b>{longDate(p.date)}</b>{' · '}{poseLabel(p.pose)}{#if p.pending}{' · '}{p.error ? 'nicht hochgeladen' : 'noch nicht hochgeladen'}{/if}</p>
-			{#if p.error}<Message kind="error" text={p.error} />{/if}
+			{#if p.error}
+				<Message kind="error" text={p.error} />
+				<button class="big retry" disabled={busy || offline} onclick={retry}><CloudUpload aria-hidden="true" />Erneut hochladen</button>
+			{/if}
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
 			<div class="acts">
 				<button onclick={startEdit}><PencilLine aria-hidden="true" />Ändern</button>
@@ -517,22 +615,26 @@
 	.state.err { color: var(--destructive-ink); }
 	.state :global(svg) { width: 14px; height: 14px; flex: none; }
 	.cmp { margin-top: 14px; display: grid; gap: 10px; }
-	.stage { position: relative; width: 100%; aspect-ratio: 3 / 4; background: var(--muted); border-radius: var(--card-radius); overflow: hidden; }
-	.layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+	/* höchstens 44 % der Höhe, damit die erste Auswahlreihe am iPhone 12 (390 × 844) über der TabBar steht (G); bleibt 3 : 4.
+	   -webkit-touch-callout/user-drag: kein Kontextmenü bzw. Ziehen des Bilds statt des Schiebers. */
+	.stage { position: relative; width: min(100%, calc(44svh * 3 / 4)); -webkit-touch-callout: none; justify-self: center; aspect-ratio: 3 / 4; background: var(--muted); border-radius: var(--card-radius); overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+	.layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; pointer-events: none; }
 	.layer.top { clip-path: inset(0 0 0 var(--pos)); }
-	.line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: var(--card); pointer-events: none; }
+	/* zweifarbig: helle Linie mit Kontur in Schriftfarbe, auf hellen wie dunklen Bildstellen sichtbar */
+	.line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: var(--card); box-shadow: 0 0 0 1px var(--foreground); pointer-events: none; }
 	.grip { position: absolute; top: 50%; left: 50%; width: 28px; height: 44px; transform: translate(-50%, -50%); border-radius: var(--radius-control); background: var(--card); border: 2px solid var(--control-border); }
-	.slider { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+	.slider { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 	.stage:has(.slider:focus-visible) .grip { outline: 3px solid var(--ring); outline-offset: 2px; }
 	.lbl { position: absolute; top: 8px; padding: 2px 8px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; pointer-events: none; }
 	.lbl.l { left: 8px; }
 	.lbl.r { right: 8px; }
 	.hint { margin: 0; font-size: 14px; }
-	.pickgrid { margin-top: 0; }
+	.pickgrid { margin-top: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 	.pickgrid .tile[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--ring); }
 	.mark { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); }
 	.mark :global(svg) { width: 16px; height: 16px; }
 	.backup { margin-top: var(--section-gap); display: grid; gap: 6px; }
+	.cancel { justify-self: start; min-height: 44px; padding: 0 4px; font-size: 15px; }
 	.small { font-size: 13px; margin: 0; }
 	.ok { color: var(--success-ink); }
 	.private { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--section-gap); padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
@@ -542,6 +644,14 @@
 	.method { margin: 0; font-size: 14px; line-height: 1.5; color: var(--mute); }
 	:global(.photosheet) .sheetimg { display: grid; place-items: center; min-height: 120px; max-height: 52vh; border-radius: var(--card-radius); background: var(--muted); overflow: hidden; }
 	:global(.photosheet) .sheetimg img { display: block; max-width: 100%; max-height: 52vh; object-fit: contain; }
+	/* Vorschau beim Speichern kleiner, damit Datum, Ansicht und „Speichern“ ohne Scrollen zu sehen sind */
+	:global(.photosheet) .draftimg, :global(.photosheet) .draftimg img { max-height: min(36svh, 300px); }
+	/* „Speichern“ fest unten im Sheet (wie .pbar im Übungs-Picker) */
+	:global(.photosheet) .pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; margin: 10px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+	:global(.photosheet) .pbar button { width: 100%; min-height: 52px; font-size: 17px; }
+	:global(.photosheet) .editform { display: grid; }
+	:global(.photosheet) .retry { display: flex; align-items: center; justify-content: center; gap: 8px; }
+	:global(.photosheet) .retry :global(svg) { width: 18px; height: 18px; }
 	:global(.photosheet) .fld { display: grid; gap: 6px; margin-top: 14px; font-size: 15px; }
 	:global(.photosheet) .fld input { width: 100%; min-width: 0; }
 	:global(.photosheet) .big { width: 100%; min-height: 52px; font-size: 17px; margin-top: 12px; }
@@ -549,6 +659,8 @@
 	:global(.photosheet) .meta { font-size: 15px; }
 	:global(.photosheet) .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 	:global(.photosheet) .acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: var(--row-min-sub); padding: 6px 4px; font-size: 14px; }
+	/* gleiche Schreibung wie die Nachbarn in der Reihe; das Rot von .danger-out bleibt die Unterscheidung */
+	:global(.photosheet) .acts button.danger-out { font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
 	.err { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

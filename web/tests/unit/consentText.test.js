@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
 	POLICY_VERSION, POLICY_DATE, E2E_STAGE, DRAFT_NOTE, PENDING, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, RECIPIENTS,
 	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate,
-	LOADING, OFFLINE, aboutState, POLICY_CHANGES
+	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE
 } from '../../src/lib/privacy.js';
 import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
@@ -14,7 +14,7 @@ import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
 // Ende-zu-Ende-Verschlüsselung (E2E_STAGE 0); erst F-E1–F-E5 bzw. F-E6 passen die Texte an.
 // P4-6: Änderungsliste der Fassung 2 und die Texte der Fotos-Seite gehören dazu.
 const PHOTO_TEXTS = [PHOTO_STORAGE, PHOTO_PRIVATE.title, PHOTO_PRIVATE.text, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER];
-const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), ...PHOTO_TEXTS];
+const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS];
 const page = readFileSync(new URL('../../src/routes/datenschutz/+page.svelte', import.meta.url), 'utf8');
 const photoPage = readFileSync(new URL('../../src/routes/koerper/fotos/+page.svelte', import.meta.url), 'utf8');
 
@@ -142,4 +142,13 @@ test('Fassung 2 (P4-6): Änderungsliste mit Fotos, Aktivitäten und eigenen Mess
 	assert.ok(RETENTION.some((r) => /Fortschrittsfotos/.test(r)));
 	assert.ok(page.includes('POLICY_CHANGES'), 'die Datenschutzseite zeigt die Änderungen');
 	assert.ok(photoPage.includes('PHOTO_STORAGE') && photoPage.includes('PHOTO_PRIVATE'));
+});
+
+test('Stand: keine Rückfrage versprochen, solange es keine Einwilligungs-Bildschirme gibt (bis F6)', () => {
+	// Fassung 2 ist aktiv, die App fragt aber noch nicht nach (Bildschirme ab F6/F8). Steht hier ein Versprechen,
+	// muss es eine Rückfrage geben – sonst stimmt die Seite nicht.
+	const asks = /fragt (die App )?(dich )?(erneut|noch einmal|nach)|wirst du erneut gefragt/i;
+	for (const t of [...ALL(), page]) assert.doesNotMatch(t, asks);
+	assert.ok(page.includes('POLICY_NOTE'));
+	assert.match(POLICY_NOTE, /späteren Version/);
 });

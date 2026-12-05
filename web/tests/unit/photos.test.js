@@ -6,7 +6,7 @@ import { pb } from '../../src/lib/pb.js';
 import {
 	stripMetadata, hasMetadata, fitSize, thumbCrop, MAX_EDGE, THUMB_W, THUMB_H, MAX_FILE_BYTES, MAX_THUMB_BYTES, PHOTO_LIMIT, POSES,
 	canUploadPlain, photosAvailable, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair, photoFileNames, groupsOf,
-	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, photoForm, rejectText, fetchPhotoBlob, fileToken,
+	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, retryPendingPhoto, transientError, photoLimitReached, waitingText, photoForm, rejectText, fetchPhotoBlob, fileToken,
 	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY
 } from '../../src/lib/photos.js';
 import { setPhotoStore, readPhotoQueue, onPhotoQueue, pendingPhotoCount, clearPhotoQueue, idbStore } from '../../src/lib/photoQueue.js';
@@ -255,7 +255,7 @@ test('Abgerissene Antwort bzw. 400 wegen client_id: wiederfinden statt doppelt a
 });
 
 test('Offline bleibt wartend; abgewiesen bleibt mit Fehlertext; nie unter einem anderen Konto', async () => {
-	await enqueuePhoto(PHOTO);
+	const id = await enqueuePhoto(PHOTO);
 	server({ create: async () => { throw Object.assign(new Error('net'), { status: 0 }); } });
 	await flushPhotos();
 	const [q] = await readPhotoQueue();
@@ -265,6 +265,8 @@ test('Offline bleibt wartend; abgewiesen bleibt mit Fehlertext; nie unter einem 
 	await flushPhotos();
 	assert.equal((await readPhotoQueue())[0].error, 'Vom Server abgewiesen: Foto enthält Metadaten.');
 	assert.equal(rejectText({ response: { data: { file: { code: 'photo_limit' } } } }), PHOTO_ERRORS.limit);
+	await changePendingPhoto(id, {}); // eine Änderung setzt die Abweisung zurück
+	assert.equal((await readPhotoQueue())[0].error, '');
 
 	server();
 	localStorage.setItem('tl-owner', 'anderes');
@@ -301,6 +303,97 @@ test('Wartendes ändern und löschen, nicht während des Uploads', async () => {
 	const id2 = await enqueuePhoto(PHOTO);
 	await changePendingPhoto(id2, null);
 	assert.equal(await pendingPhotoCount(), 0);
+});
+
+test('Abgewiesen: kein zweiter Upload bei jedem Auslöser, erst nach Änderung bzw. „Erneut versuchen“', async () => {
+	const id = await enqueuePhoto(PHOTO);
+	let posts = 0;
+	const reject = (code) => async () => { posts++; throw Object.assign(new Error(code), { status: 400, response: { data: { user: { code } } } }); };
+	server({ create: reject('photo_limit') });
+	await flushPhotos();
+	assert.equal(posts, 1);
+	assert.equal((await readPhotoQueue())[0].error, PHOTO_ERRORS.limit);
+	await flushPhotos();
+	await flushPhotosIfWaiting();
+	await flushPhotos();
+	assert.equal(posts, 1, 'App-Start, Vordergrund, „online“: kein neuer Upload von bis zu 3 MB');
+	await changePendingPhoto(id, { pose: 'seite' });
+	await flushPhotos();
+	assert.equal(posts, 2, 'nach einer Änderung einmal');
+	server({ create: reject('photo_plain') });
+	await retryPendingPhoto(id);
+	assert.equal(posts, 3);
+	assert.equal((await readPhotoQueue())[0].error, 'Vom Server abgewiesen: Fotos nur verschlüsselt.');
+	await flushPhotos();
+	assert.equal(posts, 3);
+	server();
+	await retryPendingPhoto(id);
+	assert.equal(created.length, 1, '„Erneut versuchen“ lädt hoch');
+	assert.equal(await pendingPhotoCount(), 0);
+});
+
+test('Vorübergehende Fehler (5xx, 401, 429) wie ohne Netz: kein Fehler am Foto, Abbruch', async () => {
+	for (const status of [503, 500, 401, 429, 408]) assert.equal(transientError({ status }), true, String(status));
+	for (const status of [400, 403, 404, 413]) assert.equal(transientError({ status }), false, String(status));
+	assert.equal(transientError({ status: 0 }), true);
+	await enqueuePhoto(PHOTO);
+	await enqueuePhoto({ ...PHOTO, date: '2026-11-30' });
+	let posts = 0;
+	server({ create: async () => { posts++; throw Object.assign(new Error('wartung'), { status: 503 }); } });
+	await flushPhotos();
+	assert.equal(posts, 1, 'bricht nach dem ersten ab');
+	assert.deepEqual((await readPhotoQueue()).map((x) => x.error), ['', '']);
+});
+
+test('Löschen bzw. Ändern während ein Upload startet: altes Foto wird nicht hochgeladen', async () => {
+	const id = await enqueuePhoto(PHOTO);
+	// verzögerter Speicher: das Lesen in changePendingPhoto wartet, währenddessen startet der Upload
+	let release;
+	const gate = new Promise((r) => (release = r));
+	const get = store.get;
+	let first = true;
+	store.get = async (k) => { if (first) { first = false; await gate; } return get(k); };
+	const del = changePendingPhoto(id, null);
+	const run = flushPhotos();
+	await new Promise((r) => setTimeout(r, 0));
+	release();
+	await del;
+	await run;
+	assert.equal(created.length, 0, 'gelöschtes Foto landet nicht am Server');
+	assert.equal(await pendingPhotoCount(), 0);
+
+	const id2 = await enqueuePhoto(PHOTO);
+	let release2;
+	const gate2 = new Promise((r) => (release2 = r));
+	first = true;
+	store.get = async (k) => { if (first) { first = false; await gate2; } return get(k); };
+	server({ create: async () => { throw Object.assign(new Error('net'), { status: 0 }); } });
+	const change = changePendingPhoto(id2, { date: '2026-11-29', pose: 'hinten' });
+	const run2 = flushPhotos();
+	await new Promise((r) => setTimeout(r, 0));
+	server();
+	release2();
+	await change;
+	await run2;
+	await (async () => { for (let i = 0; i < 5 && created.length === 0; i++) await new Promise((r) => setTimeout(r, 0)); })();
+	await flushPhotos(); // wartet einen nachgeschobenen Durchlauf ab
+	assert.equal(created.length, 1, 'geänderter Stand wird danach hochgeladen');
+	assert.equal(created[0].get('pose'), 'hinten');
+	assert.equal(created[0].get('date'), '2026-11-29');
+	store.get = get;
+});
+
+test('Grenze 500 und Zeilen ohne Serverstand', () => {
+	const q = [{ client_id: 'a', date: '2026-12-01', pose: 'vorne' }];
+	const srv = Array.from({ length: PHOTO_LIMIT - 1 }, (_, i) => ({ id: `s${i}`, client_id: `s${i}`, date: '2026-10-01', pose: 'vorne' }));
+	assert.equal(photoLimitReached(srv, []), false);
+	assert.equal(photoLimitReached(srv, q), true);
+	assert.equal(photoLimitReached([...srv.slice(1), { id: 'x', client_id: 'a', date: '2026-12-01' }], q), false, 'wartendes mit gleicher client_id zählt einmal');
+	assert.equal(photoLimitReached(null, q, PHOTO_LIMIT - 1), true, 'ohne Netz: zuletzt bekannte Anzahl plus Warteschlange');
+	assert.equal(photoLimitReached(null, q, null), false, 'unbekannt: der Server entscheidet');
+	assert.equal(waitingText(0), '');
+	assert.equal(waitingText(1), '1 Foto wartet');
+	assert.equal(waitingText(3), '3 Fotos warten');
 });
 
 test('Formular und Kontodaten: Abmelden bzw. Kontowechsel löschen die Warteschlange', async () => {

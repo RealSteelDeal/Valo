@@ -298,3 +298,153 @@ test('Datenschutz Fassung 2: Änderungsliste nennt Fotos, Aktivitäten und eigen
 	await expect(list).toContainText('Eigene Messwerte');
 	await expect(page.getByText(/Fortschrittsfotos und Notizen zu Aktivitäten, liegen derzeit unverschlüsselt am Server/)).toBeVisible();
 });
+
+// ——— Prüfung P4-6 (Code- und Design-Review) ———
+
+test('Speichern-Sheet: „Speichern“ ohne Scrollen sichtbar (390 × 844, 390 × 664, 360 × 640)', async ({ page }) => {
+	await setup(page);
+	const jpeg = await canvasJpeg(page, 900, 1600); // hohes Bild
+	for (const vp of [{ width: 390, height: 844 }, { width: 390, height: 664 }, { width: 360, height: 640 }]) {
+		await page.setViewportSize(vp);
+		await page.goto('/koerper/fotos');
+		await addPhoto(page, page.getByRole('button', { name: 'Erstes Foto' }), jpeg);
+		const sheet = page.getByRole('dialog', { name: 'Foto speichern' });
+		await expect(sheet.getByRole('img', { name: 'Vorschau des neuen Fotos' })).toBeVisible();
+		await page.waitForTimeout(600); // Sheet eingeblendet
+		const box = await sheet.getByRole('button', { name: 'Speichern' }).boundingBox();
+		expect(box.y + box.height, `${vp.width} × ${vp.height}`).toBeLessThanOrEqual(vp.height);
+		const date = await sheet.getByLabel('Datum').boundingBox();
+		expect(date.y + date.height, 'Datum ohne Scrollen').toBeLessThanOrEqual(box.y);
+	}
+});
+
+test('Offline-Hinweis verschwindet nach dem Upload; „Foto gelöscht.“ blendet aus; Kopf ohne Serverstand nennt nur Wartende', async ({ page, context }) => {
+	let offline = false;
+	const db = await setup(page, { offline: () => offline });
+	await presetPhotos(page, db, [{ date: '2026-09-01' }, { date: '2026-10-01' }, { date: '2026-11-01' }]);
+	await page.goto('/koerper/fotos');
+	await expect(tiles(page)).toHaveCount(3);
+	await expect(page.locator('main .sub')).toHaveText(/^3 Fotos · seit September/);
+	await context.setOffline(true);
+	await addPhoto(page, page.getByRole('button', { name: 'Foto hinzufügen' }), await canvasJpeg(page, 600, 800));
+	await page.getByRole('dialog', { name: 'Foto speichern' }).getByRole('button', { name: 'Speichern' }).click();
+	const wait = page.getByText('Offline – das Foto wartet auf diesem Gerät');
+	await expect(wait).toBeVisible();
+	await context.setOffline(false);
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect.poll(() => db.photos.length).toBe(4);
+	await expect(wait).toHaveCount(0);
+
+	// Löschen: Hinweis blendet nach einigen Sekunden aus
+	await page.getByRole('button', { name: /Foto vom 1\. September 2026/ }).click();
+	await page.getByRole('dialog', { name: 'Foto' }).getByRole('button', { name: 'Löschen' }).click();
+	await page.getByRole('dialog', { name: 'Foto löschen?' }).getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(page.getByText('Foto gelöscht.')).toBeVisible();
+	await expect(page.getByText('Foto gelöscht.')).toHaveCount(0, { timeout: 8000 });
+
+	// Server nicht erreichbar, ein Foto wartet: keine Gesamtzahl, nur „1 Foto wartet“ – auch im Körper-Tab
+	offline = true;
+	await page.reload();
+	await expect(page.getByTestId('photos-offline')).toBeVisible();
+	await context.setOffline(true);
+	await addPhoto(page, page.getByRole('button', { name: 'Foto hinzufügen' }), await canvasJpeg(page, 600, 800));
+	await page.getByRole('dialog', { name: 'Foto speichern' }).getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.locator('main .sub')).toHaveText('1 Foto wartet');
+	await context.setOffline(false);
+	await page.goto('/koerper');
+	await expect(page.getByTestId('photos-link')).toContainText('Fotos ansehen und vergleichen · 1 Foto wartet');
+	await expect(page.getByTestId('photos-link')).not.toContainText(/^\s*Fortschrittsfotos\s*1 Foto\s*$/);
+
+	// Zurück in den Vordergrund mit Netz (ohne „online“-Ereignis): Serverstand kommt, Löschen geht wieder
+	await page.goto('/koerper/fotos');
+	await expect(page.getByTestId('photos-offline')).toBeVisible();
+	await expect(page.getByText('Noch keine Fotos.')).toHaveCount(0);
+	offline = false;
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await expect(page.getByTestId('photos-offline')).toHaveCount(0);
+	await expect(page.locator('main .sub')).toHaveText(/^4 Fotos · seit Oktober/);
+});
+
+test('Vom Server abgewiesen: kein neuer Upload bei jedem Auslöser, „Erneut hochladen“ im Detail', async ({ page }) => {
+	const db = await setup(page);
+	// Grenze erreicht (z. B. offline aufgenommen, als 500 Fotos am Server lagen): der Server weist mit photo_limit ab
+	let rejected = 0;
+	let reject = true;
+	await page.route(/\/api\/collections\/body_photos\/records(\?|$)/, (route) => {
+		if (route.request().method() !== 'POST' || !reject) return route.fallback();
+		rejected++;
+		return route.fulfill({ status: 400, json: { status: 400, message: 'Failed to create record.', data: { user: { code: 'photo_limit', message: 'Ungültig' } } } });
+	});
+	await page.goto('/koerper/fotos');
+	await addPhoto(page, page.getByRole('button', { name: 'Erstes Foto' }), await canvasJpeg(page, 600, 800));
+	await page.getByRole('dialog', { name: 'Foto speichern' }).getByRole('button', { name: 'Speichern' }).click();
+	await expect(tiles(page).first()).toContainText('nicht hochgeladen');
+	expect(rejected).toBe(1);
+	for (let i = 0; i < 3; i++) {
+		await page.evaluate(() => { dispatchEvent(new Event('online')); document.dispatchEvent(new Event('visibilitychange')); });
+	}
+	await page.reload();
+	await expect(tiles(page).first()).toContainText('nicht hochgeladen');
+	await page.waitForTimeout(300);
+	expect(rejected, 'abgewiesenes Foto wird nicht bei jedem Auslöser neu hochgeladen (bis zu 3 MB)').toBe(1);
+
+	reject = false;
+	await tiles(page).first().click();
+	const detail = page.getByRole('dialog', { name: 'Foto' });
+	await expect(detail.getByText('Höchstens 500 Fotos je Konto.')).toBeVisible();
+	await detail.getByRole('button', { name: 'Erneut hochladen' }).click();
+	await expect.poll(() => db.photos.length).toBe(1);
+	expect(rejected).toBe(1);
+});
+
+test('Vergleich: Ziehen und Tippen auf der Bildfläche, Auswahl ohne Scrollen sichtbar, Linie mit Kontur', async ({ page }) => {
+	const db = await setup(page);
+	await presetPhotos(page, db, [{ date: '2026-09-01' }, { date: '2026-10-15' }, { date: '2026-11-20' }]);
+	await page.setViewportSize({ width: 390, height: 844 }); // iPhone 12 ohne Safari-Leisten (Referenzgerät)
+	await page.goto('/koerper/fotos');
+	await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Vergleich' }).click();
+	const stage = page.locator('.stage');
+	await expect(stage.locator('img.layer')).toHaveCount(2);
+	const slider = page.getByRole('slider', { name: 'Vergleich verschieben' });
+	const s = await stage.boundingBox();
+	// Tippen irgendwo auf das Bild setzt die Linie
+	await page.touchscreen.tap(s.x + s.width * 0.25, s.y + s.height * 0.8);
+	await expect(slider).toHaveValue('25');
+	// waagrecht ziehen (Maus bzw. Finger, ein Pointer-Weg) führt sie mit, auch oben am Bildrand
+	await page.mouse.move(s.x + s.width * 0.3, s.y + 10);
+	await page.mouse.down();
+	await page.mouse.move(s.x + s.width * 0.5, s.y + 12, { steps: 4 });
+	await page.mouse.move(s.x + s.width * 0.75, s.y + 14, { steps: 4 });
+	await page.mouse.up();
+	await expect(slider).toHaveValue('75');
+	await expect(stage).toHaveAttribute('style', /--pos: 75%/);
+	expect(await stage.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-y');
+	expect(await page.locator('.stage .line').evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+
+	// Erste Auswahlreihe über der TabBar (390 × 844)
+	const first = await page.getByRole('list', { name: 'Auswahl für den Vergleich' }).getByRole('button').first().boundingBox();
+	const bar = await page.locator('nav.tabbar').boundingBox();
+	expect(first.y + first.height, 'erste Auswahlreihe ohne Scrollen').toBeLessThanOrEqual(bar.y);
+});
+
+test('Detail: „Ändern“ fokussiert die Ansicht statt des Datums, gleiche Schreibung in der Reihe; Sichern mit Hinweis und Abbrechen', async ({ page }) => {
+	const db = await setup(page);
+	await presetPhotos(page, db, [{ date: '2026-10-01' }, { date: '2026-11-01' }]);
+	await page.goto('/koerper/fotos');
+	await tiles(page).first().click();
+	const detail = page.getByRole('dialog', { name: 'Foto' });
+	const caseOf = (name) => detail.getByRole('button', { name }).evaluate((el) => getComputedStyle(el).textTransform);
+	expect(await caseOf('Löschen')).toBe(await caseOf('Ändern'));
+	await detail.getByRole('button', { name: 'Ändern' }).click();
+	const edit = page.getByRole('dialog', { name: 'Datum und Ansicht' });
+	await expect(edit.getByRole('radio', { name: 'Vorne' })).toBeFocused();
+	expect(await page.evaluate(() => document.activeElement?.type)).not.toBe('date');
+	await edit.getByRole('button', { name: 'Abbrechen' }).click();
+	await page.keyboard.press('Escape');
+
+	await page.getByRole('button', { name: 'Alle Fotos sichern' }).click();
+	await expect(page.getByRole('button', { name: 'Fotos 1–2 sichern' })).toBeVisible();
+	await expect(page.getByText('Bereit – antippen, um die Fotos zu teilen oder zu speichern.')).toBeVisible();
+	await page.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByRole('button', { name: 'Alle Fotos sichern' })).toBeVisible();
+});
