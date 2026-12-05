@@ -130,9 +130,12 @@
 					<h3 class="dname">{detail.name}</h3>
 					<ExerciseInfo ex={detail} />
 					{#if oncreated && isOwn(detail, uid)}<button class="edit" onclick={() => (editing = { exercise: detail })}><Pencil aria-hidden="true" />Bearbeiten</button>{/if}
-					<button class="primary take" onclick={() => { choose(detail); detail = null; }}>
-						{multi ? (selected.includes(detail.key) ? 'Auswahl aufheben' : 'Auswählen') : 'Diese Übung nehmen'}
-					</button>
+					<!-- Hauptaktion fest unten (wie die Leiste der Liste), damit Bild und Hilfetext sie nicht wegschieben. -->
+					<div class="pbar take">
+						<button class="primary" onclick={() => { choose(detail); detail = null; }}>
+							{multi ? (selected.includes(detail.key) ? 'Auswahl aufheben' : 'Auswählen') : 'Diese Übung nehmen'}
+						</button>
+					</div>
 				</div>
 			{/key}
 		{:else}
@@ -242,7 +245,7 @@
 	.dname { margin: 0; font-size: 20px; }
 	.backrow { justify-content: flex-start; gap: 6px; width: fit-content; background: transparent; border: 0; padding: 0 8px 0 0; color: var(--info-ink); }
 	.backrow :global(svg) { width: 20px; height: 20px; }
-	.take { min-height: 52px; font-size: 17px; margin-top: 6px; }
+	.take { margin-top: 6px; }
 	.edit { gap: 8px; min-height: 48px; }
 	.edit :global(svg), .create :global(svg) { width: 18px; height: 18px; }
 	.create { gap: 8px; min-height: 52px; margin-top: 8px; border-style: dashed; background: transparent; text-align: left; }

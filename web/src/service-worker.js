@@ -1,6 +1,6 @@
 /// <reference types="@sveltejs/kit" />
 import { build, files, version } from '$service-worker';
-import { PREFIX, cachesToDelete, cachedResponse } from '$lib/swCache.js';
+import { PREFIX, cachesToDelete, cachedResponse, isMediaPath, mediaResponse, precacheFiles } from '$lib/swCache.js';
 
 // App-Shell offline verfügbar machen. API-Aufrufe (/api) gehen immer ans Netz;
 // Schreibzugriffe ohne Netz übernimmt die Outbox der App (lib/outbox.js).
@@ -9,7 +9,7 @@ import { PREFIX, cachesToDelete, cachedResponse } from '$lib/swCache.js';
 // /_app/immutable tragen einen Hash im Namen und kommen zuerst aus dem Cache.
 const CACHE = `${PREFIX}${version}`;
 const SHELL = '/'; // alle Routen laden dieselbe Start-Seite (ssr = false), der Router wählt nach der URL
-const ASSETS = [...build, ...files];
+const ASSETS = [...build, ...precacheFiles(files)];
 const IMMUTABLE = new Set(build);
 /** Funkloch im Studio: eine hängende Seitenanfrage nicht ewig abwarten (G). */
 const NAV_TIMEOUT_MS = 4000;
@@ -42,6 +42,10 @@ self.addEventListener('fetch', (e) => {
 	if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_/') || NETWORK_ONLY.has(url.pathname)) return;
 	if (req.mode === 'navigate') {
 		e.respondWith(page(req));
+		return;
+	}
+	if (isMediaPath(url.pathname)) {
+		e.respondWith(mediaResponse(caches, req, fetch));
 		return;
 	}
 	// Gehashte Dateien, Schriften, Icons: erst der Cache dieses Stands, dann der des vorigen, sonst Netz.
