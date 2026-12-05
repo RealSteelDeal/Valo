@@ -372,7 +372,7 @@
 	.sg-week small { font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
 	.sg-week .rest span { color: var(--mute); }
 	.sg-week .replaced span { font-weight: 600; }
-	.sg-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.sg-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.sg-switch b { display: block; font-size: 16px; }
 	.sg-switch small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
 	.sg-err { margin: 0; color: var(--destructive-ink); font-size: 14px; }

@@ -388,7 +388,7 @@
 	<section id="darstellung">
 		<SectionTitle icon={Palette} title="Darstellung" />
 		<div class="card appearance">
-			<h3 id="mode-label" class="tl-card-title">Hell oder dunkel</h3>
+			<h3 id="mode-label" class="tl-group-label">Hell oder dunkel</h3>
 			<Segment options={modeOptions} value={modeV} labelledby="mode-label" onchange={pickMode} />
 			<p class="mute" aria-live="polite">{modeHelp}</p>
 		</div>
@@ -454,7 +454,7 @@
 			</Disclosure>
 			{#if hrOk}
 				<div class="belt" id="pulsgurt">
-					<h3 class="tl-card-title">Pulsgurt</h3>
+					<h3 class="tl-group-label">Pulsgurt</h3>
 					{#if measuring}
 						{#if measuring.since}
 							<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left} s · {measuring.bpm ?? '–'} /min</p>
@@ -516,7 +516,7 @@
 			<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
 		</div>
 		<div class="card plates">
-			<h3 id="plates-avail" class="tl-card-title">Verfügbare Scheiben</h3>
+			<h3 id="plates-avail" class="tl-group-label">Verfügbare Scheiben</h3>
 			<p class="mute">Für den Scheibenrechner: Antippen wählt ab oder dazu (kg je Scheibe).</p>
 			<div class="pchips" role="group" aria-labelledby="plates-avail">
 				{#each PLATE_CHOICES as p (p)}
@@ -525,7 +525,7 @@
 				{/each}
 			</div>
 			{#if plateHint}<Message class="msg" text={plateHint} />{/if}
-			<h3 class="tl-card-title">Scheiben-Übungen</h3>
+			<h3 class="tl-group-label">Scheiben-Übungen</h3>
 			{#if plateRows.length}
 				<ul class="prows">
 					{#each plateRows as r (r.key)}
@@ -621,14 +621,14 @@
 </BottomSheet>
 
 <style>
-	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: 64px; padding: 10px 14px; gap: 10px; }
+	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: var(--row-min-sub); padding: 8px var(--card-pad); gap: 10px; }
 	.planlink + .planlink { margin-top: 8px; }
 	.planlink span:first-child { display: grid; }
 	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
 	.planlink span:last-child { font-size: 24px; color: var(--mute); }
-	.logout { margin-top: 32px; background: transparent; color: var(--mute); width: 100%; }
+	.logout { margin-top: var(--section-gap); background: transparent; color: var(--mute); width: 100%; }
 	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-	section { margin-top: 32px; }
+	section { margin-top: var(--section-gap); }
 	.planlink :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.logout { gap: 6px; }
 	.logout :global(svg) { width: 18px; height: 18px; }
@@ -648,7 +648,7 @@
 	.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pgrid.two { grid-template-columns: 1fr 1fr; }
 	.belt { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
-	.belt p { margin: 0; }
+	.belt p, .belt h3 { margin: 0; }
 	.found { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.found button { width: 100%; min-height: 48px; text-align: left; }
 	.pgrid label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); align-content: start; }
@@ -669,6 +669,7 @@
 	.appearance p { font-size: 14px; }
 	.plates { display: grid; gap: 8px; margin-top: 10px; }
 	.plates h3 { margin: 4px 0 0; }
+	.plates h3:not(:first-child) { margin-top: 12px; }
 	.plates p { margin: 0; font-size: 14px; }
 	.pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
 	.pchips :global(.tl-chip) { padding: 0 2px; font-size: 16px; font-variant-numeric: tabular-nums; }

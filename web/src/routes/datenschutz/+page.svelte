@@ -128,7 +128,7 @@
 	.doc { max-width: 65ch; }
 	.doc p, .doc li { font-size: 17px; line-height: 1.6; }
 	.doc p { margin: 0 0 10px; }
-	section { margin-top: 28px; }
+	section { margin-top: var(--section-gap); }
 	.lead { font-weight: 600; }
 	.points { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 	.plain { margin: 0; padding-left: 20px; display: grid; gap: 8px; }

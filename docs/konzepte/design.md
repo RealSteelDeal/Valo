@@ -16,7 +16,7 @@ Neugestaltung der App: Logo, Farben, drei Themes mit Hell- und Dunkelmodus, eige
 
 1. **Drei Themes, je hell und dunkel.** *Studio* ist kraftvoll und kontrastreich: breite, schwere Versal-Überschriften (Archivo 800), eckige Formen, ein Signalorange auf neutralem Grau. Es ist angelehnt an die Bildsprache eines regionalen Fitnessstudios (Recherche R0, Kapitel 3.2), ohne dessen Logo, Namen, Fotos oder Texte. *Puls* ist modern (sehr große, enge Zahlen, getönte Kennzahl-Flächen, runde Formen, Tiefe). *Klar* ist schlicht (Schwarz-Weiß mit einer Hinweisfarbe, feine Linien, Icons ohne Kachel). Der Modus ist wählbar: „Automatisch (System) | Hell | Dunkel“.
 2. **Eigene Farben** für Akzent, Hinweise, Icons und Diagramme. Wählbar ist eine kuratierte Palette je Theme oder „Eigene Farbe“. Den Kontrast sichert die App automatisch, je Modus nachgeregelt in OKLCH. Erfolg, Fehler, Warnung, Bestwert und Pulszonen bleiben fest. Keine Palettenfarbe liegt nahe an Erfolg oder Fehler. Die Wahl wird **je Theme** gemerkt (entschieden 4. 12. 2026, 18.4).
-3. **Überschriften deutlich auffälliger.** Abschnittsüberschriften sind jetzt 21–25 px statt 13 px Versalzeile, immer mit Icon und theme-eigenem Schmuck (Studio: eckige Akzentkachel, Akzentbalken auf einer Haarlinie, Puls: großes Icon in Icon-Farbe, Klar: Haarlinie). Dazu kommt eine klare Hierarchie: Seitentitel (auch auf Unterseiten ≥ 1,25 × Abschnitt), Abschnitt, Kartentitel, Label, Überzeile.
+3. **Überschriften klar, aber nicht lauter als der Inhalt** (Revision Verschlanken N4, 5. 12. 2026; vorher „deutlich auffälliger“ mit Akzentkachel und Balken). Titeltreppe mit drei Stufen: Seitentitel 24 px (auch auf Unterseiten ≥ 1,25 × Abschnitt), Abschnitts- und Kartentitel 18 px (Abschnitte immer mit Icon, in Studio frei 20 px in `--icon`, ohne Kachel, Linie und Balken), Gruppenbeschriftung 12 px versal grau über Listen und Zeilengruppen; dazu Label und Überzeile.
 4. **Logo:** entschieden (4. 12. 2026): **A „Hantel-Puls“**. Eine Hantel, deren Stange ein Herzschlag ist, steht für Kraft und Ausdauer in einem Zeichen. Unter 24 px gilt eine kleine, vereinfachte Variante. Es gibt **ein** App-Icon für alle Themes, keine alternativen App-Icons.
 5. **Eine neue Schrift für Studio, sonst keine.** Inter (variabel, jetzt 100–900 genutzt) trägt Fließtext überall sowie Puls und Klar. Studio bekommt **Archivo** 800 mit Breitenachse 75–125 % (SIL OFL 1.1, selbst gehostet, ca. 70 KB) als Ersatz für die breite Werbeschrift des Vorbild-Studios; Barlow Condensed entfällt in der App und bleibt nur als Pfade in der Wortmarke.
 6. **WCAG 2.2 AA in allen 6 Kombinationen und für jede Palettenfarbe** ist rechnerisch geprüft, auch jede Textfarbe auf jeder getönten Fläche anderer Rollen (Kreuzpaare). Dazu kommt ein Eigenschaftstest über 5 400 „eigene Farben“ (Ergebnis in Kapitel 4.4). Dabei fallen fünf Verstöße des heutigen Stands weg (Kapitel 15.1).
@@ -96,8 +96,8 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 | Grundradius | 0 px (Eingaben 2 px, Karten 4 px, Hervorhebungskarte 20 px) | 20 px (Knöpfe Pille) | 12 px (Knöpfe 10 px) |
 | Karten | 1 px Rand, flach; hervorgehoben (Heute-Karte) als dunkle Umkehrfläche mit 20-px-Radius und Akzentband mit schräger Schnittkante oben, Starten-Knopf orange mit dunkler Schrift | ohne Rand, weicher Schatten | 1 px Rand, flach |
 | Knöpfe | 48 px, eckig, Inter 700 versal +0,04 em, Primärknopf im Hellmodus mit leichtem Schatten (`--btn-shadow`); Zweitknopf 2-px-Umriss, Schrift in `--primary-ink` | 48 px, Pille | 46 px, ruhig |
-| Abschnittstitel | 21 px, Icon in eckiger Akzentkachel 40 px, Akzentbalken 56 × 3 px auf 1-px-Haarlinie | 25 px, Icon 26 px frei in `--icon` (ohne Kachel) | 21 px, Icon frei in Schriftfarbe, Haarlinie darunter |
-| Seitentitel Unterseite | 27 px (Breite 100 %) | 32 px | 27 px |
+| Abschnittstitel | 18 px, Icon 20 px frei in `--icon`, ohne Kachel, Linie und Balken (Verschlanken N4; bis dahin 21 px mit Akzentkachel 40 px und Akzentbalken) | 25 px, Icon 26 px frei in `--icon` (ohne Kachel) | 21 px, Icon frei in Schriftfarbe, Haarlinie darunter |
+| Seitentitel Unterseite | 24 px (Breite 100 %; Tab-Seiten ebenfalls 24 px, 112,5 %; N3) | 32 px | 27 px |
 | Tab-Leiste | Kartenfläche mit Linie, aktiver Tab mit 3-px-Balken oben und Icon in `--primary-ink`, Beschriftung Inter 700 11 px (fließend, ab 360 px ≥ 10,3 px; Inter-Versalien passen in 5 Tabs nicht) | Glas (Blur), aktiver Tab als getönte Pille | ruhig, aktiver Tab dunkler + Punkt |
 | Sheet | Radius 16 px, Schatten, ohne Akzentkante | Radius 28 px, tiefer Schatten | Radius 16 px |
 | Druck-Feedback | `translateY(2px)` (nach unten drücken) | `scale(.97)` | `scale(.97)` |
@@ -416,26 +416,35 @@ Die Werte gelten mit den Vorgabefarben der übrigen Rollen (wie in den Token-Tab
 | `--heading-weight` | `800` | `750` | `650` |
 | `--heading-case` | `uppercase` | `none` | `none` |
 | `--heading-tracking` | `-0.01em` | `-0.025em` | `-0.015em` |
-| `--heading-leading` | `1` | `1.08` | `1.15` |
-| `--heading-stretch` | `125%` | `100%` | `100%` |
+| `--heading-leading` | `1.05` | `1.08` | `1.15` |
+| `--heading-stretch` | `112.5%` | `100%` | `100%` |
 | `--title-stretch` | `112.5%` | `100%` | `100%` |
-| `--page-title-size` | `clamp(28px, 8cqi, 36px)` | `clamp(34px, 9vw, 44px)` | `clamp(30px, 8vw, 36px)` |
-| `--page-title-sub-size` | `27px` | `32px` | `27px` |
+| `--page-title-size` | `24px` | `clamp(34px, 9vw, 44px)` | `clamp(30px, 8vw, 36px)` |
+| `--page-title-sub-size` | `24px` | `32px` | `27px` |
 | `--page-title-sub-stretch` | `100%` | `100%` | `100%` |
-| `--section-title-size` | `21px` | `25px` | `21px` |
+| `--section-title-size` | `18px` | `25px` | `21px` |
 | `--card-title-size` | `18px` | `18px` | `17px` |
 | `--card-title-font` | `var(--font-heading)` | `var(--font-sans)` | `var(--font-sans)` |
 | `--card-title-weight` | `800` | `700` | `650` |
 | `--card-title-case` | `uppercase` | `none` | `none` |
 | `--card-title-tracking` | `0` | `-0.015em` | `-0.01em` |
 | `--card-title-stretch` | `112.5%` | `100%` | `100%` |
-| `--section-title-tile` | `40px` | `28px` | `24px` |
+| `--section-title-tile` | `20px` | `28px` | `24px` |
 | `--section-title-tile-radius` | `0px` | `0px` | `0px` |
-| `--section-title-tile-bg` | `var(--icon-bg)` | `transparent` | `transparent` |
-| `--section-title-tile-fg` | `var(--on-icon)` | `var(--icon)` | `var(--foreground)` |
-| `--section-title-line` | `1px solid var(--border)` | `0 solid transparent` | `1px solid var(--border)` |
-| `--section-title-bar-w` | `56px` | `0px` | `0px` |
-| `--section-title-bar-h` | `3px` | `0px` | `0px` |
+| `--section-title-tile-bg` | `transparent` | `transparent` | `transparent` |
+| `--section-title-tile-fg` | `var(--icon)` | `var(--icon)` | `var(--foreground)` |
+| `--section-title-line` | `0 solid transparent` | `0 solid transparent` | `1px solid var(--border)` |
+| `--section-title-bar-w` | `0px` | `0px` | `0px` |
+| `--section-title-bar-h` | `0px` | `0px` | `0px` |
+| `--sheet-title-size` | `23px` | `27px` | `23px` |
+| `--section-title-gap` | `8px` | `12px` | `12px` |
+| `--section-title-pad` | `0px` | `0px` | `10px` |
+| `--section-gap` | `24px` | `24px` | `24px` |
+| `--section-head-gap` | `8px` | `8px` | `8px` |
+| `--row-min` | `48px` | `48px` | `48px` |
+| `--row-min-sub` | `52px` | `52px` | `52px` |
+| `--num-md` | `22px` | `38px` | `26px` |
+| `--day-size` | `34px` | `34px` | `34px` |
 | `--radius` | `0px` | `1.25rem` | `0.75rem` |
 | `--radius-control` | `2px` | `14px` | `10px` |
 | `--radius-pill` | `0px` | `999px` | `8px` |
@@ -448,7 +457,7 @@ Die Werte gelten mit den Vorgabefarben der übrigen Rollen (wie in den Token-Tab
 | `--btn-secondary-fg` | `var(--primary-ink)` | `var(--foreground)` | `var(--foreground)` |
 | `--card-border-width` | `1px` | `0px` | `1px` |
 | `--card-radius` | `4px` | `20px` | `12px` |
-| `--card-pad` | `16px` | `18px` | `16px` |
+| `--card-pad` | `12px` | `18px` | `16px` |
 | `--card-accent-edge` | `0px` | `0px` | `0px` |
 | `--card-hero-radius` | `20px` | `var(--card-radius)` | `var(--card-radius)` |
 | `--hero-band-h` | `4px` | `0px` | `0px` |
@@ -598,10 +607,10 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 
 | Rolle | Studio | Puls | Klar | Zeilenhöhe | Verwendung |
 |---|---|---|---|---|---|
-| Seitentitel (`h1`) | Archivo 800 125 % VERSAL 28–36 px (`clamp(28px, 8cqi, 36px)`) | Inter 750 34–44 px | Inter 650 30–36 px | 1,0 / 1,08 / 1,15 | je Seite einmal |
-| Seitentitel Unterseite | Archivo 800 100 % VERSAL 27 px (fest, auch bei 360 px; `--page-title-sub-stretch` 100 %) | Inter 750 32 px | Inter 650 27 px | 1,05 | neben dem Zurück-Knopf; Regel: ≥ 1,25 × Abschnittstitel |
-| Abschnittstitel (`h2`) | Archivo 800 100 % VERSAL 21 px | Inter 750 25 px | Inter 650 21 px | 1,05 | immer mit Icon (Studio Kachel, Puls/Klar frei) |
-| Sheet-Titel | 23 px | 27 px | 23 px | 1,1 | Abschnittstitel + 2 px |
+| Seitentitel (`h1`) | Archivo 800 112,5 % VERSAL 24 px fest (Verschlanken N3) | Inter 750 34–44 px | Inter 650 30–36 px | 1,05 / 1,08 / 1,15 | je Seite einmal |
+| Seitentitel Unterseite | Archivo 800 100 % VERSAL 24 px (fest, auch bei 360 px; `--page-title-sub-stretch` 100 %; N3) | Inter 750 32 px | Inter 650 27 px | 1,05 | neben dem Zurück-Knopf; Regel: ≥ 1,25 × Abschnittstitel |
+| Abschnittstitel (`h2`) | Archivo 800 112,5 % VERSAL 18 px (N4) | Inter 750 25 px | Inter 650 21 px | 1,05 | immer mit Icon (Studio frei 20 px in `--icon` seit N4, Puls/Klar frei) |
+| Sheet-Titel | 23 px | 27 px | 23 px | 1,1 | eigene Größe `--sheet-title-size` (seit N4 nicht mehr Abschnitt + 2 px) |
 | Kartentitel (`h3`) | Archivo 800 112,5 % VERSAL 18 px | Inter 700 18 px | Inter 650 17 px | 1,15 | |
 | Label | Inter 600 14 px | gleich | gleich | 1,3 | Felder, Kachelnamen |
 | Fließtext | Inter 400 16 px | gleich | gleich | 1,55 | |
@@ -611,13 +620,13 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 | Tab-Beschriftung | Inter 700 11 px | Inter 650 11 px | Inter 600 11 px | 1,1 | fließend `clamp(10.3px, 2.92cqi, 11px)` an der Tab-Leiste (cqi = Leiste ohne Seitenabstand): 11 px ab 386 px, darunter 10,3 px |
 | Zahl XL (Timer, Uhr) | Archivo 800 100 % 60 px −0,01 em | Inter 800 76 px −0,045 em | Inter 600 60 px −0,02 em | 1 | tabellarisch |
 | Zahl L (Pause, Kachel groß) | 38 px | 48 px | 36 px | 1 | |
-| Zahl M (KPI) | 28 px | 38 px | 26 px | 1 | Einheit 14 px daneben |
+| Zahl M (KPI) | 22 px (`--num-md`, N1) | 38 px | 26 px | 1 | Einheit 14 px daneben |
 
-Regeln: Eingaben immer 16 px (kein iOS-Zoom). Weniger als 12 px nur für Tab-Beschriftungen (fließend, 11 px; ab 360 px ≥ 10,3 px). Zahlen immer `font-variant-numeric: tabular-nums`, damit Timer nicht springen. Versalien nur bei Studio-Überschriften, Knöpfen, Tabs und Überzeilen, nie im Fließtext. Zeilenlänge höchstens 65 Zeichen. `text-wrap: balance` für Titel; Seiten- und Abschnittstitel zusätzlich `overflow-wrap: break-word` als Rückfall (nicht `anywhere`, das bricht Wörter schon, bevor eine Trennstelle greift), lange Komposita mit `&shy;`. Seitenkopf mit Aktion bricht um (`flex-wrap`), die Aktion rutscht unter den Titel. Container-Query-Einheiten (`cqi`) beziehen sich auf die Inhaltsspalte (`main`), nie auf Elemente mit fixierten Kindern (Tab-Leiste, Pausen-Panel). Studio: Seitentitel ≥ 1,25 × Abschnitt gilt auch bei 360 px (28 : 21 px).
+Regeln: Eingaben immer 16 px (kein iOS-Zoom). Weniger als 12 px nur für Tab-Beschriftungen (fließend, 11 px; ab 360 px ≥ 10,3 px). Zahlen immer `font-variant-numeric: tabular-nums`, damit Timer nicht springen. Versalien nur bei Studio-Überschriften, Knöpfen, Tabs und Überzeilen, nie im Fließtext. Zeilenlänge höchstens 65 Zeichen. `text-wrap: balance` für Titel; Seiten- und Abschnittstitel zusätzlich `overflow-wrap: break-word` als Rückfall (nicht `anywhere`, das bricht Wörter schon, bevor eine Trennstelle greift), lange Komposita mit `&shy;`. Seitenkopf mit Aktion bricht um (`flex-wrap`), die Aktion rutscht unter den Titel. Container-Query-Einheiten (`cqi`) beziehen sich auf die Inhaltsspalte (`main`), nie auf Elemente mit fixierten Kindern (Tab-Leiste, Pausen-Panel). Studio: Seitentitel ≥ 1,25 × Abschnitt gilt auch bei 360 px (24 : 18 px, Verschlanken N3/N4). Gruppenbeschriftung (Stufe 3, `.tl-group-label`): Inter 700 12 px VERSAL in `--muted-foreground`, nur über Listen, Zeilengruppen und Akkordeon-Gruppen, nie allein als Titel eines Abschnitts mit Karten (N5).
 
 ---
 
-## 7. Überschriften-Hierarchie (deutlich auffälliger)
+## 7. Überschriften-Hierarchie (Titeltreppe, Revision Verschlanken N3–N5)
 
 **Heute:** Die Abschnittsüberschrift der Einstellungen („TRAINING“, „KÖRPERPROFIL“, „PULS“) ist eine 13-px-Versalzeile in Grau mit 15-px-Icon. Sie ist kleiner als der Fließtext und wird übersehen. Es gibt fünf verschiedene Überschriftenarten und acht Kopien von `.sec`.
 
@@ -625,21 +634,23 @@ Regeln: Eingaben immer 16 px (kein iOS-Zoom). Weniger als 12 px nur für Tab-Bes
 
 | Ebene | Element / Komponente | Wirkung | Regel |
 |---|---|---|---|
-| 1 Seitentitel | `h1.tl-page-title` (`PageHeader.svelte`) | größte Schrift der Seite | genau einer je Seite; auf Unterseiten mit Zurück-Knopf und Unterzeile, dort ≥ 1,25 × Abschnittstitel (27/32/27 px) |
-| 2 Abschnitt | `h2.tl-section-title` (`SectionTitle.svelte`: `icon`, `title`, optional `intro`, `action`) | 21–25 px, **immer mit Icon**: Studio in eckiger Akzentkachel 40 px, Akzentbalken auf Haarlinie, Puls Icon 26 px frei in `--icon`, Klar Icon 22 px frei mit Haarlinie | gliedert Seiten und Einstellungen; immer mit Icon; Abstand oben 32 px, unten 12 px |
-| 3 Kartentitel | `h3.tl-card-title` | 17–18 px, ohne Icon | innerhalb von Karten und Sheets |
+| 1 Seitentitel | `h1.tl-page-title` (`PageHeader.svelte`) | größte Schrift der Seite | genau einer je Seite, Studio 24 px fest; auf Unterseiten mit Zurück-Knopf und Unterzeile, dort ≥ 1,25 × Abschnittstitel (24/32/27 px) |
+| 2 Abschnitt | `h2.tl-section-title` (`SectionTitle.svelte`: `icon`, `title`, optional `intro`, `action`) | 18–25 px, **immer mit Icon**: Studio 18 px mit Icon 20 px frei in `--icon`, ohne Kachel, Linie und Balken (N4), Puls Icon 26 px frei in `--icon`, Klar Icon 22 px frei mit Haarlinie | gliedert Seiten und Einstellungen; immer mit Icon; Abstand oben 24 px (`--section-gap`), unten 8 px (`--section-head-gap`) |
+| 3 Kartentitel | `h3.tl-card-title` | 17–18 px, ohne Icon (Studio gleich groß wie der Abschnitt, Abgrenzung über die Lage in der Karte) | innerhalb von Karten und Sheets |
+| – Gruppenbeschriftung | `.tl-group-label` | 12 px VERSAL 700, `--muted-foreground` (Titeltreppe Stufe 3, N5) | nur über Listen, Zeilengruppen und Akkordeon-Gruppen; das Icon steht in der Zeile |
 | 4 Label | `.tl-label` | 14 px 600 | Felder, Kacheln, Einstellungszeilen |
 | – Überzeile | `.tl-eyebrow` | 12 px VERSAL, grau | Kontext über einem Titel (Datum, „Heute · 16:00“), nie allein als Überschrift |
 
-Größenverhältnis Abschnitt : Fließtext = 1,3 bis 1,75 statt bisher 0,8. Das Icon trägt die Icon-Farbe: in Studio als Kachel (`--icon-bg`/`--on-icon`), in Puls frei in `--icon` (≥ 3 : 1), in Klar frei in `--foreground` (Klar zeigt die Icon-Farbe nur in Listen und Kacheln). Das Icon ist `aria-hidden`, der Titel ist ein echtes `h2`. Im Musterbuch zeigt der Abschnitt `typo` den Vorher/Nachher-Vergleich.
+Größenverhältnis Abschnitt : Fließtext seit Verschlanken 1,125 (Studio 18 : 16; vorher 1,3 bis 1,75). Das Icon trägt die Icon-Farbe: in Studio frei in `--icon` (≥ 3 : 1; bis N4 als Kachel `--icon-bg`/`--on-icon`), in Puls frei in `--icon` (≥ 3 : 1), in Klar frei in `--foreground` (Klar zeigt die Icon-Farbe nur in Listen und Kacheln). Das Icon ist `aria-hidden`, der Titel ist ein echtes `h2`. Im Musterbuch zeigt der Abschnitt `typo` den Vorher/Nachher-Vergleich.
 
 ---
 
 ## 8. Raster, Abstände, Radien, Erhebung
 
 - **Abstandsskala** in 4er-Schritten: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 (`--space-1 … 12`).
-- **Seite:** Inhalt max. 760 px, Seitenrand `max(4vw, 16px)`. Abschnitte im Abstand von 24 px (Seite) bzw. 32 px (Einstellungen). Unten Tab-Leiste 64 px + Safe Area + 16 px Luft.
-- **Karten:** Innenabstand 16 px (Puls 18). Listenzeilen mindestens 60 px, Einstellungszeilen 60 px. Trennlinie 1 px `--border` zwischen Zeilen.
+- **Seite:** Inhalt max. 760 px, Seitenrand `max(4vw, 16px)`. Abschnitte überall im Abstand von 24 px (`--section-gap`), Titel → Inhalt 8 px (`--section-head-gap`) (Verschlanken N1, G; vorher 32 px in den Einstellungen). Unten Tab-Leiste 64 px + Safe Area + 16 px Luft.
+- **Karten:** Innenabstand 12 px (`--card-pad`, Studio seit N1; Puls 18). Listen-, Einstellungs- und Auswahlzeilen mindestens 48 px (`--row-min`), mit Untertitel 52 px (`--row-min-sub`); Hauptaktion außerhalb der Einheit 48 px (auch „Starten“), Kalendertag 34 px (`--day-size`). Trefferflächen nie unter 44 px, Eingaben 16 px. Trennlinie 1 px `--border` zwischen Zeilen.
+- **Im Training groß** (N2): Einheit und Abschluss behalten die großen Ziele (Satzraster 56 px, „Weiter“ 48 px, Timer-Zahl XL, Stepper 56 px); die Hauptaktion steht dort fest unten. Ausnahme mit V15 b (E8): Stepper der Übungskarte 44 px.
 - **Raster ab 640 px:** Kacheln zwei- bzw. dreispaltig (`auto-fill minmax(160px, 1fr)`), Sheets schweben (480 px, 16 px über dem Rand).
 - **Radien:** siehe Formtokens. Abgeleitet sind `--radius-sm/md/lg/xl/2xl` = 0,6 / 0,8 / 1 / 1,2 / 1,5 × `--radius`, sodass shadcn-Komponenten automatisch passen.
 - **Erhebung:**
@@ -717,11 +728,11 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Tab-Leiste | 5 Tabs: Icon in Pille + Beschriftung; Studio Balken oben, Puls getönte Pille, Klar Punkt | aktiv (`aria-current="page"`), Unterseite (`aria-current="true"`, gleiche Optik), gedrückt, < 390 px (10 px) | 64 px + Safe Area, Ziel je Tab ≥ 54 × 54 px | Do: auf Tab-Seiten und /plan, /plan/uebungen. Don't: in Einheit, Bearbeiten, Editor, Trainingsprofil |
 | Seitenkopf Tab-Seite | `h1`, optional Aktion rechts („Nachtragen“) | mit/ohne Aktion | Titel nach 6.2, Aktion als `tl-btn` | Don't: Aktion als Icon ohne Text |
 | Seitenkopf Startseite | Überzeile Datum, Gruß-`h1`, Sync-Badge | Online, Offline, Upload wartet, Fehler | Badge 24 px hoch | Do: Badge tappbar → Erklärung |
-| Seitenkopf Unterseite | Zurück-Rundknopf (Chevron) + `h1` (27/32/27 px, ≥ 1,25 × Abschnitt) + Unterzeile | mit Unterzeile (Routinenname · „noch nicht hochgeladen“) | Zurück 44 px | Do: Zurück führt zum zuletzt besuchten Tab |
+| Seitenkopf Unterseite | Zurück-Rundknopf (Chevron) + `h1` (24/32/27 px, ≥ 1,25 × Abschnitt) + Unterzeile | mit Unterzeile (Routinenname · „noch nicht hochgeladen“) | Zurück 44 px | Do: Zurück führt zum zuletzt besuchten Tab |
 | Editor-Kopf | Zurück, Name als Eingabe, Meta-Zeile, „Mehr“, Fehlerzeile, Knopf „Sätze je Gruppe“ | Name ungültig, Entwurf, offline | Eingabe 16 px im Titel-Stil | Don't: Speichern im Kopf (gehört in die Speicherleiste) |
 | Einheit-Kopfleiste | Zurück zur Startseite, Routinenname (Inter 700 14–16 px fließend, höchstens 2 Zeilen, nicht versal), „Schritt n/m“, Live-Puls mit Zonenfarbe (`--zone-*`) + Herz-Icon, Uhr-Knopf, Fortschrittslinie | läuft, pausiert, beendet, ohne Gurt „–“, kompakt beim Scrollen | 56 px, kompakt 44 px; Linie 3 px | Do: Zone zusätzlich als Text („in Zone 2“) für Screenreader |
 | Schrittnavigation | Zurück (Chevron) · Übersicht „n/m“ · Weiter/Später (primär, sobald erledigt) / Beenden | Anfang (Zurück aus), erledigt, letzter Schritt | Leiste 72 px + Safe Area, Knöpfe ≥ 48 px | Do: Wischen und Knöpfe gleichwertig |
-| Link-Zeile | Titel, Kurzfassung, Chevron | Routinen & Wochenplan, Übungen verwalten, Alle Einheiten | ≥ 60 px | Don't: nackter Textlink für Navigation |
+| Link-Zeile | Titel, Kurzfassung, Chevron | Routinen & Wochenplan, Übungen verwalten, Alle Einheiten | ≥ 52 px (N1) | Don't: nackter Textlink für Navigation |
 | Anker-Sprung | Ziel-Abschnitt mit `id`, `scroll-margin-top` | `#studio`, `#tipps` | Abstand = Kopfhöhe + 16 px | Do: kurz hervorheben (Hintergrund `--primary-soft` 1 s, G) |
 | Wizard-Kopf (neu) | „Schritt n von m“, Fortschrittspunkte, Zurück | Nachtragen, Planvorschlag, Programmgenerator, E2E-Einrichtung | Punkte 8 px, aktiv 24 px breit | Do: Titel je Schritt als `h2` |
 
@@ -745,7 +756,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Segment | Gruppe mit Radio-Semantik, gewähltes Feld als Karte | 2/3/4 Felder, abwählbar (Trainingsprofil), gesperrt (Grund als Zeile, siehe 11.4) | 44 px Feld in 50 px Gruppe | Do: eine Komponente `Segment.svelte` statt `.seg/.seg2/.seg3/.seg4/.sg-seg` |
 | Tabs | `role=tablist`, Unterstrich bzw. Pille je Theme | Woche/Übung/Schulter/Export | 44 px | Don't: Tabs für Aktionen |
 | Chips | Label + Input (Radio/Checkbox) oder `aria-pressed` | Filter (einfach, abwählbar), Mehrfach, Radio (Minuten, Pausen 15–120 s, Gewichtsschritt), Scheiben-Chips (letzter gesperrt) | 44 px, Radius `--chip-radius` | Do: gewählt = Akzentfläche **und** Häkchen bei Mehrfach. Don't: `.chip/.mchip/.sg-chip` getrennt |
-| Radio-Karten | Karte mit Titel, Hinweis, Auswahlmarke | Starten mit, Erfassungsart, Erfahrung, Aktivität, Routine je Tag, Ruhetag | ≥ 60 px | Do: gewählt = 2 px Akzentrand + `circle-check` |
+| Radio-Karten | Karte mit Titel, Hinweis, Auswahlmarke | Starten mit, Erfassungsart, Erfahrung, Aktivität, Routine je Tag, Ruhetag | ≥ 52 px (N1) | Do: gewählt = 2 px Akzentrand + `circle-check` |
 | Schalter | Titel + Hilfe links, `input role=switch` rechts | an (`--primary`, Knopf `--primary-foreground`), aus (`--control-border` ≥ 3 : 1), deaktiviert mit Grund | 52 × 32 px in 60-px-Zeile | Don't: `label.toggle` mit nacktem `role=switch` neben `input.switch` – eine Variante |
 | Schieberegler | Schulter 0–10, Skala unter dem Regler | Wert, ohne Angabe | Daumen 28 px, Spur 6 px | Do: Wert als Zahl daneben |
 | Skalen-Raster | 1–10 als Radio-Raster, Ankertexte | gewählt, abwählbar | 44 px je Feld, 5 × 2 bei 360 px | – |
@@ -787,10 +798,10 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Listenzeile Einheit | KindIcon, Titel, Datum/Uhrzeit, Kennzahlzeile, Anstrengung/Schulter/Puls, Badge, Chevron | wartend, ohne Routine | ≥ 72 px | – |
 | Listenzeile Routine | KindIcon, Name, Meta, Badge „Entwurf“, Griff, Mehr | gegriffen | ≥ 64 px | – |
 | Listenzeile Start-Routine | KindIcon klein, Name, „ca. X min · n Blöcke“, Budget-Knopf, „Starten“ | gesperrt | ≥ 64 px | – |
-| Listenzeile Wochentag | Tag, KindIcon/Mond, Name, „+1“, Uhrzeit · Bonus, Chevron | Ruhetag, heute | ≥ 60 px | – |
-| Listenzeile Übung | Name, Meta, „Eigene“, „Letztes Mal“, Meiden/klären-Schild, Info | eigene mit Bearbeiten/Löschen, „Wird verwendet in …“ | ≥ 60 px | – |
+| Listenzeile Wochentag | Tag, KindIcon/Mond, Name, „+1“, Uhrzeit · Bonus, Chevron | Ruhetag, heute | ≥ 52 px (N1) | – |
+| Listenzeile Übung | Name, Meta, „Eigene“, „Letztes Mal“, Meiden/klären-Schild, Info | eigene mit Bearbeiten/Löschen, „Wird verwendet in …“ | ≥ 52 px (N1; Picker-Zeilen folgen mit E9) | – |
 | Listenzeile Körpereintrag | Datum, Werte, Chevron | „Alle n anzeigen“ | ≥ 56 px | – |
-| Einstellungszeile | Titel + Hilfe + Schalter bzw. Gerätestatus mit Punkt | verbunden/aktiv, deaktiviert | 60 px | – |
+| Einstellungszeile | Titel + Hilfe + Schalter bzw. Gerätestatus mit Punkt | verbunden/aktiv, deaktiviert | ≥ 52 px (N1) | – |
 | Aufklapp-Bereich | `details/summary`, Chevron rechts 180° | Standard, Info (dezent `--info-ink`), Snippet-Summary, `trail` („Ändern“) | ≥ 44 px | Don't: nacktes `summary` |
 | Banner in der Seite | Callout mit Aktionen | Entwurf „Weiter/Verwerfen“, Konflikt mit anderem Gerät | – | – |
 | Sticky-Speicherleiste | Fehler/OK/Offline-Hinweis + Speichern (primär, breit) | sauber (deaktiviert), geändert, speichert, offline | 64 px + Safe Area | – |

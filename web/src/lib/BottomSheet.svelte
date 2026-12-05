@@ -53,7 +53,7 @@
 	:global(.bsheet[data-slot='sheet-content'][data-side='bottom']) { border-width: 0; border-radius: var(--sheet-radius) var(--sheet-radius) 0 0; }
 	/* Titel wie ein Abschnittstitel, 2 px größer (Studio-Schrift über Tokens). */
 	:global(.bs-title) {
-		font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: calc(var(--section-title-size) + 2px);
+		font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--sheet-title-size);
 		font-stretch: var(--title-stretch); line-height: 1.05; text-transform: var(--heading-case); letter-spacing: var(--heading-tracking);
 		color: var(--heading); overflow-wrap: break-word;
 	}

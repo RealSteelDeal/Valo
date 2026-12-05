@@ -45,7 +45,10 @@ for (const width of [360, 390]) {
 			await settle(page);
 			expect(await brokenWords(page), url).toEqual([]);
 			expect(await overflowing(page, '.kpi .k, .tl-seg > button, nav.tabbar a'), url).toEqual([]);
-			if (sub.includes(url)) expect(await px(page.locator('.tl-page-title')), url).toBeGreaterThanOrEqual(1.25 * 21);
+			// Seitentitel ≥ 1,25 × Abschnittstitel, gegen die gemessene Größe (Titeltreppe, Verschlanken N3/N4)
+			const section = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--section-title-size')));
+			expect(section, url).toBeGreaterThan(0);
+			expect(await px(page.locator('.tl-page-title')), url).toBeGreaterThanOrEqual(1.25 * section);
 			// Tab-Beschriftung ab 360 px mindestens 10,3 px (Konzept 7)
 			if (await page.locator('nav.tabbar').count()) expect(await px(page.locator('nav.tabbar a').first()), url).toBeGreaterThanOrEqual(10.3);
 		}
@@ -71,6 +74,45 @@ for (const width of [360, 390]) {
 		await settle(page);
 		expect(await brokenWords(page)).toEqual([]);
 		expect(await overflowing(page, '.tl-seg > button')).toEqual([]);
+	});
+}
+
+for (const width of [360, 390]) {
+	test(`Titeltreppe bei ${width} px: Seitentitel 24 px, Abschnitt 18 px mit freiem Icon, ohne Kachel und Linie, 24 px Abstand`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page, { preset: presetRoutines() });
+		await login(page);
+		for (const url of ['/einstellungen', '/einstellungen/training']) {
+			await page.goto(url);
+			await expect(page.locator('.tl-section-title').first()).toBeVisible();
+			await settle(page);
+			expect(await px(page.locator('.tl-page-title')), url).toBe(24);
+			const title = page.locator('.tl-section-title').first();
+			expect(await px(title), url).toBe(18);
+			expect(await title.evaluate((el) => getComputedStyle(el).borderBottomStyle), url).toBe('solid');
+			expect(await px(title, 'borderBottomWidth'), url).toBe(0);
+			expect(await title.evaluate((el) => getComputedStyle(el, '::after').width), url).toBe('0px');
+			const tile = title.locator('.tl-section-tile');
+			expect(await tile.evaluate((el) => getComputedStyle(el).backgroundColor), url).toBe('rgba(0, 0, 0, 0)');
+			expect(await px(tile, 'width'), url).toBe(20);
+			// Icon in der Icon-Farbe (--icon), verglichen mit einem Fühler in derselben Farbe
+			expect(await tile.evaluate((el) => {
+				const probe = document.createElement('span');
+				probe.style.color = 'var(--icon)';
+				document.body.append(probe);
+				const want = getComputedStyle(probe).color;
+				probe.remove();
+				return getComputedStyle(el).color === want;
+			}), url).toBe(true);
+			// eine Zeile Titel: höchstens Schriftgröße × Zeilenhöhe plus Rundung
+			expect((await title.boundingBox()).height, url).toBeLessThanOrEqual(24);
+		}
+		// Abstand zwischen Abschnitten 24 px, Titel → Inhalt 8 px
+		await page.goto('/einstellungen');
+		const sec = page.locator('main section').nth(1);
+		expect(await px(sec, 'marginTop')).toBe(24);
+		const head = page.locator('.tl-section-head').first();
+		expect(await px(head, 'marginBottom')).toBe(8);
 	});
 }
 

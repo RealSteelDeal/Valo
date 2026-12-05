@@ -93,7 +93,7 @@
 <style>
 	.week { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 	.week li + li { border-top: 1px solid var(--line); }
-	.dayrow { width: 100%; min-height: 56px; justify-content: flex-start; gap: 12px; padding: 6px 12px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
+	.dayrow { width: 100%; min-height: var(--row-min-sub); justify-content: flex-start; gap: 12px; padding: 6px 12px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
 	.dl { width: 28px; flex: none; font: 600 18px var(--disp); color: var(--mute); }
 	.txt { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
 	.txt b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -110,7 +110,7 @@
 	.opt :global(.ok) { width: 22px; height: 22px; color: var(--icon); flex: none; }
 	.trow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; }
 	.trow input { width: 140px; }
-	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.switchrow b { display: block; font-size: 16px; }
 	.switchrow small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
 	.foot { margin: 4px 0 0; }

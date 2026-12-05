@@ -562,7 +562,7 @@
 </BottomSheet>
 
 <style>
-	section { margin-top: 32px; }
+	section { margin-top: var(--section-gap); }
 	.goalnote { margin: 8px 2px 0; font-size: 14px; color: var(--mute); }
 	:global(.rlist) { gap: 8px; }
 	.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -575,7 +575,7 @@
 	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
 	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--mute); }
 	.more :global(svg) { width: 22px; height: 22px; }
-	.updcard { display: flex; align-items: center; gap: 12px; min-height: 64px; margin-top: 10px; padding: 10px 12px 10px 14px; color: var(--ink); text-decoration: none; }
+	.updcard { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin-top: 10px; padding: 10px 12px 10px 14px; color: var(--ink); text-decoration: none; }
 	.updcard:active { background: var(--soft); }
 	.updcard :global(.ui) { width: 22px; height: 22px; flex: none; color: var(--icon); }
 	.updcard :global(.chev) { width: 20px; height: 20px; flex: none; color: var(--mute); }
@@ -614,7 +614,7 @@
 	.abline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--mute); }
 	.abold { font-weight: 400; color: var(--mute); }
 	.abtx small { font-size: 13px; color: var(--mute); }
-	.abswitch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.abswitch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.abswitch b { display: block; font-size: 16px; }
 	.abswitch small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
 	.abwrap .primary { min-height: 52px; font-size: 17px; }

@@ -72,7 +72,7 @@
 <WhySheet item={why} onclose={() => (why = null)} />
 
 <style>
-	.pc { margin-top: 32px; }
+	.pc { margin-top: var(--section-gap); }
 	.pc-card { display: grid; gap: 4px; padding: 6px 14px; }
 	.pc-vol { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; justify-content: space-between; }
 	.pc-vol :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }

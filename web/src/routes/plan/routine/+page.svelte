@@ -665,7 +665,7 @@
 	.fld { display: grid; gap: 6px; }
 	.lbl { font-weight: 600; }
 	.fld input { width: 100%; }
-	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; cursor: pointer; }
+	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.switchrow b { display: block; font-size: 16px; }
 	.switchrow small { display: block; font-size: 13px; color: var(--mute); }
 	.acts { display: grid; gap: 6px; }
