@@ -1,10 +1,10 @@
 import { pb } from './pb.js';
 import { userField } from './userField.js';
 import { isWork } from './sets.js';
-import { findRecords, weekStreak } from './records.js';
+import { findRecords } from './records.js';
 import { regressionHint, fromLegacy, cachedCatalog, routines } from './data.js';
 import { loadStep } from './loadsteps.js';
-import { buildEntries, cachedStatsData, weekStart, weekSummary } from './stats.js';
+import { buildEntries, cachedStatsData, weekStart, streakFor } from './stats.js';
 import { planVolume, entriesVolume, fmtSets } from './volume.js';
 import { planForDay, routineFor } from './schedule.js';
 import { trackingOf, stressOf } from './exercises.js';
@@ -641,9 +641,7 @@ export const TIPS = [
 		id: 'streak', cat: 'motivation', surfaces: ['summary', 'auswertung'], cooldownDays: 1, once: true, sources: [55],
 		minData: (ctx) => ctx.entries.length > 0,
 		when(ctx) {
-			const first = weekStart(new Date(ctx.entries[0].started));
-			const span = Math.round((weekStart(ctx.now) - first) / (7 * DAY)) + 1;
-			const n = weekStreak(weekSummary(ctx.entries, { goal: ctx.goal, now: ctx.now, weeks: Math.max(2, span) }), { paused: ctx.paused });
+			const n = streakFor(ctx.entries, { goal: ctx.goal, now: ctx.now, paused: ctx.paused });
 			if (!MILESTONES.includes(n)) return null;
 			return {
 				arg: n,

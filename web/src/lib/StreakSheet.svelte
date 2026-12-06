@@ -61,7 +61,8 @@
 			<p class="hint">Die laufende Woche bleibt pausiert.</p>
 		{/if}
 	{:else if st.mode === 'wait'}
-		<p class="text" data-testid="pause-wait">Deine letzte Pause endete am {weekdayDay(st.last.to)}. Eine neue Pause geht ab {weekdayDay(st.next)} wieder.</p>
+		<!-- kein Datum am Satzende: es endet selbst mit Punkt („So., 29.11.“) -->
+		<p class="text" data-testid="pause-wait">Eine neue Pause geht ab {weekdayDay(st.next)} wieder, eine Woche nach dem Ende der letzten ({weekdayDay(st.last.to)}).</p>
 	{:else}
 		<p class="text">Deine Serie{streak ? ` von ${wochen(streak)}` : ''} bleibt stehen, solange die Pause läuft. Schaffst du dein Soll trotzdem, zählt die Woche mit.</p>
 		<p class="label" id="streak-dur">Dauer ab dieser Woche</p>

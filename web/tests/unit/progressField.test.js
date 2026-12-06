@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { pb } from '../../src/lib/pb.js';
 import {
 	progress, validProgress, mergeProgress, pausedWeek, pausedOf, pauseState, startPause, extendPause, endPause, changePauses,
-	streakWeeks, shortDay, weekdayDay, PAUSE_MAX_WEEKS, PAUSES_MAX
+	streakWeeks, shortDay, weekdayDay, PAUSE_MAX_WEEKS, PAUSES_MAX, undoPauses, revertPauses
 } from '../../src/lib/progressField.js';
 import { weekStreak } from '../../src/lib/records.js';
 import { CSV_HEADER } from '../../src/lib/stats.js';
@@ -44,20 +44,25 @@ test('validProgress: nur Montag bis Sonntag, 1–4 volle Wochen, je Montag die z
 	assert.equal('grund' in v.pauses[0], false, 'kein Grund am Konto');
 });
 
-test('validProgress: höchstens 30 Pausen (die jüngsten), 30 Pausen passen in maxSize 10 000', () => {
+test('validProgress: höchstens 80 Pausen (die jüngsten), auch mit langem `at` in maxSize 10 000; die weggefallene liegt ≥ 159 Wochen zurück', () => {
+	assert.equal(PAUSES_MAX, 80);
 	const many = [];
-	const d = new Date(2024, 0, 1); // Montag
-	for (let i = 0; i < 35; i++) {
+	const d = new Date(2020, 0, 6); // Montag
+	for (let i = 0; i < PAUSES_MAX + 5; i++) {
 		const from = new Date(d);
 		from.setDate(d.getDate() + i * 14);
 		const to = new Date(from);
 		to.setDate(from.getDate() + 6);
 		const key = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-		many.push({ from: key(from), to: key(to), at: '2026-12-09T09:00:00.000Z' });
+		// längstes erlaubtes `at` (40 Zeichen), damit die Größenprüfung den ungünstigsten Fall rechnet
+		many.push({ from: key(from), to: key(to), at: 'Wed Dec 09 2026 09:00:00 GMT+0100 (MEZX)' });
 	}
 	const v = validProgress({ pauses: many });
 	assert.equal(v.pauses.length, PAUSES_MAX);
 	assert.equal(v.pauses[0].from, many[5].from);
+	// kürzeste Abfolge (1 Woche Pause, 1 Woche Wartezeit): die älteste behaltene beginnt 158 Wochen vor der jüngsten
+	const weeksBack = (Date.parse(v.pauses.at(-1).from) - Date.parse(v.pauses[0].from)) / (7 * 86400000);
+	assert.ok(weeksBack >= 158 && weeksBack > 52 * 3, 'weit hinter dem höchsten Meilenstein (52 Wochen)');
 	// Reserve für die Meilensteine (EF-2: 25 Kennungen mit Datum) und unbekannte Schlüssel
 	const celebrated = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`reihe-${i}-schwelle-1000`, '2026-12-09']));
 	assert.ok(JSON.stringify({ ...v, celebrated }).length < 10000);
@@ -110,9 +115,12 @@ test('pauseState warten: neue Pause frühestens eine volle Woche nach dem Ende d
 	assert.equal(startPause(last, 1, WED), null);
 	assert.equal(pauseState(last, new Date(2026, 11, 14, 8)).mode, 'free');
 	assert.equal(pauseState({ pauses: [P('2026-11-23', '2026-11-29')] }, WED).mode, 'free', 'eine volle Woche dazwischen');
-	assert.equal(shortDay('2026-12-13'), '13. 12.');
-	assert.equal(weekdayDay('2026-12-14'), 'Mo 14. 12.');
-	assert.equal(weekdayDay('2026-12-13'), 'So 13. 12.');
+	// Schreibweise wie die übrigen Datumsangaben der App (de-AT, Wochentag kurz, Tag und Monat ohne führende Null)
+	assert.equal(shortDay('2026-12-13'), '13.12.');
+	assert.equal(shortDay('2026-02-03'), '3.2.');
+	assert.equal(weekdayDay('2026-12-14'), 'Mo.,\u00a014.12.');
+	assert.equal(weekdayDay('2026-12-13'), 'So.,\u00a013.12.');
+	assert.equal(weekdayDay('2026-12-13'), new Date(2026, 11, 13).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' }).replace(' ', '\u00a0'));
 });
 
 test('mergeProgress: zwei Geräte vereinen ihre Pausen; Rückgängig über base bleibt gelöscht; später geändert gewinnt', () => {
@@ -142,6 +150,31 @@ test('mergeProgress: zwei Geräte vereinen ihre Pausen; Rückgängig über base 
 	assert.deepEqual([k.x, k.y, k.z], [2, 3, 4]);
 });
 
+test('undoPauses: Rückgängig nimmt nur die eigene Änderung zurück, nicht die eines anderen Geräts dazwischen', () => {
+	const other = P('2026-11-02', '2026-11-08');
+	const prev = validProgress({ pauses: [other], celebrated: { x: '2026-11-01' } });
+	const next = startPause(prev, 2, WED);
+	const mine = next.pauses.find((p) => p.from === '2026-12-07');
+	// unverändert seit der eigenen Änderung: Pause fällt weg, alles andere bleibt
+	assert.deepEqual(undoPauses(next, prev, next).pauses, [other]);
+	// ein anderes Gerät hat sie in den 5 s verlängert (Abgleich hat dessen Fassung übernommen): bleibt stehen
+	const longer = { ...mine, to: '2026-12-27', at: '2026-12-09T13:00:00.000Z' };
+	assert.equal(undoPauses(validProgress({ ...next, pauses: [other, longer] }), prev, next), null);
+	// dazwischen neue Schlüssel bzw. Pausen anderer Geräte bleiben unberührt (kein Zurücksetzen auf `prev`)
+	const extra = P('2026-11-16', '2026-11-22');
+	const cur = validProgress({ ...next, pauses: [other, extra, mine], celebrated: { x: '2026-11-01', 'serie-4': '2026-12-09' } });
+	const u = undoPauses(cur, prev, next);
+	assert.deepEqual(u.pauses, [other, extra]);
+	assert.deepEqual(u.celebrated, { x: '2026-11-01', 'serie-4': '2026-12-09' });
+	// Verlängern zurücknehmen: alte Fassung kommt zurück
+	const ext = extendPause(next, 4, WED);
+	assert.deepEqual(undoPauses(ext, next, ext).pauses.find((p) => p.from === '2026-12-07'), mine);
+	// über mergeProgress: die Verlängerung des anderen Geräts übersteht ein Rückgängig
+	const base = validProgress({ ...next, pauses: [other, longer] });
+	const local = undoPauses(base, prev, next) || base;
+	assert.deepEqual(mergeProgress(base, local, base).pauses, [other, longer]);
+});
+
 test('Serie: pausierte Wochen aus dem Feld, Band im Sheet ohne Verlust-Zustand', () => {
 	const prog = { pauses: [P('2026-11-23', '2026-11-29')] };
 	const wk = (start, kraft, kraftSoll = 2) => ({ key: start, week: 0, start: new Date(`${start}T00:00`), kraft, kraftSoll });
@@ -167,8 +200,8 @@ test('Abgleich: offline gesetzte Pause wird nachgereicht, Rückgängig nach dem 
 		getOne: async () => { if (!online) throw new Error('offline'); return structuredClone(server); },
 		update: async (_id, d) => { if (!online) throw new Error('offline'); sent.push(structuredClone(d)); Object.assign(server, d); return structuredClone(server); }
 	});
-	const prev = changePauses((p) => startPause(p, 1, WED));
-	assert.ok(prev, 'gibt den Stand davor zurück');
+	const change = changePauses((p) => startPause(p, 1, WED));
+	assert.ok(change?.prev && change?.next, 'gibt den Stand davor und danach zurück');
 	await progress.sync();
 	assert.equal(progress.pending(), true, 'offline: wartet');
 	online = true;
@@ -176,8 +209,8 @@ test('Abgleich: offline gesetzte Pause wird nachgereicht, Rückgängig nach dem 
 	assert.equal(progress.pending(), false);
 	assert.deepEqual(server.progress.pauses.map((p) => p.from), ['2026-11-02', '2026-12-07'], 'Pause des anderen Geräts bleibt');
 	assert.deepEqual(server.progress.celebrated, { x: '2026-11-01' }, 'unbekannte Schlüssel bleiben');
-	// Rückgängig (nach dem Abgleich): vorheriger Stand – die neue Pause verschwindet auch am Server
-	progress.set(validProgress({ ...progress.get(), pauses: progress.get().pauses.filter((p) => p.from !== '2026-12-07') }));
+	// Rückgängig (nach dem Abgleich): die neue Pause verschwindet auch am Server, die des anderen Geräts bleibt
+	revertPauses(change);
 	await progress.sync();
 	assert.deepEqual(server.progress.pauses.map((p) => p.from), ['2026-11-02']);
 	assert.equal(changePauses((p) => startPause(p, 9, WED)), null, 'nicht erlaubt: nichts gespeichert');

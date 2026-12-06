@@ -153,7 +153,7 @@ Gemeinsame Grundlage aller Teile: `entries = buildEntries(loadStatsData() | Cach
 - Wirkt **nur auf die Serie** (A10): Wochen-Soll, „Soll erfüllt“ (`weekMet`), Wochenrückblick (Go und lokal), Erinnerungen und Plan-Check bleiben unverändert (Erinnerungen lassen sich schon heute einzeln abschalten).
 
 **Datenmodell und Migration**
-- Neue Migration `backend/pb_migrations/<nächster freier Zeitstempel>_user_progress.js` (nach `1797005000_session_plan_trace.js` und den Migrationen von #29, Einfach E7, Freunde und ggf. Paket 4; Zeitstempel bei der Umsetzung als nächster freier wählen): Feld `users.progress` JSON, `maxSize` 10 000 (wie `load_steps`; 30 Pausen ≈ 2,1 kB plus 25 Meilensteine ≈ 0,8 kB, Reserve für unbekannte Schlüssel); `down` entfernt das Feld. Rein additiv, keine Datenänderung.
+- Neue Migration `backend/pb_migrations/<nächster freier Zeitstempel>_user_progress.js` (nach `1797005000_session_plan_trace.js` und den Migrationen von #29, Einfach E7, Freunde und ggf. Paket 4; Zeitstempel bei der Umsetzung als nächster freier wählen): Feld `users.progress` JSON, `maxSize` 10 000 (wie `load_steps`; 30 Pausen ≈ 2,1 kB plus 25 Meilensteine ≈ 0,8 kB, Reserve für unbekannte Schlüssel; umgesetzt mit höchstens 80 Pausen ≈ 7 kB, Erfolge EF-1); `down` entfernt das Feld. Rein additiv, keine Datenänderung.
 - Form (Schema v1, unbekannte Schlüssel bleiben wie bei `coach`):
   ```
   { v: 1,

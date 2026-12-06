@@ -18,11 +18,10 @@
 	import { readProfile } from '$lib/profile';
 	import { parsePbDate } from '$lib/legacy';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
-	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, weekStart } from '$lib/stats';
+	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf } from '$lib/goal';
 	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine } from '$lib/today';
-	import { weekStreak } from '$lib/records';
 	import { progress, pausedOf, pauseState, shortDay } from '$lib/progressField';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -86,14 +85,12 @@
 	let actQueue = $state(readActivityQueue());
 	let actUploaded = $state(readUploadedActivities());
 	const activities = $derived(buildActivities(statsData, actQueue, recentActivityUploads(actUploaded, statsData?.at)));
-	// Fenster bis zur ersten Einheit, damit die Serie nicht bei 26 Wochen stehen bleibt
-	const span = $derived(entries.length ? Math.round((weekStart(today) - weekStart(new Date(Math.min(...entries.map((e) => +new Date(e.started)))))) / (7 * 86400000)) + 1 : 1);
-	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: Math.max(26, span), activities }));
-	const week = $derived(weeks.at(-1));
+	const week = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: 1, activities }).at(-1));
 	// Serie mit Pausen (Erfolge EF-1): pausierte Wochen ohne erfülltes Kraft-Soll unterbrechen nicht
 	let prog = $state(progress.get());
-	const streak = $derived(weekStreak(weeks, { paused: pausedOf(prog) }));
-	// Laufende Pause: Badge „8 Wochen · pausiert bis 13. 12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
+	// dieselbe Rechnung wie Auswertung und Tipp `streak`: Fenster bis zur ersten Einheit (`streakFor`)
+	const streak = $derived(streakFor(entries, { goal: goalOf(gLog, catalog.templates), now: today, paused: pausedOf(prog) }));
+	// Laufende Pause: Badge „8 Wochen · pausiert bis 13.12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
 	const pausedTo = $derived.by(() => { const st = pauseState(prog, today); return st.mode === 'paused' ? st.current.to : null; });
 	const plan = $derived(readNotify(user?.notify).plan);
 	const shown = $derived(routines(catalog.templates));
@@ -461,9 +458,9 @@
 	:global(.week:has(.wlink:focus-visible)) { outline: 3px solid var(--ring); outline-offset: 2px; }
 	:global(.week:has(.wlink:active)) { background: var(--soft); }
 	:global(.wact) { display: flex; align-items: center; gap: 4px; }
-	/* pausiert: zweizeilig statt über den Titel, wenn die Kopfzeile zu schmal ist (360 px) */
+	/* pausiert: der Titel bricht nie um (Stufe 2 nie mitten im Ausdruck), nur das Badge wird bei Bedarf zweizeilig */
 	:global(.streak.paused) .snum, :global(.streak.paused) .sto { white-space: nowrap; }
-	:global(.whead > [data-slot='card-title']) { min-width: min-content; }
+	:global(.whead > [data-slot='card-title']) { min-width: max-content; white-space: nowrap; }
 	:global(.wchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 	.days li { display: grid; gap: 6px; justify-items: center; }

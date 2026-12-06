@@ -8,14 +8,14 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
+	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, WHO_MINUTES, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
-	import { repRecords, weekStreak } from '$lib/records';
-	import { progress, pausedOf, pauseState, changePauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
+	import { repRecords } from '$lib/records';
+	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
 	import StreakSheet from '$lib/StreakSheet.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster } from '$lib/toast.svelte.js';
@@ -62,7 +62,8 @@
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), activities }));
 	const now = $derived(weeks[weeks.length - 1]);
 	const paused = $derived(pausedOf(prog));
-	const streak = $derived(weekStreak(weeks, { paused }));
+	// dieselbe Serie wie Startseite und Tipp: über alle Wochen seit der ersten Einheit, nicht nur die 8 der Tabelle
+	const streak = $derived(streakFor(entries, { goal: goalOf(gLog, catalog.templates), paused }));
 	const pause = $derived(pauseState(prog, new Date()));
 	// Zeile „Serie“ (A21): nur ab Serie ≥ 1 oder bei laufender Pause – ohne Serie gibt es nichts zu schützen (G)
 	const showStreak = $derived(streak > 0 || pause.mode === 'paused');
@@ -190,14 +191,14 @@
 		sheetNow = new Date();
 		streakOpen = true;
 	}
-	// Sofort speichern, 5 s Rückgängig (stellt den Stand davor wieder her; der Abgleich mit base löscht die Pause dann
-	// auch am Server, mergeProgress)
+	// Sofort speichern, 5 s Rückgängig als Gegenoperation (`revertPauses`): nur die eigene Änderung, und nur solange
+	// kein anderes Gerät dieselbe Pause inzwischen geändert hat; der Abgleich (mergeProgress) zieht es am Server nach
 	function savePause(fn, text) {
 		const at = new Date();
-		const prev = changePauses((p) => fn(p, at));
+		const change = changePauses((p) => fn(p, at));
 		streakOpen = false;
-		if (!prev) return;
-		toast.show(text(pauseState(progress.get(), at)), () => progress.set(prev));
+		if (!change) return;
+		toast.show(text(pauseState(progress.get(), at)), () => revertPauses(change));
 	}
 	const onpause = (n) => savePause((p, at) => startPause(p, n, at), (st) => `Serie pausiert bis ${weekdayDay(st.current.to)}`);
 	const onextend = (n) => savePause((p, at) => extendPause(p, n, at), (st) => `Pause verlängert bis ${weekdayDay(st.current.to)}`);

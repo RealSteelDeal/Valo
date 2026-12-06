@@ -10,8 +10,12 @@ import { dayKey } from './phase.js';
 
 /** Längste Pause am Stück (G, P3 A9). */
 export const PAUSE_MAX_WEEKS = 4;
-/** Höchstens so viele Pausen bleiben gespeichert, die ältesten fallen weg (G; 30 ≈ 2,1 kB von 10 000). */
-export const PAUSES_MAX = 30;
+/**
+ * Höchstens so viele Pausen bleiben gespeichert, die ältesten fallen weg (G). Eine weggefallene Pause könnte eine Serie
+ * rückwirkend brechen; mit 80 liegt sie aber mindestens 159 Wochen zurück (je Pause ≥ 1 Woche, dazwischen ≥ 1 Woche
+ * Wartezeit), weit hinter dem höchsten Serien-Meilenstein (52 Wochen). 80 Pausen ≈ 7 kB von 10 000 (Test).
+ */
+export const PAUSES_MAX = 80;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ord = (k) => {
@@ -172,25 +176,55 @@ export function endPause(prog, now = new Date()) {
 }
 
 /**
- * Änderung am Konto speichern (lokal zuerst, offline nachgereicht); gibt den vorigen Stand für „Rückgängig“ zurück,
- * null, wenn `fn` nichts ändert.
+ * Änderung am Konto speichern (lokal zuerst, offline nachgereicht); gibt `{ prev, next }` für „Rückgängig“ zurück
+ * (`undoPauses`), null, wenn `fn` nichts ändert.
  */
 export function changePauses(fn) {
 	const prev = progress.get();
 	const next = fn(prev);
 	if (!next) return null;
 	progress.set(next);
-	return prev;
+	return { prev, next };
 }
 
+/**
+ * „Rückgängig“ als Gegenoperation auf dem aktuellen Stand `cur` (rein): jede Pause, die die eigene Änderung (`prev` →
+ * `next`) angelegt oder geändert hat, kehrt zu ihrer Fassung in `prev` zurück bzw. fällt weg – aber nur, solange sie
+ * noch genau der eigenen neuen Fassung entspricht (gleiches `at`). Hat ein anderes Gerät sie inzwischen geändert, bleibt
+ * dessen Fassung; übrige Pausen und Schlüssel bleiben unberührt. null = nichts zurückzunehmen.
+ */
+export function undoPauses(cur, prev, next) {
+	const v = validProgress(cur);
+	const p = new Map(validProgress(prev).pauses.map((x) => [x.from, x]));
+	const n = new Map(validProgress(next).pauses.map((x) => [x.from, x]));
+	const res = new Map(v.pauses.map((x) => [x.from, x]));
+	let changed = false;
+	for (const from of new Set([...p.keys(), ...n.keys()])) {
+		const mine = n.get(from), before = p.get(from);
+		if (same(mine, before) || !mine || !same(res.get(from), mine)) continue;
+		if (before) res.set(from, before);
+		else res.delete(from);
+		changed = true;
+	}
+	return changed ? validProgress({ ...v, pauses: [...res.values()] }) : null;
+}
+
+/** „Rückgängig“ für `changePauses` ausführen (speichert nur, wenn sich etwas ändert). */
+export function revertPauses(change) {
+	const next = change && undoPauses(progress.get(), change.prev, change.next);
+	if (next) progress.set(next);
+}
+
+// Schreibweise wie die übrigen Datumsangaben der App (`toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric',
+// month: 'numeric' })`, z. B. in den Puls-Importen), hier ohne ICU gebaut, damit Browser und Tests gleich schreiben.
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-/** „13. 12.“ */
+/** „13.12.“ */
 export const shortDay = (k) => {
 	const d = toDate(k);
-	return `${d.getDate()}. ${d.getMonth() + 1}.`;
+	return `${d.getDate()}.${d.getMonth() + 1}.`;
 };
-/** „So 13. 12.“ */
-export const weekdayDay = (k) => `${WD[toDate(k).getDay()]} ${shortDay(k)}`;
+/** „So., 13.12.“ (mit geschütztem Leerzeichen: Wochentag und Datum brechen nicht auseinander) */
+export const weekdayDay = (k) => `${WD[toDate(k).getDay()]}.,\u00a0${shortDay(k)}`;
 
 /**
  * Wochen für das Band im Sheet (rein): je Woche aus `weekSummary` 'met' (Kraft-Soll erreicht), 'paused' (pausiert und

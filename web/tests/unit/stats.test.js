@@ -2,9 +2,10 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, weekSentence, loadAverage, weekMet } from '../../src/lib/stats.js';
+import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, weekSentence, loadAverage, weekMet, streakFor, streakSpan } from '../../src/lib/stats.js';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
+import { weekStreak } from '../../src/lib/records.js';
 
 const catalog = loadSeed();
 const exId = (key) => catalog.exercises.find((e) => e.key === key).id;
@@ -430,4 +431,24 @@ test('weekMet: jeder Teil mit Soll erreicht, ohne Soll nie (Paket 3 A20, Erfolge
 	assert.equal(weekMet(w(2, 0, 30, 0)), false, 'ohne Soll gibt es nichts zu erfüllen');
 	assert.equal(weekMet(null), false);
 	assert.equal(weekMet(undefined), false);
+});
+
+test('streakFor: Serie über alle Wochen seit der ersten Einheit, nicht nur die 8 der Wochentabelle (Erfolge EF-1)', () => {
+	const now = new Date(2026, 11, 9, 12); // Mittwoch
+	const mon = weekStart(now);
+	const day = (weeksBack, d) => { const x = new Date(mon); x.setDate(x.getDate() - weeksBack * 7 + d); x.setHours(17); return x.toISOString(); };
+	// 12 Wochen mit je 2 Krafteinheiten (Soll 2), die laufende Woche noch offen
+	const entries = [];
+	for (let i = 12; i >= 1; i--) entries.push({ started: day(i, 0), kind: 'kraft', cardio: [] }, { started: day(i, 2), kind: 'kraft', cardio: [] });
+	const goal = { kraft: 2, zone2: 0 };
+	assert.equal(streakSpan(entries, now), 13);
+	assert.equal(streakSpan([], now), 1);
+	assert.equal(weekStreak(weekSummary(entries, { goal, now })), 7, 'das Fenster von 8 Wochen (inkl. der laufenden) allein kappt die Serie');
+	assert.equal(streakFor(entries, { goal, now }), 12);
+	// eine pausierte, verfehlte Woche in der Mitte bricht sie nicht
+	const gap = entries.filter((e) => !(e.started === day(5, 0) || e.started === day(5, 2)));
+	assert.equal(streakFor(gap, { goal, now }), 4);
+	const key = weekStart(new Date(day(5, 0))).getTime();
+	assert.equal(streakFor(gap, { goal, now, paused: (w) => w.start.getTime() === key }), 11);
+	assert.equal(streakFor([], { goal, now }), 0);
 });

@@ -6,6 +6,7 @@ import { planTemplates } from './data.js';
 import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
 import { readPlanTrace } from './plantrace.js';
 import { countsForWho, activityLabel as outsideLabel, intensityOf } from './activity.js';
+import { weekStreak } from './records.js';
 
 const KEY = 'tl-stats';
 /** Felder der Aktivitäten für Auswertungen: nie `note` (Freitext, nicht ins CSV und nicht in den Cache). */
@@ -289,6 +290,26 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 		});
 	}
 	return out;
+}
+
+/**
+ * Wochen von der Woche der ersten Einheit bis einschließlich der von `now` (mindestens 1). Fenster für die Serie,
+ * damit sie nicht an der Länge eines Anzeige-Fensters (8 bzw. 26 Wochen) stehen bleibt.
+ */
+export function streakSpan(entries, now = new Date()) {
+	if (!entries?.length) return 1;
+	const first = Math.min(...entries.map((e) => +parseDate(e.started)));
+	if (!Number.isFinite(first)) return 1;
+	return Math.max(1, Math.round((weekStart(now) - weekStart(new Date(first))) / (7 * DAY)) + 1);
+}
+
+/**
+ * Die Serie (Wochen in Folge mit erfülltem Kraft-Soll, `weekStreak`) über alle Wochen seit der ersten Einheit –
+ * dieselbe Zahl auf Startseite, Auswertung und im Tipp `streak`. `paused` (Woche → bool) wie bei `weekStreak`.
+ */
+export function streakFor(entries, { goal, now = new Date(), paused } = {}) {
+	const weeks = weekSummary(entries, { goal, now, weeks: Math.max(2, streakSpan(entries, now)) });
+	return weekStreak(weeks, { paused });
 }
 
 /**
