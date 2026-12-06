@@ -3,7 +3,66 @@ import { loadSeed, fakeApp, runMigration } from './seed.js';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 // Token des angemeldeten Kontos (u1 bzw. mit presetFriend() u2).
-const tokenFor = (id) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id, type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`;
+// `v` = Stand des Passworts: Nach „Passwort ändern“ gelten ältere Token nicht mehr (wie `tokenKey` in PocketBase).
+const tokenFor = (id, v = 0) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id, v, type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`;
+const tokenData = (req) => {
+	try { return JSON.parse(Buffer.from((req.headers().authorization || '').split('.')[1], 'base64url').toString()); } catch { return null; }
+};
+// Gültige Anmeldung des Kontos im Mock: richtiges Konto, aktueller Passwort-Stand, nicht gelöscht.
+const authOk = (db, req) => {
+	const t = tokenData(req);
+	return !!t && !db.deleted && t.id === db.user.id && (t.v || 0) === (db.tokenVersion || 0);
+};
+const UNAUTH = { status: 401, json: { status: 401, message: 'The request requires valid record authorization token.', data: {} } };
+
+/**
+ * Datenexport wie backend/account/export.go (Kopf, Konto ohne Zugangsdaten, eigene Daten, Einheiten mit Sätzen und
+ * Cardio). `db.exportCut` schneidet den Strom ab (fehlende schließende Klammer), `db.exportLimit` → 429.
+ */
+function exportBody(db) {
+	const exKey = (id) => [...loadSeed().exercises, ...(db.exercises || [])].find((e) => e.id === id)?.key || '';
+	const own = (x) => x.user === db.user.id;
+	return JSON.stringify({
+		format: 'trainingslog-export', v: 1, exported_at: new Date().toISOString(), policy: ABOUT.policy,
+		account: Object.fromEntries(Object.entries(db.user).filter(([k]) => !['password', 'tokenKey'].includes(k))),
+		inviter: null, hr_key: null,
+		consent_log: db.consent,
+		templates: db.templates.filter(own), exercises: (db.exercises || []).filter(own),
+		activities: db.activities, hr_imports: db.hr_imports,
+		body_photos: db.photos.map(({ id, date, pose, width, height, created, updated, enc }) => ({ id, date, pose, width, height, created, updated, encrypted: !!enc })),
+		push_subscriptions: [], push_jobs: [], invites: [],
+		sessions: db.sessions.map((s) => ({
+			...s,
+			cardio_logs: db.cardio_logs.filter((c) => c.session === s.id),
+			set_logs: db.set_logs.filter((x) => x.session === s.id).map(({ expand, ...x }) => ({ ...x, exercise_key: exKey(x.exercise) }))
+		}))
+	});
+}
+
+/** Konto-Routen von F2/F4: exists (öffentlich), delete und export (angemeldet). */
+function accountRoute(db, req, url) {
+	if (/\/api\/account\/exists/.test(url)) {
+		const id = new URL(url).searchParams.get('id') || '';
+		db.existsCalls = [...(db.existsCalls || []), id];
+		if (!/^[a-z0-9]{15}$/.test(id) && !/^u\d$/.test(id)) return { status: 400, json: { status: 400, message: 'Ungültige ID.', data: {} } };
+		return { json: { exists: (!db.deleted && id === db.user.id) || (db.otherAccounts || []).includes(id) } };
+	}
+	if (!authOk(db, req)) return UNAUTH;
+	if (/\/api\/account\/delete/.test(url)) {
+		const b = JSON.parse(req.postData() || '{}');
+		if (b.password !== (db.password ?? 'x')) return { status: 400, json: { status: 400, message: 'Das Passwort stimmt nicht.', data: { password: { code: 'account_password', message: 'Das Passwort stimmt nicht.' } } } };
+		db.deleted = true;
+		return { json: { deleted: true } };
+	}
+	if (/\/api\/account\/export/.test(url)) {
+		if (new URL(url).searchParams.get('count')) return { json: { sessions: db.sessions.length } };
+		if (db.exportLimit) return { status: 429, json: { status: 429, message: 'Zu viele Exporte.', data: {} } };
+		const body = exportBody(db);
+		db.exports = (db.exports || 0) + 1;
+		return { status: 200, contentType: 'application/json', headers: { 'Content-Disposition': 'attachment; filename="trainingslog-export.json"', 'Cache-Control': 'no-store' }, body: db.exportCut ? body.slice(0, Math.floor(body.length / 2)) : body };
+	}
+	return null;
+}
 const pbNow = () => new Date().toISOString().replace('T', ' ');
 // Geheime Kontofelder (vault.js SECRET_FIELDS): bei e2e_on nur als enc_<feld>
 const VAULT_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_more'];
@@ -232,7 +291,17 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		if (offline()) return route.abort('internetdisconnected');
 		const req = route.request();
 		const url = req.url();
-		if (/auth-with-password|auth-refresh/.test(url)) return route.fulfill({ json: { token: tokenFor(db.user.id), record: db.user } });
+		// Anmelden prüft das Passwort (Vorgabe 'x'); ein gelöschtes Konto meldet sich nicht mehr an.
+		if (/auth-with-password/.test(url)) {
+			const b = JSON.parse(req.postData() || '{}');
+			if (db.deleted || b.password !== (db.password ?? 'x')) return route.fulfill({ status: 400, json: { status: 400, message: 'Failed to authenticate.', data: {} } });
+			return route.fulfill({ json: { token: tokenFor(db.user.id, db.tokenVersion || 0), record: db.user } });
+		}
+		if (/auth-refresh/.test(url)) {
+			if (!authOk(db, req)) return route.fulfill(UNAUTH);
+			return route.fulfill({ json: { token: tokenFor(db.user.id, db.tokenVersion || 0), record: db.user } });
+		}
+		if (/\/api\/account\/(exists|delete|export)/.test(url)) return route.fulfill(accountRoute(db, req, url));
 		// Freunde-Paket (backend/account): öffentliche Angaben und Einwilligungsprotokoll
 		if (/\/api\/about/.test(url)) return route.fulfill({ json: db.about });
 		if (/\/api\/account\/consent/.test(url)) return route.fulfill(consentRoute(db, req));
@@ -332,6 +401,16 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (req.method() === 'PATCH') {
 				if (failWrites()) return route.fulfill({ status: 503, json: { message: 'Wartung' } });
 				const d = JSON.parse(req.postData());
+				// Passwort ändern wie PocketBase: altes Passwort prüfen, neues ab 10 Zeichen, danach gelten alte Token nicht mehr.
+				if ('password' in d || 'oldPassword' in d) {
+					if (!authOk(db, req)) return route.fulfill(UNAUTH);
+					if (d.oldPassword !== (db.password ?? 'x')) return route.fulfill({ status: 400, json: { status: 400, message: 'Failed to update record.', data: { oldPassword: { code: 'validation_invalid_old_password', message: 'Missing or invalid old password.' } } } });
+					if (typeof d.password !== 'string' || d.password.length < 10 || d.password !== d.passwordConfirm) return route.fulfill({ status: 400, json: { status: 400, message: 'Failed to update record.', data: { password: { code: 'validation_length_out_of_range', message: 'Must be at least 10 character(s).' } } } });
+					db.password = d.password;
+					db.tokenVersion = (db.tokenVersion || 0) + 1;
+					db.passwordChanges = (db.passwordChanges || 0) + 1;
+					return route.fulfill({ json: db.user });
+				}
 				// Vault-Hook (backend/vault): mit e2e_on kein Klartext in den geheimen Feldern
 				const plainSecret = db.user.e2e_on && VAULT_FIELDS.find((f) => d[f] != null && d[f] !== '' && !(typeof d[f] === 'object' && !Object.keys(d[f]).length));
 				if (plainSecret) return route.fulfill({ status: 400, json: { status: 400, message: 'Failed to update record.', data: { [plainSecret]: { code: 'vault_plain', message: 'Nur verschlüsselt.' } } } });

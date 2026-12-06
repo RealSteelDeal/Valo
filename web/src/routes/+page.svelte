@@ -10,9 +10,11 @@
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { claimDevice, accountCleared } from '$lib/account';
+	import { signIn } from '$lib/accountApi';
+	import BottomSheet from '$lib/BottomSheet.svelte';
+	import Message from '$lib/Message.svelte';
 	import { live, startSession } from '$lib/live.svelte.js';
-	import { scheduleUploadCheck, releaseDevice } from '$lib/push';
+	import { scheduleUploadCheck } from '$lib/push';
 	import { loadSessionStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -61,6 +63,8 @@
 	let email = $state('');
 	let password = $state('');
 	let error = $state('');
+	// Nach „Konto löschen“ (hier bzw. auf einem anderen Gerät) startet die Seite mit ?konto=geloescht bzw. =entfernt (F4)
+	let gone = $state('');
 	let catalog = $state(cachedCatalog());
 	let recent = $state([]);
 	let recentStats = $state({});
@@ -147,21 +151,40 @@
 		actUploaded = readUploadedActivities();
 	}
 
+	// Anmelden über eine Hilfsinstanz (accountApi.js, D24): Warten auf dem Gerät noch Daten eines anderen Kontos, fragt die
+	// Seite erst nach, bevor die Anmeldung gilt; „Abbrechen“ verwirft sie, nur „Trotzdem verwerfen“ übernimmt sie.
+	let switchAsk = $state(null);
+	const keepSwitch = holder();
+	const switchView = $derived(keepSwitch(switchAsk));
+	let signing = $state(false);
+	async function finishLogin(commit) {
+		password = '';
+		// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
+		if (await commit()) { location.replace('/'); return; }
+		pickStartTip();
+		await load();
+	}
 	async function login(e) {
 		e.preventDefault();
 		error = '';
-		let auth;
+		gone = '';
+		signing = true;
+		let res;
 		try {
-			auth = await pb.collection('users').authWithPassword(email, password);
+			res = await signIn(email, password);
 		} catch (e) {
 			error = loginError(e, navigator.onLine);
+			signing = false;
 			return;
 		}
-		password = '';
-		// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
-		if (claimDevice(auth.record.id)) { await Promise.all([releaseDevice(), accountCleared()]); location.replace('/'); return; }
-		pickStartTip();
-		await load();
+		signing = false;
+		if (res.decision === 'ask') { switchAsk = res; return; }
+		await finishLogin(res.commit);
+	}
+	async function discardAndLogin() {
+		const res = switchAsk;
+		switchAsk = null;
+		await finishLogin(res.commit);
 	}
 
 	// „Wenig Zeit?“: Sheet mit Vorschau; der Inhalt bleibt beim Ausblenden stehen.
@@ -191,6 +214,9 @@
 	const fmtDate = (iso) => new Date(iso).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
 	onMount(() => {
+		const k = new URLSearchParams(location.search).get('konto');
+		if (k && !pb.authStore.isValid) gone = k === 'geloescht' ? 'Dein Konto ist gelöscht. Die Daten auf diesem Gerät wurden entfernt.' : k === 'entfernt' ? 'Dieses Konto wurde gelöscht. Die Daten auf diesem Gerät wurden entfernt.' : '';
+		if (k) history.replaceState(history.state, '', location.pathname);
 		online = navigator.onLine;
 		const on = () => { online = true; load(); };
 		const off = () => (online = false);
@@ -215,11 +241,12 @@
 	{#if !user}
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark /></h1>
+			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}
 			<p class="mute">Melde dich an, um Einheiten zu erfassen.</p>
 			<form class="card login" onsubmit={login} data-unsaved={email || password ? '' : undefined}>
 				<label>E-Mail <input type="email" bind:value={email} autocomplete="username" required /></label>
 				<label>Passwort <input type="password" bind:value={password} autocomplete="current-password" required /></label>
-				<button class="primary">Anmelden</button>
+				<button class="primary" disabled={signing} aria-busy={signing}>Anmelden</button>
 				{#if error}<p role="alert" class="err">{error}</p>{/if}
 			</form>
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
@@ -404,6 +431,16 @@
 		</section>
 
 	{/if}
+	<BottomSheet open={!!switchAsk} onclose={() => (switchAsk = null)} title="Daten eines anderen Kontos">
+		{#if switchView}
+			<div class="switch">
+			<p>Auf diesem Gerät warten noch Daten eines anderen Kontos, die nicht am Server sind. Erst mit diesem Konto anmelden, damit sie hochgeladen werden.</p>
+			<p class="mute">Mit „Trotzdem verwerfen“ werden sie gelöscht und lassen sich nicht zurückholen.</p>
+			<button class="danger" onclick={discardAndLogin}>Trotzdem verwerfen</button>
+			<button class="secondary" onclick={() => (switchAsk = null)}>Abbrechen</button>
+			</div>
+		{/if}
+	</BottomSheet>
 </main>
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} {phaseKey} onstart={(min) => start(budgetView, min)} onclose={() => (budgetFor = null)} />
@@ -492,4 +529,6 @@
 	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	.bodyrow :global(.okc) { width: 18px; height: 18px; color: var(--success-ink); flex: none; }
 	.bodyrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.switch { display: grid; gap: 10px; }
+	.switch p { margin: 0; font-size: 15px; }
 </style>

@@ -1,0 +1,73 @@
+<!--
+	„Passwort ändern“ (Freunde-Paket F4, Konzept freunde.md 3.4, freunde-e2e.md 7.6): aktuelles und neues Passwort,
+	danach meldet dieses Gerät sich gleich neu an, andere Geräte werden abgemeldet. Nur mit Netz. Fehler erst nach dem
+	Versuch, am Feld. Kein Autofokus (BottomSheet).
+-->
+<script>
+	import BottomSheet from './BottomSheet.svelte';
+	import Message from './Message.svelte';
+	import { holder } from './gesture.js';
+	import { pb } from './pb.js';
+	import { changePassword, accountError, PASSWORD_MIN } from './accountApi.js';
+
+	let { open = false, online = true, onclose, ondone } = $props();
+
+	let oldPw = $state('');
+	let newPw = $state('');
+	let tried = $state(false);
+	let busy = $state(false);
+	let fail = $state(null); // { field, text } vom Server
+	const keep = holder();
+	const view = $derived(keep(open ? { e2e: !!pb.authStore.record?.e2e_on } : null));
+
+	const errOld = $derived(tried && !oldPw ? 'Bitte das aktuelle Passwort eingeben.' : fail?.field === 'old' ? fail.text : '');
+	const errNew = $derived(tried && newPw.length < PASSWORD_MIN ? `Mindestens ${PASSWORD_MIN} Zeichen.` : fail?.field === 'new' ? fail.text : '');
+
+	$effect(() => {
+		if (!open) { oldPw = ''; newPw = ''; tried = false; fail = null; busy = false; }
+	});
+
+	async function submit(e) {
+		e.preventDefault();
+		tried = true;
+		fail = null;
+		if (!oldPw || newPw.length < PASSWORD_MIN || busy) return;
+		busy = true;
+		try {
+			const r = await changePassword({ oldPassword: oldPw, password: newPw });
+			ondone?.(r);
+		} catch (err) {
+			fail = accountError(err);
+		}
+		busy = false;
+	}
+</script>
+
+<BottomSheet {open} {onclose} title="Passwort ändern">
+	{#if view}
+		<form class="pw" onsubmit={submit} novalidate>
+			<label>Aktuelles Passwort
+				<input type="password" autocomplete="current-password" bind:value={oldPw} oninput={() => fail?.field === 'old' && (fail = null)} aria-invalid={!!errOld} />
+				{#if errOld}<small class="perr">{errOld}</small>{/if}
+			</label>
+			<label>Neues Passwort
+				<input type="password" autocomplete="new-password" bind:value={newPw} oninput={() => fail?.field === 'new' && (fail = null)} aria-invalid={!!errNew} aria-describedby={errNew ? undefined : 'pw-hint'} />
+				{#if errNew}<small class="perr">{errNew}</small>{:else}<small id="pw-hint" class="mute">Mindestens {PASSWORD_MIN} Zeichen.</small>{/if}
+			</label>
+			{#if view.e2e}<p class="mute">Deine Passphrase für verschlüsselte Angaben bleibt gleich.</p>{/if}
+			<p class="mute">Andere Geräte werden danach abgemeldet. Was hier noch nicht hochgeladen ist, lädt die App vorher hoch.</p>
+			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
+			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
+			<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Ändert …' : 'Passwort ändern'}</button>
+		</form>
+	{/if}
+</BottomSheet>
+
+<style>
+	.pw { display: grid; gap: 12px; }
+	.pw label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+	.pw label small { font-weight: 400; font-size: 13px; }
+	.pw p { margin: 0; font-size: 14px; }
+	.perr { color: var(--destructive-ink); }
+	.pw input[aria-invalid='true'] { border: 2px solid var(--destructive); }
+</style>

@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetSessions, presetNewAccount, startRoutine } from '../helpers/mock-api.js';
 import { firstView } from '../helpers/firstview.js';
+import { openSetting } from '../helpers/settings.js';
 import { weekdayIn } from '../helpers/clock.js';
 
 // Leitlinie „Einfach: drei Ebenen“, Ebene 1 (CLAUDE.md): Was am iPhone 12 (390 × 844) ohne Scrollen über der TabBar
@@ -102,6 +103,45 @@ test('Erster Blick (aktiv): Trainingsprofil – erst eine Änderung bringt genau
 	await page.getByRole('radio', { name: 'Mehr als 2 Jahre' }).click();
 	await settle(page);
 	checkView(await firstView(page), { name: 'Trainingsprofil geändert', exact: true });
+});
+
+test('Erster Blick (aktiv): Konto in den Einstellungen – keine Hauptaktion, Gefahr nur als Rahmen; Sheets mit genau einer', async ({ page }) => {
+	await mockApi(page, { preset: active() });
+	await login(page);
+	for (const id of ['anmeldung', 'daten', 'konto-loeschen']) await openSetting(page, id, { goto: id === 'anmeldung' });
+	await settle(page);
+	checkView(await firstView(page), { name: 'Einstellungen · Konto', none: true });
+	// Gefahr außerhalb der Rückfrage als Rahmen (N6)
+	await expect(page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' })).toHaveClass(/danger-out/);
+
+	// Passwort ändern: genau eine Hauptaktion, ganz sichtbar, keine Fehlerfarbe vor dem Versuch
+	await page.locator('details#anmeldung').getByRole('button', { name: 'Passwort ändern' }).click();
+	const pw = page.getByRole('dialog', { name: 'Passwort ändern' });
+	await expect(pw).toBeVisible();
+	await settle(page);
+	let v = await firstView(page);
+	expect(v.errors).toEqual([]);
+	expect(v.primaries.map((x) => x.text)).toEqual(['Passwort ändern']);
+	await expect(pw.getByRole('button', { name: 'Passwort ändern' })).toBeInViewport({ ratio: 1 });
+	await page.keyboard.press('Escape');
+	await expect(pw).toBeHidden();
+
+	// Konto löschen: erst keine gefüllte Aktion, in der Rückfrage nur „Endgültig löschen“ gefüllt (Gefahr), keine Hauptaktion
+	await page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' }).click();
+	const ask = page.getByRole('dialog', { name: 'Konto löschen?' });
+	await expect(ask.locator('ul.lines')).toBeVisible();
+	await settle(page);
+	v = await firstView(page);
+	expect(v.errors).toEqual([]);
+	expect(v.primaries).toEqual([]);
+	await ask.getByRole('button', { name: 'Weiter' }).click();
+	const confirm = page.getByRole('dialog', { name: 'Wirklich löschen?' });
+	await expect(confirm).toBeVisible();
+	await settle(page);
+	v = await firstView(page);
+	expect(v.errors).toEqual([]);
+	expect(v.primaries).toEqual([]);
+	await expect(confirm.getByRole('button', { name: 'Endgültig löschen' })).toBeInViewport({ ratio: 1 });
 });
 
 test('Erster Blick (neu): Einheit, erster Schritt – eine Hauptaktion, Zähler nur in der Übersicht, kein doppelter Titel', async ({ page }) => {

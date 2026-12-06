@@ -8,6 +8,7 @@
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
+	import { refreshAuth } from '$lib/accountApi';
 	import { stopRecording } from '$lib/hr';
 	import { applyNative } from '$lib/appearance';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
@@ -78,7 +79,8 @@
 		}
 		(async () => {
 			if (pb.authStore.isValid && navigator.onLine) {
-				try { await pb.collection('users').authRefresh(); } catch (e) { if (e?.status === 401) pb.authStore.clear(); }
+				// 401: abgemeldet; gibt es das Konto nicht mehr (anderswo gelöscht), ist auch dieses Gerät danach leer (F4, 3.9)
+				if ((await refreshAuth()) === 'deleted') { location.replace('/?konto=entfernt'); return; }
 			}
 			const uploaded = flush();
 			flushActivities();

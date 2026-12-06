@@ -83,9 +83,10 @@ test('vorbereitete Speicher erscheinen erst, wenn eine Funktion sie anlegt (F-E1
 	// Solange geplant, legt nichts einen Schlüssel an: Seit F-E3 lesen `userField` und `vaultKey` ihn und das Abmelden
 	// löscht `tl-vault`, aber Einrichten und Entsperren (createVault, unlockWith…, setVaultKey) ruft erst die Oberfläche
 	// aus F-E4 auf – die entfernt dann `planned`. Bis dahin importieren vault.js bzw. vaultKey.js nur diese Module;
-	// P4-7: photoCrypt.js (Umschlag je Foto, nutzt nur Hilfen aus vault.js) und photos.js (liest den Schlüssel).
+	// P4-7: photoCrypt.js (Umschlag je Foto, nutzt nur Hilfen aus vault.js) und photos.js (liest den Schlüssel);
+	// F4: exportData.js (liest den Schlüssel und entschlüsselt den Datenexport über openAccount).
 	const users = sources.filter(({ src }) => /from '[^']*\/vault(Key)?(\.js)?'/.test(src)).map((u) => u.p.replace(SRC, ''));
-	assert.deepEqual(users.sort(), ['lib/account.js', 'lib/photoCrypt.js', 'lib/photos.js', 'lib/userField.js', 'lib/vaultKey.js']);
+	assert.deepEqual(users.sort(), ['lib/account.js', 'lib/exportData.js', 'lib/photoCrypt.js', 'lib/photos.js', 'lib/userField.js', 'lib/vaultKey.js']);
 	const writers = sources.filter(({ p, src }) => !/lib\/vault(Key)?\.js$/.test(p) && /\b(createVault|unlockWithPassphrase|unlockWithCode|setVaultKey|keyStore)\b/.test(src));
 	assert.deepEqual(writers.map((u) => u.p.replace(SRC, '')), []);
 });

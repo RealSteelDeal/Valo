@@ -1,6 +1,4 @@
 <script>
-	import { flushPhotosIfWaiting } from '$lib/photos';
-	import { pendingPhotoCount } from '$lib/photoQueue';
 	import OkText from '$lib/OkText.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import { onMount, tick } from 'svelte';
@@ -12,16 +10,13 @@
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField, profileLine } from '$lib/profile';
-	import { clearAccountData, accountCleared } from '$lib/account';
-	import { flush, readOutbox } from '$lib/outbox';
-	import { flushActivities, pendingActivities } from '$lib/activityOutbox';
-	import { syncUserFields, pendingUserFields } from '$lib/userField';
+	import { signOut } from '$lib/accountApi';
 	import { holder } from '$lib/gesture';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
 	import { saveEntry } from '$lib/body';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
-	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, stopRecording, knownState } from '$lib/hr';
+	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, knownState } from '$lib/hr';
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
@@ -33,6 +28,9 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import HrImportSettings from '$lib/HrImportSettings.svelte';
 	import DataExport from '$lib/DataExport.svelte';
+	import JsonExport from '$lib/JsonExport.svelte';
+	import PasswordSheet from '$lib/PasswordSheet.svelte';
+	import DeleteAccountSheet from '$lib/DeleteAccountSheet.svelte';
 	import { isNative } from '$lib/platform';
 	import { tipsState, TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
 
@@ -93,21 +91,9 @@
 	async function logout(force = false) {
 		loggingOut = true;
 		if (profTimer) { clearTimeout(profTimer); profTimer = null; saveProfNow(); } // Eingabe der letzten 600 ms nicht verlieren
-		if (!force) {
-			await Promise.all([flush(), flushActivities(), flushPhotosIfWaiting(), syncUserFields()].map((p) => Promise.resolve(p).catch(() => {})));
-			const waiting = readOutbox().length;
-			const activities = pendingActivities();
-			const photos = await pendingPhotoCount();
-			const unsent = pendingUserFields() > 0;
-			if (waiting || activities || photos || live.s || unsent) { logoutAsk = { waiting, activities, photos, running: !!live.s, unsent }; loggingOut = false; return; }
-		}
-		if (live.s?.hr) await stopRecording().catch(() => {}); // laufende Einheit fällt weg: Aufzeichnung beenden, Gurt trennen
-		// Gerät abmelden, solange die Anmeldung noch gilt – sonst kämen die Meldungen dieses Kontos weiter.
-		if (native()) await disableLocal().catch(() => {});
-		else if (deviceEnabled()) await disablePush().catch(() => {});
-		clearAccountData({ keepOwner: true });
-		pb.authStore.clear();
-		await accountCleared(); // Schlüssel der Verschlüsselung (tl-vault) und wartende Fotos (tl-photos) sind weg, bevor die Seite neu startet
+		// Gemeinsamer Weg (accountApi.js): hochladen, bei Übrigem nachfragen, sonst Gerät abmelden und Kontodaten löschen
+		const ask = await signOut({ force });
+		if (ask) { logoutAsk = ask; loggingOut = false; return; }
 		location.replace('/'); // frischer Start: nichts aus dem Speicher des alten Kontos bleibt stehen
 	}
 
@@ -332,7 +318,11 @@
 			if (saveState !== 'speichert') n = readNotify();
 			if (profState !== 'speichert' && profState !== 'ungültig') { prof = readProfile(); savedBody = bodyOf(prof); }
 		};
-		const un = pb.authStore.onChange(sync);
+		const un = pb.authStore.onChange(() => { authRec = pb.authStore.record; sync(); });
+		const goOnline = () => (online = true);
+		const goOffline = () => (online = false);
+		addEventListener('online', goOnline);
+		addEventListener('offline', goOffline);
 		const unProf = profileField.on(() => {
 			sync();
 			if (profState === 'lokal' && !profileField.pending()) profState = 'gespeichert';
@@ -354,7 +344,7 @@
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unCoach(); unTips(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unCoach(); unTips(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -378,12 +368,14 @@
 	const SEX = [{ key: 'm', label: 'Mann' }, { key: 'f', label: 'Frau' }];
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import Database from '@lucide/svelte/icons/database';
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import Trash from '@lucide/svelte/icons/trash-2';
 
 	// Eine Seite mit vier Gruppen (Verschlanken N14, V10 a): je Zeile ein Link oder ein Akkordeon mit Kurzfassung des
 	// Stands; Handlungsbedarf als Markierung im Teaser. Anker öffnen ihr Akkordeon (auch #pulsgurt/#health-puls im
 	// Akkordeon „Puls & Verbindungen“) und scrollen zum Ziel.
-	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, daten: false });
-	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls' };
+	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, daten: false, 'konto-loeschen': false });
+	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten' };
 	async function openFromHash() {
 		const id = decodeURIComponent(location.hash.slice(1));
 		const key = HASH_ACC[id] || (id in acc ? id : null);
@@ -401,6 +393,27 @@
 		el?.scrollIntoView({ block: 'center' });
 		el?.focus({ preventScroll: true });
 	}
+
+	// Konto (Freunde-Paket F4, Konzept freunde.md 3.4, 3.8, 3.9, 6.2): alles außer Abmelden, Datenschutz und Über braucht Netz.
+	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
+	let authRec = $state(pb.authStore.record);
+	const email = $derived(authRec?.email || '');
+	let pwOpen = $state(false);
+	let pwMsg = $state('');
+	let delOpen = $state(false);
+	function passwordDone(r) {
+		pwOpen = false;
+		if (r === 'relogin') { pb.authStore.clear(); location.replace('/'); return; } // geändert, neue Anmeldung kam nicht zustande: Daten bleiben
+		pwMsg = 'Passwort geändert. Andere Geräte werden abgemeldet.';
+	}
+	// „Erst exportieren“ aus der Rückfrage: Sheet zu, „Daten“ auf und zum Export
+	async function toExport() {
+		delOpen = false;
+		acc.daten = true;
+		await tick();
+		document.querySelector('[data-json-export]')?.scrollIntoView({ block: 'center' });
+	}
+	const netFlag = $derived(online ? [] : [{ text: 'Braucht Netz', tone: 'info' }]);
 
 	let hri = $state({ show: false, exists: false, open: 0 });
 	const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -658,7 +671,17 @@
 
 	<h2 class="tl-group-label">Konto</h2>
 	<div class="tl-acc">
-		<Disclosure variant="teaser" id="daten" level={3} icon={Database} title="Daten" teaser="Einheiten und Körperdaten als CSV" bind:open={acc.daten}>
+		<Disclosure variant="teaser" id="anmeldung" level={3} icon={KeyRound} title="Anmeldung" teaser={email || 'E-Mail und Passwort'} flags={netFlag} bind:open={acc.anmeldung}>
+			<div class="acct">
+				<p class="mail"><span class="mute">E-Mail</span><b>{email}</b></p>
+				<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber – wende dich an ihn (Kontakt unter „Über die App“).</p>
+				<button class="secondary" disabled={!online} onclick={() => { pwMsg = ''; pwOpen = true; }}>Passwort ändern</button>
+				{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
+				{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok /></p>{/if}
+			</div>
+		</Disclosure>
+		<Disclosure variant="teaser" id="daten" level={3} icon={Database} title="Daten" teaser="Alles als Datei · Einheiten und Körperdaten als CSV" bind:open={acc.daten}>
+			<JsonExport />
 			<DataExport active={acc.daten} />
 		</Disclosure>
 		<a class="tl-acc-link" href="/ueber">
@@ -666,10 +689,20 @@
 			<span class="dc-body"><span class="dc-title">Über die App</span><span class="dc-teaser">Stand, Datenschutz, Lizenzen, Bildnachweise</span></span>
 			<ChevronRight class="dc-chev" aria-hidden="true" />
 		</a>
+		<Disclosure variant="teaser" id="konto-loeschen" level={3} icon={Trash} title="Konto löschen" teaser="Alles am Server und auf diesem Gerät" flags={netFlag} bind:open={acc['konto-loeschen']}>
+			<div class="acct">
+				<p>Löscht dein Konto mit allen Einheiten, Routinen, Körperdaten, Fotos und Einstellungen – am Server und auf diesem Gerät. Vorher kannst du unter „Daten“ alles als Datei sichern.</p>
+				<button class="danger-out" disabled={!online} onclick={() => (delOpen = true)}>Konto löschen</button>
+				{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
+			</div>
+		</Disclosure>
 	</div>
 
 	<button class="tl-textbtn logout" onclick={() => logout()} disabled={loggingOut}><LogOut aria-hidden="true" />Abmelden</button>
 </main>
+
+<PasswordSheet open={pwOpen} {online} onclose={() => (pwOpen = false)} ondone={passwordDone} />
+<DeleteAccountSheet open={delOpen} {online} onclose={() => (delOpen = false)} onexport={toExport} />
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
@@ -695,6 +728,11 @@
 	.intro { margin: 0; font-size: 14px; }
 	.logout { margin: var(--section-gap) auto 0; color: var(--destructive-ink); }
 	.logout :global(svg) { width: 18px; height: 18px; }
+	.acct { display: grid; gap: 10px; }
+	.acct p { margin: 0; font-size: 14px; }
+	.acct .mail { display: grid; gap: 2px; }
+	.acct .mail b { font-size: 16px; overflow-wrap: anywhere; }
+	.acct button { justify-self: start; }
 	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 	.device { display: grid; gap: 10px; }
 	.device p, .device ol, .device h4 { margin: 0; }

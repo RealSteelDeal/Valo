@@ -75,13 +75,13 @@ export const RECIPIENTS = [
 	'Sonst niemand: keine Werbung, keine Analyse, kein Tracking, keine Schriften oder Bilder von fremden Servern.'
 ];
 
-/** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App. Stand F3: Export und Konto löschen in der App folgen mit F4. */
+/** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App (Export und Konto löschen seit F4 in den Einstellungen). */
 export const RIGHTS = [
-	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Einheiten und Körperdaten als CSV unter Einstellungen → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite; den vollständigen Export (JSON, bei Fotos nur Datum und Ansicht) bekommst du vom Betreiber.' },
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur Datum und Ansicht) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
-	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto löscht der Betreiber auf Wunsch.' },
+	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort).' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },
-	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft; Einschränkungen im Trainingsprofil löschen bzw. das Konto löschen lassen.' },
+	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft; Einschränkungen im Trainingsprofil löschen bzw. das Konto löschen.' },
 	{ title: 'Beschwerde', way: 'Bei der Datenschutzbehörde (in Österreich: dsb.gv.at).' }
 ];
 
