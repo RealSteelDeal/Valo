@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
 	navTransition, tabsStay, countValue, easeOut, celebrationAllowed, CELEBRATE_SHOULDER_MAX, countUp, play, createMoments,
-	MOMENT_ORDER, MOMENT_GAP, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder
+	MOMENT_ORDER, MOMENT_GAP, FEIER_KINDS, isFeier, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder
 } from '../../src/lib/motion.js';
 import { reducedMotion as gestureReduced } from '../../src/lib/gesture.js';
 import { reducedMotion } from '../../src/lib/motion.js';
@@ -98,6 +98,10 @@ test('Prinzip 12: keine Feier bei Schulterwert ab 4 oder steigendem Schulterwert
 	assert.equal(celebrationAllowed({ shoulder: '7' }), false);
 	assert.equal(celebrationAllowed({ shoulder: 0, shoulderRise: true }), false);
 	assert.equal(celebrationAllowed(), true);
+	// Erfolge J3: gesperrtes Trainingsprofil (Meiden unbekannt) und Meiden-Übung feiern nie
+	assert.equal(celebrationAllowed({ locked: true }), false);
+	assert.equal(celebrationAllowed({ avoid: true }), false);
+	assert.equal(celebrationAllowed({ shoulder: 2, locked: false, avoid: false }), true);
 });
 
 /** Zeitgeber zum Weiterdrehen von Hand. */
@@ -123,9 +127,12 @@ function clock() {
 	};
 }
 
-test('Momente: Reihenfolge Bestwert > Wochenziel > Meilenstein > Erledigt > Upload > Gewicht, nacheinander, je Art einmal', () => {
-	// Meilenstein (C3 d, Erfolge EF-2) nach dem Wochenziel: Er folgt oft aus derselben Woche, ist aber seltener
-	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'erledigt', 'upload', 'gewicht']);
+test('Momente: Reihenfolge Bestwert > Wochenziel > Meilenstein > Zone 2 > Erledigt > Upload > Gewicht > Heute, nacheinander, je Art einmal', () => {
+	// Meilenstein (C3 d, Erfolge EF-2) nach dem Wochenziel: Er folgt oft aus derselben Woche, ist aber seltener.
+	// EF-3/M3a: Zone 2 allein (D9 b) nach den Feiern, der Trainingstag (D3 b) als Einladung zuletzt.
+	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute']);
+	assert.deepEqual(FEIER_KINDS, ['bestwert', 'wochenziel', 'meilenstein', 'zone2']);
+	assert.equal(isFeier('upload'), false, 'Upload-Status ist Rückmeldung, nie versteckt');
 	const c = clock();
 	const q = createMoments({ schedule: c.schedule, cancel: c.cancel });
 	const log = [];
@@ -157,6 +164,18 @@ test('Momente: Seitenwechsel beendet Wartende ohne Leuchten (Endzustand); ausges
 	off.add({ kind: 'bestwert', play: () => { l2.push('play'); return 1; }, end: () => l2.push('ende') });
 	c.advance(100);
 	assert.deepEqual(l2, ['ende'], 'Schalter „Erfolge zeigen“ aus (ab EF): nur Endzustand');
+	// K1: über setEnabled nur Feiern aus, Rückmeldungen laufen weiter
+	const sel = createMoments({ schedule: c.schedule, cancel: c.cancel });
+	sel.setEnabled((k) => !isFeier(k));
+	const l4 = [];
+	sel.add({ kind: 'wochenziel', play: () => { l4.push('w'); return 1; }, end: () => l4.push('w:ende') });
+	sel.add({ kind: 'upload', play: () => { l4.push('u'); return 1; }, end: () => l4.push('u:ende') });
+	c.advance(1000);
+	assert.deepEqual(l4, ['w:ende', 'u']);
+	sel.setEnabled(null);
+	sel.add({ kind: 'bestwert', play: () => { l4.push('b'); return 1; } });
+	c.advance(1000);
+	assert.deepEqual(l4.at(-1), 'b');
 	// ein Moment, dessen Abspielen scheitert, hält die Schlange nicht an
 	const l3 = [];
 	q.add({ kind: 'bestwert', play: () => { throw new Error('weg'); }, end: () => l3.push('b:ende') });

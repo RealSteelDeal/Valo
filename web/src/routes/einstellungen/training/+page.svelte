@@ -540,7 +540,7 @@
 				</div>
 			{:else if okText}
 				<p class="okmsg" role="status">
-					{#if pendingUp}<span class="offl"><CloudOff aria-hidden="true" />{okText}</span>{:else}<OkText text={okText} ok />{/if}
+					{#if pendingUp}<span class="offl"><CloudOff aria-hidden="true" />{okText}</span>{:else}<OkText text={okText} ok saved />{/if}
 				</p>
 			{/if}
 		</div>
