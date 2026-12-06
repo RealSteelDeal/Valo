@@ -98,18 +98,18 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 
 | | **Studio** | **Puls** | **Klar** |
 |---|---|---|---|
-| Status | angelehnt an das Vorbild-Studio, belegt durch R0 | Entwurf (G) | Entwurf (G) |
+| Status | angelehnt an das Vorbild-Studio, belegt durch R0 | gebaut R4 (G) | gebaut R4 (G) |
 | Charakter | kraftvoll, kontrastreich, sportlich | modern, weich, lebendig | schlicht, ruhig, sachlich |
 | Überschriften | Archivo 800, VERSALIEN, breit (Seitentitel 125 %, Kartentitel 112,5 %, Abschnitt 100 %) | Inter 750, eng gesetzt (−0,025 em) | Inter 650, normal |
 | Fließtext | Inter 400–700 | Inter 400–650 | Inter 400–600 |
-| Zahlen | Archivo 800, Breite 100 %, tabellarisch, −0,01 em · 60/38/28 px | Inter 800, tabellarisch, −0,045 em · 76/48/38 px | Inter 600, tabellarisch · 60/36/26 px |
-| Kennzahlen | Zeile ohne Icons (Verschlanken N13, `KpiRow`): Beschriftung Inter 600 12 px, Wert 20 px in Archivo, Bezug 13 px; bis 3 Werte, ab 390 px 4; vorher Umkehrfläche mit Icon | (R4: getönte Fläche möglich, ohne Icon) | (R4: Haarlinie, ohne Icon) |
+| Zahlen | Archivo 800, Breite 100 %, tabellarisch, −0,01 em · 60/38/28 px | Inter 800, tabellarisch, −0,03 em · 56/36/26 px (R4) | Inter 600, tabellarisch, −0,02 em · 50/32/22 px (R4) |
+| Kennzahlen | Zeile ohne Icons (Verschlanken N13, `KpiRow`): Beschriftung Inter 600 12 px, Wert 20 px in Archivo, Bezug 13 px; bis 3 Werte, ab 390 px 4; vorher Umkehrfläche mit Icon | Zeile wie Studio, Zellen auf `--muted` ohne Rand (R4; nicht auf `--primary-soft`, das heißt „gewählt“, N7) | Zeile wie Studio, Zellen auf `--card` mit 1-px-Rand (R4) |
 | KindIcon, Hinweis-Callout | volle Kachel (Kraft `--icon-bg`, Ausdauer `--info`) bzw. getönte Fläche | getönte Kachel bzw. Fläche | ohne Kachel; Callout auf `--muted` |
 | Grundradius | 0 px (Eingaben 2 px, Karten 4 px, Hervorhebungskarte 20 px) | 20 px (Knöpfe Pille) | 12 px (Knöpfe 10 px) |
 | Karten | 1 px Rand, flach; hervorgehoben (Heute-Karte) als dunkle Umkehrfläche mit 20-px-Radius und Akzentband mit schräger Schnittkante oben, Starten-Knopf orange mit dunkler Schrift | ohne Rand, weicher Schatten | 1 px Rand, flach |
-| Knöpfe | Hauptaktion 48 px, eckig, Inter 700 versal +0,04 em, im Hellmodus mit leichtem Schatten (`--btn-shadow`); Nebenaktion 44 px, 1-px-Rahmen `--control-border`, Inter 600 15 px in Satzschrift, Schrift `--foreground` (Verschlanken N6) | 48 px, Pille | 46 px, ruhig |
-| Abschnittstitel | 18 px, Icon 20 px frei in `--icon`, ohne Kachel, Linie und Balken (Verschlanken N4; bis dahin 21 px mit Akzentkachel 40 px und Akzentbalken) | 25 px, Icon 26 px frei in `--icon` (ohne Kachel) | 21 px, Icon frei in Schriftfarbe, Haarlinie darunter |
-| Seitentitel Unterseite | 24 px (Breite 100 %; Tab-Seiten ebenfalls 24 px, 112,5 %; N3) | 32 px | 27 px |
+| Knöpfe | Hauptaktion 48 px, eckig, Inter 700 versal +0,04 em, im Hellmodus mit leichtem Schatten (`--btn-shadow`); Nebenaktion 44 px, 1-px-Rahmen `--control-border`, Inter 600 15 px in Satzschrift, Schrift `--foreground` (Verschlanken N6) | 48 px, Pille, Satzschrift (`--btn-case: none`, R4) | 48 px (N6 statt 46), Radius 10 px, Satzschrift (R4) |
+| Abschnittstitel | 18 px, Icon 20 px frei in `--icon`, ohne Kachel, Linie und Balken (Verschlanken N4; bis dahin 21 px mit Akzentkachel 40 px und Akzentbalken) | 18 px (N4, R4), Icon 22 px frei in `--icon` (ohne Kachel) | 18 px (N4, R4), Icon 20 px frei in Schriftfarbe, ohne Linie (N4) |
+| Seitentitel Unterseite | 24 px (Breite 100 %; Tab-Seiten ebenfalls 24 px, 112,5 %; N3) | 24 px (N3, R4) | 24 px (N3, R4) |
 | Tab-Leiste | Kartenfläche mit Linie, aktiver Tab mit 3-px-Balken oben und Icon in `--primary-ink`, Beschriftung Inter 700 11 px (fließend, ab 360 px ≥ 10,3 px; Inter-Versalien passen in 5 Tabs nicht) | Glas (Blur), aktiver Tab als getönte Pille | ruhig, aktiver Tab dunkler + Punkt |
 | Sheet | Radius 16 px, Schatten, ohne Akzentkante | Radius 28 px, tiefer Schatten | Radius 16 px |
 | Druck-Feedback | `translateY(2px)` (nach unten drücken) | `scale(.97)` | `scale(.97)` |
@@ -421,6 +421,8 @@ Die Werte gelten mit den Vorgabefarben der übrigen Rollen (wie in den Token-Tab
 
 #### Form-, Schrift- und Bewegungs-Tokens
 
+Seit R4 (6. 12. 2026) gebaut, Quelle `web/scripts/tokens/themes.mjs` (`FORM.studio/puls/klar`, jedes Theme legt jeden Token fest; Test in `themeColor.test.js`). Die Werte für Puls und Klar folgen dem Entwurf, außer wo das Verschlanken-Konzept (N1–N15) später entschieden hat: Titeltreppe 24/18 px für alle Themes (N3–N5), keine Linie unter Abschnittstiteln (N4), Hauptaktion 48 px (N6), Kennzahlen nie auf der Akzenttönung (N7: getönt = gewählt), Kartenpolster 16/14 px statt 18/16 (N1). Zeilen ohne gebauten Token (`--card-accent-edge`, `--tab-label-case`, `--num-stretch`, `--num-field-*`, `--kpi-radius`, `--kpi-label-icon`) sind weiter Entwurf für alle Themes; Protokoll `docs/protokoll/2026-12-06-redesign-r4.md`.
+
 | Token | Studio | Puls | Klar |
 |---|---|---|---|
 | `--font-heading` | `'Archivo', 'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` |
@@ -431,62 +433,62 @@ Die Werte gelten mit den Vorgabefarben der übrigen Rollen (wie in den Token-Tab
 | `--heading-leading` | `1.05` | `1.08` | `1.15` |
 | `--heading-stretch` | `112.5%` | `100%` | `100%` |
 | `--title-stretch` | `112.5%` | `100%` | `100%` |
-| `--page-title-size` | `24px` | `clamp(34px, 9vw, 44px)` | `clamp(30px, 8vw, 36px)` |
-| `--page-title-sub-size` | `24px` | `32px` | `27px` |
+| `--page-title-size` | `24px` | `24px` | `24px` |
+| `--page-title-sub-size` | `24px` | `24px` | `24px` |
 | `--page-title-sub-stretch` | `100%` | `100%` | `100%` |
-| `--section-title-size` | `18px` | `25px` | `21px` |
+| `--section-title-size` | `18px` | `18px` | `18px` |
 | `--card-title-size` | `18px` | `18px` | `17px` |
 | `--card-title-font` | `var(--font-heading)` | `var(--font-sans)` | `var(--font-sans)` |
 | `--card-title-weight` | `800` | `700` | `650` |
 | `--card-title-case` | `uppercase` | `none` | `none` |
 | `--card-title-tracking` | `0` | `-0.015em` | `-0.01em` |
 | `--card-title-stretch` | `112.5%` | `100%` | `100%` |
-| `--section-title-tile` | `20px` | `28px` | `24px` |
+| `--section-title-tile` | `20px` | `22px` | `20px` |
 | `--section-title-tile-radius` | `0px` | `0px` | `0px` |
 | `--section-title-tile-bg` | `transparent` | `transparent` | `transparent` |
 | `--section-title-tile-fg` | `var(--icon)` | `var(--icon)` | `var(--foreground)` |
-| `--section-title-line` | `0 solid transparent` | `0 solid transparent` | `1px solid var(--border)` |
+| `--section-title-line` | `0 solid transparent` | `0 solid transparent` | `0 solid transparent` |
 | `--section-title-bar-w` | `0px` | `0px` | `0px` |
 | `--section-title-bar-h` | `0px` | `0px` | `0px` |
-| `--sheet-title-size` | `23px` | `27px` | `23px` |
-| `--section-title-gap` | `8px` | `12px` | `12px` |
-| `--section-title-pad` | `0px` | `0px` | `10px` |
+| `--sheet-title-size` | `23px` | `24px` | `22px` |
+| `--section-title-gap` | `8px` | `10px` | `8px` |
+| `--section-title-pad` | `0px` | `0px` | `0px` |
 | `--section-gap` | `24px` | `24px` | `24px` |
 | `--section-head-gap` | `8px` | `8px` | `8px` |
 | `--row-min` | `48px` | `48px` | `48px` |
 | `--row-min-sub` | `52px` | `52px` | `52px` |
-| `--num-md` | `22px` | `38px` | `26px` |
+| `--num-md` | `22px` | `26px` | `22px` |
 | `--day-size` | `34px` | `34px` | `34px` |
 | `--radius` | `0px` | `1.25rem` | `0.75rem` |
 | `--radius-control` | `2px` | `14px` | `10px` |
 | `--radius-pill` | `0px` | `999px` | `8px` |
-| `--btn-height` | `48px` | `48px` | `46px` |
-| `--btn-font` | `700 15px/1.15 var(--font-sans)` | `650 16px/1 var(--font-sans)` | `600 16px/1 var(--font-sans)` |
+| `--btn-height` | `48px` | `48px` | `48px` |
+| `--btn-font` | `700 15px/1.15 var(--font-sans)` | `650 16px/1.15 var(--font-sans)` | `600 16px/1.15 var(--font-sans)` |
 | `--btn-case` | `uppercase` | `none` | `none` |
 | `--btn-tracking` | `0.04em` | `-0.01em` | `0` |
 | `--btn-radius` | `0px` | `999px` | `10px` |
 | `--btn-secondary-border` | `1px` (N6, vorher 2 px) | `1px` | `1px` |
 | `--btn-secondary-fg` | `var(--foreground)` (N6, vorher `--primary-ink`) | `var(--foreground)` | `var(--foreground)` |
 | `--btn-secondary-line` | `var(--control-border)` | `var(--control-border)` | `var(--control-border)` |
-| `--btn-secondary-font` | `600 15px/1.2 var(--font-sans)` | `600 16px/1 var(--font-sans)` | `600 16px/1 var(--font-sans)` |
+| `--btn-secondary-font` | `600 15px/1.2 var(--font-sans)` | `600 16px/1.2 var(--font-sans)` | `600 16px/1.2 var(--font-sans)` |
 | `--btn-secondary-height` | `44px` | `44px` | `44px` |
-| `--control-h` | `44px` (N12) | wie Studio bis R4 | wie Studio bis R4 |
-| `--control-h-lg` | `48px` (N12, Zeile mit Hauptaktion) | wie Studio bis R4 | wie Studio bis R4 |
-| `--acc-row-min` | `60px` (N8) | wie Studio bis R4 | wie Studio bis R4 |
-| `--acc-icon` | `20px` (N8) | wie Studio bis R4 | wie Studio bis R4 |
-| `--acc-title-font` | `600 16px/1.25 var(--font-sans)` (N8) | wie Studio bis R4 | wie Studio bis R4 |
-| `--acc-teaser-size` | `13px` (N8) | wie Studio bis R4 | wie Studio bis R4 |
-| `--info-dot` | `22px` (N10) | wie Studio bis R4 | wie Studio bis R4 |
-| `--info-dot-sm` | `20px` (N10) | wie Studio bis R4 | wie Studio bis R4 |
-| `--info-dot-surface` | `var(--info-soft)` (N10) | wie Studio bis R4 | wie Studio bis R4 |
-| `--tip-edge` | `4px` (N11) | wie Studio bis R4 | wie Studio bis R4 |
-| `--tip-icon` | `32px` (N11) | wie Studio bis R4 | wie Studio bis R4 |
-| `--kpi-label-font` | `600 12px/1.2 var(--font-sans)` (N13) | wie Studio bis R4 | wie Studio bis R4 |
-| `--kpi-value-size` | `20px` (N13) | wie Studio bis R4 | wie Studio bis R4 |
-| `--kpi-sub-size` | `13px` (N13) | wie Studio bis R4 | wie Studio bis R4 |
+| `--control-h` | `44px` (N12) | `44px` | `44px` |
+| `--control-h-lg` | `48px` (N12, Zeile mit Hauptaktion) | `48px` | `48px` |
+| `--acc-row-min` | `60px` (N8) | `60px` | `60px` |
+| `--acc-icon` | `20px` (N8) | `20px` | `20px` |
+| `--acc-title-font` | `600 16px/1.25 var(--font-sans)` (N8) | `650 16px/1.25 var(--font-sans)` | `600 16px/1.25 var(--font-sans)` |
+| `--acc-teaser-size` | `13px` (N8) | `13px` | `13px` |
+| `--info-dot` | `22px` (N10) | `22px` | `22px` |
+| `--info-dot-sm` | `20px` (N10) | `20px` | `20px` |
+| `--info-dot-surface` | `var(--info-soft)` (N10) | `var(--info-soft)` | `var(--muted)` |
+| `--tip-edge` | `4px` (N11) | `4px` | `3px` |
+| `--tip-icon` | `32px` (N11) | `32px` | `32px` |
+| `--kpi-label-font` | `600 12px/1.2 var(--font-sans)` (N13) | `600 12px/1.2 var(--font-sans)` | `600 12px/1.2 var(--font-sans)` |
+| `--kpi-value-size` | `20px` (N13) | `22px` | `20px` |
+| `--kpi-sub-size` | `13px` (N13) | `13px` | `13px` |
 | `--card-border-width` | `1px` | `0px` | `1px` |
 | `--card-radius` | `4px` | `20px` | `12px` |
-| `--card-pad` | `12px` | `18px` | `16px` |
+| `--card-pad` | `12px` | `16px` | `14px` |
 | `--card-accent-edge` | `0px` | `0px` | `0px` |
 | `--card-hero-radius` | `20px` | `var(--card-radius)` | `var(--card-radius)` |
 | `--hero-band-h` | `4px` | `0px` | `0px` |
@@ -494,7 +496,7 @@ Die Werte gelten mit den Vorgabefarben der übrigen Rollen (wie in den Token-Tab
 | `--hero-band-clip` | `polygon(0 0, 100% 0, 100% 4px, 0 100%)` | `none` | `none` |
 | `--chip-radius` | `0px` | `999px` | `8px` |
 | `--sheet-radius` | `16px` | `28px` | `16px` |
-| `--tabbar-bg` | `var(--card)` | `color-mix(in oklch, var(--card) 80%, transparent)` | `var(--background)` |
+| `--tabbar-bg` | `var(--card)` | `var(--glass)` | `var(--background)` |
 | `--tabbar-blur` | `0px` | `18px` | `0px` |
 | `--tabbar-border` | `1px solid var(--border)` | `0 solid transparent` | `1px solid var(--border)` |
 | `--tab-fg` | `var(--muted-foreground)` | `var(--muted-foreground)` | `var(--muted-foreground)` |
@@ -510,16 +512,16 @@ Die Werte gelten mit den Vorgabefarben der übrigen Rollen (wie in den Token-Tab
 | `--press-scale` | `1` | `0.97` | `0.97` |
 | `--press-shift` | `2px` | `0px` | `0px` |
 | `--num-font` | `var(--font-display)` | `var(--font-display)` | `var(--font-display)` |
-| `--num-weight` | `800` | `800` | `600` |
-| `--num-tracking` | `-0.01em` | `-0.045em` | `-0.02em` |
+| `--num-weight` | `700` (R4, wie gebaut) | `800` | `600` |
+| `--num-tracking` | `0` (R4, wie gebaut) | `-0.03em` | `-0.02em` |
 | `--num-stretch` | `100%` | `100%` | `100%` |
 | `--num-field-stretch` | `75%` | `100%` | `100%` |
 | `--num-field-fit` | `0.41` | `0.32` | `0.32` |
-| `--num-xl` | `60px` | `76px` | `60px` |
-| `--num-lg` | `38px` | `48px` | `36px` |
-| `--num-md` | `28px` | `38px` | `26px` |
-| `--kpi-bg` | `var(--muted)` | `var(--primary-soft)` | `var(--card)` |
-| `--kpi-border` | `0 solid transparent` | `0 solid transparent` | `1px solid var(--border)` |
+| `--num-xl` | `52px` (R4, wie gebaut) | `56px` | `50px` |
+| `--num-lg` | `32px` (R4, wie gebaut) | `36px` | `32px` |
+| `--num-md` | `22px` (R4, wie gebaut) | `26px` | `22px` |
+| `--kpi-bg` | `var(--card)` (R4, wie gebaut) | `var(--muted)` | `var(--card)` |
+| `--kpi-border` | `var(--card-border-width)` (R4, wie gebaut) | `0px` | `var(--card-border-width)` |
 | `--kpi-radius` | `0px` | `var(--card-radius)` | `var(--card-radius)` |
 | `--kpi-label-icon` | `var(--icon)` | `var(--primary-ink)` | `var(--muted-foreground)` |
 | `--kind-bg` | `var(--icon-bg)` | `var(--icon-soft)` | `transparent` |
@@ -611,7 +613,7 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 
 ### 5.3 Bedienung (Einstellungen → Darstellung)
 
-- Theme-Karten mit Mini-Vorschau (Kopf, Abschnittstitel, Knopf, Tab-Leiste) und Radio-Semantik.
+- Theme-Karten mit Mini-Vorschau (Kopf, Abschnittstitel, Knopf, Tab-Leiste) und Radio-Semantik (gebaut R4: `ThemePicker.svelte`, Vorschau über `--pv-<theme>-…` im gerade aufgelösten Modus, Pfeiltasten, Wechsel als Kreis wie der Modus).
 - Segment „Automatisch | Hell | Dunkel“, je Feld Lucide-Icon 16 px über dem Text (`sun-moon`, `sun`, `moon`), Felder 52 px hoch, Schrift 14 px: So passt „Automatisch“ auch bei 360 px ins Feld. Der Hinweis darunter („gerade hell/dunkel“) mit `aria-live="polite"`.
 - Vier Farbzeilen (Akzent, Hinweise, Icons, Diagramme). Jede Zeile zeigt Swatches (Kreis 32 px in 56-px-Ziel) mit Namen, bei Hinweisen und Icons zuerst „Wie Akzent“, am Ende „Eigene“. Darunter die Live-Vorschau: Knopf, Schalter, Hinweis-Box, Diagrammlinie in hell **und** dunkel nebeneinander, mit Kontrast-Badge (Lucide `circle-check` + „AA · 5,2 : 1“). Bei Bedarf folgt der Nachregel-Hinweis.
 - „Zurücksetzen“ (nur aktiv, wenn etwas geändert ist) setzt die Farben des aktuellen Themes zurück, mit 5 s Rückgängig.
@@ -636,10 +638,10 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 
 | Rolle | Studio | Puls | Klar | Zeilenhöhe | Verwendung |
 |---|---|---|---|---|---|
-| Seitentitel (`h1`) | Archivo 800 112,5 % VERSAL 24 px fest (Verschlanken N3) | Inter 750 34–44 px | Inter 650 30–36 px | 1,05 / 1,08 / 1,15 | je Seite einmal |
-| Seitentitel Unterseite | Archivo 800 100 % VERSAL 24 px (fest, auch bei 360 px; `--page-title-sub-stretch` 100 %; N3) | Inter 750 32 px | Inter 650 27 px | 1,05 | neben dem Zurück-Knopf; Regel: ≥ 1,25 × Abschnittstitel |
-| Abschnittstitel (`h2`) | Archivo 800 112,5 % VERSAL 18 px (N4) | Inter 750 25 px | Inter 650 21 px | 1,05 | immer mit Icon (Studio frei 20 px in `--icon` seit N4, Puls/Klar frei) |
-| Sheet-Titel | 23 px | 27 px | 23 px | 1,1 | eigene Größe `--sheet-title-size` (seit N4 nicht mehr Abschnitt + 2 px) |
+| Seitentitel (`h1`) | Archivo 800 112,5 % VERSAL 24 px fest (Verschlanken N3) | Inter 750 24 px (N3, R4) | Inter 650 24 px (N3, R4) | 1,05 / 1,08 / 1,15 | je Seite einmal |
+| Seitentitel Unterseite | Archivo 800 100 % VERSAL 24 px (fest, auch bei 360 px; `--page-title-sub-stretch` 100 %; N3) | Inter 750 24 px (R4) | Inter 650 24 px (R4) | 1,05 | neben dem Zurück-Knopf; Regel: ≥ 1,25 × Abschnittstitel |
+| Abschnittstitel (`h2`) | Archivo 800 112,5 % VERSAL 18 px (N4) | Inter 750 18 px (N4, R4) | Inter 650 18 px (N4, R4) | 1,05 | immer mit Icon (Studio frei 20 px in `--icon` seit N4, Puls/Klar frei) |
+| Sheet-Titel | 23 px | 24 px (R4) | 22 px (R4) | 1,1 | eigene Größe `--sheet-title-size` (seit N4 nicht mehr Abschnitt + 2 px) |
 | Kartentitel (`h3`) | Archivo 800 112,5 % VERSAL 18 px | Inter 700 18 px | Inter 650 17 px | 1,15 | |
 | Label | Inter 600 14 px | gleich | gleich | 1,3 | Felder, Kachelnamen |
 | Fließtext | Inter 400 16 px | gleich | gleich | 1,55 | |
@@ -648,9 +650,9 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 | Knopf (Hauptaktion) | Inter 700 15 px VERSAL +0,04 em | Inter 650 16 px | Inter 600 16 px | 1 | genau einer je Ansicht (N6) |
 | Knopf (Nebenaktion, Textknopf) | Inter 600 15 px, Satzschrift | Inter 600 16 px | Inter 600 16 px | 1,2 | Rahmen 44 px bzw. ohne Rahmen (N6) |
 | Tab-Beschriftung | Inter 700 11 px | Inter 650 11 px | Inter 600 11 px | 1,1 | fließend `clamp(10.3px, 2.92cqi, 11px)` an der Tab-Leiste (cqi = Leiste ohne Seitenabstand): 11 px ab 386 px, darunter 10,3 px |
-| Zahl XL (Timer, Uhr) | Archivo 800 100 % 60 px −0,01 em | Inter 800 76 px −0,045 em | Inter 600 60 px −0,02 em | 1 | tabellarisch |
-| Zahl L (Pause, Kachel groß) | 38 px | 48 px | 36 px | 1 | |
-| Zahl M (KPI) | 22 px (`--num-md`, N1) | 38 px | 26 px | 1 | Einheit 14 px daneben |
+| Zahl XL (Timer, Uhr) | Archivo 700 52 px (wie gebaut, R4) | Inter 800 56 px −0,03 em (R4) | Inter 600 50 px −0,02 em (R4) | 1 | tabellarisch |
+| Zahl L (Pause, Kachel groß) | 32 px (R4) | 36 px (R4) | 32 px (R4) | 1 | |
+| Zahl M (KPI) | 22 px (`--num-md`, N1) | 26 px (R4) | 22 px (R4) | 1 | Einheit 14 px daneben |
 
 Regeln: Eingaben immer 16 px (kein iOS-Zoom), Höhe `--control-h` 44 px, in einer Zeile mit der Hauptaktion `--control-h-lg` 48 px; Felder und Knöpfe einer Zeile gleich hoch, an der Unterkante ausgerichtet, Einheit im Feld, Datumsfelder ohne WebKit-Innenmaße; ein Datum, das meist „heute“ ist, darf als Chip stehen (Verschlanken N12). Weniger als 12 px nur für Tab-Beschriftungen (fließend, 11 px; ab 360 px ≥ 10,3 px). Zahlen immer `font-variant-numeric: tabular-nums`, damit Timer nicht springen. Versalien nur bei Studio-Überschriften, der Hauptaktion (N6), Tabs und Überzeilen, nie im Fließtext oder an Nebenaktionen. Zeilenlänge höchstens 65 Zeichen. `text-wrap: balance` für Titel; Seiten- und Abschnittstitel zusätzlich `overflow-wrap: break-word` als Rückfall (nicht `anywhere`, das bricht Wörter schon, bevor eine Trennstelle greift), lange Komposita mit `&shy;`. Seitenkopf mit Aktion bricht um (`flex-wrap`), die Aktion rutscht unter den Titel. Container-Query-Einheiten (`cqi`) beziehen sich auf die Inhaltsspalte (`main`), nie auf Elemente mit fixierten Kindern (Tab-Leiste, Pausen-Panel). Studio: Seitentitel ≥ 1,25 × Abschnitt gilt auch bei 360 px (24 : 18 px, Verschlanken N3/N4). Gruppenbeschriftung (Stufe 3, `.tl-group-label`): Inter 700 12 px VERSAL in `--muted-foreground`, nur über Listen, Zeilengruppen und Akkordeon-Gruppen, nie allein als Titel eines Abschnitts mit Karten (N5).
 
@@ -1076,7 +1078,7 @@ Jedes Paket ist ein eigener Branch und PR mit Tests im gleichen Commit. Nach jed
 | **R1 Token-Fundament** | Generator, Ebenen, Vierer-Rollen, `--control-border`, `--ring` getrennt, Altnamen umgehängt, Hex entfernt, Theme **Studio** mit den Farben aus R0 (Signalorange H 52, Graphit, neutrales Grau), Schrift und Formen noch wie heute | leicht (Orange etwas gelber, Grau statt Braunschwarz, Kontrastkorrekturen) | `themeColor`-Matrix mit Kreuzpaaren, Hex-Verbot, `--warning`-Verbot |
 | **R2 Überschriften + Grundbausteine** | `PageHeader`, `SectionTitle`, `Segment`, `Chip`, `ChoiceCard`, `SettingRow`, `Message`, Knopf-Varianten vereinheitlicht; Studio-Schrift Archivo (statt Barlow Condensed) und Studio-Formen (eckig, Hervorhebungskarte, Tab-Leiste) | **ja: auffälligere Überschriften, neue Studio-Schrift** (Rückmeldung zu Einstellungen) | `whitespace`, `ui.spec` |
 | **R3 Umschaltung + Darstellung** | Startskript, `data-mode`, `theme-color`, `DEVICE_KEYS`, Abschnitt Darstellung (Modus; die Theme-Karten erscheinen mit R4), Swift-Plugin `Appearance` | Moduswahl | Boot im `vm`, `appearance.spec` |
-| **R4 Puls + Klar** | Token-Blöcke und Formtokens (Zahlen, Kennzahl-Kacheln, Abschnittstitel ohne Kachel), Tab-Leiste/Sheet/Karten-Varianten über Tokens | drei Themes | `ui.spec` je Theme |
+| **R4 Puls + Klar** (gebaut 6. 12. 2026, Protokoll `docs/protokoll/2026-12-06-redesign-r4.md`) | Token-Blöcke und Formtokens (Zahlen, Kennzahl-Kacheln, Abschnittstitel ohne Kachel), Tab-Leiste/Sheet/Karten-Varianten über Tokens | drei Themes | `ui.spec` je Theme |
 | **R5 Eigene Farben** | Engine (`lib/color.js`), Farbzeilen, Cache-CSS, Hinweise | Farbwahl | Eigenschaftstest, E2E Nachmessen |
 | **R6 Logo + Name** (gebaut 6. 12. 2026) | Richtung A umsetzen (entschieden), kleine Variante als Favicon 16/32, PNGs, Splash, Manifest; Name „Valo“ mit Wortmarke VALO (Revision Kapitel 2); iOS-AppIcon und Anzeigename der iPhone-App erst in der iOS-Phase (Web zuerst) | neues Icon, neuer Name | Smoke-Test Manifest, `brand.test.js`, `marke.spec.js` |
 | **R7 Querschnitt** (gebaut 6. 12. 2026, Protokoll `docs/protokoll/2026-12-06-redesign-r7.md`) | Skelette, Leerzustände, Offline-Banner, `ConfirmSheet` statt `window.confirm`, `+error.svelte`, Update-Hinweis, Über die App (war seit F3 da) | ruhigere Zustände | E2E je Zustand |

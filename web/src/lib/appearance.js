@@ -1,4 +1,4 @@
-// Darstellung (Redesign R3): Modus Automatisch | Hell | Dunkel als Gerätedaten (tl-appearance, in DEVICE_KEYS von
+// Darstellung (Redesign R3/R4): Theme Studio | Puls | Klar und Modus Automatisch | Hell | Dunkel als Gerätedaten (tl-appearance, in DEVICE_KEYS von
 // account.js; Konzept 15.5). Angewendet wird über das Startskript (appearanceBoot.js, window.__tlAppearance), damit
 // Startskript und Einstellungen dieselbe Regel nutzen; in der iPhone-App zusätzlich über das native Plugin
 // „Appearance“ (Statusleiste, Tastatur, Datums-Räder, Hintergrund der WebView).
@@ -13,6 +13,13 @@ export const MODE_CHOICES = [
 	{ key: 'light', label: 'Hell' },
 	{ key: 'dark', label: 'Dunkel' }
 ];
+// Theme-Karten (R4, Konzept 5.3): Name und Kurzbeschreibung; Reihenfolge = Standard zuerst (Studio, Konzept 18.2)
+export const THEME_CHOICES = [
+	{ key: 'studio', label: 'Studio', hint: 'Kraftvoll, breite Versal-Überschriften, eckig' },
+	{ key: 'puls', label: 'Puls', hint: 'Modern, rund, große Zahlen' },
+	{ key: 'klar', label: 'Klar', hint: 'Schlicht, ruhig, feine Linien' }
+];
+export const THEMES = THEME_CHOICES.map((c) => c.key);
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 
 function storage() {
@@ -41,6 +48,12 @@ const systemDark = () => {
 	try { return !!globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches; } catch { return false; }
 };
 
+/** Gewähltes Theme: studio | puls | klar. */
+export function themePref() {
+	const t = globalThis.__tlAppearance?.theme?.();
+	return THEMES.includes(t) ? t : readAppearance().theme;
+}
+
 /** Aufgelöster Modus (light | dark), wie er gerade am <html> steht. */
 export function resolvedMode() {
 	const m = globalThis.document?.documentElement?.getAttribute('data-mode');
@@ -54,12 +67,14 @@ export function themeColor(theme, mode) {
 	return (THEME_COLORS[theme] ?? THEME_COLORS.studio)[mode === 'dark' ? 'dark' : 'light'];
 }
 
-/** Modus am <html> anwenden (über das Startskript, sonst selbst); gibt den aufgelösten Modus zurück. */
-function applyWeb(mode) {
+/** Theme und Modus am <html> anwenden (über das Startskript, sonst selbst); gibt den aufgelösten Modus zurück. */
+function applyWeb(mode, theme) {
 	const boot = globalThis.__tlAppearance;
-	if (boot?.set) return boot.set(mode);
+	if (boot?.set) return boot.set(mode, theme);
 	const resolved = mode === 'auto' ? (systemDark() ? 'dark' : 'light') : mode;
-	globalThis.document?.documentElement?.setAttribute('data-mode', resolved);
+	const root = globalThis.document?.documentElement;
+	if (theme) root?.setAttribute('data-theme', theme);
+	root?.setAttribute('data-mode', resolved);
 	return resolved;
 }
 
@@ -82,50 +97,71 @@ export function themeOrigin(now = Date.now()) {
  * ein Systemwechsel unter „Automatisch“ läuft nie hierüber (Startskript, sofort).
  */
 // Der Wechsel einer View Transition steht erst in ihrem Update-Callback (nächster Frame) am <html>. Zwei schnelle Wechsel
-// (Pfeiltasten, Doppeltipp) dürfen sich deshalb nicht am alten data-mode messen, und ein noch ausstehender Callback
-// wendet immer den zuletzt gewählten Modus an statt seines eigenen.
+// (Pfeiltasten, Doppeltipp) dürfen sich deshalb nicht am alten Stand messen, und ein noch ausstehender Callback
+// wendet immer die zuletzt gewählte Darstellung an statt seiner eigenen. Verglichen wird „Theme|Modus“ (R4: auch ein
+// Theme-Wechsel läuft als Kreis).
 let wanted = null;
 let pendingTo = null;
+// Läuft der Kreis noch, wechselt ein weiterer Wechsel ohne neuen Kreis: Chromium stürzt ab, wenn eine zweite View
+// Transition startet, während die Clip-Path-Animation der ersten auf ::view-transition-new läuft (R4, E2E).
+let running = null;
 
-function applyWithCircle(mode, resolved) {
+function applyWithCircle(next, resolved) {
 	const doc = globalThis.document;
 	const root = doc?.documentElement;
-	wanted = mode;
-	const from = pendingTo ?? root?.getAttribute('data-mode');
+	wanted = next;
+	const target = `${next.theme}|${resolved}`;
+	const from = pendingTo ?? `${root?.getAttribute('data-theme') || 'studio'}|${root?.getAttribute('data-mode')}`;
 	const at = themeOrigin();
-	if (pendingTo) pendingTo = resolved;
-	if (!root || from === resolved || !at || !canViewTransition() || reducedMotion()) return applyWeb(mode);
+	if (pendingTo) pendingTo = target;
+	if (!root || from === target || !at || !canViewTransition() || reducedMotion()) return applyWeb(next.mode, next.theme);
+	if (running) {
+		// Der Callback der laufenden steht noch aus: er wendet `wanted` an. Sonst gleich anwenden.
+		if (pendingTo) { pendingTo = target; return resolved; }
+		return applyWeb(next.mode, next.theme);
+	}
 	root.dataset.vt = 'theme';
-	pendingTo = resolved;
+	pendingTo = target;
 	try {
-		const vt = doc.startViewTransition(() => { pendingTo = null; applyWeb(wanted); });
+		const vt = doc.startViewTransition(() => { pendingTo = null; applyWeb(wanted.mode, wanted.theme); });
+		running = vt;
 		vt.ready.then(() => {
 			const r = circleRadius(at.x, at.y, innerWidth, innerHeight);
 			root.animate({ clipPath: [`circle(0px at ${at.x}px ${at.y}px)`, `circle(${r}px at ${at.x}px ${at.y}px)`] }, { duration: 550, easing: EASE_IN_OUT, pseudoElement: '::view-transition-new(root)' });
 		}).catch(() => {});
-		const done = () => { if (root.dataset.vt === 'theme') delete root.dataset.vt; };
+		const done = () => { if (running === vt) running = null; if (root.dataset.vt === 'theme') delete root.dataset.vt; };
 		vt.finished.then(done, done);
 	} catch {
 		pendingTo = null;
 		delete root.dataset.vt;
-		applyWeb(mode);
+		applyWeb(next.mode, next.theme);
 	}
+	return resolved;
+}
+
+/** Darstellung speichern und anwenden (Modus und/oder Theme); gibt den aufgelösten Modus zurück. */
+function change(patch) {
+	const next = normalizeAppearance({ ...readAppearance(), ...patch });
+	try { storage()?.setItem(APPEARANCE_KEY, JSON.stringify(next)); } catch { /* privat: gilt bis zum Neuladen */ }
+	const target = next.mode === 'auto' ? (systemDark() ? 'dark' : 'light') : next.mode;
+	const resolved = applyWithCircle(next, target);
+	// iPhone-App: Bis das Plugin den erzwungenen Stil aufgehoben hat, meldet prefers-color-scheme im WKWebView noch den
+	// vorigen Modus. „Automatisch“ daher nach dem nativen Rückweg (löst erst nach apply auf dem Main-Thread auf) noch
+	// einmal auflösen, statt sich allein auf ein change-Ereignis der MediaQueryList zu verlassen.
+	applyNative(next)
+		.then((ok) => { if (ok && next.mode === 'auto' && modePref() === 'auto') applyWeb('auto', themePref()); })
+		.catch(() => {});
 	return resolved;
 }
 
 /** Modus wählen: speichert auf dem Gerät und wirkt sofort (mit Kreis im nächsten Frame); gibt den aufgelösten Modus zurück. */
 export function setMode(mode) {
-	const next = normalizeAppearance({ ...readAppearance(), mode });
-	try { storage()?.setItem(APPEARANCE_KEY, JSON.stringify(next)); } catch { /* privat: gilt bis zum Neuladen */ }
-	const target = next.mode === 'auto' ? (systemDark() ? 'dark' : 'light') : next.mode;
-	const resolved = applyWithCircle(next.mode, target);
-	// iPhone-App: Bis das Plugin den erzwungenen Stil aufgehoben hat, meldet prefers-color-scheme im WKWebView noch den
-	// vorigen Modus. „Automatisch“ daher nach dem nativen Rückweg (löst erst nach apply auf dem Main-Thread auf) noch
-	// einmal auflösen, statt sich allein auf ein change-Ereignis der MediaQueryList zu verlassen.
-	applyNative(next)
-		.then((ok) => { if (ok && next.mode === 'auto' && modePref() === 'auto') applyWeb('auto'); })
-		.catch(() => {});
-	return resolved;
+	return change({ mode });
+}
+
+/** Theme wählen (R4): speichert auf dem Gerät (tl-appearance.theme) und wirkt sofort wie setMode. */
+export function setTheme(theme) {
+	return change({ theme: THEMES.includes(theme) ? theme : 'studio' });
 }
 
 let plugin;
@@ -161,7 +197,13 @@ export async function applyNative(a = readAppearance()) {
 	}
 }
 
-/** Kurzfassung für Einstellungen: „Automatisch (gerade hell)“, „Hell“, „Dunkel“. */
+/** Kurzfassung für Einstellungen: „Studio · Automatisch (gerade hell)“. */
+export function appearanceSummary(theme, pref, resolved) {
+	const t = THEME_CHOICES.find((c) => c.key === theme) ?? THEME_CHOICES[0];
+	return `${t.label} · ${modeSummary(pref, resolved)}`;
+}
+
+/** Kurzfassung des Modus: „Automatisch (gerade hell)“, „Hell“, „Dunkel“. */
 export function modeSummary(pref, resolved) {
 	if (pref === 'light') return 'Hell';
 	if (pref === 'dark') return 'Dunkel';

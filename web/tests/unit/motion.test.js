@@ -321,7 +321,7 @@ test('Web Animations und Hochzählen fragen „Bewegung reduzieren“ ab', () =>
 	const motion = readFileSync(new URL('../../src/lib/motion.js', import.meta.url), 'utf8');
 	for (const fn of ['countUp', 'traceBorder', 'listOut', 'listIn', 'popNumber']) assert.ok(new RegExp(`export function ${fn}[\\s\\S]*?reducedMotion\\(\\)`).test(motion), `${fn} ohne reducedMotion()`);
 	const app = readFileSync(new URL('../../src/lib/appearance.js', import.meta.url), 'utf8');
-	assert.match(app, /reducedMotion\(\)\) return applyWeb\(mode\)/, 'F1 c reduziert sofort');
+	assert.match(app, /reducedMotion\(\)\) return applyWeb\(next\.mode, next\.theme\)/, 'F1 c reduziert sofort');
 	const layout = readFileSync(new URL('../../src/routes/+layout.svelte', import.meta.url), 'utf8');
 	assert.match(layout, /reducedMotion\(\) \? null : navTransition/, 'A1 c reduziert sofort');
 });

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { BOOT, THEME_COLORS } from '../../src/lib/appearanceBoot.js';
-import { normalizeAppearance, readAppearance, setMode, modePref, resolvedMode, applyNative, modeSummary, themeColor, MODES, MODE_CHOICES, APPEARANCE_KEY } from '../../src/lib/appearance.js';
+import { normalizeAppearance, readAppearance, setMode, setTheme, themePref, appearanceSummary, modePref, resolvedMode, applyNative, modeSummary, themeColor, MODES, MODE_CHOICES, THEMES, THEME_CHOICES, APPEARANCE_KEY } from '../../src/lib/appearance.js';
 import { DEVICE_KEYS, clearAccountData, claimDevice } from '../../src/lib/account.js';
 
 const html = readFileSync(new URL('../../src/app.html', import.meta.url), 'utf8');
@@ -221,6 +221,38 @@ test('F1 c: ein ausstehender Kreis wendet den zuletzt gewählten Modus an, auch 
 	} finally { delete globalThis.document; }
 });
 
+test('R4: läuft der Kreis noch, wechselt ein weiterer Wechsel ohne zweite View Transition (Chromium-Absturz)', async () => {
+	const attrs = new Map([['data-mode', 'light'], ['data-theme', 'studio']]);
+	const open = [];
+	let finish;
+	globalThis.document = {
+		documentElement: { setAttribute: (k, v) => attrs.set(k, v), getAttribute: (k) => attrs.get(k) ?? null, dataset: {}, animate() {} },
+		activeElement: { getBoundingClientRect: () => ({ left: 10, top: 10, width: 20, height: 20 }) },
+		startViewTransition(cb) {
+			const vt = { cb, ready: Promise.resolve(), finished: new Promise((r) => { finish = r; }) };
+			open.push(vt);
+			return vt;
+		}
+	};
+	try {
+		setTheme('puls');
+		assert.equal(open.length, 1);
+		open[0].cb(); // Update-Callback gelaufen, der Kreis animiert noch
+		assert.equal(attrs.get('data-theme'), 'puls');
+		setTheme('klar');
+		assert.equal(open.length, 1, 'keine zweite View Transition, solange die erste läuft');
+		assert.equal(attrs.get('data-theme'), 'klar', 'sofort angewendet');
+		finish();
+		await new Promise((r) => setTimeout(r, 0));
+		setTheme('studio');
+		assert.equal(open.length, 2, 'danach wieder mit Kreis');
+		open[1].cb();
+		assert.equal(attrs.get('data-theme'), 'studio');
+		finish();
+		await new Promise((r) => setTimeout(r, 0));
+	} finally { delete globalThis.document; }
+});
+
 test('iPhone-App: Modus und Theme-Hintergründe an das native Plugin „Appearance“', async () => {
 	assert.equal(await applyNative(), false); // Browser: kein Plugin
 	globalThis.Capacitor = { isNativePlatform: () => true };
@@ -301,4 +333,71 @@ test('Darstellung ist Gerätedaten: bleibt beim Abmelden und beim Kontowechsel',
 	assert.equal(localStorage.getItem('tl-stats'), null);
 	assert.equal(readAppearance().mode, 'dark');
 	assert.equal(localStorage.getItem('tl-appearance-css'), '{}');
+});
+
+// Redesign R4: Theme Studio | Puls | Klar als Gerätedaten (tl-appearance.theme), vor dem ersten Rendern gesetzt
+test('Startskript: gespeichertes Theme setzt data-theme und theme-color je Theme und Modus vor dem ersten Rendern', () => {
+	for (const t of ['studio', 'puls', 'klar']) {
+		for (const dark of [false, true]) {
+			const b = browser({ stored: { v: 1, theme: t, mode: 'auto' }, systemDark: dark });
+			assert.equal(b.attrs.get('data-theme'), t);
+			assert.equal(b.attrs.get('data-mode'), dark ? 'dark' : 'light');
+			assert.equal(b.color(), THEME_COLORS[t][dark ? 'dark' : 'light'], `${t} ${dark}`);
+			assert.equal(b.ctx.__tlAppearance.theme(), t);
+			b.system(!dark);
+			assert.equal(b.color(), THEME_COLORS[t][dark ? 'light' : 'dark'], `${t} Systemwechsel`);
+		}
+	}
+	const b = browser({ stored: { v: 1, theme: 'puls', mode: 'dark' } });
+	assert.equal(b.ctx.__tlAppearance.set('light', 'klar'), 'light');
+	assert.equal(b.attrs.get('data-theme'), 'klar');
+	assert.equal(b.color(), '#f7f8fa');
+	assert.ok(b.attrs.has('data-theme-switching'), 'Wechsel ohne Übergänge');
+	b.flush();
+	b.ctx.__tlAppearance.set('dark'); // ohne Theme bleibt das gewählte
+	assert.equal(b.attrs.get('data-theme'), 'klar');
+	assert.equal(b.color(), '#0f1112');
+	b.ctx.__tlAppearance.set('dark', 'hasOwnProperty'); // Unbekanntes ändert nichts
+	assert.equal(b.attrs.get('data-theme'), 'klar');
+	assert.deepEqual(b.events.length, 4);
+});
+
+test('setTheme: speichert das Theme auf dem Gerät, behält Modus und Farben, wendet über das Startskript an', () => {
+	localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ v: 1, theme: 'studio', mode: 'dark', colors: { puls: { accent: 'azur' } } }));
+	const calls = [];
+	let theme = 'studio';
+	globalThis.__tlAppearance = { set: (m, t) => { calls.push([m, t]); if (t) theme = t; return m; }, pref: () => 'dark', theme: () => theme };
+	assert.equal(themePref(), 'studio');
+	assert.equal(setTheme('puls'), 'dark');
+	assert.deepEqual(calls, [['dark', 'puls']]);
+	assert.deepEqual(JSON.parse(localStorage.getItem(APPEARANCE_KEY)), { v: 1, theme: 'puls', mode: 'dark', colors: { puls: { accent: 'azur' } } });
+	assert.equal(themePref(), 'puls');
+	setTheme('neon');
+	assert.equal(readAppearance().theme, 'studio');
+	setMode('light');
+	assert.deepEqual(calls.at(-1), ['light', 'studio']);
+	assert.deepEqual(THEMES, ['studio', 'puls', 'klar']);
+	assert.deepEqual(THEME_CHOICES.map((c) => c.label), ['Studio', 'Puls', 'Klar']);
+	assert.deepEqual(normalizeAppearance({ theme: 'klar' }), { v: 1, theme: 'klar', mode: 'auto' });
+});
+
+test('Ohne Startskript setzt setTheme data-theme selbst; Kurzfassung und theme-color je Theme', () => {
+	const attrs = new Map();
+	globalThis.document = { documentElement: { setAttribute: (k, v) => attrs.set(k, v), getAttribute: (k) => attrs.get(k) ?? null } };
+	try {
+		setTheme('klar');
+		assert.equal(attrs.get('data-theme'), 'klar');
+	} finally { delete globalThis.document; }
+	assert.equal(appearanceSummary('puls', 'auto', 'dark'), 'Puls · Automatisch (gerade dunkel)');
+	assert.equal(appearanceSummary('klar', 'light', 'light'), 'Klar · Hell');
+	assert.equal(appearanceSummary('x', 'dark', 'dark'), 'Studio · Dunkel');
+	assert.equal(themeColor('puls', 'dark'), '#0c0d19');
+	assert.equal(themeColor('klar', 'light'), '#f7f8fa');
+});
+
+test('iPhone-App: das Plugin bekommt die Hintergründe des gewählten Themes', async () => {
+	const got = [];
+	globalThis.__tlAppearancePlugin = { set: async (o) => { got.push(o); } };
+	assert.equal(await applyNative({ v: 1, theme: 'puls', mode: 'dark' }), true);
+	assert.deepEqual(got, [{ mode: 'dark', light: '#f6f6fb', dark: '#0c0d19' }]);
 });

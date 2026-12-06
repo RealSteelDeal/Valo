@@ -117,6 +117,11 @@
 	.ind.glide { transition: transform var(--dur-tab) var(--ease-in-out); }
 	.ind::before { content: ''; position: absolute; inset: 0 12% auto; height: var(--tab-bar-h); background: var(--primary); }
 	.ind-pill { position: absolute; top: 10px; left: 50%; width: 52px; height: 28px; margin-left: -26px; border-radius: var(--tab-pill-radius); background: var(--tab-pill-bg); }
+	/* Klar (R4): aktiver Tab zusätzlich mit Punkt unter der Beschriftung (--tab-dot, sonst 0) */
+	.ind::after, .tabbar:not(.measured) a[aria-current]::after {
+		content: ''; position: absolute; left: 50%; top: 54px; width: var(--tab-dot); height: var(--tab-dot); margin-left: calc(var(--tab-dot) / -2);
+		border-radius: 50%; background: var(--tab-active-icon);
+	}
 	@media (prefers-reduced-motion: reduce) { a:active .pill { transform: none; } .ind.glide { transition: none; } }
 	.pill :global(svg) { width: 22px; height: 22px; }
 	.pill { position: relative; }

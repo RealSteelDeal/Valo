@@ -1862,7 +1862,7 @@
 	.hrv[data-z='above'] { color: var(--zone-above); }
 	.hrsum { margin: 0; font-weight: 600; }
 	.clock { gap: 8px; padding: 0 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--control-border); min-height: 48px; border-radius: var(--card-radius); }
-	.clock .num { font: 700 28px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	.clock .num { font: var(--num-weight) 28px/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 	.clock :global(.ic) { width: 18px; height: 18px; color: var(--mute); }
 	.clock.paused { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 	.clock.paused :global(.ic) { color: var(--primary-foreground); }
@@ -2075,7 +2075,8 @@
 	/* Läuft der Timer, ändert sich der Ring je Takt nur um Bruchteile eines Pixels: ohne Transition nicht dauernd neu zeichnen. */
 	.dial .fill { stroke: var(--rc); stroke-linecap: round; }
 	.timer:not(.running) .dial .fill { opacity: .6; transition: stroke-dasharray 300ms var(--ease-out); }
-	.tm { position: relative; font: 700 52px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	/* Zahlen je Theme (R4): Schrift, Gewicht, Laufweite und Größe über --num-* */
+	.tm { position: relative; font: var(--num-weight) var(--num-xl)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 	/* „von X min“ öffnet die Dauer-Knöpfe (E8): Textknopf mit 44 px Trefferfläche im Ring */
 	.of { position: relative; min-height: 44px; margin-bottom: -12px; padding: 0 10px; background: transparent; border: 0; font-size: 14px; font-weight: 600; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 	.actline { display: flex; align-items: center; gap: 10px; min-height: 44px; }
@@ -2128,7 +2129,7 @@
 	:global(.ctlsheet) p { margin: 0 0 6px; }
 	:global(.ctlsheet) button { min-height: 52px; font-size: 17px; }
 	.big { display: grid; }
-	.big .num { font: 700 48px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	.big .num { font: var(--num-weight) calc(var(--num-xl) - 4px)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 	.danger-out { color: var(--destructive-ink); background: transparent; }
 	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
@@ -2155,7 +2156,7 @@
 	.rtop { display: flex; gap: 14px; align-items: center; }
 	.rbtns { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
 	.rest .skip { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); font-weight: 700; }
-	.rest .num { font: 700 32px/1 var(--disp); white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.rest .num { font: var(--num-weight) var(--num-lg)/1 var(--num-font); letter-spacing: var(--num-tracking); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.rdone, .rnext { margin: 0; font-size: 15px; line-height: 1.3; }
 	.rdone { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 	.rdone :global(svg) { width: 18px; height: 18px; flex: none; }

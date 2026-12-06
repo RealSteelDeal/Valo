@@ -7,9 +7,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from './tokens/engine.mjs';
-import { THEMES, SEMANTIC, SHADOW, FORM, COMMON } from './tokens/themes.mjs';
+import { THEMES, THEME_ORDER, SEMANTIC, SHADOW, FORM, COMMON } from './tokens/themes.mjs';
 
-export const THEME = 'studio';
+/** Standard-Theme (Konzept 18.2); gilt ohne data-theme am <html>, z. B. ohne JS. */
+export const THEME = THEME_ORDER[0];
+export { THEME_ORDER };
 export const OUT = fileURLToPath(new URL('../src/tokens.css', import.meta.url));
 const WHITE = [0.99, 0, 0];
 
@@ -79,6 +81,8 @@ export function colorTokens(t, m) {
 	tok['--overlay'] = md.dark ? 'oklch(0 0 0 / 0.62)' : 'oklch(0.15 0.01 250 / 0.42)';
 	// Schalterknopf in beiden Modi weiß, wie unter iOS
 	tok['--switch-thumb'] = 'oklch(1 0 0)';
+	// Glas der Tab-Leiste (Puls): Karte mit 90 % Deckkraft als fertige Farbe statt color-mix() (erst ab iOS 16.2)
+	tok['--glass'] = `oklch(${+md.card[0].toFixed(3)} ${+md.card[1].toFixed(3)} ${+md.card[2].toFixed(1)} / 0.9)`;
 	return tok;
 }
 
@@ -109,32 +113,74 @@ const refs = (obj) => Object.fromEntries(Object.entries(obj).filter(([k, v]) => 
 
 // Modus (Redesign R3, Konzept 15.2): Das Startskript (lib/appearanceBoot.js) setzt `data-mode` auf den aufgelösten
 // Modus (light|dark). Ohne Attribut bzw. mit `auto` gilt das System (prefers-color-scheme, Rückfall ohne JS).
-const DARK_FORCED = ":root[data-mode='dark']";
-const DARK_SYSTEM = ":root:not([data-mode='light'])";
-const HERO_FORCED = ":root[data-mode='light'] .tl-hero";
-const HERO_SYSTEM = ":root:not([data-mode='dark']) .tl-hero";
+// Theme (R4, Konzept 15.2): `data-theme` am <html> wählt Puls bzw. Klar; Studio gilt ohne Attribut. Die Blöcke eines
+// gewählten Themes stehen hinter denen von Studio und sind mindestens gleich spezifisch, gewinnen also.
+/** Selektor eines Themes am <html>, optional mit Zusatz (z. B. Modus). */
+export const rootOf = (t, extra = '') => (t === THEME ? `:root${extra}` : `:root[data-theme='${t}']${extra}`);
+export const darkForced = (t) => rootOf(t, "[data-mode='dark']");
+export const darkSystem = (t) => rootOf(t, ":not([data-mode='light'])");
+// Hervorhebungskarte als Umkehrfläche gibt es nur in Studio (Konzept 3.1); sie gilt nicht, wenn ein anderes Theme gewählt ist.
+const OTHERS = THEME_ORDER.filter((x) => x !== THEME).map((x) => `[data-theme='${x}']`).join(', ');
+export const HERO_FORCED = `:root:not(${OTHERS})[data-mode='light'] .tl-hero`;
+export const HERO_SYSTEM = `:root:not(${OTHERS}):not([data-mode='dark']) .tl-hero`;
 
-export function tokensCss(t = THEME) {
-	const bg = backgroundHex(t);
-	const L = { 'color-scheme': 'light', ...colorTokens(t, 'light'), ...SHADOW[t].light };
-	const D = { 'color-scheme': 'dark', ...colorTokens(t, 'dark'), ...SHADOW[t].dark };
-	const shared = { ...ALIAS, '/* Schrift, Formen, Bewegung (R2) */': '', ...COMMON, ...FORM[t] };
-	const hero = { ...D, ...refs(ALIAS), ...refs(COMMON), ...refs(FORM[t]) };
-	return `/* Design-Tokens, Theme ${THEMES[t].name} hell/dunkel. ERZEUGT von scripts/tokens.mjs aus scripts/tokens/themes.mjs –
-   nicht von Hand ändern, sondern dort und dann \`npm run tokens\`. Hintergrund = theme-color ${bg.light} / ${bg.dark}.
-   Modus: data-mode="light|dark" am <html> erzwingt, ohne Attribut (bzw. "auto") folgt das System. */
-@layer tokens {
-${block(':root', L)}
-	@media (prefers-color-scheme: dark) {
-${block(DARK_SYSTEM, D, '\t\t')}
+// Mini-Vorschau der Theme-Karten (Einstellungen → Darstellung): je Theme die Farben des aufgelösten Modus und seine
+// Schrift und Form als eigene Tokens, unabhängig vom gewählten Theme (fertige Werte, keine Verweise).
+const PREVIEW_COLORS = ['--background', '--card', '--foreground', '--muted-foreground', '--muted', '--primary', '--primary-foreground', '--primary-soft', '--border', '--icon'];
+const PREVIEW_FORM = ['--font-heading', '--heading-weight', '--heading-case', '--card-radius', '--btn-radius', '--card-border-width'];
+const pv = (t, k) => `--pv-${t}-${k.slice(2)}`;
+export function previewTokens(m) {
+	const out = {};
+	for (const t of THEME_ORDER) {
+		const c = colorTokens(t, m);
+		for (const k of PREVIEW_COLORS) out[pv(t, k)] = c[k];
 	}
-${block(DARK_FORCED, D)}
+	return out;
+}
+function previewForm() {
+	const out = {};
+	for (const t of THEME_ORDER) for (const k of PREVIEW_FORM) out[pv(t, k)] = FORM[t][k];
+	return out;
+}
+
+/** Einträge, in denen sich ein Theme vom Standard unterscheidet (Schrift, Form, Bewegung). */
+const formDiff = (t) => Object.fromEntries(Object.entries(FORM[t]).filter(([k, v]) => FORM[THEME][k] !== v));
+
+function modeBlocks(t, L, D) {
+	return `${block(rootOf(t), L)}
+	@media (prefers-color-scheme: dark) {
+${block(darkSystem(t), D, '\t\t')}
+	}
+${block(darkForced(t), D)}`;
+}
+
+export function tokensCss() {
+	const t = THEME;
+	const colors = (x, m) => ({ 'color-scheme': m, ...colorTokens(x, m), ...SHADOW[x][m] });
+	const L = colors(t, 'light'), D = colors(t, 'dark');
+	const shared = { ...ALIAS, '/* Schrift, Formen, Bewegung (R2) */': '', ...COMMON, ...FORM[t], '/* Vorschau der Themes (R4) */': '', ...previewForm() };
+	const hero = { ...D, ...refs(ALIAS), ...refs(COMMON), ...refs(FORM[t]) };
+	const hex = THEME_ORDER.map((x) => { const b = backgroundHex(x); return `${THEMES[x].name} ${b.light} / ${b.dark}`; }).join(', ');
+	const others = THEME_ORDER.filter((x) => x !== t).map((x) => `	/* Theme ${THEMES[x].name}: Farben je Modus und die Abweichungen in Schrift und Form */
+${block(rootOf(x), { ...colors(x, 'light'), ...formDiff(x) })}
+	@media (prefers-color-scheme: dark) {
+${block(darkSystem(x), colors(x, 'dark'), '\t\t')}
+	}
+${block(darkForced(x), colors(x, 'dark'))}`).join('\n');
+	return `/* Design-Tokens der Themes ${THEME_ORDER.map((x) => THEMES[x].name).join(', ')} hell/dunkel. ERZEUGT von scripts/tokens.mjs aus scripts/tokens/themes.mjs –
+   nicht von Hand ändern, sondern dort und dann \`npm run tokens\`. Hintergrund = theme-color: ${hex}.
+   Theme: data-theme="puls|klar" am <html> (Studio ohne Attribut). Modus: data-mode="light|dark" erzwingt, ohne Attribut
+   (bzw. "auto") folgt das System. */
+@layer tokens {
+${modeBlocks(t, L, D)}
 ${block(':root', shared)}
-	/* Hervorhebungskarte (Heute) im Hellmodus als dunkle Umkehrfläche */
+${modeBlocks(t, previewTokens('light'), previewTokens('dark'))}
+	/* Hervorhebungskarte (Heute) im Hellmodus als dunkle Umkehrfläche (nur Studio) */
 	@media not (prefers-color-scheme: dark) {
 ${block(HERO_SYSTEM, hero, '\t\t')}
 	}
 ${block(HERO_FORCED, hero)}
+${others}
 }
 `;
 }
