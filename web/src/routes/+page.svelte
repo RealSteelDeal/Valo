@@ -23,11 +23,13 @@
 	import { goalLog, goalOf } from '$lib/goal';
 	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine } from '$lib/today';
 	import { weekStreak } from '$lib/records';
+	import { progress, pausedOf, pauseState, shortDay } from '$lib/progressField';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import Flame from '@lucide/svelte/icons/flame';
+	import CirclePause from '@lucide/svelte/icons/circle-pause';
 	import Play from '@lucide/svelte/icons/play';
 	import Clock from '@lucide/svelte/icons/clock';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -88,7 +90,11 @@
 	const span = $derived(entries.length ? Math.round((weekStart(today) - weekStart(new Date(Math.min(...entries.map((e) => +new Date(e.started)))))) / (7 * 86400000)) + 1 : 1);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: Math.max(26, span), activities }));
 	const week = $derived(weeks.at(-1));
-	const streak = $derived(weekStreak(weeks));
+	// Serie mit Pausen (Erfolge EF-1): pausierte Wochen ohne erfülltes Kraft-Soll unterbrechen nicht
+	let prog = $state(progress.get());
+	const streak = $derived(weekStreak(weeks, { paused: pausedOf(prog) }));
+	// Laufende Pause: Badge „8 Wochen · pausiert bis 13. 12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
+	const pausedTo = $derived.by(() => { const st = pauseState(prog, today); return st.mode === 'paused' ? st.current.to : null; });
 	const plan = $derived(readNotify(user?.notify).plan);
 	const shown = $derived(routines(catalog.templates));
 	// Phase nur noch für Vorlagen im Format 1 (Konto ohne eigene Routinen).
@@ -124,6 +130,7 @@
 		actUploaded = readUploadedActivities();
 		body = bodyLog.get(); // nach dem Anmelden: Verlauf aus dem Konto statt leer
 		gLog = goalLog.get();
+		prog = progress.get();
 	});
 
 	async function load() {
@@ -138,6 +145,7 @@
 		flushActivities();
 		goalLog.sync();
 		bodyLog.sync();
+		progress.sync();
 		statsData = await loadStatsData();
 		actUploaded = readUploadedActivities();
 	}
@@ -198,7 +206,7 @@
 		if (!pb.authStore.isValid) return;
 		const now = new Date();
 		const running = !!live.s && dayKey(new Date(live.s.startedAt)) === dayKey(now);
-		const ctx = tipContext({ entries, catalog, coach: coach.get(), profile: readProfile(), plan, list: shown, now, goalLog: gLog, phaseKey, running, goal: goalOf(gLog, catalog.templates) });
+		const ctx = tipContext({ entries, catalog, coach: coach.get(), profile: readProfile(), plan, list: shown, now, goalLog: gLog, phaseKey, running, goal: goalOf(gLog, catalog.templates), paused: pausedOf(prog) });
 		startTip = pickTips(ctx, 'start')[0] || null;
 	}
 
@@ -222,11 +230,12 @@
 		});
 		const unGoal = goalLog.on((v) => (gLog = v));
 		const unBody = bodyLog.on((v) => (body = v));
+		const unProg = progress.on((v) => (prog = v));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
 		pickStartTip();
 		load();
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unProg(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -332,7 +341,10 @@
 			<Card.Header class="whead px-(--card-pad)">
 				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/auswertung">Diese Woche<span class="sr-only">{' – Details'}</span></a></h2></Card.Title>
 				<Card.Action class="wact">
-					{#if streak}<Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'}</Badge>{/if}
+					{#if pausedTo}
+						<!-- pausiert: Text statt nur Farbe, Symbol circle-pause; die Zahl nur mit Serie (keine nackte 0) -->
+						<Badge class="streak paused h-auto min-h-7 shrink flex-wrap justify-start gap-x-1 gap-y-0 whitespace-normal bg-primary-soft text-primary-ink" data-paused={pausedTo} title="Serie pausiert bis {shortDay(pausedTo)}{streak ? ` · ${streak} ${streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll` : ''}"><CirclePause />{#if streak}<span class="snum">{streak} {streak === 1 ? 'Woche' : 'Wochen'}{' · '}</span>{/if}<span class="sto">pausiert bis {shortDay(pausedTo)}</span></Badge>
+					{:else if streak}<Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'}</Badge>{/if}
 					<ChevronRight class="wchev" aria-hidden="true" />
 				</Card.Action>
 			</Card.Header>
@@ -449,6 +461,9 @@
 	:global(.week:has(.wlink:focus-visible)) { outline: 3px solid var(--ring); outline-offset: 2px; }
 	:global(.week:has(.wlink:active)) { background: var(--soft); }
 	:global(.wact) { display: flex; align-items: center; gap: 4px; }
+	/* pausiert: zweizeilig statt über den Titel, wenn die Kopfzeile zu schmal ist (360 px) */
+	:global(.streak.paused) .snum, :global(.streak.paused) .sto { white-space: nowrap; }
+	:global(.whead > [data-slot='card-title']) { min-width: min-content; }
 	:global(.wchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 	.days li { display: grid; gap: 6px; justify-items: center; }

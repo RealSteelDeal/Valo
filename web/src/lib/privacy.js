@@ -18,11 +18,14 @@ export const POLICY_CHANGES = {
 		'Neu: Fortschrittsfotos. Sie liegen verkleinert und ohne Standort- und Kameradaten an deinem Konto am Server, derzeit unverschlüsselt. Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird. Alle Fotos sichern kannst du auf der Fotos-Seite.',
 		'Klarstellung: Aktivitäten außerhalb des Studios (Art, Dauer, Strecke, Intensität, Notiz) gehören zu den Trainings.',
 		'Klarstellung: Eigene Messwerte gehören zu den Körperdaten.'
+	],
+	3: [
+		'Neu: Serie pausieren. Dafür liegen am Konto Beginn und Ende deiner Pausen (nur Datum, kein Grund), damit alle deine Geräte dieselbe Serie zeigen. Sie gehören zu den Trainings.'
 	]
 };
 
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
-export const POLICY_DATE = '2026-12-05';
+export const POLICY_DATE = '2026-12-06';
 /**
  * Satz unter „Stand“: Bis F6 (Einwilligungs-Bildschirme) fragt die App bei einer neuen Fassung nicht nach, also
  * verspricht die Seite das auch nicht (consentText.test.js).
@@ -57,7 +60,7 @@ export const CORE_POINTS = [
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse und Passwort (nur als Hash gespeichert, nicht lesbar), Zeitpunkt der Anlage.', why: 'Anmelden und dein Konto von anderen trennen.' },
-	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
+	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios; Pausen deiner Wochenserie (nur Datum).', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },

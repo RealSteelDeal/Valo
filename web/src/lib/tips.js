@@ -16,6 +16,7 @@ import { readProfile } from './profile.js';
 import { cachedPhaseLog, phaseAt, dayKey } from './phase.js';
 import { routineFingerprint } from './plantrace.js';
 import { planEntry, isOwnRoutine } from './planentry.js';
+import { progress, pausedOf } from './progressField.js';
 
 // Tipps (Bericht 7.5): wenige Regeln mit geprüften Quellen, Mindestdaten und Cooldown, höchstens ein Tipp je
 // Fläche. Nie in Push, lokalen Mitteilungen, CSV oder Apple Health. Zustand am Konto (users.tips):
@@ -377,7 +378,7 @@ export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = 
  * plan = users.notify.plan, goalLog = users.goal_log, phaseKey = phaseAt(cachedPhaseLog(), now), now Pflicht.
  * running: laufende Einheit hat heute begonnen. stepOf(key): kleinster Gewichtsschritt (Vorgabe loadStep).
  */
-export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal, stepOf } = {}) {
+export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal, stepOf, paused } = {}) {
 	const exercises = catalog.exercises || [];
 	const past = entries.filter((e) => new Date(e.started) <= now).sort((a, b) => new Date(a.started) - new Date(b.started));
 	const c = isObj(coach) && !coach.cleared ? coach : {};
@@ -402,6 +403,8 @@ export function tipContext({ entries = [], catalog = { exercises: [], templates:
 		goal: goalOfWeek,
 		repsOf: (key) => repsBy[key] || '',
 		stepOf: stepOf || ((key) => loadStep(key)),
+		// Pausen der Serie (Erfolge EF-1): der Serien-Tipp zählt dieselbe Serie wie Start und Auswertung
+		paused,
 		kraft: past.filter((e) => e.kind === 'kraft')
 	};
 }
@@ -419,6 +422,7 @@ export function readTipContext(now = new Date(), extra = {}) {
 		now,
 		goalLog: goalLogField.get(),
 		phaseKey: phaseAt(cachedPhaseLog(), now),
+		paused: pausedOf(progress.get()),
 		...extra
 	});
 }
@@ -639,7 +643,7 @@ export const TIPS = [
 		when(ctx) {
 			const first = weekStart(new Date(ctx.entries[0].started));
 			const span = Math.round((weekStart(ctx.now) - first) / (7 * DAY)) + 1;
-			const n = weekStreak(weekSummary(ctx.entries, { goal: ctx.goal, now: ctx.now, weeks: Math.max(2, span) }));
+			const n = weekStreak(weekSummary(ctx.entries, { goal: ctx.goal, now: ctx.now, weeks: Math.max(2, span) }), { paused: ctx.paused });
 			if (!MILESTONES.includes(n)) return null;
 			return {
 				arg: n,

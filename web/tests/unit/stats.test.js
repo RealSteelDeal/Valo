@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, weekSentence, loadAverage } from '../../src/lib/stats.js';
+import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, weekSentence, loadAverage, weekMet } from '../../src/lib/stats.js';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -417,4 +417,17 @@ test('loadAverage: Ø nur über abgeschlossene Wochen mit Anstrengung, Beschrift
 	// höchstens die letzten 4 abgeschlossenen Wochen
 	assert.equal(loadAverage([wk(26 - 35, 9999, 1), wk(2, 400, 1), wk(9, 400, 1), wk(16, 400, 1), wk(23, 400, 1), now]).avg, 400);
 	assert.deepEqual(loadAverage([now]), { avg: 0, n: 0 });
+});
+
+test('weekMet: jeder Teil mit Soll erreicht, ohne Soll nie (Paket 3 A20, Erfolge EF-1)', () => {
+	const w = (kraft, kraftSoll, zone2, soll) => ({ kraft, kraftSoll, zone2, soll });
+	assert.equal(weekMet(w(2, 2, 40, 40)), true);
+	assert.equal(weekMet(w(3, 2, 55, 40)), true);
+	assert.equal(weekMet(w(2, 2, 39, 40)), false, 'Zone 2 fehlt');
+	assert.equal(weekMet(w(1, 2, 40, 40)), false, 'Kraft fehlt');
+	assert.equal(weekMet(w(2, 2, 0, 0)), true, 'nur Kraft-Soll');
+	assert.equal(weekMet(w(0, 0, 20, 20)), true, 'nur Zone-2-Soll');
+	assert.equal(weekMet(w(2, 0, 30, 0)), false, 'ohne Soll gibt es nichts zu erfüllen');
+	assert.equal(weekMet(null), false);
+	assert.equal(weekMet(undefined), false);
 });

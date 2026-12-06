@@ -37,7 +37,7 @@ test('Kurzfassung und Kernpunkte: keine Verschlüsselung versprochen, solange es
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '5. 12. 2026');
+	assert.equal(fmtDate(POLICY_DATE), '6. 12. 2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -125,8 +125,7 @@ test('Server-Angaben: „wird geladen …“ bis zur Antwort, ohne Netz eigener 
 });
 
 test('Fassung 2 (P4-6): Änderungsliste mit Fotos, Aktivitäten und eigenen Messwerten, Kurztexte nennen sie', () => {
-	assert.equal(POLICY_VERSION, 2);
-	const changes = POLICY_CHANGES[POLICY_VERSION];
+	const changes = POLICY_CHANGES[2];
 	assert.ok(Array.isArray(changes) && changes.length === 3);
 	const fotos = changes.find((c) => /Fortschrittsfotos/.test(c));
 	assert.match(fotos, /unverschlüsselt/, 'Speicherort und Stand der Verschlüsselung');
@@ -143,6 +142,18 @@ test('Fassung 2 (P4-6): Änderungsliste mit Fotos, Aktivitäten und eigenen Mess
 	assert.ok(RETENTION.some((r) => /Fortschrittsfotos/.test(r)));
 	assert.ok(page.includes('POLICY_CHANGES'), 'die Datenschutzseite zeigt die Änderungen');
 	assert.ok(photoPage.includes('photoTexts(account)') && photoPage.includes('texts.private'), 'PHOTO_STORAGE über photoTexts');
+});
+
+test('Fassung 3 (Erfolge EF-1): Pausen der Serie gehören zu den Trainings, nur Datum, kein Grund', () => {
+	assert.equal(POLICY_VERSION, 3);
+	const changes = POLICY_CHANGES[3];
+	const pause = changes.find((c) => /Serie pausieren/.test(c));
+	assert.ok(pause, 'Änderung „Serie pausieren“ steht in der Liste');
+	assert.match(pause, /nur Datum, kein Grund/);
+	assert.match(pause, /Trainings/);
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen deiner Wochenserie \(nur Datum\)/.test(c.text)));
+	// Fassung und Datum gehören zusammen (neue Fassung = neues Datum)
+	assert.equal(POLICY_DATE, '2026-12-06');
 });
 
 test('Stand: keine Rückfrage versprochen, solange es keine Einwilligungs-Bildschirme gibt (bis F6)', () => {

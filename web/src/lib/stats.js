@@ -292,6 +292,19 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 }
 
 /**
+ * „Soll erfüllt“ (Paket 3 A20, Erfolge EF-1, G): jeder Soll-Teil > 0 ist erreicht (Krafttage und Zone 2); eine Woche
+ * ohne jedes Soll ist weder erfüllt noch Soll-Woche (false). Rein; gezählt wird über `weekSummary`-Wochen. Die Serie
+ * (`weekStreak`) bleibt beim Kraft-Soll; `weekMet` brauchen Meilensteine (EF-2) und „Woche geschafft“ (EF-3).
+ */
+export function weekMet(w) {
+	if (!w) return false;
+	const kSoll = Number(w.kraftSoll) || 0;
+	const zSoll = Number(w.soll) || 0;
+	if (kSoll <= 0 && zSoll <= 0) return false;
+	return (Number(w.kraft) || 0) >= kSoll && (Number(w.zone2) || 0) >= zSoll;
+}
+
+/**
  * Kopfsatz der Auswertung (Verschlanken V17 b, N20, G): rein aus Soll und Ist der Woche, ohne Lob und ohne Ampel.
  * „Kraft-Soll erreicht, Zone 2 auch.“ · „Kraft-Soll erreicht, Zone 2 noch 20 min offen.“ ·
  * „Zone 2 erreicht, noch 1 Krafttag offen.“ · „Noch offen: 1 Krafttag und 20 min Zone 2.“ · ohne Soll neutral.

@@ -550,7 +550,8 @@ func TestScheduledIgnoresCoachAndTips(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, word := range []string{`"coach"`, `"tips"`, "coach.", "tips."} {
+		// progress (Erfolge EF-1: Pausen der Serie, später Meilensteine) gehört ebenso nie in Mitteilungen
+		for _, word := range []string{`"coach"`, `"tips"`, "coach.", "tips.", `"progress"`, "progress."} {
 			if strings.Contains(string(src), word) {
 				t.Errorf("%s enthält %s", f, word)
 			}

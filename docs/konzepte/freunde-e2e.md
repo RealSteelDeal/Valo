@@ -66,6 +66,7 @@ Der Nutzer entscheidet nichts mehr. Es gilt jeweils die Empfehlung. Eine Handlun
 | `users.onboarding` (neu, Einfach-Paket) | Status, `consent { v, at }` | nein | – | Onboarding | **bleibt Klartext**: Der Betreiber muss die Einwilligung nachweisen können (Art. 7 Abs. 1) [Q18] |
 | `users.goal_log`, `phase_log`, `notify` | Wochen-Soll, Wochenplan, Uhrzeiten, Zeitzone | nein (Auslegung) | **ja**: Wochenrückblick, Erinnerungen, Zeitzone im Puls-Import (`scheduled.go:230-233`, `settings.go:104`, `hrimport.go:314`) | – | bleibt Klartext |
 | `users.plates`, `load_steps` | Scheiben, Gewichtsschritte | nein | nein | Einheit | bleibt Klartext (G, kein Nutzen) |
+| `users.progress` (neu, Erfolge EF-1) | Pausen der Wochenserie (nur Datum, kein Grund); später gefeierte Meilensteine, Schalter „Erfolge zeigen“ | nein | nein | Auswertung, Startseite | bleibt Klartext (G): nur Datumswerte und Kennungen, kein Gesundheitsdatum ([`erfolge.md`](erfolge.md) 7) |
 | `sessions.note` | Freitext (max. 1000) | möglich | nein | Bearbeiten, Liste | **2** |
 | `sessions.shoulder` | Beschwerden 0–10 | wahrscheinlich: Skala „0 keine Beschwerden … 10 stark“ (Auslegung, unbelegt) | **ja**: „Schulter Ø“ im Wochenrückblick (`scheduled.go:246`, Text `:147`) | `stats.js`, Liste, Auswertung „Schulter“, Tipp `shoulder_rise`, CSV, `localNotify.js:119` | **2** |
 | `sessions.hr_avg`/`hr_max`/`hr_series`/`hr_source`, `cardio_logs.avg_hr` | Puls | wahrscheinlich (unbelegt) | nein | Bearbeiten, Zusammenfassung, Liste, Health, CSV (Ø/max), `hrImport.js` | **2** |

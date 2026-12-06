@@ -89,6 +89,7 @@ func fillAccount(t *testing.T, u *core.Record, inviter *core.Record) fixture {
 	u.Set("ex_notes", map[string]string{"bp": "Sitz 4"})
 	u.Set("coach", map[string]any{"v": 1, "restrictions": []any{}})
 	u.Set("tips", map[string]any{"v": 1, "on": true})
+	u.Set("progress", map[string]any{"v": 1, "pauses": []any{map[string]any{"from": "2026-11-30", "to": "2026-12-06", "at": "2026-12-01T10:00:00.000Z"}}})
 	u.Set("notify", map[string]any{"tz": "Europe/Vienna", "plan": []any{}})
 	if err := testApp.Save(u); err != nil {
 		t.Fatal(err)

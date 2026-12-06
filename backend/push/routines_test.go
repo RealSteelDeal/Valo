@@ -32,11 +32,15 @@ func TestMigrationSchema(t *testing.T) {
 	has("set_logs", "seconds", "type", "failure")
 	has("cardio_logs", "role")
 	has("sessions", "title", "hr_source", "plan_trace")
-	has("users", "goal_log", "phase_log", "plates", "coach", "tips", "load_steps", "body_more")
+	has("users", "goal_log", "phase_log", "plates", "coach", "tips", "load_steps", "body_more", "progress")
 	// body_more trägt später auch eigene Messwerte je Tag (P4-3): 1 MB wie body_log.
 	users, _ := testApp.FindCollectionByNameOrId("users")
 	if f, ok := users.Fields.GetByName("body_more").(*core.JSONField); !ok || f.MaxSize != 1000000 {
 		t.Fatalf("users.body_more: JSON mit maxSize 1000000 erwartet, ist %#v", users.Fields.GetByName("body_more"))
+	}
+	// progress (Erfolge EF-1): Pausen der Serie, später Meilensteine; 10 000 Byte wie load_steps
+	if f, ok := users.Fields.GetByName("progress").(*core.JSONField); !ok || f.MaxSize != 10000 {
+		t.Fatalf("users.progress: JSON mit maxSize 10000 erwartet, ist %#v", users.Fields.GetByName("progress"))
 	}
 
 	values := func(col, field string) []string {
@@ -301,6 +305,14 @@ func TestUsersPrivate(t *testing.T) {
 	}
 	if can(b, c.UpdateRule, map[string]any{"coach": map[string]any{"v": 1, "restrictions": []any{}}}) {
 		t.Fatal("anderes Konto darf coach nicht ändern")
+	}
+	// Erfolge (EF-1): Pausen der Serie gehören wie das übrige Konto nur dem Besitzer
+	pause := map[string]any{"progress": map[string]any{"v": 1, "pauses": []any{map[string]any{"from": "2026-11-30", "to": "2026-12-06", "at": "2026-12-04T10:00:00.000Z"}}}}
+	if can(b, c.UpdateRule, pause) || can(nil, c.UpdateRule, pause) {
+		t.Fatal("anderes Konto bzw. ohne Anmeldung darf progress nicht ändern")
+	}
+	if !can(a, c.UpdateRule, pause) {
+		t.Fatal("Besitzer muss progress ändern dürfen")
 	}
 	if can(b, c.UpdateRule, map[string]any{"body_more": map[string]any{"v": 1, "goal": map[string]any{"kg": 76, "start": 82, "from": "2026-12-05", "seen": []any{}}}}) {
 		t.Fatal("anderes Konto darf body_more nicht ändern")
