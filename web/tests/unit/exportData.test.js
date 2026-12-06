@@ -34,6 +34,30 @@ test('Wartende Einheiten und Aktivitäten kommen mit pending: true und exercise_
 	assert.deepEqual(pendingParts(), { sessions: [], activities: [] });
 });
 
+test('Upload abgebrochen: eine am Server schon angelegte wartende Einheit steht nur einmal in der Datei, mit allen Sätzen', async () => {
+	const server = [
+		{ id: 's0', client_id: 'c0', set_logs: [], cardio_logs: [] },
+		{ id: 's1', client_id: 'c1', created: '2026-12-05 08:50:00Z', title: 'A', set_logs: [{ set_no: 1, exercise_key: 'bp' }], cardio_logs: [] }
+	];
+	const outbox = [
+		{ client_id: 'c1', sessionId: 's1', doneSets: 1, session: { title: 'A', duration_min: 50 }, sets: [{ key: 'bp', set_no: 1 }, { key: 'bp', set_no: 2 }, { key: 'lz', set_no: 1 }], cardio: [{ phase: 'ausdauer', minutes: 20 }] },
+		{ client_id: 'c2', session: { title: 'B' }, sets: [], cardio: [] }
+	];
+	const out = await completeExport({ format: EXPORT_FORMAT, account: { id: UID }, sessions: server }, { outbox });
+	assert.deepEqual(out.sessions.map((s) => s.client_id), ['c0', 'c1', 'c2']);
+	const c1 = out.sessions[1];
+	assert.equal(c1.id, 's1');
+	assert.equal(c1.created, '2026-12-05 08:50:00Z');
+	assert.equal(c1.pending, true);
+	assert.equal(c1.set_logs.length, 3);
+	assert.equal(c1.cardio_logs.length, 1);
+	assert.equal(out.sessions[0].pending, undefined);
+	// Ohne sessionId zählt die client_id (Einheit angelegt, Antwort abgerissen)
+	const byClient = await completeExport({ format: EXPORT_FORMAT, account: { id: UID }, sessions: server }, { outbox: [{ client_id: 'c1', session: {}, sets: [], cardio: [] }] });
+	assert.equal(byClient.sessions.length, 2);
+	assert.equal(byClient.sessions[1].id, 's1');
+});
+
 test('Verschlüsselte Angaben: mit Schlüssel lesbar, ohne Schlüssel bzw. mit falschem bleibt der Chiffretext', async () => {
 	const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 	const other = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);

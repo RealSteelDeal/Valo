@@ -10,7 +10,7 @@
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField, profileLine } from '$lib/profile';
-	import { signOut } from '$lib/accountApi';
+	import { signOut, refreshAuthOrLeave } from '$lib/accountApi';
 	import { holder } from '$lib/gesture';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
@@ -328,7 +328,7 @@
 			if (profState === 'lokal' && !profileField.pending()) profState = 'gespeichert';
 		});
 		profileField.sync();
-		pb.collection('users').authRefresh().then(sync).catch(() => {});
+		refreshAuthOrLeave().then((r) => r === 'ok' && sync());
 		pb.collection('sessions').getList(1, 1, { sort: '-hr_max', fields: 'hr_max' })
 			.then((r) => { rememberSeenMax(r.items[0]?.hr_max); seen = seenMax(); })
 			.catch(() => {});
@@ -413,7 +413,9 @@
 		await tick();
 		document.querySelector('[data-json-export]')?.scrollIntoView({ block: 'center' });
 	}
+	// Ohne Netz nennt die Markierung im Teaser den Grund für gesperrte Knöpfe – einmal, nicht noch einmal darunter
 	const netFlag = $derived(online ? [] : [{ text: 'Braucht Netz', tone: 'info' }]);
+	const dataFlag = $derived(online ? [] : [{ text: 'Datei braucht Netz', tone: 'info' }]);
 
 	let hri = $state({ show: false, exists: false, open: 0 });
 	const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -676,11 +678,10 @@
 				<p class="mail"><span class="mute">E-Mail</span><b>{email}</b></p>
 				<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber – wende dich an ihn (Kontakt unter „Über die App“).</p>
 				<button class="secondary" disabled={!online} onclick={() => { pwMsg = ''; pwOpen = true; }}>Passwort ändern</button>
-				{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
 				{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok /></p>{/if}
 			</div>
 		</Disclosure>
-		<Disclosure variant="teaser" id="daten" level={3} icon={Database} title="Daten" teaser="Alles als Datei · Einheiten und Körperdaten als CSV" bind:open={acc.daten}>
+		<Disclosure variant="teaser" id="daten" level={3} icon={Database} title="Daten" teaser="Alles als Datei · Einheiten und Körperdaten als CSV" flags={dataFlag} bind:open={acc.daten}>
 			<JsonExport />
 			<DataExport active={acc.daten} />
 		</Disclosure>
@@ -689,11 +690,10 @@
 			<span class="dc-body"><span class="dc-title">Über die App</span><span class="dc-teaser">Stand, Datenschutz, Lizenzen, Bildnachweise</span></span>
 			<ChevronRight class="dc-chev" aria-hidden="true" />
 		</a>
-		<Disclosure variant="teaser" id="konto-loeschen" level={3} icon={Trash} title="Konto löschen" teaser="Alles am Server und auf diesem Gerät" flags={netFlag} bind:open={acc['konto-loeschen']}>
+		<Disclosure variant="teaser" id="konto-loeschen" level={3} icon={Trash} title="Konto löschen" teaser="Alles am Server und auf diesem Gerät" flags={netFlag} danger bind:open={acc['konto-loeschen']}>
 			<div class="acct">
 				<p>Löscht dein Konto mit allen Einheiten, Routinen, Körperdaten, Fotos und Einstellungen – am Server und auf diesem Gerät. Vorher kannst du unter „Daten“ alles als Datei sichern.</p>
 				<button class="danger-out" disabled={!online} onclick={() => (delOpen = true)}>Konto löschen</button>
-				{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
 			</div>
 		</Disclosure>
 	</div>

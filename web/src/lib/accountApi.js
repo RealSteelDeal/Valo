@@ -6,19 +6,22 @@
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { pb } from './pb.js';
 import { apiBase, isNative } from './platform.js';
-import { guardSend, noConnection } from './safeSend.js';
-import { claimDevice, clearAccountData, accountCleared, deviceOwner, switchDecision, leaveOldAccount } from './account.js';
+import { guardSend, noConnection, reachedServer } from './safeSend.js';
+import { claimDevice, clearAccountData, accountCleared, deviceOwner, switchDecision, leaveOldAccount, hasAccountData } from './account.js';
 import { flush, readOutbox } from './outbox.js';
 import { flushActivities, pendingActivities } from './activityOutbox.js';
 import { flushPhotosIfWaiting, countServerPhotos } from './photos.js';
 import { pendingPhotoCount } from './photoQueue.js';
 import { syncUserFields, pendingUserFields } from './userField.js';
 import { stopRecording } from './hr.js';
-import { deviceEnabled, disablePush, releaseDevice } from './push.js';
+import { deviceEnabled, disablePush, releaseDevice, refreshPush } from './push.js';
 import { disableLocal, cancelAllLocal } from './localNotify.js';
 
 /** Mindestlänge des Passworts (Migration `*_users_auth_hardening.js`, D13). */
 export const PASSWORD_MIN = 10;
+
+/** Startseite nach einem anderswo gelöschten Konto (Hinweis „Dieses Konto wurde gelöscht.“). */
+export const GONE_URL = '/?konto=entfernt';
 
 function liveSession() {
 	try { return JSON.parse(localStorage.getItem('tl-live')); } catch { return null; }
@@ -98,7 +101,7 @@ function helperClient() {
  * true = Konto gewechselt (dann neu laden). Bei `ask` ruft die Seite `commit` erst nach „Trotzdem verwerfen“.
  * Fehler der Anmeldung werfen wie `authWithPassword`.
  */
-export async function signIn(email, password, { client = helperClient(), exists = accountExists, pending = devicePending } = {}) {
+export async function signIn(email, password, { client = helperClient(), exists = accountExists, pending = devicePending, replan = refreshPush } = {}) {
 	const auth = await client.collection('users').authWithPassword(email, password);
 	const uid = auth.record.id;
 	const owner = deviceOwner();
@@ -111,6 +114,9 @@ export async function signIn(email, password, { client = helperClient(), exists 
 		// beim Anmelden noch dessen wartende Fotos.
 		if (switched) await Promise.all([leaveOldAccount({ stopHr: stopRecording, release: releaseDevice }), accountCleared()]);
 		pb.authStore.save(auth.token, auth.record);
+		// Gleiches Konto: Die Seite lädt nicht neu. Nach einer 401 sind lokale Mitteilungen storniert (`onAuthLost`) –
+		// hier neu planen bzw. das Push-Abo abgleichen, sonst kämen bis zum nächsten Kaltstart keine Erinnerungen.
+		if (!switched) Promise.resolve().then(replan).catch(() => {});
 		return switched;
 	};
 	return { decision, commit };
@@ -120,6 +126,8 @@ export async function signIn(email, password, { client = helperClient(), exists 
 // aber nicht abmelden (Konzept 9 „Re-Auth-Wettlauf“).
 let reauth = 0;
 export const reauthRunning = () => reauth > 0;
+// Während „Konto löschen“ entscheidet `deleteAccount` selbst über eine 401 (sonst leerten zwei Wege gleichzeitig).
+let deleting = 0;
 
 /**
  * Passwort ändern (3.4): vorher hochladen (ein anderes Gerät verliert nichts, das hier wartet), dann ändern und sofort
@@ -158,9 +166,30 @@ export function accountError(e) {
  * (inkl. `tl-vault`, `tl-photos`). Der Besitzer (die ID des gelöschten Kontos) bleibt wie beim Abmelden stehen: Was
  * eine noch laufende Anfrage danach zurückschreibt, löscht die nächste Anmeldung (dann ohne Rückfrage, weil `exists`
  * false meldet). Das Push-Abo am Server ist mit dem Konto weg, hier nur noch lokal beenden.
+ * Kam die Antwort nicht an (abgerissen, Netz weg nach dem Commit) bzw. gilt die Anmeldung nicht mehr (401, z. B. beim
+ * zweiten Versuch), entscheidet `exists`: Ist das Konto weg, wird das Gerät geleert wie nach Erfolg; sonst der Fehler.
  */
-export async function deleteAccount(password) {
-	await pb.send('/api/account/delete', { method: 'POST', body: { password } });
+export async function deleteAccount(password, { exists = accountExists } = {}) {
+	const token = pb.authStore.token;
+	const uid = pb.authStore.record?.id;
+	let err = null;
+	deleting++;
+	try {
+		await pb.send('/api/account/delete', { method: 'POST', body: { password } });
+	} catch (e) {
+		err = e;
+	} finally {
+		deleting--;
+	}
+	if (err) {
+		const unsure = reachedServer(err) || noConnection(err) || err?.status === 401;
+		const known = unsure && uid ? await exists(uid) : null;
+		if (known !== false) {
+			// 401 bei einem bestehenden Konto: Anmeldung abgelaufen – abmelden wie jede andere 401 (Daten bleiben)
+			if (err?.status === 401) await onAuthLost(token, { exists: async () => known });
+			throw err;
+		}
+	}
 	await leaveDevice({ server: false, keepOwner: true });
 }
 
@@ -172,7 +201,7 @@ export async function deleteAccount(password) {
  * bleiben die Daten für den Upload nach der nächsten Anmeldung ('expired').
  */
 export async function onAuthLost(token, { exists = accountExists } = {}) {
-	if (reauthRunning() || pb.authStore.token !== token) return 'skip';
+	if (reauthRunning() || deleting || pb.authStore.token !== token) return 'skip';
 	const uid = pb.authStore.record?.id;
 	pb.authStore.clear();
 	if (isNative()) await cancelAllLocal().catch(() => {});
@@ -187,8 +216,19 @@ export async function onAuthLost(token, { exists = accountExists } = {}) {
  * gemeint war, und eine späte 401-Antwort mit dem alten Token löschte die neue Anmeldung nach „Passwort ändern“.
  * Übernommen wird die Antwort nur, solange in `pb` noch dieselbe Anmeldung steht.
  */
-export async function refreshAuth({ client = helperClient(), exists = accountExists } = {}) {
+export function refreshAuth({ client, exists = accountExists } = {}) {
 	const token = pb.authStore.token;
+	// Layout und Seite frischen beim Kaltstart gleichzeitig auf: eine Anfrage, ein Ergebnis für beide
+	if (!client && refreshing?.token === token) return refreshing.p;
+	const p = doRefresh(token, client || helperClient(), exists);
+	if (!client) {
+		refreshing = { token, p };
+		p.finally(() => { if (refreshing?.p === p) refreshing = null; });
+	}
+	return p;
+}
+let refreshing = null;
+async function doRefresh(token, client, exists) {
 	client.authStore.save(token, pb.authStore.record);
 	try {
 		const r = await client.collection('users').authRefresh();
@@ -199,21 +239,43 @@ export async function refreshAuth({ client = helperClient(), exists = accountExi
 	}
 }
 
+/** Für Seiten: auffrischen und bei einem anderswo gelöschten Konto zur Startseite mit Hinweis. */
+export async function refreshAuthOrLeave() {
+	const r = await refreshAuth();
+	if (r === 'deleted') location.replace(GONE_URL);
+	return r;
+}
+
+/**
+ * Beim Start ohne Anmeldung (mit Netz): Liegen noch Kontodaten auf dem Gerät (z. B. nach einer 401, bei der das Konto
+ * noch bestand, oder aus einem älteren App-Stand, in dem das SDK die Anmeldung selbst geleert hat), fragen, ob es das
+ * Konto noch gibt. Gelöscht → Gerät leeren wie nach `onAuthLost` ('deleted'); sonst bleibt alles für den Upload nach
+ * der nächsten Anmeldung. 'none' = nichts zu prüfen.
+ */
+export async function leaveIfGone({ exists = accountExists } = {}) {
+	const owner = deviceOwner();
+	if (pb.authStore.isValid || deleting || !owner || !hasAccountData()) return 'none';
+	if ((await exists(owner)) !== false || pb.authStore.isValid) return 'kept';
+	await leaveDevice({ server: false, keepOwner: true });
+	return 'deleted';
+}
+
 const many = (n, one, more) => `${n.toLocaleString('de-AT')} ${n === 1 ? one : more}`;
 
 /**
  * Rückfrage „Konto löschen?“ konkret mit Zahlen (3.9 Punkt 1). Unbekannte Werte (null) ohne Zahl, Nullen fallen weg;
- * Körperdaten auf einem gesperrten Gerät ohne Anzahl (`body` = null).
+ * Körperdaten auf einem gesperrten Gerät ohne Anzahl (`body` = null), ebenso das Trainingsprofil (`coach` = null).
  */
 export function deleteLines({ sessions = null, routines = 0, exercises = 0, activities = 0, body = 0, photos = 0, coach = false } = {}) {
+	// null = unbekannt (Abfrage gescheitert bzw. Gerät gesperrt): Zeile ohne Zahl, damit nichts unterschlagen wird
 	return [
 		sessions == null ? 'alle Einheiten' : sessions ? many(sessions, 'Einheit', 'Einheiten') : '',
 		routines ? many(routines, 'Routine', 'Routinen') : '',
 		exercises ? many(exercises, 'eigene Übung', 'eigene Übungen') : '',
-		activities ? many(activities, 'Aktivität außerhalb', 'Aktivitäten außerhalb') : '',
+		activities == null ? 'Aktivitäten außerhalb' : activities ? many(activities, 'Aktivität außerhalb', 'Aktivitäten außerhalb') : '',
 		body == null ? 'Körperdaten' : body ? `Körperdaten (${many(body, 'Eintrag', 'Einträge')})` : '',
-		photos ? many(photos, 'Fortschrittsfoto', 'Fortschrittsfotos') : '',
-		coach ? 'Trainingsprofil' : '',
+		photos == null ? 'Fortschrittsfotos' : photos ? many(photos, 'Fortschrittsfoto', 'Fortschrittsfotos') : '',
+		coach == null || coach ? 'Trainingsprofil' : '',
 		'Einstellungen und Einwilligungen am Konto'
 	].filter(Boolean);
 }
@@ -232,9 +294,9 @@ export async function deleteCounts({ catalog, body, coach }) {
 		sessions,
 		routines: (catalog?.templates || []).filter(own).length,
 		exercises: (catalog?.exercises || []).filter(own).length,
-		activities: activities ?? 0,
+		activities,
 		body,
-		photos: photos ?? 0,
+		photos,
 		coach
 	};
 }

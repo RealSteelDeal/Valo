@@ -8,7 +8,7 @@
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
-	import { refreshAuth } from '$lib/accountApi';
+	import { refreshAuth, onAuthLost, leaveIfGone, GONE_URL } from '$lib/accountApi';
 	import { stopRecording } from '$lib/hr';
 	import { applyNative } from '$lib/appearance';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
@@ -22,7 +22,7 @@
 	import '$lib/tips';
 	import { refreshPush, releaseDevice } from '$lib/push';
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
-	import { pb, pendingWrites } from '$lib/pb';
+	import { pb, pendingWrites, onAuthRejected } from '$lib/pb';
 	import { page, updated } from '$app/state';
 	import { appUpdater, fullNavigation } from '$lib/appUpdate';
 	import { live } from '$lib/live.svelte.js';
@@ -70,6 +70,12 @@
 		if (!updater.maybeReload() && updated.current) retry = setTimeout(updater.maybeReload, 1000);
 	});
 
+	// Jede 401 einer angemeldeten Anfrage (auch aus Seiten, vor deren onMount): abmelden und fragen, ob es das Konto noch
+	// gibt; anderswo gelöscht → Gerät leer und Hinweis (F4, 3.9 Punkt 5). Vor dem Mounten der Seiten eingetragen.
+	onAuthRejected(async (token) => {
+		if ((await onAuthLost(token)) === 'deleted') location.replace(GONE_URL);
+	});
+
 	onMount(() => {
 		// iPhone-App: gemerkten Modus ans native Plugin (falls UserDefaults und tl-appearance auseinanderliefen)
 		if (isNative()) applyNative();
@@ -80,7 +86,10 @@
 		(async () => {
 			if (pb.authStore.isValid && navigator.onLine) {
 				// 401: abgemeldet; gibt es das Konto nicht mehr (anderswo gelöscht), ist auch dieses Gerät danach leer (F4, 3.9)
-				if ((await refreshAuth()) === 'deleted') { location.replace('/?konto=entfernt'); return; }
+				if ((await refreshAuth()) === 'deleted') { location.replace(GONE_URL); return; }
+			} else if (!pb.authStore.isValid && navigator.onLine) {
+				// Abgemeldet, aber noch Kontodaten auf dem Gerät: ist das Konto inzwischen gelöscht, jetzt leeren
+				if ((await leaveIfGone()) === 'deleted') { location.replace(GONE_URL); return; }
 			}
 			const uploaded = flush();
 			flushActivities();

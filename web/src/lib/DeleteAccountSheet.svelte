@@ -33,7 +33,7 @@
 		lines = null;
 		const [catalog, p] = await Promise.all([loadCatalog().catch(() => null), devicePending().catch(() => null)]);
 		pending = hasPending(p);
-		const counts = await deleteCounts({ catalog, body: bodyLog.locked?.() ? null : bodyLog.get().length, coach: hasCoach(coach.get()) });
+		const counts = await deleteCounts({ catalog, body: bodyLog.locked?.() ? null : bodyLog.get().length, coach: coach.locked?.() ? null : hasCoach(coach.get()) });
 		lines = deleteLines(counts);
 	}
 	$effect(() => {
@@ -91,7 +91,7 @@
 			<button type="button" class="secondary" onclick={onexport}>Erst exportieren</button>
 			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter</button>
 			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
-			<button type="button" class="tl-textbtn" onclick={onclose}>Abbrechen</button>
+			<button type="button" class="secondary" onclick={onclose}>Abbrechen</button>
 		</div>
 	{/if}
 </BottomSheet>
@@ -105,5 +105,4 @@
 	.del label small { font-weight: 400; font-size: 13px; }
 	.perr { color: var(--destructive-ink); }
 	.del input[aria-invalid='true'] { border: 2px solid var(--destructive); }
-	.del > .tl-textbtn { justify-self: center; }
 </style>

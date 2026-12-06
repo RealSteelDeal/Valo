@@ -42,10 +42,15 @@ export function sessionCounter() {
 	};
 }
 
-/** Wartende Einheiten und Aktivitäten vom Gerät im Format des Exports, markiert mit `pending: true`. */
+/**
+ * Wartende Einheiten und Aktivitäten vom Gerät im Format des Exports, markiert mit `pending: true`. Ist die Einheit
+ * schon am Server angelegt (Upload abgebrochen, `sessionId`), trägt sie deren `id`, damit `completeExport` sie mit der
+ * Server-Fassung zusammenführt statt sie doppelt anzuhängen.
+ */
 export function pendingParts(outbox = [], activities = []) {
 	const sessions = outbox.map((it) => ({
 		...(it.session || {}),
+		...(it.sessionId ? { id: it.sessionId } : {}),
 		client_id: it.client_id,
 		set_logs: (it.sets || []).map(({ key, ...s }) => ({ ...s, exercise_key: key })),
 		cardio_logs: it.cardio || [],
@@ -63,7 +68,7 @@ export function pendingParts(outbox = [], activities = []) {
 export async function completeExport(data, { outbox = [], activities = [], key = null } = {}) {
 	const out = { ...data };
 	const extra = pendingParts(outbox, activities);
-	if (extra.sessions.length) out.sessions = [...(data.sessions || []), ...extra.sessions];
+	if (extra.sessions.length) out.sessions = mergeSessions(data.sessions || [], extra.sessions);
 	if (extra.activities.length) out.activities = [...(data.activities || []), ...extra.activities];
 	if (data.account?.e2e_on) {
 		out.decrypted = false;
@@ -75,6 +80,23 @@ export async function completeExport(data, { outbox = [], activities = [], key =
 		}
 	}
 	return out;
+}
+
+/**
+ * Server-Einheiten und wartende zusammen: Eine wartende Einheit, die am Server schon (teilweise) angelegt ist (gleiche
+ * `id` bzw. `client_id`), ersetzt deren Eintrag an derselben Stelle – Sätze und Cardio der Outbox gewinnen, weil der
+ * Server erst einen Teil hat; Felder nur vom Server (z. B. `created`) bleiben. Übrige wartende kommen ans Ende.
+ */
+export function mergeSessions(server, pending) {
+	const used = new Set();
+	const match = (s) => pending.findIndex((p, i) => !used.has(i) && ((p.id && p.id === s.id) || (p.client_id && p.client_id === s.client_id)));
+	const merged = server.map((s) => {
+		const i = match(s);
+		if (i === -1) return s;
+		used.add(i);
+		return { ...s, ...pending[i], id: s.id };
+	});
+	return [...merged, ...pending.filter((_, i) => !used.has(i))];
 }
 
 /** Ist der Export lesbar und vollständig? (Ein abgerissener Strom endet ohne schließende Klammer.) */

@@ -9,11 +9,16 @@
 	import { holder } from './gesture.js';
 	import { pb } from './pb.js';
 	import { changePassword, accountError, PASSWORD_MIN } from './accountApi.js';
+	import Eye from '@lucide/svelte/icons/eye';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
 
 	let { open = false, online = true, onclose, ondone } = $props();
 
 	let oldPw = $state('');
 	let newPw = $state('');
+	// Neues Passwort zum Nachsehen anzeigen (G): Ein Tippfehler meldet sonst alle anderen Geräte mit einem unbekannten
+	// Passwort ab – „Passwort vergessen“ gibt es noch nicht.
+	let showNew = $state(false);
 	let tried = $state(false);
 	let busy = $state(false);
 	let fail = $state(null); // { field, text } vom Server
@@ -24,7 +29,7 @@
 	const errNew = $derived(tried && newPw.length < PASSWORD_MIN ? `Mindestens ${PASSWORD_MIN} Zeichen.` : fail?.field === 'new' ? fail.text : '');
 
 	$effect(() => {
-		if (!open) { oldPw = ''; newPw = ''; tried = false; fail = null; busy = false; }
+		if (!open) { oldPw = ''; newPw = ''; showNew = false; tried = false; fail = null; busy = false; }
 	});
 
 	async function submit(e) {
@@ -50,10 +55,16 @@
 				<input type="password" autocomplete="current-password" bind:value={oldPw} oninput={() => fail?.field === 'old' && (fail = null)} aria-invalid={!!errOld} />
 				{#if errOld}<small class="perr">{errOld}</small>{/if}
 			</label>
-			<label>Neues Passwort
-				<input type="password" autocomplete="new-password" bind:value={newPw} oninput={() => fail?.field === 'new' && (fail = null)} aria-invalid={!!errNew} aria-describedby={errNew ? undefined : 'pw-hint'} />
-				{#if errNew}<small class="perr">{errNew}</small>{:else}<small id="pw-hint" class="mute">Mindestens {PASSWORD_MIN} Zeichen.</small>{/if}
-			</label>
+			<div class="fld">
+				<label for="pw-new">Neues Passwort</label>
+				<div class="pwrow">
+					<input id="pw-new" type={showNew ? 'text' : 'password'} autocomplete="new-password" autocapitalize="off" spellcheck="false" bind:value={newPw} oninput={() => fail?.field === 'new' && (fail = null)} aria-invalid={!!errNew} aria-describedby={errNew ? 'pw-err' : 'pw-hint'} />
+					<button type="button" class="eye" aria-label="Passwort anzeigen" aria-pressed={showNew} onclick={() => (showNew = !showNew)}>
+						{#if showNew}<EyeOff aria-hidden="true" />{:else}<Eye aria-hidden="true" />{/if}
+					</button>
+				</div>
+				{#if errNew}<small id="pw-err" class="perr">{errNew}</small>{:else}<small id="pw-hint" class="mute">Mindestens {PASSWORD_MIN} Zeichen.</small>{/if}
+			</div>
 			{#if view.e2e}<p class="mute">Deine Passphrase für verschlüsselte Angaben bleibt gleich.</p>{/if}
 			<p class="mute">Andere Geräte werden danach abgemeldet. Was hier noch nicht hochgeladen ist, lädt die App vorher hoch.</p>
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
@@ -65,8 +76,13 @@
 
 <style>
 	.pw { display: grid; gap: 12px; }
-	.pw label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-	.pw label small { font-weight: 400; font-size: 13px; }
+	.pw label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+	.pw label small, .fld small { font-weight: 400; font-size: 13px; }
+	.pwrow { display: flex; gap: 8px; align-items: center; }
+	.pwrow input { flex: 1; min-width: 0; }
+	.eye { flex: none; display: grid; place-items: center; width: 44px; height: var(--control-h); padding: 0; border-radius: var(--radius-control); border: 1px solid var(--control-border); background: var(--card); color: var(--foreground); }
+	.eye[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); color: var(--primary-ink); }
+	.eye :global(svg) { width: 20px; height: 20px; }
 	.pw p { margin: 0; font-size: 14px; }
 	.perr { color: var(--destructive-ink); }
 	.pw input[aria-invalid='true'] { border: 2px solid var(--destructive); }

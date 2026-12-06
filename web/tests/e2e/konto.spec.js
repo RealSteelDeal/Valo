@@ -350,6 +350,28 @@ test('F4 Konto löschen: zweimal fragen, Passwort, Gerät leer (tl-vault, tl-pho
 	await ctx.close();
 });
 
+test('F4 Review: Konto anderswo gelöscht, Seite offen → Wechsel in die Einstellungen leert das Gerät; Reste ohne Anmeldung beim nächsten Start', async ({ page }) => {
+	const db = await mockApi(page, { failWrites: () => true });
+	await login(page);
+	await page.evaluate((a) => localStorage.setItem('tl-activity-outbox', JSON.stringify([a])), ACT);
+	db.deleted = true; // auf einem anderen Gerät gelöscht; diese Seite bleibt offen (kein Neuladen)
+	await page.getByRole('link', { name: 'Einstellungen' }).click();
+	await expect(page.locator('.gone')).toContainText('Dieses Konto wurde gelöscht.');
+	expect(await page.evaluate(() => localStorage.getItem('tl-activity-outbox'))).toBeNull();
+	expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
+
+	// Abgemeldet, aber Kontodaten liegen noch (z. B. ein älterer App-Stand, bei dem das SDK die Anmeldung selbst geleert
+	// hat): Der nächste Start mit Netz fragt nach dem Konto und entfernt sie.
+	await page.evaluate((a) => {
+		localStorage.setItem('tl-owner', 'u1');
+		localStorage.setItem('tl-activity-outbox', JSON.stringify([a]));
+		localStorage.setItem('tl-stats', '{}');
+	}, ACT);
+	await page.goto('/');
+	await expect(page.locator('.gone')).toContainText('Dieses Konto wurde gelöscht.');
+	expect(await tlKeys(page)).toEqual(['tl-owner']);
+});
+
 test('F4 Konto löschen und Passwort ändern ohne Netz: gesperrt mit „Braucht Netz“, „Erst exportieren“ führt zum Export', async ({ page }) => {
 	await mockApi(page);
 	await login(page);

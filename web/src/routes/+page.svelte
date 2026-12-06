@@ -434,7 +434,7 @@
 	<BottomSheet open={!!switchAsk} onclose={() => (switchAsk = null)} title="Daten eines anderen Kontos">
 		{#if switchView}
 			<div class="switch">
-			<p>Auf diesem Gerät warten noch Daten eines anderen Kontos, die nicht am Server sind. Erst mit diesem Konto anmelden, damit sie hochgeladen werden.</p>
+			<p>Auf diesem Gerät warten noch Daten des Kontos, das hier zuletzt angemeldet war. Sie sind noch nicht am Server. Damit sie hochgeladen werden, erst mit dem bisherigen Konto anmelden.</p>
 			<p class="mute">Mit „Trotzdem verwerfen“ werden sie gelöscht und lassen sich nicht zurückholen.</p>
 			<button class="danger" onclick={discardAndLogin}>Trotzdem verwerfen</button>
 			<button class="secondary" onclick={() => (switchAsk = null)}>Abbrechen</button>

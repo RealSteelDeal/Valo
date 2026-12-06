@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { cachedCatalog, loadCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
 	import { routineDays, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
@@ -347,7 +348,7 @@
 				gLog = goalLog.get();
 				openOld();
 			});
-			pb.collection('users').authRefresh().then(() => (notify = readNotify())).catch(() => {});
+			refreshAuthOrLeave().then((r) => { if (r === 'ok') notify = readNotify(); });
 		}
 		// „Ganz neuen Plan vorschlagen“ aus „Plan aktualisieren“ (nur online, wie der Knopf)
 		if (new URLSearchParams(location.search).has('vorschlagen')) {

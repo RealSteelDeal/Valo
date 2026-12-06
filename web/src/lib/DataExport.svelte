@@ -67,10 +67,12 @@
 	});
 </script>
 
-<div class="dx">
+<div class="dx" data-csv-export>
+	<!-- Eigene Gruppe mit Linie: Der Satz gilt nur für die Tabellen, nicht für „Alles als Datei“ darüber -->
+	<h4 class="tl-group-label">Tabellen (CSV)</h4>
 	<p class="mute">Für Excel: Semikolon und Dezimalkomma. Ohne Trainingsprofil und ohne Notizen zu Aktivitäten.</p>
 	<div class="part">
-		<h4 class="tl-group-label">Einheiten</h4>
+		<h5>Einheiten</h5>
 		<p>Eine Zeile pro Satz, Cardio-Teil und Aktivität außerhalb des Studios, mit Datum in jeder Zeile.</p>
 		{#if data}
 			{#if data.offline}<p class="mute offl" role="status" data-export-offline><CloudOff aria-hidden="true" />{data.at ? `Offline · Stand vom ${fmtWhen(data.at)}` : 'Offline · ohne Netz noch keine Einheiten geladen'}</p>{/if}
@@ -82,7 +84,7 @@
 		<button disabled={!rows} onclick={sessionsCsv}><Download aria-hidden="true" />Einheiten als CSV</button>
 	</div>
 	<div class="part">
-		<h4 class="tl-group-label">Körperdaten</h4>
+		<h5>Körperdaten</h5>
 		<p>Gewicht, Körperfett, Umfänge und eigene Messwerte, ein Eintrag je Tag.</p>
 		<p class="mute counts">{plural(log.length, 'Eintrag', 'Einträge')}</p>
 		<button disabled={!log.length} onclick={bodyCsvFile}><Download aria-hidden="true" />Körperdaten als CSV</button>
@@ -90,11 +92,12 @@
 </div>
 
 <style>
-	.dx { display: grid; gap: 14px; }
+	.dx { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+	.dx > h4 { margin: 0 0 -6px; }
 	.dx p { margin: 0; font-size: 14px; }
 	.part { display: grid; gap: 8px; }
 	.part + .part { border-top: 1px solid var(--line); padding-top: 12px; }
-	.part h4 { margin: 0; }
+	.part h5 { margin: 0; font-size: 15px; font-weight: 600; color: var(--foreground); }
 	.part button { gap: 8px; }
 	.part button :global(svg) { width: 18px; height: 18px; }
 	.offl { display: flex; align-items: center; gap: 6px; }

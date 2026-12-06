@@ -7,6 +7,7 @@
 	import InfoButton from '$lib/InfoButton.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import { readNotify } from '$lib/notify';
@@ -224,7 +225,7 @@
 		if (online) {
 			reload();
 			loadStatsData().then((d) => (stats = d)).catch(() => {});
-			pb.collection('users').authRefresh().then(() => (notify = readNotify())).catch(() => {});
+			refreshAuthOrLeave().then((r) => { if (r === 'ok') notify = readNotify(); });
 		}
 		const on = () => (online = true);
 		const off = () => (online = false);

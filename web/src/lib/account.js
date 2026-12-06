@@ -66,6 +66,17 @@ export function clearPhotos() {
 /** Vor dem Neuladen nach Abmelden bzw. Kontowechsel: wartet auf `tl-vault` und `tl-photos` (je höchstens ~2 s). */
 export const accountCleared = () => Promise.all([vaultCleared(), photosClearing ?? Promise.resolve(true)]).then(([v, p]) => v && p);
 
+/** Liegen noch Kontodaten (`tl-*` außer Gerätedaten) in localStorage? */
+export function hasAccountData() {
+	const ls = storage();
+	if (!ls) return false;
+	for (let i = 0; i < ls.length; i++) {
+		const k = ls.key(i);
+		if (k?.startsWith('tl-') && !DEVICE_KEYS.has(k)) return true;
+	}
+	return false;
+}
+
 /** Konto, dem die lokalen Daten gehören (`tl-owner`), sonst null. */
 export function deviceOwner() {
 	try { return storage()?.getItem(OWNER) || null; } catch { return null; }
