@@ -201,6 +201,23 @@ export function popNumber(el) {
 	return play(el, [{ opacity: 0.4, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }], { duration: POP_MS, easing: EASE_OUT }) ? POP_MS : 0;
 }
 
+/** Eine Bewegung, die so viel später als ihr Anlass an die Reihe käme, entfällt (G): sie wäre ein Sprung zurück. */
+export const POP_LATE_MS = 50;
+const clockMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+
+/**
+ * Zahl der gerade gezeigten Karte über den Moment `jahr` (Review EF-4): Eine noch laufende Bewegung desselben Elements
+ * (vorige Karte) endet sofort im Endzustand; die neue spielt nur, wenn sie noch die gezeigte Karte ist (`current`) und
+ * höchstens `POP_LATE_MS` nach dem Anlass an die Reihe kommt. Tippt man weiter, während die Zahl noch wächst, steht
+ * die neue Zahl also gleich ruhig da, statt verspätet noch einmal zu wachsen.
+ */
+export function queuePop(queue, el, { current = () => true, clock = clockMs } = {}) {
+	if (!queue || !el) return;
+	if (typeof el.getAnimations === 'function') for (const a of el.getAnimations()) a.cancel();
+	const at = clock();
+	queue.add({ kind: 'jahr', play: () => (current() && clock() - at <= POP_LATE_MS ? popNumber(el) : 0), end: () => {} });
+}
+
 /**
  * Momente (G): höchstens ein Leuchten je Bildschirm und Moment; treffen mehrere zusammen, laufen sie nacheinander in
  * fester Reihenfolge. Was nicht an die Reihe kommt (Seite verlassen), zeigt nur den Endzustand.

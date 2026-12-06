@@ -6,7 +6,7 @@
 	import { untrack } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
-	import { moments, popNumber } from './motion.js';
+	import { moments, queuePop } from './motion.js';
 
 	/** cards: aus `yearCards`; calm: Feier gedämpft (Prinzip 12). */
 	let { open = false, year, cards = [], calm = false, onclose } = $props();
@@ -20,11 +20,12 @@
 	$effect(() => {
 		if (open) untrack(() => (idx = 0));
 	});
-	// je gezeigter Karte einmal die Zahl (nach dem Rendern, damit das Element den neuen Wert trägt)
+	// je gezeigter Karte einmal die Zahl (nach dem Rendern, damit das Element den neuen Wert trägt); wer weitertippt,
+	// während sie noch wächst, beendet die Bewegung, und die neue Zahl steht ohne verspätetes Wachsen da (queuePop)
 	$effect(() => {
 		const i = idx;
 		if (!open || !numEl || calm) return;
-		untrack(() => moments.add({ kind: 'jahr', play: () => (idx === i ? popNumber(numEl) : 0), end: () => {} }));
+		untrack(() => queuePop(moments, numEl, { current: () => open && idx === i }));
 	});
 
 	function next() {

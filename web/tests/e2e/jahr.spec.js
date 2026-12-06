@@ -33,6 +33,7 @@ async function record(page) {
 	});
 }
 const pops = (page) => page.evaluate(() => (window.__anims || []).filter((a) => a.includes('scale(0.9)')).length);
+const running = (page) => page.getByTestId('year-num').evaluate((el) => el.getAnimations().length);
 
 async function open(page, when, preset, setup) {
 	await page.clock.setFixedTime(new Date(when));
@@ -69,9 +70,11 @@ test('Dein Jahr: Zeile mit „Neu“, Karten zum Durchtippen, je Karte einmal 0,
 	const total = await story.locator('.pr i').count();
 	expect(total).toBeGreaterThanOrEqual(4);
 	for (let i = 1; i < total; i++) {
+		// erst weiter, wenn die Zahl fertig gewachsen ist (wer schneller tippt, sieht die neue Zahl ruhig, s. u.)
+		await expect.poll(() => running(page)).toBe(0);
 		await sheet.getByRole('button', { name: `Weiter: ${i + 1} von ${total}` }).click();
 		await expect(story.locator('.pr i.on')).toHaveCount(i + 1);
-		// je Karte einmal (wer schneller tippt, als die Zahl wächst, überspringt sie – gewollt)
+		// je Karte einmal
 		await expect.poll(() => pops(page)).toBe(i + 1);
 		keys.push(await story.getAttribute('data-key'));
 	}
@@ -90,6 +93,38 @@ test('Dein Jahr: Zeile mit „Neu“, Karten zum Durchtippen, je Karte einmal 0,
 	// neu geladen: weiter ohne „Neu“ (am Konto)
 	await page.reload();
 	await expect(page.getByTestId('year-row')).not.toContainText('Neu');
+});
+
+test('schnell weitergetippt: die laufende Bewegung endet, die neue Zahl wächst nicht verspätet noch einmal (Review EF-4)', async ({ page }) => {
+	await record(page);
+	await open(page, '2026-12-20T10:00:00Z', presetSessions(year()));
+	await page.getByTestId('year-row').click();
+	const sheet = page.getByRole('dialog', { name: 'Dein Jahr 2026' });
+	const num = sheet.getByTestId('year-num');
+	// noch während die erste Zahl wächst (im Browser, ohne Umweg über den Testprozess), zur zweiten Karte
+	const late = await page.evaluate(() => new Promise((done) => {
+		const tick = () => {
+			const el = document.querySelector('[data-testid="year-num"]');
+			const btn = document.querySelector('[data-testid="year-story"] button.tap');
+			if (!el || !btn || !el.getAnimations().length) return setTimeout(tick, 5);
+			const t = el.getAnimations()[0].currentTime;
+			btn.click();
+			done(t);
+		};
+		tick();
+	}));
+	expect(late).toBeLessThan(250);
+	expect(await pops(page)).toBe(1);
+	await expect(sheet.getByTestId('year-story').locator('.pr i.on')).toHaveCount(2);
+	await expect.poll(() => running(page)).toBe(0);
+	// bis lange nach dem Ende der ersten Bewegung: keine zweite, verspätete
+	await page.waitForTimeout(600);
+	expect(await pops(page)).toBe(1);
+	expect(await running(page)).toBe(0);
+	await expect(num).toHaveCSS('opacity', '1');
+	// in Ruhe weiter: die dritte Karte wächst wieder einmal
+	await sheet.getByRole('button', { name: /^Weiter: 3 von/ }).click();
+	await expect.poll(() => pops(page)).toBe(2);
 });
 
 test('Zeitfenster und Mindestanzahl: nicht vor dem 15. 12., nicht unter 10 Einheiten; im Januar das Vorjahr', async ({ page }) => {

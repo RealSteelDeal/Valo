@@ -76,7 +76,8 @@ const zone2Of = (e) => (e.cardio || []).filter((c) => c.phase === 'ausdauer').re
  * now: Stichtag (spätere Einheiten zählen nicht). Wochen gehören zum Jahr ihrer ISO-Kalenderwoche.
  * → genau { einheiten, soll, bestwerte, zone2, serie }:
  * - einheiten { value, kraft }
- * - soll { value (Wochen mit erfülltem Soll), weeks (Wochen mit Soll ab der ersten Einheit des Jahres) }
+ * - soll { value (Wochen mit erfülltem Soll), weeks (Wochen mit Soll ab der ersten Einheit des Jahres; die laufende Woche
+ *   erst, wenn ihr Soll erfüllt ist) }
  * - bestwerte { value, exercises (Übungen mit Bestwert) } – gegen den ganzen früheren Verlauf gerechnet
  * - zone2 { minutes, perWeek (Ø je Woche ab der ersten Einheit des Jahres, ganze Minuten) }
  * - serie { value (längste Serie im Jahr wie `weekStreak`: pausierte Wochen und Wochen ohne Kraft-Soll unterbrechen
@@ -108,7 +109,10 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 		const span = Math.max(1, Math.round((weekStart(ref) - first) / (7 * DAY)) + 1);
 		const weeks = weekSummary(all, { goal, now: ref, weeks: span }).filter((w) => isoWeek(w.start).year === year);
 		const paused = pausedOf(progress);
-		const counted = weeks.filter((w) => (Number(w.kraftSoll) || 0) > 0 || (Number(w.soll) || 0) > 0);
+		// die laufende Woche zählt erst mit, wenn ihr Soll erfüllt ist (wie in der Serie: sie ist noch nicht verfehlt)
+		const running = dayKey(weekStart(now));
+		const open = (w, i) => i === weeks.length - 1 && dayKey(w.start) === running && !weekMet(w);
+		const counted = weeks.filter((w, i) => ((Number(w.kraftSoll) || 0) > 0 || (Number(w.soll) || 0) > 0) && !open(w, i));
 		soll.weeks = counted.length;
 		soll.value = counted.filter(weekMet).length;
 		perWeek = weeks.length ? Math.round(zone2Minutes / weeks.length) : 0;

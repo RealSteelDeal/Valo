@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
 	navTransition, tabsStay, countValue, easeOut, celebrationAllowed, CELEBRATE_SHOULDER_MAX, countUp, play, createMoments,
-	MOMENT_ORDER, MOMENT_GAP, FEIER_KINDS, isFeier, popNumber, POP_MS, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder
+	MOMENT_ORDER, MOMENT_GAP, FEIER_KINDS, isFeier, popNumber, POP_MS, queuePop, POP_LATE_MS, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder
 } from '../../src/lib/motion.js';
 import { reducedMotion as gestureReduced } from '../../src/lib/gesture.js';
 import { reducedMotion } from '../../src/lib/motion.js';
@@ -359,6 +359,53 @@ test('„Dein Jahr“ (EF-4): Zahl einmal 0,9 → 1 nur über transform/opacity,
 	assert.equal(isFeier('jahr'), true, 'Schalter „Erfolge zeigen“ aus → keine Bewegung');
 	// die Seite spielt die Zahl nur über den Moment `jahr`
 	const sheet = readFileSync(new URL('../../src/lib/YearSheet.svelte', import.meta.url), 'utf8');
-	assert.match(sheet, /moments\.add\(\{ kind: 'jahr'/);
+	assert.match(sheet, /queuePop\(moments, numEl/);
 	assert.doesNotMatch(sheet, /\.animate\(|\bplay\(/);
+});
+
+test('„Dein Jahr“ (Review EF-4): schnell weitergetippt beendet die laufende Bewegung, keine verspätete zweite', () => {
+	assert.equal(POP_LATE_MS, 50);
+	let now = 0;
+	const clock = () => now;
+	const timers = [];
+	const q = createMoments({ schedule: (f, ms) => { timers.push({ f, at: now + ms }); return timers.length; }, cancel: () => {} });
+	const run = (until) => {
+		for (;;) {
+			const t = timers.filter((x) => !x.done && x.at <= until).sort((a, b) => a.at - b.at)[0];
+			if (!t) break;
+			t.done = true;
+			now = t.at;
+			t.f();
+		}
+		now = until;
+	};
+	const anims = [];
+	const el = {
+		animate(frames) { const a = { frames, cancel() { a.cancelled = true; } }; anims.push(a); return a; },
+		getAnimations: () => anims.filter((a) => !a.cancelled && !a.done)
+	};
+	let idx = 0;
+	queuePop(q, el, { current: () => idx === 0, clock });
+	run(0);
+	assert.equal(anims.length, 1, 'erste Karte wächst');
+	// nach 100 ms weiter: die laufende Bewegung endet sofort, die neue käme erst nach 300 ms dran → entfällt
+	run(100);
+	idx = 1;
+	queuePop(q, el, { current: () => idx === 1, clock });
+	assert.equal(anims[0].cancelled, true, 'vorige Bewegung im Endzustand');
+	run(1000);
+	assert.equal(anims.length, 1, 'keine verspätete zweite Bewegung');
+	// in Ruhe weiter: die nächste Karte wächst sofort einmal
+	idx = 2;
+	queuePop(q, el, { current: () => idx === 2, clock });
+	run(1000);
+	assert.equal(anims.length, 2);
+	assert.deepEqual(anims[1].frames[0], { opacity: 0.4, transform: 'scale(0.9)' });
+	// eine Karte, die nicht mehr gezeigt wird, spielt nie
+	anims[1].done = true;
+	queuePop(q, el, { current: () => false, clock });
+	run(2000);
+	assert.equal(anims.length, 2);
+	// ohne Schlange oder Element nichts
+	assert.doesNotThrow(() => { queuePop(null, el); queuePop(q, null); });
 });

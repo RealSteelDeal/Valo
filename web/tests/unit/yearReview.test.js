@@ -79,6 +79,23 @@ test('längste Serie: pausierte Wochen und Wochen ohne Soll unterbrechen nicht, 
 	assert.equal(yearCards(yearReview(dec, 2026, { goal: { kraft: 1, zone2: 0 }, tracking, now: new Date(2026, 11, 30) })).find((c) => c.key === 'serie').sub, 'im Dezember');
 });
 
+test('Wochen mit Soll: die laufende Woche zählt erst, wenn ihr Soll erfüllt ist (Review EF-4)', () => {
+	const goal = { kraft: 1, zone2: 0 };
+	// KW 49 (30. 11.) erfüllt, KW 50 (7. 12.) verfehlt, KW 51 (14. 12.) erfüllt; jetzt Montag 21. 12. vor dem Training
+	const list = [ent(new Date(2026, 10, 30, 17)), ent(new Date(2026, 11, 15, 17))];
+	const monday = new Date(2026, 11, 21, 8);
+	assert.deepEqual(yearReview(list, 2026, { goal, tracking, now: monday }).soll, { value: 2, weeks: 3 }, 'die offene Woche ist noch nicht verfehlt');
+	assert.equal(yearCards(yearReview(list, 2026, { goal, tracking, now: monday })).find((c) => c.key === 'soll').sub, 'von 3\u00a0Wochen mit Soll');
+	// am Donnerstag nach der ersten Einheit der Woche: erfüllt, jetzt zählt sie mit
+	const thursday = new Date(2026, 11, 24, 20);
+	assert.deepEqual(yearReview([...list, ent(new Date(2026, 11, 22, 17))], 2026, { goal, tracking, now: thursday }).soll, { value: 3, weeks: 4 });
+	// noch ohne Einheit am Donnerstag: weiter offen, nicht verfehlt
+	assert.deepEqual(yearReview(list, 2026, { goal, tracking, now: thursday }).soll, { value: 2, weeks: 3 });
+	// im Januar ist die letzte Woche des Jahres vorbei und zählt auch verfehlt
+	const jan = yearReview(list, 2026, { goal, tracking, now: new Date(2027, 0, 20) }).soll;
+	assert.equal(jan.weeks - jan.value, 3, 'KW 50, 52 und 53 verfehlt');
+});
+
 test('Zeitfenster 15. 12.–31. 1.; das erste Jahr bis Ende Februar (G)', () => {
 	assert.equal(reviewYear(new Date(2026, 11, 14, 23, 59)), null);
 	assert.equal(reviewYear(new Date(2026, 11, 15, 0, 0)), 2026);
