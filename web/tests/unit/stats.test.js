@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData } from '../../src/lib/stats.js';
+import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, weekSentence } from '../../src/lib/stats.js';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -384,4 +384,23 @@ test('P4-2: Auswertungs-Daten laden Aktivitäten ohne Notiz; Fehler nur dort lä
 	assert.equal(d2.activities.length, 1, 'letzter Stand bleibt');
 	pb.authStore.clear();
 	localStorage.clear();
+});
+
+test('weekSentence: Kopfsatz der Auswertung aus Soll und Ist, ohne Lob und Ampel (V17 b)', () => {
+	const w = (kraft, kraftSoll, zone2, soll) => ({ kraft, kraftSoll, zone2, soll });
+	assert.equal(weekSentence(w(2, 2, 75, 40)), 'Kraft-Soll erreicht, Zone 2 auch.');
+	assert.equal(weekSentence(w(2, 2, 20, 40)), 'Kraft-Soll erreicht, Zone 2 noch 20 min offen.');
+	assert.equal(weekSentence(w(1, 2, 40, 40)), 'Zone-2-Soll erreicht, noch 1 Krafttag offen.');
+	assert.equal(weekSentence(w(0, 2, 0, 40)), 'Noch offen: 2 Krafttage und 40 min Zone 2.');
+	assert.equal(weekSentence(w(3, 2, 0, 0)), 'Kraft-Soll erreicht.'); // mehr als das Soll: kein Lob, nur erreicht
+	assert.equal(weekSentence(w(1, 3, 0, 0)), 'Noch offen: 2 Krafttage.');
+	assert.equal(weekSentence(w(0, 0, 19.4, 20)), 'Noch offen: 1 min Zone 2.'); // aufgerundet: 0,6 min sind noch offen
+	assert.equal(weekSentence(w(0, 0, 25, 20)), 'Zone-2-Soll erreicht.');
+	assert.equal(weekSentence(w(1, 0, 10, 0)), 'Für diese Woche ist kein Soll geplant.');
+	assert.equal(weekSentence(null), '');
+	// aus weekSummary: dieselben Felder
+	const [now] = weekSummary([], { goal: { kraft: 2, zone2: 40 }, weeks: 1 });
+	assert.equal(weekSentence(now), 'Noch offen: 2 Krafttage und 40 min Zone 2.');
+	// keine Wertung über das Soll hinaus und keine Ampelwörter
+	for (const t of [weekSentence(w(5, 2, 200, 40)), weekSentence(w(0, 2, 0, 40))]) assert.doesNotMatch(t, /super|toll|gut|schlecht|rot|grün|!/i);
 });

@@ -117,7 +117,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen√
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
-	await expect(page.locator('.kpis')).toContainText('1/2');
+	await expect(page.getByTestId('week-line')).toContainText('Kraft 1/2');
 	await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
 });
 

@@ -204,7 +204,7 @@ test('Ungespeicherte Eingaben auf ungeschützten Seiten sind mit data-unsaved ma
 	const src = (f) => readFileSync(new URL(`../../src/routes/${f}`, import.meta.url), 'utf8');
 	const start = src('+page.svelte');
 	assert.match(start, /class="card login"[^>]*data-unsaved=\{email \|\| password/);
-	assert.match(start, /class="card quick" data-unsaved=\{quickKg\.trim\(\)/);
+	assert.match(start, /class="rowbox quick" data-unsaved=\{quickKg\.trim\(\)/);
 	assert.match(src('koerper/+page.svelte'), /<form novalidate data-unsaved=\{formDirty/);
 	assert.match(src('einstellungen/+page.svelte'), /class="profile" data-unsaved=/);
 	assert.match(src('plan/uebungen/+page.svelte'), /data-unsaved=\{query\.trim\(\)/);

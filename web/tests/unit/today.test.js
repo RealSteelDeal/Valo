@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText } from '../../src/lib/today.js';
+import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine } from '../../src/lib/today.js';
 import { buildEntries } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
@@ -117,7 +117,7 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 	assert.deepEqual(days.map((d) => d.label), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
 	assert.deepEqual(days.map((d) => d.date), [30, 1, 2, 3, 4, 5, 6]);
 	const thu = days[3];
-	assert.deepEqual(thu, { label: 'Do', date: 3, today: true, kind: 'kraft', outside: 0, planned: 'kraft', plan: 'Do: Ganzkörper A, 16:00' });
+	assert.deepEqual(thu, { label: 'Do', key: '2026-12-03', date: 3, today: true, before: false, kind: 'kraft', outside: 0, planned: 'kraft', plan: 'Do: Ganzkörper A, 16:00' });
 	assert.equal(days.filter((d) => d.today).length, 1);
 	assert.equal(dayKind(entriesOn([e], NOW)), 'kraft');
 	assert.equal(dayKind([entry(NOW.toISOString(), { kind: 'ausdauer' })]), 'ausdauer');
@@ -172,4 +172,31 @@ test('P4-2: Aktivitäten außerhalb nur als Art-Punkt – erledigen keinen gepla
 	assert.equal(outsideText(0), '');
 	assert.equal(outsideText(1), '1 Aktivität außerhalb');
 	assert.equal(outsideText(3), '3 Aktivitäten außerhalb');
+});
+
+test('weekDays mit since: Tage vor der Kontoerstellung neutral, ohne Plan; Schlüssel je Tag', () => {
+	const p = [{ day: 1, time: '16:00', kind: 'kraft', routine: 'r_gk' }, { day: 3, time: '08:00', kind: 'ausdauer', routine: 'r_aus', optional: true }, { day: 5, time: '16:00', kind: 'kraft', routine: 'r_gkb' }];
+	// Konto am Mittwoch 2. 12. angelegt: Montag liegt davor, Mittwoch und Freitag nicht
+	const days = weekDays({ plan: p, list, now: NOW, since: new Date(2026, 11, 2, 9, 30) });
+	assert.deepEqual(days.map((d) => d.key), ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+	assert.deepEqual(days.map((d) => d.before), [true, true, false, false, false, false, false]);
+	assert.deepEqual(days.map((d) => d.planned), ['', '', 'ausdauer', '', 'kraft', '', '']);
+	assert.equal(days[0].plan, '');
+	// ohne since (älterer Datensatz ohne created) wie bisher
+	assert.equal(weekDays({ plan: p, list, now: NOW })[0].planned, 'kraft');
+	assert.equal(weekDays({ plan: p, list, now: NOW, since: new Date(NaN) })[0].planned, 'kraft');
+	// eine nachgetragene Einheit vor der Kontoerstellung zählt trotzdem als erledigt
+	const e = entry(new Date(2026, 10, 30, 16, 0).toISOString());
+	assert.equal(weekDays({ entries: [e], plan: p, list, now: NOW, since: new Date(2026, 11, 2) })[0].kind, 'kraft');
+	assert.equal(plannedLine(days), 'Diese Woche geplant: 1 Krafttag · 1 Ausdauertag');
+	assert.equal(plannedLine(weekDays({ plan: p, list, now: NOW })), 'Diese Woche geplant: 2 Krafttage · 1 Ausdauertag');
+	assert.equal(plannedLine(weekDays({ plan: [], list, now: NOW })), '');
+});
+
+test('weekLine: Satzzeile statt Kacheln, ohne Nullen ohne Soll, „weitere Einheit“ mit „davon außerhalb“', () => {
+	assert.deepEqual(weekLine({ kraft: 1, kraftSoll: 2, zone2: 20.4, soll: 40, bonus: 1, outsideCount: 0 }), ['Kraft 1/2', 'Zone 2 20/40 min', '1 weitere Einheit']);
+	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 2, zone2: 0, soll: 40, bonus: 0 }), ['Kraft 0/2', 'Zone 2 0/40 min']);
+	assert.deepEqual(weekLine({ kraft: 2, kraftSoll: 0, zone2: 0, soll: 0, bonus: 3, outsideCount: 2 }), ['Kraft 2', '3 weitere Einheiten (davon 2 außerhalb)']);
+	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 15, soll: 0, bonus: 0 }), ['Kraft 0', 'Zone 2 15 min']);
+	assert.deepEqual(weekLine(null), []);
 });

@@ -98,6 +98,12 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await page.getByLabel('Wert').selectOption('waist');
 	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf (Taille).')).toBeVisible();
 
+	// Heute eingetragen: Zeile statt Formular, ohne Hauptaktion (V14 a)
+	await expect(page.locator('.todayrow')).toContainText('Heute 87,9 kg');
+	// „Einträge“ als Akkordeon mit Anzahl und letztem Tag
+	const entries = page.locator('#eintraege');
+	await expect(entries.locator('summary')).toContainText('22 Einträge · letzter heute');
+	await entries.locator('summary').click();
 	const first = page.locator('.list li').first();
 	await expect(first).toContainText('87,9 kg · Taille 94 cm');
 	await first.getByRole('button').click();
@@ -105,7 +111,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await sheet.getByLabel('Taille (cm)').fill('');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), kg: 87.9 });
-	await expect(page.getByLabel('Wert')).toHaveValue('kg'); // letzter Taillenwert weg: Verlauf zeigt wieder das Gewicht
+	await expect(page.getByLabel('Wert')).toHaveCount(0); // letzter Taillenwert weg: nur noch Gewicht, keine Auswahl (E3)
 	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' })).toBeVisible();
 
 	await page.locator('.list li').first().getByRole('button').click();

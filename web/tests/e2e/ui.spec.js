@@ -269,7 +269,7 @@ test('Startseite zeigt die Woche sofort aus dem letzten Stand, nicht erst 0', as
 	// Server antwortet langsam (schlechter Empfang im Studio)
 	await page.route(/collections\/sessions\/records\?.*fields=/, async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.fallback(); });
 	await page.reload();
-	await expect(page.locator('.kpis')).toContainText('1/2', { timeout: 2000 });
+	await expect(page.getByTestId('week-line')).toContainText('Kraft 1/2', { timeout: 2000 });
 	await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
 });
 
@@ -357,12 +357,13 @@ for (const width of [390, 360]) {
 		await mockApi(page, { preset: presetSessions([{ started, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'hy', kg: 0, reps: 12 }, { key: 'br', kg: 40, reps: 12 }] }]) });
 		await login(page);
 		await page.goto('/auswertung');
-		const sec = page.locator('section.vol');
+		const sec = page.locator('details.vol'); // Akkordeon seit E3 (V17 b)
+		await sec.locator('summary').first().click();
 		await sec.getByRole('button', { name: /Beine & Gesäß/ }).click();
 		await sec.getByRole('button', { name: /Rücken/ }).click();
 		await expect(sec.locator('.vt-sub').first()).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-		expect(await smallIn(page, 'section.vol button, section.vol summary')).toEqual([]);
+		expect(await smallIn(page, 'details.vol button, details.vol summary')).toEqual([]);
 	});
 }
 

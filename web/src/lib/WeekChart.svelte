@@ -14,7 +14,8 @@
 	const lastSoll = $derived(weeks[weeks.length - 1]?.soll || 0);
 	const ticks = $derived(niceTicks(0, Math.max(WHO_MINUTES, ...weeks.map((k) => Math.max(k.total, k.soll))) * 1.05));
 	const top = $derived(ticks[ticks.length - 1]);
-	const band = $derived((w - P.l - P.r) / Math.max(1, weeks.length));
+	// Breite 0 (Element noch nicht ausgelegt): keine negativen Maße an rect (Konsolenfehler)
+	const band = $derived(Math.max(0, (w - P.l - P.r) / Math.max(1, weeks.length)));
 	const bw = $derived(Math.min(24, band * 0.55));
 	const cx = (i) => P.l + band * (i + 0.5);
 	const y = (v) => P.t + (1 - v / top) * (H - P.t - P.b);
@@ -66,7 +67,7 @@
 		{#each weeks as k, i (k.key)}
 			{@const z = hgt(k.zone2)}
 			{@const m = hgt(k.warm)}
-			{#if active === i}<rect class="hl" x={cx(i) - band / 2 + 2} y={P.t} width={band - 4} height={H - P.t - P.b} rx="6" />{/if}
+			{#if active === i}<rect class="hl" x={cx(i) - band / 2 + 2} y={P.t} width={Math.max(0, band - 4)} height={H - P.t - P.b} rx="6" />{/if}
 			{#if k.zone2 > 0}
 				{#if k.warm > 0}
 					<rect class="z2" class:pending={k.pending} x={cx(i) - bw / 2} y={y(k.zone2)} width={bw} height={z} />

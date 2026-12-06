@@ -40,14 +40,19 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page).toHaveURL(/\/auswertung/);
 
 	await expect(page.locator('.now')).toContainText('Krafttage');
-	await expect(page.locator('.now')).toContainText('/ 56 min');
+	await expect(page.locator('.now')).toContainText('Soll 56 min');
+	await expect(page.getByTestId('week-sentence')).not.toBeEmpty(); // Satz vor den Zahlen (V17 b)
 	await expect(page.locator('.now')).toContainText('Weiteres Cardio');
-	await expect(page.locator('.now')).toContainText('Weitere Einheiten');
+	// „Weitere Einheiten“ erst ab einer (N25: keine Zeile mit 0), WHO-Hinweis immer
+	await expect(page.locator('.now .wmore')).not.toContainText('Weitere Einheiten');
+	await expect(page.locator('.now .wmore')).toContainText('(WHO-Richtwert 150\u00a0min)');
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
 	// Wortliste (Konzept Einfach): eine Sache, ein Wort – Diagramm und Tabelle heißen wie die Kacheln
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toHaveAttribute('aria-label', /Zone 2 und weiteres Cardio gestapelt/);
 	await expect(page.locator('.legend')).toContainText('Weiteres Cardio');
 	await expect(page.locator('.legend')).not.toContainText('Aufwärmen');
+	// Wochen im Detail liegen im Akkordeon (V17 b)
+	await page.locator('#wochen > summary').click();
 	await expect(page.locator('thead th')).toHaveText(['KW', 'Kraft', 'Weitere Einheiten', 'Zone 2', 'Weiteres Cardio', 'Summe', 'Last']);
 	// ab der Woche der ersten Einheit (vor 15 Tagen), keine Nullzeilen davor; 3 oder 4 Wochen je nach Wochentag
 	const ws = (iso) => Date.parse(mondayIn(Date.parse(iso)));
@@ -115,7 +120,10 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 
 	await page.getByRole('link', { name: 'Auswertung' }).click();
 	await expect(page.locator('.pend-note')).toHaveText('1 Einheit noch nicht hochgeladen – bereits eingerechnet');
-	await expect(page.locator('.now')).toContainText('30 / 56 min');
+	const z2 = page.locator('.now .tl-kpi-item', { hasText: 'Zone 2' });
+	await expect(z2.locator('.tl-kpi-value')).toHaveText('30\u00a0min');
+	await expect(z2.locator('.tl-kpi-sub')).toHaveText('Soll 56\u00a0min');
+	await page.locator('#wochen > summary').click();
 	await expect(page.locator('tbody tr').first()).toHaveClass(/pending/);
 
 	await page.getByRole('tab', { name: 'Übungen' }).click();
@@ -176,8 +184,9 @@ test('Sätze je Muskelgruppe: Arbeitssätze dieser Woche, Haupt- und Nebenmuskel
 	] }]) });
 	await login(page);
 	await page.goto('/auswertung');
-	const sec = page.locator('section.vol');
-	await expect(sec.getByRole('heading', { name: /Sätze je Muskelgruppe/ })).toBeVisible();
+	const sec = page.locator('details.vol');
+	await expect(sec.locator('.dc-title')).toHaveText('Sätze je Muskelgruppe');
+	await sec.locator('summary').first().click(); // Akkordeon (V17 b)
 	await expect(sec).toContainText('Ø 4 Wo.');
 	const beine = sec.getByRole('button', { name: /Beine & Gesäß/ });
 	await expect(beine).toHaveAttribute('aria-expanded', 'false');

@@ -332,9 +332,10 @@ test('Startseite: Art-Punkt am Tag, „Weitere“ zählt Aktivitäten, ein gepla
 	await expect(days.nth(0).locator('.dm')).toHaveText('30');
 	await expect(days.nth(1).locator('.tl-art-dot')).toBeVisible(); // auch nicht zählende Aktivität: Punkt
 	await expect(days.nth(2).locator('.tl-art-dot')).toHaveCount(0);
-	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('2 Einheiten');
-	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('davon 2 außerhalb'); // gleiches Wort wie die Auswertung
-	await expect(page.locator('.kpi').filter({ hasText: 'Zone 2' })).toContainText('0');
+	// Satzzeile statt Kacheln (V12 b): gleiches Wort wie die Auswertung
+	const wline = page.getByTestId('week-line');
+	await expect(wline).toContainText('2 weitere Einheiten (davon 2 außerhalb)');
+	await expect(wline).toContainText('Zone 2 0/');
 	expect(db.activityReads.every((f) => f && !f.split(',').includes('note'))).toBe(true);
 	// Neue Aktivität offline: zählt sofort mit
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Körper' }).click();
@@ -344,8 +345,7 @@ test('Startseite: Art-Punkt am Tag, „Weitere“ zählt Aktivitäten, ein gepla
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/\/koerper/);
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Start' }).click();
-	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('3 Einheiten');
-	await expect(page.locator('.kpi').filter({ hasText: 'Weitere' })).toContainText('davon 3 außerhalb');
+	await expect(wline).toContainText('3 weitere Einheiten (davon 3 außerhalb)');
 	await expect(days.nth(2)).toHaveAttribute('aria-label', /1 Aktivität außerhalb/);
 	await page.context().setOffline(false);
 });
@@ -354,13 +354,17 @@ test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit 
 	const db = await setup(page, { preset: { activities: structuredClone(ACTS) } });
 	await page.setViewportSize({ width: 360, height: 800 }); // schmalstes Layout: Tooltip und Zählzeile ohne Umbruch im Wert
 	await page.goto('/auswertung');
-	const kpi = (t) => page.locator('.kpi').filter({ hasText: t });
-	await expect(kpi('Zone 2')).toContainText('Weiteres Cardio 45 min (davon 45 min außerhalb)');
-	await expect(kpi('Summe')).toContainText('45 min');
-	await expect(kpi('Weitere Einheiten')).toContainText('2');
-	await expect(kpi('Weitere Einheiten')).toContainText('nicht im Soll · davon 2 außerhalb');
-	await expect(kpi('Krafttage').locator('.v')).toHaveText(/^0/);
+	// Satz → Kennzahlenzeile → Zeile „Weitere Einheiten“ (V17 b)
+	const kpi = (t) => page.locator('.now .tl-kpi-item').filter({ has: page.locator('.tl-kpi-label', { hasText: t }) });
+	await expect(kpi('Weiteres Cardio').locator('.tl-kpi-value')).toHaveText('45\u00a0min');
+	await expect(kpi('Weiteres Cardio').locator('.tl-kpi-sub')).toHaveText('davon 45\u00a0min außerhalb');
+	await expect(kpi('Krafttage').locator('.tl-kpi-value')).toHaveText('0');
+	await expect(kpi('Krafttage').locator('.tl-kpi-sub')).toHaveText(/^Soll \d/);
+	const more = page.locator('.now .wmore');
+	await expect(more).toContainText('Weitere Einheiten: 2 (davon 2 außerhalb)');
+	await expect(more).toContainText('Ausdauer zusammen 45\u00a0min');
 	await expect(page.getByText('Noch keine Einheit')).toHaveCount(0); // Aktivitäten reichen für die Woche
+	await page.locator('#wochen > summary').click(); // Wochen im Detail liegen im Akkordeon
 	const row = page.locator('table.weeks tbody tr').first();
 	await expect(row.locator('td').nth(0)).toHaveText('49');
 	await expect(row.locator('td').nth(2)).toHaveText('2');

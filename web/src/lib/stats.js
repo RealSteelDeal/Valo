@@ -291,6 +291,27 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 	return out;
 }
 
+/**
+ * Kopfsatz der Auswertung (Verschlanken V17 b, N20, G): rein aus Soll und Ist der Woche, ohne Lob und ohne Ampel.
+ * „Kraft-Soll erreicht, Zone 2 auch.“ · „Kraft-Soll erreicht, Zone 2 noch 20 min offen.“ ·
+ * „Zone 2 erreicht, noch 1 Krafttag offen.“ · „Noch offen: 1 Krafttag und 20 min Zone 2.“ · ohne Soll neutral.
+ */
+export function weekSentence(week) {
+	if (!week) return '';
+	const kSoll = week.kraftSoll || 0;
+	const zSoll = week.soll || 0;
+	const kOpen = Math.max(0, kSoll - (week.kraft || 0));
+	const zOpen = Math.max(0, Math.ceil(zSoll - (week.zone2 || 0)));
+	const days = (n) => `${n} ${n === 1 ? 'Krafttag' : 'Krafttage'}`;
+	if (!kSoll && !zSoll) return 'Für diese Woche ist kein Soll geplant.';
+	if (!zSoll) return kOpen ? `Noch offen: ${days(kOpen)}.` : 'Kraft-Soll erreicht.';
+	if (!kSoll) return zOpen ? `Noch offen: ${zOpen} min Zone 2.` : 'Zone-2-Soll erreicht.';
+	if (!kOpen && !zOpen) return 'Kraft-Soll erreicht, Zone 2 auch.';
+	if (!kOpen) return `Kraft-Soll erreicht, Zone 2 noch ${zOpen} min offen.`;
+	if (!zOpen) return `Zone-2-Soll erreicht, noch ${days(kOpen)} offen.`;
+	return `Noch offen: ${days(kOpen)} und ${zOpen} min Zone 2.`;
+}
+
 const pad = (n) => String(n).padStart(2, '0');
 export const fmtDate = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 const dec = (n) => (n === '' || n == null ? '' : String(n).replace('.', ','));

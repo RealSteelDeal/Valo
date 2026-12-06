@@ -94,6 +94,25 @@
 		return [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 	});
 	const existing = $derived(days.find((e) => e.date === fDate));
+	// Heute schon eingetragen (V14 a, N17): statt des Formulars eine Zeile „Heute 78,4 kg · Ändern · + Tag“; beide
+	// öffnen das Formular an derselben Stelle, der Ersetzen-Hinweis steht erst dort.
+	const todayDay = $derived(days.find((e) => e.date === today()));
+	let formOpen = $state(false);
+	const compact = $derived(!!todayDay && !formOpen);
+	function openForm(date) {
+		fDate = date;
+		formErr = null;
+		formMsg = null;
+		formOpen = true;
+		tick().then(() => document.getElementById('f-kg')?.focus());
+	}
+	const yesterday = () => { const d = new Date(today() + 'T12:00'); d.setDate(d.getDate() - 1); return dayKey(d); };
+	function closeForm() {
+		form = emptyForm();
+		formErr = null;
+		fDate = today();
+		formOpen = false;
+	}
 
 	let metric = $state('kg');
 	let range = $state('90');
@@ -149,6 +168,7 @@
 		...own.filter((d) => day.own[d.key] != null).map((d) => `${d.label} ${fmt(day.own[d.key])}${unitSuffix(d.unit)}`)
 	].join(' · ');
 	const shortDay = (key) => fmtDay(key, { day: 'numeric', month: 'numeric' });
+	const lastLabel = (key) => (key === today() ? 'heute' : key === yesterday() ? 'gestern' : `am ${shortDay(key)}`);
 	/** Zeile der Liste „Zwischenziele“: Zustand, Icon und Text (Musterbuch `charts` → „Zwischenziele“). */
 	function mileRow(x) {
 		const isNext = miles.next?.kg === x.kg && miles.next?.goal === x.goal;
@@ -228,6 +248,7 @@
 
 	/** Leeres Feld im Formular zeigen: „Körperfett, Umfänge und mehr“ öffnen und das Feld fokussieren. */
 	async function focusField(key) {
+		formOpen = true;
 		moreOpen = true;
 		await tick();
 		const el = document.getElementById(`f-${key}`);
@@ -282,6 +303,8 @@
 		if (Object.keys(r.std).length) log = saveEntry(fDate, r.std);
 		if (Object.keys(r.own).length) more = saveMoreEntry(fDate, r.own);
 		form = emptyForm();
+		fDate = today();
+		formOpen = false;
 		formMsg = { text: 'Gespeichert', ok: true };
 		afterSave(Object.keys(r.std), (t) => (formMsg = { text: t, ok: true }));
 	}
@@ -451,6 +474,15 @@
 	{#if actNotice}<Message class="actnotice" kind={actNotice[0]} box text={actNotice[1]} />{/if}
 	{#if mileMsg}<p class="milemsg" role="status"><OkText text={mileMsg} ok /></p>{/if}
 
+	{#if compact}
+		<section class="card entry todayrow" data-entered="">
+			<PencilLine class="tico" aria-hidden="true" />
+			<p class="ttext">Heute{' '}<b>{todayDay.std.kg != null ? `${fmt(todayDay.std.kg)} kg` : entryText(todayDay)}</b></p>
+			<button type="button" class="tl-textbtn" onclick={() => openForm(today())} aria-label="Heutigen Eintrag ändern">Ändern</button>
+			<button type="button" class="tl-textbtn addday" onclick={() => openForm(yesterday())} aria-label="Anderen Tag eintragen"><Plus aria-hidden="true" />Tag</button>
+		</section>
+		{#if formMsg}<p class="mute small tmsg" role="status"><OkText text={formMsg.text} ok={formMsg.ok} /></p>{/if}
+	{:else}
 	<section class="card entry">
 		<SectionTitle icon={PencilLine} title="Eintragen" />
 		<form novalidate data-unsaved={formDirty ? '' : undefined} onsubmit={(e) => { e.preventDefault(); save(); }}>
@@ -514,8 +546,10 @@
 			</div>
 			{#if existing}<p class="mute small">Für diesen Tag gibt es schon Werte ({entryText(existing)}). Neue Werte ersetzen sie, leere Felder bleiben.</p>{/if}
 			{#if formMsg}<p class="mute small" role="status"><OkText text={formMsg.text} ok={formMsg.ok} /></p>{/if}
+			{#if todayDay}<button type="button" class="tl-textbtn closeform" onclick={closeForm}>Abbrechen</button>{/if}
 		</form>
 	</section>
+	{/if}
 
 	{#if kpis.length}
 		<section aria-label="Kennzahlen">
@@ -572,16 +606,19 @@
 	<section>
 		<SectionTitle icon={ChartLine} title="Verlauf" />
 		<div class="ctl">
-			<label class="field">Wert
-				<select value={shown} onchange={(e) => (metric = e.currentTarget.value)}>
-					{#each stdMetrics as x (x.key)}<option value={x.key}>{x.label}</option>{/each}
-					{#if ownMetrics.length}
-						<optgroup label="Eigene Messwerte">
-							{#each ownMetrics as x (x.key)}<option value={x.key}>{fieldLabel(x)}</option>{/each}
-						</optgroup>
-					{/if}
-				</select>
-			</label>
+			<!-- Wert-Auswahl erst ab zwei Werten (Einfach 3.4) -->
+			{#if metrics.length > 1}
+				<label class="field">Wert
+					<select value={shown} onchange={(e) => (metric = e.currentTarget.value)}>
+						{#each stdMetrics as x (x.key)}<option value={x.key}>{x.label}</option>{/each}
+						{#if ownMetrics.length}
+							<optgroup label="Eigene Messwerte">
+								{#each ownMetrics as x (x.key)}<option value={x.key}>{fieldLabel(x)}</option>{/each}
+							</optgroup>
+						{/if}
+					</select>
+				</label>
+			{/if}
 			<Segment options={RANGE_OPTS} value={range} label="Zeitraum" size="sm" onchange={(v) => (range = v)} />
 		</div>
 		{#if chart.pts.length > 1}
@@ -630,8 +667,9 @@
 	{/snippet}
 
 	{#if days.length}
-		<section>
-			<SectionTitle icon={List} title="Einträge" />
+		<!-- Einträge als Akkordeon (V14 a): „9 Einträge · letzter heute“ -->
+		{#snippet entriesTeaser()}<b>{days.length}</b>{' '}{days.length === 1 ? 'Eintrag' : 'Einträge'}{' · '}letzter {lastLabel(days.at(-1).date)}{/snippet}
+		<Disclosure variant="teaser" class="entries" id="eintraege" icon={List} title="Einträge" teaser={entriesTeaser}>
 			<ul class="list">
 				{#each [...days].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
 					<li>
@@ -644,7 +682,7 @@
 			</ul>
 			{#if days.length > 20 && !showAll}<button class="all" onclick={() => (showAll = true)}>Alle {days.length} Einträge anzeigen</button>{/if}
 			<p class="csvlink mute"><a href="/einstellungen#daten">Körperdaten als CSV: Einstellungen → Daten</a></p>
-		</section>
+		</Disclosure>
 	{/if}
 
 	<section aria-labelledby="act-title">
@@ -775,6 +813,17 @@
 	.moretoggle :global(svg) { width: 18px; height: 18px; }
 	/* Weitere Werte (N13): Zeilen mit Wert und Einordnung, leere nur als Handlung */
 	:global(details.xvals) { margin-top: 8px; }
+	/* heute eingetragen (V14 a, N17): eine Zeile statt des Formulars */
+	.todayrow { display: flex; align-items: center; gap: 4px; min-height: var(--row-min); padding: 4px 4px 4px var(--card-pad); }
+	.todayrow :global(.tico) { width: 20px; height: 20px; color: var(--icon); flex: none; margin-right: 8px; }
+	.ttext { flex: 1; min-width: 0; margin: 0; font-size: 15px; }
+	.todayrow .tl-textbtn { flex: none; padding: 0 8px; }
+	.addday { display: inline-flex; align-items: center; gap: 2px; }
+	.addday :global(svg) { width: 16px; height: 16px; }
+	.tmsg { margin-top: 8px; }
+	.closeform { justify-self: start; }
+	:global(details.entries) { margin-top: var(--section-gap); }
+	:global(details.entries) .list { margin: 0 -14px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
 	.xlist { list-style: none; margin: 0; padding: 0; display: grid; }
 	.xrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); min-height: 44px; }
 	.xrow:first-child { border-top: 0; }

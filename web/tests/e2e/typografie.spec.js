@@ -261,15 +261,19 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	await login(page);
 
 	await page.goto('/auswertung');
-	const wrap = page.locator('.tablewrap').first();
+	await page.locator('#wochen > summary').click(); // Wochen im Detail als Akkordeon (V17 b)
+	const wrap = page.locator('#wochen .tablewrap');
 	await expect(wrap.locator('tbody tr').first()).toBeVisible();
 	await settle(page);
 	const [sw, cw] = await wrap.evaluate((el) => [el.scrollWidth, el.clientWidth]);
 	expect(sw).toBeLessThanOrEqual(cw); // „Last“ nicht abgeschnitten, kein inneres Scrollen
-	expect(await brokenWords(page, '.tablewrap th')).toEqual([]);
-	expect(await linesOf(page, '.tablewrap thead', 'Zone 2')).toBe(1);
-	expect(await linesOf(page, '.kpi .mute', 'Cardio 20 min')).toBeGreaterThan(0);
-	expect(await linesOf(page, '.kpi .mute', '20 min')).toBe(1); // „Weiteres Cardio 20 min“: Zahl und Einheit zusammen
+	expect(await brokenWords(page, '#wochen .tablewrap th')).toEqual([]);
+	expect(await linesOf(page, '#wochen .tablewrap thead', 'Zone 2')).toBe(1);
+	// Kennzahlenzeile (N13): „Weiteres Cardio 20 min“, Zahl und Einheit zusammen
+	await expect(page.locator('.now .tl-kpi-item', { hasText: 'Weiteres Cardio' }).locator('.tl-kpi-value')).toHaveText('20\u00a0min');
+	// Wert und Einheit in einer Zeile (verschiedene Schriftgrößen: Höhe statt Zeilenzählung)
+	expect((await page.locator('.now .tl-kpi-item', { hasText: 'Weiteres Cardio' }).locator('.tl-kpi-value').boundingBox()).height).toBeLessThan(30);
+	expect(await linesOf(page, '.now .wmore', 'Ausdauer zusammen')).toBe(1);
 
 	await page.goto('/einheiten');
 	await expect(page.locator('.list li').first()).toContainText('Zone 2 20 min');

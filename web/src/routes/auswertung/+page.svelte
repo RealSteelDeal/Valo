@@ -8,7 +8,7 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
+	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -70,6 +70,33 @@
 			if (x) list.push(x);
 		}
 		return list.reduce((a, x) => ({ active: a.active + x.active, low: a.low + x.low, high: a.high + x.high }), { active: 0, low: 0, high: 0 });
+	});
+	// Kennzahlenzeile der Woche (V17 b): höchstens 3 Werte, ohne „–“; der Rest steht in den Akkordeons.
+	const weekKpis = $derived([
+		// Soll als Bezug darunter (N13): „120/40 min“ passte bei 360 px nicht in die Zelle
+		{ key: 'kraft', label: 'Krafttage', value: String(now.kraft), lines: now.kraftSoll ? [`Soll ${now.kraftSoll}`] : [] },
+		{ key: 'zone2', label: 'Zone 2', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: now.soll ? [`Soll ${now.soll}\u00a0min`] : [] },
+		{ key: 'warm', label: 'Weiteres Cardio', value: fmtNum(now.warm, 0), unit: '\u00a0min', lines: now.outside ? [`davon ${fmtNum(now.outside, 0)}\u00a0min außerhalb`] : [] }
+	]);
+	// Teaser der Akkordeons: je ein Wert ohne Rechnen (N8)
+	const loadAvg = $derived.by(() => {
+		const done = weeks.slice(0, -1).filter((k) => !firstWeek || k.start >= firstWeek).slice(-4);
+		return done.length ? done.reduce((a, k) => a + k.load, 0) / done.length : 0;
+	});
+	const sollWeeks = $derived(shownWeeks.slice(0, -1).filter((k) => k.kraftSoll > 0).length);
+	const sollMet = $derived(shownWeeks.slice(0, -1).filter((k) => k.kraftSoll > 0 && k.kraft >= k.kraftSoll).length);
+	// Sätze je Muskelgruppe: große Gruppen mit Soll, die diese Woche schon erreicht sind
+	const volTeaserText = $derived.by(() => {
+		const withSoll = volume.rows.filter((r) => r.soll > 0);
+		if (!withSoll.length) return 'Diese Woche und Ø der letzten Wochen';
+		const reached = withSoll.filter((r) => (r.ist || 0) >= r.soll).length;
+		return `Diese Woche ${reached} von ${withSoll.length} Gruppen auf Soll`;
+	});
+	// Leerzustand: das Wochenziel aus dem Wochenplan als eine Zeile (Einfach 3.5)
+	const goalLine = $derived.by(() => {
+		// geschützte Leerzeichen: Zahl, Einheit und „Zone 2“ brechen nicht auseinander (360 px)
+		const parts = [now.kraftSoll ? `${now.kraftSoll}\u00a0${now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'}` : '', now.soll ? `${now.soll}\u00a0min Zone\u00a02` : ''].filter(Boolean);
+		return parts.length ? `Dein Wochenziel: ${parts.join(' · ')}` : '';
 	});
 	// Frühere Wochen ab hier behalten ihr Soll; ohne Eintrag im Verlauf (Rückfall) kein Datum.
 	const since = $derived(goalSince(gLog, new Date()));
@@ -167,11 +194,10 @@
 		return () => { offGoal(); offCoach(); offOutbox(); offActs(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
-	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
-	import Sigma from '@lucide/svelte/icons/sigma';
+	import Table from '@lucide/svelte/icons/table';
 	import Gauge from '@lucide/svelte/icons/gauge';
 	import Flame from '@lucide/svelte/icons/flame';
-	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import KpiRow from '$lib/KpiRow.svelte';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import SectionTitle from '$lib/SectionTitle.svelte';
@@ -220,117 +246,105 @@
 
 		<div id="panel" role="tabpanel" aria-labelledby="tab-{tab}">
 			{#if tab === 'woche'}
-				<section class="card now">
-					<h2>Diese Woche <span class="sub">KW {now.week}</span></h2>
-					<div class="kpis">
-						<div class="kpi">
-							<span class="k"><Dumbbell aria-hidden="true" />Krafttage</span>
-							<span class="v">{now.kraft}{#if now.kraftSoll}<small>{' / '}{now.kraftSoll}</small>{/if}</span>
-							<span class="dots" aria-hidden="true">{#each Array(Math.max(now.kraftSoll, now.kraft)) as _, i}<i class:on={i < now.kraft}></i>{/each}</span>
-						</div>
-						<div class="kpi">
-							<span class="k"><HeartPulse aria-hidden="true" />Zone 2</span>
-							<span class="v">{fmtNum(now.zone2, 0)}<small>{now.soll ? ` / ${now.soll} min` : ' min'}</small></span>
-							<span class="mute">Weiteres Cardio {fmtNum(now.warm, 0)}&nbsp;min{#if now.outside}{' '}(davon {fmtNum(now.outside, 0)}&nbsp;min außerhalb){/if}</span>
-						</div>
-						<div class="kpi">
-							<span class="k"><Sigma aria-hidden="true" />Summe</span>
-							<span class="v">{fmtNum(now.total, 0)}<small>{' min'}</small></span>
-							<span class="mute">WHO-Richtwert {WHO_MINUTES} min</span>
-						</div>
-						<div class="kpi">
-							<span class="k"><Gauge aria-hidden="true" />Trainingslast</span>
-							<span class="v">{now.load ? fmtNum(now.load, 0) : '–'}</span>
-							<span class="mute">{now.rated ? `Ø Anstrengung ${fmtNum(now.rpeAvg)} × Minuten` : 'Anstrengung im Abschluss angeben'}</span>
-						</div>
-						<div class="kpi">
-							<span class="k"><Flame aria-hidden="true" />Aktive kcal</span>
-							{#if weekEnergy}
-								<span class="v">{weekEnergy.active ? `≈ ${fmtNum(weekEnergy.active, 0)}` : '–'}</span>
-								<span class="mute">{weekEnergy.active ? `Bereich ${fmtNum(weekEnergy.low, 0)}–${fmtNum(weekEnergy.high, 0)}` : 'noch kein Training'}</span>
-							{:else}
-								<span class="v">–</span>
-								<a class="btn profbtn" href="/einstellungen#koerperprofil">Profil ausfüllen</a>
-							{/if}
-						</div>
-						<div class="kpi">
-							<span class="k"><Sparkles aria-hidden="true" />Weitere Einheiten</span>
-							<span class="v">{now.bonus || '–'}</span>
-							<span class="mute">nicht im Soll{#if now.outsideCount}{' · '}davon {now.outsideCount} außerhalb{/if}</span>
-						</div>
-					</div>
-				</section>
-				<TipCard tip={sectionTips.woche} compact class="sec-tip" />
-
 				{#if !entries.length && !activities.length}
+					<!-- Leerzustand zuerst (Einfach 3.5): ein Satz, eine Aktion, dazu das Wochenziel statt Kacheln mit 0 -->
 					<section class="card empty">
 						<span class="eico" aria-hidden="true"><ChartColumn /></span>
 						<h3>Noch keine Einheit</h3>
-						<p class="mute">Nach deinem ersten Training siehst du hier Wochenziele, Ausdauer-Minuten, Trainingslast und den Verlauf pro Übung.</p>
+						<p class="mute">Nach deinem ersten Training siehst du hier, wie weit du mit deinem Wochenziel bist, die Ausdauer-Minuten und den Verlauf pro Übung.</p>
 						<a class="btn primary" href="/"><Play aria-hidden="true" />Training starten</a>
 					</section>
+					{#if goalLine}<p class="goalline"><a class="tl-textbtn" href="/plan">{goalLine}</a></p>{/if}
+					<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 				{:else}
+				<!-- Satz → Zahlen → ein Diagramm → Akkordeons (Verschlanken V17 b, N20) -->
+				<section class="card now" data-week={now.key}>
+					<h2>Diese Woche <span class="sub">KW {now.week}</span></h2>
+					<p class="sentence" data-testid="week-sentence">{weekSentence(now)}</p>
+					<KpiRow items={weekKpis} class="wkpis" />
+					<p class="wmore">
+						{#if now.bonus}<span class="nw">Weitere Einheiten: {now.bonus}</span>{#if now.outsideCount}{' '}<span class="nw">(davon {now.outsideCount} außerhalb)</span>{/if}{' · '}{/if}<span class="nw">Ausdauer zusammen {fmtNum(now.total, 0)}&nbsp;min</span>{' '}<span class="nw">(WHO-Richtwert {WHO_MINUTES}&nbsp;min)</span>
+					</p>
+				</section>
+				<TipCard tip={sectionTips.woche} compact class="sec-tip" />
+
 				<section>
-					<h3>Ausdauer-Minuten pro Woche</h3>
+					<SectionTitle icon={ChartColumn} title="Ausdauer je Woche" />
 					<WeekChart {weeks} />
-					<Disclosure class="info" variant="info" summary="Wie wird das Soll berechnet?">
-						<p class="mute small">
-							Soll aus deinem Wochenplan: {now.kraftSoll} {now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'} und Zone 2 {now.soll} min pro Woche (Tage mit „Bonus“ zählen nicht).
-							{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
-							WHO 150 bezieht sich auf die Summe aus Zone 2 und weiterem Cardio.
-							Aktivitäten außerhalb des Studios zählen bei „Weitere Einheiten“, ihre Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und in der Summe; zum Soll zählen sie nie.
-						</p>
-					</Disclosure>
 				</section>
 
-				<section class="vol">
-					<h3>Sätze je Muskelgruppe <span class="sub">Soll aus deinem Wochenplan, Ist aus erfassten Arbeitssätzen</span></h3>
-					<VolumeTable rows={volume.rows} cols={['soll', 'ist', 'avg']} labels={volume.labels} />
-					{#each volume.focusNotes as n (n)}<p class="focusnote">{n}</p>{/each}
-					<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
-						<p class="mute small">
-							Gezählt werden erfasste Arbeitssätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das ist eine Setzung der App, keine Messung. Aufwärm- und Drop-Sätze zählen nicht.
-							Muskelaufbau profitiert von etwa 10 oder mehr Sätzen je Muskelgruppe und Woche, über etwa 20 bringt es laut ACSM kaum mehr [ACSM 2026].
-							Für die Gesundheit reicht weniger: zwei Tage pro Woche mit allen großen Muskelgruppen [WHO 2020].
-						</p>
+				<div class="tl-acc more">
+					{#snippet volTeaser()}{volTeaserText}{/snippet}
+					<Disclosure variant="teaser" class="vol" id="saetze" icon={Dumbbell} title="Sätze je Muskelgruppe" teaser={volTeaser}>
+						<p class="mute small volsub">Soll aus deinem Wochenplan, Ist aus erfassten Arbeitssätzen</p>
+						<VolumeTable rows={volume.rows} cols={['soll', 'ist', 'avg']} labels={volume.labels} />
+						{#each volume.focusNotes as n (n)}<p class="focusnote">{n}</p>{/each}
+						<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
+							<p class="mute small">
+								Gezählt werden erfasste Arbeitssätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das ist eine Setzung der App, keine Messung. Aufwärm- und Drop-Sätze zählen nicht.
+								Muskelaufbau profitiert von etwa 10 oder mehr Sätzen je Muskelgruppe und Woche, über etwa 20 bringt es laut ACSM kaum mehr [ACSM 2026].
+								Für die Gesundheit reicht weniger: zwei Tage pro Woche mit allen großen Muskelgruppen [WHO 2020].
+							</p>
+						</Disclosure>
 					</Disclosure>
-				</section>
 
-				{#if weeks.some((k) => k.load)}
-					<section>
-						<h3>Trainingslast pro Woche</h3>
-						<LineChart
-							points={weeks.map((k) => ({ date: k.start, value: k.load, pending: k.pending }))}
-							label="Trainingslast der letzten {weeks.length} Wochen"
-							fmt={(v) => fmtNum(v, 0)}
-						/>
+					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg}{' · '}Ø 4 Wochen <b>{fmtNum(loadAvg, 0)}</b>{/if}{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
+					<Disclosure variant="teaser" class="load" id="trainingslast" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
+						{#if weeks.some((k) => k.load)}
+							<LineChart
+								points={weeks.map((k) => ({ date: k.start, value: k.load, pending: k.pending }))}
+								label="Trainingslast der letzten {weeks.length} Wochen"
+								fmt={(v) => fmtNum(v, 0)}
+							/>
+							{#if now.rated}<p class="mute small">Diese Woche Ø Anstrengung {fmtNum(now.rpeAvg)} × Minuten.</p>{/if}
+						{:else}
+							<p class="mute small">Gib im Abschluss die Anstrengung an, dann erscheint hier der Verlauf.</p>
+						{/if}
 						<Disclosure class="info" variant="info" summary="Was ist Trainingslast?">
 							<p class="mute small">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Einheiten ohne Angabe zählen nicht.</p>
 						</Disclosure>
-					</section>
-				{/if}
+					</Disclosure>
 
-				<section>
-					<h3>Wochen im Detail</h3>
-					<div class="tablewrap">
-						<table class="weeks">
-							<thead><tr><th>KW</th><th>Kraft</th><th>Weitere Einheiten</th><th>Zone&nbsp;2</th><th>Weiteres Cardio</th><th>Summe</th><th>Last</th></tr></thead>
-							<tbody>
-								{#each [...shownWeeks].reverse() as k (k.key)}
-									<tr class:pending={k.pending}>
-										<td>{k.week}</td>
-										<td>{k.kraft}{k.kraftSoll ? `/${k.kraftSoll}` : ''}</td>
-										<td>{k.bonus || '–'}</td>
-										<td>{fmtNum(k.zone2, 0)}{k.soll ? `/${k.soll}` : ''}</td>
-										<td>{fmtNum(k.warm, 0)}{#if k.outside}<small class="outs">davon {fmtNum(k.outside, 0)} außerhalb</small>{/if}</td>
-										<td>{fmtNum(k.total, 0)}</td>
-										<td>{k.load ? fmtNum(k.load, 0) : '–'}</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
+					{#snippet kcalTeaser()}{#if weekEnergy?.active}≈ <b>{fmtNum(weekEnergy.active, 0)}</b> diese Woche{' · '}Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}{:else if weekEnergy}Diese Woche noch kein Training{:else}Braucht das Körperprofil{/if}{/snippet}
+					<Disclosure variant="teaser" class="kcal" id="kcal" icon={Flame} title="Aktive kcal" teaser={kcalTeaser}>
+						{#if weekEnergy}
+							<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und Aktivitäten außerhalb, als Bereich. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
+						{:else}
+							<p class="mute small">Für die Schätzung braucht die App Geschlecht, Geburtsjahr und Gewicht.</p>
+							<a class="tl-textbtn" href="/einstellungen#koerperprofil">Profil ausfüllen</a>
+						{/if}
+					</Disclosure>
+
+					{#snippet weeksTeaser()}<b>{shownWeeks.length}</b>{' '}{shownWeeks.length === 1 ? 'Woche' : 'Wochen'}{#if sollWeeks}{' · '}Kraft-Soll {sollMet === sollWeeks ? 'jedes Mal' : `${sollMet} von ${sollWeeks}`} erreicht{/if}{/snippet}
+					<Disclosure variant="teaser" class="wdet" id="wochen" icon={Table} title="Wochen im Detail" teaser={weeksTeaser}>
+						<div class="tablewrap">
+							<table class="weeks">
+								<thead><tr><th>KW</th><th>Kraft</th><th>Weitere Einheiten</th><th>Zone&nbsp;2</th><th>Weiteres Cardio</th><th>Summe</th><th>Last</th></tr></thead>
+								<tbody>
+									{#each [...shownWeeks].reverse() as k (k.key)}
+										<tr class:pending={k.pending}>
+											<td>{k.week}</td>
+											<td>{k.kraft}{k.kraftSoll ? `/${k.kraftSoll}` : ''}</td>
+											<td>{k.bonus || '–'}</td>
+											<td>{fmtNum(k.zone2, 0)}{k.soll ? `/${k.soll}` : ''}</td>
+											<td>{fmtNum(k.warm, 0)}{#if k.outside}<small class="outs">davon {fmtNum(k.outside, 0)} außerhalb</small>{/if}</td>
+											<td>{fmtNum(k.total, 0)}</td>
+											<td>{k.load ? fmtNum(k.load, 0) : '–'}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+						<Disclosure class="info" variant="info" summary="Wie wird das Soll berechnet?">
+							<p class="mute small">
+								Soll aus deinem Wochenplan: {now.kraftSoll} {now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'} und Zone 2 {now.soll} min pro Woche (Tage mit „Bonus“ zählen nicht).
+								{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
+								WHO 150 bezieht sich auf die Summe aus Zone 2 und weiterem Cardio („Ausdauer zusammen“).
+								Aktivitäten außerhalb des Studios zählen bei „Weitere Einheiten“, ihre Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und in der Summe; zum Soll zählen sie nie.
+							</p>
+						</Disclosure>
+					</Disclosure>
+				</div>
 				{/if}
 			{:else if tab === 'uebung'}
 				<section class="ctl">
@@ -424,7 +438,7 @@
 						</div>
 					</Disclosure>
 				{:else}
-					<p class="mute empty">Noch keine Einheit erfasst.</p>
+					<p class="mute empty">Hier erscheint dein Schulterwert je Einheit (0 = keine, 10 = stark). Du gibst ihn am Ende jeder Einheit an.</p>
 				{/if}
 			{/if}
 		</div>
@@ -446,26 +460,22 @@
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
 	section { margin-top: var(--section-gap); }
 	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
-	.vol h3 .sub { display: block; margin-top: 2px; }
+	/* Kopf der Woche (V17 b): Satz, Kennzahlenzeile, Zeile „Weitere Einheiten · Ausdauer zusammen“ */
+	.sentence { margin: 6px 0 12px; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--foreground); }
+	.wmore { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted-foreground); }
+	.nw { white-space: nowrap; }
+	.more { margin-top: var(--section-gap); }
+	.volsub { margin: 0 0 8px; }
+	.goalline { margin: 12px 0 0; }
 	.focusnote { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
 	h3 { font-size: 17px; margin: 0 0 10px; }
 	.now h2 { font-size: var(--card-title-size); }
-	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-	.kpi { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
-	/* Laufweite 0,02 em: „Trainingslast“ passt sonst bei 360 px nicht in die halbe Spalte */
 	.k { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--mute); }
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
 	.eico { width: 52px; height: 52px; border-radius: var(--card-radius); display: grid; place-items: center; background: var(--icon-soft); color: var(--icon); }
 	.eico :global(svg) { width: 26px; height: 26px; }
 	.empty .btn { gap: 8px; }
 	.empty .btn :global(svg) { width: 20px; height: 20px; }
-	.v { font: 700 var(--num-md)/1.1 var(--disp); }
-	.v small { font: 500 15px var(--font-sans); color: var(--mute); }
-	.kpi .mute { font-size: 13px; }
-	.profbtn { margin-top: 4px; font-size: 14px; }
-	.dots { display: flex; gap: 6px; margin-top: 2px; }
-	.dots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); }
-	.dots i.on { background: var(--ink); }
 	.small { font-size: 13px; margin: 8px 0 0; }
 	.ctl { display: grid; gap: 12px; }
 	.field { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
@@ -474,6 +484,7 @@
 	.facts div { background: var(--soft); border: 0; border-radius: var(--radius-control); padding: 8px 10px; display: grid; }
 	.facts b { font-size: 17px; }
 	main :global(details.disclosure) { margin-top: 16px; }
+	.more > :global(details.disclosure) { margin-top: 0; }
 	.tablewrap { overflow-x: auto; }
 	table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 	th { text-align: left; font-weight: 600; color: var(--mute); font-size: 13px; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
@@ -481,6 +492,10 @@
 	td.nm { white-space: normal; overflow-wrap: anywhere; }
 	/* sieben Spalten: bei 360 px reicht der Platz nur mit schmalerem Abstand */
 	table.weeks th, table.weeks td { padding-right: 4px; }
+	/* im Akkordeon (V17 b) bis an den Rand der Gruppe, damit die sieben Spalten bei 360 px ohne inneres Scrollen passen */
+	:global(details.wdet) .tablewrap { margin: 0 -14px; padding: 0 8px; }
+	:global(details.wdet) table.weeks td { font-size: 13px; }
+	:global(details.wdet) table.weeks th { font-size: 12px; }
 	.outs { display: block; font-size: 11px; line-height: 1.2; color: var(--mute); white-space: normal; }
 	.empty { margin-top: 24px; }
 	.reprec { margin-top: var(--section-gap); }
