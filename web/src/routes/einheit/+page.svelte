@@ -1239,10 +1239,11 @@
 					closeRun(t, end); t.left = 0; t.since = null;
 					// Übergang nur für ein gerade erreichtes Ende (sonst lief die Pause unbemerkt ab, wie Ton und Haptik)
 					if (endFresh((now - end) / 1000) && !s.checks[it.id]) {
-						// D12 b: Ring leuchtet grün; schließt der Timer den Schritt ab, nur der Ring (ein Moment)
+						// D12 b: Ring leuchtet grün; schließt der Timer den Schritt ab, nur der Ring (ein Moment). Steht sein
+						// Schritt gerade nicht im Bild (anderer Schritt), gibt es keinen Ring: dann leuchtet das Segment (D5 c).
 						const dial = mainEl?.querySelector(`.timer[data-timer="${CSS.escape(it.id)}"] .dial`);
-						moments.add({ kind: 'timer', play: () => { if (!dial?.isConnected) return 0; glowOnce(dial, { tone: 'ok', ms: TIMER_GLOW_MS }); return TIMER_GLOW_MS; }, end: () => {} });
-						startTransition(stepIndexOf(it), false, true);
+						if (dial) moments.add({ kind: 'timer', play: () => { if (!dial.isConnected) return 0; glowOnce(dial, { tone: 'ok', ms: TIMER_GLOW_MS }); return TIMER_GLOW_MS; }, end: () => {} });
+						startTransition(stepIndexOf(it), false, !!dial);
 					}
 					persist(); ended(end);
 				}
@@ -2045,6 +2046,10 @@
 	.set .eff { font-weight: 600; opacity: .85; }
 	/* Auf der Tönung reicht -ink nur knapp (≥ 4,5 : 1): dort keine Abschwächung über die Deckkraft */
 	.set[aria-pressed='true'] small, .set[aria-pressed='true'] .eff { opacity: 1; }
+	/* B1 c: bis die Füllung vom Tipp-Punkt (fillFrom, data-fx) fertig ist, bleibt die Fläche ungetönt; die Tönung kommt
+	   über den Kreis. Der Rand steht schon wie am Ende (meist war der Satz als nächster ohnehin so umrandet). `:global`, weil
+	   nur motion.js das Attribut setzt: Svelte entfernte die Regel sonst als ungenutzt. */
+	.set[aria-pressed='true']:global([data-fx='fill']) { background: var(--card); color: var(--foreground); border-color: var(--primary); }
 	.platebtn { margin-top: 8px; gap: 8px; }
 	.platebtn { width: 100%; justify-content: flex-start; background: var(--soft); border-color: transparent; font-variant-numeric: tabular-nums; }
 	.platebtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

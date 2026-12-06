@@ -537,7 +537,8 @@ test('M2 Einheit: Moment je Leuchten, kein Breiten-Übergang, Fortschritt über 
 	assert.match(page, /style:transform="scaleX\(\{p\.frac\}\)"/);
 	for (const kind of ['bestwert', 'schritt', 'timer', 'pause']) assert.match(page, new RegExp(`kind: '${kind}'`), `Moment ${kind}`);
 	assert.match(page, /startTransition\(stepIndexOf\(it\), was, feier\)/, 'Bestwert schließt den Schritt: nur der Satz leuchtet');
-	assert.match(page, /startTransition\(stepIndexOf\(it\), false, true\)/, 'Timer schließt den Schritt: nur der Ring leuchtet');
+	assert.match(page, /startTransition\(stepIndexOf\(it\), false, !!dial\)/, 'Timer schließt den Schritt: nur der Ring leuchtet (ohne Ring im Bild das Segment)');
+	assert.match(page, /if \(dial\) moments\.add\(\{ kind: 'timer'/, 'Ring-Moment nur, wenn der Ring gerendert ist');
 	assert.match(page, /liveFeier\(/, 'Bestwert live hinter Schalter, J3 und Meiden');
 	assert.ok(!/width:\{s\.rest/.test(page), 'Pausenbalken über scaleX');
 	for (const f of ['lib/Stepper.svelte', 'lib/NumStepper.svelte']) assert.ok(!/fillFrom|pressWave|glowOnce|animate\(/.test(readFileSync(join(SRC, f), 'utf8')), `${f}: E2 a, Stepper bleiben sofort`);

@@ -45,6 +45,11 @@ iOS: Kein natives Gegenstück nötig. Gleicher Build in WKWebView über Capacito
   - Unter `page.clock` blieb der Pausenbalken voll (die Web Animation läuft auf der echten Zeitachse); in Echtzeit geprüft: 75 s Pause, nach 3 s 99,8 % → 95,7 %.
 - **Leitlinie „Einfach“:** eine gefüllte Fläche je Ansicht auch im Pausen-Endzustand; Upload-Status, Schulterwert-Abfrage und Rückgängig unverändert sichtbar; Stepper ohne Bewegung (E2 a).
 - **Datenschutz:** keine neuen Daten; Bestwerte und Vergleich nur in der Seite, nie in Mitteilungen, CSV oder Health.
+- **Code- und Design-Review:** 4 Befunde (zusammengeführt), jeder am Code nachgeprüft; 4 umgesetzt, 0 abgelehnt.
+  1. B1 c unsichtbar (mittel): `data-fx` hatte keine CSS-Regel, der Kreis in `--primary-soft` wuchs über einer schon getönten Fläche. Neu `.set[aria-pressed='true']:global([data-fx='fill'])` mit `--card` und `--foreground`; der Rand steht schon in `--primary` wie am Ende (meist war der Satz als nächster so umrandet, sonst spränge er zweimal). `:global`, weil Svelte die Regel sonst als ungenutzt entfernt: Der erste Versuch ohne `:global` fiel genau daran im neuen E2E-Check durch. Der Test prüft jetzt die berechnete Fläche beim Start der Füllung (`--card`, ungleich `--primary-soft`) und danach die Tönung.
+  2. Timer läuft auf einem nicht angezeigten Schritt ab (niedrig): Ring-Moment und `quiet` nur noch, wenn der Ring gerendert ist; sonst leuchtet das Segment (D5 c). Neuer E2E-Fall und Quelltext-Prüfung in `motion.test.js`.
+  3. `prevBestDate` passte nicht zu `findRecords` (niedrig): Zeit vergleicht wie `timeRecord` nur mit Sätzen mit mindestens dem Zusatzgewicht (ohne solche mit allen), Wdh ohne Gewicht (Eigengewicht, 0 kg) über alle Sätze; für Gewicht × Wdh mit 0 kg gleichwertig, weil `best` dann keine belasteten Sätze kennt. Unit-Test für beide Fälle.
+  4. CLAUDE.md „Bestwert live“ nannte Haptik `success` ohne Bedingung: an `liveFeier` angepasst, dazu die Einträge zu `fillFrom` und zum Timer-Ring.
 
 ## Tests
 - Unit: 1092 von 1092 (neu u. a. `motion.test.js` M2: Kreis vom Tipp-Punkt, Zeichnen, Welle, Bestwert-Glanz, Versatz, Gleiten, Segment, reduziert, Quelltext der Einheit; `achieve.test.js` `liveFeier`; `records.test.js` `prevBestDate`; `summary.test.js` `recordCompare`/`shortDay`).
@@ -54,7 +59,8 @@ iOS: Kein natives Gegenstück nötig. Gleicher Build in WKWebView über Capacito
   - `meilensteine.spec.js` (2): „Fertig“ wanderte mit dem versetzten Erscheinen, und der Meilenstein wartete auf dessen Ende. Behoben (C1 c nur an den Kopfzeilen, siehe Entscheidungen), Test unverändert.
 - Nachlauf nach den Korrekturen: `meilensteine`, `erfolge`, `session`, `motion-einheit`, `fortschritt`, `studio`, `kompatibel`, `ersterblick`, `heute`, `einheit-karte`: 111 von 111.
 - Nach dem Abgleich mit `main` (E9 #111, F6 #109): Unit 1116 von 1116, Build ohne Fehler, E2E voll 537 von 539. Fehlgeschlagen nur `push.spec.js` (Port, siehe oben) und `jahr.spec.js` „schnell weitergetippt …“ (Zeitüberschreitung unter Last); allein zweimal wiederholt `jahr.spec.js` 22 von 22.
-- Neu `motion-einheit.spec.js` mit 13 Tests: B1 c und B2 d, B2 d mit Schritt-Abschluss, D5 c mit E1 b, D12 b, B3 d, C1 c mit Vorher/Nachher, D1 c, D6 c, D2 b; Schalter aus; Meiden; reduziert (Einheit; Abschluss und Starten). In jedem Test zählt ein MutationObserver Augenblicke mit mehr als einem Leuchten: immer 0.
+- Nach dem Review: Unit 1117 von 1117 (neu `records.test.js` Zeit/Eigengewicht), Build ohne Fehler; `motion-einheit.spec.js` 14 von 14 (neu: Timer auf anderem Schritt; Fläche während der Füllung), `session`, `studio`, `fortschritt` 38 von 38. Den vollen E2E-Lauf macht die CI.
+- Neu `motion-einheit.spec.js` mit 13 Tests (nach dem Review 14): B1 c und B2 d, B2 d mit Schritt-Abschluss, D5 c mit E1 b, D12 b, B3 d, C1 c mit Vorher/Nachher, D1 c, D6 c, D2 b; Schalter aus; Meiden; reduziert (Einheit; Abschluss und Starten). In jedem Test zählt ein MutationObserver Augenblicke mit mehr als einem Leuchten: immer 0.
 - Angepasst: `session.spec.js` (Text „vorher 60 kg (5. 1.) → heute 62,5 kg × 15“), `fortschritt.spec.js` (reduziert: kein Leuchten statt kein `.flash`).
 
 ## Offen

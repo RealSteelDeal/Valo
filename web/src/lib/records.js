@@ -81,11 +81,16 @@ export function findRecords(sets, history, tracking = new Set()) {
  */
 export function prevBestDate(r, entries = []) {
 	if (!r || r.type === 'first') return '';
+	const kgOf = (s) => Number(s.kg) || 0;
+	const mine = (s) => s.key === r.key && isWork(s);
+	// Zeit wie `timeRecord`: verglichen wird mit Sätzen mit mindestens dem Zusatzgewicht, nur ohne solche mit allen.
+	const atLoad = r.type === 'time' && entries.some((e) => (e.sets || []).some((s) => mine(s) && secOf(s) > 0 && kgOf(s) >= kgOf(r)));
 	const hit = (s) => {
-		if (s.key !== r.key || !isWork(s)) return false;
-		if (r.type === 'kg') return s.reps > 0 && Number(s.kg) === r.prevKg;
-		if (r.type === 'time') return secOf(s) === r.prevSeconds;
-		return Number(s.kg || 0) === Number(r.kg || 0) && s.reps === r.prevReps;
+		if (!mine(s)) return false;
+		if (r.type === 'kg') return s.reps > 0 && kgOf(s) === r.prevKg;
+		if (r.type === 'time') return secOf(s) === r.prevSeconds && (!atLoad || kgOf(s) >= kgOf(r));
+		// Ohne Gewicht (Eigengewicht, 0 kg) vergleicht `findRecords` die Wdh über alle Sätze, mit Gewicht beim Bestgewicht.
+		return s.reps === r.prevReps && (kgOf(r) === 0 || kgOf(s) === kgOf(r));
 	};
 	const found = [...entries].filter((e) => (e.sets || []).some(hit)).map((e) => String(e.started || '')).filter(Boolean).sort();
 	return found[0] || '';

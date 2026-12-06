@@ -33,6 +33,8 @@ function recorders() {
 			ms: t.duration, delay: t.delay, fill: t.fill,
 			props: [...new Set((a.effect?.getKeyframes?.() || []).flatMap((k) => Object.keys(k).filter((x) => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))))].sort()
 		});
+		// B1 c: Fläche des Satzknopfs, während die Füllung startet (data-fx gesetzt)
+		if (this.classList?.contains('tl-fill')) window.__fillBg = getComputedStyle(this.closest('.set')).backgroundColor;
 		return a;
 	};
 	window.__glows = [];
@@ -52,6 +54,15 @@ function recorders() {
 	}).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 }
 const get = (page, key) => page.evaluate((k) => window[k], key);
+// Berechnete Hintergrundfarbe eines Tokens (zum Vergleich mit getComputedStyle)
+const tokenBg = (page, token) => page.evaluate((t) => {
+	const p = document.createElement('i');
+	document.body.append(p);
+	p.style.backgroundColor = `var(${t})`;
+	const c = getComputedStyle(p).backgroundColor;
+	p.remove();
+	return c;
+}, token);
 const reset = (page) => page.evaluate(() => { window.__anims = []; window.__glows = []; });
 const animsOn = async (page, cls) => (await get(page, '__anims')).filter((a) => String(a.target).split(' ').includes(cls));
 
@@ -85,6 +96,11 @@ test.describe('normal', () => {
 		await expect(toast.locator('.trophy')).toBeVisible();
 		await expect(toast.getByRole('button', { name: 'Rückgängig' })).toBeVisible(); // Rückgängig bleibt
 		await expect.poll(() => animsOn(page, 'tl-fill')).toEqual([expect.objectContaining({ ms: 300, props: ['transform'] })]);
+		// Sichtbar: bis die Füllung fertig ist, bleibt die Fläche ungetönt (--card), die Tönung kommt über den Kreis
+		const [card, soft] = [await tokenBg(page, '--card'), await tokenBg(page, '--primary-soft')];
+		expect(card).not.toBe(soft);
+		expect(await get(page, '__fillBg')).toBe(card);
+		await expect.poll(() => bp.locator('[aria-label^="Satz 1"]').evaluate((el) => [el.dataset.fx ?? null, getComputedStyle(el).backgroundColor])).toEqual([null, soft]);
 		await expect.poll(async () => (await animsOn(page, 'tl-sheen')).map((a) => a.ms)).toEqual([650]);
 		await expect.poll(() => get(page, '__glows')).toContainEqual({ what: 'set', tone: 'record', ms: '700ms' });
 		expect(await get(page, '__haptics')).toEqual(['success']);
@@ -162,6 +178,20 @@ test.describe('normal', () => {
 		await expect.poll(() => get(page, '__glows')).toEqual([{ what: 'dial', tone: 'ok', ms: '1000ms' }]);
 		await page.clock.runFor(2000);
 		expect((await get(page, '__glows')).map((g) => g.what)).toEqual(['dial']);
+	});
+
+	test('D12 b, D5 c: läuft der Timer auf einem anderen Schritt ab, leuchtet das Segment statt des Rings', async ({ page }) => {
+		await page.clock.install();
+		await open(page, kraft3());
+		await startRoutine(page);
+		await page.getByRole('button', { name: 'Start', exact: true }).click();
+		await page.getByRole('button', { name: 'Nächster Schritt' }).click();
+		await expect(page.locator('.timer .dial')).toHaveCount(0);
+		await reset(page);
+		await page.clock.fastForward('09:58');
+		await page.clock.runFor(3000);
+		await expect.poll(() => get(page, '__glows')).toEqual([{ what: 'seg', tone: 'ok', ms: '450ms' }, { what: 'seg', tone: 'primary', ms: '450ms' }]);
+		expect(await get(page, '__overlap')).toBe(0);
 	});
 
 	test('B3 d: Pausenbalken linear über scaleX; kurz vor dem Ende „Weiter mit …“ auf --primary mit Leuchten', async ({ page }) => {

@@ -191,3 +191,20 @@ test('Vorher/Nachher (Erfolge D2, M2): Datum der frühesten Einheit, die den bis
 	assert.equal(prevBestDate({ key: 'bp', type: 'first' }, entries), '');
 	assert.equal(prevBestDate(kg, []), '', 'ohne Verlauf kein Datum');
 });
+
+test('Vorher/Nachher: Zeit nur gegen Sätze mit mindestens dem Zusatzgewicht, Eigengewicht über alle Sätze (wie findRecords)', () => {
+	const e = (started, sets) => ({ started, sets });
+	const t = (kg, seconds) => ({ key: 'pl', kg, reps: 0, seconds });
+	const plank = [e('2026-11-01T08:00:00Z', [t(0, 60)]), e('2026-12-03T08:00:00Z', [t(5, 60)])];
+	const [time] = findRecords([t(5, 70)], plank.flatMap((x) => x.sets), () => 'time');
+	assert.equal(time.prevSeconds, 60);
+	assert.equal(prevBestDate(time, plank), '2026-12-03T08:00:00Z', '60 s mit 5 kg, nicht 60 s ohne Gewicht');
+	// Kein früherer Satz mit dem Gewicht: findRecords vergleicht mit allen, das Datum ebenso
+	const [heavy] = findRecords([t(10, 70)], plank.flatMap((x) => x.sets), () => 'time');
+	assert.equal(prevBestDate(heavy, plank), '2026-11-01T08:00:00Z');
+	// Eigengewicht: ältere Sätze mit Gewicht (vor einem Wechsel der Erfassungsart) zählen mit
+	const pu = [e('2026-10-01T16:00:00Z', [s('pu', 10, 8)]), e('2026-11-01T16:00:00Z', [s('pu', 0, 6)])];
+	const [reps] = findRecords([s('pu', 0, 9)], pu.flatMap((x) => x.sets), () => 'bodyweight');
+	assert.deepEqual([reps.type, reps.prevReps], ['reps', 8]);
+	assert.equal(prevBestDate(reps, pu), '2026-10-01T16:00:00Z');
+});
