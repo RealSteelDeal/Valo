@@ -39,6 +39,7 @@
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { toaster } from '$lib/toast.svelte.js';
 	import PageHeader from '$lib/PageHeader.svelte';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import PlanPreview from '$lib/PlanPreview.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
@@ -67,6 +68,9 @@
 	let msg = $state(''); // Fehler bzw. Hinweis an der Hauptaktion
 	let catalog = $state(cachedCatalog());
 	let coachV = $state(coach.get());
+	// Trainingsprofil verschlüsselt und auf diesem Gerät gesperrt (F-E4, 7.8): ohne Einschränkungen gewählt käme ein
+	// gemiedener Platz in den Plan, und Antworten ließen sich nicht speichern – erst entsperren.
+	let coachLocked = $state(coach.locked());
 	let profileV = $state(profileField.get());
 	let bodyV = $state(bodyLog.get());
 	let onbV = $state(onboarding.get());
@@ -459,7 +463,7 @@
 		const restart = q.has('neustart');
 		const newPlan = q.get('neustart') === 'neu';
 		const offs = [
-			coach.on((v) => (coachV = v)),
+			coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; }),
 			profileField.on((v) => (profileV = v)),
 			bodyLog.on((v) => (bodyV = v)),
 			onboarding.on((v) => (onbV = v)),
@@ -515,7 +519,10 @@
 {/snippet}
 
 <main class="ob" data-step={ready ? step : undefined} data-onboarding={mode} aria-busy={!ready}>
-	{#if ready}
+	{#if ready && coachLocked}
+		<PageHeader title="Plan einrichten" back={() => goto('/', { replaceState: true })} />
+		<LockedNote text="Fragen und Planvorschlag brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
+	{:else if ready}
 		<PageHeader title={TITLES[step]} back={step === 'willkommen' || step === 'fertig' ? undefined : back} eyebrow={STAGE[step] === TITLES[step] ? undefined : STAGE[step]} bar={false} class="ob-head" />
 		{#if prog}
 			<div class="ob-top">

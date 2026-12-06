@@ -27,8 +27,9 @@
 	import { planEntry, updateCount, NEW_PLAN_PATH } from '$lib/planentry';
 	import { onboarding, showSetupCard } from '$lib/onboarding';
 	import { rowTitle, topRow } from '$lib/planupdateView';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import PlanCheck from '$lib/PlanCheck.svelte';
-		import { toaster, takeToast } from '$lib/toast.svelte.js';
+	import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekPlan from '$lib/WeekPlan.svelte';
 	import SortList from '$lib/SortList.svelte';
@@ -60,6 +61,9 @@
 	let online = $state(true);
 	// Spiegel der Kontofelder (userField.get liest localStorage und ist nicht reaktiv)
 	let coachV = $state(coach.get());
+	// Trainingsprofil verschlüsselt und gesperrt (F-E4, Konzept 4/7.8): Einschränkungen unbekannt → kein Plan-Check,
+	// kein Planvorschlag und kein „Plan aktualisieren“, sonst käme ein gemiedener Platz in den Plan.
+	let coachLocked = $state(coach.locked());
 	let tipsV = $state(tipsState.get());
 	let profileV = $state(profileField.get());
 	let bodyV = $state(bodyLog.get());
@@ -271,6 +275,11 @@
 	const routineName = (r) => r?.name || 'Ruhetag';
 
 	async function createAB() {
+		// Gesperrtes Trainingsprofil (F-E4): ohne Einschränkungen gewählt käme ein gemiedener Platz in die Routinen
+		if (coachLocked) {
+			cMsg = 'Ganzkörper A/B braucht dein Trainingsprofil. Erst auf diesem Gerät entsperren.';
+			return;
+		}
 		if (!navigator.onLine) {
 			cMsg = noNet;
 			return;
@@ -356,7 +365,7 @@
 		addEventListener('online', on);
 		addEventListener('offline', off);
 		const unGoal = goalLog.on((x) => (gLog = x));
-		const unCoach = coach.on((v) => (coachV = v));
+		const unCoach = coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; });
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
 		const unBody = bodyLog.on((v) => (bodyV = v));
@@ -401,8 +410,12 @@
 		</a>
 	{/if}
 	<!-- Solange kein eigener Plan gewählt ist („Plan einrichten“), kein Plan-Check zu einem Plan, den niemand gewählt hat -->
-	{#if !setup}<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />{/if}
-	{#if update}
+	{#if coachLocked}
+		<LockedNote text="Plan-Check, „Plan aktualisieren“ und „Plan vorschlagen“ brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
+	{:else if !setup}
+		<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />
+	{/if}
+	{#if update && !coachLocked}
 		<a class="updcard card" href={entry.href} data-entry="update">
 			<RefreshCw class="ui" aria-hidden="true" />
 			<span class="uptx">
@@ -418,8 +431,13 @@
 		</a>
 	{/if}
 	<!-- Neustart des Onboardings (E7, A17): ohne Kraft-Routine der Anlege-Pfad, mit ihr „Ganz neuen Plan vorschlagen“;
-	     neben der Karte „Plan einrichten“ entfällt er (ein Einstieg statt zwei, Ebene 1 (8)) -->
-	{#if !setup}
+	     neben der Karte „Plan einrichten“ entfällt er (ein Einstieg statt zwei, Ebene 1 (8)). Gesperrtes Trainingsprofil
+	     (F-E4): ohne Einschränkungen gewählt käme ein gemiedener Platz in den Plan, deshalb erst entsperren. -->
+	{#if !setup && coachLocked}
+		<button class="suggest" disabled>
+			<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}<small>Erst entsperren</small></span>
+		</button>
+	{:else if !setup}
 		<a class="suggest" href={update ? NEW_PLAN_PATH : entry.href}>
 			<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span>
 			<ChevronRight class="chev" aria-hidden="true" />
@@ -501,7 +519,10 @@
 		<div class="starts" role="radiogroup" aria-label="Starten mit">
 			<span class="lbl">Starten mit</span>
 			{#each starters as o (o.key)}
-				<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} onclick={() => (cStart = o.key)} />
+				{@const abLocked = o.key === 'ab' && coachLocked}
+				<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} disabled={abLocked} onclick={() => (cStart = o.key)}>
+					{#if abLocked}<small class="lockwhy">Erst entsperren: braucht dein Trainingsprofil mit den Einschränkungen</small>{/if}
+				</ChoiceCard>
 			{/each}
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}
@@ -562,6 +583,7 @@
 	.uptop { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 	.suggest { display: flex; align-items: center; min-height: 52px; margin-top: 10px; padding: 6px 14px; gap: 10px; border: var(--btn-secondary-border) solid var(--btn-secondary-line); border-radius: var(--radius-control); color: var(--btn-secondary-fg); text-decoration: none; font-size: 16px; }
 	.suggest:active { background: var(--soft); }
+	button.suggest { width: 100%; background: transparent; font-family: inherit; }
 	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.suggest :global(.chev) { margin-left: auto; color: var(--mute); }
 	.sgtx { display: grid; text-align: left; }

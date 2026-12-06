@@ -64,12 +64,18 @@ const updates = () => calls.filter((c) => c[0] === 'update');
 const note = userField('x_note', {}, (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), { secret: true });
 const log = userField('x_log', [], validLog, { merge: mergeLog, secret: true });
 const plain = userField('x_plain', {}, (x) => x ?? {});
+// Vorgabe des Moduls vor dem ersten beforeEach (die Tests unten schalten sie je nach Fall)
+const REQUIRE_DEFAULT = vaultPolicy.requireNewAccounts;
 
 beforeEach(async () => {
 	localStorage.clear();
 	vaultPolicy.requireNewAccounts = false;
 	await forgetVaultKey();
 	pb.authStore.clear();
+});
+
+test('F-E4: neue Konten speichern geheime Felder nur verschlüsselt (Vorgabe an, wie guardNewAccounts im Hook)', () => {
+	assert.equal(REQUIRE_DEFAULT, true);
 });
 
 test('geheime Felder = SECRET_FIELDS aus vault.js (außer den Testfeldern dieser Datei)', () => {

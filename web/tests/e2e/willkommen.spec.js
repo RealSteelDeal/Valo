@@ -10,6 +10,12 @@ test.use({ ...iphone12, locale: 'de-AT' });
 const h1 = (page, name) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 const bar = (page) => page.locator('.ob-bar');
 const next = (page, name = 'Weiter') => bar(page).getByRole('button', { name, exact: true }).click();
+// Neues Konto (Freunde F-E4): Angaben zu Körper und Gesundheit bleiben bis zum Einrichten der Verschlüsselung nur auf dem
+// Gerät (`tl-<feld>`); am Server landet nie Klartext (Mock-Hook wie backend/vault).
+const local = (page, field) => page.evaluate((k) => JSON.parse(localStorage.getItem(`tl-${k}`) || 'null')?.value, field);
+const localCoach = async (page) => (await local(page, 'coach')) || {};
+const SECRET = ['coach', 'profile', 'body_log', 'body_more', 'ex_notes', 'tips'];
+const plainIn = (patch) => SECRET.filter((f) => patch[f] != null && patch[f] !== '' && !(typeof patch[f] === 'object' && !Object.keys(patch[f]).length));
 
 async function start(page, preset = presetNewAccount()) {
 	const db = await mockApi(page, { preset });
@@ -75,20 +81,22 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	expect(own.every((t) => t.format === 2)).toBe(true);
 	const ids = own.map((t) => t.id);
 	expect(db.user.notify.plan.every((e) => ids.includes(e.routine))).toBe(true);
-	// Antworten: Profil, Körperdaten von heute, Trainingsprofil mit plan_applied, Stand „done“
-	expect(db.user.profile).toMatchObject({ birth_year: 1985, sex: 'm', weight_kg: 84, height_cm: 180 });
-	expect(db.user.body_log.at(-1)).toMatchObject({ kg: 84 });
-	expect(db.user.coach).toMatchObject({ experience: 'lt6m', medical_clearance: 'nein', restrictions: [] });
-	expect(db.user.coach.goals).toEqual([{ key: 'gesundheit', weight: 2 }]);
-	expect(db.user.coach.plan_applied).toMatch(/^\d{4}-\d\d-\d\d$/);
-	expect(db.user.coach.days?.kraft).toBeUndefined(); // nur angezeigte Vorgabe, nicht gespeichert
+	// Antworten: Profil, Körperdaten von heute, Trainingsprofil mit plan_applied (auf dem Gerät), Stand „done“
+	expect(await local(page, 'profile')).toMatchObject({ birth_year: 1985, sex: 'm', weight_kg: 84, height_cm: 180 });
+	expect((await local(page, 'body_log')).at(-1)).toMatchObject({ kg: 84 });
+	const coachNow = await localCoach(page);
+	expect(coachNow).toMatchObject({ experience: 'lt6m', medical_clearance: 'nein', restrictions: [] });
+	expect(coachNow.goals).toEqual([{ key: 'gesundheit', weight: 2 }]);
+	expect(coachNow.plan_applied).toMatch(/^\d{4}-\d\d-\d\d$/);
+	expect(coachNow.days?.kraft).toBeUndefined(); // nur angezeigte Vorgabe, nicht gespeichert
+	expect(db.patches.flatMap(plainIn)).toEqual([]);
 	expect(db.user.onboarding).toMatchObject({ v: 1, state: 'done' });
 
 	// Rückgängig: Routinen archiviert, Plan und plan_applied zurück, wieder beim Vorschlag
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
 	await h1(page, 'Dein Plan');
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(0);
-	await expect.poll(() => db.user.coach.plan_applied).toBeUndefined();
+	await expect.poll(async () => (await localCoach(page)).plan_applied).toBeUndefined();
 	expect(db.user.onboarding.state).toBe('started');
 	// ohne Plan-Spalte „Aktuell“ voller Nullen (kein eigener Plan)
 	await page.locator('[data-plan-preview]').getByText('Sätze je Gruppe').click();
@@ -106,7 +114,7 @@ test('Ohne Zustimmung: „Über dich“, Gesundheitsangaben und Gesundheit entfa
 	const db = await start(page);
 	await next(page, 'Los geht’s');
 	// „Deine Daten“ verspricht nicht mehr als gebaut und sagt, was ohne Einwilligung gespeichert wird
-	await expect(page.getByText(/derzeit unverschlüsselt, der Betreiber kann sie technisch lesen/)).toBeVisible();
+	await expect(page.getByText(/nur verschlüsselt, sobald du die Verschlüsselung einrichtest/)).toBeVisible();
 	await expect(page.getByText(/auch ohne Einwilligung im Trainingsprofil/)).toBeVisible();
 	await bar(page).getByRole('button', { name: 'Ohne Angaben zu Körper und Gesundheit weiter' }).click();
 	await h1(page, 'Erfahrung und Zeit');
@@ -119,12 +127,13 @@ test('Ohne Zustimmung: „Über dich“, Gesundheitsangaben und Gesundheit entfa
 	await next(page);
 	await h1(page, 'Dein Plan');
 	expect(db.consent).toEqual([]);
-	expect(db.user.profile).toBeUndefined();
-	expect(db.user.body_log).toBeUndefined();
-	expect(db.user.coach?.restrictions).toBeUndefined();
-	expect(db.user.coach?.medical_clearance).toBeFalsy();
+	expect((await local(page, 'profile'))?.birth_year).toBeUndefined();
+	expect((await local(page, 'body_log')) ?? []).toEqual([]);
+	expect((await localCoach(page)).restrictions).toBeUndefined();
+	expect((await localCoach(page)).medical_clearance).toBeFalsy();
 	// Antworten zum Training liegen im Trainingsprofil, wie „Deine Daten“ es sagt
-	await expect.poll(() => db.user.coach?.goals).toEqual([{ key: 'gewicht', weight: 2 }]);
+	await expect.poll(async () => (await localCoach(page)).goals).toEqual([{ key: 'gewicht', weight: 2 }]);
+	expect(db.patches.flatMap(plainIn)).toEqual([]);
 });
 
 test('„Was fällt dir schwer?“ zeigt die BMI-Automatik mit „Nicht nötig“ statt als eigene Wahl', async ({ page }) => {
@@ -143,7 +152,7 @@ test('„Was fällt dir schwer?“ zeigt die BMI-Automatik mit „Nicht nötig�
 	await expect(auto).toContainText('Am Boden und Stoßbelastung: automatisch an (BMI ≥ 30)');
 	await auto.getByRole('button', { name: 'Nicht nötig' }).click();
 	await expect(auto).toHaveCount(0);
-	await expect.poll(() => db.user.coach?.prefs).toMatchObject({ floor: false, impact: false });
+	await expect.poll(async () => (await localCoach(page)).prefs).toMatchObject({ floor: false, impact: false });
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(auto).toBeVisible();
 });
@@ -227,7 +236,9 @@ test('Offline: Fragen gehen, Anlegen nicht – Hinweis an der Hauptaktion', asyn
 	await expect(bar(page).getByRole('alert')).toContainText('Zum Anlegen brauchst du Netz');
 	expect(db.templates.filter((t) => t.user)).toEqual([]);
 	await context.setOffline(false);
-	await expect.poll(() => db.user.coach?.experience).toBe('gt2y'); // offline gespeichert, online nachgereicht
+	// offline gespeichert; neues Konto: bis zum Einrichten der Verschlüsselung nur auf dem Gerät (F-E4)
+	await expect.poll(async () => (await localCoach(page)).experience).toBe('gt2y');
+	expect(db.patches.flatMap(plainIn)).toEqual([]);
 });
 
 test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag rechnet neu', async ({ page }) => {
@@ -242,10 +253,10 @@ test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag re
 	await page.getByText('Rahmen ändern').click();
 	await expect(page.getByRole('radiogroup', { name: 'Minuten je Krafttag' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
 	await expect(page.locator('[data-head]')).toContainText(`ca. ${minutes.trim()} min`);
-	expect(db.user.coach?.minutes).toBeUndefined();
+	expect((await localCoach(page)).minutes).toBeUndefined();
 	await page.getByRole('group', { name: 'Krafttage', exact: true }).getByRole('button', { name: /mehr$/ }).click();
 	await expect(page.locator('[data-head]')).toContainText('3 Krafttage');
-	await expect.poll(() => db.user.coach?.days?.kraft).toBe(3);
+	await expect.poll(async () => (await localCoach(page)).days?.kraft).toBe(3);
 });
 
 test('Bestandskonto: nie automatisch ins Onboarding', async ({ page }) => {

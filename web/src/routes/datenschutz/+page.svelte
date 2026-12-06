@@ -11,12 +11,12 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	import {
 		POLICY_VERSION, POLICY_DATE, POLICY_NOTE, DRAFT_NOTE, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, LEGAL_BASIS, RECIPIENTS,
-		RIGHTS, RETENTION, NOTIFY_TEXT, POLICY_CHANGES, backupRetention, operatorLines, serverLocation, loadAbout, aboutState, fmtDate
+		RIGHTS, RETENTION, NOTIFY_TEXT, POLICY_CHANGES, ENCRYPTION, backupRetention, operatorLines, serverLocation, loadAbout, aboutState, fmtDate
 	} from '$lib/privacy';
 	import { STORAGE, STORES, storageGroups } from '$lib/storageInfo';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import Database from '@lucide/svelte/icons/database';
-	import LockOpen from '@lucide/svelte/icons/lock-open';
+	import Lock from '@lucide/svelte/icons/lock';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import Clock from '@lucide/svelte/icons/clock';
 	import Scale from '@lucide/svelte/icons/scale';
@@ -69,8 +69,10 @@
 	</section>
 
 	<section>
-		<SectionTitle icon={LockOpen} title="Verschlüsselung" />
-		<p>Zwischen App und Server ist jede Verbindung verschlüsselt (HTTPS). Eine Verschlüsselung auf deinem Gerät, die auch der Betreiber nicht aufheben kann, gibt es noch nicht; deshalb liegen deine Angaben am Server lesbar (siehe oben). Passwörter liegen nur als Hash vor, auch der Betreiber kennt sie nicht; er kann ein Passwort aber zurücksetzen.</p>
+		<SectionTitle icon={Lock} title="Verschlüsselung" />
+		<ul class="plain" data-testid="encryption">
+			{#each ENCRYPTION as e (e)}<li>{e}</li>{/each}
+		</ul>
 	</section>
 
 	<section>

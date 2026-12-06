@@ -1,10 +1,12 @@
 // Datenschutz und „Über die App“ (Freunde-Paket 3.7, 6.3, D19–D21, D31). Texte sind ein Entwurf ohne
 // Rechtsberatung; die Endfassung wird mit einer Fachperson geklärt (Konzept 10). Grundsatz (6.3, D31): Kein Text
-// verspricht mehr Verschlüsselung, als gebaut ist. Stand F3: Ende-zu-Ende-Verschlüsselung gibt es noch nicht
-// (`E2E_STAGE` 0, kommt mit F-E1–F-E5); alle Angaben liegen am Server unverschlüsselt. Test: consentText.test.js.
+// verspricht mehr Verschlüsselung, als gebaut ist. Stand F-E4 (`E2E_STAGE` 1, freunde-e2e.md 8): Angaben zu Körper und
+// Gesundheit (`SECRET_FIELDS`) und Fortschrittsfotos verschlüsselt das Gerät, sobald das Konto die Verschlüsselung
+// eingerichtet hat (Konten ab dem Stichtag vor dem ersten Hochladen, ältere freiwillig); Trainings, Puls, Schulterwert,
+// Notizen und Aktivitäten bleiben Klartext (Stufe 2 später). Test: consentText.test.js.
 // Fassung 2 (P4-6, koerper-p4.md 4, Entscheidung 24): Fortschrittsfotos neu, Aktivitäten außerhalb des Studios und
 // eigene Messwerte zur Klarstellung (`POLICY_CHANGES`); den Bildschirm „Die Datenschutzerklärung hat sich geändert“
-// baut Freunde F6, bis dahin steht die Liste auf /datenschutz.
+// baut Freunde F6, bis dahin steht die Liste auf /datenschutz. Fassung 3 (F-E4): Verschlüsselung auf dem Gerät.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -18,18 +20,23 @@ export const POLICY_CHANGES = {
 		'Neu: Fortschrittsfotos. Sie liegen verkleinert und ohne Standort- und Kameradaten an deinem Konto am Server, derzeit unverschlüsselt. Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird. Alle Fotos sichern kannst du auf der Fotos-Seite.',
 		'Klarstellung: Aktivitäten außerhalb des Studios (Art, Dauer, Strecke, Intensität, Notiz) gehören zu den Trainings.',
 		'Klarstellung: Eigene Messwerte gehören zu den Körperdaten.'
+	],
+	3: [
+		'Neu: Verschlüsselung auf deinem Gerät für Angaben zu Körper und Gesundheit und für Fortschrittsfotos (Einstellungen → Konto → Verschlüsselung). Eingerichtet liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
+		'Konten, die ab dem 4. 12. 2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig.',
+		'Klarstellung: Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen weiter unverschlüsselt am Server.'
 	]
 };
 
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
-export const POLICY_DATE = '2026-12-05';
+export const POLICY_DATE = '2026-12-06';
 /**
  * Satz unter „Stand“: Bis F6 (Einwilligungs-Bildschirme) fragt die App bei einer neuen Fassung nicht nach, also
  * verspricht die Seite das auch nicht (consentText.test.js).
  */
 export const POLICY_NOTE = 'Was sich in dieser Fassung geändert hat, steht darunter. Eine Rückfrage in der App bei wesentlichen Änderungen kommt mit einer späteren Version.';
-/** Stufe der Verschlüsselung auf dem Gerät: 0 = keine (heute), 1 = Profil- und Körperangaben, 2 = auch Einheiten. */
-export const E2E_STAGE = 0;
+/** Stufe der Verschlüsselung auf dem Gerät: 0 = keine, 1 = Profil- und Körperangaben (seit F-E4), 2 = auch Einheiten. */
+export const E2E_STAGE = 1;
 export const DRAFT_NOTE = 'Entwurf ohne Rechtsberatung: Die Endfassung dieser Erklärung wird mit einer Fachperson geklärt.';
 export const PENDING = 'Angaben folgen';
 export const LOADING = 'wird geladen …';
@@ -43,25 +50,41 @@ const notOk = (state) => (state === 'loading' ? LOADING : state === 'offline' ? 
 
 /**
  * Ein Satz oben auf /datenschutz (3.7: Zusammenfassung in einem Satz). Was am Server verschlüsselt ist und was nicht,
- * sagen darunter die Kernpunkte (6.3, Stand ohne Verschlüsselung), damit nichts doppelt steht.
+ * sagen darunter die Kernpunkte (6.3, Stand `E2E_STAGE`), damit nichts doppelt steht.
  */
 export const PRIVACY_SUMMARY = 'Diese App speichert deine Trainings- und Körperdaten nur, damit du sie erfassen und auswerten kannst.';
 
 /** Drei Kernpunkte (6.3; Registrierung und „Deine Daten“ übernehmen sie ab F6/F8). */
 export const CORE_POINTS = [
-	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto – nur du siehst sie, andere Konten nicht.',
-	'Deine Angaben, auch Fortschrittsfotos und Notizen zu Aktivitäten, liegen derzeit unverschlüsselt am Server. Der Betreiber des Servers kann sie technisch lesen.',
-	'Keine Werbung, keine Analyse, keine Weitergabe. Ändern und Löschen einzelner Einträge jederzeit in der App.'
+	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto – nur du siehst sie, andere Konten nicht. Keine Werbung, keine Analyse, keine Weitergabe.',
+	'Angaben zu Körper und Gesundheit (Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest – für Konten ab dem 4. 12. 2026 vor dem ersten Hochladen, für ältere freiwillig. Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
+	'Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen unverschlüsselt am Server, ebenso die Angaben älterer Konten ohne eingerichtete Verschlüsselung. Der Betreiber des Servers kann sie technisch lesen.'
 ];
 
 /**
- * Einwilligung A im Onboarding („Deine Daten“, Einfach E7): was, wo, wofür, was nie. „Wo“ wie die Kernpunkte – derzeit
- * unverschlüsselt am Server (E2E_STAGE 0); „Was“ nennt, dass Antworten zum Training auch ohne Einwilligung im
+ * Abschnitt „Verschlüsselung“ auf /datenschutz (freunde-e2e.md 8, 7.9; Stufe 1): nur Tatsachen der Technik, je Satz
+ * ein Punkt. Was verschlüsselt ist, steht nur mit der Bedingung „eingerichtet“ da (consentText.test.js).
+ */
+export const ENCRYPTION = [
+	'Zwischen App und Server ist jede Verbindung verschlüsselt (HTTPS).',
+	'Angaben zu Körper und Gesundheit (Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung). Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du, geschützt mit deiner Passphrase und einem Wiederherstellungscode. Ohne Passphrase und Code sind sie verloren – auch für den Betreiber.',
+	'Konten, die ab dem 4. 12. 2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig; ohne sie liegen die Angaben lesbar am Server. Schaltet ein älteres Konto sie ein, bleiben frühere Stände in Sicherungen des Servers, bis diese überschrieben werden.',
+	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso Aktivitäten außerhalb des Studios mit Notiz.',
+	'Puls aus Apple Health über den Kurzbefehl liegt bis zur Zuordnung zu einer Einheit, höchstens 14 Tage, unverschlüsselt am Server.',
+	'Der Server sieht, dass und wann du verschlüsselte Angaben speicherst; bei Fortschrittsfotos bleiben Datum, Ansicht, Bildmaße, Dateigröße, Anzahl und Zeitpunkt des Hochladens lesbar.',
+	'Auf deinem Gerät speichert die App deine Angaben lesbar, damit sie ohne Netz und ohne Passphrase funktioniert; schütze das Gerät mit einem Sperrcode. Beim Abmelden löscht die App sie samt Schlüssel.',
+	'Passwörter liegen nur als Hash vor, auch der Betreiber kennt sie nicht; er kann ein Passwort aber zurücksetzen. Die Verschlüsselung hängt nicht am Passwort.'
+];
+
+/**
+ * Einwilligung A im Onboarding („Deine Daten“, Einfach E7): was, wo, wofür, was nie. „Wo“ wie die Kernpunkte für Konten
+ * ab dem Stichtag (nur sie fragt die App, E2E_STAGE 1): am Server nur verschlüsselt, sobald eingerichtet, bis dahin nur
+ * auf dem Gerät; „Was“ nennt, dass Antworten zum Training auch ohne Einwilligung im
  * Trainingsprofil landen (der Plan entsteht dann nur aus ihnen, Konzept 4.3). Test: consentText.test.js.
  */
 export const ONBOARDING_FACTS = [
 	{ label: 'Was', text: 'Körperdaten (Geburtsjahr, Geschlecht, Gewicht, Größe, Taille, Ruhepuls). Einschränkungen fragt die App danach eigens. Antworten zum Training (Erfahrung, Zeit, Ziele) speichert sie auch ohne Einwilligung im Trainingsprofil.' },
-	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Am Server liegen sie derzeit unverschlüsselt, der Betreiber kann sie technisch lesen.' },
+	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Am Server liegen sie nur verschlüsselt, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung); bis dahin bleiben sie nur auf diesem Gerät.' },
 	{ label: 'Wofür', text: 'Plan, Kalorien, Pulszonen' },
 	{ label: 'Nie', text: 'in Mitteilungstexten, im CSV-Export, in Apple Health oder in Anfragen an andere Dienste' }
 ];
@@ -89,7 +112,7 @@ export const RECIPIENTS = [
 
 /** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App (Export und Konto löschen seit F4 in den Einstellungen). */
 export const RIGHTS = [
-	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur Datum und Ansicht) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite.' },
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur Datum und Ansicht; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
 	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort).' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },

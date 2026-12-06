@@ -5,40 +5,59 @@ import { readFileSync } from 'node:fs';
 import {
 	POLICY_VERSION, POLICY_DATE, E2E_STAGE, DRAFT_NOTE, PENDING, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, RECIPIENTS,
 	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate,
-	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE, ONBOARDING_FACTS
+	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE, ENCRYPTION, ONBOARDING_FACTS
 } from '../../src/lib/privacy.js';
 import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, PHOTO_READABLE, photoTexts } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
 
-// Freunde-Paket F3 (Konzept 6.3, D31): Kein Text verspricht mehr Verschlüsselung, als gebaut ist. Stand: keine
-// Ende-zu-Ende-Verschlüsselung (E2E_STAGE 0); erst F-E1–F-E5 bzw. F-E6 passen die Texte an.
+// Freunde-Paket F3 (Konzept 6.3, D31): Kein Text verspricht mehr Verschlüsselung, als gebaut ist. Stand F-E4: Stufe 1
+// (E2E_STAGE 1, freunde-e2e.md 8): Angaben zu Körper und Gesundheit und Fotos nur verschlüsselt, sobald eingerichtet;
+// Trainings, Puls, Schulterwert und Notizen bleiben Klartext (Stufe 2 später).
 // P4-6: Änderungsliste der Fassung 2 und die Texte der Fotos-Seite gehören dazu. P4-7: Die Texte zur Verschlüsselung
 // der Fotos (PHOTO_VAULT) stehen nur bei Konten, deren Fotos der Server nur verschlüsselt annimmt (eigener Test unten).
 const PHOTO_TEXTS = [PHOTO_STORAGE, PHOTO_PRIVATE.title, PHOTO_PRIVATE.text, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT.setupPrivate.title, PHOTO_VAULT.setupPrivate.text];
-const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS, ...ONBOARDING_FACTS.map((f) => f.text)];
+const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...ENCRYPTION, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS, ...ONBOARDING_FACTS.map((f) => f.text)];
 const page = readFileSync(new URL('../../src/routes/datenschutz/+page.svelte', import.meta.url), 'utf8');
 const photoPage = readFileSync(new URL('../../src/routes/koerper/fotos/+page.svelte', import.meta.url), 'utf8');
 const welcomePage = readFileSync(new URL('../../src/routes/willkommen/+page.svelte', import.meta.url), 'utf8');
 
-test('Kurzfassung und Kernpunkte: keine Verschlüsselung versprochen, solange es keine gibt', () => {
-	assert.equal(E2E_STAGE, 0);
-	for (const t of [...ALL(), page, photoPage, welcomePage]) {
-		// „verschlüsselt“ nur als „unverschlüsselt“ bzw. für den Transport (HTTPS direkt dabei)
-		for (const m of t.matchAll(/(\p{L}*)verschlüsselt/giu)) {
-			const ok = /^un$/i.test(m[1]) || /HTTPS/.test(t.slice(m.index, m.index + 40));
-			assert.ok(ok, `„${m[0]}“ ohne Einschränkung: ${t.slice(Math.max(0, m.index - 60), m.index + 60)}`);
+test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings und Puls ehrlich unverschlüsselt', () => {
+	assert.equal(E2E_STAGE, 1);
+	const setUp = /einricht|Einricht|eingerichtet|Eingerichtet/;
+	for (const t of ALL()) {
+		// Das Versprechen „am Server nur verschlüsselt“ steht nie ohne die Bedingung, dass die Verschlüsselung eingerichtet ist
+		if (/nur verschlüsselt/.test(t)) assert.match(t, setUp, t);
+		// Trainings, Puls, Schulterwert, Aktivitäten: nie als verschlüsselt beschrieben (erst Stufe 2)
+		for (const sentence of t.split(/(?<=[.;])\s+/)) {
+			if (/\bTrainings\b|Puls|Schulterwert|Aktivitäten/.test(sentence)) {
+				assert.doesNotMatch(sentence.replace(/unverschlüsselt/g, ''), /verschlüsselt(?!e Angaben speicherst)/, sentence);
+			}
 		}
 	}
+	// die Datenschutzseite trägt keinen eigenen Wortlaut mehr (früher „gibt es noch nicht“)
+	assert.ok(page.includes('ENCRYPTION'));
+	assert.doesNotMatch(page, /gibt es noch nicht/);
 	assert.equal(PRIVACY_SUMMARY.split('. ').length, 1, 'ein Satz');
-	assert.ok(CORE_POINTS.some((p) => /unverschlüsselt am Server/.test(p) && /Betreiber/.test(p)));
 	assert.equal(CORE_POINTS.length, 3);
-	assert.ok(!/Gesundheitsangaben[^.]*verschlüsselt/i.test(ALL().join(' ').replace(/unverschlüsselt/g, '')));
+	assert.ok(CORE_POINTS.some((p) => /unverschlüsselt am Server/.test(p) && /Betreiber/.test(p)));
+	assert.ok(CORE_POINTS.some((p) => /verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest/.test(p) && /4\. 12\. 2026/.test(p)));
+	// Konzept 8 und 7.9: Tatsachen der Technik, je ein Satz
+	const enc = ENCRYPTION.join(' ');
+	assert.match(enc, /HTTPS/);
+	assert.match(enc, /Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen/);
+	assert.match(enc, /Wochenrückblick/);
+	assert.match(enc, /höchstens 14 Tage, unverschlüsselt am Server/);
+	assert.match(enc, /Der Server sieht, dass und wann du verschlüsselte Angaben speicherst/);
+	assert.match(enc, /Auf deinem Gerät speichert die App deine Angaben lesbar/, 'lokaler Cache (7.9)');
+	assert.match(enc, /verloren – auch für den Betreiber/);
+	assert.match(enc, /Sicherungen des Servers/, 'ältere Stände in Sicherungen (9)');
+	assert.ok(enc.includes(PHOTO_READABLE.replace('Zeitpunkt des Hochladens', '')), 'lesbare Angaben der Fotos wie auf der Fotos-Seite');
 });
 
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '5. 12. 2026');
+	assert.equal(fmtDate(POLICY_DATE), '6. 12. 2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -126,8 +145,7 @@ test('Server-Angaben: „wird geladen …“ bis zur Antwort, ohne Netz eigener 
 });
 
 test('Fassung 2 (P4-6): Änderungsliste mit Fotos, Aktivitäten und eigenen Messwerten, Kurztexte nennen sie', () => {
-	assert.equal(POLICY_VERSION, 2);
-	const changes = POLICY_CHANGES[POLICY_VERSION];
+	const changes = POLICY_CHANGES[2];
 	assert.ok(Array.isArray(changes) && changes.length === 3);
 	const fotos = changes.find((c) => /Fortschrittsfotos/.test(c));
 	assert.match(fotos, /unverschlüsselt/, 'Speicherort und Stand der Verschlüsselung');
@@ -136,14 +154,24 @@ test('Fassung 2 (P4-6): Änderungsliste mit Fotos, Aktivitäten und eigenen Mess
 	assert.match(fotos, /ohne Standort- und Kameradaten/);
 	assert.ok(changes.some((c) => /Aktivitäten außerhalb des Studios/.test(c) && /Trainings/.test(c)));
 	assert.ok(changes.some((c) => /Eigene Messwerte/.test(c) && /Körperdaten/.test(c)));
-	// Kurztexte (Freunde 6.3): Fotos und Aktivitäts-Notizen bei „unverschlüsselt“ (Stufe 0; verschlüsselt erst P4-7)
-	assert.ok(CORE_POINTS.some((p) => /Fortschrittsfotos/.test(p) && /Notizen zu Aktivitäten/.test(p) && /unverschlüsselt/.test(p)));
+	// Kurztexte (Freunde 6.3): Fotos bei der Verschlüsselung, Aktivitäten bei „unverschlüsselt“ (seit Fassung 3)
+	assert.ok(CORE_POINTS.some((p) => /Fortschrittsfotos/.test(p) && /einrichtest/.test(p)));
+	assert.ok(CORE_POINTS.some((p) => /Aktivitäten außerhalb des Studios/.test(p) && /unverschlüsselt/.test(p)));
 	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Fortschrittsfotos'));
 	assert.ok(DATA_CATEGORIES.some((c) => /eigene Messwerte/.test(c.text)));
 	assert.ok(RIGHTS.some((r) => /Alle Fotos sichern/.test(r.way)));
 	assert.ok(RETENTION.some((r) => /Fortschrittsfotos/.test(r)));
 	assert.ok(page.includes('POLICY_CHANGES'), 'die Datenschutzseite zeigt die Änderungen');
 	assert.ok(photoPage.includes('photoTexts(account)') && photoPage.includes('texts.private'), 'PHOTO_STORAGE über photoTexts');
+});
+
+test('Fassung 3 (F-E4): Verschlüsselung auf dem Gerät, Pflicht für neue Konten, Trainings bleiben Klartext', () => {
+	assert.equal(POLICY_VERSION, 3);
+	const changes = POLICY_CHANGES[POLICY_VERSION];
+	assert.equal(changes.length, 3);
+	assert.ok(changes.some((c) => /Neu: Verschlüsselung auf deinem Gerät/.test(c) && /Einstellungen → Konto → Verschlüsselung/.test(c)));
+	assert.ok(changes.some((c) => /4\. 12\. 2026/.test(c) && /erst nach dem Einrichten/.test(c) && /freiwillig/.test(c)));
+	assert.ok(changes.some((c) => /Puls/.test(c) && /unverschlüsselt/.test(c)));
 });
 
 test('Stand: keine Rückfrage versprochen, solange es keine Einwilligungs-Bildschirme gibt (bis F6)', () => {
@@ -182,9 +210,11 @@ test('Fotos (P4-7): Texte zur Verschlüsselung nur bei Konten, deren Fotos nur v
 
 test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7)', () => {
 	assert.deepEqual(ONBOARDING_FACTS.map((f) => f.label), ['Was', 'Wo', 'Wofür', 'Nie']);
+	// „Deine Daten“ sehen nur neue Konten (ab Stichtag): wie die Kernpunkte nur verschlüsselt, sobald eingerichtet,
+	// bis dahin nur auf dem Gerät (F-E4, Stufe 1); nie „nur du liest es“ ohne Bedingung
 	const wo = ONBOARDING_FACTS.find((f) => f.label === 'Wo').text;
-	assert.match(wo, /unverschlüsselt/);
-	assert.match(wo, /Betreiber/);
+	assert.match(wo, /nur verschlüsselt, sobald du die Verschlüsselung einrichtest/);
+	assert.match(wo, /nur auf diesem Gerät/);
 	// Antworten zum Training landen auch ohne Einwilligung im Trainingsprofil – der Text sagt es
 	assert.match(ONBOARDING_FACTS[0].text, /auch ohne Einwilligung im Trainingsprofil/);
 	assert.ok(welcomePage.includes('ONBOARDING_FACTS'), '/willkommen nimmt die Texte aus privacy.js');

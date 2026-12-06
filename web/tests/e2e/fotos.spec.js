@@ -4,7 +4,7 @@ import { mockApi, login, presetRoutines, presetNewAccount, jpegMarkers, photoHas
 // Fortschrittsfotos in der App (Paket 4, P4-6, Konzept koerper-p4.md 3.4): Foto mit EXIF-GPS aufnehmen → hochgeladene
 // Bytes ohne Metadaten, Raster mit Datei-Token, offline wartend und ohne Duplikat nach Abbruch, Vergleich per Tastatur,
 // Löschen mit Rückfrage, Kontowechsel löscht die Warteschlange, keine Vorschaubilder im Körper-Tab, sehr großes Foto,
-// neue Konten mit Hinweis auf die Verschlüsselung (P4-7, fotos-vault.spec.js), Datenschutz Fassung 2. Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
+// neue Konten mit Hinweis auf die Verschlüsselung (P4-7, fotos-vault.spec.js; seit F-E4 mit Link zum Einrichten), Datenschutz Fassung 2/3. Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, locale: 'de-AT' });
 
@@ -277,27 +277,30 @@ test('Sehr großes Foto (6000 × 8000 px) wird verkleinert statt abzustürzen; u
 	await expect(page.getByRole('dialog', { name: 'Foto speichern' })).toHaveCount(0);
 });
 
-test('Neues Konto ohne Verschlüsselung bis F-E4: keine Link-Zeile, Seite nur mit Hinweis, keine Aufnahme', async ({ page }) => {
+test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hinweis zum Einrichten, nichts hochgeladen', async ({ page }) => {
 	const p = presetRoutines();
 	const db = await setup(page, { preset: { ...p, user: { ...presetNewAccount().user, notify: p.user?.notify } } });
 	await page.goto('/koerper');
 	await expect(page.getByRole('heading', { level: 1, name: 'Körper' })).toBeVisible();
-	await expect(page.getByTestId('photos-link')).toHaveCount(0);
+	await expect(page.getByTestId('photos-link')).toBeVisible();
 	await page.goto('/koerper/fotos');
-	await expect(page.getByText('Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.')).toBeVisible();
-	await expect(page.locator('input[type=file]')).toHaveCount(0);
+	await expect(page.getByText('Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.')).toHaveCount(0);
+	const hint = page.getByTestId('photos-vault');
+	await expect(hint).toContainText('Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.');
+	await expect(hint.getByRole('link', { name: 'Verschlüsselung einrichten' })).toHaveAttribute('href', '/einstellungen/sicherheit');
+	await expect(page.locator('input[type=file]')).toHaveCount(1);
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 2: Änderungsliste nennt Fotos, Aktivitäten und eigene Messwerte', async ({ page }) => {
+test('Datenschutz Fassung 3: Änderungsliste nennt die Verschlüsselung; Fassung 2 nannte Fotos', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	await page.getByText('Neu in Fassung 2').click();
+	await page.getByText('Neu in Fassung 3').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('Fortschrittsfotos');
+	await expect(list).toContainText('Neu: Verschlüsselung auf deinem Gerät');
+	await expect(list).toContainText('erst nach dem Einrichten hoch');
 	await expect(list).toContainText('Aktivitäten außerhalb des Studios');
-	await expect(list).toContainText('Eigene Messwerte');
-	await expect(page.getByText(/Fortschrittsfotos und Notizen zu Aktivitäten, liegen derzeit unverschlüsselt am Server/)).toBeVisible();
+	await expect(page.getByText(/Angaben zu Körper und Gesundheit \(Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen\) und Fortschrittsfotos verschlüsselt die App/)).toBeVisible();
 });
 
 // ——— Prüfung P4-6 (Code- und Design-Review) ———
