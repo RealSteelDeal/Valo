@@ -13,8 +13,7 @@
 	import { loadStatsData, buildEntries, buildActivities, toCsv, fmtDate } from './stats.js';
 	import { bodyLog, bodyCsv } from './body.js';
 	import { bodyMore, moreCsvColumns } from './bodyMore.js';
-	import { dayKey } from './phase.js';
-	import { downloadCsv } from './download.js';
+	import { downloadCsv, csvName } from './download.js';
 	import Download from '@lucide/svelte/icons/download';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 
@@ -51,11 +50,11 @@
 		}
 	}
 	$effect(() => { if (active && !data) load(); });
-	// Ohne Netz zeigt der Export den Cache-Stand (wie die Auswertung „Offline · Stand vom …“); kommt das Netz zurück, neu laden
+	// Ohne Netz zeigt der Export den Cache-Stand (wie die Auswertung „Stand vom …“; „Offline“ sagt die Hinweisleiste, A41); kommt das Netz zurück, neu laden
 	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-	const sessionsCsv = () => downloadCsv(toCsv(entries, catalog.exercises, activities), `valo-${new Date().toISOString().slice(0, 10)}.csv`);
-	const bodyCsvFile = () => downloadCsv(bodyCsv(log, { columns: moreCsvColumns(more), log: more.log }), `koerper-${dayKey(new Date())}.csv`);
+	const sessionsCsv = () => downloadCsv(toCsv(entries, catalog.exercises, activities), csvName('valo'));
+	const bodyCsvFile = () => downloadCsv(bodyCsv(log, { columns: moreCsvColumns(more), log: more.log }), csvName('koerper'));
 
 	onMount(() => {
 		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length && data) load(); });
@@ -76,7 +75,7 @@
 		<h5>Einheiten</h5>
 		<p>Eine Zeile pro Satz, Cardio-Teil und Aktivität außerhalb des Studios, mit Datum in jeder Zeile.</p>
 		{#if data}
-			{#if data.offline}<p class="mute offl" role="status" data-export-offline><CloudOff aria-hidden="true" />{data.at ? `Offline · Stand vom ${fmtWhen(data.at)}` : 'Offline · ohne Netz noch keine Einheiten geladen'}</p>{/if}
+			{#if data.offline}<p class="mute offl" role="status" data-export-offline><CloudOff aria-hidden="true" />{data.at ? `Stand vom ${fmtWhen(data.at)}` : 'Ohne Netz noch keine Einheiten geladen'}</p>{/if}
 			<p class="mute counts">{plural(entries.length, 'Einheit', 'Einheiten')}{#if activities.length}{' · '}{plural(activities.length, 'Aktivität', 'Aktivitäten')}&nbsp;außerhalb{/if} · {plural(rows, 'Zeile', 'Zeilen')}{#if span}{' · '}{fmtDate(span[0])} bis {fmtDate(span[1])}{/if}</p>
 			{#if pending}<p class="mute">Noch nicht Hochgeladenes ist enthalten und in der Spalte „Status“ markiert.</p>{/if}
 		{:else}

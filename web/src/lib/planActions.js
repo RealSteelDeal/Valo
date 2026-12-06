@@ -3,6 +3,7 @@ import { refreshGoal } from './goal.js';
 import { refreshPush } from './push.js';
 import { archiveRoutine, restoreRoutine, saveRoutine, hasDraft, ROUTINE_FORMAT } from './routine.js';
 import { pb } from './pb.js';
+import { failReason } from './safeSend.js';
 import { applyChanges, applyPlanChanges, appliedMarks, validUpdKey } from './planupdate.js';
 import { routines } from './data.js';
 import { withoutRoutine } from './schedule.js';
@@ -108,7 +109,7 @@ export async function saveRoutineChanges(routine, changes, { templates = [], exe
 export async function applyPlanUpdate({ groups = [], week = [], list = [], templates = [], exercises = [], now = new Date() } = {}) {
 	const undos = [];
 	const done = [];
-	const fail = (base, e) => ({ ...base, ok: false, reason: 'error', net: !e?.status, message: e?.response?.message || e?.message || '' });
+	const fail = (base, e) => ({ ...base, ok: false, reason: 'error', net: !e?.status, message: e?.status ? failReason(e).replace(/\.$/, '') : e?.message || '' });
 	const outcomes = [];
 	for (const g of groups) {
 		const routine = list.find((r) => r.id === g.id);

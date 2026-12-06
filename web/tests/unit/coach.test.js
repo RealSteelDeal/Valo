@@ -164,6 +164,19 @@ test('Löschen: ganzes Profil hinterlässt einen Grabstein, die Regel kommt nich
 	assert.deepEqual(coach.get().restrictions, []);
 });
 
+test('Rückgängig einer Einschränkung nach „Trainingsprofil löschen“ stellt den Grabstein wieder her (A33)', () => {
+	saveCoach({ ...toCoachForm(coach.get()), experience: 'lt6m' });
+	clearCoach();
+	assert.equal(hasCoach(), false);
+	const before = restrictionsState();
+	setRestrictions([{ area: 'knie', side: '', kind: 'op', avoid: [], ask: [] }]);
+	assert.equal(coach.get().cleared, undefined);
+	restoreRestrictions(before);
+	assert.equal(coach.get().cleared, true);
+	assert.deepEqual(coach.get().restrictions, []);
+	assert.equal(hasCoach(), false);
+});
+
 test('Andere Einschränkung entscheidet nicht über den Schulter-Vorschlag: Karte und Meiden-Regel bleiben', async () => {
 	const knie = { area: 'knie', side: '', kind: 'op', avoid: [], ask: ['deep_knee'] };
 	const dips = { name: 'Dips am Barren', kind: 'kraft' };

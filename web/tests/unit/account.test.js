@@ -356,6 +356,10 @@ test('Fehlertexte für Passwort ändern und Konto löschen: am Feld bzw. allgeme
 	assert.deepEqual(accountError({ status: 400, response: { data: { oldPassword: { code: 'validation_invalid_old_password' } } } }), { field: 'old', text: 'Das Passwort stimmt nicht.' });
 	assert.deepEqual(accountError({ status: 400, response: { data: { password: { code: 'account_password' } } } }), { field: 'old', text: 'Das Passwort stimmt nicht.' });
 	assert.deepEqual(accountError({ status: 400, response: { data: { password: { code: 'validation_length_out_of_range' } } } }), { field: 'new', text: 'Mindestens 10 Zeichen.' });
+	// zu lang: über 71 Zeichen bzw. über die 72 Bytes von bcrypt (A24)
+	assert.deepEqual(accountError({ status: 400, response: { data: { password: { code: 'validation_max_text_constraint' } } } }), { field: 'new', text: 'Höchstens 71 Zeichen.' });
+	assert.deepEqual(accountError({ status: 400, response: { data: { password: { code: 'validation_invalid_value' } } } }), { field: 'new', text: 'Zu lang – Umlaute und Sonderzeichen zählen dabei mehrfach.' });
+	assert.deepEqual(accountError({ status: 400, response: { data: { password: { code: 'validation_min_text_constraint' } } } }), { field: 'new', text: 'Mindestens 10 Zeichen.' });
 	assert.equal(accountError({ status: 0 }).field, null);
 	assert.match(accountError({ status: 0 }).text, /Keine Verbindung/);
 	assert.match(accountError({ status: 429, response: {} }).text, /Zu viele Versuche/);

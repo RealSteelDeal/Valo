@@ -9,6 +9,7 @@
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { failReason } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import {
 		coach, EXPERIENCE, WORK, MINUTES, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, LEGACY_SHOULDER, SIDES, RESTRICTION_KINDS,
@@ -352,20 +353,24 @@
 			done = { kind: 'plan' };
 			step = 'fertig';
 			toast.show('Plan übernommen', async () => {
+				// Erst Wochenplan und Soll zurück, dann archivieren (Korrektur A32): Reißt die Verbindung dazwischen ab,
+				// zeigt der Plan nie auf archivierte Routinen. Der Katalog-Stand des Rückgängig kennt die Routinen dabei
+				// schon als archiviert, sonst ordnete refreshGoal ihnen die wiederhergestellten Einträge zu.
+				const ids = new Set(made.map((r) => r.id));
+				const mark = (v) => { for (const t of fresh.templates) if (ids.has(t.id)) t.archived = v; };
+				mark(true);
 				try {
-					await Promise.all(made.map((r) => archiveRoutine(r)));
-					// Der Katalog-Stand des Rückgängig kennt die Routinen sonst noch als aktiv: refreshGoal ordnete die
-					// wiederhergestellten Einträge ohne Routine ihnen zu. Das Soll geht ganz auf den Stand davor zurück.
-					const ids = new Set(made.map((r) => r.id));
-					for (const t of fresh.templates) if (ids.has(t.id)) t.archived = true;
 					await res.undo();
-					goalLog.set(prevGoal);
-					if (withCoach) coach.set(prevCoach);
-					if (wrote) onboarding.set(prevOnb?.state ? prevOnb : withOnboarding(prevOnb, { state: 'started', step: 'plan' }));
 				} catch {
+					mark(false);
 					toast.show('Kein Netz – nicht zurückgenommen');
 					return;
 				}
+				goalLog.set(prevGoal);
+				if (withCoach) coach.set(prevCoach);
+				if (wrote) onboarding.set(prevOnb?.state ? prevOnb : withOnboarding(prevOnb, { state: 'started', step: 'plan' }));
+				const kept = (await Promise.allSettled(made.map((r) => archiveRoutine(r)))).some((x) => x.status === 'rejected');
+				if (kept) toast.show(KEPT_TEXT);
 				catalog = await loadCatalog();
 				done = null;
 				go('plan');
@@ -374,11 +379,14 @@
 			// Teilfehler: schon Angelegtes archiviert createRoutines selbst; nach dem Anlegen gescheitert → zurücknehmen
 			if (made.length) await Promise.all(made.map((r) => archiveRoutine(r).catch(() => {})));
 			catalog = await loadCatalog();
-			msg = !e?.status ? noNet : `Nicht angelegt: ${e?.response?.message || e?.message || 'Fehler'}`;
+			msg = !e?.status ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		} finally {
 			busy = false;
 		}
 	}
+
+	// Rückgängig: Wochenplan zurück, Archivieren scheiterte danach (A32) – ehrlich sagen, was bleibt
+	const KEPT_TEXT = 'Wochenplan zurückgenommen – die neuen Routinen bleiben. Löschen unter „Routinen & Wochenplan“.';
 
 	// ---------- Standardplan: nur als ausdrückliche Wahl (Konzept 4.4), 5 s Rückgängig ----------
 	async function standard() {
@@ -396,13 +404,15 @@
 			done = { kind: 'standard' };
 			step = 'fertig';
 			toast.show('Standardplan übernommen', async () => {
+				let kept;
 				try {
-					await r.undo();
+					kept = (await r.undo())?.kept;
 					if (wrote) onboarding.set(prevOnb?.state ? prevOnb : withOnboarding(prevOnb, { state: 'started', step: from }));
 				} catch {
 					toast.show('Kein Netz – nicht zurückgenommen');
 					return;
 				}
+				if (kept) toast.show(KEPT_TEXT);
 				refreshPush();
 				catalog = await loadCatalog();
 				done = null;
@@ -410,7 +420,7 @@
 			});
 		} catch (e) {
 			catalog = await loadCatalog();
-			msg = !e?.status ? noNet : `Nicht angelegt: ${e?.response?.message || e?.message || 'Fehler'}`;
+			msg = !e?.status ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		} finally {
 			busy = false;
 		}

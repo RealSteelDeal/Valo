@@ -129,3 +129,11 @@ test('Mitteilungen: push.js und localNotify.js lesen weder Schlüsseldaten noch 
 		assert.ok(!/\benc_|\bcrypt\b|e2e_on|from '\.\/(vault|vaultKey|vaultSetup|photoCrypt)\.js'/.test(src), f);
 	}
 });
+
+test('Push-Abo schickt keinen User-Agent mit (A38)', async () => {
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/lib/push.js', import.meta.url), 'utf8');
+	const body = src.slice(src.indexOf('async function register'), src.indexOf('/** Muss aus einem Tipp'));
+	assert.ok(body.includes('/api/push/subscribe'));
+	assert.equal(/userAgent|\bua\s*:/.test(body), false);
+});

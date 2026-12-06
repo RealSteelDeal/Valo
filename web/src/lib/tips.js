@@ -444,7 +444,7 @@ export const TIPS = [
 			const fresh = [...tagged(list.at(-1))].filter((k) => !before.has(k)).map((k) => ctx.byKey[k]?.name || k);
 			return {
 				title: `Schulter: zuletzt ${last}`,
-				text: `Sonst meist um ${fmt1(med)}. Was war anders? ${fresh.length ? `Neu dabei: ${listNames(fresh)}. ` : ''}Zieht eine Übung, gegen ihre Alternative tauschen statt die Last zu erhöhen (Faustregel). Bei anhaltenden Beschwerden: Arzt oder Physio.`,
+				text: `Sonst meist um ${fmt1(med)}. Was war anders? ${fresh.length ? `Neu dabei: ${listNames(fresh)}. ` : ''}Zieht eine Übung, gegen ihre Alternative tauschen statt die Last zu erhöhen (Faustregel). Bei anhaltenden Beschwerden mit dem Behandlungsteam klären.`,
 				data: { lines: [`Schulterwert der letzten Einheiten: ${vals.join(', ')}`, `Median der 8 Einheiten davor: ${fmt1(med)}`] }
 			};
 		}

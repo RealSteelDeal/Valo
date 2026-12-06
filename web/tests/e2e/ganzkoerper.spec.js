@@ -144,7 +144,7 @@ test('Ganzkörper A/B: scheitert die zweite Routine, wird die erste wieder archi
 	await login(page);
 	const neu = await openAB(page);
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
-	await expect(neu.getByRole('alert')).toHaveText('Nicht angelegt: Wartung');
+	await expect(neu.getByRole('alert')).toHaveText('Nicht angelegt: Server gerade nicht erreichbar – später nochmal versuchen.');
 	expect(db.templates.map((t) => [t.name, t.archived])).toEqual([['Ganzkörper · Krafttag', undefined], ['Mittwoch · Ausdauer', undefined], ['Ganzkörper A · Knie', true]]);
 	await expect(page.locator('.rcard')).toHaveCount(2);
 	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);

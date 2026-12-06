@@ -246,6 +246,17 @@ test('Gesperrt: Einstellungen, Start und Plan zeigen den Zustand statt leerer We
 	await expect(page.getByRole('dialog').locator('.tl-locked')).toContainText('Hinweise zu deinen Einschränkungen');
 });
 
+test('Gesperrt: Verlauf → „Aktive kcal“ sagt gesperrt statt „Profil ausfüllen“ (A36)', async ({ page }) => {
+	const db = await setup(page, { e2e_on: true, crypt: VEC.crypt, enc_coach: blobOf('coach'), enc_profile: blobOf('profile'), enc_body_log: blobOf('body_log') });
+	db.sessions.push({ id: 'sk1', user: VEC.uid, template: '', title: 'Ganzkörper', kind: 'kraft', phase: '', started: new Date().toISOString().replace('T', ' '), duration_min: 60, shoulder: 0, rpe: 0, sets_planned: 0, volume_kg: 0, note: '', prep_done: [], client_id: 'sk1', hr_avg: 0, hr_max: 0, plan_trace: null });
+	await page.goto('/verlauf');
+	const kcal = page.locator('#kcal');
+	await expect(kcal.locator('summary')).toContainText('Auf diesem Gerät gesperrt');
+	await kcal.locator('summary').click();
+	await expect(kcal.locator('.tl-locked')).toContainText('verschlüsselt und auf diesem Gerät noch gesperrt');
+	await expect(kcal.getByRole('link', { name: 'Profil ausfüllen' })).toHaveCount(0);
+});
+
 test('Gesperrt: Tauschen in der Einheit ohne Vorschläge, gleich die Suche mit dem Hinweis zum Entsperren (N23)', async ({ page }) => {
 	await setup(page, { e2e_on: true, crypt: VEC.crypt, enc_coach: blobOf('coach'), enc_profile: blobOf('profile') });
 	await page.goto('/');

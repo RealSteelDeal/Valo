@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { pb } from '../../src/lib/pb.js';
 import {
-	stripMetadata, hasMetadata, fitSize, thumbCrop, MAX_EDGE, THUMB_W, THUMB_H, MAX_FILE_BYTES, MAX_THUMB_BYTES, PHOTO_LIMIT, POSES,
+	stripMetadata, hasMetadata, fitSize, thumbCrop, MAX_EDGE, THUMB_W, THUMB_H, MAX_FILE_BYTES, MAX_THUMB_BYTES, ENCODE_FILE_BYTES, ENCODE_THUMB_BYTES, GCM_TAG_BYTES, conversionRejected, PHOTO_LIMIT, POSES,
 	canUploadPlain, photosAvailable, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair, photoFileNames, groupsOf,
 	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, retryPendingPhoto, transientError, SEALED_RESET_TEXT, photoLimitReached, waitingText, photoForm, rejectText, fetchPhotoBlob, fileToken,
 	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY,
@@ -1090,4 +1090,39 @@ test('F-E5 vorbereitet: Schlüssel neu erzeugen in Batches ≤ 100, Zurücksetze
 	assert.deepEqual(await deleteSealedPhotos(), { deleted: 120, failed: 0 });
 	assert.deepEqual(st.photos.map((p) => p.id), ['plain']);
 	await forgetVaultKey();
+});
+
+test('Größengrenze verschlüsselt (A28): kodiert mit Abstand für den GCM-Tag, zu große ältere Fotos meldet das Umladen', async () => {
+	// 1. Neue Fotos: kodiert bis zur Grenze minus Tag, verschlüsselt passt es dann
+	assert.equal(GCM_TAG_BYTES, 16);
+	assert.equal(ENCODE_FILE_BYTES, MAX_FILE_BYTES - 16);
+	assert.equal(ENCODE_THUMB_BYTES, MAX_THUMB_BYTES - 16);
+	const src = readFileSync(new URL('../../src/lib/photos.js', import.meta.url), 'utf8');
+	assert.match(src, /size\.height, ENCODE_FILE_BYTES\)/);
+	assert.match(src, /THUMB_H, ENCODE_THUMB_BYTES\)/);
+	const big = new Uint8Array(ENCODE_FILE_BYTES);
+	const box = await sealPhoto({ key: DEK, kid: PV.kid, uid: 'alt000000000009', clientId: 'x', file: big, thumb: new Uint8Array(ENCODE_THUMB_BYTES) });
+	assert.ok(box.file.length <= MAX_FILE_BYTES && box.thumb.length <= MAX_THUMB_BYTES);
+
+	// 2. Umladen: ein älteres Foto genau an der Grenze bleibt, aber nicht still
+	const uid = 'alt000000000009';
+	await forgetVaultKey();
+	const st = vaultServer({ id: uid, created: LEGACY_AT });
+	st.n = 900;
+	await plainPhotos(uid, 1);
+	const f = new FormData();
+	for (const [k, v] of Object.entries({ user: uid, client_id: 'gross', date: '2026-10-09', pose: 'vorne', width: '1200', height: '1600' })) f.append(k, v);
+	const full = new Uint8Array(MAX_FILE_BYTES);
+	full.set(JPEG);
+	f.append('file', new Blob([full]));
+	f.append('thumb', new Blob([SMALL]));
+	await pb.collection('body_photos').create(f);
+	st.user.e2e_on = true;
+	st.user.crypt = CRYPT;
+	pb.authStore.save('token', { ...st.user });
+	await setVaultKey(uid, { kid: PV.kid, key: DEK });
+	await settle();
+	assert.deepEqual(st.photos.map((p) => p.client_id).sort(), ['c0-e', 'gross']);
+	assert.equal(conversionRejected(), 1);
+	assert.match(PHOTO_VAULT.notConverted(1), /1 Foto ließ sich nicht verschlüsselt neu hochladen/);
 });

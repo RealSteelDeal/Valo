@@ -30,7 +30,9 @@ test('Wortliste: „Weiteres Cardio“ und „Weitere Einheiten“ statt Aufwär
 	assert.match(auswertung, /Ausdauer zusammen \{fmtNum\(now\.total/);
 	assert.match(auswertung, /<th>Weiteres Cardio<\/th><th>Ausdauer zusammen<\/th>/);
 	assert.match(chart, /Ausdauer zusammen:&nbsp;\{k\.total\}/);
-	for (const src of [auswertung, chart]) assert.doesNotMatch(src.replace(/<style[\s\S]*<\/style>/, '').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''), /Summe/);
+	const activity = read('src/routes/koerper/aktivitaet/+page.svelte'); // A45: auch die Erklärung bei den Aktivitäten
+	for (const src of [auswertung, chart, activity]) assert.doesNotMatch(src.replace(/<style[\s\S]*<\/style>/, '').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''), /Summe/);
+	assert.match(activity, /bei „Ausdauer zusammen“ \(WHO-Richtwert 150 min\)/);
 	const start = read('src/routes/+page.svelte');
 	assert.doesNotMatch(start, />Extra</);
 	// Satzzeile der Woche (V12 b): „1 weitere Einheit“ zählt Einheiten, nicht Tage
@@ -84,4 +86,17 @@ test('Rückgängig-Hinweis: über der Oberkante eines offenen Sheets, nie unter 
 	assert.match(toast, /\[data-slot="sheet-content"\]\[data-state="open"\]/);
 	assert.match(toast, /\.toast\.over \{ bottom: min\(var\(--toast-lift\), calc\(100dvh - env\(safe-area-inset-top\)/);
 	assert.match(toast, /pointer-events: auto/);
+});
+
+test('Wortliste: „mit dem Behandlungsteam klären“ statt „Arzt oder Physio“ (A34)', async () => {
+	const { readdirSync } = await import('node:fs');
+	const files = (dir) => readdirSync(new URL(`../../${dir}`, import.meta.url), { withFileTypes: true, recursive: true })
+		.filter((d) => d.isFile() && /\.(js|svelte)$/.test(d.name))
+		.map((d) => `${d.parentPath ?? d.path}/${d.name}`);
+	for (const f of files('src')) {
+		if (f.endsWith('sources.js')) continue; // Titel der Quellen
+		const src = readFileSync(f, 'utf8');
+		assert.doesNotMatch(src, /Arzt oder Physio|Physio oder Trainer/, f);
+	}
+	assert.match(read('src/lib/tips.js'), /Bei anhaltenden Beschwerden mit dem Behandlungsteam klären\./);
 });

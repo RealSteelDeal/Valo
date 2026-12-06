@@ -6,7 +6,7 @@
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import { pb } from '$lib/pb';
-	import { reachedServer, noConnection } from '$lib/safeSend';
+	import { reachedServer, noConnection, failReason } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
 	import { readOutbox, changePending, deletePending, flush, enqueue, newClientId, updateUploaded, FULL_TEXT } from '$lib/outbox';
 	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, prefilled, setsLine, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
@@ -240,7 +240,7 @@
 			: m === 'missing' ? 'Diese Einheit ist inzwischen hochgeladen – bitte in der Liste neu öffnen.'
 			: reachedServer(e) ? 'Gespeichert – die Antwort kam aber nicht ganz an. Bitte neu laden und prüfen.'
 			: noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.'
-			: `Nicht gespeichert: ${e?.response?.message || m || 'unbekannter Fehler'}`;
+			: `Nicht gespeichert: ${failReason(e)}`;
 	}
 
 	/** Nach einem erfolglosen Speicherversuch das erste markierte Feld zeigen: vorher ist nichts rot, die Meldung allein hilft nicht. */

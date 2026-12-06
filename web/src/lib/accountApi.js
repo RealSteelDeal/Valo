@@ -175,13 +175,23 @@ export async function changePassword({ oldPassword, password }) {
 	}
 }
 
+/**
+ * Längenfehler des neuen Passworts nach dem Code von PocketBase (Korrektur A24): zu kurz, über 71 Zeichen bzw. über die
+ * 72 Bytes von bcrypt (Umlaute zählen doppelt; PocketBase meldet das als `validation_invalid_value`).
+ */
+export function passwordLengthText(code) {
+	if (code === 'validation_max_text_constraint') return 'Höchstens 71 Zeichen.';
+	if (code === 'validation_invalid_value') return 'Zu lang – Umlaute und Sonderzeichen zählen dabei mehrfach.';
+	return `Mindestens ${PASSWORD_MIN} Zeichen.`;
+}
+
 /** Fehler beim Passwort ändern bzw. Konto löschen → { field, text } (field: 'old' | 'new' | null). */
 export function accountError(e) {
 	const data = e?.response?.data || e?.data?.data || {};
 	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – mit Netz nochmal versuchen.' };
 	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten nochmal versuchen.' };
 	if (data.oldPassword || data.password?.code === 'account_password') return { field: 'old', text: 'Das Passwort stimmt nicht.' };
-	if (data.password) return { field: 'new', text: `Mindestens ${PASSWORD_MIN} Zeichen.` };
+	if (data.password) return { field: 'new', text: passwordLengthText(data.password.code) };
 	return { field: null, text: 'Hat nicht geklappt – bitte später nochmal versuchen.' };
 }
 

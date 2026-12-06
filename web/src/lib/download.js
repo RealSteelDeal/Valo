@@ -1,3 +1,5 @@
+import { dayKey } from './phase.js';
+
 /** Datei (Blob) über einen Download-Link anbieten. */
 export function downloadBlob(blob, filename) {
 	const url = URL.createObjectURL(blob);
@@ -14,3 +16,6 @@ export function downloadBlob(blob, filename) {
 export function downloadCsv(text, filename) {
 	downloadBlob(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }), filename);
 }
+
+/** Dateiname einer CSV mit dem Kalendertag in Ortszeit (Korrektur A44: nicht das UTC-Datum aus `toISOString`). */
+export const csvName = (prefix, now = new Date()) => `${prefix}-${dayKey(now)}.csv`;

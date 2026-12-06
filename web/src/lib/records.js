@@ -92,7 +92,9 @@ export function prevBestDate(r, entries = []) {
 		// Ohne Gewicht (Eigengewicht, 0 kg) vergleicht `findRecords` die Wdh über alle Sätze, mit Gewicht beim Bestgewicht.
 		return s.reps === r.prevReps && (kgOf(r) === 0 || kgOf(s) === kgOf(r));
 	};
-	const found = [...entries].filter((e) => (e.sets || []).some(hit)).map((e) => String(e.started || '')).filter(Boolean).sort();
+	// nach der Zeit sortiert, nicht als Text: „… …Z“ (PocketBase) stünde sonst vor „…T…Z“ (Outbox) desselben Tags (A35)
+	const at = (v) => Date.parse(v.replace(' ', 'T'));
+	const found = [...entries].filter((e) => (e.sets || []).some(hit)).map((e) => String(e.started || '')).filter(Boolean).sort((a, b) => at(a) - at(b));
 	return found[0] || '';
 }
 

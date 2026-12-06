@@ -85,7 +85,7 @@
 		{#if ex.user}
 			<p class="note">Eigene Übung.</p>
 		{:else if ex.help?.geraet}
-			<p class="note">Allgemeine Hinweise, nicht fachlich geprüft. Im Zweifel mit Physio oder Trainer abstimmen.</p>
+			<p class="note">Allgemeine Hinweise, nicht fachlich geprüft. Im Zweifel mit dem Behandlungsteam klären.</p>
 		{:else}
 			<p class="note">Zu dieser Übung gibt es noch keine ausführliche Hilfe. Online neu laden, dann wird sie nachgeladen.</p>
 		{/if}

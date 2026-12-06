@@ -84,7 +84,7 @@ test('Offline eintragen: wartet, „noch nicht hochgeladen“, ändern, mit Netz
 	await page.getByLabel('Dauer (Minuten)').fill('120');
 	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-02T08:00');
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByText('Offline – wird gespeichert und später hochgeladen.')).toBeVisible();
+	await expect(page.getByText('Aktivität gespeichert – wird später hochgeladen.')).toBeVisible();
 	const row = actSection(page).locator('.arow');
 	await expect(row).toHaveCount(1);
 	await expect(row).toContainText('noch nicht hochgeladen');
@@ -120,7 +120,7 @@ test('Abgerissener Upload: am Server angelegt, Antwort fehlt – beim nächsten 
 	await types(page).getByRole('radio', { name: 'Schwimmen' }).click();
 	await page.getByLabel('Strecke (km)').fill('1,2');
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByText('Offline – wird gespeichert und später hochgeladen.')).toBeVisible();
+	await expect(page.getByText('Aktivität gespeichert – wird später hochgeladen.')).toBeVisible();
 	expect(db.activities).toHaveLength(1);
 
 	await page.reload(); // Start der App lädt die Warteschlange wieder hoch
@@ -243,7 +243,7 @@ test('Gescheiterter Upload ohne „online“-Ereignis: Öffnen von Start bzw. K�
 	await types(page).getByRole('radio', { name: 'Laufen' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=wartet$/);
-	const notice = page.locator('.tl-msg', { hasText: 'Offline – wird gespeichert und später hochgeladen.' });
+	const notice = page.locator('.tl-msg', { hasText: 'Aktivität gespeichert – wird später hochgeladen.' });
 	await expect(notice).toHaveClass(/tl-msg--status/); // kein Erfolgshaken für etwas, das noch wartet
 	await expect(notice).not.toHaveClass(/tl-msg--ok/);
 	const row = page.locator('.arow', { hasText: 'Laufen' });

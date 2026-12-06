@@ -194,6 +194,8 @@ test('„Trainingsprofil löschen“ hinterlässt einen Grabstein, die Vorschlag
 	await (await question(page, 'data')).getByRole('button', { name: 'Trainingsprofil löschen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Trainingsprofil löschen?' });
 	await expect(ask).toBeVisible();
+	await expect(ask.getByRole('button', { name: 'Abbrechen' })).toBeFocused(); // A43: ConfirmSheet
+	await expect(ask.getByRole('button', { name: 'Abbrechen' })).toHaveClass(/secondary/);
 	await ask.getByRole('button', { name: 'Trainingsprofil löschen' }).click();
 	await expect.poll(() => coachPatches(db).at(-1)).toMatchObject({ v: 1, cleared: true, restrictions: [] });
 	expect(Object.keys(coachPatches(db).at(-1)).sort()).toEqual(['cleared', 'restrictions', 'updated', 'v']);
@@ -535,6 +537,17 @@ test('Widerruf B: Schalter unter Konto → Datenschutz setzt restrictions: [] (e
 	await expect(legacy(page)).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Einschränkung hinzufügen' })).toHaveCount(0);
 	await expect(page.locator('#q-med > summary')).toContainText('Einwilligung fehlt');
+});
+
+test('Bestandskonto ohne Einwilligung B: Datenschutz nennt „wie bisher“ nur einmal (A27)', async ({ page }) => {
+	const p = presetRoutines();
+	p.consent = [A];
+	await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/einstellungen#datenschutz');
+	const set = page.locator('[data-consent-settings]');
+	await expect(set).toContainText('Noch nicht eingewilligt – deine Einschränkungen gelten wie bisher');
+	await expect(set.getByText(/wie bisher/)).toHaveCount(1);
 });
 
 test('Strip vor Upload: veralteter Spiegel „B erteilt“, anderes Gerät hat widerrufen → Einschränkungen gehen nicht wieder hoch', async ({ page }) => {

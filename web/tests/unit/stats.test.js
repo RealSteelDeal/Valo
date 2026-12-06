@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, weekSentence, loadAverage, weekMet, streakFor, streakSpan } from '../../src/lib/stats.js';
+import { buildEntries, knownEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, weekSentence, loadAverage, weekMet, streakFor, streakSpan } from '../../src/lib/stats.js';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import { weekStreak } from '../../src/lib/records.js';
@@ -466,4 +466,24 @@ test('streakFor: Serie über alle Wochen seit der ersten Einheit, nicht nur die 
 	const key = weekStart(new Date(day(5, 0))).getTime();
 	assert.equal(streakFor(gap, { goal, now, paused: (w) => w.start.getTime() === key }), 11);
 	assert.equal(streakFor([], { goal, now }), 0);
+});
+
+test('knownEntries: eben hochgeladene Einheit zählt, solange der Stand sie nicht kennen kann (A18)', async () => {
+	const { readFileSync } = await import('node:fs');
+	const catalog = { exercises: [{ id: 'e1', key: 'bp' }], templates: [] };
+	const up = { client_id: 'c1', sessionId: 's1', uploadedAt: '2026-03-03T11:00:00.000Z', tplKey: 'x', session: { kind: 'kraft', started: '2026-03-03T10:00:00.000Z' }, sets: [{ key: 'bp', kg: 60, reps: 10, set_no: 1 }], cardio: [] };
+	const old = { at: '2026-03-03T09:00:00.000Z', sessions: [], sets: [], cardio: [] };
+	const now = Date.parse('2026-03-03T12:00:00.000Z');
+	const list = knownEntries(old, catalog, { outbox: [], uploaded: [up], now });
+	assert.equal(list.length, 1);
+	assert.equal(list[0].id, 's1');
+	assert.equal(list[0].pending, false);
+	// neuerer Stand kennt sie selbst
+	assert.equal(knownEntries({ ...old, at: '2026-03-03T11:30:00.000Z' }, catalog, { outbox: [], uploaded: [up], now }).length, 0);
+	// alle Stellen, die Einheiten für Bestwert, Verlauf und Mitteilungen bauen, nehmen sie mit
+	for (const f of ['src/routes/einheit/+page.svelte', 'src/routes/verlauf/+page.svelte', 'src/lib/localNotify.js']) {
+		const src = readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+		assert.ok(!/buildEntries\([^)]*readOutbox\(\)/.test(src) && !/buildEntries\(data, outbox, catalog\)/.test(src), f);
+		assert.ok(src.includes('knownEntries('), f);
+	}
 });

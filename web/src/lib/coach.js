@@ -411,10 +411,11 @@ export const saveCoach = (form, base = coach.get()) => coach.set({ ...fromCoachF
  * Schulter-Einschränkung enthält – eine andere Einschränkung (z. B. Knie) entscheidet nicht über die Schulter.
  * Übernehmen, Nicht übernehmen und „Einschränkungen löschen“ geben open: false.
  */
-export function setRestrictions(list, { open, legacy = legacyAccount() } = {}) {
+export function setRestrictions(list, { open, cleared = false, legacy = legacyAccount() } = {}) {
 	const cur = coach.get();
 	const c = { ...cur };
 	delete c.cleared;
+	if (cleared) c.cleared = true; // Rückgängig nach „Trainingsprofil löschen“: der Grabstein kommt zurück (A33)
 	delete c.legacy_open;
 	if (list === null) delete c.restrictions;
 	else {
@@ -425,9 +426,9 @@ export function setRestrictions(list, { open, legacy = legacyAccount() } = {}) {
 	return coach.set({ ...c, updated: stamp() });
 }
 
-/** Stand der Einschränkungen für Rückgängig: { list, open } (list null = unentschieden). */
-export const restrictionsState = (c = coach.get()) => ({ list: restrictionsDecided(c) ? structuredClone(c.restrictions) : null, open: c.legacy_open === true });
-export const restoreRestrictions = ({ list, open }) => setRestrictions(list, { open });
+/** Stand der Einschränkungen für Rückgängig: { list, open, cleared } (list null = unentschieden; cleared = Grabstein). */
+export const restrictionsState = (c = coach.get()) => ({ list: restrictionsDecided(c) ? structuredClone(c.restrictions) : null, open: c.legacy_open === true, ...(c?.cleared === true ? { cleared: true } : {}) });
+export const restoreRestrictions = ({ list, open, cleared }) => setRestrictions(list, { open, cleared });
 
 /**
  * „Was fällt schwer?“ setzen: { floor?, impact? } mit true/false, undefined = wieder nicht festgelegt (Rückgängig).

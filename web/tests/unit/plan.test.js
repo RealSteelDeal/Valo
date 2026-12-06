@@ -283,7 +283,7 @@ test('applyPlanUpdate: je Routine und Woche speichern, Teilfehler halten nichts 
 	const res = await applyPlanUpdate({ groups: [{ id: 'ra', changes: [s17('ra'), rest] }, { id: 'rb', changes: [s17('rb')] }, { id: 'gone', name: 'Weg', changes: [s17('gone')] }], week, list: tpls, templates: tpls, exercises: seed.exercises, now });
 	assert.deepEqual(res.routines.map((o) => [o.id, o.ok, o.reason]), [['ra', true, undefined], ['rb', false, 'error'], ['gone', false, 'changed']]);
 	assert.equal(res.routines[1].net, false);
-	assert.equal(res.routines[1].message, 'Wartung');
+	assert.equal(res.routines[1].message, 'Server gerade nicht erreichbar – später nochmal versuchen', 'deutsch nach dem Status (A42)');
 	assert.equal(res.week.ok, true);
 	assert.equal(res.applied, 2);
 	assert.equal(res.failed, 2);

@@ -5,7 +5,7 @@
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import { pb } from '$lib/pb';
-	import { noConnection, reachedServer } from '$lib/safeSend';
+	import { noConnection, reachedServer, failReason } from '$lib/safeSend';
 	import {
 		ACTIVITY_TYPES, INTENSITIES, ACTIVITY_LIMIT, activityLabel, intensityOf, activityMet, whoLine, countsForWho, metCodes, validateActivity,
 		activityFromForm, activityToForm, newActivityForm, defaultStart, parseNumber, toLocalInput
@@ -99,7 +99,7 @@
 		document.querySelector('main [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
 	}
 
-	const failText = (e) => (noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.' : `Nicht gespeichert: ${e?.response?.message || e?.message || 'unbekannter Fehler'}`);
+	const failText = (e) => (noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.' : `Nicht gespeichert: ${failReason(e)}`);
 	const done = (state) => { leaving = true; goto(`${back}${back.includes('?') ? '&' : '?'}aktivitaet=${state}`); };
 
 	// Server-Aktivität geändert (fields) bzw. gelöscht (null): lokale Stände nachziehen (offline zählen sonst bis zum
@@ -249,7 +249,7 @@
 				<li><b>150 min (WHO):</b> Bewegung zählt ab mittlerer Intensität – nach der WHO ab dem Dreifachen des Ruheumsatzes (3 MET) bzw. ab etwa 5 von 10 auf der Anstrengungsskala; auch kurze Abschnitte zählen. „Gehen leicht“ liegt darunter, bei „Sonstiges“ zählt deine Einschätzung ab „mittel“. Anstrengende Minuten zählen einfach, nicht doppelt.</li>
 				<li><b>Aktive kcal</b> = MET-Wert × Gewicht × Dauer minus dein Grundumsatz in dieser Zeit (Schofield, FAO/WHO/UNU 2004), als Bereich. MET-Werte: 2024 Adult Compendium.{#if met}{' '}Hier: {activityLabel(form.type)} {intensityOf(form.intensity)?.label}, {metCodes(met.codes)}, {met.low === met.high ? fm(met.met) : `${fm(met.low)}–${fm(met.high)}`} MET.{/if} Die Strecke geht nicht ein.</li>
 				<li>Die Zuordnung der Stufen zu den Einträgen des Compendium ist eine Setzung der App.</li>
-				<li>Aktivitäten zählen nicht zum Wochen-Soll und nicht als Zone 2. Im Verlauf zählt jede bei „Weitere Einheiten“, die Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und in der Summe für die 150 min.</li>
+				<li>Aktivitäten zählen nicht zum Wochen-Soll und nicht als Zone 2. Im Verlauf zählt jede bei „Weitere Einheiten“, die Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und bei „Ausdauer zusammen“ (WHO-Richtwert 150 min).</li>
 			</ul>
 			<p class="mute src">Quellen: WHO 2020 (Bull et al., Br J Sports Med 2020); 2024 Adult Compendium of Physical Activities (pacompendium.com).</p>
 		</Disclosure>

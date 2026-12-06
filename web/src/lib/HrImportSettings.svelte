@@ -1,10 +1,9 @@
 <script>
 	import { onMount } from 'svelte';
 	import Disclosure from './Disclosure.svelte';
-	import BottomSheet from './BottomSheet.svelte';
+	import ConfirmSheet from './ConfirmSheet.svelte';
 	import OkText from './OkText.svelte';
 	import HrShortcutGuide from './HrShortcutGuide.svelte';
-	import { holder } from './gesture.js';
 	import { isNative, apiBase } from './platform.js';
 	import { readKeyStatus, refreshKeyStatus, createKey, revokeKey, syncHrImports, openImports, discardImport, importInfo, shortcutUrl } from './hrImport.js';
 	import { actionError } from './safeSend.js';
@@ -23,8 +22,6 @@
 	let msg = $state('');
 	let ok = $state(false);
 	let ask = $state(null); // 'renew' | 'revoke'
-	const keepAsk = holder();
-	const askView = $derived(keepAsk(ask));
 	let open = $state([]);
 	const native = isNative();
 	const show = $derived(!native || status.exists);
@@ -132,16 +129,17 @@
 	</div>
 {/if}
 
-<BottomSheet open={!!ask} onclose={() => (ask = null)} title={askView === 'revoke' ? 'Schlüssel widerrufen?' : 'Neuen Schlüssel erzeugen?'}>
-	{#if askView === 'revoke'}
-		<p>Der Kurzbefehl kann danach keine Pulswerte mehr senden. Schon übernommene Werte bleiben.</p>
-		<button class="danger" disabled={busy} onclick={revoke}>Widerrufen</button>
-	{:else}
-		<p>Der alte Kurzbefehl funktioniert dann nicht mehr. Den neuen Schlüssel dort eintragen.</p>
-		<button class="primary" disabled={busy} onclick={generate}>Neuen Schlüssel erzeugen</button>
-	{/if}
-	<button onclick={() => (ask = null)}>Abbrechen</button>
-</BottomSheet>
+<!-- Korrektur A43: Rückfragen über ConfirmSheet (R7), beim Widerrufen mit dem Fokus auf „Abbrechen“ -->
+<ConfirmSheet
+	open={!!ask}
+	title={ask === 'revoke' ? 'Schlüssel widerrufen?' : 'Neuen Schlüssel erzeugen?'}
+	text={ask === 'revoke' ? 'Der Kurzbefehl kann danach keine Pulswerte mehr senden. Schon übernommene Werte bleiben.' : 'Der alte Kurzbefehl funktioniert dann nicht mehr. Den neuen Schlüssel dort eintragen.'}
+	confirmLabel={ask === 'revoke' ? 'Widerrufen' : 'Neuen Schlüssel erzeugen'}
+	danger={ask === 'revoke'}
+	{busy}
+	onconfirm={() => (ask === 'revoke' ? revoke() : generate())}
+	onclose={() => (ask = null)}
+/>
 
 <style>
 	.hri { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }

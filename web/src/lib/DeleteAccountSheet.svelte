@@ -14,6 +14,7 @@
 	import { bodyLog } from './body.js';
 	import { coach, hasCoach } from './coach.js';
 	import { healthEnabled } from './health.js';
+	import { loadAbout, aboutState, backupRetention } from './privacy.js';
 
 	let { open = false, online = true, onclose, onexport } = $props();
 
@@ -24,13 +25,17 @@
 	let tried = $state(false);
 	let busy = $state(false);
 	let fail = $state(null);
+	// Satz zu den Sicherungen (Konzept freunde.md 6.3, 3.9 Punkt 6; Korrektur A25): längere Frist aus /api/about
+	let backups = $state(backupRetention(null, 'loading').text);
 	let cancelBtn = $state(null);
 	const keep = holder();
-	const view = $derived(keep(open ? { step, lines, pending } : null));
+	const view = $derived(keep(open ? { step, lines, pending, backups } : null));
 	const errPw = $derived(tried && !pw ? 'Bitte dein Passwort eingeben.' : fail?.field === 'old' ? fail.text : '');
 
 	async function load() {
 		lines = null;
+		backups = backupRetention(null, 'loading').text;
+		loadAbout().then((about) => (backups = backupRetention(about, aboutState(true, about)).text));
 		const [catalog, p] = await Promise.all([loadCatalog().catch(() => null), devicePending().catch(() => null)]);
 		pending = hasPending(p);
 		const counts = await deleteCounts({ catalog, body: bodyLog.locked?.() ? null : bodyLog.get().length, coach: coach.locked?.() ? null : hasCoach(coach.get()) });
@@ -87,6 +92,7 @@
 			{/if}
 			{#if view.pending}<p>Auch was auf diesem Gerät noch nicht hochgeladen ist, geht verloren.</p>{/if}
 			{#if healthEnabled()}<p class="mute">Apple Health behält bereits eingetragene Workouts.</p>{/if}
+			<p class="mute" data-backups>{view.backups}</p>
 			<p class="mute">Auf anderen Geräten werden die Daten beim nächsten Öffnen mit Netz entfernt.</p>
 			<button type="button" class="secondary" onclick={onexport}>Erst exportieren</button>
 			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter</button>

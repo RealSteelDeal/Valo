@@ -145,7 +145,7 @@ test('shoulder_rise: Median + 2 genau ja, + 1 nein; 3× steigend; 0 zählt; mind
 	const t = tip(ctxOf(shoulders([1, 1, 2, 1, 1, 2, 1, 1, 5])), 'shoulder_rise', 'start');
 	assert.equal(t.title, 'Schulter: zuletzt 5');
 	assert.match(t.text, /^Sonst meist um 1\. Was war anders\? Zieht eine Übung/);
-	assert.match(t.text, /Arzt oder Physio\.$/);
+	assert.match(t.text, /Bei anhaltenden Beschwerden mit dem Behandlungsteam klären\.$/); // Wortliste (A34)
 	assert.deepEqual(t.sources, [49, 45, 46, 'F']);
 	assert.equal(t.data.lines[0], 'Schulterwert der letzten Einheiten: 1, 1, 2, 1, 1, 2, 1, 1, 5');
 	assert.ok(tip(ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 3])), 'shoulder_rise', 'start')); // Median 1 + 2

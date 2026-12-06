@@ -130,7 +130,7 @@ test('kcal je Aktivität: Bereich wie bei Einheiten, ohne Profil und bei Sonstig
 });
 
 // ---------- Warteschlange ----------
-let db, calls, failAt, lostAt, lostError, reject;
+let db, calls, failAt, lostAt, lostError, reject, failStatus;
 
 async function lostAfterOk() {
 	const c = guardSend(new PocketBase('http://127.0.0.1:1', new BaseAuthStore()));
@@ -152,12 +152,13 @@ beforeEach(() => {
 	failAt = -1;
 	lostAt = -1;
 	reject = null;
+	failStatus = 0;
 	pb.collection = (name) => {
 		assert.equal(name, 'activities');
 		return {
 			create: async (d) => {
 				calls++;
-				if (calls === failAt) { const e = new Error('Netz weg'); e.status = 0; throw e; }
+				if (calls === failAt) { const e = new Error('Netz weg'); e.status = failStatus; throw e; }
 				if (reject?.(d)) { const e = new Error('Failed to create record.'); e.status = 400; throw e; }
 				if (db.some((x) => x.client_id === d.client_id)) { const e = new Error('unique'); e.status = 400; throw e; }
 				const r = { id: `a${db.length}`, ...d };
@@ -437,4 +438,19 @@ test('Speicher voll: enqueueActivity und Ändern werfen code full, nichts abgele
 		localStorage.setItem = real;
 	}
 	return readFile(new URL('../../src/routes/koerper/aktivitaet/+page.svelte', import.meta.url), 'utf8').then((page) => assert.match(page, /e\?\.code === 'full' \? FULL_TEXT/));
+});
+
+test('Warteschlange: vorübergehender Serverfehler (503, 429, 401) ist keine Abweisung, der Eintrag wartet ohne Fehler (A22)', async () => {
+	for (const status of [503, 502, 429, 401]) {
+		localStorage.removeItem('tl-activity-outbox');
+		db = []; calls = 0; failAt = 1; failStatus = status;
+		enqueueActivity(fields());
+		await flushActivities();
+		const left = readActivityQueue();
+		assert.equal(left.length, 1, String(status));
+		assert.ok(!left[0].error, String(status));
+		await flushActivities(); // später klappt es
+		assert.equal(readActivityQueue().length, 0, String(status));
+		assert.equal(db.length, 1, String(status));
+	}
 });

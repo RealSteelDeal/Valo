@@ -1,6 +1,6 @@
 import { pb } from './pb.js';
 import { uploadsHeld } from './consent.js';
-import { reachedServer } from './safeSend.js';
+import { reachedServer, transientError } from './safeSend.js';
 import { newClientId, storeOrFree } from './outbox.js';
 import { ACTIVITY_FIELDS } from './stats.js';
 
@@ -163,8 +163,9 @@ async function doFlush() {
 				if (!rec) throw e;
 			}
 		} catch (e) {
-			const offline = e?.status === 0 || e?.isAbort;
-			if (offline) return; // Netz weg: später alles noch einmal
+			// Netz weg, 401/408/429 oder Serverfehler (z. B. 502 beim Deploy): später alles noch einmal, ohne Fehler am
+			// Eintrag (Korrektur A22, wie Outbox und Fotos)
+			if (transientError(e)) return;
 			// Abgewiesen (z. B. Prüfung am Server): Fehler merken und mit dem nächsten Eintrag weitermachen.
 			write(readActivityQueue().map((x) => (x.client_id === it.client_id ? { ...x, error: String(e?.message || e).slice(0, 200) } : x)));
 			continue;

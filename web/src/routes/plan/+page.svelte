@@ -5,6 +5,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { failReason } from '$lib/safeSend';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { cachedCatalog, loadCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
@@ -270,7 +271,7 @@
 			creating = false;
 			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
 		} catch (e) {
-			cMsg = !e?.status ? noNet : `Nicht angelegt: ${e?.response?.message || e?.message || 'Fehler'}`;
+			cMsg = !e?.status ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		}
 	}
 
@@ -313,7 +314,7 @@
 			await reload().catch(() => {});
 			const net = !e?.status;
 			if (e?.partial?.length) cMsg = `Nur teilweise angelegt: ${e.partial.map((r) => r.name).join(', ')} – bitte prüfen oder löschen.`;
-			else cMsg = net ? noNet : `Nicht angelegt: ${e?.response?.message || e?.message || 'Fehler'}`;
+			else cMsg = net ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		}
 	}
 	function adoptAB() {

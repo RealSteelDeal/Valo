@@ -7,6 +7,7 @@ import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
 import { readPlanTrace } from './plantrace.js';
 import { countsForWho, activityLabel as outsideLabel, intensityOf } from './activity.js';
 import { weekStreak } from './records.js';
+import { readOutbox, readUploaded, recentUploads } from './outbox.js';
 
 const KEY = 'tl-stats';
 /** Felder der Aktivitäten für Auswertungen: nie `note` (Freitext, nicht ins CSV und nicht in den Cache). */
@@ -152,6 +153,15 @@ export function buildEntries(data, outbox, catalog) {
 	return [...server, ...pending]
 		.filter((e) => !Number.isNaN(new Date(e.started).getTime()))
 		.sort((a, b) => new Date(a.started) - new Date(b.started));
+}
+
+/**
+ * Alle bekannten Einheiten: Auswertungsstand + Outbox + eben hochgeladene, die der Stand noch nicht kennen kann
+ * (`recentUploads`). Gleich auf Start, in der Einheit (Bestwert live, Rückstufung, Verlauf), im Verlauf und in den
+ * lokalen Mitteilungen, damit ein älterer Cache bzw. ein gescheiterter Abruf nach dem Upload nichts vergisst (A18).
+ */
+export function knownEntries(data, catalog, { outbox = readOutbox(), uploaded = readUploaded(), now = Date.now() } = {}) {
+	return buildEntries(data, [...outbox, ...recentUploads(uploaded, data?.at || '', now)], catalog);
 }
 
 const parseDate = (v) => new Date(String(v ?? '').replace(' ', 'T'));

@@ -62,12 +62,16 @@ func dayStart(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 }
 
-// ReminderMessage ist der Text der Trainingserinnerung; mit Routinenname „Heute: <Name>“.
-func ReminderMessage(kind, name string) Message {
+// ReminderMessage ist der Text der Trainingserinnerung; mit Routinenname „Heute: <Name>“. „Optional:“ nur an einem
+// Ausdauertag, der als Bonus nicht zum Soll zählt (Korrektur A30; Text wie reminderMessage in localNotify.js).
+func ReminderMessage(kind, name string, optional bool) Message {
 	m := Message{Title: "Heute ist Krafttag", Body: "Noch keine Einheit erfasst. Tippen, um zu starten.", URL: "/"}
 	if kind == "ausdauer" {
 		m.Title = "Heute ist Ausdauertag"
-		m.Body = "Optional: Zone 2 nach Plan. Tippen, um die Einheit zu starten."
+		m.Body = "Zone 2 nach Plan. Tippen, um die Einheit zu starten."
+		if optional {
+			m.Body = "Optional: " + m.Body
+		}
 	}
 	if name != "" {
 		m.Title = "Heute: " + name
@@ -97,7 +101,7 @@ func (s *Service) remind(user *core.Record, p PlanDay, local time.Time) error {
 	if err != nil || n > 0 {
 		return err
 	}
-	_, err = s.Schedule(user.Id, "reminder", ref, local, ReminderMessage(p.Kind, s.routineName(user.Id, p.Routine)))
+	_, err = s.Schedule(user.Id, "reminder", ref, local, ReminderMessage(p.Kind, s.routineName(user.Id, p.Routine), p.Optional))
 	return err
 }
 
