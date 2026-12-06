@@ -271,7 +271,7 @@
 		leaving = true;
 		refreshPush();
 		flush();
-		goto('/einheiten/?nachgetragen');
+		goto('/verlauf?tab=einheiten&nachgetragen');
 	}
 
 	async function save() {
@@ -300,7 +300,7 @@
 			}
 			leaving = true;
 			refreshPush();
-			goto('/einheiten/?gespeichert');
+			goto('/verlauf?tab=einheiten&gespeichert');
 		} catch (e) {
 			fail(e);
 		}
@@ -322,7 +322,7 @@
 			confirm = false;
 			leaving = true;
 			refreshPush();
-			goto('/einheiten/?geloescht');
+			goto('/verlauf?tab=einheiten&geloescht');
 		} catch (e) {
 			confirm = false;
 			fail(e);
@@ -453,7 +453,7 @@
 {/snippet}
 
 <main onfocusout={leave}>
-	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : 'Einheit bearbeiten'} back="/einheiten/" backLabel="Zurück zur Liste" sub={form && mode !== 'new' ? `${form.tplName}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
+	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : 'Einheit bearbeiten'} back="/verlauf?tab=einheiten" backLabel="Zurück zur Liste" sub={form && mode !== 'new' ? `${form.tplName}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
 
 	{#if loadError}
 		<p class="card errbox" role="alert">{loadError}</p>

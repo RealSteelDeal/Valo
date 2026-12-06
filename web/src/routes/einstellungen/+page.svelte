@@ -6,7 +6,6 @@
 	import { pb } from '$lib/pb';
 	import { actionError } from '$lib/safeSend';
 	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
-	import { planSummary } from '$lib/schedule';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField, profileLine } from '$lib/profile';
@@ -14,7 +13,7 @@
 	import LogoutSheet from '$lib/LogoutSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
 	import { saveEntry } from '$lib/body';
-	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
+	import { cachedCatalog, loadCatalog } from '$lib/data';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, knownState } from '$lib/hr';
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import { live } from '$lib/live.svelte.js';
@@ -236,7 +235,6 @@
 	}
 
 	let catalog = $state(cachedCatalog());
-	const planText = $derived(planSummary(n.plan, routines(catalog.templates)));
 
 	// Darstellung (Gerätedaten, wirkt sofort über das Startskript; R3). Systemwechsel bei „Automatisch“ meldet „tl-mode“.
 	let modeV = $state(modePref());
@@ -378,7 +376,6 @@
 	import Sun from '@lucide/svelte/icons/sun';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Bell from '@lucide/svelte/icons/bell';
-	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
@@ -495,11 +492,6 @@
 
 	<h2 class="tl-group-label">Training</h2>
 	<div class="tl-acc">
-		<a class="tl-acc-link planlink" href="/plan">
-			<span class="dc-icon" aria-hidden="true"><CalendarDays /></span>
-			<span class="dc-body"><span class="dc-title">Routinen & Wochenplan</span><span class="dc-teaser">{planText || 'Kein Trainingstag geplant'}</span></span>
-			<ChevronRight class="dc-chev" aria-hidden="true" />
-		</a>
 		<a class="tl-acc-link" href="/einstellungen/training">
 			<span class="dc-icon" aria-hidden="true"><ClipboardList /></span>
 			<span class="dc-body"><span class="dc-title">Trainingsprofil</span><span class="dc-teaser">{coachLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : coachSummary(coachV)}</span></span>
@@ -681,7 +673,7 @@
 			{/if}
 			<h4 class="tl-group-label erfolge-h" id="erfolge">Erfolge</h4>
 			<div class="list">
-				<SettingRow title="Erfolge zeigen" help="Serie auf Start, „Woche geschafft“, Meilensteine und Bestwerte in Gold. Aus: keine Feier und keine Meilensteine; Serie und Bestwerte stehen weiter in der Auswertung. Gilt auf allen deinen Geräten." checked={showOn} onchange={(e) => toggleShow(e.currentTarget.checked)} />
+				<SettingRow title="Erfolge zeigen" help="Serie auf Start, „Woche geschafft“, Meilensteine und Bestwerte in Gold. Aus: keine Feier und keine Meilensteine; Serie und Bestwerte stehen weiter im Verlauf. Gilt auf allen deinen Geräten." checked={showOn} onchange={(e) => toggleShow(e.currentTarget.checked)} />
 			</div>
 		</Disclosure>
 

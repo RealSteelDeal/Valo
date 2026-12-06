@@ -128,7 +128,7 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	expect(calls.find((c) => c[0] === 'start' && c[1] === true)).toBeTruthy(); // nach dem Neuladen fortgesetzt
 	expect(await page.evaluate(() => localStorage.getItem('tl-hr-seen'))).toBe('120');
 
-	await page.goto('/einheiten');
+	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list')).toContainText('Ø 120');
 });
 

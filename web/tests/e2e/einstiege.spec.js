@@ -209,3 +209,48 @@ test('Trainingsprofil ohne Kraft-Routine: „Plan neu vorschlagen“ öffnet den
 	await expect(page).toHaveURL(/\/willkommen\?neustart$/);
 	await expect(page.locator('main.ob')).toHaveAttribute('data-onboarding', 'restart');
 });
+
+// Verschlanken V20 b (N24): Plan bekommt einen Tab, „Verlauf“ vereint Auswertung und Einheiten-Liste
+test('Tab-Leiste mit Plan: Start · Plan · Verlauf · Körper · Einstellungen, ohne Dubletten-Zeilen, alte Pfade leiten weiter', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await login(page);
+	const bar = page.locator('nav.tabbar');
+	await expect(bar.getByRole('link')).toHaveText(['Start', 'Plan', 'Verlauf', 'Körper', 'Einstellungen']);
+	// Die Zeile „Routinen & Wochenplan“ entfällt auf Start und in den Einstellungen (Dublette zum Tab)
+	await expect(page.getByRole('link', { name: /Routinen & Wochenplan/ })).toHaveCount(0);
+
+	await bar.getByRole('link', { name: 'Plan' }).click();
+	await expect(page).toHaveURL(/\/plan$/);
+	await expect(bar.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
+	await expect(page.getByRole('heading', { level: 1, name: 'Plan' })).toBeVisible();
+	await expect(page.locator('main .back')).toHaveCount(0); // Tab-Seite ohne Zurück-Knopf
+	// Übungen ist Unterseite des Plans: Tab „Plan“ bleibt hervorgehoben
+	await page.getByRole('link', { name: 'Übungen verwalten' }).click();
+	await expect(page).toHaveURL(/\/plan\/uebungen$/);
+	await expect(bar.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'true');
+
+	await page.goto('/einstellungen');
+	await expect(page.locator('main a[href="/plan"]')).toHaveCount(0);
+	await expect(page.locator('.tl-acc-link', { hasText: 'Trainingsprofil' })).toBeVisible();
+
+	// Alte Pfade bleiben gültig: /einheiten → Segment „Einheiten“ (Hinweis bleibt), /auswertung → Überblick
+	await page.goto('/einheiten/?gespeichert');
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert$/);
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Einheiten' })).toHaveAttribute('aria-selected', 'true');
+	await expect(bar.getByRole('link', { name: 'Verlauf' })).toHaveAttribute('aria-current', 'page');
+	await expect(page.getByRole('link', { name: 'Einheit nachtragen' })).toBeVisible();
+	// Segmentwechsel nimmt den einmaligen Hinweis mit
+	await page.getByRole('tab', { name: 'Schulter' }).click();
+	await expect(page).toHaveURL(/\/verlauf\?tab=schulter$/);
+	await page.getByRole('tab', { name: 'Einheiten' }).click();
+	await expect(page.getByText('Änderungen gespeichert.')).toHaveCount(0);
+	// Wochenrückblick (Web Push und lokale Mitteilung) öffnet /auswertung
+	await page.goto('/auswertung');
+	await expect(page).toHaveURL(/\/verlauf$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Verlauf' })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Überblick' })).toHaveAttribute('aria-selected', 'true');
+	await page.goto('/auswertung?tab=uebung&u=bp');
+	await expect(page).toHaveURL(/\/verlauf\?tab=uebung&u=bp$/);
+	await expect(page.getByRole('tab', { name: 'Übungen' })).toHaveAttribute('aria-selected', 'true');
+});

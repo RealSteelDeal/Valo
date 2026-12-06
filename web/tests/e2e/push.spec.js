@@ -76,7 +76,6 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await login(page);
 	await page.goto('/einstellungen');
 	await expect(page.getByRole('heading', { name: 'Trainingsplan' })).toHaveCount(0);
-	await expect(page.getByRole('link', { name: /Routinen & Wochenplan/ })).toContainText('Mo Ganzkörper · Krafttag · Mi Mittwoch · Ausdauer · Fr Ganzkörper · Krafttag');
 	const plan = structuredClone(db.user.notify.plan);
 	await openSetting(page, 'mitteilungen', { goto: false });
 	await page.getByRole('switch', { name: /Wochenrückblick/ }).uncheck();
@@ -88,8 +87,9 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await page.reload();
 	await openSetting(page, 'mitteilungen', { goto: false });
 	await expect(page.getByRole('switch', { name: /Wochenrückblick/ })).not.toBeChecked();
-	await page.getByRole('link', { name: /Routinen & Wochenplan/ }).click();
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
+	await expect(page.getByRole('button', { name: /^Montag: Ganzkörper · Krafttag/ })).toBeVisible();
 });
 
 test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wieder', async ({ page }) => {
@@ -146,7 +146,7 @@ for (const width of [390, 360]) {
 		await mockApi(page);
 		await login(page);
 		await page.goto('/einstellungen');
-		await page.locator('a.tl-acc-link[href="/plan"]').waitFor();
+		await page.locator('a.tl-acc-link[href="/einstellungen/training"]').waitFor();
 		// Alle Akkordeons offen (Verschlanken N14), damit jedes Ziel darin geprüft wird
 		for (const sum of await page.locator('main details[data-variant="teaser"] > summary').all()) await sum.click();
 		await expect(page.locator('main details[data-variant="teaser"]:not([open])')).toHaveCount(0);

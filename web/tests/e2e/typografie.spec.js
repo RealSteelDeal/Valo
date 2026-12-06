@@ -38,8 +38,8 @@ for (const width of [360, 390]) {
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page, { preset: presetRoutines() });
 		await login(page);
-		const sub = ['/einstellungen/training', '/plan', '/plan/uebungen', '/plan/aktualisieren', '/einheiten/bearbeiten?neu'];
-		for (const url of ['/', '/einheiten', '/koerper', '/auswertung', '/einstellungen', ...sub]) {
+		const sub = ['/einstellungen/training', '/plan/uebungen', '/plan/aktualisieren', '/einheiten/bearbeiten?neu'];
+		for (const url of ['/', '/plan', '/verlauf', '/verlauf?tab=einheiten', '/koerper', '/einstellungen', ...sub]) {
 			await page.goto(url);
 			await expect(page.locator('h1').first()).toBeVisible();
 			await settle(page);
@@ -260,7 +260,7 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	await mockApi(page, { preset: { ...presetRoutines(), ...presetSessions(list) } });
 	await login(page);
 
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	await page.locator('#wochen > summary').click(); // Wochen im Detail als Akkordeon (V17 b)
 	const wrap = page.locator('#wochen .tablewrap');
 	await expect(wrap.locator('tbody tr').first()).toBeVisible();
@@ -275,7 +275,7 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	expect((await page.locator('.now .tl-kpi-item', { hasText: 'Weiteres Cardio' }).locator('.tl-kpi-value').boundingBox()).height).toBeLessThan(30);
 	expect(await linesOf(page, '.now .wmore', 'Ausdauer zusammen')).toBe(1);
 
-	await page.goto('/einheiten');
+	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list li').first()).toContainText('Zone 2 20 min');
 	await settle(page);
 	expect(await linesOf(page, '.list li', 'Zone 2 20 min')).toBe(1);

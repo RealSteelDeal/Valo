@@ -133,7 +133,7 @@ test('Abgerissener Upload: am Server angelegt, Antwort fehlt – beim nächsten 
 
 test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückfrage', async ({ page }) => {
 	const db = await setup(page, { preset: { activities: [{ id: 'act1', user: 'u1', client_id: 'c1', started: '2026-12-01T16:00:00.000Z', duration_min: 60, type: 'wandern', intensity: 'mittel', km: 8, note: '' }] } });
-	await page.goto('/einheiten');
+	await page.goto('/verlauf?tab=einheiten');
 	const row = page.locator('.arow', { hasText: 'Wandern' });
 	await expect(row).toContainText('Di., 01.12. · 17:00');
 	await expect(row).toContainText('60 min · mittel · 8 km');
@@ -149,7 +149,7 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	await expect(page).toHaveURL(/\/koerper\/aktivitaet/);
 
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/\/einheiten\/\?aktivitaet=gespeichert$/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=gespeichert$/);
 	await expect(page.getByText('Aktivität gespeichert.')).toBeVisible();
 	expect(db.activities[0].duration_min).toBe(90);
 
@@ -169,7 +169,7 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 
 test('Nachtragen: Abzweig „Aktivität außerhalb des Studios“ führt ins Formular und zurück zur Liste', async ({ page }) => {
 	await setup(page);
-	await page.goto('/einheiten');
+	await page.goto('/verlauf?tab=einheiten');
 	await page.getByRole('link', { name: 'Einheit nachtragen' }).click();
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
 	await page.getByRole('link', { name: /Aktivität außerhalb des Studios/ }).click();
@@ -177,7 +177,7 @@ test('Nachtragen: Abzweig „Aktivität außerhalb des Studios“ führt ins For
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität eintragen' })).toBeVisible();
 	await types(page).getByRole('radio', { name: 'Laufen' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/\/einheiten\/\?aktivitaet=gespeichert$/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=gespeichert$/);
 	await expect(page.locator('.arow', { hasText: 'Laufen' })).toBeVisible();
 });
 
@@ -227,7 +227,7 @@ test('Körper-Tab: Abschnitt „Aktivitäten“ bei 360 px ohne Überlauf, Liste
 	await page.goto('/koerper');
 	await expect(actSection(page).locator('.arow')).toHaveCount(3);
 	await expect(actSection(page).locator('.arow').first()).toContainText('34 min');
-	await expect(actSection(page).getByRole('link', { name: 'Alle in Einheiten' })).toHaveAttribute('href', '/einheiten/');
+	await expect(actSection(page).getByRole('link', { name: 'Alle im Verlauf' })).toHaveAttribute('href', '/verlauf?tab=einheiten');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
@@ -238,7 +238,7 @@ test('Gescheiterter Upload ohne „online“-Ereignis: Öffnen von Start bzw. K�
 	await page.goto('/koerper/aktivitaet?neu&von=einheiten');
 	await types(page).getByRole('radio', { name: 'Laufen' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/\/einheiten\/\?aktivitaet=wartet$/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=wartet$/);
 	const notice = page.locator('.tl-msg', { hasText: 'Offline – wird gespeichert und später hochgeladen.' });
 	await expect(notice).toHaveClass(/tl-msg--status/); // kein Erfolgshaken für etwas, das noch wartet
 	await expect(notice).not.toHaveClass(/tl-msg--ok/);
@@ -256,7 +256,7 @@ test('Gescheiterter Upload ohne „online“-Ereignis: Öffnen von Start bzw. K�
 	await page.goto('/koerper/aktivitaet?neu&von=einheiten');
 	await types(page).getByRole('radio', { name: 'Schwimmen' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/\/einheiten\/\?aktivitaet=wartet$/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=wartet$/);
 	block = false;
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Körper' }).click();
 	await expect(actSection(page).locator('.arow', { hasText: 'Schwimmen' })).not.toContainText('noch nicht hochgeladen');
@@ -353,7 +353,7 @@ test('Startseite: Art-Punkt am Tag, „Weitere“ zählt Aktivitäten, ein gepla
 test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit Aktivitäten ohne Notiz', async ({ page }) => {
 	const db = await setup(page, { preset: { activities: structuredClone(ACTS) } });
 	await page.setViewportSize({ width: 360, height: 800 }); // schmalstes Layout: Tooltip und Zählzeile ohne Umbruch im Wert
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	// Satz → Kennzahlenzeile → Zeile „Weitere Einheiten“ (V17 b)
 	const kpi = (t) => page.locator('.now .tl-kpi-item').filter({ has: page.locator('.tl-kpi-label', { hasText: t }) });
 	await expect(kpi('Weiteres Cardio').locator('.tl-kpi-value')).toHaveText('45\u00a0min');

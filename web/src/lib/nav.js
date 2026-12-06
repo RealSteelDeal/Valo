@@ -1,20 +1,30 @@
 // Hauptnavigation: auf welchen Seiten die Tab-Leiste steht und welcher Tab hervorgehoben ist.
 
-export const TAB_PATHS = ['/', '/einheiten', '/koerper', '/auswertung', '/einstellungen'];
+/** Tabs (Verschlanken V20 b, N24): Start · Plan · Verlauf · Körper · Einstellungen. */
+export const TAB_PATHS = ['/', '/plan', '/verlauf', '/koerper', '/einstellungen'];
 /**
- * Unterseiten mit Tab-Leiste (Routinen & Wochenplan, Übungen, Fortschrittsfotos /koerper/fotos); sie gehören zu dem
+ * Unterseiten mit Tab-Leiste (Übungen /plan/uebungen, Fortschrittsfotos /koerper/fotos); sie gehören zu dem
  * Tab, von dem aus sie geöffnet wurden. Ohne Tab-Leiste bleiben
  * Seiten mit eigener Aktionsleiste unten: Routineneditor (/plan/routine), „Plan aktualisieren“ (/plan/aktualisieren),
  * Einheit, Bearbeiten/Nachtragen, Aktivität eintragen (/koerper/aktivitaet), Trainingsprofil, Onboarding (/willkommen) und Einwilligung (/einwilligung, Freunde F6). Ebenfalls ohne:
  * die öffentlichen Seiten /datenschutz, /ueber und /ueber/lizenzen (auch ohne Anmeldung erreichbar) und die Bildnachweise.
  */
-export const SUB_PATHS = ['/plan', '/plan/uebungen', '/koerper/fotos'];
+export const SUB_PATHS = ['/plan/uebungen', '/koerper/fotos'];
+/**
+ * Alte Pfade, die nur noch weiterleiten (V20 b): Einheiten-Liste und Auswertung sind Segmente von „Verlauf“.
+ * Sie bleiben gültig (Links älterer Stände, Web-Push-Wochenrückblick und lokale Mitteilungen mit „/auswertung“);
+ * bis zur Weiterleitung steht die Leiste schon mit „Verlauf“ da.
+ */
+export const ALIAS_PATHS = { '/einheiten': '/verlauf', '/auswertung': '/verlauf' };
+
+/** Segmente von „Verlauf“; `woche` = „Überblick“ (Kennung wie der frühere Tab der Auswertung, damit `?tab=woche` gilt). */
+export const VERLAUF_TABS = [['woche', 'Überblick'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['einheiten', 'Einheiten']];
 
 export const normPath = (p) => p.replace(/\/$/, '') || '/';
 
 export const showsTabs = (path) => {
 	const p = normPath(path);
-	return TAB_PATHS.includes(p) || SUB_PATHS.includes(p);
+	return TAB_PATHS.includes(p) || SUB_PATHS.includes(p) || p in ALIAS_PATHS;
 };
 
 /**
@@ -24,6 +34,37 @@ export const showsTabs = (path) => {
 export function activeTab(path, lastTab = null) {
 	const p = normPath(path);
 	if (TAB_PATHS.includes(p)) return p;
+	if (p in ALIAS_PATHS) return ALIAS_PATHS[p];
 	if (SUB_PATHS.includes(p)) return TAB_PATHS.includes(lastTab) ? lastTab : '/';
 	return null;
+}
+
+// „?tab=einheiten&gespeichert“ statt „gespeichert=“ (Parameter ohne Wert, wie die bisherigen Hinweis-Links)
+const query = (entries) => entries.map(([k, v]) => (v === '' ? encodeURIComponent(k) : `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)).join('&');
+
+/** Link auf ein Segment von „Verlauf“ mit weiteren Parametern (z. B. `{ gespeichert: '' }`). */
+export function verlaufHref(tab = 'woche', params = {}) {
+	const s = query([...(tab !== 'woche' ? [['tab', tab]] : []), ...Object.entries(params)]);
+	return s ? `/verlauf?${s}` : '/verlauf';
+}
+
+/**
+ * Ziel der Weiterleitung eines alten Pfads (rein): /einheiten → Segment „Einheiten“ (Hinweise wie
+ * `?gespeichert` oder `?aktivitaet=wartet` bleiben), /auswertung → „Verlauf“ mit `tab`/`u`; `?tab=gewicht`
+ * führt wie bisher zu Körper, `?tab=export` zu Einstellungen → Daten. Sonst null.
+ */
+export function legacyTarget(path, search = '', hash = '') {
+	const p = normPath(path);
+	if (!(p in ALIAS_PATHS)) return null;
+	const all = [...new URLSearchParams(search)];
+	const tab = new URLSearchParams(search).get('tab');
+	const rest = all.filter(([k]) => k !== 'tab');
+	let entries;
+	if (p === '/auswertung') {
+		if (tab === 'gewicht') return '/koerper';
+		if (tab === 'export') return '/einstellungen#daten';
+		entries = VERLAUF_TABS.some(([id]) => id === tab) && tab !== 'woche' ? [['tab', tab], ...rest] : rest;
+	} else entries = [['tab', 'einheiten'], ...rest];
+	const s = query(entries);
+	return `/verlauf${s ? `?${s}` : ''}${hash}`;
 }

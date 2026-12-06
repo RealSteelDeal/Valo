@@ -11,7 +11,7 @@ const KRAFT = ['bp', 'lz', 'br', 'ru', 'bi', 'tr', 'hy'];
 const earlier = (started) => presetSessions([{ started, sets: KRAFT.flatMap((key) => [{ key, kg: 20, reps: 12 }, { key, kg: 20, reps: 12 }]) }]);
 
 async function openBackfill(page) {
-	await page.goto('/einheiten');
+	await page.goto('/verlauf?tab=einheiten');
 	await page.getByRole('link', { name: 'Einheit nachtragen' }).click();
 	await expect(page.getByRole('heading', { name: 'Einheit nachtragen' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
@@ -58,7 +58,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await page.getByRole('radio', { name: /^6 – / }).click();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 
-	await expect(page).toHaveURL(/\/einheiten\/\?nachgetragen/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&nachgetragen/);
 	await expect(page.getByRole('status')).toHaveText('Einheit nachgetragen.');
 	await expect(page.locator('.list').getByText('noch nicht hochgeladen')).toBeVisible();
 	await expect(page.locator('.list')).toContainText('Ganzkörper · Krafttag');
@@ -98,7 +98,7 @@ test('Doppeltipp auf „Einheit speichern“ legt die Einheit nur einmal an', as
 		b.click();
 		b.click();
 	});
-	await expect(page).toHaveURL(/\/einheiten\/\?nachgetragen/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&nachgetragen/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')).length)).toBe(1);
 	offline = false;
 	await context.setOffline(false);

@@ -334,7 +334,8 @@ test('Hochladen beim Öffnen von Start, Körper und Einheiten, nach dem Anmelden
 	const src = (p) => readFileSync(new URL(`../../src/routes/${p}`, import.meta.url), 'utf8');
 	assert.match(src('+page.svelte'), /flush\(\);\s*flushActivities\(\);/);
 	assert.match(src('koerper/+page.svelte'), /flushActivitiesIfWaiting\(\)/);
-	assert.match(src('einheiten/+page.svelte'), /flushActivitiesIfWaiting\(\)/);
+	// Segment „Einheiten“ in „Verlauf“ (V20 b)
+	assert.match(readFileSync(new URL('../../src/lib/SessionList.svelte', import.meta.url), 'utf8'), /flushActivitiesIfWaiting\(\)/);
 	const layout = src('+layout.svelte');
 	assert.match(layout, /authed && !was\) \{ hrStart\(\); flushActivitiesIfWaiting\(\);[^}]*\}/);
 	assert.match(layout, /visibilityState === 'visible'\) \{ updater\.run\(\); flushActivitiesIfWaiting\(\);[^}]*\}/);
@@ -413,8 +414,8 @@ test('Mitteilungen neu planen: Layout bei jeder Änderung der Warteschlange, Sei
 	assert.match(page, /function serverChanged\(fields\) \{\s*patchCachedActivity\(ref, fields\);\s*updateUploadedActivity\(ref, fields\);\s*refreshPush\(\)/);
 	assert.match(page, /collection\('activities'\)\.update\(ref, fields\);[\s\S]*?serverChanged\(fields\);\s*done\('gespeichert'\)/);
 	assert.match(page, /collection\('activities'\)\.delete\(ref\);[\s\S]*?serverChanged\(null\);/);
-	// Start und Auswertung lesen die gemerkten Uploads (neu geöffnete Seite, offline)
-	for (const p of ['+page.svelte', 'auswertung/+page.svelte']) {
+	// Start und Verlauf lesen die gemerkten Uploads (neu geöffnete Seite, offline)
+	for (const p of ['+page.svelte', 'verlauf/+page.svelte']) {
 		assert.match(src(p), /let actUploaded = \$state\(readUploadedActivities\(\)\);/, p);
 		assert.match(src(p), /recentActivityUploads\(actUploaded, /, p);
 	}

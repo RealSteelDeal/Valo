@@ -14,19 +14,23 @@ import { reducedMotion } from '../../src/lib/motion.js';
 
 test('A1 c: vorwärts gleiten, zurück zur Tab-Seite bzw. flacheren Ebene rückwärts; Tab ↔ Tab, popstate sofort', () => {
 	const base = { supported: true };
-	assert.equal(navTransition({ ...base, from: '/', to: '/plan', type: 'link' }), 'fwd');
+	assert.equal(navTransition({ ...base, from: '/', to: '/koerper/fotos', type: 'link' }), 'fwd');
+	assert.equal(navTransition({ ...base, from: '/plan', to: '/plan/uebungen', type: 'link' }), 'fwd');
 	assert.equal(navTransition({ ...base, from: '/einstellungen', to: '/einstellungen/training', type: 'goto' }), 'fwd');
 	assert.equal(navTransition({ ...base, from: '/plan', to: '/plan/routine', type: 'link' }), 'fwd');
 	assert.equal(navTransition({ ...base, from: '/plan/routine', to: '/plan', type: 'goto' }), 'back', 'flachere Ebene');
 	assert.equal(navTransition({ ...base, from: '/koerper/fotos', to: '/koerper', type: 'link' }), 'back', 'Ziel ist eine Tab-Seite');
 	assert.equal(navTransition({ ...base, from: '/einheit', to: '/', type: 'goto' }), 'back', 'nach dem Speichern zurück zum Start');
 	assert.equal(navTransition({ ...base, from: '/', to: '/koerper', type: 'link' }), null, 'Tab → Tab: nur die Leiste gleitet (D7 b)');
-	assert.equal(navTransition({ ...base, from: '/einheiten/', to: '/auswertung', type: 'link' }), null, 'Schrägstrich am Ende zählt nicht');
+	assert.equal(navTransition({ ...base, from: '/', to: '/plan', type: 'link' }), null, 'Plan ist ein Tab (V20 b)');
+	assert.equal(navTransition({ ...base, from: '/', to: '/verlauf/', type: 'link' }), null, 'Schrägstrich am Ende zählt nicht');
+	assert.equal(navTransition({ ...base, from: '/einheiten/', to: '/verlauf', type: 'goto' }), null, 'Weiterleitung eines alten Pfads gleitet nicht');
+	assert.equal(navTransition({ ...base, from: '/einstellungen', to: '/auswertung', type: 'link' }), null, 'alter Pfad zählt als Tab „Verlauf“');
 	assert.equal(navTransition({ ...base, from: '/plan', to: '/plan/', type: 'link' }), null, 'gleiche Seite (nur Query/Schrägstrich)');
 	assert.equal(navTransition({ ...base, from: '/plan', to: '/', type: 'popstate' }), null, 'Zurück im Browser bzw. Wischgeste');
-	assert.equal(navTransition({ ...base, from: '/', to: '/plan', type: 'link', willUnload: true }), null);
-	assert.equal(navTransition({ supported: false, from: '/', to: '/plan', type: 'link' }), null, 'ohne View Transitions (vor iOS 18) sofort');
-	assert.equal(navTransition({ ...base, from: undefined, to: '/plan', type: 'enter' }), null, 'erster Aufruf');
+	assert.equal(navTransition({ ...base, from: '/plan', to: '/plan/routine', type: 'link', willUnload: true }), null);
+	assert.equal(navTransition({ supported: false, from: '/plan', to: '/plan/routine', type: 'link' }), null, 'ohne View Transitions (vor iOS 18) sofort');
+	assert.equal(navTransition({ ...base, from: undefined, to: '/plan/routine', type: 'enter' }), null, 'erster Aufruf');
 	// Die Tab-Leiste steht still, wenn beide Seiten sie zeigen, sonst gleitet sie mit ihrer Seite
 	assert.equal(tabsStay('/einstellungen', '/plan'), true);
 	assert.equal(tabsStay('/', '/einheit'), false);
