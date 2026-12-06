@@ -8,7 +8,7 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, toCsv, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
+	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -24,7 +24,8 @@
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
 
-	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['export', 'Export']];
+	// Der Export liegt seit E2 unter Einstellungen → Daten (Konzept Einfach 3.0); `?tab=export` leitet dorthin.
+	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter']];
 	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
 	const METRICS = {
 		weight_reps: [['kg', 'Gewicht', 'kg', 'Schwerster Satz'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz'], ['volume', 'Volumen', 'kg', 'Volumen (kg × Wdh)']],
@@ -125,13 +126,6 @@
 		exTipKey = k;
 		exTip = pickTips(untrack(tipCtx), 'auswertung', { only: ['stagnation'], arg: k })[0] || null;
 	});
-	const csvRows = $derived(entries.reduce((a, e) => a + e.sets.length + e.cardio.length, 0) + activities.length);
-	// Zeitraum des Exports über Einheiten und Aktivitäten
-	const csvSpan = $derived.by(() => {
-		const t = [...entries, ...activities].map((x) => +new Date(String(x.started).replace(' ', 'T'))).filter(Number.isFinite);
-		return t.length ? [new Date(Math.min(...t)), new Date(Math.max(...t))] : null;
-	});
-
 	function syncUrl() {
 		const u = new URL(location.href);
 		u.searchParams.set('tab', tab);
@@ -147,18 +141,6 @@
 		actUploaded = readUploadedActivities();
 	}
 
-	function download() {
-		const blob = new Blob(['﻿' + toCsv(entries, catalog.exercises, activities)], { type: 'text/csv;charset=utf-8' });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement('a');
-		a.href = url;
-		a.download = `trainingslog-${new Date().toISOString().slice(0, 10)}.csv`;
-		document.body.append(a);
-		a.click();
-		a.remove();
-		setTimeout(() => URL.revokeObjectURL(url), 2000);
-	}
-
 	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 	// „2 Einheiten und 1 Aktivität noch nicht hochgeladen“
 	function pendingText(n, m) {
@@ -171,6 +153,7 @@
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		const q = new URLSearchParams(location.search);
 		if (q.get('tab') === 'gewicht') { goto('/koerper', { replaceState: true }); return; } // Gewicht ist jetzt unter „Körper“
+		if (q.get('tab') === 'export') { goto('/einstellungen#daten', { replaceState: true }); return; }
 		if (TABS.some((t) => t[0] === q.get('tab'))) tab = q.get('tab');
 		if (q.get('u')) exKey = q.get('u');
 		load();
@@ -189,7 +172,6 @@
 	import Gauge from '@lucide/svelte/icons/gauge';
 	import Flame from '@lucide/svelte/icons/flame';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
-	import Download from '@lucide/svelte/icons/download';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import SectionTitle from '$lib/SectionTitle.svelte';
@@ -268,7 +250,7 @@
 								<span class="mute">{weekEnergy.active ? `Bereich ${fmtNum(weekEnergy.low, 0)}–${fmtNum(weekEnergy.high, 0)}` : 'noch kein Training'}</span>
 							{:else}
 								<span class="v">–</span>
-								<a class="btn profbtn" href="/einstellungen">Profil ausfüllen</a>
+								<a class="btn profbtn" href="/einstellungen#koerperprofil">Profil ausfüllen</a>
 							{/if}
 						</div>
 						<div class="kpi">
@@ -444,23 +426,16 @@
 				{:else}
 					<p class="mute empty">Noch keine Einheit erfasst.</p>
 				{/if}
-			{:else}
-				<section class="card export">
-					<h2>CSV-Export</h2>
-					<p>Alle Einheiten in einer Datei: eine Zeile pro Satz, Ausdauer- und Aufwärm-Eintrag und je Aktivität außerhalb des Studios, mit Datum und Einheit in jeder Zeile. Format für Excel: Semikolon und Dezimalkomma.</p>
-					<p class="mute counts">{entries.length}&nbsp;{entries.length === 1 ? 'Einheit' : 'Einheiten'}{#if activities.length}{' · '}{activities.length}&nbsp;{activities.length === 1 ? 'Aktivität' : 'Aktivitäten'}&nbsp;außerhalb{/if} · {csvRows}&nbsp;{csvRows === 1 ? 'Zeile' : 'Zeilen'}{#if csvSpan}{' · '}{fmtDate(csvSpan[0])} bis {fmtDate(csvSpan[1])}{/if}</p>
-					{#if pendingCount || pendingActs}<p class="mute">Noch nicht Hochgeladenes ist enthalten und in der Spalte „Status“ markiert.</p>{/if}
-					<button class="primary" disabled={!csvRows} onclick={download}><Download aria-hidden="true" />CSV herunterladen</button>
-				</section>
 			{/if}
 		</div>
+		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">Alle Einheiten als CSV: Einstellungen → Daten</a></p>{/if}
 	{/if}
 </main>
 
 <style>
 	/* Klebt unter der Titelleiste (F2 b, --mini-bar-h), sonst verdeckte die Leiste die Reiter */
 	.tabs {
-		position: sticky; top: calc(env(safe-area-inset-top) + var(--mini-bar-h)); z-index: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+		position: sticky; top: calc(env(safe-area-inset-top) + var(--mini-bar-h)); z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
 		margin: 16px 0 4px; padding: 4px; background: var(--soft); border-radius: var(--radius-control);
 	}
 	.tabs button { border: 0; background: transparent; padding: 0 2px; font-size: 14px; }
@@ -483,8 +458,8 @@
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
 	.eico { width: 52px; height: 52px; border-radius: var(--card-radius); display: grid; place-items: center; background: var(--icon-soft); color: var(--icon); }
 	.eico :global(svg) { width: 26px; height: 26px; }
-	.export button, .empty .btn { gap: 8px; }
-	.export button :global(svg), .empty .btn :global(svg) { width: 20px; height: 20px; }
+	.empty .btn { gap: 8px; }
+	.empty .btn :global(svg) { width: 20px; height: 20px; }
 	.v { font: 700 var(--num-md)/1.1 var(--disp); }
 	.v small { font: 500 15px var(--font-sans); color: var(--mute); }
 	.kpi .mute { font-size: 13px; }
@@ -517,9 +492,8 @@
 	/* übertroffen: blass über die Textfarbe (Kontrast bleibt), dazu das Wort */
 	.reps tr.beaten td { color: var(--mute); }
 	.beat { font-size: 13px; }
-	.export { display: grid; gap: 10px; margin-top: 20px; }
-	.export p { margin: 0; }
-	.export button { font-size: 17px; }
+	.exportlink { margin: 24px 0 0; font-size: 14px; }
+	.exportlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
 	.empty { display: grid; gap: 10px; margin-top: 16px; }
 	.empty h3 { margin: 0; }
 	.empty p { margin: 0; }

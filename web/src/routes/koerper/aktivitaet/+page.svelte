@@ -230,7 +230,7 @@
 						<p class="kcal"><b>ca. {fk(energy.low)}–{fk(energy.high)} kcal</b> aktiv</p>
 					{:else if met}
 						<p class="kcal mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
-						<a class="proflink" href="/einstellungen">Körperprofil ausfüllen</a>
+						<a class="proflink" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>
 					{:else}
 						<p class="kcal mute">Für „Sonstiges“ rechnet die App keine kcal.</p>
 					{/if}

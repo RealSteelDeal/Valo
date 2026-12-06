@@ -30,7 +30,9 @@ const PAGES = [
 	{ url: '/einheiten', later: 'E3' },
 	{ url: '/koerper', exact: true },
 	{ url: '/auswertung', later: 'E3' },
-	{ url: '/einstellungen', later: 'E2' },
+	// E2 (Verschlanken N14/N15): ohne Handlungsbedarf keine gefüllte Fläche; das Trainingsprofil erst mit einer Änderung
+	{ url: '/einstellungen', none: true, ready: 'Training' },
+	{ url: '/einstellungen/training', none: true, ready: 'Einschränkungen' },
 	// Fortschrittsfotos (P4-6): bis P4-7 nur Bestandskonten ohne Verschlüsselung; leer genau „Erstes Foto“
 	{ url: '/koerper/fotos', exact: true, only: 'aktiv', ready: 'Fotos' },
 	{ url: '/einheiten/bearbeiten?neu', ready: 'Was hast du gemacht?', exact: true, name: 'Nachtragen Schritt 1' },
@@ -44,6 +46,7 @@ function checkView(v, p) {
 	expect(v.cards.length, `${where}: Karten im ersten Bildschirm ${v.cards.join(' | ')}`).toBeLessThanOrEqual(3);
 	expect(v.errors, `${where}: Fehlerfarbe vor einer Eingabe`).toEqual([]);
 	expect(v.primaries.length, `${where}: Primäraktionen ${JSON.stringify(v.primaries)}`).toBeLessThanOrEqual(1);
+	if (p.none) expect(v.primaries, `${where}: ohne Handlungsbedarf keine Hauptaktion`).toEqual([]);
 	if (p.exact) {
 		expect(v.primaries, where).toHaveLength(1);
 		const [a] = v.primaries;
@@ -86,6 +89,19 @@ test('Erster Blick (aktiv): Einheit bearbeiten – eine Hauptaktion, keine Fehle
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('13');
 	await settle(page);
 	checkView(await firstView(page), { name: 'Bearbeiten geändert', exact: true });
+});
+
+test('Erster Blick (aktiv): Trainingsprofil – erst eine Änderung bringt genau eine Hauptaktion, fest unten', async ({ page }) => {
+	await mockApi(page, { preset: active() });
+	await login(page);
+	await page.goto('/einstellungen/training');
+	await expect(page.getByRole('heading', { name: 'Einschränkungen' })).toBeVisible();
+	await settle(page);
+	checkView(await firstView(page), { name: 'Trainingsprofil', none: true });
+	await page.locator('#q-exp > summary').click();
+	await page.getByRole('radio', { name: 'Mehr als 2 Jahre' }).click();
+	await settle(page);
+	checkView(await firstView(page), { name: 'Trainingsprofil geändert', exact: true });
 });
 
 test('Erster Blick (neu): Einheit, erster Schritt – eine Hauptaktion, Zähler nur in der Übersicht, kein doppelter Titel', async ({ page }) => {

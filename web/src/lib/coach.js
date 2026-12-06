@@ -246,6 +246,64 @@ export function coachSummary(c = coach.get()) {
 	return hasCoach(c) ? 'Ausgefüllt' : 'Noch nicht ausgefüllt';
 }
 
+/** Felder des Formulars je Frage des Trainingsprofils (Akkordeons, Verschlanken N15). */
+export const QUESTION_FIELDS = {
+	exp: ['experience'], time: ['kraft', 'ausdauer', 'minutes'], goal: ['goals'], med: ['medical_clearance'],
+	day: ['activity', 'work', 'sit_hours'], focus: ['focus'], eq: ['equipment', 'gear', 'missing'], pref: ['split', 'supersets', 'likes', 'dislikes']
+};
+
+/** Fragen, deren Antwort im Formular `form` vom gespeicherten Stand `base` (beides `toCoachForm`) abweicht. */
+export function changedQuestions(form, base) {
+	const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+	return Object.keys(QUESTION_FIELDS).filter((q) => QUESTION_FIELDS[q].some((k) => !same(form?.[k], base?.[k])));
+}
+
+const MED_TEASER = { nein: 'Nichts ärztlich zu klären', ja: 'Gesundheitliche Gründe genannt', geklaert: 'Ärztlich geklärt' };
+const label = (list, key) => (list.find((x) => x.key === key)?.label || '').replace(/\u200b/g, '');
+
+/**
+ * Kurzfassung der Antwort je Frage für den Teaser (Verschlanken N15), aus dem Formularstand: '' = noch offen.
+ * Nur, was die Seite selbst zeigt; keine Körperwerte, keine Einordnung.
+ */
+export function coachTeasers(form = {}, { kraftDefault = 2 } = {}) {
+	const f = form || {};
+	const time = [
+		f.kraft !== '' && f.kraft != null ? plural(Number(f.kraft), 'Krafttag', 'Krafttage') : '',
+		f.ausdauer !== '' && f.ausdauer != null ? plural(Number(f.ausdauer), 'Ausdauertag', 'Ausdauertage') : '',
+		f.minutes ? `${f.minutes} min` : ''
+	].filter(Boolean);
+	const goals = GOALS.filter((g) => f.goals?.[g.key] > 0).sort((a, b) => f.goals[b.key] - f.goals[a.key]).map((g) => g.label);
+	const day = [
+		label(WORK, f.work),
+		f.work === 'sitzend' && f.sit_hours !== '' && f.sit_hours != null ? `${f.sit_hours} h Sitzen` : '',
+		f.activity ? `Bewegung: ${label(ACTIVITY, f.activity).toLowerCase()}` : ''
+	].filter(Boolean);
+	const own = f.equipment === 'studio_klein' || f.equipment === 'zuhause';
+	const eq = f.equipment ? [
+		label(EQUIPMENT, f.equipment),
+		own && Array.isArray(f.gear) ? (f.gear.length ? plural(f.gear.length, 'Gerät', 'Geräte') : 'ohne Gerät') : '',
+		f.missing?.length ? plural(f.missing.length, 'Übung ausgeschlossen', 'Übungen ausgeschlossen') : ''
+	].filter(Boolean) : f.missing?.length ? [plural(f.missing.length, 'Übung ausgeschlossen', 'Übungen ausgeschlossen')] : [];
+	// Supersätze haben eine Vorgabe (an): allein nennt der Teaser sie als Vorgabe, nicht als Antwort
+	const likes = f.likes?.length ? plural(f.likes.length, 'Lieblingsübung', 'Lieblingsübungen') : '';
+	const dislikes = f.dislikes?.length ? `${f.dislikes.length} lieber nicht` : '';
+	const prefAnswered = !!(f.split || likes || dislikes || f.supersets === false);
+	const pref = prefAnswered ? [label(SPLIT, f.split), `Supersätze ${f.supersets === false ? 'aus' : 'an'}`, likes, dislikes].filter(Boolean) : [];
+	return {
+		exp: label(EXPERIENCE, f.experience),
+		time: time.length ? time.join(' · ') : '',
+		timeDefault: `Vorgabe ${plural(kraftDefault, 'Krafttag', 'Krafttage')}`,
+		goal: goals.join(' · '),
+		// „Ja“ nennt die Markierung „Ärztlich klären“ (Seite); der Teaser wiederholt sie nicht (keine Dublette)
+		med: MED_TEASER[f.medical_clearance] || '',
+		day: day.join(' · '),
+		focus: FOCUS_GROUPS.filter((g) => f.focus?.includes(g.key)).map((g) => g.label).join(' · '),
+		eq: eq.join(' · '),
+		pref: pref.join(' · '),
+		prefDefault: 'Vorgabe Supersätze an'
+	};
+}
+
 /** Formularmodell der Seite „Trainingsprofil“ (ohne Einschränkungen, die sofort gespeichert werden). */
 export function toCoachForm(c = coach.get()) {
 	const goals = Object.fromEntries(GOALS.map((g) => [g.key, 0]));

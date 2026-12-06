@@ -40,7 +40,7 @@
 	{#if error}
 		<p class="bs-err" role="alert"><CircleExclamationPoint class="bs-ico" aria-hidden="true" /><span>{error}</span></p>
 		{#if relink}
-			<p class="bs-line bs-hint"><Info class="bs-ico" aria-hidden="true" /><span>Gurt unter Einstellungen → Pulsgurt entfernen und neu koppeln. Die Einheit bleibt erhalten.</span></p>
+			<p class="bs-line bs-hint"><Info class="bs-ico" aria-hidden="true" /><span>Gurt unter Einstellungen → Puls & Verbindungen → Pulsgurt entfernen und neu koppeln. Die Einheit bleibt erhalten.</span></p>
 			<a class="btn primary" href="/einstellungen#pulsgurt"><Settings aria-hidden="true" />Zum Pulsgurt</a>
 		{:else if onrestart}<button class="primary" disabled={busy} onclick={restart}><RefreshCw aria-hidden="true" />Erneut versuchen</button>{/if}
 	{/if}

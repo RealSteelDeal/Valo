@@ -4,8 +4,9 @@
 	summary: Text oder Snippet; trail: optionaler Zusatz vor dem Chevron (z. B. „Ändern“).
 	variant: 'default' (fett, Textfarbe), 'info' (Erklärung, 14 px in --info-ink) oder 'teaser' (Akkordeon mit Stand,
 	Verschlanken N8): title (bzw. summary) 16/600, darunter teaser (Text oder Snippet, Werte in <b>) in 13 px, höchstens
-	2 Zeilen, keine Frage; optional icon (Lucide-Komponente) links und flags = [{ text, tone: 'avoid' | 'ask' }] –
-	„Nie verstecken“-Inhalte nur mit Markierung im Teaser (N9), die nie abgeschnitten wird. Mehrere dürfen offen sein.
+	2 Zeilen, keine Frage; optional icon (Lucide-Komponente) links und flags = [{ text, tone: 'avoid' | 'ask' | 'info' | 'error' | 'changed' }] –
+	„Nie verstecken“-Inhalte nur mit Markierung im Teaser (N9), die nie abgeschnitten wird; 'info' für Handlungsbedarf
+	ohne Gesundheitsbezug („1 offener Puls-Import“, N14), 'error' für eine Eingabe, die nicht gespeichert ist, 'changed' für „geändert“ (N15). Mehrere dürfen offen sein.
 	Ein Anker auf die id (#id beim Laden oder später) und ein Feldfehler (invalid) im Inhalt öffnen den Bereich.
 	Nie darin: Hauptaktion, Fehler, Rückfragen, Upload-Status. A3 b: Beim Öffnen von Hand blendet der Inhalt mit 10 px Weg
 	ein (220 ms), die Höhe springt; Schließen sofort. Reduziert, beim Laden offen, per Anker und Feldfehler: sofort.
@@ -16,6 +17,9 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
+	import Info from '@lucide/svelte/icons/info';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
+	import PencilLine from '@lucide/svelte/icons/pencil-line';
 
 	let {
 		summary, title, teaser, icon: Icon, flags = [], level, trail, children, open = $bindable(), variant = 'default',
@@ -24,6 +28,8 @@
 
 	const isTeaser = $derived(variant === 'teaser');
 	const heading = $derived(title ?? summary);
+	const TONES = { avoid: ShieldExclamationPoint, ask: ShieldQuestionMark, info: Info, error: CircleAlert, changed: PencilLine };
+	const toneOf = (f) => (TONES[f.tone] ? f.tone : 'avoid');
 
 	let el = $state();
 	let tapped = false; // nur ein Öffnen von Hand (Tipp, Enter/Leertaste, Feldfehler) blendet ein
@@ -58,9 +64,8 @@
 				{#if flags.length}
 					<span class="tl-flags">
 						{#each flags as f (f.text)}
-							<span class="tl-flag tl-flag--{f.tone === 'ask' ? 'ask' : 'avoid'}">
-								{#if f.tone === 'ask'}<ShieldQuestionMark aria-hidden="true" />{:else}<ShieldExclamationPoint aria-hidden="true" />{/if}{f.text}
-							</span>
+							{@const FlagIcon = TONES[toneOf(f)]}
+							<span class="tl-flag tl-flag--{toneOf(f)}"><FlagIcon aria-hidden="true" />{f.text}</span>
 						{/each}
 					</span>
 				{/if}
@@ -109,13 +114,17 @@
 		summary :global(.dc-chev) { transition: none; }
 	}
 
-	/* Akkordeon mit Teaser (N8): Zeile ≥ --acc-row-min als eigene Fläche; in .tl-acc ohne Rand, mit Trennlinie (app.css) */
+	/* Akkordeon mit Teaser (N8): Zeile ≥ --acc-row-min als eigene Fläche; in .tl-acc ohne Rand, mit Trennlinie (unten) */
 	[data-variant='teaser'] {
 		background: var(--card);
 		border: var(--card-border-width) solid var(--line);
 		border-radius: var(--card-radius);
 		box-shadow: var(--card-shadow);
 	}
+	/* In der Gruppe .tl-acc (N8/N14) ohne eigenen Kasten, nur Trennlinie: hier statt in app.css, weil diese
+	   ungeschichtete Regel sonst die Aufhebung in @layer components überstimmt (Review E2) */
+	:global(.tl-acc) > [data-variant='teaser'] { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+	:global(.tl-acc > :is(.tl-acc-link, .disclosure)) + [data-variant='teaser'] { border-top: 1px solid var(--border); }
 	[data-variant='teaser'] > summary {
 		min-height: var(--acc-row-min);
 		gap: 12px;

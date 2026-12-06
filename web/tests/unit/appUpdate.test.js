@@ -206,7 +206,7 @@ test('Ungespeicherte Eingaben auf ungeschützten Seiten sind mit data-unsaved ma
 	assert.match(start, /class="card login"[^>]*data-unsaved=\{email \|\| password/);
 	assert.match(start, /class="card quick" data-unsaved=\{quickKg\.trim\(\)/);
 	assert.match(src('koerper/+page.svelte'), /<form novalidate data-unsaved=\{formDirty/);
-	assert.match(src('einstellungen/+page.svelte'), /class="card profile" data-unsaved=/);
+	assert.match(src('einstellungen/+page.svelte'), /class="profile" data-unsaved=/);
 	assert.match(src('plan/uebungen/+page.svelte'), /data-unsaved=\{query\.trim\(\)/);
 	const layout = src('+layout.svelte');
 	assert.match(layout, /unsaved: !!document\.querySelector\('\[data-unsaved\]'\)/);

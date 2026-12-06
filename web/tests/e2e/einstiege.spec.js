@@ -166,13 +166,15 @@ test('Tipp „Weniger geschafft als geplant“ öffnet die Seite mit der Woche z
 	expect(after.at(-1)).toBe('Woche');
 });
 
-test('Trainingsprofil: Karte „Plan“ verzweigt nach Routinen; ohne Kraft-Routine Planvorschlag, offline nur Hinweis', async ({ page }) => {
+test('Trainingsprofil: Zeile „Plan“ verzweigt nach Routinen; ohne Kraft-Routine Planvorschlag, offline nur Hinweis', async ({ page }) => {
 	await mockApi(page, { preset: preset() });
 	await login(page);
 	await page.goto('/einstellungen/training');
-	const card = page.getByRole('region', { name: 'Plan', exact: true });
-	await expect(card).toContainText('Gleicht deine Routinen mit deinen Trainings und diesem Profil ab.');
-	await card.getByRole('link', { name: 'Plan aktualisieren' }).click();
+	// Seit E2 (Verschlanken N15) eine Link-Zeile unter „Plan und Daten“ mit Kurzfassung
+	const link = page.locator('a.planlink');
+	await expect(link.locator('.dc-title')).toHaveText('Plan aktualisieren');
+	await expect(link).toContainText('Routinen mit deinen Trainings und diesem Profil abgleichen');
+	await link.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
 	await expect(page.getByRole('heading', { name: 'Plan aktualisieren' })).toBeVisible();
 });
@@ -181,13 +183,15 @@ test('Trainingsprofil ohne Kraft-Routine: „Plan neu vorschlagen“ öffnet den
 	await mockApi(page, { preset: noKraft() });
 	await login(page);
 	await page.goto('/einstellungen/training');
-	const card = page.getByRole('region', { name: 'Plan', exact: true });
-	await expect(card).toContainText('Schlägt Routinen und Wochenplan aus diesem Profil vor.');
+	const link = page.locator('a.planlink');
+	await expect(link.locator('.dc-title')).toHaveText('Plan neu vorschlagen');
+	await expect(link).toContainText('Routinen und Wochenplan aus diesem Profil vorschlagen');
 	await page.context().setOffline(true);
-	await expect(card.getByRole('link')).toHaveCount(0);
-	await expect(card).toContainText('Nur mit Netz');
+	await expect(link).toHaveCount(0);
+	await expect(page.locator('.offrow')).toContainText('Plan neu vorschlagen');
+	await expect(page.locator('.offrow')).toContainText('Nur mit Netz');
 	await page.context().setOffline(false);
-	await card.getByRole('link', { name: 'Plan neu vorschlagen' }).click();
+	await link.click();
 	await expect(page.getByRole('dialog', { name: 'Plan vorschlagen', exact: true })).toBeVisible();
 	await expect(page).toHaveURL(/\/plan$/);
 });

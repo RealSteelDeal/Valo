@@ -44,7 +44,7 @@ test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bl
 	page.off('load', onLoad);
 	expect(await stored(page, 'tl-owner')).toBe('u1');
 	expect(await stored(page, 'tl-last')).toBeNull();
-	await page.goto('/einstellungen');
+	await page.goto('/einstellungen#studio');
 	await expect(sound).toBeChecked();
 	await expect(warn).toBeChecked();
 });
@@ -116,6 +116,7 @@ test('Scheiben: die letzte verfügbare Scheibe bleibt ausgewählt', async ({ pag
 	db.user.plates = { avail: [20], ex: {} };
 	await login(page);
 	await page.goto('/einstellungen#studio');
+	await page.locator('#scheiben > summary').click(); // ohne Scheiben-Übung eingeklappt
 	const chip = page.getByRole('button', { name: '20 kg', exact: true });
 	await expect(chip).toHaveAttribute('aria-pressed', 'true');
 	await expect(chip).toHaveAttribute('aria-disabled', 'true');

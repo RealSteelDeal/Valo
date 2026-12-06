@@ -71,8 +71,18 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await page.getByRole('tab', { name: 'Schulter' }).click();
 	await expect(page.getByRole('img', { name: /Schulterwert über 2 Einheiten/ })).toBeVisible();
 
-	await page.getByRole('tab', { name: 'Export' }).click();
-	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV herunterladen' }).click()]);
+	for (const t of ['Woche', 'Übungen', 'Schulter']) {
+		await page.getByRole('tab', { name: t }).click();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+	}
+	await expect(page.getByRole('tab')).toHaveCount(3);
+
+	// Export seit E2 unter Einstellungen → „Daten“ (Konzept Einfach 3.0): hier ein Textlink, der das Akkordeon öffnet
+	await page.getByRole('link', { name: 'Alle Einheiten als CSV: Einstellungen → Daten' }).click();
+	await expect(page).toHaveURL(/\/einstellungen#daten$/);
+	await expect(page.locator('#daten')).toHaveAttribute('open', '');
+	await expect(page.locator('#daten')).toContainText(/2\sEinheiten/);
+	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Einheiten als CSV' }).click()]);
 	expect(dl.suggestedFilename()).toMatch(/^trainingslog-\d{4}-\d{2}-\d{2}\.csv$/);
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv.charCodeAt(0)).toBe(0xfeff);
@@ -84,10 +94,6 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	expect(lines.filter((l) => l.includes(';Aufwärmen;'))).toHaveLength(1);
 	expect(lines.some((l) => l.includes(';Beinpresse;1;62,5;15;'))).toBe(true);
 
-	for (const t of ['Woche', 'Übungen', 'Schulter', 'Export']) {
-		await page.getByRole('tab', { name: t }).click();
-		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-	}
 	expect(errors).toEqual([]);
 });
 
@@ -125,8 +131,11 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await page.getByRole('tab', { name: 'Schulter' }).click();
 	await expect(page.locator('.facts')).toContainText('5');
 
-	await page.getByRole('tab', { name: 'Export' }).click();
-	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV herunterladen' }).click()]);
+	// Alte Links mit ?tab=export führen zu Einstellungen → Daten
+	await page.goto('/auswertung?tab=export');
+	await expect(page).toHaveURL(/\/einstellungen#daten$/);
+	await expect(page.locator('#daten')).toContainText('Noch nicht Hochgeladenes ist enthalten');
+	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Einheiten als CSV' }).click()]);
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv).toContain(';Satz;Beinpresse;1;70;15;;5;nicht hochgeladen');
 	expect(csv).toContain(';Zone 2;;;;;30;5;nicht hochgeladen');
@@ -138,6 +147,8 @@ test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', as
 	await page.getByRole('link', { name: 'Auswertung' }).click();
 	await expect(page.getByRole('heading', { name: 'Noch keine Einheit' })).toBeVisible();
 	await expect(page.locator('table')).toHaveCount(0);
+	// Leerzustand: ein Satz und eine Aktion – kein Link zu einem Export ohne Inhalt (Review E2)
+	await expect(page.getByRole('link', { name: /Einstellungen → Daten/ })).toHaveCount(0);
 	await page.getByRole('link', { name: 'Training starten' }).click();
 	await expect(page).toHaveURL(/\/$/);
 });

@@ -246,11 +246,28 @@
 	.tl-flag svg { width: 16px; height: 16px; flex: none; }
 	.tl-flag--avoid { color: var(--destructive-ink); }
 	.tl-flag--ask { color: var(--info-ink); }
+	.tl-flag--info { color: var(--info-ink); }
+	.tl-flag--error { color: var(--destructive-ink); }
+	.tl-flag--changed { color: var(--primary-ink); }
 
 	/* Akkordeon-Gruppe (Verschlanken N8): mehrere Disclosure variant="teaser" in einer Karte, getrennt durch 1 px */
 	.tl-acc { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
-	.tl-acc > .disclosure[data-variant='teaser'] { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
-	.tl-acc > .disclosure[data-variant='teaser'] + .disclosure[data-variant='teaser'] { border-top: 1px solid var(--border); }
+	/* Die Zeilen selbst verlieren Kasten und Radius in Disclosure.svelte (ungeschichtet, sonst gewinnt dessen Grundregel) */
+	/* Link-Zeile in einer Akkordeon-Gruppe (Einstellungen, N14): gleiche Maße wie die Akkordeon-Zeile, Pfeil nach rechts */
+	.tl-acc-link {
+		display: flex; align-items: center; gap: 12px; min-height: var(--acc-row-min); padding: 10px 14px; border-radius: var(--card-radius);
+		color: var(--foreground); text-decoration: none; text-transform: none; letter-spacing: normal; font-weight: 400;
+	}
+	.tl-acc > .tl-acc-link { border-radius: 0; }
+	.tl-acc > :is(.tl-acc-link, .disclosure[data-variant='teaser']) + .tl-acc-link { border-top: 1px solid var(--border); }
+	.tl-acc-link:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
+	.tl-acc-link .dc-icon { flex: none; display: grid; place-items: center; width: 32px; color: var(--icon); }
+	.tl-acc-link .dc-icon svg { width: var(--acc-icon); height: var(--acc-icon); }
+	.tl-acc-link .dc-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+	.tl-acc-link .dc-title { font: var(--acc-title-font); color: var(--foreground); }
+	.tl-acc-link .dc-teaser { font-size: var(--acc-teaser-size); line-height: 1.35; color: var(--muted-foreground); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+	.tl-acc-link .dc-chev { flex: none; width: 20px; height: 20px; color: var(--info-ink); }
+	@media (hover: hover) and (pointer: fine) { .tl-acc-link:hover .dc-title { text-decoration: underline; text-underline-offset: 3px; } }
 
 	/* Kennzahlenzeile (Verschlanken N13, KpiRow.svelte): bis 3 Werte (ab 390 px 4), Beschriftung 12/600, Wert 20 px
 	   in der Überschriftenschrift, Bezug darunter, ohne Icons */

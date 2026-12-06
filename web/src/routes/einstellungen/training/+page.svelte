@@ -1,8 +1,12 @@
 <script>
-	// Trainingsprofil (users.coach): alle Fragen optional. Karten 1–6 und 8–9 speichert „Speichern“;
-	// Einschränkungen (Gesundheitsdaten) speichern sofort mit eigener Handlung je Angabe und 5 s Rückgängig.
-	import { onMount } from 'svelte';
+	// Trainingsprofil (users.coach): alle Fragen optional, in drei Stufen (Verschlanken N15, V11 b): „Das Wichtigste“,
+	// Einschränkungen als immer offene Karte, „Genauer“, „Vorlieben“, dann Plan und Daten. Jede Frage ist ein Akkordeon
+	// mit der Antwort als Teaser; die Leiste „Verwerfen · Speichern“ erscheint erst bei einer Abweichung. Ein Prüffehler
+	// markiert sein Akkordeon („Eingabe prüfen“); „Speichern“ öffnet es dann und springt zum Feld (Review E2).
+	// Einschränkungen und „Was fällt schwer?“ (Gesundheitsdaten) speichern sofort mit eigener Handlung und 5 s Rückgängig.
+	import { onMount, tick } from 'svelte';
 	import { goto, beforeNavigate } from '$app/navigation';
+	import { holder } from '$lib/gesture';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import { planEntry } from '$lib/planentry';
@@ -10,8 +14,9 @@
 		coach, EXPERIENCE, ACTIVITY, WORK, MINUTES, EQUIPMENT, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, SPLIT,
 		SIDES, RESTRICTION_KINDS, MAX_RESTRICTIONS, LEGACY_SHOULDER, areaLabel, stressShort, defaultKraftDays, toCoachForm,
 		validateCoachForm, saveCoach, setRestrictions, restrictionsState, restoreRestrictions, clearCoach, clearRestrictions, showLegacyCard,
-		restrictionsDecided, setEase, easeState
+		restrictionsDecided, setEase, easeState, hasCoach, coachTeasers, changedQuestions, QUESTION_FIELDS
 	} from '$lib/coach';
+	import { goalWeights, currentWeight, weightReason } from '$lib/coachGoals';
 	import { easeOf } from '$lib/ease';
 	import { profileField } from '$lib/profile';
 	import { bodyLog } from '$lib/body';
@@ -26,6 +31,8 @@
 	import OkText from '$lib/OkText.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
+	import BottomSheet from '$lib/BottomSheet.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import ChoiceCard from '$lib/ChoiceCard.svelte';
@@ -43,9 +50,9 @@
 	import Shield from '@lucide/svelte/icons/shield';
 	import Stethoscope from '@lucide/svelte/icons/stethoscope';
 	import Heart from '@lucide/svelte/icons/heart';
-	import Database from '@lucide/svelte/icons/database';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Footprints from '@lucide/svelte/icons/footprints';
 
 	let coachV = $state(coach.get());
 	let profileV = $state(profileField.get());
@@ -63,10 +70,11 @@
 	let online = $state(true);
 	const toast = toaster();
 
-	// „–“ = keine Angabe: gewählt neutral, nur echte Gewichtungen getönt (Verschlanken S2, Prüfung)
-	const GOAL_OPTIONS = GOAL_WEIGHTS.map((w) => (w.key ? w : { ...w, neutral: true }));
-	// Icon je Karte (Musterbuch „Trainingsprofil“), in --icon wie die Abschnitte der Einstellungen
-	const CARD_ICONS = { exp: Award, day: Armchair, time: CalendarDays, goal: Target, focus: Crosshair, eq: Dumbbell, res: Shield, med: Stethoscope, pref: Heart, plan: RefreshCw, data: Database };
+	// Ziele als Chips (Konzept Einfach 3.7): ein gewählter Chip bekommt Gewicht 2 (G); feiner unter „Gewichten“ (1–3)
+	const GOAL_OPTIONS = GOAL_WEIGHTS.filter((w) => w.key > 0);
+	const GOAL_DEFAULT = 2;
+	// Icon je Frage (Musterbuch „Trainingsprofil“), in --icon wie die Zeilen der Einstellungen
+	const CARD_ICONS = { exp: Award, day: Armchair, time: CalendarDays, goal: Target, focus: Crosshair, eq: Dumbbell, res: Shield, med: Stethoscope, pref: Heart, ease: Footprints, plan: RefreshCw, data: Trash };
 
 	const dirty = $derived(JSON.stringify(form) !== saved);
 	const err = $derived(validateCoachForm(form));
@@ -80,6 +88,28 @@
 	const easeOn = (k) => !!ease[k];
 	const autoKeys = $derived(['floor', 'impact'].filter((k) => ease[k] === 'auto'));
 	const kraftView = $derived(form.kraft === '' ? String(defaultKraftDays({ experience: form.experience })) : String(form.kraft));
+	// Teaser je Frage aus dem Formularstand, „geändert“ gegen den gespeicherten Stand (N15)
+	const teasers = $derived(coachTeasers(form, { kraftDefault: defaultKraftDays({ experience: form.experience }) }));
+	const changed = $derived(new Set(changedQuestions(form, JSON.parse(saved))));
+	// Ein Prüffehler im zugeklappten Akkordeon bleibt sichtbar: Markierung „Eingabe prüfen“ vor „geändert“
+	const ORDER = ['exp', 'time', 'goal', 'med', 'day', 'focus', 'eq', 'pref'];
+	const errQs = $derived(ORDER.filter((q) => QUESTION_FIELDS[q].some((k) => err[k])));
+	const hasErr = $derived(errQs.length > 0);
+	const flagsOf = (q, extra = []) => [
+		...extra,
+		...(errQs.includes(q) ? [{ text: 'Eingabe prüfen', tone: 'error' }] : []),
+		...(changed.has(q) ? [{ text: 'geändert', tone: 'changed' }] : [])
+	];
+	let accOpen = $state({});
+	const chosenGoals = $derived(GOALS.filter((g) => form.goals[g.key] > 0));
+	// Zeile zum Ziel Gewicht (Z1): ohne Zielgewicht bzw. Gewicht nur das Gesundheits-Minimum, sonst die Richtung
+	const weightLine = $derived(form.goals.gewicht > 0 ? weightReason(goalWeights({ goals: [{ key: 'gewicht', weight: form.goals.gewicht }] }, { weight: currentWeight(profileV, bodyV), goalKg: profileV?.goal_kg }))?.text : '');
+	const EASE_STATE = { own: 'fällt schwer', auto: 'automatisch an', restriction: 'an wegen Einschränkung' };
+	const easeText = (k) => EASE_STATE[ease[k]] || (coachV.prefs?.[k] === false ? 'kein Problem' : 'nicht festgelegt');
+	const easeTeaser = $derived(`Am Boden: ${easeText('floor')} · Stoßbelastung: ${easeText('impact')}`);
+	const canWipeRestrictions = $derived(restrictions.length > 0 || showLegacyCard(coachV));
+	const canWipeCoach = $derived(hasCoach(coachV));
+	const barShown = $derived(dirty || !!okText);
 
 	onMount(() => {
 		const off = coach.on((v) => (coachV = v));
@@ -93,6 +123,7 @@
 		addEventListener('online', on);
 		addEventListener('offline', offl);
 		return () => {
+			clearTimeout(okTimer);
 			off();
 			offProfile();
 			offBody();
@@ -118,8 +149,20 @@
 		else form.focus = [...form.focus, key];
 	}
 
+	// Erstes Akkordeon mit Fehler öffnen und zum Feld springen (statt eines stumm gesperrten Knopfs)
+	async function revealError() {
+		const q = errQs[0];
+		if (!q) return;
+		accOpen[q] = true;
+		await tick();
+		const box = document.getElementById(`q-${q}`);
+		const field = box?.querySelector('[aria-invalid="true"]');
+		(field || box)?.scrollIntoView({ block: 'center' });
+		field?.focus({ preventScroll: true });
+	}
+
 	async function save() {
-		if (Object.keys(err).length) return;
+		if (hasErr) { await revealError(); return; }
 		okText = '';
 		saveCoach($state.snapshot(form));
 		form = toCoachForm(coach.get());
@@ -127,6 +170,33 @@
 		await coach.sync();
 		pendingUp = coach.pending();
 		okText = pendingUp ? 'Gespeichert – wird hochgeladen, sobald Netz da ist' : 'Gespeichert';
+		clearTimeout(okTimer);
+		okTimer = setTimeout(() => (okText = ''), 4000);
+	}
+	let okTimer;
+	function discard() {
+		form = JSON.parse(saved);
+		gearMemo = {};
+		focusMsg = '';
+	}
+
+	// Plan aktualisieren bzw. neu vorschlagen: bei offenen Änderungen erst fragen (Konzept 3.7), keine zweite Rückfrage
+	let planAsk = $state(false);
+	function openPlan(e) {
+		if (!dirty) return;
+		e.preventDefault();
+		planAsk = true;
+	}
+	async function planGo(withSave) {
+		planAsk = false;
+		if (withSave && hasErr) { await revealError(); return; }
+		if (withSave) await save();
+		leaving = true;
+		goto(entry.href);
+	}
+
+	function goalToggle(key) {
+		form.goals[key] = form.goals[key] > 0 ? 0 : GOAL_DEFAULT;
 	}
 
 	// Einschränkungen: sofort speichern; Rückgängig stellt den vorherigen Stand wieder her (Liste und offener Vorschlag).
@@ -165,14 +235,15 @@
 		toast.show('Reihenfolge wieder wie immer', () => setEase(prev));
 	}
 
-	function wipeRestrictions() {
-		if (!window.confirm('Alle Einschränkungen löschen?')) return;
+	// Löschen mit Rückfrage als Bottom-Sheet (Konzept 3.7); die Rückfrage beim Verlassen bleibt window.confirm
+	let wipeAsk = $state(null); // 'restrictions' | 'coach'
+	const keepWipe = holder();
+	const wipeView = $derived(keepWipe(wipeAsk));
+	function wipe() {
+		const what = wipeAsk;
+		wipeAsk = null;
 		toast.clear();
-		clearRestrictions();
-	}
-	function wipeCoach() {
-		if (!window.confirm('Trainingsprofil löschen?')) return;
-		toast.clear();
+		if (what === 'restrictions') { clearRestrictions(); return; }
 		clearCoach();
 		gearMemo = {};
 		form = toCoachForm(coach.get());
@@ -222,7 +293,7 @@
 
 <svelte:head><title>Trainingsprofil · Trainingslog</title></svelte:head>
 
-<!-- „Warum fragen wir das?“ (Verschlanken N10): Info-Knopf am Kartentitel, Blase mit Quellnamen und Links direkt darunter (sonst stünde sie in langen Karten außerhalb des Bildschirms) -->
+<!-- „Warum fragen wir das?“ (Verschlanken N10): Info-Knopf an der Frage im Akkordeon, Blase mit Quellnamen und Links direkt darunter -->
 {#snippet info(key, title)}
 	<InfoButton label="Warum: {title}" controls="why-{key}" bind:open={whyOpen[key]} />
 {/snippet}
@@ -236,107 +307,74 @@
 	<Segment options={list} {value} {label} {cols} size="sm" deselect onchange={onpick} />
 {/snippet}
 
-<main class="coachpage">
-	<PageHeader title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig. Die Antworten nutzen Plan-Check, Tipps und Planvorschlag." class="phead" />
+<main class="coachpage" class:withbar={barShown} class:witherr={barShown && dirty && hasErr}>
+	<PageHeader title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig." class="phead" />
 
-	<section class="card" aria-labelledby="c-exp">
-		<SectionTitle icon={CARD_ICONS.exp} title="Erfahrung" id="c-exp" class="ct">
-			{#snippet action()}{@render info('exp', 'Erfahrung')}{/snippet}
-		</SectionTitle>
-		{@render why('Danach richtet sich die Vorgabe für die Zahl der Krafttage und ob die Reserve je Satz (RIR) schon zum Steuern taugt [2][13]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
-		<div class="radios" role="radiogroup" aria-labelledby="c-exp">
-			{#each EXPERIENCE as o (o.key)}
-				<ChoiceCard class="rcard" title={o.label} checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)} />
-			{/each}
-		</div>
-	</section>
-
-	<section class="card" aria-labelledby="c-day">
-		<SectionTitle icon={CARD_ICONS.day} title="Alltag" id="c-day" class="ct">
-			{#snippet action()}{@render info('day', 'Alltag')}{/snippet}
-		</SectionTitle>
-		{@render why('Wer viel sitzt, soll Sitzphasen öfter unterbrechen; jede Bewegung statt Sitzen nützt [6][3].', 'day')}
-		<p class="lbl">Bewegung außerhalb des Trainings</p>
-		{@render seg(ACTIVITY, form.activity, (k) => (form.activity = k), 'Bewegung außerhalb des Trainings')}
-		<p class="lbl">Arbeit</p>
-		{@render seg(WORK, form.work, (k) => (form.work = k), 'Arbeit', 2)}
-		{#if form.work === 'sitzend'}
-			<p class="lbl">Stunden Sitzen pro Tag</p>
-			<Stepper bind:value={form.sit_hours} min={0} max={16} unit="h" label="Stunden Sitzen pro Tag" invalid={!!err.sit_hours} />
-			{#if err.sit_hours}<p class="err">{err.sit_hours}</p>{/if}
-		{/if}
-	</section>
-
-	<section class="card" aria-labelledby="c-time">
-		<SectionTitle icon={CARD_ICONS.time} title="Tage und Zeit" id="c-time" class="ct">
-			{#snippet action()}{@render info('time', 'Tage und Zeit')}{/snippet}
-		</SectionTitle>
-		{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].', 'time')}
-		<p class="lbl">Krafttage pro Woche</p>
-		<Stepper value={kraftView} min={1} max={6} label="Krafttage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
-		{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
-		{#if err.kraft}<p class="err">{err.kraft}</p>{/if}
-		<p class="lbl">Ausdauertage pro Woche</p>
-		<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauertage pro Woche" invalid={!!err.ausdauer} />
-		{#if err.ausdauer}<p class="err">{err.ausdauer}</p>{/if}
-		<p class="lbl" id="c-min">Minuten je Krafttag</p>
-		<div class="chips" role="radiogroup" aria-labelledby="c-min">
-			{#each MINUTES as m (m)}
-				<Chip checked={Number(form.minutes) === m} onclick={() => (form.minutes = Number(form.minutes) === m ? '' : m)}>{m}</Chip>
-			{/each}
-		</div>
-	</section>
-
-	<section class="card" aria-labelledby="c-goal">
-		<SectionTitle icon={CARD_ICONS.goal} title="Ziele" id="c-goal" class="ct">
-			{#snippet action()}{@render info('goal', 'Ziele')}{/snippet}
-		</SectionTitle>
-		{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3]. Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.', 'goal')}
-		{#each GOALS as g (g.key)}
-			<div class="goalrow">
-				<span class="gl" id="g-{g.key}">{g.label}</span>
-				<Segment class="gseg" size="sm" options={GOAL_OPTIONS} value={form.goals[g.key] || 0} labelledby="g-{g.key}" optionLabel={(w) => `${g.label}: ${w.key ? w.label : 'keine Angabe'}`} onchange={(k) => (form.goals[g.key] = k)} />
-			</div>
-		{/each}
-	</section>
-
-	<section class="card" aria-labelledby="c-focus">
-		<SectionTitle icon={CARD_ICONS.focus} title="Schwerpunkt" id="c-focus" class="ct">
-			{#snippet action()}{@render info('focus', 'Schwerpunkt')}{/snippet}
-		</SectionTitle>
-		{@render why('Für Muskelaufbau in einer Gruppe helfen etwa 10 Sätze pro Woche [1].', 'focus')}
-		<p class="mute hint">Höchstens {MAX_FOCUS} Gruppen</p>
-		<div class="chips">
-			{#each FOCUS_GROUPS as g (g.key)}
-				<Chip check pressed={form.focus.includes(g.key)} onclick={() => toggleFocus(g.key)}>{g.label}</Chip>
-			{/each}
-		</div>
-		{#if focusMsg}<p class="err" role="status">{focusMsg}</p>{/if}
-	</section>
-
-	<section class="card" aria-labelledby="c-eq">
-		<SectionTitle icon={CARD_ICONS.eq} title="Geräte" id="c-eq" class="ct" />
-		{@render seg(EQUIPMENT, form.equipment, setEquipment, 'Geräte')}
-		{#if form.equipment === 'studio_klein' || form.equipment === 'zuhause'}
-			<span class="q" id="c-gear">{form.equipment === 'zuhause' ? 'Was hast du zuhause?' : 'Was gibt es dort?'}</span>
-			<div class="chips" role="group" aria-labelledby="c-gear">
-				{#each gearChoices as g (g.key)}
-					<Chip check pressed={gearPressed(g.key)} onclick={() => toggleGear(g.key)}>{g.label}</Chip>
+	<h2 class="tl-group-label">Das Wichtigste</h2>
+	<div class="tl-acc">
+		<Disclosure variant="teaser" id="q-exp" bind:open={accOpen.exp} level={3} icon={CARD_ICONS.exp} title="Erfahrung" teaser={teasers.exp || 'Noch offen'} flags={flagsOf('exp')}>
+			<div class="qhead"><p class="q" id="c-exp">Wie lange trainierst du schon Kraft?</p>{@render info('exp', 'Erfahrung')}</div>
+			{@render why('Danach richtet sich die Vorgabe für die Zahl der Krafttage und ob die Reserve je Satz (RIR) schon zum Steuern taugt [2][13]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
+			<div class="radios" role="radiogroup" aria-labelledby="c-exp">
+				{#each EXPERIENCE as o (o.key)}
+					<ChoiceCard class="rcard" title={o.label} checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)} />
 				{/each}
 			</div>
-			<p class="mute hint">
-				{form.equipment === 'zuhause' ? 'Boden, Wand, Stuhl und Treppe zählen immer. Ohne Auswahl schlägt der Plan nur Übungen ohne Gerät vor.' : 'Der Planvorschlag nimmt nur Übungen mit diesen Geräten.'}
-			</p>
-		{/if}
-		<button type="button" class="wide" onclick={() => (picker = 'missing')}>Einzelne Übungen ausschließen ({form.missing.length})</button>
-	</section>
+		</Disclosure>
 
-	<section class="card" aria-labelledby="c-res">
-		<SectionTitle icon={CARD_ICONS.res} title={'Einschrän\u00adkungen'} id="c-res" class="ct">
+		<Disclosure variant="teaser" id="q-time" bind:open={accOpen.time} level={3} icon={CARD_ICONS.time} title="Tage und Zeit" teaser={teasers.time || `Noch offen · ${teasers.timeDefault}`} flags={flagsOf('time')}>
+			<div class="qhead"><p class="q">Wie oft und wie lange willst du trainieren?</p>{@render info('time', 'Tage und Zeit')}</div>
+			{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].', 'time')}
+			<p class="lbl">Krafttage pro Woche</p>
+			<Stepper value={kraftView} min={1} max={6} label="Krafttage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
+			{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
+			{#if err.kraft}<p class="err">{err.kraft}</p>{/if}
+			<p class="lbl">Ausdauertage pro Woche</p>
+			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauertage pro Woche" invalid={!!err.ausdauer} />
+			{#if err.ausdauer}<p class="err">{err.ausdauer}</p>{/if}
+			<p class="lbl" id="c-min">Minuten je Krafttag</p>
+			<div class="chips" role="radiogroup" aria-labelledby="c-min">
+				{#each MINUTES as m (m)}
+					<Chip checked={Number(form.minutes) === m} onclick={() => (form.minutes = Number(form.minutes) === m ? '' : m)}>{m}</Chip>
+				{/each}
+			</div>
+		</Disclosure>
+
+		<Disclosure variant="teaser" id="q-goal" bind:open={accOpen.goal} level={3} icon={CARD_ICONS.goal} title="Ziele" teaser={teasers.goal || 'Noch offen'} flags={flagsOf('goal')}>
+			<div class="qhead"><p class="q" id="c-goal">Was ist dir wichtig?</p>{@render info('goal', 'Ziele')}</div>
+			{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3]. Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.', 'goal')}
+			<div class="chips" role="group" aria-labelledby="c-goal">
+				{#each GOALS as g (g.key)}
+					<Chip check pressed={form.goals[g.key] > 0} onclick={() => goalToggle(g.key)}>{g.label}</Chip>
+				{/each}
+			</div>
+			{#if weightLine}<p class="mute hint" data-weight-line>{weightLine}</p>{/if}
+			{#if chosenGoals.length}
+				<Disclosure summary="Gewichten" class="weigh">
+					<p class="mute hint">Das Gewicht wählt den Wert innerhalb einer Spanne (etwa die Ausdauer-Minuten) und entscheidet, was beim Kürzen Vorrang hat; Kraft vor Muskelaufbau ändert den Wdh-Bereich der ersten Hauptübung.</p>
+					{#each chosenGoals as g (g.key)}
+						<div class="goalrow">
+							<span class="gl" id="g-{g.key}">{g.label}</span>
+							<Segment class="gseg" size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="g-{g.key}" optionLabel={(w) => `${g.label}: ${w.label}`} onchange={(k) => (form.goals[g.key] = k)} />
+						</div>
+					{/each}
+				</Disclosure>
+			{/if}
+		</Disclosure>
+
+		<Disclosure variant="teaser" id="q-med" bind:open={accOpen.med} level={3} icon={CARD_ICONS.med} title="Gesundheit" teaser={teasers.med || 'Noch offen'} flags={flagsOf('med', form.medical_clearance === 'ja' ? [{ text: 'Ärztlich klären', tone: 'ask' }] : [])}>
+			<div class="qhead"><p class="q">Gibt es gesundheitliche Gründe (z. B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>{@render info('med', 'Gesundheit')}</div>
+			{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
+			{@render seg(CLEARANCE, form.medical_clearance, (k) => (form.medical_clearance = k), 'Ärztlich zu klären')}
+		</Disclosure>
+	</div>
+
+	<section class="card rescard" aria-labelledby="c-res">
+		<SectionTitle icon={CARD_ICONS.res} title={'Einschrän­kungen'} id="c-res" class="ct">
 			{#snippet action()}{@render info('res', 'Einschränkungen')}{/snippet}
 		</SectionTitle>
 		{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
-		<p class="mute hint">Speichert sofort.</p>
+		<p class="mute hint">Speichert sofort. Geht nie in Mitteilungen, CSV oder Apple Health.</p>
 		{#if showLegacyCard(coachV)}
 			<div class="rest legacy">
 				<span class="badge">Vorschlag</span>
@@ -344,7 +382,7 @@
 				<p class="tags">Meiden: {tagList(LEGACY_SHOULDER.avoid)} · Nur Hinweis: {tagList(LEGACY_SHOULDER.ask)}</p>
 				<p class="mute small">Aus den bisherigen Schulterregeln der App. Was erlaubt ist, entscheidet dein Behandlungsteam.</p>
 				<div class="racts">
-					<button type="button" class="primary" onclick={adoptLegacy}>Übernehmen</button>
+					<button type="button" onclick={adoptLegacy}>Übernehmen</button>
 					<button type="button" onclick={declineLegacy}>Nicht übernehmen</button>
 				</div>
 			</div>
@@ -361,94 +399,143 @@
 					<button type="button" class="danger-text" onclick={() => removeRestriction(i)}><Trash aria-hidden="true" />Löschen</button>
 				</div>
 			</div>
+		{:else}
+			{#if !showLegacyCard(coachV)}<p class="mute small">Keine gespeichert. Was du meiden willst, fällt aus Vorschlägen.</p>{/if}
 		{/each}
 		{#if restrictions.length + (showLegacyCard(coachV) ? 1 : 0) < MAX_RESTRICTIONS}
 			<button type="button" class="wide add" onclick={() => (sheet = { index: -1 })}><Plus aria-hidden="true" />Einschränkung hinzufügen</button>
 		{/if}
 	</section>
 
-	<section class="card" aria-labelledby="c-med">
-		<SectionTitle icon={CARD_ICONS.med} title="Gesundheit" id="c-med" class="ct">
-			{#snippet action()}{@render info('med', 'Gesundheit')}{/snippet}
-		</SectionTitle>
-		{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
-		<p class="q">Gibt es gesundheitliche Gründe (z. B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>
-		{@render seg(CLEARANCE, form.medical_clearance, (k) => (form.medical_clearance = k), 'Ärztlich zu klären')}
-	</section>
+	<h2 class="tl-group-label">Genauer</h2>
+	<div class="tl-acc">
+		<Disclosure variant="teaser" id="q-day" bind:open={accOpen.day} level={3} icon={CARD_ICONS.day} title="Alltag" teaser={teasers.day || 'Noch offen'} flags={flagsOf('day')}>
+			<div class="qhead"><p class="q">Wie viel bewegst du dich im Alltag?</p>{@render info('day', 'Alltag')}</div>
+			{@render why('Wer viel sitzt, soll Sitzphasen öfter unterbrechen; jede Bewegung statt Sitzen nützt [6][3].', 'day')}
+			<p class="lbl">Bewegung außerhalb des Trainings</p>
+			{@render seg(ACTIVITY, form.activity, (k) => (form.activity = k), 'Bewegung außerhalb des Trainings')}
+			<p class="lbl">Arbeit</p>
+			{@render seg(WORK, form.work, (k) => (form.work = k), 'Arbeit', 2)}
+			{#if form.work === 'sitzend'}
+				<p class="lbl">Stunden Sitzen pro Tag</p>
+				<Stepper bind:value={form.sit_hours} min={0} max={16} unit="h" label="Stunden Sitzen pro Tag" invalid={!!err.sit_hours} />
+				{#if err.sit_hours}<p class="err">{err.sit_hours}</p>{/if}
+			{/if}
+		</Disclosure>
 
-	<section class="card" aria-labelledby="c-pref">
-		<SectionTitle icon={CARD_ICONS.pref} title="Vorlieben" id="c-pref" class="ct">
-			{#snippet action()}{@render info('pref', 'Vorlieben')}{/snippet}
-		</SectionTitle>
-		{@render why('Freude am Training fördert das Dranbleiben [3][17]; bei gleichem Umfang ist die Aufteilung Geschmackssache [8].', 'pref')}
-		<p class="lbl">Aufteilung</p>
-		{@render seg(SPLIT, form.split, (k) => (form.split = k), 'Aufteilung')}
-		<SettingRow class="swrow" title="Supersätze" bind:checked={form.supersets} />
-		<div class="two">
-			<button type="button" onclick={() => (picker = 'likes')}>Lieblingsübungen ({form.likes.length})</button>
-			<button type="button" onclick={() => (picker = 'dislikes')}>Lieber nicht ({form.dislikes.length})</button>
-		</div>
-		<div class="ease" data-ease>
-			<div class="easehead"><p class="lbl" id="ease-h">Was fällt schwer?</p>{@render info('ease', 'Was fällt schwer?')}</div>
-			{@render why('Ab einem BMI von 30 ist die Reihenfolge ohne eigene Angabe automatisch an. Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung) [61]. Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle; die Grenze 30 und die Auswahl sind eine Gestaltungsentscheidung. Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um [63]. Rad statt Laufband laufen ist bei Schmerzen belegt [66]. Gesundheitsnutzen gibt es bei jedem Gewicht [70].', 'ease')}
-			<p class="mute hint">Speichert sofort. Der Vorschlag ändert nur die Reihenfolge, es fällt nichts weg.</p>
-			<SettingRow class="swrow" title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={easeOn('floor')} data-ease-key="floor" onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
-			<SettingRow
-				class="swrow"
-				title="Stoßbelastung"
-				help={ease.impact === 'restriction' ? 'z. B. Laufen · an wegen deiner Einschränkung, Rad ist vorbelegt' : 'z. B. Laufen'}
-				checked={easeOn('impact')}
-				disabled={ease.impact === 'restriction'}
-				data-ease-key="impact"
-				onchange={(e) => toggleEase('impact', e.currentTarget.checked)}
-			/>
-			{#if autoKeys.length && ease.open.length}
-				<div class="autoline" data-ease-auto>
-					<p>{autoKeys.map((k) => EASE_LABEL[k]).join(' und ')}: automatisch an (BMI&nbsp;≥&nbsp;30)</p>
-					<button type="button" class="textbtn" onclick={easeNotNeeded}>Nicht nötig</button>
+		<Disclosure variant="teaser" id="q-focus" bind:open={accOpen.focus} level={3} icon={CARD_ICONS.focus} title="Schwerpunkt" teaser={teasers.focus || 'Noch offen'} flags={flagsOf('focus')}>
+			<div class="qhead"><p class="q">Welche Muskelgruppen sollen mehr bekommen? Höchstens {MAX_FOCUS}.</p>{@render info('focus', 'Schwerpunkt')}</div>
+			{@render why('Für Muskelaufbau in einer Gruppe helfen etwa 10 Sätze pro Woche [1].', 'focus')}
+			<div class="chips">
+				{#each FOCUS_GROUPS as g (g.key)}
+					<Chip check pressed={form.focus.includes(g.key)} onclick={() => toggleFocus(g.key)}>{g.label}</Chip>
+				{/each}
+			</div>
+			{#if focusMsg}<p class="err" role="status">{focusMsg}</p>{/if}
+		</Disclosure>
+
+		<Disclosure variant="teaser" id="q-eq" bind:open={accOpen.eq} level={3} icon={CARD_ICONS.eq} title="Geräte" teaser={teasers.eq || 'Noch offen'} flags={flagsOf('eq')}>
+			<p class="q">Wo trainierst du?</p>
+			{@render seg(EQUIPMENT, form.equipment, setEquipment, 'Geräte')}
+			{#if form.equipment === 'studio_klein'}<p class="mute hint">Kleines Studio: nicht alle Geräte da – unten wählen, was es gibt.</p>{/if}
+			{#if form.equipment === 'studio_klein' || form.equipment === 'zuhause'}
+				<span class="q" id="c-gear">{form.equipment === 'zuhause' ? 'Was hast du zuhause?' : 'Was gibt es dort?'}</span>
+				<div class="chips" role="group" aria-labelledby="c-gear">
+					{#each gearChoices as g (g.key)}
+						<Chip check pressed={gearPressed(g.key)} onclick={() => toggleGear(g.key)}>{g.label}</Chip>
+					{/each}
 				</div>
+				<p class="mute hint">
+					{form.equipment === 'zuhause' ? 'Boden, Wand, Stuhl und Treppe zählen immer. Ohne Auswahl schlägt der Plan nur Übungen ohne Gerät vor.' : 'Der Planvorschlag nimmt nur Übungen mit diesen Geräten.'}
+				</p>
 			{/if}
-		</div>
-	</section>
+			<button type="button" class="wide" onclick={() => (picker = 'missing')}>Einzelne Übungen ausschließen ({form.missing.length})</button>
+		</Disclosure>
+	</div>
 
-	<section class="card" aria-labelledby="c-plan">
-		<SectionTitle icon={CARD_ICONS.plan} title="Plan" id="c-plan" class="ct" />
-		<p class="mute small">
-			{#if entry.mode === 'update'}
-				Gleicht deine Routinen mit deinen Trainings und diesem Profil ab. Vorher speichern, damit neue Angaben zählen.
-			{:else}
-				Schlägt Routinen und Wochenplan aus diesem Profil vor. Vorher speichern, damit neue Angaben zählen.
-			{/if}
-		</p>
+	<h2 class="tl-group-label">Vorlieben</h2>
+	<div class="tl-acc">
+		<Disclosure variant="teaser" id="q-pref" bind:open={accOpen.pref} level={3} icon={CARD_ICONS.pref} title="Aufteilung und Übungen" teaser={teasers.pref || `Noch offen · ${teasers.prefDefault}`} flags={flagsOf('pref')}>
+			<div class="qhead"><p class="q">Wie soll der Plan aussehen?</p>{@render info('pref', 'Vorlieben')}</div>
+			{@render why('Freude am Training fördert das Dranbleiben [3][17]; bei gleichem Umfang ist die Aufteilung Geschmackssache [8].', 'pref')}
+			<p class="lbl">Aufteilung</p>
+			{@render seg(SPLIT, form.split, (k) => (form.split = k), 'Aufteilung')}
+			<SettingRow class="swrow" title="Supersätze" help="Zwei Übungen im Wechsel, spart Zeit." bind:checked={form.supersets} />
+			<div class="two">
+				<button type="button" onclick={() => (picker = 'likes')}>Lieblingsübungen ({form.likes.length})</button>
+				<button type="button" onclick={() => (picker = 'dislikes')}>Lieber nicht ({form.dislikes.length})</button>
+			</div>
+		</Disclosure>
+
+		<Disclosure variant="teaser" id="q-ease" level={3} icon={CARD_ICONS.ease} title="Was fällt schwer?" teaser={easeTeaser}>
+			<div class="ease" data-ease>
+				<div class="qhead"><p class="q" id="ease-h">Speichert sofort. Der Vorschlag ändert nur die Reihenfolge, es fällt nichts weg.</p>{@render info('ease', 'Was fällt schwer?')}</div>
+				{@render why('Ab einem BMI von 30 ist die Reihenfolge ohne eigene Angabe automatisch an. Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung) [61]. Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle; die Grenze 30 und die Auswahl sind eine Gestaltungsentscheidung. Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um [63]. Rad statt Laufband laufen ist bei Schmerzen belegt [66]. Gesundheitsnutzen gibt es bei jedem Gewicht [70].', 'ease')}
+				<SettingRow class="swrow" title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={easeOn('floor')} data-ease-key="floor" onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
+				<SettingRow
+					class="swrow"
+					title="Stoßbelastung"
+					help={ease.impact === 'restriction' ? 'z. B. Laufen · an wegen deiner Einschränkung, Rad ist vorbelegt' : 'z. B. Laufen'}
+					checked={easeOn('impact')}
+					disabled={ease.impact === 'restriction'}
+					data-ease-key="impact"
+					onchange={(e) => toggleEase('impact', e.currentTarget.checked)}
+				/>
+				{#if autoKeys.length && ease.open.length}
+					<div class="autoline" data-ease-auto>
+						<p>{autoKeys.map((k) => EASE_LABEL[k]).join(' und ')}: automatisch an (BMI&nbsp;≥&nbsp;30)</p>
+						<button type="button" class="textbtn" onclick={easeNotNeeded}>Nicht nötig</button>
+					</div>
+				{/if}
+			</div>
+		</Disclosure>
+	</div>
+
+	<h2 class="tl-group-label">Plan und Löschen</h2>
+	<div class="tl-acc">
 		{#if entry.mode === 'suggest' && !online}
-			<p class="offtxt" role="status">{entry.label}<small><CloudOff aria-hidden="true" />Nur mit Netz</small></p>
+			<div class="tl-acc-link offrow" role="status">
+				<span class="dc-icon" aria-hidden="true"><CARD_ICONS.plan /></span>
+				<span class="dc-body"><span class="dc-title">{entry.label}</span><span class="dc-teaser offtxt"><CloudOff aria-hidden="true" />Nur mit Netz</span></span>
+			</div>
 		{:else}
-			<a class="planlink" href={entry.href} data-entry={entry.mode}><span>{entry.label}</span><ChevronRight aria-hidden="true" /></a>
+			<a class="tl-acc-link planlink" href={entry.href} data-entry={entry.mode} onclick={openPlan}>
+				<span class="dc-icon" aria-hidden="true"><CARD_ICONS.plan /></span>
+				<span class="dc-body"><span class="dc-title">{entry.label}</span><span class="dc-teaser">{entry.mode === 'update' ? 'Routinen mit deinen Trainings und diesem Profil abgleichen' : 'Routinen und Wochenplan aus diesem Profil vorschlagen'}</span></span>
+				<ChevronRight class="dc-chev" aria-hidden="true" />
+			</a>
 		{/if}
-	</section>
-
-	<section class="card" aria-labelledby="c-data">
-		<SectionTitle icon={CARD_ICONS.data} title="Daten" id="c-data" class="ct" />
-		<p class="mute small">Gelöscht wird am Konto und auf diesem Gerät. Die Vorschlagskarte kommt danach nicht wieder.</p>
-		<div class="txtacts">
-			<button type="button" class="textbtn danger-text" onclick={wipeRestrictions}>Einschränkungen löschen</button>
-			<button type="button" class="textbtn danger-text" onclick={wipeCoach}>Trainingsprofil löschen</button>
-		</div>
-	</section>
+		{#if canWipeRestrictions || canWipeCoach}
+			<Disclosure variant="teaser" id="q-data" level={3} icon={CARD_ICONS.data} title="Löschen" teaser={canWipeCoach ? 'Profil oder Einschränkungen löschen' : 'Einschränkungen löschen'}>
+				<p class="mute small">Gelöscht wird am Konto und auf diesem Gerät.{#if showLegacyCard(coachV)}{' '}Die Vorschlagskarte kommt danach nicht wieder.{/if}</p>
+				<div class="txtacts">
+					{#if canWipeRestrictions}<button type="button" class="tl-textbtn danger-text" onclick={() => (wipeAsk = 'restrictions')}>Einschränkungen löschen</button>{/if}
+					{#if canWipeCoach}<button type="button" class="tl-textbtn danger-text" onclick={() => (wipeAsk = 'coach')}>Trainingsprofil löschen</button>{/if}
+				</div>
+			</Disclosure>
+		{/if}
+	</div>
 </main>
 
-<div class="savebar">
-	<div class="sbin">
-		{#if okText}
-			<p class="okmsg" role="status">
-				{#if pendingUp}<span class="offl"><CloudOff aria-hidden="true" />{okText}</span>{:else}<OkText text={okText} ok />{/if}
-			</p>
-		{/if}
-		<button type="button" class="primary" disabled={!!Object.keys(err).length} onclick={save}>Speichern</button>
+{#if barShown}
+	<div class="savebar">
+		<div class="sbin">
+			{#if dirty}
+				{#if hasErr}<p class="sbhint" role="status">Bitte das markierte Feld prüfen.</p>{/if}
+				<div class="sbacts">
+					<button type="button" onclick={discard}>Verwerfen</button>
+					<button type="button" class="primary" onclick={save}>Speichern</button>
+				</div>
+			{:else if okText}
+				<p class="okmsg" role="status">
+					{#if pendingUp}<span class="offl"><CloudOff aria-hidden="true" />{okText}</span>{:else}<OkText text={okText} ok />{/if}
+				</p>
+			{/if}
+		</div>
 	</div>
-</div>
+{/if}
 
-<UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={96} />
+<UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={barShown ? (dirty && hasErr ? 124 : 96) : 16} />
 
 <ExercisePicker
 	open={!!picker}
@@ -465,16 +552,37 @@
 
 <RestrictionSheet open={!!sheet} value={sheet && sheet.index >= 0 ? restrictions[sheet.index] : null} onsave={saveRestriction} onclose={() => (sheet = null)} />
 
+<BottomSheet open={planAsk} onclose={() => (planAsk = false)} title="Erst speichern?">
+	<p>Deine Änderungen am Profil zählen erst, wenn sie gespeichert sind.</p>
+	{#if hasErr}<p class="sbhint">Eine Eingabe ist noch nicht gültig. „Speichern und weiter“ zeigt dir das Feld.</p>{/if}
+	<button type="button" class="primary" onclick={() => planGo(true)}>Speichern und weiter</button>
+	<button type="button" onclick={() => planGo(false)}>Ohne Speichern weiter</button>
+</BottomSheet>
+
+<BottomSheet open={!!wipeAsk} onclose={() => (wipeAsk = null)} title={wipeView === 'coach' ? 'Trainingsprofil löschen?' : 'Alle Einschränkungen löschen?'}>
+	{#if wipeView}
+		<p>{wipeView === 'coach' ? 'Alle Antworten und Einschränkungen werden am Konto und auf diesem Gerät gelöscht.' : 'Alle gespeicherten Einschränkungen werden am Konto und auf diesem Gerät gelöscht.'}</p>
+		<button type="button" class="danger" onclick={wipe}>{wipeView === 'coach' ? 'Trainingsprofil löschen' : 'Einschränkungen löschen'}</button>
+		<button type="button" onclick={() => (wipeAsk = null)}>Abbrechen</button>
+	{/if}
+</BottomSheet>
+
 <style>
-	.coachpage { display: grid; gap: 12px; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+	.coachpage { display: grid; gap: 12px; padding-bottom: 24px; }
+	.coachpage.withbar { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+	.coachpage.withbar.witherr { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+	.coachpage > .tl-group-label { margin: 12px 0 -4px; }
+	.tl-acc :global(.dc-content) { display: grid; gap: 8px; min-width: 0; }
 	.card { display: grid; gap: 8px; min-width: 0; }
 	.card > :global(.ct) { margin: 0 0 4px; }
+	.qhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+	.qhead .q { flex: 1; }
 	.lbl { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
 	.q { margin: 0; font-size: 15px; line-height: 1.4; }
 	.hint, .small { margin: 0; font-size: 13px; }
 	.err { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	.radios { display: grid; gap: 6px; }
-	.goalrow :global(.gseg) { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); }
+	.goalrow :global(.gseg) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.goalrow { display: grid; gap: 4px; }
 	.gl { font-size: 15px; font-weight: 600; }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -492,17 +600,11 @@
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.two button { padding: 0 8px; }
 	.txtacts { display: grid; gap: 2px; justify-items: start; }
-	.planlink { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px 0 14px; border: 1px solid var(--control-border); border-radius: var(--btn-radius); color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none; }
-	.planlink span { flex: 1; }
-	.planlink :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }
-	.planlink:active { background: var(--soft); }
-	.offtxt { margin: 0; display: grid; gap: 2px; font-size: 16px; font-weight: 600; color: var(--mute); }
-	.offtxt small { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
+	.offrow { color: var(--mute); }
+	.offtxt { display: flex; align-items: center; gap: 6px; }
 	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
 	.textbtn { border: 0; background: transparent; padding: 0 4px; font-size: 16px; }
-	.easehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-	.easehead .lbl { margin: 0; }
-	.ease { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+	.ease { display: grid; gap: 8px; }
 	.autoline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 	.autoline p { margin: 0; font-size: 15px; }
 	.autoline .textbtn { min-height: 44px; color: var(--info-ink); font-weight: 600; }
@@ -512,8 +614,10 @@
 		background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.savebar button { min-height: 52px; font-size: 17px; }
-	.okmsg { margin: 0; font-size: 14px; }
+	.sbacts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
+	.sbhint { margin: 0; font-size: 14px; color: var(--destructive-ink); }
+	.savebar button { min-height: var(--control-h-lg); }
+	.okmsg { margin: 0; font-size: 14px; min-height: var(--control-h-lg); display: flex; align-items: center; }
 	.offl { display: flex; align-items: center; gap: 6px; color: var(--mute); }
 	.offl :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

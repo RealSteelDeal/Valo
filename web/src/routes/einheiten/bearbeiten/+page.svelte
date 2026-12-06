@@ -576,7 +576,7 @@
 				<p class="mute src">MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
 			{:else}
 				<p class="mute">Für Kalorien fehlt noch dein Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
-				<a class="btn" href="/einstellungen">Körperprofil ausfüllen</a>
+				<a class="btn" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>
 			{/if}
 		</section>
 

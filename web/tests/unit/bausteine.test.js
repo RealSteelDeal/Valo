@@ -179,7 +179,11 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.match(neutral, /background: var\(--card\)/);
 	assert.ok(!/-soft|--primary/.test(neutral), neutral);
 	assert.match(read('src/lib/Segment.svelte'), /data-neutral=\{o\.neutral \|\| undefined\}/);
-	assert.match(read('src/routes/einstellungen/training/+page.svelte'), /GOAL_WEIGHTS\.map\(\(w\) => \(w\.key \? w : \{ \.\.\.w, neutral: true \}\)\)/);
+	// Ziele seit E2 (Konzept Einfach 3.7): gewählt über Chips mit Häkchen, das Gewichten kennt keinen Leerwert mehr –
+	// „keine Angabe“ ist ein abgewählter Chip, nie ein getöntes Feld.
+	const training = read('src/routes/einstellungen/training/+page.svelte');
+	assert.match(training, /GOAL_OPTIONS = GOAL_WEIGHTS\.filter\(\(w\) => w\.key > 0\)/);
+	assert.match(training, /<Chip check pressed=\{form\.goals\[g\.key\] > 0\}/);
 });
 
 // Nachprüfung nach dem Release von R2
@@ -248,7 +252,11 @@ test('Unterüberschriften in Karten unter einem Abschnittstitel sind Stufe 3 (Ei
 	// eigener Abschnitt. Darum dort die Gruppenbeschriftung (Inter 12 px versal), nicht .tl-card-title.
 	const page = read('src/routes/einstellungen/+page.svelte');
 	assert.doesNotMatch(page, /class="tl-card-title"/);
-	for (const t of ['Hell oder dunkel', 'Pulsgurt', 'Verfügbare Scheiben', 'Scheiben-Übungen']) assert.match(page, new RegExp(`<h3[^>]*class="tl-group-label">${t}</h3>`), t);
+	// Seit E2 (V10 a) sind die Abschnitte Akkordeons (Titel Stufe 3): Unterüberschriften darin sind h4
+	for (const t of ['Hell oder dunkel', 'Pulsgurt', 'Apple Health', 'Scheiben-Übungen', 'Auf diesem Gerät', 'Was soll sich melden?']) assert.match(page, new RegExp(`<h4[^>]*class="tl-group-label[^"]*">${t.replace('?', '\\?')}</h4>`), t);
+	// „Verfügbare Scheiben“ ist der Titel eines aufklappbaren Bereichs (Ebene 3), keine Überschrift
+	assert.match(page, /<span id="plates-avail">Verfügbare Scheiben<\/span>/);
+	assert.doesNotMatch(page, /<h3/);
 });
 
 test('Titeltreppe (N3–N5): Seitentitel 24 px, Abschnitt 18 px ohne Kachel, Linie und Balken, Gruppenbeschriftung 12 px', () => {

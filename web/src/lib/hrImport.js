@@ -242,7 +242,7 @@ export function nearbyText(list, session) {
 	const n = near.reduce((a, r) => a + (r.info?.n || 0), 0);
 	const every = near.length === 1 ? near[0].info?.every : 0;
 	const why = near.some((r) => r.state === 'ambiguous') ? 'passt zu mehreren Einheiten' : 'zu wenig oder außerhalb der Einheit für eine Zuordnung';
-	return `Angekommen: ${importInfo({ n, every })} – ${why}. Siehe Einstellungen → „Offene Puls-Importe“.`;
+	return `Angekommen: ${importInfo({ n, every })} – ${why}. Siehe Einstellungen → „Puls & Verbindungen“ → „Offene Puls-Importe“.`;
 }
 
 // ---------- Schlüssel (Status als Cache für die Knöpfe; der Schlüssel selbst wird nie gespeichert) ----------
@@ -359,6 +359,19 @@ async function candidatesFor(imports) {
 /** Übernehmen (auch nach Rückfrage „Ersetzen“). Den Import löscht danach syncHrImports, wenn alles bedient ist. */
 export async function applyTo(target, imp) {
 	return target.kind === 'server' ? applyServer(target.session, imp) : applyPending(target.clientId, imp);
+}
+
+/**
+ * Offene Importe aus dem Ergebnis von syncHrImports: je Import eine Zeile, die noch nicht übernommen bzw. gelöscht ist.
+ * Betrifft ein Import mehrere Einheiten, gewinnt eine Rückfrage bzw. ein laufender Upload als Grund.
+ */
+export function openImports(list = []) {
+	const rows = new Map();
+	for (const r of list) {
+		if (r.dropped || r.state === 'applied' || (rows.has(r.imp.id) && !['ask', 'busy'].includes(r.state))) continue;
+		rows.set(r.imp.id, { id: r.imp.id, from: r.imp.from, to: r.imp.to, info: r.info, state: r.state });
+	}
+	return [...rows.values()];
 }
 
 let running = null;

@@ -119,7 +119,10 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 	await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
-	await page.getByRole('link', { name: /Bildnachweise/ }).click();
+	// Seit E2 (Verschlanken N14) eine Zeile „Über die App“; die Bildnachweise stehen dort
+	await page.getByRole('link', { name: /^Über die App/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Über die App' })).toBeVisible();
+	await page.getByRole('link', { name: /^Bildnachweise/ }).click();
 	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise$/);
 	await expect(page.getByRole('heading', { name: 'Bildnachweise' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'CC BY-SA 4.0 (Lizenztext)' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/legalcode.de');

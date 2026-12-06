@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine } from '../helpers/mock-api.js';
+import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
 const smallIn = (page, sel) => page.evaluate((sel) =>
@@ -372,11 +373,15 @@ for (const width of [390, 360]) {
 		await login(page);
 		await page.goto('/einstellungen/training');
 		await expect(page.locator('.rest.legacy')).toBeVisible();
+		// jede Frage ist seit E2 neu ein Akkordeon: alle aufklappen (auch die Erklärungen darin)
+		const openAll = () => page.evaluate(() => document.querySelectorAll('main details').forEach((d) => { d.open = true; }));
+		await openAll();
 		await page.getByRole('radio', { name: 'Sitzend' }).click(); // Stepper „Stunden Sitzen“ sichtbar
 		await page.getByRole('radio', { name: 'Kleines Studio' }).click(); // Ausrüstungsfrage mit allen 12 Chips
 		await expect(page.getByRole('group', { name: 'Was gibt es dort?' }).getByRole('button')).toHaveCount(12);
-		for (const d of await page.locator('main details').all()) await d.locator('summary').click();
+		await openAll();
 		await still(page.locator('main')); // Maße erst nach dem Aufklappen (A3 b: Inhalt gleitet 220 ms über transform)
+		await expect(page.locator('.savebar')).toBeVisible(); // erst mit einer Änderung
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		// Schalter (32 px) sitzt in einer 52 px hohen Zeile, die ihn bedient
 		expect(await smallIn(page, 'main button, main input:not(.switch), main a, main summary, main textarea, main label.swrow, .savebar button')).toEqual([]);
@@ -394,6 +399,8 @@ for (const width of [390, 360]) {
 
 		await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click();
 		const sheet = page.getByRole('dialog', { name: 'Einschränkung' });
+		await expect(sheet.getByRole('button', { name: 'Übernehmen' })).toBeDisabled(); // ohne Vorbelegung (Konzept Einfach 3.7)
+		await sheet.getByRole('radio', { name: 'Schulter' }).click();
 		await sheet.getByText('Weitere Belastungen').click();
 		await expect(sheet.getByRole('radio', { name: /^Sprünge, Stoßbelastung: Meiden$/ })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -721,7 +728,7 @@ for (const width of [390, 360]) {
 		const imp = { id: 'imp1', user: 'u1', from: pb(Date.now() - 6 * 3600000), to: pb(Date.now() - 6 * 3600000 + 299000), n: 300, source: 'Polar Flow mit sehr langem Quellnamen', samples: { t: Array.from({ length: 300 }, (_, i) => i), bpm: Array(300).fill(120) } };
 		await mockApi(page, { preset: { ...presetSessions([{ started: pb(t0), ended: pb(t0 + 3600000), duration_min: 60 }]), hr_imports: [imp] } });
 		await login(page);
-		await page.goto('/einstellungen');
+		await openSetting(page, 'health-puls');
 		const sec = page.locator('#health-puls');
 		const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
@@ -731,7 +738,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await smallIn(page, '#health-puls button, #health-puls a.btn, #health-puls input, #health-puls summary')).toEqual([]);
 		expect(await sec.getByLabel('Import-Schlüssel').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
-		await page.reload();
+		await openSetting(page, 'health-puls');
 		await sec.getByRole('button', { name: 'Neuen Schlüssel erzeugen' }).click();
 		const ask = page.getByRole('dialog', { name: 'Neuen Schlüssel erzeugen?' });
 		await still(ask);
@@ -796,7 +803,7 @@ for (const width of [390, 360]) {
 		expect(box.x + box.width).toBeLessThanOrEqual(width);
 
 		await page.goto('/einstellungen/training');
-		await expect(page.locator('a.planlink')).toHaveText('Plan aktualisieren');
+		await expect(page.locator('a.planlink .dc-title')).toHaveText('Plan aktualisieren');
 		expect(await smallIn(page, 'a.planlink')).toEqual([]);
 
 		await page.goto('/plan/aktualisieren?von=soll');
