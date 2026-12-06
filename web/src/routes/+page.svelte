@@ -36,6 +36,7 @@
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Check from '@lucide/svelte/icons/check';
 	import Scale from '@lucide/svelte/icons/scale';
+	import Lock from '@lucide/svelte/icons/lock';
 	import { bodyLog, logWeight, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
 	import OkText from '$lib/OkText.svelte';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
@@ -61,6 +62,8 @@
 	let online = $state(true);
 	let gLog = $state(goalLog.get());
 	let body = $state(bodyLog.get());
+	// Körperdaten verschlüsselt und gesperrt (F-E4): kein Schnelleintrag, der den unbekannten Verlauf überschriebe.
+	let bodyLocked = $state(bodyLog.locked());
 	let quickKg = $state('');
 	let quickErr = $state('');
 	const kgSeries = $derived(series(body, 'kg'));
@@ -126,6 +129,7 @@
 		actQueue = readActivityQueue();
 		actUploaded = readUploadedActivities();
 		body = bodyLog.get(); // nach dem Anmelden: Verlauf aus dem Konto statt leer
+		bodyLocked = bodyLog.locked();
 		gLog = goalLog.get();
 		prog = progress.get();
 	});
@@ -226,7 +230,7 @@
 			if (rec) actUploaded = readUploadedActivities();
 		});
 		const unGoal = goalLog.on((v) => (gLog = v));
-		const unBody = bodyLog.on((v) => (body = v));
+		const unBody = bodyLog.on((v, st) => { body = v; bodyLocked = !!st?.locked; });
 		const unProg = progress.on((v) => (prog = v));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
@@ -370,7 +374,7 @@
 				<Check class="okc" aria-label="eingetragen" />
 				<ChevronRight class="chev" aria-hidden="true" />
 			</a>
-		{:else}
+		{:else if !bodyLocked}
 			<form class="rowbox quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
 				<Scale class="ico" aria-hidden="true" />
 				<label class="qlabel" for="quick-kg">Gewicht heute</label>
@@ -378,6 +382,14 @@
 				<button class="secondary">Eintragen</button>
 			</form>
 			{#if quickErr}<p class="mute qerr" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
+		{:else}
+			<!-- Gesperrt (F-E4, 7.8): kein Formular, aber der Weg zum Entsperren statt einer leeren Stelle; keine Primärfläche -->
+			<a class="rowbox bodyrow lockedrow" href="/einstellungen/sicherheit" data-testid="body-locked">
+				<Lock class="ico" aria-hidden="true" />
+				<span class="txt">Gewicht<span class="mute">{' · '}auf diesem Gerät gesperrt</span></span>
+				<span class="unlock">Entsperren</span>
+				<ChevronRight class="chev" aria-hidden="true" />
+			</a>
 		{/if}
 
 		<TipCard tip={startTip} class="start-tip" />
@@ -540,6 +552,7 @@
 	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	.bodyrow :global(.okc) { width: 18px; height: 18px; color: var(--success-ink); flex: none; }
 	.bodyrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.lockedrow .unlock { flex: none; color: var(--info-ink); font-weight: 600; }
 	.switch { display: grid; gap: 10px; }
 	.switch p { margin: 0; font-size: 15px; }
 </style>

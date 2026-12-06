@@ -112,10 +112,10 @@ test('Wer: unverschlüsselt nur Bestandskonten ohne Verschlüsselung, Fotos-Seit
 	assert.equal(canUploadPlain(null), false);
 	assert.equal(photosAvailable(old), true);
 	const fresh = { id: 'u2', created: '2026-12-05 09:00:00.000Z' };
-	// Review P4-7: Bis man die Verschlüsselung einrichten kann (F-E4), hätten wartende Fotos keinen Weg zum Server
-	assert.equal(VAULT_READY, false);
-	assert.equal(photosAvailable(fresh), false, 'neues Konto ohne Einrichten: nur der Hinweis');
-	assert.equal(photosAvailable(fresh, true), true, 'ab F-E4: Link-Zeile und Seite (7.1)');
+	// Review P4-7: Bis man die Verschlüsselung einrichten konnte (F-E4), hätten wartende Fotos keinen Weg zum Server gehabt
+	assert.equal(VAULT_READY, true, 'seit F-E4 gibt es die Seite /einstellungen/sicherheit');
+	assert.equal(photosAvailable(fresh), true, 'neues Konto ohne Einrichten: Seite, Fotos warten auf dem Gerät');
+	assert.equal(photosAvailable(fresh, false), false, 'Rückfall ohne Seite: nur der Hinweis');
 	assert.equal(photosAvailable({ ...fresh, e2e_on: true }), true, 'mit Verschlüsselung');
 	assert.equal(photosAvailable({ ...old, e2e_on: true }), true);
 	assert.equal(photosAvailable(null), false);

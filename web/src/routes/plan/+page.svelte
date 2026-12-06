@@ -27,6 +27,7 @@
 	import { planUpdate } from '$lib/planupdate';
 	import { planEntry, updateCount } from '$lib/planentry';
 	import { rowTitle, topRow } from '$lib/planupdateView';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import PlanCheck from '$lib/PlanCheck.svelte';
 	import SuggestSheet from '$lib/SuggestSheet.svelte';
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
@@ -61,6 +62,9 @@
 	let online = $state(true);
 	// Spiegel der Kontofelder (userField.get liest localStorage und ist nicht reaktiv)
 	let coachV = $state(coach.get());
+	// Trainingsprofil verschlüsselt und gesperrt (F-E4, Konzept 4/7.8): Einschränkungen unbekannt → kein Plan-Check,
+	// kein Planvorschlag und kein „Plan aktualisieren“, sonst käme ein gemiedener Platz in den Plan.
+	let coachLocked = $state(coach.locked());
 	let tipsV = $state(tipsState.get());
 	let profileV = $state(profileField.get());
 	let bodyV = $state(bodyLog.get());
@@ -278,6 +282,11 @@
 	const routineName = (r) => r?.name || 'Ruhetag';
 
 	async function createAB() {
+		// Gesperrtes Trainingsprofil (F-E4): ohne Einschränkungen gewählt käme ein gemiedener Platz in die Routinen
+		if (coachLocked) {
+			cMsg = 'Ganzkörper A/B braucht dein Trainingsprofil. Erst auf diesem Gerät entsperren.';
+			return;
+		}
 		if (!navigator.onLine) {
 			cMsg = noNet;
 			return;
@@ -310,6 +319,7 @@
 	let suggesting = $state(false);
 	let entries = $state([]);
 	function openSuggest() {
+		if (coach.locked()) return;
 		entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
 		suggesting = true;
 	}
@@ -357,7 +367,8 @@
 			} catch {
 				// Router noch nicht bereit: Parameter bleibt, schadet nicht
 			}
-			if (online) openSuggest();
+			if (coach.locked()) toast.show('Plan vorschlagen: erst entsperren');
+			else if (online) openSuggest();
 			else toast.show('Plan vorschlagen geht nur mit Netz');
 		}
 		const h = takeToast();
@@ -381,7 +392,7 @@
 		addEventListener('online', on);
 		addEventListener('offline', off);
 		const unGoal = goalLog.on((x) => (gLog = x));
-		const unCoach = coach.on((v) => (coachV = v));
+		const unCoach = coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; });
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
 		const unBody = bodyLog.on((v) => (bodyV = v));
@@ -413,8 +424,12 @@
 		</p>
 	</section>
 
+	{#if coachLocked}
+		<LockedNote text="Plan-Check, „Plan aktualisieren“ und „Plan vorschlagen“ brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
+	{:else}
 	<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />
-	{#if update}
+	{/if}
+	{#if update && !coachLocked}
 		<a class="updcard card" href={entry.href} data-entry="update">
 			<RefreshCw class="ui" aria-hidden="true" />
 			<span class="uptx">
@@ -429,8 +444,8 @@
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}
-	<button class="suggest" onclick={openSuggest} disabled={!online}>
-		<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}{#if !online}<small>Nur mit Netz</small>{/if}</span>
+	<button class="suggest" onclick={openSuggest} disabled={!online || coachLocked}>
+		<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}{#if coachLocked}<small>Erst entsperren</small>{:else if !online}<small>Nur mit Netz</small>{/if}</span>
 	</button>
 
 	<section aria-labelledby="routines-h">
@@ -508,7 +523,10 @@
 		<div class="starts" role="radiogroup" aria-label="Starten mit">
 			<span class="lbl">Starten mit</span>
 			{#each starters as o (o.key)}
-				<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} onclick={() => (cStart = o.key)} />
+				{@const abLocked = o.key === 'ab' && coachLocked}
+				<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} disabled={abLocked} onclick={() => (cStart = o.key)}>
+					{#if abLocked}<small class="lockwhy">Erst entsperren: braucht dein Trainingsprofil mit den Einschränkungen</small>{/if}
+				</ChoiceCard>
 			{/each}
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}

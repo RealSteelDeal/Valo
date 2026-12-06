@@ -64,7 +64,7 @@ export class PhotoError extends Error {
  * `photoTexts` bei Konten, die nur verschlüsselt speichern (consentText.test.js).
  */
 export const PHOTO_PRIVATE = { title: 'Nur für dich sichtbar', text: 'Fotos liegen an deinem Konto, ohne Freigabe für andere. Nie in Mitteilungen, CSV oder Apple Health.' };
-/** Bis F-E4 für Konten, die nur verschlüsselt speichern dürfen, aber noch nicht einrichten können (Review P4-7). */
+/** Rückfall für `photosAvailable(record, false)`; seit F-E4 (`VAULT_READY`) erscheint er nicht mehr (Review P4-7). */
 export const PHOTO_LATER = 'Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.';
 export const PHOTO_STORAGE = 'Fotos liegen verkleinert und ohne Standort- und Kameradaten unverschlüsselt am Server von Trainingslog, nur dein Konto kann sie abrufen. Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird. Wer den Server betreibt, hat technisch Zugriff auf den Speicher.';
 export const PHOTO_EMPTY = 'Gleiches Licht, gleiche Haltung und gleicher Abstand machen Fotos vergleichbar. Vergleichen geht ab zwei Fotos.';
@@ -99,13 +99,12 @@ export const PHOTO_VAULT = {
 };
 
 /**
- * Seite „Verschlüsselung“ (Einrichten, Entsperren): Einstellungen → Konto → Sicherheit, gebaut mit Freunde F-E4
- * (freunde-e2e.md 7.2, 7.8). Bis dahin gibt es kein Konto mit `e2e_on` und keinen Schlüssel, die Seite zeigt den
- * Link also nur Konten, die ihn brauchen; F-E4 legt die Seite unter genau diesem Pfad an.
+ * Seite „Verschlüsselung“ (Einrichten, Entsperren): Einstellungen → Konto → Verschlüsselung, gebaut mit Freunde F-E4
+ * (freunde-e2e.md 7.2, 7.8).
  */
 export const VAULT_PATH = '/einstellungen/sicherheit';
-/** Gibt es die Seite schon? Bis F-E4 nein: Die Fotos-Seite zeigt den Hinweis dann ohne Link (kein toter Link). */
-export const VAULT_READY = false;
+/** Gibt es die Seite? Seit F-E4 ja: Hinweise verlinken sie, und jedes Konto hat die Fotos-Seite (`photosAvailable`). */
+export const VAULT_READY = true;
 
 // ——— Konto ———
 

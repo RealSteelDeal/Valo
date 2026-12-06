@@ -4,9 +4,9 @@ import { mockApi, login, presetRoutines, presetNewAccount } from '../helpers/moc
 
 // Fortschrittsfotos verschlüsselt (Paket 4, P4-7, Konzept koerper-p4.md 3.5 und 7.1) gegen die Mock-API mit dem Hook aus
 // backend/photos: neues Konto lädt nur application/octet-stream mit `enc` hoch, ein zweites Gerät entsperrt und sieht
-// das Bild, gesperrt zeigt das Schloss, „Später“ zeigt bis F-E4 nur den Hinweis, Einschalten lädt alte Fotos um und löscht
+// das Bild, gesperrt zeigt das Schloss, „Später“ lässt das Foto mit Link zum Einrichten auf dem Gerät warten (seit F-E4), Einschalten lädt alte Fotos um und löscht
 // sie, nach dem Zurücksetzen „Nicht mehr lesbar“ mit Löschen nach Rückfrage (der Dialog „Zurücksetzen“ selbst ist F-E5).
-// Den Schlüssel legt der Test ab wie später „Entsperren“ (F-E4): nicht extrahierbar in IndexedDB tl-vault.
+// Den Schlüssel legt der Test ab wie „Entsperren“ (F-E4, sicherheit.spec.js): nicht extrahierbar in IndexedDB tl-vault.
 // Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, locale: 'de-AT' });
@@ -24,7 +24,7 @@ async function setup(page, user = {}, db = null) {
 	await login(page);
 	return d;
 }
-/** Gerät entsperren: Schlüssel des Kontos ablegen (wie „Entsperren“ ab F-E4). */
+/** Gerät entsperren: Schlüssel des Kontos ablegen (wie „Entsperren“ seit F-E4). */
 const unlock = (page, kid = VEC.kid) => page.evaluate(async ({ uid, kid, dek }) => {
 	const v = await import('/__vault/vault.js');
 	const key = await v.importDek(new Uint8Array(dek.match(/../g).map((x) => parseInt(x, 16))));
@@ -116,28 +116,29 @@ test('Neues Konto: nur octet-stream mit enc; zweites Gerät gesperrt mit Schloss
 	await ctx.close();
 });
 
-test('„Später“ bis F-E4: neues Konto ohne Verschlüsselung sieht nur den Hinweis; eingerichtet Zeile und Seite, Upload verschlüsselt', async ({ page }) => {
+test('„Später“: neues Konto ohne Verschlüsselung – Foto wartet auf dem Gerät mit Link zum Einrichten; eingerichtet geht es verschlüsselt hoch', async ({ page }) => {
 	const db = await setup(page);
 	await page.goto('/koerper');
 	await expect(page.getByRole('heading', { level: 1, name: 'Körper' })).toBeVisible();
-	// Review P4-7: Ohne Weg zum Einrichten (F-E4) lägen Fotos unbefristet nur auf dem Gerät – wie unter P4-6 nur der Hinweis
-	await expect(page.getByTestId('photos-link')).toHaveCount(0);
+	await expect(page.getByTestId('photos-link')).toBeVisible();
 	await page.goto('/koerper/fotos');
-	await expect(page.getByText('Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.')).toBeVisible();
-	await expect(page.locator('input[type=file]')).toHaveCount(0);
-	await expect(page.getByTestId('photos-vault')).toHaveCount(0);
+	const hint = page.getByTestId('photos-vault');
+	await expect(hint).toContainText('Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.');
+	await expect(hint.getByRole('link', { name: 'Verschlüsselung einrichten' })).toHaveAttribute('href', '/einstellungen/sicherheit');
+	await addPhoto(page);
+	await expect(page.getByText('Foto auf diesem Gerät gespeichert.')).toBeVisible();
+	await expect.poll(() => queueSize(page)).toBe(1);
+	expect(db.photoPosts || 0).toBe(0);
 
 	// Auf einem anderen Gerät eingerichtet, hier entsperrt: der Abgleich der Anmeldung beim Start bringt e2e_on
 	Object.assign(db.user, { e2e_on: true, crypt: VEC.crypt });
 	await unlock(page);
 	await page.goto('/koerper');
-	await expect(page.getByTestId('photos-link')).toBeVisible();
 	await page.getByTestId('photos-link').click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Fotos' })).toBeVisible();
-	await expect(page.getByTestId('photos-vault')).toHaveCount(0);
-	await addPhoto(page);
 	await expect.poll(() => db.photos.length).toBe(1);
 	await expect.poll(() => queueSize(page)).toBe(0);
+	await expect(page.getByTestId('photos-vault')).toHaveCount(0);
 	expect(db.photoParts.map((p) => p.file)).toEqual(['application/octet-stream']);
 	expect(db.photos[0].enc.kid).toBe(VEC.kid);
 });

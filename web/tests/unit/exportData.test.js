@@ -7,6 +7,10 @@ import { readFileSync } from 'node:fs';
 import { sessionCounter, pendingParts, completeExport, parseExport, exportFileName, fileSize, runExport, EXPORT_FORMAT } from '../../src/lib/exportData.js';
 import { encryptField } from '../../src/lib/vault.js';
 import { pb } from '../../src/lib/pb.js';
+import { pendingSecretValues } from '../../src/lib/userField.js';
+import '../../src/lib/profile.js';
+import '../../src/lib/body.js';
+import '../../src/lib/coach.js';
 
 const UID = 'abc123def456ghi';
 const KID = '0123456789abcdef';
@@ -80,6 +84,28 @@ test('Verschlüsselte Angaben: mit Schlüssel lesbar, ohne Schlüssel bzw. mit f
 	const plain = await completeExport({ format: EXPORT_FORMAT, account: { id: UID, e2e_on: false }, sessions: [{ id: 's1' }] }, { outbox: [{ client_id: 'c1', session: {} }] });
 	assert.equal('decrypted' in plain, false);
 	assert.deepEqual(plain.sessions.map((s) => s.id ?? s.client_id), ['s1', 'c1']);
+});
+
+test('Angaben nur auf dem Gerät (neues Konto ohne Einrichtung) stehen im Export und in account_pending', async () => {
+	const data = { format: EXPORT_FORMAT, account: { id: UID, e2e_on: false, profile: null, coach: null, body_log: [{ date: '2026-11-30', kg: 81 }] }, sessions: [] };
+	const none = await completeExport(data, {});
+	assert.equal('account_pending' in none, false);
+	assert.equal(none.account.profile, null);
+
+	// echtes Kontofeld: lokal geändert, nie hochgeladen (dirty) → mit dem Serverstand zusammengeführt wie beim Abgleich
+	pb.authStore.save('tok', { id: UID, created: '2026-12-05 10:00:00.000Z' });
+	try {
+		localStorage.setItem('tl-profile', JSON.stringify({ value: { sex: 'f', birth_year: 1990, weight_kg: 70 }, dirty: true }));
+		localStorage.setItem('tl-body_log', JSON.stringify({ value: [{ date: '2026-12-05', kg: 80 }], dirty: true, base: [] }));
+		localStorage.setItem('tl-coach', JSON.stringify({ value: { v: 1, experience: 'lt6m' }, dirty: false }));
+		const out = await completeExport(data, { local: pendingSecretValues });
+		assert.deepEqual([...out.account_pending].sort(), ['body_log', 'profile']);
+		assert.equal(out.account.profile.weight_kg, 70);
+		assert.deepEqual(out.account.body_log.map((e) => e.date), ['2026-11-30', '2026-12-05'], 'Serverstand bleibt, lokaler Tag kommt dazu');
+		assert.equal(out.account.coach, null, 'abgeglichene Felder kommen vom Server');
+	} finally {
+		pb.authStore.clear();
+	}
 });
 
 test('Abgerissener oder fremder Strom ist kein Export', () => {

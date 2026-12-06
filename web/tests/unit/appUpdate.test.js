@@ -16,7 +16,7 @@ test('Neu laden nur, wenn sicher: iPhone-App, laufende Einheit, Upload, Schreibz
 	for (const [k, why] of [['native', 'native'], ['running', 'running'], ['uploading', 'uploading'], ['saving', 'saving'], ['sheet', 'sheet'], ['typing', 'typing'], ['unsaved', 'unsaved'], ['toast', 'toast']]) {
 		assert.equal(reloadBlocker({ ...calm, [k]: true }), why, k);
 	}
-	for (const p of ['/einheit', '/einheit/', '/einheiten/bearbeiten', '/plan/routine', '/plan/aktualisieren/', '/einstellungen/training']) {
+	for (const p of ['/einheit', '/einheit/', '/einheiten/bearbeiten', '/plan/routine', '/plan/aktualisieren/', '/einstellungen/training', '/einstellungen/sicherheit']) {
 		assert.equal(reloadBlocker({ ...calm, path: p }), 'page', p);
 	}
 	// Die iPhone-App zuerst: Dort wird nie neu geladen, egal was sonst gilt.

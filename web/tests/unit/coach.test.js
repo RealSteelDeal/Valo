@@ -270,7 +270,9 @@ test('Neues Konto ohne Entscheidung: keine Meiden-Regel, keine Vorschlagskarte; 
 	const knie = { area: 'knie', side: '', kind: 'op', avoid: [], ask: ['deep_knee'] };
 	setRestrictions([knie]);
 	await coach.sync();
-	assert.equal('legacy_open' in server.coach, false);
+	// Seit F-E4 lädt ein neues Konto ohne eingerichtete Verschlüsselung nichts hoch (bleibt auf dem Gerät)
+	assert.ok(!server.coach?.restrictions?.length, 'nicht im Klartext am Server');
+	assert.equal('legacy_open' in coach.get(), false);
 	assert.deepEqual(restrictionsOf(), [knie]);
 	assert.deepEqual([...askTags()], ['deep_knee']);
 	// Ein (fremd gesetztes) legacy_open wirkt bei neuen Konten nicht

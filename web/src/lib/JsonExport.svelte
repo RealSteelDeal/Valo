@@ -35,7 +35,7 @@
 			const r = await runExport({ signal, onProgress: (p) => { if (!signal.aborted) st = { phase: 'running', done: p.done, total: p.total, ready: true }; } });
 			if (signal.aborted) return;
 			file = new File([r.blob], r.name, { type: 'application/json' });
-			st = { phase: 'done', name: r.name, size: r.size, pending: r.pending, decrypted: r.decrypted };
+			st = { phase: 'done', name: r.name, size: r.size, pending: r.pending, localFields: r.localFields, decrypted: r.decrypted };
 		} catch (e) {
 			if (e?.name === 'AbortError' || signal.aborted) return;
 			st = { phase: 'error', text: e?.message || 'Export gerade nicht möglich – bitte später nochmal versuchen.' };
@@ -71,6 +71,7 @@
 		<p role="status"><OkText text="Export fertig" ok /></p>
 		<p class="mute file">{st.name}{' · '}{fileSize(st.size)}</p>
 		{#if st.pending}<p class="mute">{st.pending === 1 ? 'Ein Eintrag' : `${st.pending} Einträge`} von diesem Gerät, die noch nicht hochgeladen sind, stehen mit „pending“ in der Datei.</p>{/if}
+		{#if st.localFields}<p class="mute">Angaben, die noch nur auf diesem Gerät liegen (z. B. Körper- oder Trainingsprofil), stehen in der Datei; „account_pending“ nennt sie.</p>{/if}
 		{#if st.decrypted === true}<p class="mute">Angaben, die am Server nur verschlüsselt liegen, stehen lesbar in der Datei.</p>{/if}
 		{#if st.decrypted === false}<p class="mute">Dieses Gerät ist nicht entsperrt: Angaben, die am Server nur verschlüsselt liegen, bleiben in der Datei unlesbar.</p>{/if}
 		<div class="btns">

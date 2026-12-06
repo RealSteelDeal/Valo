@@ -1,10 +1,13 @@
 // Datenschutz und „Über die App“ (Freunde-Paket 3.7, 6.3, D19–D21, D31). Texte sind ein Entwurf ohne
 // Rechtsberatung; die Endfassung wird mit einer Fachperson geklärt (Konzept 10). Grundsatz (6.3, D31): Kein Text
-// verspricht mehr Verschlüsselung, als gebaut ist. Stand F3: Ende-zu-Ende-Verschlüsselung gibt es noch nicht
-// (`E2E_STAGE` 0, kommt mit F-E1–F-E5); alle Angaben liegen am Server unverschlüsselt. Test: consentText.test.js.
+// verspricht mehr Verschlüsselung, als gebaut ist. Stand F-E4 (`E2E_STAGE` 1, freunde-e2e.md 8): Angaben zu Körper und
+// Gesundheit (`SECRET_FIELDS`) und Fortschrittsfotos verschlüsselt das Gerät, sobald das Konto die Verschlüsselung
+// eingerichtet hat (Konten ab dem Stichtag vor dem ersten Hochladen, ältere freiwillig); Trainings, Puls, Schulterwert,
+// Notizen und Aktivitäten bleiben Klartext (Stufe 2 später). Test: consentText.test.js.
 // Fassung 2 (P4-6, koerper-p4.md 4, Entscheidung 24): Fortschrittsfotos neu, Aktivitäten außerhalb des Studios und
 // eigene Messwerte zur Klarstellung (`POLICY_CHANGES`); den Bildschirm „Die Datenschutzerklärung hat sich geändert“
-// baut Freunde F6, bis dahin steht die Liste auf /datenschutz.
+// baut Freunde F6, bis dahin steht die Liste auf /datenschutz. Fassung 3 (F-E4): Verschlüsselung auf dem Gerät.
+// Fassung 4 (Erfolge EF-1): Pausen der Serie (nur Datum) in der Kategorie Trainings.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -20,6 +23,11 @@ export const POLICY_CHANGES = {
 		'Klarstellung: Eigene Messwerte gehören zu den Körperdaten.'
 	],
 	3: [
+		'Neu: Verschlüsselung auf deinem Gerät für Angaben zu Körper und Gesundheit und für Fortschrittsfotos (Einstellungen → Konto → Verschlüsselung). Eingerichtet liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
+		'Konten, die ab dem 4. 12. 2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig.',
+		'Klarstellung: Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen weiter unverschlüsselt am Server.'
+	],
+	4: [
 		'Neu: Serie pausieren. Dafür liegen am Konto Beginn und Ende deiner Pausen (nur Datum, kein Grund), damit alle deine Geräte dieselbe Serie zeigen. Sie gehören zu den Trainings.'
 	]
 };
@@ -31,8 +39,8 @@ export const POLICY_DATE = '2026-12-06';
  * verspricht die Seite das auch nicht (consentText.test.js).
  */
 export const POLICY_NOTE = 'Was sich in dieser Fassung geändert hat, steht darunter. Eine Rückfrage in der App bei wesentlichen Änderungen kommt mit einer späteren Version.';
-/** Stufe der Verschlüsselung auf dem Gerät: 0 = keine (heute), 1 = Profil- und Körperangaben, 2 = auch Einheiten. */
-export const E2E_STAGE = 0;
+/** Stufe der Verschlüsselung auf dem Gerät: 0 = keine, 1 = Profil- und Körperangaben (seit F-E4), 2 = auch Einheiten. */
+export const E2E_STAGE = 1;
 export const DRAFT_NOTE = 'Entwurf ohne Rechtsberatung: Die Endfassung dieser Erklärung wird mit einer Fachperson geklärt.';
 export const PENDING = 'Angaben folgen';
 export const LOADING = 'wird geladen …';
@@ -46,15 +54,30 @@ const notOk = (state) => (state === 'loading' ? LOADING : state === 'offline' ? 
 
 /**
  * Ein Satz oben auf /datenschutz (3.7: Zusammenfassung in einem Satz). Was am Server verschlüsselt ist und was nicht,
- * sagen darunter die Kernpunkte (6.3, Stand ohne Verschlüsselung), damit nichts doppelt steht.
+ * sagen darunter die Kernpunkte (6.3, Stand `E2E_STAGE`), damit nichts doppelt steht.
  */
 export const PRIVACY_SUMMARY = 'Diese App speichert deine Trainings- und Körperdaten nur, damit du sie erfassen und auswerten kannst.';
 
 /** Drei Kernpunkte (6.3; Registrierung und „Deine Daten“ übernehmen sie ab F6/F8). */
 export const CORE_POINTS = [
-	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto – nur du siehst sie, andere Konten nicht.',
-	'Deine Angaben, auch Fortschrittsfotos und Notizen zu Aktivitäten, liegen derzeit unverschlüsselt am Server. Der Betreiber des Servers kann sie technisch lesen.',
-	'Keine Werbung, keine Analyse, keine Weitergabe. Ändern und Löschen einzelner Einträge jederzeit in der App.'
+	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto – nur du siehst sie, andere Konten nicht. Keine Werbung, keine Analyse, keine Weitergabe.',
+	'Angaben zu Körper und Gesundheit (Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest – für Konten ab dem 4. 12. 2026 vor dem ersten Hochladen, für ältere freiwillig. Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
+	'Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen unverschlüsselt am Server, ebenso die Angaben älterer Konten ohne eingerichtete Verschlüsselung. Der Betreiber des Servers kann sie technisch lesen.'
+];
+
+/**
+ * Abschnitt „Verschlüsselung“ auf /datenschutz (freunde-e2e.md 8, 7.9; Stufe 1): nur Tatsachen der Technik, je Satz
+ * ein Punkt. Was verschlüsselt ist, steht nur mit der Bedingung „eingerichtet“ da (consentText.test.js).
+ */
+export const ENCRYPTION = [
+	'Zwischen App und Server ist jede Verbindung verschlüsselt (HTTPS).',
+	'Angaben zu Körper und Gesundheit (Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung). Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du, geschützt mit deiner Passphrase und einem Wiederherstellungscode. Ohne Passphrase und Code sind sie verloren – auch für den Betreiber.',
+	'Konten, die ab dem 4. 12. 2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig; ohne sie liegen die Angaben lesbar am Server. Schaltet ein älteres Konto sie ein, bleiben frühere Stände in Sicherungen des Servers, bis diese überschrieben werden.',
+	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso Aktivitäten außerhalb des Studios mit Notiz.',
+	'Puls aus Apple Health über den Kurzbefehl liegt bis zur Zuordnung zu einer Einheit, höchstens 14 Tage, unverschlüsselt am Server.',
+	'Der Server sieht, dass und wann du verschlüsselte Angaben speicherst; bei Fortschrittsfotos bleiben Datum, Ansicht, Bildmaße, Dateigröße, Anzahl und Zeitpunkt des Hochladens lesbar.',
+	'Auf deinem Gerät speichert die App deine Angaben lesbar, damit sie ohne Netz und ohne Passphrase funktioniert; schütze das Gerät mit einem Sperrcode. Beim Abmelden löscht die App sie samt Schlüssel.',
+	'Passwörter liegen nur als Hash vor, auch der Betreiber kennt sie nicht; er kann ein Passwort aber zurücksetzen. Die Verschlüsselung hängt nicht am Passwort.'
 ];
 
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
@@ -80,7 +103,7 @@ export const RECIPIENTS = [
 
 /** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App (Export und Konto löschen seit F4 in den Einstellungen). */
 export const RIGHTS = [
-	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur Datum und Ansicht) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite.' },
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur Datum und Ansicht; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
 	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort).' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },

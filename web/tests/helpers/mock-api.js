@@ -92,7 +92,7 @@ function badSession(c, body) {
 
 const CLOSED = ['invites', 'inviters', 'consent_log'];
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 3, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 4, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -411,9 +411,19 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 					db.passwordChanges = (db.passwordChanges || 0) + 1;
 					return route.fulfill({ json: db.user });
 				}
-				// Vault-Hook (backend/vault): mit e2e_on kein Klartext in den geheimen Feldern
-				const plainSecret = db.user.e2e_on && VAULT_FIELDS.find((f) => d[f] != null && d[f] !== '' && !(typeof d[f] === 'object' && !Object.keys(d[f]).length));
-				if (plainSecret) return route.fulfill({ status: 400, json: { status: 400, message: 'Failed to update record.', data: { [plainSecret]: { code: 'vault_plain', message: 'Nur verschlüsselt.' } } } });
+				// Vault-Hook (backend/vault): mit e2e_on und (seit F-E4, guardNewAccounts) bei neuen Konten kein Klartext in
+				// den geheimen Feldern; Einschalten nur mit Schlüsseldaten, Ausschalten nur als Zurücksetzen (crypt und enc_* leer).
+				const vaultErr = (field, code) => route.fulfill({ status: 400, json: { status: 400, message: 'Failed to update record.', data: { [field]: { code, message: 'Nur verschlüsselt.' } } } });
+				const plainSecret = (db.user.e2e_on || d.e2e_on === true || !photoLegacy(db)) && VAULT_FIELDS.find((f) => d[f] != null && d[f] !== '' && !(typeof d[f] === 'object' && !Object.keys(d[f]).length));
+				if (plainSecret) {
+					db.vaultRejects = (db.vaultRejects || 0) + 1;
+					return vaultErr(plainSecret, 'vault_plain');
+				}
+				if (d.e2e_on === true && !db.user.e2e_on && !d.crypt?.kid) return vaultErr('crypt', 'vault_state');
+				if (d.e2e_on === false && db.user.e2e_on && (d.crypt || VAULT_FIELDS.some((f) => d[`enc_${f}`]))) return vaultErr('e2e_on', 'vault_off');
+				const kid = d.crypt?.kid || db.user.crypt?.kid;
+				const badBlob = VAULT_FIELDS.find((f) => d[`enc_${f}`] && (d[`enc_${f}`].kid !== kid || !(db.user.e2e_on || d.e2e_on)));
+				if (badBlob) return vaultErr(`enc_${badBlob}`, 'vault_form');
 				db.patches.push(d);
 				Object.assign(db.user, d);
 			}
@@ -492,7 +502,7 @@ export function presetNewAccount() {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 3, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 4, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 
