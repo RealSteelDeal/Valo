@@ -11,8 +11,7 @@
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField, profileLine } from '$lib/profile';
 	import { signOut, refreshAuthOrLeave } from '$lib/accountApi';
-	import { holder } from '$lib/gesture';
-	import BottomSheet from '$lib/BottomSheet.svelte';
+	import LogoutSheet from '$lib/LogoutSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
 	import { saveEntry } from '$lib/body';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
@@ -29,6 +28,8 @@
 	import HrImportSettings from '$lib/HrImportSettings.svelte';
 	import DataExport from '$lib/DataExport.svelte';
 	import JsonExport from '$lib/JsonExport.svelte';
+	import ConsentSettings from '$lib/ConsentSettings.svelte';
+	import { readConsent, onConsent, hasB } from '$lib/consent';
 	import PasswordSheet from '$lib/PasswordSheet.svelte';
 	import DeleteAccountSheet from '$lib/DeleteAccountSheet.svelte';
 	import LockedNote from '$lib/LockedNote.svelte';
@@ -102,9 +103,7 @@
 		}, 600);
 	}
 
-	const keepLogout = holder();
 	let logoutAsk = $state(null);
-	const logoutView = $derived(keepLogout(logoutAsk));
 	let loggingOut = $state(false);
 	async function logout(force = false) {
 		loggingOut = true;
@@ -363,12 +362,13 @@
 		const unCoach = coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; });
 		coach.sync();
 		const unTips = tipsState.on((v, st) => { tipsV = v; tipsLocked = !!st?.locked; });
+		const unConsent = onConsent((x) => (consentV = x));
 		tipsState.sync();
 		const onMode = () => { modeV = modePref(); modeNow = resolvedMode(); };
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unCoach(); unTips(); unVault(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unCoach(); unTips(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -395,11 +395,12 @@
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import FileLock from '@lucide/svelte/icons/file-lock';
 
 	// Eine Seite mit vier Gruppen (Verschlanken N14, V10 a): je Zeile ein Link oder ein Akkordeon mit Kurzfassung des
 	// Stands; Handlungsbedarf als Markierung im Teaser. Anker öffnen ihr Akkordeon (auch #pulsgurt/#health-puls im
 	// Akkordeon „Puls & Verbindungen“) und scrollen zum Ziel.
-	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, daten: false, 'konto-loeschen': false });
+	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, datenschutz: false, daten: false, 'konto-loeschen': false });
 	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten' };
 	async function openFromHash() {
 		const id = decodeURIComponent(location.hash.slice(1));
@@ -443,6 +444,9 @@
 	// Ohne Netz nennt die Markierung im Teaser den Grund für gesperrte Knöpfe – einmal, nicht noch einmal darunter
 	const netFlag = $derived(online ? [] : [{ text: 'Braucht Netz', tone: 'info' }]);
 	const dataFlag = $derived(online ? [] : [{ text: 'Datei braucht Netz', tone: 'info' }]);
+	// Datenschutz (F6): Stand der Einwilligungen als Kurzfassung (Spiegel tl-consent, frisch über onConsent)
+	let consentV = $state(readConsent());
+	const consentTeaser = $derived(consentV ? `Gesundheitsangaben ${hasB(consentV) ? 'an' : 'aus'} · Einwilligungen und Erklärung` : 'Einwilligungen und Datenschutzerklärung');
 
 	let hri = $state({ show: false, exists: false, open: 0 });
 	const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -728,6 +732,9 @@
 			<span class="dc-body"><span class="dc-title">Verschlüsselung</span><span class="dc-teaser">{vaultSummary(vaultSt)}</span></span>
 			<ChevronRight class="dc-chev" aria-hidden="true" />
 		</a>
+		<Disclosure variant="teaser" id="datenschutz" level={3} icon={FileLock} title="Datenschutz" teaser={consentTeaser} bind:open={acc.datenschutz}>
+			<ConsentSettings {toast} {online} active={acc.datenschutz} />
+		</Disclosure>
 		<Disclosure variant="teaser" id="daten" level={3} icon={Database} title="Daten" teaser="Alles als Datei · Einheiten und Körperdaten als CSV" flags={dataFlag} bind:open={acc.daten}>
 			<JsonExport />
 			<DataExport active={acc.daten} />
@@ -753,25 +760,14 @@
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
-<BottomSheet open={!!logoutAsk} onclose={() => (logoutAsk = null)} title="Trotzdem abmelden?">
-	{#if logoutView}
-		<p>Auf diesem Gerät ist noch etwas, das nicht am Server liegt:</p>
-		<ul class="unsent">
-			{#if logoutView.waiting}<li>{logoutView.waiting === 1 ? 'eine gespeicherte Einheit' : `${logoutView.waiting} gespeicherte Einheiten`}</li>{/if}
-			{#if logoutView.activities}<li>{logoutView.activities === 1 ? 'eine gespeicherte Aktivität' : `${logoutView.activities} gespeicherte Aktivitäten`}</li>{/if}
-			{#if logoutView.photos}<li>{logoutView.photos === 1 ? 'ein Fortschrittsfoto' : `${logoutView.photos} Fortschrittsfotos`}</li>{/if}
-			{#if logoutView.running}<li>die laufende Einheit</li>{/if}
-			{#if logoutView.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
-		</ul>
-		{#if logoutView.unsent && vaultSt !== 'off' && vaultSt !== 'open'}
+<LogoutSheet ask={logoutAsk} busy={loggingOut} onconfirm={() => logout(true)} onclose={() => (logoutAsk = null)}>
+	{#snippet children(view)}
+		{#if view.unsent && vaultSt !== 'off' && vaultSt !== 'open'}
 			<!-- F-E4, Konzept 7.10: verschlüsselte Angaben gehen erst nach Einrichten bzw. Entsperren an den Server -->
 			<p>{vaultSt === 'needed' ? 'Deine Angaben zu Körper und Gesundheit sind nur auf diesem Gerät gespeichert, bis du die Verschlüsselung einrichtest.' : 'Geänderte verschlüsselte Angaben lädt die App erst hoch, wenn dieses Gerät entsperrt ist.'}{' '}<a href="/einstellungen/sicherheit">{vaultSt === 'needed' ? 'Erst sichern: Verschlüsselung einrichten' : 'Erst entsperren'}</a></p>
 		{/if}
-		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen. Gespeichertes lädt die App von selbst hoch, sobald Netz da ist – dann erst abmelden.</p>
-		<button class="danger" onclick={() => logout(true)} disabled={loggingOut}>Abmelden und löschen</button>
-		<button onclick={() => (logoutAsk = null)}>Abbrechen</button>
-	{/if}
-</BottomSheet>
+	{/snippet}
+</LogoutSheet>
 
 <style>
 	main > .tl-group-label:first-of-type { margin-top: var(--section-head-gap); }
@@ -784,7 +780,6 @@
 	.acct .mail { display: grid; gap: 2px; }
 	.acct .mail b { font-size: 16px; overflow-wrap: anywhere; }
 	.acct button { justify-self: start; }
-	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 	.device { display: grid; gap: 10px; }
 	.device p, .device ol, .device h4 { margin: 0; }
 	.device p, .device ol { font-size: 14px; }

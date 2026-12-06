@@ -1,8 +1,9 @@
 import { userField } from './userField.js';
 import { isLegacyAccount } from './legacy.js';
+import { POLICY_VERSION } from './consent.js';
 
 // Onboarding neuer Konten (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4): Stand am Konto
-// users.onboarding = { v: 1, state, step, at, hide?, offer? shown|closed } – nur der Ablauf, keine Antworten (die liegen in
+// users.onboarding = { v: 1, state, step, at, hide?, offer? shown|closed, privacy? } – nur der Ablauf, keine Antworten (die liegen in
 // profile, body_log und coach, die Einwilligungen in consent_log). Eigenes Feld, weil der Grabstein von
 // „Trainingsprofil löschen“ coach ganz ersetzt. Unbekannte Schlüssel eines neueren Stands bleiben stehen.
 
@@ -28,11 +29,23 @@ export function validOnboarding(v) {
 	if (!ISO_AT(o.at)) delete o.at;
 	if (o.hide !== true) delete o.hide;
 	if (o.offer !== 'shown' && o.offer !== 'closed') delete o.offer;
+	if (!(Number.isInteger(o.privacy) && o.privacy >= 1)) delete o.privacy;
 	if (!Object.keys(o).length) return {};
 	return { ...o, v: 1 };
 }
 
 export const onboarding = userField('onboarding', {}, validOnboarding);
+
+/**
+ * Einwilligungs-Bildschirm gezeigt (Freunde F6, `consentGate`): `privacy` = Fassung der Datenschutzerklärung, zu der die
+ * App gefragt hat („Nicht jetzt“ bzw. erledigt). Gilt für alle Geräte des Kontos; Bestandskonten fragt sie damit nur
+ * einmal (D10), eine neue Fassung nur einmal je Fassung (D9). Ändert keinen Ablauf-Stand (`state`, `at`).
+ */
+export function markPrivacyAsked(policy = POLICY_VERSION) {
+	const cur = onboarding.get() || {};
+	if ((cur.privacy || 0) >= policy) return cur;
+	return onboarding.set(validOnboarding({ ...cur, privacy: policy, v: 1 }));
+}
 
 /** Neuer Stand auf dem bisherigen (hide/offer und Unbekanntes bleiben). */
 export const withOnboarding = (cur, patch, now = new Date()) => validOnboarding({ ...(cur || {}), ...patch, v: 1, at: now.toISOString() });

@@ -1,0 +1,34 @@
+<!--
+	Rückfrage „Trotzdem abmelden?“ (F4, accountApi.signOut): listet, was auf dem Gerät noch nicht am Server liegt
+	(`devicePending`). Geteilt von den Einstellungen und dem Pflichtbildschirm /einwilligung (F6: ohne Einwilligung A
+	wartet alles auf dem Gerät). `children` = zusätzlicher Hinweis (z. B. Verschlüsselung).
+-->
+<script>
+	import BottomSheet from './BottomSheet.svelte';
+	import { holder } from './gesture.js';
+
+	let { ask = null, busy = false, onconfirm, onclose, children = undefined } = $props();
+	const keep = holder();
+	const view = $derived(keep(ask));
+</script>
+
+<BottomSheet open={!!ask} {onclose} title="Trotzdem abmelden?">
+	{#if view}
+		<p>Auf diesem Gerät ist noch etwas, das nicht am Server liegt:</p>
+		<ul class="unsent">
+			{#if view.waiting}<li>{view.waiting === 1 ? 'eine gespeicherte Einheit' : `${view.waiting} gespeicherte Einheiten`}</li>{/if}
+			{#if view.activities}<li>{view.activities === 1 ? 'eine gespeicherte Aktivität' : `${view.activities} gespeicherte Aktivitäten`}</li>{/if}
+			{#if view.photos}<li>{view.photos === 1 ? 'ein Fortschrittsfoto' : `${view.photos} Fortschrittsfotos`}</li>{/if}
+			{#if view.running}<li>die laufende Einheit</li>{/if}
+			{#if view.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
+		</ul>
+		{@render children?.(view)}
+		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen. Gespeichertes lädt die App von selbst hoch, sobald Netz da ist – dann erst abmelden.</p>
+		<button class="danger" onclick={onconfirm} disabled={busy}>Abmelden und löschen</button>
+		<button onclick={onclose}>Abbrechen</button>
+	{/if}
+</BottomSheet>
+
+<style>
+	.unsent { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+</style>

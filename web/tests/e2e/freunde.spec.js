@@ -1,6 +1,6 @@
 // Freunde-Paket F1 (Testgrundlage, docs/konzepte/freunde.md 9): zweites Konto u2 (neu, mit Einwilligung A) im Mock,
 // Server-Routen /api/about und /api/account/consent nachgebaut, Einladungen/Einwilligungen ohne Records-Zugriff.
-// Für das Bestandskonto u1 ändert F1 nichts Sichtbares.
+// Für das Bestandskonto u1 ändert F1 nichts Sichtbares; seit F6 liest die App den Stand der Einwilligungen.
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, loginOnly, presetFriend } from '../helpers/mock-api.js';
 
@@ -47,13 +47,15 @@ test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht wider
 	expect(db.consent.map((e) => `${e.kind}:${e.given}`)).toEqual(['a:true', 'b:true']);
 });
 
-test('Bestandskonto u1: keine Einwilligungsfrage, kein Aufruf der neuen Routen', async ({ page }) => {
-	const urls = [];
-	page.on('request', (r) => urls.push(r.url()));
-	await mockApi(page);
+test('Bestandskonto u1 (schon gefragt): keine Einwilligungsfrage, nur der Stand wird gelesen (F6)', async ({ page }) => {
+	const calls = [];
+	page.on('request', (r) => { if (/\/api\/(about|account|invite)/.test(r.url())) calls.push(`${r.method()} ${new URL(r.url()).pathname}`); });
+	const db = await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	await expect(page.getByText(/willige ein/)).toHaveCount(0);
-	expect(urls.filter((u) => /\/api\/(about|account|invite)/.test(u))).toEqual([]);
+	await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
+	await expect(page).toHaveURL(/\/einstellungen$/);
+	expect(calls.length).toBeGreaterThan(0);
+	expect(calls.every((c) => c === 'GET /api/account/consent')).toBe(true);
+	expect(db.consent).toEqual([]);
 });

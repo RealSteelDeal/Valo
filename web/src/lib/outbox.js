@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { uploadsHeld } from './consent.js';
 import { cachedCatalog } from './data.js';
 import { traceForUpload } from './plantrace.js';
 import { reachedServer } from './safeSend.js';
@@ -109,6 +110,7 @@ async function created(create) {
 async function doFlush() {
 	if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 	if (!pb.authStore.isValid) return;
+	if (uploadsHeld()) return; // Konto ab dem Stichtag ohne Einwilligung A (Freunde F6): Einheiten warten auf dem Gerät
 	const { exercises, templates } = cachedCatalog();
 	const exId = Object.fromEntries(exercises.map((e) => [e.key, e.id]));
 	const tplId = Object.fromEntries(templates.map((t) => [t.key, t.id]));

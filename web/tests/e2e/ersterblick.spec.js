@@ -241,11 +241,12 @@ test('Wochenkalender: erledigter geplanter Tag durchgezogen und getönt, offener
 // Onboarding (E7, Konzept 4.3): je Bildschirm genau eine Hauptaktion, fest unten und ganz sichtbar, keine Fehlerfarbe vor
 // dem Versuch, höchstens 3 Karten; „Training“ (Bildschirm 4) ganz ohne Scrollen über der Leiste.
 test('Erster Blick (neu): Onboarding je Bildschirm', async ({ page }) => {
-	await mockApi(page, { preset: presetNewAccount() });
+	// Ohne A (im Dashboard angelegt, F6): erst der Pflichtbildschirm „Deine Daten“ (/einwilligung), dann das Onboarding
+	await mockApi(page, { preset: presetNewAccount({ consent: false }) });
 	await loginOnly(page);
-	await expect(page).toHaveURL(/\/willkommen$/);
+	await expect(page).toHaveURL(/\/einwilligung/);
 	const steps = [
-		['Willkommen', 'Los geht’s'], ['Deine Daten', 'Einverstanden'], ['Über dich', 'Weiter'], ['Erfahrung und Zeit', 'Weiter'],
+		['Deine Daten', 'Einverstanden'], ['Willkommen', 'Los geht’s'], ['Über dich', 'Weiter'], ['Erfahrung und Zeit', 'Weiter'],
 		['Deine Ziele', 'Weiter'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Weiter'], ['Dein Plan', null]
 	];
 	for (const [title, go] of steps) {
@@ -258,7 +259,7 @@ test('Erster Blick (neu): Onboarding je Bildschirm', async ({ page }) => {
 			const last = await page.locator('.ob-body > :last-child').evaluate((el) => el.getBoundingClientRect().bottom);
 			expect(last, 'Training ohne Scrollen').toBeLessThanOrEqual(barTop);
 		}
-		if (go) await page.locator('.ob-bar').getByRole('button', { name: go, exact: true }).click();
+		if (go) await page.locator('.ob-bar, .cs-bar').getByRole('button', { name: go, exact: true }).click();
 	}
 	await expect(page.locator('[data-plan-preview]')).toBeVisible();
 });

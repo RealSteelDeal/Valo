@@ -10,6 +10,7 @@
 // Schlüssel. Die App wertet Fotos nicht aus (3.4.4). Nie in Mitteilungen, CSV, Apple Health, Tipps oder externe
 // Anfragen (Test in photos.test.js).
 import { pb } from './pb.js';
+import { uploadsHeld } from './consent.js';
 import { reachedServer } from './safeSend.js';
 import { newClientId } from './outbox.js';
 import { isLegacyAccount } from './legacy.js';
@@ -712,7 +713,7 @@ async function uploadContext() {
 }
 
 async function doFlush() {
-	if (held()) return;
+	if (held() || uploadsHeld()) return; // uploadsHeld: ohne Einwilligung A (Freunde F6) wartet das Foto auf dem Gerät
 	const ctx = await uploadContext();
 	// „Später“ bzw. gesperrt: bleibt wartend, bis eingerichtet bzw. entsperrt ist (onVaultKey startet den Upload).
 	if (!ctx || (ctx.mode !== 'plain' && ctx.mode !== 'encrypt')) return;

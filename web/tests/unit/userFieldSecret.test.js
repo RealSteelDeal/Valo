@@ -12,6 +12,10 @@ import { tipsState, validTips, mergeTips, markShown, pickTips } from '../../src/
 import { profileField, saveProfile } from '../../src/lib/profile.js';
 import '../../src/lib/exNotes.js';
 import { bodyMore, syncGoalStart, markSeen, addDef, saveMoreEntry, deleteDay } from '../../src/lib/bodyMore.js';
+import { consentPolicy } from '../../src/lib/consent.js';
+
+// Neue Konten hier mit Einwilligung A (Registrierung); die Sperre ohne A (Freunde F6) prüft consent.test.js.
+consentPolicy.holdWithoutA = false;
 
 // Ende-zu-Ende-Verschlüsselung Stufe 1, Schnitt F-E3 (Konzept freunde-e2e.md 7.1, 7.4, 7.10): userField mit `secret`
 // gegen einen Fake-Server, der sich wie PocketBase mit dem Hook aus backend/vault verhält (Klartext bei e2e_on → 400).

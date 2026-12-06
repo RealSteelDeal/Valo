@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { uploadsHeld } from './consent.js';
 import { encField, encryptField, decryptField } from './vault.js';
 import { loadVaultKey, vaultKey, dropVaultKey, onVaultKey, vaultIdle } from './vaultKey.js';
 import { isLegacyAccount } from './legacy.js';
@@ -107,7 +108,7 @@ export function discardSecretValues() {
 	for (const f of fields) if (f.secret) f.discard();
 }
 
-export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false } = {}) {
+export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false, beforeUpload } = {}) {
 	const key = `tl-${field}`;
 	const ef = encField(field);
 	const listeners = new Set();
@@ -129,6 +130,8 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 	};
 	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 	const users = () => pb.collection('users');
+	// `beforeUpload(value)` (Freunde F6, coach): Wert, der hochgeht (z. B. ohne Gesundheitsangaben nach einem Widerruf),
+	// oder null = in diesem Durchgang nicht hochladen (Stand unbekannt); er bleibt dann „dirty“.
 	let running = null;
 	let again = false;
 	// Geheimes Feld: beim Klartext-Abgleich auch `e2e_on`/`crypt` mitlesen. Der angemeldete Datensatz kann veraltet sein
@@ -160,6 +163,11 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 					const rec = await users().getOne(uid, { fields: 'e2e_on,crypt' });
 					if (gone()) return;
 					if (nowEncrypted(uid, rec)) return hop ? undefined : secretSync(uid, gone, true);
+				}
+				if (beforeUpload) {
+					const up = await beforeUpload(value);
+					if (gone() || up == null) return;
+					value = normalize(up);
 				}
 				await users().update(uid, { [field]: value });
 				if (gone()) return;
@@ -214,6 +222,11 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 				try { server = await serverValue(); } catch { return; } // unlesbar: nicht überschreiben, bleibt „dirty“
 				value = normalize(merge(st.base ?? normalize(fallback), st.value, server));
 			}
+			if (beforeUpload) {
+				const up = await beforeUpload(value);
+				if (gone() || up == null) return;
+				value = normalize(up);
+			}
 			const blob = await encryptField(k.key, k.kid, uid, field, value);
 			if (gone()) return;
 			await users().update(uid, { [ef]: blob });
@@ -228,6 +241,8 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 		if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 		const uid = pb.authStore.isValid ? pb.authStore.record?.id : null;
 		if (!uid) return;
+		// Konto ab dem Stichtag ohne Einwilligung A (Freunde F6): nichts abgleichen, Änderungen bleiben auf dem Gerät.
+		if (uploadsHeld()) return;
 		// Nach Abmelden oder Kontowechsel nichts mehr schreiben (Daten gehören dann nicht mehr hierher).
 		const gone = () => !pb.authStore.isValid || pb.authStore.record?.id !== uid;
 		try {

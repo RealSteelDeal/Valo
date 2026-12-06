@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import {
 	POLICY_VERSION, POLICY_DATE, E2E_STAGE, DRAFT_NOTE, PENDING, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, RECIPIENTS,
 	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate,
-	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE, ENCRYPTION, ONBOARDING_FACTS
+	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE, ENCRYPTION, ONBOARDING_FACTS, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B,
+	LEGACY_PLAIN_POINT, corePoints
 } from '../../src/lib/privacy.js';
 import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, PHOTO_READABLE, photoTexts } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
@@ -17,10 +18,12 @@ import { entryFor } from '../../src/lib/storageInfo.js';
 // P4-6: Änderungsliste der Fassung 2 und die Texte der Fotos-Seite gehören dazu. P4-7: Die Texte zur Verschlüsselung
 // der Fotos (PHOTO_VAULT) stehen nur bei Konten, deren Fotos der Server nur verschlüsselt annimmt (eigener Test unten).
 const PHOTO_TEXTS = [PHOTO_STORAGE, PHOTO_PRIVATE.title, PHOTO_PRIVATE.text, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT.setupPrivate.title, PHOTO_VAULT.setupPrivate.text];
-const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...ENCRYPTION, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS, ...ONBOARDING_FACTS.map((f) => f.text)];
+const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...ENCRYPTION, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS, ...ONBOARDING_FACTS.map((f) => f.text), LEGACY_PLAIN_POINT, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B];
 const page = readFileSync(new URL('../../src/routes/datenschutz/+page.svelte', import.meta.url), 'utf8');
 const photoPage = readFileSync(new URL('../../src/routes/koerper/fotos/+page.svelte', import.meta.url), 'utf8');
 const welcomePage = readFileSync(new URL('../../src/routes/willkommen/+page.svelte', import.meta.url), 'utf8');
+const consentPage = readFileSync(new URL('../../src/routes/einwilligung/+page.svelte', import.meta.url), 'utf8');
+const layoutPage = readFileSync(new URL('../../src/routes/+layout.svelte', import.meta.url), 'utf8');
 
 test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings und Puls ehrlich unverschlüsselt', () => {
 	assert.equal(E2E_STAGE, 1);
@@ -201,13 +204,11 @@ test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) ge
 	assert.equal(POLICY_DATE, '2026-12-06');
 });
 
-test('Stand: keine Rückfrage versprochen, solange es keine Einwilligungs-Bildschirme gibt (bis F6)', () => {
-	// Fassung 2 ist aktiv, die App fragt aber noch nicht nach (Bildschirme ab F6/F8). Steht hier ein Versprechen,
-	// muss es eine Rückfrage geben – sonst stimmt die Seite nicht.
-	const asks = /fragt (die App )?(dich )?(erneut|noch einmal|nach)|wirst du erneut gefragt/i;
-	for (const t of [...ALL(), page]) assert.doesNotMatch(t, asks);
+test('Stand: Rückfrage bei neuer Fassung versprochen, weil es sie seit F6 gibt (/einwilligung)', () => {
+	assert.match(POLICY_NOTE, /fragt die App beim nächsten Start einmal nach/);
 	assert.ok(page.includes('POLICY_NOTE'));
-	assert.match(POLICY_NOTE, /späteren Version/);
+	assert.ok(consentPage.includes("'policy'") && consentPage.includes('changesSince'), '/einwilligung zeigt die Änderungen der Fassung');
+	assert.ok(layoutPage.includes('consentGate'), 'das Layout führt hin');
 });
 
 test('Fotos (P4-7): Texte zur Verschlüsselung nur bei Konten, deren Fotos nur verschlüsselt gesichert werden', () => {
@@ -242,8 +243,18 @@ test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7
 	const wo = ONBOARDING_FACTS.find((f) => f.label === 'Wo').text;
 	assert.match(wo, /nur verschlüsselt, sobald du die Verschlüsselung einrichtest/);
 	assert.match(wo, /nur auf diesem Gerät/);
-	// Antworten zum Training landen auch ohne Einwilligung im Trainingsprofil – der Text sagt es
-	assert.match(ONBOARDING_FACTS[0].text, /auch ohne Einwilligung im Trainingsprofil/);
+	// seit F6 Pflicht: ohne A speichert die App nichts am Server, deshalb kein „auch ohne Einwilligung“ mehr
+	assert.doesNotMatch(ONBOARDING_FACTS[0].text, /ohne Einwilligung/);
+	assert.match(CONSENT_A_REQUIRED, /Ohne deine Einwilligung kann die App nichts speichern/);
+	assert.match(REVOKE_A, /Konto löschst/);
+	assert.match(REVOKE_B, /Einstellungen → Konto → Datenschutz/);
+	// Widerruf B steht mit seinem Weg auch in den Rechten
+	assert.ok(RIGHTS.some((r) => /Widerruf/.test(r.title) && /Einstellungen → Konto → Datenschutz/.test(r.way)));
+	// Bestandskonto ohne Verschlüsselung: zweiter Kernpunkt sagt „unverschlüsselt“ statt Verschlüsselung zu versprechen
+	assert.equal(corePoints(true, false)[1], LEGACY_PLAIN_POINT);
+	assert.match(LEGACY_PLAIN_POINT, /derzeit unverschlüsselt am Server/);
+	assert.deepEqual(corePoints(true, true), CORE_POINTS);
+	assert.deepEqual(corePoints(false, false), CORE_POINTS);
 	assert.ok(welcomePage.includes('ONBOARDING_FACTS'), '/willkommen nimmt die Texte aus privacy.js');
 	assert.doesNotMatch(welcomePage, /nur du liest/);
 	assert.doesNotMatch(welcomePage, /Angaben zum Training[^']*nur mit deiner Einwilligung/);

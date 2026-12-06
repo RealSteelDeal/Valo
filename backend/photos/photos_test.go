@@ -112,6 +112,13 @@ func newUser(t *testing.T, legacy, vaultOn bool) *core.Record {
 	if err := testApp.Save(u); err != nil {
 		t.Fatal(err)
 	}
+	// Neue Konten haben Einwilligung A (Registrierung bzw. Pflichtbildschirm); ohne sie sperrt der Hook aus
+	// backend/account jedes Anlegen (Freunde F6). Das gilt hier nicht als Prüfgegenstand.
+	if !legacy {
+		if err := account.AppendConsent(testApp, u.Id, "a", true, "a1", account.PolicyVersion, "onboarding", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return u
 }
 

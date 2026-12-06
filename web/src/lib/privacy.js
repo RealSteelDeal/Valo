@@ -6,7 +6,7 @@
 // Notizen und Aktivitäten bleiben Klartext (Stufe 2 später). Test: consentText.test.js.
 // Fassung 2 (P4-6, koerper-p4.md 4, Entscheidung 24): Fortschrittsfotos neu, Aktivitäten außerhalb des Studios und
 // eigene Messwerte zur Klarstellung (`POLICY_CHANGES`); den Bildschirm „Die Datenschutzerklärung hat sich geändert“
-// baut Freunde F6, bis dahin steht die Liste auf /datenschutz. Fassung 3 (F-E4): Verschlüsselung auf dem Gerät.
+// baut Freunde F6 (/einwilligung), die Liste steht auch auf /datenschutz. Fassung 3 (F-E4): Verschlüsselung auf dem Gerät.
 // Fassung 4 (Erfolge EF-1): Pausen der Serie (nur Datum) in der Kategorie Trainings. Fassung 5 (Erfolge EF-2):
 // gezeigte Meilensteine (Kennung und Datum) in der Kategorie Trainings.
 import { pb } from './pb.js';
@@ -14,8 +14,8 @@ import { POLICY_VERSION } from './consent.js';
 
 export { POLICY_VERSION };
 /**
- * Änderungen je Fassung (Freunde 3.6: Liste auf dem Bildschirm „Die Datenschutzerklärung hat sich geändert“, ab F6;
- * bis dahin auf /datenschutz). Fassung 1 ist die erste und hat keine Liste.
+ * Änderungen je Fassung (Freunde 3.6: Liste auf dem Bildschirm „Die Datenschutzerklärung hat sich geändert“ seit F6,
+ * `changesSince`, und auf /datenschutz). Fassung 1 ist die erste und hat keine Liste.
  */
 export const POLICY_CHANGES = {
 	2: [
@@ -39,10 +39,10 @@ export const POLICY_CHANGES = {
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
 export const POLICY_DATE = '2026-12-06';
 /**
- * Satz unter „Stand“: Bis F6 (Einwilligungs-Bildschirme) fragt die App bei einer neuen Fassung nicht nach, also
- * verspricht die Seite das auch nicht (consentText.test.js).
+ * Satz unter „Stand“: Seit F6 fragt die App bei einer neuen Fassung einmal nach (Bildschirm „Die Datenschutzerklärung
+ * hat sich geändert“, /einwilligung; consentText.test.js).
  */
-export const POLICY_NOTE = 'Was sich in dieser Fassung geändert hat, steht darunter. Eine Rückfrage in der App bei wesentlichen Änderungen kommt mit einer späteren Version.';
+export const POLICY_NOTE = 'Was sich in dieser Fassung geändert hat, steht darunter. Bei einer neuen Fassung fragt die App beim nächsten Start einmal nach.';
 /** Stufe der Verschlüsselung auf dem Gerät: 0 = keine, 1 = Profil- und Körperangaben (seit F-E4), 2 = auch Einheiten. */
 export const E2E_STAGE = 1;
 export const DRAFT_NOTE = 'Entwurf ohne Rechtsberatung: Die Endfassung dieser Erklärung wird mit einer Fachperson geklärt.';
@@ -62,12 +62,20 @@ const notOk = (state) => (state === 'loading' ? LOADING : state === 'offline' ? 
  */
 export const PRIVACY_SUMMARY = 'Diese App speichert deine Trainings- und Körperdaten nur, damit du sie erfassen und auswerten kannst.';
 
-/** Drei Kernpunkte (6.3; Registrierung und „Deine Daten“ übernehmen sie ab F6/F8). */
+/** Drei Kernpunkte (6.3; „Deine Daten“ seit F6 über `corePoints`, Registrierung mit F8). */
 export const CORE_POINTS = [
 	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto – nur du siehst sie, andere Konten nicht. Keine Werbung, keine Analyse, keine Weitergabe.',
 	'Angaben zu Körper und Gesundheit (Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest – für Konten ab dem 4. 12. 2026 vor dem ersten Hochladen, für ältere freiwillig. Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
 	'Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen unverschlüsselt am Server, ebenso die Angaben älterer Konten ohne eingerichtete Verschlüsselung. Der Betreiber des Servers kann sie technisch lesen.'
 ];
+
+/**
+ * Zweiter Kernpunkt für ein Bestandskonto ohne eingerichtete Verschlüsselung (Konzept 3.6, 6.3): Seine Angaben liegen
+ * schon lesbar am Server; der Bildschirm „Deine Daten“ sagt das, statt Verschlüsselung zu versprechen.
+ */
+export const LEGACY_PLAIN_POINT = 'Deine Angaben liegen derzeit unverschlüsselt am Server; der Betreiber des Servers kann sie technisch lesen. Verschlüsseln kannst du sie unter Einstellungen → Konto → Verschlüsselung.';
+/** Kernpunkte für das angemeldete Konto (Bestandskonto ohne `e2e_on`: Variante mit `LEGACY_PLAIN_POINT`). */
+export const corePoints = (legacy, e2eOn) => (legacy && !e2eOn ? [CORE_POINTS[0], LEGACY_PLAIN_POINT, CORE_POINTS[2]] : CORE_POINTS);
 
 /**
  * Abschnitt „Verschlüsselung“ auf /datenschutz (freunde-e2e.md 8, 7.9; Stufe 1): nur Tatsachen der Technik, je Satz
@@ -85,17 +93,23 @@ export const ENCRYPTION = [
 ];
 
 /**
- * Einwilligung A im Onboarding („Deine Daten“, Einfach E7): was, wo, wofür, was nie. „Wo“ wie die Kernpunkte für Konten
- * ab dem Stichtag (nur sie fragt die App, E2E_STAGE 1): am Server nur verschlüsselt, sobald eingerichtet, bis dahin nur
- * auf dem Gerät; „Was“ nennt, dass Antworten zum Training auch ohne Einwilligung im
- * Trainingsprofil landen (der Plan entsteht dann nur aus ihnen, Konzept 4.3). Test: consentText.test.js.
+ * Einwilligung A auf „Deine Daten“ (Einfach E7, seit Freunde F6 Pflicht für Konten ab dem Stichtag): was, wo, wofür,
+ * was nie. „Wo“ wie die Kernpunkte für Konten ab dem Stichtag (nur sie fragt der Pflichtbildschirm, E2E_STAGE 1): am
+ * Server nur verschlüsselt, sobald eingerichtet, bis dahin nur auf dem Gerät. Ohne A speichert die App nichts am Server
+ * (Outbox und Kontofelder halten an, der Server weist ab). Test: consentText.test.js.
  */
 export const ONBOARDING_FACTS = [
-	{ label: 'Was', text: 'Körperdaten (Geburtsjahr, Geschlecht, Gewicht, Größe, Taille, Ruhepuls). Einschränkungen fragt die App danach eigens. Antworten zum Training (Erfahrung, Zeit, Ziele) speichert sie auch ohne Einwilligung im Trainingsprofil.' },
-	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Am Server liegen sie nur verschlüsselt, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung); bis dahin bleiben sie nur auf diesem Gerät.' },
-	{ label: 'Wofür', text: 'Plan, Kalorien, Pulszonen' },
+	{ label: 'Was', text: 'Trainings (Einheiten, Sätze, Ausdauer, Schulterwert), Körperdaten (Geburtsjahr, Geschlecht, Gewicht, Größe, Maße) und Pulswerte. Einschränkungen fragt die App eigens.' },
+	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Körperdaten und Trainingsprofil liegen am Server nur verschlüsselt, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung); bis dahin bleiben sie nur auf diesem Gerät. Trainings mit Puls und Schulterwert liegen unverschlüsselt am Server.' },
+	{ label: 'Wofür', text: 'Trainingslog, Auswertung, Plan, Kalorien, Pulszonen und Tipps' },
 	{ label: 'Nie', text: 'in Mitteilungstexten, im CSV-Export, in Apple Health oder in Anfragen an andere Dienste' }
 ];
+
+/** Ohne A (Pflicht ab dem Stichtag): kein Weg daran vorbei außer Abmelden (Konzept 3.6, D8). */
+export const CONSENT_A_REQUIRED = 'Ohne deine Einwilligung kann die App nichts speichern. Was du bis dahin eingibst, bleibt auf diesem Gerät.';
+/** Widerruf A bzw. B, unter den Einwilligungen (Art. 7 Abs. 3). */
+export const REVOKE_A = 'Widerrufen kannst du diese Einwilligung, indem du dein Konto löschst (Einstellungen → Konto). Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
+export const REVOKE_B = 'Widerruf jederzeit unter Einstellungen → Konto → Datenschutz; die Angaben werden dann gelöscht. Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
 
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
@@ -124,7 +138,7 @@ export const RIGHTS = [
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
 	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort).' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },
-	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft; Einschränkungen im Trainingsprofil löschen bzw. das Konto löschen.' },
+	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft: Gesundheitsangaben (Einschränkungen, ärztliche Klärung) mit dem Schalter unter Einstellungen → Konto → Datenschutz; Trainings-, Körper- und Pulsdaten, indem du das Konto löschst.' },
 	{ title: 'Beschwerde', way: 'Bei der Datenschutzbehörde (in Österreich: dsb.gv.at).' }
 ];
 

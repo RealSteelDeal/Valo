@@ -17,6 +17,10 @@ import {
 	resetVault, resetLostText, passphraseErrors, codeErrors, resetPhotoCount
 } from '../../src/lib/vaultSetup.js';
 import { setVaultKey, dropVaultKey, pauseVault, vaultPaused } from '../../src/lib/vaultKey.js';
+import { consentPolicy } from '../../src/lib/consent.js';
+
+// Neue Konten hier mit Einwilligung A (Registrierung); die Sperre ohne A (Freunde F6) prüft consent.test.js.
+consentPolicy.holdWithoutA = false;
 
 // Freunde F-E4 (Konzept freunde-e2e.md 7.2, 7.3): Einrichten und Entsperren gegen einen Fake-Server mit dem Hook aus
 // backend/vault (Klartext bei e2e_on → 400). Prüft, dass nur `crypt`, `e2e_on` und `enc_*` zum Server gehen.

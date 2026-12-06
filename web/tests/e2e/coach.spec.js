@@ -6,6 +6,10 @@ const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const coachPatches = (db) => db.patches.filter((p) => 'coach' in p).map((p) => p.coach);
+// Einwilligungen im Mock-Protokoll (Freunde F6)
+const A = { kind: 'a', given: true, text: 'a1', policy: 5, source: 'register', at: '2026-12-04T10:00:00Z' };
+const B = (given = true, at = '2026-12-04T10:01:00Z') => ({ kind: 'b', given, text: 'b1', policy: 5, source: 'settings', at });
+const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'], note: '' };
 const legacy = (page) => page.locator('.rest.legacy');
 
 // E2 (Verschlanken N15): jede Frage ist ein Akkordeon mit der Antwort im Teaser; aufklappen, falls zu
@@ -222,6 +226,7 @@ test('„Trainingsprofil löschen“ hinterlässt einen Grabstein, die Vorschlag
 test('Neues Konto (nach dem Stichtag angelegt): keine Vorschlagskarte, kein Meiden-Rückfall im Picker; eigene Einschränkung wirkt', async ({ page }) => {
 	const p = presetRoutines({ phase: 'b' });
 	p.user.created = '2026-12-04 10:00:00.000Z';
+	p.consent = [A, B()]; // seit F6: A Pflicht, Einschränkungen nur mit B
 	p.exercises = [{ id: 'ex_dips', key: 'xdips001.u.u1', name: 'Dips', kind: 'kraft', user: 'u1', muscles: ['trizeps'], tracking: 'weight_reps', archived: false, hint: '', help: {} }];
 	await mockApi(page, { preset: p });
 	await login(page);
@@ -497,4 +502,69 @@ test('Plan-Link mit ungespeicherten Änderungen fragt „Erst speichern?“', as
 	await ask.getByRole('button', { name: 'Speichern und weiter' }).click();
 	await expect(page).toHaveURL(/\/(plan\/aktualisieren|willkommen\?neustart)/);
 	await expect.poll(() => coachPatches(db).at(-1)?.experience).toBe('gt2y');
+});
+
+// ---------- Freunde F6: Einwilligung B (Konzept freunde.md 3.6) ----------
+
+test('Widerruf B: Schalter unter Konto → Datenschutz setzt restrictions: [] (entschieden), löscht die Klärung; Rückgängig stellt her', async ({ page }) => {
+	const p = presetRoutines();
+	p.user.coach = { v: 1, experience: 'gt2y', restrictions: [SHOULDER], medical_clearance: 'ja' };
+	p.consent = [A, B()];
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/einstellungen#datenschutz');
+	const set = page.locator('[data-consent-settings]');
+	const sw = set.getByRole('switch', { name: 'Gesundheitsangaben (Einwilligung)' });
+	await expect(sw).toBeChecked();
+	await sw.click();
+	await expect.poll(() => db.consent.at(-1)).toMatchObject({ kind: 'b', given: false, source: 'settings' });
+	await expect(sw).not.toBeChecked();
+	await expect.poll(() => coachPatches(db).at(-1)).toEqual({ v: 1, experience: 'gt2y', restrictions: [] });
+	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => db.consent.at(-1)).toMatchObject({ kind: 'b', given: true });
+	await expect.poll(() => coachPatches(db).at(-1)).toMatchObject({ restrictions: [SHOULDER], medical_clearance: 'ja' });
+	await expect(sw).toBeChecked();
+
+	// noch einmal widerrufen: im Trainingsprofil gesperrt mit Grund, die Vorschlagskarte kommt nicht zurück (entschieden)
+	await sw.click();
+	await expect.poll(() => db.consent.at(-1)).toMatchObject({ kind: 'b', given: false });
+	await openProfile(page);
+	await expect(page.locator('[data-b-locked="res"]')).toContainText('braucht die App deine Einwilligung zu Gesundheitsangaben');
+	await expect(legacy(page)).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Einschränkung hinzufügen' })).toHaveCount(0);
+	await expect(page.locator('#q-med > summary')).toContainText('Einwilligung fehlt');
+});
+
+test('Strip vor Upload: veralteter Spiegel „B erteilt“, anderes Gerät hat widerrufen → Einschränkungen gehen nicht wieder hoch', async ({ page }) => {
+	const p = presetRoutines();
+	p.user.coach = { v: 1, restrictions: [SHOULDER], medical_clearance: 'nein' };
+	p.consent = [A, B()];
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await openProfile(page);
+	await expect(page.locator('.rest').filter({ hasText: 'Schulter' })).toBeVisible();
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-consent')).b.given)).toBe(true);
+	db.consent.push(B(false, '2026-12-05T10:00:00Z')); // Widerruf auf einem anderen Gerät
+	await (await question(page, 'exp')).getByRole('radio', { name: /Mehr als 2 Jahre/ }).click();
+	await saveBtn(page).click();
+	await expect.poll(() => coachPatches(db).at(-1)?.experience).toBe('gt2y');
+	expect(coachPatches(db).at(-1).restrictions).toEqual([]);
+	expect(coachPatches(db).at(-1).medical_clearance).toBeUndefined();
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-consent')).b.given)).toBe(false);
+});
+
+test('Bestandskonto mit „Nicht jetzt“ (kein B-Eintrag): Einschränkungen, Entscheidung und offener Vorschlag bleiben, nichts gesperrt', async ({ page }) => {
+	const p = presetRoutines();
+	p.user.coach = { v: 1, restrictions: [{ area: 'knie', side: '', kind: 'chronisch', avoid: ['impact'], ask: [] }], legacy_open: true };
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await openProfile(page);
+	await expect(page.locator('[data-b-locked]')).toHaveCount(0);
+	await expect(legacy(page)).toBeVisible();
+	await expect(page.locator('.rest').filter({ hasText: 'Knie' })).toBeVisible();
+	await (await question(page, 'exp')).getByRole('radio', { name: /Mehr als 2 Jahre/ }).click();
+	await saveBtn(page).click();
+	await expect.poll(() => coachPatches(db).at(-1)?.experience).toBe('gt2y');
+	expect(coachPatches(db).at(-1)).toMatchObject({ legacy_open: true, restrictions: [{ area: 'knie' }] });
+	expect(db.consent).toEqual([]);
 });

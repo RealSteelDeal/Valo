@@ -1,5 +1,6 @@
 import { userField } from './userField.js';
 import { pb } from './pb.js';
+import { coachForUpload } from './consent.js';
 import { LEGACY_BEFORE, parsePbDate, isLegacyAccount } from './legacy.js';
 import { MUSCLE_GROUPS } from './muscles.js';
 import { stressOf } from './exercises.js';
@@ -163,7 +164,8 @@ export function validCoach(v) {
 	return o;
 }
 
-export const coach = userField('coach', {}, validCoach, { secret: true });
+// Vor jedem Hochladen (Freunde F6, 3.6): ohne erteilte B gehen Einschränkungen und ärztliche Klärung nicht mehr hoch.
+export const coach = userField('coach', {}, validCoach, { secret: true, beforeUpload: (v) => coachForUpload(v) });
 /**
  * Nur „Was fällt schwer?“ gesetzt (z. B. „Nicht nötig“ ohne Trainingsprofil): gilt nicht als ausgefülltes Profil,
  * sonst stünde in den Einstellungen „Ausgefüllt“ und „Übernehmen“ schriebe `plan_applied` (G).

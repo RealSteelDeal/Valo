@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { uploadsHeld } from './consent.js';
 import { reachedServer } from './safeSend.js';
 import { newClientId } from './outbox.js';
 import { ACTIVITY_FIELDS } from './stats.js';
@@ -141,6 +142,7 @@ async function doFlush() {
 	// unter dem neuen Konto hochladen (die Warteschlange gehört dem Besitzer in `tl-owner`).
 	const owner = ownerOf();
 	if (!uid || (owner && owner !== uid)) return;
+	if (uploadsHeld()) return; // ohne Einwilligung A (Freunde F6): wartet auf dem Gerät
 	for (const it of readActivityQueue()) {
 		// Inzwischen gelöscht (Konto gewechselt, Daten gelöscht)? Dann nicht mehr hochladen.
 		if (!readActivityQueue().some((x) => x.client_id === it.client_id)) continue;

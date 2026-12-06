@@ -21,7 +21,8 @@
 	import '$lib/coach';
 	import '$lib/tips';
 	import '$lib/progressField';
-	import '$lib/onboarding';
+	import { onboarding } from '$lib/onboarding';
+	import { loadConsent, readConsent, onConsent, consentGate, requiresA, uploadsHeld } from '$lib/consent';
 	import { refreshPush, releaseDevice } from '$lib/push';
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
 	import { pb, pendingWrites, onAuthRejected } from '$lib/pb';
@@ -42,9 +43,32 @@
 	pb.authStore.onChange(() => {
 		const was = authed;
 		authed = pb.authStore.isValid;
-		if (authed && !was) { hrStart(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); } // gerade angemeldet (anderes Konto: activityOutbox wartet auf claimDevice)
+		if (authed && !was) { hrStart(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); refreshConsent(); } // gerade angemeldet (anderes Konto: activityOutbox wartet auf claimDevice)
 	});
 	const showTabs = $derived(authed && showsTabs(page.url.pathname));
+
+	// Einwilligungen (Freunde F6, Konzept 3.6, D8–D10): Stand vom Server laden (Start, „online“, Anmelden); fehlt A bei
+	// einem Konto ab dem Stichtag, Bestandskonto noch nie gefragt bzw. neue Fassung → /einwilligung (auch vor dem
+	// Onboarding: A vor jeder Eingabe; dessen Schritt „Deine Daten“ bleibt nur für einen ohne Netz unbekannten Stand).
+	// Öffentliche Seiten bleiben frei, Seiten mit offenen Eingaben bis zur nächsten Navigation.
+	const GATE_FREE = ['/einwilligung', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise'];
+	const GATE_LATER = ['/einheit', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/plan/routine', '/plan/aktualisieren', '/einstellungen/training', '/einstellungen/sicherheit'];
+	function checkGate(st = readConsent()) {
+		if (!pb.authStore.isValid) return;
+		const path = location.pathname.replace(/\/$/, '') || '/';
+		if (GATE_FREE.includes(path) || GATE_LATER.includes(path) || live.s) return;
+		const record = pb.authStore.record;
+		const asked = Math.max(onboarding.get()?.privacy || 0, record?.onboarding?.privacy || 0);
+		if (!consentGate({ record, st, asked })) return;
+		goto(`/einwilligung?ziel=${encodeURIComponent(path + location.search + location.hash)}`, { replaceState: true });
+	}
+	const refreshConsent = () => { if (pb.authStore.isValid && navigator.onLine) loadConsent().catch(() => {}); };
+	// Erst mit A lädt ein Konto ab dem Stichtag hoch (uploadsHeld): sobald der Stand A belegt, Wartendes nachholen.
+	onConsent((st) => {
+		const record = pb.authStore.record;
+		if (requiresA(record) && !uploadsHeld(record, st)) { flush(); flushActivities(); flushPhotosIfWaiting(); syncUserFields(); }
+		checkGate(st);
+	});
 
 	// Neue Version der Web-App: neu laden, sobald es sicher ist (appUpdate.js), nie in der iPhone-App.
 	const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]), textarea, select, [contenteditable="true"]';
@@ -71,6 +95,7 @@
 	afterNavigate(() => {
 		clearTimeout(retry);
 		if (!updater.maybeReload() && updated.current) retry = setTimeout(updater.maybeReload, 1000);
+		checkGate();
 	});
 
 	// Jede 401 einer angemeldeten Anfrage (auch aus Seiten, vor deren onMount): abmelden und fragen, ob es das Konto noch
@@ -114,6 +139,7 @@
 				// Hat jemand schon angefangen, sich anzumelden (data-unsaved), bleibt die Eingabe: geleert ist das Gerät trotzdem
 				if ((await leaveIfGone()) === 'deleted' && !document.querySelector('[data-unsaved]')) { location.replace(GONE_URL); return; }
 			}
+			refreshConsent();
 			const uploaded = flush();
 			flushActivities();
 			flushPhotosIfWaiting();
@@ -124,7 +150,7 @@
 			Promise.resolve(uploaded).finally(hrStart);
 		})();
 		// Wie beim Start erst hochladen, dann zuordnen (sonst träfe der Abgleich wartende Einheiten mitten im Upload).
-		const online = () => { syncUserFields(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
+		const online = () => { refreshConsent(); syncUserFields(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
 		addEventListener('online', online);
 		updater.run();
 		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.

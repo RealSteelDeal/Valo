@@ -67,7 +67,9 @@ const pbNow = () => new Date().toISOString().replace('T', ' ');
 // Geheime Kontofelder (vault.js SECRET_FIELDS): bei e2e_on nur als enc_<feld>
 const VAULT_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_more'];
 // created vor dem Stichtag LEGACY_BEFORE (coach.js): Bestandskonto mit Meiden-Rückfall und Schulter-Vorschlag.
-const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z' };
+// `onboarding.privacy` = Fassung, zu der die App schon gefragt hat (Freunde F6): Das Bestandskonto sieht „Deine Daten“
+// sonst beim ersten Start; Tests dafür nehmen presetAskPrivacy().
+const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z', onboarding: { v: 1, privacy: 5 } };
 
 // `db` aus einem früheren Aufruf übergeben, um ein zweites Gerät mit demselben Konto zu simulieren.
 // templates.blocks ist in PocketBase ein Pflicht-JSON-Feld: [] oder null gilt als leer.
@@ -91,6 +93,15 @@ function badSession(c, body) {
 }
 
 const CLOSED = ['invites', 'inviters', 'consent_log'];
+// Sperre ohne Einwilligung A wie backend/account/guard.go (Freunde F6): Konto ab dem Stichtag ohne erteilte A darf nichts
+// anlegen oder ändern (Collections unten und JSON-Felder am Konto); Bestandskonten frei.
+const CONSENT_GUARDED = ['sessions', 'set_logs', 'cardio_logs', 'templates', 'exercises', 'activities', 'body_photos'];
+const USER_PLAIN = ['password', 'oldPassword', 'passwordConfirm', 'emailVisibility', 'e2e_on', 'name'];
+const CONSENT_403 = { status: 403, json: { status: 403, message: 'Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen.', data: { consent: { code: 'consent_required', message: 'Einwilligung fehlt' } } } };
+function consentBlocked(db) {
+	if (photoLegacy(db)) return false;
+	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
+}
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
 const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 5, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
@@ -286,6 +297,8 @@ function photoRoute(db, req, url, rid) {
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
 	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], photos: [], photoFiles: {}, fileTokens: [], hrKey: null, consent: [], about: ABOUT, ...structuredClone(preset) };
+	// Bestandskonten eigener Presets: „Deine Daten“ schon gefragt (F6), außer der Test will den Bildschirm (presetAskPrivacy)
+	if (!shared && !db.askPrivacy && isLegacyUser(db.user) && !db.user.onboarding?.privacy) db.user.onboarding = { ...(db.user.onboarding || {}), v: 1, privacy: ABOUT.policy };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
 	await page.route(/\/api\//, async (route) => {
 		if (offline()) return route.abort('internetdisconnected');
@@ -327,6 +340,10 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			// Multipart mit @jsonPayload, wie es das SDK sendet
 			const raw = req.postData() || '';
 			const json = /name="@jsonPayload"\r\n\r\n([\s\S]*?)\r\n--/.exec(raw)?.[1] || '{}';
+			if (consentBlocked(db) && JSON.parse(json).requests.some((r) => r.method !== 'DELETE' && CONSENT_GUARDED.includes(/collections\/([a-z_]+)\/records/.exec(r.url)?.[1]))) {
+				db.consentBlocks = (db.consentBlocks || 0) + 1;
+				return route.fulfill({ status: 400, json: { message: 'Batch transaction failed.', data: { requests: { 0: { code: 'batch_request_failed', message: 'Forbidden', response: CONSENT_403.json } } } } });
+			}
 			db.batches.push(JSON.parse(json).requests);
 			for (const r of JSON.parse(json).requests) {
 				const col = /collections\/([a-z_]+)\/records/.exec(r.url)?.[1];
@@ -367,6 +384,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		}
 		if (/\/collections\/body_photos\/records/.test(url)) {
 			if (failWrites() && req.method() !== 'GET') return route.fulfill({ status: 503, json: { message: 'Wartung' } });
+			if (consentBlocked(db) && (req.method() === 'POST' || req.method() === 'PATCH')) { db.consentBlocks = (db.consentBlocks || 0) + 1; return route.fulfill(CONSENT_403); }
 			const out = photoRoute(db, req, url, /\/records\/([^/?]+)/.exec(url)?.[1]);
 			return out === 'abort' ? route.abort('connectionreset') : route.fulfill(out);
 		}
@@ -374,6 +392,13 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		if (!c) return route.fulfill({ status: 404, json: {} });
 		// Ohne API-Regeln: nur Superuser bzw. Go-Routen (Migrationen invites, inviters, consent_log)
 		if (CLOSED.includes(c)) return route.fulfill({ status: 403, json: { status: 403, message: 'Only superusers can perform this action.', data: {} } });
+		if (consentBlocked(db) && (req.method() === 'POST' || req.method() === 'PATCH')) {
+			const body = req.method() === 'PATCH' && c === 'users' ? JSON.parse(req.postData() || '{}') : {};
+			if (CONSENT_GUARDED.includes(c) || (c === 'users' && Object.keys(body).some((k) => !USER_PLAIN.includes(k)))) {
+				db.consentBlocks = (db.consentBlocks || 0) + 1;
+				return route.fulfill(CONSENT_403);
+			}
+		}
 		if (rid && c !== 'users' && db[c]) {
 			const i = db[c].findIndex((x) => x.id === rid);
 			if (i < 0) return route.fulfill({ status: 404, json: { message: 'Not found' } });
@@ -496,10 +521,36 @@ export function presetRoutines({ phase = 'a', notify } = {}) {
  * ein solches Konto ins Onboarding (/willkommen); `onboarding` setzt einen Stand (z. B. { state: 'later' }), `standard`
  * belegt die Standardroutinen samt Wochenplan vor (Konto hat im Onboarding den Standardplan gewählt).
  */
-export function presetNewAccount({ onboarding, standard = false } = {}) {
+export function presetNewAccount({ onboarding, standard = false, consent = true } = {}) {
 	const base = standard ? presetRoutines() : {};
 	const state = onboarding || (standard ? { state: 'standard' } : null);
-	return { ...base, user: { ...(base.user || user), created: '2026-12-04 10:00:00.000Z', phase_log: [], ...(state ? { onboarding: { v: 1, ...state } } : {}) } };
+	const { onboarding: _o, ...plain } = base.user || user;
+	return {
+		...base,
+		user: { ...plain, created: '2026-12-04 10:00:00.000Z', phase_log: [], ...(state ? { onboarding: { v: 1, ...state } } : {}) },
+		// Seit F6 kommt ein neues Konto mit Einwilligung A (Registrierung, F8); consent: false = im Dashboard angelegt
+		consent: consent ? [{ kind: 'a', given: true, text: 'a1', policy: 5, source: 'register', at: '2026-12-04T10:00:00Z' }] : []
+	};
+}
+
+/**
+ * Drittes Konto `u3` (Freunde-Paket 9, ab F6): nach dem Stichtag im Dashboard angelegt, ohne Einwilligung A, ohne
+ * Routinen. Sieht den Pflichtbildschirm „Deine Daten“; bis zur Einwilligung lädt die App nichts hoch.
+ */
+export function presetDashboard(opts = {}) {
+	const p = presetNewAccount({ ...opts, consent: false });
+	return { ...p, user: { ...p.user, id: 'u3', email: 'neu@example.at' } };
+}
+
+/** Bestandskonto `u1`, das „Deine Daten“ noch nie gesehen hat (F6: einmal, freiwillig, D10). */
+export function presetAskPrivacy(preset = {}) {
+	const { onboarding: _o, ...plain } = preset.user || user;
+	return { ...preset, askPrivacy: true, user: { ...plain, phase_log: plain.phase_log || [] } };
+}
+/** Bestandskonto wie isLegacyAccount (legacy.js): `created` vor dem Stichtag oder unbekannt. */
+function isLegacyUser(u) {
+	const t = Date.parse(String(u?.created || '').replace(' ', 'T'));
+	return !Number.isFinite(t) || t < Date.parse('2026-12-04T00:00:00Z');
 }
 
 /** Anmelden ohne Warten auf die Startseite (neues Konto: Weiterleitung ins Onboarding). */
