@@ -3,11 +3,19 @@ import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, prese
 import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
-const smallIn = (page, sel) => page.evaluate((sel) =>
-	[...document.querySelectorAll(sel)]
-		.filter((el) => el.offsetParent)
-		.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; })
-		.filter((r) => r.w < 44 || r.h < 44), sel);
+// Gemessen wird erst, wenn an den Elementen und ihren Vorfahren keine Animation mehr läuft: Während des Einblendens
+// (Aufklappen mit Weg, A3 b; Sheets) ergibt der Versatz Bruchteile (43,9999 px statt 44).
+const smallIn = async (page, sel) => {
+	await expect.poll(() => page.evaluate((sel) => {
+		const els = [...document.querySelectorAll(sel)];
+		return document.getAnimations().every((a) => a.playState !== 'running' || !els.some((el) => a.effect?.target?.contains?.(el)));
+	}, sel), { message: `Animationen um ${sel} beendet` }).toBe(true);
+	return page.evaluate((sel) =>
+		[...document.querySelectorAll(sel)]
+			.filter((el) => el.offsetParent)
+			.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; })
+			.filter((r) => r.w < 44 || r.h < 44), sel);
+};
 // Sheet fertig eingeblendet (Maße erst nach der Einblend-Animation)
 const still = (loc) => expect.poll(() => loc.evaluate((el) => !el.matches('[data-starting-style],[data-ending-style]') && el.getAnimations({ subtree: true }).length === 0)).toBe(true);
 
@@ -120,7 +128,7 @@ for (const width of [390, 360]) {
 test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-Anzeige', async ({ page }) => {
 	await startKraft(page);
 	const h = page.getByRole('heading', { level: 2 });
-	await expect(h).toHaveText('Aufwärmen');
+	await expect(h).toHaveText(['Aufwärmen']); // Liste: wartet auf die Einheit statt der Startseite (Seitenübergang), genau ein h2
 	await expect(page.locator('.it')).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'Nächster Schritt' })).toHaveText('Später');
 	await item(page, 'Crosstrainer, Rad').getByRole('button', { name: 'Erledigt' }).click();

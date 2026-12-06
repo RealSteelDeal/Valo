@@ -16,7 +16,7 @@ async function start(page, name) {
 
 test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerät', async ({ page }) => {
 	const db = await start(page, 'Mittwoch');
-	await expect(h2(page)).toHaveText('Aufwärmen');
+	await expect(h2(page)).toHaveText(['Aufwärmen']); // Liste: wartet auf die Einheit statt der Startseite (Seitenübergang), genau ein h2
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
 	await expect(page.locator('.it')).toHaveCount(0);

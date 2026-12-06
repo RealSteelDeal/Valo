@@ -17,7 +17,9 @@ async function startKraft(page) {
 	await login(page);
 	await startRoutine(page);
 	await expect(page).toHaveURL(/\/einheit$/);
-	await expect(page.getByRole('heading', { level: 2 })).toHaveText('Aufwärmen');
+	// Liste statt Einzelwert: wartet, bis die Einheit die Startseite ersetzt hat (die Adresse wechselt beim Seitenübergang
+	// einen Frame vor dem Inhalt), und verlangt dann genau ein h2
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Aufwärmen']);
 }
 
 // Farbe eines Elements als Zahlen (rgb/oklch über ein Canvas aufgelöst), zum Vergleich mit --foreground

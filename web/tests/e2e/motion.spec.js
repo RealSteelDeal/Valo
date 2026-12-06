@@ -14,19 +14,40 @@ const recordVt = () => {
 };
 const vts = (page) => page.evaluate(() => window.__vt);
 // Keyframes in Komponenten benennt Svelte mit Präfix (svelte-…-undo-left), daher endsWith.
-/** Laufende Animationen (CSS, Web Animations, View Transitions) mit Name und Ziel. */
-const anims = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState !== 'finished').map((a) => ({
-	name: a.animationName || a.id || '',
-	pseudo: a.effect?.pseudoElement || '',
-	target: a.effect?.target?.getAttribute?.('class') || a.effect?.target?.tagName || '',
-	ms: a.effect?.getTiming?.().duration,
-	props: (a.effect?.getKeyframes?.() || []).flatMap((k) => Object.keys(k).filter((x) => !['offset', 'easing', 'composite', 'computedOffset'].includes(x)))
-})));
+// Gestartete Animationen mitschreiben, statt nach der Handlung document.getAnimations() abzufragen: Eine kurze Animation
+// (220 ms) ist auf einer langsamen Maschine schon vorbei, bis die Abfrage ankommt. CSS-Animationen über animationstart,
+// Web Animations (auch View Transitions, Svelte-Übergänge) über Element.animate. Je Seitenaufruf neu.
+const recordAnims = () => {
+	const info = (a) => ({
+		name: a.animationName || a.id || '',
+		pseudo: a.effect?.pseudoElement || '',
+		target: a.effect?.target?.getAttribute?.('class') || a.effect?.target?.tagName || '',
+		ms: a.effect?.getTiming?.().duration,
+		props: (a.effect?.getKeyframes?.() || []).flatMap((k) => Object.keys(k).filter((x) => !['offset', 'easing', 'composite', 'computedOffset'].includes(x)))
+	});
+	window.__anims = [];
+	const animate = Element.prototype.animate;
+	Element.prototype.animate = function (...args) {
+		const a = animate.apply(this, args);
+		window.__anims.push(info(a));
+		return a;
+	};
+	addEventListener('animationstart', (e) => {
+		const pseudo = e.pseudoElement || '';
+		const a = e.target.getAnimations?.({ subtree: true }).find((x) => x.animationName === e.animationName && (x.effect?.pseudoElement || '') === pseudo && x.effect?.target === e.target);
+		window.__anims.push(a ? info(a) : { name: e.animationName, pseudo, target: e.target.getAttribute?.('class') || '', ms: undefined, props: [] });
+	}, true);
+};
+/** Seit dem Seitenaufruf bzw. seit `resetAnims` gestartete Animationen (Name, Ziel, Dauer, Eigenschaften); wartet zwei
+ * Frames, damit animationstart einer eben ausgelösten Animation schon eingegangen ist (auch für „keine Animation“). */
+const anims = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(window.__anims)))));
+const resetAnims = (page) => page.evaluate(() => { window.__anims = []; });
 const settled = (page) => expect.poll(() => page.evaluate(() => !document.documentElement.dataset.vt && document.getAnimations().every((a) => a.playState === 'finished'))).toBe(true);
 
 async function start(page) {
 	const db = await mockApi(page, { preset: presetRoutines() });
 	await page.addInitScript(recordVt);
+	await page.addInitScript(recordAnims);
 	await login(page);
 	return db;
 }
@@ -60,9 +81,10 @@ test.describe('normal', () => {
 		await start(page);
 		await page.goto('/koerper');
 		const d = page.locator('details', { has: page.locator('summary', { hasText: 'Wie wird gerechnet?' }) }).first();
+		await resetAnims(page);
 		await d.locator('summary').click();
-		const running = await anims(page);
-		expect(running.some((a) => a.ms === 220 && a.props.includes('transform') && a.props.includes('opacity'))).toBe(true);
+		const started = await anims(page);
+		expect(started.some((a) => a.ms === 220 && a.props.includes('transform') && a.props.includes('opacity'))).toBe(true);
 		await settled(page);
 		await expect(d).toHaveAttribute('open', '');
 		await d.locator('summary').click();
@@ -73,8 +95,10 @@ test.describe('normal', () => {
 		await start(page);
 		await page.goto('/einstellungen#studio'); // seit E2 im Akkordeon „Im Studio“, der Anker öffnet es
 		const sw = page.getByRole('switch', { name: /Ton bei Pausen/ });
+		await resetAnims(page);
 		await sw.click(); // aus
 		expect((await anims(page)).filter((a) => a.name === 'tl-glow')).toEqual([]);
+		await resetAnims(page);
 		await sw.click(); // an
 		const glow = (await anims(page)).filter((a) => a.name === 'tl-glow');
 		expect(glow).toHaveLength(1);
@@ -165,12 +189,14 @@ test.describe('normal', () => {
 		const db = await mockApi(page, { preset: presetRoutines() });
 		const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' }); };
 		db.user.body_log = Array.from({ length: 12 }, (_, i) => ({ date: day(12 - i), kg: 80 - i * 0.2 }));
+		await page.addInitScript(recordAnims);
 		await login(page);
 		await page.goto('/koerper');
 		await expect.poll(async () => (await anims(page)).filter((a) => a.name.endsWith('line-draw')).length).toBeGreaterThan(0);
 		expect((await anims(page)).find((a) => a.name.endsWith('line-draw')).ms).toBe(800);
 		await settled(page);
 		await expect(page.locator('svg.draw')).toHaveCount(0);
+		await resetAnims(page);
 		await page.getByRole('radio', { name: '90 T' }).click();
 		expect((await anims(page)).filter((a) => a.name.endsWith('line-draw'))).toEqual([]);
 	});
@@ -178,6 +204,7 @@ test.describe('normal', () => {
 	test('E4 b: Auswahlmarke federt beim Antippen; F5 b: gedrückte Link-Karte zeigt den Akzentrand', async ({ page }) => {
 		await start(page);
 		await page.goto('/koerper/aktivitaet?neu');
+		await resetAnims(page);
 		await page.getByRole('radio', { name: 'Radfahren' }).click();
 		expect((await anims(page)).find((a) => a.name === 'tl-spring')?.ms).toBe(300);
 		await settled(page);
@@ -210,6 +237,7 @@ test.describe('Bewegung reduzieren', () => {
 		await expect(page).toHaveURL(/\/koerper/);
 		expect(await vts(page)).toEqual([]);
 		expect(await page.locator('nav.tabbar .ind').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s');
+		await resetAnims(page);
 		await page.locator('summary', { hasText: 'Wie wird gerechnet?' }).first().click();
 		expect((await anims(page)).filter((a) => a.props.includes('transform'))).toEqual([]);
 	});
@@ -219,6 +247,7 @@ test.describe('Bewegung reduzieren', () => {
 		const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' }); };
 		db.user.body_log = Array.from({ length: 12 }, (_, i) => ({ date: day(12 - i), kg: 80 - i * 0.2 }));
 		await page.addInitScript(recordVt);
+		await page.addInitScript(recordAnims);
 		await login(page);
 		await page.goto('/einstellungen#darstellung');
 		await page.getByRole('radiogroup', { name: 'Hell oder dunkel' }).getByRole('radio', { name: 'Dunkel' }).click();
