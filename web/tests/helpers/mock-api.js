@@ -4,7 +4,8 @@ import { loadSeed, fakeApp, runMigration } from './seed.js';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 // Token des angemeldeten Kontos (u1 bzw. mit presetFriend() u2).
 // `v` = Stand des Passworts: Nach „Passwort ändern“ gelten ältere Token nicht mehr (wie `tokenKey` in PocketBase).
-const tokenFor = (id, v = 0) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id, v, type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 86400 })}.sig`;
+// Gültig 400 Tage: Specs mit fester Uhr (`page.clock.setFixedTime`, z. B. jahr.spec.js im Januar) bleiben angemeldet.
+const tokenFor = (id, v = 0) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ id, v, type: 'auth', collectionId: '_pb_users_auth_', exp: Math.floor(Date.now() / 1000) + 400 * 86400 })}.sig`;
 const tokenData = (req) => {
 	try { return JSON.parse(Buffer.from((req.headers().authorization || '').split('.')[1], 'base64url').toString()); } catch { return null; }
 };
@@ -92,7 +93,7 @@ function badSession(c, body) {
 
 const CLOSED = ['invites', 'inviters', 'consent_log'];
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 6, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 7, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -517,7 +518,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 6, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 7, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 

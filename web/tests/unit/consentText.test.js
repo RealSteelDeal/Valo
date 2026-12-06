@@ -201,7 +201,7 @@ test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) ge
 });
 
 test('Fassung 6 (Erfolge EF-3): Schalter „Erfolge zeigen“ (nur an/aus) gehört zu den Trainings, Momente nur auf dem Gerät', () => {
-	assert.equal(POLICY_VERSION, 6);
+	assert.ok(POLICY_VERSION >= 6);
 	const [m] = POLICY_CHANGES[6];
 	assert.match(m, /^Neu: Schalter „Erfolge zeigen“\./);
 	assert.match(m, /ob er an oder aus ist/);
@@ -214,6 +214,18 @@ test('Fassung 6 (Erfolge EF-3): Schalter „Erfolge zeigen“ (nur an/aus) gehö
 	const moments = entryFor('tl-moments');
 	assert.equal(moments.scope, 'konto');
 	assert.doesNotMatch(moments.purpose, /Gewicht \d|kg|Schulter/);
+	assert.equal(POLICY_DATE, '2026-12-06');
+});
+
+test('Fassung 7 (Erfolge EF-4): „Dein Jahr“ – nur der Tag des letzten Öffnens am Konto, Kategorie Trainings', () => {
+	assert.equal(POLICY_VERSION, 7);
+	const [m] = POLICY_CHANGES[7];
+	assert.match(m, /^Neu: „Dein Jahr“/);
+	assert.match(m, /nur Datum/);
+	assert.match(m, /Trainings/);
+	assert.doesNotMatch(m, /verschlüsselt|Gewicht|Puls|Schulter|kcal/, 'nur Datum, kein Versprechen, keine Körperwerte');
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /wann du „Dein Jahr“ zuletzt geöffnet hast \(nur Datum\)/.test(c.text)));
+	assert.match(entryFor('tl-progress').purpose, /wann du „Dein Jahr“ zuletzt geöffnet hast \(nur Datum\)/);
 	assert.equal(POLICY_DATE, '2026-12-06');
 });
 
