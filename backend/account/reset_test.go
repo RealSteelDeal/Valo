@@ -1,6 +1,7 @@
 package account
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -167,6 +168,28 @@ func TestAccountResetFailsPerAccount(t *testing.T) {
 	}
 }
 
+// Ein neuer Code während der Sperre (noch im Fenster des 5. Fehlversuchs) übersteht einen Tippfehler: Die
+// Fehlversuche galten den alten Codes.
+func TestAccountResetNewCodeDuringBlock(t *testing.T) {
+	e := setup(t)
+	op := legacyUser(t)
+	friend := invited(t, e, op)
+	e.resetCode(op, friend)
+	for i := 0; i < 5; i++ {
+		if r := e.reset(friend.Email(), "2345-6789", newPassword, fmt.Sprintf("203.0.113.%d", 80+i)); r.code != http.StatusBadRequest {
+			t.Fatalf("Versuch %d: %d", i+1, r.code)
+		}
+	}
+	e.s.Now = func() time.Time { return now.Add(10 * time.Minute) }
+	code2 := e.resetCode(op, friend)
+	if r := e.reset(friend.Email(), "2345-6789", newPassword, "203.0.113.90"); r.code != http.StatusBadRequest {
+		t.Fatalf("Tippfehler: %d", r.code)
+	}
+	if r := e.reset(friend.Email(), code2, newPassword, "203.0.113.91"); r.code != http.StatusOK {
+		t.Fatalf("richtiger neuer Code nach einem Tippfehler: %d %s", r.code, r.body)
+	}
+}
+
 // Limit je IP (nur abgewiesene zählen, belegt vor der Prüfung) und globaler Deckel; zwei X-Forwarded-For-Absender
 // zählen getrennt.
 func TestAccountResetRateLimits(t *testing.T) {
@@ -256,5 +279,29 @@ func TestResetAfterDelete(t *testing.T) {
 	}
 	if n, _ := testApp.CountRecords("invites"); n != 0 {
 		t.Fatalf("%d Codes nach dem Löschen des Einladenden", n)
+	}
+}
+
+// Ein Speicherfehler, der nicht am Passwort liegt, ist kein Eingabefehler: 500, der Code bleibt offen.
+func TestAccountResetSaveError(t *testing.T) {
+	e := setup(t)
+	op := legacyUser(t)
+	friend := invited(t, e, op)
+	code := e.resetCode(op, friend)
+	var fail atomic.Bool
+	fail.Store(true)
+	id := testApp.OnRecordUpdate("users").BindFunc(func(ev *core.RecordEvent) error {
+		if fail.Load() {
+			return errors.New("database is locked")
+		}
+		return ev.Next()
+	})
+	t.Cleanup(func() { testApp.OnRecordUpdate("users").Unbind(id) })
+	if r := e.reset(friend.Email(), code, newPassword, ""); r.code != http.StatusInternalServerError || strings.Contains(r.body, "passt nicht") {
+		t.Fatalf("Speicherfehler: %d %s", r.code, r.body)
+	}
+	fail.Store(false)
+	if r := e.reset(friend.Email(), code, newPassword, ""); r.code != http.StatusOK {
+		t.Fatalf("danach mit demselben Code: %d %s", r.code, r.body)
 	}
 }

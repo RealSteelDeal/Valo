@@ -1,6 +1,7 @@
 package account
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"strings"
@@ -118,8 +119,15 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 			return err
 		}
 		u.SetPassword(in.Password) // neuer tokenKey: alle bisherigen Anmeldungen ungültig
+		// Nur ein Prüffehler am Passwort ist ein Eingabefehler; alles andere (Datenbank, andere Felder) endet als 500
+		// mit Logeintrag, statt der Nutzerin ein passendes Passwort als falsch zu melden.
+		if f := u.Collection().Fields.GetByName(core.FieldNamePassword); f != nil {
+			if err := f.ValidateValue(context.Background(), tx, u); err != nil {
+				return errPasswordInvalid
+			}
+		}
 		if err := tx.Save(u); err != nil {
-			return errPasswordInvalid
+			return err
 		}
 		r.Set("used_at", pbTime(now))
 		r.Set("used_by", u.Id)
@@ -136,6 +144,7 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 		ok = true // Code stimmte; nur das Passwort passt nicht
 		return badField(e, "password", "reset_password", "Das Passwort passt nicht (10 bis 71 Zeichen).")
 	case err != nil:
+		s.app.Logger().Error("account: Passwort mit Reset-Code nicht gesetzt", "id", user.Id, "error", err)
 		return e.InternalServerError("Das Passwort konnte nicht gesetzt werden.", err)
 	}
 	ok = true

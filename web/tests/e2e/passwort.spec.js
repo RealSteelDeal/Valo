@@ -108,3 +108,28 @@ test('F7 Passwort vergessen auf einem Gerät mit Wartendem eines anderen Kontos:
 	expect(db.password).toBe('neues-passwort-1');
 	expect(await page.evaluate(() => [localStorage.getItem('tl-owner'), !!localStorage.getItem('tl-outbox'), !!localStorage.getItem('pocketbase_auth')])).toEqual(['u1', true, false]);
 });
+
+test('F7 Passwort vergessen: Antwort reißt nach dem Speichern ab – Login sagt, dass das neue Passwort schon gilt', async ({ page }) => {
+	const db = await mockApi(page, { preset: { ...presetFriend(), resetCodes: [{ code: '7KQ4M2XD', expires: '2099-01-01T00:00:00Z' }] } });
+	await page.goto('/');
+	// Der Server antwortet 200, der Körper kommt aber nicht ganz an (wie bei schwachem Netz): `text()` scheitert.
+	await page.evaluate(() => {
+		const real = window.fetch.bind(window);
+		window.fetch = async (url, init) => {
+			const res = await real(url, init);
+			if (!String(url).includes('/api/account/reset')) return res;
+			return { ok: res.ok, status: res.status, headers: res.headers, url: res.url, text: () => Promise.reject(new TypeError('network error')) };
+		};
+	});
+	await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
+	const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
+	await fs.getByLabel('E-Mail').fill('freund@example.at');
+	await fs.getByLabel('Code').fill('7KQ4M2XD');
+	await fs.getByLabel('Neues Passwort').fill('neues-passwort-2');
+	await fs.getByRole('button', { name: 'Passwort setzen' }).click();
+	await expect(fs).toBeHidden();
+	await expect(page.getByRole('status')).toContainText('Das neue Passwort ist wahrscheinlich schon gespeichert');
+	await expect(page.getByLabel('E-Mail')).toHaveValue('freund@example.at');
+	expect(db.password).toBe('neues-passwort-2');
+	await expect(page.getByText('Keine Verbindung')).toHaveCount(0);
+});

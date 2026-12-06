@@ -4,7 +4,7 @@
 // zu, bis die Registrierung offen ist (F8) und die Betreiberangaben gesetzt sind. Rein bis auf die Aufrufe über `pb`.
 import { pb } from './pb.js';
 import { SERVER, isNative } from './platform.js';
-import { noConnection } from './safeSend.js';
+import { noConnection, reachedServer } from './safeSend.js';
 
 /** Alphabet der Codes wie backend/account/codes.go (ohne 0/O, 1/I/L, U). */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -119,8 +119,15 @@ export const createInvite = () => pb.send('/api/invite', { method: 'POST', body:
 export const revokeCode = (id) => pb.send('/api/invite/revoke', { method: 'POST', body: { id } });
 export const createResetCode = (user) => pb.send('/api/invite/reset', { method: 'POST', body: { user } });
 
-/** Fehler beim Zurücksetzen (Login) → { field: 'email'|'code'|'password'|null, text }. */
+/** Antwort abgerissen, aber der Server hat mit 2xx geantwortet: Passwort gesetzt, Code verbraucht. */
+export const RESET_SAVED = 'Das neue Passwort ist wahrscheinlich schon gespeichert – melde dich damit an.';
+
+/**
+ * Fehler beim Zurücksetzen (Login) → { field: 'email'|'code'|'password'|null, text, saved? }. `saved`: Die Antwort riss
+ * nach 2xx ab (`reachedServer`) – das Passwort gilt schon, ein zweiter Versuch mit demselben Code scheiterte nur noch.
+ */
 export function resetError(e) {
+	if (reachedServer(e)) return { field: null, text: RESET_SAVED, saved: true };
 	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – zum Zurücksetzen brauchst du Netz.' };
 	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten nochmal versuchen.' };
 	const data = e?.response?.data || {};

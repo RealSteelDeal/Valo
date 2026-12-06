@@ -310,3 +310,15 @@ test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7
 	assert.doesNotMatch(welcomePage, /nur du liest/);
 	assert.doesNotMatch(welcomePage, /Angaben zum Training[^']*nur mit deiner Einwilligung/);
 });
+
+// Freunde F7 (Review): Reset-Codes kann seit F7 jedes Konto mit `can_reset` für selbst eingeladene Konten erzeugen;
+// eingeladene Konten gibt es erst, wenn F8 die Registrierung öffnet. Konzept 3.5 Punkt 4: „Die Datenschutzseite sagt
+// es offen.“ Spätestens mit RegistrationOpen muss der Text zum Zurücksetzen die einladende Person nennen.
+test('Zurücksetzen durch die einladende Person: spätestens mit offener Registrierung auf der Datenschutzseite', () => {
+	const goInvite = readFileSync(new URL('../../../backend/account/invite.go', import.meta.url), 'utf8');
+	const open = /var RegistrationOpen = true/.test(goInvite);
+	assert.ok(open || /var RegistrationOpen = false/.test(goInvite), 'Schalter RegistrationOpen nicht gefunden');
+	const resetText = ENCRYPTION.find((t) => /zurücksetzen/.test(t));
+	assert.ok(resetText, 'Text zum Zurücksetzen fehlt');
+	if (open) assert.match(resetText, /einlad/i, 'Registrierung offen: Text muss die einladende Person mit Reset-Recht nennen');
+});

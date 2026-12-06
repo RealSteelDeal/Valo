@@ -7,7 +7,7 @@ import { resetPassword } from '../../src/lib/accountApi.js';
 import { deviceOwner } from '../../src/lib/account.js';
 import {
 	CODE_ALPHABET, normalizeCode, formatCode, spellCode, validText, inviteLink, shareText, lockReasons, canInvite, freeText,
-	showInvites, inviteTeaser, inviteRows, inviteError, resetError
+	showInvites, inviteTeaser, inviteRows, inviteError, resetError, RESET_SAVED
 } from '../../src/lib/invite.js';
 
 const goCodes = readFileSync(new URL('../../../backend/account/codes.go', import.meta.url), 'utf8');
@@ -104,6 +104,15 @@ test('Fehlertexte: Codes des Servers, Limit, offline', () => {
 	assert.equal(resetError(err(400, { password: { code: 'reset_password', message: 'Mindestens 10 Zeichen.' } })).field, 'password');
 	assert.equal(resetError(err(0)).field, null);
 	assert.equal(resetError(err(429)).field, null);
+	assert.equal(resetError(err(0)).saved, undefined, 'ohne Netz: nichts gespeichert');
+});
+
+test('resetError: abgerissene 2xx-Antwort heißt gespeichert, nicht „keine Verbindung“', () => {
+	const lost = Object.assign(new Error(''), { status: 0, response: { status: 0, data: {} }, originalError: { bodyLost: true, status: 200 } });
+	assert.deepEqual(resetError(lost), { field: null, text: RESET_SAVED, saved: true });
+	assert.match(RESET_SAVED, /schon gespeichert/);
+	const lost500 = Object.assign(new Error(''), { status: 0, response: { status: 0, data: {} }, originalError: { bodyLost: true, status: 500 } });
+	assert.equal(resetError(lost500).saved, undefined);
 });
 
 test('resetPassword: Anmeldung erst mit commit(), Rückfrage bei Wartendem eines anderen Kontos (D24)', async () => {

@@ -90,3 +90,10 @@ func (l *Limiter) Undo(k string, at time.Time) {
 		}
 	}
 }
+
+// Reset vergisst alle Treffer eines Schlüssels (z. B. Fehlversuche je Konto, sobald ein neuer Code gilt).
+func (l *Limiter) Reset(k string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.hits, k)
+}

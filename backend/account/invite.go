@@ -351,6 +351,9 @@ func (s *Service) handleResetCreate(e *core.RequestEvent) error {
 	if err != nil {
 		return e.InternalServerError("Der Code konnte nicht angelegt werden.", err)
 	}
+	// Fehlversuche galten den bisherigen Codes: Ein neuer Code bekommt wieder 5, sonst widerriefe ihn noch im Fenster
+	// der Sperre der erste Tippfehler (G).
+	s.resetFails.Reset(target)
 	s.app.Logger().Info("account: Reset-Code erzeugt", "id", rec.Id, "by", e.Auth.Id, "target", target)
 	return e.JSON(http.StatusOK, map[string]any{"id": rec.Id, "code": formatCode(code), "expires": isoTime(rec, "expires")})
 }

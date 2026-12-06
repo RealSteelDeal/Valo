@@ -2,7 +2,8 @@
 	„Passwort vergessen?“ beim Anmelden (Freunde-Paket F7, Konzept freunde.md 3.5, D11): ohne Mail – mit einem Code der
 	Person, die eingeladen hat (bzw. vom Betreiber), E-Mail und neuem Passwort. Danach ist das Gerät angemeldet wie nach
 	„Anmelden“ (`resetPassword` aus accountApi.js entscheidet wie `signIn` über lokale Daten eines anderen Kontos; die
-	Seite übernimmt). Fehler erst nach dem Versuch, am Feld. Nur mit Netz. Kein Autofokus (BottomSheet).
+	Seite übernimmt). Reißt die Antwort nach 2xx ab (`reachedServer`), gilt das Passwort schon: `onsaved` schließt und
+	der Login sagt es. Fehler erst nach dem Versuch, am Feld. Nur mit Netz. Kein Autofokus (BottomSheet).
 -->
 <script>
 	import BottomSheet from './BottomSheet.svelte';
@@ -13,7 +14,7 @@
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 
-	let { open = false, email: initial = '', online = true, onclose, ondone } = $props();
+	let { open = false, email: initial = '', online = true, onclose, ondone, onsaved } = $props();
 
 	let email = $state('');
 	let code = $state('');
@@ -45,7 +46,11 @@
 			const res = await resetPassword({ email, code: c.code, password: pw });
 			ondone?.(res);
 		} catch (err) {
-			fail = resetError(err);
+			const f = resetError(err);
+			// Antwort abgerissen, Passwort aber gesetzt: Ein zweiter Versuch scheiterte nur noch am verbrauchten Code –
+			// zurück zum Login mit dem Hinweis.
+			if (f.saved && onsaved) { busy = false; onsaved({ email: email.trim(), text: f.text }); return; }
+			fail = f;
 		}
 		busy = false;
 	}

@@ -91,3 +91,19 @@ func TestLimiterBlockedAndUndo(t *testing.T) {
 		t.Fatal("abgelaufene Treffer sperren weiter")
 	}
 }
+
+func TestLimiterReset(t *testing.T) {
+	l := New(2, time.Minute)
+	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	l.Allow("a", t0)
+	l.Allow("a", t0)
+	l.Allow("b", t0)
+	l.Reset("a")
+	if l.Blocked("a", t0) || !l.Allow("a", t0) || !l.Allow("a", t0) || l.Allow("a", t0) {
+		t.Fatal("Reset leert den Schlüssel nicht")
+	}
+	if !l.Allow("b", t0) || l.Allow("b", t0) {
+		t.Fatal("Reset trifft einen anderen Schlüssel")
+	}
+	l.Reset("unbekannt") // nichts passiert
+}

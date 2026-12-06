@@ -365,6 +365,12 @@
 		if (res.decision === 'ask') { switchAsk = { ...res, reset: true }; return; }
 		await finishLogin(res.commit);
 	}
+	function resetSaved({ email: mail, text }) {
+		forgotOpen = false;
+		password = '';
+		if (mail) email = mail;
+		resetNote = text;
+	}
 	function cancelSwitch() {
 		if (switchAsk?.reset) resetNote = 'Neues Passwort gespeichert – damit kannst du dich anmelden.';
 		switchAsk = null;
@@ -659,7 +665,7 @@
 			</div>
 		{/if}
 	</BottomSheet>
-	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} />{/if}
+	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} {phaseKey} onstart={(min) => start(budgetView, min)} onclose={() => (budgetFor = null)} />
