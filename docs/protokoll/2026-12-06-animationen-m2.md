@@ -53,6 +53,7 @@ iOS: Kein natives Gegenstück nötig. Gleicher Build in WKWebView über Capacito
   - `push.spec.js` „Aktivieren …“ erwartet fest den Ursprung `127.0.0.1:4173`; nur lokal wegen Port 4178.
   - `meilensteine.spec.js` (2): „Fertig“ wanderte mit dem versetzten Erscheinen, und der Meilenstein wartete auf dessen Ende. Behoben (C1 c nur an den Kopfzeilen, siehe Entscheidungen), Test unverändert.
 - Nachlauf nach den Korrekturen: `meilensteine`, `erfolge`, `session`, `motion-einheit`, `fortschritt`, `studio`, `kompatibel`, `ersterblick`, `heute`, `einheit-karte`: 111 von 111.
+- Nach dem Abgleich mit `main` (E9 #111, F6 #109): Unit 1116 von 1116, Build ohne Fehler, E2E voll 537 von 539. Fehlgeschlagen nur `push.spec.js` (Port, siehe oben) und `jahr.spec.js` „schnell weitergetippt …“ (Zeitüberschreitung unter Last); allein zweimal wiederholt `jahr.spec.js` 22 von 22.
 - Neu `motion-einheit.spec.js` mit 13 Tests: B1 c und B2 d, B2 d mit Schritt-Abschluss, D5 c mit E1 b, D12 b, B3 d, C1 c mit Vorher/Nachher, D1 c, D6 c, D2 b; Schalter aus; Meiden; reduziert (Einheit; Abschluss und Starten). In jedem Test zählt ein MutationObserver Augenblicke mit mehr als einem Leuchten: immer 0.
 - Angepasst: `session.spec.js` (Text „vorher 60 kg (5. 1.) → heute 62,5 kg × 15“), `fortschritt.spec.js` (reduziert: kein Leuchten statt kein `.flash`).
 
