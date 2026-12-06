@@ -65,7 +65,7 @@
 	<p>Alle Angaben deines Kontos in einer Datei (JSON): Einheiten, Routinen, eigene Übungen, Aktivitäten, Körperdaten, Trainingsprofil, Einwilligungen. Fortschrittsfotos nur mit Datum und Ansicht – die Bilder sicherst du auf der Fotos-Seite.</p>
 	{#if st.phase === 'running'}
 		<p class="prog" role="status" aria-live="polite">{progressText}</p>
-		<div class="bar" role="progressbar" aria-label="Export" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct ?? undefined}><span style:width={pct == null ? null : `${pct}%`} class:busy={pct == null}></span></div>
+		<div class="bar" role="progressbar" aria-label="Export" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct ?? undefined}><span style:--p={pct == null ? null : pct / 100} class:busy={pct == null}></span></div>
 		<button class="tl-textbtn" onclick={cancel}>Abbrechen</button>
 	{:else if st.phase === 'done'}
 		<p role="status"><OkText text="Export fertig" ok /></p>
@@ -96,12 +96,17 @@
 	.file { overflow-wrap: anywhere; }
 	.btns { display: flex; flex-wrap: wrap; gap: 8px; }
 	.bar { height: 8px; border-radius: var(--radius-control); border: 1px solid var(--control-border); background: var(--muted); overflow: hidden; }
-	.bar span { display: block; height: 100%; background: var(--info); transition: width 200ms var(--ease-out); }
-	/* Unbestimmt: Streifen gleitet 1,2 s (Musterbuch „Zustände“); reduziert ein ruhiger halber Balken */
-	.bar span.busy { width: 100%; background: linear-gradient(90deg, transparent, var(--info) 40%, var(--info) 60%, transparent); animation: jx-indet 1.2s var(--ease-out) infinite; }
-	@keyframes jx-indet { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+	/* Füllstand über scaleX statt width (Animationen M1: keine Übergänge auf Layout-Eigenschaften) */
+	.bar span { display: block; height: 100%; background: var(--info); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform 200ms var(--ease-out); }
+	/* Unbestimmt: ruhige Tönung, darüber der gemeinsame Schimmer tl-shimmer dreimal (A4 c, nichts läuft in Schleife) */
+	.bar span.busy { position: relative; transform: none; background: var(--info-soft); }
+	.bar span.busy::after {
+		content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+		background: linear-gradient(90deg, transparent, var(--info) 40%, var(--info) 60%, transparent);
+		animation: tl-shimmer 1.2s var(--ease-out) 3;
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.bar span { transition: none; }
-		.bar span.busy { animation: none; width: 50%; opacity: 0.6; }
+		.bar span.busy::after { animation: none; transform: none; right: 50%; opacity: 0.6; }
 	}
 </style>
