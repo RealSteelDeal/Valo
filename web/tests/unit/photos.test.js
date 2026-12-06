@@ -462,7 +462,9 @@ test('Upload wie bei der Outbox: App-Start, Anmelden, „online“, Vordergrund,
 	assert.match(layout, /visibilityState === 'visible'\) \{[^}]*flushPhotosIfWaiting\(\);/);
 	assert.match(src('koerper/fotos/+page.svelte'), /flushPhotosIfWaiting\(\)/);
 	const settings = src('einstellungen/+page.svelte');
-	assert.match(settings, /const photos = await pendingPhotoCount\(\);/);
+	// Abmelden über die gemeinsame Funktion (F4, accountApi.js): zählt wartende Fotos mit
+	assert.match(settings, /await signOut\(/);
+	assert.match(readFileSync(new URL('../../src/lib/accountApi.js', import.meta.url), 'utf8'), /photos: await pendingPhotoCount\(\)/);
 	assert.match(settings, /Fortschrittsfotos/);
 	// Körper-Tab: nur eine Zeile mit Anzahl, keine Vorschaubilder (3.4.1)
 	const body = src('koerper/+page.svelte');

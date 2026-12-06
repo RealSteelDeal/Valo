@@ -66,6 +66,37 @@ export function clearPhotos() {
 /** Vor dem Neuladen nach Abmelden bzw. Kontowechsel: wartet auf `tl-vault` und `tl-photos` (je höchstens ~2 s). */
 export const accountCleared = () => Promise.all([vaultCleared(), photosClearing ?? Promise.resolve(true)]).then(([v, p]) => v && p);
 
+/** Liegen noch Kontodaten (`tl-*` außer Gerätedaten) in localStorage? */
+export function hasAccountData() {
+	const ls = storage();
+	if (!ls) return false;
+	for (let i = 0; i < ls.length; i++) {
+		const k = ls.key(i);
+		if (k?.startsWith('tl-') && !DEVICE_KEYS.has(k)) return true;
+	}
+	return false;
+}
+
+/** Konto, dem die lokalen Daten gehören (`tl-owner`), sonst null. */
+export function deviceOwner() {
+	try { return storage()?.getItem(OWNER) || null; } catch { return null; }
+}
+
+/**
+ * Anmelden auf einem Gerät mit Daten (Konzept freunde.md 3.3, D24): Was passiert mit den lokalen Daten, bevor die
+ * Anmeldung in `pb.authStore` landet? `waiting` = noch nicht hochgeladene Daten des bisherigen Besitzers, `gone` = das
+ * Konto des Besitzers gibt es nicht mehr (`/api/account/exists` meldet false; null = unbekannt).
+ * - `same`: gleiches Konto oder Gerät ohne Besitzer, nichts wird gelöscht
+ * - `switch`: anderes Konto ohne Wartendes, dessen Daten werden gelöscht (wie bisher)
+ * - `discard`: anderes Konto, Wartendes gehört einem gelöschten Konto (hochladen geht nicht mehr): ohne Rückfrage löschen
+ * - `ask`: anderes Konto mit Wartendem, Rückfrage „Abbrechen“ / „Trotzdem verwerfen“
+ */
+export function switchDecision({ owner, uid, waiting = false, gone = null }) {
+	if (!owner || owner === uid) return 'same';
+	if (!waiting) return 'switch';
+	return gone === true ? 'discard' : 'ask';
+}
+
 /** Nach dem Anmelden: true, wenn Daten eines anderen Kontos entfernt wurden (dann neu laden). */
 export function claimDevice(uid) {
 	const ls = storage();

@@ -7,6 +7,7 @@
 	2 Zeilen, keine Frage; optional icon (Lucide-Komponente) links und flags = [{ text, tone: 'avoid' | 'ask' | 'info' | 'error' | 'changed' }] –
 	„Nie verstecken“-Inhalte nur mit Markierung im Teaser (N9), die nie abgeschnitten wird; 'info' für Handlungsbedarf
 	ohne Gesundheitsbezug („1 offener Puls-Import“, N14), 'error' für eine Eingabe, die nicht gespeichert ist, 'changed' für „geändert“ (N15). Mehrere dürfen offen sein.
+	danger: Zeile einer endgültigen Aktion (Konto löschen): Icon und Titel in --destructive-ink.
 	Ein Anker auf die id (#id beim Laden oder später) und ein Feldfehler (invalid) im Inhalt öffnen den Bereich.
 	Nie darin: Hauptaktion, Fehler, Rückfragen, Upload-Status. A3 b: Beim Öffnen von Hand blendet der Inhalt mit 10 px Weg
 	ein (220 ms), die Höhe springt; Schließen sofort. Reduziert, beim Laden offen, per Anker und Feldfehler: sofort.
@@ -23,7 +24,7 @@
 
 	let {
 		summary, title, teaser, icon: Icon, flags = [], level, trail, children, open = $bindable(), variant = 'default',
-		class: cls = '', id, ...rest
+		danger = false, class: cls = '', id, ...rest
 	} = $props();
 
 	const isTeaser = $derived(variant === 'teaser');
@@ -53,7 +54,7 @@
 
 {#snippet text(value)}{#if typeof value === 'function'}{@render value()}{:else}{value}{/if}{/snippet}
 
-<details {...rest} {id} class={['disclosure', cls]} data-variant={variant} bind:this={el} bind:open ontoggle={toggled} oninvalidcapture={() => (open = true)}>
+<details {...rest} {id} class={['disclosure', cls, danger && 'dc-danger']} data-variant={variant} bind:this={el} bind:open ontoggle={toggled} oninvalidcapture={() => (open = true)}>
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (summary ist selbst bedienbar; Enter/Leertaste lösen click aus) -->
 	<summary onclick={() => (tapped = true)}>
 		{#if isTeaser}
@@ -136,6 +137,7 @@
 	.dc-icon :global(svg) { width: var(--acc-icon); height: var(--acc-icon); }
 	.dc-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
 	.dc-title { margin: 0; font: var(--acc-title-font); color: var(--foreground); text-transform: none; letter-spacing: normal; font-stretch: normal; }
+	.dc-danger .dc-icon, .dc-danger .dc-title { color: var(--destructive-ink); }
 	.dc-teaser {
 		font-size: var(--acc-teaser-size);
 		line-height: 1.35;

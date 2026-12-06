@@ -161,3 +161,233 @@ test('Warteschlange der Aktivitäten außerhalb (tl-activity-outbox) ist Kontoda
 	clearAccountData();
 	assert.equal(localStorage.getItem('tl-activity-outbox'), null);
 });
+
+// Freunde-Paket F4 (Konzept freunde.md 3.3, 3.4, 3.9, D24): Anmelden über eine Hilfsinstanz, Konto weg, Rückfrage.
+const { switchDecision, deviceOwner } = await import('../../src/lib/account.js');
+const { signIn, onAuthLost, deleteLines, accountError, hasPending, deleteAccount, leaveIfGone } = await import('../../src/lib/accountApi.js');
+const { onAuthRejected } = await import('../../src/lib/pb.js');
+const fakeClient = (id, calls = []) => ({
+	collection: () => ({ authWithPassword: async (email, pw) => { calls.push(['auth', email, pw]); return { token: `tok-${id}`, record: { id, email } }; } })
+});
+const noPending = async () => ({ waiting: 0, activities: 0, photos: 0, running: false, unsent: false });
+const outboxPending = async () => ({ waiting: 1, activities: 0, photos: 0, running: false, unsent: false });
+
+test('switchDecision: gleiches Konto, Wechsel ohne Wartendes, Rückfrage, gelöschtes Vorgängerkonto', () => {
+	assert.equal(switchDecision({ owner: null, uid: 'u1' }), 'same');
+	assert.equal(switchDecision({ owner: 'u1', uid: 'u1', waiting: true }), 'same');
+	assert.equal(switchDecision({ owner: 'u0', uid: 'u1', waiting: false }), 'switch');
+	assert.equal(switchDecision({ owner: 'u0', uid: 'u1', waiting: true, gone: null }), 'ask');
+	assert.equal(switchDecision({ owner: 'u0', uid: 'u1', waiting: true, gone: false }), 'ask');
+	assert.equal(switchDecision({ owner: 'u0', uid: 'u1', waiting: true, gone: true }), 'discard');
+});
+
+test('Anmelden: die Anmeldung kommt erst mit commit() in pb.authStore (Hilfsinstanz, D24)', async () => {
+	localStorage.setItem('tl-owner', 'u0');
+	localStorage.setItem('tl-outbox', '[{"client_id":"c1"}]');
+	const calls = [];
+	const r = await signIn('neu@example.at', 'geheim', { client: fakeClient('u1', calls), pending: outboxPending, exists: async () => true });
+	assert.equal(r.decision, 'ask');
+	assert.equal(pb.authStore.token, '');
+	assert.equal(localStorage.getItem('tl-outbox'), '[{"client_id":"c1"}]');
+	assert.equal(deviceOwner(), 'u0');
+	assert.deepEqual(calls, [['auth', 'neu@example.at', 'geheim']]);
+	assert.equal(await r.commit(), true);
+	assert.equal(localStorage.getItem('tl-outbox'), null);
+	assert.equal(deviceOwner(), 'u1');
+	assert.equal(pb.authStore.token, 'tok-u1');
+	pb.authStore.clear();
+});
+
+test('Anmelden: ohne Wartendes Wechsel ohne Rückfrage; gelöschtes Vorgängerkonto wird ohne Rückfrage verworfen', async () => {
+	localStorage.setItem('tl-owner', 'u0');
+	let asked = 0;
+	const exists = async () => { asked++; return false; };
+	assert.equal((await signIn('a@example.at', 'x', { client: fakeClient('u1'), pending: noPending, exists })).decision, 'switch');
+	assert.equal(asked, 0); // ohne Wartendes kein Aufruf
+	assert.equal((await signIn('a@example.at', 'x', { client: fakeClient('u1'), pending: outboxPending, exists })).decision, 'discard');
+	assert.equal(asked, 1);
+	const same = await signIn('a@example.at', 'x', { client: fakeClient('u0'), pending: outboxPending, exists });
+	assert.equal(same.decision, 'same');
+	assert.equal(await same.commit(), false);
+	assert.equal(pb.authStore.token, 'tok-u0');
+	pb.authStore.clear();
+});
+
+test('Anmeldung verloren (401): geändertes Token bleibt, Konto da → Daten bleiben, Konto gelöscht → Gerät leer', async () => {
+	pb.authStore.save('t1', { id: 'u1' });
+	assert.equal(await onAuthLost('anders', { exists: async () => false }), 'skip');
+	assert.equal(pb.authStore.token, 't1');
+
+	localStorage.setItem('tl-owner', 'u1');
+	localStorage.setItem('tl-outbox', '[1]');
+	assert.equal(await onAuthLost('t1', { exists: async () => true }), 'expired');
+	assert.equal(pb.authStore.token, '');
+	assert.equal(localStorage.getItem('tl-outbox'), '[1]');
+
+	pb.authStore.save('t2', { id: 'u1' });
+	assert.equal(await onAuthLost('t2', { exists: async () => null }), 'expired'); // unbekannt (offline): nichts löschen
+	assert.equal(localStorage.getItem('tl-outbox'), '[1]');
+
+	pb.authStore.save('t3', { id: 'u1' });
+	assert.equal(await onAuthLost('t3', { exists: async () => false }), 'deleted');
+	assert.equal(localStorage.getItem('tl-outbox'), null);
+	assert.equal(localStorage.getItem('tl-owner'), 'u1'); // bleibt: spät Zurückgeschriebenes löscht die nächste Anmeldung
+	assert.equal(pb.authStore.token, '');
+});
+
+test('Konto löschen: Rückfrage konkret mit Zahlen, Unbekanntes ohne Zahl, Nullen fallen weg', () => {
+	assert.deepEqual(deleteLines({ sessions: 47, routines: 3, exercises: 1, activities: 0, body: 120, photos: 12, coach: true }), [
+		'47 Einheiten', '3 Routinen', '1 eigene Übung', 'Körperdaten (120 Einträge)', '12 Fortschrittsfotos', 'Trainingsprofil', 'Einstellungen und Einwilligungen am Konto'
+	]);
+	assert.deepEqual(deleteLines({ sessions: null, body: null }), ['alle Einheiten', 'Körperdaten', 'Einstellungen und Einwilligungen am Konto']);
+	assert.deepEqual(deleteLines({ sessions: 1, activities: 1, body: 1, photos: 1 }), ['1 Einheit', '1 Aktivität außerhalb', 'Körperdaten (1 Eintrag)', '1 Fortschrittsfoto', 'Einstellungen und Einwilligungen am Konto']);
+	// Abfrage gescheitert bzw. Gerät gesperrt (null): Zeile ohne Zahl statt weglassen
+	assert.deepEqual(deleteLines({ sessions: 2, activities: null, photos: null, coach: null }), ['2 Einheiten', 'Aktivitäten außerhalb', 'Fortschrittsfotos', 'Trainingsprofil', 'Einstellungen und Einwilligungen am Konto']);
+	assert.deepEqual(deleteLines({ sessions: 0, coach: false }), ['Einstellungen und Einwilligungen am Konto']);
+});
+
+test('Wieder mit demselben Konto angemeldet (z. B. nach abgelaufener Anmeldung): Mitteilungen werden neu geplant, beim Wechsel nicht', async () => {
+	localStorage.setItem('tl-owner', 'u0');
+	let planned = 0;
+	const replan = async () => { planned++; };
+	const same = await signIn('a@example.at', 'x', { client: fakeClient('u0'), pending: noPending, replan });
+	assert.equal(await same.commit(), false);
+	await new Promise((r) => setTimeout(r, 0));
+	assert.equal(planned, 1);
+	const other = await signIn('b@example.at', 'x', { client: fakeClient('u1'), pending: noPending, replan });
+	assert.equal(await other.commit(), true); // lädt neu, plant dann beim Start
+	await new Promise((r) => setTimeout(r, 0));
+	assert.equal(planned, 1);
+	pb.authStore.clear();
+});
+
+// Antworten für pb.send über globalThis.fetch (guardSend liest den Körper ganz)
+const answer = (status, body) => async () => ({ status, headers: new Headers(), text: async () => JSON.stringify(body ?? {}) });
+const cutAnswer = async () => ({ status: 200, headers: new Headers(), text: () => Promise.reject(new TypeError('network error')) });
+
+test('Konto löschen: Antwort abgerissen bzw. 401 beim zweiten Versuch → exists entscheidet, gelöscht leert das Gerät', async (t) => {
+	const base = globalThis.fetch;
+	t.after(() => { globalThis.fetch = base; pb.authStore.clear(); });
+	const setup = (tok) => {
+		pb.authStore.save(tok, { id: 'u1' });
+		localStorage.setItem('tl-owner', 'u1');
+		localStorage.setItem('tl-outbox', '[1]');
+	};
+	let asked = [];
+	const gone = async (id) => { asked.push(id); return false; };
+
+	setup('t1');
+	globalThis.fetch = cutAnswer;
+	await deleteAccount('pw', { exists: gone });
+	assert.deepEqual(asked, ['u1']);
+	assert.equal(localStorage.getItem('tl-outbox'), null);
+	assert.equal(pb.authStore.token, '');
+
+	setup('t2');
+	globalThis.fetch = answer(401, { message: 'unauthorized' });
+	await deleteAccount('pw', { exists: gone });
+	assert.equal(localStorage.getItem('tl-outbox'), null);
+
+	// Konto besteht noch (Anmeldung abgelaufen): Fehler, abgemeldet, Daten bleiben für den Upload
+	setup('t3');
+	await assert.rejects(deleteAccount('pw', { exists: async () => true }), (e) => e.status === 401);
+	assert.equal(pb.authStore.token, '');
+	assert.equal(localStorage.getItem('tl-outbox'), '[1]');
+
+	// Falsches Passwort: kein exists, nichts gelöscht
+	setup('t4');
+	asked = [];
+	globalThis.fetch = answer(400, { message: 'x', data: { password: { code: 'account_password' } } });
+	await assert.rejects(deleteAccount('pw', { exists: gone }), (e) => e.status === 400);
+	assert.deepEqual(asked, []);
+	assert.equal(pb.authStore.token, 't4');
+	assert.equal(localStorage.getItem('tl-outbox'), '[1]');
+
+	// Erfolg
+	globalThis.fetch = answer(200, { ok: true });
+	await deleteAccount('pw', { exists: gone });
+	assert.equal(localStorage.getItem('tl-outbox'), null);
+	assert.equal(localStorage.getItem('tl-owner'), 'u1');
+});
+
+test('401 einer beliebigen Anfrage: nicht das SDK leert die Anmeldung, sondern der Empfänger (onAuthLost im Layout)', async (t) => {
+	const base = globalThis.fetch;
+	const got = [];
+	onAuthRejected((token) => got.push(token));
+	t.after(() => {
+		globalThis.fetch = base;
+		onAuthRejected((token) => { if (pb.authStore.token === token) pb.authStore.clear(); });
+		pb.authStore.clear();
+	});
+	pb.authStore.save('t9', { id: 'u1' });
+	globalThis.fetch = answer(401, { message: 'unauthorized' });
+	await assert.rejects(pb.send('/api/hr/key', {}), (e) => e.status === 401);
+	assert.deepEqual(got, ['t9']);
+	assert.equal(pb.authStore.token, 't9'); // das SDK hat nicht selbst geleert
+	pb.authStore.clear();
+	await assert.rejects(pb.send('/api/about', {}), (e) => e.status === 401); // ohne Anmeldung kein Empfänger-Aufruf
+	assert.deepEqual(got, ['t9']);
+});
+
+test('Start ohne Anmeldung mit Kontodaten: anderswo gelöschtes Konto wird nachträglich vom Gerät entfernt', async () => {
+	pb.authStore.clear();
+	let asked = 0;
+	assert.equal(await leaveIfGone({ exists: async () => { asked++; return false; } }), 'none'); // nichts da: keine Anfrage
+	assert.equal(asked, 0);
+	localStorage.setItem('tl-owner', 'u1');
+	localStorage.setItem('tl-hr-device', '{}');
+	assert.equal(await leaveIfGone({ exists: async () => { asked++; return false; } }), 'none'); // nur Gerätedaten
+	localStorage.setItem('tl-outbox', '[1]');
+	assert.equal(await leaveIfGone({ exists: async () => null }), 'kept'); // unbekannt (offline, Limit)
+	assert.equal(await leaveIfGone({ exists: async () => true }), 'kept');
+	assert.equal(localStorage.getItem('tl-outbox'), '[1]');
+	assert.equal(await leaveIfGone({ exists: async () => false }), 'deleted');
+	assert.equal(localStorage.getItem('tl-outbox'), null);
+	assert.equal(localStorage.getItem('tl-hr-device'), '{}');
+	assert.equal(localStorage.getItem('tl-owner'), 'u1');
+	const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+	pb.authStore.save(`${b64({ alg: 'HS256' })}.${b64({ id: 'u1', type: 'auth', exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`, { id: 'u1' });
+	localStorage.setItem('tl-outbox', '[1]');
+	assert.equal(await leaveIfGone({ exists: async () => false }), 'none'); // angemeldet: Sache von refreshAuth
+	pb.authStore.clear();
+});
+
+test('Fehlertexte für Passwort ändern und Konto löschen: am Feld bzw. allgemein, deutsch', () => {
+	assert.deepEqual(accountError({ status: 400, response: { data: { oldPassword: { code: 'validation_invalid_old_password' } } } }), { field: 'old', text: 'Das Passwort stimmt nicht.' });
+	assert.deepEqual(accountError({ status: 400, response: { data: { password: { code: 'account_password' } } } }), { field: 'old', text: 'Das Passwort stimmt nicht.' });
+	assert.deepEqual(accountError({ status: 400, response: { data: { password: { code: 'validation_length_out_of_range' } } } }), { field: 'new', text: 'Mindestens 10 Zeichen.' });
+	assert.equal(accountError({ status: 0 }).field, null);
+	assert.match(accountError({ status: 0 }).text, /Keine Verbindung/);
+	assert.match(accountError({ status: 429, response: {} }).text, /Zu viele Versuche/);
+	assert.match(accountError({ status: 500, response: {} }).text, /später/);
+	assert.equal(hasPending({ waiting: 0, activities: 0, photos: 0, running: false, unsent: true }), true);
+	assert.equal(hasPending(null), false);
+});
+
+test('Auffrischen über eine Hilfsinstanz: 401 erreicht onAuthLost mit dem Konto, eine späte Antwort überschreibt keine neue Anmeldung', async () => {
+	const { refreshAuth } = await import('../../src/lib/accountApi.js');
+	const { BaseAuthStore } = await import('pocketbase');
+	const fake = (fn) => ({ authStore: new BaseAuthStore(), collection: () => ({ authRefresh: fn }) });
+	localStorage.setItem('tl-owner', 'u1');
+	localStorage.setItem('tl-outbox', '[1]');
+
+	pb.authStore.save('alt', { id: 'u1' });
+	assert.equal(await refreshAuth({ client: fake(async () => ({ token: 'neu', record: { id: 'u1' } })) }), 'ok');
+	assert.equal(pb.authStore.token, 'neu');
+
+	// Während der Anfrage hat sich die Anmeldung geändert (z. B. Passwort hier geändert): nichts übernehmen, nichts löschen
+	const late = fake(async () => { pb.authStore.save('neuer', { id: 'u1' }); throw Object.assign(new Error('401'), { status: 401 }); });
+	assert.equal(await refreshAuth({ client: late, exists: async () => false }), 'skip');
+	assert.equal(pb.authStore.token, 'neuer');
+	assert.equal(localStorage.getItem('tl-outbox'), '[1]');
+
+	assert.equal(await refreshAuth({ client: fake(async () => { throw Object.assign(new Error('offline'), { status: 0 }); }) }), 'offline');
+	assert.equal(pb.authStore.token, 'neuer');
+
+	let asked;
+	const gone = fake(async () => { throw Object.assign(new Error('401'), { status: 401 }); });
+	assert.equal(await refreshAuth({ client: gone, exists: async (id) => { asked = id; return false; } }), 'deleted');
+	assert.equal(asked, 'u1');
+	assert.equal(localStorage.getItem('tl-outbox'), null);
+	assert.equal(pb.authStore.token, '');
+});
