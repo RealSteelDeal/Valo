@@ -1,8 +1,10 @@
 <script>
-	// Verschlüsselung (Freunde-Paket, Schnitt F-E4, Konzept freunde-e2e.md 5.2, 5.3, 7.2, 7.3, 7.8; Verschlanken V10 a:
-	// eigene Unterseite aus Einstellungen → Konto). Einrichten (Passphrase zweimal, Code anzeigen, Häkchen und einen
-	// Block abtippen, dann ein Update am Server) bzw. Entsperren auf einem weiteren Gerät mit Passphrase oder Code.
-	// Alles nur online; ohne TabBar, in GUARDED_PATHS (ein Neuladen verlöre Eingaben und den angezeigten Code).
+	// Verschlüsselung (Freunde-Paket, Schnitte F-E4 und F-E5, Konzept freunde-e2e.md 5.2, 5.3, 7.2, 7.3, 7.7, 7.8;
+	// Verschlanken V10 a: eigene Unterseite aus Einstellungen → Konto). Einrichten (Passphrase zweimal, Code anzeigen,
+	// Häkchen und einen Block abtippen, dann ein Update am Server), Entsperren auf einem weiteren Gerät mit Passphrase oder
+	// Code (mit dem Code danach „Neue Passphrase festlegen“), Passphrase ändern, neuen Code erzeugen, Schlüssel neu
+	// erzeugen und „Verschlüsselte Angaben zurücksetzen“ (Sheet mit zwei Fragen). Alles nur online; ohne TabBar, in
+	// GUARDED_PATHS (ein Neuladen verlöre Eingaben und den angezeigten Code).
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -10,22 +12,24 @@
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Message from '$lib/Message.svelte';
 	import OkText from '$lib/OkText.svelte';
-	import { downloadBlob } from '$lib/download';
+	import Disclosure from '$lib/Disclosure.svelte';
+	import SecretInput from '$lib/SecretInput.svelte';
+	import PassphraseFields from '$lib/PassphraseFields.svelte';
+	import RecoveryCode from '$lib/RecoveryCode.svelte';
+	import VaultResetSheet from '$lib/VaultResetSheet.svelte';
 	import { isLegacyAccount } from '$lib/legacy';
 	import {
 		canEncrypt, vaultStatus, refreshVaultStatus, onVaultChange, prepareSetup, commitSetup, unlockVault, setupErrorText,
-		unlockPausedUntil, recoveryFileText, RECOVERY_FILE
+		unlockPausedUntil, prepareCryptChange, commitCryptChange, prepareKeyChange, commitKeyChange, passphraseErrors, codeErrors,
+		pickBlock
 	} from '$lib/vaultSetup';
-	import { passphraseStrength, validPassphrase, codeBlock, pickBlock, checkBlock, CODE_BLOCKS, MIN_PASSPHRASE } from '$lib/vault';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import Lock from '@lucide/svelte/icons/lock';
 	import LockOpen from '@lucide/svelte/icons/lock-open';
+	import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
 	import ShieldAlert from '@lucide/svelte/icons/shield-exclamation-point';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import Eye from '@lucide/svelte/icons/eye';
-	import EyeOff from '@lucide/svelte/icons/eye-off';
-	import Copy from '@lucide/svelte/icons/copy';
-	import Download from '@lucide/svelte/icons/download';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 
 	let status = $state(vaultStatus());
 	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
@@ -39,79 +43,144 @@
 	let since = $state(sinceOf());
 	const refreshStatus = () => { status = vaultStatus(); since = sinceOf(); };
 
-	// Einrichten: 'intro' → 'pass' → 'code' → 'done'
-	let step = $state('intro');
+	// Abläufe: 'setup' (Einrichten), 'pass' (Passphrase ändern), 'code' (neuer Code), 'rekey' (Schlüssel neu),
+	// 'repass' (nach dem Entsperren mit dem Code). Je Ablauf 'form' → ggf. 'code' (Code anzeigen und bestätigen).
+	let flow = $state(null);
+	let step = $state('form');
 	let pass1 = $state('');
 	let pass2 = $state('');
-	let show = $state(false);
+	let cur = $state(''); // bisherige Passphrase (Passphrase ändern, neuer Code)
+	let curCode = $state(''); // bzw. Wiederherstellungscode (Passphrase ändern ohne Passphrase)
+	let viaCode = $state(false);
+	let showCur = $state(false);
+	let curErr = $state('');
 	let tried = $state(false);
 	let busy = $state(false);
 	let fail = $state('');
-	let prep = null; // { crypt, key, code } – nur im Speicher der Seite, nie gespeichert
+	let prep = null; // nur im Speicher der Seite, nie gespeichert
+	let recover = null; // Schlüssel nach dem Entsperren mit dem Code (7.7 a), nur für „Neue Passphrase festlegen“
 	let code = $state('');
 	let block = $state(0);
 	let noted = $state(false);
 	let typed = $state('');
-	let copied = $state('');
 	let persistent = $state(true);
-	const strength = $derived(passphraseStrength(pass1));
-	const errPass1 = $derived(tried && !validPassphrase(pass1) ? `Mindestens ${MIN_PASSPHRASE} Zeichen.` : '');
-	const errPass2 = $derived(tried && !errPass1 && pass1 !== pass2 ? 'Die beiden Eingaben sind nicht gleich.' : '');
-	const errNoted = $derived(tried && step === 'code' && !noted ? 'Bitte bestätigen, dass du den Code notiert hast.' : '');
-	const errBlock = $derived(tried && step === 'code' && !checkBlock(code, block, typed) ? (typed.trim() ? `Block ${block + 1} stimmt nicht – bitte vom notierten Code abtippen.` : `Bitte Block ${block + 1} vom notierten Code abtippen.`) : '');
-	const blocks = $derived(code ? Array.from({ length: CODE_BLOCKS }, (_, i) => codeBlock(code, i)) : []);
-	const unsaved = $derived(step === 'pass' ? !!(pass1 || pass2) : step === 'code');
+	let done = $state(''); // Erfolgsmeldung des letzten Ablaufs
+	let justSetup = $state(false);
+	let unlocked = $state(false);
+	let notice = $state(''); // Erklärung, wenn ein anderes Gerät schneller war
+	let resetOpen = $state(false);
 
-	function reset() {
-		step = 'intro'; pass1 = ''; pass2 = ''; show = false; tried = false; busy = false; fail = '';
-		prep = null; code = ''; noted = false; typed = ''; copied = '';
+	const needsCurrent = $derived(flow === 'pass' || flow === 'code');
+	const newPass = $derived(flow !== 'code');
+	const curEmpty = $derived(tried && needsCurrent && !(viaCode ? curCode.trim() : cur) ? (viaCode ? 'Bitte den Code eingeben.' : 'Bitte die Passphrase eingeben.') : '');
+	const curShown = $derived(curEmpty || curErr);
+	const unsaved = $derived(!!flow && (step === 'code' || !!(pass1 || pass2 || cur || curCode)));
+	const TITLES = { setup: 'Passphrase festlegen', pass: 'Passphrase ändern', code: 'Neuen Code erzeugen', rekey: 'Schlüssel neu erzeugen', repass: 'Neue Passphrase festlegen' };
+	const COMMIT = { setup: 'Verschlüsselung einschalten', pass: 'Passphrase und Code speichern', repass: 'Passphrase und Code speichern', code: 'Neuen Code speichern', rekey: 'Schlüssel neu erzeugen' };
+	const DONE = {
+		setup: 'Verschlüsselt. Auf weiteren Geräten fragt die App einmal nach der Passphrase.',
+		pass: 'Passphrase geändert. Deine anderen Geräte bleiben entsperrt.',
+		passCode: 'Passphrase und Code geändert. Der bisherige Code gilt nicht mehr.',
+		code: 'Neuer Code gespeichert. Der bisherige gilt nicht mehr.',
+		rekey: 'Schlüssel neu erzeugt. Deine anderen Geräte fragen einmal nach der neuen Passphrase.'
+	};
+
+	function clearFields() {
+		pass1 = ''; pass2 = ''; cur = ''; curCode = ''; viaCode = false; showCur = false; curErr = ''; tried = false; busy = false;
+		fail = ''; prep = null; code = ''; noted = false; typed = '';
 	}
-	async function toCode(e) {
+	function start(f) {
+		clearFields();
+		flow = f; step = 'form'; done = ''; notice = ''; justSetup = false;
+		if (f !== 'repass') { recover = null; unlocked = false; }
+		scrollTo({ top: 0 });
+	}
+	function cancel() {
+		clearFields();
+		flow = null; step = 'form'; recover = null;
+	}
+	function finish(text) {
+		clearFields();
+		flow = null; step = 'form'; recover = null; unlocked = false;
+		done = text;
+		refreshStatus();
+		scrollTo({ top: 0 });
+	}
+	function showCode(p) {
+		prep = p;
+		code = p.code;
+		block = pickBlock();
+		pass1 = ''; pass2 = ''; cur = ''; curCode = '';
+		tried = false;
+		step = 'code';
+		scrollTo({ top: 0 });
+	}
+	// Ein anderes Gerät war schneller (eingerichtet, geändert, zurückgesetzt): Ablauf beenden, Stand zeigen, Grund oben.
+	function overtaken(err) {
+		cancel();
+		refreshStatus();
+		notice = setupErrorText(err);
+	}
+	const FIELD_ERRORS = new Set(['wrong_passphrase', 'wrong_code', 'bad_code', 'pause']);
+
+	async function submitForm(e) {
 		e.preventDefault();
 		tried = true;
 		fail = '';
-		if (errPass1 || errPass2 || busy) return;
+		curErr = '';
+		const pe = passphraseErrors(pass1, pass2);
+		if (busy || curEmpty || (newPass && (pe.first || pe.second))) return;
 		busy = true;
+		const current = viaCode ? { code: curCode } : { passphrase: cur };
 		try {
-			prep = await prepareSetup(pass1);
-			code = prep.code;
-			block = pickBlock();
-			pass1 = ''; pass2 = '';
-			tried = false;
-			step = 'code';
+			if (flow === 'setup') showCode(await prepareSetup(pass1));
+			else if (flow === 'rekey') showCode(await prepareKeyChange(pass1));
+			else if (flow === 'repass') showCode(await prepareCryptChange({ current: recover, passphrase: pass1, newCode: true }));
+			else if (flow === 'code') showCode(await prepareCryptChange({ current, newCode: true }));
+			else if (viaCode) showCode(await prepareCryptChange({ current, passphrase: pass1, newCode: true }));
+			else {
+				await commitCryptChange(await prepareCryptChange({ current, passphrase: pass1 }));
+				finish(DONE.pass);
+			}
 		} catch (err) {
-			fail = setupErrorText(err);
+			if (FIELD_ERRORS.has(err?.code) || unlockPausedUntil()) curErr = setupErrorText(unlockPausedUntil() ? { code: 'pause' } : err);
+			else if (['already', 'changed', 'not_on'].includes(err?.code)) overtaken(err);
+			else fail = setupErrorText(err);
 		}
 		busy = false;
 	}
-	async function copy() {
-		try {
-			await navigator.clipboard.writeText(code);
-			copied = 'Kopiert';
-		} catch {
-			copied = 'Kopieren ging nicht – bitte abschreiben oder als Datei sichern.';
-		}
-	}
-	function saveFile() {
-		downloadBlob(new Blob([recoveryFileText(code)], { type: 'text/plain;charset=utf-8' }), RECOVERY_FILE);
-	}
-	async function enable(e) {
+
+	async function submitCode(e) {
 		e.preventDefault();
 		tried = true;
 		fail = '';
-		if (errNoted || errBlock || busy || !prep) return;
+		const ce = codeErrors({ code, block, noted, typed });
+		if (ce.noted || ce.block || busy || !prep) return;
 		busy = true;
+		const f = flow;
 		try {
-			({ persistent } = await commitSetup(prep));
-			prep = null; code = ''; typed = '';
-			step = 'done';
-			refreshStatus();
+			if (f === 'setup') {
+				({ persistent } = await commitSetup(prep));
+				finish(DONE.setup);
+				justSetup = true;
+			} else if (f === 'rekey') {
+				({ persistent } = await commitKeyChange(prep));
+				finish(DONE.rekey);
+			} else {
+				await commitCryptChange(prep);
+				finish(f === 'code' ? DONE.code : DONE.passCode);
+			}
 		} catch (err) {
-			fail = setupErrorText(err);
-			// Inzwischen auf einem anderen Gerät eingerichtet: Die Seite zeigt jetzt „Entsperren“ – mit der Erklärung dazu
-			if (err?.code === 'already') { reset(); refreshStatus(); fail = setupErrorText(err); }
+			if (['already', 'changed', 'not_on'].includes(err?.code)) overtaken(err);
+			else fail = setupErrorText(err);
 		}
 		busy = false;
+	}
+
+	function switchCurrent() {
+		viaCode = !viaCode;
+		curErr = '';
+		tried = false;
 	}
 
 	// Entsperren (7.3)
@@ -121,7 +190,6 @@
 	let unlockTried = $state(false);
 	let unlockErr = $state('');
 	let showUnlock = $state(false);
-	let unlocked = $state(false);
 	const unlockEmpty = $derived(unlockTried && !(useCode ? unlockCode.trim() : unlockPass) ? (useCode ? 'Bitte den Code eingeben.' : 'Bitte die Passphrase eingeben.') : '');
 	async function unlock(e) {
 		e.preventDefault();
@@ -130,11 +198,17 @@
 		if (unlockEmpty || busy) return;
 		busy = true;
 		try {
-			({ persistent } = await unlockVault(useCode ? { code: unlockCode } : { passphrase: unlockPass }));
+			const res = await unlockVault(useCode ? { code: unlockCode } : { passphrase: unlockPass });
+			persistent = res.persistent;
 			unlockPass = ''; unlockCode = ''; unlockTried = false;
+			notice = ''; done = '';
 			unlocked = true;
-			fail = '';
 			refreshStatus();
+			if (res.recover) {
+				// Mit dem Code entsperrt (7.7 a): gleich eine neue Passphrase und einen neuen Code anbieten
+				start('repass');
+				recover = res.recover;
+			}
 		} catch (err) {
 			unlockErr = setupErrorText(unlockPausedUntil() ? { code: 'pause' } : err);
 			if (err?.code === 'not_on') refreshStatus();
@@ -147,7 +221,23 @@
 		unlockTried = false;
 	}
 
+	function resetDone() {
+		resetOpen = false;
+		cancel();
+		unlocked = false;
+		refreshStatus();
+		done = status === 'needed'
+			? 'Zurückgesetzt. Richte die Verschlüsselung neu ein, damit deine Angaben wieder am Server gesichert werden.'
+			: 'Zurückgesetzt. Die verschlüsselten Angaben sind gelöscht.';
+		scrollTo({ top: 0 });
+	}
+	function rekeyFromReset() {
+		resetOpen = false;
+		start('rekey');
+	}
+
 	function back() {
+		if (flow) { cancel(); return; }
 		if (history.length > 1) history.back();
 		else goto('/einstellungen#verschluesselung');
 	}
@@ -160,14 +250,14 @@
 		const goOffline = () => (online = false);
 		addEventListener('online', goOnline);
 		addEventListener('offline', goOffline);
-		return () => { un(); removeEventListener('online', goOnline); removeEventListener('offline', goOffline); };
+		return () => { un(); recover = null; prep = null; removeEventListener('online', goOnline); removeEventListener('offline', goOffline); };
 	});
 </script>
 
 <main class="vaultpage" data-unsaved={unsaved ? '' : undefined}>
 	<PageHeader title="Verschlüsselung" {back} sub="Für deine Angaben zu Körper und Gesundheit." />
 
-	{#if status === 'open' || step === 'done'}
+	{#if flow === 'repass' || (!flow && status === 'open')}
 		<section class="state card" data-state="open">
 			<ShieldCheck class="state-ico" aria-hidden="true" />
 			<div>
@@ -175,19 +265,90 @@
 				{#if since}<small>Seit {since}</small>{/if}
 			</div>
 		</section>
-		{#if step === 'done'}
-			<p class="donemsg" role="status"><OkText text="Verschlüsselt. Auf weiteren Geräten fragt die App einmal nach der Passphrase." ok /></p>
+	{/if}
+
+	{#if flow && step === 'code'}
+		<form class="vform" onsubmit={submitCode} novalidate>
+			<RecoveryCode {code} {block} bind:noted bind:typed {tried} replaces={flow !== 'setup' && flow !== 'rekey'} />
+			{#if !online}<p class="mute" role="status">Speichern geht nur mit Netz.</p>{/if}
+			{#if fail}<Message kind="error" text={fail} />{/if}
+			<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? (flow === 'setup' ? 'Verschlüsselt …' : 'Speichert …') : COMMIT[flow]}</button>
+			<button type="button" class="tl-textbtn" onclick={cancel}>Abbrechen</button>
+		</form>
+	{:else if flow}
+		{#if flow === 'repass' && unlocked}<p class="donemsg" role="status"><OkText text="Entsperrt. Deine Angaben werden jetzt geladen." ok /></p>{/if}
+		<form class="vform" onsubmit={submitForm} novalidate>
+			<h2 class="steptitle">{TITLES[flow]}</h2>
+			{#if flow === 'setup'}
+				<p class="mute">Am besten vier zufällige Wörter oder vom Passwort-Manager erzeugt. Nicht dein Login-Passwort.</p>
+			{:else if flow === 'rekey'}
+				<p>Für den Fall, dass du Passphrase und Code nicht mehr weißt: Die App erzeugt einen neuen Schlüssel, verschlüsselt deine Angaben und Fortschrittsfotos damit neu und gibt dir eine neue Passphrase und einen neuen Code.</p>
+				<p class="mute">Deine anderen Geräte fragen danach einmal nach der neuen Passphrase.</p>
+			{:else if flow === 'repass'}
+				<p>Du hast mit dem Wiederherstellungscode entsperrt. Leg eine neue Passphrase fest; danach bekommst du auch einen neuen Code, weil der bisherige im Spiel war.</p>
+			{:else if flow === 'code'}
+				<p class="mute">Der bisherige Code gilt danach nicht mehr. Deine Passphrase bleibt.</p>
+			{:else}
+				<p class="mute">Deine Angaben und deine anderen Geräte bleiben, wie sie sind.</p>
+			{/if}
+			{#if needsCurrent}
+				<div class="fld">
+					{#if viaCode}
+						<label for="cur-code">Wiederherstellungscode</label>
+						<input id="cur-code" class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" bind:value={curCode} oninput={() => (curErr = '')} aria-invalid={!!curShown} />
+					{:else}
+						<label for="cur-pass">{flow === 'pass' ? 'Bisherige Passphrase' : 'Passphrase'}</label>
+						<SecretInput id="cur-pass" bind:value={cur} bind:show={showCur} invalid={!!curShown} label="Bisherige Passphrase anzeigen" />
+					{/if}
+					{#if curShown}<small class="perr" role="alert">{curShown}</small>{/if}
+				</div>
+				{#if flow === 'pass'}
+					<button type="button" class="tl-textbtn" onclick={switchCurrent}>{viaCode ? 'Mit bisheriger Passphrase' : 'Passphrase vergessen? Mit Wiederherstellungscode'}</button>
+				{/if}
+			{/if}
+			{#if newPass}
+				<PassphraseFields bind:pass1 bind:pass2 {tried} label={flow === 'setup' ? 'Passphrase' : 'Neue Passphrase'} />
+			{/if}
+			{#if flow === 'pass' && viaCode}<p class="mute">Danach bekommst du auch einen neuen Code.</p>{/if}
+			{#if !online}<p class="mute" role="status">Geht nur mit Netz.</p>{/if}
+			{#if fail}<Message kind="error" text={fail} />{/if}
+			<button class="primary" disabled={busy || (flow !== 'setup' && !online)} aria-busy={busy}>
+				{busy ? (flow === 'setup' || flow === 'rekey' ? 'Schlüssel wird erzeugt …' : 'Prüft …') : flow === 'pass' && !viaCode ? 'Passphrase ändern' : 'Weiter'}
+			</button>
+			<button type="button" class="tl-textbtn" onclick={cancel}>{flow === 'repass' ? 'Später' : 'Abbrechen'}</button>
+		</form>
+	{:else if status === 'open'}
+		{#if notice}<Message kind="info" box text={notice} />{/if}
+		{#if done}<p class="donemsg" role="status"><OkText text={done} ok /></p>{:else if unlocked}<p class="donemsg" role="status"><OkText text="Entsperrt. Deine Angaben werden jetzt geladen." ok /></p>{/if}
+		{#if justSetup}
 			<p class="mute">Unter Einstellungen → Konto → Daten kannst du alles als Datei sichern. Das hilft, falls Passphrase und Code einmal verloren gehen.</p>
 			<a class="tl-textbtn" href="/einstellungen#daten">Zu den Daten</a>
-		{:else if unlocked}
-			<p class="donemsg" role="status"><OkText text="Entsperrt. Deine Angaben werden jetzt geladen." ok /></p>
 		{/if}
 		{#if !persistent}<Message kind="neutral" box text="Dieser Browser merkt sich den Schlüssel nicht. Nach dem Neuladen fragt die App noch einmal nach der Passphrase." />{/if}
 		<section>
-			<SectionTitle icon={KeyRound} title="Was geschützt ist" />
+			<SectionTitle icon={LockKeyhole} title="Was geschützt ist" />
 			<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Fortschrittsfotos liegen am Server nur verschlüsselt. Den Schlüssel hast nur du.</p>
 			<p class="mute">Trainings, Puls, Schulterwert und Notiz je Einheit sowie Aktivitäten außerhalb des Studios liegen weiter unverschlüsselt am Server, weil der Server daraus den Wochenrückblick rechnet.</p>
-			<p class="mute">Passphrase ändern, einen neuen Code erzeugen und Zurücksetzen kommen mit einer späteren Version. Ohne Passphrase und Code sind verschlüsselte Angaben verloren – auch für den Betreiber.</p>
+		</section>
+		<section data-testid="vault-keys">
+			<SectionTitle icon={KeyRound} title="Passphrase und Code" />
+			<p class="mute">Ohne Passphrase und Code sind verschlüsselte Angaben verloren – auch für den Betreiber. Ändern geht nur mit Netz.</p>
+			{#if !online}<p class="mute" role="status">Ohne Netz nicht möglich.</p>{/if}
+			<div class="actions">
+				<button type="button" class="secondary" disabled={!online} onclick={() => start('pass')}>Passphrase ändern</button>
+				<button type="button" class="secondary" disabled={!online} onclick={() => start('code')}>Neuen Code erzeugen</button>
+			</div>
+			<Disclosure summary="Passphrase und Code vergessen?">
+				<div class="forgot">
+					<p>Solange dieses Gerät entsperrt ist, kannst du den Schlüssel neu erzeugen: mit neuer Passphrase und neuem Code. Deine Angaben und Fortschrittsfotos bleiben.</p>
+					<button type="button" class="secondary" disabled={!online} onclick={() => start('rekey')}>Schlüssel neu erzeugen</button>
+				</div>
+			</Disclosure>
+		</section>
+		<section>
+			<SectionTitle icon={TriangleAlert} title="Zurücksetzen" />
+			<p class="mute">Löscht die verschlüsselten Angaben und Fortschrittsfotos am Server. Trainings, Routinen und Wochenplan bleiben.</p>
+			<button type="button" class="danger-out" disabled={!online} onclick={() => (resetOpen = true)}>Verschlüsselte Angaben zurücksetzen</button>
 		</section>
 	{:else if status === 'locked'}
 		<section class="state card" data-state="locked">
@@ -197,7 +358,7 @@
 				<small>Einmal entsperren, danach bleibt es entsperrt, bis du dich abmeldest.</small>
 			</div>
 		</section>
-		{#if fail}<Message kind="info" box text={fail} />{/if}
+		{#if notice}<Message kind="info" box text={notice} />{/if}
 		{#if !able}
 			<Message kind="error" box text="Verschlüsselung ist in diesem Browser nicht verfügbar." />
 		{:else}
@@ -210,12 +371,7 @@
 				{:else}
 					<div class="fld">
 						<label for="unlock-pass">Passphrase</label>
-						<div class="pwrow">
-							<input id="unlock-pass" type={showUnlock ? 'text' : 'password'} autocomplete="current-password" autocapitalize="off" spellcheck="false" bind:value={unlockPass} aria-invalid={!!(unlockEmpty || unlockErr)} />
-							<button type="button" class="eye" aria-label="Passphrase anzeigen" aria-pressed={showUnlock} onclick={() => (showUnlock = !showUnlock)}>
-								{#if showUnlock}<EyeOff aria-hidden="true" />{:else}<Eye aria-hidden="true" />{/if}
-							</button>
-						</div>
+						<SecretInput id="unlock-pass" bind:value={unlockPass} bind:show={showUnlock} invalid={!!(unlockEmpty || unlockErr)} />
 						{#if unlockEmpty || unlockErr}<small class="perr" role="alert">{unlockEmpty || unlockErr}</small>{/if}
 					</div>
 				{/if}
@@ -224,87 +380,43 @@
 				<button type="button" class="tl-textbtn" onclick={switchUnlock}>{useCode ? 'Mit Passphrase' : 'Mit Wiederherstellungscode'}</button>
 			</form>
 		{/if}
+		<Disclosure summary="Passphrase und Code vergessen?">
+			<div class="forgot">
+				<p>Ist ein anderes Gerät noch entsperrt, erzeuge dort den Schlüssel neu (Einstellungen → Konto → Verschlüsselung) – deine Angaben bleiben.</p>
+				<p class="mute">Sonst bleibt nur Zurücksetzen. Die verschlüsselten Angaben und Fortschrittsfotos gehen dabei verloren – auch für den Betreiber. Trainings, Routinen und Wochenplan bleiben.</p>
+				<button type="button" class="danger-out" disabled={!online} onclick={() => (resetOpen = true)}>Verschlüsselte Angaben zurücksetzen</button>
+			</div>
+		</Disclosure>
 	{:else}
-		{#if step === 'intro'}
-			<section class="state card" data-state={status}>
-				{#if status === 'needed'}<ShieldAlert class="state-ico" aria-hidden="true" />{:else}<LockOpen class="state-ico" aria-hidden="true" />{/if}
-				<div>
-					<b>{status === 'needed' ? 'Noch nicht eingerichtet' : 'Aus'}</b>
-					<small>{status === 'needed' ? 'Bis dahin bleiben deine Angaben zu Körper und Gesundheit nur auf diesem Gerät.' : 'Freiwillig für dein Konto.'}</small>
-				</div>
-			</section>
-			<section>
-				<SectionTitle icon={KeyRound} title="Was geschützt wird" />
-				<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Fortschrittsfotos werden auf diesem Gerät verschlüsselt, bevor sie gespeichert werden. Den Schlüssel kennst nur du – auch der Betreiber der App kann sie nicht lesen.</p>
-				<p class="mute">Trainings, Puls, Schulterwert und Notiz je Einheit sowie Aktivitäten außerhalb des Studios liegen weiter unverschlüsselt am Server.</p>
-				<p class="mute">Vergisst du Passphrase <b>und</b> Code, sind die verschlüsselten Angaben weg; deine Trainings bleiben. Ausschalten geht danach nur über Zurücksetzen (kommt mit einer späteren Version), dabei gehen die verschlüsselten Angaben verloren.</p>
-				{#if legacy}<p class="mute">Ältere Fassungen der iPhone-App zeigen diese Angaben danach leer. Sicherungen des Servers enthalten den bisherigen Stand, bis sie überschrieben werden.</p>{/if}
-			</section>
-			{#if !able}
-				<Message kind="error" box text="Verschlüsselung ist in diesem Browser nicht verfügbar." />
-			{:else}
-				<!-- Fest unten (Ebene 1, Regel 2): bei Bestandskonten mit dem Hinweis zur älteren iPhone-App sonst unter dem Falz -->
-				<div class="startbar">
-					{#if !online}<p class="mute" role="status">Einrichten geht nur mit Netz.</p>{/if}
-					{#if fail}<Message kind="error" text={fail} />{/if}
-					<button class="primary wide" disabled={!online} onclick={() => { fail = ''; step = 'pass'; }}>Einrichten</button>
-				</div>
-			{/if}
-		{:else if step === 'pass'}
-			<form class="vform" onsubmit={toCode} novalidate>
-				<h2 class="steptitle">Passphrase festlegen</h2>
-				<p class="mute">Am besten vier zufällige Wörter oder vom Passwort-Manager erzeugt. Nicht dein Login-Passwort.</p>
-				<div class="fld">
-					<label for="pp1">Passphrase</label>
-					<div class="pwrow">
-						<input id="pp1" type={show ? 'text' : 'password'} autocomplete="new-password" autocapitalize="off" spellcheck="false" bind:value={pass1} aria-invalid={!!errPass1} aria-describedby="pp-strength" />
-						<button type="button" class="eye" aria-label="Passphrase anzeigen" aria-pressed={show} onclick={() => (show = !show)}>
-							{#if show}<EyeOff aria-hidden="true" />{:else}<Eye aria-hidden="true" />{/if}
-						</button>
-					</div>
-					<div class="meter" id="pp-strength" aria-live="polite">
-						<span class="bars" aria-hidden="true">{#each [1, 2, 3, 4] as b (b)}<i class:on={strength.bars >= b} data-bars={strength.bars}></i>{/each}</span>
-						<small>{strength.word ? `Stärke: ${strength.word}` : `Mindestens ${MIN_PASSPHRASE} Zeichen.`}</small>
-					</div>
-					{#if errPass1}<small class="perr">{errPass1}</small>{/if}
-				</div>
-				<label>Passphrase wiederholen
-					<input type={show ? 'text' : 'password'} autocomplete="new-password" autocapitalize="off" spellcheck="false" bind:value={pass2} aria-invalid={!!errPass2} />
-					{#if errPass2}<small class="perr">{errPass2}</small>{/if}
-				</label>
-				{#if fail}<Message kind="error" text={fail} />{/if}
-				<button class="primary" disabled={busy} aria-busy={busy}>{busy ? 'Schlüssel wird erzeugt …' : 'Weiter'}</button>
-				<button type="button" class="tl-textbtn" onclick={reset}>Abbrechen</button>
-			</form>
-		{:else if step === 'code'}
-			<form class="vform" onsubmit={enable} novalidate>
-				<h2 class="steptitle">Schreib diesen Code auf</h2>
-				<p class="mute">Mit dem Wiederherstellungscode entsperrst du deine Angaben, wenn du die Passphrase vergisst. Er wird nur jetzt angezeigt.</p>
-				<ol class="codeblocks" aria-label="Wiederherstellungscode">
-					{#each blocks as b, i (i)}<li><small>{i + 1}</small><span>{b}</span></li>{/each}
-				</ol>
-				<div class="codebtns">
-					<button type="button" class="secondary" onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
-					<button type="button" class="secondary" onclick={saveFile}><Download aria-hidden="true" />Als Datei sichern</button>
-				</div>
-				{#if copied}<p class="mute" role="status">{copied}</p>{/if}
-				<label class="check">
-					<input type="checkbox" bind:checked={noted} aria-invalid={!!errNoted} />
-					<span>Ich habe den Code sicher notiert</span>
-				</label>
-				{#if errNoted}<small class="perr">{errNoted}</small>{/if}
-				<label>Zur Kontrolle: Block {block + 1} abtippen
-					<input class="codein short" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" bind:value={typed} aria-invalid={!!errBlock} />
-					{#if errBlock}<small class="perr">{errBlock}</small>{/if}
-				</label>
-				{#if !online}<p class="mute" role="status">Einschalten geht nur mit Netz.</p>{/if}
-				{#if fail}<Message kind="error" text={fail} />{/if}
-				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Verschlüsselt …' : 'Verschlüsselung einschalten'}</button>
-				<button type="button" class="tl-textbtn" onclick={reset}>Abbrechen</button>
-			</form>
+		<section class="state card" data-state={status}>
+			{#if status === 'needed'}<ShieldAlert class="state-ico" aria-hidden="true" />{:else}<LockOpen class="state-ico" aria-hidden="true" />{/if}
+			<div>
+				<b>{status === 'needed' ? 'Noch nicht eingerichtet' : 'Aus'}</b>
+				<small>{status === 'needed' ? 'Bis dahin bleiben deine Angaben zu Körper und Gesundheit nur auf diesem Gerät.' : 'Freiwillig für dein Konto.'}</small>
+			</div>
+		</section>
+		{#if notice}<Message kind="info" box text={notice} />{/if}
+		{#if done}<p class="donemsg" role="status"><OkText text={done} ok /></p>{/if}
+		<section>
+			<SectionTitle icon={KeyRound} title="Was geschützt wird" />
+			<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Fortschrittsfotos werden auf diesem Gerät verschlüsselt, bevor sie gespeichert werden. Den Schlüssel kennst nur du – auch der Betreiber der App kann sie nicht lesen.</p>
+			<p class="mute">Trainings, Puls, Schulterwert und Notiz je Einheit sowie Aktivitäten außerhalb des Studios liegen weiter unverschlüsselt am Server.</p>
+			<p class="mute">Vergisst du Passphrase <b>und</b> Code, sind die verschlüsselten Angaben weg; deine Trainings bleiben. Ausschalten geht danach nur über Zurücksetzen, dabei gehen die verschlüsselten Angaben verloren.</p>
+			{#if legacy}<p class="mute">Ältere Fassungen der iPhone-App zeigen diese Angaben danach leer. Sicherungen des Servers enthalten den bisherigen Stand, bis sie überschrieben werden.</p>{/if}
+		</section>
+		{#if !able}
+			<Message kind="error" box text="Verschlüsselung ist in diesem Browser nicht verfügbar." />
+		{:else}
+			<!-- Fest unten (Ebene 1, Regel 2): bei Bestandskonten mit dem Hinweis zur älteren iPhone-App sonst unter dem Falz -->
+			<div class="startbar">
+				{#if !online}<p class="mute" role="status">Einrichten geht nur mit Netz.</p>{/if}
+				<button class="primary wide" disabled={!online} onclick={() => start('setup')}>Einrichten</button>
+			</div>
 		{/if}
 	{/if}
 </main>
+
+<VaultResetSheet open={resetOpen} {online} unlocked={status === 'open'} onclose={() => (resetOpen = false)} onrekey={rekeyFromReset} ondone={resetDone} />
 
 <style>
 	.vaultpage { display: grid; gap: var(--section-gap); padding-bottom: 32px; }
@@ -319,32 +431,15 @@
 	.state[data-state='open'] :global(.state-ico) { color: var(--success-ink); }
 	.steptitle { margin: 0; font-family: var(--font-heading); font-size: var(--section-title-size, 18px); text-transform: uppercase; }
 	.vform { display: grid; gap: 12px; }
-	.vform label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-	.vform label small, .fld small { font-weight: 400; font-size: 13px; }
-	.pwrow { display: flex; gap: 8px; align-items: center; }
-	.pwrow input { flex: 1; min-width: 0; }
-	.eye { flex: none; display: grid; place-items: center; width: 44px; height: var(--control-h); padding: 0; border-radius: var(--radius-control); border: 1px solid var(--control-border); background: var(--card); color: var(--foreground); }
-	.eye[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); color: var(--primary-ink); }
-	.eye :global(svg) { width: 20px; height: 20px; }
-	.meter { display: flex; gap: 10px; align-items: center; }
-	.bars { display: flex; gap: 4px; }
-	.bars i { display: block; width: 28px; height: 6px; border-radius: 3px; background: var(--muted); border: 1px solid var(--control-border); }
-	.bars i.on { background: var(--primary); border-color: var(--primary); }
-	.bars i.on[data-bars='1'] { background: var(--destructive); border-color: var(--destructive); }
-	.meter small { color: var(--muted-foreground); }
+	.vform > label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+	.vform > label small, .fld small { font-weight: 400; font-size: 13px; }
 	.perr { color: var(--destructive-ink); }
 	.vform input[aria-invalid='true'] { border: 2px solid var(--destructive); }
 	.codein { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; text-transform: uppercase; }
-	.codein.short { max-width: 10ch; }
-	.codeblocks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-	.codeblocks li { display: grid; gap: 2px; justify-items: center; padding: 8px 4px; border: 1px solid var(--control-border); border-radius: var(--card-radius); background: var(--card); }
-	.codeblocks small { font-size: 12px; color: var(--muted-foreground); }
-	.codeblocks span { font-size: 20px; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
-	.codebtns { display: flex; flex-wrap: wrap; gap: 8px; }
-	.codebtns button { display: inline-flex; gap: 6px; align-items: center; }
-	.codebtns :global(svg) { width: 18px; height: 18px; }
-	.check { display: flex !important; flex-direction: row; gap: 10px; align-items: center; min-height: 44px; font-weight: 400 !important; }
-	.check input { width: 22px; height: 22px; flex: none; }
+	.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+	.forgot { display: grid; gap: 10px; padding-top: 4px; }
+	.vaultpage section > .danger-out, .forgot > .danger-out { justify-self: start; }
+	.vaultpage .tl-textbtn { justify-self: start; }
 	.wide { width: 100%; }
 	.startbar {
 		position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px;

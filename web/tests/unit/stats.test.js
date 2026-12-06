@@ -418,3 +418,18 @@ test('loadAverage: Ø nur über abgeschlossene Wochen mit Anstrengung, Beschrift
 	assert.equal(loadAverage([wk(26 - 35, 9999, 1), wk(2, 400, 1), wk(9, 400, 1), wk(16, 400, 1), wk(23, 400, 1), now]).avg, 400);
 	assert.deepEqual(loadAverage([now]), { avg: 0, n: 0 });
 });
+
+test('CSV und Auswertung: ohne Schlüsseldaten und verschlüsselte Felder (F-E5)', async () => {
+	const { pb } = await import('../../src/lib/pb.js');
+	const before = toCsv(entries, catalog.exercises);
+	pb.authStore.save('t', { id: 'u1', created: '2025-11-27 09:00:00.000Z', e2e_on: true, crypt: { v: 1, kid: '0011223344556677' }, enc_body_log: { v: 1, kid: '0011223344556677', iv: 'aaaaaaaaaaaaaaaa', ct: 'Geheim-Probe' } });
+	const after = toCsv(entries, catalog.exercises);
+	assert.equal(after, before);
+	assert.ok(!/enc_|crypt|e2e_on|Geheim-Probe/.test(after));
+	pb.authStore.clear();
+	const { readFileSync } = await import('node:fs');
+	for (const f of ['stats.js', 'csv.js', 'body.js']) {
+		assert.ok(!/\benc_|\bcrypt\b|e2e_on|from '\.\/(vault|vaultKey|vaultSetup)\.js'/.test(readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8')), f);
+	}
+	localStorage.clear();
+});

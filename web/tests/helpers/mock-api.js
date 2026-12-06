@@ -424,6 +424,10 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 				const kid = d.crypt?.kid || db.user.crypt?.kid;
 				const badBlob = VAULT_FIELDS.find((f) => d[`enc_${f}`] && (d[`enc_${f}`].kid !== kid || !(db.user.e2e_on || d.e2e_on)));
 				if (badBlob) return vaultErr(`enc_${badBlob}`, 'vault_form');
+				// Endzustand wie der Hook: ein neuer Schlüssel (andere kid) nur zusammen mit allen enc_* (F-E5, Schlüssel neu)
+				const after = { ...db.user, ...d };
+				const stale = after.e2e_on && after.crypt?.kid && VAULT_FIELDS.find((f) => after[`enc_${f}`] && after[`enc_${f}`].kid !== after.crypt.kid);
+				if (stale) return vaultErr(`enc_${stale}`, 'vault_form');
 				db.patches.push(d);
 				Object.assign(db.user, d);
 			}

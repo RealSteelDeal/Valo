@@ -99,6 +99,14 @@ export function settleSecretValues(list) {
 	for (const item of list) if (!item.raw) byName.get(item.field)?.settle(item);
 }
 
+/**
+ * Nach „Verschlüsselte Angaben zurücksetzen“ (F-E5, Konzept 7.7 c): die geheimen Felder auf diesem Gerät leeren, auch
+ * noch nicht Hochgeladenes – das Konto ist danach ohne diese Angaben. Nicht geladene Module haben hier keinen Stand.
+ */
+export function discardSecretValues() {
+	for (const f of fields) if (f.secret) f.discard();
+}
+
 export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false } = {}) {
 	const key = `tl-${field}`;
 	const ef = encField(field);
@@ -277,6 +285,10 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 			const now = read();
 			if (same(now.value, local)) write(value, false, value);
 			else write(merge ? normalize(merge(local, now.value, value)) : now.value, true, value);
+		},
+		discard() {
+			const v = normalize(undefined);
+			write(v, false, v);
 		},
 		/** f(value, { locked }) bei jeder lokalen Änderung bzw. jedem übernommenen Serverstand. */
 		on: (f) => { listeners.add(f); return () => listeners.delete(f); },

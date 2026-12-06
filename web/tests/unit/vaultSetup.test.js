@@ -13,8 +13,10 @@ import '../../src/lib/exNotes.js';
 import '../../src/lib/bodyMore.js';
 import {
 	vaultStatus, vaultSummary, prepareSetup, commitSetup, unlockVault, unlockPausedUntil, resetTries, MAX_TRIES, PAUSE_MS,
-	setupErrorText, recoveryFileText, RECOVERY_FILE
+	setupErrorText, recoveryFileText, RECOVERY_FILE, prepareCryptChange, commitCryptChange, prepareKeyChange, commitKeyChange,
+	resetVault, resetLostText, passphraseErrors, codeErrors
 } from '../../src/lib/vaultSetup.js';
+import { setVaultKey } from '../../src/lib/vaultKey.js';
 
 // Freunde F-E4 (Konzept freunde-e2e.md 7.2, 7.3): Einrichten und Entsperren gegen einen Fake-Server mit dem Hook aus
 // backend/vault (Klartext bei e2e_on → 400). Prüft, dass nur `crypt`, `e2e_on` und `enc_*` zum Server gehen.
@@ -43,6 +45,9 @@ function fakeServer(init = {}) {
 			if (server.failUpdate) throw Object.assign(new Error('server'), { status: 500 });
 			const on = data.e2e_on ?? server.e2e_on;
 			if (on && Object.entries(data).some(([k, x]) => SECRET.has(k) && !empty(x))) throw Object.assign(new Error('vault_plain'), { status: 400 });
+			// Endzustand wie der Hook: alle enc_* mit der kid von crypt (Schlüssel neu nur mit allen Feldern, F-E5)
+			const after = { ...server, ...data };
+			if (after.e2e_on && after.crypt && v.SECRET_FIELDS.some((f) => after[v.encField(f)] && after[v.encField(f)].kid !== after.crypt.kid)) throw Object.assign(new Error('vault_form'), { status: 400 });
 			Object.assign(server, structuredClone(data));
 			return structuredClone(server);
 		}
@@ -182,4 +187,188 @@ test('Code als Datei: formatiert, ohne Konto-ID und E-Mail', () => {
 	assert.match(txt, /verloren – auch für den Betreiber/);
 	assert.doesNotMatch(txt, /@|abc123def456ghi/);
 	assert.match(RECOVERY_FILE, /^trainingslog-wiederherstellung\.txt$/);
+});
+
+// ——— F-E5 (Konzept 7.7): Passphrase ändern, neuer Code, Schlüssel neu, Zurücksetzen ———
+
+const PASS2 = 'neue lange passphrase zwei';
+/** Konto mit eingerichteter Verschlüsselung (schnelle Runden) und den gegebenen Feldern verschlüsselt am Server. */
+async function vaultAccount(values = {}, record = {}) {
+	const made = await v.createVault({ uid: UID, passphrase: PASS, iter: v.KDF_ITER_MIN });
+	const init = { e2e_on: true, crypt: made.crypt };
+	for (const [f, x] of Object.entries(values)) init[v.encField(f)] = await v.encryptField(made.key, made.crypt.kid, UID, f, x);
+	login({ created: NEW, email: 'test@example.at', e2e_on: true, crypt: made.crypt, ...record });
+	fakeServer(init);
+	return made;
+}
+const unlockWith = async (crypt, passphrase) => v.unlockWithPassphrase(crypt, UID, passphrase).then(() => true, () => false);
+
+test('Passphrase ändern: nur `crypt` (neues wp), kid und Daten bleiben, alte Passphrase gilt nicht mehr, Code bleibt', async () => {
+	const made = await vaultAccount({ coach: { v: 1, experience: 'gt2y' } });
+	const blob = server.enc_coach;
+	await assert.rejects(prepareCryptChange({ current: { passphrase: PASS }, passphrase: 'zu kurz' }), (e) => e.code === 'weak');
+	await assert.rejects(prepareCryptChange({ current: { passphrase: 'falsche passphrase x' }, passphrase: PASS2 }), (e) => e.code === 'wrong_passphrase');
+	const prep = await prepareCryptChange({ current: { passphrase: PASS }, passphrase: PASS2 });
+	assert.equal(prep.code, '', 'ohne neuen Code');
+	assert.equal(server.crypt.kid, made.crypt.kid, 'vorbereiten ändert nichts am Server');
+	await commitCryptChange(prep);
+	const ups = calls.filter((c) => c[0] === 'update');
+	assert.deepEqual(ups.map((c) => c[1]), ['crypt'], 'nur crypt');
+	assert.equal(server.crypt.kid, made.crypt.kid);
+	assert.deepEqual(server.crypt.wr, made.crypt.wr, 'Code unverändert');
+	assert.notDeepEqual(server.crypt.wp, made.crypt.wp);
+	assert.deepEqual(server.enc_coach, blob, 'Daten unverändert');
+	assert.equal(await unlockWith(server.crypt, PASS), false, 'alte Passphrase gilt nicht mehr');
+	assert.equal(await unlockWith(server.crypt, PASS2), true);
+	assert.equal((await v.unlockWithCode(server.crypt, UID, made.code)).key.type, 'secret', 'Code gilt weiter');
+	assert.equal(pb.authStore.record.crypt.changed, server.crypt.changed, 'Stand übernommen');
+
+	// Ein anderes Gerät hat inzwischen geändert: nichts speichern
+	const stale = await prepareCryptChange({ current: { passphrase: PASS2 }, passphrase: PASS });
+	server.crypt = { ...server.crypt, changed: '2099-01-01T00:00:00.000Z' };
+	calls = [];
+	await assert.rejects(commitCryptChange(stale), (e) => e.code === 'changed' && /anderen Gerät geändert/.test(setupErrorText(e)));
+	assert.equal(calls.filter((c) => c[0] === 'update').length, 0);
+});
+
+test('Neuer Code bzw. Passphrase mit dem Code: wr neu (alter Code ungültig); mit dem Code auch eine neue Passphrase', async () => {
+	const made = await vaultAccount();
+	const prep = await prepareCryptChange({ current: { passphrase: PASS }, newCode: true });
+	assert.match(prep.code, /^[0-9A-Z]{4}(-[0-9A-Z]{4}){5}$/);
+	await commitCryptChange(prep);
+	await assert.rejects(v.unlockWithCode(server.crypt, UID, made.code), (e) => e.code === 'wrong_code', 'alter Code gilt nicht mehr');
+	assert.ok(await v.unlockWithCode(server.crypt, UID, prep.code));
+	assert.equal(await unlockWith(server.crypt, PASS), true, 'Passphrase bleibt');
+
+	// Passphrase vergessen, Code da (7.7 a): neue Passphrase und neuer Code in einem Schritt
+	const viaCode = await prepareCryptChange({ current: { code: prep.code.toLowerCase() }, passphrase: PASS2, newCode: true });
+	await commitCryptChange(viaCode);
+	assert.equal(await unlockWith(server.crypt, PASS2), true);
+	await assert.rejects(v.unlockWithCode(server.crypt, UID, prep.code), (e) => e.code === 'wrong_code');
+	assert.ok(await v.unlockWithCode(server.crypt, UID, viaCode.code));
+	assert.equal(server.crypt.kid, made.crypt.kid);
+});
+
+test('Entsperren mit dem Code: Schlüssel abgelegt, `recover` erlaubt neue Passphrase und neuen Code ohne zweite Eingabe', async () => {
+	const made = await vaultAccount({ profile: { sex: 'f', birth_year: 1990 } });
+	const res = await unlockVault({ code: made.code });
+	assert.equal(vaultKey(UID).kid, made.crypt.kid);
+	assert.equal(vaultKey(UID).key.extractable, false, 'abgelegt nicht extrahierbar');
+	assert.ok(res.recover?.dek.extractable, 'nur im Speicher der Seite extrahierbar');
+	const prep = await prepareCryptChange({ current: res.recover, passphrase: PASS2, newCode: true });
+	await commitCryptChange(prep);
+	assert.equal(await unlockWith(server.crypt, PASS2), true);
+	assert.ok(await v.unlockWithCode(server.crypt, UID, prep.code));
+	// mit der Passphrase kein `recover`
+	await forgetVaultKey();
+	assert.equal((await unlockVault({ passphrase: PASS2 })).recover, undefined);
+});
+
+test('Schlüssel neu erzeugen: neue kid, alle enc_* neu (mit lokalem Stand), Fotos vorher mit `next`, danach übernommen', async () => {
+	const made = await vaultAccount({ coach: { v: 1, experience: 'gt2y' }, body_log: [{ date: '2026-12-01', kg: 80 }] });
+	// gesperrt: kein neuer Schlüssel
+	await assert.rejects(prepareKeyChange(PASS2), (e) => e.code === 'locked' && setupErrorText(e) === 'Erst auf diesem Gerät entsperren.');
+	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
+	await bodyLog.sync();
+	server.offline = true;
+	bodyLog.set([...bodyLog.get(), { date: '2026-12-02', kg: 79.5 }]); // offline geändert: zählt mit
+	await bodyLog.sync();
+	server.offline = false;
+	const prep = await prepareKeyChange(PASS2);
+	assert.notEqual(prep.crypt.kid, made.crypt.kid);
+	const order = [];
+	const photos = {
+		prepare: async (a) => { order.push(['prepare', server.crypt.kid, a.kid, a.nextKid]); return 3; },
+		finish: async (kid) => { order.push(['finish', server.crypt.kid, kid]); return 3; }
+	};
+	calls = [];
+	const res = await commitKeyChange(prep, { photos });
+	assert.deepEqual(order, [['prepare', made.crypt.kid, made.crypt.kid, prep.crypt.kid], ['finish', prep.crypt.kid, prep.crypt.kid]], 'Fotos vor dem Update vorbereitet, danach übernommen');
+	assert.equal(res.photos, 3);
+	const ups = calls.filter((c) => c[0] === 'update');
+	assert.equal(ups.length, 1, 'ein Update');
+	assert.ok(['crypt', ...v.SECRET_FIELDS.map(v.encField)].every((f) => ups[0][1].split(',').includes(f)));
+	assert.equal(server.crypt.kid, prep.crypt.kid);
+	assert.equal(server.crypt.created, made.crypt.created, '„Seit“ bleibt');
+	assert.equal(vaultKey(UID).kid, prep.crypt.kid, 'Gerät bleibt entsperrt');
+	assert.deepEqual((await dec(vaultKey(UID), 'body_log')).map((e) => e.date), ['2026-12-01', '2026-12-02']);
+	assert.equal((await dec(vaultKey(UID), 'coach')).experience, 'gt2y');
+	assert.equal(bodyLog.pending(), false);
+	assert.equal(await unlockWith(server.crypt, PASS), false);
+	assert.ok(await v.unlockWithCode(server.crypt, UID, prep.code));
+
+	// Fotos scheitern: Konto unverändert
+	const again = await prepareKeyChange(PASS);
+	const kid = server.crypt.kid;
+	calls = [];
+	await assert.rejects(commitKeyChange(again, { photos: { prepare: async () => { throw Object.assign(new Error('x'), { status: 500 }); }, finish: async () => 0 } }), (e) => e.code === 'server');
+	assert.equal(calls.filter((c) => c[0] === 'update').length, 0);
+	assert.equal(server.crypt.kid, kid);
+	assert.equal(vaultKey(UID).kid, kid);
+
+	// ein anderes Gerät hat den Schlüssel schon neu erzeugt: nichts speichern, dieses Gerät ist gesperrt
+	const other = await v.createVault({ uid: UID, passphrase: PASS, iter: v.KDF_ITER_MIN });
+	server.crypt = other.crypt;
+	await assert.rejects(commitKeyChange(again, { photos }), (e) => e.code === 'changed');
+	assert.equal(server.crypt.kid, other.crypt.kid);
+	assert.equal(vaultKey(UID), null);
+	assert.equal(vaultStatus(), 'locked');
+});
+
+test('Zurücksetzen: Passwort prüfen, erst Fotos, dann ein Update ohne Schlüssel und Blobs; lokal leer, kein Klartext', async () => {
+	const made = await vaultAccount({ coach: { v: 1, experience: 'gt2y' } });
+	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
+	await coach.sync();
+	assert.equal(coach.get().experience, 'gt2y');
+	let deleted = 0;
+	const photos = async () => { deleted++; return { deleted: 2, failed: 0 }; };
+	const wrong = async () => { throw Object.assign(new Error('Failed to authenticate.'), { status: 400 }); };
+	await assert.rejects(resetVault('falsch', { verify: wrong, photos }), (e) => e.code === 'password' && setupErrorText(e) === 'Das Passwort stimmt nicht.');
+	await assert.rejects(resetVault('x', { verify: async () => { throw Object.assign(new Error('x'), { status: 429 }); }, photos }), (e) => e.code === 'limit');
+	assert.equal(deleted, 0, 'ohne richtiges Passwort nichts gelöscht');
+	calls = [];
+	await assert.rejects(resetVault('richtig', { verify: async () => true, photos: async () => ({ deleted: 1, failed: 1 }) }), (e) => e.code === 'photos' && /übrigen verschlüsselten Angaben sind noch da/.test(setupErrorText(e)));
+	assert.equal(calls.filter((c) => c[0] === 'update').length, 0, 'Fotos nicht alle gelöscht: Konto bleibt');
+	assert.equal(server.e2e_on, true);
+
+	let seen = null;
+	const res = await resetVault('richtig', { verify: async (email, pw) => { seen = [email, pw]; return true; }, photos });
+	assert.deepEqual(seen, ['test@example.at', 'richtig']);
+	assert.equal(res.photos, 2);
+	const ups = calls.filter((c) => c[0] === 'update');
+	assert.equal(ups.length, 1);
+	assert.equal(server.e2e_on, false);
+	assert.equal(server.crypt, null);
+	for (const f of v.SECRET_FIELDS) {
+		assert.equal(server[v.encField(f)], null);
+		assert.equal(server[f] ?? null, null, `kein Klartext in ${f}`);
+	}
+	assert.equal(vaultKey(UID), null, 'Schlüssel vergessen');
+	assert.equal(pb.authStore.record.e2e_on, false);
+	assert.equal(coach.get().experience, undefined, 'lokal ohne die Angaben');
+	assert.equal(coach.locked(), false);
+	assert.equal(vaultStatus(), 'needed', 'neues Konto: danach neu einrichten');
+	await coach.sync();
+	assert.equal(calls.filter((c) => c[0] === 'update').length, 1, 'danach kein Klartext-Upload');
+
+	// Bestandskonto: danach „Aus“
+	await vaultAccount({}, { created: LEGACY });
+	await resetVault('richtig', { verify: async () => true, photos });
+	assert.equal(vaultStatus(), 'off');
+	// nicht (mehr) eingerichtet
+	await assert.rejects(resetVault('richtig', { verify: async () => true, photos }), (e) => e.code === 'not_on');
+});
+
+test('Texte und Prüfungen der Abläufe: was Zurücksetzen löscht, Passphrase- und Code-Fehler', () => {
+	assert.equal(resetLostText(0), 'Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen und Tipp-Einstellungen');
+	assert.equal(resetLostText(1), 'Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und ein Fortschrittsfoto');
+	assert.match(resetLostText(12), /Tipp-Einstellungen und 12 Fortschrittsfotos$/);
+	assert.match(resetLostText(null), /und alle verschlüsselten Fortschrittsfotos$/);
+	assert.deepEqual(passphraseErrors('kurz', 'kurz'), { first: 'Mindestens 12 Zeichen.', second: '' });
+	assert.deepEqual(passphraseErrors(PASS, `${PASS}x`), { first: '', second: 'Die beiden Eingaben sind nicht gleich.' });
+	assert.deepEqual(passphraseErrors(PASS, PASS), { first: '', second: '' });
+	const code = 'ABCD-EFGH-JKMN-PQRS-TVWX-YZ01';
+	assert.deepEqual(codeErrors({ code, block: 1, noted: false, typed: '' }), { noted: 'Bitte bestätigen, dass du den Code notiert hast.', block: 'Bitte Block 2 vom notierten Code abtippen.' });
+	assert.equal(codeErrors({ code, block: 1, noted: true, typed: '0000' }).block, 'Block 2 stimmt nicht – bitte vom notierten Code abtippen.');
+	assert.deepEqual(codeErrors({ code, block: 1, noted: true, typed: 'efgh' }), { noted: '', block: '' });
 });

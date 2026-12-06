@@ -362,3 +362,9 @@ test('D22: Wochenrückblick der App ohne „Schulter“ für neue Konten, mit f�
 	const settings = (await import('node:fs')).readFileSync(new URL('../../src/routes/einstellungen/+page.svelte', import.meta.url), 'utf8');
 	assert.match(settings, /\['weekly', 'Wochenrückblick', weeklyHint\(pb\.authStore\.record\)\]/);
 });
+
+test('Lokale Mitteilungen: kein Abruf von Schlüsseldaten oder verschlüsselten Feldern (F-E5)', async () => {
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
+	assert.ok(!/\benc_|\bcrypt\b|e2e_on|vault/i.test(src));
+});

@@ -100,6 +100,8 @@ test.describe('normal', () => {
 		expect((await anims(page)).filter((a) => a.name === 'tl-glow')).toEqual([]);
 		await resetAnims(page);
 		await sw.click(); // an
+		// Auf animationstart warten statt nur zwei Frames: unter Last (parallele Specs mit PBKDF2) kommt es später an.
+		await expect.poll(async () => (await anims(page)).filter((a) => a.name === 'tl-glow').length).toBeGreaterThan(0);
 		const glow = (await anims(page)).filter((a) => a.name === 'tl-glow');
 		expect(glow).toHaveLength(1);
 		expect(glow[0].pseudo).toBe('::before');
