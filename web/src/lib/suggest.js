@@ -64,7 +64,7 @@ const LOWER = [
 /** Tages-Vorlagen (Werte aus Bericht 6 bzw. 5.3 der Spezifikation); `rest` nur am letzten Item der Gruppe. */
 export const DAY_TEMPLATES = {
 	full_a: {
-		name: 'Ganzkörper A · Knie', focus: 'knie', hint: `Knie-Schwerpunkt. ${RESERVE}`,
+		name: 'Ganzkörper · Beine', focus: 'knie', hint: `Schwerpunkt Oberschenkel vorne. ${RESERVE}`,
 		slots: [
 			slot('knie', 1, 'A', 3, '8–12'), slot('zug_v', 1, 'A', 3, '10–12', 90),
 			slot('druck_h', 1, 'B', 3, '10–12'), slot('zug_h', 1, 'B', 3, '10–12', 75),
@@ -73,7 +73,7 @@ export const DAY_TEMPLATES = {
 		]
 	},
 	full_b: {
-		name: 'Ganzkörper B · Hüfte', focus: 'huefte', hint: `Hüft- und Rücken-Schwerpunkt, andere Geräte. ${RESERVE}`,
+		name: 'Ganzkörper · Rücken', focus: 'huefte', hint: `Schwerpunkt Gesäß, Oberschenkel hinten und Rücken, andere Geräte. ${RESERVE}`,
 		slots: [
 			slot('knie', 2, 'A', 3, '12–15'), slot('zug_h', 2, 'A', 3, '10–12', 90),
 			slot('druck_h', 2, 'B', 3, '12–15'), slot('zug_v', 2, 'B', 3, '12–15', 75),

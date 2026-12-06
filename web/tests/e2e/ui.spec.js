@@ -501,7 +501,7 @@ for (const width of [390, 360]) {
 		}
 		await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan' })).toBeVisible();
 		await check();
-		await page.locator('[data-plan-preview] summary', { hasText: 'Ganzkörper A · Knie' }).click();
+		await page.locator('[data-plan-preview] summary', { hasText: 'Ganzkörper · Beine' }).click();
 		await page.getByText('Rahmen ändern').click();
 		await check();
 	});

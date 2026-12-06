@@ -31,7 +31,7 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	// das Namensfeld liegt unsichtbar unter dem A/B-Hinweis (gleiche Höhe): nicht erreichbar, nicht sichtbar
 	await expect(neu.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
 	await expect(neu.getByLabel('Name')).toBeHidden();
-	await expect(neu.getByText('Namen: Ganzkörper A · Knie und Ganzkörper B · Hüfte – später umbenennbar.')).toBeVisible();
+	await expect(neu.getByText('Namen: Ganzkörper · Beine und Ganzkörper · Rücken – später umbenennbar.')).toBeVisible();
 	// Name bzw. A/B-Namen stehen unter „Starten mit“: ein Wechsel der Karte verschiebt keine Karte unter dem Finger
 	const leer = neu.getByRole('radio', { name: /^Leer/ });
 	const yOf = async () => (await leer.boundingBox()).y;
@@ -51,25 +51,25 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	expect(db.templates.map((t) => [t.name, t.kind, t.format, !!t.archived])).toEqual([
 		['Ganzkörper · Krafttag', 'kraft', 2, false],
 		['Mittwoch · Ausdauer', 'ausdauer', 2, false],
-		['Ganzkörper A · Knie', 'kraft', 2, false],
-		['Ganzkörper B · Hüfte', 'kraft', 2, false]
+		['Ganzkörper · Beine', 'kraft', 2, false],
+		['Ganzkörper · Rücken', 'kraft', 2, false]
 	]);
 	const kraft = (t) => t.blocks.find((b) => b.id === 'kraft').items.map((i) => i.exercise);
 	expect(kraft(db.templates[2])).toEqual(['bp', 'lz', 'br', 'ru', 'hy', 'plk', 'tr', 'bi']);
 	expect(kraft(db.templates[3])).toEqual(['gs', 'rmb', 'bpk', 'lzk', 'hy', 'bd', 'trm', 'kc']);
 	expect(db.templates[2].blocks.map((b) => b.id)).toEqual(['warm', 'prep', 'kraft', 'cardio']);
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper A · Knie' })).toBeVisible();
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper B · Hüfte' })).toBeVisible();
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Beine' })).toBeVisible();
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Rücken' })).toBeVisible();
 
 	// Vorschau: Mo und Fr mit Uhrzeit, Mittwoch-Schalter an, Soll danach
 	const rows = ab.locator('.abchanges li');
 	await expect(rows).toHaveCount(2);
 	await expect(rows.nth(0)).toContainText('Mo');
 	await expect(rows.nth(0)).toContainText('Ganzkörper · Krafttag');
-	await expect(rows.nth(0)).toContainText('Ganzkörper A · Knie');
+	await expect(rows.nth(0)).toContainText('Ganzkörper · Beine');
 	await expect(rows.nth(0)).toContainText('17:30 · zählt zum Wochen-Soll');
 	await expect(rows.nth(1)).toContainText('Fr');
-	await expect(rows.nth(1)).toContainText('Ganzkörper B · Hüfte');
+	await expect(rows.nth(1)).toContainText('Ganzkörper · Rücken');
 	await expect(rows.nth(1)).toContainText('16:00 · zählt zum Wochen-Soll');
 	const wed = ab.getByRole('switch', { name: /Mittwoch: Ausdauer zählt zum Wochen-Soll/ });
 	await expect(wed).toBeChecked();
@@ -92,9 +92,9 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 		{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'own_mi', optional: false },
 		{ day: 5, time: '16:00', kind: 'kraft', routine: gb, optional: false }
 	]);
-	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper A · Knie, 17:30');
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Beine, 17:30');
 	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName('Mittwoch: Mittwoch · Ausdauer, 08:00');
-	await expect(dayRow(page, 'Freitag')).toHaveAccessibleName('Freitag: Ganzkörper B · Hüfte, 16:00');
+	await expect(dayRow(page, 'Freitag')).toHaveAccessibleName('Freitag: Ganzkörper · Rücken, 16:00');
 	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' })).toBeVisible();
 	await expect.poll(() => db.user.goal_log?.at(-1)?.kraft).toBe(2);
 
@@ -116,7 +116,7 @@ test('Ganzkörper A/B: „Nicht jetzt“ lässt den Wochenplan unverändert; ohn
 	await ab.getByRole('button', { name: 'Nicht jetzt' }).click();
 	await expect(ab).toBeHidden();
 	expect(db.templates).toHaveLength(4);
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper B · Hüfte' })).toBeVisible();
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Rücken' })).toBeVisible();
 	expect(db.patches.filter((p) => 'notify' in p)).toHaveLength(0);
 	expect(db.user.notify.plan).toEqual(plan);
 	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Krafttag, 17:30');
@@ -145,7 +145,7 @@ test('Ganzkörper A/B: scheitert die zweite Routine, wird die erste wieder archi
 	const neu = await openAB(page);
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(neu.getByRole('alert')).toHaveText('Nicht angelegt: Server gerade nicht erreichbar – später nochmal versuchen.');
-	expect(db.templates.map((t) => [t.name, t.archived])).toEqual([['Ganzkörper · Krafttag', undefined], ['Mittwoch · Ausdauer', undefined], ['Ganzkörper A · Knie', true]]);
+	expect(db.templates.map((t) => [t.name, t.archived])).toEqual([['Ganzkörper · Krafttag', undefined], ['Mittwoch · Ausdauer', undefined], ['Ganzkörper · Beine', true]]);
 	await expect(page.locator('.rcard')).toHaveCount(2);
 	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);
 });
@@ -170,7 +170,7 @@ test('Ganzkörper A/B: „Anlegen“ ist gesperrt, solange angelegt wird – ein
 	release();
 	const ab = sheet(page, 'Wochenplan anpassen?');
 	await expect(ab.locator('.abchanges li')).toHaveCount(2);
-	expect(db.templates.map((t) => t.name)).toEqual(['Ganzkörper · Krafttag', 'Mittwoch · Ausdauer', 'Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
+	expect(db.templates.map((t) => t.name)).toEqual(['Ganzkörper · Krafttag', 'Mittwoch · Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken']);
 	await expect(page.locator('.rcard')).toHaveCount(4);
 });
 
@@ -192,7 +192,7 @@ test('Ganzkörper A/B: nach „Übernehmen“ bleibt der Inhalt des Sheets beim 
 	});
 	expect(during).toEqual({ open: true, rows: 2, text: before.text, h: before.h });
 	await expect(ab).toBeHidden();
-	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper A · Knie, 17:30');
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Beine, 17:30');
 });
 
 for (const width of [390, 360]) {
