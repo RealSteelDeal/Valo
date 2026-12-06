@@ -71,7 +71,7 @@ test.describe('normal', () => {
 
 	test('E3 c: eingeschalteter Schalter leuchtet einmal (700 ms), ausgeschaltet nicht', async ({ page }) => {
 		await start(page);
-		await page.goto('/einstellungen');
+		await page.goto('/einstellungen#studio'); // seit E2 im Akkordeon „Im Studio“, der Anker öffnet es
 		const sw = page.getByRole('switch', { name: /Ton bei Pausen/ });
 		await sw.click(); // aus
 		expect((await anims(page)).filter((a) => a.name === 'tl-glow')).toEqual([]);
@@ -224,6 +224,7 @@ test.describe('Bewegung reduzieren', () => {
 		await page.getByRole('radiogroup', { name: 'Hell oder dunkel' }).getByRole('radio', { name: 'Dunkel' }).click();
 		expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark'); // sofort, im selben Klick
 		expect(await vts(page)).toEqual([]);
+		await page.goto('/einstellungen#studio'); // seit E2 im Akkordeon „Im Studio“, der Anker öffnet es
 		const sw = page.getByRole('switch', { name: /Ton bei Pausen/ });
 		await sw.click();
 		await sw.click();
