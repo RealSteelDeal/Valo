@@ -85,7 +85,7 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 		{ day: 5, time: '16:00', kind: 'kraft', routine: gb, optional: false }
 	]);
 	await expect.poll(() => db.user.coach?.plan_applied).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-	expect(db.user.onboarding).toBeUndefined(); // Neustart schreibt keinen Onboarding-Stand
+	expect(db.user.onboarding?.state).toBeUndefined(); // Neustart schreibt keinen Onboarding-Stand
 
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan' })).toBeVisible();

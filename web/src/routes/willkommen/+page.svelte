@@ -3,7 +3,7 @@
 	// Bildschirmen, dann ein Planvorschlag (PlanPreview) mit „Plan übernehmen“; der Standardplan ist nur die Alternative,
 	// „Später“ legt nichts an. Antworten speichern je Bildschirm lokal zuerst (Profil, Körperdaten, Trainingsprofil),
 	// nur geänderte Werte (eine nur angezeigte Vorgabe bleibt „ohne Angabe“, G); Einwilligungen nur über die Route
-	// (consent.js). Neustart (?neustart) ab „Training“; mit eigener Kraft-Routine geht er in „Plan aktualisieren“,
+	// (consent.js; seit Freunde F6 ist A auf „Deine Daten“ Pflicht, B auf „Gesundheitsangaben“ freiwillig). Neustart (?neustart) ab „Training“; mit eigener Kraft-Routine geht er in „Plan aktualisieren“,
 	// ?neustart=neu immer in den Vorschlag („Ganz neuen Plan vorschlagen“).
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -24,7 +24,7 @@
 	import { readCardioLast } from '$lib/sections';
 	import { readNotify, saveNotify, planEntry } from '$lib/notify';
 	import { goalLog } from '$lib/goal';
-	import { ONBOARDING_FACTS } from '$lib/privacy';
+	import { ONBOARDING_FACTS, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B } from '$lib/privacy';
 	import { changePlan } from '$lib/planActions';
 	import { createRoutines, archiveRoutine } from '$lib/routine';
 	import { chooseStandardPlan } from '$lib/onboard';
@@ -34,7 +34,7 @@
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { planForDay, routineFor, dayShort, WEEK_ORDER } from '$lib/schedule';
 	import { hasOwnKraft, UPDATE_PATH } from '$lib/planentry';
-	import { CONSENT_TEXTS, loadConsent, readConsent, setConsent, hasA, hasB, consentStatus } from '$lib/consent';
+	import { CONSENT_TEXTS, loadConsent, readConsent, setConsent, hasA, hasB, consentStatus, bAllowed } from '$lib/consent';
 	import { onboarding, withOnboarding, stepsFor, nextStep, progressOf, resumeStep, profileEmpty, STAGE, STAGES, TITLES } from '$lib/onboarding';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { toaster } from '$lib/toast.svelte.js';
@@ -77,6 +77,7 @@
 	let tipsV = $state(tipsState.get());
 	let consentA = $state(null); // true | false (ohne Angaben weiter) | null (offen)
 	let consentB = $state(null);
+	let legacyB = $state(true); // Bestandskonto: B nicht widerrufen (Schritt „Gesundheit“)
 	let asked = $state({ a: false, b: false });
 	let startEmpty = $state(true); // Körperprofil beim Öffnen leer (Neustart fragt dann „Über dich“)
 	let tried = $state(false); // Prüffehler erst nach dem Versuch (Leitlinie „Einfach“)
@@ -96,7 +97,7 @@
 	const own = $derived(catalog.templates.filter((t) => t.user === uid() && !t.archived && t.format === 2));
 	const list = $derived(routines(catalog.templates));
 	const bodyOk = $derived(legacy || consentA === true);
-	const steps = $derived(stepsFor({ mode, legacy, consentA, consentB, profileEmpty: startEmpty, asked }));
+	const steps = $derived(stepsFor({ mode, legacy, consentA, consentB, legacyB, profileEmpty: startEmpty, asked }));
 	const prog = $derived(progressOf(steps, step));
 	const restrictions = $derived(restrictionsDecided(coachV) ? coachV.restrictions : []);
 	const kraftDefault = $derived(defaultKraftDays({ experience: form.experience }));
@@ -253,7 +254,7 @@
 
 	// ---------- Einwilligungen: nur über die Route (consent.js), nur online, nie nebenbei ----------
 	async function agree(kind) {
-		if (!navigator.onLine) { msg = 'Zustimmen geht nur mit Netz. Du kannst ohne diese Angaben weitermachen.'; return; }
+		if (!navigator.onLine) { msg = kind === 'a' ? 'Zustimmen geht nur mit Netz.' : 'Zustimmen geht nur mit Netz. Du kannst ohne diese Angaben weitermachen.'; return; }
 		busy = true;
 		try {
 			const st = await setConsent(kind, true, 'onboarding');
@@ -266,9 +267,10 @@
 			busy = false;
 		}
 	}
-	function decline(kind) {
-		if (kind === 'a') { consentA = false; asked = { ...asked, a: true }; }
-		else { consentB = false; asked = { ...asked, b: true }; }
+	// A ist seit F6 Pflicht (kein „ohne Angaben weiter“); B bleibt freiwillig
+	function declineB() {
+		consentB = false;
+		asked = { ...asked, b: true };
 		forward();
 	}
 
@@ -487,13 +489,13 @@
 				goto(UPDATE_PATH, { replaceState: true });
 				return;
 			}
+			let st = readConsent();
+			if (online) st = await loadConsent().catch(() => st);
 			if (!legacy) {
-				let st = readConsent();
-				if (online) st = await loadConsent().catch(() => st);
 				consentA = consentStatus(st) === 'ok' ? true : null;
 				consentB = hasB(st) ? true : null;
-			}
-			const list0 = stepsFor({ mode, legacy, consentA, consentB, profileEmpty: startEmpty, asked });
+			} else legacyB = bAllowed(st, true); // B widerrufen: kein Schritt „Gesundheit“ (wie im Trainingsprofil)
+			const list0 = stepsFor({ mode, legacy, consentA, consentB, legacyB, profileEmpty: startEmpty, asked });
 			step = mode === 'first' ? resumeStep(list0, onboarding.get().step) : list0[0];
 			if (mode === 'first' && !onboarding.get().state) persist({ state: 'started', step });
 			ready = true;
@@ -539,20 +541,21 @@
 					{#each STAGES as s, i (s)}<li><span class="ob-num" aria-hidden="true">{i + 1}</span>{s}</li>{/each}
 				</ol>
 				<p class="ob-note">Alles lässt sich später ändern. Ohne Antworten gilt die Vorgabe.</p>
-				<button type="button" class="tl-textbtn ob-alt" disabled={busy} onclick={standard}>Ohne Fragen: Standardplan nehmen</button>
+				<!-- Ohne Einwilligung A legt die App nichts an (F6, Server-Sperre): der Standardplan erst danach -->
+				{#if legacy || consentA === true}<button type="button" class="tl-textbtn ob-alt" disabled={busy} onclick={standard}>Ohne Fragen: Standardplan nehmen</button>{/if}
 				<button type="button" class="tl-textbtn ob-alt" onclick={later}>Später einrichten</button>
 			</section>
 		{:else if step === 'daten'}
 			<section class="ob-body">
-				<p class="ob-lead">Für einen passenden Plan fragt die App nach Körper und Gesundheit. Das ist freiwillig.</p>
+				<p class="ob-lead">{CONSENT_A_REQUIRED}</p>
 				<ul class="ob-facts">
 					{#each ONBOARDING_FACTS as f (f.label)}<li><b>{f.label}:</b>{' '}{f.text}</li>{/each}
 				</ul>
 				<div class="ob-consent" data-consent="a">
 					<p class="ob-qhead"><b>Einwilligung</b>{@render info('daten', 'Deine Daten')}</p>
-					{@render why('Körperdaten können Gesundheitsdaten sein; die App speichert sie nur mit deiner Einwilligung. Ohne Einwilligung entsteht der Plan nur aus den Fragen zum Training; diese Antworten liegen im Trainingsprofil.', 'daten')}
+					{@render why('Trainings-, Körper- und Pulsdaten können Gesundheitsdaten sein; die App speichert sie nur mit deiner Einwilligung. Ohne sie speichert die App nichts am Server.', 'daten')}
 					<p class="ob-text">{CONSENT_TEXTS.a1.text}</p>
-					<p class="ob-small">Löschen und Export unter Einstellungen → Konto.</p>
+					<p class="ob-small">{REVOKE_A}</p>
 					<a class="ob-link" href="/datenschutz">Datenschutz lesen</a>
 				</div>
 			</section>
@@ -683,7 +686,7 @@
 					<p class="ob-qhead"><b>Einwilligung</b>{@render info('gb', 'Gesundheitsangaben')}</p>
 					{@render why('Was du meiden willst, fällt aus dem Vorschlag; was zu klären ist, steht als Hinweis da. Ohne diese Angaben entsteht der Plan ohne Einschränkungen.', 'gb')}
 					<p class="ob-text">{CONSENT_TEXTS.b1.text}</p>
-					<p class="ob-small">Geht nie in Mitteilungen, CSV oder Apple Health.</p>
+					<p class="ob-small">Geht nie in Mitteilungen, CSV oder Apple Health. {REVOKE_B}</p>
 				</div>
 			</section>
 		{:else if step === 'gesundheit'}
@@ -761,12 +764,11 @@
 			<div class="ob-bin">
 				{#if msg}<p class="ob-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
 				{:else if step === 'plan' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Anlegen nur mit Netz – deine Antworten sind gespeichert.</p>{/if}
-				{#if (step === 'daten' || step === 'gesundheitsangaben') && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>{/if}
+				{#if step === 'daten' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>{/if}
+				{#if step === 'gesundheitsangaben' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Braucht Netz – du kannst die Gesundheitsfragen später im Trainingsprofil beantworten.</p>{/if}
 				<button type="button" class="primary" disabled={busy || ((step === 'daten' || step === 'gesundheitsangaben') && !online)} aria-busy={busy} onclick={primary}>{#if step === 'fertig' && !todayRoutine}<Check aria-hidden="true" />{/if}{primaryLabel}</button>
-				{#if step === 'daten'}
-					<button type="button" class="secondary" onclick={() => decline('a')}>Ohne Angaben zu Körper und Gesundheit weiter</button>
-				{:else if step === 'gesundheitsangaben'}
-					<button type="button" class="secondary" onclick={() => decline('b')}>Ohne Gesundheitsangaben weiter</button>
+				{#if step === 'gesundheitsangaben'}
+					<button type="button" class="secondary" onclick={declineB}>Ohne Gesundheitsangaben weiter</button>
 				{:else if step === 'plan' && !own.length}
 					<button type="button" class="secondary" disabled={busy} onclick={standard}>Lieber den Standardplan</button>
 				{:else if step === 'ueber' || step === 'training' || step === 'ziele' || step === 'gesundheit'}

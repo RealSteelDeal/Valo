@@ -6,7 +6,7 @@ import {
 } from './vault.js';
 import { setVaultKey, loadVaultKey, dropVaultKey, onVaultKey, pauseVault } from './vaultKey.js';
 import {
-	secretValues, settleSecretValues, discardSecretValues, noteVault, vaultState, emptyValue, pendingUserFields
+	secretValues, readyForUpload, settleSecretValues, discardSecretValues, noteVault, vaultState, emptyValue, pendingUserFields
 } from './userField.js';
 import { isLegacyAccount } from './legacy.js';
 import {
@@ -127,7 +127,12 @@ export async function commitSetup(prep) {
 		noteVault(uid, rec);
 		throw new VaultError('already');
 	}
-	const list = secretValues(rec, SECRET_FIELDS);
+	let list;
+	try {
+		list = await readyForUpload(secretValues(rec, SECRET_FIELDS)); // coach: Strip nach Widerruf B wie beim Abgleich (F6)
+	} catch (e) {
+		throw asServer(e);
+	}
 	const body = { crypt: prep.crypt, e2e_on: true };
 	for (const { field, value } of list) {
 		body[field] = null;
@@ -330,7 +335,12 @@ export async function commitKeyChange(prep, { photos = PHOTO_KEY } = {}) {
 		// Klartext je Feld wie beim Einrichten (Server + lokaler Stand), nur aus den entschlüsselten Blobs.
 		const plain = {};
 		for (const f of SECRET_FIELDS) plain[f] = rec[encField(f)] ? await decryptField(cur.key, cur.kid, uid, f, rec[encField(f)]) : null;
-		const list = secretValues(plain, SECRET_FIELDS);
+		let list;
+		try {
+			list = await readyForUpload(secretValues(plain, SECRET_FIELDS));
+		} catch (e) {
+			throw asServer(e);
+		}
 		const body = { crypt };
 		for (const { field, value } of list) body[encField(field)] = emptyValue(value) ? null : await encryptField(prep.key, crypt.kid, uid, field, value);
 		let n = 0;

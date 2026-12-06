@@ -1,8 +1,9 @@
 import { userField } from './userField.js';
 import { isLegacyAccount } from './legacy.js';
+import { POLICY_VERSION } from './consent.js';
 
 // Onboarding neuer Konten (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4): Stand am Konto
-// users.onboarding = { v: 1, state, step, at, hide?, offer? shown|closed } – nur der Ablauf, keine Antworten (die liegen in
+// users.onboarding = { v: 1, state, step, at, hide?, offer? shown|closed, privacy? } – nur der Ablauf, keine Antworten (die liegen in
 // profile, body_log und coach, die Einwilligungen in consent_log). Eigenes Feld, weil der Grabstein von
 // „Trainingsprofil löschen“ coach ganz ersetzt. Unbekannte Schlüssel eines neueren Stands bleiben stehen.
 
@@ -28,11 +29,23 @@ export function validOnboarding(v) {
 	if (!ISO_AT(o.at)) delete o.at;
 	if (o.hide !== true) delete o.hide;
 	if (o.offer !== 'shown' && o.offer !== 'closed') delete o.offer;
+	if (!(Number.isInteger(o.privacy) && o.privacy >= 1)) delete o.privacy;
 	if (!Object.keys(o).length) return {};
 	return { ...o, v: 1 };
 }
 
 export const onboarding = userField('onboarding', {}, validOnboarding);
+
+/**
+ * Einwilligungs-Bildschirm gezeigt (Freunde F6, `consentGate`): `privacy` = Fassung der Datenschutzerklärung, zu der die
+ * App gefragt hat („Nicht jetzt“ bzw. erledigt). Gilt für alle Geräte des Kontos; Bestandskonten fragt sie damit nur
+ * einmal (D10), eine neue Fassung nur einmal je Fassung (D9). Ändert keinen Ablauf-Stand (`state`, `at`).
+ */
+export function markPrivacyAsked(policy = POLICY_VERSION) {
+	const cur = onboarding.get() || {};
+	if ((cur.privacy || 0) >= policy) return cur;
+	return onboarding.set(validOnboarding({ ...cur, privacy: policy, v: 1 }));
+}
 
 /** Neuer Stand auf dem bisherigen (hide/offer und Unbekanntes bleiben). */
 export const withOnboarding = (cur, patch, now = new Date()) => validOnboarding({ ...(cur || {}), ...patch, v: 1, at: now.toISOString() });
@@ -73,10 +86,12 @@ export const profileEmpty = (p = {}) => !['birth_year', 'sex', 'weight_kg', 'hei
  * gelten wie bisher. Ohne Einwilligung A entfallen „Über dich“, B und „Gesundheit“ (Konzept 4.3, G), ohne B „Gesundheit“.
  * consentA/consentB: true = erteilt, false = ohne Angaben weiter, null = offen (fragen; gezählt wird, als käme ein Ja).
  * `asked` = in diesem Durchgang schon gefragt: der Bildschirm bleibt in der Zählung, auch wenn die Antwort jetzt steht.
+ * `legacyB` = Bestandskonto darf Gesundheitsangaben eintragen (`bAllowed`): Hat es B widerrufen (Einstellungen →
+ * Datenschutz), entfällt „Gesundheit“ wie beim Trainingsprofil; neu gefragt wird es hier nicht (G, Review F6).
  */
-export function stepsFor({ mode = 'first', legacy = false, consentA = null, consentB = null, profileEmpty: pEmpty = true, asked = {} } = {}) {
+export function stepsFor({ mode = 'first', legacy = false, consentA = null, consentB = null, legacyB = true, profileEmpty: pEmpty = true, asked = {} } = {}) {
 	const a = legacy || consentA !== false; // erteilt oder noch offen
-	const b = a && (legacy || consentB !== false);
+	const b = a && (legacy ? legacyB !== false : consentB !== false);
 	const out = [];
 	if (mode === 'first') out.push('willkommen');
 	if (!legacy && (consentA !== true || asked.a)) out.push('daten');

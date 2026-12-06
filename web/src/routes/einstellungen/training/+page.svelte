@@ -14,8 +14,11 @@
 		coach, EXPERIENCE, ACTIVITY, WORK, MINUTES, EQUIPMENT, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, SPLIT,
 		SIDES, RESTRICTION_KINDS, MAX_RESTRICTIONS, LEGACY_SHOULDER, areaLabel, stressShort, defaultKraftDays, toCoachForm,
 		validateCoachForm, saveCoach, setRestrictions, restrictionsState, restoreRestrictions, clearCoach, clearRestrictions, showLegacyCard,
-		restrictionsDecided, setEase, easeState, hasCoach, coachTeasers, changedQuestions, QUESTION_FIELDS
+		restrictionsDecided, setEase, easeState, hasCoach, coachTeasers, changedQuestions, QUESTION_FIELDS, legacyAccount
 	} from '$lib/coach';
+	import { readConsent, loadConsent, onConsent, bAllowed, CONSENT_TEXTS } from '$lib/consent';
+	import { grantHealth } from '$lib/healthConsent';
+	import { actionError } from '$lib/safeSend';
 	import { goalWeights, currentWeight, weightReason } from '$lib/coachGoals';
 	import { easeOf } from '$lib/ease';
 	import { profileField } from '$lib/profile';
@@ -72,6 +75,21 @@
 	let leaving = false;
 	let online = $state(true);
 	const toast = toaster();
+	// Einwilligung B (Freunde F6, Konzept 3.6): ohne sie sind Einschränkungen und ärztliche Klärung gesperrt, mit Grund und
+	// „Einwilligen“. Bestandskonto ohne B-Eintrag bleibt frei (D10); ohne bekannten Stand nur Bestandskonten.
+	let consentV = $state(readConsent());
+	let bMsg = $state('');
+	const bOk = $derived(bAllowed(consentV, legacyAccount()));
+	async function giveB() {
+		bMsg = '';
+		if (!navigator.onLine) { bMsg = 'Einwilligen geht nur mit Netz.'; return; }
+		try {
+			await grantHealth('settings');
+			toast.show('Gesundheitsangaben: Einwilligung erteilt');
+		} catch (e) {
+			bMsg = actionError(e);
+		}
+	}
 
 	// Ziele als Chips (Konzept Einfach 3.7): ein gewählter Chip bekommt Gewicht 2 (G); feiner unter „Gewichten“ (1–3)
 	const GOAL_OPTIONS = GOAL_WEIGHTS.filter((w) => w.key > 0);
@@ -123,8 +141,10 @@
 		});
 		const offProfile = profileField.on((v) => (profileV = v));
 		const offBody = bodyLog.on((v) => (bodyV = v));
+		const offConsent = onConsent((x) => (consentV = x));
 		coach.sync();
 		online = navigator.onLine;
+		if (online) loadConsent().catch(() => {});
 		if (online) loadCatalog().then((c) => (catalog = c)).catch(() => {});
 		const on = () => (online = true);
 		const offl = () => (online = false);
@@ -135,6 +155,7 @@
 			off();
 			offProfile();
 			offBody();
+			offConsent();
 			removeEventListener('online', on);
 			removeEventListener('offline', offl);
 		};
@@ -373,10 +394,14 @@
 			{/if}
 		</Disclosure>
 
-		<Disclosure variant="teaser" id="q-med" bind:open={accOpen.med} level={3} icon={CARD_ICONS.med} title="Gesundheit" teaser={teasers.med || 'Noch offen'} flags={flagsOf('med', form.medical_clearance === 'ja' ? [{ text: 'Ärztlich klären', tone: 'ask' }] : [])}>
-			<div class="qhead"><p class="q">Gibt es gesundheitliche Gründe (z. B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>{@render info('med', 'Gesundheit')}</div>
-			{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
-			{@render seg(CLEARANCE, form.medical_clearance, (k) => (form.medical_clearance = k), 'Ärztlich zu klären')}
+		<Disclosure variant="teaser" id="q-med" bind:open={accOpen.med} level={3} icon={CARD_ICONS.med} title="Gesundheit" teaser={bOk ? teasers.med || 'Noch offen' : 'Gesperrt'} flags={bOk ? flagsOf('med', form.medical_clearance === 'ja' ? [{ text: 'Ärztlich klären', tone: 'ask' }] : []) : [{ text: 'Einwilligung fehlt', tone: 'info' }]}>
+			{#if bOk}
+				<div class="qhead"><p class="q">Gibt es gesundheitliche Gründe (z. B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>{@render info('med', 'Gesundheit')}</div>
+				{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
+				{@render seg(CLEARANCE, form.medical_clearance, (k) => (form.medical_clearance = k), 'Ärztlich zu klären')}
+			{:else}
+				<p class="mute small" data-b-locked="med">Die ärztliche Klärung ist eine Gesundheitsangabe. Ohne deine Einwilligung dazu ist sie gesperrt – einwilligen kannst du unter „Einschränkungen“.</p>
+			{/if}
 		</Disclosure>
 	</div>
 
@@ -385,36 +410,46 @@
 			{#snippet action()}{@render info('res', 'Einschränkungen')}{/snippet}
 		</SectionTitle>
 		{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
-		<p class="mute hint">Speichert sofort. Geht nie in Mitteilungen, CSV oder Apple Health.</p>
-		{#if showLegacyCard(coachV)}
-			<div class="rest legacy">
-				<span class="badge">Vorschlag</span>
-				<b>Schulter · operiert</b>
-				<p class="tags">Meiden: {tagList(LEGACY_SHOULDER.avoid)} · Nur Hinweis: {tagList(LEGACY_SHOULDER.ask)}</p>
-				<p class="mute small">Aus den bisherigen Schulterregeln der App. Was erlaubt ist, entscheidet dein Behandlungsteam.</p>
-				<div class="racts">
-					<button type="button" onclick={adoptLegacy}>Übernehmen</button>
-					<button type="button" onclick={declineLegacy}>Nicht übernehmen</button>
-				</div>
-			</div>
-		{/if}
-		{#each restrictions as r, i (i)}
-			<div class="rest">
-				<b>{restrictionTitle(r)}</b>
-				{#if r.avoid.length || r.ask.length}
-					<p class="tags">{[r.avoid.length && `Meiden: ${tagList(r.avoid)}`, r.ask.length && `Nur Hinweis: ${tagList(r.ask)}`].filter(Boolean).join(' · ')}</p>
-				{/if}
-				{#if r.note}<p class="mute small">{r.note}</p>{/if}
-				<div class="racts">
-					<button type="button" onclick={() => (sheet = { index: i })}><Pencil aria-hidden="true" />Bearbeiten</button>
-					<button type="button" class="danger-text" onclick={() => removeRestriction(i)}><Trash aria-hidden="true" />Löschen</button>
-				</div>
+		{#if !bOk}
+			<div class="block" data-b-locked="res">
+				<p class="small">Gesperrt: Für Einschränkungen und die ärztliche Klärung braucht die App deine Einwilligung zu Gesundheitsangaben.</p>
+				<p class="mute small">{CONSENT_TEXTS.b1.text}</p>
+				<button type="button" class="wide" disabled={!online} onclick={giveB}>Einwilligen</button>
+				{#if !online}<p class="mute small">Braucht Netz.</p>{/if}
+				{#if bMsg}<p class="err" role="alert">{bMsg}</p>{/if}
 			</div>
 		{:else}
-			{#if !showLegacyCard(coachV)}<p class="mute small">Keine gespeichert. Was du meiden willst, fällt aus Vorschlägen.</p>{/if}
-		{/each}
-		{#if restrictions.length + (showLegacyCard(coachV) ? 1 : 0) < MAX_RESTRICTIONS}
-			<button type="button" class="wide add" onclick={() => (sheet = { index: -1 })}><Plus aria-hidden="true" />Einschränkung hinzufügen</button>
+			<p class="mute hint">Speichert sofort. Geht nie in Mitteilungen, CSV oder Apple Health.</p>
+			{#if showLegacyCard(coachV)}
+				<div class="rest legacy">
+					<span class="badge">Vorschlag</span>
+					<b>Schulter · operiert</b>
+					<p class="tags">Meiden: {tagList(LEGACY_SHOULDER.avoid)} · Nur Hinweis: {tagList(LEGACY_SHOULDER.ask)}</p>
+					<p class="mute small">Aus den bisherigen Schulterregeln der App. Was erlaubt ist, entscheidet dein Behandlungsteam.</p>
+					<div class="racts">
+						<button type="button" onclick={adoptLegacy}>Übernehmen</button>
+						<button type="button" onclick={declineLegacy}>Nicht übernehmen</button>
+					</div>
+				</div>
+			{/if}
+			{#each restrictions as r, i (i)}
+				<div class="rest">
+					<b>{restrictionTitle(r)}</b>
+					{#if r.avoid.length || r.ask.length}
+						<p class="tags">{[r.avoid.length && `Meiden: ${tagList(r.avoid)}`, r.ask.length && `Nur Hinweis: ${tagList(r.ask)}`].filter(Boolean).join(' · ')}</p>
+					{/if}
+					{#if r.note}<p class="mute small">{r.note}</p>{/if}
+					<div class="racts">
+						<button type="button" onclick={() => (sheet = { index: i })}><Pencil aria-hidden="true" />Bearbeiten</button>
+						<button type="button" class="danger-text" onclick={() => removeRestriction(i)}><Trash aria-hidden="true" />Löschen</button>
+					</div>
+				</div>
+			{:else}
+				{#if !showLegacyCard(coachV)}<p class="mute small">Keine gespeichert. Was du meiden willst, fällt aus Vorschlägen.</p>{/if}
+			{/each}
+			{#if restrictions.length + (showLegacyCard(coachV) ? 1 : 0) < MAX_RESTRICTIONS}
+				<button type="button" class="wide add" onclick={() => (sheet = { index: -1 })}><Plus aria-hidden="true" />Einschränkung hinzufügen</button>
+			{/if}
 		{/if}
 	</section>
 
@@ -592,6 +627,7 @@
 	.lbl { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
 	.q { margin: 0; font-size: 15px; line-height: 1.4; }
 	.hint, .small { margin: 0; font-size: 13px; }
+	.block { display: grid; gap: 8px; }
 	.err { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	.radios { display: grid; gap: 6px; }
 	.goalrow :global(.gseg) { grid-template-columns: repeat(3, minmax(0, 1fr)); }

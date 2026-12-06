@@ -1,0 +1,212 @@
+<script>
+	// Einwilligungen nach Stand (Freunde F6, Konzept freunde.md 3.6, D8–D10; Auswahl über `consentGate` in consent.js,
+	// das Layout führt hierher):
+	// - 'required': Konto ab dem Stichtag ohne A (im Dashboard angelegt). Pflicht, ohne „Nicht jetzt“, dazu „Abmelden“;
+	//   bis dahin lädt die App nichts hoch (Outbox und Kontofelder halten an, der Server weist ab).
+	// - 'offer': Bestandskonto ohne A, einmal (D10): A und B freiwillig, „Nicht jetzt“ ändert nichts.
+	// - 'policy': A zu einer älteren Fassung: Liste der Änderungen, Häkchen A (und B, falls erteilt), einmal je Fassung,
+	//   kein Server-Block (D9).
+	// „Nicht jetzt“ merkt die Fassung am Konto (users.onboarding.privacy). Einwilligungen nur über die Route, nur online.
+	// ?erneut (aus Einstellungen → Konto → Datenschutz) zeigt den Bildschirm auch nach „Nicht jetzt“.
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { pb } from '$lib/pb';
+	import { CONSENT_TEXTS, POLICY_VERSION, readConsent, loadConsent, setConsent, consentGate, changesSince, hasA, hasB, requiresA } from '$lib/consent';
+	import { onboarding, markPrivacyAsked } from '$lib/onboarding';
+	import { POLICY_CHANGES, POLICY_DATE, ONBOARDING_FACTS, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B, corePoints, fmtDate } from '$lib/privacy';
+	import { isLegacyAccount } from '$lib/legacy';
+	import { signOut } from '$lib/accountApi';
+	import { actionError } from '$lib/safeSend';
+	import PageHeader from '$lib/PageHeader.svelte';
+	import LogoutSheet from '$lib/LogoutSheet.svelte';
+	import CloudOff from '@lucide/svelte/icons/cloud-off';
+	import LogOut from '@lucide/svelte/icons/log-out';
+
+	const TITLE = { required: 'Deine Daten', offer: 'Deine Daten', policy: 'Datenschutz geändert' };
+	let mode = $state(null); // 'required' | 'offer' | 'policy' | null (lädt)
+	let st = $state(readConsent());
+	let online = $state(true);
+	let busy = $state(false);
+	let msg = $state('');
+	let checkA = $state(false);
+	let checkB = $state(false);
+	let unknown = $state(false); // Stand ohne Netz nicht abrufbar
+	let back = $state(false);
+	let logoutAsk = $state(null);
+	let loggingOut = $state(false);
+	const record = pb.authStore.record;
+	const legacy = isLegacyAccount(record);
+	const points = corePoints(legacy, !!record?.e2e_on);
+	const changes = $derived(mode === 'policy' && st?.a ? changesSince(st.a.policy, POLICY_CHANGES) : []);
+	const bWasGiven = $derived(hasB(st));
+	const fmtDay = (iso) => new Date(iso).toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' });
+
+	// Ziel nach dem Bildschirm: nur eigene Pfade (kein offener Weiterleiter)
+	function target() {
+		const z = new URLSearchParams(location.search).get('ziel') || '';
+		return /^\/(?!\/)/.test(z) && !z.startsWith('/einwilligung') ? z : '/';
+	}
+	const leave = () => goto(target(), { replaceState: true });
+
+	function decide(x, again) {
+		const asked = Math.max(onboarding.get()?.privacy || 0, record?.onboarding?.privacy || 0);
+		const g = consentGate({ record, st: x, asked: again ? 0 : asked });
+		if (g) return g;
+		if (!again) return null;
+		// ?erneut ohne Anlass (schon aktuell): nur die Einwilligungen, die fehlen
+		return !hasA(x) ? (requiresA(record) ? 'required' : 'offer') : x.a.policy < POLICY_VERSION ? 'policy' : null;
+	}
+
+	onMount(() => {
+		if (!pb.authStore.isValid) { goto('/', { replaceState: true }); return; }
+		online = navigator.onLine;
+		back = new URLSearchParams(location.search).has('erneut');
+		const on = () => (online = true);
+		const off = () => (online = false);
+		addEventListener('online', on);
+		addEventListener('offline', off);
+		(async () => {
+			let x = st;
+			if (online) x = await loadConsent().catch(() => st);
+			st = x;
+			if (!x) { unknown = true; mode = requiresA(record) ? 'required' : null; if (!mode) leave(); return; }
+			mode = decide(x, back);
+			if (!mode) leave();
+		})();
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); };
+	});
+
+	async function agree() {
+		msg = '';
+		if (!navigator.onLine) { msg = 'Zustimmen geht nur mit Netz.'; return; }
+		busy = true;
+		try {
+			const source = mode === 'policy' ? 'policy' : 'onboarding';
+			if (mode === 'required' || checkA) st = await setConsent('a', true, source);
+			if (checkB) st = await setConsent('b', true, source);
+			if (mode !== 'required') markPrivacyAsked();
+			leave();
+		} catch (e) {
+			msg = actionError(e, 'Keine Verbindung – mit Netz noch einmal versuchen.');
+		} finally {
+			busy = false;
+		}
+	}
+	function notNow() {
+		markPrivacyAsked();
+		leave();
+	}
+	async function logout(force = false) {
+		loggingOut = true;
+		const ask = await signOut({ force });
+		if (ask) { logoutAsk = ask; loggingOut = false; return; }
+		location.replace('/');
+	}
+
+	const canAgree = $derived(mode === 'required' || (mode === 'offer' ? checkA || checkB : checkA));
+	const primaryLabel = $derived(busy ? 'Speichert …' : mode === 'required' ? 'Einverstanden' : 'Zustimmen');
+</script>
+
+<svelte:head><title>{mode ? TITLE[mode] : 'Einwilligung'} · Trainingslog</title></svelte:head>
+
+<main class="cs" data-consent-mode={mode || undefined} aria-busy={!mode}>
+	{#if mode}
+		<PageHeader title={TITLE[mode]} back={back ? '/einstellungen#datenschutz' : undefined} bar={false} />
+		{#if mode === 'required'}
+			<section class="cs-body">
+				<p class="cs-lead">{CONSENT_A_REQUIRED}</p>
+				<ul class="cs-facts">
+					{#each ONBOARDING_FACTS as f (f.label)}<li><b>{f.label}:</b>{' '}{f.text}</li>{/each}
+				</ul>
+				<div class="cs-box" data-consent="a">
+					<b>Einwilligung</b>
+					<p class="cs-text">{CONSENT_TEXTS.a1.text}</p>
+					<p class="cs-small">{REVOKE_A}</p>
+					<a class="cs-link" href="/datenschutz">Datenschutz lesen</a>
+				</div>
+				{#if unknown}<p class="cs-small">Der Stand deiner Einwilligung ließ sich ohne Netz nicht abrufen.</p>{/if}
+			</section>
+		{:else}
+			<section class="cs-body">
+				{#if mode === 'offer'}
+					<p class="cs-lead">Die App fragt jetzt nach deiner Einwilligung. Für dich ändert sich nichts, auch wenn du nicht zustimmst.</p>
+					<ul class="cs-facts">{#each points as p (p)}<li>{p}</li>{/each}</ul>
+				{:else}
+					<p class="cs-lead">Die Datenschutzerklärung hat sich geändert (Fassung {POLICY_VERSION} vom {fmtDate(POLICY_DATE)}). Neu seit deiner Zustimmung:</p>
+					{#each changes as c (c.policy)}
+						<div class="cs-change">
+							<span class="tl-group-label">Fassung {c.policy}</span>
+							<ul class="cs-facts">{#each c.items as t (t)}<li>{t}</li>{/each}</ul>
+						</div>
+					{/each}
+				{/if}
+				<div class="cs-box">
+					<label class="cs-check" data-consent="a">
+						<input type="checkbox" bind:checked={checkA} />
+						<span>{CONSENT_TEXTS.a1.text}</span>
+					</label>
+					<p class="cs-small">{REVOKE_A}</p>
+				</div>
+				{#if mode === 'offer'}
+					<div class="cs-box">
+						<label class="cs-check" data-consent="b">
+							<input type="checkbox" bind:checked={checkB} />
+							<span>{CONSENT_TEXTS.b1.text}</span>
+						</label>
+						<p class="cs-small">{REVOKE_B}</p>
+					</div>
+				{:else if bWasGiven}
+					<!-- Bestehende Einwilligung B als Stand, kein leeres Häkchen (es sähe nach Widerruf aus; Review F6) -->
+					<div class="cs-box" data-consent="b">
+						<b>Gesundheitsangaben: eingewilligt am {fmtDay(st.b.at)} – bleibt bestehen.</b>
+						<a class="cs-link" href="/einstellungen#datenschutz">Ändern unter Einstellungen → Datenschutz</a>
+					</div>
+				{/if}
+				<a class="cs-link" href="/datenschutz">Datenschutzerklärung lesen</a>
+			</section>
+		{/if}
+
+		<div class="cs-bar">
+			<div class="cs-bin">
+				{#if msg}<p class="cs-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
+				{:else if !online}<p class="cs-msg cs-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>
+				{:else if !canAgree}<p class="cs-msg cs-off" role="status">{mode === 'offer' ? 'Erst ein Häkchen setzen – oder „Nicht jetzt“.' : 'Erst das Häkchen bei der ersten Einwilligung setzen – oder „Nicht jetzt“.'}</p>{/if}
+				<button type="button" class="primary" disabled={busy || !online || !canAgree} aria-busy={busy} onclick={agree}>{primaryLabel}</button>
+				{#if mode === 'required'}
+					<button type="button" class="tl-textbtn cs-out" disabled={loggingOut} onclick={() => logout()}><LogOut aria-hidden="true" />Abmelden</button>
+				{:else}
+					<button type="button" class="tl-textbtn cs-later" onclick={notNow}>Nicht jetzt</button>
+				{/if}
+			</div>
+		</div>
+	{/if}
+</main>
+
+<LogoutSheet ask={logoutAsk} busy={loggingOut} onconfirm={() => logout(true)} onclose={() => (logoutAsk = null)} hint="Ohne deine Einwilligung lädt die App nichts hoch: erst einwilligen, dann lädt sie es von selbst hoch." />
+
+<style>
+	.cs { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+	.cs-body { display: grid; gap: var(--section-gap); margin-top: var(--section-head-gap); }
+	.cs-lead { margin: 0; font-size: 17px; line-height: 1.45; }
+	.cs-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
+	.cs-change { display: grid; gap: 6px; }
+	.cs-box { display: grid; gap: 8px; padding: var(--card-pad); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
+	.cs-text { margin: 0; font-size: 15px; line-height: 1.5; }
+	.cs-small { margin: 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
+	.cs-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: 15px; }
+	/* ganze Zeile tippbar, mindestens 44 px hoch (Konzept 3.6) */
+	.cs-check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; padding: 10px 0; font-size: 15px; line-height: 1.5; cursor: pointer; }
+	.cs-check input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--primary); }
+	.cs-bar {
+		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
+		background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+	}
+	.cs-bin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
+	.cs-bin .primary { width: 100%; }
+	.cs-later { justify-self: center; }
+	.cs-out { justify-self: center; color: var(--destructive-ink); }
+	.cs-msg { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 1.4; color: var(--destructive-ink); }
+	.cs-msg.cs-off { color: var(--mute); }
+	.cs-msg :global(svg) { width: 16px; height: 16px; flex: none; }
+</style>

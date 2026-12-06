@@ -2,7 +2,7 @@
 // Fragen, Planvorschlag mit „Plan übernehmen“ (5 s Rückgängig), Standardplan nur als ausdrückliche Wahl, „Später“ legt
 // nichts an, Karte „Plan einrichten“ auf Start und /plan, Neustart mit Verzweigung zu „Plan aktualisieren“.
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, loginOnly, presetNewAccount, presetRoutines, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, presetNewAccount, presetRoutines, presetDashboard, presetAskPrivacy, startRoutine, endTraining } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, locale: 'de-AT' });
@@ -31,12 +31,9 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	await expect(page.locator('main.ob')).toHaveAttribute('data-onboarding', 'first');
 	await next(page, 'Los geht’s');
 
-	await h1(page, 'Deine Daten');
-	await expect(page.getByText('Schritt 1 von 7')).toBeVisible();
-	await next(page, 'Einverstanden');
-	await expect.poll(() => db.consent.map((c) => `${c.kind}:${c.given}:${c.source}`)).toEqual(['a:true:onboarding']);
-
+	// Einwilligung A aus der Registrierung (F8; seit F6 Vorgabe des Mocks): „Deine Daten“ entfällt
 	await h1(page, 'Über dich');
+	await expect(page.getByText('Schritt 1 von 6')).toBeVisible();
 	// Fehler erst nach dem Versuch
 	await page.getByLabel('Geburtsjahr').fill('18');
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
@@ -58,7 +55,7 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 
 	await h1(page, 'Gesundheitsangaben');
 	await next(page, 'Einverstanden');
-	await expect.poll(() => db.consent.map((c) => c.kind)).toEqual(['a', 'b']);
+	await expect.poll(() => db.consent.map((c) => `${c.kind}:${c.source}`)).toEqual(['a:register', 'b:onboarding']);
 
 	await h1(page, 'Gesundheit');
 	await page.getByRole('radio', { name: 'Nein' }).click();
@@ -110,36 +107,99 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	expect(db.user.notify.plan.map((e) => e.routine).every((id) => std.includes(id))).toBe(true);
 });
 
-test('Ohne Zustimmung: „Über dich“, Gesundheitsangaben und Gesundheit entfallen, nichts davon gespeichert', async ({ page }) => {
+test('Ohne Gesundheitsangaben (B): „Gesundheit“ entfällt, im Trainingsprofil gesperrt mit Grund; „Einwilligen“ gibt sie frei', async ({ page }) => {
 	const db = await start(page);
 	await next(page, 'Los geht’s');
-	// „Deine Daten“ verspricht nicht mehr als gebaut und sagt, was ohne Einwilligung gespeichert wird
-	await expect(page.getByText(/nur verschlüsselt, sobald du die Verschlüsselung einrichtest/)).toBeVisible();
-	await expect(page.getByText(/auch ohne Einwilligung im Trainingsprofil/)).toBeVisible();
-	await bar(page).getByRole('button', { name: 'Ohne Angaben zu Körper und Gesundheit weiter' }).click();
+	await h1(page, 'Über dich');
+	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
 	await h1(page, 'Erfahrung und Zeit');
-	await expect(page.getByText('Schritt 2 von 4')).toBeVisible();
 	await next(page);
 	await h1(page, 'Deine Ziele');
-	await page.getByRole('button', { name: 'Gewicht' }).click();
-	await expect(page.getByLabel('Zielgewicht')).toHaveCount(0);
-	await expect(page.getByText('Was fällt dir schwer?')).toHaveCount(0);
 	await next(page);
+	await h1(page, 'Gesundheitsangaben');
+	await expect(page.getByText(/Widerruf jederzeit unter Einstellungen → Konto → Datenschutz/)).toBeVisible();
+	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
-	expect(db.consent).toEqual([]);
-	expect((await local(page, 'profile'))?.birth_year).toBeUndefined();
-	expect((await local(page, 'body_log')) ?? []).toEqual([]);
+	expect(db.consent.map((c) => c.kind)).toEqual(['a']);
 	expect((await localCoach(page)).restrictions).toBeUndefined();
 	expect((await localCoach(page)).medical_clearance).toBeFalsy();
-	// Antworten zum Training liegen im Trainingsprofil, wie „Deine Daten“ es sagt
-	await expect.poll(async () => (await localCoach(page)).goals).toEqual([{ key: 'gewicht', weight: 2 }]);
-	expect(db.patches.flatMap(plainIn)).toEqual([]);
+
+	// Trainingsprofil: Karte und „Gesundheit“ gesperrt mit Grund, ohne Knopf zum Hinzufügen
+	await page.getByRole('button', { name: 'Später', exact: true }).click();
+	await page.goto('/einstellungen/training');
+	const res = page.locator('[data-b-locked="res"]');
+	await expect(res).toContainText('braucht die App deine Einwilligung zu Gesundheitsangaben');
+	await expect(page.getByRole('button', { name: 'Einschränkung hinzufügen' })).toHaveCount(0);
+	// Grund nur in der Markierung, der Teaser wiederholt ihn nicht (Review F6)
+	await expect(page.locator('#q-med > summary')).toContainText('Gesperrt');
+	await expect(page.locator('#q-med > summary')).toContainText('Einwilligung fehlt');
+	await expect(page.locator('#q-med > summary')).not.toContainText('ohne Einwilligung');
+	await res.getByRole('button', { name: 'Einwilligen' }).click();
+	await expect.poll(() => db.consent.map((c) => `${c.kind}:${c.given}:${c.source}`)).toEqual(['a:true:register', 'b:true:settings']);
+	await expect(page.getByRole('button', { name: 'Einschränkung hinzufügen' })).toBeVisible();
+	await expect(res).toHaveCount(0);
+});
+
+test('Konto ohne Einwilligung A (im Dashboard angelegt, u3): Pflichtbildschirm vor dem Onboarding, Outbox wartet bis zur Zustimmung', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetDashboard() });
+	await loginOnly(page);
+	await expect(page).toHaveURL(/\/einwilligung\?ziel=/);
+	await h1(page, 'Deine Daten');
+	await expect(page.locator('main.cs')).toHaveAttribute('data-consent-mode', 'required');
+	await expect(page.getByText('Ohne deine Einwilligung speichert die App nichts am Server.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Nicht jetzt' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible();
+	// Wartendes auf dem Gerät (z. B. eine nachgetragene Einheit): bleibt, der Server bekommt nichts
+	await page.evaluate(() => localStorage.setItem('tl-outbox', JSON.stringify([{
+		client_id: 'p1', tplKey: 'gk', doneSets: 0, doneCardio: 0, sessionId: null,
+		session: { kind: 'kraft', started: new Date(Date.now() - 2 * 3600e3).toISOString(), duration_min: 60, phase: '', shoulder: 0, rpe: 0, note: '' },
+		sets: [{ key: 'bp', set_no: 1, kg: 60, reps: 12 }],
+		cardio: []
+	}])));
+	await page.evaluate(() => window.dispatchEvent(new Event('online')));
+	await page.goto('/einheiten');
+	await expect(page).toHaveURL(/\/einwilligung\?ziel=%2Feinheiten/); // jede Seite führt zurück
+	await page.waitForTimeout(500);
+	expect(db.sessions).toEqual([]);
+	expect(db.consentBlocks || 0).toBe(0); // der Client hat gar nicht erst gesendet
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')).length)).toBe(1);
+	// Abmelden fragt nach; der Hinweis verspricht kein Hochladen ohne Einwilligung (Review F6)
+	await page.getByRole('button', { name: 'Abmelden' }).click();
+	const ask = page.getByRole('dialog', { name: 'Trotzdem abmelden?' });
+	await expect(ask).toContainText('eine gespeicherte Einheit');
+	await expect(ask).toContainText('erst einwilligen, dann lädt sie es von selbst hoch');
+	await expect(ask).not.toContainText('sobald Netz da ist');
+	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(ask).toBeHidden();
+	// Zustimmen: A mit Serverzeit, danach lädt die Outbox hoch und es geht zum Ziel
+	await page.locator('.cs-bar').getByRole('button', { name: 'Einverstanden' }).click();
+	await expect.poll(() => db.consent.map((c) => `${c.kind}:${c.given}:${c.source}`)).toEqual(['a:true:onboarding']);
+	await expect.poll(() => db.sessions.length).toBe(1);
+	await expect(page).toHaveURL(/\/einheiten\/?$/);
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')).length)).toBe(0);
+	// Onboarding danach ohne „Deine Daten“
+	await page.goto('/willkommen');
+	await h1(page, 'Willkommen');
+	await next(page, 'Los geht’s');
+	await h1(page, 'Über dich');
+});
+
+test('Konto ohne A: ohne Netz erst gesperrt im Onboarding (Pflicht, kein „ohne Angaben weiter“), mit Netz Zustimmung', async ({ page, context }) => {
+	const db = await mockApi(page, { preset: presetDashboard() });
+	await loginOnly(page);
+	await expect(page).toHaveURL(/\/einwilligung/);
+	await context.setOffline(true);
+	await expect(page.locator('.cs-bar').getByRole('button', { name: 'Einverstanden' })).toBeDisabled();
+	await expect(page.locator('.cs-bar')).toContainText('Zustimmen geht nur mit Netz.');
+	await context.setOffline(false);
+	await page.locator('.cs-bar').getByRole('button', { name: 'Einverstanden' }).click();
+	await expect.poll(() => db.consent.length).toBe(1);
+	await expect(page).not.toHaveURL(/\/einwilligung/);
 });
 
 test('„Was fällt dir schwer?“ zeigt die BMI-Automatik mit „Nicht nötig“ statt als eigene Wahl', async ({ page }) => {
 	const db = await start(page);
 	await next(page, 'Los geht’s');
-	await next(page, 'Einverstanden');
 	await h1(page, 'Über dich');
 	await page.getByLabel('Gewicht').fill('112');
 	await page.getByLabel('Größe').fill('178');
@@ -169,9 +229,8 @@ test('Standardplan nur als Wahl: legt Kraft und Ausdauer an, Rückgängig archiv
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(0);
 	// Auf dem Vorschlag als Rahmenknopf daneben
 	await next(page, 'Los geht’s');
-	await bar(page).getByRole('button', { name: 'Ohne Angaben zu Körper und Gesundheit weiter' }).click();
-	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
-	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+	for (let i = 0; i < 3; i++) await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
 	await expect(bar(page).getByRole('button', { name: 'Lieber den Standardplan' })).toBeVisible();
 });
@@ -179,7 +238,7 @@ test('Standardplan nur als Wahl: legt Kraft und Ausdauer an, Rückgängig archiv
 test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und /plan, führt zum gemerkten Schritt; Neuladen setzt fort', async ({ page }) => {
 	const db = await start(page);
 	await next(page, 'Los geht’s');
-	await bar(page).getByRole('button', { name: 'Ohne Angaben zu Körper und Gesundheit weiter' }).click();
+	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
 	await h1(page, 'Erfahrung und Zeit');
 	await page.reload();
 	await h1(page, 'Erfahrung und Zeit'); // Neuladen: derselbe Schritt
@@ -226,11 +285,14 @@ test('Offline: Fragen gehen, Anlegen nicht – Hinweis an der Hauptaktion', asyn
 	const db = await start(page);
 	await next(page, 'Los geht’s');
 	await context.setOffline(true);
-	await expect(bar(page).getByRole('button', { name: 'Einverstanden' })).toBeDisabled();
-	await bar(page).getByRole('button', { name: 'Ohne Angaben zu Körper und Gesundheit weiter' }).click();
+	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
 	await page.getByRole('radio', { name: /Mehr als 2 Jahre/ }).click();
 	await next(page);
 	await next(page);
+	await h1(page, 'Gesundheitsangaben');
+	await expect(bar(page).getByRole('button', { name: 'Einverstanden' })).toBeDisabled();
+	await expect(bar(page)).toContainText('du kannst die Gesundheitsfragen später im Trainingsprofil beantworten');
+	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
 	await expect(bar(page)).toContainText('Anlegen nur mit Netz');
 	await next(page, 'Plan übernehmen');
@@ -245,11 +307,12 @@ test('Offline: Fragen gehen, Anlegen nicht – Hinweis an der Hauptaktion', asyn
 test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag rechnet neu', async ({ page }) => {
 	const db = await start(page);
 	await next(page, 'Los geht’s');
-	await bar(page).getByRole('button', { name: 'Ohne Angaben zu Körper und Gesundheit weiter' }).click();
+	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
 	// Vorgabe der Minuten = Rahmen des Vorschlags (dieselbe Rechnung), ohne sie zu speichern
 	const minutes = await page.getByRole('radiogroup', { name: 'Minuten je Krafttag' }).getByRole('radio', { checked: true }).textContent();
 	await next(page);
 	await next(page);
+	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
 	await page.getByText('Rahmen ändern').click();
 	await expect(page.getByRole('radiogroup', { name: 'Minuten je Krafttag' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
@@ -265,6 +328,70 @@ test('Bestandskonto: nie automatisch ins Onboarding', async ({ page }) => {
 	await login(page);
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.locator('[data-setup]')).toHaveCount(0);
+});
+
+test('Bestandskonto noch nie gefragt: „Deine Daten“ einmal, freiwillig, ohne Sperre; „Nicht jetzt“ merkt es am Konto', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetAskPrivacy() });
+	await loginOnly(page);
+	await expect(page).toHaveURL(/\/einwilligung\?ziel=%2F$/);
+	await h1(page, 'Deine Daten');
+	await expect(page.locator('main.cs')).toHaveAttribute('data-consent-mode', 'offer');
+	// zweiter Kernpunkt: Bestandskonto ohne Verschlüsselung liest „unverschlüsselt“ statt eines Versprechens
+	await expect(page.getByText(/derzeit unverschlüsselt am Server/)).toBeVisible();
+	const bar = page.locator('.cs-bar');
+	await expect(bar.getByRole('button', { name: 'Zustimmen' })).toBeDisabled();
+	// ohne Sperre: Hochladen und Schreiben gehen weiter (alte App des Betreibers, D10)
+	await bar.getByRole('button', { name: 'Nicht jetzt' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect.poll(() => db.user.onboarding?.privacy).toBe(7); // aktuelle Fassung (seit EF-4)
+	expect(db.consent).toEqual([]);
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await page.waitForTimeout(400);
+	await expect(page).toHaveURL(/\/$/); // einmal
+	// aus den Einstellungen jederzeit: A und B freiwillig, beide mit Häkchen
+	await page.goto('/einstellungen#datenschutz');
+	const set = page.locator('[data-consent-settings]');
+	await expect(set.locator('[data-consent-a="none"]')).toBeVisible();
+	await set.getByRole('link', { name: 'Einwilligen' }).click();
+	await expect(page).toHaveURL(/\/einwilligung\?erneut/);
+	await page.locator('label[data-consent="a"]').click();
+	await page.locator('label[data-consent="b"]').click();
+	await bar.getByRole('button', { name: 'Zustimmen' }).click();
+	await expect.poll(() => db.consent.map((c) => `${c.kind}:${c.given}:${c.source}`)).toEqual(['a:true:onboarding', 'b:true:onboarding']);
+	await expect(page).toHaveURL(/\/$/);
+});
+
+test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A, erteilte B als Stand, einmal je Fassung', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetAskPrivacy({ consent: [
+		{ kind: 'a', given: true, text: 'a1', policy: 3, source: 'onboarding', at: '2026-12-05T09:00:00Z' },
+		{ kind: 'b', given: true, text: 'b1', policy: 3, source: 'onboarding', at: '2026-12-05T09:00:00Z' }
+	] }) });
+	// Start blitzt nach dem Anmelden nicht auf (Review F6): weder Tab-Leiste noch Wochenkalender vor /einwilligung
+	await page.addInitScript(() => {
+		window.__startSeen = false;
+		new MutationObserver(() => {
+			if (location.pathname === '/' && document.querySelector('nav.tabbar, [data-testid="week-line"], .week')) window.__startSeen = true;
+		}).observe(document, { childList: true, subtree: true });
+	});
+	await loginOnly(page);
+	await expect(page).toHaveURL(/\/einwilligung/);
+	await h1(page, 'Datenschutz geändert');
+	expect(await page.evaluate(() => window.__startSeen)).toBe(false);
+	await expect(page.getByText('Fassung 4', { exact: true })).toBeVisible();
+	await expect(page.getByText('Fassung 5', { exact: true })).toBeVisible();
+	await expect(page.getByText('Fassung 6', { exact: true })).toBeVisible();
+	await expect(page.getByText('Fassung 7', { exact: true })).toBeVisible();
+	await expect(page.getByText(/Serie pausieren/)).toBeVisible();
+	await expect(page.getByText('Fassung 3', { exact: true })).toHaveCount(0);
+	// B schon erteilt: Stand statt leerem Häkchen (Review F6)
+	await expect(page.locator('label[data-consent="b"]')).toHaveCount(0);
+	await expect(page.locator('[data-consent="b"]')).toContainText('Gesundheitsangaben: eingewilligt am 5.12.2026 – bleibt bestehen.');
+	await expect(page.locator('[data-consent="b"]').getByRole('link', { name: /Einstellungen → Datenschutz/ })).toHaveAttribute('href', '/einstellungen#datenschutz');
+	await page.locator('label[data-consent="a"]').click();
+	await page.locator('.cs-bar').getByRole('button', { name: 'Zustimmen' }).click();
+	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:7:policy']);
+	await expect(page).toHaveURL(/\/$/);
 });
 
 test('Neustart: mit Kraft-Routine zu „Plan aktualisieren“, „Ganz neuen Plan vorschlagen“ ab „Training“; ohne Routine aus dem Trainingsprofil', async ({ page }) => {
@@ -284,6 +411,31 @@ test('Neustart: mit Kraft-Routine zu „Plan aktualisieren“, „Ganz neuen Pla
 	// alter Einstieg leitet weiter
 	await page.goto('/plan?vorschlagen');
 	await expect(page).toHaveURL(/\/willkommen\?neustart=neu$/);
+});
+
+test('Neustart eines Bestandskontos mit widerrufener Einwilligung B: kein Schritt „Gesundheit“, Einschränkungen bleiben leer (Review F6)', async ({ page }) => {
+	const p = presetRoutines();
+	p.user.coach = { v: 1, restrictions: [] };
+	p.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
+	p.consent = [
+		{ kind: 'a', given: true, text: 'a1', policy: 7, source: 'settings', at: '2026-12-05T09:00:00Z' },
+		{ kind: 'b', given: false, text: 'b1', policy: 7, source: 'settings', at: '2026-12-05T09:01:00Z' }
+	];
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/plan');
+	await page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' }).click();
+	await expect(page).toHaveURL(/\/willkommen\?neustart=neu$/);
+	await h1(page, 'Erfahrung und Zeit');
+	await expect(page.locator('main.ob')).toHaveAttribute('data-step', 'training');
+	await next(page, 'Überspringen');
+	await h1(page, 'Deine Ziele');
+	await next(page, 'Überspringen');
+	// direkt „Dein Plan“: weder „Gesundheit“ noch eine neue Frage nach B
+	await h1(page, 'Dein Plan');
+	await expect(page.getByRole('heading', { level: 1, name: /^Gesundheit/ })).toHaveCount(0);
+	expect(db.consent.map((c) => `${c.kind}:${c.given}`)).toEqual(['a:true', 'b:false']);
+	expect(db.patches.filter((x) => x.coach?.restrictions?.length)).toEqual([]);
 });
 
 test('Neustart ohne eigene Routine aus dem Trainingsprofil: Plan neu vorschlagen → „Training“', async ({ page }) => {

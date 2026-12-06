@@ -16,6 +16,10 @@ import { aadPhoto, sealPhoto, openPhoto, addNextKey, promoteNext, wrapFor, valid
 import { setVaultKey, forgetVaultKey, pauseVault } from '../../src/lib/vaultKey.js';
 import { setPhotoStore, readPhotoQueue, onPhotoQueue, pendingPhotoCount, clearPhotoQueue, idbStore, removeAllPendingPhotos } from '../../src/lib/photoQueue.js';
 import { clearAccountData, accountCleared } from '../../src/lib/account.js';
+import { consentPolicy } from '../../src/lib/consent.js';
+
+// Neue Konten hier mit Einwilligung A (Registrierung); die Sperre ohne A (Freunde F6) prüft consent.test.js.
+consentPolicy.holdWithoutA = false;
 
 // ——— JPEG-Bytes zum Prüfen (erzeugt, kein echtes Foto) ———
 const seg = (marker, payload) => {
@@ -491,7 +495,9 @@ test('Upload wie bei der Outbox: App-Start, Anmelden, „online“, Vordergrund,
 	// Abmelden über die gemeinsame Funktion (F4, accountApi.js): zählt wartende Fotos mit
 	assert.match(settings, /await signOut\(/);
 	assert.match(readFileSync(new URL('../../src/lib/accountApi.js', import.meta.url), 'utf8'), /photos: await pendingPhotoCount\(\)/);
-	assert.match(settings, /Fortschrittsfotos/);
+	// die Rückfrage teilen Einstellungen und /einwilligung (F6) in LogoutSheet
+	assert.match(settings, /<LogoutSheet/);
+	assert.match(readFileSync(new URL('../../src/lib/LogoutSheet.svelte', import.meta.url), 'utf8'), /Fortschrittsfotos/);
 	// Körper-Tab: nur eine Zeile mit Anzahl, keine Vorschaubilder (3.4.1)
 	const body = src('koerper/+page.svelte');
 	assert.match(body, /href="\/koerper\/fotos"/);

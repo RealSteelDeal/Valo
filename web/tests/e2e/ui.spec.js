@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, presetNewAccount, loginOnly, cardMenu, plusMenu } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
@@ -123,6 +123,30 @@ for (const width of [390, 360]) {
 			expect(await smallIn(page, 'main a, main button, main summary'), url).toEqual([]);
 		}
 	});
+}
+
+for (const width of [390, 360]) {
+	for (const scheme of ['light', 'dark']) {
+		test(`Einwilligung (F6) bei ${width} px ${scheme}: Pflicht und freiwillig, Touch-Ziele ≥ 44 px, Hauptaktion ganz sichtbar, kein horizontaler Scroll`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.setViewportSize({ width, height: 844 });
+			for (const preset of [presetDashboard(), presetAskPrivacy()]) {
+				await page.unrouteAll({ behavior: 'ignoreErrors' });
+				await page.goto('about:blank');
+				await page.context().clearCookies();
+				await mockApi(page, { preset });
+				await page.goto('/');
+				await page.evaluate(() => localStorage.clear());
+				await loginOnly(page);
+				await expect(page).toHaveURL(/\/einwilligung/);
+				await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+				expect(await smallIn(page, 'main a, main button, main label')).toEqual([]);
+				await expect(page.locator('.cs-bar button.primary')).toBeInViewport({ ratio: 1 });
+				await expect(page.locator('button.primary')).toHaveCount(1);
+			}
+		});
+	}
 }
 
 test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-Anzeige', async ({ page }) => {
@@ -489,7 +513,8 @@ for (const width of [390, 360]) {
 		await mockApi(page, { preset: presetNewAccount() });
 		await loginOnly(page);
 		await expect(page).toHaveURL(/\/willkommen$/);
-		const steps = [['Willkommen', 'Los geht’s'], ['Deine Daten', 'Einverstanden'], ['Über dich', 'Überspringen'], ['Erfahrung und Zeit', 'Überspringen'], ['Deine Ziele', 'Überspringen'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Überspringen'], ['Dein Plan', null]];
+		// Konto mit A (F6): „Deine Daten“ steht als /einwilligung im eigenen Test (Einwilligung bei 390/360 px)
+		const steps = [['Willkommen', 'Los geht’s'], ['Über dich', 'Überspringen'], ['Erfahrung und Zeit', 'Überspringen'], ['Deine Ziele', 'Überspringen'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Überspringen'], ['Dein Plan', null]];
 		for (const [title, go] of steps) {
 			await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), title).toBeLessThanOrEqual(width);

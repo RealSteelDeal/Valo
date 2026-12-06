@@ -26,7 +26,7 @@ async function setup(page, user = {}) {
 	const p = presetRoutines();
 	// eigene Routinen des Kontos (sonst führte Start ein neues Konto ins Onboarding, Einfach E7)
 	const templates = p.templates.map((t) => ({ ...t, user: VEC.uid }));
-	const db = await mockApi(page, { preset: { ...p, templates, user: { ...presetNewAccount().user, notify: p.user?.notify, id: VEC.uid, created: NEW_AT, ...user } } });
+	const db = await mockApi(page, { preset: { ...p, templates, consent: presetNewAccount().consent, user: { ...presetNewAccount().user, notify: p.user?.notify, id: VEC.uid, created: NEW_AT, ...user } } });
 	await page.route('**/__vault/vault.js', (r) => r.fulfill({ contentType: 'text/javascript', body: VAULT }));
 	await login(page);
 	return db;
