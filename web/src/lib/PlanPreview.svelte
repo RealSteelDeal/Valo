@@ -1,0 +1,222 @@
+<!--
+	Vorschau eines Planvorschlags (suggestPlan) für das Onboarding und seinen Neustart (Einfach E7, Konzept 3.8; früher die
+	Vorschau im Sheet „Plan vorschlagen“, A17). Ebene 1: Kopfzeile, Ziel- und BMI-Zeile mit Info-Knopf (N10), Warnungen,
+	Woche mit dem Schalter „Ausdauertag zählt zum Soll“. Ebene 2: je Routine zugeklappt („ca. 62 min · 8 Übungen“) mit
+	„Warum?“ je Übung, Hinweise, „So trainierst du mit diesem Plan“, Sätze je Gruppe und Plan-Check vorher/nachher.
+	Ändert nichts; das „Warum?“-Sheet ist das einzige Sheet (nichts gestapelt).
+-->
+<script>
+	import InfoButton from './InfoButton.svelte';
+	import WhySheet from './WhySheet.svelte';
+	import VolumeTable from './VolumeTable.svelte';
+	import Disclosure from './Disclosure.svelte';
+	import { compareChecks, orderSources } from './suggest.js';
+	import { volumeRows } from './volume.js';
+	import { dayShort, WEEK_ORDER } from './schedule.js';
+	import { sourceOf } from './sources.js';
+	import { trackingOf } from './exercises.js';
+	import Info from '@lucide/svelte/icons/info';
+
+	let { result, exercises = [], list = [], currentCheck = null, counts = $bindable(true), onease = null } = $props();
+
+	let why = $state(null);
+
+	const byKey = $derived(Object.fromEntries(exercises.map((e) => [e.key, e])));
+	const routineName = (e) => (e.routineId ? list.find((r) => r.id === e.routineId)?.name || 'Ausdauer' : result.routines[e.routineIndex]?.name || '');
+	const week = $derived(
+		WEEK_ORDER.map((day) => {
+			const e = result.plan.find((x) => x.day === day);
+			if (e) return { day, text: `${routineName(e)}${e.kind === 'ausdauer' ? (counts ? ' (zählt zum Soll)' : ' (Bonus)') : ''}`, time: e.time, kind: e.kind };
+			const r = result.replaced.find((x) => x.day === day);
+			if (r) return { day, text: `${r.routine?.name || 'Trainingstag'} → wird Ruhetag`, replaced: true };
+			return { day, text: 'Ruhetag', rest: true };
+		})
+	);
+	const hasEndurance = $derived(result.plan.some((e) => e.kind === 'ausdauer'));
+	const kraftMinutes = $derived(result.minutes.filter((_, i) => result.routines[i].kind === 'kraft'));
+	const sameMinutes = $derived(new Set(kraftMinutes).size === 1);
+	const headLine = $derived(
+		`${result.frame.kraft} ${result.frame.kraft === 1 ? 'Krafttag' : 'Krafttage'} · ${result.splitLabel} · ${sameMinutes ? 'je ' : ''}ca. ${sameMinutes ? kraftMinutes[0] : `${Math.min(...kraftMinutes)}–${Math.max(...kraftMinutes)}`} min`
+	);
+	const cmp = $derived(compareChecks(currentCheck?.items || [], result.check.items));
+	// Spalten „Aktuell | Vorschlag“ über die Soll/Ist-Felder von volumeRows
+	const rows = $derived(
+		volumeRows({ soll: currentCheck?.volume || { muscles: {}, groups: {} }, ist: result.volume }).map((r) => ({
+			...r,
+			cur: r.soll,
+			new: r.ist,
+			muscles: r.muscles.map((m) => ({ ...m, cur: m.soll, new: m.ist }))
+		}))
+	);
+	const exerciseCount = (r) => r.blocks.filter((b) => b.type === 'sets').reduce((n, b) => n + b.items.length, 0);
+
+	const shorts = (sources) => sources.map((s) => (typeof s === 'number' ? sourceOf(s)?.short : s === 'F' ? 'Faustregel' : s === 'G' ? 'Setzung' : '')).filter(Boolean).join(', ');
+	const itemText = (it) => {
+		const ex = byKey[it.exercise];
+		const time = trackingOf(ex) === 'time';
+		return `${ex?.name || it.exercise} · ${it.sets} × ${it.reps}${time ? ' s' : ''}`;
+	};
+	const blockText = (b) => {
+		if (b.type === 'cardio') return `${b.name} · ${Math.round((b.items[0]?.seconds || 0) / 60)} min`;
+		if (b.type === 'check') return `${b.name} · ${b.items.map((it) => byKey[it.exercise]?.name || it.exercise).join(', ')}`;
+		return b.name;
+	};
+	function openWhy(r, it) {
+		const reasons = r.reasons[it.id] || [];
+		why = { title: byKey[it.exercise]?.name || it.exercise, sources: orderSources(reasons.flatMap((x) => x.sources)), data: { lines: reasons.map((x) => x.text) } };
+	}
+	// Ziele (coachGoals.js): eine Zeile, die Gründe je Ziel im „Warum?“
+	function openGoals() {
+		const g = result.goals;
+		if (g) why = { title: 'Deine Ziele', sources: orderSources(g.reasons.flatMap((x) => x.sources)), data: { lines: g.reasons.map((x) => x.text) } };
+	}
+	function openEase() {
+		const e = result.ease;
+		if (e) why = { title: 'Reihenfolge der Übungen', sources: orderSources(e.sources), data: { lines: e.lines }, ease: true };
+	}
+	function easeNotNeeded() {
+		const e = result.ease;
+		why = null;
+		if (e?.auto) onease?.(e.open);
+	}
+</script>
+
+<div class="pp" data-plan-preview>
+	<div class="pp-head">
+		<b class="pp-line" data-head>{headLine}</b>
+		{#if result.goals}
+			<p class="pp-why">
+				<span>{result.goals.line}</span>
+				<InfoButton class="pp-i" label="Warum: Deine Ziele" onclick={openGoals} />
+			</p>
+		{/if}
+		{#if result.ease}
+			<div class="pp-ease" data-ease-line>
+				<p class="pp-why">
+					<span>{result.ease.line}</span>
+					<InfoButton class="pp-i" label="Warum: Reihenfolge der Übungen" onclick={openEase} />
+				</p>
+				{#if result.ease.auto && onease}
+					<button type="button" class="tl-textbtn tl-textbtn--info pp-not" onclick={easeNotNeeded}>Nicht nötig</button>
+				{/if}
+			</div>
+		{/if}
+	</div>
+
+	{#if result.warnings.length}
+		<div class="pp-warn" role="note">
+			<Info aria-hidden="true" />
+			<ul>{#each result.warnings as w (w.id)}<li>{w.text}</li>{/each}</ul>
+		</div>
+	{/if}
+
+	<section class="pp-sec" aria-labelledby="pp-week">
+		<h2 class="tl-group-label" id="pp-week">Woche</h2>
+		<ul class="pp-weeklist" data-week-preview>
+			{#each week as w (w.day)}
+				<li class:rest={w.rest} class:replaced={w.replaced} data-day={w.day}>
+					<b>{dayShort(w.day)}</b>
+					<span>{w.text}</span>
+					{#if w.time}<small>{w.time}</small>{/if}
+				</li>
+			{/each}
+		</ul>
+		{#if hasEndurance}
+			<label class="pp-switch">
+				<span><b>Ausdauertag zählt zum Soll</b><small>Für 150 min Ausdauer pro Woche (WHO)</small></span>
+				<input type="checkbox" role="switch" class="switch" bind:checked={counts} />
+			</label>
+		{/if}
+	</section>
+
+	<section class="pp-sec" aria-labelledby="pp-routines">
+		<h2 class="tl-group-label" id="pp-routines">Routinen</h2>
+		<div class="tl-acc">
+			{#each result.routines as r, ri (ri)}
+				{@const n = exerciseCount(r)}
+				<Disclosure variant="teaser" level={3} title={r.name} teaser={`ca. ${result.minutes[ri]} min${n ? ` · ${n} ${n === 1 ? 'Übung' : 'Übungen'}` : ''}${result.sets[ri] ? ` · ${result.sets[ri]} Sätze` : ''}`}>
+					<ul class="pp-blocks">
+						{#each r.blocks as b, bi (bi)}
+							{#if b.type === 'sets'}
+								<li class="pp-bname">{b.name}</li>
+								{#each b.items as it (it.id)}
+									<li class="pp-item">
+										<span class="pp-grp">{it.group || ''}</span>
+										<span class="pp-itx">{itemText(it)}</span>
+										<InfoButton class="pp-i" label="Warum: {byKey[it.exercise]?.name || it.exercise}" onclick={() => openWhy(r, it)} />
+									</li>
+								{/each}
+							{:else}
+								<li class="pp-btx">{blockText(b)}{#if b.optional}<small>{' · '}weglassbar</small>{/if}</li>
+							{/if}
+						{/each}
+					</ul>
+				</Disclosure>
+			{/each}
+		</div>
+	</section>
+
+	<div class="pp-more">
+		{#if result.notes.length}
+			<Disclosure variant="info" summary="Weitere Hinweise ({result.notes.length})">
+				<ul class="pp-notes">{#each result.notes as n (n.id)}<li>{n.text}</li>{/each}</ul>
+			</Disclosure>
+		{/if}
+		{#if result.intro.length}
+			<Disclosure variant="info" summary="So trainierst du mit diesem Plan">
+				<ul class="pp-notes">
+					{#each result.intro as t (t.text)}<li>{t.text}{#if shorts(t.sources)}<small>{' '}({shorts(t.sources)})</small>{/if}</li>{/each}
+				</ul>
+			</Disclosure>
+		{/if}
+		<Disclosure variant="info" summary="Sätze je Gruppe">
+			<VolumeTable {rows} cols={['cur', 'new']} labels={{ name: 'Gruppe', cur: 'Aktuell', new: 'Vorschlag' }} />
+		</Disclosure>
+		<Disclosure variant="info" summary="Plan-Check: {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}">
+			<p class="pp-text">Aktuell {cmp.before} {cmp.before === 1 ? 'Hinweis' : 'Hinweise'} · Vorschlag {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}</p>
+			<ul class="pp-lines">
+				{#each cmp.lines as l, i (i)}<li class={l.kind}>{l.text}</li>{/each}
+				{#each cmp.infos as it (it.key)}<li class="info">Info: {it.title}</li>{/each}
+			</ul>
+		</Disclosure>
+	</div>
+</div>
+
+<WhySheet item={why} onclose={() => (why = null)} onnever={why?.ease && result.ease?.auto && onease ? easeNotNeeded : null} neverLabel="Nicht nötig" />
+
+<style>
+	.pp { display: grid; gap: var(--section-gap); }
+	.pp-head { display: grid; gap: 6px; }
+	.pp-line { font-size: 17px; line-height: 1.35; }
+	.pp-why { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, auto); column-gap: 4px; align-items: center; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+	.pp-ease { display: grid; justify-items: start; }
+	.pp-not { padding: 0 2px; }
+	.pp-warn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--soft); }
+	.pp-warn :global(svg) { width: 20px; height: 20px; color: var(--info-ink); }
+	.pp-warn ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+	.pp-sec { display: grid; gap: var(--section-head-gap); }
+	.pp-sec h2 { margin: 0; }
+	.pp-weeklist { list-style: none; margin: 0; padding: 0 var(--card-pad); display: grid; border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
+	.pp-weeklist li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; overflow-wrap: anywhere; }
+	.pp-weeklist li:first-child { border-top: 0; }
+	.pp-weeklist b { color: var(--mute); }
+	.pp-weeklist small { font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+	.pp-weeklist .rest span { color: var(--mute); }
+	.pp-weeklist .replaced span { font-weight: 600; }
+	.pp-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min-sub); cursor: pointer; }
+	.pp-switch b { display: block; font-size: 16px; }
+	.pp-switch small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
+	.pp-blocks { list-style: none; margin: 0; padding: 0; display: grid; }
+	.pp-btx { padding: 6px 0; font-size: 14px; color: var(--mute); overflow-wrap: anywhere; }
+	.pp-bname { padding: 6px 0 2px; font-size: 14px; font-weight: 600; }
+	.pp-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(44px, auto); column-gap: 4px; align-items: center; min-height: 44px; border-top: 1px solid var(--line); font-size: 15px; }
+	.pp-grp { font-weight: 600; color: var(--mute); }
+	.pp-itx { overflow-wrap: anywhere; padding: 4px 0; }
+	.pp :global(.pp-i) { margin: 0; justify-self: end; }
+	.pp-more { display: grid; gap: 4px; }
+	.pp-notes { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
+	.pp-notes small { font-size: 13px; }
+	.pp-text { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
+	.pp-lines { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+	.pp-lines .info { color: var(--mute); }
+</style>

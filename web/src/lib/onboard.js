@@ -1,13 +1,16 @@
 import { pb } from './pb.js';
 import { loadCatalog, routines } from './data.js';
-import { ensureRoutines } from './routine.js';
+import { ensureRoutines, archiveRoutine } from './routine.js';
+import { isLegacyAccount } from './legacy.js';
 import { readNotify, saveNotify } from './notify.js';
 import { routineFor, isOptional } from './schedule.js';
 import { goalLog, goalFromPlan } from './goal.js';
 import { cachedPhaseLog, phaseAt } from './phase.js';
 
-// Konto ohne eigene Routinen (neu angelegt nach der Umstellung): beim ersten Laden mit Netz die
-// Standardroutinen anlegen, den Wochenplan mit ihnen verknüpfen und das Soll ab sofort festhalten.
+// Konto ohne eigene Routinen: Bestandskonten (vor dem Stichtag, `isLegacyAccount`) bekommen beim ersten Laden mit Netz
+// still die Standardroutinen, den mit ihnen verknüpften Wochenplan und das Soll ab sofort. Neue Konten nie still
+// (Einfach E7, Konzept 4.4/4.6): sie wählen im Onboarding einen Vorschlag oder ausdrücklich den Standardplan
+// (`chooseStandardPlan`); bis dahin wandelt die Startseite nur eigene Format-1-Vorlagen um.
 
 /** Plan-Einträge ohne `routine` bekommen die passende Routine und „Bonus“ wie bisher (Ausdauer). */
 export function linkPlan(plan, list) {
@@ -25,8 +28,9 @@ export function linkPlan(plan, list) {
 let running = null;
 
 /**
- * Einmal je Start: legt fehlende Routinen an (ensureRoutines) und ergänzt Wochenplan und Soll.
- * Liefert { created, catalog } – `catalog` ist der frisch geladene Stand oder null (offline, Fehler).
+ * Einmal je Start: wandelt eigene Format-1-Vorlagen um; nur bei Bestandskonten legt es fehlende Routinen an
+ * (ensureRoutines) und ergänzt Wochenplan und Soll. Liefert { created, catalog } – `catalog` ist der frisch
+ * geladene Stand oder null (offline, Fehler).
  */
 export function adoptStandardPlan({ load = loadCatalog } = {}) {
 	return (running ||= run(load).finally(() => (running = null)));
@@ -37,18 +41,53 @@ async function run(load) {
 	try {
 		let catalog = await load();
 		if (!catalog.templates.length) return { created: false, catalog };
-		const res = await ensureRoutines(catalog, { phase: phaseAt(cachedPhaseLog(), new Date()) });
+		const create = isLegacyAccount(pb.authStore.record);
+		const res = await ensureRoutines(catalog, { phase: phaseAt(cachedPhaseLog(), new Date()), create });
 		if (!res.created.length && !res.converted.length && !res.conflict) return { created: false, catalog };
 		catalog = await load();
 		if (!res.created.length) return { created: false, catalog };
-		const list = routines(catalog.templates);
-		const n = readNotify();
-		const linked = linkPlan(n.plan, list);
-		if (linked.changed) await saveNotify({ ...n, plan: linked.plan }).catch(() => {});
-		await goalLog.sync().catch(() => {});
-		if (!goalLog.get().length) goalLog.set([{ from: '2000-01-03', ...goalFromPlan(linked.plan, list) }]);
+		await linkAndGoal(catalog);
 		return { created: true, catalog };
 	} catch {
 		return { created: false, catalog: null };
 	}
+}
+
+async function linkAndGoal(catalog) {
+	const list = routines(catalog.templates);
+	const n = readNotify();
+	const linked = linkPlan(n.plan, list);
+	if (linked.changed) await saveNotify({ ...n, plan: linked.plan }).catch(() => {});
+	await goalLog.sync().catch(() => {});
+	if (!goalLog.get().length) goalLog.set([{ from: '2000-01-03', ...goalFromPlan(linked.plan, list) }]);
+}
+
+/**
+ * Standardplan als ausdrückliche Wahl im Onboarding (Konzept 4.4, nur online): Kopien von „Ganzkörper · Krafttag“ und
+ * „Mittwoch · Ausdauer“, Wochenplan Mo/Mi/Fr damit verknüpft, Soll festgehalten. Scheitert das Anlegen, werden schon
+ * angelegte Kopien archiviert und der Fehler geht weiter. Liefert { created, catalog, undo } – `undo()` archiviert
+ * die Kopien und stellt Wochenplan und Soll wieder her.
+ */
+export async function chooseStandardPlan({ load = loadCatalog } = {}) {
+	let catalog = await load();
+	const before = { plan: readNotify().plan, goal: goalLog.get() };
+	let res;
+	try {
+		res = await ensureRoutines(catalog, { phase: phaseAt(cachedPhaseLog(), new Date()), force: true });
+	} catch (e) {
+		await Promise.all((e.created || []).map((r) => archiveRoutine(r).catch(() => {})));
+		throw e;
+	}
+	catalog = await load();
+	if (res.created.length) await linkAndGoal(catalog);
+	const created = res.created;
+	return {
+		created,
+		catalog,
+		undo: async () => {
+			await Promise.all(created.map((r) => archiveRoutine(r)));
+			await saveNotify({ ...readNotify(), plan: before.plan });
+			goalLog.set(before.goal);
+		}
+	};
 }

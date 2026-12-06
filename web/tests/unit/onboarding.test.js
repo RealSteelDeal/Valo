@@ -1,0 +1,194 @@
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { pb } from '../../src/lib/pb.js';
+import { loadSeed } from '../helpers/seed.js';
+import {
+	validOnboarding, withOnboarding, needsOnboarding, showSetupCard, profileEmpty, stepsFor, nextStep, progressOf, resumeStep,
+	offerNotify, STEPS, TITLES, STAGE
+} from '../../src/lib/onboarding.js';
+import { adoptStandardPlan, chooseStandardPlan } from '../../src/lib/onboard.js';
+import { suggestPlan } from '../../src/lib/suggest.js';
+import { SUGGEST_PATH, NEW_PLAN_PATH } from '../../src/lib/planentry.js';
+import { goalLog } from '../../src/lib/goal.js';
+
+const { exercises, templates } = loadSeed();
+const NEW = { id: 'u2', created: '2026-12-05 09:00:00.000Z' };
+const OLD = { id: 'u1', created: '2026-11-01 09:00:00.000Z' };
+const fresh = { exercises, templates };
+
+// ---------- Stand am Konto ----------
+
+test('validOnboarding: bekannte Felder geprüft, Unbekanntes bleibt, Unlesbares = {}', () => {
+	assert.deepEqual(validOnboarding(null), {});
+	assert.deepEqual(validOnboarding([]), {});
+	assert.deepEqual(validOnboarding({ state: 'irgendwas', step: 'x', at: 'gestern', hide: 1, offer: 'offen' }), {});
+	assert.deepEqual(validOnboarding({ state: 'later', step: 'ziele', at: '2026-12-06T09:00:00.000Z', hide: true, offer: 'closed', neu: 3 }),
+		{ state: 'later', step: 'ziele', at: '2026-12-06T09:00:00.000Z', hide: true, offer: 'closed', neu: 3, v: 1 });
+	const w = withOnboarding({ state: 'started', step: 'training', hide: true, neu: 1 }, { state: 'later' }, new Date('2026-12-06T10:00:00Z'));
+	assert.deepEqual(w, { state: 'later', step: 'training', hide: true, neu: 1, v: 1, at: '2026-12-06T10:00:00.000Z' });
+	assert.ok(STEPS.every((s) => TITLES[s]), 'jeder Bildschirm hat einen Titel');
+	assert.ok(STEPS.filter((s) => s !== 'willkommen' && s !== 'fertig').every((s) => STAGE[s]), 'jeder gezählte Bildschirm hat eine Etappe');
+});
+
+test('needsOnboarding: nur neues Konto ohne Vorlagen, Einheiten, Stand, Grabstein und plan_applied, mit frischem Katalog', () => {
+	const base = { record: NEW, fresh, sessions: 0, outbox: 0, live: false, state: {}, coach: {} };
+	assert.equal(needsOnboarding(base), true);
+	assert.equal(needsOnboarding({ ...base, record: OLD }), false, 'Bestandskonto nie');
+	assert.equal(needsOnboarding({ ...base, record: { id: 'u2' } }), false, 'ohne created = Bestandskonto');
+	assert.equal(needsOnboarding({ ...base, record: null }), false);
+	assert.equal(needsOnboarding({ ...base, fresh: null }), false, 'offline (kein frischer Katalog) nie');
+	const own = (x) => ({ ...base, fresh: { exercises, templates: [...templates, { id: 'r', user: 'u2', format: 2, ...x }] } });
+	assert.equal(needsOnboarding(own({})), false, 'eigene Routine');
+	assert.equal(needsOnboarding(own({ archived: true })), false, 'auch archiviert');
+	assert.equal(needsOnboarding(own({ format: 0 })), false, 'auch Format 1');
+	assert.equal(needsOnboarding({ ...base, sessions: 1 }), false, 'Einheit am Server');
+	assert.equal(needsOnboarding({ ...base, outbox: 1 }), false, 'wartende Einheit');
+	assert.equal(needsOnboarding({ ...base, live: true }), false, 'laufende Einheit');
+	for (const state of ['started', 'later', 'done', 'standard']) assert.equal(needsOnboarding({ ...base, state: { state } }), false, state);
+	assert.equal(needsOnboarding({ ...base, state: { hide: true } }), true, 'nur ausgeblendete Karte ist keine Entscheidung');
+	assert.equal(needsOnboarding({ ...base, coach: { v: 1, cleared: true } }), false, 'Grabstein');
+	assert.equal(needsOnboarding({ ...base, coach: { v: 1, plan_applied: '2026-12-01' } }), false, 'Plan schon übernommen');
+});
+
+test('showSetupCard: neues Konto ohne aktive eigene Routine; Start schließbar, /plan immer; ohne Katalog nie', () => {
+	const card = (x) => showSetupCard({ record: NEW, templates, state: { state: 'later' }, ...x });
+	assert.equal(card({}), true);
+	assert.equal(card({ state: { state: 'later', hide: true } }), false);
+	assert.equal(card({ state: { state: 'later', hide: true }, place: 'plan' }), true);
+	assert.equal(card({ templates: [] }), false);
+	assert.equal(card({ record: OLD }), false);
+	assert.equal(card({ templates: [...templates, { user: 'u2', format: 2 }] }), false);
+	assert.equal(card({ templates: [...templates, { user: 'u2', format: 2, archived: true }] }), true, 'nach Rückgängig (archiviert)');
+});
+
+test('stepsFor: erster Start mit offener Zustimmung, ohne Zustimmung A bzw. B, Bestandskonto, Neustart', () => {
+	assert.deepEqual(stepsFor({}), ['willkommen', 'daten', 'ueber', 'training', 'ziele', 'gesundheitsangaben', 'gesundheit', 'plan', 'fertig']);
+	assert.deepEqual(stepsFor({ consentA: false }), ['willkommen', 'daten', 'training', 'ziele', 'plan', 'fertig'], 'ohne A: Über dich, B und Gesundheit entfallen');
+	assert.deepEqual(stepsFor({ consentA: true, consentB: false, asked: { a: true, b: true } }), ['willkommen', 'daten', 'ueber', 'training', 'ziele', 'gesundheitsangaben', 'plan', 'fertig']);
+	assert.deepEqual(stepsFor({ consentA: true, consentB: true }), ['willkommen', 'ueber', 'training', 'ziele', 'gesundheit', 'plan', 'fertig'], 'erteilt: nicht noch einmal fragen');
+	assert.deepEqual(stepsFor({ legacy: true }), ['willkommen', 'ueber', 'training', 'ziele', 'gesundheit', 'plan', 'fertig'], 'Bestandskonto ohne Einwilligungen');
+	assert.deepEqual(stepsFor({ mode: 'restart', legacy: true, profileEmpty: false }), ['training', 'ziele', 'gesundheit', 'plan', 'fertig']);
+	assert.deepEqual(stepsFor({ mode: 'restart', legacy: true, profileEmpty: true }), ['ueber', 'training', 'ziele', 'gesundheit', 'plan', 'fertig']);
+	const s = stepsFor({});
+	assert.deepEqual(progressOf(s, 'daten'), { n: 1, of: 7 });
+	assert.deepEqual(progressOf(s, 'plan'), { n: 7, of: 7 });
+	assert.equal(progressOf(s, 'willkommen'), null);
+	assert.equal(nextStep(s, 'ziele'), 'gesundheitsangaben');
+	assert.equal(nextStep(s, 'ziele', -1), 'training');
+	// „Ohne Angaben weiter“ auf „Deine Daten“: der aktuelle Bildschirm bleibt, die folgenden fallen weg
+	assert.equal(nextStep(stepsFor({ consentA: false, asked: { a: true } }), 'daten'), 'training');
+	assert.equal(nextStep(s, 'fertig'), null);
+	assert.equal(resumeStep(s, 'ziele'), 'ziele');
+	assert.equal(resumeStep(s, 'fertig'), 'willkommen');
+	assert.equal(resumeStep(stepsFor({ consentA: false }), 'gesundheit'), 'willkommen', 'nicht mehr im Ablauf');
+	assert.equal(profileEmpty({}), true);
+	assert.equal(profileEmpty({ birth_year: '' , weight_kg: null }), true);
+	assert.equal(profileEmpty({ height_cm: 180 }), false);
+});
+
+test('offerNotify: nur neue Konten mit Onboarding-Stand, nicht geschlossen, Gerät kann es, noch aus', () => {
+	const base = { record: NEW, state: { state: 'done' }, support: 'ok', enabled: false };
+	assert.equal(offerNotify(base), true);
+	assert.equal(offerNotify({ ...base, support: 'native' }), true);
+	assert.equal(offerNotify({ ...base, support: 'install' }), true);
+	assert.equal(offerNotify({ ...base, support: 'none' }), false);
+	assert.equal(offerNotify({ ...base, enabled: true }), false);
+	assert.equal(offerNotify({ ...base, state: { state: 'done', offer: 'closed' } }), false);
+	assert.equal(offerNotify({ ...base, state: {} }), false);
+	assert.equal(offerNotify({ ...base, record: OLD }), false);
+});
+
+test('Einstiege: Plan neu vorschlagen bzw. ganz neuer Plan führen ins Onboarding', () => {
+	assert.equal(SUGGEST_PATH, '/willkommen?neustart');
+	assert.equal(NEW_PLAN_PATH, '/willkommen?neustart=neu');
+	const read = (f) => readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8');
+	assert.doesNotMatch(read('routes/plan/aktualisieren/+page.svelte'), /plan\?vorschlagen/);
+	assert.match(read('routes/plan/+page.svelte'), /has\('vorschlagen'\)[\s\S]{0,80}NEW_PLAN_PATH/, '/plan?vorschlagen leitet weiter');
+	assert.match(read('lib/appUpdate.js'), /'\/willkommen'/, 'Onboarding in GUARDED_PATHS');
+});
+
+// ---------- Plan für ein leeres Konto ----------
+
+test('suggestPlan für ein leeres Konto (keine Angaben, keine Routinen): 2 Krafttage A/B mit Vorbereitung, eigene Ausdauer', () => {
+	// wie /willkommen: current.list = nur die globale Vorlage gk (Vorbereitung als Standardablauf), keine Ausdauer-Vorlage
+	const gk = templates.find((t) => t.key === 'gk' && !t.user);
+	const res = suggestPlan({ coach: {}, profile: {}, body: [], exercises, entries: [], current: { list: [gk], plan: [] }, phaseKey: 'a', now: new Date('2026-12-06T10:00:00Z'), legacy: false });
+	const kraft = res.routines.filter((r) => r.kind === 'kraft');
+	assert.equal(kraft.length, 2);
+	for (const r of kraft) assert.ok(r.blocks.some((b) => b.type === 'check' && b.items.some((i) => i.exercise === 'ar')), `${r.name}: Schulter-Vorbereitung aus gk`);
+	assert.ok(res.routines.some((r) => r.kind === 'ausdauer'), 'eigene Ausdauer-Routine');
+	assert.ok(res.plan.every((e) => !e.routine || !templates.some((t) => t.id === e.routine)), 'Wochenplan verweist nie auf globale Vorlagen');
+	assert.ok(res.plan.length >= 2);
+	assert.equal(res.goals, null, 'ohne Ziele');
+	assert.equal(res.ease, null, 'ohne Körperwerte keine Automatik');
+});
+
+// ---------- Standardplan nur ausdrücklich ----------
+
+let db, calls;
+function fakePb(record) {
+	pb.authStore.save('token', { collectionId: '_pb_users_auth_', collectionName: 'users', ...record });
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
+	db = [];
+	calls = [];
+	pb.collection = (name) => ({
+		create: async (d) => {
+			calls.push(['create', name, d.key]);
+			const r = { id: `t${db.length}`, ...d };
+			db.push(r);
+			return r;
+		},
+		update: async (id, d) => {
+			calls.push(['update', name, id, Object.keys(d).join(',')]);
+			if (name === 'templates') Object.assign(db.find((r) => r.id === id) || {}, d);
+			return { id, ...d };
+		},
+		getOne: async () => ({ id: record.id }),
+		getFullList: async () => []
+	});
+}
+const load = async () => ({ exercises, templates: [...templates, ...db] });
+
+beforeEach(() => localStorage.clear());
+
+test('adoptStandardPlan: Bestandskonto bekommt still die Standardroutinen, ein neues Konto nie', async () => {
+	fakePb(OLD);
+	const old = await adoptStandardPlan({ load });
+	assert.equal(old.created, true);
+	assert.deepEqual(db.map((r) => r.key), ['gk.u.u1', 'mi.u.u1']);
+	fakePb(NEW);
+	const neu = await adoptStandardPlan({ load });
+	assert.equal(neu.created, false);
+	assert.deepEqual(calls.filter((c) => c[0] === 'create'), [], 'nichts angelegt');
+	fakePb({ id: 'u3' }); // ohne created: wie ein Bestandskonto
+	assert.equal((await adoptStandardPlan({ load })).created, true);
+});
+
+test('chooseStandardPlan: legt an, verknüpft den Wochenplan; Rückgängig archiviert und stellt Plan und Soll wieder her', async () => {
+	fakePb(NEW);
+	goalLog.set([{ from: '2026-11-30', kraft: 0, zone2: 0 }]);
+	const prevGoal = goalLog.get();
+	const res = await chooseStandardPlan({ load });
+	assert.deepEqual(res.created.map((r) => r.key), ['gk.u.u2', 'mi.u.u2']);
+	const linked = calls.filter((c) => c[1] === 'users' && c[3].includes('notify'));
+	assert.ok(linked.length >= 1, 'Wochenplan mit den Routinen verknüpft');
+	calls.length = 0;
+	await res.undo();
+	assert.deepEqual(calls.filter((c) => c[1] === 'templates').map((c) => [c[2], c[3]]), [['t0', 'archived,format'], ['t1', 'archived,format']]);
+	assert.ok(calls.some((c) => c[1] === 'users' && c[3].includes('notify')), 'Wochenplan zurück');
+	assert.deepEqual(goalLog.get(), prevGoal, 'Soll zurück');
+});
+
+test('chooseStandardPlan: scheitert die zweite Routine, wird die erste archiviert und der Fehler geht weiter', async () => {
+	fakePb(NEW);
+	let n = 0;
+	const base = pb.collection;
+	pb.collection = (name) => {
+		const c = base(name);
+		return { ...c, create: async (d) => { if (++n === 2) { const e = new Error('kaputt'); e.status = 500; throw e; } return c.create(d); } };
+	};
+	await assert.rejects(chooseStandardPlan({ load }), /kaputt/);
+	assert.deepEqual(calls.filter((c) => c[0] === 'update' && c[1] === 'templates').map((c) => [c[2], c[3]]), [['t0', 'archived,format']]);
+});

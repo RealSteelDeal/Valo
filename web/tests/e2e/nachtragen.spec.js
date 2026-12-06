@@ -122,7 +122,7 @@ test('Ohne Routine: Ausdauertag mit einem Cardio-Eintrag, Titel leer', async ({ 
 });
 
 test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch bzw. nach Verlassen rot', async ({ page }) => {
-	await mockApi(page, { preset: presetNewAccount() });
+	await mockApi(page, { preset: presetNewAccount({ standard: true }) });
 	await login(page);
 	await openBackfill(page);
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });

@@ -49,6 +49,7 @@ export const STORAGE = [
 	{ key: 'tl-goal_log', store: 'local', scope: 'konto', purpose: 'Wochen-Soll im Verlauf.', until: ACCOUNT_GONE },
 	{ key: 'tl-plates', store: 'local', scope: 'konto', purpose: 'Verfügbare Scheiben und Scheiben-Übungen.', until: ACCOUNT_GONE },
 	{ key: 'tl-load_steps', store: 'local', scope: 'konto', purpose: 'Kleinster Gewichtsschritt je Übung.', until: ACCOUNT_GONE },
+	{ key: 'tl-onboarding', store: 'local', scope: 'konto', purpose: 'Stand der Einrichtung: begonnen, später, fertig und bei welchem Schritt.', until: ACCOUNT_GONE },
 	{ key: 'tl-tips', store: 'local', scope: 'konto', purpose: 'Tipps: Einstellungen und welche schon gezeigt wurden.', until: ACCOUNT_GONE },
 	{ key: 'tl-phase-log', store: 'local', scope: 'konto', purpose: 'Älterer Stand des Wochen-Solls (nur noch gelesen).', until: ACCOUNT_GONE },
 	{ key: 'tl-consent', store: 'local', scope: 'konto', purpose: 'Zuletzt bekannter Stand deiner Einwilligungen (der Nachweis liegt am Server).', until: ACCOUNT_GONE },

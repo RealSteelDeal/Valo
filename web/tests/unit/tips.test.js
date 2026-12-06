@@ -256,7 +256,7 @@ test('plan_review: ab 56 Tagen nach „Plan übernommen“, mit Link', () => {
 	assert.equal(tip(ctxOf([], { coach: { v: 1, plan_applied: applied(55) } }), 'plan_review', 'start'), null);
 	assert.equal(tip(ctxOf([]), 'plan_review', 'start'), null);
 	const noKraft = tip(ctxOf([], { coach: { v: 1, plan_applied: applied(60) }, list: [ausdauerR] }), 'plan_review', 'start');
-	assert.deepEqual(noKraft.link, { href: '/plan?vorschlagen', label: 'Plan neu vorschlagen' });
+	assert.deepEqual(noKraft.link, { href: '/willkommen?neustart', label: 'Plan neu vorschlagen' });
 });
 
 test('plan_review ohne „Übernehmen“: ab der letzten erkennbaren Planänderung (goal_log, Routinen-Fingerabdruck), nur mit 3 Einheiten in 8 Wochen', () => {
@@ -323,7 +323,7 @@ test('soll_missed verlinkt in den Abgleich mit Herkunft, ohne eigene Kraft-Routi
 	const t = tip(ctxOf(low), 'soll_missed', 'start');
 	assert.deepEqual(t.link, { href: '/plan/aktualisieren?von=soll', label: 'Plan aktualisieren' });
 	const legacy = tip(ctxOf(low, { list: seed.templates.filter((x) => !x.user), plan: STANDARD.map((e) => ({ ...e, routine: '' })) }), 'soll_missed', 'start');
-	assert.deepEqual(legacy.link, { href: '/plan?vorschlagen', label: 'Plan neu vorschlagen' });
+	assert.deepEqual(legacy.link, { href: '/willkommen?neustart', label: 'Plan neu vorschlagen' });
 });
 
 test('stagnation: Bestwert seit 4 Einheiten und 21 Tagen gleich, je Übung (arg), nur Gewicht × Wdh', () => {

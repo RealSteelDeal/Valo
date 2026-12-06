@@ -22,6 +22,7 @@
 	import { tipsState, dismissChange, changeEntries, restoreChanges, hiddenOf } from '$lib/tips';
 	import { planUpdate, validUpdKey, WINDOW } from '$lib/planupdate';
 	import { applyPlanUpdate } from '$lib/planActions';
+	import { NEW_PLAN_PATH } from '$lib/planentry';
 	import { planCheck } from '$lib/plancheck';
 	import { compareChecks } from '$lib/suggest';
 	import { volumeRows } from '$lib/volume';
@@ -309,7 +310,7 @@
 				<button class="textbtn" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
 			{/if}
 			{#if online}
-				<a class="textbtn" href="/plan?vorschlagen">Ganz neuen Plan vorschlagen</a>
+				<a class="textbtn" href={NEW_PLAN_PATH}>Ganz neuen Plan vorschlagen</a>
 			{:else}
 				<!-- Offline-Hinweis nur an der gesperrten Aktion (mit Leiste dort, sonst hier) -->
 				<p class="offtxt" role="status">Ganz neuen Plan vorschlagen<small><CloudOff aria-hidden="true" />Nur mit Netz</small></p>

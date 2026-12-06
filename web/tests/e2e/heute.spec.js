@@ -267,7 +267,7 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 
 test('Leere Woche (neues Konto): „Diese Woche geplant“ statt Zahlen, Tage vor der Kontoerstellung neutral, ohne „Zuletzt“', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-06T09:00:00Z')); // Sonntag 10:00 in Wien, Konto seit Freitag
-	await mockApi(page, { preset: presetNewAccount() });
+	await mockApi(page, { preset: presetNewAccount({ standard: true }) });
 	await login(page);
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	const days = page.locator('ol.days li');

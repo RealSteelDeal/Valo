@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, presetNewAccount, loginOnly } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
@@ -457,33 +457,52 @@ for (const width of [390, 360]) {
 }
 
 for (const width of [390, 360]) {
-	test(`Plan vorschlagen bei ${width} px: Rahmen, Vorschau, Anlegen – Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+	test(`Plan vorschlagen bei ${width} px: Fragen und Vorschau – Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		const preset = presetRoutines({ phase: 'b' });
 		preset.user.coach = { v: 1, days: { kraft: 2, ausdauer: 1 }, minutes: 60, focus: ['ruecken'], restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'], note: '' }] };
 		await mockApi(page, { preset });
 		await login(page);
 		await page.goto('/plan');
-		const btn = page.getByRole('button', { name: 'Plan vorschlagen' });
-		expect((await btn.boundingBox()).height).toBeGreaterThanOrEqual(44);
-		await btn.click();
-		const s = page.getByRole('dialog', { name: 'Plan vorschlagen' });
+		expect((await page.locator('a.suggest').boundingBox()).height).toBeGreaterThanOrEqual(44);
 		const check = async () => {
-			await still(s);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-			expect((await s.boundingBox()).width).toBeLessThanOrEqual(width);
-			expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
-			const over = await page.evaluate(() => [...document.querySelectorAll('[role=dialog] .sg-item, [role=dialog] .sg-week li, [role=dialog] .sg-chips, [role=dialog] table')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.className}: ${el.scrollWidth}/${el.clientWidth} ${el.textContent.trim().slice(0, 40)}`));
+			expect(await smallIn(page, 'main.ob button, main.ob a, main.ob summary')).toEqual([]);
+			const over = await page.evaluate(() => [...document.querySelectorAll('main.ob .pp-item, main.ob [data-week-preview] li, main.ob .ob-chips, main.ob table')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.className}: ${el.scrollWidth}/${el.clientWidth} ${el.textContent.trim().slice(0, 40)}`));
 			expect(over).toEqual([]);
 		};
-		await expect(s.getByRole('button', { name: 'Vorschau zeigen' })).toBeVisible();
+		await page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' }).click();
+		for (const title of ['Über dich', 'Erfahrung und Zeit', 'Deine Ziele', 'Gesundheit']) {
+			await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+			await check();
+			await page.locator('.ob-bar').getByRole('button', { name: 'Überspringen' }).click();
+		}
+		await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan' })).toBeVisible();
 		await check();
-		await s.getByRole('button', { name: 'Vorschau zeigen' }).click();
-		await expect(s.getByRole('region', { name: 'Ganzkörper A · Knie' })).toBeVisible();
+		await page.locator('[data-plan-preview] summary', { hasText: 'Ganzkörper A · Knie' }).click();
+		await page.getByText('Rahmen ändern').click();
 		await check();
-		await s.getByRole('button', { name: 'Als neue Routinen anlegen' }).click();
-		await expect(s.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
-		await check();
+	});
+}
+
+for (const width of [390, 360]) {
+	test(`Onboarding bei ${width} px: alle Bildschirme ohne horizontalen Scroll, Kopf mit Etappe im Bild, Leiste unten`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page, { preset: presetNewAccount() });
+		await loginOnly(page);
+		await expect(page).toHaveURL(/\/willkommen$/);
+		const steps = [['Willkommen', 'Los geht’s'], ['Deine Daten', 'Einverstanden'], ['Über dich', 'Überspringen'], ['Erfahrung und Zeit', 'Überspringen'], ['Deine Ziele', 'Überspringen'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Überspringen'], ['Dein Plan', null]];
+		for (const [title, go] of steps) {
+			await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth), title).toBeLessThanOrEqual(width);
+			const eyebrow = page.locator('main.ob .tl-page-eyebrow');
+			if (await eyebrow.count()) await expect(eyebrow, title).toBeInViewport({ ratio: 1 });
+			const bar = await page.locator('.ob-bar').boundingBox();
+			expect(bar.x + bar.width, title).toBeLessThanOrEqual(width + 0.5);
+			expect(bar.y + bar.height, title).toBeLessThanOrEqual(844 + 0.5);
+			expect(await smallIn(page, 'main.ob button, main.ob a, main.ob summary')).toEqual([]);
+			if (go) await page.locator('.ob-bar').getByRole('button', { name: go, exact: true }).click();
+		}
 	});
 }
 

@@ -2,7 +2,7 @@
 	// Plan: Wochenplan (welche Routine an welchem Tag) und die Routinen selbst. Alles hier speichert
 	// sofort (nur online) und bietet 5 s „Rückgängig“ statt Rückfragen.
 	import { onMount } from 'svelte';
-	import { goto, replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { cachedCatalog, loadCatalog, routines, baseKey, fromLegacy } from '$lib/data';
@@ -14,22 +14,21 @@
 	import { starterAB } from '$lib/suggest';
 	import { buildEntries, cachedStatsData } from '$lib/stats';
 	import { readOutbox } from '$lib/outbox';
-	import { dayKey } from '$lib/phase';
 	import { move } from '$lib/reorder';
 	import { changePlan as savePlanChange, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { planCheck, hideKeysOf, dayName } from '$lib/plancheck';
-	import { coach, hasCoach, legacyAccount, setEase, easeState } from '$lib/coach';
+	import { coach, legacyAccount } from '$lib/coach';
 	import { readCardioLast } from '$lib/sections';
 	import { profileField } from '$lib/profile';
 	import { bodyLog } from '$lib/body';
 	import { tipsState, hide, hiddenOf } from '$lib/tips';
 	import { planUpdate } from '$lib/planupdate';
-	import { planEntry, updateCount } from '$lib/planentry';
+	import { planEntry, updateCount, NEW_PLAN_PATH } from '$lib/planentry';
+	import { onboarding, showSetupCard } from '$lib/onboarding';
 	import { rowTitle, topRow } from '$lib/planupdateView';
 	import PlanCheck from '$lib/PlanCheck.svelte';
-	import SuggestSheet from '$lib/SuggestSheet.svelte';
-	import { toaster, takeToast } from '$lib/toast.svelte.js';
+		import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekPlan from '$lib/WeekPlan.svelte';
 	import SortList from '$lib/SortList.svelte';
@@ -265,12 +264,6 @@
 	const abView = $derived(keepAB(abFor));
 	const abPhase = () => ({ phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog.exercises });
 	const abPair = () => starterAB(catalog.exercises, catalog.templates, $state.snapshot(coachV), { phaseKey: phaseAt(cachedPhaseLog(), new Date()), cardioLast: readCardioLast() });
-	// „Nicht nötig“ in der Vorschau (A18): beide noch offenen Kategorien aus, sofort mit 5 s Rückgängig
-	function easeNotNeeded(open) {
-		const prev = easeState(coach.get());
-		setEase(Object.fromEntries(open.map((k) => [k, false])));
-		toast.show('Reihenfolge wieder wie immer', () => setEase(prev));
-	}
 	const abNames = $derived(isAB ? abPair().map((r) => r.name) : []);
 	// Vorschlag aus dem Plan beim Öffnen: „Übernehmen“ ändert `plan` sofort, das Sheet soll beim Ausblenden aber stehen bleiben.
 	const abProposal = $derived(abView ? abPlan(abView.plan, list, abView.a, abView.b, { wedCounts }) : null);
@@ -306,22 +299,9 @@
 		changePlan(next, 'Wochenplan angepasst');
 	}
 
-	// ---------- Plan vorschlagen ----------
-	let suggesting = $state(false);
-	let entries = $state([]);
-	function openSuggest() {
-		entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
-		suggesting = true;
-	}
-	// „Übernehmen“: genau die Tage des Vorschlags; plan_applied nur mit ausgefülltem Profil, Rückgängig nimmt es mit zurück
-	function applySuggest(next) {
-		const before = $state.snapshot(coachV);
-		const withCoach = hasCoach(before);
-		changePlan(next, 'Wochenplan übernommen', true, {
-			onsaved: () => { if (withCoach) coach.set({ ...before, plan_applied: dayKey(new Date()) }); },
-			onundo: () => { if (withCoach) coach.set(before); }
-		});
-	}
+	// „Plan einrichten“ (Einfach E7): neues Konto ohne eigene Routine („Später“, offline ohne Entscheidung), oben auf /plan
+	let onbV = $state(onboarding.get());
+	const setup = $derived(showSetupCard({ record: pb.authStore.record, templates: catalog.templates, state: onbV, place: 'plan' }));
 
 	function back() {
 		if (history.length > 1) history.back();
@@ -331,6 +311,11 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) {
 			goto('/');
+			return;
+		}
+		// Alter Einstieg /plan?vorschlagen (Lesezeichen, ältere Links): der Planvorschlag ist jetzt der Neustart des Onboardings
+		if (new URLSearchParams(location.search).has('vorschlagen')) {
+			goto(NEW_PLAN_PATH, { replaceState: true });
 			return;
 		}
 		online = navigator.onLine;
@@ -349,16 +334,6 @@
 				openOld();
 			});
 			refreshAuthOrLeave().then((r) => { if (r === 'ok') notify = readNotify(); });
-		}
-		// „Ganz neuen Plan vorschlagen“ aus „Plan aktualisieren“ (nur online, wie der Knopf)
-		if (new URLSearchParams(location.search).has('vorschlagen')) {
-			try {
-				replaceState('/plan', {});
-			} catch {
-				// Router noch nicht bereit: Parameter bleibt, schadet nicht
-			}
-			if (online) openSuggest();
-			else toast.show('Plan vorschlagen geht nur mit Netz');
 		}
 		const h = takeToast();
 		if (h)
@@ -385,7 +360,9 @@
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
 		const unBody = bodyLog.on((v) => (bodyV = v));
+		const unOnb = onboarding.on((v) => (onbV = v));
 		return () => {
+			unOnb();
 			unCoach();
 			unTips();
 			unProfile();
@@ -413,6 +390,16 @@
 		</p>
 	</section>
 
+	{#if setup}
+		<a class="updcard card" href="/willkommen" data-setup>
+			<WandSparkles class="ui" aria-hidden="true" />
+			<span class="uptx">
+				<b>Plan einrichten</b>
+				<small>Ein paar Fragen, dann ein Plan, der zu dir passt.{#if !online}{' · Nur mit Netz'}{/if}</small>
+			</span>
+			<ChevronRight class="chev" aria-hidden="true" />
+		</a>
+	{/if}
 	<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />
 	{#if update}
 		<a class="updcard card" href={entry.href} data-entry="update">
@@ -429,9 +416,11 @@
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}
-	<button class="suggest" onclick={openSuggest} disabled={!online}>
-		<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}{#if !online}<small>Nur mit Netz</small>{/if}</span>
-	</button>
+	<!-- Neustart des Onboardings (E7, A17): ohne Kraft-Routine der Anlege-Pfad, mit ihr „Ganz neuen Plan vorschlagen“ -->
+	<a class="suggest" href={update ? NEW_PLAN_PATH : entry.href}>
+		<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span>
+		<ChevronRight class="chev" aria-hidden="true" />
+	</a>
 
 	<section aria-labelledby="routines-h">
 		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h" />
@@ -516,23 +505,6 @@
 	</form>
 </BottomSheet>
 
-<SuggestSheet
-	open={suggesting}
-	onclose={() => (suggesting = false)}
-	exercises={catalog.exercises}
-	{list}
-	{own}
-	{plan}
-	coach={coachV}
-	profile={profileV}
-	body={bodyV}
-	{entries}
-	currentCheck={check}
-	phaseKey={phaseAt(cachedPhaseLog(), new Date())}
-	oncreated={() => reload().catch(() => {})}
-	onapply={applySuggest}
-	onease={easeNotNeeded}
-/>
 
 <BottomSheet open={!!abFor} onclose={() => (abFor = null)} title="Wochenplan anpassen?">
 	{#if abView && abProposal}
@@ -584,8 +556,10 @@
 	.uptx b { font-size: 16px; font-weight: 600; }
 	.uptx small { font-size: 13px; color: var(--mute); }
 	.uptop { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
-	.suggest { width: 100%; min-height: 52px; margin-top: 10px; gap: 10px; background: transparent; font-size: 16px; }
+	.suggest { display: flex; align-items: center; min-height: 52px; margin-top: 10px; padding: 6px 14px; gap: 10px; border: var(--btn-secondary-border) solid var(--btn-secondary-line); border-radius: var(--radius-control); color: var(--btn-secondary-fg); text-decoration: none; font-size: 16px; }
+	.suggest:active { background: var(--soft); }
 	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
+	.suggest :global(.chev) { margin-left: auto; color: var(--mute); }
 	.sgtx { display: grid; text-align: left; }
 	.sgtx small { font-size: 13px; font-weight: 400; color: var(--mute); }
 	.newr { width: 100%; min-height: 52px; margin-top: 10px; gap: 8px; border-style: dashed; background: transparent; font-size: 16px; }

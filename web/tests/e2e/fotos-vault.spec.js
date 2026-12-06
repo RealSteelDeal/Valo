@@ -19,7 +19,7 @@ const OTHER_KID = 'ffffffffffffffff';
 
 async function setup(page, user = {}, db = null) {
 	const p = presetRoutines();
-	const d = await mockApi(page, db ? { db } : { preset: { ...p, user: { ...presetNewAccount().user, notify: p.user?.notify, id: VEC.uid, created: NEW_AT, ...user } } });
+	const d = await mockApi(page, db ? { db } : { preset: { ...p, user: { ...presetNewAccount().user, notify: p.user?.notify, id: VEC.uid, created: NEW_AT, onboarding: { v: 1, state: 'later', hide: true }, ...user } } });
 	await page.route('**/__vault/vault.js', (r) => r.fulfill({ contentType: 'text/javascript', body: VAULT }));
 	await login(page);
 	return d;
