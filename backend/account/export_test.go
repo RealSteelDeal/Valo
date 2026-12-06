@@ -252,7 +252,7 @@ func TestExportHeadersCountAndLimit(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
 		t.Errorf("Content-Type %q", ct)
 	}
-	if cd := rec.Header().Get("Content-Disposition"); cd != `attachment; filename="trainingslog-export-2026-12-05.json"` {
+	if cd := rec.Header().Get("Content-Disposition"); cd != `attachment; filename="valo-export-2026-12-05.json"` {
 		t.Errorf("Content-Disposition %q", cd)
 	}
 	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {

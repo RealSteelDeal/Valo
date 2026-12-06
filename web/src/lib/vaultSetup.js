@@ -468,7 +468,7 @@ export function codeErrors({ code, block, noted, typed }) {
 export function recoveryFileText(code, date = new Date()) {
 	const d = `${date.getDate()}. ${date.getMonth() + 1}. ${date.getFullYear()}`;
 	return [
-		'Trainingslog – Wiederherstellungscode',
+		'Valo – Wiederherstellungscode',
 		'',
 		formatCode(normalizeCode(code)),
 		'',
@@ -477,7 +477,7 @@ export function recoveryFileText(code, date = new Date()) {
 		''
 	].join('\n');
 }
-export const RECOVERY_FILE = 'trainingslog-wiederherstellung.txt';
+export const RECOVERY_FILE = 'valo-wiederherstellung.txt';
 
 /**
  * Stand für eine frisch geöffnete Seite: Schlüssel aus `tl-vault` laden und (online) `e2e_on`/`crypt` vom Server holen

@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tokensCss, backgroundHex } from '../../scripts/tokens.mjs';
 import { THEME_COLORS } from '../../src/lib/appearanceBoot.js';
+import { ICON_BG } from '../../scripts/brand/assets.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const css = read('src/tokens.css');
@@ -45,6 +46,9 @@ test('theme-color und Manifest-Farben = Hex von --background (Manifest: dunkel)'
 	assert.equal(manifest.background_color, dark);
 	assert.equal(manifest.theme_color, dark);
 	assert.equal(manifest.orientation, 'portrait');
+	// R6: App-Icon, Startbilder und Favicon-Fläche = Studio dunkel wie das Manifest (ein App-Icon für alle Themes)
+	assert.equal(ICON_BG, dark);
+	for (const f of ['a-app-icon.svg', 'a-klein-favicon.svg']) assert.match(readFileSync(new URL(`../../../design/logo/${f}`, import.meta.url), 'utf8'), new RegExp(`fill="${dark}"`), f);
 });
 
 test('Modus: data-mode erzwingt Hell/Dunkel, ohne Attribut gilt das System (gleiche Werte je Modus)', () => {

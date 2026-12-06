@@ -160,6 +160,13 @@ jobs:
           XFF_TWO=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/hr/import -H 'Content-Type: application/json' -H 'X-Forwarded-For: 198.51.100.22' -d '{"v":1,"key":"tlhr_0000000000000000_falsch","data":""}')
           V=$(curl -fs http://127.0.0.1:8090/version.json | jq -r .sha)
           curl -fs http://127.0.0.1:8090/ | grep -q manifest.webmanifest
+          # R6: Name „Valo“, jedes Icon des Manifests, Favicon, apple-touch-icon und ein Startbild als Bild erreichbar
+          MANIFEST=$(curl -fs http://127.0.0.1:8090/manifest.webmanifest | jq -c '[.name, .short_name, ([.icons[] | select(.purpose == "maskable")] | length)]')
+          ICONS_OK=0
+          for p in $(curl -fs http://127.0.0.1:8090/manifest.webmanifest | jq -r '.icons[].src') /favicon.ico /favicon.svg /apple-touch-icon.png /badge-96.png /splash/splash-1170x2532.png; do
+            ct=$(curl -fs -o /dev/null -w '%{content_type}' "http://127.0.0.1:8090$p") && case "$ct" in image/*) ICONS_OK=$((ICONS_OK+1));; *) echo "kein Bild: $p ($ct)";; esac
+          done
+          curl -fs http://127.0.0.1:8090/ | grep -q '<title>Valo</title>'
           # Verschachtelte Routen bekommen beim direkten Aufruf die Start-index.html; Asset-Pfade müssen absolut sein
           curl -fsL 'http://127.0.0.1:8090/einheiten/bearbeiten?id=x' | grep -q 'href="/_app/'
           # Cache-Control (backend/static): Start-Seite, SPA-Fallback, Service Worker und Versionsdateien no-cache,
@@ -193,6 +200,9 @@ jobs:
           test "$USERS_HARD" = '[false,null,null,10]'
           test "$RATE" = '[true,["*:auth"]]'
           test "$SELF_DELETE" = 403
+          echo "Marke: Manifest=$MANIFEST Icons=$ICONS_OK"
+          test "$MANIFEST" = '["Valo","Valo",2]'
+          test "$ICONS_OK" = 10
           test "$CONSENT_USER" = '[null,null]'
           test "$GATE_NO_A" = 403
           test "$CONSENT_A" = 200

@@ -1,4 +1,6 @@
-# Trainingslog – Designkonzept 2026
+# Valo – Designkonzept 2026
+
+> Die App heißt seit 6. 12. 2026 **Valo** (vorher „Trainingslog“, Kapitel 2). Ältere Stellen dieses Konzepts und das Musterbuch nennen noch den alten Namen; gemeint ist dieselbe App.
 
 Neugestaltung der App: Logo, Farben, drei Themes mit Hell- und Dunkelmodus, eigene Farben, Überschriften, alle Bausteine und Seiten (heute und geplant).
 
@@ -17,7 +19,7 @@ Neugestaltung der App: Logo, Farben, drei Themes mit Hell- und Dunkelmodus, eige
 1. **Drei Themes, je hell und dunkel.** *Studio* ist kraftvoll und kontrastreich: breite, schwere Versal-Überschriften (Archivo 800), eckige Formen, ein Signalorange auf neutralem Grau. Es ist angelehnt an die Bildsprache eines regionalen Fitnessstudios (Recherche R0, Kapitel 3.2), ohne dessen Logo, Namen, Fotos oder Texte. *Puls* ist modern (sehr große, enge Zahlen, getönte Kennzahl-Flächen, runde Formen, Tiefe). *Klar* ist schlicht (Schwarz-Weiß mit einer Hinweisfarbe, feine Linien, Icons ohne Kachel). Der Modus ist wählbar: „Automatisch (System) | Hell | Dunkel“.
 2. **Eigene Farben** für Akzent, Hinweise, Icons und Diagramme. Wählbar ist eine kuratierte Palette je Theme oder „Eigene Farbe“. Den Kontrast sichert die App automatisch, je Modus nachgeregelt in OKLCH. Erfolg, Fehler, Warnung, Bestwert und Pulszonen bleiben fest. Keine Palettenfarbe liegt nahe an Erfolg oder Fehler. Die Wahl wird **je Theme** gemerkt (entschieden 4. 12. 2026, 18.4).
 3. **Überschriften klar, aber nicht lauter als der Inhalt** (Revision Verschlanken N4, 5. 12. 2026; vorher „deutlich auffälliger“ mit Akzentkachel und Balken). Titeltreppe mit drei Stufen: Seitentitel 24 px (auch auf Unterseiten ≥ 1,25 × Abschnitt), Abschnitts- und Kartentitel 18 px (Abschnitte immer mit Icon, in Studio frei 20 px in `--icon`, ohne Kachel, Linie und Balken), Gruppenbeschriftung 12 px versal grau über Listen und Zeilengruppen; dazu Label und Überzeile.
-4. **Logo:** entschieden (4. 12. 2026): **A „Hantel-Puls“**. Eine Hantel, deren Stange ein Herzschlag ist, steht für Kraft und Ausdauer in einem Zeichen. Unter 24 px gilt eine kleine, vereinfachte Variante. Es gibt **ein** App-Icon für alle Themes, keine alternativen App-Icons.
+4. **Logo:** entschieden (4. 12. 2026): **A „Hantel-Puls“**. Eine Hantel, deren Stange ein Herzschlag ist, steht für Kraft und Ausdauer in einem Zeichen. Unter 24 px gilt eine kleine, vereinfachte Variante. Es gibt **ein** App-Icon für alle Themes, keine alternativen App-Icons. **Name** seit 6. 12. 2026 **Valo** mit der Wortmarke „VALO“ in Barlow Condensed (Revision, Kapitel 2; gebaut in R6).
 5. **Eine neue Schrift für Studio, sonst keine.** Inter (variabel, jetzt 100–900 genutzt) trägt Fließtext überall sowie Puls und Klar. Studio bekommt **Archivo** 800 mit Breitenachse 75–125 % (SIL OFL 1.1, selbst gehostet, ca. 70 KB) als Ersatz für die breite Werbeschrift des Vorbild-Studios; Barlow Condensed entfällt in der App und bleibt nur als Pfade in der Wortmarke.
 6. **WCAG 2.2 AA in allen 6 Kombinationen und für jede Palettenfarbe** ist rechnerisch geprüft, auch jede Textfarbe auf jeder getönten Fläche anderer Rollen (Kreuzpaare). Dazu kommt ein Eigenschaftstest über 5 400 „eigene Farben“ (Ergebnis in Kapitel 4.4). Dabei fallen fünf Verstöße des heutigen Stands weg (Kapitel 15.1).
 7. **Verhalten bleibt gleich.** Bottom-Sheets, Disclosure, Tab-Leiste, Rückgängig-Hinweis, OkText und Gesten funktionieren unverändert. Es ändern sich nur Form und Anmutung.
@@ -51,7 +53,9 @@ Neugestaltung der App: Logo, Farben, drei Themes mit Hell- und Dunkelmodus, eige
 
 **Markenkern (G):** *Dein Logbuch fürs Studio. Kraft und Ausdauer, ehrlich gezählt.* Die Werte: verlässlich (offline), klar (wenig Text), kräftig (Sport), privat (eigene Daten).
 
-**Name:** bleibt „Trainingslog“. Kurzname im Manifest bleibt „Training“.
+**Name (Revision 6. 12. 2026, R6):** **Valo** (von lat. *valere* = stark sein und gesund sein; finnisch „Licht“). Vorher hieß es hier „Name bleibt Trainingslog, Kurzname Training“. Grund der Revision: „Trainingslog“ ist zu generisch und beschreibt nur eine Funktion; „Valo“ ist kurz, passt zu Kraft und Gesundheit und ist als Kurzname vollständig (Manifest `name` = `short_name` = „Valo“). Grobe Vorprüfung ohne Treffer bei Fitness-Apps; eine Markenrecherche (DPMA/EUIPO) steht vor einer App-Store-Veröffentlichung aus (Nutzeraktion).
+
+Was sich ändert und was bleibt (G): Sichtbar heißt die App überall „Valo“ (Manifest, Seitentitel, Wortmarke, Texte, Datenschutz/Über/Lizenzen, Mitteilungen in Web Push und lokal, Dateinamen beim Herunterladen `valo-…`). Technische Kennungen bleiben `trainingslog` (Domain, Bundle-ID, `tl-*`-Schlüssel, Export-Format `trainingslog-export` im JSON, Cache-Namen, Collections, Repository, Image), damit Konten, Geräte, Exporte und alte Clients unverändert weiterlaufen. Ebenso bleiben bis auf Weiteres: der Name des Kurzbefehls „Trainingslog Puls“ (eingerichtete Kurzbefehle liefen sonst ins Leere), der unterschriebene Einwilligungstext a1 und die Zweckangabe der Datenschutzseite (eine neue Fassung nur wegen des Namens gibt es nicht; die nächste Fassung schreibt „Trainingsprotokoll“), die Nachweise in den Übungsbildern (erzeugte Dateien mit Prüfsumme) und in der iPhone-App Anzeigename, AppIcon und Startbild (iOS-Phase, Web zuerst).
 
 ### 2.1 Logo: Richtung A (entschieden)
 
@@ -69,7 +73,7 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 
 **Kleine Variante (G)** für Größen unter 24 px (Favicon 16/32, Browser-Tab, kleine Badges): nur das innere Scheibenpaar, Scheiben breiter (144 × 576 statt 88 × 320), Linie dicker (100 statt 56) und nur ein Herzschlag (hoch, tief, zurück). So bleibt bei 16 px zwischen den Strichen etwa 1 px Luft. Dateien `logo/a-klein-farbig.svg`, `logo/a-klein-einfarbig.svg` und `logo/a-klein-favicon.svg` (Fläche wie das App-Icon, Ecken gerundet, Zeichen 15 % größer), erzeugt von `gen/logos.mjs`. Ab 24 px gilt immer das volle Zeichen.
 
-**Wortmarke:** „TRAININGSLOG“ in Barlow Condensed 700, Versalien, Laufweite 0,02 em, in Pfade umgewandelt (`logo/wortmarke-text.svg`, keine Schriftabhängigkeit). Sie bleibt vorerst in Barlow, obwohl Studio jetzt Archivo nutzt; eine Wortmarke in Archivo wäre eine eigene Logo-Entscheidung, nicht Teil von 18.1 (Bildmarke A); bei der Abnahme 18.3 (4. 12. 2026, „passt vorerst so“) bleibt sie in Barlow. Lockup mit Bildmarke A: `logo/wortmarke-a.svg`. Abstand zwischen Zeichen und Wortmarke = 0,375 × Zeichenhöhe. Die Schutzzone rundum ist die Höhe einer inneren Scheibe.
+**Wortmarke:** „VALO“ (bis 6. 12. 2026 „TRAININGSLOG“) in Barlow Condensed 700, Versalien, Laufweite 0,02 em, mit der Unterschneidung der Schrift (VA), in Pfade umgewandelt (`logo/wortmarke-text.svg`, keine Schriftabhängigkeit; erzeugt von `logo/wortmarke.py` aus der Schriftdatei mit festem Commit, die nicht im Repo liegt). Sie bleibt vorerst in Barlow, obwohl Studio jetzt Archivo nutzt; eine Wortmarke in Archivo wäre eine eigene Logo-Entscheidung, nicht Teil von 18.1 (Bildmarke A); bei der Abnahme 18.3 (4. 12. 2026, „passt vorerst so“) bleibt sie in Barlow. Lockup mit Bildmarke A: `logo/wortmarke-a.svg`. Abstand zwischen Zeichen und Wortmarke = 0,375 × Zeichenhöhe. Die Schutzzone rundum ist die Höhe einer inneren Scheibe.
 
 ### 2.2 App-Icon, PWA-Icons, Startbild
 
@@ -78,6 +82,7 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 - **Favicon:** 16 und 32 px aus `a-klein-favicon.svg` (kleine Variante), nicht aus dem vollen Zeichen.
 - **Ein App-Icon für alle Themes** (entschieden 4. 12. 2026, 18.5): keine alternativen App-Icons je Theme, kein `UIApplication.setAlternateIconName`, keine Icon-Wahl unter Darstellung. Das App-Icon ist dasselbe, egal ob in der App Studio, Puls oder Klar gewählt ist: Studio dunkel wie das Manifest (Studio ist Standard, 18.2). Theme und Farben wirken nur innerhalb der App.
 - **Startbild/Splash:** bleibt statisch, dunkler Hintergrund des Standard-Themes Studio (18.2), Bildmarke mittig mit 30 % der kurzen Kante. Kein Text.
+- **Gebaut in R6 (6. 12. 2026):** `npm run brand` (`web/scripts/brand.mjs`) rendert aus `logo/` mit dem Chromium von Playwright: `icon-192/512.png` (randlos, ohne Alpha), `icon-maskable-192/512.png` (eigene Einträge mit `purpose: maskable`; das Zeichen reicht bis r = 379 von 409,6 und liegt damit im Sicherheitskreis), `apple-touch-icon.png` 180, `favicon-16/32.png` und `favicon.ico` aus `a-klein-favicon.svg`, `favicon.svg` (kleine Variante) und `icon.svg` (volles App-Icon fürs Manifest), `badge-96.png` aus `a-klein-einfarbig.svg` (Mitteilungs-Badge unter Android) und 13 Startbilder `apple-touch-startup-image` für die iPhone-Größen ab SE 2 im Hochformat (iPad ohne Startbild, G; nicht im Vorab-Cache des Service Workers). `logo/a-app-icon-1024.png` (ohne Alpha) liegt für das iOS-AppIcon bereit; eingebaut wird es mit dem Anzeigenamen in der iOS-Phase. Auf dem Login steht das Lockup aus Bildmarke und Wortmarke (`Wordmark.svelte` mit `mark`), die Scheiben im Akzent des Themes wie im Musterbuch.
 
 ### 2.3 Abgrenzung zur Marke des Vorbild-Studios
 
@@ -1073,7 +1078,7 @@ Jedes Paket ist ein eigener Branch und PR mit Tests im gleichen Commit. Nach jed
 | **R3 Umschaltung + Darstellung** | Startskript, `data-mode`, `theme-color`, `DEVICE_KEYS`, Abschnitt Darstellung (Modus; die Theme-Karten erscheinen mit R4), Swift-Plugin `Appearance` | Moduswahl | Boot im `vm`, `appearance.spec` |
 | **R4 Puls + Klar** | Token-Blöcke und Formtokens (Zahlen, Kennzahl-Kacheln, Abschnittstitel ohne Kachel), Tab-Leiste/Sheet/Karten-Varianten über Tokens | drei Themes | `ui.spec` je Theme |
 | **R5 Eigene Farben** | Engine (`lib/color.js`), Farbzeilen, Cache-CSS, Hinweise | Farbwahl | Eigenschaftstest, E2E Nachmessen |
-| **R6 Logo** | Richtung A umsetzen (entschieden), kleine Variante als Favicon 16/32, PNGs, ein iOS-AppIcon (keine alternativen Icons), Splash, Manifest | neues Icon | Smoke-Test Manifest |
+| **R6 Logo + Name** (gebaut 6. 12. 2026) | Richtung A umsetzen (entschieden), kleine Variante als Favicon 16/32, PNGs, Splash, Manifest; Name „Valo“ mit Wortmarke VALO (Revision Kapitel 2); iOS-AppIcon und Anzeigename der iPhone-App erst in der iOS-Phase (Web zuerst) | neues Icon, neuer Name | Smoke-Test Manifest, `brand.test.js`, `marke.spec.js` |
 | **R7 Querschnitt** | Skelette, Leerzustände, Offline-Banner, `ConfirmSheet` statt `window.confirm`, `+error.svelte`, Update-Hinweis, Über die App | ruhigere Zustände | E2E je Zustand |
 | **R8 Neue Pakete** | Paket 3/4/5+6, Freunde, Plan aktualisieren, Übungsmedien bauen direkt nach Musterbuch | laufend | je Paket |
 
@@ -1139,3 +1144,4 @@ Jedes Paket ist ein eigener Branch und PR mit Tests im gleichen Commit. Nach jed
 3. Studio-Festlegung: **vorerst abgenommen am 4. 12. 2026** (Archivo statt Barlow Condensed, eckige Formen, Hinweise in Graphit statt Cyan; Wortmarke vorerst weiter in Barlow, 2.1). Feinschliff nach dem ersten Bauen in R1/R2.
 4. Farben: **entschieden am 4. 12. 2026: je Theme merken** (G, 5.1, 15.5).
 5. Alternative App-Icons je Theme in der iPhone-App: **entschieden am 4. 12. 2026: nein.** Ein App-Icon für alle Themes, kein `setAlternateIconName` (2.2).
+6. Name: **entschieden am 6. 12. 2026: Valo** (Revision von „Name bleibt Trainingslog“, Kapitel 2).

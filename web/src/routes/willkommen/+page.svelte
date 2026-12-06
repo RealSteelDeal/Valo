@@ -509,7 +509,7 @@
 	});
 </script>
 
-<svelte:head><title>Willkommen · Trainingslog</title></svelte:head>
+<svelte:head><title>Willkommen · Valo</title></svelte:head>
 
 {#snippet info(key, title)}
 	<InfoButton label="Warum: {title}" controls="why-{key}" bind:open={whyOpen[key]} />

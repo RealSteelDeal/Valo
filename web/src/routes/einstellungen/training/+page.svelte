@@ -320,7 +320,7 @@
 	};
 </script>
 
-<svelte:head><title>Trainingsprofil · Trainingslog</title></svelte:head>
+<svelte:head><title>Trainingsprofil · Valo</title></svelte:head>
 
 <!-- „Warum fragen wir das?“ (Verschlanken N10): Info-Knopf an der Frage im Akkordeon, Blase mit Quellnamen und Links direkt darunter -->
 {#snippet info(key, title)}

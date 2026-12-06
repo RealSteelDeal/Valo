@@ -53,7 +53,7 @@
 	// Ohne Netz zeigt der Export den Cache-Stand (wie die Auswertung „Offline · Stand vom …“); kommt das Netz zurück, neu laden
 	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-	const sessionsCsv = () => downloadCsv(toCsv(entries, catalog.exercises, activities), `trainingslog-${new Date().toISOString().slice(0, 10)}.csv`);
+	const sessionsCsv = () => downloadCsv(toCsv(entries, catalog.exercises, activities), `valo-${new Date().toISOString().slice(0, 10)}.csv`);
 	const bodyCsvFile = () => downloadCsv(bodyCsv(log, { columns: moreCsvColumns(more), log: more.log }), `koerper-${dayKey(new Date())}.csv`);
 
 	onMount(() => {

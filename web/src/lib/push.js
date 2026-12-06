@@ -128,7 +128,7 @@ export function scheduleUploadCheck(startedAt, now = Date.now()) {
 	const at = Math.max(new Date(startedAt).getTime() + 12 * HOUR, now + 3 * HOUR);
 	return schedulePush('upload', uploadRef(startedAt), at, {
 		title: 'Einheit noch nicht hochgeladen',
-		body: 'Öffne den Trainingslog kurz mit Netz, dann wird sie übertragen. Verworfen? Dann ignorieren.',
+		body: 'Öffne die App kurz mit Netz, dann wird sie übertragen. Verworfen? Dann ignorieren.',
 		url: '/'
 	});
 }

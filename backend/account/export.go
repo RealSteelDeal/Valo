@@ -248,7 +248,7 @@ func (s *Service) handleExport(e *core.RequestEvent) error {
 
 	h := e.Response.Header()
 	h.Set("Content-Type", "application/json; charset=utf-8")
-	h.Set("Content-Disposition", `attachment; filename="trainingslog-export-`+now.UTC().Format("2006-01-02")+`.json"`)
+	h.Set("Content-Disposition", `attachment; filename="valo-export-`+now.UTC().Format("2006-01-02")+`.json"`)
 	e.Response.WriteHeader(http.StatusOK)
 
 	x := &exportWriter{w: bufio.NewWriterSize(e.Response, 64<<10), e: e, first: true}

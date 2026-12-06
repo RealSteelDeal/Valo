@@ -101,7 +101,7 @@ func (s *Service) handleUnsubscribe(e *core.RequestEvent) error {
 func (s *Service) handleTest(e *core.RequestEvent) error {
 	n, err := s.SendToUser(e.Request.Context(), e.Auth.Id, Message{
 		Title: "Benachrichtigungen funktionieren",
-		Body:  "So sieht eine Meldung vom Trainingslog aus.",
+		Body:  "So sieht eine Meldung von Valo aus.",
 		URL:   "/einstellungen",
 		Tag:   "test",
 	})

@@ -69,6 +69,8 @@ test('Blockierte Erlaubnis wird erklärt', async ({ page }) => {
 	await expect(page.locator('#mitteilungen > summary')).toContainText('Blockiert');
 	await openSetting(page, 'mitteilungen', { goto: false });
 	await expect(page.getByText(/Blockiert\./)).toBeVisible();
+	// iOS führt die Web-App unter dem Namen vom Hinzufügen; ältere Installationen heißen dort noch anders (R6)
+	await expect(page.getByText(/Mitteilungen → Name der App auf deinem Home-Bildschirm \(meist „Valo“\)/)).toBeVisible();
 });
 
 test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert', async ({ page }) => {

@@ -13,7 +13,7 @@ export const LICENSE_URLS = {
 export const FONTS = [
 	{ name: 'Inter', holder: 'The Inter Project Authors', license: 'OFL-1.1', file: '/fonts/OFL-inter.txt', use: 'Text' },
 	{ name: 'Archivo', holder: 'The Archivo Project Authors', license: 'OFL-1.1', file: '/fonts/OFL-archivo.txt', use: 'Überschriften' },
-	{ name: 'Barlow Condensed', holder: 'The Barlow Project Authors', license: 'OFL-1.1', file: null, use: 'Wortmarke „Trainingslog“ (als Zeichnung, ohne Schriftdatei)' }
+	{ name: 'Barlow Condensed', holder: 'The Barlow Project Authors', license: 'OFL-1.1', file: null, use: 'Wortmarke „Valo“ (als Zeichnung, ohne Schriftdatei)' }
 ];
 
 /**

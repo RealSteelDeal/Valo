@@ -117,7 +117,7 @@ test('Abgerissener oder fremder Strom ist kein Export', () => {
 });
 
 test('Dateiname mit dem Datum des Geräts, Größe in kB/MB', () => {
-	assert.equal(exportFileName(new Date(2026, 11, 6, 23, 30)), 'trainingslog-export-2026-12-06.json');
+	assert.equal(exportFileName(new Date(2026, 11, 6, 23, 30)), 'valo-export-2026-12-06.json');
 	assert.equal(fileSize(512), '512 B');
 	assert.equal(fileSize(840_000), '840 kB');
 	assert.equal(fileSize(2_345_678), '2,3 MB');
@@ -142,7 +142,7 @@ test('Ganzer Ablauf: zählt vorab, meldet Fortschritt, hängt Wartendes an; Fehl
 		assert.equal(auth, 'tok');
 		assert.equal(seen[0], 0);
 		assert.equal(seen.at(-1), 2);
-		assert.equal(r.name, 'trainingslog-export-2026-12-06.json');
+		assert.equal(r.name, 'valo-export-2026-12-06.json');
 		assert.equal(r.pending, 1);
 		const out = JSON.parse(await r.blob.text());
 		assert.deepEqual(out.sessions.map((s) => s.id ?? s.client_id), ['s1', 's2', 'c9']);

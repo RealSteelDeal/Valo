@@ -94,7 +94,7 @@ export async function localCancel(ref, prefix = false) {
 	store.set(REGISTRY, reg);
 }
 
-export const localTest = () => localSchedule(`test|${Date.now()}`, Date.now() + 3000, { title: 'Mitteilungen funktionieren', body: 'So meldet sich der Trainingslog.' });
+export const localTest = () => localSchedule(`test|${Date.now()}`, Date.now() + 3000, { title: 'Mitteilungen funktionieren', body: 'So meldet sich Valo.' });
 
 /** Antippen einer Mitteilung öffnet deren Seite. */
 export async function onLocalTap(open) {

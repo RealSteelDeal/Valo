@@ -251,7 +251,7 @@ test('Fotos (P4-7): Texte zur Verschlüsselung nur bei Konten, deren Fotos nur v
 	// ohne Einrichten liegen Fotos noch nicht am Konto: der Kasten sagt „auf diesem Gerät“ (Review P4-7)
 	assert.match(photoTexts(fresh).private.text, /vorerst auf diesem Gerät/);
 	assert.equal(photoTexts(legacy).private, PHOTO_PRIVATE);
-	assert.match(photoTexts({ ...legacy, e2e_on: true }).storage, /Am Server von Trainingslog liegen sie nur verschlüsselt; lesbar sind Datum, Ansicht/);
+	assert.match(photoTexts({ ...legacy, e2e_on: true }).storage, /Am Server von Valo liegen sie nur verschlüsselt; lesbar sind Datum, Ansicht/);
 	// was im Klartext bleibt, steht vollständig dabei (3.5: date, pose, width/height, Dateigröße, Anzahl; Review P4-7);
 	// keine Aussage über andere Angaben
 	for (const w of [/Datum/, /Ansicht/, /Bildmaße/, /Dateigröße/, /Anzahl/, /Zeitpunkt/]) assert.match(PHOTO_READABLE, w);

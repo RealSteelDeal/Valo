@@ -160,7 +160,7 @@ test('Liste: Server und Warteschlange, neueste zuerst, wartende ersetzen gleiche
 
 test('Sichern: Dateinamen eindeutig, Gruppen zu 10, Teilen-Blatt oder Download', async () => {
 	const list = [{ date: '2026-10-01', pose: 'vorne' }, { date: '2026-10-01', pose: 'vorne' }, { date: '2026-10-01', pose: 'seite' }];
-	assert.deepEqual(photoFileNames(list), ['trainingslog-foto-2026-10-01-vorne.jpg', 'trainingslog-foto-2026-10-01-vorne-2.jpg', 'trainingslog-foto-2026-10-01-seite.jpg']);
+	assert.deepEqual(photoFileNames(list), ['valo-foto-2026-10-01-vorne.jpg', 'valo-foto-2026-10-01-vorne-2.jpg', 'valo-foto-2026-10-01-seite.jpg']);
 	assert.deepEqual(groupsOf([...Array(23).keys()]).map((g) => g.length), [10, 10, 3]);
 	assert.deepEqual(groupsOf([]), []);
 
