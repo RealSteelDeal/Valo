@@ -130,6 +130,8 @@
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today }));
 	const todayEntry = $derived(todayState.next?.entry || null);
+	// Steht die jüngste Einheit schon auf der Karte „Erledigt“, entfällt die Zeile „Zuletzt“ (keine Dublette, Korrektur B6)
+	const lastOnCard = $derived(!!last && todayState.done.some((x) => x.done === last));
 	// Neues Konto ohne eigene Routine („Später“, offline ohne Entscheidung): Karte „Plan einrichten“ an der Stelle der
 	// Heute-Karte (Einfach E7, Konzept 3.1/4.4); die globalen Standardvorlagen bleiben unter „Weitere Routinen“ startbar.
 	let onbV = $state(onboarding.get());
@@ -636,6 +638,7 @@
 		{#if statsLoading && !last}
 			<div class="rowbox recent skel" aria-hidden="true" data-testid="recent-skeleton"><span class="tl-skeleton sk1"></span><span class="tl-skeleton sk2"></span></div>
 		{:else if last}
+			{#if !lastOnCard}
 			<ul class="rowbox recent">
 				<li class:tl-stagger={firstLoad} style:--stagger={firstLoad ? `${staggerDelay(0)}ms` : null}>
 					<a href={entryHref(last)} aria-label="Zuletzt: Einheit vom {fmtDate(last.started)} öffnen">
@@ -648,6 +651,7 @@
 					</a>
 				</li>
 			</ul>
+			{/if}
 			<a class="tl-textbtn all" href="/verlauf?tab=einheiten">Alle Einheiten</a>
 		{/if}
 	{/if}
@@ -768,7 +772,7 @@
 	.qlabel { display: block; flex: 1; min-width: min-content; font-size: 15px; font-weight: 600; }
 	.kgfield { position: relative; flex: 0 1 132px; min-width: 96px; }
 	.kgfield input { width: 100%; padding-right: 32px; font-weight: 600; color: var(--ink); }
-	.kgfield input::placeholder { color: var(--muted-foreground); font-weight: 400; }
+	.kgfield input::placeholder { font-weight: 400; }
 	.kgfield .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--muted-foreground); pointer-events: none; }
 	.quick .secondary { flex: none; padding: 0 14px; }
 	/* schmal (360 px): ohne Waage-Symbol, damit Feld und Platzhalter Platz haben */

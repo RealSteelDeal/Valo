@@ -5,8 +5,9 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines, fromLegacy } from '$lib/data';
-	import { searchExercises, isOwn, KIND_FILTERS, trackingLabel, trackingOf, archiveExercise } from '$lib/exercises';
-	import { MUSCLE_GROUPS, muscleSummary } from '$lib/muscles';
+	import { searchExercises, isOwn, KIND_FILTERS, archiveExercise, exerciseMetaParts } from '$lib/exercises';
+	import { coach, exerciseFlag } from '$lib/coach';
+	import { MUSCLE_GROUPS } from '$lib/muscles';
 	import { toaster } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import { listFlip, listIn, listOut } from '$lib/motion';
@@ -18,6 +19,8 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import Info from '@lucide/svelte/icons/info';
+	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
+	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Chip from '$lib/Chip.svelte';
@@ -32,7 +35,10 @@
 	let kind = $state('');
 	let group = $state('');
 	const found = $derived(searchExercises(catalog.exercises.filter((e) => !e.user), { query, kind, group }));
-	const meta = (e) => [muscleSummary(e.muscles), e.kind === 'cardio' ? 'Cardio' : trackingLabel(trackingOf(e))].filter(Boolean).join(' · ');
+	// Meta-Zeile und Markierung wie im Picker (Korrektur B8): Muskeln · Gerät · Erfassung, „Meiden“/„Klären“ nie verstecken
+	let coachV = $state(coach.get());
+	$effect(() => coach.on((v) => (coachV = v)));
+	const flagOf = (e) => exerciseFlag(e, coachV);
 
 	/** Namen der Routinen, die die Übung verwenden. */
 	function usedIn(key) {
@@ -83,6 +89,12 @@
 	});
 </script>
 
+{#snippet metaLine(e)}{#each exerciseMetaParts(e) as m, mi (mi)}{#if mi}{' · '}{/if}<span class="mp">{m}</span>{/each}{/snippet}
+{#snippet flagLine(e)}
+	{@const fl = flagOf(e)}
+	{#if fl}<small class="flag" class:avoid={fl.tone === 'avoid'} title={fl.title || fl.text}>{#if fl.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{fl.text}</span></small>{/if}
+{/snippet}
+
 <main>
 	<PageHeader title="Übungen" back="/plan" backLabel="Zurück zum Plan" sub="Eigene Übungen und Katalog" class="phead" />
 
@@ -96,7 +108,7 @@
 					<li class="orow" in:listIn out:listOut animate:listFlip>
 						<span class="txt">
 							<b>{e.name}</b>
-							<small>{meta(e)}</small>
+							<small>{@render metaLine(e)}</small>
 							{#if used.length}<small class="used">Wird in {used.join(', ')} verwendet – bleibt dort, bis du sie tauschst.</small>{/if}
 						</span>
 						<button class="ib" aria-label="{e.name} bearbeiten" onclick={() => (editing = { exercise: e })}><Pencil aria-hidden="true" /></button>
@@ -125,9 +137,10 @@
 		</div>
 		<ul class="list card">
 			{#each found as e (e.id || e.key)}
+				{@const fl = flagOf(e)}
 				<li>
-					<button class="crow" onclick={() => (help = e)} aria-label="Hilfe zu {e.name}">
-						<span class="txt"><b>{e.name}</b><small>{meta(e)}</small></span>
+					<button class="crow" onclick={() => (help = e)} aria-label="Hilfe zu {e.name}{fl ? ` – ${fl.text}` : ''}">
+						<span class="txt"><b>{e.name}</b><small>{@render metaLine(e)}</small>{@render flagLine(e)}</span>
 						<Info class="ii" aria-hidden="true" />
 					</button>
 				</li>
@@ -160,6 +173,12 @@
 	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 	.txt small { font-size: 13px; color: var(--mute); }
 	.txt .used { color: var(--ink); margin-top: 2px; }
+	.mp { white-space: nowrap; }
+	/* Markierung wie im Picker: Schild in --destructive-ink (Meiden) bzw. --info-ink (klären) */
+	.flag { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+	.flag span { min-width: 0; overflow-wrap: anywhere; }
+	.flag :global(svg) { width: 14px; height: 14px; flex: none; margin-top: 2px; color: var(--info-ink); }
+	.flag.avoid :global(svg) { color: var(--destructive-ink); }
 	.ib { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--mute); }
 	.ib :global(svg) { width: 20px; height: 20px; }
 	.del { color: var(--destructive-ink); }

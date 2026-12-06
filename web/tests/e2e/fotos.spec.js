@@ -175,6 +175,17 @@ test('Vergleich: ältestes und neuestes vorgewählt, Schieber per Pfeiltasten, A
 	await expect(pick.getByRole('button', { pressed: true })).toHaveCount(2);
 	await expect(pick.getByRole('button', { name: /1\. September 2026/ })).toHaveAttribute('aria-pressed', 'true');
 	await expect(pick.getByRole('button', { name: /20\. November 2026/ })).toHaveAttribute('aria-pressed', 'true');
+	// Korrektur B9: gewählt getönt (N7) – Rand in --primary über dem Bild, Marke in --primary-soft; --ring nur für den Fokus
+	const look = await pick.getByRole('button', { name: /1\. September 2026/ }).evaluate((el) => {
+		const probe = (v) => { const i = document.createElement('i'); i.style.cssText = `display:none;color:var(${v})`; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+		const after = getComputedStyle(el, '::after');
+		return { content: after.content, line: after.borderTopColor, primary: probe('--primary'), soft: probe('--primary-soft'), ink: probe('--primary-ink'), ring: probe('--ring'), shadow: getComputedStyle(el).boxShadow, mark: getComputedStyle(el.querySelector('.mark')).backgroundColor, check: getComputedStyle(el.querySelector('.mark')).color };
+	});
+	expect(look.content).not.toBe('none');
+	expect(look.line).toBe(look.primary);
+	expect(look.mark).toBe(look.soft);
+	expect(look.check).toBe(look.ink);
+	expect(look.shadow).not.toContain(look.ring);
 	const stage = page.locator('.stage');
 	await expect(stage.locator('img.layer')).toHaveCount(2);
 	await expect(stage.locator('img.layer').first()).toHaveAttribute('alt', /1\. September 2026/); // links das ältere

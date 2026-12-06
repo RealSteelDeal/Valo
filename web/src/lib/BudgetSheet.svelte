@@ -104,5 +104,5 @@
 	.preview :global(.prepwarn) { font-size: 15px; }
 	.limit { font-weight: 600; }
 	.foot { font-size: 13px; color: var(--mute); }
-	.go { min-height: 52px; font-size: 17px; }
+	.go { min-height: var(--btn-height); font-size: 17px; }
 </style>

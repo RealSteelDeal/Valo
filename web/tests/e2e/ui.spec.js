@@ -950,3 +950,29 @@ for (const theme of ['puls', 'klar']) {
 		});
 	}
 }
+
+// Korrektur B7: Platzhalter (oft der letzte Wert) in --muted-foreground (≥ 4,5 : 1) statt der Browser-Vorgabe, hell und dunkel
+for (const scheme of ['light', 'dark']) {
+	test(`Platzhalter in --muted-foreground statt der Browser-Vorgabe (${scheme})`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		const p = presetRoutines();
+		p.user.body_log = [{ date: '2026-11-01', kg: 80.5 }];
+		await mockApi(page, { preset: p });
+		await login(page);
+		for (const url of ['/koerper', '/plan/uebungen']) {
+			await page.goto(url);
+			await expect(page.locator('input[placeholder]').first()).toBeVisible();
+			const bad = await page.evaluate(() => {
+				const probe = document.createElement('i');
+				probe.style.cssText = 'display:none;color:var(--muted-foreground)';
+				document.body.append(probe);
+				const want = getComputedStyle(probe).color;
+				probe.remove();
+				return [...document.querySelectorAll('input[placeholder], textarea[placeholder]')].filter((el) => el.offsetParent)
+					.map((el) => ({ ph: el.placeholder, c: getComputedStyle(el, '::placeholder').color, o: getComputedStyle(el, '::placeholder').opacity, want }))
+					.filter((x) => x.c !== x.want || x.o !== '1');
+			});
+			expect(bad, url).toEqual([]);
+		}
+	});
+}

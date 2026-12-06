@@ -258,10 +258,11 @@ test('Einheit: Gurt-Status im Puls-Sheet – jeder Status zeigt Text und Aktion,
 			await expect.poll(() => calls(page, 'openSettings')).toBe(1);
 		}
 	}
-	// Knöpfe im globalen Stil: gleich hoch wie „Schließen“ daneben
+	// Knöpfe im globalen Stil: die Aktion als Hauptaktion 48 px, „Schließen“ als Nebenaktion 44 px (N6, Korrektur B2)
 	await page.evaluate(() => window.__tlBelt.emit('noData'));
 	const h = async (name) => (await sheet.getByRole('button', { name }).boundingBox()).height;
-	expect(await h('Neu verbinden')).toBe(await h('Schließen'));
+	expect(await h('Neu verbinden')).toBe(48);
+	expect(await h('Schließen')).toBe(44);
 	await page.evaluate(() => window.__tlBelt.emit('connected'));
 	await expect(status).toHaveText(/Verbunden · 120 \/min · Zone 2|Verbunden · 120 \/min/);
 	await expect(sheet.getByRole('button', { name: /Erneut|Einstellungen|Neu verbinden/ })).toHaveCount(0);

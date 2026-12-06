@@ -764,7 +764,7 @@
 		</form>
 		<p class="mute small">Ein leeres Feld entfernt diesen Wert.</p>
 		{#if ev.confirm && moreLocked}<p class="mute small">Eigene Messwerte dieses Tags bleiben, bis das Gerät entsperrt ist.</p>{/if}
-		<button class={ev.confirm ? 'danger' : ''} onclick={removeEdit}><Trash aria-hidden="true" />{ev.confirm ? 'Wirklich löschen?' : 'Eintrag löschen'}</button>
+		<button class="delday {ev.confirm ? 'danger' : 'danger-out'}" onclick={removeEdit}><Trash aria-hidden="true" />{ev.confirm ? 'Wirklich löschen?' : 'Eintrag löschen'}</button>
 	{/if}
 </BottomSheet>
 
@@ -936,4 +936,7 @@
 	.nextmile .nw { white-space: nowrap; }
 	.step.done .stepic { background: var(--success); color: var(--on-success); }
 	.step.next .stepic { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary-ink); }
+	/* Gefahr außerhalb der Rückfrage als Rahmen in --destructive-ink, Icon mit Abstand zum Text (Korrektur B10) */
+	.delday { gap: 6px; }
+	.delday :global(svg) { width: 18px; height: 18px; flex: none; }
 </style>

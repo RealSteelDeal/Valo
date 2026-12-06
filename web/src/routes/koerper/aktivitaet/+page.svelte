@@ -306,9 +306,9 @@
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
 		display: grid; gap: 8px;
 	}
-	.savebar button { min-height: 52px; font-size: 17px; }
+	.savebar button { min-height: var(--btn-height); font-size: 17px; }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
 	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
-	:global(.delsheet) button { min-height: 52px; font-size: 17px; }
+	:global(.delsheet) button { min-height: var(--btn-height); font-size: 17px; }
 </style>

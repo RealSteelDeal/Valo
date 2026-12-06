@@ -146,3 +146,35 @@ for (const [label, use] of [['iPhone 390 px', iphone12], ['Desktop 1280 px', { .
 		});
 	});
 }
+
+// Korrektur B3: Ist das Formular höher als das Sheet, steht die Hauptaktion fest unten (Ebene 2) – „Übung anlegen“
+// (ExerciseForm) und „Passwort setzen“ (ForgotSheet, auch mit Feldfehlern) ohne Scrollen ganz im Bild.
+test.describe('Hauptaktion fest unten', () => {
+	test.use({ ...iphone12 });
+	for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+		test(`„Übung anlegen“ und „Passwort setzen“ ohne Scrollen sichtbar (${vp.width} × ${vp.height})`, async ({ page }) => {
+			await page.setViewportSize(vp);
+			await mockApi(page, { preset: presetRoutines() });
+			const inView = async (loc, btn) => {
+				await placed(loc);
+				const b = await box(loc.getByRole('button', { name: btn, exact: true }));
+				const s = await box(loc);
+				expect(b.b, `${btn}: unten im Bild`).toBeLessThanOrEqual(Math.min(s.b, vp.height) + 0.5);
+				expect(b.t, `${btn}: oben im Sheet`).toBeGreaterThanOrEqual(s.t);
+			};
+			await page.goto('/');
+			await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
+			const fs = sheet(page, 'Passwort vergessen?');
+			await fs.getByRole('button', { name: 'Passwort setzen' }).click(); // Feldfehler machen das Formular höher
+			await expect(fs.locator('[aria-invalid="true"]').first()).toBeVisible();
+			await inView(fs, 'Passwort setzen');
+			await page.keyboard.press('Escape');
+			await settled(page);
+
+			await login(page);
+			await page.goto('/plan/uebungen');
+			await page.getByRole('button', { name: 'Neue Übung' }).click();
+			await inView(sheet(page, 'Neue Übung'), 'Übung anlegen');
+		});
+	}
+});

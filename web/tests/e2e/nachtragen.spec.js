@@ -80,6 +80,10 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await expect.poll(() => db.set_logs.filter((x) => x.session === s.id).length).toBe(14);
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 1/2');
 	await expect(page.getByRole('listitem', { name: 'Di 1.: Krafttag erledigt' })).toBeVisible();
+	// B15: Bearbeiten zeigt das Gewicht mit Komma wie die übrigen Eingaben
+	await page.goto(`/einheiten/bearbeiten?id=${s.id}`);
+	await expect(page.getByLabel('Gewicht Beinpresse Satz 1')).toHaveValue('62,5');
+	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('20');
 });
 
 test('Doppeltipp auf „Einheit speichern“ legt die Einheit nur einmal an', async ({ page, context }) => {

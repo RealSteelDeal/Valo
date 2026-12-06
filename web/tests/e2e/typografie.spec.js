@@ -364,3 +364,26 @@ for (const width of [360, 390]) {
 		expect(near).toBe(true);
 	});
 }
+
+// Korrektur B5: Routinenname in der Kopfleiste und Schritt-Titel in der Übersicht der Einheit stehen ganz da
+// (höchstens zwei Zeilen statt „…“); auch der Supersatz-Titel mit beiden Übungen.
+for (const width of [360, 390]) {
+	test(`Einheit bei ${width} px: Kopfleiste und Übersicht ohne abgeschnittene Titel`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page, { preset: presetRoutines() });
+		await login(page);
+		await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).click();
+		const title = page.locator('.bar .ttl b');
+		await expect(title).toHaveText('Ganzkörper · Krafttag');
+		await settle(page);
+		const clipped = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)]
+			.filter((el) => el.offsetParent && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5))
+			.map((el) => `${el.textContent.trim()} ${el.scrollWidth}/${el.clientWidth} ${el.scrollHeight}/${el.clientHeight}`), sel);
+		expect(await clipped('.bar .ttl b')).toEqual([]);
+		await page.getByRole('button', { name: /^Übersicht/ }).click();
+		const ov = page.getByRole('dialog', { name: 'Übersicht' });
+		await expect(ov.locator('.ovtxt b', { hasText: ' + ' }).first()).toBeVisible();
+		await page.waitForTimeout(600); // Sheet eingeblendet
+		expect(await clipped('[role=dialog] .ovtxt b')).toEqual([]);
+	});
+}

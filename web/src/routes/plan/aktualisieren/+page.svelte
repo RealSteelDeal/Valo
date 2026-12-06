@@ -313,10 +313,10 @@
 				<p class="big">Nichts zu ändern – deine Routinen passen zu deinen Trainings.</p>
 			{/if}
 			{#if result.holdOffer && !hold}
-				<button class="textbtn" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
+				<button class="tl-textbtn tb" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
 			{/if}
 			{#if online}
-				<a class="textbtn" href={NEW_PLAN_PATH}>Ganz neuen Plan vorschlagen</a>
+				<a class="tl-textbtn tb" href={NEW_PLAN_PATH}>Ganz neuen Plan vorschlagen</a>
 			{:else}
 				<!-- Offline-Hinweis nur an der gesperrten Aktion (mit Leiste dort, sonst hier) -->
 				<p class="offtxt" role="status">Ganz neuen Plan vorschlagen<small><CloudOff aria-hidden="true" />Nur mit Netz</small></p>
@@ -343,7 +343,7 @@
 		{/each}
 		{#if !fromSoll}{@render weekCard()}{/if}
 		{#if result.holdOffer && !hold}
-			<button class="textbtn hold" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
+			<button class="tl-textbtn tb hold" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
 		{/if}
 		{#if quiet.length}
 			<p class="note">Ohne Vorschläge: {quiet.map((r) => r.name).join(', ')}</p>
@@ -425,7 +425,8 @@
 	.sollh { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; }
 	.sollh :global(svg) { width: 18px; height: 18px; flex: none; color: var(--info-ink); }
 	.solltx { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
-	.textbtn { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--info-ink); font-size: 15px; font-weight: 600; text-decoration: none; text-align: left; }
+	/* Leichte Aktion als Textknopf in --primary-ink (N6, Korrektur B12); --info-ink nur in Hinweisen und Tipps */
+	.tb { justify-self: start; padding: 0; text-align: left; }
 	.lvl2 { margin-top: 20px; display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
 	.l2tx { margin: 4px 0 8px; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.l2list { margin: 4px 0 8px; padding-left: 18px; font-size: 14px; line-height: 1.4; display: grid; gap: 4px; }
@@ -435,6 +436,6 @@
 		background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.savebar button { min-height: 52px; font-size: 17px; }
+	.savebar button { min-height: var(--btn-height); font-size: 17px; }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
 </style>

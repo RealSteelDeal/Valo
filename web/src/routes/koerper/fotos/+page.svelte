@@ -680,7 +680,7 @@
 	.status { margin: 12px 0 0; font-size: 14px; }
 	:global(.tl-empty.empty) { margin-top: var(--section-gap); padding-inline: 0; }
 	:global(.tl-empty.empty .tl-empty-acts) { justify-items: stretch; width: 100%; }
-	.first, .all { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; font-size: 17px; }
+	.first, .all { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--btn-height); font-size: 17px; }
 	.first :global(svg), .all :global(svg), .acts :global(svg) { width: 18px; height: 18px; flex: none; }
 	.ctl { display: grid; gap: 8px; margin-top: 16px; }
 	.grid { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -710,8 +710,10 @@
 	.lbl.r { right: 8px; }
 	.hint { margin: 0; font-size: 14px; }
 	.pickgrid { margin-top: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-	.pickgrid .tile[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--ring); }
-	.mark { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); }
+	/* Gewählt getönt (N7, Korrektur B9): Rand 1 px + 1 px inset in --primary über dem Bild (Overlay), Marke in der Tönung;
+	   --ring bleibt dem Fokus */
+	.pickgrid .tile[aria-pressed='true']::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--primary); border-radius: inherit; box-shadow: inset 0 0 0 1px var(--primary); pointer-events: none; }
+	.mark { position: absolute; top: 4px; right: 4px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-ink); border: 1px solid var(--primary); }
 	.mark :global(svg) { width: 16px; height: 16px; }
 	.backup { margin-top: var(--section-gap); display: grid; gap: 6px; }
 	.cancel { justify-self: start; min-height: 44px; padding: 0 4px; font-size: 15px; }
@@ -728,13 +730,13 @@
 	:global(.photosheet) .draftimg, :global(.photosheet) .draftimg img { max-height: min(36svh, 300px); }
 	/* „Speichern“ fest unten im Sheet (wie .pbar im Übungs-Picker) */
 	:global(.photosheet) .pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; margin: 10px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
-	:global(.photosheet) .pbar button { width: 100%; min-height: 52px; font-size: 17px; }
+	:global(.photosheet) .pbar button { width: 100%; min-height: var(--btn-height); font-size: 17px; }
 	:global(.photosheet) .editform { display: grid; }
 	:global(.photosheet) .retry { display: flex; align-items: center; justify-content: center; gap: 8px; }
 	:global(.photosheet) .retry :global(svg) { width: 18px; height: 18px; }
 	:global(.photosheet) .fld { display: grid; gap: 6px; margin-top: 14px; font-size: 15px; }
 	:global(.photosheet) .fld input { width: 100%; min-width: 0; }
-	:global(.photosheet) .big { width: 100%; min-height: 52px; font-size: 17px; margin-top: 12px; }
+	:global(.photosheet) .big { width: 100%; min-height: var(--btn-height); font-size: 17px; margin-top: 12px; }
 	:global(.photosheet) p { margin: 10px 0 0; }
 	:global(.photosheet) .meta { font-size: 15px; }
 	:global(.photosheet) .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }

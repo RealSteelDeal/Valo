@@ -56,11 +56,15 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	await expect(b.locator('.pp-item').first()).toContainText('Goblet-Squat');
 	await expect(s).toContainText('Aktuell 2 Hinweise · Vorschlag 0 Hinweise');
 	await expect(s).toContainText('Erledigt: Rumpf an 0 von 2 Tagen');
-	const week = s.locator('[data-week-preview] li');
-	await expect(week).toHaveCount(7);
+	// Trainingstage je eine Zeile, die Ruhetage zusammen in einer (N25, Korrektur B14)
+	const week = s.locator('[data-week-preview] li[data-day]');
+	await expect(week).toHaveCount(3);
 	await expect(week.nth(0)).toContainText('Ganzkörper A · Knie');
-	await expect(week.nth(2)).toContainText('Mittwoch · Ausdauer (zählt zum Soll)');
-	await expect(week.nth(4)).toContainText('Ganzkörper B · Hüfte');
+	await expect(week.nth(1)).toContainText('Mittwoch · Ausdauer (zählt zum Soll)');
+	await expect(week.nth(2)).toContainText('Ganzkörper B · Hüfte');
+	await expect(s.locator('[data-week-preview] li', { hasText: 'Ruhetag' })).toHaveCount(1);
+	await expect(s.locator('[data-week-preview] .restline [aria-hidden="true"]')).toHaveText('Ruhetage: Di · Do · Sa · So');
+	await expect(s.locator('[data-week-preview] .restline')).toContainText('Ruhetage: Dienstag, Donnerstag, Samstag, Sonntag');
 	await expect(s.getByRole('switch', { name: /Ausdauertag zählt zum Soll/ })).toBeChecked();
 
 	// Warum? am Latzug: Klären-Hinweis wegen der gespeicherten Schulter-Einschränkung

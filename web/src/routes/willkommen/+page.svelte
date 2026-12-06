@@ -23,7 +23,7 @@
 	import { planCheck } from '$lib/plancheck';
 	import { hiddenOf, tipsState } from '$lib/tips';
 	import { readCardioLast } from '$lib/sections';
-	import { readNotify, saveNotify, planEntry } from '$lib/notify';
+	import { readNotify, saveNotify, planEntry, WEEKDAYS } from '$lib/notify';
 	import { goalLog } from '$lib/goal';
 	import { ONBOARDING_FACTS, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B } from '$lib/privacy';
 	import { changePlan } from '$lib/planActions';
@@ -752,9 +752,14 @@
 			<section class="ob-body">
 				<p class="ob-lead"><OkText ok saved text={done?.kind === 'standard' ? 'Standardplan angelegt. Alles lässt sich im Tab „Plan“ ändern.' : 'Routinen und Wochenplan sind angelegt.'} /></p>
 				<ul class="ob-week" data-week-done>
-					{#each weekDone as w (w.day)}
-						<li class:rest={!w.name}><b>{dayShort(w.day)}</b><span>{w.name || 'Ruhetag'}</span>{#if w.time && w.name}<small>{w.time}</small>{/if}</li>
+					{#each weekDone.filter((w) => w.name) as w (w.day)}
+						<li data-day={w.day}><b>{dayShort(w.day)}</b><span>{w.name}</span>{#if w.time}<small>{w.time}</small>{/if}</li>
 					{/each}
+					{#if weekDone.some((w) => !w.name)}
+						{@const rest = weekDone.filter((w) => !w.name).map((w) => w.day)}
+						<!-- Ruhetage in einer Zeile wie im Wochenplan (N25, Korrektur B14) -->
+						<li class="rest restline" data-rest={rest.join(',')}><span aria-hidden="true">Ruhetage: {rest.map(dayShort).join(' · ')}</span><span class="sr-only">Ruhetage: {rest.map((d) => WEEKDAYS[d]).join(', ')}</span></li>
+					{/if}
 				</ul>
 				{#if !todayRoutine && nextTraining}<p class="ob-small">Nächstes Training: {nextTraining}</p>{/if}
 			</section>
@@ -846,6 +851,7 @@
 	.ob-week li:first-child { border-top: 0; }
 	.ob-week b { color: var(--mute); }
 	.ob-week .rest span, .ob-week small { color: var(--mute); }
+	.ob-week .restline { grid-template-columns: minmax(0, 1fr); }
 	.ob-bar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));

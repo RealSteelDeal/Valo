@@ -163,6 +163,50 @@ test('Gewählt getönt (N7): Rand --primary auf --primary-soft ≥ 3 : 1, Schrif
 	}
 });
 
+// Korrektur B4: Das Pausen-Panel ist eine Umkehrfläche (--ink = --foreground). „Weiter“ und Restzeit-Balken heben sich
+// je Theme und Modus ≥ 3 : 1 davon ab (Klar: --primary liegt bei 1,1 : 1), Schrift darauf ≥ 4,5 : 1 – auch mit eigenen Farben.
+test('Pausen-Panel: Akzent ≥ 3 : 1 gegen die Panel-Fläche, Schrift darauf ≥ 4,5 : 1 (alle Themes, eigene Farben)', async () => {
+	for (const [mode, tok] of Object.entries(MODES)) {
+		assert.ok(contrast(tok['--rest-accent'], tok['--foreground']) >= 3, `${mode}: --rest-accent auf --foreground ${contrast(tok['--rest-accent'], tok['--foreground']).toFixed(2)}`);
+		assert.ok(contrast(tok['--on-rest-accent'], tok['--rest-accent']) >= 4.5, `${mode}: --on-rest-accent`);
+	}
+	const { colorTokens, parseOklch } = await import('../../src/lib/color.js');
+	for (const t of THEMES) for (const m of ['light', 'dark']) for (const custom of ['#111111', '#f4f4f4', '#e6c200']) {
+		const k = colorTokens(t, m, { accent: { custom } });
+		const [acc, fg, on] = ['--rest-accent', '--foreground', '--on-rest-accent'].map((x) => parseOklch(k[x]));
+		assert.ok(contrast(acc, fg) >= 3, `${t} ${m} ${custom}: ${contrast(acc, fg).toFixed(2)}`);
+		assert.ok(contrast(on, acc) >= 4.5, `${t} ${m} ${custom}: Schrift`);
+	}
+	const unit = styleOf(read('src/routes/einheit/+page.svelte'));
+	const body = (sel) => rules(unit).find((r) => r.sel === sel)?.body || '';
+	assert.match(body('.rest'), /background: var\(--ink\)/);
+	assert.match(body('.rest .skip'), /background: var\(--rest-accent\)/);
+	assert.match(body('.rest .skip'), /color: var\(--on-rest-accent\)/);
+	assert.match(body('.rb span'), /background: var\(--rest-accent\)/);
+});
+
+// Korrektur B7: Platzhalter tragen Information (letzter Wert) – Farbe über --muted-foreground (≥ 4,5 : 1 auf allen Flächen,
+// siehe TEXTS), nicht die Browser-Vorgabe (Chromium #757575, gemessen 4,1–4,5 : 1)
+test('Platzhalter aller Eingaben in --muted-foreground mit voller Deckkraft', () => {
+	assert.match(read('src/app.css'), /input::placeholder, textarea::placeholder \{ color: var\(--muted-foreground\); opacity: 1; \}/);
+	for (const tok of Object.values(MODES)) for (const s of SURFACES) assert.ok(contrast(tok['--muted-foreground'], tok[s]) >= 4.5, s);
+});
+
+// Korrektur B11: Supersatz-Buchstabe im Routineneditor in derselben Gruppenfarbe wie in der Einheit, nicht in --primary
+test('Supersatz-Buchstaben: Routineneditor und Einheit nutzen --group-a…d mit ihrem --on-Token', () => {
+	for (const f of ['src/lib/BlockCard.svelte', 'src/routes/einheit/+page.svelte']) {
+		const r = rules(styleOf(read(f)));
+		for (const g of ['a', 'b', 'c', 'd']) {
+			const hit = r.find((x) => x.sel.includes(`[data-g='${g.toUpperCase()}']`));
+			assert.ok(hit, `${f}: Gruppe ${g}`);
+			assert.match(hit.body, new RegExp(`background: var\\(--group-${g}\\); color: var\\(--on-group-${g}\\)`), f);
+		}
+	}
+	const letter = rules(styleOf(read('src/lib/BlockCard.svelte'))).find((x) => x.sel === '.letter');
+	assert.ok(letter && !/--primary/.test(letter.body), 'BlockCard: .letter ohne --primary');
+	assert.match(read('src/lib/BlockCard.svelte'), /class="letter" data-g=\{letterOf\(it\)\}/);
+});
+
 test('Fokusring ist von den Hinweisen getrennt', () => {
 	for (const tok of Object.values(MODES)) assert.notDeepEqual(tok['--ring'], tok['--info']);
 	assert.match(read('src/app.css'), /:focus-visible \{ outline: 3px solid var\(--ring\)/);

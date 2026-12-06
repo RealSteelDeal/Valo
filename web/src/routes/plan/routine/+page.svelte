@@ -721,7 +721,7 @@
 		background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.savebar button { min-height: 52px; font-size: 17px; }
+	.savebar button { min-height: var(--btn-height); font-size: 17px; }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
 	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	.okmsg { margin: 0; font-size: 14px; }

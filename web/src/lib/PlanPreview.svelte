@@ -13,6 +13,7 @@
 	import { compareChecks, orderSources } from './suggest.js';
 	import { volumeRows } from './volume.js';
 	import { dayShort, WEEK_ORDER } from './schedule.js';
+	import { WEEKDAYS } from './notify.js';
 	import { sourceOf } from './sources.js';
 	import { trackingOf } from './exercises.js';
 	import Info from '@lucide/svelte/icons/info';
@@ -32,6 +33,8 @@
 			return { day, text: 'Ruhetag', rest: true };
 		})
 	);
+	// Ruhetage in einer Zeile „Ruhetage: Di · Do · So“ wie im Wochenplan (N25, Korrektur B14); „→ wird Ruhetag“ bleibt einzeln
+	const restDays = $derived(week.filter((w) => w.rest).map((w) => w.day));
 	const hasEndurance = $derived(result.plan.some((e) => e.kind === 'ausdauer'));
 	const kraftMinutes = $derived(result.minutes.filter((_, i) => result.routines[i].kind === 'kraft'));
 	const sameMinutes = $derived(new Set(kraftMinutes).size === 1);
@@ -113,13 +116,16 @@
 	<section class="pp-sec" aria-labelledby="pp-week">
 		<h2 class="tl-group-label" id="pp-week">Woche</h2>
 		<ul class="pp-weeklist" data-week-preview>
-			{#each week as w (w.day)}
-				<li class:rest={w.rest} class:replaced={w.replaced} data-day={w.day}>
+			{#each week.filter((w) => !w.rest) as w (w.day)}
+				<li class:replaced={w.replaced} data-day={w.day}>
 					<b>{dayShort(w.day)}</b>
 					<span>{w.text}</span>
 					{#if w.time}<small>{w.time}</small>{/if}
 				</li>
 			{/each}
+			{#if restDays.length}
+				<li class="rest restline" data-rest={restDays.join(',')}><span aria-hidden="true">Ruhetage: {restDays.map(dayShort).join(' · ')}</span><span class="sr-only">Ruhetage: {restDays.map((d) => WEEKDAYS[d]).join(', ')}</span></li>
+			{/if}
 		</ul>
 		{#if hasEndurance}
 			<label class="pp-switch">
@@ -203,6 +209,7 @@
 	.pp-weeklist b { color: var(--mute); }
 	.pp-weeklist small { font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
 	.pp-weeklist .rest span { color: var(--mute); }
+	.pp-weeklist .restline { grid-template-columns: minmax(0, 1fr); }
 	.pp-weeklist .replaced span { font-weight: 600; }
 	.pp-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min-sub); cursor: pointer; }
 	.pp-switch b { display: block; font-size: 16px; }

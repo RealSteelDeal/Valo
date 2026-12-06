@@ -192,6 +192,12 @@
 	.perr { color: var(--destructive-ink); font-size: 13px; font-weight: 400; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
-	.acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
-	.acts button { min-height: 52px; font-size: 17px; }
+	/* Hauptaktion fest unten im Sheet (Ebene 2, Korrektur B3): das Formular ist höher als das Sheet; wie .pbar im Picker */
+	.acts {
+		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
+		display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px;
+		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+		background: var(--card); border-top: 1px solid var(--line);
+	}
+	.acts button { min-height: var(--btn-height); font-size: 17px; }
 </style>
