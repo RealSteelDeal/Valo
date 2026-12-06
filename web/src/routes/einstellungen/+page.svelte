@@ -364,11 +364,13 @@
 		coach.sync();
 		const unTips = tipsState.on((v, st) => { tipsV = v; tipsLocked = !!st?.locked; });
 		tipsState.sync();
+		const unProg = progressField.on((v) => (showOn = showAchievements(v)));
+		progressField.sync();
 		const onMode = () => { modeV = modePref(); modeNow = resolvedMode(); };
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unCoach(); unTips(); unVault(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unCoach(); unTips(); unProg(); unVault(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -381,6 +383,9 @@
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
+	import { progress as progressField } from '$lib/progressField';
+	import { listIn, listOut, listFlip } from '$lib/motion';
+	import { showAchievements, withShow } from '$lib/achieve';
 	import Palette from '@lucide/svelte/icons/palette';
 	import Info from '@lucide/svelte/icons/info';
 	import PageHeader from '$lib/PageHeader.svelte';
@@ -400,7 +405,7 @@
 	// Stands; Handlungsbedarf als Markierung im Teaser. Anker öffnen ihr Akkordeon (auch #pulsgurt/#health-puls im
 	// Akkordeon „Puls & Verbindungen“) und scrollen zum Ziel.
 	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, daten: false, 'konto-loeschen': false });
-	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten' };
+	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten', erfolge: 'tipps' };
 	async function openFromHash() {
 		const id = decodeURIComponent(location.hash.slice(1));
 		const key = HASH_ACC[id] || (id in acc ? id : null);
@@ -462,7 +467,13 @@
 	const studioTeaser = $derived(`Ton ${soundOn ? 'an' : 'aus'} · Vorwarnung ${soundOn && warnOn ? 'an' : 'aus'} · ${plural(plateCfg.avail.length, 'Scheibe', 'Scheiben')}${plateRows.length ? ` · ${plural(plateRows.length, 'Scheiben-Übung', 'Scheiben-Übungen')}` : ''}`);
 	const catsOn = $derived(ACTIVE_TIP_CATS.filter((c) => catOn(tipsV, c.key)).length);
 	const catsText = $derived(catsOn === ACTIVE_TIP_CATS.length ? `alle ${ACTIVE_TIP_CATS.length} Arten` : `${catsOn} von ${ACTIVE_TIP_CATS.length} Arten`);
-	const tipsTeaser = $derived(tipsOn(tipsV) ? `An · ${catsText}${hiddenTips ? ` · ${hiddenTips} ausgeblendet` : ''}` : 'Aus');
+	// Schalter „Erfolge zeigen“ (Erfolge K1): am Konto (`users.progress.show`), alle Geräte gleich, sofort gespeichert
+	let showOn = $state(showAchievements(progressField.get()));
+	function toggleShow(on) {
+		showOn = on;
+		progressField.set(withShow($state.snapshot(progressField.get()), on));
+	}
+	const tipsAccTeaser = $derived(`Tipps ${tipsLocked ? 'gesperrt' : tipsOn(tipsV) ? `an${hiddenTips ? ` · ${hiddenTips} ausgeblendet` : ''}` : 'aus'} · Erfolge ${showOn ? 'an' : 'aus'}`);
 	const kindsOn = $derived(TOGGLES.filter(([k]) => n[k]).length);
 	const notifyTeaser = $derived([
 		support === 'none' ? 'Browser ohne Mitteilungen' : support === 'install' || perm === 'denied' ? '' : enabled ? 'Aktiv auf diesem Gerät' : 'Auf diesem Gerät aus',
@@ -511,7 +522,7 @@
 					<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 					<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>
 				</div>
-				<p class="save" aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
+				<p class="save" aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if need}
 					<p class="need" role="status"><span>Grundumsatz <b>≈ {fmtK(need.bmr)} kcal</b></span>{' · '}<span>Alltag ohne Training <b>{fmtK(need.low)}–{fmtK(need.high)} kcal</b></span></p>
 				{:else}
@@ -541,7 +552,7 @@
 					<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
 					<label>HFmax (/min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
 				</div>
-				<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} /></p>
+				<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if zones}
 					<p class="need" role="status"><span>Zone 2 <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax {zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls ${zones.rest}` : ''} · nach {zones.method}</small></p>
 				{:else}
@@ -624,7 +635,7 @@
 				{#if plateRows.length}
 					<ul class="prows">
 						{#each plateRows as r (r.key)}
-							<li><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Scheibenrechner für {r.name} entfernen" onclick={() => removePlates(r)}>Entfernen</button></li>
+							<li in:listIn out:listOut animate:listFlip><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Scheibenrechner für {r.name} entfernen" onclick={() => removePlates(r)}>Entfernen</button></li>
 						{/each}
 					</ul>
 				{:else}
@@ -644,7 +655,8 @@
 			</div>
 		</Disclosure>
 
-		<Disclosure variant="teaser" id="tipps" level={3} icon={Lightbulb} title="Tipps" teaser={tipsLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : tipsTeaser} bind:open={acc.tipps}>
+		<Disclosure variant="teaser" id="tipps" level={3} icon={Lightbulb} title="Tipps & Erfolge" teaser={tipsAccTeaser} bind:open={acc.tipps}>
+			<h4 class="tl-group-label">Tipps</h4>
 			{#if tipsLocked}
 				<LockedNote text="Deine Tipp-Einstellungen sind verschlüsselt und auf diesem Gerät noch gesperrt. Bis dahin zeigt die App keine Tipps." />
 			{:else}
@@ -663,6 +675,10 @@
 			{#if tipsMsg}<Message class="msg" kind="ok" text={tipsMsg} />{/if}
 			<p class="mute tipsnote">Tipps erscheinen nur in der App, nie als Mitteilung. Jeder Tipp nennt seine Quelle unter dem i-Knopf.</p>
 			{/if}
+			<h4 class="tl-group-label erfolge-h" id="erfolge">Erfolge</h4>
+			<div class="list">
+				<SettingRow title="Erfolge zeigen" help="Serie in Gold, „Woche geschafft“, Meilensteine und Bestwerte in Gold, jeweils einmal. Aus: keine Feier, die Zahlen bleiben in der Auswertung. Gilt auf allen deinen Geräten." checked={showOn} onchange={(e) => toggleShow(e.currentTarget.checked)} />
+			</div>
 		</Disclosure>
 
 		<Disclosure variant="teaser" id="mitteilungen" level={3} icon={Bell} title="Mitteilungen" teaser={notifyTeaser} flags={notifyFlags} bind:open={acc.mitteilungen}>
@@ -700,7 +716,7 @@
 				{/each}
 			</div>
 			<p class="save" class:err={saveState === 'fehler'} aria-live="polite">
-				<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''} ok={saveState === 'gespeichert'} />
+				<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''} ok={saveState === 'gespeichert'} saved />
 			</p>
 		</Disclosure>
 
@@ -720,7 +736,7 @@
 				<p class="mail"><span class="mute">E-Mail</span><b>{email}</b></p>
 				<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber – wende dich an ihn (Kontakt unter „Über die App“).</p>
 				<button class="secondary" disabled={!online} onclick={() => { pwMsg = ''; pwOpen = true; }}>Passwort ändern</button>
-				{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok /></p>{/if}
+				{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok saved /></p>{/if}
 			</div>
 		</Disclosure>
 		<a class="tl-acc-link" id="verschluesselung" href="/einstellungen/sicherheit" data-vault={vaultSt}>
@@ -796,6 +812,7 @@
 	.wide { width: 100%; }
 	.tobirth { justify-self: start; }
 	.tipsnote { margin: 0; font-size: 14px; }
+	.erfolge-h { margin-top: 16px; }
 	.list { padding: 0; }
 	.profile { display: grid; gap: 12px; }
 	.profile .field { display: grid; gap: 6px; font-size: 15px; }

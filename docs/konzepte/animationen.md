@@ -865,6 +865,8 @@ Gemeinsame Regeln: Momente über `moments.add({ kind, play, end })` (`kind` aus 
 | A2 c | Listen auf /plan, Körper, Einstellungen „Im Studio“ | `in:listIn out:listOut animate:listFlip`; nicht in `SortList` | sofort |
 | D8 b | Speicherbestätigungen der umgebauten Seiten | `<OkText … saved />` | Häkchen sofort |
 
+Gebaut am 6. 12. 2026 mit Erfolge EF-3 (Protokoll `docs/protokoll/2026-12-06-erfolge-ef3.md`). Abweichungen (G), damit die Folge ≤ 2 s bleibt: C2 c mit 60 statt 80 ms Versatz, D10 b 900 ms statt 1,2 s und ohne grünen Nachschein (ein Leuchten je Moment), C4 c Schein 400 ms. Feiern (`FEIER_KINDS`) hinter „Erfolge zeigen“, Rückmeldungen nicht.
+
 **Nach E8** (Einheit, Abschluss) – Schnitt M2:
 
 | Variante | Wo | Soll | Reduziert |

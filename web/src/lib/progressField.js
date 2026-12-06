@@ -3,8 +3,9 @@ import { dayKey } from './phase.js';
 
 // Kontofeld users.progress (Erfolge, Konzept docs/konzepte/erfolge.md; Schnitt EF-1 = Paket 3 P3-4, auswertung-p3.md
 // 3.5). Zuerst nur die Pausen der Wochenserie: { v: 1, pauses: [{ from (Montag), to (Sonntag), at (ISO-Zeitpunkt der
-// letzten Änderung) }] }; seit EF-2 (P3-5) `celebrated` { <Meilenstein-ID>: Tag der Feier }. Der Schalter „Erfolge zeigen“ (EF-3) und der Jahresrückblick
-// (EF-4) kommen später in dasselbe Feld; Schlüssel, die dieser Stand nicht kennt, bleiben unverändert.
+// letzten Änderung) }] }; seit EF-2 (P3-5) `celebrated` { <Meilenstein-ID>: Tag der Feier }; seit EF-3 `show` (Bool,
+// Schalter „Erfolge zeigen“, fehlt = an; Abgleich wie jeder übrige Schlüssel: hier geändert gewinnt). Der
+// Jahresrückblick (EF-4) kommt später in dasselbe Feld; Schlüssel, die dieser Stand nicht kennt, bleiben unverändert.
 // Kein Pausengrund (P3 B7a: „Krank“ wäre ein Gesundheitsdatum) – das Feld enthält nur Datumswerte und bleibt Klartext.
 // Nie in Mitteilungen, CSV, Health oder Push (Tests). Heißt nicht progress.js: das ist der Fortschritt der Einheit.
 
@@ -81,6 +82,8 @@ export function validProgress(v) {
 	const pauses = [...byFrom.values()].sort((a, b) => ord(a.from) - ord(b.from)).slice(-PAUSES_MAX);
 	const out = { ...src, v: 1, pauses };
 	if ('celebrated' in src) out.celebrated = validCelebrated(src.celebrated);
+	// Schalter „Erfolge zeigen“ (EF-3, K1): nur als Bool, sonst fällt er weg (fehlt = an)
+	if ('show' in src && typeof src.show !== 'boolean') delete out.show;
 	return out;
 }
 

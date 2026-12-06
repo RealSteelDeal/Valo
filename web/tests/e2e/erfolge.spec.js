@@ -1,0 +1,194 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, presetSessions, startRoutine, endTraining } from '../helpers/mock-api.js';
+
+// Erfolge EF-3 (docs/konzepte/erfolge.md B3, D2, J3, K1) und Schnitt M3a der Animationen (animationen.md 14.5):
+// „Woche geschafft“ in der Zusammenfassung mit einmal Haptik, Wochenziel-Moment auf Start einmal je Woche, gedämpft ab
+// Schulterwert 4, Schalter „Erfolge zeigen“ blendet alle Feiern aus, reduzierte Bewegung nur Schein, Zähler der wartenden
+// Einheiten an der Tab-Leiste, Offline-Hinweis über der Leiste, 390/360 px ohne waagrechtes Scrollen.
+
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+// Eine Krafteinheit dieser Woche (vor wenigen Minuten): mit der gespeicherten zweiten ist das Kraft-Soll 2 erreicht.
+const pbDate = (ms) => new Date(ms).toISOString().replace('T', ' ');
+const oneThisWeek = () => presetSessions([{ started: pbDate(Date.now() - 10 * 60_000), title: 'Kraft' }]);
+
+async function record(page) {
+	await page.addInitScript(() => {
+		window.__tlHaptic = async (k) => (window.__tlHaptics = [...(window.__tlHaptics || []), k]);
+		const orig = Element.prototype.animate;
+		Element.prototype.animate = function (frames, opts) {
+			window.__anims = [...(window.__anims || []), JSON.stringify(frames)];
+			return orig.call(this, frames, opts);
+		};
+	});
+}
+const successes = (page) => page.evaluate(() => (window.__tlHaptics || []).filter((k) => k === 'success').length);
+const anims = (page) => page.evaluate(() => window.__anims || []);
+const hop = (list) => list.some((a) => a.includes('translateY(-10px)'));
+
+async function finish(page, { shoulder } = {}) {
+	await startRoutine(page);
+	await endTraining(page);
+	if (shoulder != null) await page.getByLabel('Schulter (0 = keine, 10 = stark)').fill(String(shoulder));
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+}
+
+test('Woche geschafft: Zeile in der Zusammenfassung mit einmal Haptik, danach Wochenziel-Moment auf Start einmal', async ({ page }) => {
+	await record(page);
+	await mockApi(page, { preset: oneThisWeek() });
+	await login(page);
+	const before = await successes(page);
+	await finish(page);
+	const line = page.getByTestId('week-reached');
+	await expect(line).toHaveText(/^(Kraft-Soll|Woche) geschafft – Serie jetzt 1\sWoche$/);
+	await expect(line).not.toHaveClass(/calm/);
+	await expect.poll(() => successes(page)).toBe(before + 1);
+	await expect(page.locator('.tipcard')).toHaveCount(0); // eine Erfolgszeile statt Tipp
+	await expect(page.getByText(/Punkte|Rang|Platz \d/)).toHaveCount(0);
+
+	// Start: Welle über die Tage, zwei Lichter (stroke-dashoffset) um die Wochenkarte, Flamme in Gold
+	await page.evaluate(() => (window.__anims = []));
+	await page.getByRole('link', { name: 'Fertig' }).click();
+	await expect(page.locator('.week .streak')).toHaveClass(/gold/);
+	await expect.poll(async () => hop(await anims(page))).toBe(true);
+	await expect.poll(async () => (await anims(page)).some((a) => a.includes('strokeDashoffset'))).toBe(true);
+	await expect.poll(async () => (await anims(page)).some((a) => a.includes('scale(1.35)'))).toBe(true);
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-moments')).week)).toMatch(/^\d{4}-W\d{2}$/);
+
+	// nach dem Neuladen nicht noch einmal
+	await page.reload();
+	await page.locator('.week').waitFor();
+	await page.waitForTimeout(2500);
+	expect(hop(await anims(page))).toBe(false);
+});
+
+test('gedämpft ab Schulterwert 4: Zeile ohne Feier und ohne Haptik, Start ohne Wochenziel-Moment', async ({ page }) => {
+	await record(page);
+	await mockApi(page, { preset: oneThisWeek() });
+	await login(page);
+	const before = await successes(page);
+	await finish(page, { shoulder: 5 });
+	const line = page.getByTestId('week-reached');
+	await expect(line).toBeVisible();
+	await expect(line).toHaveClass(/calm/);
+	await page.waitForTimeout(500);
+	expect(await successes(page)).toBe(before);
+	await page.evaluate(() => (window.__anims = []));
+	await page.getByRole('link', { name: 'Fertig' }).click();
+	await page.locator('.week').waitFor();
+	await page.waitForTimeout(2500);
+	expect(hop(await anims(page))).toBe(false);
+	// trotzdem als gezeigt gemerkt: kommt später nicht nach
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-moments')).week)).toMatch(/^\d{4}-W\d{2}$/);
+});
+
+test('Schalter „Erfolge zeigen“: speichert am Konto, aus blendet Zeile, Feier und Serien-Badge aus', async ({ page }) => {
+	await record(page);
+	const db = await mockApi(page, { preset: oneThisWeek() });
+	db.user.progress = { v: 1, pauses: [], celebrated: {} };
+	await login(page);
+
+	await page.goto('/einstellungen#erfolge');
+	const sw = page.getByRole('switch', { name: /^Erfolge zeigen/ });
+	await expect(sw).toBeChecked();
+	await expect(page.getByText(/Erfolge an/)).toBeVisible();
+	await sw.click();
+	await expect(sw).not.toBeChecked();
+	await expect.poll(() => db.user.progress?.show).toBe(false);
+	expect(db.user.progress.pauses).toEqual([]); // übrige Schlüssel bleiben
+
+	await page.goto('/');
+	await page.locator('.week').waitFor();
+	const before = await successes(page);
+	await finish(page);
+	await page.waitForTimeout(500);
+	await expect(page.getByTestId('week-reached')).toHaveCount(0);
+	expect(await successes(page)).toBe(before);
+	await page.evaluate(() => (window.__anims = []));
+	await page.getByRole('link', { name: 'Fertig' }).click();
+	await page.locator('.week').waitFor();
+	await page.waitForTimeout(2500);
+	expect(hop(await anims(page))).toBe(false);
+	// Kraft-Soll erreicht, trotzdem kein Serien-Badge; die Satzzeile der Woche bleibt
+	await expect(page.locator('.week .streak')).toHaveCount(0);
+	await expect(page.getByTestId('week-line')).toContainText('Kraft 2/2');
+});
+
+test('reduzierte Bewegung: Wochenziel nur als kurzer Schein, keine Welle, keine Lichter', async ({ page }) => {
+	await record(page);
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await mockApi(page, { preset: oneThisWeek() });
+	await login(page);
+	await finish(page);
+	await expect(page.getByTestId('week-reached')).toBeVisible();
+	await page.evaluate(() => (window.__anims = []));
+	await page.getByRole('link', { name: 'Fertig' }).click();
+	await page.locator('.week').waitFor();
+	await page.waitForTimeout(1500);
+	const list = await anims(page);
+	expect(hop(list)).toBe(false);
+	expect(list.some((a) => a.includes('strokeDashoffset'))).toBe(false);
+	expect(list.some((a) => a.includes('scale('))).toBe(false);
+});
+
+test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab „Einheiten“', async ({ page, context }) => {
+	let offline = false;
+	await mockApi(page, { offline: () => offline });
+	await login(page);
+	await expect(page.getByTestId('tab-waiting')).toHaveCount(0);
+	await startRoutine(page);
+	// erst offline, wenn die Einheit geladen ist (sonst fehlt ihr Seiten-Chunk, wie in session.spec.js)
+	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+	offline = true;
+	await context.setOffline(true);
+	await endTraining(page);
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.getByRole('link', { name: 'Fertig' }).click();
+	const bar = page.getByTestId('offline-bar');
+	await expect(bar).toBeVisible();
+	await page.waitForTimeout(300); // Einblenden (200 ms) vorbei
+	const b = await bar.boundingBox();
+	const t = await page.locator('nav.tabbar').boundingBox();
+	expect(b.y + b.height).toBeLessThanOrEqual(t.y);
+	const count = page.getByTestId('tab-waiting');
+	await expect(count).toHaveText('1');
+	const link = page.getByRole('link', { name: /^Einheiten\s*, 1 wartende Einheit$/ });
+	await expect(link).toBeVisible();
+	expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+
+	// wieder online: Upload, Zähler weg, „Alle Einheiten hochgeladen“
+	offline = false;
+	await context.setOffline(false);
+	await page.evaluate(() => window.dispatchEvent(new Event('online')));
+	await expect(page.getByTestId('tab-waiting')).toHaveCount(0);
+	await expect(page.getByTestId('uploaded-now')).toHaveText('Alle Einheiten hochgeladen');
+	await expect(bar).toHaveCount(0);
+});
+
+for (const width of [390, 360]) {
+	for (const scheme of ['light', 'dark']) {
+		test(`Start und Zusammenfassung mit Erfolg bei ${width} px (${scheme}) ohne waagrechtes Scrollen`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await mockApi(page, { preset: oneThisWeek() });
+			await login(page);
+			await finish(page);
+			const line = page.getByTestId('week-reached');
+			await expect(line).toBeVisible();
+			const lb = await line.boundingBox();
+			expect(lb.x).toBeGreaterThanOrEqual(0);
+			expect(lb.x + lb.width).toBeLessThanOrEqual(width);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			await page.getByRole('link', { name: 'Fertig' }).click();
+			await page.locator('.week').waitFor();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			await page.goto('/einstellungen#erfolge');
+			const row = page.getByRole('switch', { name: /^Erfolge zeigen/ });
+			await expect(row).toBeVisible();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		});
+	}
+}

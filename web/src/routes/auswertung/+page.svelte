@@ -16,6 +16,7 @@
 	import { trackingOf } from '$lib/exercises';
 	import { repRecords } from '$lib/records';
 	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
+	import { showAchievements } from '$lib/achieve';
 	import StreakSheet from '$lib/StreakSheet.svelte';
 	import MilestoneSheet from '$lib/MilestoneSheet.svelte';
 	import { milestoneState, milestoneSummary, freshOf, milestoneName, restText, syncCelebrated, markCelebrated } from '$lib/milestones';
@@ -72,7 +73,8 @@
 	// Meilensteine (Erfolge EF-2): immer neu aus Server + Outbox; Zeile erst ab dem ersten erreichten (Einfach 6)
 	const byKey = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, e])));
 	const miles = $derived(data ? milestoneState(entries, { goal: goalOf(gLog, catalog.templates), paused, tracking: (k) => trackingOf(byKey[k]), progress: prog }) : []);
-	const milesSum = $derived(milestoneSummary(miles));
+	// Schalter „Erfolge zeigen“ aus (Erfolge K1): keine Zeile „Meilensteine“ und kein „Neu“; Serie und Tabelle bleiben
+	const milesSum = $derived(showAchievements(prog) ? milestoneSummary(miles) : null);
 	// Zeile „Serie“ (A21): nur ab Serie ≥ 1 oder bei laufender Pause – ohne Serie gibt es nichts zu schützen (G)
 	const showStreak = $derived(streak > 0 || pause.mode === 'paused');
 	// Tabelle ab der Woche der ersten Einheit bzw. Aktivität statt Zeilen voller Nullen.

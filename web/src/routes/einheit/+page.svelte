@@ -70,6 +70,7 @@
 	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
+	import { weekMoment, feierLocked } from '$lib/achieve';
 	import { progress as progressField, pausedOf } from '$lib/progressField';
 	import { goalLog, goalOf } from '$lib/goal';
 	import { celebrationAllowed } from '$lib/motion';
@@ -1091,8 +1092,9 @@
 	// (`summaryCelebration` schreibt dann nichts), der Cache hier kann veraltet sein.
 	// Gespeichert werden nur Kennung, Name und ob gedämpft gefeiert wird (Prinzip 12, J3), nicht der Schulterwert;
 	// gefeiert und gemerkt wird erst in der Zusammenfassung (`SessionSummary`).
+	// `calm` steht immer dabei (EF-3): Es dämpft auch das Gold der Bestwerte; ohne Serverstand nur Schulterwert und Sperre.
 	function milestonesOf({ entry, before, known, cache, tracking }) {
-		if (!cache.at) return {};
+		if (!cache.at) return { calm: !celebrationAllowed({ shoulder: entry.session.shoulder, locked: feierLocked() }) };
 		try {
 			const now = new Date(entry.session.ended);
 			const prog = progressField.get();
@@ -1101,11 +1103,12 @@
 			const seen = tipsState.locked?.() ? null : tipsState.get().seen;
 			const res = summaryCelebration({ before: milestoneState(before, opts), after: milestoneState(after, opts), prog, seen, today: now });
 			if (res.progress) progressField.set(res.progress);
-			if (!res.fresh.length) return {};
-			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)) });
-			return { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })), calm };
+			// „Woche geschafft“ (Erfolge EF-3, B3): nur beim Übergang durch diese Einheit
+			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now });
+			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)), locked: feierLocked() });
+			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(week ? { week } : {}), calm };
 		} catch {
-			return {}; // eine Feier darf das Speichern nie aufhalten
+			return { calm: true }; // eine Feier darf das Speichern nie aufhalten; unbekannt = nicht feiern
 		}
 	}
 

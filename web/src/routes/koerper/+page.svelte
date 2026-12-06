@@ -3,6 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import OkText from '$lib/OkText.svelte';
+	import { moments, listIn, listOut, listFlip, reducedMotion } from '$lib/motion';
+	import { weightFlash, readSeen, writeSeen } from '$lib/achieve';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import LineChart from '$lib/LineChart.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
@@ -312,6 +314,18 @@
 		formOpen = false;
 		formMsg = { text: 'Gespeichert', ok: true };
 		afterSave(Object.keys(r.std), (t) => (formMsg = { text: t, ok: true }));
+		flashEntry();
+	}
+	// F3 b: Nach dem Eintragen wird die Zeile „Heute …“ einmal 1 s --success-soft (nur Deckkraft), höchstens einmal je
+	// Tag (gemeinsam mit der Gewichtszeile auf Start); dabei zeichnet sich nur das Häkchen ohne Ring (D8 b). Moment `gewicht`.
+	let entryFx = $state(false);
+	let entryFlashDay = $state(false);
+	function flashEntry() {
+		const r = weightFlash(readSeen(), today());
+		writeSeen(r.next);
+		entryFlashDay = r.flash;
+		if (!r.flash) return;
+		moments.add({ kind: 'gewicht', play: () => { if (reducedMotion()) return 0; entryFx = true; setTimeout(() => (entryFx = false), 1100); return 1000; } });
 	}
 
 	// Ausblenden (Standard über `hide`, eigene über `off`): nur die Anzeige im Formular, Werte bleiben; 5 s Rückgängig.
@@ -483,13 +497,13 @@
 		<LockedNote text="Deine Körperdaten sind verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else}
 	{#if compact}
-		<section class="card entry todayrow" data-entered="">
+		<section class="card entry todayrow" class:flash={entryFx} data-entered="">
 			<PencilLine class="tico" aria-hidden="true" />
 			<p class="ttext">Heute{' '}<b>{todayDay.std.kg != null ? `${fmt(todayDay.std.kg)} kg` : entryText(todayDay)}</b></p>
 			<button type="button" class="tl-textbtn" onclick={() => openForm(today())} aria-label="Heutigen Eintrag ändern">Ändern</button>
 			<button type="button" class="tl-textbtn addday" onclick={() => openForm(yesterday())} aria-label="Anderen Tag eintragen"><Plus aria-hidden="true" />Tag</button>
 		</section>
-		{#if formMsg}<p class="mute small tmsg" role="status"><OkText text={formMsg.text} ok={formMsg.ok} /></p>{/if}
+		{#if formMsg}<p class="mute small tmsg" role="status"><OkText text={formMsg.text} ok={formMsg.ok} saved ring={!entryFlashDay} /></p>{/if}
 	{:else}
 	<section class="card entry">
 		<SectionTitle icon={PencilLine} title="Eintragen" />
@@ -542,7 +556,7 @@
 					<Disclosure class="hiddenm" summary="Ausgeblendete Messwerte ({hidden.length})" style="--dc-size: 14px">
 						<ul class="hlist">
 							{#each hidden as x (x.key)}
-								<li>
+								<li in:listIn out:listOut animate:listFlip>
 									<span>{x.label}{#if x.own}{' '}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}</span>
 									<button type="button" class="show" onclick={() => showField(x)} disabled={x.own && ownFull} aria-label="{x.label} wieder zeigen"><Eye aria-hidden="true" />Wieder zeigen</button>
 								</li>
@@ -553,7 +567,7 @@
 				{/if}
 			</div>
 			{#if existing}<p class="mute small">Für diesen Tag gibt es schon Werte ({entryText(existing)}). Neue Werte ersetzen sie, leere Felder bleiben.</p>{/if}
-			{#if formMsg}<p class="mute small" role="status"><OkText text={formMsg.text} ok={formMsg.ok} /></p>{/if}
+			{#if formMsg}<p class="mute small" role="status"><OkText text={formMsg.text} ok={formMsg.ok} saved /></p>{/if}
 			{#if todayDay}<button type="button" class="tl-textbtn closeform" onclick={closeForm}>Abbrechen</button>{/if}
 		</form>
 	</section>
@@ -680,7 +694,7 @@
 		<Disclosure variant="teaser" class="entries" id="eintraege" icon={List} title="Einträge" teaser={entriesTeaser}>
 			<ul class="list">
 				{#each [...days].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
-					<li>
+					<li in:listIn out:listOut animate:listFlip>
 						<button onclick={() => openEdit(e)} aria-label="Eintrag vom {fmtDay(e.date)} bearbeiten">
 							<span class="txt"><b>{fmtDay(e.date, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</b><span>{entryText(e)}</span></span>
 							<ChevronRight class="chev" aria-hidden="true" />
@@ -824,7 +838,12 @@
 	/* Weitere Werte (N13): Zeilen mit Wert und Einordnung, leere nur als Handlung */
 	:global(details.xvals) { margin-top: 8px; }
 	/* heute eingetragen (V14 a, N17): eine Zeile statt des Formulars */
-	.todayrow { display: flex; align-items: center; gap: 4px; min-height: var(--row-min); padding: 4px 4px 4px var(--card-pad); }
+	.todayrow { position: relative; display: flex; align-items: center; gap: 4px; min-height: var(--row-min); padding: 4px 4px 4px var(--card-pad); }
+	/* F3 b: Fläche einmal 1 s --success-soft, nur Deckkraft einer Ebene unter dem Inhalt */
+	.todayrow.flash::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--success-soft); pointer-events: none; opacity: 0; animation: entry-flash 1s var(--ease-out) backwards; }
+	.todayrow > * { position: relative; }
+	@keyframes entry-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+	@media (prefers-reduced-motion: reduce) { .todayrow.flash::before { animation: none; } }
 	.todayrow :global(.tico) { width: 20px; height: 20px; color: var(--icon); flex: none; margin-right: 8px; }
 	.ttext { flex: 1; min-width: 0; margin: 0; font-size: 15px; }
 	.todayrow .tl-textbtn { flex: none; padding: 0 8px; }

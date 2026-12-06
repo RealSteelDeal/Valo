@@ -32,6 +32,7 @@
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekPlan from '$lib/WeekPlan.svelte';
+	import { listIn, listOut, listFlip } from '$lib/motion';
 	import SortList from '$lib/SortList.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -468,7 +469,7 @@
 		{:else}
 			<ul class="rlist plain">
 				{#each list as r (r.id)}
-					<li>
+					<li in:listIn out:listOut animate:listFlip>
 						<div class="rcard">
 							<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
 								<KindIcon kind={r.kind} />

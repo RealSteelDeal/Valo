@@ -249,9 +249,15 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	await expect(page.locator('.sync')).toHaveCount(0);
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
-	await expect(page.locator('.sync')).toContainText('Offline');
+	// F6 c: Offline-Hinweis unten über der Tab-Leiste, nicht in der Kopfzeile
+	await expect(page.getByTestId('offline-bar')).toContainText('Offline');
+	await expect(page.locator('.sync')).toHaveCount(0);
+	const bar = await page.getByTestId('offline-bar').boundingBox();
+	const tabs = await page.locator('nav.tabbar').boundingBox();
+	expect(bar.y + bar.height).toBeLessThanOrEqual(tabs.y);
 	await context.setOffline(false);
 	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect(page.getByTestId('offline-bar')).toHaveCount(0);
 	await expect(page.locator('.sync')).toHaveCount(0);
 	// Woche: die ganze Karte führt zur Auswertung (gestreckter Link), Treffer auch mitten im Kalender
 	const week = page.locator('[data-slot=card].week');
