@@ -4,17 +4,21 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { BOOT, THEME_COLORS } from '../../src/lib/appearanceBoot.js';
-import { normalizeAppearance, readAppearance, setMode, setTheme, themePref, appearanceSummary, modePref, resolvedMode, applyNative, modeSummary, themeColor, MODES, MODE_CHOICES, THEMES, THEME_CHOICES, APPEARANCE_KEY } from '../../src/lib/appearance.js';
+import { normalizeAppearance, readAppearance, setMode, setTheme, themePref, appearanceSummary, modePref, resolvedMode, applyNative, modeSummary, themeColor, MODES, MODE_CHOICES, THEMES, THEME_CHOICES, APPEARANCE_KEY, COLORS_CSS_KEY, colorsPref, saveColors, applyColorsCss, syncColorCache } from '../../src/lib/appearance.js';
+import { COLORS_STYLE_ID } from '../../src/lib/appearanceBoot.js';
+import * as color from '../../src/lib/color.js';
 import { DEVICE_KEYS, clearAccountData, claimDevice } from '../../src/lib/account.js';
 
 const html = readFileSync(new URL('../../src/app.html', import.meta.url), 'utf8');
 
 /** Minimaler Browser für das Startskript: <html>, zwei theme-color-Metas, matchMedia mit umschaltbarem System. */
-function browser({ stored, systemDark = false, storageThrows = false, noMatchMedia = false } = {}) {
+function browser({ stored, css, systemDark = false, storageThrows = false, noMatchMedia = false } = {}) {
 	const attrs = new Map();
 	const meta = (content, media) => {
 		const a = new Map([['content', content], ['media', media]]);
 		const m = { removed: false, setAttribute: (k, v) => a.set(k, String(v)), getAttribute: (k) => a.get(k) ?? null, removeAttribute: (k) => a.delete(k), remove: () => { m.removed = true; } };
+		// HTMLMetaElement.content spiegelt das Attribut
+		Object.defineProperty(m, 'content', { set: (v) => a.set('content', String(v)), get: () => a.get('content') ?? '' });
 		return m;
 	};
 	const metas = [meta('#fcfcfc', '(prefers-color-scheme: light)'), meta('#141413', '(prefers-color-scheme: dark)')];
@@ -22,11 +26,15 @@ function browser({ stored, systemDark = false, storageThrows = false, noMatchMed
 	const mq = { matches: systemDark, addEventListener: (t, f) => listeners.push(f) };
 	const events = [];
 	const frames = [];
+	const styles = [];
 	const doc = {
 		documentElement: { setAttribute: (k, v) => attrs.set(k, String(v)), getAttribute: (k) => attrs.get(k) ?? null, hasAttribute: (k) => attrs.has(k), removeAttribute: (k) => attrs.delete(k) },
-		querySelectorAll: (sel) => (sel === 'meta[name=theme-color]' ? metas.filter((m) => !m.removed) : [])
+		querySelectorAll: (sel) => (sel === 'meta[name=theme-color]' ? metas.filter((m) => !m.removed) : []),
+		createElement: (tag) => ({ tag, id: '', textContent: '' }),
+		head: { appendChild: (el) => { styles.push(el); return el; } }
 	};
 	const store = new Map(stored === undefined ? [] : [['tl-appearance', typeof stored === 'string' ? stored : JSON.stringify(stored)]]);
+	if (css !== undefined) store.set('tl-appearance-css', css);
 	const win = {
 		document: doc,
 		localStorage: storageThrows ? { getItem() { throw new Error('blockiert'); } } : { getItem: (k) => store.get(k) ?? null },
@@ -40,7 +48,7 @@ function browser({ stored, systemDark = false, storageThrows = false, noMatchMed
 	vm.runInContext(BOOT, ctx);
 	const live = () => metas.filter((m) => !m.removed);
 	return {
-		ctx, attrs, events,
+		ctx, attrs, events, styles,
 		metas: live,
 		color: () => live()[0]?.getAttribute('content'),
 		system(dark) { mq.matches = dark; listeners.forEach((f) => f()); },
@@ -400,4 +408,94 @@ test('iPhone-App: das Plugin bekommt die Hintergründe des gewählten Themes', a
 	globalThis.__tlAppearancePlugin = { set: async (o) => { got.push(o); } };
 	assert.equal(await applyNative({ v: 1, theme: 'puls', mode: 'dark' }), true);
 	assert.deepEqual(got, [{ mode: 'dark', light: '#f6f6fb', dark: '#0c0d19' }]);
+});
+
+// Redesign R5: eigene Farben. Das Startskript fügt den fertigen CSS-Text (tl-appearance-css) vor dem ersten Rendern ein
+// und rechnet nichts; die Selektoren hängen an data-theme/data-mode, die es selbst setzt.
+test('Startskript: Cache der eigenen Farben als <style id="tl-colors"> vor dem ersten Rendern, ohne Rechnen', () => {
+	const css = color.appearanceCss({ studio: { accent: { custom: '#3366ff' } } });
+	assert.ok(css.length > 100);
+	const b = browser({ stored: { v: 1, theme: 'studio', mode: 'auto', colors: { studio: { accent: { custom: '#3366ff' } } } }, css });
+	assert.equal(b.styles.length, 1);
+	assert.equal(b.styles[0].tag, 'style');
+	assert.equal(b.styles[0].id, COLORS_STYLE_ID);
+	assert.equal(b.styles[0].textContent, css);
+	// die Blöcke greifen an genau den Attributen, die das Skript setzt (auch nach einem Wechsel von Modus bzw. Theme)
+	assert.ok(css.includes(`:root[data-theme='${b.attrs.get('data-theme')}'][data-mode='${b.attrs.get('data-mode')}']{`));
+	b.system(true);
+	assert.ok(css.includes(`:root[data-theme='studio'][data-mode='${b.attrs.get('data-mode')}']{`));
+	// ohne Cache bzw. bei blockiertem Speicher ein leeres Element, kein Absturz
+	assert.equal(browser().styles[0].textContent, '');
+	const t = browser({ storageThrows: true, css });
+	assert.equal(t.styles[0].textContent, '');
+	assert.equal(t.attrs.get('data-theme'), 'studio');
+	// Das Skript kennt keine Farb-Engine: keine oklch-Rechnung, keine Paletten
+	assert.doesNotMatch(BOOT, /oklch|palette|Math\./);
+});
+
+/** Kleines DOM für applyColorsCss: <head>, getElementById, <html> mit Attributen. */
+function styleDoc(existing) {
+	const attrs = new Map();
+	const els = existing ? [existing] : [];
+	return {
+		attrs, els,
+		head: { appendChild: (el) => { els.push(el); return el; } },
+		getElementById: (id) => els.find((e) => e.id === id) ?? null,
+		createElement: () => ({ id: '', textContent: '' }),
+		documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: (k) => attrs.delete(k), getAttribute: (k) => attrs.get(k) ?? null }
+	};
+}
+
+test('Eigene Farben speichern: Wahl in tl-appearance.colors, CSS in tl-appearance-css, sofort angewendet', () => {
+	const boot = { id: COLORS_STYLE_ID, textContent: '' };
+	globalThis.document = styleDoc(boot);
+	try {
+		localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ v: 1, theme: 'puls', mode: 'dark' }));
+		assert.deepEqual(colorsPref(), {});
+		const colors = color.normalizeColors({ puls: { accent: 'koralle' } });
+		const css = color.appearanceCss(colors);
+		saveColors(colors, css);
+		assert.deepEqual(JSON.parse(localStorage.getItem(APPEARANCE_KEY)), { v: 1, theme: 'puls', mode: 'dark', colors });
+		assert.equal(localStorage.getItem(COLORS_CSS_KEY), css);
+		assert.equal(boot.textContent, css, 'Element des Startskripts weiterverwendet');
+		assert.equal(globalThis.document.els.length, 1);
+		assert.deepEqual(colorsPref(), colors);
+		assert.equal(readAppearance().mode, 'dark', 'Modus und Theme bleiben');
+		// Zurücksetzen: Schlüssel weg, Element leer
+		saveColors({}, '');
+		assert.equal(localStorage.getItem(COLORS_CSS_KEY), null);
+		assert.equal(readAppearance().colors, undefined);
+		assert.equal(boot.textContent, '');
+	} finally { delete globalThis.document; }
+	// ohne Element des Startskripts legt applyColorsCss eines an
+	globalThis.document = styleDoc();
+	try {
+		applyColorsCss(':root{}');
+		assert.equal(globalThis.document.getElementById(COLORS_STYLE_ID).textContent, ':root{}');
+	} finally { delete globalThis.document; }
+});
+
+test('Cache nachziehen (Layout beim Start): veralteter Cache neu, verwaister entfernt, ohne Farben keine Engine geladen', async () => {
+	const colors = { klar: { accent: { custom: '#AA3300' } } };
+	localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ v: 1, theme: 'klar', mode: 'light', colors }));
+	localStorage.setItem(COLORS_CSS_KEY, ':root{--primary:oklch(0 0 0)}'); // Stand eines älteren App-Stands
+	let loads = 0;
+	const load = async () => { loads++; return color; };
+	const css = await syncColorCache(load);
+	assert.equal(loads, 1);
+	assert.equal(css, color.appearanceCss(colors));
+	assert.equal(localStorage.getItem(COLORS_CSS_KEY), css);
+	assert.deepEqual(colorsPref(), { klar: { accent: { custom: '#aa3300' } } }, 'Wahl geprüft gespeichert');
+	// ohne Farben: keine Engine, Cache weg
+	localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ v: 1, theme: 'klar', mode: 'light' }));
+	assert.equal(await syncColorCache(load), '');
+	assert.equal(loads, 1);
+	assert.equal(localStorage.getItem(COLORS_CSS_KEY), null);
+	assert.equal(await syncColorCache(load), '');
+	assert.equal(loads, 1);
+});
+
+test('Kurzfassung nennt eigene Farben', () => {
+	assert.equal(appearanceSummary('studio', 'auto', 'light', true), 'Studio · eigene Farben · Automatisch (gerade hell)');
+	assert.equal(appearanceSummary('studio', 'dark', 'dark', false), 'Studio · Dunkel');
 });

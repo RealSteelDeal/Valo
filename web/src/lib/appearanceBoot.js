@@ -3,7 +3,7 @@
 // (gleiche HTML-Datei). Es liest tl-appearance (Gerätedaten), löst „Automatisch“ über prefers-color-scheme auf,
 // setzt data-theme/data-mode am <html> und die eine theme-color-Meta und folgt einem Systemwechsel live. Übergänge
 // schaltet es nur bei einem Wechsel für einen Frame ab (data-theme-switching), beim Start ist noch nichts gemalt.
-// Schnittstelle für die App: window.__tlAppearance = { set(mode, theme?) → aufgelöster Modus, pref() → gewählter Modus,
+// Dazu fügt es den Cache der eigenen Farben ein (R5, siehe unten). Schnittstelle für die App: window.__tlAppearance = { set(mode, theme?) → aufgelöster Modus, pref() → gewählter Modus,
 // theme() → gewähltes Theme }; nach jeder Änderung das Ereignis „tl-mode“ am window. Test: tests/unit/appearance.test.js
 // (gleich mit app.html, vm, unter 1 KB).
 
@@ -15,6 +15,10 @@ export const THEME_COLORS = {
 };
 
 // Im Skript je Theme ein String „hellhex + dunkelhex“ ohne #, damit es unter 1 KB bleibt.
-const packed = Object.fromEntries(Object.entries(THEME_COLORS).map(([k, c]) => [k, c.light.slice(1) + c.dark.slice(1)]));
+const packed = Object.entries(THEME_COLORS).map(([k, c]) => `${k}:'${c.light.slice(1) + c.dark.slice(1)}'`).join(',');
 
-export const BOOT = `(function(w,d){var C=${JSON.stringify(packed)},h=d.documentElement,S='data-theme-switching',a,q,m,t='studio',R=w.requestAnimationFrame;function A(k,v){h.setAttribute(k,v)}try{a=JSON.parse(localStorage.getItem('tl-appearance'))}catch(e){}a=a||{};try{q=w.matchMedia('(prefers-color-scheme: dark)')}catch(e){}function s(p,n){if(C.hasOwnProperty(n))t=n;m=p=='light'||p=='dark'?p:'auto';var r=m=='auto'?q&&q.matches?'dark':'light':m,x=d.querySelectorAll('meta[name=theme-color]'),i=x.length,z=h.hasAttribute('data-mode');z&&A(S,'');A('data-theme',t);A('data-mode',r);while(i-->1)x[i].remove();x[0]&&(x[0].setAttribute('content','#'+C[t].substr(r<'e'?6:0,6)),x[0].removeAttribute('media'));z&&R(function(){R(function(){h.removeAttribute(S)})});w.dispatchEvent(new Event('tl-mode'));return r}s(a.mode,a.theme);q&&q.addEventListener&&q.addEventListener('change',function(){m=='auto'&&s(m)});w.__tlAppearance={set:s,pref:function(){return m},theme:function(){return t}}})(window,document)`;
+// Eigene Farben (R5): fertiger CSS-Text aus tl-appearance-css (Gerätedaten, erzeugt von lib/color.js beim Wählen) als
+// <style id="tl-colors"> ohne @layer – gewinnt so gegen @layer tokens; das Skript rechnet nichts. Die Selektoren hängen an
+// data-theme/data-mode, damit gilt auch ein Wechsel von Theme oder Modus ohne Neuladen.
+export const COLORS_STYLE_ID = "tl-colors";
+export const BOOT = `(function(w,d){var C={${packed}},h=d.documentElement,S='data-theme-switching',k='tl-appearance',l,a,q,m,t='studio',R=w.requestAnimationFrame,A=(k,v)=>h.setAttribute(k,v),y=d.createElement('style');y.id="${COLORS_STYLE_ID}";try{l=localStorage;y.textContent=l.getItem(k+'-css')||'';a=JSON.parse(l.getItem(k))}catch(e){}d.head.appendChild(y);try{q=w.matchMedia('(prefers-color-scheme: dark)')}catch(e){}function s(p,n){if(C.hasOwnProperty(n))t=n;m=p=='light'||p=='dark'?p:'auto';var r=m=='auto'?q?.matches?'dark':'light':m,x=d.querySelectorAll('meta[name=theme-color]'),i=x.length,z=h.hasAttribute('data-mode');z&&A(S,'');A('data-theme',t);A('data-mode',r);while(i-->1)x[i].remove();if(x=x[0])x.content='#'+C[t].substr(r<'e'?6:0,6),x.removeAttribute('media');z&&R(()=>R(()=>h.removeAttribute(S)));w.dispatchEvent(new Event('tl-mode'));return r}s(a?.mode,a?.theme);q?.addEventListener?.('change',()=>m=='auto'&&s(m));w.__tlAppearance={set:s,pref:()=>m,theme:()=>t}})(window,document)`;

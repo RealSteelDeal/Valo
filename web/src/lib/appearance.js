@@ -3,10 +3,12 @@
 // Startskript und Einstellungen dieselbe Regel nutzen; in der iPhone-App zusätzlich über das native Plugin
 // „Appearance“ (Statusleiste, Tastatur, Datums-Räder, Hintergrund der WebView).
 import { isNative } from './platform.js';
-import { THEME_COLORS } from './appearanceBoot.js';
+import { THEME_COLORS, COLORS_STYLE_ID } from './appearanceBoot.js';
 import { canViewTransition, circleRadius, EASE_IN_OUT, reducedMotion } from './motion.js';
 
 export const APPEARANCE_KEY = 'tl-appearance';
+// Eigene Farben (R5): fertiger CSS-Text für beide Modi aller Themes, vom Startskript eingefügt (Gerätedaten)
+export const COLORS_CSS_KEY = 'tl-appearance-css';
 export const MODES = ['auto', 'light', 'dark'];
 export const MODE_CHOICES = [
 	{ key: 'auto', label: 'Automatisch' },
@@ -197,10 +199,10 @@ export async function applyNative(a = readAppearance()) {
 	}
 }
 
-/** Kurzfassung für Einstellungen: „Studio · Automatisch (gerade hell)“. */
-export function appearanceSummary(theme, pref, resolved) {
+/** Kurzfassung für Einstellungen: „Studio · Automatisch (gerade hell)“, mit eigenen Farben „Studio · eigene Farben · …“. */
+export function appearanceSummary(theme, pref, resolved, own = false) {
 	const t = THEME_CHOICES.find((c) => c.key === theme) ?? THEME_CHOICES[0];
-	return `${t.label} · ${modeSummary(pref, resolved)}`;
+	return `${t.label}${own ? ' · eigene Farben' : ''} · ${modeSummary(pref, resolved)}`;
 }
 
 /** Kurzfassung des Modus: „Automatisch (gerade hell)“, „Hell“, „Dunkel“. */
@@ -208,4 +210,67 @@ export function modeSummary(pref, resolved) {
 	if (pref === 'light') return 'Hell';
 	if (pref === 'dark') return 'Dunkel';
 	return `Automatisch (gerade ${resolved === 'dark' ? 'dunkel' : 'hell'})`;
+}
+
+// ---------- Eigene Farben (R5, Konzept design.md 5) ----------
+// Die Wahl steht in tl-appearance.colors ({ theme: { accent|info|icon|chart: id | 'accent' | { custom: '#rrggbb' } } },
+// je Theme, nur Abweichungen von der Vorgabe; geprüft in lib/color.js). Gerechnet wird nur beim Wählen bzw. nach einem
+// Update (syncColorCache); das Startskript fügt den fertigen CSS-Text aus tl-appearance-css ein.
+
+/** Gespeicherte eigene Farben (roh; lib/color.js prüft sie). */
+export function colorsPref() {
+	const c = readAppearance().colors;
+	return c && typeof c === 'object' && !Array.isArray(c) ? c : {};
+}
+
+/** CSS-Text der eigenen Farben anwenden (Element des Startskripts, sonst neu); Übergänge für einen Frame aus. */
+export function applyColorsCss(css) {
+	const doc = globalThis.document;
+	if (!doc?.head) return;
+	let el = doc.getElementById(COLORS_STYLE_ID);
+	if (!el) {
+		el = doc.createElement('style');
+		el.id = COLORS_STYLE_ID;
+		doc.head.appendChild(el);
+	}
+	if (el.textContent === css) return;
+	const root = doc.documentElement;
+	root.setAttribute('data-theme-switching', '');
+	el.textContent = css;
+	const raf = globalThis.requestAnimationFrame;
+	if (raf) raf(() => raf(() => root.removeAttribute('data-theme-switching')));
+	else root.removeAttribute('data-theme-switching');
+}
+
+/** Eigene Farben speichern (geprüfte Wahl und fertiger CSS-Text aus lib/color.js) und sofort anwenden. */
+export function saveColors(colors, css) {
+	const next = normalizeAppearance(readAppearance());
+	if (colors && Object.keys(colors).length) next.colors = colors;
+	else delete next.colors;
+	const s = storage();
+	try {
+		s?.setItem(APPEARANCE_KEY, JSON.stringify(next));
+		if (css) s?.setItem(COLORS_CSS_KEY, css);
+		else s?.removeItem(COLORS_CSS_KEY);
+	} catch { /* privat: gilt bis zum Neuladen */ }
+	applyColorsCss(css || '');
+}
+
+/**
+ * Cache der eigenen Farben nachziehen (Layout beim Start): Nach einem App-Update kann sich die Ableitung geändert haben,
+ * und ein fehlender bzw. verwaister Cache wird ergänzt bzw. entfernt. lib/color.js lädt nur, wenn Farben gewählt sind.
+ */
+export async function syncColorCache(load = () => import('./color.js')) {
+	const colors = colorsPref();
+	let stored = null;
+	try { stored = storage()?.getItem(COLORS_CSS_KEY) ?? null; } catch { /* blockiert */ }
+	if (!Object.keys(colors).length) {
+		if (stored !== null) saveColors(null, '');
+		return '';
+	}
+	const { appearanceCss, normalizeColors } = await load();
+	const norm = normalizeColors(colors);
+	const css = appearanceCss(norm);
+	if (css !== stored || JSON.stringify(norm) !== JSON.stringify(colors)) saveColors(norm, css);
+	return css;
 }
