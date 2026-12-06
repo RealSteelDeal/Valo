@@ -23,6 +23,8 @@
 	import '$lib/progressField';
 	import { onboarding } from '$lib/onboarding';
 	import { loadConsent, readConsent, onConsent, consentGate, requiresA, uploadsHeld } from '$lib/consent';
+	import { progress as progressField } from '$lib/progressField';
+	import { showAchievements } from '$lib/achieve';
 	import { refreshPush, releaseDevice } from '$lib/push';
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
 	import { pb, pendingWrites, onAuthRejected } from '$lib/pb';
@@ -33,7 +35,9 @@
 	import { isNative } from '$lib/platform';
 	import TabBar from '$lib/TabBar.svelte';
 	import { showsTabs } from '$lib/nav';
-	import { canViewTransition, installSwitchGlow, moments, navTransition, reducedMotion, tabsStay } from '$lib/motion';
+	import { canViewTransition, installSwitchGlow, moments, navTransition, reducedMotion, tabsStay, isFeier } from '$lib/motion';
+	// Schalter „Erfolge zeigen“ (Erfolge K1): aus = jede Feier sofort im Endzustand; Rückmeldungen laufen weiter
+	moments.setEnabled((kind) => !isFeier(kind) || showAchievements(progressField.get()));
 	import '../app.css';
 
 	let { children } = $props();

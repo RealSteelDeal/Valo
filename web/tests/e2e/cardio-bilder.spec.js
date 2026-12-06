@@ -132,6 +132,9 @@ test('Draußen ohne Bild: Piktogramm ohne Knopf; Laufband aus dem Cache auch off
 	// Nicht antippbar sieht anders aus als der Knopf: kein Rahmen, kein Info-Symbol
 	expect(await pict.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
 	await expect(pict.locator('.tap')).toHaveCount(0);
+	// Gerät aus der Vorgabe gesetzt: eine Zeile mit „Ändern“ statt der Auswahl (E8)
+	await expect(step.getByRole('radiogroup', { name: /^Aktivität/ })).toHaveCount(0);
+	await step.getByRole('button', { name: /^Aktivität .* ändern: Gehen \(draußen\)$/ }).click();
 	await step.getByRole('radio', { name: 'Laufen (draußen)' }).click();
 	await expect(step.getByRole('img', { name: 'Laufen (draußen): Piktogramm' }).locator('svg')).toHaveAttribute('data-icon', 'laufen');
 	// Ein Studiogerät auf derselben Karte zeigt sein Bild; einmal geladen, bleibt es in der Sitzung ohne Netz

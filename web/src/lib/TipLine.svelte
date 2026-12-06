@@ -2,6 +2,7 @@
 	Tipp als Zeile in der Einheit (nur „stagnation“, höchstens eine je Einheit): Kante --tip-edge links in --info
 	(Verschlanken N11), Glühbirne, Text, rechts der Info-Knopf (WhySheet, „Warum: <Titel>“). „Verstanden“ und „Nicht
 	mehr zeigen“ im Warum-Sheet. Nie modal, keine Haptik.
+	compact: Hinweiszeile der Übungskarte (Verschlanken N18): Text auf zwei Zeilen gekürzt, ganz im Warum-Sheet.
 -->
 <script>
 	import WhySheet from './WhySheet.svelte';
@@ -9,7 +10,7 @@
 	import { tipsState, markShown, acknowledge, never, stillShown } from './tips.js';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 
-	let { tip = null } = $props();
+	let { tip = null, compact = false } = $props();
 	let tv = $state(tipsState.get());
 	let why = $state(null);
 	const visible = $derived(stillShown(tip, tv));
@@ -19,14 +20,14 @@
 </script>
 
 {#if tip && visible}
-	<div class="tipline" data-tip={tip.id}>
+	<div class="tipline" class:compact data-tip={tip.id}>
 		<Lightbulb aria-hidden="true" />
 		<p><b>{tip.title}.</b> {tip.text}</p>
 		<InfoButton label="Warum: {tip.title}" open={why === tip} onclick={() => (why = tip)} />
 	</div>
 {/if}
 
-<WhySheet item={why} onclose={() => (why = null)} onok={(t) => { why = null; acknowledge(t.key); }} onnever={(t) => { why = null; never(t.key); }} />
+<WhySheet lead={compact} item={why} onclose={() => (why = null)} onok={(t) => { why = null; acknowledge(t.key); }} onnever={(t) => { why = null; never(t.key); }} />
 
 <style>
 	.tipline {
@@ -36,4 +37,6 @@
 	.tipline > :global(svg) { width: 16px; height: 16px; align-self: start; margin-top: 3px; color: var(--info-ink); }
 	p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
 	p b { color: var(--ink); font-weight: 600; }
+	.compact { margin-top: 0; }
+	.compact p { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

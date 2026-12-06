@@ -43,6 +43,15 @@ Abweichungen von den Empfehlungen und Ergänzungen:
 - Datenschutzseite Fassung 5 (gezeigte Meilensteine, Kennung und Datum, Kategorie „Trainings“).
 - Noch nicht: `progress.show` (K1), Karte „Erreicht“ und die übrigen Feiern (EF-3).
 
+## Umsetzung EF-3 (6. 12. 2026)
+
+- `lib/achieve.js` (rein bis auf `tl-moments`): `weekReached`/`weekMoment` (B3, nur beim Übergang, Kraft-Teil und `weekMet` getrennt), `planStart` (Momente der Startseite einmal je Woche bzw. Tag), `startCalm`/`feierLocked`/`avoidedKeys` (J3), `showAchievements`/`withShow` (K1).
+- `celebrationAllowed({ shoulder, shoulderRise, locked, avoid })` in `motion.js`; `FEIER_KINDS` (bestwert, wochenziel, meilenstein, zone2) laufen nur bei „Erfolge zeigen“ (`moments.setEnabled` im Layout), Rückmeldungen (erledigt, upload, gewicht, heute) immer.
+- Zusammenfassung: Zeile „Kraft-Soll geschafft – Serie jetzt n Wochen“ bzw. „Woche geschafft …“ (keine eigene Karte, Kartengrenze), Karte „Neue Bestwerte“ in Gold (D2) ohne Meiden-Übungen, Haptik höchstens einmal, mit Feier kein Tipp.
+- Startseite: Wochenziel-Folge C2 c → D10 b → C4 c ≤ 2 s, Serien-Badge in Gold; die übrigen M3a-Momente aus [`animationen.md`](animationen.md) 14.5.
+- Schalter „Erfolge zeigen“ in Einstellungen → „Tipps & Erfolge“ (`progress.show`); Datenschutzseite Fassung 6.
+- Nicht in diesem Schnitt (E8 baut Einheit und Abschluss gleichzeitig um, Rest für M2): `UndoToast`-Variante `record`, Satzknopf-Aufleuchten, Vorher/Nachher in `SessionSummary`, Live-Gating in der Einheit.
+
 ---
 
 ## 1 Kurzfazit

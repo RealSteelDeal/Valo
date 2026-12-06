@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
@@ -34,7 +34,7 @@ async function startKraft(page) {
 test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page }) => {
 	await startKraft(page);
 	await goToStep(page, 'Hyperextension');
-	await item(page, 'Hyperextension').getByRole('button', { name: 'Hilfe zu Hyperextension' }).click();
+	await cardMenu(page, 'Hyperextension', 'Hilfe zu Hyperextension');
 	const sheet = page.getByRole('dialog', { name: 'Hyperextension' });
 	await expect(sheet).toBeVisible();
 	await expect(sheet).toContainText('Hyperextension-Bank');
@@ -267,6 +267,7 @@ test('Hinweis gleitet mit dem Pausen-Panel, laufender Timer-Ring ohne Dauer-Tran
 
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '40');
 	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
 	const toast = page.locator('.toast');
@@ -727,11 +728,11 @@ for (const width of [390, 360]) {
 		const bp = item(page, 'Beinpresse');
 		await page.fill('[aria-label="Gewicht Beinpresse"]', '62,5');
 		await expect(bp.locator('.platebtn')).toHaveText('Je Seite 25 + 5 + 1,25');
-		await bp.getByRole('button', { name: 'Aufwärmsätze' }).click();
+		await plusMenu(page, 'Beinpresse', 'Aufwärmsätze');
 		await bp.locator('.warm button.wset').first().click();
 		await bp.locator('[aria-label="Satz 1"]').click();
 		await expect(bp.locator('.rir')).toBeVisible();
-		await expect(bp.getByRole('button', { name: 'Drop-Satz' })).toBeVisible();
+		await expect(bp.getByRole('button', { name: 'Aufwärm- oder Drop-Satz zu Beinpresse' })).toBeVisible();
 		await noScroll();
 		expect(await smallIn(page, 'main button, main input:not([type=range]), main select, main a, header a, header button')).toEqual([]);
 		// RIR-Knöpfe gleich breit in einer Zeile

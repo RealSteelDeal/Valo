@@ -209,6 +209,20 @@ export function exerciseFlags(ex, c = coach.get(), legacy = legacyAccount()) {
 	return out;
 }
 
+/**
+ * Eine Markierung je Übung für Picker und Übungskarte der Einheit (Meiden vor Klären, das Entscheidende zuerst und mit
+ * Kurzlabel, damit es am Handy ganz lesbar bleibt; volles Label im title): { tone: 'avoid' | 'ask', text, title } oder null.
+ */
+export function exerciseFlag(ex, c = coach.get(), legacy = legacyAccount()) {
+	const f = exerciseFlags(ex, c, legacy);
+	if (f.avoid.length) {
+		const text = `Meiden (${areaLabel(f.avoid[0].area) || 'Schulter'})`;
+		return { tone: 'avoid', text, title: text };
+	}
+	if (f.ask.length) return { tone: 'ask', text: `Mit Behandlungsteam klären: ${stressShort(f.ask[0].tag)}`, title: `${stressLabel(f.ask[0].tag)} – mit Behandlungsteam klären` };
+	return null;
+}
+
 /** Alter aus profile.birth_year (ganzzahlig) oder null. */
 export const ageOf = (profile, now = new Date()) => {
 	const y = Number(profile?.birth_year);

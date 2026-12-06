@@ -81,7 +81,7 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 	await page.goto('/einstellungen#studio');
 	await page.getByRole('button', { name: 'Scheibenrechner für Beinpresse entfernen' }).click();
 	await expect(rows).toHaveCount(0);
-	await expect(page.getByText('Noch keine. Einrichten in der Einheit über „Letztes Mal“ bei einer Übung.')).toBeVisible();
+	await expect(page.getByText('Noch keine. Einrichten in der Einheit über das Menü einer Übung, „Scheibenrechner“.')).toBeVisible();
 	await page.getByRole('status').filter({ hasText: 'Beinpresse entfernt' }).getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(rows).toHaveCount(1);
 	await expect.poll(() => db.user.plates.ex.bp).toEqual({ base: 20, sides: 2 });

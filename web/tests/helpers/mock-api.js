@@ -103,7 +103,7 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 5, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 6, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -568,7 +568,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 5, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 6, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 
@@ -617,6 +617,51 @@ export async function endTraining(page) {
 	await page.getByRole('dialog', { name: 'Training' }).getByRole('button', { name: 'Training beenden' }).click();
 	await page.getByRole('dialog', { name: 'Training beenden?' }).getByRole('button', { name: 'Ja, beenden' }).click();
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
+}
+
+/**
+ * Übungskarte (Verschlanken N18): Hilfe, Verlauf und Notiz, Scheiben und Gewichtsschritt liegen im Menü ⋯ „Mehr zu …“.
+ * action = Name des Knopfs im Menü („Hilfe zu Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
+ */
+export async function cardMenu(page, name, action) {
+	await page.getByRole('button', { name: `Mehr zu ${name}` }).first().click();
+	await page.getByRole('dialog', { name }).getByRole('button', { name: action }).click();
+	// Menü und Ziel heißen beide wie die Übung: warten, bis das Menü ausgeblendet ist (keine gestapelten Sheets)
+	await page.waitForFunction(() => !document.querySelector('[data-slot="sheet-content"][data-ending-style]'));
+}
+
+/** Abschluss (N19): Cardio-Teil bzw. „Notiz“ aufklappen (Akkordeon mit Teaser, zugeklappt nach „Training beenden“). */
+export async function openPart(page, title) {
+	const esc = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const details = page.locator('.fin details.part').filter({ has: page.locator('summary .dc-title', { hasText: new RegExp(`^${esc}$`) }) }).first();
+	if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click();
+	return details;
+}
+
+/** „+“ am Satzraster: option = „Aufwärmsätze“ oder „Drop-Satz“. */
+export async function plusMenu(page, name, option) {
+	await page.getByRole('button', { name: `Aufwärm- oder Drop-Satz zu ${name}` }).first().click();
+	await page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' }).getByRole('button', { name: new RegExp(`^${option}`) }).click();
+}
+
+/** „+“ am Satzraster: was gerade geht → { warm, drop } (true = antippbar; ohne „+“ beides false). Schließt das Sheet wieder. */
+export async function plusOffers(page, name) {
+	const btn = page.getByRole('button', { name: `Aufwärm- oder Drop-Satz zu ${name}` });
+	if (!(await btn.count())) return { warm: false, drop: false };
+	// geht gerade nichts, öffnet „+“ kein Sheet (nur eine Blase mit dem Grund)
+	if ((await btn.first().getAttribute('aria-disabled')) === 'true') return { warm: false, drop: false };
+	await btn.first().click();
+	const sheet = page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' });
+	const state = async (label) => {
+		const b = sheet.getByRole('button', { name: new RegExp(`^${label}`) });
+		await sheet.waitFor();
+		return (await b.count()) > 0 && (await b.isEnabled());
+	};
+	const res = { warm: await state('Aufwärmsätze'), drop: await state('Drop-Satz') };
+	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+	await sheet.waitFor({ state: 'detached' });
+	await page.waitForFunction(() => !document.body.style.overflow);
+	return res;
 }
 
 /** Fokus-Ansicht: über die Übersicht zum Schritt springen, dessen Titel `text` enthält. */

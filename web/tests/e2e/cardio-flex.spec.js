@@ -25,6 +25,9 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 
+	// Dauerknöpfe erst nach „von X min“ (E8)
+	await expect(page.locator('.dur')).toHaveCount(0);
+	await page.getByRole('button', { name: 'von 45 min – Dauer Ausdauer ändern' }).click();
 	await expect(page.locator('.dur .dv')).toHaveText('45 min');
 	await page.getByRole('button', { name: 'Dauer Ausdauer 5 Minuten kürzer' }).click();
 	await page.getByRole('button', { name: 'Dauer Ausdauer 1 Minute kürzer' }).click();
@@ -32,15 +35,16 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 	await expect(page.locator('.tm')).toHaveText('39:00');
 	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Crosstrainer' }).click();
 
-	await page.getByRole('button', { name: '+ Weiteres Gerät' }).click();
+	await page.getByRole('button', { name: 'Weiteres Gerät' }).click();
 	await expect(h2(page)).toHaveText('Ausdauer · 2');
-	await expect(page.locator('.dur .dv')).toHaveText('15 min');
+	await expect(page.locator('.of')).toHaveText('von 15 min');
 	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer · 2' }).getByRole('radio', { name: 'Rad' }).click();
 	await page.reload();
 	await expect(h2(page)).toHaveText('Ausdauer · 2');
 
 	await endTraining(page);
 	await expect(page.locator('details.part')).toHaveCount(2);
+	await expect(page.locator('details.part[open]')).toHaveCount(0);
 	await expect(page.locator('details.part').nth(0).locator('summary')).toContainText('Crosstrainer · 0 min');
 	await page.locator('details.part').nth(0).locator('summary').click();
 	await page.getByLabel('Ausdauer-Minuten').fill('39');
@@ -58,11 +62,11 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ page }) => {
 	const db = await start(page, 'Mittwoch');
 	await endTraining(page);
-	await page.locator('.fin').getByRole('button', { name: '+ Weiteres Gerät' }).click();
+	await page.locator('.fin').getByRole('button', { name: 'Weiteres Gerät' }).click();
 	await expect(page.getByLabel('Minuten Ausdauer · 2')).toBeVisible();
 	await page.getByRole('button', { name: 'Ausdauer · 2 entfernen' }).click();
 	await expect(page.getByLabel('Minuten Ausdauer · 2')).toHaveCount(0);
-	await page.locator('.fin').getByRole('button', { name: '+ Weiteres Gerät' }).click();
+	await page.locator('.fin').getByRole('button', { name: 'Weiteres Gerät' }).click();
 	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer · 2' }).getByRole('radio', { name: 'Rudern' }).click();
 	await page.getByLabel('Minuten Ausdauer · 2').fill('10');
 	await saveSession(page);
@@ -73,6 +77,7 @@ test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ pa
 test('Krafttag: Aufwärmen bleibt Pflicht, Dauer aber frei', async ({ page }) => {
 	await start(page, 'Krafttag');
 	await expect(page.getByRole('button', { name: 'Weglassen' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'von 10 min – Dauer Aufwärmen ändern' }).click();
 	await page.getByRole('button', { name: 'Dauer Aufwärmen 5 Minuten kürzer' }).click();
 	await expect(page.locator('.tm')).toHaveText('5:00');
 	await page.getByRole('button', { name: 'Dauer Aufwärmen 5 Minuten kürzer' }).click();
@@ -81,5 +86,5 @@ test('Krafttag: Aufwärmen bleibt Pflicht, Dauer aber frei', async ({ page }) =>
 	await page.getByRole('button', { name: 'Dauer Aufwärmen 1 Minute länger' }).click();
 	await expect(page.locator('.tm')).toHaveText(/^1:5\d|^2:00$/);
 	await goToStep(page, 'Ausdauer');
-	await expect(page.getByRole('button', { name: '+ Weiteres Gerät' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Weiteres Gerät' })).toBeVisible();
 });

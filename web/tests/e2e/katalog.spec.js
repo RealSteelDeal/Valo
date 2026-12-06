@@ -120,6 +120,10 @@ test('Einheit: Zone 2 draußen zeigt die Aktivität statt der Studiogeräte, Dra
 	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Gehen (draußen)');
 	await expect(step.getByText('Laufband mit Steigung', { exact: false })).toHaveCount(0);
 	await expect(step.getByRole('button', { name: /^Hilfe zu/ })).toHaveCount(0);
+	// Gerät aus der Vorgabe gesetzt: eine Zeile mit „Aktivität ändern“ statt der Auswahl (E8); der Name steht schon im
+	// Kartentitel und nicht ein zweites Mal in der Zeile (Review E8, keine Dublette)
+	await expect(step.locator('.actline')).toHaveText('Aktivität ändern');
+	await step.getByRole('button', { name: /^Aktivität .* ändern: Gehen \(draußen\)$/ }).click();
 	await expect(step.getByRole('radiogroup', { name: /^Aktivität/ }).getByRole('radio').first()).toHaveText('Gehen (draußen)');
 	await step.getByRole('radio', { name: 'Laufen (draußen)' }).click();
 	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Laufen (draußen)');

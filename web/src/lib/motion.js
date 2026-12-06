@@ -182,25 +182,34 @@ export const STAGGER_ROWS = 6;
 export const staggerDelay = (i) => (i < STAGGER_ROWS ? Math.min(i * STAGGER_STEP, 300) : null);
 
 /**
- * Prinzip 12 (Sicherheit vor Feier, G): keine Feier und kein Glanz, wenn in dieser Einheit ein Schulterwert ab 4
- * notiert ist oder der Tipp „Schulterwert steigt“ gilt. Die Information (Text, Zahl, Pokal) bleibt.
+ * Prinzip 12 (Sicherheit vor Feier, G; Erfolge J3): keine Feier und kein Glanz, wenn in dieser Einheit ein Schulterwert
+ * ab 4 notiert ist, der Tipp „Schulterwert steigt“ gilt, das Trainingsprofil auf diesem Gerät gesperrt ist (`locked`:
+ * ob eine Übung gemieden wird, ist dann unbekannt) oder es um eine Übung mit einer Belastung unter „Meiden“ geht
+ * (`avoid`). Die Information (Text, Zahl, Pokal) bleibt.
  */
 export const CELEBRATE_SHOULDER_MAX = 4; // (G)
-export const celebrationAllowed = ({ shoulder = 0, shoulderRise = false } = {}) => !shoulderRise && !(Number(shoulder) >= CELEBRATE_SHOULDER_MAX);
+export const celebrationAllowed = ({ shoulder = 0, shoulderRise = false, locked = false, avoid = false } = {}) =>
+	!shoulderRise && !locked && !avoid && !(Number(shoulder) >= CELEBRATE_SHOULDER_MAX);
 
 /**
  * Momente (G): höchstens ein Leuchten je Bildschirm und Moment; treffen mehrere zusammen, laufen sie nacheinander in
  * fester Reihenfolge. Was nicht an die Reihe kommt (Seite verlassen), zeigt nur den Endzustand.
  */
-export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'meilenstein', 'erledigt', 'upload', 'gewicht'];
+export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'meilenstein', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute'];
 export const MOMENT_GAP = 150; // Pause zwischen zwei Momenten (G)
+/**
+ * Feiern (Erfolge K1): der Schalter „Erfolge zeigen“ aus beendet nur diese sofort im Endzustand. Erledigt (D4 b),
+ * Upload fertig (D15 c), Gewicht eingetragen (F3 b) und der Trainingstag (D3 b) sind Rückmeldungen, keine Feier (G).
+ */
+export const FEIER_KINDS = ['bestwert', 'wochenziel', 'meilenstein', 'zone2'];
+export const isFeier = (kind) => FEIER_KINDS.includes(kind);
 
 /**
  * Warteschlange der Momente (rein bis auf den Zeitgeber). add({ kind, play, end }): `play()` startet das Leuchten und
  * gibt seine Dauer in ms zurück, `end()` setzt den Endzustand ohne Bewegung. Momente, die im selben Takt kommen,
- * werden nach MOMENT_ORDER sortiert; je Art läuft höchstens einer. `enabled()` = false (Schalter „Erfolge zeigen“, ab
- * EF) beendet jeden Moment sofort ohne Leuchten. Gespeichert wird nichts (welche Momente schon liefen, merken die
- * Seiten selbst ab E3/M3 und tragen den Schlüssel dann in storageInfo.js ein).
+ * werden nach MOMENT_ORDER sortiert; je Art läuft höchstens einer. `enabled(kind)` = false beendet den Moment sofort
+ * ohne Leuchten; die gemeinsame Schlange bekommt im Layout `setEnabled` (Schalter „Erfolge zeigen“ aus → keine Feier,
+ * `FEIER_KINDS`). Gespeichert wird nichts; welche Momente der Startseite schon liefen, merkt `achieve.js` (`tl-moments`).
  */
 export function createMoments({ schedule = (f, ms) => setTimeout(f, ms), cancel = (t) => clearTimeout(t), enabled = () => true } = {}) {
 	let pending = [];
@@ -220,7 +229,7 @@ export function createMoments({ schedule = (f, ms) => setTimeout(f, ms), cancel 
 	return {
 		add(m) {
 			if (!m) return;
-			if (!enabled()) { m.end?.(); return; }
+			if (!enabled(m.kind)) { m.end?.(); return; }
 			const same = pending.findIndex((p) => p.kind === m.kind);
 			if (same >= 0) { pending[same].end?.(); pending.splice(same, 1); }
 			pending.push(m);
@@ -233,6 +242,7 @@ export function createMoments({ schedule = (f, ms) => setTimeout(f, ms), cancel 
 			for (const m of pending) m.end?.();
 			pending = [];
 		},
+		setEnabled(fn) { enabled = typeof fn === 'function' ? fn : () => true; },
 		get size() { return pending.length; }
 	};
 }

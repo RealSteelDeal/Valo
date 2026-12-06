@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loginError } from '$lib/safeSend';
@@ -37,6 +37,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
+	import CloudCheck from '@lucide/svelte/icons/cloud-check';
 	import Check from '@lucide/svelte/icons/check';
 	import Scale from '@lucide/svelte/icons/scale';
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
@@ -54,6 +55,8 @@
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
 	import { coach } from '$lib/coach';
+	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, offlinePlacement, staggerDelay } from '$lib/motion';
+	import { planStart, startCalm, readSeen, writeSeen, showAchievements, feierLocked, weightFlash, doneId } from '$lib/achieve';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
 	let email = $state('');
@@ -85,6 +88,16 @@
 		quickErr = '';
 		today = new Date();
 		profileFromLog(body, ['kg']); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
+		flashWeight();
+	}
+	// F3 b: Die Gewichtszeile wird einmal 1 s --success-soft (nur Deckkraft), höchstens einmal je Tag (mit Körper
+	// gemeinsam), das Häkchen zeichnet sich ohne Ring (D8 b); Moment `gewicht`.
+	let weightFx = $state(false);
+	function flashWeight() {
+		const r = weightFlash(readSeen(), dayKey(new Date()));
+		writeSeen(r.next);
+		if (!r.flash) return;
+		moments.add({ kind: 'gewicht', play: () => { if (reducedMotion()) return 0; weightFx = true; setTimeout(() => (weightFx = false), 1100); return 1000; } });
 	}
 	let statsData = $state(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
 	// Gerade hochgeladene zählen, bis der Auswertungsstand sie enthält (sonst springt „erledigt“ kurz zurück).
@@ -130,6 +143,109 @@
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
 	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
+
+	// Erfolge EF-3 und Momente der Startseite (Animationen M3a): was läuft, entscheidet `planStart` (achieve.js), gemerkt
+	// in `tl-moments`. Erst mit bekanntem Serverstand (Cache), damit eine halb geladene Woche nichts auslöst.
+	const show = $derived(showAchievements(prog));
+	let mainEl = $state();
+	let doneFx = $state([]); // erledigte Einheiten, deren Häkchen gerade leuchtet (D4 b)
+	$effect(() => {
+		if (!user || !statsData?.at || !mainEl) return;
+		const args = { week, todayKey, planned: !!todayRoutine && !live.s, done: todayState.done.map((x) => x.done), show };
+		untrack(() => runMoments(args));
+	});
+	function runMoments(args) {
+		const res = planStart({ ...args, seen: readSeen(), calm: startCalm({ entries, week: args.week, locked: feierLocked() }) });
+		writeSeen(res.next);
+		if (!res.wochenziel && !res.zone2 && !res.heute && !res.erledigt.length) return;
+		tick().then(() => {
+			if (res.wochenziel) moments.add({ kind: 'wochenziel', play: playWeek });
+			if (res.zone2) moments.add({ kind: 'zone2', play: playZone2 });
+			if (res.erledigt.length) moments.add({ kind: 'erledigt', play: () => playDone(res.erledigt), end: () => (doneFx = []) });
+			if (res.heute) moments.add({ kind: 'heute', play: playHeute });
+		});
+	}
+	const HOP = [{ transform: 'translateY(0)' }, { transform: 'translateY(-10px)', offset: 0.4 }, { transform: 'translateY(0)' }];
+	const BEAT = [{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.5 }, { transform: 'scale(1)' }];
+	// C2 c → D10 b → C4 c als eine Feier, nacheinander, zusammen ≤ 2 s, ohne Feld-Leuchten: Welle über die erledigten
+	// Tage (300 ms, 60 ms Versatz), zwei Lichter in Gold um die Wochenkarte (900 ms), Flamme und Serienzahl (400 ms).
+	// Reduziert: ein kurzer Schein an der Karte.
+	function playWeek() {
+		const card = mainEl?.querySelector('.week');
+		if (!card) return 0;
+		if (reducedMotion()) { glowOnce(card, { tone: 'record', ms: 400 }); return 400; }
+		// nur erledigte Tage: offene tragen `data-kind=""` (Svelte setzt das Attribut auch bei einem leeren Text)
+		const dms = [...card.querySelectorAll(".days li:is([data-kind='kraft'], [data-kind='ausdauer']) .dm")].slice(0, 7);
+		dms.forEach((el, i) => play(el, HOP, { duration: 300, delay: i * 60, easing: EASE_OUT }));
+		const lights = dms.length ? 300 + (dms.length - 1) * 60 : 0;
+		traceBorder(card, { mode: 'two', ms: 900, delay: lights, color: 'var(--record)' });
+		const at = lights + 900;
+		const flame = card.querySelector('.streak .sflame');
+		const num = card.querySelector('.streak .scount');
+		if (flame) {
+			play(flame, BEAT, { duration: 400, delay: at, easing: EASE_OUT });
+			setTimeout(() => glowOnce(flame, { tone: 'record', ms: 400 }), at);
+		}
+		if (num && streak > 1) countUp(num, { from: streak - 1, to: streak, ms: 300, delay: at });
+		return at + 400;
+	}
+	// D9 b: nur Zone 2 erreicht – Zahl rollt (300 ms), die Karte leuchtet einmal (900 ms)
+	function playZone2() {
+		const card = mainEl?.querySelector('.week');
+		if (!card) return 0;
+		const el = card.querySelector('[data-part="zone2"]');
+		const z = Math.round(week?.zone2 || 0);
+		if (el && week?.soll) countUp(el, { to: z, ms: 300, format: (v) => `Zone 2 ${v}/${week.soll} min` });
+		glowOnce(card, { tone: 'ok', ms: 900 });
+		return 900;
+	}
+	// D4 b: neu erledigte Einheiten blenden über (200 ms), der Haken bekommt den grünen Schein (900 ms, OkText `saved`)
+	function playDone(ids) {
+		doneFx = ids;
+		for (const id of ids) {
+			const li = mainEl?.querySelector(`.done-list li[data-done="${CSS.escape(id)}"]`);
+			if (li && !reducedMotion()) play(li, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT });
+		}
+		return 900;
+	}
+	// D3 b mit D11 b, danach D16 a: ein Licht läuft einmal um die Heute-Karte (1 s), dabei Glanz über das Band (900 ms);
+	// danach „Starten“ zwei Atemzüge (je 900 ms, zusammen < 5 s). Reduziert: Rand und Knopf je ein kurzer Schein.
+	function playHeute() {
+		const card = mainEl?.querySelector('.today-card');
+		if (!card) return 0;
+		const btn = card.querySelector('.startrow .primary');
+		if (reducedMotion()) {
+			glowOnce(card, { ms: 400 });
+			if (btn) setTimeout(() => glowOnce(btn, { ms: 400 }), 500);
+			return 900;
+		}
+		traceBorder(card, { mode: 'run', ms: 1000, color: 'var(--primary)' });
+		const gloss = card.querySelector('.hero-gloss i');
+		if (gloss) play(gloss, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 900, easing: EASE_OUT });
+		if (!btn) return 1000;
+		setTimeout(() => glowOnce(btn, { ms: 900 }), 1100);
+		setTimeout(() => glowOnce(btn, { ms: 900 }), 2100);
+		return 3000;
+	}
+
+	// D15 c: Leert sich die Warteschlange, während Start offen ist, steht „Alle Einheiten hochgeladen“ mit einem grünen
+	// Wisch (600 ms), der bis zum Verlassen der Seite stehen bleibt; Moment `upload`.
+	let uploadedNow = $state(false);
+	let lastOutbox = outbox.length;
+	$effect(() => {
+		const n = outbox.length;
+		untrack(() => {
+			if (lastOutbox > 0 && n === 0 && online) moments.add({ kind: 'upload', play: () => { uploadedNow = true; return 600; }, end: () => (uploadedNow = true) });
+			if (n > 0) uploadedNow = false;
+			lastOutbox = n;
+		});
+	});
+	// F6 c: Offline-Hinweis unten über der Tab-Leiste (Start hat keine feste Aktionsleiste)
+	const offPlace = offlinePlacement({ tabs: true });
+	// E7 b / A4 c: Ohne Auswertungsstand beim Öffnen (erstes Laden, kein Cache) steht für „Zuletzt“ ein Gerüst, danach
+	// erscheint die Zeile einmal; mit Cache, beim Tab-Wechsel und Neuladen sofort.
+	const firstLoad = !statsData;
+	let statsLoading = $state(firstLoad);
 
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
@@ -188,6 +304,7 @@
 		bodyLog.sync();
 		progress.sync();
 		statsData = await loadStatsData();
+		statsLoading = false;
 		actUploaded = readUploadedActivities();
 	}
 
@@ -298,7 +415,7 @@
 	});
 </script>
 
-<main>
+<main bind:this={mainEl} class:offline={!!user && !online && !loginGate.pending}>
 	{#if !user || loginGate.pending}
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark /></h1>
@@ -313,21 +430,23 @@
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
 		</div>
 	{:else}
-		<!-- Sync-Status nur offline bzw. solange Einheiten warten (Einfach 3.1, N16): kein Status ohne Handlungsbedarf -->
+		<!-- Upload-Status nur, solange Einheiten warten (Einfach 3.1, N16); offline steht der Hinweis unten (F6 c) -->
 		{#snippet syncState()}
-			<div class="sync" role="status">
-				<Badge variant={outbox.length ? 'secondary' : 'outline'} class="h-7 gap-1.5 px-2.5 text-[13px]">
-					{#if outbox.length}<CloudUpload />{:else}<WifiOff />{/if}
-					{online ? 'Online' : 'Offline'}
-				</Badge>
-				<span class="mute">
-					{#if !online}Einheiten werden später hochgeladen{/if}
-					{#if outbox.length}{!online ? ' · ' : ''}{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} auf Upload{/if}
-					{#if outbox[0]?.error} · Fehler: {outbox[0].error}{/if}
-				</span>
-			</div>
+			{#if outbox.length}
+				<!-- nur der Upload-Stand: ob offline, sagt der Hinweis unten (keine Dublette, Einfach Regel 8) -->
+				<div class="sync wait" role="status">
+					<CloudUpload aria-hidden="true" />
+					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} auf Upload{#if outbox[0]?.error}{` · Fehler: ${outbox[0].error}`}{/if}</span>
+				</div>
+			{:else}
+				<!-- D15 c: Wisch in --success-soft, bleibt bis zum Verlassen der Seite -->
+				<div class="sync upl" role="status" data-testid="uploaded-now"><CloudCheck aria-hidden="true" /><span>Alle Einheiten hochgeladen</span></div>
+			{/if}
 		{/snippet}
-		<PageHeader title={greeting} eyebrow={dateLabel} bar="Start" class="top" extra={!online || outbox.length ? syncState : undefined} />
+		<PageHeader title={greeting} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
+		{#if !online}
+			<p class="offbar" data-place={offPlace} role="status" data-testid="offline-bar"><WifiOff aria-hidden="true" /><span><b>Offline</b>{#if !outbox.length}{' · '}Einheiten werden später hochgeladen{/if}</span></p>
+		{/if}
 
 		{#if live.s}
 			<Button href="/einheit" size="lg" class="resume primary mt-5 h-12 w-full justify-between">
@@ -363,11 +482,11 @@
 					<ul class="done-list">
 						{#each todayState.done as slot (slot.done.id)}
 							{@const e = slot.done}
-							<li>
+							<li data-done={doneId(e)}>
 								<a href={entryHref(e)}>
 									<KindIcon kind={e.kind} size="sm" />
 									<span class="dtx">
-										<span class="tl-eyebrow"><OkText text="Erledigt" ok /></span>
+										<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
 										<b>{e.name}</b>
 										<small>{#each doneParts(e) as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
 										{#if e.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
@@ -388,6 +507,7 @@
 			{#if todayRoutine}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
 				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad)" data-state="planned">
+					<span class="hero-gloss" aria-hidden="true"><i></i></span>
 					<Card.Content class="grid gap-3 px-(--card-pad)">
 						<div class="tpl-head">
 							<KindIcon kind={todayRoutine.kind} />
@@ -418,10 +538,12 @@
 			<Card.Header class="whead px-(--card-pad)">
 				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/auswertung">Diese Woche<span class="sr-only">{' – Details'}</span></a></h2></Card.Title>
 				<Card.Action class="wact">
-					{#if pausedTo}
+					{#if !show}
+						<!-- „Erfolge zeigen“ aus (K1): kein Badge; die Serienzahl bleibt in der Auswertung -->
+					{:else if pausedTo}
 						<!-- pausiert: Text statt nur Farbe, Symbol circle-pause; die Zahl nur mit Serie (keine nackte 0) -->
 						<Badge class="streak paused h-auto min-h-7 shrink flex-wrap justify-start gap-x-1 gap-y-0 whitespace-normal bg-primary-soft text-primary-ink" data-paused={pausedTo} title="Serie pausiert bis {shortDay(pausedTo)}{streak ? ` · ${streak} ${streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll` : ''}"><CirclePause />{#if streak}<span class="snum">{streak} {streak === 1 ? 'Woche' : 'Wochen'}{' · '}</span>{/if}<span class="sto">pausiert bis {shortDay(pausedTo)}</span></Badge>
-					{:else if streak}<Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'}</Badge>{/if}
+					{:else if streak}<Badge class="streak gold h-7 gap-1" title="{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll"><span class="sflame"><Flame /></span>{#key streak}<span class="scount">{streak}</span>{/key}{' '}{streak === 1 ? 'Woche' : 'Wochen'}</Badge>{/if}
 					<ChevronRight class="wchev" aria-hidden="true" />
 				</Card.Action>
 			</Card.Header>
@@ -437,17 +559,17 @@
 				{#if fresh && pline}
 					<p class="wline" data-testid="week-line">{pline}</p>
 				{:else if wline.length}
-					<p class="wline" data-testid="week-line">{#each wline as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</p>
+					<p class="wline" data-testid="week-line">{#key wline.join('|')}{#each wline as part, i (i)}{#if i}{' · '}{/if}<span class="nw" data-part={part.startsWith('Zone 2') ? 'zone2' : undefined}>{part}</span>{/each}{/key}</p>
 				{/if}
 			</Card.Content>
 		</Card.Root>
 
 		<!-- Gewicht als eine Zeile ohne Abschnittstitel (V12 b, V8 b): Feld mit Einheit und „Eintragen“ als Rahmen -->
 		{#if todayKg != null}
-			<a class="rowbox bodyrow" href="/koerper">
+			<a class="rowbox bodyrow" class:flash={weightFx} href="/koerper">
 				<Scale class="ico" aria-hidden="true" />
 				<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
-				<Check class="okc" aria-label="eingetragen" />
+				<span class="okc-wrap" class:tl-draw={weightFx}><Check class="okc" aria-label="eingetragen" /></span>
 				<ChevronRight class="chev" aria-hidden="true" />
 			</a>
 		{:else if !bodyLocked}
@@ -493,9 +615,11 @@
 		<a class="tl-textbtn adjust" href="/plan">Routinen & Wochenplan</a>
 
 		<!-- „Zuletzt“ als eine Zeile mit Schulterwert und Link (V12 b, Einfach 3.1); ohne Einheit entfällt sie -->
-		{#if last}
+		{#if statsLoading && !last}
+			<div class="rowbox recent skel" aria-hidden="true" data-testid="recent-skeleton"><span class="tl-skeleton sk1"></span><span class="tl-skeleton sk2"></span></div>
+		{:else if last}
 			<ul class="rowbox recent">
-				<li>
+				<li class:tl-stagger={firstLoad} style:--stagger={firstLoad ? `${staggerDelay(0)}ms` : null}>
 					<a href={entryHref(last)} aria-label="Zuletzt: Einheit vom {fmtDate(last.started)} öffnen">
 						<History class="ico" aria-hidden="true" />
 						<span class="txt">
@@ -535,6 +659,7 @@
 	.brand { font-size: 44px; color: var(--heading); }
 	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
+	.sync.wait :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }
 	/* eigener Klassenname: `.today` träfe in dieser Komponente auch den heutigen Kalendertag `li.today` */
 	.heute { margin-top: 16px; display: grid; gap: 12px; }
 	:global(.setup) { margin-top: 16px; }
@@ -638,4 +763,41 @@
 	.lockedrow .unlock { flex: none; color: var(--info-ink); font-weight: 600; }
 	.switch { display: grid; gap: 10px; }
 	.switch p { margin: 0; font-size: 15px; }
+
+	/* Serie in Gold (Designkonzept Prinzip 5, Erfolge B3): Fläche --record-soft, Schrift --record-ink */
+	:global(.streak.gold) { background: var(--record-soft); color: var(--record-ink); }
+	.sflame { display: inline-grid; place-items: center; border-radius: 50%; }
+	.sflame :global(svg) { width: 14px; height: 14px; }
+	.scount { font-variant-numeric: tabular-nums; }
+	/* D11 b: Glanz über das Band der Heute-Karte (nur als Teil von D3 b): gleiche Lage und Kante wie .tl-hero::before */
+	.hero-gloss { position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise)); clip-path: var(--hero-band-clip); overflow: hidden; pointer-events: none; z-index: 1; }
+	.hero-gloss i { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--primary-foreground) 70%, transparent) 50%, transparent 80%); }
+	/* F6 c: Offline-Hinweis unten über der Tab-Leiste, blendet ein; der Inhalt bekommt darunter Platz */
+	.offbar {
+		position: fixed; z-index: 7; left: 16px; right: 16px; bottom: calc(68px + env(safe-area-inset-bottom) + 8px);
+		margin: 0 auto; max-width: 560px; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; box-sizing: border-box;
+		border-radius: var(--card-radius); background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--card-shadow); /* Status, kein Bedienelement: Kante nur dekorativ (--border), nicht --control-border */
+		font-size: 14px; color: var(--foreground); animation: off-in 200ms var(--ease-out) backwards;
+	}
+	.offbar :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }
+	@keyframes off-in { from { opacity: 0; transform: translateY(8px); } }
+	main.offline { padding-bottom: 88px; } /* Hinweis bis zwei Zeilen (360 px) samt Abstand */
+	/* D15 c: Wisch in --success-soft (600 ms), Endzustand = voll (keine Füllung über das Ende hinaus nötig) */
+	.sync.upl { position: relative; isolation: isolate; width: fit-content; padding: 4px 10px; border-radius: var(--radius-control); font-size: 14px; font-weight: 600; color: var(--success-ink); gap: 6px; }
+	.sync.upl::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--success-soft); transform-origin: left center; animation: upl-wipe 600ms var(--ease-out) backwards; }
+	.sync.upl :global(svg) { width: 18px; height: 18px; }
+	@keyframes upl-wipe { from { transform: scaleX(0); } }
+	/* F3 b: Gewichtszeile einmal 1 s --success-soft (nur Deckkraft); D8 b nur Häkchen ohne Ring */
+	.bodyrow { position: relative; }
+	.bodyrow.flash::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--success-soft); pointer-events: none; opacity: 0; animation: w-flash 1s var(--ease-out) backwards; }
+	.bodyrow > * { position: relative; }
+	@keyframes w-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+	.okc-wrap { display: inline-grid; flex: none; }
+	/* A4 c: Gerüst für „Zuletzt“ beim ersten Laden */
+	.skel { display: grid; gap: 6px; margin-top: var(--section-gap); padding: 12px var(--card-pad); min-height: var(--row-min-sub); box-sizing: border-box; }
+	.sk1 { height: 14px; width: 60%; }
+	.sk2 { height: 12px; width: 40%; }
+	@media (prefers-reduced-motion: reduce) {
+		.offbar, .sync.upl::before, .bodyrow.flash::before { animation: none; }
+	}
 </style>
