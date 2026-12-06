@@ -325,11 +325,6 @@
 	let onbV = $state(onboarding.get());
 	const setup = $derived(showSetupCard({ record: pb.authStore.record, templates: catalog.templates, state: onbV, place: 'plan' }));
 
-	function back() {
-		if (history.length > 1) history.back();
-		else goto('/');
-	}
-
 	onMount(() => {
 		if (!pb.authStore.isValid) {
 			goto('/');
@@ -398,7 +393,7 @@
 </script>
 
 <main class="planpage">
-	<PageHeader title="Plan" {back} sub="Wochenplan und Routinen" class="phead" />
+	<PageHeader title="Plan" sub="Wochenplan und Routinen" class="phead" />
 
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Woche" id="week-h" />

@@ -62,7 +62,7 @@ test('Feier einmal: Medaille mit Federn, Strahlen und Schein, einmal Haptik, am 
 
 	// Auswertung: Zeile ohne „Neu“, Raster mit Medaille und Datum, das nächste Ziel mit Rest
 	await page.getByRole('link', { name: 'Fertig' }).click();
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	const row = page.getByTestId('miles-row');
 	await expect(row).toContainText('Meilensteine · 1 erreicht');
 	await expect(row).not.toContainText('Neu');
@@ -167,7 +167,7 @@ test('ohne `celebrated` und mit veraltetem Stand: Speichern feiert und schreibt 
 	expect(db.user.progress?.celebrated).toBeUndefined();
 	// Auswertung mit frischem Stand: alles Erreichte (10 und 25 Einheiten) still eingetragen, nichts „Neu“
 	await page.getByRole('link', { name: 'Fertig' }).click();
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	const row = page.getByTestId('miles-row');
 	await expect(row).toContainText('erreicht');
 	await expect(row).not.toContainText('Neu');
@@ -179,7 +179,7 @@ test('erster Start still: ohne `celebrated` kein „Neu“ für Bestand, gezeigt
 	const db = await mockApi(page, { preset: old(10) });
 	db.user.tips = { v: 1, seen: { 'streak:4': { state: 'shown', first: '2026-10-05T16:00:00.000Z' } } };
 	await login(page);
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	const row = page.getByTestId('miles-row');
 	await expect(row).toContainText('Meilensteine · 1 erreicht');
 	await expect(row).not.toContainText('Neu');
@@ -202,7 +202,7 @@ test('gedämpft bei Schulterwert ab 4: keine Feier, keine Haptik; später „Neu
 	expect(db.user.progress.celebrated['einheiten-10']).toBeUndefined();
 
 	await page.getByRole('link', { name: 'Fertig' }).click();
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	const row = page.getByTestId('miles-row');
 	await expect(row).toContainText('Neu: 10 Einheiten');
 	await row.click();
@@ -240,7 +240,7 @@ for (const width of [390, 360]) {
 			const db = await mockApi(page, { preset: old(10) });
 			db.user.progress = { v: 1, pauses: [], celebrated: {} };
 			await login(page);
-			await page.goto('/auswertung');
+			await page.goto('/verlauf');
 			const row = page.getByTestId('miles-row');
 			await expect(row).toContainText('Neu: 10 Einheiten');
 			expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(44);

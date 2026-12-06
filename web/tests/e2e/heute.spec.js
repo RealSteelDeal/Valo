@@ -244,7 +244,7 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	await expect(last).toContainText('Schulter 2');
 	await expect(last).not.toContainText('Anstrengung');
 	await expect(last).not.toContainText('kcal');
-	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toHaveAttribute('href', '/einheiten/');
+	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toHaveAttribute('href', '/verlauf?tab=einheiten');
 	// Online ohne Wartendes: kein Status
 	await expect(page.locator('.sync')).toHaveCount(0);
 	await context.setOffline(true);
@@ -262,10 +262,10 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	// Woche: die ganze Karte führt zur Auswertung (gestreckter Link), Treffer auch mitten im Kalender
 	const week = page.locator('[data-slot=card].week');
 	// eigener Name, damit der Tab „Auswertung“ eindeutig bleibt
-	await expect(week.getByRole('link', { name: 'Diese Woche – Details' })).toHaveAttribute('href', '/auswertung');
+	await expect(week.getByRole('link', { name: 'Diese Woche – Details' })).toHaveAttribute('href', '/verlauf');
 	const wb = await week.boundingBox();
 	await page.mouse.click(wb.x + wb.width / 2, wb.y + wb.height - 12);
-	await expect(page).toHaveURL(/\/auswertung$/);
+	await expect(page).toHaveURL(/\/verlauf$/);
 	await page.goBack();
 	await last.getByRole('link').click();
 	await expect(page).toHaveURL(/\/einheiten\/bearbeiten\?id=ps0$/);

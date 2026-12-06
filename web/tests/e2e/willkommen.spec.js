@@ -157,8 +157,8 @@ test('Konto ohne Einwilligung A (im Dashboard angelegt, u3): Pflichtbildschirm v
 		cardio: []
 	}])));
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
-	await page.goto('/einheiten');
-	await expect(page).toHaveURL(/\/einwilligung\?ziel=%2Feinheiten/); // jede Seite führt zurück
+	await page.goto('/verlauf?tab=einheiten');
+	await expect(page).toHaveURL(/\/einwilligung\?ziel=%2Fverlauf%3Ftab%3Deinheiten/); // jede Seite führt zurück
 	await page.waitForTimeout(500);
 	expect(db.sessions).toEqual([]);
 	expect(db.consentBlocks || 0).toBe(0); // der Client hat gar nicht erst gesendet
@@ -175,7 +175,7 @@ test('Konto ohne Einwilligung A (im Dashboard angelegt, u3): Pflichtbildschirm v
 	await page.locator('.cs-bar').getByRole('button', { name: 'Einverstanden' }).click();
 	await expect.poll(() => db.consent.map((c) => `${c.kind}:${c.given}:${c.source}`)).toEqual(['a:true:onboarding']);
 	await expect.poll(() => db.sessions.length).toBe(1);
-	await expect(page).toHaveURL(/\/einheiten\/?$/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
 	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')).length)).toBe(0);
 	// Onboarding danach ohne „Deine Daten“
 	await page.goto('/willkommen');

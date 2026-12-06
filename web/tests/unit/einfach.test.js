@@ -24,7 +24,7 @@ test('Wortliste: „Weiteres Cardio“ und „Weitere Einheiten“ statt Aufwär
 	const chart = read('src/lib/WeekChart.svelte');
 	assert.doesNotMatch(chart, /Aufwärmen/);
 	assert.match(chart, /Weiteres Cardio/);
-	const auswertung = read('src/routes/auswertung/+page.svelte');
+	const auswertung = read('src/routes/verlauf/+page.svelte');
 	assert.match(auswertung, /<th>Weitere Einheiten<\/th><th>Zone&nbsp;2<\/th><th>Weiteres Cardio<\/th>/);
 	// „Ausdauer zusammen“ (Zone 2 + Weiteres Cardio): Kopf, Tabelle und Diagramm-Tooltip mit demselben Wort, kein „Summe“
 	assert.match(auswertung, /Ausdauer zusammen \{fmtNum\(now\.total/);
@@ -41,7 +41,7 @@ test('Wortliste: „Weiteres Cardio“ und „Weitere Einheiten“ statt Aufwär
 test('Wortliste: „Anstrengung 7/10“ in Listen, Abschluss und Bearbeiten', () => {
 	// Start zeigt seit E3 neu (V12 b) nur noch „Zuletzt“ als eine Zeile ohne Anstrengung; die Liste behält sie
 	assert.doesNotMatch(read('src/routes/+page.svelte'), /Anstrengung/);
-	assert.match(read('src/routes/einheiten/+page.svelte'), /`Anstrengung \$\{r\.rpe\}\/10 · `/);
+	assert.match(read('src/lib/SessionList.svelte'), /`Anstrengung \$\{r\.rpe\}\/10 · `/);
 	assert.match(einheit, /`\$\{s\.fin\.rpe\}\/10 · \$\{rpeLabel/);
 	assert.match(edit, /`\$\{form\.rpe\}\/10 · \$\{rpeLabel/);
 });
@@ -58,7 +58,7 @@ test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss un
 		assert.match(src, /<ShoulderField bind:value=/, name);
 		assert.doesNotMatch(src, /Schulter heute|' \/ 10'/, name);
 	}
-	assert.match(read('src/routes/einheiten/+page.svelte'), /Schulter \{r\.shoulder\}/);
+	assert.match(read('src/lib/SessionList.svelte'), /Schulter \{r\.shoulder\}/);
 	assert.match(read('src/routes/+page.svelte'), /`Schulter \$\{last\.shoulder\}`/); // Zeile „Zuletzt“ behält den Schulterwert
 });
 

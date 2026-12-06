@@ -54,7 +54,7 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await expect(page.locator('.shoulder').getByRole('button', { name: 'Warum: Schulter' })).toHaveAttribute('aria-expanded', 'false');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 
-	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert/);
 	await expect(page.getByRole('status')).toHaveText('Änderungen gespeichert.');
 	await expect(page.locator('.list li').first()).toContainText('Schulter 4'); // Liste unverändert ohne Skala
 	expect(db.batches).toHaveLength(1);
@@ -87,7 +87,7 @@ test('Löschen nur nach Sicherheitsfrage, Sätze werden mitgelöscht', async ({ 
 	expect(db.sessions).toHaveLength(2);
 	await page.getByRole('button', { name: 'Einheit löschen' }).click();
 	await page.getByRole('button', { name: 'Ja, löschen' }).click();
-	await expect(page).toHaveURL(/\/einheiten\/\?geloescht/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&geloescht/);
 	await expect(page.getByRole('status')).toHaveText('Einheit gelöscht.');
 	expect(db.sessions.map((s) => s.id)).toEqual(['s2']);
 	expect(db.set_logs.map((s) => s.id)).toEqual(['l9']);
@@ -106,7 +106,7 @@ test('Ungespeicherte Änderungen: Nachfrage beim Verlassen', async ({ page }) =>
 	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
 	await expect(page.getByLabel('Notiz')).toHaveValue('geändert');
 	await page.getByRole('link', { name: 'Zurück zur Liste' }).click();
-	await expect(page).toHaveURL(/\/einheiten\/$/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
 	expect(seen).toEqual(['Änderungen verwerfen?', 'Änderungen verwerfen?']);
 });
 
@@ -122,7 +122,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await saveSession(page);
 	await expect(page.getByText('1 Einheit wartet auf Upload')).toBeVisible();
 
-	await page.goto('/einheiten');
+	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list').getByText('noch nicht hochgeladen')).toBeVisible();
 	await page.locator('a[href*="pending="]').click();
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
@@ -184,7 +184,7 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	await expect(vol).toHaveText(/^Volumen: 2.085 kg$/);
 
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert/);
 	expect(db.batches).toHaveLength(1);
 	expect(db.batches[0].map((r) => `${r.method} ${r.url.replace('/api/collections/', '')}`)).toEqual(['PATCH sessions/records/s1', 'PATCH set_logs/records/l1', 'PATCH set_logs/records/l2', 'PATCH set_logs/records/l4']);
 	expect(db.batches[0][0].body).toEqual({ volume_kg: 2085 });
@@ -246,7 +246,7 @@ for (const width of [390, 360]) {
 				.filter((r) => r.w < 44 || r.h < 44)
 		);
 		expect(small).toEqual([]);
-		await page.goto('/einheiten');
+		await page.goto('/verlauf?tab=einheiten');
 		await page.locator('.list a').first().waitFor();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 	});

@@ -48,7 +48,7 @@ test('Studio-Formen kommen aus Tokens: eckig, Hervorhebungskarte, Tab-Leiste mit
 });
 
 test('Seitenkopf: Seiten nutzen PageHeader und haben kein eigenes h1', () => {
-	const pages = ['routes/einheiten/+page.svelte', 'routes/einheiten/bearbeiten/+page.svelte', 'routes/koerper/+page.svelte', 'routes/auswertung/+page.svelte',
+	const pages = ['routes/verlauf/+page.svelte', 'routes/einheiten/bearbeiten/+page.svelte', 'routes/koerper/+page.svelte',
 		'routes/einstellungen/+page.svelte', 'routes/einstellungen/training/+page.svelte', 'routes/plan/+page.svelte', 'routes/plan/uebungen/+page.svelte', 'routes/plan/aktualisieren/+page.svelte'];
 	for (const p of pages) {
 		const src = read(`src/${p}`);
@@ -238,7 +238,7 @@ test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Z
 	assert.match(read('src/lib/SessionSummary.svelte'), /var\(--num-md\)/);
 	// Körper und Auswertung zeigen ihre Kennzahlen als Kennzahlenzeile (N13, --kpi-value-size; Auswertung seit E3 neu, V17 b)
 	assert.match(read('src/routes/koerper/+page.svelte'), /<KpiRow items=\{kpis\}/);
-	assert.match(read('src/routes/auswertung/+page.svelte'), /<KpiRow items=\{weekKpis\}/);
+	assert.match(read('src/routes/verlauf/+page.svelte'), /<KpiRow items=\{weekKpis\}/);
 	for (const f of files('src', '.svelte')) {
 		const src = read(`src/${f}`);
 		// Abschnittsabstand nur über --section-gap (N1); Ausnahme die Einheit (N2, im Training groß) und die Unterabschnitte der Übungshilfe im Sheet

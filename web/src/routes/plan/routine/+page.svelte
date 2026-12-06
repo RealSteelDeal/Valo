@@ -563,7 +563,7 @@
 			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Gruppe', soll: 'Diese Routine' }} />{/if}
 			{#if coachLocked}<LockedNote text="Hinweise zu deinen Einschränkungen (Meiden, mit dem Behandlungsteam klären) fehlen: Dein Trainingsprofil ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 			{#if volChecks.length}<CheckItems items={volChecks} onwhy={openWhy} />{/if}
-			<p class="mute">Für die ganze Woche: Plan-Check unter Routinen & Wochenplan.</p>
+			<p class="mute">Für die ganze Woche: Plan-Check im Tab „Plan“.</p>
 		</div>
 	{/if}
 </BottomSheet>

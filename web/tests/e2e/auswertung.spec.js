@@ -36,8 +36,8 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(String(e)));
 	await login(page);
-	await page.getByRole('link', { name: 'Auswertung' }).click();
-	await expect(page).toHaveURL(/\/auswertung/);
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
+	await expect(page).toHaveURL(/\/verlauf/);
 
 	await expect(page.locator('.now')).toContainText('Krafttage');
 	await expect(page.locator('.now')).toContainText('Soll 56 min');
@@ -76,11 +76,11 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await page.getByRole('tab', { name: 'Schulter' }).click();
 	await expect(page.getByRole('img', { name: /Schulterwert über 2 Einheiten/ })).toBeVisible();
 
-	for (const t of ['Woche', 'Übungen', 'Schulter']) {
+	for (const t of ['Einheiten', 'Überblick', 'Übungen', 'Schulter']) {
 		await page.getByRole('tab', { name: t }).click();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 	}
-	await expect(page.getByRole('tab')).toHaveCount(3);
+	await expect(page.getByRole('tab')).toHaveCount(4);
 
 	// Export seit E2 unter Einstellungen → „Daten“ (Konzept Einfach 3.0): hier ein Textlink, der das Akkordeon öffnet
 	await page.getByRole('link', { name: 'Alle Einheiten als CSV: Einstellungen → Daten' }).click();
@@ -119,7 +119,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await expect(page.getByText('1 Einheit wartet auf Upload')).toBeVisible();
 	expect(db.sessions).toHaveLength(2);
 
-	await page.getByRole('link', { name: 'Auswertung' }).click();
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
 	await expect(page.locator('.pend-note')).toHaveText('1 Einheit noch nicht hochgeladen – bereits eingerechnet');
 	const z2 = page.locator('.now .tl-kpi-item', { hasText: 'Zone 2' });
 	await expect(z2.locator('.tl-kpi-value')).toHaveText('30\u00a0min');
@@ -153,7 +153,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
-	await page.getByRole('link', { name: 'Auswertung' }).click();
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
 	await expect(page.getByRole('heading', { name: 'Noch keine Einheit' })).toBeVisible();
 	await expect(page.locator('table')).toHaveCount(0);
 	// Leerzustand: ein Satz und eine Aktion – kein Link zu einem Export ohne Inhalt (Review E2)
@@ -185,7 +185,7 @@ test('Sätze je Muskelgruppe: Arbeitssätze dieser Woche, Haupt- und Nebenmuskel
 		{ key: 'br', kg: 40, reps: 12 }, { key: 'br', kg: 40, reps: 12 }
 	] }]) });
 	await login(page);
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	const sec = page.locator('details.vol');
 	await expect(sec.locator('.dc-title')).toHaveText('Sätze je Muskelgruppe');
 	await sec.locator('summary').first().click(); // Akkordeon (V17 b)
@@ -218,7 +218,7 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 		] }
 	]) });
 	await login(page);
-	await page.goto('/auswertung?tab=uebung&u=bp');
+	await page.goto('/verlauf?tab=uebung&u=bp');
 	const sec = page.locator('section.reprec');
 	await expect(sec.getByRole('heading', { name: 'Meiste Wdh je Gewicht' })).toBeVisible();
 	const table = sec.locator('table.reps').first();
@@ -241,7 +241,7 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 	await expect(sec.locator('table.reps').nth(1).locator('tbody tr')).toHaveCount(2);
 	await expect(sec.locator('table.reps').nth(1)).toContainText('20 kg');
 
-	await page.goto('/auswertung?tab=uebung&u=kz');
+	await page.goto('/verlauf?tab=uebung&u=kz');
 	await expect(sec.locator('thead th').first()).toHaveText('Gegengewicht');
 	await expect(sec.locator('tbody tr').first()).toContainText('25 kg');
 	await expect(sec.locator('tbody tr').nth(1)).toContainText('30 kg');
@@ -250,23 +250,23 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 	await expect(sec.getByText('Alle Gegengewichte (1 weitere)')).toBeVisible();
 	await expect(sec.getByText('Alle Gewichte', { exact: false })).toHaveCount(0);
 
-	await page.goto('/auswertung?tab=uebung&u=br');
+	await page.goto('/verlauf?tab=uebung&u=br');
 	await expect(sec.locator('tbody tr').first().locator('td').first()).toHaveText(/^61,25\s?kg$/);
 
 	// Zeit und Eigengewicht: kein Abschnitt, kein Status ohne Handlung
 	for (const key of ['plk', 'lse']) {
-		await page.goto(`/auswertung?tab=uebung&u=${key}`);
+		await page.goto(`/verlauf?tab=uebung&u=${key}`);
 		await expect(page.locator('#panel')).toBeVisible();
 		await expect(page.getByText('Werte als Tabelle')).toBeVisible();
 		await expect(sec).toHaveCount(0);
 		await expect(page.getByText('Meiste Wdh je Gewicht')).toHaveCount(0);
 	}
-	await page.goto('/auswertung?tab=uebung&u=lz');
+	await page.goto('/verlauf?tab=uebung&u=lz');
 	await expect(sec).toContainText('Bisher nur Sätze ohne Gewicht');
 	await expect(sec.locator('table')).toHaveCount(0);
 
 	await page.setViewportSize({ width: 360, height: 780 });
-	await page.goto('/auswertung?tab=uebung&u=bp');
+	await page.goto('/verlauf?tab=uebung&u=bp');
 	await expect(sec.locator('table.reps').first()).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 	expect(await sec.locator('.tablewrap').first().evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
