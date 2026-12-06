@@ -3,7 +3,7 @@ import { dayKey } from './phase.js';
 
 // Kontofeld users.progress (Erfolge, Konzept docs/konzepte/erfolge.md; Schnitt EF-1 = Paket 3 P3-4, auswertung-p3.md
 // 3.5). Zuerst nur die Pausen der Wochenserie: { v: 1, pauses: [{ from (Montag), to (Sonntag), at (ISO-Zeitpunkt der
-// letzten Änderung) }] }. Gefeierte Meilensteine (EF-2), der Schalter „Erfolge zeigen“ (EF-3) und der Jahresrückblick
+// letzten Änderung) }] }; seit EF-2 (P3-5) `celebrated` { <Meilenstein-ID>: Tag der Feier }. Der Schalter „Erfolge zeigen“ (EF-3) und der Jahresrückblick
 // (EF-4) kommen später in dasselbe Feld; Schlüssel, die dieser Stand nicht kennt, bleiben unverändert.
 // Kein Pausengrund (P3 B7a: „Krank“ wäre ein Gesundheitsdatum) – das Feld enthält nur Datumswerte und bleibt Klartext.
 // Nie in Mitteilungen, CSV, Health oder Push (Tests). Heißt nicht progress.js: das ist der Fortschritt der Einheit.
@@ -16,6 +16,9 @@ export const PAUSE_MAX_WEEKS = 4;
  * Wartezeit), weit hinter dem höchsten Serien-Meilenstein (52 Wochen). 80 Pausen ≈ 7 kB von 10 000 (Test).
  */
 export const PAUSES_MAX = 80;
+/** Höchstens so viele gefeierte Meilensteine (EF-2: 25 bekannte, Rest Reserve für spätere Stufen; G). */
+export const CELEBRATED_MAX = 40;
+const CELEBRATED_ID = /^[a-z0-9-]{1,40}$/;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ord = (k) => {
@@ -51,8 +54,20 @@ function validPause(p) {
 }
 
 /**
+ * Gefeierte Meilensteine (EF-2) { '<id>': 'YYYY-MM-DD' } normalisieren: ungültige Kennungen und Tage fallen weg,
+ * höchstens `CELEBRATED_MAX` (die frühesten). Fehlt der Schlüssel, bleibt er weg (= erster Start, `syncCelebrated`).
+ */
+function validCelebrated(c) {
+	if (!c || typeof c !== 'object' || Array.isArray(c)) return {};
+	const list = Object.entries(c).filter(([k, d]) => CELEBRATED_ID.test(k) && validDay(d));
+	list.sort((a, b) => ord(a[1]) - ord(b[1]) || (a[0] < b[0] ? -1 : 1));
+	return Object.fromEntries(list.slice(0, CELEBRATED_MAX));
+}
+
+/**
  * Feld normalisieren (rein): ungültige Pausen fallen weg, je Montag bleibt die zuletzt geänderte, nach Beginn sortiert,
- * höchstens `PAUSES_MAX` (die jüngsten). Unbekannte Schlüssel (spätere Schnitte, neuere Clients) bleiben.
+ * höchstens `PAUSES_MAX` (die jüngsten); `celebrated` (wenn vorhanden) wie `validCelebrated`. Unbekannte Schlüssel
+ * (spätere Schnitte, neuere Clients) bleiben.
  */
 export function validProgress(v) {
 	const src = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -64,14 +79,17 @@ export function validProgress(v) {
 		if (!old || time(p) > time(old)) byFrom.set(p.from, p);
 	}
 	const pauses = [...byFrom.values()].sort((a, b) => ord(a.from) - ord(b.from)).slice(-PAUSES_MAX);
-	return { ...src, v: 1, pauses };
+	const out = { ...src, v: 1, pauses };
+	if ('celebrated' in src) out.celebrated = validCelebrated(src.celebrated);
+	return out;
 }
 
 /**
  * Drei Wege wie `mergeTips`/`mergeMore` (rein): `base` = zuletzt abgeglichener Stand, `local` = dieses Gerät,
  * `server` = anderes Gerät. Pausen je Montag: hier unverändert → Server; hier neu oder geändert → hier, außer der Server
  * hat sie seither auch geändert und später (`at`); hier gelöscht (Rückgängig) → bleibt gelöscht, solange der Server sie
- * nicht geändert hat. Übrige Schlüssel: hier geändert gewinnt, sonst der Server.
+ * nicht geändert hat. `celebrated` (EF-2): Vereinigung, je Meilenstein das frühere Datum – eine Feier auf einem Gerät
+ * gilt für alle, keine geht verloren. Übrige Schlüssel: hier geändert gewinnt, sonst der Server.
  */
 export function mergeProgress(base, local, server) {
 	base = validProgress(base);
@@ -79,7 +97,7 @@ export function mergeProgress(base, local, server) {
 	server = validProgress(server);
 	const out = { ...server };
 	for (const k of new Set([...Object.keys(base), ...Object.keys(local)])) {
-		if (k === 'pauses' || k === 'v' || same(base[k], local[k])) continue;
+		if (k === 'pauses' || k === 'v' || k === 'celebrated' || same(base[k], local[k])) continue;
 		if (local[k] === undefined) delete out[k];
 		else out[k] = local[k];
 	}
@@ -98,6 +116,11 @@ export function mergeProgress(base, local, server) {
 		res.set(from, lp);
 	}
 	out.pauses = [...res.values()];
+	if ('celebrated' in local || 'celebrated' in server) {
+		const c = { ...(server.celebrated || {}) };
+		for (const [k, d] of Object.entries(local.celebrated || {})) if (!c[k] || ord(d) < ord(c[k])) c[k] = d;
+		out.celebrated = c;
+	}
 	return validProgress(out);
 }
 

@@ -7,7 +7,8 @@
 // Fassung 2 (P4-6, koerper-p4.md 4, Entscheidung 24): Fortschrittsfotos neu, Aktivitäten außerhalb des Studios und
 // eigene Messwerte zur Klarstellung (`POLICY_CHANGES`); den Bildschirm „Die Datenschutzerklärung hat sich geändert“
 // baut Freunde F6, bis dahin steht die Liste auf /datenschutz. Fassung 3 (F-E4): Verschlüsselung auf dem Gerät.
-// Fassung 4 (Erfolge EF-1): Pausen der Serie (nur Datum) in der Kategorie Trainings.
+// Fassung 4 (Erfolge EF-1): Pausen der Serie (nur Datum) in der Kategorie Trainings. Fassung 5 (Erfolge EF-2):
+// gezeigte Meilensteine (Kennung und Datum) in der Kategorie Trainings.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -29,6 +30,9 @@ export const POLICY_CHANGES = {
 	],
 	4: [
 		'Neu: Serie pausieren. Dafür liegen am Konto Beginn und Ende deiner Pausen (nur Datum, kein Grund), damit alle deine Geräte dieselbe Serie zeigen. Sie gehören zu den Trainings.'
+	],
+	5: [
+		'Neu: Meilensteine. Am Konto liegt, welche Meilensteine dir schon gezeigt wurden (nur Kennung und Datum), damit keiner auf einem anderen Gerät noch einmal erscheint. Errechnet werden sie aus deinen Trainings; sie gehören zu den Trainings.'
 	]
 };
 
@@ -96,7 +100,7 @@ export const ONBOARDING_FACTS = [
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse und Passwort (nur als Hash gespeichert, nicht lesbar), Zeitpunkt der Anlage.', why: 'Anmelden und dein Konto von anderen trennen.' },
-	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios; Pausen deiner Wochenserie (nur Datum).', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
+	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios; Pausen deiner Wochenserie (nur Datum); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum).', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },

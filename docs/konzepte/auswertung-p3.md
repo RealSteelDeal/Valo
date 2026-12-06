@@ -187,6 +187,8 @@ Gemeinsame Grundlage aller Teile: `entries = buildEntries(loadStatsData() | Cach
 
 ### 3.7 Meilensteine (B8, B8a)
 
+> Gebaut als **EF-2** (6. 12. 2026, [`erfolge.md`](erfolge.md)): Zeile „Meilensteine · n erreicht“ in der Wochenkarte der Auswertung mit Sheet `MilestoneSheet.svelte` (der Abschnitt in der Jahresansicht folgt mit P3-1), Feier nach C3 d aus `animationen.md`, „Warum?“ als Info-Knopf mit Blase, `celebrated` mit höchstens 40 Kennungen nach Muster.
+
 **Verhalten**
 - Abschnitt **„Meilensteine“** (Icon `award`) im Tab Überblick, Ansicht Jahr (dort passt der lange Blick), dazu eine Zeile „Meilensteine · 7 erreicht“ mit Link in der Ansicht Woche (Ebene 2).
 - Raster aus Abzeichen (72 px): erreicht = Medaille `medal` in `--record` mit Datum; gesperrt = grau mit `lock` und Rest („noch 12“). Je Reihe nur die erreichten plus das **nächste** gesperrte (kein Raster voller Schlösser, Einfach-Leitlinie 6).

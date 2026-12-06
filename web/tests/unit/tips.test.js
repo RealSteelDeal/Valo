@@ -4,7 +4,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	validTips, tipsState, hide, isHidden, hiddenOf, mergeTips, markShown, acknowledge, never, resetHidden, setTipsOn, setCat, hiddenCount,
-	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, COOLDOWN_DAYS, ACK_DAYS,
+	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, ACTIVE_TIP_CATS, COOLDOWN_DAYS, ACK_DAYS,
 	shoulderRise, SHOULDER_TAGS, dismissChange, changeResting, pruneUpd, UPD_MAX, UPD_REST_DAYS, changeEntries, restoreChanges, lastPlanChange
 } from '../../src/lib/tips.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
@@ -387,16 +387,17 @@ test('sitting: sitzend, heute keine Einheit, keine laufende und kein Plan-Eintra
 	assert.equal(tip(ctxOf([], { coach: { v: 1, work: 'stehend' }, plan }), 'sitting', 'start'), null);
 });
 
-test('streak: nur beim Meilenstein und genau einmal', () => {
+test('streak (EF-2): Regel entfernt, die Serie feiern die Meilensteine; alte `seen`-Einträge bleiben am Konto', () => {
 	const weeksBack = (n) => Array.from({ length: n }, (_, i) => [7 * (i + 1), 7 * (i + 1) - 2]).flat().map((d) => ent(d));
-	const t = tip(ctxOf(weeksBack(4)), 'streak', 'summary');
-	assert.equal(t.key, 'streak:4');
-	assert.equal(t.title, '4 Wochen in Folge');
-	assert.equal(t.data.note, 'Untersucht an chronisch Kranken und Älteren; dass es für dich genauso gilt, ist eine Annahme.');
-	assert.equal(tip(ctxOf(weeksBack(5)), 'streak', 'summary'), null);
-	const seen = { 'streak:4': { state: 'shown', first: NOW.toISOString() } };
-	assert.ok(pickTips(ctxOf(weeksBack(4)), 'summary', { state: state({ seen }), only: ['streak'] }).length); // am selben Tag
-	assert.equal(pickTips(ctxOf(weeksBack(4), { now: plus(1) }), 'summary', { state: state({ seen }), now: plus(1), only: ['streak'] }).length, 0);
+	assert.equal(TIPS.some((t) => t.id === 'streak'), false);
+	assert.deepEqual(pickTips(ctxOf(weeksBack(4)), 'summary', { state: state(), only: ['streak'] }), []);
+	for (const surface of ['summary', 'auswertung']) assert.equal(pickTips(ctxOf(weeksBack(4)), surface, { state: state(), limit: 10 }).some((t) => t.id === 'streak'), false);
+	const seen = { 'streak:4': { state: 'shown', first: NOW.toISOString() }, 'streak:8': { state: 'never', first: NOW.toISOString() } };
+	assert.deepEqual(validTips({ v: 1, seen }).seen, seen, 'bleibt für alte Clients und die Übernahme nach `celebrated`');
+	// Kategorie „Motivation“ bleibt gültig (gespeicherte `cats`), die Einstellungen zeigen nur Kategorien mit Regeln
+	assert.ok(TIP_CATS.some((c) => c.key === 'motivation'));
+	assert.deepEqual(ACTIVE_TIP_CATS.map((c) => c.key), ['sicherheit', 'plan', 'leistung', 'alltag']);
+	assert.equal(validTips({ v: 1, cats: { motivation: false } }).cats.motivation, false);
 });
 
 test('age65: ab 65 laut Körperprofil', () => {
@@ -440,8 +441,8 @@ test('Hauptschalter, Kategorie, Priorität (Sicherheit vor Leistung) und limit; 
 	assert.ok(!stillShown(shown, state({ seen: { shoulder_rise: { state: 'ok', first: NOW.toISOString(), until: plus(30).toISOString() } } }), NOW));
 });
 
-test('Katalog: 12 Regeln, gültige Kategorien und Flächen, Einheit nur „stagnation“, nie Push', () => {
-	assert.equal(TIPS.length, 12);
+test('Katalog: 11 Regeln, gültige Kategorien und Flächen, Einheit nur „stagnation“, nie Push', () => {
+	assert.equal(TIPS.length, 11);
 	const cats = TIP_CATS.map((c) => c.key);
 	for (const t of TIPS) {
 		assert.ok(cats.includes(t.cat), t.id);
@@ -449,7 +450,7 @@ test('Katalog: 12 Regeln, gültige Kategorien und Flächen, Einheit nur „stagn
 		assert.ok(t.sources.length, t.id);
 	}
 	assert.deepEqual(TIPS.filter((t) => t.surfaces.includes('einheit')).map((t) => t.id), ['stagnation']);
-	assert.deepEqual(TIPS.map((t) => t.id).sort(), ['age65', 'clearance', 'far_from_failure', 'fatigue', 'often_failure', 'plan_review', 'rir_practice', 'shoulder_rise', 'sitting', 'soll_missed', 'stagnation', 'streak']);
+	assert.deepEqual(TIPS.map((t) => t.id).sort(), ['age65', 'clearance', 'far_from_failure', 'fatigue', 'often_failure', 'plan_review', 'rir_practice', 'shoulder_rise', 'sitting', 'soll_missed', 'stagnation']);
 	// Text-Regel: keine Einschränkungs-Notiz oder -Art in Tipp-Texten
 	const ctx = ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5]), { coach: { v: 1, restrictions: [{ area: 'knie', side: 'l', kind: 'op', avoid: [], ask: [], note: 'Notiz-Probe' }], medical_clearance: 'ja' } });
 	for (const t of pickTips(ctx, 'start', { state: state(), limit: 10 })) assert.ok(!/Notiz-Probe|Knie|operiert/i.test(t.text + t.title), t.id);

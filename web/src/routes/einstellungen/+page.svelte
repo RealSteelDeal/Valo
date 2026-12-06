@@ -35,7 +35,7 @@
 	import { LockedError } from '$lib/userField';
 	import { isNative } from '$lib/platform';
 	import { vaultStatus, vaultSummary, refreshVaultStatus, onVaultChange } from '$lib/vaultSetup';
-	import { tipsState, TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
+	import { tipsState, ACTIVE_TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
 
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
@@ -460,8 +460,8 @@
 		weightHint ? { text: 'Health: Gewicht zum Übernehmen', tone: 'info' } : null
 	].filter(Boolean));
 	const studioTeaser = $derived(`Ton ${soundOn ? 'an' : 'aus'} · Vorwarnung ${soundOn && warnOn ? 'an' : 'aus'} · ${plural(plateCfg.avail.length, 'Scheibe', 'Scheiben')}${plateRows.length ? ` · ${plural(plateRows.length, 'Scheiben-Übung', 'Scheiben-Übungen')}` : ''}`);
-	const catsOn = $derived(TIP_CATS.filter((c) => catOn(tipsV, c.key)).length);
-	const catsText = $derived(catsOn === TIP_CATS.length ? `alle ${TIP_CATS.length} Arten` : `${catsOn} von ${TIP_CATS.length} Arten`);
+	const catsOn = $derived(ACTIVE_TIP_CATS.filter((c) => catOn(tipsV, c.key)).length);
+	const catsText = $derived(catsOn === ACTIVE_TIP_CATS.length ? `alle ${ACTIVE_TIP_CATS.length} Arten` : `${catsOn} von ${ACTIVE_TIP_CATS.length} Arten`);
 	const tipsTeaser = $derived(tipsOn(tipsV) ? `An · ${catsText}${hiddenTips ? ` · ${hiddenTips} ausgeblendet` : ''}` : 'Aus');
 	const kindsOn = $derived(TOGGLES.filter(([k]) => n[k]).length);
 	const notifyTeaser = $derived([
@@ -654,7 +654,7 @@
 			<Disclosure id="tipp-arten">
 				{#snippet summary()}Welche Tipps?{' · '}<span class="sumv">{catsText}</span>{/snippet}
 				<div class="list">
-					{#each TIP_CATS as c (c.key)}
+					{#each ACTIVE_TIP_CATS as c (c.key)}
 						<SettingRow title={c.label} checked={catOn(tipsV, c.key)} disabled={!tipsOn(tipsV)} onchange={(e) => (tipsV = setCat(c.key, e.currentTarget.checked))} />
 					{/each}
 				</div>

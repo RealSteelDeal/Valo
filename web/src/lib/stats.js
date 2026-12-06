@@ -305,7 +305,7 @@ export function streakSpan(entries, now = new Date()) {
 
 /**
  * Die Serie (Wochen in Folge mit erfülltem Kraft-Soll, `weekStreak`) über alle Wochen seit der ersten Einheit –
- * dieselbe Zahl auf Startseite, Auswertung und im Tipp `streak`. `paused` (Woche → bool) wie bei `weekStreak`.
+ * dieselbe Zahl auf Startseite, Auswertung und in den Meilensteinen „Serie“ (EF-2). `paused` (Woche → bool) wie bei `weekStreak`.
  */
 export function streakFor(entries, { goal, now = new Date(), paused } = {}) {
 	const weeks = weekSummary(entries, { goal, now, weeks: Math.max(2, streakSpan(entries, now)) });

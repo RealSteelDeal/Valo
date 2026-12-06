@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad } from '$lib/data';
-	import { enqueue, flush, readOutbox, newClientId } from '$lib/outbox';
+	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
 	import { isWork, isWarmup, isDrop, countsToVolume, effortText } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
@@ -42,7 +42,7 @@
 	import Disc from '@lucide/svelte/icons/disc';
 	import SessionSummary from '$lib/SessionSummary.svelte';
 	import TipLine from '$lib/TipLine.svelte';
-	import { pickTips, readTipContext } from '$lib/tips';
+	import { pickTips, readTipContext, tipsState, shoulderRise } from '$lib/tips';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -63,6 +63,10 @@
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
+	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
+	import { progress as progressField, pausedOf } from '$lib/progressField';
+	import { goalLog, goalOf } from '$lib/goal';
+	import { celebrationAllowed } from '$lib/motion';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
 	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
@@ -946,6 +950,10 @@
 		};
 		const trackingByKey = Object.fromEntries(items.filter((it) => it.type === 'sets').map((it) => [it.key, it.tracking]));
 		const profile = profileValues(readProfile());
+		const tracking = (key) => trackingByKey[key] || trackingOf(exByKey[key]);
+		const cache = cachedStatsData();
+		const known = [...readOutbox(), ...recentUploads(readUploaded(), cache.at)];
+		const before = buildEntries(cache, known, catalog);
 		saveSummary({
 			client_id: clientId,
 			name: plan.name,
@@ -957,8 +965,9 @@
 			zone2: cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + c.minutes, 0),
 			kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
-			records: findRecords(sets, buildEntries(cachedStatsData(), readOutbox(), catalog).flatMap((e) => e.sets), (key) => trackingByKey[key] || trackingOf(exByKey[key])).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key })),
-			...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {})
+			records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key })),
+			...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
+			...milestonesOf({ entry, before, known, cache, tracking })
 		});
 		enqueue(entry);
 		writeSession(entry, profile).catch(() => {});
@@ -968,6 +977,29 @@
 		discardSession();
 		flush();
 		scrollTo({ top: 0 });
+	}
+
+	// Meilensteine (Erfolge EF-2): nur mit bekanntem Serverstand (sonst wüsste die App nicht, was schon erreicht ist) und
+	// nur, wenn `celebrated` am Konto schon steht: den ersten Start trägt allein die Auswertung mit frischem Stand ein
+	// (`summaryCelebration` schreibt dann nichts), der Cache hier kann veraltet sein.
+	// Gespeichert werden nur Kennung, Name und ob gedämpft gefeiert wird (Prinzip 12, J3), nicht der Schulterwert;
+	// gefeiert und gemerkt wird erst in der Zusammenfassung (`SessionSummary`).
+	function milestonesOf({ entry, before, known, cache, tracking }) {
+		if (!cache.at) return {};
+		try {
+			const now = new Date(entry.session.ended);
+			const prog = progressField.get();
+			const opts = { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(prog), tracking, now };
+			const after = buildEntries(cache, [...known, entry], catalog);
+			const seen = tipsState.locked?.() ? null : tipsState.get().seen;
+			const res = summaryCelebration({ before: milestoneState(before, opts), after: milestoneState(after, opts), prog, seen, today: now });
+			if (res.progress) progressField.set(res.progress);
+			if (!res.fresh.length) return {};
+			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)) });
+			return { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })), calm };
+		} catch {
+			return {}; // eine Feier darf das Speichern nie aufhalten
+		}
 	}
 
 	// Höchstens ein Tipp je Einheit: „stagnation“ an der ersten Übung im Plan, für die er gilt (einmal beim Öffnen).
