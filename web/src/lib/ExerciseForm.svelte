@@ -6,6 +6,7 @@
 	import { MUSCLES, muscleLabel } from './muscles.js';
 	import { coach, STRESS_TAGS } from './coach.js';
 	import { GEAR } from './gear.js';
+	import { failReason } from './safeSend.js';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import ChoiceCard from '$lib/ChoiceCard.svelte';
@@ -73,7 +74,7 @@
 			const rec = await saveExercise($state.snapshot(form), exercise);
 			onsaved?.(rec);
 		} catch (e) {
-			msg = !e?.status ? (exercise ? 'Kein Netz – Änderung wird nicht gespeichert' : 'Kein Netz – Übung wird nicht angelegt') : `Nicht gespeichert: ${e?.response?.message || e?.message || 'Fehler'}`;
+			msg = !e?.status ? (exercise ? 'Kein Netz – Änderung wird nicht gespeichert' : 'Kein Netz – Übung wird nicht angelegt') : `Nicht gespeichert: ${failReason(e)}`;
 		}
 		saving = false;
 	}

@@ -162,7 +162,7 @@ test('Dateinamen beim Herunterladen beginnen mit valo-, das Export-Format bleibt
 	assert.equal(photoFileNames([{ date: '2026-12-06', pose: 'vorne' }])[0], 'valo-foto-2026-12-06-vorne.jpg');
 	assert.equal(RECOVERY_FILE, 'valo-wiederherstellung.txt');
 	assert.match(recoveryFileText('7KQ4M2XD7KQ4M2XD7KQ4M2XD'), /^Valo – Wiederherstellungscode\n/);
-	assert.match(read('src/lib/DataExport.svelte'), /`valo-\$\{new Date\(\)/);
+	assert.match(read('src/lib/DataExport.svelte'), /csvName\('valo'\)/); // Kalendertag in Ortszeit (A44)
 	const go = readFileSync(join(ROOT, 'backend/account/export.go'), 'utf8');
 	assert.match(go, /filename="valo-export-`/);
 	assert.match(go, /ExportFormat\s+= "trainingslog-export"/);
@@ -178,8 +178,8 @@ test('Mitteilungen und Texte nennen Valo; „Trainingslog“ nur in begründeten
 	assert.match(read('src/service-worker.js'), /n\.title \|\| 'Valo'/);
 	assert.match(readFileSync(join(ROOT, 'backend/push/routes.go'), 'utf8'), /"So sieht eine Meldung von Valo aus\."/);
 	// Ausnahmen: Name der iPhone-App bis zur iOS-Phase, Name des Kurzbefehls (eingerichtete Kurzbefehle liefen sonst
-	// ins Leere), unterschriebener Einwilligungstext a1 und die Zweckangabe der Datenschutzseite (Trainingsprotokoll,
-	// ändert erst eine neue Fassung), Lizenzvermerk im Quelltext der Piktogramme
+	// ins Leere), unterschriebener Einwilligungstext a1 und die Zweckangabe „Wofür“ auf „Deine Daten“ (`ONBOARDING_FACTS`,
+	// /willkommen und /einwilligung; gemeint ist das Trainingsprotokoll, ändert erst eine neue Fassung), Lizenzvermerk im Quelltext der Piktogramme
 	const ALLOWED = {
 		'src/lib/brand.js': /NATIVE_APP_NAME = 'Trainingslog'|„trainingslog“/,
 		'src/lib/hrImport.js': /SHORTCUT_NAME = 'Trainingslog Puls'/,

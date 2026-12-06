@@ -76,6 +76,7 @@ test('F7 Passwort vergessen: abgelaufener Code sagt es, ohne Netz keine Anfrage'
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
 	const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
+	await expect(fs.locator('[data-no-inviter]')).toContainText('Ohne einladende Person setzt der Betreiber'); // A26
 	await fs.getByLabel('E-Mail').fill('freund@example.at');
 	await fs.getByLabel('Code').fill('7KQ4-M2XD');
 	await fs.getByLabel('Neues Passwort').fill('neues-passwort-1');

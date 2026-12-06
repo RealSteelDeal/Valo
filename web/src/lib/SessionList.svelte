@@ -122,7 +122,7 @@
 	onMount(() => {
 		const q = new URLSearchParams(location.search);
 		// Wie im Körper-Tab: „wartet“ ist ein Status, kein Erfolg (noch nicht hochgeladen).
-		const ACT = { gespeichert: ['ok', 'Aktivität gespeichert.'], wartet: ['status', 'Offline – wird gespeichert und später hochgeladen.'], geloescht: ['ok', 'Aktivität gelöscht.'] };
+		const ACT = { gespeichert: ['ok', 'Aktivität gespeichert.'], wartet: ['status', 'Aktivität gespeichert – wird später hochgeladen.'], geloescht: ['ok', 'Aktivität gelöscht.'] };
 		const text = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : q.has('nachgetragen') ? 'Einheit nachgetragen.' : '';
 		notice = text ? ['ok', text] : ACT[q.get('aktivitaet')] || null;
 		loadCatalog().then((c) => (catalog = c));

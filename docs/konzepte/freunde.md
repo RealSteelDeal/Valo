@@ -638,7 +638,7 @@ Die Checkliste liegt als `docs/datenschutz/checkliste.md` (Vorlage, ohne Persone
 | D27 | Mindestalter | Text „ab 14 Jahren“, keine Abfrage (G) | DSG § 4 Abs. 4 [G1] nennt 14 nur für Art. 6 Abs. 1 lit. a bei Diensten der Informationsgesellschaft; für Art. 9 und diese App → mit Fachperson klären |
 | D28 | Einladender sieht | nur Name/E-Mail und Datum seiner Eingeladenen | nötig für Reset-Codes; keine Trainingsdaten (G) |
 | D29 | Server-Logs | PB-Standard 5 Tage mit IP (echte IP erst mit `trustedProxy`), angegeben in der Erklärung | Sicherheit (Art. 32) gegen Minimierung abgewogen (G) |
-| D30 | Widerruf B | `restrictions: []`, `medical_clearance`/`legacy_open` löschen, `B_DERIVED_KEYS` aus `tips.seen` | Schlüssel entfernen hieße „nicht entschieden“ und brächte `LEGACY_AVOID` zurück; abgeleitete Tipps verraten die Angabe (G) |
+| D30 | Widerruf B | `restrictions: []`, `medical_clearance`/`legacy_open` löschen, `B_DERIVED_KEYS` aus `tips.seen` (`clearance`, `plan:ask_tag:…`, seit Korrektur A2 auch abgelehnte Vorschläge `upd:S1:…` der gemiedenen Belastung) | Schlüssel entfernen hieße „nicht entschieden“ und brächte `LEGACY_AVOID` zurück; abgeleitete Tipps verraten die Angabe (G) |
 | D31 | Kurztexte zur Verschlüsselung | nur die verschlüsselten Felder nennen, Klartext-Felder ausdrücklich | informierte Einwilligung (Art. 4 Z 11 [Q19], [Q10]); Wortlaut → mit Fachperson klären |
 
 ---

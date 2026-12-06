@@ -189,3 +189,15 @@ test('Bestwert live (D2/J3, M2 B2 d): nur mit Schalter, bekanntem Verlauf, ohne 
 	assert.equal(liveFeier({ locked: true }), false, 'Profil bzw. Tipps gesperrt');
 	assert.equal(liveFeier({ avoid: true }), false, 'Übung unter „Meiden“');
 });
+
+test('Erledigt nach dem Upload nicht noch einmal: Kennung gleich für „…T…Z“ (Outbox) und „… …Z“ (Server) (A35)', () => {
+	assert.equal(doneId({ started: '2026-12-10T16:00:00.000Z' }), doneId({ started: '2026-12-10 16:00:00.000Z' }));
+	const base = { todayKey: '2026-12-10', planned: false, week: W({ kraft: 0 }) };
+	const first = planStart({ ...base, done: [{ started: '2026-12-10T16:00:00.000Z' }] });
+	assert.equal(first.erledigt.length, 1);
+	const after = planStart({ ...base, done: [{ started: '2026-12-10 16:00:00.000Z' }], seen: first.next });
+	assert.deepEqual(after.erledigt, []);
+	// vor der Korrektur gemerkte Server-Schreibweise gilt ebenso als gezeigt
+	const old = planStart({ ...base, done: [{ started: '2026-12-10T16:00:00.000Z' }], seen: { ...first.next, done: { day: '2026-12-10', ids: ['2026-12-10 16:00:00.000Z'] } } });
+	assert.deepEqual(old.erledigt, []);
+});

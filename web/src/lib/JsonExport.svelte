@@ -62,7 +62,7 @@
 
 <div class="part jx" data-json-export>
 	<h4 class="tl-group-label">Alles als Datei</h4>
-	<p>Alle Angaben deines Kontos in einer Datei (JSON): Einheiten, Routinen, eigene Übungen, Aktivitäten, Körperdaten, Trainingsprofil, Einwilligungen. Fortschrittsfotos nur mit Datum und Ansicht – die Bilder sicherst du auf der Fotos-Seite.</p>
+	<p>Alle Angaben deines Kontos in einer Datei (JSON): Einheiten, Routinen, eigene Übungen, Aktivitäten, Körperdaten, Trainingsprofil, Einwilligungen. Fortschrittsfotos nur mit den Angaben dazu (Datum, Ansicht, Bildmaße) – die Bilder sicherst du auf der Fotos-Seite.</p>
 	{#if st.phase === 'running'}
 		<p class="prog" role="status" aria-live="polite">{progressText}</p>
 		<div class="bar" role="progressbar" aria-label="Export" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct ?? undefined}><span style:--p={pct == null ? null : pct / 100} class:busy={pct == null}></span></div>

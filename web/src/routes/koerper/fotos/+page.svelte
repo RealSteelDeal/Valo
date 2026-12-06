@@ -7,7 +7,7 @@
 	import { dayKey } from '$lib/phase';
 	import {
 		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, VAULT_PATH, VAULT_READY,
-		photosAvailable, photoMode, photoView, photoTexts, compareText, backupDoneText, accountKid, onPhotoAccess, onConversion, conversionProgress,
+		photosAvailable, photoMode, photoView, photoTexts, compareText, backupDoneText, accountKid, onPhotoAccess, onConversion, conversionProgress, conversionRejected,
 		preparePhoto, jpegBlob, validPhotoDate, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair,
 		photoFileNames, groupsOf, loadServerPhotos, photoImage, updateServerPhoto, removeServerPhoto, enqueuePhoto,
 		changePendingPhoto, retryPendingPhoto, flushPhotos, flushPhotosIfWaiting, uploadingPhotos, shareFiles, photoLimitReached, waitingText
@@ -41,6 +41,7 @@
 	const available = $derived(photosAvailable(account));
 	let kid = $state(null); // Kennung des entsperrten Schlüssels auf diesem Gerät
 	let converting = $state(conversionProgress());
+	let notConverted = $state(conversionRejected());
 	const keyOf = () => (kid ? { kid } : null);
 	const upMode = $derived(photoMode(account, keyOf()));
 	const texts = $derived(photoTexts(account));
@@ -220,7 +221,7 @@
 				say('ok', 'Foto gespeichert.');
 				flushPhotos();
 			} else {
-				say('status', 'Offline – das Foto wartet auf diesem Gerät und wird später hochgeladen.', true);
+				say('status', 'Das Foto wartet auf diesem Gerät und wird später hochgeladen.', true);
 			}
 		} catch {
 			pickErr = 'Foto ließ sich auf diesem Gerät nicht ablegen.';
@@ -462,6 +463,7 @@
 		const offAuth = pb.authStore.onChange(() => { if (pb.authStore.record?.id === account?.id) access(); });
 		const offConv = onConversion((p) => {
 			converting = p;
+			notConverted = conversionRejected();
 			if (!p) loadServer(); // umgeladen: neue Datensätze und gelöschte Originale holen
 		});
 		access();
@@ -508,6 +510,7 @@
 			</div>
 		{/if}
 		{#if converting}<p class="mute status" role="status" data-testid="photos-converting">{PHOTO_VAULT.converting(converting.done, converting.total)}</p>{/if}
+		{#if !converting && notConverted}<p class="mute status" role="status" data-testid="photos-unconverted">{PHOTO_VAULT.notConverted(notConverted)}</p>{/if}
 
 		{#if !ready}
 			<Skeleton kind="card" rows={2} label="Fotos werden geladen …" testid="photos-skeleton" />

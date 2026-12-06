@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/pocketbase/pocketbase/core"
 )
@@ -303,5 +304,29 @@ func TestAccountResetSaveError(t *testing.T) {
 	fail.Store(false)
 	if r := e.reset(friend.Email(), code, newPassword, ""); r.code != http.StatusOK {
 		t.Fatalf("danach mit demselben Code: %d %s", r.code, r.body)
+	}
+}
+
+// Höchstlänge wie PocketBase: 71 Zeichen (Runen) und für bcrypt 72 Bytes (Korrektur A23).
+func TestAccountResetMaxLength(t *testing.T) {
+	e := setup(t)
+	op := legacyUser(t)
+	friend := invited(t, e, op)
+	code := e.resetCode(op, friend)
+	for _, c := range []struct{ pw, want string }{
+		{strings.Repeat("a", 72), "Höchstens 71 Zeichen."},
+		{strings.Repeat("äöü", 17), msgPasswordBytes}, // 51 Zeichen, 102 Bytes: bcrypt nähme es nicht
+	} {
+		r := e.reset(friend.Email(), code, c.pw, "")
+		if r.code != http.StatusBadRequest || errCode(t, r, "password") != "reset_password" || !strings.Contains(r.body, c.want) {
+			t.Fatalf("%d Zeichen: %d %s", utf8.RuneCountInString(c.pw), r.code, r.body)
+		}
+	}
+	umlaut := strings.Repeat("ü", 36) // 36 Zeichen, genau 72 Bytes: geht (vorher als „über 71 Zeichen“ abgewiesen)
+	if r := e.reset(friend.Email(), code, umlaut, ""); r.code != http.StatusOK {
+		t.Fatalf("36 Umlaute: %d %s", r.code, r.body)
+	}
+	if u, _ := testApp.FindRecordById("users", friend.Id); !u.ValidatePassword(umlaut) {
+		t.Fatal("Passwort nicht gesetzt")
 	}
 }

@@ -56,6 +56,7 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 
 	await sec.getByRole('button', { name: 'Schlüssel widerrufen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Schlüssel widerrufen?' });
+	await expect(ask.getByRole('button', { name: 'Abbrechen' })).toBeFocused(); // A43: ConfirmSheet, nie auf der Gefahr
 	await ask.getByRole('button', { name: 'Widerrufen' }).click();
 	await expect(sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' })).toBeVisible();
 	expect(db.hrKey).toBeNull();

@@ -366,7 +366,7 @@
 			<Lock class="state-ico" aria-hidden="true" />
 			<div>
 				<b>Gesperrt auf diesem Gerät</b>
-				<small>Einmal entsperren, danach bleibt es entsperrt, bis du dich abmeldest.</small>
+				<small>Einmal entsperren, danach bleibt es in der Regel entsperrt, bis du dich abmeldest.</small>
 			</div>
 		</section>
 		{#if notice}<Message kind="info" box text={notice} />{/if}

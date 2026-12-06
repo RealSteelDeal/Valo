@@ -21,7 +21,7 @@
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
-	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint, nextAfterRest } from '$lib/steps';
+	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint, nextAfterRest, restDue } from '$lib/steps';
 	import { sessionProgress, progressText } from '$lib/progress';
 	import { estimateMinutes } from '$lib/routine';
 	import { haptic } from '$lib/haptic';
@@ -69,7 +69,7 @@
 	import Timer from '@lucide/svelte/icons/timer';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
-	import { cachedStatsData, buildEntries } from '$lib/stats';
+	import { cachedStatsData, buildEntries, knownEntries } from '$lib/stats';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
 	import { weekMoment, feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
 	import { progress as progressField, pausedOf } from '$lib/progressField';
@@ -135,7 +135,7 @@
 	const plusView = $derived(keepPlus(plusFor));
 	// anchor: Abschnitt im Sheet („platesec“, „stepsec“), wenn es aus dem Menü ⋯ kommt
 	function openHistory(it, anchor = '') {
-		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
+		const entries = knownEntries(cachedStatsData(), catalog);
 		moreFor = null; // keine gestapelten Sheets
 		histFor = { key: it.key, name: it.name, tracking: it.tracking, note: notes[it.key] || '', list: exerciseHistory(entries, it.key), locked: exNotes.locked() };
 		if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }), 120);
@@ -151,8 +151,8 @@
 	const TOAST_BOTTOM = 84; // Abstand des Hinweises über dem unteren Rand (über der Schrittnavigation)
 	const TOAST_H = 60; // Höhe des Hinweises mit Knopf
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
-	// Verlauf einmal beim Laden (tl-stats + Outbox, ohne diese Einheit): Rückstufung und Bestwert live.
-	const pastEntries = buildEntries(cachedStatsData(), readOutbox(), catalog);
+	// Verlauf einmal beim Laden (tl-stats + Outbox + eben hochgeladene, ohne diese Einheit): Rückstufung und Bestwert live.
+	const pastEntries = knownEntries(cachedStatsData(), catalog);
 	const history = pastEntries.flatMap((e) => e.sets);
 	const recentCache = new Map();
 	function recentOf(key) {
@@ -256,8 +256,9 @@
 		if (j < 0) return;
 		const next = steps[j];
 		const sec = transitionSeconds(st, next);
-		s.rest = { until: Date.now() + sec * 1000, total: sec, next: titleOf(next), step: next.id, done: titleOf(st) };
-		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body: `Weiter mit ${titleOf(next)}.`, url: '/einheit' });
+		const body = `Weiter mit ${titleOf(next)}.`;
+		s.rest = { until: Date.now() + sec * 1000, total: sec, next: titleOf(next), step: next.id, done: titleOf(st), body };
+		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body, url: '/einheit' });
 	}
 	let mainEl = $state(null);
 	let stepEl = $state(null);
@@ -505,7 +506,7 @@
 		swapFor = null;
 	}
 	function openSwap(it) {
-		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
+		const entries = knownEntries(cachedStatsData(), catalog);
 		recent = recentKeys(entries);
 		const plan = it.swappedFrom ?? it;
 		// Alle Übungen der Einheit (auch die laufende, schon getauschte) fallen heraus (G); gesperrtes Profil: keine Vorschläge
@@ -581,7 +582,11 @@
 		if (!s.ended) s.step = Math.min(stepIdx, steps.length - 1);
 		persist();
 	}
+	// Schon erfasste Arbeitssätze zählen und werden gespeichert: ein Block damit lässt sich nicht mehr weglassen, sonst
+	// widersprächen sich Sätze x/y, `sets_planned` und die Plan-Spur (Korrektur A20).
+	const begun = (blockId) => items.some((x) => x.block === blockId && (s.sets[x.id]?.length || 0) > 0);
 	function toggleSkip(blockId) {
+		if (!s.skip?.[blockId] && begun(blockId)) return;
 		if (!s.skip) s.skip = {};
 		s.skip[blockId] = !s.skip[blockId];
 		for (const it of items.filter((x) => x.block === blockId && x.type === 'timer' && s.timers[x.id]?.since)) toggleTimer(it);
@@ -679,14 +684,12 @@
 			else showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : `${shortName(it.name)}: Satz ${i + 1} erfasst`, undo, null, feier ? 'record' : undefined);
 			placeToast();
 			setFx(it, i, e, feier);
-			if (it.rest && list.length < it.sets) {
+			if (restDue(items.filter((x) => !skipped(x.block)), it, list.length, isDone)) {
 				const next = nextAfterRest(items, it, isDone);
-				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
-				schedulePush('rest', restRef(), s.rest.until, {
-					title: 'Pause vorbei',
-					body: next ? `Weiter mit ${shortName(next.name)}.` : 'Weiter geht’s.',
-					url: '/einheit'
-				});
+				// Text der Mitteilung gemerkt: ±15 s plant sie mit demselben Text neu (Korrektur A21)
+				const body = next ? `Weiter mit ${shortName(next.name)}.` : 'Weiter geht’s.';
+				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, body, ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
+				schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body, url: '/einheit' });
 			} else if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
 		}
 		persist();
@@ -907,7 +910,7 @@
 		s.rest.until = Math.max(Date.now() + 1000, s.rest.until + sec * 1000);
 		s.rest.total = Math.max(1, s.rest.total + sec);
 		persist();
-		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body: s.rest.step && s.rest.next ? `Weiter mit ${s.rest.next}.` : 'Weiter geht’s.', url: '/einheit' });
+		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body: s.rest.body || (s.rest.step && s.rest.next ? `Weiter mit ${s.rest.next}.` : 'Weiter geht’s.'), url: '/einheit' });
 	}
 
 	/**
@@ -1324,7 +1327,7 @@
 				<h2 id="step-title">{titleOf(cur)}</h2>
 				{#if bh && bhOpen[cur.id]}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>
 				{:else if bh && firstOfBlock(stepIdx)}<p class="bhint">{bh}</p>{/if}
-				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind)}
+				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind) && (skipped(cur.blockId) || !begun(cur.blockId))}
 					<div class="skip" class:on={skipped(cur.blockId)}>
 						<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'In der Einheit weglassbar.'}</span>
 						<button onclick={() => toggleSkip(cur.blockId)}>{skipped(cur.blockId) ? 'Doch machen' : 'Weglassen'}</button>

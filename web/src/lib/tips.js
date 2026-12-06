@@ -4,14 +4,13 @@ import { isWork } from './sets.js';
 import { findRecords } from './records.js';
 import { regressionHint, fromLegacy, cachedCatalog, routines } from './data.js';
 import { loadStep } from './loadsteps.js';
-import { buildEntries, cachedStatsData, weekStart } from './stats.js';
+import { knownEntries, cachedStatsData, weekStart } from './stats.js';
 import { planVolume, entriesVolume, fmtSets } from './volume.js';
 import { planForDay, routineFor } from './schedule.js';
 import { trackingOf, stressOf } from './exercises.js';
 import { ageOf, coach as coachField, parsePbDate } from './coach.js';
 import { goalAt, goalLog as goalLogField } from './goal.js';
 import { readNotify } from './notify.js';
-import { readOutbox } from './outbox.js';
 import { readProfile } from './profile.js';
 import { cachedPhaseLog, phaseAt, dayKey } from './phase.js';
 import { routineFingerprint } from './plantrace.js';
@@ -373,7 +372,7 @@ export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = 
 // ---------- Kontext ----------
 
 /**
- * Alles, was die Regeln brauchen, einmal berechnet. entries aus buildEntries (Server + Outbox), list = Routinen,
+ * Alles, was die Regeln brauchen, einmal berechnet. entries aus knownEntries (Server + Outbox + eben hochgeladene), list = Routinen,
  * plan = users.notify.plan, goalLog = users.goal_log, phaseKey = phaseAt(cachedPhaseLog(), now), now Pflicht.
  * running: laufende Einheit hat heute begonnen. stepOf(key): kleinster Gewichtsschritt (Vorgabe loadStep).
  */
@@ -410,7 +409,7 @@ export function tipContext({ entries = [], catalog = { exercises: [], templates:
 export function readTipContext(now = new Date(), extra = {}) {
 	const catalog = cachedCatalog();
 	return tipContext({
-		entries: buildEntries(cachedStatsData(), readOutbox(), catalog),
+		entries: knownEntries(cachedStatsData(), catalog),
 		catalog,
 		coach: coachField.get(),
 		profile: readProfile(),
@@ -444,7 +443,7 @@ export const TIPS = [
 			const fresh = [...tagged(list.at(-1))].filter((k) => !before.has(k)).map((k) => ctx.byKey[k]?.name || k);
 			return {
 				title: `Schulter: zuletzt ${last}`,
-				text: `Sonst meist um ${fmt1(med)}. Was war anders? ${fresh.length ? `Neu dabei: ${listNames(fresh)}. ` : ''}Zieht eine Übung, gegen ihre Alternative tauschen statt die Last zu erhöhen (Faustregel). Bei anhaltenden Beschwerden: Arzt oder Physio.`,
+				text: `Sonst meist um ${fmt1(med)}. Was war anders? ${fresh.length ? `Neu dabei: ${listNames(fresh)}. ` : ''}Zieht eine Übung, gegen ihre Alternative tauschen statt die Last zu erhöhen (Faustregel). Bei anhaltenden Beschwerden mit dem Behandlungsteam klären.`,
 				data: { lines: [`Schulterwert der letzten Einheiten: ${vals.join(', ')}`, `Median der 8 Einheiten davor: ${fmt1(med)}`] }
 			};
 		}

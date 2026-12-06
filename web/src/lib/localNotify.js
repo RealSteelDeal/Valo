@@ -4,10 +4,10 @@ import { readNotify } from './notify.js';
 import { readOutbox } from './outbox.js';
 import { cachedCatalog, routines } from './data.js';
 import { cachedPhaseLog, dayKey } from './phase.js';
-import { buildEntries, buildActivities, weekSummary, weekStart, isoWeek, ACTIVITY_FIELDS } from './stats.js';
+import { knownEntries, buildActivities, weekSummary, weekStart, isoWeek, ACTIVITY_FIELDS } from './stats.js';
 import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 import { goalLog, goalAt } from './goal.js';
-import { routineFor } from './schedule.js';
+import { routineFor, isOptional } from './schedule.js';
 import { isLegacyAccount } from './legacy.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
@@ -106,10 +106,13 @@ export async function onLocalTap(open) {
 
 const fmtNum = (v, digits = 0) => String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',');
 
-/** Texte wie im Go-Backend (push/scheduled.go), damit Web und App gleich klingen. Mit Routinenname „Heute: <Name>“. */
-export function reminderMessage(kind, name = '') {
+/**
+ * Texte wie im Go-Backend (push/scheduled.go), damit Web und App gleich klingen. Mit Routinenname „Heute: <Name>“.
+ * „Optional:“ nur an einem Ausdauertag, der als Bonus nicht zum Soll zählt (`isOptional`, Korrektur A30).
+ */
+export function reminderMessage(kind, name = '', optional = true) {
 	const m = kind === 'ausdauer'
-		? { title: 'Heute ist Ausdauertag', body: 'Optional: Zone 2 nach Plan. Tippen, um die Einheit zu starten.', url: '/' }
+		? { title: 'Heute ist Ausdauertag', body: `${optional ? 'Optional: ' : ''}Zone 2 nach Plan. Tippen, um die Einheit zu starten.`, url: '/' }
 		: { title: 'Heute ist Krafttag', body: 'Noch keine Einheit erfasst. Tippen, um zu starten.', url: '/' };
 	return name ? { ...m, title: `Heute: ${name}` } : m;
 }
@@ -141,7 +144,7 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 				const [h, m] = p.time.split(':').map(Number);
 				const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
 				if (at <= now || sessionDays.has(dayKey(day))) continue;
-				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...reminderMessage(p.kind, routineFor(p, list)?.name || '') });
+				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...reminderMessage(p.kind, routineFor(p, list)?.name || '', isOptional(p)) });
 			}
 		}
 	}
@@ -221,8 +224,18 @@ export function refreshLocalPlan(now = new Date()) {
 	return refreshing;
 }
 
+let plannedDay = '';
+/**
+ * Zurück im Vordergrund (Korrektur A31): Bleibt die App tagelang im Speicher, läuft der Plan aus (14 Tage,
+ * Rückblick nur für die laufende Woche). An einem neuen Kalendertag deshalb neu planen, sonst nicht (gedrosselt).
+ */
+export function refreshIfNewDay(now = new Date()) {
+	return plannedDay === dayKey(now) ? Promise.resolve() : refreshLocalPlan(now);
+}
+
 async function doRefresh(now) {
 	if (!(await api()) || !localEnabled() || !pb.authStore.isValid) return;
+	plannedDay = dayKey(now);
 	const catalog = cachedCatalog();
 	const monday = weekStart(now);
 	const data = await weekData(monday);
@@ -234,7 +247,7 @@ async function doRefresh(now) {
 	const reg = store.get(REGISTRY, {});
 	for (const r of Object.keys(reg).filter((r) => r.startsWith('upload|') && !waiting.has(r))) await localCancel(r);
 
-	const entries = buildEntries(data, outbox, catalog);
+	const entries = knownEntries(data, catalog, { outbox });
 	// Aktivitäten zählen nur im Rückblick („Weiteres Cardio“), nie als Einheit des Tags: die Erinnerung bleibt (G).
 	const activities = buildActivities(data, readActivityQueue(), recentActivityUploads(readUploadedActivities(), data.at));
 	const days = new Set(entries.map((e) => dayKey(new Date(e.started))));

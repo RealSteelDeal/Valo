@@ -60,6 +60,17 @@ export function nextAfterRest(items, it, isDone) {
 	return open.find((x) => x.block === it.block && x.group && x.group === it.group) || open.find((x) => items.indexOf(x) > items.indexOf(it)) || open[0] || null;
 }
 
+/**
+ * Satzpause nach einem erfassten Satz (`logged` = Arbeitssätze des Items danach): nur am Item mit der Pause der Gruppe,
+ * solange es selbst oder ein Partner im Supersatz noch Sätze offen hat. Sonst fehlte bei ungleicher Satzzahl die Pause
+ * vor der letzten Runde des Partners (Korrektur A19; `runSeconds` rechnet sie mit).
+ */
+export function restDue(items, it, logged, isDone) {
+	if (!it.rest) return false;
+	if (logged < it.sets) return true;
+	return !!it.group && items.some((x) => x !== it && x.block === it.block && x.group === it.group && !isDone(x));
+}
+
 /** „45 s“, „90 s“, „2 min“, „2:30 min“ */
 export function pauseLabel(sec) {
 	sec = Math.max(0, Math.round(Number(sec) || 0));

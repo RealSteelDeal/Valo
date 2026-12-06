@@ -148,7 +148,7 @@ export const RECIPIENTS = [
 
 /** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App (Export und Konto löschen seit F4 in den Einstellungen). */
 export const RIGHTS = [
-	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur Datum und Ansicht; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite.' },
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur die Angaben dazu – Datum, Ansicht, Bildmaße, Zeitpunkte und ob verschlüsselt –, ohne die Bilder; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
 	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort).' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },

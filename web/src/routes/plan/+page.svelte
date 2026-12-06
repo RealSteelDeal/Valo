@@ -5,6 +5,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { failReason } from '$lib/safeSend';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { cachedCatalog, loadCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
@@ -13,8 +14,7 @@
 	import { goalLog, goalFromPlan, goalSince } from '$lib/goal';
 	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
-	import { buildEntries, cachedStatsData } from '$lib/stats';
-	import { readOutbox } from '$lib/outbox';
+	import { knownEntries, cachedStatsData } from '$lib/stats';
 	import { move } from '$lib/reorder';
 	import { changePlan as savePlanChange, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
@@ -104,7 +104,7 @@
 	const entry = $derived(planEntry(list));
 	const update = $derived.by(() => {
 		if (entry.mode !== 'update') return null;
-		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: buildEntries(cachedStatsData(), readOutbox(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
+		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: knownEntries(cachedStatsData(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
 		const count = updateCount(result);
 		const top = topRow(result);
 		return { count, top: top ? rowTitle(top, Object.fromEntries(list.map((r) => [r.id, r.name]))) : '' };
@@ -270,7 +270,7 @@
 			creating = false;
 			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
 		} catch (e) {
-			cMsg = !e?.status ? noNet : `Nicht angelegt: ${e?.response?.message || e?.message || 'Fehler'}`;
+			cMsg = !e?.status ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		}
 	}
 
@@ -313,7 +313,7 @@
 			await reload().catch(() => {});
 			const net = !e?.status;
 			if (e?.partial?.length) cMsg = `Nur teilweise angelegt: ${e.partial.map((r) => r.name).join(', ')} – bitte prüfen oder löschen.`;
-			else cMsg = net ? noNet : `Nicht angelegt: ${e?.response?.message || e?.message || 'Fehler'}`;
+			else cMsg = net ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		}
 	}
 	function adoptAB() {

@@ -8,7 +8,6 @@
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
-	import { holder } from '$lib/gesture';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import { planEntry } from '$lib/planentry';
@@ -264,10 +263,9 @@
 		toast.show('Reihenfolge wieder wie immer', () => setEase(prev));
 	}
 
-	// Löschen mit Rückfrage als Bottom-Sheet (Konzept 3.7); beim Verlassen ConfirmSheet über leaveGuard (R7)
+	// Löschen mit Rückfrage über ConfirmSheet (Konzept 3.7, R7; Korrektur A43: Fokus auf „Abbrechen“); beim Verlassen
+	// ConfirmSheet über leaveGuard
 	let wipeAsk = $state(null); // 'restrictions' | 'coach'
-	const keepWipe = holder();
-	const wipeView = $derived(keepWipe(wipeAsk));
 	function wipe() {
 		const what = wipeAsk;
 		wipeAsk = null;
@@ -608,13 +606,14 @@
 	<button type="button" onclick={() => planGo(false)}>Ohne Speichern weiter</button>
 </BottomSheet>
 
-<BottomSheet open={!!wipeAsk} onclose={() => (wipeAsk = null)} title={wipeView === 'coach' ? 'Trainingsprofil löschen?' : 'Alle Einschränkungen löschen?'}>
-	{#if wipeView}
-		<p>{wipeView === 'coach' ? 'Alle Antworten und Einschränkungen werden am Konto und auf diesem Gerät gelöscht.' : 'Alle gespeicherten Einschränkungen werden am Konto und auf diesem Gerät gelöscht.'}</p>
-		<button type="button" class="danger" onclick={wipe}>{wipeView === 'coach' ? 'Trainingsprofil löschen' : 'Einschränkungen löschen'}</button>
-		<button type="button" onclick={() => (wipeAsk = null)}>Abbrechen</button>
-	{/if}
-</BottomSheet>
+<ConfirmSheet
+	open={!!wipeAsk}
+	title={wipeAsk === 'coach' ? 'Trainingsprofil löschen?' : 'Alle Einschränkungen löschen?'}
+	text={wipeAsk === 'coach' ? 'Alle Antworten und Einschränkungen werden am Konto und auf diesem Gerät gelöscht.' : 'Alle gespeicherten Einschränkungen werden am Konto und auf diesem Gerät gelöscht.'}
+	confirmLabel={wipeAsk === 'coach' ? 'Trainingsprofil löschen' : 'Einschränkungen löschen'}
+	onconfirm={wipe}
+	onclose={() => (wipeAsk = null)}
+/>
 
 <style>
 	.coachpage { display: grid; gap: 12px; padding-bottom: 24px; }

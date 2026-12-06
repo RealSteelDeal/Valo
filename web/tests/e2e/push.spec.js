@@ -242,3 +242,17 @@ test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet
 	await expect.poll(refs, { timeout: 8000 }).not.toContain(`upload|${startedAt}`);
 	expect(db.push).toEqual([]);
 });
+
+test('±15 s an einer Satzpause plant die Mitteilung mit demselben Text neu (A21)', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.evaluate(() => localStorage.setItem('tl-push-device', 'https://push.example/geraet-1'));
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	await expect(page.locator('.rest.show')).toBeVisible();
+	await page.getByRole('button', { name: 'Pause 15 Sekunden länger' }).click();
+	const rests = () => db.push.filter((p) => p.body.kind === 'rest').map((p) => p.body.body);
+	await expect.poll(rests).toEqual(['Weiter mit Beinpresse.', 'Weiter mit Beinpresse.']);
+});

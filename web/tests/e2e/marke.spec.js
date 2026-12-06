@@ -54,3 +54,20 @@ test('Manifest, Icons, Favicon und Startbilder sind erreichbar', async ({ page, 
 	}
 	await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Valo');
 });
+
+// Korrektur A40: Seiten mit eigenem Titel (Fehlerseite, Trainingsprofil …) lassen ihn beim Weitergehen nicht stehen.
+test('Seitentitel: nach der Fehlerseite und dem Trainingsprofil wieder „Valo“', async ({ page }) => {
+	const { login } = await import('../helpers/mock-api.js');
+	await mockApi(page);
+	await login(page);
+	await page.goto('/gibt-es-nicht');
+	await expect(page.getByRole('heading', { level: 1, name: 'Seite nicht gefunden' })).toBeVisible();
+	await expect(page).not.toHaveTitle('Valo');
+	await page.getByRole('link', { name: 'Zur Startseite' }).click();
+	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
+	await expect(page).toHaveTitle('Valo');
+	await page.goto('/einstellungen/training');
+	await expect(page).toHaveTitle('Trainingsprofil · Valo');
+	await page.evaluate(() => history.back());
+	await expect(page).toHaveTitle('Valo');
+});

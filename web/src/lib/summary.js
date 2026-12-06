@@ -1,4 +1,7 @@
-// Zusammenfassung der zuletzt gespeicherten Einheit für die Seite /fertig (lokal, auch offline).
+// Abschlussbildschirm der Einheit (SessionSummary): zuletzt gespeicherte Einheit (lokal, auch offline).
+import { shortDay as dayShort } from './progressField.js';
+import { dayKey } from './phase.js';
+
 const KEY = 'tl-last-summary';
 
 export function saveSummary(sum) {
@@ -19,11 +22,12 @@ export function recordText(r) {
 	return r.kg ? `${kg(r.kg)} × ${r.reps}` : `${r.reps} Wdh`;
 }
 
-/** „3. 12.“ bzw. aus einem anderen Jahr „3. 12. 2025“ (rein; Ortszeit). */
+/** „3.12.“ wie die übrigen Kurzdaten (`shortDay` in progressField.js), aus einem anderen Jahr „3.12.2025“ (Ortszeit; A46). */
 export function shortDay(iso, now = new Date()) {
 	const d = new Date(String(iso || '').replace(' ', 'T'));
 	if (!iso || Number.isNaN(d.getTime())) return '';
-	return `${d.getDate()}. ${d.getMonth() + 1}.${d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`}`;
+	const day = dayShort(dayKey(d));
+	return d.getFullYear() === now.getFullYear() ? day : `${day}${d.getFullYear()}`;
 }
 
 /**

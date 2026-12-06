@@ -226,7 +226,7 @@ test('Review E2: Export ohne Netz nennt den Stand und lädt bei „online“ neu
 	await page.goto('/einstellungen');
 	offline = true;
 	const daten = await openSetting(page, 'daten', { goto: false });
-	await expect(daten.locator('[data-export-offline]')).toContainText(/^Offline · (Stand vom|ohne Netz noch keine Einheiten geladen)/);
+	await expect(daten.locator('[data-export-offline]')).toContainText(/^(Stand vom|Ohne Netz noch keine Einheiten geladen)/);
 	offline = false;
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect(daten.locator('[data-export-offline]')).toHaveCount(0);
@@ -318,6 +318,7 @@ test('F4 Konto löschen: zweimal fragen, Passwort, Gerät leer (tl-vault, tl-pho
 	await expect(ask).toContainText('Gelöscht werden:');
 	await expect(ask.locator('ul.lines')).toContainText('Einstellungen und Einwilligungen am Konto');
 	await expect(ask.locator('ul.lines')).toContainText('Routinen');
+	await expect(ask.locator('[data-backups]')).toHaveText('Sicherungen: Angaben folgen.'); // ohne TL_HOST_BACKUP_DAYS (A25)
 	await expect(ask.getByRole('button', { name: 'Weiter' })).not.toBeFocused();
 	await ask.getByRole('button', { name: 'Weiter' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Wirklich löschen?' });

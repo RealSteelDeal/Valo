@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { DEFAULT_NOTIFY, weeklyHint } from '../../src/lib/notify.js';
-import { idOf, planNotifications, weeklyMessage, reminderMessage, currentWeek, localSchedule, localCancel, enableLocal, disableLocal, refreshLocalPlan, localEnabled, weekForAccount } from '../../src/lib/localNotify.js';
+import { idOf, planNotifications, weeklyMessage, reminderMessage, currentWeek, localSchedule, localCancel, enableLocal, disableLocal, refreshLocalPlan, refreshIfNewDay, localEnabled, weekForAccount } from '../../src/lib/localNotify.js';
 import { schedulePush, cancelPush } from '../../src/lib/push.js';
 
 let pending;
@@ -64,6 +64,13 @@ test('Texte wie im Go-Backend', () => {
 	assert.equal(reminderMessage('ausdauer').title, 'Heute ist Ausdauertag');
 	assert.deepEqual(reminderMessage('kraft', 'Kraft A'), { title: 'Heute: Kraft A', body: 'Noch keine Einheit erfasst. Tippen, um zu starten.', url: '/' });
 	assert.equal(reminderMessage('ausdauer', 'Rad lang').body, 'Optional: Zone 2 nach Plan. Tippen, um die Einheit zu starten.');
+	// Ausdauertag, der zum Soll zählt: ohne „Optional:“, wie ReminderMessage in scheduled.go (A30)
+	assert.equal(reminderMessage('ausdauer', '', false).body, 'Zone 2 nach Plan. Tippen, um die Einheit zu starten.');
+	const day = new Date(2026, 11, 2, 6, 0); // Mittwoch
+	const plan = (optional) => planNotifications({ notify: { reminder: true, weekly: false, plan: [{ day: 3, time: '08:00', kind: 'ausdauer', ...(optional === undefined ? {} : { optional }) }] }, sessionDays: new Set(), week: null, now: day })[0].body;
+	assert.match(plan(undefined), /^Optional: /);
+	assert.match(plan(true), /^Optional: /);
+	assert.equal(plan(false), 'Zone 2 nach Plan. Tippen, um die Einheit zu starten.');
 	const w = { week: 49, sessions: 2, kraft: 1, kraftSoll: 3, zone2: 28, warm: 12.4, soll: 50, shoulder: 2 };
 	assert.equal(weeklyMessage(w).body, 'Kraft 1/3 · Zone 2 28/50 min · Weiteres Cardio 12 min · Schulter Ø 2');
 	assert.equal(weeklyMessage({ ...w, kraftSoll: 0, soll: 0 }).body, 'Kraft 1 · Zone 2 28 min · Weiteres Cardio 12 min · Schulter Ø 2');
@@ -386,4 +393,39 @@ test('Neu planen während eines Durchgangs: Upload fertig dazwischen → Hinweis
 	open();
 	await Promise.all([first, second]);
 	assert.ok(![...pending.values()].some((n) => n.extra.ref === `upload|${started}`));
+});
+
+test('Eben hochgeladene Einheit zählt: Abruf scheitert, keine Erinnerung heute (A18)', async () => {
+	fakePlugin();
+	globalThis.Capacitor = { isNativePlatform: () => true };
+	await enableLocal();
+	const today = new Date();
+	const pad = (n) => String(n).padStart(2, '0');
+	const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+	// Wochenstand von vor dem Upload liegt im Gerät, der Abruf danach scheitert (Standard in beforeEach)
+	const monday = new Date(today); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+	localStorage.setItem('tl-local-week', JSON.stringify({ monday: key(monday), data: { at: new Date(Date.now() - 3600000).toISOString(), sessions: [], sets: [], cardio: [], activities: [] } }));
+	localStorage.setItem('tl-outbox-done', JSON.stringify([{ client_id: 'c9', sessionId: 's9', uploadedAt: new Date().toISOString(), tplKey: 'x', session: { kind: 'kraft', started: today.toISOString(), shoulder: 0 }, sets: [], cardio: [] }]));
+	pb.authStore.record.notify = { plan: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, time: '23:59', kind: 'kraft' })) };
+	await refreshLocalPlan();
+	const refs = [...pending.values()].map((n) => n.extra.ref);
+	const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
+	assert.ok(!refs.includes(`reminder|${key(today)}|23:59`));
+	assert.ok(refs.includes(`reminder|${key(tomorrow)}|23:59`));
+});
+
+test('Zurück im Vordergrund: an einem neuen Tag neu planen, am selben Tag nicht (A31)', async () => {
+	fakePlugin();
+	globalThis.Capacitor = { isNativePlatform: () => true };
+	await enableLocal();
+	pb.authStore.record.notify = { plan: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, time: '23:59', kind: 'kraft' })) };
+	const day1 = new Date(2026, 11, 1, 9, 0);
+	await refreshLocalPlan(day1);
+	assert.ok(pending.size > 0);
+	pending.clear();
+	await refreshIfNewDay(new Date(2026, 11, 1, 20, 0));
+	assert.equal(pending.size, 0, 'derselbe Tag: nichts');
+	await refreshIfNewDay(new Date(2026, 11, 9, 9, 0));
+	const refs = [...pending.values()].map((n) => n.extra.ref);
+	assert.ok(refs.includes('reminder|2026-12-22|23:59'), 'Plan reicht wieder 14 Tage ab dem neuen Tag');
 });

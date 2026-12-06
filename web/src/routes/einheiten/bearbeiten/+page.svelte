@@ -6,7 +6,7 @@
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import { pb } from '$lib/pb';
-	import { reachedServer, noConnection } from '$lib/safeSend';
+	import { reachedServer, noConnection, failReason } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
 	import { readOutbox, changePending, deletePending, flush, enqueue, newClientId, updateUploaded, FULL_TEXT } from '$lib/outbox';
 	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, prefilled, setsLine, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
@@ -19,7 +19,7 @@
 	import { holder } from '$lib/gesture';
 	import SetDetailSheet from '$lib/SetDetailSheet.svelte';
 	import { recentKeys } from '$lib/exercises';
-	import { cachedStatsData, buildEntries } from '$lib/stats';
+	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
@@ -196,7 +196,7 @@
 		ex.sets.push({ ...emptySet(ex.tracking, last), id: null });
 	}
 	function openPicker() {
-		try { recent = recentKeys(buildEntries(cachedStatsData(), readOutbox(), catalog)); } catch { recent = []; }
+		try { recent = recentKeys(knownEntries(cachedStatsData(), catalog)); } catch { recent = []; }
 		picking = true;
 	}
 	function addExercises(keys) {
@@ -240,7 +240,7 @@
 			: m === 'missing' ? 'Diese Einheit ist inzwischen hochgeladen – bitte in der Liste neu öffnen.'
 			: reachedServer(e) ? 'Gespeichert – die Antwort kam aber nicht ganz an. Bitte neu laden und prüfen.'
 			: noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.'
-			: `Nicht gespeichert: ${e?.response?.message || m || 'unbekannter Fehler'}`;
+			: `Nicht gespeichert: ${failReason(e)}`;
 	}
 
 	/** Nach einem erfolglosen Speicherversuch das erste markierte Feld zeigen: vorher ist nichts rot, die Meldung allein hilft nicht. */
@@ -264,7 +264,7 @@
 		const started = fromLocalInput(f.started);
 		const entry = buildBackfillEntry(f, { routine: newRoutine, plan: newPlan, clientId: newClientId(started) });
 		// „Letztes Mal“ nur übernehmen, wenn es keine neuere Einheit mit dieser Übung gibt (Nachtrag vom letzten Monat).
-		const past = buildEntries(cachedStatsData(), readOutbox(), catalog);
+		const past = knownEntries(cachedStatsData(), catalog);
 		const t = Date.parse(started);
 		const newest = entry.sets.filter((x) => !past.some((e) => Date.parse(e.started) > t && e.sets.some((y) => y.key === x.key && !isWarmup(y))));
 		try {

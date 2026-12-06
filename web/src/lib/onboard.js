@@ -120,10 +120,13 @@ export async function chooseStandardPlan({ load = loadCatalog } = {}) {
 	return {
 		created,
 		catalog,
+		// Erst Wochenplan und Soll, dann archivieren (Korrektur A32): Scheitert der Wochenplan, ist nichts geändert;
+		// scheitert danach das Archivieren, bleiben nur die Routinen (`kept`), der Plan zeigt nie auf archivierte.
 		undo: async () => {
-			await Promise.all(created.map((r) => archiveRoutine(r)));
 			await saveNotify({ ...readNotify(), plan: before.plan });
 			goalLog.set(before.goal);
+			const kept = (await Promise.allSettled(created.map((r) => archiveRoutine(r)))).some((x) => x.status === 'rejected');
+			return { kept };
 		}
 	};
 }

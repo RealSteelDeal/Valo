@@ -322,3 +322,13 @@ test('Zurücksetzen durch die einladende Person: spätestens mit offener Registr
 	assert.ok(resetText, 'Text zum Zurücksetzen fehlt');
 	if (open) assert.match(resetText, /einlad/i, 'Registrierung offen: Text muss die einladende Person mit Reset-Recht nennen');
 });
+
+test('Rechte: Export der Fotos wie exportFields.body_photos beschrieben (A39)', () => {
+	const go = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
+	const fields = go.match(/"body_photos":\s*\{([^}]*)\}/)[1].match(/"(\w+)"/g).map((f) => f.slice(1, -1));
+	const way = RIGHTS.find((r) => /Auskunft/.test(r.title)).way;
+	const words = { date: 'Datum', pose: 'Ansicht', width: 'Bildmaße', height: 'Bildmaße', created: 'Zeitpunkte', updated: 'Zeitpunkte' };
+	for (const f of fields.filter((f) => f !== 'id')) assert.ok(words[f] && way.includes(words[f]), `${f} fehlt im Text`);
+	assert.ok(/"encrypted"/.test(go) && way.includes('ob verschlüsselt'));
+	assert.ok(way.includes('ohne die Bilder'));
+});

@@ -60,6 +60,8 @@
 	{#if view}
 		<form class="fg" onsubmit={submit} novalidate>
 			<p class="mute">Frag die Person, die dich eingeladen hat, nach einem Code zum Zurücksetzen. Er gilt 30 Minuten und nur einmal.</p>
+			<!-- Rückfall ohne einladende Person (Konzept freunde.md 3.5 Punkt 5, Korrektur A26) -->
+			<p class="mute" data-no-inviter>Ohne einladende Person setzt der Betreiber der App dein Passwort zurück – seine Kontaktangaben stehen unter „Datenschutz“.</p>
 			<label>E-Mail
 				<input type="email" autocomplete="username" autocapitalize="off" spellcheck="false" bind:value={email} aria-invalid={!!errMail} />
 				{#if errMail}<small class="perr">{errMail}</small>{/if}

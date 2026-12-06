@@ -1,13 +1,13 @@
 # Puls aus Apple Health per Kurzbefehl
 
-Weg für die **Web-App** (in der iPhone-App misst der Pulsgurt selbst): Polar Flow zeichnet mit dem Brustgurt auf und schreibt die Herzfrequenz nach Apple Health. Ein iOS-Kurzbefehl liest diese Messungen und schickt sie an Trainingslog. Die App ordnet sie der passenden Einheit zu und rechnet sie wie den Gurt-Puls in Ø, Max und die 5-s-Reihe um.
+Weg für die **Web-App** (in der iPhone-App misst der Pulsgurt selbst): Polar Flow zeichnet mit dem Brustgurt auf und schreibt die Herzfrequenz nach Apple Health. Ein iOS-Kurzbefehl liest diese Messungen und schickt sie an Valo. Die App ordnet sie der passenden Einheit zu und rechnet sie wie den Gurt-Puls in Ø, Max und die 5-s-Reihe um.
 
-> **Noch nicht am iPhone getestet.** Die Schritte folgen dem Kurzbefehle-Handbuch von Apple. Am Gerät muss sich noch zeigen, ob Polar Flow die Pulswerte dicht genug nach Health schreibt und welche Felder „Health-Messungen suchen“ anbietet. Ungetestete Schritte sind unten mit **ungetestet** markiert. Je nach iOS-Version können Namen abweichen. Dieselbe Anleitung steht in der App unter Einstellungen → „Puls aus Apple Health“ → „So richtest du den Kurzbefehl ein“.
+> **Noch nicht am iPhone getestet.** Die Schritte folgen dem Kurzbefehle-Handbuch von Apple. Am Gerät muss sich noch zeigen, ob Polar Flow die Pulswerte dicht genug nach Health schreibt und welche Felder „Health-Messungen suchen“ anbietet. Ungetestete Schritte sind unten mit **ungetestet** markiert. Je nach iOS-Version können Namen abweichen. Dieselbe Anleitung steht in der App unter Einstellungen → „Puls & Verbindungen“ → „Puls aus Apple Health“ → „So richtest du den Kurzbefehl ein“.
 
 ## 1. Einmal einrichten
 
 1. **Polar Flow:** den Gurt koppeln und unter „Mehr“ → „Allgemeine Einstellungen“ → „Apple Health“ die Verbindung einschalten (Polar-Hilfe „Connecting Polar Flow with Apple Health“). Flow überträgt laut Polar die Herzfrequenz während des Trainings. In welcher Auflösung das passiert, sagt Polar nicht, deshalb gibt es den Selbsttest in Schritt 5.
-2. **Trainingslog:** Einstellungen → „Puls aus Apple Health“ → „Import-Schlüssel erzeugen“. Der Schlüssel erscheint **nur dieses eine Mal**. „Kopieren“ tippen.
+2. **Valo:** Einstellungen → „Puls & Verbindungen“ → „Puls aus Apple Health“ → „Import-Schlüssel erzeugen“. Der Schlüssel erscheint **nur dieses eine Mal**. „Kopieren“ tippen.
 3. **Kurzbefehl anlegen** wie in Abschnitt 2 beschrieben, Name genau **Trainingslog Puls**.
 4. **Erster Lauf:** Kurzbefehle fragt nach dem Zugriff auf Health und auf das Netz. „Immer erlauben“ wählen. Bricht der Lauf bei vielen Werten ab: Einstellungen → Kurzbefehle → Erweitert → „Teilen großer Datenmengen erlauben“.
 5. Erst mit 3–5 Minuten Daten testen, dann mit einer ganzen Einheit.

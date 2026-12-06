@@ -247,6 +247,19 @@ test('Standardplan nur als Wahl: legt Kraft und Ausdauer an, Rückgängig archiv
 	await expect(bar(page).getByRole('button', { name: 'Lieber den Standardplan' })).toBeVisible();
 });
 
+test('Rückgängig des Standardplans ohne Verbindung zum Konto: nichts archiviert, der Plan zeigt nie ins Leere (A32)', async ({ page }) => {
+	const db = await start(page);
+	await page.getByRole('button', { name: 'Ohne Fragen: Standardplan nehmen' }).click();
+	await h1(page, 'Dein Plan steht');
+	await expect.poll(() => db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(2);
+	await page.route('**/api/collections/users/records/**', (r) => (r.request().method() === 'PATCH' ? r.fulfill({ status: 503, json: { message: 'Wartung' } }) : r.fallback()));
+	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.locator('[data-undo-toast]')).toContainText('Kein Netz – nicht zurückgenommen');
+	expect(db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(2);
+	const ids = db.templates.filter((t) => t.user === 'u1').map((t) => t.id);
+	expect(db.user.notify.plan.filter((e) => e.routine).every((e) => ids.includes(e.routine))).toBe(true);
+});
+
 test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und /plan, führt zum gemerkten Schritt; Neuladen setzt fort', async ({ page }) => {
 	const db = await start(page);
 	await next(page, 'Los geht’s');

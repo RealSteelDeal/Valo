@@ -243,7 +243,7 @@ test.describe('normal', () => {
 		expect(rows.some((a) => /\b(go|card)\b/.test(String(a.target)))).toBe(false); // Karten und „Fertig“ stehen still
 		expect(list.filter((a) => String(a.target).includes('check') && a.ms === 300)).toEqual([expect.objectContaining({ props: ['transform'] })]);
 		expect(list.some((a) => a.target === 'path' && a.props.includes('strokeDashoffset'))).toBe(true);
-		await expect(page.locator('.recs li span')).toHaveText(/^vorher 60 kg \(\d{1,2}\. \d{1,2}\.(?: \d{4})?\) → heute 62,5 kg × 12$/);
+		await expect(page.locator('.recs li span')).toHaveText(/^vorher 60 kg \(\d{1,2}\.\d{1,2}\.(?:\d{4})?\) → heute 62,5 kg × 12$/);
 		await expect.poll(() => get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'recs', tone: 'record' }));
 		expect(await get(page, '__overlap')).toBe(0);
 	});

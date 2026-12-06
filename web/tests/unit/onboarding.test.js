@@ -193,6 +193,26 @@ test('chooseStandardPlan: legt an, verknüpft den Wochenplan; Rückgängig archi
 	assert.deepEqual(goalLog.get(), prevGoal, 'Soll zurück');
 });
 
+test('chooseStandardPlan Rückgängig (A32): erst Wochenplan, dann archivieren; scheitert der Wochenplan, bleibt alles', async () => {
+	fakePb(NEW);
+	const res = await chooseStandardPlan({ load });
+	calls.length = 0;
+	const col = pb.collection;
+	pb.collection = (name) => (name === 'users' ? { ...col(name), update: async () => { throw Object.assign(new Error('Netz'), { status: 0 }); } } : col(name));
+	await assert.rejects(res.undo());
+	assert.deepEqual(calls.filter((c) => c[1] === 'templates'), [], 'nichts archiviert, solange der Plan noch auf die Routinen zeigt');
+	pb.collection = col;
+	calls.length = 0;
+	assert.deepEqual(await res.undo(), { kept: false });
+	const order = calls.map((c) => c[1]);
+	assert.ok(order.indexOf('users') < order.indexOf('templates'), 'Wochenplan vor dem Archivieren');
+	// Archivieren scheitert nach dem Plan: ehrlich als Teilstand
+	const res2 = await chooseStandardPlan({ load });
+	pb.collection = (name) => (name === 'templates' ? { ...col(name), update: async () => { throw Object.assign(new Error('Netz'), { status: 0 }); } } : col(name));
+	assert.deepEqual(await res2.undo(), { kept: true });
+	pb.collection = col;
+});
+
 test('chooseStandardPlan: vorhandenes Soll (z. B. nach Rückgängig eines Vorschlags) folgt den Standardroutinen ab dieser Woche', async () => {
 	fakePb(NEW);
 	const past = new Date(Date.now() - 14 * 86400000);

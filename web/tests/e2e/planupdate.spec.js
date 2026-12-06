@@ -136,7 +136,7 @@ test('Teilfehler: andere Routinen bleiben übernommen, „Erneut speichern“ nu
 	await page.getByRole('button', { name: '2 Änderungen übernehmen' }).click();
 	const res = page.getByRole('region', { name: 'Ergebnis' });
 	await expect(res).toContainText('Ganzkörper · Krafttag: übernommen');
-	await expect(res).toContainText('Kraft B: Nicht gespeichert (Wartung).');
+	await expect(res).toContainText('Kraft B: Nicht gespeichert (Server gerade nicht erreichbar – später nochmal versuchen).');
 	await expect(page.locator('[data-undo-toast]')).toContainText('1 Änderung übernommen, 1 Teil nicht');
 	expect(lzOf(db.templates.find((x) => x.id === 'own_gk')).exercise).toBe('lzk');
 	expect(lzOf(db.templates.find((x) => x.id === 'own_b')).exercise).toBe('lz');

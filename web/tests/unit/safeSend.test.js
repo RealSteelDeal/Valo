@@ -175,3 +175,34 @@ test('actionError: deutsch statt „Something went wrong.“, abgerissene Antwor
 	assert.equal(actionError(new Error('Registrierung abgelehnt')), 'Hat nicht geklappt: Registrierung abgelehnt');
 	for (const e of [offline, cutOff, denied]) assert.doesNotMatch(actionError(e), /Something went wrong/);
 });
+
+test('Meldungen: englische SDK- und PocketBase-Texte nie, eigene deutsche Texte schon (A42)', async () => {
+	const { serverReason, failReason, ownServerText } = await import('../../src/lib/safeSend.js');
+	const pb = client();
+	const rec = (status, body) => pb.collection('templates').create({ name: 'x' }, { fetch: reply(status, body) }).catch((e) => e);
+	const bad = await rec(400, { message: 'Failed to create record.', data: { name: { code: 'validation_required', message: 'Cannot be blank.' } } });
+	const forbidden = await rec(403, { message: 'Only superusers can perform this action.', data: {} });
+	const plain = await pb.collection('users').update('u1', { coach: {} }, { fetch: reply(400, { message: 'Failed to update record.', data: { coach: { code: 'vault_plain', message: 'Gesundheitsangaben werden nur verschlüsselt gespeichert.' } } }) }).catch((e) => e);
+	const consent = await rec(403, { message: 'Ohne deine Einwilligung …', data: { consent: { code: 'consent_required', message: 'Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen.' } } });
+	const own = await pb.send('/api/hr/key', { method: 'POST', fetch: reply(429, { message: 'Zu viele Anfragen.' }) }).catch((e) => e);
+	assert.equal(failReason(bad), 'Der Server hat die Eingabe nicht angenommen.');
+	assert.equal(failReason(forbidden), 'Für dein Konto nicht erlaubt.');
+	assert.equal(failReason(plain), 'Gesundheitsangaben werden nur verschlüsselt gespeichert.');
+	assert.match(failReason(consent), /^Ohne deine Einwilligung speichert/);
+	assert.equal(ownServerText(own), 'Zu viele Anfragen.');
+	for (const [s, t] of [[401, /Anmeldung/], [404, /Nicht mehr vorhanden/], [429, /zu viele/], [503, /Server/]]) assert.match(serverReason({ status: s }), t);
+	assert.equal(failReason(new Error('Name fehlt')), 'Name fehlt', 'eigene Fehler der App behalten ihren Text');
+	for (const e of [bad, forbidden]) assert.doesNotMatch(`${failReason(e)} ${actionError(e)}`, /Failed|superusers|Something/);
+	// Quelltext: keine Server- bzw. SDK-Meldung mehr direkt in einer sichtbaren Meldung
+	const { readFileSync, readdirSync, statSync } = await import('node:fs');
+	const { join } = await import('node:path');
+	const SRC = new URL('../../src/', import.meta.url).pathname;
+	const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : /\.(js|svelte)$/.test(f) ? [join(d, f)] : []));
+	const allowed = ['lib/safeSend.js', 'lib/accountApi.js', 'lib/invite.js']; // eigene Go-Routen mit deutschen Texten
+	for (const p of walk(SRC)) {
+		const rel = p.replace(SRC, '');
+		if (allowed.includes(rel)) continue;
+		assert.doesNotMatch(readFileSync(p, 'utf8'), /\$\{[^}]*response\?\.message/, rel);
+		assert.doesNotMatch(readFileSync(p, 'utf8'), /response\?\.message \|\| e\?\.message/, rel);
+	}
+});

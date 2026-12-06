@@ -139,7 +139,7 @@ test('Offline aufnehmen: „wartet“, mit Netz hochgeladen; abgerissene Antwort
 	await context.setOffline(true);
 	await addPhoto(page, page.getByRole('button', { name: 'Erstes Foto' }), jpeg);
 	await page.getByRole('dialog', { name: 'Foto speichern' }).getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByText('Offline – das Foto wartet auf diesem Gerät')).toBeVisible();
+	await expect(page.getByText('Das Foto wartet auf diesem Gerät')).toBeVisible();
 	await expect(tiles(page)).toHaveCount(1);
 	await expect(tiles(page).first()).toContainText('wartet');
 	await expect(tiles(page).first()).toHaveAttribute('aria-label', /noch nicht hochgeladen/);
@@ -346,7 +346,7 @@ test('Offline-Hinweis verschwindet nach dem Upload; „Foto gelöscht.“ blende
 	await context.setOffline(true);
 	await addPhoto(page, page.getByRole('button', { name: 'Foto hinzufügen' }), await canvasJpeg(page, 600, 800));
 	await page.getByRole('dialog', { name: 'Foto speichern' }).getByRole('button', { name: 'Speichern' }).click();
-	const wait = page.getByText('Offline – das Foto wartet auf diesem Gerät');
+	const wait = page.getByText('Das Foto wartet auf diesem Gerät');
 	await expect(wait).toBeVisible();
 	await context.setOffline(false);
 	await page.evaluate(() => dispatchEvent(new Event('online')));

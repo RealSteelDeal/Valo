@@ -148,7 +148,7 @@ func TestParseSettings(t *testing.T) {
 	if !d.Rest || !d.Reminder || !d.Upload || !d.Weekly || d.TZ != "Europe/Vienna" || len(d.Plan) != 3 {
 		t.Fatalf("Standard falsch: %+v", d)
 	}
-	if d.Plan[0] != (PlanDay{Day: 1, Time: "16:00", Kind: "kraft"}) || d.Plan[1] != (PlanDay{Day: 3, Time: "08:00", Kind: "ausdauer"}) || d.Plan[2] != (PlanDay{Day: 5, Time: "16:00", Kind: "kraft"}) {
+	if d.Plan[0] != (PlanDay{Day: 1, Time: "16:00", Kind: "kraft"}) || d.Plan[1] != (PlanDay{Day: 3, Time: "08:00", Kind: "ausdauer", Optional: true}) || d.Plan[2] != (PlanDay{Day: 5, Time: "16:00", Kind: "kraft"}) {
 		t.Fatalf("Standardplan falsch: %+v", d.Plan)
 	}
 	s := ParseSettings([]byte(`{"rest":false,"tz":"Mars/Olympus","plan":[{"day":2,"time":"18:30","kind":"kraft"},{"day":9,"time":"18:00","kind":"kraft"},{"day":4,"time":"25:00","kind":"kraft"},{"day":6,"time":"09:00","kind":"yoga"}]}`))
@@ -319,8 +319,16 @@ func TestReminders(t *testing.T) {
 	if byEndpoint["https://push.example/n"] != "Heute: Kraft B" || byEndpoint["https://push.example/f"] != "Heute ist Krafttag" || byEndpoint["https://push.example/g"] != "Heute ist Krafttag" {
 		t.Fatalf("Routinenname: %v", byEndpoint)
 	}
-	if m := ReminderMessage("ausdauer", "Rad locker"); m.Title != "Heute: Rad locker" || !strings.HasPrefix(m.Body, "Optional: Zone 2") {
+	if m := ReminderMessage("ausdauer", "Rad locker", true); m.Title != "Heute: Rad locker" || !strings.HasPrefix(m.Body, "Optional: Zone 2") {
 		t.Fatalf("Text richtet sich nach der Art: %+v", m)
+	}
+	// Ausdauertag, der zum Soll zählt: ohne „Optional:“ (A30)
+	if m := ReminderMessage("ausdauer", "", false); m.Body != "Zone 2 nach Plan. Tippen, um die Einheit zu starten." {
+		t.Fatalf("Ausdauertag im Soll: %+v", m)
+	}
+	// ohne `optional` gilt ein Ausdauertag wie im Client als Bonus, ein Krafttag nicht
+	if p := ParseSettings([]byte(`{"plan":[{"day":3,"time":"08:00","kind":"ausdauer"},{"day":4,"time":"08:00","kind":"ausdauer","optional":false},{"day":1,"time":"16:00","kind":"kraft"}]}`)).Plan; !p[0].Optional || p[1].Optional || p[2].Optional {
+		t.Fatalf("optional fehlt: %+v", p)
 	}
 
 	f.out = nil

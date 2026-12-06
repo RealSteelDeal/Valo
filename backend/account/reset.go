@@ -27,7 +27,11 @@ const (
 	msgResetCode    = "Code oder E-Mail stimmt nicht."
 	msgResetExpired = "Der Code ist abgelaufen – frag nach einem neuen."
 	passwordMin     = 10 // wie die Migration *_users_auth_hardening.js (D13)
-	passwordMaxB    = 71 // bcrypt-Grenze von PocketBase
+	// Wie PocketBase: höchstens 71 Zeichen (Runen); bcrypt nimmt zusätzlich höchstens 72 Bytes, Umlaute zählen dabei
+	// doppelt (Korrektur A23: vorher 71 Bytes mit dem Text „Höchstens 71 Zeichen.“).
+	passwordMax      = 71
+	passwordMaxBytes = 72
+	msgPasswordBytes = "Zu lang – Umlaute und Sonderzeichen zählen dabei mehrfach."
 )
 
 type resetInput struct {
@@ -46,8 +50,11 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 	if utf8.RuneCountInString(in.Password) < passwordMin {
 		return badField(e, "password", "reset_password", "Mindestens 10 Zeichen.")
 	}
-	if len(in.Password) > passwordMaxB {
+	if utf8.RuneCountInString(in.Password) > passwordMax {
 		return badField(e, "password", "reset_password", "Höchstens 71 Zeichen.")
+	}
+	if len(in.Password) > passwordMaxBytes {
+		return badField(e, "password", "reset_password", msgPasswordBytes)
 	}
 	ip := limit.IPKey(e.RealIP())
 	if !s.codeFails.Allow(ip, now) {

@@ -115,3 +115,27 @@ test('Leerzustand und Gerüst: nur Tokens, Gerüst für Screenreader beschriftet
 	assert.match(empty, /aria-hidden="true"><Icon \/>/);
 	for (const src of [empty, skel]) assert.doesNotMatch(src, /#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i);
 });
+
+// Korrektur A41: Auf Seiten mit Hinweisleiste (Tab-Seiten) sagt nur sie „Offline“; die Seite nennt nur die Folge.
+test('Kein zweites „Offline“ neben der Hinweisleiste', () => {
+	const onTabPages = ['lib/DataExport.svelte', 'lib/SessionList.svelte', 'lib/JsonExport.svelte', 'routes/+page.svelte', 'routes/koerper/+page.svelte', 'routes/koerper/fotos/+page.svelte', 'routes/einheiten/+page.svelte', 'routes/verlauf/+page.svelte', 'routes/einstellungen/+page.svelte', 'routes/plan/+page.svelte', 'routes/plan/uebungen/+page.svelte'];
+	for (const p of onTabPages) {
+		const f = sources.find((x) => x.p === p);
+		assert.ok(f, p);
+		assert.equal(/(['"`>]|\s)Offline\b/.test(code(f.src)), false, p);
+	}
+});
+
+// Korrektur A43: Rückfragen „… löschen?“ bzw. „… widerrufen?“ nur über ConfirmSheet (Fokus auf „Abbrechen“).
+// Ausnahme: Rückfragen als zweiter Schritt im selben Sheet (Passwort bzw. Foto-Detail), dort mit eigenem Fokus auf „Abbrechen“.
+const SAME_SHEET = ['lib/DeleteAccountSheet.svelte', 'routes/koerper/fotos/+page.svelte'];
+test('Rückfragen zum Löschen und Widerrufen nur über ConfirmSheet', () => {
+	for (const { p, src } of sources) {
+		if (SAME_SHEET.includes(p)) continue;
+		const c = code(src);
+		for (const m of c.matchAll(/<BottomSheet\b[^>]*title=\{?[^>]*?(löschen|widerrufen)\?/g)) assert.fail(`${p}: ${m[0].slice(0, 80)}`);
+	}
+	const training = sources.find((x) => x.p === 'routes/einstellungen/training/+page.svelte').src;
+	assert.match(training, /<ConfirmSheet[\s\S]*?'Trainingsprofil löschen\?'/);
+	assert.match(sources.find((x) => x.p === 'lib/HrImportSettings.svelte').src, /<ConfirmSheet[\s\S]*?'Schlüssel widerrufen\?'/);
+});
