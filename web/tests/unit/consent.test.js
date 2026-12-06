@@ -29,8 +29,8 @@ test('Fassung, Kennungen und Herkunft wie im Go-Paket', () => {
 	// P4-6 erhöht die Fassung einmal (Fotos, Aktivitäten, eigene Messwerte; koerper-p4.md 4, Entscheidung 24).
 	// F-E4 erhöht sie auf 3 (Verschlüsselung), Erfolge EF-1 auf 4 (Pausen der Serie in der Kategorie Trainings, erfolge.md 7),
 	// EF-2 auf 5 (gezeigte Meilensteine; Fassung 4 war schon ausgeliefert), EF-3 auf 6 (Schalter „Erfolge zeigen“;
-	// Fassung 5 war schon ausgeliefert).
-	assert.equal(POLICY_VERSION, 6);
+	// Fassung 5 war schon ausgeliefert), EF-4 auf 7 („Dein Jahr“ zuletzt geöffnet; Fassung 6 war schon ausgeliefert).
+	assert.equal(POLICY_VERSION, 7);
 	// Der E2E-Mock meldet dieselbe Fassung wie /api/about.
 	const mock = readFileSync(new URL('../helpers/mock-api.js', import.meta.url), 'utf8');
 	assert.match(mock, new RegExp(`server_location: '', policy: ${POLICY_VERSION},`));
