@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetSessions, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { mondayIn } from '../helpers/clock.js';
 
 // Erfolge EF-3 (docs/konzepte/erfolge.md B3, D2, J3, K1) und Schnitt M3a der Animationen (animationen.md 14.5):
 // „Woche geschafft“ in der Zusammenfassung mit einmal Haptik, Wochenziel-Moment auf Start einmal je Woche, gedämpft ab
@@ -10,8 +11,14 @@ const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 // Eine Krafteinheit dieser Woche (vor wenigen Minuten): mit der gespeicherten zweiten ist das Kraft-Soll 2 erreicht.
+// Kurz nach Montag 0 Uhr (Wien) lägen 10 Minuten zurück noch in der Vorwoche, dann eine Sekunde zurück.
 const pbDate = (ms) => new Date(ms).toISOString().replace('T', ' ');
-const oneThisWeek = () => presetSessions([{ started: pbDate(Date.now() - 10 * 60_000), title: 'Kraft' }]);
+const thisWeekStart = () => {
+	const now = Date.now();
+	const earlier = now - 10 * 60_000;
+	return mondayIn(earlier) === mondayIn(now) ? earlier : now - 1000;
+};
+const oneThisWeek = () => presetSessions([{ started: pbDate(thisWeekStart()), title: 'Kraft' }]);
 
 async function record(page) {
 	await page.addInitScript(() => {
