@@ -232,7 +232,7 @@
 				</span>
 			</div>
 		{/snippet}
-		<PageHeader title={greeting} eyebrow={dateLabel} class="top" extra={!online || outbox.length ? syncState : undefined} />
+		<PageHeader title={greeting} eyebrow={dateLabel} bar="Start" class="top" extra={!online || outbox.length ? syncState : undefined} />
 
 		{#if live.s}
 			<Button href="/einheit" size="lg" class="resume primary mt-5 h-12 w-full justify-between">

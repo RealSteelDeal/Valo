@@ -95,7 +95,7 @@
 				<span class="devlabel" id="{uid}-dev">Gerät im Bild</span>
 				<div class="chips" role="radiogroup" aria-labelledby="{uid}-dev">
 					{#each choices as c (c.id)}
-						<Chip checked={c.id === choice.id} onclick={() => pickChoice(c.id)}>{c.label}</Chip>
+						<Chip glow={false} checked={c.id === choice.id} onclick={() => pickChoice(c.id)}>{c.label}</Chip>
 					{/each}
 				</div>
 			</div>

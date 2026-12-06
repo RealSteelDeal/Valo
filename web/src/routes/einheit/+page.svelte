@@ -1406,7 +1406,7 @@
 					<h3 class="sec tl-card-title" id="stepsec">Kleinster Gewichtsschritt</h3>
 					<div class="stepchips" role="radiogroup" aria-labelledby="stepsec">
 						{#each STEP_CHOICES as c (c)}
-							<Chip checked={cur === c} label="{fmtKg(c)} kg{c === DEFAULT_STEP ? ' (Standard)' : ''}" onclick={() => pickStep(histView.key, c)}>{fmtKg(c)}</Chip>
+							<Chip glow={false} checked={cur === c} label="{fmtKg(c)} kg{c === DEFAULT_STEP ? ' (Standard)' : ''}" onclick={() => pickStep(histView.key, c)}>{fmtKg(c)}</Chip>
 						{/each}
 					</div>
 					<p class="mute">Steckgewicht oder Hantelsprung am Gerät. Danach richtet sich der Steigerungsvorschlag.</p>

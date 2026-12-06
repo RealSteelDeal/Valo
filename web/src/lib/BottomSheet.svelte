@@ -59,7 +59,8 @@
 	}
 	:global(.bsheet[data-slot='sheet-content'][data-starting-style]),
 	:global(.bsheet[data-slot='sheet-content'][data-ending-style]) { transform: translateY(100%); }
-	:global([data-slot='sheet-overlay']) { transition: opacity 500ms var(--ease-sheet); }
+	/* F4 c: Hintergrund unscharf (4 px, fest, nie animiert) und abgedunkelt; ein- und ausgeblendet wird nur die Deckkraft */
+	:global([data-slot='sheet-overlay']) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); transition: opacity 500ms var(--ease-sheet); }
 	:global([data-slot='sheet-overlay'][data-starting-style]),
 	:global([data-slot='sheet-overlay'][data-ending-style]) { opacity: 0; }
 	@media (min-width: 640px) {

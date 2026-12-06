@@ -9,6 +9,7 @@
 	import { MUSCLE_GROUPS, muscleSummary } from '$lib/muscles';
 	import { toaster } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
+	import { listFlip, listIn, listOut } from '$lib/motion';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import ExerciseForm from '$lib/ExerciseForm.svelte';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
@@ -91,7 +92,8 @@
 			<ul class="list card">
 				{#each mine as e (e.id)}
 					{@const used = usedIn(e.key)}
-					<li class="orow">
+					<!-- A2 c: gelöschte Zeile gleitet nach links hinaus, dann schließt sich die Lücke; Rückgängig fügt sie wieder ein -->
+					<li class="orow" in:listIn out:listOut animate:listFlip>
 						<span class="txt">
 							<b>{e.name}</b>
 							<small>{meta(e)}</small>
