@@ -170,12 +170,13 @@
 			</Disclosure>
 		{/if}
 		<Disclosure variant="info" summary="Sätze je Gruppe">
-			<VolumeTable {rows} cols={['cur', 'new']} labels={{ name: 'Gruppe', cur: 'Aktuell', new: 'Vorschlag' }} />
+			<!-- Ohne eigenen Plan (erstes Onboarding) keine Spalte „Aktuell“ voller Nullen (Ebene 1 (7)) -->
+			<VolumeTable {rows} cols={currentCheck ? ['cur', 'new'] : ['new']} labels={{ name: 'Gruppe', cur: 'Aktuell', new: 'Vorschlag' }} />
 		</Disclosure>
 		<Disclosure variant="info" summary="Plan-Check: {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}">
-			<p class="pp-text">Aktuell {cmp.before} {cmp.before === 1 ? 'Hinweis' : 'Hinweise'} · Vorschlag {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}</p>
+			<p class="pp-text">{#if currentCheck}Aktuell {cmp.before} {cmp.before === 1 ? 'Hinweis' : 'Hinweise'}{' · '}{/if}Vorschlag {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}</p>
 			<ul class="pp-lines">
-				{#each cmp.lines as l, i (i)}<li class={l.kind}>{l.text}</li>{/each}
+				{#each cmp.lines as l, i (i)}<li class={l.kind}>{currentCheck ? l.text : l.text.replace(/^Neu: /, '')}</li>{/each}
 				{#each cmp.infos as it (it.key)}<li class="info">Info: {it.title}</li>{/each}
 			</ul>
 		</Disclosure>

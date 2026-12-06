@@ -8,10 +8,13 @@ import {
 	validOnboarding, withOnboarding, needsOnboarding, showSetupCard, profileEmpty, stepsFor, nextStep, progressOf, resumeStep,
 	offerNotify, STEPS, TITLES, STAGE
 } from '../../src/lib/onboarding.js';
-import { adoptStandardPlan, chooseStandardPlan } from '../../src/lib/onboard.js';
-import { suggestPlan } from '../../src/lib/suggest.js';
+import { adoptStandardPlan, chooseStandardPlan, standardWeek } from '../../src/lib/onboard.js';
+import { suggestPlan, frameOf } from '../../src/lib/suggest.js';
 import { SUGGEST_PATH, NEW_PLAN_PATH } from '../../src/lib/planentry.js';
-import { goalLog } from '../../src/lib/goal.js';
+import { goalLog, goalAt, goalFromPlan } from '../../src/lib/goal.js';
+import { routines } from '../../src/lib/data.js';
+import { weekStart } from '../../src/lib/stats.js';
+import { dayKey } from '../../src/lib/phase.js';
 
 const { exercises, templates } = loadSeed();
 const NEW = { id: 'u2', created: '2026-12-05 09:00:00.000Z' };
@@ -96,6 +99,8 @@ test('offerNotify: nur neue Konten mit Onboarding-Stand, nicht geschlossen, Ger�
 	assert.equal(offerNotify({ ...base, support: 'none' }), false);
 	assert.equal(offerNotify({ ...base, enabled: true }), false);
 	assert.equal(offerNotify({ ...base, state: { state: 'done', offer: 'closed' } }), false);
+	assert.equal(offerNotify({ ...base, state: { state: 'done', offer: 'shown' } }), false, 'nur einmal: schon gezeigt');
+	assert.equal(validOnboarding({ state: 'done', offer: 'shown' }).offer, 'shown');
 	assert.equal(offerNotify({ ...base, state: {} }), false);
 	assert.equal(offerNotify({ ...base, record: OLD }), false);
 });
@@ -143,6 +148,8 @@ function fakePb(record) {
 		update: async (id, d) => {
 			calls.push(['update', name, id, Object.keys(d).join(',')]);
 			if (name === 'templates') Object.assign(db.find((r) => r.id === id) || {}, d);
+			// wie das SDK: ein Update des angemeldeten Kontos landet im authStore
+			if (name === 'users') pb.authStore.save(pb.authStore.token, { ...pb.authStore.record, ...d });
 			return { id, ...d };
 		},
 		getOne: async () => ({ id: record.id }),
@@ -179,6 +186,59 @@ test('chooseStandardPlan: legt an, verknüpft den Wochenplan; Rückgängig archi
 	assert.deepEqual(calls.filter((c) => c[1] === 'templates').map((c) => [c[2], c[3]]), [['t0', 'archived,format'], ['t1', 'archived,format']]);
 	assert.ok(calls.some((c) => c[1] === 'users' && c[3].includes('notify')), 'Wochenplan zurück');
 	assert.deepEqual(goalLog.get(), prevGoal, 'Soll zurück');
+});
+
+test('chooseStandardPlan: vorhandenes Soll (z. B. nach Rückgängig eines Vorschlags) folgt den Standardroutinen ab dieser Woche', async () => {
+	fakePb(NEW);
+	const past = new Date(Date.now() - 14 * 86400000);
+	goalLog.set([{ from: dayKey(weekStart(past)), kraft: 3, zone2: 60 }]); // Soll eines verworfenen Vorschlags
+	const res = await chooseStandardPlan({ load });
+	const list = routines(res.catalog.templates);
+	const plan = pb.authStore.record.notify.plan;
+	assert.deepEqual(goalAt(goalLog.get(), new Date(), { templates: res.catalog.templates }), goalFromPlan(plan, list));
+	assert.equal(goalAt(goalLog.get(), new Date()).kraft, 2, 'Standard: 2 Krafttage');
+	assert.equal(goalAt(goalLog.get(), past).kraft, 3, 'vergangene Wochen behalten ihr Soll');
+});
+
+test('chooseStandardPlan: leerer Wochenplan (nach „Später“) bekommt Mo/Mi/Fr mit den neuen Routinen', async () => {
+	fakePb({ ...NEW, notify: { rest: true, reminder: true, upload: true, weekly: true, plan: [] } });
+	const res = await chooseStandardPlan({ load });
+	const plan = pb.authStore.record.notify.plan;
+	const [kraft, ausdauer] = res.created;
+	assert.deepEqual(plan.map((e) => [e.day, e.time, e.kind, e.routine, e.optional]), [
+		[1, '16:00', 'kraft', kraft.id, false],
+		[3, '08:00', 'ausdauer', ausdauer.id, true],
+		[5, '16:00', 'kraft', kraft.id, false]
+	]);
+	assert.ok(goalLog.get().length, 'Soll festgehalten');
+	await res.undo();
+	assert.deepEqual(pb.authStore.record.notify.plan, [], 'Rückgängig: wieder leer');
+});
+
+test('standardWeek: eigene Uhrzeiten und Bonus bleiben, Einträge ohne aktive Routine bekommen die neue ihrer Art', () => {
+	const created = [{ id: 'k', kind: 'kraft' }, { id: 'a', kind: 'ausdauer' }];
+	const list = [...created, { id: 'alt', kind: 'kraft', archived: true }, { id: 'eigen', kind: 'kraft' }];
+	const res = standardWeek([
+		{ day: 2, time: '18:00', kind: 'kraft' },
+		{ day: 4, time: '07:00', kind: 'ausdauer', optional: false },
+		{ day: 6, time: '09:00', kind: 'kraft', routine: 'alt', optional: false },
+		{ day: 0, time: '10:00', kind: 'kraft', routine: 'eigen', optional: true }
+	], list, created);
+	assert.equal(res.changed, true);
+	assert.deepEqual(res.plan.map((e) => [e.day, e.time, e.routine, e.optional]), [[2, '18:00', 'k', false], [4, '07:00', 'a', false], [6, '09:00', 'k', false], [0, '10:00', 'eigen', true]]);
+	assert.equal(standardWeek([{ day: 1, time: '16:00', kind: 'kraft', routine: 'k', optional: false }], list, created).changed, false);
+});
+
+test('frameOf: Vorgabe der Minuten auf „Erfahrung und Zeit“ = Rahmen des Vorschlags für ein leeres Konto', () => {
+	const gk = templates.find((t) => t.key === 'gk' && !t.user);
+	const current = { list: [gk], plan: [] };
+	const frame = frameOf({ coach: {}, exercises, current, phaseKey: 'a' });
+	const res = suggestPlan({ coach: {}, profile: {}, body: [], exercises, entries: [], current, phaseKey: 'a', now: new Date('2026-12-06T10:00:00Z'), legacy: false });
+	assert.equal(frame.minutes, res.frame.minutes);
+	assert.equal(frame.ausdauer, res.frame.ausdauer);
+	const page = readFileSync(new URL('../../src/routes/willkommen/+page.svelte', import.meta.url), 'utf8');
+	assert.match(page, /minutesView = \$derived\(Number\(form\.minutes\) \|\| frameNow\.minutes\)/, 'die Frage zeigt dieselbe Vorgabe');
+	assert.match(page, /frameOf\(\{[\s\S]{0,120}current, phaseKey: phaseKey\(\)/);
 });
 
 test('chooseStandardPlan: scheitert die zweite Routine, wird die erste archiviert und der Fehler geht weiter', async () => {

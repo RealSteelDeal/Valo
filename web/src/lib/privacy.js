@@ -54,6 +54,18 @@ export const CORE_POINTS = [
 	'Keine Werbung, keine Analyse, keine Weitergabe. Ändern und Löschen einzelner Einträge jederzeit in der App.'
 ];
 
+/**
+ * Einwilligung A im Onboarding („Deine Daten“, Einfach E7): was, wo, wofür, was nie. „Wo“ wie die Kernpunkte – derzeit
+ * unverschlüsselt am Server (E2E_STAGE 0); „Was“ nennt, dass Antworten zum Training auch ohne Einwilligung im
+ * Trainingsprofil landen (der Plan entsteht dann nur aus ihnen, Konzept 4.3). Test: consentText.test.js.
+ */
+export const ONBOARDING_FACTS = [
+	{ label: 'Was', text: 'Körperdaten (Geburtsjahr, Geschlecht, Gewicht, Größe, Taille, Ruhepuls). Einschränkungen fragt die App danach eigens. Antworten zum Training (Erfahrung, Zeit, Ziele) speichert sie auch ohne Einwilligung im Trainingsprofil.' },
+	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Am Server liegen sie derzeit unverschlüsselt, der Betreiber kann sie technisch lesen.' },
+	{ label: 'Wofür', text: 'Plan, Kalorien, Pulszonen' },
+	{ label: 'Nie', text: 'in Mitteilungstexten, im CSV-Export, in Apple Health oder in Anfragen an andere Dienste' }
+];
+
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse und Passwort (nur als Hash gespeichert, nicht lesbar), Zeitpunkt der Anlage.', why: 'Anmelden und dein Konto von anderen trennen.' },

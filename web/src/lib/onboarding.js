@@ -2,7 +2,7 @@ import { userField } from './userField.js';
 import { isLegacyAccount } from './legacy.js';
 
 // Onboarding neuer Konten (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4): Stand am Konto
-// users.onboarding = { v: 1, state, step, at, hide?, offer? } – nur der Ablauf, keine Antworten (die liegen in
+// users.onboarding = { v: 1, state, step, at, hide?, offer? shown|closed } – nur der Ablauf, keine Antworten (die liegen in
 // profile, body_log und coach, die Einwilligungen in consent_log). Eigenes Feld, weil der Grabstein von
 // „Trainingsprofil löschen“ coach ganz ersetzt. Unbekannte Schlüssel eines neueren Stands bleiben stehen.
 
@@ -27,7 +27,7 @@ export function validOnboarding(v) {
 	if (!STEPS.includes(o.step)) delete o.step;
 	if (!ISO_AT(o.at)) delete o.at;
 	if (o.hide !== true) delete o.hide;
-	if (o.offer !== 'closed') delete o.offer;
+	if (o.offer !== 'shown' && o.offer !== 'closed') delete o.offer;
 	if (!Object.keys(o).length) return {};
 	return { ...o, v: 1 };
 }
@@ -107,10 +107,10 @@ export const resumeStep = (steps, saved) => (saved && saved !== 'fertig' && step
 
 /**
  * Angebot Mitteilungen nach der ersten gespeicherten Einheit (Konzept 4.5): nur neue Konten mit Onboarding-Stand,
- * nicht geschlossen, nur wenn das Gerät Mitteilungen kann und sie noch nicht an sind. In der App gelten lokale
+ * nur einmal (`offer` 'shown' bzw. 'closed' = schon gezeigt), nur wenn das Gerät Mitteilungen kann und sie noch nicht an sind. In der App gelten lokale
  * Mitteilungen (support 'native'), im Browser nur installiert ('ok') bzw. mit Hinweis zum Installieren ('install').
  */
 export function offerNotify({ record, state = {}, support = 'none', enabled = false } = {}) {
-	if (!record?.id || isLegacyAccount(record) || !state?.state || state.offer === 'closed') return false;
+	if (!record?.id || isLegacyAccount(record) || !state?.state || state.offer) return false;
 	return support !== 'none' && !enabled;
 }

@@ -400,7 +400,8 @@
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}
-	<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />
+	<!-- Solange kein eigener Plan gewählt ist („Plan einrichten“), kein Plan-Check zu einem Plan, den niemand gewählt hat -->
+	{#if !setup}<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />{/if}
 	{#if update}
 		<a class="updcard card" href={entry.href} data-entry="update">
 			<RefreshCw class="ui" aria-hidden="true" />
@@ -416,11 +417,14 @@
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}
-	<!-- Neustart des Onboardings (E7, A17): ohne Kraft-Routine der Anlege-Pfad, mit ihr „Ganz neuen Plan vorschlagen“ -->
-	<a class="suggest" href={update ? NEW_PLAN_PATH : entry.href}>
-		<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span>
-		<ChevronRight class="chev" aria-hidden="true" />
-	</a>
+	<!-- Neustart des Onboardings (E7, A17): ohne Kraft-Routine der Anlege-Pfad, mit ihr „Ganz neuen Plan vorschlagen“;
+	     neben der Karte „Plan einrichten“ entfällt er (ein Einstieg statt zwei, Ebene 1 (8)) -->
+	{#if !setup}
+		<a class="suggest" href={update ? NEW_PLAN_PATH : entry.href}>
+			<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span>
+			<ChevronRight class="chev" aria-hidden="true" />
+		</a>
+	{/if}
 
 	<section aria-labelledby="routines-h">
 		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h" />

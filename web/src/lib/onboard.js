@@ -2,9 +2,9 @@ import { pb } from './pb.js';
 import { loadCatalog, routines } from './data.js';
 import { ensureRoutines, archiveRoutine } from './routine.js';
 import { isLegacyAccount } from './legacy.js';
-import { readNotify, saveNotify } from './notify.js';
+import { readNotify, saveNotify, DEFAULT_NOTIFY } from './notify.js';
 import { routineFor, isOptional } from './schedule.js';
-import { goalLog, goalFromPlan } from './goal.js';
+import { goalLog, goalFromPlan, refreshGoal } from './goal.js';
 import { cachedPhaseLog, phaseAt } from './phase.js';
 
 // Konto ohne eigene Routinen: Bestandskonten (vor dem Stichtag, `isLegacyAccount`) bekommen beim ersten Laden mit Netz
@@ -63,13 +63,35 @@ async function linkAndGoal(catalog) {
 }
 
 /**
+ * Wochenplan für den ausdrücklich gewählten Standardplan (Konzept 4.4): leerer Plan → Standard Mo 16:00 Kraft,
+ * Mi 08:00 Ausdauer (Bonus), Fr 16:00 Kraft; jeder Eintrag, der auf keine aktive Routine zeigt (ohne `routine`, z. B.
+ * der unveränderte Standard, oder auf eine archivierte), bekommt die neue Routine seiner Art. Eigene Uhrzeiten und
+ * „Bonus“ bleiben. → { plan, changed }
+ */
+export function standardWeek(plan, list, created) {
+	const base = plan?.length ? plan : DEFAULT_NOTIFY.plan.map((e) => ({ ...e }));
+	const active = new Set(list.filter((r) => !r.archived).map((r) => r.id));
+	let changed = !plan?.length;
+	const out = base.map((e) => {
+		if (typeof e.routine === 'string' && active.has(e.routine)) return e;
+		const r = created.find((x) => x.kind === e.kind);
+		if (!r) return e;
+		changed = true;
+		return { ...e, routine: r.id, optional: isOptional(e) };
+	});
+	return { plan: out, changed };
+}
+
+/**
  * Standardplan als ausdrückliche Wahl im Onboarding (Konzept 4.4, nur online): Kopien von „Ganzkörper · Krafttag“ und
- * „Mittwoch · Ausdauer“, Wochenplan Mo/Mi/Fr damit verknüpft, Soll festgehalten. Scheitert das Anlegen, werden schon
- * angelegte Kopien archiviert und der Fehler geht weiter. Liefert { created, catalog, undo } – `undo()` archiviert
- * die Kopien und stellt Wochenplan und Soll wieder her.
+ * „Mittwoch · Ausdauer“, Wochenplan Mo/Mi/Fr damit verknüpft (`standardWeek`; ein leerer Plan, z. B. nach „Später“,
+ * bekommt den Standard), Soll aus diesem Plan ab dieser Woche (`refreshGoal`; nur ohne jeden Eintrag wie bei
+ * Bestandskonten ab 2000-01-03). Scheitert das Anlegen oder das Speichern des Wochenplans, werden schon angelegte Kopien archiviert und der Fehler geht
+ * weiter. Liefert { created, catalog, undo } – `undo()` archiviert die Kopien und stellt Wochenplan und Soll wieder her.
  */
 export async function chooseStandardPlan({ load = loadCatalog } = {}) {
 	let catalog = await load();
+	await goalLog.sync().catch(() => {});
 	const before = { plan: readNotify().plan, goal: goalLog.get() };
 	let res;
 	try {
@@ -79,8 +101,22 @@ export async function chooseStandardPlan({ load = loadCatalog } = {}) {
 		throw e;
 	}
 	catalog = await load();
-	if (res.created.length) await linkAndGoal(catalog);
 	const created = res.created;
+	if (created.length) {
+		const list = routines(catalog.templates);
+		const n = readNotify();
+		const week = standardWeek(n.plan, list, created);
+		if (week.changed) {
+			try {
+				await saveNotify({ ...n, plan: week.plan });
+			} catch (e) {
+				await Promise.all(created.map((r) => archiveRoutine(r).catch(() => {})));
+				throw e;
+			}
+		}
+		if (!goalLog.get().length) goalLog.set([{ from: '2000-01-03', ...goalFromPlan(week.plan, list) }]);
+		else refreshGoal({ plan: week.plan, templates: catalog.templates, exercises: catalog.exercises });
+	}
 	return {
 		created,
 		catalog,

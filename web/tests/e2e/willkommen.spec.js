@@ -2,7 +2,7 @@
 // Fragen, Planvorschlag mit „Plan übernehmen“ (5 s Rückgängig), Standardplan nur als ausdrückliche Wahl, „Später“ legt
 // nichts an, Karte „Plan einrichten“ auf Start und /plan, Neustart mit Verzweigung zu „Plan aktualisieren“.
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, loginOnly, presetNewAccount, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, presetNewAccount, presetRoutines, startRoutine, endTraining } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, locale: 'de-AT' });
@@ -90,11 +90,24 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(0);
 	await expect.poll(() => db.user.coach.plan_applied).toBeUndefined();
 	expect(db.user.onboarding.state).toBe('started');
+	// ohne Plan-Spalte „Aktuell“ voller Nullen (kein eigener Plan)
+	await page.locator('[data-plan-preview]').getByText('Sätze je Gruppe').click();
+	await expect(page.locator('[data-plan-preview]').getByText('Aktuell', { exact: true })).toHaveCount(0);
+
+	// danach der Standardplan: das Soll folgt den Standardroutinen, nicht dem verworfenen Vorschlag
+	await bar(page).getByRole('button', { name: 'Lieber den Standardplan' }).click();
+	await h1(page, 'Dein Plan steht');
+	await expect.poll(() => db.user.goal_log?.at(-1)).toMatchObject({ kraft: 2, zone2: 56 });
+	const std = db.templates.filter((t) => t.user === 'u1' && !t.archived).map((t) => t.id);
+	expect(db.user.notify.plan.map((e) => e.routine).every((id) => std.includes(id))).toBe(true);
 });
 
 test('Ohne Zustimmung: „Über dich“, Gesundheitsangaben und Gesundheit entfallen, nichts davon gespeichert', async ({ page }) => {
 	const db = await start(page);
 	await next(page, 'Los geht’s');
+	// „Deine Daten“ verspricht nicht mehr als gebaut und sagt, was ohne Einwilligung gespeichert wird
+	await expect(page.getByText(/derzeit unverschlüsselt, der Betreiber kann sie technisch lesen/)).toBeVisible();
+	await expect(page.getByText(/auch ohne Einwilligung im Trainingsprofil/)).toBeVisible();
 	await bar(page).getByRole('button', { name: 'Ohne Angaben zu Körper und Gesundheit weiter' }).click();
 	await h1(page, 'Erfahrung und Zeit');
 	await expect(page.getByText('Schritt 2 von 4')).toBeVisible();
@@ -109,6 +122,30 @@ test('Ohne Zustimmung: „Über dich“, Gesundheitsangaben und Gesundheit entfa
 	expect(db.user.profile).toBeUndefined();
 	expect(db.user.body_log).toBeUndefined();
 	expect(db.user.coach?.restrictions).toBeUndefined();
+	expect(db.user.coach?.medical_clearance).toBeFalsy();
+	// Antworten zum Training liegen im Trainingsprofil, wie „Deine Daten“ es sagt
+	await expect.poll(() => db.user.coach?.goals).toEqual([{ key: 'gewicht', weight: 2 }]);
+});
+
+test('„Was fällt dir schwer?“ zeigt die BMI-Automatik mit „Nicht nötig“ statt als eigene Wahl', async ({ page }) => {
+	const db = await start(page);
+	await next(page, 'Los geht’s');
+	await next(page, 'Einverstanden');
+	await h1(page, 'Über dich');
+	await page.getByLabel('Gewicht').fill('112');
+	await page.getByLabel('Größe').fill('178');
+	await next(page);
+	await h1(page, 'Erfahrung und Zeit');
+	await next(page);
+	await h1(page, 'Deine Ziele');
+	await page.getByText('Was fällt dir schwer?').click();
+	const auto = page.locator('[data-ease-auto]');
+	await expect(auto).toContainText('Am Boden und Stoßbelastung: automatisch an (BMI ≥ 30)');
+	await auto.getByRole('button', { name: 'Nicht nötig' }).click();
+	await expect(auto).toHaveCount(0);
+	await expect.poll(() => db.user.coach?.prefs).toMatchObject({ floor: false, impact: false });
+	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(auto).toBeVisible();
 });
 
 test('Standardplan nur als Wahl: legt Kraft und Ausdauer an, Rückgängig archiviert; „Lieber den Standardplan“ am Vorschlag', async ({ page }) => {
@@ -141,9 +178,12 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	await expect(page).toHaveURL(/\/$/);
 	expect(db.templates.filter((t) => t.user)).toEqual([]);
 	expect(db.user.onboarding).toMatchObject({ state: 'later', step: 'training' });
+	// der nie gewählte Standard-Wochenplan ist leer: keine geplanten Tage, kein Soll, keine Erinnerungen
+	await expect.poll(() => db.user.notify?.plan).toEqual([]);
 	const card = page.locator('[data-setup]');
 	await expect(card).toBeVisible();
 	await expect(page.locator('section.heute')).toHaveCount(0);
+	await expect(page.locator('.days li[data-planned="kraft"], .days li[data-planned="ausdauer"]')).toHaveCount(0);
 	// die globalen Standardvorlagen bleiben startbar
 	await expect(page.getByRole('button', { name: 'Ganzkörper · Krafttag starten' })).toBeVisible();
 	await card.getByRole('link', { name: 'Plan einrichten' }).click();
@@ -154,6 +194,22 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	await expect.poll(() => db.user.onboarding?.hide).toBe(true);
 	await page.goto('/plan');
 	await expect(page.locator('[data-setup]')).toBeVisible();
+	await expect(page.getByText('Kein Trainingstag geplant')).toBeVisible();
+	// ein Einstieg statt zwei, kein Plan-Check zu einem nie gewählten Plan
+	await expect(page.locator('a.suggest')).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: /Plan-Check/ })).toHaveCount(0);
+	// Standardplan danach: die leere Woche bekommt Mo/Mi/Fr
+	await page.locator('[data-setup]').click();
+	await h1(page, 'Erfahrung und Zeit');
+	await next(page);
+	await next(page);
+	await h1(page, 'Gesundheitsangaben'); // nach dem Neuladen ist die Antwort zu A wieder offen
+	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
+	await h1(page, 'Dein Plan');
+	await bar(page).getByRole('button', { name: 'Lieber den Standardplan' }).click();
+	await h1(page, 'Dein Plan steht');
+	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 3, 5]);
+	await expect(page.locator('[data-week-done] li:not(.rest)')).toHaveCount(3);
 });
 
 test('Offline: Fragen gehen, Anlegen nicht – Hinweis an der Hauptaktion', async ({ page, context }) => {
@@ -178,10 +234,15 @@ test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag re
 	const db = await start(page);
 	await next(page, 'Los geht’s');
 	await bar(page).getByRole('button', { name: 'Ohne Angaben zu Körper und Gesundheit weiter' }).click();
+	// Vorgabe der Minuten = Rahmen des Vorschlags (dieselbe Rechnung), ohne sie zu speichern
+	const minutes = await page.getByRole('radiogroup', { name: 'Minuten je Krafttag' }).getByRole('radio', { checked: true }).textContent();
 	await next(page);
 	await next(page);
 	await h1(page, 'Dein Plan');
 	await page.getByText('Rahmen ändern').click();
+	await expect(page.getByRole('radiogroup', { name: 'Minuten je Krafttag' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
+	await expect(page.locator('[data-head]')).toContainText(`ca. ${minutes.trim()} min`);
+	expect(db.user.coach?.minutes).toBeUndefined();
 	await page.getByRole('group', { name: 'Krafttage', exact: true }).getByRole('button', { name: /mehr$/ }).click();
 	await expect(page.locator('[data-head]')).toContainText('3 Krafttage');
 	await expect.poll(() => db.user.coach?.days?.kraft).toBe(3);
@@ -220,4 +281,43 @@ test('Neustart ohne eigene Routine aus dem Trainingsprofil: Plan neu vorschlagen
 	await page.getByRole('link', { name: /Plan neu vorschlagen/ }).click();
 	await expect(page).toHaveURL(/\/willkommen\?neustart$/);
 	await expect(page.locator('main.ob')).toHaveAttribute('data-onboarding', 'restart');
+});
+
+test.describe('Mitteilungen nach der ersten Einheit', () => {
+	// Browser ohne iOS: Web Push möglich ('ok'); mit iPhone-Kennung käme der Installationshinweis
+	test.use({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36' });
+
+	test('Karte einmal, Link als Textknopf mit 44 px, „Nicht jetzt“ schließt; danach wieder ohne Karte', async ({ page }) => {
+		const db = await mockApi(page, { preset: presetNewAccount({ standard: true }) });
+		await login(page);
+		await startRoutine(page);
+		await endTraining(page);
+		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+		const offer = page.locator('section.offer[data-offer="ok"]');
+		await expect(offer).toBeVisible();
+		await expect.poll(() => db.user.onboarding?.offer).toBe('shown');
+		const link = offer.getByRole('link', { name: 'Wochenplan ansehen' });
+		const later = offer.getByRole('button', { name: 'Nicht jetzt' });
+		for (const width of [390, 360]) {
+			await page.setViewportSize({ width, height: 844 });
+			for (const el of [link, later, offer.getByRole('button', { name: 'Einschalten' })]) expect((await el.boundingBox()).height).toBeGreaterThanOrEqual(44);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+		}
+		// Farbe aus dem Token wie die übrigen Textknöpfe, nicht Browser-Blau
+		const color = (l) => l.evaluate((el) => getComputedStyle(el).color);
+		expect(await color(link)).toBe(await color(later));
+		await later.click();
+		await expect(offer).toHaveCount(0);
+		await expect.poll(() => db.user.onboarding?.offer).toBe('closed');
+
+		// zweite Einheit: keine Karte mehr
+		await page.getByRole('link', { name: 'Fertig' }).click();
+		await expect(page).toHaveURL(/\/$/);
+		await startRoutine(page);
+		await endTraining(page);
+		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+		await expect(page.locator('section.offer')).toHaveCount(0);
+	});
 });

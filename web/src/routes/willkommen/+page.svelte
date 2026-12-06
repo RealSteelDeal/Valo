@@ -22,7 +22,9 @@
 	import { planCheck } from '$lib/plancheck';
 	import { hiddenOf, tipsState } from '$lib/tips';
 	import { readCardioLast } from '$lib/sections';
-	import { readNotify, planEntry } from '$lib/notify';
+	import { readNotify, saveNotify, planEntry } from '$lib/notify';
+	import { goalLog } from '$lib/goal';
+	import { ONBOARDING_FACTS } from '$lib/privacy';
 	import { changePlan } from '$lib/planActions';
 	import { createRoutines, archiveRoutine } from '$lib/routine';
 	import { chooseStandardPlan } from '$lib/onboard';
@@ -95,9 +97,16 @@
 	const restrictions = $derived(restrictionsDecided(coachV) ? coachV.restrictions : []);
 	const kraftDefault = $derived(defaultKraftDays({ experience: form.experience }));
 	const kraftView = $derived(form.kraft === '' ? String(kraftDefault) : String(form.kraft));
-	const minutesView = $derived(Number(form.minutes) || 60);
-	// Vorgabe der Ausdauertage wie im Vorschlag (aus dem Ausdauer-Wochenziel der gewählten Ziele, Z1/Z3), live
-	const ausdauerDefault = $derived(frameOf({ coach: fromCoachForm($state.snapshot(form), $state.snapshot(coachV)), profile: bodyOk ? profileV : {}, body: bodyOk ? bodyV : [] }).ausdauer);
+	// Vorgaben der Minuten und Ausdauertage aus derselben Rechnung wie der Vorschlag (frameOf mit `current`, live):
+	// Minuten aus der Schätzung der bisherigen Kraft-Routine (leeres Konto: gk), Ausdauertage aus dem Ausdauer-Wochenziel
+	const frameNow = $derived(
+		frameOf({
+			coach: fromCoachForm($state.snapshot(form), $state.snapshot(coachV)), exercises: catalog.exercises, current, phaseKey: phaseKey(),
+			profile: bodyOk ? profileV : {}, body: bodyOk ? bodyV : []
+		})
+	);
+	const minutesView = $derived(Number(form.minutes) || frameNow.minutes);
+	const ausdauerDefault = $derived(frameNow.ausdauer);
 	const ausdauerView = $derived(form.ausdauer === '' ? String(ausdauerDefault) : String(form.ausdauer));
 	const chosenGoals = $derived(GOALS.filter((g) => form.goals[g.key] > 0));
 	const GOAL_OPTIONS = GOAL_WEIGHTS.filter((w) => w.key > 0);
@@ -107,6 +116,8 @@
 			: ''
 	);
 	const ease = $derived(easeOf({ coach: coachV, profile: bodyOk ? profileV : {}, body: bodyOk ? bodyV : [] }));
+	// BMI-Automatik sichtbar wie im Trainingsprofil (nie verstecken): „automatisch an (BMI ≥ 30)“ mit „Nicht nötig“
+	const autoKeys = $derived(['floor', 'impact'].filter((k) => ease[k] === 'auto'));
 	const pErr = $derived(tried ? aboutErrors(pform) : {});
 	const hasPErr = $derived(Object.keys(pErr).length > 0);
 
@@ -169,11 +180,22 @@
 		else goto(mode === 'first' ? '/' : '/plan');
 	}
 	// „Später“: nichts anlegen; beim ersten Start merkt das Konto den Schritt, die Karte „Plan einrichten“ führt zurück
-	function later() {
-		if (mode === 'first') {
-			onboarding.set(withOnboarding(onboarding.get(), { state: 'later', step }));
-			goto('/', { replaceState: true });
-		} else leave();
+	// Den unveränderten Standard-Wochenplan (Einträge ohne Routine, ohne eigene Routinen) leert „Später“ ausdrücklich:
+	// sonst zeigten Start und /plan geplante Tage, ein Soll und Erinnerungen zu einem Plan, den niemand gewählt hat (G).
+	// Nur online; ein späterer Standardplan bzw. Vorschlag setzt die Woche wieder (standardWeek, changePlan).
+	async function later() {
+		if (mode !== 'first') return leave();
+		onboarding.set(withOnboarding(onboarding.get(), { state: 'later', step }));
+		const n = readNotify();
+		if (navigator.onLine && !own.length && n.plan.length && n.plan.every((e) => !e.routine)) {
+			try {
+				await saveNotify({ ...n, plan: [] });
+				refreshPush();
+			} catch {
+				// ohne Netz bleibt der Standard; die Karte „Plan einrichten“ steht trotzdem
+			}
+		}
+		goto('/', { replaceState: true });
 	}
 
 	// Nur geänderte Antworten speichern: Formular gegen den gespeicherten Stand (Konzept 4.3)
@@ -307,6 +329,7 @@
 		const prevCoach = $state.snapshot(coach.get());
 		const withCoach = hasCoach(prevCoach); // wer alles übersprungen hat, bekommt dadurch kein Trainingsprofil
 		const prevPlan = readNotify().plan;
+		const prevGoal = goalLog.get();
 		let made = [];
 		try {
 			made = await createRoutines(result.routines.map((r) => ({ name: r.name, kind: r.kind, blocks: r.blocks })), $state.snapshot(own));
@@ -324,7 +347,12 @@
 			toast.show('Plan übernommen', async () => {
 				try {
 					await Promise.all(made.map((r) => archiveRoutine(r)));
+					// Der Katalog-Stand des Rückgängig kennt die Routinen sonst noch als aktiv: refreshGoal ordnete die
+					// wiederhergestellten Einträge ohne Routine ihnen zu. Das Soll geht ganz auf den Stand davor zurück.
+					const ids = new Set(made.map((r) => r.id));
+					for (const t of fresh.templates) if (ids.has(t.id)) t.archived = true;
 					await res.undo();
+					goalLog.set(prevGoal);
 					if (withCoach) coach.set(prevCoach);
 					if (wrote) onboarding.set(prevOnb?.state ? prevOnb : withOnboarding(prevOnb, { state: 'started', step: 'plan' }));
 				} catch {
@@ -511,14 +539,11 @@
 			<section class="ob-body">
 				<p class="ob-lead">Für einen passenden Plan fragt die App nach Körper und Gesundheit. Das ist freiwillig.</p>
 				<ul class="ob-facts">
-					<li><b>Was:</b> Körperdaten, Trainingsprofil, Einschränkungen</li>
-					<li><b>Wo:</b> an deinem Konto, nur du liest es</li>
-					<li><b>Wofür:</b> Plan, Kalorien, Pulszonen</li>
-					<li><b>Nie:</b> in Mitteilungstexten, im CSV-Export, in Apple Health oder in Anfragen an andere Dienste</li>
+					{#each ONBOARDING_FACTS as f (f.label)}<li><b>{f.label}:</b>{' '}{f.text}</li>{/each}
 				</ul>
 				<div class="ob-consent" data-consent="a">
 					<p class="ob-qhead"><b>Einwilligung</b>{@render info('daten', 'Deine Daten')}</p>
-					{@render why('Körperdaten und Angaben zum Training können Gesundheitsdaten sein; sie werden nur mit deiner Einwilligung gespeichert. Ohne Einwilligung entsteht der Plan nur aus den Fragen zum Training.', 'daten')}
+					{@render why('Körperdaten können Gesundheitsdaten sein; die App speichert sie nur mit deiner Einwilligung. Ohne Einwilligung entsteht der Plan nur aus den Fragen zum Training; diese Antworten liegen im Trainingsprofil.', 'daten')}
 					<p class="ob-text">{CONSENT_TEXTS.a1.text}</p>
 					<p class="ob-small">Löschen und Export unter Einstellungen → Konto.</p>
 					<a class="ob-link" href="/datenschutz">Datenschutz lesen</a>
@@ -634,6 +659,12 @@
 					<Disclosure variant="info" summary="Was fällt dir schwer?">
 						<SettingRow title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={!!ease.floor} onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
 						<SettingRow title="Stoßbelastung" help={ease.impact === 'restriction' ? 'an wegen deiner Einschränkung' : 'Laufen, Sprünge'} checked={!!ease.impact} disabled={ease.impact === 'restriction'} onchange={(e) => toggleEase('impact', e.currentTarget.checked)} />
+						{#if autoKeys.length && ease.open.length}
+							<div class="ob-auto" data-ease-auto>
+								<p class="ob-small">{autoKeys.map((k) => EASE_LABEL[k]).join(' und ')}: automatisch an (BMI&nbsp;≥&nbsp;30)</p>
+								<button type="button" class="tl-textbtn tl-textbtn--info" onclick={() => easeNotNeeded(ease.open)}>Nicht nötig</button>
+							</div>
+						{/if}
 						<p class="ob-small">Ändert nur die Reihenfolge im Vorschlag, nichts fällt weg.</p>
 					</Disclosure>
 				{/if}
@@ -816,4 +847,5 @@
 	.ob-msg.ob-off { color: var(--mute); }
 	.ob-msg :global(svg) { width: 16px; height: 16px; flex: none; }
 	.ob-bubble { margin-top: -4px; }
+	.ob-auto { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 </style>
