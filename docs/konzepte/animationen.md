@@ -867,6 +867,8 @@ Gemeinsame Regeln: Momente über `moments.add({ kind, play, end })` (`kind` aus 
 
 Gebaut am 6. 12. 2026 mit Erfolge EF-3 (Protokoll `docs/protokoll/2026-12-06-erfolge-ef3.md`). Abweichungen (G), damit die Folge ≤ 2 s bleibt: C2 c mit 60 statt 80 ms Versatz, D10 b 900 ms statt 1,2 s und ohne grünen Nachschein (ein Leuchten je Moment), C4 c Schein 400 ms. Feiern (`FEIER_KINDS`) hinter „Erfolge zeigen“, Rückmeldungen nicht.
 
+„Dein Jahr“ (Erfolge EF-4, `docs/protokoll/2026-12-06-erfolge-ef4.md`): Zahl je Karte einmal 0,9 → 1 (Deckkraft 0,4 → 1, 300 ms, `--ease-out`) als Moment `jahr` (`popNumber` in `motion.js`, Feier hinter „Erfolge zeigen“, nicht bei J3 und reduzierter Bewegung); tippt man weiter, während die Zahl noch wächst, endet diese Bewegung sofort im Endzustand, und die neue Zahl steht ohne Bewegung da, statt verspätet noch einmal zu wachsen (`queuePop`, höchstens 50 ms Verzug, G; Review EF-4).
+
 **Nach E8** (Einheit, Abschluss) – Schnitt M2:
 
 | Variante | Wo | Soll | Reduziert |

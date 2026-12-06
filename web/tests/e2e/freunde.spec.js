@@ -31,15 +31,15 @@ test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht wider
 
 	for (const c of ['consent_log', 'invites', 'inviters']) expect((await call(`/api/collections/${c}/records`)).status).toBe(403);
 	const about = await call('/api/about');
-	expect(about.json).toMatchObject({ operator_ok: false, policy: 6, ip_header: true, host_backup_days: null });
+	expect(about.json).toMatchObject({ operator_ok: false, policy: 7, ip_header: true, host_backup_days: null });
 
 	expect((await call('/api/account/consent')).json.a).toMatchObject({ given: true, text: 'a1', source: 'register' });
-	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a1', policy: 6, source: 'settings' })).status).toBe(400);
-	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 6, source: 'onboarding' });
+	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a1', policy: 7, source: 'settings' })).status).toBe(400);
+	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 7, source: 'onboarding' });
 	expect(b.json.b).toMatchObject({ given: true, text: 'b1' });
-	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 6, source: 'settings' });
-	// Fassung 6 seit Erfolge EF-3 (POLICY_VERSION in consent.js; 5 = EF-2, 4 = EF-1, 3 = F-E4): 0 und 7 ungültig, 5 veraltet
-	for (const [policy, code] of [[0, 'consent_policy'], [7, 'consent_policy'], [5, 'consent_policy_outdated']]) {
+	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 7, source: 'settings' });
+	// Fassung 7 seit Erfolge EF-4 (POLICY_VERSION in consent.js; 6 = EF-3, 5 = EF-2, 4 = EF-1, 3 = F-E4): 0 und 8 ungültig, 6 veraltet
+	for (const [policy, code] of [[0, 'consent_policy'], [8, 'consent_policy'], [6, 'consent_policy_outdated']]) {
 		const r = await call('/api/account/consent', 'POST', { kind: 'b', given: false, text: 'b1', policy, source: 'settings' });
 		expect(r.status).toBe(400);
 		expect(r.json.data.policy.code).toBe(code);

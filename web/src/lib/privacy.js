@@ -9,7 +9,8 @@
 // baut Freunde F6 (/einwilligung), die Liste steht auch auf /datenschutz. Fassung 3 (F-E4): Verschlüsselung auf dem Gerät.
 // Fassung 4 (Erfolge EF-1): Pausen der Serie (nur Datum) in der Kategorie Trainings. Fassung 5 (Erfolge EF-2):
 // gezeigte Meilensteine (Kennung und Datum) in der Kategorie Trainings. Fassung 6 (Erfolge EF-3): der Schalter
-// „Erfolge zeigen“ (an/aus) am Konto, Kategorie Trainings.
+// „Erfolge zeigen“ (an/aus) am Konto, Kategorie Trainings. Fassung 7 (Erfolge EF-4): Tag, an dem „Dein Jahr“ zuletzt
+// geöffnet wurde (nur Datum), Kategorie Trainings.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -37,6 +38,9 @@ export const POLICY_CHANGES = {
 	],
 	6: [
 		'Neu: Schalter „Erfolge zeigen“. Am Konto liegt nur, ob er an oder aus ist, damit alle deine Geräte gleich feiern. Er gehört zu den Trainings. Welche Rückmeldungen der Startseite schon liefen, merkt sich nur dein Gerät.'
+	],
+	7: [
+		'Neu: „Dein Jahr“, ein Rückblick mit fünf Zahlen aus deinen Trainings, einmal im Jahr. Am Konto liegt nur, an welchem Tag du ihn zuletzt geöffnet hast (nur Datum), damit er auf keinem Gerät noch einmal als neu erscheint. Er gehört zu den Trainings.'
 	]
 };
 
@@ -124,7 +128,7 @@ export const REVOKE_B = 'Widerruf jederzeit unter Einstellungen → Konto → Da
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse und Passwort (nur als Hash gespeichert, nicht lesbar), Zeitpunkt der Anlage.', why: 'Anmelden und dein Konto von anderen trennen.' },
-	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios; Pausen deiner Wochenserie (nur Datum); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus).', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
+	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios; Pausen deiner Wochenserie (nur Datum); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum).', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
