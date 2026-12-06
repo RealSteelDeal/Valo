@@ -1,7 +1,7 @@
 <script>
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
-	import { recordText } from './summary.js';
+	import { recordText, recordCompare } from './summary.js';
 	import TipCard from './TipCard.svelte';
 	import { pickTips, readTipContext } from './tips.js';
 	import { canFetchHealth, importInfo, nearbyText, NO_HR_TEXT } from './hrImport.js';
@@ -16,7 +16,7 @@
 	import CiteText from './CiteText.svelte';
 	import { progress } from './progressField.js';
 	import { markCelebrated, celebrationText, MILESTONE_WHY } from './milestones.js';
-	import { moments, glowOnce, play, reducedMotion, EASE_OUT } from './motion.js';
+	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
 	import { cachedCatalog } from './data.js';
@@ -135,8 +135,29 @@
 		return 240;
 	}
 
+	/**
+	 * C1 c (Animationen M2): die Kopfzeilen (Kreis, Titel, Unterzeilen, Upload, Kennzahlen) erscheinen 50 ms versetzt;
+	 * mit Feier (Schalter an, nicht gedämpft, Prinzip 12) dazu der Kreis 0,9 → 1 mit sich zeichnendem Häkchen und die
+	 * Kennzahlen zählen 700 ms hoch (countUp). Gedämpft bzw. Schalter aus: nur das versetzte Erscheinen. Reduziert: alles
+	 * sofort im Endzustand. Karten (Feier, Bestwerte, Woche) und „Fertig“ stehen vom ersten Bild an still (G): „Fertig“
+	 * springt nie, und ihre Momente laufen ohne Wartezeit wie bisher.
+	 */
+	const lively = show && !sum?.calm;
+	let mainEl = $state();
+	let checkEl = $state();
+	const COUNT_DELAY = 250; // (G) Kennzahlen zählen, sobald ihre Zeile da ist
+	const count = (to, digits = 0, format) => (lively ? { to, ms: 700, delay: COUNT_DELAY, digits, format } : { to, from: to });
+	function enter() {
+		if (!mainEl || reducedMotion()) return;
+		staggerIn(mainEl.querySelectorAll(':scope > .check, :scope > h1, :scope > .sub, :scope > .up, :scope > .tiles'));
+		if (!lively || !checkEl) return;
+		play(checkEl, [{ transform: 'scale(0.9)' }, { transform: 'scale(1)' }], { duration: POP_MS, easing: EASE_OUT });
+		drawIcon(checkEl.querySelector('svg'), { delay: 150 });
+	}
+
 	let tip = $state(null); // einmal beim Öffnen gewählt
 	onMount(() => {
+		enter();
 		if (sum) {
 			support = pushSupport();
 			offer = offerNotify({ record: pb.authStore.record, state: onboarding.get(), support, enabled: support === 'native' ? localEnabled() : support === 'ok' && deviceEnabled() });
@@ -166,18 +187,18 @@
 </script>
 
 {#if sum}
-	<main class="done">
-		<div class="check" aria-hidden="true"><Check strokeWidth={3} /></div>
+	<main class="done" bind:this={mainEl}>
+		<div class="check" aria-hidden="true" bind:this={checkEl}><Check strokeWidth={3} /></div>
 		<h1>Einheit gespeichert</h1>
 		<p class="mute sub">{sum.name} · {date}</p>
 		{#if sum.budget}<p class="mute sub cut">Gekürzt auf {sum.budget.minutes} min (geplant ca. {sum.budget.from} min)</p>{/if}
 		<p class="up" class:wait={waiting} role="status">{#if waiting}<CloudUpload aria-hidden="true" />Wird hochgeladen, sobald Netz da ist{:else}<CloudCheck aria-hidden="true" />Hochgeladen{/if}</p>
 
 		<section class="tiles" aria-label="Kennzahlen">
-			<div><span class="k">Dauer</span><b>{sum.duration_min}<small>&nbsp;min</small></b></div>
-			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b>{sum.sets}<small>/{sum.setsPlanned}</small></b></div>{/if}
-			{#if sum.zone2}<div><span class="k">Zone 2</span><b>{fmt(sum.zone2)}<small>&nbsp;min</small></b></div>{/if}
-			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ {fmt(sum.kcal)}<small>&nbsp;kcal</small></b></div>{/if}
+			<div><span class="k">Dauer</span><b><span use:countUp={count(sum.duration_min)}>{sum.duration_min}</span><small>&nbsp;min</small></b></div>
+			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b><span use:countUp={count(sum.sets)}>{sum.sets}</span><small>/{sum.setsPlanned}</small></b></div>{/if}
+			{#if sum.zone2}<div><span class="k">Zone 2</span><b><span use:countUp={count(Math.round(sum.zone2), 0, fmt)}>{fmt(sum.zone2)}</span><small>&nbsp;min</small></b></div>{/if}
+			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ <span use:countUp={count(Math.round(sum.kcal), 0, fmt)}>{fmt(sum.kcal)}</span><small>&nbsp;kcal</small></b></div>{/if}
 			{#if sum.hr}<div><span class="k">Puls</span><b>{sum.hr.avg}<small>&nbsp;Ø · max {sum.hr.max}</small></b></div>{/if}
 		</section>
 		{#if healthOk}
@@ -222,7 +243,7 @@
 				<h2><Trophy class="ti" aria-hidden="true" />Neue Bestwerte</h2>
 				<ul>
 					{#each records as r (r.key)}
-						<li data-gold={golden.has(r.key) ? '' : undefined}><b>{#if gold && !allGold && golden.has(r.key)}<Trophy class="rti" aria-hidden="true" />{/if}{r.name}</b><span>{recordText(r)}</span></li>
+						<li data-gold={golden.has(r.key) ? '' : undefined}><b>{#if gold && !allGold && golden.has(r.key)}<Trophy class="rti" aria-hidden="true" />{/if}{r.name}</b><span>{recordCompare(r)}</span></li>
 					{/each}
 				</ul>
 			</section>
@@ -261,7 +282,7 @@
 		{/if}
 
 		<a class="btn primary go" href="/">Fertig</a>
-		<a class="btn go" href="/einheiten/">Alle Einheiten</a>
+		<a class="btn go" href="/verlauf?tab=einheiten">Alle Einheiten</a>
 	</main>
 {/if}
 

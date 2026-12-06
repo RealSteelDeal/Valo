@@ -749,7 +749,7 @@
 			</section>
 		{:else if step === 'fertig'}
 			<section class="ob-body">
-				<p class="ob-lead"><OkText ok saved text={done?.kind === 'standard' ? 'Standardplan angelegt. Alles lässt sich unter Routinen & Wochenplan ändern.' : 'Routinen und Wochenplan sind angelegt.'} /></p>
+				<p class="ob-lead"><OkText ok saved text={done?.kind === 'standard' ? 'Standardplan angelegt. Alles lässt sich im Tab „Plan“ ändern.' : 'Routinen und Wochenplan sind angelegt.'} /></p>
 				<ul class="ob-week" data-week-done>
 					{#each weekDone as w (w.day)}
 						<li class:rest={!w.name}><b>{dayShort(w.day)}</b><span>{w.name || 'Ruhetag'}</span>{#if w.time && w.name}<small>{w.time}</small>{/if}</li>

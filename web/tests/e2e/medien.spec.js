@@ -196,7 +196,7 @@ test('Bilder werden nicht vorab geladen: Startseite und Einheit-Liste ohne /medi
 	page.on('request', (r) => requests.push(r.url()));
 	await mockApi(page);
 	await login(page);
-	await page.goto('/einheiten');
+	await page.goto('/verlauf?tab=einheiten');
 	await page.goto('/einstellungen');
 	expect(requests.filter((u) => u.includes('/media/'))).toEqual([]);
 });

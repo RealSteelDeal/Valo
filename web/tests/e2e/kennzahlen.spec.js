@@ -56,7 +56,7 @@ test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async
 	await expect(page).toHaveURL(/gespeichert/);
 	expect(db.batches[0][0].body).toEqual({ rpe: 6 });
 
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	// Trainingslast als Akkordeon mit Teaser (V17 b)
 	const load = page.locator('#trainingslast > summary');
 	await expect(load).toContainText('Trainingslast');
@@ -78,7 +78,7 @@ test('Satzarten vom Server: Liste zählt nur Arbeitssätze, Bearbeiten lässt Sa
 	expect(preset.set_logs.map((x) => [x.set_no, x.type])).toEqual([[1, 'warmup'], [2, ''], [3, 'drop'], [1, '']]);
 	const db = await mockApi(page, { preset });
 	await login(page);
-	await page.goto('/einheiten');
+	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list li').first()).toContainText('Sätze 2/14');
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: '6 – schwer' }).click();

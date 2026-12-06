@@ -3,6 +3,9 @@
 	// Optional je Feld ein Lucide-Icon (`icon`), dann steht es 16 px über dem Text (Darstellung, Musterbuch #darst-modus).
 	// Feld mit `neutral` (Leerwert wie „–“ = keine Angabe) bleibt auch gewählt neutral, ohne Akzentfarbe (Verschlanken S2).
 	// Pfeiltasten wechseln wie bei nativen Radios; nur das gewählte Feld ist per Tab erreichbar.
+	// D6 c (Animationen M2): bei einer Wahl gleitet die gewählte Fläche zum neuen Feld (glideBetween, reduziert springt).
+	import { tick } from 'svelte';
+	import { glideBetween } from './motion.js';
 	let {
 		options, value = $bindable(), label = undefined, labelledby = undefined, deselect = false, cols = undefined,
 		disabled = false, size = 'md', class: cls = '', onchange = undefined, optionLabel = undefined
@@ -12,11 +15,24 @@
 	const icons = $derived(options.some((o) => o.icon));
 	const focusKey = $derived(options.some((o) => keyOf(o) === value && !o.disabled) ? value : keyOf(options.find((o) => !o.disabled) ?? options[0]));
 
+	const btnOf = (k) => root?.querySelector(`[data-key="${CSS.escape(String(k))}"]`);
+	const isNeutral = (k) => !!options.find((o) => keyOf(o) === k)?.neutral;
+	/** Fläche gleitet nur zwischen zwei getönten Feldern (kein Leerwert, kein Abwählen). */
+	async function glide(prev, next) {
+		if (prev === next || prev == null || prev === '' || next === '' || isNeutral(prev) || isNeutral(next)) return;
+		const from = btnOf(prev);
+		if (!from) return;
+		await tick();
+		if (value === next) glideBetween(root, from, btnOf(next));
+	}
+
 	function pick(o) {
 		if (o.disabled || disabled) return;
+		const prev = value;
 		const next = deselect && value === keyOf(o) ? '' : keyOf(o);
 		value = next;
 		onchange?.(next);
+		glide(prev, next);
 	}
 	function onkeydown(e) {
 		const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -26,8 +42,10 @@
 		const i = list.findIndex((o) => keyOf(o) === focusKey);
 		const o = list[(i + dir + list.length) % list.length];
 		if (!o) return;
+		const prev = value;
 		value = keyOf(o);
 		onchange?.(value);
+		glide(prev, value);
 		queueMicrotask(() => root?.querySelector(`[data-key="${CSS.escape(String(keyOf(o)))}"]`)?.focus());
 	}
 </script>

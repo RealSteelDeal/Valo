@@ -189,14 +189,16 @@
 	.tl-section-intro { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.45; max-width: 60ch; }
 
 	/* Segment: Radio-Gruppe, gewähltes Feld getönt mit 2 px Rand innen (N7; 44 px Feld in 50 px Gruppe) */
-	.tl-seg { display: grid; grid-template-columns: repeat(var(--seg-cols, 2), minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: calc(var(--radius-control) + 3px); background: var(--muted); border: 1px solid var(--border); }
+	.tl-seg { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--seg-cols, 2), minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: calc(var(--radius-control) + 3px); background: var(--muted); border: 1px solid var(--border); }
 	.tl-seg > button {
-		min-height: var(--touch); padding: 2px 6px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted-foreground);
+		position: relative; z-index: 1; min-height: var(--touch); padding: 2px 6px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted-foreground);
 		font: 600 15px/1.2 var(--font-sans); text-align: center; overflow-wrap: break-word; box-shadow: none;
 	}
 	.tl-seg > button[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary); }
 	/* Leerwert („–“ = keine Angabe) gewählt: neutral wie eine Karte, damit die Akzentfarbe nie das Fehlen einer Wahl zeigt */
 	.tl-seg > button[aria-checked='true'][data-neutral] { background: var(--card); color: var(--foreground); box-shadow: inset 0 0 0 1px var(--control-border); }
+	/* D6 c: während die Fläche gleitet, zeigt das neue Feld seine Tönung noch nicht (glideBetween) */
+	.tl-seg > button[aria-checked='true'][data-glide] { background: transparent; box-shadow: none; }
 	.tl-seg > button:focus-visible { outline-offset: 1px; }
 	.tl-seg--sm > button { font-size: 14px; }
 	/* Mit Icon (Darstellung): Icon über dem Text, damit „Automatisch“ auch bei 360 px im Polster bleibt */
@@ -460,6 +462,17 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 		background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--card) 60%, transparent), transparent);
 		transform: translateX(-100%); animation: tl-shimmer 1.6s var(--ease-in-out) 300ms 3;
 	}
+
+	/* M2: Effekt-Ebene im Knopf (fxLayer in motion.js) unter dem Inhalt, auf die Form beschnitten. B1 c Füllkreis vom
+	   Tipp-Punkt (--primary-soft), D1 c Welle (Schrift-Ton der Hauptaktion), B2 d Glanz (--record). */
+	.tl-fxhost { position: relative; isolation: isolate; }
+	.tl-fxclip { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+	.tl-fill, .tl-wave { position: absolute; border-radius: 50%; pointer-events: none; }
+	.tl-fill { background: var(--primary-soft); }
+	.tl-wave { background: color-mix(in oklab, var(--primary-foreground) 40%, transparent); }
+	.tl-sheen { position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--record) 55%, transparent) 50%, transparent 80%); }
+	/* D6 c: gleitende Fläche der Segment-Steuerung (Tönung wie das gewählte Feld) */
+	.tl-seg-glide { position: absolute; z-index: 0; pointer-events: none; box-sizing: border-box; border-radius: var(--radius-control); background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
 
 	/* E7 b: Zeilen erscheinen beim ersten Laden nacheinander (14 px, 240 ms, Versatz über --stagger, staggerDelay) */
 	@keyframes tl-row-in { from { opacity: 0; transform: translateY(14px); } }

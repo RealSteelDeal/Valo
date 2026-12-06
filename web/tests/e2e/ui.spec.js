@@ -366,8 +366,8 @@ for (const width of [390, 360]) {
 		expect(small).toEqual([]);
 		await page.goto('/');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-		await page.goto('/auswertung');
-		await expect(page.getByRole('tab', { name: 'Woche' })).toBeVisible();
+		await page.goto('/verlauf');
+		await expect(page.getByRole('tab', { name: 'Überblick' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		await page.goto('/koerper');
 		await page.getByText('Körperfett, Umfänge und mehr').click();
@@ -389,7 +389,7 @@ for (const width of [390, 360]) {
 		const started = new Date(Date.now() - 5 * 60e3).toISOString();
 		await mockApi(page, { preset: presetSessions([{ started, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'hy', kg: 0, reps: 12 }, { key: 'br', kg: 40, reps: 12 }] }]) });
 		await login(page);
-		await page.goto('/auswertung');
+		await page.goto('/verlauf');
 		const sec = page.locator('details.vol'); // Akkordeon seit E3 (V17 b)
 		await sec.locator('summary').first().click();
 		await sec.getByRole('button', { name: /Beine & Gesäß/ }).click();
@@ -743,7 +743,7 @@ for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page, { preset: presetRoutines() });
 		await login(page);
-		await page.goto('/einheiten');
+		await page.goto('/verlauf?tab=einheiten');
 		const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const targets = 'main button, main select, main input:not([type=range]), main a, main textarea';
 		expect(await smallIn(page, 'main header a')).toEqual([]);

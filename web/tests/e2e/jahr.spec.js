@@ -40,7 +40,7 @@ async function open(page, when, preset, setup) {
 	const db = await mockApi(page, { preset });
 	setup?.(db);
 	await login(page);
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	await page.getByTestId('week-sentence').waitFor();
 	return db;
 }

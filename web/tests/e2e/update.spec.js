@@ -101,9 +101,9 @@ test('Offenes Sheet: kein Neuladen; der nächste Link wird ein vollständiger Se
 	await expect(sheet).toBeHidden();
 	v.on = false;
 	const load = page.waitForEvent('load');
-	await page.getByRole('link', { name: 'Einheiten' }).click();
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
 	await load;
-	await expect(page).toHaveURL(/\/einheiten\/?$/);
+	await expect(page).toHaveURL(/\/verlauf\/?$/);
 	expect(await marked(page)).toBe(false);
 });
 
@@ -191,7 +191,7 @@ test('Laufender Schreibzugriff am Server: der nächste Link bleibt eine SvelteKi
 		return route.fallback();
 	});
 	await login(page);
-	await page.getByRole('link', { name: 'Routinen & Wochenplan' }).click();
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan\/?$/);
 	// Leerer Wochenplan: Montag ist Ruhetag, „+ Tag“ wählt ihn (Verschlanken N21)
 	await page.getByRole('button', { name: 'Trainingstag hinzufügen' }).click();

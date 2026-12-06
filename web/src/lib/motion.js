@@ -5,7 +5,7 @@
 // (Web Animations, View Transitions) bleibt alles beim sofortigen Wechsel von heute (Prinzip 10).
 
 import { flip } from 'svelte/animate';
-import { normPath, showsTabs, TAB_PATHS } from './nav.js';
+import { normPath, showsTabs, TAB_PATHS, ALIAS_PATHS } from './nav.js';
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -31,8 +31,9 @@ const depth = (p) => p.split('/').filter(Boolean).length;
  */
 export function navTransition({ from, to, type, willUnload = false, supported = true }) {
 	if (!supported || willUnload || !from || !to || type === 'popstate') return null;
-	const a = normPath(from);
-	const b = normPath(to);
+	// alte Pfade (/einheiten, /auswertung) zählen als „Verlauf“: die Weiterleitung dorthin gleitet nicht (V20 b)
+	const a = ALIAS_PATHS[normPath(from)] || normPath(from);
+	const b = ALIAS_PATHS[normPath(to)] || normPath(to);
 	if (a === b) return null;
 	if (TAB_PATHS.includes(a) && TAB_PATHS.includes(b)) return null;
 	if (TAB_PATHS.includes(b) || depth(b) < depth(a)) return 'back';
@@ -222,7 +223,7 @@ export function queuePop(queue, el, { current = () => true, clock = clockMs } = 
  * Momente (G): höchstens ein Leuchten je Bildschirm und Moment; treffen mehrere zusammen, laufen sie nacheinander in
  * fester Reihenfolge. Was nicht an die Reihe kommt (Seite verlassen), zeigt nur den Endzustand.
  */
-export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute'];
+export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'schritt', 'timer', 'pause'];
 export const MOMENT_GAP = 150; // Pause zwischen zwei Momenten (G)
 /**
  * Feiern (Erfolge K1): der Schalter „Erfolge zeigen“ aus beendet nur diese sofort im Endzustand. Erledigt (D4 b),
@@ -305,3 +306,169 @@ export function installSwitchGlow(doc = typeof document !== 'undefined' ? docume
 	doc.addEventListener('change', on, true);
 	return () => doc.removeEventListener('change', on, true);
 }
+
+/**
+ * Fläche für Effekte im Knopf (M2): eine Ebene unter dem Inhalt, auf die Form des Knopfs beschnitten (isolation +
+ * z-index -1 malt über dem Hintergrund und unter dem Text). Ein eigener Clip statt overflow am Knopf, damit dessen
+ * Leuchten (tl-glow::after) sichtbar bleibt. Gibt { layer, done } zurück; done() räumt auf.
+ */
+function fxLayer(el) {
+	const doc = el.ownerDocument;
+	const clip = doc.createElement('span');
+	clip.className = "tl-fxclip";
+	clip.setAttribute('aria-hidden', 'true');
+	el.classList.add("tl-fxhost");
+	el.prepend(clip);
+	const done = () => { clip.remove(); if (!el.querySelector(':scope > .tl-fxclip')) el.classList.remove("tl-fxhost"); };
+	return { layer: clip, done };
+}
+
+/** Tipp-Punkt relativ zum Element; Tastatur (detail 0) bzw. ohne Koordinaten: Mitte. */
+export function tapPoint(e, rect) {
+	const inside = e && Number.isFinite(e.clientX) && (e.detail ?? 1) > 0 && (e.clientX || e.clientY);
+	return inside
+		? { x: Math.min(rect.width, Math.max(0, e.clientX - rect.left)), y: Math.min(rect.height, Math.max(0, e.clientY - rect.top)) }
+		: { x: rect.width / 2, y: rect.height / 2 };
+}
+
+function circleAt(layer, x, y, r, cls) {
+	const c = layer.ownerDocument.createElement('span');
+	c.className = cls;
+	Object.assign(c.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
+	layer.append(c);
+	return c;
+}
+
+/**
+ * B1 c: der erfasste Satz füllt sich als Kreis vom Tipp-Punkt (300 ms, nur transform); bis dahin zeigt der Knopf
+ * die alte Fläche (data-fx). Reduziert bzw. ohne Web Animations: Endzustand sofort. Gibt die Dauer zurück.
+ */
+export const FILL_MS = 300;
+export function fillFrom(el, e) {
+	if (!el || reducedMotion() || typeof el.animate !== 'function') return 0;
+	const rect = el.getBoundingClientRect();
+	if (!rect.width || !rect.height) return 0;
+	const { x, y } = tapPoint(e, rect);
+	const { layer, done } = fxLayer(el);
+	const dot = circleAt(layer, x, y, circleRadius(x, y, rect.width, rect.height), "tl-fill");
+	el.dataset.fx = 'fill';
+	const a = play(dot, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: FILL_MS, easing: EASE_OUT });
+	const end = () => { delete el.dataset.fx; done(); };
+	if (a) a.finished.then(end, end); else end();
+	return a ? FILL_MS : 0;
+}
+
+/**
+ * B1 c, E1 b: Lucide-Häkchen zeichnet sich (stroke-dashoffset, `fill: backwards`, damit es vor dem Start leer ist).
+ * Reduziert: sofort da. Gibt die Dauer samt Verzögerung zurück.
+ */
+export function drawIcon(svg, { ms = 250, delay = 0 } = {}) {
+	if (!svg || reducedMotion()) return 0;
+	let longest = 0;
+	for (const p of svg.querySelectorAll('path, polyline, line')) {
+		const len = typeof p.getTotalLength === 'function' ? Math.ceil(p.getTotalLength()) || 24 : 24;
+		const a = play(p, [{ strokeDasharray: `${len}`, strokeDashoffset: len }, { strokeDasharray: `${len}`, strokeDashoffset: 0 }], { duration: ms, delay, easing: EASE_OUT, fill: 'backwards' });
+		if (a) longest = ms + delay;
+	}
+	return longest;
+}
+
+/**
+ * D1 c: Welle vom Tipp-Punkt (550 ms, transform und opacity) und Leuchten nach außen; für „Starten“ und „Einheit
+ * speichern“ auf pointerdown (sichtbar, bevor die Seite wechselt). Reduziert: nur ein kurzer Schein.
+ */
+export const WAVE_MS = 550;
+export function pressWave(el, e) {
+	if (!el) return () => {};
+	if (reducedMotion() || typeof el.animate !== 'function') return glowOnce(el, { ms: 400 });
+	const rect = el.getBoundingClientRect();
+	const { x, y } = tapPoint(e, rect);
+	const { layer, done } = fxLayer(el);
+	const wave = circleAt(layer, x, y, circleRadius(x, y, rect.width, rect.height), "tl-wave");
+	const a = play(wave, [{ transform: 'scale(0.05)', opacity: 0.95 }, { transform: 'scale(1)', opacity: 0 }], { duration: WAVE_MS, easing: EASE_OUT });
+	if (a) a.finished.then(done, done); else done();
+	const stop = glowOnce(el, { ms: WAVE_MS });
+	return () => { a?.cancel(); done(); stop(); };
+}
+
+/**
+ * B2 d: Bestwert-Satz. Pokal wächst 0,6 → 1 (300 ms), ein Glanz zieht über den Knopf (650 ms), der Knopf leuchtet in
+ * --record (700 ms). Für den Moment `bestwert`; reduziert nur ein kurzer Schein. Gibt die Dauer zurück.
+ */
+export const RECORD_MS = 700;
+export function recordShine(el, icon) {
+	if (!el) return 0;
+	if (reducedMotion() || typeof el.animate !== 'function') { glowOnce(el, { tone: 'record', ms: 400 }); return 400; }
+	play(icon, [{ transform: 'scale(0.6)', opacity: 0.5 }, { transform: 'scale(1)', opacity: 1 }], { duration: POP_MS, easing: EASE_OUT });
+	const { layer, done } = fxLayer(el);
+	const band = layer.ownerDocument.createElement('span');
+	band.className = "tl-sheen";
+	layer.append(band);
+	const a = play(band, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 650, easing: EASE_IN_OUT });
+	if (a) a.finished.then(done, done); else done();
+	glowOnce(el, { tone: 'record', ms: RECORD_MS });
+	return RECORD_MS;
+}
+
+/**
+ * C1 c: Zeilen erscheinen nacheinander (50 ms versetzt, 250 ms, 10 px, `fill: backwards`). Reduziert: sofort.
+ * Gibt die Gesamtdauer zurück.
+ */
+export const ENTER_STEP = 50;
+export function staggerIn(nodes, { start = 0, step = ENTER_STEP, ms = 250 } = {}) {
+	if (reducedMotion()) return 0;
+	let end = 0;
+	[...nodes].forEach((n, i) => {
+		const delay = start + i * step;
+		if (play(n, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: ms, delay, easing: EASE_OUT, fill: 'backwards' })) end = delay + ms;
+	});
+	return end;
+}
+
+/**
+ * D6 c: die gewählte Fläche einer Segment-Steuerung gleitet vom alten zum neuen Feld (320 ms, transform). Eine
+ * Kopie der Fläche (tl-seg-glide) liegt über der Leiste; das neue Feld zeigt seine Tönung erst am Ende (data-glide).
+ * Reduziert bzw. ohne Web Animations: springt. Gibt die Dauer zurück.
+ */
+export const GLIDE_MS = 320;
+export function glideBetween(host, from, to) {
+	if (!host || !from || !to || from === to || reducedMotion() || typeof host.animate !== 'function') return 0;
+	const h = host.getBoundingClientRect();
+	const a = from.getBoundingClientRect();
+	const b = to.getBoundingClientRect();
+	if (!b.width || !a.width) return 0;
+	const ghost = host.ownerDocument.createElement('span');
+	ghost.className = "tl-seg-glide";
+	ghost.setAttribute('aria-hidden', 'true');
+	Object.assign(ghost.style, { left: `${b.left - h.left - host.clientLeft}px`, top: `${b.top - h.top - host.clientTop}px`, width: `${b.width}px`, height: `${b.height}px` });
+	host.append(ghost);
+	to.dataset.glide = '';
+	const dx = a.left - b.left;
+	const dy = a.top - b.top;
+	const anim = play(ghost, [
+		{ transform: `translate(${dx}px, ${dy}px) scale(${a.width / b.width}, ${a.height / b.height})`, transformOrigin: '0 0' },
+		{ transform: 'none', transformOrigin: '0 0' }
+	], { duration: GLIDE_MS, easing: EASE_IN_OUT });
+	const end = () => { ghost.remove(); delete to.dataset.glide; };
+	if (anim) anim.finished.then(end, end); else end();
+	return anim ? GLIDE_MS : 0;
+}
+
+/**
+ * D5 c: ein Schritt ist fertig – sein Segment leuchtet grün (450 ms), danach das nächste offene in --primary (450 ms).
+ * Rückmeldung, keine Feier (Moment `schritt`). Reduziert: Endzustand (nur die Farbe wechselt). Gibt die Dauer zurück.
+ */
+export const SEG_GLOW_MS = 450;
+export function segmentGlow(done, next, { schedule = (f, ms) => setTimeout(f, ms) } = {}) {
+	if (!done || reducedMotion()) return 0;
+	const stop = glowOnce(done, { tone: 'ok', ms: SEG_GLOW_MS });
+	if (!next) return SEG_GLOW_MS;
+	// erst das fertige Segment ganz aus, dann das nächste: nie zwei Leuchten zugleich
+	schedule(() => { stop(); glowOnce(next, { ms: SEG_GLOW_MS }); }, SEG_GLOW_MS);
+	return 2 * SEG_GLOW_MS;
+}
+
+/** B3 d: so lange vor dem Pausenende wechselt das Panel auf „Weiter mit …“ und leuchtet (G). */
+export const REST_END_MS = 600;
+/** D12 b: Timer-Ring leuchtet am Ende grün (G). */
+export const TIMER_GLOW_MS = 1000;

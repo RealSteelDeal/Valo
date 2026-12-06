@@ -403,7 +403,7 @@ test('Entwurf: die letzte Eingabe direkt vor „Zurück“ bleibt erhalten', asy
 	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.draft')).toHaveText('Entwurf');
 });
 
-test('Tab-Leiste auf /plan und /plan/uebungen (Tab der Herkunft hervorgehoben), nicht im Routineneditor; nichts darunter verdeckt', async ({ page }) => {
+test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft hervorgehoben), nicht im Routineneditor; nichts darunter verdeckt', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
@@ -416,10 +416,10 @@ test('Tab-Leiste auf /plan und /plan/uebungen (Tab der Herkunft hervorgehoben), 
 		expect(b.y + b.height).toBeLessThanOrEqual(await top());
 	};
 
-	await page.getByRole('link', { name: 'Routinen & Wochenplan' }).click();
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
 	await expect(nav).toBeVisible();
-	await expect(tab('Start')).toHaveAttribute('aria-current', 'true');
+	await expect(tab('Plan')).toHaveAttribute('aria-current', 'page'); // eigener Tab (Verschlanken V20 b)
 	await expect(nav.locator('[aria-current]')).toHaveCount(1);
 	await lastClear(page.getByRole('link', { name: 'Übungen verwalten' }));
 
@@ -431,20 +431,18 @@ test('Tab-Leiste auf /plan und /plan/uebungen (Tab der Herkunft hervorgehoben), 
 	expect(t.y + t.height).toBeLessThanOrEqual(await top());
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 
-	await tab('Einstellungen').click();
-	await expect(tab('Einstellungen')).toHaveAttribute('aria-current', 'page');
-	await page.locator('a.planlink[href="/plan"]').click();
-	await expect(page).toHaveURL(/\/plan$/);
-	await expect(tab('Einstellungen')).toHaveAttribute('aria-current', 'true');
+	// Übungen verwalten: Unterseite mit Leiste, hervorgehoben bleibt „Plan“, die Seite, von der sie kommt
 	await page.getByRole('link', { name: 'Übungen verwalten' }).click();
 	await expect(page).toHaveURL(/\/plan\/uebungen$/);
 	await expect(nav).toBeVisible();
-	await expect(tab('Einstellungen')).toHaveAttribute('aria-current', 'true');
+	await expect(tab('Plan')).toHaveAttribute('aria-current', 'true');
 	await lastClear(page.locator('main li').last());
 
-	// Direkt geöffnet: „Start“ (dorthin führt auch „Zurück“)
-	await page.goto('/plan');
+	// Direkt geöffnet: „Start“ (dorthin führt auch „Zurück“); /plan selbst bleibt immer „Plan“
+	await page.goto('/plan/uebungen');
 	await expect(tab('Start')).toHaveAttribute('aria-current', 'true');
+	await page.goto('/plan');
+	await expect(tab('Plan')).toHaveAttribute('aria-current', 'page');
 
 	await page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.rlink').click();
 	await expect(page).toHaveURL(/\/plan\/routine\?id=/);

@@ -46,7 +46,7 @@ test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite un
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
 	await login(page);
 	// kcal stehen in der Liste, die Zeile „Zuletzt“ auf Start bleibt kurz (V12 b)
-	await page.goto('/einheiten/');
+	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list li').first()).toContainText('≈ 360 kcal aktiv');
 
 	await page.goto('/einheiten/bearbeiten?id=s1');
@@ -60,7 +60,7 @@ test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite un
 	await page.getByLabel('Watt Eintrag 2').fill('');
 	await expect(box).toContainText('Zone 2 · 28 min · 5 MET (4–6)');
 
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	expect(nbsp(await page.locator('#kcal > summary').innerText())).toContain('≈ 360'); // Teaser des Akkordeons (V17 b)
 });
 
@@ -69,7 +69,7 @@ test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toBeVisible();
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	await expect(page.locator('#kcal > summary')).toContainText('Braucht das Körperprofil');
 	await page.locator('#kcal > summary').click();
 	await expect(page.getByRole('link', { name: 'Profil ausfüllen' })).toBeVisible();

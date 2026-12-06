@@ -1,5 +1,5 @@
 <script module>
-	// Zuletzt besuchter Tab, damit /plan beim Tab bleibt, aus dem es geöffnet wurde (übersteht das Ausblenden der Leiste).
+	// Zuletzt besuchter Tab, damit eine Unterseite (/plan/uebungen, /koerper/fotos) beim Tab bleibt, aus dem sie geöffnet wurde (übersteht das Ausblenden der Leiste).
 	let lastTab = null;
 </script>
 
@@ -10,17 +10,18 @@
 	import { reducedMotion, glowOnce } from '$lib/motion';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import House from '@lucide/svelte/icons/house';
-	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import PersonStanding from '@lucide/svelte/icons/person-standing';
 	import Settings from '@lucide/svelte/icons/settings';
 
 	// Hauptnavigation unten wie in nativen Apps; in der laufenden Einheit, beim Bearbeiten und im Routineneditor ausgeblendet.
+	// Verschlanken V20 b (N24): Plan bekommt einen Tab, „Verlauf“ vereint Auswertung und Einheiten-Liste.
 	const TABS = [
 		{ href: '/', label: 'Start', icon: House },
-		{ href: '/einheiten/', label: 'Einheiten', icon: ListChecks },
+		{ href: '/plan', label: 'Plan', icon: CalendarDays },
+		{ href: '/verlauf', label: 'Verlauf', icon: ChartColumn },
 		{ href: '/koerper', label: 'Körper', icon: PersonStanding },
-		{ href: '/auswertung', label: 'Auswertung', icon: ChartColumn },
 		{ href: '/einstellungen', label: 'Einstellungen', icon: Settings }
 	];
 	const path = $derived(normPath(page.url.pathname));
@@ -29,7 +30,7 @@
 	// Auf einer Unterseite ist der Tab nur hervorgehoben, nicht „die aktuelle Seite“.
 	const aria = (href) => (normPath(href) !== current ? undefined : current === path ? 'page' : 'true');
 
-	// E8 c: Zahl der wartenden Einheiten am Tab „Einheiten“ (Upload-Status, nie versteckt); leuchtet 750 ms, wenn sie
+	// E8 c: Zahl der wartenden Einheiten am Tab „Verlauf“ (vorher „Einheiten“) (Upload-Status, nie versteckt); leuchtet 750 ms, wenn sie
 	// sich ändert, nicht beim Tab-Wechsel und nicht beim ersten Stand.
 	let waiting = $state(readOutbox().length);
 	let countEl = $state();
@@ -76,7 +77,7 @@
 <nav class="tabbar" class:measured={!!ind} aria-label="Hauptnavigation" bind:this={nav}>
 	{#if ind}<span class="ind" class:glide aria-hidden="true" style:width="{ind.w}px" style:transform="translateX({ind.x}px)"><span class="ind-pill"></span></span>{/if}
 	{#each TABS as t (t.href)}
-		{@const n = t.href === '/einheiten/' ? waiting : 0}
+		{@const n = t.href === '/verlauf' ? waiting : 0}
 		<a href={t.href} aria-current={aria(t.href)}>
 			<span class="pill"><t.icon aria-hidden="true" />{#if n}<span class="count" bind:this={countEl} aria-hidden="true" data-testid="tab-waiting">{n > 99 ? '99+' : n}</span>{/if}</span>
 			<span>{t.label}</span>{#if n}<span class="sr-only">{`, ${waitText(n)}`}</span>{/if}

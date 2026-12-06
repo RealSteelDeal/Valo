@@ -124,7 +124,7 @@ test('Import bei offener Bearbeiten-Seite: Ø je Cardio-Teil steht im Formular u
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeVisible();
 	await page.getByLabel('Minuten Eintrag 1').fill('25');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert/);
 	expect(db.cardio_logs[0]).toMatchObject({ minutes: 25, avg_hr: 120 });
 });
 
@@ -149,7 +149,7 @@ test('Wartende Einheit bei offener Bearbeiten-Seite: importierter Ø je Cardio-T
 	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('120');
 	await page.getByRole('radio', { name: /^7 – / }).click();
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert/);
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
 	expect(entry.session).toMatchObject({ rpe: 7, hr_avg: 120, hr_source: 'health' });
 	expect(entry.cardio[0].avg_hr).toBe(120);

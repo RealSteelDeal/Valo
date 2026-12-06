@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
 	showAchievements, withShow, weekReached, weekMoment, startCalm, planStart, weightFlash, validSeen, NO_SEEN, doneId,
-	avoidedKeys, goldKeys, readSeen, writeSeen
+	avoidedKeys, goldKeys, readSeen, writeSeen, liveFeier
 } from '../../src/lib/achieve.js';
 import { validProgress, mergeProgress } from '../../src/lib/progressField.js';
 import { LEGACY_SHOULDER } from '../../src/lib/coach.js';
@@ -179,4 +179,13 @@ test('Datenschutz: Erfolge nie in Mitteilungen, CSV, Health, Push oder Service W
 	// lib/achieve.js liest weder Profilwerte noch Körperdaten für Texte
 	const a = await src('lib/achieve.js');
 	assert.equal(/profile|body_log|bodyLog|hr_/.test(a), false);
+});
+
+test('Bestwert live (D2/J3, M2 B2 d): nur mit Schalter, bekanntem Verlauf, ohne Schulter-Tipp, Sperre oder Meiden', () => {
+	assert.equal(liveFeier(), true);
+	assert.equal(liveFeier({ show: false }), false, 'Schalter „Erfolge zeigen“ aus');
+	assert.equal(liveFeier({ known: false }), false, 'ohne Auswertungsstand unbekannt = nicht feiern');
+	assert.equal(liveFeier({ shoulderRise: true }), false, '„Schulterwert steigt“');
+	assert.equal(liveFeier({ locked: true }), false, 'Profil bzw. Tipps gesperrt');
+	assert.equal(liveFeier({ avoid: true }), false, 'Übung unter „Meiden“');
 });

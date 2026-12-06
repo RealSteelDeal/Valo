@@ -83,7 +83,7 @@ test('Editor: Sätze je Gruppe live, Hinweise zur Routine', async ({ page }) => 
 	await expect(s).toContainText('Diese Routine');
 	await expect(s.getByRole('button', { name: /Brust/ }).locator('.vt-num')).toHaveText('3');
 	await expect(s.getByRole('button', { name: /Rücken/ }).locator('.vt-num')).toHaveText('7,5');
-	await expect(s).toContainText('Für die ganze Woche: Plan-Check unter Routinen & Wochenplan.');
+	await expect(s).toContainText('Für die ganze Woche: Plan-Check im Tab „Plan“.');
 	await page.keyboard.press('Escape');
 	await settled(page);
 

@@ -21,7 +21,7 @@
 		<b class="sv" aria-hidden="true">{value}</b>
 	</div>
 	{#if info}
-		<p class="tl-bubble sh-txt" id="{uid}-why">Der Wert zeigt Veränderungen über Wochen – im Tab „Schulter“ der Auswertung und als Hinweis, wenn er steigt. Keine Diagnose.</p>
+		<p class="tl-bubble sh-txt" id="{uid}-why">Der Wert zeigt Veränderungen über Wochen – im Verlauf unter „Schulter“ und als Hinweis, wenn er steigt. Keine Diagnose.</p>
 	{/if}
 	<input id="{uid}-range" type="range" min="0" max="10" step="1" bind:value {onchange} />
 </div>
