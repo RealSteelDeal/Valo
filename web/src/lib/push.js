@@ -44,7 +44,7 @@ async function register(sub) {
 	const j = sub.toJSON();
 	await pb.send('/api/push/subscribe', {
 		method: 'POST',
-		body: { endpoint: j.endpoint, keys: j.keys, origin: location.origin, ua: navigator.userAgent.slice(0, 300) }
+		body: { endpoint: j.endpoint, keys: j.keys, origin: location.origin }
 	});
 	localStorage.setItem(DEVICE, j.endpoint);
 }

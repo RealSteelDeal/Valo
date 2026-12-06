@@ -190,6 +190,9 @@ test('Vorher/Nachher (Erfolge D2, M2): Datum der frühesten Einheit, die den bis
 	assert.equal(prevBestDate(time, [e('2026-12-01T08:00:00Z', [{ key: 'pl', kg: 0, reps: 0, seconds: 45 }])]), '2026-12-01T08:00:00Z');
 	assert.equal(prevBestDate({ key: 'bp', type: 'first' }, entries), '');
 	assert.equal(prevBestDate(kg, []), '', 'ohne Verlauf kein Datum');
+	// Server (Leerzeichen) und Outbox (T) gemischt: nach der Zeit, nicht als Text (A35)
+	const mixed = [e('2026-11-20 18:00:00.000Z', [s('bp', 60, 12)]), e('2026-11-20T09:00:00.000Z', [s('bp', 60, 12)])];
+	assert.equal(prevBestDate(kg, mixed), '2026-11-20T09:00:00.000Z');
 });
 
 test('Vorher/Nachher: Zeit nur gegen Sätze mit mindestens dem Zusatzgewicht, Eigengewicht über alle Sätze (wie findRecords)', () => {

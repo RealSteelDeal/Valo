@@ -50,7 +50,6 @@ func (s *Service) handleSubscribe(e *core.RequestEvent) error {
 			Auth   string `json:"auth"`
 		} `json:"keys"`
 		Origin string `json:"origin"`
-		UA     string `json:"ua"`
 	}
 	if err := e.BindBody(&in); err != nil {
 		return e.BadRequestError("Ungültige Anfrage", err)
@@ -73,10 +72,9 @@ func (s *Service) handleSubscribe(e *core.RequestEvent) error {
 	rec.Set("p256dh", in.Keys.P256dh)
 	rec.Set("auth", in.Keys.Auth)
 	rec.Set("origin", strings.TrimRight(in.Origin, "/"))
-	if len(in.UA) > 300 {
-		in.UA = in.UA[:300]
-	}
-	rec.Set("ua", in.UA)
+	// Korrektur A38: kein User-Agent mehr (ohne Zweck, nirgends genannt); ältere Clients schicken ihn noch, er wird
+	// verworfen. Das Feld bleibt im Schema.
+	rec.Set("ua", "")
 	rec.Set("failures", 0)
 	if err := s.app.Save(rec); err != nil {
 		return e.BadRequestError("Abo konnte nicht gespeichert werden", err)

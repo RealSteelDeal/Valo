@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC, crumbName, sameHint, nextAfterRest } from '../../src/lib/steps.js';
+import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC, crumbName, sameHint, nextAfterRest, restDue } from '../../src/lib/steps.js';
 
 const blocks = [
 	{ id: 'warm', name: 'Aufwärmen', minutes: 10, items: [{ id: 'w', type: 'timer', name: 'Rad' }] },
@@ -117,4 +117,22 @@ test('nextAfterRest: Einzelübung bleibt nach der Satzpause selbst dran, Supersa
 	assert.equal(nextAfterRest(items, items[3], isDone).name, 'Rudern');
 	done.add('a');
 	assert.equal(nextAfterRest(items, items[0], isDone).name, 'Latzug', 'fertige Einzelübung: nächste offene');
+});
+
+test('restDue: Supersatz mit ungleicher Satzzahl hat auch vor der letzten Runde des Partners eine Pause (A19)', () => {
+	const bp = { id: 'a', block: 'k', group: 'A', sets: 4, rest: 0, name: 'Beinpresse' };
+	const lz = { id: 'b', block: 'k', group: 'A', sets: 3, rest: 90, name: 'Latzug' };
+	const items = [bp, lz];
+	const done = { a: 3, b: 3 }; // nach Latzug Satz 3, Beinpresse Satz 4 offen
+	const isDone = (x) => done[x.id] >= x.sets;
+	assert.equal(restDue(items, lz, 3, isDone), true);
+	assert.equal(nextAfterRest(items, lz, isDone).name, 'Beinpresse');
+	// Partner fertig: keine Satzpause mehr
+	done.a = 4;
+	assert.equal(restDue(items, lz, 3, isDone), false);
+	// ohne Pause am Item nie, Einzelübung nur mit offenen Sätzen
+	assert.equal(restDue(items, bp, 3, isDone), false);
+	const solo = { id: 'c', block: 'k', group: '', sets: 3, rest: 60 };
+	assert.equal(restDue([solo], solo, 2, () => false), true);
+	assert.equal(restDue([solo], solo, 3, () => true), false);
 });

@@ -101,8 +101,16 @@ export function validSeen(v) {
 	return { v: 1, week: str(s.week), zone2: str(s.zone2), day: str(s.day), done: { day: str(done.day), ids }, weight: str(s.weight) };
 }
 
-/** Kennung einer erledigten Einheit: der Start bleibt beim Hochladen gleich (die ID wechselt von client_id zur Server-ID). */
-export const doneId = (e) => String(e?.started || '').slice(0, 40);
+/**
+ * Kennung einer erledigten Einheit: der Start bleibt beim Hochladen gleich (die ID wechselt von client_id zur Server-ID).
+ * Als ISO-Zeit: Die Outbox schreibt „…T…Z“, PocketBase „… …Z“ – sonst liefe „Erledigt“ nach dem Upload noch einmal (A35).
+ */
+export const startIso = (v) => {
+	const raw = String(v || '');
+	const t = Date.parse(raw.replace(' ', 'T'));
+	return Number.isNaN(t) ? raw.slice(0, 40) : new Date(t).toISOString();
+};
+export const doneId = (e) => startIso(e?.started);
 
 /**
  * Momente der Startseite (rein, M3a, G): welche beim Öffnen laufen und was danach als gezeigt gilt.
@@ -135,7 +143,7 @@ export function planStart({ week = null, todayKey = '', planned = false, done = 
 		next.day = todayKey;
 	}
 	if (todayKey) {
-		const known = prev.done.day === todayKey ? prev.done.ids : [];
+		const known = prev.done.day === todayKey ? prev.done.ids.map(startIso) : []; // auch vor A35 gemerkte
 		const ids = done.map(doneId).filter(Boolean);
 		const fresh = ids.filter((id) => !known.includes(id));
 		out.erledigt = out.wochenziel ? [] : fresh;

@@ -206,14 +206,14 @@ test('changesSince: Fassungen nach der erteilten bis zur aktuellen', () => {
 });
 
 test('B_DERIVED_KEYS: Tipp „ärztlich klären“ und ausgeblendete Klären-Hinweise; avoid_tag ist nicht ausblendbar', () => {
-	assert.deepEqual(B_DERIVED_KEYS, ['clearance', 'plan:ask_tag']);
-	for (const k of ['clearance', 'clearance:x', 'plan:ask_tag', 'plan:ask_tag:dips']) assert.equal(isDerivedB(k), true, k);
-	for (const k of ['clearance_x', 'plan:avoid_tag', 'plan:major_twice', 'stagnation:bp', 'upd:S1:r1']) assert.equal(isDerivedB(k), false, k);
+	assert.deepEqual(B_DERIVED_KEYS, ['clearance', 'plan:ask_tag', 'upd:S1']);
+	for (const k of ['clearance', 'clearance:x', 'plan:ask_tag', 'plan:ask_tag:dips', 'upd:S1:r1:kraft-bp-0']) assert.equal(isDerivedB(k), true, k);
+	for (const k of ['clearance_x', 'plan:avoid_tag', 'plan:major_twice', 'stagnation:bp', 'upd:S10:r1:x', 'upd:S18v:r1', 'upd:S2:r1:x']) assert.equal(isDerivedB(k), false, k);
 	assert.equal(CHECKS.find((c) => c.id === 'avoid_tag')?.hideable, undefined, 'avoid_tag hat keinen Eintrag');
-	const tips = { v: 1, on: true, seen: { clearance: { state: 'ok' }, 'plan:ask_tag:dips': { state: 'never' }, 'plan:order': { state: 'never' } } };
+	const tips = { v: 1, on: true, seen: { clearance: { state: 'ok' }, 'plan:ask_tag:dips': { state: 'never' }, 'plan:order': { state: 'never' }, 'upd:S1:r1:kraft-dips-0': { state: 'never' }, 'upd:S10:r1:x': { state: 'ok' } } };
 	const { tips: out, removed } = withoutDerivedB(tips);
-	assert.deepEqual(Object.keys(out.seen), ['plan:order']);
-	assert.deepEqual(Object.keys(removed).sort(), ['clearance', 'plan:ask_tag:dips']);
+	assert.deepEqual(Object.keys(out.seen).sort(), ['plan:order', 'upd:S10:r1:x']);
+	assert.deepEqual(Object.keys(removed).sort(), ['clearance', 'plan:ask_tag:dips', 'upd:S1:r1:kraft-dips-0'], 'A37: abgelehnte S1-Zeile ist eine Spur von B');
 	assert.equal(out.on, true);
 });
 

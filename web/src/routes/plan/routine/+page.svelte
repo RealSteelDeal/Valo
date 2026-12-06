@@ -5,6 +5,7 @@
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { failReason } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines, baseKey } from '$lib/data';
 	import {
 		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
@@ -12,8 +13,7 @@
 		NEW_ROUTINE, emptyForm, blockMinutesList, trackingLookup
 	} from '$lib/routine';
 	import { trackingOf, recentKeys } from '$lib/exercises';
-	import { cachedStatsData, buildEntries } from '$lib/stats';
-	import { readOutbox } from '$lib/outbox';
+	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { refreshGoal } from '$lib/goal';
 	import { refreshPush } from '$lib/push';
@@ -305,7 +305,7 @@
 	}
 	function openPicker(mode, bi, ii = 0) {
 		try {
-			recent = recentKeys(buildEntries(cachedStatsData(), readOutbox(), catalog));
+			recent = recentKeys(knownEntries(cachedStatsData(), catalog));
 		} catch {
 			recent = [];
 		}
@@ -363,7 +363,7 @@
 			open(catalog.templates.find((t) => t.id === rec.id) || rec);
 			toast.show('Kopie angelegt');
 		} catch (e) {
-			toast.show(!e?.status ? 'Kein Netz – Kopieren geht nur online' : `Nicht kopiert: ${e?.response?.message || e?.message || 'Fehler'}`);
+			toast.show(!e?.status ? 'Kein Netz – Kopieren geht nur online' : `Nicht kopiert: ${failReason(e)}`);
 		}
 	}
 	async function remove() {
@@ -411,7 +411,7 @@
 			refreshPush();
 			ok = g.changed && g.goal ? `Gespeichert · gilt ab der nächsten Einheit. ${goalText(g.goal)}` : 'Gespeichert · gilt ab der nächsten Einheit';
 		} catch (e) {
-			msg = !e?.status ? 'Kein Netz – Entwurf bleibt auf diesem Gerät' : `Nicht gespeichert: ${e?.response?.message || e?.message || 'Fehler'}`;
+			msg = !e?.status ? 'Kein Netz – Entwurf bleibt auf diesem Gerät' : `Nicht gespeichert: ${failReason(e)}`;
 		} finally {
 			saving = false;
 		}

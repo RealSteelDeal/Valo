@@ -17,7 +17,7 @@
 	let oldPw = $state('');
 	let newPw = $state('');
 	// Neues Passwort zum Nachsehen anzeigen (G): Ein Tippfehler meldet sonst alle anderen Geräte mit einem unbekannten
-	// Passwort ab – „Passwort vergessen“ gibt es noch nicht.
+	// Passwort ab, und zurücksetzen geht nur mit dem Code der einladenden Person bzw. über den Betreiber.
 	let showNew = $state(false);
 	let tried = $state(false);
 	let busy = $state(false);

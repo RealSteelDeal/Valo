@@ -245,3 +245,20 @@ test('Rückgängig-Hinweis verdeckt in der Übersicht nicht „Training beenden�
 	const [a, b] = [await toast.boundingBox(), await end.boundingBox()];
 	expect(a.y + a.height).toBeLessThanOrEqual(b.y);
 });
+
+test('Weglassen nur, solange im Block kein Arbeitssatz erfasst ist (A20)', async ({ page }) => {
+	const p = kraft3();
+	const gk = p.templates.find((t) => t.id === 'own_gk');
+	gk.blocks = gk.blocks.map((b) => (b.id === 'kraft' ? { ...b, optional: true } : b));
+	await mockApi(page, { preset: p });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+	await logSets(page, 'Beinpresse', 1);
+	await expect(page.getByRole('button', { name: 'Weglassen' })).toHaveCount(0);
+	await expect(page.locator('.stepinfo')).toHaveText('1/21 Sätze');
+	// Rückgängig: wieder weglassbar
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+});

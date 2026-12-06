@@ -97,5 +97,34 @@ export function loginError(e, online = true) {
 export function actionError(e, offlineText = 'Keine Verbindung – mit Netz nochmal versuchen.') {
 	if (reachedServer(e)) return 'Die Antwort kam nicht ganz an – ob es geklappt hat, ist unklar. Mit Netz nochmal versuchen.';
 	if (noConnection(e)) return offlineText;
-	return `Hat nicht geklappt: ${e?.response?.message || e?.message || 'unbekannter Fehler'}`;
+	return `Hat nicht geklappt: ${failReason(e)}`;
 }
+
+// Deutsche Texte des Servers: eigene Fehlercodes der Hooks (Tresor, Einwilligung, Fotos) und die eigenen Go-Routen
+// (Push, Puls-Import, Konto, Einladungen). Alles andere kommt vom SDK bzw. von PocketBase auf Englisch („Something went
+// wrong …“, „Failed to create record.“) und wird nach dem Status beschrieben (Korrektur A42).
+const OWN_CODE = /^(vault|consent|photo)_/;
+const OWN_ROUTE = /\/api\/(push|hr|account|invite)(\/|$|\?)/;
+
+/** Deutscher Text des Servers (eigener Fehlercode bzw. eigene Route), sonst ''. */
+export function ownServerText(e) {
+	const data = e?.response?.data;
+	if (data && typeof data === 'object') for (const v of Object.values(data)) if (OWN_CODE.test(v?.code || '') && v?.message) return v.message;
+	return OWN_ROUTE.test(e?.url || '') ? e?.response?.message || '' : '';
+}
+
+/** Grund einer abgewiesenen Anfrage (Status ab 400) auf Deutsch, wie `uploadErrorText` in banner.js. */
+export function serverReason(e) {
+	const own = ownServerText(e);
+	if (own) return own;
+	const s = Number(e?.status) || 0;
+	if (s === 401) return 'Anmeldung abgelaufen – bitte neu anmelden.';
+	if (s === 403) return 'Für dein Konto nicht erlaubt.';
+	if (s === 404) return 'Nicht mehr vorhanden – bitte neu laden.';
+	if (s === 429) return 'Gerade zu viele Anfragen – gleich nochmal versuchen.';
+	if (s >= 500) return 'Server gerade nicht erreichbar – später nochmal versuchen.';
+	return 'Der Server hat die Eingabe nicht angenommen.';
+}
+
+/** Grund für eine Fehlermeldung: Antworten des Servers über `serverReason`, eigene Fehler der App mit ihrem (deutschen) Text. */
+export const failReason = (e) => (Number(e?.status) >= 400 ? serverReason(e) : e?.message || 'unbekannter Fehler');

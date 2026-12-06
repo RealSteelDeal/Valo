@@ -6,12 +6,13 @@
 	import { readNotify } from '$lib/notify';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { coach } from '$lib/coach';
-	import { readOutbox, onOutbox } from '$lib/outbox';
+	import { readOutbox, onOutbox, readUploaded } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, WHO_MINUTES, weekStart, streakFor } from '$lib/stats';
+	import { loadStatsData, knownEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, WHO_MINUTES, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
-	import { readProfile, profileValues } from '$lib/profile';
+	import { readProfile, profileValues, profileField } from '$lib/profile';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
 	import { repRecords } from '$lib/records';
@@ -57,6 +58,7 @@
 	let data = $state(null);
 	let catalog = $state(cachedCatalog());
 	let outbox = $state(readOutbox());
+	let uploaded = $state(readUploaded());
 	let gLog = $state(goalLog.get());
 	let coachV = $state(coach.get());
 	let notifyV = $state(readNotify());
@@ -73,7 +75,7 @@
 	let actQueue = $state(readActivityQueue());
 	let actUploaded = $state(readUploadedActivities());
 
-	const entries = $derived(data ? buildEntries(data, outbox, catalog) : []);
+	const entries = $derived(data ? knownEntries(data, catalog, { outbox, uploaded }) : []);
 	// Aktivitäten außerhalb (P4-2): zählen bei „Weitere Einheiten“, zählende Minuten bei „Weiteres Cardio“ und „Ausdauer zusammen“.
 	const activities = $derived(data ? buildActivities(data, actQueue, recentActivityUploads(actUploaded, data.at)) : []);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), activities }));
@@ -95,6 +97,8 @@
 	const firstAt = $derived(Math.min(...[entries[0], activities[0]].filter(Boolean).map((x) => +new Date(String(x.started).replace(' ', 'T')))));
 	const firstWeek = $derived(Number.isFinite(firstAt) ? weekStart(new Date(firstAt)) : null);
 	const shownWeeks = $derived(firstWeek ? weeks.filter((k) => k.start >= firstWeek) : []);
+	// Körperprofil verschlüsselt und auf diesem Gerät gesperrt: gesperrt ≠ leer (Korrektur A36)
+	let profLocked = $state(!!profileField.locked?.());
 	// Aktive kcal der laufenden Woche (Compendium-MET, Schofield-Grundumsatz); null ohne Körperprofil.
 	const weekEnergy = $derived.by(() => {
 		const profile = profileValues(readProfile());
@@ -214,6 +218,7 @@
 		goalLog.sync();
 		const synced = progress.sync();
 		data = await loadStatsData();
+		uploaded = readUploaded();
 		actUploaded = readUploadedActivities();
 		seedMilestones(synced);
 	}
@@ -224,7 +229,7 @@
 		try { await synced; } catch { return; }
 		if (!data || data.offline || !data.at) return;
 		const cur = progress.get();
-		const state = milestoneState(buildEntries(data, readOutbox(), catalog), { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(cur), tracking: (k) => trackingOf(byKey[k]), progress: cur });
+		const state = milestoneState(knownEntries(data, catalog), { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(cur), tracking: (k) => trackingOf(byKey[k]), progress: cur });
 		const next = syncCelebrated(cur, state, { seen: tipsState.locked?.() ? null : tipsState.get().seen });
 		if (next) progress.set(next);
 	}
@@ -288,12 +293,13 @@
 		const offGoal = goalLog.on((v) => (gLog = v));
 		const offCoach = coach.on((v) => (coachV = v));
 		const offProg = progress.on((v) => (prog = v));
-		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length && loadStarted) load(); });
+		const offProf = profileField.on((_, st) => (profLocked = !!st?.locked));
+		const offOutbox = onOutbox((items) => { outbox = items; uploaded = readUploaded(); if (!items.length && loadStarted) load(); });
 		const offActs = onActivityQueue((items, rec) => {
 			actQueue = items;
 			if (rec) actUploaded = readUploadedActivities();
 		});
-		return () => { offGoal(); offCoach(); offProg(); offOutbox(); offActs(); toast.clear(); };
+		return () => { offGoal(); offCoach(); offProg(); offProf(); offOutbox(); offActs(); toast.clear(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import Table from '@lucide/svelte/icons/table';
@@ -450,10 +456,12 @@
 						</Disclosure>
 					</Disclosure>
 
-					{#snippet kcalTeaser()}{#if weekEnergy?.active}≈ <b>{fmtNum(weekEnergy.active, 0)}</b> diese Woche{' · '}Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}{:else if weekEnergy}Diese Woche noch kein Training{:else}Braucht das Körperprofil{/if}{/snippet}
+					{#snippet kcalTeaser()}{#if weekEnergy?.active}≈ <b>{fmtNum(weekEnergy.active, 0)}</b> diese Woche{' · '}Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}{:else if weekEnergy}Diese Woche noch kein Training{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
 					<Disclosure variant="teaser" class="kcal" id="kcal" icon={Flame} title="Aktive kcal" teaser={kcalTeaser}>
 						{#if weekEnergy}
 							<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und Aktivitäten außerhalb, als Bereich. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
+						{:else if profLocked}
+							<LockedNote text="Für die Schätzung braucht die App dein Körperprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 						{:else}
 							<p class="mute small">Für die Schätzung braucht die App Geschlecht, Geburtsjahr und Gewicht.</p>
 							<a class="tl-textbtn" href="/einstellungen#koerperprofil">Profil ausfüllen</a>

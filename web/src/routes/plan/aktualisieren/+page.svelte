@@ -13,7 +13,7 @@
 	import { readNotify } from '$lib/notify';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { goalLog } from '$lib/goal';
-	import { buildEntries, cachedStatsData, loadStatsData } from '$lib/stats';
+	import { knownEntries, cachedStatsData, loadStatsData } from '$lib/stats';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { coach, legacyAccount, setEase, easeState } from '$lib/coach';
 	import { orderSources } from '$lib/suggest';
@@ -72,7 +72,7 @@
 	const plan = $derived(notify.plan || []);
 	const entries = $derived.by(() => {
 		void outboxV; // Outbox liegt in localStorage: neu lesen, wenn sie sich ändert
-		return buildEntries(stats, readOutbox(), catalog);
+		return knownEntries(stats, catalog, { outbox: readOutbox() });
 	});
 	const result = $derived(
 		planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries, tips: tipsV, now, legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey, hold })

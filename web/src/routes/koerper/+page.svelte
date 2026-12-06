@@ -420,7 +420,7 @@
 	}
 
 	// Aktivitäten außerhalb des Studios (Ebene 2): die letzten 3 aus Server und Warteschlange; wartende gehen vor.
-	const ACT_NOTICE = { gespeichert: ['ok', 'Aktivität gespeichert.'], wartet: ['status', 'Offline – wird gespeichert und später hochgeladen.'], geloescht: ['ok', 'Aktivität gelöscht.'] };
+	const ACT_NOTICE = { gespeichert: ['ok', 'Aktivität gespeichert.'], wartet: ['status', 'Aktivität gespeichert – wird später hochgeladen.'], geloescht: ['ok', 'Aktivität gelöscht.'] };
 	let actNotice = $state(null);
 	let actServer = $state(null); // null = lädt
 	let actOffline = $state(false);

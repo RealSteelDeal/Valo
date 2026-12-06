@@ -129,8 +129,11 @@ export function bDenied(st, legacy) {
 /** Einschränkungen und ärztliche Klärung eintragen dürfen (Sperre im Trainingsprofil): ohne Stand nur Bestandskonten. */
 export const bAllowed = (st, legacy) => (st ? !bDenied(st, legacy) : !!legacy);
 
-/** Abgeleitete Spuren von B in users.tips.seen (D30): Tipp „ärztlich klären“ und ausgeblendete Klären-Hinweise. */
-export const B_DERIVED_KEYS = ['clearance', 'plan:ask_tag'];
+/**
+ * Abgeleitete Spuren von B in users.tips.seen (D30): Tipp „ärztlich klären“, ausgeblendete Klären-Hinweise und
+ * abgelehnte Vorschläge S1 aus „Plan aktualisieren“ (`upd:S1:<Routine>:<Item>`, gemiedene Belastung).
+ */
+export const B_DERIVED_KEYS = ['clearance', 'plan:ask_tag', 'upd:S1'];
 export const isDerivedB = (key) => B_DERIVED_KEYS.some((k) => key === k || key.startsWith(`${k}:`));
 
 /** Gesundheitsangaben (B) im Trainingsprofil gesetzt: Einschränkungen, ärztliche Klärung bzw. offener Schulter-Vorschlag. */

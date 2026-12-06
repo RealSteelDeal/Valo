@@ -1,10 +1,11 @@
 <script>
 	import { onMount } from 'svelte';
+	import { APP_NAME } from '$lib/brand';
 	import { goto, beforeNavigate, afterNavigate, onNavigate } from '$app/navigation';
 	import { flush, onOutbox, uploading } from '$lib/outbox';
 	import { flushActivities, flushActivitiesIfWaiting, onActivityQueue } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
 	import { flushPhotosIfWaiting } from '$lib/photos'; // Fortschrittsfotos (P4-6): Warteschlange in IndexedDB
-	import { onLocalTap } from '$lib/localNotify';
+	import { onLocalTap, refreshIfNewDay } from '$lib/localNotify';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
@@ -114,6 +115,9 @@
 	// Momente einer Seite laufen nicht auf der nächsten weiter (Endzustand).
 	onNavigate((nav) => {
 		moments.clear();
+		// Korrektur A40: ein Seitentitel aus <svelte:head> bliebe sonst auf der nächsten Seite stehen; Seiten mit eigenem
+		// Titel setzen ihn beim Einhängen danach neu.
+		document.title = APP_NAME;
 		// Pflicht- bzw. Einmal-Bildschirm aus checkGate bzw. nach dem Anmelden: steht sofort da, statt hereinzugleiten
 		if (nav.type === 'goto' && nav.to?.url.pathname.replace(/\/$/, '') === '/einwilligung') return;
 		const dir = reducedMotion() ? null : navTransition({ from: nav.from?.url.pathname, to: nav.to?.url.pathname, type: nav.type, willUnload: nav.willUnload, supported: canViewTransition() });
@@ -168,7 +172,7 @@
 		addEventListener('online', online);
 		updater.run();
 		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.
-		const visible = () => { if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); } };
+		const visible = () => { if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); if (isNative()) refreshIfNewDay(); } };
 		document.addEventListener('visibilitychange', visible);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu, ebenso jede Änderung
 		// der Aktivitäten-Warteschlange (der lokale Wochenrückblick zählt ihre Minuten bei „Weiteres Cardio“).

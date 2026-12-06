@@ -9,7 +9,8 @@ import (
 )
 
 // PlanDay ist ein geplanter Trainingstag: Wochentag (0 = Sonntag), Uhrzeit der Erinnerung, Art,
-// dazu die Routine (templates.id, leer bei alten Einträgen) und ob der Tag nur Bonus ist.
+// dazu die Routine (templates.id, leer bei alten Einträgen) und ob der Tag nur Bonus ist. Fehlt `optional`, gilt
+// wie im Client (`isOptional` in schedule.js) ein Ausdauertag als Bonus (ParseSettings, Korrektur A30).
 // Ein falscher Typ (z. B. "routine": 5) macht wie bisher den ganzen Wert ungültig: Standardwerte.
 type PlanDay struct {
 	Day      int    `json:"day"`
@@ -43,9 +44,18 @@ var DefaultSettings = Settings{
 	Weekly:   true,
 	Plan: []PlanDay{
 		{Day: 1, Time: "16:00", Kind: "kraft"},
-		{Day: 3, Time: "08:00", Kind: "ausdauer"},
+		{Day: 3, Time: "08:00", Kind: "ausdauer", Optional: true},
 		{Day: 5, Time: "16:00", Kind: "kraft"},
 	},
+}
+
+// planIn liest einen Plan-Eintrag mit der Unterscheidung „optional fehlt“ (ältere Einträge) und „false“.
+type planIn struct {
+	Day      int    `json:"day"`
+	Time     string `json:"time"`
+	Kind     string `json:"kind"`
+	Routine  string `json:"routine"`
+	Optional *bool  `json:"optional"`
 }
 
 var hhmm = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
@@ -58,12 +68,12 @@ func ParseSettings(raw []byte) Settings {
 		return s
 	}
 	var in struct {
-		TZ       *string    `json:"tz"`
-		Rest     *bool      `json:"rest"`
-		Reminder *bool      `json:"reminder"`
-		Upload   *bool      `json:"upload"`
-		Weekly   *bool      `json:"weekly"`
-		Plan     *[]PlanDay `json:"plan"`
+		TZ       *string   `json:"tz"`
+		Rest     *bool     `json:"rest"`
+		Reminder *bool     `json:"reminder"`
+		Upload   *bool     `json:"upload"`
+		Weekly   *bool     `json:"weekly"`
+		Plan     *[]planIn `json:"plan"`
 	}
 	if json.Unmarshal(raw, &in) != nil {
 		return s
@@ -85,7 +95,11 @@ func ParseSettings(raw []byte) Settings {
 		s.Plan = nil
 		for _, d := range *in.Plan {
 			if d.Day >= 0 && d.Day <= 6 && hhmm.MatchString(d.Time) && (d.Kind == "kraft" || d.Kind == "ausdauer") {
-				s.Plan = append(s.Plan, d)
+				optional := d.Kind == "ausdauer"
+				if d.Optional != nil {
+					optional = *d.Optional
+				}
+				s.Plan = append(s.Plan, PlanDay{Day: d.Day, Time: d.Time, Kind: d.Kind, Routine: d.Routine, Optional: optional})
 			}
 		}
 	}

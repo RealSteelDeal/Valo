@@ -34,6 +34,13 @@ export const QUALITIES = [0.85, 0.75, 0.65];
 /** Grenzen wie die Migration 1797523200_body_photos.js (maxSize) bzw. der Hook (500 je Konto). */
 export const MAX_FILE_BYTES = 3146752;
 export const MAX_THUMB_BYTES = 262144;
+/**
+ * AES-GCM hängt 16 Byte an: Verschlüsselt gilt die Grenze am Server für Chiffrat + Tag. Kodiert wird deshalb immer mit
+ * diesem Abstand, damit ein Foto knapp unter der Grenze auch verschlüsselt passt (Korrektur A28).
+ */
+export const GCM_TAG_BYTES = 16;
+export const ENCODE_FILE_BYTES = MAX_FILE_BYTES - GCM_TAG_BYTES;
+export const ENCODE_THUMB_BYTES = MAX_THUMB_BYTES - GCM_TAG_BYTES;
 export const PHOTO_LIMIT = 500;
 /** Größer als ~100 MP decodieren wir nicht (G): Speicher am Telefon, eher Fehlermeldung als Absturz. */
 export const MAX_SOURCE_PIXELS = 100e6;
@@ -96,7 +103,9 @@ export const PHOTO_VAULT = {
 	// kurz: Warum es wartet, sagt der Hinweis über dem Raster (keine Dublette, Einfach 8)
 	savedLocal: 'Foto auf diesem Gerät gespeichert.',
 	backupLocked: 'Erst auf diesem Gerät entsperren.',
-	converting: (done, total) => `Fotos werden verschlüsselt: ${done} von ${total}`
+	converting: (done, total) => `Fotos werden verschlüsselt: ${done} von ${total}`,
+	// Umladen abgewiesen (z. B. ein älteres Foto knapp an der Größengrenze, Korrektur A28): nicht still lassen
+	notConverted: (n) => (n === 1 ? '1 Foto ließ sich nicht verschlüsselt neu hochladen und liegt weiter unverschlüsselt am Server.' : `${n} Fotos ließen sich nicht verschlüsselt neu hochladen und liegen weiter unverschlüsselt am Server.`)
 };
 
 /**
@@ -303,8 +312,8 @@ export async function preparePhoto(file) {
 		if (!w || !h) throw new PhotoError('format');
 		if (w * h > MAX_SOURCE_PIXELS) throw new PhotoError('size');
 		const size = fitSize(w, h);
-		const full = await encode(img, { sx: 0, sy: 0, sw: w, sh: h }, size.width, size.height, MAX_FILE_BYTES);
-		const thumb = await encode(img, thumbCrop(w, h), THUMB_W, THUMB_H, MAX_THUMB_BYTES);
+		const full = await encode(img, { sx: 0, sy: 0, sw: w, sh: h }, size.width, size.height, ENCODE_FILE_BYTES);
+		const thumb = await encode(img, thumbCrop(w, h), THUMB_W, THUMB_H, ENCODE_THUMB_BYTES);
 		return { file: full.buffer.slice(full.byteOffset, full.byteOffset + full.byteLength), thumb: thumb.buffer.slice(thumb.byteOffset, thumb.byteOffset + thumb.byteLength), ...size };
 	} catch (e) {
 		throw e instanceof PhotoError ? e : new PhotoError('size');
@@ -801,6 +810,9 @@ const setProgress = (p) => {
 };
 /** Laufendes Umladen: { done, total } bzw. null. */
 export const conversionProgress = () => progress;
+let rejectedN = 0;
+/** Fotos, die das letzte Umladen nicht verschlüsselt anlegen konnte (abgewiesen; sie bleiben unverschlüsselt). */
+export const conversionRejected = () => rejectedN;
 export const onConversion = (f) => {
 	progressListeners.add(f);
 	return () => progressListeners.delete(f);
@@ -842,6 +854,7 @@ async function doConvert() {
 	const plain = list.filter((r) => !sealed(r.enc));
 	const promote = list.map((r) => ({ id: r.id, enc: promoteNext(r.enc, key.kid) })).filter((x) => x.enc);
 	let done = 0;
+	let rejected = 0;
 	let queued = false;
 	let later = false; // Netz weg, Wartung, Anmeldung: beim nächsten Auslöser noch einmal
 	try {
@@ -853,7 +866,8 @@ async function doConvert() {
 			try {
 				if (removed.has(r.id)) continue; // gerade gelöscht (Seite): nicht verschlüsselt neu anlegen
 				const res = await convertFor(r, byCid, uid, key);
-				if (res === 'skip') continue;
+				if (res === 'rejected') rejected++;
+				if (res === 'skip' || res === 'rejected') continue;
 				if (res === 'queued') queued = true;
 			} catch (e) {
 				if (retryLater(e)) { later = true; break; }
@@ -867,6 +881,7 @@ async function doConvert() {
 			try { await updateEncs(promote); } catch (e) { if (retryLater(e)) later = true; }
 		}
 		if (!later) converted.add(tag); // dauerhafte Abweisungen: in dieser Seite nicht wieder versuchen
+		rejectedN = rejected;
 	} finally {
 		setProgress(null);
 		notifyPhotoQueue();
@@ -888,7 +903,7 @@ async function convertFor(r, byCid, uid, key) {
 	let res = 'ok';
 	if (!(have && sealed(have.enc)) && !(await pendingPhoto(target))) {
 		res = await convertOne(r, target, uid, key);
-		if (res === 'skip') return res; // abgewiesen: Original bleibt
+		if (res === 'skip' || res === 'rejected') return res; // gelöscht bzw. abgewiesen: Original bleibt
 	}
 	await deleteIgnoringGone(r.id);
 	if (removed.has(r.id)) {
@@ -907,11 +922,16 @@ async function deleteIgnoringGone(id) {
 	}
 }
 
-/** Ein Foto umladen → 'ok' | 'queued' (Grenze erreicht, wartet auf dem Gerät) | 'skip' (abgewiesen); wirft sonst. */
+/**
+ * Ein Foto umladen → 'ok' | 'queued' (Grenze erreicht, wartet auf dem Gerät) | 'skip' (während des Ladens gelöscht) |
+ * 'rejected' (abgewiesen bzw. verschlüsselt zu groß); wirft sonst.
+ */
 async function convertOne(r, target, uid, key) {
 	const file = await toBytes(await fetchPhotoBlob(r, 'file'));
 	const thumb = await toBytes(await fetchPhotoBlob(r, 'thumb'));
 	if (removed.has(r.id)) return 'skip'; // während des Ladens gelöscht
+	// älteres Foto knapp unter der Grenze: mit dem GCM-Tag zu groß, der Server nähme es nicht (A28)
+	if (file.length + GCM_TAG_BYTES > MAX_FILE_BYTES || thumb.length + GCM_TAG_BYTES > MAX_THUMB_BYTES) return 'rejected';
 	const it = { client_id: target, date: r.date, pose: r.pose, width: r.width, height: r.height };
 	const box = await sealPhoto({ key: key.key, kid: key.kid, uid, clientId: target, file, thumb });
 	try {
@@ -925,7 +945,7 @@ async function convertOne(r, target, uid, key) {
 			await putPendingPhoto({ ...it, user: uid, file: file.buffer, thumb: thumb.buffer, error: '' });
 			return 'queued';
 		}
-		return 'skip';
+		return 'rejected';
 	}
 }
 

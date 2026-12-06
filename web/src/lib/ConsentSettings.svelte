@@ -9,7 +9,7 @@
 	import Skeleton from './Skeleton.svelte';
 	import { onMount } from 'svelte';
 	import { pb } from './pb.js';
-	import { readConsent, loadConsent, onConsent, hasA, hasB, bAllowed, POLICY_VERSION, CONSENT_TEXTS } from './consent.js';
+	import { readConsent, loadConsent, onConsent, hasA, hasB, POLICY_VERSION, CONSENT_TEXTS } from './consent.js';
 	import { grantHealth, revokeHealth, undoRevoke, HealthLockedError } from './healthConsent.js';
 	import { isLegacyAccount } from './legacy.js';
 	import { REVOKE_B } from './privacy.js';
@@ -89,7 +89,6 @@
 		{#if locked}<LockedNote text="Widerrufen löscht die Einschränkungen in deinem Trainingsprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 		{#if msg}<p class="err" role="alert">{msg}</p>{/if}
 		<p class="mute small">{bOn ? REVOKE_B : CONSENT_TEXTS.b1.text}</p>
-		{#if legacy && !st.b && bAllowed(st, legacy)}<p class="mute small">Ohne Einwilligung bleibt für dein Konto alles wie bisher.</p>{/if}
 	{/if}
 	<a class="tl-textbtn go" href="/datenschutz">Datenschutzerklärung<ChevronRight aria-hidden="true" /></a>
 </div>
