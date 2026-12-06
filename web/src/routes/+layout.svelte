@@ -109,7 +109,8 @@
 				if ((await refreshAuth()) === 'deleted') { location.replace(GONE_URL); return; }
 			} else if (!pb.authStore.isValid && navigator.onLine) {
 				// Abgemeldet, aber noch Kontodaten auf dem Gerät: ist das Konto inzwischen gelöscht, jetzt leeren
-				if ((await leaveIfGone()) === 'deleted') { location.replace(GONE_URL); return; }
+				// Hat jemand schon angefangen, sich anzumelden (data-unsaved), bleibt die Eingabe: geleert ist das Gerät trotzdem
+				if ((await leaveIfGone()) === 'deleted' && !document.querySelector('[data-unsaved]')) { location.replace(GONE_URL); return; }
 			}
 			const uploaded = flush();
 			flushActivities();

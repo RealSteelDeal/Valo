@@ -112,7 +112,9 @@ test('Abmelden mit offline geänderten Daten fragt nach, statt sie still zu lös
 });
 
 test('Nach dem Abmelden zurückgeschriebene Daten sieht ein anderes Konto nicht', async ({ page }) => {
-	await mockApi(page);
+	const db = await mockApi(page);
+	// u0 gibt es noch: kein Leeren beim Start (leaveIfGone), sondern beim Kontowechsel
+	db.otherAccounts = ['u0'];
 	await page.goto('/');
 	await page.evaluate(() => {
 		localStorage.setItem('tl-owner', 'u0'); // so hinterlässt das Abmelden von u0 das Gerät
