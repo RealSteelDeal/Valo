@@ -67,7 +67,7 @@ test('Beispiel 1 (5.5): 2 Krafttage, 75 min, Schwerpunkt Rücken – Tabelle, Ze
 	const r = run({ minutes: 75 });
 	assert.equal(r.split, '2');
 	assert.equal(r.splitLabel, 'Ganzkörper A/B');
-	assert.deepEqual(r.routines.map((x) => [x.name, x.kind]), [['Ganzkörper A · Knie', 'kraft'], ['Ganzkörper B · Hüfte', 'kraft']]);
+	assert.deepEqual(r.routines.map((x) => [x.name, x.kind]), [['Ganzkörper · Oberschenkel vorne', 'kraft'], ['Ganzkörper · Gesäß & Oberschenkel hinten', 'kraft']]);
 	assert.deepEqual(rows(r.routines[0]), TABLE_A);
 	assert.deepEqual(rows(r.routines[1]), TABLE_B);
 	assert.deepEqual(r.routines.map(secs), [4497, 4476]);
@@ -194,7 +194,7 @@ test('Wochentage: bisherige Krafttage zuerst, Ausdauer auf freie Tage, übrige w
 
 	const none = suggestPlan({ coach: { v: 1, days: { kraft: 2, ausdauer: 1 }, minutes: 60 }, exercises, now: NOW });
 	assert.deepEqual(none.plan.map((e) => [e.day, e.time, e.kind]), [[1, '16:00', 'kraft'], [3, '08:00', 'ausdauer'], [5, '16:00', 'kraft']]);
-	assert.deepEqual(none.routines.map((x) => x.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte', 'Ausdauer']);
+	assert.deepEqual(none.routines.map((x) => x.name), ['Ganzkörper · Oberschenkel vorne', 'Ganzkörper · Gesäß & Oberschenkel hinten', 'Ausdauer']);
 	assert.equal(none.plan[1].routineIndex, 2, 'ohne Ausdauer-Routine eine neue');
 	const aus = none.routines[2];
 	assert.deepEqual(aus.blocks.map((b) => [b.type, b.optional]), [['cardio', true], ['cardio', false]]);
@@ -243,7 +243,7 @@ test('Aufteilungen: 1 Tag mit Warnung, 3 = A/B/A, 4 = Ober/Unter × 2, 5/6 = Dr�
 	assert.ok(one.warnings.some((w) => w.id === 'one_day'));
 
 	const three = run({ days: { kraft: 3, ausdauer: 0 } });
-	assert.deepEqual(three.routines.map((x) => x.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
+	assert.deepEqual(three.routines.map((x) => x.name), ['Ganzkörper · Oberschenkel vorne', 'Ganzkörper · Gesäß & Oberschenkel hinten']);
 	assert.deepEqual(three.plan.map((e) => e.routineIndex), [0, 1, 0]);
 
 	const four = run({ days: { kraft: 4, ausdauer: 0 } });
@@ -318,7 +318,7 @@ test('Determinismus, Alter ab 65, Rahmen aus Profil bzw. aktueller Routine', () 
 test('starterAB = Tabelle 5.5 ohne Verlauf, auch mit leerem Profil; fehlendes Gerät aus dem Profil', () => {
 	for (const c of [COACH, {}]) {
 		const ab = starterAB(exercises, templates, c, { phaseKey: PHASE });
-		assert.deepEqual(ab.map((x) => x.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
+		assert.deepEqual(ab.map((x) => x.name), ['Ganzkörper · Oberschenkel vorne', 'Ganzkörper · Gesäß & Oberschenkel hinten']);
 		assert.deepEqual(rows(ab[0]), TABLE_A);
 		assert.deepEqual(rows(ab[1]), TABLE_B);
 	}
@@ -514,7 +514,7 @@ test('Katalog 3 – Ziele je Übung, Ober/Unter Tag B, Ganzkörper A/B zuhause',
 	assert.ok(keys(four.routines[3]).includes('ma_beinb_l') && keys(four.routines[3]).includes('ma_waden_si'), 'Unterkörper B nimmt die zweite Variante');
 	assert.ok(keys(four.routines[1]).includes('bbm') && keys(four.routines[1]).includes('wh'));
 	const ab = starterAB(exercises, templates, { equipment: 'zuhause', gear: [] }, { phaseKey: PHASE, legacy: false });
-	assert.deepEqual(ab.map((x) => x.name), ['Ganzkörper A · Knie', 'Ganzkörper B · Hüfte']);
+	assert.deepEqual(ab.map((x) => x.name), ['Ganzkörper · Oberschenkel vorne', 'Ganzkörper · Gesäß & Oberschenkel hinten']);
 	for (const x of ab) {
 		for (const it of setsBlock(x).items) assert.deepEqual(byKey[it.exercise].gear, [], it.exercise);
 		assert.equal(zone2(x).name, 'Zone 2 · draußen');

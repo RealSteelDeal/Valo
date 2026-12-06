@@ -48,8 +48,8 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	const s = await openPreview(page);
 
 	await expect(s.locator('[data-head]')).toHaveText('2 Krafttage · Ganzkörper A/B · je ca. 64 min');
-	const a = routine(page, 'Ganzkörper A · Knie');
-	const b = routine(page, 'Ganzkörper B · Hüfte');
+	const a = routine(page, 'Ganzkörper · Oberschenkel vorne');
+	const b = routine(page, 'Ganzkörper · Gesäß & Oberschenkel hinten');
 	await expect(a.locator('summary')).toContainText('ca. 64 min · 8 Übungen · 18 Sätze'); // 60 min: realistisch geschätzt gekürzt
 	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 8–12');
 	await expect(b.locator('summary')).toContainText('ca. 64 min');
@@ -59,9 +59,9 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	// Trainingstage je eine Zeile, die Ruhetage zusammen in einer (N25, Korrektur B14)
 	const week = s.locator('[data-week-preview] li[data-day]');
 	await expect(week).toHaveCount(3);
-	await expect(week.nth(0)).toContainText('Ganzkörper A · Knie');
+	await expect(week.nth(0)).toContainText('Ganzkörper · Oberschenkel vorne');
 	await expect(week.nth(1)).toContainText('Mittwoch · Ausdauer (zählt zum Soll)');
-	await expect(week.nth(2)).toContainText('Ganzkörper B · Hüfte');
+	await expect(week.nth(2)).toContainText('Ganzkörper · Gesäß & Oberschenkel hinten');
 	await expect(s.locator('[data-week-preview] li', { hasText: 'Ruhetag' })).toHaveCount(1);
 	await expect(s.locator('[data-week-preview] .restline [aria-hidden="true"]')).toHaveText('Ruhetage: Di · Do · Sa · So');
 	await expect(s.locator('[data-week-preview] .restline')).toContainText('Ruhetage: Dienstag, Donnerstag, Samstag, Sonntag');
@@ -80,7 +80,7 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	expect(db.templates).toHaveLength(2);
 	await bar(page).getByRole('button', { name: 'Plan übernehmen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan steht' })).toBeVisible();
-	expect(db.templates.slice(2).map((t) => [t.name, t.kind, t.format])).toEqual([['Ganzkörper A · Knie', 'kraft', 2], ['Ganzkörper B · Hüfte', 'kraft', 2]]);
+	expect(db.templates.slice(2).map((t) => [t.name, t.kind, t.format])).toEqual([['Ganzkörper · Oberschenkel vorne', 'kraft', 2], ['Ganzkörper · Gesäß & Oberschenkel hinten', 'kraft', 2]]);
 	expect(db.templates[2].blocks.map((x) => x.id)).toEqual(['warm', 'prep', 'kraft', 'cardio']);
 	const [ga, gb] = [db.templates[2].id, db.templates[3].id];
 	await expect.poll(() => byDay(db.user.notify?.plan)).toEqual([
@@ -122,7 +122,7 @@ test('Plan vorschlagen: zusätzlicher Krafttag Di wird Ruhetag; Zählen abwähle
 	// zweiter Durchlauf: Namen eindeutig, „Später“ ändert nichts
 	const before = structuredClone(db.user.notify.plan);
 	await openPreview(page, 4);
-	await expect(routine(page, 'Ganzkörper A · Knie (2)')).toHaveCount(1);
+	await expect(routine(page, 'Ganzkörper · Oberschenkel vorne (2)')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Später', exact: true }).click();
 	await expect(page).toHaveURL(/\/plan$/);
 	expect(db.templates).toHaveLength(4);
@@ -149,7 +149,7 @@ test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübun
 	const s = await openPreview(page);
 	const line = s.locator('.pp-head .pp-why').first();
 	await expect(line).toContainText('Deine Ziele: Kraft (sehr wichtig), Ausdauer (wichtig). Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern.');
-	const a = routine(page, 'Ganzkörper A · Knie');
+	const a = routine(page, 'Ganzkörper · Oberschenkel vorne');
 	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 6–8');
 	const btn = line.getByRole('button', { name: 'Warum: Deine Ziele' });
 	const box = await btn.boundingBox();
@@ -186,7 +186,7 @@ test('E6: BMI-Zeile in der Vorschau mit „Warum?“; „Nicht nötig“ speiche
 	const line = s.locator('[data-ease-line]');
 	await expect(line).toContainText('Übungen ohne Boden zuerst · Rad statt Laufband laufen, weil BMI\u00a0≥\u00a030');
 	await expect(line).not.toContainText('95');
-	const a = routine(page, 'Ganzkörper A · Knie');
+	const a = routine(page, 'Ganzkörper · Oberschenkel vorne');
 	await expect(a).not.toContainText('Unterarmstütz');
 
 	await line.getByRole('button', { name: 'Warum: Reihenfolge der Übungen' }).click();
