@@ -152,6 +152,25 @@ test('„Weiter“ an einem abgelaufenen Timer verlängert um die bisherige Daue
 	await expect(page.locator('button.go')).toHaveText(/Pause/);
 });
 
+test('Timer am Höchstwert 180 min abgelaufen: „Weiter“ gesperrt mit Hinweis statt stummem Knopf', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await page.getByRole('button', { name: /^von 10 min/ }).click();
+	const more = page.getByRole('button', { name: /5 Minuten länger$/ });
+	for (let i = 0; i < 34; i++) await more.click();
+	await expect(page.locator('.dur .dv')).toHaveText('180 min');
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.clock.fastForward('03:00:00');
+	await page.clock.runFor(3000);
+	await expect(page.getByRole('timer')).toHaveText('0:00');
+	const go = page.locator('button.go');
+	await expect(go).toBeDisabled();
+	await expect(page.locator('.maxline')).toHaveText('Höchstens 180 min je Teil – die Zeit ist um.');
+	await expect(go).toHaveAttribute('aria-describedby', /^max-/);
+});
+
 test('Abgehakter Timer läuft nicht weiter: sein Ende ersetzt später keine Satzpause', async ({ page }) => {
 	await page.clock.install();
 	await mockApi(page, { preset: kraft3() });

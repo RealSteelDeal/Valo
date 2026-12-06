@@ -10,7 +10,7 @@ import {
 } from './userField.js';
 import { isLegacyAccount } from './legacy.js';
 import {
-	preparePhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine, photosIdle
+	preparePhotoKeyChange, rewrapPhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine, photosIdle
 } from './photos.js';
 import { pendingPhotoCount, removeAllPendingPhotos } from './photoQueue.js';
 import { reachedServer } from './safeSend.js';
@@ -297,7 +297,7 @@ export async function prepareKeyChange(passphrase) {
 	return createVault({ uid: rec.id, passphrase });
 }
 
-const PHOTO_KEY = { prepare: preparePhotoKeyChange, finish: finishPhotoKeyChange, idle: photosIdle };
+const PHOTO_KEY = { prepare: preparePhotoKeyChange, rewrap: rewrapPhotoKeyChange, finish: finishPhotoKeyChange, idle: photosIdle };
 
 /**
  * Schlüssel neu erzeugen, Teil 2: alle geheimen Felder mit dem alten Schlüssel entschlüsseln, mit dem lokalen Stand
@@ -378,10 +378,11 @@ export async function commitKeyChange(prep, { photos = PHOTO_KEY } = {}) {
 		} catch (e) {
 			await settleUpdate(uid, e, (r) => !!r.e2e_on && r.crypt?.kid === crypt.kid);
 		}
-		// Ein Foto, das ein anderes Gerät zwischen Vorbereiten und Update noch mit der alten `kid` hochgeladen hat, bekommt
-		// jetzt sein `next`, solange der alte Schlüssel im Speicher liegt; danach weist der Server die alte `kid` ab.
+		// Ein Foto, das ein anderes Gerät zwischen Vorbereiten und Update noch mit der alten `kid` hochgeladen hat, wird
+		// jetzt direkt auf die neue `kid` umgepackt, solange der alte Schlüssel im Speicher liegt (ein `next` nähme der
+		// Server nicht mehr an, er verlangt die Kennung des Kontos).
 		try {
-			n += await photos.prepare(photoKeys);
+			n += (await photos.rewrap?.(photoKeys)) || 0;
 		} catch { /* ohne Netz: ein solches Foto bliebe mit der alten `kid` (selten; das Konto ist schon umgestellt) */ }
 		return await keyChanged(uid, prep, crypt, list, n, photos);
 	} finally {

@@ -101,12 +101,34 @@ export function changePending(clientId, fn) {
 	const i = items.findIndex((x) => x.client_id === clientId);
 	if (i < 0) throw new Error('missing');
 	// Teilweise hochgeladen: Ändern ginge an den schon angelegten Sätzen vorbei. Mit dauerhaftem Fehler ('partial')
-	// bleibt nur Löschen; ohne Fehler läuft der Upload beim nächsten Anlass weiter ('busy'). Löschen geht immer, die
-	// Einheit am Server (`sessionId`) entfernt der Aufrufer vorher (A4).
+	// bleibt nur Löschen; ohne Fehler läuft der Upload beim nächsten Anlass weiter ('busy'). Löschen samt Einheit am
+	// Server (`sessionId`) über `deletePending` (A4).
 	if (items[i].sessionId && fn) throw new Error(items[i].error ? 'partial' : 'busy');
 	if (fn) items[i] = fn(items[i]);
 	else items.splice(i, 1);
 	writeOutbox(items);
+}
+
+/**
+ * Wartenden Eintrag löschen, eine schon (teilweise) angelegte Server-Einheit mit (`removeServer(sessionId)`, A4).
+ * Läuft ein Upload, 'busy', ohne die Server-Einheit anzufassen. Der Eintrag verschwindet vor dem Löschen am Server:
+ * Ein währenddessen startender Upload fände sonst die Server-Einheit nicht mehr und legte alles neu an. Scheitert das
+ * Löschen am Server, kommt der Eintrag unverändert zurück. Gibt den gelöschten Eintrag zurück; 'missing' ohne Eintrag.
+ */
+export async function deletePending(clientId, removeServer) {
+	if (running) throw new Error('busy');
+	const entry = readOutbox().find((x) => x.client_id === clientId);
+	if (!entry) throw new Error('missing');
+	changePending(clientId, null);
+	if (!entry.sessionId) return entry;
+	try {
+		await removeServer(entry.sessionId);
+	} catch (e) {
+		const cur = readOutbox();
+		if (!cur.some((x) => x.client_id === clientId)) writeOutbox([...cur, entry]);
+		throw e;
+	}
+	return entry;
 }
 
 /** Laufender Upload (Promise) oder null: Wer die Outbox liest und danach ändern will, wartet ihn ab. */

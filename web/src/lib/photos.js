@@ -556,7 +556,9 @@ export async function enqueuePhoto({ date, pose, file, thumb, width, height }) {
 	const client_id = newClientId(new Date().toISOString());
 	// `sealed`: aufgenommen, als das Konto nur verschlüsselt hochladen durfte. Setzt ein anderes Gerät die
 	// Verschlüsselung inzwischen zurück, geht es nie still unverschlüsselt hoch (Korrektur A6).
-	await putPendingPhoto({ client_id, date, pose, file, thumb, width, height, error: '', ...(canUploadPlain(pb.authStore.record) ? {} : { sealed: true }) });
+	// `user` = Konto, dem es gehört; der Upload nimmt es nie unter einem anderen (A12, wie Outbox und Aktivitäten).
+	const user = pb.authStore.record?.id || '';
+	await putPendingPhoto({ client_id, user, date, pose, file, thumb, width, height, error: '', ...(canUploadPlain(pb.authStore.record) ? {} : { sealed: true }) });
 	return client_id;
 }
 
@@ -609,9 +611,14 @@ export async function changePendingPhoto(clientId, fields) {
 	}
 }
 
-/** Abgewiesenes Foto ausdrücklich noch einmal hochladen („Erneut versuchen“); automatisch geschieht das nicht. */
+/**
+ * Abgewiesenes Foto ausdrücklich noch einmal hochladen („Erneut versuchen“); automatisch geschieht das nicht. Die
+ * Zustimmung zum Hochladen ohne Verschlüsselung (`sealed` fällt weg, A6) gilt nur für den Hinweis nach dem Zurücksetzen;
+ * bei jeder anderen Abweisung bleibt die Marke, sonst ginge das Foto nach einem späteren Zurücksetzen still hoch.
+ */
 export async function retryPendingPhoto(clientId) {
-	await changePendingPhoto(clientId, { sealed: false });
+	const it = await pendingPhoto(clientId);
+	await changePendingPhoto(clientId, it?.error === SEALED_RESET_TEXT ? { sealed: false } : {});
 	return flushPhotos();
 }
 
@@ -731,6 +738,7 @@ async function doFlush() {
 		if (changing.has(client_id)) { skipped.add(client_id); continue; }
 		const it = await pendingPhoto(client_id);
 		if (!it) continue; // inzwischen gelöscht
+		if (it.user && it.user !== uid) continue; // Foto eines anderen Kontos (A12); ältere ohne `user` gelten als eigene
 		// Abgewiesen: bis zu einer Änderung bzw. „Erneut versuchen“ nicht wieder hochladen (bis zu 3 MB je Versuch).
 		if (it.error) continue;
 		// Verschlüsselt aufgenommen, Konto inzwischen zurückgesetzt (anderes Gerät): nie still unverschlüsselt (A6)
@@ -914,7 +922,7 @@ async function convertOne(r, target, uid, key) {
 		if (transientError(e)) throw e;
 		const codes = Object.values(e?.response?.data || {}).map((x) => x?.code);
 		if (codes.includes('photo_limit')) {
-			await putPendingPhoto({ ...it, file: file.buffer, thumb: thumb.buffer, error: '' });
+			await putPendingPhoto({ ...it, user: uid, file: file.buffer, thumb: thumb.buffer, error: '' });
 			return 'queued';
 		}
 		return 'skip';
@@ -934,8 +942,27 @@ export async function preparePhotoKeyChange({ key, kid, nextKey, nextKid }) {
 		if (!sealed(r.enc)) continue;
 		const base = r.enc.kid === kid ? r.enc : promoteNext(r.enc, kid);
 		if (!base) continue;
-		if (base.next?.kid === nextKid) continue; // schon vorbereitet (zweiter Durchgang nach dem Update, A7)
+		if (base.next?.kid === nextKid) continue; // schon vorbereitet
 		items.push({ id: r.id, enc: await addNextKey({ key, kid, uid, clientId: r.client_id, enc: base, nextKey, nextKid }) });
+	}
+	await updateEncs(items);
+	return items.length;
+}
+
+/**
+ * Nach dem Update am Konto (Korrektur A7): Fotos, die ein anderes Gerät zwischen dem Vorbereiten und dem Update noch
+ * mit der alten Kennung hochgeladen hat, haben kein `next`. Ein `next` ließe sich jetzt nicht mehr anhängen (der Server
+ * verlangt `kid` = Kennung des Kontos, das schon die neue trägt); deshalb den Foto-Schlüssel mit dem alten DEK auspacken
+ * und gleich mit dem neuen als `kid`/`wk` einpacken, solange der alte Schlüssel im Speicher liegt (Dateien und IVs
+ * bleiben). Batch ≤ 100; Anzahl. Fotos mit `next` für die neue Kennung übernimmt `finishPhotoKeyChange`.
+ */
+export async function rewrapPhotoKeyChange({ key, kid, nextKey, nextKid }) {
+	const uid = pb.authStore.record?.id;
+	const items = [];
+	for (const r of await allServerPhotos()) {
+		if (!sealed(r.enc) || r.enc.kid === nextKid || r.enc.next?.kid === nextKid || !wrapFor(r.enc, kid)) continue;
+		const withNext = await addNextKey({ key, kid, uid, clientId: r.client_id, enc: r.enc, nextKey, nextKid });
+		items.push({ id: r.id, enc: promoteNext(withNext, nextKid) });
 	}
 	await updateEncs(items);
 	return items.length;

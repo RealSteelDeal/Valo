@@ -77,7 +77,7 @@
 	import { celebrationAllowed, play, moments, glowOnce, fillFrom, drawIcon, pressWave, recordShine, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
-	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
+	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
@@ -91,9 +91,8 @@
 	let compact = $state(false);
 	let menu = $state(null); // null | 'menu' | 'end' | 'discard'
 	let saving = $state(false);
-	// Ablegen gescheitert (Speicher voll, A5): Meldung an der Leiste; gestoppter Puls für den nächsten Versuch
+	// Ablegen gescheitert (Speicher voll, A5): Meldung an der Leiste
 	let saveError = $state('');
-	let stoppedHr = null;
 	let helpEx = $state(null);
 	let swapFor = $state(null);
 	let swapList = $state(null); // { list, more } beim Öffnen von „Tauschen“ (V19 b)
@@ -953,7 +952,7 @@
 			cancelPush(timerRef(it));
 		} else {
 			// Abgelaufen: „Weiter“ verlängert um die bisherige Dauer, statt neu zu beginnen – sonst fiele die gelaufene Zeit
-			// aus Minuten und Zone 2 heraus (Korrektur A11). Am Höchstwert bleibt es beim Ende.
+			// aus Minuten und Zone 2 heraus (Korrektur A11). Am Höchstwert bleibt es beim Ende (Knopf gesperrt mit Hinweis).
 			if (t.left <= 0) {
 				const before = secOf(it);
 				const next = clampSeconds(before * 2);
@@ -1109,9 +1108,9 @@
 		try { localStorage.setItem(CARDIO_LAST, JSON.stringify({ ...(JSON.parse(localStorage.getItem(CARDIO_LAST)) || {}), ...lastDev })); } catch { /* voll */ }
 		let hrData = {};
 		if (s.hr) {
-			// Gestoppt wird nur einmal: Scheitert das Ablegen (Speicher voll, A5), nutzt ein zweiter Versuch dieselben Werte.
-			stoppedHr ??= await hrm.stopRecording().catch(() => []);
-			const sum = applyHr(stoppedHr);
+			// Erst lesen, gestoppt wird nach dem Ablegen: Scheitert es (Speicher voll, A5), läuft die Aufzeichnung weiter,
+			// auch nach „Zurück“ ins Training, und ein zweiter Versuch hat alle Werte.
+			const sum = applyHr(await hrm.samples().catch(() => []));
 			if (sum) {
 				hrData = { hr_avg: sum.avg, hr_max: sum.max, hr_series: sum.series, hr_source: 'gurt' };
 				hrm.rememberSeenMax(sum.max);
@@ -1158,6 +1157,7 @@
 			return;
 		}
 		saveError = '';
+		if (s.hr) hrm.stopRecording().catch(() => {});
 		saveSummary({
 			client_id: clientId,
 			name: plan.name,
@@ -1506,6 +1506,7 @@
 							{/if}
 							{@const left = timerLeft(timer(it), now)}
 							{@const mins = Math.round(secOf(it) / 60)}
+							{@const atMax = !timer(it).since && left <= 0 && secOf(it) >= MAX_SECONDS}
 							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
 								<div class="dial">
 									<svg viewBox="0 0 120 120" aria-hidden="true">
@@ -1517,10 +1518,11 @@
 									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="von {mins} min – Dauer {sectionLabel(it.id)} ändern" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>von {mins} min</button>
 								</div>
 								<div class="tbtns">
-									<button class="primary go" onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
+									<button class="primary go" disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
 									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
+							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“.{/if}</p>{/if}
 							{#if durOpen[it.id]}
 								<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
 									<button onclick={() => adjustDur(it, -5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>

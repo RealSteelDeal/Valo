@@ -132,6 +132,37 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	await expect(page.locator('.list')).toContainText('Ø 120');
 });
 
+// Korrektur A5, Prüfung: Scheitert das Ablegen (Speicher voll), läuft die Aufzeichnung weiter; nach „Zurück“ und einem
+// zweiten Versuch stehen alle Werte in der Einheit, gestoppt wird erst nach dem Ablegen.
+test('Speicher voll beim Speichern: Puls zeichnet weiter auf, gestoppt erst nach dem Ablegen', async ({ page }) => {
+	await fakeBelt(page, { paired: true });
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
+	await login(page);
+	await startRoutine(page);
+	await expect(page.locator('.bar .hrv')).toHaveText('120');
+	await endTraining(page);
+	await page.evaluate(() => {
+		const orig = Storage.prototype.setItem;
+		window.__tlRestore = () => (Storage.prototype.setItem = orig);
+		Storage.prototype.setItem = function (k, v) {
+			if (k === 'tl-outbox') throw new DOMException('voll', 'QuotaExceededError');
+			return orig.call(this, k, v);
+		};
+	});
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page.locator('.saveerr')).toContainText('Speicher auf dem Gerät voll');
+	expect(await calls(page, 'stop')).toBe(0);
+	await page.getByRole('button', { name: 'Zurück zum Training' }).click();
+	await expect(page.locator('.bar .hrv')).toHaveText('120');
+	await page.evaluate(() => window.__tlRestore());
+	await endTraining(page);
+	await saveSession(page);
+	await expect.poll(() => db.sessions.length).toBe(1);
+	expect(db.sessions[0]).toMatchObject({ hr_avg: 120, hr_source: 'gurt' });
+	expect(await calls(page, 'stop')).toBe(1);
+});
+
 test('Ohne gekoppelten Gurt: keine Pulsanzeige, keine Pulsfelder', async ({ page }) => {
 	await fakeBelt(page);
 	const db = await mockApi(page);

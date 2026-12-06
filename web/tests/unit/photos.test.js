@@ -9,12 +9,12 @@ import {
 	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, retryPendingPhoto, transientError, SEALED_RESET_TEXT, photoLimitReached, waitingText, photoForm, rejectText, fetchPhotoBlob, fileToken,
 	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY,
 	photoMode, photoView, photoTexts, photoImage, photoViewOf, PHOTO_VAULT, convertPhotos, conversionProgress, onConversion, convertedId,
-	uploadingPhotos, preparePhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine,
+	uploadingPhotos, preparePhotoKeyChange, rewrapPhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine,
 	VAULT_READY, PHOTO_LATER, compareText, backupDoneText, removeServerPhoto, photosIdle
 } from '../../src/lib/photos.js';
 import { aadPhoto, sealPhoto, openPhoto, addNextKey, promoteNext, wrapFor, validPhotoEnc, sealed } from '../../src/lib/photoCrypt.js';
 import { setVaultKey, forgetVaultKey, pauseVault } from '../../src/lib/vaultKey.js';
-import { setPhotoStore, readPhotoQueue, onPhotoQueue, pendingPhotoCount, clearPhotoQueue, idbStore, removeAllPendingPhotos } from '../../src/lib/photoQueue.js';
+import { setPhotoStore, readPhotoQueue, putPendingPhoto, onPhotoQueue, pendingPhotoCount, clearPhotoQueue, idbStore, removeAllPendingPhotos } from '../../src/lib/photoQueue.js';
 import { clearAccountData, accountCleared } from '../../src/lib/account.js';
 import { consentPolicy } from '../../src/lib/consent.js';
 
@@ -309,6 +309,16 @@ test('Offline bleibt wartend; abgewiesen bleibt mit Fehlertext; nie unter einem 
 	await flushPhotosIfWaiting();
 	assert.equal(created.length, 1);
 	assert.equal((await readPhotoQueue()).length, 0);
+});
+
+test('Fotos tragen ihr Konto (A12): ein Foto eines anderen Kontos geht nie unter diesem hoch, alte ohne `user` schon', async () => {
+	const own = await enqueuePhoto(PHOTO);
+	assert.equal((await readPhotoQueue())[0].user, 'u1');
+	await putPendingPhoto({ ...PHOTO, client_id: 'fremd', user: 'u9', error: '' });
+	await putPendingPhoto({ ...PHOTO, client_id: 'alt', error: '' }); // älterer Stand ohne `user`
+	await flushPhotos();
+	assert.deepEqual(created.map((f) => f.get('client_id')).sort(), ['alt', own].sort());
+	assert.deepEqual((await readPhotoQueue()).map((x) => x.client_id), ['fremd']);
 });
 
 test('Wartendes ändern und löschen, nicht während des Uploads', async () => {
@@ -807,7 +817,21 @@ test('Zweites Gerät nach Zurücksetzen: verschlüsselt aufgenommenes Foto nie s
 	pb.authStore.save('token', { ...st.user });
 	await flushPhotos();
 	assert.equal(st.forms.length, 0, 'kein Klartext-Upload ohne Zustimmung');
-	const [it] = await readPhotoQueue();
+	let [it] = await readPhotoQueue();
+	assert.equal(it.error, SEALED_RESET_TEXT);
+	// „Erneut hochladen“ nach einer anderen Abweisung (Prüfung A6) hebt die Marke nicht auf
+	st.user.e2e_on = true;
+	st.user.crypt = CRYPT;
+	pb.authStore.save('token', { ...st.user });
+	await putPendingPhoto({ ...it, error: PHOTO_ERRORS.limit });
+	await retryPendingPhoto(it.client_id);
+	assert.equal((await readPhotoQueue())[0].sealed, true, 'Marke bleibt');
+	st.user.e2e_on = false;
+	st.user.crypt = null;
+	pb.authStore.save('token', { ...st.user });
+	await flushPhotos();
+	assert.equal(st.forms.length, 0, 'nach dem Zurücksetzen wieder kein stiller Klartext-Upload');
+	[it] = await readPhotoQueue();
 	assert.equal(it.error, SEALED_RESET_TEXT);
 	await retryPendingPhoto(it.client_id);
 	assert.equal(st.forms.length, 1);
@@ -1010,6 +1034,33 @@ test('Umladen und Löschen gleichzeitig (Review P4-7): gelöschtes Original wird
 	await settle();
 	pb.collection = col;
 	assert.deepEqual(st2.photos, [], 'Original und neue Fassung gelöscht');
+});
+
+// Korrektur A7, Prüfung: Ein Foto, das ein anderes Gerät zwischen Vorbereiten und Update noch mit der alten Kennung
+// hochgeladen hat, bekommt nach dem Update kein `next` mehr (der Server verlangt `kid` = Kennung des Kontos), sondern
+// wird direkt auf die neue Kennung umgepackt.
+test('Schlüssel neu erzeugen: nach dem Update mit der alten `kid` hochgeladenes Foto wird direkt umgepackt', async () => {
+	const uid = 'neu000000000004';
+	await forgetVaultKey();
+	const st = vaultServer({ id: uid, created: NEW_AT, e2e_on: true, crypt: CRYPT });
+	const box = await sealPhoto({ key: DEK, kid: PV.kid, uid, clientId: 'late', file: SMALL, thumb: SMALL });
+	st.photos.push({ id: 'late', client_id: 'late', date: '2026-11-01', pose: 'vorne', enc: box.enc, file: 'f.bin', thumb: 't.bin' });
+	st.files.set('late/thumb', box.thumb);
+	st.user.crypt = { kid: PV.next.kid }; // Konto schon umgestellt
+	pb.authStore.save('token', { ...st.user });
+	const keys = { key: DEK, kid: PV.kid, nextKey: NEXT, nextKid: PV.next.kid };
+	await assert.rejects(preparePhotoKeyChange(keys), 'ein `next` an der alten Kennung nimmt der Server nicht mehr an');
+	assert.equal(st.photos[0].enc.kid, PV.kid);
+	assert.equal(await rewrapPhotoKeyChange(keys), 1);
+	const enc = st.photos[0].enc;
+	assert.equal(enc.kid, PV.next.kid);
+	assert.equal(enc.next, undefined);
+	assert.deepEqual([enc.iv_file, enc.iv_thumb], [box.enc.iv_file, box.enc.iv_thumb], 'Dateien bleiben');
+	assert.equal(await rewrapPhotoKeyChange(keys), 0, 'zweimal: nichts mehr');
+	await setVaultKey(uid, { kid: PV.next.kid, key: NEXT });
+	assert.deepEqual(new Uint8Array(await (await photoImage(st.photos[0], 'thumb')).arrayBuffer()), SMALL, 'mit dem neuen Schlüssel lesbar');
+	await settle();
+	await forgetVaultKey();
 });
 
 test('F-E5 vorbereitet: Schlüssel neu erzeugen in Batches ≤ 100, Zurücksetzen löscht verschlüsselte Fotos', async () => {

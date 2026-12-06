@@ -50,7 +50,6 @@ export function nextOpenStep(steps, i, isDone) {
 	return after >= 0 ? after : steps.findIndex((st, j) => j !== i && open(st));
 }
 
-/** „45 s“, „90 s“, „2 min“, „2:30 min“ */
 /**
  * Übung nach einer Satzpause: im Supersatz die nächste offene der Gruppe, eine Einzelübung (ohne Gruppe) mit offenen
  * Sätzen bleibt selbst dran (Korrektur A16), sonst die nächste offene danach bzw. die erste offene.
@@ -61,6 +60,7 @@ export function nextAfterRest(items, it, isDone) {
 	return open.find((x) => x.block === it.block && x.group && x.group === it.group) || open.find((x) => items.indexOf(x) > items.indexOf(it)) || open[0] || null;
 }
 
+/** „45 s“, „90 s“, „2 min“, „2:30 min“ */
 export function pauseLabel(sec) {
 	sec = Math.max(0, Math.round(Number(sec) || 0));
 	if (sec < 120) return `${sec} s`;

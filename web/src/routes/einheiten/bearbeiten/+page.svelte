@@ -8,7 +8,7 @@
 	import { pb } from '$lib/pb';
 	import { reachedServer, noConnection } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
-	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded, FULL_TEXT } from '$lib/outbox';
+	import { readOutbox, changePending, deletePending, flush, enqueue, newClientId, updateUploaded, FULL_TEXT } from '$lib/outbox';
 	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, prefilled, setsLine, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
 	import { isWarmup, effortText } from '$lib/sets';
 	import { planSeconds } from '$lib/budget';
@@ -349,16 +349,20 @@
 				await pb.collection('sessions').delete(ref).catch((e) => { if (!reachedServer(e)) throw e; });
 				updateUploaded(ref, null);
 			} else {
-				const entry = readOutbox().find((o) => o.client_id === ref);
-				// Schon (teilweise) am Server: die Einheit dort mit löschen (A4) bzw. während der Bearbeitung hochgeladen (A13)
-				const serverId = entry ? entry.sessionId : await uploadedId(ref);
-				if (!entry && !serverId) throw new Error('missing');
-				if (serverId) {
-					await pb.collection('sessions').delete(serverId).catch((e) => { if (!reachedServer(e) && e?.status !== 404) throw e; });
-					updateUploaded(serverId, null);
+				const removeServer = async (id) => {
+					await pb.collection('sessions').delete(id).catch((e) => { if (!reachedServer(e) && e?.status !== 404) throw e; });
+					updateUploaded(id, null);
+				};
+				if (readOutbox().some((o) => o.client_id === ref)) {
+					// Schon teilweise am Server: die Einheit dort mit löschen (A4); während eines Uploads 'busy', ohne sie anzufassen
+					const entry = await deletePending(ref, removeServer);
+					if (entry.session?.started) cancelPush(uploadRef(entry.session.started));
+				} else {
+					// Während der Bearbeitung hochgeladen (A13)
+					const serverId = await uploadedId(ref);
+					if (!serverId) throw new Error('missing');
+					await removeServer(serverId);
 				}
-				if (entry) changePending(ref, null);
-				if (entry?.session.started) cancelPush(uploadRef(entry.session.started));
 			}
 			confirm = false;
 			leaving = true;

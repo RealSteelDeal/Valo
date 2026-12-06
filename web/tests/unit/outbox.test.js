@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded, changePending, FULL_TEXT } from '../../src/lib/outbox.js';
+import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded, changePending, deletePending, FULL_TEXT } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { guardSend, reachedServer } from '../../src/lib/safeSend.js';
@@ -344,6 +344,44 @@ test('Abgewiesene Einheit bleibt mit Fehler stehen, die nächste geht hoch, lös
 	assert.deepEqual(db.sessions.map((x) => x.client_id), ['r2']);
 	changePending('r1', null);
 	assert.deepEqual(readOutbox(), []);
+});
+
+// Korrektur A4, Prüfung: Löschen einer teilweise hochgeladenen Einheit während eines Uploads darf die Server-Einheit
+// nicht anfassen (der Upload legte sie sonst über 404 neu an); ein danach startender Upload findet den Eintrag nicht mehr.
+test('Teilweise hochgeladen löschen: während eines Uploads busy ohne Server-Löschen, danach ohne Neuanlage', async () => {
+	enqueue(entry('d1'));
+	await flush();
+	enqueue(entry('d2'));
+	const items = readOutbox();
+	items[0] = { ...items[0], sessionId: db.sessions[0].id, doneSets: 1 };
+	localStorage.setItem('tl-outbox', JSON.stringify(items));
+	db.sessions[0].client_id = 'd2';
+	const deleted = [];
+	const removeServer = async (id) => { deleted.push(id); db.sessions = db.sessions.filter((x) => x.id !== id); };
+	failAt = calls + 1;
+	const running = flush(); // läuft, scheitert ohne Netz
+	await assert.rejects(deletePending('d2', removeServer), /busy/);
+	assert.deepEqual(deleted, [], 'Server-Einheit unberührt');
+	await running;
+	// Löschen; ein Upload, der währenddessen startet, legt nichts neu an
+	let during = null;
+	const gone = await deletePending('d2', async (id) => { during = flush(); await removeServer(id); });
+	await during;
+	assert.equal(gone.client_id, 'd2');
+	assert.deepEqual(deleted, ['sessions_0']);
+	assert.deepEqual(readOutbox(), []);
+	assert.deepEqual(db.sessions, [], 'nichts neu angelegt');
+	// Löschen am Server scheitert: Eintrag kommt unverändert zurück
+	enqueue(entry('d3'));
+	const back = readOutbox();
+	back[0] = { ...back[0], sessionId: 'srv', doneSets: 2 };
+	localStorage.setItem('tl-outbox', JSON.stringify(back));
+	await assert.rejects(deletePending('d3', async () => { throw Object.assign(new Error('Netz weg'), { status: 0 }); }));
+	assert.deepEqual(readOutbox(), back);
+	// ohne Server-Einheit nur lokal
+	enqueue(entry('d4'));
+	await deletePending('d4', async () => assert.fail('kein Server-Aufruf'));
+	await assert.rejects(deletePending('d4', removeServer), /missing/);
 });
 
 // Korrektur A5: Speicher voll. Ablegen meldet es (code 'full'), statt still nichts zu tun; vorher fällt der

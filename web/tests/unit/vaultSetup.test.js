@@ -315,14 +315,15 @@ test('Schlüssel neu erzeugen: neue kid, alle enc_* neu (mit lokalem Stand), Fot
 	assert.notEqual(prep.crypt.kid, made.crypt.kid);
 	const order = [];
 	const photos = {
-		// zweiter Aufruf nach dem Update (A7): nur Fotos ohne `next`, hier keine mehr
-		prepare: async (a) => { order.push(['prepare', server.crypt.kid, a.kid, a.nextKid]); return order.length === 1 ? 3 : 0; },
+		prepare: async (a) => { order.push(['prepare', server.crypt.kid, a.kid, a.nextKid]); return 3; },
+		// nach dem Update (A7): Fotos, die ein anderes Gerät inzwischen mit der alten `kid` hochgeladen hat, direkt umpacken
+		rewrap: async (a) => { order.push(['rewrap', server.crypt.kid, a.kid, a.nextKid]); return 1; },
 		finish: async (kid) => { order.push(['finish', server.crypt.kid, kid]); return 3; }
 	};
 	calls = [];
 	const res = await commitKeyChange(prep, { photos });
-	assert.deepEqual(order, [['prepare', made.crypt.kid, made.crypt.kid, prep.crypt.kid], ['prepare', prep.crypt.kid, made.crypt.kid, prep.crypt.kid], ['finish', prep.crypt.kid, prep.crypt.kid]], 'Fotos vor dem Update vorbereitet, nach dem Update nachgezogen (A7), danach übernommen');
-	assert.equal(res.photos, 3);
+	assert.deepEqual(order, [['prepare', made.crypt.kid, made.crypt.kid, prep.crypt.kid], ['rewrap', prep.crypt.kid, made.crypt.kid, prep.crypt.kid], ['finish', prep.crypt.kid, prep.crypt.kid]], 'Fotos vor dem Update vorbereitet, nach dem Update umgepackt (A7), danach übernommen');
+	assert.equal(res.photos, 4);
 	const ups = calls.filter((c) => c[0] === 'update');
 	assert.equal(ups.length, 1, 'ein Update');
 	assert.ok(['crypt', ...v.SECRET_FIELDS.map(v.encField)].every((f) => ups[0][1].split(',').includes(f)));
@@ -461,8 +462,7 @@ test('Antwort reißt ab: Passphrase ändern gilt als gespeichert; ohne Stand „
 test('Antwort reißt ab: Schlüssel neu erzeugen gilt als gespeichert; zweiter Tipp entsperrt mit dem neuen Schlüssel', async () => {
 	const made = await vaultAccount({ coach: { v: 1, experience: 'gt2y' } });
 	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
-	let round = 0; // vor dem Update 2, der Nachzug danach (A7) findet keine weiteren
-	const photos = { prepare: async () => (round++ % 2 === 0 ? 2 : 0), finish: async () => 2, ...quiet };
+	const photos = { prepare: async () => 2, rewrap: async () => 0, finish: async () => 2, ...quiet };
 	const prep = await prepareKeyChange(PASS2);
 	server.cut = 'body';
 	const res = await commitKeyChange(prep, { photos });
