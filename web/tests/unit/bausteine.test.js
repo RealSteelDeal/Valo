@@ -231,11 +231,14 @@ test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Z
 	// Seiten nutzen die Tokens statt fester Abstände und Größen
 	const start = read('src/routes/+page.svelte');
 	assert.match(start, /\.dm \{[^}]*width: var\(--day-size\); height: var\(--day-size\)/);
-	assert.match(start, /\.kpi b \{ font: 700 var\(--num-md\)/);
+	// Woche auf Start seit E3 neu als Satzzeile statt Kacheln (V12 b, N16)
+	assert.doesNotMatch(start, /class="kpis?"/);
+	assert.match(start, /class="wline"/);
 	assert.doesNotMatch(start, /h-14/, 'Hauptaktion außerhalb der Einheit 48 px, auch „Starten“');
-	for (const f of ['routes/auswertung/+page.svelte', 'lib/SessionSummary.svelte']) assert.match(read(`src/${f}`), /var\(--num-md\)/, f);
-	// Körper zeigt seine Kennzahlen seit Verschlanken S3 als Kennzahlenzeile (N13, --kpi-value-size)
+	assert.match(read('src/lib/SessionSummary.svelte'), /var\(--num-md\)/);
+	// Körper und Auswertung zeigen ihre Kennzahlen als Kennzahlenzeile (N13, --kpi-value-size; Auswertung seit E3 neu, V17 b)
 	assert.match(read('src/routes/koerper/+page.svelte'), /<KpiRow items=\{kpis\}/);
+	assert.match(read('src/routes/auswertung/+page.svelte'), /<KpiRow items=\{weekKpis\}/);
 	for (const f of files('src', '.svelte')) {
 		const src = read(`src/${f}`);
 		// Abschnittsabstand nur über --section-gap (N1); Ausnahme die Einheit (N2, im Training groß) und die Unterabschnitte der Übungshilfe im Sheet

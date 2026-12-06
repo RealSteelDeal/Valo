@@ -139,7 +139,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await page.getByRole('button', { name: 'Ja, löschen' }).click();
 	await expect(page).toHaveURL(/geloescht/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')))).toEqual([]);
-	await expect(page.getByText('Noch keine Einheit erfasst.')).toBeVisible();
+	await expect(page.getByText(/^Hier erscheinen deine Trainings\./)).toBeVisible(); // Leerzustand (E3)
 });
 
 test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Volumen ohne Aufwärmsatz', async ({ page }) => {

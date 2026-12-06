@@ -85,6 +85,12 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 	await expect(page.getByLabel('Taille (cm)')).toBeVisible();
 
 	await page.goto('/auswertung');
+	// Seit E3 (V17 b) liegen die Erklärungen in den Akkordeons; auch deren Zeilen sind Aufklapper mit Chevron
+	await expect(page.locator('#wochen')).toBeVisible();
+	await expect(page.getByText('Wie wird das Soll berechnet?')).toBeHidden();
+	expectOk(await disclosures(page), ['Sätze je Muskelgruppe', 'Trainingslast', 'Aktive kcal', 'Wochen im Detail'].map((t) => expect.stringContaining(t)));
+	await page.locator('#wochen > summary').click();
+	await page.locator('#trainingslast > summary').click();
 	await expect(page.getByText('Wie wird das Soll berechnet?')).toBeVisible();
 	expectOk(await disclosures(page), ['Wie wird das Soll berechnet?', 'Was ist Trainingslast?']);
 	// Erklärungen dezent in --sup, Tabellen-Aufklapper in Textfarbe

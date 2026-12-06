@@ -19,15 +19,20 @@
 </script>
 
 {#snippet cell(it)}
+	<!-- immer drei Zeilen (Beschriftung, Wert, Bezug): über subgrid stehen die Werte aller Zellen auf einer Linie, auch
+	     wenn eine Beschriftung umbricht (N13) -->
 	{#if !repeats(it)}<span class="tl-kpi-label">{it.label}</span>{/if}
 	{#if it.action && (it.value == null || it.value === '')}
-		<span class="tl-kpi-action">{it.action}</span>
+		<!-- ohne Beschriftung über Zeile 1 und 2: steht oben wie die Beschriftungen und streckt die Wertzeile nicht -->
+		<span class="tl-kpi-action" class:tl-kpi-top={repeats(it)}>{it.action}</span>
 	{:else}
 		<span class="tl-kpi-value">{it.value}{#if it.unit}<small>{it.unit}</small>{/if}</span>
 	{/if}
-	{#each (it.lines || []).map(lineOf).filter((l) => l.text) as l, i (i)}
-		<span class="tl-kpi-sub {l.class || ''}">{l.text}</span>
-	{/each}
+	<span class="tl-kpi-subs">
+		{#each (it.lines || []).map(lineOf).filter((l) => l.text) as l, i (i)}
+			<span class="tl-kpi-sub {l.class || ''}">{l.text}</span>
+		{/each}
+	</span>
 {/snippet}
 
 <ul {...rest} class="tl-kpi {cls}" style="--kpi-cols: {Math.min(shown.length, 3) || 1}; --kpi-cols-wide: {shown.length || 1}">

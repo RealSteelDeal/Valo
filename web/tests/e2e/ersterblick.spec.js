@@ -23,14 +23,15 @@ const active = () => ({
 });
 const STATES = { neu: presetNewAccount, aktiv: active };
 
-// exact: genau eine Primäraktion, ganz sichtbar. later: Schnitt, der die Hauptaktion der Seite erst ordnet (bis dahin
-// gilt dort „höchstens eine“). Start seit Verschlanken S2 (N6) mit höchstens einer: „Eintragen“ ist Nebenaktion,
-// an einem Trainingstag ist „Starten“ die eine (eigener Test unten).
+// exact: genau eine Primäraktion, ganz sichtbar (exactFor: nur in diesem Zustand); none/noneFor: ohne Handlungsbedarf
+// keine. Start seit Verschlanken S2 (N6) mit höchstens einer: „Eintragen“ ist Nebenaktion, an einem Trainingstag ist
+// „Starten“ die eine (eigener Test unten). Seit E3 neu: Einheiten und Auswertung leer mit genau einer Aktion (Einfach
+// 3.3/3.5), mit Daten ohne; Körper mit heutigem Eintrag ohne (V14 a, eigener Test unten).
 const PAGES = [
-	{ url: '/', ready: 'Diese Woche', later: 'E3' },
-	{ url: '/einheiten', later: 'E3' },
+	{ url: '/', ready: 'Diese Woche' },
+	{ url: '/einheiten', exactFor: 'neu', noneFor: 'aktiv' },
 	{ url: '/koerper', exact: true },
-	{ url: '/auswertung', later: 'E3' },
+	{ url: '/auswertung', exactFor: 'neu', noneFor: 'aktiv' },
 	// E2 (Verschlanken N14/N15): ohne Handlungsbedarf keine gefüllte Fläche; das Trainingsprofil erst mit einer Änderung
 	{ url: '/einstellungen', none: true, ready: 'Training' },
 	{ url: '/einstellungen/training', none: true, ready: 'Einschränkungen' },
@@ -73,10 +74,26 @@ for (const [state, preset] of Object.entries(STATES)) {
 				await expect(page.locator('section.ex h3')).toHaveCount(7);
 			}
 			await settle(page);
-			checkView(await firstView(page), p);
+			checkView(await firstView(page), { ...p, exact: p.exact || p.exactFor === state, none: p.none || p.noneFor === state });
 		}
 	});
 }
+
+// V14 a (N17): Ist heute eingetragen, steht statt des Formulars eine Zeile – nichts zu tun, keine Hauptaktion.
+test('Erster Blick (aktiv): Körper mit heutigem Eintrag – Zeile „Heute … · Ändern · + Tag“, keine Hauptaktion', async ({ page }) => {
+	const p = active();
+	p.user.body_log = [{ date: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' }), kg: 78.4 }];
+	await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/koerper');
+	await expect(page.locator('.todayrow')).toContainText('Heute 78,4 kg');
+	await settle(page);
+	checkView(await firstView(page), { name: 'Körper eingetragen', none: true });
+	await page.getByRole('button', { name: 'Heutigen Eintrag ändern' }).click();
+	await expect(page.getByLabel('Gewicht in kg')).toBeFocused();
+	await settle(page);
+	checkView(await firstView(page), { name: 'Körper Ändern', exact: true });
+});
 
 test('Erster Blick (aktiv): Einheit bearbeiten – eine Hauptaktion, keine Fehlerfarbe', async ({ page }) => {
 	await mockApi(page, { preset: active() });

@@ -30,7 +30,8 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Zo
 	const row = page.locator('.recent li').first();
 	await expect(row).toContainText('Sätze 1/14');
 	await expect(row).toContainText('Zone 2 28 min');
-	await expect(row).toContainText('Anstrengung 7/10 · Schulter 0');
+	await expect(row).toContainText('Schulter 0'); // Zeile „Zuletzt“ (V12 b): Anstrengung steht in der Liste
+	await expect(row).not.toContainText('Anstrengung');
 	await expect(row).not.toContainText(' kg');
 
 	await page.getByRole('link', { name: 'Alle Einheiten' }).click();
@@ -55,9 +56,13 @@ test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async
 	expect(db.batches[0][0].body).toEqual({ rpe: 6 });
 
 	await page.goto('/auswertung');
-	await expect(page.locator('.now')).toContainText('Trainingslast');
-	await expect(page.locator('.now')).toContainText('360');
+	// Trainingslast als Akkordeon mit Teaser (V17 b)
+	const load = page.locator('#trainingslast > summary');
+	await expect(load).toContainText('Trainingslast');
+	await expect(load).toContainText('Diese Woche 360');
+	await load.click();
 	await expect(page.getByRole('img', { name: /Trainingslast der letzten 8 Wochen/ })).toBeVisible();
+	await page.locator('#wochen > summary').click();
 	await expect(page.locator('tbody tr').first().locator('td').last()).toHaveText('360');
 	await expect(page.locator('tbody tr').nth(1).locator('td').last()).toHaveText('320');
 });

@@ -15,43 +15,32 @@
 	import Message from '$lib/Message.svelte';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck } from '$lib/push';
-	import { loadSessionStats, summaryParts } from '$lib/metrics';
-	import { sessionEnergy } from '$lib/energy';
-	import { readProfile, profileValues } from '$lib/profile';
-	const kcalOf = (s, st) => sessionEnergy({ kind: s.kind, duration_min: s.duration_min, cardio: st?.cardio || [] }, profileValues(readProfile()))?.active;
+	import { readProfile } from '$lib/profile';
+	import { parsePbDate } from '$lib/legacy';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine } from '$lib/today';
 	import { weekStreak } from '$lib/records';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
-	import { Progress } from '$lib/components/ui/progress';
-	import Dumbbell from '@lucide/svelte/icons/dumbbell';
-	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Flame from '@lucide/svelte/icons/flame';
 	import Play from '@lucide/svelte/icons/play';
 	import Clock from '@lucide/svelte/icons/clock';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
-	import Wifi from '@lucide/svelte/icons/wifi';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
-	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Check from '@lucide/svelte/icons/check';
 	import Scale from '@lucide/svelte/icons/scale';
 	import { bodyLog, logWeight, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
 	import OkText from '$lib/OkText.svelte';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import Timer from '@lucide/svelte/icons/timer';
-	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
-	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import History from '@lucide/svelte/icons/rotate-ccw-clock';
 	import PageHeader from '$lib/PageHeader.svelte';
-	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Wordmark from '$lib/Wordmark.svelte';
 	import { holder } from '$lib/gesture';
 	import { unlockAudio } from '$lib/sound';
@@ -66,8 +55,6 @@
 	// Nach „Konto löschen“ (hier bzw. auf einem anderen Gerät) startet die Seite mit ?konto=geloescht bzw. =entfernt (F4)
 	let gone = $state('');
 	let catalog = $state(cachedCatalog());
-	let recent = $state([]);
-	let recentStats = $state({});
 	let outbox = $state(readOutbox());
 	let uploaded = $state(readUploaded());
 	let online = $state(true);
@@ -107,7 +94,15 @@
 	// Phase nur noch für Vorlagen im Format 1 (Konto ohne eigene Routinen).
 	const phaseKey = $derived(user ? phaseAt(cachedPhaseLog(), today) : 'a');
 	// Kalender und Heute-Karte aus denselben Einträgen (today.js), damit „erledigt“ überall gleich ist.
-	const days = $derived(weekDays({ entries, plan, list: shown, now: today, activities }));
+	// Tage vor der Kontoerstellung neutral (Einfach 3.1); ohne `created` (älterer Datensatz) wie bisher.
+	const since = $derived(Number.isFinite(parsePbDate(user?.created)) ? new Date(parsePbDate(user?.created)) : null);
+	const days = $derived(weekDays({ entries, plan, list: shown, now: today, activities, since }));
+	// Bis zur ersten Einheit statt der Satzzeile: was diese Woche geplant ist (keine Nullen, Einfach 3.1).
+	const fresh = $derived(!entries.length && !activities.length);
+	const wline = $derived(weekLine(week));
+	const pline = $derived(plannedLine(days));
+	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
+	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today }));
 	const todayEntry = $derived(todayState.next?.entry || null);
 	const todayRoutine = $derived(todayState.next?.routine || null);
@@ -139,10 +134,6 @@
 			if (res.created) adopted = true;
 		});
 		loadLastValues();
-		try {
-			recent = (await pb.collection('sessions').getList(1, 3, { sort: '-started' })).items;
-			loadSessionStats(recent.map((x) => x.id)).then((st) => (recentStats = st));
-		} catch { /* offline */ }
 		flush();
 		flushActivities();
 		goalLog.sync();
@@ -212,6 +203,8 @@
 	}
 
 	const fmtDate = (iso) => new Date(iso).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+	// Ablauf der Heute-Karte als Textzeile statt Chips (V12 b)
+	const flowText = (r) => r.blocks.map((b) => b.name).join(' · ');
 
 	onMount(() => {
 		const k = new URLSearchParams(location.search).get('konto');
@@ -252,11 +245,11 @@
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
 		</div>
 	{:else}
-		<PageHeader title={greeting} eyebrow={dateLabel} bar="Start" class="top">
-			{#snippet extra()}
+		<!-- Sync-Status nur offline bzw. solange Einheiten warten (Einfach 3.1, N16): kein Status ohne Handlungsbedarf -->
+		{#snippet syncState()}
 			<div class="sync" role="status">
 				<Badge variant={outbox.length ? 'secondary' : 'outline'} class="h-7 gap-1.5 px-2.5 text-[13px]">
-					{#if outbox.length}<CloudUpload />{:else if online}<Wifi />{:else}<WifiOff />{/if}
+					{#if outbox.length}<CloudUpload />{:else}<WifiOff />{/if}
 					{online ? 'Online' : 'Offline'}
 				</Badge>
 				<span class="mute">
@@ -265,8 +258,8 @@
 					{#if outbox[0]?.error} · Fehler: {outbox[0].error}{/if}
 				</span>
 			</div>
-			{/snippet}
-		</PageHeader>
+		{/snippet}
+		<PageHeader title={greeting} eyebrow={dateLabel} bar="Start" class="top" extra={!online || outbox.length ? syncState : undefined} />
 
 		{#if live.s}
 			<Button href="/einheit" size="lg" class="resume primary mt-5 h-12 w-full justify-between">
@@ -275,62 +268,10 @@
 			</Button>
 		{/if}
 
-		<Card.Root class="week mt-5 gap-3 py-(--card-pad)" aria-labelledby="week-title">
-			<Card.Header class="whead px-(--card-pad)">
-				<Card.Title><h2 id="week-title" class="tl-card-title">Diese Woche</h2></Card.Title>
-				{#if streak}<Card.Action><Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="Wochen in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge</Badge></Card.Action>{/if}
-			</Card.Header>
-			<Card.Content class="grid gap-3 px-(--card-pad)">
-				<ol class="days" aria-label="Trainingstage dieser Woche">
-					{#each days as d (d.label)}
-						<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} title={d.plan || undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Krafttag' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}">
-							<span class="dl">{d.label}</span>
-							<span class="dm" aria-hidden="true">{#if d.kind}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
-						</li>
-					{/each}
-				</ol>
-				{#if week}
-					<div class="kpis">
-						<div class="kpi">
-							<span class="k"><Dumbbell />Kraft</span>
-							<b>{week.kraft}{#if week.kraftSoll}<small>/{week.kraftSoll}</small>{/if}</b>
-							<Progress value={week.kraftSoll ? Math.min(100, (week.kraft / week.kraftSoll) * 100) : 0} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-primary" aria-label="Krafttage" />
-						</div>
-						<div class="kpi">
-							<span class="k"><HeartPulse />Zone 2</span>
-							<b>{Math.round(week.zone2)}<small>{week.soll ? `/${week.soll}` : ''} min</small></b>
-							<Progress value={week.soll ? Math.min(100, (week.zone2 / week.soll) * 100) : 0} class="h-1.5 [&>[data-slot=progress-indicator]]:bg-[var(--c-z2)]" aria-label="Zone 2" />
-						</div>
-						<div class="kpi">
-							<span class="k"><Sparkles />Weitere</span>
-							<b>{week.bonus}<small>{' '}{week.bonus === 1 ? 'Einheit' : 'Einheiten'}</small></b>
-							{#if week.outsideCount}<small class="sub">davon {week.outsideCount}&nbsp;außerhalb</small>{/if}
-						</div>
-					</div>
-				{/if}
-			</Card.Content>
-		</Card.Root>
-
-		<section class="bodyq">
-			<SectionTitle icon={Scale} title="Körper" />
-			{#if todayKg != null}
-				<a class="card bodyrow" href="/koerper">
-					<Scale class="ico" aria-hidden="true" />
-					<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
-					<Check class="okc" aria-label="eingetragen" />
-					<ChevronRight class="chev" aria-hidden="true" />
-				</a>
-			{:else}
-				<form class="card quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
-					<label>Gewicht heute (kg) <input inputmode="decimal" bind:value={quickKg} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : 'z. B. 75,5'} aria-label="Gewicht heute in kg" /></label>
-					<button class="secondary">Eintragen</button>
-				</form>
-				{#if quickErr}<p class="mute" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
-			{/if}
-		</section>
-
-		<section>
-			{#if hasToday}<SectionTitle icon={CalendarCheck} title="Heute" />{/if}
+		<!-- Heute zuerst (Verschlanken V12 b, N16): Erledigt bzw. Heute-Karte direkt unter dem Gruß -->
+		<!-- Nur mit Inhalt: Svelte lässt in einem leeren Zweig Anker und Leerraum stehen, `:empty` griffe dann nie -->
+		{#if hasToday}
+		<section class="heute" data-today={todayRoutine ? 'planned' : 'done'}>
 			{#if todayState.done.length}
 				<Card.Root class="today-done gap-0 py-0" data-state="done">
 					<ul class="done-list">
@@ -370,66 +311,106 @@
 								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
 							</div>
 						</div>
-						<ol class="flow">{#each r.blocks as b (b.id)}<li>{b.name}</li>{/each}</ol>
-						{#if runningToday}
-							<!-- Diese Routine läuft gerade: „Weiter“ statt gesperrtem Start, Hauptaktion bleibt „fortsetzen“ oben. -->
-							<Button href="/einheit" variant="outline" size="lg" class="h-12 w-full"><Play class="size-5" />{live.s.ended ? 'Abschließen' : 'Weiter'}</Button>
+						<p class="flow">{flowText(r)}</p>
+						{#if live.s}
+							<!-- Läuft eine Einheit, ist „fortsetzen“ oben die einzige Hauptaktion: hier nur eine Textzeile (Einfach 3.1) -->
+							<p class="livenote" role="note">{runningToday ? 'Läuft gerade – oben fortsetzen.' : 'Andere Einheit läuft – erst abschließen, dann starten.'}</p>
 						{:else}
-							<!-- Läuft eine andere Einheit, ist „fortsetzen“ oben die Hauptaktion: der gesperrte Start ist dann nur Rahmen (N6) -->
-							<Button size="lg" variant={live.s ? 'outline' : 'default'} class="h-12 w-full {live.s ? '' : 'primary'}" disabled={!!live.s} aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}>
-								{#if !live.s}<Play class="size-5" />{/if}{live.s ? 'Andere Einheit läuft' : 'Starten'}
-							</Button>
-							<Button variant="outline" class="short h-11 w-full text-[15px]" disabled={!!live.s} onclick={() => (budgetFor = todayRoutine)}><Timer />Wenig Zeit?</Button>
+							<div class="startrow">
+								<Button size="lg" class="primary h-12 flex-1" aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
+								<Button variant="outline" class="short size-12 p-0" aria-label="Wenig Zeit?" title="Wenig Zeit?" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" /></Button>
+							</div>
 						{/if}
 					</Card.Content>
 				</Card.Root>
 			{/if}
-			<TipCard tip={startTip} class="start-tip" />
-			<SectionTitle icon={ListChecks} title={hasToday ? 'Weitere Routinen' : 'Training starten'} class={hasToday || startTip ? 'gap' : ''} />
-			{#if !catalog.templates.length}
-				<p class="mute">Routinen werden geladen …</p>
-			{/if}
-			{#if others.length}
-				<ul class="tpls card">
-					{#each others as t (t.id)}
-						{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
-						<li class="tpl">
-							<KindIcon kind={t.kind} size="sm" />
-							<span class="ttx"><b>{t.name}</b><small>ca. {estMin(r)} min · {r.blocks.length} {r.blocks.length === 1 ? 'Block' : 'Blöcke'}</small></span>
-							<button class="budget" disabled={!!live.s} aria-label="Wenig Zeit für {t.name}?" onclick={() => (budgetFor = t)}><Timer aria-hidden="true" /></button>
-							<button class="go" disabled={!!live.s} aria-label="{t.name} starten" onclick={() => start(t)}><Play aria-hidden="true" /><span class="golabel">Starten</span></button>
+		</section>
+		{/if}
+
+		<!-- Woche: Kalender und eine Satzzeile statt Kacheln; die ganze Karte führt zur Auswertung (V12 b, N16) -->
+		<Card.Root class="week gap-3 py-(--card-pad)" aria-labelledby="week-title" data-week={week?.key}>
+			<Card.Header class="whead px-(--card-pad)">
+				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/auswertung">Diese Woche<span class="sr-only">{' – Details'}</span></a></h2></Card.Title>
+				<Card.Action class="wact">
+					{#if streak}<Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'}</Badge>{/if}
+					<ChevronRight class="wchev" aria-hidden="true" />
+				</Card.Action>
+			</Card.Header>
+			<Card.Content class="grid gap-3 px-(--card-pad)">
+				<ol class="days" aria-label="Trainingstage dieser Woche">
+					{#each days as d (d.label)}
+						<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-before={d.before ? '' : undefined} title={d.plan || undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Krafttag' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}">
+							<span class="dl">{d.label}</span>
+							<span class="dm" aria-hidden="true">{#if d.kind}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
 						</li>
 					{/each}
-				</ul>
-			{/if}
-			{#if adopted}<p class="mute adopted" role="status"><OkText text="Standardplan übernommen – anpassbar unter Routinen & Wochenplan" ok /></p>{/if}
-			<Button href="/plan" variant="outline" class="adjust mt-3 w-full"><SlidersHorizontal />Routinen & Wochenplan</Button>
-		</section>
+				</ol>
+				{#if fresh && pline}
+					<p class="wline" data-testid="week-line">{pline}</p>
+				{:else if wline.length}
+					<p class="wline" data-testid="week-line">{#each wline as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</p>
+				{/if}
+			</Card.Content>
+		</Card.Root>
 
-		<section>
-			<SectionTitle icon={History} title="Letzte Einheiten" />
-			{#if recent.length}
-				<ul class="recent">
-					{#each recent as s (s.id)}
-							<li>
-							<a href="/einheiten/bearbeiten?id={encodeURIComponent(s.id)}" aria-label="Einheit vom {fmtDate(s.started)} bearbeiten">
-								<KindIcon kind={s.kind} size="sm" />
-								<span class="txt">
-									<b>{fmtDate(s.started)}</b>
-									<span>{[s.kind === 'kraft' ? 'Kraft' : 'Ausdauer', `${s.duration_min} min`, ...summaryParts({ kind: s.kind, sets: recentStats[s.id]?.sets, setsPlanned: s.sets_planned, zone2: recentStats[s.id]?.zone2, kcal: recentStats[s.id] && kcalOf(s, recentStats[s.id]) })].join(' · ')}</span>
-									<span class="sh">{s.rpe ? `Anstrengung ${s.rpe}/10 · ` : ''}Schulter {s.shoulder}</span>
-								</span>
-								<ChevronRight class="chev" aria-hidden="true" />
-							</a>
-						</li>
-					{/each}
-				</ul>
-				<Button href="/einheiten/" variant="outline" class="all mt-3 w-full">Alle Einheiten</Button>
-			{:else}
-				<p class="mute">Noch keine Einheit hochgeladen.</p>
-			{/if}
-		</section>
+		<!-- Gewicht als eine Zeile ohne Abschnittstitel (V12 b, V8 b): Feld mit Einheit und „Eintragen“ als Rahmen -->
+		{#if todayKg != null}
+			<a class="rowbox bodyrow" href="/koerper">
+				<Scale class="ico" aria-hidden="true" />
+				<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
+				<Check class="okc" aria-label="eingetragen" />
+				<ChevronRight class="chev" aria-hidden="true" />
+			</a>
+		{:else}
+			<form class="rowbox quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
+				<Scale class="ico" aria-hidden="true" />
+				<label class="qlabel" for="quick-kg">Gewicht heute</label>
+				<span class="kgfield"><input id="quick-kg" inputmode="decimal" bind:value={quickKg} placeholder="z. B. {kgSeries.length ? kgText(kgSeries.at(-1).value) : '75,5'}" aria-label="Gewicht heute in kg" /><span class="unit" aria-hidden="true">kg</span></span>
+				<button class="secondary">Eintragen</button>
+			</form>
+			{#if quickErr}<p class="mute qerr" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
+		{/if}
 
+		<TipCard tip={startTip} class="start-tip" />
+
+		<!-- Andere Routinen (V13 b): Text ist kein Knopf, rechts zwei Symbol-Ziele (Zeitbudget, Starten) -->
+		<h2 class="tl-group-label rgroup">{hasToday ? 'Weitere Routinen' : 'Training starten'}</h2>
+		{#if !catalog.templates.length}
+			<p class="mute">Routinen werden geladen …</p>
+		{/if}
+		{#if others.length}
+			<ul class="rowbox tpls">
+				{#each others as t (t.id)}
+					{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
+					{@const running = !!live.s && (live.s.plan?.tplId ? live.s.plan.tplId === t.id : live.s.tplKey === t.key)}
+					<li class="tpl" data-routine={t.id}>
+						<KindIcon kind={t.kind} size="sm" />
+						<span class="ttx"><b>{t.name}</b><small>{running ? 'Läuft gerade' : `ca. ${estMin(r)} min · ${r.blocks.length} ${r.blocks.length === 1 ? 'Block' : 'Blöcke'}`}</small></span>
+						<button type="button" class="budget" disabled={!!live.s} aria-label="Wenig Zeit für {t.name}?" onclick={() => (budgetFor = t)}><Timer aria-hidden="true" /></button>
+						<button type="button" class="go" disabled={!!live.s} aria-label="{t.name} starten" onclick={() => start(t)}><Play aria-hidden="true" /></button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if adopted}<p class="mute adopted" role="status"><OkText text="Standardplan übernommen – anpassbar unter Routinen & Wochenplan" ok /></p>{/if}
+		<a class="tl-textbtn adjust" href="/plan">Routinen & Wochenplan</a>
+
+		<!-- „Zuletzt“ als eine Zeile mit Schulterwert und Link (V12 b, Einfach 3.1); ohne Einheit entfällt sie -->
+		{#if last}
+			<ul class="rowbox recent">
+				<li>
+					<a href={entryHref(last)} aria-label="Zuletzt: Einheit vom {fmtDate(last.started)} öffnen">
+						<History class="ico" aria-hidden="true" />
+						<span class="txt">
+							<b>Zuletzt: {fmtDate(last.started)} · {last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}</b>
+							<span class="sh">{#each [...doneParts(last), `Schulter ${last.shoulder}`] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</span>
+						</span>
+						<ChevronRight class="chev" aria-hidden="true" />
+					</a>
+				</li>
+			</ul>
+			<a class="tl-textbtn all" href="/einheiten/">Alle Einheiten</a>
+		{/if}
 	{/if}
 	<BottomSheet open={!!switchAsk} onclose={() => (switchAsk = null)} title="Daten eines anderen Kontos">
 		{#if switchView}
@@ -457,6 +438,18 @@
 	.brand { font-size: 44px; color: var(--heading); }
 	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
+	/* eigener Klassenname: `.today` träfe in dieser Komponente auch den heutigen Kalendertag `li.today` */
+	.heute { margin-top: 16px; display: grid; gap: 12px; }
+	:global(.week) { margin-top: var(--section-gap); position: relative; }
+	/* Die ganze Karte ist der Link zur Auswertung (gestreckter Link über den Titel, V12 b) */
+	/* Trefferfläche des Links selbst ≥ 44 px, ohne die Kopfzeile zu vergrößern */
+	.wlink { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; color: inherit; text-decoration: none; }
+	.wlink::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+	.wlink:focus-visible { outline: none; }
+	:global(.week:has(.wlink:focus-visible)) { outline: 3px solid var(--ring); outline-offset: 2px; }
+	:global(.week:has(.wlink:active)) { background: var(--soft); }
+	:global(.wact) { display: flex; align-items: center; gap: 4px; }
+	:global(.wchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 	.days li { display: grid; gap: 6px; justify-items: center; }
 	.dl { font-size: 12px; font-weight: 600; color: var(--mute); }
@@ -464,37 +457,31 @@
 	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-style: dashed; background: transparent; }
 	.days li[data-planned='kraft'] .dm { border-color: var(--primary); }
 	.days li[data-planned='ausdauer'] .dm { border-color: var(--info); }
+	/* vor der Kontoerstellung: neutral, nichts wirkt verpasst (Einfach 3.1) */
+	.days li[data-before] .dm { background: transparent; color: var(--mute); }
 	.days li.today .dm { border: 2px solid var(--ink); }
 	/* Erledigt = getönt mit Häkchen, nicht gefüllt (Verschlanken N7): Kraft --primary, Ausdauer --info */
 	/* durchgezogen, auch wenn der Tag geplant war (sonst bliebe der gestrichelte Rand von data-planned) */
 	.days li[data-kind='kraft'] .dm { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); border-style: solid; }
 	.days li[data-kind='ausdauer'] .dm { background: var(--info-soft); color: var(--info-ink); border-color: var(--info); border-style: solid; }
-	.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-	.kpi { display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: var(--radius-control); background: var(--soft); }
-	.kpi .k { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
-	.kpi .k :global(svg) { width: 14px; height: 14px; flex: none; }
-	.kpi b { font: 700 var(--num-md)/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.kpi small { font: 500 12px var(--font-sans); color: var(--mute); }
-	.kpi .sub { line-height: 1.25; }
-	section { margin-top: var(--section-gap); }
+	.wline { margin: 0; font-size: 15px; line-height: 1.4; color: var(--foreground); }
+	.nw { white-space: nowrap; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
-	:global(.tl-section-head.gap) { margin-top: var(--section-gap); }
 	.tpls { list-style: none; margin: 0; padding: 0; overflow: hidden; }
-	.tpls li { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px 10px 8px 12px; }
+	.tpls li { display: flex; align-items: center; gap: 8px; min-height: var(--row-min-sub); padding: 6px 8px 6px 12px; }
 	.tpls li + li { border-top: 1px solid var(--line); }
 	.ttx { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
 	.ttx b { font-size: 16px; font-weight: 600; overflow-wrap: break-word; }
 	.ttx small { font-size: 13px; color: var(--mute); }
-	.go { flex: none; gap: 6px; padding: 0 14px; min-height: 44px; }
-	.go :global(svg) { width: 16px; height: 16px; }
-	/* Unter 390 px nur das Icon (Name im aria-label), sonst bricht der Routinenname in einer zu schmalen Spalte. */
-	@media (max-width: 389px) {
-		.go { width: 44px; padding: 0; }
-		.go .golabel { display: none; }
-	}
-	.budget { flex: none; width: 44px; padding: 0; margin-right: -4px; color: var(--mute); }
+	/* zwei Symbol-Ziele 44 × 44 (V13 b): Zeitbudget leise, Starten mit Rahmen in --primary-ink, nie gefüllt */
+	.budget, .go { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
+	.budget { border-color: transparent; background: transparent; color: var(--muted-foreground); }
 	.budget :global(svg) { width: 20px; height: 20px; }
+	.go { border: 1px solid var(--control-border); background: var(--card); color: var(--primary-ink); }
+	.go :global(svg) { width: 18px; height: 18px; }
+	.rgroup { margin-top: var(--section-gap); }
 	.adopted { margin: 10px 2px 0; }
+	.adjust, .all { margin-top: 4px; }
 	.done-list { list-style: none; margin: 0; padding: 0; }
 	.done-list li + li { border-top: 1px solid var(--line); }
 	.done-list a { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; }
@@ -506,24 +493,36 @@
 	.dtx .tl-eyebrow { color: var(--success-ink); }
 	.done-list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.again { display: flex; align-items: center; gap: 8px; padding: 0 10px 12px 14px; }
-	:global(.today-done) + :global(.today-card) { margin-top: 12px; }
-	:global(.start-tip) { margin-top: 12px; }
-	:global(.start-tip:first-child) { margin-top: 0; }
+	:global(.start-tip) { margin-top: var(--section-gap); }
 	:global(.tpl) h3 { margin: 0; font: var(--card-title-weight) 22px/1.05 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); color: var(--heading); overflow-wrap: break-word; }
 	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
-	.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-	.flow li { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: var(--chip-radius); background: var(--soft); color: var(--mute); }
-	.recent { list-style: none; padding: 0; margin: 0; background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
-	.recent li a { display: flex; align-items: center; gap: 12px; padding: 10px var(--card-pad); font-size: 15px; color: var(--ink); text-decoration: none; min-height: var(--row-min-sub); }
+	.flow { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
+	.startrow { display: flex; align-items: center; gap: 8px; }
+	.livenote { margin: 0; font-size: 15px; color: var(--mute); }
+	/* Zeilen und Zeilengruppen (Gewicht, Weitere Routinen, Zuletzt) sind keine Karten (Ebene 1, Regel 3), sie sehen
+	   nur so begrenzt aus wie die Akkordeon-Gruppen der Einstellungen */
+	.rowbox { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+	.recent { list-style: none; padding: 0; margin: var(--section-gap) 0 0; overflow: hidden; }
+	.recent li a { display: flex; align-items: center; gap: 12px; padding: 8px var(--card-pad); font-size: 15px; color: var(--ink); text-decoration: none; min-height: var(--row-min-sub); }
 	.recent li a:active { background: var(--soft); }
-	.recent .txt { flex: 1; display: grid; gap: 1px; }
+	.recent .txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
+	.recent .txt b { font-weight: 600; }
+	.recent :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	.recent :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.recent li + li { border-top: 1px solid var(--line); }
 	.recent .sh { color: var(--mute); font-size: 14px; }
-	.quick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; padding: var(--card-pad); }
-	.quick label { font-size: 13px; color: var(--mute); }
-	.quick input { width: 100%; font-weight: 600; color: var(--ink); }
-	.bodyrow { display: flex; align-items: center; gap: 10px; min-height: var(--row-min); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; font-size: 15px; }
+	.quick { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 8px 8px var(--card-pad); }
+	.quick :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
+	/* Beschriftung nie schmaler als ihr längstes Wort (bei 360 px schob sich sonst das Feld darüber) */
+	.qlabel { display: block; flex: 1; min-width: min-content; font-size: 15px; font-weight: 600; }
+	.kgfield { position: relative; flex: 0 1 132px; min-width: 96px; }
+	.kgfield input { width: 100%; padding-right: 32px; font-weight: 600; color: var(--ink); }
+	.kgfield input::placeholder { color: var(--muted-foreground); font-weight: 400; }
+	.kgfield .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--muted-foreground); pointer-events: none; }
+	.quick .secondary { flex: none; padding: 0 14px; }
+	/* schmal (360 px): ohne Waage-Symbol, damit Feld und Platzhalter Platz haben */
+	@media (max-width: 379px) { .quick :global(.ico) { display: none; } }
+	.qerr { margin: 6px 2px 0; }
+	.bodyrow { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-height: var(--row-min); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; font-size: 15px; }
 	.bodyrow:active { background: var(--soft); }
 	.bodyrow .txt { flex: 1; }
 	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }

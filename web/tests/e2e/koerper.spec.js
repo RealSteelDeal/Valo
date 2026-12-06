@@ -98,6 +98,12 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await page.getByLabel('Wert').selectOption('waist');
 	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf (Taille).')).toBeVisible();
 
+	// Heute eingetragen: Zeile statt Formular, ohne Hauptaktion (V14 a)
+	await expect(page.locator('.todayrow')).toContainText('Heute 87,9 kg');
+	// „Einträge“ als Akkordeon mit Anzahl und letztem Tag
+	const entries = page.locator('#eintraege');
+	await expect(entries.locator('summary')).toContainText('22 Einträge · letzter heute');
+	await entries.locator('summary').click();
 	const first = page.locator('.list li').first();
 	await expect(first).toContainText('87,9 kg · Taille 94 cm');
 	await first.getByRole('button').click();
@@ -105,7 +111,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await sheet.getByLabel('Taille (cm)').fill('');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), kg: 87.9 });
-	await expect(page.getByLabel('Wert')).toHaveValue('kg'); // letzter Taillenwert weg: Verlauf zeigt wieder das Gewicht
+	await expect(page.getByLabel('Wert')).toHaveCount(0); // letzter Taillenwert weg: nur noch Gewicht, keine Auswahl (E3)
 	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' })).toBeVisible();
 
 	await page.locator('.list li').first().getByRole('button').click();
@@ -214,4 +220,25 @@ test('Info-Blase hinter einem Sheet: Escape schließt das Sheet, danach die Blas
 	await page.getByRole('button', { name: 'Warum: BMI' }).focus();
 	await page.keyboard.press('Escape');
 	await expect(page.locator('#xi-bmi')).toHaveCount(0);
+});
+
+test('Heutiger Eintrag kommt erst mit dem Abgleich: angefangene Eingabe bleibt samt Schutz vor dem Neuladen', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
+	db.user.body_log = [{ date: daysAgo(1), kg: 80 }];
+	await login(page);
+	await page.goto('/koerper');
+	const input = page.getByLabel('Gewicht in kg');
+	await input.fill('78,4');
+	// ein anderes Gerät hat heute schon eingetragen; der Abgleich (hier bei „online“) bringt den Eintrag nach
+	db.user.body_log = [{ date: daysAgo(1), kg: 80 }, { date: today(), kg: 78.9 }];
+	await page.evaluate(() => window.dispatchEvent(new Event('online')));
+	await expect(page.getByText('Für diesen Tag gibt es schon Werte (78,9 kg).', { exact: false })).toBeVisible();
+	await expect(input).toHaveValue('78,4');
+	await expect(input).toBeFocused();
+	await expect(page.locator('form[data-unsaved]')).toHaveCount(1);
+	await expect(page.locator('.todayrow')).toHaveCount(0);
+	// ohne Fokus und ohne Eingabe: wieder die Zeile
+	await page.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.locator('.todayrow')).toContainText('Heute 78,9 kg');
 });
