@@ -102,7 +102,7 @@ export function validateActivity(form, now = Date.now()) {
 	const dur = parseNumber(form.duration_min);
 	if (!Number.isInteger(dur) || dur < 1 || dur > ACTIVITY_LIMIT.minutes) err.duration_min = `Ganze Minuten zwischen 1 und ${ACTIVITY_LIMIT.minutes}.`;
 	const started = form.started ? new Date(form.started).getTime() : NaN;
-	if (Number.isNaN(started)) err.started = 'Datum und Uhrzeit fehlen.';
+	if (Number.isNaN(started)) err.started = 'Datum und Startzeit fehlen.';
 	else if (started > now) err.started = 'Liegt in der Zukunft.';
 	else if (Number.isInteger(dur) && started + dur * 60000 > now + 5 * 60000) err.started = 'Endet in der Zukunft.';
 	const km = parseNumber(form.km);
@@ -137,5 +137,5 @@ export function activityLine(a) {
 /** Tag und Uhrzeit wie bei den Einheiten in /einheiten: „Do., 03.12. · 17:30“. */
 export function activityWhen(started) {
 	const d = started instanceof Date ? started : new Date(String(started).replace(' ', 'T'));
-	return `${d.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}`;
+	return `${d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}`;
 }

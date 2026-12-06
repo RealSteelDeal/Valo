@@ -20,7 +20,8 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 
 	/** update: neue Version erkannt (`updated.current`); blockState: () => Zustand für reloadBlocker (Layout) */
-	let { update = false, blockState = () => ({}) } = $props();
+	/** quiet: Fehlerseite – sie nennt „ohne Netz“ selbst, die Leiste „Offline“ wäre eine Dublette (Korrektur B2, B46) */
+	let { update = false, blockState = () => ({}), quiet = false } = $props();
 	let online = $state(true);
 	let back = $state(false);
 	let items = $state(readOutbox());
@@ -31,7 +32,8 @@
 	let noteTimer;
 
 	const failedItem = $derived(items.find((x) => x.error));
-	const kind = $derived(bannerKind({ online, back, failed: !!failedItem, update, running: !!live.s, native: isNative() }));
+	const shown = $derived(bannerKind({ online, back, failed: !!failedItem, update, running: !!live.s, native: isNative() }));
+	const kind = $derived(quiet && shown === 'offline' ? null : shown);
 	const place = offlinePlacement({ tabs: true });
 	const ICONS = { offline: WifiOff, online: Wifi, failed: CloudAlert, update: Sparkles };
 	const Icon = $derived(kind ? ICONS[kind] : null);

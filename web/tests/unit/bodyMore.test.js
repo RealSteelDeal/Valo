@@ -154,8 +154,8 @@ test('checkDef: Name doppelt (auch gegen Standard), Bereich, höchstens 8 aktiv 
 	assert.equal(checkDef(m, { label: ' wade ', unit: 'cm', min: '1', max: '2' }).errors.label, '„wade“ gibt es schon.');
 	assert.equal(checkDef(m, { label: 'x'.repeat(31), unit: 'cm', min: '1', max: '2' }).errors.label, 'Höchstens 30 Zeichen.');
 	assert.equal(checkDef(m, { label: 'Hals', unit: '/min', min: '1', max: '2' }).errors.unit, 'Bitte eine Einheit wählen.');
-	assert.deepEqual(checkDef(m, { label: 'Hals', unit: 'cm', min: '', max: '10001' }).errors, { min: 'Bitte einen Wert eingeben (0–10 000).', max: 'Bitte 0–10 000.' }, 'leer sagt, dass ein Wert fehlt');
-	assert.equal(checkDef(m, { label: 'Hals', unit: 'cm', min: ' ', max: '-1' }).errors.max, 'Bitte 0–10 000.');
+	assert.deepEqual(checkDef(m, { label: 'Hals', unit: 'cm', min: '', max: '10001' }).errors, { min: 'Bitte einen Wert eingeben (0–10\u00a0000).', max: 'Bitte 0–10\u00a0000.' }, 'leer sagt, dass ein Wert fehlt');
+	assert.equal(checkDef(m, { label: 'Hals', unit: 'cm', min: ' ', max: '-1' }).errors.max, 'Bitte 0–10\u00a0000.');
 	assert.equal(checkDef(m, { label: 'Hals', unit: 'cm', min: '60', max: '25' }).errors.max, 'Muss größer sein als „Von“.');
 	assert.equal(checkDef(m, { label: 'Hals', unit: 'cm', min: '30', max: '30' }).errors.max, 'Muss größer sein als „Von“.');
 	assert.deepEqual(checkDef(m, { label: 'Gelenk', unit: '', min: '0', max: '10' }).errors, {}, 'ohne Einheit');

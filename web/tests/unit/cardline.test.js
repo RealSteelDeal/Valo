@@ -104,7 +104,7 @@ test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Re
 	assert.match(page, /\{#if hintParts\.sides\.has\(it\.name\)\}\{' je Seite'\}\{\/if\}/);
 	assert.match(page, /\{:else if bh && firstOfBlock\(stepIdx\)\}<p class="bhint">\{bh\}<\/p>/);
 	assert.match(page, /<InfoButton small class=\{firstOfBlock\(stepIdx\) \? 'bhinfo first' : 'bhinfo'\}/);
-	assert.equal(page.match(/sameHint\(shownHint, it\.hint\)/g).length, 2);
+	assert.equal(page.match(/sameHint\(shownHint, (it|dh)\.hint\)/g).length, 2); // dh = Hinweis ohne die Dosis (Korrektur B2, B25)
 	assert.doesNotMatch(page, /sameHint\(cur\.hint/);
 });
 
@@ -128,7 +128,8 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	// Einzelübung ohne Supersatz-Kachel: keine leere Spur, Name bündig mit der Planzeile
 	assert.match(page, /\.it\.sc:not\(:has\(\.tag\)\) \.head \{ grid-template-columns: minmax\(0, 1fr\) auto auto; grid-template-areas: 'name swap more'; \}/);
 	// Zone 2 im Abschluss ganzzahlig
-	assert.match(page, /`Zone 2 \$\{Math\.round\(z2\.reduce/);
+	assert.match(page, /const z2 = Math\.round\(sections\.filter/);
+	assert.match(page, /z2 > 0 \? \[`Zone 2 \$\{z2\} min`\]/);
 });
 
 test('Kompakte Reserve-Frage: „Was heißt das?“ als Info-Knopf mit Blase, Erklärung mit [13] bleibt', () => {

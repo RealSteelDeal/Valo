@@ -71,7 +71,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const dateOnly = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const daysBetween = (a, b) => Math.round((dateOnly(b) - dateOnly(a)) / DAY);
 const fmt1 = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
-const dm = (d) => `${d.getDate()}. ${d.getMonth() + 1}.`;
+const dm = (d) => `${d.getDate()}.${d.getMonth() + 1}.`;
 const pad = (n) => String(n).padStart(2, '0');
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const parseDay = (s) => {

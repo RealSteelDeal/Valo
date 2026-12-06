@@ -95,6 +95,22 @@ const hintWords = (t) =>
  * z. B. „Aufwärmen, Puls langsam hochfahren“ unter „Puls langsam hochfahren, locker bleiben.“ Dann zeigt die Einheit nur den
  * Blockhinweis; der gehört zur Routine und erscheint immer.
  */
+/**
+ * Checkliste (Korrektur B2, B25): beginnt der Übungshinweis mit derselben Dosis wie die Planzeile („1 × 15 je Seite,
+ * Kabel …“ unter „1 × 15“), steht die Dosis nur einmal: „je Seite“ wandert an die Planzeile (`side`), der Hinweis
+ * beginnt mit dem Rest. Sonst bleibt der Hinweis unverändert. Rein.
+ */
+export function dosedHint(dose, hint) {
+	const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
+	const d = norm(dose), h = norm(hint);
+	if (!d || !h) return { side: false, hint: hint || '' };
+	const esc = d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const m = h.match(new RegExp(`^${esc}( je Seite)?(?=$|[\\s,;:])[\\s,;:]*`));
+	if (!m) return { side: false, hint };
+	const rest = h.slice(m[0].length);
+	return { side: !!m[1], hint: rest ? rest[0].toUpperCase() + rest.slice(1) : '' };
+}
+
 export function sameHint(blockHint, itemHint) {
 	const a = hintWords(blockHint), b = hintWords(itemHint);
 	if (!a.size || !b.size) return false;

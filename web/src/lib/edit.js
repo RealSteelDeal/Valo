@@ -151,7 +151,7 @@ export function validate(form, now = Date.now(), { backfill = false } = {}) {
 	const started = new Date(form.started).getTime();
 	const dur = num(form.duration_min);
 	const minDur = backfill ? 1 : 0;
-	if (!form.started || Number.isNaN(started)) err.started = 'Datum und Uhrzeit fehlen.';
+	if (!form.started || Number.isNaN(started)) err.started = 'Datum und Startzeit fehlen.';
 	else if (started > now + (backfill ? 0 : 60 * 60 * 1000)) err.started = 'Liegt in der Zukunft.';
 	else if (backfill && Number.isFinite(dur) && started + dur * 60000 > now + 5 * 60000) err.started = 'Endet in der Zukunft.';
 	if (!Number.isInteger(dur) || dur < minDur || dur > LIMIT.minutes) err.duration_min = `Ganze Minuten zwischen ${minDur} und ${LIMIT.minutes}.`;

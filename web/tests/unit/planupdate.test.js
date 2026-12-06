@@ -646,14 +646,14 @@ test('S22: Kopfzeile seit 6 Wochen mit Bestwerten (ohne „erstes Mal“) und er
 	const entries = [8, 5, 4, 3, 2, 1].flatMap((k, i) => [ent(wk(k, 0), kraftR, { sets: fullSets(50 + i, 12) }), ent(wk(k, 4), kraftR, { sets: fullSets(50 + i, 12) })]);
 	entries.splice(-1); // Woche 1 nur ein Krafttag
 	const { head } = run(entries);
-	assert.equal(head.text, 'Seit 21. 10.: 35 Bestwerte · Soll in 4 von 5 Wochen');
+	assert.equal(head.text, 'Seit 21.10.: 35 Bestwerte · Soll in 4 von 5 Wochen');
 	assert.deepEqual(head.sources, [84]);
 	// Nur Erreichtes, keine Nullen; ohne jeden Erfolg keine Kopfzeile
 	assert.equal(run([ent(wk(0, 0), kraftR)]).head, null);
 	const noRecords = run([1, 2].flatMap((k) => [ent(wk(k, 0), kraftR, { sets: fullSets(50, 12) }), ent(wk(k, 4), kraftR, { sets: fullSets(50, 12) })])).head;
-	assert.equal(noRecords.text, 'Seit 21. 10.: Soll in 2 von 2 Wochen');
+	assert.equal(noRecords.text, 'Seit 21.10.: Soll in 2 von 2 Wochen');
 	const noMet = run([ent(wk(2, 0), kraftR, { sets: fullSets(50, 12) }), ent(wk(1, 0), kraftR, { sets: fullSets(55, 12) })]).head;
-	assert.match(noMet.text, /^Seit 21\. 10\.: \d+ Bestwerte?$/);
+	assert.match(noMet.text, /^Seit 21\.10\.: \d+ Bestwerte?$/);
 });
 
 test('S23: über 26 Wochen dabei und Soll meist erfüllt → Hinweis „3. Krafttag möglich“, nur ohne Angabe im Profil', () => {

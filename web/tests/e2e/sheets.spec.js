@@ -161,6 +161,10 @@ test.describe('Hauptaktion fest unten', () => {
 				const s = await box(loc);
 				expect(b.b, `${btn}: unten im Bild`).toBeLessThanOrEqual(Math.min(s.b, vp.height) + 0.5);
 				expect(b.t, `${btn}: oben im Sheet`).toBeGreaterThanOrEqual(s.t);
+				// Korrektur B2, B17: der Griff bleibt bei hohem Inhalt 5–6 px hoch (shrink-0), in --control-border
+				const grip = await loc.evaluate((el) => { const g = el.firstElementChild; const cs = getComputedStyle(g); return { h: g.getBoundingClientRect().height, bg: cs.backgroundColor, want: (() => { const p = document.createElement('i'); p.style.color = 'var(--control-border)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })() }; });
+				expect(grip.h, `${btn}: Griff`).toBeGreaterThanOrEqual(5);
+				expect(grip.bg).toBe(grip.want);
 			};
 			await page.goto('/');
 			await page.getByRole('button', { name: 'Passwort vergessen?' }).click();

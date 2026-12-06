@@ -47,6 +47,7 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	// Abmelden fragt nach und bietet das Einrichten an (7.10)
 	await page.goto('/einstellungen');
 	await expect(row(page)).toContainText('Noch nicht eingerichtet · Angaben nur auf diesem Gerät');
+	await expect(row(page).locator('.dc-icon')).toHaveAttribute('data-icon', 'shield-exclamation-point'); // Korrektur B2, B41
 	await page.getByRole('button', { name: 'Abmelden' }).click();
 	const sheet = page.getByRole('dialog');
 	await expect(sheet.getByRole('link', { name: 'Erst sichern: Verschlüsselung einrichten' })).toBeVisible();
@@ -92,12 +93,15 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	await page.getByLabel(/^Zur Kontrolle: Block \d abtippen/).fill('0000');
 	await expect(page.getByText(`Block ${n} stimmt nicht – bitte vom notierten Code abtippen.`)).toBeVisible();
 	expect(db.patches.some((p) => p.crypt || p.e2e_on)).toBe(false);
+	// Korrektur B2, B49: Häkchen in --primary wie die Einwilligungs-Häkchen
+	const accent = await page.getByLabel('Ich habe den Code sicher notiert').evaluate((el) => { const p = document.createElement('i'); p.style.color = 'var(--primary)'; document.body.append(p); const want = getComputedStyle(p).color; p.remove(); return [getComputedStyle(el).accentColor, want]; });
+	expect(accent[0]).toBe(accent[1]);
 	await page.getByLabel('Ich habe den Code sicher notiert').check();
 	await page.getByLabel(/^Zur Kontrolle: Block \d abtippen/).fill(blocks[n - 1].toLowerCase());
 	await page.getByRole('button', { name: 'Verschlüsselung einschalten' }).click();
 	await expect(page.getByText('Verschlüsselt. Auf weiteren Geräten fragt die App einmal nach der Passphrase.')).toBeVisible();
 	await expect(page.getByText('Eingerichtet · auf diesem Gerät entsperrt')).toBeVisible();
-	await expect(page.getByText(/^Seit \d+\. \d+\. \d{4}$/)).toBeVisible();
+	await expect(page.getByText(/^Seit \d+\.\d+\.\d{4}$/)).toBeVisible();
 	await shot(page, 'done');
 
 	// Am Server: ein Update mit crypt, e2e_on und enc_*, Klartextfelder leer, nie Klartext gesendet
@@ -118,6 +122,7 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 
 	await page.goto('/einstellungen');
 	await expect(row(page)).toContainText('Eingerichtet · auf diesem Gerät entsperrt');
+	await expect(row(page).locator('.dc-icon')).toHaveAttribute('data-icon', 'shield-check'); // Korrektur B2, B41
 	// eine spätere Änderung geht verschlüsselt hoch
 	await page.goto('/koerper');
 	await expect(page.getByRole('heading', { level: 1, name: 'Körper' })).toBeVisible();
@@ -128,6 +133,7 @@ test('Zweites Gerät: gesperrt mit Hinweisen, falsche Passphrase, Entsperren mit
 	const db = await setup(page, { e2e_on: true, crypt: VEC.crypt, enc_coach: blobOf('coach'), enc_profile: blobOf('profile') });
 	await page.goto('/einstellungen');
 	await expect(row(page)).toContainText('Eingerichtet · auf diesem Gerät gesperrt');
+	await expect(row(page).locator('.dc-icon')).toHaveAttribute('data-icon', 'lock'); // Korrektur B2, B41
 	await page.goto('/plan');
 	await expect(page.locator('.tl-locked')).toBeVisible();
 	await expect(page.getByRole('button', { name: /Plan vorschlagen/ })).toBeDisabled();
@@ -276,6 +282,7 @@ test('Ohne Netz: Einrichten und Entsperren gesperrt mit Hinweis; Bestandskonto f
 	await setup(page, { created: LEGACY_AT });
 	await page.goto('/einstellungen');
 	await expect(row(page)).toContainText('Aus · freiwillig');
+	await expect(row(page).locator('.dc-icon')).toHaveAttribute('data-icon', 'lock-open'); // Korrektur B2, B41
 	await page.goto('/einstellungen/sicherheit');
 	await expect(page.getByText('Freiwillig für dein Konto.')).toBeVisible();
 	await expect(page.getByText(/Ältere Fassungen der iPhone-App/)).toBeVisible();

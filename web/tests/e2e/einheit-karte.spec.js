@@ -90,6 +90,8 @@ test('Menü ⋯: Hilfe, Verlauf und Notiz und Gewichtsschritt; „+“ mit Aufw�
 	await expect(plus.getByRole('button', { name: /^Drop-Satz/ })).toBeDisabled();
 	await expect(plus).toContainText('nach dem ersten Satz');
 	expect(await plus.getByRole('button', { name: /^Drop-Satz/ }).evaluate((b) => getComputedStyle(b).opacity)).toBe('1');
+	// Auswahlzeilen mit Untertitel mindestens --row-min-sub (52 px, N1; Korrektur B2, B26)
+	for (const name of [/^Aufwärmsätze/, /^Drop-Satz/]) expect((await plus.getByRole('button', { name }).boundingBox()).height).toBeGreaterThanOrEqual(52);
 	await plus.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(plus).toHaveCount(0);
 	await page.waitForFunction(() => !document.body.style.overflow);
@@ -175,7 +177,8 @@ test('Abschluss N19: Kennzahlenzeile, zwei Fragen, Teile und Notiz zugeklappt, f
 	await login(page);
 	await startRoutine(page);
 	await endTraining(page);
-	await expect(page.locator('.fin .kpis')).toContainText(/min · 0\/\d+ Sätze · Zone 2 \d+ min/);
+	// ohne gelaufene Zone 2 keine „Zone 2 0 min“, wie die Zusammenfassung (Korrektur B2, B24)
+	await expect(page.locator('.fin .kpis')).toHaveText(/min · 0\/\d+ Sätze$/);
 	const bar = page.locator('.finbar');
 	await expect(bar.getByRole('button', { name: 'Einheit speichern' })).toBeInViewport();
 	await expect(bar.getByRole('button', { name: 'Zurück zum Training' })).toBeInViewport();

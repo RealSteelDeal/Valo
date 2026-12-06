@@ -36,6 +36,8 @@ test('Fehlerseite ohne Netz: nicht geladene Seite → „Erneut versuchen“, mi
 	await expect(page.getByRole('button', { name: 'Erneut versuchen' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Zur Startseite' })).toBeVisible();
 	await expect(page.getByText('Technische Details')).toHaveCount(0);
+	// die Seite nennt „ohne Netz“ selbst: keine zweite Leiste „Offline“ mit anders gefärbtem Symbol (Korrektur B2, B46)
+	await expect(page.getByTestId('offline-bar')).toHaveCount(0);
 	// wieder online: lädt von selbst neu
 	offline = false;
 	await context.setOffline(false);

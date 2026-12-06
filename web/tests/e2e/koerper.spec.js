@@ -92,6 +92,13 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(chart).toBeVisible();
 	await expect(chart.locator('line.goal')).toHaveCount(1);
 	await expect(chart.locator('path.line.raw')).toHaveCount(1);
+	// Ø-Linie über den Punkten, Endwert mit Rand in der Kartenfarbe (Korrektur B2, B31)
+	expect(await chart.evaluate((svg) => {
+		const kids = [...svg.children];
+		const trend = kids.findIndex((el) => el.matches('path.line:not(.raw)'));
+		return trend > kids.findLastIndex((el) => el.matches('circle.dot'));
+	})).toBe(true);
+	expect(await chart.locator('text.end').evaluate((t) => getComputedStyle(t).paintOrder)).toMatch(/^stroke/);
 	await expect(kpi(page, 'Gewicht')).toContainText(/Ø 7 Tage 88,\d\skg/);
 	await expect(page.getByText(/^Linie = Ø 7 Tage, Punkte = Einträge\./)).toBeVisible();
 	await expect(page.locator('main')).not.toContainText('Trend');
@@ -273,4 +280,17 @@ test('Heutiger Eintrag kommt erst mit dem Abgleich: angefangene Eingabe bleibt s
 	// ohne Fokus und ohne Eingabe: wieder die Zeile
 	await page.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(page.locator('.todayrow')).toContainText('Heute 78,9 kg');
+});
+
+test('Körper ohne Einträge: kein Zeitraum-Segment ohne Wirkung; mit Verlauf ist es da (Korrektur B2, B32)', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.body_log = [];
+	await login(page);
+	await page.goto('/koerper');
+	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf (Gewicht).')).toBeVisible();
+	await expect(page.getByRole('radiogroup', { name: 'Zeitraum' })).toHaveCount(0);
+	db.user.body_log = [{ date: daysAgo(2), kg: 80 }, { date: daysAgo(1), kg: 79.8 }];
+	await page.reload();
+	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' })).toBeVisible();
+	await expect(page.getByRole('radiogroup', { name: 'Zeitraum' })).toBeVisible();
 });

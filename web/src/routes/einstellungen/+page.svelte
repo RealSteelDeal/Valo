@@ -46,7 +46,7 @@
 
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
-		['reminder', 'Trainingserinnerung', 'Zur Uhrzeit im Trainingsplan, wenn an dem Tag noch keine Einheit erfasst ist.'],
+		['reminder', 'Trainingserinnerung', 'Zur Uhrzeit im Wochenplan, wenn an dem Tag noch keine Einheit erfasst ist.'],
 		['upload', 'Upload-Hinweis', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
 		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record)]
 	];
@@ -330,7 +330,7 @@
 			msg = ok(r);
 		} catch (e) {
 			const m = e?.message || '';
-			msg = m === 'denied' ? 'Benachrichtigungen wurden abgelehnt.' : m === 'dismissed' ? 'Keine Erlaubnis erteilt.' : actionError(e);
+			msg = m === 'denied' ? 'Mitteilungen wurden abgelehnt.' : m === 'dismissed' ? 'Keine Erlaubnis erteilt.' : actionError(e);
 		}
 		busy = false;
 		refreshStatus();
@@ -409,6 +409,9 @@
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import ShieldAlert from '@lucide/svelte/icons/shield-exclamation-point';
+	import LockOpen from '@lucide/svelte/icons/lock-open';
+	import LockIcon from '@lucide/svelte/icons/lock';
 	import FileLock from '@lucide/svelte/icons/file-lock';
 
 	// Eine Seite mit vier Gruppen (Verschlanken N14, V10 a): je Zeile ein Link oder ein Akkordeon mit Kurzfassung des
@@ -466,7 +469,7 @@
 	const consentTeaser = $derived(consentV ? `Gesundheitsangaben ${hasB(consentV) ? 'an' : 'aus'} · Einwilligungen und Erklärung` : 'Einwilligungen und Datenschutzerklärung');
 
 	let hri = $state({ show: false, exists: false, open: 0 });
-	const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+	const plural = (n, one, many) => `${n}\u00a0${n === 1 ? one : many}`;
 	const profTeaser = $derived(profLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : profileLine(prof, profErr) || 'Noch nicht ausgefüllt');
 	const profFlags = $derived(profState === 'ungültig' && profFrom === 'body' ? [{ text: 'Eingabe prüfen – nicht gespeichert', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht übertragen', tone: 'info' }] : []);
 	const pulsTeaser = $derived([
@@ -522,7 +525,7 @@
 				{#if profLockMsg && profFrom === 'body'}<Message kind="error" text={profLockMsg} />{/if}
 			{:else}
 			<div class="profile" data-unsaved={profState === 'speichert' || profState === 'ungültig' ? '' : undefined}>
-				<p class="mute intro">Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett landen auch im Verlauf unter „Körper“.</p>
+				<p class="mute intro">Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett stehen auch im Tab „Körper“.</p>
 				<div class="field">
 					<span>Geschlecht</span>
 					<Segment options={SEX} value={prof.sex} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
@@ -565,7 +568,7 @@
 				</div>
 				<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if zones}
-					<p class="need" role="status"><span>Zone 2 <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax {zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls ${zones.rest}` : ''} · nach {zones.method}</small></p>
+					<p class="need" role="status"><span>Zone 2 <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax&nbsp;{zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls\u00a0${zones.rest}` : ''} · nach {zones.method}</small></p>
 				{:else}
 					<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App Zone 2.</p>
 					<button type="button" class="tl-textbtn tobirth" onclick={toBirthYear}>Geburtsjahr im Körperprofil eintragen</button>
@@ -696,14 +699,14 @@
 			<div class="device">
 				<h4 class="tl-group-label">Auf diesem Gerät</h4>
 				{#if support === 'install'}
-					<p><b>Erst installieren.</b> Auf dem iPhone kommen Benachrichtigungen nur bei der installierten App an:</p>
+					<p><b>Erst installieren.</b> Auf dem iPhone kommen Mitteilungen nur bei der installierten App an:</p>
 					<ol>
 						<li>In Safari unten auf <b>Teilen</b> tippen.</li>
 						<li><b>Zum Home-Bildschirm</b> wählen.</li>
 						<li>Die App vom Home-Bildschirm öffnen und hier aktivieren.</li>
 					</ol>
 				{:else if support === 'none'}
-					<p>Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
+					<p>Dieser Browser unterstützt keine Mitteilungen.</p>
 				{:else if perm === 'denied'}
 					<!-- Web-App: iOS führt sie unter dem Namen vom Hinzufügen zum Home-Bildschirm; vor R6 installiert noch unter dem alten Namen -->
 					<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → {isNative() ? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm (meist „${APP_NAME}“)`}, dann hier erneut aktivieren.</p>
@@ -717,7 +720,7 @@
 				{:else}
 					<p>Pausen-Ende, Erinnerungen und Wochenrückblick als Mitteilung aufs Handy.</p>
 					{#if support === 'native'}<p class="mute">Die App plant die Mitteilungen direkt am iPhone, auch ohne Netz. Ist die Web-App auf diesem iPhone ebenfalls mit Mitteilungen aktiv, dort ausschalten – sonst kommen Erinnerungen doppelt.</p>{/if}
-					<button class="wide" disabled={busy} onclick={enable}>Benachrichtigungen aktivieren</button>
+					<button class="wide" disabled={busy} onclick={enable}>Mitteilungen aktivieren</button>
 				{/if}
 				{#if msg}<Message class="msg" text={msg} />{/if}
 			</div>
@@ -764,7 +767,8 @@
 			</Disclosure>
 		{/if}
 		<a class="tl-acc-link" id="verschluesselung" href="/einstellungen/sicherheit" data-vault={vaultSt}>
-			<span class="dc-icon" aria-hidden="true"><ShieldCheck /></span>
+			<!-- Symbol je Stand wie auf der Seite selbst (Korrektur B2, B41) -->
+			<span class="dc-icon" aria-hidden="true" data-icon={{ off: 'lock-open', needed: 'shield-exclamation-point', locked: 'lock' }[vaultSt] || 'shield-check'}>{#if vaultSt === 'off'}<LockOpen />{:else if vaultSt === 'needed'}<ShieldAlert />{:else if vaultSt === 'locked'}<LockIcon />{:else}<ShieldCheck />{/if}</span>
 			<span class="dc-body"><span class="dc-title">Verschlüsselung</span><span class="dc-teaser">{vaultSummary(vaultSt)}</span></span>
 			<ChevronRight class="dc-chev" aria-hidden="true" />
 		</a>

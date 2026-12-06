@@ -135,7 +135,7 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	const db = await setup(page, { preset: { activities: [{ id: 'act1', user: 'u1', client_id: 'c1', started: '2026-12-01T16:00:00.000Z', duration_min: 60, type: 'wandern', intensity: 'mittel', km: 8, note: '' }] } });
 	await page.goto('/verlauf?tab=einheiten');
 	const row = page.locator('.arow', { hasText: 'Wandern' });
-	await expect(row).toContainText('Di., 01.12. · 17:00');
+	await expect(row).toContainText('Di., 1.12. · 17:00');
 	await expect(row).toContainText('60 min · mittel · 8 km');
 	await expect(row).toContainText('außerhalb');
 	await row.click();

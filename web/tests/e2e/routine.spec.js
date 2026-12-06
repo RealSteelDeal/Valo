@@ -449,3 +449,16 @@ test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft he
 	await expect(page.getByLabel('Name der Routine')).toBeVisible();
 	await expect(nav).toHaveCount(0);
 });
+
+test('Blockhinweis bündig mit dem Blocknamen, auch im Modus „Sortieren“ (Korrektur B2, B40)', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	const cards = page.locator('article.bcard:has(.bhint)');
+	await expect(cards.first()).toBeVisible();
+	const aligned = () => cards.evaluateAll((els) => els.map((el) => Math.round(el.querySelector('.bhint').getBoundingClientRect().left - el.querySelector('.bname b').getBoundingClientRect().left)));
+	expect((await aligned()).every((d) => Math.abs(d) <= 1)).toBe(true);
+	await page.getByRole('button', { name: 'Sortieren', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Kraft verschieben', exact: true })).toBeVisible();
+	expect((await aligned()).every((d) => Math.abs(d) <= 1)).toBe(true);
+});

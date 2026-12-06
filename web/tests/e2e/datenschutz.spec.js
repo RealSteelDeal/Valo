@@ -27,7 +27,7 @@ test('ohne Anmeldung erreichbar, ohne TabBar, Platzhalter ohne Umgebungswerte', 
 	// Mock ohne Hoster-Angabe: die längere Frist ist unbekannt → keine zu kurze Zahl
 	await expect(page.getByTestId('backups')).toHaveText('Sicherungen: Angaben folgen.');
 	await expect(page.getByText(/Endfassung dieser Erklärung wird mit einer Fachperson geklärt/)).toBeVisible();
-	await expect(page.getByText(/^Fassung 7 vom 6\. 12\. 2026/)).toBeVisible();
+	await expect(page.getByText(/^Fassung 7 vom 6\.12\.2026/)).toBeVisible();
 	// Tabelle „Auf deinem Gerät“: aufklappbar, mit Anmeldung und Kontodaten
 	await page.getByText(/^Kontodaten \(\d+\)$/).click();
 	await expect(page.getByText('pocketbase_auth', { exact: true })).toBeVisible();
@@ -119,19 +119,30 @@ test('Einstellungen → Über die App: Stand, Betreiber, Lizenzen, Bildnachweise
 	await expect(page.getByRole('heading', { level: 1, name: 'Über die App' })).toBeVisible();
 	await expect(page.locator('nav.tabbar, [data-tabbar]')).toHaveCount(0);
 	await expect(page.locator('dl.facts').first().locator('dd').nth(1)).toHaveText('0123456');
-	await expect(page.locator('dl.facts').first().locator('dd').first()).toHaveText(/^\d{1,2}\. \d{1,2}\. \d{4}, \d{2}:\d{2}$/);
+	await expect(page.locator('dl.facts').first().locator('dd').first()).toHaveText(/^\d{1,2}\.\d{1,2}\.\d{4}, \d{2}:\d{2}$/); // Datum ohne Leerzeichen (Korrektur B2, B19)
 	await expect(page.getByText('Beispiel Betrieb')).toBeVisible();
+	// Korrektur B2, B44: Link-Zeilen wie in den Einstellungen statt umrandeter Knöpfe
+	for (const n of ['Datenschutz', 'Lizenzen', 'Bildnachweise']) await expect(page.getByRole('link', { name: new RegExp(`^${n}`) })).toHaveClass(/tl-acc-link/);
+	await expect(page.locator('a.btn')).toHaveCount(0);
 	await page.getByRole('link', { name: /^Lizenzen/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Lizenzen' })).toBeVisible();
 	await expect(page.getByText('Lucide (Symbole)')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Lizenztext' }).first()).toHaveAttribute('href', '/fonts/OFL-inter.txt');
+	await expect(page.getByRole('link', { name: /^Bildnachweise/ })).toHaveClass(/tl-acc-link/);
 	await page.getByRole('link', { name: /^Bildnachweise/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Bildnachweise' })).toBeVisible();
+	// Korrektur B2, B47: Links mit Abstand, Symbol inline hinter dem letzten Wort (nicht rechts mittig)
+	const links = await page.locator('.links a').evaluateAll((els) => els.map((a) => { const r = a.getBoundingClientRect(); const i = a.querySelector('svg').getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(a.firstChild); const t = [...range.getClientRects()].at(-1); return { t: r.top, b: r.bottom, iconTop: i.top, lastTop: t.top, lastBottom: t.bottom }; }));
+	for (let i = 1; i < links.length; i++) expect(links[i].t - links[i - 1].b).toBeGreaterThanOrEqual(4);
+	for (const l of links) expect(l.iconTop >= l.lastTop - 2 && l.iconTop <= l.lastBottom).toBe(true);
 	await page.goBack();
 	await page.getByRole('button', { name: 'Zurück' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Über die App' })).toBeVisible();
 	await page.getByRole('link', { name: /^Datenschutz/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Datenschutz' })).toBeVisible();
+	// Korrektur B2, B48: Abschluss-Link mit Abschnittsabstand unter dem Entwurfs-Kasten
+	const end = await page.getByRole('link', { name: 'Über die App', exact: true }).evaluate((a) => { const p = a.closest('p'); const box = p.previousElementSibling.getBoundingClientRect(); return p.getBoundingClientRect().top - box.bottom; });
+	expect(end).toBeGreaterThanOrEqual(24);
 	await page.getByRole('button', { name: 'Zurück' }).click();
 	await page.getByRole('button', { name: 'Zurück' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();

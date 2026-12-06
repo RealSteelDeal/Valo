@@ -406,7 +406,7 @@
 		startTip = pickTips(ctx, 'start')[0] || null;
 	}
 
-	const fmtDate = (iso) => new Date(iso).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+	const fmtDate = (iso) => new Date(iso).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
 	// Ablauf der Heute-Karte als Textzeile statt Chips (V12 b)
 	const flowText = (r) => r.blocks.map((b) => b.name).join(' · ');
 
@@ -716,7 +716,7 @@
 	.days li[data-planned='ausdauer'] .dm { border-color: var(--info); }
 	/* vor der Kontoerstellung: neutral, nichts wirkt verpasst (Einfach 3.1) */
 	.days li[data-before] .dm { background: transparent; color: var(--mute); }
-	.days li.today .dm { border: 2px solid var(--ink); }
+	.days li.today .dm { border-width: 2px; border-color: var(--ink); } /* Stil bleibt: ein heute geplanter Tag bleibt gestrichelt (Korrektur B2, B18) */
 	/* Erledigt = getönt mit Häkchen, nicht gefüllt (Verschlanken N7): Kraft --primary, Ausdauer --info */
 	/* durchgezogen, auch wenn der Tag geplant war (sonst bliebe der gestrichelte Rand von data-planned) */
 	.days li[data-kind='kraft'] .dm { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); border-style: solid; }

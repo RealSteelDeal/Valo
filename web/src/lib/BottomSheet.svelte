@@ -36,8 +36,8 @@
 		tabindex={-1}
 		class="bsheet {cls} max-h-[88dvh] gap-0 overflow-y-auto overscroll-contain border-0 bg-card px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-2xl outline-none"
 	>
-		<div class="mx-auto mb-2 h-1.5 w-10 rounded-full bg-border" aria-hidden="true"></div>
-		<div class="flex items-start gap-3">
+		<div class="bs-grip mx-auto mb-2 h-1.5 w-10 shrink-0 rounded-full bg-(--control-border)" aria-hidden="true"></div>
+		<div class="flex shrink-0 items-start gap-3">
 			<Sheet.Title class="bs-title flex-1 text-balance">{title}</Sheet.Title>
 			{@render head?.()}
 		</div>

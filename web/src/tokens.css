@@ -348,6 +348,8 @@
 		--kind-fg: var(--on-icon);
 		--kind-ausdauer-bg: var(--info);
 		--kind-ausdauer-fg: var(--on-info);
+		--kind-outside-bg: var(--muted);
+		--kind-outside-fg: var(--icon);
 		--tab-dot: 0px;
 		--num-font: var(--font-display);
 		--num-weight: 700;
@@ -595,6 +597,8 @@
 			--kind-fg: var(--on-icon);
 			--kind-ausdauer-bg: var(--info);
 			--kind-ausdauer-fg: var(--on-info);
+			--kind-outside-bg: var(--muted);
+			--kind-outside-fg: var(--icon);
 			--num-font: var(--font-display);
 			--kpi-bg: var(--card);
 			--kpi-border: var(--card-border-width);
@@ -719,6 +723,8 @@
 		--kind-fg: var(--on-icon);
 		--kind-ausdauer-bg: var(--info);
 		--kind-ausdauer-fg: var(--on-info);
+		--kind-outside-bg: var(--muted);
+		--kind-outside-fg: var(--icon);
 		--num-font: var(--font-display);
 		--kpi-bg: var(--card);
 		--kpi-border: var(--card-border-width);
@@ -1083,6 +1089,7 @@
 		--kind-fg: var(--foreground);
 		--kind-ausdauer-bg: transparent;
 		--kind-ausdauer-fg: var(--info-ink);
+		--kind-outside-bg: transparent;
 		--tab-dot: 5px;
 		--num-weight: 600;
 		--num-tracking: -0.02em;

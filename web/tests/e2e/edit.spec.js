@@ -39,7 +39,7 @@ async function openEdit(page) {
 test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', async ({ page }) => {
 	const db = await mockApi(page, { preset: preset() });
 	await openEdit(page);
-	await expect(page.getByLabel('Datum und Uhrzeit')).toHaveValue('2026-11-23T17:05');
+	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-11-23T17:05');
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeDisabled();
 
 	await page.getByLabel('Gewicht Beinpresse Satz 2').fill('62,5');

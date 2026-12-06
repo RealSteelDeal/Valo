@@ -51,9 +51,9 @@ export const remaining = (m) => Math.max(0, Math.ceil(m.threshold - m.value));
 /** Rest als Text: „noch 3 Wochen“, „noch 14“, „noch 120 min“ (Zahl mit geschütztem Tausender-Leerzeichen). */
 export function restText(m) {
 	const r = remaining(m);
-	if (m.series === 'serie' || m.series === 'soll') return `noch ${weeks(r)}`;
-	if (m.series === 'zone2') return `noch ${fmt(r)}\u00a0min`;
-	return `noch ${fmt(r)}`;
+	if (m.series === 'serie' || m.series === 'soll') return `noch\u00a0${weeks(r)}`;
+	if (m.series === 'zone2') return `noch\u00a0${fmt(r)}\u00a0min`;
+	return `noch\u00a0${fmt(r)}`;
 }
 
 const zone2Of = (e) => (e.cardio || []).filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0);

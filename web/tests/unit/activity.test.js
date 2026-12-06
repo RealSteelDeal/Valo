@@ -77,7 +77,7 @@ test('Prüfung: Grenzen von Dauer, Start, Strecke und Notiz', () => {
 	assert.ok(validateActivity(form({ intensity: '' }), now).intensity);
 	for (const d of ['0', '601', '30,5', '', 'x']) assert.ok(validateActivity(form({ duration_min: d }), now).duration_min, d);
 	for (const d of ['1', '600']) assert.equal(validateActivity(form({ duration_min: d, started: '2026-12-04T10:00' }), now).duration_min, undefined, d);
-	assert.equal(validateActivity(form({ started: '' }), now).started, 'Datum und Uhrzeit fehlen.');
+	assert.equal(validateActivity(form({ started: '' }), now).started, 'Datum und Startzeit fehlen.');
 	assert.equal(validateActivity(form({ started: '2026-12-05T12:01' }), now).started, 'Liegt in der Zukunft.');
 	assert.equal(validateActivity(form({ started: '2026-12-05T11:30', duration_min: '36' }), now).started, 'Endet in der Zukunft.');
 	assert.equal(validateActivity(form({ started: '2026-12-05T11:30', duration_min: '35' }), now).started, undefined); // 5 min nach jetzt
@@ -106,7 +106,7 @@ test('Formular ↔ Datensatz, Vorgaben und Texte', () => {
 	assert.deepEqual(activityToForm({ ...rec, started: rec.started.replace('T', ' ') }), form({ km: '14,5', note: 'Donauinsel' }));
 	assert.equal(activityLine({ duration_min: 45, intensity: 'mittel', km: 14 }), '45 min · mittel · 14 km');
 	assert.equal(activityLine({ duration_min: 20, intensity: 'leicht', km: 0 }), '20 min · leicht');
-	assert.equal(activityWhen(new Date(2026, 11, 3, 17, 30)), 'Do., 03.12. · 17:30');
+	assert.equal(activityWhen(new Date(2026, 11, 3, 17, 30)), 'Do., 3.12. · 17:30');
 	assert.equal(parseNumber(''), null);
 	assert.ok(Number.isNaN(parseNumber('1,2,3')));
 });

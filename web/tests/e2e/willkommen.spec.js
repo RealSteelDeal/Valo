@@ -110,6 +110,8 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	// ohne Plan-Spalte „Aktuell“ voller Nullen (kein eigener Plan)
 	await page.locator('[data-plan-preview]').getByText('Sätze je Gruppe').click();
 	await expect(page.locator('[data-plan-preview]').getByText('Aktuell', { exact: true })).toHaveCount(0);
+	// ohne eigenen Plan und ohne Hinweis kein „Plan-Check: 0 Hinweise“ (Korrektur B2, B43)
+	await expect(page.locator('[data-plan-preview]').getByText(/Plan-Check: 0 Hinweise/)).toHaveCount(0);
 
 	// danach der Standardplan: das Soll folgt den Standardroutinen, nicht dem verworfenen Vorschlag
 	await bar(page).getByRole('button', { name: 'Lieber den Standardplan' }).click();
@@ -417,6 +419,13 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	await expect(page.locator('label[data-consent="b"]')).toHaveCount(0);
 	await expect(page.locator('[data-consent="b"]')).toContainText('Gesundheitsangaben: eingewilligt am 5.12.2026 – bleibt bestehen.');
 	await expect(page.locator('[data-consent="b"]').getByRole('link', { name: /Einstellungen → Datenschutz/ })).toHaveAttribute('href', '/einstellungen#datenschutz');
+	// Korrektur B2, B45: ein Häkchen, Grund ohne „erste Einwilligung“, Häkchen im ersten Blick über der Leiste (390 × 844)
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await expect(page.locator('.cs-bar')).toContainText('Erst das Häkchen setzen – oder „Nicht jetzt“.');
+	const boxA = await page.locator('label[data-consent="a"] input').boundingBox();
+	const barTop = (await page.locator('.cs-bar').boundingBox()).y;
+	expect(boxA.y + boxA.height).toBeLessThanOrEqual(barTop);
 	await page.locator('label[data-consent="a"]').click();
 	await page.locator('.cs-bar').getByRole('button', { name: 'Zustimmen' }).click();
 	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:7:policy']);

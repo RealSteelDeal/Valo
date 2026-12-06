@@ -65,7 +65,7 @@
 
 	<section>
 		<SectionTitle icon={Images} title="Übungsbilder" />
-		<a class="btn planlink" href="/einstellungen/bildnachweise"><span><b>Bildnachweise</b><small>Urheber und Lizenz (CC BY-SA) je Bild</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+		<div class="tl-acc"><a class="tl-acc-link" href="/einstellungen/bildnachweise"><span class="dc-icon" aria-hidden="true"><Images /></span><span class="dc-body"><span class="dc-title">Bildnachweise</span><span class="dc-teaser">Urheber und Lizenz (CC BY-SA) je Bild</span></span><ChevronRight class="dc-chev" aria-hidden="true" /></a></div>
 	</section>
 </main>
 
@@ -78,10 +78,6 @@
 	.list span { color: var(--mute); }
 	.muted { color: var(--mute); font-size: 15px; margin: 8px 0 0; }
 	.links { display: grid; }
-	a:not(.btn) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
-	a :global(svg) { width: 16px; height: 16px; flex: none; }
-	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: var(--row-min-sub); padding: 8px var(--card-pad); gap: 10px; }
-	.planlink span:first-child { display: grid; }
-	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
-	.planlink :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	a:not(.btn, .tl-acc-link) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
+	a:not(.tl-acc-link) :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

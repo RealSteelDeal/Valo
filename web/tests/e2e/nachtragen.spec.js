@@ -38,7 +38,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	// „Ändern“ im Untertitel (Einfach 3.3); Name „Routine ändern“ enthält den sichtbaren Text (WCAG 2.5.3)
 	await expect(page.locator('.routinesub')).toHaveText('Ganzkörper · Krafttag · Ändern');
 	await expect(page.getByRole('button', { name: 'Routine ändern' })).toHaveText('Ändern');
-	await expect(page.getByLabel('Datum und Uhrzeit')).toHaveValue('2026-12-01T17:00');
+	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-01T17:00');
 	// Kurzzeilen: vorbelegte Übungen zugeklappt mit ihren Werten
 	const toggles = page.locator('section.ex .extoggle');
 	await expect(toggles).toHaveCount(7);
@@ -121,7 +121,15 @@ test('Ohne Routine: Ausdauertag mit einem Cardio-Eintrag, Titel leer', async ({ 
 	await expect(page.locator('.routinesub')).toHaveText('Ausdauertag · Ändern');
 	await expect(page.locator('section.ex .extoggle')).toHaveCount(0);
 	await expect(page.getByText('Kein Ausdauer-Eintrag.')).toBeVisible();
+	// Leerwerte als Satz bzw. Handlung statt „–“ (Korrektur B2, B27)
+	await expect(page.getByText('Keine Übung erfasst.')).toBeVisible();
+	await expect(page.locator('.field .row2')).toContainText('1 = sehr, sehr leicht · 10 = maximal');
+	await expect(page.locator('.field .row2')).not.toContainText('–');
 	await page.getByRole('button', { name: 'Ausdauer-Eintrag' }).click();
+	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option').first()).toHaveText('Gerät wählen');
+	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option', { hasText: /^–$/ })).toHaveCount(0);
+	await page.getByRole('radio', { name: /^6 – / }).click();
+	await expect(page.getByRole('radio', { name: /^6 – / }).locator('.rck')).toHaveCount(1);
 	await page.getByLabel('Minuten Eintrag 1').fill('30');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await expect(page).toHaveURL(/nachgetragen/);

@@ -65,7 +65,11 @@ test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async
 	await expect(load).toContainText('Trainingslast');
 	await expect(load).toContainText('Diese Woche 360');
 	await load.click();
-	await expect(page.getByRole('img', { name: /Trainingslast der letzten 8 Wochen/ })).toBeVisible();
+	// erst ab der Woche der ersten Einheit (vor 7 Tagen = Vorwoche), Achse in Kalenderwochen (Korrektur B2, B35)
+	const loadChart = page.getByRole('img', { name: /Trainingslast der letzten 2 Wochen/ });
+	await expect(loadChart).toBeVisible();
+	await expect(loadChart.locator('circle.dot')).toHaveCount(2);
+	await expect(loadChart.locator('text.ax').last()).toHaveText(/^KW \d+$/);
 	await page.locator('#wochen > summary').click();
 	await expect(page.locator('tbody tr').first().locator('td').last()).toHaveText('360');
 	await expect(page.locator('tbody tr').nth(1).locator('td').last()).toHaveText('320');

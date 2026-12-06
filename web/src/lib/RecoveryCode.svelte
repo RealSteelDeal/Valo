@@ -67,5 +67,5 @@
 	.codebtns button { display: inline-flex; gap: 6px; align-items: center; }
 	.codebtns :global(svg) { width: 18px; height: 18px; }
 	.check { display: flex; flex-direction: row; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; }
-	.check input { width: 22px; height: 22px; flex: none; }
+	.check input { width: 22px; height: 22px; flex: none; accent-color: var(--primary); } /* wie die Einwilligungs-Häkchen (Korrektur B2, B49) */
 </style>

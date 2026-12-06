@@ -125,6 +125,8 @@ test('„Später“: neues Konto ohne Verschlüsselung – Foto wartet auf dem G
 	const hint = page.getByTestId('photos-vault');
 	await expect(hint).toContainText('Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.');
 	await expect(hint.getByRole('link', { name: 'Verschlüsselung einrichten' })).toHaveAttribute('href', '/einstellungen/sicherheit');
+	// Link als eigene Zeile, nicht im Fließtext (Korrektur B2, B34)
+	expect(await hint.getByRole('link', { name: 'Verschlüsselung einrichten' }).evaluate((a) => a.closest('p'))).toBeNull();
 	await addPhoto(page);
 	await expect(page.getByText('Foto auf diesem Gerät gespeichert.')).toBeVisible();
 	await expect.poll(() => queueSize(page)).toBe(1);

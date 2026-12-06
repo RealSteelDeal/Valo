@@ -91,7 +91,7 @@
 		<span class="bsum">{summary}</span>
 		<button class="bmore" aria-label="Block {block.name} bearbeiten{blockErr ? ', bitte prüfen' : ''}" data-invalid={blockErr || undefined} onclick={() => onmenu?.(bi)}><Ellipsis aria-hidden="true" /></button>
 	</div>
-	{#if block.hint}<p class="bhint">{block.hint}</p>{/if}
+	{#if block.hint}<p class="bhint" class:sorting={!!grip}>{block.hint}</p>{/if}
 
 	{#if block.type === 'cardio'}
 		<button class="crow" data-invalid={cardioErr || undefined} onclick={() => oncardio?.(bi)}>
@@ -137,7 +137,9 @@
 	.bmore :global(svg) { width: 22px; height: 22px; }
 	.bmore[data-invalid] { color: var(--destructive-ink); }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	/* Bündig mit dem Blocknamen: Rand 10 + Icon 32 + Abstand 4 + 6; im Sortieren-Modus dazu der Griff (44 − 8 + 4) (Korrektur B2, B40) */
 	.bhint { margin: -4px 14px 8px 52px; font-size: 13px; color: var(--mute); line-height: 1.4; }
+	.bhint.sorting { margin-left: calc(52px + 44px - 8px + 4px); }
 	.crow { width: calc(100% - 16px); margin: 0 8px 8px; min-height: 52px; justify-content: space-between; gap: 8px; padding: 6px 10px 6px 14px; background: var(--soft); border: 0; font-weight: 500; text-align: left; }
 	.crow span { min-width: 0; }
 	.crow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }

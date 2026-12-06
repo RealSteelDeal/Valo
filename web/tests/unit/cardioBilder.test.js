@@ -118,3 +118,31 @@ test('Oberflächen: Piktogramme in jeder Aktivitätswahl, Vorschaubild auf der T
 	assert.match(credits, /Piktogramme/);
 	assert.match(credits, /eigene Zeichnungen/);
 });
+
+// Ausdehnung eines Piktogramms (Punkte der Pfade und Kreise, ohne Strichbreite) für B29
+function extent(nodes) {
+	const xs = [], ys = [];
+	for (const [tag, a] of nodes) {
+		if (tag === 'circle') { xs.push(a.cx - a.r, a.cx + a.r); ys.push(a.cy - a.r, a.cy + a.r); continue; }
+		let x = 0, y = 0, cmd = '', first = true;
+		const toks = a.d.match(/[a-zA-Z]|-?\d*\.?\d+/g);
+		for (let i = 0; i < toks.length;) {
+			if (/[a-zA-Z]/.test(toks[i])) cmd = toks[i++];
+			const rel = cmd === cmd.toLowerCase() && !first, C = cmd.toUpperCase();
+			if (C === 'M' || C === 'L') { const nx = +toks[i++], ny = +toks[i++]; x = rel ? x + nx : nx; y = rel ? y + ny : ny; if (C === 'M') cmd = cmd === 'm' ? 'l' : 'L'; }
+			else if (C === 'H') { const n = +toks[i++]; x = rel ? x + n : n; }
+			else if (C === 'V') { const n = +toks[i++]; y = rel ? y + n : n; }
+			else throw new Error(`${cmd} in ${a.d}`);
+			first = false;
+			xs.push(x); ys.push(y);
+		}
+	}
+	return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
+
+test('Piktogramme gleich groß: größte Ausdehnung mindestens 19 von 24 px, auch die Figuren (B29)', () => {
+	for (const [name, nodes] of Object.entries(PICTOGRAMS)) {
+		const { w, h } = extent(nodes);
+		assert.ok(Math.max(w, h) >= 19, `${name}: ${w.toFixed(1)} × ${h.toFixed(1)}`);
+	}
+});

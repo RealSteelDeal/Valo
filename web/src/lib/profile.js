@@ -30,7 +30,7 @@ export function readProfile(raw = profileField.get()) {
 export function validateProfile(p, now = new Date()) {
 	const err = {};
 	const y = n(p.birth_year);
-	if (p.birth_year !== '' && !(Number.isInteger(y) && y >= 1920 && now.getFullYear() - y >= 18)) err.birth_year = 'Jahr, ab 18 Jahren';
+	if (p.birth_year !== '' && !(Number.isInteger(y) && y >= 1920 && now.getFullYear() - y >= 18)) err.birth_year = 'Bitte das Geburtsjahr vierstellig eingeben (mindestens 18 Jahre).';
 	const w = n(p.weight_kg);
 	if (p.weight_kg !== '' && !(w >= 30 && w <= 250)) err.weight_kg = '30–250 kg';
 	const bf = n(p.body_fat_pct);

@@ -100,3 +100,29 @@ test('Wortliste: „mit dem Behandlungsteam klären“ statt „Arzt oder Physio
 	}
 	assert.match(read('src/lib/tips.js'), /Bei anhaltenden Beschwerden mit dem Behandlungsteam klären\./);
 });
+
+// Korrektur B2: Wortliste und Datumsschreibweise in den Oberflächentexten (Kommentare zählen nicht)
+const sourceFiles = async () => {
+	const { readdirSync } = await import('node:fs');
+	return readdirSync(new URL('../../src', import.meta.url), { withFileTypes: true, recursive: true })
+		.filter((d) => d.isFile() && /\.(js|svelte)$/.test(d.name) && !d.name.endsWith('.data.js'))
+		.map((d) => `${d.parentPath ?? d.path}/${d.name}`);
+};
+const withoutComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+
+test('Wortliste: „Mitteilungen“, „Wochenplan“, „Datum und Startzeit“, Schulter „0 = keine, 10 = stark“ (B21)', async () => {
+	for (const f of await sourceFiles()) {
+		const src = withoutComments(readFileSync(f, 'utf8'));
+		assert.doesNotMatch(src, /Benachrichtigung|Trainingsplan|Datum und Uhrzeit|keine Beschwerden|im Verlauf unter „Körper“/, f);
+	}
+});
+
+test('Datum: Tag und Monat ohne führende Null und ohne Leerzeichen (B19)', async () => {
+	for (const f of await sourceFiles()) {
+		const src = withoutComments(readFileSync(f, 'utf8'));
+		assert.doesNotMatch(src, /(day|month): '2-digit'/, f);
+		assert.doesNotMatch(src, /getDate\(\)\}\. \$\{|\$\{d\}\. \$\{m\}\. /, f);
+		// feste Daten in Texten ebenso („4.12.2026“, nicht „4. 12. 2026“)
+		assert.doesNotMatch(src, /\b\d{1,2}\. \d{1,2}\. \d{4}\b/, f);
+	}
+});

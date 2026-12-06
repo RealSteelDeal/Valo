@@ -593,6 +593,9 @@ test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danac
 
 	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
 	const sheet = page.getByRole('dialog', { name: 'Training' });
+	// dieselbe Zählung wie die Kopfzeile, keine zweite Zahl in anderer Einheit (Korrektur B2, B23)
+	await expect(sheet.locator('.big')).toContainText(await page.locator('.stepinfo').innerText());
+	await expect(sheet).not.toContainText(/\d+\/\d+ erledigt/);
 	await sheet.getByRole('button', { name: 'Zeit pausieren' }).click();
 	await expect(sheet).toContainText('pausiert');
 	await sheet.getByRole('button', { name: 'Training beenden' }).click();

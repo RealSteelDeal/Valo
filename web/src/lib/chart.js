@@ -17,4 +17,20 @@ export function topRounded(x, y, w, h, r = 4) {
 }
 
 export const fmtNum = (n, digits = 1) => Number(n).toLocaleString('de-AT', { maximumFractionDigits: digits });
-export const fmtShort = (d) => d.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' });
+export const fmtShort = (d) => d.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' });
+
+/**
+ * Rechte Kante für die Beschriftung einer Stufenlinie über Balken (rein, Korrektur B2, B36): von rechts nach links nur in
+ * Bändern mit demselben Wert wie das letzte (`same`), die erste Lage, an der die Beschriftung (Breite `lw`, über der Linie
+ * bei `ly`) keinen Balken schneidet. Band: { left, right, x0, x1, top } (Balken von x0 bis x1, Oberkante `top`).
+ * Ohne freie Lage null (dann bleibt sie am Ende, lesbar über ihren Rand in der Kartenfarbe).
+ */
+export function labelSlot(bands, { lw, ly, end }) {
+	for (let i = bands.length - 1; i >= 0 && bands[i].same; i--) {
+		const xr = i === bands.length - 1 ? end : bands[i].right;
+		const xl = xr - lw;
+		if (xl < bands[0].left) break;
+		if (!bands.some((b) => b.x1 > xl && b.x0 < xr && b.top < ly - 2)) return xr;
+	}
+	return null;
+}

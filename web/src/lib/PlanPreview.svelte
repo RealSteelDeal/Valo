@@ -39,7 +39,7 @@
 	const kraftMinutes = $derived(result.minutes.filter((_, i) => result.routines[i].kind === 'kraft'));
 	const sameMinutes = $derived(new Set(kraftMinutes).size === 1);
 	const headLine = $derived(
-		`${result.frame.kraft} ${result.frame.kraft === 1 ? 'Krafttag' : 'Krafttage'} · ${result.splitLabel} · ${sameMinutes ? 'je ' : ''}ca. ${sameMinutes ? kraftMinutes[0] : `${Math.min(...kraftMinutes)}–${Math.max(...kraftMinutes)}`} min`
+		`${result.frame.kraft} ${result.frame.kraft === 1 ? 'Krafttag' : 'Krafttage'} · ${result.splitLabel} · ${sameMinutes ? 'je ' : ''}ca.\u00a0${sameMinutes ? kraftMinutes[0] : `${Math.min(...kraftMinutes)}–${Math.max(...kraftMinutes)}`}\u00a0min`
 	);
 	const cmp = $derived(compareChecks(currentCheck?.items || [], result.check.items));
 	// Spalten „Aktuell | Vorschlag“ über die Soll/Ist-Felder von volumeRows
@@ -140,7 +140,7 @@
 		<div class="tl-acc">
 			{#each result.routines as r, ri (ri)}
 				{@const n = exerciseCount(r)}
-				<Disclosure variant="teaser" level={3} title={r.name} teaser={`ca. ${result.minutes[ri]} min${n ? ` · ${n} ${n === 1 ? 'Übung' : 'Übungen'}` : ''}${result.sets[ri] ? ` · ${result.sets[ri]} Sätze` : ''}`}>
+				<Disclosure variant="teaser" level={3} title={r.name} teaser={`ca.\u00a0${result.minutes[ri]}\u00a0min${n ? ` · ${n} ${n === 1 ? 'Übung' : 'Übungen'}` : ''}${result.sets[ri] ? ` · ${result.sets[ri]} Sätze` : ''}`}>
 					<ul class="pp-blocks">
 						{#each r.blocks as b, bi (bi)}
 							{#if b.type === 'sets'}
@@ -179,13 +179,17 @@
 			<!-- Ohne eigenen Plan (erstes Onboarding) keine Spalte „Aktuell“ voller Nullen (Ebene 1 (7)) -->
 			<VolumeTable {rows} cols={currentCheck ? ['cur', 'new'] : ['new']} labels={{ name: 'Gruppe', cur: 'Aktuell', new: 'Vorschlag' }} />
 		</Disclosure>
-		<Disclosure variant="info" summary="Plan-Check: {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}">
-			<p class="pp-text">{#if currentCheck}Aktuell {cmp.before} {cmp.before === 1 ? 'Hinweis' : 'Hinweise'}{' · '}{/if}Vorschlag {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}</p>
+		<!-- Ohne eigenen Plan und ohne Hinweis kein „Plan-Check: 0 Hinweise“: mit Info-Zeilen „keine Hinweise“, sonst weg
+		     (Ebene 1 (6)/(7), Korrektur B2, B43) -->
+		{#if currentCheck || cmp.after || cmp.lines.length || cmp.infos.length}
+		<Disclosure variant="info" summary="Plan-Check: {cmp.after ? `${cmp.after} ${cmp.after === 1 ? 'Hinweis' : 'Hinweise'}` : 'keine Hinweise'}">
+			{#if currentCheck || cmp.after}<p class="pp-text">{#if currentCheck}Aktuell {cmp.before} {cmp.before === 1 ? 'Hinweis' : 'Hinweise'}{' · '}{/if}Vorschlag {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}</p>{/if}
 			<ul class="pp-lines">
 				{#each cmp.lines as l, i (i)}<li class={l.kind}>{currentCheck ? l.text : l.text.replace(/^Neu: /, '')}</li>{/each}
 				{#each cmp.infos as it (it.key)}<li class="info">Info: {it.title}</li>{/each}
 			</ul>
 		</Disclosure>
+		{/if}
 	</div>
 </div>
 

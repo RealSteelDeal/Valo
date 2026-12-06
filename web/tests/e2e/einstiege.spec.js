@@ -61,6 +61,12 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	await expect(page.locator('a.suggest')).toHaveAttribute('href', '/willkommen?neustart=neu');
 	const order = await page.evaluate(() => !!(document.querySelector('a.updcard').compareDocumentPosition(document.querySelector('a.suggest')) & Node.DOCUMENT_POSITION_FOLLOWING));
 	expect(order).toBe(true);
+	// Korrektur B2, B38: Titel bündig mit dem Akkordeon „Plan-Check“ darüber, Chevron in derselben Farbe
+	const pcTitle = await page.locator('[data-plancheck] .dc-title').boundingBox();
+	const upTitle = await card.locator('b').boundingBox();
+	expect(Math.abs(pcTitle.x - upTitle.x)).toBeLessThan(1);
+	const chev = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).color);
+	expect(await chev('a.updcard .chev')).toBe(await chev('[data-plancheck] .dc-chev'));
 
 	// Einmal online hin und zurück (in der App hält der Service Worker die Seite vor, die Vite-Vorschau nicht)
 	await card.click();

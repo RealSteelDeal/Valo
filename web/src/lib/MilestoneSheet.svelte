@@ -45,7 +45,8 @@
 							<span class="ms"><span class="sr-only">{'erreicht am '}</span>{dateText(m.reachedAt)}</span>
 							{#if fresh.includes(m.id)}<span class="new">Neu</span>{/if}
 						{:else}
-							<span class="ms"><span class="sr-only">{'offen, '}</span>{restText(m)}</span>
+							<!-- in der schmalen Kachel darf „noch“ eine eigene Zeile haben, Zahl und Einheit bleiben zusammen (Korrektur B2, B20) -->
+							<span class="ms"><span class="sr-only">{'offen, '}</span>{restText(m).replace('noch\u00a0', 'noch ')}</span>
 						{/if}
 					</li>
 				{/each}
