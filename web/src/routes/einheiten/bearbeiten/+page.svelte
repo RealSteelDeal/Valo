@@ -1,7 +1,10 @@
 <script>
+	import Skeleton from '$lib/Skeleton.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
-	import { goto, beforeNavigate } from '$app/navigation';
+	import { goto } from '$app/navigation';
+	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
+	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import { pb } from '$lib/pb';
 	import { reachedServer, noConnection } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
@@ -72,10 +75,9 @@
 	const leave = (e) => { const k = e.target?.dataset?.field; if (k) left[k] = true; };
 	const discardText = () => (mode === 'new' ? 'Eingaben verwerfen?' : 'Änderungen verwerfen?');
 
-	beforeNavigate(({ cancel, type }) => {
-		if (!dirty || leaving) return;
-		if (type === 'leave' || !window.confirm(discardText())) cancel();
-	});
+	// Verlassen mit Änderungen: Rückfrage als Sheet (R7, statt window.confirm)
+	const guard = leaveGuard(() => dirty && !leaving);
+	let askOther = $state(false); // „Routine ändern“ mit Eingaben
 
 	// Satzart und Reserve je Satz (Sheet). Beschriftung: Arbeitssätze zählen „Satz 1…n“, Aufwärmsätze und Drops eigen.
 	function rowLabels(sets) {
@@ -142,8 +144,9 @@
 		step = 2;
 		scrollTo({ top: 0 });
 	}
-	function otherRoutine() {
-		if (dirty && !window.confirm('Eingaben verwerfen?')) return;
+	function otherRoutine(force = false) {
+		if (dirty && !force) { askOther = true; return; }
+		askOther = false;
 		toast.clear(); // sonst holte „Rückgängig“ eine Übung der alten Routine ins neue Formular
 		form = null;
 		original = null;
@@ -431,7 +434,6 @@
 	}
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
-	import BottomSheet from '$lib/BottomSheet.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Segment from '$lib/Segment.svelte';
@@ -449,7 +451,7 @@
 
 {#snippet routineSub()}
 	<!-- „Ändern“ (Name „Routine ändern“, enthält den sichtbaren Text, WCAG 2.5.3) im Untertitel statt als eingerückter Link (Einfach 3.3) -->
-	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Routine ändern" onclick={otherRoutine}>Ändern</button></p>
+	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Routine ändern" onclick={() => otherRoutine()}>Ändern</button></p>
 {/snippet}
 
 <main onfocusout={leave}>
@@ -489,7 +491,7 @@
 			<button class="primary next" onclick={next}>Weiter</button>
 		</section>
 	{:else if !form}
-		<p class="mute">Wird geladen …</p>
+		<Skeleton kind="form" rows={3} label="Einheit wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
 		<section class="card fields">
 			<label>Datum und Uhrzeit
@@ -663,6 +665,9 @@
 	{/if}
 </main>
 
+<ConfirmSheet open={guard.open} title={discardText()} text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} onconfirm={guard.confirm} onclose={guard.close} />
+<ConfirmSheet open={askOther} title="Eingaben verwerfen?" text="Mit einer anderen Routine beginnt das Formular neu." onconfirm={() => otherRoutine(true)} onclose={() => (askOther = false)} />
+
 <UndoToast toast={toast.current} bottom={96} onundo={() => toast.undo()} />
 
 {#if catalog && form}
@@ -682,17 +687,9 @@
 
 <SetDetailSheet open={!!setFor} view={setView} set={setView && form?.exercises[setView.i]?.sets[setView.j]} onchange={changeSet} onclose={() => (setFor = null)} />
 
-<BottomSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" class="delsheet">
-		<p>Ø, Max, Pulsverlauf und die daraus übernommenen Ø je Ausdauer-Eintrag werden von dieser Einheit entfernt; selbst eingetragene Werte bleiben. Danach lässt sich der Puls neu holen.</p>
-		<button class="danger" disabled={hrBusy} onclick={clearHr}>Ja, entfernen</button>
-		<button onclick={() => (hrClear = false)}>Abbrechen</button>
-</BottomSheet>
+<ConfirmSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" text="Ø, Max, Pulsverlauf und die daraus übernommenen Ø je Ausdauer-Eintrag werden von dieser Einheit entfernt; selbst eingetragene Werte bleiben. Danach lässt sich der Puls neu holen." confirmLabel="Ja, entfernen" busy={hrBusy} onconfirm={clearHr} class="delsheet" />
 
-<BottomSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" class="delsheet">
-		<p>Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen.</p>
-		<button class="danger" disabled={saving} onclick={remove}>Ja, löschen</button>
-		<button onclick={() => (confirm = false)}>Abbrechen</button>
-</BottomSheet>
+<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Ja, löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
 <style>
 	.errbox { margin-top: 20px; }

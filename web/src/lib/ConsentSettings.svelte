@@ -6,6 +6,7 @@
 	diesem Gerät gesperrt (F-E4), lässt sich B nicht widerrufen: erst entsperren (G).
 -->
 <script>
+	import Skeleton from './Skeleton.svelte';
 	import { onMount } from 'svelte';
 	import { pb } from './pb.js';
 	import { readConsent, loadConsent, onConsent, hasA, hasB, bAllowed, POLICY_VERSION, CONSENT_TEXTS } from './consent.js';
@@ -66,7 +67,7 @@
 
 <div class="consent-set" data-consent-settings>
 	{#if !st}
-		<p class="mute">{online ? 'Stand wird geladen …' : 'Stand ohne Netz nicht abrufbar.'}</p>
+		{#if online}<Skeleton kind="lines" rows={2} label="Stand wird geladen …" testid="consent-skeleton" />{:else}<p class="mute">Stand ohne Netz nicht abrufbar.</p>{/if}
 	{:else}
 		<p class="row" data-consent-a={aOn ? (aOld ? 'old' : 'ok') : 'none'}>
 			<span class="mute">Trainings-, Körper- und Pulsdaten</span>

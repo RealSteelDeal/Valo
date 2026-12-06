@@ -5,6 +5,8 @@
 	// zuerst; ohne Vorschläge gleich der Katalog; Verschlanken V19 b, N23),
 	// „select“ (Liste auswählen mit Vorauswahl `initial`, auch leer bestätigen; z. B. fehlende Geräte im Trainingsprofil).
 	// Suche über Name, Hinweis, Muskelgruppen und Ausrüstung; Filter nach Art, Muskelgruppe und Gerät; Details im selben Sheet.
+	import EmptyState from './EmptyState.svelte';
+	import SearchX from '@lucide/svelte/icons/search-x';
 	import { glowWhen } from './motion.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
@@ -226,8 +228,10 @@
 					</ul>
 				</section>
 			{:else}
-				<p class="none">{query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'}</p>
-				{#if oncreated && !selecting && query.trim()}<button class="create first" onclick={newExercise}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>{/if}
+				<!-- Leerzustand klein (R7): Icon, Satz, Aktion -->
+				<EmptyState icon={SearchX} size="small" text={query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'} class="none">
+					{#if oncreated && !selecting && query.trim()}<button class="create first" onclick={newExercise}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>{/if}
+				</EmptyState>
 			{/each}
 			{#if oncreated && !selecting}<button class="create" onclick={newExercise}><Plus aria-hidden="true" />Eigene Übung anlegen</button>{/if}
 			{#if multi}
@@ -291,7 +295,7 @@
 	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; }
 	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }
-	.none { margin: 16px 0; color: var(--mute); }
+	:global(.tl-empty.none) { margin: 8px 0; }
 	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 6px; margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
 	.pbar button { min-height: 52px; font-size: 17px; }
 	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }

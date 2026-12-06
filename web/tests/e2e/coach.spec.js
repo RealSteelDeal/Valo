@@ -290,11 +290,13 @@ test('Ungespeicherte Änderungen: Verlassen fragt nach', async ({ page }) => {
 	await expect(page.getByRole('radio', { name: 'Mehr als 2 Jahre' })).toHaveAttribute('aria-checked', 'false');
 	await expect(saveBtn(page)).toHaveCount(0);
 	await page.getByRole('radio', { name: 'Mehr als 2 Jahre' }).click();
-	let asked = '';
-	page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+	// Rückfrage als Sheet (R7, statt window.confirm); „Abbrechen“ bleibt auf der Seite
 	await page.getByRole('button', { name: 'Zurück' }).click();
-	await expect.poll(() => asked).toBe('Änderungen verwerfen?');
+	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
+	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(ask).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Trainingsprofil', level: 1 })).toBeVisible();
+	await expect(page.getByRole('radio', { name: 'Mehr als 2 Jahre' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('Trainingsprofil in drei Stufen: jede Frage ein Akkordeon mit Icon, Einschränkungen als offene Karte', async ({ page }) => {

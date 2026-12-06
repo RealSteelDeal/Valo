@@ -98,16 +98,50 @@ test('Ungespeicherte Änderungen: Nachfrage beim Verlassen', async ({ page }) =>
 	await mockApi(page, { preset: preset() });
 	await openEdit(page);
 	await page.getByLabel('Notiz').fill('geändert');
-	const answers = [false, true];
-	const seen = [];
-	page.on('dialog', (d) => { seen.push(d.message()); return answers.shift() ? d.accept() : d.dismiss(); });
+	// Rückfrage als Sheet (R7, statt window.confirm): erst „Abbrechen“, dann „Verwerfen“
+	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
 	await page.getByRole('link', { name: 'Zurück zur Liste' }).click();
-	await expect.poll(() => seen.length).toBe(1);
+	await expect(ask).toBeVisible();
+	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(ask).toHaveCount(0);
 	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
 	await expect(page.getByLabel('Notiz')).toHaveValue('geändert');
 	await page.getByRole('link', { name: 'Zurück zur Liste' }).click();
+	await ask.getByRole('button', { name: 'Verwerfen' }).click();
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
-	expect(seen).toEqual(['Änderungen verwerfen?', 'Änderungen verwerfen?']);
+	// Zurück-Geste (popstate): ebenso gefragt, „Verwerfen“ geht den Schritt zurück
+	await page.locator('a[href*="id=s1"]').first().click();
+	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
+	await page.getByLabel('Notiz').fill('noch einmal');
+	await page.goBack();
+	await expect(ask).toBeVisible();
+	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
+	await ask.getByRole('button', { name: 'Verwerfen' }).click();
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
+});
+
+test('Zurück-Geste bei offenem Sheet: erst schließt das Sheet, dann genau eine Rückfrage', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await openEdit(page);
+	await page.getByLabel('Notiz').fill('geändert');
+	await page.getByRole('button', { name: 'Satz 1 Beinpresse: Art und Reserve' }).click();
+	const set = page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' });
+	await expect(set).toBeVisible();
+	// keine gestapelten Sheets: das Satz-Sheet schließt, die Rückfrage folgt allein
+	await page.goBack();
+	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
+	await expect(ask).toBeVisible();
+	await expect(set).toHaveCount(0);
+	await expect(page.getByRole('dialog')).toHaveCount(1);
+	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
+	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByLabel('Notiz')).toHaveValue('geändert');
+	// danach wieder gefragt
+	await page.goBack();
+	await expect(ask).toBeVisible();
+	await ask.getByRole('button', { name: 'Verwerfen' }).click();
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
 });
 
 test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ page }) => {

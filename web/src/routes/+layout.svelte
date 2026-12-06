@@ -34,6 +34,7 @@
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import { isNative } from '$lib/platform';
 	import TabBar from '$lib/TabBar.svelte';
+	import AppBanner from '$lib/AppBanner.svelte';
 	import { showsTabs } from '$lib/nav';
 	import { canViewTransition, installSwitchGlow, moments, navTransition, reducedMotion, tabsStay, isFeier } from '$lib/motion';
 	// Schalter „Erfolge zeigen“ (Erfolge K1): aus = jede Feier sofort im Endzustand; Rückmeldungen laufen weiter
@@ -178,4 +179,4 @@
 </script>
 
 {@render children()}
-{#if showTabs}<TabBar />{/if}
+{#if showTabs}<AppBanner update={updated.current} blockState={updateState} /><TabBar />{/if}

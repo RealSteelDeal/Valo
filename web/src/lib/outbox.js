@@ -169,6 +169,8 @@ async function doFlush() {
 		} catch (e) {
 			// Netz weg oder Server-Fehler: Stand bleibt erhalten, nächster Versuch später.
 			it.error = e?.status === 0 || e?.isAbort ? '' : String(e?.message || e).slice(0, 200);
+			// Status für den deutschen Text der Hinweisleiste (`uploadErrorText`); der SDK-Text ist meist englisch
+			it.errorStatus = it.error ? Number(e?.status) || 0 : 0;
 			save();
 			return;
 		}

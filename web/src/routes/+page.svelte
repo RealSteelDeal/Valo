@@ -1,4 +1,5 @@
 <script>
+	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -36,7 +37,6 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Clock from '@lucide/svelte/icons/clock';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import CloudCheck from '@lucide/svelte/icons/cloud-check';
 	import Check from '@lucide/svelte/icons/check';
@@ -56,7 +56,7 @@
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
 	import { coach } from '$lib/coach';
-	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, offlinePlacement, staggerDelay, pressWave } from '$lib/motion';
+	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, staggerDelay, pressWave } from '$lib/motion';
 	import { planStart, startCalm, readSeen, writeSeen, showAchievements, feierLocked, weightFlash, doneId } from '$lib/achieve';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
@@ -242,7 +242,6 @@
 		});
 	});
 	// F6 c: Offline-Hinweis unten über der Tab-Leiste (Start hat keine feste Aktionsleiste)
-	const offPlace = offlinePlacement({ tabs: true });
 	// E7 b / A4 c: Ohne Auswertungsstand beim Öffnen (erstes Laden, kein Cache) steht für „Zuletzt“ ein Gerüst, danach
 	// erscheint die Zeile einmal; mit Cache, beim Tab-Wechsel und Neuladen sofort.
 	const firstLoad = !statsData;
@@ -435,7 +434,7 @@
 	});
 </script>
 
-<main bind:this={mainEl} class:offline={!!user && !online && !loginGate.pending}>
+<main bind:this={mainEl}>
 	{#if !user || loginGate.pending}
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark /></h1>
@@ -458,7 +457,7 @@
 				<!-- nur der Upload-Stand: ob offline, sagt der Hinweis unten (keine Dublette, Einfach Regel 8) -->
 				<div class="sync wait" role="status">
 					<CloudUpload aria-hidden="true" />
-					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} auf Upload{#if outbox[0]?.error}{` · Fehler: ${outbox[0].error}`}{/if}</span>
+					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} auf Upload</span>
 				</div>
 			{:else}
 				<!-- D15 c: Wisch in --success-soft, bleibt bis zum Verlassen der Seite -->
@@ -466,9 +465,7 @@
 			{/if}
 		{/snippet}
 		<PageHeader title={greeting} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
-		{#if !online}
-			<p class="offbar" data-place={offPlace} role="status" data-testid="offline-bar"><WifiOff aria-hidden="true" /><span><b>Offline</b>{#if !outbox.length}{' · '}Einheiten werden später hochgeladen{/if}</span></p>
-		{/if}
+		<!-- offline: Hinweisleiste des Layouts unten über der Tab-Leiste (AppBanner, R7; vorher nur hier) -->
 
 		{#if live.s}
 			<Button href="/einheit" size="lg" class="resume primary mt-5 h-12 w-full justify-between">
@@ -617,7 +614,7 @@
 		<!-- Andere Routinen (V13 b): Text ist kein Knopf, rechts zwei Symbol-Ziele (Zeitbudget, Starten) -->
 		<h2 class="tl-group-label rgroup">{hasToday ? 'Weitere Routinen' : 'Training starten'}</h2>
 		{#if !catalog.templates.length}
-			<p class="mute">Routinen werden geladen …</p>
+			<Skeleton kind="list" rows={2} label="Routinen werden geladen …" testid="routines-skeleton" />
 		{/if}
 		{#if others.length}
 			<ul class="rowbox tpls">
@@ -795,16 +792,6 @@
 	/* D11 b: Glanz über das Band der Heute-Karte (nur als Teil von D3 b): gleiche Lage und Kante wie .tl-hero::before */
 	.hero-gloss { position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise)); clip-path: var(--hero-band-clip); overflow: hidden; pointer-events: none; z-index: 1; }
 	.hero-gloss i { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--primary-foreground) 70%, transparent) 50%, transparent 80%); }
-	/* F6 c: Offline-Hinweis unten über der Tab-Leiste, blendet ein; der Inhalt bekommt darunter Platz */
-	.offbar {
-		position: fixed; z-index: 7; left: 16px; right: 16px; bottom: calc(68px + env(safe-area-inset-bottom) + 8px);
-		margin: 0 auto; max-width: 560px; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; box-sizing: border-box;
-		border-radius: var(--card-radius); background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--card-shadow); /* Status, kein Bedienelement: Kante nur dekorativ (--border), nicht --control-border */
-		font-size: 14px; color: var(--foreground); animation: off-in 200ms var(--ease-out) backwards;
-	}
-	.offbar :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }
-	@keyframes off-in { from { opacity: 0; transform: translateY(8px); } }
-	main.offline { padding-bottom: 88px; } /* Hinweis bis zwei Zeilen (360 px) samt Abstand */
 	/* D15 c: Wisch in --success-soft (600 ms), Endzustand = voll (keine Füllung über das Ende hinaus nötig) */
 	.sync.upl { position: relative; isolation: isolate; width: fit-content; padding: 4px 10px; border-radius: var(--radius-control); font-size: 14px; font-weight: 600; color: var(--success-ink); gap: 6px; }
 	.sync.upl::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--success-soft); transform-origin: left center; animation: upl-wipe 600ms var(--ease-out) backwards; }
@@ -821,6 +808,6 @@
 	.sk1 { height: 14px; width: 60%; }
 	.sk2 { height: 12px; width: 40%; }
 	@media (prefers-reduced-motion: reduce) {
-		.offbar, .sync.upl::before, .bodyrow.flash::before { animation: none; }
+		.sync.upl::before, .bodyrow.flash::before { animation: none; }
 	}
 </style>

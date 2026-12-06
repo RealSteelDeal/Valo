@@ -6,6 +6,7 @@
 	Netz; ohne Netz bleibt der zuletzt geladene Stand der Seite stehen.
 -->
 <script>
+	import Skeleton from './Skeleton.svelte';
 	import CodeSheet from './CodeSheet.svelte';
 	import Message from './Message.svelte';
 	import { loadInvites, createInvite, revokeCode, createResetCode, inviteRows, lockReasons, canInvite, freeText, inviteError } from './invite.js';
@@ -87,7 +88,7 @@
 	{#if loadErr && !list}
 		<Message kind="error" text={loadErr} />
 	{:else if !list}
-		<p class="mute" role="status">{online ? 'Wird geladen …' : 'Braucht Netz.'}</p>
+		{#if online}<Skeleton kind="lines" rows={2} label="Einladungen werden geladen …" testid="invite-skeleton" />{:else}<p class="mute" role="status">Braucht Netz.</p>{/if}
 	{:else}
 		{#if list.quota > 0}
 			<p class="free"><b>{freeText(list.free)}</b> <span class="mute">von {list.quota}</span></p>

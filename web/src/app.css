@@ -452,6 +452,33 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	/* Rand-Licht (traceBorder, Baustein für D3 b/D10 b ab E3): SVG über dem Rand, bedient nichts */
 	.tl-trace { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: visible; }
 
+	/* Leerzustand (Redesign R7, Konzept 11.4, EmptyState.svelte): Icon im --muted-Kreis, Titel, ein Satz, eine Aktion.
+	   Groß als Seite bzw. Karte (Icon 32 px im 64-px-Kreis), klein in einer Karte (22 px im 44-px-Kreis). */
+	.tl-empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 24px 16px; }
+	.tl-empty-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--muted); color: var(--icon); }
+	.tl-empty-icon svg { width: 32px; height: 32px; }
+	.tl-empty-title { margin: 0; font: var(--card-title-weight) var(--card-title-size)/1.2 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); letter-spacing: var(--card-title-tracking); color: var(--heading); }
+	.tl-empty-text { margin: 0; color: var(--muted-foreground); font-size: 15px; line-height: 1.45; max-width: 36ch; }
+	.tl-empty-acts { display: grid; justify-items: center; gap: 8px; margin-top: 4px; }
+	.tl-empty--sm { padding: 12px; }
+	.tl-empty--sm .tl-empty-icon { width: 44px; height: 44px; }
+	.tl-empty--sm .tl-empty-icon svg { width: 22px; height: 22px; }
+
+	/* Ladegerüst (Skeleton.svelte): Form wie das Ergebnis, Blöcke aus .tl-skeleton */
+	.tl-skel { display: grid; gap: 8px; }
+	.tl-skel.fskel { margin-top: 18px; }
+	.tl-skel-row { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px var(--card-pad); box-sizing: border-box; }
+	.tl-skel-row + .tl-skel-row { border-top: 1px solid var(--border); }
+	.tl-skel-kind { width: 36px; height: 36px; flex: none; }
+	.tl-skel-lines { flex: 1; display: grid; gap: 8px; }
+	.tl-skel-line { height: 12px; }
+	.tl-skel-line--title { height: 16px; width: 60%; }
+	.tl-skel-line--short { width: 40%; }
+	.tl-skel-field { display: grid; gap: 6px; }
+	.tl-skel-input { height: var(--control-h); }
+	.tl-skel-chart { display: flex; align-items: flex-end; gap: 10px; height: 120px; border-bottom: 1px solid var(--border); }
+	.tl-skel-chart > span { flex: 1; border-radius: 4px 4px 0 0; }
+
 	/* A4 c: Lade-Gerüst. Erst nach 300 ms sichtbar (kürzere Ladezeiten blitzen nicht), Schimmer genau dreimal (≈ 5 s),
 	   danach ruhig. Reduziert: kein Schimmer. Einsatz, sobald eine Seite einen Ladezustand bekommt (E3/E9). */
 	@keyframes tl-skeleton-in { from { opacity: 0; } }

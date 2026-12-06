@@ -59,7 +59,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&nachgetragen/);
-	await expect(page.getByRole('status')).toHaveText('Einheit nachgetragen.');
+	await expect(page.getByRole('tabpanel', { name: 'Einheiten' }).getByRole('status')).toHaveText('Einheit nachgetragen.');
 	await expect(page.locator('.list').getByText('noch nicht hochgeladen')).toBeVisible();
 	await expect(page.locator('.list')).toContainText('Ganzkörper · Krafttag');
 	expect(db.sessions).toHaveLength(1); // nur die frühere Einheit
@@ -178,15 +178,15 @@ test('Zukunft: Start morgen wird markiert, nichts gespeichert; „Ändern“ (Ro
 	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
 	await page.getByLabel('Datum und Startzeit').fill('2026-01-05T10:00');
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	const seen = [];
-	page.on('dialog', (d) => { seen.push(d.message()); return d.dismiss(); });
+	const ask = page.getByRole('dialog', { name: 'Eingaben verwerfen?' });
 	await page.getByRole('button', { name: 'Routine ändern' }).click();
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
-	expect(seen).toEqual([]);
+	await expect(ask).toHaveCount(0);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByLabel('Notiz').fill('Laufen draußen');
 	await page.getByRole('button', { name: 'Routine ändern' }).click();
-	await expect.poll(() => seen).toEqual(['Eingaben verwerfen?']);
+	await ask.getByRole('button', { name: 'Abbrechen' }).click(); // Rückfrage als Sheet (R7)
+	await expect(ask).toHaveCount(0);
 	await expect(page.getByLabel('Notiz')).toHaveValue('Laufen draußen');
 });
 
@@ -250,8 +250,8 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	// Rückgängig gehört zum Formular: nach „Ändern“ (andere Routine) holt es keine Übung der alten Routine zurück
 	await bp.getByRole('button', { name: 'Nicht gemacht' }).click();
 	await expect(page.locator('.toast')).toContainText('Beinpresse: nicht gemacht');
-	page.once('dialog', (d) => d.accept()); // „Eingaben verwerfen?“
 	await page.getByRole('button', { name: 'Routine ändern' }).click();
+	await page.getByRole('dialog', { name: 'Eingaben verwerfen?' }).getByRole('button', { name: 'Verwerfen' }).click();
 	await expect(page.locator('.toast')).toHaveCount(0);
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
 	await page.getByRole('button', { name: 'Weiter' }).click();

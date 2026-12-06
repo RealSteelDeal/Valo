@@ -8,13 +8,13 @@ import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { guardSend, reachedServer } from '../../src/lib/safeSend.js';
 
 const seed = loadSeed();
-let db, failAt, lostAt, calls, lostError;
+let db, failAt, failStatus, lostAt, calls, lostError;
 
 function mockApi() {
 	pb.collection = (name) => ({
 		create: async (d) => {
 			calls++;
-			if (calls === failAt) { const e = new Error('Netz weg'); e.status = 0; throw e; }
+			if (calls === failAt) { const e = new Error(failStatus ? 'Something went wrong while processing your request.' : 'Netz weg'); e.status = failStatus; throw e; }
 			if (name === 'sessions' && db.sessions.some((s) => s.client_id === d.client_id)) { const e = new Error('unique'); e.status = 400; throw e; }
 			const r = { id: `${name}_${db[name].length}`, ...d };
 			db[name].push(r);
@@ -37,6 +37,7 @@ beforeEach(() => {
 	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
 	db = { sessions: [], set_logs: [], cardio_logs: [] };
 	failAt = -1;
+	failStatus = 0;
 	lostAt = -1;
 	calls = 0;
 	mockApi();
@@ -253,4 +254,21 @@ test('Ohne Netz (Status 0 ohne Antwort) zählt nichts als angelegt', async () =>
 	assert.equal(readOutbox()[0].doneSets, 1);
 	assert.equal(readOutbox()[0].error, '');
 	assert.equal(db.set_logs.length, 1);
+});
+
+test('Server-Fehler: Eintrag bleibt mit Fehler und Status (für den deutschen Text der Hinweisleiste)', async () => {
+	failAt = 2;
+	failStatus = 503;
+	enqueue(entry('s1'));
+	await flush();
+	const it = readOutbox()[0];
+	assert.ok(it.error);
+	assert.equal(it.errorStatus, 503);
+	// danach ohne Netz: kein Fehler, kein Status
+	calls = 0;
+	failAt = 1;
+	failStatus = 0;
+	await flush();
+	assert.equal(readOutbox()[0].error, '');
+	assert.equal(readOutbox()[0].errorStatus, 0);
 });

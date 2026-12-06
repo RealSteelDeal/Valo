@@ -16,6 +16,9 @@
 	import { readProfile, profileValues } from '$lib/profile';
 	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
 	import ActivityRow from '$lib/ActivityRow.svelte';
+	import Skeleton from '$lib/Skeleton.svelte';
+	import EmptyState from '$lib/EmptyState.svelte';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
 	// `cache`: Server-Stand je Seitenaufruf von /verlauf (Abrufe als Promises), damit ein Segmentwechsel nicht neu lädt
 	let { cache = null } = $props();
 	const profile = profileValues(readProfile());
@@ -135,20 +138,16 @@
 
 <div class="sessions">
 	{#if notice}<Message class="notice" kind={notice[0]} box text={notice[1]} />{/if}
-	{#if offline}<p class="mute">Offline – hier steht nur, was noch nicht hochgeladen ist.</p>{/if}
+	{#if offline}<p class="mute">Ohne Netz steht hier nur, was noch nicht hochgeladen ist.</p>{/if}
 
 	{#if server === null}
 		<!-- A4 c: Gerüst statt Text, sichtbar erst nach 300 ms (kürzere Ladezeiten blitzen nicht) -->
-		<div class="skel" aria-busy="true" data-testid="list-skeleton">
-			<span class="sr-only">Einheiten werden geladen …</span>
-			{#each [0, 1, 2] as i (i)}<span class="tl-skeleton srow" aria-hidden="true"></span>{/each}
-		</div>
+		<Skeleton kind="list" label="Einheiten werden geladen …" testid="list-skeleton" class="slist-skel" />
 	{:else if !rows.length}
-		<!-- Leerzustand (Einfach 3.3): ein Satz, eine Aktion -->
-		<section class="card empty" data-empty="">
-			<p>Hier erscheinen deine Trainings. Starte eins auf der Startseite – oder trag ein vergangenes nach.</p>
+		<!-- Leerzustand (Einfach 3.3, R7 EmptyState): Titel, ein Satz, eine Aktion -->
+		<EmptyState icon={ListChecks} title="Noch keine Einheiten" text="Hier erscheinen deine Trainings. Starte eins auf der Startseite – oder trag ein vergangenes nach." card class="slist-empty" data-empty="">
 			<a class="btn primary" href="/">Zur Startseite</a>
-		</section>
+		</EmptyState>
 	{:else}
 		{#each rows as m (m.label)}
 			<section>
@@ -180,12 +179,9 @@
 
 <style>
 	:global(.notice) { margin-top: 14px; font-weight: 600; }
-	.skel { display: grid; gap: 8px; margin-top: var(--section-gap); }
-	.srow { display: block; height: var(--row-min-sub); border-radius: var(--card-radius); }
+	:global(.slist-skel), :global(.slist-empty) { margin-top: var(--section-gap); }
 	section { margin-top: var(--section-gap); }
 	.month { margin: 0 0 8px; }
-	.empty { display: grid; gap: 12px; }
-	.empty p { margin: 0; font-size: 15px; line-height: 1.45; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
 	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--ink); text-decoration: none; }

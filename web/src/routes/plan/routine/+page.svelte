@@ -1,6 +1,7 @@
 <script>
 	// Routineneditor: Blöcke als Karten, Cardio und Übungen in Sheets, Umsortieren am Griff. Jede
 	// Änderung landet nach 300 ms als lokaler Entwurf; gespeichert wird nur online über „Speichern“.
+	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -499,7 +500,7 @@
 	{#if missing}
 		<p class="mute">Routine nicht gefunden. <a href="/plan">Zum Plan</a></p>
 	{:else if !form}
-		<p class="mute">Lädt …</p>
+		<Skeleton kind="card" rows={3} label="Routine wird geladen …" testid="routine-skeleton" class="fskel" />
 	{:else}
 		{#if offer}
 			<div class="banner card" role="status">

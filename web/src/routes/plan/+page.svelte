@@ -1,6 +1,7 @@
 <script>
 	// Plan: Wochenplan (welche Routine an welchem Tag) und die Routinen selbst. Alles hier speichert
 	// sofort (nur online) und bietet 5 s „Rückgängig“ statt Rückfragen.
+	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -466,7 +467,7 @@
 		</SectionTitle>
 		{#if sorting}<p class="sorthint mute">Ziehen am Griff ändert die Reihenfolge.</p>{/if}
 		{#if !list.length}
-			<p class="mute">Routinen werden geladen …</p>
+			<Skeleton kind="list" rows={2} label="Routinen werden geladen …" testid="routines-skeleton" />
 		{/if}
 		{#if own.length}
 			<SortList items={own} key={(r) => r.id} label={(r) => r.name} onmove={reorder} class="rlist" insetBottom={100} {sorting}>
@@ -515,7 +516,7 @@
 			<button onclick={() => moveBy(1)} disabled={own.at(-1)?.id === menu.id}><ArrowDown aria-hidden="true" />Nach unten</button>
 			<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Löschen</button>
 		</div>
-		{#if !online}<p class="mute">Offline – Änderungen an Routinen gehen nur mit Netz.</p>{/if}
+		{#if !online}<p class="mute">Änderungen an Routinen gehen nur mit Netz.</p>{/if}
 	{/if}
 </BottomSheet>
 
