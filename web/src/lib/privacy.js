@@ -211,7 +211,7 @@ export const serverLocation = (about, state = 'ok') => notOk(state) || (typeof a
 /** Kurzform des Server-Stands (Commit). */
 export const shortVersion = (v, state = 'ok') => notOk(state) || (typeof v === 'string' && /^[0-9a-f]{7,64}$/i.test(v) ? v.slice(0, 7) : typeof v === 'string' && v.trim() ? v.trim().slice(0, 20) : PENDING);
 
-/** Stand der App aus der SvelteKit-Version (Build-Zeitpunkt in ms) als „5. 12. 2026, 14:03“, sonst der Wert selbst. */
+/** Stand der App aus der SvelteKit-Version (Build-Zeitpunkt in ms) als „5.12.2026, 14:03“, sonst der Wert selbst. */
 export function appBuild(v) {
 	const s = String(v ?? '').trim();
 	if (!/^\d{12,14}$/.test(s)) return s || PENDING;
@@ -230,7 +230,7 @@ export async function loadAbout() {
 	}
 }
 
-/** „5. 12. 2026“ aus YYYY-MM-DD. */
+/** „5.12.2026“ aus YYYY-MM-DD. */
 export const fmtDate = (iso) => {
 	const [y, m, d] = String(iso).split('-').map(Number);
 	return `${d}.${m}.${y}`;

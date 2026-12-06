@@ -78,7 +78,7 @@
 	const goal = $derived(goalFromPlan(plan, list, { phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog.exercises }));
 	// Soll seit der Umstellung (Eintrag ab 2000): kein Datum, nur der Hinweis auf die Wochen
 	const since = $derived(goalSince(gLog, new Date()));
-	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${String(since.getDate()).padStart(2, '0')}.${String(since.getMonth() + 1).padStart(2, '0')}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
+	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${since.getDate()}.${since.getMonth() + 1}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
 	const meta = (r) => {
 		const st = routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises);
 		const days = routineDays(plan, r, list);

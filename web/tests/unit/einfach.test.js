@@ -122,6 +122,8 @@ test('Datum: Tag und Monat ohne führende Null und ohne Leerzeichen (B19)', asyn
 		const src = withoutComments(readFileSync(f, 'utf8'));
 		assert.doesNotMatch(src, /(day|month): '2-digit'/, f);
 		assert.doesNotMatch(src, /getDate\(\)\}\. \$\{|\$\{d\}\. \$\{m\}\. /, f);
+		// von Hand gebaute Daten mit führender Null („07.12.“): auf zwei Stellen aufgefüllt, dann ein Punkt
+		assert.doesNotMatch(src, /padStart\(2, '0'\)\}\.|\bpad\([^)]*\)\}\./, f);
 		// feste Daten in Texten ebenso („4.12.2026“, nicht „4. 12. 2026“)
 		assert.doesNotMatch(src, /\b\d{1,2}\. \d{1,2}\. \d{4}\b/, f);
 	}

@@ -134,7 +134,7 @@ export function activityLine(a) {
 	return [`${a.duration_min} min`, intensityOf(a.intensity)?.label, km ? `${fmtKm(km)} km` : ''].filter(Boolean).join(' · ');
 }
 
-/** Tag und Uhrzeit wie bei den Einheiten in /einheiten: „Do., 03.12. · 17:30“. */
+/** Tag und Uhrzeit wie bei den Einheiten in /einheiten: „Do., 3.12. · 17:30“. */
 export function activityWhen(started) {
 	const d = started instanceof Date ? started : new Date(String(started).replace(' ', 'T'));
 	return `${d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}`;
