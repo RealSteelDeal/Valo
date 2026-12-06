@@ -10,7 +10,7 @@
 // Ziele (U6, E5) über coachGoals.js; „Was fällt schwer?“ und BMI-Automatik (U6, E6) über ease.js nur in der Kandidatenwahl
 // (S1, S2, S3, S18 (c), S25): sortiert um, schließt nichts aus, kein eigenes Signal „BMI“.
 import { isWork } from './sets.js';
-import { findRecords } from './records.js';
+import { countRecords } from './milestones.js';
 import { weekStart } from './stats.js';
 import { goalAt, goalFromPlan } from './goal.js';
 import { routineFor, isOptional, dayEntries, dayShort, WEEK_ORDER } from './schedule.js';
@@ -1005,13 +1005,8 @@ function s22(c) {
 	if (!c.entries.length) return null;
 	const since = dateOnly(addDays(c.now, -HEAD_DAYS));
 	const tracking = (key) => trackingOf(c.byKey[key]);
-	const history = [];
-	let records = 0;
-	for (const e of c.entries) {
-		const work = (e.sets || []).filter(isWork);
-		if (new Date(e.started) >= since) records += findRecords(work, history, tracking).filter((x) => x.type !== 'first').length;
-		history.push(...work);
-	}
+	// dieselbe Zählung wie die Meilensteine „Bestwerte“ (P3 B12)
+	const records = countRecords(c.entries, tracking, { from: since });
 	const cur = weekStart(c.now);
 	const first = weekStart(new Date(c.entries[0].started));
 	const weeks = [];

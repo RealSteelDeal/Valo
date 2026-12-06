@@ -4,7 +4,7 @@ import { isWork } from './sets.js';
 import { findRecords } from './records.js';
 import { regressionHint, fromLegacy, cachedCatalog, routines } from './data.js';
 import { loadStep } from './loadsteps.js';
-import { buildEntries, cachedStatsData, weekStart, streakFor } from './stats.js';
+import { buildEntries, cachedStatsData, weekStart } from './stats.js';
 import { planVolume, entriesVolume, fmtSets } from './volume.js';
 import { planForDay, routineFor } from './schedule.js';
 import { trackingOf, stressOf } from './exercises.js';
@@ -16,7 +16,6 @@ import { readProfile } from './profile.js';
 import { cachedPhaseLog, phaseAt, dayKey } from './phase.js';
 import { routineFingerprint } from './plantrace.js';
 import { planEntry, isOwnRoutine } from './planentry.js';
-import { progress, pausedOf } from './progressField.js';
 
 // Tipps (Bericht 7.5): wenige Regeln mit geprüften Quellen, Mindestdaten und Cooldown, höchstens ein Tipp je
 // Fläche. Nie in Push, lokalen Mitteilungen, CSV oder Apple Health. Zustand am Konto (users.tips):
@@ -28,7 +27,7 @@ export const TIP_CATS = [ // Reihenfolge = Priorität (G)
 	{ key: 'plan', label: 'Plan' },
 	{ key: 'leistung', label: 'Leistung' },
 	{ key: 'alltag', label: 'Alltag' },
-	{ key: 'motivation', label: 'Motivation' }
+	{ key: 'motivation', label: 'Motivation' } // ohne Regel seit EF-2 (Serie → Meilensteine); bleibt für gespeicherte `cats`
 ];
 export const COOLDOWN_DAYS = 14; // (G)
 export const ACK_DAYS = 30; // (G)
@@ -378,7 +377,7 @@ export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = 
  * plan = users.notify.plan, goalLog = users.goal_log, phaseKey = phaseAt(cachedPhaseLog(), now), now Pflicht.
  * running: laufende Einheit hat heute begonnen. stepOf(key): kleinster Gewichtsschritt (Vorgabe loadStep).
  */
-export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal, stepOf, paused } = {}) {
+export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal, stepOf } = {}) {
 	const exercises = catalog.exercises || [];
 	const past = entries.filter((e) => new Date(e.started) <= now).sort((a, b) => new Date(a.started) - new Date(b.started));
 	const c = isObj(coach) && !coach.cleared ? coach : {};
@@ -403,8 +402,6 @@ export function tipContext({ entries = [], catalog = { exercises: [], templates:
 		goal: goalOfWeek,
 		repsOf: (key) => repsBy[key] || '',
 		stepOf: stepOf || ((key) => loadStep(key)),
-		// Pausen der Serie (Erfolge EF-1): der Serien-Tipp zählt dieselbe Serie wie Start und Auswertung
-		paused,
 		kraft: past.filter((e) => e.kind === 'kraft')
 	};
 }
@@ -422,7 +419,6 @@ export function readTipContext(now = new Date(), extra = {}) {
 		now,
 		goalLog: goalLogField.get(),
 		phaseKey: phaseAt(cachedPhaseLog(), now),
-		paused: pausedOf(progress.get()),
 		...extra
 	});
 }
@@ -431,7 +427,6 @@ export function readTipContext(now = new Date(), extra = {}) {
 
 const linkOf = (entry) => ({ href: entry.href, label: entry.label });
 const lastKraftSets = (ctx) => ctx.kraft.slice(-3).flatMap((e) => (e.sets || []).filter(isWork));
-const MILESTONES = [4, 8, 12, 26, 52];
 
 /** Regel: { id, cat, surfaces, cooldownDays, sources, once?, minData(ctx, arg), when(ctx, arg) → null | { title, text, data, arg?, link? } } */
 export const TIPS = [
@@ -636,22 +631,11 @@ export const TIPS = [
 				data: { lines: ['Arbeit laut Trainingsprofil: sitzend', 'Heute keine Einheit und kein Trainingstag im Wochenplan'] }
 			};
 		}
-	},
-	{
-		id: 'streak', cat: 'motivation', surfaces: ['summary', 'auswertung'], cooldownDays: 1, once: true, sources: [55],
-		minData: (ctx) => ctx.entries.length > 0,
-		when(ctx) {
-			const n = streakFor(ctx.entries, { goal: ctx.goal, now: ctx.now, paused: ctx.paused });
-			if (!MILESTONES.includes(n)) return null;
-			return {
-				arg: n,
-				title: `${n} Wochen in Folge`,
-				text: `Dein Kraft-Soll hast du ${n} Wochen in Folge geschafft. Sichtbarer Fortschritt hilft beim Dranbleiben.`,
-				data: { lines: [`Wochen in Folge mit erfülltem Kraft-Soll: ${n}`], note: 'Untersucht an chronisch Kranken und Älteren; dass es für dich genauso gilt, ist eine Annahme.' }
-			};
-		}
 	}
 ];
+
+/** Kategorien mit mindestens einer Regel (Einstellungen → Tipps zeigt nur diese). */
+export const ACTIVE_TIP_CATS = TIP_CATS.filter((c) => TIPS.some((t) => t.cat === c.key));
 
 const ORDERED = TIPS.map((t, i) => ({ t, i })).sort((a, b) => CAT_KEYS.indexOf(a.t.cat) - CAT_KEYS.indexOf(b.t.cat) || a.i - b.i).map((x) => x.t);
 const TIP = Object.fromEntries(TIPS.map((t) => [t.id, t]));

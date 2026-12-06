@@ -27,8 +27,9 @@ beforeEach(() => {
 test('Fassung, Kennungen und Herkunft wie im Go-Paket', () => {
 	assert.equal(Number(/const PolicyVersion = (\d+)/.exec(goSrc('account.go'))[1]), POLICY_VERSION);
 	// P4-6 erhöht die Fassung einmal (Fotos, Aktivitäten, eigene Messwerte; koerper-p4.md 4, Entscheidung 24).
-	// F-E4 erhöht sie auf 3 (Verschlüsselung), Erfolge EF-1 auf 4 (Pausen der Serie in der Kategorie Trainings, erfolge.md 7).
-	assert.equal(POLICY_VERSION, 4);
+	// F-E4 erhöht sie auf 3 (Verschlüsselung), Erfolge EF-1 auf 4 (Pausen der Serie in der Kategorie Trainings, erfolge.md 7),
+	// EF-2 auf 5 (gezeigte Meilensteine; Fassung 4 war schon ausgeliefert).
+	assert.equal(POLICY_VERSION, 5);
 	// Der E2E-Mock meldet dieselbe Fassung wie /api/about.
 	const mock = readFileSync(new URL('../helpers/mock-api.js', import.meta.url), 'utf8');
 	assert.match(mock, new RegExp(`server_location: '', policy: ${POLICY_VERSION},`));

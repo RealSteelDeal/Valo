@@ -17,6 +17,8 @@
 	import { repRecords } from '$lib/records';
 	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
 	import StreakSheet from '$lib/StreakSheet.svelte';
+	import MilestoneSheet from '$lib/MilestoneSheet.svelte';
+	import { milestoneState, milestoneSummary, freshOf, milestoneName, restText, syncCelebrated, markCelebrated } from '$lib/milestones';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster } from '$lib/toast.svelte.js';
 	import LineChart from '$lib/LineChart.svelte';
@@ -26,7 +28,7 @@
 	import { entriesVolume, avgVolume, volumeRows, planVolume, fmtSets, GROUPS, FOCUS_UNITS } from '$lib/volume';
 	import { muscleLabel } from '$lib/muscles';
 	import TipCard from '$lib/TipCard.svelte';
-	import { pickTips, tipContext } from '$lib/tips';
+	import { pickTips, tipContext, tipsState } from '$lib/tips';
 
 	// Der Export liegt seit E2 unter Einstellungen → Daten (Konzept Einfach 3.0); `?tab=export` leitet dorthin.
 	const TABS = [['woche', 'Woche'], ['uebung', 'Übungen'], ['schulter', 'Schulter']];
@@ -50,6 +52,8 @@
 	// Serie mit Pausen (Erfolge EF-1): Pausen am Konto (users.progress), lokal zuerst, offline nachgereicht
 	let prog = $state(progress.get());
 	let streakOpen = $state(false);
+	let milesOpen = $state(false);
+	let milesFresh = $state([]);
 	let sheetNow = $state(new Date());
 	const toast = toaster();
 
@@ -65,6 +69,10 @@
 	// dieselbe Serie wie Startseite und Tipp: über alle Wochen seit der ersten Einheit, nicht nur die 8 der Tabelle
 	const streak = $derived(streakFor(entries, { goal: goalOf(gLog, catalog.templates), paused }));
 	const pause = $derived(pauseState(prog, new Date()));
+	// Meilensteine (Erfolge EF-2): immer neu aus Server + Outbox; Zeile erst ab dem ersten erreichten (Einfach 6)
+	const byKey = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, e])));
+	const miles = $derived(data ? milestoneState(entries, { goal: goalOf(gLog, catalog.templates), paused, tracking: (k) => trackingOf(byKey[k]), progress: prog }) : []);
+	const milesSum = $derived(milestoneSummary(miles));
 	// Zeile „Serie“ (A21): nur ab Serie ≥ 1 oder bei laufender Pause – ohne Serie gibt es nichts zu schützen (G)
 	const showStreak = $derived(streak > 0 || pause.mode === 'paused');
 	// Tabelle ab der Woche der ersten Einheit bzw. Aktivität statt Zeilen voller Nullen.
@@ -148,14 +156,14 @@
 	let exTipKey = null;
 	function tipCtx() {
 		const today = new Date();
-		return tipContext({ entries, catalog, coach: coachV, profile: readProfile(), plan: notifyV.plan, list: routines(catalog.templates), now: today, goalLog: gLog, phaseKey: phaseAt(cachedPhaseLog(), today), goal: goalOf(gLog, catalog.templates), paused: pausedOf(prog) });
+		return tipContext({ entries, catalog, coach: coachV, profile: readProfile(), plan: notifyV.plan, list: routines(catalog.templates), now: today, goalLog: gLog, phaseKey: phaseAt(cachedPhaseLog(), today), goal: goalOf(gLog, catalog.templates) });
 	}
 	$effect(() => {
 		if (!data || tipsPicked) return;
 		tipsPicked = true;
 		const ctx = untrack(tipCtx);
 		sectionTips = {
-			woche: pickTips(ctx, 'auswertung', { only: ['soll_missed', 'fatigue', 'streak'] })[0] || null,
+			woche: pickTips(ctx, 'auswertung', { only: ['soll_missed', 'fatigue'] })[0] || null,
 			schulter: pickTips(ctx, 'auswertung', { only: ['shoulder_rise'] })[0] || null
 		};
 	});
@@ -176,9 +184,28 @@
 	async function load() {
 		catalog = await loadCatalog();
 		goalLog.sync();
-		progress.sync();
+		const synced = progress.sync();
 		data = await loadStatsData();
 		actUploaded = readUploadedActivities();
+		seedMilestones(synced);
+	}
+	// Erster Start (P3-A22): Fehlt `celebrated`, gelten schon erreichte Meilensteine still als gefeiert; gezeigte
+	// Serien-Tipps (`streak:<n>`) werden übernommen. Nur mit frischem Serverstand und nach dem Abgleich des Kontofelds,
+	// sonst hielte ein Gerät ohne Daten Bestand für neu bzw. überdeckte einen „Neu“-Stand eines anderen Geräts.
+	async function seedMilestones(synced) {
+		try { await synced; } catch { return; }
+		if (!data || data.offline || !data.at) return;
+		const cur = progress.get();
+		const state = milestoneState(buildEntries(data, readOutbox(), catalog), { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(cur), tracking: (k) => trackingOf(byKey[k]), progress: cur });
+		const next = syncCelebrated(cur, state, { seen: tipsState.locked?.() ? null : tipsState.get().seen });
+		if (next) progress.set(next);
+	}
+	// „Neu“ bleibt sichtbar, solange das Sheet offen ist; gemerkt als gefeiert wird beim Öffnen (P3 3.7)
+	function openMiles() {
+		milesFresh = freshOf(miles).map((m) => m.id);
+		milesOpen = true;
+		const next = markCelebrated(progress.get(), milesFresh);
+		if (next) progress.set(next);
 	}
 
 	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -228,6 +255,7 @@
 	import Gauge from '@lucide/svelte/icons/gauge';
 	import Flame from '@lucide/svelte/icons/flame';
 	import CirclePause from '@lucide/svelte/icons/circle-pause';
+	import Medal from '@lucide/svelte/icons/medal';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import KpiRow from '$lib/KpiRow.svelte';
 	import Trophy from '@lucide/svelte/icons/trophy';
@@ -304,6 +332,17 @@
 							<span class="sbody">
 								<span class="stitle">Serie · {streak}&nbsp;{streak === 1 ? 'Woche' : 'Wochen'} in Folge</span>
 								<span class="ssub">{#if pause.mode === 'paused'}pausiert bis {weekdayDay(pause.current.to)}{:else if pause.mode === 'wait'}Pausieren wieder ab {weekdayDay(pause.next)}{:else}Pausieren, wenn eine Woche ausfällt{/if}</span>
+							</span>
+							<ChevronRight class="schev" aria-hidden="true" />
+						</button>
+					{/if}
+					{#if milesSum}
+						<!-- Zeile „Meilensteine“ (C1, Ebene 2): öffnet das Raster; „Neu“ nennt einen ungefeierten -->
+						<button type="button" class="streakrow" aria-haspopup="dialog" onclick={openMiles} data-testid="miles-row">
+							<span class="sico" aria-hidden="true"><Medal /></span>
+							<span class="sbody">
+								<span class="stitle">Meilensteine · {milesSum.reached}&nbsp;erreicht</span>
+								<span class="ssub">{#if milesSum.fresh.length}<b class="mnew">Neu:</b>{' '}{milestoneName(milesSum.fresh[0])}{#if milesSum.fresh.length > 1}{` · +${milesSum.fresh.length - 1}`}{/if}{:else if milesSum.next}Als Nächstes: {milestoneName(milesSum.next)} · {restText(milesSum.next)}{:else}Alle erreicht{/if}</span>
 							</span>
 							<ChevronRight class="schev" aria-hidden="true" />
 						</button>
@@ -485,6 +524,7 @@
 				{/if}
 			{/if}
 		</div>
+		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} onclose={() => (milesOpen = false)} />
 		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />
 		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">Alle Einheiten als CSV: Einstellungen → Daten</a></p>{/if}
 	{/if}
@@ -518,6 +558,10 @@
 		color: var(--foreground); font: inherit;
 	}
 	.streakrow:focus-visible { outline-offset: -3px; }
+	/* zwei Zeilen untereinander (Serie, Meilensteine): die obere ohne Rand unten, ohne Abstand dazwischen */
+	.streakrow:has(+ .streakrow) { margin-bottom: 0; border-radius: 0; }
+	.streakrow + .streakrow { margin-top: 0; }
+	.mnew { color: var(--record-ink); font-weight: 700; }
 	.sico { flex: none; display: grid; place-items: center; width: 32px; color: var(--record-ink); }
 	.sico :global(svg) { width: var(--acc-icon); height: var(--acc-icon); }
 	.sbody { flex: 1; min-width: 0; display: grid; gap: 2px; }

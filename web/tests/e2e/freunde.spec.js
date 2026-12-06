@@ -31,15 +31,15 @@ test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht wider
 
 	for (const c of ['consent_log', 'invites', 'inviters']) expect((await call(`/api/collections/${c}/records`)).status).toBe(403);
 	const about = await call('/api/about');
-	expect(about.json).toMatchObject({ operator_ok: false, policy: 4, ip_header: true, host_backup_days: null });
+	expect(about.json).toMatchObject({ operator_ok: false, policy: 5, ip_header: true, host_backup_days: null });
 
 	expect((await call('/api/account/consent')).json.a).toMatchObject({ given: true, text: 'a1', source: 'register' });
-	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a1', policy: 4, source: 'settings' })).status).toBe(400);
-	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 4, source: 'onboarding' });
+	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a1', policy: 5, source: 'settings' })).status).toBe(400);
+	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 5, source: 'onboarding' });
 	expect(b.json.b).toMatchObject({ given: true, text: 'b1' });
-	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 4, source: 'settings' });
-	// Fassung 4 seit Erfolge EF-1 (POLICY_VERSION in consent.js; Fassung 3 = F-E4): 0 und 5 ungültig, 3 veraltet
-	for (const [policy, code] of [[0, 'consent_policy'], [5, 'consent_policy'], [3, 'consent_policy_outdated']]) {
+	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 5, source: 'settings' });
+	// Fassung 5 seit Erfolge EF-2 (POLICY_VERSION in consent.js; 4 = EF-1, 3 = F-E4): 0 und 6 ungültig, 4 veraltet
+	for (const [policy, code] of [[0, 'consent_policy'], [6, 'consent_policy'], [4, 'consent_policy_outdated']]) {
 		const r = await call('/api/account/consent', 'POST', { kind: 'b', given: false, text: 'b1', policy, source: 'settings' });
 		expect(r.status).toBe(400);
 		expect(r.json.data.policy.code).toBe(code);
