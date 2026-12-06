@@ -63,3 +63,37 @@ func (l *Limiter) Allow(k string, now time.Time) bool {
 	l.hits[k] = append(list, now)
 	return true
 }
+
+// Blocked: Das Limit ist im Fenster schon erreicht (ohne zu zählen).
+func (l *Limiter) Blocked(k string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for _, t := range l.hits[k] {
+		if now.Sub(t) < l.win {
+			n++
+		}
+	}
+	return n >= l.max
+}
+
+// Undo gibt einen mit Allow(k, at) belegten Platz zurück (für Limits, die nur abgewiesene Anfragen zählen, aber den
+// Platz vor der Prüfung belegen müssen, damit gleichzeitige Anfragen nicht alle an einer leeren Sperre vorbeikommen).
+func (l *Limiter) Undo(k string, at time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	list := l.hits[k]
+	for i := len(list) - 1; i >= 0; i-- {
+		if list[i].Equal(at) {
+			l.hits[k] = append(list[:i:i], list[i+1:]...)
+			return
+		}
+	}
+}
+
+// Reset vergisst alle Treffer eines Schlüssels (z. B. Fehlversuche je Konto, sobald ein neuer Code gilt).
+func (l *Limiter) Reset(k string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.hits, k)
+}

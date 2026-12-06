@@ -11,6 +11,7 @@
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { signIn } from '$lib/accountApi';
+	import ForgotSheet from '$lib/ForgotSheet.svelte';
 	import { loadConsent, readConsent, consentGate } from '$lib/consent';
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import BottomSheet from '$lib/BottomSheet.svelte';
@@ -355,6 +356,25 @@
 		if (res.decision === 'ask') { switchAsk = res; return; }
 		await finishLogin(res.commit);
 	}
+	// „Passwort vergessen?“ (F7): Das neue Passwort gilt schon am Server; danach wie nach „Anmelden“.
+	let forgotOpen = $state(false);
+	let resetNote = $state('');
+	async function afterReset(res) {
+		forgotOpen = false;
+		password = '';
+		if (res.decision === 'ask') { switchAsk = { ...res, reset: true }; return; }
+		await finishLogin(res.commit);
+	}
+	function resetSaved({ email: mail, text }) {
+		forgotOpen = false;
+		password = '';
+		if (mail) email = mail;
+		resetNote = text;
+	}
+	function cancelSwitch() {
+		if (switchAsk?.reset) resetNote = 'Neues Passwort gespeichert – damit kannst du dich anmelden.';
+		switchAsk = null;
+	}
 	async function discardAndLogin() {
 		const res = switchAsk;
 		switchAsk = null;
@@ -426,6 +446,8 @@
 				<label>Passwort <input type="password" bind:value={password} autocomplete="current-password" required /></label>
 				<button class="primary" disabled={signing} aria-busy={signing}>Anmelden</button>
 				{#if error}<p role="alert" class="err">{error}</p>{/if}
+				{#if resetNote}<p role="status" class="mute"><OkText text={resetNote} ok /></p>{/if}
+				<button type="button" class="tl-textbtn forgot" onclick={() => { resetNote = ''; forgotOpen = true; }}>Passwort vergessen?</button>
 			</form>
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
 		</div>
@@ -633,16 +655,17 @@
 			<a class="tl-textbtn all" href="/einheiten/">Alle Einheiten</a>
 		{/if}
 	{/if}
-	<BottomSheet open={!!switchAsk} onclose={() => (switchAsk = null)} title="Daten eines anderen Kontos">
+	<BottomSheet open={!!switchAsk} onclose={cancelSwitch} title="Daten eines anderen Kontos">
 		{#if switchView}
 			<div class="switch">
 			<p>Auf diesem Gerät warten noch Daten des Kontos, das hier zuletzt angemeldet war. Sie sind noch nicht am Server. Damit sie hochgeladen werden, erst mit dem bisherigen Konto anmelden.</p>
 			<p class="mute">Mit „Trotzdem verwerfen“ werden sie gelöscht und lassen sich nicht zurückholen.</p>
 			<button class="danger" onclick={discardAndLogin}>Trotzdem verwerfen</button>
-			<button class="secondary" onclick={() => (switchAsk = null)}>Abbrechen</button>
+			<button class="secondary" onclick={cancelSwitch}>Abbrechen</button>
 			</div>
 		{/if}
 	</BottomSheet>
+	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} {phaseKey} onstart={(min) => start(budgetView, min)} onclose={() => (budgetFor = null)} />
@@ -652,6 +675,7 @@
 	.login { display: grid; gap: 14px; margin-top: 12px; }
 	.login input { width: 100%; }
 	.login button { min-height: var(--btn-height); }
+	.login .forgot { justify-self: center; min-height: 44px; }
 	.legal { display: flex; justify-content: center; gap: 16px; }
 	.legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mute); font-size: 15px; }
 	.err { color: var(--destructive-ink); margin: 0; font-size: 14px; }

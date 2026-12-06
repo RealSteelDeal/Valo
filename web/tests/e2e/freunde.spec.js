@@ -56,6 +56,7 @@ test('Bestandskonto u1 (schon gefragt): keine Einwilligungsfrage, nur der Stand 
 	await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
 	await expect(page).toHaveURL(/\/einstellungen$/);
 	expect(calls.length).toBeGreaterThan(0);
-	expect(calls.every((c) => c === 'GET /api/account/consent')).toBe(true);
+	// gelesen werden nur der Stand der Einwilligung und seit F7 der Stand der Einladungen („Freunde“), geschrieben nichts
+	expect(calls.every((c) => c === 'GET /api/account/consent' || c === 'GET /api/invite/list')).toBe(true);
 	expect(db.consent).toEqual([]);
 });
