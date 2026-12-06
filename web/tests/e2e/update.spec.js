@@ -193,7 +193,9 @@ test('Laufender Schreibzugriff am Server: der nächste Link bleibt eine SvelteKi
 	await login(page);
 	await page.getByRole('link', { name: 'Routinen & Wochenplan' }).click();
 	await expect(page).toHaveURL(/\/plan\/?$/);
-	await page.getByRole('button', { name: /^Montag:/ }).click();
+	// Leerer Wochenplan: Montag ist Ruhetag, „+ Tag“ wählt ihn (Verschlanken N21)
+	await page.getByRole('button', { name: 'Trainingstag hinzufügen' }).click();
+	await page.getByRole('dialog', { name: 'Trainingstag hinzufügen' }).getByRole('button', { name: /Montag/ }).click();
 	const mo = page.getByRole('dialog', { name: 'Montag' });
 	await expect(mo).toBeVisible();
 	// Update erkannt, aber das Sheet ist offen: kein Neuladen.

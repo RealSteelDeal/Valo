@@ -1,5 +1,7 @@
 <!--
-	Karte „Plan-Check“ auf /plan: Sätze je Woche (Sheet mit Tabelle), die ersten 3 Hinweise, „Alle Hinweise“.
+	Plan-Check auf /plan als Akkordeon (Verschlanken V18 b, N21): zugeklappt „3 Hinweise · zuerst: …“; Meiden und Mit
+	Behandlungsteam klären stehen immer mit Anzahl als Markierung im Teaser (N9). Aufgeklappt alle Hinweise mit Info-Knopf
+	(WhySheet), „Zum Soll zählen“ und „Ausblenden“, darunter „Sätze je Woche“ (Sheet mit Tabelle).
 	result aus planCheck (plancheck.js); Aktionen und Ausblenden erledigt die Seite (onaction, onhide).
 -->
 <script>
@@ -9,46 +11,32 @@
 	import WhySheet from './WhySheet.svelte';
 	import Disclosure from './Disclosure.svelte';
 	import { volumeRows, volumeLine } from './volume.js';
+	import { planCheckTeaser } from './plancheck.js';
 	import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import SectionTitle from '$lib/SectionTitle.svelte';
 
 	let { result, onaction, onhide } = $props();
-	const SHOWN = 3;
 	let volOpen = $state(false);
-	let allOpen = $state(false);
 	let why = $state(null);
 	const items = $derived(result?.items || []);
+	const head = $derived(planCheckTeaser(items));
 	const rows = $derived(volumeRows({ soll: result?.volume }));
 	const allGood = $derived((result?.volume?.kraftDays || 0) >= 2);
-	// Aus dem Sheet „Alle Hinweise“ heraus: erst schließen, dann das Warum-Sheet (keine gestapelten Sheets)
-	function openWhy(it) {
-		allOpen = false;
-		why = it;
-	}
-	function act(it) {
-		allOpen = false;
-		onaction?.(it);
-	}
 </script>
 
-<section class="pc" aria-labelledby="pc-h">
-	<SectionTitle icon={ClipboardCheck} title="Plan-Check" id="pc-h" />
-	<div class="card pc-card">
+<section class="pc" data-plancheck>
+	<Disclosure variant="teaser" class="pc-acc" id="plan-check" icon={ClipboardCheck} title="Plan-Check" level={2} teaser={head.text} flags={head.flags}>
+		{#if items.length}
+			<CheckItems {items} onwhy={(it) => (why = it)} {onaction} {onhide} />
+		{:else}
+			<p class="pc-ok"><Check aria-hidden="true" />{allGood ? 'Keine Hinweise. Bein, Zug und Druck sind dabei, jede große Gruppe kommt an 2 Tagen dran.' : 'Keine Hinweise.'}</p>
+		{/if}
 		<button class="pc-vol" onclick={() => (volOpen = true)}>
 			<span class="pc-voltx"><b>Sätze je Woche</b><span>{volumeLine(result?.volume?.groups)}</span></span>
 			<ChevronRight aria-hidden="true" />
 		</button>
-		{#if items.length}
-			<CheckItems items={items.slice(0, SHOWN)} onwhy={(it) => (why = it)} {onaction} {onhide} />
-			{#if items.length > SHOWN}
-				<button class="pc-all" onclick={() => (allOpen = true)}>Alle Hinweise ({items.length})</button>
-			{/if}
-		{:else}
-			<p class="pc-ok"><Check aria-hidden="true" />{allGood ? 'Keine Hinweise. Bein, Zug und Druck sind dabei, jede große Gruppe kommt an 2 Tagen dran.' : 'Keine Hinweise.'}</p>
-		{/if}
-	</div>
+	</Disclosure>
 </section>
 
 <BottomSheet open={volOpen} onclose={() => (volOpen = false)} title="Sätze je Gruppe">
@@ -65,22 +53,18 @@
 	</div>
 </BottomSheet>
 
-<BottomSheet open={allOpen} onclose={() => (allOpen = false)} title="Alle Hinweise">
-	<CheckItems {items} onwhy={openWhy} onaction={act} {onhide} />
-</BottomSheet>
-
 <WhySheet item={why} onclose={() => (why = null)} />
 
 <style>
 	.pc { margin-top: var(--section-gap); }
-	.pc-card { display: grid; gap: 4px; padding: 6px 14px; }
-	.pc-vol { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; justify-content: space-between; }
+	.pc :global(.pc-acc) { padding: 0; }
+	.pc :global(.pc-acc .dc-content) { display: grid; gap: 4px; padding: 0 14px 6px; }
+	.pc-vol { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 6px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; justify-content: space-between; }
 	.pc-vol :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }
 	.pc-voltx { display: grid; gap: 2px; min-width: 0; }
 	.pc-voltx b { font-size: 15px; }
 	.pc-voltx span { font-size: 14px; font-weight: 400; color: var(--mute); overflow-wrap: anywhere; }
-	.pc-all { width: 100%; margin: 4px 0 8px; background: transparent; }
-	.pc-ok { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; font-size: 15px; line-height: 1.4; }
+	.pc-ok { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 10px; font-size: 15px; line-height: 1.4; }
 	.pc-ok :global(svg) { width: 20px; height: 20px; flex: none; color: var(--success-ink); }
 	.pc-sheet { display: grid; gap: 10px; }
 	.pc-sheet .mute { margin: 0; }

@@ -170,7 +170,7 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
 	await goToStep(page, 'Beinpresse');
 	await item(page, 'Beinpresse').getByRole('button', { name: 'Alternative für Beinpresse' }).click();
-	await page.getByRole('dialog', { name: 'Gerät besetzt?' }).locator('section.psec').first().locator('button.pick', { hasText: 'Goblet-Squat' }).click();
+	await page.getByRole('dialog', { name: 'Statt Beinpresse' }).locator('button.pick', { hasText: 'Goblet-Squat' }).click();
 	await expect(item(page, 'Goblet-Squat').locator('.swapped')).toHaveText(/statt Beinpresse/);
 
 	await endTraining(page);

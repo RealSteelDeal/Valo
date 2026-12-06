@@ -45,7 +45,8 @@
 	import InfoButton from '$lib/InfoButton.svelte';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
-	import { coach, exerciseFlag } from '$lib/coach';
+	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
+	import { swapSuggestions } from '$lib/swap.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 	import Weight from '@lucide/svelte/icons/weight';
@@ -92,6 +93,7 @@
 	let saving = $state(false);
 	let helpEx = $state(null);
 	let swapFor = $state(null);
+	let swapList = $state(null); // { list, more } beim Öffnen von „Tauschen“ (V19 b)
 	let recent = $state([]);
 	let overview = $state(false);
 	let editSet = $state(null);
@@ -502,7 +504,12 @@
 		swapFor = null;
 	}
 	function openSwap(it) {
-		recent = recentKeys(buildEntries(cachedStatsData(), readOutbox(), catalog));
+		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
+		recent = recentKeys(entries);
+		const plan = it.swappedFrom ?? it;
+		// Alle Übungen der Einheit (auch die laufende, schon getauschte) fallen heraus (G); gesperrtes Profil: keine Vorschläge
+		const inSession = items.map((x) => x.key).filter(Boolean);
+		swapList = swapSuggestions(exByKey[plan.key], { exercises: catalog.exercises, coach: coachV, entries, now: new Date(), legacy: legacyAccount(), exclude: inSession, locked: coach.locked() });
 		swapFor = it;
 	}
 	const swapBase = (it) => (it.swappedFrom ? { name: it.swappedFrom.name, alternatives: it.alternatives } : { name: it.name, alternatives: it.alternatives });
@@ -1780,6 +1787,7 @@
 		uid={pb.authStore.record?.id || ''}
 		{recent}
 		swap={swapView ? swapBase(swapView) : null}
+		suggestions={swapList}
 		exclude={swapView ? [swapView.key] : []}
 		kind="kraft"
 		{lastText}

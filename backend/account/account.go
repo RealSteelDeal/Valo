@@ -100,6 +100,7 @@ func RegisterHooks(app core.App) {
 	app.OnRecordUpdate("consent_log").BindFunc(func(e *core.RecordEvent) error {
 		return errConsentLocked
 	})
+	registerConsentGuard(app)
 }
 
 // PrivateDir legt pb_data/tl_private bei Bedarf an (nur für den Server lesbar).

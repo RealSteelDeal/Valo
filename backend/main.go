@@ -57,7 +57,7 @@ func main() {
 	})
 
 	push.Register(app)
-	hrimport.Register(app)
+	hrimport.Register(app, account.ConsentOK)
 	account.Register(app, account.Config{PublicDir: publicDir})
 	vault.Register(app)
 	photos.Register(app)

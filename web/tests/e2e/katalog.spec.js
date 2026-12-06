@@ -129,6 +129,38 @@ test('Einheit: Zone 2 draußen zeigt die Aktivität statt der Studiogeräte, Dra
 	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Laufen (draußen)');
 });
 
+test('Tauschen zuhause mit wenigen Geräten (V19 b): Vorschläge nur ohne Gerät, Gerätefilter erst nach „Andere Übung suchen“, ohne Vorschlag gleich die Suche', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	db.user.coach = { v: 1, equipment: 'zuhause', gear: [] };
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await page.getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	const sug = page.getByRole('dialog', { name: 'Statt Beinpresse' });
+	const rows = sug.getByRole('list', { name: 'Vorschläge' }).locator('li.prow');
+	await expect(rows).toHaveCount(3);
+	for (const meta of await rows.locator('.pick small:not(.flag):not(.lastline)').allInnerTexts()) expect(meta).toContain('ohne Gerät');
+	await expect(sug.getByRole('group', { name: 'Gerät' })).toHaveCount(0);
+	await sug.getByRole('button', { name: 'Andere Übung suchen' }).click();
+	const picker = page.getByRole('dialog', { name: 'Statt Beinpresse' });
+	await expect(picker.getByRole('searchbox')).toBeVisible();
+	await expect(picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Meine Geräte' })).toBeVisible();
+	// In der Suche bleiben Übungen mit Gerät wählbar (Beinstrecker ist eine Alternative der Beinpresse)
+	await expect(picker.locator('section.psec').first()).toContainText('Beinstrecker an der Maschine');
+	await page.keyboard.press('Escape');
+	await expect(picker).toHaveCount(0);
+
+	// Latzug: zuhause ohne Band und Stange kein gleichwertiger Ersatz → gleich die Suche, keine leere Vorschlagsliste
+	await goToStep(page, 'Latzug');
+	await page.getByRole('button', { name: 'Alternative für Latzug' }).click();
+	const lz = page.getByRole('dialog', { name: 'Statt Latzug' }); // Titel wie mit Vorschlägen
+	await expect(lz.getByRole('searchbox')).toBeVisible();
+	await expect(lz.locator('[data-swap-suggest]')).toHaveCount(0);
+	await expect(lz.getByRole('button', { name: 'Zurück zu den Vorschlägen' })).toHaveCount(0);
+	// ein Satz, warum keine Vorschläge kommen
+	await expect(lz.locator('[data-swap-none]')).toHaveText('Kein gleichwertiger Ersatz passend zu deinem Plan und deinen Geräten – such dir eine Übung aus.');
+});
+
 test('Picker: Chip-Zeile „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Geräte; Meta-Zeile mit Gerät', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.coach = { v: 1, equipment: 'zuhause', gear: ['kurzhantel'] };
@@ -172,6 +204,7 @@ test('Picker im Studio ohne „Meine Geräte“; Bestandskonto: Meiden bei Bankd
 test('Picker, neues Konto ohne Einschränkung: keine Markierung an Pike Push-up', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.created = '2026-12-10 09:00:00.000Z';
+	db.consent.push({ kind: 'a', given: true, text: 'a1', policy: 7, source: 'register', at: '2026-12-10T09:00:00Z' }); // seit F6 Pflicht
 	await login(page);
 	await openProfile(page);
 	const picker = await openPicker(page);

@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { uploadsHeld } from './consent.js';
 import { encField, encryptField, decryptField } from './vault.js';
 import { loadVaultKey, vaultKey, dropVaultKey, onVaultKey, vaultIdle } from './vaultKey.js';
 import { isLegacyAccount } from './legacy.js';
@@ -93,6 +94,24 @@ export function pendingSecretValues(rec) {
 	return [...fields].filter((f) => f.secret && f.pending() && !f.locked()).map((f) => ({ field: f.field, value: f.prepare(rec).value }));
 }
 
+/**
+ * Vor dem Einrichten bzw. Schlüsselwechsel (F-E4/F-E5): Werte aus `secretValues` wie beim Abgleich durch
+ * `beforeUpload` schicken (coach: ohne Gesundheitsangaben nach einem Widerruf B, Freunde F6, Konzept 3.6). Ist der
+ * Stand unbekannt (null), wirft es: dann geht nichts hoch (Review F6).
+ */
+export async function readyForUpload(list) {
+	const byName = new Map([...fields].filter((f) => f.secret).map((f) => [f.field, f]));
+	const out = [];
+	for (const item of list) {
+		const f = item.raw ? null : byName.get(item.field);
+		if (!f?.forUpload) { out.push(item); continue; }
+		const value = await f.forUpload(item.value);
+		if (value == null) throw Object.assign(new Error('Stand der Einwilligung unbekannt'), { status: 0 });
+		out.push({ ...item, value });
+	}
+	return out;
+}
+
 /** Nach dem Einrichten: hochgeladene Werte als abgeglichen merken; inzwischen lokal Geändertes bleibt „dirty“. */
 export function settleSecretValues(list) {
 	const byName = new Map([...fields].filter((f) => f.secret).map((f) => [f.field, f]));
@@ -107,7 +126,7 @@ export function discardSecretValues() {
 	for (const f of fields) if (f.secret) f.discard();
 }
 
-export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false } = {}) {
+export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false, beforeUpload } = {}) {
 	const key = `tl-${field}`;
 	const ef = encField(field);
 	const listeners = new Set();
@@ -129,6 +148,8 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 	};
 	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 	const users = () => pb.collection('users');
+	// `beforeUpload(value)` (Freunde F6, coach): Wert, der hochgeht (z. B. ohne Gesundheitsangaben nach einem Widerruf),
+	// oder null = in diesem Durchgang nicht hochladen (Stand unbekannt); er bleibt dann „dirty“.
 	let running = null;
 	let again = false;
 	// Geheimes Feld: beim Klartext-Abgleich auch `e2e_on`/`crypt` mitlesen. Der angemeldete Datensatz kann veraltet sein
@@ -160,6 +181,11 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 					const rec = await users().getOne(uid, { fields: 'e2e_on,crypt' });
 					if (gone()) return;
 					if (nowEncrypted(uid, rec)) return hop ? undefined : secretSync(uid, gone, true);
+				}
+				if (beforeUpload) {
+					const up = await beforeUpload(value);
+					if (gone() || up == null) return;
+					value = normalize(up);
 				}
 				await users().update(uid, { [field]: value });
 				if (gone()) return;
@@ -214,6 +240,11 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 				try { server = await serverValue(); } catch { return; } // unlesbar: nicht überschreiben, bleibt „dirty“
 				value = normalize(merge(st.base ?? normalize(fallback), st.value, server));
 			}
+			if (beforeUpload) {
+				const up = await beforeUpload(value);
+				if (gone() || up == null) return;
+				value = normalize(up);
+			}
 			const blob = await encryptField(k.key, k.kid, uid, field, value);
 			if (gone()) return;
 			await users().update(uid, { [ef]: blob });
@@ -228,6 +259,8 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 		if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 		const uid = pb.authStore.isValid ? pb.authStore.record?.id : null;
 		if (!uid) return;
+		// Konto ab dem Stichtag ohne Einwilligung A (Freunde F6): nichts abgleichen, Änderungen bleiben auf dem Gerät.
+		if (uploadsHeld()) return;
 		// Nach Abmelden oder Kontowechsel nichts mehr schreiben (Daten gehören dann nicht mehr hierher).
 		const gone = () => !pb.authStore.isValid || pb.authStore.record?.id !== uid;
 		try {
@@ -284,6 +317,8 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 			if (st.dirty) value = merge ? normalize(merge(st.base ?? normalize(fallback), st.value, server)) : st.value;
 			return { field, local: st.value, value };
 		},
+		/** Wert, der hochgeht (`beforeUpload`), bzw. null = Stand unbekannt; ohne `beforeUpload` nicht gesetzt. */
+		forUpload: beforeUpload ? async (v) => { const up = await beforeUpload(v); return up == null ? null : normalize(up); } : undefined,
 		settle({ local, value }) {
 			const now = read();
 			if (same(now.value, local)) write(value, false, value);

@@ -1,6 +1,8 @@
 <script>
 	// Übungs-Picker als Bottom-Sheet. Modi: „add“ (Übungen hinzufügen, Mehrfachauswahl in Reihenfolge),
-	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Gerät besetzt? in der Einheit, Alternativen zuerst),
+	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Tauschen in der Einheit: erst höchstens drei
+	// Vorschläge `suggestions` unter „Statt <Übung>“, „Andere Übung suchen“ wechselt im selben Sheet zum Katalog mit Alternativen
+	// zuerst; ohne Vorschläge gleich der Katalog; Verschlanken V19 b, N23),
 	// „select“ (Liste auswählen mit Vorauswahl `initial`, auch leer bestätigen; z. B. fehlende Geräte im Trainingsprofil).
 	// Suche über Name, Hinweis, Muskelgruppen und Ausrüstung; Filter nach Art, Muskelgruppe und Gerät; Details im selben Sheet.
 	import { glowWhen } from './motion.js';
@@ -21,6 +23,7 @@
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import Search from '@lucide/svelte/icons/search';
 	import Chip from '$lib/Chip.svelte';
 
 	let {
@@ -30,6 +33,7 @@
 		uid = '',
 		recent = [],
 		swap = null, // { name, alternatives } beim Tauschen
+		suggestions = null, // Modus swap: { list: [{ ex, flag }], more } aus swap.js
 		exclude = [],
 		kind: startKind = '',
 		lastText = null, // in der Einheit: Key → „60 kg × 12 · …“
@@ -45,6 +49,8 @@
 	} = $props();
 
 	const TITLES = { add: 'Übungen hinzufügen', replace: 'Übung tauschen', swap: 'Gerät besetzt?' };
+	// Tauschen heißt durchgehend „Statt <Übung>“, auch in der Suche (eine Sache, ein Name); „Gerät besetzt?“ nur ohne Übung
+	const sheetTitle = $derived(editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : view?.mode === 'swap' && view.swap ? `Statt ${view.swap.name}` : title || TITLES[view?.mode] || TITLES.add);
 	let editing = $state(null); // { exercise, name, kind } – Formular für eine eigene Übung
 	const multi = $derived(mode === 'add' || mode === 'select');
 	const selecting = $derived(mode === 'select');
@@ -55,6 +61,7 @@
 	let selected = $state([]);
 	let asSuperset = $state(false);
 	let detail = $state(null);
+	let searching = $state(false); // Modus swap: Katalog statt Vorschläge
 	let wasOpen = false;
 
 	// Beim Öffnen frisch anfangen (Suche, Filter, Auswahl).
@@ -67,17 +74,21 @@
 			selected = mode === 'select' ? [...initial] : [];
 			asSuperset = false;
 			detail = null;
+			searching = !suggestions?.list?.length;
 		}
 		wasOpen = open;
 	});
 
-	const keep = holder();
-	const view = $derived(keep(open ? { mode, swap, back } : null));
 	// Hinweise aus dem Trainingsprofil je Übung (ohne Sperre, ohne Umsortieren); Spiegel, weil coach.get nicht reaktiv ist
 	let coachV = $state(coach.get());
 	// Verschlüsselt und auf diesem Gerät gesperrt (F-E4, freunde-e2e.md 4): Markierungen aus Einschränkungen fehlen
 	let coachLocked = $state(coach.locked());
 	$effect(() => coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; }));
+	const keep = holder();
+	const view = $derived(keep(open ? { mode, swap, back, suggestions } : null));
+	const suggesting = $derived(view?.mode === 'swap' && !searching && !coachLocked && !!view.suggestions?.list?.length);
+	// Tauschen ohne Vorschlag: ein Satz, warum gleich die Suche kommt (gesperrt sagt es der Hinweis zum Entsperren)
+	const noSuggestion = $derived(view?.mode === 'swap' && !coachLocked && !view.suggestions?.list?.length);
 	// „Meine Geräte“ nur, wenn das Profil „Kleines Studio“ oder „Zuhause“ sagt; keine Vorauswahl
 	const gearCoach = $derived(gearProfile ? { ...coachV, ...gearProfile } : coachV);
 	const gearFilters = $derived(GEAR_FILTERS.filter((f) => f.key !== 'mine' || ownGear(gearCoach)));
@@ -117,7 +128,7 @@
 	const confirmText = (n) => (confirmLabel ? confirmLabel(n) : `Übernehmen (${n})`);
 </script>
 
-<BottomSheet {open} onclose={() => onclose?.()} title={editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : title || TITLES[view?.mode] || TITLES.add} class="pickersheet">
+<BottomSheet {open} onclose={() => onclose?.()} title={sheetTitle} class="pickersheet">
 	{#if view}
 		{#if editing}
 			<div class="detail">
@@ -139,7 +150,35 @@
 					</div>
 				</div>
 			{/key}
+		{:else if suggesting}
+			<div class="suggest" data-swap-suggest>
+				<p class="ssub">Passend zu deinem Plan und deinen Geräten</p>
+				{#if view.back}
+					<button class="backto" onclick={() => view.back.onclick()}><Undo2 aria-hidden="true" />Zurück zu {view.back.name}</button>
+				{/if}
+				<ul aria-label="Vorschläge">
+					{#each view.suggestions.list as s (s.ex.key)}
+						<li class="prow">
+							<button class="pick" onclick={() => choose(s.ex)}>
+								<span class="txt">
+									<b>{s.ex.name}</b>
+									<small>{#each metaParts(s.ex) as m, mi (mi)}{#if mi}{' · '}{/if}<span class="mp">{m}</span>{/each}{#if isOwn(s.ex, uid)}<span class="own">Eigene</span>{/if}</small>
+									{#if lastText}<small class="lastline">Letztes Mal: {lastText(s.ex.key)}</small>{/if}
+									{#if s.flag}<small class="flag" title={s.flag.title || s.flag.text}><ShieldQuestionMark aria-hidden="true" /><span>{s.flag.text}</span></small>{/if}
+								</span>
+							</button>
+							<button class="info" aria-label="Details zu {s.ex.name}" onclick={() => (detail = s.ex)}><Info /></button>
+						</li>
+					{/each}
+				</ul>
+				<button class="secondary searchbtn" onclick={() => (searching = true)}><Search aria-hidden="true" />Andere Übung suchen</button>
+			</div>
 		{:else}
+			{#if view.mode === 'swap' && !coachLocked && view.suggestions?.list?.length}
+				<button class="backrow tosug" onclick={() => (searching = false)}><ChevronLeft aria-hidden="true" />Zurück zu den Vorschlägen</button>
+			{:else if noSuggestion}
+				<p class="ssub nosug" data-swap-none>Kein gleichwertiger Ersatz passend zu deinem Plan und deinen Geräten – such dir eine Übung aus.</p>
+			{/if}
 			<div class="top">
 				<input type="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung suchen" enterkeyhint="search" autocomplete="off" />
 				<div class="chips" role="group" aria-label="Art">
@@ -211,6 +250,13 @@
 </BottomSheet>
 
 <style>
+	.suggest { display: grid; gap: 4px; }
+	.ssub { margin: 0 0 4px; font-size: 14px; color: var(--muted-foreground); }
+	.nosug { margin: 0 0 8px; line-height: 1.4; }
+	.flag:not(.avoid) :global(svg) { color: var(--info-ink); }
+	.searchbtn { gap: 8px; margin-top: 12px; }
+	.searchbtn :global(svg) { width: 18px; height: 18px; }
+	.tosug { min-height: 44px; }
 	.lockline { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; font-size: 14px; color: var(--muted-foreground); }
 	.lockline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--icon); }
 	.lockline a { color: var(--primary-ink); display: inline-flex; align-items: center; min-height: 44px; }

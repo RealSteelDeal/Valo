@@ -333,3 +333,34 @@ for (const width of [360, 390]) {
 		expect(await overflowing(page, '.eparts li')).toEqual([]);
 	});
 }
+
+for (const width of [360, 390]) {
+	test(`Routineneditor bei ${width} px: der Name steht ganz im Feld, der Stift weicht statt ihn abzuschneiden (Review E9)`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page, { preset: presetRoutines() });
+		await login(page);
+		await page.goto('/plan/routine?id=own_gk');
+		const name = page.getByLabel('Name der Routine');
+		await expect(name).toHaveValue('Ganzkörper · Krafttag');
+		await settle(page);
+		expect(await overflowing(page, '.ename')).toEqual([]);
+		// sichtbar ist der Stift nur, wenn er ganz in die Zeile neben den Namen passt
+		const fits = await page.evaluate(() => {
+			const w = document.querySelector('.enamew').getBoundingClientRect();
+			const p = document.querySelector('.enamew .epen').getBoundingClientRect();
+			return p.top >= w.bottom || (p.right <= w.right + 0.5 && p.bottom <= w.bottom + 0.5);
+		});
+		expect(fits).toBe(true);
+		// ein kurzer Name: Stift direkt daneben
+		await name.fill('Kraft B');
+		await name.blur();
+		await settle(page);
+		const near = await page.evaluate(() => {
+			const i = document.querySelector('.ename').getBoundingClientRect();
+			const p = document.querySelector('.enamew .epen').getBoundingClientRect();
+			const w = document.querySelector('.enamew').getBoundingClientRect();
+			return p.bottom <= w.bottom && p.left >= i.right - 1 && p.left - i.right < 12;
+		});
+		expect(near).toBe(true);
+	});
+}

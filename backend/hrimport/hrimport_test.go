@@ -17,6 +17,8 @@ import (
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/jsvm"
+
+	"trainingslog/account"
 )
 
 var testApp core.App
@@ -743,5 +745,53 @@ func TestLimitKey(t *testing.T) {
 		if got := limitKey(in); got != want {
 			t.Errorf("limitKey(%q) = %q, erwartet %q", in, got, want)
 		}
+	}
+}
+
+// Freunde F6 (Review): Konto ab dem Stichtag ohne Einwilligung A legt weder einen Import-Schlüssel an noch landen
+// Pulsdaten am Server; mit A bzw. als Bestandskonto wie bisher. Prüfung über account.ConsentOK (wie main.go).
+func TestImportNeedsConsentA(t *testing.T) {
+	e := setup(t)
+	e.s.ConsentOK = account.ConsentOK
+	u := newUser(t, nil) // jetzt angelegt = nach dem Stichtag, ohne A (wie im Dashboard)
+	forbidden := func(step string, r resp) {
+		t.Helper()
+		data, _ := r.json()["data"].(map[string]any)
+		f, _ := data["consent"].(map[string]any)
+		if r.code != http.StatusForbidden || f["code"] != "consent_required" {
+			t.Fatalf("%s ohne A: %d %s, erwartet 403 consent_required", step, r.code, r.body)
+		}
+	}
+	forbidden("Schlüssel anlegen", e.do(http.MethodPost, "/api/hr/key", "", token(t, u), ""))
+	if n, _ := testApp.CountRecords("hr_keys"); n != 0 {
+		t.Fatalf("%d Schlüssel trotz Sperre", n)
+	}
+	// Schlüssel aus der Zeit vor der Sperre (bzw. direkt angelegt): Import trotzdem gesperrt
+	k, err := e.s.CreateKey(u.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forbidden("Import", e.post(payload(k, at(0, 0)+";120", at(0, 5)+";121")))
+	if len(imports(t, u)) != 0 {
+		t.Fatal("Pulsdaten trotz fehlender Einwilligung gespeichert")
+	}
+	// Mit A frei
+	if err := account.AppendConsent(testApp, u.Id, "a", true, "a1", account.PolicyVersion, "onboarding", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if r := e.post(payload(k, at(0, 0)+";120", at(0, 5)+";121")); r.code != http.StatusOK {
+		t.Fatalf("Import mit A: %d %s", r.code, r.body)
+	}
+	if r := e.do(http.MethodPost, "/api/hr/key", "", token(t, u), ""); r.code != http.StatusOK {
+		t.Fatalf("Schlüssel mit A: %d %s", r.code, r.body)
+	}
+	// Bestandskonto ohne A: frei (D10)
+	old := newUser(t, nil)
+	if _, err := testApp.DB().NewQuery("UPDATE users SET created = '2026-11-01 08:00:00.000Z' WHERE id = {:id}").Bind(dbx.Params{"id": old.Id}).Execute(); err != nil {
+		t.Fatal(err)
+	}
+	old, _ = testApp.FindRecordById("users", old.Id)
+	if r := e.do(http.MethodPost, "/api/hr/key", "", token(t, old), ""); r.code != http.StatusOK {
+		t.Fatalf("Bestandskonto: %d %s", r.code, r.body)
 	}
 }

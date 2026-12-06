@@ -11,6 +11,8 @@
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { signIn } from '$lib/accountApi';
+	import { loadConsent, readConsent, consentGate } from '$lib/consent';
+	import { loginGate } from '$lib/loginGate.svelte.js';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import Message from '$lib/Message.svelte';
 	import { live, startSession } from '$lib/live.svelte.js';
@@ -312,10 +314,27 @@
 	const keepSwitch = holder();
 	const switchView = $derived(keepSwitch(switchAsk));
 	let signing = $state(false);
+	// Stand der Einwilligung gleich nach dem Anmelden (höchstens 4 s, G): fehlt A bzw. gibt es eine neue Fassung, geht es
+	// direkt zu /einwilligung, ohne dass Start erst aufblitzt (Review F6). Ohne Netz bzw. ohne Antwort: letzter Spiegel.
+	async function consentTarget() {
+		const record = pb.authStore.record;
+		let st = null;
+		if (navigator.onLine) st = await Promise.race([loadConsent().catch(() => null), new Promise((r) => setTimeout(() => r(null), 4000))]);
+		st ||= readConsent();
+		const asked = Math.max(onboarding.get()?.privacy || 0, record?.onboarding?.privacy || 0);
+		return consentGate({ record, st, asked }) ? `/einwilligung?ziel=${encodeURIComponent('/')}` : '';
+	}
 	async function finishLogin(commit) {
 		password = '';
+		signing = true;
+		loginGate.pending = true;
 		// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
 		if (await commit()) { location.replace('/'); return; }
+		const to = await consentTarget();
+		if (to) await goto(to, { replaceState: true });
+		loginGate.pending = false;
+		signing = false;
+		if (to) return;
 		pickStartTip();
 		await load();
 	}
@@ -396,8 +415,8 @@
 	});
 </script>
 
-<main bind:this={mainEl} class:offline={!!user && !online}>
-	{#if !user}
+<main bind:this={mainEl} class:offline={!!user && !online && !loginGate.pending}>
+	{#if !user || loginGate.pending}
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark /></h1>
 			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}

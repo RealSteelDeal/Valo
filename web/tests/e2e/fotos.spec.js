@@ -279,7 +279,7 @@ test('Sehr großes Foto (6000 × 8000 px) wird verkleinert statt abzustürzen; u
 
 test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hinweis zum Einrichten, nichts hochgeladen', async ({ page }) => {
 	const p = presetRoutines();
-	const db = await setup(page, { preset: { ...p, user: { ...presetNewAccount().user, notify: p.user?.notify } } });
+	const db = await setup(page, { preset: { ...p, consent: presetNewAccount().consent, user: { ...presetNewAccount().user, notify: p.user?.notify } } });
 	await page.goto('/koerper');
 	await expect(page.getByRole('heading', { level: 1, name: 'Körper' })).toBeVisible();
 	await expect(page.getByTestId('photos-link')).toBeVisible();

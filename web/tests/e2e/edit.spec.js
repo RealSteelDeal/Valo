@@ -148,7 +148,7 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	const db = await mockApi(page, { preset: p });
 	await openEdit(page);
 	const vol = page.locator('.vol');
-	await expect(vol).toHaveText(/^2.985 kg Volumen$/); // 60 × (15 + 14 + 12) + 35 × 15
+	await expect(vol).toHaveText(/^Volumen: 2.985 kg$/); // 60 × (15 + 14 + 12) + 35 × 15; Kontrollzeile am Ende der Sätze (Einfach 3.3)
 	const openSet = async (label, title) => {
 		await page.getByRole('button', { name: `${label} Beinpresse: Art und Reserve` }).click();
 		const sheet = page.getByRole('dialog', { name: title });
@@ -181,7 +181,7 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	// Beschriftung zählt nur Arbeitssätze
 	const labels = page.locator('section.ex', { has: page.getByRole('heading', { name: 'Beinpresse' }) }).locator('button.no > span');
 	await expect(labels).toHaveText(['Aufw. 1', 'Satz 1', 'Satz 2']);
-	await expect(vol).toHaveText(/^2.085 kg Volumen$/);
+	await expect(vol).toHaveText(/^Volumen: 2.085 kg$/);
 
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/\/einheiten\/\?gespeichert/);

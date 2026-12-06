@@ -5,7 +5,7 @@ export const TAB_PATHS = ['/', '/einheiten', '/koerper', '/auswertung', '/einste
  * Unterseiten mit Tab-Leiste (Routinen & Wochenplan, Übungen, Fortschrittsfotos /koerper/fotos); sie gehören zu dem
  * Tab, von dem aus sie geöffnet wurden. Ohne Tab-Leiste bleiben
  * Seiten mit eigener Aktionsleiste unten: Routineneditor (/plan/routine), „Plan aktualisieren“ (/plan/aktualisieren),
- * Einheit, Bearbeiten/Nachtragen, Aktivität eintragen (/koerper/aktivitaet), Trainingsprofil und Onboarding (/willkommen). Ebenfalls ohne:
+ * Einheit, Bearbeiten/Nachtragen, Aktivität eintragen (/koerper/aktivitaet), Trainingsprofil, Onboarding (/willkommen) und Einwilligung (/einwilligung, Freunde F6). Ebenfalls ohne:
  * die öffentlichen Seiten /datenschutz, /ueber und /ueber/lizenzen (auch ohne Anmeldung erreichbar) und die Bildnachweise.
  */
 export const SUB_PATHS = ['/plan', '/plan/uebungen', '/koerper/fotos'];

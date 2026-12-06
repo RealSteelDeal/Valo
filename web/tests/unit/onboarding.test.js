@@ -74,6 +74,11 @@ test('stepsFor: erster Start mit offener Zustimmung, ohne Zustimmung A bzw. B, B
 	assert.deepEqual(stepsFor({ legacy: true }), ['willkommen', 'ueber', 'training', 'ziele', 'gesundheit', 'plan', 'fertig'], 'Bestandskonto ohne Einwilligungen');
 	assert.deepEqual(stepsFor({ mode: 'restart', legacy: true, profileEmpty: false }), ['training', 'ziele', 'gesundheit', 'plan', 'fertig']);
 	assert.deepEqual(stepsFor({ mode: 'restart', legacy: true, profileEmpty: true }), ['ueber', 'training', 'ziele', 'gesundheit', 'plan', 'fertig']);
+	// Bestandskonto mit widerrufenem B (Einstellungen → Datenschutz, Review F6): kein Schritt „Gesundheit“, keine neue Frage
+	assert.deepEqual(stepsFor({ mode: 'restart', legacy: true, legacyB: false, profileEmpty: false }), ['training', 'ziele', 'plan', 'fertig']);
+	assert.deepEqual(stepsFor({ legacy: true, legacyB: false }), ['willkommen', 'ueber', 'training', 'ziele', 'plan', 'fertig']);
+	// legacyB gilt nur für Bestandskonten
+	assert.deepEqual(stepsFor({ consentA: true, consentB: true, legacyB: false }), stepsFor({ consentA: true, consentB: true }));
 	const s = stepsFor({});
 	assert.deepEqual(progressOf(s, 'daten'), { n: 1, of: 7 });
 	assert.deepEqual(progressOf(s, 'plan'), { n: 7, of: 7 });

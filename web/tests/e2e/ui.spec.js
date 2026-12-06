@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, presetNewAccount, loginOnly, cardMenu, plusMenu } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
@@ -123,6 +123,30 @@ for (const width of [390, 360]) {
 			expect(await smallIn(page, 'main a, main button, main summary'), url).toEqual([]);
 		}
 	});
+}
+
+for (const width of [390, 360]) {
+	for (const scheme of ['light', 'dark']) {
+		test(`Einwilligung (F6) bei ${width} px ${scheme}: Pflicht und freiwillig, Touch-Ziele ≥ 44 px, Hauptaktion ganz sichtbar, kein horizontaler Scroll`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.setViewportSize({ width, height: 844 });
+			for (const preset of [presetDashboard(), presetAskPrivacy()]) {
+				await page.unrouteAll({ behavior: 'ignoreErrors' });
+				await page.goto('about:blank');
+				await page.context().clearCookies();
+				await mockApi(page, { preset });
+				await page.goto('/');
+				await page.evaluate(() => localStorage.clear());
+				await loginOnly(page);
+				await expect(page).toHaveURL(/\/einwilligung/);
+				await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+				expect(await smallIn(page, 'main a, main button, main label')).toEqual([]);
+				await expect(page.locator('.cs-bar button.primary')).toBeInViewport({ ratio: 1 });
+				await expect(page.locator('button.primary')).toHaveCount(1);
+			}
+		});
+	}
 }
 
 test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-Anzeige', async ({ page }) => {
@@ -424,25 +448,22 @@ for (const width of [390, 360]) {
 }
 
 for (const width of [390, 360]) {
-	test(`Plan-Check mit „Alle Hinweise“ und Editor-Sheet „Sätze je Gruppe“ bei ${width} px`, async ({ page }) => {
+	test(`Plan-Check als Akkordeon und Editor-Sheet „Sätze je Gruppe“ bei ${width} px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		const preset = presetRoutines({ phase: 'b' });
 		preset.user.coach = { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'] }] };
 		await mockApi(page, { preset });
 		await login(page);
 		await page.goto('/plan');
-		const card = page.locator('section.pc');
-		await expect(card.getByRole('button', { name: 'Alle Hinweise (4)' })).toBeVisible();
+		const card = page.locator('section.pc[data-plancheck]');
+		await expect(card.locator('summary')).toContainText('4 Hinweise');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'section.pc summary')).toEqual([]);
+		await card.locator('summary').click();
+		await expect(card).toContainText('Mit dem Behandlungsteam klären');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, 'section.pc button, section.pc a')).toEqual([]);
-		await card.getByRole('button', { name: 'Alle Hinweise (4)' }).click();
-		const all = page.getByRole('dialog', { name: 'Alle Hinweise' });
-		await expect(all).toContainText('Mit dem Behandlungsteam klären');
-		await still(all);
-		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-		expect((await all.boundingBox()).width).toBeLessThanOrEqual(width);
-		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
-		await all.getByRole('button', { name: /^Warum: Mit dem Behandlungsteam/ }).click();
+		await card.getByRole('button', { name: /^Warum: Mit dem Behandlungsteam/ }).click();
 		await expect(page.getByRole('dialog', { name: /^Mit dem Behandlungsteam klären/ })).toContainText('Villarreal-Espinosa 2024');
 		await page.keyboard.press('Escape');
 		await page.waitForFunction(() => !document.querySelector('[role=dialog]'));
@@ -492,7 +513,8 @@ for (const width of [390, 360]) {
 		await mockApi(page, { preset: presetNewAccount() });
 		await loginOnly(page);
 		await expect(page).toHaveURL(/\/willkommen$/);
-		const steps = [['Willkommen', 'Los geht’s'], ['Deine Daten', 'Einverstanden'], ['Über dich', 'Überspringen'], ['Erfahrung und Zeit', 'Überspringen'], ['Deine Ziele', 'Überspringen'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Überspringen'], ['Dein Plan', null]];
+		// Konto mit A (F6): „Deine Daten“ steht als /einwilligung im eigenen Test (Einwilligung bei 390/360 px)
+		const steps = [['Willkommen', 'Los geht’s'], ['Über dich', 'Überspringen'], ['Erfahrung und Zeit', 'Überspringen'], ['Deine Ziele', 'Überspringen'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Überspringen'], ['Dein Plan', null]];
 		for (const [title, go] of steps) {
 			await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), title).toBeLessThanOrEqual(width);
@@ -736,7 +758,14 @@ for (const width of [390, 360]) {
 
 		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
 		await page.getByRole('button', { name: 'Weiter' }).click();
-		await expect(page.locator('section.ex h3').first()).toBeVisible();
+		await expect(page.locator('section.ex .extoggle').first()).toBeVisible();
+		await noScroll();
+		expect(await smallIn(page, targets)).toEqual([]);
+		// Kurzzeilen (Einfach 3.3): erst die Übung aufklappen
+		const bp = page.locator('section.ex .extoggle').first();
+		await expect(bp).toContainText('Beinpresse');
+		if ((await bp.getAttribute('aria-expanded')) !== 'true') await bp.click();
+		await expect(bp).toHaveAttribute('aria-expanded', 'true');
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
 		await page.getByRole('button', { name: 'Satz 1 Beinpresse: Art und Reserve' }).click();

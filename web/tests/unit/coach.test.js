@@ -23,6 +23,8 @@ beforeEach(() => {
 		getOne: async () => structuredClone(server),
 		update: async (_id, d) => { Object.assign(server, structuredClone(d)); return server; }
 	});
+	// Vor dem Hochladen von Einschränkungen holt coach den Einwilligungsstand (Freunde F6): Bestandskonto ohne Eintrag
+	pb.send = async (path) => (path === '/api/account/consent' ? { policy: 5, a: null, b: null } : {});
 });
 
 test('validCoach: Müll, Enums, Bereiche, unbekannte Schlüssel bleiben', () => {
