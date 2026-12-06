@@ -593,7 +593,7 @@ Nicht wählbar sind Hintergründe, Text, Linien, Fokus, Erfolg, Fehler, Warnung,
 
 Die Wahl gilt **je Theme** (entschieden 4. 12. 2026, 18.4). Wer zwischen Themes wechselt, behält pro Theme seine Farben (G, abweichend vom Technikbericht, der eine gemeinsame Wahl vorsah). Der Grund: Die Paletten unterscheiden sich, und „Tinte“ gibt es nur in Klar.
 
-### 5.2 Algorithmus (in `gen/engine.mjs`, identisch im Browser)
+### 5.2 Algorithmus (in `web/src/lib/color.js`, gleich im Generator und im Browser)
 
 Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ein eigener Wert) oder `#rrggbb` → OKLCH.
 
@@ -609,13 +609,13 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 
 **Formeln (WCAG 2.2):** OKLCH → OKLab (`a = C·cos H`, `b = C·sin H`) → lineares sRGB (Ottosson). Leuchtdichte `Y = 0,2126 R + 0,7152 G + 0,0722 B`, Kontrast `(Y₁ + 0,05)/(Y₂ + 0,05)`.
 
-**Wo gerechnet wird:** Paletten zur Build-Zeit (Unit-Test prüft jede Farbe in jeder Rolle). Eigene Farben zur Laufzeit beim Wählen, unter 1 ms. Das Ergebnis wird für **beide** Modi als fertiger CSS-Text gespeichert (`tl-appearance-css`), damit das Startskript nichts rechnen muss und „Automatisch“ ohne JS-Rechnung umschaltet. Relative Farbsyntax `oklch(from …)` ist kein Ersatz: CSS kann keinen Kontrast messen, und Safari kann sie erst ab 18.
+**Wo gerechnet wird:** Paletten zur Build-Zeit (Unit-Test prüft jede Farbe in jeder Rolle). Eigene Farben zur Laufzeit beim Wählen (gebaut R5: etwa 5 ms je Modus in Node; Swatches und `computeMode` gemerkt, daher beim Ziehen im Farbwähler etwa 12 ms je Frame (nur Swatches und Vorschau, höchstens einmal je Frame) und beim Übernehmen samt Hinweisen und Cache etwa 18 ms; gespeichert erst bei `change`; die Farbzeilen rendern erst bei offenem Akkordeon). Generator und Browser nutzen dieselbe Datei `web/src/lib/color.js` (`scripts/tokens/engine.mjs` reicht sie weiter; die Vorgaben ergeben byte-gleich `tokens.css`). Das Ergebnis wird für **beide** Modi als fertiger CSS-Text gespeichert (`tl-appearance-css`), damit das Startskript nichts rechnen muss und „Automatisch“ ohne JS-Rechnung umschaltet. Relative Farbsyntax `oklch(from …)` ist kein Ersatz: CSS kann keinen Kontrast messen, und Safari kann sie erst ab 18.
 
 ### 5.3 Bedienung (Einstellungen → Darstellung)
 
 - Theme-Karten mit Mini-Vorschau (Kopf, Abschnittstitel, Knopf, Tab-Leiste) und Radio-Semantik (gebaut R4: `ThemePicker.svelte`, Vorschau über `--pv-<theme>-…` im gerade aufgelösten Modus, Pfeiltasten, Wechsel als Kreis wie der Modus).
 - Segment „Automatisch | Hell | Dunkel“, je Feld Lucide-Icon 16 px über dem Text (`sun-moon`, `sun`, `moon`), Felder 52 px hoch, Schrift 14 px: So passt „Automatisch“ auch bei 360 px ins Feld. Der Hinweis darunter („gerade hell/dunkel“) mit `aria-live="polite"`.
-- Vier Farbzeilen (Akzent, Hinweise, Icons, Diagramme). Jede Zeile zeigt Swatches (Kreis 32 px in 56-px-Ziel) mit Namen, bei Hinweisen und Icons zuerst „Wie Akzent“, am Ende „Eigene“. Darunter die Live-Vorschau: Knopf, Schalter, Hinweis-Box, Diagrammlinie in hell **und** dunkel nebeneinander, mit Kontrast-Badge (Lucide `circle-check` + „AA · 5,2 : 1“). Bei Bedarf folgt der Nachregel-Hinweis.
+- Vier Farbzeilen (gebaut R5: `ColorSettings.svelte`, `ColorRow.svelte`; Akzent, Hinweise, Icons, Diagramme). Jede Zeile zeigt Swatches (Kreis 32 px in 56-px-Ziel) mit Namen, bei Hinweisen und Icons zuerst „Wie Akzent“, am Ende „Eigene“. Darunter die Live-Vorschau: Knopf, Schalter, Hinweis-Box, Diagrammlinie in hell **und** dunkel nebeneinander, mit Kontrast-Badge (Lucide `circle-check` + „AA · 5,2 : 1“). Bei Bedarf folgt der Nachregel-Hinweis.
 - „Zurücksetzen“ (nur aktiv, wenn etwas geändert ist) setzt die Farben des aktuellen Themes zurück, mit 5 s Rückgängig.
 - Keine App-Icon-Wahl: ein App-Icon für alle Themes (18.5).
 
@@ -1041,7 +1041,7 @@ Jede Seite ist im Musterbuch als 390-px-Mockup vorhanden (die wichtigsten zusät
 
 ### 15.5 Speicherung
 
-`localStorage` **`tl-appearance`** = `{ v: 1, theme, mode: 'auto'|'light'|'dark', colors: { <theme>: { accent, info, icon, chart } } }`. Ein Wert ist eine Paletten-ID, `'accent'` (nur Hinweise/Icons) oder `{ custom: '#rrggbb' }`. Dazu der Cache **`tl-appearance-css`** = `{ algo, css }`. **Beide Schlüssel gehören in `DEVICE_KEYS`** (`account.js`), sonst löscht Abmelden die Darstellung. Begründung für das Gerät: Die Login-Seite erscheint schon im gewählten Theme, das Startskript liest synchron, und der Modus ist gerätetypisch. Später optional „Auf allen Geräten verwenden“ über `users.appearance` (neue Migration + `userField`).
+`localStorage` **`tl-appearance`** = `{ v: 1, theme, mode: 'auto'|'light'|'dark', colors: { <theme>: { accent, info, icon, chart } } }`. Ein Wert ist eine Paletten-ID, `'accent'` (nur Hinweise/Icons) oder `{ custom: '#rrggbb' }`. Dazu der Cache **`tl-appearance-css`** = fertiger CSS-Text (gebaut R5 als reiner Text statt `{ algo, css }`: das Startskript fügt ihn ohne Parsen als `<style id="tl-colors">` ein und bleibt unter 1 KB; gegen einen veralteten Stand rechnet das Layout ihn bei jedem Start neu, sobald eigene Farben gewählt sind, `syncColorCache`). **Beide Schlüssel gehören in `DEVICE_KEYS`** (`account.js`), sonst löscht Abmelden die Darstellung. Begründung für das Gerät: Die Login-Seite erscheint schon im gewählten Theme, das Startskript liest synchron, und der Modus ist gerätetypisch. Später optional „Auf allen Geräten verwenden“ über `users.appearance` (neue Migration + `userField`).
 
 ### 15.6 Tests
 
@@ -1079,7 +1079,7 @@ Jedes Paket ist ein eigener Branch und PR mit Tests im gleichen Commit. Nach jed
 | **R2 Überschriften + Grundbausteine** | `PageHeader`, `SectionTitle`, `Segment`, `Chip`, `ChoiceCard`, `SettingRow`, `Message`, Knopf-Varianten vereinheitlicht; Studio-Schrift Archivo (statt Barlow Condensed) und Studio-Formen (eckig, Hervorhebungskarte, Tab-Leiste) | **ja: auffälligere Überschriften, neue Studio-Schrift** (Rückmeldung zu Einstellungen) | `whitespace`, `ui.spec` |
 | **R3 Umschaltung + Darstellung** | Startskript, `data-mode`, `theme-color`, `DEVICE_KEYS`, Abschnitt Darstellung (Modus; die Theme-Karten erscheinen mit R4), Swift-Plugin `Appearance` | Moduswahl | Boot im `vm`, `appearance.spec` |
 | **R4 Puls + Klar** (gebaut 6. 12. 2026, Protokoll `docs/protokoll/2026-12-06-redesign-r4.md`) | Token-Blöcke und Formtokens (Zahlen, Kennzahl-Kacheln, Abschnittstitel ohne Kachel), Tab-Leiste/Sheet/Karten-Varianten über Tokens | drei Themes | `ui.spec` je Theme |
-| **R5 Eigene Farben** | Engine (`lib/color.js`), Farbzeilen, Cache-CSS, Hinweise | Farbwahl | Eigenschaftstest, E2E Nachmessen |
+| **R5 Eigene Farben** (gebaut 6. 12. 2026, Protokoll `docs/protokoll/2026-12-06-redesign-r5.md`) | Engine (`lib/color.js`), Farbzeilen, Cache-CSS, Hinweise | Farbwahl | Eigenschaftstest, E2E Nachmessen |
 | **R6 Logo + Name** (gebaut 6. 12. 2026) | Richtung A umsetzen (entschieden), kleine Variante als Favicon 16/32, PNGs, Splash, Manifest; Name „Valo“ mit Wortmarke VALO (Revision Kapitel 2); iOS-AppIcon und Anzeigename der iPhone-App erst in der iOS-Phase (Web zuerst) | neues Icon, neuer Name | Smoke-Test Manifest, `brand.test.js`, `marke.spec.js` |
 | **R7 Querschnitt** (gebaut 6. 12. 2026, Protokoll `docs/protokoll/2026-12-06-redesign-r7.md`) | Skelette, Leerzustände, Offline-Banner, `ConfirmSheet` statt `window.confirm`, `+error.svelte`, Update-Hinweis, Über die App (war seit F3 da) | ruhigere Zustände | E2E je Zustand |
 | **R8 Neue Pakete** | Paket 3/4/5+6, Freunde, Plan aktualisieren, Übungsmedien bauen direkt nach Musterbuch | laufend | je Paket |
