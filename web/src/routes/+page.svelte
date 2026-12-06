@@ -94,7 +94,7 @@
 	const week = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: 1, activities }).at(-1));
 	// Serie mit Pausen (Erfolge EF-1): pausierte Wochen ohne erfülltes Kraft-Soll unterbrechen nicht
 	let prog = $state(progress.get());
-	// dieselbe Rechnung wie Auswertung und Tipp `streak`: Fenster bis zur ersten Einheit (`streakFor`)
+	// dieselbe Rechnung wie Auswertung und Meilensteine „Serie“: Fenster bis zur ersten Einheit (`streakFor`)
 	const streak = $derived(streakFor(entries, { goal: goalOf(gLog, catalog.templates), now: today, paused: pausedOf(prog) }));
 	// Laufende Pause: Badge „8 Wochen · pausiert bis 13.12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
 	const pausedTo = $derived.by(() => { const st = pauseState(prog, today); return st.mode === 'paused' ? st.current.to : null; });
@@ -245,7 +245,7 @@
 		if (!pb.authStore.isValid) return;
 		const now = new Date();
 		const running = !!live.s && dayKey(new Date(live.s.startedAt)) === dayKey(now);
-		const ctx = tipContext({ entries, catalog, coach: coach.get(), profile: readProfile(), plan, list: shown, now, goalLog: gLog, phaseKey, running, goal: goalOf(gLog, catalog.templates), paused: pausedOf(prog) });
+		const ctx = tipContext({ entries, catalog, coach: coach.get(), profile: readProfile(), plan, list: shown, now, goalLog: gLog, phaseKey, running, goal: goalOf(gLog, catalog.templates) });
 		startTip = pickTips(ctx, 'start')[0] || null;
 	}
 

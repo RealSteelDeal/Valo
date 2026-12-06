@@ -31,6 +31,18 @@ Abweichungen von den Empfehlungen und Ergänzungen:
 - `weekMet(w)` (P3-A20) in `lib/stats.js`; S22 in „Plan aktualisieren“ stellt erst EF-2 bzw. P3-1 darauf um.
 - Datenschutzseite Fassung 3 („Neu: Serie pausieren …“, Kategorie „Trainings“); `progress` bleibt Klartext (nur Datumswerte, [`freunde-e2e.md`](freunde-e2e.md) Feldtabelle).
 
+## Umsetzung EF-2 (6. 12. 2026)
+
+- `lib/milestones.js` nach [`auswertung-p3.md`](auswertung-p3.md) 3.7: 25 Meilensteine in 5 Reihen, immer neu gerechnet (Server + Outbox + eben hochgeladene). `countRecords` ist die gemeinsame Bestwert-Zählung; S22 in „Plan aktualisieren“ nutzt sie seitdem (B12).
+- `progress.celebrated` (Kennung → Tag): Kennungen nach Muster `[a-z0-9-]{1,40}`, höchstens 40 (nicht nur die 25 bekannten, damit C2 bzw. spätere Reihen ohne neue Prüfregel dazukommen; 80 Pausen + 40 lange Kennungen bleiben unter `maxSize` 10 000, Test). Abgleich als Vereinigung, das frühere Datum gewinnt (nie wieder „nicht gefeiert“).
+- Feier nur in der Zusammenfassung (C3 d aus [`animationen.md`](animationen.md) statt der Feder 0,9 → 1 aus P3 3.7): Medaille mit Überschwingen, Strahlenkranz 800 ms, Schein in `--record` 900 ms, einmal Haptik; Moment `meilenstein` in `MOMENT_ORDER` nach `wochenziel`. „Warum?“ als Info-Knopf mit Blase (N10) statt WhySheet. Mit Feier kein Tipp in der Zusammenfassung (eine Erfolgszeile, Einfach 3.2).
+- Kein doppeltes Feiern: Die Zusammenfassung holt vor der Feier `progress` vom Konto (höchstens 1,5 s; offline mit dem lokalen Stand) und lässt dort schon gezeigte weg.
+- Erster Start still (P3-A22): nur auf der Auswertung, erst nach dem Abgleich von `progress` und mit frischem Auswertungsstand; gezeigte `streak:<n>` werden als `serie-<n>` übernommen (gesperrte Tipps: Übernahme wartet).
+- Gedämpft (Prinzip 12, `celebrationAllowed`: Schulterwert ab 4 bzw. Tipp „Schulterwert steigt“): keine Feier, nichts gemerkt; der Meilenstein erscheint als „Neu“ im Raster.
+- Tipp `streak` entfernt (11 Regeln); die Einstellungen zeigen nur Kategorien mit Regeln (`ACTIVE_TIP_CATS`), `cats.motivation` bleibt gültig.
+- Datenschutzseite Fassung 5 (gezeigte Meilensteine, Kennung und Datum, Kategorie „Trainings“).
+- Noch nicht: `progress.show` (K1), Karte „Erreicht“ und die übrigen Feiern (EF-3).
+
 ---
 
 ## 1 Kurzfazit

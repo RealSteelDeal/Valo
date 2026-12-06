@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { pb } from '../../src/lib/pb.js';
 import {
 	progress, validProgress, mergeProgress, pausedWeek, pausedOf, pauseState, startPause, extendPause, endPause, changePauses,
-	streakWeeks, shortDay, weekdayDay, PAUSE_MAX_WEEKS, PAUSES_MAX, undoPauses, revertPauses
+	streakWeeks, shortDay, weekdayDay, PAUSE_MAX_WEEKS, PAUSES_MAX, CELEBRATED_MAX, undoPauses, revertPauses
 } from '../../src/lib/progressField.js';
 import { weekStreak } from '../../src/lib/records.js';
 import { CSV_HEADER } from '../../src/lib/stats.js';
@@ -63,9 +63,36 @@ test('validProgress: höchstens 80 Pausen (die jüngsten), auch mit langem `at` 
 	// kürzeste Abfolge (1 Woche Pause, 1 Woche Wartezeit): die älteste behaltene beginnt 158 Wochen vor der jüngsten
 	const weeksBack = (Date.parse(v.pauses.at(-1).from) - Date.parse(v.pauses[0].from)) / (7 * 86400000);
 	assert.ok(weeksBack >= 158 && weeksBack > 52 * 3, 'weit hinter dem höchsten Meilenstein (52 Wochen)');
-	// Reserve für die Meilensteine (EF-2: 25 Kennungen mit Datum) und unbekannte Schlüssel
-	const celebrated = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`reihe-${i}-schwelle-1000`, '2026-12-09']));
-	assert.ok(JSON.stringify({ ...v, celebrated }).length < 10000);
+	// Reserve für die Meilensteine (EF-2: höchstens 40 Kennungen mit Datum, die längste erlaubte) und unbekannte Schlüssel
+	const celebrated = Object.fromEntries(Array.from({ length: CELEBRATED_MAX }, (_, i) => [`${String(i).padStart(2, '0')}-${'x'.repeat(37)}`, '2026-12-09']));
+	const full = validProgress({ ...v, celebrated });
+	assert.equal(Object.keys(full.celebrated).length, CELEBRATED_MAX);
+	assert.ok(JSON.stringify(full).length < 10000, `${JSON.stringify(full).length}`);
+});
+
+test('validProgress: celebrated (EF-2) nur gültige Kennungen und Tage, höchstens 40 (die frühesten); fehlt es, bleibt es weg', () => {
+	assert.equal(CELEBRATED_MAX, 40);
+	assert.equal('celebrated' in validProgress({}), false, 'fehlt = erster Start');
+	assert.deepEqual(validProgress({ celebrated: null }).celebrated, {});
+	assert.deepEqual(validProgress({ celebrated: ['serie-4'] }).celebrated, {});
+	const v = validProgress({ celebrated: { 'serie-4': '2026-11-01', 'Serie-8': '2026-11-01', 'einheiten-10': '2026-02-30', 'zone2-500': 5, 'soll-10': '2026-12-01' } });
+	assert.deepEqual(v.celebrated, { 'serie-4': '2026-11-01', 'soll-10': '2026-12-01' });
+	const many = Object.fromEntries(Array.from({ length: 45 }, (_, i) => [`m-${i}`, `2026-01-${String(i % 28 + 1).padStart(2, '0')}`]));
+	const c = validProgress({ celebrated: many }).celebrated;
+	assert.equal(Object.keys(c).length, 40);
+	assert.ok(!Object.values(c).includes('2026-01-28'), 'die spätesten fallen weg');
+});
+
+test('mergeProgress: celebrated als Vereinigung, je Meilenstein das frühere Datum; keine Feier geht verloren', () => {
+	const base = { celebrated: { 'serie-4': '2026-11-01' } };
+	const local = { celebrated: { 'serie-4': '2026-11-01', 'einheiten-10': '2026-12-09' } };
+	const server = { celebrated: { 'serie-4': '2026-11-01', 'einheiten-10': '2026-12-08', 'soll-10': '2026-12-08' } };
+	assert.deepEqual(mergeProgress(base, local, server).celebrated, { 'serie-4': '2026-11-01', 'einheiten-10': '2026-12-08', 'soll-10': '2026-12-08' });
+	assert.deepEqual(mergeProgress({}, { celebrated: { 'zone2-500': '2026-12-09' } }, {}).celebrated, { 'zone2-500': '2026-12-09' });
+	assert.deepEqual(mergeProgress({}, {}, { celebrated: { 'zone2-500': '2026-12-09' } }).celebrated, { 'zone2-500': '2026-12-09' });
+	assert.equal('celebrated' in mergeProgress({}, {}, {}), false);
+	// ein älterer Stand auf einem Gerät ohne den Schlüssel löscht nichts
+	assert.deepEqual(mergeProgress(server, {}, server).celebrated, server.celebrated);
 });
 
 test('pauseState frei: Beginn Montag dieser Woche, 1–4 Wochen bis Sonntag; auch am Sonntag noch die laufende Woche', () => {

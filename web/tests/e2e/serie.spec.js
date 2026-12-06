@@ -114,7 +114,8 @@ test('Offline gesetzte Pause wird bei „online“ nachgereicht', async ({ page,
 	await page.getByRole('dialog', { name: 'Serie pausieren' }).getByRole('button', { name: `Pausieren bis So., ${dm(addDays(mon, 6))}` }).click();
 	await expect(row).toContainText(`pausiert bis So., ${dm(addDays(mon, 6))}`);
 	await page.waitForTimeout(300);
-	expect(db.user.progress).toBeUndefined();
+	// seit EF-2 legt die Auswertung beim ersten Öffnen still `celebrated` an (online, vor der Pause); die Pause selbst fehlt
+	expect(db.user.progress?.pauses ?? []).toEqual([]);
 	await context.setOffline(false);
 	await expect.poll(() => db.user.progress?.pauses?.map((p) => p.from)).toEqual([mon]);
 });
