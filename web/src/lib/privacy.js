@@ -76,6 +76,19 @@ export const ENCRYPTION = [
 	'Passwörter liegen nur als Hash vor, auch der Betreiber kennt sie nicht; er kann ein Passwort aber zurücksetzen. Die Verschlüsselung hängt nicht am Passwort.'
 ];
 
+/**
+ * Einwilligung A im Onboarding („Deine Daten“, Einfach E7): was, wo, wofür, was nie. „Wo“ wie die Kernpunkte für Konten
+ * ab dem Stichtag (nur sie fragt die App, E2E_STAGE 1): am Server nur verschlüsselt, sobald eingerichtet, bis dahin nur
+ * auf dem Gerät; „Was“ nennt, dass Antworten zum Training auch ohne Einwilligung im
+ * Trainingsprofil landen (der Plan entsteht dann nur aus ihnen, Konzept 4.3). Test: consentText.test.js.
+ */
+export const ONBOARDING_FACTS = [
+	{ label: 'Was', text: 'Körperdaten (Geburtsjahr, Geschlecht, Gewicht, Größe, Taille, Ruhepuls). Einschränkungen fragt die App danach eigens. Antworten zum Training (Erfahrung, Zeit, Ziele) speichert sie auch ohne Einwilligung im Trainingsprofil.' },
+	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Am Server liegen sie nur verschlüsselt, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung); bis dahin bleiben sie nur auf diesem Gerät.' },
+	{ label: 'Wofür', text: 'Plan, Kalorien, Pulszonen' },
+	{ label: 'Nie', text: 'in Mitteilungstexten, im CSV-Export, in Apple Health oder in Anfragen an andere Dienste' }
+];
+
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse und Passwort (nur als Hash gespeichert, nicht lesbar), Zeitpunkt der Anlage.', why: 'Anmelden und dein Konto von anderen trennen.' },

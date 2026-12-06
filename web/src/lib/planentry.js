@@ -1,9 +1,11 @@
 // Einstieg „Plan aktualisieren“ (Paket #29, U5): eine Verzweigung für /plan, Tipps und das Trainingsprofil.
-// Mit eigener Kraft-Routine geht es in den Abgleich (/plan/aktualisieren), sonst in den Anlege-Pfad (bis zum
-// Onboarding der bisherige Planvorschlag, /plan?vorschlagen). So entstehen keine Dubletten. Rein, ohne Abhängigkeiten.
+// Mit eigener Kraft-Routine geht es in den Abgleich (/plan/aktualisieren), sonst in den Neustart des Onboardings ab
+// „Training“ (Einfach E7, Konzept 4.6; /willkommen?neustart). „Ganz neuen Plan vorschlagen“ führt immer in den
+// Neustart (NEW_PLAN_PATH), auch mit Kraft-Routine. So entstehen keine Dubletten. Rein, ohne Abhängigkeiten.
 
 export const UPDATE_PATH = '/plan/aktualisieren';
-export const SUGGEST_PATH = '/plan?vorschlagen';
+export const SUGGEST_PATH = '/willkommen?neustart';
+export const NEW_PLAN_PATH = '/willkommen?neustart=neu';
 
 /** Eigene, aktive Routine im Format 2 (nur solche bekommen Vorschläge). */
 export const isOwnRoutine = (r) => !!r && !r.archived && Number(r.format) === 2 && !!r.user && Array.isArray(r.blocks);

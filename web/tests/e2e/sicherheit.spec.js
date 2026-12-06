@@ -21,7 +21,9 @@ const SHOTS = process.env.TL_SHOTS || '';
 
 async function setup(page, user = {}) {
 	const p = presetRoutines();
-	const db = await mockApi(page, { preset: { ...p, user: { ...presetNewAccount().user, notify: p.user?.notify, id: VEC.uid, created: NEW_AT, ...user } } });
+	// eigene Routinen des Kontos (sonst führte Start ein neues Konto ins Onboarding, Einfach E7)
+	const templates = p.templates.map((t) => ({ ...t, user: VEC.uid }));
+	const db = await mockApi(page, { preset: { ...p, templates, user: { ...presetNewAccount().user, notify: p.user?.notify, id: VEC.uid, created: NEW_AT, ...user } } });
 	await page.route('**/__vault/vault.js', (r) => r.fulfill({ contentType: 'text/javascript', body: VAULT }));
 	await login(page);
 	return db;
@@ -158,7 +160,9 @@ test('Zweites Gerät: gesperrt mit Hinweisen, falsche Passphrase, Entsperren mit
 	await expect(page.getByText('Alle Fragen sind freiwillig.')).toBeVisible();
 	await expect(page.locator('.tl-locked')).toHaveCount(0);
 	await page.goto('/plan');
-	await expect(page.getByRole('button', { name: /Plan vorschlagen/ })).toBeEnabled();
+	// entsperrt: „Plan vorschlagen“ ist wieder der Einstieg ins Onboarding (Link, Einfach E7)
+	await expect(page.getByRole('link', { name: /Plan vorschlagen/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /Plan vorschlagen/ })).toHaveCount(0);
 });
 
 test('Inzwischen auf einem anderen Gerät eingerichtet: Erklärung über dem Entsperren, Code dieses Geräts gilt nicht', async ({ page }) => {

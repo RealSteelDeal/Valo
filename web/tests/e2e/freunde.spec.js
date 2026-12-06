@@ -2,23 +2,28 @@
 // Server-Routen /api/about und /api/account/consent nachgebaut, Einladungen/Einwilligungen ohne Records-Zugriff.
 // Für das Bestandskonto u1 ändert F1 nichts Sichtbares.
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetFriend } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, presetFriend } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
-test('Freund u2: Anmeldung wie gewohnt, Gerät und angelegte Routinen gehören u2', async ({ page }) => {
+test('Freund u2: Anmeldung führt ins Onboarding (E7), Gerät gehört u2, nichts still angelegt', async ({ page }) => {
 	const db = await mockApi(page, { preset: presetFriend() });
-	await login(page);
-	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await loginOnly(page);
+	await expect(page).toHaveURL(/\/willkommen$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Willkommen' })).toBeVisible();
 	expect(await page.evaluate(() => localStorage.getItem('tl-owner'))).toBe('u2');
-	await expect.poll(() => db.templates.length).toBeGreaterThan(0);
-	expect(db.templates.every((t) => t.user === 'u2')).toBe(true);
+	expect(db.templates.filter((t) => t.user)).toEqual([]);
+	// Einwilligung A aus der Registrierung: „Deine Daten“ entfällt, der Ablauf beginnt mit „Über dich“
+	await page.getByRole('button', { name: 'Los geht’s' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Über dich' })).toBeVisible();
+	await expect.poll(() => db.user.onboarding?.state).toBe('started');
 });
 
 test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht widerrufbar, about ohne Betreiber', async ({ page }) => {
 	const db = await mockApi(page, { preset: presetFriend() });
-	await login(page);
+	await loginOnly(page);
+	await expect(page).toHaveURL(/\/willkommen$/);
 	const call = (path, method = 'GET', body) => page.evaluate(async ({ path, method, body }) => {
 		const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
 		return { status: r.status, json: await r.json().catch(() => null) };

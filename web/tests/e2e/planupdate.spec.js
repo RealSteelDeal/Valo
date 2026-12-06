@@ -215,8 +215,9 @@ test('Leerzustand: zu wenig Daten, Link zum ganz neuen Plan öffnet den Vorschla
 	await expect(page.getByText('Ganzkörper · Krafttag: noch 3 Einheiten, dann vergleicht die App Dauer, Tausch und Weglassen.')).toBeVisible();
 	await expect(page.locator('.savebar')).toHaveCount(0);
 	await page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' }).click();
-	await expect(page.getByRole('dialog', { name: 'Plan vorschlagen', exact: true })).toBeVisible();
-	await expect(page).toHaveURL(/\/plan$/);
+	// Neustart des Onboardings (E7, A17) statt Sheet
+	await expect(page).toHaveURL(/\/willkommen\?neustart=neu$/);
+	await expect(page.locator('main.ob')).toHaveAttribute('data-onboarding', 'restart');
 });
 
 test('„Nur halten?“ schon bei Soll 2 (S4 nur als Kürzen in der Routine)', async ({ page }) => {
@@ -239,7 +240,7 @@ test('„Nur halten?“ fehlt ab 65', async ({ page }) => {
 	await expect(page.getByRole('button', { name: /^Nur halten\?/ })).toHaveCount(0);
 });
 
-test('Leerzustand offline: kein toter Link; /plan?vorschlagen offline mit Hinweis', async ({ page }) => {
+test('Leerzustand offline: kein toter Link; /plan?vorschlagen führt auch offline ins Onboarding', async ({ page }) => {
 	await mockApi(page, { preset: preset({ missing: [], sessions: false, plank: true }) });
 	await login(page);
 	await page.goto('/plan/aktualisieren');
@@ -249,11 +250,11 @@ test('Leerzustand offline: kein toter Link; /plan?vorschlagen offline mit Hinwei
 	await expect(page.getByText('Nur mit Netz', { exact: true })).toBeVisible();
 	await page.context().setOffline(false);
 
-	// Direkt aufgerufen, ohne Netz: Hinweis statt stillem Nichts
+	// Direkt aufgerufen, ohne Netz: Fragen gehen, Anlegen erst mit Netz (Hinweis an „Plan übernehmen“)
 	await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }));
 	await page.goto('/plan?vorschlagen');
-	await expect(page.locator('[data-undo-toast]')).toContainText('Plan vorschlagen geht nur mit Netz');
-	await expect(page.getByRole('dialog', { name: 'Plan vorschlagen', exact: true })).toHaveCount(0);
+	await expect(page).toHaveURL(/\/willkommen\?neustart=neu$/);
+	await expect(page.locator('main.ob')).toHaveAttribute('data-onboarding', 'restart');
 });
 
 test('E6: Kopfzeile der BMI-Automatik; Fuß des Warum-Sheets bleibt beim Schließen „Nicht nötig“; speichert „aus“ mit Rückgängig', async ({ page }) => {

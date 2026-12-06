@@ -243,7 +243,7 @@ test('Altnamen --acc, --sup und --on-color sind ersetzt', () => {
 });
 
 test('Plan-Check, Tipps und Planvorschlag ohne --warning (Hinweise bleiben neutral)', () => {
-	for (const name of ['PlanCheck', 'CheckItems', 'WhySheet', 'TipCard', 'TipLine', 'SuggestSheet']) {
+	for (const name of ['PlanCheck', 'CheckItems', 'WhySheet', 'TipCard', 'TipLine', 'PlanPreview']) {
 		assert.doesNotMatch(read(`src/lib/${name}.svelte`), /--warning/, name);
 	}
 });

@@ -2,6 +2,8 @@ import { test, expect, devices } from '@playwright/test';
 import { footFrames } from '../helpers/footFrames.js';
 import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
 
+// Planvorschlag seit E7 (A17) als Neustart des Onboardings: /plan → „Ganz neuen Plan vorschlagen“ → /willkommen?neustart=neu,
+// Vorschau über PlanPreview, „Plan übernehmen“ legt Routinen und Wochenplan in einem Schritt an (5 s Rückgängig).
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
@@ -13,8 +15,10 @@ const PLAN = [
 const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips', 'behind_neck', 'deep_chest_stretch', 'wide_press', 'overhead_press'], ask: ['overhead', 'abd_er'], note: '' };
 const COACH = { v: 1, experience: '6m_2y', days: { kraft: 2, ausdauer: 1 }, minutes: 60, focus: ['ruecken'], restrictions: [SHOULDER], prefs: { split: 'ganzkoerper', supersets: true, likes: [], dislikes: [] } };
 const byDay = (plan = []) => [...plan].sort((a, b) => a.day - b.day);
-const sheet = (page) => page.getByRole('dialog', { name: 'Plan vorschlagen', exact: true });
 const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}:`) });
+const bar = (page) => page.locator('.ob-bar');
+const preview = (page) => page.locator('[data-plan-preview]');
+const routine = (page, name) => preview(page).locator('details', { has: page.locator('summary', { hasText: name }) });
 
 function preset(plan = PLAN) {
 	const p = presetRoutines({ phase: 'b', notify: { plan } });
@@ -22,36 +26,37 @@ function preset(plan = PLAN) {
 	return p;
 }
 
+/** /plan → „Ganz neuen Plan vorschlagen“, Fragen ohne Änderung überspringen bis „Dein Plan“. */
 async function openPreview(page, cards = 2) {
 	await page.goto('/plan');
 	await expect(page.locator('.rcard')).toHaveCount(cards);
-	await page.getByRole('button', { name: 'Plan vorschlagen' }).click();
-	const s = sheet(page);
-	await expect(s.getByRole('group', { name: 'Krafttage' }).getByRole('textbox')).toHaveValue('2');
-	await expect(s.getByRole('group', { name: 'Ausdauertage' }).getByRole('textbox')).toHaveValue('1');
-	await expect(s.getByRole('radio', { name: '60' })).toHaveAttribute('aria-checked', 'true');
-	await expect(s.getByRole('radio', { name: 'Ganzkörper A/B' })).toHaveAttribute('aria-checked', 'true');
-	await expect(s.getByText('Aus deinem Trainingsprofil: Schwerpunkt Rücken · 1 Einschränkung')).toBeVisible();
-	await expect(s.getByText('Es wird nichts geändert, bis du die Routinen anlegst.')).toBeVisible();
-	await s.getByRole('button', { name: 'Vorschau zeigen' }).click();
-	return s;
+	await page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' }).click();
+	await expect(page).toHaveURL(/\/willkommen\?neustart=neu$/);
+	const plan = page.getByRole('heading', { level: 1, name: 'Dein Plan' });
+	for (let i = 0; i < 6 && !(await plan.isVisible()); i++) {
+		await expect(page.locator('main.ob')).toHaveAttribute('data-step', /.+/);
+		if (await plan.isVisible()) break;
+		await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+	}
+	await expect(plan).toBeVisible();
+	return preview(page);
 }
 
-test('Plan vorschlagen: Vorschau, Warum?, anlegen, Wochenplan übernehmen und rückgängig', async ({ page }) => {
+test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', async ({ page }) => {
 	const db = await mockApi(page, { preset: preset() });
 	await login(page);
 	const s = await openPreview(page);
 
-	await expect(s.getByText('2 Krafttage · Ganzkörper A/B · je ca. 64 min')).toBeVisible();
-	const a = s.getByRole('region', { name: 'Ganzkörper A · Knie' });
-	const b = s.getByRole('region', { name: 'Ganzkörper B · Hüfte' });
-	await expect(a).toContainText('ca. 64 min · 18 Sätze') // 60 min: realistisch geschätzt gekürzt (Tabelle 5.5 braucht 75);
-	await expect(a.locator('.sg-item').first()).toContainText('Beinpresse · 3 × 8–12');
-	await expect(b).toContainText('ca. 64 min · 18 Sätze');
-	await expect(b.locator('.sg-item').first()).toContainText('Goblet-Squat');
-	await expect(s.getByText('Aktuell 2 Hinweise · Vorschlag 0 Hinweise')).toBeVisible();
-	await expect(s.getByText('Erledigt: Rumpf an 0 von 2 Tagen')).toBeVisible();
-	const week = s.locator('.sg-week li');
+	await expect(s.locator('[data-head]')).toHaveText('2 Krafttage · Ganzkörper A/B · je ca. 64 min');
+	const a = routine(page, 'Ganzkörper A · Knie');
+	const b = routine(page, 'Ganzkörper B · Hüfte');
+	await expect(a.locator('summary')).toContainText('ca. 64 min · 8 Übungen · 18 Sätze'); // 60 min: realistisch geschätzt gekürzt
+	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 8–12');
+	await expect(b.locator('summary')).toContainText('ca. 64 min');
+	await expect(b.locator('.pp-item').first()).toContainText('Goblet-Squat');
+	await expect(s).toContainText('Aktuell 2 Hinweise · Vorschlag 0 Hinweise');
+	await expect(s).toContainText('Erledigt: Rumpf an 0 von 2 Tagen');
+	const week = s.locator('[data-week-preview] li');
 	await expect(week).toHaveCount(7);
 	await expect(week.nth(0)).toContainText('Ganzkörper A · Knie');
 	await expect(week.nth(2)).toContainText('Mittwoch · Ausdauer (zählt zum Soll)');
@@ -59,38 +64,20 @@ test('Plan vorschlagen: Vorschau, Warum?, anlegen, Wochenplan übernehmen und r�
 	await expect(s.getByRole('switch', { name: /Ausdauertag zählt zum Soll/ })).toBeChecked();
 
 	// Warum? am Latzug: Klären-Hinweis wegen der gespeicherten Schulter-Einschränkung
+	await a.locator('summary').click();
 	await a.getByRole('button', { name: /^Warum: Latzug/ }).click();
 	const why = page.getByRole('dialog', { name: /^Latzug/ });
 	await expect(why).toContainText('mit Behandlungsteam klären');
-	await expect(s).toBeHidden();
 	await page.keyboard.press('Escape');
 	await expect(why).toBeHidden();
-	await expect(sheet(page)).toBeVisible();
 
-	// Nach „Warum?“ weiter unten steht die Vorschau wieder an derselben Stelle
-	const bWhy = b.locator('.sg-why').first();
-	await bWhy.scrollIntoViewIfNeeded();
-	const top = () => sheet(page).evaluate((el) => el.scrollTop);
-	await expect.poll(top).toBeGreaterThan(200);
-	const before = await top();
-	await bWhy.click();
-	await expect(sheet(page)).toBeHidden();
-	await page.keyboard.press('Escape');
-	await expect(sheet(page)).toBeVisible();
-	await expect.poll(top).toBe(before);
-	await expect(b.locator('.sg-why').first()).toBeInViewport();
-
+	// Bestehende Routinen bleiben, nur der Vorschlag kommt dazu; kein „Standardplan“ bei eigenen Routinen
+	await expect(bar(page).getByRole('button', { name: 'Lieber den Standardplan' })).toHaveCount(0);
 	expect(db.templates).toHaveLength(2);
-	await sheet(page).getByRole('button', { name: 'Als neue Routinen anlegen' }).click();
-	await expect(sheet(page).getByText('2 Routinen angelegt. Deine bisherigen Routinen bleiben.')).toBeVisible();
+	await bar(page).getByRole('button', { name: 'Plan übernehmen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan steht' })).toBeVisible();
 	expect(db.templates.slice(2).map((t) => [t.name, t.kind, t.format])).toEqual([['Ganzkörper A · Knie', 'kraft', 2], ['Ganzkörper B · Hüfte', 'kraft', 2]]);
 	expect(db.templates[2].blocks.map((x) => x.id)).toEqual(['warm', 'prep', 'kraft', 'cardio']);
-	expect(db.patches.filter((p) => 'notify' in p)).toHaveLength(0);
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper B · Hüfte' })).toBeAttached();
-
-	await sheet(page).getByRole('button', { name: 'Übernehmen' }).click();
-	await expect(sheet(page)).toBeHidden();
-	await expect(page.locator('.toast')).toContainText('Wochenplan übernommen');
 	const [ga, gb] = [db.templates[2].id, db.templates[3].id];
 	await expect.poll(() => byDay(db.user.notify?.plan)).toEqual([
 		{ day: 1, time: '16:00', kind: 'kraft', routine: ga, optional: false },
@@ -98,56 +85,55 @@ test('Plan vorschlagen: Vorschau, Warum?, anlegen, Wochenplan übernehmen und r�
 		{ day: 5, time: '16:00', kind: 'kraft', routine: gb, optional: false }
 	]);
 	await expect.poll(() => db.user.coach?.plan_applied).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper A · Knie, 16:00');
+	expect(db.user.onboarding).toBeUndefined(); // Neustart schreibt keinen Onboarding-Stand
 
-	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan' })).toBeVisible();
 	await expect.poll(() => byDay(db.user.notify?.plan)).toEqual(PLAN);
 	await expect.poll(() => db.user.coach?.plan_applied).toBeUndefined();
+	expect(db.templates.slice(2).every((t) => t.archived)).toBe(true);
+	await page.goto('/plan');
 	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Krafttag, 16:00');
-	expect(db.templates).toHaveLength(4);
 });
 
-test('Plan vorschlagen: zusätzlicher Krafttag Di wird Ruhetag; „Nicht jetzt“ und Zählen abwählen', async ({ page }) => {
+test('Plan vorschlagen: zusätzlicher Krafttag Di wird Ruhetag; Zählen abwählen; zweiter Durchlauf mit eindeutigen Namen', async ({ page }) => {
 	const plan = [...PLAN, { day: 2, time: '18:00', kind: 'kraft', routine: 'own_gk', optional: false }];
 	const db = await mockApi(page, { preset: preset(plan) });
 	await login(page);
 	const s = await openPreview(page);
-	await expect(s.locator('.sg-week li').nth(1)).toContainText('Ganzkörper · Krafttag → wird Ruhetag');
+	await expect(s.locator('[data-week-preview] li').nth(1)).toContainText('Ganzkörper · Krafttag → wird Ruhetag');
 	await s.getByRole('switch', { name: /Ausdauertag zählt zum Soll/ }).click();
-	await expect(s.locator('.sg-week li').nth(2)).toContainText('(Bonus)');
-	await s.getByRole('button', { name: 'Als neue Routinen anlegen' }).click();
-	await expect(s.getByText('2 Routinen angelegt. Deine bisherigen Routinen bleiben.')).toBeVisible();
-	await s.getByRole('button', { name: 'Übernehmen' }).click();
+	await expect(s.locator('[data-week-preview] li').nth(2)).toContainText('(Bonus)');
+	await bar(page).getByRole('button', { name: 'Plan übernehmen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan steht' })).toBeVisible();
 	const [ga, gb] = [db.templates[2].id, db.templates[3].id];
 	await expect.poll(() => byDay(db.user.notify?.plan)).toEqual([
 		{ day: 1, time: '16:00', kind: 'kraft', routine: ga, optional: false },
 		{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'own_mi', optional: true },
 		{ day: 5, time: '16:00', kind: 'kraft', routine: gb, optional: false }
 	]);
+	await page.goto('/plan');
 	await expect(dayRow(page, 'Dienstag')).toHaveAccessibleName('Dienstag: Ruhetag');
 
-	// zweiter Durchlauf: Namen eindeutig, „Nicht jetzt“ ändert den Plan nicht
+	// zweiter Durchlauf: Namen eindeutig, „Später“ ändert nichts
 	const before = structuredClone(db.user.notify.plan);
-	const s2 = await openPreview(page, 4);
-	await expect(s2.getByRole('region', { name: 'Ganzkörper A · Knie (2)' })).toBeVisible();
-	await s2.getByRole('button', { name: 'Als neue Routinen anlegen' }).click();
-	await s2.getByRole('button', { name: 'Nicht jetzt' }).click();
-	await expect(s2).toBeHidden();
-	expect(db.templates).toHaveLength(6);
+	await openPreview(page, 4);
+	await expect(routine(page, 'Ganzkörper A · Knie (2)')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Später', exact: true }).click();
+	await expect(page).toHaveURL(/\/plan$/);
+	expect(db.templates).toHaveLength(4);
 	expect(db.user.notify.plan).toEqual(before);
 });
 
-test('Plan vorschlagen: offline gesperrt mit „Nur mit Netz“', async ({ page, context }) => {
+test('Plan vorschlagen: offline nur Vorschau, Anlegen mit Hinweis „Anlegen nur mit Netz“', async ({ page, context }) => {
 	const db = await mockApi(page, { preset: preset() });
 	await login(page);
-	await page.goto('/plan');
-	await expect(page.locator('.rcard')).toHaveCount(2);
+	await openPreview(page);
 	await context.setOffline(true);
-	const btn = page.getByRole('button', { name: /Plan vorschlagen/ });
-	await expect(btn).toBeDisabled();
-	await expect(btn).toContainText('Nur mit Netz');
+	await expect(bar(page)).toContainText('Anlegen nur mit Netz');
+	await bar(page).getByRole('button', { name: 'Plan übernehmen' }).click();
+	await expect(bar(page).getByRole('alert')).toContainText('Zum Anlegen brauchst du Netz');
 	await context.setOffline(false);
-	await expect(btn).toBeEnabled();
 	expect(db.templates).toHaveLength(2);
 });
 
@@ -156,15 +142,11 @@ test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübun
 	p.user.coach.goals = [{ key: 'kraft', weight: 2 }, { key: 'ausdauer', weight: 1 }];
 	await mockApi(page, { preset: p });
 	await login(page);
-	await page.goto('/plan');
-	await page.getByRole('button', { name: 'Plan vorschlagen' }).click();
-	const s = sheet(page);
-	await expect(s.getByText('Aus deinem Trainingsprofil: Schwerpunkt Rücken · 1 Einschränkung · 2 Ziele')).toBeVisible();
-	await s.getByRole('button', { name: 'Vorschau zeigen' }).click();
-	const line = s.locator('.sg-goals');
+	const s = await openPreview(page);
+	const line = s.locator('.pp-head .pp-why').first();
 	await expect(line).toContainText('Deine Ziele: Kraft (sehr wichtig), Ausdauer (wichtig). Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern.');
-	const a = s.getByRole('region', { name: 'Ganzkörper A · Knie' });
-	await expect(a.locator('.sg-item').first()).toContainText('Beinpresse · 3 × 6–8');
+	const a = routine(page, 'Ganzkörper A · Knie');
+	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 6–8');
 	const btn = line.getByRole('button', { name: 'Warum: Deine Ziele' });
 	const box = await btn.boundingBox();
 	expect(box.height).toBeGreaterThanOrEqual(44);
@@ -178,18 +160,17 @@ test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübun
 	await expect(why).toContainText(/Quelle öffnen\s*Faustregel, ohne Beleg\s*Setzung der App, ohne Beleg\s*$/);
 	await expect(why).toContainText('Kraft ist dir wichtiger als Ausdauer: Beim Kürzen kommt Zone 2 (bis 15 min) vor den Sätzen dran.');
 	await expect(why).toContainText(/Ausdauer: Zone 2 an jedem Krafttag/);
-	await expect(sheet(page)).toBeHidden();
 	await page.keyboard.press('Escape');
 	await expect(why).toBeHidden();
-	await expect(sheet(page).locator('.sg-goals')).toBeVisible();
+	await expect(line).toBeVisible();
 });
 
 test('Plan vorschlagen ohne Ziele: keine Ziel-Zeile', async ({ page }) => {
 	await mockApi(page, { preset: preset() });
 	await login(page);
 	const s = await openPreview(page);
-	await expect(s.getByText('2 Krafttage · Ganzkörper A/B · je ca. 64 min')).toBeVisible();
-	await expect(s.locator('.sg-goals')).toHaveCount(0);
+	await expect(s.locator('[data-head]')).toHaveText('2 Krafttage · Ganzkörper A/B · je ca. 64 min');
+	await expect(s.locator('.pp-head .pp-why')).toHaveCount(0);
 });
 
 test('E6: BMI-Zeile in der Vorschau mit „Warum?“; „Nicht nötig“ speichert „aus“ mit Rückgängig', async ({ page }) => {
@@ -201,7 +182,7 @@ test('E6: BMI-Zeile in der Vorschau mit „Warum?“; „Nicht nötig“ speiche
 	const line = s.locator('[data-ease-line]');
 	await expect(line).toContainText('Übungen ohne Boden zuerst · Rad statt Laufband laufen, weil BMI\u00a0≥\u00a030');
 	await expect(line).not.toContainText('95');
-	const a = s.getByRole('region', { name: 'Ganzkörper A · Knie' });
+	const a = routine(page, 'Ganzkörper A · Knie');
 	await expect(a).not.toContainText('Unterarmstütz');
 
 	await line.getByRole('button', { name: 'Warum: Reihenfolge der Übungen' }).click();
@@ -215,7 +196,6 @@ test('E6: BMI-Zeile in der Vorschau mit „Warum?“; „Nicht nötig“ speiche
 	await page.keyboard.press('Escape');
 	expect(new Set(await frames())).toEqual(new Set(['Nicht nötig']));
 	await expect(why).toBeHidden();
-	await expect(sheet(page)).toBeVisible();
 
 	await line.getByRole('button', { name: 'Nicht nötig' }).click();
 	await expect(s.locator('[data-ease-line]')).toHaveCount(0);
@@ -225,7 +205,7 @@ test('E6: BMI-Zeile in der Vorschau mit „Warum?“; „Nicht nötig“ speiche
 	expect(off.prefs).toMatchObject({ floor: false, impact: false, split: 'ganzkoerper' });
 	expect(off.restrictions).toHaveLength(1);
 
-	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(s.locator('[data-ease-line]')).toBeVisible();
 	await expect.poll(() => db.patches.filter((x) => 'coach' in x).length).toBe(2);
 	const back = db.patches.filter((x) => 'coach' in x)[1].coach;

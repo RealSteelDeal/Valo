@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
 	POLICY_VERSION, POLICY_DATE, E2E_STAGE, DRAFT_NOTE, PENDING, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, RECIPIENTS,
 	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate,
-	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE, ENCRYPTION
+	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE, ENCRYPTION, ONBOARDING_FACTS
 } from '../../src/lib/privacy.js';
 import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, PHOTO_READABLE, photoTexts } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
@@ -16,9 +16,10 @@ import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
 // P4-6: Änderungsliste der Fassung 2 und die Texte der Fotos-Seite gehören dazu. P4-7: Die Texte zur Verschlüsselung
 // der Fotos (PHOTO_VAULT) stehen nur bei Konten, deren Fotos der Server nur verschlüsselt annimmt (eigener Test unten).
 const PHOTO_TEXTS = [PHOTO_STORAGE, PHOTO_PRIVATE.title, PHOTO_PRIVATE.text, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT.setupPrivate.title, PHOTO_VAULT.setupPrivate.text];
-const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...ENCRYPTION, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS];
+const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...ENCRYPTION, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS, ...ONBOARDING_FACTS.map((f) => f.text)];
 const page = readFileSync(new URL('../../src/routes/datenschutz/+page.svelte', import.meta.url), 'utf8');
 const photoPage = readFileSync(new URL('../../src/routes/koerper/fotos/+page.svelte', import.meta.url), 'utf8');
+const welcomePage = readFileSync(new URL('../../src/routes/willkommen/+page.svelte', import.meta.url), 'utf8');
 
 test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings und Puls ehrlich unverschlüsselt', () => {
 	assert.equal(E2E_STAGE, 1);
@@ -205,4 +206,18 @@ test('Fotos (P4-7): Texte zur Verschlüsselung nur bei Konten, deren Fotos nur v
 	// Die Seite holt alle Texte über photoTexts bzw. PHOTO_VAULT, nie als eigenen Wortlaut
 	assert.ok(photoPage.includes('photoTexts(') && photoPage.includes('PHOTO_VAULT'));
 	assert.ok(photoPage.includes('texts.private.text') && !photoPage.includes('PHOTO_PRIVATE.text'), 'Kasten je Weg über photoTexts');
+});
+
+test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7)', () => {
+	assert.deepEqual(ONBOARDING_FACTS.map((f) => f.label), ['Was', 'Wo', 'Wofür', 'Nie']);
+	// „Deine Daten“ sehen nur neue Konten (ab Stichtag): wie die Kernpunkte nur verschlüsselt, sobald eingerichtet,
+	// bis dahin nur auf dem Gerät (F-E4, Stufe 1); nie „nur du liest es“ ohne Bedingung
+	const wo = ONBOARDING_FACTS.find((f) => f.label === 'Wo').text;
+	assert.match(wo, /nur verschlüsselt, sobald du die Verschlüsselung einrichtest/);
+	assert.match(wo, /nur auf diesem Gerät/);
+	// Antworten zum Training landen auch ohne Einwilligung im Trainingsprofil – der Text sagt es
+	assert.match(ONBOARDING_FACTS[0].text, /auch ohne Einwilligung im Trainingsprofil/);
+	assert.ok(welcomePage.includes('ONBOARDING_FACTS'), '/willkommen nimmt die Texte aus privacy.js');
+	assert.doesNotMatch(welcomePage, /nur du liest/);
+	assert.doesNotMatch(welcomePage, /Angaben zum Training[^']*nur mit deiner Einwilligung/);
 });

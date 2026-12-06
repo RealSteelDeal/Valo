@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loginError } from '$lib/safeSend';
-	import { loadCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
+	import { fetchCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
 	import { planSeconds } from '$lib/budget';
 	// Geschätzte Dauer aus den aufgelösten Blöcken (realistische Schätzung, nicht die gespeicherten Block-Minuten)
 	const estMin = (r) => Math.round(planSeconds(r.blocks) / 60);
@@ -16,7 +16,8 @@
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck } from '$lib/push';
 	import { readProfile } from '$lib/profile';
-	import { parsePbDate } from '$lib/legacy';
+	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
+	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
@@ -35,6 +36,8 @@
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Check from '@lucide/svelte/icons/check';
 	import Scale from '@lucide/svelte/icons/scale';
+	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
+	import X from '@lucide/svelte/icons/x';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { bodyLog, logWeight, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
 	import OkText from '$lib/OkText.svelte';
@@ -108,7 +111,11 @@
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today }));
 	const todayEntry = $derived(todayState.next?.entry || null);
-	const todayRoutine = $derived(todayState.next?.routine || null);
+	// Neues Konto ohne eigene Routine („Später“, offline ohne Entscheidung): Karte „Plan einrichten“ an der Stelle der
+	// Heute-Karte (Einfach E7, Konzept 3.1/4.4); die globalen Standardvorlagen bleiben unter „Weitere Routinen“ startbar.
+	let onbV = $state(onboarding.get());
+	const setup = $derived(!!user && showSetupCard({ record: user, templates: catalog.templates, state: onbV }));
+	const todayRoutine = $derived(setup ? null : todayState.next?.routine || null);
 	// Alles Geplante erledigt: „Nochmal starten“ wiederholt die Routine der zuletzt erledigten Einheit. Ohne sie
 	// (ohne Routine nachgetragen, archiviert) kein „Nochmal“: Die Plan-Routine steht dann unter „Weitere Routinen“.
 	const againRoutine = $derived(todayState.next ? null : todayState.done.map((s) => shown.find((t) => t.id === s.done.template)).filter(Boolean).at(-1) || null);
@@ -128,11 +135,42 @@
 		body = bodyLog.get(); // nach dem Anmelden: Verlauf aus dem Konto statt leer
 		bodyLocked = bodyLog.locked();
 		gLog = goalLog.get();
+		onbV = onboarding.get();
 	});
+
+	/**
+	 * Neues Konto ohne Routinen, Einheiten und Onboarding-Stand → /willkommen (Konzept 4.6). Nur mit frischem Katalog und
+	 * Einheiten-Zählung vom Server, nie während einer laufenden Einheit; offline bleibt die Startseite (keine Entscheidung).
+	 */
+	async function toOnboarding(fresh) {
+		const record = pb.authStore.record;
+		if (!record || isLegacyAccount(record) || live.s || fresh.templates.some((t) => t.user === record.id)) return false;
+		let sessions;
+		try {
+			await Promise.all([onboarding.sync(), coach.sync()]);
+			sessions = (await pb.collection('sessions').getList(1, 1, { fields: 'id' })).totalItems;
+		} catch {
+			return false;
+		}
+		onbV = onboarding.get();
+		if (!needsOnboarding({ record, fresh, sessions, outbox: readOutbox().length, live: !!live.s, state: onbV, coach: coach.get() })) return false;
+		goto('/willkommen', { replaceState: true });
+		return true;
+	}
+	function hideSetup() {
+		onboarding.set(withOnboarding(onboarding.get(), { hide: true }));
+	}
 
 	async function load() {
 		if (!pb.authStore.isValid) return;
-		catalog = await loadCatalog();
+		let fresh = null;
+		try {
+			fresh = await fetchCatalog();
+		} catch {
+			// offline: letzter Stand
+		}
+		catalog = fresh || cachedCatalog();
+		if (fresh && (await toOnboarding(fresh))) return;
 		adoptStandardPlan().then((res) => {
 			if (res.catalog) catalog = res.catalog;
 			if (res.created) adopted = true;
@@ -226,11 +264,12 @@
 		});
 		const unGoal = goalLog.on((v) => (gLog = v));
 		const unBody = bodyLog.on((v, st) => { body = v; bodyLocked = !!st?.locked; });
+		const unOnb = onboarding.on((v) => (onbV = v));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
 		pickStartTip();
 		load();
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unOnb(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -270,6 +309,24 @@
 				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
 				<ChevronRight class="size-6" />
 			</Button>
+		{/if}
+
+		{#if setup}
+			<!-- „Plan einrichten“ (E7) an der Stelle der Heute-Karte; schließbar, bleibt auf /plan und im Trainingsprofil -->
+			<Card.Root class="tpl setup gap-3 pb-(--card-pad)" data-setup>
+				<Card.Content class="grid gap-3 px-(--card-pad)">
+					<div class="tpl-head setup-head">
+						<span class="setup-ico" aria-hidden="true"><WandSparkles /></span>
+						<div class="grid gap-1">
+							<p class="tl-eyebrow">Dein Plan</p>
+							<h3>Noch kein eigener Plan</h3>
+						</div>
+						<button type="button" class="setup-x" aria-label="Karte „Plan einrichten“ ausblenden" onclick={hideSetup}><X aria-hidden="true" /></button>
+					</div>
+					<p class="flow">Ein paar Fragen zu Zielen und Zeit, dann ein Plan, der zu dir passt. Jede Frage lässt sich überspringen.</p>
+					<Button href="/willkommen" size="lg" variant={live.s ? 'outline' : 'default'} class="{live.s ? '' : 'primary'} h-12">Plan einrichten</Button>
+				</Card.Content>
+			</Card.Root>
 		{/if}
 
 		<!-- Heute zuerst (Verschlanken V12 b, N16): Erledigt bzw. Heute-Karte direkt unter dem Gruß -->
@@ -452,6 +509,13 @@
 	.sync .mute:empty { display: none; }
 	/* eigener Klassenname: `.today` träfe in dieser Komponente auch den heutigen Kalendertag `li.today` */
 	.heute { margin-top: 16px; display: grid; gap: 12px; }
+	:global(.setup) { margin-top: 16px; }
+	.setup-head { align-items: flex-start; }
+	.setup-head > .grid { flex: 1; min-width: 0; }
+	.setup-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--icon-soft); color: var(--icon); }
+	.setup-ico :global(svg) { width: 22px; height: 22px; }
+	.setup-x { flex: none; width: 44px; height: 44px; min-height: 44px; margin: -8px -8px 0 0; padding: 0; display: grid; place-items: center; border-color: transparent; background: transparent; color: var(--muted-foreground); }
+	.setup-x :global(svg) { width: 20px; height: 20px; }
 	:global(.week) { margin-top: var(--section-gap); position: relative; }
 	/* Die ganze Karte ist der Link zur Auswertung (gestreckter Link über den Titel, V12 b) */
 	/* Trefferfläche des Links selbst ≥ 44 px, ohne die Kopfzeile zu vergrößern */

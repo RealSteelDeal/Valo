@@ -532,32 +532,41 @@ const uniqueKeyError = (e) => e?.status === 400 && !!e?.response?.data?.key;
  * (Phase a) anlegen. Eigene Kopien im Format 1, die ein alter Client geschrieben hat, werden mit
  * `phase` umgewandelt. Ein vergebener Schlüssel heißt: ein anderes Gerät war schneller → `conflict`,
  * der Aufrufer lädt den Katalog neu. Ohne Netz wirft es.
+ * `create` (Einfach E7): false = nur umwandeln, nichts anlegen (neue Konten bekommen den Standardplan nie still).
+ * `force` = Standardplan als ausdrückliche Wahl im Onboarding: zählt nur aktive Routinen (nach einem Rückgängig
+ * liegen archivierte Kopien mit dem Schlüssel), ein vergebener Schlüssel bekommt einen neuen Zufallsteil.
  */
-export async function ensureRoutines(catalog, { phase = 'a' } = {}) {
+export async function ensureRoutines(catalog, { phase = 'a', create = true, force = false } = {}) {
 	const res = { created: [], converted: [], conflict: false };
 	const uid = pb.authStore.record?.id;
 	if (!uid) return res;
 	const own = catalog.templates.filter((t) => t.user === uid);
-	const hadRoutines = own.some((t) => t.format === ROUTINE_FORMAT);
+	const hadRoutines = own.some((t) => t.format === ROUTINE_FORMAT && (!force || !t.archived));
 	for (const t of own) {
 		if (t.format === ROUTINE_FORMAT) continue;
 		const blocks = fromLegacy(t, phase, catalog.exercises).blocks;
 		res.converted.push(await pb.collection('templates').update(t.id, { blocks, format: ROUTINE_FORMAT }));
 	}
-	if (hadRoutines) return res;
+	if (hadRoutines || !(create || force)) return res;
 	for (const base of ['gk', 'mi']) {
 		const src = globalTpl(catalog.templates, base);
 		const key = ownKey(base, uid);
-		if (!src || own.some((t) => t.key === key)) continue;
+		if (!src) continue;
+		const taken = own.some((t) => t.key === key);
+		if (taken && !force) continue;
+		const data = { name: src.name, kind: src.kind, blocks: fromLegacy(src, 'a', catalog.exercises).blocks };
 		try {
 			res.created.push(
-				await pb.collection('templates').create({
-					key, name: src.name, kind: src.kind, sort: src.sort || 0, user: uid, phases: src.phases || [],
-					blocks: fromLegacy(src, 'a', catalog.exercises).blocks, format: ROUTINE_FORMAT, archived: false
-				})
+				taken
+					? await createRoutine(data, [...own.filter((t) => !t.archived), ...res.created])
+					: await pb.collection('templates').create({
+							key, name: src.name, kind: src.kind, sort: src.sort || 0, user: uid, phases: src.phases || [],
+							blocks: data.blocks, format: ROUTINE_FORMAT, archived: false
+						})
 			);
 		} catch (e) {
-			if (!uniqueKeyError(e)) throw e;
+			e.created = res.created; // Standardplan als Wahl: der Aufrufer archiviert schon Angelegtes
+			if (!uniqueKeyError(e) || force) throw e;
 			res.conflict = true;
 			return res;
 		}
