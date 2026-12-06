@@ -158,6 +158,27 @@ test('Nachgetragener älterer Tag ändert das Profilgewicht nicht; Körperfett a
 	await expect(row(page, 'BMI')).toContainText('26,6');
 });
 
+test('F3 b nur für heute: ein nachgetragener Tag lässt „Heute …“ ruhig und verbraucht die Rückmeldung nicht', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88 };
+	db.user.body_log = [{ date: today(), kg: 88 }];
+	await login(page);
+	await page.goto('/koerper');
+	const seenWeight = () => page.evaluate(() => JSON.parse(localStorage.getItem('tl-moments') || '{}').weight || '');
+	await page.getByRole('button', { name: 'Anderen Tag eintragen' }).click();
+	await page.getByLabel('Gewicht in kg').fill('88,4');
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
+	await expect.poll(() => db.user.body_log.length).toBe(2);
+	await page.waitForTimeout(300);
+	await expect(page.locator('.todayrow.flash')).toHaveCount(0);
+	expect(await seenWeight()).toBe('');
+	// der heutige Eintrag bekommt danach seine Rückmeldung
+	await page.getByRole('button', { name: 'Heutigen Eintrag ändern' }).click();
+	await page.getByLabel('Gewicht in kg').fill('87,9');
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
+	await expect.poll(seenWeight).toBe(today());
+});
+
 test('Kein Eintrag in der Zukunft; Taille/Größe ab BMI 35 ohne Einordnung', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 105, height_cm: 170 };

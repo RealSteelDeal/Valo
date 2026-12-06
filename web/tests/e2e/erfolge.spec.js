@@ -25,7 +25,9 @@ async function record(page) {
 }
 const successes = (page) => page.evaluate(() => (window.__tlHaptics || []).filter((k) => k === 'success').length);
 const anims = (page) => page.evaluate(() => window.__anims || []);
-const hop = (list) => list.some((a) => a.includes('translateY(-10px)'));
+const isHop = (a) => a.includes('translateY(-10px)') && a.includes('"offset":0.4');
+const hop = (list) => list.some(isHop);
+const hops = (list) => list.filter(isHop).length;
 
 async function finish(page, { shoulder } = {}) {
 	await startRoutine(page);
@@ -53,6 +55,11 @@ test('Woche geschafft: Zeile in der Zusammenfassung mit einmal Haptik, danach Wo
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await expect(page.locator('.week .streak')).toHaveClass(/gold/);
 	await expect.poll(async () => hop(await anims(page))).toBe(true);
+	// die Welle läuft nur über die erledigten Tage, nicht über offene oder geplante
+	const doneDays = await page.locator(".week .days li:is([data-kind='kraft'], [data-kind='ausdauer'])").count();
+	expect(doneDays).toBeGreaterThan(0);
+	expect(doneDays).toBeLessThan(7);
+	expect(hops(await anims(page))).toBe(doneDays);
 	await expect.poll(async () => (await anims(page)).some((a) => a.includes('strokeDashoffset'))).toBe(true);
 	await expect.poll(async () => (await anims(page)).some((a) => a.includes('scale(1.35)'))).toBe(true);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-moments')).week)).toMatch(/^\d{4}-W\d{2}$/);
@@ -149,6 +156,11 @@ test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	const bar = page.getByTestId('offline-bar');
 	await expect(bar).toBeVisible();
+	// „Offline“ steht nur einmal: oben nur der Upload-Stand, unten der Hinweis (keine Dublette, Einfach Regel 8)
+	await expect(page.locator('.sync')).toContainText('1 Einheit wartet auf Upload');
+	await expect(page.locator('.sync')).not.toContainText('Offline');
+	await expect(page.getByText(/Offline/)).toHaveCount(1);
+	await expect(bar).toHaveText('Offline');
 	await page.waitForTimeout(300); // Einblenden (200 ms) vorbei
 	const b = await bar.boundingBox();
 	const t = await page.locator('nav.tabbar').boundingBox();

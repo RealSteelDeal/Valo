@@ -37,10 +37,12 @@ export function weekReached(before, after, { streak = 0 } = {}) {
 
 /**
  * B3 beim Speichern (rein): Woche der Einheit ohne und mit ihr (`before`/`after` = Einträge aus `buildEntries`),
- * Serie wie überall über `streakFor`. → wie `weekReached`.
+ * Serie wie überall über `streakFor`. `at` = Start der Einheit: Zu welcher Woche sie gehört, entscheidet wie in
+ * `weekSummary` der Start, nicht das Ende (Einheit über Mitternacht von Sonntag auf Montag); die Serie rechnet mit
+ * `now` (Ende), damit die laufende Woche zählt. → wie `weekReached`.
  */
-export function weekMoment({ before = [], after = [], goal, paused, now = new Date() } = {}) {
-	const w = (list) => weekSummary(list, { goal, now, weeks: 1 }).at(-1);
+export function weekMoment({ before = [], after = [], goal, paused, now = new Date(), at = now } = {}) {
+	const w = (list) => weekSummary(list, { goal, now: at, weeks: 1 }).at(-1);
 	return weekReached(w(before), w(after), { streak: streakFor(after, { goal, now, paused }) });
 }
 
@@ -54,6 +56,16 @@ export const feierLocked = () => !!(coach.locked?.() || tipsState.locked?.());
 export function avoidedKeys(keys, exercises = [], c = coach.get()) {
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
 	return new Set(keys.filter((k) => byKey[k] && exerciseFlags(byKey[k], c).avoid.length));
+}
+
+/**
+ * D2 je Zeile (rein, G): welche Bestwerte in Gold stehen. Schalter aus oder gedämpft: keiner; sonst alle außer denen
+ * unter „Meiden“ (`avoided` aus `avoidedKeys`). Eine gemiedene Zeile bleibt schlicht in derselben Karte und wird nicht
+ * mitgefeiert. → Set der Schlüssel.
+ */
+export function goldKeys(records = [], avoided = new Set(), { show = true, calm = false } = {}) {
+	if (!show || calm) return new Set();
+	return new Set(records.filter((r) => !avoided.has(r.key)).map((r) => r.key));
 }
 
 /**

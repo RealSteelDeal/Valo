@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
 	showAchievements, withShow, weekReached, weekMoment, startCalm, planStart, weightFlash, validSeen, NO_SEEN, doneId,
-	avoidedKeys, readSeen, writeSeen
+	avoidedKeys, goldKeys, readSeen, writeSeen
 } from '../../src/lib/achieve.js';
 import { validProgress, mergeProgress } from '../../src/lib/progressField.js';
 import { LEGACY_SHOULDER } from '../../src/lib/coach.js';
@@ -63,6 +63,19 @@ test('B3 über die Einträge: weekMoment rechnet die Woche der Einheit und die S
 	assert.equal(weekMoment({ before, after: [ent(8), ent(10, { kind: 'ausdauer' })], goal: { kraft: 2, zone2: 0 }, now }), null);
 });
 
+test('B3 über die Wochengrenze: die Woche der Einheit entscheidet ihr Start, nicht das Ende nach Mitternacht', () => {
+	const ent = (d, h, m = 0) => ({ started: new Date(2026, 11, d, h, m).toISOString(), kind: 'kraft', shoulder: 0, rpe: 0, sets: [], cardio: [] });
+	const before = [ent(8, 17)];
+	const late = ent(13, 23, 20); // So 23:20, gespeichert Mo 00:30
+	const now = new Date(2026, 11, 14, 0, 30);
+	const goal = { kraft: 2, zone2: 0 };
+	const res = weekMoment({ before, after: [...before, late], goal, now, at: new Date(late.started) });
+	assert.equal(res?.kind, 'woche');
+	assert.match(res.text, /Serie jetzt 1\u00a0Woche$/);
+	// ohne `at` rechnete es die neue (offene) Woche – genau das war der Fehler
+	assert.equal(weekMoment({ before, after: [...before, late], goal, now }), null);
+});
+
 test('J3: Dämpfung bei Schulterwert ab 4, „Schulterwert steigt“ und gesperrten Feldern (unbekannt = nicht feiern)', () => {
 	const week = { start: new Date(2026, 11, 7) };
 	const e = (d, shoulder) => ({ started: new Date(2026, 11, d, 17).toISOString(), shoulder });
@@ -79,6 +92,14 @@ test('D2/J3: Bestwerte einer Übung unter „Meiden“ ohne Gold', () => {
 	assert.deepEqual([...avoidedKeys(['bp', 'dp'], exercises, { restrictions: [LEGACY_SHOULDER] })], ['dp'], 'Name „Dips“ = Belastung unter „Meiden“ (Ableitung)');
 	assert.deepEqual([...avoidedKeys(['bp', 'dp'], exercises, { restrictions: [] })], [], 'ohne Einschränkung kein Meiden');
 	assert.deepEqual([...avoidedKeys(['zz'], exercises, {})], [], 'unbekannte Übung: keine Aussage');
+	// gemischt: Gold je Zeile, die gemiedene bleibt schlicht
+	const records = [{ key: 'bp' }, { key: 'dp' }];
+	const avoided = avoidedKeys(['bp', 'dp'], exercises, { restrictions: [LEGACY_SHOULDER] });
+	assert.deepEqual([...goldKeys(records, avoided)], ['bp']);
+	assert.deepEqual([...goldKeys(records, new Set())], ['bp', 'dp']);
+	assert.deepEqual([...goldKeys(records, avoided, { calm: true })], [], 'gedämpft: kein Gold');
+	assert.deepEqual([...goldKeys(records, avoided, { show: false })], [], 'Schalter aus: kein Gold');
+	assert.deepEqual([...goldKeys([{ key: 'dp' }], avoided)], [], 'nur gemieden: kein Gold');
 });
 
 test('Startseite: Wochenziel einmal je Woche und dann ohne Trainingstag und Erledigt; Zone 2 nur allein', () => {

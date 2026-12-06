@@ -677,7 +677,7 @@
 			{/if}
 			<h4 class="tl-group-label erfolge-h" id="erfolge">Erfolge</h4>
 			<div class="list">
-				<SettingRow title="Erfolge zeigen" help="Serie in Gold, „Woche geschafft“, Meilensteine und Bestwerte in Gold, jeweils einmal. Aus: keine Feier, die Zahlen bleiben in der Auswertung. Gilt auf allen deinen Geräten." checked={showOn} onchange={(e) => toggleShow(e.currentTarget.checked)} />
+				<SettingRow title="Erfolge zeigen" help="Serie auf Start, „Woche geschafft“, Meilensteine und Bestwerte in Gold. Aus: keine Feier und keine Meilensteine; Serie und Bestwerte stehen weiter in der Auswertung. Gilt auf allen deinen Geräten." checked={showOn} onchange={(e) => toggleShow(e.currentTarget.checked)} />
 			</div>
 		</Disclosure>
 

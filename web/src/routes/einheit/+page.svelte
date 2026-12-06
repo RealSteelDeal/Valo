@@ -1092,9 +1092,10 @@
 	// (`summaryCelebration` schreibt dann nichts), der Cache hier kann veraltet sein.
 	// Gespeichert werden nur Kennung, Name und ob gedämpft gefeiert wird (Prinzip 12, J3), nicht der Schulterwert;
 	// gefeiert und gemerkt wird erst in der Zusammenfassung (`SessionSummary`).
-	// `calm` steht immer dabei (EF-3): Es dämpft auch das Gold der Bestwerte; ohne Serverstand nur Schulterwert und Sperre.
+	// `calm` steht immer dabei (EF-3): Es dämpft auch das Gold der Bestwerte. Ohne Serverstand ist unbekannt, ob
+	// „Schulterwert steigt“ gilt (J3: unbekannt = nicht feiern), deshalb dann immer gedämpft; die Werte bleiben stehen.
 	function milestonesOf({ entry, before, known, cache, tracking }) {
-		if (!cache.at) return { calm: !celebrationAllowed({ shoulder: entry.session.shoulder, locked: feierLocked() }) };
+		if (!cache.at) return { calm: true };
 		try {
 			const now = new Date(entry.session.ended);
 			const prog = progressField.get();
@@ -1104,7 +1105,7 @@
 			const res = summaryCelebration({ before: milestoneState(before, opts), after: milestoneState(after, opts), prog, seen, today: now });
 			if (res.progress) progressField.set(res.progress);
 			// „Woche geschafft“ (Erfolge EF-3, B3): nur beim Übergang durch diese Einheit
-			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now });
+			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now, at: new Date(entry.session.started) });
 			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)), locked: feierLocked() });
 			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(week ? { week } : {}), calm };
 		} catch {

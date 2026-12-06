@@ -18,7 +18,7 @@
 	import { markCelebrated, celebrationText, MILESTONE_WHY } from './milestones.js';
 	import { moments, glowOnce, play, reducedMotion, EASE_OUT } from './motion.js';
 	import { haptic } from './haptic.js';
-	import { showAchievements, avoidedKeys } from './achieve.js';
+	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
 	import { cachedCatalog } from './data.js';
 	import Bell from '@lucide/svelte/icons/bell';
 
@@ -119,8 +119,16 @@
 	const reachedFeier = !!reached && !sum?.calm;
 	let weekIco = $state();
 	const avoided = avoidedKeys(records.map((r) => r.key), cachedCatalog().exercises);
-	const gold = show && !sum?.calm && records.some((r) => !avoided.has(r.key));
+	// Gold je Zeile: eine Meiden-Übung steht schlicht in derselben Karte, ihr Bestwert wird nicht mitgefeiert
+	const golden = goldKeys(records, avoided, { show, calm: !!sum?.calm });
+	const gold = golden.size > 0;
+	const allGold = gold && golden.size === records.length;
 	let recsEl = $state();
+	function glowRecords() {
+		const rows = allGold ? [recsEl] : [...(recsEl?.querySelectorAll('li[data-gold]') || [])];
+		rows.forEach((el) => glowOnce(el, { tone: 'record', ms: 900 }));
+		return 900;
+	}
 	function pop(el) {
 		if (!el || reducedMotion()) return 0;
 		play(el, [{ transform: 'scale(0.6)' }, { transform: 'scale(1)' }], { duration: 240, easing: EASE_OUT });
@@ -137,7 +145,7 @@
 		}
 		// höchstens eine Erfolgszeile bzw. ein Tipp (Einfach 3.2): mit Feier kein Tipp. Mit reserviertem Platz auch dann
 		// keiner, wenn die Feier wegfällt: Er käme erst nach dem Abgleich und schöbe „Fertig“ nach unten.
-		if (sum && gold) moments.add({ kind: 'bestwert', play: () => { glowOnce(recsEl, { tone: 'record', ms: 900 }); return 900; } });
+		if (sum && gold) moments.add({ kind: 'bestwert', play: glowRecords });
 		if (reachedFeier) {
 			moments.add({ kind: 'wochenziel', play: () => pop(weekIco) });
 			if (!reserve) { haptic('success'); buzzed = true; }
@@ -210,11 +218,11 @@
 			</div>
 		{/if}
 		{#if records.length}
-			<section class="card recs" class:gold bind:this={recsEl} data-gold={gold ? '' : undefined}>
+			<section class="card recs" class:gold={allGold} bind:this={recsEl} data-gold={gold ? '' : undefined}>
 				<h2><Trophy class="ti" aria-hidden="true" />Neue Bestwerte</h2>
 				<ul>
 					{#each records as r (r.key)}
-						<li><b>{r.name}</b><span>{recordText(r)}</span></li>
+						<li data-gold={golden.has(r.key) ? '' : undefined}><b>{#if gold && !allGold && golden.has(r.key)}<Trophy class="rti" aria-hidden="true" />{/if}{r.name}</b><span>{recordText(r)}</span></li>
 					{/each}
 				</ul>
 			</section>
@@ -280,6 +288,9 @@
 	.first h2 { font-size: 18px; }
 	/* Gold für Bestwerte (D2, Designkonzept Prinzip 5): nur das Symbol, Text bleibt in Satzfarbe */
 	.recs.gold :global(.ti) { color: var(--record-ink); }
+	/* gemischt (eine Meiden-Übung dabei): Gold nur an den Zeilen, die gefeiert werden; Titel-Symbol neutral */
+	.recs:not(.first) li b { display: flex; align-items: center; gap: 6px; }
+	.recs :global(.rti) { width: 16px; height: 16px; flex: none; color: var(--record-ink); }
 	.reached { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--foreground); }
 	.rico { display: inline-grid; place-items: center; color: var(--success-ink); }
 	.rico :global(svg) { width: 22px; height: 22px; }

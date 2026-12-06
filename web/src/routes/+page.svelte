@@ -172,7 +172,8 @@
 		const card = mainEl?.querySelector('.week');
 		if (!card) return 0;
 		if (reducedMotion()) { glowOnce(card, { tone: 'record', ms: 400 }); return 400; }
-		const dms = [...card.querySelectorAll('.days li[data-kind] .dm')].slice(0, 7);
+		// nur erledigte Tage: offene tragen `data-kind=""` (Svelte setzt das Attribut auch bei einem leeren Text)
+		const dms = [...card.querySelectorAll(".days li:is([data-kind='kraft'], [data-kind='ausdauer']) .dm")].slice(0, 7);
 		dms.forEach((el, i) => play(el, HOP, { duration: 300, delay: i * 60, easing: EASE_OUT }));
 		const lights = dms.length ? 300 + (dms.length - 1) * 60 : 0;
 		traceBorder(card, { mode: 'two', ms: 900, delay: lights, color: 'var(--record)' });
@@ -410,12 +411,12 @@
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
 		</div>
 	{:else}
-		<!-- Sync-Status nur offline bzw. solange Einheiten warten (Einfach 3.1, N16): kein Status ohne Handlungsbedarf -->
 		<!-- Upload-Status nur, solange Einheiten warten (Einfach 3.1, N16); offline steht der Hinweis unten (F6 c) -->
 		{#snippet syncState()}
 			{#if outbox.length}
-				<div class="sync" role="status">
-					<Badge variant="secondary" class="h-7 gap-1.5 px-2.5 text-[13px]"><CloudUpload />{online ? 'Online' : 'Offline'}</Badge>
+				<!-- nur der Upload-Stand: ob offline, sagt der Hinweis unten (keine Dublette, Einfach Regel 8) -->
+				<div class="sync wait" role="status">
+					<CloudUpload aria-hidden="true" />
 					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} auf Upload{#if outbox[0]?.error}{` · Fehler: ${outbox[0].error}`}{/if}</span>
 				</div>
 			{:else}
@@ -425,7 +426,7 @@
 		{/snippet}
 		<PageHeader title={greeting} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
 		{#if !online}
-			<p class="offbar" data-place={offPlace} role="status" data-testid="offline-bar"><WifiOff aria-hidden="true" /><span><b>Offline</b>{' · '}Einheiten werden später hochgeladen</span></p>
+			<p class="offbar" data-place={offPlace} role="status" data-testid="offline-bar"><WifiOff aria-hidden="true" /><span><b>Offline</b>{#if !outbox.length}{' · '}Einheiten werden später hochgeladen{/if}</span></p>
 		{/if}
 
 		{#if live.s}
@@ -639,6 +640,7 @@
 	.brand { font-size: 44px; color: var(--heading); }
 	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
+	.sync.wait :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }
 	/* eigener Klassenname: `.today` träfe in dieser Komponente auch den heutigen Kalendertag `li.today` */
 	.heute { margin-top: 16px; display: grid; gap: 12px; }
 	:global(.setup) { margin-top: 16px; }
@@ -755,7 +757,7 @@
 	.offbar {
 		position: fixed; z-index: 7; left: 16px; right: 16px; bottom: calc(68px + env(safe-area-inset-bottom) + 8px);
 		margin: 0 auto; max-width: 560px; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; box-sizing: border-box;
-		border-radius: var(--radius-control); background: var(--surface-raised); border: 1px solid var(--control-border); box-shadow: var(--card-shadow);
+		border-radius: var(--card-radius); background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--card-shadow); /* Status, kein Bedienelement: Kante nur dekorativ (--border), nicht --control-border */
 		font-size: 14px; color: var(--foreground); animation: off-in 200ms var(--ease-out) backwards;
 	}
 	.offbar :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }

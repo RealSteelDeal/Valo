@@ -307,21 +307,24 @@
 			return;
 		}
 		if (!Object.keys(r.std).length && !Object.keys(r.own).length) { formMsg = { text: 'Bitte mindestens einen Wert eintragen.', ok: false }; return; }
-		if (Object.keys(r.std).length) log = saveEntry(fDate, r.std);
-		if (Object.keys(r.own).length) more = saveMoreEntry(fDate, r.own);
+		const day = fDate;
+		if (Object.keys(r.std).length) log = saveEntry(day, r.std);
+		if (Object.keys(r.own).length) more = saveMoreEntry(day, r.own);
 		form = emptyForm();
 		fDate = today();
 		formOpen = false;
 		formMsg = { text: 'Gespeichert', ok: true };
 		afterSave(Object.keys(r.std), (t) => (formMsg = { text: t, ok: true }));
-		flashEntry();
+		flashEntry(day);
 	}
 	// F3 b: Nach dem Eintragen wird die Zeile „Heute …“ einmal 1 s --success-soft (nur Deckkraft), höchstens einmal je
 	// Tag (gemeinsam mit der Gewichtszeile auf Start); dabei zeichnet sich nur das Häkchen ohne Ring (D8 b). Moment `gewicht`.
+	// Nur für einen Eintrag von heute: Ein nachgetragener Tag ändert die Zeile „Heute …“ nicht und verbraucht den Moment nicht.
 	let entryFx = $state(false);
 	let entryFlashDay = $state(false);
-	function flashEntry() {
-		const r = weightFlash(readSeen(), today());
+	function flashEntry(day) {
+		if (day !== today()) { entryFlashDay = false; return; }
+		const r = weightFlash(readSeen(), day);
 		writeSeen(r.next);
 		entryFlashDay = r.flash;
 		if (!r.flash) return;
