@@ -165,6 +165,62 @@ test('Ohne Startskript (z. B. Test) setzt setMode data-mode selbst', () => {
 	} finally { delete globalThis.document; }
 });
 
+test('F1 c: zwei schnelle Wechsel – der zuletzt gewählte Modus gewinnt, obwohl der Kreis erst im nächsten Frame wechselt', async () => {
+	const attrs = new Map([['data-mode', 'dark']]);
+	const open = [];
+	globalThis.document = {
+		documentElement: { setAttribute: (k, v) => attrs.set(k, v), getAttribute: (k) => attrs.get(k) ?? null, dataset: {}, animate() {} },
+		activeElement: { getBoundingClientRect: () => ({ left: 10, top: 10, width: 20, height: 20 }) },
+		// Wie im Browser: Der Update-Callback läuft verzögert; eine neue Transition überspringt die offene, deren
+		// Callback läuft dann vorher. Abgebrochen weist `finished` zurück (darf nicht unbehandelt bleiben).
+		startViewTransition(cb) {
+			const vt = { cb, ready: Promise.resolve(), finished: Promise.reject(new Error('übersprungen')) };
+			open.push(vt);
+			return vt;
+		}
+	};
+	const unhandled = [];
+	const onUnhandled = (e) => unhandled.push(e);
+	process.on('unhandledRejection', onUnhandled);
+	try {
+		setMode('light');
+		assert.equal(attrs.get('data-mode'), 'dark', 'Kreis: Wechsel erst im Callback');
+		setMode('dark'); // vorher: verglich mit dem alten data-mode, setzte sofort dunkel, dann überschrieb der Callback hell
+		for (const vt of open.splice(0)) vt.cb();
+		assert.equal(attrs.get('data-mode'), 'dark');
+		assert.equal(readAppearance().mode, 'dark');
+		// Hell gewählt, dann ohne Ausgangspunkt (sofort) Dunkel: der ausstehende Callback setzt nicht mehr hell
+		globalThis.document.activeElement = null;
+		setMode('light');
+		assert.equal(open.length, 0, 'ohne Ausgangspunkt sofort');
+		assert.equal(attrs.get('data-mode'), 'light');
+		await new Promise((r) => setTimeout(r, 10));
+		assert.deepEqual(unhandled, [], 'keine unbehandelte Zurückweisung aus vt.finished');
+	} finally {
+		process.off('unhandledRejection', onUnhandled);
+		delete globalThis.document;
+	}
+});
+
+test('F1 c: ein ausstehender Kreis wendet den zuletzt gewählten Modus an, auch wenn dieser sofort lief', () => {
+	const attrs = new Map([['data-mode', 'dark']]);
+	const open = [];
+	const el = { getBoundingClientRect: () => ({ left: 10, top: 10, width: 20, height: 20 }) };
+	globalThis.document = {
+		documentElement: { setAttribute: (k, v) => attrs.set(k, v), getAttribute: (k) => attrs.get(k) ?? null, dataset: {}, animate() {} },
+		activeElement: el,
+		startViewTransition(cb) { const vt = { cb, ready: Promise.resolve(), finished: Promise.resolve() }; open.push(vt); return vt; }
+	};
+	try {
+		setMode('light');
+		globalThis.document.activeElement = null; // z. B. Systemwechsel bzw. kein Tipp: sofort
+		setMode('dark');
+		assert.equal(attrs.get('data-mode'), 'dark');
+		for (const vt of open.splice(0)) vt.cb();
+		assert.equal(attrs.get('data-mode'), 'dark', 'Callback des ersten Wechsels überschreibt nicht');
+	} finally { delete globalThis.document; }
+});
+
 test('iPhone-App: Modus und Theme-Hintergründe an das native Plugin „Appearance“', async () => {
 	assert.equal(await applyNative(), false); // Browser: kein Plugin
 	globalThis.Capacitor = { isNativePlatform: () => true };

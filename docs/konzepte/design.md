@@ -714,12 +714,16 @@ Das Verhalten bleibt, die Werte werden Tokens.
 | Disclosure-Chevron | 200 ms, 180° | `--ease-out` | ohne Drehung-Animation |
 | Schalter | 200 ms | `--ease-out` | sofort |
 | Schrittwechsel Einheit | Karte folgt dem Finger, Wechsel ab 25 % oder schnellem Wisch | wie heute (`gesture.js`) | Wechsel ohne Gleiten |
-| Theme-Wechsel | **keine** Übergänge (1 Frame `data-theme-switching`) | – | – |
-| Skelett | Schimmer 1,6 s linear, Endlosschleife | linear | ohne Schimmer, statisch |
+| Theme-Wechsel | **seit 5. 12. 2026:** Kreis vom Tipp-Punkt über View Transition, 550 ms (F1 c); Flächen selbst ohne Übergänge (1 Frame `data-theme-switching`); ohne View Transitions sofort | `--ease-in-out` | sofort |
+| Skelett | **seit 5. 12. 2026:** sichtbar ab 300 ms, Schimmer 1,6 s genau dreimal (≈ 5 s), dann ruhig (A4 c; vorher Endlosschleife) | `--ease-in-out` | ohne Schimmer, statisch |
+| Seitenwechsel (neu, 5. 12. 2026) | Gleiten wie iOS 300 ms, vorwärts von rechts, zurück umgekehrt; Tab ↔ Tab und popstate sofort (A1 c) | `--ease-sheet` | sofort |
+| Tab-Leiste (neu, 5. 12. 2026) | Balken und Icon-Fläche gleiten 280 ms zum gewählten Tab, Inhalt sofort (D7 b; ersetzt „keine Wanderanimation“) | `--ease-in-out` | springt |
 | Bestwert-Moment (neu, G) | Pokal `scale(.6→1)` 300 ms + Haptik `success` | `--ease-out` | nur Haptik + Text |
 | Timer-Ring | ohne Transition, solange er läuft | – | – |
 
-Regeln: Animiert werden nur `transform` und `opacity`. Alles ist unterbrechbar. Tastatur- und Hochfrequenzaktionen (Satz erfassen, ±15 s) bekommen keine Animation, nur Rückmeldung (Haptik, Text, Ton). Keine Animation auf Daten (Diagramme springen nicht ein).
+Regeln: Animiert werden nur `transform` und `opacity`. Alles ist unterbrechbar. Tastatur- und Hochfrequenzaktionen (±15 s, Stepper) bekommen keine Animation, nur Rückmeldung (Haptik, Text, Ton). Keine Animation auf Daten (Diagramme springen nicht ein).
+
+**Geändert am 5. 12. 2026** (Entscheidung Animationen, `docs/konzepte/animationen.md` Abschnitt 14, Grund je Zeile dort in 14.3): Satz erfassen bekommt ein Häkchen, das sich zeichnet (B1 c, ab E8); die Zusammenfassung zählt ihre Zahlen hoch (C1 c, Screenreader lesen sofort den Endwert); die Linie eines Verlaufs zeichnet sich beim ersten Öffnen einmal (E6 c, nicht bei Zeitraum oder neuen Daten); Leuchten ist als **einmalige** Ausnahme erlaubt (nur Deckkraft einer festen Schattenebene, höchstens eines je Bildschirm und Moment, Reihenfolge Bestwert > Wochenziel > Erledigt > Upload fertig > Gewicht); Theme-Wechsel als Kreis (F1 c); die Tab-Leiste gleitet (D7 b); auf Tab-Seiten blendet eine schmale Titelleiste ein, sobald der große Titel weggescrollt ist (F2 b); Skelett höchstens dreimal (A4 c). Einzige Ausnahme von „nur transform/opacity“ ist der Umriss eines gerade ungültigen Felds (E5 c), dazu `stroke-dashoffset` zum Zeichnen und `clip-path` des View-Transition-Bilds für den Theme-Kreis. „Bewegung reduzieren“ = keine Bewegung, Leuchten nur als kurzer Schein. Tokens: `--dur-slow`, `--dur-page`, `--dur-tab`, `--dur-draw`, `--dur-celebrate`, `--dur-glow`, `--dur-theme`, `--ease-in-out`, `--ease-spring`, `--glow-spread`, `--glow-blur`.
 
 ---
 

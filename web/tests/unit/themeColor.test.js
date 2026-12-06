@@ -317,3 +317,25 @@ test('Info-Knopf (N10) und Tipp (N11): Tönungen und Rand mit genug Kontrast, nu
 		need('--foreground', '--background', 4.5); // Tipp-Text ohne Kartenfläche
 	}
 });
+
+// Bewegung, Schnitt M1 (docs/konzepte/animationen.md): neue Farbverwendungen nur über Rollen-Tokens, je Modus geprüft.
+test('Bewegung (M1): Restzeit, Leuchten, Tab-Anzeiger und Lade-Gerüst nur über Rollen-Tokens mit genug Kontrast', () => {
+	const toast = styleOf(read('src/lib/UndoToast.svelte'));
+	assert.match(toast, /\.left \{[^}]*background: var\(--background\)/, 'Restzeit in der Gegenfarbe des Hinweises');
+	assert.doesNotMatch(toast, /\.left \{[^}]*--primary/, 'Orange hat auf der Umkehrfläche zu wenig Kontrast');
+	const tab = styleOf(read('src/lib/TabBar.svelte'));
+	assert.match(tab, /\.ind::before \{[^}]*background: var\(--primary\)/);
+	assert.match(tab, /\.ind-pill \{[^}]*background: var\(--tab-pill-bg\)/);
+	const app = read('src/app.css');
+	assert.match(app, /input\.switch::before \{[^}]*var\(--primary\)/);
+	assert.match(app, /\.tl-ok-mark::after \{[^}]*var\(--success\)/);
+	assert.match(app, /\.tl-skeleton \{[^}]*background: var\(--muted\)/);
+	assert.match(app, /:is\(a\.card, a\[data-slot='card'\], \.tl-press-card\)::before \{[^}]*box-shadow: inset 0 0 0 2px var\(--primary\)/);
+	for (const [mode, tok] of Object.entries(MODES)) {
+		const need = (a, b, min) => assert.ok(contrast(tok[a], tok[b]) >= min, `${mode}: ${a} auf ${b} ${contrast(tok[a], tok[b]).toFixed(2)} < ${min}`);
+		need('--background', '--foreground', 3); // Restzeit-Balken auf dem Hinweis (Umkehrfläche --ink)
+		need('--primary', '--tabbar-bg' in tok ? '--tabbar-bg' : '--background', 3); // gleitender Balken der Tab-Leiste
+		for (const s of ['--card', '--background']) { need('--primary', s, 3); need('--success', s, 3); } // Druckrand (F5 b), Ring (D8 b)
+		need('--foreground', '--muted', 4.5); // Text neben einem Lade-Gerüst bleibt lesbar
+	}
+});

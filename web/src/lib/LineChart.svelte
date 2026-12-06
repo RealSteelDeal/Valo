@@ -103,12 +103,24 @@
 		else return;
 		e.preventDefault();
 	}
+	// E6 c: Beim ersten Erscheinen zeichnet sich die Linie einmal (800 ms, stroke-dashoffset über pathLength = 1), die
+	// Punkte folgen nacheinander; nicht beim Wechsel des Zeitraums und nicht bei neuen Daten (gleiche Instanz).
+	// Reduziert sofort (CSS).
+	let drawing = $state(false);
+	let drawn = false;
+	$effect(() => {
+		if (drawn || !w || points.length < 2) return;
+		drawn = true;
+		drawing = true;
+		setTimeout(() => (drawing = false), 1000); // ohne Aufräumen: ein späteres Messen (w) bricht es nicht ab
+	});
 	const tipLeft = $derived(active == null ? 0 : Math.min(Math.max(x(points[active]) - 70, 0), w - 140));
 </script>
 
 <div class="chart" bind:clientWidth={w}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<svg
+		class:draw={drawing}
 		width={w}
 		height={H}
 		role="img"
@@ -137,13 +149,13 @@
 			<line class="goal" x1={P.l} x2={w - P.r} y1={y(goal)} y2={y(goal)} />
 		{/if}
 		{#if trendPath}
-			<path class="line raw" d={path} />
-			<path class="line" d={trendPath} />
+			<path class="line raw" d={path} pathLength="1" />
+			<path class="line" d={trendPath} pathLength="1" />
 		{:else}
-			<path class="line" d={path} />
+			<path class="line" d={path} pathLength="1" />
 		{/if}
 		{#each points as p, i (i)}
-			<circle class="dot" class:pending={p.pending} class:faint={!!trendPath} class:on={i === active} cx={x(p)} cy={y(p.value)} r={i === active ? 6 : dotR} />
+			<circle class="dot" class:pending={p.pending} class:faint={!!trendPath} class:on={i === active} cx={x(p)} cy={y(p.value)} r={i === active ? 6 : dotR} style:--d={drawing ? `${Math.round((800 * i) / points.length)}ms` : undefined} />
 		{/each}
 		{#if points.length}
 			{@const last = trendPath ? trend[trend.length - 1] : points[points.length - 1]}
@@ -191,4 +203,11 @@
 	}
 	.tip b { font-size: 16px; }
 	.pend { opacity: .8; }
+	@keyframes line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+	@keyframes dot-in { from { opacity: 0; } }
+	.draw .line { stroke-dasharray: 1; animation: line-draw 800ms var(--ease-out) backwards; }
+	.draw .dot { animation: dot-in 200ms var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
+	@media (prefers-reduced-motion: reduce) {
+		.draw .line, .draw .dot { animation: none; }
+	}
 </style>

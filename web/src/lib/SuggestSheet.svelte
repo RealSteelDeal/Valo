@@ -302,7 +302,7 @@
 		</div>
 	{:else if step === 3 && result}
 		<div class="sg">
-			<p class="sg-ok"><OkText ok text={`${created.length} ${created.length === 1 ? 'Routine' : 'Routinen'} angelegt. Deine bisherigen Routinen bleiben.`} /></p>
+			<p class="sg-ok"><OkText ok saved text={`${created.length} ${created.length === 1 ? 'Routine' : 'Routinen'} angelegt. Deine bisherigen Routinen bleiben.`} /></p>
 			<section class="sg-card" aria-label="Wochenplan übernehmen?">
 				<h3>Wochenplan übernehmen?</h3>
 				{@render weekList()}

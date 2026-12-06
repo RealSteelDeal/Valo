@@ -211,9 +211,9 @@ test('E6: BMI-Zeile in der Vorschau mit „Warum?“; „Nicht nötig“ speiche
 	await expect(why).toContainText('NICE NG246');
 	await expect(why.getByRole('button', { name: 'Nicht nötig' })).toBeVisible();
 	// Beim Ausblenden bleibt der Fuß stehen (kein Höhensprung)
-	const frames = footFrames(page, 'Reihenfolge der Übungen');
+	const frames = await footFrames(page, 'Reihenfolge der Übungen');
 	await page.keyboard.press('Escape');
-	expect(new Set(await frames)).toEqual(new Set(['Nicht nötig']));
+	expect(new Set(await frames())).toEqual(new Set(['Nicht nötig']));
 	await expect(why).toBeHidden();
 	await expect(sheet(page)).toBeVisible();
 
