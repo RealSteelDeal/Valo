@@ -22,8 +22,7 @@ const DEVICE_STAYS = 'bleibt beim Abmelden; weg, wenn du die Website-Daten lösc
 /**
  * Je Eintrag: `key` (Schlüssel bzw. mit `prefix` der Anfang), `store`, `scope`, `purpose` (wofür), `until` (wann gelöscht).
  * `planned`: im Code schon vorhanden, aber noch von keiner Funktion angelegt; erscheint nicht auf /datenschutz, bis der
- * Schnitt, der ihn nutzt, das Feld entfernt (tl-vault: seit F-E3 gelesen und beim Abmelden gelöscht, angelegt erst mit
- * Einrichten bzw. Entsperren in F-E4).
+ * Schnitt, der ihn nutzt, das Feld entfernt (derzeit keiner; tl-vault legt seit F-E4 Einrichten bzw. Entsperren an).
  * Reihenfolge = Anzeige: erst Anmeldung, dann Kontodaten, dann Gerätedaten, dann Caches und App.
  */
 export const STORAGE = [
@@ -58,7 +57,7 @@ export const STORAGE = [
 	{ key: 'tl-push-device', store: 'local', scope: 'konto', purpose: 'Adresse des Mitteilungs-Abos dieses Geräts, um es wieder abzumelden.', until: ACCOUNT_GONE },
 	{ key: 'tl-local-refs', store: 'local', scope: 'konto', purpose: 'Geplante Mitteilungen in der iPhone-App, um sie wieder zu entfernen.', until: ACCOUNT_GONE },
 	{ key: 'tl-photos', store: 'idb', scope: 'konto', purpose: 'Warteschlange: Fortschrittsfotos (verkleinert, ohne Standort- und Kameradaten) mit Datum und Ansicht, die noch nicht am Server sind. Fotos vom Server speichert die App auf dem Gerät nicht.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
-	{ key: 'tl-vault', store: 'idb', scope: 'konto', planned: true, purpose: 'Schlüssel für deine geschützten Angaben zu Körper und Gesundheit, nicht auslesbar.', until: ACCOUNT_GONE },
+	{ key: 'tl-vault', store: 'idb', scope: 'konto', purpose: 'Schlüssel für deine geschützten Angaben zu Körper und Gesundheit, nicht auslesbar.', until: ACCOUNT_GONE },
 	{ key: 'tl-local-week', store: 'local', scope: 'konto', purpose: 'Zahlen der laufenden Woche für den Wochenrückblick in der iPhone-App.', until: ACCOUNT_GONE },
 
 	{ key: 'tl-hr-device', store: 'local', scope: 'geraet', purpose: 'Gekoppelter Pulsgurt (Kennung und Name).', until: DEVICE_STAYS },

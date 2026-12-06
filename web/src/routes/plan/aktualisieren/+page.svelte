@@ -34,6 +34,7 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Info from '@lucide/svelte/icons/info';
@@ -47,6 +48,8 @@
 	let gLog = $state(goalLog.get());
 	// Spiegel der Kontofelder (userField.get ist nicht reaktiv)
 	let coachV = $state(coach.get());
+	// Gesperrtes Trainingsprofil (F-E4): ohne Einschränkungen gerechnet fehlten die Sicherheits-Signale – erst entsperren.
+	let coachLocked = $state(coach.locked());
 	let tipsV = $state(tipsState.get());
 	let profileV = $state(profileField.get());
 	let bodyV = $state(bodyLog.get());
@@ -233,7 +236,7 @@
 		addEventListener('offline', off);
 		const unOutbox = onOutbox(() => outboxV++);
 		const unGoal = goalLog.on((x) => (gLog = x));
-		const unCoach = coach.on((v) => (coachV = v));
+		const unCoach = coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; });
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
 		const unBody = bodyLog.on((v) => (bodyV = v));
@@ -253,6 +256,9 @@
 
 <main class="upd" style:padding-bottom={empty ? null : `${barIn + 68}px`}>
 	<PageHeader title="Plan aktualisieren" {back} sub="Aus deinen letzten 6 Wochen" />
+	{#if coachLocked}
+		<LockedNote text="Dein Trainingsprofil ist verschlüsselt und auf diesem Gerät noch gesperrt. Ohne deine Einschränkungen schlägt die App nichts vor." />
+	{:else}
 
 	{#if result.head}
 		<p class="head"><Trophy aria-hidden="true" /><span>{result.head.text}</span></p>
@@ -361,9 +367,10 @@
 			<p class="l2tx">Ausgewertet werden die letzten Wochen mit Einheiten, Trend statt Einzelwert. Schwellen wie „3 von 4“ sind Setzungen der App.</p>
 		</Disclosure>
 	</div>
+	{/if}
 </main>
 
-{#if !empty}
+{#if !empty && !coachLocked}
 	<div class="savebar">
 		<div class="sbin" bind:clientHeight={barIn}>
 			{#if !online}<p class="offlbar"><CloudOff aria-hidden="true" />Übernehmen nur mit Netz</p>{/if}

@@ -21,6 +21,7 @@
 	import { routineVolume, volumeLine, volumeRows, asWeek } from '$lib/volume';
 	import { routineCheck } from '$lib/plancheck';
 	import { coach } from '$lib/coach';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import { tipsState, hiddenOf } from '$lib/tips';
 	import VolumeTable from '$lib/VolumeTable.svelte';
 	import CheckItems from '$lib/CheckItems.svelte';
@@ -66,6 +67,8 @@
 	let ok = $state('');
 	const toast = toaster();
 	let coachV = $state(coach.get());
+	// Gesperrtes Trainingsprofil (F-E4): ohne Einschränkungen gerechnet fehlten Meiden/Klären still – deshalb weg mit Hinweis
+	let coachLocked = $state(coach.locked());
 	let tipsV = $state(tipsState.get());
 	let volOpen = $state(false);
 	let why = $state(null);
@@ -88,7 +91,8 @@
 	const formRoutine = $derived(form ? { ...fromForm($state.snapshot(form)), id: routineId || 'neu' } : null);
 	const hasSets = $derived(!!form?.blocks.some((b) => b.type === 'sets'));
 	const vol = $derived(formRoutine && hasSets ? routineVolume(formRoutine, catalog.exercises, { phaseKey: phaseKey() }) : null);
-	const volChecks = $derived(formRoutine ? routineCheck(formRoutine, { exercises: catalog.exercises, coach: coachV, phaseKey: phaseKey(), hidden: hiddenOf(tipsV) }) : []);
+	const SAFETY_CHECKS = ['avoid_tag', 'ask_tag'];
+	const volChecks = $derived(formRoutine ? routineCheck(formRoutine, { exercises: catalog.exercises, coach: coachV, phaseKey: phaseKey(), hidden: hiddenOf(tipsV) }).filter((it) => !coachLocked || !SAFETY_CHECKS.includes(it.id)) : []);
 	function openWhy(it) {
 		volOpen = false;
 		why = it;
@@ -407,7 +411,7 @@
 		addEventListener('offline', off);
 		addEventListener('pagehide', flushDraft);
 		init(new URLSearchParams(location.search).get('id') || '');
-		const unCoach = coach.on((v) => (coachV = v));
+		const unCoach = coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; });
 		const unTips = tipsState.on((v) => (tipsV = v));
 		return () => {
 			unCoach();
@@ -516,6 +520,7 @@
 	{#if vol}
 		<div class="volsheet">
 			<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Gruppe', soll: 'Diese Routine' }} />
+			{#if coachLocked}<LockedNote text="Hinweise zu deinen Einschränkungen (Meiden, mit dem Behandlungsteam klären) fehlen: Dein Trainingsprofil ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 			{#if volChecks.length}<CheckItems items={volChecks} onwhy={openWhy} />{/if}
 			<p class="mute">Für die ganze Woche: Plan-Check unter Routinen & Wochenplan.</p>
 		</div>

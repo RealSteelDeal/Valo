@@ -103,6 +103,8 @@ jobs:
           # Testvektoren ein, danach weist der Hook (backend/vault) Klartext und Ausschalten ab, andere Felder gehen
           VAULT_FIELDS=$(curl -fs http://127.0.0.1:8090/api/collections/users -H "Authorization: $TOKEN" | jq -c '[.fields[] | select(.name == "crypt" or .name == "e2e_on" or (.name | startswith("enc_"))) | .name] | sort')
           upatch() { curl -s -o /dev/null -w '%{http_code}' -X PATCH "http://127.0.0.1:8090/api/collections/users/records/$SMOKE_ID" -H "Authorization: $UTOKEN" -H 'Content-Type: application/json' -d "$1"; }
+          # Seit F-E4: ein neues Konto speichert Gesundheitsangaben auch ohne e2e_on nicht im Klartext (guardNewAccounts)
+          VAULT_NEW_PLAIN=$(upatch '{"profile":{"weight_kg":80}}')
           VAULT_ON=$(upatch "$(jq -c '{crypt, e2e_on: true}' web/tests/fixtures/vault-vectors.json)")
           VAULT_PLAIN=$(upatch '{"coach":{"v":1,"restrictions":[]}}')
           VAULT_OFF=$(upatch '{"e2e_on":false}')
@@ -157,7 +159,7 @@ jobs:
           START=$(curl -fs http://127.0.0.1:8090/ | grep -o '/_app/immutable/entry/start[^"]*\.js' | head -1)
           CC_IMM=$(cc "$START")
           CHUNK_GONE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/_app/immutable/nodes/alt.js)
-          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Tresor=$VAULT_FIELDS/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Fotos=$PHOTO_COL/anonym:$PHOTO_ANON/Klartext:$PHOTO_PLAIN/verschlüsselt:$PHOTO_ID/Name:$PHOTO_NAME/ohne-Token:$PHOTO_NOTOKEN/Besitzer:$PHOTO_OWN/nach-Löschen:$PHOTO_GONE Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
+          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Tresor=$VAULT_FIELDS/neu:$VAULT_NEW_PLAIN/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Fotos=$PHOTO_COL/anonym:$PHOTO_ANON/Klartext:$PHOTO_PLAIN/verschlüsselt:$PHOTO_ID/Name:$PHOTO_NAME/ohne-Token:$PHOTO_NOTOKEN/Besitzer:$PHOTO_OWN/nach-Löschen:$PHOTO_GONE Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
           # 2 Vorlagen, 132 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket + 94 aus Katalog 3)
           # Je Prüfung eine Zeile: unter bash -e bricht nur ein einfacher Befehl ab, nicht ein Glied einer &&-Kette
           test "$T" = 2
@@ -180,6 +182,7 @@ jobs:
           test "$SELF_DELETE" = 403
           test "$CONSENT_USER" = '[null,null]'
           test "$VAULT_FIELDS" = '["crypt","e2e_on","enc_body_log","enc_body_more","enc_coach","enc_ex_notes","enc_profile","enc_tips"]'
+          test "$VAULT_NEW_PLAIN" = 400
           test "$VAULT_ON" = 200
           test "$VAULT_PLAIN" = 400
           test "$VAULT_OFF" = 400

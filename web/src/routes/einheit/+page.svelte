@@ -60,6 +60,7 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Timer from '@lucide/svelte/icons/timer';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { sessionEnergy } from '$lib/energy';
@@ -103,9 +104,10 @@
 	const menuView = $derived(keepMenu(menu));
 	function openHistory(it) {
 		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
-		histFor = { key: it.key, name: it.name, tracking: it.tracking, note: notes[it.key] || '', list: exerciseHistory(entries, it.key) };
+		histFor = { key: it.key, name: it.name, tracking: it.tracking, note: notes[it.key] || '', list: exerciseHistory(entries, it.key), locked: exNotes.locked() };
 	}
 	function saveNote() {
+		if (exNotes.locked()) { histFor = null; return; } // verschlüsselt und gesperrt (F-E4): nichts überschreiben
 		notes = setNote(histFor.key, histFor.note);
 		histFor = null;
 	}
@@ -1387,9 +1389,13 @@
 
 	<BottomSheet open={!!histFor} onclose={() => (histFor = null)} title={histView?.name ?? ''}>
 		{#if histView}
+				{#if histView.locked}
+					<LockedNote text="Notizen zu Übungen sind verschlüsselt und auf diesem Gerät noch gesperrt." />
+				{:else}
 				<label class="notefield">Notiz zur Übung <small class="mute">(z. B. Sitz Stufe 4, Griff weit)</small>
 					<textarea rows="2" maxlength="300" bind:value={histView.note} placeholder="Geräteeinstellung, Hinweis …"></textarea>
 				</label>
+				{/if}
 				{#if histView.tracking === 'weight_reps'}
 					{@const setup = setupOf(histView.key)}
 					<h3 class="sec tl-card-title">Scheibenrechner</h3>
@@ -1421,7 +1427,7 @@
 				{:else}
 					<p class="mute">Noch keine früheren Sätze.</p>
 				{/if}
-				<button class="primary" onclick={saveNote}>Notiz speichern</button>
+				{#if !histView.locked}<button class="primary" onclick={saveNote}>Notiz speichern</button>{/if}
 				<button onclick={() => (histFor = null)}>Schließen</button>
 			
 		{/if}
