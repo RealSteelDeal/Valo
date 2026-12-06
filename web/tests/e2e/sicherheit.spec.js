@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { mockApi, login, presetRoutines, presetNewAccount } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
+// Freunde F-E5 (7.7): Passphrase ändern, neuer Code, nach dem Entsperren mit dem Code neue Passphrase, Schlüssel neu
+// erzeugen samt Foto, Zurücksetzen mit zwei Fragen und Login-Passwort samt Foto; Seite entsperrt 390/360 hell/dunkel.
 // Freunde F-E4 (Konzept freunde-e2e.md 7.2, 7.3, 7.8, 7.10): Seite /einstellungen/sicherheit gegen die Mock-API mit dem
 // Vault-Hook (neue Konten und e2e_on: kein Klartext in den geheimen Feldern). Einrichten mit Passphrase und Code (Fehler
 // erst nach dem Versuch, Block abtippen), danach nur `crypt`, `e2e_on` und `enc_*` am Server; zweites Gerät gesperrt,
@@ -12,6 +14,7 @@ test.use({ ...iphone12, locale: 'de-AT' });
 
 const VEC = JSON.parse(readFileSync(new URL('../fixtures/vault-vectors.json', import.meta.url), 'utf8'));
 const VAULT = readFileSync(new URL('../../src/lib/vault.js', import.meta.url), 'utf8');
+const PV = JSON.parse(readFileSync(new URL('../fixtures/photo-vectors.json', import.meta.url), 'utf8'));
 const NEW_AT = '2026-12-05 09:00:00.000Z';
 const LEGACY_AT = '2025-11-27 09:00:00.000Z';
 const PASS = 'Blaue Scheibe am Abend 17';
@@ -60,6 +63,7 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	await expect(p1).toHaveAttribute('aria-invalid', 'false');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('.perr')).toHaveText(['Mindestens 12 Zeichen.']);
+	await expect(page.getByText('Mindestens 12 Zeichen.'), 'nicht als Hinweis und Fehler doppelt').toHaveCount(1);
 	await p1.fill(PASS);
 	await expect(page.locator('#pp-strength')).toContainText('Stärke:');
 	await p2.fill(`${PASS}x`);
@@ -283,6 +287,231 @@ for (const width of [390, 360]) {
 				expect(await page.locator('main button.primary:visible').count()).toBe(1);
 				await shot(page, `${step}-${width}-${scheme}`);
 			}
+		});
+	}
+}
+
+// ——— F-E5 (Konzept 7.7) ———
+
+const PASS2 = 'Rote Matte vor dem Spiegel 8';
+const encrypted = () => ({ e2e_on: true, crypt: VEC.crypt, enc_coach: blobOf('coach'), enc_profile: blobOf('profile') });
+const seedPhoto = (db) => db.photos.push({ id: 'ph1', collectionId: 'pbc_body_photos', collectionName: 'body_photos', user: VEC.uid, client_id: PV.client_id, date: '2026-12-01', pose: 'vorne', width: 1200, height: 1600, file: 'photo_ph1.bin', thumb: 'photo_ph1t.bin', enc: PV.enc, created: '2026-12-01 10:00:00.000Z' });
+/** Mit dem Code entsperren (schnell, ohne PBKDF2) und die angebotene neue Passphrase auf „Später“ lassen. */
+async function unlockByCode(page, later = true) {
+	await page.goto('/einstellungen/sicherheit');
+	await page.getByRole('button', { name: 'Mit Wiederherstellungscode' }).click();
+	await page.getByLabel('Wiederherstellungscode').fill(VEC.code);
+	await page.getByRole('button', { name: 'Entsperren', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Neue Passphrase festlegen' })).toBeVisible({ timeout: 15000 });
+	if (later) {
+		await page.getByRole('button', { name: 'Später' }).click();
+		await expect(page.getByRole('button', { name: 'Passphrase ändern' })).toBeVisible();
+	}
+}
+async function confirmCode(page) {
+	await expect(page.getByRole('heading', { name: 'Schreib diesen Code auf' })).toBeVisible({ timeout: 20000 });
+	const blocks = await page.locator('.codeblocks li span').allTextContents();
+	const n = Number((await page.getByText(/^Zur Kontrolle: Block \d abtippen/).textContent()).match(/Block (\d)/)[1]);
+	await page.getByLabel('Ich habe den Code sicher notiert').check();
+	await page.getByLabel(/^Zur Kontrolle: Block \d abtippen/).fill(blocks[n - 1]);
+	return blocks.join('-');
+}
+/** Öffnet `crypt` im Browser mit Passphrase bzw. Code (vault.js unverändert): true/false. */
+const opens = (page, db, secret) => page.evaluate(async ({ crypt, uid, secret }) => {
+	const v = await import('/__vault/vault.js');
+	try {
+		await (secret.code ? v.unlockWithCode(crypt, uid, secret.code) : v.unlockWithPassphrase(crypt, uid, secret.pass));
+		return true;
+	} catch { return false; }
+}, { crypt: db.user.crypt, uid: VEC.uid, secret });
+
+test('Entsperrt: Passphrase ändern (bisherige falsch, dann richtig) ändert nur `crypt`; neuer Code macht den alten ungültig', async ({ page }) => {
+	const db = await setup(page, encrypted());
+	await unlockByCode(page);
+	const blobs = { coach: db.user.enc_coach, profile: db.user.enc_profile };
+
+	await page.getByRole('button', { name: 'Passphrase ändern' }).click();
+	await expect(page.getByRole('heading', { name: 'Passphrase ändern' })).toBeVisible();
+	await expect(page.locator('.perr')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Passphrase ändern' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Bitte die Passphrase eingeben.');
+	await page.getByLabel('Bisherige Passphrase', { exact: true }).fill('ganz falsche Passphrase');
+	await page.getByLabel('Neue Passphrase', { exact: true }).fill(PASS2);
+	await page.getByLabel('Neue Passphrase wiederholen').fill(PASS2);
+	await shot(page, 'passphrase-aendern');
+	await page.getByRole('button', { name: 'Passphrase ändern' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Passphrase stimmt nicht.', { timeout: 20000 });
+	expect(db.patches.some((p) => p.crypt)).toBe(false);
+	await page.getByLabel('Bisherige Passphrase', { exact: true }).fill(VEC.passphrase);
+	await page.getByRole('button', { name: 'Passphrase ändern' }).click();
+	await expect(page.getByText('Passphrase geändert. Deine anderen Geräte bleiben entsperrt.')).toBeVisible({ timeout: 20000 });
+	const changed = db.patches.filter((p) => p.crypt);
+	expect(changed.map((p) => Object.keys(p))).toEqual([['crypt']]);
+	expect(db.user.crypt.kid).toBe(VEC.kid);
+	expect(db.user.crypt.wr).toEqual(VEC.crypt.wr);
+	expect({ coach: db.user.enc_coach, profile: db.user.enc_profile }).toEqual(blobs);
+	expect(await opens(page, db, { pass: PASS2 })).toBe(true);
+	expect(await opens(page, db, { pass: VEC.passphrase })).toBe(false);
+
+	// Neuer Code: mit der (neuen) Passphrase, Code anzeigen und bestätigen, erst dann gespeichert
+	await page.getByRole('button', { name: 'Neuen Code erzeugen' }).click();
+	await page.getByLabel('Passphrase', { exact: true }).fill(PASS2);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByText('Der bisherige Code gilt danach nicht mehr.')).toBeVisible({ timeout: 20000 });
+	const before = db.patches.length;
+	const code = await confirmCode(page);
+	expect(db.patches.length).toBe(before);
+	await shot(page, 'neuer-code');
+	await page.getByRole('button', { name: 'Neuen Code speichern' }).click();
+	await expect(page.getByText('Neuer Code gespeichert. Der bisherige gilt nicht mehr.')).toBeVisible();
+	expect(db.user.crypt.kid).toBe(VEC.kid);
+	expect(await opens(page, db, { code: VEC.code })).toBe(false);
+	expect(await opens(page, db, { code })).toBe(true);
+	expect(await opens(page, db, { pass: PASS2 })).toBe(true);
+	expect(db.patches.flatMap(plainIn)).toEqual([]);
+});
+
+test('Mit dem Code entsperrt: gleich eine neue Passphrase und ein neuer Code (7.7 a)', async ({ page }) => {
+	const db = await setup(page, encrypted());
+	await unlockByCode(page, false);
+	await expect(page.getByText('Entsperrt. Deine Angaben werden jetzt geladen.')).toBeVisible();
+	await shot(page, 'neue-passphrase-nach-code');
+	await page.getByLabel('Neue Passphrase', { exact: true }).fill(PASS2);
+	await page.getByLabel('Neue Passphrase wiederholen').fill(PASS2);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	const code = await confirmCode(page);
+	await page.getByRole('button', { name: 'Passphrase und Code speichern' }).click();
+	await expect(page.getByText('Passphrase und Code geändert. Der bisherige Code gilt nicht mehr.')).toBeVisible();
+	expect(db.user.crypt.kid).toBe(VEC.kid);
+	expect(await opens(page, db, { pass: PASS2 })).toBe(true);
+	expect(await opens(page, db, { code })).toBe(true);
+	expect(await opens(page, db, { code: VEC.code })).toBe(false);
+});
+
+test('Schlüssel neu erzeugen: neue kid, alle Angaben und das Foto mit dem neuen Schlüssel, Gerät bleibt entsperrt', async ({ page }) => {
+	const db = await setup(page, encrypted());
+	seedPhoto(db);
+	await unlockByCode(page);
+	// Aus „Zurücksetzen“ führt der Weg ohne Verlust zurück
+	await page.getByRole('button', { name: 'Verschlüsselte Angaben zurücksetzen' }).click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet).toContainText('Dieses Gerät ist entsperrt.');
+	await expect(sheet).toContainText('Tipp-Einstellungen und ein Fortschrittsfoto');
+	await sheet.getByRole('button', { name: 'Schlüssel neu erzeugen' }).click();
+	await expect(sheet).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'Schlüssel neu erzeugen' })).toBeVisible();
+	await page.getByLabel('Neue Passphrase', { exact: true }).fill(PASS2);
+	await page.getByLabel('Neue Passphrase wiederholen').fill(PASS2);
+	await shot(page, 'schluessel-neu');
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	const code = await confirmCode(page);
+	expect(db.user.crypt.kid).toBe(VEC.kid);
+	await page.getByRole('button', { name: 'Schlüssel neu erzeugen' }).click();
+	await expect(page.getByText('Schlüssel neu erzeugt. Deine anderen Geräte fragen einmal nach der neuen Passphrase.')).toBeVisible({ timeout: 20000 });
+	await expect(page.getByText('Eingerichtet · auf diesem Gerät entsperrt')).toBeVisible();
+	const kid = db.user.crypt.kid;
+	expect(kid).not.toBe(VEC.kid);
+	expect(db.user.crypt.created).toBe(VEC.crypt.created);
+	for (const f of SECRET) if (db.user[`enc_${f}`]) expect(db.user[`enc_${f}`].kid, f).toBe(kid);
+	expect(db.user.enc_profile).toBeTruthy();
+	await expect.poll(() => db.photos[0].enc.kid).toBe(kid);
+	expect(db.photos[0].enc.next).toBeUndefined();
+	expect(db.photos[0].enc.iv_file).toBe(PV.enc.iv_file);
+	expect(await opens(page, db, { pass: PASS2 })).toBe(true);
+	expect(await opens(page, db, { code })).toBe(true);
+	const profile = await page.evaluate(async ({ crypt, blob, uid, pass }) => {
+		const v = await import('/__vault/vault.js');
+		const { key } = await v.unlockWithPassphrase(crypt, uid, pass);
+		return v.decryptField(key, crypt.kid, uid, 'profile', blob);
+	}, { crypt: db.user.crypt, blob: db.user.enc_profile, uid: VEC.uid, pass: PASS2 });
+	expect(profile).toEqual(VEC.fields.find((f) => f.field === 'profile').value);
+	expect(db.patches.flatMap(plainIn)).toEqual([]);
+	await page.goto('/einstellungen/training');
+	await expect(page.getByText('Alle Fragen sind freiwillig.')).toBeVisible();
+	await expect(page.locator('.tl-locked')).toHaveCount(0);
+});
+
+test('Zurücksetzen auf einem gesperrten Gerät: zwei Fragen, Login-Passwort, danach ohne Schlüssel, Blobs und Foto', async ({ page }) => {
+	const db = await setup(page, encrypted());
+	seedPhoto(db);
+	await page.goto('/einstellungen/sicherheit');
+	await expect(page.getByText('Gesperrt auf diesem Gerät')).toBeVisible();
+	await page.getByText('Passphrase und Code vergessen?').click();
+	await page.getByRole('button', { name: 'Verschlüsselte Angaben zurücksetzen' }).click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet.getByRole('heading', { name: 'Verschlüsselte Angaben zurücksetzen?' })).toBeVisible();
+	await expect(sheet).toContainText('Tipp-Einstellungen und ein Fortschrittsfoto');
+	await expect(sheet).toContainText('Trainings, Routinen, Wochenplan und Wochen-Soll bleiben.');
+	await expect(sheet).not.toContainText('Dieses Gerät ist entsperrt.');
+	await shot(page, 'zuruecksetzen-frage');
+	await sheet.getByRole('button', { name: 'Weiter' }).click();
+	await expect(sheet.getByRole('heading', { name: 'Wirklich zurücksetzen?' })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+	await expect(sheet.locator('.perr')).toHaveCount(0);
+	await sheet.getByRole('button', { name: 'Endgültig zurücksetzen' }).click();
+	await expect(sheet.getByText('Bitte dein Passwort eingeben.')).toBeVisible();
+	await sheet.getByLabel('Passwort zur Bestätigung').fill('falsches-passwort');
+	await sheet.getByRole('button', { name: 'Endgültig zurücksetzen' }).click();
+	await expect(sheet.getByText('Das Passwort stimmt nicht.')).toBeVisible();
+	expect(db.user.e2e_on).toBe(true);
+	expect(db.photos).toHaveLength(1);
+	await shot(page, 'zuruecksetzen-passwort');
+	await sheet.getByLabel('Passwort zur Bestätigung').fill('x');
+	await sheet.getByRole('button', { name: 'Endgültig zurücksetzen' }).click();
+	await expect(page.getByText(/^Zurückgesetzt\. Richte die Verschlüsselung neu ein/)).toBeVisible();
+	await expect(page.getByText('Noch nicht eingerichtet', { exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Einrichten' })).toBeEnabled();
+	expect(db.user.e2e_on).toBe(false);
+	expect(db.user.crypt).toBeNull();
+	for (const f of SECRET) expect(db.user[`enc_${f}`] ?? null, f).toBeNull();
+	expect(db.photos).toHaveLength(0);
+	expect(db.patches.flatMap(plainIn)).toEqual([]);
+	// Trainingsprofil wieder bedienbar (nur auf dem Gerät, bis neu eingerichtet), nichts gesperrt
+	await page.goto('/einstellungen/training');
+	await expect(page.getByText('Alle Fragen sind freiwillig.')).toBeVisible();
+	await expect(page.locator('.tl-locked')).toHaveCount(0);
+	await page.goto('/einstellungen');
+	await expect(row(page)).toContainText('Noch nicht eingerichtet');
+});
+
+for (const width of [390, 360]) {
+	for (const scheme of ['light', 'dark']) {
+		test(`Entsperrt bei ${width} px ${scheme}: ohne Hauptaktion, Ziele ≥ 44 px, Zurücksetzen-Sheet`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await page.emulateMedia({ colorScheme: scheme });
+			await setup(page, encrypted());
+			await unlockByCode(page);
+			await page.getByText('Passphrase und Code vergessen?').click();
+			const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+			expect(wide).toBe(false);
+			const small = await page.locator('main button:visible, main a:visible, main input:visible, main summary:visible').evaluateAll((els) => els
+				.map((e) => ({ t: e.textContent.trim() || e.getAttribute('aria-label') || e.type, r: e.getBoundingClientRect() }))
+				.filter(({ r }) => r.height < 44 || r.width < 44).map(({ t }) => t));
+			expect(small).toEqual([]);
+			expect(await page.locator('main button.primary:visible').count()).toBe(0);
+			await expect(page.getByText('Ändern geht nur mit Netz.'), 'online kein Status ohne Handlungsbedarf').toHaveCount(0);
+			// Nebenaktionen gleich gebaut: auch „Schlüssel neu erzeugen“ nur so breit wie der Text
+			const rekey = await page.getByRole('button', { name: 'Schlüssel neu erzeugen' }).boundingBox();
+			expect(rekey.width).toBeLessThan(width - 64);
+			await shot(page, `entsperrt-${width}-${scheme}`);
+			await page.getByRole('button', { name: 'Passphrase ändern' }).click();
+			expect(await page.locator('main button.primary:visible').count()).toBe(1);
+			await page.getByRole('button', { name: 'Passphrase vergessen? Mit Wiederherstellungscode' }).click();
+			await expect(page.getByText('24 Zeichen in 6 Blöcken')).toBeVisible();
+			expect(await page.getByLabel('Wiederherstellungscode').getAttribute('placeholder')).toBeNull();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+			await shot(page, `aendern-${width}-${scheme}`);
+			await page.getByRole('button', { name: 'Abbrechen' }).click();
+			await page.getByRole('button', { name: 'Verschlüsselte Angaben zurücksetzen' }).click();
+			const sheet = page.getByRole('dialog');
+			await expect(sheet).toContainText('Tipp-Einstellungen');
+			await expect(sheet).toContainText('Das lässt sich nicht rückgängig machen – auch nicht durch den Betreiber.');
+			await expect(sheet).not.toContainText('Daten verloren');
+			await sheet.getByRole('button', { name: 'Weiter' }).click();
+			await expect(sheet.getByRole('button', { name: 'Endgültig zurücksetzen' })).toBeVisible();
+			const box = await sheet.getByRole('button', { name: 'Abbrechen' }).boundingBox();
+			expect(box.y + box.height).toBeLessThanOrEqual(844);
+			await shot(page, `zuruecksetzen-${width}-${scheme}`);
 		});
 	}
 }

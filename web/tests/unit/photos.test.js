@@ -10,11 +10,11 @@ import {
 	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY,
 	photoMode, photoView, photoTexts, photoImage, photoViewOf, PHOTO_VAULT, convertPhotos, conversionProgress, onConversion, convertedId,
 	uploadingPhotos, preparePhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine,
-	VAULT_READY, PHOTO_LATER, compareText, backupDoneText, removeServerPhoto
+	VAULT_READY, PHOTO_LATER, compareText, backupDoneText, removeServerPhoto, photosIdle
 } from '../../src/lib/photos.js';
 import { aadPhoto, sealPhoto, openPhoto, addNextKey, promoteNext, wrapFor, validPhotoEnc, sealed } from '../../src/lib/photoCrypt.js';
-import { setVaultKey, forgetVaultKey } from '../../src/lib/vaultKey.js';
-import { setPhotoStore, readPhotoQueue, onPhotoQueue, pendingPhotoCount, clearPhotoQueue, idbStore } from '../../src/lib/photoQueue.js';
+import { setVaultKey, forgetVaultKey, pauseVault } from '../../src/lib/vaultKey.js';
+import { setPhotoStore, readPhotoQueue, onPhotoQueue, pendingPhotoCount, clearPhotoQueue, idbStore, removeAllPendingPhotos } from '../../src/lib/photoQueue.js';
 import { clearAccountData, accountCleared } from '../../src/lib/account.js';
 
 // ——— JPEG-Bytes zum Prüfen (erzeugt, kein echtes Foto) ———
@@ -401,6 +401,32 @@ test('Löschen bzw. Ändern während ein Upload startet: altes Foto wird nicht h
 	assert.equal(created[0].get('pose'), 'hinten');
 	assert.equal(created[0].get('date'), '2026-11-29');
 	store.get = get;
+});
+
+test('Angehalten (F-E5, Schlüssel neu bzw. Zurücksetzen): kein Upload, danach von selbst; Warteschlange leeren', async () => {
+	await enqueuePhoto(PHOTO);
+	const release = pauseVault();
+	await flushPhotos();
+	await photosIdle();
+	assert.equal(created.length, 0, 'während des Wechsels nichts hochgeladen');
+	assert.equal((await readPhotoQueue()).length, 1);
+	release();
+	await new Promise((r) => setTimeout(r, 5));
+	await photosIdle();
+	assert.equal(created.length, 1, 'nach dem Freigeben hochgeladen');
+	assert.equal((await readPhotoQueue()).length, 0);
+
+	// Zurücksetzen: wartende Fotos weg, die Datenbank bleibt
+	await enqueuePhoto(PHOTO);
+	await enqueuePhoto({ ...PHOTO, pose: 'seite' });
+	const stop = pauseVault();
+	assert.equal(await removeAllPendingPhotos(), 2);
+	stop();
+	await new Promise((r) => setTimeout(r, 5));
+	await photosIdle();
+	assert.equal(await pendingPhotoCount(), 0);
+	assert.equal(store.dropped, 0);
+	assert.equal(created.length, 1, 'nichts davon hochgeladen');
 });
 
 test('Grenze 500 und Zeilen ohne Serverstand', () => {

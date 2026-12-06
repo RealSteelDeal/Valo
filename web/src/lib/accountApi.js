@@ -122,6 +122,16 @@ export async function signIn(email, password, { client = helperClient(), exists 
 	return { decision, commit };
 }
 
+/**
+ * Login-Passwort prüfen, ohne die Anmeldung dieses Geräts anzufassen (Hilfsinstanz mit Speicher-AuthStore): Rückfrage
+ * „Verschlüsselte Angaben zurücksetzen“ (freunde-e2e.md 7.7 c). Wirft wie `authWithPassword` (400 = falsch, 429 =
+ * Grenze `*:auth` des Servers).
+ */
+export async function checkPassword(email, password, { client = helperClient() } = {}) {
+	await client.collection('users').authWithPassword(email, password);
+	return true;
+}
+
 // Während Passwort ändern: Ein gleichzeitig laufendes `authRefresh` mit dem alten Token endet mit 401, darf das Gerät
 // aber nicht abmelden (Konzept 9 „Re-Auth-Wettlauf“).
 let reauth = 0;

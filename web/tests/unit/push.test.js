@@ -121,3 +121,11 @@ test('Mitteilungen: push.js liest Aktivitäten außerhalb nicht; localNotify.js 
 	assert.ok(!/\bnote\b|\.km\b|intensityOf|activityLabel/.test(ln), 'keine Notiz, Art oder Strecke in Mitteilungen');
 	assert.ok(ln.includes('phaseLog: cachedPhaseLog() }, activities);'));
 });
+
+test('Mitteilungen: push.js und localNotify.js lesen weder Schlüsseldaten noch verschlüsselte Felder (F-E5)', async () => {
+	const { readFileSync } = await import('node:fs');
+	for (const f of ['push.js', 'localNotify.js']) {
+		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
+		assert.ok(!/\benc_|\bcrypt\b|e2e_on|from '\.\/(vault|vaultKey|vaultSetup|photoCrypt)\.js'/.test(src), f);
+	}
+});

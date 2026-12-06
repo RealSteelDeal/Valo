@@ -82,10 +82,11 @@ test('vorbereitete Speicher erscheinen erst, wenn eine Funktion sie anlegt (F-E1
 	assert.ok(storageGroups().some((g) => g.items.some((e) => e.key === 'tl-vault')));
 	// Wer vault.js bzw. vaultKey.js importiert: Seit F-E3 lesen `userField` und `vaultKey` den Schlüssel und das Abmelden
 	// löscht `tl-vault`; P4-7: photoCrypt.js (Umschlag je Foto) und photos.js (liest den Schlüssel); F4: exportData.js
-	// (entschlüsselt den Datenexport über openAccount); F-E4: vaultSetup.js (Einrichten, Entsperren) und die Seite
-	// /einstellungen/sicherheit (nur reine Hilfen: Stärke, Code-Blöcke).
+	// (entschlüsselt den Datenexport über openAccount); F-E4/F-E5: vaultSetup.js (Einrichten, Entsperren, Passphrase und
+	// Code ändern, Schlüssel neu, Zurücksetzen); die Seite /einstellungen/sicherheit und ihre Bausteine holen die reinen
+	// Hilfen (Stärke, Code-Blöcke) seit F-E5 über vaultSetup.js.
 	const users = sources.filter(({ src }) => /from '[^']*\/vault(Key)?(\.js)?'/.test(src)).map((u) => u.p.replace(SRC, ''));
-	assert.deepEqual(users.sort(), ['lib/account.js', 'lib/exportData.js', 'lib/photoCrypt.js', 'lib/photos.js', 'lib/userField.js', 'lib/vaultKey.js', 'lib/vaultSetup.js', 'routes/einstellungen/sicherheit/+page.svelte']);
+	assert.deepEqual(users.sort(), ['lib/account.js', 'lib/exportData.js', 'lib/photoCrypt.js', 'lib/photos.js', 'lib/userField.js', 'lib/vaultKey.js', 'lib/vaultSetup.js']);
 	// Schlüssel anlegen bzw. ablegen nur über vaultSetup.js (einziger Weg der Oberfläche)
 	const writers = sources.filter(({ p, src }) => !/lib\/vault(Key)?\.js$/.test(p) && /\b(createVault|unlockWithPassphrase|unlockWithCode|setVaultKey|keyStore)\b/.test(src));
 	assert.deepEqual(writers.map((u) => u.p.replace(SRC, '')), ['lib/vaultSetup.js']);

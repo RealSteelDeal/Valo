@@ -420,6 +420,21 @@ test('loadAverage: Ø nur über abgeschlossene Wochen mit Anstrengung, Beschrift
 	assert.deepEqual(loadAverage([now]), { avg: 0, n: 0 });
 });
 
+test('CSV und Auswertung: ohne Schlüsseldaten und verschlüsselte Felder (F-E5)', async () => {
+	const { pb } = await import('../../src/lib/pb.js');
+	const before = toCsv(entries, catalog.exercises);
+	pb.authStore.save('t', { id: 'u1', created: '2025-11-27 09:00:00.000Z', e2e_on: true, crypt: { v: 1, kid: '0011223344556677' }, enc_body_log: { v: 1, kid: '0011223344556677', iv: 'aaaaaaaaaaaaaaaa', ct: 'Geheim-Probe' } });
+	const after = toCsv(entries, catalog.exercises);
+	assert.equal(after, before);
+	assert.ok(!/enc_|crypt|e2e_on|Geheim-Probe/.test(after));
+	pb.authStore.clear();
+	const { readFileSync } = await import('node:fs');
+	for (const f of ['stats.js', 'csv.js', 'body.js']) {
+		assert.ok(!/\benc_|\bcrypt\b|e2e_on|from '\.\/(vault|vaultKey|vaultSetup)\.js'/.test(readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8')), f);
+	}
+	localStorage.clear();
+});
+
 test('weekMet: jeder Teil mit Soll erreicht, ohne Soll nie (Paket 3 A20, Erfolge EF-1)', () => {
 	const w = (kraft, kraftSoll, zone2, soll) => ({ kraft, kraftSoll, zone2, soll });
 	assert.equal(weekMet(w(2, 2, 40, 40)), true);
