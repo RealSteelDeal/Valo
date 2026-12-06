@@ -1,6 +1,6 @@
 <script>
 	import { onMount, untrack } from 'svelte';
-	import { goto, replaceState } from '$app/navigation';
+	import { goto, replaceState, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog, routines } from '$lib/data';
 	import { readNotify } from '$lib/notify';
@@ -194,7 +194,18 @@
 		if (tab === 'uebung') u.searchParams.set('u', exKey); else u.searchParams.delete('u');
 		replaceState(u, {});
 	}
-	function setTab(t) { tab = t; syncUrl(); }
+	function setTab(t) { tab = t; syncUrl(); ensureData(); }
+
+	// Die Auswertungsdaten (alle Einheiten, Sätze, Cardio, Aktivitäten) lädt die Seite erst, wenn ein Auswertungs-Segment
+	// aktiv ist bzw. wird: Das Segment „Einheiten“ holt seine Liste selbst, sonst liefe alles doppelt (schlechter Empfang).
+	let loadStarted = false;
+	function ensureData() {
+		if (tab === 'einheiten' || loadStarted) return;
+		loadStarted = true;
+		load();
+	}
+	// Server-Stand der Einheiten-Liste je Seitenaufruf: Ein Segmentwechsel baut SessionList neu auf, lädt aber nicht neu.
+	const listCache = {};
 
 	async function load() {
 		catalog = await loadCatalog();
@@ -258,18 +269,24 @@
 	const onend = () => savePause((p, at) => endPause(p, at), (st) => `Pause endet am ${weekdayDay(st.current.to)}`);
 	const fmtDay = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
-	onMount(() => {
-		if (!pb.authStore.isValid) { goto('/'); return; }
-		const q = new URLSearchParams(location.search);
+	// Segment und Übung folgen der Adresse bei jeder Navigation, nicht nur beim ersten Aufbau: Der Tab „Verlauf“ führt
+	// innerhalb von /verlauf zum Überblick zurück, ohne dass SvelteKit die Seite neu aufbaut.
+	afterNavigate(({ to }) => {
+		if (!to?.url || !pb.authStore.isValid) return;
+		const q = to.url.searchParams;
 		if (q.get('tab') === 'gewicht') { goto('/koerper', { replaceState: true }); return; } // Gewicht ist jetzt unter „Körper“
 		if (q.get('tab') === 'export') { goto('/einstellungen#daten', { replaceState: true }); return; }
-		if (TABS.some((t) => t[0] === q.get('tab'))) tab = q.get('tab');
+		tab = TABS.some((t) => t[0] === q.get('tab')) ? q.get('tab') : 'woche';
 		if (q.get('u')) exKey = q.get('u');
-		load();
+		ensureData();
+	});
+
+	onMount(() => {
+		if (!pb.authStore.isValid) { goto('/'); return; }
 		const offGoal = goalLog.on((v) => (gLog = v));
 		const offCoach = coach.on((v) => (coachV = v));
 		const offProg = progress.on((v) => (prog = v));
-		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length) load(); });
+		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length && loadStarted) load(); });
 		const offActs = onActivityQueue((items, rec) => {
 			actQueue = items;
 			if (rec) actUploaded = readUploadedActivities();
@@ -325,7 +342,7 @@
 	</nav>
 
 	{#if tab === 'einheiten'}
-		<div id="panel" role="tabpanel" aria-labelledby="tab-einheiten"><SessionList /></div>
+		<div id="panel" role="tabpanel" aria-labelledby="tab-einheiten"><SessionList cache={listCache} /></div>
 	{:else if !data}
 		<p class="mute status">Daten werden geladen …</p>
 	{:else}

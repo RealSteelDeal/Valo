@@ -254,3 +254,41 @@ test('Tab-Leiste mit Plan: Start · Plan · Verlauf · Körper · Einstellungen,
 	await expect(page).toHaveURL(/\/verlauf\?tab=uebung&u=bp$/);
 	await expect(page.getByRole('tab', { name: 'Übungen' })).toHaveAttribute('aria-selected', 'true');
 });
+
+// Prüfung N24: Das Segment „Einheiten“ lädt nur seine Liste (nicht zusätzlich die Auswertungsdaten), ein Segmentwechsel
+// lädt sie nicht neu, und der Tab „Verlauf“ führt innerhalb von /verlauf zum Überblick zurück.
+test('Verlauf: Segment „Einheiten“ ohne doppelte Abrufe, Tab „Verlauf“ springt zum Überblick', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await login(page);
+	const calls = { sessions: 0, sets: 0 };
+	page.on('request', (r) => {
+		const u = r.url();
+		if (u.includes('/api/collections/sessions/records')) calls.sessions++;
+		if (u.includes('/api/collections/set_logs/records')) calls.sets++;
+	});
+	await page.goto('/verlauf?tab=einheiten&gespeichert');
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
+	await expect(page.locator('[data-testid="list-skeleton"]')).toHaveCount(0);
+	await page.waitForLoadState('networkidle');
+	expect(calls.sessions).toBe(1); // nur die Liste, nicht dazu die Auswertung
+	expect(calls.sets).toBeLessThanOrEqual(1);
+
+	// Auswertungs-Segment lädt seine Daten erst jetzt
+	await page.getByRole('tab', { name: 'Schulter' }).click();
+	await expect.poll(() => calls.sessions).toBe(2);
+	await expect(page.getByText('Daten werden geladen …')).toHaveCount(0);
+	await page.waitForLoadState('networkidle');
+	const sets = calls.sets;
+	// zurück zu „Einheiten“: kein neuer Abruf der Liste
+	await page.getByRole('tab', { name: 'Einheiten' }).click();
+	await expect(page.getByRole('tabpanel')).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	expect(calls.sessions).toBe(2);
+	expect(calls.sets).toBe(sets);
+
+	// Tab „Verlauf“ in der Leiste: Adresse und Segment zurück auf den Überblick
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
+	await expect(page).toHaveURL(/\/verlauf$/);
+	await expect(page.getByRole('tab', { name: 'Überblick' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('tab', { name: 'Einheiten' })).toHaveAttribute('aria-selected', 'false');
+});

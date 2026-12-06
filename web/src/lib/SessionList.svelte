@@ -16,6 +16,8 @@
 	import { readProfile, profileValues } from '$lib/profile';
 	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
 	import ActivityRow from '$lib/ActivityRow.svelte';
+	// `cache`: Server-Stand je Seitenaufruf von /verlauf (Abrufe als Promises), damit ein Segmentwechsel nicht neu lädt
+	let { cache = null } = $props();
 	const profile = profileValues(readProfile());
 	const kcalOf = (kind, duration_min, cardio) => sessionEnergy({ kind, duration_min, cardio }, profile)?.active;
 
@@ -82,6 +84,17 @@
 	let stagger = $state(false);
 	const order = $derived(new Map(rows.flatMap((m) => m.rows).slice(0, 6).map((r, i) => [r.href, staggerDelay(i)])));
 
+	function fetchList() {
+		const sessions = pb.collection('sessions')
+			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg' })
+			.then((list) => ({ list, offline: false }), () => ({ list: [], offline: true }));
+		const stats = sessions.then((r) => (r.offline ? null : loadSessionStats(r.list.map((x) => x.id))));
+		const acts = pb.collection('activities')
+			.getFullList({ sort: '-started', fields: 'id,started,duration_min,type,intensity,km,client_id' })
+			.catch(() => null);
+		return { sessions, stats, acts };
+	}
+
 	const fmtDay = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
 	const fmtTime = (d) => d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 
@@ -92,22 +105,25 @@
 		const text = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : q.has('nachgetragen') ? 'Einheit nachgetragen.' : '';
 		notice = text ? ['ok', text] : ACT[q.get('aktivitaet')] || null;
 		loadCatalog().then((c) => (catalog = c));
-		pb.collection('sessions')
-			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg' })
-			.then((list) => { stagger = !staggered; staggered = true; if (stagger) setTimeout(() => (stagger = false), 1000); server = list; return loadSessionStats(list.map((x) => x.id)); })
-			.then((st) => st && (stats = st))
-			.catch(() => { offline = true; server = []; });
-		pb.collection('activities')
-			.getFullList({ sort: '-started', fields: 'id,started,duration_min,type,intensity,km,client_id' })
-			.then((list) => (actsServer = list))
-			.catch(() => {});
+		let alive = true;
+		const src = cache ? (cache.src ||= fetchList()) : fetchList();
+		src.sessions.then((r) => {
+			if (!alive) return;
+			stagger = !staggered;
+			staggered = true;
+			if (stagger) setTimeout(() => (stagger = false), 1000);
+			server = r.list;
+			offline = r.offline;
+		});
+		src.stats.then((st) => alive && st && (stats = st));
+		src.acts.then((list) => alive && list && (actsServer = list));
 		const offAct = onActivityQueue((items, uploaded) => {
 			actQueue = items;
 			if (uploaded) actsUploaded = [...actsUploaded.filter((a) => a.id !== uploaded.id), uploaded];
 		});
 		const offOut = onOutbox((items) => (outbox = items));
 		flushActivitiesIfWaiting();
-		return () => { offAct(); offOut(); };
+		return () => { alive = false; offAct(); offOut(); };
 	});
 	import KindIcon from '$lib/KindIcon.svelte';
 	import { Badge } from '$lib/components/ui/badge';
