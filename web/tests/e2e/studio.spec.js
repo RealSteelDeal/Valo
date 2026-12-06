@@ -259,9 +259,12 @@ test('Tauschen nach dem Aufwärmen: Aufwärmsätze bleiben bei der Übung, an de
 
 	const swapTo = async (from, name) => {
 		await item(page, from).getByRole('button', { name: new RegExp(`Alternative für ${from}`) }).click();
-		const sheet = page.getByRole('dialog', { name: 'Gerät besetzt?' });
+		const sheet = page.getByRole('dialog', { name: /^(Statt |Gerät besetzt\?)/ });
 		if (name.startsWith('Zurück')) await sheet.getByRole('button', { name: new RegExp(name) }).click();
-		else await sheet.locator('button.pick', { hasText: name }).first().click();
+		else {
+			await sheet.getByRole('button', { name: 'Andere Übung suchen' }).click();
+			await sheet.locator('button.pick', { hasText: name }).first().click();
+		}
 		await expect(sheet).toHaveCount(0);
 		await page.waitForFunction(() => !document.body.style.overflow);
 	};
@@ -295,7 +298,7 @@ test('Kein Aufwärm-Vorschlag bei Gegengewicht, Eigengewicht und Zeit', async ({
 	await startAt(page);
 	const lz = item(page, 'Latzug');
 	await lz.getByRole('button', { name: /Alternative für Latzug/ }).click();
-	await page.locator('section.psec').first().locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
+	await page.getByRole('dialog', { name: 'Statt Latzug' }).locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
 	const kz = item(page, 'Unterstützte Klimmzüge');
 	await page.fill('[aria-label="Gewicht Unterstützte Klimmzüge, neutraler Griff"]', '40');
 	expect(await plusOffers(page, 'Unterstützte Klimmzüge')).toEqual({ warm: false, drop: false });
@@ -306,6 +309,7 @@ test('Kein Aufwärm-Vorschlag bei Gegengewicht, Eigengewicht und Zeit', async ({
 	for (const [from, to] of [['Hyperextension', 'Liegestütz erhöht'], ['Bizeps', 'Unterarmstütz']]) {
 		await goToStep(page, from);
 		await item(page, from).getByRole('button', { name: new RegExp(`Alternative für ${from}`) }).click();
+		await page.getByRole('dialog', { name: /^Statt / }).getByRole('button', { name: 'Andere Übung suchen' }).click();
 		await page.getByRole('dialog', { name: 'Gerät besetzt?' }).getByRole('searchbox').fill(to);
 		await page.locator('button.pick', { hasText: to }).first().click();
 		const card = item(page, to);
@@ -570,6 +574,7 @@ test('Hinweistitel ohne Umbruch: Steigern, Erst mehr Wdh, Mehr Wdh, Leichter, L�
 	await login(page);
 	await startAt(page, 'Hyperextension');
 	await item(page, 'Hyperextension').getByRole('button', { name: /Alternative für Hyperextension/ }).click();
+	await page.getByRole('dialog', { name: 'Statt Hyperextension' }).getByRole('button', { name: 'Andere Übung suchen' }).click();
 	await page.getByRole('dialog', { name: 'Gerät besetzt?' }).getByRole('searchbox').fill('Unterarmstütz');
 	await page.locator('button.pick', { hasText: 'Unterarmstütz' }).first().click();
 	await expectHintsOnOneLine(page, [
@@ -590,7 +595,7 @@ for (const [label, history, title] of [
 		await login(page);
 		await startAt(page);
 		await item(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();
-		await page.locator('section.psec').first().locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
+		await page.getByRole('dialog', { name: 'Statt Latzug' }).locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
 		await expectHintsOnOneLine(page, [['Beinpresse', 'Unterstützte Klimmzüge', title]]);
 	});
 }

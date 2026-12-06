@@ -3,13 +3,14 @@
 	// kein $state je Bewegung), die anderen weichen aus, am Rand scrollt die Seite mit, über die Enden
 	// hinaus Gummiband. Beim Loslassen gleitet die Zeile in 150 ms an ihren Platz, erst dann ändert sich
 	// die Reihenfolge (onmove). Tastatur: Leertaste nimmt auf/legt ab, Pfeile verschieben, Escape bricht ab.
-	// Der Griff ist ein Knopf, den die Zeile über `grip` bekommt: <button {...grip}>.
+	// Der Griff ist ein Knopf, den die Zeile über `grip` bekommt: {#if grip}<button {...grip}>{/if}.
+	// sorting = false (Verschlanken N22): kein Griff, `grip` ist null – Sortieren ist ein Modus, den die Seite einschaltet.
 	import { tick } from 'svelte';
 	import { targetIndex, shiftOf, autoScroll, keyTarget } from './reorder.js';
 	import { rubber, reducedMotion } from './gesture.js';
 	import { haptic } from './haptic.js';
 
-	let { items = [], key = (x) => x.id, label = (x) => String(x), onmove, row, class: cls = '', insetTop = 0, insetBottom = 0 } = $props();
+	let { items = [], key = (x) => x.id, label = (x) => String(x), onmove, row, class: cls = '', insetTop = 0, insetBottom = 0, sorting = true } = $props();
 
 	let ul = $state(null);
 	let kbd = $state(null); // { from, index } während der Tastaturbedienung
@@ -189,9 +190,9 @@
 	});
 </script>
 
-<ul class="sortlist {cls}" bind:this={ul}>
+<ul class="sortlist {cls}" bind:this={ul} data-sorting={sorting || undefined}>
 	{#each items as item, i (key(item))}
-		<li class:grabbed={kbd?.index === i}>{@render row(item, i, grip(item, i))}</li>
+		<li class:grabbed={kbd?.index === i}>{@render row(item, i, sorting ? grip(item, i) : null)}</li>
 	{/each}
 </ul>
 <p class="sr-live" aria-live="assertive">{said}</p>

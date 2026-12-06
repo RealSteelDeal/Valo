@@ -16,10 +16,12 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await page.goto('/plan');
 	await page.getByRole('button', { name: 'Neue Routine' }).click();
 	const neu = sheet(page, 'Neue Routine');
+	// Einfach 3.9: Standardvorlagen unter „Weitere Startpunkte“
+	await neu.getByText('Weitere Startpunkte').click();
+	await neu.getByRole('radio', { name: /Standard Krafttag – Aufbau \(3 Sätze, Zone 2 20 min\)/ }).click();
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(neu.getByText('1–60 Zeichen')).toBeVisible();
 	await neu.getByLabel('Name').fill('Kraft B');
-	await neu.getByRole('radio', { name: /Standard Krafttag – Aufbau \(3 Sätze, Zone 2 20 min\)/ }).click();
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(page).toHaveURL(/\/plan\/routine\?id=/);
 	expect(db.templates).toHaveLength(3);
@@ -74,11 +76,23 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await expect(block(page, 'Kraft').locator('.ibtn').last()).toContainText('Rudermaschine mit Brustpolster');
 	await settled(page);
 
-	// Supersatz lösen und wieder verbinden
-	await page.getByRole('button', { name: /^Supersatz zwischen Beinpresse und Latzug/ }).click();
+	// Supersatz lösen und wieder verbinden – im Sheet der Übung (Einfach 3.9: keine Knöpfe zwischen den Zeilen)
+	await expect(page.getByRole('button', { name: /als Supersatz verbinden|Supersatz zwischen/ })).toHaveCount(0);
+	await row(page, 'Beinpresse').click();
+	const bpSheet = sheet(page, 'Beinpresse');
+	const link = bpSheet.getByRole('switch', { name: /Mit nächster Übung verbinden \(Supersatz\)/ });
+	await expect(link).toBeChecked();
+	await link.uncheck();
 	await expect(row(page, 'Beinpresse').locator('.letter')).toHaveCount(0);
-	await page.getByRole('button', { name: /^Beinpresse mit Latzug.* als Supersatz verbinden$/ }).click();
+	await link.check();
 	await expect(block(page, 'Kraft').locator('.ibtn').first().locator('.letter')).toHaveText('A');
+	await page.keyboard.press('Escape');
+	await settled(page);
+
+	// Sortieren erst nach „Sortieren“ (Verschlanken N22): vorher keine Griffe
+	await expect(page.getByRole('button', { name: 'Kraft verschieben', exact: true })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Sortieren', exact: true }).click();
+	await expect(page.getByText('Ziehen am Griff ändert die Reihenfolge.')).toBeVisible();
 
 	// Block am Griff ziehen: Kraft nach oben
 	await page.evaluate(() => scrollTo(0, 0));
@@ -202,7 +216,8 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
-	await expect(page.getByRole('button', { name: /^Mittwoch: Ruhetag/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Mittwoch:/ })).toHaveCount(0);
+	await expect(page.locator('.restline .resttx')).toHaveAttribute('aria-label', /Mittwoch/);
 	await settled(page);
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(false);
@@ -313,6 +328,11 @@ test('Neue Routine „Leer“: Editor mit leerem Zustand, am Server erst mit dem
 	await page.goto('/plan');
 	await page.getByRole('button', { name: 'Neue Routine' }).click();
 	const neu = sheet(page, 'Neue Routine');
+	// Einfach 3.9: „Ganzkörper A/B (empfohlen)“ vorgewählt, darunter die Kopie der Kraft-Routine und „Leer“
+	await expect(neu.getByRole('radio', { name: /^Ganzkörper A\/B \(empfohlen\)/ })).toHaveAttribute('aria-checked', 'true');
+	await expect(neu.locator('.starts > [role=radio]')).toHaveText([/^\s*Ganzkörper A\/B \(empfohlen\)/, 'Kopie von Ganzkörper · Krafttag', 'Leer']);
+	await expect(neu.getByRole('radio', { name: /Standard Ausdauertag/ })).toBeHidden();
+	await neu.getByRole('radio', { name: 'Leer' }).click();
 	await neu.getByLabel('Name').fill('Kraft C');
 	await expect(neu.getByRole('radio', { name: 'Leer' })).toHaveAttribute('aria-checked', 'true');
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
@@ -339,6 +359,7 @@ test('Kopieren im Editor: leere Routine wird nicht an den Server geschickt', asy
 	await login(page);
 	await page.goto('/plan');
 	await page.getByRole('button', { name: 'Neue Routine' }).click();
+	await sheet(page, 'Neue Routine').getByRole('radio', { name: 'Leer' }).click();
 	await sheet(page, 'Neue Routine').getByLabel('Name').fill('Leer A');
 	await sheet(page, 'Neue Routine').getByRole('button', { name: 'Anlegen' }).click();
 	await expect(page.getByText('Diese Routine ist leer.', { exact: false })).toBeVisible();

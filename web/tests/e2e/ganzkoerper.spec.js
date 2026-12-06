@@ -18,7 +18,8 @@ async function openAB(page) {
 	await expect(page.locator('.rcard')).toHaveCount(2);
 	await page.getByRole('button', { name: 'Neue Routine' }).click();
 	const neu = sheet(page, 'Neue Routine');
-	await neu.getByRole('radio', { name: /^Ganzkörper A\/B \(2 Routinen\)/ }).click();
+	// Einfach 3.9: vorgewählt
+	await expect(neu.getByRole('radio', { name: /^Ganzkörper A\/B \(empfohlen\)/ })).toHaveAttribute('aria-checked', 'true');
 	return neu;
 }
 

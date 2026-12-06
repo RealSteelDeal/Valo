@@ -35,11 +35,19 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await page.getByLabel('Dauer (Minuten)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
-	await expect(page.locator('.sub')).toHaveText('Ganzkörper · Krafttag');
-	await expect(page.getByRole('button', { name: 'Andere Routine' })).toBeVisible();
+	// „Andere Routine“ im Untertitel (Einfach 3.3)
+	await expect(page.locator('.routinesub')).toHaveText('Ganzkörper · Krafttag · Ändern');
+	await expect(page.getByRole('button', { name: 'Andere Routine' })).toHaveText('Ändern');
 	await expect(page.getByLabel('Datum und Uhrzeit')).toHaveValue('2026-12-01T17:00');
-	await expect(page.locator('section.ex h3')).toHaveCount(7);
-	await expect(page.getByRole('button', { name: /^Satz \d .*: Art und Reserve$/ })).toHaveCount(14);
+	// Kurzzeilen: vorbelegte Übungen zugeklappt mit ihren Werten
+	const toggles = page.locator('section.ex .extoggle');
+	await expect(toggles).toHaveCount(7);
+	await expect(toggles.first()).toHaveAttribute('aria-expanded', 'false');
+	await expect(toggles.first()).toHaveText(/^Beinpresse\s*2 × 20 kg × 12\s*$/);
+	await expect(page.getByRole('button', { name: /^Satz \d .*: Art und Reserve$/ })).toHaveCount(0);
+	await toggles.first().click();
+	await expect(toggles.first()).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByRole('button', { name: /^Satz \d Beinpresse: Art und Reserve$/ })).toHaveCount(2);
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('20');
 	await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 2' }).getByRole('radio', { name: 'Zone 2' })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('28');
@@ -83,7 +91,7 @@ test('Doppeltipp auf „Einheit speichern“ legt die Einheit nur einmal an', as
 	await context.setOffline(true);
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	await expect(page.locator('section.ex h3')).toHaveCount(7);
+	await expect(page.locator('section.ex .extoggle')).toHaveCount(7);
 	// zweiter Tipp, bevor die Navigation die Seite ersetzt (auf einem langsamen iPhone reicht ein Doppeltipp)
 	await page.evaluate(() => {
 		const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Einheit speichern');
@@ -106,8 +114,8 @@ test('Ohne Routine: Ausdauertag mit einem Cardio-Eintrag, Titel leer', async ({ 
 	await page.getByRole('radiogroup', { name: 'Zählt als' }).getByRole('radio', { name: 'Ausdauertag' }).click();
 	await page.getByLabel('Dauer (Minuten)').fill('30');
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	await expect(page.locator('.sub')).toHaveText('Ausdauertag');
-	await expect(page.locator('section.ex h3')).toHaveCount(0);
+	await expect(page.locator('.routinesub')).toHaveText('Ausdauertag · Ändern');
+	await expect(page.locator('section.ex .extoggle')).toHaveCount(0);
 	await expect(page.getByText('Kein Ausdauer-Eintrag.')).toBeVisible();
 	await page.getByRole('button', { name: 'Ausdauer-Eintrag' }).click();
 	await page.getByLabel('Minuten Eintrag 1').fill('30');
@@ -127,7 +135,8 @@ test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch 
 	await openBackfill(page);
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	await expect(page.locator('section.ex h3')).toHaveCount(7);
+	// ohne Vorwert ist jede Übung offen (Einfach 3.3)
+	await expect(page.locator('section.ex .extoggle[aria-expanded="true"]')).toHaveCount(7);
 	const kg = page.getByLabel('Gewicht Beinpresse Satz 1');
 	await expect(kg).toHaveValue('');
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0); // vorher 28 rote Felder (7 Übungen × 2 Sätze × 2)
@@ -179,6 +188,64 @@ test('Zukunft: Start morgen wird markiert, nichts gespeichert; „Andere Routine
 	await page.getByRole('button', { name: 'Andere Routine' }).click();
 	await expect.poll(() => seen).toEqual(['Eingaben verwerfen?']);
 	await expect(page.getByLabel('Notiz')).toHaveValue('Laufen draußen');
+});
+
+test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; Fehler öffnet zugeklappte Übungen; Volumen am Ende', async ({ page }) => {
+	await mockApi(page, { preset: { ...presetRoutines(), ...earlier(new Date(Date.now() - 7 * 86400000).toISOString()) } });
+	await login(page);
+	await openBackfill(page);
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	const toggles = page.locator('section.ex .extoggle');
+	await expect(toggles).toHaveCount(7);
+	// Volumen als Kontrollzeile am Ende der Sätze (7 Übungen × 2 × 20 kg × 12)
+	await expect(page.locator('p.vol')).toHaveText(/^Volumen: 3.360 kg$/);
+
+	const bp = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Beinpresse' }) });
+	await bp.getByRole('button', { name: 'Nicht gemacht' }).click();
+	await expect(toggles).toHaveCount(6);
+	await expect(page.locator('.toast')).toContainText('Beinpresse: nicht gemacht');
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(toggles).toHaveCount(7);
+	await expect(toggles.first()).toContainText('Beinpresse');
+
+	// letzte Satzzeile löschen: die Übung verschwindet nicht still
+	const lz = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Latzug' }) });
+	await lz.locator('.extoggle').click();
+	await lz.getByRole('button', { name: /^Satz 2 Latzug.* löschen$/ }).click();
+	await lz.getByRole('button', { name: /^Satz 1 Latzug.* löschen$/ }).click();
+	await expect(toggles).toHaveCount(6);
+	await expect(page.locator('.toast')).toContainText(/Latzug.* entfernt/);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(toggles).toHaveCount(7);
+
+	// Fehler in einer zugeklappten Übung: der Speicherversuch klappt sie auf
+	const ru = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Rudern' }) });
+	await ru.locator('.extoggle').click();
+	const ruReps = page.getByLabel(/^Wiederholungen Rudern.* Satz 1$/);
+	await ruReps.fill('');
+	await ru.locator('.extoggle').click();
+	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'false');
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'true');
+	await expect(ruReps).toHaveAttribute('aria-invalid', 'true');
+	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
+});
+
+test('Ausdauer: „Intensität und Puls“ zugeklappt, offen mit Wert; ohne Körperprofil graue Zeile statt Link aus dem Formular', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await openBackfill(page);
+	await expect(page.locator('a.tl-choice', { hasText: 'Aktivität außerhalb des Studios' })).toBeVisible();
+	await page.getByLabel('Routine').selectOption({ label: 'Mittwoch · Ausdauer' });
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	const det = page.locator('.cardio details.cdet').first();
+	await expect(det).not.toHaveAttribute('open', '');
+	await det.locator('summary').click();
+	await page.getByLabel('Ø Puls Eintrag 1').fill('120');
+	await expect(page.getByText('Eintragen unter Einstellungen → Körperprofil.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toHaveCount(0);
 });
 
 async function fakeHealth(page) {

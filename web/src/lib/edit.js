@@ -1,6 +1,6 @@
 import { pb } from './pb.js';
 import { cardioDetails } from './cardio.js';
-import { trackingOf } from './exercises.js';
+import { trackingOf, formatSet } from './exercises.js';
 import { SET_TYPES, countsToVolume, normalizeSet, isWork } from './sets.js';
 import { partPrefill, phaseOf, roleOf as itemRole } from './sections.js';
 
@@ -342,4 +342,26 @@ export function buildBackfillEntry(form, { routine = null, plan = null, clientId
 		cardio: []
 	};
 	return applyToPending(entry, form);
+}
+
+// ---------- Nachtragen: Kurzzeilen (Einfach 3.3) ----------
+
+const filled = (v) => v !== '' && v != null && Number.isFinite(Number(String(v).replace(',', '.')));
+/** Hat jeder Satz einer Übung schon Werte (aus „Letztes Mal“ vorbelegt)? Ohne Vorwert bleibt die Übung offen. */
+export function prefilled(ex) {
+	if (!ex?.sets?.length) return false;
+	return ex.sets.every((s) => (ex.tracking === 'time' ? filled(s.seconds) && Number(s.seconds) > 0 : ex.tracking === 'bodyweight' ? filled(s.reps) : filled(s.kg) && filled(s.reps)));
+}
+
+/** Werte einer Übung in einer Zeile: gleiche Sätze hintereinander zusammengefasst („3 × 42,5 kg × 12“), sonst je Satz mit „ · “. */
+export function setsLine(ex) {
+	const parts = [];
+	for (const s of ex?.sets || []) {
+		const v = { kg: String(s.kg).replace(',', '.'), reps: s.reps, seconds: s.seconds };
+		const text = formatSet(v, ex.tracking);
+		const last = parts.at(-1);
+		if (last && last.text === text) last.n++;
+		else parts.push({ text, n: 1 });
+	}
+	return parts.map((p) => (p.n > 1 ? `${p.n} × ${p.text}` : p.text)).join(' · ');
 }

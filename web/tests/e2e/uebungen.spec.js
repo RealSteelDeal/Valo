@@ -67,6 +67,7 @@ test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung 
 	await startWithPlank(page);
 	await goToStep(page, 'Brustpresse');
 	await card(page, 'Brustpresse Maschine').getByRole('button', { name: /Alternative für Brustpresse Maschine/ }).click();
+	await page.getByRole('dialog', { name: /^Statt Brustpresse Maschine/ }).getByRole('button', { name: 'Andere Übung suchen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Gerät besetzt?' });
 	await expect(sheet.locator('section.psec').first()).toHaveAttribute('aria-label', 'Alternativen zu Brustpresse Maschine, neutraler Griff');
 	await expect(sheet).not.toContainText('Alte Kabelübung');

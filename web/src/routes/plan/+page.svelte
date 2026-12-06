@@ -36,6 +36,7 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
@@ -108,6 +109,8 @@
 	});
 
 	// ---------- Wochenplan ----------
+	// Zusatzsatz zur Soll-Zeile („Gilt ab Mo …, frühere Wochen bleiben“) erst nach einer Änderung (Einfach 3.8)
+	let planChanged = $state(false);
 	// Sofort anzeigen, speichern über planActions (nacheinander); onsaved/onundo: was außer dem Plan mitgeht (Planvorschlag: coach.plan_applied)
 	function changePlan(next, text, undoable = true, { onsaved, onundo } = {}) {
 		const prev = notify.plan;
@@ -116,6 +119,7 @@
 			({ saved }) => {
 				notify = { ...notify, plan: saved.plan };
 				gLog = goalLog.get();
+				planChanged = true;
 				onsaved?.();
 				toast.show(text, undoable ? () => { onundo?.(); changePlan(prev, 'Wochenplan zurückgesetzt', false); } : null);
 			},
@@ -128,6 +132,8 @@
 
 	// ---------- Routinen ----------
 	let menuFor = $state(null);
+	// Sortieren als Modus (Verschlanken N22): Griffe erst nach „Sortieren“, „Fertig“ beendet ihn
+	let sorting = $state(false);
 	const keepMenu = holder();
 	const menu = $derived(keepMenu(menuFor));
 	let renaming = $state(null);
@@ -215,11 +221,14 @@
 	let cMsg = $state('');
 	const starters = $derived(starterOptions(catalog.templates, own));
 	const isAB = $derived(cStart === 'ab');
+	let moreStarts = $state(false);
 	const cErr = $derived(isAB ? '' : !cName.trim() || cName.trim().length > 60 ? '1–60 Zeichen' : '');
 	const noNet = 'Kein Netz – Routinen lassen sich nur online anlegen.';
 	function openCreate() {
 		cName = '';
-		cStart = 'empty';
+		// „Ganzkörper A/B (empfohlen)“ vorgewählt; gesperrtes Trainingsprofil: Kopie bzw. Leer (Einfach 3.9)
+		cStart = coachLocked ? (starters.find((o) => !o.more && o.key !== 'ab')?.key || 'empty') : 'ab';
+		moreStarts = false;
 		cTried = false;
 		cMsg = '';
 		creating = true;
@@ -392,7 +401,7 @@
 		<WeekPlan {plan} {list} reminder={notify.reminder} onchange={changePlan} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
-				Soll pro Woche: {goal.kraft} {goal.kraft === 1 ? 'Krafttag' : 'Krafttage'} · Zone 2 {goal.zone2} min. {sinceText}
+				Soll: {goal.kraft} {goal.kraft === 1 ? 'Krafttag' : 'Krafttage'} · Zone 2 {goal.zone2} min{#if planChanged}. {sinceText}{/if}
 			{:else}
 				Kein Trainingstag geplant – keine Erinnerungen, kein Wochen-Soll.
 			{/if}
@@ -420,12 +429,12 @@
 			<RefreshCw class="ui" aria-hidden="true" />
 			<span class="uptx">
 				<b>Plan aktualisieren</b>
+				<!-- Zeile mit Teaser (V18 b): „9 Vorschläge · z. B. <erste Zeile>“ -->
 				{#if update.count}
-					<small>{update.count} {update.count === 1 ? 'Vorschlag' : 'Vorschläge'} für deinen Plan{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
+					<small>{update.count} {update.count === 1 ? 'Vorschlag' : 'Vorschläge'}{#if update.top}{' · z. B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
 				{:else}
 					<small>Gerade keine Vorschläge</small>
 				{/if}
-				{#if update.top}<span class="uptop">{update.top}</span>{/if}
 			</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
@@ -437,20 +446,30 @@
 		<button class="suggest" disabled>
 			<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}<small>Erst entsperren</small></span>
 		</button>
+	{:else if !setup && update}
+		<!-- Mit eigener Kraft-Routine der seltene Weg: Textknopf unter „Plan aktualisieren“ (V18 b) -->
+		<a class="suggest tl-textbtn" href={NEW_PLAN_PATH}><WandSparkles aria-hidden="true" />Ganz neuen Plan vorschlagen{#if !online}<small>{' · Anlegen nur mit Netz'}</small>{/if}</a>
 	{:else if !setup}
-		<a class="suggest" href={update ? NEW_PLAN_PATH : entry.href}>
-			<WandSparkles aria-hidden="true" /><span class="sgtx">{update ? 'Ganz neuen Plan vorschlagen' : 'Plan vorschlagen'}{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span>
+		<a class="suggest row" href={entry.href}>
+			<WandSparkles aria-hidden="true" /><span class="sgtx">Plan vorschlagen{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}
 
 	<section aria-labelledby="routines-h">
-		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h" />
+		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h">
+			{#snippet action()}
+				{#if own.length > 1}
+					<button class="tl-textbtn sortbtn" onclick={() => (sorting = !sorting)}>{sorting ? 'Fertig' : 'Sortieren'}</button>
+				{/if}
+			{/snippet}
+		</SectionTitle>
+		{#if sorting}<p class="sorthint mute">Ziehen am Griff ändert die Reihenfolge.</p>{/if}
 		{#if !list.length}
 			<p class="mute">Routinen werden geladen …</p>
 		{/if}
 		{#if own.length}
-			<SortList items={own} key={(r) => r.id} label={(r) => r.name} onmove={reorder} class="rlist" insetBottom={100}>
+			<SortList items={own} key={(r) => r.id} label={(r) => r.name} onmove={reorder} class="rlist" insetBottom={100} {sorting}>
 				{#snippet row(r, i, grip)}
 					<div class="rcard">
 						<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
@@ -460,7 +479,7 @@
 								<small>{meta(r)}{#if hasDraft(r.id)}<span class="draft">Entwurf</span>{/if}</small>
 							</span>
 						</a>
-						<button {...grip}><GripVertical aria-hidden="true" /></button>
+						{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{/if}
 						<button class="more" aria-label="Mehr zu {r.name}" onclick={() => (menuFor = r)}><Ellipsis aria-hidden="true" /></button>
 					</div>
 				{/snippet}
@@ -509,6 +528,13 @@
 	{/if}
 </BottomSheet>
 
+{#snippet starterCard(o)}
+	{@const abLocked = o.key === 'ab' && coachLocked}
+	<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} disabled={abLocked} onclick={() => (cStart = o.key)}>
+		{#if abLocked}<small class="lockwhy">Erst entsperren: braucht dein Trainingsprofil mit den Einschränkungen</small>{/if}
+	</ChoiceCard>
+{/snippet}
+
 <BottomSheet open={creating} onclose={() => (creating = false)} title="Neue Routine">
 	<form class="rform" onsubmit={(e) => { e.preventDefault(); create(); }}>
 		{#if isAB}
@@ -518,12 +544,18 @@
 		{/if}
 		<div class="starts" role="radiogroup" aria-label="Starten mit">
 			<span class="lbl">Starten mit</span>
-			{#each starters as o (o.key)}
-				{@const abLocked = o.key === 'ab' && coachLocked}
-				<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} disabled={abLocked} onclick={() => (cStart = o.key)}>
-					{#if abLocked}<small class="lockwhy">Erst entsperren: braucht dein Trainingsprofil mit den Einschränkungen</small>{/if}
-				</ChoiceCard>
+			{#each starters.filter((o) => !o.more) as o (o.key)}
+				{@render starterCard(o)}
 			{/each}
+			{#if starters.some((o) => o.more)}
+				<Disclosure class="morestarts" summary="Weitere Startpunkte" bind:open={moreStarts}>
+					<div class="mstarts">
+						{#each starters.filter((o) => o.more) as o (o.key)}
+							{@render starterCard(o)}
+						{/each}
+					</div>
+				</Disclosure>
+			{/if}
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}
 		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : 'Anlegen'}</button>
@@ -581,9 +613,13 @@
 	.uptx b { font-size: 16px; font-weight: 600; }
 	.uptx small { font-size: 13px; color: var(--mute); }
 	.uptop { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
-	.suggest { display: flex; align-items: center; min-height: 52px; margin-top: 10px; padding: 6px 14px; gap: 10px; border: var(--btn-secondary-border) solid var(--btn-secondary-line); border-radius: var(--radius-control); color: var(--btn-secondary-fg); text-decoration: none; font-size: 16px; }
-	.suggest:active { background: var(--soft); }
-	button.suggest { width: 100%; background: transparent; font-family: inherit; }
+	.suggest.row { display: flex; align-items: center; min-height: 52px; margin-top: 10px; padding: 6px 14px; gap: 10px; border: var(--btn-secondary-border) solid var(--btn-secondary-line); border-radius: var(--radius-control); color: var(--btn-secondary-fg); text-decoration: none; font-size: 16px; }
+	.suggest.row:active { background: var(--soft); }
+	a.suggest.tl-textbtn { margin-top: 4px; }
+	.suggest.tl-textbtn small { font-size: 13px; font-weight: 400; color: var(--mute); }
+	.sortbtn { margin: -8px -4px -8px 0; }
+	.sorthint { margin: -2px 2px 8px; font-size: 14px; }
+	button.suggest { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 10px; padding: 6px 14px; background: transparent; font-family: inherit; }
 	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.suggest :global(.chev) { margin-left: auto; color: var(--mute); }
 	.sgtx { display: grid; text-align: left; }
@@ -602,7 +638,7 @@
 	.rform label { display: grid; gap: 6px; font-weight: 600; }
 	.rform input { width: 100%; font-weight: 400; }
 	.rform .primary { min-height: 52px; font-size: 17px; }
-	.starts { display: grid; gap: 6px; }
+	.starts, .mstarts { display: grid; gap: 6px; }
 	.lbl { font-weight: 600; }
 	.abnames { margin: 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); font-size: 15px; line-height: 1.4; }
 	.abwrap { display: grid; gap: 12px; }

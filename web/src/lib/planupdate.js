@@ -20,7 +20,7 @@ import { primaryOf, planVolume, entriesVolume, MAJOR_GROUPS, GROUPS, fmtSets } f
 import { MUSCLE_GROUPS } from './muscles.js';
 import { ageOf, stressLabel, restrictionsDecided, STRESS_TAGS } from './coach.js';
 import { goalWeights, currentWeight, enduranceGapText, DAY_MIN } from './coachGoals.js';
-import { makeCtx, ranking, suggestPlan, defaultTarget as slotTarget } from './suggest.js';
+import { makeCtx, ranking, suggestPlan, slotOf, defaultTarget as slotTarget } from './suggest.js';
 import { easeOf, easeLine, easeWhy, floorReason, NO_EASE } from './ease.js';
 import { cutPlan, planSeconds } from './budget.js';
 import { planCheck } from './plancheck.js';
@@ -93,19 +93,7 @@ const tagSources = (tags) => [...new Set(tags.flatMap((t) => { const s = STRESS_
 
 export { isOwnRoutine };
 
-/**
- * Platz einer bestehenden Übung für die Kandidatenwahl wie im Planvorschlag (G): Muster, bei „Arm isoliert“ und
- * „Bein isoliert“ mit dem Hauptmuskel. Ohne Kraft-Muster (Mobilität, Dehnen, Cardio, eigene ohne Muster) null.
- */
-export function slotOf(ex) {
-	const pattern = patternOf(ex);
-	if (!pattern || ['cardio', 'dehnen', 'schulterpflege'].includes(pattern)) return null;
-	if (pattern === 'arm' || pattern === 'bein_iso') {
-		const m = primaryOf(ex);
-		return m ? `${pattern}:${m}` : null;
-	}
-	return pattern;
-}
+export { slotOf }; // seit E9 in suggest.js (auch für das Tauschen in der Einheit)
 
 // ---------- Zeilen ----------
 

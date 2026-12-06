@@ -18,7 +18,7 @@
 	import { refreshPush } from '$lib/push';
 	import { removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
-	import { routineVolume, volumeLine, volumeRows, asWeek } from '$lib/volume';
+	import { routineVolume, volumeRows, asWeek } from '$lib/volume';
 	import { routineCheck } from '$lib/plancheck';
 	import { coach } from '$lib/coach';
 	import LockedNote from '$lib/LockedNote.svelte';
@@ -38,6 +38,9 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Plus from '@lucide/svelte/icons/plus';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -92,6 +95,11 @@
 	const hasSets = $derived(!!form?.blocks.some((b) => b.type === 'sets'));
 	const vol = $derived(formRoutine && hasSets ? routineVolume(formRoutine, catalog.exercises, { phaseKey: phaseKey() }) : null);
 	const SAFETY_CHECKS = ['avoid_tag', 'ask_tag'];
+	// Sortieren als Modus (Verschlanken N22): Griffe an Blöcken und Übungen erst nach „Sortieren“
+	let sorting = $state(false);
+	const canSort = $derived(!!form && (form.blocks.length > 1 || form.blocks.some((b) => (b.items?.length || 0) > 1)));
+	// Meiden in der Kopfzeile „Sätze je Gruppe“ bleibt sichtbar (Ebene 1, Einfach 3.9): Schild in --destructive-ink
+	const volAvoid = $derived.by(() => volChecks.filter((it) => it.id === 'avoid_tag').length);
 	const volChecks = $derived(formRoutine ? routineCheck(formRoutine, { exercises: catalog.exercises, coach: coachV, phaseKey: phaseKey(), hidden: hiddenOf(tipsV) }).filter((it) => !coachLocked || !SAFETY_CHECKS.includes(it.id)) : []);
 	function openWhy(it) {
 		volOpen = false;
@@ -445,16 +453,29 @@
 			<div class="etitle">
 				<!-- Seitentitel für Screenreader; sichtbar ist der Name als Eingabe im Titel-Stil (Konzept 11, Editor-Kopf) -->
 				<h1 class="sr-only">{form.name || 'Routine'}</h1>
-				<input class="ename" aria-label="Name der Routine" bind:value={form.name} maxlength="60" enterkeyhint="done" autocomplete="off" aria-invalid={!!errs.name} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+				<span class="enamew"><input class="ename" aria-label="Name der Routine" bind:value={form.name} maxlength="60" enterkeyhint="done" autocomplete="off" aria-invalid={!!errs.name} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /><Pencil class="epen" aria-hidden="true" /></span>
 				<small>{metaText}</small>
 			</div>
 			<button class="emore" aria-label="Mehr zur Routine" onclick={() => (menu = true)}><Ellipsis aria-hidden="true" /></button>
 		{/if}
 	</header>
 	{#if errs.name}<p class="ferr top">Name: {errs.name}</p>{/if}
-	{#if vol}
-		<button class="volbtn" onclick={() => (volOpen = true)}>Sätze je Gruppe: {volumeLine(vol.groups)}</button>
+	{#if vol || canSort}
+		<!-- Werkzeugzeile unter dem Kopf: „Sätze je Gruppe ›“ (Einfach 3.9; Zahlen, Tabelle und Hinweise im Sheet, ein
+		     Meiden-Hinweis bleibt als Schild sichtbar) und rechts „Sortieren“/„Fertig“ (N22) – im Kopf ließ er bei 360 px
+		     vom Namen nur „Ganzkörpe“ übrig -->
+		<div class="etools">
+			{#if vol}
+				<button class="volbtn" onclick={() => (volOpen = true)}>
+					{#if volAvoid}<ShieldExclamationPoint class="vavoid" aria-label="{volAvoid} × Meiden" />{/if}
+					<span class="vtx">Sätze je Gruppe</span>
+					<ChevronRight class="vchev" aria-hidden="true" />
+				</button>
+			{/if}
+			{#if canSort}<button class="tl-textbtn esort" onclick={() => (sorting = !sorting)}>{sorting ? 'Fertig' : 'Sortieren'}</button>{/if}
+		</div>
 	{/if}
+	{#if sorting}<p class="sorthint mute" role="status">Ziehen am Griff ändert die Reihenfolge.</p>{/if}
 
 	{#if missing}
 		<p class="mute">Routine nicht gefunden. <a href="/plan">Zum Plan</a></p>
@@ -475,13 +496,14 @@
 			<p class="emptyr">Diese Routine ist leer. Beginne zum Beispiel mit Aufwärmen.</p>
 			{@render tiles()}
 		{:else}
-			<SortList items={form.blocks} key={(b) => b.id} label={(b) => b.name || 'Block'} onmove={moveBlockAt} class="blocks" insetTop={110} insetBottom={100}>
+			<SortList items={form.blocks} key={(b) => b.id} label={(b) => b.name || 'Block'} onmove={moveBlockAt} class="blocks" insetTop={110} insetBottom={100} {sorting}>
 				{#snippet row(b, bi, grip)}
 					<div id="block-{b.id}">
 						<BlockCard
 							block={b}
 							{bi}
 							{grip}
+							{sorting}
 							{byKey}
 							{errs}
 							minutes={blockMin[bi]}
@@ -490,7 +512,6 @@
 							onitem={(i, ii) => (itemSel = { bi: i, ii })}
 							onadd={(i) => openPicker('add', i)}
 							onmoveitem={moveItemAt}
-							onlink={link}
 						/>
 					</div>
 				{/snippet}
@@ -627,14 +648,24 @@
 	}
 	.etitle { flex: 1; min-width: 0; display: grid; }
 	.ename {
-		width: 100%; min-height: 44px; padding: 0 6px; margin-left: -6px; border-color: transparent; background: transparent; color: var(--heading);
+		width: 100%; min-height: 44px; padding: 0 26px 0 6px; margin-left: -6px; border-color: transparent; background: transparent; color: var(--heading);
 		font: var(--heading-weight) 20px/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
 	}
 	/* Titel-Schrift, aber nicht versal: Die Eingabe zeigt den Namen, wie er gespeichert wird, und typische Namen
 	   („Ganzkörper · Krafttag“) passen bei 360 px noch ganz ins Feld (versal wären sie abgeschnitten) (G). */
 	.ename:focus { border-color: var(--line); background: var(--card); }
 	.etitle small { font-size: 13px; color: var(--mute); padding-left: 0; }
-	.volbtn { width: 100%; min-height: 44px; margin: 8px 0 0; padding: 8px 10px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--info-ink); font-size: 14px; font-weight: 500; line-height: 1.4; }
+	.volbtn { width: fit-content; min-height: 44px; margin: 8px 0 0; padding: 8px 4px 8px 2px; gap: 6px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--foreground); font-size: 14px; font-weight: 500; line-height: 1.4; }
+	.vtx { min-width: 0; }
+	.volbtn :global(.vchev) { width: 18px; height: 18px; flex: none; color: var(--mute); }
+	.volbtn :global(.vavoid) { width: 18px; height: 18px; flex: none; color: var(--destructive-ink); }
+	.etools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+	.etools .volbtn { margin: 0; }
+	.esort { flex: none; margin-left: auto; }
+	.sorthint { margin: 6px 2px 0; font-size: 14px; }
+	.enamew { position: relative; display: block; }
+	.enamew :global(.epen) { position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--mute); pointer-events: none; }
+	.ename:focus + :global(.epen) { display: none; }
 	.volsheet { display: grid; gap: 12px; }
 	.volsheet .mute { margin: 0; }
 	.emore { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }

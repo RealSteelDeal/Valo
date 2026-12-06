@@ -38,6 +38,8 @@ const PAGES = [
 	{ url: '/einstellungen/training', none: true, ready: 'Einschränkungen' },
 	// Fortschrittsfotos (P4-6): bis P4-7 nur Bestandskonten ohne Verschlüsselung; leer genau „Erstes Foto“
 	{ url: '/koerper/fotos', exact: true, only: 'aktiv', ready: 'Fotos' },
+	// E9 (Verschlanken V18 b): /plan ohne gefüllte Fläche – „Neue Routine“, „Sortieren“ und „+ Tag“ sind Nebenaktionen
+	{ url: '/plan', none: true, ready: 'Woche' },
 	{ url: '/einheiten/bearbeiten?neu', ready: 'Was hast du gemacht?', exact: true, name: 'Nachtragen Schritt 1' },
 	{ url: '/einheiten/bearbeiten?neu', ready: 'Was hast du gemacht?', exact: true, name: 'Nachtragen Schritt 2', next: true }
 ];
@@ -72,7 +74,7 @@ for (const [state, preset] of Object.entries(STATES)) {
 				await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
 				await page.getByRole('button', { name: 'Weiter' }).click();
 				await expect(page.getByRole('heading', { name: 'Einheit nachtragen' })).toBeVisible();
-				await expect(page.locator('section.ex h3')).toHaveCount(7);
+				await expect(page.locator('section.ex .extoggle')).toHaveCount(7); // Kurzzeilen (E9)
 			}
 			await settle(page);
 			checkView(await firstView(page), { ...p, exact: p.exact || p.exactFor === state, none: p.none || p.noneFor === state });

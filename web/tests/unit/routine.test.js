@@ -251,20 +251,25 @@ test('Neue Blöcke und Zeilen: Vorgaben je Kachel, Werte der vorigen Zeile', () 
 	assert.deepEqual([stretch.sets, stretch.hold, stretch.side], ['1', '30', false]);
 });
 
-test('Startpunkte: Leer, Einstieg, Aufbau, Ausdauertag, Kopie', () => {
-	const own = [{ id: 'r1', name: 'Kraft A', user: 'u1', kind: 'kraft', format: 2, blocks: fromLegacy(gk, 'b', exercises).blocks }];
+test('Startpunkte (Einfach 3.9): A/B empfohlen, Kopie der Kraft-Routine, Leer; der Rest unter „Weitere Startpunkte“', () => {
+	const own = [
+		{ id: 'r0', name: 'Ausdauer', user: 'u1', kind: 'ausdauer', format: 2, blocks: [] },
+		{ id: 'r1', name: 'Kraft A', user: 'u1', kind: 'kraft', format: 2, blocks: fromLegacy(gk, 'b', exercises).blocks },
+		{ id: 'r2', name: 'Kraft B', user: 'u1', kind: 'kraft', format: 2, blocks: [] }
+	];
 	const opts = starterOptions(templates, own);
-	assert.deepEqual(opts.map((o) => o.label), ['Leer', 'Standard Krafttag – Einstieg (2 Sätze, Zone 2 28 min)', 'Standard Krafttag – Aufbau (3 Sätze, Zone 2 20 min)', 'Ganzkörper A/B (2 Routinen)', 'Standard Ausdauertag', 'Kopie von Kraft A']);
+	assert.deepEqual(opts.filter((o) => !o.more).map((o) => o.label), ['Ganzkörper A/B (empfohlen)', 'Kopie von Kraft A', 'Leer']);
+	assert.deepEqual(opts.filter((o) => o.more).map((o) => o.label), ['Standard Krafttag – Einstieg (2 Sätze, Zone 2 28 min)', 'Standard Krafttag – Aufbau (3 Sätze, Zone 2 20 min)', 'Standard Ausdauertag', 'Kopie von Ausdauer', 'Kopie von Kraft B']);
 	assert.equal(opts.find((o) => o.key === 'ab').hint, 'Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche');
-	assert.deepEqual(starterOptions(templates.filter((t) => t.key !== 'gk')).map((o) => o.key), ['empty', 'ab', 'ausdauer'], 'A/B kommt aus dem Planvorschlag, braucht keine Standardvorlage');
+	assert.deepEqual(starterOptions(templates.filter((t) => t.key !== 'gk')).map((o) => o.key), ['ab', 'empty', 'ausdauer'], 'A/B kommt aus dem Planvorschlag, braucht keine Standardvorlage');
 	assert.deepEqual(starterRoutine('empty', templates, exercises), { kind: 'kraft', blocks: [] });
 	const a = starterRoutine('einstieg', templates, exercises);
 	assert.equal(a.kind, 'kraft');
 	assert.ok(a.blocks.find((b) => b.type === 'sets').items.every((i) => i.sets === 2));
 	assert.equal(starterRoutine('ausdauer', templates, exercises).kind, 'ausdauer');
 	const copy = starterRoutine('copy:r1', [...templates, ...own], exercises);
-	assert.deepEqual(copy.blocks, own[0].blocks);
-	assert.notEqual(copy.blocks, own[0].blocks, 'Kopie, nicht dieselben Objekte');
+	assert.deepEqual(copy.blocks, own[1].blocks);
+	assert.notEqual(copy.blocks, own[1].blocks, 'Kopie, nicht dieselben Objekte');
 });
 
 test('saveRoutine: Update immer mit format 2, neu mit Zufallsschlüssel und Wiederholung bei vergebenem Schlüssel', async () => {

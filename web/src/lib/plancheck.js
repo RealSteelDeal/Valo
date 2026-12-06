@@ -448,3 +448,20 @@ export function routineCheck(routineOrForm, ctx = {}) {
 
 /** Schlüssel, die „Ausblenden“ für ein Item speichert. */
 export const hideKeysOf = (it) => (it.id === 'ask_tag' ? it.data.hideKeys : [it.key]);
+
+/**
+ * Kurzfassung des Plan-Checks für das Akkordeon auf /plan (Verschlanken N21/N9): Anzahl, erster übriger Hinweis und die
+ * Markierungen „n × Meiden“ (je Übung) und „n × mit Behandlungsteam klären“ (je Übung des Sammelhinweises). Beide stehen
+ * immer mit Anzahl im Teaser, auch bei mehr als drei Hinweisen – „Nie verstecken“ im Akkordeon nur mit Markierung.
+ */
+export function planCheckTeaser(items = []) {
+	const avoid = items.filter((it) => it.id === 'avoid_tag').length;
+	const ask = items.filter((it) => it.id === 'ask_tag').reduce((n, it) => n + (it.data?.exercises?.length || 1), 0);
+	const first = items.find((it) => it.id !== 'avoid_tag' && it.id !== 'ask_tag') || null;
+	const flags = [];
+	if (avoid) flags.push({ text: `${avoid} × Meiden`, tone: 'avoid' });
+	if (ask) flags.push({ text: `${ask} × mit Behandlungsteam klären`, tone: 'ask' });
+	const n = items.length;
+	const text = !n ? 'Keine Hinweise' : `${n} ${n === 1 ? 'Hinweis' : 'Hinweise'}${first ? ` · zuerst: ${first.title}` : ''}`;
+	return { count: n, first, flags, text };
+}

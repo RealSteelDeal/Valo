@@ -340,3 +340,18 @@ test('plan_trace bleibt beim Bearbeiten erhalten: Server nur geänderte Felder, 
 	assert.deepEqual([saved.shoulder, saved.sets_planned, saved.prep_done], [3, 14, ['ar']]);
 	localStorage.clear();
 });
+
+test('Nachtragen-Kurzzeile (Einfach 3.3): gleiche Sätze zusammengefasst, je Erfassungsart; vorbelegt nur mit allen Werten', async () => {
+	const { setsLine, prefilled } = await import('../../src/lib/edit.js');
+	const w = (kg, reps) => ({ kg, reps, seconds: '', type: '' });
+	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('42,5', '12'), w('42.5', '12'), w('42,5', '12')] }), '3 × 42,5 kg × 12');
+	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('40', '12'), w('40', '12'), w('35', '10')] }), '2 × 40 kg × 12 · 35 kg × 10');
+	assert.equal(setsLine({ tracking: 'bodyweight', sets: [w('0', '15'), w('0', '15')] }), '2 × 15 Wdh');
+	assert.equal(setsLine({ tracking: 'time', sets: [{ seconds: '45', kg: '0' }, { seconds: '30', kg: '5' }] }), '45 s · 30 s + 5 kg');
+	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('42,5', '12'), w('42,5', '12')] }), true);
+	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('', '')] }), false, 'ohne Vorwert offen');
+	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('40', '12'), w('', '12')] }), false);
+	assert.equal(prefilled({ tracking: 'bodyweight', sets: [w('0', '12')] }), true);
+	assert.equal(prefilled({ tracking: 'time', sets: [{ seconds: '', kg: '0', reps: '0' }] }), false);
+	assert.equal(prefilled({ tracking: 'weight_reps', sets: [] }), false);
+});

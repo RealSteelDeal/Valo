@@ -1,11 +1,12 @@
 <script>
+	import { SvelteMap } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
 	import { goto, beforeNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { reachedServer, noConnection } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
 	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded } from '$lib/outbox';
-	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
+	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, prefilled, setsLine, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
 	import { isWarmup, effortText } from '$lib/sets';
 	import { planSeconds } from '$lib/budget';
 	import { readNotify } from '$lib/notify';
@@ -26,6 +27,10 @@
 	import { readProfile, profileValues } from '$lib/profile';
 	import { canFetchHealth, hrSourceOf, importInfo, syncHrImports, onHrImports, applyTo, discardImport, buildHr, sessionWindow, clearServer, clearPending, nearbyText, NO_HR_TEXT } from '$lib/hrImport';
 	import HealthHrButton from '$lib/HealthHrButton.svelte';
+	import UndoToast from '$lib/UndoToast.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
+	import { toaster } from '$lib/toast.svelte.js';
+	const toast = toaster();
 	const profile = profileValues(readProfile());
 	const zones = hrZones(profile, seenMax());
 	let hrInfo = $state(null);
@@ -88,6 +93,15 @@
 
 	// ---------- Nachtragen (?neu): Schritt 1 Routine, Zeit, Dauer; Schritt 2 dasselbe Formular wie beim Bearbeiten ----------
 	let step = $state(1);
+	// Nachtragen: welche Übung aufgeklappt ist (Key → bool); mit Fehler nach dem Speicherversuch immer offen
+	let exOpen = $state({});
+	// „Intensität und Puls“ je Ausdauer-Eintrag: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
+	// umgeschaltet, bleibt es so (sonst klappte es beim Wechsel der Aktivität oder beim Leeren eines Felds unter dem Finger zu)
+	const DETAIL_KEYS = ['watts', 'speed_kmh', 'incline_pct', 'avg_hr'];
+	const cdetOpen = new SvelteMap();
+	const hasDetail = (c) => DETAIL_KEYS.some((f) => String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
+	const exErr = (i) => Object.keys(errors).some((k) => /^(kg|reps|sec)\./.test(k) && k.split('.')[1] === String(i));
+	const isOpen = (ex, i) => mode !== 'new' || !!exOpen[ex.key] || (!!tried && exErr(i));
 	let pick = $state({ routineId: '', kind: 'kraft', started: '', duration: '' });
 	let pickTried = $state(false);
 	let touched = { started: false, duration: false };
@@ -119,6 +133,8 @@
 		newPlan = planOf(picked, date);
 		form = backfillForm({ routine: newRoutine, plan: newPlan, kind: pick.kind, started: date, duration_min: Math.round(num(pick.duration)), last: cachedLastValues(), cardioLast: readCardioLast(), exercises: catalog.exercises });
 		original = structuredClone($state.snapshot(form));
+		// Kurzzeilen (Einfach 3.3): vorbelegte Übungen zugeklappt, ohne Vorwert offen
+		exOpen = Object.fromEntries(form.exercises.map((x) => [x.key, !prefilled(x)]));
 		tried = false;
 		left = {};
 		msg = '';
@@ -193,8 +209,21 @@
 	}
 	function removeSet(i, j) {
 		left = {}; // Feldschlüssel hängen am Index; nach dem Entfernen gelten sie nicht mehr
-		form.exercises[i].sets.splice(j, 1);
-		if (!form.exercises[i].sets.length) form.exercises.splice(i, 1);
+		const ex = form.exercises[i];
+		if (ex.sets.length > 1) return ex.sets.splice(j, 1);
+		// Letzte Satzzeile: die Übung verschwindet – nicht still, sondern mit 5 s Rückgängig (Einfach 3.3)
+		dropExercise(i, `${ex.name} entfernt`);
+	}
+	/** „Nicht gemacht“ bzw. letzte Satzzeile gelöscht: Übung aus dem Formular, 5 s Rückgängig. */
+	function dropExercise(i, text) {
+		left = {};
+		const removed = $state.snapshot(form.exercises[i]);
+		form.exercises.splice(i, 1);
+		toast.show(text, () => {
+			if (!form || form.exercises.some((x) => x.key === removed.key)) return;
+			form.exercises.splice(Math.min(i, form.exercises.length), 0, removed);
+			left = {};
+		});
 	}
 	const addCardio = () => form.cardio.push({ id: null, role: 'main', phase: 'ausdauer', device: '', minutes: '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' });
 
@@ -409,26 +438,33 @@
 	import Flame from '@lucide/svelte/icons/flame';
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	const COUNTS_AS = [{ key: 'kraft', label: 'Krafttag' }, { key: 'ausdauer', label: 'Ausdauertag' }];
 </script>
 
+{#snippet routineSub()}
+	<!-- „Andere Routine“ im Untertitel statt als eingerückter Link (Einfach 3.3) -->
+	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Andere Routine" onclick={otherRoutine}>Ändern</button></p>
+{/snippet}
+
 <main onfocusout={leave}>
-	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : 'Einheit bearbeiten'} back="/einheiten/" backLabel="Zurück zur Liste" sub={form ? `${form.tplName}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} />
-	{#if mode === 'new' && form}<button class="linkbtn" onclick={otherRoutine}>Andere Routine</button>{/if}
+	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : 'Einheit bearbeiten'} back="/einheiten/" backLabel="Zurück zur Liste" sub={form && mode !== 'new' ? `${form.tplName}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
 
 	{#if loadError}
 		<p class="card errbox" role="alert">{loadError}</p>
 	{:else if mode === 'new' && !form}
 		<section class="card fields">
 			<h2 class="what tl-card-title">Was hast du gemacht?</h2>
-			<!-- Nach E9 wird das die erste Auswahlkarte (ChoiceCard) von Schritt 1 (Konzept koerper-p4.md 3.1.1). -->
-			<a class="btn outside" href="/koerper/aktivitaet?neu&von=einheiten"><Footprints aria-hidden="true" /><span>Aktivität außerhalb des Studios<small>z. B. Radfahren, Wandern, Schwimmen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+			<!-- Auswahlkarte im Look von ChoiceCard (E9, koerper-p4.md 3.1.1); ein Link, weil sie in ein eigenes Formular führt -->
+			<a class="tl-choice outside" href="/koerper/aktivitaet?neu&von=einheiten"><Footprints aria-hidden="true" /><span class="tl-choice-body"><b>Aktivität außerhalb des Studios</b><small>z. B. Radfahren, Wandern, Schwimmen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+			{#if routineList.length}
 			<label>Routine
 				<select bind:value={pick.routineId} onchange={() => { pick.kind = picked?.kind === 'ausdauer' ? 'ausdauer' : pick.kind; pickDefaults(); }}>
 					<option value="">Ohne Routine</option>
 					{#each routineList as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
 				</select>
 			</label>
+			{/if}
 			{#if picked}
 				<p class="mute counts">Zählt als {picked.kind === 'ausdauer' ? 'Ausdauertag' : 'Krafttag'}</p>
 			{:else}
@@ -472,18 +508,30 @@
 		</section>
 
 		{#if form.exercises.length || form.kind === 'kraft' || mode === 'new'}
-			<SectionTitle icon={Dumbbell} title="Sätze" class="sec">
-				{#snippet action()}<span class="vol">{Number.isFinite(volumeOf(form)) ? `${volumeOf(form).toLocaleString('de-AT')} kg Volumen` : 'Volumen –'}</span>{/snippet}
-			</SectionTitle>
+			<SectionTitle icon={Dumbbell} title="Sätze" class="sec" />
 			{#each form.exercises as ex, i (ex.key)}
 				{@const labels = rowLabels(ex.sets)}
-				<section class="card ex">
-					<h3>{ex.name}</h3>
+				{@const opened = isOpen(ex, i)}
+				<section class="card ex" data-ex={ex.key}>
+					{#if mode === 'new'}
+						<!-- Kurzzeile (Einfach 3.3): Knopf mit aria-expanded blendet die Satzzeilen ein (N12) -->
+						<div class="exhead">
+							<button class="extoggle" aria-expanded={opened} aria-controls="ex-{i}" onclick={() => (exOpen[ex.key] = !opened)}>
+								<span class="extx"><b>{ex.name}</b>{#if !opened}<small class="exline">{setsLine(ex)}</small>{/if}</span>
+								<ChevronDown class="exchev" aria-hidden="true" />
+							</button>
+							<button class="tl-textbtn notdone" onclick={() => dropExercise(i, `${ex.name}: nicht gemacht`)}>Nicht gemacht</button>
+						</div>
+					{:else}
+						<h3>{ex.name}</h3>
+					{/if}
+					{#if opened}
+					<div class="exsets" id="ex-{i}">
 					{#each ex.sets as s, j (j)}
 						{@const lb = labels[j]}
 						{@const effort = effortText(s)}
 						<div class="set" class:timed={ex.tracking === 'time'}>
-							<button class="no" class:typed={!!s.type} aria-label="{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}</span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
+							<button class="no" class:typed={!!s.type} aria-label="{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}<ChevronRight class="nochev" aria-hidden="true" /></span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
 							{#if ex.tracking === 'time'}
 								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" data-field={`sec.${i}.${j}`} aria-invalid={!!show(`sec.${i}.${j}`)} />
 								<span class="unit">s +</span>
@@ -502,15 +550,20 @@
 					{/each}
 					{#if ex.sets[0]?.type === 'drop'}<p class="mute hint">Ein Drop-Satz gehört hinter einen Arbeitssatz.</p>{/if}
 					<button class="add" onclick={() => addSet(ex)}><Plus aria-hidden="true" />Satz</button>
+					</div>
+					{/if}
 				</section>
 			{/each}
 			<button class="add addex" onclick={openPicker}><Plus aria-hidden="true" />Übung hinzufügen</button>
+			<!-- Volumen als Kontrollzeile am Ende der Sätze, ohne Werte nicht (Einfach 3.3) -->
+			{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')} kg</p>{/if}
 		{/if}
 
 		<SectionTitle icon={HeartPulse} title="Ausdauer" class="sec" />
 		<section class="card ex">
 			{#each form.cardio as c, i (i)}
 				{@const type = cardioType(c)}
+				{@const fields = [...activityFields(c.device), 'avg_hr']}
 				<div class="cardio">
 					<Segment class="seg4" size="sm" cols={2} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => { left = {}; form.cardio.splice(i, 1); }}><X /></button>
@@ -522,11 +575,14 @@
 						</select>
 					</span>
 					<label class="min"><input inputmode="decimal" bind:value={c.minutes} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
-					<div class="details">
-						{#each [...activityFields(c.device), 'avg_hr'] as f (f)}
-							<label>{DETAIL_LABELS[f]}<input inputmode="decimal" bind:value={c[f]} aria-label="{DETAIL_LABELS[f]} Eintrag {i + 1}" placeholder="–" /></label>
-						{/each}
-					</div>
+					<!-- „Intensität und Puls“ (Einfach 3.3): meist leer, deshalb zu; offen, sobald ein Wert gesetzt ist -->
+					<Disclosure class="cdet" summary="Intensität und Puls" bind:open={() => (cdetOpen.has(c) ? cdetOpen.get(c) : hasDetail(c)), (v) => cdetOpen.set(c, v)}>
+						<div class="details">
+							{#each fields as f (f)}
+								<label>{DETAIL_LABELS[f]}<input inputmode="decimal" bind:value={c[f]} aria-label="{DETAIL_LABELS[f]} Eintrag {i + 1}" placeholder="–" /></label>
+							{/each}
+						</div>
+					</Disclosure>
 				</div>
 			{:else}
 				<p class="mute none">Kein Ausdauer-Eintrag.</p>
@@ -576,7 +632,8 @@
 				<p class="mute src">MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
 			{:else}
 				<p class="mute">Für Kalorien fehlt noch dein Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
-				<a class="btn" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>
+				<!-- Beim Nachtragen kein Knopf aus dem Formular hinaus (Einfach 3.3): graue Zeile -->
+				{#if mode === 'new'}<p class="mute nolink">Eintragen unter Einstellungen → Körperprofil.</p>{:else}<a class="btn" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>{/if}
 			{/if}
 		</section>
 
@@ -600,6 +657,8 @@
 		</div>
 	{/if}
 </main>
+
+<UndoToast toast={toast.current} bottom={96} onundo={() => toast.undo()} />
 
 {#if catalog && form}
 	<ExercisePicker
@@ -644,7 +703,22 @@
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
 	.rpegrid button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }
-	.vol { font-size: 14px; font-weight: 600; color: var(--mute); padding-bottom: 12px; }
+	.vol { margin: 10px 0 0; font-size: 14px; color: var(--mute); }
+	.exhead { display: flex; align-items: center; gap: 4px; }
+	.extoggle { flex: 1; min-width: 0; min-height: 48px; justify-content: space-between; gap: 8px; padding: 2px 0; border: 0; background: transparent; text-align: left; }
+	.extx { display: grid; min-width: 0; gap: 1px; }
+	.extx b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+	.exline { font-size: 14px; color: var(--mute); font-weight: 400; overflow-wrap: anywhere; }
+	.extoggle :global(.exchev) { flex: none; width: 20px; height: 20px; color: var(--mute); transition: transform 200ms var(--ease-out); }
+	.extoggle[aria-expanded='true'] :global(.exchev) { transform: rotate(180deg); }
+	.notdone { flex: none; font-size: 14px; padding: 0 6px; }
+	.exsets { display: grid; gap: 8px; }
+	.routinesub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
+	.subbtn { min-height: 44px; padding: 0 4px; font-size: inherit; }
+	.nolink { margin: 0; font-size: 14px; }
+	.no span { display: inline-flex; align-items: center; gap: 2px; }
+	.no :global(.nochev) { width: 14px; height: 14px; flex: none; }
+	.cardio :global(.cdet) { grid-column: 1 / -1; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }
 	.ex h3 { margin: 0 0 2px; font-size: 17px; }
 	.set { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
@@ -655,12 +729,9 @@
 	/* „4+ in Reserve“ bricht nur vor „in Reserve“ um (geschütztes Leerzeichen im Markup); drei Zeilen passen in 44 px */
 	.no small { font-size: 12px; max-width: 100%; }
 	.hint { margin: 0; font-size: 13px; }
-	.linkbtn { background: transparent; border: 0; color: var(--primary-ink); font-weight: 600; padding: 0 2px; margin: 4px 0 0 56px; min-height: 44px; }
 	.what { margin: 0; }
 	.counts { margin: -6px 0 0; font-size: 14px; }
-	.outside { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 56px; padding-block: 10px; text-align: left; font-weight: 600; line-height: 1.3; }
-	.outside span { flex: 1; display: grid; gap: 1px; }
-	.outside small { font-size: 13px; font-weight: 400; color: var(--mute); }
+	.outside { text-decoration: none; color: inherit; min-height: 56px; }
 	.outside :global(svg) { width: 22px; height: 22px; flex: none; color: var(--icon); }
 	.outside :global(.chev) { width: 20px; height: 20px; color: var(--mute); }
 	.next { min-height: 52px; font-size: 17px; }

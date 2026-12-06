@@ -23,6 +23,11 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	await page.goto('/plan');
 	const card = page.locator('section.pc');
 	await expect(card.getByRole('heading', { name: 'Plan-Check' })).toBeVisible();
+	// N21: Akkordeon mit Anzahl und erstem Hinweis im Teaser, zugeklappt
+	const head = card.locator('#plan-check > summary');
+	await expect(head).toContainText(/\d+ Hinweise · zuerst: /);
+	await expect(page.locator('#plan-check')).not.toHaveAttribute('open', '');
+	await head.click();
 	await expect(card).toContainText('Brust 6 · Rücken 15 · Beine & Gesäß 12 · Rumpf 3 · Arme 21 · Schultern 3');
 	await expect(card).toContainText('Rumpf an 0 von 2 Tagen');
 	await expect(card).toContainText('Mittwoch zählt als Bonus');
@@ -71,17 +76,22 @@ test('Editor: Sätze je Gruppe live, Hinweise zur Routine', async ({ page }) => 
 	await login(page);
 	await page.goto('/plan/routine?id=own_gk');
 	const btn = page.locator('button.volbtn');
-	await expect(btn).toHaveText('Sätze je Gruppe: Brust 3 · Rücken 7,5 · Beine & Gesäß 6 · Rumpf 1,5 · Arme 10,5 · Schultern 1,5');
+	// Einfach 3.9: Knopf „Sätze je Gruppe ›“, die Zahlen stehen im Sheet
+	await expect(btn).toHaveText('Sätze je Gruppe');
 	await btn.click();
 	const s = sheet(page, 'Sätze je Gruppe – Ganzkörper · Krafttag');
 	await expect(s).toContainText('Diese Routine');
+	await expect(s.getByRole('button', { name: /Brust/ }).locator('.vt-num')).toHaveText('3');
+	await expect(s.getByRole('button', { name: /Rücken/ }).locator('.vt-num')).toHaveText('7,5');
 	await expect(s).toContainText('Für die ganze Woche: Plan-Check unter Routinen & Wochenplan.');
 	await page.keyboard.press('Escape');
 	await settled(page);
 
 	await page.locator('.ibtn', { hasText: 'Brustpresse' }).click();
 	await sheet(page, 'Brustpresse Maschine, neutraler Griff').getByRole('button', { name: 'Entfernen' }).click();
-	await expect(btn).toContainText('Brust 0 · ');
+	await btn.click();
+	// ohne Brust-Übung ist die Zeile nicht mehr aufklappbar (kein Knopf)
+	await expect(sheet(page, 'Sätze je Gruppe – Ganzkörper · Krafttag').locator('.vt-grp', { hasText: 'Brust' }).locator('.vt-num')).toHaveText('0');
 });
 
 test('Picker: Meiden ohne Profil, „klären“ erst nach „Übernehmen“ der Vorschlagskarte', async ({ page }) => {
@@ -112,3 +122,25 @@ test('Picker: Meiden ohne Profil, „klären“ erst nach „Übernehmen“ der 
 	// ganz lesbar, nicht mit Ellipse gekürzt
 	expect(await flag.locator('span').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')).toBe(true);
 });
+
+test('Plan-Check zugeklappt (N9/N21): Meiden und Klären stehen mit Anzahl im Teaser, ohne Aufklappen', async ({ page }) => {
+	const p = preset();
+	// Bestandskonto mit entschiedener Schulter-Einschränkung: Meiden (Dips) und Klären (Arm über Schulterhöhe)
+	p.exercises = [{ id: 'ex_dips', key: 'xdips001.u.u1', name: 'Dips', kind: 'kraft', user: 'u1', muscles: ['trizeps'], tracking: 'weight_reps', archived: false, hint: '', help: {} }];
+	const gk = p.templates.find((x) => x.id === 'own_gk');
+	gk.blocks.find((b) => b.type === 'sets').items.push({ id: 'i000dip', exercise: 'xdips001.u.u1', group: '', sets: 2, reps: '10–12', rest: 60 });
+	await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/einstellungen/training');
+	await page.locator('.rest.legacy').getByRole('button', { name: 'Übernehmen', exact: true }).click();
+	await expect(page.locator('.rest.legacy')).toHaveCount(0);
+	await page.goto('/plan');
+	const acc = page.locator('#plan-check');
+	await expect(acc).not.toHaveAttribute('open', '');
+	const summary = acc.locator('> summary');
+	await expect(summary).toContainText(/1 × Meiden/);
+	await expect(summary).toContainText(/\d+ × mit Behandlungsteam klären/);
+	await expect(summary.locator('.tl-flag--avoid')).toBeVisible();
+	await expect(summary.locator('.tl-flag--ask')).toBeVisible();
+});
+

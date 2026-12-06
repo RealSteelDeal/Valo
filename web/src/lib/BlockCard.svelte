@@ -1,6 +1,7 @@
 <script>
-	// Ein Block im Routineneditor: Kopfzeile (Griff, Typ, Name, Zusammenfassung, Menü) und darunter
-	// die Cardio-Zeile bzw. die Übungszeilen (eigene SortList, Verbinden-Knopf zwischen zwei Zeilen).
+	// Ein Block im Routineneditor: Kopfzeile (Typ, Name, Zusammenfassung, Menü) und darunter die Cardio-Zeile bzw. die
+	// Übungszeilen mit Supersatz-Buchstabe und Leiste und „direkt weiter“ / „90 s Pause“. Griffe an Block und Übungen nur im
+	// Sortier-Modus (Verschlanken N22, `sorting`); Verbinden zum Supersatz im Sheet der Übung (Einfach 3.9).
 	// Alle Änderungen meldet die Karte nach oben; die Seite hält das Formular.
 	import SortList from './SortList.svelte';
 	import { activityLabel } from './cardio.js';
@@ -13,11 +14,9 @@
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import Link2 from '@lucide/svelte/icons/link-2';
-	import Unlink2 from '@lucide/svelte/icons/unlink-2';
 	import Plus from '@lucide/svelte/icons/plus';
 
-	let { block, bi, grip, byKey = {}, errs = {}, minutes = 0, onmenu, oncardio, onitem, onadd, onmoveitem, onlink } = $props();
+	let { block, bi, grip, sorting = false, byKey = {}, errs = {}, minutes = 0, onmenu, oncardio, onitem, onadd, onmoveitem } = $props();
 
 	const ICONS = { cardio: HeartPulse, sets: Dumbbell, check: ListChecks, stretch: StretchHorizontal };
 	const Icon = $derived(ICONS[block.type] || Dumbbell);
@@ -47,7 +46,7 @@
 	const cardioLine = $derived.by(() => {
 		if (block.type !== 'cardio') return '';
 		const role = block.role === 'main' ? (block.zone2 ? 'Zone 2' : 'Hauptteil') : ROLES.find((r) => r.key === block.role)?.label || '';
-		const parts = [activityLabel(block.activity) || 'Gerät frei', `${n(block.minutes) || '?'} min`, role];
+		const parts = [activityLabel(block.activity) || 'Gerät nach Wahl', `${n(block.minutes) || '?'} min`, role];
 		if (n(block.speed_kmh)) parts.push(`${dec(block.speed_kmh)} km/h`);
 		if (n(block.incline_pct)) parts.push(`${dec(block.incline_pct)} %`);
 		if (n(block.watts)) parts.push(`${dec(block.watts)} W`);
@@ -80,7 +79,7 @@
 
 <article class="bcard card" class:optional={block.optional} aria-label="Block {block.name || roleName(block.role, block.zone2)}">
 	<div class="bhead">
-		<button {...grip}><GripVertical aria-hidden="true" /></button>
+		{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{/if}
 		<span class="ticon" aria-hidden="true"><Icon /></span>
 		<span class="bname">
 			<b>{block.name || 'Ohne Namen'}</b>
@@ -98,10 +97,10 @@
 		</button>
 	{:else}
 		{#if block.items.length}
-			<SortList items={block.items} key={(it) => it.id} label={exName} onmove={(from, to) => onmoveitem?.(bi, from, to)} class="items">
+			<SortList items={block.items} key={(it) => it.id} label={exName} onmove={(from, to) => onmoveitem?.(bi, from, to)} class="items" {sorting}>
 				{#snippet row(it, ii, igrip)}
 					<div class="irow {groupPos(ii)}">
-						<button {...igrip}><GripVertical aria-hidden="true" /></button>
+						{#if igrip}<button {...igrip}><GripVertical aria-hidden="true" /></button>{/if}
 						<button class="ibtn" data-invalid={itemErr(ii) || undefined} onclick={() => onitem?.(bi, ii)}>
 							{#if letterOf(it)}<span class="letter" aria-hidden="true">{letterOf(it)}</span>{/if}
 							<span class="itx">
@@ -110,17 +109,6 @@
 							</span>
 						</button>
 					</div>
-					{#if block.type === 'sets' && ii < block.items.length - 1}
-						{@const on = linked(block.items, ii)}
-						<button
-							class="linkbtn"
-							class:on
-							aria-label={on ? `Supersatz zwischen ${exName(it)} und ${exName(block.items[ii + 1])} lösen` : `${exName(it)} mit ${exName(block.items[ii + 1])} als Supersatz verbinden`}
-							onclick={() => onlink?.(bi, ii, !on)}
-						>
-							{#if on}<Unlink2 aria-hidden="true" />{:else}<Link2 aria-hidden="true" />{/if}
-						</button>
-					{/if}
 				{/snippet}
 			</SortList>
 		{:else}
@@ -132,7 +120,8 @@
 
 <style>
 	.bcard { padding: 0; overflow: visible; }
-	.bhead { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 4px 4px 2px; }
+	.bhead { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 4px 4px 10px; }
+	.bhead :global(.grip) { margin-left: -8px; }
 	.ticon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--icon-soft); color: var(--icon); }
 	.ticon :global(svg) { width: 18px; height: 18px; }
 	.bname { flex: 1; min-width: 0; display: grid; line-height: 1.2; padding-left: 6px; }
@@ -150,26 +139,16 @@
 	.crow[data-invalid], .ibtn[data-invalid] { box-shadow: inset 0 0 0 2px var(--destructive); }
 	:global(.sortlist.items) { border-top: 1px solid var(--line); }
 	:global(.sortlist.items > li + li) { border-top: 1px solid var(--line); }
-	.irow { position: relative; display: flex; align-items: center; gap: 0; min-height: 64px; padding: 0 4px 0 2px; background: var(--card); border-radius: 0; }
+	.irow { position: relative; display: flex; align-items: center; gap: 0; min-height: var(--row-min-sub); padding: 0 4px 0 8px; background: var(--card); border-radius: 0; }
 	.irow.gfirst::before, .irow.gmid::before, .irow.glast::before { content: ''; position: absolute; left: 0; width: 3px; background: var(--primary); }
 	.irow.gfirst::before { top: 14px; bottom: -1px; border-radius: 2px 2px 0 0; }
 	.irow.gmid::before { top: -1px; bottom: -1px; }
 	.irow.glast::before { top: -1px; bottom: 14px; border-radius: 0 0 2px 2px; }
-	.ibtn { flex: 1; min-width: 0; min-height: 60px; justify-content: flex-start; gap: 10px; padding: 6px 52px 6px 4px; border: 0; border-radius: var(--radius-control); background: transparent; text-align: left; font-weight: 400; }
+	.ibtn { flex: 1; min-width: 0; min-height: var(--row-min-sub); justify-content: flex-start; gap: 10px; padding: 6px 8px 6px 4px; border: 0; border-radius: var(--radius-control); background: transparent; text-align: left; font-weight: 400; }
 	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font: 700 14px var(--disp); }
 	.itx { display: grid; min-width: 0; line-height: 1.25; }
 	.itx b { font-size: 16px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.itx small { font-size: 13px; color: var(--mute); }
-	/* Verbinden: 44 × 44 Trefferfläche, optisch ein kleiner Knopf auf der Trennlinie */
-	.linkbtn {
-		position: absolute; right: 10px; bottom: -22px; z-index: 2; width: 44px; height: 44px; min-height: 44px; padding: 0;
-		border: 0; background: transparent; color: var(--mute); display: grid; place-items: center;
-	}
-	.linkbtn::before { content: ''; position: absolute; inset: 9px 4px; border-radius: var(--radius-control); background: var(--card); border: 1px solid var(--line); }
-	.linkbtn :global(svg) { position: relative; width: 16px; height: 16px; }
-	.linkbtn.on { color: var(--primary-ink); }
-	.linkbtn.on::before { border-color: var(--primary); }
-	:global(.sortlist[data-dragging]) .linkbtn { visibility: hidden; }
 	.empty { margin: 0; padding: 6px 16px 2px; font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); }
 	.addit { width: calc(100% - 16px); margin: 8px; min-height: 52px; gap: 8px; border-style: dashed; background: transparent; color: var(--primary-ink); }
 	.addit :global(svg) { width: 20px; height: 20px; }

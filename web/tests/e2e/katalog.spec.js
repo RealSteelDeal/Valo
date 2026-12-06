@@ -129,6 +129,35 @@ test('Einheit: Zone 2 draußen zeigt die Aktivität statt der Studiogeräte, Dra
 	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Laufen (draußen)');
 });
 
+test('Tauschen zuhause mit wenigen Geräten (V19 b): Vorschläge nur ohne Gerät, Gerätefilter erst nach „Andere Übung suchen“, ohne Vorschlag gleich die Suche', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	db.user.coach = { v: 1, equipment: 'zuhause', gear: [] };
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await page.getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	const sug = page.getByRole('dialog', { name: 'Statt Beinpresse' });
+	const rows = sug.getByRole('list', { name: 'Vorschläge' }).locator('li.prow');
+	await expect(rows).toHaveCount(3);
+	for (const meta of await rows.locator('.pick small:not(.flag):not(.lastline)').allInnerTexts()) expect(meta).toContain('ohne Gerät');
+	await expect(sug.getByRole('group', { name: 'Gerät' })).toHaveCount(0);
+	await sug.getByRole('button', { name: 'Andere Übung suchen' }).click();
+	const picker = page.getByRole('dialog', { name: 'Gerät besetzt?' });
+	await expect(picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Meine Geräte' })).toBeVisible();
+	// In der Suche bleiben Übungen mit Gerät wählbar (Beinstrecker ist eine Alternative der Beinpresse)
+	await expect(picker.locator('section.psec').first()).toContainText('Beinstrecker an der Maschine');
+	await page.keyboard.press('Escape');
+	await expect(picker).toHaveCount(0);
+
+	// Latzug: zuhause ohne Band und Stange kein gleichwertiger Ersatz → gleich die Suche, keine leere Vorschlagsliste
+	await goToStep(page, 'Latzug');
+	await page.getByRole('button', { name: 'Alternative für Latzug' }).click();
+	await expect(picker).toBeVisible();
+	await expect(picker.getByRole('searchbox')).toBeVisible();
+	await expect(picker.getByRole('button', { name: 'Zurück zu den Vorschlägen' })).toHaveCount(0);
+	await expect(page.getByRole('dialog', { name: /^Statt / })).toHaveCount(0);
+});
+
 test('Picker: Chip-Zeile „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Geräte; Meta-Zeile mit Gerät', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.coach = { v: 1, equipment: 'zuhause', gear: ['kurzhantel'] };
