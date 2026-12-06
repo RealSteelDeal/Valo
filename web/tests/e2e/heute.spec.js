@@ -304,7 +304,7 @@ test('Erledigt heute: dieselbe Einheit nicht noch einmal unter „Zuletzt“ (B6
 	]) });
 	await page.setViewportSize({ width: 390, height: 844 });
 	await login(page);
-	await expect(page.locator('.today-done')).toContainText('47 min · Sätze 1/14 · Zone 2 20 min');
+	await expect(page.locator('.today-done')).toContainText('47 min · Sätze 1/14 · Zone 2 20 min · Schulter 2');
 	await expect(page.getByText('47 min', { exact: false })).toHaveCount(1);
 	await expect(page.locator('.recent')).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toBeVisible();

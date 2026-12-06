@@ -509,7 +509,7 @@
 									<span class="dtx">
 										<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
 										<b>{e.name}</b>
-										<small>{#each doneParts(e) as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
+										<small>{#each [...doneParts(e), `Schulter ${e.shoulder ?? 0}`] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
 										{#if e.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 									</span>
 									<ChevronRight class="chev" aria-hidden="true" />
@@ -634,7 +634,8 @@
 		{/if}
 		{#if adopted}<p class="mute adopted" role="status"><OkText text="Standardplan übernommen – anpassbar im Tab „Plan“" ok /></p>{/if}
 
-		<!-- „Zuletzt“ als eine Zeile mit Schulterwert und Link (V12 b, Einfach 3.1); ohne Einheit entfällt sie -->
+		<!-- „Zuletzt“ als eine Zeile mit Schulterwert und Link (V12 b, Einfach 3.1); ohne Einheit entfällt sie, ebenso, wenn
+		     dieselbe Einheit schon auf der Karte „Erledigt“ steht (B6: die Karte nennt dieselben Teile samt Schulterwert) -->
 		{#if statsLoading && !last}
 			<div class="rowbox recent skel" aria-hidden="true" data-testid="recent-skeleton"><span class="tl-skeleton sk1"></span><span class="tl-skeleton sk2"></span></div>
 		{:else if last}

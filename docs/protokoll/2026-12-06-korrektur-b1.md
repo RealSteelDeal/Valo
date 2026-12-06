@@ -8,7 +8,7 @@ Korrekturpaket aus der Komplettprüfung Teil B, Schwere „hoch“ und „mittel
 - **B3 Hauptaktion im Sheet fest unten:** „Abbrechen · Übung anlegen“ (`ExerciseForm.svelte`) und „Passwort setzen“ (`ForgotSheet.svelte`, Leiste `.fgbar`) kleben unten wie `.pbar` im Picker.
 - **B4 Pausen-Panel in Klar:** Neues Token-Paar `--rest-accent`/`--on-rest-accent` aus dem Generator (`colorTokens` in `color.js`, `fitAgainst` gegen `--foreground`, ≥ 3 : 1). Es gilt für alle Themes und für eigene Farben. „Weiter“ und der Restzeit-Balken nutzen es. `tokens.css` ist neu erzeugt (`npm run tokens`).
 - **B5 Einheit: Titel abgeschnitten:** Der Titel der Kopfleiste ist 16 px (kompakt 15 px) und darf zwei Zeilen haben (`line-clamp: 2`, `overflow-wrap: anywhere`). In der Übersicht hat `.ovtxt b` ebenfalls zwei Zeilen.
-- **B6 Start: dieselbe Einheit zweimal:** Die Zeile „Zuletzt“ entfällt, wenn dieselbe Einheit auf der Karte „Erledigt“ steht (`lastOnCard`). „Alle Einheiten“ bleibt.
+- **B6 Start: dieselbe Einheit zweimal:** Die Zeile „Zuletzt“ entfällt, wenn dieselbe Einheit auf der Karte „Erledigt“ steht (`lastOnCard`). „Alle Einheiten“ bleibt. Die Karte „Erledigt“ nennt dafür wie „Zuletzt“ auch den Schulterwert („… · Zone 2 20 min · Schulter 2“), damit nichts verloren geht (Review).
 - **B7 Platzhalter:** Die Grundregel in `@layer base` setzt `input::placeholder, textarea::placeholder` auf `--muted-foreground` mit `opacity: 1`. Auf Start bleibt nur die Schriftstärke 400.
 - **B8 /plan/uebungen:** Die Meta-Zeile „Muskeln · Gerät · Erfassung“ kommt aus dem gemeinsamen `exerciseMetaParts` (`exercises.js`; der Picker nutzt dieselbe Funktion). Die Markierung „Meiden“/„Klären“ kommt aus `exerciseFlag`, in eigenen Übungen und im Katalog. Im Katalog steht sie auch im Namen des Hilfe-Knopfs.
 - **B9 Fotos-Vergleich:** Die gewählte Kachel ist getönt wie N7: Rand und `inset` in `--primary`, Marke in `--primary-soft`/`--primary-ink`. Vorher war sie eine gefüllte Scheibe mit Rahmen in der Fokusfarbe, verdeckt vom Bild.
@@ -24,7 +24,7 @@ Korrekturpaket aus der Komplettprüfung Teil B, Schwere „hoch“ und „mittel
 - **B1 „Weiter“ im Panel ist die eine Hauptaktion:** Während der Pause ist sie das, was als Nächstes zu tun ist. Der untere Knopf bleibt bedienbar, ist aber Rahmen. So gibt es ohne Pause keine Änderung.
 - **B4 Token statt nur Rand:** Auch Studio lag mit `--primary` gegen die Panel-Fläche unter 3 : 1 (etwa 2,5). Ein eigener Akzent der Umkehrfläche aus dem Generator hält 3 : 1 in allen Themes und bei eigenen Farben; der Rand allein hätte die Fläche nicht erkennbar gemacht. Dadurch ändert sich der Ton in Studio leicht (hell etwas heller, dunkel etwas dunkler). Die Kontrast-Tests in `themeColor.test.js` sind erweitert, nicht abgeschwächt. Der Messhelfer `firstview.js` zählt `--rest-accent` als Primärfläche der Umkehrfläche, wie er es für die Hervorhebungskarte mit eigenem `--primary` schon tat.
 - **B2 Sonderhöhen vereinheitlicht, Einheit ausgenommen:** Die Prüfung verlangt die Vereinheitlichung nach dem Kaskaden-Fix. Einheit und Abschluss sind nach N2 bewusst größer und bleiben bei 52 px. Ein Unit-Test verbietet die 52-px-Leisten außerhalb.
-- **B6 weglassen statt umformulieren:** Die Karte „Erledigt“ nennt schon Dauer, Sätze und Zone 2 samt Link. Die Zeile wäre eine Dublette (Regel 8); „Alle Einheiten“ bleibt als Weg.
+- **B6 weglassen statt umformulieren:** Die Karte „Erledigt“ nennt Dauer, Sätze, Zone 2 und seit dem Review auch den Schulterwert samt Link. Die Zeile wäre damit eine vollständige Dublette (Regel 8); „Alle Einheiten“ bleibt als Weg. Schulterwert auf der Karte statt „Zuletzt“ bedingt zeigen: Er gehört zu „Nie verstecken“ und steht so für die heutige Einheit immer an derselben Stelle.
 - **B8 Flag im Namen des Hilfe-Knopfs:** Die ganze Zeile ist ein Knopf. Ohne den Zusatz hörte ein Screenreader die Markierung nicht.
 - **B13 lokale Kopien bleiben:** Einstellungen, Körper, Passwort, Passphrase, ExerciseForm und Stepper setzen denselben Rahmen schon selbst. Die Regeln sind gleichwertig; sie zu entfernen hätte nur Risiko ohne Nutzen gebracht.
 - **B15 eigener Helfer statt `fmtNum`:** `fmtNum` setzt einen Tausenderpunkt („1.000“), den `num()` als Dezimalpunkt läse. `numIn` ist deshalb ohne Gruppierung.
@@ -42,6 +42,11 @@ iOS: kein natives Gegenstück nötig; alles läuft im WKWebView gleich. `line-cl
 - Gefunden und behoben: Das „Weiter“ im Panel war durch die Ränder von `.skip` niedriger als „±15 s“ (jetzt gleich hoch, E2E prüft es). „ÜBUNG ANLEGEN“ bricht in Studio bei 360 px zweizeilig um und bleibt dabei 48 px hoch und lesbar.
 - **Leitlinie „Einfach“:** je Moment eine Hauptaktion (B1), keine Dublette auf Start (B6), Ruhetage in einer Zeile (B14).
 - **Datenschutz:** keine neuen Daten, nichts Neues in Mitteilungen, CSV oder Health.
+- **Review nach dem ersten Commit** (Code- und Design-Review zusammengeführt): 2 Befunde, beide Schwere „niedrig“, beide am Code nachgeprüft und zutreffend, beide umgesetzt, keiner abgelehnt.
+  - B8 halb umgesetzt: Die Markierung „Meiden“/„Klären“ fehlte an den eigenen Übungen unter /plan/uebungen (nur der Katalog trug sie). Jetzt trägt jede Zeile `.orow` sie wie der Picker. `katalog.spec.js` legt dazu eine eigene Übung „Dips am Barren“ beim Bestandskonto an (Meiden aus dem Namen).
+  - B6 strich mit „Zuletzt“ auch den Schulterwert der heutigen Einheit von Start. Jetzt steht er auf der Karte „Erledigt“ (`heute.spec.js` prüft „… · Schulter 2“).
+  - Beide Prüfungen scheiterten gegen den Stand vor dem Review.
+- `CLAUDE.md` gegen den Code gelesen: Karte „Erledigt“ (mit Schulterwert) und /plan/uebungen (Markierung an eigenen Übungen und im Katalog) nachgezogen.
 
 ## Tests
 - Go: alle Pakete grün (`go vet`, `go test -count=1 ./...`).
@@ -72,6 +77,8 @@ iOS: kein natives Gegenstück nötig; alles läuft im WKWebView gleich. `line-cl
   - B14: Der Vorschlag hat 4 Trainingstage, nicht 3.
   - B1: Im Supersatz kommt die Pause erst nach der zweiten Übung.
   - `hr.spec.js`: angepasst, siehe Entscheidungen.
+
+- Nach dem Review: Go alle Pakete grün (`go vet`, `go test -count=1 ./...`), Unit 1210 von 1210, Build ohne Fehler, E2E der geänderten Bereiche (`heute`, `katalog`, `ersterblick`) 34 von 34. Den vollen E2E-Lauf macht die CI.
 
 ## Offen
 - Keine.

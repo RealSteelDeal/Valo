@@ -109,6 +109,7 @@
 						<span class="txt">
 							<b>{e.name}</b>
 							<small>{@render metaLine(e)}</small>
+							{@render flagLine(e)}
 							{#if used.length}<small class="used">Wird in {used.join(', ')} verwendet – bleibt dort, bis du sie tauschst.</small>{/if}
 						</span>
 						<button class="ib" aria-label="{e.name} bearbeiten" onclick={() => (editing = { exercise: e })}><Pencil aria-hidden="true" /></button>

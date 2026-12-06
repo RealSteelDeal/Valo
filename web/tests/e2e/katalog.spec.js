@@ -229,7 +229,8 @@ test('Plan vorschlagen zuhause ohne Gerät: keine Maschinen und Kabel, Zone 2 dr
 // Korrektur B8: Der Katalog unter /plan/uebungen zeigt dieselbe Meta-Zeile (mit Gerät) und dieselbe Markierung wie der
 // Picker – Meiden nie verstecken (Bestandskonto mit der bisherigen Schulterregel).
 test('/plan/uebungen: Meiden-Markierung und Gerät wie im Picker (Bestandskonto)', async ({ page }) => {
-	await mockApi(page);
+	// Eigene Übung mit gemiedener Belastung (aus dem Namen abgeleitet): auch unter „Eigene Übungen“ markiert
+	await mockApi(page, { preset: { exercises: [{ id: 'ex_dips', key: 'xdips001.u.u1', name: 'Dips am Barren', kind: 'kraft', user: 'u1', muscles: ['trizeps'], tracking: 'weight_reps', archived: false, hint: '', help: {} }] } });
 	await login(page);
 	await openProfile(page);
 	const picker = await openPicker(page);
@@ -245,4 +246,7 @@ test('/plan/uebungen: Meiden-Markierung und Gerät wie im Picker (Bestandskonto)
 	await expect(row).toHaveAccessibleName('Hilfe zu Bankdrücken (Kurzhantel) – Meiden (Schulter)');
 	await expect(row.locator('small').first()).toHaveText(meta);
 	expect(meta).toContain('Kurzhantel');
+	const own = page.locator('.orow', { hasText: 'Dips am Barren' });
+	await expect(own.locator('small.flag')).toHaveText('Meiden (Schulter)');
+	await expect(own.locator('small.flag.avoid svg')).toBeVisible();
 });
