@@ -230,10 +230,15 @@ export { CELEBRATED_MAX };
 
 /**
  * Beim Speichern einer Einheit (rein): `before`/`after` = `milestoneState` ohne bzw. mit der neuen Einheit. Fehlt
- * `celebrated` noch, wird erst still eingetragen, was vorher schon erreicht war (P3-A22); `progress` ist dann der neue
- * Stand fürs Konto (sonst null). `fresh` = durch diese Einheit erreicht und noch nicht gefeiert, in MILESTONES-Reihenfolge.
+ * `celebrated` noch, feiert und schreibt es nichts: Der erste Start (P3-A22) gehört allein der Auswertung mit frischem
+ * Serverstand, denn `before` kommt hier aus dem Auswertungs-Cache, der veraltet sein kann – ein Gerät mit altem Stand
+ * hielte sonst Meilensteine aus inzwischen anderswo gespeicherten Einheiten dauerhaft für „Neu“. Sonst übernimmt
+ * `progress` (neuer Stand fürs Konto, sonst null) nur gezeigte Serien-Tipps; `fresh` = durch diese Einheit erreicht und
+ * noch nicht gefeiert, in MILESTONES-Reihenfolge.
  */
 export function summaryCelebration({ before, after, prog, seen = null, today = new Date() }) {
+	const has = prog && typeof prog.celebrated === 'object' && prog.celebrated !== null && !Array.isArray(prog.celebrated);
+	if (!has) return { progress: null, fresh: [] };
 	const seeded = syncCelebrated(prog, before, { seen, today });
 	const fresh = newlyReached(before, after, (seeded || prog || {}).celebrated);
 	return { progress: seeded, fresh };

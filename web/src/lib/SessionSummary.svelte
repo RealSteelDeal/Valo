@@ -74,19 +74,30 @@
 	// Neuer Meilenstein (Erfolge EF-2, P3 3.7): beim Speichern bestimmt (`milestones`), hier nur noch nicht gefeierte –
 	// ein anderes Gerät kann ihn inzwischen gefeiert haben. Gedämpft (`calm`, Prinzip 12/J3) keine Zeile und nichts
 	// gemerkt: Er erscheint später im Raster mit „Neu“. Sonst Medaille (C3 d) als Moment, einmal Haptik, sofort gemerkt.
-	let feier = $state(null);
+	// Der Platz der Zeile steht ab dem ersten Bild (unsichtbar, bis der Stand des Kontos da ist), damit „Fertig“ nicht
+	// springt, während der Finger schon unterwegs ist (Ebene 1 (2)); fällt die Feier weg, bleibt die Lücke leer.
+	const pending = (sum?.milestones || []).filter((m) => m?.id);
+	const reserve = !!sum && pending.length > 0 && !sum.calm;
+	let feier = $state(reserve ? celebrationText(pending) : null);
+	let feierState = $state(reserve ? 'wait' : 'none'); // wait | show | gone | none
+	let slot = $state();
+	let slotH = $state(0);
 	let cel = $state();
 	let whyOpen = $state(false);
 	const SYNC_WAIT = 1500; // (G) so lange wartet die Feier höchstens auf den Stand des Kontos
 	async function celebrate() {
-		const pending = (sum?.milestones || []).filter((m) => m?.id);
-		if (!pending.length || sum.calm) return false;
+		if (!reserve) return false;
 		// Mit Netz erst den Stand am Konto holen: Hat ein anderes Gerät denselben Meilenstein schon gefeiert, nicht noch einmal
 		if (navigator.onLine) await Promise.race([progress.sync(), new Promise((r) => setTimeout(r, SYNC_WAIT))]).catch(() => {});
 		const done = progress.get().celebrated || {};
 		const list = pending.filter((m) => !done[m.id]);
-		if (!list.length) return false;
+		slotH = slot?.offsetHeight || 0; // Höhe festhalten, bevor sich der Inhalt ändert
+		if (!list.length) {
+			feierState = 'gone';
+			return false;
+		}
 		feier = celebrationText(list);
+		feierState = 'show';
 		const next = markCelebrated(progress.get(), list.map((m) => m.id));
 		if (next) progress.set(next);
 		haptic('success');
@@ -103,8 +114,9 @@
 			// nur einmal (Konzept 4.5: nach der ersten Einheit): beim Zeigen gemerkt, danach wieder der Tipp
 			if (offer) onboarding.set(withOnboarding(onboarding.get(), { offer: 'shown' }));
 		}
-		// höchstens eine Erfolgszeile bzw. ein Tipp (Einfach 3.2): mit Feier kein Tipp
-		if (sum) celebrate().catch(() => false).then((shown) => { if (!shown && !offer) tip = pickTips(readTipContext(new Date()), 'summary')[0] || null; });
+		// höchstens eine Erfolgszeile bzw. ein Tipp (Einfach 3.2): mit Feier kein Tipp. Mit reserviertem Platz auch dann
+		// keiner, wenn die Feier wegfällt: Er käme erst nach dem Abgleich und schöbe „Fertig“ nach unten.
+		if (sum) celebrate().catch(() => false).then((shown) => { if (!shown && !offer && !reserve) tip = pickTips(readTipContext(new Date()), 'summary')[0] || null; });
 		return onOutbox((items) => (outbox = items));
 	});
 	import Check from '@lucide/svelte/icons/check';
@@ -134,18 +146,34 @@
 			{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}
 		{/if}
 
-		{#if feier}
-			<section class="card feier" aria-labelledby="feier-h" data-testid="milestone-feier">
-				<div class="frow">
-					<Celebrate bind:this={cel} />
-					<div class="ftext">
-						<h2 id="feier-h">{feier.title}</h2>
-						{#if feier.more}<p class="fmore">{feier.more}</p>{/if}
-					</div>
-					<InfoButton label="Warum: Meilensteine" controls="feier-why" bind:open={whyOpen} />
-				</div>
-				{#if whyOpen}<div class="tl-bubble" id="feier-why"><CiteText text={MILESTONE_WHY} /></div>{/if}
-			</section>
+		{#if reserve}
+			<div class="feier-slot" bind:this={slot} style:min-height={feierState !== 'wait' && slotH ? `${slotH}px` : null} data-feier={feierState}>
+				{#if feierState === 'wait'}
+					<!-- nur Platzhalter in Größe der Zeile: unsichtbar, ohne Rolle, nicht bedienbar -->
+					<section class="card feier pending" aria-hidden="true" inert>
+						<div class="frow">
+							<Celebrate />
+							<div class="ftext">
+								<h2>{feier.title}</h2>
+								{#if feier.more}<p class="fmore">{feier.more}</p>{/if}
+							</div>
+							<InfoButton label="Warum: Meilensteine" />
+						</div>
+					</section>
+				{:else if feierState === 'show'}
+					<section class="card feier" aria-labelledby="feier-h" data-testid="milestone-feier">
+						<div class="frow">
+							<Celebrate bind:this={cel} />
+							<div class="ftext">
+								<h2 id="feier-h">{feier.title}</h2>
+								{#if feier.more}<p class="fmore">{feier.more}</p>{/if}
+							</div>
+							<InfoButton label="Warum: Meilensteine" controls="feier-why" bind:open={whyOpen} />
+						</div>
+						{#if whyOpen}<div class="tl-bubble" id="feier-why"><CiteText text={MILESTONE_WHY} /></div>{/if}
+					</section>
+				{/if}
+			</div>
 		{/if}
 		{#if records.length}
 			<section class="card recs">
@@ -220,7 +248,9 @@
 	.go { width: 100%; min-height: 52px; font-size: 17px; }
 	.hrnote { margin: 0; font-size: 14px; text-align: left; }
 	.go.primary { margin-top: 8px; }
+	.feier-slot { display: grid; }
 	.feier { text-align: left; display: grid; gap: 4px; }
+	.feier.pending { visibility: hidden; }
 	.frow { display: flex; align-items: center; gap: 12px; }
 	.ftext { flex: 1; min-width: 0; display: grid; gap: 2px; }
 	.feier h2 { margin: 0; font-size: 18px; line-height: 1.3; }

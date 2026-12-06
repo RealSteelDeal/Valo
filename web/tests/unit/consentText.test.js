@@ -9,6 +9,7 @@ import {
 } from '../../src/lib/privacy.js';
 import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, PHOTO_READABLE, photoTexts } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
+import { entryFor } from '../../src/lib/storageInfo.js';
 
 // Freunde-Paket F3 (Konzept 6.3, D31): Kein Text verspricht mehr Verschlüsselung, als gebaut ist. Stand F-E4: Stufe 1
 // (E2E_STAGE 1, freunde-e2e.md 8): Angaben zu Körper und Gesundheit und Fotos nur verschlüsselt, sobald eingerichtet;
@@ -193,6 +194,10 @@ test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) ge
 	assert.match(m, /Trainings/);
 	assert.doesNotMatch(m, /verschlüsselt/, 'progress bleibt Klartext, kein Versprechen');
 	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen deiner Wochenserie \(nur Datum\)/.test(c.text) && /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/.test(c.text)));
+	// die Speicherliste „Auf deinem Gerät“ nennt beim Spiegel tl-progress dasselbe wie die Kategorie
+	const mirror = entryFor('tl-progress');
+	assert.match(mirror.purpose, /Pausen deiner Wochenserie \(nur Datum\)/);
+	assert.match(mirror.purpose, /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/);
 	assert.equal(POLICY_DATE, '2026-12-06');
 });
 

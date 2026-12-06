@@ -979,7 +979,9 @@
 		scrollTo({ top: 0 });
 	}
 
-	// Meilensteine (Erfolge EF-2): nur mit bekanntem Serverstand (sonst wüsste die App nicht, was schon erreicht ist).
+	// Meilensteine (Erfolge EF-2): nur mit bekanntem Serverstand (sonst wüsste die App nicht, was schon erreicht ist) und
+	// nur, wenn `celebrated` am Konto schon steht: den ersten Start trägt allein die Auswertung mit frischem Stand ein
+	// (`summaryCelebration` schreibt dann nichts), der Cache hier kann veraltet sein.
 	// Gespeichert werden nur Kennung, Name und ob gedämpft gefeiert wird (Prinzip 12, J3), nicht der Schulterwert;
 	// gefeiert und gemerkt wird erst in der Zusammenfassung (`SessionSummary`).
 	function milestonesOf({ entry, before, known, cache, tracking }) {

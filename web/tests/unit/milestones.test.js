@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
 	MILESTONES, MILESTONE_IDS, MILESTONE_WHY, milestoneState, countRecords, recordTimeline, newlyReached, freshOf, milestoneGrid,
-	milestoneSummary, syncCelebrated, markCelebrated, milestoneTitle, milestoneName, restText, remaining
+	milestoneSummary, syncCelebrated, markCelebrated, summaryCelebration, milestoneTitle, milestoneName, restText, remaining
 } from '../../src/lib/milestones.js';
 import { streakFor, CSV_HEADER } from '../../src/lib/stats.js';
 import { findRecords } from '../../src/lib/records.js';
@@ -206,6 +206,23 @@ test('syncCelebrated: erster Start still (alle erreichten mit Datum), streak:<n>
 	assert.deepEqual(syncCelebrated(undefined, st, { seen: null, today: NOW }).celebrated, { 'einheiten-10': key(at(0, 1)) });
 	// schon gefeiert: früheres Datum bleibt
 	assert.equal(syncCelebrated({ celebrated: { 'serie-4': '2026-09-01' } }, [], { seen, today: NOW }).celebrated['serie-4'], '2026-09-01');
+});
+
+test('summaryCelebration: ohne `celebrated` beim Speichern weder Feier noch Schreiben (erster Start nur in der Auswertung)', () => {
+	// veralteter Cache: am Server liegen schon mehr Einheiten, „vorher“ kennt nur 9
+	const list = Array.from({ length: 10 }, (_, i) => ent(at(9 - i, 1)));
+	const before = milestoneState(list.slice(0, 9), { goal: KRAFT2, now: NOW });
+	const after = milestoneState(list, { goal: KRAFT2, now: NOW });
+	const seen = { 'streak:4': { state: 'shown', first: '2026-10-05T16:00:00.000Z' } };
+	for (const prog of [undefined, null, { v: 1, pauses: [] }, { v: 1, celebrated: [] }]) {
+		assert.deepEqual(summaryCelebration({ before, after, prog, seen, today: NOW }), { progress: null, fresh: [] }, JSON.stringify(prog));
+	}
+	// mit `celebrated`: Feier für das neu Erreichte, gezeigte Serien-Tipps übernommen
+	const res = summaryCelebration({ before, after, prog: { v: 1, pauses: [], celebrated: {} }, seen, today: NOW });
+	assert.deepEqual(res.fresh.map((m) => m.id), ['einheiten-10']);
+	assert.deepEqual(res.progress.celebrated, { 'serie-4': '2026-10-05' }, 'nichts still eingetragen, nur der Tipp übernommen');
+	assert.equal(summaryCelebration({ before, after, prog: { celebrated: {} }, today: NOW }).progress, null);
+	assert.deepEqual(summaryCelebration({ before, after, prog: { celebrated: { 'einheiten-10': '2026-12-08' } }, today: NOW }).fresh, [], 'anderswo gefeiert');
 });
 
 test('markCelebrated: heutiger Tag, vorhandene bleiben; null, wenn nichts neu ist', () => {
