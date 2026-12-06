@@ -1,6 +1,6 @@
 import { userField } from './userField.js';
 import { dayKey } from './phase.js';
-import { MEASURES, goalStartValue, bodyLog, deleteEntry } from './body.js';
+import { MEASURES, goalStartValue, bodyLog, deleteEntry, parseInput } from './body.js';
 import { profileField } from './profile.js';
 
 // Weitere Körperdaten am Konto (users.body_more, Konzept koerper-p4.md 3.2.2):
@@ -85,7 +85,7 @@ export function validDefs(defs) {
 /** Zahl aus Eingabe („38,5“) im Bereich des Messwerts, auf 0,1 gerundet; sonst null. */
 export function moreValue(def, v) {
 	if (!def) return null;
-	const x = typeof v === 'number' ? v : parseFloat(String(v ?? '').trim().replace(',', '.'));
+	const x = parseInput(v);
 	if (!Number.isFinite(x)) return null;
 	const r = round1(x);
 	return r >= def.min && r <= def.max ? r : null;

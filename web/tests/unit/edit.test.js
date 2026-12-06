@@ -2,10 +2,11 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { serverToForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps, cardioType, setCardioType, CARDIO_TYPES, formExercise, emptySet, recordedTracking, backfillForm, buildBackfillEntry, plannedSets } from '../../src/lib/edit.js';
+import { serverToForm, loadServerForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps, cardioType, setCardioType, CARDIO_TYPES, formExercise, emptySet, recordedTracking, backfillForm, buildBackfillEntry, plannedSets } from '../../src/lib/edit.js';
 import { sessionPlan } from '../../src/lib/data.js';
 import { changePending, readOutbox, enqueue } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
+import { pb } from '../../src/lib/pb.js';
 
 const catalog = loadSeed();
 const exId = (key) => catalog.exercises.find((e) => e.key === key).id;
@@ -101,10 +102,13 @@ test('Wartender Eintrag: bearbeiten, löschen, nicht während des Uploads', () =
 	const items = readOutbox();
 	items[0].sessionId = 'srv';
 	localStorage.setItem('tl-outbox', JSON.stringify(items));
-	assert.throws(() => changePending('c-1', null), /busy/);
-	assert.throws(() => changePending('gibts-nicht', null), /missing/);
-	items[0].sessionId = null;
+	// Teilweise hochgeladen: Ändern sperrt (läuft weiter bzw. mit dauerhaftem Fehler nur noch Löschen), Löschen geht;
+	// die Einheit am Server löscht die Seite vorher (Korrektur A4)
+	assert.throws(() => changePending('c-1', (e) => e), /busy/);
+	items[0].error = 'abgewiesen';
 	localStorage.setItem('tl-outbox', JSON.stringify(items));
+	assert.throws(() => changePending('c-1', (e) => e), /partial/);
+	assert.throws(() => changePending('gibts-nicht', null), /missing/);
 	changePending('c-1', null);
 	assert.deepEqual(readOutbox(), []);
 });
@@ -359,4 +363,39 @@ test('Nachtragen-Kurzzeile (Einfach 3.3): gleiche Sätze zusammengefasst, je Erf
 	assert.equal(prefilled({ tracking: 'bodyweight', sets: [w('0', '12')] }), true);
 	assert.equal(prefilled({ tracking: 'time', sets: [{ seconds: '', kg: '0', reps: '0' }] }), false);
 	assert.equal(prefilled({ tracking: 'weight_reps', sets: [] }), false);
+});
+
+// Korrektur A3 (Bearbeiten): Der Batch ist ausgeführt, die Antwort fehlt ganz (Status 0). Der zweite Versuch rechnet
+// gegen den frisch geladenen Stand und legt den neuen Satz nicht doppelt an.
+test('Bearbeiten nach Status 0: zweiter Versuch gegen den frischen Stand, kein doppelter Satz', async () => {
+	const db = { sessions: [clone(server.session)], set_logs: clone(server.sets).map((x) => ({ ...x, session: 's1' })), cardio_logs: clone(server.cardio).map((x) => ({ ...x, session: 's1' })) };
+	let n = 0;
+	const apply = (ops) => {
+		for (const o of ops) {
+			if (o.op === 'create') db[o.col].push({ ...o.data, id: `n${++n}` });
+			else if (o.op === 'delete') db[o.col] = db[o.col].filter((x) => x.id !== o.id);
+			else Object.assign(db[o.col].find((x) => x.id === o.id), o.data);
+		}
+	};
+	const saved = pb.collection;
+	pb.collection = (col) => ({
+		getOne: async (id) => clone(db[col].find((x) => x.id === id)),
+		getFullList: async () => clone(db[col])
+	});
+	try {
+		const { form: orig } = await loadServerForm('s1', catalog);
+		const f = clone(orig);
+		f.exercises[1].sets.push({ ...f.exercises[1].sets[0], id: null, kg: '35', reps: '12' });
+		apply(buildChanges('s1', orig, f, exIdByKey)); // ausgeführt, Antwort fehlt
+		assert.equal(db.set_logs.length, 4);
+		const { form: fresh } = await loadServerForm('s1', catalog);
+		apply(buildChanges('s1', fresh, f, exIdByKey)); // zweiter Versuch
+		assert.equal(db.set_logs.length, 4);
+		assert.equal(db.set_logs.filter((x) => x.exercise === exId('lz')).length, 2);
+		// Gegen den alten Stand gerechnet entstünde ein Duplikat (das war der Fehler)
+		apply(buildChanges('s1', orig, f, exIdByKey));
+		assert.equal(db.set_logs.length, 5);
+	} finally {
+		pb.collection = saved;
+	}
 });

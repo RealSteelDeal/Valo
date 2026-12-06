@@ -161,3 +161,30 @@ test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Noti
 	assert.equal(fin.match(/class="primary/g).length, 1, 'genau eine Hauptaktion');
 	assert.match(page, /min < 1 \? '< 1 min'/);
 });
+
+// Korrektur A10: gleiche Zerlegung wie vorher mit Lookbehind, aber ohne – WebKit kennt `(?<=…)`/`(?<!…)` erst ab
+// iOS 16.4, ein Lookbehind im Bundle wirft unter iOS 15 schon beim Laden der Einheit einen SyntaxError.
+test('blockHintParts ohne Lookbehind wie vorher; kein Lookbehind in web/src', async () => {
+	const names = ['Beinpresse', 'Seitstütz'];
+	const old = (hint) => {
+		const rest = [];
+		const sides = new Set();
+		for (const sentence of String(hint || '').split(/(?<=\.)\s+/)) {
+			const name = names.find((n) => sentence.startsWith(`${n}: `) && /\bje Seite\.?$/.test(sentence));
+			if (name) sides.add(name);
+			else if (sentence.trim()) rest.push(sentence.trim());
+		}
+		return { rest: rest.join(' '), sides };
+	};
+	for (const hint of ['', 'Ein Satz.', 'Ohne Punkt', 'Zone 2. Nach der Hälfte wechseln.', 'Erst A.  Dann B. ', 'Seitstütz: 30 s je Seite. Supersatz: abwechselnd.', 'v. a. locker. 1.5 kg. Ende', 'Ende.\nNeu']) {
+		assert.deepEqual(blockHintParts(hint, names), old(hint), JSON.stringify(hint));
+	}
+	const { readdirSync, readFileSync, statSync } = await import('node:fs');
+	const { join } = await import('node:path');
+	const root = new URL('../../src', import.meta.url).pathname;
+	const files = [];
+	const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(js|svelte|ts)$/.test(f)) files.push(p); } };
+	walk(root);
+	const hits = files.filter((f) => /\(\?<[=!]/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(root.length));
+	assert.deepEqual(hits, [], 'Lookbehind in web/src');
+});

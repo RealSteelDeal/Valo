@@ -6,9 +6,9 @@ import { pb } from '../../src/lib/pb.js';
 import {
 	bodyMore, validMore, validGoal, mergeMore, goalUpdate, syncGoalStart, markSeen, checkDef, addDef, hideMeasure, showMeasure,
 	formMeasures, hiddenMeasures, usedDefs, withMoreEntry, withoutMoreEntry, moreSeries, moreCsvColumns, saveMoreEntry, updateMore,
-	deleteDay, newDefKey, fieldLabel, ownDefs, ownValues, MORE_UNITS, HIDEABLE
+	deleteDay, newDefKey, fieldLabel, ownDefs, ownValues, MORE_UNITS, HIDEABLE, moreValue
 } from '../../src/lib/bodyMore.js';
-import { bodyCsv, bodyLog, saveEntry } from '../../src/lib/body.js';
+import { bodyCsv, bodyLog, saveEntry, inputValue, measureValue } from '../../src/lib/body.js';
 import { DEVICE_KEYS, clearAccountData } from '../../src/lib/account.js';
 
 // Zwischenziele (P4-4): Start und gesehene Zwischenziele in users.body_more.goal (Konzept koerper-p4.md 3.3).
@@ -315,4 +315,27 @@ test('Tag löschen: ein Feld ohne den Tag bleibt unberührt (kein Upload ohne Ä
 	const before = JSON.stringify(bodyLog.get());
 	assert.deepEqual(deleteDay('2026-12-04').more.log, []);
 	assert.equal(JSON.stringify(bodyLog.get()), before);
+});
+
+// Korrektur A2: Werte ab 1000 verlieren beim Bearbeiten nichts. Die Vorbelegung kommt ohne Tausendertrenner, und auch
+// „1 500“ (de-AT mit geschütztem Leerzeichen) liest die Prüfung als 1500 statt 1.
+test('eigener Messwert ab 1000 übersteht Bearbeiten unverändert', () => {
+	const def = { key: 'uschrit', label: 'Schritte', unit: '', min: 0, max: 10000 };
+	assert.equal(moreValue(def, '1 500'), 1500);
+	assert.equal(moreValue(def, '1\u00a0500'), 1500);
+	assert.equal(moreValue(def, '1\u202f500,5'), 1500.5);
+	assert.equal(inputValue(1500), '1500');
+	assert.equal(inputValue(88.5), '88,5');
+	assert.equal(inputValue(undefined), '');
+	assert.equal(moreValue(def, inputValue(1500)), 1500);
+	assert.equal(measureValue('kg', inputValue(88.5)), 88.5);
+	assert.equal(measureValue('kg', '1 00'), 100);
+	let more = validMore({ v: 1, defs: [def], log: [{ date: '2026-12-01', v: { uschrit: 1500 } }] });
+	more = withMoreEntry(more, '2026-12-01', { uschrit: inputValue(1500) });
+	assert.equal(more.log[0].v.uschrit, 1500);
+	// Die Seite belegt das Bearbeiten-Sheet über inputValue vor, nicht über die Anzeige mit Tausendertrenner
+	return src('routes/koerper/+page.svelte').then((page) => {
+		assert.match(page, /inputValue\(day\.own\[d\.key\]\)/);
+		assert.doesNotMatch(page, /day\.own\[d\.key\] != null \? fmt\(/);
+	});
 });

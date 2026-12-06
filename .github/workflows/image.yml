@@ -114,6 +114,14 @@ jobs:
           VAULT_PLAIN=$(upatch '{"coach":{"v":1,"restrictions":[]}}')
           VAULT_OFF=$(upatch '{"e2e_on":false}')
           VAULT_NOTIFY=$(upatch '{"notify":{"tz":"Europe/Vienna","plan":[]}}')
+          # Korrektur A1: eine Einheit lässt sich nicht auf ein fremdes Konto umschreiben (1797782400_sessions_user_fixed.js),
+          # die eigene ID geht weiter; danach gelöscht, damit der Export unten leer bleibt
+          OTHER_ID=$(curl -fs -X POST http://127.0.0.1:8090/api/collections/users/records -H "Authorization: $TOKEN" -H 'Content-Type: application/json' -d '{"email":"smoke-fremd@example.com","password":"smoke-Passwort-123","passwordConfirm":"smoke-Passwort-123"}' | jq -r .id)
+          SESSION_ID=$(curl -fs -X POST http://127.0.0.1:8090/api/collections/sessions/records -H "Authorization: $UTOKEN" -H 'Content-Type: application/json' -d "{\"user\":\"$SMOKE_ID\",\"kind\":\"kraft\",\"started\":\"2026-12-03 16:30:00.000Z\"}" | jq -r .id)
+          spatch() { curl -s -o /dev/null -w '%{http_code}' -X PATCH "http://127.0.0.1:8090/api/collections/sessions/records/$SESSION_ID" -H "Authorization: $UTOKEN" -H 'Content-Type: application/json' -d "$1"; }
+          SESSION_MOVE=$(spatch "{\"user\":\"$OTHER_ID\"}")
+          SESSION_OWN=$(spatch "{\"user\":\"$SMOKE_ID\",\"note\":\"x\"}")
+          SESSION_DEL=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "http://127.0.0.1:8090/api/collections/sessions/records/$SESSION_ID" -H "Authorization: $UTOKEN")
           # Paket 4 P4-5: Fortschrittsfotos mit geschützten Dateifeldern; anonym anlegen 4xx; das Testkonto (neu, mit
           # Verschlüsselung) darf kein Klartext-JPEG hochladen (backend/photos), ein verschlüsseltes Foto schon; die Datei
           # gibt es nur mit Datei-Token des Besitzers; nach dem Konto löschen ist der Ordner in pb_data/storage weg.
@@ -179,7 +187,7 @@ jobs:
           START=$(curl -fs http://127.0.0.1:8090/ | grep -o '/_app/immutable/entry/start[^"]*\.js' | head -1)
           CC_IMM=$(cc "$START")
           CHUNK_GONE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/_app/immutable/nodes/alt.js)
-          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Tresor=$VAULT_FIELDS/neu:$VAULT_NEW_PLAIN/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Einladen=$INVITE_ANON/$INVITE_LIST_ANON/zu:$INVITE_CLOSED/$INVITE_LIST Reset-falsch=$RESET_WRONG Pepper=$PEPPER Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Fotos=$PHOTO_COL/anonym:$PHOTO_ANON/Klartext:$PHOTO_PLAIN/verschlüsselt:$PHOTO_ID/Name:$PHOTO_NAME/ohne-Token:$PHOTO_NOTOKEN/Besitzer:$PHOTO_OWN/nach-Löschen:$PHOTO_GONE Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
+          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Einheit-umschreiben=$SESSION_MOVE/eigene:$SESSION_OWN/löschen:$SESSION_DEL Tresor=$VAULT_FIELDS/neu:$VAULT_NEW_PLAIN/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Einladen=$INVITE_ANON/$INVITE_LIST_ANON/zu:$INVITE_CLOSED/$INVITE_LIST Reset-falsch=$RESET_WRONG Pepper=$PEPPER Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Fotos=$PHOTO_COL/anonym:$PHOTO_ANON/Klartext:$PHOTO_PLAIN/verschlüsselt:$PHOTO_ID/Name:$PHOTO_NAME/ohne-Token:$PHOTO_NOTOKEN/Besitzer:$PHOTO_OWN/nach-Löschen:$PHOTO_GONE Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
           # 2 Vorlagen, 132 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket + 94 aus Katalog 3)
           # Je Prüfung eine Zeile: unter bash -e bricht nur ein einfacher Befehl ab, nicht ein Glied einer &&-Kette
           test "$T" = 2
@@ -212,6 +220,11 @@ jobs:
           test "$VAULT_PLAIN" = 400
           test "$VAULT_OFF" = 400
           test "$VAULT_NOTIFY" = 200
+          test "${#SESSION_ID}" = 15
+          test "$SESSION_MOVE" -ge 400
+          test "$SESSION_MOVE" -lt 500
+          test "$SESSION_OWN" = 200
+          test "$SESSION_DEL" = 204
           test "$INVITE_ANON" = 401
           test "$INVITE_LIST_ANON" = 401
           test "$INVITE_CLOSED" = 409

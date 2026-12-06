@@ -27,7 +27,7 @@
 	import { showAchievements } from '$lib/achieve';
 	import { refreshPush, releaseDevice } from '$lib/push';
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
-	import { pb, pendingWrites, onAuthRejected } from '$lib/pb';
+	import { pb, pendingWrites, onAuthRejected, onOtherTabAccount } from '$lib/pb';
 	import { page, updated } from '$app/state';
 	import { appUpdater, fullNavigation } from '$lib/appUpdate';
 	import { live } from '$lib/live.svelte.js';
@@ -128,6 +128,10 @@
 			vt.finished.then(done, done);
 		});
 	});
+
+	// Anderer Tab hat das Konto gewechselt bzw. abgemeldet (A12): neu laden, bevor dieser Tab Daten des vorigen Kontos
+	// (laufende Einheit, Warteschlangen) unter dem neuen speichert; nach dem Laden räumt `claimDevice` wie gewohnt auf.
+	onOtherTabAccount(() => location.reload());
 
 	onMount(() => {
 		// E3 c: Schalter leuchten beim Einschalten einmal (ein Listener für alle input.switch)

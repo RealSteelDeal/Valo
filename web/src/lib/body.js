@@ -20,10 +20,19 @@ export const MEASURE = Object.fromEntries(MEASURES.map((m) => [m.key, m]));
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const round1 = (v) => Math.round(v * 10) / 10;
 
+/**
+ * Zahl aus einer Eingabe („88,5“, „1 500“): Leerzeichen und geschützte Leerzeichen (Tausendertrenner von de-AT) fallen
+ * weg, sonst läse `parseFloat` aus „1 500“ nur 1; NaN, wenn keine Zahl.
+ */
+export const parseInput = (v) => (typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')));
+
+/** Wert für ein Eingabefeld: Komma, ohne Tausendertrenner („1500“, „88,5“), damit `parseInput` ihn unverändert liest. */
+export const inputValue = (v) => (v == null || v === '' ? '' : String(v).replace('.', ','));
+
 /** Zahl aus Eingabe („88,5“) im erlaubten Bereich, auf 0,1 gerundet; sonst null. */
 export function measureValue(key, v) {
 	const m = MEASURE[key];
-	const x = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.'));
+	const x = parseInput(v);
 	if (!m || !Number.isFinite(x)) return null;
 	const r = round1(x);
 	return r >= m.min && r <= m.max ? r : null;

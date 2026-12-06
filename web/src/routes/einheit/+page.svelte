@@ -2,7 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad } from '$lib/data';
-	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads } from '$lib/outbox';
+	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
 	import { isWork, isWarmup, isDrop, countsToVolume, effortText } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
@@ -21,7 +21,7 @@
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
-	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint } from '$lib/steps';
+	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint, nextAfterRest } from '$lib/steps';
 	import { sessionProgress, progressText } from '$lib/progress';
 	import { estimateMinutes } from '$lib/routine';
 	import { haptic } from '$lib/haptic';
@@ -77,7 +77,7 @@
 	import { celebrationAllowed, play, moments, glowOnce, fillFrom, drawIcon, pressWave, recordShine, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
-	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
+	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
@@ -91,6 +91,8 @@
 	let compact = $state(false);
 	let menu = $state(null); // null | 'menu' | 'end' | 'discard'
 	let saving = $state(false);
+	// Ablegen gescheitert (Speicher voll, A5): Meldung an der Leiste
+	let saveError = $state('');
 	let helpEx = $state(null);
 	let swapFor = $state(null);
 	let swapList = $state(null); // { list, more } beim Öffnen von „Tauschen“ (V19 b)
@@ -481,10 +483,6 @@
 	const shortName = (name) => name.split(',')[0];
 
 	// Nach der Pause geht es in der eigenen Supersatz-Gruppe weiter, sonst mit der nächsten offenen Übung.
-	function nextAfterRest(it) {
-		const open = items.filter((x) => !isDone(x));
-		return open.find((x) => x.block === it.block && x.group && x.group === it.group) || open.find((x) => items.indexOf(x) > items.indexOf(it)) || open[0] || null;
-	}
 
 
 	/** key = beliebige Katalogübung oder (null) zurück zur Übung aus dem Plan. Nur ohne erfasste Sätze. */
@@ -679,7 +677,7 @@
 			placeToast();
 			setFx(it, i, e, feier);
 			if (it.rest && list.length < it.sets) {
-				const next = nextAfterRest(it);
+				const next = nextAfterRest(items, it, isDone);
 				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
 				schedulePush('rest', restRef(), s.rest.until, {
 					title: 'Pause vorbei',
@@ -953,7 +951,16 @@
 			closeRun(t, Date.now());
 			cancelPush(timerRef(it));
 		} else {
-			if (t.left <= 0) t.left = secOf(it);
+			// Abgelaufen: „Weiter“ verlängert um die bisherige Dauer, statt neu zu beginnen – sonst fiele die gelaufene Zeit
+			// aus Minuten und Zone 2 heraus (Korrektur A11). Am Höchstwert bleibt es beim Ende (Knopf gesperrt mit Hinweis).
+			if (t.left <= 0) {
+				const before = secOf(it);
+				const next = clampSeconds(before * 2);
+				if (next <= before) return;
+				if (!s.dur) s.dur = {};
+				s.dur[it.id] = next;
+				t.left = next - before;
+			}
 			t.since = Date.now();
 			t.runs = [...(t.runs || []), [t.since, null]];
 			scheduleTimer(it);
@@ -1053,7 +1060,19 @@
 	let noteOpen = $state(false);
 
 
+	// Nie mit gesperrtem „Einheit speichern“ hängen bleiben (A5): jeder Ausgang gibt den Knopf wieder frei.
 	async function finish() {
+		if (saving) return;
+		try {
+			await saveFinished();
+		} catch {
+			if (!summary) saveError ||= 'Nicht gespeichert – bitte noch einmal versuchen.';
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function saveFinished() {
 		saving = true;
 		// je Item: erfasste Aufwärmsätze, dann je Arbeitssatz der Satz und direkt danach seine Drops; set_no fortlaufend
 		const sets = [];
@@ -1089,7 +1108,9 @@
 		try { localStorage.setItem(CARDIO_LAST, JSON.stringify({ ...(JSON.parse(localStorage.getItem(CARDIO_LAST)) || {}), ...lastDev })); } catch { /* voll */ }
 		let hrData = {};
 		if (s.hr) {
-			const sum = applyHr(await hrm.stopRecording().catch(() => []));
+			// Erst lesen, gestoppt wird nach dem Ablegen: Scheitert es (Speicher voll, A5), läuft die Aufzeichnung weiter,
+			// auch nach „Zurück“ ins Training, und ein zweiter Versuch hat alle Werte.
+			const sum = applyHr(await hrm.samples().catch(() => []));
 			if (sum) {
 				hrData = { hr_avg: sum.avg, hr_max: sum.max, hr_series: sum.series, hr_source: 'gurt' };
 				hrm.rememberSeenMax(sum.max);
@@ -1127,6 +1148,16 @@
 		const cache = cachedStatsData();
 		const known = [...readOutbox(), ...recentUploads(readUploaded(), cache.at)];
 		const before = buildEntries(cache, known, catalog);
+		// Erst ablegen, dann Zusammenfassung, Meilensteine und Verwerfen der laufenden Einheit: Ist der Speicher voll,
+		// bleibt die Einheit stehen und die Meldung steht an der Leiste, statt dass „Einheit speichern“ grau hängt (A5).
+		try {
+			enqueue(entry);
+		} catch (e) {
+			saveError = e?.code === 'full' ? FULL_TEXT : 'Nicht gespeichert – bitte noch einmal versuchen.';
+			return;
+		}
+		saveError = '';
+		if (s.hr) hrm.stopRecording().catch(() => {});
 		saveSummary({
 			client_id: clientId,
 			name: plan.name,
@@ -1142,7 +1173,6 @@
 			...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
 			...milestonesOf({ entry, before, known, cache, tracking })
 		});
-		enqueue(entry);
 		writeSession(entry, profile).catch(() => {});
 		rememberLastValues(sets);
 		scheduleUploadCheck(s.startedAt);
@@ -1476,6 +1506,7 @@
 							{/if}
 							{@const left = timerLeft(timer(it), now)}
 							{@const mins = Math.round(secOf(it) / 60)}
+							{@const atMax = !timer(it).since && left <= 0 && secOf(it) >= MAX_SECONDS}
 							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
 								<div class="dial">
 									<svg viewBox="0 0 120 120" aria-hidden="true">
@@ -1487,10 +1518,11 @@
 									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="von {mins} min – Dauer {sectionLabel(it.id)} ändern" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>von {mins} min</button>
 								</div>
 								<div class="tbtns">
-									<button class="primary go" onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
+									<button class="primary go" disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
 									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
+							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“.{/if}</p>{/if}
 							{#if durOpen[it.id]}
 								<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
 									<button onclick={() => adjustDur(it, -5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
@@ -1579,6 +1611,7 @@
 		<!-- Feste Leiste (N19). Felder darüber bleiben über scroll-padding sichtbar; in iOS liegt die Leiste bei offener
 		     Tastatur hinter ihr (fest am Layout-Viewport) und verdeckt kein Feld. -->
 		<div class="finbar">
+			{#if saveError}<p class="saveerr" role="alert">{saveError}</p>{/if}
 			<button class="secondary" onclick={resumeTraining} aria-label="Zurück zum Training">Zurück</button>
 			<button class="primary save" disabled={saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Einheit speichern</button>
 		</div>
@@ -2123,6 +2156,7 @@
 	}
 	:global(html:has(main.finmain)) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: scale(0.98); }
+	.saveerr { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	.discard { background: transparent; color: var(--mute); }
 
 	:global(.ctlsheet) h2 { font-size: 26px; }

@@ -11,7 +11,7 @@
 // Anfragen (Test in photos.test.js).
 import { pb } from './pb.js';
 import { uploadsHeld } from './consent.js';
-import { reachedServer } from './safeSend.js';
+import { reachedServer, transientError } from './safeSend.js';
 import { newClientId } from './outbox.js';
 import { isLegacyAccount } from './legacy.js';
 import { noteVault } from './userField.js';
@@ -554,9 +554,16 @@ export async function removeServerPhoto(rec) {
 /** Neues Foto ablegen und gleich hochladen; gibt die client_id zurück. */
 export async function enqueuePhoto({ date, pose, file, thumb, width, height }) {
 	const client_id = newClientId(new Date().toISOString());
-	await putPendingPhoto({ client_id, date, pose, file, thumb, width, height, error: '' });
+	// `sealed`: aufgenommen, als das Konto nur verschlüsselt hochladen durfte. Setzt ein anderes Gerät die
+	// Verschlüsselung inzwischen zurück, geht es nie still unverschlüsselt hoch (Korrektur A6).
+	// `user` = Konto, dem es gehört; der Upload nimmt es nie unter einem anderen (A12, wie Outbox und Aktivitäten).
+	const user = pb.authStore.record?.id || '';
+	await putPendingPhoto({ client_id, user, date, pose, file, thumb, width, height, error: '', ...(canUploadPlain(pb.authStore.record) ? {} : { sealed: true }) });
 	return client_id;
 }
+
+/** Text an einem verschlüsselt aufgenommenen Foto, wenn das Konto inzwischen unverschlüsselt hochlädt (A6). */
+export const SEALED_RESET_TEXT = 'Die Verschlüsselung wurde zurückgesetzt. Dieses Foto lädt die App nur auf deinen Wunsch hoch, dann unverschlüsselt („Erneut hochladen“).';
 
 let running = null;
 let again = false;
@@ -593,7 +600,10 @@ export async function changePendingPhoto(clientId, fields) {
 		const it = await pendingPhoto(clientId);
 		if (!it) throw new Error('missing');
 		if (!fields) return await removePendingPhoto(clientId);
-		return await putPendingPhoto({ ...it, date: fields.date ?? it.date, pose: fields.pose ?? it.pose, error: '' });
+		const { sealed, ...rest } = it;
+		// „Erneut hochladen“ (`fields.sealed === false`) ist die ausdrückliche Zustimmung zum Hochladen ohne Verschlüsselung
+		const keep = sealed && fields.sealed !== false ? { sealed } : {};
+		return await putPendingPhoto({ ...rest, ...keep, date: fields.date ?? it.date, pose: fields.pose ?? it.pose, error: '' });
 	} finally {
 		changing.delete(clientId);
 		// Ein Upload hat es währenddessen ausgelassen: geändert gleich hinterher (gelöscht gibt es nichts mehr).
@@ -601,9 +611,14 @@ export async function changePendingPhoto(clientId, fields) {
 	}
 }
 
-/** Abgewiesenes Foto ausdrücklich noch einmal hochladen („Erneut versuchen“); automatisch geschieht das nicht. */
+/**
+ * Abgewiesenes Foto ausdrücklich noch einmal hochladen („Erneut versuchen“); automatisch geschieht das nicht. Die
+ * Zustimmung zum Hochladen ohne Verschlüsselung (`sealed` fällt weg, A6) gilt nur für den Hinweis nach dem Zurücksetzen;
+ * bei jeder anderen Abweisung bleibt die Marke, sonst ginge das Foto nach einem späteren Zurücksetzen still hoch.
+ */
 export async function retryPendingPhoto(clientId) {
-	await changePendingPhoto(clientId, {});
+	const it = await pendingPhoto(clientId);
+	await changePendingPhoto(clientId, it?.error === SEALED_RESET_TEXT ? { sealed: false } : {});
 	return flushPhotos();
 }
 
@@ -678,7 +693,7 @@ export function rejectText(e) {
  * photo_meta, photo_plain, photo_state, photo_format, photo_size, photo_form … bzw. 403/404/413) ist eine Abweisung
  * und bleibt am Foto stehen.
  */
-export const transientError = (e) => !e || e.status === 0 || e.isAbort || [401, 408, 429].includes(e.status) || e.status >= 500;
+export { transientError }; // liegt in safeSend.js, geteilt mit Outbox und Aktivitäten
 
 const vaultCodes = (e) => Object.values(e?.response?.data || e?.data?.data || {}).some((x) => ['photo_plain', 'photo_state', 'photo_form'].includes(x?.code));
 
@@ -723,8 +738,14 @@ async function doFlush() {
 		if (changing.has(client_id)) { skipped.add(client_id); continue; }
 		const it = await pendingPhoto(client_id);
 		if (!it) continue; // inzwischen gelöscht
+		if (it.user && it.user !== uid) continue; // Foto eines anderen Kontos (A12); ältere ohne `user` gelten als eigene
 		// Abgewiesen: bis zu einer Änderung bzw. „Erneut versuchen“ nicht wieder hochladen (bis zu 3 MB je Versuch).
 		if (it.error) continue;
+		// Verschlüsselt aufgenommen, Konto inzwischen zurückgesetzt (anderes Gerät): nie still unverschlüsselt (A6)
+		if (mode === 'plain' && it.sealed) {
+			await putPendingPhoto({ ...it, error: SEALED_RESET_TEXT });
+			continue;
+		}
 		if (changing.has(client_id)) { skipped.add(client_id); continue; }
 		let box = null;
 		if (mode === 'encrypt') {
@@ -901,7 +922,7 @@ async function convertOne(r, target, uid, key) {
 		if (transientError(e)) throw e;
 		const codes = Object.values(e?.response?.data || {}).map((x) => x?.code);
 		if (codes.includes('photo_limit')) {
-			await putPendingPhoto({ ...it, file: file.buffer, thumb: thumb.buffer, error: '' });
+			await putPendingPhoto({ ...it, user: uid, file: file.buffer, thumb: thumb.buffer, error: '' });
 			return 'queued';
 		}
 		return 'skip';
@@ -921,7 +942,27 @@ export async function preparePhotoKeyChange({ key, kid, nextKey, nextKid }) {
 		if (!sealed(r.enc)) continue;
 		const base = r.enc.kid === kid ? r.enc : promoteNext(r.enc, kid);
 		if (!base) continue;
+		if (base.next?.kid === nextKid) continue; // schon vorbereitet
 		items.push({ id: r.id, enc: await addNextKey({ key, kid, uid, clientId: r.client_id, enc: base, nextKey, nextKid }) });
+	}
+	await updateEncs(items);
+	return items.length;
+}
+
+/**
+ * Nach dem Update am Konto (Korrektur A7): Fotos, die ein anderes Gerät zwischen dem Vorbereiten und dem Update noch
+ * mit der alten Kennung hochgeladen hat, haben kein `next`. Ein `next` ließe sich jetzt nicht mehr anhängen (der Server
+ * verlangt `kid` = Kennung des Kontos, das schon die neue trägt); deshalb den Foto-Schlüssel mit dem alten DEK auspacken
+ * und gleich mit dem neuen als `kid`/`wk` einpacken, solange der alte Schlüssel im Speicher liegt (Dateien und IVs
+ * bleiben). Batch ≤ 100; Anzahl. Fotos mit `next` für die neue Kennung übernimmt `finishPhotoKeyChange`.
+ */
+export async function rewrapPhotoKeyChange({ key, kid, nextKey, nextKid }) {
+	const uid = pb.authStore.record?.id;
+	const items = [];
+	for (const r of await allServerPhotos()) {
+		if (!sealed(r.enc) || r.enc.kid === nextKid || r.enc.next?.kid === nextKid || !wrapFor(r.enc, kid)) continue;
+		const withNext = await addNextKey({ key, kid, uid, clientId: r.client_id, enc: r.enc, nextKey, nextKid });
+		items.push({ id: r.id, enc: promoteNext(withNext, nextKid) });
 	}
 	await updateEncs(items);
 	return items.length;

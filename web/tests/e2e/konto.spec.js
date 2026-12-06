@@ -500,3 +500,30 @@ test('F4 iPhone-App: Konto anderswo gelöscht → beim nächsten Öffnen keine g
 	const st = await page.evaluate(() => ({ outbox: localStorage.getItem('tl-activity-outbox'), body: localStorage.getItem('tl-body_log'), auth: localStorage.getItem('pocketbase_auth'), owner: localStorage.getItem('tl-owner') }));
 	expect(st).toEqual({ outbox: null, body: null, auth: null, owner: 'u1' });
 });
+
+// Korrektur A12: Kontowechsel in einem anderen Tab lädt diesen Tab neu, statt mit Daten des vorigen Kontos weiterzuarbeiten.
+test('Kontowechsel in einem anderen Tab: dieser Tab lädt neu, ein aufgefrischtes Token desselben Kontos nicht', async ({ page, context }) => {
+	const db = await mockApi(page);
+	await login(page);
+	const mark = () => page.evaluate(() => (window.__a12 = 1));
+	const marked = () => page.evaluate(() => window.__a12 === 1);
+	await mark();
+	const other = await context.newPage();
+	await mockApi(other, { db });
+	await other.goto('/datenschutz');
+	await mark();
+	// Gleiches Konto, neues Token: kein Neuladen
+	await other.evaluate(() => {
+		const a = JSON.parse(localStorage.getItem('pocketbase_auth'));
+		localStorage.setItem('pocketbase_auth', JSON.stringify({ ...a, token: `${a.token}x` }));
+	});
+	await page.waitForTimeout(300);
+	expect(await marked()).toBe(true);
+	// Anderes Konto: Neuladen
+	await other.evaluate(() => {
+		const a = JSON.parse(localStorage.getItem('pocketbase_auth'));
+		localStorage.setItem('pocketbase_auth', JSON.stringify({ ...a, record: { ...a.record, id: 'u9' } }));
+	});
+	await expect.poll(() => marked().catch(() => false)).toBe(false);
+	await other.close();
+});

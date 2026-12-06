@@ -8,8 +8,8 @@
 	import { pb } from '$lib/pb';
 	import { reachedServer, noConnection } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
-	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded } from '$lib/outbox';
-	import { serverToForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, prefilled, setsLine, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
+	import { readOutbox, changePending, deletePending, flush, enqueue, newClientId, updateUploaded, FULL_TEXT } from '$lib/outbox';
+	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, prefilled, setsLine, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
 	import { isWarmup, effortText } from '$lib/sets';
 	import { planSeconds } from '$lib/budget';
 	import { readNotify } from '$lib/notify';
@@ -57,6 +57,8 @@
 	let original = $state(null);
 	let loadError = $state('');
 	let saving = $state(false);
+	// Letzter Speicherversuch ohne jede Antwort (Status 0): ob der Batch ausgeführt ist, ist offen (Korrektur A3)
+	let unsure = false;
 	let msg = $state('');
 	let tried = $state(false);
 	let confirm = $state(false);
@@ -176,16 +178,11 @@
 		} else {
 			ref = q.get('id') || '';
 			try {
-				const filter = pb.filter('session = {:id}', { id: ref });
-				const [session, sets, cardio] = await Promise.all([
-					pb.collection('sessions').getOne(ref),
-					pb.collection('set_logs').getFullList({ filter, sort: 'set_no' }),
-					pb.collection('cardio_logs').getFullList({ filter })
-				]);
+				const loaded = await loadServerForm(ref, catalog);
 				mode = 'server';
-				hrInfo = hrOf(session);
-				hrSession = session;
-				form = serverToForm({ session, sets: sets.filter((s) => s.session === ref), cardio: cardio.filter((c) => c.session === ref) }, catalog);
+				hrInfo = hrOf(loaded.session);
+				hrSession = loaded.session;
+				form = loaded.form;
 			} catch (e) {
 				loadError = e?.status === 404 ? 'Diese Einheit gibt es nicht mehr.' : 'Laden fehlgeschlagen – bearbeiten geht nur mit Netz.';
 				return;
@@ -237,7 +234,10 @@
 
 	function fail(e) {
 		const m = e?.message || '';
-		msg = m === 'busy' ? 'Wird gerade hochgeladen – in ein paar Sekunden nochmal versuchen.'
+		msg = e?.code === 'full' ? FULL_TEXT
+			: m === 'busy' ? 'Wird gerade hochgeladen – in ein paar Sekunden nochmal versuchen.'
+			: m === 'partial' ? 'Diese Einheit ist schon teilweise hochgeladen und lässt sich hier nicht mehr ändern – nur löschen.'
+			: m === 'missing' ? 'Diese Einheit ist inzwischen hochgeladen – bitte in der Liste neu öffnen.'
 			: reachedServer(e) ? 'Gespeichert – die Antwort kam aber nicht ganz an. Bitte neu laden und prüfen.'
 			: noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.'
 			: `Nicht gespeichert: ${e?.response?.message || m || 'unbekannter Fehler'}`;
@@ -267,7 +267,13 @@
 		const past = buildEntries(cachedStatsData(), readOutbox(), catalog);
 		const t = Date.parse(started);
 		const newest = entry.sets.filter((x) => !past.some((e) => Date.parse(e.started) > t && e.sets.some((y) => y.key === x.key && !isWarmup(y))));
-		enqueue(entry);
+		try {
+			enqueue(entry);
+		} catch (e) {
+			saving = false;
+			fail(e); // Speicher voll (A5): nichts abgelegt, das Formular bleibt
+			return;
+		}
 		if (newest.length) rememberLastValues(newest);
 		scheduleUploadCheck(started);
 		if (healthOn && toHealth) writeSession(entry, profile).catch(() => {});
@@ -275,6 +281,16 @@
 		refreshPush();
 		flush();
 		goto('/verlauf?tab=einheiten&nachgetragen');
+	}
+
+	/** Server-ID einer inzwischen hochgeladenen wartenden Einheit (über die client_id); null, wenn es sie nicht gibt. */
+	async function uploadedId(clientId) {
+		try {
+			return (await pb.collection('sessions').getFirstListItem(pb.filter('client_id = {:c}', { c: clientId }))).id;
+		} catch (e) {
+			if (e?.status === 404) return null;
+			throw e;
+		}
 	}
 
 	async function save() {
@@ -288,9 +304,24 @@
 			if (mode === 'server') {
 				const exIdByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e.id]));
 				// Ein Batch ist ganz oder gar nicht ausgeführt: Kam nach 2xx nur die Antwort nicht an, ist alles gespeichert.
-				// Ein zweites Speichern legte neue Sätze doppelt an bzw. scheiterte an schon gelöschten.
-				await saveServer(buildChanges(ref, original, f, exIdByKey)).catch((e) => { if (!reachedServer(e)) throw e; });
+				// Ein zweites Speichern legte neue Sätze doppelt an bzw. scheiterte an schon gelöschten. Fehlte die Antwort
+				// beim letzten Versuch ganz (Status 0), rechnet dieser gegen den frischen Stand am Server (A3).
+				const base = unsure ? (await loadServerForm(ref, catalog)).form : original;
+				await saveServer(buildChanges(ref, base, f, exIdByKey)).catch((e) => {
+					if (reachedServer(e)) return;
+					if (e?.status === 0 && !e?.isAbort) unsure = true;
+					throw e;
+				});
 				updateUploaded(ref, (u) => applyToPending(u, f));
+			} else if (!readOutbox().some((o) => o.client_id === ref)) {
+				// Während der Bearbeitung hochgeladen (A13): als Server-Einheit speichern, gegen ihren frischen Stand. Die
+				// Sätze des Formulars haben keine Server-IDs; der Batch ersetzt sie in einem Schritt, nichts doppelt.
+				const id = await uploadedId(ref);
+				if (!id) throw new Error('missing');
+				const exIdByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e.id]));
+				const { form: base } = await loadServerForm(id, catalog);
+				await saveServer(buildChanges(id, base, f, exIdByKey)).catch((e) => { if (!reachedServer(e)) throw e; });
+				updateUploaded(id, (u) => applyToPending(u, f));
 			} else {
 				const before = readOutbox().find((o) => o.client_id === ref)?.session.started;
 				changePending(ref, (entry) => applyToPending(entry, f));
@@ -318,9 +349,20 @@
 				await pb.collection('sessions').delete(ref).catch((e) => { if (!reachedServer(e)) throw e; });
 				updateUploaded(ref, null);
 			} else {
-				const started = readOutbox().find((o) => o.client_id === ref)?.session.started;
-				changePending(ref, null);
-				if (started) cancelPush(uploadRef(started));
+				const removeServer = async (id) => {
+					await pb.collection('sessions').delete(id).catch((e) => { if (!reachedServer(e) && e?.status !== 404) throw e; });
+					updateUploaded(id, null);
+				};
+				if (readOutbox().some((o) => o.client_id === ref)) {
+					// Schon teilweise am Server: die Einheit dort mit löschen (A4); während eines Uploads 'busy', ohne sie anzufassen
+					const entry = await deletePending(ref, removeServer);
+					if (entry.session?.started) cancelPush(uploadRef(entry.session.started));
+				} else {
+					// Während der Bearbeitung hochgeladen (A13)
+					const serverId = await uploadedId(ref);
+					if (!serverId) throw new Error('missing');
+					await removeServer(serverId);
+				}
 			}
 			confirm = false;
 			leaving = true;

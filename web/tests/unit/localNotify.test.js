@@ -368,3 +368,22 @@ test('Lokale Mitteilungen: kein Abruf von Schlüsseldaten oder verschlüsselten 
 	const src = readFileSync(new URL('../../src/lib/localNotify.js', import.meta.url), 'utf8');
 	assert.ok(!/\benc_|\bcrypt\b|e2e_on|vault/i.test(src));
 });
+
+test('Neu planen während eines Durchgangs: Upload fertig dazwischen → Hinweis storniert (A17)', async () => {
+	fakePlugin();
+	globalThis.Capacitor = { isNativePlatform: () => true };
+	await enableLocal();
+	const started = '2026-03-03T10:00:00.000Z';
+	localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'c1', tplKey: 'x', session: { kind: 'kraft', started, shoulder: 0 }, sets: [], cardio: [] }]));
+	await localSchedule(`upload|${started}`, Date.now() + 60000, { title: 'wartet' });
+	let open;
+	const gate = new Promise((r) => (open = r));
+	pb.collection = () => ({ getFullList: async () => { await gate; return []; } });
+	const first = refreshLocalPlan();
+	await new Promise((r) => setTimeout(r, 10));
+	localStorage.setItem('tl-outbox', '[]'); // Upload fertig, während der erste Durchgang wartet
+	const second = refreshLocalPlan();
+	open();
+	await Promise.all([first, second]);
+	assert.ok(![...pending.values()].some((n) => n.extra.ref === `upload|${started}`));
+});

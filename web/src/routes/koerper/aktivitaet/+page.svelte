@@ -12,6 +12,7 @@
 	} from '$lib/activity';
 	import { activityEnergy } from '$lib/energy';
 	import { enqueueActivity, flushActivities, changePendingActivity, readActivityQueue, updateUploadedActivity } from '$lib/activityOutbox';
+	import { FULL_TEXT } from '$lib/outbox';
 	import { patchCachedActivity } from '$lib/stats';
 	import { refreshPush } from '$lib/push';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -143,7 +144,7 @@
 			history.replaceState(history.state, '', `${location.pathname}?pending=${encodeURIComponent(id)}${back === '/verlauf?tab=einheiten' ? '&von=einheiten' : ''}`);
 			msg = 'Nicht hochgeladen – der Server hat die Aktivität nicht angenommen.';
 		} catch (e) {
-			msg = e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal speichern.' : e?.message === 'missing' ? 'Diese Aktivität ist inzwischen hochgeladen – bitte in der Liste neu öffnen.' : failText(e);
+			msg = e?.code === 'full' ? FULL_TEXT : e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal speichern.' : e?.message === 'missing' ? 'Diese Aktivität ist inzwischen hochgeladen – bitte in der Liste neu öffnen.' : failText(e);
 		} finally {
 			saving = false;
 		}
@@ -167,7 +168,7 @@
 			done('geloescht');
 		} catch (e) {
 			confirm = false;
-			msg = e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal versuchen.' : e?.message === 'missing' ? 'Diese Aktivität ist inzwischen hochgeladen – bitte in der Liste neu öffnen.' : failText(e).replace('nichts gespeichert', 'nichts gelöscht');
+			msg = e?.code === 'full' ? FULL_TEXT : e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal versuchen.' : e?.message === 'missing' ? 'Diese Aktivität ist inzwischen hochgeladen – bitte in der Liste neu öffnen.' : failText(e).replace('nichts gespeichert', 'nichts gelöscht');
 		} finally {
 			saving = false;
 		}

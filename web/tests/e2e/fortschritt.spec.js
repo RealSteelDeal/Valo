@@ -56,6 +56,19 @@ test('Satzpause zeigt den nächsten Satz, letzter Satz startet den Übergang zum
 	await expect(page.getByRole('heading', { level: 2, name: new RegExp(next) }).first()).toBeVisible();
 });
 
+test('Satzpause einer Einzelübung nennt dieselbe Übung mit dem nächsten Satz (Korrektur A16)', async ({ page }) => {
+	const p = kraft3();
+	const tpl = p.templates.find((t) => t.id === 'own_gk');
+	for (const b of tpl.blocks) if (b.type === 'sets') b.items = b.items.map((x) => ({ ...x, group: '', rest: x.rest || 60 }));
+	await mockApi(page, { preset: p });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await logSets(page, 'Beinpresse', 1);
+	const rest = page.locator('.rest.show');
+	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
+});
+
 test('Übersicht: Pausen und Wechsel zwischen den Schritten, Anteil je Schritt, weggelassen', async ({ page }) => {
 	const p = kraft3();
 	const gk = p.templates.find((t) => t.id === 'own_gk');
@@ -120,6 +133,42 @@ test('Timer läuft mit der Uhr ab: Übergang „Geschafft“/„Gleich“; „Er
 	await expect(rest.locator('.num')).toHaveText(/Pause 1:(1\d|2[0-1])/);
 	await page.getByRole('button', { name: 'Erledigt' }).click();
 	await expect(rest.locator('.num')).toHaveText(/Pause 1:(1\d|2[0-1])/);
+});
+
+test('„Weiter“ an einem abgelaufenen Timer verlängert um die bisherige Dauer, die gelaufene Zeit bleibt (Korrektur A11)', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.clock.fastForward('09:58');
+	await page.clock.runFor(3000);
+	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
+	await expect(page.getByRole('timer')).toHaveText('0:00');
+	await page.locator('button.go').click();
+	await expect(page.getByRole('button', { name: /^von 20 min/ })).toBeVisible();
+	await page.clock.runFor(5 * 60 * 1000);
+	await expect(page.getByRole('timer')).toHaveText(/^(5:00|4:5\d)$/);
+	await expect(page.locator('button.go')).toHaveText(/Pause/);
+});
+
+test('Timer am Höchstwert 180 min abgelaufen: „Weiter“ gesperrt mit Hinweis statt stummem Knopf', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await page.getByRole('button', { name: /^von 10 min/ }).click();
+	const more = page.getByRole('button', { name: /5 Minuten länger$/ });
+	for (let i = 0; i < 34; i++) await more.click();
+	await expect(page.locator('.dur .dv')).toHaveText('180 min');
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.clock.fastForward('03:00:00');
+	await page.clock.runFor(3000);
+	await expect(page.getByRole('timer')).toHaveText('0:00');
+	const go = page.locator('button.go');
+	await expect(go).toBeDisabled();
+	await expect(page.locator('.maxline')).toHaveText('Höchstens 180 min je Teil – die Zeit ist um.');
+	await expect(go).toHaveAttribute('aria-describedby', /^max-/);
 });
 
 test('Abgehakter Timer läuft nicht weiter: sein Ende ersetzt später keine Satzpause', async ({ page }) => {

@@ -250,6 +250,21 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 	return ops;
 }
 
+/**
+ * Server-Einheit samt Sätzen und Cardio frisch laden und als Formular liefern. Auch als Ausgangsstand eines zweiten
+ * Speicherversuchs, wenn beim ersten die Antwort ganz fehlte (Status 0, Korrektur A3): Ob der Batch ausgeführt ist, ist
+ * dann offen; gegen den frischen Stand gerechnet legt der zweite Versuch nichts doppelt an.
+ */
+export async function loadServerForm(ref, catalog) {
+	const filter = pb.filter('session = {:id}', { id: ref });
+	const [session, sets, cardio] = await Promise.all([
+		pb.collection('sessions').getOne(ref),
+		pb.collection('set_logs').getFullList({ filter, sort: 'set_no' }),
+		pb.collection('cardio_logs').getFullList({ filter })
+	]);
+	return { session, form: serverToForm({ session, sets: sets.filter((s) => s.session === ref), cardio: cardio.filter((c) => c.session === ref) }, catalog) };
+}
+
 /** Alle Änderungen in einer Transaktion: ganz oder gar nicht. */
 export async function saveServer(ops) {
 	if (!ops.length) return;

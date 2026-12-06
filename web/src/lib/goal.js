@@ -6,6 +6,7 @@ import { routineFor, isOptional } from './schedule.js';
 import { fromLegacy, isRoutine, routines, cachedCatalog } from './data.js';
 import { zone2Minutes } from './routine.js';
 import { readNotify } from './notify.js';
+import { isLegacyAccount } from './legacy.js';
 
 // Wochen-Soll als Verlauf am Konto (users.goal_log): [{ from: Montag YYYY-MM-DD, kraft, zone2 }].
 // Ein Eintrag gilt ab seinem Montag bis zum nächsten. Neu geschrieben wird er nur nach dem Speichern
@@ -38,11 +39,13 @@ export function goalEntryAt(log, date) {
 
 /**
  * Soll der Woche von `date`. Ohne passenden Eintrag (Konto vor den Routinen) wie früher:
- * 2 Krafttage und 2 × cardio_min der Phase, die damals galt.
+ * 2 Krafttage und 2 × cardio_min der Phase, die damals galt – nur für Bestandskonten (`legacy`, Vorgabe: das
+ * angemeldete Konto). Ein neues Konto ohne Eintrag (Onboarding „Später“) hat kein Soll (Korrektur A8, wie Go).
  */
-export function goalAt(log, date, { templates = [], phaseLog = [] } = {}) {
+export function goalAt(log, date, { templates = [], phaseLog = [], legacy = isLegacyAccount(pb.authStore.record) } = {}) {
 	const g = goalEntryAt(log, date);
 	if (g) return { kraft: g.kraft, zone2: g.zone2 };
+	if (!legacy) return { kraft: 0, zone2: 0 };
 	return { kraft: KRAFT_SOLL, zone2: legacyZone2Soll(templates, phaseAt(phaseLog, date)) };
 }
 

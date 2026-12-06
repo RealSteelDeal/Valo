@@ -2,13 +2,13 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded } from '../../src/lib/outbox.js';
+import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded, changePending, deletePending, FULL_TEXT } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { guardSend, reachedServer } from '../../src/lib/safeSend.js';
 
 const seed = loadSeed();
-let db, failAt, failStatus, lostAt, calls, lostError;
+let db, failAt, failStatus, lostAt, goneAt, calls, lostError, rejectClient;
 
 function mockApi() {
 	pb.collection = (name) => ({
@@ -16,10 +16,22 @@ function mockApi() {
 			calls++;
 			if (calls === failAt) { const e = new Error(failStatus ? 'Something went wrong while processing your request.' : 'Netz weg'); e.status = failStatus; throw e; }
 			if (name === 'sessions' && db.sessions.some((s) => s.client_id === d.client_id)) { const e = new Error('unique'); e.status = 400; throw e; }
+			if (name === 'sessions' && rejectClient === d.client_id) { const e = new Error('Forbidden'); e.status = 403; throw e; }
+			if (name !== 'sessions' && !db.sessions.some((s) => s.id === d.session)) { const e = new Error('Failed to create record.'); e.status = 400; throw e; }
 			const r = { id: `${name}_${db[name].length}`, ...d };
 			db[name].push(r);
 			if (calls === lostAt) throw lostError; // angelegt, aber die Antwort reißt nach dem Status ab
+			if (calls === goneAt) { const e = new Error('Netz weg'); e.status = 0; throw e; } // angelegt, Antwort fehlt ganz
 			return r;
+		},
+		getOne: async (id) => {
+			const r = db[name].find((x) => x.id === id);
+			if (!r) { const e = new Error('Not found'); e.status = 404; throw e; }
+			return r;
+		},
+		getFullList: async ({ filter }) => {
+			const id = /session="(.+)"/.exec(filter)[1];
+			return db[name].filter((x) => x.session === id).map((x) => ({ ...x }));
 		},
 		getFirstListItem: async (filter) => {
 			const id = /client_id="(.+)"/.exec(filter)[1];
@@ -39,7 +51,10 @@ beforeEach(() => {
 	failAt = -1;
 	failStatus = 0;
 	lostAt = -1;
+	goneAt = -1;
+	rejectClient = '';
 	calls = 0;
+	localStorage.removeItem('tl-owner');
 	mockApi();
 });
 
@@ -256,6 +271,38 @@ test('Ohne Netz (Status 0 ohne Antwort) zählt nichts als angelegt', async () =>
 	assert.equal(db.set_logs.length, 1);
 });
 
+// Korrektur A3: Der Server legt an, die Antwort fehlt ganz (Status 0, kein reachedServer). Der nächste Versuch zählt am
+// Server nach und legt nichts doppelt an; nicht angelegte gehen weiter hoch, auch bei gleichen Sätzen davor.
+test('Status 0 nach dem Anlegen: kein Duplikat beim nächsten Versuch', async () => {
+	for (const at of [3, 5]) { // zweiter Satz bzw. Cardio-Teil
+		db = { sessions: [], set_logs: [], cardio_logs: [] };
+		calls = 0;
+		goneAt = at;
+		enqueue(entry(`g${at}`));
+		await flush();
+		assert.equal(readOutbox().length, 1, `goneAt ${at}`);
+		assert.ok(readOutbox()[0].unsure, 'Stelle gemerkt');
+		await flush();
+		assert.equal(readOutbox().length, 0);
+		assert.equal(db.set_logs.length, 3, `goneAt ${at}`);
+		assert.equal(db.cardio_logs.length, 1, `goneAt ${at}`);
+	}
+	// Zwei gleiche Sätze hintereinander; der zweite kommt nicht am Server an: er geht beim nächsten Versuch hoch
+	db = { sessions: [], set_logs: [], cardio_logs: [] };
+	calls = 0;
+	goneAt = -1;
+	failAt = 3;
+	const e = entry('g-gleich');
+	e.sets[1] = { ...e.sets[0] };
+	enqueue(e);
+	await flush();
+	assert.deepEqual(readOutbox()[0].unsure, { col: 'set_logs', i: 1 });
+	await flush();
+	assert.equal(readOutbox().length, 0);
+	assert.equal(db.set_logs.length, 3);
+	assert.equal(db.set_logs.filter((x) => x.set_no === 1 && x.kg === 60).length, 2);
+});
+
 test('Server-Fehler: Eintrag bleibt mit Fehler und Status (für den deutschen Text der Hinweisleiste)', async () => {
 	failAt = 2;
 	failStatus = 503;
@@ -271,4 +318,108 @@ test('Server-Fehler: Eintrag bleibt mit Fehler und Status (für den deutschen Te
 	await flush();
 	assert.equal(readOutbox()[0].error, '');
 	assert.equal(readOutbox()[0].errorStatus, 0);
+});
+
+// Korrektur A4: Die halb hochgeladene Einheit ist am Server gelöscht (anderes Gerät). Der Upload legt sie neu an, statt
+// die Warteschlange zu blockieren; ein abgewiesener Eintrag lässt die nächsten hochgehen und sich löschen.
+test('Server-Einheit mitten im Upload gelöscht: neu angelegt, Warteschlange läuft weiter', async () => {
+	enqueue(entry('h1'));
+	enqueue(entry('h2'));
+	const items = readOutbox();
+	items[0] = { ...items[0], sessionId: 'weg', doneSets: 1 };
+	localStorage.setItem('tl-outbox', JSON.stringify(items));
+	await flush();
+	assert.equal(readOutbox().length, 0);
+	assert.deepEqual(db.sessions.map((x) => x.client_id), ['h1', 'h2']);
+	assert.equal(db.set_logs.length, 6);
+	assert.equal(db.set_logs.filter((x) => x.session === db.sessions[0].id).length, 3);
+});
+
+test('Abgewiesene Einheit bleibt mit Fehler stehen, die nächste geht hoch, löschen geht', async () => {
+	rejectClient = 'r1';
+	enqueue(entry('r1'));
+	enqueue(entry('r2'));
+	await flush();
+	assert.deepEqual(readOutbox().map((x) => [x.client_id, !!x.error, x.errorStatus]), [['r1', true, 403]]);
+	assert.deepEqual(db.sessions.map((x) => x.client_id), ['r2']);
+	changePending('r1', null);
+	assert.deepEqual(readOutbox(), []);
+});
+
+// Korrektur A4, Prüfung: Löschen einer teilweise hochgeladenen Einheit während eines Uploads darf die Server-Einheit
+// nicht anfassen (der Upload legte sie sonst über 404 neu an); ein danach startender Upload findet den Eintrag nicht mehr.
+test('Teilweise hochgeladen löschen: während eines Uploads busy ohne Server-Löschen, danach ohne Neuanlage', async () => {
+	enqueue(entry('d1'));
+	await flush();
+	enqueue(entry('d2'));
+	const items = readOutbox();
+	items[0] = { ...items[0], sessionId: db.sessions[0].id, doneSets: 1 };
+	localStorage.setItem('tl-outbox', JSON.stringify(items));
+	db.sessions[0].client_id = 'd2';
+	const deleted = [];
+	const removeServer = async (id) => { deleted.push(id); db.sessions = db.sessions.filter((x) => x.id !== id); };
+	failAt = calls + 1;
+	const running = flush(); // läuft, scheitert ohne Netz
+	await assert.rejects(deletePending('d2', removeServer), /busy/);
+	assert.deepEqual(deleted, [], 'Server-Einheit unberührt');
+	await running;
+	// Löschen; ein Upload, der währenddessen startet, legt nichts neu an
+	let during = null;
+	const gone = await deletePending('d2', async (id) => { during = flush(); await removeServer(id); });
+	await during;
+	assert.equal(gone.client_id, 'd2');
+	assert.deepEqual(deleted, ['sessions_0']);
+	assert.deepEqual(readOutbox(), []);
+	assert.deepEqual(db.sessions, [], 'nichts neu angelegt');
+	// Löschen am Server scheitert: Eintrag kommt unverändert zurück
+	enqueue(entry('d3'));
+	const back = readOutbox();
+	back[0] = { ...back[0], sessionId: 'srv', doneSets: 2 };
+	localStorage.setItem('tl-outbox', JSON.stringify(back));
+	await assert.rejects(deletePending('d3', async () => { throw Object.assign(new Error('Netz weg'), { status: 0 }); }));
+	assert.deepEqual(readOutbox(), back);
+	// ohne Server-Einheit nur lokal
+	enqueue(entry('d4'));
+	await deletePending('d4', async () => assert.fail('kein Server-Aufruf'));
+	await assert.rejects(deletePending('d4', removeServer), /missing/);
+});
+
+// Korrektur A5: Speicher voll. Ablegen meldet es (code 'full'), statt still nichts zu tun; vorher fällt der
+// Auswertungs-Cache weg (reiner Cache).
+test('Speicher voll: enqueue wirft code full, erst nach Verwerfen von tl-stats', () => {
+	const real = localStorage.setItem;
+	let room = 0;
+	try {
+		localStorage.setItem('tl-stats', JSON.stringify({ at: 'x', big: 'y'.repeat(100) }));
+		localStorage.setItem = (k, v) => {
+			if (k === 'tl-outbox' && localStorage.getItem('tl-stats') !== null && !room) throw new DOMException('voll', 'QuotaExceededError');
+			if (k === 'tl-outbox' && room < 0) throw new DOMException('voll', 'QuotaExceededError');
+			return real(k, v);
+		};
+		enqueue(entry('q1')); // tl-stats weg, dann passt es
+		assert.equal(localStorage.getItem('tl-stats'), null);
+		assert.equal(readOutbox().length, 1);
+		room = -1;
+		assert.throws(() => enqueue(entry('q2')), (e) => e.code === 'full');
+		assert.equal(readOutbox().length, 1);
+		assert.match(FULL_TEXT, /Speicher auf dem Gerät voll/);
+	} finally {
+		localStorage.setItem = real;
+	}
+});
+
+// Korrektur A12: Einträge eines anderen Kontos (anderer Tab hat gewechselt) gehen nie unter dem angemeldeten hoch.
+test('Eintrag eines anderen Kontos bzw. fremder Besitzer: nichts hochgeladen', async () => {
+	enqueue(entry('o1'));
+	assert.equal(readOutbox()[0].user, 'u1');
+	const items = readOutbox();
+	items.push({ ...items[0], client_id: 'o2', user: 'u9' });
+	localStorage.setItem('tl-outbox', JSON.stringify(items));
+	localStorage.setItem('tl-owner', 'u9');
+	await flush();
+	assert.equal(db.sessions.length, 0); // Gerät gehört noch dem vorigen Konto
+	localStorage.setItem('tl-owner', 'u1');
+	await flush();
+	assert.deepEqual(db.sessions.map((x) => x.client_id), ['o1']);
+	assert.deepEqual(readOutbox().map((x) => x.client_id), ['o2']);
 });

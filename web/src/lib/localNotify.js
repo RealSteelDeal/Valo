@@ -202,14 +202,31 @@ async function weekData(monday) {
 }
 
 let refreshing = null;
-/** Erinnerungen und Wochenrückblick neu planen; erledigte Upload-Hinweise entfernen (`now` nur für Tests). */
+let again = false;
+/**
+ * Erinnerungen und Wochenrückblick neu planen; erledigte Upload-Hinweise entfernen (`now` nur für Tests). Ein Aufruf
+ * während eines Durchgangs rechnet danach noch einmal (Korrektur A17), sonst ginge eine Änderung dazwischen verloren.
+ */
 export function refreshLocalPlan(now = new Date()) {
-	if (!refreshing) refreshing = doRefresh(now).catch(() => {}).finally(() => (refreshing = null));
+	if (refreshing) {
+		again = true;
+		return refreshing;
+	}
+	refreshing = (async () => {
+		do {
+			again = false;
+			await doRefresh(now).catch(() => {});
+		} while (again);
+	})().finally(() => (refreshing = null));
 	return refreshing;
 }
 
 async function doRefresh(now) {
 	if (!(await api()) || !localEnabled() || !pb.authStore.isValid) return;
+	const catalog = cachedCatalog();
+	const monday = weekStart(now);
+	const data = await weekData(monday);
+	// Outbox erst nach dem Abruf lesen: Ein währenddessen fertiger Upload storniert seinen Hinweis gleich (A17)
 	const outbox = readOutbox();
 	const live = store.get('tl-live', null);
 	const waiting = new Set(outbox.map((o) => `upload|${o.session.started}`));
@@ -217,9 +234,6 @@ async function doRefresh(now) {
 	const reg = store.get(REGISTRY, {});
 	for (const r of Object.keys(reg).filter((r) => r.startsWith('upload|') && !waiting.has(r))) await localCancel(r);
 
-	const catalog = cachedCatalog();
-	const monday = weekStart(now);
-	const data = await weekData(monday);
 	const entries = buildEntries(data, outbox, catalog);
 	// Aktivitäten zählen nur im Rückblick („Weiteres Cardio“), nie als Einheit des Tags: die Erinnerung bleibt (G).
 	const activities = buildActivities(data, readActivityQueue(), recentActivityUploads(readUploadedActivities(), data.at));

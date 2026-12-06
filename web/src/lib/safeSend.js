@@ -48,6 +48,13 @@ function lostBody(url, status, cause) {
  * true, wenn der Server mit 2xx geantwortet hat, der Körper aber nicht ankam (Fehler aus `wholeBody`).
  * Bei einem Schreibzugriff heißt das: am Server ausgeführt – nicht noch einmal anlegen.
  */
+/**
+ * Vorübergehender Fehler: keine Antwort, abgebrochen, Anmeldung, Zeitüberschreitung, zu viele Anfragen oder Server-
+ * bzw. Wartungsfehler. Die Warteschlangen versuchen es später ohne Fehler am Eintrag noch einmal; alles andere ist eine
+ * Abweisung (bleibt mit Fehler stehen, die nächsten Einträge gehen weiter).
+ */
+export const transientError = (e) => !e || e.status === 0 || e.isAbort || [401, 408, 429].includes(e.status) || e.status >= 500;
+
 export function reachedServer(e) {
 	const o = e?.originalError;
 	return o?.bodyLost === true && o.status >= 200 && o.status < 300;

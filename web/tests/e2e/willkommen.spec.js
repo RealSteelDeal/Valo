@@ -252,6 +252,10 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	await expect(card).toBeVisible();
 	await expect(page.locator('section.heute')).toHaveCount(0);
 	await expect(page.locator('.days li[data-planned="kraft"], .days li[data-planned="ausdauer"]')).toHaveCount(0);
+	// Korrektur A8: ohne goal_log kein Phantom-Soll („Kraft 0/2 · Zone 2 0/56 min“) für ein neues Konto
+	await expect(page.locator('.days li')).toHaveCount(7);
+	await expect(page.getByTestId('week-line').filter({ hasText: '/' })).toHaveCount(0);
+	await expect(page.getByText(/56 min/)).toHaveCount(0);
 	// die globalen Standardvorlagen bleiben startbar
 	await expect(page.getByRole('button', { name: 'Ganzkörper · Krafttag starten' })).toBeVisible();
 	await card.getByRole('link', { name: 'Plan einrichten' }).click();
