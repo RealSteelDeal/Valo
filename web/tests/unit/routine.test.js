@@ -401,7 +401,7 @@ test('ensureRoutines force (Standardplan als Wahl, E7): trotz archivierter Kopie
 test('starterAB (Planvorschlag, 2 Krafttage, 75 min): Supersätze A–D, Sätze, Wdh, Pausen, Aufwärmen, Schulter-Vorbereitung, Zone 2', () => {
 	const ab = starterAB(exercises, templates, {}, { phaseKey: 'b' });
 	assert.equal(ab.length, 2);
-	assert.deepEqual(ab.map((r) => r.name), ['Ganzkörper · Oberschenkel vorne', 'Ganzkörper · Gesäß & Oberschenkel hinten']);
+	assert.deepEqual(ab.map((r) => r.name), ['Ganzkörper · Beine', 'Ganzkörper · Rücken']);
 	const row = (it) => [it.exercise, it.group, it.sets, it.reps, it.rest];
 	const expected = [
 		[['bp', 'A', 3, '8–12', undefined], ['lz', 'A', 3, '10–12', 90], ['br', 'B', 3, '10–12', undefined], ['ru', 'B', 3, '10–12', 75],
@@ -453,7 +453,7 @@ test('starterAB: fehlende oder archivierte Übung wird durch die nächste passen
 test('createRoutines: beide nacheinander mit fortlaufender Reihenfolge; scheitert die zweite, wird die erste archiviert', async () => {
 	const ab = starterAB(exercises, templates);
 	const made = await createRoutines(ab, [{ sort: 2 }]);
-	assert.deepEqual(made.map((r) => [r.name, r.sort, r.format, r.kind, r.user]), [['Ganzkörper · Oberschenkel vorne', 3, 2, 'kraft', 'u1'], ['Ganzkörper · Gesäß & Oberschenkel hinten', 4, 2, 'kraft', 'u1']]);
+	assert.deepEqual(made.map((r) => [r.name, r.sort, r.format, r.kind, r.user]), [['Ganzkörper · Beine', 3, 2, 'kraft', 'u1'], ['Ganzkörper · Rücken', 4, 2, 'kraft', 'u1']]);
 	assert.deepEqual(made[0].blocks.map((b) => b.id), ['warm', 'prep', 'kraft', 'cardio']);
 
 	calls = [];

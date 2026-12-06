@@ -133,8 +133,8 @@ test('removeRoutine: archiviert mit format 2, Tage werden Ruhetage, Rückgängig
 });
 
 test('abPlan: Mo → A, Fr → B mit bisheriger Uhrzeit (sonst 16:00), zählt; Mittwoch-Ausdauer zählt mit Schalter; andere Tage bleiben', () => {
-	const ga = { id: 'ga', name: 'Ganzkörper · Oberschenkel vorne', kind: 'kraft', format: 2, blocks: [] };
-	const gb = { id: 'gb', name: 'Ganzkörper · Gesäß & Oberschenkel hinten', kind: 'kraft', format: 2, blocks: [] };
+	const ga = { id: 'ga', name: 'Ganzkörper · Beine', kind: 'kraft', format: 2, blocks: [] };
+	const gb = { id: 'gb', name: 'Ganzkörper · Rücken', kind: 'kraft', format: 2, blocks: [] };
 	const all = [...list, ga, gb];
 	const plan = [
 		{ day: 1, time: '17:30', kind: 'kraft', routine: 'ra', optional: false },
