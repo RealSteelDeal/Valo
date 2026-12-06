@@ -262,6 +262,18 @@ test('Fortschrittsbalken der Einheit: Segmente mit Rahmen in --control-border (�
 	for (const tok of Object.values(MODES)) assert.ok(contrast(tok['--control-border'], tok['--background']) >= 3);
 });
 
+// Review E8: Im Sheet „+“ ist der Grund einer gesperrten Option („ab 20 kg im Gewichtsfeld“) die eigentliche Information.
+// button:disabled dimmt global auf 0,5 (≈ 2 : 1); deshalb dort opacity 1 und nur Titel und Icon gedimmt.
+test('„+“-Sheet: Grund einer gesperrten Option voll lesbar (--muted-foreground ≥ 4,5 : 1 auf --card)', () => {
+	const list = rules(styleOf(read('src/routes/einheit/+page.svelte')));
+	const dis = list.find((r) => r.sel === '.plusopt:disabled');
+	assert.ok(dis, '.plusopt:disabled fehlt');
+	assert.match(dis.body, /opacity: 1/);
+	assert.ok(!list.some((r) => /\.plusopt:disabled[^,]*small/.test(r.sel) && /opacity/.test(r.body)), 'Grund nicht abschwächen');
+	assert.match(list.find((r) => r.sel === '.plusopt small')?.body || '', /color: var\(--mute\)/);
+	for (const [mode, tok] of Object.entries(MODES)) assert.ok(contrast(tok['--muted-foreground'], tok['--card']) >= 4.5, mode);
+});
+
 // Verschlanken S2, Prüfung: Auf einer Tönung erreicht -ink nur knapp 4,5 : 1. Text, der im Grundzustand über die
 // Deckkraft abgeschwächt ist (z. B. „62,5 × 12“ und „2 in Reserve“ im Satzknopf), braucht im getönten Gewählt-Zustand
 // eine Regel mit opacity: 1, sonst fällt er unter 4,5 : 1.

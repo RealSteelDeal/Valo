@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad } from '$lib/data';
 	import { enqueue, flush, readOutbox, newClientId } from '$lib/outbox';
@@ -44,7 +44,7 @@
 	import TipLine from '$lib/TipLine.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import { pickTips, readTipContext, tipsState, stillShown } from '$lib/tips';
-	import { cardLine, nextSet, lastLabel, plusOptions } from '$lib/cardline';
+	import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { coach, exerciseFlag } from '$lib/coach';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
@@ -102,6 +102,9 @@
 	let moreFor = $state(null); // Item
 	let plusFor = $state(null); // { it, opts, warm }
 	let whyOpen = $state({}); // Blase „Warum“ am Steigerungshinweis je Item
+	let flagOpen = $state({}); // Blase an „Meiden“/„Klären“ je Item
+	let bhOpen = $state({}); // Blase mit dem Blockhinweis je Schritt
+	let plusWhyOpen = $state(null); // Item-ID: Blase „+“, solange dort nichts geht
 	// Timer-Karte (E8): Aktivität und Dauer erst nach „Ändern“ bzw. „von X min“
 	let actsOpen = $state({});
 	let durOpen = $state({});
@@ -134,6 +137,9 @@
 	}
 	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
 	let toastTimer;
+	let toastTop = $state(null); // Hinweis oben statt unten (px ab Bildschirmrand), siehe placeToast
+	const TOAST_BOTTOM = 84; // Abstand des Hinweises über dem unteren Rand (über der Schrittnavigation)
+	const TOAST_H = 60; // Höhe des Hinweises mit Knopf
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
 	// Verlauf einmal beim Laden (tl-stats + Outbox, ohne diese Einheit): Rückstufung und Bestwert live.
 	const pastEntries = buildEntries(cachedStatsData(), readOutbox(), catalog);
@@ -382,8 +388,12 @@
 	// Nur der nächste Satz in Supersatz-Reihenfolge trägt „antippen“ und den betonten Rahmen
 	const nextUp = $derived(s && cur ? nextSet(cur.items.filter((x) => x.type === 'sets' && !skipped(x.block)), (x) => setsOf(x).length) : null);
 	const UNIT = { kg: 'kg', reps: 'Wdh', sec: 's' };
-	const plusOf = (it) => plusOptions({ tracking: it.tracking, warm: s.inputs[it.key] ? warmPlan(it, s.inputs[it.key]) : [], work: setsOf(it).length, warmed: warmOf(it).length });
+	const plusOf = (it) => plusOptions({ tracking: it.tracking, warm: s.inputs[it.key] ? warmPlan(it, s.inputs[it.key]) : [], kg: num(s.inputs[it.key]?.kg), work: setsOf(it).length, warmed: warmOf(it).length });
 	function openPlus(it) {
+		const opts = plusOf(it);
+		// Geht gerade nichts, kein Sheet ohne Handlung: der Grund steht als Blase unter dem Satzraster (Review E8)
+		if (opts.none) return (plusWhyOpen = plusWhyOpen === it.id ? null : it.id);
+		plusWhyOpen = null;
 		closeToast();
 		const warm = s.inputs[it.key] ? warmPlan(it, s.inputs[it.key]) : [];
 		plusFor = { it, opts: plusOf(it), warm: warm.map((w) => `${fmtKg(w.kg)} × ${w.reps}`).join(' · '), after: setsOf(it).length };
@@ -406,8 +416,14 @@
 		moreFor = null;
 		openHelp(it, exByKey[it.key]);
 	}
-	// Der Hinweis eines Blocks (z. B. die Supersatz-Erklärung) nur im ersten Schritt des Blocks (E8)
+	// Der Hinweis eines Blocks (z. B. die Supersatz-Erklärung) als Text nur im ersten Schritt des Blocks (E8), in späteren
+	// Schritten (und unter 390 px) über den Info-Knopf an der Zeile darüber; „<Übung>: 30 s je Seite.“ steht an der Übung.
 	const firstOfBlock = (i) => i === 0 || steps[i - 1]?.blockId !== steps[i]?.blockId;
+	const blockNames = (id) => steps.filter((x) => x.blockId === id).flatMap((x) => x.items.flatMap((i) => [i.name, i.swappedFrom?.name]));
+	const hintParts = $derived(cur ? blockHintParts(cur.hint, blockNames(cur.blockId)) : { rest: '', sides: new Set() });
+	// was vom Blockhinweis im Schritt sichtbar dasteht: nur dann blendet sameHint einen ähnlichen Übungshinweis aus
+	const bh = $derived(cur && !skipped(cur.blockId) ? hintParts.rest : '');
+	const shownHint = $derived(cur && firstOfBlock(stepIdx) ? bh : '');
 	function step(it, field, dir) {
 		const v = Math.max(0, num(s.inputs[it.key][field]) + dir * stepFor(it.key, field));
 		s.inputs[it.key][field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
@@ -615,11 +631,15 @@
 			while (list.length <= i) list.push({ ...rec });
 			haptic(record || (isDone(it) && stepDone(cur)) ? 'success' : 'light');
 			rirAsk = it.tracking === 'time' ? null : { itemId: it.id, index: list.length - 1 };
-			showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : noKg ? 'Satz 1 ohne Gewicht erfasst – antippen zum Ändern' : `${shortName(it.name)}: Satz ${i + 1} erfasst`, () => {
+			const undo = () => {
 				s.sets[it.id].length = before;
 				if (!was) celebrated.delete(steps[stepIndexOf(it)]?.id); // erneut erfasst = neuer Übergang
 				clearRest();
-			});
+			};
+			// ohne Gewicht: „Ändern“ im Hinweis selbst, der Satz liegt dann oft unter Pausen-Panel und Hinweis (Review E8)
+			if (noKg) showToast('Satz 1 ohne Gewicht erfasst', undo, { label: 'Ändern', run: () => tapSet(it, 0) });
+			else showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : `${shortName(it.name)}: Satz ${i + 1} erfasst`, undo);
+			placeToast();
 			if (it.rest && list.length < it.sets) {
 				const next = nextAfterRest(it);
 				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
@@ -647,10 +667,26 @@
 		if (it.tracking === 'bodyweight') return validReps(reps) ? { kg: 0, reps } : null;
 		return validKg(num(v.kg)) && validReps(reps) ? { kg: num(v.kg), reps } : null;
 	}
-	function showToast(text, undo) {
+	function showToast(text, undo, action = null) {
 		clearTimeout(toastTimer);
-		toast = { text, undo };
+		toastTop = null;
+		toast = { text, undo, action };
 		toastTimer = setTimeout(() => (toast = null), 5000);
+	}
+	// Liegt der nächste Satz („antippen“) dort, wo der Hinweis unten erscheint (kompakte Karte: Satzraster der zweiten
+	// Übung am unteren Rand), steht der Hinweis oben unter der Kopfzeile statt über dem Satz (Review E8, G).
+	async function placeToast() {
+		await tick();
+		const n = mainEl?.querySelector('.set.next');
+		if (!toast || !n || s.rest) return;
+		const r = n.getBoundingClientRect();
+		const low = innerHeight - TOAST_BOTTOM;
+		if (r.bottom > low - TOAST_H - 8 && r.top < low) toastTop = Math.round(document.querySelector('header.bar')?.getBoundingClientRect().bottom ?? 0) + 8;
+	}
+	function actToast() {
+		const a = toast?.action;
+		closeToast();
+		a?.run();
 	}
 	// Ein neues Sheet mit eigener Aktion unten: der Hinweis des letzten Satzes läge sonst über „Erfassen“/„Übernehmen“
 	function closeToast() {
@@ -941,7 +977,7 @@
 		return [
 			min < 1 ? '< 1 min' : `${min} min`,
 			...(plannedSets ? [`${loggedSets}/${plannedSets} Sätze`] : loggedSets ? [`${loggedSets} ${loggedSets === 1 ? 'Satz' : 'Sätze'}`] : []),
-			...(z2.length ? [`Zone 2 ${z2.reduce((a, x) => a + partMinutes(x.id), 0)} min`] : [])
+			...(z2.length ? [`Zone 2 ${Math.round(z2.reduce((a, x) => a + partMinutes(x.id), 0))} min`] : [])
 		];
 	});
 	let noteOpen = $state(false);
@@ -1144,9 +1180,10 @@
 		{#if !s.ended}
 		{#if cur}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
-				<p class="crumb"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `Supersatz ${cur.group}` : ''].filter(Boolean).join(' · ')}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
+				<p class="crumb"><span class="cl"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `Supersatz ${cur.group}` : ''].filter(Boolean).join(' · ')}</span>{#if bh}<InfoButton small class={firstOfBlock(stepIdx) ? 'bhinfo first' : 'bhinfo'} label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
-				{#if cur.hint && !skipped(cur.blockId) && firstOfBlock(stepIdx)}<p class="bhint">{cur.hint}</p>{/if}
+				{#if bh && bhOpen[cur.id]}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>
+				{:else if bh && firstOfBlock(stepIdx)}<p class="bhint">{bh}</p>{/if}
 				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind)}
 					<div class="skip" class:on={skipped(cur.blockId)}>
 						<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'In der Einheit weglassbar.'}</span>
@@ -1163,13 +1200,11 @@
 							{#if it.group}<span class="tag" aria-label="Supersatz {it.group}">{it.group}</span>{/if}
 							<div class="ttl2">
 								<h3>{cardName(it)}</h3>
-								{#if flag}
-									<!-- Meiden/Klären als Markierung am Namen, nie in der Hinweiszeile (N18): die Reserve-Frage verdrängt sie nie -->
-									<p class="tl-flag tl-flag--{flag.tone} exflag" title={flag.title}>{#if flag.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}{flag.text}</p>
-								{/if}
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
 								{#if isSets}
-									<p class="plan">{#if it.tracking === 'assisted'}Gegengewicht{' · '}{/if}{targetText(it.sets, it.reps, it.tracking)}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {pauseLabel(it.rest).replace(" ", " ")} Pause{/if}</p>
+									<p class="plan">{#if it.tracking === 'assisted'}Gegengewicht{' · '}{/if}{targetText(it.sets, it.reps, it.tracking)}{#if hintParts.sides.has(it.name)}{' je Seite'}{/if}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {pauseLabel(it.rest).replace(" ", " ")} Pause{/if}{#if flag}{' '}<!-- Meiden/Klären als Markierung unter dem Namen, nie in der Hinweiszeile (N18): die Reserve-Frage verdrängt sie nie.
+										Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase (Review E8) --><button class="tl-flag tl-flag--{flag.tone} exflag" aria-expanded={!!flagOpen[it.id]} aria-controls={flagOpen[it.id] ? `flag-${it.id}` : undefined} aria-label={flag.tone === 'avoid' ? flag.text : `Klären – ${flag.text}`} title={flag.title} onclick={() => (flagOpen[it.id] = !flagOpen[it.id])}>{#if flag.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />Meiden{:else}<ShieldQuestionMark aria-hidden="true" />Klären{/if}</button>{/if}</p>
+									{#if flag && flagOpen[it.id]}<p class="tl-bubble flagbub" id="flag-{it.id}">{flag.tone === 'avoid' ? flag.text : flag.title}</p>{/if}
 								{:else if it.type === 'check' && (it.hold || it.reps)}
 									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}`}</p>
 								{/if}
@@ -1194,7 +1229,7 @@
 							{/if}
 						</div>
 						{#if !isSets && !isDone(it)}
-							{#if it.hint && !sameHint(cur.hint, it.hint)}<p class="hint">{it.hint}</p>{/if}
+							{#if it.hint && !sameHint(shownHint, it.hint)}<p class="hint">{it.hint}</p>{/if}
 						{/if}
 						{#if isSets && (!isDone(it) || askable(it))}
 							{@const line = lineOf(it)}
@@ -1227,7 +1262,7 @@
 										<ChevronRight aria-hidden="true" />
 									</button>
 									{#if notes[it.key]}<p class="note"><NotebookPen aria-hidden="true" />{notes[it.key]}</p>
-									{:else if it.hint && !sameHint(cur.hint, it.hint)}<p class="hint">{it.hint}</p>{/if}
+									{:else if it.hint && !sameHint(shownHint, it.hint)}<p class="hint">{it.hint}</p>{/if}
 								{/if}
 							</div>
 						{/if}
@@ -1297,19 +1332,24 @@
 									{/each}
 								</div>
 								{#if plus}
-									<button class="plusbtn" aria-haspopup="dialog" aria-label="Aufwärm- oder Drop-Satz zu {it.name}" onclick={() => openPlus(it)}><Plus /></button>
+									<!-- Geht gerade nichts, öffnet „+“ kein Sheet ohne Handlung, sondern sagt in einer Blase, ab wann es geht -->
+									<button class="plusbtn" class:none={plus.none} aria-haspopup={plus.none ? undefined : 'dialog'} aria-disabled={plus.none ? 'true' : undefined} aria-expanded={plus.none ? plusWhyOpen === it.id : undefined} aria-controls={plus.none && plusWhyOpen === it.id ? `plus-${it.id}` : undefined} aria-label="Aufwärm- oder Drop-Satz zu {it.name}" onclick={() => openPlus(it)}><Plus /></button>
 								{/if}
 							</div>
+							{#if plus?.none && plusWhyOpen === it.id}<p class="tl-bubble" id="plus-{it.id}">{plusWhy(plus)}</p>{/if}
 						{:else if it.type === 'timer'}
 							{#if s.fin.parts?.[it.id]}
 								{@const p = s.fin.parts[it.id]}
 								{@const label = sectionLabel(it.id)}
 								{#if p.device && !actsOpen[it.id]}
 									<!-- Aktivität steht schon fest (Vorgabe bzw. zuletzt gewählt): eine Zeile statt acht Knöpfe (E8) -->
+									<!-- Bei Draußen-Vorgabe trägt schon der Kartentitel die Aktivität: dann kein zweites Mal (keine Dublette) -->
 									<div class="actline">
-										<ActivityIcon key={p.device} />
-										<span>{activityLabel(p.device)}</span>
-										<button class="tl-textbtn" aria-expanded="false" aria-label="Aktivität {label} ändern: {activityLabel(p.device)}" onclick={() => (actsOpen[it.id] = true)}>Ändern</button>
+										{#if outdoorItem(it)}<span></span>{:else}
+											<ActivityIcon key={p.device} />
+											<span>{activityLabel(p.device)}</span>
+										{/if}
+										<button class="tl-textbtn" aria-expanded="false" aria-label="Aktivität {label} ändern: {activityLabel(p.device)}" onclick={() => (actsOpen[it.id] = true)}>{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}</button>
 									</div>
 								{:else}
 									<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
@@ -1402,7 +1442,7 @@
 							{@const p = s.fin.parts[id]}
 							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={p.device ? [] : [{ text: 'Gerät wählen', tone: 'info' }]}>
 								{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
-								{#snippet teaser()}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{partMinutes(id)} min</b>{#if p.avg_hr}{' · '}Ø Puls {p.avg_hr}{/if}{/snippet}
+								{#snippet teaser()}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{#if p.avg_hr}{' · '}Ø Puls {p.avg_hr}{/if}{/snippet}
 								<div class="partbody">
 									<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
 										{#each activitiesFor(presetOf(x.block)) as a (a.key)}
@@ -1439,7 +1479,7 @@
 	</main>
 
 	<!-- Über Leiste bzw. Pausen-Panel; bei offenem Sheet (Übersicht, Steuerung …) stellt sich UndoToast selbst über dessen Oberkante -->
-	<UndoToast {toast} up={restLeft > 0 && !overview} bottom={84 + Math.max(0, restH - REST_BASE_H)} onundo={undoToast} />
+	<UndoToast {toast} up={restLeft > 0 && !overview} bottom={TOAST_BOTTOM + Math.max(0, restH - REST_BASE_H)} top={toastTop} onundo={undoToast} onaction={actToast} />
 
 	<div class="rest" class:show={restLeft > 0} bind:clientHeight={restH} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
 		{#if s.rest?.done}<p class="rdone"><Check aria-hidden="true" />Geschafft: {s.rest.done}</p>{/if}
@@ -1723,6 +1763,14 @@
 	.step { margin-top: 10px; }
 	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
 	.crumb em { font-style: normal; text-transform: none; letter-spacing: 0; }
+	.crumb .cl { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+	/* Blockhinweis: im ersten Schritt als Text, der Info-Knopf dort nur unter 390 px (zweizeiliger Text kostete das Satzraster) */
+	.crumb :global(.bhinfo.first) { display: none; }
+	.bhbub { margin: 6px 0 4px; }
+	@media (max-width: 389px) {
+		.crumb :global(.bhinfo.first) { display: inline-grid; }
+		.bhint { display: none; }
+	}
 	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: anywhere; }
 	.then { margin: 16px 2px 0; font-size: 14px; color: var(--mute); }
 	.then b { color: var(--ink); font-weight: 600; }
@@ -1765,15 +1813,19 @@
 	/* Übungskarte kompakt (Verschlanken N18): beide Übungen eines Supersatzes samt Satzraster über der Schrittnavigation */
 	.it.sc { padding: 10px 12px; margin-top: 8px; }
 	/* Kopf als Raster: Knöpfe nur neben dem Namen, Planzeile, Markierung und Tausch darunter über die ganze Breite (eine Zeile statt zwei) */
-	.it.sc .head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 8px; align-items: center; }
+	.it.sc .head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'tag name swap more'; gap: 0 8px; align-items: center; }
+	/* Einzelübung ohne Supersatz-Kachel: keine leere Spur samt Abstand, Name bündig mit der Planzeile darunter */
+	.it.sc:not(:has(.tag)) .head { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name swap more'; }
 	.it.sc .ttl2 { display: contents; }
-	.it.sc .tag { width: 28px; height: 28px; font-size: 17px; grid-column: 1; grid-row: 1; }
-	.it.sc h3 { grid-column: 2; grid-row: 1; }
-	.it.sc .swapbtn { grid-column: 3; grid-row: 1; }
-	.it.sc .more { grid-column: 4; grid-row: 1; }
+	.it.sc .tag { width: 28px; height: 28px; font-size: 17px; grid-area: tag; }
+	.it.sc h3 { grid-area: name; }
+	.it.sc .swapbtn { grid-area: swap; }
+	.it.sc .more { grid-area: more; }
 	.it.sc .ttl2 > p { grid-column: 1 / -1; }
 	.it.sc .info { margin-block: -6px; }
-	.exflag { margin: 2px 0 0; justify-self: start; }
+	/* Markierung als Kurzwort mit 44-px-Ziel in der Kopfzeile (wie die Rundknöpfe −6 px, damit die Zeile nicht wächst) */
+	/* Meiden/Klären als Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase (Review E8) */
+	.exflag { display: inline-flex; vertical-align: middle; min-height: 44px; margin: -12px 0 -12px 2px; padding: 0 2px; background: transparent; border: 0; border-radius: var(--radius-control); white-space: nowrap; }
 	.it.ok { background: var(--soft); border-color: transparent; }
 	.it.ok h3 { color: var(--mute); }
 	.head { display: flex; align-items: flex-start; gap: 12px; }
@@ -1827,6 +1879,9 @@
 	.morelist button :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.plusopt span { display: grid; gap: 1px; min-width: 0; }
 	.plusopt small { font-size: 13px; color: var(--mute); font-weight: 400; }
+	/* Gesperrt: nur Titel und Icon gedimmt, der Grund bleibt voll lesbar (wie .tl-choice:disabled) */
+	.plusopt:disabled { opacity: 1; cursor: not-allowed; }
+	.plusopt:disabled b, .plusopt:disabled > :global(svg) { opacity: .45; }
 	.mclose { justify-self: center; }
 	.notefield { display: grid; gap: 4px; font-size: 15px; }
 	.notefield small { font-size: 13px; }
@@ -1876,6 +1931,7 @@
 	.set.next { border-color: var(--primary); }
 	.plusbtn { min-height: 56px; padding: 0; background: transparent; border-style: dashed; }
 	.plusbtn :global(svg) { width: 20px; height: 20px; }
+	.plusbtn.none { border-color: var(--border); color: var(--mute); }
 	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: 16px; border-width: 2px; }
 	.set small { font: 500 12px var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
 	.set[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }

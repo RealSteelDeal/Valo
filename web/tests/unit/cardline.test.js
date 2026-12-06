@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardLine, nextSet, lastLabel, plusOptions } from '../../src/lib/cardline.js';
+import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '../../src/lib/cardline.js';
 import { exerciseFlag, LEGACY_SHOULDER } from '../../src/lib/coach.js';
 
 // Einheit, Übungskarte (Verschlanken V15 b, Regel N18) und Abschluss (V16 b, N19)
@@ -33,9 +33,12 @@ test('Meiden/Klären nie in der Hinweiszeile, sondern als Markierung am Namen', 
 	const lz = { key: 'lz', name: 'Latzug', kind: 'kraft', stress: ['overhead'] };
 	assert.equal(exerciseFlag(lz, { v: 1, restrictions }, false)?.tone, 'ask');
 	assert.equal(exerciseFlag({ key: 'bp', name: 'Beinpresse', kind: 'kraft', stress: [] }, { v: 1, restrictions: [] }, false), null);
-	// am Namen der Karte, vor der Hinweiszeile
-	assert.match(page, /<h3>\{cardName\(it\)\}<\/h3>\s*\{#if flag\}/);
+	// unter dem Namen der Karte, vor der Hinweiszeile; als Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase
+	assert.match(page, /Pause\{\/if\}\{#if flag\}\{' '\}<!--[^]*?-->\s*<button class="tl-flag tl-flag--\{flag\.tone\} exflag"/);
 	assert.ok(page.indexOf('class="tl-flag tl-flag--{flag.tone} exflag"') < page.indexOf('<div class="hl" data-line={line}>'));
+	assert.match(page, /<ShieldExclamationPoint aria-hidden="true" \/>Meiden\{:else\}<ShieldQuestionMark aria-hidden="true" \/>Klären\{\/if\}<\/button>/);
+	assert.match(page, /\{flag\.tone === 'avoid' \? flag\.text : flag\.title\}/);
+	assert.match(page, /\.exflag \{ display: inline-flex; vertical-align: middle; min-height: 44px; margin: -12px 0 -12px 2px;/);
 });
 
 test('Nächster Satz in Supersatz-Reihenfolge: nach „Beinpresse · Satz 1“ kommt „Latzug · Satz 1“', () => {
@@ -63,12 +66,46 @@ test('„+“ am Satzraster: Aufwärmsätze vor dem ersten Satz ab 20 kg, Drop-S
 	assert.equal(plusOptions({ tracking: 'bodyweight' }), null);
 	assert.equal(plusOptions({ tracking: 'time' }), null);
 	const warm = [{ kg: 30, reps: 10 }];
-	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm, work: 0 }), { warm: { ok: true, why: '' }, drop: { ok: false, why: 'nach dem ersten Satz' } });
+	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm, kg: 60, work: 0 }), { warm: { ok: true, why: '' }, drop: { ok: false, why: 'nach dem ersten Satz' }, none: false });
+	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm: [], kg: 10, work: 0 }).warm, { ok: false, why: 'ab 20 kg im Gewichtsfeld' });
 	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm: [], work: 0 }).warm, { ok: false, why: 'ab 20 kg im Gewichtsfeld' });
 	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm, work: 0, warmed: 2 }).warm, { ok: false, why: 'schon angelegt' });
-	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm: [], work: 1 }), { warm: { ok: false, why: 'nur vor dem ersten Satz' }, drop: { ok: true, why: '' } });
+	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm: [], work: 1 }), { warm: { ok: false, why: 'nur vor dem ersten Satz' }, drop: { ok: true, why: '' }, none: false });
 	// Gegengewicht: nur Drop-Satz (Aufwärmsätze gibt es nur bei Gewicht × Wdh)
-	assert.deepEqual(plusOptions({ tracking: 'assisted', work: 1 }), { drop: { ok: true, why: '' } });
+	assert.deepEqual(plusOptions({ tracking: 'assisted', work: 1 }), { drop: { ok: true, why: '' }, none: false });
+	assert.equal(plusOptions({ tracking: 'assisted', work: 0 }).none, true);
+});
+
+test('„+“: Scheiben-Übung mit 20 kg (Vorschlag rundet aufs Leergewicht) nennt nicht „ab 20 kg“; nichts möglich → Blase statt Sheet', () => {
+	// warmupSets liefert bei 20 kg und Leergewicht 20 kg keinen Vorschlag unter dem Arbeitsgewicht
+	const o = plusOptions({ tracking: 'weight_reps', warm: [], kg: 20, work: 0 });
+	assert.deepEqual(o.warm, { ok: false, why: 'kein leichteres Gewicht möglich' });
+	assert.equal(o.none, true);
+	assert.equal(plusOptions({ tracking: 'weight_reps', warm: [], kg: '62,5'.replace(',', '.'), work: 0 }).warm.why, 'kein leichteres Gewicht möglich');
+	assert.equal(plusWhy(plusOptions({ tracking: 'weight_reps', warm: [], kg: 0, work: 0 })), 'Aufwärmsätze: ab 20 kg im Gewichtsfeld. Drop-Satz: nach dem ersten Satz.');
+	assert.equal(plusWhy(plusOptions({ tracking: 'assisted', work: 0 })), 'Drop-Satz: nach dem ersten Satz.');
+	assert.match(page, /if \(opts\.none\) return \(plusWhyOpen = /);
+	assert.match(page, /aria-disabled=\{plus\.none \? 'true' : undefined\}/);
+	// gesperrte Optionen im Sheet: Grund voll lesbar, nur Titel und Icon gedimmt
+	assert.match(page, /\.plusopt:disabled \{ opacity: 1; cursor: not-allowed; \}/);
+	assert.match(page, /\.plusopt:disabled b, \.plusopt:disabled > :global\(svg\) \{ opacity: \.45; \}/);
+});
+
+test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Rest bleibt; in späteren Schritten über den Info-Knopf', () => {
+	const hint = 'Supersätze: Übung 1 → direkt Übung 2 → Pause → wieder von vorn. Seitstütz: 30 s je Seite. Pallof Press: 10 je Seite.';
+	const p = blockHintParts(hint, ['Beinpresse', 'Latzug', 'Seitstütz', 'Pallof Press']);
+	assert.equal(p.rest, 'Supersätze: Übung 1 → direkt Übung 2 → Pause → wieder von vorn.');
+	assert.deepEqual([...p.sides], ['Seitstütz', 'Pallof Press']);
+	// Übung nicht im Block: Satz bleibt im Hinweis
+	assert.equal(blockHintParts('Seitstütz: 30 s je Seite.', ['Latzug']).rest, 'Seitstütz: 30 s je Seite.');
+	assert.deepEqual(blockHintParts('', ['x']), { rest: '', sides: new Set() });
+	assert.equal(blockHintParts('Zone 2. Nach der Hälfte darfst du das Gerät wechseln.', []).rest, 'Zone 2. Nach der Hälfte darfst du das Gerät wechseln.');
+	// Planzeile mit „je Seite“, Blockhinweis im ersten Schritt als Text, sonst Info-Knopf; sameHint nur gegen Sichtbares
+	assert.match(page, /\{#if hintParts\.sides\.has\(it\.name\)\}\{' je Seite'\}\{\/if\}/);
+	assert.match(page, /\{:else if bh && firstOfBlock\(stepIdx\)\}<p class="bhint">\{bh\}<\/p>/);
+	assert.match(page, /<InfoButton small class=\{firstOfBlock\(stepIdx\) \? 'bhinfo first' : 'bhinfo'\}/);
+	assert.equal(page.match(/sameHint\(shownHint, it\.hint\)/g).length, 2);
+	assert.doesNotMatch(page, /sameHint\(cur\.hint/);
 });
 
 test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Drop-Satz“ auf der Karte, Stepper mit Einheit im Feld', () => {
@@ -83,10 +120,15 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	assert.ok(page.indexOf('<RirPicker compact') < page.indexOf('<div class="setrow"'));
 	// Wischen bleibt auf Satzraster und „+“ aus
 	assert.match(page, /closest\?\.\('input, textarea, select, \.sets, \.setrow'\)/);
-	// Satz 1 ohne Gewicht: sagen, wie man es ändert
-	assert.match(page, /'Satz 1 ohne Gewicht erfasst – antippen zum Ändern'/);
-	// Supersatz-Erklärung nur im ersten Schritt eines Blocks
-	assert.match(page, /cur\.hint && !skipped\(cur\.blockId\) && firstOfBlock\(stepIdx\)/);
+	// Satz 1 ohne Gewicht: „Ändern“ im Hinweis selbst (der Satz liegt dann oft unter Pausen-Panel und Hinweis)
+	assert.match(page, /showToast\('Satz 1 ohne Gewicht erfasst', undo, \{ label: 'Ändern', run: \(\) => tapSet\(it, 0\) \}\)/);
+	// Hinweis oben, wenn er unten den nächsten Satz verdecken würde
+	assert.match(page, /top=\{toastTop\}/);
+	assert.match(read('src/lib/UndoToast.svelte'), /\.toast\.attop \{ bottom: auto; top: var\(--toast-top\); \}/);
+	// Einzelübung ohne Supersatz-Kachel: keine leere Spur, Name bündig mit der Planzeile
+	assert.match(page, /\.it\.sc:not\(:has\(\.tag\)\) \.head \{ grid-template-columns: minmax\(0, 1fr\) auto auto; grid-template-areas: 'name swap more'; \}/);
+	// Zone 2 im Abschluss ganzzahlig
+	assert.match(page, /`Zone 2 \$\{Math\.round\(z2\.reduce/);
 });
 
 test('Kompakte Reserve-Frage: „Was heißt das?“ als Info-Knopf mit Blase, Erklärung mit [13] bleibt', () => {
@@ -98,7 +140,9 @@ test('Kompakte Reserve-Frage: „Was heißt das?“ als Info-Knopf mit Blase, Er
 
 test('Timer-Karte: Aktivität als Zeile mit „Ändern“, Dauer erst nach „von X min“, „Weiteres Gerät“ mit Lucide-Plus', () => {
 	assert.match(page, /\{#if p\.device && !actsOpen\[it\.id\]\}/);
-	assert.match(page, />Ändern<\/button>/);
+	assert.match(page, /\{outdoorItem\(it\) \? 'Aktivität ändern' : 'Ändern'\}<\/button>/);
+	// bei Draußen-Vorgabe steht die Aktivität schon im Titel: Zeile ohne Namen
+	assert.match(page, /\{#if outdoorItem\(it\)\}<span><\/span>\{:else\}\s*<ActivityIcon key=\{p\.device\} \/>/);
 	assert.match(page, /aria-label="von \{mins\} min – Dauer \{sectionLabel\(it\.id\)\} ändern"/);
 	assert.match(page, /\{#if durOpen\[it\.id\]\}\s*<div class="dur"/);
 	assert.doesNotMatch(page, />\+ Weiteres Gerät</);

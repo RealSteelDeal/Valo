@@ -7,8 +7,10 @@
 	import { quintOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 
-	/** toast: { text, undo? } | null; up: über ein Panel am unteren Rand angehoben; bottom: Abstand in px über dem Safe-Area-Rand. */
-	let { toast = null, up = false, bottom = 84, onundo } = $props();
+	/** toast: { text, undo?, action?: { label } } | null (action ersetzt „Rückgängig“ durch einen eigenen Knopf, onaction);
+	 *  up: über ein Panel am unteren Rand angehoben; bottom: Abstand in px über dem Safe-Area-Rand;
+	 *  top: px ab oberem Rand – der Hinweis steht oben, z. B. wenn er unten den nächsten Knopf verdecken würde. */
+	let { toast = null, up = false, bottom = 84, top = null, onundo, onaction } = $props();
 
 	let lift = $state(null); // Abstand vom unteren Rand bis über das offene Sheet, sonst null
 	let height = $state(0);
@@ -28,11 +30,13 @@
 </script>
 
 {#if toast}
-	<div class="toast" class:up={up && lift == null} class:over={lift != null} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" in:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
+	{@const atTop = top != null && lift == null}
+	<div class="toast" class:up={up && lift == null && !atTop} class:over={lift != null} class:attop={atTop} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-top={atTop ? `${top}px` : undefined} style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" in:fly={{ y: atTop ? -16 : 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
 		<span>{toast.text}</span>
 		<!-- E9 b: Restzeit für „Rückgängig“ (5 s, linear, scaleX); ein neuer Hinweis beginnt von vorn -->
-		{#if toast.undo}{#key toast}<i class="left" aria-hidden="true"></i>{/key}{/if}
-		{#if toast.undo}<button onclick={() => onundo?.()}>Rückgängig</button>{/if}
+		{#if toast.undo || toast.action}{#key toast}<i class="left" aria-hidden="true"></i>{/key}{/if}
+		{#if toast.action}<button onclick={() => onaction?.()}>{toast.action.label}</button>
+		{:else if toast.undo}<button onclick={() => onundo?.()}>Rückgängig</button>{/if}
 	</div>
 {/if}
 
@@ -49,6 +53,7 @@
 	/* über der Oberkante des offenen Sheets, aber nie unter die Statusleiste (sehr hohes Sheet: dann über dessen Titel) */
 	.toast.over { bottom: min(var(--toast-lift), calc(100dvh - env(safe-area-inset-top) - 8px - var(--toast-h))); }
 	/* über dem Pausen-Panel der Einheit, gleiche Bewegung wie das Panel (222 − 84 px) */
+	.toast.attop { bottom: auto; top: var(--toast-top); }
 	.toast.up { translate: 0 -138px; transition-duration: 300ms; transition-timing-function: var(--ease-sheet); }
 	.toast span { flex: 1; min-width: 0; }
 	/* Gegenfarbe des Hinweises statt --primary: Orange hat auf der Umkehrfläche nur etwa 2,5 : 1 (themeColor.test.js) */

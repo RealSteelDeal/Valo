@@ -593,6 +593,8 @@ export async function plusMenu(page, name, option) {
 export async function plusOffers(page, name) {
 	const btn = page.getByRole('button', { name: `Aufwärm- oder Drop-Satz zu ${name}` });
 	if (!(await btn.count())) return { warm: false, drop: false };
+	// geht gerade nichts, öffnet „+“ kein Sheet (nur eine Blase mit dem Grund)
+	if ((await btn.first().getAttribute('aria-disabled')) === 'true') return { warm: false, drop: false };
 	await btn.first().click();
 	const sheet = page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' });
 	const state = async (label) => {

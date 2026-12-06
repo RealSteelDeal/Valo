@@ -42,13 +42,38 @@ export function lastLabel({ last = '', tracking = 'weight_reps', plates = false 
 
 /**
  * Was „+“ am Satzraster anbietet (Aufwärm- und Drop-Satz), je mit Grund, wenn es gerade nicht geht. Nur bei Gewicht × Wdh
- * und Gegengewicht (sonst kein „+“). warm = Vorschläge aus warmupSets, work = erfasste Arbeitssätze, warmed = schon
- * angelegte Aufwärmsätze. → null oder { warm: { ok, why }, drop: { ok, why } } (warm fehlt bei Gegengewicht).
+ * und Gegengewicht (sonst kein „+“). warm = Vorschläge aus warmupSets, kg = Eingabe im Gewichtsfeld, work = erfasste
+ * Arbeitssätze, warmed = schon angelegte Aufwärmsätze. Ohne Vorschlag trotz ≥ 20 kg (Scheiben-Übung, gerundet auf das
+ * Leergewicht) heißt der Grund nicht „ab 20 kg“, sondern „kein leichteres Gewicht möglich“.
+ * → null oder { warm: { ok, why }, drop: { ok, why }, none } (warm fehlt bei Gegengewicht; none = nichts geht gerade).
  */
-export function plusOptions({ tracking, warm = [], work = 0, warmed = 0 }) {
+export function plusOptions({ tracking, warm = [], kg = 0, work = 0, warmed = 0 }) {
 	if (tracking !== 'weight_reps' && tracking !== 'assisted') return null;
 	const drop = work > 0 ? { ok: true, why: '' } : { ok: false, why: 'nach dem ersten Satz' };
-	if (tracking === 'assisted') return { drop };
-	const why = work > 0 ? 'nur vor dem ersten Satz' : warmed > 0 ? 'schon angelegt' : warm.length ? '' : 'ab 20 kg im Gewichtsfeld';
-	return { warm: { ok: !why, why }, drop };
+	if (tracking === 'assisted') return { drop, none: !drop.ok };
+	const why = work > 0 ? 'nur vor dem ersten Satz' : warmed > 0 ? 'schon angelegt' : warm.length ? ''
+		: Number(kg) >= 20 ? 'kein leichteres Gewicht möglich' : 'ab 20 kg im Gewichtsfeld';
+	return { warm: { ok: !why, why }, drop, none: !!why && !drop.ok };
+}
+
+/** Grund-Text für ein gesperrtes „+“ (alles gesperrt): „Aufwärmsätze: ab 20 kg im Gewichtsfeld. Drop-Satz: nach dem ersten Satz.“ */
+export function plusWhy(opts) {
+	if (!opts) return '';
+	return [opts.warm && `Aufwärmsätze: ${opts.warm.why}.`, `Drop-Satz: ${opts.drop.why}.`].filter(Boolean).join(' ');
+}
+
+/**
+ * Blockhinweis zerlegen: Sätze „<Übung>: 30 s je Seite.“ (Planvorschlag und Plan aktualisieren schreiben die Dosis einseitiger
+ * Übungen so in den Hinweis des Blocks) gehören an die Übung, nicht an den Schritt. names = Übungsnamen des Blocks.
+ * → { rest: übriger Hinweis, sides: Set der Namen mit „je Seite“ }
+ */
+export function blockHintParts(hint = '', names = []) {
+	const sides = new Set();
+	const rest = [];
+	for (const sentence of String(hint || '').split(/(?<=\.)\s+/)) {
+		const name = names.find((n) => n && sentence.startsWith(`${n}: `) && /\bje Seite\.?$/.test(sentence));
+		if (name) sides.add(name);
+		else if (sentence.trim()) rest.push(sentence.trim());
+	}
+	return { rest: rest.join(' '), sides };
 }
