@@ -342,7 +342,7 @@ test('Bestandskonto noch nie gefragt: „Deine Daten“ einmal, freiwillig, ohne
 	// ohne Sperre: Hochladen und Schreiben gehen weiter (alte App des Betreibers, D10)
 	await bar.getByRole('button', { name: 'Nicht jetzt' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect.poll(() => db.user.onboarding?.privacy).toBe(5);
+	await expect.poll(() => db.user.onboarding?.privacy).toBe(6); // aktuelle Fassung (seit EF-3)
 	expect(db.consent).toEqual([]);
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -379,6 +379,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	expect(await page.evaluate(() => window.__startSeen)).toBe(false);
 	await expect(page.getByText('Fassung 4', { exact: true })).toBeVisible();
 	await expect(page.getByText('Fassung 5', { exact: true })).toBeVisible();
+	await expect(page.getByText('Fassung 6', { exact: true })).toBeVisible();
 	await expect(page.getByText(/Serie pausieren/)).toBeVisible();
 	await expect(page.getByText('Fassung 3', { exact: true })).toHaveCount(0);
 	// B schon erteilt: Stand statt leerem Häkchen (Review F6)
@@ -387,7 +388,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	await expect(page.locator('[data-consent="b"]').getByRole('link', { name: /Einstellungen → Datenschutz/ })).toHaveAttribute('href', '/einstellungen#datenschutz');
 	await page.locator('label[data-consent="a"]').click();
 	await page.locator('.cs-bar').getByRole('button', { name: 'Zustimmen' }).click();
-	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:5:policy']);
+	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:6:policy']);
 	await expect(page).toHaveURL(/\/$/);
 });
 
