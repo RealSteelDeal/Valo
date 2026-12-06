@@ -61,6 +61,7 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	await expect(p1).toHaveAttribute('aria-invalid', 'false');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('.perr')).toHaveText(['Mindestens 12 Zeichen.']);
+	await expect(page.getByText('Mindestens 12 Zeichen.'), 'nicht als Hinweis und Fehler doppelt').toHaveCount(1);
 	await p1.fill(PASS);
 	await expect(page.locator('#pp-strength')).toContainText('Stärke:');
 	await p2.fill(`${PASS}x`);
@@ -484,15 +485,24 @@ for (const width of [390, 360]) {
 				.filter(({ r }) => r.height < 44 || r.width < 44).map(({ t }) => t));
 			expect(small).toEqual([]);
 			expect(await page.locator('main button.primary:visible').count()).toBe(0);
+			await expect(page.getByText('Ändern geht nur mit Netz.'), 'online kein Status ohne Handlungsbedarf').toHaveCount(0);
+			// Nebenaktionen gleich gebaut: auch „Schlüssel neu erzeugen“ nur so breit wie der Text
+			const rekey = await page.getByRole('button', { name: 'Schlüssel neu erzeugen' }).boundingBox();
+			expect(rekey.width).toBeLessThan(width - 64);
 			await shot(page, `entsperrt-${width}-${scheme}`);
 			await page.getByRole('button', { name: 'Passphrase ändern' }).click();
 			expect(await page.locator('main button.primary:visible').count()).toBe(1);
+			await page.getByRole('button', { name: 'Passphrase vergessen? Mit Wiederherstellungscode' }).click();
+			await expect(page.getByText('24 Zeichen in 6 Blöcken')).toBeVisible();
+			expect(await page.getByLabel('Wiederherstellungscode').getAttribute('placeholder')).toBeNull();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 			await shot(page, `aendern-${width}-${scheme}`);
 			await page.getByRole('button', { name: 'Abbrechen' }).click();
 			await page.getByRole('button', { name: 'Verschlüsselte Angaben zurücksetzen' }).click();
 			const sheet = page.getByRole('dialog');
 			await expect(sheet).toContainText('Tipp-Einstellungen');
+			await expect(sheet).toContainText('Das lässt sich nicht rückgängig machen – auch nicht durch den Betreiber.');
+			await expect(sheet).not.toContainText('Daten verloren');
 			await sheet.getByRole('button', { name: 'Weiter' }).click();
 			await expect(sheet.getByRole('button', { name: 'Endgültig zurücksetzen' })).toBeVisible();
 			const box = await sheet.getByRole('button', { name: 'Abbrechen' }).boundingBox();

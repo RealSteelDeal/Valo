@@ -91,6 +91,7 @@
 	}
 	function start(f) {
 		clearFields();
+		passPrep = null;
 		flow = f; step = 'form'; done = ''; notice = ''; justSetup = false;
 		if (f !== 'repass') { recover = null; unlocked = false; }
 		scrollTo({ top: 0 });
@@ -122,6 +123,11 @@
 		notice = setupErrorText(err);
 	}
 	const FIELD_ERRORS = new Set(['wrong_passphrase', 'wrong_code', 'bad_code', 'pause']);
+	// Wie der Code aussieht (statt eines Platzhalters, der bei 360 px nicht ins Feld passt).
+	const CODE_HINT = '24 Zeichen in 6 Blöcken; Bindestriche, Leerzeichen und Kleinbuchstaben gehen auch.';
+	// „Passphrase ändern“ in einem Schritt: Kam die Antwort nicht an (`unsure`), prüft der nächste Tipp mit demselben
+	// vorbereiteten Stand, ob er gespeichert ist – neu vorbereitet ginge es mit der bisherigen Passphrase nicht mehr.
+	let passPrep = null; // { key, prep }
 
 	async function submitForm(e) {
 		e.preventDefault();
@@ -139,10 +145,14 @@
 			else if (flow === 'code') showCode(await prepareCryptChange({ current, newCode: true }));
 			else if (viaCode) showCode(await prepareCryptChange({ current, passphrase: pass1, newCode: true }));
 			else {
-				await commitCryptChange(await prepareCryptChange({ current, passphrase: pass1 }));
+				const key = `${cur}\n${pass1}`;
+				if (passPrep?.key !== key) passPrep = { key, prep: await prepareCryptChange({ current, passphrase: pass1 }) };
+				await commitCryptChange(passPrep.prep);
+				passPrep = null;
 				finish(DONE.pass);
 			}
 		} catch (err) {
+			if (err?.code !== 'unsure') passPrep = null;
 			if (FIELD_ERRORS.has(err?.code) || unlockPausedUntil()) curErr = setupErrorText(unlockPausedUntil() ? { code: 'pause' } : err);
 			else if (['already', 'changed', 'not_on'].includes(err?.code)) overtaken(err);
 			else fail = setupErrorText(err);
@@ -285,7 +295,7 @@
 				<p>Für den Fall, dass du Passphrase und Code nicht mehr weißt: Die App erzeugt einen neuen Schlüssel, verschlüsselt deine Angaben und Fortschrittsfotos damit neu und gibt dir eine neue Passphrase und einen neuen Code.</p>
 				<p class="mute">Deine anderen Geräte fragen danach einmal nach der neuen Passphrase.</p>
 			{:else if flow === 'repass'}
-				<p>Du hast mit dem Wiederherstellungscode entsperrt. Leg eine neue Passphrase fest; danach bekommst du auch einen neuen Code, weil der bisherige im Spiel war.</p>
+				<p>Du hast mit dem Wiederherstellungscode entsperrt. Leg eine neue Passphrase fest. Danach bekommst du auch einen neuen Code, weil du den bisherigen gerade benutzt hast.</p>
 			{:else if flow === 'code'}
 				<p class="mute">Der bisherige Code gilt danach nicht mehr. Deine Passphrase bleibt.</p>
 			{:else}
@@ -295,7 +305,8 @@
 				<div class="fld">
 					{#if viaCode}
 						<label for="cur-code">Wiederherstellungscode</label>
-						<input id="cur-code" class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" bind:value={curCode} oninput={() => (curErr = '')} aria-invalid={!!curShown} />
+						<input id="cur-code" class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="cur-code-hint" bind:value={curCode} oninput={() => (curErr = '')} aria-invalid={!!curShown} />
+						<small class="mute" id="cur-code-hint">{CODE_HINT}</small>
 					{:else}
 						<label for="cur-pass">{flow === 'pass' ? 'Bisherige Passphrase' : 'Passphrase'}</label>
 						<SecretInput id="cur-pass" bind:value={cur} bind:show={showCur} invalid={!!curShown} label="Bisherige Passphrase anzeigen" />
@@ -332,8 +343,8 @@
 		</section>
 		<section data-testid="vault-keys">
 			<SectionTitle icon={KeyRound} title="Passphrase und Code" />
-			<p class="mute">Ohne Passphrase und Code sind verschlüsselte Angaben verloren – auch für den Betreiber. Ändern geht nur mit Netz.</p>
-			{#if !online}<p class="mute" role="status">Ohne Netz nicht möglich.</p>{/if}
+			<p class="mute">Ohne Passphrase und Code sind verschlüsselte Angaben verloren – auch für den Betreiber.</p>
+			{#if !online}<p class="mute" role="status">Ändern geht nur mit Netz.</p>{/if}
 			<div class="actions">
 				<button type="button" class="secondary" disabled={!online} onclick={() => start('pass')}>Passphrase ändern</button>
 				<button type="button" class="secondary" disabled={!online} onclick={() => start('code')}>Neuen Code erzeugen</button>
@@ -365,7 +376,8 @@
 			<form class="vform" onsubmit={unlock} novalidate>
 				{#if useCode}
 					<label>Wiederherstellungscode
-						<input class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" bind:value={unlockCode} aria-invalid={!!(unlockEmpty || unlockErr)} />
+						<input class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="unlock-code-hint" bind:value={unlockCode} aria-invalid={!!(unlockEmpty || unlockErr)} />
+						<small class="mute" id="unlock-code-hint">{CODE_HINT}</small>
 						{#if unlockEmpty || unlockErr}<small class="perr" role="alert">{unlockEmpty || unlockErr}</small>{/if}
 					</label>
 				{:else}
@@ -438,7 +450,7 @@
 	.codein { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; text-transform: uppercase; }
 	.actions { display: flex; flex-wrap: wrap; gap: 8px; }
 	.forgot { display: grid; gap: 10px; padding-top: 4px; }
-	.vaultpage section > .danger-out, .forgot > .danger-out { justify-self: start; }
+	.vaultpage section > .danger-out, .forgot > button { justify-self: start; }
 	.vaultpage .tl-textbtn { justify-self: start; }
 	.wide { width: 100%; }
 	.startbar {

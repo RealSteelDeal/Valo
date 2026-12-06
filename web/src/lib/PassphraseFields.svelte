@@ -17,7 +17,8 @@
 	<SecretInput id="pp1" bind:value={pass1} bind:show autocomplete="new-password" invalid={!!errs.first} describedby="pp-strength" label="Passphrase anzeigen" />
 	<div class="meter" id="pp-strength" aria-live="polite">
 		<span class="bars" aria-hidden="true">{#each [1, 2, 3, 4] as b (b)}<i class:on={strength.bars >= b} data-bars={strength.bars}></i>{/each}</span>
-		<small>{strength.word ? `Stärke: ${strength.word}` : `Mindestens ${MIN_PASSPHRASE} Zeichen.`}</small>
+		<!-- nach einem Versuch steht „Mindestens 12 Zeichen.“ schon als Fehler darunter: nicht doppelt -->
+		{#if strength.word || !errs.first}<small>{strength.word ? `Stärke: ${strength.word}` : `Mindestens ${MIN_PASSPHRASE} Zeichen.`}</small>{/if}
 	</div>
 	{#if errs.first}<small class="perr">{errs.first}</small>{/if}
 </div>

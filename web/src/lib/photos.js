@@ -14,7 +14,7 @@ import { reachedServer } from './safeSend.js';
 import { newClientId } from './outbox.js';
 import { isLegacyAccount } from './legacy.js';
 import { noteVault } from './userField.js';
-import { loadVaultKey, onVaultKey } from './vaultKey.js';
+import { loadVaultKey, onVaultKey, vaultPaused, onVaultResume } from './vaultKey.js';
 import { sealed, sealPhoto, openPhoto, wrapFor, addNextKey, promoteNext } from './photoCrypt.js';
 import { readPhotoQueue, pendingPhoto, putPendingPhoto, removePendingPhoto, notifyPhotoQueue } from './photoQueue.js';
 
@@ -565,6 +565,20 @@ const changing = new Set();
 const skipped = new Set();
 /** Laufender Upload (Promise) oder null. */
 export const uploadingPhotos = () => running;
+// Angehalten (Schlüssel neu erzeugen, Zurücksetzen; F-E5): Upload bzw. Umladen setzen aus und folgen nach dem Freigeben.
+let resume = false;
+const held = () => {
+	if (!vaultPaused()) return false;
+	resume = true;
+	return true;
+};
+onVaultResume(() => {
+	if (!resume) return;
+	resume = false;
+	flushPhotosIfWaiting().catch(() => {});
+});
+/** Erfüllt, wenn kein Upload und kein Umladen mehr läuft (beide setzen aus, solange angehalten ist). */
+export const photosIdle = () => Promise.all([running, converting].map((p) => p?.catch(() => {})));
 
 /**
  * Wartendes Foto ändern (Datum, Ansicht; fehlende Felder bleiben) bzw. löschen (fields = null); nicht während eines
@@ -698,11 +712,13 @@ async function uploadContext() {
 }
 
 async function doFlush() {
+	if (held()) return;
 	const ctx = await uploadContext();
 	// „Später“ bzw. gesperrt: bleibt wartend, bis eingerichtet bzw. entsperrt ist (onVaultKey startet den Upload).
 	if (!ctx || (ctx.mode !== 'plain' && ctx.mode !== 'encrypt')) return;
 	const { uid, key, mode } = ctx;
 	for (const { client_id } of await readPhotoQueue()) {
+		if (held()) return; // Schlüssel wechselt: mit dem neuen Stand weiter
 		if (changing.has(client_id)) { skipped.add(client_id); continue; }
 		const it = await pendingPhoto(client_id);
 		if (!it) continue; // inzwischen gelöscht
@@ -792,6 +808,7 @@ export function convertPhotos() {
 }
 
 async function doConvert() {
+	if (held()) return 0;
 	const ctx = await uploadContext();
 	if (!ctx || ctx.mode !== 'encrypt') return 0;
 	const { uid, key } = ctx;
@@ -810,6 +827,7 @@ async function doConvert() {
 		for (const r of plain) {
 			// Fehler je Foto (Review P4-7): vorübergehend → abbrechen und später weiter, dauerhaft (z. B. Datei fehlt,
 			// 404) → nur dieses Foto auslassen, damit es die übrigen nicht blockiert.
+			if (held()) { later = true; break; }
 			try {
 				if (removed.has(r.id)) continue; // gerade gelöscht (Seite): nicht verschlüsselt neu anlegen
 				const res = await convertFor(r, byCid, uid, key);
@@ -821,8 +839,9 @@ async function doConvert() {
 			}
 			setProgress({ done: ++done, total: plain.length });
 		}
-		// `next` übernehmen, auch wenn das Umladen abbrach bzw. Fotos ausgelassen wurden
-		if (promote.length) {
+		// `next` übernehmen, auch wenn das Umladen abbrach bzw. Fotos ausgelassen wurden (nicht während eines Wechsels)
+		if (promote.length && held()) later = true;
+		else if (promote.length) {
 			try { await updateEncs(promote); } catch (e) { if (retryLater(e)) later = true; }
 		}
 		if (!later) converted.add(tag); // dauerhafte Abweisungen: in dieser Seite nicht wieder versuchen

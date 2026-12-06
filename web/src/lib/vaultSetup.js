@@ -4,12 +4,16 @@ import {
 	vaultErrorText, formatCode, normalizeCode, toStorable, rewrapPassphrase, newRecoveryCode, passphraseStrength, validPassphrase,
 	codeBlock, pickBlock, checkBlock, CODE_BLOCKS, MIN_PASSPHRASE
 } from './vault.js';
-import { setVaultKey, loadVaultKey, dropVaultKey, onVaultKey } from './vaultKey.js';
+import { setVaultKey, loadVaultKey, dropVaultKey, onVaultKey, pauseVault } from './vaultKey.js';
 import {
 	secretValues, settleSecretValues, discardSecretValues, noteVault, vaultState, emptyValue, pendingUserFields
 } from './userField.js';
 import { isLegacyAccount } from './legacy.js';
-import { preparePhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine } from './photos.js';
+import {
+	preparePhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine, photosIdle
+} from './photos.js';
+import { pendingPhotoCount, removeAllPendingPhotos } from './photoQueue.js';
+import { reachedServer } from './safeSend.js';
 import { checkPassword } from './accountApi.js';
 
 // Reine Hilfen aus vault.js für die Oberfläche (Stärke, Code-Blöcke); die Seite und ihre Bausteine importieren vault.js
@@ -37,7 +41,8 @@ const TEXTS = {
 	locked: 'Erst auf diesem Gerät entsperren.',
 	photos: 'Nicht alle Fortschrittsfotos ließen sich löschen. Die übrigen verschlüsselten Angaben sind noch da – bitte noch einmal versuchen.',
 	password: 'Das Passwort stimmt nicht.',
-	limit: 'Zu viele Versuche – in ein paar Minuten nochmal versuchen.'
+	limit: 'Zu viele Versuche – in ein paar Minuten nochmal versuchen.',
+	unsure: 'Die Antwort des Servers kam nicht an – ob es gespeichert ist, ist unklar. Mit Netz bitte noch einmal tippen, die App prüft es dann.'
 };
 /** Deutscher Text zu einem Fehler beim Einrichten bzw. Entsperren. */
 export const setupErrorText = (e) => TEXTS[e?.code] || vaultErrorText(e);
@@ -54,6 +59,23 @@ function requireOnline() {
 }
 // Ein Netz- bzw. Serverfehler (kein VaultError) bekommt eine eigene Kennung, damit die Oberfläche ihn nennt.
 const asServer = (e) => (e instanceof VaultError ? e : Object.assign(new VaultError(e?.status === 0 || !online() ? 'offline' : 'server'), { cause: e }));
+
+/**
+ * Ein Update ist gescheitert: Kam nur die Antwort nicht an (Abriss nach 2xx, 502 vom Proxy nach dem Speichern), sagt erst
+ * der Stand am Server, ob es gespeichert ist. `landed(rec)` prüft den Zielzustand. → true (gespeichert), sonst wirft es:
+ * `unsure`, wenn sich das nicht klären lässt und der Server die Anfrage nicht ausdrücklich abgewiesen hat (4xx), sonst
+ * wie bisher (`offline`/`server`: nichts geändert).
+ */
+async function settleUpdate(uid, e, landed) {
+	let rec = null;
+	try {
+		rec = await users().getOne(uid, { fields: 'e2e_on,crypt' });
+	} catch { /* Stand nicht abrufbar */ }
+	if (rec && landed(rec)) return true;
+	const rejected = !reachedServer(e) && e?.status >= 400 && e.status < 500;
+	if (!rec && !rejected) throw Object.assign(new VaultError('unsure'), { cause: e });
+	throw asServer(e);
+}
 
 /** Kann dieses Gerät verschlüsseln (WebCrypto im sicheren Kontext)? Ohne: Hinweis statt Einrichten (5.6). */
 export const canEncrypt = () => available();
@@ -222,7 +244,9 @@ export async function prepareCryptChange({ current, passphrase, newCode = false 
 	return { server: o.server, crypt, code };
 }
 
-const sameCrypt = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// Vergleich unabhängig von der Reihenfolge der Schlüssel (der Server kann JSON anders ordnen als der Client).
+const canon = (x) => (Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon(x[k])])) : x);
+const sameCrypt = (a, b) => JSON.stringify(canon(a ?? null)) === JSON.stringify(canon(b ?? null));
 
 /**
  * Geändertes `crypt` speichern (ein Update). Hat ein anderes Gerät `crypt` inzwischen geändert (Passphrase, Code oder
@@ -236,14 +260,18 @@ export async function commitCryptChange(prep) {
 		noteVault(uid, rec);
 		throw new VaultError('not_on');
 	}
-	if (!sameCrypt(rec.crypt, prep.server)) {
-		noteVault(uid, rec);
-		throw new VaultError('changed');
-	}
-	try {
-		await users().update(uid, { crypt: prep.crypt });
-	} catch (e) {
-		throw asServer(e);
+	// Schon gespeichert (beim ersten Versuch kam nur die Antwort nicht an): fertig, nicht „anderes Gerät“.
+	const mine = (r) => !!r.e2e_on && sameCrypt(r.crypt, prep.crypt);
+	if (!mine(rec)) {
+		if (!sameCrypt(rec.crypt, prep.server)) {
+			noteVault(uid, rec);
+			throw new VaultError('changed');
+		}
+		try {
+			await users().update(uid, { crypt: prep.crypt });
+		} catch (e) {
+			await settleUpdate(uid, e, mine);
+		}
 	}
 	noteVault(uid, { e2e_on: true, crypt: prep.crypt });
 }
@@ -259,7 +287,7 @@ export async function prepareKeyChange(passphrase) {
 	return createVault({ uid: rec.id, passphrase });
 }
 
-const PHOTO_KEY = { prepare: preparePhotoKeyChange, finish: finishPhotoKeyChange };
+const PHOTO_KEY = { prepare: preparePhotoKeyChange, finish: finishPhotoKeyChange, idle: photosIdle };
 
 /**
  * Schlüssel neu erzeugen, Teil 2: alle geheimen Felder mit dem alten Schlüssel entschlüsseln, mit dem lokalen Stand
@@ -272,47 +300,75 @@ const PHOTO_KEY = { prepare: preparePhotoKeyChange, finish: finishPhotoKeyChange
 export async function commitKeyChange(prep, { photos = PHOTO_KEY } = {}) {
 	requireOnline();
 	const uid = me().id;
-	const cur = await loadVaultKey(uid);
-	if (!cur) throw new VaultError('locked');
-	let rec;
+	// Abgleiche der Kontofelder und Foto-Uploads halten an, bis der neue Schlüssel abgelegt ist (sonst verwürfe ein
+	// Abgleich mit der alten Kennung den neuen Schlüssel bzw. ein Foto käme nur mit dem alten an).
+	const release = pauseVault();
 	try {
-		rec = await users().getOne(uid, { fields: ['e2e_on', 'crypt', ...SECRET_FIELDS.map(encField)].join(',') });
-	} catch (e) {
-		throw asServer(e);
+		await photos.idle?.();
+		let rec;
+		try {
+			rec = await users().getOne(uid, { fields: ['e2e_on', 'crypt', ...SECRET_FIELDS.map(encField)].join(',') });
+		} catch (e) {
+			throw asServer(e);
+		}
+		if (!rec.e2e_on) {
+			noteVault(uid, rec);
+			throw new VaultError('not_on');
+		}
+		// „Seit …“ bleibt der Tag des Einrichtens (G); `changed` ist jetzt.
+		const crypt = { ...prep.crypt, created: rec.crypt?.created || prep.crypt.created };
+		// Schon gespeichert (beim ersten Versuch kam nur die Antwort nicht an): neuen Schlüssel ablegen, der Abgleich führt
+		// lokal Geändertes danach zusammen.
+		if (rec.crypt?.kid === crypt.kid) return await keyChanged(uid, prep, rec.crypt, null, null, photos);
+		const cur = await loadVaultKey(uid);
+		if (!cur) throw new VaultError('locked');
+		if (rec.crypt?.kid !== cur.kid) {
+			noteVault(uid, rec);
+			await dropVaultKey(uid, cur.kid);
+			throw new VaultError('changed');
+		}
+		// Klartext je Feld wie beim Einrichten (Server + lokaler Stand), nur aus den entschlüsselten Blobs.
+		const plain = {};
+		for (const f of SECRET_FIELDS) plain[f] = rec[encField(f)] ? await decryptField(cur.key, cur.kid, uid, f, rec[encField(f)]) : null;
+		const list = secretValues(plain, SECRET_FIELDS);
+		const body = { crypt };
+		for (const { field, value } of list) body[encField(field)] = emptyValue(value) ? null : await encryptField(prep.key, crypt.kid, uid, field, value);
+		let n = 0;
+		try {
+			n = await photos.prepare({ key: cur.key, kid: cur.kid, nextKey: prep.key, nextKid: crypt.kid });
+		} catch (e) {
+			throw asServer(e);
+		}
+		try {
+			await users().update(uid, body);
+		} catch (e) {
+			await settleUpdate(uid, e, (r) => !!r.e2e_on && r.crypt?.kid === crypt.kid);
+		}
+		return await keyChanged(uid, prep, crypt, list, n, photos);
+	} finally {
+		release();
 	}
-	if (!rec.e2e_on) {
-		noteVault(uid, rec);
-		throw new VaultError('not_on');
-	}
-	if (rec.crypt?.kid !== cur.kid) {
-		noteVault(uid, rec);
-		await dropVaultKey(uid);
-		throw new VaultError('changed');
-	}
-	// Klartext je Feld wie beim Einrichten (Server + lokaler Stand), nur aus den entschlüsselten Blobs.
-	const plain = {};
-	for (const f of SECRET_FIELDS) plain[f] = rec[encField(f)] ? await decryptField(cur.key, cur.kid, uid, f, rec[encField(f)]) : null;
-	const list = secretValues(plain, SECRET_FIELDS);
-	// „Seit …“ bleibt der Tag des Einrichtens (G); `changed` ist jetzt.
-	const crypt = { ...prep.crypt, created: rec.crypt?.created || prep.crypt.created };
-	const body = { crypt };
-	for (const { field, value } of list) body[encField(field)] = emptyValue(value) ? null : await encryptField(prep.key, crypt.kid, uid, field, value);
-	let n = 0;
-	try {
-		n = await photos.prepare({ key: cur.key, kid: cur.kid, nextKey: prep.key, nextKid: crypt.kid });
-		await users().update(uid, body);
-	} catch (e) {
-		throw asServer(e);
-	}
-	noteVault(uid, { e2e_on: true, crypt });
-	settleSecretValues(list);
-	const persistent = await setVaultKey(uid, { kid: crypt.kid, key: prep.key });
-	if (n) await photos.finish(crypt.kid).catch(() => {});
-	return { persistent, photos: n };
 }
 
-/** Wie viele verschlüsselte Fortschrittsfotos „Zurücksetzen“ löscht; null = unbekannt (ohne Netz). */
-export const resetPhotoCount = (count = countSealedPhotos) => Promise.resolve().then(count).catch(() => null);
+// Nach dem Update: Stand merken, Hochgeladenes als abgeglichen merken, neuen Schlüssel ablegen, bei den Fotos `next`
+// zu `kid` machen (scheitert das, übernimmt es das Umladen beim nächsten Öffnen, `promoteNext`).
+async function keyChanged(uid, prep, crypt, list, n, photos) {
+	noteVault(uid, { e2e_on: true, crypt });
+	if (list) settleSecretValues(list);
+	const persistent = await setVaultKey(uid, { kid: crypt.kid, key: prep.key });
+	// n = null: schon gespeichert, Anzahl unbekannt
+	const done = n === 0 ? 0 : await photos.finish(crypt.kid).catch(() => 0);
+	return { persistent, photos: n ?? done ?? 0 };
+}
+
+/**
+ * Wie viele Fortschrittsfotos „Zurücksetzen“ löscht: verschlüsselte am Server und wartende auf diesem Gerät; null =
+ * unbekannt (ohne Netz).
+ */
+export async function resetPhotoCount({ count = countSealedPhotos, pending = pendingPhotoCount } = {}) {
+	const [server, waiting] = await Promise.all([Promise.resolve().then(count).catch(() => null), Promise.resolve().then(pending).catch(() => 0)]);
+	return server === null ? null : server + (waiting || 0);
+}
 
 const LOST = ['Trainingsprofil mit Einschränkungen', 'Körperprofil', 'Körperdaten mit eigenen Messwerten', 'Notizen zu Übungen', 'Tipp-Einstellungen'];
 /** Was „Zurücksetzen“ löscht, als Aufzählung mit den Fotos (`n` = Anzahl; null = unbekannt). */
@@ -326,13 +382,16 @@ export function resetLostText(n) {
  * „Verschlüsselte Angaben zurücksetzen“ (7.7 c, nach der zweiten Frage): Login-Passwort prüfen, verschlüsselte Fotos
  * löschen (danach ließen sie sich nie mehr öffnen; scheitert eines, bleibt das Konto, wie es ist), dann in **einem**
  * Update `e2e_on` aus, `crypt` und alle `enc_*` leer (der Hook lässt Ausschalten nur so zu). Danach auf diesem Gerät
- * Schlüssel und Angaben weg (G: „ohne diese Angaben“, sonst tauchten sie beim nächsten Einrichten wieder auf).
+ * Schlüssel, Angaben und wartende Fotos weg (G: „ohne diese Angaben“, sonst tauchten sie beim nächsten Einrichten wieder
+ * auf bzw. gingen wartende Fotos eines Bestandskontos unverschlüsselt hoch). Ist es am Server schon zurückgesetzt (die
+ * Antwort kam beim ersten Versuch nicht an, oder ein anderes Gerät war schneller), räumt es nur dieses Gerät auf.
  * Trainings, Routinen, Wochenplan und Soll bleiben. → { photos } (gelöschte Fotos)
  */
-export async function resetVault(password, { verify = checkPassword, photos = deleteSealedPhotos } = {}) {
+export async function resetVault(password, { verify = checkPassword, photos = deleteSealedPhotos, idle = photosIdle, queue = removeAllPendingPhotos } = {}) {
 	requireOnline();
 	const rec0 = me();
 	const uid = rec0.id;
+	const wasOn = !!rec0.e2e_on;
 	try {
 		await verify(rec0.email, password);
 	} catch (e) {
@@ -340,29 +399,44 @@ export async function resetVault(password, { verify = checkPassword, photos = de
 		if (e?.status === 429) throw new VaultError('limit');
 		throw asServer(e);
 	}
-	const rec = await freshCrypt(uid);
-	if (!rec.e2e_on) {
-		noteVault(uid, rec);
-		throw new VaultError('not_on');
-	}
-	let gone;
+	// Kein Foto-Upload bzw. Abgleich mehr mit dem alten Schlüssel, während gelöscht wird.
+	const release = pauseVault();
 	try {
-		gone = await photos();
-	} catch (e) {
-		throw asServer(e);
+		await idle?.();
+		const rec = await freshCrypt(uid);
+		const off = (r) => !r.e2e_on && !r.crypt;
+		if (!rec.e2e_on) {
+			noteVault(uid, rec);
+			if (!wasOn || !off(rec)) throw new VaultError('not_on');
+			await clearLocal(uid, queue);
+			return { photos: 0 };
+		}
+		let gone;
+		try {
+			gone = await photos();
+		} catch (e) {
+			throw asServer(e);
+		}
+		if (gone.failed) throw new VaultError('photos');
+		const body = { e2e_on: false, crypt: null };
+		for (const f of SECRET_FIELDS) body[encField(f)] = null;
+		try {
+			await users().update(uid, body);
+		} catch (e) {
+			await settleUpdate(uid, e, off);
+		}
+		await clearLocal(uid, queue);
+		return { photos: gone.deleted };
+	} finally {
+		release();
 	}
-	if (gone.failed) throw new VaultError('photos');
-	const body = { e2e_on: false, crypt: null };
-	for (const f of SECRET_FIELDS) body[encField(f)] = null;
-	try {
-		await users().update(uid, body);
-	} catch (e) {
-		throw asServer(e);
-	}
+}
+
+async function clearLocal(uid, queue) {
 	discardSecretValues();
+	await queue().catch(() => 0);
 	await dropVaultKey(uid);
 	noteVault(uid, { e2e_on: false, crypt: null });
-	return { photos: gone.deleted };
 }
 
 /** Fehler der Felder „Passphrase“ und „wiederholen“ (erst nach dem Versuch zeigen). */

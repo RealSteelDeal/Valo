@@ -14,6 +14,9 @@ let current = null;
 let gen = 0;
 const listeners = new Set();
 const notify = () => listeners.forEach((f) => f(current));
+// Schlüssel, den `setVaultKey` gerade ablegt ({ uid, kid }): Ein Abgleich, der noch die alte Kennung kennt, löscht ihn
+// nicht (`dropVaultKey` mit `kid`).
+let setting = null;
 
 /** Schlüssel dieses Kontos, falls schon geladen (synchron). */
 export const vaultKey = (uid) => (uid && current?.uid === uid ? current : null);
@@ -35,7 +38,14 @@ export async function loadVaultKey(uid) {
  */
 export async function setVaultKey(uid, { kid, key }) {
 	const g = ++gen;
-	const persistent = await ks().put(uid, { kid, key });
+	const mine = { uid, kid };
+	setting = mine;
+	let persistent;
+	try {
+		persistent = await ks().put(uid, { kid, key });
+	} finally {
+		if (setting === mine) setting = null;
+	}
 	if (g === gen) {
 		current = { uid, kid, key };
 		notify();
@@ -45,10 +55,18 @@ export async function setVaultKey(uid, { kid, key }) {
 
 /**
  * Schlüssel mit veralteter Kennung (anderes Gerät hat ihn neu erzeugt, 7.4) bzw. eines Kontos, das die Verschlüsselung
- * zurückgesetzt hat: vergessen und aus `tl-vault` entfernen. Das Gerät ist danach gesperrt.
+ * zurückgesetzt hat: vergessen und aus `tl-vault` entfernen. Das Gerät ist danach gesperrt. Mit `kid` nur, wenn das
+ * noch der Schlüssel dieses Geräts ist: Hat dieses Gerät inzwischen einen neueren (Schlüssel neu erzeugt, F-E5), bleibt er.
  */
-export async function dropVaultKey(uid) {
+export async function dropVaultKey(uid, kid) {
 	if (!uid) return;
+	if (kid) {
+		if (current?.uid === uid && current.kid !== kid) return;
+		if (setting?.uid === uid && setting.kid !== kid) return;
+		const stored = current?.uid === uid ? current : await ks().get(uid).catch(() => null);
+		if (stored && stored.kid !== kid) return;
+		if (setting?.uid === uid && setting.kid !== kid) return; // während des Lesens begonnen
+	}
 	if (current?.uid === uid) {
 		gen++;
 		current = null;
@@ -68,6 +86,36 @@ export async function forgetVaultKey() {
 	if (had) notify();
 	return ks().clear().catch(() => false);
 }
+
+let paused = 0;
+let idle = null;
+let wake = null;
+const resumers = new Set();
+/**
+ * Anhalten der Abgleiche (F-E5): Während „Schlüssel neu erzeugen“ bzw. „Zurücksetzen“ den Schlüssel bzw. die Blobs am
+ * Konto tauschen, warten verschlüsselte Abgleiche der Kontofelder (`vaultIdle`) und Foto-Uploads bzw. das Umladen
+ * setzen aus (`vaultPaused`, danach `onVaultResume`). Sonst läse ein Abgleich die neue Kennung mit dem alten Schlüssel
+ * bzw. legte ein Foto nur für den alten Schlüssel an. → Funktion zum Freigeben (mehrfach aufrufbar).
+ */
+export function pauseVault() {
+	if (paused++ === 0) idle = new Promise((r) => (wake = r));
+	let open = true;
+	return () => {
+		if (!open) return;
+		open = false;
+		if (--paused > 0) return;
+		idle = null;
+		wake();
+		resumers.forEach((f) => f());
+	};
+}
+export const vaultPaused = () => paused > 0;
+/** Erfüllt, sobald nichts mehr angehalten ist. */
+export const vaultIdle = () => idle || Promise.resolve();
+export const onVaultResume = (f) => {
+	resumers.add(f);
+	return () => resumers.delete(f);
+};
 
 /** Meldet jeden neuen bzw. vergessenen Schlüssel ({ uid, kid, key } oder null). */
 export const onVaultKey = (f) => {

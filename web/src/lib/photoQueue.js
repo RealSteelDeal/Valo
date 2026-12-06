@@ -115,6 +115,17 @@ export async function removePendingPhoto(clientId, uploaded = null) {
 /** Anzahl wartender Fotos (Abmelden fragt nach, wenn etwas wartet). */
 export const pendingPhotoCount = async () => (await readPhotoQueue()).length;
 
+/**
+ * Alle wartenden Fotos entfernen, die Datenbank bleibt („Verschlüsselte Angaben zurücksetzen“, F-E5: sie wurden unter
+ * dem Versprechen der Verschlüsselung aufgenommen und gingen sonst bei einem Bestandskonto unverschlüsselt hoch). Anzahl.
+ */
+export async function removeAllPendingPhotos() {
+	const list = await readPhotoQueue();
+	for (const { client_id } of list) await photoStore().remove(client_id);
+	if (list.length) notifyPhotoQueue();
+	return list.length;
+}
+
 /** Ganze Warteschlange löschen (Abmelden, Kontowechsel, Konto löschen); `false`, wenn ein anderer Tab blockiert. */
 export async function clearPhotoQueue() {
 	const ok = await photoStore().drop().catch(() => false);

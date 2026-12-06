@@ -1,6 +1,6 @@
 import { pb } from './pb.js';
 import { encField, encryptField, decryptField } from './vault.js';
-import { loadVaultKey, vaultKey, dropVaultKey, onVaultKey } from './vaultKey.js';
+import { loadVaultKey, vaultKey, dropVaultKey, onVaultKey, vaultIdle } from './vaultKey.js';
 import { isLegacyAccount } from './legacy.js';
 
 // JSON-Feld am Benutzerkonto mit lokalem Cache: sofort lokal gespeichert, offline geänderte Werte
@@ -180,6 +180,9 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 	// Verschlüsselt (7.1): Server-Blob holen und entschlüsseln, auf dem Klartext zusammenführen, verschlüsselt hochladen.
 	async function secretSync(uid, gone, hop = false) {
 		for (let round = 0; round < 5; round++) {
+			// Schlüssel neu erzeugen bzw. Zurücksetzen läuft (F-E5): danach mit dem neuen Stand weiter.
+			await vaultIdle();
+			if (gone()) return;
 			const st = read();
 			if (!st.dirty && round > 0) return;
 			const rec = await users().getOne(uid, { fields: `e2e_on,crypt,${ef}` });
@@ -194,7 +197,7 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 			if (gone() || !k) return; // gesperrt: nichts hoch, nichts herunter
 			if (k.kid !== rec.crypt?.kid) {
 				// Schlüssel auf einem anderen Gerät neu erzeugt (7.4): dieses Gerät ist gesperrt, bis es neu entsperrt.
-				await dropVaultKey(uid);
+				await dropVaultKey(uid, k.kid);
 				return;
 			}
 			const serverValue = async () => (rec[ef] ? normalize(await decryptField(k.key, k.kid, uid, field, rec[ef])) : normalize(undefined));

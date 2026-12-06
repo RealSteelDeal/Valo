@@ -1,7 +1,8 @@
 <!--
 	„Verschlüsselte Angaben zurücksetzen“ (Freunde F-E5, Konzept freunde-e2e.md 7.7 c): zweimal fragen in einem Sheet
 	wie „Konto löschen“ (keine gestapelten Sheets).
-	1. „… zurücksetzen?“: was verloren geht (mit der Zahl der verschlüsselten Fortschrittsfotos), was bleibt; ist dieses
+	1. „… zurücksetzen?“: was verloren geht (mit der Zahl der verschlüsselten bzw. wartenden Fortschrittsfotos; solange
+	   gezählt wird, die Fotos allgemein), was bleibt; ist dieses
 	   Gerät entsperrt, zuerst der Weg ohne Verlust („Schlüssel neu erzeugen“) und „Erst exportieren“; „Weiter“ als Rahmen.
 	2. „Wirklich zurücksetzen?“ mit dem Login-Passwort und „Endgültig zurücksetzen“ (einziger gefüllter Gefahr-Knopf);
 	   der Fokus liegt auf „Abbrechen“. Nur mit Netz.
@@ -79,11 +80,11 @@
 				<button type="button" class="secondary" onclick={onrekey}>Schlüssel neu erzeugen</button>
 			{/if}
 			<p aria-busy={view.photos === undefined}>
-				Gelöscht werden am Server und auf diesem Gerät: {resetLostText(view.photos === undefined ? 0 : view.photos)}.
+				Gelöscht werden am Server und auf diesem Gerät: {resetLostText(view.photos === undefined ? null : view.photos)}.
 			</p>
 			{#if view.photos === undefined}<p class="mute" aria-live="polite">Fortschrittsfotos werden gezählt …</p>{/if}
 			<p class="mute">Trainings, Routinen, Wochenplan und Wochen-Soll bleiben. Danach kannst du die Verschlüsselung neu einrichten.</p>
-			<p class="mute">Ohne Passphrase und Code sind verschlüsselte Daten verloren – auch für den Betreiber.</p>
+			<p class="mute">Das lässt sich nicht rückgängig machen – auch nicht durch den Betreiber.</p>
 			{#if view.unlocked}<button type="button" class="secondary" onclick={() => goto('/einstellungen#daten')}>Erst exportieren</button>{/if}
 			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter</button>
 			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}

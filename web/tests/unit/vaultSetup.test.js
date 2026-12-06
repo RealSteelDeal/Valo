@@ -14,9 +14,9 @@ import '../../src/lib/bodyMore.js';
 import {
 	vaultStatus, vaultSummary, prepareSetup, commitSetup, unlockVault, unlockPausedUntil, resetTries, MAX_TRIES, PAUSE_MS,
 	setupErrorText, recoveryFileText, RECOVERY_FILE, prepareCryptChange, commitCryptChange, prepareKeyChange, commitKeyChange,
-	resetVault, resetLostText, passphraseErrors, codeErrors
+	resetVault, resetLostText, passphraseErrors, codeErrors, resetPhotoCount
 } from '../../src/lib/vaultSetup.js';
-import { setVaultKey } from '../../src/lib/vaultKey.js';
+import { setVaultKey, dropVaultKey, pauseVault, vaultPaused } from '../../src/lib/vaultKey.js';
 
 // Freunde F-E4 (Konzept freunde-e2e.md 7.2, 7.3): Einrichten und Entsperren gegen einen Fake-Server mit dem Hook aus
 // backend/vault (Klartext bei e2e_on → 400). Prüft, dass nur `crypt`, `e2e_on` und `enc_*` zum Server gehen.
@@ -35,7 +35,7 @@ function fakeServer(init = {}) {
 	pb.collection = () => ({
 		async getOne(id, { fields } = {}) {
 			calls.push(['get', fields]);
-			if (server.offline) throw Object.assign(new Error('offline'), { status: 0 });
+			if (server.offline || (server.getFails > 0 && server.getFails--)) throw Object.assign(new Error('offline'), { status: 0 });
 			const out = {};
 			for (const f of fields.split(',')) out[f] = server[f] ?? (f === 'e2e_on' ? false : null);
 			return structuredClone(out);
@@ -49,6 +49,10 @@ function fakeServer(init = {}) {
 			const after = { ...server, ...data };
 			if (after.e2e_on && after.crypt && v.SECRET_FIELDS.some((f) => after[v.encField(f)] && after[v.encField(f)].kid !== after.crypt.kid)) throw Object.assign(new Error('vault_form'), { status: 400 });
 			Object.assign(server, structuredClone(data));
+			// Am Server gespeichert, nur die Antwort reißt ab (wie `wholeBody` in safeSend.js) bzw. der Proxy meldet 502
+			if (server.cut) server.getFails = server.hideAfterCut || 0;
+			if (server.cut === 'body') { server.cut = null; throw Object.assign(new Error('cut'), { status: 0, originalError: { bodyLost: true, status: 200 } }); }
+			if (server.cut === 502) { server.cut = null; throw Object.assign(new Error('bad gateway'), { status: 502 }); }
 			return structuredClone(server);
 		}
 	});
@@ -357,6 +361,157 @@ test('Zurücksetzen: Passwort prüfen, erst Fotos, dann ein Update ohne Schlüss
 	assert.equal(vaultStatus(), 'off');
 	// nicht (mehr) eingerichtet
 	await assert.rejects(resetVault('richtig', { verify: async () => true, photos }), (e) => e.code === 'not_on');
+});
+
+// ——— Review F-E5: Antwort kommt nicht an, gleichzeitige Abgleiche, wartende Fotos ———
+
+const quiet = { idle: async () => {} };
+
+test('Antwort reißt ab: Passphrase ändern gilt als gespeichert; ohne Stand „unklar“, der zweite Tipp erkennt es', async () => {
+	await vaultAccount();
+	// Abriss nach 2xx: der Stand am Server entscheidet, kein „nichts geändert“
+	const prep = await prepareCryptChange({ current: { passphrase: PASS }, passphrase: PASS2 });
+	server.cut = 'body';
+	await commitCryptChange(prep);
+	assert.equal(await unlockWith(server.crypt, PASS2), true);
+	assert.equal(pb.authStore.record.crypt.wp.ct, server.crypt.wp.ct, 'Stand übernommen');
+
+	// 502 vom Proxy nach dem Speichern und der Stand ist gerade nicht abrufbar: unklar statt „nichts geändert“
+	const again = await prepareCryptChange({ current: { passphrase: PASS2 }, passphrase: PASS });
+	server.cut = 502;
+	server.hideAfterCut = 1;
+	await assert.rejects(commitCryptChange(again), (e) => e.code === 'unsure' && /unklar/.test(setupErrorText(e)) && !/nichts/.test(setupErrorText(e)));
+	assert.equal(await unlockWith(server.crypt, PASS), true, 'am Server gespeichert');
+	calls = [];
+	await commitCryptChange(again); // zweiter Tipp mit demselben Stand: kein „anderes Gerät“
+	assert.equal(calls.filter((c) => c[0] === 'update').length, 0, 'nicht noch einmal geschrieben');
+	assert.equal(pb.authStore.record.crypt.wp.ct, server.crypt.wp.ct);
+
+	// Ausdrücklich abgewiesen (4xx) und nicht gespeichert: weiter „nichts geändert“
+	const third = await prepareCryptChange({ current: { passphrase: PASS }, passphrase: PASS2 });
+	server.failUpdate = true;
+	await assert.rejects(commitCryptChange(third), (e) => e.code === 'server' && /nichts geändert/.test(setupErrorText(e)));
+	server.failUpdate = false;
+	assert.equal(await unlockWith(server.crypt, PASS), true);
+});
+
+test('Antwort reißt ab: Schlüssel neu erzeugen gilt als gespeichert; zweiter Tipp entsperrt mit dem neuen Schlüssel', async () => {
+	const made = await vaultAccount({ coach: { v: 1, experience: 'gt2y' } });
+	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
+	const photos = { prepare: async () => 2, finish: async () => 2, ...quiet };
+	const prep = await prepareKeyChange(PASS2);
+	server.cut = 'body';
+	const res = await commitKeyChange(prep, { photos });
+	assert.equal(res.photos, 2);
+	assert.equal(server.crypt.kid, prep.crypt.kid);
+	assert.equal(vaultKey(UID).kid, prep.crypt.kid, 'neuer Schlüssel abgelegt');
+
+	// Stand nicht abrufbar: unklar; inzwischen verwirft ein Abgleich den alten Schlüssel – der zweite Tipp entsperrt trotzdem
+	const next = await prepareKeyChange(PASS);
+	server.cut = 502;
+	server.hideAfterCut = 1;
+	await assert.rejects(commitKeyChange(next, { photos }), (e) => e.code === 'unsure');
+	assert.equal(server.crypt.kid, next.crypt.kid, 'am Server gespeichert');
+	await coach.sync(); // sieht die neue kid mit dem alten Schlüssel
+	assert.equal(vaultKey(UID), null, 'Gerät vorübergehend gesperrt');
+	calls = [];
+	const res2 = await commitKeyChange(next, { photos });
+	assert.equal(calls.filter((c) => c[0] === 'update').length, 0, 'nicht noch einmal geschrieben');
+	assert.equal(res2.photos, 2, 'Fotos übernommen (`next` → `kid`)');
+	assert.equal(vaultKey(UID).kid, next.crypt.kid);
+	await coach.sync();
+	assert.equal((await dec(vaultKey(UID), 'coach')).experience, 'gt2y');
+});
+
+test('Antwort reißt ab: Zurücksetzen räumt das Gerät trotzdem auf; zweiter Versuch nach „unklar“ ebenso', async () => {
+	const made = await vaultAccount({ coach: { v: 1, experience: 'gt2y' } }, { created: LEGACY });
+	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
+	await coach.sync();
+	let cleared = 0;
+	const opts = { verify: async () => true, photos: async () => ({ deleted: 1, failed: 0 }), idle: async () => {}, queue: async () => ++cleared };
+	server.cut = 'body';
+	assert.deepEqual(await resetVault('richtig', opts), { photos: 1 });
+	assert.equal(server.e2e_on, false);
+	assert.equal(vaultKey(UID), null);
+	assert.equal(coach.get().experience, undefined, 'lokal ohne die Angaben');
+	assert.equal(cleared, 1, 'wartende Fotos weg');
+	calls = [];
+	await coach.sync();
+	assert.ok(!calls.some((c) => c[0] === 'update' && c[1].includes('coach')), 'kein Klartext-Upload (Bestandskonto)');
+
+	const again = await vaultAccount({ coach: { v: 1, experience: 'gt2y' } }, { created: LEGACY });
+	await setVaultKey(UID, { kid: again.crypt.kid, key: again.key });
+	await coach.sync();
+	server.cut = 502;
+	server.hideAfterCut = 1; // Prüfung nach dem Update scheitert
+	await assert.rejects(resetVault('richtig', opts), (e) => e.code === 'unsure');
+	assert.equal(server.e2e_on, false, 'am Server zurückgesetzt');
+	assert.equal(vaultKey(UID)?.kid, again.crypt.kid, 'noch nicht aufgeräumt');
+	await resetVault('richtig', opts); // zweiter Versuch: nicht „nicht eingerichtet“, sondern aufräumen
+	assert.equal(vaultKey(UID), null);
+	assert.equal(coach.get().experience, undefined);
+	assert.equal(cleared, 2);
+	assert.equal(pb.authStore.record.e2e_on, false);
+	// danach wirklich nicht eingerichtet
+	await assert.rejects(resetVault('richtig', opts), (e) => e.code === 'not_on');
+});
+
+test('Zurücksetzen hält Abgleiche und Foto-Uploads an, wartet laufende ab und zählt wartende Fotos mit', async () => {
+	const made = await vaultAccount();
+	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
+	const order = [];
+	await resetVault('richtig', {
+		verify: async () => true,
+		idle: async () => { order.push(['idle', vaultPaused()]); },
+		photos: async () => { order.push(['photos', vaultPaused()]); return { deleted: 0, failed: 0 }; },
+		queue: async () => { order.push(['queue', vaultPaused()]); return 3; }
+	});
+	assert.deepEqual(order, [['idle', true], ['photos', true], ['queue', true]]);
+	assert.equal(vaultPaused(), false, 'danach freigegeben');
+	assert.equal(await resetPhotoCount({ count: async () => 4, pending: async () => 2 }), 6);
+	assert.equal(await resetPhotoCount({ count: async () => { throw new Error('offline'); }, pending: async () => 2 }), null, 'unbekannt: Fotos allgemein');
+});
+
+test('Schlüssel neu erzeugen hält Abgleiche an; ein Abgleich mit der alten Kennung löscht den neuen Schlüssel nicht', async () => {
+	const made = await vaultAccount({ coach: { v: 1, experience: 'lt6m' } });
+	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
+	const prep = await prepareKeyChange(PASS2);
+	let during = null;
+	const photos = {
+		idle: async () => {},
+		prepare: async () => {
+			// Ein Abgleich startet mitten im Wechsel: er wartet, statt mit dem alten Schlüssel zu lesen
+			during = coach.sync();
+			await new Promise((r) => setTimeout(r, 5));
+			assert.equal(calls.filter((c) => c[0] === 'get' && c[1] === 'e2e_on,crypt,enc_coach').length, 0, 'wartet');
+			return 0;
+		},
+		finish: async () => 0
+	};
+	calls = [];
+	await commitKeyChange(prep, { photos });
+	await during;
+	assert.equal(vaultKey(UID).kid, prep.crypt.kid, 'Gerät bleibt entsperrt');
+	assert.equal(vaultPaused(), false);
+
+	// Veraltete Kennung: nur löschen, wenn es noch der Schlüssel dieses Geräts ist – auch während er abgelegt wird
+	await dropVaultKey(UID, made.crypt.kid);
+	assert.equal(vaultKey(UID).kid, prep.crypt.kid);
+	const other = await v.createVault({ uid: UID, passphrase: PASS, iter: v.KDF_ITER_MIN });
+	const setting = setVaultKey(UID, { kid: other.crypt.kid, key: other.key });
+	await dropVaultKey(UID, prep.crypt.kid);
+	await setting;
+	assert.equal(vaultKey(UID).kid, other.crypt.kid, 'neuer Schlüssel bleibt');
+	await dropVaultKey(UID, other.crypt.kid);
+	assert.equal(vaultKey(UID), null, 'passende Kennung: gelöscht');
+
+	// Freigeben mehrfach aufrufbar, verschachtelt erst beim letzten
+	const a = pauseVault();
+	const b = pauseVault();
+	a(); a();
+	assert.equal(vaultPaused(), true);
+	b();
+	assert.equal(vaultPaused(), false);
 });
 
 test('Texte und Prüfungen der Abläufe: was Zurücksetzen löscht, Passphrase- und Code-Fehler', () => {
