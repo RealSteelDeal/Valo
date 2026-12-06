@@ -1,5 +1,11 @@
+<script module>
+	// E7 b: Die Zeilen erscheinen nur nach dem ersten Laden in dieser App-Sitzung nacheinander, danach (Tab-Wechsel) sofort.
+	let staggered = false;
+</script>
+
 <script>
 	import { onMount } from 'svelte';
+	import { staggerDelay } from '$lib/motion';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog } from '$lib/data';
@@ -71,6 +77,10 @@
 		return months;
 	});
 
+	// Versatz der ersten 6 Zeilen über alle Monate (staggerDelay), nur beim ersten Laden
+	let stagger = $state(false);
+	const order = $derived(new Map(rows.flatMap((m) => m.rows).slice(0, 6).map((r, i) => [r.href, staggerDelay(i)])));
+
 	const fmtDay = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
 	const fmtTime = (d) => d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 
@@ -84,7 +94,7 @@
 		loadCatalog().then((c) => (catalog = c));
 		pb.collection('sessions')
 			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg' })
-			.then((list) => { server = list; return loadSessionStats(list.map((x) => x.id)); })
+			.then((list) => { stagger = !staggered; staggered = true; if (stagger) setTimeout(() => (stagger = false), 1000); server = list; return loadSessionStats(list.map((x) => x.id)); })
 			.then((st) => st && (stats = st))
 			.catch(() => { offline = true; server = []; });
 		pb.collection('activities')
@@ -119,7 +129,11 @@
 	{#if offline}<p class="mute">Offline – hier steht nur, was noch nicht hochgeladen ist.</p>{/if}
 
 	{#if server === null}
-		<p class="mute">Einheiten werden geladen …</p>
+		<!-- A4 c: Gerüst statt Text, sichtbar erst nach 300 ms (kürzere Ladezeiten blitzen nicht) -->
+		<div class="skel" aria-busy="true" data-testid="list-skeleton">
+			<span class="sr-only">Einheiten werden geladen …</span>
+			{#each [0, 1, 2] as i (i)}<span class="tl-skeleton srow" aria-hidden="true"></span>{/each}
+		</div>
 	{:else if !rows.length}
 		<!-- Leerzustand (Einfach 3.3): ein Satz, eine Aktion -->
 		<section class="card empty" data-empty="">
@@ -132,7 +146,7 @@
 				<h2 class="tl-eyebrow month">{m.label}</h2>
 				<ul class="list">
 					{#each m.rows as r (r.href)}
-						<li>
+						<li class:tl-stagger={stagger && order.has(r.href)} style:--stagger={stagger && order.has(r.href) ? `${order.get(r.href)}ms` : null}>
 							{#if r.act}
 								<ActivityRow a={{ ...r.act, pending: r.href.includes('pending=') }} href={r.href} />
 							{:else}
@@ -157,6 +171,8 @@
 
 <style>
 	:global(.notice) { margin-top: 14px; font-weight: 600; }
+	.skel { display: grid; gap: 8px; margin-top: var(--section-gap); }
+	.srow { display: block; height: var(--row-min-sub); border-radius: var(--card-radius); }
 	section { margin-top: var(--section-gap); }
 	.month { margin: 0 0 8px; }
 	.empty { display: grid; gap: 12px; }

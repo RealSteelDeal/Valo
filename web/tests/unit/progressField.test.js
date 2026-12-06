@@ -65,7 +65,9 @@ test('validProgress: höchstens 80 Pausen (die jüngsten), auch mit langem `at` 
 	assert.ok(weeksBack >= 158 && weeksBack > 52 * 3, 'weit hinter dem höchsten Meilenstein (52 Wochen)');
 	// Reserve für die Meilensteine (EF-2: höchstens 40 Kennungen mit Datum, die längste erlaubte) und unbekannte Schlüssel
 	const celebrated = Object.fromEntries(Array.from({ length: CELEBRATED_MAX }, (_, i) => [`${String(i).padStart(2, '0')}-${'x'.repeat(37)}`, '2026-12-09']));
-	const full = validProgress({ ...v, celebrated });
+	// dazu Schalter (EF-3) und Tag des letzten „Dein Jahr“ (EF-4)
+	const full = validProgress({ ...v, celebrated, show: false, year: '2026-12-16' });
+	assert.equal(full.year, '2026-12-16');
 	assert.equal(Object.keys(full.celebrated).length, CELEBRATED_MAX);
 	assert.ok(JSON.stringify(full).length < 10000, `${JSON.stringify(full).length}`);
 });

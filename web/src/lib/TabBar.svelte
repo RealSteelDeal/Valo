@@ -7,7 +7,8 @@
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { activeTab, normPath, TAB_PATHS } from '$lib/nav';
-	import { reducedMotion } from '$lib/motion';
+	import { reducedMotion, glowOnce } from '$lib/motion';
+	import { readOutbox, onOutbox } from '$lib/outbox';
 	import House from '@lucide/svelte/icons/house';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
@@ -27,6 +28,21 @@
 	$effect(() => { if (TAB_PATHS.includes(path)) lastTab = path; });
 	// Auf einer Unterseite ist der Tab nur hervorgehoben, nicht „die aktuelle Seite“.
 	const aria = (href) => (normPath(href) !== current ? undefined : current === path ? 'page' : 'true');
+
+	// E8 c: Zahl der wartenden Einheiten am Tab „Einheiten“ (Upload-Status, nie versteckt); leuchtet 750 ms, wenn sie
+	// sich ändert, nicht beim Tab-Wechsel und nicht beim ersten Stand.
+	let waiting = $state(readOutbox().length);
+	let countEl = $state();
+	let lastCount = waiting;
+	$effect(() => onOutbox((items) => (waiting = items.length)));
+	$effect(() => {
+		const n = waiting;
+		untrack(() => {
+			if (n !== lastCount && n > 0 && countEl) glowOnce(countEl, { tone: 'primary', ms: 750 });
+			lastCount = n;
+		});
+	});
+	const waitText = (n) => `${n} ${n === 1 ? 'wartende Einheit' : 'wartende Einheiten'}`;
 
 	// D7 b: Ein Anzeiger (Balken oben und Icon-Fläche) gleitet zum gewählten Tab (280 ms, nur transform); der Inhalt
 	// wechselt sofort. Bis zur ersten Messung zeigt der Tab selbst Balken und Fläche (ohne JS bzw. erster Frame);
@@ -60,9 +76,10 @@
 <nav class="tabbar" class:measured={!!ind} aria-label="Hauptnavigation" bind:this={nav}>
 	{#if ind}<span class="ind" class:glide aria-hidden="true" style:width="{ind.w}px" style:transform="translateX({ind.x}px)"><span class="ind-pill"></span></span>{/if}
 	{#each TABS as t (t.href)}
+		{@const n = t.href === '/einheiten/' ? waiting : 0}
 		<a href={t.href} aria-current={aria(t.href)}>
-			<span class="pill"><t.icon aria-hidden="true" /></span>
-			<span>{t.label}</span>
+			<span class="pill"><t.icon aria-hidden="true" />{#if n}<span class="count" bind:this={countEl} aria-hidden="true" data-testid="tab-waiting">{n > 99 ? '99+' : n}</span>{/if}</span>
+			<span>{t.label}</span>{#if n}<span class="sr-only">{`, ${waitText(n)}`}</span>{/if}
 		</a>
 	{/each}
 </nav>
@@ -101,5 +118,12 @@
 	.ind-pill { position: absolute; top: 10px; left: 50%; width: 52px; height: 28px; margin-left: -26px; border-radius: var(--tab-pill-radius); background: var(--tab-pill-bg); }
 	@media (prefers-reduced-motion: reduce) { a:active .pill { transform: none; } .ind.glide { transition: none; } }
 	.pill :global(svg) { width: 22px; height: 22px; }
+	.pill { position: relative; }
+	/* Zähler wartender Einheiten: Hinweis-Rolle (wie „wartet“ sonst in --info-ink), keine Aktionsfläche */
+	.count {
+		position: absolute; top: -6px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+		border-radius: 9px; display: grid; place-items: center; font: 700 11px/1 var(--font-sans); font-variant-numeric: tabular-nums;
+		background: var(--info); color: var(--on-info); box-shadow: 0 0 0 2px var(--background); letter-spacing: 0;
+	}
 	@media (max-width: 389px) { .pill, .ind-pill { width: 48px; } .ind-pill { margin-left: -24px; } }
 </style>

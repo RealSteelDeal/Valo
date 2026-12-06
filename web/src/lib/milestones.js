@@ -60,7 +60,8 @@ const zone2Of = (e) => (e.cardio || []).filter((c) => c.phase === 'ausdauer').re
 
 /**
  * Bestwerte je Einheit, chronologisch gegen alle früheren nachgerechnet (`findRecords` je Übung, ohne „Zum ersten
- * Mal“, nur Arbeitssätze). → [{ entry, count }] in zeitlicher Reihenfolge. Je Übung nur ihr eigener Verlauf: gleiche
+ * Mal“, nur Arbeitssätze). → [{ entry, count, keys }] in zeitlicher Reihenfolge (`keys` = Übungen mit Bestwert, für
+ * „Dein Jahr“). Je Übung nur ihr eigener Verlauf: gleiche
  * Ergebnisse wie mit dem ganzen Verlauf, aber ohne quadratische Laufzeit.
  */
 export function recordTimeline(entries, tracking) {
@@ -74,9 +75,14 @@ export function recordTimeline(entries, tracking) {
 			byKey.get(s.key).push(s);
 		}
 		let count = 0;
-		for (const [key, sets] of byKey) count += findRecords(sets, hist.get(key) || [], tracking).filter((r) => r.type !== 'first').length;
+		const keys = [];
+		for (const [key, sets] of byKey) {
+			const n = findRecords(sets, hist.get(key) || [], tracking).filter((r) => r.type !== 'first').length;
+			count += n;
+			if (n) keys.push(key);
+		}
 		for (const [key, sets] of byKey) hist.set(key, [...(hist.get(key) || []), ...sets]);
-		return { entry, count };
+		return { entry, count, keys };
 	});
 }
 

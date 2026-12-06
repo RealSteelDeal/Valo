@@ -16,8 +16,10 @@
 	import CiteText from './CiteText.svelte';
 	import { progress } from './progressField.js';
 	import { markCelebrated, celebrationText, MILESTONE_WHY } from './milestones.js';
-	import { moments } from './motion.js';
+	import { moments, glowOnce, play, reducedMotion, EASE_OUT } from './motion.js';
 	import { haptic } from './haptic.js';
+	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
+	import { cachedCatalog } from './data.js';
 	import Bell from '@lucide/svelte/icons/bell';
 
 	let { sum } = $props();
@@ -76,8 +78,10 @@
 	// gemerkt: Er erscheint später im Raster mit „Neu“. Sonst Medaille (C3 d) als Moment, einmal Haptik, sofort gemerkt.
 	// Der Platz der Zeile steht ab dem ersten Bild (unsichtbar, bis der Stand des Kontos da ist), damit „Fertig“ nicht
 	// springt, während der Finger schon unterwegs ist (Ebene 1 (2)); fällt die Feier weg, bleibt die Lücke leer.
+	// Schalter „Erfolge zeigen“ aus (K1): keine Feier, keine Erfolgszeile, kein Gold; Meilensteine bleiben ungemerkt.
+	const show = showAchievements(progress.get());
 	const pending = (sum?.milestones || []).filter((m) => m?.id);
-	const reserve = !!sum && pending.length > 0 && !sum.calm;
+	const reserve = !!sum && pending.length > 0 && !sum.calm && show;
 	let feier = $state(reserve ? celebrationText(pending) : null);
 	let feierState = $state(reserve ? 'wait' : 'none'); // wait | show | gone | none
 	let slot = $state();
@@ -100,10 +104,35 @@
 		feierState = 'show';
 		const next = markCelebrated(progress.get(), list.map((m) => m.id));
 		if (next) progress.set(next);
-		haptic('success');
+		if (!buzzed) haptic('success');
+		buzzed = true;
 		await tick();
 		moments.add({ kind: 'meilenstein', play: () => cel?.run() ?? 0, end: () => cel?.end() });
 		return true;
+	}
+
+	// „Woche geschafft“ (Erfolge EF-3, B3): eine Zeile, Haptik `success` einmal zusammen mit dem Meilenstein; gedämpft
+	// (J3) dieselbe Zeile ohne Haptik und ohne Bewegung. Bestwerte (D2) in Gold mit einmaligem Leuchten, außer gedämpft
+	// und bei Übungen mit einer Belastung unter „Meiden“ (Prinzip 3: der Wert bleibt, nur ohne Gold).
+	let buzzed = false;
+	const reached = show ? sum?.week || null : null;
+	const reachedFeier = !!reached && !sum?.calm;
+	let weekIco = $state();
+	const avoided = avoidedKeys(records.map((r) => r.key), cachedCatalog().exercises);
+	// Gold je Zeile: eine Meiden-Übung steht schlicht in derselben Karte, ihr Bestwert wird nicht mitgefeiert
+	const golden = goldKeys(records, avoided, { show, calm: !!sum?.calm });
+	const gold = golden.size > 0;
+	const allGold = gold && golden.size === records.length;
+	let recsEl = $state();
+	function glowRecords() {
+		const rows = allGold ? [recsEl] : [...(recsEl?.querySelectorAll('li[data-gold]') || [])];
+		rows.forEach((el) => glowOnce(el, { tone: 'record', ms: 900 }));
+		return 900;
+	}
+	function pop(el) {
+		if (!el || reducedMotion()) return 0;
+		play(el, [{ transform: 'scale(0.6)' }, { transform: 'scale(1)' }], { duration: 240, easing: EASE_OUT });
+		return 240;
 	}
 
 	let tip = $state(null); // einmal beim Öffnen gewählt
@@ -116,7 +145,16 @@
 		}
 		// höchstens eine Erfolgszeile bzw. ein Tipp (Einfach 3.2): mit Feier kein Tipp. Mit reserviertem Platz auch dann
 		// keiner, wenn die Feier wegfällt: Er käme erst nach dem Abgleich und schöbe „Fertig“ nach unten.
-		if (sum) celebrate().catch(() => false).then((shown) => { if (!shown && !offer && !reserve) tip = pickTips(readTipContext(new Date()), 'summary')[0] || null; });
+		if (sum && gold) moments.add({ kind: 'bestwert', play: glowRecords });
+		if (reachedFeier) {
+			moments.add({ kind: 'wochenziel', play: () => pop(weekIco) });
+			if (!reserve) { haptic('success'); buzzed = true; }
+		}
+		// Sicherheit vor Feier (J3): gedämpft darf der Tipp (etwa „Schulter: zuletzt …“) neben der schlichten Zeile stehen
+		if (sum) celebrate().catch(() => false).then((shown) => {
+			if (!buzzed && reachedFeier) { haptic('success'); buzzed = true; }
+			if (!shown && !offer && !reserve && !reachedFeier) tip = pickTips(readTipContext(new Date()), 'summary')[0] || null;
+		});
 		return onOutbox((items) => (outbox = items));
 	});
 	import Check from '@lucide/svelte/icons/check';
@@ -124,6 +162,7 @@
 	import CloudCheck from '@lucide/svelte/icons/cloud-check';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 </script>
 
 {#if sum}
@@ -146,6 +185,9 @@
 			{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}
 		{/if}
 
+		{#if reached}
+			<p class="reached" class:calm={!reachedFeier} data-testid="week-reached" data-kind={reached.kind}><span class="rico" bind:this={weekIco}><CalendarCheck aria-hidden="true" /></span><span class="rtext">{reached.text}</span></p>
+		{/if}
 		{#if reserve}
 			<div class="feier-slot" bind:this={slot} style:min-height={feierState !== 'wait' && slotH ? `${slotH}px` : null} data-feier={feierState}>
 				{#if feierState === 'wait'}
@@ -176,11 +218,11 @@
 			</div>
 		{/if}
 		{#if records.length}
-			<section class="card recs">
+			<section class="card recs" class:gold={allGold} bind:this={recsEl} data-gold={gold ? '' : undefined}>
 				<h2><Trophy class="ti" aria-hidden="true" />Neue Bestwerte</h2>
 				<ul>
 					{#each records as r (r.key)}
-						<li><b>{r.name}</b><span>{recordText(r)}</span></li>
+						<li data-gold={golden.has(r.key) ? '' : undefined}><b>{#if gold && !allGold && golden.has(r.key)}<Trophy class="rti" aria-hidden="true" />{/if}{r.name}</b><span>{recordText(r)}</span></li>
 					{/each}
 				</ul>
 			</section>
@@ -244,6 +286,17 @@
 	.recs li { display: grid; }
 	.recs li span { font-size: 14px; color: var(--mute); }
 	.first h2 { font-size: 18px; }
+	/* Gold für Bestwerte (D2, Designkonzept Prinzip 5): nur das Symbol, Text bleibt in Satzfarbe */
+	.recs.gold :global(.ti) { color: var(--record-ink); }
+	/* gemischt (eine Meiden-Übung dabei): Gold nur an den Zeilen, die gefeiert werden; Titel-Symbol neutral */
+	.recs:not(.first) li b { display: flex; align-items: center; gap: 6px; }
+	.recs :global(.rti) { width: 16px; height: 16px; flex: none; color: var(--record-ink); }
+	.reached { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--foreground); }
+	.rico { display: inline-grid; place-items: center; color: var(--success-ink); }
+	.rico :global(svg) { width: 22px; height: 22px; }
+	.reached .rtext { text-align: left; min-width: 0; }
+	.reached.calm { font-weight: 500; }
+	.reached.calm .rico { color: var(--icon); }
 	.first :global(.ti) { width: 18px; height: 18px; color: var(--mute); }
 	.go { width: 100%; min-height: 52px; font-size: 17px; }
 	.hrnote { margin: 0; font-size: 14px; text-align: left; }

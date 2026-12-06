@@ -43,6 +43,22 @@ Abweichungen von den Empfehlungen und Ergänzungen:
 - Datenschutzseite Fassung 5 (gezeigte Meilensteine, Kennung und Datum, Kategorie „Trainings“).
 - Noch nicht: `progress.show` (K1), Karte „Erreicht“ und die übrigen Feiern (EF-3).
 
+## Umsetzung EF-3 (6. 12. 2026)
+
+- `lib/achieve.js` (rein bis auf `tl-moments`): `weekReached`/`weekMoment` (B3, nur beim Übergang, Kraft-Teil und `weekMet` getrennt), `planStart` (Momente der Startseite einmal je Woche bzw. Tag), `startCalm`/`feierLocked`/`avoidedKeys` (J3), `showAchievements`/`withShow` (K1).
+- `celebrationAllowed({ shoulder, shoulderRise, locked, avoid })` in `motion.js`; `FEIER_KINDS` (bestwert, wochenziel, meilenstein, zone2) laufen nur bei „Erfolge zeigen“ (`moments.setEnabled` im Layout), Rückmeldungen (erledigt, upload, gewicht, heute) immer.
+- Zusammenfassung: Zeile „Kraft-Soll geschafft – Serie jetzt n Wochen“ bzw. „Woche geschafft …“ (keine eigene Karte, Kartengrenze), Karte „Neue Bestwerte“ in Gold (D2) ohne Meiden-Übungen, Haptik höchstens einmal, mit Feier kein Tipp.
+- Startseite: Wochenziel-Folge C2 c → D10 b → C4 c ≤ 2 s, Serien-Badge in Gold; die übrigen M3a-Momente aus [`animationen.md`](animationen.md) 14.5.
+- Schalter „Erfolge zeigen“ in Einstellungen → „Tipps & Erfolge“ (`progress.show`); Datenschutzseite Fassung 6.
+- Nicht in diesem Schnitt (E8 baut Einheit und Abschluss gleichzeitig um, Rest für M2): `UndoToast`-Variante `record`, Satzknopf-Aufleuchten, Vorher/Nachher in `SessionSummary`, Live-Gating in der Einheit.
+
+## Umsetzung EF-4 (6. 12. 2026)
+
+- `lib/yearReview.js` (rein): `yearReview(entries, year, { goal, progress, tracking, now })` gibt genau die fünf Schlüssel `einheiten`, `soll`, `bestwerte`, `zone2`, `serie` zurück (Unit-Test), `yearOffer` (15. 12.–31. 1., das erste Jahr 2026 bis 28. 2. 2027; ab 10 Einheiten im Jahr; nur bei „Erfolge zeigen“), `yearCards` (Kennzahlen mit 0 entfallen, Einfach-Leitlinie 7).
+- Zeile „Dein Jahr 2026 ist da“ (`sparkles`, „Neu: deine Zahlen zum Durchtippen“) in Auswertung → Woche unter den Meilensteinen; Öffnen merkt den Tag in `progress.year` (beim Abgleich gewinnt der spätere Tag), danach „Noch einmal ansehen · bis 31.1.“.
+- `YearSheet.svelte`: BottomSheet in 88dvh (die Grenze aller Sheets), je Kennzahl eine Karte `.tl-hero` mit Strichen oben, die ganze Karte ist der Knopf (weiter bzw. auf der letzten schließen), nach unten ziehen schließt. Zahl 0,9 → 1 einmal je Karte über den Moment `jahr` in `motion.js` (`popNumber`, 300 ms, `FEIER_KINDS`, also nur bei „Erfolge zeigen“), nicht bei J3 (`startCalm`) und reduzierter Bewegung.
+- Datenschutzseite Fassung 7 (Tag des letzten Öffnens in „Trainings“). Kein Teilen (H3), keine Mitteilung, keine Ansicht „Jahr“ (P3-1).
+
 ---
 
 ## 1 Kurzfazit

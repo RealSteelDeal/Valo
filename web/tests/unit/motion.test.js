@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
 	navTransition, tabsStay, countValue, easeOut, celebrationAllowed, CELEBRATE_SHOULDER_MAX, countUp, play, createMoments,
-	MOMENT_ORDER, MOMENT_GAP, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder
+	MOMENT_ORDER, MOMENT_GAP, FEIER_KINDS, isFeier, popNumber, POP_MS, queuePop, POP_LATE_MS, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder
 } from '../../src/lib/motion.js';
 import { reducedMotion as gestureReduced } from '../../src/lib/gesture.js';
 import { reducedMotion } from '../../src/lib/motion.js';
@@ -98,6 +98,10 @@ test('Prinzip 12: keine Feier bei Schulterwert ab 4 oder steigendem Schulterwert
 	assert.equal(celebrationAllowed({ shoulder: '7' }), false);
 	assert.equal(celebrationAllowed({ shoulder: 0, shoulderRise: true }), false);
 	assert.equal(celebrationAllowed(), true);
+	// Erfolge J3: gesperrtes Trainingsprofil (Meiden unbekannt) und Meiden-Übung feiern nie
+	assert.equal(celebrationAllowed({ locked: true }), false);
+	assert.equal(celebrationAllowed({ avoid: true }), false);
+	assert.equal(celebrationAllowed({ shoulder: 2, locked: false, avoid: false }), true);
 });
 
 /** Zeitgeber zum Weiterdrehen von Hand. */
@@ -123,9 +127,12 @@ function clock() {
 	};
 }
 
-test('Momente: Reihenfolge Bestwert > Wochenziel > Meilenstein > Erledigt > Upload > Gewicht, nacheinander, je Art einmal', () => {
-	// Meilenstein (C3 d, Erfolge EF-2) nach dem Wochenziel: Er folgt oft aus derselben Woche, ist aber seltener
-	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'erledigt', 'upload', 'gewicht']);
+test('Momente: Reihenfolge Bestwert > Wochenziel > Meilenstein > Zone 2 > Erledigt > Upload > Gewicht > Heute, nacheinander, je Art einmal', () => {
+	// Meilenstein (C3 d, Erfolge EF-2) nach dem Wochenziel: Er folgt oft aus derselben Woche, ist aber seltener.
+	// EF-3/M3a: Zone 2 allein (D9 b) nach den Feiern, der Trainingstag (D3 b) als Einladung zuletzt.
+	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute']);
+	assert.deepEqual(FEIER_KINDS, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2']);
+	assert.equal(isFeier('upload'), false, 'Upload-Status ist Rückmeldung, nie versteckt');
 	const c = clock();
 	const q = createMoments({ schedule: c.schedule, cancel: c.cancel });
 	const log = [];
@@ -157,6 +164,18 @@ test('Momente: Seitenwechsel beendet Wartende ohne Leuchten (Endzustand); ausges
 	off.add({ kind: 'bestwert', play: () => { l2.push('play'); return 1; }, end: () => l2.push('ende') });
 	c.advance(100);
 	assert.deepEqual(l2, ['ende'], 'Schalter „Erfolge zeigen“ aus (ab EF): nur Endzustand');
+	// K1: über setEnabled nur Feiern aus, Rückmeldungen laufen weiter
+	const sel = createMoments({ schedule: c.schedule, cancel: c.cancel });
+	sel.setEnabled((k) => !isFeier(k));
+	const l4 = [];
+	sel.add({ kind: 'wochenziel', play: () => { l4.push('w'); return 1; }, end: () => l4.push('w:ende') });
+	sel.add({ kind: 'upload', play: () => { l4.push('u'); return 1; }, end: () => l4.push('u:ende') });
+	c.advance(1000);
+	assert.deepEqual(l4, ['w:ende', 'u']);
+	sel.setEnabled(null);
+	sel.add({ kind: 'bestwert', play: () => { l4.push('b'); return 1; } });
+	c.advance(1000);
+	assert.deepEqual(l4.at(-1), 'b');
 	// ein Moment, dessen Abspielen scheitert, hält die Schlange nicht an
 	const l3 = [];
 	q.add({ kind: 'bestwert', play: () => { throw new Error('weg'); }, end: () => l3.push('b:ende') });
@@ -294,7 +313,7 @@ test('Web Animations und Hochzählen fragen „Bewegung reduzieren“ ab', () =>
 		assert.ok(/reducedMotion\(\)/.test(src), `${p}: Web Animation ohne reducedMotion()`);
 	}
 	const motion = readFileSync(new URL('../../src/lib/motion.js', import.meta.url), 'utf8');
-	for (const fn of ['countUp', 'traceBorder', 'listOut', 'listIn']) assert.ok(new RegExp(`export function ${fn}[\\s\\S]*?reducedMotion\\(\\)`).test(motion), `${fn} ohne reducedMotion()`);
+	for (const fn of ['countUp', 'traceBorder', 'listOut', 'listIn', 'popNumber']) assert.ok(new RegExp(`export function ${fn}[\\s\\S]*?reducedMotion\\(\\)`).test(motion), `${fn} ohne reducedMotion()`);
 	const app = readFileSync(new URL('../../src/lib/appearance.js', import.meta.url), 'utf8');
 	assert.match(app, /reducedMotion\(\)\) return applyWeb\(mode\)/, 'F1 c reduziert sofort');
 	const layout = readFileSync(new URL('../../src/routes/+layout.svelte', import.meta.url), 'utf8');
@@ -326,4 +345,67 @@ test('einmalige Animationen enden im natürlichen Zustand ohne „fill both/forw
 		}
 	}
 	assert.deepEqual(bad, []);
+});
+
+test('„Dein Jahr“ (EF-4): Zahl einmal 0,9 → 1 nur über transform/opacity, reduziert und ohne Element nichts; Feier hinter dem Schalter', () => {
+	assert.equal(popNumber(null), 0);
+	const calls = [];
+	const el = { animate: (frames, opts) => { calls.push({ frames, opts }); return {}; } };
+	assert.equal(popNumber(el), POP_MS);
+	assert.equal(POP_MS, 300);
+	assert.deepEqual(calls[0].frames, [{ opacity: 0.4, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }]);
+	globalThis.matchMedia = () => ({ matches: true });
+	try { assert.equal(popNumber(el), 0); assert.equal(calls.length, 1, 'reduziert: Endzustand sofort'); } finally { delete globalThis.matchMedia; }
+	assert.equal(isFeier('jahr'), true, 'Schalter „Erfolge zeigen“ aus → keine Bewegung');
+	// die Seite spielt die Zahl nur über den Moment `jahr`
+	const sheet = readFileSync(new URL('../../src/lib/YearSheet.svelte', import.meta.url), 'utf8');
+	assert.match(sheet, /queuePop\(moments, numEl/);
+	assert.doesNotMatch(sheet, /\.animate\(|\bplay\(/);
+});
+
+test('„Dein Jahr“ (Review EF-4): schnell weitergetippt beendet die laufende Bewegung, keine verspätete zweite', () => {
+	assert.equal(POP_LATE_MS, 50);
+	let now = 0;
+	const clock = () => now;
+	const timers = [];
+	const q = createMoments({ schedule: (f, ms) => { timers.push({ f, at: now + ms }); return timers.length; }, cancel: () => {} });
+	const run = (until) => {
+		for (;;) {
+			const t = timers.filter((x) => !x.done && x.at <= until).sort((a, b) => a.at - b.at)[0];
+			if (!t) break;
+			t.done = true;
+			now = t.at;
+			t.f();
+		}
+		now = until;
+	};
+	const anims = [];
+	const el = {
+		animate(frames) { const a = { frames, cancel() { a.cancelled = true; } }; anims.push(a); return a; },
+		getAnimations: () => anims.filter((a) => !a.cancelled && !a.done)
+	};
+	let idx = 0;
+	queuePop(q, el, { current: () => idx === 0, clock });
+	run(0);
+	assert.equal(anims.length, 1, 'erste Karte wächst');
+	// nach 100 ms weiter: die laufende Bewegung endet sofort, die neue käme erst nach 300 ms dran → entfällt
+	run(100);
+	idx = 1;
+	queuePop(q, el, { current: () => idx === 1, clock });
+	assert.equal(anims[0].cancelled, true, 'vorige Bewegung im Endzustand');
+	run(1000);
+	assert.equal(anims.length, 1, 'keine verspätete zweite Bewegung');
+	// in Ruhe weiter: die nächste Karte wächst sofort einmal
+	idx = 2;
+	queuePop(q, el, { current: () => idx === 2, clock });
+	run(1000);
+	assert.equal(anims.length, 2);
+	assert.deepEqual(anims[1].frames[0], { opacity: 0.4, transform: 'scale(0.9)' });
+	// eine Karte, die nicht mehr gezeigt wird, spielt nie
+	anims[1].done = true;
+	queuePop(q, el, { current: () => false, clock });
+	run(2000);
+	assert.equal(anims.length, 2);
+	// ohne Schlange oder Element nichts
+	assert.doesNotThrow(() => { queuePop(null, el); queuePop(q, null); });
 });

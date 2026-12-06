@@ -3,8 +3,10 @@ import { dayKey } from './phase.js';
 
 // Kontofeld users.progress (Erfolge, Konzept docs/konzepte/erfolge.md; Schnitt EF-1 = Paket 3 P3-4, auswertung-p3.md
 // 3.5). Zuerst nur die Pausen der Wochenserie: { v: 1, pauses: [{ from (Montag), to (Sonntag), at (ISO-Zeitpunkt der
-// letzten Änderung) }] }; seit EF-2 (P3-5) `celebrated` { <Meilenstein-ID>: Tag der Feier }. Der Schalter „Erfolge zeigen“ (EF-3) und der Jahresrückblick
-// (EF-4) kommen später in dasselbe Feld; Schlüssel, die dieser Stand nicht kennt, bleiben unverändert.
+// letzten Änderung) }] }; seit EF-2 (P3-5) `celebrated` { <Meilenstein-ID>: Tag der Feier }; seit EF-3 `show` (Bool,
+// Schalter „Erfolge zeigen“, fehlt = an; Abgleich wie jeder übrige Schlüssel: hier geändert gewinnt); seit EF-4 `year`
+// ('YYYY-MM-DD', Tag, an dem „Dein Jahr“ zuletzt geöffnet wurde; Abgleich: der spätere Tag gewinnt, damit „Neu“ auf
+// keinem Gerät zurückkommt). Schlüssel, die dieser Stand nicht kennt, bleiben unverändert.
 // Kein Pausengrund (P3 B7a: „Krank“ wäre ein Gesundheitsdatum) – das Feld enthält nur Datumswerte und bleibt Klartext.
 // Nie in Mitteilungen, CSV, Health oder Push (Tests). Heißt nicht progress.js: das ist der Fortschritt der Einheit.
 
@@ -81,6 +83,10 @@ export function validProgress(v) {
 	const pauses = [...byFrom.values()].sort((a, b) => ord(a.from) - ord(b.from)).slice(-PAUSES_MAX);
 	const out = { ...src, v: 1, pauses };
 	if ('celebrated' in src) out.celebrated = validCelebrated(src.celebrated);
+	// Schalter „Erfolge zeigen“ (EF-3, K1): nur als Bool, sonst fällt er weg (fehlt = an)
+	if ('show' in src && typeof src.show !== 'boolean') delete out.show;
+	// „Dein Jahr“ zuletzt geöffnet (EF-4, H2): nur als gültiger Tag, sonst fällt er weg (fehlt = noch nie)
+	if ('year' in src && !validDay(src.year)) delete out.year;
 	return out;
 }
 
@@ -89,7 +95,8 @@ export function validProgress(v) {
  * `server` = anderes Gerät. Pausen je Montag: hier unverändert → Server; hier neu oder geändert → hier, außer der Server
  * hat sie seither auch geändert und später (`at`); hier gelöscht (Rückgängig) → bleibt gelöscht, solange der Server sie
  * nicht geändert hat. `celebrated` (EF-2): Vereinigung, je Meilenstein das frühere Datum – eine Feier auf einem Gerät
- * gilt für alle, keine geht verloren. Übrige Schlüssel: hier geändert gewinnt, sonst der Server.
+ * gilt für alle, keine geht verloren. `year` (EF-4): der spätere Tag. Übrige Schlüssel: hier geändert gewinnt, sonst
+ * der Server.
  */
 export function mergeProgress(base, local, server) {
 	base = validProgress(base);
@@ -97,7 +104,7 @@ export function mergeProgress(base, local, server) {
 	server = validProgress(server);
 	const out = { ...server };
 	for (const k of new Set([...Object.keys(base), ...Object.keys(local)])) {
-		if (k === 'pauses' || k === 'v' || k === 'celebrated' || same(base[k], local[k])) continue;
+		if (k === 'pauses' || k === 'v' || k === 'celebrated' || k === 'year' || same(base[k], local[k])) continue;
 		if (local[k] === undefined) delete out[k];
 		else out[k] = local[k];
 	}
@@ -121,6 +128,9 @@ export function mergeProgress(base, local, server) {
 		for (const [k, d] of Object.entries(local.celebrated || {})) if (!c[k] || ord(d) < ord(c[k])) c[k] = d;
 		out.celebrated = c;
 	}
+	// „Dein Jahr“ gesehen (EF-4): der spätere Tag gewinnt, gesehen wird nie wieder „Neu“
+	const years = [local.year, server.year].filter(Boolean).sort();
+	if (years.length) out.year = years.at(-1);
 	return validProgress(out);
 }
 

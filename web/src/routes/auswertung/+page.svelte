@@ -16,6 +16,9 @@
 	import { trackingOf } from '$lib/exercises';
 	import { repRecords } from '$lib/records';
 	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
+	import { showAchievements, startCalm, feierLocked } from '$lib/achieve';
+	import YearSheet from '$lib/YearSheet.svelte';
+	import { yearOffer, yearReview, yearCards, markYearSeen, endText } from '$lib/yearReview';
 	import StreakSheet from '$lib/StreakSheet.svelte';
 	import MilestoneSheet from '$lib/MilestoneSheet.svelte';
 	import { milestoneState, milestoneSummary, freshOf, milestoneName, restText, syncCelebrated, markCelebrated } from '$lib/milestones';
@@ -54,6 +57,8 @@
 	let streakOpen = $state(false);
 	let milesOpen = $state(false);
 	let milesFresh = $state([]);
+	let yearOpen = $state(false);
+	let yearView = $state({ year: 0, cards: [], calm: false });
 	let sheetNow = $state(new Date());
 	const toast = toaster();
 
@@ -72,7 +77,10 @@
 	// Meilensteine (Erfolge EF-2): immer neu aus Server + Outbox; Zeile erst ab dem ersten erreichten (Einfach 6)
 	const byKey = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, e])));
 	const miles = $derived(data ? milestoneState(entries, { goal: goalOf(gLog, catalog.templates), paused, tracking: (k) => trackingOf(byKey[k]), progress: prog }) : []);
-	const milesSum = $derived(milestoneSummary(miles));
+	// Schalter „Erfolge zeigen“ aus (Erfolge K1): keine Zeile „Meilensteine“ und kein „Neu“; Serie und Tabelle bleiben
+	const milesSum = $derived(showAchievements(prog) ? milestoneSummary(miles) : null);
+	// „Dein Jahr“ (Erfolge EF-4, H2): Zeile vom 15. 12. bis 31. 1. ab 10 Einheiten im Jahr, nur bei „Erfolge zeigen“
+	const yearRow = $derived(data ? yearOffer(entries, { now: new Date(), progress: prog, show: showAchievements(prog) }) : null);
 	// Zeile „Serie“ (A21): nur ab Serie ≥ 1 oder bei laufender Pause – ohne Serie gibt es nichts zu schützen (G)
 	const showStreak = $derived(streak > 0 || pause.mode === 'paused');
 	// Tabelle ab der Woche der ersten Einheit bzw. Aktivität statt Zeilen voller Nullen.
@@ -208,6 +216,17 @@
 		if (next) progress.set(next);
 	}
 
+	// gerechnet beim Öffnen; „Neu“ gilt ab dann als gesehen (am Konto, alle Geräte)
+	function openYear() {
+		if (!yearRow) return;
+		const goal = goalOf(gLog, catalog.templates);
+		const review = yearReview(entries, yearRow.year, { goal, progress: prog, tracking: (k) => trackingOf(byKey[k]) });
+		yearView = { year: yearRow.year, cards: yearCards(review), calm: startCalm({ entries, week: now, locked: feierLocked() }) };
+		yearOpen = true;
+		const next = markYearSeen(progress.get(), yearRow.year);
+		if (next) progress.set(next);
+	}
+
 	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 	// „2 Einheiten und 1 Aktivität noch nicht hochgeladen“
 	function pendingText(n, m) {
@@ -256,6 +275,7 @@
 	import Flame from '@lucide/svelte/icons/flame';
 	import CirclePause from '@lucide/svelte/icons/circle-pause';
 	import Medal from '@lucide/svelte/icons/medal';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import KpiRow from '$lib/KpiRow.svelte';
 	import Trophy from '@lucide/svelte/icons/trophy';
@@ -343,6 +363,17 @@
 							<span class="sbody">
 								<span class="stitle">Meilensteine · {milesSum.reached}&nbsp;erreicht</span>
 								<span class="ssub">{#if milesSum.fresh.length}<b class="mnew">Neu:</b>{' '}{milestoneName(milesSum.fresh[0])}{#if milesSum.fresh.length > 1}{` · +${milesSum.fresh.length - 1}`}{/if}{:else if milesSum.next}Als Nächstes: {milestoneName(milesSum.next)} · {restText(milesSum.next)}{:else}Alle erreicht{/if}</span>
+							</span>
+							<ChevronRight class="schev" aria-hidden="true" />
+						</button>
+					{/if}
+					{#if yearRow}
+						<!-- Zeile „Dein Jahr“ (H2, Ebene 2): einmal „Neu“, bis das Sheet geöffnet wurde -->
+						<button type="button" class="streakrow" aria-haspopup="dialog" onclick={openYear} data-testid="year-row">
+							<span class="sico" aria-hidden="true"><Sparkles /></span>
+							<span class="sbody">
+								<span class="stitle">{yearRow.fresh ? `Dein Jahr ${yearRow.year} ist da` : `Dein Jahr ${yearRow.year}`}</span>
+								<span class="ssub">{#if yearRow.fresh}<b class="mnew">Neu:</b>{' '}deine Zahlen zum Durchtippen{:else}Noch einmal ansehen · bis {endText(yearRow.end)}{/if}</span>
 							</span>
 							<ChevronRight class="schev" aria-hidden="true" />
 						</button>
@@ -524,6 +555,7 @@
 				{/if}
 			{/if}
 		</div>
+		<YearSheet open={yearOpen} year={yearView.year} cards={yearView.cards} calm={yearView.calm} onclose={() => (yearOpen = false)} />
 		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} onclose={() => (milesOpen = false)} />
 		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />
 		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">Alle Einheiten als CSV: Einstellungen → Daten</a></p>{/if}
