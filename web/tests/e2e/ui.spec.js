@@ -376,6 +376,7 @@ for (const width of [390, 360]) {
 		await page.getByRole('radio', { name: 'Kleines Studio' }).click(); // Ausrüstungsfrage mit allen 12 Chips
 		await expect(page.getByRole('group', { name: 'Was gibt es dort?' }).getByRole('button')).toHaveCount(12);
 		for (const d of await page.locator('main details').all()) await d.locator('summary').click();
+		await still(page.locator('main')); // Maße erst nach dem Aufklappen (A3 b: Inhalt gleitet 220 ms über transform)
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		// Schalter (32 px) sitzt in einer 52 px hohen Zeile, die ihn bedient
 		expect(await smallIn(page, 'main button, main input:not(.switch), main a, main summary, main textarea, main label.swrow, .savebar button')).toEqual([]);
@@ -763,6 +764,8 @@ for (const width of [390, 360]) {
 		const closed = page.locator('main details:not([open]) > summary:visible');
 		for (let i = 0; i < 20 && await closed.count(); i++) await closed.first().click();
 		await expect(closed).toHaveCount(0);
+		// Maße erst nach der Einblendung der Aufklapp-Bereiche (A3 b: translateY ergibt sonst Bruchteile unter 44 px)
+		await still(page.locator('main'));
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, 'main button, main a, main summary, .savebar button')).toEqual([]);
 		const bar = await page.locator('.savebar').boundingBox();

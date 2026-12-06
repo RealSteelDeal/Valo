@@ -5372,16 +5372,17 @@ function fromHex(hex) {
 <tr><th scope="row">Disclosure-Chevron</th><td>200 ms, 180°</td><td><code class="mb-code">--ease-out</code></td><td>ohne Drehung</td></tr>
 <tr><th scope="row">Schalter</th><td>200 ms</td><td><code class="mb-code">--ease-out</code></td><td>sofort</td></tr>
 <tr><th scope="row">Schrittwechsel Einheit</th><td>Karte folgt dem Finger, Wechsel ab 25 %</td><td><code class="mb-code">gesture.js</code></td><td>ohne Gleiten</td></tr>
-<tr><th scope="row">Theme-Wechsel</th><td>keine Übergänge</td><td><code class="mb-code">–</code></td><td>–</td></tr>
-<tr><th scope="row">Skelett</th><td>Schimmer 1,6 s linear</td><td><code class="mb-code">linear</code></td><td>statisch</td></tr>
+<tr><th scope="row">Theme-Wechsel</th><td>seit 5. 12. 2026: Kreis vom Tipp-Punkt 550 ms (View Transition), sonst sofort</td><td><code class="mb-code">--ease-in-out</code></td><td>sofort</td></tr>
+<tr><th scope="row">Seitenwechsel</th><td>seit 5. 12. 2026: Gleiten wie iOS 300 ms; Tab ↔ Tab sofort</td><td><code class="mb-code">--ease-sheet</code></td><td>sofort</td></tr>
+<tr><th scope="row">Skelett</th><td>ab 300 ms sichtbar, Schimmer 1,6 s genau dreimal (seit 5. 12. 2026)</td><td><code class="mb-code">--ease-in-out</code></td><td>statisch</td></tr>
 <tr><th scope="row">Bestwert-Moment</th><td>Pokal scale(.6 → 1) 300 ms + Haptik</td><td><code class="mb-code">--ease-out</code></td><td>nur Haptik + Text</td></tr>
 <tr><th scope="row">Timer-Ring</th><td>ohne Transition, solange er läuft</td><td><code class="mb-code">–</code></td><td>–</td></tr>
 				</tbody>
 			</table></div>
 		</div>
 		<div class="mb-notes">
-			<div><h4>Regeln</h4><ul><li>Animiert werden nur <code class="mb-code">transform</code> und <code class="mb-code">opacity</code>; alles unterbrechbar</li><li>Hochfrequente Aktionen (Satz erfassen, ±15 s) ohne Animation, nur Haptik, Text, Ton</li><li>Keine Animation auf Daten: Diagramme springen nicht ein</li></ul></div>
-			<div><h4>Reduzierte Bewegung</h4><ul><li><code class="mb-code">prefers-reduced-motion: reduce</code> → nur Deckkraft, kein Schimmer, kein Pokal-Sprung</li></ul></div>
+			<div><h4>Regeln</h4><ul><li>Animiert werden nur <code class="mb-code">transform</code> und <code class="mb-code">opacity</code>; alles unterbrechbar</li><li>Hochfrequente Aktionen (±15 s, Stepper) ohne Animation, nur Haptik, Text, Ton; Satz erfassen seit 5. 12. 2026 mit Häkchen, das sich zeichnet (B1 c)</li><li>Keine Animation auf Daten; Ausnahmen seit 5. 12. 2026: Verlaufslinie zeichnet sich beim ersten Öffnen einmal (E6 c), Zusammenfassung zählt hoch (C1 c)</li><li>Leuchten nur einmalig (Deckkraft einer Schattenebene), höchstens eines je Bildschirm und Moment; Regeländerungen in <code class="mb-code">docs/konzepte/animationen.md</code> 14.3</li></ul></div>
+			<div><h4>Reduzierte Bewegung</h4><ul><li><code class="mb-code">prefers-reduced-motion: reduce</code> → keine Bewegung (Endzustand sofort), Leuchten nur als kurzer Schein, kein Schimmer, kein Pokal-Sprung</li></ul></div>
 		</div>
 	</article>
 
@@ -5645,7 +5646,7 @@ function fromHex(hex) {
 			<div><h4>Anatomie</h4><ul><li>Icon 22 px in Pille + Beschriftung; Studio Balken oben, Puls getönte Pille, Klar Punkt</li><li>Aktiv: Farbe + Form + Strich 2,4 (nicht nur Farbe)</li></ul></div>
 			<div><h4>Maße</h4><ul><li>64 px + Safe Area unten; Ziel je Tab ≥ 54 × 54</li><li>Puls: Glas, <code class="mb-code">backdrop-filter: blur(18px)</code></li></ul></div>
 			<div><h4>ARIA</h4><ul><li><code class="mb-code">nav aria-label="Hauptnavigation"</code>, echte Links</li><li>Unterseite: <code class="mb-code">aria-current="true"</code> statt <code class="mb-code">page</code></li></ul></div>
-			<div><h4>Bewegung</h4><ul><li>Pille 150 ms Hintergrundwechsel, keine Wanderanimation</li></ul></div>
+			<div><h4>Bewegung</h4><ul><li>Seit 5. 12. 2026 (Animationen D7 b): Balken und Icon-Fläche gleiten 280 ms zum gewählten Tab (nur <code class="mb-code">transform</code>), der Inhalt wechselt sofort; reduziert springt der Anzeiger. Vorher: Pille 150 ms Hintergrundwechsel, keine Wanderanimation.</li></ul></div>
 		</div>
 	</article>
 
@@ -6928,7 +6929,7 @@ function fromHex(hex) {
 			</div>
 		</div>
 		<div class="mb-notes">
-			<div><h4>Anatomie</h4><ul><li>Blöcke in <code class="mb-code">--muted</code> in der Form des Ergebnisses; Schimmer 1,6 s</li></ul></div>
+			<div><h4>Anatomie</h4><ul><li>Blöcke in <code class="mb-code">--muted</code> in der Form des Ergebnisses; sichtbar ab 300 ms, Schimmer 1,6 s genau dreimal (A4 c, seit 5. 12. 2026)</li></ul></div>
 			<div><h4>Verhalten</h4><ul><li>Erst nach 300 ms zeigen (G), sonst blitzt es; Cache (<code class="mb-code">tl-stats</code>) zeigt sofort echte Werte</li></ul></div>
 			<div><h4>Tastatur / ARIA</h4><ul><li>Container <code class="mb-code">aria-busy="true"</code> mit Label; Skelett-Blöcke sind leer</li></ul></div>
 			<div><h4>Bewegung</h4><ul><li>Reduzierte Bewegung: kein Schimmer, nur ruhige Fläche</li></ul></div>

@@ -333,3 +333,122 @@
 	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: none; filter: brightness(0.94); }
 	input.switch, input.switch::after { transition: none; }
 }
+
+/* Bewegung (Konzept docs/konzepte/animationen.md, Schnitt M1; Helfer in lib/motion.js). Animiert werden nur transform
+   und opacity, beim Zeichnen stroke-dashoffset; einzige Ausnahme ist der Umriss eines gerade ungültigen Felds
+   (tl-invalid, E5 c). Nichts wiederholt sich (Ausnahme: der Lade-Schimmer tl-shimmer genau dreimal, A4 c), nichts
+   läuft länger als 5 s. „Bewegung reduzieren“ = keine Bewegung: Endzustand sofort, Leuchten nur als kurzer Schein. */
+
+/* A1 c: Seitenwechsel gleitet wie in iOS (View Transition, ab iOS 18; sonst sofort). Vorwärts kommt die neue Seite von
+   rechts und die alte weicht 30 % nach links und wird dunkler, zurück umgekehrt (alte Seite oben). Bleibt die
+   Tab-Leiste auf beiden Seiten, steht sie still (data-vt-tabs); sonst gleitet sie mit ihrer Seite. */
+@keyframes tl-vt-in-right { from { transform: translateX(100%); } }
+@keyframes tl-vt-out-left { to { transform: translateX(-30%); opacity: 0.6; } }
+@keyframes tl-vt-in-left { from { transform: translateX(-30%); opacity: 0.6; } }
+@keyframes tl-vt-out-right { to { transform: translateX(100%); } }
+html[data-vt]::view-transition-old(root), html[data-vt]::view-transition-new(root) { mix-blend-mode: normal; animation-duration: var(--dur-page); animation-timing-function: var(--ease-sheet); animation-fill-mode: both; }
+html[data-vt='fwd']::view-transition-old(root) { animation-name: tl-vt-out-left; }
+html[data-vt='fwd']::view-transition-new(root) { animation-name: tl-vt-in-right; }
+html[data-vt='back']::view-transition-old(root) { animation-name: tl-vt-out-right; z-index: 1; }
+html[data-vt='back']::view-transition-new(root) { animation-name: tl-vt-in-left; }
+html[data-vt-tabs] nav.tabbar { view-transition-name: tl-tabbar; }
+::view-transition-group(tl-tabbar), ::view-transition-old(tl-tabbar), ::view-transition-new(tl-tabbar) { animation: none; }
+/* F1 c: Wechsel hell/dunkel als Kreis vom Tipp-Punkt (appearance.js animiert clip-path des neuen Bilds), ohne Blenden */
+html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@layer components {
+	/* Häkchen zeichnet sich (D8 b; B1, D4 ab E3/E8): Lucide-Striche mit fester Länge */
+	@keyframes tl-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+	.tl-draw :is(path, polyline, line) { stroke-dasharray: 24; animation: tl-draw var(--dur-draw) var(--ease-out) backwards; animation-delay: var(--draw-delay, 0ms); }
+
+	/* Leuchten einmal (Prinzip 7, glowOnce in motion.js): nur die Deckkraft einer Schattenebene. Ton über --glow
+	   (Vorgabe --primary; --ok = --success, --error = --destructive, --record = Gold). Höchstens eines je Bildschirm und
+	   Moment (G, Warteschlange `moments`). */
+	@keyframes tl-glow { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+	.tl-glow { position: relative; }
+	.tl-glow::after {
+		content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+		box-shadow: 0 0 var(--glow-blur) var(--glow-spread) var(--glow, var(--primary)), inset 0 0 0 2px var(--glow, var(--primary));
+		animation: tl-glow var(--glow-ms, var(--dur-glow)) var(--ease-out) 1 backwards;
+	}
+	.tl-glow--ok { --glow: var(--success); }
+	.tl-glow--error { --glow: var(--destructive); }
+	.tl-glow--record { --glow: var(--record); }
+
+	/* E3 c: eingeschalteter Schalter leuchtet einmal (700 ms; ::after ist der Knopf, daher ::before) */
+	input.switch::before {
+		content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+		box-shadow: 0 0 var(--glow-blur) var(--glow-spread) var(--primary);
+	}
+	input.switch.tl-switch-glow::before { animation: tl-glow 700ms var(--ease-out) 1 backwards; }
+
+	/* E4 b: Auswahlmarke einer Radio-Karte federt einmal beim Antippen (90 → 108 → 100 %, 300 ms) */
+	@keyframes tl-spring { 0% { transform: scale(0.9); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+	.tl-choice-mark.tl-spring svg { animation: tl-spring var(--dur-slow) var(--ease-out) backwards; }
+
+	/* D8 b: Speicherbestätigung (OkText `saved`): Ring leuchtet in --success (900 ms), das Häkchen zeichnet sich (260 ms) */
+	.tl-ok-mark { position: relative; display: inline-grid; place-items: center; border-radius: 50%; }
+	.tl-ok-mark::after {
+		content: ''; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; opacity: 0;
+		box-shadow: 0 0 10px 2px var(--success), inset 0 0 0 2px var(--success);
+	}
+	.tl-ok-mark.tl-ok-run::after { animation: tl-glow var(--dur-glow) var(--ease-out) 1 backwards; }
+
+	/* E5 c: Feld wird ungültig – roter Rand leuchtet einmal auf (800 ms). Ausnahme von „nur transform/opacity“: ein
+	   Umriss an einem einzelnen Feld, einmal (G), ohne fill, damit danach der Fokusring wieder gilt. Die Meldung
+	   kommt 8 px von oben (220 ms). */
+	@keyframes tl-invalid { from { outline: 3px solid var(--destructive); outline-offset: 0; } to { outline: 3px solid transparent; outline-offset: 3px; } }
+	:is(input, select, textarea)[aria-invalid='true'] { animation: tl-invalid 800ms var(--ease-out) 1; }
+	@keyframes tl-rise { from { opacity: 0; transform: translateY(var(--rise-from, 8px)); } }
+	.tl-msg--error, small.perr { animation: tl-rise 220ms var(--ease-out) backwards; --rise-from: -8px; }
+
+	/* F5 b: gedrückte Link-Karte – Akzentrand 2 px und ein Hauch --primary-soft in 80 ms, nur Deckkraft */
+	:is(a.card, a[data-slot='card'], .tl-press-card) { position: relative; }
+	:is(a.card, a[data-slot='card'], .tl-press-card)::before {
+		content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; z-index: 1;
+		background: color-mix(in oklab, var(--primary-soft) 50%, transparent); box-shadow: inset 0 0 0 2px var(--primary);
+		transition: opacity 80ms var(--ease-out);
+	}
+	:is(a.card, a[data-slot='card'], .tl-press-card):active::before { opacity: 1; transition-duration: 0ms; }
+
+	/* F2 b: schmale Leiste mit dem Seitentitel (PageHeader, Tab-Seiten), erscheint nach dem Wegscrollen des Titels */
+	.tl-mini-bar {
+		position: fixed; inset: 0 0 auto 0; z-index: 7; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; text-align: center;
+		font: 700 15px/1.2 var(--font-sans); color: var(--foreground); background: var(--background); border-bottom: 1px solid var(--border);
+		white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; visibility: hidden;
+		transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
+	}
+	.tl-mini-bar--show { opacity: 1; visibility: visible; transition: opacity var(--dur-base) var(--ease-out), visibility 0s; }
+
+	/* Rand-Licht (traceBorder, Baustein für D3 b/D10 b ab E3): SVG über dem Rand, bedient nichts */
+	.tl-trace { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: visible; }
+
+	/* A4 c: Lade-Gerüst. Erst nach 300 ms sichtbar (kürzere Ladezeiten blitzen nicht), Schimmer genau dreimal (≈ 5 s),
+	   danach ruhig. Reduziert: kein Schimmer. Einsatz, sobald eine Seite einen Ladezustand bekommt (E3/E9). */
+	@keyframes tl-skeleton-in { from { opacity: 0; } }
+	@keyframes tl-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+	.tl-skeleton { position: relative; overflow: hidden; border-radius: var(--radius-control); background: var(--muted); animation: tl-skeleton-in 1ms linear 300ms backwards; }
+	.tl-skeleton::after {
+		content: ''; position: absolute; inset: 0; pointer-events: none;
+		background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--card) 60%, transparent), transparent);
+		transform: translateX(-100%); animation: tl-shimmer 1.6s var(--ease-in-out) 300ms 3;
+	}
+
+	/* E7 b: Zeilen erscheinen beim ersten Laden nacheinander (14 px, 240 ms, Versatz über --stagger, staggerDelay) */
+	@keyframes tl-row-in { from { opacity: 0; transform: translateY(14px); } }
+	.tl-stagger { animation: tl-row-in 240ms var(--ease-out) backwards; animation-delay: var(--stagger, 0ms); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tl-draw :is(path, polyline, line) { animation: none; }
+	.tl-glow::after { animation-duration: 400ms; }
+	input.switch.tl-switch-glow::before { animation-duration: 400ms; }
+	.tl-ok-mark.tl-ok-run::after { animation-duration: 400ms; }
+	.tl-choice-mark.tl-spring svg { animation: none; }
+	:is(input, select, textarea)[aria-invalid='true'] { animation-duration: 400ms; }
+	.tl-msg--error, small.perr { animation: none; }
+	.tl-skeleton { animation: none; }
+	.tl-skeleton::after { animation: none; display: none; }
+	.tl-stagger { animation: none; }
+	.tl-mini-bar, .tl-mini-bar--show { transition: none; }
+}

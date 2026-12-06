@@ -112,7 +112,7 @@
 				</div>
 			{/if}
 			{#if !online}<p class="mute">Nur mit Netz.</p>{/if}
-			{#if msg}<p class="msg" role="status"><OkText text={msg} {ok} /></p>{/if}
+			{#if msg}<p class="msg" role="status"><OkText text={msg} {ok} saved /></p>{/if}
 
 			{#if open.length}
 				<div class="openimp">

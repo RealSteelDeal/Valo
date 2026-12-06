@@ -4,8 +4,10 @@
 </script>
 
 <script>
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { activeTab, normPath, TAB_PATHS } from '$lib/nav';
+	import { reducedMotion } from '$lib/motion';
 	import House from '@lucide/svelte/icons/house';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
@@ -25,9 +27,33 @@
 	$effect(() => { if (TAB_PATHS.includes(path)) lastTab = path; });
 	// Auf einer Unterseite ist der Tab nur hervorgehoben, nicht „die aktuelle Seite“.
 	const aria = (href) => (normPath(href) !== current ? undefined : current === path ? 'page' : 'true');
+
+	// D7 b: Ein Anzeiger (Balken oben und Icon-Fläche) gleitet zum gewählten Tab (280 ms, nur transform); der Inhalt
+	// wechselt sofort. Bis zur ersten Messung zeigt der Tab selbst Balken und Fläche (ohne JS bzw. erster Frame);
+	// die erste Lage und jede Größenänderung springen, reduziert springt er immer.
+	let nav = $state();
+	let ind = $state(null); // { x, w }
+	let glide = $state(false);
+	function measure(animate) {
+		const a = nav?.querySelector('a[aria-current]');
+		if (!a) { ind = null; return; }
+		glide = animate && !!ind && !reducedMotion();
+		ind = { x: a.offsetLeft, w: a.offsetWidth };
+	}
+	$effect(() => {
+		current; // neu messen, wenn der Tab wechselt (nach dem DOM-Update)
+		untrack(() => measure(true));
+	});
+	$effect(() => {
+		if (!nav || typeof ResizeObserver !== 'function') return;
+		const ro = new ResizeObserver(() => measure(false));
+		ro.observe(nav);
+		return () => ro.disconnect();
+	});
 </script>
 
-<nav class="tabbar" aria-label="Hauptnavigation">
+<nav class="tabbar" class:measured={!!ind} aria-label="Hauptnavigation" bind:this={nav}>
+	{#if ind}<span class="ind" class:glide aria-hidden="true" style:width="{ind.w}px" style:transform="translateX({ind.x}px)"><span class="ind-pill"></span></span>{/if}
 	{#each TABS as t (t.href)}
 		<a href={t.href} aria-current={aria(t.href)}>
 			<span class="pill"><t.icon aria-hidden="true" /></span>
@@ -54,13 +80,21 @@
 		color: var(--tab-fg); text-decoration: none; font: var(--tab-label-font); font-size: clamp(10.3px, 2.92cqi, 11px);
 		letter-spacing: var(--tab-label-tracking); white-space: nowrap; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 	}
-	a::before { content: ''; position: absolute; inset: 0 12% auto; height: var(--tab-bar-h); background: var(--primary); transform: scaleX(0); transition: transform var(--dur-base) var(--ease-out); }
+	a { z-index: 1; }
+	/* Rückfall bis zur ersten Messung: Balken und Fläche am Tab selbst (sofort, ohne Bewegung) */
+	a::before { content: ''; position: absolute; inset: 0 12% auto; height: var(--tab-bar-h); background: var(--primary); opacity: 0; }
+	.tabbar:not(.measured) a[aria-current]::before { opacity: 1; }
 	a[aria-current] { color: var(--tab-active-fg); }
-	a[aria-current]::before { transform: scaleX(1); }
-	.pill { display: grid; place-items: center; width: 52px; height: 28px; border-radius: var(--tab-pill-radius); transition: background-color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out); }
-	a[aria-current] .pill { background: var(--tab-pill-bg); color: var(--tab-active-icon); }
+	.pill { display: grid; place-items: center; width: 52px; height: 28px; border-radius: var(--tab-pill-radius); transition: transform var(--dur-press) var(--ease-out); }
+	.tabbar:not(.measured) a[aria-current] .pill { background: var(--tab-pill-bg); }
+	a[aria-current] .pill { color: var(--tab-active-icon); }
 	a:active .pill { transform: scale(0.94); transition-duration: 60ms; }
-	@media (prefers-reduced-motion: reduce) { a:active .pill { transform: none; } a::before { transition: none; } }
+	/* Gleitender Anzeiger: Breite des Tabs, Lage über translateX; Balken (12 % Einzug) und Icon-Fläche wie am Tab */
+	.ind { position: absolute; top: 0; left: 0; height: 38px; z-index: 0; pointer-events: none; }
+	.ind.glide { transition: transform var(--dur-tab) var(--ease-in-out); }
+	.ind::before { content: ''; position: absolute; inset: 0 12% auto; height: var(--tab-bar-h); background: var(--primary); }
+	.ind-pill { position: absolute; top: 10px; left: 50%; width: 52px; height: 28px; margin-left: -26px; border-radius: var(--tab-pill-radius); background: var(--tab-pill-bg); }
+	@media (prefers-reduced-motion: reduce) { a:active .pill { transform: none; } .ind.glide { transition: none; } }
 	.pill :global(svg) { width: 22px; height: 22px; }
-	@media (max-width: 389px) { .pill { width: 48px; } }
+	@media (max-width: 389px) { .pill, .ind-pill { width: 48px; } .ind-pill { margin-left: -24px; } }
 </style>

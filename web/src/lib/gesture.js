@@ -1,10 +1,10 @@
 // Gesten: Während der Finger liegt, folgt das Element ihm 1:1. Beim Loslassen entscheiden
 // Weg oder Tempo, und die Bewegung läuft mit einer Kurve aus, die zum Tempo passt.
 
-export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-export const EASE_SHEET = 'cubic-bezier(0.32, 0.72, 0, 1)'; // wie --ease-sheet in app.css
+import { EASE_OUT, EASE_SHEET } from './motion.js';
 
-export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Kurven und „Bewegung reduzieren“ an einer Stelle (motion.js); hier weitergereicht für die bisherigen Aufrufer.
+export { EASE_OUT, EASE_SHEET, reducedMotion } from './motion.js';
 
 /** Widerstand über eine Grenze hinaus: das Element bewegt sich nur noch ein Fünftel. */
 export const rubber = (d) => d * 0.2;
