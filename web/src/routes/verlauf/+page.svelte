@@ -252,7 +252,7 @@
 		if (next) progress.set(next);
 	}
 
-	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 	// „2 Einheiten und 1 Aktivität noch nicht hochgeladen“
 	function pendingText(n, m) {
 		const parts = [n ? `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}` : '', m ? `${m} ${m === 1 ? 'Aktivität' : 'Aktivitäten'}` : ''].filter(Boolean);
@@ -274,7 +274,7 @@
 	const onpause = (n) => savePause((p, at) => startPause(p, n, at), (st) => `Serie pausiert bis ${weekdayDay(st.current.to)}`);
 	const onextend = (n) => savePause((p, at) => extendPause(p, n, at), (st) => `Pause verlängert bis ${weekdayDay(st.current.to)}`);
 	const onend = () => savePause((p, at) => endPause(p, at), (st) => `Pause endet am ${weekdayDay(st.current.to)}`);
-	const fmtDay = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+	const fmtDay = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
 	// Segment und Übung folgen der Adresse bei jeder Navigation, nicht nur beim ersten Aufbau: Der Tab „Verlauf“ führt
 	// innerhalb von /verlauf zum Überblick zurück, ohne dass SvelteKit die Seite neu aufbaut.
@@ -441,11 +441,13 @@
 
 					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg.n}{' · '}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{/if}{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
 					<Disclosure variant="teaser" class="load" id="trainingslast" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
-						{#if weeks.some((k) => k.load)}
+						{#if shownWeeks.some((k) => k.load)}
+							<!-- erst ab der Woche der ersten Einheit (wie die Tabelle), Achse in Kalenderwochen wie „Ausdauer je Woche“ (Korrektur B2, B35) -->
 							<LineChart
-								points={weeks.map((k) => ({ date: k.start, value: k.load, pending: k.pending }))}
-								label="Trainingslast der letzten {weeks.length} Wochen"
+								points={shownWeeks.map((k) => ({ date: k.start, week: k.week, value: k.load, pending: k.pending }))}
+								label="Trainingslast der letzten {shownWeeks.length} Wochen"
 								fmt={(v) => fmtNum(v, 0)}
+								xLabel={(p) => `KW ${p.week}`}
 							/>
 							{#if now.rated}<p class="mute small">Diese Woche Ø Anstrengung {fmtNum(now.rpeAvg)} × Minuten.</p>{/if}
 						{:else}
@@ -565,7 +567,7 @@
 				<TipCard tip={sectionTips.schulter} compact class="sec-tip" />
 				{#if shoulder.length}
 					<section>
-						<h3>Schulterwert pro Einheit <span class="sub">0 = keine Beschwerden</span></h3>
+						<h3>Schulterwert pro Einheit <span class="sub">0&nbsp;=&nbsp;keine, 10&nbsp;=&nbsp;stark</span></h3>
 						<LineChart
 							points={shoulder}
 							label="Schulterwert über {shoulder.length} Einheiten, Skala 0 bis 10"
@@ -591,7 +593,7 @@
 						</div>
 					</Disclosure>
 				{:else}
-					<EmptyState icon={Activity} size="small" text="Hier erscheint dein Schulterwert je Einheit (0 = keine, 10 = stark). Du gibst ihn am Ende jeder Einheit an." class="vempty" />
+					<EmptyState icon={Activity} size="small" text={'Hier erscheint dein Schulterwert je Einheit (0\u00a0=\u00a0keine, 10\u00a0=\u00a0stark). Du gibst ihn am Ende jeder Einheit an.'} class="vempty" />
 				{/if}
 			{/if}
 		</div>

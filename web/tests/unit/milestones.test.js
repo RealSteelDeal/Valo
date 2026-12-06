@@ -53,8 +53,8 @@ test('Einheiten und Zone 2: erreicht am Tag der Einheit, die die Schwelle reicht
 	const nine = milestoneState(list.slice(0, 9), { goal: KRAFT2, now: NOW });
 	assert.equal(byId(nine, 'einheiten-10').reached, false);
 	assert.equal(byId(nine, 'zone2-500').reached, false, '450 min');
-	assert.equal(restText(byId(nine, 'zone2-500')), 'noch 50 min');
-	assert.equal(restText(byId(nine, 'einheiten-10')), 'noch 1');
+	assert.equal(restText(byId(nine, 'zone2-500')), 'noch 50 min');
+	assert.equal(restText(byId(nine, 'einheiten-10')), 'noch 1');
 });
 
 test('künftige Einheiten zählen nicht; gelöschte Einheit macht einen Meilenstein wieder offen, die Feier bleibt gemerkt (P3-A14)', () => {
@@ -79,7 +79,7 @@ test('Serie: erreicht mit der Einheit, die das Kraft-Soll der 4. Woche in Folge 
 	assert.equal(byId(st, 'serie-8').reached, false);
 	assert.equal(byId(st, 'serie-8').value, 5);
 	assert.equal(byId(st, 'serie-8').value, streakFor(list, { goal: KRAFT2, now: NOW }));
-	assert.equal(restText(byId(st, 'serie-8')), 'noch 3 Wochen');
+	assert.equal(restText(byId(st, 'serie-8')), 'noch 3 Wochen');
 	// Lücke: die Serie beginnt neu, der einmal erreichte Meilenstein bleibt erreicht
 	const gap = list.filter((e) => e.started !== at(1, 3).toISOString() && e.started !== at(1, 0).toISOString());
 	const g = milestoneState(gap, { goal: KRAFT2, now: NOW });
@@ -261,7 +261,7 @@ test('Texte: Titel, Name und Rest ohne Umbruch zwischen Zahl und Einheit, ohne B
 	assert.equal(milestoneName(m('einheiten', 100)), '100 Einheiten');
 	assert.equal(milestoneName(m('bestwerte', 10)), '10 Bestwerte');
 	assert.equal(milestoneName(m('zone2', 10000)), '10 000 min Zone 2');
-	assert.equal(restText(m('serie', 4, 3)), 'noch 1 Woche');
+	assert.equal(restText(m('serie', 4, 3)), 'noch 1 Woche');
 	const all = MILESTONES.flatMap((r) => r.steps.map((n) => milestoneName(m(r.series, n))));
 	for (const t of all) assert.equal(/punkte|rang|platz|besser als|andere/i.test(t), false, t);
 });

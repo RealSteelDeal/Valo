@@ -190,6 +190,7 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.ok(tinted(body(rir, ".rgrid button[aria-checked='true']")), 'RIR');
 	assert.ok(tinted(body(rir, ".fail[aria-pressed='true']"), 'destructive'), 'Versagen');
 	assert.ok(tinted(body(styleOf(read('src/routes/einheiten/bearbeiten/+page.svelte')), ".rpegrid button[aria-pressed='true']")), 'Anstrengung beim Bearbeiten');
+	assert.ok(tinted(body(styleOf(read('src/lib/WeekPlan.svelte')), ".opt[aria-checked='true']")), 'Routine im Wochenplan-Sheet (B37)');
 	// Häkchen bzw. Auswahlmarke: erledigte Tage und erfasste Sätze tragen ein Häkchen, Mehrfach-Chips ebenso
 	assert.match(read('src/routes/+page.svelte'), /\{#if d\.kind\}<Check /);
 	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else if x\}<Check class="setok"/);
@@ -270,6 +271,11 @@ test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Z
 		}
 		if (!/routes\/einheit\/|BlockCard|PlateSheet/.test(f)) assert.doesNotMatch(src, /min-height: 6[04]px/, f);
 	}
+});
+
+test('Kartentitel ohne Icon (Titeltreppe, Korrektur B2, B39)', () => {
+	const bad = files('src', '.svelte').filter((f) => /tl-card-title[^"]*"[^>]*>\s*(\{[^}]*\})?\s*<[A-Z]/.test(read(`src/${f}`)));
+	assert.deepEqual(bad, []);
 });
 
 test('Unterüberschriften in Karten unter einem Abschnittstitel sind Stufe 3 (Einstellungen)', () => {
@@ -424,4 +430,13 @@ test('Kennzahlenzeile (N13): ohne Icons, nie „–“, Wert 20 px in der Übers
 	// Einordnungen (BMI, Taille/Größe) nur im Akkordeon mit Info-Knopf
 	assert.match(body, /<InfoButton small label="Warum: BMI"/);
 	assert.match(body, /<InfoButton small label="Warum: Taille\/Größe"/);
+});
+
+test('KindIcon: Flächen und Farben nur über --kind-*-Tokens, Klar ohne Kachel auch für Aktivitäten außerhalb (B30)', async () => {
+	const src = read('src/lib/KindIcon.svelte');
+	const css = src.slice(src.indexOf('<style>'));
+	for (const [, prop, val] of css.matchAll(/(background|color):\s*([^;]+);/g)) assert.match(val, /^var\(--kind-[a-z-]+\)$/, `${prop}: ${val}`);
+	const { FORM } = await import('../../scripts/tokens/themes.mjs');
+	assert.equal(FORM.klar['--kind-outside-bg'], 'transparent');
+	for (const t of ['studio', 'puls']) assert.equal(FORM[t]['--kind-outside-bg'], 'var(--muted)', t);
 });

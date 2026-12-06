@@ -62,7 +62,7 @@
 			{#if acts?.onok || acts?.onnever}
 				<div class="acts">
 					{#if acts.onok}<Button variant="outline" class="h-11" onclick={() => acts.onok(view)}>{acts.okLabel}</Button>{/if}
-					{#if acts.onnever}<Button variant="ghost" class="h-11" onclick={() => acts.onnever(view)}>{acts.neverLabel}</Button>{/if}
+					{#if acts.onnever}<button type="button" class="tl-textbtn never" onclick={() => acts.onnever(view)}>{acts.neverLabel}</button>{/if}
 				</div>
 			{/if}
 		</div>
@@ -82,4 +82,5 @@
 	.src a :global(svg) { width: 16px; height: 16px; }
 	.src small { font-size: 14px; color: var(--mute); }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.never { justify-content: center; }
 </style>

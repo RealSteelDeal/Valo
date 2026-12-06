@@ -1,5 +1,5 @@
 <script>
-	import { niceTicks, topRounded, fmtShort } from './chart.js';
+	import { niceTicks, topRounded, fmtShort, labelSlot } from './chart.js';
 	import { WHO_MINUTES } from './stats.js';
 
 	/** weeks: Ergebnis von weekSummary(), älteste zuerst */
@@ -22,6 +22,9 @@
 	const hgt = (v) => (v / top) * (H - P.t - P.b);
 	// Soll als Stufenlinie: jede Woche hat ihr eigenes Soll (Phasenwechsel).
 	const sollPath = $derived(weeks.map((k, i) => `${i ? 'L' : 'M'}${i ? cx(i) - band / 2 : P.l},${y(k.soll)}H${i === weeks.length - 1 ? w - P.r : cx(i) + band / 2}`).join(''));
+
+	// „Soll n“ nicht auf einem Balken (Korrektur B2, B36): rechts am Ende, sonst weiter links über einer Woche mit demselben Soll
+	const sollX = $derived(lastSoll ? labelSlot(weeks.map((k, i) => ({ left: cx(i) - band / 2, right: cx(i) + band / 2, x0: cx(i) - bw / 2, x1: cx(i) + bw / 2, top: y(k.total), same: k.soll === lastSoll })), { lw: `Soll ${lastSoll}`.length * 7 + 4, ly: y(lastSoll), end: w - P.r }) ?? w - P.r : 0);
 
 	function pick(e) {
 		const r = e.currentTarget.getBoundingClientRect();
@@ -84,7 +87,7 @@
 		{/each}
 		{#if lastSoll}
 			<path class="ref step" d={sollPath} />
-			<text class="rl" x={w - P.r} y={y(lastSoll) - 5} text-anchor="end">Soll {lastSoll}</text>
+			<text class="rl soll" x={sollX} y={y(lastSoll) - 5} text-anchor="end">Soll {lastSoll}</text>
 		{/if}
 		<line class="ref who" x1={P.l} x2={w - P.r} y1={y(WHO_MINUTES)} y2={y(WHO_MINUTES)} />
 		<text class="rl" x={w - P.r} y={y(WHO_MINUTES) - 5} text-anchor="end">WHO {WHO_MINUTES}</text>

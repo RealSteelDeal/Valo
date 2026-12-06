@@ -504,9 +504,11 @@
 		{#if upMode === 'setup' || upMode === 'locked'}
 			<div class="vault" data-testid="photos-vault">
 				<Lock class="lock" aria-hidden="true" />
-				<p>{upMode === 'setup' ? texts.wait : PHOTO_VAULT.locked}
-					{#if VAULT_READY}<a class="vaultlink" href={VAULT_PATH}>{upMode === 'setup' ? PHOTO_VAULT.setupAction : PHOTO_VAULT.unlockAction}</a>{/if}
-				</p>
+				<!-- Link als eigene Zeile wie in LockedNote: im Fließtext vergrößerte seine 44-px-Fläche den Zeilenabstand (Korrektur B2, B34) -->
+				<div class="vtx">
+					<p>{upMode === 'setup' ? texts.wait : PHOTO_VAULT.locked}</p>
+					{#if VAULT_READY}<a class="tl-textbtn tl-textbtn--info vaultlink" href={VAULT_PATH}>{upMode === 'setup' ? PHOTO_VAULT.setupAction : PHOTO_VAULT.unlockAction}</a>{/if}
+				</div>
 			</div>
 		{/if}
 		{#if converting}<p class="mute status" role="status" data-testid="photos-converting">{PHOTO_VAULT.converting(converting.done, converting.total)}</p>{/if}
@@ -647,7 +649,7 @@
 		{:else}
 			<div class="sheetimg">
 				{#if fulls[tid(p)]}<img src={fulls[tid(p)].url} alt="Foto vom {longDate(p.date)}, {poseLabel(p.pose)}" />
-				{:else if fullState === 'locked'}<div class="sealedmsg"><Lock aria-hidden="true" /><p>{PHOTO_VAULT.lockedDetail}</p>{#if VAULT_READY}<a class="vaultlink" href={VAULT_PATH}>{PHOTO_VAULT.unlockAction}</a>{/if}</div>
+				{:else if fullState === 'locked'}<div class="sealedmsg"><Lock aria-hidden="true" /><p>{PHOTO_VAULT.lockedDetail}</p>{#if VAULT_READY}<a class="tl-textbtn tl-textbtn--info" href={VAULT_PATH}>{PHOTO_VAULT.unlockAction}</a>{/if}</div>
 				{:else if fullState === 'unreadable'}<div class="sealedmsg"><TriangleAlert aria-hidden="true" /><p>{PHOTO_VAULT.unreadableDetail}</p></div>
 				{:else if fullState === 'error'}<p class="mute">{PHOTO_ERRORS.load}</p>{/if}
 			</div>
@@ -674,7 +676,8 @@
 	.vault { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
 	.vault p { margin: 0; font-size: 15px; line-height: 1.45; }
 	.vault :global(.lock) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
-	.vaultlink { display: inline-flex; align-items: center; min-height: 44px; color: var(--info-ink); font-weight: 600; }
+	.vtx { display: grid; justify-items: start; }
+	.vaultlink { margin-left: -4px; }
 	.sealed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 0 4px 22px; color: var(--ink); font-size: 13px; font-weight: 600; text-align: center; }
 	.sealed :global(svg) { width: 22px; height: 22px; color: var(--icon); }
 	:global(.photosheet) .sealedmsg { display: grid; justify-items: center; gap: 6px; padding: 20px 16px; text-align: center; }
@@ -745,7 +748,8 @@
 	:global(.photosheet) .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 	:global(.photosheet) .acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: var(--row-min-sub); padding: 6px 4px; font-size: 14px; }
 	/* gleiche Schreibung wie die Nachbarn in der Reihe; das Rot von .danger-out bleibt die Unterscheidung */
-	:global(.photosheet) .acts button.danger-out { font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
+	/* nur Größe und Schreibweise angleichen, Schriftstärke 600 wie die Nachbarn (`font: inherit` setzte sie auf 400; Korrektur B2, B33) */
+	:global(.photosheet) .acts button.danger-out { font-weight: 600; font-size: 14px; text-transform: none; letter-spacing: normal; }
 	.err { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

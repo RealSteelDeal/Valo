@@ -227,6 +227,11 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	await expect(page.getByRole('heading', { name: 'Weitere Routinen' })).toHaveClass(/tl-group-label/);
 	// Kalender: der heutige Tag steht auf derselben Linie wie die anderen sechs (Regel der Heute-Karte traf `li.today`)
 	await expectDaysInLine(page);
+	// Korrektur B2, B18: der heutige geplante, offene Tag bleibt gestrichelt (nur Breite und Farbe zeigen „heute“)
+	const today = page.locator('.days li.today');
+	await expect(today).not.toHaveAttribute('data-planned', '');
+	await expect(today.locator('.dm')).toHaveCSS('border-top-style', 'dashed');
+	await expect(today.locator('.dm')).toHaveCSS('border-top-width', '2px');
 	// Woche: Satzzeile statt Kacheln
 	await expect(page.locator('.kpi')).toHaveCount(0);
 	await expect(page.locator('.wline')).toHaveText(/^Kraft \d/);

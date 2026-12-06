@@ -48,7 +48,7 @@
 	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), cardio: form.cardio.map((c) => ({ ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts) })) }, profile) : null);
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 
-	const deviceOptions = (current) => [['', '–'], ...ACTIVITIES.map((a) => [a.key, a.label]), ...(current && !ACTIVITIES.some((a) => a.key === current) ? [[current, activityLabel(current)]] : [])];
+	const deviceOptions = (current) => [['', 'Gerät wählen'], ...ACTIVITIES.map((a) => [a.key, a.label]), ...(current && !ACTIVITIES.some((a) => a.key === current) ? [[current, activityLabel(current)]] : [])];
 
 	let catalog = $state(null);
 	let mode = $state(null); // 'server' | 'pending' | 'new' (nachtragen)
@@ -476,6 +476,7 @@
 	}
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
+	import Check from '@lucide/svelte/icons/check';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Segment from '$lib/Segment.svelte';
@@ -536,7 +537,7 @@
 		<Skeleton kind="form" rows={3} label="Einheit wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
 		<section class="card fields">
-			<label>Datum und Uhrzeit
+			<label>Datum und Startzeit
 				<input type="datetime-local" max={mode === 'new' ? nowInput() : undefined} bind:value={form.started} aria-invalid={!!show('started')} />
 				{#if show('started')}<small class="err">{errors.started}</small>{/if}
 			</label>
@@ -546,10 +547,11 @@
 			</label>
 			<ShoulderField bind:value={form.shoulder} />
 			<div class="field">
-				<span class="row2"><span>Anstrengung</span><b class="rv">{form.rpe ? `${form.rpe}/10 · ${rpeLabel(form.rpe)}` : '–'}</b></span>
+				<!-- wie im Abschluss: ohne Wert die Skala statt „–“, gewählt mit Häkchen (Korrektur B2, B27) -->
+				<span class="row2"><span>Anstrengung</span>{#if form.rpe}<b class="rv">{`${form.rpe}/10 · ${rpeLabel(form.rpe)}`}</b>{:else}<span class="rv mute">1 = sehr, sehr leicht · 10 = maximal</span>{/if}</span>
 				<div class="rpegrid" role="radiogroup" aria-label="Anstrengung">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
-						<button role="radio" aria-checked={form.rpe === v} aria-pressed={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{v}</button>
+						<button role="radio" aria-checked={form.rpe === v} aria-pressed={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{#if form.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
 					{/each}
 				</div>
 			</div>
@@ -602,6 +604,8 @@
 					</div>
 					{/if}
 				</section>
+			{:else}
+				<p class="mute none">Keine Übung erfasst.</p>
 			{/each}
 			<button class="add addex" onclick={openPicker}><Plus aria-hidden="true" />Übung hinzufügen</button>
 			<!-- Volumen als Kontrollzeile am Ende der Sätze, ohne Werte nicht (Einfach 3.3) -->
@@ -680,9 +684,10 @@
 				</ul>
 				<p class="mute src">MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
 			{:else}
-				<p class="mute">Für Kalorien fehlt noch dein Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
+				<!-- gleicher Satz und gleiche Form wie auf der Aktivitätsseite: Textknopf (N6, Korrektur B2, B28) -->
+				<p class="mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
 				<!-- Beim Nachtragen kein Knopf aus dem Formular hinaus (Einfach 3.3): graue Zeile -->
-				{#if mode === 'new'}<p class="mute nolink">Eintragen unter Einstellungen → Körperprofil.</p>{:else}<a class="btn" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>{/if}
+				{#if mode === 'new'}<p class="mute nolink">Eintragen unter Einstellungen → Körperprofil.</p>{:else}<a class="tl-textbtn proflink" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>{/if}
 			{/if}
 		</section>
 
@@ -744,7 +749,8 @@
 	.row2 b { font: 700 28px/1 var(--disp); }
 	.rv { font: 600 15px var(--font-sans) !important; }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
+	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); gap: 2px; }
+	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
 	.rpegrid button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }
 	.vol { margin: 10px 0 0; font-size: 14px; color: var(--mute); }

@@ -36,7 +36,6 @@
 	import OkText from '$lib/OkText.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import LockedNote from '$lib/LockedNote.svelte';
-	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Info from '@lucide/svelte/icons/info';
 	import Trophy from '@lucide/svelte/icons/trophy';
@@ -326,7 +325,7 @@
 		{#snippet weekCard()}
 			{#if result.week.length}
 				<section class="card rc" aria-label="Woche">
-					<h2 class="rch tl-card-title"><CalendarDays aria-hidden="true" />Woche<small><span class="sr-only">{' · '}</span>{routineCount(result.week.length)}</small></h2>
+					<h2 class="rch tl-card-title">Woche<small><span class="sr-only">{' · '}</span>{routineCount(result.week.length)}</small></h2>
 					<ChangeList rows={result.week} {picks} onpick={pick} onwhy={openWhy} first={fromSoll ? 'S14' : ''} />
 				</section>
 			{/if}
@@ -406,7 +405,6 @@
 	   bleibt nur für Screenreader („Ganzkörper · Krafttag · 2 Vorschläge“). */
 	.rch { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; margin: 0 0 4px; overflow-wrap: break-word; }
 	.rch small { flex-basis: 100%; font: 400 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
-	.rch :global(svg) { width: 18px; height: 18px; color: var(--icon); }
 	.note { margin: 10px 2px 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.rc .note { margin: 6px 0 0; }
 	.res ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

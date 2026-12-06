@@ -702,7 +702,7 @@
 		{:else if step === 'gesundheit'}
 			<section class="ob-body">
 				<div class="ob-q">
-					<p class="ob-qhead"><b>Gibt es gesundheitliche Gründe (z. B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</b>{@render info('med', 'Gesundheit')}</p>
+					<p class="ob-qhead"><b>Gibt es gesundheitliche Gründe (z.&nbsp;B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</b>{@render info('med', 'Gesundheit')}</p>
 					{@render why('Diese Punkte sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
 					<Segment options={CLEARANCE} value={form.medical_clearance} label="Ärztlich zu klären" size="sm" deselect onchange={(k) => (form.medical_clearance = k)} />
 					{#if form.medical_clearance === 'ja'}<Message kind="info" text="Bitte vor intensivem Training ärztlich klären. Der Plan bleibt ein Vorschlag." />{/if}

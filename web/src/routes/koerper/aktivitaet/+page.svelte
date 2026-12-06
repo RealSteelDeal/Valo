@@ -231,7 +231,7 @@
 						<p class="kcal"><b>ca. {fk(energy.low)}–{fk(energy.high)} kcal</b> aktiv</p>
 					{:else if met}
 						<p class="kcal mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
-						<a class="proflink" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>
+						<a class="tl-textbtn proflink" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>
 					{:else}
 						<p class="kcal mute">Für „Sonstiges“ rechnet die App keine kcal.</p>
 					{/if}
@@ -292,7 +292,7 @@
 	.kcal { margin: 0; font-size: 15px; }
 	.kcal.mute { font-size: 14px; }
 	/* eigene Zeile mit 44 px Trefferfläche wie `.alllink` im Körper-Tab, Farbe aus dem Akzent statt Browser-Blau */
-	.proflink { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--primary-ink); font-weight: 600; font-size: 15px; text-decoration: none; }
+	.proflink { width: fit-content; }
 	.proflink:visited { color: var(--primary-ink); }
 	/* Intensität: ungleiche Breiten, damit „anstrengend“ auch bei 360 px mit Abstand im Feld steht */
 	.field :global(.tl-seg.aint) { grid-template-columns: repeat(3, auto); }

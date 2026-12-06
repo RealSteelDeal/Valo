@@ -69,6 +69,13 @@ test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toBeVisible();
+	// ein Satz und eine Form wie auf der Aktivitätsseite: Textknopf (Korrektur B2, B28)
+	await expect(page.getByText('Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toHaveClass(/tl-textbtn/);
+	await page.goto('/koerper/aktivitaet?neu');
+	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Gehen' }).click();
+	await expect(page.getByText('Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toHaveClass(/tl-textbtn/);
 	await page.goto('/verlauf');
 	await expect(page.locator('#kcal > summary')).toContainText('Braucht das Körperprofil');
 	await page.locator('#kcal > summary').click();

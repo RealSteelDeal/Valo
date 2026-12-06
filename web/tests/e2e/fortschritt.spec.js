@@ -31,6 +31,8 @@ test('Fortschritt: Kopfzeile x/y Sätze, Segmente, Übergang nach der Checkliste
 	await expect(bar.locator('.seg.full')).toHaveCount(1);
 	expect(Number(await bar.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
 
+	// Hauptaktion des Moments in der Schreibweise der Hauptaktion (Studio: versal; Korrektur B2, B22)
+	await expect(rest.getByRole('button', { name: 'Weiter zu Beinpresse + Latzug' })).toHaveCSS('text-transform', 'uppercase');
 	await rest.getByRole('button', { name: 'Weiter zu Beinpresse + Latzug' }).click();
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await expect(page.getByRole('heading', { level: 2, name: /Beinpresse/ }).first()).toBeVisible();

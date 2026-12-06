@@ -10,7 +10,7 @@
 	 * nachdem, wo sie weder Daten (Linien, Punkte, Endwert) noch andere Linien oder Beschriftungen berührt; sonst
 	 * entfällt sie. Beschriftungen liegen über den Daten.
 	 */
-	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel', marks = [] } = $props();
+	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel', marks = [], xLabel = (p) => fmtShort(p.date) } = $props();
 
 	let w = $state(340);
 	let active = $state(null);
@@ -137,7 +137,7 @@
 			<text class="ax" x={P.l - 6} y={y(t) + 4} text-anchor="end">{fmt(t)}</text>
 		{/each}
 		{#each xLabels as p, i (i)}
-			<text class="ax" x={x(p)} y={H - 8} text-anchor={points.length > 1 ? (i ? 'end' : 'start') : 'middle'}>{fmtShort(p.date)}</text>
+			<text class="ax" x={x(p)} y={H - 8} text-anchor={points.length > 1 ? (i ? 'end' : 'start') : 'middle'}>{xLabel(p)}</text>
 		{/each}
 		{#if active != null}
 			<line class="cross" x1={x(points[active])} x2={x(points[active])} y1={P.t} y2={H - P.b} />
@@ -148,15 +148,12 @@
 		{#if showGoal}
 			<line class="goal" x1={P.l} x2={w - P.r} y1={y(goal)} y2={y(goal)} />
 		{/if}
-		{#if trendPath}
-			<path class="line raw" d={path} pathLength="1" />
-			<path class="line" d={trendPath} pathLength="1" />
-		{:else}
-			<path class="line" d={path} pathLength="1" />
-		{/if}
+		<path class="line" class:raw={!!trendPath} d={path} pathLength="1" />
 		{#each points as p, i (i)}
 			<circle class="dot" class:pending={p.pending} class:faint={!!trendPath} class:on={i === active} cx={x(p)} cy={y(p.value)} r={i === active ? 6 : dotR} style:--d={drawing ? `${Math.round((800 * i) / points.length)}ms` : undefined} />
 		{/each}
+		<!-- Ø-Linie über den blassen Punkten, sonst verdecken sie sie (Korrektur B2, B31) -->
+		{#if trendPath}<path class="line" d={trendPath} pathLength="1" />{/if}
 		{#if points.length}
 			{@const last = trendPath ? trend[trend.length - 1] : points[points.length - 1]}
 			<text class="end" x={Math.min(x(last), w - P.r)} y={y(last.value) - 12} text-anchor="end">{fmt(last.value)}{unit ? ` ${unit}` : ''}</text>
@@ -173,7 +170,7 @@
 		<div class="tip" style="left:{tipLeft}px" role="status">
 			<b>{fmt(p.value)}{unit ? ` ${unit}` : ''}</b>
 			{#if trend?.[active]}<span>{trendLabel} {fmt(trend[active].value)}{unit ? ` ${unit}` : ''}</span>{/if}
-			<span>{p.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
+			<span>{p.date.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}</span>
 			{#if p.pending}<span class="pend">noch nicht hochgeladen</span>{/if}
 		</div>
 	{/if}
@@ -185,7 +182,8 @@
 	svg:focus-visible { outline-width: 2px; }
 	.gridline { stroke: var(--line); stroke-width: 1; }
 	.ax { fill: var(--mute); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
-	.end { fill: var(--ink); font: 600 13px var(--font-sans); }
+	/* Rand in --card wie die Linien-Beschriftungen: über einer Ziel- oder Zwischenziel-Linie lesbar (B31) */
+	.end { fill: var(--ink); font: 600 13px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 	.line { fill: none; stroke: var(--c-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 	.dot { fill: var(--c-line); stroke: var(--card); stroke-width: 2; }
 	.dot.pending { fill: var(--card); stroke: var(--c-line); }

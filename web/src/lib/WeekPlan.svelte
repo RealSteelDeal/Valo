@@ -167,10 +167,12 @@
 	.addday :global(svg) { width: 18px; height: 18px; }
 	.addintro { margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
 	.opts { display: grid; gap: 2px; }
-	.opt { justify-content: flex-start; gap: 12px; min-height: 52px; padding: 4px 8px; border: 0; background: transparent; text-align: left; font-weight: 500; font-size: 16px; }
-	.opt[aria-checked='true'] { background: var(--soft); }
+	.opt { justify-content: flex-start; gap: 12px; min-height: 52px; padding: 3px 7px; border: 1px solid transparent; background: transparent; text-align: left; font-weight: 500; font-size: 16px; }
+	/* Gewählt getönt wie ChoiceCard (N7, Korrektur B2, B37): 1 px Rand + 1 px inset, damit nichts springt */
+	.opt[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.otx { flex: 1; min-width: 0; }
-	.opt :global(.ok) { width: 22px; height: 22px; color: var(--icon); flex: none; }
+	.opt :global(.ok) { width: 22px; height: 22px; color: var(--mute); flex: none; }
+	.opt[aria-checked='true'] :global(.ok) { color: var(--primary-ink); }
 	.trow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; }
 	.trow input { width: 140px; }
 	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }

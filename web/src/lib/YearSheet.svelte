@@ -44,7 +44,7 @@
 				<span class="ttl">{card.title}</span>
 				{#if card.sub}<span class="sub">{card.sub}</span>{/if}
 			</div>
-			<p class="hint" aria-hidden="true">{last ? 'Antippen oder nach unten ziehen: schließen' : 'Antippen: weiter · nach unten ziehen: schließen'}</p>
+			<p class="hint" aria-hidden="true">{last ? 'Antippen oder nach unten ziehen:\u00a0schließen' : 'Antippen:\u00a0weiter · nach unten ziehen:\u00a0schließen'}</p>
 			<button type="button" class="tap" onclick={next} aria-label={last ? 'Schließen' : `Weiter: ${idx + 2} von ${n}`}></button>
 		</div>
 	{/if}

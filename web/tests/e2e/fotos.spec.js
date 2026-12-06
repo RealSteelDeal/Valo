@@ -216,6 +216,9 @@ test('Löschen mit Rückfrage im selben Sheet, Fokus auf „Abbrechen“; warten
 	await page.goto('/koerper/fotos');
 	await page.getByRole('button', { name: /Foto vom 1\. Oktober 2026/ }).click();
 	const detail = page.getByRole('dialog', { name: 'Foto' });
+	// gleiche Schriftstärke wie „Ändern“ und „Sichern“ (Korrektur B2, B33)
+	const weights = await detail.locator('.acts button').evaluateAll((bs) => bs.map((b) => getComputedStyle(b).fontWeight));
+	expect(new Set(weights).size).toBe(1);
 	await detail.getByRole('button', { name: 'Löschen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Foto löschen?' });
 	await expect(ask).toContainText('am Konto und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.');

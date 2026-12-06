@@ -128,7 +128,7 @@
 			</Disclosure>
 		{/if}
 		<Message kind="info" box text={DRAFT_NOTE} />
-		<p><a class="link" href="/ueber">Über die App</a></p>
+		<p class="endlink"><a class="link" href="/ueber">Über die App</a></p>
 	</section>
 </main>
 
@@ -138,6 +138,8 @@
 	.doc p, .doc li { font-size: 17px; line-height: 1.6; }
 	.doc p { margin: 0 0 10px; }
 	section { margin-top: var(--section-gap); }
+	/* Abstand zum Entwurfs-Kasten darüber wie zwischen Abschnitten (Korrektur B2, B48) */
+	.doc p.endlink { margin-top: var(--section-gap); }
 	.lead { font-weight: 600; }
 	.points { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 	.plain { margin: 0; padding-left: 20px; display: grid; gap: 8px; }

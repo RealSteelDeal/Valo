@@ -189,4 +189,4 @@
 </script>
 
 {@render children()}
-{#if showTabs}<AppBanner update={updated.current} blockState={updateState} /><TabBar />{/if}
+{#if showTabs}<AppBanner update={updated.current} blockState={updateState} quiet={!!page.error} /><TabBar />{/if}

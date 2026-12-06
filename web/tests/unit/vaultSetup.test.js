@@ -220,7 +220,7 @@ test('Code als Datei: formatiert, ohne Konto-ID und E-Mail', () => {
 	const code = 'abcdefghjkmnpqrstvwxyz01';
 	const txt = recoveryFileText(code, new Date(2026, 11, 6));
 	assert.ok(txt.includes(v.formatCode(v.normalizeCode(code))));
-	assert.match(txt, /6\. 12\. 2026/);
+	assert.match(txt, /6\.12\.2026/);
 	assert.match(txt, /verloren – auch für den Betreiber/);
 	assert.doesNotMatch(txt, /@|abc123def456ghi/);
 	assert.match(RECOVERY_FILE, /^valo-wiederherstellung\.txt$/);

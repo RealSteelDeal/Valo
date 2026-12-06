@@ -115,7 +115,10 @@
 	section { margin-top: var(--section-gap); }
 	.text { display: grid; gap: 10px; font-size: 15px; }
 	.text p, .entry p { margin: 0; }
-	.links { display: grid; }
+	/* Zweizeilige Links mit Abstand, Symbol hinter dem letzten Wort statt rechts mittig (Korrektur B2, B47) */
+	.links { display: grid; gap: 4px; }
+	.links a { display: block; padding: 10px 0; line-height: 1.4; }
+	.links a :global(svg) { display: inline-block; vertical-align: -2px; margin-left: 6px; }
 	a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
 	a :global(svg) { width: 16px; height: 16px; flex: none; }
 	.sources { list-style: none; margin: 0; padding: 4px 14px; display: grid; }

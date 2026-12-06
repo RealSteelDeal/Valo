@@ -231,7 +231,7 @@ export function ownValues(more, v) {
 	return out;
 }
 /** Text eines Werts wie bei den Umfängen: „Wade 38 cm“, ohne Einheit „Gelenk 4“. */
-export const unitSuffix = (unit) => (unit ? ` ${unit}` : '');
+export const unitSuffix = (unit) => (unit ? `\u00a0${unit}` : ''); // Zahl und Einheit ohne Umbruch (B20)
 /** Name im Formular und im Verlauf: „Wade (cm)“, ohne Einheit nur der Name. */
 export const fieldLabel = (m) => (m.unit ? `${m.label} (${m.unit})` : m.label);
 
@@ -263,7 +263,7 @@ export function checkDef(more, { label, unit, min, max }) {
 	};
 	const lo = num(min), hi = num(max);
 	const empty = (raw) => !String(raw ?? '').trim();
-	const rangeErr = (raw) => (empty(raw) ? 'Bitte einen Wert eingeben (0–10 000).' : 'Bitte 0–10 000.');
+	const rangeErr = (raw) => (empty(raw) ? 'Bitte einen Wert eingeben (0–10\u00a0000).' : 'Bitte 0–10\u00a0000.');
 	if (lo == null) errors.min = rangeErr(min);
 	if (hi == null) errors.max = rangeErr(max);
 	else if (lo != null && lo >= hi) errors.max = 'Muss größer sein als „Von“.';

@@ -78,7 +78,7 @@
 	const goal = $derived(goalFromPlan(plan, list, { phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog.exercises }));
 	// Soll seit der Umstellung (Eintrag ab 2000): kein Datum, nur der Hinweis auf die Wochen
 	const since = $derived(goalSince(gLog, new Date()));
-	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${String(since.getDate()).padStart(2, '0')}.${String(since.getMonth() + 1).padStart(2, '0')}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
+	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${since.getDate()}.${since.getMonth() + 1}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
 	const meta = (r) => {
 		const st = routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises);
 		const days = routineDays(plan, r, list);
@@ -609,8 +609,9 @@
 	.more :global(svg) { width: 22px; height: 22px; }
 	.updcard { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin-top: 10px; padding: 10px 12px 10px 14px; color: var(--ink); text-decoration: none; }
 	.updcard:active { background: var(--soft); }
-	.updcard :global(.ui) { width: 22px; height: 22px; flex: none; color: var(--icon); }
-	.updcard :global(.chev) { width: 20px; height: 20px; flex: none; color: var(--mute); }
+	/* Wie das Akkordeon „Plan-Check“ darüber (Korrektur B2, B38): Icon in einer 32-px-Spalte, Chevron in --info-ink, Titel bündig */
+	.updcard :global(.ui) { width: var(--acc-icon); height: var(--acc-icon); margin-inline: calc((32px - var(--acc-icon)) / 2); flex: none; color: var(--icon); }
+	.updcard :global(.chev) { width: 20px; height: 20px; flex: none; color: var(--info-ink); }
 	.uptx { flex: 1; min-width: 0; display: grid; gap: 2px; }
 	.uptx b { font-size: 16px; font-weight: 600; }
 	.uptx small { font-size: 13px; color: var(--mute); }

@@ -90,6 +90,22 @@ const FILLER = new Set(
 const hintWords = (t) =>
 	new Set(String(t || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !FILLER.has(w)));
 /**
+ * Checkliste (Korrektur B2, B25): beginnt der Übungshinweis mit derselben Dosis wie die Planzeile („1 × 15 je Seite,
+ * Kabel …“ unter „1 × 15“), steht die Dosis nur einmal: „je Seite“ wandert an die Planzeile (`side`), der Hinweis
+ * beginnt mit dem Rest. Sonst bleibt der Hinweis unverändert. Rein.
+ */
+export function dosedHint(dose, hint) {
+	const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
+	const d = norm(dose), h = norm(hint);
+	if (!d || !h) return { side: false, hint: hint || '' };
+	const esc = d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const m = h.match(new RegExp(`^${esc}( je Seite)?(?=$|[\\s,;:])[\\s,;:]*`));
+	if (!m) return { side: false, hint };
+	const rest = h.slice(m[0].length);
+	return { side: !!m[1], hint: rest ? rest[0].toUpperCase() + rest.slice(1) : '' };
+}
+
+/**
  * Übungshinweis fast gleich dem Blockhinweis (G: nur Inhaltswörter ab 3 Zeichen ohne Füllwörter zählen; mindestens 2 davon,
  * bei einem Hinweis aus einem Inhaltswort dieses, und 60 % seiner Inhaltswörter stehen schon im Blockhinweis),
  * z. B. „Aufwärmen, Puls langsam hochfahren“ unter „Puls langsam hochfahren, locker bleiben.“ Dann zeigt die Einheit nur den

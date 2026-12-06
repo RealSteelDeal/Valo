@@ -116,7 +116,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	await expect(recs).toContainText('Neue Bestwerte');
 	await expect(recs).toContainText('Beinpresse');
 	// Vorher/Nachher mit Datum des bisherigen Bestwerts (Erfolge D2, Animationen M2)
-	await expect(recs.locator('li span')).toHaveText(/^vorher 60 kg \(5\.1\.(?:2026)?\) → heute 62,5 kg × 15$/);
+	await expect(recs.locator('li span')).toHaveText(/^vorher 60\u00a0kg \(5\.1\.(?:2026)?\) → heute 62,5\u00a0kg\u00a0×\u00a015$/);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	await expect(page.getByText('Hochgeladen', { exact: true })).toBeVisible();
 	await page.getByRole('link', { name: 'Fertig' }).click();

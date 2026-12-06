@@ -51,7 +51,7 @@
 	}
 	$effect(() => { if (active && !data) load(); });
 	// Ohne Netz zeigt der Export den Cache-Stand (wie die Auswertung „Stand vom …“; „Offline“ sagt die Hinweisleiste, A41); kommt das Netz zurück, neu laden
-	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 	const sessionsCsv = () => downloadCsv(toCsv(entries, catalog.exercises, activities), csvName('valo'));
 	const bodyCsvFile = () => downloadCsv(bodyCsv(log, { columns: moreCsvColumns(more), log: more.log }), csvName('koerper'));

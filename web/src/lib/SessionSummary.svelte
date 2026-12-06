@@ -1,7 +1,7 @@
 <script>
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
-	import { recordText, recordCompare } from './summary.js';
+	import { recordText, recordCompare, summaryKpis } from './summary.js';
 	import TipCard from './TipCard.svelte';
 	import { pickTips, readTipContext } from './tips.js';
 	import { canFetchHealth, importInfo, nearbyText, NO_HR_TEXT } from './hrImport.js';
@@ -29,6 +29,8 @@
 	const firsts = sum?.records?.filter((r) => r.type === 'first') ?? [];
 	const fmt = (v) => Math.round(v).toLocaleString('de-AT');
 	const date = sum ? new Date(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+	// Höchstens 4 Kennzahlen (Ebene 1 (3)): sonst steht der Puls als Zeile darunter (Korrektur B2, B24)
+	const hrBelow = sum ? summaryKpis(sum).hrLine : false;
 
 	// Puls aus Apple Health (Web-App ohne Gurt): Die Kachel bleibt beim Stand des Speicherns, die Zeile darunter
 	// zeigt nach dem Abholen, was angekommen ist – Anzahl und Abstand verraten, ob Polar Flow dicht genug schreibt.
@@ -199,8 +201,9 @@
 			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b><span use:countUp={count(sum.sets)}>{sum.sets}</span><small>/{sum.setsPlanned}</small></b></div>{/if}
 			{#if sum.zone2}<div><span class="k">Zone 2</span><b><span use:countUp={count(Math.round(sum.zone2), 0, fmt)}>{fmt(sum.zone2)}</span><small>&nbsp;min</small></b></div>{/if}
 			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ <span use:countUp={count(Math.round(sum.kcal), 0, fmt)}>{fmt(sum.kcal)}</span><small>&nbsp;kcal</small></b></div>{/if}
-			{#if sum.hr}<div><span class="k">Puls</span><b>{sum.hr.avg}<small>&nbsp;Ø · max {sum.hr.max}</small></b></div>{/if}
+			{#if sum.hr && !hrBelow}<div><span class="k">Puls</span><b>{sum.hr.avg}<small>&nbsp;Ø · max {sum.hr.max}</small></b></div>{/if}
 		</section>
+		{#if sum.hr && hrBelow}<p class="mute hrline" data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</p>{/if}
 		{#if healthOk}
 			<HealthHrButton session={hrSession} onresult={hrResult} />
 			{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}
@@ -298,6 +301,7 @@
 	.up.wait { color: var(--info-ink); }
 	.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-top: 8px; }
 	.tiles div { background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); padding: 12px 8px; display: grid; gap: 4px; }
+	.hrline { margin: 6px 0 0; text-align: center; font-size: 14px; }
 	.k { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 	.tiles b { font: var(--num-weight) var(--num-md)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 	.tiles small { font: 500 13px var(--font-sans); color: var(--mute); }

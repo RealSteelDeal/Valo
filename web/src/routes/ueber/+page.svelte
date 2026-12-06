@@ -14,6 +14,9 @@
 	import ScrollText from '@lucide/svelte/icons/scroll-text';
 	import Calculator from '@lucide/svelte/icons/calculator';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Shield from '@lucide/svelte/icons/shield';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Images from '@lucide/svelte/icons/images';
 
 	let about = $state(null);
 	let loaded = $state(false);
@@ -52,9 +55,12 @@
 
 	<section>
 		<SectionTitle icon={ScrollText} title="Rechtliches" />
-		<a class="btn planlink" href="/datenschutz"><span><b>Datenschutz</b><small>Was gespeichert wird und deine Rechte</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
-		<a class="btn planlink" href="/ueber/lizenzen"><span><b>Lizenzen</b><small>Schriften, Symbole und Bibliotheken</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
-		<a class="btn planlink" href="/einstellungen/bildnachweise"><span><b>Bildnachweise</b><small>Herkunft und Lizenzen der Übungsbilder</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+		<!-- Link-Zeilen wie in den Einstellungen statt umrandeter Knöpfe (Korrektur B2, B44) -->
+		<div class="tl-acc">
+			<a class="tl-acc-link" href="/datenschutz"><span class="dc-icon" aria-hidden="true"><Shield /></span><span class="dc-body"><span class="dc-title">Datenschutz</span><span class="dc-teaser">Was gespeichert wird und deine Rechte</span></span><ChevronRight class="dc-chev" aria-hidden="true" /></a>
+			<a class="tl-acc-link" href="/ueber/lizenzen"><span class="dc-icon" aria-hidden="true"><FileText /></span><span class="dc-body"><span class="dc-title">Lizenzen</span><span class="dc-teaser">Schriften, Symbole und Bibliotheken</span></span><ChevronRight class="dc-chev" aria-hidden="true" /></a>
+			<a class="tl-acc-link" href="/einstellungen/bildnachweise"><span class="dc-icon" aria-hidden="true"><Images /></span><span class="dc-body"><span class="dc-title">Bildnachweise</span><span class="dc-teaser">Herkunft und Lizenzen der Übungsbilder</span></span><ChevronRight class="dc-chev" aria-hidden="true" /></a>
+		</div>
 	</section>
 
 	<section>
@@ -79,9 +85,4 @@
 	.facts div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 8px; }
 	.facts dt { color: var(--mute); }
 	.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-	.planlink { width: 100%; justify-content: space-between; text-align: left; min-height: var(--row-min-sub); padding: 8px var(--card-pad); gap: 10px; }
-	.planlink + .planlink { margin-top: 8px; }
-	.planlink span:first-child { display: grid; }
-	.planlink small { font-weight: 400; color: var(--mute); font-size: 13px; }
-	.planlink :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 </style>

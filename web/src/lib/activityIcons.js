@@ -8,8 +8,9 @@ import { ACTIVITIES } from './cardio.js';
 
 /** Eigene Zeichnungen: Name → Knoten [tag, attrs] wie bei Lucide (nur circle und path). */
 export const PICTOGRAMS = {
-	gehen: [['circle', { cx: 12, cy: 4, r: 1 }], ['path', { d: 'M12 7v6' }], ['path', { d: 'M9 11.5 12 8.5l3 3' }], ['path', { d: 'm12 13-3 7' }], ['path', { d: 'm12 13 2.5 3v4' }]],
-	laufen: [['circle', { cx: 14, cy: 4, r: 1 }], ['path', { d: 'm13 7-2 6' }], ['path', { d: 'M9 10.5 12.5 8.5l2.5 3.5' }], ['path', { d: 'm11 13-2.5 3.5H5' }], ['path', { d: 'm11 13 3.5 2.5-1.5 5' }]],
+	// Figuren (gehen, laufen) 20 px hoch wie die übrigen Zeichen und die Lucide-Icons daneben (Korrektur B2, B29)
+	gehen: [['circle', { cx: 12, cy: 3.18, r: 1 }], ['path', { d: 'M12 6.71v7.06' }], ['path', { d: 'M8.47 12 12 8.47l3.53 3.53' }], ['path', { d: 'm12 13.76-3.53 8.24' }], ['path', { d: 'm12 13.76 2.94 3.53v4.71' }]],
+	laufen: [['circle', { cx: 16.57, cy: 3.14, r: 1 }], ['path', { d: 'm15.43 6.57-2.29 6.86' }], ['path', { d: 'M10.86 10.57 14.86 8.29l2.86 4' }], ['path', { d: 'm13.14 13.43-2.86 4H6.29' }], ['path', { d: 'm13.14 13.43 4 2.86-1.71 5.71' }]],
 	laufband_gehen: [['circle', { cx: 9, cy: 3, r: 1 }], ['path', { d: 'M9 6v6' }], ['path', { d: 'M6.5 10.5 9 8l4 2.5' }], ['path', { d: 'm9 12-2.5 6' }], ['path', { d: 'm9 12 2 2.5V18' }], ['path', { d: 'M2 21h16l3-11h-3' }]],
 	laufband_laufen: [['circle', { cx: 10, cy: 3, r: 1 }], ['path', { d: 'm9.5 6-1.5 5.5' }], ['path', { d: 'M6 9l3-1.5L12 10' }], ['path', { d: 'M8 11.5 6 14H3' }], ['path', { d: 'm8 11.5 3.5 2.5-1 4' }], ['path', { d: 'M2 21h16l3-11h-3' }]],
 	crosstrainer: [['circle', { cx: 7, cy: 3, r: 1 }], ['path', { d: 'M7 6v5' }], ['path', { d: 'm7 7.5 4 1.5' }], ['path', { d: 'm7 11-2 5' }], ['path', { d: 'm7 11 2.5 4' }], ['path', { d: 'm13 4-1.5 7' }], ['path', { d: 'M4 17.5 12 15' }], ['circle', { cx: 17.5, cy: 16.5, r: 2.5 }], ['path', { d: 'M3 21h18' }]],

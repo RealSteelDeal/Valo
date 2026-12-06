@@ -132,14 +132,9 @@
 					<p class="cs-lead">Die App fragt jetzt nach deiner Einwilligung. Für dich ändert sich nichts, auch wenn du nicht zustimmst.</p>
 					<ul class="cs-facts">{#each points as p (p)}<li>{p}</li>{/each}</ul>
 				{:else}
-					<p class="cs-lead">Die Datenschutzerklärung hat sich geändert (Fassung {POLICY_VERSION} vom {fmtDate(POLICY_DATE)}). Neu seit deiner Zustimmung:</p>
-					{#each changes as c (c.policy)}
-						<div class="cs-change">
-							<span class="tl-group-label">Fassung {c.policy}</span>
-							<ul class="cs-facts">{#each c.items as t (t)}<li>{t}</li>{/each}</ul>
-						</div>
-					{/each}
+					<p class="cs-lead">Die Datenschutzerklärung hat sich geändert (Fassung {POLICY_VERSION} vom {fmtDate(POLICY_DATE)}). Was neu ist, steht unter dem Häkchen.</p>
 				{/if}
+				<!-- Das eine Häkchen steht im Modus „policy“ über der Änderungsliste, im ersten Blick (Korrektur B2, B45) -->
 				<div class="cs-box">
 					<label class="cs-check" data-consent="a">
 						<input type="checkbox" bind:checked={checkA} />
@@ -147,6 +142,17 @@
 					</label>
 					<p class="cs-small">{REVOKE_A}</p>
 				</div>
+				{#if mode === 'policy'}
+					<div class="cs-changes">
+						<p class="cs-lead">Neu seit deiner Zustimmung:</p>
+						{#each changes as c (c.policy)}
+							<div class="cs-change">
+								<span class="tl-group-label">Fassung {c.policy}</span>
+								<ul class="cs-facts">{#each c.items as t (t)}<li>{t}</li>{/each}</ul>
+							</div>
+						{/each}
+					</div>
+				{/if}
 				{#if mode === 'offer'}
 					<div class="cs-box">
 						<label class="cs-check" data-consent="b">
@@ -170,7 +176,7 @@
 			<div class="cs-bin">
 				{#if msg}<p class="cs-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
 				{:else if !online}<p class="cs-msg cs-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>
-				{:else if !canAgree}<p class="cs-msg cs-off" role="status">{mode === 'offer' ? 'Erst ein Häkchen setzen – oder „Nicht jetzt“.' : 'Erst das Häkchen bei der ersten Einwilligung setzen – oder „Nicht jetzt“.'}</p>{/if}
+				{:else if !canAgree}<p class="cs-msg cs-off" role="status">{mode === 'offer' ? 'Erst ein Häkchen setzen – oder „Nicht jetzt“.' : 'Erst das Häkchen setzen – oder „Nicht jetzt“.'}</p>{/if}
 				<button type="button" class="primary" disabled={busy || !online || !canAgree} aria-busy={busy} onclick={agree}>{primaryLabel}</button>
 				{#if mode === 'required'}
 					<button type="button" class="tl-textbtn cs-out" disabled={loggingOut} onclick={() => logout()}><LogOut aria-hidden="true" />Abmelden</button>
@@ -189,6 +195,7 @@
 	.cs-body { display: grid; gap: var(--section-gap); margin-top: var(--section-head-gap); }
 	.cs-lead { margin: 0; font-size: 17px; line-height: 1.45; }
 	.cs-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
+	.cs-changes { display: grid; gap: 12px; }
 	.cs-change { display: grid; gap: 6px; }
 	.cs-box { display: grid; gap: 8px; padding: var(--card-pad); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
 	.cs-text { margin: 0; font-size: 15px; line-height: 1.5; }

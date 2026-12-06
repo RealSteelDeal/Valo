@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC, crumbName, sameHint, nextAfterRest, restDue } from '../../src/lib/steps.js';
+import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC, crumbName, sameHint, dosedHint, nextAfterRest, restDue } from '../../src/lib/steps.js';
 
 const blocks = [
 	{ id: 'warm', name: 'Aufwärmen', minutes: 10, items: [{ id: 'w', type: 'timer', name: 'Rad' }] },
@@ -135,4 +135,12 @@ test('restDue: Supersatz mit ungleicher Satzzahl hat auch vor der letzten Runde 
 	const solo = { id: 'c', block: 'k', group: '', sets: 3, rest: 60 };
 	assert.equal(restDue([solo], solo, 2, () => false), true);
 	assert.equal(restDue([solo], solo, 3, () => true), false);
+});
+
+test('Checkliste: Dosis des Hinweises nur einmal, „je Seite“ an die Planzeile (B25)', () => {
+	assert.deepEqual(dosedHint('1 × 15', '1 × 15 je Seite, Kabel auf Ellbogenhöhe, Ellbogen am Körper'), { side: true, hint: 'Kabel auf Ellbogenhöhe, Ellbogen am Körper' });
+	assert.deepEqual(dosedHint('1 × 15', '1 × 15, beide Kabel auf Brusthöhe, Griffe gekreuzt'), { side: false, hint: 'Beide Kabel auf Brusthöhe, Griffe gekreuzt' });
+	assert.deepEqual(dosedHint('2 × 15', '1 × 15, Seil auf Stirnhöhe'), { side: false, hint: '1 × 15, Seil auf Stirnhöhe' }, 'andere Dosis bleibt stehen');
+	assert.deepEqual(dosedHint('1 × 15', '1 × 150 Kabel'), { side: false, hint: '1 × 150 Kabel' }, 'nur ganze Zahl');
+	assert.deepEqual(dosedHint('1 × 15', 'Seil auf Stirnhöhe'), { side: false, hint: 'Seil auf Stirnhöhe' });
 });

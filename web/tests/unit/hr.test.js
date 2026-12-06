@@ -84,6 +84,13 @@ test('Profil: Ruhepuls und HFmax optional, plausibel, gespeichert', () => {
 	assert.equal(profileValues({ ...p, hr_max: '' }).hr_max, null);
 });
 
+test('Geburtsjahr: Fehlertext nennt vierstellig und Mindestalter (Korrektur B2, B42)', () => {
+	const now = new Date('2026-12-06T12:00:00');
+	const text = 'Bitte das Geburtsjahr vierstellig eingeben (mindestens 18 Jahre).';
+	for (const y of ['86', '2015', '1900']) assert.equal(validateProfile({ birth_year: y, weight_kg: '', body_fat_pct: '' }, now).birth_year, text, y);
+	assert.equal(validateProfile({ birth_year: '1986', weight_kg: '', body_fat_pct: '' }, now).birth_year, undefined);
+});
+
 test('Aufzeichnung über das native Modul: nur mit gekoppeltem Gurt', async () => {
 	const calls = [];
 	globalThis.__tlHeartRate = {

@@ -496,7 +496,7 @@ export function codeErrors({ code, block, noted, typed }) {
 
 /** Code für „Kopieren“ bzw. „Als Datei sichern“ (5.3), ohne E-Mail und ohne Konto-ID. */
 export function recoveryFileText(code, date = new Date()) {
-	const d = `${date.getDate()}. ${date.getMonth() + 1}. ${date.getFullYear()}`;
+	const d = `${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`;
 	return [
 		'Valo – Wiederherstellungscode',
 		'',

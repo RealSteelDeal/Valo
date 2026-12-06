@@ -167,11 +167,11 @@
 	});
 
 	const fmt = (v, d = 1) => fmtNum(v, d);
-	const signed = (v, unit = '') => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${fmt(Math.abs(v))}${unit ? ` ${unit}` : ''}`;
-	const fmtDay = (key, opts = { day: '2-digit', month: '2-digit', year: 'numeric' }) => new Date(key + 'T12:00').toLocaleDateString('de-AT', opts);
+	const signed = (v, unit = '') => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${fmt(Math.abs(v))}${unit ? `\u00a0${unit}` : ''}`;
+	const fmtDay = (key, opts = { day: 'numeric', month: 'numeric', year: 'numeric' }) => new Date(key + 'T12:00').toLocaleDateString('de-AT', opts);
 	/** Zeile eines Tages: Standardwerte, dann eigene wie Umfänge („Wade 38 cm“), auch ausgeblendete. */
 	const entryText = (day) => [
-		...MEASURES.filter((x) => day.std[x.key] != null).map((x) => (x.key === 'kg' ? `${fmt(day.std.kg)} kg` : `${x.label} ${fmt(day.std[x.key])} ${x.unit}`)),
+		...MEASURES.filter((x) => day.std[x.key] != null).map((x) => (x.key === 'kg' ? `${fmt(day.std.kg)}\u00a0kg` : `${x.label} ${fmt(day.std[x.key])}\u00a0${x.unit}`)),
 		...own.filter((d) => day.own[d.key] != null).map((d) => `${d.label} ${fmt(day.own[d.key])}${unitSuffix(d.unit)}`)
 	].join(' · ');
 	const shortDay = (key) => fmtDay(key, { day: 'numeric', month: 'numeric' });
@@ -221,7 +221,7 @@
 	// Kennzahlenzeile (N13): Gewicht, 30 Tage, Ziel; leere Werte fallen weg, „Ziel festlegen“ nur als Handlung.
 	const kpis = $derived([
 		lastKg && { key: 'kg', label: 'Gewicht', value: fmt(lastKg.value), unit: 'kg', lines: [avg.length > 1 ? `Ø 7 Tage ${fmt(avg.at(-1).value)}\u00a0kg` : fmtDay(lastKg.date)] },
-		change && { key: 'change', label: '30 Tage', value: signed(change.diff), unit: 'kg', lines: [`seit ${fmtDay(change.from.date, { day: '2-digit', month: '2-digit' })}`] },
+		change && { key: 'change', label: '30 Tage', value: signed(change.diff), unit: 'kg', lines: [`seit ${fmtDay(change.from.date, { day: 'numeric', month: 'numeric' })}`] },
 		goal
 			? { key: 'goal', label: 'Ziel', value: goal.reached ? 'erreicht' : signed(goal.rest), unit: goal.reached ? '' : 'kg', lines: [`${goal.reached ? 'Ziel' : 'bis'} ${fmt(pv.goal_kg)}\u00a0kg`], onclick: openGoal }
 			: pv.goal_kg
@@ -235,8 +235,8 @@
 	const canField = (key) => fields.some((x) => x.key === key);
 	const bmiSub = $derived(bmiV != null ? bmiClass(bmiV) : '');
 	const whtrSub = $derived(whtr == null ? '' : bmiV != null && bmiV >= 35 ? 'bei BMI ab 35 nicht eingeordnet' : (WHTR_TEXT[whtrClass(whtr)] ?? 'unter 0,4'));
-	const fatSub = $derived(fatChange ? `${signed(fatChange.diff, '%')} seit ${fmtDay(fatChange.from.date, { day: '2-digit', month: '2-digit' })}` : fat ? fmtDay(fat.date) : '');
-	const forecast = $derived(goal && !goal.reached && goal.date ? `≈ ${goal.date.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: '2-digit' })} bei ${signed(rate, 'kg')}/Woche` : '');
+	const fatSub = $derived(fatChange ? `${signed(fatChange.diff, '%')} seit ${fmtDay(fatChange.from.date, { day: 'numeric', month: 'numeric' })}` : fat ? fmtDay(fat.date) : '');
+	const forecast = $derived(goal && !goal.reached && goal.date ? `≈ ${goal.date.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' })} bei ${signed(rate, 'kg')}/Woche` : '');
 	const extraMissing = $derived([!waist && canField('waist') && 'Taille', !fat && canField('fat') && 'Körperfett'].filter(Boolean));
 	// Teaser: Werte fett, fehlende als Handlung („Taille und Körperfett eintragen“), sonst die Prognose
 	const teaserParts = $derived.by(() => {
@@ -644,7 +644,8 @@
 					</select>
 				</label>
 			{/if}
-			<Segment options={RANGE_OPTS} value={range} label="Zeitraum" size="sm" onchange={(v) => (range = v)} />
+			<!-- Zeitraum nur, wenn er etwas ändert: ein Verlauf oder ältere Einträge außerhalb (Ebene 1 (6), Korrektur B2, B32) -->
+			{#if chart.pts.length > 1 || chart.older}<Segment options={RANGE_OPTS} value={range} label="Zeitraum" size="sm" onchange={(v) => (range = v)} />{/if}
 		</div>
 		{#if chart.pts.length > 1}
 			<LineChart points={chart.pts} trend={chart.tr} trendLabel="Ø 7 Tage" goal={chart.goal} marks={chart.marks} yMin={chart.yMin} label="{m.label} im Verlauf" unit={m.unit} fmt={(v) => fmt(v)} />
@@ -699,7 +700,7 @@
 				{#each [...days].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
 					<li in:listIn out:listOut animate:listFlip>
 						<button onclick={() => openEdit(e)} aria-label="Eintrag vom {fmtDay(e.date)} bearbeiten">
-							<span class="txt"><b>{fmtDay(e.date, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</b><span>{entryText(e)}</span></span>
+							<span class="txt"><b>{fmtDay(e.date, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}</b><span>{entryText(e)}</span></span>
 							<ChevronRight class="chev" aria-hidden="true" />
 						</button>
 					</li>
@@ -749,7 +750,7 @@
 	</Disclosure>
 </main>
 
-<BottomSheet open={!!edit} onclose={() => (edit = null)} title={ev ? fmtDay(ev.date, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''}>
+<BottomSheet open={!!edit} onclose={() => (edit = null)} title={ev ? fmtDay(ev.date, { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }) : ''}>
 	{#if ev}
 		<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveEdit(); }}>
 			{#each [...MEASURES, ...ev.own] as x (x.key)}

@@ -21,7 +21,7 @@
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
-	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint, nextAfterRest, restDue } from '$lib/steps';
+	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint, dosedHint, nextAfterRest, restDue } from '$lib/steps';
 	import { sessionProgress, progressText } from '$lib/progress';
 	import { estimateMinutes } from '$lib/routine';
 	import { haptic } from '$lib/haptic';
@@ -383,19 +383,19 @@
 	}
 	// Titel als Text und Wert: der Wert („Ziel 17“, „27,5 kg“) bricht nie in sich um
 	const hintTitle = (h) =>
-		h.type === 'down' ? [h.assisted ? 'Mehr Unterstützung:' : 'Leichter:', `${fmtKg(h.kg)} kg`]
-		: h.type === 'time' ? ['Länger halten:', `${h.seconds} s`]
+		h.type === 'down' ? [h.assisted ? 'Mehr Unterstützung:' : 'Leichter:', `${fmtKg(h.kg)}\u00a0kg`]
+		: h.type === 'time' ? ['Länger halten:', `${h.seconds}\u00a0s`]
 		: h.type === 'reps' ? [h.why === 'step' ? 'Erst mehr Wdh:' : 'Mehr Wdh:', `Ziel ${h.reps}`]
-		: [h.assisted ? 'Weniger Unterstützung:' : 'Steigern auf', `${fmtKg(h.kg)} kg`];
+		: [h.assisted ? 'Weniger Unterstützung:' : 'Steigern auf', `${fmtKg(h.kg)}\u00a0kg`];
 	// ACSM 2009: +2–10 % Last, wenn 1–2 Wdh über der gewünschten Zahl gehen
 	const hintWhy = (h) =>
-		h.type === 'down' ? `Zweimal in Folge meist unter ${h.bottom} Wdh`
-		: h.type === 'time' ? `Letztes Mal alle Sätze mindestens ${h.top} s gehalten`
-		: h.type === 'reps' ? (h.why === 'step' ? `Der kleinste Schritt (${fmtKg(h.step)} kg) wäre +${h.pct} % – erst Wdh steigern` : `Letztes Mal alle Sätze mit ${h.top} Wdh geschafft`)
-		: h.assisted ? `Letztes Mal alle Sätze mit mindestens ${h.threshold} Wdh`
-		: h.big ? `Kleinster Schritt, +${h.pct} % – mehr als die empfohlenen 2–10 %`
-		: `Letztes Mal alle Sätze mit mindestens ${h.threshold} Wdh · +${h.pct} % (Empfehlung 2–10 %)`;
-	const hintValue = (h) => (h.type === 'time' ? `${h.seconds} s` : h.type === 'reps' ? `${h.reps} Wdh` : `${fmtKg(h.kg)} kg`);
+		h.type === 'down' ? `Zweimal in Folge meist unter ${h.bottom}\u00a0Wdh`
+		: h.type === 'time' ? `Letztes Mal alle Sätze mindestens ${h.top}\u00a0s gehalten`
+		: h.type === 'reps' ? (h.why === 'step' ? `Der kleinste Schritt (${fmtKg(h.step)}\u00a0kg) wäre +${h.pct}\u00a0% – erst Wdh steigern` : `Letztes Mal alle Sätze mit ${h.top}\u00a0Wdh geschafft`)
+		: h.assisted ? `Letztes Mal alle Sätze mit mindestens ${h.threshold}\u00a0Wdh`
+		: h.big ? `Kleinster Schritt, +${h.pct}\u00a0% – mehr als die empfohlenen 2–10\u00a0%`
+		: `Letztes Mal alle Sätze mit mindestens ${h.threshold}\u00a0Wdh · +${h.pct}\u00a0% (Empfehlung 2–10\u00a0%)`;
+	const hintValue = (h) => (h.type === 'time' ? `${h.seconds}\u00a0s` : h.type === 'reps' ? `${h.reps}\u00a0Wdh` : `${fmtKg(h.kg)}\u00a0kg`);
 	// Übungskarte (Verschlanken N18): genau eine Hinweiszeile, Vorrang in cardLine (Reserve → Steigerung/Rückstufung → Tipp → zuletzt)
 	const tipOn = (it) => !!lineTip && lineTip.itemId === it.id && lineTip.exKey === it.key && !s.rest && stillShown(lineTip.tip, tipsV);
 	const lineOf = (it) => cardLine({ ask: askable(it), hint: hintFor(it), tip: tipOn(it) });
@@ -1055,12 +1055,12 @@
 	const plannedSets = $derived(s ? items.filter((it) => it.type === 'sets' && !skipped(it.block)).reduce((a, it) => a + it.sets, 0) : 0);
 	const finKpis = $derived.by(() => {
 		if (!s?.ended) return [];
-		const z2 = sections.filter((x) => x.phase === 'ausdauer' && !skipped(x.block));
+		const z2 = Math.round(sections.filter((x) => x.phase === 'ausdauer' && !skipped(x.block)).reduce((a, x) => a + partMinutes(x.id), 0));
 		const min = Math.round(elapsed / 60);
 		return [
 			min < 1 ? '< 1 min' : `${min} min`,
 			...(plannedSets ? [`${loggedSets}/${plannedSets} Sätze`] : loggedSets ? [`${loggedSets} ${loggedSets === 1 ? 'Satz' : 'Sätze'}`] : []),
-			...(z2.length ? [`Zone 2 ${Math.round(z2.reduce((a, x) => a + partMinutes(x.id), 0))} min`] : [])
+			...(z2 > 0 ? [`Zone 2 ${z2} min`] : []) // wie die Zusammenfassung: keine „Zone 2 0 min“ ohne Soll (Korrektur B2, B24)
 		];
 	});
 	let noteOpen = $state(false);
@@ -1338,6 +1338,7 @@
 					{@const next = nextInGroup(it)}
 					{@const isSets = it.type === 'sets'}
 					{@const flag = isSets ? flagOf(it) : null}
+					{@const dh = it.type === 'check' && !it.hold && it.reps ? dosedHint(`${it.sets} × ${it.reps}`, it.hint) : { side: false, hint: it.hint }}
 					<article class="it" class:ok={isDone(it)} class:sc={isSets} data-g={it.group} data-type={it.type}>
 						<div class="head">
 							{#if it.group}<span class="tag" aria-label="Supersatz {it.group}">{it.group}</span>{/if}
@@ -1349,7 +1350,7 @@
 										Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase (Review E8) --><button class="tl-flag tl-flag--{flag.tone} exflag" aria-expanded={!!flagOpen[it.id]} aria-controls={flagOpen[it.id] ? `flag-${it.id}` : undefined} aria-label={flag.tone === 'avoid' ? flag.text : `Klären – ${flag.text}`} title={flag.title} onclick={() => (flagOpen[it.id] = !flagOpen[it.id])}>{#if flag.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />Meiden{:else}<ShieldQuestionMark aria-hidden="true" />Klären{/if}</button>{/if}</p>
 									{#if flag && flagOpen[it.id]}<p class="tl-bubble flagbub" id="flag-{it.id}">{flag.tone === 'avoid' ? flag.text : flag.title}</p>{/if}
 								{:else if it.type === 'check' && (it.hold || it.reps)}
-									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}`}</p>
+									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}${dh.side ? ' je Seite' : ''}`}</p>
 								{/if}
 							</div>
 							{#if it.type === 'timer' && s.fin.parts?.[it.id]?.device}
@@ -1372,7 +1373,7 @@
 							{/if}
 						</div>
 						{#if !isSets && !isDone(it)}
-							{#if it.hint && !sameHint(shownHint, it.hint)}<p class="hint">{it.hint}</p>{/if}
+							{#if dh.hint && !sameHint(shownHint, dh.hint)}<p class="hint">{dh.hint}</p>{/if}
 						{/if}
 						{#if isSets && (!isDone(it) || askable(it))}
 							{@const line = lineOf(it)}
@@ -1638,7 +1639,7 @@
 		<div class="rbtns">
 			<button onclick={() => adjustRest(-15)} aria-label="Pause 15 Sekunden kürzer">−15 s</button>
 			<button onclick={() => adjustRest(15)} aria-label="Pause 15 Sekunden länger">+15 s</button>
-			<button class="skip" onclick={skipRest} aria-label={s.rest?.step ? `Weiter zu ${s.rest.next}` : undefined}>Weiter</button>
+			<button class="skip primary" onclick={skipRest} aria-label={s.rest?.step ? `Weiter zu ${s.rest.next}` : undefined}>Weiter</button>
 		</div>
 	</div>
 
@@ -1707,7 +1708,7 @@
 				{#if histView.list.length}
 					<ol class="hist">
 						{#each histView.list as h, i (i)}
-							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{historyLine(h.sets, histView.tracking)}</small></li>
+							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{historyLine(h.sets, histView.tracking)}</small></li>
 						{/each}
 					</ol>
 				{:else}
@@ -1852,7 +1853,7 @@
 				<button class="danger" onclick={discard}>Ja, verwerfen</button>
 				<button onclick={() => (menu = null)}>Abbrechen</button>
 			{:else}
-				<p class="big"><span class="num">{fmt(elapsed)}</span><span class="mute">{s.ended ? 'beendet' : s.clock.since ? 'läuft' : 'pausiert'} · {done}/{items.length} erledigt</span></p>
+				<p class="big"><span class="num">{fmt(elapsed)}</span><span class="mute">{s.ended ? 'beendet' : s.clock.since ? 'läuft' : 'pausiert'} · {progressText(prog)}</span></p>
 				{#if s.ended}
 					<button class="primary" onclick={resumeTraining}>Zurück zum Training</button>
 				{:else}
@@ -2025,6 +2026,8 @@
 	.morelist { display: grid; gap: 8px; }
 	.morelist button { justify-content: flex-start; gap: 10px; text-align: left; }
 	.morelist button :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
+	/* Auswahlzeile mit Untertitel (N1): --row-min-sub statt 44 px (Korrektur B2, B26) */
+	.plusopt { min-height: var(--row-min-sub); padding-block: 6px; }
 	.plusopt span { display: grid; gap: 1px; min-width: 0; }
 	.plusopt small { font-size: 13px; color: var(--mute); font-weight: 400; }
 	/* Gesperrt: nur Titel und Icon gedimmt, der Grund bleibt voll lesbar (wie .tl-choice:disabled) */
@@ -2197,7 +2200,8 @@
 	.rtop { display: flex; gap: 14px; align-items: center; }
 	.rbtns { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
 	/* Akzent der Umkehrfläche statt --primary: ≥ 3 : 1 gegen --ink auch in Klar (Korrektur B4) */
-	.rest .skip { background: var(--rest-accent); border: 1px solid var(--rest-accent); color: var(--on-rest-accent); font-weight: 700; margin: 0; justify-content: center; }
+	/* Hauptaktion des Moments (B1): `.primary` bringt Schreibweise und Höhe der Hauptaktion (Korrektur B2, B22) */
+	.rest .skip { background: var(--rest-accent); border: 1px solid var(--rest-accent); color: var(--on-rest-accent); font-weight: 700; margin: 0; justify-content: center; box-shadow: none; }
 	.rest .num { font: var(--num-weight) var(--num-lg)/1 var(--num-font); letter-spacing: var(--num-tracking); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.rdone, .rnext { margin: 0; font-size: 15px; line-height: 1.3; }
 	.rdone { display: flex; align-items: center; gap: 6px; font-weight: 600; }

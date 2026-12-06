@@ -27,7 +27,7 @@ export const POLICY_CHANGES = {
 	],
 	3: [
 		'Neu: Verschlüsselung auf deinem Gerät für Angaben zu Körper und Gesundheit und für Fortschrittsfotos (Einstellungen → Konto → Verschlüsselung). Eingerichtet liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
-		'Konten, die ab dem 4. 12. 2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig.',
+		'Konten, die ab dem 4.12.2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig.',
 		'Klarstellung: Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen weiter unverschlüsselt am Server.'
 	],
 	4: [
@@ -73,7 +73,7 @@ export const PRIVACY_SUMMARY = 'Diese App speichert deine Trainings- und Körper
 /** Drei Kernpunkte (6.3; „Deine Daten“ seit F6 über `corePoints`, Registrierung mit F8). */
 export const CORE_POINTS = [
 	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto – nur du siehst sie, andere Konten nicht. Keine Werbung, keine Analyse, keine Weitergabe.',
-	'Angaben zu Körper und Gesundheit (Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest – für Konten ab dem 4. 12. 2026 vor dem ersten Hochladen, für ältere freiwillig. Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
+	'Angaben zu Körper und Gesundheit (Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest – für Konten ab dem 4.12.2026 vor dem ersten Hochladen, für ältere freiwillig. Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
 	'Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen unverschlüsselt am Server, ebenso die Angaben älterer Konten ohne eingerichtete Verschlüsselung. Der Betreiber des Servers kann sie technisch lesen.'
 ];
 
@@ -97,7 +97,7 @@ export const corePoints = (legacy, e2eOn) => (legacy && !e2eOn ? [CORE_POINTS[0]
 export const ENCRYPTION = [
 	'Zwischen App und Server ist jede Verbindung verschlüsselt (HTTPS).',
 	'Angaben zu Körper und Gesundheit (Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung). Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du, geschützt mit deiner Passphrase und einem Wiederherstellungscode. Ohne Passphrase und Code sind sie verloren – auch für den Betreiber.',
-	'Konten, die ab dem 4. 12. 2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig; ohne sie liegen die Angaben lesbar am Server. Schaltet ein älteres Konto sie ein, bleiben frühere Stände in Sicherungen des Servers, bis diese überschrieben werden.',
+	'Konten, die ab dem 4.12.2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig; ohne sie liegen die Angaben lesbar am Server. Schaltet ein älteres Konto sie ein, bleiben frühere Stände in Sicherungen des Servers, bis diese überschrieben werden.',
 	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso Aktivitäten außerhalb des Studios mit Notiz.',
 	'Puls aus Apple Health über den Kurzbefehl liegt bis zur Zuordnung zu einer Einheit, höchstens 14 Tage, unverschlüsselt am Server.',
 	'Der Server sieht, dass und wann du verschlüsselte Angaben speicherst; bei Fortschrittsfotos bleiben Datum, Ansicht, Bildmaße, Dateigröße, Anzahl und Zeitpunkt des Hochladens lesbar.',
@@ -168,7 +168,7 @@ export const RETENTION = [
 ];
 
 /** Mitteilungen (3.7 Punkt 8, 5.5): Texte nach der Stufe des Kontos. */
-export const NOTIFY_TEXT = 'Mitteilungen enthalten keine Angaben aus Trainingsprofil oder Körperdaten. Der Wochenrückblick nennt Krafttage, Zone-2- und Cardio-Minuten; bei Konten, die vor dem 4. 12. 2026 angelegt wurden, auch den durchschnittlichen Schulterwert.';
+export const NOTIFY_TEXT = 'Mitteilungen enthalten keine Angaben aus Trainingsprofil oder Körperdaten. Der Wochenrückblick nennt Krafttage, Zone-2- und Cardio-Minuten; bei Konten, die vor dem 4.12.2026 angelegt wurden, auch den durchschnittlichen Schulterwert.';
 
 /** Tage, die PocketBase Sicherungen aufhebt: täglich × Anzahl bzw. wöchentlich × 7 × Anzahl; 0 ohne Sicherungen, null unbekannt. */
 export function pbBackupDays(backups) {
@@ -211,13 +211,13 @@ export const serverLocation = (about, state = 'ok') => notOk(state) || (typeof a
 /** Kurzform des Server-Stands (Commit). */
 export const shortVersion = (v, state = 'ok') => notOk(state) || (typeof v === 'string' && /^[0-9a-f]{7,64}$/i.test(v) ? v.slice(0, 7) : typeof v === 'string' && v.trim() ? v.trim().slice(0, 20) : PENDING);
 
-/** Stand der App aus der SvelteKit-Version (Build-Zeitpunkt in ms) als „5. 12. 2026, 14:03“, sonst der Wert selbst. */
+/** Stand der App aus der SvelteKit-Version (Build-Zeitpunkt in ms) als „5.12.2026, 14:03“, sonst der Wert selbst. */
 export function appBuild(v) {
 	const s = String(v ?? '').trim();
 	if (!/^\d{12,14}$/.test(s)) return s || PENDING;
 	const d = new Date(Number(s));
 	const p = (n) => String(n).padStart(2, '0');
-	return `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`;
+	return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 /** Öffentliche Angaben vom Server (ohne Anmeldung); null, wenn sie nicht erreichbar sind (offline). */
@@ -230,8 +230,8 @@ export async function loadAbout() {
 	}
 }
 
-/** „5. 12. 2026“ aus YYYY-MM-DD. */
+/** „5.12.2026“ aus YYYY-MM-DD. */
 export const fmtDate = (iso) => {
 	const [y, m, d] = String(iso).split('-').map(Number);
-	return `${d}. ${m}. ${y}`;
+	return `${d}.${m}.${y}`;
 };

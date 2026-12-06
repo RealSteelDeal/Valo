@@ -558,7 +558,7 @@
 
 <UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
 
-<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title="Sätze je Gruppe – {form?.name || 'Routine'}">
+<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Gruppe\u00a0– ${(form?.name || 'Routine').replace(/ · /g, '\u00a0· ')}`}>
 	{#if vol || volChecks.length}
 		<div class="volsheet">
 			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Gruppe', soll: 'Diese Routine' }} />{/if}

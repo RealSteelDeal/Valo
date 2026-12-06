@@ -44,7 +44,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 	assert.equal(PRIVACY_SUMMARY.split('. ').length, 1, 'ein Satz');
 	assert.equal(CORE_POINTS.length, 3);
 	assert.ok(CORE_POINTS.some((p) => /unverschlüsselt am Server/.test(p) && /Betreiber/.test(p)));
-	assert.ok(CORE_POINTS.some((p) => /verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest/.test(p) && /4\. 12\. 2026/.test(p)));
+	assert.ok(CORE_POINTS.some((p) => /verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest/.test(p) && /4\.12\.2026/.test(p)));
 	// Konzept 8 und 7.9: Tatsachen der Technik, je ein Satz
 	const enc = ENCRYPTION.join(' ');
 	assert.match(enc, /HTTPS/);
@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '6. 12. 2026');
+	assert.equal(fmtDate(POLICY_DATE), '6.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -104,7 +104,7 @@ test('Betreiber, Standort, Version: ohne Werte „Angaben folgen“', () => {
 	assert.equal(shortVersion('test'), 'test');
 	assert.equal(appBuild(''), PENDING);
 	assert.equal(appBuild('abc'), 'abc');
-	assert.match(appBuild(String(new Date(2026, 11, 5, 14, 3).getTime())), /^5\. 12\. 2026, 14:03$/);
+	assert.match(appBuild(String(new Date(2026, 11, 5, 14, 3).getTime())), /^5\.12\.2026, 14:03$/);
 });
 
 test('Empfänger und Speicherdauer: Push-Dienste lesen keine Inhalte, gesendete Mitteilungen bleiben am Konto', () => {
@@ -173,7 +173,7 @@ test('Fassung 3 (F-E4): Verschlüsselung auf dem Gerät, Pflicht für neue Konte
 	const changes = POLICY_CHANGES[3];
 	assert.equal(changes.length, 3);
 	assert.ok(changes.some((c) => /Neu: Verschlüsselung auf deinem Gerät/.test(c) && /Einstellungen → Konto → Verschlüsselung/.test(c)));
-	assert.ok(changes.some((c) => /4\. 12\. 2026/.test(c) && /erst nach dem Einrichten/.test(c) && /freiwillig/.test(c)));
+	assert.ok(changes.some((c) => /4\.12\.2026/.test(c) && /erst nach dem Einrichten/.test(c) && /freiwillig/.test(c)));
 	assert.ok(changes.some((c) => /Puls/.test(c) && /unverschlüsselt/.test(c)));
 });
 

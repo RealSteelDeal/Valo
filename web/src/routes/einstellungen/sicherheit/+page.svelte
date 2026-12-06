@@ -38,7 +38,7 @@
 	// pb.authStore.record ist nicht reaktiv: nach Einschalten, Entsperren und jeder Meldung neu lesen
 	const sinceOf = () => {
 		const d = new Date(pb.authStore.record?.crypt?.created || '');
-		return Number.isNaN(d.getTime()) ? '' : `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
+		return Number.isNaN(d.getTime()) ? '' : `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
 	};
 	let since = $state(sinceOf());
 	const refreshStatus = () => { status = vaultStatus(); since = sinceOf(); };

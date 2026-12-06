@@ -200,6 +200,9 @@ const STUDIO = {
 	'--kind-fg': 'var(--on-icon)',
 	'--kind-ausdauer-bg': 'var(--info)',
 	'--kind-ausdauer-fg': 'var(--on-info)',
+	// Aktivität außerhalb (KindIcon `outside`): neutrale Kachel, in Klar ohne Kachel wie die übrigen Arten (Korrektur B2, B30)
+	'--kind-outside-bg': 'var(--muted)',
+	'--kind-outside-fg': 'var(--icon)',
 	'--tab-dot': '0px',
 	// Zahlen (R4, Konzept 6.2, G): Timer (XL), Pause (L), Kennzahl-Kachel (M, --num-md oben); Studio wie bisher gebaut
 	'--num-font': 'var(--font-display)',
@@ -305,6 +308,8 @@ const PULS = {
 	'--kind-fg': 'var(--icon)',
 	'--kind-ausdauer-bg': 'var(--info-soft)',
 	'--kind-ausdauer-fg': 'var(--info-ink)',
+	'--kind-outside-bg': 'var(--muted)',
+	'--kind-outside-fg': 'var(--icon)',
 	'--tab-dot': '0px',
 	'--num-font': 'var(--font-display)',
 	'--num-weight': '800',
@@ -407,6 +412,8 @@ const KLAR = {
 	'--kind-fg': 'var(--foreground)',
 	'--kind-ausdauer-bg': 'transparent',
 	'--kind-ausdauer-fg': 'var(--info-ink)',
+	'--kind-outside-bg': 'transparent',
+	'--kind-outside-fg': 'var(--icon)',
 	// Aktiver Tab: dunkler und ein Punkt unter der Beschriftung
 	'--tab-dot': '5px',
 	'--num-font': 'var(--font-display)',

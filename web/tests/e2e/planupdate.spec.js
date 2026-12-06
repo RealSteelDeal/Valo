@@ -81,6 +81,13 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	await expect(why).toContainText('Im Trainingsprofil als fehlend markiert.');
 	await expect(why).toContainText('Routine: Ganzkörper · Krafttag · Kraft');
 	await expect(why).toContainText('Setzung der App, ohne Beleg');
+	// Korrektur B2, B16: „Nicht jetzt“ (shadcn outline) wie .secondary ohne eigene Fläche, auch dunkel;
+	// „Nicht mehr vorschlagen“ als Textknopf
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+	await expect(why.getByRole('button', { name: 'Nicht jetzt', exact: true })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	await expect(why.getByRole('button', { name: 'Nicht mehr vorschlagen', exact: true })).toHaveClass(/tl-textbtn/);
+	await page.emulateMedia({ colorScheme: 'light' });
 	await page.keyboard.press('Escape');
 	await expect(why).toBeHidden();
 	await week.getByRole('button', { name: `Warum: ${S24}` }).click();
