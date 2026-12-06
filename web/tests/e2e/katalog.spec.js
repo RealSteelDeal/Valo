@@ -120,6 +120,9 @@ test('Einheit: Zone 2 draußen zeigt die Aktivität statt der Studiogeräte, Dra
 	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Gehen (draußen)');
 	await expect(step.getByText('Laufband mit Steigung', { exact: false })).toHaveCount(0);
 	await expect(step.getByRole('button', { name: /^Hilfe zu/ })).toHaveCount(0);
+	// Gerät aus der Vorgabe gesetzt: eine Zeile mit „Ändern“ statt der Auswahl (E8)
+	await expect(step.locator('.actline')).toContainText('Gehen (draußen)');
+	await step.getByRole('button', { name: /^Aktivität .* ändern: Gehen \(draußen\)$/ }).click();
 	await expect(step.getByRole('radiogroup', { name: /^Aktivität/ }).getByRole('radio').first()).toHaveText('Gehen (draußen)');
 	await step.getByRole('radio', { name: 'Laufen (draußen)' }).click();
 	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Laufen (draußen)');

@@ -564,6 +564,49 @@ export async function endTraining(page) {
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 }
 
+/**
+ * Übungskarte (Verschlanken N18): Hilfe, Verlauf und Notiz, Scheiben und Gewichtsschritt liegen im Menü ⋯ „Mehr zu …“.
+ * action = Name des Knopfs im Menü („Hilfe zu Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
+ */
+export async function cardMenu(page, name, action) {
+	await page.getByRole('button', { name: `Mehr zu ${name}` }).first().click();
+	await page.getByRole('dialog', { name }).getByRole('button', { name: action }).click();
+	// Menü und Ziel heißen beide wie die Übung: warten, bis das Menü ausgeblendet ist (keine gestapelten Sheets)
+	await page.waitForFunction(() => !document.querySelector('[data-slot="sheet-content"][data-ending-style]'));
+}
+
+/** Abschluss (N19): Cardio-Teil bzw. „Notiz“ aufklappen (Akkordeon mit Teaser, zugeklappt nach „Training beenden“). */
+export async function openPart(page, title) {
+	const esc = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const details = page.locator('.fin details.part').filter({ has: page.locator('summary .dc-title', { hasText: new RegExp(`^${esc}$`) }) }).first();
+	if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click();
+	return details;
+}
+
+/** „+“ am Satzraster: option = „Aufwärmsätze“ oder „Drop-Satz“. */
+export async function plusMenu(page, name, option) {
+	await page.getByRole('button', { name: `Aufwärm- oder Drop-Satz zu ${name}` }).first().click();
+	await page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' }).getByRole('button', { name: new RegExp(`^${option}`) }).click();
+}
+
+/** „+“ am Satzraster: was gerade geht → { warm, drop } (true = antippbar; ohne „+“ beides false). Schließt das Sheet wieder. */
+export async function plusOffers(page, name) {
+	const btn = page.getByRole('button', { name: `Aufwärm- oder Drop-Satz zu ${name}` });
+	if (!(await btn.count())) return { warm: false, drop: false };
+	await btn.first().click();
+	const sheet = page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' });
+	const state = async (label) => {
+		const b = sheet.getByRole('button', { name: new RegExp(`^${label}`) });
+		await sheet.waitFor();
+		return (await b.count()) > 0 && (await b.isEnabled());
+	};
+	const res = { warm: await state('Aufwärmsätze'), drop: await state('Drop-Satz') };
+	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+	await sheet.waitFor({ state: 'detached' });
+	await page.waitForFunction(() => !document.body.style.overflow);
+	return res;
+}
+
 /** Fokus-Ansicht: über die Übersicht zum Schritt springen, dessen Titel `text` enthält. */
 export async function goToStep(page, text) {
 	await page.getByRole('button', { name: /^Übersicht/ }).click();

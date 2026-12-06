@@ -628,7 +628,7 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="mute">Noch keine. Einrichten in der Einheit über „Letztes Mal“ bei einer Übung.</p>
+					<p class="mute">Noch keine. Einrichten in der Einheit über das Menü einer Übung, „Scheibenrechner“.</p>
 				{/if}
 				<Disclosure id="scheiben" open={plateRows.length > 0}>
 					{#snippet summary()}<span id="plates-avail">Verfügbare Scheiben</span>{' · '}<span class="sumv">{plateCfg.avail.length} von {PLATE_CHOICES.length}</span>{/snippet}
