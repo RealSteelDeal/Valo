@@ -166,12 +166,23 @@ test('Fassung 2 (P4-6): Änderungsliste mit Fotos, Aktivitäten und eigenen Mess
 });
 
 test('Fassung 3 (F-E4): Verschlüsselung auf dem Gerät, Pflicht für neue Konten, Trainings bleiben Klartext', () => {
-	assert.equal(POLICY_VERSION, 3);
-	const changes = POLICY_CHANGES[POLICY_VERSION];
+	const changes = POLICY_CHANGES[3];
 	assert.equal(changes.length, 3);
 	assert.ok(changes.some((c) => /Neu: Verschlüsselung auf deinem Gerät/.test(c) && /Einstellungen → Konto → Verschlüsselung/.test(c)));
 	assert.ok(changes.some((c) => /4\. 12\. 2026/.test(c) && /erst nach dem Einrichten/.test(c) && /freiwillig/.test(c)));
 	assert.ok(changes.some((c) => /Puls/.test(c) && /unverschlüsselt/.test(c)));
+});
+
+test('Fassung 4 (Erfolge EF-1): Pausen der Serie gehören zu den Trainings, nur Datum, kein Grund', () => {
+	assert.equal(POLICY_VERSION, 4);
+	const changes = POLICY_CHANGES[4];
+	const pause = changes.find((c) => /Serie pausieren/.test(c));
+	assert.ok(pause, 'Änderung „Serie pausieren“ steht in der Liste');
+	assert.match(pause, /nur Datum, kein Grund/);
+	assert.match(pause, /Trainings/);
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen deiner Wochenserie \(nur Datum\)/.test(c.text)));
+	// Fassung und Datum gehören zusammen (neue Fassung = neues Datum)
+	assert.equal(POLICY_DATE, '2026-12-06');
 });
 
 test('Stand: keine Rückfrage versprochen, solange es keine Einwilligungs-Bildschirme gibt (bis F6)', () => {

@@ -157,6 +157,12 @@ func TestExportContent(t *testing.T) {
 	} else if log, _ := more["log"].([]any); len(log) != 1 {
 		t.Fatalf("body_more.log (eigene Messwerte, P4-3): %v", more["log"])
 	}
+	// Erfolge (EF-1): Pausen der Serie gehören zu den Trainings und stehen im Klartext im Export
+	if prog, _ := doc.Account["progress"].(map[string]any); prog == nil {
+		t.Fatalf("progress: %v", doc.Account["progress"])
+	} else if pauses, _ := prog["pauses"].([]any); len(pauses) != 1 {
+		t.Fatalf("progress.pauses: %v", prog["pauses"])
+	}
 	// Je Kategorie die eigenen Datensätze, nichts vom anderen Konto.
 	for name, n := range map[string]int{"consent_log": len(doc.ConsentLog), "templates": len(doc.Templates),
 		"exercises": len(doc.Exercises), "activities": len(doc.Activities), "body_photos": len(doc.BodyPhotos), "hr_imports": len(doc.HrImports),

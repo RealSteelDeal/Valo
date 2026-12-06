@@ -20,6 +20,7 @@
 	import '$lib/loadsteps';
 	import '$lib/coach';
 	import '$lib/tips';
+	import '$lib/progressField';
 	import '$lib/onboarding';
 	import { refreshPush, releaseDevice } from '$lib/push';
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';

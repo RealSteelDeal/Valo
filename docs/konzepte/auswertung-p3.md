@@ -141,6 +141,8 @@ Gemeinsame Grundlage aller Teile: `entries = buildEntries(loadStatsData() | Cach
 
 ### 3.5 Serie pausieren (B7)
 
+> Vorgezogen in das Paket „Erfolge“ und gebaut als **EF-1** (6. 12. 2026, [`erfolge.md`](erfolge.md)): Modul `lib/progressField.js` statt `lib/progress.js`, Migration `1797696000_user_progress.js`, Zeile „Serie“ in der Wochenkarte der Auswertung. P3-5 (Meilensteine) folgt als EF-2.
+
 **Verhalten**
 - Die Serie (`weekStreak`, `records.js:106`) zählt Wochen mit erfülltem Kraft-Soll; Wochen ohne Kraft-Soll zählen nicht und unterbrechen nicht (bestehend). Neu: **pausierte Wochen** verhalten sich wie Wochen ohne Soll – mit einer Ausnahme: Wird das Soll in einer pausierten Woche trotzdem erfüllt, zählt sie mit (G, „Pause schützt, bestraft aber nicht“).
 - **Einstieg (A21):** Zeile **„Serie · 8 Wochen in Folge“** (Icon `flame`, Ebene 2) in Auswertung → Überblick, Ansicht Woche, unter den Kacheln; nur ab Serie ≥ 1 oder bei laufender Pause (ohne Serie gibt es nichts zu schützen, (G)). Antippen öffnet das Sheet **„Serie pausieren“**. Das Badge auf der Startseite ist **nur Anzeige**: Nach Einfach E3 führt die Wochenkarte als Ganzes nach /auswertung, ein eigenes Bedienelement darin wäre verschachtelt.
@@ -151,7 +153,7 @@ Gemeinsame Grundlage aller Teile: `entries = buildEntries(loadStatsData() | Cach
 - Wirkt **nur auf die Serie** (A10): Wochen-Soll, „Soll erfüllt“ (`weekMet`), Wochenrückblick (Go und lokal), Erinnerungen und Plan-Check bleiben unverändert (Erinnerungen lassen sich schon heute einzeln abschalten).
 
 **Datenmodell und Migration**
-- Neue Migration `backend/pb_migrations/<nächster freier Zeitstempel>_user_progress.js` (nach `1797005000_session_plan_trace.js` und den Migrationen von #29, Einfach E7, Freunde und ggf. Paket 4; Zeitstempel bei der Umsetzung als nächster freier wählen): Feld `users.progress` JSON, `maxSize` 10 000 (wie `load_steps`; 30 Pausen ≈ 2,1 kB plus 25 Meilensteine ≈ 0,8 kB, Reserve für unbekannte Schlüssel); `down` entfernt das Feld. Rein additiv, keine Datenänderung.
+- Neue Migration `backend/pb_migrations/<nächster freier Zeitstempel>_user_progress.js` (nach `1797005000_session_plan_trace.js` und den Migrationen von #29, Einfach E7, Freunde und ggf. Paket 4; Zeitstempel bei der Umsetzung als nächster freier wählen): Feld `users.progress` JSON, `maxSize` 10 000 (wie `load_steps`; 30 Pausen ≈ 2,1 kB plus 25 Meilensteine ≈ 0,8 kB, Reserve für unbekannte Schlüssel; umgesetzt mit höchstens 80 Pausen ≈ 7 kB, Erfolge EF-1); `down` entfernt das Feld. Rein additiv, keine Datenänderung.
 - Form (Schema v1, unbekannte Schlüssel bleiben wie bei `coach`):
   ```
   { v: 1,

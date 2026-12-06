@@ -8,13 +8,17 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
+	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, WHO_MINUTES, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
 	import { repRecords } from '$lib/records';
+	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
+	import StreakSheet from '$lib/StreakSheet.svelte';
+	import UndoToast from '$lib/UndoToast.svelte';
+	import { toaster } from '$lib/toast.svelte.js';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -43,6 +47,11 @@
 	let gLog = $state(goalLog.get());
 	let coachV = $state(coach.get());
 	let notifyV = $state(readNotify());
+	// Serie mit Pausen (Erfolge EF-1): Pausen am Konto (users.progress), lokal zuerst, offline nachgereicht
+	let prog = $state(progress.get());
+	let streakOpen = $state(false);
+	let sheetNow = $state(new Date());
+	const toast = toaster();
 
 	let actQueue = $state(readActivityQueue());
 	let actUploaded = $state(readUploadedActivities());
@@ -52,6 +61,12 @@
 	const activities = $derived(data ? buildActivities(data, actQueue, recentActivityUploads(actUploaded, data.at)) : []);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), activities }));
 	const now = $derived(weeks[weeks.length - 1]);
+	const paused = $derived(pausedOf(prog));
+	// dieselbe Serie wie Startseite und Tipp: über alle Wochen seit der ersten Einheit, nicht nur die 8 der Tabelle
+	const streak = $derived(streakFor(entries, { goal: goalOf(gLog, catalog.templates), paused }));
+	const pause = $derived(pauseState(prog, new Date()));
+	// Zeile „Serie“ (A21): nur ab Serie ≥ 1 oder bei laufender Pause – ohne Serie gibt es nichts zu schützen (G)
+	const showStreak = $derived(streak > 0 || pause.mode === 'paused');
 	// Tabelle ab der Woche der ersten Einheit bzw. Aktivität statt Zeilen voller Nullen.
 	const firstAt = $derived(Math.min(...[entries[0], activities[0]].filter(Boolean).map((x) => +new Date(String(x.started).replace(' ', 'T')))));
 	const firstWeek = $derived(Number.isFinite(firstAt) ? weekStart(new Date(firstAt)) : null);
@@ -133,7 +148,7 @@
 	let exTipKey = null;
 	function tipCtx() {
 		const today = new Date();
-		return tipContext({ entries, catalog, coach: coachV, profile: readProfile(), plan: notifyV.plan, list: routines(catalog.templates), now: today, goalLog: gLog, phaseKey: phaseAt(cachedPhaseLog(), today), goal: goalOf(gLog, catalog.templates) });
+		return tipContext({ entries, catalog, coach: coachV, profile: readProfile(), plan: notifyV.plan, list: routines(catalog.templates), now: today, goalLog: gLog, phaseKey: phaseAt(cachedPhaseLog(), today), goal: goalOf(gLog, catalog.templates), paused: pausedOf(prog) });
 	}
 	$effect(() => {
 		if (!data || tipsPicked) return;
@@ -161,6 +176,7 @@
 	async function load() {
 		catalog = await loadCatalog();
 		goalLog.sync();
+		progress.sync();
 		data = await loadStatsData();
 		actUploaded = readUploadedActivities();
 	}
@@ -171,6 +187,22 @@
 		const parts = [n ? `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}` : '', m ? `${m} ${m === 1 ? 'Aktivität' : 'Aktivitäten'}` : ''].filter(Boolean);
 		return `${parts.join(' und ')} noch nicht hochgeladen`;
 	}
+	function openStreak() {
+		sheetNow = new Date();
+		streakOpen = true;
+	}
+	// Sofort speichern, 5 s Rückgängig als Gegenoperation (`revertPauses`): nur die eigene Änderung, und nur solange
+	// kein anderes Gerät dieselbe Pause inzwischen geändert hat; der Abgleich (mergeProgress) zieht es am Server nach
+	function savePause(fn, text) {
+		const at = new Date();
+		const change = changePauses((p) => fn(p, at));
+		streakOpen = false;
+		if (!change) return;
+		toast.show(text(pauseState(progress.get(), at)), () => revertPauses(change));
+	}
+	const onpause = (n) => savePause((p, at) => startPause(p, n, at), (st) => `Serie pausiert bis ${weekdayDay(st.current.to)}`);
+	const onextend = (n) => savePause((p, at) => extendPause(p, n, at), (st) => `Pause verlängert bis ${weekdayDay(st.current.to)}`);
+	const onend = () => savePause((p, at) => endPause(p, at), (st) => `Pause endet am ${weekdayDay(st.current.to)}`);
 	const fmtDay = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
 	onMount(() => {
@@ -183,17 +215,20 @@
 		load();
 		const offGoal = goalLog.on((v) => (gLog = v));
 		const offCoach = coach.on((v) => (coachV = v));
+		const offProg = progress.on((v) => (prog = v));
 		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length) load(); });
 		const offActs = onActivityQueue((items, rec) => {
 			actQueue = items;
 			if (rec) actUploaded = readUploadedActivities();
 		});
-		return () => { offGoal(); offCoach(); offOutbox(); offActs(); };
+		return () => { offGoal(); offCoach(); offProg(); offOutbox(); offActs(); toast.clear(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import Table from '@lucide/svelte/icons/table';
 	import Gauge from '@lucide/svelte/icons/gauge';
 	import Flame from '@lucide/svelte/icons/flame';
+	import CirclePause from '@lucide/svelte/icons/circle-pause';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import KpiRow from '$lib/KpiRow.svelte';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
@@ -262,6 +297,17 @@
 					<p class="wmore">
 						{#if now.bonus}<span class="nw">Weitere Einheiten: {now.bonus}</span>{#if now.outsideCount}{' '}<span class="nw">(davon {now.outsideCount} außerhalb)</span>{/if}{' · '}{/if}<span class="nw">Ausdauer zusammen {fmtNum(now.total, 0)}&nbsp;min</span>{' '}<span class="nw">(WHO-Richtwert {WHO_MINUTES}&nbsp;min)</span>
 					</p>
+					{#if showStreak}
+						<!-- Zeile „Serie“ (A21, Ebene 2): einziger Einstieg in „Serie pausieren“ -->
+						<button type="button" class="streakrow" aria-haspopup="dialog" onclick={openStreak} data-testid="streak-row">
+							<span class="sico" aria-hidden="true">{#if pause.mode === 'paused'}<CirclePause />{:else}<Flame />{/if}</span>
+							<span class="sbody">
+								<span class="stitle">Serie · {streak}&nbsp;{streak === 1 ? 'Woche' : 'Wochen'} in Folge</span>
+								<span class="ssub">{#if pause.mode === 'paused'}pausiert bis {weekdayDay(pause.current.to)}{:else if pause.mode === 'wait'}Pausieren wieder ab {weekdayDay(pause.next)}{:else}Pausieren, wenn eine Woche ausfällt{/if}</span>
+							</span>
+							<ChevronRight class="schev" aria-hidden="true" />
+						</button>
+					{/if}
 				</section>
 				<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 
@@ -439,9 +485,11 @@
 				{/if}
 			{/if}
 		</div>
+		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />
 		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">Alle Einheiten als CSV: Einstellungen → Daten</a></p>{/if}
 	{/if}
 </main>
+<UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
 <style>
 	/* Klebt unter der Titelleiste (F2 b, --mini-bar-h), sonst verdeckte die Leiste die Reiter */
@@ -462,6 +510,20 @@
 	.sentence { margin: 6px 0 12px; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--foreground); }
 	.wmore { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted-foreground); }
 	.nw { white-space: nowrap; }
+	/* Zeile „Serie“ im Look einer Akkordeon-Zeile (.tl-acc-link), unten in der Wochenkarte */
+	.streakrow {
+		display: flex; width: calc(100% + 2 * var(--card-pad)); margin: 12px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); gap: 12px;
+		min-height: var(--acc-row-min); padding: 10px var(--card-pad); justify-content: flex-start; text-align: left;
+		border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--card-radius) var(--card-radius); background: transparent;
+		color: var(--foreground); font: inherit;
+	}
+	.streakrow:focus-visible { outline-offset: -3px; }
+	.sico { flex: none; display: grid; place-items: center; width: 32px; color: var(--record-ink); }
+	.sico :global(svg) { width: var(--acc-icon); height: var(--acc-icon); }
+	.sbody { flex: 1; min-width: 0; display: grid; gap: 2px; }
+	.stitle { font: var(--acc-title-font); color: var(--foreground); }
+	.ssub { font-size: var(--acc-teaser-size); line-height: 1.35; color: var(--muted-foreground); }
+	.streakrow :global(.schev) { flex: none; width: 20px; height: 20px; color: var(--info-ink); }
 	.more { margin-top: var(--section-gap); }
 	.volsub { margin: 0 0 8px; }
 	.goalline { margin: 12px 0 0; }

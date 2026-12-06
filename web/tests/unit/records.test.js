@@ -40,6 +40,20 @@ test('Serie: Soll je Woche aus dem Wochenplan; Wochen ohne Kraft-Soll zählen ni
 	assert.equal(weekStreak([w(0, 0), w(0, 0)]), 0);
 });
 
+test('Serie mit Pausen (Erfolge EF-1): pausiert und nicht erreicht übersprungen, pausiert und erreicht zählt', () => {
+	const w = (kraft, kraftSoll, p = false) => ({ kraft, kraftSoll, p });
+	const paused = (x) => x.p;
+	const list = [w(2, 2), w(0, 2, true), w(2, 2), w(1, 2)];
+	assert.equal(weekStreak(list), 1, 'ohne Option wie bisher');
+	assert.equal(weekStreak(list, { paused }), 2, 'pausierte Woche bricht nicht');
+	assert.equal(weekStreak([w(2, 2), w(2, 2, true), w(0, 2)], { paused }), 2, 'erfüllte pausierte Woche zählt mit');
+	assert.equal(weekStreak([w(2, 2), w(0, 2), w(0, 2, true), w(0, 2)], { paused }), 0, 'Pause heilt keine frühere Lücke');
+	assert.equal(weekStreak([w(2, 2), w(0, 2, true)], { paused }), 1, 'laufende pausierte Woche: offen, bricht nichts');
+	// Byte-gleich ohne Option: dieselben Fälle wie oben ergeben mit leerer Option dasselbe
+	const cases = [[w(1, 2), w(2, 2), w(2, 2), w(1, 2)], [w(3, 3), w(2, 3), w(2, 2), w(0, 2)], [w(2, 2), w(0, 0), w(1, 1), w(0, 2)], []];
+	for (const c of cases) assert.equal(weekStreak(c, {}), weekStreak(c));
+});
+
 test('Rekorde je Erfassungsart: Zeit länger gehalten (bei gleichem oder mehr Zusatzgewicht), Eigengewicht mehr Wdh', () => {
 	const t = (key, seconds, kg = 0) => ({ key, kg, reps: 0, seconds });
 	const tracking = (key) => ({ plk: 'time', bw: 'bodyweight', neu: 'time' })[key] || 'weight_reps';
