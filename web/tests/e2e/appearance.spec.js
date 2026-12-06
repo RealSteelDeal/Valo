@@ -141,8 +141,8 @@ for (const width of [390, 360]) {
 		await expect(page.locator('#darstellung p.mute')).toHaveAttribute('aria-live', 'polite');
 
 		await group.getByRole('radio', { name: 'Dunkel' }).click();
-		// sofort, ohne Neuladen
-		expect((await state(page)).mode).toBe('dark');
+		// sofort, ohne Neuladen (mit dem Kreis des Theme-Wechsels setzt die View Transition den Modus im nächsten Frame, F1 c)
+		await expect.poll(async () => (await state(page)).mode).toBe('dark');
 		expect((await state(page)).metas).toEqual([DARK]);
 		await expect.poll(async () => near(await bodyHex(page), DARK)).toBe(true);
 		expect(JSON.parse((await state(page)).stored)).toMatchObject({ v: 1, theme: 'studio', mode: 'dark' });
@@ -159,13 +159,13 @@ for (const width of [390, 360]) {
 		// Zurück auf Automatisch: folgt wieder dem (hellen) System, live auch dem Wechsel
 		const group2 = page.getByRole('radiogroup', { name: 'Hell oder dunkel' });
 		await group2.getByRole('radio', { name: 'Automatisch' }).click();
-		expect((await state(page)).mode).toBe('light');
+		await expect.poll(async () => (await state(page)).mode).toBe('light');
 		await page.emulateMedia({ colorScheme: 'dark' });
 		await expect(page.getByText('Folgt der Einstellung des Geräts, gerade dunkel.', { exact: false })).toBeVisible();
 		expect((await state(page)).metas).toEqual([DARK]);
 		await page.emulateMedia({ colorScheme: 'light' });
 		await group2.getByRole('radio', { name: 'Dunkel' }).click();
-		expect((await state(page)).mode).toBe('dark');
+		await expect.poll(async () => (await state(page)).mode).toBe('dark');
 
 		// Anderes Konto auf diesem Gerät: Kontodaten weg, die Darstellung bleibt (Gerätedaten)
 		await page.evaluate(() => { localStorage.setItem('tl-owner', 'anderes-konto'); localStorage.setItem('tl-last', '{}'); });

@@ -252,7 +252,7 @@
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
 		</div>
 	{:else}
-		<PageHeader title={greeting} eyebrow={dateLabel} class="top">
+		<PageHeader title={greeting} eyebrow={dateLabel} bar="Start" class="top">
 			{#snippet extra()}
 			<div class="sync" role="status">
 				<Badge variant={outbox.length ? 'secondary' : 'outline'} class="h-7 gap-1.5 px-2.5 text-[13px]">

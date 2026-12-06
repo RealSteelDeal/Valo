@@ -274,9 +274,9 @@ test('E6: Kopfzeile der BMI-Automatik; Fuß des Warum-Sheets bleibt beim Schlie�
 	await expect(why.locator('.seen li').first()).toHaveText('Aus Gewicht und Größe ergibt sich ein BMI ab 30. Deshalb stehen Übungen ohne Boden vorn.');
 	await expect(why).not.toContainText('95');
 	await expect(why.getByRole('button', { name: 'Nicht jetzt' })).toHaveCount(0);
-	const frames = footFrames(page, 'Reihenfolge der Übungen');
+	const frames = await footFrames(page, 'Reihenfolge der Übungen');
 	await why.getByRole('button', { name: 'Nicht nötig' }).click();
-	expect(new Set(await frames)).toEqual(new Set(['Nicht nötig']));
+	expect(new Set(await frames())).toEqual(new Set(['Nicht nötig']));
 	await expect(why).toBeHidden();
 	await expect(line).toHaveCount(0);
 	const patches = () => db.patches.filter((x) => 'coach' in x).map((x) => x.coach);

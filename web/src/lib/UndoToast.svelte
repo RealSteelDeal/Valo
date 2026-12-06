@@ -30,6 +30,8 @@
 {#if toast}
 	<div class="toast" class:up={up && lift == null} class:over={lift != null} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" in:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
 		<span>{toast.text}</span>
+		<!-- E9 b: Restzeit für „Rückgängig“ (5 s, linear, scaleX); ein neuer Hinweis beginnt von vorn -->
+		{#if toast.undo}{#key toast}<i class="left" aria-hidden="true"></i>{/key}{/if}
 		{#if toast.undo}<button onclick={() => onundo?.()}>Rückgängig</button>{/if}
 	</div>
 {/if}
@@ -49,8 +51,14 @@
 	/* über dem Pausen-Panel der Einheit, gleiche Bewegung wie das Panel (222 − 84 px) */
 	.toast.up { translate: 0 -138px; transition-duration: 300ms; transition-timing-function: var(--ease-sheet); }
 	.toast span { flex: 1; min-width: 0; }
+	/* Gegenfarbe des Hinweises statt --primary: Orange hat auf der Umkehrfläche nur etwa 2,5 : 1 (themeColor.test.js) */
+	.toast { overflow: hidden; }
+	.left { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--background); transform-origin: left center; animation: undo-left 5s linear both; }
+	@keyframes undo-left { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 	.toast button { flex: none; background: transparent; color: var(--bg); border: 0; font-weight: 700; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 	@media (prefers-reduced-motion: reduce) {
 		.toast, .toast.up { transition: none; }
+		/* Restzeit bleibt: sie ist Information (wie lange „Rückgängig“ noch geht), kein Schmuck (E9 b reduziert gleich) */
+		.left { animation-timing-function: linear; }
 	}
 </style>

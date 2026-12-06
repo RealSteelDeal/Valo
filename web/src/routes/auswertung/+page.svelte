@@ -433,8 +433,9 @@
 </main>
 
 <style>
+	/* Klebt unter der Titelleiste (F2 b, --mini-bar-h), sonst verdeckte die Leiste die Reiter */
 	.tabs {
-		position: sticky; top: env(safe-area-inset-top); z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+		position: sticky; top: calc(env(safe-area-inset-top) + var(--mini-bar-h)); z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
 		margin: 16px 0 4px; padding: 4px; background: var(--soft); border-radius: var(--radius-control);
 	}
 	.tabs button { border: 0; background: transparent; padding: 0 2px; font-size: 14px; }

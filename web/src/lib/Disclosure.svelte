@@ -9,10 +9,12 @@
 	ohne Gesundheitsbezug („1 offener Puls-Import“, N14), 'error' für eine Eingabe, die nicht gespeichert ist, 'changed' für „geändert“ (N15). Mehrere dürfen offen sein.
 	danger: Zeile einer endgültigen Aktion (Konto löschen): Icon und Titel in --destructive-ink.
 	Ein Anker auf die id (#id beim Laden oder später) und ein Feldfehler (invalid) im Inhalt öffnen den Bereich.
-	Nie darin: Hauptaktion, Fehler, Rückfragen, Upload-Status. Keine eigene Animation (A3 kommt mit dem Animationen-Paket).
+	Nie darin: Hauptaktion, Fehler, Rückfragen, Upload-Status. A3 b: Beim Öffnen von Hand blendet der Inhalt mit 10 px Weg
+	ein (220 ms), die Höhe springt; Schließen sofort. Reduziert, beim Laden offen, per Anker und Feldfehler: sofort.
 -->
 <script>
 	import { onMount } from 'svelte';
+	import { EASE_OUT, play, reducedMotion } from './motion.js';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
@@ -30,6 +32,17 @@
 	const TONES = { avoid: ShieldExclamationPoint, ask: ShieldQuestionMark, info: Info, error: CircleAlert, changed: PencilLine };
 	const toneOf = (f) => (TONES[f.tone] ? f.tone : 'avoid');
 
+	let el = $state();
+	let tapped = false; // nur ein Öffnen von Hand (Tipp, Enter/Leertaste, Feldfehler) blendet ein
+	function toggled() {
+		const run = tapped;
+		tapped = false;
+		if (!run || !el?.open || reducedMotion()) return;
+		for (const c of el.children) {
+			if (c.tagName !== 'SUMMARY') play(c, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE_OUT });
+		}
+	}
+
 	onMount(() => {
 		if (!id) return;
 		const check = () => { if (location.hash === `#${id}`) open = true; };
@@ -41,8 +54,9 @@
 
 {#snippet text(value)}{#if typeof value === 'function'}{@render value()}{:else}{value}{/if}{/snippet}
 
-<details {...rest} {id} class={['disclosure', cls, danger && 'dc-danger']} data-variant={variant} bind:open oninvalidcapture={() => (open = true)}>
-	<summary>
+<details {...rest} {id} class={['disclosure', cls, danger && 'dc-danger']} data-variant={variant} bind:this={el} bind:open ontoggle={toggled} oninvalidcapture={() => (open = true)}>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (summary ist selbst bedienbar; Enter/Leertaste lösen click aus) -->
+	<summary onclick={() => (tapped = true)}>
 		{#if isTeaser}
 			{#if Icon}<span class="dc-icon" aria-hidden="true"><Icon /></span>{/if}
 			<span class="dc-body">

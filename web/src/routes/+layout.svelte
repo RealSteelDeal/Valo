@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
-	import { goto, beforeNavigate, afterNavigate } from '$app/navigation';
+	import { goto, beforeNavigate, afterNavigate, onNavigate } from '$app/navigation';
 	import { flush, onOutbox, uploading } from '$lib/outbox';
 	import { flushActivities, flushActivitiesIfWaiting, onActivityQueue } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
 	import { flushPhotosIfWaiting } from '$lib/photos'; // Fortschrittsfotos (P4-6): Warteschlange in IndexedDB
@@ -29,6 +29,7 @@
 	import { isNative } from '$lib/platform';
 	import TabBar from '$lib/TabBar.svelte';
 	import { showsTabs } from '$lib/nav';
+	import { canViewTransition, installSwitchGlow, moments, navTransition, reducedMotion, tabsStay } from '$lib/motion';
 	import '../app.css';
 
 	let { children } = $props();
@@ -76,7 +77,26 @@
 		if ((await onAuthLost(token)) === 'deleted') location.replace(GONE_URL);
 	});
 
+	// A1 c: Seitenwechsel gleitet (View Transition, motion.js); Tab ↔ Tab, popstate und ohne Unterstützung sofort.
+	// Momente einer Seite laufen nicht auf der nächsten weiter (Endzustand).
+	onNavigate((nav) => {
+		moments.clear();
+		const dir = reducedMotion() ? null : navTransition({ from: nav.from?.url.pathname, to: nav.to?.url.pathname, type: nav.type, willUnload: nav.willUnload, supported: canViewTransition() });
+		if (!dir) return;
+		const root = document.documentElement;
+		root.dataset.vt = dir;
+		if (authed && tabsStay(nav.from.url.pathname, nav.to.url.pathname)) root.dataset.vtTabs = '';
+		return new Promise((resolve) => {
+			// Eine abgebrochene Navigation lässt nav.complete zurückweisen: abfangen, sonst „Uncaught (in promise)“.
+			const vt = document.startViewTransition(async () => { resolve(); await nav.complete.catch(() => {}); });
+			const done = () => { if (root.dataset.vt === dir) { delete root.dataset.vt; delete root.dataset.vtTabs; } };
+			vt.finished.then(done, done);
+		});
+	});
+
 	onMount(() => {
+		// E3 c: Schalter leuchten beim Einschalten einmal (ein Listener für alle input.switch)
+		const unSwitch = installSwitchGlow();
 		// iPhone-App: gemerkten Modus ans native Plugin (falls UserDefaults und tl-appearance auseinanderliefen)
 		if (isNative()) applyNative();
 		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) {
@@ -117,7 +137,7 @@
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
+		return () => { unSwitch(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 

@@ -8,10 +8,12 @@
 	import CircleExclamationPoint from '@lucide/svelte/icons/circle-exclamation-point';
 	import Info from '@lucide/svelte/icons/info';
 	import { beltStatus, connect, openSettings, savedDevice } from '$lib/hr';
+	import { glowWhen } from '$lib/motion';
 
 	// Status des Pulsgurts mit der passenden Aktion („Erneut suchen“, „Einstellungen öffnen“).
 	// status = Status des nativen Moduls; bpm/zone = Live-Wert; error + onrestart: Aufzeichnung startete nicht
-	// (Text aus hr.startErrorOf); relink: nur neu koppeln hilft, dann Weg in die Einstellungen statt „Erneut versuchen“.
+	// (Text aus hr.startErrorOf); D14 b: Wechselt der Gurt auf „verbunden“, leuchtet die Statuszeile einmal grün
+	// (900 ms; nicht, wenn er beim Öffnen schon verbunden ist). relink: nur neu koppeln hilft, dann Weg in die Einstellungen statt „Erneut versuchen“.
 	let { status = '', bpm = null, zone = '', error = '', relink = false, onrestart = null } = $props();
 	const st = $derived(beltStatus(status));
 	const Icon = $derived(status === 'connected' ? BluetoothConnected : status === 'noData' ? HeartOff : st.tone === 'wait' ? BluetoothSearching : BluetoothOff);
@@ -30,7 +32,7 @@
 </script>
 
 <div class="belt-status" data-state={status || 'pending'}>
-	<p class="bs-line bs-state" role="status">
+	<p class="bs-line bs-state" role="status" use:glowWhen={{ on: status === 'connected', tone: 'ok', ms: 900 }}>
 		<Icon class="bs-ico" aria-hidden="true" />
 		<span>{#if status === 'connected'}<b>{st.text}</b>{#if bpm}{' · '}{bpm} /min{#if zone}{' · '}{zone}{/if}{:else}{' · '}wartet auf den ersten Wert{/if}{:else}{st.text}{/if}</span>
 	</p>

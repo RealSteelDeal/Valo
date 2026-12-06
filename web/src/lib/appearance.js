@@ -4,6 +4,7 @@
 // „Appearance“ (Statusleiste, Tastatur, Datums-Räder, Hintergrund der WebView).
 import { isNative } from './platform.js';
 import { THEME_COLORS } from './appearanceBoot.js';
+import { canViewTransition, circleRadius, EASE_IN_OUT, reducedMotion } from './motion.js';
 
 export const APPEARANCE_KEY = 'tl-appearance';
 export const MODES = ['auto', 'light', 'dark'];
@@ -62,11 +63,62 @@ function applyWeb(mode) {
 	return resolved;
 }
 
-/** Modus wählen: speichert auf dem Gerät und wirkt sofort; gibt den aufgelösten Modus zurück. */
+// F1 c: Ort des letzten Tipps (für den Kreis beim Wechsel hell/dunkel); älter als 2 s zählt nicht (G).
+let lastTap = null;
+if (typeof globalThis.addEventListener === 'function') {
+	globalThis.addEventListener('pointerdown', (e) => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
+}
+
+/** Ausgangspunkt des Kreises: der letzte Tipp, sonst die Mitte des fokussierten Elements (Tastatur), sonst keiner. */
+export function themeOrigin(now = Date.now()) {
+	if (lastTap && now - lastTap.t < 2000) return { x: lastTap.x, y: lastTap.y };
+	const r = globalThis.document?.activeElement?.getBoundingClientRect?.();
+	return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+}
+
+/**
+ * F1 c: Wechsel hell/dunkel als Kreis vom Tipp-Punkt (View Transition, clip-path des neuen Bilds, 550 ms). Sofort,
+ * wenn der Modus gleich bleibt, ohne View Transitions (vor iOS 18), bei „Bewegung reduzieren“ und ohne Ausgangspunkt;
+ * ein Systemwechsel unter „Automatisch“ läuft nie hierüber (Startskript, sofort).
+ */
+// Der Wechsel einer View Transition steht erst in ihrem Update-Callback (nächster Frame) am <html>. Zwei schnelle Wechsel
+// (Pfeiltasten, Doppeltipp) dürfen sich deshalb nicht am alten data-mode messen, und ein noch ausstehender Callback
+// wendet immer den zuletzt gewählten Modus an statt seines eigenen.
+let wanted = null;
+let pendingTo = null;
+
+function applyWithCircle(mode, resolved) {
+	const doc = globalThis.document;
+	const root = doc?.documentElement;
+	wanted = mode;
+	const from = pendingTo ?? root?.getAttribute('data-mode');
+	const at = themeOrigin();
+	if (pendingTo) pendingTo = resolved;
+	if (!root || from === resolved || !at || !canViewTransition() || reducedMotion()) return applyWeb(mode);
+	root.dataset.vt = 'theme';
+	pendingTo = resolved;
+	try {
+		const vt = doc.startViewTransition(() => { pendingTo = null; applyWeb(wanted); });
+		vt.ready.then(() => {
+			const r = circleRadius(at.x, at.y, innerWidth, innerHeight);
+			root.animate({ clipPath: [`circle(0px at ${at.x}px ${at.y}px)`, `circle(${r}px at ${at.x}px ${at.y}px)`] }, { duration: 550, easing: EASE_IN_OUT, pseudoElement: '::view-transition-new(root)' });
+		}).catch(() => {});
+		const done = () => { if (root.dataset.vt === 'theme') delete root.dataset.vt; };
+		vt.finished.then(done, done);
+	} catch {
+		pendingTo = null;
+		delete root.dataset.vt;
+		applyWeb(mode);
+	}
+	return resolved;
+}
+
+/** Modus wählen: speichert auf dem Gerät und wirkt sofort (mit Kreis im nächsten Frame); gibt den aufgelösten Modus zurück. */
 export function setMode(mode) {
 	const next = normalizeAppearance({ ...readAppearance(), mode });
 	try { storage()?.setItem(APPEARANCE_KEY, JSON.stringify(next)); } catch { /* privat: gilt bis zum Neuladen */ }
-	const resolved = applyWeb(next.mode);
+	const target = next.mode === 'auto' ? (systemDark() ? 'dark' : 'light') : next.mode;
+	const resolved = applyWithCircle(next.mode, target);
 	// iPhone-App: Bis das Plugin den erzwungenen Stil aufgehoben hat, meldet prefers-color-scheme im WKWebView noch den
 	// vorigen Modus. „Automatisch“ daher nach dem nativen Rückweg (löst erst nach apply auf dem Main-Thread auf) noch
 	// einmal auflösen, statt sich allein auf ein change-Ereignis der MediaQueryList zu verlassen.
