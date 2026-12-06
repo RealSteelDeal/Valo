@@ -53,7 +53,7 @@
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
 	import { coach } from '$lib/coach';
-	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, offlinePlacement, staggerDelay } from '$lib/motion';
+	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, offlinePlacement, staggerDelay, pressWave } from '$lib/motion';
 	import { planStart, startCalm, readSeen, writeSeen, showAchievements, feierLocked, weightFlash, doneId } from '$lib/achieve';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
@@ -504,7 +504,7 @@
 							<p class="livenote" role="note">{runningToday ? 'Läuft gerade – oben fortsetzen.' : 'Andere Einheit läuft – erst abschließen, dann starten.'}</p>
 						{:else}
 							<div class="startrow">
-								<Button size="lg" class="primary h-12 flex-1" aria-label="{todayRoutine.name} starten" onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
+								<Button size="lg" class="primary h-12 flex-1" aria-label="{todayRoutine.name} starten" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
 								<Button variant="outline" class="short size-12 p-0" aria-label="Wenig Zeit?" title="Wenig Zeit?" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" /></Button>
 							</div>
 						{/if}

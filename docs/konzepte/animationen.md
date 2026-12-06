@@ -884,6 +884,8 @@ Gebaut am 6. 12. 2026 mit Erfolge EF-3 (Protokoll `docs/protokoll/2026-12-06-erf
 | D12 b | Timer-Ring | leuchtet grün 1 s am Ende | Schein |
 | E1 b | Checkliste der Einheit | Haken zeichnet sich | sofort |
 
+Gebaut am 6. 12. 2026 (Protokoll `docs/protokoll/2026-12-06-animationen-m2.md`). Abweichungen (G): B1 c als Kreis über `transform: scale` statt `clip-path` (harte Grenze „nur `transform`/`opacity`“); D2 b am Knopf „Hinzufügen“ des Übungs-Pickers, weil „Einheit speichern“ nie gesperrt ist (N19); D1 c löst beim Drücken aus, damit die Welle vor dem Seitenwechsel sichtbar ist. Die Bestwert-Feier live (B2 d) und das Zählen und Zeichnen im Abschluss (C1 c) stehen hinter „Erfolge zeigen“ und Prinzip 12/J3 (live: Auswertungsstand bekannt, kein „Schulterwert steigt“, nichts gesperrt, keine Meiden-Übung; der Schulterwert der laufenden Einheit ist erst im Abschluss bekannt); Text und Pokal bleiben. Rückmeldungen (B1 c, B3 d, D5 c, D12 b, E1 b, D1 c, D2 b, D6 c) bleiben auch ohne den Schalter; neue Momente `schritt`, `timer`, `pause` stehen in `MOMENT_ORDER` hinten. Die Zusammenfassung vergleicht Bestwerte als „vorher 60 kg (3. 12.) → heute 62,5 kg × 12“.
+
 **Mit Erfolge (EF-2):** C3 d – Medaille mit Federn, Strahlenring 800 ms und Gold-Glanz `--record` 900 ms (`Celebrate.svelte` mit EF), hinter „Erfolge zeigen“.
 
 iOS: alles in der Web-App, gleicher Build im WKWebView; View Transitions ab iOS 18 (A1, F1), darunter sofort; Web Animations ab iOS 13.4; keine nativen Teile.

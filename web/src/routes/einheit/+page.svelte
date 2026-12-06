@@ -25,7 +25,7 @@
 	import { sessionProgress, progressText } from '$lib/progress';
 	import { estimateMinutes } from '$lib/routine';
 	import { haptic } from '$lib/haptic';
-	import { findRecords, liveRecord, recordSetIndex } from '$lib/records';
+	import { findRecords, liveRecord, recordSetIndex, prevBestDate } from '$lib/records';
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
 	import { beep, warnDue, endFresh, unlockAudio } from '$lib/sound';
 	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, plateDefault } from '$lib/plates';
@@ -70,10 +70,10 @@
 	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
 	import { cachedStatsData, buildEntries } from '$lib/stats';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
-	import { weekMoment, feierLocked } from '$lib/achieve';
+	import { weekMoment, feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
 	import { progress as progressField, pausedOf } from '$lib/progressField';
 	import { goalLog, goalOf } from '$lib/goal';
-	import { celebrationAllowed } from '$lib/motion';
+	import { celebrationAllowed, play, moments, glowOnce, fillFrom, drawIcon, pressWave, recordShine, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
 	import { withExtras, cardioSections, nextExtraId, clampSeconds, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
@@ -116,6 +116,7 @@
 	// Spiegel der Kontofelder (nicht reaktiv): Markierung Meiden/Klären am Namen, Sichtbarkeit der Tipp-Zeile
 	let coachV = $state(coach.get());
 	let tipsV = $state(tipsState.get());
+	let progV = $state(progressField.get()); // Schalter „Erfolge zeigen“ (Spiegel, userField ist nicht reaktiv)
 	let plateCfg = $state(plates.get());
 	let stepCfg = $state(loadSteps.get());
 	// RIR-Zeile unter dem Satzraster: nur für den zuletzt erfassten Arbeitssatz, nicht in tl-live.
@@ -217,16 +218,17 @@
 	const stepDone = (st) => !!st && st.items.every(isDone);
 	// Fortschritt: Schritte nach geschätzter Arbeitszeit gewichtet, nur Arbeitssätze, Timer nach Laufzeit, Weggelassenes zählt nicht
 	const prog = $derived(s ? sessionProgress(steps, s, now) : null);
-	// Kurzer Moment beim Abschluss eines Schritts: Segment in der Kopfzeile leuchtet einmal auf (reduzierte Bewegung: ohne)
-	let flashId = $state(null);
 	let restH = $state(0);
 	const REST_BASE_H = 122; // Panel ohne „Geschafft“-/„Gleich“-Zeile: darüber hebt UndoToast `up` den Hinweis
 	const blockMinutes = (id) => { const b = blocks.find((x) => x.id === id); return b ? estimateMinutes(b) : 0; };
-	let flashTimer;
-	function flash(id) {
-		clearTimeout(flashTimer);
-		flashId = id;
-		flashTimer = setTimeout(() => (flashId = null), 900);
+	// D5 c (Animationen M2): Abschluss eines Schritts – sein Segment leuchtet grün, dann das nächste offene in --primary
+	// (Moment `schritt`, Rückmeldung, keine Feier; reduziert: nur die Farbe wechselt).
+	const segOf = (id) => (id ? document.querySelector(`.prog .seg[data-seg="${CSS.escape(id)}"]`) : null);
+	function stepMoment(i) {
+		const j = nextOpenStep(steps, i, isDone);
+		const done = steps[i]?.id;
+		const next = j >= 0 ? steps[j].id : null;
+		moments.add({ kind: 'schritt', play: () => segmentGlow(segOf(done), segOf(next)), end: () => {} });
 	}
 	const stepIndexOf = (it) => steps.findIndex((st) => st.items.some((x) => x.id === it.id));
 	// Schritte, deren Abschluss schon einen Übergang ausgelöst hat (nur in der Seite): Haken weg und wieder dran
@@ -237,12 +239,14 @@
 	 * Nur beim Wechsel von offen zu erledigt (`was` = vorher schon erledigt) und je Schritt einmal. Ersetzt eine
 	 * laufende Pause nur, wenn der fertige Schritt der angezeigte ist (ein Timer, der auf einem anderen Schritt
 	 * abläuft, lässt die Satzpause stehen). Mitteilung wie bei jeder Pause. Ohne offenen Schritt danach keine Pause.
+	 * `quiet`: ein anderer Moment zeigt den Abschluss schon (Bestwert-Satz B2 d, Timer-Ring D12 b), das Segment wechselt
+	 * dann nur die Farbe (ein Leuchten je Moment, G).
 	 */
-	function startTransition(i, was = false) {
+	function startTransition(i, was = false, quiet = false) {
 		const st = steps[i];
 		if (!st || s.ended || was || celebrated.has(st.id) || !stepDone(st)) return;
 		celebrated.add(st.id);
-		flash(st.id);
+		if (!quiet) stepMoment(i);
 		if (i !== stepIdx && restLeft > 0) return;
 		const j = nextOpenStep(steps, i, isDone);
 		if (j < 0) return;
@@ -321,6 +325,7 @@
 	}
 	$effect(() => coach.on((v) => (coachV = v)));
 	$effect(() => tipsState.on((v) => (tipsV = v)));
+	$effect(() => progressField.on((v) => (progV = v)));
 	$effect(() => {
 		const el = mainEl;
 		if (!el) return;
@@ -617,7 +622,25 @@
 		goto('/');
 	}
 
-	function tapSet(it, i) {
+	/**
+	 * B1 c, B2 d (Animationen M2): der erfasste Satz füllt sich vom Tipp-Punkt, das Häkchen zeichnet sich; ein gefeierter
+	 * Bestwert (liveFeier) bekommt den Moment `bestwert` (Pokal, Glanz, Gold-Leuchten). Nach dem Rendern, weil der Knopf
+	 * erst dann erfasst aussieht.
+	 */
+	async function setFx(it, i, e, feier) {
+		await tick();
+		const btn = mainEl?.querySelector(`.set[data-set="${CSS.escape(`${it.id}:${i}`)}"]`);
+		if (!btn) return;
+		fillFrom(btn, e);
+		const icon = btn.querySelector('svg.setok');
+		if (!btn.classList.contains('best')) drawIcon(icon, { delay: 120 });
+		if (feier) moments.add({ kind: 'bestwert', play: () => recordShine(btn, icon), end: () => {} });
+	}
+	// Feiern live (Erfolge D2/J3): Verlauf bekannt, „Schulterwert steigt“ und Schalter „Erfolge zeigen“
+	const statsKnown = !!cachedStatsData()?.at;
+	const riseBefore = !!shoulderRise(pastEntries);
+
+	function tapSet(it, i, e) {
 		if (!s.sets[it.id]) s.sets[it.id] = [];
 		const list = s.sets[it.id]; // erst nach der Zuweisung lesen, sonst rohes Array statt Proxy
 		if (i < list.length) {
@@ -634,7 +657,9 @@
 			const noKg = it.tracking === 'weight_reps' && before === 0 && i === 0 && String(input(it).kg ?? '').trim() === '';
 			const was = isDone(it); // ein Satz über die geplante Zahl hinaus beginnt keinen neuen Übergang
 			while (list.length <= i) list.push({ ...rec });
-			haptic(record || (isDone(it) && stepDone(cur)) ? 'success' : 'light');
+			const feier = !!record && liveFeier({ show: showAchievements(progV), known: statsKnown, shoulderRise: riseBefore, locked: feierLocked(), avoid: avoidedKeys([it.key], catalog.exercises, coachV).size > 0 });
+			// Haptik einmal: Bestwert (nur gefeiert, J3) bzw. Schritt fertig `success`, sonst `light`
+			haptic(feier || (isDone(it) && stepDone(cur)) ? 'success' : 'light');
 			rirAsk = it.tracking === 'time' ? null : { itemId: it.id, index: list.length - 1 };
 			const undo = () => {
 				s.sets[it.id].length = before;
@@ -643,8 +668,9 @@
 			};
 			// ohne Gewicht: „Ändern“ im Hinweis selbst, der Satz liegt dann oft unter Pausen-Panel und Hinweis (Review E8)
 			if (noKg) showToast('Satz 1 ohne Gewicht erfasst', undo, { label: 'Ändern', run: () => tapSet(it, 0) });
-			else showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : `${shortName(it.name)}: Satz ${i + 1} erfasst`, undo);
+			else showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : `${shortName(it.name)}: Satz ${i + 1} erfasst`, undo, null, feier ? 'record' : undefined);
 			placeToast();
+			setFx(it, i, e, feier);
 			if (it.rest && list.length < it.sets) {
 				const next = nextAfterRest(it);
 				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
@@ -653,7 +679,7 @@
 					body: next ? `Weiter mit ${shortName(next.name)}.` : 'Weiter geht’s.',
 					url: '/einheit'
 				});
-			} else if (isDone(it)) startTransition(stepIndexOf(it), was);
+			} else if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
 		}
 		persist();
 	}
@@ -672,10 +698,10 @@
 		if (it.tracking === 'bodyweight') return validReps(reps) ? { kg: 0, reps } : null;
 		return validKg(num(v.kg)) && validReps(reps) ? { kg: num(v.kg), reps } : null;
 	}
-	function showToast(text, undo, action = null) {
+	function showToast(text, undo, action = null, tone = undefined) {
 		clearTimeout(toastTimer);
 		toastTop = null;
-		toast = { text, undo, action };
+		toast = { text, undo, action, tone };
 		toastTimer = setTimeout(() => (toast = null), 5000);
 	}
 	// Liegt der nächste Satz („antippen“) dort, wo der Hinweis unten erscheint (kompakte Karte: Satzraster der zweiten
@@ -876,6 +902,33 @@
 		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body: s.rest.step && s.rest.next ? `Weiter mit ${s.rest.next}.` : 'Weiter geht’s.', url: '/einheit' });
 	}
 
+	/**
+	 * B3 d (Animationen M2): der Pausenbalken läuft linear über scaleX (Web Animation bis zum Ende, ±15 s startet neu);
+	 * REST_END_MS vor dem Ende wechselt das Panel auf --primary mit „Weiter mit …“ und leuchtet einmal (Moment `pause`).
+	 * Wie Ton und Haptik nur für ein gerade erreichtes Ende (endFresh, sichtbare Seite). Reduziert: Balken springt je
+	 * Takt, Farbe und Text wechseln ohne Leuchten.
+	 */
+	let rbEl = $state(null);
+	let restPanel = $state(null);
+	let restEnding = $state(false);
+	$effect(() => {
+		const until = s?.rest?.until;
+		const total = s?.rest?.total;
+		restEnding = false;
+		if (!until || !total) return;
+		const left = until - Date.now();
+		const anim = rbEl && left > 0 && !reducedMotion()
+			? play(rbEl, [{ transform: `scaleX(${Math.min(1, left / (total * 1000))})` }, { transform: 'scaleX(0)' }], { duration: left, easing: 'linear' })
+			: null;
+		const at = until - REST_END_MS;
+		const t = setTimeout(() => {
+			if (document.hidden || !endFresh((Date.now() - at) / 1000) || s?.rest?.until !== until) return;
+			restEnding = true;
+			moments.add({ kind: 'pause', play: () => { if (!restPanel || reducedMotion()) return 0; glowOnce(restPanel, { ms: REST_END_MS }); return REST_END_MS; }, end: () => {} });
+		}, Math.max(0, at - Date.now()));
+		return () => { clearTimeout(t); anim?.cancel(); };
+	});
+
 	/** „Weiter“ im Pausen-Panel: Pause beenden; nach einer Übergangs-Pause gleich zum nächsten Schritt. */
 	function skipRest() {
 		const id = s.rest?.step;
@@ -953,7 +1006,8 @@
 		return { series, ...st, zones: hrm.zoneMinutes(series, zones) };
 	}
 
-	function toggleCheck(it) {
+	function toggleCheck(it, e) {
+		const btn = e?.currentTarget;
 		const i = stepIndexOf(it);
 		const was = stepDone(steps[i]); // z. B. „Erledigt“ an einem schon abgelaufenen Timer
 		s.checks[it.id] = !s.checks[it.id];
@@ -963,7 +1017,11 @@
 			const t = s.timers[it.id];
 			if (t?.since) { t.left = timerLeft(t, Date.now()); t.since = null; closeRun(t, Date.now()); }
 		}
-		if (s.checks[it.id]) startTransition(i, was);
+		if (s.checks[it.id]) {
+			startTransition(i, was);
+			// E1 b: Haken zeichnet sich (reduziert sofort da)
+			tick().then(() => drawIcon(btn?.querySelector('svg')));
+		}
 		persist();
 	}
 
@@ -1073,7 +1131,7 @@
 			zone2: cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + c.minutes, 0),
 			kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
-			records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key })),
+			records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before) })),
 			...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
 			...milestonesOf({ entry, before, known, cache, tracking })
 		});
@@ -1173,7 +1231,12 @@
 					const end = t.since + t.left * 1000;
 					closeRun(t, end); t.left = 0; t.since = null;
 					// Übergang nur für ein gerade erreichtes Ende (sonst lief die Pause unbemerkt ab, wie Ton und Haptik)
-					if (endFresh((now - end) / 1000) && !s.checks[it.id]) startTransition(stepIndexOf(it));
+					if (endFresh((now - end) / 1000) && !s.checks[it.id]) {
+						// D12 b: Ring leuchtet grün; schließt der Timer den Schritt ab, nur der Ring (ein Moment)
+						const dial = mainEl?.querySelector(`.timer[data-timer="${CSS.escape(it.id)}"] .dial`);
+						moments.add({ kind: 'timer', play: () => { if (!dial?.isConnected) return 0; glowOnce(dial, { tone: 'ok', ms: TIMER_GLOW_MS }); return TIMER_GLOW_MS; }, end: () => {} });
+						startTransition(stepIndexOf(it), false, true);
+					}
 					persist(); ended(end);
 				}
 			}
@@ -1207,7 +1270,7 @@
 		</button>
 		<div class="prog" role="progressbar" aria-label="Fortschritt der Einheit" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(prog.pct * 100)} aria-valuetext="{Math.round(prog.pct * 100)} %, {progressText(prog)}, {prog.done} von {prog.total} Schritten erledigt">
 			{#each prog.steps as p, i (p.id)}
-				{#if !p.skipped}<span class="seg" class:cur={i === stepIdx && !s.ended} class:full={p.done} class:flash={flashId === p.id} style:flex-grow={p.weight}><i style:width="{p.frac * 100}%"></i></span>{/if}
+				{#if !p.skipped}<span class="seg" data-seg={p.id} class:cur={i === stepIdx && !s.ended} class:full={p.done} style:flex-grow={p.weight}><i style:transform="scaleX({p.frac})"></i></span>{/if}
 			{/each}
 		</div>
 	</header>
@@ -1261,7 +1324,7 @@
 								<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {it.name}" onclick={() => openMore(it)}><Ellipsis /></button>
 							{/if}
 							{#if it.type === 'check'}
-								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}><Check strokeWidth={3} /></button>
+								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 							{/if}
 						</div>
 						{#if !isSets && !isDone(it)}
@@ -1357,7 +1420,7 @@
 										{@const x = setsOf(it)[i]}
 										{@const best = !!x && !!recordMarks[`${it.id}:${i}`]}
 										{@const up = !x && nextUp?.id === it.id && nextUp.index === i}
-										<button class="set" class:best class:next={up} aria-pressed={!!x} aria-label={best ? `Satz ${i + 1}, neuer Bestwert` : `Satz ${i + 1}`} onclick={() => tapSet(it, i)}>
+										<button class="set" class:best class:next={up} aria-pressed={!!x} data-set="{it.id}:{i}" aria-label={best ? `Satz ${i + 1}, neuer Bestwert` : `Satz ${i + 1}`} onclick={(e) => tapSet(it, i, e)}>
 											<span>{#if best}<Trophy class="setok" aria-hidden="true" />{:else if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
 											{#if x}
 												<small>{formatSet(x, it.tracking)}</small>
@@ -1405,7 +1468,7 @@
 							{/if}
 							{@const left = timerLeft(timer(it), now)}
 							{@const mins = Math.round(secOf(it) / 60)}
-							<div class="timer" data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
+							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
 								<div class="dial">
 									<svg viewBox="0 0 120 120" aria-hidden="true">
 										<circle class="track" cx="60" cy="60" r="54" />
@@ -1417,7 +1480,7 @@
 								</div>
 								<div class="tbtns">
 									<button class="primary go" onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
-									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}><Check strokeWidth={3} /></button>
+									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
 							{#if durOpen[it.id]}
@@ -1509,7 +1572,7 @@
 		     Tastatur hinter ihr (fest am Layout-Viewport) und verdeckt kein Feld. -->
 		<div class="finbar">
 			<button class="secondary" onclick={resumeTraining} aria-label="Zurück zum Training">Zurück</button>
-			<button class="primary save" disabled={saving} onclick={finish}>Einheit speichern</button>
+			<button class="primary save" disabled={saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Einheit speichern</button>
 		</div>
 		{/if}
 	</main>
@@ -1517,13 +1580,14 @@
 	<!-- Über Leiste bzw. Pausen-Panel; bei offenem Sheet (Übersicht, Steuerung …) stellt sich UndoToast selbst über dessen Oberkante -->
 	<UndoToast {toast} up={restLeft > 0 && !overview} bottom={TOAST_BOTTOM + Math.max(0, restH - REST_BASE_H)} top={toastTop} onundo={undoToast} onaction={actToast} />
 
-	<div class="rest" class:show={restLeft > 0} bind:clientHeight={restH} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
+	<div class="rest" class:show={restLeft > 0} class:ending={restEnding && restLeft > 0} bind:this={restPanel} bind:clientHeight={restH} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
 		{#if s.rest?.done}<p class="rdone"><Check aria-hidden="true" />Geschafft: {s.rest.done}</p>{/if}
 		<div class="rtop">
 			<span class="num" aria-live="polite">Pause {fmt(restLeft)}</span>
-			<div class="rb"><span style="width:{s.rest ? Math.min(100, (restLeft / s.rest.total) * 100) : 0}%"></span></div>
+			<div class="rb"><span bind:this={rbEl} style:transform="scaleX({s.rest ? Math.min(1, restLeft / s.rest.total) : 0})"></span></div>
 		</div>
-		{#if s.rest?.next}<p class="rnext">Gleich: <b>{s.rest.next}</b></p>{/if}
+		{#if restEnding && restLeft > 0}<p class="rnext">{#if s.rest?.next}Weiter mit <b>{s.rest.next}</b>{:else}Weiter geht’s.{/if}</p>
+		{:else if s.rest?.next}<p class="rnext">Gleich: <b>{s.rest.next}</b></p>{/if}
 		<div class="rbtns">
 			<button onclick={() => adjustRest(-15)} aria-label="Pause 15 Sekunden kürzer">−15 s</button>
 			<button onclick={() => adjustRest(15)} aria-label="Pause 15 Sekunden länger">+15 s</button>
@@ -1832,12 +1896,11 @@
 	   einen Rahmen in --control-border (≥ 3 : 1 gegen den Grund), sonst verschwinden offene Segmente im hellen Modus
 	   (--soft auf --background ≈ 1,06 : 1); die Füllung deckt ihn. Das aktuelle Segment ist höher. */
 	.prog { grid-column: 1 / -1; display: flex; align-items: center; gap: 3px; height: 10px; }
-	.prog .seg { flex: 1 1 0; min-width: 4px; height: 6px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--control-border); border-radius: 3px; overflow: hidden; transform-origin: center; }
+	/* Ohne overflow, damit das Leuchten (D5 c, tl-glow::after) sichtbar ist; die Füllung wächst über scaleX (M2) */
+	.prog .seg { position: relative; flex: 1 1 0; min-width: 4px; height: 6px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--control-border); border-radius: 3px; }
 	.prog .seg.cur { height: 10px; border-radius: 4px; }
-	.prog .seg i { display: block; height: 100%; background: var(--primary); transition: width .3s var(--ease-out); }
+	.prog .seg i { display: block; height: 100%; border-radius: inherit; background: var(--primary); transform-origin: left center; transition: transform .3s var(--ease-out); }
 	.prog .seg.full i { background: var(--success); }
-	.prog .seg.flash { animation: seg-done 700ms var(--ease-out); }
-	@keyframes seg-done { 30% { transform: scaleY(1.8); } 100% { transform: none; } }
 
 	.block { margin-top: 26px; }
 	.block:first-child { margin-top: 6px; }
@@ -1992,7 +2055,7 @@
 	/* Ring wie im Wochendiagramm: Zone 2 in --c-z2, Aufwärmen, Cardio und Cool-down in --c-warm (G) */
 	.timer { display: grid; justify-items: center; gap: 14px; margin-top: 14px; --rc: var(--c-warm); }
 	.timer[data-zone2='true'] { --rc: var(--c-z2); }
-	.dial { position: relative; width: 196px; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; }
+	.dial { position: relative; width: 196px; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; border-radius: 50%; }
 	.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 	.dial circle { fill: none; stroke-width: 9; }
 	.dial .track { stroke: var(--soft); }
@@ -2085,12 +2148,17 @@
 	.rdone :global(svg) { width: 18px; height: 18px; flex: none; }
 	.rnext b { font-weight: 700; }
 	.rb { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
-	.rb span { display: block; height: 100%; background: var(--primary); }
+	.rb span { display: block; height: 100%; background: var(--primary); transform-origin: left center; }
+	/* B3 d: kurz vor dem Ende „Weiter mit …“ auf --primary (Zustand, kein Übergang) */
+	.rest.ending { background: var(--primary); color: var(--primary-foreground); }
+	/* Auf der Fläche alle drei als Rahmen in ihrer Schrift; „Weiter“ fett mit 2 px (nicht gestrichelt wie .skip im Block) */
+	.rest.ending button { background: transparent; color: var(--primary-foreground); border-color: currentColor; }
+	.rest.ending .skip { border: 2px solid currentColor; }
+	.rest.ending .rb span { background: var(--primary-foreground); }
 	.rest button { background: transparent; color: var(--bg); border-color: currentColor; min-height: 48px; }
 	.err { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	@media (prefers-reduced-motion: reduce) {
 		.rest, .rest.show, .prog .seg i, .it, .timer:not(.running) .dial .fill { transition: none; }
-		.prog .seg.flash { animation: none; }
 		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: none; }
 	}
 </style>

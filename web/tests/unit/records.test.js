@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findRecords, weekStreak, liveRecord, recordSetIndex, repRecords } from '../../src/lib/records.js';
+import { findRecords, weekStreak, liveRecord, recordSetIndex, repRecords, prevBestDate } from '../../src/lib/records.js';
 
 const s = (key, kg, reps) => ({ key, kg, reps });
 
@@ -173,4 +173,21 @@ test('Wdh je Gewicht: Eigengewicht, Zeit, nur 0 kg, ohne Sätze → leer', () =>
 	assert.deepEqual(repRecords([], 'bp', 'weight_reps'), []);
 	// leere Erfassungsart = Gewicht × Wdh
 	assert.equal(repRecords([ent('2026-11-02T16:00:00Z', [['bp', 60, 12]])], 'bp', '').length, 1);
+});
+
+test('Vorher/Nachher (Erfolge D2, M2): Datum der frühesten Einheit, die den bisherigen Bestwert erreicht hat', () => {
+	const e = (started, sets) => ({ started, sets });
+	const entries = [
+		e('2026-11-20T16:00:00Z', [s('bp', 60, 12), { ...s('bp', 70, 5), type: 'warmup' }]),
+		e('2026-11-27T16:00:00Z', [s('bp', 60, 15)]),
+		e('2026-12-03T16:00:00Z', [s('bp', 60, 15), s('lz', 40, 10)])
+	];
+	const [kg] = findRecords([s('bp', 62.5, 12)], entries.flatMap((x) => x.sets), () => 'weight_reps');
+	assert.equal(prevBestDate(kg, entries), '2026-11-20T16:00:00Z', 'schwerer: erstes Mal 60 kg (Aufwärmsatz 70 kg zählt nicht)');
+	const [reps] = findRecords([s('bp', 60, 16)], entries.flatMap((x) => x.sets), () => 'weight_reps');
+	assert.equal(prevBestDate(reps, entries), '2026-11-27T16:00:00Z', 'mehr Wdh beim Bestgewicht: erstes Mal 60 × 15');
+	const time = { key: 'pl', type: 'time', kg: 0, seconds: 50, prevSeconds: 45 };
+	assert.equal(prevBestDate(time, [e('2026-12-01T08:00:00Z', [{ key: 'pl', kg: 0, reps: 0, seconds: 45 }])]), '2026-12-01T08:00:00Z');
+	assert.equal(prevBestDate({ key: 'bp', type: 'first' }, entries), '');
+	assert.equal(prevBestDate(kg, []), '', 'ohne Verlauf kein Datum');
 });

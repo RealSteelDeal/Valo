@@ -59,6 +59,16 @@ export function avoidedKeys(keys, exercises = [], c = coach.get()) {
 }
 
 /**
+ * Bestwert live in der Einheit (Erfolge D2/J3, Animationen M2 B2 d; rein): Gold, Glanz, Gold-Hinweis und Haptik
+ * `success` nur mit dem Schalter „Erfolge zeigen“ (`show`), bekanntem Verlauf (`known` = Auswertungsstand geladen;
+ * unbekannt = nicht feiern, wie die Zusammenfassung), ohne „Schulterwert steigt“, ohne gesperrtes Profil bzw. Tipps
+ * (`locked`) und nicht bei einer Übung unter „Meiden“ (`avoid`). Der Schulterwert dieser Einheit ist live noch nicht
+ * bekannt (Erfolge J3). Text und Pokal bleiben in jedem Fall (Information).
+ */
+export const liveFeier = ({ show = true, known = true, shoulderRise = false, locked = false, avoid = false } = {}) =>
+	!!show && !!known && celebrationAllowed({ shoulderRise, locked, avoid });
+
+/**
  * D2 je Zeile (rein, G): welche Bestwerte in Gold stehen. Schalter aus oder gedämpft: keiner; sonst alle außer denen
  * unter „Meiden“ (`avoided` aus `avoidedKeys`). Eine gemiedene Zeile bleibt schlicht in derselben Karte und wird nicht
  * mitgefeiert. → Set der Schlüssel.

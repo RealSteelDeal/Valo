@@ -3,6 +3,7 @@
 	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Gerät besetzt? in der Einheit, Alternativen zuerst),
 	// „select“ (Liste auswählen mit Vorauswahl `initial`, auch leer bestätigen; z. B. fehlende Geräte im Trainingsprofil).
 	// Suche über Name, Hinweis, Muskelgruppen und Ausrüstung; Filter nach Art, Muskelgruppe und Gerät; Details im selben Sheet.
+	import { glowWhen } from './motion.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
 	import ExerciseForm from './ExerciseForm.svelte';
@@ -198,7 +199,8 @@
 					{#if selecting}
 						<button class="primary" onclick={confirm}>{confirmText(selected.length)}</button>
 					{:else}
-						<button class="primary" disabled={!selected.length} onclick={confirm}>
+						<!-- D2 b (Animationen M2): leuchtet einmal, wenn der Knopf mit der ersten Auswahl bereit wird -->
+						<button class="primary" disabled={!selected.length} use:glowWhen={{ on: selected.length > 0, ms: 700 }} onclick={confirm}>
 							{selected.length ? `${selected.length} ${selected.length === 1 ? 'Übung' : 'Übungen'} hinzufügen` : 'Übungen auswählen'}
 						</button>
 					{/if}
