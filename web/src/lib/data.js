@@ -13,32 +13,37 @@ const write = (k, v) => {
 	try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* voll oder gesperrt */ }
 };
 
+/** Übungen und Vorlagen vom Server holen und zwischenspeichern; wirft ohne Netz (Onboarding entscheidet nur mit frischem Stand, E7). */
+export async function fetchCatalog() {
+	const [exercises, templates] = await Promise.all([
+		pb.collection('exercises').getFullList({ sort: 'name' }),
+		pb.collection('templates').getFullList({ sort: 'sort' })
+	]);
+	const cat = {
+		exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives, muscles, tracking, archived, user, pattern, primary, stress, gear }) => ({
+			id, key, name, kind, hint, help: help || null,
+			alternatives: Array.isArray(alternatives) ? alternatives : [],
+			muscles: Array.isArray(muscles) ? muscles : [],
+			tracking: tracking || '',
+			pattern: pattern || '',
+			primary: primary || '',
+			stress: Array.isArray(stress) ? stress : [],
+			gear: validGear(gear),
+			archived: !!archived,
+			user: user || ''
+		})),
+		templates: templates.map(({ id, key, name, kind, sort, phases, blocks, user, format, archived, updated }) => ({
+			id, key, name, kind, sort: sort || 0, phases, blocks, user: user || '', format: format || 0, archived: !!archived, updated: updated || ''
+		}))
+	};
+	write(CAT_KEY, cat);
+	return cat;
+}
+
 /** Übungen und Vorlagen – online frisch, offline aus dem Cache. */
 export async function loadCatalog() {
 	try {
-		const [exercises, templates] = await Promise.all([
-			pb.collection('exercises').getFullList({ sort: 'name' }),
-			pb.collection('templates').getFullList({ sort: 'sort' })
-		]);
-		const cat = {
-			exercises: exercises.map(({ id, key, name, kind, hint, help, alternatives, muscles, tracking, archived, user, pattern, primary, stress, gear }) => ({
-				id, key, name, kind, hint, help: help || null,
-				alternatives: Array.isArray(alternatives) ? alternatives : [],
-				muscles: Array.isArray(muscles) ? muscles : [],
-				tracking: tracking || '',
-				pattern: pattern || '',
-				primary: primary || '',
-				stress: Array.isArray(stress) ? stress : [],
-				gear: validGear(gear),
-				archived: !!archived,
-				user: user || ''
-			})),
-			templates: templates.map(({ id, key, name, kind, sort, phases, blocks, user, format, archived, updated }) => ({
-				id, key, name, kind, sort: sort || 0, phases, blocks, user: user || '', format: format || 0, archived: !!archived, updated: updated || ''
-			}))
-		};
-		write(CAT_KEY, cat);
-		return cat;
+		return await fetchCatalog();
 	} catch {
 		return read(CAT_KEY, { exercises: [], templates: [] });
 	}

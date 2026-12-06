@@ -364,6 +364,35 @@ test('ensureRoutines: anderes Gerät war schneller → conflict; ohne Anmeldung 
 	assert.ok(mi);
 });
 
+test('ensureRoutines create:false (neues Konto, E7): wandelt nur um, legt nichts an', async () => {
+	assert.deepEqual(await ensureRoutines({ exercises, templates }, { create: false }), { created: [], converted: [], conflict: false });
+	assert.deepEqual(calls, []);
+	const old = { ...structuredClone(gk), id: 'own', key: 'gk.u.u1', user: 'u1', format: 0 };
+	const res = await ensureRoutines({ exercises, templates: [...templates, old] }, { create: false });
+	assert.deepEqual(calls.map((c) => [c.op, c.id]), [['update', 'own']], 'Format-1-Kopie umgewandelt, mi nicht angelegt');
+	assert.equal(res.created.length, 0);
+});
+
+test('ensureRoutines force (Standardplan als Wahl, E7): trotz archivierter Kopien neu, vergebener Schlüssel → Zufallsschlüssel; Fehler trägt Angelegtes', async () => {
+	const archived = [{ id: 'a1', key: 'gk.u.u1', user: 'u1', format: 2, archived: true, kind: 'kraft', blocks: [] }];
+	db.push({ id: 'a1', key: 'gk.u.u1' });
+	const res = await ensureRoutines({ exercises, templates: [...templates, ...archived] }, { force: true });
+	assert.equal(res.created.length, 2);
+	assert.notEqual(res.created[0].key, 'gk.u.u1', 'Zufallsschlüssel statt des vergebenen');
+	assert.match(res.created[0].key, /\.u\.u1$/);
+	assert.equal(res.created[1].key, 'mi.u.u1');
+	assert.deepEqual(res.created.map((r) => [r.name, r.format, r.archived]), [['Ganzkörper · Krafttag', 2, false], ['Mittwoch · Ausdauer', 2, false]]);
+	// aktive eigene Routine: nichts
+	calls = [];
+	assert.deepEqual((await ensureRoutines({ exercises, templates: [...templates, ...db.map((r) => ({ ...r, user: 'u1', format: 2 }))] }, { force: true })).created, []);
+	// Fehler mitten im Anlegen: der Fehler nennt die schon angelegte Kopie
+	db.length = 0;
+	let n = 0;
+	const create = pb.collection('templates').create;
+	pb.collection = (name) => ({ create: async (d) => { if (++n === 2) { const e = new Error('kaputt'); e.status = 500; throw e; } return create(d); }, update: async (id, d) => ({ id, ...d }) });
+	await assert.rejects(ensureRoutines({ exercises, templates }, { force: true }), (e) => e.created.length === 1 && e.created[0].key === 'gk.u.u1');
+});
+
 test('starterAB (Planvorschlag, 2 Krafttage, 75 min): Supersätze A–D, Sätze, Wdh, Pausen, Aufwärmen, Schulter-Vorbereitung, Zone 2', () => {
 	const ab = starterAB(exercises, templates, {}, { phaseKey: 'b' });
 	assert.equal(ab.length, 2);

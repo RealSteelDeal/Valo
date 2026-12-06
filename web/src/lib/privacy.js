@@ -7,6 +7,7 @@
 // Fassung 2 (P4-6, koerper-p4.md 4, Entscheidung 24): Fortschrittsfotos neu, Aktivitäten außerhalb des Studios und
 // eigene Messwerte zur Klarstellung (`POLICY_CHANGES`); den Bildschirm „Die Datenschutzerklärung hat sich geändert“
 // baut Freunde F6, bis dahin steht die Liste auf /datenschutz. Fassung 3 (F-E4): Verschlüsselung auf dem Gerät.
+// Fassung 4 (Erfolge EF-1): Pausen der Serie (nur Datum) in der Kategorie Trainings.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -25,6 +26,9 @@ export const POLICY_CHANGES = {
 		'Neu: Verschlüsselung auf deinem Gerät für Angaben zu Körper und Gesundheit und für Fortschrittsfotos (Einstellungen → Konto → Verschlüsselung). Eingerichtet liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
 		'Konten, die ab dem 4. 12. 2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig.',
 		'Klarstellung: Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen weiter unverschlüsselt am Server.'
+	],
+	4: [
+		'Neu: Serie pausieren. Dafür liegen am Konto Beginn und Ende deiner Pausen (nur Datum, kein Grund), damit alle deine Geräte dieselbe Serie zeigen. Sie gehören zu den Trainings.'
 	]
 };
 
@@ -76,10 +80,23 @@ export const ENCRYPTION = [
 	'Passwörter liegen nur als Hash vor, auch der Betreiber kennt sie nicht; er kann ein Passwort aber zurücksetzen. Die Verschlüsselung hängt nicht am Passwort.'
 ];
 
+/**
+ * Einwilligung A im Onboarding („Deine Daten“, Einfach E7): was, wo, wofür, was nie. „Wo“ wie die Kernpunkte für Konten
+ * ab dem Stichtag (nur sie fragt die App, E2E_STAGE 1): am Server nur verschlüsselt, sobald eingerichtet, bis dahin nur
+ * auf dem Gerät; „Was“ nennt, dass Antworten zum Training auch ohne Einwilligung im
+ * Trainingsprofil landen (der Plan entsteht dann nur aus ihnen, Konzept 4.3). Test: consentText.test.js.
+ */
+export const ONBOARDING_FACTS = [
+	{ label: 'Was', text: 'Körperdaten (Geburtsjahr, Geschlecht, Gewicht, Größe, Taille, Ruhepuls). Einschränkungen fragt die App danach eigens. Antworten zum Training (Erfahrung, Zeit, Ziele) speichert sie auch ohne Einwilligung im Trainingsprofil.' },
+	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Am Server liegen sie nur verschlüsselt, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung); bis dahin bleiben sie nur auf diesem Gerät.' },
+	{ label: 'Wofür', text: 'Plan, Kalorien, Pulszonen' },
+	{ label: 'Nie', text: 'in Mitteilungstexten, im CSV-Export, in Apple Health oder in Anfragen an andere Dienste' }
+];
+
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse und Passwort (nur als Hash gespeichert, nicht lesbar), Zeitpunkt der Anlage.', why: 'Anmelden und dein Konto von anderen trennen.' },
-	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
+	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; Aktivitäten außerhalb des Studios; Pausen deiner Wochenserie (nur Datum).', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },

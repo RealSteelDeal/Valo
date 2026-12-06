@@ -140,8 +140,11 @@ export function recordSetIndex(key, sets, history, tracking) {
 /**
  * Aufeinanderfolgende Wochen (bis zur letzten abgeschlossenen bzw. der laufenden, wenn schon erreicht)
  * mit erfülltem Kraft-Soll. Wochen ohne Kraft-Soll zählen nicht und unterbrechen die Serie nicht.
+ * `paused(week)` (optional, Erfolge EF-1 = Paket 3 P3-4, G): Eine pausierte Woche verhält sich wie eine Woche ohne
+ * Soll; ist ihr Kraft-Soll trotzdem erfüllt, zählt sie mit („Pause schützt, bestraft aber nicht“). Ohne `paused`
+ * wie bisher.
  */
-export function weekStreak(weeks) {
+export function weekStreak(weeks, { paused } = {}) {
 	const met = (w) => w.kraft >= w.kraftSoll;
 	let n = 0;
 	const list = [...weeks];
@@ -149,7 +152,10 @@ export function weekStreak(weeks) {
 	if (current && current.kraftSoll > 0 && met(current)) n++;
 	for (let i = list.length - 1; i >= 0; i--) {
 		if (!(list[i].kraftSoll > 0)) continue;
-		if (!met(list[i])) break;
+		if (!met(list[i])) {
+			if (paused?.(list[i])) continue;
+			break;
+		}
 		n++;
 	}
 	return n;

@@ -1,5 +1,5 @@
 // Planvorschlag (Trainer-Bericht 7.3): regelbasiert aus Trainingsprofil, Katalog, Verlauf und bisherigem
-// Plan. Rein, ändert nichts – Anlegen und Übernehmen erledigt die Oberfläche (SuggestSheet). Grundlagen
+// Plan. Rein, ändert nichts – Anlegen und Übernehmen erledigt die Oberfläche (Onboarding /willkommen, Vorschau PlanPreview). Grundlagen
 // wie im Plan-Check: Zahlen = Quellen aus sources.js, 'G' = Gestaltungsentscheidung (ohne Beleg),
 // 'F' = Faustregel (ohne Beleg), 'eigen' = Angabe im Trainingsprofil. Die Übungsauswahl je Platz ist
 // allgemeines Trainingswissen, nicht fachlich geprüft.

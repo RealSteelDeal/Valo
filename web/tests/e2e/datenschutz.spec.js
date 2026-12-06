@@ -27,7 +27,7 @@ test('ohne Anmeldung erreichbar, ohne TabBar, Platzhalter ohne Umgebungswerte', 
 	// Mock ohne Hoster-Angabe: die längere Frist ist unbekannt → keine zu kurze Zahl
 	await expect(page.getByTestId('backups')).toHaveText('Sicherungen: Angaben folgen.');
 	await expect(page.getByText(/Endfassung dieser Erklärung wird mit einer Fachperson geklärt/)).toBeVisible();
-	await expect(page.getByText(/^Fassung 3 vom 6\. 12\. 2026/)).toBeVisible();
+	await expect(page.getByText(/^Fassung 4 vom 6\. 12\. 2026/)).toBeVisible();
 	// Tabelle „Auf deinem Gerät“: aufklappbar, mit Anmeldung und Kontodaten
 	await page.getByText(/^Kontodaten \(\d+\)$/).click();
 	await expect(page.getByText('pocketbase_auth', { exact: true })).toBeVisible();

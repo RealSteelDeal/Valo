@@ -34,7 +34,7 @@ const (
 // entschlüsselt wird im Client. `crypt` enthält nur den eingepackten Schlüssel, nie die Passphrase.
 var exportFields = map[string][]string{
 	"users": {"id", "email", "name", "avatar", "emailVisibility", "verified", "created", "updated",
-		"notify", "goal_log", "phase_log", "plates", "load_steps", "profile", "body_log", "body_more", "coach", "tips", "ex_notes",
+		"notify", "goal_log", "phase_log", "plates", "load_steps", "profile", "body_log", "body_more", "coach", "tips", "ex_notes", "progress", "onboarding",
 		"e2e_on", "crypt", "enc_coach", "enc_profile", "enc_body_log", "enc_body_more", "enc_ex_notes", "enc_tips"},
 	"sessions": {"id", "template", "title", "kind", "phase", "started", "ended", "duration_min", "volume_kg",
 		"shoulder", "rpe", "sets_planned", "note", "prep_done", "client_id", "hr_avg", "hr_max", "hr_series",

@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loginError } from '$lib/safeSend';
-	import { loadCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
+	import { fetchCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
 	import { planSeconds } from '$lib/budget';
 	// Geschätzte Dauer aus den aufgelösten Blöcken (realistische Schätzung, nicht die gespeicherten Block-Minuten)
 	const estMin = (r) => Math.round(planSeconds(r.blocks) / 60);
@@ -16,18 +16,20 @@
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck } from '$lib/push';
 	import { readProfile } from '$lib/profile';
-	import { parsePbDate } from '$lib/legacy';
+	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
+	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
-	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, weekStart } from '$lib/stats';
+	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf } from '$lib/goal';
 	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine } from '$lib/today';
-	import { weekStreak } from '$lib/records';
+	import { progress, pausedOf, pauseState, shortDay } from '$lib/progressField';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import Flame from '@lucide/svelte/icons/flame';
+	import CirclePause from '@lucide/svelte/icons/circle-pause';
 	import Play from '@lucide/svelte/icons/play';
 	import Clock from '@lucide/svelte/icons/clock';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -35,6 +37,8 @@
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Check from '@lucide/svelte/icons/check';
 	import Scale from '@lucide/svelte/icons/scale';
+	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
+	import X from '@lucide/svelte/icons/x';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { bodyLog, logWeight, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
 	import OkText from '$lib/OkText.svelte';
@@ -87,11 +91,13 @@
 	let actQueue = $state(readActivityQueue());
 	let actUploaded = $state(readUploadedActivities());
 	const activities = $derived(buildActivities(statsData, actQueue, recentActivityUploads(actUploaded, statsData?.at)));
-	// Fenster bis zur ersten Einheit, damit die Serie nicht bei 26 Wochen stehen bleibt
-	const span = $derived(entries.length ? Math.round((weekStart(today) - weekStart(new Date(Math.min(...entries.map((e) => +new Date(e.started)))))) / (7 * 86400000)) + 1 : 1);
-	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: Math.max(26, span), activities }));
-	const week = $derived(weeks.at(-1));
-	const streak = $derived(weekStreak(weeks));
+	const week = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: 1, activities }).at(-1));
+	// Serie mit Pausen (Erfolge EF-1): pausierte Wochen ohne erfülltes Kraft-Soll unterbrechen nicht
+	let prog = $state(progress.get());
+	// dieselbe Rechnung wie Auswertung und Tipp `streak`: Fenster bis zur ersten Einheit (`streakFor`)
+	const streak = $derived(streakFor(entries, { goal: goalOf(gLog, catalog.templates), now: today, paused: pausedOf(prog) }));
+	// Laufende Pause: Badge „8 Wochen · pausiert bis 13.12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
+	const pausedTo = $derived.by(() => { const st = pauseState(prog, today); return st.mode === 'paused' ? st.current.to : null; });
 	const plan = $derived(readNotify(user?.notify).plan);
 	const shown = $derived(routines(catalog.templates));
 	// Phase nur noch für Vorlagen im Format 1 (Konto ohne eigene Routinen).
@@ -108,7 +114,11 @@
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today }));
 	const todayEntry = $derived(todayState.next?.entry || null);
-	const todayRoutine = $derived(todayState.next?.routine || null);
+	// Neues Konto ohne eigene Routine („Später“, offline ohne Entscheidung): Karte „Plan einrichten“ an der Stelle der
+	// Heute-Karte (Einfach E7, Konzept 3.1/4.4); die globalen Standardvorlagen bleiben unter „Weitere Routinen“ startbar.
+	let onbV = $state(onboarding.get());
+	const setup = $derived(!!user && showSetupCard({ record: user, templates: catalog.templates, state: onbV }));
+	const todayRoutine = $derived(setup ? null : todayState.next?.routine || null);
 	// Alles Geplante erledigt: „Nochmal starten“ wiederholt die Routine der zuletzt erledigten Einheit. Ohne sie
 	// (ohne Routine nachgetragen, archiviert) kein „Nochmal“: Die Plan-Routine steht dann unter „Weitere Routinen“.
 	const againRoutine = $derived(todayState.next ? null : todayState.done.map((s) => shown.find((t) => t.id === s.done.template)).filter(Boolean).at(-1) || null);
@@ -128,11 +138,43 @@
 		body = bodyLog.get(); // nach dem Anmelden: Verlauf aus dem Konto statt leer
 		bodyLocked = bodyLog.locked();
 		gLog = goalLog.get();
+		prog = progress.get();
+		onbV = onboarding.get();
 	});
+
+	/**
+	 * Neues Konto ohne Routinen, Einheiten und Onboarding-Stand → /willkommen (Konzept 4.6). Nur mit frischem Katalog und
+	 * Einheiten-Zählung vom Server, nie während einer laufenden Einheit; offline bleibt die Startseite (keine Entscheidung).
+	 */
+	async function toOnboarding(fresh) {
+		const record = pb.authStore.record;
+		if (!record || isLegacyAccount(record) || live.s || fresh.templates.some((t) => t.user === record.id)) return false;
+		let sessions;
+		try {
+			await Promise.all([onboarding.sync(), coach.sync()]);
+			sessions = (await pb.collection('sessions').getList(1, 1, { fields: 'id' })).totalItems;
+		} catch {
+			return false;
+		}
+		onbV = onboarding.get();
+		if (!needsOnboarding({ record, fresh, sessions, outbox: readOutbox().length, live: !!live.s, state: onbV, coach: coach.get() })) return false;
+		goto('/willkommen', { replaceState: true });
+		return true;
+	}
+	function hideSetup() {
+		onboarding.set(withOnboarding(onboarding.get(), { hide: true }));
+	}
 
 	async function load() {
 		if (!pb.authStore.isValid) return;
-		catalog = await loadCatalog();
+		let fresh = null;
+		try {
+			fresh = await fetchCatalog();
+		} catch {
+			// offline: letzter Stand
+		}
+		catalog = fresh || cachedCatalog();
+		if (fresh && (await toOnboarding(fresh))) return;
 		adoptStandardPlan().then((res) => {
 			if (res.catalog) catalog = res.catalog;
 			if (res.created) adopted = true;
@@ -142,6 +184,7 @@
 		flushActivities();
 		goalLog.sync();
 		bodyLog.sync();
+		progress.sync();
 		statsData = await loadStatsData();
 		actUploaded = readUploadedActivities();
 	}
@@ -202,7 +245,7 @@
 		if (!pb.authStore.isValid) return;
 		const now = new Date();
 		const running = !!live.s && dayKey(new Date(live.s.startedAt)) === dayKey(now);
-		const ctx = tipContext({ entries, catalog, coach: coach.get(), profile: readProfile(), plan, list: shown, now, goalLog: gLog, phaseKey, running, goal: goalOf(gLog, catalog.templates) });
+		const ctx = tipContext({ entries, catalog, coach: coach.get(), profile: readProfile(), plan, list: shown, now, goalLog: gLog, phaseKey, running, goal: goalOf(gLog, catalog.templates), paused: pausedOf(prog) });
 		startTip = pickTips(ctx, 'start')[0] || null;
 	}
 
@@ -226,11 +269,13 @@
 		});
 		const unGoal = goalLog.on((v) => (gLog = v));
 		const unBody = bodyLog.on((v, st) => { body = v; bodyLocked = !!st?.locked; });
+		const unProg = progress.on((v) => (prog = v));
+		const unOnb = onboarding.on((v) => (onbV = v));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
 		pickStartTip();
 		load();
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unProg(); unOnb(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -270,6 +315,24 @@
 				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
 				<ChevronRight class="size-6" />
 			</Button>
+		{/if}
+
+		{#if setup}
+			<!-- „Plan einrichten“ (E7) an der Stelle der Heute-Karte; schließbar, bleibt auf /plan und im Trainingsprofil -->
+			<Card.Root class="tpl setup gap-3 pb-(--card-pad)" data-setup>
+				<Card.Content class="grid gap-3 px-(--card-pad)">
+					<div class="tpl-head setup-head">
+						<span class="setup-ico" aria-hidden="true"><WandSparkles /></span>
+						<div class="grid gap-1">
+							<p class="tl-eyebrow">Dein Plan</p>
+							<h3>Noch kein eigener Plan</h3>
+						</div>
+						<button type="button" class="setup-x" aria-label="Karte „Plan einrichten“ ausblenden" onclick={hideSetup}><X aria-hidden="true" /></button>
+					</div>
+					<p class="flow">Ein paar Fragen zu Zielen und Zeit, dann ein Plan, der zu dir passt. Jede Frage lässt sich überspringen.</p>
+					<Button href="/willkommen" size="lg" variant={live.s ? 'outline' : 'default'} class="{live.s ? '' : 'primary'} h-12">Plan einrichten</Button>
+				</Card.Content>
+			</Card.Root>
 		{/if}
 
 		<!-- Heute zuerst (Verschlanken V12 b, N16): Erledigt bzw. Heute-Karte direkt unter dem Gruß -->
@@ -336,7 +399,10 @@
 			<Card.Header class="whead px-(--card-pad)">
 				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/auswertung">Diese Woche<span class="sr-only">{' – Details'}</span></a></h2></Card.Title>
 				<Card.Action class="wact">
-					{#if streak}<Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'}</Badge>{/if}
+					{#if pausedTo}
+						<!-- pausiert: Text statt nur Farbe, Symbol circle-pause; die Zahl nur mit Serie (keine nackte 0) -->
+						<Badge class="streak paused h-auto min-h-7 shrink flex-wrap justify-start gap-x-1 gap-y-0 whitespace-normal bg-primary-soft text-primary-ink" data-paused={pausedTo} title="Serie pausiert bis {shortDay(pausedTo)}{streak ? ` · ${streak} ${streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll` : ''}"><CirclePause />{#if streak}<span class="snum">{streak} {streak === 1 ? 'Woche' : 'Wochen'}{' · '}</span>{/if}<span class="sto">pausiert bis {shortDay(pausedTo)}</span></Badge>
+					{:else if streak}<Badge class="streak h-7 gap-1 bg-primary-soft text-primary-ink" title="{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll"><Flame />{streak} {streak === 1 ? 'Woche' : 'Wochen'}</Badge>{/if}
 					<ChevronRight class="wchev" aria-hidden="true" />
 				</Card.Action>
 			</Card.Header>
@@ -452,6 +518,13 @@
 	.sync .mute:empty { display: none; }
 	/* eigener Klassenname: `.today` träfe in dieser Komponente auch den heutigen Kalendertag `li.today` */
 	.heute { margin-top: 16px; display: grid; gap: 12px; }
+	:global(.setup) { margin-top: 16px; }
+	.setup-head { align-items: flex-start; }
+	.setup-head > .grid { flex: 1; min-width: 0; }
+	.setup-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--icon-soft); color: var(--icon); }
+	.setup-ico :global(svg) { width: 22px; height: 22px; }
+	.setup-x { flex: none; width: 44px; height: 44px; min-height: 44px; margin: -8px -8px 0 0; padding: 0; display: grid; place-items: center; border-color: transparent; background: transparent; color: var(--muted-foreground); }
+	.setup-x :global(svg) { width: 20px; height: 20px; }
 	:global(.week) { margin-top: var(--section-gap); position: relative; }
 	/* Die ganze Karte ist der Link zur Auswertung (gestreckter Link über den Titel, V12 b) */
 	/* Trefferfläche des Links selbst ≥ 44 px, ohne die Kopfzeile zu vergrößern */
@@ -461,6 +534,9 @@
 	:global(.week:has(.wlink:focus-visible)) { outline: 3px solid var(--ring); outline-offset: 2px; }
 	:global(.week:has(.wlink:active)) { background: var(--soft); }
 	:global(.wact) { display: flex; align-items: center; gap: 4px; }
+	/* pausiert: der Titel bricht nie um (Stufe 2 nie mitten im Ausdruck), nur das Badge wird bei Bedarf zweizeilig */
+	:global(.streak.paused) .snum, :global(.streak.paused) .sto { white-space: nowrap; }
+	:global(.whead > [data-slot='card-title']) { min-width: max-content; white-space: nowrap; }
 	:global(.wchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 	.days li { display: grid; gap: 6px; justify-items: center; }

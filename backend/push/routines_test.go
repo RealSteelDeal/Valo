@@ -32,11 +32,19 @@ func TestMigrationSchema(t *testing.T) {
 	has("set_logs", "seconds", "type", "failure")
 	has("cardio_logs", "role")
 	has("sessions", "title", "hr_source", "plan_trace")
-	has("users", "goal_log", "phase_log", "plates", "coach", "tips", "load_steps", "body_more")
+	has("users", "goal_log", "phase_log", "plates", "coach", "tips", "load_steps", "body_more", "progress", "onboarding")
 	// body_more trägt später auch eigene Messwerte je Tag (P4-3): 1 MB wie body_log.
 	users, _ := testApp.FindCollectionByNameOrId("users")
 	if f, ok := users.Fields.GetByName("body_more").(*core.JSONField); !ok || f.MaxSize != 1000000 {
 		t.Fatalf("users.body_more: JSON mit maxSize 1000000 erwartet, ist %#v", users.Fields.GetByName("body_more"))
+	}
+	// progress (Erfolge EF-1): Pausen der Serie, später Meilensteine; 10 000 Byte wie load_steps
+	if f, ok := users.Fields.GetByName("progress").(*core.JSONField); !ok || f.MaxSize != 10000 {
+		t.Fatalf("users.progress: JSON mit maxSize 10000 erwartet, ist %#v", users.Fields.GetByName("progress"))
+	}
+	// onboarding (Einfach E7): nur der Stand des Ablaufs, 2 kB.
+	if f, ok := users.Fields.GetByName("onboarding").(*core.JSONField); !ok || f.MaxSize != 2000 {
+		t.Fatalf("users.onboarding: JSON mit maxSize 2000 erwartet, ist %#v", users.Fields.GetByName("onboarding"))
 	}
 
 	values := func(col, field string) []string {
@@ -302,6 +310,14 @@ func TestUsersPrivate(t *testing.T) {
 	if can(b, c.UpdateRule, map[string]any{"coach": map[string]any{"v": 1, "restrictions": []any{}}}) {
 		t.Fatal("anderes Konto darf coach nicht ändern")
 	}
+	// Erfolge (EF-1): Pausen der Serie gehören wie das übrige Konto nur dem Besitzer
+	pause := map[string]any{"progress": map[string]any{"v": 1, "pauses": []any{map[string]any{"from": "2026-11-30", "to": "2026-12-06", "at": "2026-12-04T10:00:00.000Z"}}}}
+	if can(b, c.UpdateRule, pause) || can(nil, c.UpdateRule, pause) {
+		t.Fatal("anderes Konto bzw. ohne Anmeldung darf progress nicht ändern")
+	}
+	if !can(a, c.UpdateRule, pause) {
+		t.Fatal("Besitzer muss progress ändern dürfen")
+	}
 	if can(b, c.UpdateRule, map[string]any{"body_more": map[string]any{"v": 1, "goal": map[string]any{"kg": 76, "start": 82, "from": "2026-12-05", "seen": []any{}}}}) {
 		t.Fatal("anderes Konto darf body_more nicht ändern")
 	}
@@ -314,6 +330,17 @@ func TestUsersPrivate(t *testing.T) {
 	}
 	if !can(a, c.UpdateRule, moreDefs) {
 		t.Fatal("Besitzer muss eigene Messwerte ändern dürfen")
+	}
+	// Stand des Onboardings (Einfach E7) ändert nur der Besitzer; lesen deckt die list/view-Regel oben ab.
+	onb := map[string]any{"onboarding": map[string]any{"v": 1, "state": "started", "step": "training", "at": "2026-12-06T10:00:00Z"}}
+	if can(b, c.UpdateRule, onb) || can(nil, c.UpdateRule, onb) {
+		t.Fatal("anderes Konto bzw. ohne Anmeldung darf onboarding nicht ändern")
+	}
+	if !can(a, c.UpdateRule, onb) {
+		t.Fatal("Besitzer muss onboarding ändern dürfen")
+	}
+	if f := c.Fields.GetByName("onboarding"); f == nil || f.GetHidden() {
+		t.Fatal("users.onboarding fehlt oder ist versteckt")
 	}
 	// Ende-zu-Ende-Verschlüsselung (1797436800_user_vault.js): Schlüsseldaten, Schalter und verschlüsselte Felder
 	// gehören wie das übrige Konto nur dem Besitzer; lesen deckt die list/view-Regel oben für den ganzen Datensatz ab.

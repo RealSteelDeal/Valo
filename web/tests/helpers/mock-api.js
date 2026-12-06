@@ -92,7 +92,7 @@ function badSession(c, body) {
 
 const CLOSED = ['invites', 'inviters', 'consent_log'];
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 3, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 4, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -492,11 +492,22 @@ export function presetRoutines({ phase = 'a', notify } = {}) {
 
 /**
  * Variante „neues Konto“ (Konzept Einfach & Onboarding, Testgrundlage): `created` nach dem Stichtag LEGACY_BEFORE,
- * keine eigenen Routinen, keine Einheiten, kein Trainingsprofil. Als `preset` für mockApi; die Startseite legt bis zum
- * Onboarding (E7) noch die Standardroutinen an.
+ * keine eigenen Routinen, keine Einheiten, kein Trainingsprofil. Als `preset` für mockApi. Seit E7 führt die Startseite
+ * ein solches Konto ins Onboarding (/willkommen); `onboarding` setzt einen Stand (z. B. { state: 'later' }), `standard`
+ * belegt die Standardroutinen samt Wochenplan vor (Konto hat im Onboarding den Standardplan gewählt).
  */
-export function presetNewAccount() {
-	return { user: { ...user, created: '2026-12-04 10:00:00.000Z', phase_log: [] } };
+export function presetNewAccount({ onboarding, standard = false } = {}) {
+	const base = standard ? presetRoutines() : {};
+	const state = onboarding || (standard ? { state: 'standard' } : null);
+	return { ...base, user: { ...(base.user || user), created: '2026-12-04 10:00:00.000Z', phase_log: [], ...(state ? { onboarding: { v: 1, ...state } } : {}) } };
+}
+
+/** Anmelden ohne Warten auf die Startseite (neues Konto: Weiterleitung ins Onboarding). */
+export async function loginOnly(page) {
+	await page.goto('/');
+	await page.fill('input[type=email]', 'test@example.at');
+	await page.fill('input[type=password]', 'x');
+	await page.click('button:has-text("Anmelden")');
 }
 
 /**
@@ -506,7 +517,7 @@ export function presetNewAccount() {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 3, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 4, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 

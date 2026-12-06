@@ -4,7 +4,7 @@ import { mockApi, login, presetRoutines, presetNewAccount, jpegMarkers, photoHas
 // Fortschrittsfotos in der App (Paket 4, P4-6, Konzept koerper-p4.md 3.4): Foto mit EXIF-GPS aufnehmen → hochgeladene
 // Bytes ohne Metadaten, Raster mit Datei-Token, offline wartend und ohne Duplikat nach Abbruch, Vergleich per Tastatur,
 // Löschen mit Rückfrage, Kontowechsel löscht die Warteschlange, keine Vorschaubilder im Körper-Tab, sehr großes Foto,
-// neue Konten mit Hinweis auf die Verschlüsselung (P4-7, fotos-vault.spec.js; seit F-E4 mit Link zum Einrichten), Datenschutz Fassung 2/3. Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
+// neue Konten mit Hinweis auf die Verschlüsselung (P4-7, fotos-vault.spec.js; seit F-E4 mit Link zum Einrichten), Datenschutz Fassung 4 (seit EF-1; Fassung 2 nannte die Fotos, Fassung 3 die Verschlüsselung). Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, locale: 'de-AT' });
 
@@ -292,14 +292,15 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 3: Änderungsliste nennt die Verschlüsselung; Fassung 2 nannte Fotos', async ({ page }) => {
+test('Datenschutz Fassung 4: Änderungsliste nennt „Serie pausieren“; Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	await page.getByText('Neu in Fassung 3').click();
+	// Seit Erfolge EF-1 zeigt die Seite die Liste der Fassung 4; Fassung 2 (Fotos, Aktivitäten, Messwerte) und
+	// Fassung 3 (Verschlüsselung, F-E4) prüft consentText.test.js
+	await page.getByText('Neu in Fassung 4').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('Neu: Verschlüsselung auf deinem Gerät');
-	await expect(list).toContainText('erst nach dem Einrichten hoch');
-	await expect(list).toContainText('Aktivitäten außerhalb des Studios');
+	await expect(list).toContainText('Serie pausieren');
+	await expect(list).toContainText('nur Datum, kein Grund');
 	await expect(page.getByText(/Angaben zu Körper und Gesundheit \(Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen\) und Fortschrittsfotos verschlüsselt die App/)).toBeVisible();
 });
 

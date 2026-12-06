@@ -327,7 +327,7 @@ test('Info-Knopf (N10): Punkt 22 px, Trefferfläche 44 × 44, Name „Warum: …
 	assert.match(b, /stroke-width="3"/);
 	assert.match(b, /e\.key === 'Escape'/);
 	// Kein sichtbares „Warum?“ mehr an den umgestellten Stellen; der zugängliche Name nennt den Titel
-	for (const f of ['lib/CheckItems.svelte', 'lib/ChangeList.svelte', 'lib/TipCard.svelte', 'lib/TipLine.svelte', 'lib/SuggestSheet.svelte', 'lib/ShoulderField.svelte',
+	for (const f of ['lib/CheckItems.svelte', 'lib/ChangeList.svelte', 'lib/TipCard.svelte', 'lib/TipLine.svelte', 'lib/PlanPreview.svelte', 'lib/ShoulderField.svelte',
 		'lib/RestrictionSheet.svelte', 'routes/plan/aktualisieren/+page.svelte', 'routes/einstellungen/training/+page.svelte']) {
 		const src = read(`src/${f}`);
 		assert.match(src, /<InfoButton /, f);

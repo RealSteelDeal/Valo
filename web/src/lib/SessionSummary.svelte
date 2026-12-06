@@ -6,6 +6,12 @@
 	import { pickTips, readTipContext } from './tips.js';
 	import { canFetchHealth, importInfo, nearbyText, NO_HR_TEXT } from './hrImport.js';
 	import HealthHrButton from './HealthHrButton.svelte';
+	import { pb } from './pb.js';
+	import { onboarding, offerNotify, withOnboarding } from './onboarding.js';
+	import { pushSupport, deviceEnabled, enablePush, refreshPush } from './push.js';
+	import { localEnabled, enableLocal } from './localNotify.js';
+	import OkText from './OkText.svelte';
+	import Bell from '@lucide/svelte/icons/bell';
 
 	let { sum } = $props();
 	let outbox = $state(readOutbox());
@@ -29,9 +35,44 @@
 			: nearbyText(list, hrSession) || NO_HR_TEXT;
 	}
 
+	// Mitteilungen erst nach einer gespeicherten Einheit anbieten (Einfach E7, Konzept 4.5): nur neue Konten mit
+	// Onboarding-Stand, einmal (danach unter Einstellungen → Mitteilungen); der System-Dialog kommt erst nach dem
+	// Antippen, nie während der Einheit.
+	let support = $state('none');
+	let offer = $state(false);
+	let offerMsg = $state('');
+	let offerOk = $state(false);
+	let offerBusy = $state(false);
+	function closeOffer() {
+		onboarding.set(withOnboarding(onboarding.get(), { offer: 'closed' }));
+		offer = false;
+	}
+	async function turnOn() {
+		offerBusy = true;
+		offerMsg = '';
+		try {
+			if (support === 'native') await enableLocal();
+			else {
+				await enablePush();
+				refreshPush();
+			}
+			offerOk = true;
+			onboarding.set(withOnboarding(onboarding.get(), { offer: 'closed' }));
+		} catch (e) {
+			offerMsg = e?.message === 'denied' ? 'Im System blockiert – in den Einstellungen des Geräts erlauben.' : !navigator.onLine ? 'Kein Netz – später unter Einstellungen → Mitteilungen.' : 'Hat nicht geklappt – unter Einstellungen → Mitteilungen erneut versuchen.';
+		}
+		offerBusy = false;
+	}
+
 	let tip = $state(null); // einmal beim Öffnen gewählt
 	onMount(() => {
-		if (sum) tip = pickTips(readTipContext(new Date()), 'summary')[0] || null;
+		if (sum) {
+			support = pushSupport();
+			offer = offerNotify({ record: pb.authStore.record, state: onboarding.get(), support, enabled: support === 'native' ? localEnabled() : support === 'ok' && deviceEnabled() });
+			// nur einmal (Konzept 4.5: nach der ersten Einheit): beim Zeigen gemerkt, danach wieder der Tipp
+			if (offer) onboarding.set(withOnboarding(onboarding.get(), { offer: 'shown' }));
+		}
+		if (sum && !offer) tip = pickTips(readTipContext(new Date()), 'summary')[0] || null;
 		return onOutbox((items) => (outbox = items));
 	});
 	import Check from '@lucide/svelte/icons/check';
@@ -69,6 +110,27 @@
 						<li><b>{r.name}</b><span>{recordText(r)}</span></li>
 					{/each}
 				</ul>
+			</section>
+		{/if}
+		{#if offer}
+			<section class="card offer" aria-labelledby="offer-h" data-offer={support}>
+				<h2 id="offer-h"><Bell class="ti" aria-hidden="true" />{support === 'install' ? 'Erst zum Home-Bildschirm' : 'Mitteilungen einschalten?'}</h2>
+				{#if offerOk}
+					<OkText text="Mitteilungen sind an." ok />
+					<p class="otx">Passen die Uhrzeiten deiner Erinnerungen?</p>
+					<a class="tl-textbtn olink" href="/plan">Wochenplan ansehen</a>
+				{:else if support === 'install'}
+					<p class="otx">Pausen-Ende und Erinnerungen auch bei gesperrtem Bildschirm: In Safari über „Teilen“ → „Zum Home-Bildschirm“ hinzufügen, dann unter Einstellungen → Mitteilungen einschalten.</p>
+					<button type="button" class="tl-textbtn" onclick={closeOffer}>Nicht jetzt</button>
+				{:else}
+					<p class="otx">Pausen-Ende und Erinnerungen auch bei gesperrtem Bildschirm. Die Uhrzeiten kommen aus deinem Wochenplan.</p>
+					{#if offerMsg}<p class="otx err" role="alert">{offerMsg}</p>{/if}
+					<div class="orow">
+						<button type="button" class="secondary" disabled={offerBusy} aria-busy={offerBusy} onclick={turnOn}>Einschalten</button>
+						<button type="button" class="tl-textbtn" onclick={closeOffer}>Nicht jetzt</button>
+						<a class="tl-textbtn" href="/plan">Wochenplan ansehen</a>
+					</div>
+				{/if}
 			</section>
 		{/if}
 		<TipCard {tip} compact />
@@ -113,4 +175,10 @@
 	.go { width: 100%; min-height: 52px; font-size: 17px; }
 	.hrnote { margin: 0; font-size: 14px; text-align: left; }
 	.go.primary { margin-top: 8px; }
+	.offer { text-align: left; display: grid; gap: 8px; }
+	.offer h2 { font-size: 18px; }
+	.otx { margin: 0; font-size: 15px; line-height: 1.45; }
+	.otx.err { color: var(--destructive-ink); font-size: 14px; }
+	.olink { justify-self: start; }
+	.orow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 </style>
