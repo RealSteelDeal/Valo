@@ -121,7 +121,11 @@
 	{#if server === null}
 		<p class="mute">Einheiten werden geladen …</p>
 	{:else if !rows.length}
-		<p class="mute">Noch keine Einheit erfasst.</p>
+		<!-- Leerzustand (Einfach 3.3): ein Satz, eine Aktion -->
+		<section class="card empty" data-empty="">
+			<p>Hier erscheinen deine Trainings. Starte eins auf der Startseite – oder trag ein vergangenes nach.</p>
+			<a class="btn primary" href="/">Zur Startseite</a>
+		</section>
 	{:else}
 		{#each rows as m (m.label)}
 			<section>
@@ -155,6 +159,8 @@
 	:global(.notice) { margin-top: 14px; font-weight: 600; }
 	section { margin-top: var(--section-gap); }
 	.month { margin: 0 0 8px; }
+	.empty { display: grid; gap: 12px; }
+	.empty p { margin: 0; font-size: 15px; line-height: 1.45; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
 	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--ink); text-decoration: none; }

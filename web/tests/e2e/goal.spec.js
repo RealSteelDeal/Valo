@@ -18,23 +18,24 @@ test('Soll liegt am Konto: alte Wochen behalten ihr Soll, zweites Gerät sieht d
 		}
 	});
 	await login(page);
-	await expect(page.locator('.kpi').filter({ hasText: 'Zone 2' })).toContainText('/40 min');
+	await expect(page.getByTestId('week-line')).toContainText('/40 min'); // Satzzeile statt Kacheln (V12 b)
 
 	await page.getByRole('link', { name: 'Auswertung' }).click();
-	await expect(page.locator('.now')).toContainText('/ 40 min');
+	await expect(page.locator('.now')).toContainText('Soll 40 min');
+	await page.locator('#wochen > summary').click(); // Wochen im Detail als Akkordeon (V17 b)
 	const soll = await page.locator('tbody tr td:nth-child(4)').allTextContents();
 	expect(soll[0]).toMatch(/\/40$/);
 	expect(soll.length).toBeGreaterThanOrEqual(4); // ab der Woche der ersten Einheit
 	expect(soll.slice(1).every((t) => t.endsWith('/56'))).toBe(true);
 	await page.getByText('Wie wird das Soll berechnet?').click();
-	await expect(page.locator('details.info').first()).toContainText('Soll aus deinem Wochenplan');
-	await expect(page.locator('details.info').first()).toContainText('Gilt ab');
+	await expect(page.locator('#wochen details.info')).toContainText('Soll aus deinem Wochenplan');
+	await expect(page.locator('#wochen details.info')).toContainText('Gilt ab');
 
 	const other = await browser.newPage();
 	await mockApi(other, { db });
 	await login(other);
 	await other.goto('/auswertung');
-	await expect(other.locator('.now')).toContainText('/ 40 min');
+	await expect(other.locator('.now')).toContainText('Soll 40 min');
 	await other.close();
 });
 

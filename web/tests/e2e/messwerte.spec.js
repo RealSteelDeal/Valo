@@ -20,6 +20,12 @@ async function openKoerper(page) {
 	await page.getByText('Körperfett, Umfänge und mehr').click();
 }
 
+/** „Einträge“ ist seit E3 ein Akkordeon (V14 a): aufklappen, falls noch zu. */
+async function openEntries(page) {
+	const d = page.locator('#eintraege');
+	if (!(await d.evaluate((e) => e.open))) await d.locator('summary').click();
+}
+
 test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge, Verlauf und CSV', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
@@ -62,6 +68,7 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect.poll(() => db.user.body_more.log).toEqual([{ date: today(), v: { [key]: 38.5 } }]);
 	expect(db.user.body_log).toEqual([{ date: daysAgo(3), kg: 80 }]);
+	await openEntries(page);
 	await expect(page.locator('.list').getByText('Wade 38,5 cm')).toBeVisible();
 
 	// zweiter Wert über das Bearbeiten-Sheet eines älteren Tags
@@ -113,6 +120,7 @@ test('ausblenden mit Rückgängig, Werte bleiben, Standardwert ausblenden und wi
 	await expect.poll(() => db.user.body_more.defs[0].off).toBe(true);
 	expect(db.user.body_more.log).toEqual([{ date: daysAgo(2), v: { uwade01: 38 } }]);
 	// Werte bleiben in Einträgen und Verlauf
+	await openEntries(page);
 	await expect(page.locator('.list').getByText('Wade 38 cm')).toBeVisible();
 	await expect(page.getByLabel('Wert').locator('option', { hasText: 'Wade (cm)' })).toHaveCount(1);
 
@@ -160,6 +168,7 @@ test('Bearbeiten-Sheet: Eingaben einer Zeile bündig, auch wenn ein langer Name 
 	await page.setViewportSize({ width: 360, height: 780 });
 	await login(page);
 	await page.getByRole('link', { name: 'Körper', exact: true }).click();
+	await openEntries(page);
 	await page.getByRole('button', { name: /^Eintrag vom .* bearbeiten$/ }).first().click();
 	const edit = page.getByRole('dialog');
 	// beide in einem Zug messen: das Sheet gleitet beim Öffnen noch herein
@@ -203,6 +212,7 @@ test('offline eintragen und nachreichen; Tag löschen leert body_log und body_mo
 	await page.getByRole('textbox', { name: 'Wade (cm)' }).fill('38');
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect(page.getByText('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.')).toBeVisible();
+	await openEntries(page);
 	await expect(page.locator('.list').getByText('80 kg · Wade 38 cm')).toBeVisible();
 	expect(db.user.body_more.log).toEqual([]);
 
@@ -246,6 +256,7 @@ test('Konto mit Verschlüsselung: eigene Messwerte gehen nur als enc_body_more h
 	await page.getByRole('textbox', { name: 'Wade (cm)' }).fill('38');
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect.poll(() => db.patches.filter((p) => 'enc_body_more' in p).length).toBeGreaterThan(0);
+	await openEntries(page);
 	await expect(page.locator('.list').getByText('Wade 38 cm')).toBeVisible();
 	// Gegenprobe: entschlüsselt steht der Messwert drin (Anlegen und Eintragen können zwei Uploads sein: auf den Wert warten)
 	const decrypt = (blob) => page.evaluate(async ({ uid, kid, dek, blob }) => {

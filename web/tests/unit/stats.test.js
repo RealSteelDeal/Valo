@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData } from '../../src/lib/stats.js';
+import { buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, weekSentence, loadAverage } from '../../src/lib/stats.js';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 
@@ -384,4 +384,37 @@ test('P4-2: Auswertungs-Daten laden Aktivitäten ohne Notiz; Fehler nur dort lä
 	assert.equal(d2.activities.length, 1, 'letzter Stand bleibt');
 	pb.authStore.clear();
 	localStorage.clear();
+});
+
+test('weekSentence: Kopfsatz der Auswertung aus Soll und Ist, ohne Lob und Ampel (V17 b)', () => {
+	const w = (kraft, kraftSoll, zone2, soll) => ({ kraft, kraftSoll, zone2, soll });
+	assert.equal(weekSentence(w(2, 2, 75, 40)), 'Kraft-Soll erreicht, Zone 2 auch.');
+	assert.equal(weekSentence(w(2, 2, 20, 40)), 'Kraft-Soll erreicht, Zone 2 noch 20 min offen.');
+	assert.equal(weekSentence(w(1, 2, 40, 40)), 'Zone-2-Soll erreicht, noch 1 Krafttag offen.');
+	assert.equal(weekSentence(w(0, 2, 0, 40)), 'Noch offen: 2 Krafttage und 40 min Zone 2.');
+	assert.equal(weekSentence(w(3, 2, 0, 0)), 'Kraft-Soll erreicht.'); // mehr als das Soll: kein Lob, nur erreicht
+	assert.equal(weekSentence(w(1, 3, 0, 0)), 'Noch offen: 2 Krafttage.');
+	assert.equal(weekSentence(w(0, 0, 19.4, 20)), 'Noch offen: 1 min Zone 2.'); // aufgerundet: 0,6 min sind noch offen
+	assert.equal(weekSentence(w(0, 0, 25, 20)), 'Zone-2-Soll erreicht.');
+	assert.equal(weekSentence(w(1, 0, 10, 0)), 'Für diese Woche ist kein Soll geplant.');
+	assert.equal(weekSentence(null), '');
+	// aus weekSummary: dieselben Felder
+	const [now] = weekSummary([], { goal: { kraft: 2, zone2: 40 }, weeks: 1 });
+	assert.equal(weekSentence(now), 'Noch offen: 2 Krafttage und 40 min Zone 2.');
+	// keine Wertung über das Soll hinaus und keine Ampelwörter
+	for (const t of [weekSentence(w(5, 2, 200, 40)), weekSentence(w(0, 2, 0, 40))]) assert.doesNotMatch(t, /super|toll|gut|schlecht|rot|grün|!/i);
+});
+
+test('loadAverage: Ø nur über abgeschlossene Wochen mit Anstrengung, Beschriftung aus der echten Anzahl', () => {
+	const wk = (d, load, rated) => ({ start: new Date(2026, 10, d), load, rated });
+	const now = wk(30, 500, 1); // laufende Woche zählt nie
+	// erst eine abgeschlossene Woche seit der ersten Einheit: kein Schnitt
+	assert.deepEqual(loadAverage([wk(16, 0, 0), wk(23, 840, 2), now], new Date(2026, 10, 23)), { avg: 0, n: 0 });
+	// zwei Wochen: „Ø 2 Wochen“, nicht „Ø 4 Wochen“
+	assert.deepEqual(loadAverage([wk(16, 600, 1), wk(23, 800, 2), now], new Date(2026, 10, 16)), { avg: 700, n: 2 });
+	// Woche ohne Anstrengungsangabe drückt den Schnitt nicht
+	assert.deepEqual(loadAverage([wk(2, 900, 1), wk(9, 0, 0), wk(16, 600, 1), wk(23, 900, 1), now]), { avg: 800, n: 3 });
+	// höchstens die letzten 4 abgeschlossenen Wochen
+	assert.equal(loadAverage([wk(26 - 35, 9999, 1), wk(2, 400, 1), wk(9, 400, 1), wk(16, 400, 1), wk(23, 400, 1), now]).avg, 400);
+	assert.deepEqual(loadAverage([now]), { avg: 0, n: 0 });
 });

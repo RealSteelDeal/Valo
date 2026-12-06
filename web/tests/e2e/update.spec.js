@@ -161,7 +161,9 @@ test('Eingetippt, aber nicht gespeichert: kein Neuladen, auch ohne Fokus im Feld
 	// fertig, wären kurz keine Schreibzugriffe offen, obwohl einer noch kommt. `dirty` fällt erst nach dem PATCH.
 	const writes = await trackApiWrites(page);
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
-	await expect(kg).toHaveValue('');
+	// heute eingetragen: das Formular klappt zur Zeile „Heute … · Ändern · + Tag“ zu (V14 a), nichts bleibt ungespeichert
+	await expect(kg).toHaveCount(0);
+	await expect(page.locator('.todayrow')).toContainText('Heute 81,4 kg');
 	const synced = () => page.evaluate(() => ['tl-body_log', 'tl-profile'].every((k) => {
 		const st = JSON.parse(localStorage.getItem(k) || 'null');
 		return !!st && !st.dirty;
