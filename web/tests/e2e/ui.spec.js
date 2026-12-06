@@ -493,7 +493,7 @@ for (const width of [390, 360]) {
 		await expect(page).toHaveURL(/\/willkommen$/);
 		const steps = [['Willkommen', 'Los geht’s'], ['Deine Daten', 'Einverstanden'], ['Über dich', 'Überspringen'], ['Erfahrung und Zeit', 'Überspringen'], ['Deine Ziele', 'Überspringen'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Überspringen'], ['Dein Plan', null]];
 		for (const [title, go] of steps) {
-			await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+			await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), title).toBeLessThanOrEqual(width);
 			const eyebrow = page.locator('main.ob .tl-page-eyebrow');
 			if (await eyebrow.count()) await expect(eyebrow, title).toBeInViewport({ ratio: 1 });
