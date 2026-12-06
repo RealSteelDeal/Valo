@@ -1,7 +1,8 @@
 // Package account bündelt die Server-Teile des Freunde-Pakets (docs/konzepte/freunde.md): öffentliche Angaben zur
 // App (/api/about), Einwilligungsprotokoll (/api/account/consent), Datenexport (/api/account/export), Konto löschen
-// (/api/account/delete, /api/account/exists) mit Lösch-Liste in pb_data/tl_private; später Einladung und Reset-Code.
-// Stand F2: ohne Einladung; die Registrierung bleibt zu (users.createRule null).
+// (/api/account/delete, /api/account/exists) mit Lösch-Liste in pb_data/tl_private, seit F7 Einladungs- und Reset-Codes
+// (/api/invite*, /api/account/reset) mit Code-Pepper in pb_data/tl_private. Die Registrierung (Einlösen eines
+// Einladungscodes, F8) fehlt noch: users.createRule bleibt null, Einladungen erzeugen ist bis dahin zu (RegistrationOpen).
 //
 // Datenschutz: Antworten und Logs enthalten keine E-Mail-Adressen, Codes oder Inhalte, nur Anzahlen und IDs.
 // Das Paket liest am Konto nie Trainingsprofil, Körperdaten oder Tipps.
@@ -43,6 +44,17 @@ type Service struct {
 	existsHits  *limit.Limiter
 	exportHits  *limit.Limiter
 	countHits   *limit.Limiter
+	inviteHits  *limit.Limiter // Codes erzeugen je Konto
+	codeFails   *limit.Limiter // abgewiesene Code-Prüfungen je IP
+	codeGlobal  *limit.Limiter // abgewiesene Code-Prüfungen insgesamt (Deckel gegen verteiltes Raten)
+	resetFails  *limit.Limiter // falsche Reset-Codes je gefundenem Konto
+
+	// Open: Einladungen dürfen erzeugt werden (Registrierung offen). Vorgabe RegistrationOpen; Tests setzen es selbst.
+	Open bool
+
+	pepperMu sync.Mutex
+	pepper   []byte
+	codeMu   sync.Mutex // Kontingent prüfen und Code anlegen in einem Schritt
 
 	listMu sync.Mutex // Lösch-Liste in tl_private
 
@@ -61,6 +73,11 @@ func New(app core.App, cfg Config) *Service {
 		existsHits:  limit.New(existsLimit, deleteWindow),
 		exportHits:  limit.New(exportLimit, time.Hour),
 		countHits:   limit.New(countLimit, time.Hour),
+		inviteHits:  limit.New(inviteLimit, time.Hour),
+		codeFails:   limit.New(codeFailLimit, codeFailWindow),
+		codeGlobal:  limit.New(codeGlobalLimit, time.Hour),
+		resetFails:  limit.New(resetFailLimit, resetTTL),
+		Open:        RegistrationOpen,
 	}
 }
 
@@ -84,6 +101,13 @@ func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
 	g.GET("/export", s.handleExport).Bind(apis.RequireAuth("users"))
 	g.POST("/delete", s.handleDelete).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
 	g.GET("/exists", s.handleExists)
+	g.POST("/reset", s.handleAccountReset).Bind(apis.BodyLimit(4096))
+	inv := r.Group("/api/invite")
+	inv.Bind(apis.RequireAuth("users"))
+	inv.POST("", s.handleInviteCreate).Bind(apis.BodyLimit(4096))
+	inv.GET("/list", s.handleInviteList)
+	inv.POST("/revoke", s.handleInviteRevoke).Bind(apis.BodyLimit(4096))
+	inv.POST("/reset", s.handleResetCreate).Bind(apis.BodyLimit(4096))
 }
 
 var errConsentLocked = errors.New("Das Einwilligungsprotokoll ist nicht änderbar.")

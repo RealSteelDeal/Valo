@@ -31,6 +31,10 @@
 	import { readConsent, onConsent, hasB } from '$lib/consent';
 	import PasswordSheet from '$lib/PasswordSheet.svelte';
 	import DeleteAccountSheet from '$lib/DeleteAccountSheet.svelte';
+	import InviteSettings from '$lib/InviteSettings.svelte';
+	import { loadInvites, showInvites, inviteTeaser } from '$lib/invite';
+	import { isLegacyAccount } from '$lib/legacy';
+	import Users from '@lucide/svelte/icons/users';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { LockedError } from '$lib/userField';
 	import { isNative } from '$lib/platform';
@@ -332,6 +336,7 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		refreshStatus();
+		if (online) loadInvites().then((l) => { inviteList = l; }).catch(() => {});
 		const sync = () => {
 			if (saveState !== 'speichert') n = readNotify();
 			if (profState !== 'speichert' && profState !== 'ungültig') { prof = readProfile(); savedBody = bodyOf(prof); }
@@ -402,7 +407,7 @@
 	// Eine Seite mit vier Gruppen (Verschlanken N14, V10 a): je Zeile ein Link oder ein Akkordeon mit Kurzfassung des
 	// Stands; Handlungsbedarf als Markierung im Teaser. Anker öffnen ihr Akkordeon (auch #pulsgurt/#health-puls im
 	// Akkordeon „Puls & Verbindungen“) und scrollen zum Ziel.
-	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, datenschutz: false, daten: false, 'konto-loeschen': false });
+	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, freunde: false, datenschutz: false, daten: false, 'konto-loeschen': false });
 	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten', erfolge: 'tipps' };
 	async function openFromHash() {
 		const id = decodeURIComponent(location.hash.slice(1));
@@ -428,6 +433,9 @@
 	// Verschlüsselung (F-E4): eigene Unterseite, hier nur der Stand als Kurzfassung.
 	let vaultSt = $state(vaultStatus());
 	const email = $derived(authRec?.email || '');
+	// Freunde (F7): Stand der Einladungen; das Akkordeon steht mit Kontingent bzw. Einladungen, ohne Stand beim Bestandskonto
+	let inviteList = $state(null);
+	const inviteShown = $derived(showInvites(inviteList, isLegacyAccount(authRec)));
 	let pwOpen = $state(false);
 	let pwMsg = $state('');
 	let delOpen = $state(false);
@@ -735,6 +743,11 @@
 				{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok saved /></p>{/if}
 			</div>
 		</Disclosure>
+		{#if inviteShown}
+			<Disclosure variant="teaser" id="freunde" level={3} icon={Users} title="Freunde" teaser={inviteTeaser(inviteList, online)} flags={netFlag} bind:open={acc.freunde}>
+				<InviteSettings {online} active={acc.freunde} bind:list={inviteList} />
+			</Disclosure>
+		{/if}
 		<a class="tl-acc-link" id="verschluesselung" href="/einstellungen/sicherheit" data-vault={vaultSt}>
 			<span class="dc-icon" aria-hidden="true"><ShieldCheck /></span>
 			<span class="dc-body"><span class="dc-title">Verschlüsselung</span><span class="dc-teaser">{vaultSummary(vaultSt)}</span></span>

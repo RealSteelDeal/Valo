@@ -101,8 +101,22 @@ function helperClient() {
  * true = Konto gewechselt (dann neu laden). Bei `ask` ruft die Seite `commit` erst nach „Trotzdem verwerfen“.
  * Fehler der Anmeldung werfen wie `authWithPassword`.
  */
-export async function signIn(email, password, { client = helperClient(), exists = accountExists, pending = devicePending, replan = refreshPush } = {}) {
-	const auth = await client.collection('users').authWithPassword(email, password);
+export async function signIn(email, password, { client = helperClient(), ...opts } = {}) {
+	return decideAuth(await client.collection('users').authWithPassword(email, password), opts);
+}
+
+/**
+ * Passwort mit einem Code des Einladenden neu setzen (Freunde-Paket F7, Konzept 3.5): `POST /api/account/reset`
+ * antwortet wie die Anmeldung; danach dieselbe Entscheidung über die lokalen Daten wie `signIn` (D24), damit ein
+ * Gerät mit Wartendem eines anderen Kontos nichts beim zurückgesetzten Konto ablegt. Das Passwort ist am Server schon
+ * gesetzt, auch wenn die Seite danach „Abbrechen“ wählt. Fehler werfen wie `pb.send` (Texte über `resetError` in invite.js).
+ */
+export async function resetPassword({ email, code, password }, { client = helperClient(), ...opts } = {}) {
+	const auth = await client.send('/api/account/reset', { method: 'POST', body: { email: String(email || '').trim(), code, password } });
+	return decideAuth(auth, opts);
+}
+
+async function decideAuth(auth, { exists = accountExists, pending = devicePending, replan = refreshPush } = {}) {
 	const uid = auth.record.id;
 	const owner = deviceOwner();
 	const waiting = !!owner && owner !== uid && hasPending(await pending());

@@ -64,3 +64,46 @@ func TestIPKey(t *testing.T) {
 		}
 	}
 }
+
+func TestLimiterBlockedAndUndo(t *testing.T) {
+	l := New(2, time.Minute)
+	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	if l.Blocked("a", t0) {
+		t.Fatal("leer gesperrt")
+	}
+	l.Allow("a", t0)
+	l.Allow("a", t0.Add(time.Second))
+	if !l.Blocked("a", t0.Add(2*time.Second)) {
+		t.Fatal("voll, aber nicht gesperrt")
+	}
+	if l.Blocked("b", t0) {
+		t.Fatal("anderer Schlüssel gesperrt")
+	}
+	l.Undo("a", t0.Add(time.Second))
+	if l.Blocked("a", t0.Add(2*time.Second)) {
+		t.Fatal("Undo gibt den Platz nicht zurück")
+	}
+	l.Undo("a", t0.Add(time.Hour)) // unbekannter Zeitpunkt: nichts passiert
+	if !l.Allow("a", t0.Add(3*time.Second)) || l.Allow("a", t0.Add(4*time.Second)) {
+		t.Fatal("nach Undo stimmt die Zählung nicht")
+	}
+	if l.Blocked("a", t0.Add(2*time.Minute)) {
+		t.Fatal("abgelaufene Treffer sperren weiter")
+	}
+}
+
+func TestLimiterReset(t *testing.T) {
+	l := New(2, time.Minute)
+	t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	l.Allow("a", t0)
+	l.Allow("a", t0)
+	l.Allow("b", t0)
+	l.Reset("a")
+	if l.Blocked("a", t0) || !l.Allow("a", t0) || !l.Allow("a", t0) || l.Allow("a", t0) {
+		t.Fatal("Reset leert den Schlüssel nicht")
+	}
+	if !l.Allow("b", t0) || l.Allow("b", t0) {
+		t.Fatal("Reset trifft einen anderen Schlüssel")
+	}
+	l.Reset("unbekannt") // nichts passiert
+}
