@@ -69,7 +69,7 @@ const VAULT_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_
 // created vor dem Stichtag LEGACY_BEFORE (coach.js): Bestandskonto mit Meiden-Rückfall und Schulter-Vorschlag.
 // `onboarding.privacy` = Fassung, zu der die App schon gefragt hat (Freunde F6): Das Bestandskonto sieht „Deine Daten“
 // sonst beim ersten Start; Tests dafür nehmen presetAskPrivacy().
-const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z', onboarding: { v: 1, privacy: 5 } };
+const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z', onboarding: { v: 1, privacy: 6 } }; // privacy = aktuelle Fassung (ABOUT.policy)
 
 // `db` aus einem früheren Aufruf übergeben, um ein zweites Gerät mit demselben Konto zu simulieren.
 // templates.blocks ist in PocketBase ein Pflicht-JSON-Feld: [] oder null gilt als leer.
@@ -529,7 +529,7 @@ export function presetNewAccount({ onboarding, standard = false, consent = true 
 		...base,
 		user: { ...plain, created: '2026-12-04 10:00:00.000Z', phase_log: [], ...(state ? { onboarding: { v: 1, ...state } } : {}) },
 		// Seit F6 kommt ein neues Konto mit Einwilligung A (Registrierung, F8); consent: false = im Dashboard angelegt
-		consent: consent ? [{ kind: 'a', given: true, text: 'a1', policy: 5, source: 'register', at: '2026-12-04T10:00:00Z' }] : []
+		consent: consent ? [{ kind: 'a', given: true, text: 'a1', policy: ABOUT.policy, source: 'register', at: '2026-12-04T10:00:00Z' }] : []
 	};
 }
 
