@@ -69,7 +69,9 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  */
 export function weekLine(week) {
 	if (!week) return [];
-	const parts = [week.kraftSoll ? `Kraft ${week.kraft}/${week.kraftSoll}` : `Kraft ${week.kraft}`];
+	const parts = [];
+	if (week.kraftSoll) parts.push(`Kraft ${week.kraft}/${week.kraftSoll}`);
+	else if (week.kraft) parts.push(`Kraft ${week.kraft}`);
 	const z = Math.round(week.zone2 || 0);
 	if (week.soll) parts.push(`Zone 2 ${z}/${week.soll} min`);
 	else if (z) parts.push(`Zone 2 ${z} min`);

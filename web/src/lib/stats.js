@@ -312,6 +312,17 @@ export function weekSentence(week) {
 	return `Noch offen: ${days(kOpen)} und ${zOpen} min Zone 2.`;
 }
 
+/**
+ * Teaser „Trainingslast“: Ø der abgeschlossenen Wochen (höchstens 4) ab `from` (Woche der ersten Einheit), nur Wochen
+ * mit Anstrengungsangabe (`rated`), sonst drückte eine Woche ohne Angabe den Schnitt. `n` = gemittelte Wochen für die
+ * Beschriftung; erst ab 2 Wochen ein Wert (G), eine einzelne Woche ist kein Schnitt.
+ */
+export function loadAverage(weeks, from = null) {
+	const done = weeks.slice(0, -1).filter((k) => !from || k.start >= from).slice(-4).filter((k) => k.rated > 0 && k.load > 0);
+	if (done.length < 2) return { avg: 0, n: 0 };
+	return { avg: done.reduce((a, k) => a + k.load, 0) / done.length, n: done.length };
+}
+
 const pad = (n) => String(n).padStart(2, '0');
 export const fmtDate = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 const dec = (n) => (n === '' || n == null ? '' : String(n).replace('.', ','));

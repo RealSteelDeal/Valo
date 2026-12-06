@@ -221,3 +221,24 @@ test('Info-Blase hinter einem Sheet: Escape schließt das Sheet, danach die Blas
 	await page.keyboard.press('Escape');
 	await expect(page.locator('#xi-bmi')).toHaveCount(0);
 });
+
+test('Heutiger Eintrag kommt erst mit dem Abgleich: angefangene Eingabe bleibt samt Schutz vor dem Neuladen', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
+	db.user.body_log = [{ date: daysAgo(1), kg: 80 }];
+	await login(page);
+	await page.goto('/koerper');
+	const input = page.getByLabel('Gewicht in kg');
+	await input.fill('78,4');
+	// ein anderes Gerät hat heute schon eingetragen; der Abgleich (hier bei „online“) bringt den Eintrag nach
+	db.user.body_log = [{ date: daysAgo(1), kg: 80 }, { date: today(), kg: 78.9 }];
+	await page.evaluate(() => window.dispatchEvent(new Event('online')));
+	await expect(page.getByText('Für diesen Tag gibt es schon Werte (78,9 kg).', { exact: false })).toBeVisible();
+	await expect(input).toHaveValue('78,4');
+	await expect(input).toBeFocused();
+	await expect(page.locator('form[data-unsaved]')).toHaveCount(1);
+	await expect(page.locator('.todayrow')).toHaveCount(0);
+	// ohne Fokus und ohne Eingabe: wieder die Zeile
+	await page.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.locator('.todayrow')).toContainText('Heute 78,9 kg');
+});

@@ -53,7 +53,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page.locator('.legend')).not.toContainText('Aufwärmen');
 	// Wochen im Detail liegen im Akkordeon (V17 b)
 	await page.locator('#wochen > summary').click();
-	await expect(page.locator('thead th')).toHaveText(['KW', 'Kraft', 'Weitere Einheiten', 'Zone 2', 'Weiteres Cardio', 'Summe', 'Last']);
+	await expect(page.locator('thead th')).toHaveText(['KW', 'Kraft', 'Weitere Einheiten', 'Zone 2', 'Weiteres Cardio', 'Ausdauer zusammen', 'Last']);
 	// ab der Woche der ersten Einheit (vor 15 Tagen), keine Nullzeilen davor; 3 oder 4 Wochen je nach Wochentag
 	const ws = (iso) => Date.parse(mondayIn(Date.parse(iso)));
 	const rows = Math.round((ws(new Date().toISOString()) - ws(daysAgo(15))) / (7 * 86400000)) + 1;

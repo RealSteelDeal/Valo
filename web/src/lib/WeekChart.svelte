@@ -96,7 +96,7 @@
 			<span>Zone 2: {k.zone2} von {k.soll} min</span>
 			<span>Weiteres Cardio:&nbsp;{k.warm}&nbsp;min</span>
 			{#if k.outside}<span class="outs">davon außerhalb:&nbsp;{k.outside}&nbsp;min</span>{/if}
-			<span>Summe: {k.total} min</span>
+			<span>Ausdauer zusammen:&nbsp;{k.total}&nbsp;min</span>
 			{#if k.pending}<span class="pend">inkl. noch nicht hochgeladen</span>{/if}
 		</div>
 	{/if}

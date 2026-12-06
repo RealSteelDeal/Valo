@@ -8,7 +8,7 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
+	import { loadStatsData, buildEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, WHO_MINUTES, weekStart } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -48,7 +48,7 @@
 	let actUploaded = $state(readUploadedActivities());
 
 	const entries = $derived(data ? buildEntries(data, outbox, catalog) : []);
-	// Aktivitäten außerhalb (P4-2): zählen bei „Weitere Einheiten“, zählende Minuten bei „Weiteres Cardio“ und Summe.
+	// Aktivitäten außerhalb (P4-2): zählen bei „Weitere Einheiten“, zählende Minuten bei „Weiteres Cardio“ und „Ausdauer zusammen“.
 	const activities = $derived(data ? buildActivities(data, actQueue, recentActivityUploads(actUploaded, data.at)) : []);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), activities }));
 	const now = $derived(weeks[weeks.length - 1]);
@@ -76,13 +76,10 @@
 		// Soll als Bezug darunter (N13): „120/40 min“ passte bei 360 px nicht in die Zelle
 		{ key: 'kraft', label: 'Krafttage', value: String(now.kraft), lines: now.kraftSoll ? [`Soll ${now.kraftSoll}`] : [] },
 		{ key: 'zone2', label: 'Zone 2', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: now.soll ? [`Soll ${now.soll}\u00a0min`] : [] },
-		{ key: 'warm', label: 'Weiteres Cardio', value: fmtNum(now.warm, 0), unit: '\u00a0min', lines: now.outside ? [`davon ${fmtNum(now.outside, 0)}\u00a0min außerhalb`] : [] }
+		{ key: 'warm', label: 'Weiteres Cardio', value: fmtNum(now.warm, 0), unit: '\u00a0min', lines: now.outside ? [`davon ${fmtNum(now.outside, 0)} außerhalb`] : [] } // Einheit steht am Wert, wie in der Tabelle
 	]);
 	// Teaser der Akkordeons: je ein Wert ohne Rechnen (N8)
-	const loadAvg = $derived.by(() => {
-		const done = weeks.slice(0, -1).filter((k) => !firstWeek || k.start >= firstWeek).slice(-4);
-		return done.length ? done.reduce((a, k) => a + k.load, 0) / done.length : 0;
-	});
+	const loadAvg = $derived(loadAverage(weeks, firstWeek));
 	const sollWeeks = $derived(shownWeeks.slice(0, -1).filter((k) => k.kraftSoll > 0).length);
 	const sollMet = $derived(shownWeeks.slice(0, -1).filter((k) => k.kraftSoll > 0 && k.kraft >= k.kraftSoll).length);
 	// Sätze je Muskelgruppe: große Gruppen mit Soll, die diese Woche schon erreicht sind
@@ -288,7 +285,7 @@
 						</Disclosure>
 					</Disclosure>
 
-					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg}{' · '}Ø 4 Wochen <b>{fmtNum(loadAvg, 0)}</b>{/if}{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
+					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg.n}{' · '}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{/if}{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
 					<Disclosure variant="teaser" class="load" id="trainingslast" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
 						{#if weeks.some((k) => k.load)}
 							<LineChart
@@ -319,7 +316,7 @@
 					<Disclosure variant="teaser" class="wdet" id="wochen" icon={Table} title="Wochen im Detail" teaser={weeksTeaser}>
 						<div class="tablewrap">
 							<table class="weeks">
-								<thead><tr><th>KW</th><th>Kraft</th><th>Weitere Einheiten</th><th>Zone&nbsp;2</th><th>Weiteres Cardio</th><th>Summe</th><th>Last</th></tr></thead>
+								<thead><tr><th>KW</th><th>Kraft</th><th>Weitere Einheiten</th><th>Zone&nbsp;2</th><th>Weiteres Cardio</th><th>Ausdauer zusammen</th><th>Last</th></tr></thead>
 								<tbody>
 									{#each [...shownWeeks].reverse() as k (k.key)}
 										<tr class:pending={k.pending}>
@@ -339,8 +336,8 @@
 							<p class="mute small">
 								Soll aus deinem Wochenplan: {now.kraftSoll} {now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'} und Zone 2 {now.soll} min pro Woche (Tage mit „Bonus“ zählen nicht).
 								{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
-								WHO 150 bezieht sich auf die Summe aus Zone 2 und weiterem Cardio („Ausdauer zusammen“).
-								Aktivitäten außerhalb des Studios zählen bei „Weitere Einheiten“, ihre Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und in der Summe; zum Soll zählen sie nie.
+								WHO 150 bezieht sich auf „Ausdauer zusammen“: Zone 2 und weiteres Cardio.
+								Aktivitäten außerhalb des Studios zählen bei „Weitere Einheiten“, ihre Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und „Ausdauer zusammen“; zum Soll zählen sie nie.
 							</p>
 						</Disclosure>
 					</Disclosure>
@@ -495,7 +492,7 @@
 	/* im Akkordeon (V17 b) bis an den Rand der Gruppe, damit die sieben Spalten bei 360 px ohne inneres Scrollen passen */
 	:global(details.wdet) .tablewrap { margin: 0 -14px; padding: 0 8px; }
 	:global(details.wdet) table.weeks td { font-size: 13px; }
-	:global(details.wdet) table.weeks th { font-size: 12px; }
+	:global(details.wdet) table.weeks th { font-size: 11px; }
 	.outs { display: block; font-size: 11px; line-height: 1.2; color: var(--mute); white-space: normal; }
 	.empty { margin-top: 24px; }
 	.reprec { margin-top: var(--section-gap); }

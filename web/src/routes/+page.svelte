@@ -242,7 +242,9 @@
 		{/if}
 
 		<!-- Heute zuerst (Verschlanken V12 b, N16): Erledigt bzw. Heute-Karte direkt unter dem Gruß -->
-		<section class="today" data-today={todayRoutine ? 'planned' : todayState.done.length ? 'done' : 'rest'}>
+		<!-- Nur mit Inhalt: Svelte lässt in einem leeren Zweig Anker und Leerraum stehen, `:empty` griffe dann nie -->
+		{#if hasToday}
+		<section class="heute" data-today={todayRoutine ? 'planned' : 'done'}>
 			{#if todayState.done.length}
 				<Card.Root class="today-done gap-0 py-0" data-state="done">
 					<ul class="done-list">
@@ -296,6 +298,7 @@
 				</Card.Root>
 			{/if}
 		</section>
+		{/if}
 
 		<!-- Woche: Kalender und eine Satzzeile statt Kacheln; die ganze Karte führt zur Auswertung (V12 b, N16) -->
 		<Card.Root class="week gap-3 py-(--card-pad)" aria-labelledby="week-title" data-week={week?.key}>
@@ -398,8 +401,8 @@
 	.brand { font-size: 44px; color: var(--heading); }
 	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
-	.today { margin-top: 16px; display: grid; gap: 12px; }
-	.today:empty { display: none; }
+	/* eigener Klassenname: `.today` träfe in dieser Komponente auch den heutigen Kalendertag `li.today` */
+	.heute { margin-top: 16px; display: grid; gap: 12px; }
 	:global(.week) { margin-top: var(--section-gap); position: relative; }
 	/* Die ganze Karte ist der Link zur Auswertung (gestreckter Link über den Titel, V12 b) */
 	/* Trefferfläche des Links selbst ≥ 44 px, ohne die Kopfzeile zu vergrößern */

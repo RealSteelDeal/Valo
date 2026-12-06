@@ -15,6 +15,16 @@ const preset = (sessions = []) => {
 // Kurz vor jetzt gestartet: in Wien sicher derselbe Kalendertag wie „heute“ im Browser
 const justNow = () => new Date(Date.now() - 1000).toISOString();
 
+/** Alle sieben Kalendertage auf einer Linie, gleich hoch. */
+async function expectDaysInLine(page) {
+	const boxes = await page.locator('ol.days li .dm').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.height]; }));
+	expect(boxes).toHaveLength(7);
+	for (const [top, h] of boxes) {
+		expect(Math.abs(top - boxes[0][0])).toBeLessThan(1);
+		expect(Math.abs(h - boxes[0][1])).toBeLessThan(1);
+	}
+}
+
 async function layoutOk(page, width) {
 	await page.setViewportSize({ width, height: 844 });
 	const card = page.locator('.today-done');
@@ -215,6 +225,8 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	// keine SectionTitles mehr auf Start, „Weitere Routinen“ als Gruppenbeschriftung
 	await expect(page.locator('.tl-section-title')).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Weitere Routinen' })).toHaveClass(/tl-group-label/);
+	// Kalender: der heutige Tag steht auf derselben Linie wie die anderen sechs (Regel der Heute-Karte traf `li.today`)
+	await expectDaysInLine(page);
 	// Woche: Satzzeile statt Kacheln
 	await expect(page.locator('.kpi')).toHaveCount(0);
 	await expect(page.locator('.wline')).toHaveText(/^Kraft \d/);
@@ -266,6 +278,12 @@ test('Leere Woche (neues Konto): „Diese Woche geplant“ statt Zahlen, Tage vo
 	await expect(days.nth(0)).toHaveAttribute('data-planned', '');
 	expect(await days.nth(0).locator('.dm').evaluate((el) => getComputedStyle(el).borderTopStyle)).not.toBe('dashed');
 	await expect(page.locator('.wline')).toHaveText('Diese Woche geplant: 1 Krafttag');
+	// Ruhetag ohne Erledigtes: kein leerer Abschnitt „Heute“, Gruß → Woche im Abstand der Grundstufe (24 px)
+	await expect(page.locator('section.heute')).toHaveCount(0);
+	const h1 = await page.locator('h1').boundingBox();
+	const wk = await page.locator('[data-slot=card].week').boundingBox();
+	expect(Math.abs(wk.y - (h1.y + h1.height) - 24)).toBeLessThan(1);
+	await expectDaysInLine(page);
 	await expect(page.locator('.recent')).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toHaveCount(0);
 });

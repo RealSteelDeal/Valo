@@ -98,7 +98,9 @@
 	// öffnen das Formular an derselben Stelle, der Ersetzen-Hinweis steht erst dort.
 	const todayDay = $derived(days.find((e) => e.date === today()));
 	let formOpen = $state(false);
-	const compact = $derived(!!todayDay && !formOpen);
+	// Kommt der heutige Eintrag erst mit dem Abgleich (anderes Gerät), bleibt ein schon benutztes Formular stehen:
+	// Fokus öffnet es (`formOpen`), Eingetipptes hält es offen – sonst verschwänden Werte und `data-unsaved` mitten im Tippen.
+	const compact = $derived(!!todayDay && !formOpen && !formDirty);
 	function openForm(date) {
 		fDate = date;
 		formErr = null;
@@ -485,7 +487,7 @@
 	{:else}
 	<section class="card entry">
 		<SectionTitle icon={PencilLine} title="Eintragen" />
-		<form novalidate data-unsaved={formDirty ? '' : undefined} onsubmit={(e) => { e.preventDefault(); save(); }}>
+		<form novalidate data-unsaved={formDirty ? '' : undefined} onfocusin={() => (formOpen = true)} onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="ehead">
 				<label class="wlabel" for="f-kg">Gewicht</label>
 				<span class="datechip">

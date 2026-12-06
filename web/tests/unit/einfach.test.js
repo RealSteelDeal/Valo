@@ -26,6 +26,11 @@ test('Wortliste: „Weiteres Cardio“ und „Weitere Einheiten“ statt Aufwär
 	assert.match(chart, /Weiteres Cardio/);
 	const auswertung = read('src/routes/auswertung/+page.svelte');
 	assert.match(auswertung, /<th>Weitere Einheiten<\/th><th>Zone&nbsp;2<\/th><th>Weiteres Cardio<\/th>/);
+	// „Ausdauer zusammen“ (Zone 2 + Weiteres Cardio): Kopf, Tabelle und Diagramm-Tooltip mit demselben Wort, kein „Summe“
+	assert.match(auswertung, /Ausdauer zusammen \{fmtNum\(now\.total/);
+	assert.match(auswertung, /<th>Weiteres Cardio<\/th><th>Ausdauer zusammen<\/th>/);
+	assert.match(chart, /Ausdauer zusammen:&nbsp;\{k\.total\}/);
+	for (const src of [auswertung, chart]) assert.doesNotMatch(src.replace(/<style[\s\S]*<\/style>/, '').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''), /Summe/);
 	const start = read('src/routes/+page.svelte');
 	assert.doesNotMatch(start, />Extra</);
 	// Satzzeile der Woche (V12 b): „1 weitere Einheit“ zählt Einheiten, nicht Tage

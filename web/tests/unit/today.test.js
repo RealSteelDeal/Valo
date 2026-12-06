@@ -197,6 +197,8 @@ test('weekLine: Satzzeile statt Kacheln, ohne Nullen ohne Soll, „weitere Einhe
 	assert.deepEqual(weekLine({ kraft: 1, kraftSoll: 2, zone2: 20.4, soll: 40, bonus: 1, outsideCount: 0 }), ['Kraft 1/2', 'Zone 2 20/40 min', '1 weitere Einheit']);
 	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 2, zone2: 0, soll: 40, bonus: 0 }), ['Kraft 0/2', 'Zone 2 0/40 min']);
 	assert.deepEqual(weekLine({ kraft: 2, kraftSoll: 0, zone2: 0, soll: 0, bonus: 3, outsideCount: 2 }), ['Kraft 2', '3 weitere Einheiten (davon 2 außerhalb)']);
-	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 15, soll: 0, bonus: 0 }), ['Kraft 0', 'Zone 2 15 min']);
+	// ohne Kraft-Soll keine nackte Null (Ebene 1, Regel 4): Kraft nur mit Einheit
+	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 15, soll: 0, bonus: 0 }), ['Zone 2 15 min']);
+	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 0, soll: 0, bonus: 0 }), []);
 	assert.deepEqual(weekLine(null), []);
 });

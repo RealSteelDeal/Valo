@@ -357,9 +357,14 @@ test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit 
 	// Satz → Kennzahlenzeile → Zeile „Weitere Einheiten“ (V17 b)
 	const kpi = (t) => page.locator('.now .tl-kpi-item').filter({ has: page.locator('.tl-kpi-label', { hasText: t }) });
 	await expect(kpi('Weiteres Cardio').locator('.tl-kpi-value')).toHaveText('45\u00a0min');
-	await expect(kpi('Weiteres Cardio').locator('.tl-kpi-sub')).toHaveText('davon 45\u00a0min außerhalb');
+	await expect(kpi('Weiteres Cardio').locator('.tl-kpi-sub')).toHaveText('davon 45 außerhalb'); // kurz wie in der Tabelle: „min“ steht am Wert
 	await expect(kpi('Krafttage').locator('.tl-kpi-value')).toHaveText('0');
 	await expect(kpi('Krafttage').locator('.tl-kpi-sub')).toHaveText(/^Soll \d/);
+	// Werte auf einer Linie, auch wenn „Weiteres Cardio“ umbricht (subgrid, N13); Zellen gleich hoch
+	const tops = await page.locator('.now .tl-kpi-value').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+	expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+	const cellHs = await page.locator('.now .tl-kpi-cell').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+	expect(Math.max(...cellHs) - Math.min(...cellHs)).toBeLessThan(1);
 	const more = page.locator('.now .wmore');
 	await expect(more).toContainText('Weitere Einheiten: 2 (davon 2 außerhalb)');
 	await expect(more).toContainText('Ausdauer zusammen 45\u00a0min');
@@ -376,6 +381,7 @@ test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit 
 	await page.touchscreen.tap(box.x + box.width - 16, box.y + box.height / 2);
 	await expect(page.locator('.tip')).toContainText('Weiteres Cardio: 45 min');
 	await expect(page.locator('.tip')).toContainText('davon außerhalb: 45 min');
+	await expect(page.locator('.tip')).toContainText('Ausdauer zusammen: 45 min'); // dasselbe Wort wie im Kopf (Wortliste)
 	// Jede Zeile des Tooltips einzeilig (Wert nicht allein in der nächsten Zeile), Tooltip ganz in der Diagrammfläche
 	for (const h of await page.locator('.tip > *').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(24);
 	const tip = await page.locator('.tip').boundingBox();

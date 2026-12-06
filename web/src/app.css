@@ -270,12 +270,16 @@
 
 	/* Kennzahlenzeile (Verschlanken N13, KpiRow.svelte): bis 3 Werte (ab 390 px 4), Beschriftung 12/600, Wert 20 px
 	   in der Überschriftenschrift, Bezug darunter, ohne Icons */
-	.tl-kpi { display: grid; grid-template-columns: repeat(var(--kpi-cols, 3), minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-	.tl-kpi-item { display: grid; min-width: 0; }
+	.tl-kpi { display: grid; grid-template-columns: repeat(var(--kpi-cols, 3), minmax(0, 1fr)); gap: 0 8px; margin: 0; padding: 0; list-style: none; }
+	/* Je Zelle drei Zeilen über subgrid (Beschriftung, Wert, Bezug): bricht eine Beschriftung um („Weiteres Cardio“ bei
+	   390/360 px), rücken die Werte der Nachbarzellen mit, statt versetzt zu stehen; ohne subgrid wie bisher */
+	.tl-kpi-item { display: grid; min-width: 0; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+	/* Zeilenabstand 0 für die drei Zeilen je Zelle; die einzige zweite Reihe (4 Werte unter 390 px) bekommt ihren Abstand selbst */
+	@media (max-width: 389.98px) { .tl-kpi-item:nth-child(4) { margin-top: 8px; } }
 	@media (min-width: 390px) { .tl-kpi { grid-template-columns: repeat(var(--kpi-cols-wide, 3), minmax(0, 1fr)); } }
 	.tl-kpi-cell {
 		/* justify-content: start gegen die zentrierende Knopf-Regel: Knopf- und Wertzellen fluchten links, alle füllen die Zeile */
-		display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-content: start; justify-items: start; gap: 2px; min-height: var(--touch); height: 100%; padding: 10px 12px; text-align: left;
+		display: grid; grid-template-columns: minmax(0, 1fr); grid-row: 1 / -1; grid-template-rows: subgrid; align-content: start; justify-content: start; justify-items: start; gap: 2px; min-height: var(--touch); height: 100%; padding: 10px 12px; text-align: left;
 		background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); color: var(--foreground);
 		font: 400 var(--kpi-sub-size)/1.35 var(--font-sans); text-transform: none; letter-spacing: normal; width: 100%;
 	}
@@ -284,6 +288,10 @@
 	.tl-kpi-value { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--kpi-value-size); line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--foreground); white-space: nowrap; }
 	.tl-kpi-value small { font: 500 14px var(--font-sans); color: var(--muted-foreground); margin-left: 2px; }
 	.tl-kpi-action { color: var(--primary-ink); font: 600 15px/1.3 var(--font-sans); }
+	/* Im subgrid zählt min-height der Zelle nicht für die Zeilenhöhen: eine allein stehende Handlung („Ziel festlegen“)
+	   hält die 44 px selbst (Polster 2 × 10 px, zwei Zeilenabstände 2 px) */
+	.tl-kpi-top { grid-row: 1 / span 2; min-height: calc(var(--touch) - 24px); }
+	.tl-kpi-subs { display: grid; gap: 2px; align-content: start; min-width: 0; }
 	.tl-kpi-sub { color: var(--muted-foreground); font-size: var(--kpi-sub-size); line-height: 1.35; overflow-wrap: anywhere; }
 
 	/* Radio-Karte: gewählt = 2 px Akzentrand, getönte Fläche, circle-check */
