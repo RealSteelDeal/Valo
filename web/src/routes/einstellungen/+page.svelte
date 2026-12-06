@@ -18,8 +18,9 @@
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
-	import { MODE_CHOICES, modePref, resolvedMode, setMode, setTheme, themePref, appearanceSummary } from '$lib/appearance';
+	import { MODE_CHOICES, modePref, resolvedMode, setMode, setTheme, themePref, appearanceSummary, colorsPref } from '$lib/appearance';
 	import ThemePicker from '$lib/ThemePicker.svelte';
+	import ColorSettings from '$lib/ColorSettings.svelte';
 	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep } from '$lib/sound';
 	import { plates, PLATE_CHOICES, setAvailable, setPlateSetup } from '$lib/plates';
 	import { coach, coachSummary } from '$lib/coach';
@@ -247,6 +248,7 @@
 	let modeV = $state(modePref());
 	let modeNow = $state(resolvedMode());
 	let themeV = $state(themePref());
+	let ownColors = $state(colorsPref()); // R5: eigene Farben je Theme (Kurzfassung „eigene Farben“)
 	const pickMode = (m) => { modeV = m; modeNow = setMode(m); };
 	const pickTheme = (t) => { if (t === themeV) return; themeV = t; modeNow = setTheme(t); };
 	const MODE_ICONS = { auto: SunMoon, light: Sun, dark: Moon };
@@ -730,13 +732,18 @@
 			</p>
 		</Disclosure>
 
-		<Disclosure variant="teaser" id="darstellung" level={3} icon={Palette} title="Darstellung" teaser={appearanceSummary(themeV, modeV, modeNow)} bind:open={acc.darstellung}>
+		<Disclosure variant="teaser" id="darstellung" level={3} icon={Palette} title="Darstellung" teaser={appearanceSummary(themeV, modeV, modeNow, !!ownColors[themeV])} bind:open={acc.darstellung}>
 			<div class="appearance">
 				<h4 id="theme-label" class="tl-group-label">Theme</h4>
 				<ThemePicker value={themeV} labelledby="theme-label" onchange={pickTheme} />
 				<h4 id="mode-label" class="tl-group-label">Hell oder dunkel</h4>
 				<Segment options={modeOptions} value={modeV} labelledby="mode-label" onchange={pickMode} />
 				<p class="mute" aria-live="polite">{modeHelp}</p>
+				<h4 class="tl-group-label">Farben</h4>
+				<!-- erst offen rendern: die Farbzeilen rechnen beim Mounten (Disclosure rendert den Inhalt auch zugeklappt) -->
+				{#if acc.darstellung}
+					<ColorSettings theme={themeV} mode={modeNow} {toast} onchange={() => (ownColors = colorsPref())} />
+				{/if}
 			</div>
 		</Disclosure>
 	</div>

@@ -7,85 +7,15 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from './tokens/engine.mjs';
-import { THEMES, THEME_ORDER, SEMANTIC, SHADOW, FORM, COMMON } from './tokens/themes.mjs';
+import { THEMES, THEME_ORDER, SHADOW, FORM, COMMON } from './tokens/themes.mjs';
+// Ableitung der Farben je Theme und Modus: dieselbe Funktion rechnet im Browser die eigenen Farben (R5, src/lib/color.js)
+import { modeOf, computeMode, colorTokens, PREVIEW_COLORS } from '../src/lib/color.js';
+export { modeOf, computeMode, colorTokens };
 
 /** Standard-Theme (Konzept 18.2); gilt ohne data-theme am <html>, z. B. ohne JS. */
 export const THEME = THEME_ORDER[0];
 export { THEME_ORDER };
 export const OUT = fileURLToPath(new URL('../src/tokens.css', import.meta.url));
-const WHITE = [0.99, 0, 0];
-
-export function modeOf(t, m) {
-	const s = THEMES[t][m], dark = m === 'dark', dir = dark ? 1 : -1;
-	const surf = [s.bg, s.card, s.muted, s.raised];
-	return {
-		dark, bg: s.bg, card: s.card, muted: s.muted, raised: s.raised, softL: s.softL,
-		fg: E.fitAgainst(s.fg, surf, 7, dir),
-		mf: E.fitAgainst(s.mf, surf, 4.5, dir),
-		border: s.border,
-		control: E.fitAgainst(s.control, [s.bg, s.card, s.muted], 3, dir),
-		// Schrift auf Farbflächen: hell zuerst Weiß, dann die eigene dunkle Schrift; dunkel der Hintergrund
-		onPreferred: dark ? [s.bg, WHITE] : [WHITE, s.on || s.fg]
-	};
-}
-
-const colorOf = (t, id, m) => { const p = THEMES[t].palette.find((x) => x.id === id); return p.c || p[m]; };
-
-/** Rollen für E.deriveRoles: drei wählbare (Akzent, Hinweise, Icons) und die festen Semantikfarben (zone ohne Tönung). */
-function roleInput(accent, info, icon) {
-	const r = { primary: { c: accent }, info: { c: info }, icon: { c: icon, inkMin: 3 } };
-	for (const k of Object.keys(SEMANTIC)) r[k] = { c: SEMANTIC[k].c, soft: k !== 'zone' };
-	return r;
-}
-
-export function computeMode(t, m, choice = THEMES[t].defaults) {
-	const md = modeOf(t, m), dir = md.dark ? 1 : -1, th = THEMES[t];
-	const pick = (v) => (v === 'accent' ? colorOf(t, choice.accent, m) : colorOf(t, v, m));
-	// Jede -ink-Farbe wird gegen die Tönungen ALLER Rollen gesichert (Kreuzpaare, z. B. Link im Hinweis-Kasten).
-	const r = E.deriveRoles(roleInput(pick(choice.accent), pick(choice.info), pick(choice.icon)), md);
-	// Fokusring auch auf gedämpften und getönten Flächen (Segmente, RIR-Feld, Chips) ≥ 3 : 1
-	const softs = Object.entries(r).filter(([k]) => k !== 'zone').map(([, x]) => x.soft);
-	const ring = E.fitAgainst(th.ring, [md.bg, md.card, md.muted, md.raised, ...softs], 3, dir);
-	const c1 = pick(choice.chart);
-	const bases = [c1, ...th.charts.slice(1).map((id) => colorOf(t, id, m))];
-	for (let i = 1; i < bases.length; i++) if (E.deltaE(bases[i], c1) < 0.08) bases[i] = colorOf(t, th.charts[0], m);
-	const charts = bases.map((c) => { const ink = E.fitAgainst(E.toGamut(c), [md.bg, md.card, md.muted], 3, dir); return { c: ink, on: E.onColor(ink, md.onPreferred) }; });
-	return { md, r, ring, charts };
-}
-
-const ROLES = {
-	primary: ['--primary', '--primary-foreground', '--primary-ink', '--primary-soft'],
-	info: ['--info', '--on-info', '--info-ink', '--info-soft'],
-	icon: ['--icon-bg', '--on-icon', '--icon', '--icon-soft'],
-	success: ['--success', '--on-success', '--success-ink', '--success-soft'],
-	destructive: ['--destructive', '--destructive-foreground', '--destructive-ink', '--destructive-soft'],
-	warning: ['--warning', '--on-warning', '--warning-ink', '--warning-soft'],
-	record: ['--record', '--on-record', '--record-ink', '--record-soft']
-};
-
-/** Farb-Tokens eines Modus als { name: 'oklch(…)' }. */
-export function colorTokens(t, m) {
-	const { md, r, ring, charts } = computeMode(t, m);
-	const f = E.fmt;
-	const tok = {
-		'--background': f(md.bg), '--foreground': f(md.fg), '--card': f(md.card), '--surface-raised': f(md.raised),
-		'--muted': f(md.muted), '--muted-foreground': f(md.mf), '--heading': f(md.fg),
-		'--border': f(md.border), '--control-border': f(md.control), '--ring': f(ring)
-	};
-	for (const [k, ids] of Object.entries(ROLES)) {
-		const x = r[k];
-		tok[ids[0]] = f(x.fill); tok[ids[1]] = f(x.on); tok[ids[2]] = f(x.ink); tok[ids[3]] = f(x.soft);
-	}
-	tok['--zone-below'] = f(r.zone.ink); tok['--zone-in'] = f(r.success.ink); tok['--zone-above'] = f(r.warning.ink);
-	charts.forEach((c, i) => { tok[`--chart-${i + 1}`] = f(c.c); tok[`--on-chart-${i + 1}`] = f(c.on); });
-	tok['--overlay'] = md.dark ? 'oklch(0 0 0 / 0.62)' : 'oklch(0.15 0.01 250 / 0.42)';
-	// Schalterknopf in beiden Modi weiß, wie unter iOS
-	tok['--switch-thumb'] = 'oklch(1 0 0)';
-	// Glas der Tab-Leiste (Puls): Karte mit 90 % Deckkraft als fertige Farbe statt color-mix() (erst ab iOS 16.2)
-	tok['--glass'] = `oklch(${+md.card[0].toFixed(3)} ${+md.card[1].toFixed(3)} ${+md.card[2].toFixed(1)} / 0.9)`;
-	return tok;
-}
-
 /** Hex des Seitenhintergrunds je Modus (theme-color über das Startskript, Manifest). */
 export function backgroundHex(t = THEME) {
 	return { light: E.toHex(THEMES[t].light.bg), dark: E.toHex(THEMES[t].dark.bg) };
@@ -126,7 +56,6 @@ export const HERO_SYSTEM = `:root:not(${OTHERS}):not([data-mode='dark']) .tl-her
 
 // Mini-Vorschau der Theme-Karten (Einstellungen → Darstellung): je Theme die Farben des aufgelösten Modus und seine
 // Schrift und Form als eigene Tokens, unabhängig vom gewählten Theme (fertige Werte, keine Verweise).
-const PREVIEW_COLORS = ['--background', '--card', '--foreground', '--muted-foreground', '--muted', '--primary', '--primary-foreground', '--primary-soft', '--border', '--icon'];
 const PREVIEW_FORM = ['--font-heading', '--heading-weight', '--heading-case', '--card-radius', '--btn-radius', '--card-border-width'];
 const pv = (t, k) => `--pv-${t}-${k.slice(2)}`;
 export function previewTokens(m) {

@@ -10,7 +10,7 @@
 	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
 	import { refreshAuth, onAuthLost, leaveIfGone, GONE_URL } from '$lib/accountApi';
 	import { stopRecording } from '$lib/hr';
-	import { applyNative } from '$lib/appearance';
+	import { applyNative, syncColorCache } from '$lib/appearance';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
 	import '$lib/profile';
 	import '$lib/body';
@@ -134,6 +134,8 @@
 		const unSwitch = installSwitchGlow();
 		// iPhone-App: gemerkten Modus ans native Plugin (falls UserDefaults und tl-appearance auseinanderliefen)
 		if (isNative()) applyNative();
+		// R5: Cache der eigenen Farben nach einem Update neu rechnen (lädt lib/color.js nur mit gewählten Farben)
+		syncColorCache().catch(() => {});
 		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) {
 			Promise.all([leaveOldAccount({ stopHr: stopRecording, release: releaseDevice }), accountCleared()]).finally(() => location.reload());
 			return;
