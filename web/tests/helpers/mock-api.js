@@ -64,6 +64,79 @@ function accountRoute(db, req, url) {
 	}
 	return null;
 }
+/**
+ * Einladungen und Reset-Codes wie backend/account/invite.go und reset.go (Freunde F7). `db.inviteOpen` = Registrierung
+ * offen (Vorgabe zu, wie `RegistrationOpen` bis F8), `db.inviter` = Eintrag in `inviters` (sonst Bestandskonto 5 mit
+ * Reset, neues Konto 0), `db.invites` = Einladungen und Reset-Codes des Kontos (`code` im Klartext nur im Mock),
+ * `db.resetCodes` = Codes, die ein Einladender für dieses Konto erzeugt hat ({ code, expires, used }).
+ */
+const INVITE_DAY = 86400000;
+function inviteRights(db) {
+	if (db.inviter) return db.inviter;
+	return isLegacyUser(db.user) ? { quota: 5, can_reset: true } : { quota: 0, can_reset: false };
+}
+const codeState = (r) => (r.used_at ? 'used' : r.revoked ? 'revoked' : new Date(r.expires) <= new Date() ? 'expired' : 'open');
+let codeSeq = 0;
+const mockCode = () => { codeSeq++; return ('7KQ4M2X' + 'DEFGHJKMNPQRSTVWXYZ'[codeSeq % 19]).toUpperCase(); };
+function inviteRoute(db, req, url) {
+	if (!authOk(db, req)) return UNAUTH;
+	db.invites ||= [];
+	const rights = inviteRights(db);
+	const mine = db.invites;
+	const used = mine.filter((r) => r.kind === 'invite' && (r.used_at || (!r.revoked && new Date(r.expires) > new Date()))).length;
+	const free = Math.max(0, rights.quota - used);
+	const bad = (status, field, code, message) => ({ status, json: { status, message, data: field ? { [field]: { code, message } } : {} } });
+	const body = () => JSON.parse(req.postData() || '{}');
+	if (/\/api\/invite\/list/.test(url)) {
+		const pub = (r) => ({ id: r.id, state: codeState(r), created: r.created, expires: r.expires, used_at: r.used_at || '' });
+		return { json: {
+			quota: rights.quota, free, can_reset: rights.can_reset, open: !!db.inviteOpen, operator_ok: !!db.about.operator_ok,
+			invites: mine.filter((r) => r.kind === 'invite' && !r.revoked).reverse().map((r) => ({ ...pub(r), user: r.used_at ? r.user || null : null })),
+			resets: mine.filter((r) => r.kind === 'reset' && !r.revoked).reverse().map((r) => ({ ...pub(r), target: r.target }))
+		} };
+	}
+	if (/\/api\/invite\/revoke/.test(url)) {
+		const r = mine.find((x) => x.id === body().id);
+		if (!r) return bad(404, null, '', 'Nicht gefunden.');
+		if (codeState(r) !== 'open') return bad(400, 'id', 'invite_state', 'Der Code ist schon verwendet oder abgelaufen.');
+		r.revoked = true;
+		return { json: { revoked: true } };
+	}
+	if (/\/api\/invite\/reset/.test(url)) {
+		const target = body().user;
+		if (!rights.can_reset) return bad(403, 'user', 'reset_forbidden', 'Dieses Konto kann keine Codes zum Zurücksetzen erzeugen.');
+		if (!mine.some((r) => r.kind === 'invite' && r.user?.id === target)) return bad(404, 'user', 'reset_target', 'Nur für Konten, die du eingeladen hast.');
+		for (const r of mine) if (r.kind === 'reset' && r.target === target && codeState(r) === 'open') r.revoked = true;
+		const r = { id: `rs${mine.length}`, kind: 'reset', target, code: mockCode(), created: new Date().toISOString(), expires: new Date(Date.now() + 30 * 60000).toISOString() };
+		mine.push(r);
+		return { json: { id: r.id, code: `${r.code.slice(0, 4)}-${r.code.slice(4)}`, expires: r.expires } };
+	}
+	// POST /api/invite
+	if (!db.inviteOpen) return bad(409, 'invite', 'invite_closed', 'Eingeladene können sich noch nicht registrieren – Einladen geht ab dem nächsten Update.');
+	if (!db.about.operator_ok) return bad(409, 'invite', 'invite_operator', 'Erst wenn die Betreiberangaben für die Datenschutzerklärung hinterlegt sind.');
+	if (!rights.quota) return bad(403, 'invite', 'invite_forbidden', 'Dieses Konto kann nicht einladen.');
+	if (!free) return bad(409, 'invite', 'invite_quota', 'Keine Einladung mehr frei.');
+	const r = { id: `iv${mine.length}`, kind: 'invite', code: mockCode(), created: new Date().toISOString(), expires: new Date(Date.now() + 14 * INVITE_DAY).toISOString() };
+	mine.push(r);
+	return { json: { id: r.id, code: `${r.code.slice(0, 4)}-${r.code.slice(4)}`, expires: r.expires, free: free - 1 } };
+}
+
+/** POST /api/account/reset wie backend/account/reset.go: gleicher Fehler für unbekannte E-Mail und falschen Code. */
+function resetRoute(db, req) {
+	const b = JSON.parse(req.postData() || '{}');
+	db.resetCalls = (db.resetCalls || 0) + 1;
+	const bad = (field, code, message) => ({ status: 400, json: { status: 400, message, data: { [field]: { code, message } } } });
+	if (String(b.password || '').length < 10) return bad('password', 'reset_password', 'Mindestens 10 Zeichen.');
+	const code = String(b.code || '').toUpperCase().replace(/[\s-]/g, '');
+	const okMail = !db.deleted && String(b.email || '').trim().toLowerCase() === db.user.email.toLowerCase();
+	const r = okMail ? (db.resetCodes || []).find((x) => x.code === code) : null;
+	if (!r || r.used || r.revoked) return bad('code', 'reset_code', 'Code oder E-Mail stimmt nicht.');
+	if (new Date(r.expires) <= new Date()) return bad('code', 'reset_expired', 'Der Code ist abgelaufen – frag nach einem neuen.');
+	r.used = true;
+	db.password = b.password;
+	db.tokenVersion = (db.tokenVersion || 0) + 1;
+	return { json: { token: tokenFor(db.user.id, db.tokenVersion), record: db.user } };
+}
 const pbNow = () => new Date().toISOString().replace('T', ' ');
 // Geheime Kontofelder (vault.js SECRET_FIELDS): bei e2e_on nur als enc_<feld>
 const VAULT_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_more'];
@@ -316,6 +389,8 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			return route.fulfill({ json: { token: tokenFor(db.user.id, db.tokenVersion || 0), record: db.user } });
 		}
 		if (/\/api\/account\/(exists|delete|export)/.test(url)) return route.fulfill(accountRoute(db, req, url));
+		if (/\/api\/account\/reset/.test(url)) return route.fulfill(resetRoute(db, req));
+		if (/\/api\/invite(\/|$|\?)/.test(url)) return route.fulfill(inviteRoute(db, req, url));
 		// Freunde-Paket (backend/account): öffentliche Angaben und Einwilligungsprotokoll
 		if (/\/api\/about/.test(url)) return route.fulfill({ json: db.about });
 		if (/\/api\/account\/consent/.test(url)) return route.fulfill(consentRoute(db, req));

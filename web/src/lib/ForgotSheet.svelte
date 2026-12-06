@@ -1,0 +1,97 @@
+<!--
+	„Passwort vergessen?“ beim Anmelden (Freunde-Paket F7, Konzept freunde.md 3.5, D11): ohne Mail – mit einem Code der
+	Person, die eingeladen hat (bzw. vom Betreiber), E-Mail und neuem Passwort. Danach ist das Gerät angemeldet wie nach
+	„Anmelden“ (`resetPassword` aus accountApi.js entscheidet wie `signIn` über lokale Daten eines anderen Kontos; die
+	Seite übernimmt). Fehler erst nach dem Versuch, am Feld. Nur mit Netz. Kein Autofokus (BottomSheet).
+-->
+<script>
+	import BottomSheet from './BottomSheet.svelte';
+	import Message from './Message.svelte';
+	import { holder } from './gesture.js';
+	import { resetPassword, PASSWORD_MIN } from './accountApi.js';
+	import { normalizeCode, resetError } from './invite.js';
+	import Eye from '@lucide/svelte/icons/eye';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+
+	let { open = false, email: initial = '', online = true, onclose, ondone } = $props();
+
+	let email = $state('');
+	let code = $state('');
+	let pw = $state('');
+	let showPw = $state(false);
+	let tried = $state(false);
+	let busy = $state(false);
+	let fail = $state(null); // { field, text } vom Server
+	const keep = holder();
+	const view = $derived(keep(open ? {} : null));
+
+	$effect(() => {
+		if (open) { email = initial; }
+		else { code = ''; pw = ''; showPw = false; tried = false; fail = null; busy = false; }
+	});
+
+	const errMail = $derived(tried && !email.trim() ? 'Bitte die E-Mail eingeben.' : '');
+	const errCode = $derived(tried && !normalizeCode(code).ok ? 'Der Code hat 8 Zeichen, z. B. 7KQ4-M2XD.' : fail?.field === 'code' ? fail.text : '');
+	const errPw = $derived(tried && pw.length < PASSWORD_MIN ? `Mindestens ${PASSWORD_MIN} Zeichen.` : fail?.field === 'password' ? fail.text : '');
+
+	async function submit(e) {
+		e.preventDefault();
+		tried = true;
+		fail = null;
+		const c = normalizeCode(code);
+		if (!email.trim() || !c.ok || pw.length < PASSWORD_MIN || busy) return;
+		busy = true;
+		try {
+			const res = await resetPassword({ email, code: c.code, password: pw });
+			ondone?.(res);
+		} catch (err) {
+			fail = resetError(err);
+		}
+		busy = false;
+	}
+</script>
+
+<BottomSheet {open} {onclose} title="Passwort vergessen?">
+	{#if view}
+		<form class="fg" onsubmit={submit} novalidate>
+			<p class="mute">Frag die Person, die dich eingeladen hat, nach einem Code zum Zurücksetzen. Er gilt 30 Minuten und nur einmal.</p>
+			<label>E-Mail
+				<input type="email" autocomplete="username" autocapitalize="off" spellcheck="false" bind:value={email} aria-invalid={!!errMail} />
+				{#if errMail}<small class="perr">{errMail}</small>{/if}
+			</label>
+			<label>Code
+				<input type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" bind:value={code} oninput={() => fail?.field === 'code' && (fail = null)} aria-invalid={!!errCode} />
+				{#if errCode}<small class="perr">{errCode}</small>{/if}
+			</label>
+			<div class="fld">
+				<label for="fg-new">Neues Passwort</label>
+				<div class="pwrow">
+					<input id="fg-new" type={showPw ? 'text' : 'password'} autocomplete="new-password" autocapitalize="off" spellcheck="false" bind:value={pw} oninput={() => fail?.field === 'password' && (fail = null)} aria-invalid={!!errPw} aria-describedby={errPw ? 'fg-err' : 'fg-hint'} />
+					<button type="button" class="eye" aria-label="Passwort anzeigen" aria-pressed={showPw} onclick={() => (showPw = !showPw)}>
+						{#if showPw}<EyeOff aria-hidden="true" />{:else}<Eye aria-hidden="true" />{/if}
+					</button>
+				</div>
+				{#if errPw}<small id="fg-err" class="perr">{errPw}</small>{:else}<small id="fg-hint" class="mute">Mindestens {PASSWORD_MIN} Zeichen.</small>{/if}
+			</div>
+			<p class="mute">Andere Geräte werden abgemeldet. Verschlüsselte Angaben öffnest du weiter mit deiner Passphrase bzw. dem Wiederherstellungscode – das Passwort ändert daran nichts.</p>
+			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
+			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
+			<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Setzt …' : 'Passwort setzen'}</button>
+		</form>
+	{/if}
+</BottomSheet>
+
+<style>
+	.fg { display: grid; gap: 12px; }
+	.fg label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+	.fg label small, .fld small { font-weight: 400; font-size: 13px; }
+	.fg input { width: 100%; }
+	.pwrow { display: flex; gap: 8px; align-items: center; }
+	.pwrow input { flex: 1; min-width: 0; }
+	.eye { flex: none; display: grid; place-items: center; width: 44px; height: var(--control-h); padding: 0; border-radius: var(--radius-control); border: 1px solid var(--control-border); background: var(--card); color: var(--foreground); }
+	.eye[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); color: var(--primary-ink); }
+	.eye :global(svg) { width: 20px; height: 20px; }
+	.fg p { margin: 0; font-size: 14px; }
+	.perr { color: var(--destructive-ink); }
+	.fg input[aria-invalid='true'] { border: 2px solid var(--destructive); }
+</style>

@@ -1,0 +1,131 @@
+// Einladungs- und Reset-Codes für Einladende (Freunde-Paket F7, Konzept docs/konzepte/freunde.md 3.1, 3.5, 6.1, D3,
+// D4, D11, D28): Liste, Einladung erzeugen bzw. widerrufen, Code zum Zurücksetzen für eingeladene Konten. Die Codes
+// stehen nur einmal in der Antwort des Servers (gespeichert ist ein HMAC); die App merkt sie sich nicht. Einladen ist
+// zu, bis die Registrierung offen ist (F8) und die Betreiberangaben gesetzt sind. Rein bis auf die Aufrufe über `pb`.
+import { pb } from './pb.js';
+import { SERVER, isNative } from './platform.js';
+import { noConnection } from './safeSend.js';
+
+/** Alphabet der Codes wie backend/account/codes.go (ohne 0/O, 1/I/L, U). */
+export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const RESET_MINUTES = 30;
+
+/** Code normalisieren: Großbuchstaben, ohne Leerzeichen und Bindestriche. `ok` = 8 Zeichen aus dem Alphabet. */
+export function normalizeCode(input) {
+	const code = String(input || '').toUpperCase().replace(/[\s\-‐‑–—]/g, '');
+	return { code, ok: code.length === 8 && [...code].every((c) => CODE_ALPHABET.includes(c)) };
+}
+
+/** XXXX-XXXX */
+export const formatCode = (c) => (c && c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c || '');
+
+/** Name für Screenreader: Zeichen für Zeichen („Code 2 3 A B, Bindestrich …“ wäre zu lang: nur die Zeichen). */
+export const spellCode = (c) => `Code ${[...String(c || '').replace(/-/g, '')].join(' ')}`;
+
+const day = (iso) => new Date(iso).toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' }).replace(/\s/g, '');
+const clock = (iso) => new Date(iso).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+export const fmtDay = (iso) => (iso ? day(iso) : '');
+export const fmtClock = (iso) => (iso ? clock(iso) : '');
+
+/** „Gültig bis 20.12.“ (Einladung) bzw. „Gültig bis 14:35“ (Reset-Code, 30 min). */
+export const validText = (kind, expires) => `Gültig bis ${kind === 'reset' ? fmtClock(expires) : fmtDay(expires)} · einmal verwendbar`;
+
+/** Link zur Registrierung mit dem Code im Fragment (erreicht weder Server-Logs noch Proxy, D4). */
+export function inviteLink(code, origin = isNative() ? SERVER : globalThis.location?.origin || SERVER) {
+	return `${origin.replace(/\/$/, '')}/registrieren#code=${formatCode(code)}`;
+}
+
+/** Text zum Teilen; ohne Namen der App und ohne Daten des Kontos. */
+export function shareText(kind, code, expires) {
+	if (kind === 'reset') {
+		return `Dein Code zum Zurücksetzen des Passworts: ${formatCode(code)} (gültig bis ${fmtClock(expires)}, einmal verwendbar). In der App: Anmelden → „Passwort vergessen?“.`;
+	}
+	return `Einladung: Mit diesem Code legst du dein eigenes Konto an – ${inviteLink(code)} (Code ${formatCode(code)}, gültig bis ${fmtDay(expires)}, einmal verwendbar).`;
+}
+
+/**
+ * Warum „Freund einladen“ gesperrt ist (Zeilen, leer = frei). Registrierung zu und fehlende Betreiberangaben können
+ * zugleich gelten; beide werden genannt, damit der Betreiber weiß, was ihm noch zu tun bleibt.
+ */
+export function lockReasons(list, online = true) {
+	if (!online) return ['Braucht Netz.'];
+	if (!list) return [];
+	const out = [];
+	if (!list.open) out.push('Eingeladene können sich noch nicht registrieren – Einladen geht ab dem nächsten Update.');
+	if (!list.operator_ok) out.push('Erst wenn die Betreiberangaben für die Datenschutzerklärung hinterlegt sind.');
+	if (list.open && list.operator_ok && list.quota > 0 && list.free === 0) out.push('Keine Einladung mehr frei. Ein widerrufener oder abgelaufener Code gibt seinen Platz zurück.');
+	return out;
+}
+
+export const canInvite = (list, online = true) => !!list && list.quota > 0 && lockReasons(list, online).length === 0;
+
+/** „3 Einladungen frei“ */
+export const freeText = (n) => (n === 1 ? '1 Einladung frei' : `${n} Einladungen frei`);
+
+/** Akkordeon zeigen: mit Kontingent, mit vorhandenen Einladungen bzw. (ohne Stand) beim Bestandskonto (Vorgabe 5). */
+export const showInvites = (list, legacy) => (list ? list.quota > 0 || list.invites.length > 0 : !!legacy);
+
+/** Kurzfassung für den Teaser. */
+export function inviteTeaser(list, online = true) {
+	if (!list) return online ? 'Freunde einladen, Codes zum Zurücksetzen' : 'Freunde einladen – braucht Netz';
+	const accepted = list.invites.filter((r) => r.state === 'used').length;
+	const parts = [list.open ? freeText(list.free) : 'Einladen noch nicht freigeschaltet'];
+	if (accepted) parts.push(`${accepted} eingeladen`);
+	return parts.join(' · ');
+}
+
+/**
+ * Zeilen der Liste: je Einladung Titel, Unterzeile und welche Aktionen gehen; ein offener Reset-Code hängt am
+ * eingeladenen Konto (nur der jüngste).
+ */
+export function inviteRows(list, now = new Date()) {
+	if (!list) return [];
+	const openReset = {};
+	for (const r of list.resets || []) {
+		if (r.state === 'open' && new Date(r.expires) > now && !openReset[r.target]) openReset[r.target] = r;
+	}
+	return list.invites.map((r) => {
+		if (r.state === 'open') return { id: r.id, state: 'open', title: 'Offen', sub: `gültig bis ${fmtDay(r.expires)} · Code nur beim Erzeugen sichtbar`, revoke: true };
+		if (r.state === 'expired') return { id: r.id, state: 'expired', title: 'Abgelaufen', sub: `am ${fmtDay(r.expires)}, nicht verwendet` };
+		const u = r.user;
+		if (!u) return { id: r.id, state: 'used', title: 'Konto gelöscht', sub: `angenommen am ${fmtDay(r.used_at)}` };
+		const reset = openReset[u.id] || null;
+		return {
+			id: r.id, state: 'used', user: u.id,
+			title: u.name || u.email,
+			sub: [u.name ? u.email : '', `angenommen am ${fmtDay(r.used_at)}`].filter(Boolean).join(' · '),
+			canReset: !!list.can_reset,
+			reset: reset ? { id: reset.id, text: `Code zum Zurücksetzen gültig bis ${fmtClock(reset.expires)}` } : null
+		};
+	});
+}
+
+/** Fehler → deutscher Text. */
+export function inviteError(e) {
+	if (noConnection(e)) return 'Keine Verbindung – mit Netz nochmal versuchen.';
+	const data = e?.response?.data || {};
+	const code = Object.values(data)[0]?.code;
+	if (e?.status === 429) return e?.response?.message || 'Zu viele Codes – später nochmal versuchen.';
+	if (code === 'invite_quota') return 'Keine Einladung mehr frei.';
+	if (code === 'invite_closed' || code === 'invite_operator' || code === 'invite_forbidden') return e.response.message;
+	if (code === 'reset_forbidden') return 'Dieses Konto kann keine Codes zum Zurücksetzen erzeugen.';
+	if (code === 'reset_target') return 'Nur für Konten, die du eingeladen hast.';
+	if (code === 'invite_state') return 'Der Code ist schon verwendet oder abgelaufen.';
+	return 'Hat nicht geklappt – bitte später nochmal versuchen.';
+}
+
+export const loadInvites = () => pb.send('/api/invite/list', {});
+export const createInvite = () => pb.send('/api/invite', { method: 'POST', body: {} });
+export const revokeCode = (id) => pb.send('/api/invite/revoke', { method: 'POST', body: { id } });
+export const createResetCode = (user) => pb.send('/api/invite/reset', { method: 'POST', body: { user } });
+
+/** Fehler beim Zurücksetzen (Login) → { field: 'email'|'code'|'password'|null, text }. */
+export function resetError(e) {
+	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – zum Zurücksetzen brauchst du Netz.' };
+	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten nochmal versuchen.' };
+	const data = e?.response?.data || {};
+	if (data.password) return { field: 'password', text: data.password.message || 'Mindestens 10 Zeichen.' };
+	if (data.code?.code === 'reset_expired') return { field: 'code', text: 'Der Code ist abgelaufen – frag nach einem neuen.' };
+	if (data.code) return { field: 'code', text: 'Code oder E-Mail stimmt nicht.' };
+	return { field: null, text: 'Hat nicht geklappt – bitte später nochmal versuchen.' };
+}
