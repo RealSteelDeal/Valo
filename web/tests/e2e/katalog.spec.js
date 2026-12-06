@@ -225,3 +225,28 @@ test('Plan vorschlagen zuhause ohne Gerät: keine Maschinen und Kabel, Zone 2 dr
 	await expect(s.locator('.pp-warn')).toContainText('Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z. B. Latzug (Band) oder Negative Klimmzüge');
 	for (const name of ['Beinpresse', 'Latzug, enger neutraler Griff', 'Rudern am Kabel, neutral', 'Brustpresse']) await expect(s.locator('.pp-itx', { hasText: new RegExp(`^${name} ·`) })).toHaveCount(0);
 });
+
+// Korrektur B8: Der Katalog unter /plan/uebungen zeigt dieselbe Meta-Zeile (mit Gerät) und dieselbe Markierung wie der
+// Picker – Meiden nie verstecken (Bestandskonto mit der bisherigen Schulterregel).
+test('/plan/uebungen: Meiden-Markierung und Gerät wie im Picker (Bestandskonto)', async ({ page }) => {
+	// Eigene Übung mit gemiedener Belastung (aus dem Namen abgeleitet): auch unter „Eigene Übungen“ markiert
+	await mockApi(page, { preset: { exercises: [{ id: 'ex_dips', key: 'xdips001.u.u1', name: 'Dips am Barren', kind: 'kraft', user: 'u1', muscles: ['trizeps'], tracking: 'weight_reps', archived: false, hint: '', help: {} }] } });
+	await login(page);
+	await openProfile(page);
+	const picker = await openPicker(page);
+	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Bankdrücken (Kurzhantel)');
+	const pick = picker.getByRole('button', { name: /^Bankdrücken \(Kurzhantel\)/ });
+	await expect(pick).toContainText('Meiden (Schulter)');
+	const meta = (await pick.locator('small').first().textContent()).trim();
+	await page.keyboard.press('Escape');
+	await page.goto('/plan/uebungen');
+	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('Bankdrücken (Kurzhantel)');
+	const row = page.getByRole('button', { name: /^Hilfe zu Bankdrücken \(Kurzhantel\)/ });
+	await expect(row).toContainText('Meiden (Schulter)');
+	await expect(row).toHaveAccessibleName('Hilfe zu Bankdrücken (Kurzhantel) – Meiden (Schulter)');
+	await expect(row.locator('small').first()).toHaveText(meta);
+	expect(meta).toContain('Kurzhantel');
+	const own = page.locator('.orow', { hasText: 'Dips am Barren' });
+	await expect(own.locator('small.flag')).toHaveText('Meiden (Schulter)');
+	await expect(own.locator('small.flag.avoid svg')).toBeVisible();
+});

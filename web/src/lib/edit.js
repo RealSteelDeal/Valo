@@ -38,6 +38,13 @@ export const num = (v) => {
 	return Number.isFinite(n) ? n : NaN;
 };
 
+/** Zahl → Feldwert mit Komma wie die übrigen Eingaben („62,5“), höchstens 2 Nachkommastellen, ohne Tausenderpunkt. */
+export const numIn = (v) => {
+	const n = Number(v);
+	if (v === '' || v == null || !Number.isFinite(n)) return v == null ? '' : String(v);
+	return String(Math.round(n * 100) / 100).replace('.', ',');
+};
+
 const pad = (n) => String(n).padStart(2, '0');
 /** ISO/PocketBase-Datum → Wert für <input type="datetime-local"> in Ortszeit. */
 export function toLocalInput(iso) {
@@ -87,7 +94,7 @@ function groupSets(sets, exercises, tpl) {
 		}
 		raw[s.key].push(s);
 		const { type, failure, rpe } = normalizeSet(s);
-		groups[s.key].sets.push({ id: s.id || null, kg: String(s.kg ?? ''), reps: String(s.reps ?? ''), seconds: Number(s.seconds) > 0 ? String(s.seconds) : '', type, failure, rpe });
+		groups[s.key].sets.push({ id: s.id || null, kg: numIn(s.kg ?? ''), reps: String(s.reps ?? ''), seconds: Number(s.seconds) > 0 ? String(s.seconds) : '', type, failure, rpe });
 	}
 	for (const g of Object.values(groups)) g.tracking = recordedTracking(g.tracking, raw[g.key]);
 	return Object.values(groups).sort(exerciseOrder(tpl, exercises));
@@ -95,7 +102,7 @@ function groupSets(sets, exercises, tpl) {
 
 // Ablauf der Einheit: Aufwärmen, Hauptteil, Cool-down.
 const sortCardio = (list) => [...list].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
-const cardioForm = (c, id) => ({ id, phase: c.phase || 'ausdauer', role: roleOf(c), device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? String(c.speed_kmh) : '', incline_pct: c.incline_pct ? String(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' });
+const cardioForm = (c, id) => ({ id, phase: c.phase || 'ausdauer', role: roleOf(c), device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? numIn(c.speed_kmh) : '', incline_pct: c.incline_pct ? numIn(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' });
 const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
 
 /** Server-Einheit (Datensätze von PocketBase) → Formular. Die Vorlage wird auch archiviert gefunden. */
@@ -295,9 +302,9 @@ export function applyToPending(entry, form) {
 function lastAsSet(list, tracking) {
 	const x = (list || []).filter(isWork).at(-1);
 	if (!x) return emptySet(tracking);
-	if (tracking === 'time') return emptySet(tracking, { kg: String(Number(x.kg) || 0), reps: '0', seconds: Number(x.seconds) > 0 ? String(x.seconds) : '' });
+	if (tracking === 'time') return emptySet(tracking, { kg: numIn(Number(x.kg) || 0), reps: '0', seconds: Number(x.seconds) > 0 ? String(x.seconds) : '' });
 	if (tracking === 'bodyweight') return emptySet(tracking, { kg: '0', reps: String(Number(x.reps) || '') });
-	return emptySet(tracking, { kg: String(Number(x.kg) || 0), reps: String(Number(x.reps) || '') });
+	return emptySet(tracking, { kg: numIn(Number(x.kg) || 0), reps: String(Number(x.reps) || '') });
 }
 
 /**
@@ -324,7 +331,7 @@ export function backfillForm({ routine = null, plan = null, kind = 'kraft', star
 		const pre = partPrefill(it, cardioLast);
 		const role = itemRole(it);
 		const sec = Number(it.seconds) || 0;
-		return { id: null, phase: phaseOf(it), role, device: pre.device, minutes: sec ? String(Math.max(1, Math.round(sec / 60))) : '', speed_kmh: pre.speed_kmh, incline_pct: pre.incline_pct, watts: pre.watts, avg_hr: '' };
+		return { id: null, phase: phaseOf(it), role, device: pre.device, minutes: sec ? String(Math.max(1, Math.round(sec / 60))) : '', speed_kmh: numIn(pre.speed_kmh), incline_pct: numIn(pre.incline_pct), watts: pre.watts, avg_hr: '' };
 	});
 	return {
 		kind: formKind,

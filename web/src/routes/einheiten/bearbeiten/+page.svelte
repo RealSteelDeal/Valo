@@ -778,7 +778,7 @@
 	.outside { text-decoration: none; color: inherit; min-height: 56px; }
 	.outside :global(svg) { width: 22px; height: 22px; flex: none; color: var(--icon); }
 	.outside :global(.chev) { width: 20px; height: 20px; color: var(--mute); }
-	.next { min-height: 52px; font-size: 17px; }
+	.next { min-height: var(--btn-height); font-size: 17px; }
 	label select { width: 100%; }
 	.healthrow { margin-top: 24px; padding: 4px 14px; }
 	.unit { font-size: 14px; color: var(--mute); }
@@ -823,10 +823,10 @@
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
 		display: grid; gap: 8px;
 	}
-	.savebar button { min-height: 52px; font-size: 17px; }
+	.savebar button { min-height: var(--btn-height); font-size: 17px; }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
 	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
-	:global(.delsheet) button { min-height: 52px; font-size: 17px; }
+	:global(.delsheet) button { min-height: var(--btn-height); font-size: 17px; }
 	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 </style>

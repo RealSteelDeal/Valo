@@ -467,6 +467,9 @@
 	const restLeft = $derived(s?.rest ? Math.max(0, (s.rest.until - now) / 1000) : 0);
 	// Übergangs-Pause nach einem fertigen Schritt läuft (Panel mit „Gleich: …“)
 	const inTransition = $derived(restLeft > 0 && !!s?.rest?.step);
+	// Genau eine gefüllte Hauptaktion je Moment (N6, Korrektur B1): läuft eine Pause, ist „Weiter“ im Panel die eine;
+	// sonst der Timer, solange er offen ist, und erst danach „Weiter“ bzw. „Beenden“ unten.
+	const restOn = $derived(restLeft > 0);
 	// „Danach“ unter dem Schritt: dasselbe Ziel wie der Übergang (nächster offene, nicht weggelassene Schritt); entfällt,
 	// solange das Pausen-Panel genau diesen Schritt schon als „Gleich: …“ zeigt (keine Dublette)
 	const thenIdx = $derived(s && cur ? nextOpenStep(steps, stepIdx, isDone) : -1);
@@ -1521,7 +1524,7 @@
 									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="von {mins} min – Dauer {sectionLabel(it.id)} ändern" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>von {mins} min</button>
 								</div>
 								<div class="tbtns">
-									<button class="primary go" disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
+									<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
 									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
@@ -1551,9 +1554,9 @@
 			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt"><ChevronLeft /></button>
 			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="Übersicht, Schritt {stepIdx + 1} von {steps.length}"><b>{stepIdx + 1}/{steps.length}</b><span>Übersicht</span></button>
 			{#if nextStep}
-				<button class="nav next" class:primary={stepDone(cur) && !inTransition} onclick={() => go(stepIdx + 1)} aria-label="Nächster Schritt">{stepDone(cur) ? 'Weiter' : 'Später'}<ChevronRight aria-hidden="true" /></button>
+				<button class="nav next" class:primary={stepDone(cur) && !restOn} onclick={() => go(stepIdx + 1)} aria-label="Nächster Schritt">{stepDone(cur) ? 'Weiter' : 'Später'}<ChevronRight aria-hidden="true" /></button>
 			{:else}
-				<button class="nav next primary endbtn" onclick={() => (menu = 'end')}>Beenden</button>
+				<button class="nav next endbtn" class:primary={stepDone(cur) && !restOn} onclick={() => (menu = 'end')}>Beenden</button>
 			{/if}
 		</nav>
 		{:else}
@@ -1874,13 +1877,14 @@
 	.icon :global(svg) { width: 24px; height: 24px; }
 	.ttl { display: grid; line-height: 1.25; }
 	.ttl { min-width: 0; }
-	.ttl b { font: 700 19px/1.15 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	/* Routinenname Inter 700 16 px, höchstens 2 Zeilen statt abgeschnitten (design.md Einheit-Kopfleiste, Korrektur B5) */
+	.ttl b { font: 700 16px/1.2 var(--font-sans); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 	.ttl .sub { display: flex; gap: 6px; align-items: baseline; font-size: 13px; color: var(--mute); }
 	.ttl .stepinfo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: 13px; color: var(--primary-ink); background: var(--soft); border: 1px solid var(--control-border); }
 	.pp.paused { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 	.bar.compact { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 6px; }
-	.bar.compact .ttl b { font-size: 16px; }
+	.bar.compact .ttl b { font-size: 15px; }
 	.bar.compact .ttl .stepinfo { display: none; }
 	.bar.compact .clock { min-height: 44px; }
 	.bar.compact .clock .num { font-size: 22px; }
@@ -2181,7 +2185,7 @@
 	.ovfoot { display: grid; gap: 10px; }
 	.ovpause { display: block; margin: 2px 0 0 25px; padding: 0 0 0 22px; border-left: 2px dashed var(--line); font-size: 13px; line-height: 22px; color: var(--mute); }
 	.ovtxt { display: grid; min-width: 0; }
-	.ovtxt b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.ovtxt b { font-size: 16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* Supersatz mit beiden Übungen (B5) */
 	.ovtxt small { font-size: 13px; color: var(--mute); font-weight: 400; }
 
 	.rest {
@@ -2192,14 +2196,15 @@
 	.rest.show { transform: none; visibility: visible; transition: transform 300ms var(--ease-sheet), visibility 0s; }
 	.rtop { display: flex; gap: 14px; align-items: center; }
 	.rbtns { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
-	.rest .skip { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); font-weight: 700; }
+	/* Akzent der Umkehrfläche statt --primary: ≥ 3 : 1 gegen --ink auch in Klar (Korrektur B4) */
+	.rest .skip { background: var(--rest-accent); border: 1px solid var(--rest-accent); color: var(--on-rest-accent); font-weight: 700; margin: 0; justify-content: center; }
 	.rest .num { font: var(--num-weight) var(--num-lg)/1 var(--num-font); letter-spacing: var(--num-tracking); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.rdone, .rnext { margin: 0; font-size: 15px; line-height: 1.3; }
 	.rdone { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 	.rdone :global(svg) { width: 18px; height: 18px; flex: none; }
 	.rnext b { font-weight: 700; }
 	.rb { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
-	.rb span { display: block; height: 100%; background: var(--primary); transform-origin: left center; }
+	.rb span { display: block; height: 100%; background: var(--rest-accent); transform-origin: left center; }
 	/* B3 d: kurz vor dem Ende „Weiter mit …“ auf --primary (Zustand, kein Übergang) */
 	.rest.ending { background: var(--primary); color: var(--primary-foreground); }
 	/* Auf der Fläche alle drei als Rahmen in ihrer Schrift; „Weiter“ fett mit 2 px (nicht gestrichelt wie .skip im Block) */

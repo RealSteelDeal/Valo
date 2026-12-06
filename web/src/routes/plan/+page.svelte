@@ -638,7 +638,7 @@
 	.rform { display: grid; gap: 14px; }
 	.rform label { display: grid; gap: 6px; font-weight: 600; }
 	.rform input { width: 100%; font-weight: 400; }
-	.rform .primary { min-height: 52px; font-size: 17px; }
+	.rform .primary { min-height: var(--btn-height); font-size: 17px; }
 	.starts, .mstarts { display: grid; gap: 6px; }
 	.lbl { font-weight: 600; }
 	.cname { display: grid; }
@@ -658,7 +658,7 @@
 	.abswitch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.abswitch b { display: block; font-size: 16px; }
 	.abswitch small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
-	.abwrap .primary { min-height: 52px; font-size: 17px; }
+	.abwrap .primary { min-height: var(--btn-height); font-size: 17px; }
 	.abskip { min-height: 52px; font-size: 16px; }
 	.perr { color: var(--destructive-ink); font-size: 13px; font-weight: 400; margin: 0; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }

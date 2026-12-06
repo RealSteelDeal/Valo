@@ -282,6 +282,20 @@ test('Nachtragen mit Routine: Übungen mit geplanten Sätzen, Vorwerte aus dem l
 	assert.equal(plannedSets(gkPlan), 14);
 });
 
+test('Vorbelegung mit Komma wie die übrigen Eingaben (B15): Bearbeiten, Nachtragen, Cardio', () => {
+	const srv = clone(server);
+	srv.sets[0].kg = 62.5;
+	srv.sets[2].kg = 62.5;
+	srv.cardio[1] = { id: 'c2', phase: 'ausdauer', device: 'laufband_gehen', minutes: 28, speed_kmh: 5.5, incline_pct: 2.5 };
+	const f = serverToForm(srv, catalog);
+	assert.deepEqual(f.exercises[0].sets.map((x) => x.kg), ['62,5', '62,5']);
+	assert.deepEqual([f.cardio[1].speed_kmh, f.cardio[1].incline_pct], ['5,5', '2,5']);
+	assert.deepEqual(buildChanges('s1', f, clone(f), exIdByKey), [], 'Komma ergibt beim Speichern denselben Wert');
+	const b = backfillForm({ routine: gk, plan: gkPlan, started: '2026-11-30T16:00:00.000Z', duration_min: 60, last: { bp: [{ kg: 62.5, reps: 12 }] }, exercises: catalog.exercises });
+	assert.deepEqual(b.exercises[0].sets.map((x) => x.kg), ['62,5', '62,5']);
+	assert.equal(serverToForm(server, catalog).exercises[0].sets[0].kg, '60', 'ganze Zahlen ohne Komma');
+});
+
 test('Nachtragen ohne Routine: leeres Formular, Art aus dem Segment', () => {
 	const f = backfillForm({ routine: null, kind: 'ausdauer', started: new Date('2026-11-30T07:00:00Z'), duration_min: 45 });
 	assert.deepEqual([f.kind, f.tplName, f.exercises, f.cardio, f.started, f.duration_min], ['ausdauer', 'Ausdauertag', [], [], '2026-11-30T08:00', '45']);

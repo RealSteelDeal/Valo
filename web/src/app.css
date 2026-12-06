@@ -111,8 +111,9 @@
 	.secondary, .danger-out, [data-slot='button']:is([data-variant='outline'], [data-variant='destructive']) {
 		font: var(--btn-secondary-font); text-transform: none; letter-spacing: normal; text-wrap: balance;
 	}
-	:where(.primary, .danger) { min-height: max(var(--touch), var(--btn-height)); padding-block: 6px; }
-	:where(.secondary, .danger-out) { min-height: max(var(--touch), var(--btn-secondary-height)); padding-block: 6px; }
+	/* Ohne :where() (Korrektur B2): sonst gewänne die Grundregel `button, .btn` (44 px) in derselben Ebene immer */
+	.primary, .danger { min-height: max(var(--touch), var(--btn-height)); padding-block: 6px; }
+	.secondary, .danger-out { min-height: max(var(--touch), var(--btn-secondary-height)); padding-block: 6px; }
 	.primary { background: var(--primary); color: var(--primary-foreground); border: 0; box-shadow: var(--btn-shadow); }
 	.secondary { background: transparent; color: var(--btn-secondary-fg); border: var(--btn-secondary-border) solid var(--btn-secondary-line); }
 	.danger { background: var(--destructive); color: var(--destructive-foreground); border: 0; }
@@ -124,6 +125,10 @@
 		background: var(--bg); color: var(--ink); padding: 0 10px;
 	}
 	textarea { padding: 8px 10px; width: 100%; }
+	/* Platzhalter tragen oft Information (letzter Wert): Farbe über das Token statt der Browser-Vorgabe (< 4,5 : 1; Korrektur B7) */
+	input::placeholder, textarea::placeholder { color: var(--muted-foreground); opacity: 1; }
+	/* Ungültiges Feld überall gleich (Korrektur B13): 2 px --destructive, bleibt bis zur Korrektur (tl-invalid ist nur die Bewegung) */
+	:is(input, select, textarea)[aria-invalid='true'] { border: 2px solid var(--destructive); }
 	/* Gleiche Feldhöhe (Verschlanken N12, G): Eingaben und Auswahlfelder fest --control-h hoch (Zeilen mit einer
 	   Hauptaktion --control-h-lg), damit Felder und Knöpfe einer Zeile gleich hoch stehen; Datumsfelder ohne die
 	   WebKit-Innenmaße, die sie in Safari sonst höher oder niedriger machen als ein Textfeld */

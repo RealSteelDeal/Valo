@@ -1,6 +1,6 @@
 // Messung „Erster Blick“ (Leitlinie Einfach, Ebene 1): was am iPhone 12 ohne Scrollen über der TabBar steht.
 // Primäraktion = sichtbarer Knopf oder Link mit der Füllfarbe --primary (gemessen statt markiert, damit kein
-// Primärknopf ohne Markierung durchrutscht); ausgewählte Optionen (aria-pressed/-checked/-selected) zählen nicht.
+// Primärknopf ohne Markierung durchrutscht; im Pausen-Panel, einer Umkehrfläche, ist es --rest-accent, Korrektur B4); ausgewählte Optionen (aria-pressed/-checked/-selected) zählen nicht.
 
 /** Stand des ersten Bildschirms: Primäraktionen (ganze Seite), Falz, Karten im ersten Bildschirm, Fehlermarkierungen. */
 export const firstView = (page) => page.evaluate(() => {
@@ -18,8 +18,8 @@ export const firstView = (page) => page.evaluate(() => {
 	const fold = tab && shown(tab) ? tab.getBoundingClientRect().top : innerHeight;
 	const chosen = '[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]';
 	const primaries = [...document.querySelectorAll('button, a, [role="button"]')]
-		.filter((el) => shown(el) && !el.matches(chosen) && getComputedStyle(el).backgroundColor === roleColor(el, '--primary'))
-		.map((el) => { const r = el.getBoundingClientRect(); return { text: (el.getAttribute('aria-label') || el.textContent).trim().replace(/\s+/g, ' '), top: Math.round(r.top), bottom: Math.round(r.bottom), disabled: !!el.disabled }; });
+		.filter((el) => shown(el) && !el.matches(chosen) && [roleColor(el, '--primary'), roleColor(el, '--rest-accent')].includes(getComputedStyle(el).backgroundColor))
+		.map((el) => { const r = el.getBoundingClientRect(); return { text: (el.getAttribute('aria-label') || el.textContent).trim().replace(/\s+/g, ' '), top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height * 10) / 10, disabled: !!el.disabled }; });
 	const cards = [...document.querySelectorAll('.card, [data-slot="card"]')]
 		.filter((el) => shown(el) && !el.parentElement.closest('.card, [data-slot="card"]'))
 		.filter((el) => { const r = el.getBoundingClientRect(); return r.top < fold && r.bottom > 0; })

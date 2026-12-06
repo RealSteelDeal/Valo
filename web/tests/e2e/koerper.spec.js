@@ -115,7 +115,18 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' })).toBeVisible();
 
 	await page.locator('.list li').first().getByRole('button').click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Eintrag löschen' }).click();
+	// Korrektur B10: Gefahr außerhalb der Rückfrage als Rahmen in --destructive-ink (wie „Einheit löschen“), Icon mit Abstand
+	const del = page.getByRole('dialog').getByRole('button', { name: 'Eintrag löschen' });
+	await expect(del).toHaveClass(/danger-out/);
+	const look = await del.evaluate((el) => {
+		const i = document.createElement('i'); i.style.cssText = 'display:none;color:var(--destructive-ink)'; el.append(i);
+		const want = getComputedStyle(i).color; i.remove();
+		const cs = getComputedStyle(el);
+		return { color: cs.color, border: cs.borderTopColor, want, gap: parseFloat(cs.columnGap) };
+	});
+	expect([look.color, look.border]).toEqual([look.want, look.want]);
+	expect(look.gap).toBeGreaterThanOrEqual(6);
+	await del.click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Wirklich löschen?' }).click();
 	await expect(page.locator('.list li')).toHaveCount(20);
 	await expect.poll(() => db.user.body_log.length).toBe(21);

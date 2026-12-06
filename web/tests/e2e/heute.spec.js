@@ -293,3 +293,19 @@ test('Leere Woche (neues Konto): „Diese Woche geplant“ statt Zahlen, Tage vo
 	await expect(page.locator('.recent')).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toHaveCount(0);
 });
+
+// Korrektur B6: Die eben erledigte Einheit steht im ersten Bildschirm nur einmal – auf der Karte „Erledigt“, nicht noch
+// einmal unter „Zuletzt“; „Alle Einheiten“ bleibt.
+test('Erledigt heute: dieselbe Einheit nicht noch einmal unter „Zuletzt“ (B6)', async ({ page }) => {
+	const yesterday = new Date(Date.now() - 30 * 3600000).toISOString();
+	await mockApi(page, { preset: preset([
+		{ started: yesterday, kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 55, sets_planned: 14, shoulder: 1, sets: [{ key: 'bp', kg: 40, reps: 12 }] },
+		{ started: justNow(), kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 47, sets_planned: 14, shoulder: 2, sets: [{ key: 'bp', kg: 40, reps: 12 }], cardio: [{ phase: 'ausdauer', role: 'main', minutes: 20 }] }
+	]) });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await login(page);
+	await expect(page.locator('.today-done')).toContainText('47 min · Sätze 1/14 · Zone 2 20 min · Schulter 2');
+	await expect(page.getByText('47 min', { exact: false })).toHaveCount(1);
+	await expect(page.locator('.recent')).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toBeVisible();
+});

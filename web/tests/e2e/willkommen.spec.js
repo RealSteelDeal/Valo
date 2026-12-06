@@ -39,6 +39,14 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
 	await next(page);
 	await expect(page.getByLabel('Geburtsjahr')).toHaveAttribute('aria-invalid', 'true');
+	// Korrektur B13: bleibender Fehlerrahmen 2 px --destructive wie überall (nicht nur der Fokusring)
+	const frame = await page.getByLabel('Geburtsjahr').evaluate((el) => {
+		const i = document.createElement('i'); i.style.cssText = 'display:none;color:var(--destructive)'; document.body.append(i);
+		const want = getComputedStyle(i).color; i.remove();
+		const cs = getComputedStyle(el);
+		return { color: cs.borderTopColor, width: cs.borderTopWidth, want };
+	});
+	expect(frame).toEqual({ color: frame.want, width: '2px', want: frame.want });
 	await page.getByLabel('Geburtsjahr').fill('1985');
 	await page.getByRole('radio', { name: 'Mann' }).click();
 	await page.getByLabel('Gewicht').fill('84');
@@ -65,14 +73,18 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	await h1(page, 'Dein Plan');
 	const preview = page.locator('[data-plan-preview]');
 	await expect(preview.locator('[data-head]')).toContainText('2 Krafttage');
-	await expect(preview.locator('[data-week-preview] li')).toHaveCount(7);
+	await expect(preview.locator('[data-week-preview] li[data-day]')).toHaveCount(4); // 2 Krafttage, 2 Ausdauertage
+	await expect(preview.locator('[data-week-preview] li', { hasText: 'Ruhetag' })).toHaveCount(1); // eine Zeile (B14)
+	await expect(preview.locator('[data-week-preview] .restline [aria-hidden="true"]')).toHaveText('Ruhetage: Di · Do · So');
 	// genau eine Hauptaktion, fest unten und ganz sichtbar
 	await expect(page.locator('main button.primary, .ob-bar button.primary')).toHaveCount(1);
 	await expect(bar(page).getByRole('button', { name: 'Plan übernehmen' })).toBeInViewport({ ratio: 1 });
 	await next(page, 'Plan übernehmen');
 
 	await h1(page, 'Dein Plan steht');
-	await expect(page.locator('[data-week-done] li')).toHaveCount(7);
+	await expect(page.locator('[data-week-done] li[data-day]')).toHaveCount(4);
+	await expect(page.locator('[data-week-done] li', { hasText: 'Ruhetag' })).toHaveCount(1); // eine Zeile (B14)
+	await expect(page.locator('[data-week-done] .restline [aria-hidden="true"]')).toHaveText('Ruhetage: Di · Do · So');
 	const own = db.templates.filter((t) => t.user === 'u1' && !t.archived);
 	expect(own.length).toBeGreaterThanOrEqual(3);
 	expect(own.every((t) => t.format === 2)).toBe(true);

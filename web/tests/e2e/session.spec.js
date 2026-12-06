@@ -6,6 +6,9 @@ const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3'
 
 test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) => {
 	const db = await mockApi(page);
+	// ohne Plan-Eintrag heute: die gespeicherte Einheit steht unter „Zuletzt“; an einem Trainingstag stünde sie nur auf der
+	// Karte „Erledigt“ (keine Dublette, Korrektur B6) – so hängt der Test nicht am Wochentag
+	db.user.notify = { plan: [] };
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(String(e)));
 	await login(page);

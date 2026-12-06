@@ -1,6 +1,6 @@
 import { pb } from './pb.js';
-import { MUSCLE_KEYS, inGroup, muscleLabel } from './muscles.js';
-import { GEAR_KEYS, gearKeys, gearLabel, gearMatches, validGear } from './gear.js';
+import { MUSCLE_KEYS, inGroup, muscleLabel, muscleSummary } from './muscles.js';
+import { GEAR_KEYS, gearKeys, gearLabel, gearMatches, validGear, gearOf, gearShortText } from './gear.js';
 // Zyklischer Import (coach.js nutzt stressOf): hier nur innerhalb von Funktionen verwenden.
 import { STRESS_KEYS, restrictionsOf, stressLabel, areaLabel } from './coach.js';
 
@@ -30,6 +30,15 @@ export function trackingOf(ex) {
 	const t = ex?.tracking || '';
 	if (ex?.help?.assisted && (!t || t === 'weight_reps')) return 'assisted';
 	return TRACKING_KEYS.includes(t) ? t : 'weight_reps';
+}
+
+/**
+ * Teile der Meta-Zeile einer Übung in Listen (Picker, Katalog unter /plan/uebungen): Muskeln · Gerät · Erfassung; jeder
+ * bricht nur als Ganzes um. Ohne Gerät mit Gewicht × Wdh ist das Gewicht freiwillig.
+ */
+export function exerciseMetaParts(e) {
+	const tracking = e.kind === 'cardio' ? 'Cardio' : trackingOf(e) === 'weight_reps' && gearOf(e)?.length === 0 ? 'Gewicht optional' : trackingLabel(trackingOf(e));
+	return [muscleSummary(e.muscles), gearShortText(e), tracking].filter(Boolean);
 }
 
 const kgText = (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')} kg`;

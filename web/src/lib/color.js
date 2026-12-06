@@ -286,6 +286,10 @@ export function colorTokens(t, m, choice) {
 		const x = r[k];
 		tok[ids[0]] = f(x.fill); tok[ids[1]] = f(x.on); tok[ids[2]] = f(x.ink); tok[ids[3]] = f(x.soft);
 	}
+	// Akzent auf der Umkehrfläche des Pausen-Panels (Fläche --foreground): „Weiter“ und Restzeit-Balken ≥ 3 : 1 gegen
+	// sie, auch wenn --primary fast so dunkel bzw. hell ist wie die Schrift (Klar; Korrektur B4)
+	const rest = fitAgainst(r.primary.fill, [md.fg], 3, md.dark ? -1 : 1);
+	tok['--rest-accent'] = f(rest); tok['--on-rest-accent'] = f(onColor(rest, md.onPreferred));
 	tok['--zone-below'] = f(r.zone.ink); tok['--zone-in'] = f(r.success.ink); tok['--zone-above'] = f(r.warning.ink);
 	charts.forEach((c, i) => { tok[`--chart-${i + 1}`] = f(c.c); tok[`--on-chart-${i + 1}`] = f(c.on); });
 	tok['--overlay'] = md.dark ? 'oklch(0 0 0 / 0.62)' : 'oklch(0.15 0.01 250 / 0.42)';

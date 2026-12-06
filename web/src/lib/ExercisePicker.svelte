@@ -11,9 +11,9 @@
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
 	import ExerciseForm from './ExerciseForm.svelte';
-	import { pickerSections, KIND_FILTERS, trackingLabel, trackingOf, isOwn } from './exercises.js';
-	import { MUSCLE_GROUPS, muscleSummary } from './muscles.js';
-	import { GEAR_FILTERS, gearAvailable, gearOf, gearShortText, ownGear } from './gear.js';
+	import { pickerSections, KIND_FILTERS, isOwn, exerciseMetaParts } from './exercises.js';
+	import { MUSCLE_GROUPS } from './muscles.js';
+	import { GEAR_FILTERS, gearAvailable, ownGear } from './gear.js';
 	import { holder } from './gesture.js';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { coach, exerciseFlag } from './coach.js';
@@ -100,11 +100,8 @@
 		const f = exerciseFlag(e, coachV);
 		return f && { avoid: f.tone === 'avoid', text: f.text, title: f.title };
 	};
-	// Teile der Meta-Zeile; jeder bricht nur als Ganzes um. Ohne Gerät mit Gewicht × Wdh ist das Gewicht freiwillig.
-	const metaParts = (e) => {
-		const tracking = e.kind === 'cardio' ? 'Cardio' : trackingOf(e) === 'weight_reps' && gearOf(e)?.length === 0 ? 'Gewicht optional' : trackingLabel(trackingOf(e));
-		return [muscleSummary(e.muscles), gearShortText(e), tracking].filter(Boolean);
-	};
+	// Teile der Meta-Zeile (gemeinsam mit dem Katalog unter /plan/uebungen, Korrektur B8)
+	const metaParts = exerciseMetaParts;
 
 	function choose(e) {
 		if (!multi) return onpick?.([e.key], {});
@@ -297,7 +294,7 @@
 	.info :global(svg) { width: 20px; height: 20px; }
 	:global(.tl-empty.none) { margin: 8px 0; }
 	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 6px; margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
-	.pbar button { min-height: 52px; font-size: 17px; }
+	.pbar button { min-height: var(--btn-height); font-size: 17px; }
 	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }
 	.detail { display: grid; gap: 10px; animation: page-in 200ms var(--ease-out); }
 	.dname { margin: 0; font-size: 20px; }

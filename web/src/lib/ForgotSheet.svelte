@@ -83,7 +83,7 @@
 			<p class="mute">Andere Geräte werden abgemeldet. Verschlüsselte Angaben öffnest du weiter mit deiner Passphrase bzw. dem Wiederherstellungscode – das Passwort ändert daran nichts.</p>
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
 			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
-			<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Setzt …' : 'Passwort setzen'}</button>
+			<div class="fgbar"><button class="primary wide" disabled={busy || !online} aria-busy={busy}>{busy ? 'Setzt …' : 'Passwort setzen'}</button></div>
 		</form>
 	{/if}
 </BottomSheet>
@@ -101,4 +101,10 @@
 	.fg p { margin: 0; font-size: 14px; }
 	.perr { color: var(--destructive-ink); }
 	.fg input[aria-invalid='true'] { border: 2px solid var(--destructive); }
+	/* Hauptaktion fest unten im Sheet, wenn das Formular höher ist (Ebene 2, Korrektur B3), wie .pbar im Picker */
+	.fgbar {
+		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
+		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+		background: var(--card); border-top: 1px solid var(--line);
+	}
 </style>

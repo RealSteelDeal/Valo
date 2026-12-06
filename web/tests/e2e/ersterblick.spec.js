@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine, goToStep } from '../helpers/mock-api.js';
 import { firstView } from '../helpers/firstview.js';
 import { openSetting } from '../helpers/settings.js';
 import { weekdayIn } from '../helpers/clock.js';
@@ -55,6 +55,8 @@ function checkView(v, p) {
 	expect(v.errors, `${where}: Fehlerfarbe vor einer Eingabe`).toEqual([]);
 	expect(v.primaries.length, `${where}: Primäraktionen ${JSON.stringify(v.primaries)}`).toBeLessThanOrEqual(1);
 	if (p.none) expect(v.primaries, `${where}: ohne Handlungsbedarf keine Hauptaktion`).toEqual([]);
+	// Korrektur B2: Hauptaktion außerhalb der Einheit 48 px (N1/N6), auch wo kein Knopf eine eigene Höhe setzt
+	for (const a of v.primaries) expect(a.height, `${where}: ${a.text} mindestens 48 px hoch`).toBeGreaterThanOrEqual(48);
 	if (p.exact) {
 		expect(v.primaries, where).toHaveLength(1);
 		const [a] = v.primaries;
@@ -277,4 +279,52 @@ test('Erster Blick (neu, „Später“): Start mit Karte „Plan einrichten“ a
 	const v = await firstView(page);
 	checkView(v, { name: 'Start mit „Plan einrichten“', exact: true });
 	expect(v.primaries[0].text).toBe('Plan einrichten');
+});
+
+// Korrektur B1: In der Einheit je Moment genau eine gefüllte Hauptaktion – offener Timer „Start“, Übergangs-Pause
+// „Weiter“ im Panel, erledigter Timer „Weiter“ unten, letzter Schritt mit und ohne Satzpause, Übergang bei 360 px.
+test('Erster Blick: Einheit – je Moment genau eine gefüllte Hauptaktion (B1)', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page, { preset: presetRoutines({ phase: 'b' }) });
+	await login(page);
+	await startRoutine(page);
+	const one = async (name, text) => {
+		await settle(page);
+		const v = await firstView(page);
+		expect(v.primaries.map((x) => x.text), name).toHaveLength(1);
+		if (text) expect(v.primaries[0].text, name).toMatch(text);
+	};
+	await one('Timer-Schritt offen', /^Start$/i);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await one('Timer läuft', /^Pause$/i);
+	await page.clock.fastForward('09:58');
+	await page.clock.runFor(3000);
+	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
+	await one('Übergangs-Pause nach dem Timer', /^Weiter zu /);
+	// „Weiter“ im Panel so hoch wie ±15 s daneben (≥ 48 px), nicht durch den Rand des Block-„.skip“ gestaucht
+	const hgt = async (name) => (await page.locator('.rest.show').getByRole('button', { name }).boundingBox()).height;
+	expect(await hgt(/^Weiter zu /)).toBe(await hgt('Pause 15 Sekunden kürzer'));
+	expect(await hgt(/^Weiter zu /)).toBeGreaterThanOrEqual(48);
+	await page.setViewportSize({ width: 360, height: 640 });
+	await one('Übergangs-Pause bei 360', /^Weiter zu /);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.locator('.rest.show').getByRole('button', { name: /^Weiter zu / }).click();
+	await expect(page.locator('.rest.show')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Vorheriger Schritt' }).click();
+	await expect(page.getByRole('timer')).toHaveText('0:00');
+	await one('Timer erledigt, über „Zurück“ erneut geöffnet', /^Nächster Schritt$/);
+	await goToStep(page, 'Ausdauer');
+	await one('Letzter Schritt (Zone 2) ohne Pause', /^Start$/i);
+	await goToStep(page, 'Beinpresse');
+	await page.fill('[aria-label^="Gewicht Beinpresse"]:not(button)', '20');
+	await page.fill('[aria-label^="Wiederholungen Beinpresse"]:not(button)', '12');
+	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('[aria-label="Satz 1"]').click();
+	// Supersatz: die Pause folgt nach der zweiten Übung der Runde
+	await page.fill('[aria-label^="Gewicht Latzug"]:not(button)', '30');
+	await page.fill('[aria-label^="Wiederholungen Latzug"]:not(button)', '12');
+	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Latzug' }) }).locator('[aria-label="Satz 1"]').click();
+	await expect(page.locator('.rest.show')).toBeVisible();
+	await goToStep(page, 'Ausdauer');
+	await expect(page.locator('.rest.show')).toBeVisible();
+	await one('Letzter Schritt (Zone 2) mit Satzpause', /^Weiter/);
 });

@@ -119,8 +119,14 @@ test('Großschrift nur an der Hauptaktion (N6): .primary, .danger und shadcn def
 	// --btn-case steht genau einmal in app.css und in keiner Komponente
 	assert.equal(app.match(/var\(--btn-case\)/g).length, 1);
 	for (const f of files('src', '.svelte')) assert.doesNotMatch(read(`src/${f}`), /--btn-case/, f);
-	assert.match(app, /:where\(\.primary, \.danger\) \{ min-height: max\(var\(--touch\), var\(--btn-height\)\)/);
-	assert.match(app, /:where\(\.secondary, \.danger-out\) \{ min-height: max\(var\(--touch\), var\(--btn-secondary-height\)\)/);
+	// Korrektur B2: die Höhen nicht in :where() (Spezifität 0) – sonst gewinnt `button, .btn { min-height: 44px }` in
+	// derselben Ebene und die Hauptaktion bleibt 44 px statt 48
+	assert.match(app, /\n\t\.primary, \.danger \{ min-height: max\(var\(--touch\), var\(--btn-height\)\)/);
+	assert.match(app, /\n\t\.secondary, \.danger-out \{ min-height: max\(var\(--touch\), var\(--btn-secondary-height\)\)/);
+	assert.doesNotMatch(app, /:where\([^)]*\.(primary|danger|secondary)[^)]*\)[^{]*\{[^}]*min-height/);
+	// … und keine Sonderhöhe 52 px für Speicher- und Aktionsleisten außerhalb der Einheit (Einheit und Abschluss bleiben groß, N2)
+	const inSession = (f) => f.startsWith('routes/einheit/') || f === 'lib/SessionSummary.svelte';
+	for (const f of files('src', '.svelte').filter((x) => !inSession(x))) assert.doesNotMatch(read(`src/${f}`), /min-height: 52px; font-size: 17px/, f);
 	const val = (k) => new RegExp(`${k}: ([^;]+);`).exec(tokens)[1];
 	assert.equal(val('--btn-height'), '48px');
 	assert.equal(val('--btn-secondary-height'), '44px');
@@ -139,6 +145,22 @@ test('Großschrift nur an der Hauptaktion (N6): .primary, .danger und shadcn def
 	const start = read('src/routes/+page.svelte');
 	assert.match(start, /<button class="secondary">Eintragen<\/button>/);
 	assert.doesNotMatch(start, /class="primary">Eintragen/);
+});
+
+// Korrektur B12: leichte Aktionen als .tl-textbtn in --primary-ink; eigene Textknopf-Klassen in --info-ink nur in einem
+// Hinweis-Kontext (z. B. „Nicht nötig“ in der Automatik-Zeile), nie als allgemeiner Seiten-Textknopf
+test('Textknöpfe: keine eigene allgemeine Klasse in --info-ink außerhalb von Hinweisen und Tipps', () => {
+	const styleOf = (src) => [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+	const rulesOf = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
+	const bad = [];
+	for (const f of files('src', '.svelte')) {
+		if (/TipCard|TipLine|InfoButton|LockedNote|Message/.test(f)) continue;
+		for (const r of rulesOf(styleOf(read(`src/${f}`)))) {
+			if (r.sel.split(',').some((x) => /^\.[\w-]*textbtn[\w-]*$/.test(x.trim()) && !x.includes('tl-textbtn')) && /color: var\(--info-ink\)/.test(r.body)) bad.push(`${f}: ${r.sel}`);
+		}
+	}
+	assert.deepEqual(bad, []);
+	assert.match(read('src/routes/plan/aktualisieren/+page.svelte'), /<a class="tl-textbtn tb" href=\{NEW_PLAN_PATH\}>Ganz neuen Plan vorschlagen<\/a>/);
 });
 
 // Verschlanken S2 (V4 b, N7): gewählte Chips, Segmente, erledigte Kalendertage, erfasste Sätze und gewählte Werte in

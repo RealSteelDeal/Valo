@@ -105,7 +105,7 @@
 					<div class="irow {groupPos(ii)}">
 						{#if igrip}<button {...igrip}><GripVertical aria-hidden="true" /></button>{/if}
 						<button class="ibtn" data-invalid={itemErr(ii) || undefined} onclick={() => onitem?.(bi, ii)}>
-							{#if letterOf(it)}<span class="letter" aria-hidden="true">{letterOf(it)}</span>{/if}
+							{#if letterOf(it)}<span class="letter" data-g={letterOf(it)} aria-hidden="true">{letterOf(it)}</span>{/if}
 							<span class="itx">
 								<b>{exName(it)}</b>
 								<small>{meta(it, ii)}{#if letterOf(it)}<span class="sr">, Supersatz {letterOf(it)}</span>{/if}{#if itemErr(ii)}<span class="sr">, bitte prüfen</span>{/if}</small>
@@ -150,7 +150,12 @@
 	.irow.gmid::before { top: -1px; bottom: -1px; }
 	.irow.glast::before { top: -1px; bottom: 14px; border-radius: 0 0 2px 2px; }
 	.ibtn { flex: 1; min-width: 0; min-height: var(--row-min-sub); justify-content: flex-start; gap: 10px; padding: 6px 8px 6px 4px; border: 0; border-radius: var(--radius-control); background: transparent; text-align: left; font-weight: 400; }
-	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font: 700 14px var(--disp); }
+	/* Supersatz-Buchstabe in der Gruppenfarbe wie in der Einheit (--group-a…d, Korrektur B11); ab E neutral */
+	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); font: 700 14px var(--disp); }
+	.letter[data-g='A'] { background: var(--group-a); color: var(--on-group-a); }
+	.letter[data-g='B'] { background: var(--group-b); color: var(--on-group-b); }
+	.letter[data-g='C'] { background: var(--group-c); color: var(--on-group-c); }
+	.letter[data-g='D'] { background: var(--group-d); color: var(--on-group-d); }
 	.itx { display: grid; min-width: 0; line-height: 1.25; }
 	.itx b { font-size: 16px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.itx small { font-size: 13px; color: var(--mute); }
