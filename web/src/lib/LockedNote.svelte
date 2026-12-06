@@ -1,0 +1,16 @@
+<!--
+	Gesperrte verschlüsselte Angaben (Freunde-Paket F-E4, Konzept freunde-e2e.md 7.8): Das Konto hat die
+	Verschlüsselung eingerichtet, dieses Gerät hat den Schlüssel noch nicht. Statt eines leeren Formulars (gesperrt ≠
+	leer, `userField.locked()`) steht dieser Hinweis mit dem Weg zum Entsperren. `text` nennt, was fehlt.
+-->
+<script>
+	import Message from './Message.svelte';
+	import Lock from '@lucide/svelte/icons/lock';
+
+	let { text = 'Diese Angaben sind verschlüsselt und auf diesem Gerät noch gesperrt.', class: cls = '' } = $props();
+</script>
+
+<Message kind="neutral" box icon={Lock} title="Verschlüsselt" class="tl-locked {cls}">
+	<span>{text}</span>
+	<a class="tl-textbtn" href="/einstellungen/sicherheit">Entsperren</a>
+</Message>

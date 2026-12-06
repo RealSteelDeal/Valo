@@ -30,6 +30,7 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
@@ -55,6 +56,8 @@
 	import Footprints from '@lucide/svelte/icons/footprints';
 
 	let coachV = $state(coach.get());
+	// Verschlüsselt und auf diesem Gerät gesperrt (F-E4, 7.8): Fragen erst nach dem Entsperren, sonst sähe das Profil leer aus.
+	let coachLocked = $state(coach.locked());
 	let profileV = $state(profileField.get());
 	let bodyV = $state(bodyLog.get());
 	let form = $state(toCoachForm(coach.get()));
@@ -112,7 +115,12 @@
 	const barShown = $derived(dirty || !!okText);
 
 	onMount(() => {
-		const off = coach.on((v) => (coachV = v));
+		const off = coach.on((v, st) => {
+			const was = coachLocked;
+			coachV = v;
+			coachLocked = !!st?.locked;
+			if (was && !coachLocked) { form = toCoachForm(v); saved = JSON.stringify(form); }
+		});
 		const offProfile = profileField.on((v) => (profileV = v));
 		const offBody = bodyLog.on((v) => (bodyV = v));
 		coach.sync();
@@ -309,6 +317,9 @@
 
 <main class="coachpage" class:withbar={barShown} class:witherr={barShown && dirty && hasErr}>
 	<PageHeader title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig." class="phead" />
+	{#if coachLocked}
+		<LockedNote text="Dein Trainingsprofil mit den Einschränkungen ist verschlüsselt und auf diesem Gerät noch gesperrt." />
+	{:else}
 
 	<h2 class="tl-group-label">Das Wichtigste</h2>
 	<div class="tl-acc">
@@ -515,9 +526,10 @@
 			</Disclosure>
 		{/if}
 	</div>
+	{/if}
 </main>
 
-{#if barShown}
+{#if barShown && !coachLocked}
 	<div class="savebar">
 		<div class="sbin">
 			{#if dirty}

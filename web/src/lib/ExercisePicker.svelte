@@ -10,6 +10,7 @@
 	import { MUSCLE_GROUPS, muscleSummary } from './muscles.js';
 	import { GEAR_FILTERS, gearAvailable, gearOf, gearShortText, ownGear } from './gear.js';
 	import { holder } from './gesture.js';
+	import Lock from '@lucide/svelte/icons/lock';
 	import { coach, exerciseFlags, areaLabel, stressLabel, stressShort } from './coach.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
@@ -73,7 +74,9 @@
 	const view = $derived(keep(open ? { mode, swap, back } : null));
 	// Hinweise aus dem Trainingsprofil je Übung (ohne Sperre, ohne Umsortieren); Spiegel, weil coach.get nicht reaktiv ist
 	let coachV = $state(coach.get());
-	$effect(() => coach.on((v) => (coachV = v)));
+	// Verschlüsselt und auf diesem Gerät gesperrt (F-E4, freunde-e2e.md 4): Markierungen aus Einschränkungen fehlen
+	let coachLocked = $state(coach.locked());
+	$effect(() => coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; }));
 	// „Meine Geräte“ nur, wenn das Profil „Kleines Studio“ oder „Zuhause“ sagt; keine Vorauswahl
 	const gearCoach = $derived(gearProfile ? { ...coachV, ...gearProfile } : coachV);
 	const gearFilters = $derived(GEAR_FILTERS.filter((f) => f.key !== 'mine' || ownGear(gearCoach)));
@@ -160,6 +163,9 @@
 			{#if view.back}
 				<button class="backto" onclick={() => view.back.onclick()}><Undo2 aria-hidden="true" />Zurück zu {view.back.name}</button>
 			{/if}
+			{#if coachLocked}
+				<p class="lockline" data-testid="picker-locked"><Lock aria-hidden="true" /><span>Markierungen für Einschränkungen fehlen – <a href="/einstellungen/sicherheit">entsperren</a></span></p>
+			{/if}
 			{#each sections as sec (sec.key)}
 				<section class="psec" aria-label={sec.title}>
 					<h3 class="sech">{sec.title}</h3>
@@ -206,6 +212,9 @@
 </BottomSheet>
 
 <style>
+	.lockline { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; font-size: 14px; color: var(--muted-foreground); }
+	.lockline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--icon); }
+	.lockline a { color: var(--primary-ink); display: inline-flex; align-items: center; min-height: 44px; }
 	:global(.pickersheet) { height: 88dvh; }
 	.top { position: sticky; top: 0; z-index: 1; display: grid; gap: 2px; padding: 4px 0; background: var(--card); }
 	.top input { width: 100%; }

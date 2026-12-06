@@ -4,7 +4,8 @@
 //
 //   - Bei eingeschalteter Verschlüsselung (`e2e_on`) dürfen die geheimen Felder (`PlainFields`) keinen Klartext
 //     bekommen; sie stehen dann nur als `enc_<feld>` am Konto. Für neue Konten (ab dem Stichtag push.LegacyBefore)
-//     gilt das auch ohne `e2e_on`, sobald `guardNewAccounts` an ist (mit F-E4, vor F8).
+//     gilt das auch ohne `e2e_on` (`guardNewAccounts`, seit F-E4: Der Client richtet die Verschlüsselung unter
+//     Einstellungen → Konto → Verschlüsselung ein und hält die Angaben bis dahin nur auf dem Gerät).
 //   - `e2e_on` lässt sich nicht ausschalten, nur zurücksetzen (Schlüsseldaten und alle `enc_*` zugleich leer).
 //   - `crypt` und `enc_*` brauchen den Aufbau aus vault.js (`validCrypt`, `validBlob`) und gehören zu `e2e_on`.
 //
@@ -44,16 +45,15 @@ const (
 	ctMin     = 22      // mindestens das GCM-Tag (16 Byte)
 )
 
-// guardNewAccounts: Klartext-Sperre für neue Konten auch ohne `e2e_on` (Konzept 6.2). Aus, bis der Client
-// verschlüsseln kann (F-E4 schaltet sie ein, vor der ersten Einladung F8): Sonst blieben Gesundheitsangaben eines
-// im Dashboard angelegten Kontos nur auf dem Gerät, und das Abmelden löschte sie (G, Protokoll F-E2 „Prüfung“).
-var guardNewAccounts = false
+// guardNewAccounts: Klartext-Sperre für neue Konten auch ohne `e2e_on` (Konzept 6.2). An seit F-E4, zusammen mit
+// dem Client, der verschlüsseln kann (`vaultPolicy.requireNewAccounts` in userField.js, Seite /einstellungen/sicherheit)
+// und vor der ersten Einladung (F8). Eine Variable, damit Tests den Stand vor F-E4 nachstellen können.
+var guardNewAccounts = true
 
 // MustEncrypt entscheidet, ob ein Konto Gesundheitsangaben nur verschlüsselt speichern darf (freunde-e2e.md 6.2):
 // mit eingeschalteter Verschlüsselung (`e2e_on`) oder wenn es kein Bestandskonto ist (ab dem Stichtag
 // push.LegacyBefore; beim Anlegen immer). Die Regel steht nur hier; der Foto-Hook (backend/photos, koerper-p4.md
-// 3.4.2) nutzt sie unmittelbar. Für die Kontofelder gilt der zweite Teil erst mit guardNewAccounts (F-E4), weil
-// heutige Clients sie dort noch im Klartext schreiben; für Fotos gibt es keinen solchen Weg (G, Protokoll P4-5).
+// 3.4.2) nutzt sie unmittelbar. Für die Kontofelder gilt der zweite Teil über guardNewAccounts (seit F-E4 an).
 func MustEncrypt(user *core.Record) bool {
 	return user.GetBool("e2e_on") || user.IsNew() || !push.LegacyAccount(user)
 }

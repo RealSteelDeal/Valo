@@ -16,19 +16,24 @@ test('ohne Anmeldung erreichbar, ohne TabBar, Platzhalter ohne Umgebungswerte', 
 	await expect(page).toHaveURL(/\/datenschutz$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Datenschutz' })).toBeVisible();
 	await expect(page.locator('nav.tabbar, [data-tabbar]')).toHaveCount(0);
-	await expect(page.getByText(/liegen derzeit unverschlüsselt am Server/)).toBeVisible();
+	await expect(page.getByText(/Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen unverschlüsselt am Server/)).toBeVisible();
+	// Abschnitt „Verschlüsselung“ (F-E4): was verschlüsselt ist, nur mit „einrichtest“; der lokale Cache in einem Satz
+	const enc = page.getByTestId('encryption');
+	await expect(enc).toContainText('sobald du die Verschlüsselung einrichtest');
+	await expect(enc).toContainText('Der Server sieht, dass und wann du verschlüsselte Angaben speicherst');
+	await expect(enc).toContainText('Auf deinem Gerät speichert die App deine Angaben lesbar');
 	const facts = page.locator('dl.facts');
 	await expect(facts.locator('dd')).toHaveText(['Angaben folgen', 'Angaben folgen', 'Angaben folgen', 'Angaben folgen']);
 	// Mock ohne Hoster-Angabe: die längere Frist ist unbekannt → keine zu kurze Zahl
 	await expect(page.getByTestId('backups')).toHaveText('Sicherungen: Angaben folgen.');
 	await expect(page.getByText(/Endfassung dieser Erklärung wird mit einer Fachperson geklärt/)).toBeVisible();
-	await expect(page.getByText(/^Fassung 2 vom 5\. 12\. 2026/)).toBeVisible();
+	await expect(page.getByText(/^Fassung 3 vom 6\. 12\. 2026/)).toBeVisible();
 	// Tabelle „Auf deinem Gerät“: aufklappbar, mit Anmeldung und Kontodaten
 	await page.getByText(/^Kontodaten \(\d+\)$/).click();
 	await expect(page.getByText('pocketbase_auth', { exact: true })).toBeVisible();
 	await expect(page.getByText('tl-outbox', { exact: true })).toBeVisible();
-	// vorbereitet, aber noch von keiner Funktion angelegt (F-E1): erscheint erst mit der Verschlüsselung
-	await expect(page.getByText('tl-vault', { exact: true })).toHaveCount(0);
+	// seit F-E4 legt „Verschlüsselung einrichten“ bzw. „Entsperren“ den Schlüssel an: steht in der Liste
+	await expect(page.getByText('tl-vault', { exact: true })).toBeVisible();
 	// Zurück ohne Verlauf führt zum Login
 	await page.goto('/datenschutz');
 	await page.getByRole('button', { name: 'Zurück' }).click();

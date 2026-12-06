@@ -38,6 +38,7 @@
 	import ChartLine from '@lucide/svelte/icons/chart-line';
 	import List from '@lucide/svelte/icons/list';
 	import PageHeader from '$lib/PageHeader.svelte';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import Message from '$lib/Message.svelte';
@@ -62,6 +63,8 @@
 	let more = $state(bodyMore.get());
 	// Verschlüsselt und auf diesem Gerät noch nicht entsperrt (F-E3): eigene Messwerte sind unbekannt, nicht leer.
 	let moreLocked = $state(bodyMore.locked());
+	// Körperdaten verschlüsselt und auf diesem Gerät gesperrt (F-E4, 7.8): kein Eintragen, kein leerer Verlauf.
+	let logLocked = $state(bodyLog.locked());
 	// Erst nach dem Abgleich prüfen, ob der Start der Zwischenziele passt und was neu erreicht ist, damit ein anderes
 	// Gerät den Hinweis nicht ein zweites Mal auslöst.
 	let ready = $state(false);
@@ -456,7 +459,7 @@
 			actNotice = ACT_NOTICE[n];
 			history.replaceState(history.state, '', location.pathname);
 		}
-		const offBody = bodyLog.on((v) => (log = v));
+		const offBody = bodyLog.on((v, st) => { log = v; logLocked = !!st?.locked; });
 		const offProf = profileField.on(() => (prof = readProfile()));
 		const offMore = bodyMore.on((v, st) => { more = v; moreLocked = !!st?.locked; });
 		// Eben hochgeladen: in die Liste übernehmen, bis der nächste Abruf ihn ohnehin bringt.
@@ -476,6 +479,9 @@
 	{#if actNotice}<Message class="actnotice" kind={actNotice[0]} box text={actNotice[1]} />{/if}
 	{#if mileMsg}<p class="milemsg" role="status"><OkText text={mileMsg} ok /></p>{/if}
 
+	{#if logLocked}
+		<LockedNote text="Deine Körperdaten sind verschlüsselt und auf diesem Gerät noch gesperrt." />
+	{:else}
 	{#if compact}
 		<section class="card entry todayrow" data-entered="">
 			<PencilLine class="tico" aria-hidden="true" />
@@ -685,6 +691,8 @@
 			{#if days.length > 20 && !showAll}<button class="all" onclick={() => (showAll = true)}>Alle {days.length} Einträge anzeigen</button>{/if}
 			<p class="csvlink mute"><a href="/einstellungen#daten">Körperdaten als CSV: Einstellungen → Daten</a></p>
 		</Disclosure>
+	{/if}
+
 	{/if}
 
 	<section aria-labelledby="act-title">

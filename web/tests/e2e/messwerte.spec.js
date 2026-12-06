@@ -185,12 +185,22 @@ test('Bearbeiten-Sheet: Eingaben einer Zeile bündig, auch wenn ein langer Name 
 	expect(Math.abs(a.height - b.height)).toBeLessThan(1);
 });
 
-test('gesperrtes Gerät: kein Ausblenden, eingetippte Werte bleiben', async ({ page }) => {
+test('gesperrtes Gerät: Hinweis statt Formular; mit Körperdaten auf dem Gerät kein Ausblenden, eingetippte Werte bleiben', async ({ page }) => {
 	const VEC = JSON.parse(readFileSync(new URL('../fixtures/vault-vectors.json', import.meta.url), 'utf8'));
 	const db = await mockApi(page);
 	Object.assign(db.user, { id: VEC.uid, e2e_on: true, crypt: VEC.crypt });
 	await login(page);
+	await page.getByRole('link', { name: 'Körper', exact: true }).click();
+	// Seit F-E4: ohne lokalen Stand ist auch body_log gesperrt – Hinweis mit „Entsperren“ statt eines leeren Formulars (7.8)
+	const locked = page.locator('.tl-locked');
+	await expect(locked).toContainText('verschlüsselt und auf diesem Gerät noch gesperrt');
+	await expect(locked.getByRole('link', { name: 'Entsperren' })).toHaveAttribute('href', '/einstellungen/sicherheit');
+	await expect(page.getByLabel('Gewicht in kg')).toHaveCount(0);
+	// Körperdaten schon auf dem Gerät (Klartext-Cache, 7.9), eigene Messwerte noch nicht: Formular, aber ohne Ausblenden
+	await page.evaluate(() => localStorage.setItem('tl-body_log', JSON.stringify({ value: [], dirty: false })));
+	await page.reload();
 	await openKoerper(page);
+	await expect(page.locator('.tl-locked')).toHaveCount(0);
 	await expect(page.getByText('Eigene Messwerte sind verschlüsselt – erst auf diesem Gerät entsperren. Bis dahin lässt sich auch nichts ausblenden.')).toBeVisible();
 	await page.getByRole('textbox', { name: 'Taille (cm)' }).fill('89');
 	await expect(page.getByRole('button', { name: /ausblenden$/ })).toHaveCount(0);

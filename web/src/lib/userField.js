@@ -29,11 +29,10 @@ export const secretUserFields = () => [...fields].filter((f) => f.secret).map((f
 
 /**
  * Neue Konten (nicht Bestandskonto) speichern geheime Felder nur verschlüsselt, auch bevor sie die Verschlüsselung
- * eingerichtet haben: bis dahin nur auf dem Gerät (7.1 „Pflicht, aber Später“). Aus, bis die Oberfläche zum Einrichten
- * da ist (F-E4 schaltet es zusammen mit `guardNewAccounts` in backend/vault ein); sonst blieben ihre Angaben ohne
- * Ausweg nur lokal. Tests schalten es um.
+ * eingerichtet haben: bis dahin nur auf dem Gerät (7.1 „Pflicht, aber Später“). An seit F-E4, zusammen mit
+ * `guardNewAccounts` in backend/vault und der Seite /einstellungen/sicherheit zum Einrichten. Tests schalten es um.
  */
-export const vaultPolicy = { requireNewAccounts: false };
+export const vaultPolicy = { requireNewAccounts: true };
 
 /** `set()` auf einem gesperrten Feld: Der Serverstand ist unbekannt und darf nicht durch ein leeres Formular ersetzt werden. */
 export class LockedError extends Error {
@@ -72,7 +71,24 @@ onVaultKey((k) => {
 });
 
 // Ohne Inhalt wie `empty` im Hook (backend/vault): null, '', {} oder []. Ein leerer Klartext geht auch bei e2e_on durch.
-const emptyValue = (x) => x == null || x === '' || (typeof x === 'object' && Object.keys(x).length === 0);
+export const emptyValue = (x) => x == null || x === '' || (typeof x === 'object' && Object.keys(x).length === 0);
+
+/**
+ * Einrichten (F-E4, Konzept 7.2 Schritt 3): Stand je geheimem Feld aus dem Klartext am Server (`rec`, vor dem
+ * Einschalten) und dem lokalen Stand, zusammengeführt wie beim Abgleich (`merge`; ohne `merge` gewinnt eine lokale
+ * Änderung, sonst der Server). Felder, deren Modul nicht geladen ist, behalten den Serverwert.
+ * → [{ field, local, value }] (`local` = lokaler Stand beim Lesen, für `settleSecretValues`)
+ */
+export function secretValues(rec, names) {
+	const byName = new Map([...fields].filter((f) => f.secret).map((f) => [f.field, f]));
+	return names.map((field) => (byName.has(field) ? byName.get(field).prepare(rec) : { field, local: undefined, value: rec?.[field] ?? null, raw: true }));
+}
+
+/** Nach dem Einrichten: hochgeladene Werte als abgeglichen merken; inzwischen lokal Geändertes bleibt „dirty“. */
+export function settleSecretValues(list) {
+	const byName = new Map([...fields].filter((f) => f.secret).map((f) => [f.field, f]));
+	for (const item of list) if (!item.raw) byName.get(item.field)?.settle(item);
+}
 
 export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false } = {}) {
 	const key = `tl-${field}`;
@@ -241,6 +257,18 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 		/** Noch nicht am Server (offline geändert, gesperrt oder nur auf dem Gerät). */
 		pending: () => read().dirty,
 		sync,
+		prepare(rec) {
+			const st = read();
+			const server = normalize(rec?.[field]);
+			let value = server;
+			if (st.dirty) value = merge ? normalize(merge(st.base ?? normalize(fallback), st.value, server)) : st.value;
+			return { field, local: st.value, value };
+		},
+		settle({ local, value }) {
+			const now = read();
+			if (same(now.value, local)) write(value, false, value);
+			else write(merge ? normalize(merge(local, now.value, value)) : now.value, true, value);
+		},
 		/** f(value, { locked }) bei jeder lokalen Änderung bzw. jedem übernommenen Serverstand. */
 		on: (f) => { listeners.add(f); return () => listeners.delete(f); },
 		field,

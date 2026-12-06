@@ -257,41 +257,47 @@ func TestLegacyUnchanged(t *testing.T) {
 	}
 }
 
-// withNewAccountGuard schaltet die Sperre für neue Konten für einen Test ein (Stand ab F-E4).
-func withNewAccountGuard(t *testing.T) {
+// withoutNewAccountGuard stellt für einen Test den Stand vor F-E4 nach (Sperre für neue Konten aus).
+func withoutNewAccountGuard(t *testing.T) {
 	t.Helper()
-	guardNewAccounts = true
-	t.Cleanup(func() { guardNewAccounts = false })
+	guardNewAccounts = false
+	t.Cleanup(func() { guardNewAccounts = true })
 }
 
-// Bis F-E4 (Client verschlüsselt erst dann): neues Konto ohne e2e_on speichert wie bisher, nichts bleibt hängen.
-// Mit e2e_on gilt die Sperre schon jetzt (TestEnableAndAfter, TestReset).
-func TestNewAccountPlainUntilFE4(t *testing.T) {
-	if guardNewAccounts {
-		t.Fatal("Sperre für neue Konten ist an; erst mit F-E4 einschalten")
-	}
-	u := newUser(t, false, nil)
-	for f, v := range plain {
-		code, errs := patch(t, u, map[string]any{f: v})
-		expect(t, "neues Konto "+f, code, errs, 200, "", "")
-	}
-	r := reload(t, u)
-	for f := range plain {
-		if empty(rawOf(r, f)) {
-			t.Errorf("neues Konto: %s nicht gespeichert", f)
-		}
+// Seit F-E4 ist die Sperre für neue Konten an (Client verschlüsselt, Seite /einstellungen/sicherheit); ohne sie
+// (Stand vor F-E4) speicherte ein neues Konto ohne e2e_on Klartext. Mit e2e_on gilt sie unabhängig davon.
+func TestNewAccountGuardOn(t *testing.T) {
+	if !guardNewAccounts {
+		t.Fatal("Sperre für neue Konten ist aus; seit F-E4 muss sie an sein")
 	}
 	c, _ := testApp.FindCollectionByNameOrId("users")
 	n := core.NewRecord(c)
 	n.Set("coach", plain["coach"])
-	if f, _, _ := Check(n); f != "" {
-		t.Fatalf("Anlegen mit Klartext ohne Sperre: %q", f)
+	if f, code, _ := Check(n); f != "coach" || code != "vault_plain" {
+		t.Fatalf("Anlegen mit Klartext: %q %q", f, code)
+	}
+	// Bestandskonto ohne e2e_on bleibt unberührt (TestLegacyUnchanged), neues Konto nur noch verschlüsselt.
+	u := newUser(t, false, nil)
+	code, errs := patch(t, u, map[string]any{"profile": plain["profile"]})
+	expect(t, "neues Konto profile", code, errs, 400, "profile", "vault_plain")
+
+	// Gegenprobe Stand vor F-E4: ohne Sperre nimmt der Hook Klartext eines neuen Kontos an.
+	withoutNewAccountGuard(t)
+	v := newUser(t, false, nil)
+	for f, val := range plain {
+		code, errs := patch(t, v, map[string]any{f: val})
+		expect(t, "ohne Sperre "+f, code, errs, 200, "", "")
+	}
+	r := reload(t, v)
+	for f := range plain {
+		if empty(rawOf(r, f)) {
+			t.Errorf("ohne Sperre: %s nicht gespeichert", f)
+		}
 	}
 }
 
-// Ab F-E4 (guardNewAccounts): neues Konto nie im Klartext; andere Felder und leere Werte gehen.
+// Seit F-E4 (guardNewAccounts): neues Konto nie im Klartext; andere Felder und leere Werte gehen.
 func TestNewAccountRejectsPlaintext(t *testing.T) {
-	withNewAccountGuard(t)
 	u := newUser(t, false, nil)
 	for f, v := range plain {
 		code, errs := patch(t, u, map[string]any{f: v})
@@ -524,9 +530,8 @@ func TestSuperuserExempt(t *testing.T) {
 	}
 }
 
-// Check direkt (Stand ab F-E4): ein neues Konto beim Anlegen gilt immer als neu (created fehlt noch).
+// Check direkt (seit F-E4): ein neues Konto beim Anlegen gilt immer als neu (created fehlt noch).
 func TestCheckCreate(t *testing.T) {
-	withNewAccountGuard(t)
 	c, _ := testApp.FindCollectionByNameOrId("users")
 	r := core.NewRecord(c)
 	r.Set("coach", plain["coach"])
@@ -569,7 +574,6 @@ func TestBodyMore(t *testing.T) {
 		"hide": []any{"chest"},
 		"log":  []any{map[string]any{"date": "2026-12-05", "v": map[string]any{"uwade01": 38.5}}}}
 
-	withNewAccountGuard(t)
 	u := newUser(t, false, nil)
 	code, errs := patch(t, u, map[string]any{"body_more": more})
 	expect(t, "neues Konto body_more im Klartext", code, errs, 400, "body_more", "vault_plain")
