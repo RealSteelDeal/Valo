@@ -75,6 +75,28 @@ export function findRecords(sets, history, tracking = new Set()) {
 }
 
 /**
+ * Datum des bisherigen Bestwerts (Erfolge D2 „vorher (Datum) → heute“, Animationen M2; rein): Start der frühesten
+ * Einheit, in der ein Arbeitssatz der Übung den Vergleichswert aus `findRecords` erreicht hat (`prevKg`, beim
+ * Bestgewicht `prevReps`, `prevSeconds`). entries: Einheiten aus `buildEntries` vor dieser Einheit. → ISO-Text oder ''.
+ */
+export function prevBestDate(r, entries = []) {
+	if (!r || r.type === 'first') return '';
+	const kgOf = (s) => Number(s.kg) || 0;
+	const mine = (s) => s.key === r.key && isWork(s);
+	// Zeit wie `timeRecord`: verglichen wird mit Sätzen mit mindestens dem Zusatzgewicht, nur ohne solche mit allen.
+	const atLoad = r.type === 'time' && entries.some((e) => (e.sets || []).some((s) => mine(s) && secOf(s) > 0 && kgOf(s) >= kgOf(r)));
+	const hit = (s) => {
+		if (!mine(s)) return false;
+		if (r.type === 'kg') return s.reps > 0 && kgOf(s) === r.prevKg;
+		if (r.type === 'time') return secOf(s) === r.prevSeconds && (!atLoad || kgOf(s) >= kgOf(r));
+		// Ohne Gewicht (Eigengewicht, 0 kg) vergleicht `findRecords` die Wdh über alle Sätze, mit Gewicht beim Bestgewicht.
+		return s.reps === r.prevReps && (kgOf(r) === 0 || kgOf(s) === kgOf(r));
+	};
+	const found = [...entries].filter((e) => (e.sets || []).some(hit)).map((e) => String(e.started || '')).filter(Boolean).sort();
+	return found[0] || '';
+}
+
+/**
  * Meiste Wiederholungen je Gewicht einer Übung (Auswertung → Übungen), nur Gewicht × Wdh und Gegengewicht.
  * entries: Einheiten aus `buildEntries` (Server + Outbox). Nur Arbeitssätze mit kg > 0 und Wdh > 0; Gewicht auf
  * 0,25 kg gerundet. Je Gewicht die meisten Wdh und die Einheit, in der dieser Wert zuerst erreicht wurde.

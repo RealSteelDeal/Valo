@@ -6,8 +6,10 @@
 	import { fly, fade } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import Trophy from '@lucide/svelte/icons/trophy';
 
-	/** toast: { text, undo?, action?: { label } } | null (action ersetzt „Rückgängig“ durch einen eigenen Knopf, onaction);
+	/** toast: { text, undo?, action?: { label }, tone?: 'record' } | null (action ersetzt „Rückgängig“ durch einen eigenen Knopf, onaction;
+	 *  tone 'record' = Bestwert (Erfolge D2, Animationen M2): Fläche --record mit Schrift --on-record und Pokal);
 	 *  up: über ein Panel am unteren Rand angehoben; bottom: Abstand in px über dem Safe-Area-Rand;
 	 *  top: px ab oberem Rand – der Hinweis steht oben, z. B. wenn er unten den nächsten Knopf verdecken würde. */
 	let { toast = null, up = false, bottom = 84, top = null, onundo, onaction } = $props();
@@ -31,7 +33,8 @@
 
 {#if toast}
 	{@const atTop = top != null && lift == null}
-	<div class="toast" class:up={up && lift == null && !atTop} class:over={lift != null} class:attop={atTop} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-top={atTop ? `${top}px` : undefined} style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" in:fly={{ y: atTop ? -16 : 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
+	<div class="toast" class:record={toast.tone === 'record'} class:up={up && lift == null && !atTop} class:over={lift != null} class:attop={atTop} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-top={atTop ? `${top}px` : undefined} style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" in:fly={{ y: atTop ? -16 : 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
+		{#if toast.tone === 'record'}<Trophy class="trophy" size={18} aria-hidden="true" />{/if}
 		<span>{toast.text}</span>
 		<!-- E9 b: Restzeit für „Rückgängig“ (5 s, linear, scaleX); ein neuer Hinweis beginnt von vorn -->
 		{#if toast.undo || toast.action}{#key toast}<i class="left" aria-hidden="true"></i>{/key}{/if}
@@ -61,6 +64,11 @@
 	.left { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--background); transform-origin: left center; animation: undo-left 5s linear both; }
 	@keyframes undo-left { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 	.toast button { flex: none; background: transparent; color: var(--bg); border: 0; font-weight: 700; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+	/* Bestwert: Goldfläche mit eigener Schriftfarbe (Vierer-Rolle --record); Restzeit und Knopf in derselben Schrift */
+	.toast.record { background: var(--record); color: var(--on-record); }
+	.toast.record .left { background: var(--on-record); }
+	.toast.record button { color: var(--on-record); }
+	.toast :global(.trophy) { flex: none; }
 	@media (prefers-reduced-motion: reduce) {
 		.toast, .toast.up { transition: none; }
 		/* Restzeit bleibt: sie ist Information (wie lange „Rückgängig“ noch geht), kein Schmuck (E9 b reduziert gleich) */

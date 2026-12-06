@@ -83,10 +83,12 @@ test('Reduzierte Bewegung: kein Aufleuchten des Segments, Fortschritt trotzdem s
 	await goToStep(page, 'Schulter-Vorbereitung');
 	const boxes = page.locator('.it .chk');
 	for (let k = 0; k < 3; k++) await boxes.nth(k).click();
-	const flash = page.locator('.prog .seg.flash');
-	await expect(flash).toHaveCount(1);
-	expect(await flash.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+	// D5 c (Animationen M2) reduziert: Endzustand, das Segment wechselt nur die Farbe, kein Leuchten, keine Bewegung
 	await expect(page.locator('.prog .seg.full')).toHaveCount(1);
+	await page.waitForTimeout(500); // ein Moment käme spätestens jetzt
+	await expect(page.locator('.prog .seg.tl-glow')).toHaveCount(0);
+	expect(await page.evaluate(() => document.querySelectorAll('.prog .seg i').length)).toBeGreaterThan(0);
+	expect(await page.locator('.prog').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
 });
 
 test('Routineneditor und Startseite: realistische Schätzung je Block und gesamt (inkl. Pausen und Wechsel)', async ({ page }) => {

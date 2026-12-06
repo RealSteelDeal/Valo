@@ -4,7 +4,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
 	navTransition, tabsStay, countValue, easeOut, celebrationAllowed, CELEBRATE_SHOULDER_MAX, countUp, play, createMoments,
-	MOMENT_ORDER, MOMENT_GAP, FEIER_KINDS, isFeier, popNumber, POP_MS, queuePop, POP_LATE_MS, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder
+	MOMENT_ORDER, MOMENT_GAP, FEIER_KINDS, isFeier, popNumber, POP_MS, queuePop, POP_LATE_MS, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder,
+	tapPoint, fillFrom, FILL_MS, drawIcon, pressWave, WAVE_MS, recordShine, RECORD_MS, staggerIn, ENTER_STEP, glideBetween, GLIDE_MS, segmentGlow, SEG_GLOW_MS, REST_END_MS, TIMER_GLOW_MS
 } from '../../src/lib/motion.js';
 import { reducedMotion as gestureReduced } from '../../src/lib/gesture.js';
 import { reducedMotion } from '../../src/lib/motion.js';
@@ -131,10 +132,12 @@ function clock() {
 	};
 }
 
-test('Momente: Reihenfolge Bestwert > Wochenziel > Meilenstein > Zone 2 > Erledigt > Upload > Gewicht > Heute, nacheinander, je Art einmal', () => {
+test('Momente: Reihenfolge Bestwert > Wochenziel > Meilenstein > Zone 2 > Erledigt > Upload > Gewicht > Heute > Schritt > Timer > Pause, nacheinander, je Art einmal', () => {
 	// Meilenstein (C3 d, Erfolge EF-2) nach dem Wochenziel: Er folgt oft aus derselben Woche, ist aber seltener.
 	// EF-3/M3a: Zone 2 allein (D9 b) nach den Feiern, der Trainingstag (D3 b) als Einladung zuletzt.
-	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute']);
+	// M2 (Einheit): Schritt fertig (D5 c), Timer-Ende (D12 b) und Pausenende (B3 d) sind Rückmeldungen, nach dem Bestwert.
+	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'schritt', 'timer', 'pause']);
+	for (const k of ['schritt', 'timer', 'pause']) assert.equal(isFeier(k), false, `${k}: Rückmeldung, auch bei „Erfolge zeigen“ aus`);
 	assert.deepEqual(FEIER_KINDS, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2']);
 	assert.equal(isFeier('upload'), false, 'Upload-Status ist Rückmeldung, nie versteckt');
 	const c = clock();
@@ -254,13 +257,12 @@ const sources = files(SRC).map((p) => ({ p: p.replace(SRC, ''), src: readFileSyn
 const styleOf = ({ p, src }) => (p.endsWith('.css') ? src : [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'));
 
 test('nie transition: all; keine Übergänge auf Breite, Höhe, Lage oder Ränder (Ausnahmen benannt)', () => {
-	// Bestand mit Grund: Füllstand des Fortschrittssegments der Einheit (E8 stellt auf scaleX um, M2)
-	const EXCEPT = /\.prog \.seg i\b/;
+	// Keine Ausnahme mehr: der Füllstand des Fortschrittssegments der Einheit läuft seit M2 über scaleX (D5 c)
 	const LAYOUT = /(?:^|[;{\s])transition(?:-property)?\s*:[^;]*\b(width|height|top|left|right|bottom|inset|margin[a-z-]*|padding[a-z-]*)\b/m;
 	for (const f of sources) {
 		const css = styleOf(f);
 		assert.ok(!/transition(?:-property)?\s*:\s*all\b/.test(css), `${f.p}: transition: all`);
-		const bad = css.split('\n').filter((l) => LAYOUT.test(l) && !EXCEPT.test(l));
+		const bad = css.split('\n').filter((l) => LAYOUT.test(l));
 		assert.deepEqual(bad, [], `${f.p}: Übergang auf Layout-Eigenschaften`);
 	}
 });
@@ -412,4 +414,136 @@ test('„Dein Jahr“ (Review EF-4): schnell weitergetippt beendet die laufende 
 	assert.equal(anims.length, 2);
 	// ohne Schlange oder Element nichts
 	assert.doesNotThrow(() => { queuePop(null, el); queuePop(q, null); });
+});
+
+// M2 (Einheit, Abschluss): Helfer mit einem Schein-DOM, das jede Web Animation mitschreibt
+function fakeDom() {
+	const log = [];
+	const classes = new Set();
+	const doc = {
+		createElement: () => {
+			const el = { className: '', style: {}, children: [], attrs: {}, setAttribute: (k, v) => (el.attrs[k] = v), append: (c) => el.children.push(c), remove: () => (el.removed = true) };
+			el.ownerDocument = doc;
+			el.animate = (frames, opts) => { log.push({ el, frames, opts }); return { finished: new Promise(() => {}), cancel() {} }; };
+			return el;
+		}
+	};
+	const host = {
+		ownerDocument: doc, dataset: {}, style: { setProperty() {} }, offsetWidth: 1, clientLeft: 0, clientTop: 0, kids: [],
+		classList: { add: (...c) => c.forEach((x) => classes.add(x)), remove: (...c) => c.forEach((x) => classes.delete(x)), contains: (c) => classes.has(c) },
+		getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 56 }),
+		prepend: (c) => host.kids.unshift(c), append: (c) => host.kids.push(c), querySelector: () => null,
+		animate: (frames, opts) => { log.push({ el: host, frames, opts }); return { finished: new Promise(() => {}), cancel() {} }; }
+	};
+	return { log, classes, host, doc };
+}
+const ALLOWED_PROPS = new Set(['transform', 'opacity', 'strokeDashoffset', 'strokeDasharray', 'transformOrigin', 'offset']);
+const propsOf = (log) => [...new Set(log.flatMap((a) => a.frames.flatMap(Object.keys)))];
+
+test('M2 B1 c: Satz füllt sich als Kreis vom Tipp-Punkt (300 ms, nur transform), Tastatur von der Mitte', () => {
+	const rect = { left: 10, top: 20, width: 200, height: 56 };
+	assert.deepEqual(tapPoint({ clientX: 60, clientY: 30, detail: 1 }, rect), { x: 50, y: 10 });
+	assert.deepEqual(tapPoint({ clientX: 0, clientY: 0, detail: 0 }, rect), { x: 100, y: 28 }, 'Tastatur (Enter/Leertaste): Mitte');
+	assert.deepEqual(tapPoint(null, rect), { x: 100, y: 28 });
+	const { log, classes, host } = fakeDom();
+	assert.equal(fillFrom(host, { clientX: 20, clientY: 10, detail: 1 }), FILL_MS);
+	assert.equal(FILL_MS, 300);
+	assert.ok(classes.has('tl-fxhost'), 'Effekt-Ebene unter dem Inhalt');
+	assert.equal(host.dataset.fx, 'fill', 'bis zum Ende die alte Fläche');
+	const dot = host.kids[0].children[0];
+	assert.equal(dot.className, 'tl-fill');
+	assert.equal(dot.style.width, `${2 * circleRadius(20, 10, 200, 56)}px`, 'Kreis deckt die ganze Fläche');
+	assert.deepEqual(propsOf(log), ['transform']);
+	assert.equal(log[0].opts.duration, 300);
+	assert.equal(log[0].opts.fill, undefined, 'einmalig, ohne fill');
+});
+
+test('M2 B1 c/E1 b: Häkchen zeichnet sich über stroke-dashoffset mit fill: backwards', () => {
+	const { log, doc } = fakeDom();
+	const path = doc.createElement('path');
+	path.getTotalLength = () => 18.2;
+	const svg = { querySelectorAll: () => [path] };
+	assert.equal(drawIcon(svg, { ms: 250, delay: 120 }), 370);
+	assert.deepEqual(log[0].frames.map((f) => f.strokeDashoffset), [19, 0]);
+	assert.equal(log[0].opts.fill, 'backwards', 'vor dem Start leer, danach natürlicher Zustand');
+	assert.equal(drawIcon(null), 0);
+});
+
+test('M2 D1 c: Welle vom Tipp-Punkt (550 ms) plus Leuchten nach außen; B2 d: Pokal, Glanz und Gold-Leuchten', () => {
+	let d = fakeDom();
+	pressWave(d.host, { clientX: 100, clientY: 28, detail: 1 });
+	assert.equal(WAVE_MS, 550);
+	assert.deepEqual(propsOf(d.log).sort(), ['opacity', 'transform']);
+	assert.equal(d.log[0].opts.duration, 550);
+	assert.ok(d.classes.has('tl-glow'), 'Leuchten nach außen');
+	d = fakeDom();
+	const icon = d.doc.createElement('svg');
+	assert.equal(recordShine(d.host, icon), RECORD_MS);
+	assert.equal(RECORD_MS, 700);
+	assert.deepEqual(d.log.map((a) => a.opts.duration), [300, 650], 'Pokal 300 ms, Glanz 650 ms');
+	assert.deepEqual(d.log[0].frames.map((f) => f.transform), ['scale(0.6)', 'scale(1)']);
+	assert.ok(d.classes.has('tl-glow--record'), 'Gold-Leuchten --record');
+	assert.deepEqual(propsOf(d.log).sort(), ['opacity', 'transform']);
+});
+
+test('M2 C1 c: Zeilen 50 ms versetzt, D6 c: Fläche gleitet 320 ms, D5 c: Segment grün, dann das nächste', () => {
+	let d = fakeDom();
+	const rows = [0, 1, 2].map(() => d.doc.createElement('p'));
+	assert.equal(staggerIn(rows), 2 * ENTER_STEP + 250);
+	assert.deepEqual(d.log.map((a) => a.opts.delay), [0, 50, 100]);
+	assert.ok(d.log.every((a) => a.opts.fill === 'backwards'));
+	d = fakeDom();
+	const a = { dataset: {}, getBoundingClientRect: () => ({ left: 3, top: 3, width: 60, height: 44 }) };
+	const b = { dataset: {}, getBoundingClientRect: () => ({ left: 66, top: 3, width: 60, height: 44 }) };
+	assert.equal(glideBetween(d.host, a, b), GLIDE_MS);
+	assert.equal(GLIDE_MS, 320);
+	assert.equal(d.log[0].frames[0].transform, 'translate(-63px, 0px) scale(1, 1)');
+	assert.equal(d.log[0].opts.easing, 'cubic-bezier(0.77, 0, 0.175, 1)', '--ease-in-out');
+	assert.ok('glide' in b.dataset, 'neues Feld zeigt seine Tönung erst am Ende');
+	assert.equal(glideBetween(d.host, a, a), 0, 'gleiches Feld: nichts');
+	const glows = [];
+	const seg = (name) => ({ name, offsetWidth: 1, style: { setProperty() {} }, classList: { add: (...c) => glows.push(`${name}:${c.join(' ')}`), remove() {} } });
+	const later = [];
+	assert.equal(segmentGlow(seg('fertig'), seg('naechstes'), { schedule: (f, ms) => later.push([f, ms]) }), 2 * SEG_GLOW_MS);
+	assert.deepEqual(glows, ['fertig:tl-glow tl-glow--ok']);
+	assert.equal(later[0][1], 450);
+	later[0][0]();
+	assert.deepEqual(glows.at(-1), 'naechstes:tl-glow tl-glow--primary');
+	assert.equal(segmentGlow(seg('letztes'), null), SEG_GLOW_MS, 'ohne offenen Schritt danach nur das fertige');
+	assert.equal(REST_END_MS, 600);
+	assert.equal(TIMER_GLOW_MS, 1000);
+});
+
+test('M2 reduziert: Endzustand sofort, Leuchten höchstens als kurzer Schein', () => {
+	globalThis.matchMedia = () => ({ matches: true });
+	try {
+		const d = fakeDom();
+		assert.equal(fillFrom(d.host, {}), 0);
+		assert.equal(drawIcon({ querySelectorAll: () => [d.doc.createElement('path')] }), 0);
+		assert.equal(staggerIn([d.doc.createElement('p')]), 0);
+		assert.equal(glideBetween(d.host, {}, {}), 0, 'Segment springt');
+		assert.equal(segmentGlow(d.host, d.host), 0, 'Schritt: nur die Farbe wechselt');
+		pressWave(d.host, {});
+		assert.equal(d.log.length, 0, 'keine Welle, kein Kreis, kein Zeichnen');
+		assert.ok(d.classes.has('tl-glow'), 'Starten/Speichern: nur ein kurzer Schein');
+		d.classes.clear();
+		assert.equal(recordShine(d.host, null), 400, 'Bestwert: kurzer Schein (CSS kürzt auf 400 ms)');
+		assert.ok(d.classes.has('tl-glow--record'));
+		assert.equal(d.log.length, 0);
+	} finally {
+		delete globalThis.matchMedia;
+	}
+});
+
+test('M2 Einheit: Moment je Leuchten, kein Breiten-Übergang, Fortschritt über scaleX, Stepper ohne Bewegung', () => {
+	const page = readFileSync(join(SRC, 'routes/einheit/+page.svelte'), 'utf8');
+	assert.ok(!/seg-done|class:flash/.test(page), 'altes Aufleuchten (scaleY) ersetzt durch D5 c');
+	assert.match(page, /style:transform="scaleX\(\{p\.frac\}\)"/);
+	for (const kind of ['bestwert', 'schritt', 'timer', 'pause']) assert.match(page, new RegExp(`kind: '${kind}'`), `Moment ${kind}`);
+	assert.match(page, /startTransition\(stepIndexOf\(it\), was, feier\)/, 'Bestwert schließt den Schritt: nur der Satz leuchtet');
+	assert.match(page, /startTransition\(stepIndexOf\(it\), false, !!dial\)/, 'Timer schließt den Schritt: nur der Ring leuchtet (ohne Ring im Bild das Segment)');
+	assert.match(page, /if \(dial\) moments\.add\(\{ kind: 'timer'/, 'Ring-Moment nur, wenn der Ring gerendert ist');
+	assert.match(page, /liveFeier\(/, 'Bestwert live hinter Schalter, J3 und Meiden');
+	assert.ok(!/width:\{s\.rest/.test(page), 'Pausenbalken über scaleX');
+	for (const f of ['lib/Stepper.svelte', 'lib/NumStepper.svelte']) assert.ok(!/fillFrom|pressWave|glowOnce|animate\(/.test(readFileSync(join(SRC, f), 'utf8')), `${f}: E2 a, Stepper bleiben sofort`);
 });
