@@ -56,6 +56,9 @@ const (
 type Service struct {
 	app core.App
 	Now func() time.Time
+	// ConsentOK (Freunde F6, Review): darf das Konto Pulsdaten am Server ablegen (Bestandskonto bzw. Einwilligung A)?
+	// main.go setzt account.ConsentOK; nil = keine Prüfung (Tests dieses Pakets).
+	ConsentOK func(app core.App, user *core.Record) (bool, error)
 
 	ips  *limiter
 	keys *limiter
@@ -65,9 +68,11 @@ func New(app core.App) *Service {
 	return &Service{app: app, Now: time.Now, ips: newLimiter(ipLimit, limitWindow), keys: newLimiter(keyLimit, limitWindow)}
 }
 
-// Register hängt die Routen unter /api/hr und das tägliche Aufräumen an die App.
-func Register(app core.App) *Service {
+// Register hängt die Routen unter /api/hr und das tägliche Aufräumen an die App. `consent` prüft die Einwilligung A
+// vor dem Anlegen eines Schlüssels und jedem Import (Sicherheitsnetz wie der Hook in backend/account).
+func Register(app core.App, consent func(core.App, *core.Record) (bool, error)) *Service {
 	s := New(app)
+	s.ConsentOK = consent
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		s.Bind(e.Router)
 		return e.Next()
@@ -216,8 +221,38 @@ func (s *Service) handleKeyInfo(e *core.RequestEvent) error {
 	return e.JSON(http.StatusOK, map[string]any{"exists": true, "created": dateOrEmpty(rec, "created"), "last_used": dateOrEmpty(rec, "last_used")})
 }
 
+const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+
+// consentDenied: Konto ohne Einwilligung A (ab dem Stichtag) → 403 `consent_required` wie die Records-API; Text ohne Inhalte.
+func (s *Service) consentDenied(e *core.RequestEvent, user *core.Record) error {
+	if s.ConsentOK == nil || user == nil {
+		return nil
+	}
+	ok, err := s.ConsentOK(s.app, user)
+	if err != nil {
+		return e.InternalServerError("", err)
+	}
+	if ok {
+		return nil
+	}
+	return e.ForbiddenError(msgConsentA, map[string]router.SafeErrorItem{"consent": consentErr{}})
+}
+
+type consentErr struct{}
+
+func (consentErr) Code() string  { return "consent_required" }
+func (consentErr) Error() string { return msgConsentA }
+
+// MarshalJSON für das Request-Log von PocketBase (wie fieldErr in backend/account).
+func (consentErr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"code": "consent_required", "message": msgConsentA})
+}
+
 func (s *Service) handleKeyCreate(e *core.RequestEvent) error {
 	noStore(e)
+	if err := s.consentDenied(e, e.Auth); err != nil {
+		return err
+	}
 	key, err := s.CreateKey(e.Auth.Id)
 	if err != nil {
 		return e.InternalServerError("Schlüssel konnte nicht erzeugt werden", err)
@@ -371,6 +406,9 @@ func (s *Service) handleImport(e *core.RequestEvent) error {
 		return e.TooManyRequestsError("Zu viele Importe – in 10 Minuten erneut versuchen.", nil)
 	}
 	user, _ := s.app.FindRecordById("users", key.GetString("user"))
+	if err := s.consentDenied(e, user); err != nil {
+		return err
+	}
 	loc := s.location(in.TZ, user)
 
 	items, ok := itemsOf(in.Data)

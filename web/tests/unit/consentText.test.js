@@ -6,7 +6,7 @@ import {
 	POLICY_VERSION, POLICY_DATE, E2E_STAGE, DRAFT_NOTE, PENDING, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, RECIPIENTS,
 	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate,
 	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE, ENCRYPTION, ONBOARDING_FACTS, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B,
-	LEGACY_PLAIN_POINT, corePoints
+	LEGACY_PLAIN_POINT, LEGACY_PLAIN_REST, corePoints
 } from '../../src/lib/privacy.js';
 import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, PHOTO_READABLE, photoTexts } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
@@ -245,7 +245,10 @@ test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7
 	assert.match(wo, /nur auf diesem Gerät/);
 	// seit F6 Pflicht: ohne A speichert die App nichts am Server, deshalb kein „auch ohne Einwilligung“ mehr
 	assert.doesNotMatch(ONBOARDING_FACTS[0].text, /ohne Einwilligung/);
-	assert.match(CONSENT_A_REQUIRED, /Ohne deine Einwilligung kann die App nichts speichern/);
+	// lokal speichert die App weiter, nur nicht am Server (Review F6: kein Widerspruch im selben Absatz)
+	assert.match(CONSENT_A_REQUIRED, /Ohne deine Einwilligung speichert die App nichts am Server/);
+	assert.match(CONSENT_A_REQUIRED, /bleibt nur auf diesem Gerät/);
+	assert.doesNotMatch(CONSENT_A_REQUIRED, /kann die App nichts speichern/);
 	assert.match(REVOKE_A, /Konto löschst/);
 	assert.match(REVOKE_B, /Einstellungen → Konto → Datenschutz/);
 	// Widerruf B steht mit seinem Weg auch in den Rechten
@@ -253,9 +256,29 @@ test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7
 	// Bestandskonto ohne Verschlüsselung: zweiter Kernpunkt sagt „unverschlüsselt“ statt Verschlüsselung zu versprechen
 	assert.equal(corePoints(true, false)[1], LEGACY_PLAIN_POINT);
 	assert.match(LEGACY_PLAIN_POINT, /derzeit unverschlüsselt am Server/);
+	// … und ohne Dublette darunter (Ebene 1 (8), Review F6): der Betreiber-Satz und „ältere Konten“ nur einmal
+	assert.equal(corePoints(true, false)[2], LEGACY_PLAIN_REST);
+	const legacyPoints = corePoints(true, false).join(' ');
+	assert.equal(legacyPoints.match(/Betreiber des Servers kann sie technisch lesen/g).length, 1);
+	assert.doesNotMatch(legacyPoints, /älterer Konten/);
+	assert.match(LEGACY_PLAIN_REST, /Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios/);
 	assert.deepEqual(corePoints(true, true), CORE_POINTS);
 	assert.deepEqual(corePoints(false, false), CORE_POINTS);
 	assert.ok(welcomePage.includes('ONBOARDING_FACTS'), '/willkommen nimmt die Texte aus privacy.js');
+	// „Was“ nennt Trainings und Puls; die gehen ins CSV, in den Wochenrückblick und mit verbundenem Apple Health dorthin.
+	// „Nie“ darf CSV und Apple Health deshalb nur für Trainingsprofil und Körperdaten bzw. nur mit Bedingung nennen
+	// (Review F6: die Einwilligung A stützt sich auf diesen Text).
+	const was = ONBOARDING_FACTS.find((f) => f.label === 'Was').text;
+	const nie = ONBOARDING_FACTS.find((f) => f.label === 'Nie').text;
+	assert.match(was, /\bTrainings\b/);
+	assert.match(was, /Puls/);
+	for (const sentence of nie.split(/(?<=[.;])\s+/)) {
+		if (/\bTrainings\b|Puls/.test(sentence)) assert.match(sentence, /nur, wenn du/, `„Nie“ ohne Bedingung für Trainings: ${sentence}`);
+		if (/CSV/.test(sentence)) assert.match(sentence, /nur, wenn du sie selbst exportierst/, sentence);
+	}
+	const never = nie.split(/(?<=[.;])\s+/)[0];
+	assert.match(never, /^Trainingsprofil und Körperdaten in Mitteilungstexten oder in Apple Health/);
+	assert.doesNotMatch(never, /CSV/);
 	assert.doesNotMatch(welcomePage, /nur du liest/);
 	assert.doesNotMatch(welcomePage, /Angaben zum Training[^']*nur mit deiner Einwilligung/);
 });

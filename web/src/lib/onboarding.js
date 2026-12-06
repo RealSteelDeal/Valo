@@ -86,10 +86,12 @@ export const profileEmpty = (p = {}) => !['birth_year', 'sex', 'weight_kg', 'hei
  * gelten wie bisher. Ohne Einwilligung A entfallen „Über dich“, B und „Gesundheit“ (Konzept 4.3, G), ohne B „Gesundheit“.
  * consentA/consentB: true = erteilt, false = ohne Angaben weiter, null = offen (fragen; gezählt wird, als käme ein Ja).
  * `asked` = in diesem Durchgang schon gefragt: der Bildschirm bleibt in der Zählung, auch wenn die Antwort jetzt steht.
+ * `legacyB` = Bestandskonto darf Gesundheitsangaben eintragen (`bAllowed`): Hat es B widerrufen (Einstellungen →
+ * Datenschutz), entfällt „Gesundheit“ wie beim Trainingsprofil; neu gefragt wird es hier nicht (G, Review F6).
  */
-export function stepsFor({ mode = 'first', legacy = false, consentA = null, consentB = null, profileEmpty: pEmpty = true, asked = {} } = {}) {
+export function stepsFor({ mode = 'first', legacy = false, consentA = null, consentB = null, legacyB = true, profileEmpty: pEmpty = true, asked = {} } = {}) {
 	const a = legacy || consentA !== false; // erteilt oder noch offen
-	const b = a && (legacy || consentB !== false);
+	const b = a && (legacy ? legacyB !== false : consentB !== false);
 	const out = [];
 	if (mode === 'first') out.push('willkommen');
 	if (!legacy && (consentA !== true || asked.a)) out.push('daten');

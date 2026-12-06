@@ -13,7 +13,8 @@ import (
 
 // Sperre ohne Einwilligung A (docs/konzepte/freunde.md 3.6, D8, Schnitt F6; Sicherheitsnetz, G): Ein Konto ab dem
 // Stichtag (push.LegacyBefore) ohne erteilte A darf über die Records-API (auch Batch) nichts anlegen oder ändern, was
-// seine Trainings-, Körper- und Pulsdaten trägt. Der Client sendet ohne A ohnehin nichts (Pflichtbildschirm, Outbox
+// seine Trainings-, Körper- und Pulsdaten trägt; den Puls-Import (`/api/hr/key` anlegen, `/api/hr/import`) sperrt
+// backend/hrimport mit derselben Prüfung (`ConsentOK`, in main.go übergeben). Der Client sendet ohne A ohnehin nichts (Pflichtbildschirm, Outbox
 // und Kontofelder halten an); im Dashboard angelegte Konten treffen den Fall, über die Registrierung (F8) nie.
 // Bestandskonten bleiben frei (D10: die alte App des Betreibers darf nicht stillstehen). Löschen bleibt erlaubt, ebenso
 // Passwort ändern (kein JSON-Feld). Superuser sind ausgenommen. B prüft der Server nicht (coach ist verschlüsselt).
@@ -42,11 +43,19 @@ func registerConsentGuard(app core.App) {
 	})
 }
 
+// ConsentOK: Das Konto darf Trainings-, Körper- und Pulsdaten am Server ablegen (Bestandskonto oder A erteilt).
+func ConsentOK(app core.App, user *core.Record) (bool, error) {
+	if push.LegacyAccount(user) {
+		return true, nil
+	}
+	return HasConsentA(app, user.Id)
+}
+
 func requireConsentA(e *core.RecordRequestEvent) error {
-	if e.HasSuperuserAuth() || e.Auth == nil || push.LegacyAccount(e.Auth) {
+	if e.HasSuperuserAuth() || e.Auth == nil {
 		return nil
 	}
-	ok, err := HasConsentA(e.App, e.Auth.Id)
+	ok, err := ConsentOK(e.App, e.Auth)
 	if err != nil {
 		return e.InternalServerError("", err)
 	}

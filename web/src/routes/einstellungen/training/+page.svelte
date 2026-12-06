@@ -394,7 +394,7 @@
 			{/if}
 		</Disclosure>
 
-		<Disclosure variant="teaser" id="q-med" bind:open={accOpen.med} level={3} icon={CARD_ICONS.med} title="Gesundheit" teaser={bOk ? teasers.med || 'Noch offen' : 'Gesperrt – ohne Einwilligung'} flags={bOk ? flagsOf('med', form.medical_clearance === 'ja' ? [{ text: 'Ärztlich klären', tone: 'ask' }] : []) : [{ text: 'Einwilligung fehlt', tone: 'info' }]}>
+		<Disclosure variant="teaser" id="q-med" bind:open={accOpen.med} level={3} icon={CARD_ICONS.med} title="Gesundheit" teaser={bOk ? teasers.med || 'Noch offen' : 'Gesperrt'} flags={bOk ? flagsOf('med', form.medical_clearance === 'ja' ? [{ text: 'Ärztlich klären', tone: 'ask' }] : []) : [{ text: 'Einwilligung fehlt', tone: 'info' }]}>
 			{#if bOk}
 				<div class="qhead"><p class="q">Gibt es gesundheitliche Gründe (z. B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>{@render info('med', 'Gesundheit')}</div>
 				{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}

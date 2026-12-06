@@ -74,8 +74,13 @@ export const CORE_POINTS = [
  * schon lesbar am Server; der Bildschirm „Deine Daten“ sagt das, statt Verschlüsselung zu versprechen.
  */
 export const LEGACY_PLAIN_POINT = 'Deine Angaben liegen derzeit unverschlüsselt am Server; der Betreiber des Servers kann sie technisch lesen. Verschlüsseln kannst du sie unter Einstellungen → Konto → Verschlüsselung.';
+/**
+ * Dritter Kernpunkt dazu: ohne den Halbsatz über ältere Konten und den Betreiber-Satz, die `LEGACY_PLAIN_POINT` schon
+ * für diese Person sagt (keine Dublette auf einem Bildschirm, Ebene 1 (8); Review F6).
+ */
+export const LEGACY_PLAIN_REST = 'Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios bleiben auch mit Verschlüsselung unverschlüsselt am Server.';
 /** Kernpunkte für das angemeldete Konto (Bestandskonto ohne `e2e_on`: Variante mit `LEGACY_PLAIN_POINT`). */
-export const corePoints = (legacy, e2eOn) => (legacy && !e2eOn ? [CORE_POINTS[0], LEGACY_PLAIN_POINT, CORE_POINTS[2]] : CORE_POINTS);
+export const corePoints = (legacy, e2eOn) => (legacy && !e2eOn ? [CORE_POINTS[0], LEGACY_PLAIN_POINT, LEGACY_PLAIN_REST] : CORE_POINTS);
 
 /**
  * Abschnitt „Verschlüsselung“ auf /datenschutz (freunde-e2e.md 8, 7.9; Stufe 1): nur Tatsachen der Technik, je Satz
@@ -96,17 +101,18 @@ export const ENCRYPTION = [
  * Einwilligung A auf „Deine Daten“ (Einfach E7, seit Freunde F6 Pflicht für Konten ab dem Stichtag): was, wo, wofür,
  * was nie. „Wo“ wie die Kernpunkte für Konten ab dem Stichtag (nur sie fragt der Pflichtbildschirm, E2E_STAGE 1): am
  * Server nur verschlüsselt, sobald eingerichtet, bis dahin nur auf dem Gerät. Ohne A speichert die App nichts am Server
- * (Outbox und Kontofelder halten an, der Server weist ab). Test: consentText.test.js.
+ * (Outbox und Kontofelder halten an, der Server weist ab). „Nie“ nennt nur, was wirklich nie geschieht: Trainings mit
+ * Puls stehen im CSV, im Wochenrückblick und mit verbundenem Apple Health dort (Review F6). Test: consentText.test.js.
  */
 export const ONBOARDING_FACTS = [
 	{ label: 'Was', text: 'Trainings (Einheiten, Sätze, Ausdauer, Schulterwert), Körperdaten (Geburtsjahr, Geschlecht, Gewicht, Größe, Maße) und Pulswerte. Einschränkungen fragt die App eigens.' },
 	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Körperdaten und Trainingsprofil liegen am Server nur verschlüsselt, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung); bis dahin bleiben sie nur auf diesem Gerät. Trainings mit Puls und Schulterwert liegen unverschlüsselt am Server.' },
 	{ label: 'Wofür', text: 'Trainingslog, Auswertung, Plan, Kalorien, Pulszonen und Tipps' },
-	{ label: 'Nie', text: 'in Mitteilungstexten, im CSV-Export, in Apple Health oder in Anfragen an andere Dienste' }
+	{ label: 'Nie', text: 'Trainingsprofil und Körperdaten in Mitteilungstexten oder in Apple Health; keine deiner Angaben lesbar an andere Dienste. In eine CSV-Datei kommen Trainings und Körperdaten nur, wenn du sie selbst exportierst, nach Apple Health Trainings mit Puls nur, wenn du es in der iPhone-App verbindest.' }
 ];
 
 /** Ohne A (Pflicht ab dem Stichtag): kein Weg daran vorbei außer Abmelden (Konzept 3.6, D8). */
-export const CONSENT_A_REQUIRED = 'Ohne deine Einwilligung kann die App nichts speichern. Was du bis dahin eingibst, bleibt auf diesem Gerät.';
+export const CONSENT_A_REQUIRED = 'Ohne deine Einwilligung speichert die App nichts am Server. Was du bis dahin eingibst, bleibt nur auf diesem Gerät.';
 /** Widerruf A bzw. B, unter den Einwilligungen (Art. 7 Abs. 3). */
 export const REVOKE_A = 'Widerrufen kannst du diese Einwilligung, indem du dein Konto löschst (Einstellungen → Konto). Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
 export const REVOKE_B = 'Widerruf jederzeit unter Einstellungen → Konto → Datenschutz; die Angaben werden dann gelöscht. Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';

@@ -39,6 +39,7 @@
 	const points = corePoints(legacy, !!record?.e2e_on);
 	const changes = $derived(mode === 'policy' && st?.a ? changesSince(st.a.policy, POLICY_CHANGES) : []);
 	const bWasGiven = $derived(hasB(st));
+	const fmtDay = (iso) => new Date(iso).toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' });
 
 	// Ziel nach dem Bildschirm: nur eigene Pfade (kein offener Weiterleiter)
 	function target() {
@@ -146,14 +147,19 @@
 					</label>
 					<p class="cs-small">{REVOKE_A}</p>
 				</div>
-				{#if mode === 'offer' || bWasGiven}
+				{#if mode === 'offer'}
 					<div class="cs-box">
 						<label class="cs-check" data-consent="b">
 							<input type="checkbox" bind:checked={checkB} />
 							<span>{CONSENT_TEXTS.b1.text}</span>
 						</label>
 						<p class="cs-small">{REVOKE_B}</p>
-						{#if mode === 'policy'}<p class="cs-small">Ohne Häkchen bleibt deine bisherige Einwilligung zu Gesundheitsangaben bestehen.</p>{/if}
+					</div>
+				{:else if bWasGiven}
+					<!-- Bestehende Einwilligung B als Stand, kein leeres Häkchen (es sähe nach Widerruf aus; Review F6) -->
+					<div class="cs-box" data-consent="b">
+						<b>Gesundheitsangaben: eingewilligt am {fmtDay(st.b.at)} – bleibt bestehen.</b>
+						<a class="cs-link" href="/einstellungen#datenschutz">Ändern unter Einstellungen → Datenschutz</a>
 					</div>
 				{/if}
 				<a class="cs-link" href="/datenschutz">Datenschutzerklärung lesen</a>
@@ -176,9 +182,7 @@
 	{/if}
 </main>
 
-<LogoutSheet ask={logoutAsk} busy={loggingOut} onconfirm={() => logout(true)} onclose={() => (logoutAsk = null)}>
-	{#snippet children()}<p>Ohne deine Einwilligung lädt die App nichts hoch; es liegt nur auf diesem Gerät.</p>{/snippet}
-</LogoutSheet>
+<LogoutSheet ask={logoutAsk} busy={loggingOut} onconfirm={() => logout(true)} onclose={() => (logoutAsk = null)} hint="Ohne deine Einwilligung lädt die App nichts hoch: erst einwilligen, dann lädt sie es von selbst hoch." />
 
 <style>
 	.cs { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }

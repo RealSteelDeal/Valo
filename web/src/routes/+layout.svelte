@@ -29,6 +29,7 @@
 	import { page, updated } from '$app/state';
 	import { appUpdater, fullNavigation } from '$lib/appUpdate';
 	import { live } from '$lib/live.svelte.js';
+	import { loginGate } from '$lib/loginGate.svelte.js';
 	import { isNative } from '$lib/platform';
 	import TabBar from '$lib/TabBar.svelte';
 	import { showsTabs } from '$lib/nav';
@@ -45,7 +46,7 @@
 		authed = pb.authStore.isValid;
 		if (authed && !was) { hrStart(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); refreshConsent(); } // gerade angemeldet (anderes Konto: activityOutbox wartet auf claimDevice)
 	});
-	const showTabs = $derived(authed && showsTabs(page.url.pathname));
+	const showTabs = $derived(authed && !loginGate.pending && showsTabs(page.url.pathname));
 
 	// Einwilligungen (Freunde F6, Konzept 3.6, D8–D10): Stand vom Server laden (Start, „online“, Anmelden); fehlt A bei
 	// einem Konto ab dem Stichtag, Bestandskonto noch nie gefragt bzw. neue Fassung → /einwilligung (auch vor dem
@@ -108,6 +109,8 @@
 	// Momente einer Seite laufen nicht auf der nächsten weiter (Endzustand).
 	onNavigate((nav) => {
 		moments.clear();
+		// Pflicht- bzw. Einmal-Bildschirm aus checkGate bzw. nach dem Anmelden: steht sofort da, statt hereinzugleiten
+		if (nav.type === 'goto' && nav.to?.url.pathname.replace(/\/$/, '') === '/einwilligung') return;
 		const dir = reducedMotion() ? null : navTransition({ from: nav.from?.url.pathname, to: nav.to?.url.pathname, type: nav.type, willUnload: nav.willUnload, supported: canViewTransition() });
 		if (!dir) return;
 		const root = document.documentElement;

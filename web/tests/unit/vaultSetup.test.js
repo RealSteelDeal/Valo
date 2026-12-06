@@ -17,7 +17,7 @@ import {
 	resetVault, resetLostText, passphraseErrors, codeErrors, resetPhotoCount
 } from '../../src/lib/vaultSetup.js';
 import { setVaultKey, dropVaultKey, pauseVault, vaultPaused } from '../../src/lib/vaultKey.js';
-import { consentPolicy } from '../../src/lib/consent.js';
+import { consentPolicy, POLICY_VERSION } from '../../src/lib/consent.js';
 
 // Neue Konten hier mit Einwilligung A (Registrierung); die Sperre ohne A (Freunde F6) prüft consent.test.js.
 consentPolicy.holdWithoutA = false;
@@ -131,6 +131,35 @@ test('Bestandskonto: Klartext am Server und lokale Änderung werden zusammengef�
 	const merged = await dec(vaultKey(UID), 'body_log');
 	assert.deepEqual(merged.map((e) => e.date), ['2026-12-01', '2026-12-02']);
 	assert.equal(bodyLog.pending(), false);
+});
+
+test('Einrichten nach Widerruf B (Review F6): lokal geänderter coach geht ohne Einschränkungen verschlüsselt hoch; Stand unbekannt → nichts', async () => {
+	const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: [], note: '' };
+	const entry = (o) => ({ given: true, text: 'a1', policy: POLICY_VERSION, source: 'settings', at: '2026-12-05T10:00:00Z', ...o });
+	const send0 = pb.send;
+	try {
+		// Stand unbekannt (Anfrage scheitert): Einrichten bricht ab, am Server bleibt alles
+		login({});
+		fakeServer({ offline: true });
+		coach.set({ v: 1, experience: 'gt2y', restrictions: [SHOULDER], medical_clearance: 'ja' });
+		await coach.sync();
+		server.offline = false;
+		assert.equal(coach.pending(), true);
+		pb.send = async () => { throw Object.assign(new Error('offline'), { status: 0 }); };
+		await assert.rejects(commitSetup(await prepareSetup(PASS)), (e) => e.code === 'offline' || e.code === 'server');
+		assert.equal(calls.filter((c) => c[0] === 'update').length, 0, 'nichts geändert');
+		assert.equal(server.e2e_on, false);
+		assert.equal(coach.pending(), true, 'bleibt „dirty“');
+		// anderes Gerät hat B widerrufen: verschlüsselt ohne Einschränkungen und Klärung
+		pb.send = async () => ({ policy: POLICY_VERSION, a: entry(), b: entry({ text: 'b1', given: false }) });
+		await commitSetup(await prepareSetup(PASS));
+		const enc = await dec(vaultKey(UID), 'coach');
+		assert.deepEqual(enc, { v: 1, experience: 'gt2y', restrictions: [] });
+		assert.equal(coach.pending(), false);
+		assert.deepEqual(coach.get().restrictions, [], 'lokal ebenso ohne');
+	} finally {
+		pb.send = send0;
+	}
 });
 
 test('Einrichten: schon auf einem anderen Gerät eingerichtet bzw. Serverfehler ändern nichts', async () => {

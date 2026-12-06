@@ -94,6 +94,24 @@ export function pendingSecretValues(rec) {
 	return [...fields].filter((f) => f.secret && f.pending() && !f.locked()).map((f) => ({ field: f.field, value: f.prepare(rec).value }));
 }
 
+/**
+ * Vor dem Einrichten bzw. Schlüsselwechsel (F-E4/F-E5): Werte aus `secretValues` wie beim Abgleich durch
+ * `beforeUpload` schicken (coach: ohne Gesundheitsangaben nach einem Widerruf B, Freunde F6, Konzept 3.6). Ist der
+ * Stand unbekannt (null), wirft es: dann geht nichts hoch (Review F6).
+ */
+export async function readyForUpload(list) {
+	const byName = new Map([...fields].filter((f) => f.secret).map((f) => [f.field, f]));
+	const out = [];
+	for (const item of list) {
+		const f = item.raw ? null : byName.get(item.field);
+		if (!f?.forUpload) { out.push(item); continue; }
+		const value = await f.forUpload(item.value);
+		if (value == null) throw Object.assign(new Error('Stand der Einwilligung unbekannt'), { status: 0 });
+		out.push({ ...item, value });
+	}
+	return out;
+}
+
 /** Nach dem Einrichten: hochgeladene Werte als abgeglichen merken; inzwischen lokal Geändertes bleibt „dirty“. */
 export function settleSecretValues(list) {
 	const byName = new Map([...fields].filter((f) => f.secret).map((f) => [f.field, f]));
@@ -299,6 +317,8 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 			if (st.dirty) value = merge ? normalize(merge(st.base ?? normalize(fallback), st.value, server)) : st.value;
 			return { field, local: st.value, value };
 		},
+		/** Wert, der hochgeht (`beforeUpload`), bzw. null = Stand unbekannt; ohne `beforeUpload` nicht gesetzt. */
+		forUpload: beforeUpload ? async (v) => { const up = await beforeUpload(v); return up == null ? null : normalize(up); } : undefined,
 		settle({ local, value }) {
 			const now = read();
 			if (same(now.value, local)) write(value, false, value);

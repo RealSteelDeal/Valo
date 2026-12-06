@@ -34,7 +34,7 @@
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { planForDay, routineFor, dayShort, WEEK_ORDER } from '$lib/schedule';
 	import { hasOwnKraft, UPDATE_PATH } from '$lib/planentry';
-	import { CONSENT_TEXTS, loadConsent, readConsent, setConsent, hasA, hasB, consentStatus } from '$lib/consent';
+	import { CONSENT_TEXTS, loadConsent, readConsent, setConsent, hasA, hasB, consentStatus, bAllowed } from '$lib/consent';
 	import { onboarding, withOnboarding, stepsFor, nextStep, progressOf, resumeStep, profileEmpty, STAGE, STAGES, TITLES } from '$lib/onboarding';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { toaster } from '$lib/toast.svelte.js';
@@ -77,6 +77,7 @@
 	let tipsV = $state(tipsState.get());
 	let consentA = $state(null); // true | false (ohne Angaben weiter) | null (offen)
 	let consentB = $state(null);
+	let legacyB = $state(true); // Bestandskonto: B nicht widerrufen (Schritt „Gesundheit“)
 	let asked = $state({ a: false, b: false });
 	let startEmpty = $state(true); // Körperprofil beim Öffnen leer (Neustart fragt dann „Über dich“)
 	let tried = $state(false); // Prüffehler erst nach dem Versuch (Leitlinie „Einfach“)
@@ -96,7 +97,7 @@
 	const own = $derived(catalog.templates.filter((t) => t.user === uid() && !t.archived && t.format === 2));
 	const list = $derived(routines(catalog.templates));
 	const bodyOk = $derived(legacy || consentA === true);
-	const steps = $derived(stepsFor({ mode, legacy, consentA, consentB, profileEmpty: startEmpty, asked }));
+	const steps = $derived(stepsFor({ mode, legacy, consentA, consentB, legacyB, profileEmpty: startEmpty, asked }));
 	const prog = $derived(progressOf(steps, step));
 	const restrictions = $derived(restrictionsDecided(coachV) ? coachV.restrictions : []);
 	const kraftDefault = $derived(defaultKraftDays({ experience: form.experience }));
@@ -488,13 +489,13 @@
 				goto(UPDATE_PATH, { replaceState: true });
 				return;
 			}
+			let st = readConsent();
+			if (online) st = await loadConsent().catch(() => st);
 			if (!legacy) {
-				let st = readConsent();
-				if (online) st = await loadConsent().catch(() => st);
 				consentA = consentStatus(st) === 'ok' ? true : null;
 				consentB = hasB(st) ? true : null;
-			}
-			const list0 = stepsFor({ mode, legacy, consentA, consentB, profileEmpty: startEmpty, asked });
+			} else legacyB = bAllowed(st, true); // B widerrufen: kein Schritt „Gesundheit“ (wie im Trainingsprofil)
+			const list0 = stepsFor({ mode, legacy, consentA, consentB, legacyB, profileEmpty: startEmpty, asked });
 			step = mode === 'first' ? resumeStep(list0, onboarding.get().step) : list0[0];
 			if (mode === 'first' && !onboarding.get().state) persist({ state: 'started', step });
 			ready = true;

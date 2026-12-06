@@ -1,13 +1,15 @@
 <!--
 	Rückfrage „Trotzdem abmelden?“ (F4, accountApi.signOut): listet, was auf dem Gerät noch nicht am Server liegt
 	(`devicePending`). Geteilt von den Einstellungen und dem Pflichtbildschirm /einwilligung (F6: ohne Einwilligung A
-	wartet alles auf dem Gerät). `children` = zusätzlicher Hinweis (z. B. Verschlüsselung).
+	wartet alles auf dem Gerät). `children` = zusätzlicher Hinweis (z. B. Verschlüsselung), `hint` = was vor dem Abmelden
+	hilft (Vorgabe: Hochladen abwarten; ohne Einwilligung A lädt die App nichts hoch, Review F6).
 -->
 <script>
 	import BottomSheet from './BottomSheet.svelte';
 	import { holder } from './gesture.js';
 
-	let { ask = null, busy = false, onconfirm, onclose, children = undefined } = $props();
+	const UPLOAD_HINT = 'Gespeichertes lädt die App von selbst hoch, sobald Netz da ist – dann erst abmelden.';
+	let { ask = null, busy = false, onconfirm, onclose, children = undefined, hint = UPLOAD_HINT } = $props();
 	const keep = holder();
 	const view = $derived(keep(ask));
 </script>
@@ -23,7 +25,7 @@
 			{#if view.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
 		</ul>
 		{@render children?.(view)}
-		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen. Gespeichertes lädt die App von selbst hoch, sobald Netz da ist – dann erst abmelden.</p>
+		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{' '}{hint}</p>
 		<button class="danger" onclick={onconfirm} disabled={busy}>Abmelden und löschen</button>
 		<button onclick={onclose}>Abbrechen</button>
 	{/if}
