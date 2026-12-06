@@ -33,6 +33,9 @@ func batchBody(uid string) string {
 	return fmt.Sprintf(`{"requests":[{"method":"POST","url":"/api/collections/sessions/records","body":%s}]}`, sessionBody(uid))
 }
 
+// progressBody: Schalter „Erfolge zeigen“ (EF-3) und Tag des letzten Öffnens von „Dein Jahr“ (EF-4).
+const progressBody = `{"progress":{"v":1,"show":false,"year":"2026-12-06"}}`
+
 func TestConsentGuardDashboardAccount(t *testing.T) {
 	e := setup(t)
 	u := newUser(t) // angelegt jetzt = nach dem Stichtag, ohne A (wie im Dashboard)
@@ -51,6 +54,8 @@ func TestConsentGuardDashboardAccount(t *testing.T) {
 	forbidden("Routine", e.do("POST", "/api/collections/templates/records", fmt.Sprintf(`{"user":%q,"key":"r1.u","name":"R","kind":"kraft","format":2,"blocks":[{"id":"kraft","type":"sets","items":[]}]}`, u.Id), u))
 	forbidden("Aktivität", e.do("POST", "/api/collections/activities/records", fmt.Sprintf(`{"user":%q,"started":"2026-12-05 09:00:00.000Z","duration_min":30,"type":"rad","intensity":"mittel"}`, u.Id), u))
 	forbidden("Kontofeld", e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"notify":{"plan":[]}}`, u))
+	// Erfolge (EF-1 bis EF-4): progress ist ein JSON-Feld am Konto, die Sperre greift über jsonChanged ohne eigene Liste
+	forbidden("Erfolge", e.do("PATCH", "/api/collections/users/records/"+u.Id, progressBody, u))
 	// Batch: PocketBase meldet 400 mit der 403 der Einzelanfrage
 	if r := e.do("POST", "/api/batch", batchBody(u.Id), u); r.code != http.StatusBadRequest || !strings.Contains(r.body, `"status":403`) || !strings.Contains(r.body, "consent_required") {
 		t.Fatalf("Batch ohne A: %d %s", r.code, r.body)
@@ -73,6 +78,7 @@ func TestConsentGuardDashboardAccount(t *testing.T) {
 	for step, r := range map[string]resp{
 		"Einheit":   e.do("POST", "/api/collections/sessions/records", sessionBody(u.Id), u),
 		"Kontofeld": e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"notify":{"plan":[]}}`, u),
+		"Erfolge":   e.do("PATCH", "/api/collections/users/records/"+u.Id, progressBody, u),
 		"Batch":     e.do("POST", "/api/batch", batchBody(u.Id), u),
 	} {
 		if r.code != http.StatusOK {
