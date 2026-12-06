@@ -19,7 +19,7 @@
 	import { holder } from '$lib/gesture';
 	import SetDetailSheet from '$lib/SetDetailSheet.svelte';
 	import { recentKeys } from '$lib/exercises';
-	import { cachedStatsData, buildEntries } from '$lib/stats';
+	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
@@ -196,7 +196,7 @@
 		ex.sets.push({ ...emptySet(ex.tracking, last), id: null });
 	}
 	function openPicker() {
-		try { recent = recentKeys(buildEntries(cachedStatsData(), readOutbox(), catalog)); } catch { recent = []; }
+		try { recent = recentKeys(knownEntries(cachedStatsData(), catalog)); } catch { recent = []; }
 		picking = true;
 	}
 	function addExercises(keys) {
@@ -264,7 +264,7 @@
 		const started = fromLocalInput(f.started);
 		const entry = buildBackfillEntry(f, { routine: newRoutine, plan: newPlan, clientId: newClientId(started) });
 		// „Letztes Mal“ nur übernehmen, wenn es keine neuere Einheit mit dieser Übung gibt (Nachtrag vom letzten Monat).
-		const past = buildEntries(cachedStatsData(), readOutbox(), catalog);
+		const past = knownEntries(cachedStatsData(), catalog);
 		const t = Date.parse(started);
 		const newest = entry.sets.filter((x) => !past.some((e) => Date.parse(e.started) > t && e.sets.some((y) => y.key === x.key && !isWarmup(y))));
 		try {

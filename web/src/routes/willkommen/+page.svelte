@@ -31,8 +31,7 @@
 	import { createRoutines, archiveRoutine } from '$lib/routine';
 	import { chooseStandardPlan } from '$lib/onboard';
 	import { refreshPush, scheduleUploadCheck } from '$lib/push';
-	import { cachedStatsData, buildEntries } from '$lib/stats';
-	import { readOutbox } from '$lib/outbox';
+	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { planForDay, routineFor, dayShort, WEEK_ORDER } from '$lib/schedule';
 	import { hasOwnKraft, UPDATE_PATH } from '$lib/planentry';
@@ -143,7 +142,7 @@
 		step === 'plan' && catalog.exercises.length
 			? suggestPlan({
 					coach: $state.snapshot(coachV), profile: bodyOk ? $state.snapshot(profileV) : {}, body: bodyOk ? $state.snapshot(bodyV) : [],
-					exercises: catalog.exercises, entries: own.length ? buildEntries(cachedStatsData(), readOutbox(), catalog) : [],
+					exercises: catalog.exercises, entries: own.length ? knownEntries(cachedStatsData(), catalog) : [],
 					current, now: new Date(), phaseKey: phaseKey(), legacy, cardioLast: readCardioLast()
 				})
 			: null

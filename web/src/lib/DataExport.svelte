@@ -10,7 +10,7 @@
 	import { loadCatalog, cachedCatalog } from './data.js';
 	import { readOutbox, onOutbox } from './outbox.js';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
-	import { loadStatsData, buildEntries, buildActivities, toCsv, fmtDate } from './stats.js';
+	import { loadStatsData, knownEntries, buildActivities, toCsv, fmtDate } from './stats.js';
 	import { bodyLog, bodyCsv } from './body.js';
 	import { bodyMore, moreCsvColumns } from './bodyMore.js';
 	import { downloadCsv, csvName } from './download.js';
@@ -28,7 +28,7 @@
 	let log = $state(bodyLog.get());
 	let more = $state(bodyMore.get());
 
-	const entries = $derived(data ? buildEntries(data, outbox, catalog) : []);
+	const entries = $derived(data ? knownEntries(data, catalog, { outbox }) : []);
 	const activities = $derived(data ? buildActivities(data, actQueue, recentActivityUploads(actUploaded, data.at)) : []);
 	const rows = $derived(entries.reduce((a, e) => a + e.sets.length + e.cardio.length, 0) + activities.length);
 	const span = $derived.by(() => {

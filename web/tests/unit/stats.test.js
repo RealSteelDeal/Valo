@@ -480,10 +480,16 @@ test('knownEntries: eben hochgeladene Einheit zählt, solange der Stand sie nich
 	assert.equal(list[0].pending, false);
 	// neuerer Stand kennt sie selbst
 	assert.equal(knownEntries({ ...old, at: '2026-03-03T11:30:00.000Z' }, catalog, { outbox: [], uploaded: [up], now }).length, 0);
-	// alle Stellen, die Einheiten für Bestwert, Verlauf und Mitteilungen bauen, nehmen sie mit
-	for (const f of ['src/routes/einheit/+page.svelte', 'src/routes/verlauf/+page.svelte', 'src/lib/localNotify.js']) {
+	// alle Stellen, die Einheiten für Bestwert, Verlauf, Mitteilungen, Tipps, „Letztes Mal“ beim Nachtragen, Plan
+	// aktualisieren, Planvorschlag, „Zuletzt genutzt“ und den CSV-Export bauen, nehmen sie mit
+	const files = [
+		'src/routes/einheit/+page.svelte', 'src/routes/verlauf/+page.svelte', 'src/lib/localNotify.js', 'src/lib/tips.js',
+		'src/routes/einheiten/bearbeiten/+page.svelte', 'src/routes/plan/+page.svelte', 'src/routes/plan/aktualisieren/+page.svelte',
+		'src/routes/plan/routine/+page.svelte', 'src/routes/willkommen/+page.svelte', 'src/lib/DataExport.svelte'
+	];
+	for (const f of files) {
 		const src = readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
-		assert.ok(!/buildEntries\([^)]*readOutbox\(\)/.test(src) && !/buildEntries\(data, outbox, catalog\)/.test(src), f);
+		assert.ok(!/buildEntries\([^;]*readOutbox\(\)/.test(src) && !/buildEntries\(data, outbox, catalog\)/.test(src), f);
 		assert.ok(src.includes('knownEntries('), f);
 	}
 });

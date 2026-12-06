@@ -13,8 +13,7 @@
 		NEW_ROUTINE, emptyForm, blockMinutesList, trackingLookup
 	} from '$lib/routine';
 	import { trackingOf, recentKeys } from '$lib/exercises';
-	import { cachedStatsData, buildEntries } from '$lib/stats';
-	import { readOutbox } from '$lib/outbox';
+	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { refreshGoal } from '$lib/goal';
 	import { refreshPush } from '$lib/push';
@@ -306,7 +305,7 @@
 	}
 	function openPicker(mode, bi, ii = 0) {
 		try {
-			recent = recentKeys(buildEntries(cachedStatsData(), readOutbox(), catalog));
+			recent = recentKeys(knownEntries(cachedStatsData(), catalog));
 		} catch {
 			recent = [];
 		}
