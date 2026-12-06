@@ -10,6 +10,7 @@
 	import { WEEK_ORDER, dayShort, dayEntries, setDay, routineFor, isOptional } from './schedule.js';
 	import { holder } from './gesture.js';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import Check from '@lucide/svelte/icons/check';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -28,18 +29,25 @@
 	const rest = $derived(all.filter((x) => !x.e));
 
 	let openDay = $state(null);
-	// „+ Tag“: erst den Wochentag wählen (nur Ruhetage), dann im selben Sheet Routine, Uhrzeit und Soll
+	// „+ Tag“: erst den Wochentag wählen (nur Ruhetage), dann im selben Sheet die Routine, danach Uhrzeit und Soll.
+	// `fromAdd`: Tag aus „+ Tag“ – „Ruhetag“ ist dort keine Auswahl (der Tag soll ja Trainingstag werden), dafür „Anderer Tag“.
 	let adding = $state(false);
+	let fromAdd = $state(false);
 	const keep = holder();
-	const view = $derived(keep(adding ? { add: true } : openDay == null ? null : all.find((x) => x.day === openDay)));
-	const close = () => { openDay = null; adding = false; };
+	const view = $derived(keep(adding ? { add: true } : openDay == null ? null : { ...all.find((x) => x.day === openDay), fromAdd }));
+	const close = () => { openDay = null; adding = false; fromAdd = false; };
 	function addDay() {
 		openDay = null;
 		adding = true;
 	}
 	function chooseDay(day) {
 		openDay = day;
+		fromAdd = true;
 		adding = false;
+	}
+	function openRow(day) {
+		fromAdd = false;
+		openDay = day;
 	}
 
 	function apply(entry, text) {
@@ -66,7 +74,7 @@
 		<ul class="days" aria-label="Wochenplan">
 			{#each rows as x (x.day)}
 				<li>
-					<button class="dayrow" onclick={() => (openDay = x.day)} aria-label="{WEEKDAYS[x.day]}: {x.name}, {x.e.time}{isOptional(x.e) ? ', Bonus' : ''}">
+					<button class="dayrow" onclick={() => openRow(x.day)} aria-label="{WEEKDAYS[x.day]}: {x.name}, {x.e.time}{isOptional(x.e) ? ', Bonus' : ''}">
 						<span class="dl">{dayShort(x.day)}</span>
 						<KindIcon kind={x.kind} size="sm" />
 						<span class="txt">
@@ -81,8 +89,9 @@
 	{/if}
 	{#if rest.length}
 		<div class="restline" data-rest={rest.map((x) => x.day).join(',')}>
-			<span class="resttx" aria-label={rows.length ? `Ruhetage: ${rest.map((x) => WEEKDAYS[x.day]).join(', ')}` : 'Noch kein Trainingstag'}>
-				{#if rows.length}Ruhetage: {rest.map((x) => dayShort(x.day)).join(' · ')}{:else}Noch kein Trainingstag{/if}
+			<!-- Kurzform sichtbar, ausgeschrieben für Screenreader (aria-label an einem span sagen sie nicht an) -->
+			<span class="resttx">
+				{#if rows.length}<span aria-hidden="true">Ruhetage: {rest.map((x) => dayShort(x.day)).join(' · ')}</span><span class="sr">Ruhetage: {rest.map((x) => WEEKDAYS[x.day]).join(', ')}</span>{:else}Noch kein Trainingstag{/if}
 			</span>
 			<button class="tl-textbtn addday" aria-label="Trainingstag hinzufügen" onclick={addDay}><Plus aria-hidden="true" />Tag</button>
 		</div>
@@ -91,7 +100,7 @@
 
 <BottomSheet open={openDay != null || adding} onclose={close} title={view?.add ? 'Trainingstag hinzufügen' : view ? WEEKDAYS[view.day] : ''}>
 	{#if view?.add}
-		<p class="mute addintro">Welcher Ruhetag wird ein Trainingstag? Routine und Uhrzeit wählst du danach.</p>
+		<p class="mute addintro">Welcher Ruhetag wird ein Trainingstag? Danach wählst du die Routine, dann Uhrzeit und Soll.</p>
 		<div class="opts" role="group" aria-label="Wochentag">
 			{#each rest as x (x.day)}
 				<button class="opt" onclick={() => chooseDay(x.day)}>
@@ -102,6 +111,9 @@
 			{/each}
 		</div>
 	{:else if view}
+		{#if view.fromAdd && !view.e}
+			<button class="tl-textbtn backday" onclick={addDay}><ChevronLeft aria-hidden="true" />Anderer Tag</button>
+		{/if}
 		<div class="opts" role="radiogroup" aria-label="Routine am {WEEKDAYS[view.day]}">
 			{#each list as r (r.id)}
 				<button role="radio" class="opt" aria-checked={view.r?.id === r.id && !!view.e} onclick={() => pick(r)}>
@@ -110,11 +122,13 @@
 					{#if view.r?.id === r.id && view.e}<Check class="ok" aria-hidden="true" />{/if}
 				</button>
 			{/each}
-			<button role="radio" class="opt" aria-checked={!view.e} onclick={() => pick(null)}>
-				<span class="restico" aria-hidden="true"><Moon /></span>
-				<span class="otx">Ruhetag</span>
-				{#if !view.e}<Check class="ok" aria-hidden="true" />{/if}
-			</button>
+			{#if view.e || !view.fromAdd}
+				<button role="radio" class="opt" aria-checked={!view.e} onclick={() => pick(null)}>
+					<span class="restico" aria-hidden="true"><Moon /></span>
+					<span class="otx">Ruhetag</span>
+					{#if !view.e}<Check class="ok" aria-hidden="true" />{/if}
+				</button>
+			{/if}
 		</div>
 		{#if view.e}
 			<label class="trow">Uhrzeit <input type="time" value={view.e.time} onchange={(e) => setTime(e.currentTarget.value)} required /></label>
@@ -146,7 +160,10 @@
 	.restline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--row-min); padding: 2px 4px 2px 12px; }
 	.days + .restline { border-top: 1px solid var(--line); }
 	.resttx { min-width: 0; font-size: 14px; color: var(--mute); }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.addday { flex: none; gap: 4px; }
+	.backday { gap: 2px; margin: 0 0 4px -6px; padding: 0 6px; }
+	.backday :global(svg) { width: 18px; height: 18px; }
 	.addday :global(svg) { width: 18px; height: 18px; }
 	.addintro { margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
 	.opts { display: grid; gap: 2px; }

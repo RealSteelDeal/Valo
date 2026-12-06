@@ -348,6 +348,11 @@ test('Nachtragen-Kurzzeile (Einfach 3.3): gleiche Sätze zusammengefasst, je Erf
 	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('40', '12'), w('40', '12'), w('35', '10')] }), '2 × 40 kg × 12 · 35 kg × 10');
 	assert.equal(setsLine({ tracking: 'bodyweight', sets: [w('0', '15'), w('0', '15')] }), '2 × 15 Wdh');
 	assert.equal(setsLine({ tracking: 'time', sets: [{ seconds: '45', kg: '0' }, { seconds: '30', kg: '5' }] }), '45 s · 30 s + 5 kg');
+	// ohne Werte nie „0 kg × 0“ (sähe vorbelegt aus): „Noch keine Werte“ bzw. je Satz „offen“
+	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('', '')] }), 'Noch keine Werte');
+	assert.equal(setsLine({ tracking: 'bodyweight', sets: [w('', ''), w('', '')] }), 'Noch keine Werte');
+	assert.equal(setsLine({ tracking: 'time', sets: [{ seconds: '', kg: '' }] }), 'Noch keine Werte');
+	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('40', '12'), w('', '12'), w('', '')] }), '40 kg × 12 · 2 × offen');
 	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('42,5', '12'), w('42,5', '12')] }), true);
 	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('', '')] }), false, 'ohne Vorwert offen');
 	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('40', '12'), w('', '12')] }), false);

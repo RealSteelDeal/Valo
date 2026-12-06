@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { mockApi, login, presetRoutines, presetNewAccount } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetNewAccount, startRoutine, goToStep } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Freunde F-E5 (7.7): Passphrase ändern, neuer Code, nach dem Entsperren mit dem Code neue Passphrase, Schlüssel neu
@@ -244,6 +244,21 @@ test('Gesperrt: Einstellungen, Start und Plan zeigen den Zustand statt leerer We
 	await page.goto('/plan/routine?id=own_gk');
 	await page.locator('button.volbtn').click();
 	await expect(page.getByRole('dialog').locator('.tl-locked')).toContainText('Hinweise zu deinen Einschränkungen');
+});
+
+test('Gesperrt: Tauschen in der Einheit ohne Vorschläge, gleich die Suche mit dem Hinweis zum Entsperren (N23)', async ({ page }) => {
+	await setup(page, { e2e_on: true, crypt: VEC.crypt, enc_coach: blobOf('coach'), enc_profile: blobOf('profile') });
+	await page.goto('/');
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await page.getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Statt Beinpresse' });
+	// ohne Einschränkungen und Geräte wären „gleichwertige“ Vorschläge geraten: keine Vorschlagsliste
+	await expect(sheet.getByRole('searchbox')).toBeVisible();
+	await expect(sheet.locator('[data-swap-suggest]')).toHaveCount(0);
+	await expect(sheet.getByRole('button', { name: 'Zurück zu den Vorschlägen' })).toHaveCount(0);
+	await expect(sheet.getByTestId('picker-locked')).toContainText('Markierungen für Einschränkungen fehlen');
+	await expect(sheet.locator('[data-swap-none]')).toHaveCount(0);
 });
 
 test('Ohne Netz: Einrichten und Entsperren gesperrt mit Hinweis; Bestandskonto freiwillig', async ({ page, context }) => {

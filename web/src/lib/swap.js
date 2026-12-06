@@ -4,6 +4,10 @@
 // (und „fehlt im Studio“); in der Suche bleiben sie mit Markierung wählbar. Eine Übung mit offener Klären-Frage reiht
 // `ranking` hinter die übrigen; landet sie doch unter den drei, trägt sie die Markierung aus `exerciseFlag`.
 // „Was fällt schwer?“ wirkt hier nicht (nur Planvorschlag und Plan aktualisieren, ease.js).
+// Gesperrtes Trainingsprofil (verschlüsselt, Gerät ohne Schlüssel): keine Vorschläge – ohne Einschränkungen und Geräte
+// wären „gleichwertige“ Vorschläge geraten; der Picker öffnet dann gleich die Suche mit dem Hinweis zum Entsperren.
+// Übungen, die in der Einheit ohnehin noch dran sind (`exclude`), schlägt der Tausch nicht vor (G): sonst macht man sie
+// doppelt, und ein Vorschlagsplatz wäre verschenkt.
 import { makeCtx, ranking, slotOf } from './suggest.js';
 import { stressOf } from './exercises.js';
 import { gearOk } from './gear.js';
@@ -14,11 +18,12 @@ export const SWAP_LIMIT = 3; // (G)
 /**
  * Vorschläge zum Tauschen.
  * @param {object} ex Übung aus dem Plan (Katalog-Eintrag mit `alternatives`)
- * @param {object} o { exercises, coach, entries, now, legacy, exclude: Keys, die nicht in Frage kommen (die laufende Übung), limit }
+ * @param {object} o { exercises, coach, entries, now, legacy, exclude: Keys, die nicht in Frage kommen (alle Übungen der
+ *   Einheit), locked: Trainingsprofil auf diesem Gerät gesperrt, limit }
  * @returns {{ list: Array<{ ex, flag }>, more: boolean }} `flag` = Markierung „Mit Behandlungsteam klären: …“ oder null
  */
-export function swapSuggestions(ex, { exercises = [], coach = {}, entries = [], now = new Date(), legacy = false, exclude = [], limit = SWAP_LIMIT } = {}) {
-	if (!ex) return { list: [], more: false };
+export function swapSuggestions(ex, { exercises = [], coach = {}, entries = [], now = new Date(), legacy = false, exclude = [], locked = false, limit = SWAP_LIMIT } = {}) {
+	if (!ex || locked) return { list: [], more: false };
 	const ctx = makeCtx({ coach, exercises, entries, now, legacy });
 	const skip = new Set([ex.key, ...exclude]);
 	const fits = (x) =>

@@ -142,7 +142,8 @@ test('Tauschen zuhause mit wenigen Geräten (V19 b): Vorschläge nur ohne Gerät
 	for (const meta of await rows.locator('.pick small:not(.flag):not(.lastline)').allInnerTexts()) expect(meta).toContain('ohne Gerät');
 	await expect(sug.getByRole('group', { name: 'Gerät' })).toHaveCount(0);
 	await sug.getByRole('button', { name: 'Andere Übung suchen' }).click();
-	const picker = page.getByRole('dialog', { name: 'Gerät besetzt?' });
+	const picker = page.getByRole('dialog', { name: 'Statt Beinpresse' });
+	await expect(picker.getByRole('searchbox')).toBeVisible();
 	await expect(picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Meine Geräte' })).toBeVisible();
 	// In der Suche bleiben Übungen mit Gerät wählbar (Beinstrecker ist eine Alternative der Beinpresse)
 	await expect(picker.locator('section.psec').first()).toContainText('Beinstrecker an der Maschine');
@@ -152,10 +153,12 @@ test('Tauschen zuhause mit wenigen Geräten (V19 b): Vorschläge nur ohne Gerät
 	// Latzug: zuhause ohne Band und Stange kein gleichwertiger Ersatz → gleich die Suche, keine leere Vorschlagsliste
 	await goToStep(page, 'Latzug');
 	await page.getByRole('button', { name: 'Alternative für Latzug' }).click();
-	await expect(picker).toBeVisible();
-	await expect(picker.getByRole('searchbox')).toBeVisible();
-	await expect(picker.getByRole('button', { name: 'Zurück zu den Vorschlägen' })).toHaveCount(0);
-	await expect(page.getByRole('dialog', { name: /^Statt / })).toHaveCount(0);
+	const lz = page.getByRole('dialog', { name: 'Statt Latzug' }); // Titel wie mit Vorschlägen
+	await expect(lz.getByRole('searchbox')).toBeVisible();
+	await expect(lz.locator('[data-swap-suggest]')).toHaveCount(0);
+	await expect(lz.getByRole('button', { name: 'Zurück zu den Vorschlägen' })).toHaveCount(0);
+	// ein Satz, warum keine Vorschläge kommen
+	await expect(lz.locator('[data-swap-none]')).toHaveText('Kein gleichwertiger Ersatz passend zu deinem Plan und deinen Geräten – such dir eine Übung aus.');
 });
 
 test('Picker: Chip-Zeile „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Geräte; Meta-Zeile mit Gerät', async ({ page }) => {

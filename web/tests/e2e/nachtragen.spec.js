@@ -35,9 +35,9 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await page.getByLabel('Dauer (Minuten)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
-	// „Andere Routine“ im Untertitel (Einfach 3.3)
+	// „Ändern“ im Untertitel (Einfach 3.3); Name „Routine ändern“ enthält den sichtbaren Text (WCAG 2.5.3)
 	await expect(page.locator('.routinesub')).toHaveText('Ganzkörper · Krafttag · Ändern');
-	await expect(page.getByRole('button', { name: 'Andere Routine' })).toHaveText('Ändern');
+	await expect(page.getByRole('button', { name: 'Routine ändern' })).toHaveText('Ändern');
 	await expect(page.getByLabel('Datum und Uhrzeit')).toHaveValue('2026-12-01T17:00');
 	// Kurzzeilen: vorbelegte Übungen zugeklappt mit ihren Werten
 	const toggles = page.locator('section.ex .extoggle');
@@ -163,7 +163,7 @@ test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch 
 	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
 });
 
-test('Zukunft: Start morgen wird markiert, nichts gespeichert; „Andere Routine“ fragt nur bei Änderungen', async ({ page }) => {
+test('Zukunft: Start morgen wird markiert, nichts gespeichert; „Ändern“ (Routine) fragt nur bei Änderungen', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBackfill(page);
@@ -180,12 +180,12 @@ test('Zukunft: Start morgen wird markiert, nichts gespeichert; „Andere Routine
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	const seen = [];
 	page.on('dialog', (d) => { seen.push(d.message()); return d.dismiss(); });
-	await page.getByRole('button', { name: 'Andere Routine' }).click();
+	await page.getByRole('button', { name: 'Routine ändern' }).click();
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
 	expect(seen).toEqual([]);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByLabel('Notiz').fill('Laufen draußen');
-	await page.getByRole('button', { name: 'Andere Routine' }).click();
+	await page.getByRole('button', { name: 'Routine ändern' }).click();
 	await expect.poll(() => seen).toEqual(['Eingaben verwerfen?']);
 	await expect(page.getByLabel('Notiz')).toHaveValue('Laufen draußen');
 });
@@ -219,6 +219,21 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(toggles).toHaveCount(7);
 
+	// „Übung hinzufügen“: ohne Werte gleich offen; zugeklappt „Noch keine Werte“ statt „0 s“ (Review E9)
+	await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+	const picker = page.getByRole('dialog', { name: 'Übungen hinzufügen' });
+	await picker.getByRole('searchbox').fill('Unterarmstütz');
+	await picker.locator('button.pick', { hasText: 'Unterarmstütz' }).first().click();
+	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
+	await expect(toggles).toHaveCount(8);
+	const plk = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Unterarmstütz' }) });
+	await expect(plk.locator('.extoggle')).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByLabel(/^Sekunden Unterarmstütz.* Satz 1$/)).toBeVisible();
+	await plk.locator('.extoggle').click();
+	await expect(plk.locator('.exline')).toHaveText('Noch keine Werte');
+	await plk.getByRole('button', { name: 'Nicht gemacht' }).click();
+	await expect(toggles).toHaveCount(7);
+
 	// Fehler in einer zugeklappten Übung: der Speicherversuch klappt sie auf
 	const ru = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Rudern' }) });
 	await ru.locator('.extoggle').click();
@@ -231,6 +246,16 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'true');
 	await expect(ruReps).toHaveAttribute('aria-invalid', 'true');
 	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
+
+	// Rückgängig gehört zum Formular: nach „Ändern“ (andere Routine) holt es keine Übung der alten Routine zurück
+	await bp.getByRole('button', { name: 'Nicht gemacht' }).click();
+	await expect(page.locator('.toast')).toContainText('Beinpresse: nicht gemacht');
+	page.once('dialog', (d) => d.accept()); // „Eingaben verwerfen?“
+	await page.getByRole('button', { name: 'Routine ändern' }).click();
+	await expect(page.locator('.toast')).toHaveCount(0);
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(toggles).toHaveCount(7);
 });
 
 test('Ausdauer: „Intensität und Puls“ zugeklappt, offen mit Wert; ohne Körperprofil graue Zeile statt Link aus dem Formular', async ({ page }) => {

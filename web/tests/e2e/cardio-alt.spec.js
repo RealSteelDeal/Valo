@@ -32,7 +32,9 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await expect(sug.getByRole('button', { name: 'Details zu Goblet-Squat mit Kurzhantel' })).toBeVisible();
 	// „Andere Übung suchen“: derselbe Dialog wird zum Katalog, Alternativen zuerst (Art „Kraft“ vorgewählt)
 	await sug.getByRole('button', { name: 'Andere Übung suchen' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Gerät besetzt?' });
+	// Titel bleibt „Statt Beinpresse“ (eine Sache, ein Name), statt Vorschlägen die Suche
+	const sheet = page.getByRole('dialog', { name: 'Statt Beinpresse' });
+	await expect(sheet.getByRole('searchbox')).toBeVisible();
 	const alts = sheet.locator('section.psec').first();
 	await expect(alts).toHaveAttribute('aria-label', 'Alternativen zu Beinpresse');
 	await expect(alts.locator('li.prow')).toHaveCount(2);

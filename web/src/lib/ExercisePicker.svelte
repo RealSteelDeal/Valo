@@ -48,7 +48,8 @@
 	} = $props();
 
 	const TITLES = { add: 'Übungen hinzufügen', replace: 'Übung tauschen', swap: 'Gerät besetzt?' };
-	const sheetTitle = $derived(editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : suggesting && view.swap ? `Statt ${view.swap.name}` : title || TITLES[view?.mode] || TITLES.add);
+	// Tauschen heißt durchgehend „Statt <Übung>“, auch in der Suche (eine Sache, ein Name); „Gerät besetzt?“ nur ohne Übung
+	const sheetTitle = $derived(editing ? (editing.exercise ? 'Übung bearbeiten' : 'Neue Übung') : view?.mode === 'swap' && view.swap ? `Statt ${view.swap.name}` : title || TITLES[view?.mode] || TITLES.add);
 	let editing = $state(null); // { exercise, name, kind } – Formular für eine eigene Übung
 	const multi = $derived(mode === 'add' || mode === 'select');
 	const selecting = $derived(mode === 'select');
@@ -77,14 +78,16 @@
 		wasOpen = open;
 	});
 
-	const keep = holder();
-	const view = $derived(keep(open ? { mode, swap, back, suggestions } : null));
-	const suggesting = $derived(view?.mode === 'swap' && !searching && !!view.suggestions?.list?.length);
 	// Hinweise aus dem Trainingsprofil je Übung (ohne Sperre, ohne Umsortieren); Spiegel, weil coach.get nicht reaktiv ist
 	let coachV = $state(coach.get());
 	// Verschlüsselt und auf diesem Gerät gesperrt (F-E4, freunde-e2e.md 4): Markierungen aus Einschränkungen fehlen
 	let coachLocked = $state(coach.locked());
 	$effect(() => coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; }));
+	const keep = holder();
+	const view = $derived(keep(open ? { mode, swap, back, suggestions } : null));
+	const suggesting = $derived(view?.mode === 'swap' && !searching && !coachLocked && !!view.suggestions?.list?.length);
+	// Tauschen ohne Vorschlag: ein Satz, warum gleich die Suche kommt (gesperrt sagt es der Hinweis zum Entsperren)
+	const noSuggestion = $derived(view?.mode === 'swap' && !coachLocked && !view.suggestions?.list?.length);
 	// „Meine Geräte“ nur, wenn das Profil „Kleines Studio“ oder „Zuhause“ sagt; keine Vorauswahl
 	const gearCoach = $derived(gearProfile ? { ...coachV, ...gearProfile } : coachV);
 	const gearFilters = $derived(GEAR_FILTERS.filter((f) => f.key !== 'mine' || ownGear(gearCoach)));
@@ -170,8 +173,10 @@
 				<button class="secondary searchbtn" onclick={() => (searching = true)}><Search aria-hidden="true" />Andere Übung suchen</button>
 			</div>
 		{:else}
-			{#if view.mode === 'swap' && view.suggestions?.list?.length}
+			{#if view.mode === 'swap' && !coachLocked && view.suggestions?.list?.length}
 				<button class="backrow tosug" onclick={() => (searching = false)}><ChevronLeft aria-hidden="true" />Zurück zu den Vorschlägen</button>
+			{:else if noSuggestion}
+				<p class="ssub nosug" data-swap-none>Kein gleichwertiger Ersatz passend zu deinem Plan und deinen Geräten – such dir eine Übung aus.</p>
 			{/if}
 			<div class="top">
 				<input type="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung suchen" enterkeyhint="search" autocomplete="off" />
@@ -245,6 +250,7 @@
 <style>
 	.suggest { display: grid; gap: 4px; }
 	.ssub { margin: 0 0 4px; font-size: 14px; color: var(--muted-foreground); }
+	.nosug { margin: 0 0 8px; line-height: 1.4; }
 	.flag:not(.avoid) :global(svg) { color: var(--info-ink); }
 	.searchbtn { gap: 8px; margin-top: 12px; }
 	.searchbtn :global(svg) { width: 18px; height: 18px; }

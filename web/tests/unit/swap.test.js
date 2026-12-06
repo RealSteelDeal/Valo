@@ -86,3 +86,18 @@ test('Rein: keine Netz-, Push- oder Körperdaten; „Was fällt schwer?“ wirkt
 	assert.doesNotMatch(src, /from '\.\/(pb|push|localNotify|health|stats|ease)\.js'/);
 	assert.doesNotMatch(src, /easeOf|bodyAuto|profile|body_log/);
 });
+
+test('Gesperrtes Trainingsprofil: keine Vorschläge (der Picker öffnet gleich die Suche mit dem Hinweis zum Entsperren)', () => {
+	assert.deepEqual(sug('bp', {}, { locked: true }), { list: [], more: false });
+	assert.deepEqual(sug('lz', {}, { locked: true, legacy: true }), { list: [], more: false });
+});
+
+test('Übungen, die in der Einheit ohnehin noch dran sind, schlägt der Tausch nicht vor (G); die Liste füllt auf', () => {
+	const free = keys(sug('bp'));
+	assert.ok(free.length === 3);
+	// die ersten beiden Vorschläge stehen schon in der Einheit (z. B. Supersatz-Partner, späterer Block)
+	const inSession = ['bp', free[0], free[1], 'lz', 'br'];
+	const r = sug('bp', {}, { exclude: inSession });
+	for (const k of inSession) assert.ok(!keys(r).includes(k), k);
+	assert.equal(r.list.length, 3, 'aus dem Platz aufgefüllt');
+});

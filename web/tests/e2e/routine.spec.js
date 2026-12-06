@@ -211,13 +211,19 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Krafttag');
 
 	await page.goto('/plan');
+	// Sortiermodus (N22) endet, wenn „Fertig“ verschwindet (nur noch eine Routine) – keine Griffe ohne „Fertig“
+	await page.locator('.sortbtn').click();
+	await expect(page.locator('.sorthint')).toBeVisible();
 	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
 	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
 	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
 	await expect(page.getByRole('button', { name: /^Mittwoch:/ })).toHaveCount(0);
-	await expect(page.locator('.restline .resttx')).toHaveAttribute('aria-label', /Mittwoch/);
+	await expect(page.locator('.restline .resttx .sr')).toHaveText(/Mittwoch/);
+	await expect(page.locator('.sortbtn')).toHaveCount(0);
+	await expect(page.locator('.sorthint')).toHaveCount(0);
+	await expect(page.locator('ul.sortlist[data-sorting]')).toHaveCount(0);
 	await settled(page);
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(false);

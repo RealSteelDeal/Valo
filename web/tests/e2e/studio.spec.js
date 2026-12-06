@@ -259,7 +259,8 @@ test('Tauschen nach dem Aufwärmen: Aufwärmsätze bleiben bei der Übung, an de
 
 	const swapTo = async (from, name) => {
 		await item(page, from).getByRole('button', { name: new RegExp(`Alternative für ${from}`) }).click();
-		const sheet = page.getByRole('dialog', { name: /^(Statt |Gerät besetzt\?)/ });
+		// Titel nennt die Übung aus dem Plan („Statt Beinpresse“, auch bei schon getauschter Übung)
+		const sheet = page.getByRole('dialog', { name: /^Statt / });
 		if (name.startsWith('Zurück')) await sheet.getByRole('button', { name: new RegExp(name) }).click();
 		else {
 			await sheet.getByRole('button', { name: 'Andere Übung suchen' }).click();
@@ -310,7 +311,7 @@ test('Kein Aufwärm-Vorschlag bei Gegengewicht, Eigengewicht und Zeit', async ({
 		await goToStep(page, from);
 		await item(page, from).getByRole('button', { name: new RegExp(`Alternative für ${from}`) }).click();
 		await page.getByRole('dialog', { name: /^Statt / }).getByRole('button', { name: 'Andere Übung suchen' }).click();
-		await page.getByRole('dialog', { name: 'Gerät besetzt?' }).getByRole('searchbox').fill(to);
+		await page.getByRole('dialog', { name: `Statt ${from}` }).getByRole('searchbox').fill(to); // Titel bleibt in der Suche
 		await page.locator('button.pick', { hasText: to }).first().click();
 		const card = item(page, to);
 		await expect(card).toBeVisible();
@@ -575,7 +576,7 @@ test('Hinweistitel ohne Umbruch: Steigern, Erst mehr Wdh, Mehr Wdh, Leichter, L�
 	await startAt(page, 'Hyperextension');
 	await item(page, 'Hyperextension').getByRole('button', { name: /Alternative für Hyperextension/ }).click();
 	await page.getByRole('dialog', { name: 'Statt Hyperextension' }).getByRole('button', { name: 'Andere Übung suchen' }).click();
-	await page.getByRole('dialog', { name: 'Gerät besetzt?' }).getByRole('searchbox').fill('Unterarmstütz');
+	await page.getByRole('dialog', { name: 'Statt Hyperextension' }).getByRole('searchbox').fill('Unterarmstütz');
 	await page.locator('button.pick', { hasText: 'Unterarmstütz' }).first().click();
 	await expectHintsOnOneLine(page, [
 		['Beinpresse', 'Beinpresse', 'Steigern auf 62,5 kg'],

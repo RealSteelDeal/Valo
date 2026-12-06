@@ -135,6 +135,7 @@
 		original = structuredClone($state.snapshot(form));
 		// Kurzzeilen (Einfach 3.3): vorbelegte Übungen zugeklappt, ohne Vorwert offen
 		exOpen = Object.fromEntries(form.exercises.map((x) => [x.key, !prefilled(x)]));
+		toast.clear(); // ein Rückgängig gehört zum vorigen Formular
 		tried = false;
 		left = {};
 		msg = '';
@@ -143,6 +144,7 @@
 	}
 	function otherRoutine() {
 		if (dirty && !window.confirm('Eingaben verwerfen?')) return;
+		toast.clear(); // sonst holte „Rückgängig“ eine Übung der alten Routine ins neue Formular
 		form = null;
 		original = null;
 		step = 1;
@@ -204,6 +206,8 @@
 			form.exercises.push(formExercise(ex));
 			const added = form.exercises.at(-1); // erst nach dem Einfügen lesen (Proxy)
 			added.sets.push(emptySet(added.tracking));
+			// beim Nachtragen offen: ohne Werte gibt es nichts zusammenzufassen
+			if (mode === 'new') exOpen[key] = true;
 		}
 		picking = false;
 	}
@@ -218,9 +222,10 @@
 	function dropExercise(i, text) {
 		left = {};
 		const removed = $state.snapshot(form.exercises[i]);
+		const owner = form;
 		form.exercises.splice(i, 1);
 		toast.show(text, () => {
-			if (!form || form.exercises.some((x) => x.key === removed.key)) return;
+			if (!form || form !== owner || form.exercises.some((x) => x.key === removed.key)) return;
 			form.exercises.splice(Math.min(i, form.exercises.length), 0, removed);
 			left = {};
 		});
@@ -443,8 +448,8 @@
 </script>
 
 {#snippet routineSub()}
-	<!-- „Andere Routine“ im Untertitel statt als eingerückter Link (Einfach 3.3) -->
-	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Andere Routine" onclick={otherRoutine}>Ändern</button></p>
+	<!-- „Ändern“ (Name „Routine ändern“, enthält den sichtbaren Text, WCAG 2.5.3) im Untertitel statt als eingerückter Link (Einfach 3.3) -->
+	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Routine ändern" onclick={otherRoutine}>Ändern</button></p>
 {/snippet}
 
 <main onfocusout={leave}>

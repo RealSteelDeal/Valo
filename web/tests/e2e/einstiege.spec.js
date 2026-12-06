@@ -74,6 +74,16 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	await expect(card).toContainText('· Übernehmen nur mit Netz');
 	// Fragen gehen auch offline (Onboarding), nur das Anlegen braucht Netz
 	await expect(page.locator('a.suggest')).toContainText('Anlegen nur mit Netz');
+	// Hinweis unter dem Knopftext, nicht als eigene Spalte daneben (Review E9); Knopftext bleibt einzeilig
+	const tx = await page.locator('a.suggest .sgtx').evaluate((el) => {
+		const range = document.createRange();
+		range.selectNodeContents(el.firstChild);
+		const t = range.getClientRects();
+		return { lines: t.length, textTop: t[0].top, smallTop: el.querySelector('small').getBoundingClientRect().top };
+	});
+	expect(tx.lines).toBe(1);
+	expect(tx.smallTop).toBeGreaterThan(tx.textTop);
+	await expect(page.locator('a.suggest small')).toHaveText('Anlegen nur mit Netz');
 	await card.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
 	await expect(page.getByRole('checkbox', { name: `Übernehmen: ${LZ}` }).first()).toBeVisible();

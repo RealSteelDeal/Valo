@@ -142,5 +142,15 @@ test('Plan-Check zugeklappt (N9/N21): Meiden und Klären stehen mit Anzahl im Te
 	await expect(summary).toContainText(/\d+ × mit Behandlungsteam klären/);
 	await expect(summary.locator('.tl-flag--avoid')).toBeVisible();
 	await expect(summary.locator('.tl-flag--ask')).toBeVisible();
+
+	// Editor: dieselbe Markierung mit Anzahl als Text (nicht nur ein Schild) und an der betroffenen Übung (Review E9)
+	await page.goto('/plan/routine?id=own_gk');
+	const flags = page.locator('[data-routine-flags]');
+	await expect(flags.locator('.tl-flag--avoid')).toHaveText('1 × Meiden');
+	await expect(flags.locator('.tl-flag--ask')).toHaveText(/^\d+ × mit Behandlungsteam klären$/);
+	await expect(page.locator('.ibtn', { hasText: 'Dips' }).locator('.iflag')).toHaveText('Meiden');
+	await expect(page.locator('.ibtn .iflag.tl-flag--ask').first()).toHaveText('Mit Behandlungsteam klären');
+	await flags.click();
+	await expect(sheet(page, 'Sätze je Gruppe – Ganzkörper · Krafttag')).toContainText('Dips');
 });
 

@@ -501,7 +501,9 @@
 		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
 		recent = recentKeys(entries);
 		const plan = it.swappedFrom ?? it;
-		swapList = swapSuggestions(exByKey[plan.key], { exercises: catalog.exercises, coach: coachV, entries, now: new Date(), legacy: legacyAccount(), exclude: [it.key] });
+		// Alle Übungen der Einheit (auch die laufende, schon getauschte) fallen heraus (G); gesperrtes Profil: keine Vorschläge
+		const inSession = items.map((x) => x.key).filter(Boolean);
+		swapList = swapSuggestions(exByKey[plan.key], { exercises: catalog.exercises, coach: coachV, entries, now: new Date(), legacy: legacyAccount(), exclude: inSession, locked: coach.locked() });
 		swapFor = it;
 	}
 	const swapBase = (it) => (it.swappedFrom ? { name: it.swappedFrom.name, alternatives: it.alternatives } : { name: it.name, alternatives: it.alternatives });

@@ -15,8 +15,11 @@
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Plus from '@lucide/svelte/icons/plus';
+	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
+	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 
-	let { block, bi, grip, sorting = false, byKey = {}, errs = {}, minutes = 0, onmenu, oncardio, onitem, onadd, onmoveitem } = $props();
+	// flags = { avoid: Set, ask: Set } aus dem Routinen-Check: Markierung an der Übungszeile (wie im Picker, N9)
+	let { block, bi, grip, sorting = false, byKey = {}, errs = {}, flags = null, minutes = 0, onmenu, oncardio, onitem, onadd, onmoveitem } = $props();
 
 	const ICONS = { cardio: HeartPulse, sets: Dumbbell, check: ListChecks, stretch: StretchHorizontal };
 	const Icon = $derived(ICONS[block.type] || Dumbbell);
@@ -106,6 +109,8 @@
 							<span class="itx">
 								<b>{exName(it)}</b>
 								<small>{meta(it, ii)}{#if letterOf(it)}<span class="sr">, Supersatz {letterOf(it)}</span>{/if}{#if itemErr(ii)}<span class="sr">, bitte prüfen</span>{/if}</small>
+								{#if flags?.avoid?.has(it.exercise)}<small class="tl-flag tl-flag--avoid iflag"><ShieldExclamationPoint aria-hidden="true" />Meiden</small>
+								{:else if flags?.ask?.has(it.exercise)}<small class="tl-flag tl-flag--ask iflag"><ShieldQuestionMark aria-hidden="true" />Mit Behandlungsteam klären</small>{/if}
 							</span>
 						</button>
 					</div>
@@ -149,6 +154,10 @@
 	.itx { display: grid; min-width: 0; line-height: 1.25; }
 	.itx b { font-size: 16px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.itx small { font-size: 13px; color: var(--mute); }
+	/* Markierung an der Übung: Farbe der Rolle über -ink (die Komponentenregel oben wäre sonst spezifischer) */
+	.itx small.iflag { font-weight: 600; }
+	.itx small.iflag.tl-flag--avoid { color: var(--destructive-ink); }
+	.itx small.iflag.tl-flag--ask { color: var(--info-ink); }
 	.empty { margin: 0; padding: 6px 16px 2px; font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); }
 	.addit { width: calc(100% - 16px); margin: 8px; min-height: 52px; gap: 8px; border-style: dashed; background: transparent; color: var(--primary-ink); }
 	.addit :global(svg) { width: 20px; height: 20px; }
