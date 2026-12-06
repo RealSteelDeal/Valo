@@ -73,7 +73,7 @@ test('Foto mit EXIF-GPS aufnehmen: hochgeladen ohne Metadaten, Raster lädt mit 
 	await expect(link).toContainText('Noch keine Fotos');
 	await link.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Fotos' })).toBeVisible();
-	await expect(page.getByText('Noch keine Fotos.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Noch keine Fotos' })).toBeVisible();
 	await expect(page.locator('nav.tabbar [aria-current]')).toHaveAttribute('href', '/koerper');
 
 	const src = withGps(await canvasJpeg(page, 2400, 3200));
@@ -134,7 +134,7 @@ test('Offline aufnehmen: „wartet“, mit Netz hochgeladen; abgerissene Antwort
 	const db = await setup(page, { offline: () => offline });
 	const jpeg = await canvasJpeg(page, 900, 1200);
 	await page.goto('/koerper/fotos');
-	await expect(page.getByText('Noch keine Fotos.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Noch keine Fotos' })).toBeVisible();
 	offline = true;
 	await context.setOffline(true);
 	await addPhoto(page, page.getByRole('button', { name: 'Erstes Foto' }), jpeg);
@@ -365,7 +365,7 @@ test('Offline-Hinweis verschwindet nach dem Upload; „Foto gelöscht.“ blende
 	// Zurück in den Vordergrund mit Netz (ohne „online“-Ereignis): Serverstand kommt, Löschen geht wieder
 	await page.goto('/koerper/fotos');
 	await expect(page.getByTestId('photos-offline')).toBeVisible();
-	await expect(page.getByText('Noch keine Fotos.')).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Noch keine Fotos' })).toHaveCount(0);
 	offline = false;
 	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 	await expect(page.getByTestId('photos-offline')).toHaveCount(0);

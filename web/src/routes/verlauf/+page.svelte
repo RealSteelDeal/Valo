@@ -34,6 +34,8 @@
 	import { pickTips, tipContext, tipsState } from '$lib/tips';
 	import { VERLAUF_TABS } from '$lib/nav';
 	import SessionList from '$lib/SessionList.svelte';
+	import EmptyState from '$lib/EmptyState.svelte';
+	import Skeleton from '$lib/Skeleton.svelte';
 
 	// „Verlauf“ (Verschlanken V20 b, N24): Auswertung und Einheiten-Liste als Segmente Überblick · Übungen · Schulter ·
 	// Einheiten; /auswertung und /einheiten leiten hierher weiter (`legacyTarget`). Der Export liegt seit E2 unter
@@ -309,6 +311,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '$lib/components/ui/button';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
+	import Activity from '@lucide/svelte/icons/activity';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Segment from '$lib/Segment.svelte';
 </script>
@@ -344,11 +347,11 @@
 	{#if tab === 'einheiten'}
 		<div id="panel" role="tabpanel" aria-labelledby="tab-einheiten"><SessionList cache={listCache} /></div>
 	{:else if !data}
-		<p class="mute status">Daten werden geladen …</p>
+		<Skeleton kind="chart" label="Daten werden geladen …" testid="verlauf-skeleton" class="vskel" />
 	{:else}
 		{#if data.offline || pendingCount || pendingActs}
 			<p class="mute status">
-				{#if data.offline}Offline · {data.at ? `Stand vom ${fmtWhen(data.at)}` : 'noch keine Daten geladen'}{/if}
+				{#if data.offline}{data.at ? `Stand vom ${fmtWhen(data.at)}` : 'Ohne Netz noch keine Daten geladen'}{/if}
 				{#if data.offline && (pendingCount || pendingActs)} · {/if}
 				{#if pendingCount || pendingActs}<span class="pend-note">{pendingText(pendingCount, pendingActs)} – bereits eingerechnet</span>{/if}
 			</p>
@@ -358,12 +361,9 @@
 			{#if tab === 'woche'}
 				{#if !entries.length && !activities.length}
 					<!-- Leerzustand zuerst (Einfach 3.5): ein Satz, eine Aktion, dazu das Wochenziel statt Kacheln mit 0 -->
-					<section class="card empty">
-						<span class="eico" aria-hidden="true"><ChartColumn /></span>
-						<h3>Noch keine Einheit</h3>
-						<p class="mute">Nach deinem ersten Training siehst du hier, wie weit du mit deinem Wochenziel bist, die Ausdauer-Minuten und den Verlauf pro Übung.</p>
+					<EmptyState icon={ChartColumn} title="Noch keine Einheit" text="Nach deinem ersten Training siehst du hier, wie weit du mit deinem Wochenziel bist, die Ausdauer-Minuten und den Verlauf pro Übung." card class="vempty" data-empty="">
 						<a class="btn primary" href="/"><Play aria-hidden="true" />Training starten</a>
-					</section>
+					</EmptyState>
 					{#if goalLine}<p class="goalline"><a class="tl-textbtn" href="/plan">{goalLine}</a></p>{/if}
 					<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 				{:else}
@@ -549,7 +549,7 @@
 						</section>
 					{/if}
 				{:else}
-					<p class="mute empty">Für diese Übung gibt es noch keine erfassten Sätze.</p>
+					<EmptyState icon={Dumbbell} size="small" text="Für diese Übung gibt es noch keine erfassten Sätze." class="vempty" />
 				{/if}
 			{:else if tab === 'schulter'}
 				<TipCard tip={sectionTips.schulter} compact class="sec-tip" />
@@ -581,7 +581,7 @@
 						</div>
 					</Disclosure>
 				{:else}
-					<p class="mute empty">Hier erscheint dein Schulterwert je Einheit (0 = keine, 10 = stark). Du gibst ihn am Ende jeder Einheit an.</p>
+					<EmptyState icon={Activity} size="small" text="Hier erscheint dein Schulterwert je Einheit (0 = keine, 10 = stark). Du gibst ihn am Ende jeder Einheit an." class="vempty" />
 				{/if}
 			{/if}
 		</div>
@@ -638,10 +638,9 @@
 	.now h2 { font-size: var(--card-title-size); }
 	.k { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--mute); }
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
-	.eico { width: 52px; height: 52px; border-radius: var(--card-radius); display: grid; place-items: center; background: var(--icon-soft); color: var(--icon); }
-	.eico :global(svg) { width: 26px; height: 26px; }
-	.empty .btn { gap: 8px; }
-	.empty .btn :global(svg) { width: 20px; height: 20px; }
+	:global(.vempty) .btn { gap: 8px; }
+	:global(.vempty) .btn :global(svg) { width: 20px; height: 20px; }
+	:global(.vempty), :global(.vskel) { margin-top: 16px; }
 	.small { font-size: 13px; margin: 8px 0 0; }
 	.ctl { display: grid; gap: 12px; }
 	.field { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
@@ -663,7 +662,6 @@
 	:global(details.wdet) table.weeks td { font-size: 13px; }
 	:global(details.wdet) table.weeks th { font-size: 11px; }
 	.outs { display: block; font-size: 11px; line-height: 1.2; color: var(--mute); white-space: normal; }
-	.empty { margin-top: 24px; }
 	.reprec { margin-top: var(--section-gap); }
 	.reprec > p { margin: 0; font-size: 14px; line-height: 1.45; }
 	.rv { display: inline-flex; align-items: center; gap: 6px; }
@@ -674,7 +672,4 @@
 	.beat { font-size: 13px; }
 	.exportlink { margin: 24px 0 0; font-size: 14px; }
 	.exportlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
-	.empty { display: grid; gap: 10px; margin-top: 16px; }
-	.empty h3 { margin: 0; }
-	.empty p { margin: 0; }
 </style>

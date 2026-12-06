@@ -5,6 +5,7 @@
 	active: erst laden, wenn das Akkordeon offen ist (der Abruf aller Einheiten soll die Einstellungen nicht bremsen).
 -->
 <script>
+	import Skeleton from './Skeleton.svelte';
 	import { onMount } from 'svelte';
 	import { loadCatalog, cachedCatalog } from './data.js';
 	import { readOutbox, onOutbox } from './outbox.js';
@@ -79,7 +80,7 @@
 			<p class="mute counts">{plural(entries.length, 'Einheit', 'Einheiten')}{#if activities.length}{' · '}{plural(activities.length, 'Aktivität', 'Aktivitäten')}&nbsp;außerhalb{/if} · {plural(rows, 'Zeile', 'Zeilen')}{#if span}{' · '}{fmtDate(span[0])} bis {fmtDate(span[1])}{/if}</p>
 			{#if pending}<p class="mute">Noch nicht Hochgeladenes ist enthalten und in der Spalte „Status“ markiert.</p>{/if}
 		{:else}
-			<p class="mute" aria-live="polite">Wird geladen …</p>
+			<Skeleton kind="lines" rows={2} label="Daten werden geladen …" testid="export-skeleton" />
 		{/if}
 		<button disabled={!rows} onclick={sessionsCsv}><Download aria-hidden="true" />Einheiten als CSV</button>
 	</div>

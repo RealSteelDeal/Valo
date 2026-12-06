@@ -1,4 +1,5 @@
 <script>
+	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -19,6 +20,8 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import Camera from '@lucide/svelte/icons/camera';
+	import Images from '@lucide/svelte/icons/images';
+	import EmptyState from '$lib/EmptyState.svelte';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Share from '@lucide/svelte/icons/share';
 	import Trash from '@lucide/svelte/icons/trash';
@@ -507,13 +510,12 @@
 		{#if converting}<p class="mute status" role="status" data-testid="photos-converting">{PHOTO_VAULT.converting(converting.done, converting.total)}</p>{/if}
 
 		{#if !ready}
-			<p class="mute status">Wird geladen …</p>
+			<Skeleton kind="card" rows={2} label="Fotos werden geladen …" testid="photos-skeleton" />
 		{:else if !all.length}
 			<!-- Ohne Serverstand ist „Noch keine Fotos“ nicht sicher: dann nur die Aktion -->
-			<section class="empty">
-				{#if server !== null}<p><b>Noch keine Fotos.</b>{' '}{PHOTO_EMPTY}</p>{/if}
+			<EmptyState icon={Images} title={server !== null ? 'Noch keine Fotos' : ''} text={server !== null ? PHOTO_EMPTY : ''} class="empty" level={2}>
 				<button class="primary first" disabled={picking} onclick={pick}><Camera aria-hidden="true" />{server !== null ? 'Erstes Foto' : 'Foto hinzufügen'}</button>
-			</section>
+			</EmptyState>
 		{:else}
 			<div class="ctl">
 				<Segment options={POSE_OPTS} bind:value={pose} label="Ansicht" class="poses" />
@@ -676,8 +678,8 @@
 	:global(.photosheet) .sealedmsg :global(svg) { width: 24px; height: 24px; color: var(--icon); }
 	:global(.photosheet) .sealedmsg p { margin: 0; font-size: 15px; line-height: 1.45; }
 	.status { margin: 12px 0 0; font-size: 14px; }
-	.empty { margin-top: var(--section-gap); display: grid; gap: 14px; }
-	.empty p { margin: 0; font-size: 16px; line-height: 1.5; }
+	:global(.tl-empty.empty) { margin-top: var(--section-gap); padding-inline: 0; }
+	:global(.tl-empty.empty .tl-empty-acts) { justify-items: stretch; width: 100%; }
 	.first, .all { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; font-size: 17px; }
 	.first :global(svg), .all :global(svg), .acts :global(svg) { width: 18px; height: 18px; flex: none; }
 	.ctl { display: grid; gap: 8px; margin-top: 16px; }

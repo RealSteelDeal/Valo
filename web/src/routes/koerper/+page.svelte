@@ -721,7 +721,7 @@
 		{:else if actServer !== null}
 			<p class="mute small">Bewegung außerhalb des Studios, z. B. Radfahren oder Wandern.</p>
 		{/if}
-		{#if actOffline}<p class="mute small actoff">Offline – hochgeladene Aktivitäten erscheinen mit Netz.</p>{/if}
+		{#if actOffline}<p class="mute small actoff">Hochgeladene Aktivitäten erscheinen mit Netz.</p>{/if}
 		<a class="btn all" href="/koerper/aktivitaet?neu"><Plus aria-hidden="true" />Aktivität eintragen</a>
 		{#if activities.length}<a class="alllink" href="/verlauf?tab=einheiten">Alle im Verlauf</a>{/if}
 	</section>

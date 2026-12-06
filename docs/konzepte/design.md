@@ -932,7 +932,7 @@ Do: Titel benennt den Dialog, Escape/Hintergrund/Ziehen schließt, kein Autofoku
 | Installationsanleitung iOS | 3 nummerierte Schritte mit Icons (`share`, `square-plus`, App öffnen), Hinweis iOS ≥ 16.4 |
 | Mitteilungen | Muster für Pause, Timer, „Heute: <Routine>“, Upload, Wochenrückblick, Test; App-Icon einfarbig als Badge |
 | iOS-Systemdialoge | nicht gestaltbar; davor eine Erklärkarte (Bluetooth, Health, Mitteilungen, Ort) mit „Weiter“ |
-| Update-Hinweis (neu) | Leiste „Neue Version – Neu laden“ (nie während einer laufenden Einheit), danach einmal „Was ist neu“ als Sheet |
+| Update-Hinweis (neu) | Leiste „Neue Version bereit · Neu laden“ (nie während einer laufenden Einheit; seit R7 in der Hinweisleiste der Tab-Seiten). „Was ist neu“ als Sheet entfällt (R7, G): es gibt keine gepflegte Änderungsliste, und ein Hinweis ohne Handlung widerspräche Einfach Regel 6 |
 | Studio-Erkennung (geplant) | Banner „Im Studio? Einheit starten“, Erklärkarte zur Ortsfreigabe |
 | Live-Aktivität (geplant) | Sperrbildschirm/Dynamic Island: Schritt, Pause-Countdown, Puls; Farben als Hex aus den Token-Tabellen (SwiftUI), Schrift System (SF), Akzent des Themes |
 | Darstellung (neu) | Kapitel 5.3 |
@@ -1079,7 +1079,7 @@ Jedes Paket ist ein eigener Branch und PR mit Tests im gleichen Commit. Nach jed
 | **R4 Puls + Klar** | Token-Blöcke und Formtokens (Zahlen, Kennzahl-Kacheln, Abschnittstitel ohne Kachel), Tab-Leiste/Sheet/Karten-Varianten über Tokens | drei Themes | `ui.spec` je Theme |
 | **R5 Eigene Farben** | Engine (`lib/color.js`), Farbzeilen, Cache-CSS, Hinweise | Farbwahl | Eigenschaftstest, E2E Nachmessen |
 | **R6 Logo + Name** (gebaut 6. 12. 2026) | Richtung A umsetzen (entschieden), kleine Variante als Favicon 16/32, PNGs, Splash, Manifest; Name „Valo“ mit Wortmarke VALO (Revision Kapitel 2); iOS-AppIcon und Anzeigename der iPhone-App erst in der iOS-Phase (Web zuerst) | neues Icon, neuer Name | Smoke-Test Manifest, `brand.test.js`, `marke.spec.js` |
-| **R7 Querschnitt** | Skelette, Leerzustände, Offline-Banner, `ConfirmSheet` statt `window.confirm`, `+error.svelte`, Update-Hinweis, Über die App | ruhigere Zustände | E2E je Zustand |
+| **R7 Querschnitt** (gebaut 6. 12. 2026, Protokoll `docs/protokoll/2026-12-06-redesign-r7.md`) | Skelette, Leerzustände, Offline-Banner, `ConfirmSheet` statt `window.confirm`, `+error.svelte`, Update-Hinweis, Über die App (war seit F3 da) | ruhigere Zustände | E2E je Zustand |
 | **R8 Neue Pakete** | Paket 3/4/5+6, Freunde, Plan aktualisieren, Übungsmedien bauen direkt nach Musterbuch | laufend | je Paket |
 
 ---

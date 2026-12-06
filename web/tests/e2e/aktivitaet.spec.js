@@ -143,10 +143,14 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeDisabled();
 	await page.getByLabel('Dauer (Minuten)').fill('90');
 
-	// Zurück mit Änderungen fragt nach; „Abbrechen“ bleibt auf der Seite
-	page.once('dialog', (d) => d.dismiss());
+	// Zurück mit Änderungen fragt nach (ConfirmSheet, R7); „Abbrechen“ bleibt auf der Seite
 	await page.getByRole('link', { name: 'Zurück' }).click();
+	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
+	await expect(ask.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(ask).toHaveCount(0);
 	await expect(page).toHaveURL(/\/koerper\/aktivitaet/);
+	await expect(page.getByLabel('Dauer (Minuten)')).toHaveValue('90');
 
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=gespeichert$/);

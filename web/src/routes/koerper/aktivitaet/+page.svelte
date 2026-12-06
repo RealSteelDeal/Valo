@@ -1,6 +1,9 @@
 <script>
+	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick } from 'svelte';
-	import { goto, beforeNavigate } from '$app/navigation';
+	import { goto } from '$app/navigation';
+	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
+	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import { pb } from '$lib/pb';
 	import { noConnection, reachedServer } from '$lib/safeSend';
 	import {
@@ -19,7 +22,6 @@
 	import Segment from '$lib/Segment.svelte';
 	import Message from '$lib/Message.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
-	import BottomSheet from '$lib/BottomSheet.svelte';
 
 	// Aktivität außerhalb des Studios erfassen (?neu), am Server ändern (?id=, nur online) oder wartend in der
 	// Warteschlange ändern (?pending=). Konzept koerper-p4.md 3.1.1; `von=einheiten` führt zurück zur Liste.
@@ -58,10 +60,8 @@
 	const fm = (v) => fmtNum(v, 1);
 	const title = $derived(mode === 'new' ? 'Aktivität eintragen' : 'Aktivität bearbeiten');
 
-	beforeNavigate(({ cancel, type }) => {
-		if (!dirty || leaving) return;
-		if (type === 'leave' || !window.confirm(mode === 'new' ? 'Eingaben verwerfen?' : 'Änderungen verwerfen?')) cancel();
-	});
+	// Verlassen mit Änderungen: Rückfrage als Sheet (R7, statt window.confirm)
+	const guard = leaveGuard(() => dirty && !leaving);
 
 	async function load() {
 		const q = new URLSearchParams(location.search);
@@ -185,7 +185,7 @@
 	{#if loadError}
 		<Message kind="error" box text={loadError} class="loaderr" />
 	{:else if !form}
-		<p class="mute">Wird geladen …</p>
+		<Skeleton kind="form" rows={4} label="Aktivität wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
 		{#if rejected}<Message kind="error" box class="loaderr" text="Der Server hat diese Aktivität nicht angenommen. Bitte die Angaben prüfen und neu speichern – oder die Aktivität löschen." />{/if}
 		<section class="card fields" data-unsaved={dirty ? '' : undefined}>
@@ -264,11 +264,8 @@
 	{/if}
 </main>
 
-<BottomSheet open={confirm} onclose={() => (confirm = false)} title="Aktivität löschen?" class="delsheet">
-	<p>Die Aktivität wird gelöscht. Das lässt sich nicht rückgängig machen.</p>
-	<button class="danger" disabled={saving} onclick={remove}>Ja, löschen</button>
-	<button onclick={() => (confirm = false)}>Abbrechen</button>
-</BottomSheet>
+<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Aktivität löschen?" text="Die Aktivität wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Ja, löschen" busy={saving} onconfirm={remove} class="delsheet" />
+<ConfirmSheet open={guard.open} title={mode === 'new' ? 'Eingaben verwerfen?' : 'Änderungen verwerfen?'} text={mode === 'new' ? 'Die Aktivität ist noch nicht gespeichert.' : 'Deine Änderungen an der Aktivität sind noch nicht gespeichert.'} onconfirm={guard.confirm} onclose={guard.close} />
 
 <style>
 	:global(.loaderr) { margin-top: 20px; }

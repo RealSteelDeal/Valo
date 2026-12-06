@@ -5,7 +5,9 @@
 	// markiert sein Akkordeon („Eingabe prüfen“); „Speichern“ öffnet es dann und springt zum Feld (Review E2).
 	// Einschränkungen und „Was fällt schwer?“ (Gesundheitsdaten) speichern sofort mit eigener Handlung und 5 s Rückgängig.
 	import { onMount, tick } from 'svelte';
-	import { goto, beforeNavigate } from '$app/navigation';
+	import { goto } from '$app/navigation';
+	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
+	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import { holder } from '$lib/gesture';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
@@ -161,10 +163,8 @@
 		};
 	});
 
-	beforeNavigate(({ cancel, type }) => {
-		if (!dirty || leaving) return;
-		if (type === 'leave' || !window.confirm('Änderungen verwerfen?')) cancel();
-	});
+	// Verlassen mit Änderungen: Rückfrage als Sheet (R7, statt window.confirm)
+	const guard = leaveGuard(() => dirty && !leaving);
 
 	function back() {
 		if (history.length > 1) history.back();
@@ -264,7 +264,7 @@
 		toast.show('Reihenfolge wieder wie immer', () => setEase(prev));
 	}
 
-	// Löschen mit Rückfrage als Bottom-Sheet (Konzept 3.7); die Rückfrage beim Verlassen bleibt window.confirm
+	// Löschen mit Rückfrage als Bottom-Sheet (Konzept 3.7); beim Verlassen ConfirmSheet über leaveGuard (R7)
 	let wipeAsk = $state(null); // 'restrictions' | 'coach'
 	const keepWipe = holder();
 	const wipeView = $derived(keepWipe(wipeAsk));
@@ -563,6 +563,8 @@
 	</div>
 	{/if}
 </main>
+
+<ConfirmSheet open={guard.open} title="Änderungen verwerfen?" text="Deine Änderungen am Trainingsprofil sind noch nicht gespeichert." onconfirm={guard.confirm} onclose={guard.close} />
 
 {#if barShown && !coachLocked}
 	<div class="savebar">

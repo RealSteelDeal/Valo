@@ -5,6 +5,7 @@
 	// nur geänderte Werte (eine nur angezeigte Vorgabe bleibt „ohne Angabe“, G); Einwilligungen nur über die Route
 	// (consent.js; seit Freunde F6 ist A auf „Deine Daten“ Pflicht, B auf „Gesundheitsangaben“ freiwillig). Neustart (?neustart) ab „Training“; mit eigener Kraft-Routine geht er in „Plan aktualisieren“,
 	// ?neustart=neu immer in den Vorschlag („Ganz neuen Plan vorschlagen“).
+	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -744,7 +745,7 @@
 						<button type="button" class="tl-textbtn" onclick={() => (picker = true)}>Übung gibt es in deinem Studio nicht?</button>
 					</Disclosure>
 				{:else}
-					<p class="ob-small">Übungen werden geladen …</p>
+					<Skeleton kind="card" rows={3} label="Übungen werden geladen …" testid="plan-skeleton" />
 				{/if}
 			</section>
 		{:else if step === 'fertig'}

@@ -40,6 +40,8 @@ const PAGES = [
 	{ url: '/koerper/fotos', exact: true, only: 'aktiv', ready: 'Fotos' },
 	// E9 (Verschlanken V18 b): /plan ohne gefüllte Fläche – „Neue Routine“, „Sortieren“ und „+ Tag“ sind Nebenaktionen
 	{ url: '/plan', none: true, ready: 'Woche' },
+	// R7: Fehlerseite (404) mit genau einer Hauptaktion „Zur Startseite“
+	{ url: '/gibt-es-nicht', ready: 'Seite nicht gefunden', exact: true, name: 'Fehlerseite 404' },
 	{ url: '/einheiten/bearbeiten?neu', ready: 'Was hast du gemacht?', exact: true, name: 'Nachtragen Schritt 1' },
 	{ url: '/einheiten/bearbeiten?neu', ready: 'Was hast du gemacht?', exact: true, name: 'Nachtragen Schritt 2', next: true }
 ];
