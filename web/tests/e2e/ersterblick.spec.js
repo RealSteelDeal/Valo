@@ -36,8 +36,9 @@ const PAGES = [
 	// E2 (Verschlanken N14/N15): ohne Handlungsbedarf keine gefüllte Fläche; das Trainingsprofil erst mit einer Änderung
 	{ url: '/einstellungen', none: true, ready: 'Training' },
 	{ url: '/einstellungen/training', none: true, ready: 'Einschränkungen' },
-	// Fortschrittsfotos (P4-6): bis P4-7 nur Bestandskonten ohne Verschlüsselung; leer genau „Erstes Foto“
-	{ url: '/koerper/fotos', exact: true, only: 'aktiv', ready: 'Fotos' },
+	// Fortschrittsfotos (P4-6): bis P4-7 nur Bestandskonten ohne Verschlüsselung; leer genau „Erstes Foto“. Bereit erst mit
+	// dem Serverstand (R7: Leerzustand mit Titel), sonst träfe „Fotos“ Seitentitel und Leerzustand zugleich je nach Zeitpunkt
+	{ url: '/koerper/fotos', exact: true, only: 'aktiv', ready: 'Noch keine Fotos' },
 	// E9 (Verschlanken V18 b): /plan ohne gefüllte Fläche – „Neue Routine“, „Sortieren“ und „+ Tag“ sind Nebenaktionen
 	{ url: '/plan', none: true, ready: 'Woche' },
 	// R7: Fehlerseite (404) mit genau einer Hauptaktion „Zur Startseite“
