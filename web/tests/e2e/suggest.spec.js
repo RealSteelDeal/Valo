@@ -113,7 +113,7 @@ test('Plan vorschlagen: zusätzlicher Krafttag Di wird Ruhetag; Zählen abwähle
 		{ day: 5, time: '16:00', kind: 'kraft', routine: gb, optional: false }
 	]);
 	await page.goto('/plan');
-	await expect(dayRow(page, 'Dienstag')).toHaveAccessibleName('Dienstag: Ruhetag');
+	await expect(dayRow(page, 'Dienstag')).toHaveCount(0); // Ruhetag: in der Zeile „Ruhetage“ (N21)
 
 	// zweiter Durchlauf: Namen eindeutig, „Später“ ändert nichts
 	const before = structuredClone(db.user.notify.plan);

@@ -18,7 +18,7 @@
 	import { refreshPush } from '$lib/push';
 	import { removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
-	import { routineVolume, volumeLine, volumeRows, asWeek } from '$lib/volume';
+	import { routineVolume, volumeRows, asWeek } from '$lib/volume';
 	import { routineCheck } from '$lib/plancheck';
 	import { coach } from '$lib/coach';
 	import LockedNote from '$lib/LockedNote.svelte';
@@ -38,6 +38,10 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
+	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Plus from '@lucide/svelte/icons/plus';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -92,6 +96,22 @@
 	const hasSets = $derived(!!form?.blocks.some((b) => b.type === 'sets'));
 	const vol = $derived(formRoutine && hasSets ? routineVolume(formRoutine, catalog.exercises, { phaseKey: phaseKey() }) : null);
 	const SAFETY_CHECKS = ['avoid_tag', 'ask_tag'];
+	// Sortieren als Modus (Verschlanken N22): Griffe an Blöcken und Übungen erst nach „Sortieren“
+	let sorting = $state(false);
+	const canSort = $derived(!!form && (form.blocks.length > 1 || form.blocks.some((b) => (b.items?.length || 0) > 1)));
+	// Verschwindet „Sortieren/Fertig“ (nichts mehr zu sortieren), endet auch der Modus – sonst blieben Griffe ohne „Fertig“
+	$effect(() => { if (!canSort && sorting) sorting = false; });
+	// Meiden und Klären bleiben auf Ebene 1 lesbar (N9, „Nie verstecken“): als Markierung mit Anzahl wie im Plan-Check-Teaser
+	// unter der Werkzeugzeile und an der betroffenen Übungszeile (BlockCard `flags`)
+	const flagSets = $derived.by(() => {
+		const avoid = new Set();
+		const ask = new Set();
+		for (const it of volChecks) {
+			if (it.id === 'avoid_tag') avoid.add(it.key.slice('avoid_tag:'.length));
+			if (it.id === 'ask_tag') for (const k of it.data?.exercises || []) ask.add(k);
+		}
+		return { avoid, ask };
+	});
 	const volChecks = $derived(formRoutine ? routineCheck(formRoutine, { exercises: catalog.exercises, coach: coachV, phaseKey: phaseKey(), hidden: hiddenOf(tipsV) }).filter((it) => !coachLocked || !SAFETY_CHECKS.includes(it.id)) : []);
 	function openWhy(it) {
 		volOpen = false;
@@ -445,16 +465,36 @@
 			<div class="etitle">
 				<!-- Seitentitel für Screenreader; sichtbar ist der Name als Eingabe im Titel-Stil (Konzept 11, Editor-Kopf) -->
 				<h1 class="sr-only">{form.name || 'Routine'}</h1>
-				<input class="ename" aria-label="Name der Routine" bind:value={form.name} maxlength="60" enterkeyhint="done" autocomplete="off" aria-invalid={!!errs.name} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+				<!-- Feld so breit wie der Name (Spiegeltext in `data-v`), Stift daneben; passt er nicht mehr in die Zeile, bricht er
+				     in die verborgene zweite Zeile um – der Name bleibt ganz lesbar (Review E9). Als label: ein Tipp auf den Stift setzt den Cursor -->
+				<label class="enamew"><span class="enamesz" data-v={form.name || 'Routine'}><input class="ename" size="1" aria-label="Name der Routine" bind:value={form.name} maxlength="60" enterkeyhint="done" autocomplete="off" aria-invalid={!!errs.name} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></span><Pencil class="epen" aria-hidden="true" /></label>
 				<small>{metaText}</small>
 			</div>
 			<button class="emore" aria-label="Mehr zur Routine" onclick={() => (menu = true)}><Ellipsis aria-hidden="true" /></button>
 		{/if}
 	</header>
 	{#if errs.name}<p class="ferr top">Name: {errs.name}</p>{/if}
-	{#if vol}
-		<button class="volbtn" onclick={() => (volOpen = true)}>Sätze je Gruppe: {volumeLine(vol.groups)}</button>
+	{#if vol || canSort}
+		<!-- Werkzeugzeile unter dem Kopf: „Sätze je Gruppe ›“ (Einfach 3.9; Zahlen, Tabelle und Hinweise im Sheet, ein
+		     Meiden-Hinweis bleibt als Schild sichtbar) und rechts „Sortieren“/„Fertig“ (N22) – im Kopf ließ er bei 360 px
+		     vom Namen nur „Ganzkörpe“ übrig -->
+		<div class="etools">
+			{#if vol}
+				<button class="volbtn" onclick={() => (volOpen = true)}>
+					<span class="vtx">Sätze je Gruppe</span>
+					<ChevronRight class="vchev" aria-hidden="true" />
+				</button>
+			{/if}
+			{#if canSort}<button class="tl-textbtn esort" onclick={() => (sorting = !sorting)}>{sorting ? 'Fertig' : 'Sortieren'}</button>{/if}
+		</div>
 	{/if}
+	{#if flagSets.avoid.size || flagSets.ask.size}
+		<button class="vflags tl-flags" data-routine-flags onclick={() => (volOpen = true)}>
+			{#if flagSets.avoid.size}<span class="tl-flag tl-flag--avoid"><ShieldExclamationPoint aria-hidden="true" />{flagSets.avoid.size} × Meiden</span>{/if}
+			{#if flagSets.ask.size}<span class="tl-flag tl-flag--ask"><ShieldQuestionMark aria-hidden="true" />{flagSets.ask.size} × mit Behandlungsteam klären</span>{/if}
+		</button>
+	{/if}
+	{#if sorting}<p class="sorthint mute" role="status">Ziehen am Griff ändert die Reihenfolge.</p>{/if}
 
 	{#if missing}
 		<p class="mute">Routine nicht gefunden. <a href="/plan">Zum Plan</a></p>
@@ -475,22 +515,23 @@
 			<p class="emptyr">Diese Routine ist leer. Beginne zum Beispiel mit Aufwärmen.</p>
 			{@render tiles()}
 		{:else}
-			<SortList items={form.blocks} key={(b) => b.id} label={(b) => b.name || 'Block'} onmove={moveBlockAt} class="blocks" insetTop={110} insetBottom={100}>
+			<SortList items={form.blocks} key={(b) => b.id} label={(b) => b.name || 'Block'} onmove={moveBlockAt} class="blocks" insetTop={110} insetBottom={100} {sorting}>
 				{#snippet row(b, bi, grip)}
 					<div id="block-{b.id}">
 						<BlockCard
 							block={b}
 							{bi}
 							{grip}
+							{sorting}
 							{byKey}
 							{errs}
+							flags={flagSets}
 							minutes={blockMin[bi]}
 							onmenu={(i) => (blockSel = i)}
 							oncardio={(i) => (cardioSel = i)}
 							onitem={(i, ii) => (itemSel = { bi: i, ii })}
 							onadd={(i) => openPicker('add', i)}
 							onmoveitem={moveItemAt}
-							onlink={link}
 						/>
 					</div>
 				{/snippet}
@@ -517,9 +558,9 @@
 <UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
 
 <BottomSheet open={volOpen} onclose={() => (volOpen = false)} title="Sätze je Gruppe – {form?.name || 'Routine'}">
-	{#if vol}
+	{#if vol || volChecks.length}
 		<div class="volsheet">
-			<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Gruppe', soll: 'Diese Routine' }} />
+			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Gruppe', soll: 'Diese Routine' }} />{/if}
 			{#if coachLocked}<LockedNote text="Hinweise zu deinen Einschränkungen (Meiden, mit dem Behandlungsteam klären) fehlen: Dein Trainingsprofil ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 			{#if volChecks.length}<CheckItems items={volChecks} onwhy={openWhy} />{/if}
 			<p class="mute">Für die ganze Woche: Plan-Check unter Routinen & Wochenplan.</p>
@@ -627,14 +668,33 @@
 	}
 	.etitle { flex: 1; min-width: 0; display: grid; }
 	.ename {
-		width: 100%; min-height: 44px; padding: 0 6px; margin-left: -6px; border-color: transparent; background: transparent; color: var(--heading);
+		grid-area: 1 / 1; width: 100%; min-width: 0; min-height: 44px; padding: 0 6px; border: 1px solid transparent; background: transparent; color: var(--heading);
 		font: var(--heading-weight) 20px/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
 	}
 	/* Titel-Schrift, aber nicht versal: Die Eingabe zeigt den Namen, wie er gespeichert wird, und typische Namen
-	   („Ganzkörper · Krafttag“) passen bei 360 px noch ganz ins Feld (versal wären sie abgeschnitten) (G). */
+	   („Ganzkörper · Krafttag“) passen bei 360 px noch ganz ins Feld (versal wären sie abgeschnitten) (G);
+	   der Stift weicht dann (siehe .enamew), `typografie.spec.js` prüft es. */
 	.ename:focus { border-color: var(--line); background: var(--card); }
 	.etitle small { font-size: 13px; color: var(--mute); padding-left: 0; }
-	.volbtn { width: 100%; min-height: 44px; margin: 8px 0 0; padding: 8px 10px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--info-ink); font-size: 14px; font-weight: 500; line-height: 1.4; }
+	.volbtn { width: fit-content; min-height: 44px; margin: 8px 0 0; padding: 8px 4px 8px 2px; gap: 6px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--foreground); font-size: 14px; font-weight: 500; line-height: 1.4; }
+	.vtx { min-width: 0; }
+	.volbtn :global(.vchev) { width: 18px; height: 18px; flex: none; color: var(--mute); }
+	.vflags { display: flex; width: fit-content; min-height: 44px; margin: 2px 0 0; padding: 4px 2px; justify-content: flex-start; border: 0; background: transparent; text-align: left; }
+	.etools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+	.etools .volbtn { margin: 0; }
+	.esort { flex: none; margin-left: auto; }
+	.sorthint { margin: 6px 2px 0; font-size: 14px; }
+	/* Eine Zeile (44 px), Umbruch verborgen: Der Stift steht nur, wenn er neben den ganzen Namen passt (G) */
+	.enamew { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2px; height: 44px; overflow: hidden; margin-left: -6px; }
+	.enamesz { display: inline-grid; grid-template-columns: minmax(0, max-content); flex: 0 1 auto; min-width: 0; max-width: 100%; }
+	/* Spiegeltext in Schrift und Polster des Felds: bestimmt dessen Breite */
+	.enamesz::after {
+		content: attr(data-v); grid-area: 1 / 1; visibility: hidden; white-space: pre; height: 0; overflow: hidden; padding: 0 6px; border: 1px solid transparent;
+		font: var(--heading-weight) 20px/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
+	}
+	.enamew:focus-within .enamesz { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr); }
+	.enamew :global(.epen) { flex: none; width: 16px; height: 16px; color: var(--mute); pointer-events: none; }
+	.enamew:focus-within :global(.epen) { display: none; }
 	.volsheet { display: grid; gap: 12px; }
 	.volsheet .mute { margin: 0; }
 	.emore { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }

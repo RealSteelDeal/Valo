@@ -424,25 +424,22 @@ for (const width of [390, 360]) {
 }
 
 for (const width of [390, 360]) {
-	test(`Plan-Check mit „Alle Hinweise“ und Editor-Sheet „Sätze je Gruppe“ bei ${width} px`, async ({ page }) => {
+	test(`Plan-Check als Akkordeon und Editor-Sheet „Sätze je Gruppe“ bei ${width} px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		const preset = presetRoutines({ phase: 'b' });
 		preset.user.coach = { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'] }] };
 		await mockApi(page, { preset });
 		await login(page);
 		await page.goto('/plan');
-		const card = page.locator('section.pc');
-		await expect(card.getByRole('button', { name: 'Alle Hinweise (4)' })).toBeVisible();
+		const card = page.locator('section.pc[data-plancheck]');
+		await expect(card.locator('summary')).toContainText('4 Hinweise');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		expect(await smallIn(page, 'section.pc summary')).toEqual([]);
+		await card.locator('summary').click();
+		await expect(card).toContainText('Mit dem Behandlungsteam klären');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, 'section.pc button, section.pc a')).toEqual([]);
-		await card.getByRole('button', { name: 'Alle Hinweise (4)' }).click();
-		const all = page.getByRole('dialog', { name: 'Alle Hinweise' });
-		await expect(all).toContainText('Mit dem Behandlungsteam klären');
-		await still(all);
-		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-		expect((await all.boundingBox()).width).toBeLessThanOrEqual(width);
-		expect(await smallIn(page, '[role=dialog] button, [role=dialog] a')).toEqual([]);
-		await all.getByRole('button', { name: /^Warum: Mit dem Behandlungsteam/ }).click();
+		await card.getByRole('button', { name: /^Warum: Mit dem Behandlungsteam/ }).click();
 		await expect(page.getByRole('dialog', { name: /^Mit dem Behandlungsteam klären/ })).toContainText('Villarreal-Espinosa 2024');
 		await page.keyboard.press('Escape');
 		await page.waitForFunction(() => !document.querySelector('[role=dialog]'));
@@ -736,7 +733,14 @@ for (const width of [390, 360]) {
 
 		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
 		await page.getByRole('button', { name: 'Weiter' }).click();
-		await expect(page.locator('section.ex h3').first()).toBeVisible();
+		await expect(page.locator('section.ex .extoggle').first()).toBeVisible();
+		await noScroll();
+		expect(await smallIn(page, targets)).toEqual([]);
+		// Kurzzeilen (Einfach 3.3): erst die Übung aufklappen
+		const bp = page.locator('section.ex .extoggle').first();
+		await expect(bp).toContainText('Beinpresse');
+		if ((await bp.getAttribute('aria-expanded')) !== 'true') await bp.click();
+		await expect(bp).toHaveAttribute('aria-expanded', 'true');
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
 		await page.getByRole('button', { name: 'Satz 1 Beinpresse: Art und Reserve' }).click();

@@ -234,6 +234,20 @@ export function makeCtx({ coach, exercises, entries, now, legacy, ease = NO_EASE
 	};
 }
 
+/**
+ * Platz einer bestehenden Übung für die Kandidatenwahl wie im Planvorschlag (G): Muster, bei „Arm isoliert“ und
+ * „Bein isoliert“ mit dem Hauptmuskel. Ohne Kraft-Muster (Mobilität, Dehnen, Cardio, eigene ohne Muster) null.
+ */
+export function slotOf(ex) {
+	const pattern = patternOf(ex);
+	if (!pattern || ['cardio', 'dehnen', 'schulterpflege'].includes(pattern)) return null;
+	if (pattern === 'arm' || pattern === 'bein_iso') {
+		const m = primaryOf(ex);
+		return m ? `${pattern}:${m}` : null;
+	}
+	return pattern;
+}
+
 const cardioGear = (ctx) => !ctx.avail || ctx.avail.has('cardio');
 
 /**

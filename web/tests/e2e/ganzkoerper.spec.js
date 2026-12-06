@@ -18,7 +18,8 @@ async function openAB(page) {
 	await expect(page.locator('.rcard')).toHaveCount(2);
 	await page.getByRole('button', { name: 'Neue Routine' }).click();
 	const neu = sheet(page, 'Neue Routine');
-	await neu.getByRole('radio', { name: /^Ganzkörper A\/B \(2 Routinen\)/ }).click();
+	// Einfach 3.9: vorgewählt
+	await expect(neu.getByRole('radio', { name: /^Ganzkörper A\/B \(empfohlen\)/ })).toHaveAttribute('aria-checked', 'true');
 	return neu;
 }
 
@@ -27,8 +28,21 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	await login(page);
 	const neu = await openAB(page);
 	await expect(neu.getByRole('radio', { name: /Ganzkörper A\/B/ })).toContainText('Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche');
-	await expect(neu.getByLabel('Name')).toHaveCount(0);
+	// das Namensfeld liegt unsichtbar unter dem A/B-Hinweis (gleiche Höhe): nicht erreichbar, nicht sichtbar
+	await expect(neu.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
+	await expect(neu.getByLabel('Name')).toBeHidden();
 	await expect(neu.getByText('Namen: Ganzkörper A · Knie und Ganzkörper B · Hüfte – später umbenennbar.')).toBeVisible();
+	// Name bzw. A/B-Namen stehen unter „Starten mit“: ein Wechsel der Karte verschiebt keine Karte unter dem Finger
+	const leer = neu.getByRole('radio', { name: /^Leer/ });
+	const yOf = async () => (await leer.boundingBox()).y;
+	await expect.poll(async () => { const a = await yOf(); await page.waitForTimeout(150); return (await yOf()) === a; }).toBe(true); // Sheet steht
+	const y0 = await yOf();
+	const h0 = (await neu.boundingBox()).height;
+	await neu.getByRole('radio', { name: /^Kopie von/ }).first().click();
+	await expect(neu.getByRole('textbox', { name: 'Name' })).toBeVisible();
+	expect(await yOf()).toBe(y0);
+	expect((await neu.boundingBox()).height).toBe(h0);
+	await neu.getByRole('radio', { name: /^Ganzkörper A\/B/ }).click();
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
 
 	const ab = sheet(page, 'Wochenplan anpassen?');

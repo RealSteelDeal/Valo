@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planCheck, routineCheck, planCardio, hideKeysOf, CHECKS, ORDER, ROUTINE_CHECKS } from '../../src/lib/plancheck.js';
+import { planCheck, routineCheck, planCardio, hideKeysOf, planCheckTeaser, CHECKS, ORDER, ROUTINE_CHECKS } from '../../src/lib/plancheck.js';
 import { LEGACY_SHOULDER } from '../../src/lib/coach.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 import { readFileSync } from 'node:fs';
@@ -244,4 +244,26 @@ test('E6: BMI und „Was fällt schwer?“ ändern den Plan-Check nicht (keine R
 	assert.equal(JSON.stringify(run({ profile: { height_cm: 170, weight_kg: 120 }, body: [{ date: '2026-12-01', kg: 120, waist: 120 }] })), base);
 	assert.equal(JSON.stringify(run({ coach: { v: 1, prefs: { floor: true, impact: true } } })), base);
 	assert.ok(!/ease\.js|\bbmi\b/i.test(readFileSync(new URL('../../src/lib/plancheck.js', import.meta.url), 'utf8')));
+});
+
+test('planCheckTeaser (N21/N9): Anzahl, erster Hinweis ohne Meiden/Klären, Meiden und Klären immer mit Anzahl', () => {
+	assert.deepEqual(planCheckTeaser([]), { count: 0, first: null, flags: [], text: 'Keine Hinweise' });
+	const items = [
+		{ id: 'avoid_tag', title: 'Meiden: Dips' },
+		{ id: 'avoid_tag', title: 'Meiden: Nackendrücken' },
+		{ id: 'ask_tag', title: 'Mit dem Behandlungsteam klären: 3 Übungen', data: { exercises: ['a', 'b', 'c'] } },
+		{ id: 'major_twice', title: 'Rumpf nur an 1 Tag' },
+		{ id: 'push_pull', title: 'Drücken : Ziehen' }
+	];
+	const h = planCheckTeaser(items);
+	assert.equal(h.count, 5);
+	assert.equal(h.text, '5 Hinweise · zuerst: Rumpf nur an 1 Tag');
+	assert.deepEqual(h.flags, [{ text: '2 × Meiden', tone: 'avoid' }, { text: '3 × mit Behandlungsteam klären', tone: 'ask' }]);
+	// nur Meiden: kein „zuerst“, die Markierung trägt die Aussage
+	assert.equal(planCheckTeaser([items[0]]).text, '1 Hinweis');
+	// echter Plan: der Teaser nennt Meiden des Rückfalls (Bestandskonto ohne Entscheidung) immer
+	const pc = planCheck({ list: own, plan: STANDARD, exercises: seed.exercises, coach: {}, legacy: true, now: NOW });
+	const real = planCheckTeaser(pc.items);
+	assert.equal(real.count, pc.items.length);
+	for (const f of real.flags) assert.match(f.text, /^\d+ × /);
 });

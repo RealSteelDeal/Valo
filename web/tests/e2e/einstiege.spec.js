@@ -52,7 +52,8 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	const card = page.locator('a.updcard');
 	await expect(card).toBeVisible();
 	await expect(card.locator('b')).toHaveText('Plan aktualisieren');
-	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge für deinen Plan$/);
+	// V18 b: eine Zeile „n Vorschläge · z. B. <erste Zeile>“
+	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge · z\. B\. /);
 	// Sicherheit zuerst; außerhalb der Routinenkarte trägt die Zeile den Routinennamen
 	await expect(card.locator('.uptop')).toHaveText(`Ganzkörper · Krafttag: ${LZ}`);
 	// Karte direkt über „Plan vorschlagen“, beide Wege bleiben; mit Kraft-Routine ist der Vorschlag der zweite Weg
@@ -73,6 +74,16 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	await expect(card).toContainText('· Übernehmen nur mit Netz');
 	// Fragen gehen auch offline (Onboarding), nur das Anlegen braucht Netz
 	await expect(page.locator('a.suggest')).toContainText('Anlegen nur mit Netz');
+	// Hinweis unter dem Knopftext, nicht als eigene Spalte daneben (Review E9); Knopftext bleibt einzeilig
+	const tx = await page.locator('a.suggest .sgtx').evaluate((el) => {
+		const range = document.createRange();
+		range.selectNodeContents(el.firstChild);
+		const t = range.getClientRects();
+		return { lines: t.length, textTop: t[0].top, smallTop: el.querySelector('small').getBoundingClientRect().top };
+	});
+	expect(tx.lines).toBe(1);
+	expect(tx.smallTop).toBeGreaterThan(tx.textTop);
+	await expect(page.locator('a.suggest small')).toHaveText('Anlegen nur mit Netz');
 	await card.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
 	await expect(page.getByRole('checkbox', { name: `Übernehmen: ${LZ}` }).first()).toBeVisible();
@@ -97,7 +108,7 @@ test('/plan ohne Einheiten: Plan-Check-Lücke zählt „für deinen Plan“, nic
 	await login(page);
 	await page.goto('/plan');
 	const card = page.locator('a.updcard');
-	await expect(card.locator('small')).toHaveText('1 Vorschlag für deinen Plan');
+	await expect(card.locator('small')).toHaveText(/^1 Vorschlag · z\. B\. /);
 	await expect(card).not.toContainText('aus deinen Trainings');
 	await expect(card.locator('.uptop')).toContainText('Unterarmstütz (Plank)');
 	await expect(card.locator('.uptop')).not.toContainText('hinzu');

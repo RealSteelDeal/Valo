@@ -96,8 +96,8 @@ function avoidItems(avoided, byKey) {
 			// Rückfall LEGACY_AVOID: im Profil ist noch nichts gespeichert, daher nicht „laut deinem Profil“
 			title: f.legacy ? `Meiden (bisherige Schulterregel): ${nameOf(byKey, key)}` : `Meiden laut deinem Profil: ${nameOf(byKey, key)}`,
 			text: f.legacy
-				? `‚${stressLabel(f.tag)}‘ steht in der bisherigen Schulterregel unter ‚Meiden‘ – sie gilt, bis du im Trainingsprofil über den Vorschlag entscheidest. Tauschen über ‚Gerät besetzt?‘ oder im Editor.`
-				: `‚${stressLabel(f.tag)}‘ steht unter ‚Meiden‘ (${areaLabel(f.area) || 'Schulter'}). Tauschen über ‚Gerät besetzt?‘ oder im Editor.`,
+				? `‚${stressLabel(f.tag)}‘ steht in der bisherigen Schulterregel unter ‚Meiden‘ – sie gilt, bis du im Trainingsprofil über den Vorschlag entscheidest. Tauschen in der Einheit oder im Editor.`
+				: `‚${stressLabel(f.tag)}‘ steht unter ‚Meiden‘ (${areaLabel(f.area) || 'Schulter'}). Tauschen in der Einheit oder im Editor.`,
 			data: { lines: [`${nameOf(byKey, key)} in: ${f.routines.join(', ')}`, `Belastung: ${stressLabel(f.tag)}`, `Bereich: ${areaLabel(f.area) || 'Schulter'}${f.legacy ? ' (bisherige Regel)' : ''}`], tag: f.tag, area: f.area, legacy: f.legacy, routines: f.routines },
 			extraSources: tagSources(f.tag)
 		})
@@ -448,3 +448,20 @@ export function routineCheck(routineOrForm, ctx = {}) {
 
 /** Schlüssel, die „Ausblenden“ für ein Item speichert. */
 export const hideKeysOf = (it) => (it.id === 'ask_tag' ? it.data.hideKeys : [it.key]);
+
+/**
+ * Kurzfassung des Plan-Checks für das Akkordeon auf /plan (Verschlanken N21/N9): Anzahl, erster übriger Hinweis und die
+ * Markierungen „n × Meiden“ (je Übung) und „n × mit Behandlungsteam klären“ (je Übung des Sammelhinweises). Beide stehen
+ * immer mit Anzahl im Teaser, auch bei mehr als drei Hinweisen – „Nie verstecken“ im Akkordeon nur mit Markierung.
+ */
+export function planCheckTeaser(items = []) {
+	const avoid = items.filter((it) => it.id === 'avoid_tag').length;
+	const ask = items.filter((it) => it.id === 'ask_tag').reduce((n, it) => n + (it.data?.exercises?.length || 1), 0);
+	const first = items.find((it) => it.id !== 'avoid_tag' && it.id !== 'ask_tag') || null;
+	const flags = [];
+	if (avoid) flags.push({ text: `${avoid} × Meiden`, tone: 'avoid' });
+	if (ask) flags.push({ text: `${ask} × mit Behandlungsteam klären`, tone: 'ask' });
+	const n = items.length;
+	const text = !n ? 'Keine Hinweise' : `${n} ${n === 1 ? 'Hinweis' : 'Hinweise'}${first ? ` · zuerst: ${first.title}` : ''}`;
+	return { count: n, first, flags, text };
+}

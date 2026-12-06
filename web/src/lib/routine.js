@@ -440,12 +440,15 @@ export function starterOptions(templates, own = []) {
 	const gk = globalTpl(templates, 'gk');
 	const ph = (k) => (gk?.phases || []).find((p) => p.key === k);
 	const label = (title, p) => (p ? `${title} (${p.sets} Sätze, Zone 2 ${p.cardio_min} min)` : title);
-	const out = [{ key: 'empty', label: 'Leer' }];
-	if (gk) out.push({ key: 'einstieg', label: label('Standard Krafttag – Einstieg', ph('a')) }, { key: 'aufbau', label: label('Standard Krafttag – Aufbau', ph('b')) });
-	// Zwei Routinen aus dem Planvorschlag (suggest.js: starterAB), braucht keine Standardvorlage
-	out.push({ key: 'ab', label: 'Ganzkörper A/B (2 Routinen)', hint: 'Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche' });
-	if (globalTpl(templates, 'mi')) out.push({ key: 'ausdauer', label: 'Standard Ausdauertag' });
-	for (const r of own) out.push({ key: `copy:${r.id}`, label: `Kopie von ${r.name}` });
+	// Einfach 3.9 (G): oben „Ganzkörper A/B (empfohlen)“, die Kopie der ersten eigenen Kraft-Routine und „Leer“,
+	// alles Übrige unter „Weitere Startpunkte“ (`more`). A/B kommt aus dem Planvorschlag (suggest.js: starterAB).
+	const kraftCopy = own.find((r) => r.kind === 'kraft');
+	const out = [{ key: 'ab', label: 'Ganzkörper A/B (empfohlen)', hint: 'Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche' }];
+	if (kraftCopy) out.push({ key: `copy:${kraftCopy.id}`, label: `Kopie von ${kraftCopy.name}` });
+	out.push({ key: 'empty', label: 'Leer' });
+	if (gk) out.push({ key: 'einstieg', label: label('Standard Krafttag – Einstieg', ph('a')), more: true }, { key: 'aufbau', label: label('Standard Krafttag – Aufbau', ph('b')), more: true });
+	if (globalTpl(templates, 'mi')) out.push({ key: 'ausdauer', label: 'Standard Ausdauertag', more: true });
+	for (const r of own) if (r !== kraftCopy) out.push({ key: `copy:${r.id}`, label: `Kopie von ${r.name}`, more: true });
 	return out;
 }
 

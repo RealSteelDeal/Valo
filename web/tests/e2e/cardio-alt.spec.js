@@ -20,8 +20,21 @@ async function startKraft(page, opts) {
 test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur ohne Sätze', async ({ page }) => {
 	const db = await startKraft(page);
 	await card(page, 'Beinpresse').getByRole('button', { name: 'Alternative für Beinpresse' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Gerät besetzt?' });
-	// Picker: Alternativen zuerst, danach der ganze Katalog (Art „Kraft“ vorgewählt)
+	// Tausch-Modus (V19 b): höchstens drei Vorschläge, erst die Alternativen der Übung, dann der Platz (Muster)
+	const sug = page.getByRole('dialog', { name: 'Statt Beinpresse' });
+	await expect(sug).toContainText('Passend zu deinem Plan und deinen Geräten');
+	const rows = sug.getByRole('list', { name: 'Vorschläge' }).locator('li.prow');
+	await expect(rows).toHaveCount(3);
+	await expect(rows.nth(0)).toContainText('Goblet-Squat mit Kurzhantel');
+	await expect(rows.nth(1)).toContainText('Beinstrecker an der Maschine');
+	await expect(rows.nth(0)).toContainText('Letztes Mal: noch nie gemacht');
+	await expect(sug.getByRole('searchbox')).toHaveCount(0);
+	await expect(sug.getByRole('button', { name: 'Details zu Goblet-Squat mit Kurzhantel' })).toBeVisible();
+	// „Andere Übung suchen“: derselbe Dialog wird zum Katalog, Alternativen zuerst (Art „Kraft“ vorgewählt)
+	await sug.getByRole('button', { name: 'Andere Übung suchen' }).click();
+	// Titel bleibt „Statt Beinpresse“ (eine Sache, ein Name), statt Vorschlägen die Suche
+	const sheet = page.getByRole('dialog', { name: 'Statt Beinpresse' });
+	await expect(sheet.getByRole('searchbox')).toBeVisible();
 	const alts = sheet.locator('section.psec').first();
 	await expect(alts).toHaveAttribute('aria-label', 'Alternativen zu Beinpresse');
 	await expect(alts.locator('li.prow')).toHaveCount(2);
@@ -30,7 +43,8 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await expect(alts).toContainText('Letztes Mal: noch nie gemacht');
 	await expect(sheet.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Kraft' })).toHaveAttribute('aria-pressed', 'true');
 	await expect(sheet.locator('section.psec', { hasText: 'Alle A–Z' })).toContainText('Bizeps-Maschine');
-	await alts.locator('button.pick', { hasText: 'Goblet-Squat' }).click();
+	await sheet.getByRole('button', { name: 'Zurück zu den Vorschlägen' }).click();
+	await sug.getByRole('list', { name: 'Vorschläge' }).locator('button.pick', { hasText: 'Goblet-Squat' }).click();
 
 	const gs = card(page, 'Goblet-Squat');
 	await expect(gs.locator('.swapped')).toHaveText(/statt Beinpresse/);
@@ -39,9 +53,10 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await expect(card(page, 'Goblet-Squat')).toBeVisible();
 
 	await gs.getByRole('button', { name: 'Alternative für Goblet-Squat mit Kurzhantel' }).click();
-	await expect(sheet.getByRole('button', { name: /Zurück zu Beinpresse/ })).toBeVisible();
+	await expect(sug.getByRole('button', { name: /Zurück zu Beinpresse/ })).toBeVisible();
+	await expect(sug.getByRole('list', { name: 'Vorschläge' })).not.toContainText('Goblet-Squat');
 	await page.keyboard.press('Escape');
-	await expect(sheet).toHaveCount(0);
+	await expect(sug).toHaveCount(0);
 
 	await page.fill('[aria-label="Gewicht Goblet-Squat mit Kurzhantel"]', '16');
 	await gs.locator('[aria-label="Satz 1"]').click();
@@ -63,8 +78,9 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 	await expect(page.getByRole('dialog', { name: /Latzug/ })).toContainText('Unterstützte Klimmzüge, neutraler Griff');
 	await page.keyboard.press('Escape');
 	await card(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();
-	await expect(page.getByRole('dialog', { name: 'Gerät besetzt?' })).toContainText('Letztes Mal: 30 kg × 16 · 30 kg × 16');
-	await page.locator('section.psec').first().locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
+	const sug = page.getByRole('dialog', { name: 'Statt Latzug' });
+	await expect(sug).toContainText('Letztes Mal: 30 kg × 16 · 30 kg × 16');
+	await sug.locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
 	await expect(card(page, 'Unterstützte Klimmzüge').locator('.prog-hint')).toContainText('Weniger Unterstützung: 27,5 kg');
 });
 
@@ -118,7 +134,13 @@ test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ pa
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await expect(page.getByLabel('Aktivität Eintrag 1')).toHaveValue('rad');
 	await expect(page.getByLabel('Watt Eintrag 1')).toHaveValue('110');
+	// „Intensität und Puls“ war offen (Watt gesetzt) und bleibt beim Wechsel der Aktivität offen
+	await expect(page.locator('details.cdet')).toHaveAttribute('open', '');
 	await page.getByLabel('Aktivität Eintrag 1').selectOption('laufband_laufen');
+	await expect(page.locator('details.cdet')).toHaveAttribute('open', '');
+	await page.getByLabel('km/h Eintrag 1').fill('8,5');
+	await page.getByLabel('km/h Eintrag 1').fill('');
+	await expect(page.locator('details.cdet')).toHaveAttribute('open', ''); // Leeren klappt nicht unter dem Finger zu
 	await page.getByLabel('km/h Eintrag 1').fill('8,5');
 	await page.getByLabel('Ø Puls Eintrag 1').fill('140');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
