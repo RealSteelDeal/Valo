@@ -77,7 +77,7 @@ export const RECIPIENTS = [
 
 /** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App. Stand F3: Export und Konto löschen in der App folgen mit F4. */
 export const RIGHTS = [
-	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Auswertung und Körper exportieren als CSV, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite; den vollständigen Export (JSON, bei Fotos nur Datum und Ansicht) bekommst du vom Betreiber.' },
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Einheiten und Körperdaten als CSV unter Einstellungen → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite; den vollständigen Export (JSON, bei Fotos nur Datum und Ansicht) bekommst du vom Betreiber.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
 	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto löscht der Betreiber auf Wunsch.' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },

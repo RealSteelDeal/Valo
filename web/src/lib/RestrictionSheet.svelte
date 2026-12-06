@@ -1,6 +1,8 @@
 <!--
 	Einschränkung anlegen oder ändern (Trainingsprofil): Bereich, Seite, Art und je Belastung „– | Hinweis | Meiden“.
-	Die zum Bereich vorgeschlagenen Belastungen stehen oben und sind vorgewählt; die übrigen unter „Weitere Belastungen“.
+	Neu beginnt ohne Bereich und ohne Art (Konzept Einfach 3.7): Seite, Art und Belastungen erscheinen erst nach der Wahl
+	des Bereichs, dann sind die zum Bereich vorgeschlagenen Belastungen vorgewählt (G); die übrigen unter „Weitere
+	Belastungen“. „Übernehmen“ steht fest unten im Sheet und bleibt bis zur Wahl des Bereichs gesperrt.
 	value: vorhandene Einschränkung oder null (neu); onsave(restriction) übernimmt, das Speichern macht die Seite.
 -->
 <script>
@@ -16,9 +18,9 @@
 	let { open = false, value = null, onsave, onclose } = $props();
 
 	const LEVEL_OPTS = [{ key: '', label: '–' }, { key: 'ask', label: 'Hinweis' }, { key: 'avoid', label: 'Meiden' }];
-	let area = $state('schulter');
+	let area = $state('');
 	let side = $state('');
-	let kind = $state('op');
+	let kind = $state('');
 	let note = $state('');
 	let level = $state({}); // { tag: '' | 'ask' | 'avoid' } – Objekt, damit Svelte jede Änderung sieht
 	let wasOpen = false;
@@ -26,16 +28,16 @@
 	const uid = $props.id();
 
 	const preset = (a) => {
-		const def = AREAS.find((x) => x.key === a) || AREAS[0];
+		const def = AREAS.find((x) => x.key === a) || { avoid: [], ask: [] };
 		return Object.fromEntries(STRESS_TAGS.map((t) => [t.key, def.avoid.includes(t.key) ? 'avoid' : def.ask.includes(t.key) ? 'ask' : '']));
 	};
 
 	// Beim Öffnen aus `value` bzw. mit den Vorschlägen des Bereichs anfangen
 	$effect(() => {
 		if (open && !wasOpen) {
-			area = value?.area || 'schulter';
+			area = value?.area || '';
 			side = value?.side ?? '';
-			kind = value?.kind || 'op';
+			kind = value?.kind || '';
 			note = value?.note || '';
 			level = value ? Object.fromEntries(STRESS_TAGS.map((t) => [t.key, value.avoid.includes(t.key) ? 'avoid' : value.ask.includes(t.key) ? 'ask' : ''])) : preset(area);
 		}
@@ -49,11 +51,12 @@
 
 	const keep = holder();
 	const view = $derived(keep(open ? { edit: !!value } : null));
-	const def = $derived(AREAS.find((x) => x.key === area) || AREAS[0]);
+	const def = $derived(AREAS.find((x) => x.key === area) || { avoid: [], ask: [] });
 	const suggested = $derived(STRESS_TAGS.filter((t) => def.avoid.includes(t.key) || def.ask.includes(t.key)));
 	const others = $derived(STRESS_TAGS.filter((t) => !suggested.includes(t)));
 
 	function save() {
+		if (!area) return;
 		const tags = (l) => STRESS_TAGS.map((t) => t.key).filter((k) => level[k] === l);
 		onsave?.({ area, side, kind, avoid: tags('avoid'), ask: tags('ask'), note: note.trim().slice(0, NOTE_MAX) });
 	}
@@ -61,7 +64,7 @@
 
 {#snippet tagRow(t)}
 	<div class="trow">
-		<span class="tl" id="rs-{t.key}">{t.label}</span>
+		<span class="tl" id="rs-{t.key}">{t.short}<small>{t.label}</small></span>
 		<Segment options={LEVEL_OPTS} value={level[t.key] || ''} labelledby="rs-{t.key}" size="sm" optionLabel={(o) => `${t.label}: ${o.label === '–' ? 'keine Angabe' : o.label}`} onchange={(k) => (level[t.key] = k)} />
 	</div>
 {/snippet}
@@ -77,13 +80,14 @@
 					{/each}
 				</div>
 			</div>
+			{#if area}
 			<div class="fld">
 				<span id="rs-side">Seite</span>
-				<Segment options={SIDES} value={side} labelledby="rs-side" size="sm" onchange={(k) => (side = k)} />
+				<Segment options={SIDES} value={side} labelledby="rs-side" size="sm" cols={2} onchange={(k) => (side = k)} />
 			</div>
 			<div class="fld">
 				<span id="rs-kind">Art</span>
-				<Segment options={RESTRICTION_KINDS} value={kind} labelledby="rs-kind" size="sm" onchange={(k) => (kind = k)} />
+				<Segment options={RESTRICTION_KINDS} value={kind} labelledby="rs-kind" size="sm" deselect onchange={(k) => (kind = k)} />
 			</div>
 			<div class="fld">
 				<span class="fhead">Belastungen <InfoButton label="Warum: Belastungen" controls="{uid}-why" bind:open={whyOpen} /></span>
@@ -98,12 +102,19 @@
 					</Disclosure>
 				{/if}
 			</div>
-			<label class="fld">Notiz (optional)
-				<textarea rows="2" maxlength={NOTE_MAX} bind:value={note} placeholder="z. B. was das Behandlungsteam gesagt hat"></textarea>
-			</label>
-			<div class="acts">
-				<button type="button" onclick={() => onclose?.()}>Abbrechen</button>
-				<button type="button" class="primary" onclick={save}>Übernehmen</button>
+			<Disclosure summary="Notiz (optional)" open={!!value?.note}>
+				<label class="fld note">Notiz
+					<textarea rows="2" maxlength={NOTE_MAX} bind:value={note} placeholder="z. B. was das Behandlungsteam gesagt hat"></textarea>
+				</label>
+			</Disclosure>
+			{:else}
+				<p class="mute small">Erst den Bereich wählen – dann folgen Seite, Art und die passenden Belastungen.</p>
+			{/if}
+			<div class="pbar">
+				<div class="acts">
+					<button type="button" onclick={() => onclose?.()}>Abbrechen</button>
+					<button type="button" class="primary" disabled={!area} onclick={save}>Übernehmen</button>
+				</div>
 			</div>
 		</div>
 	{/if}
@@ -119,9 +130,17 @@
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 	.chips :global(.tl-chip) { font-size: 14px; padding: 0 12px; }
 	.trow { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
-	.tl { font-size: 14px; }
+	.tl { display: grid; font-size: 15px; font-weight: 600; }
+	.tl small { font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+	.note { font-weight: 400; }
+	/* Fußzeile fest unten im Sheet (Konzept Einfach 3.7), wie .pbar im Picker */
+	.pbar {
+		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
+		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+		background: var(--card); border-top: 1px solid var(--line);
+	}
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-	.acts button { min-height: 52px; font-size: 17px; }
+	.acts button { min-height: var(--control-h-lg); }
 	@media (min-width: 480px) {
 		.trow { grid-template-columns: minmax(0, 1fr) 220px; align-items: center; }
 	}

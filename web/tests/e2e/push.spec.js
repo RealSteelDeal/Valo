@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
 import { weekdayIn } from '../helpers/clock.js';
+import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna' });
@@ -34,6 +35,9 @@ test('iPhone im Safari-Tab: Hinweis zum Installieren statt Aktivieren', async ({
 	await mockApi(page);
 	await login(page);
 	await page.getByRole('link', { name: /Einstellungen/ }).click();
+	// Handlungsbedarf als Markierung im zugeklappten Teaser (Verschlanken N14)
+	await expect(page.locator('#mitteilungen > summary')).toContainText('Erst installieren');
+	await openSetting(page, 'mitteilungen', { goto: false });
 	await expect(page.getByText('Erst installieren.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Benachrichtigungen aktivieren' })).toHaveCount(0);
 });
@@ -42,9 +46,11 @@ test('Aktivieren, Test senden, Ausschalten', async ({ page }) => {
 	await fakeInstalledPush(page);
 	const db = await mockApi(page);
 	await login(page);
-	await page.goto('/einstellungen');
+	await openSetting(page, 'mitteilungen');
+	// Auch „Aktivieren“ ist auf den Einstellungen eine Nebenaktion (keine gefüllte Fläche, Verschlanken N14)
+	await expect(page.getByRole('button', { name: 'Benachrichtigungen aktivieren' })).not.toHaveClass(/primary/);
 	await page.getByRole('button', { name: 'Benachrichtigungen aktivieren' }).click();
-	await expect(page.getByText('Aktiv auf diesem Gerät')).toBeVisible();
+	await expect(page.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	expect(db.push[0]).toMatchObject({ path: 'subscribe', body: { endpoint: 'https://push.example/geraet-1', keys: { p256dh: 'p', auth: 'a' }, origin: 'http://127.0.0.1:4173' } });
 
 	await page.getByRole('button', { name: 'Test senden' }).click();
@@ -60,6 +66,8 @@ test('Blockierte Erlaubnis wird erklärt', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
+	await expect(page.locator('#mitteilungen > summary')).toContainText('Blockiert');
+	await openSetting(page, 'mitteilungen', { goto: false });
 	await expect(page.getByText(/Blockiert\./)).toBeVisible();
 });
 
@@ -70,6 +78,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await expect(page.getByRole('heading', { name: 'Trainingsplan' })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: /Routinen & Wochenplan/ })).toContainText('Mo Ganzkörper · Krafttag · Mi Mittwoch · Ausdauer · Fr Ganzkörper · Krafttag');
 	const plan = structuredClone(db.user.notify.plan);
+	await openSetting(page, 'mitteilungen', { goto: false });
 	await page.getByRole('switch', { name: /Wochenrückblick/ }).uncheck();
 	await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
 	await expect.poll(() => db.user.notify?.weekly).toBe(false);
@@ -77,6 +86,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	expect(db.user.notify.plan).toEqual(plan);
 
 	await page.reload();
+	await openSetting(page, 'mitteilungen', { goto: false });
 	await expect(page.getByRole('switch', { name: /Wochenrückblick/ })).not.toBeChecked();
 	await page.getByRole('link', { name: /Routinen & Wochenplan/ }).click();
 	await expect(page).toHaveURL(/\/plan$/);
@@ -136,7 +146,11 @@ for (const width of [390, 360]) {
 		await mockApi(page);
 		await login(page);
 		await page.goto('/einstellungen');
-		await page.locator('a.planlink[href="/plan"]').waitFor();
+		await page.locator('a.tl-acc-link[href="/plan"]').waitFor();
+		// Alle Akkordeons offen (Verschlanken N14), damit jedes Ziel darin geprüft wird
+		for (const sum of await page.locator('main details[data-variant="teaser"] > summary').all()) await sum.click();
+		await expect(page.locator('main details[data-variant="teaser"]:not([open])')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Einheiten als CSV' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const small = await page.evaluate(() =>
 			[...document.querySelectorAll('main button, main select, main input:not([type=checkbox]), main a, main label')]
@@ -168,10 +182,10 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 	const hosts = new Set();
 	page.on('request', (r) => { if (r.url().includes('/api/')) hosts.add(new URL(r.url()).origin); });
 	await login(page);
-	await page.goto('/einstellungen');
+	await openSetting(page, 'mitteilungen');
 	await expect(page.getByText(/plant die Mitteilungen direkt am iPhone/)).toBeVisible();
 	await page.getByRole('button', { name: 'Benachrichtigungen aktivieren' }).click();
-	await expect(page.getByText('Aktiv auf diesem Gerät')).toBeVisible();
+	await expect(page.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await expect.poll(async () => (await refs()).filter((r) => r.startsWith('reminder|')).length).toBeGreaterThan(3);
 	expect((await refs()).some((r) => r.startsWith('weekly|')) || weekdayIn() === 0).toBe(true);

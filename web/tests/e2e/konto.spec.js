@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
+import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -11,11 +12,13 @@ test('Profil: Ruhepuls ändern lässt den Gewichtsverlauf in Ruhe, eine neue Gew
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
 	db.user.body_log = [{ date: '2026-10-01', kg: 91 }];
 	await login(page);
-	await page.goto('/einstellungen');
+	// Seit E2: Ruhepuls im Akkordeon „Puls & Verbindungen“, Gewicht im Akkordeon „Körperprofil“
+	await openSetting(page, 'puls');
 	await page.getByLabel('Ruhepuls (/min)').fill('55');
 	await expect.poll(() => db.user.profile.hr_rest).toBe(55);
-	await expect(page.locator('p.save', { hasText: /^Gespeichert$/ })).toBeVisible();
+	await expect(page.locator('#puls p.save', { hasText: /^Gespeichert$/ })).toBeVisible();
 	expect(db.patches.some((p) => 'body_log' in p)).toBe(false);
+	await openSetting(page, 'koerperprofil', { goto: false });
 	await page.getByLabel('Gewicht (kg)').fill('89');
 	await expect.poll(() => db.user.body_log).toEqual([{ date: '2026-10-01', kg: 91 }, { date: today(), kg: 89 }]);
 });
@@ -30,6 +33,7 @@ test('Gewicht offline eingetragen: Profil rechnet sofort damit, Upload sobald wi
 	await page.getByLabel('Gewicht heute in kg').fill('88,6');
 	await page.getByRole('button', { name: 'Eintragen' }).click();
 	await page.getByRole('link', { name: 'Einstellungen' }).click();
+	await expect(page.locator('#koerperprofil > summary')).toContainText('88,6 kg');
 	await expect(page.getByLabel('Gewicht (kg)')).toHaveValue('88.6');
 	expect(db.user.profile.weight_kg).toBe(90);
 	offline = false;
@@ -193,4 +197,30 @@ test('Kontowechsel löscht den Schlüssel des vorigen Kontos (tl-vault)', async 
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	await expect.poll(() => vaultDbs(page)).toEqual([]);
 	expect(await page.evaluate(() => localStorage.getItem('tl-owner'))).toBe('u1');
+});
+
+test('Review E2: Hinweis unter Puls führt zum Geburtsjahr im Körperprofil', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = {};
+	await login(page);
+	const puls = await openSetting(page, 'puls');
+	await expect(puls).toContainText('Geburtsjahr (oder HFmax) eintragen');
+	await puls.getByRole('button', { name: 'Geburtsjahr im Körperprofil eintragen' }).click();
+	await expect(page.locator('#koerperprofil')).toHaveAttribute('open', '');
+	await expect(page.getByLabel('Geburtsjahr')).toBeFocused();
+	await expect(page.getByLabel('Geburtsjahr')).toBeInViewport();
+});
+
+test('Review E2: Export ohne Netz nennt den Stand und lädt bei „online“ neu', async ({ page }) => {
+	let offline = false;
+	await mockApi(page, { offline: () => offline });
+	await login(page);
+	await page.goto('/einstellungen');
+	offline = true;
+	const daten = await openSetting(page, 'daten', { goto: false });
+	await expect(daten.locator('[data-export-offline]')).toContainText(/^Offline · (Stand vom|ohne Netz noch keine Einheiten geladen)/);
+	offline = false;
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect(daten.locator('[data-export-offline]')).toHaveCount(0);
+	await expect(daten).toContainText(/\d+\sEinheit/);
 });

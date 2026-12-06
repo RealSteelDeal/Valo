@@ -59,6 +59,7 @@ test('Startseite: Schulter-Tipp unter „Heute“, „Warum?“ mit Quelle, „V
 
 	// Hauptschalter aus → keine Karte; an, aber Sicherheit aus → keine Karte
 	await page.goto('/einstellungen#tipps');
+	await page.locator('#tipp-arten > summary').click(); // „Welche Tipps?“ ist eingeklappt (Ebene 3)
 	await page.getByRole('switch', { name: /^Tipps anzeigen/ }).click();
 	await expect(page.getByRole('switch', { name: 'Sicherheit', exact: true })).toBeDisabled();
 	await expect.poll(() => db.user.tips?.on).toBe(false);
@@ -66,6 +67,7 @@ test('Startseite: Schulter-Tipp unter „Heute“, „Warum?“ mit Quelle, „V
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	await expect(page.locator('article.tipcard')).toHaveCount(0);
 	await page.goto('/einstellungen#tipps');
+	await page.locator('#tipp-arten > summary').click(); // „Welche Tipps?“ ist eingeklappt (Ebene 3)
 	await page.getByRole('switch', { name: /^Tipps anzeigen/ }).click();
 	await page.getByRole('switch', { name: 'Sicherheit', exact: true }).click();
 	await expect.poll(() => db.user.tips?.cats?.sicherheit).toBe(false);
@@ -75,6 +77,7 @@ test('Startseite: Schulter-Tipp unter „Heute“, „Warum?“ mit Quelle, „V
 
 	// „Nicht mehr zeigen“ über das Menü
 	await page.goto('/einstellungen#tipps');
+	await page.locator('#tipp-arten > summary').click(); // „Welche Tipps?“ ist eingeklappt (Ebene 3)
 	await page.getByRole('switch', { name: 'Sicherheit', exact: true }).click();
 	await page.goto('/');
 	await page.locator('article.tipcard').getByRole('button', { name: 'Weitere Optionen zum Tipp' }).click();

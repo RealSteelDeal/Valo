@@ -108,7 +108,9 @@ test('Einstellungen → Über die App: Stand, Betreiber, Lizenzen, Bildnachweise
 	db.about = { ...db.about, ...OPERATOR, version: '0123456789abcdef0123456789abcdef01234567' };
 	await login(page);
 	await page.goto('/einstellungen');
-	await page.getByRole('link', { name: /^Stand, Betreiber und Lizenzen/ }).click();
+	// Seit E2 (Verschlanken N14) eine Zeile „Über die App“ unter „Konto“; Datenschutz, Lizenzen und Bildnachweise dort
+	await expect(page.getByRole('link', { name: /^Datenschutz/ })).toHaveCount(0);
+	await page.getByRole('link', { name: /^Über die App/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Über die App' })).toBeVisible();
 	await expect(page.locator('nav.tabbar, [data-tabbar]')).toHaveCount(0);
 	await expect(page.locator('dl.facts').first().locator('dd').nth(1)).toHaveText('0123456');
@@ -128,7 +130,4 @@ test('Einstellungen → Über die App: Stand, Betreiber, Lizenzen, Bildnachweise
 	await page.getByRole('button', { name: 'Zurück' }).click();
 	await page.getByRole('button', { name: 'Zurück' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
-	// Einstellungen → Datenschutz direkt
-	await page.getByRole('link', { name: /^Datenschutz/ }).click();
-	await expect(page).toHaveURL(/\/datenschutz$/);
 });

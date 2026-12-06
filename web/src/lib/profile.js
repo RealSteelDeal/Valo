@@ -57,3 +57,14 @@ export function saveProfile(p) {
 	const v = profileValues(p);
 	return profileField.set({ sex: v.sex || '', birth_year: v.birth_year, weight_kg: v.weight_kg, body_fat_pct: v.body_fat_pct, hr_rest: v.hr_rest, hr_max: v.hr_max, height_cm: v.height_cm, goal_kg: v.goal_kg });
 }
+
+/**
+ * Kurzfassung des Körperprofils für den Teaser in den Einstellungen: „78,4 kg · 180 cm · Jahrgang 1990“; leer ohne
+ * Angaben. err = Fehler aus validateProfile: ungültige Werte (noch nicht gespeichert) stehen nicht in der Kurzfassung.
+ */
+export function profileLine(p, err = {}) {
+	const v = profileValues(p);
+	const de = (x) => String(x).replace('.', ',');
+	const ok = (k) => v[k] && !err[k];
+	return [ok('weight_kg') ? `${de(v.weight_kg)} kg` : '', ok('height_cm') ? `${de(v.height_cm)} cm` : '', ok('birth_year') ? `Jahrgang ${v.birth_year}` : ''].filter(Boolean).join(' · ');
+}

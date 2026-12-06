@@ -12,11 +12,11 @@
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
 	import {
 		MEASURES, MEASURE, measureValue, bodyLog, saveEntry, series, latest, trend, movingAverage,
-		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, milestoneState, milestoneView, chartMilestones, weeksUntil
+		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, profileFromLog, milestoneState, milestoneView, chartMilestones, weeksUntil
 	} from '$lib/body';
 	import {
 		bodyMore, syncGoalStart, markSeen, ownDefs, ownValues, formMeasures, hiddenMeasures, usedDefs, activeCount, fieldLabel, unitSuffix, unitLabel, moreValue,
-		moreSeries, moreLatest, moreCsvColumns, checkDef, addDef, hideMeasure, showMeasure, saveMoreEntry, updateMore, deleteDay,
+		moreSeries, moreLatest, checkDef, addDef, hideMeasure, showMeasure, saveMoreEntry, updateMore, deleteDay,
 		MORE_UNITS, MORE_ACTIVE_MAX, MORE_LABEL_MAX
 	} from '$lib/bodyMore';
 	import { Badge } from '$lib/components/ui/badge';
@@ -33,7 +33,6 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Minus from '@lucide/svelte/icons/minus';
-	import Download from '@lucide/svelte/icons/download';
 	import Trash from '@lucide/svelte/icons/trash';
 	import PencilLine from '@lucide/svelte/icons/pencil-line';
 	import ChartLine from '@lucide/svelte/icons/chart-line';
@@ -375,18 +374,6 @@
 		goalEdit = null;
 	}
 
-	function download() {
-		const blob = new Blob(['﻿' + bodyCsv(log, { columns: moreCsvColumns(more), log: more.log })], { type: 'text/csv;charset=utf-8' });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement('a');
-		a.href = url;
-		a.download = `koerper-${today()}.csv`;
-		document.body.append(a);
-		a.click();
-		a.remove();
-		setTimeout(() => URL.revokeObjectURL(url), 2000);
-	}
-
 	// Aktivitäten außerhalb des Studios (Ebene 2): die letzten 3 aus Server und Warteschlange; wartende gehen vor.
 	const ACT_NOTICE = { gespeichert: ['ok', 'Aktivität gespeichert.'], wartet: ['status', 'Offline – wird gespeichert und später hochgeladen.'], geloescht: ['ok', 'Aktivität gelöscht.'] };
 	let actNotice = $state(null);
@@ -656,7 +643,7 @@
 				{/each}
 			</ul>
 			{#if days.length > 20 && !showAll}<button class="all" onclick={() => (showAll = true)}>Alle {days.length} Einträge anzeigen</button>{/if}
-			<button class="all" onclick={download}><Download aria-hidden="true" />Körperdaten als CSV</button>
+			<p class="csvlink mute"><a href="/einstellungen#daten">Körperdaten als CSV: Einstellungen → Daten</a></p>
 		</section>
 	{/if}
 
@@ -810,6 +797,8 @@
 	.txt span { color: var(--mute); font-size: 14px; overflow-wrap: anywhere; }
 	.list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.all { width: 100%; margin-top: 10px; gap: 8px; }
+	.csvlink { margin: 8px 0 0; font-size: 14px; }
+	.csvlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
 	.all :global(svg), button :global(svg) { width: 18px; height: 18px; }
 	:global(.actnotice) { margin-top: 14px; font-weight: 600; }
 	.acts { margin-bottom: 0; }

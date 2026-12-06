@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, endTraining, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -23,13 +24,17 @@ test('Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird einget
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
 	await login(page);
-	await page.goto('/einstellungen');
+	// Seit E2 im Akkordeon „Puls & Verbindungen“ (Verschlanken N14); der Vorschlag steht als Markierung im Teaser
+	await openSetting(page, 'puls');
+	await expect(page.locator('#puls > summary')).toContainText('Health nicht verbunden');
 	await page.getByRole('button', { name: 'Mit Health verbinden' }).click();
 	await expect(page.getByText('Verbunden', { exact: true })).toBeVisible();
 	await expect(page.getByText(/Health: 84,6 kg vom 28\.11\.2026/)).toBeVisible();
+	await expect(page.locator('#puls > summary')).toContainText('Health: Gewicht zum Übernehmen');
 	await page.getByRole('button', { name: 'Gewicht übernehmen' }).click();
 	await expect.poll(() => db.user.profile.weight_kg).toBe(84.6);
 	await expect(page.getByRole('button', { name: 'Gewicht übernehmen' })).toHaveCount(0);
+	await expect(page.locator('#puls > summary')).not.toContainText('Gewicht zum Übernehmen');
 
 	await page.goto('/');
 	await startRoutine(page);
@@ -45,7 +50,7 @@ test('Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird einget
 test('Browser ohne App: kein Health-Bereich', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
-	await page.goto('/einstellungen');
+	await openSetting(page, 'puls');
 	// erst warten, bis die Seite steht (Web-App: Puls-Import), dann genau „Apple Health“ (App-Bereich) prüfen
 	await expect(page.getByRole('heading', { name: 'Puls aus Apple Health' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Apple Health', exact: true })).toHaveCount(0);

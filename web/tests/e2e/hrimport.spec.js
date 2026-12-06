@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetSessions, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -27,6 +28,9 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	const db = await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
+	// Seit E2 im Akkordeon „Puls & Verbindungen“; der Teaser nennt den Stand des Schlüssels
+	await expect(page.locator('#puls > summary')).toContainText('Apple Health: kein Schlüssel');
+	await openSetting(page, 'health-puls');
 	const sec = page.locator('#health-puls');
 	await expect(sec.getByRole('heading', { name: 'Puls aus Apple Health' })).toBeVisible();
 	await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
@@ -45,6 +49,8 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	await expect(sec.getByRole('link', { name: 'Kurzbefehl jetzt starten (letzte 6 h)' })).toHaveAttribute('href', 'shortcuts://run-shortcut?name=Trainingslog%20Puls');
 
 	await page.reload();
+	await expect(page.locator('#puls')).toHaveAttribute('open', ''); // Anker bleibt beim Neuladen
+	await expect(page.locator('#puls > summary')).toContainText('Apple Health: Schlüssel eingerichtet');
 	await expect(sec.getByLabel('Import-Schlüssel')).toHaveCount(0);
 	await expect(sec).toContainText(/Eingerichtet am .*noch nie benutzt/);
 
@@ -60,7 +66,7 @@ test('Einstellungen: Schlüssel erzeugen ohne Verbindung – deutscher Hinweis s
 	await mockApi(page);
 	await login(page);
 	await page.route(/\/api\/hr\/key/, (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.fallback()));
-	await page.goto('/einstellungen');
+	await openSetting(page, 'health-puls');
 	const sec = page.locator('#health-puls');
 	await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
 	await expect(sec.getByRole('status')).toHaveText('Kein Netz – nichts geändert. Mit Netz nochmal versuchen.');
@@ -230,6 +236,9 @@ test('Einstellungen: Import ohne passende Einheit bleibt offen und lässt sich v
 	const db = await mockApi(page, { preset: { hr_imports: [healthImport(Date.now() - 2 * HOUR, { seconds: 300 })], hrKey: { created: pbTime(Date.now()), last_used: pbTime(Date.now()) } } });
 	await login(page);
 	await page.goto('/einstellungen');
+	// Handlungsbedarf als Markierung im zugeklappten Teaser (Verschlanken N14)
+	await expect(page.locator('#puls > summary')).toContainText('1 offener Puls-Import');
+	await openSetting(page, 'puls', { goto: false });
 	const open = page.locator('#health-puls .openimp');
 	await expect(open).toContainText('Offene Puls-Importe');
 	await expect(open).toContainText('300 Werte · Abstand 1 s · Polar Flow');
@@ -237,6 +246,7 @@ test('Einstellungen: Import ohne passende Einheit bleibt offen und lässt sich v
 	await expect(open).toContainText('Werden nach 14 Tagen gelöscht.');
 	await open.getByRole('button', { name: /verwerfen$/ }).click();
 	await expect(page.locator('#health-puls .openimp')).toHaveCount(0);
+	await expect(page.locator('#puls > summary')).not.toContainText('Puls-Import');
 	expect(db.hr_imports).toHaveLength(0);
 });
 
@@ -256,8 +266,10 @@ test('iPhone-App ohne Schlüssel: kein Abschnitt „Puls aus Apple Health“, ke
 	await mockApi(page, { preset });
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.getByRole('heading', { name: 'Puls', exact: true })).toBeVisible();
+	await openSetting(page, 'puls', { goto: false });
+	await expect(page.getByRole('heading', { name: 'Pulsgurt' })).toBeVisible();
 	await expect(page.locator('#health-puls')).toHaveCount(0);
+	await expect(page.locator('#puls > summary')).not.toContainText('Schlüssel');
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	await expect(page.getByRole('heading', { name: 'Einheit bearbeiten' }).or(page.locator('h1')).first()).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Puls aus Apple Health holen' })).toHaveCount(0);

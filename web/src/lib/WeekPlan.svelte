@@ -85,7 +85,7 @@
 			</label>
 		{/if}
 		<p class="foot mute">
-			{#if reminder}Erinnerung nur, wenn an dem Tag noch keine Einheit erfasst ist.{:else}Erinnerungen sind aus – <a href="/einstellungen">Einstellungen</a>{/if}
+			{#if reminder}Erinnerung nur, wenn an dem Tag noch keine Einheit erfasst ist.{:else}Erinnerungen sind aus – <a href="/einstellungen#mitteilungen">Einstellungen</a>{/if}
 		</p>
 	{/if}
 </BottomSheet>

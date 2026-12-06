@@ -5,7 +5,7 @@ import { pb } from '../../src/lib/pb.js';
 import { enqueue, flush, readOutbox } from '../../src/lib/outbox.js';
 import {
 	importSamples, sampleStep, fillGaps, sessionWindow, overlapSec, matchSessions, fits, decide, hrSourceOf, buildHr, cardioAvg, importedParts, servedBy,
-	shortcutUrl, isoLocal, importInfo, nearbyText, NO_HR_TEXT, applyPending, applyServer, clearServer, clearPending, syncHrImports, readKeyStatus, canFetchHealth, createKey, revokeKey, refreshKeyStatus
+	shortcutUrl, isoLocal, importInfo, openImports, nearbyText, NO_HR_TEXT, applyPending, applyServer, clearServer, clearPending, syncHrImports, readKeyStatus, canFetchHealth, createKey, revokeKey, refreshKeyStatus
 } from '../../src/lib/hrImport.js';
 import { CSV_HEADER } from '../../src/lib/stats.js';
 
@@ -366,4 +366,21 @@ test('Datenschutz: CSV-Kopf ohne Pulsquelle, Mitteilungen und Health lesen keine
 		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
 		assert.ok(!/hrImport|hr_imports|hr_source/.test(src), f);
 	}
+});
+
+test('openImports: offene Importe für die Einstellungen, je Import eine Zeile, Rückfrage geht vor', () => {
+	const a = { id: 'a', from: 'f', to: 't' }, b = { id: 'b', from: 'f2', to: 't2' }, c = { id: 'c', from: 'f3', to: 't3' };
+	const rows = openImports([
+		{ imp: a, info: 'x', state: 'applied' },
+		{ imp: a, info: 'x', state: 'ask' }, // ein Lauf über zwei Einheiten: eine fragt nach
+		{ imp: b, info: 'y', state: 'unmatched' },
+		{ imp: b, info: 'y', state: 'busy' },
+		{ imp: c, info: 'z', state: 'applied', dropped: true }
+	]);
+	assert.deepEqual(rows, [
+		{ id: 'a', from: 'f', to: 't', info: 'x', state: 'ask' },
+		{ id: 'b', from: 'f2', to: 't2', info: 'y', state: 'busy' }
+	]);
+	assert.deepEqual(openImports([{ imp: a, state: 'ambiguous', info: 'x' }, { imp: a, state: 'unmatched', info: 'x' }]).map((r) => r.state), ['ambiguous']);
+	assert.deepEqual(openImports(), []);
 });

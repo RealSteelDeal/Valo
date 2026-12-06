@@ -380,13 +380,15 @@ test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit 
 	expect(tip.x + tip.width).toBeLessThanOrEqual(chart.x + chart.width + 0.5);
 	expect(db.activityReads.every((f) => f && !f.split(',').includes('note'))).toBe(true);
 
-	await page.getByRole('tab', { name: 'Export' }).click();
-	await expect(page.locator('.export')).toContainText('0 Einheiten · 2 Aktivitäten außerhalb · 2 Zeilen');
-	await expect(page.locator('.export')).toContainText('je Aktivität außerhalb des Studios');
+	// Export seit E2 unter Einstellungen → „Daten“
+	await page.getByRole('link', { name: 'Alle Einheiten als CSV: Einstellungen → Daten' }).click();
+	const exp = page.locator('#daten');
+	await expect(exp).toContainText('0 Einheiten · 2 Aktivitäten außerhalb · 2 Zeilen');
+	await expect(exp).toContainText('Aktivität außerhalb des Studios');
 	// Zahl und Wort bleiben zusammen (geschützte Leerzeichen), auch bei 360 px
-	const counts = await page.locator('.export .counts').textContent();
+	const counts = await exp.locator('.counts').first().textContent();
 	for (const t of ['0\u00a0Einheiten', '2\u00a0Aktivitäten\u00a0außerhalb', '2\u00a0Zeilen']) expect(counts).toContain(t);
-	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV herunterladen' }).click()]);
+	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Einheiten als CSV' }).click()]);
 	const { readFileSync } = await import('node:fs');
 	const csv = readFileSync(await download.path(), 'utf8');
 	const lines = csv.trim().split(/\r?\n/);
