@@ -282,6 +282,11 @@
 	const routineName = (r) => r?.name || 'Ruhetag';
 
 	async function createAB() {
+		// Gesperrtes Trainingsprofil (F-E4): ohne Einschränkungen gewählt käme ein gemiedener Platz in die Routinen
+		if (coachLocked) {
+			cMsg = 'Ganzkörper A/B braucht dein Trainingsprofil. Erst auf diesem Gerät entsperren.';
+			return;
+		}
 		if (!navigator.onLine) {
 			cMsg = noNet;
 			return;
@@ -518,7 +523,10 @@
 		<div class="starts" role="radiogroup" aria-label="Starten mit">
 			<span class="lbl">Starten mit</span>
 			{#each starters as o (o.key)}
-				<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} onclick={() => (cStart = o.key)} />
+				{@const abLocked = o.key === 'ab' && coachLocked}
+				<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} disabled={abLocked} onclick={() => (cStart = o.key)}>
+					{#if abLocked}<small class="lockwhy">Erst entsperren: braucht dein Trainingsprofil mit den Einschränkungen</small>{/if}
+				</ChoiceCard>
 			{/each}
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}

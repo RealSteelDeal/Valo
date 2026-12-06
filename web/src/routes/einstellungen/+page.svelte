@@ -32,6 +32,7 @@
 	import PasswordSheet from '$lib/PasswordSheet.svelte';
 	import DeleteAccountSheet from '$lib/DeleteAccountSheet.svelte';
 	import LockedNote from '$lib/LockedNote.svelte';
+	import { LockedError } from '$lib/userField';
 	import { isNative } from '$lib/platform';
 	import { vaultStatus, vaultSummary, refreshVaultStatus, onVaultChange } from '$lib/vaultSetup';
 	import { tipsState, TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
@@ -54,6 +55,7 @@
 	let prof = $state(readProfile());
 	// Verschlüsselt und auf diesem Gerät gesperrt (F-E4, 7.8): kein leeres Formular, sondern der Weg zum Entsperren.
 	let profLocked = $state(profileField.locked());
+	let profLockMsg = $state('');
 	let profState = $state(''); // 'speichert'/'ungültig' = noch nicht lokal gespeichert: kein Neuladen für ein Update (data-unsaved)
 	let profTimer;
 	const profErr = $derived(validateProfile(prof));
@@ -64,13 +66,25 @@
 	// Nur geänderte Gewichts- oder Körperfettangaben kommen in den Verlauf – nicht jede Profiländerung (z. B. Ruhepuls).
 	const bodyOf = (p) => { const v = profileValues(p); return { kg: v.weight_kg, fat: v.body_fat_pct }; };
 	let savedBody = bodyOf(prof);
+	// false: Das Körperprofil ist inzwischen gesperrt (F-E4) – nichts gespeichert, statt eines unbehandelten LockedError.
 	function saveProfNow() {
 		const snap = $state.snapshot(prof);
-		saveProfile(snap);
+		try {
+			saveProfile(snap);
+		} catch (e) {
+			if (!(e instanceof LockedError)) throw e;
+			profLocked = true;
+			profState = '';
+			profLockMsg = 'Nicht gespeichert: Dein Körperprofil ist verschlüsselt und auf diesem Gerät gesperrt. Erst entsperren.';
+			return false;
+		}
 		const now = bodyOf(snap);
 		const changed = Object.fromEntries(Object.entries(now).filter(([k, v]) => v && v !== savedBody[k]));
-		if (Object.keys(changed).length) saveEntry(new Date(), changed);
+		if (Object.keys(changed).length) {
+			try { saveEntry(new Date(), changed); } catch (e) { if (!(e instanceof LockedError)) throw e; }
+		}
 		savedBody = now;
+		return true;
 	}
 	let profGen = 0; // nur die letzte Änderung setzt den Status (ältere Uploads können später fertig werden)
 	function profChanged(from = 'body') {
@@ -82,7 +96,7 @@
 		profState = 'speichert';
 		profTimer = setTimeout(async () => {
 			profTimer = null;
-			saveProfNow();
+			if (!saveProfNow()) return;
 			await profileField.sync();
 			if (gen === profGen && profState === 'speichert') profState = profileField.pending() ? 'lokal' : 'gespeichert';
 		}, 600);
@@ -142,6 +156,7 @@
 	// Ruhepuls: 2 min ruhig sitzen, niedrigstes 30-s-Mittel. Die 2 min laufen erst ab dem ersten Messwert; bis dahin
 	// (und nach einem Ausfall des Gurts, der die Messung neu beginnen lässt) steht nur der Gurt-Status mit seiner Aktion da.
 	async function measureRest() {
+		if (profLocked) return; // Ruhepuls steht im Körperprofil; gesperrt gäbe es nichts zu speichern
 		let list = [];
 		hrMsg = '';
 		hrDenied = false;
@@ -195,7 +210,7 @@
 	let healthOn = $state(healthEnabled());
 	let healthMsg = $state('');
 	let healthWeight = $state(null);
-	const weightHint = $derived(healthWeight && weightDiffers(healthWeight.kg, prof.weight_kg) ? healthWeight : null);
+	const weightHint = $derived(!profLocked && healthWeight && weightDiffers(healthWeight.kg, prof.weight_kg) ? healthWeight : null);
 	async function loadWeight() {
 		try { healthWeight = await latestWeight(); } catch { healthWeight = null; }
 	}
@@ -244,6 +259,7 @@
 	let plateCfg = $state(plates.get());
 	// Spiegel des Trainingsprofils (userField ist nicht reaktiv)
 	let coachV = $state(coach.get());
+	let coachLocked = $state(coach.locked()); // gesperrt ≠ leer: nie „Noch nicht ausgefüllt“ für ein gesperrtes Profil
 	let plateHint = $state('');
 	const toast = toaster();
 	const fmtKg = (v) => String(v).replace('.', ',');
@@ -344,7 +360,7 @@
 		plates.sync();
 		refreshVaultStatus().then(() => (vaultSt = vaultStatus()));
 		const unVault = onVaultChange(() => (vaultSt = vaultStatus()));
-		const unCoach = coach.on((v) => (coachV = v));
+		const unCoach = coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; });
 		coach.sync();
 		const unTips = tipsState.on((v, st) => { tipsV = v; tipsLocked = !!st?.locked; });
 		tipsState.sync();
@@ -433,7 +449,7 @@
 	const profTeaser = $derived(profLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : profileLine(prof, profErr) || 'Noch nicht ausgefüllt');
 	const profFlags = $derived(profState === 'ungültig' && profFrom === 'body' ? [{ text: 'Eingabe prüfen – nicht gespeichert', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht übertragen', tone: 'info' }] : []);
 	const pulsTeaser = $derived([
-		zones ? `Zone 2 ${zones.z2[0]}–${zones.z2[1]} /min` : 'Zone 2 noch offen',
+		profLocked ? 'Zone 2 gesperrt' : zones ? `Zone 2 ${zones.z2[0]}–${zones.z2[1]} /min` : 'Zone 2 noch offen',
 		hrOk ? (hrDev ? `Gurt ${hrDev.name}` : 'kein Gurt') : '',
 		hri.show && !isNative() ? `Apple Health: ${hri.exists ? 'Schlüssel eingerichtet' : 'kein Schlüssel'}` : '',
 		healthOk ? (healthOn ? 'Health verbunden' : 'Health nicht verbunden') : ''
@@ -471,7 +487,7 @@
 		</a>
 		<a class="tl-acc-link" href="/einstellungen/training">
 			<span class="dc-icon" aria-hidden="true"><ClipboardList /></span>
-			<span class="dc-body"><span class="dc-title">Trainingsprofil</span><span class="dc-teaser">{coachSummary(coachV)}</span></span>
+			<span class="dc-body"><span class="dc-title">Trainingsprofil</span><span class="dc-teaser">{coachLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : coachSummary(coachV)}</span></span>
 			<ChevronRight class="dc-chev" aria-hidden="true" />
 		</a>
 	</div>
@@ -481,6 +497,7 @@
 		<Disclosure variant="teaser" id="koerperprofil" level={3} icon={User} title="Körperprofil" teaser={profTeaser} flags={profFlags} bind:open={acc.koerperprofil}>
 			{#if profLocked}
 				<LockedNote text="Dein Körperprofil ist verschlüsselt und auf diesem Gerät noch gesperrt." />
+				{#if profLockMsg && profFrom === 'body'}<Message kind="error" text={profLockMsg} />{/if}
 			{:else}
 			<div class="profile" data-unsaved={profState === 'speichert' || profState === 'ungültig' ? '' : undefined}>
 				<p class="mute intro">Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett landen auch im Verlauf unter „Körper“.</p>
@@ -518,6 +535,7 @@
 				<p class="mute intro">Für Zone 2 in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest.</p>
 				{#if profLocked}
 					<LockedNote text="Ruhepuls und HFmax stehen im verschlüsselten Körperprofil, das auf diesem Gerät noch gesperrt ist." />
+					{#if profLockMsg && profFrom === 'hr'}<Message kind="error" text={profLockMsg} />{/if}
 				{:else}
 				<div class="pgrid two">
 					<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
@@ -553,10 +571,11 @@
 						{:else if hrDev}
 							<p class="on"><span class="dot" aria-hidden="true"></span>{hrDev.name}</p>
 							<div class="row-btns">
-								<button onclick={measureRest} disabled={!!live.s}>Ruhepuls messen</button>
+								<button onclick={measureRest} disabled={!!live.s || profLocked}>Ruhepuls messen</button>
 								<button onclick={forget}>Gurt entfernen</button>
 							</div>
-							{#if live.s}<p class="mute">Während einer laufenden Einheit nicht möglich.</p>{/if}
+							{#if live.s}<p class="mute">Während einer laufenden Einheit nicht möglich.</p>
+							{:else if profLocked}<p class="mute">Ruhepuls messen geht erst nach dem Entsperren: Er steht im verschlüsselten Körperprofil.</p>{/if}
 						{:else}
 							<p class="mute">Brustgurt mit Bluetooth (z. B. Polar H10): Puls über die ganze Einheit, auch bei gesperrtem Bildschirm.</p>
 							<button class="wide" onclick={findBelt} disabled={scanning}>{scanning ? 'Suche läuft …' : 'Pulsgurt koppeln'}</button>

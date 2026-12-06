@@ -9,6 +9,7 @@ import { loadVaultKey } from './vaultKey.js';
 import { readOutbox } from './outbox.js';
 import { readActivityQueue } from './activityOutbox.js';
 import { uploadAll } from './accountApi.js';
+import { pendingSecretValues } from './userField.js';
 
 export const EXPORT_FORMAT = 'trainingslog-export';
 
@@ -63,9 +64,11 @@ export function pendingParts(outbox = [], activities = []) {
 /**
  * Export ergänzen: Wartendes anhängen, verschlüsselte Angaben einsetzen, wenn ein Schlüssel da ist (`decrypted: true`);
  * ohne Schlüssel bleiben `crypt`/`enc_*` wie vom Server (`decrypted: false`). Unlesbare Felder lassen den Chiffretext
- * stehen statt den Export scheitern zu lassen.
+ * stehen statt den Export scheitern zu lassen. `local(account)` → [{ field, value }]: Kontofelder, die nur auf dem
+ * Gerät stehen (neues Konto ohne eingerichtete Verschlüsselung, offline geändert); sie ersetzen den Serverwert und
+ * stehen in `account_pending` (wie `pending: true` bei Einheiten).
  */
-export async function completeExport(data, { outbox = [], activities = [], key = null } = {}) {
+export async function completeExport(data, { outbox = [], activities = [], key = null, local = () => [] } = {}) {
 	const out = { ...data };
 	const extra = pendingParts(outbox, activities);
 	if (extra.sessions.length) out.sessions = mergeSessions(data.sessions || [], extra.sessions);
@@ -78,6 +81,11 @@ export async function completeExport(data, { outbox = [], activities = [], key =
 				out.decrypted = true;
 			} catch { /* falscher Schlüssel oder unlesbar: Chiffretext bleibt */ }
 		}
+	}
+	const onDevice = out.account ? local(out.account) : [];
+	if (onDevice.length) {
+		out.account = { ...out.account, ...Object.fromEntries(onDevice.map((x) => [x.field, x.value])) };
+		out.account_pending = onDevice.map((x) => x.field);
 	}
 	return out;
 }
@@ -167,7 +175,7 @@ export async function runExport({ onProgress = () => {}, signal, fetchFn = globa
 	const key = data.account?.e2e_on && uid ? await loadVaultKey(uid).catch(() => null) : null;
 	const outbox = readOutbox();
 	const activities = readActivityQueue();
-	const full = await completeExport(data, { outbox, activities, key });
+	const full = await completeExport(data, { outbox, activities, key, local: pendingSecretValues });
 	const blob = new Blob([JSON.stringify(full, null, 1)], { type: 'application/json' });
-	return { blob, name: exportFileName(now), size: blob.size, pending: outbox.length + activities.length, decrypted: full.decrypted ?? null };
+	return { blob, name: exportFileName(now), size: blob.size, pending: outbox.length + activities.length, localFields: full.account_pending?.length ?? 0, decrypted: full.decrypted ?? null };
 }

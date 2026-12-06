@@ -12,5 +12,10 @@
 
 <Message kind="neutral" box icon={Lock} title="Verschlüsselt" class="tl-locked {cls}">
 	<span>{text}</span>
-	<a class="tl-textbtn" href="/einstellungen/sicherheit">Entsperren</a>
+	<a class="tl-textbtn tl-textbtn--info unlock" href="/einstellungen/sicherheit">Entsperren</a>
 </Message>
+
+<style>
+	/* Bündig mit dem Text darüber: der Textknopf hat 4 px Innenabstand und würde im Raster sonst gestreckt */
+	.unlock { justify-self: start; margin-left: -4px; }
+</style>

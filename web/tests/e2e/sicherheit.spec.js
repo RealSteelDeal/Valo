@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { mockApi, login, presetRoutines, presetNewAccount } from '../helpers/mock-api.js';
+import { openSetting } from '../helpers/settings.js';
 
 // Freunde F-E4 (Konzept freunde-e2e.md 7.2, 7.3, 7.8, 7.10): Seite /einstellungen/sicherheit gegen die Mock-API mit dem
 // Vault-Hook (neue Konten und e2e_on: kein Klartext in den geheimen Feldern). Einrichten mit Passphrase und Code (Fehler
@@ -81,6 +82,8 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	const n = Number(label.match(/Block (\d)/)[1]);
 	await page.getByRole('button', { name: 'Verschlüsselung einschalten' }).click();
 	await expect(page.getByText('Bitte bestätigen, dass du den Code notiert hast.')).toBeVisible();
+	await expect(page.getByText(`Bitte Block ${n} vom notierten Code abtippen.`)).toBeVisible();
+	await page.getByLabel(/^Zur Kontrolle: Block \d abtippen/).fill('0000');
 	await expect(page.getByText(`Block ${n} stimmt nicht – bitte vom notierten Code abtippen.`)).toBeVisible();
 	expect(db.patches.some((p) => p.crypt || p.e2e_on)).toBe(false);
 	await page.getByLabel('Ich habe den Code sicher notiert').check();
@@ -88,6 +91,7 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	await page.getByRole('button', { name: 'Verschlüsselung einschalten' }).click();
 	await expect(page.getByText('Verschlüsselt. Auf weiteren Geräten fragt die App einmal nach der Passphrase.')).toBeVisible();
 	await expect(page.getByText('Eingerichtet · auf diesem Gerät entsperrt')).toBeVisible();
+	await expect(page.getByText(/^Seit \d+\. \d+\. \d{4}$/)).toBeVisible();
 	await shot(page, 'done');
 
 	// Am Server: ein Update mit crypt, e2e_on und enc_*, Klartextfelder leer, nie Klartext gesendet
@@ -137,7 +141,7 @@ test('Zweites Gerät: gesperrt mit Hinweisen, falsche Passphrase, Entsperren mit
 	const go = page.getByRole('button', { name: 'Entsperren', exact: true });
 	await go.click();
 	await expect(page.getByRole('alert')).toHaveText('Bitte die Passphrase eingeben.');
-	await page.getByLabel('Passphrase').fill('falsche Passphrase hier');
+	await page.getByLabel('Passphrase', { exact: true }).fill('falsche Passphrase hier');
 	await go.click();
 	await expect(page.getByRole('alert')).toHaveText('Passphrase stimmt nicht.', { timeout: 15000 });
 	await page.getByRole('button', { name: 'Mit Wiederherstellungscode' }).click();
@@ -157,6 +161,83 @@ test('Zweites Gerät: gesperrt mit Hinweisen, falsche Passphrase, Entsperren mit
 	await expect(page.getByRole('button', { name: /Plan vorschlagen/ })).toBeEnabled();
 });
 
+test('Inzwischen auf einem anderen Gerät eingerichtet: Erklärung über dem Entsperren, Code dieses Geräts gilt nicht', async ({ page }) => {
+	const db = await setup(page);
+	await page.goto('/einstellungen/sicherheit');
+	await page.getByRole('button', { name: 'Einrichten' }).click();
+	await page.getByLabel('Passphrase', { exact: true }).fill(PASS);
+	await page.getByLabel('Passphrase wiederholen').fill(PASS);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByRole('heading', { name: 'Schreib diesen Code auf' })).toBeVisible({ timeout: 15000 });
+	// leeres Kontrollfeld: Aufforderung statt „stimmt nicht“
+	await page.getByRole('button', { name: 'Verschlüsselung einschalten' }).click();
+	await expect(page.getByText(/^Bitte Block \d vom notierten Code abtippen\.$/)).toBeVisible();
+	await expect(page.getByText(/stimmt nicht/)).toHaveCount(0);
+	const blocks = await page.locator('.codeblocks li span').allTextContents();
+	const n = Number((await page.getByText(/^Zur Kontrolle: Block \d abtippen/).textContent()).match(/Block (\d)/)[1]);
+	await page.getByLabel('Ich habe den Code sicher notiert').check();
+	await page.getByLabel(/^Zur Kontrolle: Block \d abtippen/).fill(blocks[n - 1]);
+	// das andere Gerät war schneller
+	Object.assign(db.user, { e2e_on: true, crypt: VEC.crypt, enc_profile: blobOf('profile') });
+	await page.getByRole('button', { name: 'Verschlüsselung einschalten' }).click();
+	await expect(page.getByText('Gesperrt auf diesem Gerät')).toBeVisible();
+	await expect(page.locator('.tl-msg--info')).toContainText('auf einem anderen Gerät eingerichtet');
+	expect(db.patches.some((p) => p.e2e_on)).toBe(false);
+	// Entsperren-Feld mit „Passphrase anzeigen“ wie beim Einrichten
+	const field = page.getByLabel('Passphrase', { exact: true });
+	await field.fill('Tippfehler');
+	await expect(field).toHaveAttribute('type', 'password');
+	await page.getByRole('button', { name: 'Passphrase anzeigen' }).click();
+	await expect(field).toHaveAttribute('type', 'text');
+});
+
+test('Gesperrt: Einstellungen, Start und Plan zeigen den Zustand statt leerer Werte, nichts schreibt ins gesperrte Profil', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.Capacitor = { isNativePlatform: () => true };
+		localStorage.setItem('tl-hr-device', JSON.stringify({ id: 'H10-1', name: 'Polar H10 ABCD1234' }));
+		localStorage.setItem('tl-health', 'true');
+		window.__tlHeartRate = {
+			scan: async () => ({ devices: [] }), connect: async () => {}, disconnect: async () => {},
+			addListener: async () => ({ remove: () => {} }), status: async () => ({ state: 'disconnected', recording: false, count: 0 })
+		};
+		window.__tlHealth = { isAvailable: async () => ({ available: true }), requestAuthorization: async () => ({ ok: true }), latestWeight: async () => ({ kg: 84.6, date: Date.parse('2026-11-28T07:00:00Z') }) };
+	});
+	const db = await setup(page, { e2e_on: true, crypt: VEC.crypt, enc_coach: blobOf('coach'), enc_profile: blobOf('profile'), enc_body_log: blobOf('body_log') });
+
+	// Start: statt des Schnelleintrags eine Zeile mit dem Weg zum Entsperren, keine zweite Hauptaktion
+	await page.goto('/');
+	const lockedRow = page.getByTestId('body-locked');
+	await expect(lockedRow).toContainText('Gewicht · auf diesem Gerät gesperrt');
+	await expect(lockedRow).toHaveAttribute('href', '/einstellungen/sicherheit');
+	await expect(page.getByLabel('Gewicht heute in kg')).toHaveCount(0);
+
+	// Einstellungen: gesperrt ≠ leer
+	await page.goto('/einstellungen');
+	await expect(page.locator('a[href="/einstellungen/training"]')).toContainText('Verschlüsselt · auf diesem Gerät gesperrt');
+	await expect(page.locator('a[href="/einstellungen/training"]')).not.toContainText('Noch nicht ausgefüllt');
+	const puls = page.locator('#puls > summary');
+	await expect(puls).toContainText('Zone 2 gesperrt');
+	await expect(puls).not.toContainText('Health: Gewicht zum Übernehmen');
+	await openSetting(page, 'puls', { goto: false });
+	await expect(page.getByRole('button', { name: 'Ruhepuls messen' })).toBeDisabled();
+	await expect(page.locator('#pulsgurt')).toContainText('erst nach dem Entsperren');
+	await expect(page.getByRole('button', { name: 'Gewicht übernehmen' })).toHaveCount(0);
+	expect(db.patches.flatMap(plainIn)).toEqual([]);
+
+	// Neue Routine: Ganzkörper A/B wählt ohne Einschränkungen und ist deshalb gesperrt
+	await page.goto('/plan');
+	await page.getByRole('button', { name: /Neue Routine/ }).click();
+	const ab = page.getByRole('radio', { name: /Ganzkörper A\/B/ });
+	await expect(ab).toBeDisabled();
+	await expect(ab).toContainText('Erst entsperren');
+	await page.keyboard.press('Escape');
+
+	// Routineneditor: Hinweise ohne Meiden/Klären würden still fehlen – stattdessen der Hinweis zum Entsperren
+	await page.goto('/plan/routine?id=own_gk');
+	await page.locator('button.volbtn').click();
+	await expect(page.getByRole('dialog').locator('.tl-locked')).toContainText('Hinweise zu deinen Einschränkungen');
+});
+
 test('Ohne Netz: Einrichten und Entsperren gesperrt mit Hinweis; Bestandskonto freiwillig', async ({ page, context }) => {
 	await setup(page, { created: LEGACY_AT });
 	await page.goto('/einstellungen');
@@ -164,6 +245,11 @@ test('Ohne Netz: Einrichten und Entsperren gesperrt mit Hinweis; Bestandskonto f
 	await page.goto('/einstellungen/sicherheit');
 	await expect(page.getByText('Freiwillig für dein Konto.')).toBeVisible();
 	await expect(page.getByText(/Ältere Fassungen der iPhone-App/)).toBeVisible();
+	// Hauptaktion fest unten, auch mit dem längeren Text für Bestandskonten bei 360 px (Ebene 1, Regel 2)
+	await page.setViewportSize({ width: 360, height: 844 });
+	const box = await page.getByRole('button', { name: 'Einrichten' }).boundingBox();
+	expect(box.y + box.height).toBeLessThanOrEqual(844);
+	await expect(page.locator('.state-ico')).toHaveCount(1);
 	await context.setOffline(true);
 	await expect(page.getByText('Einrichten geht nur mit Netz.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Einrichten' })).toBeDisabled();

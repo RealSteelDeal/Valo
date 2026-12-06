@@ -19,6 +19,8 @@
 	import { passphraseStrength, validPassphrase, codeBlock, pickBlock, checkBlock, CODE_BLOCKS, MIN_PASSPHRASE } from '$lib/vault';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import Lock from '@lucide/svelte/icons/lock';
+	import LockOpen from '@lucide/svelte/icons/lock-open';
+	import ShieldAlert from '@lucide/svelte/icons/shield-exclamation-point';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
@@ -29,10 +31,13 @@
 	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
 	const able = canEncrypt();
 	const legacy = $derived(isLegacyAccount(pb.authStore.record));
-	const since = $derived.by(() => {
+	// pb.authStore.record ist nicht reaktiv: nach Einschalten, Entsperren und jeder Meldung neu lesen
+	const sinceOf = () => {
 		const d = new Date(pb.authStore.record?.crypt?.created || '');
 		return Number.isNaN(d.getTime()) ? '' : `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
-	});
+	};
+	let since = $state(sinceOf());
+	const refreshStatus = () => { status = vaultStatus(); since = sinceOf(); };
 
 	// Einrichten: 'intro' → 'pass' → 'code' → 'done'
 	let step = $state('intro');
@@ -53,7 +58,7 @@
 	const errPass1 = $derived(tried && !validPassphrase(pass1) ? `Mindestens ${MIN_PASSPHRASE} Zeichen.` : '');
 	const errPass2 = $derived(tried && !errPass1 && pass1 !== pass2 ? 'Die beiden Eingaben sind nicht gleich.' : '');
 	const errNoted = $derived(tried && step === 'code' && !noted ? 'Bitte bestätigen, dass du den Code notiert hast.' : '');
-	const errBlock = $derived(tried && step === 'code' && !checkBlock(code, block, typed) ? `Block ${block + 1} stimmt nicht – bitte vom notierten Code abtippen.` : '');
+	const errBlock = $derived(tried && step === 'code' && !checkBlock(code, block, typed) ? (typed.trim() ? `Block ${block + 1} stimmt nicht – bitte vom notierten Code abtippen.` : `Bitte Block ${block + 1} vom notierten Code abtippen.`) : '');
 	const blocks = $derived(code ? Array.from({ length: CODE_BLOCKS }, (_, i) => codeBlock(code, i)) : []);
 	const unsaved = $derived(step === 'pass' ? !!(pass1 || pass2) : step === 'code');
 
@@ -100,10 +105,11 @@
 			({ persistent } = await commitSetup(prep));
 			prep = null; code = ''; typed = '';
 			step = 'done';
-			status = vaultStatus();
+			refreshStatus();
 		} catch (err) {
 			fail = setupErrorText(err);
-			if (err?.code === 'already') { reset(); status = vaultStatus(); fail = setupErrorText(err); }
+			// Inzwischen auf einem anderen Gerät eingerichtet: Die Seite zeigt jetzt „Entsperren“ – mit der Erklärung dazu
+			if (err?.code === 'already') { reset(); refreshStatus(); fail = setupErrorText(err); }
 		}
 		busy = false;
 	}
@@ -114,6 +120,7 @@
 	let unlockCode = $state('');
 	let unlockTried = $state(false);
 	let unlockErr = $state('');
+	let showUnlock = $state(false);
 	let unlocked = $state(false);
 	const unlockEmpty = $derived(unlockTried && !(useCode ? unlockCode.trim() : unlockPass) ? (useCode ? 'Bitte den Code eingeben.' : 'Bitte die Passphrase eingeben.') : '');
 	async function unlock(e) {
@@ -126,10 +133,11 @@
 			({ persistent } = await unlockVault(useCode ? { code: unlockCode } : { passphrase: unlockPass }));
 			unlockPass = ''; unlockCode = ''; unlockTried = false;
 			unlocked = true;
-			status = vaultStatus();
+			fail = '';
+			refreshStatus();
 		} catch (err) {
 			unlockErr = setupErrorText(unlockPausedUntil() ? { code: 'pause' } : err);
-			if (err?.code === 'not_on') status = vaultStatus();
+			if (err?.code === 'not_on') refreshStatus();
 		}
 		busy = false;
 	}
@@ -146,8 +154,8 @@
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
-		refreshVaultStatus().then(() => (status = vaultStatus()));
-		const un = onVaultChange(() => (status = vaultStatus()));
+		refreshVaultStatus().then(refreshStatus);
+		const un = onVaultChange(refreshStatus);
 		const goOnline = () => (online = true);
 		const goOffline = () => (online = false);
 		addEventListener('online', goOnline);
@@ -189,6 +197,7 @@
 				<small>Einmal entsperren, danach bleibt es entsperrt, bis du dich abmeldest.</small>
 			</div>
 		</section>
+		{#if fail}<Message kind="info" box text={fail} />{/if}
 		{#if !able}
 			<Message kind="error" box text="Verschlüsselung ist in diesem Browser nicht verfügbar." />
 		{:else}
@@ -199,10 +208,16 @@
 						{#if unlockEmpty || unlockErr}<small class="perr" role="alert">{unlockEmpty || unlockErr}</small>{/if}
 					</label>
 				{:else}
-					<label>Passphrase
-						<input type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" bind:value={unlockPass} aria-invalid={!!(unlockEmpty || unlockErr)} />
+					<div class="fld">
+						<label for="unlock-pass">Passphrase</label>
+						<div class="pwrow">
+							<input id="unlock-pass" type={showUnlock ? 'text' : 'password'} autocomplete="current-password" autocapitalize="off" spellcheck="false" bind:value={unlockPass} aria-invalid={!!(unlockEmpty || unlockErr)} />
+							<button type="button" class="eye" aria-label="Passphrase anzeigen" aria-pressed={showUnlock} onclick={() => (showUnlock = !showUnlock)}>
+								{#if showUnlock}<EyeOff aria-hidden="true" />{:else}<Eye aria-hidden="true" />{/if}
+							</button>
+						</div>
 						{#if unlockEmpty || unlockErr}<small class="perr" role="alert">{unlockEmpty || unlockErr}</small>{/if}
-					</label>
+					</div>
 				{/if}
 				{#if !online}<p class="mute" role="status">Entsperren geht nur mit Netz.</p>{/if}
 				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Entsperrt …' : 'Entsperren'}</button>
@@ -212,7 +227,7 @@
 	{:else}
 		{#if step === 'intro'}
 			<section class="state card" data-state={status}>
-				<Lock class="state-ico" aria-hidden="true" />
+				{#if status === 'needed'}<ShieldAlert class="state-ico" aria-hidden="true" />{:else}<LockOpen class="state-ico" aria-hidden="true" />{/if}
 				<div>
 					<b>{status === 'needed' ? 'Noch nicht eingerichtet' : 'Aus'}</b>
 					<small>{status === 'needed' ? 'Bis dahin bleiben deine Angaben zu Körper und Gesundheit nur auf diesem Gerät.' : 'Freiwillig für dein Konto.'}</small>
@@ -228,9 +243,12 @@
 			{#if !able}
 				<Message kind="error" box text="Verschlüsselung ist in diesem Browser nicht verfügbar." />
 			{:else}
-				{#if !online}<p class="mute" role="status">Einrichten geht nur mit Netz.</p>{/if}
-				{#if fail}<Message kind="error" text={fail} />{/if}
-				<button class="primary wide" disabled={!online} onclick={() => { fail = ''; step = 'pass'; }}>Einrichten</button>
+				<!-- Fest unten (Ebene 1, Regel 2): bei Bestandskonten mit dem Hinweis zur älteren iPhone-App sonst unter dem Falz -->
+				<div class="startbar">
+					{#if !online}<p class="mute" role="status">Einrichten geht nur mit Netz.</p>{/if}
+					{#if fail}<Message kind="error" text={fail} />{/if}
+					<button class="primary wide" disabled={!online} onclick={() => { fail = ''; step = 'pass'; }}>Einrichten</button>
+				</div>
 			{/if}
 		{:else if step === 'pass'}
 			<form class="vform" onsubmit={toCode} novalidate>
@@ -328,5 +346,10 @@
 	.check { display: flex !important; flex-direction: row; gap: 10px; align-items: center; min-height: 44px; font-weight: 400 !important; }
 	.check input { width: 22px; height: 22px; flex: none; }
 	.wide { width: 100%; }
+	.startbar {
+		position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px;
+		margin: 0 calc(-1 * max(4vw, 16px)) -32px; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
+		background: color-mix(in srgb, var(--background) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border);
+	}
 	.donemsg { font-weight: 600; }
 </style>

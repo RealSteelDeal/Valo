@@ -84,6 +84,15 @@ export function secretValues(rec, names) {
 	return names.map((field) => (byName.has(field) ? byName.get(field).prepare(rec) : { field, local: undefined, value: rec?.[field] ?? null, raw: true }));
 }
 
+/**
+ * Datenexport (F4/F-E4): geheime Kontofelder mit einem Stand, der noch nicht am Server ist (offline geändert bzw. bei
+ * einem neuen Konto ohne eingerichtete Verschlüsselung nur auf dem Gerät), zusammengeführt mit `rec` (Klartext bzw.
+ * entschlüsseltes Konto aus dem Export) wie beim Abgleich. → [{ field, value }]; gesperrte Felder kennt das Gerät nicht.
+ */
+export function pendingSecretValues(rec) {
+	return [...fields].filter((f) => f.secret && f.pending() && !f.locked()).map((f) => ({ field: f.field, value: f.prepare(rec).value }));
+}
+
 /** Nach dem Einrichten: hochgeladene Werte als abgeglichen merken; inzwischen lokal Geändertes bleibt „dirty“. */
 export function settleSecretValues(list) {
 	const byName = new Map([...fields].filter((f) => f.secret).map((f) => [f.field, f]));
