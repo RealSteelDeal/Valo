@@ -558,7 +558,7 @@
 		<!-- Woche: Kalender und eine Satzzeile statt Kacheln; die ganze Karte führt zur Auswertung (V12 b, N16) -->
 		<Card.Root class="week gap-3 py-(--card-pad)" aria-labelledby="week-title" data-week={week?.key}>
 			<Card.Header class="whead px-(--card-pad)">
-				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/auswertung">Diese Woche<span class="sr-only">{' – Details'}</span></a></h2></Card.Title>
+				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/verlauf">Diese Woche<span class="sr-only">{' – Details'}</span></a></h2></Card.Title>
 				<Card.Action class="wact">
 					{#if !show}
 						<!-- „Erfolge zeigen“ aus (K1): kein Badge; die Serienzahl bleibt in der Auswertung -->
@@ -633,8 +633,7 @@
 				{/each}
 			</ul>
 		{/if}
-		{#if adopted}<p class="mute adopted" role="status"><OkText text="Standardplan übernommen – anpassbar unter Routinen & Wochenplan" ok /></p>{/if}
-		<a class="tl-textbtn adjust" href="/plan">Routinen & Wochenplan</a>
+		{#if adopted}<p class="mute adopted" role="status"><OkText text="Standardplan übernommen – anpassbar im Tab „Plan“" ok /></p>{/if}
 
 		<!-- „Zuletzt“ als eine Zeile mit Schulterwert und Link (V12 b, Einfach 3.1); ohne Einheit entfällt sie -->
 		{#if statsLoading && !last}
@@ -652,7 +651,7 @@
 					</a>
 				</li>
 			</ul>
-			<a class="tl-textbtn all" href="/einheiten/">Alle Einheiten</a>
+			<a class="tl-textbtn all" href="/verlauf?tab=einheiten">Alle Einheiten</a>
 		{/if}
 	{/if}
 	<BottomSheet open={!!switchAsk} onclose={cancelSwitch} title="Daten eines anderen Kontos">
@@ -737,7 +736,7 @@
 	.go :global(svg) { width: 18px; height: 18px; }
 	.rgroup { margin-top: var(--section-gap); }
 	.adopted { margin: 10px 2px 0; }
-	.adjust, .all { margin-top: 4px; }
+	.all { margin-top: 4px; }
 	.done-list { list-style: none; margin: 0; padding: 0; }
 	.done-list li + li { border-top: 1px solid var(--line); }
 	.done-list a { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; }

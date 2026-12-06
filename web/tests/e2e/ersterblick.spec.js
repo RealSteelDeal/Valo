@@ -30,9 +30,9 @@ const STATES = { neu: () => presetNewAccount({ standard: true }), aktiv: active 
 // 3.3/3.5), mit Daten ohne; Körper mit heutigem Eintrag ohne (V14 a, eigener Test unten).
 const PAGES = [
 	{ url: '/', ready: 'Diese Woche' },
-	{ url: '/einheiten', exactFor: 'neu', noneFor: 'aktiv' },
+	{ url: '/verlauf?tab=einheiten', exactFor: 'neu', noneFor: 'aktiv' },
 	{ url: '/koerper', exact: true },
-	{ url: '/auswertung', exactFor: 'neu', noneFor: 'aktiv' },
+	{ url: '/verlauf', exactFor: 'neu', noneFor: 'aktiv' },
 	// E2 (Verschlanken N14/N15): ohne Handlungsbedarf keine gefüllte Fläche; das Trainingsprofil erst mit einer Änderung
 	{ url: '/einstellungen', none: true, ready: 'Training' },
 	{ url: '/einstellungen/training', none: true, ready: 'Einschränkungen' },

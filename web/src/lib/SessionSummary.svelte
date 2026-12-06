@@ -282,7 +282,7 @@
 		{/if}
 
 		<a class="btn primary go" href="/">Fertig</a>
-		<a class="btn go" href="/einheiten/">Alle Einheiten</a>
+		<a class="btn go" href="/verlauf?tab=einheiten">Alle Einheiten</a>
 	</main>
 {/if}
 

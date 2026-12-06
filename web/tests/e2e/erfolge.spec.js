@@ -4,7 +4,7 @@ import { mockApi, login, presetSessions, startRoutine, endTraining } from '../he
 // Erfolge EF-3 (docs/konzepte/erfolge.md B3, D2, J3, K1) und Schnitt M3a der Animationen (animationen.md 14.5):
 // „Woche geschafft“ in der Zusammenfassung mit einmal Haptik, Wochenziel-Moment auf Start einmal je Woche, gedämpft ab
 // Schulterwert 4, Schalter „Erfolge zeigen“ blendet alle Feiern aus, reduzierte Bewegung nur Schein, Zähler der wartenden
-// Einheiten an der Tab-Leiste, Offline-Hinweis über der Leiste, 390/360 px ohne waagrechtes Scrollen.
+// Einheiten am Tab „Verlauf“, Offline-Hinweis über der Leiste, 390/360 px ohne waagrechtes Scrollen.
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -140,7 +140,7 @@ test('reduzierte Bewegung: Wochenziel nur als kurzer Schein, keine Welle, keine 
 	expect(list.some((a) => a.includes('scale('))).toBe(false);
 });
 
-test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab „Einheiten“', async ({ page, context }) => {
+test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab „Verlauf“', async ({ page, context }) => {
 	let offline = false;
 	await mockApi(page, { offline: () => offline });
 	await login(page);
@@ -167,7 +167,7 @@ test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab
 	expect(b.y + b.height).toBeLessThanOrEqual(t.y);
 	const count = page.getByTestId('tab-waiting');
 	await expect(count).toHaveText('1');
-	const link = page.getByRole('link', { name: /^Einheiten\s*, 1 wartende Einheit$/ });
+	const link = page.getByRole('link', { name: /^Verlauf\s*, 1 wartende Einheit$/ });
 	await expect(link).toBeVisible();
 	expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
 

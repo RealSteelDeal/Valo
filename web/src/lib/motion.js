@@ -5,7 +5,7 @@
 // (Web Animations, View Transitions) bleibt alles beim sofortigen Wechsel von heute (Prinzip 10).
 
 import { flip } from 'svelte/animate';
-import { normPath, showsTabs, TAB_PATHS } from './nav.js';
+import { normPath, showsTabs, TAB_PATHS, ALIAS_PATHS } from './nav.js';
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -31,8 +31,9 @@ const depth = (p) => p.split('/').filter(Boolean).length;
  */
 export function navTransition({ from, to, type, willUnload = false, supported = true }) {
 	if (!supported || willUnload || !from || !to || type === 'popstate') return null;
-	const a = normPath(from);
-	const b = normPath(to);
+	// alte Pfade (/einheiten, /auswertung) zählen als „Verlauf“: die Weiterleitung dorthin gleitet nicht (V20 b)
+	const a = ALIAS_PATHS[normPath(from)] || normPath(from);
+	const b = ALIAS_PATHS[normPath(to)] || normPath(to);
 	if (a === b) return null;
 	if (TAB_PATHS.includes(a) && TAB_PATHS.includes(b)) return null;
 	if (TAB_PATHS.includes(b) || depth(b) < depth(a)) return 'back';

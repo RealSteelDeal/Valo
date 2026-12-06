@@ -84,7 +84,7 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 	await expect(moreBtn).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.getByLabel('Taille (cm)')).toBeVisible();
 
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	// Seit E3 (V17 b) liegen die Erklärungen in den Akkordeons; auch deren Zeilen sind Aufklapper mit Chevron
 	await expect(page.locator('#wochen')).toBeVisible();
 	await expect(page.getByText('Wie wird das Soll berechnet?')).toBeHidden();

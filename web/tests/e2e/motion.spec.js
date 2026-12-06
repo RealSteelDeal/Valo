@@ -55,12 +55,14 @@ async function start(page) {
 test.describe('normal', () => {
 	test('A1 c: Seitenwechsel gleitet vor und zurück, Tab ↔ Tab sofort; D7 b: Anzeiger der Tab-Leiste gleitet', async ({ page }) => {
 		await start(page);
-		await page.getByRole('link', { name: /Routinen & Wochenplan/ }).first().click();
+		await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 		await expect(page).toHaveURL(/\/plan$/);
-		await expect.poll(() => vts(page)).toEqual(['fwd+tabs']); // beide Seiten mit Tab-Leiste: sie steht still
+		await page.getByRole('link', { name: 'Übungen verwalten' }).click();
+		await expect(page).toHaveURL(/\/plan\/uebungen$/);
+		await expect.poll(() => vts(page)).toEqual(['fwd+tabs']); // Tab → Tab sofort; zur Unterseite mit Leiste: sie steht still
 		await settled(page);
-		await page.locator('nav.tabbar').getByRole('link', { name: 'Auswertung' }).click();
-		await expect(page).toHaveURL(/\/auswertung/);
+		await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
+		await expect(page).toHaveURL(/\/verlauf/);
 		await expect.poll(() => vts(page)).toEqual(['fwd+tabs', 'back+tabs']); // zur Tab-Seite = zurück
 		await settled(page);
 		const ind = page.locator('nav.tabbar .ind');
@@ -160,7 +162,7 @@ test.describe('normal', () => {
 			await expect(bar).toHaveClass(/tl-mini-bar--show/);
 			await expect(bar).toHaveText('Start', { message: 'Seitenname statt Gruß' });
 
-			await page.goto('/auswertung');
+			await page.goto('/verlauf');
 			await expect(page.locator('nav.tabs')).toBeVisible();
 			await scrollDown(800);
 			await expect(bar).toHaveClass(/tl-mini-bar--show/);
@@ -231,10 +233,12 @@ test.describe('Bewegung reduzieren', () => {
 
 	test('keine View Transition, Tab-Anzeiger springt, Aufklappen sofort', async ({ page }) => {
 		await start(page);
-		await page.getByRole('link', { name: /Routinen & Wochenplan/ }).first().click();
+		await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 		await expect(page).toHaveURL(/\/plan$/);
-		await page.locator('nav.tabbar').getByRole('link', { name: 'Auswertung' }).click();
-		await expect(page).toHaveURL(/\/auswertung/);
+		await page.getByRole('link', { name: 'Übungen verwalten' }).click();
+		await expect(page).toHaveURL(/\/plan\/uebungen$/);
+		await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
+		await expect(page).toHaveURL(/\/verlauf/);
 		await page.locator('nav.tabbar').getByRole('link', { name: 'Körper' }).click();
 		await expect(page).toHaveURL(/\/koerper/);
 		expect(await vts(page)).toEqual([]);

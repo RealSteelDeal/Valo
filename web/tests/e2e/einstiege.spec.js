@@ -209,3 +209,86 @@ test('Trainingsprofil ohne Kraft-Routine: „Plan neu vorschlagen“ öffnet den
 	await expect(page).toHaveURL(/\/willkommen\?neustart$/);
 	await expect(page.locator('main.ob')).toHaveAttribute('data-onboarding', 'restart');
 });
+
+// Verschlanken V20 b (N24): Plan bekommt einen Tab, „Verlauf“ vereint Auswertung und Einheiten-Liste
+test('Tab-Leiste mit Plan: Start · Plan · Verlauf · Körper · Einstellungen, ohne Dubletten-Zeilen, alte Pfade leiten weiter', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await login(page);
+	const bar = page.locator('nav.tabbar');
+	await expect(bar.getByRole('link')).toHaveText(['Start', 'Plan', 'Verlauf', 'Körper', 'Einstellungen']);
+	// Die Zeile „Routinen & Wochenplan“ entfällt auf Start und in den Einstellungen (Dublette zum Tab)
+	await expect(page.getByRole('link', { name: /Routinen & Wochenplan/ })).toHaveCount(0);
+
+	await bar.getByRole('link', { name: 'Plan' }).click();
+	await expect(page).toHaveURL(/\/plan$/);
+	await expect(bar.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
+	await expect(page.getByRole('heading', { level: 1, name: 'Plan' })).toBeVisible();
+	await expect(page.locator('main .back')).toHaveCount(0); // Tab-Seite ohne Zurück-Knopf
+	// Übungen ist Unterseite des Plans: Tab „Plan“ bleibt hervorgehoben
+	await page.getByRole('link', { name: 'Übungen verwalten' }).click();
+	await expect(page).toHaveURL(/\/plan\/uebungen$/);
+	await expect(bar.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'true');
+
+	await page.goto('/einstellungen');
+	await expect(page.locator('main a[href="/plan"]')).toHaveCount(0);
+	await expect(page.locator('.tl-acc-link', { hasText: 'Trainingsprofil' })).toBeVisible();
+
+	// Alte Pfade bleiben gültig: /einheiten → Segment „Einheiten“ (Hinweis bleibt), /auswertung → Überblick
+	await page.goto('/einheiten/?gespeichert');
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert$/);
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Einheiten' })).toHaveAttribute('aria-selected', 'true');
+	await expect(bar.getByRole('link', { name: 'Verlauf' })).toHaveAttribute('aria-current', 'page');
+	await expect(page.getByRole('link', { name: 'Einheit nachtragen' })).toBeVisible();
+	// Segmentwechsel nimmt den einmaligen Hinweis mit
+	await page.getByRole('tab', { name: 'Schulter' }).click();
+	await expect(page).toHaveURL(/\/verlauf\?tab=schulter$/);
+	await page.getByRole('tab', { name: 'Einheiten' }).click();
+	await expect(page.getByText('Änderungen gespeichert.')).toHaveCount(0);
+	// Wochenrückblick (Web Push und lokale Mitteilung) öffnet /auswertung
+	await page.goto('/auswertung');
+	await expect(page).toHaveURL(/\/verlauf$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Verlauf' })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Überblick' })).toHaveAttribute('aria-selected', 'true');
+	await page.goto('/auswertung?tab=uebung&u=bp');
+	await expect(page).toHaveURL(/\/verlauf\?tab=uebung&u=bp$/);
+	await expect(page.getByRole('tab', { name: 'Übungen' })).toHaveAttribute('aria-selected', 'true');
+});
+
+// Prüfung N24: Das Segment „Einheiten“ lädt nur seine Liste (nicht zusätzlich die Auswertungsdaten), ein Segmentwechsel
+// lädt sie nicht neu, und der Tab „Verlauf“ führt innerhalb von /verlauf zum Überblick zurück.
+test('Verlauf: Segment „Einheiten“ ohne doppelte Abrufe, Tab „Verlauf“ springt zum Überblick', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await login(page);
+	const calls = { sessions: 0, sets: 0 };
+	page.on('request', (r) => {
+		const u = r.url();
+		if (u.includes('/api/collections/sessions/records')) calls.sessions++;
+		if (u.includes('/api/collections/set_logs/records')) calls.sets++;
+	});
+	await page.goto('/verlauf?tab=einheiten&gespeichert');
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
+	await expect(page.locator('[data-testid="list-skeleton"]')).toHaveCount(0);
+	await page.waitForLoadState('networkidle');
+	expect(calls.sessions).toBe(1); // nur die Liste, nicht dazu die Auswertung
+	expect(calls.sets).toBeLessThanOrEqual(1);
+
+	// Auswertungs-Segment lädt seine Daten erst jetzt
+	await page.getByRole('tab', { name: 'Schulter' }).click();
+	await expect.poll(() => calls.sessions).toBe(2);
+	await expect(page.getByText('Daten werden geladen …')).toHaveCount(0);
+	await page.waitForLoadState('networkidle');
+	const sets = calls.sets;
+	// zurück zu „Einheiten“: kein neuer Abruf der Liste
+	await page.getByRole('tab', { name: 'Einheiten' }).click();
+	await expect(page.getByRole('tabpanel')).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	expect(calls.sessions).toBe(2);
+	expect(calls.sets).toBe(sets);
+
+	// Tab „Verlauf“ in der Leiste: Adresse und Segment zurück auf den Überblick
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
+	await expect(page).toHaveURL(/\/verlauf$/);
+	await expect(page.getByRole('tab', { name: 'Überblick' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('tab', { name: 'Einheiten' })).toHaveAttribute('aria-selected', 'false');
+});

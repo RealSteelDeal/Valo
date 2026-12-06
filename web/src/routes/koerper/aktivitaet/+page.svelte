@@ -65,7 +65,7 @@
 
 	async function load() {
 		const q = new URLSearchParams(location.search);
-		back = q.get('von') === 'einheiten' ? '/einheiten/' : '/koerper';
+		back = q.get('von') === 'einheiten' ? '/verlauf?tab=einheiten' : '/koerper'; // Segment „Einheiten“ in „Verlauf“ (V20 b)
 		if (q.has('neu')) {
 			mode = 'new';
 			form = newActivityForm();
@@ -99,7 +99,7 @@
 	}
 
 	const failText = (e) => (noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.' : `Nicht gespeichert: ${e?.response?.message || e?.message || 'unbekannter Fehler'}`);
-	const done = (state) => { leaving = true; goto(`${back}?aktivitaet=${state}`); };
+	const done = (state) => { leaving = true; goto(`${back}${back.includes('?') ? '&' : '?'}aktivitaet=${state}`); };
 
 	// Server-Aktivität geändert (fields) bzw. gelöscht (null): lokale Stände nachziehen (offline zählen sonst bis zum
 	// nächsten Abruf die alten Werte) und Mitteilungen neu planen (lokaler Wochenrückblick der iPhone-App).
@@ -140,7 +140,7 @@
 			ref = id;
 			rejected = true;
 			original = structuredClone($state.snapshot(form));
-			history.replaceState(history.state, '', `${location.pathname}?pending=${encodeURIComponent(id)}${back === '/einheiten/' ? '&von=einheiten' : ''}`);
+			history.replaceState(history.state, '', `${location.pathname}?pending=${encodeURIComponent(id)}${back === '/verlauf?tab=einheiten' ? '&von=einheiten' : ''}`);
 			msg = 'Nicht hochgeladen – der Server hat die Aktivität nicht angenommen.';
 		} catch (e) {
 			msg = e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal speichern.' : e?.message === 'missing' ? 'Diese Aktivität ist inzwischen hochgeladen – bitte in der Liste neu öffnen.' : failText(e);
@@ -248,7 +248,7 @@
 				<li><b>150 min (WHO):</b> Bewegung zählt ab mittlerer Intensität – nach der WHO ab dem Dreifachen des Ruheumsatzes (3 MET) bzw. ab etwa 5 von 10 auf der Anstrengungsskala; auch kurze Abschnitte zählen. „Gehen leicht“ liegt darunter, bei „Sonstiges“ zählt deine Einschätzung ab „mittel“. Anstrengende Minuten zählen einfach, nicht doppelt.</li>
 				<li><b>Aktive kcal</b> = MET-Wert × Gewicht × Dauer minus dein Grundumsatz in dieser Zeit (Schofield, FAO/WHO/UNU 2004), als Bereich. MET-Werte: 2024 Adult Compendium.{#if met}{' '}Hier: {activityLabel(form.type)} {intensityOf(form.intensity)?.label}, {metCodes(met.codes)}, {met.low === met.high ? fm(met.met) : `${fm(met.low)}–${fm(met.high)}`} MET.{/if} Die Strecke geht nicht ein.</li>
 				<li>Die Zuordnung der Stufen zu den Einträgen des Compendium ist eine Setzung der App.</li>
-				<li>Aktivitäten zählen nicht zum Wochen-Soll und nicht als Zone 2. In der Auswertung zählt jede bei „Weitere Einheiten“, die Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und in der Summe für die 150 min.</li>
+				<li>Aktivitäten zählen nicht zum Wochen-Soll und nicht als Zone 2. Im Verlauf zählt jede bei „Weitere Einheiten“, die Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und in der Summe für die 150 min.</li>
 			</ul>
 			<p class="mute src">Quellen: WHO 2020 (Bull et al., Br J Sports Med 2020); 2024 Adult Compendium of Physical Activities (pacompendium.com).</p>
 		</Disclosure>

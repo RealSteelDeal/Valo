@@ -22,7 +22,7 @@ test('Pause anlegen mit Rückgängig, danach pausiert mit Verlängern; Startseit
 	const badge = page.locator('.week .streak');
 	await expect(badge).toHaveText(/^\s*2 Wochen\s*$/);
 
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	const row = page.getByTestId('streak-row');
 	await expect(row).toContainText('Serie · 2 Wochen in Folge');
 	await expect(row).toContainText('Pausieren, wenn eine Woche ausfällt');
@@ -77,7 +77,7 @@ test('Pausierte Woche ohne Einheiten bricht die Serie nicht; neue Pause erst ein
 	db.user.progress = { v: 1, pauses: [{ from: lastMon, to: addDays(lastMon, 6), at: `${lastMon}T08:00:00.000Z` }], celebrated: { 'serie-4': '2026-01-01' } };
 	await login(page);
 	await expect(page.locator('.week .streak')).toHaveText(/^\s*2 Wochen\s*$/); // ohne die Pause wäre die Serie 0
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	const row = page.getByTestId('streak-row');
 	await expect(row).toContainText('Serie · 2 Wochen in Folge');
 	await expect(row).toContainText(`Pausieren wieder ab Mo., ${dm(addDays(mon, 7))}`);
@@ -97,7 +97,7 @@ test('Ohne Serie keine Zeile und kein Badge', async ({ page }) => {
 	await mockApi(page, { preset: presetSessions([{ started: at(addDays(mondayIn(), -7)), title: 'Kraft' }]) }); // 1 von 2
 	await login(page);
 	await expect(page.locator('.week .streak')).toHaveCount(0);
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	await expect(page.getByRole('heading', { name: /Diese Woche/ })).toBeVisible();
 	await expect(page.getByTestId('streak-row')).toHaveCount(0);
 });
@@ -106,7 +106,7 @@ test('Offline gesetzte Pause wird bei „online“ nachgereicht', async ({ page,
 	const mon = mondayIn();
 	const db = await mockApi(page, { preset: kraftWeeks([addDays(mon, -7)]) });
 	await login(page);
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	const row = page.getByTestId('streak-row');
 	await expect(row).toContainText('Serie · 1 Woche in Folge');
 	await context.setOffline(true);
@@ -134,7 +134,7 @@ test('360 px hell und dunkel: Zeile, Sheet und Badge ohne Überlauf', async ({ p
 		const card = await page.locator('.week').boundingBox();
 		const b = await badge.boundingBox();
 		expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width);
-		await page.goto('/auswertung');
+		await page.goto('/verlauf');
 		const row = page.getByTestId('streak-row');
 		await expect(row).toContainText('Serie · 3 Wochen in Folge');
 		expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(48);
@@ -153,7 +153,7 @@ test('Lange Serie: Startseite und Auswertung zeigen dieselbe Zahl, auch über 8 
 	await mockApi(page, { preset: kraftWeeks(Array.from({ length: 12 }, (_, i) => addDays(mon, -7 * (12 - i)))) });
 	await login(page);
 	await expect(page.locator('.week .streak')).toHaveText(/^\s*12 Wochen\s*$/);
-	await page.goto('/auswertung');
+	await page.goto('/verlauf');
 	const row = page.getByTestId('streak-row');
 	await expect(row).toContainText('Serie · 12 Wochen in Folge');
 	await row.click();
