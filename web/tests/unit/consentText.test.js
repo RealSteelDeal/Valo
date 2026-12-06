@@ -9,6 +9,7 @@ import {
 } from '../../src/lib/privacy.js';
 import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, PHOTO_READABLE, photoTexts } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
+import { entryFor } from '../../src/lib/storageInfo.js';
 
 // Freunde-Paket F3 (Konzept 6.3, D31): Kein Text verspricht mehr Verschlüsselung, als gebaut ist. Stand F-E4: Stufe 1
 // (E2E_STAGE 1, freunde-e2e.md 8): Angaben zu Körper und Gesundheit und Fotos nur verschlüsselt, sobald eingerichtet;
@@ -174,7 +175,6 @@ test('Fassung 3 (F-E4): Verschlüsselung auf dem Gerät, Pflicht für neue Konte
 });
 
 test('Fassung 4 (Erfolge EF-1): Pausen der Serie gehören zu den Trainings, nur Datum, kein Grund', () => {
-	assert.equal(POLICY_VERSION, 4);
 	const changes = POLICY_CHANGES[4];
 	const pause = changes.find((c) => /Serie pausieren/.test(c));
 	assert.ok(pause, 'Änderung „Serie pausieren“ steht in der Liste');
@@ -182,6 +182,22 @@ test('Fassung 4 (Erfolge EF-1): Pausen der Serie gehören zu den Trainings, nur 
 	assert.match(pause, /Trainings/);
 	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen deiner Wochenserie \(nur Datum\)/.test(c.text)));
 	// Fassung und Datum gehören zusammen (neue Fassung = neues Datum)
+	assert.equal(POLICY_DATE, '2026-12-06');
+});
+
+test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) gehören zu den Trainings', () => {
+	assert.equal(POLICY_VERSION, 5);
+	const [m] = POLICY_CHANGES[5];
+	assert.match(m, /^Neu: Meilensteine\./);
+	assert.match(m, /nur Kennung und Datum/);
+	assert.match(m, /anderen Gerät/);
+	assert.match(m, /Trainings/);
+	assert.doesNotMatch(m, /verschlüsselt/, 'progress bleibt Klartext, kein Versprechen');
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen deiner Wochenserie \(nur Datum\)/.test(c.text) && /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/.test(c.text)));
+	// die Speicherliste „Auf deinem Gerät“ nennt beim Spiegel tl-progress dasselbe wie die Kategorie
+	const mirror = entryFor('tl-progress');
+	assert.match(mirror.purpose, /Pausen deiner Wochenserie \(nur Datum\)/);
+	assert.match(mirror.purpose, /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/);
 	assert.equal(POLICY_DATE, '2026-12-06');
 });
 

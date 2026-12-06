@@ -100,3 +100,16 @@ test('Apple Health: Workouts nur aus Einheiten, nie aus Aktivitäten außerhalb 
 	const { readFileSync } = await import('node:fs');
 	assert.ok(!/activit/i.test(readFileSync(new URL('../../src/lib/health.js', import.meta.url), 'utf8')));
 });
+
+test('Apple Health: ohne Schlüsseldaten und verschlüsselte Felder, auch wenn das Konto sie hat (F-E5)', async () => {
+	fake();
+	await enableHealth();
+	const { pb } = await import('../../src/lib/pb.js');
+	pb.authStore.save('t', { id: 'u1', e2e_on: true, crypt: { v: 1, kid: '0011223344556677' }, enc_profile: { v: 1, kid: '0011223344556677', iv: 'aaaaaaaaaaaaaaaa', ct: 'Geheim-Probe' } });
+	await writeSession({ ...entry, client_id: 'c-enc' }, profile);
+	const sent = JSON.stringify(calls.at(-1));
+	for (const k of ['enc_', 'crypt', 'e2e_on', 'kid', 'Geheim-Probe']) assert.ok(!sent.includes(k), k);
+	pb.authStore.clear();
+	const { readFileSync } = await import('node:fs');
+	assert.ok(!/\benc_|\bcrypt\b|e2e_on|vault/i.test(readFileSync(new URL('../../src/lib/health.js', import.meta.url), 'utf8')));
+});

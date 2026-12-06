@@ -192,7 +192,7 @@ export const celebrationAllowed = ({ shoulder = 0, shoulderRise = false } = {}) 
  * Momente (G): höchstens ein Leuchten je Bildschirm und Moment; treffen mehrere zusammen, laufen sie nacheinander in
  * fester Reihenfolge. Was nicht an die Reihe kommt (Seite verlassen), zeigt nur den Endzustand.
  */
-export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'erledigt', 'upload', 'gewicht'];
+export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'meilenstein', 'erledigt', 'upload', 'gewicht'];
 export const MOMENT_GAP = 150; // Pause zwischen zwei Momenten (G)
 
 /**

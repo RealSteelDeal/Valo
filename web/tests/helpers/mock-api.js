@@ -92,7 +92,7 @@ function badSession(c, body) {
 
 const CLOSED = ['invites', 'inviters', 'consent_log'];
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 4, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 5, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -424,6 +424,10 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 				const kid = d.crypt?.kid || db.user.crypt?.kid;
 				const badBlob = VAULT_FIELDS.find((f) => d[`enc_${f}`] && (d[`enc_${f}`].kid !== kid || !(db.user.e2e_on || d.e2e_on)));
 				if (badBlob) return vaultErr(`enc_${badBlob}`, 'vault_form');
+				// Endzustand wie der Hook: ein neuer Schlüssel (andere kid) nur zusammen mit allen enc_* (F-E5, Schlüssel neu)
+				const after = { ...db.user, ...d };
+				const stale = after.e2e_on && after.crypt?.kid && VAULT_FIELDS.find((f) => after[`enc_${f}`] && after[`enc_${f}`].kid !== after.crypt.kid);
+				if (stale) return vaultErr(`enc_${stale}`, 'vault_form');
 				db.patches.push(d);
 				Object.assign(db.user, d);
 			}
@@ -513,7 +517,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 4, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 5, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 

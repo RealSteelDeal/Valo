@@ -123,8 +123,9 @@ function clock() {
 	};
 }
 
-test('Momente: Reihenfolge Bestwert > Wochenziel > Erledigt > Upload > Gewicht, nacheinander, je Art einmal', () => {
-	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'erledigt', 'upload', 'gewicht']);
+test('Momente: Reihenfolge Bestwert > Wochenziel > Meilenstein > Erledigt > Upload > Gewicht, nacheinander, je Art einmal', () => {
+	// Meilenstein (C3 d, Erfolge EF-2) nach dem Wochenziel: Er folgt oft aus derselben Woche, ist aber seltener
+	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'erledigt', 'upload', 'gewicht']);
 	const c = clock();
 	const q = createMoments({ schedule: c.schedule, cancel: c.cancel });
 	const log = [];
