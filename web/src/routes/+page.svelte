@@ -438,7 +438,7 @@
 <main bind:this={mainEl} class:offline={!!user && !online && !loginGate.pending}>
 	{#if !user || loginGate.pending}
 		<div class="login-wrap">
-			<h1 class="brand"><Wordmark /></h1>
+			<h1 class="brand"><Wordmark mark /></h1>
 			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}
 			<p class="mute">Melde dich an, um Einheiten zu erfassen.</p>
 			<form class="card login" onsubmit={login} data-unsaved={email || password ? '' : undefined}>
@@ -680,7 +680,7 @@
 	.legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mute); font-size: 15px; }
 	.err { color: var(--destructive-ink); margin: 0; font-size: 14px; }
 	label { display: grid; gap: 4px; font-size: 15px; }
-	.brand { font-size: 44px; color: var(--heading); }
+	.brand { font-size: 56px; margin: 0; color: var(--heading); }
 	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
 	.sync.wait :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }

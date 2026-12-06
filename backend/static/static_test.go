@@ -19,12 +19,14 @@ var site = fstest.MapFS{
 	"einheiten/bearbeiten.html":        {Data: []byte("<html>bearbeiten</html>")},
 	"service-worker.js":                {Data: []byte("self.x=1")},
 	"version.json":                     {Data: []byte(`{"sha":"abc"}`)},
-	"manifest.webmanifest":             {Data: []byte(`{"name":"Trainingslog"}`)},
+	"manifest.webmanifest":             {Data: []byte(`{"name":"Valo"}`)},
 	"_app/version.json":                {Data: []byte(`{"version":"1"}`)},
 	"_app/immutable/entry/start.Ab.js": {Data: []byte("export{}")},
 	"_app/immutable/assets/0.Cd.css":   {Data: []byte("a{}")},
 	"fonts/inter-latin.woff2":          {Data: []byte("font")},
 	"icon-192.png":                     {Data: []byte("png")},
+	"favicon.ico":                      {Data: []byte("\x00\x00\x01\x00\x02\x00ico")},
+	"splash/splash-1170x2532.png":      {Data: []byte("\x89PNG\r\n\x1a\nsplash")},
 	"media/bp/1.svg":                   {Data: []byte("<svg/>")},
 }
 
@@ -51,7 +53,7 @@ func TestCacheControlHeaders(t *testing.T) {
 		{"/einheiten/bearbeiten.html", NoCache, "bearbeiten"},
 		{"/service-worker.js", NoCache, "self.x"},
 		{"/version.json", NoCache, "sha"},
-		{"/manifest.webmanifest", NoCache, "Trainingslog"},
+		{"/manifest.webmanifest", NoCache, "Valo"},
 		{"/_app/version.json", NoCache, "version"},
 		{"/_app/immutable/entry/start.Ab.js", Immutable, "export"},
 		{"/_app/immutable/assets/0.Cd.css", Immutable, "a{}"},
@@ -71,6 +73,24 @@ func TestCacheControlHeaders(t *testing.T) {
 		}
 		if c.body != "" && !strings.Contains(rec.Body.String(), c.body) {
 			t.Errorf("%s: Inhalt %q enthält nicht %q", c.path, rec.Body.String(), c.body)
+		}
+	}
+}
+
+// R6: Favicon und Startbilder kommen als Bild (Go kennt .ico nicht als Endung, erkennt die Datei aber am Inhalt),
+// ohne Cache-Control wie die übrigen Icons; /favicon.ico fällt nicht mehr auf die index.html zurück.
+func TestBrandFiles(t *testing.T) {
+	// .ico: je nach mime.types des Systems image/vnd.microsoft.icon, sonst über den Inhalt image/x-icon
+	for path, want := range map[string]string{"/favicon.ico": "image/", "/splash/splash-1170x2532.png": "image/png"} {
+		rec, err := serve(t, path)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, want) {
+			t.Errorf("%s: Content-Type %q, erwartet %q", path, got, want)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "" {
+			t.Errorf("%s: Cache-Control %q", path, got)
 		}
 	}
 }

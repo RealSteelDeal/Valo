@@ -82,7 +82,7 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	expect(db.patches.some((p) => p.crypt || p.e2e_on)).toBe(false);
 	const dl = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Als Datei sichern' }).click();
-	expect((await dl).suggestedFilename()).toBe('trainingslog-wiederherstellung.txt');
+	expect((await dl).suggestedFilename()).toBe('valo-wiederherstellung.txt');
 	await shot(page, 'code');
 	const label = await page.getByText(/^Zur Kontrolle: Block \d abtippen/).textContent();
 	const n = Number(label.match(/Block (\d)/)[1]);

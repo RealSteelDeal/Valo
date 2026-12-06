@@ -96,7 +96,7 @@
 		{:else if status.exists}
 			<p class="on"><span class="dot" aria-hidden="true"></span>Eingerichtet{status.created ? ` am ${fmtDate(status.created)}` : ''}{status.last_used ? `, zuletzt benutzt ${fmtDate(status.last_used)}` : ', noch nie benutzt'}</p>
 		{:else}
-			<p>Polar Flow schreibt deine Pulswerte nach Apple Health. Ein Kurzbefehl schickt sie an Trainingslog, die App ordnet sie der Einheit zu.</p>
+			<p>Polar Flow schreibt deine Pulswerte nach Apple Health. Ein Kurzbefehl schickt sie an Valo, die App ordnet sie der Einheit zu.</p>
 			<button class="wide" disabled={busy || !online} onclick={generate}>Import-Schlüssel erzeugen</button>
 		{/if}
 		{#if status.exists}

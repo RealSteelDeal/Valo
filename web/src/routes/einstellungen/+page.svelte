@@ -39,6 +39,7 @@
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { LockedError } from '$lib/userField';
 	import { isNative } from '$lib/platform';
+	import { APP_NAME, NATIVE_APP_NAME } from '$lib/brand.js';
 	import { vaultStatus, vaultSummary, refreshVaultStatus, onVaultChange } from '$lib/vaultSetup';
 	import { tipsState, ACTIVE_TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
 
@@ -706,7 +707,7 @@
 				{:else if support === 'none'}
 					<p>Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
 				{:else if perm === 'denied'}
-					<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → Trainingslog, dann hier erneut aktivieren.</p>
+					<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → {isNative() ? NATIVE_APP_NAME : APP_NAME}, dann hier erneut aktivieren.</p>
 					{#if enabled && support === 'native'}<button onclick={disable}>Ausschalten</button>{/if}
 				{:else if enabled}
 					<p class="on"><span class="dot" aria-hidden="true"></span>Aktiv auf diesem Gerät</p>

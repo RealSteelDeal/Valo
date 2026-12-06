@@ -407,10 +407,10 @@ test('F4 Datenexport: Fortschritt, Datei mit allen Kategorien und Wartendem, ohn
 	const box = daten.locator('[data-json-export]');
 	await box.getByRole('button', { name: 'Daten exportieren' }).click();
 	await expect(box).toContainText('Export fertig');
-	await expect(box).toContainText(/trainingslog-export-\d{4}-\d{2}-\d{2}\.json · \d+ (B|kB)/);
+	await expect(box).toContainText(/valo-export-\d{4}-\d{2}-\d{2}\.json · \d+ (B|kB)/);
 	await expect(box).toContainText('noch nicht hochgeladen');
 	const [download] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: 'Herunterladen' }).click()]);
-	expect(download.suggestedFilename()).toMatch(/^trainingslog-export-\d{4}-\d{2}-\d{2}\.json$/);
+	expect(download.suggestedFilename()).toMatch(/^valo-export-\d{4}-\d{2}-\d{2}\.json$/);
 	const file = JSON.parse(await (await import('node:fs/promises')).readFile(await download.path(), 'utf8'));
 	expect(file.format).toBe('trainingslog-export');
 	expect(file.account.id).toBe('u1');

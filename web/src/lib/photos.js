@@ -67,7 +67,7 @@ export class PhotoError extends Error {
 export const PHOTO_PRIVATE = { title: 'Nur für dich sichtbar', text: 'Fotos liegen an deinem Konto, ohne Freigabe für andere. Nie in Mitteilungen, CSV oder Apple Health.' };
 /** Rückfall für `photosAvailable(record, false)`; seit F-E4 (`VAULT_READY`) erscheint er nicht mehr (Review P4-7). */
 export const PHOTO_LATER = 'Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.';
-export const PHOTO_STORAGE = 'Fotos liegen verkleinert und ohne Standort- und Kameradaten unverschlüsselt am Server von Trainingslog, nur dein Konto kann sie abrufen. Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird. Wer den Server betreibt, hat technisch Zugriff auf den Speicher.';
+export const PHOTO_STORAGE = 'Fotos liegen verkleinert und ohne Standort- und Kameradaten unverschlüsselt am Server von Valo, nur dein Konto kann sie abrufen. Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird. Wer den Server betreibt, hat technisch Zugriff auf den Speicher.';
 export const PHOTO_EMPTY = 'Gleiches Licht, gleiche Haltung und gleicher Abstand machen Fotos vergleichbar. Vergleichen geht ab zwei Fotos.';
 export const PHOTO_OFFLINE = 'Ohne Netz siehst du nur Fotos, die noch auf diesem Gerät warten.';
 
@@ -78,7 +78,7 @@ export const PHOTO_OFFLINE = 'Ohne Netz siehst du nur Fotos, die noch auf diesem
 export const PHOTO_READABLE = 'Datum, Ansicht, Bildmaße, Dateigröße, Anzahl und Zeitpunkt des Hochladens';
 /** Texte für Konten mit Verschlüsselung bzw. ohne eingerichtete Verschlüsselung (3.5, 4). */
 export const PHOTO_VAULT = {
-	storage: `Fotos werden auf deinem Gerät verkleinert, ohne Standort- und Kameradaten gespeichert und verschlüsselt. Am Server von Trainingslog liegen sie nur verschlüsselt; lesbar sind ${PHOTO_READABLE}.`,
+	storage: `Fotos werden auf deinem Gerät verkleinert, ohne Standort- und Kameradaten gespeichert und verschlüsselt. Am Server von Valo liegen sie nur verschlüsselt; lesbar sind ${PHOTO_READABLE}.`,
 	setupStorage: `Fotos werden auf deinem Gerät verkleinert und ohne Standort- und Kameradaten gespeichert. Zum Server gehen sie erst nach dem Einrichten der Verschlüsselung, dann nur verschlüsselt; lesbar bleiben ${PHOTO_READABLE}.`,
 	// „hochgeladen“ statt „gesichert“: „Alle Fotos sichern“ meint das Weitergeben als JPEG (Einfach 5)
 	setup: 'Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.',
@@ -382,7 +382,7 @@ export function orderPair(pair, list) {
 export function photoFileNames(list) {
 	const seen = new Map();
 	return list.map((p) => {
-		const base = `trainingslog-foto-${p.date}-${p.pose}`;
+		const base = `valo-foto-${p.date}-${p.pose}`;
 		const n = (seen.get(base) || 0) + 1;
 		seen.set(base, n);
 		return `${base}${n > 1 ? `-${n}` : ''}.jpg`;

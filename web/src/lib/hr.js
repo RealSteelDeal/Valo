@@ -1,4 +1,5 @@
 import { isNative } from './platform.js';
+import { NATIVE_APP_NAME } from './brand.js';
 import { ageOf } from './energy.js';
 
 // Puls vom Brustgurt. Messen und Aufzeichnen macht das native Modul „HeartRate“ (iPhone-App,
@@ -85,7 +86,7 @@ const BELT = {
 	// Auch nach gescheitertem Einrichten der Messwerte: „Neu verbinden“ baut die Verbindung neu auf (HeartRateRecorder.connect).
 	noData: { text: 'Verbunden, aber keine Werte – sitzt der Gurt mit feuchten Elektroden auf der Haut? Sonst neu verbinden.', action: 'retry', label: 'Neu verbinden', tone: 'problem' },
 	off: { text: 'Bluetooth ist aus – einschalten, danach verbindet die App von selbst.', action: null, tone: 'problem' },
-	unauthorized: { text: 'Bluetooth nicht erlaubt – in den iOS-Einstellungen für Trainingslog erlauben.', action: 'settings', tone: 'problem' },
+	unauthorized: { text: `Bluetooth nicht erlaubt – in den iOS-Einstellungen für ${NATIVE_APP_NAME} erlauben.`, action: 'settings', tone: 'problem' },
 	unsupported: { text: 'Dieses Gerät hat kein Bluetooth.', action: null, tone: 'problem' },
 	disconnected: { text: 'Nicht verbunden.', action: 'retry', label: 'Erneut suchen', tone: 'problem' }
 };

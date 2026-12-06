@@ -8,10 +8,29 @@
 		<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
-		<link rel="icon" href="%sveltekit.assets%/icon.svg" type="image/svg+xml" />
-		<link rel="apple-touch-icon" href="%sveltekit.assets%/icon-192.png" />
+		<!-- Marke (R6): Favicon aus der kleinen Variante, App-Icon und Startbilder aus scripts/brand.mjs -->
+		<link rel="icon" href="%sveltekit.assets%/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
-		<title>Trainingslog</title>
+		<meta name="apple-mobile-web-app-title" content="Valo" />
+		<meta name="application-name" content="Valo" />
+		<!-- startbild:start (erzeugt von scripts/brand.mjs) -->
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1080x2340.png" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/splash/splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+		<!-- startbild:end -->
+		<title>Valo</title>
 		<!-- Darstellung vor dem ersten Rendern (Quelle: src/lib/appearanceBoot.js, Test vergleicht) -->
 		<script>(function(w,d){var C={"studio":{"light":"#fcfcfc","dark":"#141413"}},h=d.documentElement,S='data-theme-switching',a,q,m,t='studio';try{a=JSON.parse(localStorage.getItem('tl-appearance'))}catch(e){}a=a||{};if({}.hasOwnProperty.call(C,a.theme))t=a.theme;try{q=w.matchMedia('(prefers-color-scheme: dark)')}catch(e){}function set(p){m=p=='light'||p=='dark'?p:'auto';var r=m=='auto'?q&&q.matches?'dark':'light':m,x=d.querySelectorAll('meta[name=theme-color]'),i=x.length;var z=h.hasAttribute('data-mode');z&&h.setAttribute(S,'');h.setAttribute('data-theme',t);h.setAttribute('data-mode',r);while(i-->1)x[i].remove();x[0]&&(x[0].setAttribute('content',C[t][r]),x[0].removeAttribute('media'));z&&requestAnimationFrame(function(){requestAnimationFrame(function(){h.removeAttribute(S)})});w.dispatchEvent(new Event('tl-mode'));return r}set(a.mode);q&&q.addEventListener&&q.addEventListener('change',function(){m=='auto'&&set(m)});w.__tlAppearance={set:set,pref:function(){return m}}})(window,document)</script>
 		%sveltekit.head%

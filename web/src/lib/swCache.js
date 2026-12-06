@@ -8,8 +8,13 @@ export const PREFIX = 'shell-';
  */
 export const MEDIA_CACHE = 'media';
 export const isMediaPath = (path) => path.startsWith('/media/');
-/** Vorab-Cache eines Stands: alle statischen Dateien außer den Übungsbildern. */
-export const precacheFiles = (files) => files.filter((f) => !isMediaPath(f));
+/**
+ * Startbilder des iPhones (/splash/, R6): holt iOS nur beim Hinzufügen zum Home-Bildschirm, offline braucht sie
+ * niemand – sie kämen sonst bei jedem Stand in den Vorab-Cache.
+ */
+export const isSplashPath = (path) => path.startsWith('/splash/');
+/** Vorab-Cache eines Stands: alle statischen Dateien außer den Übungsbildern und Startbildern. */
+export const precacheFiles = (files) => files.filter((f) => !isMediaPath(f) && !isSplashPath(f));
 
 const versionOf = (key) => Number(key.slice(PREFIX.length)) || 0;
 

@@ -88,7 +88,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page.locator('#daten')).toHaveAttribute('open', '');
 	await expect(page.locator('#daten')).toContainText(/2\sEinheiten/);
 	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Einheiten als CSV' }).click()]);
-	expect(dl.suggestedFilename()).toMatch(/^trainingslog-\d{4}-\d{2}-\d{2}\.csv$/);
+	expect(dl.suggestedFilename()).toMatch(/^valo-\d{4}-\d{2}-\d{2}\.csv$/);
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv.charCodeAt(0)).toBe(0xfeff);
 	const lines = csv.slice(1).trim().split('\r\n');

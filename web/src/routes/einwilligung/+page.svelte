@@ -107,7 +107,7 @@
 	const primaryLabel = $derived(busy ? 'Speichert …' : mode === 'required' ? 'Einverstanden' : 'Zustimmen');
 </script>
 
-<svelte:head><title>{mode ? TITLE[mode] : 'Einwilligung'} · Trainingslog</title></svelte:head>
+<svelte:head><title>{mode ? TITLE[mode] : 'Einwilligung'} · Valo</title></svelte:head>
 
 <main class="cs" data-consent-mode={mode || undefined} aria-busy={!mode}>
 	{#if mode}

@@ -77,7 +77,7 @@ test('Neues Konto: nur octet-stream mit enc; zweites Gerät gesperrt mit Schloss
 	await expect(tiles(page).first().locator('img')).toHaveJSProperty('complete', true);
 	expect(await tiles(page).first().locator('img').evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
 	await page.getByRole('button', { name: 'Wie werden Fotos gespeichert?' }).or(page.getByText('Wie werden Fotos gespeichert?')).first().click();
-	await expect(page.getByText(/Am Server von Trainingslog liegen sie nur verschlüsselt/)).toBeVisible();
+	await expect(page.getByText(/Am Server von Valo liegen sie nur verschlüsselt/)).toBeVisible();
 
 	// zweites Gerät, gleiches Konto: noch nicht entsperrt
 	const ctx = await browser.newContext({ ...iphone12, locale: 'de-AT' });

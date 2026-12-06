@@ -14,7 +14,7 @@ import { pendingSecretValues } from './userField.js';
 export const EXPORT_FORMAT = 'trainingslog-export';
 
 /** Dateiname wie `Content-Disposition` des Servers, mit dem Datum des Geräts. */
-export const exportFileName = (d = new Date()) => `trainingslog-export-${d.toLocaleDateString('sv-SE')}.json`;
+export const exportFileName = (d = new Date()) => `valo-export-${d.toLocaleDateString('sv-SE')}.json`;
 
 /** Größe für die Anzeige: „840 kB“, „2,3 MB“. */
 export function fileSize(bytes) {
