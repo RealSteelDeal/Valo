@@ -67,7 +67,8 @@ test('Dubletten in der Einheit: kein Schrittzähler im Kopf, Übersicht ohne dop
 	assert.match(einheit, /aria-label="Übersicht, Schritt \{stepIdx \+ 1\} von \{steps\.length\}"/);
 	assert.match(einheit, /crumbName\(cur, titleOf\(cur\)\)/);
 	assert.match(einheit, /crumbName\(st, titleOf\(st\)\)/);
-	assert.match(einheit, /!sameHint\(cur\.hint, it\.hint\)/);
+	// gegen den Blockhinweis, der im Schritt sichtbar dasteht (Review E8: in späteren Schritten steht er hinter dem Info-Knopf)
+	assert.match(einheit, /!sameHint\(shownHint, it\.hint\)/);
 });
 
 test('Nachtragen/Bearbeiten: Fehler erst nach Versuch bzw. Verlassen, Datum und Dauer sofort', () => {

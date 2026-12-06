@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad } from '$lib/data';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads } from '$lib/outbox';
@@ -42,7 +42,13 @@
 	import Disc from '@lucide/svelte/icons/disc';
 	import SessionSummary from '$lib/SessionSummary.svelte';
 	import TipLine from '$lib/TipLine.svelte';
-	import { pickTips, readTipContext, tipsState, shoulderRise } from '$lib/tips';
+	import InfoButton from '$lib/InfoButton.svelte';
+	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
+	import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
+	import { coach, exerciseFlag } from '$lib/coach';
+	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
+	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
+	import Weight from '@lucide/svelte/icons/weight';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -93,9 +99,22 @@
 	let notes = $state(exNotes.get());
 	let histFor = $state(null); // { key, name, note, list }
 	// Sheets blenden animiert aus: Inhalt bis zum Ende mit dem letzten Wert zeigen.
-	const keepEdit = holder(), keepHist = holder(), keepSwap = holder(), keepMenu = holder(), keepDrop = holder(), keepPlate = holder();
+	const keepEdit = holder(), keepHist = holder(), keepSwap = holder(), keepMenu = holder(), keepDrop = holder(), keepPlate = holder(), keepMore = holder(), keepPlus = holder();
 	let dropFor = $state(null); // Drop-Satz erfassen/ändern: { it, i (Arbeitssatz), j?, title, name, kg, reps, failure, assisted, edit }
 	let plateFor = $state(null); // Scheiben-Sheet: { it, name, kg, setup }
+	// Übungskarte (Verschlanken N18): ⋯ „Mehr zu …“ (Hilfe, Verlauf und Notiz, Scheiben, Gewichtsschritt) und „+“ am Satzraster
+	let moreFor = $state(null); // Item
+	let plusFor = $state(null); // { it, opts, warm }
+	let whyOpen = $state({}); // Blase „Warum“ am Steigerungshinweis je Item
+	let flagOpen = $state({}); // Blase an „Meiden“/„Klären“ je Item
+	let bhOpen = $state({}); // Blase mit dem Blockhinweis je Schritt
+	let plusWhyOpen = $state(null); // Item-ID: Blase „+“, solange dort nichts geht
+	// Timer-Karte (E8): Aktivität und Dauer erst nach „Ändern“ bzw. „von X min“
+	let actsOpen = $state({});
+	let durOpen = $state({});
+	// Spiegel der Kontofelder (nicht reaktiv): Markierung Meiden/Klären am Namen, Sichtbarkeit der Tipp-Zeile
+	let coachV = $state(coach.get());
+	let tipsV = $state(tipsState.get());
 	let plateCfg = $state(plates.get());
 	let stepCfg = $state(loadSteps.get());
 	// RIR-Zeile unter dem Satzraster: nur für den zuletzt erfassten Arbeitssatz, nicht in tl-live.
@@ -106,9 +125,14 @@
 	const histView = $derived(keepHist(histFor));
 	const swapView = $derived(keepSwap(swapFor));
 	const menuView = $derived(keepMenu(menu));
-	function openHistory(it) {
+	const moreView = $derived(keepMore(moreFor));
+	const plusView = $derived(keepPlus(plusFor));
+	// anchor: Abschnitt im Sheet („platesec“, „stepsec“), wenn es aus dem Menü ⋯ kommt
+	function openHistory(it, anchor = '') {
 		const entries = buildEntries(cachedStatsData(), readOutbox(), catalog);
+		moreFor = null; // keine gestapelten Sheets
 		histFor = { key: it.key, name: it.name, tracking: it.tracking, note: notes[it.key] || '', list: exerciseHistory(entries, it.key), locked: exNotes.locked() };
+		if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }), 120);
 	}
 	function saveNote() {
 		if (exNotes.locked()) { histFor = null; return; } // verschlüsselt und gesperrt (F-E4): nichts überschreiben
@@ -117,6 +141,9 @@
 	}
 	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
 	let toastTimer;
+	let toastTop = $state(null); // Hinweis oben statt unten (px ab Bildschirmrand), siehe placeToast
+	const TOAST_BOTTOM = 84; // Abstand des Hinweises über dem unteren Rand (über der Schrittnavigation)
+	const TOAST_H = 60; // Höhe des Hinweises mit Knopf
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
 	// Verlauf einmal beim Laden (tl-stats + Outbox, ohne diese Einheit): Rückstufung und Bestwert live.
 	const pastEntries = buildEntries(cachedStatsData(), readOutbox(), catalog);
@@ -247,7 +274,7 @@
 	// (ein gebogener Daumenweg bricht den Wisch nicht ab). Wechsel ab 25 % Breite oder schnellem Wisch.
 	let sw = null;
 	function swStart(e) {
-		if (s.ended || e.touches.length !== 1 || !stepEl || e.target.closest?.('input, textarea, select, .sets')) { sw = null; return; }
+		if (s.ended || e.touches.length !== 1 || !stepEl || e.target.closest?.('input, textarea, select, .sets, .setrow')) { sw = null; return; }
 		stepAnim?.finish();
 		const t = e.touches[0];
 		sw = { x: t.clientX, y: t.clientY, axis: null, off: 0, samples: [] };
@@ -291,6 +318,8 @@
 		}
 		stepAnim = stepEl.animate([{ transform: `translateX(${g.off}px)` }, { transform: 'none' }], { duration: 220, easing: EASE_OUT });
 	}
+	$effect(() => coach.on((v) => (coachV = v)));
+	$effect(() => tipsState.on((v) => (tipsV = v)));
 	$effect(() => {
 		const el = mainEl;
 		if (!el) return;
@@ -356,6 +385,49 @@
 		: h.big ? `Kleinster Schritt, +${h.pct} % – mehr als die empfohlenen 2–10 %`
 		: `Letztes Mal alle Sätze mit mindestens ${h.threshold} Wdh · +${h.pct} % (Empfehlung 2–10 %)`;
 	const hintValue = (h) => (h.type === 'time' ? `${h.seconds} s` : h.type === 'reps' ? `${h.reps} Wdh` : `${fmtKg(h.kg)} kg`);
+	// Übungskarte (Verschlanken N18): genau eine Hinweiszeile, Vorrang in cardLine (Reserve → Steigerung/Rückstufung → Tipp → zuletzt)
+	const tipOn = (it) => !!lineTip && lineTip.itemId === it.id && lineTip.exKey === it.key && !s.rest && stillShown(lineTip.tip, tipsV);
+	const lineOf = (it) => cardLine({ ask: askable(it), hint: hintFor(it), tip: tipOn(it) });
+	const flagOf = (it) => (exByKey[it.key] ? exerciseFlag(exByKey[it.key], coachV) : null);
+	// Nur der nächste Satz in Supersatz-Reihenfolge trägt „antippen“ und den betonten Rahmen
+	const nextUp = $derived(s && cur ? nextSet(cur.items.filter((x) => x.type === 'sets' && !skipped(x.block)), (x) => setsOf(x).length) : null);
+	const UNIT = { kg: 'kg', reps: 'Wdh', sec: 's' };
+	const plusOf = (it) => plusOptions({ tracking: it.tracking, warm: s.inputs[it.key] ? warmPlan(it, s.inputs[it.key]) : [], kg: num(s.inputs[it.key]?.kg), work: setsOf(it).length, warmed: warmOf(it).length });
+	function openPlus(it) {
+		const opts = plusOf(it);
+		// Geht gerade nichts, kein Sheet ohne Handlung: der Grund steht als Blase unter dem Satzraster (Review E8)
+		if (opts.none) return (plusWhyOpen = plusWhyOpen === it.id ? null : it.id);
+		plusWhyOpen = null;
+		closeToast();
+		const warm = s.inputs[it.key] ? warmPlan(it, s.inputs[it.key]) : [];
+		plusFor = { it, opts: plusOf(it), warm: warm.map((w) => `${fmtKg(w.kg)} × ${w.reps}`).join(' · '), after: setsOf(it).length };
+	}
+	function plusWarm() {
+		const it = plusFor.it;
+		plusFor = null;
+		addWarmups(it);
+	}
+	function plusDrop() {
+		const it = plusFor.it;
+		plusFor = null;
+		openDrop(it);
+	}
+	function openMore(it) {
+		closeToast();
+		moreFor = it;
+	}
+	function moreHelp(it) {
+		moreFor = null;
+		openHelp(it, exByKey[it.key]);
+	}
+	// Der Hinweis eines Blocks (z. B. die Supersatz-Erklärung) als Text nur im ersten Schritt des Blocks (E8), in späteren
+	// Schritten (und unter 390 px) über den Info-Knopf an der Zeile darüber; „<Übung>: 30 s je Seite.“ steht an der Übung.
+	const firstOfBlock = (i) => i === 0 || steps[i - 1]?.blockId !== steps[i]?.blockId;
+	const blockNames = (id) => steps.filter((x) => x.blockId === id).flatMap((x) => x.items.flatMap((i) => [i.name, i.swappedFrom?.name]));
+	const hintParts = $derived(cur ? blockHintParts(cur.hint, blockNames(cur.blockId)) : { rest: '', sides: new Set() });
+	// was vom Blockhinweis im Schritt sichtbar dasteht: nur dann blendet sameHint einen ähnlichen Übungshinweis aus
+	const bh = $derived(cur && !skipped(cur.blockId) ? hintParts.rest : '');
+	const shownHint = $derived(cur && firstOfBlock(stepIdx) ? bh : '');
 	function step(it, field, dir) {
 		const v = Math.max(0, num(s.inputs[it.key][field]) + dir * stepFor(it.key, field));
 		s.inputs[it.key][field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
@@ -473,7 +545,6 @@
 	// Erster Zone-2-Teil „Ausdauer-Minuten“, erstes Aufwärmen „Aufwärm-Minuten“, sonst nach dem Teil.
 	const minLabel = (x) =>
 		sections.find((y) => y.phase === 'ausdauer') === x ? 'Ausdauer-Minuten' : sections.find((y) => y.role === 'warm') === x ? 'Aufwärm-Minuten' : `Minuten ${x.label}`;
-	const openPartsFor = () => Object.fromEntries(sections.map((x) => [x.id, !s.fin.parts[x.id]?.device]));
 
 	/** Weiteres Gerät (Zone 2) an einen Block anhängen; in der Einheit direkt dorthin springen. */
 	function addSection(blockId = lastZone2Block) {
@@ -504,6 +575,7 @@
 	}
 	function pick(id, device) {
 		s.fin.parts[id].device = s.fin.parts[id].device === device ? '' : device;
+		actsOpen[id] = true; // die Auswahl bleibt unter dem Finger stehen, statt nach dem Tipp zuzuklappen
 		persist();
 	}
 
@@ -521,7 +593,7 @@
 		toast = null;
 		s.ended = new Date().toISOString();
 		initParts();
-		openParts = openPartsFor();
+		openParts = {}; // alle Teile zugeklappt (N19), ein Teil ohne Gerät trägt „Gerät wählen“
 		persist();
 		if (s.hr) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		menu = null;
@@ -557,15 +629,21 @@
 			// Bestwert gegen Verlauf und die früheren Sätze dieser Einheit; „zum ersten Mal“ gilt live nicht.
 			const record = liveRecord(it.key, rec, sessionSets(it.key).map((x) => x.set), history, trackingFn);
 			const before = list.length;
+			// Satz 1 ohne Gewicht (leeres Feld) ist meist ein Versehen: sagen, wie man es ändert (E8, G)
+			const noKg = it.tracking === 'weight_reps' && before === 0 && i === 0 && String(input(it).kg ?? '').trim() === '';
 			const was = isDone(it); // ein Satz über die geplante Zahl hinaus beginnt keinen neuen Übergang
 			while (list.length <= i) list.push({ ...rec });
 			haptic(record || (isDone(it) && stepDone(cur)) ? 'success' : 'light');
 			rirAsk = it.tracking === 'time' ? null : { itemId: it.id, index: list.length - 1 };
-			showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : `${shortName(it.name)}: Satz ${i + 1} erfasst`, () => {
+			const undo = () => {
 				s.sets[it.id].length = before;
 				if (!was) celebrated.delete(steps[stepIndexOf(it)]?.id); // erneut erfasst = neuer Übergang
 				clearRest();
-			});
+			};
+			// ohne Gewicht: „Ändern“ im Hinweis selbst, der Satz liegt dann oft unter Pausen-Panel und Hinweis (Review E8)
+			if (noKg) showToast('Satz 1 ohne Gewicht erfasst', undo, { label: 'Ändern', run: () => tapSet(it, 0) });
+			else showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : `${shortName(it.name)}: Satz ${i + 1} erfasst`, undo);
+			placeToast();
 			if (it.rest && list.length < it.sets) {
 				const next = nextAfterRest(it);
 				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
@@ -593,10 +671,26 @@
 		if (it.tracking === 'bodyweight') return validReps(reps) ? { kg: 0, reps } : null;
 		return validKg(num(v.kg)) && validReps(reps) ? { kg: num(v.kg), reps } : null;
 	}
-	function showToast(text, undo) {
+	function showToast(text, undo, action = null) {
 		clearTimeout(toastTimer);
-		toast = { text, undo };
+		toastTop = null;
+		toast = { text, undo, action };
 		toastTimer = setTimeout(() => (toast = null), 5000);
+	}
+	// Liegt der nächste Satz („antippen“) dort, wo der Hinweis unten erscheint (kompakte Karte: Satzraster der zweiten
+	// Übung am unteren Rand), steht der Hinweis oben unter der Kopfzeile statt über dem Satz (Review E8, G).
+	async function placeToast() {
+		await tick();
+		const n = mainEl?.querySelector('.set.next');
+		if (!toast || !n || s.rest) return;
+		const r = n.getBoundingClientRect();
+		const low = innerHeight - TOAST_BOTTOM;
+		if (r.bottom > low - TOAST_H - 8 && r.top < low) toastTop = Math.round(document.querySelector('header.bar')?.getBoundingClientRect().bottom ?? 0) + 8;
+	}
+	function actToast() {
+		const a = toast?.action;
+		closeToast();
+		a?.run();
 	}
 	// Ein neues Sheet mit eigener Aktion unten: der Hinweis des letzten Satzes läge sonst über „Erfassen“/„Übernehmen“
 	function closeToast() {
@@ -698,7 +792,6 @@
 	}
 
 	// Drop-Satz: hängt am letzten Arbeitssatz (s.sets[id][i].drops), zählt nur zum Volumen, keine Pause.
-	const canDrop = (it) => it.tracking === 'weight_reps' || it.tracking === 'assisted';
 	function openDrop(it) {
 		const i = setsOf(it).length - 1;
 		const w = setsOf(it)[i];
@@ -879,6 +972,20 @@
 		return Math.round((t ? secOf(it) - timerLeft(t, now) : s.checks[it.id] ? secOf(it) : 0) / 60);
 	}
 	const loggedSets = $derived(s ? Object.values(s.sets).reduce((a, l) => a + l.length, 0) : 0);
+	// Abschluss (N19): Kennzahlenzeile „64 min · 21/21 Sätze · Zone 2 20 min“, Notiz als Akkordeon, feste Leiste
+	const plannedSets = $derived(s ? items.filter((it) => it.type === 'sets' && !skipped(it.block)).reduce((a, it) => a + it.sets, 0) : 0);
+	const finKpis = $derived.by(() => {
+		if (!s?.ended) return [];
+		const z2 = sections.filter((x) => x.phase === 'ausdauer' && !skipped(x.block));
+		const min = Math.round(elapsed / 60);
+		return [
+			min < 1 ? '< 1 min' : `${min} min`,
+			...(plannedSets ? [`${loggedSets}/${plannedSets} Sätze`] : loggedSets ? [`${loggedSets} ${loggedSets === 1 ? 'Satz' : 'Sätze'}`] : []),
+			...(z2.length ? [`Zone 2 ${Math.round(z2.reduce((a, x) => a + partMinutes(x.id), 0))} min`] : [])
+		];
+	});
+	let noteOpen = $state(false);
+
 
 	async function finish() {
 		saving = true;
@@ -1023,7 +1130,6 @@
 		if (!live.s || !plan) { if (!summary) goto('/'); return; }
 		pickLineTip();
 		initParts();
-		if (s.ended) openParts = openPartsFor();
 		if (s.step == null) { s.step = firstOpenStep(steps, isDone); persist(); }
 		refreshPush(); // App: heutige Erinnerung entfällt, sobald eine Einheit läuft
 		let unHr = () => {};
@@ -1102,13 +1208,14 @@
 		</div>
 	</header>
 
-	<main bind:this={mainEl} class:focus={!s.ended} class:resting={restLeft > 0}>
+	<main bind:this={mainEl} class:focus={!s.ended} class:finmain={!!s.ended} class:resting={restLeft > 0}>
 		{#if !s.ended}
 		{#if cur}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
-				<p class="crumb"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `Supersatz ${cur.group}` : ''].filter(Boolean).join(' · ')}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
+				<p class="crumb"><span class="cl"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `Supersatz ${cur.group}` : ''].filter(Boolean).join(' · ')}</span>{#if bh}<InfoButton small class={firstOfBlock(stepIdx) ? 'bhinfo first' : 'bhinfo'} label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
-				{#if cur.hint && !skipped(cur.blockId)}<p class="bhint">{cur.hint}</p>{/if}
+				{#if bh && bhOpen[cur.id]}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>
+				{:else if bh && firstOfBlock(stepIdx)}<p class="bhint">{bh}</p>{/if}
 				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind)}
 					<div class="skip" class:on={skipped(cur.blockId)}>
 						<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'In der Einheit weglassbar.'}</span>
@@ -1118,14 +1225,18 @@
 				{#each skipped(cur.blockId) ? [] : cur.items as it (it.id)}
 					{@const ex = exByKey[it.key]}
 					{@const next = nextInGroup(it)}
-					<article class="it" class:ok={isDone(it)} data-g={it.group} data-type={it.type}>
+					{@const isSets = it.type === 'sets'}
+					{@const flag = isSets ? flagOf(it) : null}
+					<article class="it" class:ok={isDone(it)} class:sc={isSets} data-g={it.group} data-type={it.type}>
 						<div class="head">
 							{#if it.group}<span class="tag" aria-label="Supersatz {it.group}">{it.group}</span>{/if}
 							<div class="ttl2">
 								<h3>{cardName(it)}</h3>
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
-								{#if it.type === 'sets'}
-									<p class="plan">{targetText(it.sets, it.reps, it.tracking)}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {pauseLabel(it.rest).replace(" ", "\u00a0")} Pause{/if}</p>
+								{#if isSets}
+									<p class="plan">{#if it.tracking === 'assisted'}Gegengewicht{' · '}{/if}{targetText(it.sets, it.reps, it.tracking)}{#if hintParts.sides.has(it.name)}{' je Seite'}{/if}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {pauseLabel(it.rest).replace(" ", " ")} Pause{/if}{#if flag}{' '}<!-- Meiden/Klären als Markierung unter dem Namen, nie in der Hinweiszeile (N18): die Reserve-Frage verdrängt sie nie.
+										Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase (Review E8) --><button class="tl-flag tl-flag--{flag.tone} exflag" aria-expanded={!!flagOpen[it.id]} aria-controls={flagOpen[it.id] ? `flag-${it.id}` : undefined} aria-label={flag.tone === 'avoid' ? flag.text : `Klären – ${flag.text}`} title={flag.title} onclick={() => (flagOpen[it.id] = !flagOpen[it.id])}>{#if flag.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />Meiden{:else}<ShieldQuestionMark aria-hidden="true" />Klären{/if}</button>{/if}</p>
+									{#if flag && flagOpen[it.id]}<p class="tl-bubble flagbub" id="flag-{it.id}">{flag.tone === 'avoid' ? flag.text : flag.title}</p>{/if}
 								{:else if it.type === 'check' && (it.hold || it.reps)}
 									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}`}</p>
 								{/if}
@@ -1137,67 +1248,76 @@
 								{@const dev = s.fin.parts[it.id].device}
 								{@const withImage = !!activityThumb(dev)}
 								<ActivityThumb key={dev} label={activityLabel(dev)} help="Hilfe zu {it.name}" onopen={withImage || !outdoorItem(it) ? () => openHelp(it, ex, withImage ? dev : '') : null} />
-							{:else if !outdoorItem(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => openHelp(it, ex)}><Info /></button>{/if}
-							{#if it.type === 'sets' && !setsOf(it).length}
+							{:else if !isSets && !outdoorItem(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => openHelp(it, ex)}><Info /></button>{/if}
+							{#if isSets && !setsOf(it).length}
 								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => openSwap(it)}><ArrowLeftRight /></button>
+							{/if}
+							{#if isSets}
+								<!-- Hilfe, Verlauf und Notiz, Scheiben, Gewichtsschritt einen Tipp tiefer (N18) -->
+								<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {it.name}" onclick={() => openMore(it)}><Ellipsis /></button>
 							{/if}
 							{#if it.type === 'check'}
 								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}><Check strokeWidth={3} /></button>
 							{/if}
 						</div>
-						{#if !isDone(it)}
-							{#if it.hint && !sameHint(cur.hint, it.hint)}<p class="hint">{it.hint}</p>{/if}
-							{#if it.type === 'sets'}
-								<button class="last" onclick={() => openHistory(it)} aria-label="Verlauf und Notiz zu {it.name}">
-									<span>{last[it.key]?.length ? `Letztes Mal: ${lastLine(it.key, it.tracking)}` : 'Verlauf und Notiz'}</span>
-									{#if notes[it.key]}<small class="note"><NotebookPen aria-hidden="true" />{notes[it.key]}</small>{/if}
-								</button>
-							{/if}
-							{@const h = hintFor(it)}
-							{#if h}
-								{@const taken = hintTaken(it, h)}
-								{@const [titleText, titleValue] = hintTitle(h)}
-								<div class="prog-hint" class:taken class:down={h.type === 'down'}>
-									{#if h.type === 'down'}<TrendingDown aria-hidden="true" />{:else}<TrendingUp aria-hidden="true" />{/if}
-									<span class="ph-body"><b class="ph-title">{titleText}{' '}<span class="ph-val">{titleValue}</span></b><small>{hintWhy(h)}</small></span>
-									{#if taken}
-										<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>
-									{:else}
-										<button onclick={() => applyHint(it, h)} aria-label="{h.type === 'down' ? 'Rückstufung' : 'Steigerung'} für {it.name} übernehmen: {hintValue(h)}">Übernehmen</button>
-									{/if}
-								</div>
-							{/if}
-							{#if lineTip && lineTip.itemId === it.id && lineTip.exKey === it.key && !s.rest}<TipLine tip={lineTip.tip} />{/if}
+						{#if !isSets && !isDone(it)}
+							{#if it.hint && !sameHint(shownHint, it.hint)}<p class="hint">{it.hint}</p>{/if}
 						{/if}
-						{#if it.type === 'sets'}
+						{#if isSets && (!isDone(it) || askable(it))}
+							{@const line = lineOf(it)}
+							<!-- Genau eine Hinweiszeile fester Höhe (N18): springt nicht, wenn nach einem Satz die Reserve-Frage kommt -->
+							<div class="hl" data-line={line}>
+								{#if line === 'rir'}
+									<RirPicker compact reveal title="Satz {rirAsk.index + 1} · Wdh in Reserve?" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {it.name}" onpick={(v) => pickRir(it, rirAsk.index, v)} />
+								{:else if line === 'load'}
+									{@const h = hintFor(it)}
+									{@const taken = hintTaken(it, h)}
+									{@const [titleText, titleValue] = hintTitle(h)}
+									<div class="prog-hint" class:taken class:down={h.type === 'down'}>
+										<span class="ph-row">
+											{#if h.type === 'down'}<TrendingDown aria-hidden="true" />{:else}<TrendingUp aria-hidden="true" />{/if}
+											<b class="ph-title">{titleText}{' '}<span class="ph-val">{titleValue}</span></b>
+											<InfoButton small label="Warum: {titleText} {titleValue}" controls="why-{it.id}" bind:open={whyOpen[it.id]} />
+										</span>
+										{#if whyOpen[it.id]}<p class="tl-bubble" id="why-{it.id}">{hintWhy(h)}</p>{/if}
+										{#if taken}
+											<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>
+										{:else}
+											<button class="secondary" onclick={() => applyHint(it, h)} aria-label="{h.type === 'down' ? 'Rückstufung' : 'Steigerung'} für {it.name} übernehmen: {hintValue(h)}">Übernehmen</button>
+										{/if}
+									</div>
+								{:else if line === 'tip'}
+									<TipLine compact tip={lineTip.tip} />
+								{:else}
+									<button class="last" onclick={() => openHistory(it)} aria-label="Verlauf und Notiz zu {it.name}">
+										<span class="lt">{lastLabel({ last: last[it.key]?.length ? lastLine(it.key, it.tracking) : '', tracking: it.tracking, plates: !!setupOf(it.key) })}</span>
+										<ChevronRight aria-hidden="true" />
+									</button>
+									{#if notes[it.key]}<p class="note"><NotebookPen aria-hidden="true" />{notes[it.key]}</p>
+									{:else if it.hint && !sameHint(shownHint, it.hint)}<p class="hint">{it.hint}</p>{/if}
+								{/if}
+							</div>
+						{/if}
+						{#if isSets}
 							{#if !isDone(it) && s.inputs[it.key]}
 								{@const inp = s.inputs[it.key]}
 								{#if it.tracking === 'time'}
 									<div class="steppers">
-										<div class="stepper">
-											<span class="lbl">Sekunden</span>
-											<div class="row">
-												<button class="st" aria-label="Sekunden {it.name} weniger" onclick={() => step(it, 'sec', -1)}><Minus /></button>
-												<input inputmode="numeric" bind:value={inp.sec} onchange={persist} aria-label="Sekunden {it.name}" />
-												<button class="st" aria-label="Sekunden {it.name} mehr" onclick={() => step(it, 'sec', 1)}><Plus /></button>
-											</div>
+										<div class="row">
+											<button class="st" aria-label="Sekunden {it.name} weniger" onclick={() => step(it, 'sec', -1)}><Minus /></button>
+											<label class="fld"><input inputmode="numeric" bind:value={inp.sec} onchange={persist} aria-label="Sekunden {it.name}" /><span class="unit" aria-hidden="true">{UNIT.sec}</span></label>
+											<button class="st" aria-label="Sekunden {it.name} mehr" onclick={() => step(it, 'sec', 1)}><Plus /></button>
 										</div>
-										<div class="stepper">
-											<span class="lbl">Stoppuhr</span>
-											<button class="watch" class:running={!!inp.watch} aria-pressed={!!inp.watch} onclick={() => toggleWatch(it)} aria-label={inp.watch ? `Stoppuhr ${it.name} stoppen und übernehmen` : `Stoppuhr ${it.name} starten`}>
-												<Timer aria-hidden="true" />{inp.watch ? `${fmt((now - inp.watch) / 1000)} · Stopp` : 'Start'}
-											</button>
-										</div>
+										<button class="watch" class:running={!!inp.watch} aria-pressed={!!inp.watch} onclick={() => toggleWatch(it)} aria-label={inp.watch ? `Stoppuhr ${it.name} stoppen und übernehmen` : `Stoppuhr ${it.name} starten`}>
+											<Timer aria-hidden="true" />{inp.watch ? `${fmt((now - inp.watch) / 1000)} · Stopp` : 'Start'}
+										</button>
 									</div>
 									{#if inp.addKg}
 										<div class="steppers one">
-											<div class="stepper">
-												<span class="lbl">Zusatzgewicht (kg)</span>
-												<div class="row">
-													<button class="st" aria-label="Zusatzgewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
-													<input inputmode="decimal" placeholder="0" bind:value={inp.kg} onchange={persist} aria-label="Zusatzgewicht {it.name}" />
-													<button class="st" aria-label="Zusatzgewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
-												</div>
+											<div class="row">
+												<button class="st" aria-label="Zusatzgewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
+												<label class="fld"><input inputmode="decimal" placeholder="0" bind:value={inp.kg} onchange={persist} aria-label="Zusatzgewicht {it.name}" /><span class="unit" aria-hidden="true">kg extra</span></label>
+												<button class="st" aria-label="Zusatzgewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
 											</div>
 										</div>
 									{:else}
@@ -1206,64 +1326,70 @@
 								{:else}
 									<div class="steppers" class:one={it.tracking === 'bodyweight'}>
 										{#if it.tracking !== 'bodyweight'}
-											<div class="stepper">
-												<span class="lbl">{it.tracking === 'assisted' ? 'Gegengewicht (kg)' : 'Gewicht (kg)'}</span>
-												<div class="row">
-													<button class="st" aria-label="Gewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
-													<input inputmode="decimal" placeholder="kg" bind:value={inp.kg} onchange={persist} aria-label="Gewicht {it.name}" />
-													<button class="st" aria-label="Gewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
-												</div>
+											<div class="row">
+												<button class="st" aria-label="Gewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
+												<label class="fld"><input inputmode="decimal" placeholder="0" bind:value={inp.kg} onchange={persist} aria-label="Gewicht {it.name}" /><span class="unit" aria-hidden="true">{UNIT.kg}</span></label>
+												<button class="st" aria-label="Gewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
 											</div>
 										{/if}
-										<div class="stepper">
-											<span class="lbl">Wiederholungen</span>
-											<div class="row">
-												<button class="st" aria-label="Wiederholungen {it.name} weniger" onclick={() => step(it, 'reps', -1)}><Minus /></button>
-												<input inputmode="numeric" bind:value={inp.reps} onchange={persist} aria-label="Wiederholungen {it.name}" />
-												<button class="st" aria-label="Wiederholungen {it.name} mehr" onclick={() => step(it, 'reps', 1)}><Plus /></button>
-											</div>
+										<div class="row">
+											<button class="st" aria-label="Wiederholungen {it.name} weniger" onclick={() => step(it, 'reps', -1)}><Minus /></button>
+											<label class="fld"><input inputmode="numeric" bind:value={inp.reps} onchange={persist} aria-label="Wiederholungen {it.name}" /><span class="unit" aria-hidden="true">{UNIT.reps}</span></label>
+											<button class="st" aria-label="Wiederholungen {it.name} mehr" onclick={() => step(it, 'reps', 1)}><Plus /></button>
 										</div>
 									</div>
 									{#if it.tracking === 'weight_reps' && setupOf(it.key)}
 										<button class="platebtn" onclick={() => openPlates(it)}><Disc aria-hidden="true" /><span>{plateLabel(it, inp)}</span></button>
-									{/if}
-									{#if warmPlan(it, inp).length}
-										<button class="warmbtn" onclick={() => addWarmups(it)}><Plus aria-hidden="true" />Aufwärmsätze</button>
 									{/if}
 								{/if}
 							{/if}
 							{#if warmOf(it).length}
 								<WarmupRow list={warmOf(it)} name={it.name} ontap={(i) => tapWarm(it, i)} onremove={() => removeWarmups(it)} />
 							{/if}
-							<div class="sets" style="--n:{Math.min(it.sets, 4)}">
-								{#each Array(it.sets) as _, i}
-									{@const x = setsOf(it)[i]}
-									{@const best = !!x && !!recordMarks[`${it.id}:${i}`]}
-									<button class="set" class:best aria-pressed={!!x} aria-label={best ? `Satz ${i + 1}, neuer Bestwert` : `Satz ${i + 1}`} onclick={() => tapSet(it, i)}>
-										<span>{#if best}<Trophy class="setok" aria-hidden="true" />{:else if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
-										{#if x}
-											<small>{formatSet(x, it.tracking)}</small>
-											{#if effortText(x)}<small class="eff">{effortText(x)}</small>{/if}
-											{#if x.drops?.length}<small class="eff">{dropLine(x, it.tracking)}</small>{/if}
-										{:else if i === setsOf(it).length}<small>antippen</small>{/if}
-									</button>
-								{/each}
+							{@const plus = plusOf(it)}
+							<div class="setrow" class:plus={!!plus}>
+								<div class="sets" style="--n:{Math.min(it.sets, 4)}">
+									{#each Array(it.sets) as _, i}
+										{@const x = setsOf(it)[i]}
+										{@const best = !!x && !!recordMarks[`${it.id}:${i}`]}
+										{@const up = !x && nextUp?.id === it.id && nextUp.index === i}
+										<button class="set" class:best class:next={up} aria-pressed={!!x} aria-label={best ? `Satz ${i + 1}, neuer Bestwert` : `Satz ${i + 1}`} onclick={() => tapSet(it, i)}>
+											<span>{#if best}<Trophy class="setok" aria-hidden="true" />{:else if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
+											{#if x}
+												<small>{formatSet(x, it.tracking)}</small>
+												{#if effortText(x)}<small class="eff">{effortText(x)}</small>{/if}
+												{#if x.drops?.length}<small class="eff">{dropLine(x, it.tracking)}</small>{/if}
+											{:else if up}<small>antippen</small>{/if}
+										</button>
+									{/each}
+								</div>
+								{#if plus}
+									<!-- Geht gerade nichts, öffnet „+“ kein Sheet ohne Handlung, sondern sagt in einer Blase, ab wann es geht -->
+									<button class="plusbtn" class:none={plus.none} aria-haspopup={plus.none ? undefined : 'dialog'} aria-disabled={plus.none ? 'true' : undefined} aria-expanded={plus.none ? plusWhyOpen === it.id : undefined} aria-controls={plus.none && plusWhyOpen === it.id ? `plus-${it.id}` : undefined} aria-label="Aufwärm- oder Drop-Satz zu {it.name}" onclick={() => openPlus(it)}><Plus /></button>
+								{/if}
 							</div>
-							{#if askable(it)}
-								<RirPicker reveal title="Satz {rirAsk.index + 1} · Wdh in Reserve?" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {it.name}" onpick={(v) => pickRir(it, rirAsk.index, v)} />
-							{/if}
-							{#if canDrop(it) && setsOf(it).length}
-								<button class="dropbtn" onclick={() => openDrop(it)}><Plus aria-hidden="true" />Drop-Satz</button>
-							{/if}
+							{#if plus?.none && plusWhyOpen === it.id}<p class="tl-bubble" id="plus-{it.id}">{plusWhy(plus)}</p>{/if}
 						{:else if it.type === 'timer'}
 							{#if s.fin.parts?.[it.id]}
 								{@const p = s.fin.parts[it.id]}
 								{@const label = sectionLabel(it.id)}
-								<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
-									{#each activitiesFor(it.cardio?.activity) as a (a.key)}
-										<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
-									{/each}
-								</div>
+								{#if p.device && !actsOpen[it.id]}
+									<!-- Aktivität steht schon fest (Vorgabe bzw. zuletzt gewählt): eine Zeile statt acht Knöpfe (E8) -->
+									<!-- Bei Draußen-Vorgabe trägt schon der Kartentitel die Aktivität: dann kein zweites Mal (keine Dublette) -->
+									<div class="actline">
+										{#if outdoorItem(it)}<span></span>{:else}
+											<ActivityIcon key={p.device} />
+											<span>{activityLabel(p.device)}</span>
+										{/if}
+										<button class="tl-textbtn" aria-expanded="false" aria-label="Aktivität {label} ändern: {activityLabel(p.device)}" onclick={() => (actsOpen[it.id] = true)}>{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}</button>
+									</div>
+								{:else}
+									<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
+										{#each activitiesFor(it.cardio?.activity) as a (a.key)}
+											<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
+										{/each}
+									</div>
+								{/if}
 								{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
 								{#if activityFields(p.device).length}
 									<div class="nums">
@@ -1274,30 +1400,34 @@
 								{/if}
 							{/if}
 							{@const left = timerLeft(timer(it), now)}
+							{@const mins = Math.round(secOf(it) / 60)}
 							<div class="timer" data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
-								<div class="dial" role="timer" aria-label="Restzeit {fmt(left)}">
+								<div class="dial">
 									<svg viewBox="0 0 120 120" aria-hidden="true">
 										<circle class="track" cx="60" cy="60" r="54" />
 										<circle class="fill" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / secOf(it)) * 100)} 100" />
 									</svg>
-									<span class="tm">{fmt(left)}</span>
-									<small class="of">von {Math.round(secOf(it) / 60)} min</small>
+									<span class="tm" role="timer" aria-label="Restzeit {fmt(left)}">{fmt(left)}</span>
+									<!-- Dauer ändern erst nach einem Tipp auf „von X min“ (E8): die fünf Knöpfe stehen sonst nur im Weg -->
+									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="von {mins} min – Dauer {sectionLabel(it.id)} ändern" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>von {mins} min</button>
 								</div>
 								<div class="tbtns">
 									<button class="primary go" onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
 									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={() => toggleCheck(it)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
-							<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
-								<button onclick={() => adjustDur(it, -5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
-								<button onclick={() => adjustDur(it, -1)} aria-label="Dauer {sectionLabel(it.id)} 1 Minute kürzer">−1</button>
-								<span class="dv"><b>{Math.round(secOf(it) / 60)}</b> min</span>
-								<button onclick={() => adjustDur(it, 1)} aria-label="Dauer {sectionLabel(it.id)} 1 Minute länger">+1</button>
-								<button onclick={() => adjustDur(it, 5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten länger">+5</button>
-							</div>
+							{#if durOpen[it.id]}
+								<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
+									<button onclick={() => adjustDur(it, -5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
+									<button onclick={() => adjustDur(it, -1)} aria-label="Dauer {sectionLabel(it.id)} 1 Minute kürzer">−1</button>
+									<span class="dv"><b>{mins}</b> min</span>
+									<button onclick={() => adjustDur(it, 1)} aria-label="Dauer {sectionLabel(it.id)} 1 Minute länger">+1</button>
+									<button onclick={() => adjustDur(it, 5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten länger">+5</button>
+								</div>
+							{/if}
 							{#if zone2Block(it)}
 								<div class="secacts">
-									<button class="add" onclick={() => addSection(it.block)}>+ Weiteres Gerät</button>
+									<button class="add" onclick={() => addSection(it.block)}><Plus aria-hidden="true" />Weiteres Gerät</button>
 									{#if removable(it)}<button class="rm" onclick={() => removeSection(it.id)} aria-label="{sectionLabel(it.id)} entfernen">Entfernen</button>{/if}
 								</div>
 							{/if}
@@ -1317,62 +1447,71 @@
 			{/if}
 		</nav>
 		{:else}
-		<section class="card fin">
-			<h2>Einheit abschließen</h2>
+		<section class="card fin" aria-labelledby="fin-title">
+			<h2 id="fin-title">Einheit abschließen</h2>
+			<!-- Kennzahlenzeile (N19): Dauer · Sätze x/y · Zone 2 -->
+			<p class="kpis">{#each finKpis as k, i (k)}{#if i}{' · '}{/if}<span>{k}</span>{/each}</p>
 			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to} min</p>{/if}
-			<p class="mute">{loggedSets} {loggedSets === 1 ? 'Satz' : 'Sätze'} erfasst · Dauer {fmt(elapsed)}</p>
 			{#if hrSum}
 				<p class="hrsum" role="status"><Heart aria-hidden="true" />Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Zone 2 ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
 			{/if}
-			<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />
 			<div class="rpe">
-				<span class="row2"><span>Anstrengung der Einheit</span><b class="rv">{s.fin.rpe ? `${s.fin.rpe}/10 · ${rpeLabel(s.fin.rpe)}` : 'antippen'}</b></span>
-				<div class="rpegrid" role="radiogroup" aria-label="Anstrengung der Einheit">
+				<span class="rq" id="rpe-q">Anstrengung der Einheit</span>
+				<div class="rpegrid" role="radiogroup" aria-labelledby="rpe-q">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
-						<button role="radio" aria-checked={s.fin.rpe === v} aria-pressed={s.fin.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => { s.fin.rpe = s.fin.rpe === v ? 0 : v; persist(); }}>{v}</button>
+						<button role="radio" aria-checked={s.fin.rpe === v} aria-pressed={s.fin.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => { s.fin.rpe = s.fin.rpe === v ? 0 : v; persist(); }}>{#if s.fin.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
 					{/each}
 				</div>
-				<span class="scale"><span>1 sehr, sehr leicht</span><span>10 maximal</span></span>
+				<p class="rv">{#if s.fin.rpe}Anstrengung <b>{`${s.fin.rpe}/10 · ${rpeLabel(s.fin.rpe)}`}</b>{:else}1 = sehr, sehr leicht · 10 = maximal{/if}</p>
 			</div>
-			{#if s.fin.parts}
-				{#each sections as x (x.id)}
-					{@const id = x.id}
-					{@const label = x.label}
-					{#if s.fin.parts[id] && !skipped(x.block)}
-						{@const p = s.fin.parts[id]}
-						<Disclosure class="part" bind:open={openParts[id]} style="--dc-min: 56px">
-							{#snippet summary()}
-								<span class="ptitle"><b>{label}</b><small>{p.device ? activityLabel(p.device) : 'Aktivität wählen'} · {partMinutes(id)} min{#if p.avg_hr}{' · '}<Heart class="hr-ico" role="img" aria-label="Ø Puls" />{p.avg_hr}{/if}</small></span>
-							{/snippet}
-							{#snippet trail()}<span class="chg" aria-hidden="true">Ändern</span>{/snippet}
-							<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
-								{#each activitiesFor(presetOf(x.block)) as a (a.key)}
-									<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
-								{/each}
-							</div>
-							{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
-							<div class="nums">
-								<label>Minuten <input inputmode="decimal" placeholder={String(partAuto(id))} bind:value={p.minutes} onchange={persist} aria-label={minLabel(x)} /></label>
-								{#each activityFields(p.device) as f (f)}
-									<label>{DETAIL_LABELS[f]} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{DETAIL_LABELS[f]} {label}" /></label>
-								{/each}
-								<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="optional" /></label>
-							</div>
-							{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="{label} entfernen">Gerät entfernen</button>{/if}
-						</Disclosure>
-					{/if}
-				{/each}
-				<button class="add" onclick={() => addSection()}>+ Weiteres Gerät</button>
-			{/if}
-			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z. B. Brustpresse links leichtes Ziehen"></textarea></label>
-			<button class="primary save" disabled={saving} onclick={finish}>Einheit speichern</button>
-			<button class="discard" onclick={resumeTraining}>Zurück zum Training</button>
+			<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />
+			<div class="tl-acc finacc">
+				{#if s.fin.parts}
+					{#each sections as x (x.id)}
+						{@const id = x.id}
+						{@const label = x.label}
+						{#if s.fin.parts[id] && !skipped(x.block)}
+							{@const p = s.fin.parts[id]}
+							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={p.device ? [] : [{ text: 'Gerät wählen', tone: 'info' }]}>
+								{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
+								{#snippet teaser()}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{#if p.avg_hr}{' · '}Ø Puls {p.avg_hr}{/if}{/snippet}
+								<div class="partbody">
+									<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
+										{#each activitiesFor(presetOf(x.block)) as a (a.key)}
+											<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
+										{/each}
+									</div>
+									{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
+									<div class="nums">
+										<label>Minuten <input inputmode="decimal" placeholder={String(partAuto(id))} bind:value={p.minutes} onchange={persist} aria-label={minLabel(x)} /></label>
+										{#each activityFields(p.device) as f (f)}
+											<label>{DETAIL_LABELS[f]} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{DETAIL_LABELS[f]} {label}" /></label>
+										{/each}
+										<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="optional" /></label>
+									</div>
+									{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="{label} entfernen">Gerät entfernen</button>{/if}
+								</div>
+							</Disclosure>
+						{/if}
+					{/each}
+				{/if}
+				<Disclosure class="notepart" variant="teaser" title="Notiz" icon={NotebookPen} teaser={s.fin.note?.trim() || 'keine'} bind:open={noteOpen}>
+					<label class="notelbl">Notiz zur Einheit <textarea rows="3" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z. B. Brustpresse links leichtes Ziehen"></textarea></label>
+				</Disclosure>
+			</div>
+			{#if s.fin.parts}<button class="tl-textbtn addpart" onclick={() => addSection()}><Plus aria-hidden="true" />Weiteres Gerät</button>{/if}
 		</section>
+		<!-- Feste Leiste (N19). Felder darüber bleiben über scroll-padding sichtbar; in iOS liegt die Leiste bei offener
+		     Tastatur hinter ihr (fest am Layout-Viewport) und verdeckt kein Feld. -->
+		<div class="finbar">
+			<button class="secondary" onclick={resumeTraining} aria-label="Zurück zum Training">Zurück</button>
+			<button class="primary save" disabled={saving} onclick={finish}>Einheit speichern</button>
+		</div>
 		{/if}
 	</main>
 
 	<!-- Über Leiste bzw. Pausen-Panel; bei offenem Sheet (Übersicht, Steuerung …) stellt sich UndoToast selbst über dessen Oberkante -->
-	<UndoToast {toast} up={restLeft > 0 && !overview} bottom={84 + Math.max(0, restH - REST_BASE_H)} onundo={undoToast} />
+	<UndoToast {toast} up={restLeft > 0 && !overview} bottom={TOAST_BOTTOM + Math.max(0, restH - REST_BASE_H)} top={toastTop} onundo={undoToast} onaction={actToast} />
 
 	<div class="rest" class:show={restLeft > 0} bind:clientHeight={restH} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
 		{#if s.rest?.done}<p class="rdone"><Check aria-hidden="true" />Geschafft: {s.rest.done}</p>{/if}
@@ -1430,7 +1569,7 @@
 				{/if}
 				{#if histView.tracking === 'weight_reps'}
 					{@const setup = setupOf(histView.key)}
-					<h3 class="sec tl-card-title">Scheibenrechner</h3>
+					<h3 class="sec tl-card-title" id="platesec">Scheibenrechner</h3>
 					<SettingRow class="tgl" title="Mit Scheiben beladen" checked={!!setup} onchange={(e) => togglePlates(histView.key, e.currentTarget.checked)} />
 					{#if setup}
 						<NumStepper value={kgIn(setup.base)} step={2.5} max={300} label="Leergewicht (kg)" name="Leergewicht {histView.name}" onchange={(v) => setPlateBase(histView.key, v)} />
@@ -1462,6 +1601,39 @@
 				{#if !histView.locked}<button class="primary" onclick={saveNote}>Notiz speichern</button>{/if}
 				<button onclick={() => (histFor = null)}>Schließen</button>
 			
+		{/if}
+	</BottomSheet>
+
+	<BottomSheet open={!!moreFor} onclose={() => (moreFor = null)} title={moreView?.name ?? ''}>
+		{#if moreView}
+			{@const it = moreView}
+			{#if it.hint}<p class="mute">{it.hint}</p>{/if}
+			{#if notes[it.key]}<p class="mnote"><NotebookPen aria-hidden="true" />{notes[it.key]}</p>{/if}
+			<div class="morelist">
+				<button class="secondary" aria-label="Hilfe zu {it.name}" onclick={() => moreHelp(it)}><Info aria-hidden="true" />Hilfe zur Übung</button>
+				<button class="secondary" aria-label="Verlauf und Notiz zu {it.name}" onclick={() => openHistory(it)}><NotebookPen aria-hidden="true" />Verlauf und Notiz</button>
+				{#if it.tracking === 'weight_reps'}
+					<button class="secondary" onclick={() => openHistory(it, 'platesec')}><Disc aria-hidden="true" />Scheibenrechner</button>
+				{/if}
+				{#if (it.tracking === 'weight_reps' && !setupOf(it.key)) || it.tracking === 'assisted'}
+					<button class="secondary" onclick={() => openHistory(it, 'stepsec')}><Weight aria-hidden="true" />Kleinster Gewichtsschritt</button>
+				{/if}
+			</div>
+			<button class="tl-textbtn mclose" onclick={() => (moreFor = null)}>Schließen</button>
+		{/if}
+	</BottomSheet>
+
+	<BottomSheet open={!!plusFor} onclose={() => (plusFor = null)} title="Aufwärm- oder Drop-Satz">
+		{#if plusView}
+			{@const o = plusView.opts}
+			<p class="mute">{plusView.it.name}</p>
+			<div class="morelist">
+				{#if o.warm}
+					<button class="secondary plusopt" disabled={!o.warm.ok} onclick={plusWarm}><Plus aria-hidden="true" /><span><b>Aufwärmsätze</b><small>{o.warm.ok ? plusView.warm : o.warm.why}</small></span></button>
+				{/if}
+				<button class="secondary plusopt" disabled={!o.drop.ok} onclick={plusDrop}><Plus aria-hidden="true" /><span><b>Drop-Satz</b><small>{o.drop.ok ? `nach Satz ${plusView.after}` : o.drop.why}</small></span></button>
+			</div>
+			<button class="tl-textbtn mclose" onclick={() => (plusFor = null)}>Abbrechen</button>
 		{/if}
 	</BottomSheet>
 
@@ -1623,6 +1795,14 @@
 	.step { margin-top: 10px; }
 	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
 	.crumb em { font-style: normal; text-transform: none; letter-spacing: 0; }
+	.crumb .cl { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+	/* Blockhinweis: im ersten Schritt als Text, der Info-Knopf dort nur unter 390 px (zweizeiliger Text kostete das Satzraster) */
+	.crumb :global(.bhinfo.first) { display: none; }
+	.bhbub { margin: 6px 0 4px; }
+	@media (max-width: 389px) {
+		.crumb :global(.bhinfo.first) { display: inline-grid; }
+		.bhint { display: none; }
+	}
 	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: anywhere; }
 	.then { margin: 16px 2px 0; font-size: 14px; color: var(--mute); }
 	.then b { color: var(--ink); font-weight: 600; }
@@ -1662,10 +1842,26 @@
 
 	.it, .fin, .block { scroll-margin-top: 96px; }
 	.it { background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); padding: 14px; margin-top: 10px; transition: border-color .2s, opacity .2s; }
+	/* Übungskarte kompakt (Verschlanken N18): beide Übungen eines Supersatzes samt Satzraster über der Schrittnavigation */
+	.it.sc { padding: 10px 12px; margin-top: 8px; }
+	/* Kopf als Raster: Knöpfe nur neben dem Namen, Planzeile, Markierung und Tausch darunter über die ganze Breite (eine Zeile statt zwei) */
+	.it.sc .head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'tag name swap more'; gap: 0 8px; align-items: center; }
+	/* Einzelübung ohne Supersatz-Kachel: keine leere Spur samt Abstand, Name bündig mit der Planzeile darunter */
+	.it.sc:not(:has(.tag)) .head { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name swap more'; }
+	.it.sc .ttl2 { display: contents; }
+	.it.sc .tag { width: 28px; height: 28px; font-size: 17px; grid-area: tag; }
+	.it.sc h3 { grid-area: name; }
+	.it.sc .swapbtn { grid-area: swap; }
+	.it.sc .more { grid-area: more; }
+	.it.sc .ttl2 > p { grid-column: 1 / -1; }
+	.it.sc .info { margin-block: -6px; }
+	/* Markierung als Kurzwort mit 44-px-Ziel in der Kopfzeile (wie die Rundknöpfe −6 px, damit die Zeile nicht wächst) */
+	/* Meiden/Klären als Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase (Review E8) */
+	.exflag { display: inline-flex; vertical-align: middle; min-height: 44px; margin: -12px 0 -12px 2px; padding: 0 2px; background: transparent; border: 0; border-radius: var(--radius-control); white-space: nowrap; }
 	.it.ok { background: var(--soft); border-color: transparent; }
 	.it.ok h3 { color: var(--mute); }
 	.head { display: flex; align-items: flex-start; gap: 12px; }
-	.ttl2 { flex: 1; }
+	.ttl2 { flex: 1; min-width: 0; }
 	.badge { display: inline-block; font: 700 11px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
 	.it h3 { font-size: 17px; line-height: 1.3; margin: 0; }
 	.plan { margin: 2px 0 0; font-size: 14px; color: var(--mute); }
@@ -1679,13 +1875,21 @@
 		background: var(--soft); border: 0; color: var(--ink);
 	}
 	.hint { margin: 10px 0 0; font-size: 14px; color: var(--mute); }
+	/* Eine Hinweiszeile fester Höhe (G): so hoch wie die Reserve-Frage, damit nach einem Satz nichts springt */
+	.hl { --hint-h: 72px; min-height: var(--hint-h); margin-top: 4px; display: grid; align-content: start; }
+	.hl .hint, .hl .note { margin: 0; font-size: 13px; line-height: 1.35; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.hl .note { color: var(--ink); font-weight: 600; }
+	.hl .note :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapbtn { font: 700 20px var(--font-sans); color: var(--ink); }
-	.swapped :global(svg), .last .note :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+	.swapped :global(svg), .mnote :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped { margin: 2px 0 0; font-size: 13px; color: var(--info-ink); font-weight: 600; }
 	.rpe { display: grid; gap: 8px; font-size: 15px; }
-	.rv { font-size: 15px; }
+	.rq { font-weight: 600; }
+	.rv { font-size: 15px; color: var(--mute); }
+	.rv b { color: var(--ink); }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); }
+	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); gap: 2px; }
+	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
 	/* Gewählt getönt, nicht gefüllt (Verschlanken N7): Anstrengung, Aktivität, erfasste Sätze und Haken */
 	.rpegrid button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -1698,36 +1902,42 @@
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
 	.nums label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
-	.last { margin: 6px 0 0; width: 100%; display: grid; justify-content: start; justify-items: start; gap: 2px; text-align: left; padding: 6px 0; min-height: 44px; background: transparent; border: 0; color: var(--info-ink); font-size: 14px; font-weight: 500; }
-	.last .note { color: var(--ink); font-size: 14px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+	.last { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 2px; text-align: left; padding: 0; min-height: 44px; background: transparent; border: 0; color: var(--info-ink); font-size: 14px; font-weight: 600; }
+	.last .lt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.last :global(svg) { width: 16px; height: 16px; flex: none; }
+	.mnote { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+	.morelist { display: grid; gap: 8px; }
+	.morelist button { justify-content: flex-start; gap: 10px; text-align: left; }
+	.morelist button :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
+	.plusopt span { display: grid; gap: 1px; min-width: 0; }
+	.plusopt small { font-size: 13px; color: var(--mute); font-weight: 400; }
+	/* Gesperrt: nur Titel und Icon gedimmt, der Grund bleibt voll lesbar (wie .tl-choice:disabled) */
+	.plusopt:disabled { opacity: 1; cursor: not-allowed; }
+	.plusopt:disabled b, .plusopt:disabled > :global(svg) { opacity: .45; }
+	.mclose { justify-self: center; }
 	.notefield { display: grid; gap: 4px; font-size: 15px; }
 	.notefield small { font-size: 13px; }
 	.sec { margin: 8px 0 0; font-size: 16px; }
 	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
 	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: var(--radius-control); }
 	.hist small { color: var(--mute); font-size: 13px; }
-	/* Raster wie im Musterbuch: links das Icon, rechts Titel, Begründung und „Übernehmen“ untereinander – der Titel hat die ganze Breite */
-	.prog-hint {
-		display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; align-items: start; margin-top: 10px; padding: 10px 12px;
-		border-radius: var(--radius-control); background: var(--success-soft); border: 1px solid color-mix(in oklch, var(--success) 45%, transparent);
-	}
-	.prog-hint > :global(svg) { width: 18px; height: 18px; margin-top: 2px; color: var(--success-ink); }
-	.ph-body { display: grid; gap: 2px; min-width: 0; }
-	.ph-title { font-size: 15px; line-height: 1.35; }
+	/* Steigerung/Rückstufung in der Hinweiszeile: Titel mit Wert und „i“ (Begründung in der Blase), darunter „Übernehmen“.
+	   Ohne Fläche, damit die Zeile so hoch bleibt wie die Reserve-Frage (N18). */
+	.prog-hint { display: grid; gap: 4px; justify-items: start; }
+	.ph-row { display: flex; align-items: center; gap: 8px; min-height: 26px; width: 100%; }
+	.ph-row > :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success-ink); }
+	.prog-hint.down .ph-row > :global(svg) { color: var(--info-ink); }
+	.ph-title { font-size: 15px; line-height: 1.3; min-width: 0; }
 	.ph-val { white-space: nowrap; }
-	/* Rückstufung: kein Fehler, nur ein ruhiger Hinweis */
-	.prog-hint.down { background: var(--info-soft); border-color: color-mix(in oklch, var(--info) 40%, transparent); }
-	.prog-hint.down > :global(svg) { color: var(--info-ink); }
-	.prog-hint.down button { background: var(--info); color: var(--on-info); }
-	.prog-hint small { font-size: 13px; line-height: 1.3; color: var(--mute); }
-	.prog-hint button, .ok-mark { grid-column: 2; justify-self: start; }
-	.prog-hint button { background: var(--success); border: 0; color: var(--on-success); }
-	.ok-mark { font-size: 14px; font-weight: 600; color: var(--success-ink); min-height: 24px; display: inline-flex; align-items: center; gap: 4px; }
+	.prog-hint .tl-bubble { margin: 0; justify-self: stretch; }
+	.prog-hint .secondary { min-height: 44px; padding-inline: 14px; }
+	.ok-mark { font-size: 14px; font-weight: 600; color: var(--success-ink); min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
 	.ok-mark :global(svg) { width: 16px; height: 16px; }
 
 	.steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+	.it .steppers { gap: 8px; margin-top: 6px; }
 	.steppers.one { grid-template-columns: 1fr; }
-	.watch { min-height: 50px; gap: 6px; font-variant-numeric: tabular-nums; }
+	.watch { min-height: 44px; gap: 6px; font-variant-numeric: tabular-nums; }
 	.watch :global(svg) { width: 20px; height: 20px; }
 	.watch.running { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 	.addkg { margin-top: 10px; gap: 6px; border-style: dashed; background: transparent; }
@@ -1737,21 +1947,33 @@
 	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--control-border); border-radius: var(--radius-control); overflow: hidden; background: var(--bg); }
 	.row input { border: 0; border-radius: 0; text-align: center; font: 700 20px var(--font-sans); padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; font-size: 24px; background: var(--soft); }
+	/* Stepper der Übungskarte 44 px (V15 b), Einheit im Feld; das Satz-Sheet behält 48 px */
+	.it .st, .it .fld { min-height: 0; height: 44px; }
+	/* Einheit unter der Zahl statt daneben: bei 360 px blieben neben „kg“ sonst nur gut 30 px für „62,5“ (G) */
+	.fld { position: relative; display: block; min-width: 0; cursor: text; }
+	.fld input { height: 100%; min-height: 0; padding: 0 2px 13px; font-size: 19px; }
+	.unit { position: absolute; inset: auto 0 5px; text-align: center; pointer-events: none; font-size: 11px; line-height: 13px; font-weight: 600; color: var(--mute); white-space: nowrap; }
 	/* Im verbundenen Stepper würde Skalieren abgeschnitten: stattdessen tönen */
 	.row .st:active { transform: none; background: color-mix(in oklch, var(--soft), var(--ink) 12%); }
 	.tap { margin: 12px 0 0; }
-	.sets { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+	.setrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 6px; }
+	.setrow.plus { grid-template-columns: minmax(0, 1fr) 44px; }
+	.sets { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+	/* Nächster Satz in Supersatz-Reihenfolge: betonter Rahmen, keine Fläche (gewählt ist nie eine Aktionsfläche, N7) */
+	.set.next { border-color: var(--primary); }
+	.plusbtn { min-height: 56px; padding: 0; background: transparent; border-style: dashed; }
+	.plusbtn :global(svg) { width: 20px; height: 20px; }
+	.plusbtn.none { border-color: var(--border); color: var(--mute); }
 	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: 16px; border-width: 2px; }
 	.set small { font: 500 12px var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
 	.set[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 	.set .eff { font-weight: 600; opacity: .85; }
 	/* Auf der Tönung reicht -ink nur knapp (≥ 4,5 : 1): dort keine Abschwächung über die Deckkraft */
 	.set[aria-pressed='true'] small, .set[aria-pressed='true'] .eff { opacity: 1; }
-	.platebtn, .warmbtn, .dropbtn { margin-top: 10px; gap: 8px; }
+	.platebtn { margin-top: 8px; gap: 8px; }
 	.platebtn { width: 100%; justify-content: flex-start; background: var(--soft); border-color: transparent; font-variant-numeric: tabular-nums; }
 	.platebtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.warmbtn, .dropbtn { background: transparent; border-style: dashed; }
-	.platebtn :global(svg), .warmbtn :global(svg), .dropbtn :global(svg) { width: 18px; height: 18px; flex: none; }
+	.platebtn :global(svg) { width: 18px; height: 18px; flex: none; }
 	.stepchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 	.stepchips :global(.tl-chip) { padding: 0; font-variant-numeric: tabular-nums; }
 	.drops { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -1761,7 +1983,7 @@
 	.budget { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); font-size: 14px; }
 	.budget p { margin: 0; }
 	.budget ul { margin: 0; padding-left: 18px; color: var(--mute); }
-	.it.ok .sets { margin-top: 10px; }
+	.it.ok .setrow { margin-top: 10px; }
 
 	/* Ring wie im Wochendiagramm: Zone 2 in --c-z2, Aufwärmen, Cardio und Cool-down in --c-warm (G) */
 	.timer { display: grid; justify-items: center; gap: 14px; margin-top: 14px; --rc: var(--c-warm); }
@@ -1774,7 +1996,11 @@
 	.dial .fill { stroke: var(--rc); stroke-linecap: round; }
 	.timer:not(.running) .dial .fill { opacity: .6; transition: stroke-dasharray 300ms var(--ease-out); }
 	.tm { position: relative; font: 700 52px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.of { position: relative; font-size: 13px; color: var(--mute); margin-top: 2px; }
+	/* „von X min“ öffnet die Dauer-Knöpfe (E8): Textknopf mit 44 px Trefferfläche im Ring */
+	.of { position: relative; min-height: 44px; margin-bottom: -12px; padding: 0 10px; background: transparent; border: 0; font-size: 14px; font-weight: 600; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+	.actline { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+	.actline span { flex: 1; min-width: 0; font-weight: 600; }
+	.actline :global(.act-ico) { width: 22px; height: 22px; flex: none; color: var(--icon); }
 	.tbtns { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 10px; width: 100%; }
 	.go { min-height: 52px; font-size: 17px; gap: 8px; }
 	.go :global(svg) { width: 20px; height: 20px; }
@@ -1789,29 +2015,32 @@
 	.dv b { font: 700 22px var(--disp); color: var(--ink, inherit); }
 	.secacts { display: flex; gap: 8px; margin-top: 10px; }
 	.secacts .add { flex: 1; }
-	.add { min-height: 44px; border-style: dashed; background: transparent; }
+	.add { min-height: 44px; border-style: dashed; background: transparent; gap: 6px; }
+	.add :global(svg), .addpart :global(svg) { width: 18px; height: 18px; flex: none; }
 	.rm { min-height: 44px; background: transparent; color: var(--destructive-ink); }
 	.skip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px dashed var(--line); border-radius: var(--radius-control); font-size: 14px; color: var(--mute); }
 	.skip button { min-height: 44px; flex: none; }
 	.skip.on { border-style: solid; }
 
 	.fin { margin-top: 16px; display: grid; gap: 16px; }
-	.fin h2 { font-size: 30px; }
-	.fin :global(details.part) { border: 1px solid var(--line); border-radius: var(--card-radius); padding: 0 12px; }
-	.fin :global(details.part[open]) { padding-bottom: 12px; display: grid; gap: 10px; }
-	.ptitle { display: grid; }
-	.ptitle small { font-size: 14px; font-weight: 400; color: var(--mute); }
-	.ptitle :global(.hr-ico) { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; fill: currentColor; }
-	.chg { font-size: 14px; font-weight: 600; color: var(--info-ink); }
-	:global(details.part[open]) .chg { visibility: hidden; }
+	.fin h2 { font: var(--page-title-weight, 700) 22px/1.15 var(--font-heading); margin: 0; }
+	.kpis { margin: -8px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+	.kpis span { white-space: nowrap; }
 	.fin label { display: grid; gap: 6px; font-size: 15px; }
 	.fin p { margin: 0; }
-	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
 	.fin :global(.fin-sh) { --sv-size: 34px; }
-	.scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--mute); }
-	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-	.two input, .two select { width: 100%; }
-	.save { font-size: 17px; min-height: 52px; }
+	.finacc :global(.act-ico) { width: 22px; height: 22px; }
+	.partbody { display: grid; gap: 10px; }
+	.addpart { justify-self: start; gap: 6px; }
+	/* Feste Leiste wie die Schrittnavigation: „Zurück“ als Rahmen, „Einheit speichern“ als einzige Hauptaktion */
+	main.finmain { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+	.finbar {
+		position: fixed; inset: auto 0 0 0; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 8px;
+		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+		border-top: 1px solid var(--line);
+	}
+	:global(html:has(main.finmain)) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: scale(0.98); }
 	.discard { background: transparent; color: var(--mute); }
 

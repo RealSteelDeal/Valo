@@ -11,7 +11,7 @@
 	import { GEAR_FILTERS, gearAvailable, gearOf, gearShortText, ownGear } from './gear.js';
 	import { holder } from './gesture.js';
 	import Lock from '@lucide/svelte/icons/lock';
-	import { coach, exerciseFlags, areaLabel, stressLabel, stressShort } from './coach.js';
+	import { coach, exerciseFlag } from './coach.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 	import Info from '@lucide/svelte/icons/info';
@@ -83,11 +83,8 @@
 	const avail = $derived(gearAvailable(gearCoach));
 	const sections = $derived(pickerSections(exercises, { query, kind, group, gear, avail, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude }));
 	const flagsOf = (e) => {
-		const f = exerciseFlags(e, coachV);
-		if (f.avoid.length) return { avoid: true, text: `Meiden (${areaLabel(f.avoid[0].area) || 'Schulter'})` };
-		// Das Entscheidende zuerst und mit Kurzlabel, damit es am Handy ganz lesbar bleibt; volles Label im title
-		if (f.ask.length) return { avoid: false, text: `Mit Behandlungsteam klären: ${stressShort(f.ask[0].tag)}`, title: `${stressLabel(f.ask[0].tag)} – mit Behandlungsteam klären` };
-		return null;
+		const f = exerciseFlag(e, coachV);
+		return f && { avoid: f.tone === 'avoid', text: f.text, title: f.title };
 	};
 	// Teile der Meta-Zeile; jeder bricht nur als Ganzes um. Ohne Gerät mit Gewicht × Wdh ist das Gewicht freiwillig.
 	const metaParts = (e) => {

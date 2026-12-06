@@ -148,26 +148,27 @@ test('Akkordeon mit Teaser (N8): „Weitere Werte“ zeigt den Stand zugeklappt,
 	await expect(page.locator('#weitere-werte')).toHaveCount(0);
 });
 
-test('Cardio-Teile im Abschluss: Chevron neben „Ändern“, Puls mit Herz-Icon statt Glyphe', async ({ page }) => {
+test('Cardio-Teile im Abschluss als Akkordeon (N19): Piktogramm, Teaser, „Gerät wählen“, Puls ohne Glyphe', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	await startRoutine(page);
 	await endTraining(page);
 	const part = page.locator('details.part').first();
 	await expect(part.locator('summary svg.dc-chev')).toHaveCount(1);
-	await expect(part.locator('summary .chg')).toHaveText('Ändern');
 	expectOk(await disclosures(page), []);
-	// ohne gewählte Aktivität steht der Teil schon offen
-	await expect(part).toHaveAttribute('open', '');
+	// zugeklappt; ohne gewählte Aktivität markiert „Gerät wählen“ den Teil
+	await expect(part).not.toHaveAttribute('open', '');
+	await expect(part.locator('summary')).toContainText('Gerät wählen');
+	await part.locator('summary').click();
+	await part.getByRole('radio', { name: 'Rad', exact: true }).click();
 	await part.getByLabel(/^Ø Puls /).fill('128');
 	await part.getByLabel(/^Ø Puls /).blur();
 	await part.locator('summary').click();
 	await expect(part).not.toHaveAttribute('open', '');
-	await expect(part.locator('summary')).toContainText('128');
+	await expect(part.locator('summary')).not.toContainText('Gerät wählen');
 	// Trenner mit Leerzeichen auf beiden Seiten (Svelte kürzt Leerraum am Anfang eines {#if})
-	await expect(part.locator('summary small')).toHaveText(/^\S.* · \d+ min · 128$/);
+	await expect(part.locator('summary .dc-teaser')).toHaveText(/^Rad · \d+ min · Ø Puls 128$/);
 	await expect(part.locator('summary')).not.toContainText('♥');
-	await expect(part.locator('summary svg.hr-ico')).toHaveAttribute('aria-label', 'Ø Puls');
 });
 
 test('Reduzierte Bewegung: Chevron dreht ohne Animation', async ({ page }) => {

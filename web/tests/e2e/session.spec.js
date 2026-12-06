@@ -32,7 +32,8 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await expect(item(page, 'Latzug').locator('[aria-label="Satz 1"]')).toHaveAttribute('aria-pressed', 'true');
 
 	await endTraining(page);
-	await page.fill('textarea', 'Test-Notiz');
+	await page.locator('.fin summary', { hasText: 'Notiz' }).click();
+	await page.getByLabel('Notiz zur Einheit').fill('Test-Notiz');
 	// Schulterwert: Skala in der Beschriftung, Info-Knopf mit Blase unter der Zeile (Verschlanken N10)
 	const shoulder = page.getByLabel('Schulter (0 = keine, 10 = stark)');
 	await expect(shoulder).toHaveAttribute('type', 'range');
@@ -91,7 +92,7 @@ test('Vorwerte der letzten Einheit werden angezeigt und vorbelegt', async ({ pag
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal: 62,5 kg × 15 · 62,5 kg × 14');
+	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('zuletzt 62,5 kg × 15 · 62,5 kg × 14');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 });
 

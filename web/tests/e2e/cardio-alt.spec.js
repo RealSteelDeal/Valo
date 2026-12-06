@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -59,7 +59,7 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Latzug');
-	await card(page, 'Latzug').getByRole('button', { name: /Hilfe zu Latzug/ }).click();
+	await cardMenu(page, 'Latzug', /Hilfe zu Latzug/);
 	await expect(page.getByRole('dialog', { name: /Latzug/ })).toContainText('Unterstützte Klimmzüge, neutraler Griff');
 	await page.keyboard.press('Escape');
 	await card(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();
@@ -71,6 +71,11 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async ({ page }) => {
 	const db = await startKraft(page);
 	await endTraining(page);
+	// Teile zugeklappt (N19), ohne Gerät mit Markierung „Gerät wählen“
+	await expect(page.locator('.fin details.part[open]')).toHaveCount(0);
+	await expect(page.locator('.fin details.part', { hasText: 'Aufwärmen' }).locator('summary')).toContainText('Gerät wählen');
+	await openPart(page, 'Aufwärmen');
+	await openPart(page, 'Ausdauer');
 	const z2 = page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' });
 	await expect(page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' })).toBeVisible();
 	await z2.getByRole('radio', { name: 'Laufband gehen' }).click();
@@ -133,9 +138,9 @@ test('Vorbelegung aus dem Block schlägt die letzte Wahl', async ({ page }) => {
 	// Aufwärmen hat im Block keine Aktivität → letzte Wahl; Zone 2 kommt aus dem Block (Rudern, 120 W)
 	await expect(page.locator('details.part').nth(0).locator('summary')).toContainText('Crosstrainer');
 	await expect(page.locator('details.part').nth(1).locator('summary')).toContainText('Rudern');
-	await page.locator('details.part').nth(0).locator('summary').click();
+	await openPart(page, 'Aufwärmen');
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
-	await page.locator('details.part').nth(1).locator('summary').click();
+	await openPart(page, 'Ausdauer');
 	await expect(page.getByLabel('Watt Ausdauer')).toHaveValue('120');
 	await page.getByLabel('Ausdauer-Minuten').fill('20');
 	await saveSession(page);

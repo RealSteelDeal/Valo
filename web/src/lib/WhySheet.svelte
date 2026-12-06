@@ -10,7 +10,10 @@
 	import { Button } from './components/ui/button';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 
-	let { item = null, onclose, onok = null, onnever = null, okLabel = 'Verstanden', neverLabel = 'Nicht mehr zeigen' } = $props();
+	// lead: den Text des Hinweises oben noch einmal ganz zeigen (Tipp-Zeile der Übungskarte kürzt ihn auf zwei Zeilen)
+	let { item = null, onclose, onok = null, onnever = null, okLabel = 'Verstanden', neverLabel = 'Nicht mehr zeigen', lead = false } = $props();
+	const keepLead = holder();
+	const showLead = $derived(keepLead(item ? lead : null));
 	const keep = holder();
 	const view = $derived(keep(item));
 	// Aktionen und Beschriftungen gehören zum Inhalt: beim Ausblenden (item = null) bleibt der Fuß stehen, auch wenn
@@ -29,6 +32,7 @@
 <BottomSheet open={!!item} {onclose} title={view?.title || ''}>
 	{#if view}
 		<div class="why">
+			{#if showLead && view.text}<p class="lead">{view.text}</p>{/if}
 			{#if view.data?.lines?.length || view.data?.note}
 				<section>
 					<h3>Was die App sieht</h3>
@@ -67,6 +71,7 @@
 
 <style>
 	.why { display: grid; gap: 16px; }
+	.lead { margin: 0; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
 	h3 { margin: 0 0 6px; font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); }
 	ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.seen li { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }

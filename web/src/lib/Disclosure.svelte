@@ -4,7 +4,7 @@
 	summary: Text oder Snippet; trail: optionaler Zusatz vor dem Chevron (z. B. „Ändern“).
 	variant: 'default' (fett, Textfarbe), 'info' (Erklärung, 14 px in --info-ink) oder 'teaser' (Akkordeon mit Stand,
 	Verschlanken N8): title (bzw. summary) 16/600, darunter teaser (Text oder Snippet, Werte in <b>) in 13 px, höchstens
-	2 Zeilen, keine Frage; optional icon (Lucide-Komponente) links und flags = [{ text, tone: 'avoid' | 'ask' | 'info' | 'error' | 'changed' }] –
+	2 Zeilen, keine Frage; optional icon (Lucide-Komponente) bzw. lead (Snippet, z. B. Piktogramm einer Cardio-Aktivität) links und flags = [{ text, tone: 'avoid' | 'ask' | 'info' | 'error' | 'changed' }] –
 	„Nie verstecken“-Inhalte nur mit Markierung im Teaser (N9), die nie abgeschnitten wird; 'info' für Handlungsbedarf
 	ohne Gesundheitsbezug („1 offener Puls-Import“, N14), 'error' für eine Eingabe, die nicht gespeichert ist, 'changed' für „geändert“ (N15). Mehrere dürfen offen sein.
 	danger: Zeile einer endgültigen Aktion (Konto löschen): Icon und Titel in --destructive-ink.
@@ -23,7 +23,7 @@
 	import PencilLine from '@lucide/svelte/icons/pencil-line';
 
 	let {
-		summary, title, teaser, icon: Icon, flags = [], level, trail, children, open = $bindable(), variant = 'default',
+		summary, title, teaser, icon: Icon, lead, flags = [], level, trail, children, open = $bindable(), variant = 'default',
 		danger = false, class: cls = '', id, ...rest
 	} = $props();
 
@@ -58,7 +58,7 @@
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (summary ist selbst bedienbar; Enter/Leertaste lösen click aus) -->
 	<summary onclick={() => (tapped = true)}>
 		{#if isTeaser}
-			{#if Icon}<span class="dc-icon" aria-hidden="true"><Icon /></span>{/if}
+			{#if lead}<span class="dc-icon" aria-hidden="true">{@render lead()}</span>{:else if Icon}<span class="dc-icon" aria-hidden="true"><Icon /></span>{/if}
 			<span class="dc-body">
 				<span class="dc-title" role={level ? 'heading' : undefined} aria-level={level}>{@render text(heading)}</span>
 				{#if teaser}<span class="dc-teaser">{@render text(teaser)}</span>{/if}

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, saveSession, startRoutine, openPart } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -113,6 +113,7 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	await page.waitForTimeout(2500);
 	await endTraining(page);
 	await expect(page.locator('.hrsum')).toContainText('Ø 120 · max 120 · Zone 2');
+	await openPart(page, 'Aufwärmen');
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
 	await saveSession(page);
 	await expect.poll(() => db.sessions.length).toBe(1);
