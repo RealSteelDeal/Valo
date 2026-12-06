@@ -61,11 +61,11 @@
 	}
 	function setTime(time) {
 		if (!view.e || !/^\d{2}:\d{2}$/.test(time) || time === view.e.time) return;
-		apply(planEntry(view.day, time, view.r, isOptional(view.e)), time);
+		apply(planEntry(view.day, time, view.r, isOptional(view.e), view.e), time);
 	}
 	function setCounts(on) {
 		if (!view.e) return;
-		apply(planEntry(view.day, view.e.time, view.r, !on), on ? 'zählt zum Wochen-Soll' : 'Bonus');
+		apply(planEntry(view.day, view.e.time, view.r, !on, view.e), on ? 'zählt zum Wochen-Soll' : 'Bonus');
 	}
 </script>
 

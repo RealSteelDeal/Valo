@@ -697,3 +697,32 @@ func TestWeeklyNoShoulderForNewAccounts(t *testing.T) {
 		t.Fatal("leere Woche unterscheidet sich")
 	}
 }
+
+// Korrektur A8: Ein neues Konto ohne goal_log (Onboarding „Später“) hat kein Wochen-Soll; den Rückfall 2 Krafttage +
+// Zone 2 der Phase bekommen nur Bestandskonten (wie goalAt in goal.js).
+func TestWeeklyNoPhantomGoalForNewAccounts(t *testing.T) {
+	sun19 := time.Date(2026, 12, 13, 19, 0, 0, 0, vienna)
+	monday := time.Date(2026, 12, 7, 17, 0, 0, 0, vienna)
+	s, _ := setup(t, sun19)
+	fresh := newUser(t, nil)
+	setCreated(t, fresh, "2026-12-05 10:00:00.000Z")
+	save(t, "sessions", map[string]any{"user": fresh.Id, "kind": "kraft", "started": monday.UTC()})
+	w, err := s.SummarizeWeek(fresh, sun19)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.KraftSoll != 0 || w.Soll != 0 {
+		t.Fatalf("neues Konto ohne goal_log: Soll %d/%d, erwartet 0/0", w.KraftSoll, w.Soll)
+	}
+	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Zone 2 0 min · Weiteres Cardio 0 min" {
+		t.Fatalf("Text: %s", got)
+	}
+	legacy := newUser(t, nil)
+	w, err = s.SummarizeWeek(legacy, sun19)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.KraftSoll != 2 {
+		t.Fatalf("Bestandskonto ohne goal_log: Kraft-Soll %d, erwartet 2 (Rückfall)", w.KraftSoll)
+	}
+}

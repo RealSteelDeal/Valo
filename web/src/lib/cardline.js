@@ -70,7 +70,9 @@ export function plusWhy(opts) {
 export function blockHintParts(hint = '', names = []) {
 	const sides = new Set();
 	const rest = [];
-	for (const sentence of String(hint || '').split(/(?<=\.)\s+/)) {
+	// Ohne Lookbehind teilen: WebKit kennt ihn erst ab iOS 16.4, die App läuft ab iOS 15 (Korrektur A10)
+	const parts = String(hint || '').split(/\.\s+/);
+	for (const sentence of parts.map((p, i) => (i < parts.length - 1 ? `${p}.` : p))) {
 		const name = names.find((n) => n && sentence.startsWith(`${n}: `) && /\bje Seite\.?$/.test(sentence));
 		if (name) sides.add(name);
 		else if (sentence.trim()) rest.push(sentence.trim());

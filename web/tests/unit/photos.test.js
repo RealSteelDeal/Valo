@@ -6,7 +6,7 @@ import { pb } from '../../src/lib/pb.js';
 import {
 	stripMetadata, hasMetadata, fitSize, thumbCrop, MAX_EDGE, THUMB_W, THUMB_H, MAX_FILE_BYTES, MAX_THUMB_BYTES, PHOTO_LIMIT, POSES,
 	canUploadPlain, photosAvailable, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair, photoFileNames, groupsOf,
-	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, retryPendingPhoto, transientError, photoLimitReached, waitingText, photoForm, rejectText, fetchPhotoBlob, fileToken,
+	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, retryPendingPhoto, transientError, SEALED_RESET_TEXT, photoLimitReached, waitingText, photoForm, rejectText, fetchPhotoBlob, fileToken,
 	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY,
 	photoMode, photoView, photoTexts, photoImage, photoViewOf, PHOTO_VAULT, convertPhotos, conversionProgress, onConversion, convertedId,
 	uploadingPhotos, preparePhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine,
@@ -787,6 +787,31 @@ test('Bestandskonto: anderes Gerät hat eingeschaltet → Abweisung photo_plain 
 	assert.equal(st.forms[0].get('file').type, 'image/jpeg');
 	assert.equal(st.forms[1].get('file').type, 'application/octet-stream');
 	assert.equal(st.photos.length, 1);
+	assert.equal((await readPhotoQueue()).length, 0);
+});
+
+// Korrektur A6: Verschlüsselt aufgenommen (Bestandskonto mit e2e_on, gerade gesperrt), auf einem anderen Gerät
+// zurückgesetzt. Das Foto geht nicht still als Klartext-JPEG hoch, sondern wartet mit Hinweis; erst „Erneut hochladen“.
+test('Zweites Gerät nach Zurücksetzen: verschlüsselt aufgenommenes Foto nie still unverschlüsselt', async () => {
+	const uid = 'alt000000000009';
+	await forgetVaultKey();
+	const st = vaultServer({ id: uid, created: LEGACY_AT, e2e_on: true, crypt: CRYPT });
+	pb.authStore.save('token', { ...st.user });
+	await enqueuePhoto(QPHOTO);
+	assert.equal((await readPhotoQueue())[0].sealed, true);
+	await flushPhotos();
+	assert.equal(st.forms.length, 0, 'gesperrt: wartet');
+	// Anderes Gerät setzt zurück; dieses lernt den Stand (noteVault)
+	st.user.e2e_on = false;
+	st.user.crypt = null;
+	pb.authStore.save('token', { ...st.user });
+	await flushPhotos();
+	assert.equal(st.forms.length, 0, 'kein Klartext-Upload ohne Zustimmung');
+	const [it] = await readPhotoQueue();
+	assert.equal(it.error, SEALED_RESET_TEXT);
+	await retryPendingPhoto(it.client_id);
+	assert.equal(st.forms.length, 1);
+	assert.equal(st.forms[0].get('file').type, 'image/jpeg');
 	assert.equal((await readPhotoQueue()).length, 0);
 });
 

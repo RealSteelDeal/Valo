@@ -1,7 +1,7 @@
 import { pb } from './pb.js';
 import { uploadsHeld } from './consent.js';
 import { reachedServer } from './safeSend.js';
-import { newClientId } from './outbox.js';
+import { newClientId, storeOrFree } from './outbox.js';
 import { ACTIVITY_FIELDS } from './stats.js';
 
 // Warteschlange der Aktivitäten außerhalb des Studios (P4-1): Speichern legt den Eintrag immer zuerst hier ab
@@ -22,8 +22,14 @@ export function readActivityQueue() {
 		return [];
 	}
 }
-function write(items, uploaded = null) {
-	try { localStorage.setItem(ACTIVITY_QUEUE_KEY, JSON.stringify(items)); } catch { /* voll: bleibt im alten Stand */ }
+/** `strict`: ist der Speicher voll, Fehler `code: 'full'` statt still nichts (Ablegen und Ändern, Korrektur A5). */
+function write(items, uploaded = null, strict = false) {
+	try {
+		storeOrFree(ACTIVITY_QUEUE_KEY, JSON.stringify(items));
+	} catch (e) {
+		if (strict) throw e;
+		return; // Upload: bleibt im alten Stand, der nächste Durchlauf findet den Datensatz über die client_id
+	}
 	listeners.forEach((f) => f(items, uploaded));
 }
 /** Änderungen der Warteschlange; `uploaded` = eben hochgeladener Server-Datensatz (sonst null). */
@@ -73,10 +79,10 @@ export function updateUploadedActivity(id, fields) {
 
 const pick = (a) => Object.fromEntries(FIELDS.filter((k) => k in a).map((k) => [k, a[k]]));
 
-/** Neue Aktivität ablegen (Felder aus `activityFromForm`); gibt die client_id zurück. */
+/** Neue Aktivität ablegen (Felder aus `activityFromForm`); gibt die client_id zurück, wirft `code: 'full'` (A5). */
 export function enqueueActivity(fields) {
 	const client_id = newClientId(fields.started);
-	write([...readActivityQueue(), { ...pick(fields), client_id, error: '' }]);
+	write([...readActivityQueue(), { ...pick(fields), client_id, user: pb.authStore.record?.id || '', error: '' }], null, true);
 	return client_id;
 }
 
@@ -94,7 +100,7 @@ export function changePendingActivity(clientId, fn) {
 	if (i < 0) throw new Error('missing');
 	if (fn) items[i] = { ...items[i], ...pick(fn(items[i])), client_id: clientId, error: '' };
 	else items.splice(i, 1);
-	write(items);
+	write(items, null, true);
 }
 
 /** Laufender Upload (Promise) oder null. */
@@ -146,6 +152,7 @@ async function doFlush() {
 	for (const it of readActivityQueue()) {
 		// Inzwischen gelöscht (Konto gewechselt, Daten gelöscht)? Dann nicht mehr hochladen.
 		if (!readActivityQueue().some((x) => x.client_id === it.client_id)) continue;
+		if (it.user && it.user !== uid) continue; // Eintrag eines anderen Kontos (A12)
 		let rec = null;
 		try {
 			try {

@@ -10,7 +10,7 @@
 	import { staggerDelay } from '$lib/motion';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog } from '$lib/data';
-	import { readOutbox, onOutbox } from '$lib/outbox';
+	import { readOutbox, onOutbox, readUploaded, recentUploads } from '$lib/outbox';
 	import { loadSessionStats, pendingStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -28,6 +28,9 @@
 	let server = $state(null);
 	let offline = $state(false);
 	let outbox = $state(readOutbox());
+	// Eben hochgeladen (tl-outbox-done), solange der Serverstand älter ist als der Upload (A14)
+	let uploaded = $state(readUploaded());
+	let serverAt = $state('');
 	let notice = $state(null); // [kind, text]
 	let stats = $state({});
 	// Aktivitäten außerhalb des Studios stehen chronologisch zwischen den Einheiten (Konzept koerper-p4.md 3.1.1).
@@ -55,6 +58,20 @@
 				kind: s.kind,
 				pending: false
 			})),
+			...recentUploads(uploaded, offline ? '' : serverAt)
+				.filter((u) => !pendingIds.has(u.client_id) && !(server || []).some((s) => s.id === u.sessionId || (u.client_id && s.client_id === u.client_id)))
+				.map((u) => ({
+					href: `/einheiten/bearbeiten?id=${encodeURIComponent(u.sessionId)}`,
+					started: new Date(u.session.started),
+					name: u.session.title || catalog.templates.find((t) => (u.tplId ? t.id === u.tplId : t.key === u.tplKey))?.name || fallbackName(u.session.kind),
+					duration: u.session.duration_min,
+					line: summaryParts({ kind: u.session.kind, ...pendingStats(u), setsPlanned: u.session.sets_planned, kcal: kcalOf(u.session.kind, u.session.duration_min, u.cardio) }),
+					rpe: u.session.rpe,
+					shoulder: u.session.shoulder,
+					hr: u.session.hr_avg,
+					kind: u.session.kind,
+					pending: false
+				})),
 			...outbox.map((o) => ({
 				href: `/einheiten/bearbeiten?pending=${encodeURIComponent(o.client_id)}`,
 				started: new Date(o.session.started),
@@ -88,9 +105,10 @@
 	const order = $derived(new Map(rows.flatMap((m) => m.rows).slice(0, 6).map((r, i) => [r.href, staggerDelay(i)])));
 
 	function fetchList() {
+		const at = new Date().toISOString();
 		const sessions = pb.collection('sessions')
 			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg' })
-			.then((list) => ({ list, offline: false }), () => ({ list: [], offline: true }));
+			.then((list) => ({ list, offline: false, at }), () => ({ list: [], offline: true, at: '' }));
 		const stats = sessions.then((r) => (r.offline ? null : loadSessionStats(r.list.map((x) => x.id))));
 		const acts = pb.collection('activities')
 			.getFullList({ sort: '-started', fields: 'id,started,duration_min,type,intensity,km,client_id' })
@@ -109,24 +127,47 @@
 		notice = text ? ['ok', text] : ACT[q.get('aktivitaet')] || null;
 		loadCatalog().then((c) => (catalog = c));
 		let alive = true;
-		const src = cache ? (cache.src ||= fetchList()) : fetchList();
-		src.sessions.then((r) => {
-			if (!alive) return;
-			stagger = !staggered;
-			staggered = true;
-			if (stagger) setTimeout(() => (stagger = false), 1000);
-			server = r.list;
-			offline = r.offline;
-		});
-		src.stats.then((st) => alive && st && (stats = st));
-		src.acts.then((list) => alive && list && (actsServer = list));
-		const offAct = onActivityQueue((items, uploaded) => {
+		let latest = null;
+		const apply = (src, first) => {
+			latest = src;
+			src.sessions.then((r) => {
+				if (!alive || latest !== src) return;
+				if (first) {
+					stagger = !staggered;
+					staggered = true;
+					if (stagger) setTimeout(() => (stagger = false), 1000);
+				}
+				// Ein erneuter Abruf ohne Netz ersetzt keinen bekannten Serverstand
+				if (r.offline && server && !offline) return;
+				server = r.list;
+				offline = r.offline;
+				serverAt = r.at;
+			});
+			src.stats.then((st) => alive && latest === src && st && (stats = st));
+			src.acts.then((list) => alive && latest === src && list && (actsServer = list));
+		};
+		// Neu holen, sobald eine wartende Einheit hochgeladen ist bzw. das Netz zurück ist: Sonst verschwände die Zeile
+		// mit der Outbox, ohne als Server-Einheit wiederzukommen (Korrektur A14).
+		const refetch = () => {
+			const src = fetchList();
+			if (cache) cache.src = src;
+			apply(src, false);
+		};
+		apply(cache ? (cache.src ||= fetchList()) : fetchList(), true);
+		const offAct = onActivityQueue((items, done) => {
 			actQueue = items;
-			if (uploaded) actsUploaded = [...actsUploaded.filter((a) => a.id !== uploaded.id), uploaded];
+			if (done) actsUploaded = [...actsUploaded.filter((a) => a.id !== done.id), done];
 		});
-		const offOut = onOutbox((items) => (outbox = items));
+		const offOut = onOutbox((items) => {
+			const gone = outbox.some((o) => !items.some((x) => x.client_id === o.client_id));
+			outbox = items;
+			uploaded = readUploaded();
+			if (gone) refetch();
+		});
+		const online = () => offline && refetch();
+		window.addEventListener('online', online);
 		flushActivitiesIfWaiting();
-		return () => { alive = false; offAct(); offOut(); };
+		return () => { alive = false; offAct(); offOut(); window.removeEventListener('online', online); };
 	});
 	import KindIcon from '$lib/KindIcon.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -143,7 +184,7 @@
 	{#if server === null}
 		<!-- A4 c: Gerüst statt Text, sichtbar erst nach 300 ms (kürzere Ladezeiten blitzen nicht) -->
 		<Skeleton kind="list" label="Einheiten werden geladen …" testid="list-skeleton" class="slist-skel" />
-	{:else if !rows.length}
+	{:else if !rows.length && !offline}
 		<!-- Leerzustand (Einfach 3.3, R7 EmptyState): Titel, ein Satz, eine Aktion -->
 		<EmptyState icon={ListChecks} title="Noch keine Einheiten" text="Hier erscheinen deine Trainings. Starte eins auf der Startseite – oder trag ein vergangenes nach." card class="slist-empty" data-empty="">
 			<a class="btn primary" href="/">Zur Startseite</a>

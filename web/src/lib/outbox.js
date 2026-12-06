@@ -2,7 +2,7 @@ import { pb } from './pb.js';
 import { uploadsHeld } from './consent.js';
 import { cachedCatalog } from './data.js';
 import { traceForUpload } from './plantrace.js';
-import { reachedServer } from './safeSend.js';
+import { reachedServer, transientError } from './safeSend.js';
 
 // Gespeicherte Einheiten landen zuerst hier (localStorage) und werden
 // hochgeladen, sobald Netz und gültige Anmeldung da sind. Jeder Schritt wird
@@ -14,8 +14,28 @@ const listeners = new Set();
 export const readOutbox = () => {
 	try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
 };
+/** Text, wenn der Speicher des Geräts voll ist (Fehler mit `code: 'full'`, Korrektur A5). */
+export const FULL_TEXT = 'Speicher auf dem Gerät voll – nicht gespeichert. Bitte mit Netz noch einmal versuchen, dann lädt die App Wartendes hoch und macht Platz.';
+
+/**
+ * In localStorage schreiben; ist der Speicher voll, erst den Auswertungs-Cache `tl-stats` verwerfen (reiner Cache, kommt
+ * mit dem nächsten Abruf wieder) und noch einmal. Scheitert auch das, Fehler mit `code: 'full'` statt still nichts.
+ */
+export function storeOrFree(key, value) {
+	try {
+		localStorage.setItem(key, value);
+		return;
+	} catch { /* voll: Cache verwerfen */ }
+	try {
+		localStorage.removeItem('tl-stats');
+		localStorage.setItem(key, value);
+	} catch {
+		throw Object.assign(new Error('full'), { code: 'full' });
+	}
+}
+
 const writeOutbox = (items) => {
-	localStorage.setItem(KEY, JSON.stringify(items));
+	storeOrFree(KEY, JSON.stringify(items));
 	listeners.forEach((f) => f(items));
 };
 export const onOutbox = (f) => { listeners.add(f); return () => listeners.delete(f); };
@@ -58,16 +78,20 @@ export function updateUploaded(sessionId, fn) {
 /** client_id einer Einheit: Startzeit (Ziffern) + Zufall, eindeutig je Einheit und Gerät. */
 export const newClientId = (startedIso) => String(startedIso).replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
 
+/**
+ * Einheit ablegen. Wirft `code: 'full'`, wenn der Speicher voll ist: Dann ist nichts abgelegt, und die Einheit muss
+ * stehen bleiben (A5). `user` = Konto, dem sie gehört; der Upload nimmt sie nie unter einem anderen (A12).
+ */
 export function enqueue(entry) {
 	const items = readOutbox();
-	items.push({ ...entry, sessionId: null, doneSets: 0, doneCardio: 0, error: '' });
+	items.push({ ...entry, user: entry.user || pb.authStore.record?.id || '', sessionId: null, doneSets: 0, doneCardio: 0, error: '' });
 	writeOutbox(items);
 }
 
 let running = null;
 
 /**
- * Wartenden Eintrag ändern (fn liefert den neuen Eintrag) oder löschen (fn = null).
+ * Wartenden Eintrag ändern (fn liefert den neuen Eintrag) oder löschen (fn = null). Wirft 'full' bei vollem Speicher.
  * Nicht während eines Uploads: doFlush schreibt seinen Stand zurück und würde die
  * Änderung überschreiben; ein bereits angelegter Server-Datensatz wäre verwaist.
  */
@@ -76,7 +100,10 @@ export function changePending(clientId, fn) {
 	const items = readOutbox();
 	const i = items.findIndex((x) => x.client_id === clientId);
 	if (i < 0) throw new Error('missing');
-	if (items[i].sessionId) throw new Error('busy');
+	// Teilweise hochgeladen: Ändern ginge an den schon angelegten Sätzen vorbei. Mit dauerhaftem Fehler ('partial')
+	// bleibt nur Löschen; ohne Fehler läuft der Upload beim nächsten Anlass weiter ('busy'). Löschen geht immer, die
+	// Einheit am Server (`sessionId`) entfernt der Aufrufer vorher (A4).
+	if (items[i].sessionId && fn) throw new Error(items[i].error ? 'partial' : 'busy');
 	if (fn) items[i] = fn(items[i]);
 	else items.splice(i, 1);
 	writeOutbox(items);
@@ -96,14 +123,43 @@ async function findSession(clientId) {
 }
 
 /**
- * Kind-Datensatz anlegen. Kam die Antwort (2xx) nicht ganz an, ist er trotzdem angelegt und zählt als erledigt:
- * Anders als Einheiten (client_id) hätte ein zweiter Versuch keinen Schutz vor einem Duplikat.
+ * Kind-Datensatz anlegen (`list[i]` → `body`). Kam die Antwort (2xx) nicht ganz an, ist er trotzdem angelegt und zählt
+ * als erledigt: Anders als Einheiten (client_id) hätte ein zweiter Versuch keinen Schutz vor einem Duplikat. Fehlt die
+ * Antwort ganz (Status 0: Netz weg nach dem Absenden), ist offen, ob der Server ihn angelegt hat; der Eintrag merkt
+ * sich die Stelle (`unsure`), und der nächste Versuch zählt am Server nach (Korrektur A3): Gibt es dort mehr gleiche
+ * Datensätze als davor in der Liste, ist er angelegt. Sätze und Cardio-Teile gehen der Reihe nach hoch, deshalb ist
+ * höchstens dieser eine unklar.
  */
-async function created(create) {
+async function created(it, col, bodies, i, save) {
+	const body = bodies[i];
+	if (it.unsure?.col === col && it.unsure.i === i) {
+		const same = (a) => Object.keys(body).every((k) => !(k in a) || String(a[k] ?? '') === String(body[k] ?? ''));
+		const server = await pb.collection(col).getFullList({ filter: `session="${String(it.sessionId).replace(/[^0-9A-Za-z_]/g, '')}"` });
+		const before = bodies.slice(0, i).filter((b) => b && same(b)).length;
+		it.unsure = null;
+		if (server.filter(same).length > before) return;
+	}
 	try {
-		await create();
+		await pb.collection(col).create(body);
 	} catch (e) {
-		if (!reachedServer(e)) throw e;
+		if (reachedServer(e)) return;
+		if (e?.status === 0 && !e?.isAbort) { it.unsure = { col, i }; save(); }
+		throw e;
+	}
+}
+
+function ownerOf() {
+	try { return localStorage.getItem('tl-owner'); } catch { return null; }
+}
+
+/** Gibt es die Einheit am Server noch? false nur bei 404 (z. B. auf einem anderen Gerät gelöscht). */
+async function sessionGone(id) {
+	try {
+		await pb.collection('sessions').getOne(id);
+		return false;
+	} catch (e) {
+		if (e?.status === 404) return true;
+		throw e;
 	}
 }
 
@@ -111,68 +167,98 @@ async function doFlush() {
 	if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 	if (!pb.authStore.isValid) return;
 	if (uploadsHeld()) return; // Konto ab dem Stichtag ohne Einwilligung A (Freunde F6): Einheiten warten auf dem Gerät
+	const uid = pb.authStore.record?.id;
+	// Gerade ein anderes Konto angemeldet (anderer Tab), aber `claimDevice` hat die Daten des vorigen noch nicht
+	// entfernt: nichts unter dem neuen Konto hochladen, die Warteschlange gehört dem Besitzer in `tl-owner` (A12).
+	const owner = ownerOf();
+	if (!uid || (owner && owner !== uid)) return;
 	const { exercises, templates } = cachedCatalog();
 	const exId = Object.fromEntries(exercises.map((e) => [e.key, e.id]));
 	const tplId = Object.fromEntries(templates.map((t) => [t.key, t.id]));
 	const tplById = Object.fromEntries(templates.map((t) => [t.id, t]));
 	// Einheiten seit den Routinen merken sich die Vorlage per id (tplId), ältere nur per Schlüssel.
 	const templateOf = (it) => (it.tplId && tplById[it.tplId] ? it.tplId : tplId[it.tplKey] || '');
-	const uid = pb.authStore.record?.id;
 
-	let items = readOutbox();
-	while (items.length) {
-		const it = items[0];
-		// Fortschritt in den aktuellen Stand schreiben, nicht in die beim Start gelesene Liste: Was während des
-		// Uploads dazukam (enqueue einer neuen Einheit), ginge sonst verloren. Ist der Eintrag weg (Konto
-		// gewechselt, Daten gelöscht), nichts zurückschreiben.
+	// Der Reihe nach; ein abgewiesener Eintrag (dauerhafte 4xx) bleibt mit Fehler stehen, die nächsten gehen weiter
+	// (Korrektur A4, wie die Aktivitäten). Ein vorübergehender Fehler (Netz, Wartung, Anmeldung) bricht ab.
+	// Jeder Eintrag einmal je Durchlauf, auch die während des Uploads dazugekommenen; ein gelöschter (Konto gewechselt,
+	// Daten gelöscht) steht nicht mehr in der Liste.
+	const tried = new Set();
+	for (;;) {
+		let it = readOutbox().find((x) => !tried.has(x.client_id));
+		if (!it) return;
+		const id = it.client_id;
+		tried.add(id);
+		// Eintrag eines anderen Kontos (A12): nie unter diesem hochladen
+		if (it.user && it.user !== uid) continue;
+		// Fortschritt in den aktuellen Stand schreiben, nicht in eine beim Start gelesene Liste: Was während des
+		// Uploads dazukam (enqueue einer neuen Einheit), ginge sonst verloren. Ist der Eintrag weg, nichts zurückschreiben.
 		const save = () => {
 			const cur = readOutbox();
-			if (cur[0]?.client_id !== it.client_id) return;
-			cur[0] = it;
-			items = cur;
-			writeOutbox(cur);
+			const i = cur.findIndex((x) => x.client_id === id);
+			if (i < 0) return;
+			cur[i] = it;
+			try { writeOutbox(cur); } catch { /* voll: der Eintrag ersetzt sich selbst, kaum größer; nächster Versuch zählt nach */ }
 		};
-		try {
-			if (!it.sessionId) {
-				try {
-					const template = templateOf(it);
-					const title = it.session.title || tplById[template]?.name || '';
-					// plan_trace im selben Create; ältere Einträge haben keins, dann fehlt das Feld (= unbekannt).
-					const rec = await pb.collection('sessions').create({ ...traceForUpload(it.session), title, user: uid, template, client_id: it.client_id });
-					it.sessionId = rec.id;
-				} catch (e) {
-					// 400 = client_id schon vergeben; reachedServer = angelegt, nur die Antwort kam nicht an.
-					const existing = e?.status === 400 || reachedServer(e) ? await findSession(it.client_id) : null;
-					if (!existing) throw e;
-					it.sessionId = existing;
+		let retried = false;
+		for (;;) {
+			try {
+				if (!it.sessionId) {
+					try {
+						const template = templateOf(it);
+						const title = it.session.title || tplById[template]?.name || '';
+						// plan_trace im selben Create; ältere Einträge haben keins, dann fehlt das Feld (= unbekannt).
+						const rec = await pb.collection('sessions').create({ ...traceForUpload(it.session), title, user: uid, template, client_id: it.client_id });
+						it.sessionId = rec.id;
+					} catch (e) {
+						// 400 = client_id schon vergeben; reachedServer = angelegt, nur die Antwort kam nicht an.
+						const existing = e?.status === 400 || reachedServer(e) ? await findSession(it.client_id) : null;
+						if (!existing) throw e;
+						it.sessionId = existing;
+					}
+					save();
 				}
+				// Einträge älterer Stände ohne Satztyp/Reserve: Arbeitssatz ohne Angabe. Sätze ohne bekannte Übung entfallen.
+				const sets = it.sets.map((s) => (exId[s.key] ? { session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure } : null));
+				while (it.doneSets < it.sets.length) {
+					if (sets[it.doneSets]) await created(it, 'set_logs', sets, it.doneSets, save);
+					it.doneSets++;
+					save();
+				}
+				const cardio = it.cardio.map((c) => ({ session: it.sessionId, ...c }));
+				while (it.doneCardio < it.cardio.length) {
+					await created(it, 'cardio_logs', cardio, it.doneCardio, save);
+					it.doneCardio++;
+					save();
+				}
+				const rest = readOutbox();
+				if (rest.some((x) => x.client_id === id)) {
+					rememberUploaded(it); // vor dem Melden, damit die Startseite sie im selben Schritt übernimmt
+					try { writeOutbox(rest.filter((x) => x.client_id !== id)); } catch { /* kürzer als vorher: geht praktisch immer */ }
+				}
+				break;
+			} catch (e) {
+				// Teil einer halb hochgeladenen Einheit abgewiesen: Gibt es die Einheit am Server nicht mehr (auf einem
+				// anderen Gerät gelöscht), einmal ganz neu anlegen statt die Warteschlange zu blockieren (A4).
+				if (!retried && it.sessionId && !transientError(e)) {
+					let gone = false;
+					try { gone = await sessionGone(it.sessionId); } catch { gone = false; }
+					if (gone) {
+						retried = true;
+						it = { ...it, sessionId: null, doneSets: 0, doneCardio: 0, unsure: null };
+						save();
+						continue;
+					}
+				}
+				// Netz weg oder Server-Fehler: Stand bleibt erhalten, nächster Versuch später.
+				const transient = transientError(e);
+				it.error = transient && (e?.status === 0 || e?.isAbort) ? '' : String(e?.message || e).slice(0, 200);
+				// Status für den deutschen Text der Hinweisleiste (`uploadErrorText`); der SDK-Text ist meist englisch
+				it.errorStatus = it.error ? Number(e?.status) || 0 : 0;
 				save();
+				if (transient) return;
+				break;
 			}
-			while (it.doneSets < it.sets.length) {
-				const s = it.sets[it.doneSets];
-				// Einträge älterer Stände ohne Satztyp/Reserve: Arbeitssatz ohne Angabe.
-				if (exId[s.key]) await created(() => pb.collection('set_logs').create({ session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure }));
-				it.doneSets++;
-				save();
-			}
-			while (it.doneCardio < it.cardio.length) {
-				await created(() => pb.collection('cardio_logs').create({ session: it.sessionId, ...it.cardio[it.doneCardio] }));
-				it.doneCardio++;
-				save();
-			}
-			items = readOutbox();
-			if (items[0]?.client_id === it.client_id) {
-				items = items.slice(1);
-				rememberUploaded(it); // vor dem Melden, damit die Startseite sie im selben Schritt übernimmt
-				writeOutbox(items);
-			}
-		} catch (e) {
-			// Netz weg oder Server-Fehler: Stand bleibt erhalten, nächster Versuch später.
-			it.error = e?.status === 0 || e?.isAbort ? '' : String(e?.message || e).slice(0, 200);
-			// Status für den deutschen Text der Hinweisleiste (`uploadErrorText`); der SDK-Text ist meist englisch
-			it.errorStatus = it.error ? Number(e?.status) || 0 : 0;
-			save();
-			return;
 		}
 	}
 }

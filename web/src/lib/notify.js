@@ -57,10 +57,14 @@ export async function saveNotify(n) {
 	return notify;
 }
 
-/** Plan-Eintrag für eine Routine; `kind` folgt der Routine (Go-Backend und alte Clients brauchen es). */
-export function planEntry(day, time, routine, optional) {
-	const kind = routine?.kind === 'ausdauer' ? 'ausdauer' : 'kraft';
-	return { day, time, kind, routine: routine?.id || '', optional: typeof optional === 'boolean' ? optional : kind === 'ausdauer' };
+/**
+ * Plan-Eintrag für eine Routine; `kind` folgt der Routine (Go-Backend und alte Clients brauchen es). Ohne auflösbare
+ * Routine (Eintrag nur mit `kind`, globale Vorlage) behält er Art und Verweis des bisherigen Eintrags `fallback`,
+ * sonst würde ein Ausdauertag beim Ändern von Uhrzeit oder Soll still zum Krafttag (Korrektur A9).
+ */
+export function planEntry(day, time, routine, optional, fallback = null) {
+	const kind = (routine ? routine.kind : fallback?.kind) === 'ausdauer' ? 'ausdauer' : 'kraft';
+	return { day, time, kind, routine: routine?.id || (routine ? '' : fallback?.routine) || '', optional: typeof optional === 'boolean' ? optional : kind === 'ausdauer' };
 }
 
 /** Nächster freier Wochentag für einen neuen Planeintrag. */

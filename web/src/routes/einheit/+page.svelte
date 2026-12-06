@@ -2,7 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad } from '$lib/data';
-	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads } from '$lib/outbox';
+	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
 	import { isWork, isWarmup, isDrop, countsToVolume, effortText } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
@@ -21,7 +21,7 @@
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
-	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint } from '$lib/steps';
+	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint, nextAfterRest } from '$lib/steps';
 	import { sessionProgress, progressText } from '$lib/progress';
 	import { estimateMinutes } from '$lib/routine';
 	import { haptic } from '$lib/haptic';
@@ -91,6 +91,9 @@
 	let compact = $state(false);
 	let menu = $state(null); // null | 'menu' | 'end' | 'discard'
 	let saving = $state(false);
+	// Ablegen gescheitert (Speicher voll, A5): Meldung an der Leiste; gestoppter Puls für den nächsten Versuch
+	let saveError = $state('');
+	let stoppedHr = null;
 	let helpEx = $state(null);
 	let swapFor = $state(null);
 	let swapList = $state(null); // { list, more } beim Öffnen von „Tauschen“ (V19 b)
@@ -481,10 +484,6 @@
 	const shortName = (name) => name.split(',')[0];
 
 	// Nach der Pause geht es in der eigenen Supersatz-Gruppe weiter, sonst mit der nächsten offenen Übung.
-	function nextAfterRest(it) {
-		const open = items.filter((x) => !isDone(x));
-		return open.find((x) => x.block === it.block && x.group && x.group === it.group) || open.find((x) => items.indexOf(x) > items.indexOf(it)) || open[0] || null;
-	}
 
 
 	/** key = beliebige Katalogübung oder (null) zurück zur Übung aus dem Plan. Nur ohne erfasste Sätze. */
@@ -679,7 +678,7 @@
 			placeToast();
 			setFx(it, i, e, feier);
 			if (it.rest && list.length < it.sets) {
-				const next = nextAfterRest(it);
+				const next = nextAfterRest(items, it, isDone);
 				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
 				schedulePush('rest', restRef(), s.rest.until, {
 					title: 'Pause vorbei',
@@ -953,7 +952,16 @@
 			closeRun(t, Date.now());
 			cancelPush(timerRef(it));
 		} else {
-			if (t.left <= 0) t.left = secOf(it);
+			// Abgelaufen: „Weiter“ verlängert um die bisherige Dauer, statt neu zu beginnen – sonst fiele die gelaufene Zeit
+			// aus Minuten und Zone 2 heraus (Korrektur A11). Am Höchstwert bleibt es beim Ende.
+			if (t.left <= 0) {
+				const before = secOf(it);
+				const next = clampSeconds(before * 2);
+				if (next <= before) return;
+				if (!s.dur) s.dur = {};
+				s.dur[it.id] = next;
+				t.left = next - before;
+			}
 			t.since = Date.now();
 			t.runs = [...(t.runs || []), [t.since, null]];
 			scheduleTimer(it);
@@ -1053,7 +1061,19 @@
 	let noteOpen = $state(false);
 
 
+	// Nie mit gesperrtem „Einheit speichern“ hängen bleiben (A5): jeder Ausgang gibt den Knopf wieder frei.
 	async function finish() {
+		if (saving) return;
+		try {
+			await saveFinished();
+		} catch {
+			if (!summary) saveError ||= 'Nicht gespeichert – bitte noch einmal versuchen.';
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function saveFinished() {
 		saving = true;
 		// je Item: erfasste Aufwärmsätze, dann je Arbeitssatz der Satz und direkt danach seine Drops; set_no fortlaufend
 		const sets = [];
@@ -1089,7 +1109,9 @@
 		try { localStorage.setItem(CARDIO_LAST, JSON.stringify({ ...(JSON.parse(localStorage.getItem(CARDIO_LAST)) || {}), ...lastDev })); } catch { /* voll */ }
 		let hrData = {};
 		if (s.hr) {
-			const sum = applyHr(await hrm.stopRecording().catch(() => []));
+			// Gestoppt wird nur einmal: Scheitert das Ablegen (Speicher voll, A5), nutzt ein zweiter Versuch dieselben Werte.
+			stoppedHr ??= await hrm.stopRecording().catch(() => []);
+			const sum = applyHr(stoppedHr);
 			if (sum) {
 				hrData = { hr_avg: sum.avg, hr_max: sum.max, hr_series: sum.series, hr_source: 'gurt' };
 				hrm.rememberSeenMax(sum.max);
@@ -1127,6 +1149,15 @@
 		const cache = cachedStatsData();
 		const known = [...readOutbox(), ...recentUploads(readUploaded(), cache.at)];
 		const before = buildEntries(cache, known, catalog);
+		// Erst ablegen, dann Zusammenfassung, Meilensteine und Verwerfen der laufenden Einheit: Ist der Speicher voll,
+		// bleibt die Einheit stehen und die Meldung steht an der Leiste, statt dass „Einheit speichern“ grau hängt (A5).
+		try {
+			enqueue(entry);
+		} catch (e) {
+			saveError = e?.code === 'full' ? FULL_TEXT : 'Nicht gespeichert – bitte noch einmal versuchen.';
+			return;
+		}
+		saveError = '';
 		saveSummary({
 			client_id: clientId,
 			name: plan.name,
@@ -1142,7 +1173,6 @@
 			...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
 			...milestonesOf({ entry, before, known, cache, tracking })
 		});
-		enqueue(entry);
 		writeSession(entry, profile).catch(() => {});
 		rememberLastValues(sets);
 		scheduleUploadCheck(s.startedAt);
@@ -1579,6 +1609,7 @@
 		<!-- Feste Leiste (N19). Felder darüber bleiben über scroll-padding sichtbar; in iOS liegt die Leiste bei offener
 		     Tastatur hinter ihr (fest am Layout-Viewport) und verdeckt kein Feld. -->
 		<div class="finbar">
+			{#if saveError}<p class="saveerr" role="alert">{saveError}</p>{/if}
 			<button class="secondary" onclick={resumeTraining} aria-label="Zurück zum Training">Zurück</button>
 			<button class="primary save" disabled={saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Einheit speichern</button>
 		</div>
@@ -2123,6 +2154,7 @@
 	}
 	:global(html:has(main.finmain)) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: scale(0.98); }
+	.saveerr { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	.discard { background: transparent; color: var(--mute); }
 
 	:global(.ctlsheet) h2 { font-size: 26px; }

@@ -181,3 +181,21 @@ test('Offener Phasenwechsel: ohne Netz oder Vorlagen bleibt er für später lieg
 	assert.deepEqual(calls.filter((c) => c === 'update'), []);
 	assert.equal(JSON.parse(localStorage.getItem('tl-phase-log')).dirty, false);
 });
+
+// Korrektur A8: Ohne goal_log bekommt nur ein Bestandskonto den alten Rückfall; ein neues Konto („Später“ im
+// Onboarding) hat kein Wochen-Soll – sonst stünde auf Start „Kraft 0/2 · Zone 2 0/56 min“ für einen nie gewählten Plan.
+test('goalAt: neues Konto ohne goal_log hat kein Soll, Bestandskonto den Rückfall', () => {
+	const d = new Date(2026, 11, 9);
+	assert.deepEqual(goalAt([], d, { legacy: false }), { kraft: 0, zone2: 0 });
+	assert.equal(goalAt([], d, { legacy: true }).kraft, 2);
+	const saved = pb.authStore.record;
+	try {
+		pb.authStore.save('t', { id: 'neu', created: '2026-12-05 10:00:00.000Z' });
+		assert.deepEqual(goalAt([], d), { kraft: 0, zone2: 0 }, 'Vorgabe: angemeldetes neues Konto');
+		assert.deepEqual(goalAt([{ from: '2026-12-07', kraft: 2, zone2: 40 }], d), { kraft: 2, zone2: 40 }, 'mit Eintrag wie bisher');
+		pb.authStore.save('t', { id: 'alt', created: '2026-11-01 10:00:00.000Z' });
+		assert.equal(goalAt([], d).kraft, 2, 'Bestandskonto: Rückfall');
+	} finally {
+		if (saved) pb.authStore.save('t', saved); else pb.authStore.clear();
+	}
+});

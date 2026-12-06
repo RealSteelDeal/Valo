@@ -285,3 +285,27 @@ for (const width of [390, 360]) {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 	});
 }
+
+// Korrektur A13: Während die Seite offen ist, lädt die Outbox die Einheit hoch; Speichern ändert dann die Server-Einheit.
+test('Wartende Einheit, die während des Bearbeitens hochgeladen wird: Speichern landet am Server', async ({ page }) => {
+	let blocked = true;
+	const db = await mockApi(page, { failWrites: () => blocked });
+	await login(page);
+	await page.evaluate(() => localStorage.setItem('tl-outbox', JSON.stringify([{
+		client_id: 'p13', tplKey: 'gk', doneSets: 0, doneCardio: 0, sessionId: null,
+		session: { kind: 'kraft', started: new Date(Date.now() - 2 * 3600e3).toISOString(), duration_min: 60, phase: '', shoulder: 0, rpe: 0, note: '' },
+		sets: [{ key: 'bp', set_no: 1, kg: 60, reps: 12 }],
+		cardio: []
+	}])));
+	await page.goto('/einheiten/bearbeiten?pending=p13');
+	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
+	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('13');
+	blocked = false;
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect.poll(() => db.set_logs.length).toBe(1);
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/gespeichert/);
+	expect(db.sessions).toHaveLength(1);
+	expect(db.set_logs.map((l) => l.reps)).toEqual([13]);
+	await expect(page.getByText(/missing/)).toHaveCount(0);
+});

@@ -193,3 +193,41 @@ for (const width of [390, 360]) {
 		});
 	}
 }
+
+// Korrektur A14: ohne Serverstand kein „Noch keine Einheiten“, und eine eben hochgeladene Einheit bleibt in der Liste.
+test('Verlauf → Einheiten: offline kein Leerzustand; nach dem Upload bleibt die Einheit mit Server-Link', async ({ page }) => {
+	let off = false;
+	let blocked = true;
+	const db = await mockApi(page, { offline: () => off, failWrites: () => blocked });
+	await login(page);
+	off = true;
+	await page.evaluate(() => localStorage.removeItem('tl-stats'));
+	await page.goto('/verlauf');
+	await expect(page.getByText('Ohne Netz noch keine Daten geladen')).toBeVisible();
+	await expect(page.locator('[data-empty]')).toHaveCount(0);
+	await page.goto('/verlauf?tab=einheiten');
+	await expect(page.getByText('Ohne Netz steht hier nur, was noch nicht hochgeladen ist.')).toBeVisible();
+	await expect(page.locator('[data-empty]')).toHaveCount(0);
+	await expect(page.getByText('Noch keine Einheiten')).toHaveCount(0);
+
+	off = false;
+	const started = new Date(Date.now() - 3600000).toISOString();
+	await page.evaluate((started) => {
+		localStorage.setItem('tl-outbox', JSON.stringify([{
+			client_id: 'a14-1', tplKey: 'gk',
+			session: { kind: 'kraft', phase: '', title: 'Krafttag A14', started, ended: started, duration_min: 47, volume_kg: 0, shoulder: 1, note: '', prep_done: [], sets_planned: 2 },
+			sets: [], cardio: [], sessionId: null, doneSets: 0, doneCardio: 0, error: ''
+		}]));
+	}, started);
+	await page.reload();
+	const row = page.locator('.sessions .list a').filter({ hasText: 'Krafttag A14' });
+	await expect(row).toHaveAttribute('href', '/einheiten/bearbeiten?pending=a14-1');
+	// Erst hochladen, wenn die Liste ihren (leeren) Stand schon hat
+	await expect(page.locator('.sessions .list a')).toHaveCount(1);
+	blocked = false;
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect.poll(() => db.sessions.length).toBe(1);
+	await expect(row).toHaveAttribute('href', `/einheiten/bearbeiten?id=${db.sessions[0].id}`);
+	await expect(row).not.toContainText('noch nicht hochgeladen');
+	await expect(page.locator('[data-empty]')).toHaveCount(0);
+});

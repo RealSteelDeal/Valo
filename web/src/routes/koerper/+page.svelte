@@ -13,7 +13,7 @@
 	import { dayKey } from '$lib/phase';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
 	import {
-		MEASURES, MEASURE, measureValue, bodyLog, saveEntry, series, latest, trend, movingAverage,
+		MEASURES, MEASURE, measureValue, inputValue, bodyLog, saveEntry, series, latest, trend, movingAverage,
 		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, profileFromLog, milestoneState, milestoneView, chartMilestones, weeksUntil
 	} from '$lib/body';
 	import {
@@ -376,8 +376,8 @@
 	function openEdit(day) {
 		const fieldsOwn = moreLocked ? [] : own.filter((d) => !d.off || day.own[d.key] != null).map((d) => ({ ...d, own: true }));
 		const values = Object.fromEntries([
-			...MEASURES.map((x) => [x.key, day.std[x.key] != null ? fmt(day.std[x.key]) : '']),
-			...fieldsOwn.map((d) => [d.key, day.own[d.key] != null ? fmt(day.own[d.key]) : ''])
+			...MEASURES.map((x) => [x.key, inputValue(day.std[x.key])]),
+			...fieldsOwn.map((d) => [d.key, inputValue(day.own[d.key])])
 		]);
 		edit = { date: day.date, own: fieldsOwn, values, err: null, confirm: false };
 	}

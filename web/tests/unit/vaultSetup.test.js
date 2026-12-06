@@ -315,12 +315,13 @@ test('Schlüssel neu erzeugen: neue kid, alle enc_* neu (mit lokalem Stand), Fot
 	assert.notEqual(prep.crypt.kid, made.crypt.kid);
 	const order = [];
 	const photos = {
-		prepare: async (a) => { order.push(['prepare', server.crypt.kid, a.kid, a.nextKid]); return 3; },
+		// zweiter Aufruf nach dem Update (A7): nur Fotos ohne `next`, hier keine mehr
+		prepare: async (a) => { order.push(['prepare', server.crypt.kid, a.kid, a.nextKid]); return order.length === 1 ? 3 : 0; },
 		finish: async (kid) => { order.push(['finish', server.crypt.kid, kid]); return 3; }
 	};
 	calls = [];
 	const res = await commitKeyChange(prep, { photos });
-	assert.deepEqual(order, [['prepare', made.crypt.kid, made.crypt.kid, prep.crypt.kid], ['finish', prep.crypt.kid, prep.crypt.kid]], 'Fotos vor dem Update vorbereitet, danach übernommen');
+	assert.deepEqual(order, [['prepare', made.crypt.kid, made.crypt.kid, prep.crypt.kid], ['prepare', prep.crypt.kid, made.crypt.kid, prep.crypt.kid], ['finish', prep.crypt.kid, prep.crypt.kid]], 'Fotos vor dem Update vorbereitet, nach dem Update nachgezogen (A7), danach übernommen');
 	assert.equal(res.photos, 3);
 	const ups = calls.filter((c) => c[0] === 'update');
 	assert.equal(ups.length, 1, 'ein Update');
@@ -350,6 +351,35 @@ test('Schlüssel neu erzeugen: neue kid, alle enc_* neu (mit lokalem Stand), Fot
 	assert.equal(server.crypt.kid, other.crypt.kid);
 	assert.equal(vaultKey(UID), null);
 	assert.equal(vaultStatus(), 'locked');
+});
+
+// Korrektur A7: Ein anderes Gerät schreibt während des Schlüsselwechsels (hier: zwischen Lesen und Update) ein `enc_*`.
+// Der Wechsel liest unmittelbar vor dem Update neu und führt dessen Stand mit zusammen; nichts geht verloren.
+test('Schlüssel neu erzeugen: Änderung eines anderen Geräts mitten im Wechsel bleibt erhalten', async () => {
+	const made = await vaultAccount({ body_log: [{ date: '2026-12-01', kg: 80 }] });
+	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
+	await bodyLog.sync();
+	const prep = await prepareKeyChange(PASS2);
+	let first = true;
+	const photos = {
+		prepare: async () => {
+			if (first) server[v.encField('body_log')] = await v.encryptField(made.key, made.crypt.kid, UID, 'body_log', [{ date: '2026-12-01', kg: 80 }, { date: '2026-12-03', kg: 79 }]);
+			first = false;
+			return 0;
+		},
+		finish: async () => 0,
+		...quiet
+	};
+	await commitKeyChange(prep, { photos });
+	assert.equal(server.crypt.kid, prep.crypt.kid);
+	assert.deepEqual((await dec(vaultKey(UID), 'body_log')).map((e) => e.date), ['2026-12-01', '2026-12-03'], 'Eintrag des anderen Geräts bleibt');
+	// Wechselt ein anderes Gerät in dieser Zeit selbst den Schlüssel: nichts schreiben, 'changed'
+	const next = await prepareKeyChange(PASS);
+	const other = await v.createVault({ uid: UID, passphrase: PASS, iter: v.KDF_ITER_MIN });
+	calls = [];
+	await assert.rejects(commitKeyChange(next, { photos: { prepare: async () => { server.crypt = other.crypt; return 0; }, finish: async () => 0, ...quiet } }), (e) => e.code === 'changed');
+	assert.equal(calls.filter((c) => c[0] === 'update').length, 0);
+	assert.equal(server.crypt.kid, other.crypt.kid);
 });
 
 test('Zurücksetzen: Passwort prüfen, erst Fotos, dann ein Update ohne Schlüssel und Blobs; lokal leer, kein Klartext', async () => {
@@ -431,7 +461,8 @@ test('Antwort reißt ab: Passphrase ändern gilt als gespeichert; ohne Stand „
 test('Antwort reißt ab: Schlüssel neu erzeugen gilt als gespeichert; zweiter Tipp entsperrt mit dem neuen Schlüssel', async () => {
 	const made = await vaultAccount({ coach: { v: 1, experience: 'gt2y' } });
 	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
-	const photos = { prepare: async () => 2, finish: async () => 2, ...quiet };
+	let round = 0; // vor dem Update 2, der Nachzug danach (A7) findet keine weiteren
+	const photos = { prepare: async () => (round++ % 2 === 0 ? 2 : 0), finish: async () => 2, ...quiet };
 	const prep = await prepareKeyChange(PASS2);
 	server.cut = 'body';
 	const res = await commitKeyChange(prep, { photos });
@@ -559,4 +590,28 @@ test('Texte und Prüfungen der Abläufe: was Zurücksetzen löscht, Passphrase- 
 	assert.deepEqual(codeErrors({ code, block: 1, noted: false, typed: '' }), { noted: 'Bitte bestätigen, dass du den Code notiert hast.', block: 'Bitte Block 2 vom notierten Code abtippen.' });
 	assert.equal(codeErrors({ code, block: 1, noted: true, typed: '0000' }).block, 'Block 2 stimmt nicht – bitte vom notierten Code abtippen.');
 	assert.deepEqual(codeErrors({ code, block: 1, noted: true, typed: 'efgh' }), { noted: '', block: '' });
+});
+
+test('Einrichten: abgerissene Antwort nach dem Speichern gilt als gespeichert, ein zweiter Versuch meldet kein „anderes Gerät“ (A15)', async () => {
+	login({ created: NEW });
+	fakeServer({ cut: 'body' });
+	coach.set({ v: 1, experience: 'lt6m', restrictions: [] });
+	const prep = await prepareSetup(PASS);
+	const res = await commitSetup(prep);
+	assert.equal(typeof res.persistent, 'boolean');
+	assert.equal(server.e2e_on, true);
+	assert.equal(vaultKey(UID)?.kid, prep.crypt.kid, 'Schlüssel abgelegt');
+	assert.equal((await dec(vaultKey(UID), 'coach')).experience, 'lt6m');
+
+	// Stand nicht abrufbar: „unklar“; der nächste Tipp mit demselben Ablauf erkennt den eigenen Stand
+	await forgetVaultKey();
+	login({ created: NEW });
+	fakeServer({ cut: 'body', hideAfterCut: 1 });
+	const prep2 = await prepareSetup(PASS);
+	await assert.rejects(commitSetup(prep2), (e) => e.code === 'unsure');
+	assert.equal(vaultKey(UID), null);
+	const again = await commitSetup(prep2);
+	assert.equal(typeof again.persistent, 'boolean');
+	assert.equal(vaultKey(UID)?.kid, prep2.crypt.kid);
+	assert.equal(calls.filter((c) => c[0] === 'update').length, 1, 'kein zweites Update');
 });

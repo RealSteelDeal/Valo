@@ -125,7 +125,11 @@ export async function commitSetup(prep) {
 	}
 	if (rec.e2e_on) {
 		noteVault(uid, rec);
-		throw new VaultError('already');
+		// Eigener Stand eines vorigen Versuchs, dessen Antwort abriss (Korrektur A15): wie gespeichert weiter. Die lokalen
+		// Angaben bleiben „dirty“ und gehen mit dem nun abgelegten Schlüssel verschlüsselt noch einmal hoch.
+		if (!sameCrypt(rec.crypt, prep.crypt)) throw new VaultError('already');
+		const persistent = await setVaultKey(uid, { kid: prep.crypt.kid, key: prep.key });
+		return { persistent };
 	}
 	let list;
 	try {
@@ -141,7 +145,8 @@ export async function commitSetup(prep) {
 	try {
 		await users().update(uid, body);
 	} catch (e) {
-		throw asServer(e);
+		// Antwort nicht angekommen: am Server nachsehen, ob es gespeichert ist (wie die übrigen Wege, Korrektur A15)
+		await settleUpdate(uid, e, (r) => !!r.e2e_on && sameCrypt(r.crypt, prep.crypt));
 	}
 	noteVault(uid, { e2e_on: true, crypt: prep.crypt });
 	settleSecretValues(list);
@@ -332,28 +337,52 @@ export async function commitKeyChange(prep, { photos = PHOTO_KEY } = {}) {
 			await dropVaultKey(uid, cur.kid);
 			throw new VaultError('changed');
 		}
-		// Klartext je Feld wie beim Einrichten (Server + lokaler Stand), nur aus den entschlüsselten Blobs.
-		const plain = {};
-		for (const f of SECRET_FIELDS) plain[f] = rec[encField(f)] ? await decryptField(cur.key, cur.kid, uid, f, rec[encField(f)]) : null;
-		let list;
+		const photoKeys = { key: cur.key, kid: cur.kid, nextKey: prep.key, nextKid: crypt.kid };
+		let n = 0;
 		try {
-			list = await readyForUpload(secretValues(plain, SECRET_FIELDS));
+			n = await photos.prepare(photoKeys);
 		} catch (e) {
 			throw asServer(e);
 		}
-		const body = { crypt };
-		for (const { field, value } of list) body[encField(field)] = emptyValue(value) ? null : await encryptField(prep.key, crypt.kid, uid, field, value);
-		let n = 0;
-		try {
-			n = await photos.prepare({ key: cur.key, kid: cur.kid, nextKey: prep.key, nextKid: crypt.kid });
-		} catch (e) {
-			throw asServer(e);
+		// Andere Geräte schreiben weiter (Korrektur A7): Unmittelbar vor dem Update den Stand noch einmal lesen; hat sich
+		// ein `enc_*` geändert, mit dem neuen Stand neu zusammenführen (höchstens dreimal), bei anderer `kid` 'changed'.
+		let list, body;
+		for (let round = 0; ; round++) {
+			// Klartext je Feld wie beim Einrichten (Server + lokaler Stand), nur aus den entschlüsselten Blobs.
+			const plain = {};
+			for (const f of SECRET_FIELDS) plain[f] = rec[encField(f)] ? await decryptField(cur.key, cur.kid, uid, f, rec[encField(f)]) : null;
+			try {
+				list = await readyForUpload(secretValues(plain, SECRET_FIELDS));
+			} catch (e) {
+				throw asServer(e);
+			}
+			body = { crypt };
+			for (const { field, value } of list) body[encField(field)] = emptyValue(value) ? null : await encryptField(prep.key, crypt.kid, uid, field, value);
+			let now;
+			try {
+				now = await users().getOne(uid, { fields: ['e2e_on', 'crypt', ...SECRET_FIELDS.map(encField)].join(',') });
+			} catch (e) {
+				throw asServer(e);
+			}
+			if (!now.e2e_on || now.crypt?.kid !== cur.kid) {
+				noteVault(uid, now);
+				if (now.e2e_on) await dropVaultKey(uid, cur.kid);
+				throw new VaultError(now.e2e_on ? 'changed' : 'not_on');
+			}
+			if (SECRET_FIELDS.every((f) => JSON.stringify(now[encField(f)] ?? null) === JSON.stringify(rec[encField(f)] ?? null))) break;
+			if (round >= 2) throw new VaultError('changed');
+			rec = now;
 		}
 		try {
 			await users().update(uid, body);
 		} catch (e) {
 			await settleUpdate(uid, e, (r) => !!r.e2e_on && r.crypt?.kid === crypt.kid);
 		}
+		// Ein Foto, das ein anderes Gerät zwischen Vorbereiten und Update noch mit der alten `kid` hochgeladen hat, bekommt
+		// jetzt sein `next`, solange der alte Schlüssel im Speicher liegt; danach weist der Server die alte `kid` ab.
+		try {
+			n += await photos.prepare(photoKeys);
+		} catch { /* ohne Netz: ein solches Foto bliebe mit der alten `kid` (selten; das Konto ist schon umgestellt) */ }
 		return await keyChanged(uid, prep, crypt, list, n, photos);
 	} finally {
 		release();

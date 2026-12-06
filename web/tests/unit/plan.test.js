@@ -335,3 +335,18 @@ test('applyPlanUpdate: Ruhe-Marken (rest, Varianten) nach dem Übernehmen, Rück
 	await res.undo();
 	assert.equal(changeResting('S18:rv:a', tipsState.get(), now), false);
 });
+
+// Korrektur A9: Ohne auflösbare Routine (Eintrag nur mit `kind`, globale Vorlage) bleibt ein Ausdauertag beim Ändern
+// von Uhrzeit bzw. Soll ein Ausdauertag mit seinem Verweis, statt still zum Krafttag zu werden.
+test('planEntry ohne Routine behält Art und Verweis des bisherigen Eintrags', async () => {
+	const entryOf = planEntry;
+	const old = { day: 3, time: '08:00', kind: 'ausdauer', routine: 'global-mi', optional: true };
+	assert.deepEqual(entryOf(3, '09:00', null, true, old), { day: 3, time: '09:00', kind: 'ausdauer', routine: 'global-mi', optional: true });
+	assert.deepEqual(entryOf(3, '08:00', null, false, { day: 3, time: '08:00', kind: 'ausdauer' }), { day: 3, time: '08:00', kind: 'ausdauer', routine: '', optional: false });
+	// mit Routine wie bisher
+	assert.equal(entryOf(3, '08:00', { id: 'r1', kind: 'kraft' }, false, old).kind, 'kraft');
+	assert.equal(entryOf(3, '08:00', { id: 'r1', kind: 'kraft' }, false, old).routine, 'r1');
+	const src = (await import('node:fs')).readFileSync(new URL('../../src/lib/WeekPlan.svelte', import.meta.url), 'utf8');
+	assert.match(src, /planEntry\(view\.day, time, view\.r, isOptional\(view\.e\), view\.e\)/);
+	assert.match(src, /planEntry\(view\.day, view\.e\.time, view\.r, !on, view\.e\)/);
+});

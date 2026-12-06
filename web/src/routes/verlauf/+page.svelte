@@ -359,7 +359,9 @@
 
 		<div id="panel" role="tabpanel" aria-labelledby="tab-{tab}">
 			{#if tab === 'woche'}
-				{#if !entries.length && !activities.length}
+				{#if data.offline && !data.at && !entries.length && !activities.length}
+					<!-- Ohne Netz und ohne geladenen Stand: kein „Noch keine Einheit“, das wüsste die App nicht (Korrektur A14) -->
+				{:else if !entries.length && !activities.length}
 					<!-- Leerzustand zuerst (Einfach 3.5): ein Satz, eine Aktion, dazu das Wochenziel statt Kacheln mit 0 -->
 					<EmptyState icon={ChartColumn} title="Noch keine Einheit" text="Nach deinem ersten Training siehst du hier, wie weit du mit deinem Wochenziel bist, die Ausdauer-Minuten und den Verlauf pro Übung." card class="vempty" data-empty="">
 						<a class="btn primary" href="/"><Play aria-hidden="true" />Training starten</a>

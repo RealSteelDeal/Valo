@@ -245,9 +245,11 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 	w := Week{Number: num, Shoulder: -1, NoShoulder: !LegacyAccount(user)}
 	if kraft, zone2, ok := GoalAt([]byte(user.GetString("goal_log")), from); ok {
 		w.KraftSoll, w.Soll = kraft, zone2
-	} else {
+	} else if LegacyAccount(user) {
 		w.KraftSoll, w.Soll = 2, s.cardioSoll(user.Id, PhaseAt([]byte(user.GetString("phase_log")), from))
 	}
+	// Neues Konto ohne goal_log (z. B. „Später“ im Onboarding): kein Soll statt des Rückfalls älterer Konten
+	// (Korrektur A8, wie goalAt in goal.js)
 	sessions, err := s.app.FindRecordsByFilter("sessions", "user = {:u} && started >= {:a} && started < {:b}", "", 0, 0,
 		dbx.Params{"u": user.Id, "a": dt(from), "b": dt(to)})
 	if err != nil {

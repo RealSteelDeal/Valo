@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC, crumbName, sameHint } from '../../src/lib/steps.js';
+import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC, crumbName, sameHint, nextAfterRest } from '../../src/lib/steps.js';
 
 const blocks = [
 	{ id: 'warm', name: 'Aufwärmen', minutes: 10, items: [{ id: 'w', type: 'timer', name: 'Rad' }] },
@@ -100,4 +100,21 @@ test('Dubletten im Schritt: fast gleicher Übungshinweis unter dem Blockhinweis 
 	assert.equal(sameHint('Mit der Hüfte führen', 'Mit der Ferse'), false);
 	assert.equal(sameHint('Mit der Hüfte führen', 'Mit der Hüfte'), true); // Inhaltswort ganz enthalten
 	assert.equal(sameHint('Nur die Arme', 'Nur die'), false); // nur Füllwörter
+});
+
+test('nextAfterRest: Einzelübung bleibt nach der Satzpause selbst dran, Supersatz wechselt zum Partner (A16)', () => {
+	const items = [
+		{ id: 'a', block: 'k', group: '', name: 'Bankdrücken' },
+		{ id: 'b', block: 'k', group: '', name: 'Latzug' },
+		{ id: 'c', block: 'k', group: 'A', name: 'Beinpresse' },
+		{ id: 'd', block: 'k', group: 'A', name: 'Rudern' }
+	];
+	const done = new Set();
+	const isDone = (x) => done.has(x.id);
+	assert.equal(nextAfterRest(items, items[0], isDone).name, 'Bankdrücken');
+	assert.equal(nextAfterRest(items, items[3], isDone).name, 'Beinpresse', 'Pause am letzten der Gruppe: erste offene der Gruppe');
+	done.add('c');
+	assert.equal(nextAfterRest(items, items[3], isDone).name, 'Rudern');
+	done.add('a');
+	assert.equal(nextAfterRest(items, items[0], isDone).name, 'Latzug', 'fertige Einzelübung: nächste offene');
 });

@@ -489,6 +489,8 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (c === 'templates' && db[c][i].format === 2) {
 				if (req.method() === 'PATCH' && JSON.parse(req.postData()).format !== 2) return route.fulfill({ status: 400, json: { message: 'Failed to update record.', data: {} } });
 			}
+			// `user` nicht umschreibbar (USER_FIXED; sessions seit 1797782400_sessions_user_fixed.js): Regel greift wie in PocketBase als 404
+			if (req.method() === 'PATCH' && 'user' in JSON.parse(req.postData()) && JSON.parse(req.postData()).user !== db[c][i].user) return route.fulfill({ status: 404, json: { message: 'The requested resource wasn\'t found.' } });
 			if (req.method() === 'PATCH' && blankBlocks(c, JSON.parse(req.postData()))) return route.fulfill({ status: 400, json: BLANK_BLOCKS });
 			if (req.method() === 'PATCH' && badSetLog(c, JSON.parse(req.postData()))) return route.fulfill({ status: 400, json: badSetLog(c, JSON.parse(req.postData())) });
 			if (req.method() === 'PATCH' && badSession(c, JSON.parse(req.postData()))) return route.fulfill({ status: 400, json: badSession(c, JSON.parse(req.postData())) });

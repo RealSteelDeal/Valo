@@ -2,6 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import {
 	ACTIVITY_TYPES, INTENSITIES, activityMet, countsForWho, whoLine, WHO_YES, WHO_NO, metCodes, validateActivity, activityFromForm,
 	activityToForm, activityLine, activityWhen, newActivityForm, defaultStart, kmRange, parseNumber
@@ -419,4 +420,21 @@ test('Mitteilungen neu planen: Layout bei jeder Änderung der Warteschlange, Sei
 		assert.match(src(p), /let actUploaded = \$state\(readUploadedActivities\(\)\);/, p);
 		assert.match(src(p), /recentActivityUploads\(actUploaded, /, p);
 	}
+});
+
+// Korrektur A5: Speicher voll. Ablegen und Ändern melden es (code 'full'), statt still nichts zu speichern; die Seite
+// zeigt dann keine Erfolgsmeldung.
+test('Speicher voll: enqueueActivity und Ändern werfen code full, nichts abgelegt', () => {
+	const real = localStorage.setItem;
+	try {
+		const id = enqueueActivity(fields());
+		localStorage.setItem = (k, v) => { if (k === ACTIVITY_QUEUE_KEY) throw new DOMException('voll', 'QuotaExceededError'); return real(k, v); };
+		assert.throws(() => enqueueActivity(fields({ note: 'zwei' })), (e) => e.code === 'full');
+		assert.throws(() => changePendingActivity(id, (x) => ({ ...x, duration_min: 50 })), (e) => e.code === 'full');
+		assert.equal(readActivityQueue().length, 1);
+		assert.equal(readActivityQueue()[0].duration_min, 45);
+	} finally {
+		localStorage.setItem = real;
+	}
+	return readFile(new URL('../../src/routes/koerper/aktivitaet/+page.svelte', import.meta.url), 'utf8').then((page) => assert.match(page, /e\?\.code === 'full' \? FULL_TEXT/));
 });
