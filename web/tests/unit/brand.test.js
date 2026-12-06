@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, ICON_BG, APP_NAME as ASSET_NAME } from '../../scripts/brand/assets.mjs';
+import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, ICON_BG, APP_NAME as ASSET_NAME, MARK_BOX, inSafeZone } from '../../scripts/brand/assets.mjs';
 import { decodePng, encodePng, pixel, encodeIco } from '../../scripts/brand/png.mjs';
 import { APP_NAME, NATIVE_APP_NAME } from '../../src/lib/brand.js';
 import { precacheFiles } from '../../src/lib/swCache.js';
@@ -75,6 +75,14 @@ test('Icons: Größen wie in assets.mjs, App-Icons deckend auf Studio dunkel, Fa
 	assert.ok(pixel(badge, 10, 48)[3] > 200, 'Scheibe deckend');
 	const ios = decodePng(readFileSync(join(ROOT, 'design/logo', APP_ICON_1024.file)));
 	assert.deepEqual([ios.width, ios.height, ios.channels], [1024, 1024, 3], 'iOS-AppIcon 1024 ohne Alphakanal');
+});
+
+test('Maskable: Generator prüft den Sicherheitskreis vor dem Rendern (gleiche Quelle wie das App-Icon)', () => {
+	assert.ok(inSafeZone(MARK_BOX), 'Bildmarke A passt in den Kreis');
+	assert.ok(!inSafeZone({ x: 100, y: 300, w: 824, h: 424 }), 'größeres Zeichen fällt durch');
+	assert.ok(!inSafeZone({ x: 80, y: 80, w: 100, h: 100 }), 'Zeichen in der Ecke fällt durch');
+	for (const icon of ICONS.filter((i) => i.maskable)) assert.equal(icon.src, 'a-app-icon.svg', icon.file);
+	assert.match(read('scripts/brand.mjs'), /inSafeZone\(MARK_BOX\)/);
 });
 
 test('Maskable: das Zeichen liegt ganz im Sicherheitskreis (r = 40 % der Kante)', () => {
@@ -163,7 +171,10 @@ test('Dateinamen beim Herunterladen beginnen mit valo-, das Export-Format bleibt
 
 test('Mitteilungen und Texte nennen Valo; „Trainingslog“ nur in begründeten Ausnahmen', () => {
 	assert.match(read('src/lib/localNotify.js'), /body: 'So meldet sich Valo\.'/);
-	assert.match(read('src/lib/push.js'), /Öffne Valo kurz mit Netz/);
+	// Upload-Hinweis und „Blockiert“ ohne festen Namen: eine vor R6 installierte Web-App heißt auf dem
+	// Home-Bildschirm und in den iOS-Mitteilungen weiter wie beim Hinzufügen
+	assert.match(read('src/lib/push.js'), /Öffne die App kurz mit Netz/);
+	assert.match(read('src/routes/einstellungen/+page.svelte'), /Mitteilungen → \{isNative\(\) \? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm \(meist „\$\{APP_NAME\}“\)`\}/);
 	assert.match(read('src/service-worker.js'), /n\.title \|\| 'Valo'/);
 	assert.match(readFileSync(join(ROOT, 'backend/push/routes.go'), 'utf8'), /"So sieht eine Meldung von Valo aus\."/);
 	// Ausnahmen: Name der iPhone-App bis zur iOS-Phase, Name des Kurzbefehls (eingerichtete Kurzbefehle liefen sonst

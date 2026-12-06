@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSy
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, MARK_BOX, ICON_BG } from './brand/assets.mjs';
+import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, MARK_BOX, ICON_BG, inSafeZone } from './brand/assets.mjs';
 import { decodePng, encodePng, dropOpaqueAlpha, encodeIco } from './brand/png.mjs';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,6 +39,13 @@ const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_
 const page = await browser.newPage({ deviceScaleFactor: 1 });
 const written = [];
 const out = (path, buf) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, buf); written.push(path); };
+
+// Maskable-Icons rendern dieselbe Quelle; MARK_BOX beschreibt das Zeichen in a-app-icon.svg
+for (const icon of ICONS.filter((i) => i.maskable)) {
+	if (icon.src !== 'a-app-icon.svg' || !inSafeZone(MARK_BOX)) {
+		throw new Error(`${icon.file}: Zeichen liegt nicht im Sicherheitskreis – a-app-icon.svg bzw. MARK_BOX anpassen`);
+	}
+}
 
 const bySize = {};
 for (const icon of ICONS) {

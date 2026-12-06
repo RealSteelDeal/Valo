@@ -699,7 +699,8 @@
 				{:else if support === 'none'}
 					<p>Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
 				{:else if perm === 'denied'}
-					<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → {isNative() ? NATIVE_APP_NAME : APP_NAME}, dann hier erneut aktivieren.</p>
+					<!-- Web-App: iOS führt sie unter dem Namen vom Hinzufügen zum Home-Bildschirm; vor R6 installiert noch unter dem alten Namen -->
+					<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → {isNative() ? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm (meist „${APP_NAME}“)`}, dann hier erneut aktivieren.</p>
 					{#if enabled && support === 'native'}<button onclick={disable}>Ausschalten</button>{/if}
 				{:else if enabled}
 					<p class="on"><span class="dot" aria-hidden="true"></span>Aktiv auf diesem Gerät</p>

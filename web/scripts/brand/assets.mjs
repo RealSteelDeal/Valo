@@ -10,7 +10,9 @@ export const ICON_BG = '#141413';
 export const ICONS = [
 	{ file: 'icon-192.png', src: 'a-app-icon.svg', size: 192 },
 	{ file: 'icon-512.png', src: 'a-app-icon.svg', size: 512 },
-	// Maskable: das Zeichen liegt ganz im Sicherheitskreis (r = 40 % der Kante), die Fläche reicht bis zum Rand
+	// Maskable: dieselbe Quelle wie die übrigen App-Icons (Fläche bis zum Rand); das Zeichen muss ganz im
+	// Sicherheitskreis liegen (r = 40 % der Kante). brand.mjs prüft das über MARK_BOX vor dem Rendern und bricht
+	// sonst ab, statt neu zu skalieren (das App-Icon soll in allen Größen gleich aussehen); der Unit-Test misst am Pixel.
 	{ file: 'icon-maskable-192.png', src: 'a-app-icon.svg', size: 192, maskable: true },
 	{ file: 'icon-maskable-512.png', src: 'a-app-icon.svg', size: 512, maskable: true },
 	{ file: 'apple-touch-icon.png', src: 'a-app-icon.svg', size: 180 },
@@ -55,3 +57,14 @@ export const splashLinks = (indent = '\t\t') =>
 
 /** Bildmarke A im 1024er Raster (a-app-icon.svg): Begrenzung des Zeichens samt Strichbreite. */
 export const MARK_BOX = { x: 168, y: 352, w: 688, h: 320 };
+
+/** Sicherheitskreis maskierbarer Icons (W3C Manifest: Radius 40 % der Kantenlänge, Mitte des Bilds). */
+export const SAFE_RADIUS = 0.4;
+
+/** Liegt ein Zeichen (Begrenzung im Raster `size`) ganz im Sicherheitskreis? Geprüft an der fernsten Ecke. */
+export function inSafeZone(box = MARK_BOX, size = 1024) {
+	const c = size / 2;
+	const dx = Math.max(Math.abs(box.x - c), Math.abs(box.x + box.w - c));
+	const dy = Math.max(Math.abs(box.y - c), Math.abs(box.y + box.h - c));
+	return Math.hypot(dx, dy) <= SAFE_RADIUS * size;
+}
