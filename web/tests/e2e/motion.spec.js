@@ -113,6 +113,41 @@ test.describe('normal', () => {
 		await expect(bar).toHaveAttribute('aria-hidden', 'true');
 	});
 
+	test('F2 b: Titelleiste verdeckt weder die klebenden Reiter der Auswertung noch Sprungziele; Start nennt „Start“', async ({ page }) => {
+		await start(page);
+		const bar = page.locator('.tl-mini-bar');
+		// Seite sicher lang genug zum Scrollen (leeres Konto), dann ein Stück unter den Seitentitel
+		const scrollDown = (y) => page.evaluate((y) => {
+			document.querySelector('main').append(Object.assign(document.createElement('div'), { style: 'height: 3000px' }));
+			scrollTo(0, y);
+		}, y);
+		const rects = (sel) => page.evaluate((sel) => {
+			const bar = document.querySelector('.tl-mini-bar');
+			const el = document.querySelector(sel);
+			return bar && el ? { bar: bar.getBoundingClientRect().bottom, top: el.getBoundingClientRect().top } : { bar: 0, top: -1 };
+		}, sel);
+		for (const [width, height] of [[390, 844], [360, 640]]) {
+			await page.setViewportSize({ width, height });
+			await page.goto('/');
+			await expect(page.locator('h1')).toBeVisible();
+			await scrollDown(400);
+			await expect(bar).toHaveClass(/tl-mini-bar--show/);
+			await expect(bar).toHaveText('Start', { message: 'Seitenname statt Gruß' });
+
+			await page.goto('/auswertung');
+			await expect(page.locator('nav.tabs')).toBeVisible();
+			await scrollDown(800);
+			await expect(bar).toHaveClass(/tl-mini-bar--show/);
+			const r = await rects('nav.tabs');
+			expect(r.top, `${width} px: Reiter kleben unter der Leiste`).toBeGreaterThanOrEqual(r.bar - 0.5);
+			expect(r.top, `${width} px: Reiter kleben (nicht weggescrollt)`).toBeLessThan(r.bar + 8);
+
+			await page.goto('/einstellungen#tipps');
+			await expect.poll(async () => { const x = await rects('#tipps'); return x.top >= x.bar && x.top < 200; }, { message: `${width} px: #tipps unter der Leiste` }).toBe(true);
+			await expect(bar).toHaveClass(/tl-mini-bar--show/);
+		}
+	});
+
 	test('E5 c: ungültiges Feld leuchtet rot auf (800 ms), die Meldung kommt 8 px von oben', async ({ page }) => {
 		await start(page);
 		await page.goto('/koerper');

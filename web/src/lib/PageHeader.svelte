@@ -3,21 +3,24 @@
 
 	// Seitenkopf (Konzept 7, Ebene 1): genau ein h1 je Seite. Unterseite mit Zurück-Knopf (`back` = Link oder Funktion)
 	// und Unterzeile, Tab-Seite optional mit Aktion rechts, Startseite mit Überzeile (`eyebrow`).
-	let { title, sub = undefined, eyebrow = undefined, back = undefined, backLabel = 'Zurück', long = false, action = undefined, extra = undefined, class: cls = '' } = $props();
+	// `bar`: Text der Titelleiste beim Scrollen (Vorgabe der Titel; Start nennt „Start“ statt des Grußes), false = keine.
+	let { title, sub = undefined, eyebrow = undefined, back = undefined, backLabel = 'Zurück', long = false, action = undefined, extra = undefined, bar = undefined, class: cls = '' } = $props();
+	const barText = $derived(bar === false ? '' : (bar ?? title));
 
 	// F2 b: Auf Tab-Seiten blendet oben eine schmale Leiste mit dem Titel ein, sobald der große Titel weggescrollt ist
 	// (nur Deckkraft, 200 ms; reduziert sofort). Reine Orientierung: aria-hidden, das h1 bleibt die Überschrift.
+	// Schon sobald das h1 oben anstößt (Anteil < 1), damit eine klebende Kopfzeile darunter nie ohne Leiste klebt.
 	let heading = $state();
 	let scrolled = $state(false);
 	$effect(() => {
-		if (back || !heading || typeof IntersectionObserver !== 'function') return;
-		const io = new IntersectionObserver(([e]) => { scrolled = !e.isIntersecting && e.boundingClientRect.top < 0; });
+		if (back || !barText || !heading || typeof IntersectionObserver !== 'function') return;
+		const io = new IntersectionObserver(([e]) => { scrolled = e.intersectionRatio < 1 && e.boundingClientRect.top < 0; }, { threshold: [0, 1] });
 		io.observe(heading);
 		return () => io.disconnect();
 	});
 </script>
 
-{#if !back}<div class="tl-mini-bar" class:tl-mini-bar--show={scrolled} aria-hidden="true">{title}</div>{/if}
+{#if !back && barText}<div class="tl-mini-bar" class:tl-mini-bar--show={scrolled} aria-hidden="true">{barText}</div>{/if}
 
 <header class="tl-page-head {cls}" class:tl-page-head--sub={!!back} class:tl-page-head--action={!!action && !back}>
 	{#if back}

@@ -81,21 +81,32 @@ export function themeOrigin(now = Date.now()) {
  * wenn der Modus gleich bleibt, ohne View Transitions (vor iOS 18), bei „Bewegung reduzieren“ und ohne Ausgangspunkt;
  * ein Systemwechsel unter „Automatisch“ läuft nie hierüber (Startskript, sofort).
  */
+// Der Wechsel einer View Transition steht erst in ihrem Update-Callback (nächster Frame) am <html>. Zwei schnelle Wechsel
+// (Pfeiltasten, Doppeltipp) dürfen sich deshalb nicht am alten data-mode messen, und ein noch ausstehender Callback
+// wendet immer den zuletzt gewählten Modus an statt seines eigenen.
+let wanted = null;
+let pendingTo = null;
+
 function applyWithCircle(mode, resolved) {
 	const doc = globalThis.document;
 	const root = doc?.documentElement;
-	const from = root?.getAttribute('data-mode');
+	wanted = mode;
+	const from = pendingTo ?? root?.getAttribute('data-mode');
 	const at = themeOrigin();
+	if (pendingTo) pendingTo = resolved;
 	if (!root || from === resolved || !at || !canViewTransition() || reducedMotion()) return applyWeb(mode);
 	root.dataset.vt = 'theme';
+	pendingTo = resolved;
 	try {
-		const vt = doc.startViewTransition(() => { applyWeb(mode); });
+		const vt = doc.startViewTransition(() => { pendingTo = null; applyWeb(wanted); });
 		vt.ready.then(() => {
 			const r = circleRadius(at.x, at.y, innerWidth, innerHeight);
 			root.animate({ clipPath: [`circle(0px at ${at.x}px ${at.y}px)`, `circle(${r}px at ${at.x}px ${at.y}px)`] }, { duration: 550, easing: EASE_IN_OUT, pseudoElement: '::view-transition-new(root)' });
 		}).catch(() => {});
-		vt.finished.finally(() => { if (root.dataset.vt === 'theme') delete root.dataset.vt; });
+		const done = () => { if (root.dataset.vt === 'theme') delete root.dataset.vt; };
+		vt.finished.then(done, done);
 	} catch {
+		pendingTo = null;
 		delete root.dataset.vt;
 		applyWeb(mode);
 	}

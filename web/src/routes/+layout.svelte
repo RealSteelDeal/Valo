@@ -80,8 +80,10 @@
 		root.dataset.vt = dir;
 		if (authed && tabsStay(nav.from.url.pathname, nav.to.url.pathname)) root.dataset.vtTabs = '';
 		return new Promise((resolve) => {
-			const vt = document.startViewTransition(async () => { resolve(); await nav.complete; });
-			vt.finished.finally(() => { if (root.dataset.vt === dir) { delete root.dataset.vt; delete root.dataset.vtTabs; } });
+			// Eine abgebrochene Navigation lässt nav.complete zurückweisen: abfangen, sonst „Uncaught (in promise)“.
+			const vt = document.startViewTransition(async () => { resolve(); await nav.complete.catch(() => {}); });
+			const done = () => { if (root.dataset.vt === dir) { delete root.dataset.vt; delete root.dataset.vtTabs; } };
+			vt.finished.then(done, done);
 		});
 	});
 

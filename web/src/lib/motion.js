@@ -147,24 +147,33 @@ export function countValue(from, to, t, digits = 0) {
 }
 
 /**
- * Action (Zähl-Helfer, C1 c ab E8, C2 c ab E3): Zahl zählt einmal von `from` auf ihren Wert (rAF). Der sichtbare Text
- * ist nur optisch; Screenreader lesen sofort den Endwert über aria-label. Reduziert: Endwert sofort.
+ * Action (Zähl-Helfer, C1 c ab E8, C2 c ab E3): Zahl zählt einmal von `from` auf ihren Wert (rAF). Der Zähltext steht
+ * in einem `aria-hidden`-Span, daneben der Endwert (`label`) als visuell verborgener Text: Screenreader lesen sofort
+ * den Endwert (aria-label an span/b/strong wäre nach ARIA 1.2 unzulässig und wird ignoriert). Am Ende bzw. beim
+ * Entfernen steht wieder nur der Endwert als Text. Reduziert: Endwert sofort.
  */
 export function countUp(node, { to, from = 0, ms = 700, delay = 0, digits = 0, format = (v) => String(v), label = format(to) } = {}) {
 	if (reducedMotion() || !Number.isFinite(to) || to === from || typeof requestAnimationFrame !== 'function') return {};
-	node.setAttribute('aria-label', label);
-	node.textContent = format(from);
+	const doc = node.ownerDocument;
+	const shown = doc.createElement('span');
+	shown.setAttribute('aria-hidden', 'true');
+	shown.textContent = format(from);
+	const said = doc.createElement('span');
+	said.className = 'sr-only';
+	said.textContent = label;
+	node.replaceChildren(shown, said);
 	let raf = 0;
 	let start = 0;
+	const finish = () => { node.textContent = format(to); };
 	const step = (now) => {
 		start ||= now + delay;
 		const t = (now - start) / ms;
-		node.textContent = format(t <= 0 ? from : countValue(from, to, t, digits));
-		if (t < 1) raf = requestAnimationFrame(step);
-		else node.removeAttribute('aria-label');
+		if (t >= 1) { finish(); return; }
+		shown.textContent = format(t <= 0 ? from : countValue(from, to, t, digits));
+		raf = requestAnimationFrame(step);
 	};
 	raf = requestAnimationFrame(step);
-	return { destroy: () => { cancelAnimationFrame(raf); node.textContent = format(to); node.removeAttribute('aria-label'); } };
+	return { destroy: () => { cancelAnimationFrame(raf); finish(); } };
 }
 
 /** E7 b: Versatz der n-ten Zeile beim ersten Erscheinen (60 ms, höchstens die ersten 6, zusammen ≤ 300 ms; rein). */

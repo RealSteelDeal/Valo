@@ -46,9 +46,14 @@
 	});
 	$effect(() => {
 		if (!nav || typeof ResizeObserver !== 'function') return;
+		// Auch die Tabs selbst: Ihre Spalten ändern sich ohne Größenänderung der Leiste, z. B. wenn Inter die
+		// Ersatzschrift ablöst (minmax(max-content, 1fr)); dazu einmal nach dem Laden der Schriften.
 		const ro = new ResizeObserver(() => measure(false));
 		ro.observe(nav);
-		return () => ro.disconnect();
+		for (const a of nav.querySelectorAll('a')) ro.observe(a);
+		let live = true;
+		document.fonts?.ready?.then(() => { if (live) measure(false); });
+		return () => { live = false; ro.disconnect(); };
 	});
 </script>
 

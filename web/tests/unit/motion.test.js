@@ -45,6 +45,52 @@ test('Hochzählen: weich aus, endet genau auf dem Endwert, Nachkommastellen wie 
 	assert.ok(Number.isInteger(mid) && mid > 0 && mid < 100);
 });
 
+test('countUp: Zähltext aria-hidden, Endwert als verborgener Text (kein aria-label an span/b), am Ende nur der Endwert', () => {
+	const frames = [];
+	globalThis.requestAnimationFrame = (f) => frames.push(f);
+	globalThis.cancelAnimationFrame = () => {};
+	const el = () => ({ attrs: {}, className: '', textContent: '', setAttribute(k, v) { this.attrs[k] = v; } });
+	const make = () => {
+		let text = '18';
+		let kids = [];
+		return {
+			ownerDocument: { createElement: el },
+			replaceChildren(...c) { kids = c; text = null; },
+			get textContent() { return text ?? kids.map((k) => k.textContent).join(''); },
+			set textContent(v) { kids = []; text = v; },
+			get kids() { return kids; }
+		};
+	};
+	try {
+		const node = make();
+		countUp(node, { to: 18, ms: 100 });
+		const [shown, said] = node.kids;
+		assert.equal(node.kids.length, 2);
+		assert.equal(shown.attrs['aria-hidden'], 'true');
+		assert.equal(shown.textContent, '0');
+		assert.equal(said.className, 'sr-only');
+		assert.equal(said.textContent, '18', 'Screenreader lesen sofort den Endwert');
+		assert.equal(said.attrs['aria-hidden'], undefined);
+		frames.shift()(1000);
+		frames.shift()(1050);
+		const mid = Number(shown.textContent);
+		assert.ok(mid > 0 && mid < 18, 'zählt sichtbar hoch');
+		assert.equal(said.textContent, '18');
+		frames.shift()(1100);
+		assert.equal(frames.length, 0, 'endet');
+		assert.equal(node.kids.length, 0);
+		assert.equal(node.textContent, '18');
+		const other = make();
+		const a = countUp(other, { to: 7.5, digits: 1, format: (v) => `${v} kg`, label: '7,5 Kilogramm' });
+		assert.equal(other.kids[1].textContent, '7,5 Kilogramm');
+		a.destroy();
+		assert.equal(other.textContent, '7.5 kg', 'beim Entfernen steht der Endwert');
+	} finally {
+		delete globalThis.requestAnimationFrame;
+		delete globalThis.cancelAnimationFrame;
+	}
+});
+
 test('Prinzip 12: keine Feier bei Schulterwert ab 4 oder steigendem Schulterwert (G)', () => {
 	assert.equal(CELEBRATE_SHOULDER_MAX, 4);
 	assert.equal(celebrationAllowed({ shoulder: 3 }), true);
@@ -256,7 +302,10 @@ test('Web Animations und Hochzählen fragen „Bewegung reduzieren“ ab', () =>
 
 test('Bausteine: Zahlen mit Endwert für Screenreader, Leuchten nur über Deckkraft, Farben nur Rollen-Tokens', () => {
 	const motion = readFileSync(new URL('../../src/lib/motion.js', import.meta.url), 'utf8');
-	assert.match(motion, /setAttribute\('aria-label', label\)/);
+	// Endwert als verborgener Text neben dem aria-hidden-Zähltext; aria-label an span/b/strong wäre unwirksam (ARIA 1.2)
+	assert.match(motion, /shown\.setAttribute\('aria-hidden', 'true'\)/);
+	assert.match(motion, /said\.className = 'sr-only';\s+said\.textContent = label;/);
+	assert.doesNotMatch(motion.slice(motion.indexOf('export function countUp'), motion.indexOf('export const STAGGER_STEP')), /aria-label/);
 	const app = readFileSync(new URL('../../src/app.css', import.meta.url), 'utf8');
 	assert.match(app, /\.tl-glow--record \{ --glow: var\(--record\); \}/, 'Gold nur über --record');
 	assert.match(app, /\.tl-glow--ok \{ --glow: var\(--success\); \}/);

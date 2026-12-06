@@ -12,7 +12,7 @@ Erster Schnitt nach [`docs/konzepte/animationen.md`](../konzepte/animationen.md)
   - Seitenwechsel: `navTransition({ from, to, type, willUnload, supported })` → `fwd` | `back` | `null` (nie bei popstate, zwischen Tabs, auf derselben Seite, beim Verlassen der App oder ohne View Transitions; zurück, wenn das Ziel eine Tab-Seite oder flacher ist) und `tabsStay`.
   - Listen: `listOut`/`listIn`/`listFlip` (A2 c).
   - Leuchten: `glowOnce`, die Aktion `glowWhen` und `traceBorder` (`run`, `two`, `fill`).
-  - Zählen: `countUp` (Screenreader lesen den Endwert über `aria-label`), `countValue`.
+  - Zählen: `countUp` (Zähltext in einem `aria-hidden`-Span, Endwert daneben als verborgener Text; seit der Prüfung, siehe unten), `countValue`.
   - Weiteres: `staggerDelay`, `celebrationAllowed` (Prinzip 12: keine Feier ab Schulterwert 4), `offlinePlacement`, `circleRadius`, `installSwitchGlow`.
   - Momente: `MOMENT_ORDER` Bestwert > Wochenziel > Erledigt > Upload fertig > Gewicht, `MOMENT_GAP` 150 ms, Warteschlange `createMoments({ schedule, cancel, enabled })` mit `add({ kind, play, end })` und `clear()`, Instanz `moments`. Das Layout leert sie bei jedem Seitenwechsel.
 - **`app.css`:**
@@ -34,7 +34,7 @@ Erster Schnitt nach [`docs/konzepte/animationen.md`](../konzepte/animationen.md)
   - **E6 c, `LineChart.svelte`:** Linie zeichnet sich einmal je Instanz (800 ms, `pathLength` 1), Punkte folgen.
   - **E9 b, `UndoToast.svelte`:** Restzeit 5 s als Balken (`scaleX`).
   - **F1 c, `appearance.js`:** Theme-Wechsel als Kreis vom Tipp-Punkt (550 ms, `clip-path` des View-Transition-Bilds).
-  - **F2 b, `PageHeader.svelte`:** auf Tab-Seiten blendet oben eine schmale Leiste mit dem Titel ein, sobald das `h1` weggescrollt ist.
+  - **F2 b, `PageHeader.svelte`:** auf Tab-Seiten blendet oben eine schmale Leiste mit dem Titel ein, sobald das `h1` oben anstößt (Start: „Start“; Höhe `--mini-bar-h`, Reiter der Auswertung und Sprungziele darunter, seit der Prüfung).
   - **F4 c, `BottomSheet.svelte`:** Hintergrund 4 px unscharf, fest; nur die Deckkraft blendet (bestand über `backdrop-blur-xs`, jetzt festgeschrieben).
   - **F5 b:** gedrückte Karten-Links bekommen 2 px `--primary` innen und einen Hauch `--primary-soft`, nur Deckkraft.
   - **Bausteine ohne Einsatz:** `traceBorder`, `countUp`, `.tl-stagger` (E7 b), `offlinePlacement` (F6 c), `createMoments`, `celebrationAllowed`. Eingesetzt werden sie mit E3 (M3a) bzw. E8 (M2).
@@ -82,6 +82,20 @@ iOS: kein natives Gegenstück nötig, gleicher Build in WKWebView. View Transiti
 - Danach `ui`, `appearance`, `motion`, `sheets`, `ersterblick`, `disclosure`, `medien`, `koerper`: 104 von 104 bestanden.
 - Zweiter Gesamtlauf: 410 Tests, 408 bestanden, 2 fehlgeschlagen: `push.spec.js:41` (Port, wie oben) und `ui.spec.js:750` (390 px): eine Zeile maß während der Einblendung eines Aufklapp-Bereichs 43,99997 px. Behoben, indem `ui.spec.js` an dieser Stelle und beim Trainingsprofil (`:378`) vor dem Messen wartet, bis `main` still ist (`still`, wie schon bei Sheets); die Grenze 44 px bleibt. Danach `ui` und `motion` je zweimal: 116 von 116 bestanden.
 - `ersterblick.spec.js`, `sheets.spec.js` und `appearance.spec.js` im Gesamtlauf grün (`appearance` nach der Anpassung).
+
+### Review (6. 12. 2026)
+Code-Review 5 Befunde, Design-Review 3 Befunde; zwei davon (Code 1, Design 1) beschreiben dasselbe Problem. Alle 8 umgesetzt, keiner abgelehnt:
+- **Titelleiste verdeckt die klebenden Reiter der Auswertung** (Code, mittel; Design, hoch): Token `--mini-bar-h` (40 px, generiert, für alle Themes), die Leiste ist genau so hoch (plus Safe Area), `nav.tabs` klebt bei `calc(env(safe-area-inset-top) + var(--mini-bar-h))`. Die Leiste erscheint jetzt, sobald das `h1` oben anstößt (Anteil < 1 statt ganz weg), damit die Reiter nie ohne Leiste darunter kleben. Entscheidung: Leiste behalten statt `bar={false}` auf der Auswertung, weil das Konzept sie gerade für lange Seiten wie die Auswertung gewählt hat. Test `motion.spec.js` „F2 b: Titelleiste verdeckt weder …“ (390 und 360 px; `elementFromPoint` taugt hier nicht, weil die Leiste `pointer-events: none` hat, daher Lage der Rechtecke).
+- **Sprungziele unter der Titelleiste** (Design, mittel): `html { scroll-padding-top: calc(env(safe-area-inset-top) + var(--mini-bar-h) + 8px) }` in `@layer base`; gilt für `#tipps`, `#darstellung`, `#studio`, `#pulsgurt`, `#weitere-werte` und Fokus-Sprünge. Test: `/einstellungen#tipps` liegt unter der Leiste. Beide Testfälle schlagen ohne die Änderung fehl (gegengeprüft).
+- **Gruß in der Titelleiste von Start** (Design, niedrig): Prop `bar` an `PageHeader` (Text der Leiste, `false` = keine), Start übergibt „Start“ wie die Tab-Leiste. Konzept 14.3 ergänzt.
+- **Unbehandelte Zurückweisung bei abgebrochener Navigation** (Code, niedrig): `nav.complete.catch(() => {})` im Update-Callback, `vt.finished.then(done, done)` im Layout und in `appearance.js` statt `.finally`. Unit-Test mit zurückweisendem `finished` ohne `unhandledRejection`.
+- **Zwei schnelle Wechsel hell/dunkel** (Code, niedrig): `appearance.js` vergleicht mit dem Ziel des noch offenen Kreises (`pendingTo`), und der Callback wendet den zuletzt gewählten Modus an (`wanted`), auch wenn der zweite Wechsel sofort lief. Zwei Unit-Tests mit verzögertem Fake-`startViewTransition`; der erste scheitert mit dem alten Code (Seite hell, gespeichert dunkel).
+- **Tab-Anzeiger nach dem Schriftwechsel versetzt** (Code, niedrig): Der ResizeObserver beobachtet auch die Tabs selbst, dazu einmal `document.fonts.ready`. Am Kaltstart nicht nachstellbar (Schrift ist im Test sofort da), daher ohne eigenen Test; bestehende Prüfung des Anzeigers in `motion.spec.js` grün.
+- **`countUp` mit `aria-label` an generischen Elementen** (Code, niedrig): Zähltext in einem `aria-hidden`-Span, Endwert daneben als `.sr-only`-Text, am Ende bzw. beim Entfernen nur der Endwert. Der Quelltext-Test prüfte vorher `setAttribute('aria-label', label)`; er prüft jetzt diese Struktur (und dass `countUp` kein `aria-label` setzt), dazu ein Verhaltenstest mit Fake-DOM.
+
+### Testzahlen nach dem Review
+- `npm run test:unit`: 946 Tests, 946 bestanden (3 neu: 2 in `appearance.test.js`, 1 in `motion.test.js`); `node scripts/tokens.mjs --check`: aktuell; `npm run build`: ok.
+- Playwright (Port 4178) für die berührten Bereiche: `motion`, `appearance`, `ui`, `auswertung`, `ersterblick`, `typografie`, `tips`, `studio-settings`, `nachtragen`, `messwerte`, `aktivitaet`, `sheets`, `heute`: 139 von 139 bestanden; `koerper`, `disclosure`, `hr`, `coach`, `zwischenziele` (Sprungziele, Scrollen zu Feldern): 43 von 43 bestanden. Den vollen Lauf macht die CI.
 
 ## Offen
 - Keine. Die übrigen Varianten baut der jeweilige Seitenumbau nach Abschnitt 14.5 des Konzepts (M3a nach E3, M2 nach E8, C3 d mit EF-2); Gerätetest am iPhone siehe iOS.

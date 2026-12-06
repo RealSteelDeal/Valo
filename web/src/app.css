@@ -84,7 +84,8 @@
 	}
 	h1 { font-size: var(--page-title-size); font-stretch: var(--heading-stretch); line-height: var(--heading-leading); }
 	h2 { font-size: var(--section-title-size); font-stretch: var(--title-stretch); }
-	html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+	/* Sprungziele (#tipps, #pulsgurt, #weitere-werte …) landen unter der Titelleiste der Tab-Seiten (F2 b), nicht dahinter */
+	html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-padding-top: calc(env(safe-area-inset-top) + var(--mini-bar-h) + 8px); }
 	button, a, label, summary, [role='button'] { touch-action: manipulation; }
 	/* Steuerelemente: kein Textmarkieren, keine Link-Vorschau beim langen Drücken, sofortiges Druck-Feedback */
 	button, .btn, .back, a[data-slot='button'], [role='tab'], [role='radio'] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -413,7 +414,8 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 
 	/* F2 b: schmale Leiste mit dem Seitentitel (PageHeader, Tab-Seiten), erscheint nach dem Wegscrollen des Titels */
 	.tl-mini-bar {
-		position: fixed; inset: 0 0 auto 0; z-index: 7; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; text-align: center;
+		position: fixed; inset: 0 0 auto 0; z-index: 7; box-sizing: border-box; height: calc(env(safe-area-inset-top) + var(--mini-bar-h));
+		padding: calc(env(safe-area-inset-top) + 10px) 16px 0; text-align: center;
 		font: 700 15px/1.2 var(--font-sans); color: var(--foreground); background: var(--background); border-bottom: 1px solid var(--border);
 		white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; visibility: hidden;
 		transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);

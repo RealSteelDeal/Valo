@@ -172,6 +172,9 @@ export const COMMON = {
 	'--ease-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
 	'--glow-spread': '3px',
 	'--glow-blur': '16px',
+	// Titelleiste der Tab-Seiten beim Scrollen (F2 b): Höhe ohne Safe Area; klebende Kopfzeilen (Auswertung) und
+	// Sprungziele (scroll-padding) setzen sich darunter.
+	'--mini-bar-h': '40px',
 	'--touch': '44px',
 	'--label-size': '14px',
 	'--label-weight': '600',
