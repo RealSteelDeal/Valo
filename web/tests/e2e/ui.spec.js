@@ -916,3 +916,37 @@ for (const width of [390, 360]) {
 		});
 	}
 }
+
+// Redesign R4: Puls und Klar ändern Formen, Größen und Abstände (Radien, Knöpfe, Zahlen, Tab-Leiste). Je Theme die
+// Hauptseiten und die Einheit: Touch-Ziele ≥ 44 px und kein horizontaler Scroll, hell und dunkel.
+for (const theme of ['puls', 'klar']) {
+	for (const width of [390, 360]) {
+		test(`Theme ${theme} bei ${width} px: Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await page.addInitScript((t) => localStorage.setItem('tl-appearance', JSON.stringify({ v: 1, theme: t, mode: 'auto' })), theme);
+			await mockApi(page, { preset: presetRoutines() });
+			for (const scheme of ['light', 'dark']) {
+				await page.emulateMedia({ colorScheme: scheme });
+				if (scheme === 'light') await login(page);
+				const pages = ['/', '/einheiten', '/koerper', '/auswertung', '/plan', '/einstellungen'];
+				for (const url of pages) {
+					await page.goto(url);
+					await expect(page.locator('main h1').first()).toBeVisible();
+					expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), url).toBe(theme);
+					if (url === '/einstellungen') {
+						await page.evaluate(() => document.querySelectorAll('main details').forEach((d) => { d.open = true; }));
+						await still(page.locator('main'));
+					}
+					expect(await page.evaluate(() => document.documentElement.scrollWidth), `${url} ${scheme}`).toBeLessThanOrEqual(width);
+					expect(await smallIn(page, 'main a, main button, main summary, nav.tabbar a'), `${url} ${scheme}`).toEqual([]);
+				}
+			}
+			await page.goto('/');
+			await startRoutine(page);
+			await expect(page).toHaveURL(/\/einheit$/);
+			await goToStep(page, 'Beinpresse');
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			expect(await smallIn(page, 'section.step button, nav.stepnav button')).toEqual([]);
+		});
+	}
+}

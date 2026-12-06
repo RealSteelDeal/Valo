@@ -283,12 +283,13 @@
 	.tl-kpi-cell {
 		/* justify-content: start gegen die zentrierende Knopf-Regel: Knopf- und Wertzellen fluchten links, alle füllen die Zeile */
 		display: grid; grid-template-columns: minmax(0, 1fr); grid-row: 1 / -1; grid-template-rows: subgrid; align-content: start; justify-content: start; justify-items: start; gap: 2px; min-height: var(--touch); height: 100%; padding: 10px 12px; text-align: left;
-		background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); color: var(--foreground);
+		background: var(--kpi-bg); border: var(--kpi-border) solid var(--line); border-radius: var(--card-radius); color: var(--foreground);
 		font: 400 var(--kpi-sub-size)/1.35 var(--font-sans); text-transform: none; letter-spacing: normal; width: 100%;
 	}
-	button.tl-kpi-cell { border-color: var(--control-border); }
+	/* Als Knopf immer mit Rand ≥ 3 : 1, auch wenn das Theme die Zellen randlos zeigt (Puls) */
+	button.tl-kpi-cell { border: 1px solid var(--control-border); }
 	.tl-kpi-label { font: var(--kpi-label-font); color: var(--muted-foreground); }
-	.tl-kpi-value { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--kpi-value-size); line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--foreground); white-space: nowrap; }
+	.tl-kpi-value { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--num-tracking); font-size: var(--kpi-value-size); line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--foreground); white-space: nowrap; }
 	.tl-kpi-value small { font: 500 14px var(--font-sans); color: var(--muted-foreground); margin-left: 2px; }
 	.tl-kpi-action { color: var(--primary-ink); font: 600 15px/1.3 var(--font-sans); }
 	/* Im subgrid zählt min-height der Zelle nicht für die Zeilenhöhen: eine allein stehende Handlung („Ziel festlegen“)
@@ -329,7 +330,7 @@
 	.tl-msg--info > svg { color: var(--info-ink); }
 	.tl-msg--neutral > svg { color: var(--info-ink); }
 	.tl-msg--box { padding: 12px 14px; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); }
-	.tl-msg--box.tl-msg--info { background: var(--info-soft); }
+	.tl-msg--box.tl-msg--info { background: var(--callout-info-bg); }
 	.tl-msg--box.tl-msg--neutral { color: var(--muted-foreground); }
 	.tl-msg--box.tl-msg--warning { background: var(--warning-soft); }
 	.tl-msg--box.tl-msg--warning > svg { color: var(--warning-ink); }

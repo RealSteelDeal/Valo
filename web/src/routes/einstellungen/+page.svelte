@@ -18,7 +18,8 @@
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import { live } from '$lib/live.svelte.js';
 	import { healthSupported, healthEnabled, enableHealth, disableHealth, latestWeight, weightDiffers } from '$lib/health';
-	import { MODE_CHOICES, modePref, resolvedMode, setMode, modeSummary } from '$lib/appearance';
+	import { MODE_CHOICES, modePref, resolvedMode, setMode, setTheme, themePref, appearanceSummary } from '$lib/appearance';
+	import ThemePicker from '$lib/ThemePicker.svelte';
 	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep } from '$lib/sound';
 	import { plates, PLATE_CHOICES, setAvailable, setPlateSetup } from '$lib/plates';
 	import { coach, coachSummary } from '$lib/coach';
@@ -241,10 +242,13 @@
 
 	let catalog = $state(cachedCatalog());
 
-	// Darstellung (Gerätedaten, wirkt sofort über das Startskript; R3). Systemwechsel bei „Automatisch“ meldet „tl-mode“.
+	// Darstellung (Gerätedaten, wirkt sofort über das Startskript; R3 Modus, R4 Theme). Systemwechsel bei „Automatisch“
+	// meldet „tl-mode“.
 	let modeV = $state(modePref());
 	let modeNow = $state(resolvedMode());
+	let themeV = $state(themePref());
 	const pickMode = (m) => { modeV = m; modeNow = setMode(m); };
+	const pickTheme = (t) => { if (t === themeV) return; themeV = t; modeNow = setTheme(t); };
 	const MODE_ICONS = { auto: SunMoon, light: Sun, dark: Moon };
 	const modeOptions = MODE_CHOICES.map((c) => ({ ...c, icon: MODE_ICONS[c.key] }));
 	const modeHelp = $derived(modeV === 'auto' ? `Folgt der Einstellung des Geräts, gerade ${modeNow === 'dark' ? 'dunkel' : 'hell'}. Gilt nur auf diesem Gerät.` : 'Gilt nur auf diesem Gerät.');
@@ -726,8 +730,10 @@
 			</p>
 		</Disclosure>
 
-		<Disclosure variant="teaser" id="darstellung" level={3} icon={Palette} title="Darstellung" teaser={modeSummary(modeV, modeNow)} bind:open={acc.darstellung}>
+		<Disclosure variant="teaser" id="darstellung" level={3} icon={Palette} title="Darstellung" teaser={appearanceSummary(themeV, modeV, modeNow)} bind:open={acc.darstellung}>
 			<div class="appearance">
+				<h4 id="theme-label" class="tl-group-label">Theme</h4>
+				<ThemePicker value={themeV} labelledby="theme-label" onchange={pickTheme} />
 				<h4 id="mode-label" class="tl-group-label">Hell oder dunkel</h4>
 				<Segment options={modeOptions} value={modeV} labelledby="mode-label" onchange={pickMode} />
 				<p class="mute" aria-live="polite">{modeHelp}</p>

@@ -68,7 +68,7 @@ export const STORAGE = [
 	{ key: 'tl-local-notify', store: 'local', scope: 'geraet', purpose: 'Schalter „Mitteilungen“ in der iPhone-App.', until: DEVICE_STAYS },
 	{ key: 'tl-sound', store: 'local', scope: 'geraet', purpose: 'Schalter „Ton“.', until: DEVICE_STAYS },
 	{ key: 'tl-sound-warn', store: 'local', scope: 'geraet', purpose: 'Schalter „Vorwarnung“.', until: DEVICE_STAYS },
-	{ key: 'tl-appearance', store: 'local', scope: 'geraet', purpose: 'Darstellung: hell, dunkel oder automatisch.', until: DEVICE_STAYS },
+	{ key: 'tl-appearance', store: 'local', scope: 'geraet', purpose: 'Darstellung: Theme (Studio, Puls oder Klar) und hell, dunkel oder automatisch.', until: DEVICE_STAYS },
 	{ key: 'tl-appearance-css', store: 'local', scope: 'geraet', purpose: 'Vorgesehen für eigene Farben der Darstellung; derzeit leer.', until: DEVICE_STAYS },
 
 	{ key: 'tl-update-reload', store: 'session', scope: 'geraet', purpose: 'Zeitpunkt des letzten automatischen Neuladens nach einem Update.', until: 'beim Schließen des Tabs' },

@@ -22,23 +22,38 @@ const hex = (c) => '#' + linear(...c).map((x) => Math.round((x <= 0.0031308 ? 12
 const luminance = (c) => { const [r, g, b] = linear(...c); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (x, y) => { const [a, b] = [luminance(x), luminance(y)].sort((p, q) => q - p); return (a + 0.05) / (b + 0.05); };
 
-/** Farb-Tokens eines Modus aus der ausgelieferten tokens.css (nur deckende oklch-Werte). */
-function tokensOf(mode) {
-	const dark = css.indexOf('@media (prefers-color-scheme: dark)');
-	const part = mode === 'light' ? css.slice(0, dark) : css.slice(dark, css.indexOf('\n\t}\n', dark));
-	return Object.fromEntries([...part.matchAll(/(--[\w-]+): oklch\(([\d.]+) ([\d.]+) ([\d.]+)\);/g)].map((m) => [m[1], [+m[2], +m[3], +m[4]]]));
+/** Rumpf eines Blocks in tokens.css über seinen Selektor (genau so geschrieben, am Zeilenanfang nach Tabs). */
+function bodyOf(sel) {
+	const m = new RegExp(`\\n\\t+${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{\\n([^}]*)\\}`).exec(css);
+	assert.ok(m, `${sel} fehlt`);
+	return m[1];
 }
-const MODES = { light: tokensOf('light'), dark: tokensOf('dark') };
+const oklchOf = (body) => Object.fromEntries([...body.matchAll(/(--[\w-]+): oklch\(([\d.]+) ([\d.]+) ([\d.]+)\);/g)].map((m) => [m[1], [+m[2], +m[3], +m[4]]]));
+const root = (t, extra = '') => (t === 'studio' ? `:root${extra}` : `:root[data-theme='${t}']${extra}`);
+/** Farb-Tokens eines Themes und Modus aus der ausgelieferten tokens.css (nur deckende oklch-Werte). Der erste :root-Block
+ *  ist Studio hell; jedes Theme bringt je Modus alle Farben selbst mit. */
+function tokensOf(t, mode) {
+	return oklchOf(bodyOf(mode === 'light' ? root(t) : root(t, "[data-mode='dark']")));
+}
+const THEMES = ['studio', 'puls', 'klar'];
+const MODES = Object.fromEntries(THEMES.flatMap((t) => ['light', 'dark'].map((m) => [`${t} ${m}`, tokensOf(t, m)])));
 
 test('src/tokens.css ist der aktuelle Stand des Generators (npm run tokens)', () => {
 	assert.equal(css, tokensCss());
 });
 
-test('theme-color und Manifest-Farben = Hex von --background (Manifest: dunkel)', () => {
-	const light = hex(MODES.light['--background']), dark = hex(MODES.dark['--background']);
-	assert.deepEqual(backgroundHex(), { light, dark });
-	// Startskript setzt theme-color je aufgelöstem Modus; die beiden Metas in app.html sind nur der Rückfall ohne Skript
-	assert.deepEqual(THEME_COLORS.studio, { light, dark });
+test('theme-color je Theme und Modus und Manifest-Farben = Hex von --background (Manifest: Studio dunkel)', () => {
+	// Startskript setzt theme-color je Theme und aufgelöstem Modus (R4: drei Themes, Tabelle 4.3)
+	assert.deepEqual(Object.keys(THEME_COLORS), THEMES);
+	for (const t of THEMES) {
+		const want = { light: hex(MODES[`${t} light`]['--background']), dark: hex(MODES[`${t} dark`]['--background']) };
+		assert.deepEqual(backgroundHex(t), want, t);
+		assert.deepEqual(THEME_COLORS[t], want, t);
+	}
+	assert.deepEqual(THEME_COLORS.puls, { light: '#f6f6fb', dark: '#0c0d19' });
+	assert.deepEqual(THEME_COLORS.klar, { light: '#f7f8fa', dark: '#0f1112' });
+	const { light, dark } = THEME_COLORS.studio;
+	// die beiden Metas in app.html sind nur der Rückfall ohne Skript (Studio)
 	const html = read('src/app.html');
 	assert.match(html, new RegExp(`theme-color" content="${light}" media="\\(prefers-color-scheme: light\\)`));
 	assert.match(html, new RegExp(`theme-color" content="${dark}" media="\\(prefers-color-scheme: dark\\)`));
@@ -51,17 +66,23 @@ test('theme-color und Manifest-Farben = Hex von --background (Manifest: dunkel)'
 	for (const f of ['a-app-icon.svg', 'a-klein-favicon.svg']) assert.match(readFileSync(new URL(`../../../design/logo/${f}`, import.meta.url), 'utf8'), new RegExp(`fill="${dark}"`), f);
 });
 
-test('Modus: data-mode erzwingt Hell/Dunkel, ohne Attribut gilt das System (gleiche Werte je Modus)', () => {
-	const body = (sel) => {
-		const i = css.indexOf(`${sel} {`);
-		assert.ok(i >= 0, `${sel} fehlt`);
-		return css.slice(css.indexOf('{', i) + 1, css.indexOf('}', i)).replace(/\s+/g, ' ').trim();
-	};
-	assert.equal(body(":root[data-mode='dark']"), body(":root:not([data-mode='light'])"));
-	assert.equal(body(":root[data-mode='light'] .tl-hero"), body(":root:not([data-mode='dark']) .tl-hero"));
-	assert.match(body(":root[data-mode='dark']"), /color-scheme: dark;/);
-	assert.match(css, /@media \(prefers-color-scheme: dark\) \{\s+:root:not\(\[data-mode='light'\]\) \{/);
-	assert.match(css, /@media not \(prefers-color-scheme: dark\) \{\s+:root:not\(\[data-mode='dark'\]\) \.tl-hero \{/);
+test('Modus: data-mode erzwingt Hell/Dunkel, ohne Attribut gilt das System (gleiche Werte je Modus, je Theme)', () => {
+	const flat = (sel) => bodyOf(sel).replace(/\s+/g, ' ').trim();
+	for (const t of THEMES) {
+		assert.equal(flat(root(t, "[data-mode='dark']")), flat(root(t, ":not([data-mode='light'])")), t);
+		assert.match(flat(root(t, "[data-mode='dark']")), /color-scheme: dark;/, t);
+		assert.match(flat(root(t)), /color-scheme: light;/, t);
+		const sys = t === 'studio' ? ":root:not\\(\\[data-mode='light'\\]\\)" : `:root\\[data-theme='${t}'\\]:not\\(\\[data-mode='light'\\]\\)`;
+		assert.match(css, new RegExp(`@media \\(prefers-color-scheme: dark\\) \\{\\s+${sys} \\{`), t);
+	}
+	// Umkehrfläche der Heute-Karte nur in Studio (Konzept 3.1): nicht, wenn Puls oder Klar gewählt ist
+	const heroF = ":root:not([data-theme='puls'], [data-theme='klar'])[data-mode='light'] .tl-hero";
+	const heroS = ":root:not([data-theme='puls'], [data-theme='klar']):not([data-mode='dark']) .tl-hero";
+	assert.equal(flat(heroF), flat(heroS));
+	assert.match(css, /@media not \(prefers-color-scheme: dark\) \{\s+:root:not\(\[data-theme='puls'\], \[data-theme='klar'\]\):not\(\[data-mode='dark'\]\) \.tl-hero \{/);
+	// Gewähltes Theme: Blöcke hinter Studio und mindestens gleich spezifisch (gewinnen in der Kaskade)
+	assert.ok(css.indexOf(`${root('puls')} {`) > css.indexOf(":root[data-mode='dark'] {"));
+	assert.ok(css.indexOf(`${root('klar')} {`) > css.indexOf(`${root('puls', "[data-mode='dark']")} {`));
 	// Tailwinds dark:-Variante folgt dem Attribut, nicht mehr der Media Query
 	assert.match(read('src/app.css'), /@custom-variant dark \(&:where\(\[data-mode='dark'\], \[data-mode='dark'\] \*\)\);/);
 	assert.doesNotMatch(read('src/app.css'), /prefers-color-scheme/);
@@ -354,4 +375,61 @@ test('Bewegung (M1): Restzeit, Leuchten, Tab-Anzeiger und Lade-Gerüst nur über
 		for (const s of ['--card', '--background']) { need('--primary', s, 3); need('--success', s, 3); } // Druckrand (F5 b), Ring (D8 b)
 		need('--foreground', '--muted', 4.5); // Text neben einem Lade-Gerüst bleibt lesbar
 	}
+});
+
+// Redesign R4: drei Themes. Jedes legt alle Komponenten-Tokens selbst fest (keine Lücke „wie Studio“), die Regeln der
+// Titeltreppe, Grundstufe und Trefferflächen gelten in jedem; die Vorschau der Theme-Karten zeigt die echten Farben.
+test('R4: Puls und Klar legen alle Komponenten-Tokens fest, Regeln der Grundstufe gelten je Theme', async () => {
+	const { FORM, THEMES: RAW, SEMANTIC } = await import('../../scripts/tokens/themes.mjs');
+	const keys = Object.keys(FORM.studio).sort();
+	const px = (v) => +/^([\d.]+)px$/.exec(v)?.[1];
+	for (const t of THEMES) {
+		assert.deepEqual(Object.keys(FORM[t]).sort(), keys, t);
+		const f = FORM[t];
+		// Titeltreppe (N3–N5): Seitentitel ≥ 1,25 × Abschnittstitel, Abschnitt ohne Kachel, Linie, Balken
+		assert.ok(px(f['--page-title-sub-size']) >= 1.25 * px(f['--section-title-size']), t);
+		assert.equal(f['--section-title-tile-bg'], 'transparent', t);
+		assert.equal(f['--section-title-bar-w'], '0px', t);
+		assert.equal(f['--section-title-line'], '0 solid transparent', t);
+		// Hauptaktion 48 px (N6), Felder 44/48 (N12), Zeilen 48/52 (N1), Trefferflächen ≥ 44
+		assert.equal(f['--btn-height'], '48px', t);
+		assert.equal(f['--control-h'], '44px', t);
+		assert.equal(f['--control-h-lg'], '48px', t);
+		assert.ok(px(f['--btn-secondary-height']) >= 44 && px(f['--row-min']) >= 48 && px(f['--acc-row-min']) >= 44, t);
+		// Kennzahl-Zelle nie getönt (getönt heißt „gewählt“, N7)
+		assert.doesNotMatch(f['--kpi-bg'], /-soft\)/, t);
+		// Standardfarben weit genug von Erfolg/Fehler (ΔE_OK ≥ 0,08) und Warnung/Bestwert (≥ 0,05), jede Palettenfarbe von Erfolg/Fehler
+		const dE = (x, y) => { const ab = (c) => [c[0], c[1] * Math.cos((c[2] * Math.PI) / 180), c[1] * Math.sin((c[2] * Math.PI) / 180)]; const [p, q] = [ab(x), ab(y)]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+		const th = RAW[t];
+		for (const m of ['light', 'dark']) {
+			for (const p of th.palette) for (const k of ['success', 'destructive']) assert.ok(dE(p.c || p[m], SEMANTIC[k].c) >= 0.08, `${t} ${m} ${p.id} ~ ${k}`);
+			for (const role of ['accent', 'info', 'chart']) {
+				const p = th.palette.find((x) => x.id === th.defaults[role]);
+				for (const k of ['warning', 'record']) assert.ok(dE(p.c || p[m], SEMANTIC[k].c) >= 0.05, `${t} ${m} ${role} ~ ${k}`);
+			}
+		}
+	}
+	// Puls: Karten über Schatten statt Rand, Tab-Leiste aus Glas mit fertiger Farbe (kein color-mix, Safari < 16.2)
+	assert.equal(FORM.puls['--card-border-width'], '0px');
+	assert.equal(FORM.puls['--tabbar-bg'], 'var(--glass)');
+	assert.doesNotMatch(css, /color-mix\(/);
+	assert.match(bodyOf(root('puls')), /--glass: oklch\(1 0 0 \/ 0\.9\);/);
+	// Klar: Akzent „Tinte“ (Fläche fast wie die Schrift), Punkt am aktiven Tab
+	assert.equal(FORM.klar['--tab-dot'], '5px');
+	assert.equal(FORM.studio['--tab-dot'], '0px');
+});
+
+test('R4: Vorschau der Theme-Karten = Farben des jeweiligen Themes im Modus', () => {
+	// alle Blöcke von :root bzw. :root[data-mode='dark'] zusammen (Studio-Farben, danach die Vorschau aller Themes)
+	const all = (sel) => oklchOf([...css.matchAll(new RegExp(`\\n\\t${sel} \\{\\n([^}]*)\\}`, 'g'))].map((m) => m[1]).join('\n'));
+	const pvLight = all(':root'), pvDark = all(":root\\[data-mode='dark'\\]");
+	for (const t of THEMES) {
+		for (const k of ['--background', '--card', '--foreground', '--primary', '--primary-foreground', '--icon']) {
+			assert.deepEqual(pvLight[`--pv-${t}-${k.slice(2)}`], MODES[`${t} light`][k], `${t} hell ${k}`);
+			assert.deepEqual(pvDark[`--pv-${t}-${k.slice(2)}`], MODES[`${t} dark`][k], `${t} dunkel ${k}`);
+		}
+	}
+	const picker = read('src/lib/ThemePicker.svelte');
+	assert.match(picker, /aria-hidden="true"/);
+	assert.match(picker, /role="radiogroup"/);
 });
