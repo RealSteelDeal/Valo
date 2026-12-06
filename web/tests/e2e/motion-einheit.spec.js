@@ -171,6 +171,8 @@ test.describe('normal', () => {
 		await page.clock.install();
 		await open(page, kraft3());
 		await startRoutine(page);
+		// an einem Trainingstag laut Wochenplan leuchtet auf Start „Starten“ (D16 a), das gehört nicht zur Einheit
+		await reset(page);
 		await page.getByRole('button', { name: 'Start', exact: true }).click();
 		await page.clock.fastForward('09:58');
 		await page.clock.runFor(3000);
