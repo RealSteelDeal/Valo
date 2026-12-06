@@ -636,6 +636,26 @@ func TestPushIgnoresConsentAndInvites(t *testing.T) {
 	}
 }
 
+// R6: Mitteilungen nennen die App „Valo“; der alte Name steht in keinem Text mehr (technische Kennungen wie das
+// Go-Modul „trainingslog“ sind keine Texte).
+func TestPushTextsUseAppName(t *testing.T) {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(string(src), "\n") {
+			if i := strings.Index(line, "\""); i >= 0 && strings.Contains(line[i:], "Trainingslog") {
+				t.Errorf("%s: alter Name in einem Text: %s", f, strings.TrimSpace(line))
+			}
+		}
+	}
+	src, _ := os.ReadFile("routes.go")
+	if !strings.Contains(string(src), `"So sieht eine Meldung von Valo aus."`) {
+		t.Error("Test-Mitteilung ohne den Namen Valo")
+	}
+}
+
 // Freunde-Paket 5.5 (D22): Der Wochenrückblick neuer Konten (ab LegacyBefore) nennt keinen Schulterwert, damit die
 // Aussage der Datenschutzseite stimmt; Bestandskonten behalten den Text (vom Nutzer festgelegt).
 func TestWeeklyNoShoulderForNewAccounts(t *testing.T) {

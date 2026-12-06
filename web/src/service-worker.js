@@ -77,12 +77,12 @@ self.addEventListener('push', (e) => {
 	try { data = e.data?.json() ?? {}; } catch { /* kein JSON */ }
 	const n = data.notification || {};
 	e.waitUntil(
-		self.registration.showNotification(n.title || 'Trainingslog', {
+		self.registration.showNotification(n.title || 'Valo', {
 			body: n.body || '',
 			tag: n.tag,
 			lang: 'de-AT',
 			icon: '/icon-192.png',
-			badge: '/icon-192.png',
+			badge: '/badge-96.png',
 			data: { url: n.navigate || '/' }
 		})
 	);

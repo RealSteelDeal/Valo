@@ -1,4 +1,5 @@
 import { isNative } from './platform.js';
+import { NATIVE_APP_NAME } from './brand.js';
 import { sessionEnergy } from './energy.js';
 
 // Apple Health (iPhone-App, natives Modul „Health“ in web/ios/App/App/HealthPlugin.swift):
@@ -31,7 +32,7 @@ export async function enableHealth() {
 	const p = await plugin();
 	if (!p || !(await p.isAvailable()).available) throw new Error('Health ist auf diesem Gerät nicht verfügbar.');
 	const r = await p.requestAuthorization();
-	if (!r.canWrite) throw new Error('Kein Schreibzugriff – in der Health-App unter Teilen → Apps → Trainingslog erlauben.');
+	if (!r.canWrite) throw new Error(`Kein Schreibzugriff – in der Health-App unter Teilen → Apps → ${NATIVE_APP_NAME} erlauben.`);
 	store.set(ENABLED, true);
 }
 export function disableHealth() { store.set(ENABLED, false); }

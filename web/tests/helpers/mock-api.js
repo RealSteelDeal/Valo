@@ -60,7 +60,7 @@ function accountRoute(db, req, url) {
 		if (db.exportLimit) return { status: 429, json: { status: 429, message: 'Zu viele Exporte.', data: {} } };
 		const body = exportBody(db);
 		db.exports = (db.exports || 0) + 1;
-		return { status: 200, contentType: 'application/json', headers: { 'Content-Disposition': 'attachment; filename="trainingslog-export.json"', 'Cache-Control': 'no-store' }, body: db.exportCut ? body.slice(0, Math.floor(body.length / 2)) : body };
+		return { status: 200, contentType: 'application/json', headers: { 'Content-Disposition': 'attachment; filename="valo-export.json"', 'Cache-Control': 'no-store' }, body: db.exportCut ? body.slice(0, Math.floor(body.length / 2)) : body };
 	}
 	return null;
 }

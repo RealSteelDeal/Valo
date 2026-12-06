@@ -223,7 +223,7 @@ test('Code als Datei: formatiert, ohne Konto-ID und E-Mail', () => {
 	assert.match(txt, /6\. 12\. 2026/);
 	assert.match(txt, /verloren – auch für den Betreiber/);
 	assert.doesNotMatch(txt, /@|abc123def456ghi/);
-	assert.match(RECOVERY_FILE, /^trainingslog-wiederherstellung\.txt$/);
+	assert.match(RECOVERY_FILE, /^valo-wiederherstellung\.txt$/);
 });
 
 // ——— F-E5 (Konzept 7.7): Passphrase ändern, neuer Code, Schlüssel neu, Zurücksetzen ———
