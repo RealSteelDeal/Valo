@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines, presetSessions, presetNewAccount, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine } from '../helpers/mock-api.js';
 import { firstView } from '../helpers/firstview.js';
 import { openSetting } from '../helpers/settings.js';
 import { weekdayIn } from '../helpers/clock.js';
@@ -21,7 +21,8 @@ const active = () => ({
 		cardio: [{ role: 'main', phase: 'ausdauer', device: 'rad', minutes: 20 }]
 	})))
 });
-const STATES = { neu: presetNewAccount, aktiv: active };
+// „neu“: neues Konto nach dem Onboarding mit Standardplan (E7; ohne Wahl führt die Startseite nach /willkommen)
+const STATES = { neu: () => presetNewAccount({ standard: true }), aktiv: active };
 
 // exact: genau eine Primäraktion, ganz sichtbar (exactFor: nur in diesem Zustand); none/noneFor: ohne Handlungsbedarf
 // keine. Start seit Verschlanken S2 (N6) mit höchstens einer: „Eintragen“ ist Nebenaktion, an einem Trainingstag ist
@@ -162,7 +163,7 @@ test('Erster Blick (aktiv): Konto in den Einstellungen – keine Hauptaktion, Ge
 });
 
 test('Erster Blick (neu): Einheit, erster Schritt – eine Hauptaktion, Zähler nur in der Übersicht, kein doppelter Titel', async ({ page }) => {
-	await mockApi(page, { preset: presetNewAccount() });
+	await mockApi(page, { preset: presetNewAccount({ standard: true }) });
 	await login(page);
 	await startRoutine(page);
 	await expect(page.getByRole('heading', { level: 2, name: 'Aufwärmen' })).toBeVisible();
@@ -235,4 +236,39 @@ test('Wochenkalender: erledigter geplanter Tag durchgezogen und getönt, offener
 	const open = page.locator(".days li:not([data-kind='kraft']):not([data-kind='ausdauer'])[data-planned='kraft']:not(.today) .dm");
 	await expect(open).toHaveCount(1);
 	expect((await style(open)).border).toBe('dashed');
+});
+
+// Onboarding (E7, Konzept 4.3): je Bildschirm genau eine Hauptaktion, fest unten und ganz sichtbar, keine Fehlerfarbe vor
+// dem Versuch, höchstens 3 Karten; „Training“ (Bildschirm 4) ganz ohne Scrollen über der Leiste.
+test('Erster Blick (neu): Onboarding je Bildschirm', async ({ page }) => {
+	await mockApi(page, { preset: presetNewAccount() });
+	await loginOnly(page);
+	await expect(page).toHaveURL(/\/willkommen$/);
+	const steps = [
+		['Willkommen', 'Los geht’s'], ['Deine Daten', 'Einverstanden'], ['Über dich', 'Weiter'], ['Erfahrung und Zeit', 'Weiter'],
+		['Deine Ziele', 'Weiter'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Weiter'], ['Dein Plan', null]
+	];
+	for (const [title, go] of steps) {
+		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+		await settle(page);
+		const v = await firstView(page);
+		checkView(v, { name: `Onboarding ${title}`, exact: true });
+		if (title === 'Erfahrung und Zeit') {
+			const barTop = await page.locator('.ob-bar').evaluate((el) => el.getBoundingClientRect().top);
+			const last = await page.locator('.ob-body > :last-child').evaluate((el) => el.getBoundingClientRect().bottom);
+			expect(last, 'Training ohne Scrollen').toBeLessThanOrEqual(barTop);
+		}
+		if (go) await page.locator('.ob-bar').getByRole('button', { name: go, exact: true }).click();
+	}
+	await expect(page.locator('[data-plan-preview]')).toBeVisible();
+});
+
+test('Erster Blick (neu, „Später“): Start mit Karte „Plan einrichten“ als einziger Hauptaktion', async ({ page }) => {
+	await mockApi(page, { preset: presetNewAccount({ onboarding: { state: 'later', step: 'training' } }) });
+	await login(page);
+	await expect(page.locator('[data-setup]')).toBeVisible();
+	await settle(page);
+	const v = await firstView(page);
+	checkView(v, { name: 'Start mit „Plan einrichten“', exact: true });
+	expect(v.primaries[0].text).toBe('Plan einrichten');
 });

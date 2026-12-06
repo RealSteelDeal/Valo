@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, startRoutine, goToStep } from '../helpers/mock-api.js';
+import { openPlanPreview } from '../helpers/onboarding.js';
 
 // Katalog 3: Gerätefilter im Picker, Ausrüstung im Trainingsprofil, Planvorschlag zuhause.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -181,11 +182,9 @@ test('Plan vorschlagen zuhause ohne Gerät: keine Maschinen und Kabel, Zone 2 dr
 	await mockApi(page, { preset: p });
 	await login(page);
 	await page.goto('/plan');
-	await page.getByRole('button', { name: 'Plan vorschlagen' }).click();
-	const s = page.getByRole('dialog', { name: 'Plan vorschlagen', exact: true });
-	await s.getByRole('button', { name: 'Vorschau zeigen' }).click();
-	await expect(s.getByText('Zone 2 · draußen').first()).toBeVisible();
-	await expect(s.getByText('Kniebeuge', { exact: false }).first()).toBeVisible();
-	await expect(s.getByText('Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z. B. Latzug (Band) oder Negative Klimmzüge')).toBeVisible();
-	for (const name of ['Beinpresse', 'Latzug, enger neutraler Griff', 'Rudern am Kabel, neutral', 'Brustpresse']) await expect(s.getByText(name, { exact: true })).toHaveCount(0);
+	const s = await openPlanPreview(page);
+	await expect(s).toContainText('Zone 2 · draußen');
+	await expect(s).toContainText('Kniebeuge');
+	await expect(s.locator('.pp-warn')).toContainText('Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z. B. Latzug (Band) oder Negative Klimmzüge');
+	for (const name of ['Beinpresse', 'Latzug, enger neutraler Griff', 'Rudern am Kabel, neutral', 'Brustpresse']) await expect(s.locator('.pp-itx', { hasText: new RegExp(`^${name} ·`) })).toHaveCount(0);
 });

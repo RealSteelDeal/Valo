@@ -56,8 +56,9 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	// Sicherheit zuerst; außerhalb der Routinenkarte trägt die Zeile den Routinennamen
 	await expect(card.locator('.uptop')).toHaveText(`Ganzkörper · Krafttag: ${LZ}`);
 	// Karte direkt über „Plan vorschlagen“, beide Wege bleiben; mit Kraft-Routine ist der Vorschlag der zweite Weg
-	await expect(page.locator('button.suggest')).toHaveText('Ganz neuen Plan vorschlagen');
-	const order = await page.evaluate(() => !!(document.querySelector('a.updcard').compareDocumentPosition(document.querySelector('button.suggest')) & Node.DOCUMENT_POSITION_FOLLOWING));
+	await expect(page.locator('a.suggest')).toHaveText('Ganz neuen Plan vorschlagen');
+	await expect(page.locator('a.suggest')).toHaveAttribute('href', '/willkommen?neustart=neu');
+	const order = await page.evaluate(() => !!(document.querySelector('a.updcard').compareDocumentPosition(document.querySelector('a.suggest')) & Node.DOCUMENT_POSITION_FOLLOWING));
 	expect(order).toBe(true);
 
 	// Einmal online hin und zurück (in der App hält der Service Worker die Seite vor, die Vite-Vorschau nicht)
@@ -70,7 +71,8 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 
 	await page.context().setOffline(true);
 	await expect(card).toContainText('· Übernehmen nur mit Netz');
-	await expect(page.locator('button.suggest')).toBeDisabled();
+	// Fragen gehen auch offline (Onboarding), nur das Anlegen braucht Netz
+	await expect(page.locator('a.suggest')).toContainText('Anlegen nur mit Netz');
 	await card.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
 	await expect(page.getByRole('checkbox', { name: `Übernehmen: ${LZ}` }).first()).toBeVisible();
@@ -82,10 +84,11 @@ test('/plan: ohne eigene Kraft-Routine keine Karte, nur „Plan vorschlagen“',
 	await mockApi(page, { preset: noKraft() });
 	await login(page);
 	await page.goto('/plan');
-	await expect(page.locator('button.suggest')).toHaveText('Plan vorschlagen');
+	await expect(page.locator('a.suggest')).toHaveText('Plan vorschlagen');
+	await expect(page.locator('a.suggest')).toHaveAttribute('href', '/willkommen?neustart');
 	await expect(page.locator('a.updcard')).toHaveCount(0);
 	await page.context().setOffline(true);
-	await expect(page.locator('button.suggest')).toContainText('Nur mit Netz');
+	await expect(page.locator('a.suggest')).toContainText('Anlegen nur mit Netz');
 	await page.context().setOffline(false);
 });
 
@@ -192,6 +195,6 @@ test('Trainingsprofil ohne Kraft-Routine: „Plan neu vorschlagen“ öffnet den
 	await expect(page.locator('.offrow')).toContainText('Nur mit Netz');
 	await page.context().setOffline(false);
 	await link.click();
-	await expect(page.getByRole('dialog', { name: 'Plan vorschlagen', exact: true })).toBeVisible();
-	await expect(page).toHaveURL(/\/plan$/);
+	await expect(page).toHaveURL(/\/willkommen\?neustart$/);
+	await expect(page.locator('main.ob')).toHaveAttribute('data-onboarding', 'restart');
 });

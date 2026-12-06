@@ -495,6 +495,6 @@ test('Plan-Link mit ungespeicherten Änderungen fragt „Erst speichern?“', as
 	const ask = page.getByRole('dialog', { name: 'Erst speichern?' });
 	await expect(ask).toBeVisible();
 	await ask.getByRole('button', { name: 'Speichern und weiter' }).click();
-	await expect(page).toHaveURL(/\/plan(\/aktualisieren|\?vorschlagen)/);
+	await expect(page).toHaveURL(/\/(plan\/aktualisieren|willkommen\?neustart)/);
 	await expect.poll(() => coachPatches(db).at(-1)?.experience).toBe('gt2y');
 });
