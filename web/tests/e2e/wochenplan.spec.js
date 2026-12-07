@@ -103,7 +103,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expect(page.locator('.dayrow')).toHaveText([/Mo.*Ganzkörper · Krafttag/, /Mi.*Mittwoch · Ausdauer/, /Fr.*Kraft B/]);
 });
 
-test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen stehen darunter', async ({ page }) => {
+test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen über den Tab „Plan“', async ({ page }) => {
 	const day = weekdayIn();
 	await mockApi(page, { preset: preset([{ day, time: '07:30', kind: 'kraft', routine: 'own_b', optional: false }]) });
 	await login(page);
@@ -111,9 +111,9 @@ test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen steh
 	await expect(today.locator('.tl-eyebrow')).toHaveText('Heute · 07:30'); // Uhrzeit als Überzeile, Titel nur der Name
 	await expect(today.getByRole('heading', { level: 3 })).toHaveText('Kraft B');
 	await expect(page.locator('.today-card')).toHaveCount(1);
-	await expect(page.getByRole('heading', { name: 'Weitere Routinen' })).toBeVisible();
+	// die anderen startet der Tab „Plan“ (Refresh 7. 12.): auf Start nur die Zeile dorthin
+	await expect(page.getByTestId('other-routine')).toContainText('3 Routinen · im Tab „Plan“');
 	await expect(page.getByRole('button', { name: 'Kraft B starten' })).toHaveCount(1);
-	await expect(page.locator('.tpls li')).toHaveCount(2);
 	await expect(page.locator('.days li.today')).toHaveAttribute('title', /: Kraft B, 07:30$/);
 
 	await page.getByRole('button', { name: 'Kraft B starten' }).click();

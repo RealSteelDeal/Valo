@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, planSentence, nextPlanned, routinePlanText, planOrder, shortName } from '../../src/lib/today.js';
+import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, planSentence, nextPlanned, shortName } from '../../src/lib/today.js';
 import { buildEntries } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
@@ -242,14 +242,4 @@ test('Als Nächstes: nächster Eintrag nach heute, auch Bonus und in der nächst
 	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 9, 9) }).label, 'Fr 16:00');
 	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9) }).label, 'Di 16:00');
 	assert.equal(nextPlanned({ plan: [], list: rlist, now: MON }), null);
-});
-
-test('Routinenliste: Planzeile und Sortierung nach dem Wochenplan', () => {
-	assert.equal(routinePlanText(week, beine, rlist), 'Di 16:00');
-	assert.equal(routinePlanText(week, ausd, rlist), 'Mi 08:00 · Bonus');
-	const other = { id: 'r_x', name: 'Krafttag alt', kind: 'kraft' };
-	assert.equal(routinePlanText(week, other, [...rlist, other]), '');
-	assert.deepEqual([other, ruecken, ausd, beine].sort((a, b) => planOrder(week, a, rlist) - planOrder(week, b, rlist)).map((r) => r.id), ['r_b', 'r_a', 'r_r', 'r_x']);
-	const two = [{ day: 1, time: '16:00', kind: 'kraft', routine: 'r_b' }, { day: 5, time: '16:00', kind: 'kraft', routine: 'r_b' }];
-	assert.equal(routinePlanText(two, beine, rlist), 'Mo, Fr 16:00');
 });

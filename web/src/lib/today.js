@@ -177,20 +177,3 @@ export function nextPlanned({ plan = [], list = [], now = new Date() }) {
 	}
 	return null;
 }
-
-/** Planzeile einer Routine in der Liste der Startseite: „Di 16:00“ (bei mehreren Tagen „Mo, Fr 16:00“), Bonus, sonst ''. */
-export function routinePlanText(plan = [], routine, list = []) {
-	if (!routine) return '';
-	const hits = WEEK_ORDER.map((day) => ({ day, entry: dayEntries(plan, day)[0] })).filter((x) => x.entry && routineFor(x.entry, list)?.id === routine.id);
-	if (!hits.length) return '';
-	const times = [...new Set(hits.map((x) => x.entry.time))];
-	const days = hits.map((x) => DAY_SHORT[x.day]).join(', ');
-	const when = times.length === 1 ? `${days} ${times[0]}` : hits.map((x) => `${DAY_SHORT[x.day]} ${x.entry.time}`).join(', ');
-	return hits.every((x) => isOptional(x.entry)) ? `${when} · Bonus` : when;
-}
-
-/** Erster Wochentag (Montag = 0) einer Routine im Plan, sonst 7: Sortierung der Routinenliste nach dem Wochenplan. */
-export function planOrder(plan = [], routine, list = []) {
-	const i = WEEK_ORDER.findIndex((day) => routine && routineFor(dayEntries(plan, day)[0], list)?.id === routine.id);
-	return i < 0 ? 7 : i;
-}

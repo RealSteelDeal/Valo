@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetRoutines, presetSessions, cardMenu, plusMenu, plusOffers } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, presetSessions, cardMenu, plusMenu, plusOffers } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // Paket „Im Studio“: Ton, Rückstufung, Bestwert live, RIR, Aufwärm- und Drop-Sätze, Scheiben, Zeitbudget.
@@ -401,7 +401,7 @@ test('Wenig Zeit? Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = St
 test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, in der Einheit „Doch machen“', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	await page.getByRole('button', { name: 'Wenig Zeit für Mittwoch · Ausdauer?' }).click();
+	await openBudget(page, 'Mittwoch · Ausdauer');
 	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
@@ -425,7 +425,7 @@ test('Wenig Zeit? Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt
 		: { ...b, minutes: 40, cardio: { ...b.cardio, zone2: false }, items: [{ ...b.items[0], seconds: 2400 }] });
 	await mockApi(page, { preset: p });
 	await login(page);
-	await page.getByRole('button', { name: 'Wenig Zeit für Mittwoch · Ausdauer?' }).click();
+	await openBudget(page, 'Mittwoch · Ausdauer');
 	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
 	await expect(sheet).toContainText('geplant ca. 47 min');
 	await sheet.getByRole('radio', { name: '30 min' }).click();

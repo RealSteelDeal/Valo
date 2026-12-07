@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
@@ -712,7 +712,7 @@ for (const width of [390, 360]) {
 		const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		await noScroll();
 		expect(await smallIn(page, 'main button, main a')).toEqual([]);
-		await page.getByRole('button', { name: 'Wenig Zeit für Mittwoch · Ausdauer?' }).click();
+		await openBudget(page, 'Mittwoch · Ausdauer');
 		const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
 		await sheet.getByRole('radio', { name: 'Eigene' }).click();
 		await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');

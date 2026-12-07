@@ -283,8 +283,8 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	await expect(page.locator('.days li')).toHaveCount(7);
 	await expect(page.getByTestId('week-line').filter({ hasText: '/' })).toHaveCount(0);
 	await expect(page.getByText(/56 min/)).toHaveCount(0);
-	// die globalen Standardvorlagen bleiben startbar
-	await expect(page.getByRole('button', { name: 'Ganzkörper · Krafttag starten' })).toBeVisible();
+	// die globalen Standardvorlagen bleiben startbar (über den Tab „Plan“, Refresh 7. 12.)
+	await expect(page.getByTestId('other-routine')).toContainText('Training starten');
 	await card.getByRole('link', { name: 'Plan einrichten' }).click();
 	await h1(page, 'Erfahrung und Zeit');
 	await page.goto('/');

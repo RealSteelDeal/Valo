@@ -35,6 +35,12 @@
 	import WeekPlan from '$lib/WeekPlan.svelte';
 	import { listIn, listOut, listFlip } from '$lib/motion';
 	import SortList from '$lib/SortList.svelte';
+	import { live, startSession } from '$lib/live.svelte.js';
+	import { scheduleUploadCheck } from '$lib/push';
+	import { unlockAudio } from '$lib/sound';
+	import Play from '@lucide/svelte/icons/play';
+	import Timer from '@lucide/svelte/icons/timer';
+	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
@@ -279,6 +285,23 @@
 	let wedCounts = $state(true);
 	const keepAB = holder();
 	const abView = $derived(keepAB(abFor));
+	// Starten außerhalb des Wochenplans (Refresh 7. 12. 2026): von der Startseite hierher verlegt
+	function startRoutine(r, budget = null) {
+		unlockAudio(); // iOS gibt Web Audio erst nach einer Berührung frei
+		budgetFor = null;
+		startSession(r, catalog, phaseAt(cachedPhaseLog(), new Date()), budget ? { budget } : {});
+		scheduleUploadCheck(live.s.startedAt);
+		goto('/einheit');
+	}
+	// „Wenig Zeit?“ für eine Routine außerhalb des Tagesplans aus dem Menü „⋯“; erst schließt das Menü (keine gestapelten Sheets)
+	let budgetFor = $state(null);
+	const keepBudget = holder();
+	const budgetView = $derived(keepBudget(budgetFor));
+	function openBudget() {
+		const r = menu;
+		menuFor = null;
+		setTimeout(() => (budgetFor = r), 350);
+	}
 	const abPhase = () => ({ phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog.exercises });
 	const abPair = () => starterAB(catalog.exercises, catalog.templates, $state.snapshot(coachV), { phaseKey: phaseAt(cachedPhaseLog(), new Date()), cardioLast: readCardioLast() });
 	// Ohne A/B-Wahl die festen Namen der Tages-Vorlagen: der Hinweis steht dann unsichtbar als Platzhalter (gleiche Höhe)
@@ -457,7 +480,7 @@
 		</a>
 	{/if}
 
-	<section aria-labelledby="routines-h">
+	<section id="routinen" aria-labelledby="routines-h">
 		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h">
 			{#snippet action()}
 				{#if own.length > 1}
@@ -480,7 +503,7 @@
 								<small>{meta(r)}{#if hasDraft(r.id)}<span class="draft">Entwurf</span>{/if}</small>
 							</span>
 						</a>
-						{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{/if}
+						{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{:else}<button class="go" disabled={!!live.s} aria-label="{r.name} starten" onclick={() => startRoutine(r)}><Play aria-hidden="true" /></button>{/if}
 						<button class="more" aria-label="Mehr zu {r.name}" onclick={() => (menuFor = r)}><Ellipsis aria-hidden="true" /></button>
 					</div>
 				{/snippet}
@@ -494,6 +517,7 @@
 								<KindIcon kind={r.kind} />
 								<span class="rtx"><b>{r.name}</b><small>{meta(r)}</small></span>
 							</a>
+							<button class="go" disabled={!!live.s} aria-label="{r.name} starten" onclick={() => startRoutine(r)}><Play aria-hidden="true" /></button>
 						</div>
 					</li>
 				{/each}
@@ -507,9 +531,12 @@
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
+<BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
+
 <BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} title={menu?.name || ''}>
 	{#if menu}
 		<div class="acts">
+			<button onclick={openBudget} disabled={!!live.s}><Timer aria-hidden="true" />Wenig Zeit? Gekürzt starten</button>
 			<button onclick={startRename}><Pencil aria-hidden="true" />Umbenennen</button>
 			<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
 			<button onclick={() => moveBy(-1)} disabled={own[0]?.id === menu.id}><ArrowUp aria-hidden="true" />Nach oben</button>
@@ -605,6 +632,9 @@
 	.rtx b { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 	.rtx small { font-size: 13px; color: var(--mute); }
 	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
+	/* Starten: Rahmen in --control-border, Symbol in --primary-ink, nie gefüllt (wie früher auf Start, V13 b) */
+	.go { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; margin-right: 4px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); color: var(--primary-ink); }
+	.go :global(svg) { width: 18px; height: 18px; }
 	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--mute); }
 	.more :global(svg) { width: 22px; height: 22px; }
 	.updcard { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin-top: 10px; padding: 10px 12px 10px 14px; color: var(--ink); text-decoration: none; }

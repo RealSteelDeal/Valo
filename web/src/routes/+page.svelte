@@ -26,7 +26,7 @@
 	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, nextPlanned, routinePlanText, planOrder } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, nextPlanned } from '$lib/today';
 	import { progress, pausedOf, pauseState, shortDay } from '$lib/progressField';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -146,8 +146,6 @@
 	const sentence = $derived(setup ? '' : planSentence({ plan, list: shown, now: today, since }));
 	const restDay = $derived(!setup && !hasToday && !!sentence);
 	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today }) : null);
-	// Routinen nach dem Wochenplan (Montag zuerst), nicht geplante am Ende; wie im Entwurf auch die der Karte „Als Nächstes“
-	const others = $derived(shown.filter((t) => t.id !== (todayRoutine || againRoutine)?.id).sort((a, b) => planOrder(plan, a, shown) - planOrder(plan, b, shown)));
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
 	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
@@ -657,24 +655,16 @@
 
 		<TipCard tip={startTip} class="start-tip" />
 
-		<!-- Andere Routinen (V13 b): Text ist kein Knopf, rechts zwei Symbol-Ziele (Zeitbudget, Starten) -->
-		<h2 class="tl-group-label rgroup">{hasToday ? 'Weitere Routinen' : 'Training starten'}</h2>
+		<!-- Andere Routine starten (Refresh 7. 12. 2026, Variante B): eine Zeile statt der Liste, gestartet wird im Tab
+		     „Plan“; Start zeigt nur, was heute zählt. Ohne Plan und ohne Heute-Karte bleibt sie der Weg zum Training. -->
 		{#if !catalog.templates.length}
-			<Skeleton kind="list" rows={2} label="Routinen werden geladen …" testid="routines-skeleton" />
-		{/if}
-		{#if others.length}
-			<ul class="rowbox tpls">
-				{#each others as t (t.id)}
-					{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
-					{@const running = !!live.s && (live.s.plan?.tplId ? live.s.plan.tplId === t.id : live.s.tplKey === t.key)}
-					<li class="tpl" data-routine={t.id}>
-						<KindIcon kind={t.kind} size="sm" />
-						<span class="ttx"><b>{t.name}</b><small>{running ? 'Läuft gerade' : `${routinePlanText(plan, t, shown) || 'nicht im Wochenplan'} · ca. ${estMin(r)} min`}</small></span>
-						<button type="button" class="budget" disabled={!!live.s} aria-label="Wenig Zeit für {t.name}?" onclick={() => (budgetFor = t)}><Timer aria-hidden="true" /></button>
-						<button type="button" class="go" disabled={!!live.s} aria-label="{t.name} starten" onclick={() => start(t)}><Play aria-hidden="true" /></button>
-					</li>
-				{/each}
-			</ul>
+			<Skeleton kind="list" rows={1} label="Routinen werden geladen …" testid="routines-skeleton" />
+		{:else if shown.length}
+			<a class="rowbox otherrow" href="/plan#routinen" data-testid="other-routine">
+				<Play class="ico" aria-hidden="true" />
+				<span class="txt"><b>{hasToday || nextUp ? 'Andere Routine starten' : 'Training starten'}</b><small>{shown.length} {shown.length === 1 ? 'Routine' : 'Routinen'} · im Tab „Plan“</small></span>
+				<ChevronRight class="chev" aria-hidden="true" />
+			</a>
 		{/if}
 		{#if adopted}<p class="mute adopted" role="status"><OkText text="Standardplan übernommen – anpassbar im Tab „Plan“" ok /></p>{/if}
 
@@ -768,19 +758,13 @@
 	.wline { margin: 0; font-size: 15px; line-height: 1.4; color: var(--foreground); }
 	.nw { white-space: nowrap; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
-	.tpls { list-style: none; margin: 0; padding: 0; overflow: hidden; }
-	.tpls li { display: flex; align-items: center; gap: 8px; min-height: var(--row-min-sub); padding: 6px 8px 6px 12px; }
-	.tpls li + li { border-top: 1px solid var(--line); }
-	.ttx { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
-	.ttx b { font-size: 16px; font-weight: 600; overflow-wrap: break-word; }
-	.ttx small { font-size: 13px; color: var(--mute); }
-	/* zwei Symbol-Ziele 44 × 44 (V13 b): Zeitbudget leise, Starten mit Rahmen in --primary-ink, nie gefüllt */
-	.budget, .go { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
-	.budget { border-color: transparent; background: transparent; color: var(--muted-foreground); }
-	.budget :global(svg) { width: 20px; height: 20px; }
-	.go { border: 1px solid var(--control-border); background: var(--card); color: var(--primary-ink); }
-	.go :global(svg) { width: 18px; height: 18px; }
-	.rgroup { margin-top: var(--section-gap); }
+	.otherrow { display: flex; align-items: center; gap: 12px; margin-top: var(--section-gap); min-height: var(--row-min-sub); padding: 8px var(--card-pad); color: var(--ink); text-decoration: none; }
+	.otherrow:active { background: var(--soft); }
+	.otherrow .txt { flex: 1; display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
+	.otherrow .txt b { font-size: 16px; font-weight: 600; }
+	.otherrow .txt small { font-size: 13px; color: var(--mute); }
+	.otherrow :global(.ico) { width: 20px; height: 20px; color: var(--primary-ink); flex: none; }
+	.otherrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.adopted { margin: 10px 2px 0; }
 	.all { margin-top: 4px; }
 	.done-list { list-style: none; margin: 0; padding: 0; }
