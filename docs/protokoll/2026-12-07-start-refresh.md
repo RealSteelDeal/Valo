@@ -12,7 +12,7 @@ Entwurf als Design-Canvas „Startseite Refresh“ (iPhone und Desktop, Ruhetag)
 
 ## Noch offen aus dem Entwurf
 
-- Schnelleintrag Gewicht für andere Personen (nicht jede trackt Gewicht) und eine gemeinsame Gestaltung für Abkürzungen in andere Bereiche: Frage des Nutzers, Entwurf folgt.
+- ~~Schnelleintrag Gewicht für andere Personen~~: erledigt mit dem Schnellzugriff (unten).
 
 - Kraft und Zone 2 als kleine Balken statt der Satzzeile, Kürzel unter geplanten Kalendertagen, Desktop mit Seitenleiste in zwei Spalten: eigener Schnitt.
 - Umbenennung „Zone 2“ → „Lockere Ausdauer“ (Nutzer: „so heißen, was es auch ist“): eigener Pull Request.
@@ -25,3 +25,10 @@ iOS: nur Web-Oberfläche, gleicher Build in der App, nichts Natives nötig.
 - Daten unverändert (`zone2`, `phase`, `kind`), alte iPhone-App zeigt weiter „Zone 2“.
 - Nachgezogen (gleicher PR): Rückfall-Soll ohne `goal_log` zählt das Aufwärmen mit (`legacyZone2Soll` in JS und `cardioSoll` in Go gleich; Standard 76/60 statt 56/40 min, gespeicherte `goal_log` bleiben); Ausdauer-Meilensteine, „Woche geschafft“ und „Dein Jahr“ zählen sonstige Aktivitäten mit; Zielzeile im Planvorschlag zählt alle Cardio-Minuten (die neue Ausdauer-Routine bekommt die Lücke ohne ihr Aufwärmen); Datenschutz Fassung 8 vom 7.12.2026 („sonstige Aktivitäten“, Ausdauer als ein Wert, keine neuen Daten) – die App fragt einmal nach.
 - iOS: reine Web-Änderung; lokaler Wochenrückblick gleich wie Go.
+
+## Startseite Variante C: Ringe und Schnellzugriff (7. 12. 2026)
+
+- Entscheidung des Nutzers (Canvas „Seiten im Redesign“, Start = Variante C): in „Diese Woche“ zwei Ringe (außen Kraft, innen Ausdauer) mit Flamme und Serie in der Mitte, daneben „Kraft x/y“ und „Ausdauer x/y min“ auf zwei Zeilen und ein Satz („Noch 2× Kraft – dann 6 Wochen in Folge.“); das Serien-Badge und die Satzzeile entfallen. Ringe zeichnen sich einmal beim Öffnen, Gold nur beim Wochenziel.
+- Schnellzugriff statt fester Gewichtszeile (offene Frage oben: „nicht jede trackt Gewicht“): höchstens drei Zeilen aus Gewicht, Taille, Körperfett, eigenen Messwerten, „Andere Routine starten“ und „Aktivität eintragen“, wählbar im Sheet „Schnellzugriff anpassen“; Vorgabe Gewicht + Routine. Gespeichert nur auf dem Gerät (`tl-quick`, Kontodaten, nur Kennungen) – keine neuen Daten am Server, keine neue Datenschutz-Fassung; die Speicherliste nennt den Schlüssel.
+- Ohne Heute- und Nächstes-Karte bleibt „Training starten“ im Schnellzugriff, auch wenn abgewählt (sonst gäbe es keinen Weg zum Training).
+- iOS: reine Web-Oberfläche, gleicher Build in der App.

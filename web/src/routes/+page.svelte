@@ -23,17 +23,21 @@
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
-	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
+	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekSentence } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, nextPlanned } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, nextPlanned, weekRings, weekStatus } from '$lib/today';
 	import { progress, pausedOf, pauseState, shortDay } from '$lib/progressField';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
-	import Flame from '@lucide/svelte/icons/flame';
-	import CirclePause from '@lucide/svelte/icons/circle-pause';
+	import WeekRings from '$lib/WeekRings.svelte';
+	import SettingRow from '$lib/SettingRow.svelte';
+	import Zap from '@lucide/svelte/icons/zap';
+	import Footprints from '@lucide/svelte/icons/footprints';
+	import { readQuick, writeQuick, toggleQuick, quickOptions, quickRows, lastText, QUICK_MAX } from '$lib/quick';
+	import { bodyMore, moreValue, moreSeries, saveMoreEntry } from '$lib/bodyMore';
 	import Play from '@lucide/svelte/icons/play';
 	import Clock from '@lucide/svelte/icons/clock';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -44,7 +48,7 @@
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 	import X from '@lucide/svelte/icons/x';
 	import Lock from '@lucide/svelte/icons/lock';
-	import { bodyLog, logWeight, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
+	import { bodyLog, logWeight, saveEntry, measureValue, series, movingAverage, profileFromLog, MEASURE } from '$lib/body';
 	import OkText from '$lib/OkText.svelte';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import Timer from '@lucide/svelte/icons/timer';
@@ -91,6 +95,38 @@
 		profileFromLog(body, ['kg']); // Kalorien rechnen mit dem neuesten Gewicht, auch offline
 		flashWeight();
 	}
+	// Schnellzugriff (Start, Variante C): höchstens drei Zeilen, Auswahl auf dem Gerät (`tl-quick`, Kontodaten).
+	let more = $state(bodyMore.get());
+	let moreLocked = $state(bodyMore.locked());
+	let quickSel = $state(readQuick());
+	let quickOpen = $state(false);
+	let qv = $state({}); // Eingaben je Messwert außer Gewicht
+	let qerr = $state({});
+	const qOptions = $derived(quickOptions(moreLocked ? null : more));
+	const pointOf = (o) => (o.own ? moreSeries(more, o.key).at(-1) : series(body, o.key).at(-1)) || null;
+	const qLocked = (o) => (o.own ? moreLocked : bodyLocked);
+	const qText = (v) => String(v).replace('.', ',');
+	function saveQuick(o) {
+		const raw = qv[o.key] ?? '';
+		const v = o.own ? moreValue(o, raw) : measureValue(o.key, raw);
+		if (v == null) { qerr = { ...qerr, [o.key]: `Bitte einen Wert zwischen ${qText(o.min)} und ${qText(o.max)}${o.unit ? `\u00a0${o.unit}` : ''}.` }; return; }
+		if (o.own) more = saveMoreEntry(new Date(), { [o.key]: v });
+		else {
+			body = saveEntry(new Date(), { [o.key]: v });
+			if (o.key === 'fat') profileFromLog(body, ['fat']);
+		}
+		qv = { ...qv, [o.key]: '' };
+		qerr = { ...qerr, [o.key]: '' };
+		today = new Date();
+	}
+	// Ohne Heute- und Nächstes-Karte steht „Training starten“ immer darin (der Weg zum Training)
+	const allRows = $derived.by(() => {
+		const rows = quickRows(quickSel, qOptions).filter((o) => o.kind !== 'routine' || shown.length || !catalog.templates.length);
+		const force = !hasToday && !nextUp && shown.length > 0 && !rows.some((o) => o.kind === 'routine');
+		return force ? [qOptions.find((o) => o.kind === 'routine'), ...rows] : rows;
+	});
+	const firstLocked = $derived(allRows.find((o) => o.kind === 'measure' && qLocked(o))?.key);
+	function setQuick(key, on) { quickSel = writeQuick(toggleQuick(quickSel, key, on)); }
 	// F3 b: Die Gewichtszeile wird einmal 1 s --success-soft (nur Deckkraft), höchstens einmal je Tag (mit Körper
 	// gemeinsam), das Häkchen zeichnet sich ohne Ring (D8 b); Moment `gewicht`.
 	let weightFx = $state(false);
@@ -126,6 +162,9 @@
 	const fresh = $derived(!entries.length && !activities.length);
 	const wline = $derived(weekLine(week));
 	const pline = $derived(plannedLine(days));
+	// Ringe und Satz der Karte „Diese Woche“ (Variante C) statt Badge und Satzzeile
+	const rings = $derived(weekRings(week));
+	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show, fallback: week && (week.kraftSoll || week.soll) ? weekSentence(week) : '' }));
 	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today }));
@@ -186,8 +225,11 @@
 		const lights = dms.length ? 300 + (dms.length - 1) * 60 : 0;
 		traceBorder(card, { mode: 'two', ms: 900, delay: lights, color: 'var(--record)' });
 		const at = lights + 900;
-		const flame = card.querySelector('.streak .sflame');
-		const num = card.querySelector('.streak .scount');
+		const flame = card.querySelector('.wring .rflame');
+		const num = card.querySelector('.wring .rcount');
+		const halo = card.querySelector('.wring .rglow');
+		// Gold-Schein um die Ringe (nur Deckkraft), solange die Lichter laufen
+		if (halo) play(halo, [{ opacity: 0 }, { opacity: 0.8, offset: 0.4 }, { opacity: 0 }], { duration: 900, delay: lights, easing: EASE_OUT });
 		if (flame) {
 			play(flame, BEAT, { duration: 400, delay: at, easing: EASE_OUT });
 			setTimeout(() => glowOnce(flame, { tone: 'record', ms: 400 }), at);
@@ -434,13 +476,14 @@
 		});
 		const unGoal = goalLog.on((v) => (gLog = v));
 		const unBody = bodyLog.on((v, st) => { body = v; bodyLocked = !!st?.locked; });
+		const unMore = bodyMore.on((v, st) => { more = v; moreLocked = !!st?.locked; });
 		const unProg = progress.on((v) => (prog = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
 		pickStartTip();
 		load();
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unProg(); unOnb(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -600,12 +643,6 @@
 			<Card.Header class="whead px-(--card-pad)">
 				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/verlauf">Diese Woche<span class="sr-only">{' – Details'}</span></a></h2></Card.Title>
 				<Card.Action class="wact">
-					{#if !show}
-						<!-- „Erfolge zeigen“ aus (K1): kein Badge; die Serienzahl bleibt in der Auswertung -->
-					{:else if pausedTo}
-						<!-- pausiert: Text statt nur Farbe, Symbol circle-pause; die Zahl nur mit Serie (keine nackte 0) -->
-						<Badge class="streak paused h-auto min-h-7 shrink flex-wrap justify-start gap-x-1 gap-y-0 whitespace-normal bg-primary-soft text-primary-ink" data-paused={pausedTo} title="Serie pausiert bis {shortDay(pausedTo)}{streak ? ` · ${streak} ${streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll` : ''}"><CirclePause />{#if streak}<span class="snum">{streak} {streak === 1 ? 'Woche' : 'Wochen'}{' · '}</span>{/if}<span class="sto">pausiert bis {shortDay(pausedTo)}</span></Badge>
-					{:else if streak}<Badge class="streak gold h-7 gap-1" title="{streak} {streak === 1 ? 'Woche' : 'Wochen'} in Folge mit erfülltem Kraft-Soll"><span class="sflame"><Flame /></span>{#key streak}<span class="scount">{streak}</span>{/key}{' '}{streak === 1 ? 'Woche' : 'Wochen'}</Badge>{/if}
 					<ChevronRight class="wchev" aria-hidden="true" />
 				</Card.Action>
 			</Card.Header>
@@ -621,51 +658,95 @@
 				{#if fresh}
 					<!-- steht der Plan schon als Satz im Kopf, nicht noch einmal (Ebene 1, Regel 8) -->
 					{#if pline && !sentence}<p class="wline" data-testid="week-line">{pline}</p>{/if}
-				{:else if wline.length}
-					<p class="wline" data-testid="week-line">{#key wline.join('|')}{#each wline as part, i (i)}{#if i}{' · '}{/if}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : undefined}>{part}</span>{/each}{/key}</p>
+				{:else if rings}
+					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer, in der Mitte die Serie; daneben Werte und ein Satz -->
+					<div class="wrings">
+						<WeekRings {rings} {streak} paused={!!pausedTo} {show} />
+						<div class="wlegend">
+							<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}>{part}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>
+							{#if wstatus}<p class="wstat" data-testid="week-status">{wstatus}</p>{/if}
+						</div>
+					</div>
 				{/if}
 			</Card.Content>
 		</Card.Root>
 
-		<!-- Gewicht als eine Zeile ohne Abschnittstitel (V12 b, V8 b): Feld mit Einheit und „Eintragen“ als Rahmen -->
-		{#if todayKg != null}
-			<a class="rowbox bodyrow" class:flash={weightFx} href="/koerper">
-				<Scale class="ico" aria-hidden="true" />
-				<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
-				<span class="okc-wrap" class:tl-draw={weightFx}><Check class="okc" aria-label="eingetragen" /></span>
-				<ChevronRight class="chev" aria-hidden="true" />
-			</a>
-		{:else if !bodyLocked}
-			<form class="rowbox quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
-				<Scale class="ico" aria-hidden="true" />
-				<label class="qlabel" for="quick-kg">Gewicht heute</label>
-				<span class="kgfield"><input id="quick-kg" inputmode="decimal" bind:value={quickKg} placeholder="z. B. {kgSeries.length ? kgText(kgSeries.at(-1).value) : '75,5'}" aria-label="Gewicht heute in kg" /><span class="unit" aria-hidden="true">kg</span></span>
-				<button class="secondary">Eintragen</button>
-			</form>
-			{#if quickErr}<p class="mute qerr" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
-		{:else}
-			<!-- Gesperrt (F-E4, 7.8): kein Formular, aber der Weg zum Entsperren statt einer leeren Stelle; keine Primärfläche -->
-			<a class="rowbox bodyrow lockedrow" href="/einstellungen/sicherheit" data-testid="body-locked">
-				<Lock class="ico" aria-hidden="true" />
-				<span class="txt">Gewicht<span class="mute">{' · '}auf diesem Gerät gesperrt</span></span>
-				<span class="unlock">Entsperren</span>
-				<ChevronRight class="chev" aria-hidden="true" />
-			</a>
-		{/if}
+		<!-- Schnellzugriff (Variante C): höchstens drei Zeilen, die man selbst wählt (Sheet „Schnellzugriff anpassen“).
+		     Gruppenbeschriftung statt Abschnittstitel; gestrichelter Rand = die Gruppe ist anpassbar. Ohne Heute- und
+		     Nächstes-Karte steht „Training starten“ immer darin (der Weg zum Training). -->
+		<section class="qsec" aria-labelledby="quick-title">
+			<h2 id="quick-title" class="tl-group-label qhead"><Zap aria-hidden="true" />Schnellzugriff</h2>
+			{#if allRows.length}
+			<div class="rowbox qgroup">
+				{#each allRows as o (o.key)}
+					{#if o.kind === 'measure' && qLocked(o)}
+						{#if o.key === firstLocked}
+							<!-- Gesperrt (F-E4, 7.8): kein Formular, aber der Weg zum Entsperren; keine Primärfläche -->
+							<a class="qrow bodyrow lockedrow" href="/einstellungen/sicherheit" data-testid="body-locked">
+								<Lock class="ico" aria-hidden="true" />
+								<span class="txt">{o.label}<span class="mute">{' · '}auf diesem Gerät gesperrt</span></span>
+								<span class="unlock">Entsperren</span>
+								<ChevronRight class="chev" aria-hidden="true" />
+							</a>
+						{/if}
+					{:else if o.key === 'kg'}
+						{#if todayKg != null}
+							<a class="qrow bodyrow" class:flash={weightFx} href="/koerper">
+								<Scale class="ico" aria-hidden="true" />
+								<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
+								<span class="okc-wrap" class:tl-draw={weightFx}><Check class="okc" aria-label="eingetragen" /></span>
+								<ChevronRight class="chev" aria-hidden="true" />
+							</a>
+						{:else}
+							<form class="qrow quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
+								<span class="qtxt"><label class="qlabel" for="quick-kg">Gewicht</label><small>{lastText(kgSeries.at(-1) ? { date: kgSeries.at(-1).date, value: kgSeries.at(-1).value } : null, 'kg', today)}</small></span>
+								<span class="kgfield"><input id="quick-kg" inputmode="decimal" bind:value={quickKg} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : ''} aria-label="Gewicht heute in kg" aria-invalid={quickErr ? 'true' : undefined} /><span class="unit" aria-hidden="true">kg</span></span>
+								<button class="secondary">Eintragen</button>
+							</form>
+							{#if quickErr}<p class="mute qerr" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
+						{/if}
+					{:else if o.kind === 'measure'}
+						{@const pt = pointOf(o)}
+						{#if pt && pt.date === todayKey}
+							<a class="qrow bodyrow" href="/koerper" data-quick={o.key}>
+								<Scale class="ico" aria-hidden="true" />
+								<span class="txt">{o.label} heute <b>{qText(pt.value)}{o.unit ? ` ${o.unit}` : ''}</b></span>
+								<Check class="okc" aria-label="eingetragen" />
+								<ChevronRight class="chev" aria-hidden="true" />
+							</a>
+						{:else}
+							<form class="qrow quick" data-quick={o.key} data-unsaved={qv[o.key]?.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); saveQuick(o); }}>
+								<span class="qtxt"><label class="qlabel" for="quick-{o.key}">{o.label}</label><small>{lastText(pt, o.unit, today)}</small></span>
+								<span class="kgfield"><input id="quick-{o.key}" inputmode="decimal" value={qv[o.key] ?? ''} oninput={(e) => (qv = { ...qv, [o.key]: e.currentTarget.value })} placeholder={pt ? qText(pt.value) : ''} aria-label="{o.label} heute{o.unit ? ` in ${o.unit}` : ''}" aria-invalid={qerr[o.key] ? 'true' : undefined} />{#if o.unit}<span class="unit" aria-hidden="true">{o.unit}</span>{/if}</span>
+								<button class="secondary">Eintragen</button>
+							</form>
+							{#if qerr[o.key]}<p class="mute qerr" role="alert"><OkText text={qerr[o.key]} ok={false} /></p>{/if}
+						{/if}
+					{:else if o.kind === 'routine'}
+						{#if !catalog.templates.length}
+							<Skeleton kind="list" rows={1} label="Routinen werden geladen …" testid="routines-skeleton" />
+						{:else}
+							<a class="qrow otherrow" href="/plan#routinen" data-testid="other-routine">
+								<Play class="ico" aria-hidden="true" />
+								<span class="txt"><b>{hasToday || nextUp ? 'Andere Routine starten' : 'Training starten'}</b><small>{shown.length} {shown.length === 1 ? 'Routine' : 'Routinen'} · im Tab „Plan“</small></span>
+								<ChevronRight class="chev" aria-hidden="true" />
+							</a>
+						{/if}
+					{:else}
+						<a class="qrow otherrow" href="/koerper/aktivitaet?neu" data-testid="quick-activity">
+							<Footprints class="ico" aria-hidden="true" />
+							<span class="txt"><b>{o.label}</b><small>{o.hint}</small></span>
+							<ChevronRight class="chev" aria-hidden="true" />
+						</a>
+					{/if}
+				{/each}
+			</div>
+			{/if}
+			<button type="button" class="tl-textbtn qedit" aria-haspopup="dialog" onclick={() => (quickOpen = true)}>Schnellzugriff anpassen</button>
+		</section>
 
 		<TipCard tip={startTip} class="start-tip" />
 
-		<!-- Andere Routine starten (Refresh 7. 12. 2026, Variante B): eine Zeile statt der Liste, gestartet wird im Tab
-		     „Plan“; Start zeigt nur, was heute zählt. Ohne Plan und ohne Heute-Karte bleibt sie der Weg zum Training. -->
-		{#if !catalog.templates.length}
-			<Skeleton kind="list" rows={1} label="Routinen werden geladen …" testid="routines-skeleton" />
-		{:else if shown.length}
-			<a class="rowbox otherrow" href="/plan#routinen" data-testid="other-routine">
-				<Play class="ico" aria-hidden="true" />
-				<span class="txt"><b>{hasToday || nextUp ? 'Andere Routine starten' : 'Training starten'}</b><small>{shown.length} {shown.length === 1 ? 'Routine' : 'Routinen'} · im Tab „Plan“</small></span>
-				<ChevronRight class="chev" aria-hidden="true" />
-			</a>
-		{/if}
 		{#if adopted}<p class="mute adopted" role="status"><OkText text="Standardplan übernommen – anpassbar im Tab „Plan“" ok /></p>{/if}
 
 		<!-- „Zuletzt“ als eine Zeile mit Schulterwert und Link (V12 b, Einfach 3.1); ohne Einheit entfällt sie, ebenso, wenn
@@ -703,6 +784,20 @@
 	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
+<BottomSheet open={quickOpen} onclose={() => (quickOpen = false)} title="Schnellzugriff anpassen">
+	<div class="qsheet">
+		<p class="mute">Was auf der Startseite steht. Höchstens {QUICK_MAX === 3 ? 'drei' : QUICK_MAX}.</p>
+		<div class="tl-acc qlist">
+			{#each qOptions as o (o.key)}
+				{@const on = quickSel.includes(o.key)}
+				<SettingRow title={o.label} help={o.kind === 'measure' ? (qLocked(o) ? 'auf diesem Gerät gesperrt' : lastText(pointOf(o), o.unit, today, { long: true })) : o.hint} checked={on} disabled={!on && quickSel.length >= QUICK_MAX} onchange={(e) => setQuick(o.key, e.currentTarget.checked)} />
+			{/each}
+		</div>
+		{#if quickSel.length >= QUICK_MAX}<p class="mute qfull" role="status">Drei gewählt – zum Tauschen erst eine ausschalten.</p>{/if}
+		<p class="mute qfoot">Eigene Messwerte aus „Körper“ erscheinen hier auch.</p>
+	</div>
+</BottomSheet>
+
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} {phaseKey} onstart={(min) => start(budgetView, min)} onclose={() => (budgetFor = null)} />
 
 <style>
@@ -737,8 +832,6 @@
 	:global(.week:has(.wlink:focus-visible)) { outline: 3px solid var(--ring); outline-offset: 2px; }
 	:global(.week:has(.wlink:active)) { background: var(--soft); }
 	:global(.wact) { display: flex; align-items: center; gap: 4px; }
-	/* pausiert: der Titel bricht nie um (Stufe 2 nie mitten im Ausdruck), nur das Badge wird bei Bedarf zweizeilig */
-	:global(.streak.paused) .snum, :global(.streak.paused) .sto { white-space: nowrap; }
 	:global(.whead > [data-slot='card-title']) { min-width: max-content; white-space: nowrap; }
 	:global(.wchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
@@ -756,9 +849,16 @@
 	.days li[data-kind='kraft'] .dm { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); border-style: solid; }
 	.days li[data-kind='ausdauer'] .dm { background: var(--info-soft); color: var(--info-ink); border-color: var(--info); border-style: solid; }
 	.wline { margin: 0; font-size: 15px; line-height: 1.4; color: var(--foreground); }
+	/* Ringe (Variante C): Werte auf zwei Zeilen in der Ringfarbe, darunter der Satz */
+	.wrings { display: flex; align-items: center; gap: 12px; }
+	.wlegend { flex: 1; min-width: 0; display: grid; gap: 3px; }
+	.wrings .wline { display: grid; gap: 2px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+	.wrings .wline [data-part='kraft'] { color: var(--primary-ink); }
+	.wrings .wline [data-part='zone2'] { color: var(--info-ink); }
+	.wstat { margin: 0; font-size: 13px; line-height: 1.35; color: var(--mute); }
 	.nw { white-space: nowrap; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
-	.otherrow { display: flex; align-items: center; gap: 12px; margin-top: var(--section-gap); min-height: var(--row-min-sub); padding: 8px var(--card-pad); color: var(--ink); text-decoration: none; }
+	.otherrow { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px var(--card-pad); color: var(--ink); text-decoration: none; }
 	.otherrow:active { background: var(--soft); }
 	.otherrow .txt { flex: 1; display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
 	.otherrow .txt b { font-size: 16px; font-weight: 600; }
@@ -797,19 +897,30 @@
 	.recent :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	.recent :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.recent .sh { color: var(--mute); font-size: 14px; }
-	.quick { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 8px 8px var(--card-pad); }
+	.quick { display: flex; align-items: center; gap: 8px; min-height: var(--row-min-sub); padding: 8px 8px 8px var(--card-pad); }
+	.qtxt { flex: 1; min-width: min-content; display: grid; gap: 2px; line-height: 1.25; }
+	.qtxt small { font-size: 13px; color: var(--mute); }
 	.quick :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	/* Beschriftung nie schmaler als ihr längstes Wort (bei 360 px schob sich sonst das Feld darüber) */
-	.qlabel { display: block; flex: 1; min-width: min-content; font-size: 15px; font-weight: 600; }
-	.kgfield { position: relative; flex: 0 1 132px; min-width: 96px; }
+	.qlabel { display: block; font-size: 15px; font-weight: 600; }
+	.kgfield { position: relative; flex: 0 1 104px; min-width: 88px; }
 	.kgfield input { width: 100%; padding-right: 32px; font-weight: 600; color: var(--ink); }
 	.kgfield input::placeholder { font-weight: 400; }
 	.kgfield .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--muted-foreground); pointer-events: none; }
 	.quick .secondary { flex: none; padding: 0 14px; }
-	/* schmal (360 px): ohne Waage-Symbol, damit Feld und Platzhalter Platz haben */
-	@media (max-width: 379px) { .quick :global(.ico) { display: none; } }
-	.qerr { margin: 6px 2px 0; }
-	.bodyrow { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-height: var(--row-min); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; font-size: 15px; }
+	.qerr { margin: 0; padding: 0 var(--card-pad) 8px; }
+	/* Schnellzugriff: Gruppenbeschriftung mit Blitz, gestrichelter Rand = anpassbar, Zeilen mit Trennlinie */
+	.qsec { margin-top: var(--section-gap); }
+	.qhead { display: flex; align-items: center; gap: 8px; margin-top: 0; }
+	.qhead :global(svg) { width: 14px; height: 14px; }
+	.qgroup { border-style: dashed; border-color: var(--control-border); box-shadow: none; background: transparent; overflow: hidden; }
+	.qgroup > :global(* + .qrow) { border-top: 1px solid var(--line); }
+	.qedit { margin-top: 2px; }
+	.qsheet { display: grid; gap: 10px; }
+	.qlist :global(.tl-setting) { padding-left: var(--card-pad); padding-right: var(--card-pad); }
+	.qsheet p { margin: 0; font-size: 15px; }
+	.qsheet .qfoot, .qsheet .qfull { font-size: 14px; }
+	.bodyrow { display: flex; align-items: center; gap: 10px; min-height: var(--row-min); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; font-size: 15px; }
 	.bodyrow:active { background: var(--soft); }
 	.bodyrow .txt { flex: 1; }
 	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
@@ -819,11 +930,6 @@
 	.switch { display: grid; gap: 10px; }
 	.switch p { margin: 0; font-size: 15px; }
 
-	/* Serie in Gold (Designkonzept Prinzip 5, Erfolge B3): Fläche --record-soft, Schrift --record-ink */
-	:global(.streak.gold) { background: var(--record-soft); color: var(--record-ink); }
-	.sflame { display: inline-grid; place-items: center; border-radius: 50%; }
-	.sflame :global(svg) { width: 14px; height: 14px; }
-	.scount { font-variant-numeric: tabular-nums; }
 	/* D11 b: Glanz über das Band der Heute-Karte (nur als Teil von D3 b): gleiche Lage und Kante wie .tl-hero::before */
 	.hero-gloss { position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise)); clip-path: var(--hero-band-clip); overflow: hidden; pointer-events: none; z-index: 1; }
 	.hero-gloss i { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--primary-foreground) 70%, transparent) 50%, transparent 80%); }

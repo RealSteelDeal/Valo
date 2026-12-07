@@ -300,3 +300,50 @@ test('Erledigt heute: dieselbe Einheit nicht noch einmal unter „Zuletzt“ (B6
 	await expect(page.locator('.recent')).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toBeVisible();
 });
+
+// Variante C (7. 12. 2026): Ringe statt Badge und Satzzeile, Schnellzugriff mit höchstens drei Zeilen
+test('Wochenkarte mit Ringen und Satz; Schnellzugriff anpassen und Taille eintragen', async ({ page }) => {
+	const db = await mockApi(page, { preset: preset([{ started: justNow(), title: NAME, template: 'own_gk' }]) });
+	await login(page);
+	const card = page.locator('[data-slot=card].week');
+	await expect(card.locator('.wring svg')).toBeVisible();
+	await expect(card.getByTestId('week-line')).toContainText('Kraft 1/2');
+	await expect(card.getByTestId('week-status')).toHaveText(/^Noch 1× Kraft/);
+	// Ring außen halb gefüllt (1/2)
+	await expect.poll(async () => Number(await card.locator('.wring circle.arc.k').evaluate((el) => getComputedStyle(el).strokeDashoffset.replace('px', '')))).toBeCloseTo(0.5, 2);
+
+	const quick = page.locator('section.qsec');
+	await expect(quick.getByRole('heading', { name: 'Schnellzugriff' })).toBeVisible();
+	await expect(quick.locator('form.quick')).toHaveCount(1);
+	await expect(quick.getByTestId('other-routine')).toBeVisible();
+	await quick.getByRole('button', { name: 'Schnellzugriff anpassen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Schnellzugriff anpassen' });
+	await expect(sheet).toContainText('Höchstens drei.');
+	await sheet.getByRole('switch', { name: /Taille/ }).check();
+	await expect(sheet).toContainText('Drei gewählt');
+	await expect(sheet.getByRole('switch', { name: /Körperfett/ })).toBeDisabled();
+	await sheet.getByRole('switch', { name: /Andere Routine starten/ }).uncheck();
+	await expect(sheet.getByRole('switch', { name: /Körperfett/ })).toBeEnabled();
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	await expect(quick.getByTestId('other-routine')).toHaveCount(0);
+	const waist = quick.locator('form[data-quick="waist"]');
+	await expect(waist).toContainText('noch nie eingetragen');
+	await waist.getByLabel('Taille heute in cm').fill('300');
+	await waist.getByRole('button', { name: 'Eintragen' }).click();
+	await expect(quick.getByRole('alert')).toContainText('zwischen 40 und 200');
+	await waist.getByLabel('Taille heute in cm').fill('94,5');
+	await waist.getByRole('button', { name: 'Eintragen' }).click();
+	await expect(quick.locator('a[data-quick="waist"]')).toContainText('Taille heute 94,5 cm');
+	await expect.poll(() => db.user.body_log?.at(-1)?.waist).toBe(94.5);
+	// Auswahl bleibt nach dem Neuladen
+	await page.reload();
+	await expect(page.locator('section.qsec a[data-quick="waist"]')).toBeVisible();
+	await expect(page.locator('section.qsec').getByTestId('other-routine')).toHaveCount(0);
+	for (const width of [390, 360]) {
+		await page.setViewportSize({ width, height: 844 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		const [ib, eb] = [await page.getByLabel('Gewicht heute in kg').boundingBox(), await page.locator('form[data-quick], form.quick').first().getByRole('button', { name: 'Eintragen' }).boundingBox()];
+		expect(Math.abs(ib.height - eb.height)).toBeLessThan(1);
+	}
+});
