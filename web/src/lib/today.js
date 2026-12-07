@@ -171,3 +171,36 @@ export function nextPlanned({ plan = [], list = [], now = new Date() }) {
 	}
 	return null;
 }
+
+/**
+ * Ringe der Karte „Diese Woche“ (Start, Variante C): Anteil Kraft und Ausdauer am Soll (0–1). Ohne Soll bleibt der Ring
+ * leer (nur die Spur), nie „voll ohne Ziel“. Ohne jedes Soll und ohne Wert null (dann keine Ringe).
+ */
+export function weekRings(week) {
+	if (!week) return null;
+	const k = week.kraft || 0;
+	const z = Math.round(week.zone2 || 0);
+	const kSoll = week.kraftSoll || 0;
+	const zSoll = week.soll || 0;
+	if (!kSoll && !zSoll && !k && !z) return null;
+	const part = (v, soll) => (soll > 0 ? Math.min(1, v / soll) : 0);
+	return { kraft: part(k, kSoll), ausdauer: part(z, zSoll), met: kSoll > 0 && k >= kSoll };
+}
+
+const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
+
+/**
+ * Satz unter den Ringen (G): mit Serie „Noch 2× Kraft – dann 6 Wochen in Folge.“ bzw. „Woche geschafft – 6 Wochen in
+ * Folge.“; laufende Pause „Serie: 3 Wochen · pausiert bis 13.12.“ (`pausedTo` schon formatiert); ohne Kraft-Soll bzw.
+ * mit „Erfolge zeigen“ aus der neutrale Satz der Auswertung (`fallback`). `streak` zählt die laufende Woche nur, wenn sie
+ * schon erfüllt ist (`weekStreak`).
+ */
+export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fallback = '' }) {
+	if (!week) return '';
+	if (show && pausedTo) return `Serie: ${streak ? `${weeks(streak)} · ` : ''}pausiert bis ${pausedTo}`;
+	const kSoll = week.kraftSoll || 0;
+	if (!show || !kSoll) return fallback;
+	const open = Math.max(0, kSoll - (week.kraft || 0));
+	if (!open) return `Woche geschafft – ${weeks(Math.max(1, streak))} in Folge.`;
+	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : `Noch ${open}× Kraft für dein Wochen-Soll.`;
+}

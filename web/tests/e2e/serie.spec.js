@@ -62,9 +62,11 @@ test('Pause anlegen mit Rückgängig, danach pausiert mit Verlängern; Startseit
 	await sheet.getByRole('button', { name: 'Pause beenden' }).click();
 	await expect.poll(() => db.user.progress?.pauses?.[0]?.to).toBe(addDays(mon, 6));
 
-	// Startseite: Badge mit Text und Symbol, ohne Link oder Knopf darin; die Wochenkarte führt als Ganzes zur Auswertung
+	// Startseite (Variante C): Ringmitte mit Pause-Symbol und Zahl, darunter der Satz; ohne Link oder Knopf darin, die
+	// Wochenkarte führt als Ganzes zur Auswertung
 	await page.goto('/');
-	await expect(badge).toHaveText(new RegExp(`^\\s*2 Wochen · pausiert bis ${dm(addDays(mon, 6))}\\s*$`));
+	await expect(badge).toHaveText(/^\s*2 Wochen\s*$/);
+	await expect(page.getByTestId('week-status')).toHaveText(`Serie: 2 Wochen · pausiert bis ${dm(addDays(mon, 6))}`);
 	await expect(badge.locator('svg')).toHaveCount(1);
 	await expect(badge.locator('a, button, [role=button], [tabindex]')).toHaveCount(0);
 	expect(await badge.evaluate((el) => !!el.closest('a, button'))).toBe(false);
@@ -129,7 +131,7 @@ test('360 px hell und dunkel: Zeile, Sheet und Badge ohne Überlauf', async ({ p
 	for (const mode of ['light', 'dark']) {
 		await page.emulateMedia({ colorScheme: mode });
 		await page.goto('/');
-		const badge = page.locator('.week .streak');
+		const badge = page.getByTestId('week-status');
 		await expect(badge).toContainText(`3 Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
 		const card = await page.locator('.week').boundingBox();
 		const b = await badge.boundingBox();
@@ -162,7 +164,7 @@ test('Lange Serie: Startseite und Auswertung zeigen dieselbe Zahl, auch über 8 
 	await expect(sheet.getByTestId('streak-band')).toHaveAttribute('aria-label', /^Letzte 8 Wochen: 7 mit Kraft-Soll geschafft$/);
 });
 
-test('Laufende Pause: Kartentitel „Diese Woche“ einzeilig bei 390 und 360 px, nur das Badge darf umbrechen', async ({ page }) => {
+test('Laufende Pause: Kartentitel „Diese Woche“ einzeilig bei 390 und 360 px, der Satz unter den Ringen bleibt in der Karte', async ({ page }) => {
 	const mon = mondayIn();
 	const db = await mockApi(page, { preset: kraftWeeks([addDays(mon, -28), addDays(mon, -21), addDays(mon, -14), addDays(mon, -7)]) });
 	db.user.progress = { v: 1, pauses: [{ from: mon, to: addDays(mon, 13), at: `${mon}T08:00:00.000Z` }] };
@@ -172,7 +174,7 @@ test('Laufende Pause: Kartentitel „Diese Woche“ einzeilig bei 390 und 360 px
 		for (const mode of ['light', 'dark']) {
 			await page.emulateMedia({ colorScheme: mode });
 			await page.goto('/');
-			const badge = page.locator('.week .streak');
+			const badge = page.getByTestId('week-status');
 			await expect(badge).toContainText(`4 Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
 			const title = page.locator('#week-title');
 			// Zeilen des sichtbaren Titeltexts („Diese Woche“) über die Zeilenrechtecke des Textknotens
@@ -185,7 +187,7 @@ test('Laufende Pause: Kartentitel „Diese Woche“ einzeilig bei 390 und 360 px
 			const t = await title.locator('.wlink').boundingBox();
 			const b = await badge.boundingBox();
 			const card = await page.locator('.week').boundingBox();
-			expect(t.x + t.width, 'Titel und Badge überlappen nicht').toBeLessThanOrEqual(b.x + 0.5);
+			expect(t.y + t.height, 'Satz unter dem Titel').toBeLessThanOrEqual(b.y);
 			expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width);
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		}

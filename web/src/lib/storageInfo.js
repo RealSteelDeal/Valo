@@ -49,6 +49,7 @@ export const STORAGE = [
 	{ key: 'tl-plates', store: 'local', scope: 'konto', purpose: 'Verfügbare Scheiben und Scheiben-Übungen.', until: ACCOUNT_GONE },
 	{ key: 'tl-load_steps', store: 'local', scope: 'konto', purpose: 'Kleinster Gewichtsschritt je Übung.', until: ACCOUNT_GONE },
 	{ key: 'tl-progress', store: 'local', scope: 'konto', purpose: 'Pausen deiner Wochenserie (nur Datum), welche Meilensteine dir schon gezeigt wurden (Kennung und Datum), ob dir Erfolge gezeigt werden und wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum).', until: ACCOUNT_GONE },
+	{ key: 'tl-quick', store: 'local', scope: 'konto', purpose: 'Welche Zeilen der Schnellzugriff auf der Startseite zeigt (höchstens drei Kennungen, keine Werte).', until: ACCOUNT_GONE },
 	{ key: 'tl-moments', store: 'local', scope: 'konto', purpose: 'Welche Rückmeldungen der Startseite schon liefen (Wochenziel, Trainingstag, Erledigt, Gewicht eingetragen): nur Kalendertage, Wochen und Startzeitpunkte, damit nichts zweimal aufleuchtet.', until: ACCOUNT_GONE },
 	{ key: 'tl-onboarding', store: 'local', scope: 'konto', purpose: 'Stand der Einrichtung: begonnen, später, fertig und bei welchem Schritt.', until: ACCOUNT_GONE },
 	{ key: 'tl-tips', store: 'local', scope: 'konto', purpose: 'Tipps: Einstellungen und welche schon gezeigt wurden.', until: ACCOUNT_GONE },
