@@ -9,6 +9,11 @@ permissions:
   contents: read
   packages: write
 
+# Ein neuer Push in denselben PR bricht den überholten Lauf ab; auf main läuft jeder Lauf zu Ende (Ausrollen).
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   IMAGE: ghcr.io/realsteeldeal/trainingslog
   VPS_ID: "1972658"
