@@ -41,6 +41,22 @@ test('Katalog: 25 Meilensteine in 5 Reihen, Kennungen fest (gespeichert in progr
 	assert.ok(sourceOf(55) && sourceOf(84));
 });
 
+test('Sonstige Aktivitäten: zählende gehen in die Ausdauer-Minuten und ins Soll, nicht zählende und künftige nicht', () => {
+	const list = Array.from({ length: 8 }, (_, i) => ent(at(7 - i, 1), { cardio: z2(50) })); // 400 min
+	const act = (d, duration, counts = true) => ({ started: d.toISOString(), duration, counts });
+	const acts = [act(at(3, 2), 60), act(at(1, 3), 60, false), act(at(0, 5), 200)];
+	const st = milestoneState(list, { goal: KRAFT2, now: NOW, activities: acts });
+	assert.equal(byId(st, 'zone2-500').value, 460, '400 + 60; nicht zählend und nach jetzt nicht');
+	assert.equal(byId(st, 'zone2-500').reached, false);
+	const later = milestoneState(list, { goal: KRAFT2, now: at(0, 6), activities: acts });
+	assert.equal(byId(later, 'zone2-500').reachedAt, key(at(0, 5)), 'am Tag der Aktivität');
+	// Soll nur aus Ausdauer: Woche erst mit der Aktivität erfüllt
+	const one = [ent(at(0, 0), { kind: 'ausdauer', cardio: z2(30) })];
+	const goal = { kraft: 0, zone2: 60 };
+	assert.equal(byId(milestoneState(one, { goal, now: NOW }), 'soll-10').value, 0);
+	assert.equal(byId(milestoneState(one, { goal, now: NOW, activities: [act(at(0, 1), 30)] }), 'soll-10').value, 1);
+});
+
 test('Einheiten und Ausdauer: erreicht am Tag der Einheit, die die Schwelle reicht; Aufwärmen zählt mit (ein Topf seit 7. 12. 2026)', () => {
 	const list = Array.from({ length: 10 }, (_, i) => ent(at(9 - i, 1), { cardio: [...z2(50), { phase: 'aufwaermen', role: 'warm', minutes: 10 }] }));
 	const st = milestoneState(list, { goal: KRAFT2, now: NOW });

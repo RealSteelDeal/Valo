@@ -7,8 +7,8 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const coachPatches = (db) => db.patches.filter((p) => 'coach' in p).map((p) => p.coach);
 // Einwilligungen im Mock-Protokoll (Freunde F6)
-const A = { kind: 'a', given: true, text: 'a1', policy: 7, source: 'register', at: '2026-12-04T10:00:00Z' };
-const B = (given = true, at = '2026-12-04T10:01:00Z') => ({ kind: 'b', given, text: 'b1', policy: 7, source: 'settings', at });
+const A = { kind: 'a', given: true, text: 'a1', policy: 8, source: 'register', at: '2026-12-04T10:00:00Z' };
+const B = (given = true, at = '2026-12-04T10:01:00Z') => ({ kind: 'b', given, text: 'b1', policy: 8, source: 'settings', at });
 const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'], note: '' };
 const legacy = (page) => page.locator('.rest.legacy');
 

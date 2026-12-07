@@ -42,6 +42,18 @@ test('genau die 5 Kennzahlen, kein Körper-, Puls-, Schulter- oder Kalorienwert'
 	assert.deepEqual(yearCards(r).map((c) => c.key), YEAR_KEYS);
 });
 
+test('Sonstige Aktivitäten: zählende Minuten des Jahres gehen in die Ausdauer (ein Topf)', () => {
+	const list = Array.from({ length: 10 }, (_, i) => ent(week(i), { cardio: z2(30) }));
+	const acts = [
+		{ started: week(2, 3).toISOString(), duration: 45, counts: true },
+		{ started: week(3, 3).toISOString(), duration: 45, counts: false },
+		{ started: new Date(2025, 11, 20, 10).toISOString(), duration: 90, counts: true }
+	];
+	const now = new Date(2026, 11, 20, 12);
+	assert.equal(yearReview(list, 2026, { goal: KRAFT1, tracking, now }).zone2.minutes, 300);
+	assert.equal(yearReview(list, 2026, { goal: KRAFT1, tracking, now, activities: acts }).zone2.minutes, 345);
+});
+
 test('Jahresgrenzen: nur Einheiten des Jahres, Bestwerte gegen den früheren Verlauf, Wochen nach ISO-Kalenderwoche', () => {
 	const list = [
 		ent(new Date(2025, 11, 30, 17), { sets: [set('bp', 60, 10)], cardio: z2(40) }), // Di der KW 1 2026, aber Jahr 2025

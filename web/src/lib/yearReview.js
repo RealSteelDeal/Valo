@@ -83,7 +83,7 @@ const zone2Of = (e) => (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) 
  * - serie { value (längste Serie im Jahr wie `weekStreak`: pausierte Wochen und Wochen ohne Kraft-Soll unterbrechen
  *   nicht, die laufende Woche auch nicht), from, to (Montag der ersten bzw. letzten Woche, 'YYYY-MM-DD' oder null) }
  */
-export function yearReview(entries, year, { goal, progress, tracking, now = new Date() } = {}) {
+export function yearReview(entries, year, { goal, progress, tracking, now = new Date(), activities } = {}) {
 	const all = (entries || []).filter((e) => { const d = parse(e.started); return !Number.isNaN(d.getTime()) && d <= now; });
 	const list = inYear(all, year, now).sort((a, b) => parse(a.started) - parse(b.started));
 
@@ -97,7 +97,10 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 	}
 	bestwerte.exercises = keys.size;
 
-	const zone2Minutes = list.reduce((a, e) => a + zone2Of(e), 0);
+	// zählende sonstige Aktivitäten gehen in die Ausdauer (ein Topf seit 7. 12. 2026)
+	const acts = (activities || []).filter((a) => { const d = parse(a.started); return !Number.isNaN(d.getTime()) && d <= now; });
+	const actMinutes = acts.filter((a) => a.counts && parse(a.started).getFullYear() === year).reduce((a, x) => a + (Number(x.duration) || 0), 0);
+	const zone2Minutes = list.reduce((a, e) => a + zone2Of(e), 0) + actMinutes;
 	const soll = { value: 0, weeks: 0 };
 	const serie = { value: 0, from: null, to: null };
 	let perWeek = 0;
@@ -107,7 +110,7 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 		const ref = now < yearEnd ? now : yearEnd;
 		const first = weekStart(parse(list[0].started));
 		const span = Math.max(1, Math.round((weekStart(ref) - first) / (7 * DAY)) + 1);
-		const weeks = weekSummary(all, { goal, now: ref, weeks: span }).filter((w) => isoWeek(w.start).year === year);
+		const weeks = weekSummary(all, { goal, now: ref, weeks: span, activities: acts }).filter((w) => isoWeek(w.start).year === year);
 		const paused = pausedOf(progress);
 		// die laufende Woche zählt erst mit, wenn ihr Soll erfüllt ist (wie in der Serie: sie ist noch nicht verfehlt)
 		const running = dayKey(weekStart(now));

@@ -382,7 +382,7 @@ func TestWeekly(t *testing.T) {
 		t.Fatalf("genau ein Rückblick, gesendet: %d", len(f.out))
 	}
 	n := f.out[0].payload["notification"].(map[string]any)
-	if n["title"] != "Wochenrückblick KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/40 min · Schulter Ø 1,5" {
+	if n["title"] != "Wochenrückblick KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/60 min · Schulter Ø 1,5" {
 		t.Fatalf("Rückblick: %v / %v", n["title"], n["body"])
 	}
 
@@ -519,15 +519,19 @@ func TestCardioSollOwnCopy(t *testing.T) {
 	}
 	foreign := save(t, "templates", map[string]any{"key": "gk.u." + other.Id, "name": "Fremd", "kind": "kraft", "sort": 0, "user": other.Id, "phases": phases(99), "blocks": []map[string]any{{"id": "kraft", "items": []any{}}}})
 	t.Cleanup(func() { testApp.Delete(foreign) })
-	if got := s.cardioSoll(me.Id, "b"); got != 40 {
+	if got := s.cardioSoll(me.Id, "b"); got != 60 {
 		t.Fatalf("Kopie eines anderen Nutzers muss ignoriert werden: %d", got)
 	}
-	own := save(t, "templates", map[string]any{"key": "gk.u." + me.Id, "name": "Eigen", "kind": "kraft", "sort": 1, "user": me.Id, "phases": phases(30), "blocks": []map[string]any{{"id": "kraft", "items": []any{}}}})
+	own := save(t, "templates", map[string]any{"key": "gk.u." + me.Id, "name": "Eigen", "kind": "kraft", "sort": 1, "user": me.Id, "phases": phases(30), "blocks": []map[string]any{
+		{"id": "warm", "items": []any{map[string]any{"exercise": "warm", "seconds": 600}}},
+		{"id": "kraft", "items": []any{}},
+		{"id": "cardio", "items": []any{map[string]any{"exercise": "z2", "seconds": "phase.cardio_min*60"}}},
+	}})
 	t.Cleanup(func() { testApp.Delete(own) })
-	if got := s.cardioSoll(me.Id, "b"); got != 60 {
+	if got := s.cardioSoll(me.Id, "b"); got != 80 {
 		t.Fatalf("eigene Kopie hat Vorrang: %d", got)
 	}
-	if got := s.cardioSoll(me.Id, "x"); got != 56 {
+	if got := s.cardioSoll(me.Id, "x"); got != 76 {
 		t.Fatalf("unbekannte Phase: erste Phase der Kopie: %d", got)
 	}
 }

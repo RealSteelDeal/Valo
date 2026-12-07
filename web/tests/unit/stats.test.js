@@ -101,9 +101,9 @@ test('Schulterwert pro Einheit', () => {
 });
 
 test('Rückfall-Soll (ohne goal_log) aus der Phase, nicht aus absolvierten Einheiten', () => {
-	assert.equal(legacyZone2Soll(catalog.templates, 'a'), 56);
-	assert.equal(legacyZone2Soll(catalog.templates, 'b'), 40);
-	assert.equal(legacyZone2Soll(catalog.templates, 'x'), 56);
+	assert.equal(legacyZone2Soll(catalog.templates, 'a'), 76);
+	assert.equal(legacyZone2Soll(catalog.templates, 'b'), 60);
+	assert.equal(legacyZone2Soll(catalog.templates, 'x'), 76);
 	assert.equal(legacyZone2Soll([], 'a'), 0);
 });
 

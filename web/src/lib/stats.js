@@ -2,7 +2,7 @@ import { pb } from './pb.js';
 import { csvCell } from './csv.js';
 import { activityLabel } from './cardio.js';
 import { sessionLoad } from './metrics.js';
-import { planTemplates } from './data.js';
+import { planTemplates, fromLegacy } from './data.js';
 import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
 import { readPlanTrace } from './plantrace.js';
 import { countsForWho, activityLabel as outsideLabel, intensityOf } from './activity.js';
@@ -245,13 +245,18 @@ export function isoWeek(d) {
 }
 
 /**
- * Rückfall für Konten ohne goal_log: Ausdauer-Soll wie vor den Routinen, 2 × cardio_min der Phase
- * aus der Kraft-Vorlage im Format 1 (eigene Kopie vor der Standardvorlage).
+ * Rückfall für Konten ohne goal_log: Ausdauer-Soll = 2 × alle Cardio-Minuten (Aufwärmen und Ausdauer) der
+ * Kraft-Vorlage im Format 1 in der Phase (eigene Kopie vor der Standardvorlage); ein Topf seit 7. 12. 2026,
+ * gleich `cardioSoll` in `push/scheduled.go`.
  */
 export function legacyZone2Soll(templates, phaseKey) {
 	const kraft = planTemplates(templates).find((t) => t.kind === 'kraft' && t.phases?.length);
-	const phase = kraft?.phases.find((p) => p.key === phaseKey) || kraft?.phases[0];
-	return phase ? KRAFT_SOLL * Number(phase.cardio_min) : 0;
+	if (!kraft) return 0;
+	const phase = kraft.phases.find((p) => p.key === phaseKey) ? phaseKey : kraft.phases[0].key;
+	const day = (fromLegacy(kraft, phase, []).blocks || [])
+		.filter((b) => b.type === 'cardio')
+		.reduce((a, b) => a + (b.items || []).reduce((c, it) => c + (Number(it.seconds) || 0), 0), 0);
+	return KRAFT_SOLL * Math.round(day / 60);
 }
 
 /**

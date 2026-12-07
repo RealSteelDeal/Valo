@@ -86,7 +86,7 @@
 	const pause = $derived(pauseState(prog, new Date()));
 	// Meilensteine (Erfolge EF-2): immer neu aus Server + Outbox; Zeile erst ab dem ersten erreichten (Einfach 6)
 	const byKey = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, e])));
-	const miles = $derived(data ? milestoneState(entries, { goal: goalOf(gLog, catalog.templates), paused, tracking: (k) => trackingOf(byKey[k]), progress: prog }) : []);
+	const miles = $derived(data ? milestoneState(entries, { goal: goalOf(gLog, catalog.templates), paused, tracking: (k) => trackingOf(byKey[k]), progress: prog, activities }) : []);
 	// Schalter „Erfolge zeigen“ aus (Erfolge K1): keine Zeile „Meilensteine“ und kein „Neu“; Serie und Tabelle bleiben
 	const milesSum = $derived(showAchievements(prog) ? milestoneSummary(miles) : null);
 	// „Dein Jahr“ (Erfolge EF-4, H2): Zeile vom 15. 12. bis 31. 1. ab 10 Einheiten im Jahr, nur bei „Erfolge zeigen“
@@ -228,7 +228,7 @@
 		try { await synced; } catch { return; }
 		if (!data || data.offline || !data.at) return;
 		const cur = progress.get();
-		const state = milestoneState(knownEntries(data, catalog), { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(cur), tracking: (k) => trackingOf(byKey[k]), progress: cur });
+		const state = milestoneState(knownEntries(data, catalog), { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(cur), tracking: (k) => trackingOf(byKey[k]), progress: cur, activities });
 		const next = syncCelebrated(cur, state, { seen: tipsState.locked?.() ? null : tipsState.get().seen });
 		if (next) progress.set(next);
 	}
@@ -244,7 +244,7 @@
 	function openYear() {
 		if (!yearRow) return;
 		const goal = goalOf(gLog, catalog.templates);
-		const review = yearReview(entries, yearRow.year, { goal, progress: prog, tracking: (k) => trackingOf(byKey[k]) });
+		const review = yearReview(entries, yearRow.year, { goal, progress: prog, tracking: (k) => trackingOf(byKey[k]), activities });
 		yearView = { year: yearRow.year, cards: yearCards(review), calm: startCalm({ entries, week: now, locked: feierLocked() }) };
 		yearOpen = true;
 		const next = markYearSeen(progress.get(), yearRow.year);

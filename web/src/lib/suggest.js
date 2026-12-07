@@ -7,7 +7,7 @@ import { fromLegacy, routines as routineList } from './data.js';
 import { patternOf, stressOf, trackingOf, newId } from './exercises.js';
 import { primaryOf, planVolume, FOCUS_UNITS, COUNTED, GROUPS, MAJOR_GROUPS, fmtSets } from './volume.js';
 import { avoidTags, askTags, restrictionsOf, restrictionsDecided, hasSavedArea, defaultKraftDays, ageOf, stressShort, areaLabel, STRESS_TAGS, MINUTES } from './coach.js';
-import { normalizeGroups, estimateMinutes, trackingLookup, zone2Minutes } from './routine.js';
+import { normalizeGroups, estimateMinutes, trackingLookup, zone2Minutes, cardioMinutes } from './routine.js';
 import { cutPlan, planSeconds } from './budget.js';
 import { planCheck } from './plancheck.js';
 import { routineFor, dayEntries, WEEK_ORDER } from './schedule.js';
@@ -720,21 +720,23 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 	const outdoorOk = (r) => (r.blocks || []).filter((b) => b?.type === 'cardio').every((b) => isOutdoor(b.cardio?.activity));
 	const endurance = list.find((r) => r.kind === 'ausdauer' && (!outdoor || outdoorOk(r)));
 	const extraRoutines = [];
-	// Ziele (Z1/Z3): Zone 2 der neuen Ausdauer-Routine = Lücke zum Ausdauer-Wochenziel je Ausdauertag, 30–60 min (G)
-	const kraftZone2 = split.seq.reduce((sum, i) => sum + zone2Minutes(kraft[i]), 0);
+	// Ziele (Z1/Z3): Ausdauer-Block der neuen Ausdauer-Routine = Lücke zum Ausdauer-Wochenziel je Ausdauertag ohne das
+	// Aufwärmen, 30–60 min (G). Gezählt werden alle Cardio-Minuten (Aufwärmen und Ausdauer, ein Topf seit 7. 12. 2026).
+	const warmMin = WARM_SEC / 60;
+	const kraftZone2 = split.seq.reduce((sum, i) => sum + cardioMinutes(kraft[i]), 0);
 	const goalTarget = gw.endurance;
-	const enduranceMin = goalTarget && a > 0 ? Math.min(60, Math.max(30, Math.round((goalTarget - kraftZone2) / a / 5) * 5)) : 45;
+	const enduranceMin = goalTarget && a > 0 ? Math.min(60, Math.max(30, Math.round(((goalTarget - kraftZone2) / a - warmMin) / 5) * 5)) : 45;
 	if (a > 0 && !endurance) {
 		const blocks = [cardioBlock('w', 'warm', WARM_SEC, { optional: true }, outdoor, ctx.cardioPick.warm)];
 		if (prep?.block) blocks.push({ ...clone(prep.block), optional: true });
 		blocks.push(cardioBlock('z', 'main', enduranceMin * 60, {}, outdoor, ctx.cardioPick.main));
 		extraRoutines.push({ name: 'Ausdauer', kind: 'ausdauer', blocks, reasons: {}, tplKey: 'ausdauer' });
 	}
-	const enduranceZone2 = endurance ? zone2Minutes(fromLegacy(endurance, phaseKey, exercises)) : 0;
-	const endurancePlanned = Math.round(kraftZone2 + a * (endurance ? enduranceZone2 : a > 0 ? enduranceMin : 0));
+	const enduranceZone2 = endurance ? cardioMinutes(fromLegacy(endurance, phaseKey, exercises)) : 0;
+	const endurancePlanned = Math.round(kraftZone2 + a * (endurance ? enduranceZone2 : a > 0 ? enduranceMin + warmMin : 0));
 	if (goalTarget && endurancePlanned < goalTarget) {
-		// Ein weiterer Tag bringt die Zone 2 der vorhandenen Routine bzw. der neuen; ohne Ausdauertage, was ein erster bekäme
-		const dayMin = endurance ? enduranceZone2 : a > 0 ? enduranceMin : Math.min(60, Math.max(30, Math.round((goalTarget - kraftZone2) / 5) * 5));
+		// Ein weiterer Tag bringt die Ausdauer der vorhandenen Routine bzw. der neuen; ohne Ausdauertage, was ein erster bekäme
+		const dayMin = endurance ? enduranceZone2 : warmMin + (a > 0 ? enduranceMin : Math.min(60, Math.max(30, Math.round((goalTarget - kraftZone2 - warmMin) / 5) * 5)));
 		warn({ id: 'endurance_goal', text: enduranceGapText(endurancePlanned, goalTarget, { dayMin, freeDay: k + a < 7, existing: !!endurance }), sources: [6] });
 	}
 
@@ -804,10 +806,10 @@ function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heav
 	if (!gw.any) return null;
 	const reasons = [];
 	if (gw.endurance) {
-		const z2 = seq.map((i) => Math.round(zone2Minutes(kraft[i])));
+		const z2 = seq.map((i) => Math.round(cardioMinutes(kraft[i])));
 		const [lo, hi] = [Math.min(...z2), Math.max(...z2)];
 		const parts = [hi > 0 ? `Ausdauer bei jeder Kraft-Einheit ${lo === hi ? lo : `${lo}–${hi}`} min` : 'keine Ausdauer bei den Kraft-Einheiten'];
-		if (a > 0) parts.push(`${a}× Ausdauer${endurance ? '' : ` à ${enduranceMin} min`}`);
+		if (a > 0) parts.push(`${a}× Ausdauer${endurance ? '' : ` à ${enduranceMin + WARM_SEC / 60} min`}`);
 		reasons.push({ text: `Ausdauer: ${parts.join(' plus ')}, zusammen etwa ${planned} von ${gw.endurance} min pro Woche (empfohlen sind 150–300 min).`, sources: [6, 'G'] });
 	}
 	const wr = weightReason(gw);

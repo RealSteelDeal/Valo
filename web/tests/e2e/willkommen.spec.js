@@ -413,6 +413,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	await expect(page.getByText('Fassung 5', { exact: true })).toBeVisible();
 	await expect(page.getByText('Fassung 6', { exact: true })).toBeVisible();
 	await expect(page.getByText('Fassung 7', { exact: true })).toBeVisible();
+	await expect(page.getByText('Fassung 8', { exact: true })).toBeVisible();
 	await expect(page.getByText(/Serie pausieren/)).toBeVisible();
 	await expect(page.getByText('Fassung 3', { exact: true })).toHaveCount(0);
 	// B schon erteilt: Stand statt leerem Häkchen (Review F6)
@@ -456,8 +457,8 @@ test('Neustart eines Bestandskontos mit widerrufener Einwilligung B: kein Schrit
 	p.user.coach = { v: 1, restrictions: [] };
 	p.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
 	p.consent = [
-		{ kind: 'a', given: true, text: 'a1', policy: 7, source: 'settings', at: '2026-12-05T09:00:00Z' },
-		{ kind: 'b', given: false, text: 'b1', policy: 7, source: 'settings', at: '2026-12-05T09:01:00Z' }
+		{ kind: 'a', given: true, text: 'a1', policy: 8, source: 'settings', at: '2026-12-05T09:00:00Z' },
+		{ kind: 'b', given: false, text: 'b1', policy: 8, source: 'settings', at: '2026-12-05T09:01:00Z' }
 	];
 	const db = await mockApi(page, { preset: p });
 	await login(page);

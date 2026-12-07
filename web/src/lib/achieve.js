@@ -41,8 +41,8 @@ export function weekReached(before, after, { streak = 0 } = {}) {
  * `weekSummary` der Start, nicht das Ende (Einheit über Mitternacht von Sonntag auf Montag); die Serie rechnet mit
  * `now` (Ende), damit die laufende Woche zählt. → wie `weekReached`.
  */
-export function weekMoment({ before = [], after = [], goal, paused, now = new Date(), at = now } = {}) {
-	const w = (list) => weekSummary(list, { goal, now: at, weeks: 1 }).at(-1);
+export function weekMoment({ before = [], after = [], goal, paused, now = new Date(), at = now, activities = [] } = {}) {
+	const w = (list) => weekSummary(list, { goal, now: at, weeks: 1, activities }).at(-1);
 	return weekReached(w(before), w(after), { streak: streakFor(after, { goal, now, paused }) });
 }
 

@@ -256,10 +256,11 @@ test('Z1/Z3: Ausdauertage aus dem Ziel (höchstens 2), Profil geht vor; Abnehmen
 	assert.ok(zone2Minutes(aus) >= 30 && zone2Minutes(aus) <= 60);
 	assert.equal(lose.goals.target, 250);
 	assert.ok(lose.goals.planned < 250);
-	// 2 neue Ausdauertage à 60 min: ein dritter (60 min) reicht nicht bis 250 → kein Versprechen
+	// 2 neue Ausdauertage à 60 min plus 10 min Aufwärmen (ein Topf: alle Cardio-Minuten zählen): ein dritter Tag (70 min)
+	// reicht bis 250
 	const w = lose.warnings.find((x) => x.id === 'endurance_goal');
-	assert.equal(w.text, `Ausdauer: ${lose.goals.planned} von 250 min pro Woche – mehr geht mit weiteren oder längeren Ausdauer-Einheiten`);
-	assert.ok(lose.goals.planned + 60 < 250);
+	assert.equal(w.text, `Ausdauer: ${lose.goals.planned} von 250 min pro Woche – mit einer weiteren Ausdauer-Einheit erreichbar`);
+	assert.ok(lose.goals.planned + 70 >= 250);
 	// Körper-Tab vor Profil: neuestes Gewicht am Ziel → nur noch 150
 	const reached = plan({ goals: g(['gewicht', 3]) }, { profile: { weight_kg: 90, goal_kg: 80 }, body: [{ date: '2026-11-30', kg: 80.1 }] });
 	assert.equal(reached.goals.target, 150);
@@ -286,9 +287,10 @@ test('Warnung zum Ausdauer-Ziel rechnet mit der Dauer eines weiteren Tags (neue 
 	// neue Ausdauer-Routine: Ziel 300 bei 60 min → 160 von 300, ein dritter Tag (60 min) reicht nicht
 	const high = plan({ goals: g(['ausdauer', 3]) });
 	assert.equal(high.warnings.find((x) => x.id === 'endurance_goal').text, `Ausdauer: ${high.goals.planned} von 300 min pro Woche – mehr geht mit weiteren oder längeren Ausdauer-Einheiten`);
-	// 3 Krafttage ohne Zone 2 (45 min), 2 Ausdauertage à 60 min → 120 von 150, ein dritter Tag reicht
+	// 3 Krafttage ohne Zone 2 (45 min), 2 Ausdauertage à 60 min: mit dem Aufwärmen (ein Topf) reicht es für 150
 	const three = plan({ days: { kraft: 3 }, minutes: 45, goals: g(['kraft', 3], ['ausdauer', 1]) });
-	assert.match(three.warnings.find((x) => x.id === 'endurance_goal').text, /^Ausdauer: \d+ von 150 min pro Woche – mit einer weiteren Ausdauer-Einheit erreichbar$/);
+	assert.ok(three.goals.planned >= 150);
+	assert.equal(three.warnings.find((x) => x.id === 'endurance_goal'), undefined);
 	// vorhandene Ausdauer-Routine (45 min Zone 2) bleibt unverändert: Ziel 300 bzw. 250 nicht mit einem Tag mehr
 	const list = [ausdauerR];
 	const cur = { plan: [{ day: 3, time: '08:00', kind: 'ausdauer', routine: ausdauerR.id }], list };

@@ -69,7 +69,8 @@
 	import Timer from '@lucide/svelte/icons/timer';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
-	import { cachedStatsData, buildEntries, knownEntries } from '$lib/stats';
+	import { cachedStatsData, buildEntries, knownEntries, buildActivities } from '$lib/stats';
+	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
 	import { weekMoment, feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
 	import { progress as progressField, pausedOf } from '$lib/progressField';
@@ -1200,13 +1201,14 @@
 		try {
 			const now = new Date(entry.session.ended);
 			const prog = progressField.get();
-			const opts = { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(prog), tracking, now };
+			const activities = buildActivities(cache, readActivityQueue(), recentActivityUploads(readUploadedActivities(), cache.at));
+			const opts = { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(prog), tracking, now, activities };
 			const after = buildEntries(cache, [...known, entry], catalog);
 			const seen = tipsState.locked?.() ? null : tipsState.get().seen;
 			const res = summaryCelebration({ before: milestoneState(before, opts), after: milestoneState(after, opts), prog, seen, today: now });
 			if (res.progress) progressField.set(res.progress);
 			// „Woche geschafft“ (Erfolge EF-3, B3): nur beim Übergang durch diese Einheit
-			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now, at: new Date(entry.session.started) });
+			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now, at: new Date(entry.session.started), activities });
 			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)), locked: feierLocked() });
 			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(week ? { week } : {}), calm };
 		} catch {

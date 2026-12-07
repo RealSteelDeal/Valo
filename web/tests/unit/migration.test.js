@@ -178,9 +178,12 @@ test('Parität: 26 Wochen lang gleicht goal_log dem alten Soll aus phase_log und
 		for (let w = 0; w < 26; w++) {
 			const d = new Date(2026, 11, 3 - 7 * w);
 			const g = goalAt(user(out, uid).goal_log, d);
-			const old = goalAt([], d, { templates: tpls, phaseLog });
-			assert.deepEqual(g, old, `${uid} Woche ${dayKey(weekStart(d))}`);
-			assert.deepEqual([g.kraft, g.zone2], [2, legacyZone2Soll(tpls, phaseAt(phaseLog, d))]);
+			// Die Migration schrieb das Soll von damals: 2 × cardio_min der Phase (ohne Aufwärmen; seit 7. 12. 2026
+			// zählt der Rückfall ohne goal_log auch das Aufwärmen, gespeicherte goal_log bleiben unverändert).
+			const kraft = tpls.filter((t) => t.kind === 'kraft' && t.phases?.length).sort((a, b) => (b.user ? 1 : 0) - (a.user ? 1 : 0))[0];
+			const key = phaseAt(phaseLog, d);
+			const phase = kraft.phases.find((p) => p.key === key) || kraft.phases[0];
+			assert.deepEqual([g.kraft, g.zone2], [2, 2 * phase.cardio_min], `${uid} Woche ${dayKey(weekStart(d))}`);
 		}
 	}
 });

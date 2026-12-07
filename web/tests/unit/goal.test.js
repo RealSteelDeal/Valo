@@ -64,10 +64,10 @@ test('goalAt: vor, am und nach einem Wechsel; ohne Log das alte Soll aus der Pha
 	assert.deepEqual(goalAt(log, new Date(2026, 10, 23)), { kraft: 2, zone2: 40 });
 	assert.deepEqual(goalAt(log, new Date(2026, 11, 3)), { kraft: 2, zone2: 40 });
 	const fallback = { templates, phaseLog: [{ phase: 'b', from: '2026-11-23' }] };
-	assert.deepEqual(goalAt([], new Date(2026, 10, 20), fallback), { kraft: 2, zone2: 56 });
-	assert.deepEqual(goalAt([], new Date(2026, 10, 27), fallback), { kraft: 2, zone2: 40 });
+	assert.deepEqual(goalAt([], new Date(2026, 10, 20), fallback), { kraft: 2, zone2: 76 });
+	assert.deepEqual(goalAt([], new Date(2026, 10, 27), fallback), { kraft: 2, zone2: 60 });
 	// Nur ein Eintrag nach dem Datum: dort gilt wie im Go-Backend der Rückfall
-	assert.deepEqual(goalAt([{ from: '2026-11-30', kraft: 3, zone2: 50 }], new Date(2026, 10, 27), fallback), { kraft: 2, zone2: 40 });
+	assert.deepEqual(goalAt([{ from: '2026-11-30', kraft: 3, zone2: 50 }], new Date(2026, 10, 27), fallback), { kraft: 2, zone2: 60 });
 	assert.deepEqual(goalSince(log, new Date(2026, 11, 3)), new Date(2026, 10, 23));
 	assert.equal(goalSince([], new Date()), null);
 });
@@ -162,7 +162,7 @@ test('Offen gebliebener Phasenwechsel eines früheren App-Stands wird einmal als
 	localStorage.setItem('tl-phase-log', JSON.stringify({ log: [{ phase: 'b', from: '2026-11-30' }], dirty: true }));
 	assert.equal(await adoptPendingPhase(templates), true);
 	await goalLog.sync();
-	assert.deepEqual(server.goal_log, [{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: '2026-11-30', kraft: 2, zone2: 40 }]);
+	assert.deepEqual(server.goal_log, [{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: '2026-11-30', kraft: 2, zone2: 60 }]);
 	assert.equal(JSON.parse(localStorage.getItem('tl-phase-log')).dirty, false);
 	calls = [];
 	assert.equal(await adoptPendingPhase(templates), false, 'nur einmal');

@@ -113,7 +113,11 @@ test('Woche: Soll aus goal_log, Kraft-Soll im Rückblick, Ausdauer aus allen Car
 });
 
 test('Woche: ohne goal_log Rückfall auf die Phase', () => {
-	const templates = [{ kind: 'kraft', phases: [{ key: 'a', cardio_min: 28 }, { key: 'b', cardio_min: 20 }] }];
+	const blocks = [
+		{ id: 'warm', items: [{ exercise: 'warm', seconds: 600 }] },
+		{ id: 'cardio', items: [{ exercise: 'z2', seconds: 'phase.cardio_min*60' }] }
+	];
+	const templates = [{ kind: 'kraft', phases: [{ key: 'a', cardio_min: 28 }, { key: 'b', cardio_min: 20 }], blocks }];
 	const e = (started, kind, shoulder, cardio) => ({ started, kind, shoulder, rpe: 0, duration: 60, cardio, sets: [] });
 	const entries = [
 		e('2026-11-27T15:00:00', 'kraft', 9, [{ phase: 'ausdauer', minutes: 30 }]), // Vorwoche
@@ -121,7 +125,7 @@ test('Woche: ohne goal_log Rückfall auf die Phase', () => {
 		e('2026-12-02T08:00:00', 'ausdauer', 2, [{ phase: 'ausdauer', minutes: 45 }])
 	];
 	const w = currentWeek(entries, [], new Date(2026, 11, 2, 12), { templates, phaseLog: [{ phase: 'b', from: '2026-11-30' }] });
-	assert.deepEqual(w, { key: '2026-W49', week: 49, sessions: 2, kraft: 1, kraftSoll: 2, zone2: 83, warm: 0, soll: 40, shoulder: 1.5 });
+	assert.deepEqual(w, { key: '2026-W49', week: 49, sessions: 2, kraft: 1, kraftSoll: 2, zone2: 83, warm: 0, soll: 60, shoulder: 1.5 });
 });
 
 test('Planen/Stornieren am Gerät, Präfix storniert alle passenden', async () => {

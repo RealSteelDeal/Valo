@@ -22,6 +22,6 @@ iOS: nur Web-Oberfläche, gleicher Build in der App, nichts Natives nötig.
 ## Kraft und Ausdauer als ein Topf (7. 12. 2026)
 
 - Entscheidung: nur noch „Kraft“ und „Ausdauer“; alle Cardio-Minuten (auch Aufwärmen/Cool-down) und zählende sonstige Aktivitäten (WHO ab mittlerer Anstrengung, „Sonstiges“ ab „mittel“) sind „Ausdauer“ gegen das Wochen-Soll; Soll = alle Cardio-Blöcke der Soll-Routinen. Rückwirkend gleich gerechnet (gespeicherte Soll-Werte vergangener Wochen bleiben). Weg: „Zone 2“ als Zählung, „Weiteres Cardio“, „Ausdauer zusammen“, „Weitere Einheiten“, „Krafttag(e)“, „Zählt als“ (→ „Art“), „Aktivität außerhalb“ (→ „Sonstige Aktivitäten“); Pulsbereich heißt „Ausdauer-Puls“.
-- Daten unverändert (`zone2`, `phase`, `kind`), alte iPhone-App zeigt weiter „Zone 2“. Datenschutztexte (Fassung 7) bleiben bis zur nächsten Fassung.
-- Offen: Rückfall-Soll ohne `goal_log` (`legacyZone2Soll`) ohne Aufwärmen; Ausdauer-Meilensteine ohne sonstige Aktivitäten; Zielzeile im Planvorschlag zählt nur Zone-2-Blöcke.
+- Daten unverändert (`zone2`, `phase`, `kind`), alte iPhone-App zeigt weiter „Zone 2“.
+- Nachgezogen (gleicher PR): Rückfall-Soll ohne `goal_log` zählt das Aufwärmen mit (`legacyZone2Soll` in JS und `cardioSoll` in Go gleich; Standard 76/60 statt 56/40 min, gespeicherte `goal_log` bleiben); Ausdauer-Meilensteine, „Woche geschafft“ und „Dein Jahr“ zählen sonstige Aktivitäten mit; Zielzeile im Planvorschlag zählt alle Cardio-Minuten (die neue Ausdauer-Routine bekommt die Lücke ohne ihr Aufwärmen); Datenschutz Fassung 8 vom 7.12.2026 („sonstige Aktivitäten“, Ausdauer als ein Wert, keine neuen Daten) – die App fragt einmal nach.
 - iOS: reine Web-Änderung; lokaler Wochenrückblick gleich wie Go.
