@@ -16,7 +16,7 @@ test('ohne Anmeldung erreichbar, ohne TabBar, Platzhalter ohne Umgebungswerte', 
 	await expect(page).toHaveURL(/\/datenschutz$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Datenschutz' })).toBeVisible();
 	await expect(page.locator('nav.tabbar, [data-tabbar]')).toHaveCount(0);
-	await expect(page.getByText(/Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen unverschlüsselt am Server/)).toBeVisible();
+	await expect(page.getByText(/Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten liegen unverschlüsselt am Server/)).toBeVisible();
 	// Abschnitt „Verschlüsselung“ (F-E4): was verschlüsselt ist, nur mit „einrichtest“; der lokale Cache in einem Satz
 	const enc = page.getByTestId('encryption');
 	await expect(enc).toContainText('sobald du die Verschlüsselung einrichtest');
