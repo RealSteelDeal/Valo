@@ -276,7 +276,7 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	await expect(page).toHaveURL(/\/einheiten\/bearbeiten\?id=ps0$/);
 });
 
-test('Leere Woche (neues Konto): „Diese Woche geplant“ statt Zahlen, Tage vor der Kontoerstellung neutral, ohne „Zuletzt“', async ({ page }) => {
+test('Leere Woche (neues Konto): Plan als Satz im Kopf statt Zahlen, Tage vor der Kontoerstellung neutral, ohne „Zuletzt“', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-06T09:00:00Z')); // Sonntag 10:00 in Wien, Konto seit Freitag
 	await mockApi(page, { preset: presetNewAccount({ standard: true }) });
 	await login(page);
@@ -288,12 +288,14 @@ test('Leere Woche (neues Konto): „Diese Woche geplant“ statt Zahlen, Tage vo
 	// Montag und Mittwoch lagen vor der Kontoerstellung: nicht gestrichelt („verpasst“), kein Plan-Titel
 	await expect(days.nth(0)).toHaveAttribute('data-planned', '');
 	expect(await days.nth(0).locator('.dm').evaluate((el) => getComputedStyle(el).borderTopStyle)).not.toBe('dashed');
-	await expect(page.locator('.wline')).toHaveText('Diese Woche geplant: 1 Krafttag');
-	// Ruhetag ohne Erledigtes: kein leerer Abschnitt „Heute“, Gruß → Woche im Abstand der Grundstufe (24 px)
-	await expect(page.locator('section.heute')).toHaveCount(0);
-	const h1 = await page.locator('h1').boundingBox();
-	const wk = await page.locator('[data-slot=card].week').boundingBox();
-	expect(Math.abs(wk.y - (h1.y + h1.height) - 24)).toBeLessThan(1);
+	// Refresh 7. 12.: der Plan steht als Satz im Kopf (Tage vor der Kontoerstellung zählen nicht), nicht noch einmal in der Woche
+	await expect(page.locator('h1')).toHaveText('Ruhetag');
+	await expect(page.locator('.tl-page-sub')).toHaveText('Diese Woche: Krafttag am Freitag.');
+	await expect(page.locator('.wline')).toHaveCount(0);
+	// Ruhetag ohne Erledigtes: statt „Heute“ die Karte „Als Nächstes“ ohne gefüllte Hauptaktion
+	await expect(page.locator('section.heute')).toHaveAttribute('data-today', 'next');
+	await expect(page.locator('.next-card .tl-eyebrow')).toHaveText('Als Nächstes · Morgen 16:00');
+	await expect(page.locator('.next-card .primary')).toHaveCount(0);
 	await expectDaysInLine(page);
 	await expect(page.locator('.recent')).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toHaveCount(0);

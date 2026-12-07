@@ -1,5 +1,5 @@
 import { dayKey } from './phase.js';
-import { dayEntries, routineFor } from './schedule.js';
+import { dayEntries, routineFor, isOptional, WEEK_ORDER } from './schedule.js';
 import { countsAsSet } from './sets.js';
 import { summaryParts } from './metrics.js';
 import { weekStart } from './stats.js';
@@ -125,3 +125,72 @@ export const doneLine = (e) => doneParts(e).join(' · ');
 
 /** Ziel des Links zur Einheit: wartende in der Outbox, sonst die Server-Einheit. */
 export const entryHref = (e) => `/einheiten/bearbeiten?${e.pending ? 'pending' : 'id'}=${encodeURIComponent(e.id)}`;
+
+const DAY_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const DAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+/** Höchstens so viele Trainingstage und Zeichen je Kurzname, sonst nennt der Satz nur die Anzahl (G). */
+export const SENTENCE_DAYS = 3;
+export const SENTENCE_NAME = 20;
+
+/** Kurzname einer Routine für den Satz: Teil nach dem letzten „ · “ („Ganzkörper · Beine“ → „Beine“), sonst der Name. */
+export const shortName = (name = '') => {
+	const i = name.lastIndexOf(' · ');
+	return (i >= 0 ? name.slice(i + 3) : name).trim();
+};
+
+const entryName = (entry, list) => routineFor(entry, list)?.name || (entry.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
+
+/**
+ * Satz unter dem Kopf der Startseite aus dem Wochenplan, ohne Bonus-Tage (G): „Diese Woche: Beine am Dienstag,
+ * Rücken am Freitag.“ Mehr als `SENTENCE_DAYS` Tage oder ein langer Name: nur die Anzahl und der nächste Tag
+ * („Diese Woche: 4 Trainings geplant, das nächste am Dienstag.“). Ohne Trainingstag ''. Tage vor `since` zählen nicht.
+ */
+export function planSentence({ plan = [], list = [], now = new Date(), since = null }) {
+	// Tage vor der Kontoerstellung zählen nicht (wie im Kalender, `weekDays`)
+	const first = since instanceof Date && !Number.isNaN(+since) ? dayKey(since) : '';
+	const monday = weekStart(now);
+	const keyOf = (i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return dayKey(d); };
+	const items = WEEK_ORDER.map((day, i) => ({ day, entry: first && keyOf(i) < first ? null : dayEntries(plan, day)[0] }))
+		.filter((x) => x.entry && !isOptional(x.entry));
+	if (!items.length) return '';
+	const named = items.map((x) => ({ ...x, name: shortName(entryName(x.entry, list)) }));
+	if (named.length <= SENTENCE_DAYS && named.every((x) => x.name && x.name.length <= SENTENCE_NAME)) {
+		return `Diese Woche: ${named.map((x) => `${x.name} am ${DAY_LONG[x.day]}`).join(', ')}.`;
+	}
+	const pos = (d) => WEEK_ORDER.indexOf(d);
+	const next = items.find((x) => pos(x.day) > pos(now.getDay()));
+	const n = items.length;
+	return `Diese Woche: ${n} ${n === 1 ? 'Training' : 'Trainings'} geplant${next ? `, das nächste am ${DAY_LONG[next.day]}` : ''}.`;
+}
+
+/**
+ * Nächster Plan-Eintrag nach dem heutigen Tag (auch Bonus, auch in der nächsten Woche), für die Karte „Als Nächstes“
+ * am Ruhetag → { entry, routine, label „Di 16:00“ bzw. „Morgen 16:00“ } oder null (kein Plan, keine Routine).
+ */
+export function nextPlanned({ plan = [], list = [], now = new Date() }) {
+	for (let i = 1; i <= 7; i++) {
+		const d = new Date(now);
+		d.setDate(d.getDate() + i);
+		const entry = dayEntries(plan, d.getDay())[0];
+		const routine = entry && routineFor(entry, list);
+		if (routine) return { entry, routine, label: `${i === 1 ? 'Morgen' : DAY_SHORT[d.getDay()]} ${entry.time}` };
+	}
+	return null;
+}
+
+/** Planzeile einer Routine in der Liste der Startseite: „Di 16:00“ (bei mehreren Tagen „Mo, Fr 16:00“), Bonus, sonst ''. */
+export function routinePlanText(plan = [], routine, list = []) {
+	if (!routine) return '';
+	const hits = WEEK_ORDER.map((day) => ({ day, entry: dayEntries(plan, day)[0] })).filter((x) => x.entry && routineFor(x.entry, list)?.id === routine.id);
+	if (!hits.length) return '';
+	const times = [...new Set(hits.map((x) => x.entry.time))];
+	const days = hits.map((x) => DAY_SHORT[x.day]).join(', ');
+	const when = times.length === 1 ? `${days} ${times[0]}` : hits.map((x) => `${DAY_SHORT[x.day]} ${x.entry.time}`).join(', ');
+	return hits.every((x) => isOptional(x.entry)) ? `${when} · Bonus` : when;
+}
+
+/** Erster Wochentag (Montag = 0) einer Routine im Plan, sonst 7: Sortierung der Routinenliste nach dem Wochenplan. */
+export function planOrder(plan = [], routine, list = []) {
+	const i = WEEK_ORDER.findIndex((day) => routine && routineFor(dayEntries(plan, day)[0], list)?.id === routine.id);
+	return i < 0 ? 7 : i;
+}
