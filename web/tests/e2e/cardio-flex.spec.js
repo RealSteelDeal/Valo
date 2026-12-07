@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -9,13 +9,13 @@ const h2 = (page) => page.getByRole('heading', { level: 2 });
 async function start(page, name) {
 	const db = await mockApi(page);
 	await login(page);
-	await page.getByRole('button', { name: new RegExp(`${name}.* starten$`) }).click();
+	await startRoutine(page, name);
 	await expect(page).toHaveURL(/\/einheit$/);
 	return db;
 }
 
 test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerät', async ({ page }) => {
-	const db = await start(page, 'Mittwoch');
+	const db = await start(page, 'Mittwoch · Ausdauer');
 	await expect(h2(page)).toHaveText(['Aufwärmen']); // Liste: wartet auf die Einheit statt der Startseite (Seitenübergang), genau ein h2
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
@@ -60,7 +60,7 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 });
 
 test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ page }) => {
-	const db = await start(page, 'Mittwoch');
+	const db = await start(page, 'Mittwoch · Ausdauer');
 	await endTraining(page);
 	await page.locator('.fin').getByRole('button', { name: 'Weiteres Gerät' }).click();
 	await expect(page.getByLabel('Minuten Ausdauer · 2')).toBeVisible();
@@ -75,7 +75,7 @@ test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ pa
 });
 
 test('Krafttag: Aufwärmen bleibt Pflicht, Dauer aber frei', async ({ page }) => {
-	await start(page, 'Krafttag');
+	await start(page, 'Ganzkörper · Krafttag');
 	await expect(page.getByRole('button', { name: 'Weglassen' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'von 10 min – Dauer Aufwärmen ändern' }).click();
 	await page.getByRole('button', { name: 'Dauer Aufwärmen 5 Minuten kürzer' }).click();
