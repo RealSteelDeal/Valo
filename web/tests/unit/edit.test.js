@@ -135,17 +135,18 @@ test('Grenzen für Sätze, auch in der laufenden Einheit', () => {
 	assert.ok(!validReps(201) && !validReps(12.5));
 });
 
-test('Cardio-Art im Formular: vier Werte über Rolle und Phase, alte Zeilen ohne Rolle', () => {
-	assert.deepEqual(CARDIO_TYPES.map((t) => t.label), ['Aufwärmen', 'Zone 2', 'Cardio', 'Cool-down']);
+test('Cardio-Art im Formular: drei Werte nach der Rolle (ein Topf seit 7. 12. 2026), alte Zeilen ohne Rolle', () => {
+	assert.deepEqual(CARDIO_TYPES.map((t) => t.label), ['Aufwärmen', 'Ausdauer', 'Cool-down']);
 	assert.equal(cardioType({ phase: 'aufwaermen' }), 'warm');
 	assert.equal(cardioType({ phase: 'ausdauer' }), 'zone2');
-	assert.equal(cardioType({ role: 'main', phase: 'aufwaermen' }), 'cardio');
+	// früherer „Cardio“-Hauptteil (phase aufwaermen) zeigt „Ausdauer“, die Daten bleiben bis zur Wahl einer anderen Art
+	assert.equal(cardioType({ role: 'main', phase: 'aufwaermen' }), 'zone2');
 	assert.equal(cardioType({ role: 'cool', phase: 'aufwaermen' }), 'cool');
 	const c = { role: 'main', phase: 'ausdauer' };
 	setCardioType(c, 'cool');
 	assert.deepEqual(c, { role: 'cool', phase: 'aufwaermen' });
-	setCardioType(c, 'cardio');
-	assert.deepEqual(c, { role: 'main', phase: 'aufwaermen' });
+	setCardioType(c, 'zone2');
+	assert.deepEqual(c, { role: 'main', phase: 'ausdauer' });
 
 	const f = serverToForm(server, catalog);
 	assert.deepEqual(f.cardio.map((x) => x.role), ['warm', 'main']);
@@ -298,7 +299,7 @@ test('Vorbelegung mit Komma wie die übrigen Eingaben (B15): Bearbeiten, Nachtra
 
 test('Nachtragen ohne Routine: leeres Formular, Art aus dem Segment', () => {
 	const f = backfillForm({ routine: null, kind: 'ausdauer', started: new Date('2026-11-30T07:00:00Z'), duration_min: 45 });
-	assert.deepEqual([f.kind, f.tplName, f.exercises, f.cardio, f.started, f.duration_min], ['ausdauer', 'Ausdauertag', [], [], '2026-11-30T08:00', '45']);
+	assert.deepEqual([f.kind, f.tplName, f.exercises, f.cardio, f.started, f.duration_min], ['ausdauer', 'Ausdauer', [], [], '2026-11-30T08:00', '45']);
 });
 
 test('Nachtragen speichern: Outbox-Eintrag wie aus dem Studio', () => {

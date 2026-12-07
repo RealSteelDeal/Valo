@@ -1,6 +1,6 @@
 import { outsideMet } from './energy.js';
 
-// Aktivitäten außerhalb des Studios (Paket 4, P4-1; Konzept koerper-p4.md 3.1): Arten, Intensität, Prüfung,
+// Sonstige Aktivitäten außerhalb des Studios (Paket 4, P4-1; Konzept koerper-p4.md 3.1): Arten, Intensität, Prüfung,
 // WHO-Zählung und Texte. Rein, ohne Server und Speicher.
 
 export const ACTIVITY_TYPES = [
@@ -43,8 +43,10 @@ export function countsForWho({ type, intensity } = {}) {
 	return type === 'sonstiges' && intensity !== 'leicht';
 }
 
-export const WHO_YES = 'Zählt zu den 150 min Ausdauer (WHO).';
-export const WHO_NO = 'Zählt nicht zu den 150 min (WHO): erst ab mittlerer Intensität.';
+export const WHO_YES = 'Zählt zur Ausdauer.';
+export const WHO_NO = 'Zählt nicht zur Ausdauer: erst ab mittlerer Anstrengung.';
+/** Erklärung im Info-Knopf an der Zeile (seit 7. 12. 2026 zählen diese Minuten auch zum Ausdauer-Soll). */
+export const WHO_WHY = 'Zählt zur Ausdauer ab mittlerer Anstrengung (WHO); „Sonstiges“ ab „mittel“.';
 export const whoLine = (a) => (countsForWho(a) ? WHO_YES : WHO_NO);
 
 /** Compendium-Codes für „Wie wird gerechnet?“: aufsteigend; zwei Einträge sind zwei Werte, kein Bereich dazwischen. */

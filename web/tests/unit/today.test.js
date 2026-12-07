@@ -49,7 +49,7 @@ test('nur in der Outbox (wartend, offline): zählt wie eine Server-Einheit, Link
 	assert.equal(e.pending, true);
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?pending=20261203160500-ab12');
 	// Aufwärmsätze zählen nicht zu den Sätzen
-	assert.equal(doneLine(e), '58 min · Sätze 1/21 · Zone\u00a02\u00a020\u00a0min');
+	assert.equal(doneLine(e), '58 min · Sätze 1/21 · Ausdauer\u00a020\u00a0min');
 });
 
 test('laufende Einheit ist nicht gespeichert und erledigt nichts', () => {
@@ -125,10 +125,10 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 	assert.equal(todayPlan({ entries: [e], plan, list, now: NOW }).done.length === 1, thu.kind !== '');
 });
 
-test('Kurzzeile und Link: Dauer, Sätze x/y, Zone 2; unter einer Minute „< 1 min“', () => {
+test('Kurzzeile und Link: Dauer, Sätze x/y, Ausdauer (alle Cardio-Teile); unter einer Minute „< 1 min“', () => {
 	const e = entry(NOW.toISOString(), { id: 'abc', sets: [{ type: '' }, { type: 'drop' }, { type: 'warmup' }, { type: '' }], cardio: [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 20 }] });
-	assert.equal(doneLine(e), '62 min · Sätze 2/21 · Zone\u00a02\u00a020\u00a0min');
-	assert.equal(doneLine({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }), '< 1 min · Zone\u00a02\u00a020\u00a0min');
+	assert.equal(doneLine(e), '62 min · Sätze 2/21 · Ausdauer\u00a030\u00a0min');
+	assert.equal(doneLine({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }), '< 1 min · Ausdauer\u00a030\u00a0min');
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=abc');
 });
 
@@ -151,7 +151,7 @@ test('Gerade hochgeladen: zählt bis zum nächsten Auswertungsstand, danach gilt
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=srv1');
 });
 
-test('P4-2: Aktivitäten außerhalb nur als Art-Punkt – erledigen keinen geplanten Tag, ändern die Art nicht', () => {
+test('P4-2: Sonstige Aktivitäten nur als Art-Punkt – erledigen keinen geplanten Tag, ändern die Art nicht', () => {
 	const act = (d, h, extra = {}) => ({ id: `a${d}${h}`, started: new Date(2026, 11, d, h, 0).toISOString(), duration: 40, type: 'rad', intensity: 'mittel', counts: true, ...extra });
 	// Do (geplanter Krafttag) nur mit Aktivität, Di mit zwei, Mo mit Einheit und Aktivität
 	const acts = [act(3, 7), act(1, 9), act(1, 20, { type: 'gehen', intensity: 'leicht', counts: false }), { ...act(30, 12), started: new Date(2026, 10, 30, 12, 0).toISOString() }];
@@ -170,8 +170,8 @@ test('P4-2: Aktivitäten außerhalb nur als Art-Punkt – erledigen keinen gepla
 	assert.equal(activitiesOn([{ started: '2026-12-02 23:30:00.000Z' }], new Date(2026, 11, 3, 10)).length, 1, '00:30 Wien = Donnerstag');
 	assert.equal(activitiesOn([{ started: '2026-12-02 22:30:00.000Z' }], new Date(2026, 11, 3, 10)).length, 0);
 	assert.equal(outsideText(0), '');
-	assert.equal(outsideText(1), '1 Aktivität außerhalb');
-	assert.equal(outsideText(3), '3 Aktivitäten außerhalb');
+	assert.equal(outsideText(1), '1 sonstige Aktivität');
+	assert.equal(outsideText(3), '3 sonstige Aktivitäten');
 });
 
 test('weekDays mit since: Tage vor der Kontoerstellung neutral, ohne Plan; Schlüssel je Tag', () => {
@@ -188,17 +188,17 @@ test('weekDays mit since: Tage vor der Kontoerstellung neutral, ohne Plan; Schl�
 	// eine nachgetragene Einheit vor der Kontoerstellung zählt trotzdem als erledigt
 	const e = entry(new Date(2026, 10, 30, 16, 0).toISOString());
 	assert.equal(weekDays({ entries: [e], plan: p, list, now: NOW, since: new Date(2026, 11, 2) })[0].kind, 'kraft');
-	assert.equal(plannedLine(days), 'Diese Woche geplant: 1 Krafttag · 1 Ausdauertag');
-	assert.equal(plannedLine(weekDays({ plan: p, list, now: NOW })), 'Diese Woche geplant: 2 Krafttage · 1 Ausdauertag');
+	assert.equal(plannedLine(days), 'Diese Woche geplant: 1× Kraft · 1× Ausdauer');
+	assert.equal(plannedLine(weekDays({ plan: p, list, now: NOW })), 'Diese Woche geplant: 2× Kraft · 1× Ausdauer');
 	assert.equal(plannedLine(weekDays({ plan: [], list, now: NOW })), '');
 });
 
-test('weekLine: Satzzeile statt Kacheln, ohne Nullen ohne Soll, „weitere Einheit“ mit „davon außerhalb“', () => {
-	assert.deepEqual(weekLine({ kraft: 1, kraftSoll: 2, zone2: 20.4, soll: 40, bonus: 1, outsideCount: 0 }), ['Kraft 1/2', 'Zone 2 20/40 min', '1 weitere Einheit']);
-	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 2, zone2: 0, soll: 40, bonus: 0 }), ['Kraft 0/2', 'Zone 2 0/40 min']);
-	assert.deepEqual(weekLine({ kraft: 2, kraftSoll: 0, zone2: 0, soll: 0, bonus: 3, outsideCount: 2 }), ['Kraft 2', '3 weitere Einheiten (davon 2 außerhalb)']);
+test('weekLine: Satzzeile statt Kacheln, ohne Nullen ohne Soll, nur Kraft und Ausdauer (seit 7. 12. 2026)', () => {
+	assert.deepEqual(weekLine({ kraft: 1, kraftSoll: 2, zone2: 20.4, soll: 40, bonus: 1, outsideCount: 0 }), ['Kraft 1/2', 'Ausdauer 20/40 min']);
+	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 2, zone2: 0, soll: 40, bonus: 0 }), ['Kraft 0/2', 'Ausdauer 0/40 min']);
+	assert.deepEqual(weekLine({ kraft: 2, kraftSoll: 0, zone2: 0, soll: 0, bonus: 3, outsideCount: 2 }), ['Kraft 2']);
 	// ohne Kraft-Soll keine nackte Null (Ebene 1, Regel 4): Kraft nur mit Einheit
-	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 15, soll: 0, bonus: 0 }), ['Zone 2 15 min']);
+	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 15, soll: 0, bonus: 0 }), ['Ausdauer 15 min']);
 	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 0, soll: 0, bonus: 0 }), []);
 	assert.deepEqual(weekLine(null), []);
 });

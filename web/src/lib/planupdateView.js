@@ -47,12 +47,11 @@ export function opOf(row) {
 	return row.edits.every(more) ? 'add' : 'change';
 }
 
-const days = (n) => `${n} ${n === 1 ? 'Krafttag' : 'Krafttage'}`;
-/** Soll vorher → nachher für Zeilen, die das Wochen-Soll ändern (Krafttage und Zone 2), sonst ''. */
+/** Soll vorher → nachher für Zeilen, die das Wochen-Soll ändern (Kraft und Ausdauer), sonst ''. */
 export function goalLine(row) {
 	const g = row?.goal;
 	if (!g?.before || !g?.after) return '';
-	return `Soll: ${g.before.kraft} → ${days(g.after.kraft)} · Zone 2 ${g.before.zone2} → ${g.after.zone2} min`;
+	return `Soll: Kraft ${g.before.kraft} → ${g.after.kraft} · Ausdauer ${g.before.zone2} → ${g.after.zone2} min`;
 }
 
 /** Angehakte Änderungen zum Speichern: je Routine (Reihenfolge der Karten) und die Woche. */

@@ -82,7 +82,7 @@ const RUN = [[0, '12026'], [4.0, '12028'], [4.3, '12029'], [5.0, '12030'], [5.5,
 const upTo = (table, v) => table.find(([max]) => v <= max);
 const from = (table, kmh) => [...table].reverse().find(([mph]) => kmh >= kmhOf(mph));
 
-// Aufwärmen und Cool-down sind locker; Hauptteil auch ohne Zone 2 mit den Hauptwerten. Altzeilen ohne Rolle: über phase.
+// Aufwärmen und Cool-down sind locker; Hauptteil (Ausdauer) mit den Hauptwerten. Altzeilen ohne Rolle: über phase.
 const isLight = (role, phase) => (role ? role === 'warm' || role === 'cool' : phase === 'aufwaermen');
 
 /** MET für einen Cardio-Eintrag; ohne Intensitätsangabe mit Bereich. */
@@ -129,11 +129,11 @@ export const STRENGTH = { met: met('02054'), low: met('02054'), high: met('02055
 export const LIGHT = m('02024');
 export const PREP_MIN = 4;
 
-const cardioLabel = (c) => (c.role === 'cool' ? 'Cool-down' : c.role === 'warm' || (!c.role && c.phase === 'aufwaermen') ? 'Aufwärmen' : c.phase === 'ausdauer' ? 'Zone 2' : 'Cardio');
+const cardioLabel = (c) => (c.role === 'cool' ? 'Cool-down' : c.role === 'warm' || (!c.role && c.phase === 'aufwaermen') ? 'Aufwärmen' : 'Ausdauer');
 
 /**
  * Aktive kcal einer Einheit. session: { kind, duration_min, cardio: [{ phase, role?, device, minutes, … }] }.
- * Kraft = Dauer − Cardio − Vorbereitung; bei Ausdauertagen zählt der Rest als leichte Aktivität.
+ * Kraft = Dauer − Cardio − Vorbereitung; bei Ausdauer-Einheiten zählt der Rest als leichte Aktivität.
  */
 export function sessionEnergy(session, profile, now = new Date()) {
 	const base = bmr(profile, now);

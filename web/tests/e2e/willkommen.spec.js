@@ -72,8 +72,8 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 
 	await h1(page, 'Dein Plan');
 	const preview = page.locator('[data-plan-preview]');
-	await expect(preview.locator('[data-head]')).toContainText('2 Krafttage');
-	await expect(preview.locator('[data-week-preview] li[data-day]')).toHaveCount(4); // 2 Krafttage, 2 Ausdauertage
+	await expect(preview.locator('[data-head]')).toContainText('2× Kraft');
+	await expect(preview.locator('[data-week-preview] li[data-day]')).toHaveCount(4); // 2× Kraft, 2× Ausdauer
 	await expect(preview.locator('[data-week-preview] li', { hasText: 'Ruhetag' })).toHaveCount(1); // eine Zeile (B14)
 	await expect(preview.locator('[data-week-preview] .restline [aria-hidden="true"]')).toHaveText('Ruhetage: Di · Do · So');
 	// genau eine Hauptaktion, fest unten und ganz sichtbar
@@ -116,7 +116,7 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	// danach der Standardplan: das Soll folgt den Standardroutinen, nicht dem verworfenen Vorschlag
 	await bar(page).getByRole('button', { name: 'Lieber den Standardplan' }).click();
 	await h1(page, 'Dein Plan steht');
-	await expect.poll(() => db.user.goal_log?.at(-1)).toMatchObject({ kraft: 2, zone2: 56 });
+	await expect.poll(() => db.user.goal_log?.at(-1)).toMatchObject({ kraft: 2, zone2: 76 }); // Ausdauer inkl. Aufwärmen: 2 × (28 + 10)
 	const std = db.templates.filter((t) => t.user === 'u1' && !t.archived).map((t) => t.id);
 	expect(db.user.notify.plan.map((e) => e.routine).every((id) => std.includes(id))).toBe(true);
 });
@@ -340,17 +340,17 @@ test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag re
 	await next(page, 'Los geht’s');
 	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
 	// Vorgabe der Minuten = Rahmen des Vorschlags (dieselbe Rechnung), ohne sie zu speichern
-	const minutes = await page.getByRole('radiogroup', { name: 'Minuten je Krafttag' }).getByRole('radio', { checked: true }).textContent();
+	const minutes = await page.getByRole('radiogroup', { name: 'Minuten je Kraft-Einheit' }).getByRole('radio', { checked: true }).textContent();
 	await next(page);
 	await next(page);
 	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
 	await page.getByText('Rahmen ändern').click();
-	await expect(page.getByRole('radiogroup', { name: 'Minuten je Krafttag' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
+	await expect(page.getByRole('radiogroup', { name: 'Minuten je Kraft-Einheit' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
 	await expect(page.locator('[data-head]')).toContainText(`ca. ${minutes.trim()} min`);
 	expect((await localCoach(page)).minutes).toBeUndefined();
-	await page.getByRole('group', { name: 'Krafttage', exact: true }).getByRole('button', { name: /mehr$/ }).click();
-	await expect(page.locator('[data-head]')).toContainText('3 Krafttage');
+	await page.getByRole('group', { name: 'Kraft: Tage pro Woche', exact: true }).getByRole('button', { name: /mehr$/ }).click();
+	await expect(page.locator('[data-head]')).toContainText('3× Kraft');
 	await expect.poll(async () => (await localCoach(page)).days?.kraft).toBe(3);
 });
 

@@ -13,7 +13,7 @@
 	import { activityThumb, thumbAlt, loadSvg, cachedSvg, loadProblem } from './media.js';
 	import ActivityIcon from './ActivityIcon.svelte';
 
-	/** key: Aktivität; label: ihr Name; help: Name des Knopfs („Hilfe zu Zone 2“); onopen: öffnet die Übungshilfe */
+	/** key: Aktivität; label: ihr Name; help: Name des Knopfs („Hilfe zu Ausdauer“); onopen: öffnet die Übungshilfe */
 	let { key, label, help = '', onopen = null } = $props();
 
 	const thumb = $derived(activityThumb(key));

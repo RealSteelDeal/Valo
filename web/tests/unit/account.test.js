@@ -240,9 +240,9 @@ test('Konto löschen: Rückfrage konkret mit Zahlen, Unbekanntes ohne Zahl, Null
 		'47 Einheiten', '3 Routinen', '1 eigene Übung', 'Körperdaten (120 Einträge)', '12 Fortschrittsfotos', 'Trainingsprofil', 'Einstellungen und Einwilligungen am Konto'
 	]);
 	assert.deepEqual(deleteLines({ sessions: null, body: null }), ['alle Einheiten', 'Körperdaten', 'Einstellungen und Einwilligungen am Konto']);
-	assert.deepEqual(deleteLines({ sessions: 1, activities: 1, body: 1, photos: 1 }), ['1 Einheit', '1 Aktivität außerhalb', 'Körperdaten (1 Eintrag)', '1 Fortschrittsfoto', 'Einstellungen und Einwilligungen am Konto']);
+	assert.deepEqual(deleteLines({ sessions: 1, activities: 1, body: 1, photos: 1 }), ['1 Einheit', '1 sonstige Aktivität', 'Körperdaten (1 Eintrag)', '1 Fortschrittsfoto', 'Einstellungen und Einwilligungen am Konto']);
 	// Abfrage gescheitert bzw. Gerät gesperrt (null): Zeile ohne Zahl statt weglassen
-	assert.deepEqual(deleteLines({ sessions: 2, activities: null, photos: null, coach: null }), ['2 Einheiten', 'Aktivitäten außerhalb', 'Fortschrittsfotos', 'Trainingsprofil', 'Einstellungen und Einwilligungen am Konto']);
+	assert.deepEqual(deleteLines({ sessions: 2, activities: null, photos: null, coach: null }), ['2 Einheiten', 'sonstige Aktivitäten', 'Fortschrittsfotos', 'Trainingsprofil', 'Einstellungen und Einwilligungen am Konto']);
 	assert.deepEqual(deleteLines({ sessions: 0, coach: false }), ['Einstellungen und Einwilligungen am Konto']);
 });
 

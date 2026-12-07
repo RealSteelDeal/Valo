@@ -70,10 +70,10 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 		{ day: 3, time: '16:00', kind: 'ausdauer', routine: 'own_mi', optional: true },
 		{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_b', optional: false }
 	]);
-	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: mondayIn(), kraft: 2, zone2: 68 }]);
+	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: mondayIn(), kraft: 2, zone2: 88 }]); // Ausdauer = alle Cardio-Blöcke (Aufwärmen 2 × 10 min dazu)
 	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Krafttag, 17:30');
 	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName('Mittwoch: Mittwoch · Ausdauer, 16:00, Bonus');
-	await expect(page.locator('.goalnote')).toContainText('Soll: 2 Krafttage · Zone 2 68 min. Gilt ab Mo');
+	await expect(page.locator('.goalnote')).toContainText('Soll: 2× Kraft · Ausdauer 88 min. Gilt ab Mo');
 	await expect(page.locator('.dayrow')).toHaveCount(3);
 	for (const row of await page.locator('.dayrow').all()) expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(56);
 	await expect(page.locator('.restline .resttx [aria-hidden="true"]')).toHaveText('Ruhetage: Di · Do · Sa · So');
@@ -91,10 +91,10 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expectRest(page, 'Samstag');
 
 	await page.goto('/verlauf');
-	await expect(page.locator('.now')).toContainText('Soll 68 min');
+	await expect(page.locator('.now')).toContainText('Soll 88 min');
 	await page.locator('#wochen > summary').click(); // Wochen im Detail als Akkordeon (V17 b)
-	const soll = await page.locator('tbody tr td:nth-child(4)').allTextContents();
-	expect(soll[0]).toMatch(/\/68$/);
+	const soll = await page.locator('tbody tr td:nth-child(3)').allTextContents();
+	expect(soll[0]).toMatch(/\/88$/);
 	expect(soll.length).toBeGreaterThanOrEqual(3);
 	expect(soll.slice(1).every((t) => t.endsWith('/56'))).toBe(true);
 
@@ -150,7 +150,7 @@ test('Neues Konto: Standardplan wird übernommen und verknüpft', async ({ page 
 		[3, db.templates[1].id, true],
 		[5, db.templates[0].id, false]
 	]);
-	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 56 }]);
+	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 76 }]); // 2 × (28 min + 10 min Aufwärmen)
 });
 
 test('Wochenplan: „Rückgängig“ im Hinweis geht bei offenem Tages-Sheet', async ({ page }) => {

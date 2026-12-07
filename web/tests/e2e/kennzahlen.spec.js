@@ -9,7 +9,7 @@ const seed = loadSeed();
 const gk = seed.templates.find((t) => t.key === 'gk');
 const card = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
 
-test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Zone 2 und Anstrengung statt kg-Volumen', async ({ page }) => {
+test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Ausdauer und Anstrengung statt kg-Volumen', async ({ page }) => {
 	const db = await mockApi(page);
 	// ohne Plan-Eintrag heute: die gespeicherte Einheit steht unter „Zuletzt“; an einem Trainingstag stünde sie nur auf der
 	// Karte „Erledigt“ (keine Dublette, Korrektur B6) – so hängt der Test nicht am Wochentag
@@ -33,13 +33,13 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Zo
 
 	const row = page.locator('.recent li').first();
 	await expect(row).toContainText('Sätze 1/14');
-	await expect(row).toContainText('Zone 2 28 min');
+	await expect(row).toContainText('Ausdauer 28 min');
 	await expect(row).toContainText('Schulter 0'); // Zeile „Zuletzt“ (V12 b): Anstrengung steht in der Liste
 	await expect(row).not.toContainText('Anstrengung');
 	await expect(row).not.toContainText(' kg');
 
 	await page.getByRole('link', { name: 'Alle Einheiten' }).click();
-	await expect(page.locator('.list li').first()).toContainText('Sätze 1/14 · Zone 2 28 min');
+	await expect(page.locator('.list li').first()).toContainText('Sätze 1/14 · Ausdauer 28 min');
 	await expect(page.locator('.list li').first()).toContainText('Anstrengung 7/10 · Schulter 0');
 });
 

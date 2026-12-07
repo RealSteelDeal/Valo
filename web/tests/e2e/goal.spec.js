@@ -23,7 +23,7 @@ test('Soll liegt am Konto: alte Wochen behalten ihr Soll, zweites Gerät sieht d
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
 	await expect(page.locator('.now')).toContainText('Soll 40 min');
 	await page.locator('#wochen > summary').click(); // Wochen im Detail als Akkordeon (V17 b)
-	const soll = await page.locator('tbody tr td:nth-child(4)').allTextContents();
+	const soll = await page.locator('tbody tr td:nth-child(3)').allTextContents();
 	expect(soll[0]).toMatch(/\/40$/);
 	expect(soll.length).toBeGreaterThanOrEqual(4); // ab der Woche der ersten Einheit
 	expect(soll.slice(1).every((t) => t.endsWith('/56'))).toBe(true);

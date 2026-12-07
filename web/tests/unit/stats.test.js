@@ -71,7 +71,7 @@ test('Name: Titel der Einheit vor dem heutigen Vorlagennamen, Cardio mit Rolle',
 		{ client_id: 'x3', tplKey: 'gk', session: { kind: 'kraft', started: '2026-12-05T17:00:00Z' }, sets: [], cardio: [] }
 	];
 	const e = buildEntries(d, ob, cat);
-	assert.deepEqual(e.map((x) => x.name), ['Kraft A (damals)', 'Kraft A', 'Ausdauertag', 'Titel', 'Kraft A', 'Ganzkörper · Krafttag']);
+	assert.deepEqual(e.map((x) => x.name), ['Kraft A (damals)', 'Kraft A', 'Ausdauer', 'Titel', 'Kraft A', 'Ganzkörper · Krafttag']);
 	assert.deepEqual(e[0].sets, [{ key: 'plk', set_no: 1, kg: 0, reps: 0, seconds: 45, type: '', failure: false, rpe: 0 }]);
 	assert.deepEqual(e[0].cardio.map((c) => c.role), ['cool']);
 	assert.deepEqual(e[1].cardio.map((c) => c.role), ['warm', 'main']); // Altzeilen: aus der Phase
@@ -107,13 +107,13 @@ test('Rückfall-Soll (ohne goal_log) aus der Phase, nicht aus absolvierten Einhe
 	assert.equal(legacyZone2Soll([], 'a'), 0);
 });
 
-test('Wochenübersicht: Soll/Ist, weitere Einheiten, Zone 2 und weiteres Cardio getrennt', () => {
+test('Wochenübersicht: Soll/Ist, weitere Einheiten, Ausdauer aus allen Cardio-Teilen (ein Topf seit 7. 12. 2026)', () => {
 	const w = weekSummary(entries, { goal: { kraft: 2, zone2: 56 }, now: new Date('2026-11-27T12:00:00Z'), weeks: 3 });
 	assert.deepEqual(w.map((k) => k.key), ['2026-W46', '2026-W47', '2026-W48']);
 	assert.deepEqual(w.map(({ kraft, kraftSoll, bonus, zone2, warm, total, soll, pending }) => ({ kraft, kraftSoll, bonus, zone2, warm, total, soll, pending })), [
 		{ kraft: 0, kraftSoll: 2, bonus: 0, zone2: 0, warm: 0, total: 0, soll: 56, pending: false },
-		{ kraft: 2, kraftSoll: 2, bonus: 0, zone2: 53, warm: 10, total: 63, soll: 56, pending: false },
-		{ kraft: 1, kraftSoll: 2, bonus: 1, zone2: 73, warm: 20, total: 93, soll: 56, pending: true }
+		{ kraft: 2, kraftSoll: 2, bonus: 0, zone2: 63, warm: 0, total: 63, soll: 56, pending: false },
+		{ kraft: 1, kraftSoll: 2, bonus: 1, zone2: 93, warm: 0, total: 93, soll: 56, pending: true }
 	]);
 });
 
@@ -142,7 +142,7 @@ test('CSV: Langformat, Semikolon, Dezimalkomma, Escaping', () => {
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
 	assert.equal(lines[0], CSV_HEADER.join(';'));
 	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;;;Arbeitssatz;;;;');
-	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Zone 2;Rad;;;;25;1;;;;;;;;;;;;;;');
+	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Ausdauer;Rad;;;;25;1;;;;;;;;;;;;;;');
 	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;;;Arbeitssatz;;;;');
 	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;;;;;;;');
 	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;;;;;;;;;');
@@ -152,17 +152,17 @@ test('CSV: Langformat, Semikolon, Dezimalkomma, Escaping', () => {
 test('CSV: Aktivität als Name, Intensität und Puls in eigenen Spalten', () => {
 	const e = [{ started: '2026-11-25T08:00:00Z', name: 'Mittwoch · Ausdauer', phase: '', shoulder: 0, pending: false, sets: [],
 		cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 122 }] }];
-	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Zone 2;Laufband gehen;;;;45;0;;5,5;8;;122;;;;;;;;;');
+	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Ausdauer;Laufband gehen;;;;45;0;;5,5;8;;122;;;;;;;;;');
 	e[0].hrAvg = 131;
 	e[0].hrMax = 168;
 	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168;;;;;;'));
 });
 
-test('CSV: Sekunden bei Halteübungen, Cardio-Art aus Rolle und Zone 2', () => {
+test('CSV: Sekunden bei Halteübungen, Cardio-Art aus der Rolle', () => {
 	assert.deepEqual(CSV_HEADER.slice(-6, -2), ['Sekunden', 'Satzart', 'RIR', 'Versagen']);
 	assert.deepEqual(
 		[{ role: 'warm', phase: 'aufwaermen' }, { role: 'main', phase: 'ausdauer' }, { role: 'main', phase: 'aufwaermen' }, { role: 'cool', phase: 'aufwaermen' }, { phase: 'aufwaermen' }, { phase: 'ausdauer' }].map(cardioType),
-		['Aufwärmen', 'Zone 2', 'Cardio', 'Cool-down', 'Aufwärmen', 'Zone 2']
+		['Aufwärmen', 'Ausdauer', 'Ausdauer', 'Cool-down', 'Aufwärmen', 'Ausdauer']
 	);
 	const e = [{ started: '2026-12-01T17:00:00Z', name: 'Kraft A', phase: '', shoulder: 0, pending: false,
 		sets: [{ key: 'plk', set_no: 1, kg: 0, reps: 0, seconds: 45 }], cardio: [{ phase: 'aufwaermen', role: 'cool', device: '', minutes: 5 }] }];
@@ -329,7 +329,7 @@ test('P4-2: buildActivities – Server, Warteschlange, eben hochgeladen; wartend
 	assert.deepEqual(buildActivities({ activities: [{ id: 'x', started: 'kaputt', duration_min: 5, type: 'rad', intensity: 'mittel' }] }), []);
 });
 
-test('P4-2: Wochenübersicht mit Aktivitäten – Weitere Einheiten, Weiteres Cardio, Summe; ohne Option gleich wie vorher', () => {
+test('P4-2: Wochenübersicht mit Aktivitäten – zählende Minuten gehen in die Ausdauer (seit 7. 12. 2026); ohne Option gleich wie vorher', () => {
 	const now = new Date('2026-11-27T12:00:00Z');
 	const goal = { kraft: 2, zone2: 56 };
 	const before = weekSummary(entries, { goal, now, weeks: 3 });
@@ -343,14 +343,15 @@ test('P4-2: Wochenübersicht mit Aktivitäten – Weitere Einheiten, Weiteres Ca
 	const w = weekSummary(entries, { goal, now, weeks: 3, activities: acts });
 	assert.deepEqual(w.map(({ kraft, bonus, zone2, warm, total, load, soll, kraftSoll, pending, outside, outsideCount }) => ({ kraft, bonus, zone2, warm, total, load, soll, kraftSoll, pending, outside, outsideCount })), [
 		{ kraft: 0, bonus: 0, zone2: 0, warm: 0, total: 0, load: 0, soll: 56, kraftSoll: 2, pending: false, outside: 0, outsideCount: 0 },
-		{ kraft: 2, bonus: 1, zone2: 53, warm: 35, total: 88, load: 0, soll: 56, kraftSoll: 2, pending: true, outside: 25, outsideCount: 1 },
-		{ kraft: 1, bonus: 3, zone2: 73, warm: 65, total: 138, load: 0, soll: 56, kraftSoll: 2, pending: true, outside: 45, outsideCount: 2 }
+		{ kraft: 2, bonus: 1, zone2: 88, warm: 0, total: 88, load: 0, soll: 56, kraftSoll: 2, pending: true, outside: 25, outsideCount: 1 },
+		{ kraft: 1, bonus: 3, zone2: 138, warm: 0, total: 138, load: 0, soll: 56, kraftSoll: 2, pending: true, outside: 45, outsideCount: 2 }
 	]);
-	// Krafttage, Zone 2, Soll und Trainingslast bleiben ohne Aktivitäten
-	assert.deepEqual(w.map((k) => [k.kraft, k.zone2, k.soll, k.load, k.rated]), before.map((k) => [k.kraft, k.zone2, k.soll, k.load, k.rated]));
+	// Kraft, Soll und Trainingslast bleiben ohne Aktivitäten; die Ausdauer wächst genau um die zählenden Minuten
+	assert.deepEqual(w.map((k) => [k.kraft, k.soll, k.load, k.rated]), before.map((k) => [k.kraft, k.soll, k.load, k.rated]));
+	assert.deepEqual(w.map((k) => k.zone2 - k.outside), before.map((k) => k.zone2));
 });
 
-test('P4-2: CSV – Aktivität als Zeile „Außerhalb“, Strecke und Intensität hinten, ohne Notiz', () => {
+test('P4-2: CSV – Aktivität als Zeile „Sonstige Aktivität“, Strecke und Intensität hinten, ohne Notiz', () => {
 	assert.deepEqual(CSV_HEADER.slice(-2), ['Strecke km', 'Intensität']);
 	assert.deepEqual(CSV_HEADER.slice(0, 22), ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen']);
 	const acts = buildActivities({ activities: [{ id: 'r1', client_id: 'a1', started: '2026-11-24T17:00:00Z', duration_min: 45, type: 'rad', intensity: 'mittel', km: 14.5, note: 'Notiz-Probe' }] },
@@ -358,10 +359,10 @@ test('P4-2: CSV – Aktivität als Zeile „Außerhalb“, Strecke und Intensit�
 	const lines = toCsv(entries.slice(1, 3), catalog.exercises, acts).split('\r\n');
 	assert.equal(lines[0], CSV_HEADER.join(';'));
 	assert.ok(lines.slice(1, -1).every((l) => l.split(';').length === CSV_HEADER.length));
-	const out = lines.filter((l) => l.includes(';Außerhalb;'));
+	const out = lines.filter((l) => l.includes(';Sonstige Aktivität;'));
 	assert.deepEqual(out, [
-		'24.11.2026;;;Außerhalb;Radfahren;;;;45;;;;;;;;;;;;;;14,5;mittel',
-		'30.11.2026;;;Außerhalb;Schwimmen;;;;30;;nicht hochgeladen;;;;;;;;;;;;0,75;leicht'
+		'24.11.2026;;;Sonstige Aktivität;Radfahren;;;;45;;;;;;;;;;;;;;14,5;mittel',
+		'30.11.2026;;;Sonstige Aktivität;Schwimmen;;;;30;;nicht hochgeladen;;;;;;;;;;;;0,75;leicht'
 	]);
 	// chronologisch zwischen den Einheiten (19.11., 23.11., dann 24.11., 30.11.)
 	assert.deepEqual(lines.slice(1, -1).map((l) => l.slice(0, 10)), ['19.11.2026', '19.11.2026', '19.11.2026', '23.11.2026', '23.11.2026', '23.11.2026', '24.11.2026', '30.11.2026']);
@@ -389,19 +390,19 @@ test('P4-2: Auswertungs-Daten laden Aktivitäten ohne Notiz; Fehler nur dort lä
 
 test('weekSentence: Kopfsatz der Auswertung aus Soll und Ist, ohne Lob und Ampel (V17 b)', () => {
 	const w = (kraft, kraftSoll, zone2, soll) => ({ kraft, kraftSoll, zone2, soll });
-	assert.equal(weekSentence(w(2, 2, 75, 40)), 'Kraft-Soll erreicht, Zone 2 auch.');
-	assert.equal(weekSentence(w(2, 2, 20, 40)), 'Kraft-Soll erreicht, Zone 2 noch 20 min offen.');
-	assert.equal(weekSentence(w(1, 2, 40, 40)), 'Zone-2-Soll erreicht, noch 1 Krafttag offen.');
-	assert.equal(weekSentence(w(0, 2, 0, 40)), 'Noch offen: 2 Krafttage und 40 min Zone 2.');
+	assert.equal(weekSentence(w(2, 2, 75, 40)), 'Kraft-Soll erreicht, Ausdauer auch.');
+	assert.equal(weekSentence(w(2, 2, 20, 40)), 'Kraft-Soll erreicht, Ausdauer noch 20 min offen.');
+	assert.equal(weekSentence(w(1, 2, 40, 40)), 'Ausdauer-Soll erreicht, noch 1× Kraft offen.');
+	assert.equal(weekSentence(w(0, 2, 0, 40)), 'Noch offen: 2× Kraft und 40 min Ausdauer.');
 	assert.equal(weekSentence(w(3, 2, 0, 0)), 'Kraft-Soll erreicht.'); // mehr als das Soll: kein Lob, nur erreicht
-	assert.equal(weekSentence(w(1, 3, 0, 0)), 'Noch offen: 2 Krafttage.');
-	assert.equal(weekSentence(w(0, 0, 19.4, 20)), 'Noch offen: 1 min Zone 2.'); // aufgerundet: 0,6 min sind noch offen
-	assert.equal(weekSentence(w(0, 0, 25, 20)), 'Zone-2-Soll erreicht.');
+	assert.equal(weekSentence(w(1, 3, 0, 0)), 'Noch offen: 2× Kraft.');
+	assert.equal(weekSentence(w(0, 0, 19.4, 20)), 'Noch offen: 1 min Ausdauer.'); // aufgerundet: 0,6 min sind noch offen
+	assert.equal(weekSentence(w(0, 0, 25, 20)), 'Ausdauer-Soll erreicht.');
 	assert.equal(weekSentence(w(1, 0, 10, 0)), 'Für diese Woche ist kein Soll geplant.');
 	assert.equal(weekSentence(null), '');
 	// aus weekSummary: dieselben Felder
 	const [now] = weekSummary([], { goal: { kraft: 2, zone2: 40 }, weeks: 1 });
-	assert.equal(weekSentence(now), 'Noch offen: 2 Krafttage und 40 min Zone 2.');
+	assert.equal(weekSentence(now), 'Noch offen: 2× Kraft und 40 min Ausdauer.');
 	// keine Wertung über das Soll hinaus und keine Ampelwörter
 	for (const t of [weekSentence(w(5, 2, 200, 40)), weekSentence(w(0, 2, 0, 40))]) assert.doesNotMatch(t, /super|toll|gut|schlecht|rot|grün|!/i);
 });

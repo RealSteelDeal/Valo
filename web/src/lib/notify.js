@@ -5,9 +5,9 @@ import { isLegacyAccount } from './legacy.js';
 // Gleiche Standardwerte wie DefaultSettings im Go-Backend (backend/push/settings.go).
 
 export const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-export const KINDS = { kraft: 'Krafttag', ausdauer: 'Ausdauertag' };
+export const KINDS = { kraft: 'Kraft', ausdauer: 'Ausdauer' };
 /** Beschreibung des Schalters „Wochenrückblick“: Schulterwert nur bei Bestandskonten (5.5, D22; wie `weekForAccount`). */
-export const weeklyHint = (record) => `Sonntag um 19:00: Krafttage, Zone 2${isLegacyAccount(record) ? ', weiteres Cardio und Schulter' : ' und weiteres Cardio'} der Woche.`;
+export const weeklyHint = (record) => `Sonntag um 19:00: ${isLegacyAccount(record) ? 'Kraft, Ausdauer und Schulter' : 'Kraft und Ausdauer'} der Woche.`;
 
 export const DEFAULT_NOTIFY = Object.freeze({
 	rest: true,

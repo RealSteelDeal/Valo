@@ -18,3 +18,10 @@ Entwurf als Design-Canvas „Startseite Refresh“ (iPhone und Desktop, Ruhetag)
 - Umbenennung „Zone 2“ → „Lockere Ausdauer“ (Nutzer: „so heißen, was es auch ist“): eigener Pull Request.
 
 iOS: nur Web-Oberfläche, gleicher Build in der App, nichts Natives nötig.
+
+## Kraft und Ausdauer als ein Topf (7. 12. 2026)
+
+- Entscheidung: nur noch „Kraft“ und „Ausdauer“; alle Cardio-Minuten (auch Aufwärmen/Cool-down) und zählende sonstige Aktivitäten (WHO ab mittlerer Anstrengung, „Sonstiges“ ab „mittel“) sind „Ausdauer“ gegen das Wochen-Soll; Soll = alle Cardio-Blöcke der Soll-Routinen. Rückwirkend gleich gerechnet (gespeicherte Soll-Werte vergangener Wochen bleiben). Weg: „Zone 2“ als Zählung, „Weiteres Cardio“, „Ausdauer zusammen“, „Weitere Einheiten“, „Krafttag(e)“, „Zählt als“ (→ „Art“), „Aktivität außerhalb“ (→ „Sonstige Aktivitäten“); Pulsbereich heißt „Ausdauer-Puls“.
+- Daten unverändert (`zone2`, `phase`, `kind`), alte iPhone-App zeigt weiter „Zone 2“. Datenschutztexte (Fassung 7) bleiben bis zur nächsten Fassung.
+- Offen: Rückfall-Soll ohne `goal_log` (`legacyZone2Soll`) ohne Aufwärmen; Ausdauer-Meilensteine ohne sonstige Aktivitäten; Zielzeile im Planvorschlag zählt nur Zone-2-Blöcke.
+- iOS: reine Web-Änderung; lokaler Wochenrückblick gleich wie Go.

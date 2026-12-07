@@ -250,7 +250,7 @@ const linesOf = (page, sel, text) => page.evaluate(([sel, text]) => {
 test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben zusammen, „in Reserve“ bricht nicht', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 844 });
 	const day = 864e5;
-	// fünf Wochen mit je zwei langen Einheiten: Last vierstellig, Zone 2 mit Soll
+	// fünf Wochen mit je zwei langen Einheiten: Last vierstellig, Ausdauer mit Soll
 	const list = [];
 	// die beiden der laufenden Woche wenige Sekunden zurück: „2 Tage“ bzw. „1 h“ lägen montags oder kurz nach 0 Uhr in der Vorwoche
 	const at = (w, d) => (w === 0 ? Date.now() - (d + 1) * 1000 : Date.now() - (w * 7 + d) * day - 3600e3);
@@ -270,17 +270,17 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	const [sw, cw] = await wrap.evaluate((el) => [el.scrollWidth, el.clientWidth]);
 	expect(sw).toBeLessThanOrEqual(cw); // „Last“ nicht abgeschnitten, kein inneres Scrollen
 	expect(await brokenWords(page, '#wochen .tablewrap th')).toEqual([]);
-	expect(await linesOf(page, '#wochen .tablewrap thead', 'Zone 2')).toBe(1);
-	// Kennzahlenzeile (N13): „Weiteres Cardio 20 min“, Zahl und Einheit zusammen
-	await expect(page.locator('.now .tl-kpi-item', { hasText: 'Weiteres Cardio' }).locator('.tl-kpi-value')).toHaveText('20\u00a0min');
+	expect(await linesOf(page, '#wochen .tablewrap thead', 'Ausdauer')).toBe(1);
+	// Kennzahlenzeile (N13): „Ausdauer 60 min“ (je Einheit 10 min Aufwärmen + 20 min), Zahl und Einheit zusammen
+	await expect(page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' }).locator('.tl-kpi-value')).toHaveText('60\u00a0min');
 	// Wert und Einheit in einer Zeile (verschiedene Schriftgrößen: Höhe statt Zeilenzählung)
-	expect((await page.locator('.now .tl-kpi-item', { hasText: 'Weiteres Cardio' }).locator('.tl-kpi-value').boundingBox()).height).toBeLessThan(30);
-	expect(await linesOf(page, '.now .wmore', 'Ausdauer zusammen')).toBe(1);
+	expect((await page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' }).locator('.tl-kpi-value').boundingBox()).height).toBeLessThan(30);
+	expect(await linesOf(page, '.now .wmore', 'WHO-Richtwert: 150 min Ausdauer')).toBe(1);
 
 	await page.goto('/verlauf?tab=einheiten');
-	await expect(page.locator('.list li').first()).toContainText('Zone 2 20 min');
+	await expect(page.locator('.list li').first()).toContainText('Ausdauer 30 min');
 	await settle(page);
-	expect(await linesOf(page, '.list li', 'Zone 2 20 min')).toBe(1);
+	expect(await linesOf(page, '.list li', 'Ausdauer 30 min')).toBe(1);
 
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	const no = page.locator('.set .no');
@@ -328,7 +328,7 @@ for (const width of [360, 390]) {
 		await login(page);
 		await page.goto('/einheiten/bearbeiten?id=s1');
 		const box = page.locator('.energy');
-		await expect(box).toContainText('Zone 2 · 30 min · 3,8 MET (3,5–4,8)');
+		await expect(box).toContainText('Ausdauer · 30 min · 3,8 MET (3,5–4,8)');
 		await expect(box).toContainText('Vorbereitung und Übergänge · 2 min · 2,8 MET');
 		await settle(page);
 		expect(await splitUnits(page, '.eparts li')).toEqual([]);

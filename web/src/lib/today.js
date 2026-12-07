@@ -20,7 +20,7 @@ export const dayKind = (list = []) => (list.some((e) => e.kind === 'kraft') ? 'k
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /**
- * Aktivitäten außerhalb des Studios (aus `buildActivities`) am Kalendertag von `date` (Ortszeit). Sie erledigen nie
+ * Sonstige Aktivitäten (außerhalb des Studios, aus `buildActivities`) am Kalendertag von `date` (Ortszeit). Sie erledigen nie
  * einen geplanten Tag (G), im Kalender stehen sie nur als Art-Punkt (P4-2; Paket 3 nutzt denselben für Monat/Jahr).
  */
 export function activitiesOn(activities = [], date = new Date()) {
@@ -28,12 +28,12 @@ export function activitiesOn(activities = [], date = new Date()) {
 	return activities.filter((a) => dayKey(new Date(String(a.started).replace(' ', 'T'))) === key);
 }
 
-/** Text für den Art-Punkt im Kalender (Bildschirmleser, `title`): „1 Aktivität außerhalb“. */
-export const outsideText = (n) => (n ? `${n} ${n === 1 ? 'Aktivität' : 'Aktivitäten'} außerhalb` : '');
+/** Text für den Art-Punkt im Kalender (Bildschirmleser, `title`): „1 sonstige Aktivität“. */
+export const outsideText = (n) => (n ? `${n} ${n === 1 ? 'sonstige Aktivität' : 'sonstige Aktivitäten'}` : '');
 
 /**
  * Wochenkalender Mo–So der Woche von `now`: erledigte Art, geplante Art und Titel je Tag; `outside` = Anzahl der
- * Aktivitäten außerhalb an dem Tag (ändert `kind` nie). `since` (Kontoerstellung, `users.created`): Tage davor sind
+ * sonstigen Aktivitäten an dem Tag (ändert `kind` nie). `since` (Kontoerstellung, `users.created`): Tage davor sind
  * neutral (`before`, nichts geplant), damit ein neues Konto keine „verpassten“ Tage sieht (Einfach 3.1). Nicht
  * `goal_log[0].from` – `adoptStandardPlan` schreibt dort ein Datum aus dem Jahr 2000.
  */
@@ -56,16 +56,14 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date(),
 			kind: dayKind(entriesOn(entries, d)),
 			outside: activitiesOn(activities, d).length,
 			planned: entry ? routine?.kind || entry.kind : '',
-			plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag')}, ${entry.time}` : ''
+			plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, ${entry.time}` : ''
 		};
 	});
 }
 
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
 /**
  * Satzzeile der Wochenkarte auf Start (Verschlanken V12 b, N16): Teile statt Kacheln, ohne Nullen ohne Soll.
- * „Kraft 1/2“ · „Zone 2 20/40 min“ · „1 weitere Einheit (davon 1 außerhalb)“ (Wortliste „Weitere Einheiten“).
+ * „Kraft 1/2“ · „Ausdauer 20/40 min“ (ein Topf seit 7. 12. 2026: alle Cardio-Teile und zählende sonstige Aktivitäten).
  */
 export function weekLine(week) {
 	if (!week) return [];
@@ -73,23 +71,19 @@ export function weekLine(week) {
 	if (week.kraftSoll) parts.push(`Kraft ${week.kraft}/${week.kraftSoll}`);
 	else if (week.kraft) parts.push(`Kraft ${week.kraft}`);
 	const z = Math.round(week.zone2 || 0);
-	if (week.soll) parts.push(`Zone 2 ${z}/${week.soll} min`);
-	else if (z) parts.push(`Zone 2 ${z} min`);
-	if (week.bonus) {
-		const out = week.outsideCount ? ` (davon ${week.outsideCount} außerhalb)` : '';
-		parts.push(`${count(week.bonus, 'weitere Einheit', 'weitere Einheiten')}${out}`);
-	}
+	if (week.soll) parts.push(`Ausdauer ${z}/${week.soll} min`);
+	else if (z) parts.push(`Ausdauer ${z} min`);
 	return parts;
 }
 
 /**
- * Leere Woche bis zur ersten Einheit (Einfach 3.1): „Diese Woche geplant: 2 Krafttage · 1 Ausdauertag“ aus den
+ * Leere Woche bis zur ersten Einheit (Einfach 3.1): „Diese Woche geplant: 2× Kraft · 1× Ausdauer“ aus den
  * Kalendertagen (ohne Tage vor der Kontoerstellung). Ohne geplanten Tag ''.
  */
 export function plannedLine(days = []) {
 	const kraft = days.filter((d) => d.planned === 'kraft').length;
 	const aus = days.filter((d) => d.planned === 'ausdauer').length;
-	const parts = [kraft ? count(kraft, 'Krafttag', 'Krafttage') : '', aus ? count(aus, 'Ausdauertag', 'Ausdauertage') : ''].filter(Boolean);
+	const parts = [kraft ? `${kraft}× Kraft` : '', aus ? `${aus}× Ausdauer` : ''].filter(Boolean);
 	return parts.length ? `Diese Woche geplant: ${parts.join(' · ')}` : '';
 }
 
@@ -115,7 +109,7 @@ export function todayPlan({ entries = [], plan = [], list = [], now = new Date()
 	return { slots, next: slots.find((s) => !s.done) || null, done: slots.filter((s) => s.done) };
 }
 
-/** Teile der Kurzzeile einer erledigten Einheit wie in den Listen: Dauer, „Sätze 21/21“, „Zone 2 20 min“. */
+/** Teile der Kurzzeile einer erledigten Einheit wie in den Listen: Dauer, „Sätze 21/21“, „Ausdauer 20 min“. */
 export function doneParts(e) {
 	const zone2 = (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
 	const sets = (e.sets || []).filter(countsAsSet).length;
@@ -138,7 +132,7 @@ export const shortName = (name = '') => {
 	return (i >= 0 ? name.slice(i + 3) : name).trim();
 };
 
-const entryName = (entry, list) => routineFor(entry, list)?.name || (entry.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
+const entryName = (entry, list) => routineFor(entry, list)?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 
 /**
  * Satz unter dem Kopf der Startseite aus dem Wochenplan, ohne Bonus-Tage (G): „Diese Woche: Beine am Dienstag,

@@ -16,7 +16,7 @@ const DAY = 86400000;
 const EMPTY = { at: null, sessions: [], sets: [], cardio: [], activities: [] };
 
 export const WHO_MINUTES = 150;
-/** Rückfall für Wochen ohne goal_log: 2 Krafttage. */
+/** Rückfall für Wochen ohne goal_log: 2× Kraft. */
 export const KRAFT_SOLL = 2;
 
 // Der Cache gehört zum Konto, das ihn geladen hat: nach einem Kontowechsel nichts Fremdes zeigen.
@@ -71,7 +71,7 @@ export function patchCachedActivity(id, fields) {
 	try { localStorage.setItem(KEY, JSON.stringify({ ...cached, activities })); } catch { /* voll oder gesperrt */ }
 }
 
-// Altzeilen ohne Rolle: Aufwärmen → warm, Zone 2 → main. `phase` heißt seit den Routinen „Zone 2 ja/nein“.
+// Altzeilen ohne Rolle: Aufwärmen → warm, `ausdauer` → main. `phase` hieß seit den Routinen „Zone 2 ja/nein“ (Merkmal bleibt für alte Clients).
 export const cardioRole = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
 const setRow = (key, x) => {
 	const { type, failure, rpe } = normalizeSet(x);
@@ -81,7 +81,7 @@ const cardioRow = (c) => ({
 	phase: c.phase, role: cardioRole(c), device: c.device || '', minutes: Number(c.minutes) || 0,
 	speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0
 });
-const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
+const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 
 /**
  * Server-Einheiten und wartende Outbox-Einträge zu einer Liste zusammenführen.
@@ -245,7 +245,7 @@ export function isoWeek(d) {
 }
 
 /**
- * Rückfall für Konten ohne goal_log: Zone-2-Soll wie vor den Routinen, 2 × cardio_min der Phase
+ * Rückfall für Konten ohne goal_log: Ausdauer-Soll wie vor den Routinen, 2 × cardio_min der Phase
  * aus der Kraft-Vorlage im Format 1 (eigene Kopie vor der Standardvorlage).
  */
 export function legacyZone2Soll(templates, phaseKey) {
@@ -257,11 +257,11 @@ export function legacyZone2Soll(templates, phaseKey) {
 /**
  * Die letzten `weeks` Wochen bis einschließlich der aktuellen, älteste zuerst.
  * `goal`: { kraft, zone2 } oder (Wochenstart) => { kraft, zone2 } – das Soll, das in der Woche galt.
- * Zone 2 = Cardio mit phase „ausdauer“, weiteres Cardio (Aufwärmen, Cool-down, Cardio ohne Zone 2) = „aufwaermen“.
- * `activities` (aus `buildActivities`, P4-2): Jede Aktivität zählt bei „Weitere Einheiten“ (`bonus`), die Minuten
- * der zählenden (WHO ab mittlerer Intensität) bei „Weiteres Cardio“ (`warm`) und `total`; dazu `outside` (diese
- * Minuten) und `outsideCount` (Anzahl). Nie Krafttage, Zone 2, Soll oder Trainingslast. Ohne die Option bleibt das
- * Ergebnis wie vor P4-2 (ohne `outside`/`outsideCount`).
+ * Ausdauer (`zone2`, ein Topf seit 7. 12. 2026) = alle Cardio-Teile der Einheiten plus die Minuten zählender sonstiger
+ * Aktivitäten (WHO ab mittlerer Intensität); `warm` ist 0, `total` = `zone2`.
+ * `activities` (aus `buildActivities`, P4-2): jede Aktivität zählt in `bonus`, die Minuten der zählenden in `zone2`;
+ * dazu `outside` (diese Minuten) und `outsideCount` (Anzahl). Nie Kraft oder Trainingslast. Ohne die Option bleibt das
+ * Ergebnis ohne `outside`/`outsideCount`.
  */
 export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, now = new Date(), weeks = 8, activities } = {}) {
 	const out = [];
@@ -321,7 +321,7 @@ export function streakFor(entries, { goal, now = new Date(), paused } = {}) {
 }
 
 /**
- * „Soll erfüllt“ (Paket 3 A20, Erfolge EF-1, G): jeder Soll-Teil > 0 ist erreicht (Krafttage und Zone 2); eine Woche
+ * „Soll erfüllt“ (Paket 3 A20, Erfolge EF-1, G): jeder Soll-Teil > 0 ist erreicht (Kraft und Ausdauer); eine Woche
  * ohne jedes Soll ist weder erfüllt noch Soll-Woche (false). Rein; gezählt wird über `weekSummary`-Wochen. Die Serie
  * (`weekStreak`) bleibt beim Kraft-Soll; `weekMet` brauchen Meilensteine (EF-2) und „Woche geschafft“ (EF-3).
  */
@@ -335,8 +335,8 @@ export function weekMet(w) {
 
 /**
  * Kopfsatz der Auswertung (Verschlanken V17 b, N20, G): rein aus Soll und Ist der Woche, ohne Lob und ohne Ampel.
- * „Kraft-Soll erreicht, Zone 2 auch.“ · „Kraft-Soll erreicht, Zone 2 noch 20 min offen.“ ·
- * „Zone 2 erreicht, noch 1 Krafttag offen.“ · „Noch offen: 1 Krafttag und 20 min Zone 2.“ · ohne Soll neutral.
+ * „Kraft-Soll erreicht, Ausdauer auch.“ · „Kraft-Soll erreicht, Ausdauer noch 20 min offen.“ ·
+ * „Ausdauer-Soll erreicht, noch 1× Kraft offen.“ · „Noch offen: 1× Kraft und 20 min Ausdauer.“ · ohne Soll neutral.
  */
 export function weekSentence(week) {
 	if (!week) return '';
@@ -344,14 +344,14 @@ export function weekSentence(week) {
 	const zSoll = week.soll || 0;
 	const kOpen = Math.max(0, kSoll - (week.kraft || 0));
 	const zOpen = Math.max(0, Math.ceil(zSoll - (week.zone2 || 0)));
-	const days = (n) => `${n} ${n === 1 ? 'Krafttag' : 'Krafttage'}`;
+	const days = (n) => `${n}× Kraft`;
 	if (!kSoll && !zSoll) return 'Für diese Woche ist kein Soll geplant.';
 	if (!zSoll) return kOpen ? `Noch offen: ${days(kOpen)}.` : 'Kraft-Soll erreicht.';
-	if (!kSoll) return zOpen ? `Noch offen: ${zOpen} min Zone 2.` : 'Zone-2-Soll erreicht.';
-	if (!kOpen && !zOpen) return 'Kraft-Soll erreicht, Zone 2 auch.';
-	if (!kOpen) return `Kraft-Soll erreicht, Zone 2 noch ${zOpen} min offen.`;
-	if (!zOpen) return `Zone-2-Soll erreicht, noch ${days(kOpen)} offen.`;
-	return `Noch offen: ${days(kOpen)} und ${zOpen} min Zone 2.`;
+	if (!kSoll) return zOpen ? `Noch offen: ${zOpen} min Ausdauer.` : 'Ausdauer-Soll erreicht.';
+	if (!kOpen && !zOpen) return 'Kraft-Soll erreicht, Ausdauer auch.';
+	if (!kOpen) return `Kraft-Soll erreicht, Ausdauer noch ${zOpen} min offen.`;
+	if (!zOpen) return `Ausdauer-Soll erreicht, noch ${days(kOpen)} offen.`;
+	return `Noch offen: ${days(kOpen)} und ${zOpen} min Ausdauer.`;
 }
 
 /**
@@ -373,11 +373,11 @@ const cell = csvCell;
 // Neue Spalten („Sekunden“, Satzart, RIR, Versagen; P4-2 „Strecke km“, „Intensität“) stehen hinten, damit bestehende
 // Auswertungen ihre Spalten behalten.
 export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen', 'Strecke km', 'Intensität'];
-/** Typ der CSV-Zeile einer Aktivität außerhalb des Studios. */
-export const CSV_OUTSIDE = 'Außerhalb';
+/** Typ der CSV-Zeile einer sonstigen Aktivität (außerhalb des Studios). */
+export const CSV_OUTSIDE = 'Sonstige Aktivität';
 const SET_KIND = { '': 'Arbeitssatz', warmup: 'Aufwärmen', drop: 'Drop' };
 
-/** Art einer Cardio-Zeile aus Rolle und Zone 2. */
+/** Art einer Cardio-Zeile aus der Rolle. */
 export function cardioType(c) {
 	const role = cardioRole(c);
 	if (role === 'warm') return 'Aufwärmen';
@@ -387,7 +387,7 @@ export function cardioType(c) {
 
 /**
  * Langformat für Excel (AT): Semikolon, Dezimalkomma, CRLF. Eine Zeile pro Satz bzw. Cardio-Eintrag; mit
- * `activities` (aus `buildActivities`) dazu eine Zeile je Aktivität außerhalb (Typ „Außerhalb“, Art als
+ * `activities` (aus `buildActivities`) dazu eine Zeile je sonstiger Aktivität (Typ „Sonstige Aktivität“, Art als
  * „Übung / Gerät“, Minuten, Strecke und Intensität), chronologisch einsortiert. Notizen nie.
  */
 export function toCsv(entries, exercises, activities = []) {

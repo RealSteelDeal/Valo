@@ -40,7 +40,7 @@
 	const acts = $derived([...actsServer, ...actsUploaded.filter((a) => !actsServer.some((x) => x.id === a.id))]);
 	let actQueue = $state(readActivityQueue());
 
-	const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
+	const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 	const tplName = (s) => s.title || catalog.templates.find((t) => t.id === s.template)?.name || fallbackName(s.kind);
 
 	const rows = $derived.by(() => {

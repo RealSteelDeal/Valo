@@ -2,14 +2,13 @@
 	import { niceTicks, topRounded, fmtShort, labelSlot } from './chart.js';
 	import { WHO_MINUTES } from './stats.js';
 
-	/** weeks: Ergebnis von weekSummary(), älteste zuerst */
+	/** weeks: Ergebnis von weekSummary(), älteste zuerst; ein Balken Ausdauer je Woche (ein Topf seit 7. 12. 2026) */
 	let { weeks } = $props();
 
 	let w = $state(340);
 	let active = $state(null);
 	const H = 220;
 	const P = { l: 40, r: 12, t: 14, b: 28 };
-	const GAP = 2;
 
 	const lastSoll = $derived(weeks[weeks.length - 1]?.soll || 0);
 	const ticks = $derived(niceTicks(0, Math.max(WHO_MINUTES, ...weeks.map((k) => Math.max(k.total, k.soll))) * 1.05));
@@ -44,10 +43,9 @@
 </script>
 
 <ul class="legend" aria-hidden="true">
-	<li><i class="sw z2"></i>Zone 2</li>
-	<li><i class="sw warm"></i>Weiteres Cardio</li>
-	<li><i class="ln"></i>Soll Zone 2</li>
-	<li><i class="ln who"></i>WHO 150 (gesamt)</li>
+	<li><i class="sw z2"></i>Ausdauer</li>
+	<li><i class="ln"></i>Soll Ausdauer</li>
+	<li><i class="ln who"></i>WHO 150</li>
 </ul>
 <div class="chart" bind:clientWidth={w}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -55,7 +53,7 @@
 		width={w}
 		height={H}
 		role="img"
-		aria-label="Ausdauer-Minuten der letzten {weeks.length} Wochen, Zone 2 und weiteres Cardio gestapelt"
+		aria-label="Ausdauer-Minuten der letzten {weeks.length} Wochen"
 		tabindex="0"
 		onpointerdown={pick}
 		onpointermove={pick}
@@ -69,17 +67,9 @@
 		{/each}
 		{#each weeks as k, i (k.key)}
 			{@const z = hgt(k.zone2)}
-			{@const m = hgt(k.warm)}
 			{#if active === i}<rect class="hl" x={cx(i) - band / 2 + 2} y={P.t} width={Math.max(0, band - 4)} height={H - P.t - P.b} rx="6" />{/if}
 			{#if k.zone2 > 0}
-				{#if k.warm > 0}
-					<rect class="z2" class:pending={k.pending} x={cx(i) - bw / 2} y={y(k.zone2)} width={bw} height={z} />
-				{:else}
-					<path class="z2" class:pending={k.pending} d={topRounded(cx(i) - bw / 2, y(k.zone2), bw, z)} />
-				{/if}
-			{/if}
-			{#if k.warm > 0}
-				<path class="warm" class:pending={k.pending} d={topRounded(cx(i) - bw / 2, y(k.zone2) - m, bw, Math.max(0, m - (k.zone2 > 0 ? GAP : 0)))} />
+				<path class="z2" class:pending={k.pending} d={topRounded(cx(i) - bw / 2, y(k.zone2), bw, z)} />
 			{/if}
 			{#if weeks.length <= 5 || (weeks.length - 1 - i) % 2 === 0}
 				<text class="ax" x={cx(i)} y={H - 8} text-anchor="middle">KW {k.week}</text>
@@ -96,10 +86,8 @@
 		{@const k = weeks[active]}
 		<div class="tip" style="left:{tipLeft}px" role="status" bind:offsetWidth={tipW}>
 			<b>KW {k.week} · ab {fmtShort(k.start)}</b>
-			<span>Zone 2: {k.zone2} von {k.soll} min</span>
-			<span>Weiteres Cardio:&nbsp;{k.warm}&nbsp;min</span>
-			{#if k.outside}<span class="outs">davon außerhalb:&nbsp;{k.outside}&nbsp;min</span>{/if}
-			<span>Ausdauer zusammen:&nbsp;{k.total}&nbsp;min</span>
+			<span>{k.soll ? `Ausdauer: ${k.zone2} von ${k.soll} min` : `Ausdauer: ${k.zone2} min`}</span>
+			{#if k.outside}<span class="outs">davon sonstige Aktivitäten:&nbsp;{k.outside}&nbsp;min</span>{/if}
 			{#if k.pending}<span class="pend">inkl. noch nicht hochgeladen</span>{/if}
 		</div>
 	{/if}
@@ -110,7 +98,6 @@
 	.legend li { display: flex; align-items: center; gap: 6px; }
 	.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 	.sw.z2 { background: var(--c-z2); }
-	.sw.warm { background: var(--c-warm); }
 	.ln { width: 16px; border-top: 2px solid var(--ink); display: inline-block; }
 	.ln.who { border-top: 1px solid var(--mute); }
 	.chart { position: relative; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
@@ -120,7 +107,6 @@
 	.ax { fill: var(--mute); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
 	.rl { fill: var(--ink); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
 	.z2 { fill: var(--c-z2); }
-	.warm { fill: var(--c-warm); }
 	.pending { opacity: .55; }
 	.outs { padding-left: 10px; }
 	.hl { fill: var(--soft); }
@@ -128,7 +114,7 @@
 	.ref.who { stroke: var(--mute); stroke-width: 1; }
 	.step { fill: none; stroke-linejoin: round; }
 	.tip {
-		position: absolute; top: -8px; width: max-content; max-width: min(240px, 100%); transform: translateY(-100%); pointer-events: none;
+		position: absolute; top: -8px; width: max-content; max-width: min(280px, 100%); transform: translateY(-100%); pointer-events: none;
 		background: var(--ink); color: var(--bg); border-radius: var(--radius-control); padding: 6px 10px; font-size: 13px; line-height: 1.4;
 		display: grid; box-shadow: 0 4px 14px var(--shadow-strong);
 	}

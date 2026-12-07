@@ -213,14 +213,14 @@ test('Picker, neues Konto ohne Einschränkung: keine Markierung an Pike Push-up'
 	await expect(picker.getByRole('button', { name: /^Pike Push-up/ })).not.toContainText('Meiden');
 });
 
-test('Plan vorschlagen zuhause ohne Gerät: keine Maschinen und Kabel, Zone 2 draußen, Hinweis zur Ausrüstung', async ({ page }) => {
+test('Plan vorschlagen zuhause ohne Gerät: keine Maschinen und Kabel, Ausdauer draußen, Hinweis zur Ausrüstung', async ({ page }) => {
 	const p = presetRoutines({ phase: 'b' });
 	p.user.coach = { v: 1, equipment: 'zuhause', days: { kraft: 2, ausdauer: 0 }, minutes: 45, restrictions: [], prefs: { split: 'ganzkoerper', supersets: true, likes: [], dislikes: [] } };
 	await mockApi(page, { preset: p });
 	await login(page);
 	await page.goto('/plan');
 	const s = await openPlanPreview(page);
-	await expect(s).toContainText('Zone 2 · draußen');
+	await expect(s).toContainText('Ausdauer · draußen');
 	await expect(s).toContainText('Kniebeuge');
 	await expect(s.locator('.pp-warn')).toContainText('Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z. B. Latzug (Band) oder Negative Klimmzüge');
 	for (const name of ['Beinpresse', 'Latzug, enger neutraler Griff', 'Rudern am Kabel, neutral', 'Brustpresse']) await expect(s.locator('.pp-itx', { hasText: new RegExp(`^${name} ·`) })).toHaveCount(0);

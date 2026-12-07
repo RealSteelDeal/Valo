@@ -199,7 +199,7 @@
 		<section class="tiles" aria-label="Kennzahlen">
 			<div><span class="k">Dauer</span><b><span use:countUp={count(sum.duration_min)}>{sum.duration_min}</span><small>&nbsp;min</small></b></div>
 			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b><span use:countUp={count(sum.sets)}>{sum.sets}</span><small>/{sum.setsPlanned}</small></b></div>{/if}
-			{#if sum.zone2}<div><span class="k">Zone 2</span><b><span use:countUp={count(Math.round(sum.zone2), 0, fmt)}>{fmt(sum.zone2)}</span><small>&nbsp;min</small></b></div>{/if}
+			{#if sum.zone2}<div><span class="k">Ausdauer</span><b><span use:countUp={count(Math.round(sum.zone2), 0, fmt)}>{fmt(sum.zone2)}</span><small>&nbsp;min</small></b></div>{/if}
 			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ <span use:countUp={count(Math.round(sum.kcal), 0, fmt)}>{fmt(sum.kcal)}</span><small>&nbsp;kcal</small></b></div>{/if}
 			{#if sum.hr && !hrBelow}<div><span class="k">Puls</span><b>{sum.hr.avg}<small>&nbsp;Ø · max {sum.hr.max}</small></b></div>{/if}
 		</section>

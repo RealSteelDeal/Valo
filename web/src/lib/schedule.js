@@ -48,7 +48,7 @@ export function planSummary(plan = [], list = []) {
 		const e = dayEntries(plan, d)[0];
 		if (!e) return '';
 		const r = routineFor(e, list);
-		return `${dayShort(d)} ${r?.name || (e.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag')}`;
+		return `${dayShort(d)} ${r?.name || (e.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}`;
 	})
 		.filter(Boolean)
 		.join(' · ');

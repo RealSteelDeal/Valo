@@ -164,9 +164,9 @@ function cardioFirstItems(r) {
 	return [
 		item('cardio_first', {
 			key: `cardio_first:${r.id}`,
-			title: 'Zone 2 vor der Kraft',
+			title: 'Ausdauer vor der Kraft',
 			text: 'Kraft vor Ausdauer bringt etwas mehr Beinkraft, die Ausdauer hängt nicht von der Reihenfolge ab. Kleiner Effekt.',
-			data: { lines: [`${r.name}: ${z2.name || 'Zone 2'} vor ${blocks[firstSets].name || 'den Übungen'}`] }
+			data: { lines: [`${r.name}: ${z2.name || 'Ausdauer'} vor ${blocks[firstSets].name || 'den Übungen'}`] }
 		})
 	];
 }
@@ -287,13 +287,13 @@ function weekFindings(ctx, volume, cardio, byKey) {
 
 	const hasExerciseRoutine = list.some((r) => !r.archived && (fromLegacy(r, phaseKey, exercises).blocks || []).some((b) => b?.type === 'sets'));
 	if (kd === 0 && hasExerciseRoutine)
-		out.push(item('no_kraft', { title: 'Kein Krafttag geplant', text: 'Leitlinien empfehlen Krafttraining an mindestens 2 Tagen pro Woche.', data: { lines: ['Krafttage im Wochenplan (ohne Bonus): 0'] } }));
+		out.push(item('no_kraft', { title: 'Keine Kraft geplant', text: 'Leitlinien empfehlen Krafttraining an mindestens 2 Tagen pro Woche.', data: { lines: ['Kraft im Wochenplan (ohne Bonus): 0×'] } }));
 	if (kd === 1)
 		out.push(
 			item('one_day', {
-				title: 'Nur 1 Krafttag',
+				title: 'Nur 1× Kraft',
 				text: 'Leitlinien nennen mindestens 2 Tage. Mit 1 Einheit pro Woche lassen sich Kraft und Muskel zumindest halten.',
-				data: { lines: ['Krafttage im Wochenplan (ohne Bonus): 1'], note: 'Bei Älteren reicht das zum Halten eventuell nicht, dort eher 2 Einheiten.' }
+				data: { lines: ['Kraft im Wochenplan (ohne Bonus): 1×'], note: 'Bei Älteren reicht das zum Halten eventuell nicht, dort eher 2 Einheiten.' }
 			})
 		);
 	if (kd >= 2) {
@@ -386,14 +386,14 @@ function unitSets(volume, unit, byKey) {
 }
 
 function enduranceItems(cardio) {
-	const data = { lines: [`Zone 2 an Soll-Tagen: ${cardio.zone2} min`, `Übriges Cardio an Soll-Tagen: ${cardio.other} min`, `Cardio an Bonus-Tagen: ${cardio.bonus} min`], ...cardio };
+	const data = { lines: [`Ausdauer an Soll-Tagen: ${cardio.soll} min`, `Ausdauer an Bonus-Tagen: ${cardio.bonus} min`], ...cardio };
 	if (cardio.bonusDays.length && cardio.soll < WHO_MIN) {
 		const names = cardio.bonusDays.map(dayName);
 		return [
 			item('endurance', {
 				key: 'endurance:bonus',
 				title: `${names.join(', ')} ${names.length === 1 ? 'zählt' : 'zählen'} als Bonus`,
-				text: `Im Plan stehen ${cardio.total} min Ausdauer, davon ${cardio.soll} min an Soll-Tagen. WHO: 150–300 min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Fest eingeplant hilft der Ausdauertag, sie zu erreichen.`,
+				text: `Im Plan stehen ${cardio.total} min Ausdauer, davon ${cardio.soll} min an Soll-Tagen. WHO: 150–300 min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Fest eingeplant hilft die Ausdauer-Einheit, sie zu erreichen.`,
 				data,
 				action: { kind: 'count_endurance', days: cardio.bonusDays, label: 'Zum Soll zählen' }
 			})

@@ -201,7 +201,7 @@
 		if (!card) return 0;
 		const el = card.querySelector('[data-part="zone2"]');
 		const z = Math.round(week?.zone2 || 0);
-		if (el && week?.soll) countUp(el, { to: z, ms: 300, format: (v) => `Zone 2 ${v}/${week.soll} min` });
+		if (el && week?.soll) countUp(el, { to: z, ms: 300, format: (v) => `Ausdauer ${v}/${week.soll} min` });
 		glowOnce(card, { tone: 'ok', ms: 900 });
 		return 900;
 	}
@@ -612,7 +612,7 @@
 			<Card.Content class="grid gap-3 px-(--card-pad)">
 				<ol class="days" aria-label="Trainingstage dieser Woche">
 					{#each days as d (d.label)}
-						<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-before={d.before ? '' : undefined} title={d.plan || undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Krafttag' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}">
+						<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-before={d.before ? '' : undefined} title={d.plan || undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}">
 							<span class="dl">{d.label}</span>
 							<span class="dm" aria-hidden="true">{#if d.kind}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
 						</li>
@@ -622,7 +622,7 @@
 					<!-- steht der Plan schon als Satz im Kopf, nicht noch einmal (Ebene 1, Regel 8) -->
 					{#if pline && !sentence}<p class="wline" data-testid="week-line">{pline}</p>{/if}
 				{:else if wline.length}
-					<p class="wline" data-testid="week-line">{#key wline.join('|')}{#each wline as part, i (i)}{#if i}{' · '}{/if}<span class="nw" data-part={part.startsWith('Zone 2') ? 'zone2' : undefined}>{part}</span>{/each}{/key}</p>
+					<p class="wline" data-testid="week-line">{#key wline.join('|')}{#each wline as part, i (i)}{#if i}{' · '}{/if}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : undefined}>{part}</span>{/each}{/key}</p>
 				{/if}
 			</Card.Content>
 		</Card.Root>

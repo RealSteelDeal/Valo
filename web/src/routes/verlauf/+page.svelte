@@ -76,7 +76,7 @@
 	let actUploaded = $state(readUploadedActivities());
 
 	const entries = $derived(data ? knownEntries(data, catalog, { outbox, uploaded }) : []);
-	// Aktivitäten außerhalb (P4-2): zählen bei „Weitere Einheiten“, zählende Minuten bei „Weiteres Cardio“ und „Ausdauer zusammen“.
+	// Sonstige Aktivitäten (P4-2): ihre zählenden Minuten gehen in die Ausdauer (ein Topf seit 7. 12. 2026).
 	const activities = $derived(data ? buildActivities(data, actQueue, recentActivityUploads(actUploaded, data.at)) : []);
 	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), activities }));
 	const now = $derived(weeks[weeks.length - 1]);
@@ -107,19 +107,18 @@
 		const inWeek = (iso) => { const d = new Date(String(iso).replace(' ', 'T')); return d >= now.start && d < end; };
 		const list = entries.filter((e) => inWeek(e.started)).map((e) => sessionEnergy({ kind: e.kind, duration_min: e.duration, cardio: e.cardio }, profile));
 		if (list.some((x) => x === null) || !bmr(profile)) return null;
-		// Aktivitäten außerhalb mit ihren kcal; „Sonstiges“ hat keinen MET-Wert und trägt nichts bei (G).
+		// Sonstige Aktivitäten mit ihren kcal; „Sonstiges“ hat keinen MET-Wert und trägt nichts bei (G).
 		for (const a of activities) if (inWeek(a.started)) {
 			const x = activityEnergy({ type: a.type, intensity: a.intensity, duration_min: a.duration }, profile);
 			if (x) list.push(x);
 		}
 		return list.reduce((a, x) => ({ active: a.active + x.active, low: a.low + x.low, high: a.high + x.high }), { active: 0, low: 0, high: 0 });
 	});
-	// Kennzahlenzeile der Woche (V17 b): höchstens 3 Werte, ohne „–“; der Rest steht in den Akkordeons.
+	// Kennzahlenzeile der Woche (V17 b): Kraft und Ausdauer (ein Topf seit 7. 12. 2026), ohne „–“; der Rest steht in den Akkordeons.
 	const weekKpis = $derived([
 		// Soll als Bezug darunter (N13): „120/40 min“ passte bei 360 px nicht in die Zelle
-		{ key: 'kraft', label: 'Krafttage', value: String(now.kraft), lines: now.kraftSoll ? [`Soll ${now.kraftSoll}`] : [] },
-		{ key: 'zone2', label: 'Zone 2', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: now.soll ? [`Soll ${now.soll}\u00a0min`] : [] },
-		{ key: 'warm', label: 'Weiteres Cardio', value: fmtNum(now.warm, 0), unit: '\u00a0min', lines: now.outside ? [`davon ${fmtNum(now.outside, 0)} außerhalb`] : [] } // Einheit steht am Wert, wie in der Tabelle
+		{ key: 'kraft', label: 'Kraft', value: String(now.kraft), lines: now.kraftSoll ? [`Soll ${now.kraftSoll}`] : [] },
+		{ key: 'zone2', label: 'Ausdauer', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: [...(now.soll ? [`Soll ${now.soll}\u00a0min`] : []), ...(now.outside ? [`davon ${fmtNum(now.outside, 0)}\u00a0min sonstige Aktivitäten`] : [])] }
 	]);
 	// Teaser der Akkordeons: je ein Wert ohne Rechnen (N8)
 	const loadAvg = $derived(loadAverage(weeks, firstWeek));
@@ -134,8 +133,8 @@
 	});
 	// Leerzustand: das Wochenziel aus dem Wochenplan als eine Zeile (Einfach 3.5)
 	const goalLine = $derived.by(() => {
-		// geschützte Leerzeichen: Zahl, Einheit und „Zone 2“ brechen nicht auseinander (360 px)
-		const parts = [now.kraftSoll ? `${now.kraftSoll}\u00a0${now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'}` : '', now.soll ? `${now.soll}\u00a0min Zone\u00a02` : ''].filter(Boolean);
+		// geschützte Leerzeichen: Zahl und Einheit brechen nicht auseinander (360 px)
+		const parts = [now.kraftSoll ? `${now.kraftSoll}×\u00a0Kraft` : '', now.soll ? `${now.soll}\u00a0min Ausdauer` : ''].filter(Boolean);
 		return parts.length ? `Dein Wochenziel: ${parts.join(' · ')}` : '';
 	});
 	// Frühere Wochen ab hier behalten ihr Soll; ohne Eintrag im Verlauf (Rückfall) kein Datum.
@@ -381,7 +380,7 @@
 					<p class="sentence" data-testid="week-sentence">{weekSentence(now)}</p>
 					<KpiRow items={weekKpis} class="wkpis" />
 					<p class="wmore">
-						{#if now.bonus}<span class="nw">Weitere Einheiten: {now.bonus}</span>{#if now.outsideCount}{' '}<span class="nw">(davon {now.outsideCount} außerhalb)</span>{/if}{' · '}{/if}<span class="nw">Ausdauer zusammen {fmtNum(now.total, 0)}&nbsp;min</span>{' '}<span class="nw">(WHO-Richtwert {WHO_MINUTES}&nbsp;min)</span>
+						<span class="nw">WHO-Richtwert: {WHO_MINUTES}&nbsp;min Ausdauer</span>{' '}<span class="nw">pro Woche</span>
 					</p>
 					{#if showStreak}
 						<!-- Zeile „Serie“ (A21, Ebene 2): einziger Einstieg in „Serie pausieren“ -->
@@ -461,7 +460,7 @@
 					{#snippet kcalTeaser()}{#if weekEnergy?.active}≈ <b>{fmtNum(weekEnergy.active, 0)}</b> diese Woche{' · '}Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}{:else if weekEnergy}Diese Woche noch kein Training{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
 					<Disclosure variant="teaser" class="kcal" id="kcal" icon={Flame} title="Aktive kcal" teaser={kcalTeaser}>
 						{#if weekEnergy}
-							<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und Aktivitäten außerhalb, als Bereich. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
+							<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und sonstigen Aktivitäten, als Bereich. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
 						{:else if profLocked}
 							<LockedNote text="Für die Schätzung braucht die App dein Körperprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 						{:else}
@@ -474,16 +473,13 @@
 					<Disclosure variant="teaser" class="wdet" id="wochen" icon={Table} title="Wochen im Detail" teaser={weeksTeaser}>
 						<div class="tablewrap">
 							<table class="weeks">
-								<thead><tr><th>KW</th><th>Kraft</th><th>Weitere Einheiten</th><th>Zone&nbsp;2</th><th>Weiteres Cardio</th><th>Ausdauer zusammen</th><th>Last</th></tr></thead>
+								<thead><tr><th>KW</th><th>Kraft</th><th>Ausdauer</th><th>Last</th></tr></thead>
 								<tbody>
 									{#each [...shownWeeks].reverse() as k (k.key)}
 										<tr class:pending={k.pending}>
 											<td>{k.week}</td>
 											<td>{k.kraft}{k.kraftSoll ? `/${k.kraftSoll}` : ''}</td>
-											<td>{k.bonus || '–'}</td>
-											<td>{fmtNum(k.zone2, 0)}{k.soll ? `/${k.soll}` : ''}</td>
-											<td>{fmtNum(k.warm, 0)}{#if k.outside}<small class="outs">davon {fmtNum(k.outside, 0)} außerhalb</small>{/if}</td>
-											<td>{fmtNum(k.total, 0)}</td>
+											<td>{fmtNum(k.zone2, 0)}{k.soll ? `/${k.soll}` : ''}{#if k.outside}<small class="outs">davon {fmtNum(k.outside, 0)} sonstige</small>{/if}</td>
 											<td>{k.load ? fmtNum(k.load, 0) : '–'}</td>
 										</tr>
 									{/each}
@@ -492,10 +488,9 @@
 						</div>
 						<Disclosure class="info" variant="info" summary="Wie wird das Soll berechnet?">
 							<p class="mute small">
-								Soll aus deinem Wochenplan: {now.kraftSoll} {now.kraftSoll === 1 ? 'Krafttag' : 'Krafttage'} und Zone 2 {now.soll} min pro Woche (Tage mit „Bonus“ zählen nicht).
+								Soll aus deinem Wochenplan: {now.kraftSoll}× Kraft und {now.soll} min Ausdauer pro Woche (Tage mit „Bonus“ zählen nicht).
 								{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
-								WHO 150 bezieht sich auf „Ausdauer zusammen“: Zone 2 und weiteres Cardio.
-								Aktivitäten außerhalb des Studios zählen bei „Weitere Einheiten“, ihre Minuten ab mittlerer Intensität bei „Weiteres Cardio“ und „Ausdauer zusammen“; zum Soll zählen sie nie.
+								Zur Ausdauer zählen alle Cardio-Minuten deiner Einheiten (auch Aufwärmen und Cool-down) und sonstige Aktivitäten ab mittlerer Anstrengung (WHO; „Sonstiges“ ab „mittel“). Sie zählen auch zum Soll; der WHO-Richtwert ist 150 min pro Woche.
 							</p>
 						</Disclosure>
 					</Disclosure>
@@ -620,7 +615,7 @@
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
 	section { margin-top: var(--section-gap); }
 	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
-	/* Kopf der Woche (V17 b): Satz, Kennzahlenzeile, Zeile „Weitere Einheiten · Ausdauer zusammen“ */
+	/* Kopf der Woche (V17 b): Satz, Kennzahlenzeile, Zeile mit dem WHO-Richtwert */
 	.sentence { margin: 6px 0 12px; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--foreground); }
 	.wmore { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted-foreground); }
 	.nw { white-space: nowrap; }

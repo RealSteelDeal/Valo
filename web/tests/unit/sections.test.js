@@ -14,9 +14,9 @@ test('weitere Geräte hängen am Ausdauer-Block und bekommen fortlaufende Namen'
 	const items = out.flatMap((b) => b.items);
 	assert.deepEqual(cardioSections(items).map((x) => [x.id, x.phase, x.label, x.extra]), [
 		['warm-warm-0', 'aufwaermen', 'Aufwärmen', false],
-		['cardio-z2-0', 'ausdauer', 'Zone 2', false],
-		['cardio-x-1', 'ausdauer', 'Zone 2 · 2', true],
-		['cardio-x-2', 'ausdauer', 'Zone 2 · 3', true]
+		['cardio-z2-0', 'ausdauer', 'Ausdauer', false],
+		['cardio-x-1', 'ausdauer', 'Ausdauer · 2', true],
+		['cardio-x-2', 'ausdauer', 'Ausdauer · 3', true]
 	]);
 	assert.equal(withExtras(blocks, []), blocks);
 });
@@ -89,8 +89,8 @@ test('Extras je Block: Hauptteil mit den Vorgaben des Blocks, Namen aus dem Bloc
 		['b3c4d-i', 'Cardio', 'aufwaermen', 'main'],
 		['b5e6f-i', 'Cool-down', 'aufwaermen', 'cool']
 	]);
-	// Ohne Blöcke nach Rolle (die Einheit benennt so, damit migrierte Blöcke wie „Ausdauer“ weiter „Zone 2“ heißen).
-	assert.deepEqual(cardioSections(items).map((x) => x.label).slice(-2), ['Cardio', 'Cool-down']);
+	// Ohne Blöcke nach Rolle: jeder Hauptteil heißt „Ausdauer“ (ein Topf seit 7. 12. 2026), fortlaufend nummeriert.
+	assert.deepEqual(cardioSections(items).map((x) => x.label).slice(-2), ['Ausdauer · 6', 'Cool-down']);
 	assert.equal(nextExtraId(['cardio-x-1', 'b1a2b-x-4'], 'b1a2b'), 'b1a2b-x-5');
 	assert.equal(nextExtraId(['b1a2b-x-4']), 'cardio-x-1');
 });

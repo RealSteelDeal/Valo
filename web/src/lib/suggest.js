@@ -320,16 +320,16 @@ function slotWarning(slotKey, ctx, chosen, gearOut) {
 
 // ---------- Ein Tag ----------
 
-// Ohne Cardiogerät (G): gehen bzw. locker laufen, Zone 2 draußen; Items bleiben warm/z2 (alte Clients, sections.js)
+// Ohne Cardiogerät (G): gehen bzw. locker laufen, Ausdauer draußen; Items bleiben warm/z2 (alte Clients, sections.js)
 const OUTDOOR = {
 	warm: { name: 'Aufwärmen', hint: 'Zügig gehen, Treppe steigen oder auf der Stelle gehen – Puls langsam hochfahren.' },
-	main: { name: 'Zone 2 · draußen', hint: 'Zügig gehen, bergauf gehen oder locker laufen – Sprechen geht noch.' }
+	main: { name: 'Ausdauer · draußen', hint: 'Zügig gehen, bergauf gehen oder locker laufen – Sprechen geht noch.' }
 };
 const cardioBlock = (id, role, seconds, extra = {}, outdoor = false, activity = '') => ({
 	id,
 	type: 'cardio',
-	name: outdoor ? OUTDOOR[role].name : role === 'warm' ? 'Aufwärmen' : 'Zone 2',
-	hint: outdoor ? OUTDOOR[role].hint : role === 'warm' ? 'Puls langsam hochfahren, locker bleiben.' : 'Zone 2, gleichmäßiges Tempo.',
+	name: outdoor ? OUTDOOR[role].name : role === 'warm' ? 'Aufwärmen' : 'Ausdauer',
+	hint: outdoor ? OUTDOOR[role].hint : role === 'warm' ? 'Puls langsam hochfahren, locker bleiben.' : 'Locker, gleichmäßiges Tempo – du kannst noch in ganzen Sätzen sprechen.',
 	optional: false,
 	cardio: { role, zone2: role === 'main', activity: outdoor ? 'gehen' : activity, watts: 0, speed_kmh: 0, incline_pct: 0 },
 	items: [{ id: newId('i', 6), exercise: role === 'warm' ? 'warm' : 'z2', seconds }],
@@ -573,8 +573,8 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 		splitKey = '2u';
 		warn({ id: 'split_once', text: 'Jede Gruppe nur 1× pro Woche – unter der ACSM-Empfehlung, für genau dieses Schema gibt es keine direkte Studie', sources: [3, 30, 31] });
 	} else if (frame.split === 'ober_unter' && (k === 1 || k === 3))
-		notes.push({ id: 'split_ignored', text: `Ober/Unter passt nicht zu ${k} ${k === 1 ? 'Krafttag' : 'Krafttagen'} – der Vorschlag nimmt Ganzkörper.`, sources: ['G'] });
-	if (k === 1) warn({ id: 'one_day', text: 'Nur 1 Krafttag – Leitlinien nennen mindestens 2 Tage pro Woche.', sources: [3, 35] });
+		notes.push({ id: 'split_ignored', text: `Ober/Unter passt nicht zu ${k}× Kraft pro Woche – der Vorschlag nimmt Ganzkörper.`, sources: ['G'] });
+	if (k === 1) warn({ id: 'one_day', text: 'Nur 1× Kraft – Leitlinien nennen mindestens 2 Tage pro Woche.', sources: [3, 35] });
 	const split = SPLITS[splitKey];
 
 	// 2.–5. Tage aus den Vorlagen
@@ -604,7 +604,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 		for (const c of res.changes) if (c.kind === 'sets') for (const id of c.itemIds) (r.reasons[id] ||= []).push(reason(`gekürzt wegen ${minutes} min, Reihenfolge wie ‚Wenig Zeit?‘ (Setzung)`, ['G']));
 		if (res.fits) continue;
 		r.blocks = r.blocks.filter((b) => !(b.type === 'cardio' && b.cardio?.zone2));
-		warn({ id: 'zone2_dropped', text: `Zone 2 passt nicht in ${minutes} min – Zone 2 dann an Ausdauertagen`, sources: ['G'] });
+		warn({ id: 'zone2_dropped', text: `Ausdauer passt nicht in ${minutes} min – Ausdauer dann an eigenen Tagen`, sources: ['G'] });
 		if (seconds(r) > target) warn({ id: `too_long:${r.tplKey}`, text: `${r.name}: ca. ${Math.round(seconds(r) / 60)} min – kürzer geht nur mit weniger Übungen`, sources: ['G'] });
 	}
 
@@ -652,8 +652,8 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 		}
 		f = vol().focus[g];
 		if (f.sets >= FOCUS_MIN) return;
-		if (byGoal) note({ id: `muscle:${g}`, text: `Muskelaufbau ${groupLabel(g)}: ${fmtSets(f.sets)} von etwa ${MUSCLE_SETS} Sätzen pro Woche – mehr geht mit mehr Zeit oder einem weiteren Krafttag`, sources: [1, 9] });
-		else warn({ id: `focus:${g}`, text: `Schwerpunkt ${groupLabel(g)}: ${fmtSets(f.sets)} von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Krafttag`, sources: [1] });
+		if (byGoal) note({ id: `muscle:${g}`, text: `Muskelaufbau ${groupLabel(g)}: ${fmtSets(f.sets)} von etwa ${MUSCLE_SETS} Sätzen pro Woche – mehr geht mit mehr Zeit oder einem weiteren Kraft-Tag`, sources: [1, 9] });
+		else warn({ id: `focus:${g}`, text: `Schwerpunkt ${groupLabel(g)}: ${fmtSets(f.sets)} von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Kraft-Tag`, sources: [1] });
 	};
 
 	// 7b. Zone 2 verlängern, solange an allen Krafttagen 10 min Luft bleibt (G: Ausdauer zuerst)
@@ -703,7 +703,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 	const prevK = daysOf('kraft');
 	const kDays = [...KRAFT_DAYS.filter((d) => prevK.has(d)), ...KRAFT_DAYS.filter((d) => !prevK.has(d))].slice(0, k);
 	if (k + a > 7) {
-		warn({ id: 'days_over', text: `${k} Krafttage und ${a} Ausdauertage sind mehr als 7 – Ausdauertage gekürzt`, sources: ['G'] });
+		warn({ id: 'days_over', text: `${k}× Kraft und ${a}× Ausdauer sind mehr als 7 Tage – Ausdauer gekürzt`, sources: ['G'] });
 		a = 7 - k;
 	}
 	const prevA = daysOf('ausdauer');
@@ -715,7 +715,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 	};
 
 	// 8. Ausdauertage: vorhandene Ausdauer-Routine, sonst eine neue; zählt zum Soll (WHO 2020, ACSM 2011).
-	// Ohne Cardiogerät nur eine, deren Cardio-Blöcke draußen vorgeben (G), sonst eine neue mit „Zone 2 · draußen“.
+	// Ohne Cardiogerät nur eine, deren Cardio-Blöcke draußen vorgeben (G), sonst eine neue mit „Ausdauer · draußen“.
 	const outdoor = !cardioGear(ctx);
 	const outdoorOk = (r) => (r.blocks || []).filter((b) => b?.type === 'cardio').every((b) => isOutdoor(b.cardio?.activity));
 	const endurance = list.find((r) => r.kind === 'ausdauer' && (!outdoor || outdoorOk(r)));
@@ -806,8 +806,8 @@ function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heav
 	if (gw.endurance) {
 		const z2 = seq.map((i) => Math.round(zone2Minutes(kraft[i])));
 		const [lo, hi] = [Math.min(...z2), Math.max(...z2)];
-		const parts = [hi > 0 ? `Zone 2 an jedem Krafttag ${lo === hi ? lo : `${lo}–${hi}`} min` : 'keine Zone 2 an den Krafttagen'];
-		if (a > 0) parts.push(`${a} ${a === 1 ? 'Ausdauertag' : 'Ausdauertage'}${endurance ? '' : ` à ${enduranceMin} min Zone 2`}`);
+		const parts = [hi > 0 ? `Ausdauer bei jeder Kraft-Einheit ${lo === hi ? lo : `${lo}–${hi}`} min` : 'keine Ausdauer bei den Kraft-Einheiten'];
+		if (a > 0) parts.push(`${a}× Ausdauer${endurance ? '' : ` à ${enduranceMin} min`}`);
 		reasons.push({ text: `Ausdauer: ${parts.join(' plus ')}, zusammen etwa ${planned} von ${gw.endurance} min pro Woche (empfohlen sind 150–300 min).`, sources: [6, 'G'] });
 	}
 	const wr = weightReason(gw);
@@ -818,7 +818,7 @@ function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heav
 		const dose = `mit ${heavy.reps} Wdh${heavy.rest ? ` und ${heavy.rest / 60} min Pause` : ''}`;
 		if (n === 0) reasons.push({ text: `${head}: Die erste Hauptübung bleibt beim üblichen Wdh-Bereich (Begründung an der Übung).`, sources: ['G'] });
 		else reasons.push({
-			text: `${head}: die erste Hauptübung ${n === seq.length ? 'jedes Krafttags' : `an ${n} von ${seq.length} Krafttagen (sonst bleibt der übliche Bereich, Begründung an der Übung)`} ${dose}. Das genaue Fenster ist eine Faustregel.`,
+			text: `${head}: die erste Hauptübung ${n === seq.length ? 'jeder Kraft-Einheit' : `in ${n} von ${seq.length} Kraft-Einheiten (sonst bleibt der übliche Bereich, Begründung an der Übung)`} ${dose}. Das genaue Fenster ist eine Faustregel.`,
 			sources: heavy.rest ? [1, 72, 75, 'F'] : [1, 72, 'F']
 		});
 	}
@@ -826,7 +826,7 @@ function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heav
 	if (gw.zone2First) {
 		const head = gw.A > 0 ? `${gw.w.kraft >= gw.w.muskel ? 'Kraft' : 'Muskelaufbau'} ist dir wichtiger als Ausdauer` : 'Ausdauer hast du nicht als Ziel gewählt';
 		const kept = seq.some((i) => zone2Minutes(kraft[i]) > 0);
-		reasons.push({ text: kept ? `${head}: Beim Kürzen kommt Zone 2 (bis 15 min) vor den Sätzen dran.` : `${head}: Zone 2 passt an den Krafttagen nicht in die Zeit; beim Kürzen kam sie vor den Sätzen dran.`, sources: ['G'] });
+		reasons.push({ text: kept ? `${head}: Beim Kürzen kommt die Ausdauer (bis 15 min) vor den Sätzen dran.` : `${head}: Ausdauer passt bei den Kraft-Einheiten nicht in die Zeit; beim Kürzen kam sie vor den Sätzen dran.`, sources: ['G'] });
 	}
 	if (gw.w.ruecken) reasons.push({ text: 'Rücken: Allgemeines Training reicht – Kraft plus Ausdauer oder Dehnen, 2–3-mal pro Woche. Ein eigenes Rumpfprogramm ist nicht besser.', sources: [36, 19, 18] });
 	return { line: `${goalsLine(gw)} Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern.`, reasons, target: gw.endurance, planned };

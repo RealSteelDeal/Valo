@@ -37,7 +37,7 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 
 	// Zugeklappt: Antwort bzw. „Noch offen“ im Teaser, keine Speicherleiste ohne Änderung (N15)
 	await expect(page.locator('#q-exp > summary')).toContainText('Noch offen');
-	await expect(page.locator('#q-time > summary')).toContainText('Noch offen · Vorgabe 2 Krafttage');
+	await expect(page.locator('#q-time > summary')).toContainText('Noch offen · Vorgabe 2× Kraft');
 	await expect(saveBtn(page)).toHaveCount(0);
 	await expect(page.locator('.savebar')).toHaveCount(0);
 
@@ -67,10 +67,10 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await expect(page.locator('#q-exp > summary')).toContainText('geändert');
 	await expect(saveBtn(page)).toBeVisible();
 	await question(page, 'time');
-	await expect(page.getByRole('textbox', { name: 'Krafttage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
-	await page.getByRole('button', { name: 'Krafttage pro Woche: 1 weniger' }).click();
+	await expect(page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
+	await page.getByRole('button', { name: 'Kraft: Tage pro Woche: 1 weniger' }).click();
 	await page.getByRole('radio', { name: '60', exact: true }).click();
-	await expect(page.locator('#q-time > summary')).toContainText('2 Krafttage');
+	await expect(page.locator('#q-time > summary')).toContainText('2× Kraft');
 	await (await question(page, 'focus')).getByRole('button', { name: 'Rücken', exact: true }).click();
 	await saveBtn(page).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Gespeichert' })).toBeVisible();

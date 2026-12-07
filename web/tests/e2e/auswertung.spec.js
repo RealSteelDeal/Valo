@@ -39,21 +39,22 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
 	await expect(page).toHaveURL(/\/verlauf/);
 
-	await expect(page.locator('.now')).toContainText('Krafttage');
-	await expect(page.locator('.now')).toContainText('Soll 56 min');
+	await expect(page.locator('.now .tl-kpi-label')).toHaveText(['Kraft', 'Ausdauer']);
+	await expect(page.locator('.now')).toContainText('Soll 76 min'); // Ausdauer inkl. Aufwärmen
 	await expect(page.getByTestId('week-sentence')).not.toBeEmpty(); // Satz vor den Zahlen (V17 b)
-	await expect(page.locator('.now')).toContainText('Weiteres Cardio');
-	// „Weitere Einheiten“ erst ab einer (N25: keine Zeile mit 0), WHO-Hinweis immer
-	await expect(page.locator('.now .wmore')).not.toContainText('Weitere Einheiten');
-	await expect(page.locator('.now .wmore')).toContainText('(WHO-Richtwert 150\u00a0min)');
+	// Alle Cardio-Minuten sind eine Zahl „Ausdauer“: kein „Weiteres Cardio“, keine „Weitere Einheiten“; WHO-Hinweis immer
+	await expect(page.locator('.now')).not.toContainText('Weiteres Cardio');
+	await expect(page.locator('.now')).not.toContainText('Weitere Einheiten');
+	await expect(page.locator('.now .wmore')).toContainText('WHO-Richtwert: 150\u00a0min Ausdauer');
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
 	// Wortliste (Konzept Einfach): eine Sache, ein Wort – Diagramm und Tabelle heißen wie die Kacheln
-	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toHaveAttribute('aria-label', /Zone 2 und weiteres Cardio gestapelt/);
-	await expect(page.locator('.legend')).toContainText('Weiteres Cardio');
+	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toHaveAttribute('aria-label', /^Ausdauer-Minuten der letzten \d+ Wochen$/);
+	await expect(page.locator('.legend')).toContainText('Ausdauer');
+	await expect(page.locator('.legend')).not.toContainText('Weiteres Cardio');
 	await expect(page.locator('.legend')).not.toContainText('Aufwärmen');
 	// Wochen im Detail liegen im Akkordeon (V17 b)
 	await page.locator('#wochen > summary').click();
-	await expect(page.locator('thead th')).toHaveText(['KW', 'Kraft', 'Weitere Einheiten', 'Zone 2', 'Weiteres Cardio', 'Ausdauer zusammen', 'Last']);
+	await expect(page.locator('thead th')).toHaveText(['KW', 'Kraft', 'Ausdauer', 'Last']);
 	// ab der Woche der ersten Einheit (vor 15 Tagen), keine Nullzeilen davor; 3 oder 4 Wochen je nach Wochentag
 	const ws = (iso) => Date.parse(mondayIn(Date.parse(iso)));
 	const rows = Math.round((ws(new Date().toISOString()) - ws(daysAgo(15))) / (7 * 86400000)) + 1;
@@ -121,9 +122,9 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
 	await expect(page.locator('.pend-note')).toHaveText('1 Einheit noch nicht hochgeladen – bereits eingerechnet');
-	const z2 = page.locator('.now .tl-kpi-item', { hasText: 'Zone 2' });
+	const z2 = page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' });
 	await expect(z2.locator('.tl-kpi-value')).toHaveText('30\u00a0min');
-	await expect(z2.locator('.tl-kpi-sub')).toHaveText('Soll 56\u00a0min');
+	await expect(z2.locator('.tl-kpi-sub')).toHaveText('Soll 76\u00a0min');
 	await page.locator('#wochen > summary').click();
 	await expect(page.locator('tbody tr').first()).toHaveClass(/pending/);
 
@@ -147,7 +148,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Einheiten als CSV' }).click()]);
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv).toContain(';Satz;Beinpresse;1;70;15;;5;nicht hochgeladen');
-	expect(csv).toContain(';Zone 2;;;;;30;5;nicht hochgeladen');
+	expect(csv).toContain(';Ausdauer;;;;;30;5;nicht hochgeladen');
 });
 
 test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', async ({ page }) => {

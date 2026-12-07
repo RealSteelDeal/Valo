@@ -176,7 +176,7 @@ test('min2_sets, order, superset_same, cardio_first, unknown_pattern je Routine'
 	assert.equal(find(r, 'min2_sets').title, 'Unterarmstütz (Plank): 1 Satz');
 	assert.equal(find(r, 'order').title, 'Reihenfolge in k');
 	assert.equal(find(r, 'superset_same').title, 'Supersatz A: zweimal Bizeps');
-	assert.equal(find(r, 'cardio_first').title, 'Zone 2 vor der Kraft');
+	assert.equal(find(r, 'cardio_first').title, 'Ausdauer vor der Kraft');
 	assert.equal(find(r, 'unknown_pattern').title, 'Muster fehlt: Seitheben');
 	assert.deepEqual(find(r, 'unknown_pattern').link, { href: '/plan/uebungen', label: 'Eigene Übungen' });
 	// negative Fälle: Standardroutine

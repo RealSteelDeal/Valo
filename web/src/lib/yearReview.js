@@ -1,6 +1,6 @@
 // „Dein Jahr“ (Erfolge EF-4, Konzept docs/konzepte/erfolge.md H2): rein bis auf die Importe. Einmal im Jahr fünf
 // Zahlen, die es ohnehin gibt – Einheiten, Wochen mit erfülltem Soll (`weekMet`), Bestwerte (dieselbe Zählung wie die
-// Meilensteine), Zone 2 und die längste Serie. Nie Körper-, Puls-, Schulter- oder Kalorienwerte, keine Mitteilung, kein
+// Meilensteine), Ausdauer und die längste Serie. Nie Körper-, Puls-, Schulter- oder Kalorienwerte, keine Mitteilung, kein
 // Vergleich mit anderen; nie in Mitteilungen, CSV, Health oder Push (Tests). Zeitfenster und Mindestanzahl sind (G).
 
 import { weekSummary, weekMet, isoWeek, weekStart } from './stats.js';
@@ -149,20 +149,20 @@ const monthOf = (k) => {
 
 /**
  * Karten zum Durchtippen (rein): je Kennzahl Zahl, Wort und Bezug; Kennzahlen mit 0 entfallen (keine Kachel mit 0,
- * Einfach-Leitlinie 7, G). Zone 2 ab 2 Stunden in Stunden, sonst in Minuten. → [{ key, num, title, sub }]
+ * Einfach-Leitlinie 7, G). Ausdauer ab 2 Stunden in Stunden, sonst in Minuten. → [{ key, num, title, sub }]
  */
 export function yearCards(r) {
 	if (!r) return [];
 	const cards = [];
 	const e = r.einheiten;
-	if (e.value) cards.push({ key: 'einheiten', num: fmt(e.value), title: e.value === 1 ? 'Einheit' : 'Einheiten', sub: e.kraft ? `davon ${nb(e.kraft, 'Krafttag', 'Krafttage')}` : '' });
+	if (e.value) cards.push({ key: 'einheiten', num: fmt(e.value), title: e.value === 1 ? 'Einheit' : 'Einheiten', sub: e.kraft ? `davon ${e.kraft}×\u00a0Kraft` : '' });
 	if (r.soll.value) cards.push({ key: 'soll', num: fmt(r.soll.value), title: r.soll.value === 1 ? 'Woche mit erfülltem Soll' : 'Wochen mit erfülltem Soll', sub: r.soll.weeks ? `von ${nb(r.soll.weeks, 'Woche', 'Wochen')} mit Soll` : '' });
 	if (r.bestwerte.value) cards.push({ key: 'bestwerte', num: fmt(r.bestwerte.value), title: r.bestwerte.value === 1 ? 'Bestwert' : 'Bestwerte', sub: r.bestwerte.exercises ? `in ${nb(r.bestwerte.exercises, 'Übung', 'Übungen')}` : '' });
 	const z = r.zone2;
 	if (z.minutes) {
 		const hours = Math.round(z.minutes / 60);
 		const big = z.minutes >= 120;
-		cards.push({ key: 'zone2', num: fmt(big ? hours : z.minutes), title: big ? 'Stunden Zone 2' : 'min Zone 2', sub: z.perWeek ? `im Schnitt ${fmt(z.perWeek)} min je Woche` : '' });
+		cards.push({ key: 'zone2', num: fmt(big ? hours : z.minutes), title: big ? 'Stunden Ausdauer' : 'min Ausdauer', sub: z.perWeek ? `im Schnitt ${fmt(z.perWeek)} min je Woche` : '' });
 	}
 	const s = r.serie;
 	if (s.value) {

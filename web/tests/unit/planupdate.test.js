@@ -205,7 +205,7 @@ test('S4: Soll 2 verfehlt in 3 von 4 Wochen → Routine kürzen (mind. 2 Sätze)
 	assert.deepEqual(rows(run([...weekly(1, 2), ...[3, 4].map((k) => ent(wk(k, 0), kraftR))]), 'S4'), []);
 });
 
-test('S4: Soll 3 → ein Krafttag als Bonus (Soll bleibt ≥ 2), Zone-2-Soll sinkt mit und steht im Text', () => {
+test('S4: Soll 3 → ein Kraft-Tag als Bonus (Soll bleibt ≥ 2), Ausdauer-Soll sinkt mit und steht im Text', () => {
 	const plan = [...STANDARD, planEntry(4, '16:00', kraftR, false)];
 	const goalLog = [{ from: '2000-01-03', kraft: 3, zone2: 60 }];
 	const entries = [1, 2, 3, 4].flatMap((k) => [ent(wk(k, 0), kraftR), ent(wk(k, 4), kraftR)]);
@@ -213,11 +213,11 @@ test('S4: Soll 3 → ein Krafttag als Bonus (Soll bleibt ≥ 2), Zone-2-Soll sin
 	const [s4] = rows(res, 'S4');
 	assert.equal(s4.routineId, null);
 	assert.equal(s4.title, `${kraftR.name} am Donnerstag als Bonus`);
-	assert.deepEqual(s4.goal, { before: { kraft: 3, zone2: 60 }, after: { kraft: 2, zone2: 40 } });
+	assert.deepEqual(s4.goal, { before: { kraft: 3, zone2: 90 }, after: { kraft: 2, zone2: 60 } }); // Ausdauer: Aufwärmen 10 + Zone 2 20 je Tag
 	assert.equal(res.holdOffer, true);
 	assert.equal(run(entries, { plan, goalLog, profile: { birth_year: 1950 } }).holdOffer, false, 'ab 65 kein Halteplan, auch kein Knopf');
 	assert.deepEqual(s4.edits, [{ type: 'dayOptional', day: 3 + 1, routine: kraftR.id, from: false, to: true }]);
-	assert.ok(s4.data.lines.some((l) => l === 'Soll Zone 2 60 → 40 min (Bonus-Tage zählen nicht zum Soll)'));
+	assert.ok(s4.data.lines.some((l) => l === 'Soll Ausdauer 90 → 60 min (Bonus-Tage zählen nicht zum Soll)'));
 	const next = applyPlanChanges(plan, [s4], own).plan;
 	assert.equal(goalFromPlan(next, own, { exercises }).kraft, 2);
 });
@@ -254,7 +254,7 @@ test('S4: Halteplan nur auf Wunsch und nie ab 65', () => {
 	assert.equal(run(entries, { tips: { v: 1, seen: { 'upd:S4:w:halten': { state: 'never' } } } }).holdOffer, false);
 	const hold = rows(run(entries, { hold: true, profile: { birth_year: 1980 } }), 'S4').find((x) => x.hold);
 	assert.equal(hold.key, 'S4:w:halten');
-	assert.deepEqual(hold.goal.after, { kraft: 1, zone2: 20 });
+	assert.deepEqual(hold.goal.after, { kraft: 1, zone2: 30 });
 	assert.match(hold.reason, /unter der Leitlinie/i);
 	assert.equal(hold.checked, false);
 	assert.ok(!rows(run(entries, { hold: true, profile: { birth_year: 1960 } }), 'S4').some((x) => x.hold));
@@ -305,13 +305,13 @@ test('S5: in 3 von 4 Wochen an einem anderen Tag → verschieben, Uhrzeit = Medi
 
 // ---------- S6 ----------
 
-test('S6: Zone 2 unter 70 % in 3 von 4 Wochen → Zone-2-Block kürzen (nie unter 15 min), Soll vorher → nachher', () => {
+test('S6: Ausdauer unter 70 % in 3 von 4 Wochen → Zone-2-Block kürzen (nie unter 15 min), Soll vorher → nachher', () => {
 	const low = (k) => [ent(wk(k, 0), kraftR, { cardio: [{ phase: 'ausdauer', role: 'main', minutes: 5 }] }), ent(wk(k, 4), kraftR, { cardio: [{ phase: 'ausdauer', role: 'main', minutes: 5 }] })];
 	const res = run([1, 2, 3, 4].flatMap(low));
 	const [s6] = rows(res, 'S6');
 	assert.equal(s6.key, `S6:${kraftR.id}:cardio`);
 	assert.deepEqual(s6.edits, [{ type: 'minutes', blockId: 'cardio', from: 20, to: ZONE2_FLOOR }]);
-	assert.deepEqual(s6.goal, { before: { kraft: 2, zone2: 40 }, after: { kraft: 2, zone2: 30 } });
+	assert.deepEqual(s6.goal, { before: { kraft: 2, zone2: 60 }, after: { kraft: 2, zone2: 50 } });
 	assert.ok(s6.data.lines.some((l) => /WHO: 150–300 min/.test(l)));
 	// erreicht in 2 von 4 Wochen → nichts
 	const mixed = [...[1, 2].flatMap(low), ...weekly(3, 2)];
@@ -673,7 +673,7 @@ test('S24: Bonus-Ausdauer in 3 von 4 Wochen gemacht → zählt zum Soll (Ortszei
 	assert.equal(s24.title, ausdauerR.name.includes('Mittwoch') ? `${ausdauerR.name} zählt zum Soll` : `${ausdauerR.name} am Mittwoch zählt zum Soll`);
 	assert.ok(!/^Mittwoch: /.test(s24.title));
 	assert.deepEqual(s24.edits, [{ type: 'dayOptional', day: 3, routine: ausdauerR.id, from: true, to: false }]);
-	assert.deepEqual(s24.goal, { before: { kraft: 2, zone2: 40 }, after: { kraft: 2, zone2: 85 } });
+	assert.deepEqual(s24.goal, { before: { kraft: 2, zone2: 60 }, after: { kraft: 2, zone2: 115 } });
 	const next = applyPlanChanges(STANDARD, [s24], own).plan;
 	assert.equal(next.find((e) => e.day === 3).optional, false);
 	assert.deepEqual(rows(run([...weekly(1, 4), mid(1), mid(2)]), 'S24'), []);

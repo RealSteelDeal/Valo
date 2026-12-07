@@ -168,7 +168,7 @@ export const RETENTION = [
 ];
 
 /** Mitteilungen (3.7 Punkt 8, 5.5): Texte nach der Stufe des Kontos. */
-export const NOTIFY_TEXT = 'Mitteilungen enthalten keine Angaben aus Trainingsprofil oder Körperdaten. Der Wochenrückblick nennt Krafttage, Zone-2- und Cardio-Minuten; bei Konten, die vor dem 4.12.2026 angelegt wurden, auch den durchschnittlichen Schulterwert.';
+export const NOTIFY_TEXT = 'Mitteilungen enthalten keine Angaben aus Trainingsprofil oder Körperdaten. Der Wochenrückblick nennt Kraft-Einheiten und Ausdauer-Minuten; bei Konten, die vor dem 4.12.2026 angelegt wurden, auch den durchschnittlichen Schulterwert.';
 
 /** Tage, die PocketBase Sicherungen aufhebt: täglich × Anzahl bzw. wöchentlich × 7 × Anzahl; 0 ohne Sicherungen, null unbekannt. */
 export function pbBackupDays(backups) {

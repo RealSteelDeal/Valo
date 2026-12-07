@@ -15,14 +15,16 @@ export { fromLegacy, newId, ROUTINE_FORMAT, TRANSITION_SEC, BLOCK_CHANGE_SEC };
 export const BLOCK_TYPES = ['cardio', 'sets', 'check', 'stretch'];
 export const ROLES = [
 	{ key: 'warm', label: 'Aufwärmen' },
-	{ key: 'main', label: 'Hauptteil' },
+	{ key: 'main', label: 'Ausdauer' },
 	{ key: 'cool', label: 'Cool-down' }
 ];
 const ROLE_KEYS = ROLES.map((r) => r.key);
 const KINDS = ['kraft', 'ausdauer'];
 
 /** Name eines Cardio-Blocks, solange er nicht von Hand geändert wurde. */
-export const roleName = (role, zone2) => (role === 'warm' ? 'Aufwärmen' : role === 'cool' ? 'Cool-down' : zone2 ? 'Zone 2' : 'Cardio');
+// Frühere automatische Namen (bis 7. 12. 2026): folgen beim Ändern der Rolle weiter dem neuen Namen.
+const AUTO_NAMES_OLD = ['Zone 2', 'Cardio'];
+export const roleName = (role) => (role === 'warm' ? 'Aufwärmen' : role === 'cool' ? 'Cool-down' : 'Ausdauer');
 /** Übung eines Cardio-Items: Rückfallname für alte Clients. */
 export const cardioExercise = (role) => (role === 'main' ? 'z2' : 'warm');
 
@@ -149,7 +151,7 @@ export const cardioMinutes = (r) =>
 		.filter((b) => b.type === 'cardio')
 		.reduce((a, b) => a + (b.items || []).reduce((s, it) => s + (Number(it.seconds) || 0) / 60, 0), 0);
 
-/** „Zählt als“ beim Anlegen: mit Übungsblock (oder leer) Krafttag, sonst Ausdauertag. */
+/** Art beim Anlegen: mit Übungsblock (oder leer) Kraft, sonst Ausdauer. */
 export const deriveKind = (blocks) => (!blocks.length || blocks.some((b) => b.type === 'sets') ? 'kraft' : 'ausdauer');
 
 /** Kopfzeile/Kacheln: geschätzte Minuten (aus den Blöcken, nicht aus den gespeicherten `minutes`), Sätze, Blöcke. */
@@ -291,7 +293,7 @@ export function toForm(routine) {
 				const seconds = (b.items || []).reduce((a, it) => a + (Number(it.seconds) || 0), 0);
 				return {
 					...base,
-					nameAuto: base.name === roleName(role, zone2),
+					nameAuto: base.name === roleName(role) || AUTO_NAMES_OLD.includes(base.name),
 					role,
 					zone2,
 					activity: c.activity || '',
@@ -363,7 +365,7 @@ export function validateRoutine(form, exercises) {
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
 	const name = form.name.trim();
 	if (!name || name.length > 60) err.name = '1–60 Zeichen';
-	if (!KINDS.includes(form.kind)) err.kind = 'Krafttag oder Ausdauertag';
+	if (!KINDS.includes(form.kind)) err.kind = 'Kraft oder Ausdauer';
 	let content = 0;
 	form.blocks.forEach((b, bi) => {
 		const p = `blocks.${bi}`;
@@ -407,7 +409,7 @@ export function validateRoutine(form, exercises) {
 
 export const NEW_BLOCKS = [
 	{ key: 'warm', label: 'Aufwärmen', hint: 'Cardio, 10 min' },
-	{ key: 'zone2', label: 'Zone 2', hint: 'Cardio, 20 min, zählt als Zone 2' },
+	{ key: 'zone2', label: 'Ausdauer', hint: 'Cardio, 20 min, locker im Sprechtempo' },
 	{ key: 'cool', label: 'Cool-down', hint: 'Cardio, 5 min' },
 	{ key: 'sets', label: 'Übungen', hint: 'Sätze & Supersätze' },
 	{ key: 'check', label: 'Checkliste', hint: 'Mobilität, Vorbereitung' },
@@ -420,7 +422,7 @@ export function newBlock(key) {
 	const base = { id: newId('b', 5), hint: '', optional: false };
 	if (CARDIO_NEW[key]) {
 		const [role, zone2, minutes] = CARDIO_NEW[key];
-		return { ...base, type: 'cardio', name: roleName(role, zone2), nameAuto: true, role, zone2, activity: '', minutes, speed_kmh: '', incline_pct: '', watts: '', items: [{ id: newId('i', 6) }] };
+		return { ...base, type: 'cardio', name: roleName(role), nameAuto: true, role, zone2, activity: '', minutes, speed_kmh: '', incline_pct: '', watts: '', items: [{ id: newId('i', 6) }] };
 	}
 	return { ...base, type: key, name: NEW_BLOCKS.find((b) => b.key === key)?.label || 'Übungen', items: [] };
 }
@@ -445,15 +447,16 @@ const globalTpl = (templates, key) => templates.find((t) => !t.user && t.key ===
 export function starterOptions(templates, own = []) {
 	const gk = globalTpl(templates, 'gk');
 	const ph = (k) => (gk?.phases || []).find((p) => p.key === k);
-	const label = (title, p) => (p ? `${title} (${p.sets} Sätze, Zone 2 ${p.cardio_min} min)` : title);
+	// Ausdauer = alle Cardio-Blöcke der Kopie (ein Topf, 7. 12. 2026): Aufwärmen + Zone 2 der Phase
+	const label = (title, p) => (p ? `${title} (${p.sets} Sätze, Ausdauer ${Math.round(cardioMinutes(fromLegacy(gk, p.key, [])))} min)` : title);
 	// Einfach 3.9 (G): oben „Ganzkörper A/B (empfohlen)“, die Kopie der ersten eigenen Kraft-Routine und „Leer“,
 	// alles Übrige unter „Weitere Startpunkte“ (`more`). A/B kommt aus dem Planvorschlag (suggest.js: starterAB).
 	const kraftCopy = own.find((r) => r.kind === 'kraft');
-	const out = [{ key: 'ab', label: 'Ganzkörper A/B (empfohlen)', hint: 'Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche' }];
+	const out = [{ key: 'ab', label: 'Ganzkörper A/B (empfohlen)', hint: 'Zwei verschiedene Kraft-Einheiten, jeder Muskel 2× pro Woche' }];
 	if (kraftCopy) out.push({ key: `copy:${kraftCopy.id}`, label: `Kopie von ${kraftCopy.name}` });
 	out.push({ key: 'empty', label: 'Leer' });
-	if (gk) out.push({ key: 'einstieg', label: label('Standard Krafttag – Einstieg', ph('a')), more: true }, { key: 'aufbau', label: label('Standard Krafttag – Aufbau', ph('b')), more: true });
-	if (globalTpl(templates, 'mi')) out.push({ key: 'ausdauer', label: 'Standard Ausdauertag', more: true });
+	if (gk) out.push({ key: 'einstieg', label: label('Standard Kraft – Einstieg', ph('a')), more: true }, { key: 'aufbau', label: label('Standard Kraft – Aufbau', ph('b')), more: true });
+	if (globalTpl(templates, 'mi')) out.push({ key: 'ausdauer', label: 'Standard Ausdauer', more: true });
 	for (const r of own) if (r !== kraftCopy) out.push({ key: `copy:${r.id}`, label: `Kopie von ${r.name}`, more: true });
 	return out;
 }

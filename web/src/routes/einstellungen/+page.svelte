@@ -45,7 +45,7 @@
 	import { tipsState, ACTIVE_TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
 
 	const TOGGLES = [
-		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder Zone 2 vorbei ist – auch bei gesperrtem Bildschirm.'],
+		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder die Ausdauer vorbei ist – auch bei gesperrtem Bildschirm.'],
 		['reminder', 'Trainingserinnerung', 'Zur Uhrzeit im Wochenplan, wenn an dem Tag noch keine Einheit erfasst ist.'],
 		['upload', 'Upload-Hinweis', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
 		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record)]
@@ -473,7 +473,7 @@
 	const profTeaser = $derived(profLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : profileLine(prof, profErr) || 'Noch nicht ausgefüllt');
 	const profFlags = $derived(profState === 'ungültig' && profFrom === 'body' ? [{ text: 'Eingabe prüfen – nicht gespeichert', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht übertragen', tone: 'info' }] : []);
 	const pulsTeaser = $derived([
-		profLocked ? 'Zone 2 gesperrt' : zones ? `Zone 2 ${zones.z2[0]}–${zones.z2[1]} /min` : 'Zone 2 noch offen',
+		profLocked ? 'Ausdauer-Puls gesperrt' : zones ? `Ausdauer-Puls ${zones.z2[0]}–${zones.z2[1]} /min` : 'Ausdauer-Puls noch offen',
 		hrOk ? (hrDev ? `Gurt ${hrDev.name}` : 'kein Gurt') : '',
 		hri.show && !isNative() ? `Apple Health: ${hri.exists ? 'Schlüssel eingerichtet' : 'kein Schlüssel'}` : '',
 		healthOk ? (healthOn ? 'Health verbunden' : 'Health nicht verbunden') : ''
@@ -557,7 +557,7 @@
 
 		<Disclosure variant="teaser" id="puls" level={3} icon={HeartPulse} title="Puls & Verbindungen" teaser={pulsTeaser} flags={pulsFlags} bind:open={acc.puls}>
 			<div class="profile hrprof" data-unsaved={profFrom === 'hr' && (profState === 'speichert' || profState === 'ungültig') ? '' : undefined}>
-				<p class="mute intro">Für Zone 2 in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest.</p>
+				<p class="mute intro">Für den Ausdauer-Puls in der Einheit. Der Bereich ist eine Orientierung, entscheidend ist der Sprechtest.</p>
 				{#if profLocked}
 					<LockedNote text="Ruhepuls und HFmax stehen im verschlüsselten Körperprofil, das auf diesem Gerät noch gesperrt ist." />
 					{#if profLockMsg && profFrom === 'hr'}<Message kind="error" text={profLockMsg} />{/if}
@@ -568,17 +568,17 @@
 				</div>
 				<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if zones}
-					<p class="need" role="status"><span>Zone 2 <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax&nbsp;{zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls\u00a0${zones.rest}` : ''} · nach {zones.method}</small></p>
+					<p class="need" role="status"><span>Ausdauer-Puls <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax&nbsp;{zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls\u00a0${zones.rest}` : ''} · nach {zones.method}</small></p>
 				{:else}
-					<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App Zone 2.</p>
+					<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App den Ausdauer-Puls.</p>
 					<button type="button" class="tl-textbtn tobirth" onclick={toBirthYear}>Geburtsjahr im Körperprofil eintragen</button>
 				{/if}
-				<Disclosure summary="Wie wird Zone 2 berechnet?">
+				<Disclosure summary="Wie wird der Ausdauer-Puls berechnet?">
 					<ul class="method">
 						<li><b>HFmax</b> geschätzt nach Tanaka (2001): 208 − 0,7 × Alter. Einzelne Menschen weichen um etwa ±11 Schläge ab. Misst der Gurt in einer Einheit mehr (Mittel über 5 s, damit Ausreißer nicht zählen), gilt der gemessene Wert. Eine eigene Angabe, etwa aus einem Belastungstest, hat Vorrang.</li>
-						<li><b>Zone 2</b> = moderater Bereich nach ACSM: mit Ruhepuls 40–59 % der Herzfrequenzreserve (Karvonen), sonst 64–76 % der HFmax. Diese Prozentwerte stammen aus Sekundärquellen und sind nicht am Original geprüft.</li>
+						<li><b>Ausdauer-Puls</b> = moderater Bereich nach ACSM: mit Ruhepuls 40–59 % der Herzfrequenzreserve (Karvonen), sonst 64–76 % der HFmax. Diese Prozentwerte stammen aus Sekundärquellen und sind nicht am Original geprüft.</li>
 						<li><b>Ruhepuls</b> morgens nach dem Aufwachen messen – oder mit dem Gurt: 2 Minuten ruhig sitzen, die App nimmt das niedrigste 30-Sekunden-Mittel.</li>
-						<li><b>Sprechtest:</b> In Zone 2 kannst du in ganzen Sätzen reden, aber nicht singen. Passt das nicht zum Bereich, gilt dein Gefühl.</li>
+						<li><b>Sprechtest:</b> Im Ausdauer-Puls kannst du in ganzen Sätzen reden, aber nicht singen. Passt das nicht zum Bereich, gilt dein Gefühl.</li>
 					</ul>
 				</Disclosure>
 				{/if}

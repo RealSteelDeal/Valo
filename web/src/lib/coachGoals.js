@@ -83,17 +83,17 @@ export function enduranceDays(target, kraftDays) {
 }
 
 /**
- * Lücke zum Ausdauer-Wochenziel als neutraler Satz. „Mit einem weiteren Ausdauertag erreichbar“ nur, wenn ein freier
- * Wochentag da ist und ein Tag mit `dayMin` Minuten Zone 2 die Lücke wirklich schließt; sonst ohne Versprechen.
+ * Lücke zum Ausdauer-Wochenziel als neutraler Satz. „Mit einer weiteren Ausdauer-Einheit erreichbar“ nur, wenn ein freier
+ * Wochentag da ist und ein Tag mit `dayMin` Minuten Ausdauer die Lücke wirklich schließt; sonst ohne Versprechen.
  * `existing`: eine vorhandene Ausdauer-Routine (bleibt im Planvorschlag unverändert).
  */
 export function enduranceGapText(planned, target, { dayMin = DAY_MIN, freeDay = true, existing = false } = {}) {
 	const p = Math.round(planned);
 	const d = Math.round(dayMin);
 	let how;
-	if (freeDay && p + d >= target) how = 'mit einem weiteren Ausdauertag erreichbar';
-	else if (freeDay) how = existing ? 'mehr geht mit weiteren Ausdauertagen oder einer längeren Ausdauer-Routine' : 'mehr geht mit weiteren oder längeren Ausdauertagen';
-	else how = existing ? 'mehr geht mit einer längeren Ausdauer-Routine' : 'mehr geht mit längeren Ausdauertagen';
+	if (freeDay && p + d >= target) how = 'mit einer weiteren Ausdauer-Einheit erreichbar';
+	else if (freeDay) how = existing ? 'mehr geht mit weiteren Ausdauer-Einheiten oder einer längeren Ausdauer-Routine' : 'mehr geht mit weiteren oder längeren Ausdauer-Einheiten';
+	else how = existing ? 'mehr geht mit einer längeren Ausdauer-Routine' : 'mehr geht mit längeren Ausdauer-Einheiten';
 	return `Ausdauer: ${p} von ${target} min pro Woche – ${how}`;
 }
 

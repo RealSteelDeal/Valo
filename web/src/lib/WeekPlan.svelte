@@ -22,7 +22,7 @@
 			const entries = dayEntries(plan, day);
 			const e = entries[0] || null;
 			const r = routineFor(e, list);
-			return { day, e, r, more: entries.length - 1, name: e ? r?.name || (e.kind === 'kraft' ? 'Krafttag' : 'Ausdauertag') : 'Ruhetag', kind: e ? r?.kind || e.kind : '' };
+			return { day, e, r, more: entries.length - 1, name: e ? r?.name || (e.kind === 'kraft' ? 'Kraft' : 'Ausdauer') : 'Ruhetag', kind: e ? r?.kind || e.kind : '' };
 		})
 	);
 	const rows = $derived(all.filter((x) => x.e));
@@ -133,7 +133,7 @@
 		{#if view.e}
 			<label class="trow">Uhrzeit <input type="time" value={view.e.time} onchange={(e) => setTime(e.currentTarget.value)} required /></label>
 			<label class="switchrow">
-				<span><b>Zählt zum Wochen-Soll</b><small>{isOptional(view.e) ? 'Bonus – zählt nicht ins Soll' : 'Krafttage und Zone 2 dieser Routine zählen ins Soll'}</small></span>
+				<span><b>Zählt zum Wochen-Soll</b><small>{isOptional(view.e) ? 'Bonus – zählt nicht ins Soll' : 'Kraft und Ausdauer dieser Routine zählen ins Soll'}</small></span>
 				<input type="checkbox" role="switch" checked={!isOptional(view.e)} class="switch" onchange={(e) => setCounts(e.currentTarget.checked)} />
 			</label>
 		{/if}

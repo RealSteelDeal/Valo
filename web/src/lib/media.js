@@ -56,7 +56,7 @@ export function initialChoice(choices, device) {
 export const isMediaGap = (key) => MEDIA_GAPS.includes(key);
 
 /**
- * Auswahl in der Übungshilfe: das Bild der Übung; bei Cardio-Übungen (Aufwärmen, Zone 2) zusätzlich je Gerät,
+ * Auswahl in der Übungshilfe: das Bild der Übung; bei Cardio-Übungen (Aufwärmen, Ausdauer) zusätzlich je Gerät,
  * weil dort erst in der Einheit feststeht, welches Gerät es wird. Gleiche Ordner erscheinen nur einmal.
  * → [{ id, label, dir, fit, note?, item }]
  */

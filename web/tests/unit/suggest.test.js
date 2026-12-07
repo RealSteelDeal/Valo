@@ -74,7 +74,7 @@ test('Beispiel 1 (5.5): 2 Krafttage, 75 min, Schwerpunkt Rücken – Tabelle, Ze
 	assert.deepEqual(r.minutes, [75, 75]);
 	assert.deepEqual(r.sets, [22, 21]);
 	for (const x of r.routines) {
-		assert.deepEqual(x.blocks.map((b) => [b.type, b.name]), [['cardio', 'Aufwärmen'], ['check', 'Schulter-Vorbereitung'], ['sets', 'Kraft'], ['cardio', 'Zone 2']]);
+		assert.deepEqual(x.blocks.map((b) => [b.type, b.name]), [['cardio', 'Aufwärmen'], ['check', 'Schulter-Vorbereitung'], ['sets', 'Kraft'], ['cardio', 'Ausdauer']]);
 		assert.ok(x.blocks.every((b) => !('id' in b)), 'Block-IDs vergibt createRoutine');
 		assert.deepEqual(x.blocks[1].items.map((it) => [it.exercise, it.sets, it.reps]), [['ar', 1, '15'], ['pa', 1, '15'], ['fp', 1, '15']]);
 		assert.equal(zone2Minutes(x), 20);
@@ -142,7 +142,7 @@ test('Beispiel 2 (5.5): Schwerpunkt Brust – 60 min gekürzt mit Warnung, 75 mi
 	// Brust-Supersätze (B) werden zuletzt gekürzt
 	assert.deepEqual(rows(r.routines[0]).map((x) => x[2]), [2, 2, 3, 3, 2, 2, 2, 2]);
 	assert.deepEqual(rows(r.routines[1]).map((x) => x[2]), [2, 2, 3, 3, 2, 2, 2, 2]);
-	assert.deepEqual(r.warnings.map((w) => w.text), ['Schwerpunkt Brust: 6 von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Krafttag']);
+	assert.deepEqual(r.warnings.map((w) => w.text), ['Schwerpunkt Brust: 6 von 10 Sätzen – mehr geht mit mehr Zeit oder einem weiteren Kraft-Tag']);
 	assert.deepEqual(r.warnings[0].sources, [1]);
 
 	const long = run({ focus: ['brust'], minutes: 75 });
@@ -173,7 +173,7 @@ test('Beispiel 3 (5.5): 45 min – Aufwärmen 5, Zone 2 passt nicht (Warnung), U
 		assert.ok(setsBlock(x).items.every((it) => it.sets >= 2));
 	}
 	assert.deepEqual(rows(r.routines[0]).map((x) => [x[0], x[2]]), [['bp', 2], ['lz', 3], ['br', 2], ['ru', 3], ['hy', 2], ['plk', 2], ['tr', 2], ['bi', 2]]);
-	assert.deepEqual(r.warnings.map((w) => [w.id, w.text]), [['zone2_dropped', 'Zone 2 passt nicht in 45 min – Zone 2 dann an Ausdauertagen']]);
+	assert.deepEqual(r.warnings.map((w) => [w.id, w.text]), [['zone2_dropped', 'Ausdauer passt nicht in 45 min – Ausdauer dann an eigenen Tagen']]);
 	assert.equal(r.volume.focus.ruecken.sets, 12);
 	const hy = setsBlock(r.routines[1]).items.find((it) => it.exercise === 'hy');
 	assert.ok(r.routines[1].reasons[hy.id].some((x) => x.text === 'gekürzt wegen 45 min, Reihenfolge wie ‚Wenig Zeit?‘ (Setzung)'));
@@ -387,7 +387,7 @@ test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ursach
 	assert.ok(!r.notes.some((n) => n.id.startsWith('gear_hint')), 'kein getrennter Absatz mehr');
 	for (const x of r.routines) {
 		const cardio = x.blocks.filter((b) => b.type === 'cardio');
-		assert.deepEqual(cardio.map((b) => [b.name, b.cardio.activity]), [['Aufwärmen', 'gehen'], ['Zone 2 · draußen', 'gehen']]);
+		assert.deepEqual(cardio.map((b) => [b.name, b.cardio.activity]), [['Aufwärmen', 'gehen'], ['Ausdauer · draußen', 'gehen']]);
 		assert.deepEqual(cardio.map((b) => b.items[0].exercise), ['warm', 'z2'], 'Items bleiben warm/z2 (alte Clients)');
 		assert.ok(!x.blocks.some((b) => b.type === 'check'), 'keine Vorbereitung ohne Band');
 	}
@@ -396,12 +396,12 @@ test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ursach
 	// Ausdauertag zuhause: neue Routine draußen
 	const a = home({ days: { kraft: 2, ausdauer: 1 } }, { current: { plan: [], list: [] } });
 	const aus = a.routines.find((x) => x.kind === 'ausdauer');
-	assert.deepEqual(aus.blocks.map((b) => [b.name, b.cardio.activity]), [['Aufwärmen', 'gehen'], ['Zone 2 · draußen', 'gehen']]);
+	assert.deepEqual(aus.blocks.map((b) => [b.name, b.cardio.activity]), [['Aufwärmen', 'gehen'], ['Ausdauer · draußen', 'gehen']]);
 	// Vorhandene Ausdauer-Routine mit Geräten im Studio passt zuhause ohne Cardiogerät nicht, eine draußen schon
 	const z2 = (activity) => ({ id: 'cardio', type: 'cardio', name: 'Zone 2', optional: false, minutes: 45, cardio: { role: 'main', zone2: true, activity, watts: 0, speed_kmh: 0, incline_pct: 0 }, items: [{ id: 'i1', exercise: 'z2', seconds: 2700 }] });
 	const studioAus = { id: 'aus1', name: 'Mittwoch · Ausdauer', kind: 'ausdauer', format: 2, blocks: [z2('')] };
 	const b = home({ days: { kraft: 2, ausdauer: 1 } }, { current: { plan: [], list: [studioAus] } });
-	assert.ok(b.routines.some((x) => x.kind === 'ausdauer' && x.blocks.at(-1).name === 'Zone 2 · draußen'), 'neue Routine draußen');
+	assert.ok(b.routines.some((x) => x.kind === 'ausdauer' && x.blocks.at(-1).name === 'Ausdauer · draußen'), 'neue Routine draußen');
 	assert.ok(b.plan.some((e) => e.kind === 'ausdauer' && e.routineIndex != null && !e.routineId));
 	const outAus = { ...studioAus, id: 'aus2', blocks: [z2('gehen')] };
 	const c = home({ days: { kraft: 2, ausdauer: 1 } }, { current: { plan: [], list: [outAus] } });
@@ -517,7 +517,7 @@ test('Katalog 3 – Ziele je Übung, Ober/Unter Tag B, Ganzkörper A/B zuhause',
 	assert.deepEqual(ab.map((x) => x.name), ['Ganzkörper · Beine', 'Ganzkörper · Rücken']);
 	for (const x of ab) {
 		for (const it of setsBlock(x).items) assert.deepEqual(byKey[it.exercise].gear, [], it.exercise);
-		assert.equal(zone2(x).name, 'Zone 2 · draußen');
+		assert.equal(zone2(x).name, 'Ausdauer · draußen');
 	}
 	assert.deepEqual(rows(starterAB(exercises, templates, {}, { phaseKey: PHASE })[1]), TABLE_B, 'Studio unverändert');
 });

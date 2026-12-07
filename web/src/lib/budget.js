@@ -4,7 +4,7 @@ import { blockSeconds, estimateMinutes, runs, routineSeconds } from './routine.j
 // kürzen. Feste Reihenfolge, jeder Schritt kürzt nur, bis es reicht, innerhalb eines Schritts von hinten
 // nach vorne. Pausen werden nie verkürzt, nicht weglassbare Blöcke nie weggelassen. Weggelassen wird
 // über s.skip (in der Einheit mit „Doch machen“ umkehrbar), gekürzt in der Plan-Kopie.
-// Untergrenzen (Aufwärmen/Cool-down 5 min, Zone 2 15 min) sind allgemeines Trainingswissen, nicht
+// Untergrenzen (Aufwärmen/Cool-down 5 min, Ausdauer-Block 15 min) sind allgemeines Trainingswissen, nicht
 // fachlich geprüft.
 
 export const BUDGET_CHOICES = [30, 45, 60];
@@ -18,7 +18,7 @@ const roleOf = (b) => (b.type === 'cardio' ? b.cardio?.role || 'main' : '');
 /** Geschätzte Sekunden des Plans (routineSeconds), weggelassene Blöcke zählen 0; `opts.tracking` wie bei blockSeconds. */
 export const planSeconds = (blocks, skip = {}, opts) => routineSeconds(blocks, skip, opts);
 
-const FALLBACK = { warm: 'Aufwärmen', cool: 'Cool-down', zone2: 'Zone 2' };
+const FALLBACK = { warm: 'Aufwärmen', cool: 'Cool-down', zone2: 'Ausdauer' };
 const minutes = (sec) => Math.round(sec / 60);
 const cardioSeconds = (b) => (b.items || []).reduce((a, it) => a + (Number(it.seconds) || 0), 0);
 

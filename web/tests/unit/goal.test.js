@@ -107,15 +107,15 @@ test('Wochenplan: Routine je Eintrag, Rückfall über die Art, Bonus, erster Ein
 	assert.equal(planForDay(plan, new Date(2026, 11, 1)), null);
 });
 
-test('goalFromPlan: nur Tage ohne Bonus, Zone 2 aus den Routinen (weglassbare Blöcke zählen)', () => {
-	assert.deepEqual(goalFromPlan(plan, [A, B, M]), { kraft: 2, zone2: 50 });
-	assert.deepEqual(goalFromPlan(plan.map((e) => ({ ...e, optional: false })), [A, B, M]), { kraft: 2, zone2: 95 });
-	assert.deepEqual(goalFromPlan([...plan, { day: 6, time: '10:00', kind: 'kraft', routine: 'rA' }], [A, B, M]), { kraft: 3, zone2: 70 });
+test('goalFromPlan: nur Tage ohne Bonus, Ausdauer aus allen Cardio-Blöcken der Routinen (auch Aufwärmen, weglassbare zählen)', () => {
+	assert.deepEqual(goalFromPlan(plan, [A, B, M]), { kraft: 2, zone2: 60 });
+	assert.deepEqual(goalFromPlan(plan.map((e) => ({ ...e, optional: false })), [A, B, M]), { kraft: 2, zone2: 105 });
+	assert.deepEqual(goalFromPlan([...plan, { day: 6, time: '10:00', kind: 'kraft', routine: 'rA' }], [A, B, M]), { kraft: 3, zone2: 90 });
 	assert.deepEqual(goalFromPlan([], [A]), { kraft: 0, zone2: 0 });
 	assert.deepEqual(goalFromPlan(plan, []), { kraft: 0, zone2: 0 });
 	// Standardvorlagen im Format 1 (noch keine eigenen Routinen) mit Phase a
-	assert.deepEqual(goalFromPlan(DEFAULT_NOTIFY.plan, templates, { exercises }), { kraft: 2, zone2: 56 });
-	assert.deepEqual(goalFromPlan(DEFAULT_NOTIFY.plan, templates, { phaseKey: 'b', exercises }), { kraft: 2, zone2: 40 });
+	assert.deepEqual(goalFromPlan(DEFAULT_NOTIFY.plan, templates, { exercises }), { kraft: 2, zone2: 76 });
+	assert.deepEqual(goalFromPlan(DEFAULT_NOTIFY.plan, templates, { phaseKey: 'b', exercises }), { kraft: 2, zone2: 60 });
 });
 
 test('Wochenübersicht mit goal_log: frühere Wochen behalten ihr Soll', () => {
@@ -128,8 +128,8 @@ test('refreshGoal: neues Soll ab dieser Woche, vergangene Wochen unverändert, g
 	const thu = new Date(2026, 11, 3);
 	const before = [0, 1, 2, 3].map((w) => goalAt(goalLog.get(), new Date(2026, 10, 26 - 7 * w)));
 	let r = refreshGoal({ plan, templates: [A, B, M], exercises, now: thu });
-	assert.deepEqual(r, { goal: { kraft: 2, zone2: 50 }, changed: true });
-	assert.deepEqual(goalLog.get(), [...log, { from: '2026-11-30', kraft: 2, zone2: 50 }]);
+	assert.deepEqual(r, { goal: { kraft: 2, zone2: 60 }, changed: true });
+	assert.deepEqual(goalLog.get(), [...log, { from: '2026-11-30', kraft: 2, zone2: 60 }]);
 	assert.deepEqual([0, 1, 2, 3].map((w) => goalAt(goalLog.get(), new Date(2026, 10, 26 - 7 * w))), before);
 	await goalLog.sync();
 	assert.deepEqual(server.goal_log, goalLog.get());

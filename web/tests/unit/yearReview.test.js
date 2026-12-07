@@ -155,19 +155,19 @@ test('„Neu“ einmal: progress.year merkt den Tag, der spätere gewinnt beim A
 	assert.ok(JSON.stringify(validProgress(m)).length < 10000);
 });
 
-test('Karten: 0 entfällt, Einzahl, Zone 2 in Stunden ab 2 h, Zahlen mit Leerzeichen geschützt', () => {
+test('Karten: 0 entfällt, Einzahl, Ausdauer in Stunden ab 2 h, Zahlen mit Leerzeichen geschützt', () => {
 	const r = { einheiten: { value: 12, kraft: 1 }, soll: { value: 0, weeks: 30 }, bestwerte: { value: 1, exercises: 1 }, zone2: { minutes: 90, perWeek: 2 }, serie: { value: 1, from: '2026-05-04', to: '2026-05-04' } };
 	const c = yearCards(r);
 	assert.deepEqual(c.map((x) => x.key), ['einheiten', 'bestwerte', 'zone2', 'serie']);
-	assert.equal(c[0].sub, 'davon 1 Krafttag');
+	assert.equal(c[0].sub, 'davon 1× Kraft');
 	assert.equal(c[1].title, 'Bestwert');
 	assert.equal(c[1].sub, 'in 1 Übung');
 	assert.equal(c[2].num, '90');
-	assert.equal(c[2].title, 'min Zone 2');
+	assert.equal(c[2].title, 'min Ausdauer');
 	assert.equal(c[3].title, 'Woche längste Serie');
 	assert.equal(c[3].sub, 'im Mai');
 	const big = yearCards({ ...r, zone2: { minutes: 1860, perWeek: 36 } }).find((x) => x.key === 'zone2');
-	assert.deepEqual([big.num, big.title, big.sub], ['31', 'Stunden Zone 2', 'im Schnitt 36 min je Woche']);
+	assert.deepEqual([big.num, big.title, big.sub], ['31', 'Stunden Ausdauer', 'im Schnitt 36 min je Woche']);
 	// keine Punkte, Ranglisten oder Vergleiche
 	for (const x of c) assert.equal(/punkte|rang|platz|besser als|andere/i.test(`${x.title} ${x.sub}`), false);
 });

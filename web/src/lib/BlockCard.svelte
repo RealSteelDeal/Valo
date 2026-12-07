@@ -48,7 +48,7 @@
 
 	const cardioLine = $derived.by(() => {
 		if (block.type !== 'cardio') return '';
-		const role = block.role === 'main' ? (block.zone2 ? 'Zone 2' : 'Hauptteil') : ROLES.find((r) => r.key === block.role)?.label || '';
+		const role = block.role === 'main' ? 'Ausdauer' : ROLES.find((r) => r.key === block.role)?.label || '';
 		const parts = [activityLabel(block.activity) || 'Gerät nach Wahl', `${n(block.minutes) || '?'} min`, role];
 		if (n(block.speed_kmh)) parts.push(`${dec(block.speed_kmh)} km/h`);
 		if (n(block.incline_pct)) parts.push(`${dec(block.incline_pct)} %`);
@@ -80,7 +80,7 @@
 	const emptyText = { sets: 'Noch keine Übung.', check: 'Noch keine Übung.', stretch: 'Noch keine Übung.' };
 </script>
 
-<article class="bcard card" class:optional={block.optional} aria-label="Block {block.name || roleName(block.role, block.zone2)}">
+<article class="bcard card" class:optional={block.optional} aria-label="Block {block.name || roleName(block.role)}">
 	<div class="bhead">
 		{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{/if}
 		<span class="ticon" aria-hidden="true"><Icon /></span>

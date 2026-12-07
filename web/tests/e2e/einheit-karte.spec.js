@@ -177,7 +177,7 @@ test('Abschluss N19: Kennzahlenzeile, zwei Fragen, Teile und Notiz zugeklappt, f
 	await login(page);
 	await startRoutine(page);
 	await endTraining(page);
-	// ohne gelaufene Zone 2 keine „Zone 2 0 min“, wie die Zusammenfassung (Korrektur B2, B24)
+	// ohne gelaufene Ausdauer keine „Ausdauer 0 min“, wie die Zusammenfassung (Korrektur B2, B24)
 	await expect(page.locator('.fin .kpis')).toHaveText(/min · 0\/\d+ Sätze$/);
 	const bar = page.locator('.finbar');
 	await expect(bar.getByRole('button', { name: 'Einheit speichern' })).toBeInViewport();
@@ -191,7 +191,7 @@ test('Abschluss N19: Kennzahlenzeile, zwei Fragen, Teile und Notiz zugeklappt, f
 	// Dezimalminuten: Kennzahl ganzzahlig, im Teaser mit Komma
 	const z2 = await openPart(page, 'Ausdauer');
 	await page.getByLabel('Ausdauer-Minuten').fill('12,5');
-	await expect(page.locator('.fin .kpis')).toContainText('Zone 2 13 min');
+	await expect(page.locator('.fin .kpis')).toContainText('Ausdauer 13 min');
 	await expect(z2.locator('summary')).toContainText('12,5 min');
 	await page.locator('.fin summary', { hasText: 'Notiz' }).click();
 	await page.getByLabel('Notiz zur Einheit').fill('Alles gut');

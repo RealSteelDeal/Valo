@@ -64,7 +64,7 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	await expect(card(page, 'Kraft B').getByRole('checkbox')).toHaveAttribute('aria-checked', 'true'); // auch außerhalb des Plans
 	const week = card(page, 'Woche');
 	await expect(box(week, S24)).toHaveAttribute('aria-checked', 'false');
-	await expect(week).toContainText('Soll: 2 → 2 Krafttage · Zone 2 40 → 85 min');
+	await expect(week).toContainText('Soll: Kraft 2 → 2 · Ausdauer 60 → 115 min');
 	await expect(week.getByText(/^Weitere Vorschläge \(\d\)$/)).toBeVisible(); // Hinweise ohne Änderung nach hinten
 	await expect(page.getByText('Ohne Vorschläge: Mittwoch · Ausdauer')).toBeVisible();
 	// je Zeile nur „Warum?“ (Ablehnen im Warum-Sheet), keine Knopfreihe
@@ -232,10 +232,10 @@ test('„Nur halten?“ schon bei Soll 2 (S4 nur als Kürzen in der Routine)', a
 	await login(page);
 	await open(page);
 	await expect(card(page, 'Woche').getByRole('checkbox', { name: /Halteplan/ })).toHaveCount(0);
-	await page.getByRole('button', { name: 'Nur halten? Halteplan mit 1 Krafttag zeigen' }).click();
-	const halten = box(card(page, 'Woche'), 'Halteplan: 1 Krafttag');
+	await page.getByRole('button', { name: 'Nur halten? Halteplan mit 1× Kraft zeigen' }).click();
+	const halten = box(card(page, 'Woche'), 'Halteplan: 1× Kraft');
 	await expect(halten).toHaveAttribute('aria-checked', 'false');
-	await expect(card(page, 'Woche')).toContainText('Soll: 2 → 1 Krafttag');
+	await expect(card(page, 'Woche')).toContainText('Soll: Kraft 2 → 1 · Ausdauer');
 	await expect(page.getByRole('button', { name: /^Nur halten\?/ })).toHaveCount(0);
 });
 

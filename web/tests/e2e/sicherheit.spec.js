@@ -230,7 +230,7 @@ test('Gesperrt: Einstellungen, Start und Plan zeigen den Zustand statt leerer We
 	await expect(page.locator('a[href="/einstellungen/training"]')).toContainText('Verschlüsselt · auf diesem Gerät gesperrt');
 	await expect(page.locator('a[href="/einstellungen/training"]')).not.toContainText('Noch nicht ausgefüllt');
 	const puls = page.locator('#puls > summary');
-	await expect(puls).toContainText('Zone 2 gesperrt');
+	await expect(puls).toContainText('Ausdauer-Puls gesperrt');
 	await expect(puls).not.toContainText('Health: Gewicht zum Übernehmen');
 	await openSetting(page, 'puls', { goto: false });
 	await expect(page.getByRole('button', { name: 'Ruhepuls messen' })).toBeDisabled();

@@ -78,7 +78,7 @@ export function withGoal(log, goal, now = new Date()) {
 
 /**
  * Soll aus dem Wochenplan: nur Einträge, die nicht Bonus sind. kraft = Anzahl der Tage mit einer
- * Kraft-Routine, zone2 = Summe der Zone-2-Minuten dieser Routinen. Vorlagen im Format 1 werden mit
+ * Kraft-Routine, zone2 = Ausdauer-Minuten dieser Routinen (alle Cardio-Blöcke, seit 7. 12. 2026). Vorlagen im Format 1 werden mit
  * `phaseKey` umgerechnet (Rückfall offline, bevor die eigenen Routinen angelegt sind).
  */
 export function goalFromPlan(plan, list, { phaseKey = 'a', exercises = [] } = {}) {

@@ -129,7 +129,7 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	assert.match(page, /\.it\.sc:not\(:has\(\.tag\)\) \.head \{ grid-template-columns: minmax\(0, 1fr\) auto auto; grid-template-areas: 'name swap more'; \}/);
 	// Zone 2 im Abschluss ganzzahlig
 	assert.match(page, /const z2 = Math\.round\(sections\.filter/);
-	assert.match(page, /z2 > 0 \? \[`Zone 2 \$\{z2\} min`\]/);
+	assert.match(page, /z2 > 0 \? \[`Ausdauer \$\{z2\} min`\]/);
 });
 
 test('Kompakte Reserve-Frage: „Was heißt das?“ als Info-Knopf mit Blase, Erklärung mit [13] bleibt', () => {

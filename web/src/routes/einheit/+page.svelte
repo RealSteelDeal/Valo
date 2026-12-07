@@ -165,7 +165,7 @@
 	let hrTries = 0;
 	let beltOpen = $state(false);
 	let hrSum = $state(null);
-	const ZONE_LABEL = { below: 'unter Zone 2', z2: 'Zone 2', above: 'über Zone 2' };
+	const ZONE_LABEL = { below: 'unter dem Ausdauer-Puls', z2: 'Ausdauer-Puls', above: 'über dem Ausdauer-Puls' };
 
 	const s = $derived(live.s);
 	// Kopie des Plans vom Start: Änderungen an der Routine während der Einheit wirken nicht.
@@ -1051,16 +1051,16 @@
 		return Math.round((t ? secOf(it) - timerLeft(t, now) : s.checks[it.id] ? secOf(it) : 0) / 60);
 	}
 	const loggedSets = $derived(s ? Object.values(s.sets).reduce((a, l) => a + l.length, 0) : 0);
-	// Abschluss (N19): Kennzahlenzeile „64 min · 21/21 Sätze · Zone 2 20 min“, Notiz als Akkordeon, feste Leiste
+	// Abschluss (N19): Kennzahlenzeile „64 min · 21/21 Sätze · Ausdauer 20 min“, Notiz als Akkordeon, feste Leiste
 	const plannedSets = $derived(s ? items.filter((it) => it.type === 'sets' && !skipped(it.block)).reduce((a, it) => a + it.sets, 0) : 0);
 	const finKpis = $derived.by(() => {
 		if (!s?.ended) return [];
-		const z2 = Math.round(sections.filter((x) => x.phase === 'ausdauer' && !skipped(x.block)).reduce((a, x) => a + partMinutes(x.id), 0));
+		const z2 = Math.round(sections.filter((x) => !skipped(x.block)).reduce((a, x) => a + partMinutes(x.id), 0)); // Ausdauer: alle Cardio-Teile
 		const min = Math.round(elapsed / 60);
 		return [
 			min < 1 ? '< 1 min' : `${min} min`,
 			...(plannedSets ? [`${loggedSets}/${plannedSets} Sätze`] : loggedSets ? [`${loggedSets} ${loggedSets === 1 ? 'Satz' : 'Sätze'}`] : []),
-			...(z2 > 0 ? [`Zone 2 ${z2} min`] : []) // wie die Zusammenfassung: keine „Zone 2 0 min“ ohne Soll (Korrektur B2, B24)
+			...(z2 > 0 ? [`Ausdauer ${z2} min`] : []) // wie die Zusammenfassung: keine „Ausdauer 0 min“ ohne Soll (Korrektur B2, B24)
 		];
 	});
 	let noteOpen = $state(false);
@@ -1172,7 +1172,7 @@
 			duration_min: entry.session.duration_min,
 			sets: sets.filter(isWork).length,
 			setsPlanned: entry.session.sets_planned,
-			zone2: cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + c.minutes, 0),
+			zone2: cardio.reduce((a, c) => a + c.minutes, 0), // Ausdauer: alle Cardio-Teile (ein Topf)
 			kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
 			records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before) })),
@@ -1563,11 +1563,11 @@
 		{:else}
 		<section class="card fin" aria-labelledby="fin-title">
 			<h2 id="fin-title">Einheit abschließen</h2>
-			<!-- Kennzahlenzeile (N19): Dauer · Sätze x/y · Zone 2 -->
+			<!-- Kennzahlenzeile (N19): Dauer · Sätze x/y · Ausdauer -->
 			<p class="kpis">{#each finKpis as k, i (k)}{#if i}{' · '}{/if}<span>{k}</span>{/each}</p>
 			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to} min</p>{/if}
 			{#if hrSum}
-				<p class="hrsum" role="status"><Heart aria-hidden="true" />Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Zone 2 ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
+				<p class="hrsum" role="status"><Heart aria-hidden="true" />Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Ausdauer-Puls ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
 			{/if}
 			<div class="rpe">
 				<span class="rq" id="rpe-q">Anstrengung der Einheit</span>

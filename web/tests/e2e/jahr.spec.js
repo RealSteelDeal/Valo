@@ -61,7 +61,7 @@ test('Dein Jahr: Zeile mit „Neu“, Karten zum Durchtippen, je Karte einmal 0,
 	await expect(story).toContainText('1 von');
 	await expect(sheet.getByTestId('year-num')).toHaveText('12');
 	await expect(story).toContainText('Einheiten');
-	await expect(story).toContainText('davon 12 Krafttage');
+	await expect(story).toContainText('davon 12×\u00a0Kraft');
 	await expect.poll(() => pops(page)).toBe(1);
 	await expect.poll(() => db.user.progress?.year).toBe('2026-12-20');
 

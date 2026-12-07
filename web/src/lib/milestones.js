@@ -2,7 +2,7 @@
 // auf die Importe. 25 Meilensteine in 5 Reihen, belohnt wird Dranbleiben nach Plan, nie Belastung (keine Meilensteine
 // für Gewicht, Volumen, Versagen, Anstrengung, Tagesserien, Körperdaten; P3-A13, G). Die Bedingung wird immer neu aus
 // Server-Daten + Outbox gerechnet (P3-A14: nach dem Löschen einer Einheit kann ein Meilenstein wieder offen sein);
-// `users.progress.celebrated` merkt nur, welche Feier schon gezeigt wurde. Aktivitäten außerhalb zählen nicht (P3-A19).
+// `users.progress.celebrated` merkt nur, welche Feier schon gezeigt wurde. Sonstige Aktivitäten zählen nicht (P3-A19).
 // Nie in Mitteilungen, CSV, Health oder Push (Tests).
 
 import { weekSummary, streakSpan, weekMet } from './stats.js';
@@ -17,7 +17,7 @@ export const MILESTONES = [
 	{ series: 'soll', label: 'Wochen mit erfülltem Soll', steps: [10, 25, 50, 100] },
 	{ series: 'einheiten', label: 'Einheiten', steps: [10, 25, 50, 100, 200, 300, 500] },
 	{ series: 'bestwerte', label: 'Bestwerte', steps: [10, 25, 50, 100] },
-	{ series: 'zone2', label: 'Zone 2', steps: [500, 1000, 2500, 5000, 10000] }
+	{ series: 'zone2', label: 'Ausdauer', steps: [500, 1000, 2500, 5000, 10000] }
 ];
 export const MILESTONE_IDS = MILESTONES.flatMap((r) => r.steps.map((n) => `${r.series}-${n}`));
 
@@ -37,11 +37,11 @@ export function milestoneTitle(m) {
 	return `${fmt(n)}\u00a0min`;
 }
 
-/** Ganzer Name ohne Raster: „12 Wochen in Folge“, „25 Wochen mit erfülltem Soll“, „1 000 min Zone 2“. */
+/** Ganzer Name ohne Raster: „12 Wochen in Folge“, „25 Wochen mit erfülltem Soll“, „1 000 min Ausdauer“. */
 export function milestoneName(m) {
 	if (m.series === 'serie') return `${weeks(m.threshold)} in Folge`;
 	if (m.series === 'soll') return `${weeks(m.threshold)} mit erfülltem Soll`;
-	if (m.series === 'zone2') return `${fmt(m.threshold)}\u00a0min Zone 2`;
+	if (m.series === 'zone2') return `${fmt(m.threshold)}\u00a0min Ausdauer`;
 	return milestoneTitle(m);
 }
 

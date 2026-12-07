@@ -12,7 +12,7 @@ export const ACTIVITIES = [
 	{ key: 'laufen', label: 'Laufen (draußen)', fields: ['speed_kmh'] }
 ];
 
-// Draußen ohne Gerät (Zone 2 draußen im Planvorschlag zuhause)
+// Draußen ohne Gerät (Ausdauer draußen im Planvorschlag zuhause)
 export const OUTDOOR_ACTIVITIES = ['gehen', 'laufen'];
 export const isOutdoor = (key) => OUTDOOR_ACTIVITIES.includes(key);
 

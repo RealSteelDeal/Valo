@@ -424,7 +424,7 @@
 		<WeekPlan {plan} {list} reminder={notify.reminder} onchange={changePlan} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
-				Soll: {goal.kraft} {goal.kraft === 1 ? 'Krafttag' : 'Krafttage'} · Zone 2 {goal.zone2} min{#if planChanged}. {sinceText}{/if}
+				Soll: {goal.kraft}× Kraft · Ausdauer {goal.zone2} min{#if planChanged}. {sinceText}{/if}
 			{:else}
 				<!-- „Noch kein Trainingstag“ steht schon in der Karte; hier nur die Folge (keine Dublette, Ebene 1 (8)) -->
 				Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.
@@ -613,7 +613,7 @@
 					<input type="checkbox" role="switch" class="switch" bind:checked={wedCounts} />
 				</label>
 			{/if}
-			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft} {abGoal.kraft === 1 ? 'Krafttag' : 'Krafttage'} · Zone 2 {abGoal.zone2} min.</p>
+			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2} min.</p>
 			<button class="primary big" onclick={adoptAB}>Übernehmen</button>
 			<button class="abskip" onclick={() => (abFor = null)}>Nicht jetzt</button>
 		</div>

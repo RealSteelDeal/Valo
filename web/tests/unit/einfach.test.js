@@ -20,24 +20,29 @@ test('Wortliste: „2 in Reserve“ auf Satzknöpfen und im Verlauf, die CSV-Spa
 	assert.match(rir, /englisch RIR\).*\[13\]/s);
 });
 
-test('Wortliste: „Weiteres Cardio“ und „Weitere Einheiten“ statt Aufwärmen/Extra/Weitere/Cardio', () => {
+test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige Aktivitäten“ – kein „Weiteres Cardio“, „Weitere Einheiten“, „Ausdauer zusammen“', () => {
 	const chart = read('src/lib/WeekChart.svelte');
 	assert.doesNotMatch(chart, /Aufwärmen/);
-	assert.match(chart, /Weiteres Cardio/);
+	assert.match(chart, /<i class="sw z2"><\/i>Ausdauer</);
+	assert.match(chart, /Ausdauer: \$\{k\.zone2\} von \$\{k\.soll\} min/);
+	assert.match(chart, /davon sonstige Aktivitäten:&nbsp;\{k\.outside\}/);
 	const auswertung = read('src/routes/verlauf/+page.svelte');
-	assert.match(auswertung, /<th>Weitere Einheiten<\/th><th>Zone&nbsp;2<\/th><th>Weiteres Cardio<\/th>/);
-	// „Ausdauer zusammen“ (Zone 2 + Weiteres Cardio): Kopf, Tabelle und Diagramm-Tooltip mit demselben Wort, kein „Summe“
-	assert.match(auswertung, /Ausdauer zusammen \{fmtNum\(now\.total/);
-	assert.match(auswertung, /<th>Weiteres Cardio<\/th><th>Ausdauer zusammen<\/th>/);
-	assert.match(chart, /Ausdauer zusammen:&nbsp;\{k\.total\}/);
+	assert.match(auswertung, /<th>KW<\/th><th>Kraft<\/th><th>Ausdauer<\/th><th>Last<\/th>/);
+	assert.match(auswertung, /label: 'Kraft', value/);
+	assert.match(auswertung, /label: 'Ausdauer', value/);
+	assert.match(auswertung, /min sonstige Aktivitäten/);
 	const activity = read('src/routes/koerper/aktivitaet/+page.svelte'); // A45: auch die Erklärung bei den Aktivitäten
-	for (const src of [auswertung, chart, activity]) assert.doesNotMatch(src.replace(/<style[\s\S]*<\/style>/, '').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''), /Summe/);
-	assert.match(activity, /bei „Ausdauer zusammen“ \(WHO-Richtwert 150 min\)/);
+	const strip = (src) => src.replace(/<style[\s\S]*<\/style>/, '').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+	for (const src of [auswertung, chart, activity]) {
+		assert.doesNotMatch(strip(src), /Summe/);
+		assert.doesNotMatch(strip(src), /Weiteres Cardio|Weitere Einheiten|Ausdauer zusammen|Zone 2|Zone&nbsp;2/);
+	}
+	assert.match(activity, /zählen zur Ausdauer und damit auch zum Wochen-Soll \(WHO-Richtwert 150 min\)/);
 	const start = read('src/routes/+page.svelte');
 	assert.doesNotMatch(start, />Extra</);
-	// Satzzeile der Woche (V12 b): „1 weitere Einheit“ zählt Einheiten, nicht Tage
+	// Satzzeile der Woche (V12 b): nur Kraft und Ausdauer
 	assert.match(start, /weekLine\(week\)/);
-	assert.match(read('src/lib/today.js'), /'weitere Einheit', 'weitere Einheiten'/);
+	assert.doesNotMatch(read('src/lib/today.js'), /'weitere Einheit'/);
 });
 
 test('Wortliste: „Anstrengung 7/10“ in Listen, Abschluss und Bearbeiten', () => {
