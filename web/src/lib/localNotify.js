@@ -112,8 +112,8 @@ const fmtNum = (v, digits = 0) => String(Math.round(v * 10 ** digits) / 10 ** di
  */
 export function reminderMessage(kind, name = '', optional = true) {
 	const m = kind === 'ausdauer'
-		? { title: 'Heute ist Ausdauertag', body: `${optional ? 'Optional: ' : ''}Zone 2 nach Plan. Tippen, um die Einheit zu starten.`, url: '/' }
-		: { title: 'Heute ist Krafttag', body: 'Noch keine Einheit erfasst. Tippen, um zu starten.', url: '/' };
+		? { title: 'Heute: Ausdauer', body: `${optional ? 'Optional: ' : ''}Nach Plan, locker im Sprechtempo. Tippen, um die Einheit zu starten.`, url: '/' }
+		: { title: 'Heute: Kraft', body: 'Noch keine Einheit erfasst. Tippen, um zu starten.', url: '/' };
 	return name ? { ...m, title: `Heute: ${name}` } : m;
 }
 /** Konten ab dem Stichtag ohne Schulterwert im Rückblick (Freunde-Paket 5.5, D22; wie `NoShoulder` in scheduled.go). */
@@ -122,10 +122,10 @@ export function weeklyMessage(w) {
 	const title = `Wochenrückblick KW ${w.week}`;
 	if (!w.sessions) return { title, body: 'Diese Woche keine Einheit erfasst. Neue Woche, neuer Anlauf.', url: '/auswertung' };
 	const kraft = w.kraftSoll ? `Kraft ${w.kraft}/${w.kraftSoll}` : `Kraft ${w.kraft}`;
-	const zone2 = w.soll ? `Zone 2 ${fmtNum(w.zone2)}/${w.soll} min` : `Zone 2 ${fmtNum(w.zone2)} min`;
+	const zone2 = w.soll ? `Ausdauer ${fmtNum(w.zone2)}/${w.soll} min` : `Ausdauer ${fmtNum(w.zone2)} min`;
 	// Konten ab dem Stichtag ohne Schulterwert (Freunde-Paket 5.5, D22; wie WeeklyMessage im Go-Backend).
 	const shoulder = w.noShoulder ? '' : ` · Schulter Ø ${fmtNum(w.shoulder, 1)}`;
-	return { title, body: `${kraft} · ${zone2} · Weiteres Cardio ${fmtNum(w.warm)} min${shoulder}`, url: '/auswertung' };
+	return { title, body: `${kraft} · ${zone2}${shoulder}`, url: '/auswertung' };
 }
 
 /**
@@ -160,7 +160,7 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 /**
  * Wochenzahlen wie im Rückblick des Servers (inkl. wartender Einheiten), Soll aus `goal_log`.
  * `fallback` ({ templates, phaseLog }) gilt für Konten ohne goal_log. `activities` (aus `buildActivities`, P4-2):
- * Die zählenden Minuten gehen wie im Go-Rückblick in „Weiteres Cardio“; „keine Einheit“ und der Schulterwert
+ * Die zählenden Minuten gehen wie im Go-Rückblick in die Ausdauer; „keine Einheit“ und der Schulterwert
  * richten sich weiter nur nach den Einheiten.
  */
 export function currentWeek(entries, log, now = new Date(), fallback = {}, activities = []) {
@@ -248,7 +248,7 @@ async function doRefresh(now) {
 	for (const r of Object.keys(reg).filter((r) => r.startsWith('upload|') && !waiting.has(r))) await localCancel(r);
 
 	const entries = knownEntries(data, catalog, { outbox });
-	// Aktivitäten zählen nur im Rückblick („Weiteres Cardio“), nie als Einheit des Tags: die Erinnerung bleibt (G).
+	// Aktivitäten zählen nur im Rückblick (Ausdauer), nie als Einheit des Tags: die Erinnerung bleibt (G).
 	const activities = buildActivities(data, readActivityQueue(), recentActivityUploads(readUploadedActivities(), data.at));
 	const days = new Set(entries.map((e) => dayKey(new Date(e.started))));
 	if (live?.startedAt) days.add(dayKey(new Date(live.startedAt)));

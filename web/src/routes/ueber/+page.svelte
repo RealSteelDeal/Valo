@@ -68,7 +68,7 @@
 		<ul class="plain">
 			<li><b>Kalorien:</b> Grundumsatz nach Schofield (FAO/WHO/UNU 2004), Aktivitäten mit den MET-Werten des 2024 Adult Compendium of Physical Activities; angezeigt als Bereich.</li>
 			<li><b>Körper:</b> BMI nach WHO, eingeordnet nach NICE NG246; Taille zu Größe nach NICE NG246.</li>
-			<li><b>Puls:</b> HFmax nach Tanaka, Zone 2 über die Herzfrequenzreserve (Karvonen) bzw. HFmax; nur zur Orientierung, der Sprechtest entscheidet.</li>
+			<li><b>Puls:</b> HFmax nach Tanaka, Ausdauer-Puls über die Herzfrequenzreserve (Karvonen) bzw. HFmax; nur zur Orientierung, der Sprechtest entscheidet.</li>
 			<li><b>Training:</b> Hinweise, Tipps und Planvorschläge nennen ihre Quellen jeweils unter dem i-Knopf. Die Hilfetexte zu den Übungen sind allgemeines Trainingswissen, nicht fachlich geprüft.</li>
 		</ul>
 	</section>

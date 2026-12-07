@@ -1,6 +1,6 @@
 // Fortschritt der laufenden Einheit (rein, ohne Svelte): Kopfzeile, Übersicht und der kurze Moment beim
 // Abschluss eines Schritts. Jeder Schritt wiegt so viel wie seine geschätzte Arbeitszeit (G), damit 20 min
-// Zone 2 mehr zählen als eine Checkliste. Innerhalb eines Schritts zählen erfasste Arbeitssätze (Aufwärm- und
+// Ausdauer mehr zählen als eine Checkliste. Innerhalb eines Schritts zählen erfasste Arbeitssätze (Aufwärm- und
 // Drop-Sätze nie, sie liegen nicht in s.sets), Häkchen und die gelaufene Zeit eines Timers.
 // Weggelassene Blöcke (s.skip) fallen aus Zähler und Nenner, ein gekürzter Plan zählt mit seinen Werten.
 

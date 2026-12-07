@@ -278,7 +278,7 @@ test('„Wie wird gerechnet?“: Codes aufsteigend, zwei Einträge mit „und“
 	const { readFileSync } = await import('node:fs');
 	const page = readFileSync(new URL('../../src/routes/koerper/aktivitaet/+page.svelte', import.meta.url), 'utf8');
 	assert.ok(!/späteren Update|notyet/.test(page));
-	assert.match(page, /bei „Weitere Einheiten“, die Minuten ab mittlerer Intensität bei „Weiteres Cardio“/);
+	assert.match(page, /Die Minuten ab mittlerer Anstrengung zählen zur Ausdauer und damit auch zum Wochen-Soll/);
 });
 
 // Gemeinsame Testfälle mit backend/push/push_test.go: dieselbe WHO-Regel in JS (countsForWho) und Go (ActivityCountsForWho).

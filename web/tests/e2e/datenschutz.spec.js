@@ -16,7 +16,7 @@ test('ohne Anmeldung erreichbar, ohne TabBar, Platzhalter ohne Umgebungswerte', 
 	await expect(page).toHaveURL(/\/datenschutz$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Datenschutz' })).toBeVisible();
 	await expect(page.locator('nav.tabbar, [data-tabbar]')).toHaveCount(0);
-	await expect(page.getByText(/Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios liegen unverschlüsselt am Server/)).toBeVisible();
+	await expect(page.getByText(/Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten liegen unverschlüsselt am Server/)).toBeVisible();
 	// Abschnitt „Verschlüsselung“ (F-E4): was verschlüsselt ist, nur mit „einrichtest“; der lokale Cache in einem Satz
 	const enc = page.getByTestId('encryption');
 	await expect(enc).toContainText('sobald du die Verschlüsselung einrichtest');
@@ -27,7 +27,7 @@ test('ohne Anmeldung erreichbar, ohne TabBar, Platzhalter ohne Umgebungswerte', 
 	// Mock ohne Hoster-Angabe: die längere Frist ist unbekannt → keine zu kurze Zahl
 	await expect(page.getByTestId('backups')).toHaveText('Sicherungen: Angaben folgen.');
 	await expect(page.getByText(/Endfassung dieser Erklärung wird mit einer Fachperson geklärt/)).toBeVisible();
-	await expect(page.getByText(/^Fassung 7 vom 6\.12\.2026/)).toBeVisible();
+	await expect(page.getByText(/^Fassung 8 vom 7\.12\.2026/)).toBeVisible();
 	// Tabelle „Auf deinem Gerät“: aufklappbar, mit Anmeldung und Kontodaten
 	await page.getByText(/^Kontodaten \(\d+\)$/).click();
 	await expect(page.getByText('pocketbase_auth', { exact: true })).toBeVisible();

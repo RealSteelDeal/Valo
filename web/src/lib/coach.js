@@ -247,11 +247,11 @@ function homeGearText(gear) {
 	return n ? plural(n, 'Gerät', 'Geräte') : 'ohne Gerät';
 }
 
-/** Kurzfassung für die Einstellungen: „2 Krafttage · 60 min · Ganzkörper · 1 Einschränkung“. */
+/** Kurzfassung für die Einstellungen: „2× Kraft · 60 min · Ganzkörper · 1 Einschränkung“. */
 export function coachSummary(c = coach.get()) {
 	const parts = [];
 	if (hasCoach(c)) {
-		if (c.days?.kraft) parts.push(plural(c.days.kraft, 'Krafttag', 'Krafttage'));
+		if (c.days?.kraft) parts.push(`${c.days.kraft}× Kraft`);
 		if (c.minutes) parts.push(`${c.minutes} min`);
 		const split = SPLIT.find((s) => s.key === c.prefs?.split && s.key !== 'egal');
 		if (split) parts.push(split.label);
@@ -284,8 +284,8 @@ const label = (list, key) => (list.find((x) => x.key === key)?.label || '').repl
 export function coachTeasers(form = {}, { kraftDefault = 2 } = {}) {
 	const f = form || {};
 	const time = [
-		f.kraft !== '' && f.kraft != null ? plural(Number(f.kraft), 'Krafttag', 'Krafttage') : '',
-		f.ausdauer !== '' && f.ausdauer != null ? plural(Number(f.ausdauer), 'Ausdauertag', 'Ausdauertage') : '',
+		f.kraft !== '' && f.kraft != null ? `${Number(f.kraft)}× Kraft` : '',
+		f.ausdauer !== '' && f.ausdauer != null ? `${Number(f.ausdauer)}× Ausdauer` : '',
 		f.minutes ? `${f.minutes} min` : ''
 	].filter(Boolean);
 	const goals = GOALS.filter((g) => f.goals?.[g.key] > 0).sort((a, b) => f.goals[b.key] - f.goals[a.key]).map((g) => g.label);
@@ -308,7 +308,7 @@ export function coachTeasers(form = {}, { kraftDefault = 2 } = {}) {
 	return {
 		exp: label(EXPERIENCE, f.experience),
 		time: time.length ? time.join(' · ') : '',
-		timeDefault: `Vorgabe ${plural(kraftDefault, 'Krafttag', 'Krafttage')}`,
+		timeDefault: `Vorgabe ${kraftDefault}× Kraft`,
 		goal: goals.join(' · '),
 		// „Ja“ nennt die Markierung „Ärztlich klären“ (Seite); der Teaser wiederholt sie nicht (keine Dublette)
 		med: MED_TEASER[f.medical_clearance] || '',

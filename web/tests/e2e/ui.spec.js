@@ -755,7 +755,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
 		await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
-		await expect(page.getByRole('radiogroup', { name: 'Zählt als' })).toBeVisible();
+		await expect(page.getByRole('radiogroup', { name: 'Art', exact: true })).toBeVisible();
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
 

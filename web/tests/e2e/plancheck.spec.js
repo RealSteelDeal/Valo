@@ -37,7 +37,7 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	// „Warum?“ zeigt Daten und Quelle
 	await card.getByRole('button', { name: 'Warum: Mittwoch zählt als Bonus' }).click();
 	const why = sheet(page, 'Mittwoch zählt als Bonus');
-	await expect(why).toContainText('Cardio an Bonus-Tagen: 55 min');
+	await expect(why).toContainText('Ausdauer an Bonus-Tagen: 55 min');
 	await expect(why).toContainText('WHO 2020');
 	await expect(why).toContainText('Empfehlung einer Fachgesellschaft'); // Evidenz-Hinweis zur Leitlinie
 	await expect(why.getByRole('link', { name: /Quelle öffnen/ }).first()).toHaveAttribute('href', /^https:\/\//);
@@ -55,7 +55,7 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	await card.getByRole('button', { name: 'Zum Soll zählen' }).click();
 	await expect(page.locator('.toast')).toContainText('Mittwoch zählt jetzt zum Soll');
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 3)?.optional).toBe(false);
-	await expect.poll(() => db.user.goal_log?.at(-1)?.zone2).toBe(85);
+	await expect.poll(() => db.user.goal_log?.at(-1)?.zone2).toBe(115); // Ausdauer = alle Cardio-Blöcke inkl. Aufwärmen
 	await expect(dayRow(page, 'Mittwoch')).not.toHaveAccessibleName(/Bonus/);
 	await expect(card).not.toContainText('Mittwoch zählt als Bonus');
 	await expect(card).toContainText('Ausdauer im Plan: 115 min pro Woche');

@@ -1,6 +1,6 @@
 // „Dein Jahr“ (Erfolge EF-4, Konzept docs/konzepte/erfolge.md H2): rein bis auf die Importe. Einmal im Jahr fünf
 // Zahlen, die es ohnehin gibt – Einheiten, Wochen mit erfülltem Soll (`weekMet`), Bestwerte (dieselbe Zählung wie die
-// Meilensteine), Zone 2 und die längste Serie. Nie Körper-, Puls-, Schulter- oder Kalorienwerte, keine Mitteilung, kein
+// Meilensteine), Ausdauer und die längste Serie. Nie Körper-, Puls-, Schulter- oder Kalorienwerte, keine Mitteilung, kein
 // Vergleich mit anderen; nie in Mitteilungen, CSV, Health oder Push (Tests). Zeitfenster und Mindestanzahl sind (G).
 
 import { weekSummary, weekMet, isoWeek, weekStart } from './stats.js';
@@ -68,7 +68,7 @@ export function yearOffer(entries, { now = new Date(), progress, show = true } =
 	return { year, fresh: !yearSeen(progress, year), end: reviewEnd(year) };
 }
 
-const zone2Of = (e) => (e.cardio || []).filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0);
+const zone2Of = (e) => (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0); // Ausdauer: alle Cardio-Teile
 
 /**
  * Die fünf Kennzahlen des Jahres `year` (rein). entries: aus `buildEntries` (Server + Outbox); goal: Wochen-Soll wie
@@ -83,7 +83,7 @@ const zone2Of = (e) => (e.cardio || []).filter((c) => c.phase === 'ausdauer').re
  * - serie { value (längste Serie im Jahr wie `weekStreak`: pausierte Wochen und Wochen ohne Kraft-Soll unterbrechen
  *   nicht, die laufende Woche auch nicht), from, to (Montag der ersten bzw. letzten Woche, 'YYYY-MM-DD' oder null) }
  */
-export function yearReview(entries, year, { goal, progress, tracking, now = new Date() } = {}) {
+export function yearReview(entries, year, { goal, progress, tracking, now = new Date(), activities } = {}) {
 	const all = (entries || []).filter((e) => { const d = parse(e.started); return !Number.isNaN(d.getTime()) && d <= now; });
 	const list = inYear(all, year, now).sort((a, b) => parse(a.started) - parse(b.started));
 
@@ -97,7 +97,10 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 	}
 	bestwerte.exercises = keys.size;
 
-	const zone2Minutes = list.reduce((a, e) => a + zone2Of(e), 0);
+	// zählende sonstige Aktivitäten gehen in die Ausdauer (ein Topf seit 7. 12. 2026)
+	const acts = (activities || []).filter((a) => { const d = parse(a.started); return !Number.isNaN(d.getTime()) && d <= now; });
+	const actMinutes = acts.filter((a) => a.counts && parse(a.started).getFullYear() === year).reduce((a, x) => a + (Number(x.duration) || 0), 0);
+	const zone2Minutes = list.reduce((a, e) => a + zone2Of(e), 0) + actMinutes;
 	const soll = { value: 0, weeks: 0 };
 	const serie = { value: 0, from: null, to: null };
 	let perWeek = 0;
@@ -107,7 +110,7 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 		const ref = now < yearEnd ? now : yearEnd;
 		const first = weekStart(parse(list[0].started));
 		const span = Math.max(1, Math.round((weekStart(ref) - first) / (7 * DAY)) + 1);
-		const weeks = weekSummary(all, { goal, now: ref, weeks: span }).filter((w) => isoWeek(w.start).year === year);
+		const weeks = weekSummary(all, { goal, now: ref, weeks: span, activities: acts }).filter((w) => isoWeek(w.start).year === year);
 		const paused = pausedOf(progress);
 		// die laufende Woche zählt erst mit, wenn ihr Soll erfüllt ist (wie in der Serie: sie ist noch nicht verfehlt)
 		const running = dayKey(weekStart(now));
@@ -149,20 +152,20 @@ const monthOf = (k) => {
 
 /**
  * Karten zum Durchtippen (rein): je Kennzahl Zahl, Wort und Bezug; Kennzahlen mit 0 entfallen (keine Kachel mit 0,
- * Einfach-Leitlinie 7, G). Zone 2 ab 2 Stunden in Stunden, sonst in Minuten. → [{ key, num, title, sub }]
+ * Einfach-Leitlinie 7, G). Ausdauer ab 2 Stunden in Stunden, sonst in Minuten. → [{ key, num, title, sub }]
  */
 export function yearCards(r) {
 	if (!r) return [];
 	const cards = [];
 	const e = r.einheiten;
-	if (e.value) cards.push({ key: 'einheiten', num: fmt(e.value), title: e.value === 1 ? 'Einheit' : 'Einheiten', sub: e.kraft ? `davon ${nb(e.kraft, 'Krafttag', 'Krafttage')}` : '' });
+	if (e.value) cards.push({ key: 'einheiten', num: fmt(e.value), title: e.value === 1 ? 'Einheit' : 'Einheiten', sub: e.kraft ? `davon ${e.kraft}×\u00a0Kraft` : '' });
 	if (r.soll.value) cards.push({ key: 'soll', num: fmt(r.soll.value), title: r.soll.value === 1 ? 'Woche mit erfülltem Soll' : 'Wochen mit erfülltem Soll', sub: r.soll.weeks ? `von ${nb(r.soll.weeks, 'Woche', 'Wochen')} mit Soll` : '' });
 	if (r.bestwerte.value) cards.push({ key: 'bestwerte', num: fmt(r.bestwerte.value), title: r.bestwerte.value === 1 ? 'Bestwert' : 'Bestwerte', sub: r.bestwerte.exercises ? `in ${nb(r.bestwerte.exercises, 'Übung', 'Übungen')}` : '' });
 	const z = r.zone2;
 	if (z.minutes) {
 		const hours = Math.round(z.minutes / 60);
 		const big = z.minutes >= 120;
-		cards.push({ key: 'zone2', num: fmt(big ? hours : z.minutes), title: big ? 'Stunden Zone 2' : 'min Zone 2', sub: z.perWeek ? `im Schnitt ${fmt(z.perWeek)} min je Woche` : '' });
+		cards.push({ key: 'zone2', num: fmt(big ? hours : z.minutes), title: big ? 'Stunden Ausdauer' : 'min Ausdauer', sub: z.perWeek ? `im Schnitt ${fmt(z.perWeek)} min je Woche` : '' });
 	}
 	const s = r.serie;
 	if (s.value) {

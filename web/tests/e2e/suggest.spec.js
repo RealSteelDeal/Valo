@@ -47,7 +47,7 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	await login(page);
 	const s = await openPreview(page);
 
-	await expect(s.locator('[data-head]')).toHaveText('2 Krafttage · Ganzkörper A/B · je ca. 64 min');
+	await expect(s.locator('[data-head]')).toHaveText('2× Kraft · Ganzkörper A/B · je ca. 64 min');
 	const a = routine(page, 'Ganzkörper · Beine');
 	const b = routine(page, 'Ganzkörper · Rücken');
 	await expect(a.locator('summary')).toContainText('ca. 64 min · 8 Übungen · 18 Sätze'); // 60 min: realistisch geschätzt gekürzt
@@ -65,7 +65,7 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	await expect(s.locator('[data-week-preview] li', { hasText: 'Ruhetag' })).toHaveCount(1);
 	await expect(s.locator('[data-week-preview] .restline [aria-hidden="true"]')).toHaveText('Ruhetage: Di · Do · Sa · So');
 	await expect(s.locator('[data-week-preview] .restline')).toContainText('Ruhetage: Dienstag, Donnerstag, Samstag, Sonntag');
-	await expect(s.getByRole('switch', { name: /Ausdauertag zählt zum Soll/ })).toBeChecked();
+	await expect(s.getByRole('switch', { name: /Ausdauer zählt zum Soll/ })).toBeChecked();
 
 	// Warum? am Latzug: Klären-Hinweis wegen der gespeicherten Schulter-Einschränkung
 	await a.locator('summary').click();
@@ -100,13 +100,13 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Krafttag, 16:00');
 });
 
-test('Plan vorschlagen: zusätzlicher Krafttag Di wird Ruhetag; Zählen abwählen; zweiter Durchlauf mit eindeutigen Namen', async ({ page }) => {
+test('Plan vorschlagen: zusätzliche Kraft-Einheit Di wird Ruhetag; Zählen abwählen; zweiter Durchlauf mit eindeutigen Namen', async ({ page }) => {
 	const plan = [...PLAN, { day: 2, time: '18:00', kind: 'kraft', routine: 'own_gk', optional: false }];
 	const db = await mockApi(page, { preset: preset(plan) });
 	await login(page);
 	const s = await openPreview(page);
 	await expect(s.locator('[data-week-preview] li').nth(1)).toContainText('Ganzkörper · Krafttag → wird Ruhetag');
-	await s.getByRole('switch', { name: /Ausdauertag zählt zum Soll/ }).click();
+	await s.getByRole('switch', { name: /Ausdauer zählt zum Soll/ }).click();
 	await expect(s.locator('[data-week-preview] li').nth(2)).toContainText('(Bonus)');
 	await bar(page).getByRole('button', { name: 'Plan übernehmen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan steht' })).toBeVisible();
@@ -158,12 +158,12 @@ test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübun
 	await btn.click();
 	const why = page.getByRole('dialog', { name: 'Deine Ziele' });
 	// ohne Ziel Muskelaufbau kein „Kraft vor Muskelaufbau“
-	await expect(why).toContainText('Ziel Kraft: die erste Hauptübung jedes Krafttags mit 6–8 Wdh und 2 min Pause.');
+	await expect(why).toContainText('Ziel Kraft: die erste Hauptübung jeder Kraft-Einheit mit 6–8 Wdh und 2 min Pause.');
 	await expect(why).not.toContainText('Kraft vor Muskelaufbau');
 	// Quellen: belegte zuerst, Faustregel und Setzung am Ende
 	await expect(why).toContainText(/Quelle öffnen\s*Faustregel, ohne Beleg\s*Setzung der App, ohne Beleg\s*$/);
-	await expect(why).toContainText('Kraft ist dir wichtiger als Ausdauer: Beim Kürzen kommt Zone 2 (bis 15 min) vor den Sätzen dran.');
-	await expect(why).toContainText(/Ausdauer: Zone 2 an jedem Krafttag/);
+	await expect(why).toContainText('Kraft ist dir wichtiger als Ausdauer: Beim Kürzen kommt die Ausdauer (bis 15 min) vor den Sätzen dran.');
+	await expect(why).toContainText(/Ausdauer: Ausdauer bei jeder Kraft-Einheit/);
 	await page.keyboard.press('Escape');
 	await expect(why).toBeHidden();
 	await expect(line).toBeVisible();
@@ -173,7 +173,7 @@ test('Plan vorschlagen ohne Ziele: keine Ziel-Zeile', async ({ page }) => {
 	await mockApi(page, { preset: preset() });
 	await login(page);
 	const s = await openPreview(page);
-	await expect(s.locator('[data-head]')).toHaveText('2 Krafttage · Ganzkörper A/B · je ca. 64 min');
+	await expect(s.locator('[data-head]')).toHaveText('2× Kraft · Ganzkörper A/B · je ca. 64 min');
 	await expect(s.locator('.pp-head .pp-why')).toHaveCount(0);
 });
 

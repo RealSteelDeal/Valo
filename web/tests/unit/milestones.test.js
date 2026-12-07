@@ -41,19 +41,37 @@ test('Katalog: 25 Meilensteine in 5 Reihen, Kennungen fest (gespeichert in progr
 	assert.ok(sourceOf(55) && sourceOf(84));
 });
 
-test('Einheiten und Zone 2: erreicht am Tag der Einheit, die die Schwelle reicht; Aufwärmen zählt nicht als Zone 2', () => {
+test('Sonstige Aktivitäten: zählende gehen in die Ausdauer-Minuten und ins Soll, nicht zählende und künftige nicht', () => {
+	const list = Array.from({ length: 8 }, (_, i) => ent(at(7 - i, 1), { cardio: z2(50) })); // 400 min
+	const act = (d, duration, counts = true) => ({ started: d.toISOString(), duration, counts });
+	const acts = [act(at(3, 2), 60), act(at(1, 3), 60, false), act(at(0, 5), 200)];
+	const st = milestoneState(list, { goal: KRAFT2, now: NOW, activities: acts });
+	assert.equal(byId(st, 'zone2-500').value, 460, '400 + 60; nicht zählend und nach jetzt nicht');
+	assert.equal(byId(st, 'zone2-500').reached, false);
+	const later = milestoneState(list, { goal: KRAFT2, now: at(0, 6), activities: acts });
+	assert.equal(byId(later, 'zone2-500').reachedAt, key(at(0, 5)), 'am Tag der Aktivität');
+	// Soll nur aus Ausdauer: Woche erst mit der Aktivität erfüllt
+	const one = [ent(at(0, 0), { kind: 'ausdauer', cardio: z2(30) })];
+	const goal = { kraft: 0, zone2: 60 };
+	assert.equal(byId(milestoneState(one, { goal, now: NOW }), 'soll-10').value, 0);
+	assert.equal(byId(milestoneState(one, { goal, now: NOW, activities: [act(at(0, 1), 30)] }), 'soll-10').value, 1);
+});
+
+test('Einheiten und Ausdauer: erreicht am Tag der Einheit, die die Schwelle reicht; Aufwärmen zählt mit (ein Topf seit 7. 12. 2026)', () => {
 	const list = Array.from({ length: 10 }, (_, i) => ent(at(9 - i, 1), { cardio: [...z2(50), { phase: 'aufwaermen', role: 'warm', minutes: 10 }] }));
 	const st = milestoneState(list, { goal: KRAFT2, now: NOW });
 	assert.equal(byId(st, 'einheiten-10').reached, true);
 	assert.equal(byId(st, 'einheiten-10').reachedAt, key(at(0, 1)));
 	assert.equal(byId(st, 'einheiten-25').reached, false);
 	assert.equal(byId(st, 'einheiten-25').value, 10);
-	assert.equal(byId(st, 'zone2-500').reached, true, '10 × 50 min Zone 2');
-	assert.equal(byId(st, 'zone2-500').reachedAt, key(at(0, 1)));
+	assert.equal(byId(st, 'zone2-500').reached, true, '10 × (50 + 10) min Ausdauer');
+	assert.equal(byId(st, 'zone2-500').reachedAt, key(at(1, 1)), 'mit Aufwärmen schon nach 9 Einheiten (540 min)');
 	const nine = milestoneState(list.slice(0, 9), { goal: KRAFT2, now: NOW });
 	assert.equal(byId(nine, 'einheiten-10').reached, false);
-	assert.equal(byId(nine, 'zone2-500').reached, false, '450 min');
-	assert.equal(restText(byId(nine, 'zone2-500')), 'noch 50 min');
+	assert.equal(byId(nine, 'zone2-500').reached, true, '540 min');
+	const eight = milestoneState(list.slice(0, 8), { goal: KRAFT2, now: NOW });
+	assert.equal(byId(eight, 'zone2-500').reached, false, '480 min');
+	assert.equal(restText(byId(eight, 'zone2-500')), 'noch 20 min');
 	assert.equal(restText(byId(nine, 'einheiten-10')), 'noch 1');
 });
 
@@ -119,7 +137,7 @@ test('Serie: Wert gleich streakFor über viele zufällige Verläufe (mit Pausen,
 	}
 });
 
-test('Wochen mit erfülltem Soll: Kraft und Zone 2 (weekMet), Tag der Einheit, die beides schafft; nicht in Folge', () => {
+test('Wochen mit erfülltem Soll: Kraft und Ausdauer (weekMet), Tag der Einheit, die beides schafft; nicht in Folge', () => {
 	const goal = { kraft: 1, zone2: 60 };
 	const list = [];
 	for (let w = 12; w >= 1; w--) {
@@ -128,7 +146,7 @@ test('Wochen mit erfülltem Soll: Kraft und Zone 2 (weekMet), Tag der Einheit, d
 	}
 	const st = milestoneState(list, { goal, now: NOW });
 	assert.equal(byId(st, 'soll-10').reached, true, '11 von 12 Wochen');
-	assert.equal(byId(st, 'soll-10').reachedAt, key(at(2, 2)), 'erst mit der Zone 2 der 10. erfüllten Woche');
+	assert.equal(byId(st, 'soll-10').reachedAt, key(at(2, 2)), 'erst mit der Ausdauer der 10. erfüllten Woche');
 	assert.equal(byId(st, 'soll-25').value, 11);
 	// nur Kraft erfüllt reicht nicht
 	assert.equal(byId(milestoneState(list.filter((e) => e.kind === 'kraft'), { goal, now: NOW }), 'soll-10').value, 0);
@@ -260,7 +278,7 @@ test('Texte: Titel, Name und Rest ohne Umbruch zwischen Zahl und Einheit, ohne B
 	assert.equal(milestoneName(m('soll', 25)), '25 Wochen mit erfülltem Soll');
 	assert.equal(milestoneName(m('einheiten', 100)), '100 Einheiten');
 	assert.equal(milestoneName(m('bestwerte', 10)), '10 Bestwerte');
-	assert.equal(milestoneName(m('zone2', 10000)), '10 000 min Zone 2');
+	assert.equal(milestoneName(m('zone2', 10000)), '10 000 min Ausdauer');
 	assert.equal(restText(m('serie', 4, 3)), 'noch 1 Woche');
 	const all = MILESTONES.flatMap((r) => r.steps.map((n) => milestoneName(m(r.series, n))));
 	for (const t of all) assert.equal(/punkte|rang|platz|besser als|andere/i.test(t), false, t);

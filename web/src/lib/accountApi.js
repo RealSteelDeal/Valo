@@ -306,7 +306,7 @@ export function deleteLines({ sessions = null, routines = 0, exercises = 0, acti
 		sessions == null ? 'alle Einheiten' : sessions ? many(sessions, 'Einheit', 'Einheiten') : '',
 		routines ? many(routines, 'Routine', 'Routinen') : '',
 		exercises ? many(exercises, 'eigene Übung', 'eigene Übungen') : '',
-		activities == null ? 'Aktivitäten außerhalb' : activities ? many(activities, 'Aktivität außerhalb', 'Aktivitäten außerhalb') : '',
+		activities == null ? 'sonstige Aktivitäten' : activities ? many(activities, 'sonstige Aktivität', 'sonstige Aktivitäten') : '',
 		body == null ? 'Körperdaten' : body ? `Körperdaten (${many(body, 'Eintrag', 'Einträge')})` : '',
 		photos == null ? 'Fortschrittsfotos' : photos ? many(photos, 'Fortschrittsfoto', 'Fortschrittsfotos') : '',
 		coach == null || coach ? 'Trainingsprofil' : '',

@@ -27,7 +27,7 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan: PLAN } }) });
 	await login(page);
 	const neu = await openAB(page);
-	await expect(neu.getByRole('radio', { name: /Ganzkörper A\/B/ })).toContainText('Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche');
+	await expect(neu.getByRole('radio', { name: /Ganzkörper A\/B/ })).toContainText('Zwei verschiedene Kraft-Einheiten, jeder Muskel 2× pro Woche');
 	// das Namensfeld liegt unsichtbar unter dem A/B-Hinweis (gleiche Höhe): nicht erreichbar, nicht sichtbar
 	await expect(neu.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
 	await expect(neu.getByLabel('Name')).toBeHidden();
@@ -74,12 +74,12 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	const wed = ab.getByRole('switch', { name: /Mittwoch: Ausdauer zählt zum Wochen-Soll/ });
 	await expect(wed).toBeChecked();
 	await expect(ab.getByText('Für 150 min Ausdauer pro Woche (WHO)')).toBeVisible();
-	await expect(ab.locator('.abnote')).toContainText('Soll pro Woche danach: 2 Krafttage · Zone 2');
+	await expect(ab.locator('.abnote')).toContainText('Soll pro Woche danach: 2× Kraft · Ausdauer');
 	const withWed = await ab.locator('.abnote').textContent();
 	await wed.click();
 	await expect(wed).not.toBeChecked();
-	await expect(ab.locator('.abnote')).toContainText('Zone 2 40 min');
-	expect(withWed).not.toContain('Zone 2 40 min');
+	await expect(ab.locator('.abnote')).toContainText('Ausdauer 60 min'); // je Kraft-Einheit 10 min Aufwärmen + 20 min Ausdauer
+	expect(withWed).not.toContain('Ausdauer 60 min');
 	await wed.click();
 	expect(db.patches.filter((p) => 'notify' in p)).toHaveLength(0);
 

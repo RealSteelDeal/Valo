@@ -1,5 +1,7 @@
 <script>
-	// Sheet „Cardio“ eines Cardio-Blocks: Rolle, Aktivität, Dauer, optionale Intensität, Zone 2.
+	// Sheet „Cardio“ eines Cardio-Blocks: Rolle, Aktivität, Dauer, optionale Intensität.
+	// Das Merkmal `zone2` bleibt für alte Clients am Block (folgt der Rolle), ohne Schalter: seit 7. 12. 2026 zählt jede
+	// Cardio-Minute zur Ausdauer.
 	// Änderungen gehen als Teil-Objekt an onset; der Blockname folgt der Rolle, bis er von Hand geändert wurde.
 	import BottomSheet from './BottomSheet.svelte';
 	import Stepper from './Stepper.svelte';
@@ -19,7 +21,7 @@
 
 	function set(patch) {
 		const next = { ...b, ...patch };
-		if (b.nameAuto && ('role' in patch || 'zone2' in patch)) patch.name = roleName(next.role, next.zone2);
+		if (b.nameAuto && ('role' in patch || 'zone2' in patch)) patch.name = roleName(next.role);
 		onset?.(patch);
 	}
 	const setRole = (role) => role !== b.role && set({ role, zone2: role === 'main' });
@@ -72,10 +74,6 @@
 				</div>
 			{/if}
 
-			<label class="switchrow">
-				<span><b>Zählt als Zone 2</b><small>{b.zone2 ? 'Minuten zählen ins Zone-2-Soll' : 'Zählt nicht ins Zone-2-Soll'}</small></span>
-				<input type="checkbox" role="switch" class="switch" checked={b.zone2} onchange={(e) => set({ zone2: e.currentTarget.checked })} />
-			</label>
 		</div>
 	{/if}
 </BottomSheet>
@@ -99,7 +97,4 @@
 	.ints input { width: 100%; }
 	.ferr { color: var(--destructive-ink); font-size: 13px; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
-	.switchrow b { display: block; font-size: 16px; }
-	.switchrow small { display: block; font-size: 13px; color: var(--mute); }
 </style>

@@ -16,17 +16,20 @@ export const validKg = (kg) => kg >= 0 && kg <= LIMIT.kg;
 export const validReps = (reps) => Number.isInteger(reps) && reps >= 0 && reps <= LIMIT.reps;
 export const validSeconds = (sec) => Number.isInteger(sec) && sec >= 1 && sec <= LIMIT.seconds;
 
-/** Art eines Cardio-Eintrags ↔ (role, phase); phase heißt „zählt als Zone 2“. */
+/**
+ * Art eines Cardio-Eintrags ↔ (role, phase). Seit 7. 12. 2026 zählt jede Cardio-Minute zur Ausdauer: sichtbar sind nur
+ * Aufwärmen | Ausdauer | Cool-down. `phase` bleibt für alte Clients („ausdauer“ beim Hauptteil); ein alter Hauptteil
+ * mit `phase` „aufwaermen“ (früher „Cardio“) zeigt „Ausdauer“ und bleibt unverändert, bis eine andere Art gewählt wird.
+ */
 export const CARDIO_TYPES = [
 	{ key: 'warm', label: 'Aufwärmen', role: 'warm', phase: 'aufwaermen' },
-	{ key: 'zone2', label: 'Zone 2', role: 'main', phase: 'ausdauer' },
-	{ key: 'cardio', label: 'Cardio', role: 'main', phase: 'aufwaermen' },
+	{ key: 'zone2', label: 'Ausdauer', role: 'main', phase: 'ausdauer' },
 	{ key: 'cool', label: 'Cool-down', role: 'cool', phase: 'aufwaermen' }
 ];
-// Altzeilen ohne Rolle: Aufwärmen → warm, Zone 2 → main.
+// Altzeilen ohne Rolle: Aufwärmen → warm, `ausdauer` → main.
 const roleOf = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
-/** Segment-Wert eines Eintrags; eine Kombination außerhalb der vier (Aufwärmen als Zone 2) zählt nach Zone 2. */
-export const cardioType = (c) => (CARDIO_TYPES.find((t) => t.role === roleOf(c) && t.phase === c.phase) || CARDIO_TYPES.find((t) => t.phase === c.phase) || CARDIO_TYPES[1]).key;
+/** Segment-Wert eines Eintrags nach seiner Rolle (`phase` entscheidet nichts mehr). */
+export const cardioType = (c) => (CARDIO_TYPES.find((t) => t.role === roleOf(c)) || CARDIO_TYPES[1]).key;
 export function setCardioType(c, key) {
 	const t = CARDIO_TYPES.find((x) => x.key === key);
 	if (t) { c.role = t.role; c.phase = t.phase; }
@@ -103,7 +106,7 @@ function groupSets(sets, exercises, tpl) {
 // Ablauf der Einheit: Aufwärmen, Hauptteil, Cool-down.
 const sortCardio = (list) => [...list].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
 const cardioForm = (c, id) => ({ id, phase: c.phase || 'ausdauer', role: roleOf(c), device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? numIn(c.speed_kmh) : '', incline_pct: c.incline_pct ? numIn(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' });
-const fallbackName = (kind) => (kind === 'kraft' ? 'Krafttag' : 'Ausdauertag');
+const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 
 /** Server-Einheit (Datensätze von PocketBase) → Formular. Die Vorlage wird auch archiviert gefunden. */
 export function serverToForm({ session, sets, cardio }, catalog) {
@@ -352,7 +355,7 @@ export const plannedSets = (plan) => (plan?.blocks || []).flatMap((b) => b.items
 
 /**
  * Outbox-Eintrag aus dem Nachtragen-Formular, mit denselben Feldern wie eine Einheit aus dem Studio
- * (über applyToPending). Titel = Routinenname bzw. '' (Listen zeigen dann Krafttag/Ausdauertag).
+ * (über applyToPending). Titel = Routinenname bzw. '' (Listen zeigen dann Kraft/Ausdauer).
  */
 export function buildBackfillEntry(form, { routine = null, plan = null, clientId }) {
 	const entry = {

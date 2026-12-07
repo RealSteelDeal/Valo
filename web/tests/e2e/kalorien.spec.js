@@ -53,12 +53,12 @@ test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite un
 	const box = page.locator('.energy');
 	await expect(box).toContainText('≈ 360 kcal aktiv');
 	await expect(box.locator('.eparts li')).toHaveCount(4);
-	await expect(box).toContainText('Zone 2 · 28 min · 6 MET');
+	await expect(box).toContainText('Ausdauer · 28 min · 6 MET');
 	await expect(box).toContainText('Kraft · 22 min · 3,5 MET (3,5–5,8)');
 	await expect(box).toContainText('01214, 01220, 02024, 02054, 02055');
 
 	await page.getByLabel('Watt Eintrag 2').fill('');
-	await expect(box).toContainText('Zone 2 · 28 min · 5 MET (4–6)');
+	await expect(box).toContainText('Ausdauer · 28 min · 5 MET (4–6)');
 
 	await page.goto('/verlauf');
 	expect(nbsp(await page.locator('#kcal > summary').innerText())).toContain('≈ 360'); // Teaser des Akkordeons (V17 b)
@@ -92,9 +92,9 @@ test('Laufband gehen: Codes wie im Compendium, Grenze nach der km/h-Angabe des O
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	const box = page.locator('.energy');
-	await expect(box).toContainText('Zone 2 · 30 min · 3,8 MET');
+	await expect(box).toContainText('Ausdauer · 30 min · 3,8 MET');
 	await expect(box).toContainText('Codes 17355, 02024)');
 	await page.getByLabel('km/h Eintrag 1').fill('4,7');
-	await expect(box).toContainText('Zone 2 · 30 min · 3,5 MET');
+	await expect(box).toContainText('Ausdauer · 30 min · 3,5 MET');
 	await expect(box).toContainText('Codes 17352, 02024)');
 });

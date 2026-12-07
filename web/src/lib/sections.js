@@ -60,15 +60,15 @@ export function withExtras(blocks, extra = []) {
 	return created ? [...out, created] : out;
 }
 
-/** Bezeichnung nach Rolle und Zone 2: Aufwärmen, Zone 2, Cardio (Hauptteil ohne Zone 2), Cool-down. */
+/** Bezeichnung nach Rolle: Aufwärmen, Ausdauer (Hauptteil), Cool-down. */
 export const roleLabel = (item) => {
 	const role = roleOf(item);
-	return role === 'warm' ? 'Aufwärmen' : role === 'cool' ? 'Cool-down' : phaseOf(item) === 'ausdauer' ? 'Zone 2' : 'Cardio';
+	return role === 'warm' ? 'Aufwärmen' : role === 'cool' ? 'Cool-down' : 'Ausdauer';
 };
 
 /**
  * Teile in Plan-Reihenfolge: { id, block, phase, role, label, extra }. Mit `blocks` heißt ein Teil wie
- * sein Block („Zone 2“, „Zone 2 · 2“ …), sonst nach Rolle („Aufwärmen“, „Zone 2“, „Cardio“, „Cool-down“).
+ * sein Block („Ausdauer“, „Ausdauer · 2“ …), sonst nach Rolle („Aufwärmen“, „Ausdauer“, „Cool-down“).
  */
 export function cardioSections(items, blocks = null) {
 	const names = blocks ? Object.fromEntries(blocks.map((b) => [b.id, b.name])) : {};

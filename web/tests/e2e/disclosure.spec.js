@@ -60,8 +60,8 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 	// Seit E2 liegen beide in Akkordeons (Verschlanken N14); auch deren Zeilen sind Aufklapper mit Chevron
 	await openSetting(page, 'koerperprofil');
 	await openSetting(page, 'puls', { goto: false });
-	await expect(page.getByText('Wie wird Zone 2 berechnet?')).toBeVisible();
-	expectOk(await disclosures(page), ['Wie wird gerechnet?', 'Wie wird Zone 2 berechnet?']);
+	await expect(page.getByText('Wie wird der Ausdauer-Puls berechnet?')).toBeVisible();
+	expectOk(await disclosures(page), ['Wie wird gerechnet?', 'Wie wird der Ausdauer-Puls berechnet?']);
 	const kcal = page.locator('#koerperprofil details.disclosure', { hasText: 'Wie wird gerechnet?' });
 	expect(await chevTransform(kcal)).toBe('none');
 	await expect(kcal.locator('.method')).toBeHidden();

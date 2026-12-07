@@ -18,7 +18,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	const neu = sheet(page, 'Neue Routine');
 	// Einfach 3.9: Standardvorlagen unter „Weitere Startpunkte“
 	await neu.getByText('Weitere Startpunkte').click();
-	await neu.getByRole('radio', { name: /Standard Krafttag – Aufbau \(3 Sätze, Zone 2 20 min\)/ }).click();
+	await neu.getByRole('radio', { name: /Standard Kraft – Aufbau \(3 Sätze, Ausdauer 30 min\)/ }).click();
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(neu.getByText('1–60 Zeichen')).toBeVisible();
 	await neu.getByLabel('Name').fill('Kraft B');
@@ -57,14 +57,14 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await expect(block(page, 'Aufwärmen').locator('.crow')).toHaveText('Rad · 8 min · Aufwärmen · 100 W');
 	await settled(page);
 
-	// Zone 2: 25 min Laufband gehen 5,5 km/h
+	// Ausdauer: 25 min Laufband gehen 5,5 km/h (kein Schalter „Zählt als Zone 2“ mehr: alle Cardio-Minuten zählen)
 	await block(page, 'Ausdauer').locator('.crow').click();
 	await cardio.getByRole('radio', { name: 'Laufband gehen' }).click();
 	await cardio.getByLabel('km/h').fill('5,5');
 	await cardio.getByRole('button', { name: 'Dauer: 5 Minuten mehr' }).click();
-	await expect(cardio.getByRole('switch', { name: /Zählt als Zone 2/ })).toBeChecked();
+	await expect(cardio.getByRole('switch', { name: /Zone 2/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');
-	await expect(block(page, 'Ausdauer').locator('.crow')).toHaveText('Laufband gehen · 25 min · Zone 2 · 5,5 km/h');
+	await expect(block(page, 'Ausdauer').locator('.crow')).toHaveText('Laufband gehen · 25 min · Ausdauer · 5,5 km/h');
 	await settled(page);
 
 	// Übung über die Suche hinzufügen
@@ -337,7 +337,7 @@ test('Neue Routine „Leer“: Editor mit leerem Zustand, am Server erst mit dem
 	// Einfach 3.9: „Ganzkörper A/B (empfohlen)“ vorgewählt, darunter die Kopie der Kraft-Routine und „Leer“
 	await expect(neu.getByRole('radio', { name: /^Ganzkörper A\/B \(empfohlen\)/ })).toHaveAttribute('aria-checked', 'true');
 	await expect(neu.locator('.starts > [role=radio]')).toHaveText([/^\s*Ganzkörper A\/B \(empfohlen\)/, 'Kopie von Ganzkörper · Krafttag', 'Leer']);
-	await expect(neu.getByRole('radio', { name: /Standard Ausdauertag/ })).toBeHidden();
+	await expect(neu.getByRole('radio', { name: /Standard Ausdauer/ })).toBeHidden();
 	await neu.getByRole('radio', { name: 'Leer' }).click();
 	await neu.getByLabel('Name').fill('Kraft C');
 	await expect(neu.getByRole('radio', { name: 'Leer' })).toHaveAttribute('aria-checked', 'true');
@@ -350,8 +350,8 @@ test('Neue Routine „Leer“: Editor mit leerem Zustand, am Server erst mit dem
 	await expect(page.getByText('Füge mindestens einen Block hinzu.')).toBeVisible();
 	expect(db.templates).toHaveLength(2);
 
-	await page.getByRole('button', { name: /^Zone 2/ }).click();
-	await expect(block(page, 'Zone 2')).toBeVisible();
+	await page.getByRole('button', { name: /^Ausdauer/ }).click();
+	await expect(block(page, 'Ausdauer')).toBeVisible();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText(/^Gespeichert · gilt ab der nächsten Einheit/)).toBeVisible();
 	await expect(page).toHaveURL(/\/plan\/routine\?id=templates_own_\d+$/);

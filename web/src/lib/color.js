@@ -171,7 +171,7 @@ export const COLOR_ROLES = [
 	{ id: 'accent', label: 'Akzent', hint: 'Knöpfe, Schalter, aktiver Tab, Fortschritt', inkMin: 4.5 },
 	{ id: 'info', label: 'Hinweise', hint: 'Tipps, Info-Kästen, Info-Knopf', inkMin: 4.5, follow: true },
 	{ id: 'icon', label: 'Icons', hint: 'Abschnitts-Icons, Kacheln, Listen', inkMin: 3, follow: true },
-	{ id: 'chart', label: 'Diagramme', hint: 'Hauptreihe (Zone 2, Verlauf), Supersatz A', inkMin: 3 }
+	{ id: 'chart', label: 'Diagramme', hint: 'Hauptreihe (Ausdauer, Verlauf), Supersatz A', inkMin: 3 }
 ];
 const ROLE_IDS = COLOR_ROLES.map((r) => r.id);
 const HEX = /^#[0-9a-f]{6}$/;

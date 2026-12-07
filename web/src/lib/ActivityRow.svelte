@@ -7,8 +7,8 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
 
-	// Listenzeile einer Aktivität außerhalb des Studios (Körper-Tab, /einheiten): Titel = Art, darunter Tag und
-	// Uhrzeit, Dauer · Intensität · Strecke, Badge „außerhalb“ und ggf. „noch nicht hochgeladen“. Hat der Server einen
+	// Listenzeile einer sonstigen Aktivität (außerhalb des Studios) (Körper-Tab, /einheiten): Titel = Art, darunter Tag und
+	// Uhrzeit, Dauer · Intensität · Strecke, Badge „sonstige“ und ggf. „noch nicht hochgeladen“. Hat der Server einen
 	// wartenden Eintrag abgewiesen (`error`), steht statt dessen „Nicht hochgeladen – bitte prüfen“: Ändern oder Löschen hilft.
 	let { a, href } = $props();
 </script>
@@ -19,7 +19,7 @@
 		<span class="top"><b>{activityLabel(a.type)}</b><small class="when">{activityWhen(a.started)}</small></span>
 		<small>{activityLine(a)}</small>
 		<span class="badges">
-			<Badge variant="secondary" class="h-6 w-fit gap-1"><MapPin aria-hidden="true" />außerhalb</Badge>
+			<Badge variant="secondary" class="h-6 w-fit gap-1"><MapPin aria-hidden="true" />sonstige</Badge>
 			{#if a.pending && !a.error}<Badge variant="secondary" class="h-6 w-fit gap-1"><CloudUpload aria-hidden="true" />noch nicht hochgeladen</Badge>{/if}
 		</span>
 		{#if a.pending && a.error}<small class="rejected"><CircleAlert aria-hidden="true" />Nicht hochgeladen – bitte prüfen</small>{/if}

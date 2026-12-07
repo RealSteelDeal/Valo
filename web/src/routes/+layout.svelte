@@ -175,7 +175,7 @@
 		const visible = () => { if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); if (isNative()) refreshIfNewDay(); } };
 		document.addEventListener('visibilitychange', visible);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu, ebenso jede Änderung
-		// der Aktivitäten-Warteschlange (der lokale Wochenrückblick zählt ihre Minuten bei „Weiteres Cardio“).
+		// der Aktivitäten-Warteschlange (der lokale Wochenrückblick zählt ihre Minuten bei der Ausdauer).
 		let t;
 		const replan = () => { clearTimeout(t); t = setTimeout(refreshPush, 2000); };
 		const unOutbox = onOutbox(replan);

@@ -47,7 +47,7 @@ for (const scheme of ['light', 'dark']) {
 		await expect(card).toContainText('Erledigt');
 		await expect(card).not.toContainText('Heute erledigt'); // „Heute“ steht schon als Abschnittsüberschrift darüber
 		await expect(card).toContainText(NAME);
-		await expect(card).toContainText('62 min · Sätze 2/14 · Zone 2 20 min');
+		await expect(card).toContainText('62 min · Sätze 2/14 · Ausdauer 20 min');
 		await expect(card).not.toContainText('noch nicht hochgeladen');
 		await expect(page.locator('.today-card')).toHaveCount(0); // kein „Heute geplant“ mit „Starten“
 		await expect(page.getByRole('button', { name: `${NAME} starten`, exact: true })).toHaveCount(0);
@@ -158,7 +158,7 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine st
 	await mockApi(page, { preset: preset([{ started: justNow(), kind: 'kraft', title: '', template: '', duration_min: 40 }]) });
 	await login(page);
 	const card = page.locator('.today-done');
-	await expect(card).toContainText('Krafttag');
+	await expect(card).toContainText('Kraft');
 	await expect(card).toContainText('40 min');
 	await expect(card.getByRole('button')).toHaveCount(0); // „Nochmal“ verspräche eine Wiederholung des Gezeigten
 	await expect(page.getByRole('button', { name: `${NAME} nochmal starten` })).toHaveCount(0);
@@ -295,7 +295,7 @@ test('Erledigt heute: dieselbe Einheit nicht noch einmal unter „Zuletzt“ (B6
 	]) });
 	await page.setViewportSize({ width: 390, height: 844 });
 	await login(page);
-	await expect(page.locator('.today-done')).toContainText('47 min · Sätze 1/14 · Zone 2 20 min · Schulter 2');
+	await expect(page.locator('.today-done')).toContainText('47 min · Sätze 1/14 · Ausdauer 20 min · Schulter 2');
 	await expect(page.getByText('47 min', { exact: false })).toHaveCount(1);
 	await expect(page.locator('.recent')).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toBeVisible();

@@ -56,8 +56,8 @@ export function recordValue(r) {
 }
 
 /**
- * Kennzahlen der Zusammenfassung (Ebene 1 (3): höchstens 4): Dauer, Sätze, Zone 2, aktive kcal, Puls. Sind schon vier
- * belegt, steht der Puls als Zeile darunter (`hrLine`; Korrektur B2, B24). Zone 2 nur ab mehr als 0 min.
+ * Kennzahlen der Zusammenfassung (Ebene 1 (3): höchstens 4): Dauer, Sätze, Ausdauer, aktive kcal, Puls. Sind schon vier
+ * belegt, steht der Puls als Zeile darunter (`hrLine`; Korrektur B2, B24). Ausdauer nur ab mehr als 0 min.
  */
 export function summaryKpis(sum) {
 	const tiles = ['dauer', (sum.kind === 'kraft' || sum.sets) && 'saetze', sum.zone2 && 'zone2', sum.kcal && 'kcal'].filter(Boolean);

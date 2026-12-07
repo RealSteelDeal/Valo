@@ -21,7 +21,7 @@ const weeksText = (n) => `${n}\u00a0${n === 1 ? 'Woche' : 'Wochen'}`; // Zahl un
  * B3 „Woche geschafft“ (rein): Auslöser ist nur der Übergang durch die gespeicherte Einheit, `before`/`after` = die
  * Woche der Einheit aus `weekSummary` ohne bzw. mit ihr. Kraft-Ist erreicht das Kraft-Soll → „Kraft-Soll geschafft –
  * Serie jetzt n Wochen“ (die Serie hängt am Kraft-Soll); wird dadurch auch `weekMet` wahr → „Woche geschafft – Serie
- * jetzt n Wochen“; erreicht erst eine spätere Einheit den Zone-2-Teil → „Woche geschafft“. Jede weitere Einheit
+ * jetzt n Wochen“; erreicht erst eine spätere Einheit den Ausdauer-Teil → „Woche geschafft“. Jede weitere Einheit
  * derselben Woche löst nichts aus. → null | { kind: 'kraft' | 'woche', text }
  */
 export function weekReached(before, after, { streak = 0 } = {}) {
@@ -41,8 +41,8 @@ export function weekReached(before, after, { streak = 0 } = {}) {
  * `weekSummary` der Start, nicht das Ende (Einheit über Mitternacht von Sonntag auf Montag); die Serie rechnet mit
  * `now` (Ende), damit die laufende Woche zählt. → wie `weekReached`.
  */
-export function weekMoment({ before = [], after = [], goal, paused, now = new Date(), at = now } = {}) {
-	const w = (list) => weekSummary(list, { goal, now: at, weeks: 1 }).at(-1);
+export function weekMoment({ before = [], after = [], goal, paused, now = new Date(), at = now, activities = [] } = {}) {
+	const w = (list) => weekSummary(list, { goal, now: at, weeks: 1, activities }).at(-1);
 	return weekReached(w(before), w(after), { streak: streakFor(after, { goal, now, paused }) });
 }
 
@@ -115,11 +115,11 @@ export const doneId = (e) => startIso(e?.started);
 /**
  * Momente der Startseite (rein, M3a, G): welche beim Öffnen laufen und was danach als gezeigt gilt.
  * - Wochenziel (C2 c → D10 b → C4 c) einmal je Woche, sobald das Kraft-Soll bzw. (ohne Kraft-Soll) die Woche erreicht ist.
- * - Zone 2 (D9 b) einmal je Woche, nur wenn Zone 2 allein erreicht ist (Kraft-Soll noch offen).
+ * - Ausdauer (D9 b, Moment `zone2`) einmal je Woche, nur wenn die Ausdauer allein erreicht ist (Kraft-Soll noch offen).
  * - Trainingstag (D3 b mit D11 b, danach D16 a) einmal je Tag mit geplanter, offener Einheit.
  * - Erledigt (D4 b) je neu erledigter Einheit des Tags.
  * Läuft das Wochenziel, laufen Trainingstag und Erledigt bei diesem Öffnen nicht (sie gelten trotzdem als gezeigt).
- * Gedämpft (`calm`) oder Schalter aus (`show` false): keine Feier, Wochenziel und Zone 2 gelten als gezeigt (sie kommen
+ * Gedämpft (`calm`) oder Schalter aus (`show` false): keine Feier, Wochenziel und Ausdauer gelten als gezeigt (sie kommen
  * später nicht nach). Ohne bekannten Stand der Woche (`week` null) wird nichts gemerkt.
  */
 export function planStart({ week = null, todayKey = '', planned = false, done = [], seen = NO_SEEN, calm = false, show = true } = {}) {

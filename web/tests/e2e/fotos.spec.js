@@ -4,7 +4,7 @@ import { mockApi, login, presetRoutines, presetNewAccount, jpegMarkers, photoHas
 // Fortschrittsfotos in der App (Paket 4, P4-6, Konzept koerper-p4.md 3.4): Foto mit EXIF-GPS aufnehmen → hochgeladene
 // Bytes ohne Metadaten, Raster mit Datei-Token, offline wartend und ohne Duplikat nach Abbruch, Vergleich per Tastatur,
 // Löschen mit Rückfrage, Kontowechsel löscht die Warteschlange, keine Vorschaubilder im Körper-Tab, sehr großes Foto,
-// neue Konten mit Hinweis auf die Verschlüsselung (P4-7, fotos-vault.spec.js; seit F-E4 mit Link zum Einrichten), Datenschutz Fassung 7 (seit EF-4; Fassung 2 nannte die Fotos, Fassung 3 die Verschlüsselung, Fassung 4 die Pausen der Serie, Fassung 5 die Meilensteine, Fassung 6 den Schalter „Erfolge zeigen“). Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
+// neue Konten mit Hinweis auf die Verschlüsselung (P4-7, fotos-vault.spec.js; seit F-E4 mit Link zum Einrichten), Datenschutz Fassung 8 (seit dem einen Topf Kraft/Ausdauer; Fassung 2 nannte die Fotos, Fassung 3 die Verschlüsselung, Fassung 4 die Pausen der Serie, Fassung 5 die Meilensteine, Fassung 6 den Schalter „Erfolge zeigen“, Fassung 7 „Dein Jahr“). Testbilder erzeugt der Browser (Verlauf), keine echten Fotos.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, locale: 'de-AT' });
 
@@ -306,16 +306,16 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 7: Änderungsliste nennt „Dein Jahr“; Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 8: Änderungsliste nennt „sonstige Aktivitäten“; Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	// Seit Erfolge EF-4 zeigt die Seite die Liste der Fassung 7; Fassung 2 (Fotos, Aktivitäten, Messwerte),
-	// Fassung 3 (Verschlüsselung, F-E4), Fassung 4 (Serie pausieren, EF-1), 5 (Meilensteine, EF-2) und 6 (Erfolge zeigen,
-	// EF-3) prüft consentText.test.js
-	await page.getByText('Neu in Fassung 7').click();
+	// Seit dem einen Topf Kraft/Ausdauer zeigt die Seite die Liste der Fassung 8; Fassung 2 (Fotos, Aktivitäten, Messwerte),
+	// Fassung 3 (Verschlüsselung, F-E4), Fassung 4 (Serie pausieren, EF-1), 5 (Meilensteine, EF-2), 6 (Erfolge zeigen,
+	// EF-3) und 7 („Dein Jahr“, EF-4) prüft consentText.test.js
+	await page.getByText('Neu in Fassung 8').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('Dein Jahr');
-	await expect(list).toContainText('zuletzt geöffnet hast (nur Datum)');
+	await expect(list).toContainText('„sonstige Aktivitäten“');
+	await expect(list).toContainText('Neue Daten werden dafür nicht gespeichert');
 	await expect(page.getByText(/Pausen deiner Wochenserie \(nur Datum\); welche Meilensteine dir schon gezeigt wurden \(Kennung und Datum\); ob dir Erfolge gezeigt werden \(an\/aus\); wann du „Dein Jahr“ zuletzt geöffnet hast/)).toBeVisible();
 	await expect(page.getByText(/Angaben zu Körper und Gesundheit \(Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen\) und Fortschrittsfotos verschlüsselt die App/)).toBeVisible();
 });

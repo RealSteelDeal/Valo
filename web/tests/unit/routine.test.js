@@ -238,7 +238,7 @@ test('validateRoutine: Fehler direkt am Feld', () => {
 
 test('Neue Blöcke und Zeilen: Vorgaben je Kachel, Werte der vorigen Zeile', () => {
 	const z2 = newBlock('zone2');
-	assert.deepEqual([z2.type, z2.name, z2.role, z2.zone2, z2.minutes, z2.items.length], ['cardio', 'Zone 2', 'main', true, '20', 1]);
+	assert.deepEqual([z2.type, z2.name, z2.role, z2.zone2, z2.minutes, z2.items.length], ['cardio', 'Ausdauer', 'main', true, '20', 1]);
 	assert.deepEqual([newBlock('cool').name, newBlock('cool').minutes, newBlock('stretch').type, newBlock('check').name], ['Cool-down', '5', 'stretch', 'Checkliste']);
 	const first = newItem('sets', 'bp', null, exercises);
 	assert.deepEqual([first.sets, first.repsFrom, first.repsTo, first.rest, first.group], ['3', '10', '12', '90', '']);
@@ -259,8 +259,8 @@ test('Startpunkte (Einfach 3.9): A/B empfohlen, Kopie der Kraft-Routine, Leer; d
 	];
 	const opts = starterOptions(templates, own);
 	assert.deepEqual(opts.filter((o) => !o.more).map((o) => o.label), ['Ganzkörper A/B (empfohlen)', 'Kopie von Kraft A', 'Leer']);
-	assert.deepEqual(opts.filter((o) => o.more).map((o) => o.label), ['Standard Krafttag – Einstieg (2 Sätze, Zone 2 28 min)', 'Standard Krafttag – Aufbau (3 Sätze, Zone 2 20 min)', 'Standard Ausdauertag', 'Kopie von Ausdauer', 'Kopie von Kraft B']);
-	assert.equal(opts.find((o) => o.key === 'ab').hint, 'Zwei verschiedene Krafttage, jeder Muskel 2× pro Woche');
+	assert.deepEqual(opts.filter((o) => o.more).map((o) => o.label), ['Standard Kraft – Einstieg (2 Sätze, Ausdauer 38 min)', 'Standard Kraft – Aufbau (3 Sätze, Ausdauer 30 min)', 'Standard Ausdauer', 'Kopie von Ausdauer', 'Kopie von Kraft B']);
+	assert.equal(opts.find((o) => o.key === 'ab').hint, 'Zwei verschiedene Kraft-Einheiten, jeder Muskel 2× pro Woche');
 	assert.deepEqual(starterOptions(templates.filter((t) => t.key !== 'gk')).map((o) => o.key), ['ab', 'empty', 'ausdauer'], 'A/B kommt aus dem Planvorschlag, braucht keine Standardvorlage');
 	assert.deepEqual(starterRoutine('empty', templates, exercises), { kind: 'kraft', blocks: [] });
 	const a = starterRoutine('einstieg', templates, exercises);
@@ -412,7 +412,7 @@ test('starterAB (Planvorschlag, 2 Krafttage, 75 min): Supersätze A–D, Sätze,
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
 	ab.forEach((r, d) => {
 		assert.equal(r.kind, 'kraft');
-		assert.deepEqual(r.blocks.map((b) => [b.type, b.name]), [['cardio', 'Aufwärmen'], ['check', 'Schulter-Vorbereitung'], ['sets', 'Kraft'], ['cardio', 'Zone 2']]);
+		assert.deepEqual(r.blocks.map((b) => [b.type, b.name]), [['cardio', 'Aufwärmen'], ['check', 'Schulter-Vorbereitung'], ['sets', 'Kraft'], ['cardio', 'Ausdauer']]);
 		assert.deepEqual(r.blocks[0].items.map((i) => [i.exercise, i.seconds]), [['warm', 600]]);
 		assert.deepEqual(r.blocks.find((b) => b.type === 'check').items.map((i) => [i.exercise, i.sets, i.reps]), [['ar', 1, '15'], ['pa', 1, '15'], ['fp', 1, '15']], 'aus der bisherigen Kraft-Routine');
 		assert.equal(zone2Minutes(r), 20);

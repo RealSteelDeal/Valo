@@ -608,7 +608,7 @@
 			<section class="ob-body">
 				<div class="ob-q">
 					<p class="ob-qhead" id="ob-exp"><b>Wie lange trainierst du schon Kraft?</b>{@render info('exp', 'Erfahrung')}</p>
-					{@render why('Danach richtet sich die Vorgabe für die Zahl der Krafttage [2]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
+					{@render why('Danach richtet sich die Vorgabe für die Zahl der Kraft-Einheiten [2]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
 					<div class="ob-cards" role="radiogroup" aria-labelledby="ob-exp">
 						{#each EXPERIENCE as o (o.key)}
 							<ChoiceCard title={o.label} checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)} />
@@ -616,12 +616,12 @@
 					</div>
 				</div>
 				<div class="ob-q ob-row">
-					<span class="ob-lbl">Krafttage pro Woche</span>
-					<Stepper value={kraftView} min={1} max={6} label="Krafttage pro Woche" onchange={(v) => (form.kraft = v)} />
+					<span class="ob-lbl">Kraft: Tage pro Woche</span>
+					<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" onchange={(v) => (form.kraft = v)} />
 				</div>
-				{#if Number(kraftView) === 1}<p class="ob-small" role="note">Leitlinien nennen mindestens 2 Krafttage pro Woche.</p>{/if}
+				{#if Number(kraftView) === 1}<p class="ob-small" role="note">Leitlinien nennen mindestens 2× Kraft pro Woche.</p>{/if}
 				<div class="ob-q">
-					<span class="ob-lbl" id="ob-min">Minuten je Krafttag</span>
+					<span class="ob-lbl" id="ob-min">Minuten je Kraft-Einheit</span>
 					<div class="ob-chips" role="radiogroup" aria-labelledby="ob-min">
 						{#each MINUTES as m (m)}
 							<Chip checked={minutesView === m} onclick={() => (form.minutes = m)}>{m}</Chip>
@@ -653,8 +653,8 @@
 					</label>
 				{/if}
 				<div class="ob-q ob-row">
-					<span class="ob-lbl">Ausdauertage pro Woche</span>
-					<Stepper value={ausdauerView} min={0} max={6} label="Ausdauertage pro Woche" onchange={(v) => (form.ausdauer = v)} />
+					<span class="ob-lbl">Ausdauer: Tage pro Woche</span>
+					<Stepper value={ausdauerView} min={0} max={6} label="Ausdauer: Tage pro Woche" onchange={(v) => (form.ausdauer = v)} />
 				</div>
 				{#if chosenGoals.length}
 					<Disclosure variant="info" summary="Gewichten">
@@ -741,9 +741,9 @@
 					<PlanPreview {result} exercises={catalog.exercises} {list} {currentCheck} bind:counts onease={bodyOk ? easeNotNeeded : null} />
 					<Disclosure variant="info" summary="Rahmen ändern">
 						<p class="ob-small">Ändert dein Trainingsprofil sofort; der Vorschlag rechnet neu.</p>
-						<div class="ob-row"><span class="ob-lbl">Krafttage</span><Stepper value={kraftView} min={1} max={6} label="Krafttage" onchange={(v) => frame('kraft', v)} /></div>
-						<div class="ob-row"><span class="ob-lbl">Ausdauertage</span><Stepper value={String(result.frame.ausdauer)} min={0} max={6} label="Ausdauertage" onchange={(v) => frame('ausdauer', v)} /></div>
-						<span class="ob-lbl" id="ob-fmin">Minuten je Krafttag</span>
+						<div class="ob-row"><span class="ob-lbl">Kraft: Tage pro Woche</span><Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" onchange={(v) => frame('kraft', v)} /></div>
+						<div class="ob-row"><span class="ob-lbl">Ausdauer: Tage pro Woche</span><Stepper value={String(result.frame.ausdauer)} min={0} max={6} label="Ausdauer: Tage pro Woche" onchange={(v) => frame('ausdauer', v)} /></div>
+						<span class="ob-lbl" id="ob-fmin">Minuten je Kraft-Einheit</span>
 						<div class="ob-chips" role="radiogroup" aria-labelledby="ob-fmin">
 							{#each MINUTES as m (m)}<Chip checked={result.frame.minutes === m} onclick={() => frame('minutes', m)}>{m}</Chip>{/each}
 						</div>

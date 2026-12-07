@@ -2,7 +2,7 @@
 // auf die Importe. 25 Meilensteine in 5 Reihen, belohnt wird Dranbleiben nach Plan, nie Belastung (keine Meilensteine
 // für Gewicht, Volumen, Versagen, Anstrengung, Tagesserien, Körperdaten; P3-A13, G). Die Bedingung wird immer neu aus
 // Server-Daten + Outbox gerechnet (P3-A14: nach dem Löschen einer Einheit kann ein Meilenstein wieder offen sein);
-// `users.progress.celebrated` merkt nur, welche Feier schon gezeigt wurde. Aktivitäten außerhalb zählen nicht (P3-A19).
+// `users.progress.celebrated` merkt nur, welche Feier schon gezeigt wurde. Sonstige Aktivitäten zählen nicht (P3-A19).
 // Nie in Mitteilungen, CSV, Health oder Push (Tests).
 
 import { weekSummary, streakSpan, weekMet } from './stats.js';
@@ -17,7 +17,7 @@ export const MILESTONES = [
 	{ series: 'soll', label: 'Wochen mit erfülltem Soll', steps: [10, 25, 50, 100] },
 	{ series: 'einheiten', label: 'Einheiten', steps: [10, 25, 50, 100, 200, 300, 500] },
 	{ series: 'bestwerte', label: 'Bestwerte', steps: [10, 25, 50, 100] },
-	{ series: 'zone2', label: 'Zone 2', steps: [500, 1000, 2500, 5000, 10000] }
+	{ series: 'zone2', label: 'Ausdauer', steps: [500, 1000, 2500, 5000, 10000] }
 ];
 export const MILESTONE_IDS = MILESTONES.flatMap((r) => r.steps.map((n) => `${r.series}-${n}`));
 
@@ -37,11 +37,11 @@ export function milestoneTitle(m) {
 	return `${fmt(n)}\u00a0min`;
 }
 
-/** Ganzer Name ohne Raster: „12 Wochen in Folge“, „25 Wochen mit erfülltem Soll“, „1 000 min Zone 2“. */
+/** Ganzer Name ohne Raster: „12 Wochen in Folge“, „25 Wochen mit erfülltem Soll“, „1 000 min Ausdauer“. */
 export function milestoneName(m) {
 	if (m.series === 'serie') return `${weeks(m.threshold)} in Folge`;
 	if (m.series === 'soll') return `${weeks(m.threshold)} mit erfülltem Soll`;
-	if (m.series === 'zone2') return `${fmt(m.threshold)}\u00a0min Zone 2`;
+	if (m.series === 'zone2') return `${fmt(m.threshold)}\u00a0min Ausdauer`;
 	return milestoneTitle(m);
 }
 
@@ -56,7 +56,7 @@ export function restText(m) {
 	return `noch\u00a0${fmt(r)}`;
 }
 
-const zone2Of = (e) => (e.cardio || []).filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0);
+const zone2Of = (e) => (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0); // Ausdauer: alle Cardio-Teile
 
 /**
  * Bestwerte je Einheit, chronologisch gegen alle früheren nachgerechnet (`findRecords` je Übung, ohne „Zum ersten
@@ -98,21 +98,25 @@ export function countRecords(entries, tracking, { from } = {}) {
  * Wochen seit der ersten Einheit mit dem Tag, an dem das Kraft-Soll (`kraftAt`) bzw. das ganze Soll (`metAt`,
  * `weekMet`) erreicht wurde: der Tag der Einheit, mit der es reichte (nicht der Wochenschluss).
  */
-function weekRows(entries, { goal, now }) {
-	const all = weekSummary(entries, { goal, now, weeks: Math.max(2, streakSpan(entries, now)) });
+function weekRows(entries, { goal, now, activities = [] }) {
+	const all = weekSummary(entries, { goal, now, weeks: Math.max(2, streakSpan(entries, now)), activities });
+	const events = [
+		...entries.map((e) => ({ started: e.started, kraft: e.kind === 'kraft', minutes: zone2Of(e) })),
+		...activities.filter((a) => a.counts).map((a) => ({ started: a.started, kraft: false, minutes: Number(a.duration) || 0 }))
+	].sort((a, b) => parse(a.started) - parse(b.started));
 	let i = 0;
 	return all.map((w, idx) => {
 		const end = new Date(w.start);
 		end.setDate(end.getDate() + 7);
-		while (i < entries.length && parse(entries[i].started) < w.start) i++;
+		while (i < events.length && parse(events[i].started) < w.start) i++;
 		let kraft = 0;
 		let zone2 = 0;
 		let kraftAt = null;
 		let metAt = null;
-		for (let j = i; j < entries.length && parse(entries[j].started) < end; j++) {
-			const e = entries[j];
-			if (e.kind === 'kraft') kraft++;
-			zone2 += zone2Of(e);
+		for (let j = i; j < events.length && parse(events[j].started) < end; j++) {
+			const e = events[j];
+			if (e.kraft) kraft++;
+			zone2 += e.minutes;
 			const day = dayKey(parse(e.started));
 			if (!kraftAt && w.kraftSoll > 0 && kraft >= w.kraftSoll) kraftAt = day;
 			if (!metAt && weekMet({ ...w, kraft, zone2 })) metAt = day;
@@ -124,11 +128,12 @@ function weekRows(entries, { goal, now }) {
 /**
  * Stand aller 25 Meilensteine (rein). entries: aus `buildEntries` (Server + Outbox), künftige zählen nicht;
  * goal: Wochen-Soll wie `weekSummary` (Funktion Montag → { kraft, zone2 } oder Objekt); paused: Woche → pausiert
- * (`pausedOf`); tracking: Übungs-Key → Erfassungsart; progress: Kontofeld (für `celebrated`).
+ * (`pausedOf`); tracking: Übungs-Key → Erfassungsart; progress: Kontofeld (für `celebrated`); activities: aus
+ * `buildActivities` – zählende sonstige Aktivitäten gehen in die Ausdauer-Minuten und ins Soll (ein Topf).
  * Serie wie `weekStreak` mit Pausen, aber über die ganze Zeit: erreicht, sobald sie einmal so lang war; `value` ist die
  * laufende Serie (für „noch n“). → [{ id, series, threshold, value, reached, reachedAt ('YYYY-MM-DD' | null), celebrated }]
  */
-export function milestoneState(entries, { goal, now = new Date(), paused, tracking, progress } = {}) {
+export function milestoneState(entries, { goal, now = new Date(), paused, tracking, progress, activities } = {}) {
 	const list = [...(entries || [])]
 		.filter((e) => { const d = parse(e.started); return !Number.isNaN(d.getTime()) && d <= now; })
 		.sort((a, b) => parse(a.started) - parse(b.started));
@@ -138,9 +143,14 @@ export function milestoneState(entries, { goal, now = new Date(), paused, tracki
 	const reach = (s, v, day) => { for (const n of stepsOf(s)) if (v >= n && !at[s][n]) at[s][n] = day; };
 
 	list.forEach((e, i) => reach('einheiten', i + 1, dayKey(parse(e.started))));
-	for (const e of list) {
-		value.zone2 += zone2Of(e);
-		reach('zone2', value.zone2, dayKey(parse(e.started)));
+	const acts = (activities || []).filter((a) => { const d = parse(a.started); return !Number.isNaN(d.getTime()) && d <= now; });
+	const minutes = [
+		...list.map((e) => ({ started: e.started, minutes: zone2Of(e) })),
+		...acts.filter((a) => a.counts).map((a) => ({ started: a.started, minutes: Number(a.duration) || 0 }))
+	].sort((a, b) => parse(a.started) - parse(b.started));
+	for (const m of minutes) {
+		value.zone2 += m.minutes;
+		reach('zone2', value.zone2, dayKey(parse(m.started)));
 	}
 	for (const { entry, count } of recordTimeline(list, tracking)) {
 		value.bestwerte += count;
@@ -148,7 +158,7 @@ export function milestoneState(entries, { goal, now = new Date(), paused, tracki
 	}
 	if (list.length) {
 		let run = 0;
-		for (const { week: w, kraftAt, metAt, last } of weekRows(list, { goal, now })) {
+		for (const { week: w, kraftAt, metAt, last } of weekRows(list, { goal, now, activities: acts })) {
 			if (metAt) reach('soll', ++value.soll, metAt);
 			if (!(w.kraftSoll > 0)) continue;
 			if (kraftAt) reach('serie', ++run, kraftAt);

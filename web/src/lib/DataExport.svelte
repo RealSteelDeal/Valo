@@ -1,6 +1,6 @@
 <!--
 	Einstellungen → Konto → „Daten“ (Verschlanken N14, Konzept Einfach 3.0): die CSV-Exporte an einem Ort.
-	Einheiten (eine Zeile pro Satz, Cardio-Teil und Aktivität außerhalb, inkl. noch nicht hochgeladener) und
+	Einheiten (eine Zeile pro Satz, Cardio-Teil und sonstiger Aktivität, inkl. noch nicht hochgeladener) und
 	Körperdaten (mit eigenen Messwerten am Ende). Auswertung und Körper verlinken hierher.
 	active: erst laden, wenn das Akkordeon offen ist (der Abruf aller Einheiten soll die Einstellungen nicht bremsen).
 -->
@@ -73,10 +73,10 @@
 	<p class="mute">Für Excel: Semikolon und Dezimalkomma. Ohne Trainingsprofil und ohne Notizen zu Aktivitäten.</p>
 	<div class="part">
 		<h5>Einheiten</h5>
-		<p>Eine Zeile pro Satz, Cardio-Teil und Aktivität außerhalb des Studios, mit Datum in jeder Zeile.</p>
+		<p>Eine Zeile pro Satz, Cardio-Teil und sonstiger Aktivität, mit Datum in jeder Zeile.</p>
 		{#if data}
 			{#if data.offline}<p class="mute offl" role="status" data-export-offline><CloudOff aria-hidden="true" />{data.at ? `Stand vom ${fmtWhen(data.at)}` : 'Ohne Netz noch keine Einheiten geladen'}</p>{/if}
-			<p class="mute counts">{plural(entries.length, 'Einheit', 'Einheiten')}{#if activities.length}{' · '}{plural(activities.length, 'Aktivität', 'Aktivitäten')}&nbsp;außerhalb{/if} · {plural(rows, 'Zeile', 'Zeilen')}{#if span}{' · '}{fmtDate(span[0])} bis {fmtDate(span[1])}{/if}</p>
+			<p class="mute counts">{plural(entries.length, 'Einheit', 'Einheiten')}{#if activities.length}{' · '}{plural(activities.length, 'sonstige Aktivität', 'sonstige Aktivitäten')}{/if} · {plural(rows, 'Zeile', 'Zeilen')}{#if span}{' · '}{fmtDate(span[0])} bis {fmtDate(span[1])}{/if}</p>
 			{#if pending}<p class="mute">Noch nicht Hochgeladenes ist enthalten und in der Spalte „Status“ markiert.</p>{/if}
 		{:else}
 			<Skeleton kind="lines" rows={2} label="Daten werden geladen …" testid="export-skeleton" />

@@ -489,7 +489,7 @@
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	const COUNTS_AS = [{ key: 'kraft', label: 'Krafttag' }, { key: 'ausdauer', label: 'Ausdauertag' }];
+	const COUNTS_AS = [{ key: 'kraft', label: 'Kraft' }, { key: 'ausdauer', label: 'Ausdauer' }];
 </script>
 
 {#snippet routineSub()}
@@ -506,7 +506,7 @@
 		<section class="card fields">
 			<h2 class="what tl-card-title">Was hast du gemacht?</h2>
 			<!-- Auswahlkarte im Look von ChoiceCard (E9, koerper-p4.md 3.1.1); ein Link, weil sie in ein eigenes Formular führt -->
-			<a class="tl-choice outside" href="/koerper/aktivitaet?neu&von=einheiten"><Footprints aria-hidden="true" /><span class="tl-choice-body"><b>Aktivität außerhalb des Studios</b><small>z. B. Radfahren, Wandern, Schwimmen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+			<a class="tl-choice outside" href="/koerper/aktivitaet?neu&von=einheiten"><Footprints aria-hidden="true" /><span class="tl-choice-body"><b>Sonstige Aktivität</b><small>z. B. Radfahren, Wandern, Schwimmen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 			{#if routineList.length}
 			<label>Routine
 				<select bind:value={pick.routineId} onchange={() => { pick.kind = picked?.kind === 'ausdauer' ? 'ausdauer' : pick.kind; pickDefaults(); }}>
@@ -516,11 +516,11 @@
 			</label>
 			{/if}
 			{#if picked}
-				<p class="mute counts">Zählt als {picked.kind === 'ausdauer' ? 'Ausdauertag' : 'Krafttag'}</p>
+				<p class="mute counts">Art: {picked.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft'}</p>
 			{:else}
 				<div class="field">
-					<span>Zählt als</span>
-					<Segment options={COUNTS_AS} value={pick.kind} label="Zählt als" onchange={(k) => (pick.kind = k)} />
+					<span>Art</span>
+					<Segment options={COUNTS_AS} value={pick.kind} label="Art" onchange={(k) => (pick.kind = k)} />
 				</div>
 			{/if}
 			<label>Datum und Startzeit
@@ -647,7 +647,7 @@
 			<SectionTitle icon={Activity} title="Puls" class="sec" />
 			<section class="card hrinfo">
 				{#if hrInfo}
-					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Zone 2 ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2} min · darüber {hrInfo.zones.above} min · darunter {hrInfo.zones.below} min</small>{/if}</p>
+					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Ausdauer-Puls ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2} min · darüber {hrInfo.zones.above} min · darunter {hrInfo.zones.below} min</small>{/if}</p>
 					{#if hrInfo.source === 'health'}
 						<p class="mute src">Aus Apple Health übernommen{hrInfo.meta?.source ? ` (Quelle: ${hrInfo.meta.source})` : ''}, nicht änderbar.</p>
 						{#if hrInfo.meta}<p class="mute src">{importInfo(hrInfo.meta)}{hrInfo.meta.filled ? ' · Lücken bis 60 s mit dem letzten Wert gefüllt' : ''}</p>{/if}

@@ -1,7 +1,7 @@
 import { pb } from './pb.js';
 import { countsAsSet } from './sets.js';
 
-// Kennzahlen einer Einheit: erledigte/geplante Sätze, Zone-2-Minuten, Anstrengung
+// Kennzahlen einer Einheit: erledigte/geplante Sätze, Ausdauer-Minuten (alle Cardio-Teile, seit 7. 12. 2026), Anstrengung
 // (Session-RPE nach Foster 2001) und Trainingslast = Anstrengung × Dauer in Minuten.
 
 export const RPE_ANCHORS = { 1: 'sehr, sehr leicht', 2: 'leicht', 3: 'moderat', 4: 'etwas schwer', 5: 'schwer', 7: 'sehr schwer', 10: 'maximal' };
@@ -13,9 +13,12 @@ export function rpeLabel(v) {
 	return '';
 }
 
+/** Ausdauer-Minuten: alle Cardio-Teile zählen (ein Topf, 7. 12. 2026; vorher nur `phase` „ausdauer“). */
+export const cardioMinutes = (list = []) => (list || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
+
 export const sessionLoad = (rpe, minutes) => (rpe >= 1 && minutes > 0 ? Math.round(rpe * minutes) : 0);
 
-/** Sätze (nur Arbeitssätze) und Zone-2-Minuten je Einheit (Server). Ohne Netz: leeres Ergebnis. */
+/** Sätze (nur Arbeitssätze) und Ausdauer-Minuten je Einheit (Server). Ohne Netz: leeres Ergebnis. */
 export async function loadSessionStats(ids) {
 	const out = Object.fromEntries(ids.map((id) => [id, { sets: 0, zone2: 0, cardio: [] }]));
 	if (!ids.length) return out;
@@ -29,7 +32,7 @@ export async function loadSessionStats(ids) {
 		for (const c of cardio) {
 			if (!out[c.session]) continue;
 			out[c.session].cardio.push(c);
-			if (c.phase === 'ausdauer') out[c.session].zone2 += Number(c.minutes) || 0;
+			out[c.session].zone2 += Number(c.minutes) || 0;
 		}
 	} catch {
 		return {}; // offline: Zeile zeigt nur, was an der Einheit selbst hängt
@@ -41,16 +44,16 @@ export async function loadSessionStats(ids) {
 export const pendingStats = (o) => ({
 	sets: o.sets.filter(countsAsSet).length,
 	cardio: o.cardio,
-	zone2: o.cardio.filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0)
+	zone2: cardioMinutes(o.cardio)
 });
 
-/** Kurzzeile für Listen, z. B. „Sätze 14/14 · Zone 2 28 min“ (geschützte Leerzeichen: „Zone 2 28 min“ bricht nie um). */
+/** Kurzzeile für Listen, z. B. „Sätze 14/14 · Ausdauer 38 min“ (geschützte Leerzeichen: „Ausdauer 38 min“ bricht nie um). */
 export function summaryParts({ kind, sets, setsPlanned, zone2, kcal }) {
 	const parts = [];
 	// sets undefined = noch nicht geladen bzw. offline: Strich statt falscher 0
 	if (sets == null) { if (kind === 'kraft') parts.push(`Sätze –${setsPlanned ? `/${setsPlanned}` : ''}`); }
 	else if (kind === 'kraft' || sets) parts.push(`Sätze ${sets}${setsPlanned ? `/${setsPlanned}` : ''}`);
-	if (zone2) parts.push(`Zone\u00a02\u00a0${Math.round(zone2)}\u00a0min`);
+	if (zone2) parts.push(`Ausdauer\u00a0${Math.round(zone2)}\u00a0min`);
 	if (kcal) parts.push(`≈ ${Math.round(kcal).toLocaleString('de-AT')} kcal aktiv`);
 	return parts;
 }

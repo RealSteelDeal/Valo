@@ -42,13 +42,17 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-02T11:15'); // Start folgt der Dauer
 	await page.getByLabel('Strecke (km)').fill('14,5');
 	await expect(page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'mittel' })).toHaveAttribute('aria-checked', 'true');
-	await expect(page.getByText('Zählt zu den 150 min Ausdauer (WHO).')).toBeVisible();
+	await expect(page.getByText('Zählt zur Ausdauer.')).toBeVisible();
+	// Info-Knopf erklärt die Regel als Blase
+	await page.getByRole('button', { name: 'Warum: Ausdauer' }).click();
+	await expect(page.locator('#who-why')).toHaveText('Zählt zur Ausdauer ab mittlerer Anstrengung (WHO); „Sonstiges“ ab „mittel“.');
+	await page.getByRole('button', { name: 'Warum: Ausdauer' }).click();
 	await expect(page.getByText('Die Auswertung rechnet Aktivitäten erst mit einem späteren Update mit.')).toHaveCount(0); // P4-2 rechnet sie mit
 	await expect(page.locator('.kcal')).toContainText(/ca\. \d+–\d+ kcal/);
 	// „Gehen leicht“ liegt unter 3 MET und zählt nicht
 	await types(page).getByRole('radio', { name: 'Gehen' }).click();
 	await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'leicht' }).click();
-	await expect(page.getByText('Zählt nicht zu den 150 min (WHO): erst ab mittlerer Intensität.')).toBeVisible();
+	await expect(page.getByText('Zählt nicht zur Ausdauer: erst ab mittlerer Anstrengung.')).toBeVisible();
 	await expect(page.locator('.notyet')).toHaveCount(0);
 	// „Sonstiges“ ohne kcal
 	await types(page).getByRole('radio', { name: 'Sonstiges' }).click();
@@ -137,7 +141,7 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	const row = page.locator('.arow', { hasText: 'Wandern' });
 	await expect(row).toContainText('Di., 1.12. · 17:00');
 	await expect(row).toContainText('60 min · mittel · 8 km');
-	await expect(row).toContainText('außerhalb');
+	await expect(row).toContainText('sonstige');
 	await row.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität bearbeiten' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeDisabled();
@@ -171,12 +175,12 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	await expect(page.locator('.arow')).toHaveCount(0);
 });
 
-test('Nachtragen: Abzweig „Aktivität außerhalb des Studios“ führt ins Formular und zurück zur Liste', async ({ page }) => {
+test('Nachtragen: Abzweig „Sonstige Aktivität“ führt ins Formular und zurück zur Liste', async ({ page }) => {
 	await setup(page);
 	await page.goto('/verlauf?tab=einheiten');
 	await page.getByRole('link', { name: 'Einheit nachtragen' }).click();
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
-	await page.getByRole('link', { name: /Aktivität außerhalb des Studios/ }).click();
+	await page.getByRole('link', { name: /Sonstige Aktivität/ }).click();
 	await expect(page).toHaveURL(/\/koerper\/aktivitaet\?neu&von=einheiten$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität eintragen' })).toBeVisible();
 	await types(page).getByRole('radio', { name: 'Laufen' }).click();
@@ -327,19 +331,19 @@ const ACTS = [
 	{ id: 'act2', user: 'u1', client_id: '20261201170000-a2', started: '2026-12-01 17:00:00.000Z', duration_min: 30, type: 'gehen', intensity: 'leicht', km: 0, note: 'Notiz-Probe' }
 ];
 
-test('Startseite: Art-Punkt am Tag, „Weitere“ zählt Aktivitäten, ein geplanter Tag bleibt offen', async ({ page }) => {
+test('Startseite: Art-Punkt am Tag, Ausdauer zählt Aktivitäten, ein geplanter Tag bleibt offen', async ({ page }) => {
 	const db = await setup(page, { preset: { activities: structuredClone(ACTS) } });
 	const days = page.locator('ol.days li');
-	await expect(days.nth(0)).toHaveAttribute('aria-label', /Mo 30\..*1 Aktivität außerhalb/);
+	await expect(days.nth(0)).toHaveAttribute('aria-label', /Mo 30\..*1 sonstige Aktivität/);
 	await expect(days.nth(0).locator('.tl-art-dot')).toBeVisible();
 	await expect(days.nth(0)).toHaveAttribute('data-kind', ''); // geplanter Krafttag gilt nicht als erledigt
 	await expect(days.nth(0).locator('.dm')).toHaveText('30');
 	await expect(days.nth(1).locator('.tl-art-dot')).toBeVisible(); // auch nicht zählende Aktivität: Punkt
 	await expect(days.nth(2).locator('.tl-art-dot')).toHaveCount(0);
-	// Satzzeile statt Kacheln (V12 b): gleiches Wort wie die Auswertung
+	// Satzzeile statt Kacheln (V12 b): zählende Aktivitäten stecken in der Ausdauer (Radfahren mittel 45 min; Gehen leicht nicht)
 	const wline = page.getByTestId('week-line');
-	await expect(wline).toContainText('2 weitere Einheiten (davon 2 außerhalb)');
-	await expect(wline).toContainText('Zone 2 0/');
+	await expect(wline).toContainText('Ausdauer 45/');
+	await expect(wline).not.toContainText('weitere');
 	expect(db.activityReads.every((f) => f && !f.split(',').includes('note'))).toBe(true);
 	// Neue Aktivität offline: zählt sofort mit
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Körper' }).click();
@@ -349,43 +353,41 @@ test('Startseite: Art-Punkt am Tag, „Weitere“ zählt Aktivitäten, ein gepla
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/\/koerper/);
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Start' }).click();
-	await expect(wline).toContainText('3 weitere Einheiten (davon 3 außerhalb)');
-	await expect(days.nth(2)).toHaveAttribute('aria-label', /1 Aktivität außerhalb/);
+	await expect(wline).toContainText('Ausdauer 75/'); // Laufen mittel 30 min zählt
+	await expect(days.nth(2)).toHaveAttribute('aria-label', /1 sonstige Aktivität/);
 	await page.context().setOffline(false);
 });
 
-test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit Aktivitäten ohne Notiz', async ({ page }) => {
+test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle, CSV mit Aktivitäten ohne Notiz', async ({ page }) => {
 	const db = await setup(page, { preset: { activities: structuredClone(ACTS) } });
 	await page.setViewportSize({ width: 360, height: 800 }); // schmalstes Layout: Tooltip und Zählzeile ohne Umbruch im Wert
 	await page.goto('/verlauf');
-	// Satz → Kennzahlenzeile → Zeile „Weitere Einheiten“ (V17 b)
+	// Satz → Kennzahlenzeile (Kraft, Ausdauer); zählende Aktivitäten stecken in der Ausdauer
 	const kpi = (t) => page.locator('.now .tl-kpi-item').filter({ has: page.locator('.tl-kpi-label', { hasText: t }) });
-	await expect(kpi('Weiteres Cardio').locator('.tl-kpi-value')).toHaveText('45\u00a0min');
-	await expect(kpi('Weiteres Cardio').locator('.tl-kpi-sub')).toHaveText('davon 45 außerhalb'); // kurz wie in der Tabelle: „min“ steht am Wert
-	await expect(kpi('Krafttage').locator('.tl-kpi-value')).toHaveText('0');
-	await expect(kpi('Krafttage').locator('.tl-kpi-sub')).toHaveText(/^Soll \d/);
-	// Werte auf einer Linie, auch wenn „Weiteres Cardio“ umbricht (subgrid, N13); Zellen gleich hoch
+	await expect(page.locator('.now .tl-kpi-item')).toHaveCount(2);
+	await expect(kpi('Ausdauer').locator('.tl-kpi-value')).toHaveText('45\u00a0min');
+	await expect(kpi('Ausdauer').locator('.tl-kpi-sub').last()).toHaveText('davon 45\u00a0min sonstige Aktivitäten');
+	await expect(kpi('Kraft').locator('.tl-kpi-value')).toHaveText('0');
+	await expect(kpi('Kraft').locator('.tl-kpi-sub')).toHaveText(/^Soll \d/);
+	// Werte auf einer Linie (subgrid, N13); Zellen gleich hoch
 	const tops = await page.locator('.now .tl-kpi-value').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
 	expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
 	const cellHs = await page.locator('.now .tl-kpi-cell').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
 	expect(Math.max(...cellHs) - Math.min(...cellHs)).toBeLessThan(1);
-	const more = page.locator('.now .wmore');
-	await expect(more).toContainText('Weitere Einheiten: 2 (davon 2 außerhalb)');
-	await expect(more).toContainText('Ausdauer zusammen 45\u00a0min');
+	await expect(page.locator('.now')).not.toContainText('Weitere Einheiten');
+	await expect(page.locator('.now')).not.toContainText('Weiteres Cardio');
 	await expect(page.getByText('Noch keine Einheit')).toHaveCount(0); // Aktivitäten reichen für die Woche
 	await page.locator('#wochen > summary').click(); // Wochen im Detail liegen im Akkordeon
 	const row = page.locator('table.weeks tbody tr').first();
 	await expect(row.locator('td').nth(0)).toHaveText('49');
-	await expect(row.locator('td').nth(2)).toHaveText('2');
-	await expect(row.locator('td').nth(4)).toHaveText('45davon 45 außerhalb');
+	await expect(row.locator('td').nth(2)).toHaveText(/^45(\/\d+)?davon 45 sonstige$/);
 	await expect(page.locator('table.weeks tbody tr')).toHaveCount(1); // ab der Woche der ersten Aktivität
 	const svg = page.getByRole('img', { name: /Ausdauer-Minuten/ });
 	await svg.scrollIntoViewIfNeeded();
 	const box = await svg.boundingBox();
 	await page.touchscreen.tap(box.x + box.width - 16, box.y + box.height / 2);
-	await expect(page.locator('.tip')).toContainText('Weiteres Cardio: 45 min');
-	await expect(page.locator('.tip')).toContainText('davon außerhalb: 45 min');
-	await expect(page.locator('.tip')).toContainText('Ausdauer zusammen: 45 min'); // dasselbe Wort wie im Kopf (Wortliste)
+	await expect(page.locator('.tip')).toContainText(/Ausdauer: 45( von \d+)? min/);
+	await expect(page.locator('.tip')).toContainText('davon sonstige Aktivitäten: 45 min');
 	// Jede Zeile des Tooltips einzeilig (Wert nicht allein in der nächsten Zeile), Tooltip ganz in der Diagrammfläche
 	for (const h of await page.locator('.tip > *').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(24);
 	const tip = await page.locator('.tip').boundingBox();
@@ -397,18 +399,18 @@ test('Auswertung: Unterzeilen, Tooltip „davon außerhalb“, Tabelle, CSV mit 
 	// Export seit E2 unter Einstellungen → „Daten“
 	await page.getByRole('link', { name: 'Alle Einheiten als CSV: Einstellungen → Daten' }).click();
 	const exp = page.locator('#daten');
-	await expect(exp).toContainText('0 Einheiten · 2 Aktivitäten außerhalb · 2 Zeilen');
-	await expect(exp).toContainText('Aktivität außerhalb des Studios');
+	await expect(exp).toContainText('0 Einheiten · 2 sonstige Aktivitäten · 2 Zeilen');
+	await expect(exp).toContainText('sonstiger Aktivität');
 	// Zahl und Wort bleiben zusammen (geschützte Leerzeichen), auch bei 360 px
 	const counts = await exp.locator('.counts').first().textContent();
-	for (const t of ['0\u00a0Einheiten', '2\u00a0Aktivitäten\u00a0außerhalb', '2\u00a0Zeilen']) expect(counts).toContain(t);
+	for (const t of ['0\u00a0Einheiten', '2\u00a0sonstige\u00a0Aktivitäten', '2\u00a0Zeilen']) expect(counts).toContain(t);
 	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Einheiten als CSV' }).click()]);
 	const { readFileSync } = await import('node:fs');
 	const csv = readFileSync(await download.path(), 'utf8');
 	const lines = csv.trim().split(/\r?\n/);
 	expect(lines[0].endsWith(';Strecke km;Intensität')).toBe(true);
-	expect(lines[1]).toContain(';Außerhalb;Radfahren;');
+	expect(lines[1]).toContain(';Sonstige Aktivität;Radfahren;');
 	expect(lines[1].endsWith(';14,5;mittel')).toBe(true);
-	expect(lines[2]).toContain(';Außerhalb;Gehen;');
+	expect(lines[2]).toContain(';Sonstige Aktivität;Gehen;');
 	expect(csv).not.toContain('Notiz-Probe');
 });

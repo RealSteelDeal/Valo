@@ -312,7 +312,7 @@
 				<p class="big">Nichts zu ändern – deine Routinen passen zu deinen Trainings.</p>
 			{/if}
 			{#if result.holdOffer && !hold}
-				<button class="tl-textbtn tb" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
+				<button class="tl-textbtn tb" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1× Kraft zeigen</button>
 			{/if}
 			{#if online}
 				<a class="tl-textbtn tb" href={NEW_PLAN_PATH}>Ganz neuen Plan vorschlagen</a>
@@ -342,7 +342,7 @@
 		{/each}
 		{#if !fromSoll}{@render weekCard()}{/if}
 		{#if result.holdOffer && !hold}
-			<button class="tl-textbtn tb hold" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1 Krafttag zeigen</button>
+			<button class="tl-textbtn tb hold" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1× Kraft zeigen</button>
 		{/if}
 		{#if quiet.length}
 			<p class="note">Ohne Vorschläge: {quiet.map((r) => r.name).join(', ')}</p>

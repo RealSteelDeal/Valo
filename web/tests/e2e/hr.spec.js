@@ -60,16 +60,16 @@ async function fakeBelt(page, { paired = false, state = 'connected', startError 
 
 const calls = (page, name) => page.evaluate((n) => window.__tlCalls.filter((c) => c[0] === n).length, name);
 
-test('Einstellungen: Gurt koppeln, Zone 2 aus Alter und Ruhepuls', async ({ page }) => {
+test('Einstellungen: Gurt koppeln, Ausdauer-Puls aus Alter und Ruhepuls', async ({ page }) => {
 	await fakeBelt(page);
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
 	await login(page);
 	await page.goto('/einstellungen');
-	// Seit E2 im Akkordeon „Puls & Verbindungen“; zugeklappt nennt der Teaser Zone 2 und den Gurt
-	await expect(page.locator('#puls > summary')).toContainText('Zone 2 115–137 /min · kein Gurt');
+	// Seit E2 im Akkordeon „Puls & Verbindungen“; zugeklappt nennt der Teaser den Ausdauer-Puls und den Gurt
+	await expect(page.locator('#puls > summary')).toContainText('Ausdauer-Puls 115–137 /min · kein Gurt');
 	await openSetting(page, 'puls', { goto: false });
-	const z = page.locator('.need', { hasText: 'Zone 2' });
+	const z = page.locator('.need', { hasText: 'Ausdauer-Puls' });
 	await expect(z).toContainText('115–137 /min');
 	await expect(z).toContainText('HFmax 180 · geschätzt (Tanaka)');
 	await page.getByLabel('Ruhepuls (/min)').fill('60');
@@ -87,12 +87,12 @@ test('Einstellungen: Gurt koppeln, Zone 2 aus Alter und Ruhepuls', async ({ page
 	await expect(page.getByRole('button', { name: 'Pulsgurt koppeln' })).toBeVisible();
 });
 
-test('Browser ohne App: kein Pulsgurt-Bereich, Zone 2 trotzdem berechnet', async ({ page }) => {
+test('Browser ohne App: kein Pulsgurt-Bereich, Ausdauer-Puls trotzdem berechnet', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90, hr_max: 186 };
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.locator('.need', { hasText: 'Zone 2' })).toContainText('HFmax 186 · eigene Angabe');
+	await expect(page.locator('.need', { hasText: 'Ausdauer-Puls' })).toContainText('HFmax 186 · eigene Angabe');
 	await expect(page.getByRole('button', { name: 'Pulsgurt koppeln' })).toHaveCount(0);
 });
 
@@ -112,7 +112,7 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	await expect(page.locator('.bar .hrv')).toHaveText('120');
 	await page.waitForTimeout(2500);
 	await endTraining(page);
-	await expect(page.locator('.hrsum')).toContainText('Ø 120 · max 120 · Zone 2');
+	await expect(page.locator('.hrsum')).toContainText('Ø 120 · max 120 · Ausdauer-Puls');
 	await openPart(page, 'Aufwärmen');
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
 	await saveSession(page);
@@ -264,7 +264,7 @@ test('Einheit: Gurt-Status im Puls-Sheet – jeder Status zeigt Text und Aktion,
 	expect(await h('Neu verbinden')).toBe(48);
 	expect(await h('Schließen')).toBe(44);
 	await page.evaluate(() => window.__tlBelt.emit('connected'));
-	await expect(status).toHaveText(/Verbunden · 120 \/min · Zone 2|Verbunden · 120 \/min/);
+	await expect(status).toHaveText(/Verbunden · 120 \/min · Ausdauer-Puls|Verbunden · 120 \/min/);
 	await expect(sheet.getByRole('button', { name: /Erneut|Einstellungen|Neu verbinden/ })).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Schließen' }).click();
 	await expect(pill).toHaveText('120');

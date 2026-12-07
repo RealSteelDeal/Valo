@@ -419,7 +419,7 @@
 		goalEdit = null;
 	}
 
-	// Aktivitäten außerhalb des Studios (Ebene 2): die letzten 3 aus Server und Warteschlange; wartende gehen vor.
+	// Sonstige Aktivitäten (außerhalb des Studios, Ebene 2): die letzten 3 aus Server und Warteschlange; wartende gehen vor.
 	const ACT_NOTICE = { gespeichert: ['ok', 'Aktivität gespeichert.'], wartet: ['status', 'Aktivität gespeichert – wird später hochgeladen.'], geloescht: ['ok', 'Aktivität gelöscht.'] };
 	let actNotice = $state(null);
 	let actServer = $state(null); // null = lädt
@@ -714,7 +714,7 @@
 	{/if}
 
 	<section aria-labelledby="act-title">
-		<SectionTitle icon={Footprints} title="Aktivitäten" id="act-title" />
+		<SectionTitle icon={Footprints} title="Sonstige Aktivitäten" id="act-title" />
 		{#if activities.length}
 			<ul class="list acts">
 				{#each activities as a (a.href)}<li><ActivityRow {a} href={a.href} /></li>{/each}

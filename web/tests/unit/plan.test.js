@@ -71,7 +71,7 @@ test('Tage einer Routine, Routine entfernen, Kurzfassung für die Einstellungen'
 	assert.deepEqual(withoutRoutine(plan, 'rm', list).map((e) => e.day), [1, 5, 6]);
 	assert.equal(planSummary(plan, list), 'Mo Kraft A · Mi Ausdauer · Fr Kraft A · Sa Kraft A');
 	assert.equal(planSummary([], list), '');
-	assert.equal(planSummary([{ day: 2, time: '16:00', kind: 'ausdauer' }], []), 'Di Ausdauertag');
+	assert.equal(planSummary([{ day: 2, time: '16:00', kind: 'ausdauer' }], []), 'Di Ausdauer');
 });
 
 test('linkPlan: Einträge ohne Routine bekommen sie samt Bonus wie bisher, vorhandene bleiben', () => {
@@ -92,7 +92,7 @@ test('adoptStandardPlan: neues Konto bekommt Routinen, verknüpften Plan und Sol
 	assert.equal(res.created, true);
 	assert.deepEqual(templates.map((t) => [t.key, t.format, t.name]), [['gk.u.u1', 2, 'Ganzkörper · Krafttag'], ['mi.u.u1', 2, 'Mittwoch · Ausdauer']]);
 	assert.deepEqual(user.notify.plan.map((e) => [e.day, e.routine, e.optional]), [[1, 'own_0', false], [3, 'own_1', true], [5, 'own_0', false]]);
-	assert.deepEqual(goalLog.get(), [{ from: '2000-01-03', kraft: 2, zone2: 56 }]);
+	assert.deepEqual(goalLog.get(), [{ from: '2000-01-03', kraft: 2, zone2: 76 }]); // Ausdauer: Aufwärmen 10 + Zone 2 28 je Krafttag
 	// Zweiter Start: nichts mehr anzulegen
 	const n = calls.length;
 	assert.equal((await adoptStandardPlan({ load })).created, false);

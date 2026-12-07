@@ -25,12 +25,12 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 0/2');
 	await openBackfill(page);
 	await expect(page.getByLabel('Routine')).toHaveValue('own_mi'); // Wochenplan: heute Mittwoch · Ausdauer
-	await expect(page.getByText('Zählt als Ausdauertag')).toBeVisible();
+	await expect(page.getByText('Art: Ausdauer')).toBeVisible();
 
 	offline = true;
 	await context.setOffline(true);
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
-	await expect(page.getByText('Zählt als Krafttag')).toBeVisible();
+	await expect(page.getByText('Art: Kraft')).toBeVisible();
 	await page.getByLabel('Datum und Startzeit').fill('2026-12-01T17:00');
 	await page.getByLabel('Dauer (Minuten)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
@@ -49,7 +49,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await expect(toggles.first()).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.getByRole('button', { name: /^Satz \d Beinpresse: Art und Reserve$/ })).toHaveCount(2);
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('20');
-	await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 2' }).getByRole('radio', { name: 'Zone 2' })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 2' }).getByRole('radio', { name: 'Ausdauer' })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('28');
 	await expect(page.getByRole('button', { name: 'Einheit löschen' })).toHaveCount(0);
 
@@ -79,7 +79,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	expect(s.template).toBe('own_gk');
 	await expect.poll(() => db.set_logs.filter((x) => x.session === s.id).length).toBe(14);
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 1/2');
-	await expect(page.getByRole('listitem', { name: 'Di 1.: Krafttag erledigt' })).toBeVisible();
+	await expect(page.getByRole('listitem', { name: 'Di 1.: Kraft erledigt' })).toBeVisible();
 	// B15: Bearbeiten zeigt das Gewicht mit Komma wie die übrigen Eingaben
 	await page.goto(`/einheiten/bearbeiten?id=${s.id}`);
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 1')).toHaveValue('62,5');
@@ -110,15 +110,15 @@ test('Doppeltipp auf „Einheit speichern“ legt die Einheit nur einmal an', as
 	expect(db.sessions).toHaveLength(2); // die frühere und die nachgetragene
 });
 
-test('Ohne Routine: Ausdauertag mit einem Cardio-Eintrag, Titel leer', async ({ page }) => {
+test('Ohne Routine: Ausdauer mit einem Cardio-Eintrag, Titel leer', async ({ page }) => {
 	const db = await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBackfill(page);
 	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
-	await page.getByRole('radiogroup', { name: 'Zählt als' }).getByRole('radio', { name: 'Ausdauertag' }).click();
+	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Ausdauer' }).click();
 	await page.getByLabel('Dauer (Minuten)').fill('30');
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	await expect(page.locator('.routinesub')).toHaveText('Ausdauertag · Ändern');
+	await expect(page.locator('.routinesub')).toHaveText('Ausdauer · Ändern');
 	await expect(page.locator('section.ex .extoggle')).toHaveCount(0);
 	await expect(page.getByText('Kein Ausdauer-Eintrag.')).toBeVisible();
 	// Leerwerte als Satz bzw. Handlung statt „–“ (Korrektur B2, B27)
@@ -138,7 +138,7 @@ test('Ohne Routine: Ausdauertag mit einem Cardio-Eintrag, Titel leer', async ({ 
 	expect(db.sessions[0]).not.toHaveProperty('plan_trace'); // nachgetragen: Abweichungen vom Plan unbekannt
 	await expect.poll(() => db.cardio_logs.length).toBe(1);
 	expect(db.cardio_logs[0]).toMatchObject({ phase: 'ausdauer', role: 'main', minutes: 30 });
-	await expect(page.locator('.list')).toContainText('Ausdauertag');
+	await expect(page.locator('.list')).toContainText('Ausdauer');
 });
 
 test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch bzw. nach Verlassen rot', async ({ page }) => {
@@ -274,7 +274,7 @@ test('Ausdauer: „Intensität und Puls“ zugeklappt, offen mit Wert; ohne Kör
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBackfill(page);
-	await expect(page.locator('a.tl-choice', { hasText: 'Aktivität außerhalb des Studios' })).toBeVisible();
+	await expect(page.locator('a.tl-choice', { hasText: 'Sonstige Aktivität' })).toBeVisible();
 	await page.getByLabel('Routine').selectOption({ label: 'Mittwoch · Ausdauer' });
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	const det = page.locator('.cardio details.cdet').first();

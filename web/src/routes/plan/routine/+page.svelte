@@ -56,7 +56,7 @@
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Segment from '$lib/Segment.svelte';
-	const KIND_OPTS = [{ key: 'kraft', label: 'Krafttag' }, { key: 'ausdauer', label: 'Ausdauertag' }];
+	const KIND_OPTS = [{ key: 'kraft', label: 'Kraft' }, { key: 'ausdauer', label: 'Ausdauer' }];
 
 	let catalog = $state(cachedCatalog());
 	let routine = $state(null);
@@ -381,7 +381,7 @@
 	}
 
 	// ---------- Speichern ----------
-	const goalText = (g) => `Wochen-Soll jetzt ${g.kraft} ${g.kraft === 1 ? 'Krafttag' : 'Krafttage'} · Zone 2 ${g.zone2} min (ab dieser Woche)`;
+	const goalText = (g) => `Wochen-Soll jetzt ${g.kraft}× Kraft · Ausdauer ${g.zone2} min (ab dieser Woche)`;
 	async function save() {
 		msg = '';
 		ok = '';
@@ -575,7 +575,7 @@
 	{#if form}
 		<div class="sheetform">
 			<div class="fld">
-				<span class="lbl" id="kind-l">Zählt als</span>
+				<span class="lbl" id="kind-l">Art</span>
 				<Segment options={KIND_OPTS} value={form.kind} labelledby="kind-l" onchange={(k) => (form.kind = k)} />
 			</div>
 			<div class="acts">

@@ -31,7 +31,7 @@ export const STORAGE = [
 
 	{ key: 'tl-outbox', store: 'local', scope: 'konto', purpose: 'Warteschlange: gespeicherte Einheiten, die noch nicht am Server sind.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-outbox-done', store: 'local', scope: 'konto', purpose: 'Eben hochgeladene Einheiten (höchstens 10), damit Start und Auswertung nicht kurz zurückspringen.', until: 'nach 2 Tagen' },
-	{ key: 'tl-activity-outbox', store: 'local', scope: 'konto', purpose: 'Warteschlange: Aktivitäten außerhalb des Studios, die noch nicht am Server sind.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
+	{ key: 'tl-activity-outbox', store: 'local', scope: 'konto', purpose: 'Warteschlange: sonstige Aktivitäten, die noch nicht am Server sind.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-activity-done', store: 'local', scope: 'konto', purpose: 'Eben hochgeladene Aktivitäten (ohne Notiz, höchstens 10).', until: 'nach 2 Tagen' },
 	{ key: 'tl-live', store: 'local', scope: 'konto', purpose: 'Die laufende Einheit (Plan, erfasste Sätze, Zeiten), damit sie ein Neuladen übersteht.', until: 'beim Speichern oder Verwerfen der Einheit' },
 	{ key: 'tl-last-summary', store: 'local', scope: 'konto', purpose: 'Zusammenfassung der zuletzt gespeicherten Einheit.', until: ACCOUNT_GONE },

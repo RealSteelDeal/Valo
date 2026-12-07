@@ -65,10 +65,10 @@ func dayStart(t time.Time) time.Time {
 // ReminderMessage ist der Text der Trainingserinnerung; mit Routinenname „Heute: <Name>“. „Optional:“ nur an einem
 // Ausdauertag, der als Bonus nicht zum Soll zählt (Korrektur A30; Text wie reminderMessage in localNotify.js).
 func ReminderMessage(kind, name string, optional bool) Message {
-	m := Message{Title: "Heute ist Krafttag", Body: "Noch keine Einheit erfasst. Tippen, um zu starten.", URL: "/"}
+	m := Message{Title: "Heute: Kraft", Body: "Noch keine Einheit erfasst. Tippen, um zu starten.", URL: "/"}
 	if kind == "ausdauer" {
-		m.Title = "Heute ist Ausdauertag"
-		m.Body = "Zone 2 nach Plan. Tippen, um die Einheit zu starten."
+		m.Title = "Heute: Ausdauer"
+		m.Body = "Nach Plan, locker im Sprechtempo. Tippen, um die Einheit zu starten."
 		if optional {
 			m.Body = "Optional: " + m.Body
 		}
@@ -118,8 +118,8 @@ type Week struct {
 	KraftSoll int
 	Sessions  int
 	Zone2     float64
-	Warm      float64 // übriges Cardio (Aufwärmen, Cool-down, Cardio ohne Zone 2) plus zählende Aktivitäten außerhalb
-	Soll      int     // Zone 2 in Minuten
+	Warm      float64 // nicht mehr gezählt (ein Topf seit 7. 12. 2026), bleibt 0
+	Soll      int     // Ausdauer in Minuten
 	Shoulder  float64 // Durchschnitt; -1 ohne Einheit
 	// NoShoulder: ohne „Schulter Ø“ im Text – Konten ab LegacyBefore (Freunde-Paket 5.5, D22), damit die Aussage der
 	// Datenschutzseite „keine Gesundheitsangaben in Mitteilungen“ für sie stimmt; Bestandskonten behalten den Text.
@@ -157,11 +157,11 @@ func WeeklyMessage(w Week) Message {
 	if w.KraftSoll == 0 {
 		kraft = fmt.Sprintf("Kraft %d", w.Kraft)
 	}
-	zone2 := fmt.Sprintf("Zone 2 %s/%d min", fmtNum(w.Zone2, 0), w.Soll)
+	aus := fmt.Sprintf("Ausdauer %s/%d min", fmtNum(w.Zone2, 0), w.Soll)
 	if w.Soll == 0 {
-		zone2 = fmt.Sprintf("Zone 2 %s min", fmtNum(w.Zone2, 0))
+		aus = fmt.Sprintf("Ausdauer %s min", fmtNum(w.Zone2, 0))
 	}
-	m.Body = fmt.Sprintf("%s · %s · Weiteres Cardio %s min", kraft, zone2, fmtNum(w.Warm, 0))
+	m.Body = fmt.Sprintf("%s · %s", kraft, aus)
 	if !w.NoShoulder {
 		m.Body += " · Schulter Ø " + fmtNum(w.Shoulder, 1)
 	}
@@ -216,27 +216,68 @@ func GoalAt(raw []byte, weekStart time.Time) (kraft, zone2 int, ok bool) {
 
 var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
-// cardioSoll ist das Zone-2-Soll ohne goal_log: 2 × cardio_min der Phase aus der Kraft-Vorlage mit Phasen,
-// die eigene Kopie vor der Standardvorlage, Vorlagen anderer Nutzer nie (wie das alte Client-Soll).
+// cardioSoll ist das Ausdauer-Soll ohne goal_log: 2 × alle Cardio-Minuten (Aufwärmen und Ausdauer, ein Topf seit
+// 7. 12. 2026) der Kraft-Vorlage mit Phasen in der Phase, die eigene Kopie vor der Standardvorlage, Vorlagen anderer
+// Nutzer nie; gleich legacyZone2Soll in web/src/lib/stats.js.
 func (s *Service) cardioSoll(userID, phase string) int {
 	tpls, err := s.app.FindRecordsByFilter("templates", "kind = 'kraft' && (user = '' || user = {:u})", "-user,sort", 0, 0, dbx.Params{"u": userID})
 	if err != nil {
 		return 0
 	}
 	for _, t := range tpls {
-		var phases []struct {
-			Key       string  `json:"key"`
-			CardioMin float64 `json:"cardio_min"`
-		}
+		var phases []map[string]any
 		if json.Unmarshal([]byte(t.GetString("phases")), &phases) != nil || len(phases) == 0 {
 			continue
 		}
+		chosen := phases[0]
 		for _, p := range phases {
-			if p.Key == phase {
-				return int(2 * p.CardioMin)
+			if p["key"] == phase {
+				chosen = p
+				break
 			}
 		}
-		return int(2 * phases[0].CardioMin)
+		var blocks []struct {
+			Items []struct {
+				Exercise string `json:"exercise"`
+				Seconds  any    `json:"seconds"`
+			} `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(t.GetString("blocks")), &blocks)
+		sec := 0.0
+		for _, b := range blocks {
+			for _, it := range b.Items {
+				if it.Exercise == "warm" || it.Exercise == "z2" {
+					sec += phaseValue(it.Seconds, chosen)
+				}
+			}
+		}
+		return 2 * int(math.Round(sec/60))
+	}
+	return 0
+}
+
+var phaseExpr = regexp.MustCompile(`^phase\.([a-z_]+)(?:\*(\d+(?:\.\d+)?))?$`)
+
+// phaseValue löst einen Wert im Format 1 auf wie resolveValue in web/src/lib/data.js (Zahl oder „phase.x*60“).
+func phaseValue(v any, phase map[string]any) float64 {
+	switch x := v.(type) {
+	case float64:
+		return x
+	case string:
+		m := phaseExpr.FindStringSubmatch(x)
+		if m == nil {
+			return 0
+		}
+		base, ok := phase[m[1]].(float64)
+		if !ok {
+			return 0
+		}
+		if m[2] != "" {
+			var f float64
+			fmt.Sscan(m[2], &f)
+			return base * f
+		}
+		return base
 	}
 	return 0
 }
@@ -275,19 +316,15 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 	if err != nil {
 		return w, err
 	}
+	// Ausdauer = alle Cardio-Teile (ein Topf seit 7. 12. 2026, wie weekSummary in stats.js)
 	for _, c := range cardio {
-		switch c.GetString("phase") {
-		case "ausdauer":
-			w.Zone2 += c.GetFloat("minutes")
-		case "aufwaermen":
-			w.Warm += c.GetFloat("minutes")
-		}
+		w.Zone2 += c.GetFloat("minutes")
 	}
 	outside, err := s.outsideMinutes(user.Id, from, to)
 	if err != nil {
 		return w, err
 	}
-	w.Warm += outside
+	w.Zone2 += outside
 	return w, nil
 }
 

@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '6.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '7.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -160,7 +160,7 @@ test('Fassung 2 (P4-6): Änderungsliste mit Fotos, Aktivitäten und eigenen Mess
 	assert.ok(changes.some((c) => /Eigene Messwerte/.test(c) && /Körperdaten/.test(c)));
 	// Kurztexte (Freunde 6.3): Fotos bei der Verschlüsselung, Aktivitäten bei „unverschlüsselt“ (seit Fassung 3)
 	assert.ok(CORE_POINTS.some((p) => /Fortschrittsfotos/.test(p) && /einrichtest/.test(p)));
-	assert.ok(CORE_POINTS.some((p) => /Aktivitäten außerhalb des Studios/.test(p) && /unverschlüsselt/.test(p)));
+	assert.ok(CORE_POINTS.some((p) => /sonstige Aktivitäten/.test(p) && /unverschlüsselt/.test(p)), 'seit Fassung 8 „sonstige Aktivitäten“');
 	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Fortschrittsfotos'));
 	assert.ok(DATA_CATEGORIES.some((c) => /eigene Messwerte/.test(c.text)));
 	assert.ok(RIGHTS.some((r) => /Alle Fotos sichern/.test(r.way)));
@@ -185,7 +185,7 @@ test('Fassung 4 (Erfolge EF-1): Pausen der Serie gehören zu den Trainings, nur 
 	assert.match(pause, /Trainings/);
 	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen deiner Wochenserie \(nur Datum\)/.test(c.text)));
 	// Fassung und Datum gehören zusammen (neue Fassung = neues Datum)
-	assert.equal(POLICY_DATE, '2026-12-06');
+	assert.equal(POLICY_DATE, '2026-12-07');
 });
 
 test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) gehören zu den Trainings', () => {
@@ -200,7 +200,7 @@ test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) ge
 	const mirror = entryFor('tl-progress');
 	assert.match(mirror.purpose, /Pausen deiner Wochenserie \(nur Datum\)/);
 	assert.match(mirror.purpose, /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/);
-	assert.equal(POLICY_DATE, '2026-12-06');
+	assert.equal(POLICY_DATE, '2026-12-07');
 });
 
 test('Fassung 6 (Erfolge EF-3): Schalter „Erfolge zeigen“ (nur an/aus) gehört zu den Trainings, Momente nur auf dem Gerät', () => {
@@ -217,11 +217,11 @@ test('Fassung 6 (Erfolge EF-3): Schalter „Erfolge zeigen“ (nur an/aus) gehö
 	const moments = entryFor('tl-moments');
 	assert.equal(moments.scope, 'konto');
 	assert.doesNotMatch(moments.purpose, /Gewicht \d|kg|Schulter/);
-	assert.equal(POLICY_DATE, '2026-12-06');
+	assert.equal(POLICY_DATE, '2026-12-07');
 });
 
 test('Fassung 7 (Erfolge EF-4): „Dein Jahr“ – nur der Tag des letzten Öffnens am Konto, Kategorie Trainings', () => {
-	assert.equal(POLICY_VERSION, 7);
+	assert.ok(POLICY_VERSION >= 7);
 	const [m] = POLICY_CHANGES[7];
 	assert.match(m, /^Neu: „Dein Jahr“/);
 	assert.match(m, /nur Datum/);
@@ -229,7 +229,21 @@ test('Fassung 7 (Erfolge EF-4): „Dein Jahr“ – nur der Tag des letzten Öff
 	assert.doesNotMatch(m, /verschlüsselt|Gewicht|Puls|Schulter|kcal/, 'nur Datum, kein Versprechen, keine Körperwerte');
 	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /wann du „Dein Jahr“ zuletzt geöffnet hast \(nur Datum\)/.test(c.text)));
 	assert.match(entryFor('tl-progress').purpose, /wann du „Dein Jahr“ zuletzt geöffnet hast \(nur Datum\)/);
-	assert.equal(POLICY_DATE, '2026-12-06');
+	assert.equal(POLICY_DATE, '2026-12-07');
+});
+
+test('Fassung 8 (7. 12. 2026): „sonstige Aktivitäten“ und Ausdauer als ein Wert, keine neuen Daten', () => {
+	assert.equal(POLICY_VERSION, 8);
+	const changes = POLICY_CHANGES[8];
+	assert.ok(changes.some((c) => /„sonstige Aktivitäten“/.test(c) && /dasselbe wie bisher/.test(c) && /Trainings/.test(c)));
+	assert.ok(changes.some((c) => /Ausdauer/.test(c) && /Wochenrückblick/.test(c) && /Neue Daten werden dafür nicht gespeichert/.test(c)));
+	assert.doesNotMatch(changes.join(' '), /verschlüsselt/, 'kein Versprechen');
+	// die aktuellen Texte nennen den alten Namen nicht mehr (die Änderungslisten älterer Fassungen bleiben, wie sie waren)
+	for (const t of [...CORE_POINTS, LEGACY_PLAIN_REST, ...DATA_CATEGORIES.map((c) => c.text), entryFor('tl-activity-outbox').purpose]) {
+		assert.doesNotMatch(t, /Aktivitäten außerhalb des Studios/, t);
+	}
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /sonstige Aktivitäten/.test(c.text)));
+	assert.match(NOTIFY_TEXT, /Ausdauer-Minuten \(mit den zählenden sonstigen Aktivitäten\)/);
 });
 
 test('Stand: Rückfrage bei neuer Fassung versprochen, weil es sie seit F6 gibt (/einwilligung)', () => {
@@ -289,7 +303,7 @@ test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7
 	const legacyPoints = corePoints(true, false).join(' ');
 	assert.equal(legacyPoints.match(/Betreiber des Servers kann sie technisch lesen/g).length, 1);
 	assert.doesNotMatch(legacyPoints, /älterer Konten/);
-	assert.match(LEGACY_PLAIN_REST, /Trainings mit Puls, Schulterwert und Notiz sowie Aktivitäten außerhalb des Studios/);
+	assert.match(LEGACY_PLAIN_REST, /Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten/);
 	assert.deepEqual(corePoints(true, true), CORE_POINTS);
 	assert.deepEqual(corePoints(false, false), CORE_POINTS);
 	assert.ok(welcomePage.includes('ONBOARDING_FACTS'), '/willkommen nimmt die Texte aus privacy.js');

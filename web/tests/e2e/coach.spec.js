@@ -7,8 +7,8 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const coachPatches = (db) => db.patches.filter((p) => 'coach' in p).map((p) => p.coach);
 // Einwilligungen im Mock-Protokoll (Freunde F6)
-const A = { kind: 'a', given: true, text: 'a1', policy: 7, source: 'register', at: '2026-12-04T10:00:00Z' };
-const B = (given = true, at = '2026-12-04T10:01:00Z') => ({ kind: 'b', given, text: 'b1', policy: 7, source: 'settings', at });
+const A = { kind: 'a', given: true, text: 'a1', policy: 8, source: 'register', at: '2026-12-04T10:00:00Z' };
+const B = (given = true, at = '2026-12-04T10:01:00Z') => ({ kind: 'b', given, text: 'b1', policy: 8, source: 'settings', at });
 const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'], note: '' };
 const legacy = (page) => page.locator('.rest.legacy');
 
@@ -37,7 +37,7 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 
 	// Zugeklappt: Antwort bzw. „Noch offen“ im Teaser, keine Speicherleiste ohne Änderung (N15)
 	await expect(page.locator('#q-exp > summary')).toContainText('Noch offen');
-	await expect(page.locator('#q-time > summary')).toContainText('Noch offen · Vorgabe 2 Krafttage');
+	await expect(page.locator('#q-time > summary')).toContainText('Noch offen · Vorgabe 2× Kraft');
 	await expect(saveBtn(page)).toHaveCount(0);
 	await expect(page.locator('.savebar')).toHaveCount(0);
 
@@ -67,10 +67,10 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await expect(page.locator('#q-exp > summary')).toContainText('geändert');
 	await expect(saveBtn(page)).toBeVisible();
 	await question(page, 'time');
-	await expect(page.getByRole('textbox', { name: 'Krafttage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
-	await page.getByRole('button', { name: 'Krafttage pro Woche: 1 weniger' }).click();
+	await expect(page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
+	await page.getByRole('button', { name: 'Kraft: Tage pro Woche: 1 weniger' }).click();
 	await page.getByRole('radio', { name: '60', exact: true }).click();
-	await expect(page.locator('#q-time > summary')).toContainText('2 Krafttage');
+	await expect(page.locator('#q-time > summary')).toContainText('2× Kraft');
 	await (await question(page, 'focus')).getByRole('button', { name: 'Rücken', exact: true }).click();
 	await saveBtn(page).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Gespeichert' })).toBeVisible();

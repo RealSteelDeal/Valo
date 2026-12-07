@@ -344,7 +344,7 @@
 	<div class="tl-acc">
 		<Disclosure variant="teaser" id="q-exp" bind:open={accOpen.exp} level={3} icon={CARD_ICONS.exp} title="Erfahrung" teaser={teasers.exp || 'Noch offen'} flags={flagsOf('exp')}>
 			<div class="qhead"><p class="q" id="c-exp">Wie lange trainierst du schon Kraft?</p>{@render info('exp', 'Erfahrung')}</div>
-			{@render why('Danach richtet sich die Vorgabe für die Zahl der Krafttage und ob die Reserve je Satz (RIR) schon zum Steuern taugt [2][13]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
+			{@render why('Danach richtet sich die Vorgabe für die Zahl der Kraft-Einheiten und ob die Reserve je Satz (RIR) schon zum Steuern taugt [2][13]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
 			<div class="radios" role="radiogroup" aria-labelledby="c-exp">
 				{#each EXPERIENCE as o (o.key)}
 					<ChoiceCard class="rcard" title={o.label} checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)} />
@@ -355,14 +355,14 @@
 		<Disclosure variant="teaser" id="q-time" bind:open={accOpen.time} level={3} icon={CARD_ICONS.time} title="Tage und Zeit" teaser={teasers.time || `Noch offen · ${teasers.timeDefault}`} flags={flagsOf('time')}>
 			<div class="qhead"><p class="q">Wie oft und wie lange willst du trainieren?</p>{@render info('time', 'Tage und Zeit')}</div>
 			{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].', 'time')}
-			<p class="lbl">Krafttage pro Woche</p>
-			<Stepper value={kraftView} min={1} max={6} label="Krafttage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
+			<p class="lbl">Kraft: Tage pro Woche</p>
+			<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
 			{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
 			{#if err.kraft}<p class="err">{err.kraft}</p>{/if}
-			<p class="lbl">Ausdauertage pro Woche</p>
-			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauertage pro Woche" invalid={!!err.ausdauer} />
+			<p class="lbl">Ausdauer: Tage pro Woche</p>
+			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage pro Woche" invalid={!!err.ausdauer} />
 			{#if err.ausdauer}<p class="err">{err.ausdauer}</p>{/if}
-			<p class="lbl" id="c-min">Minuten je Krafttag</p>
+			<p class="lbl" id="c-min">Minuten je Kraft-Einheit</p>
 			<div class="chips" role="radiogroup" aria-labelledby="c-min">
 				{#each MINUTES as m (m)}
 					<Chip checked={Number(form.minutes) === m} onclick={() => (form.minutes = Number(form.minutes) === m ? '' : m)}>{m}</Chip>

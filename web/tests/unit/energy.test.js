@@ -40,15 +40,15 @@ test('Aktive kcal einer Einheit: Brutto minus eigener Grundumsatz, als Bereich',
 	] }, adult, now);
 	const b = 11.472 * 80 + 873.1;
 	const act = (met, min) => met * 80 * min / 60 - b / 1440 * min;
-	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes, p.met]), [['Aufwärmen', 10, 4.0], ['Zone 2', 28, 6.0], ['Schulter-Vorbereitung', 4, 2.8], ['Kraft', 22, 3.5]]);
+	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes, p.met]), [['Aufwärmen', 10, 4.0], ['Ausdauer', 28, 6.0], ['Schulter-Vorbereitung', 4, 2.8], ['Kraft', 22, 3.5]]);
 	assert.equal(e.active, Math.round(act(4, 10) + act(6, 28) + act(2.8, 4) + act(3.5, 22)));
 	assert.ok(e.low < e.active && e.active < e.high, `${e.low} < ${e.active} < ${e.high}`);
 	assert.ok(e.gross > e.active);
 });
 
-test('Ausdauertag: Rest als leichte Aktivität; ohne Profil keine Zahl', () => {
+test('Ausdauer-Einheit: Rest als leichte Aktivität; ohne Profil keine Zahl', () => {
 	const e = sessionEnergy({ kind: 'ausdauer', duration_min: 59, cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8 }] }, adult, now);
-	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes]), [['Zone 2', 45], ['Vorbereitung und Übergänge', 14]]);
+	assert.deepEqual(e.parts.map((p) => [p.label, p.minutes]), [['Ausdauer', 45], ['Vorbereitung und Übergänge', 14]]);
 	assert.equal(sessionEnergy({ kind: 'kraft', duration_min: 60, cardio: [] }, {}, now), null);
 });
 
@@ -58,7 +58,7 @@ test('Tagesbedarf ohne Training: Grundumsatz × PAL 1,40–1,53', () => {
 	assert.deepEqual(d, { bmr: Math.round(b), see: 167, low: Math.round(b * 1.4), high: Math.round(b * 1.53) });
 });
 
-test('Rolle der Cardio-Teile: Cool-down leicht, Hauptteil ohne Zone 2 wie Hauptteil, Bezeichnungen', () => {
+test('Rolle der Cardio-Teile: Cool-down leicht, Hauptteil ohne Zone-2-Merkmal wie Hauptteil, Bezeichnungen', () => {
 	const met = (c) => { const x = cardioMet({ device: '', ...c }); return [x.met, x.low, x.high]; };
 	assert.deepEqual(met({ role: 'cool', phase: 'aufwaermen' }), met({ phase: 'aufwaermen' }));
 	assert.deepEqual(met({ role: 'warm', phase: 'aufwaermen' }), met({ phase: 'aufwaermen' }));
@@ -70,7 +70,7 @@ test('Rolle der Cardio-Teile: Cool-down leicht, Hauptteil ohne Zone 2 wie Hauptt
 		{ phase: 'aufwaermen', role: 'main', device: 'rad', minutes: 10 },
 		{ phase: 'aufwaermen', role: 'cool', device: 'rad', minutes: 5 }
 	] }, adult, now);
-	assert.deepEqual(e.parts.slice(0, 4).map((p) => p.label), ['Aufwärmen', 'Zone 2', 'Cardio', 'Cool-down']);
+	assert.deepEqual(e.parts.slice(0, 4).map((p) => p.label), ['Aufwärmen', 'Ausdauer', 'Ausdauer', 'Cool-down']);
 });
 
 test('Cardio draußen: Gehen nach Tempo (Gehen auf ebenem Boden), Laufen wie die Lauf-Tabelle', () => {
