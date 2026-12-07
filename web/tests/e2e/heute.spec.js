@@ -55,9 +55,9 @@ for (const scheme of ['light', 'dark']) {
 		await expect(card.getByRole('button', { name: `Wenig Zeit für ${NAME}?` })).toBeVisible();
 		// Kalender: derselbe Tag ist erledigt
 		await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
-		// die anderen Routinen stehen weiter darunter
-		await expect(page.getByRole('heading', { name: 'Weitere Routinen' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Mittwoch · Ausdauer starten' })).toBeVisible();
+		// die anderen Routinen startet der Tab „Plan“; auf Start nur die Zeile dorthin (Refresh 7. 12., Variante B)
+		await expect(page.getByTestId('other-routine')).toContainText('Andere Routine starten');
+		await expect(page.getByRole('button', { name: 'Mittwoch · Ausdauer starten' })).toHaveCount(0);
 		await layoutOk(page, 390);
 		await layoutOk(page, 360);
 		// Timer-Knopf wie sein Nachbar: Outline (gleiche Füllung in hell und dunkel), Icon 20 px wie unter „Weitere Routinen“
@@ -141,10 +141,10 @@ test('Laufende Einheit der heutigen Routine: Karte nur mit Textzeile, „fortset
 	await expect(card.getByRole('link')).toHaveCount(0);
 	const resume = page.getByRole('link', { name: 'Einheit fortsetzen' });
 	await expect(resume).toBeVisible();
-	// Routinenzeilen gesperrt (V13 b), die laufende trägt „Läuft gerade“ – hier ist es die Heute-Routine, die anderen sind nur gesperrt
-	const other = page.locator('.tpls li').filter({ hasText: 'Mittwoch · Ausdauer' });
-	await expect(other.getByRole('button', { name: 'Mittwoch · Ausdauer starten' })).toBeDisabled();
-	await expect(other.getByRole('button', { name: 'Wenig Zeit für Mittwoch · Ausdauer?' })).toBeDisabled();
+	// Im Tab „Plan“ sind die Start-Knöpfe gesperrt, solange eine Einheit läuft
+	await page.locator('nav a[href="/plan"]').first().click();
+	await expect(page.locator('#routinen').getByRole('button', { name: 'Mittwoch · Ausdauer starten' })).toBeDisabled();
+	await page.locator('nav a[href="/"]').first().click();
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
 		// Hauptknopf läuft nicht über: Text passt, der Chevron liegt nicht auf dem Text
@@ -154,7 +154,7 @@ test('Laufende Einheit der heutigen Routine: Karte nur mit Textzeile, „fortset
 	}
 });
 
-test('Ohne Routine nachgetragen: kein „Nochmal starten“, die Plan-Routine steht unter „Weitere Routinen“ (V13 b) ohne Worttrennung', async ({ page }) => {
+test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine startet im Tab „Plan“ mit Rahmenknopf (Refresh 7. 12.)', async ({ page }) => {
 	await mockApi(page, { preset: preset([{ started: justNow(), kind: 'kraft', title: '', template: '', duration_min: 40 }]) });
 	await login(page);
 	const card = page.locator('.today-done');
@@ -162,16 +162,14 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“, die Plan-Routine st
 	await expect(card).toContainText('40 min');
 	await expect(card.getByRole('button')).toHaveCount(0); // „Nochmal“ verspräche eine Wiederholung des Gezeigten
 	await expect(page.getByRole('button', { name: `${NAME} nochmal starten` })).toHaveCount(0);
-	const row = page.locator('.tpls li').filter({ hasText: NAME });
-	await expect(row.getByRole('button', { name: `${NAME} starten`, exact: true })).toBeVisible();
-	await expect(row.getByRole('button', { name: `Wenig Zeit für ${NAME}?` })).toBeVisible();
-	// V13 b: der Zeilentext ist kein Knopf; rechts zwei Symbol-Ziele 44 × 44, Starten nur als Play mit Rahmen, nie gefüllt
-	await expect(row.locator('.ttx')).not.toHaveAttribute('role');
-	expect(await row.locator('.ttx').evaluate((el) => !!el.closest('button, a'))).toBe(false);
-	await expect(row.getByRole('button')).toHaveCount(2);
+	const other = page.getByTestId('other-routine');
+	await expect(other).toHaveAttribute('href', '/plan#routinen');
+	await expect(other).toContainText(/\d+ Routinen · im Tab „Plan“/);
+	await other.click();
+	await expect(page).toHaveURL(/\/plan#routinen$/);
+	const go = page.locator('#routinen').getByRole('button', { name: `${NAME} starten`, exact: true });
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
-		const go = row.getByRole('button', { name: `${NAME} starten`, exact: true });
 		await expect(go.getByText('Starten')).toHaveCount(0);
 		const box = await go.boundingBox();
 		expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
@@ -182,27 +180,13 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“, die Plan-Routine st
 		});
 		expect(look.bg).not.toBe(look.primary);
 		expect(look.border).toBe(look.control);
-		// die Meta-Zeile „ca. 75 min · 4 Blöcke“ bleibt einzeilig, der Name hat Platz
-		const metaLines = await row.locator('.ttx small').evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
-		expect(metaLines).toBe(1);
-		// Namen brechen nur zwischen Wörtern um, nie mitten im Wort
-		const split = await page.locator('.tpls .ttx b').evaluateAll((els) => els.flatMap((b) => {
-			const node = b.firstChild;
-			const out = [];
-			for (const m of node.textContent.matchAll(/\S+/g)) {
-				const r = document.createRange();
-				r.setStart(node, m.index);
-				r.setEnd(node, m.index + m[0].length);
-				if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(m[0]);
-			}
-			return out;
-		}));
-		expect(split).toEqual([]);
 	}
+	await go.click();
+	await expect(page).toHaveURL(/\/einheit$/);
 });
 
 // Startseite E3 neu (Verschlanken V12 b, N16): Heute zuerst, Woche als Kalender mit Satzzeile (ganze Karte → Auswertung),
-// Gewicht als eine Zeile, Weitere Routinen, „Zuletzt“ als eine Zeile; Sync-Status nur offline bzw. solange etwas wartet.
+// Gewicht als eine Zeile, Andere Routine starten, „Zuletzt“ als eine Zeile; Sync-Status nur offline bzw. solange etwas wartet.
 test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile, Woche führt zur Auswertung', async ({ page, context }) => {
 	const yesterday = new Date(Date.now() - 30 * 3600000).toISOString();
 	await mockApi(page, { preset: preset([{ started: yesterday, kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 64, sets_planned: 14, shoulder: 2, rpe: 7, sets: [{ key: 'bp', kg: 40, reps: 12 }], cardio: [{ phase: 'ausdauer', role: 'main', minutes: 20 }] }]) });
@@ -218,13 +202,13 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	const sb = await hero.getByRole('button', { name: `${NAME} starten` }).boundingBox();
 	expect(Math.round(sb.height)).toBe(48);
 	expect(Math.abs(sb.y - tb.y)).toBeLessThan(1);
-	// Reihenfolge Heute → Woche → Gewicht → Weitere Routinen → Zuletzt
+	// Reihenfolge Heute → Woche → Gewicht → Andere Routine starten → Zuletzt
 	const ys = [];
-	for (const l of [hero, page.locator('[data-slot=card].week'), page.locator('form.quick'), page.locator('.tpls'), page.locator('.recent')]) ys.push((await l.boundingBox()).y);
+	for (const l of [hero, page.locator('[data-slot=card].week'), page.locator('form.quick'), page.getByTestId('other-routine'), page.locator('.recent')]) ys.push((await l.boundingBox()).y);
 	expect([...ys].sort((a, b) => a - b)).toEqual(ys);
-	// keine SectionTitles mehr auf Start, „Weitere Routinen“ als Gruppenbeschriftung
+	// keine SectionTitles auf Start; statt der Routinenliste eine Zeile in den Tab „Plan“ (Refresh 7. 12.)
 	await expect(page.locator('.tl-section-title')).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Weitere Routinen' })).toHaveClass(/tl-group-label/);
+	await expect(page.getByRole('heading', { name: 'Weitere Routinen' })).toHaveCount(0);
 	// Kalender: der heutige Tag steht auf derselben Linie wie die anderen sechs (Regel der Heute-Karte traf `li.today`)
 	await expectDaysInLine(page);
 	// Korrektur B2, B18: der heutige geplante, offene Tag bleibt gestrichelt (nur Breite und Farbe zeigen „heute“)
@@ -276,7 +260,7 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	await expect(page).toHaveURL(/\/einheiten\/bearbeiten\?id=ps0$/);
 });
 
-test('Leere Woche (neues Konto): „Diese Woche geplant“ statt Zahlen, Tage vor der Kontoerstellung neutral, ohne „Zuletzt“', async ({ page }) => {
+test('Leere Woche (neues Konto): Plan als Satz im Kopf statt Zahlen, Tage vor der Kontoerstellung neutral, ohne „Zuletzt“', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-06T09:00:00Z')); // Sonntag 10:00 in Wien, Konto seit Freitag
 	await mockApi(page, { preset: presetNewAccount({ standard: true }) });
 	await login(page);
@@ -288,12 +272,14 @@ test('Leere Woche (neues Konto): „Diese Woche geplant“ statt Zahlen, Tage vo
 	// Montag und Mittwoch lagen vor der Kontoerstellung: nicht gestrichelt („verpasst“), kein Plan-Titel
 	await expect(days.nth(0)).toHaveAttribute('data-planned', '');
 	expect(await days.nth(0).locator('.dm').evaluate((el) => getComputedStyle(el).borderTopStyle)).not.toBe('dashed');
-	await expect(page.locator('.wline')).toHaveText('Diese Woche geplant: 1 Krafttag');
-	// Ruhetag ohne Erledigtes: kein leerer Abschnitt „Heute“, Gruß → Woche im Abstand der Grundstufe (24 px)
-	await expect(page.locator('section.heute')).toHaveCount(0);
-	const h1 = await page.locator('h1').boundingBox();
-	const wk = await page.locator('[data-slot=card].week').boundingBox();
-	expect(Math.abs(wk.y - (h1.y + h1.height) - 24)).toBeLessThan(1);
+	// Refresh 7. 12.: der Plan steht als Satz im Kopf (Tage vor der Kontoerstellung zählen nicht), nicht noch einmal in der Woche
+	await expect(page.locator('h1')).toHaveText('Ruhetag');
+	await expect(page.locator('.tl-page-sub')).toHaveText('Diese Woche: Krafttag am Freitag.');
+	await expect(page.locator('.wline')).toHaveCount(0);
+	// Ruhetag ohne Erledigtes: statt „Heute“ die Karte „Als Nächstes“ ohne gefüllte Hauptaktion
+	await expect(page.locator('section.heute')).toHaveAttribute('data-today', 'next');
+	await expect(page.locator('.next-card .tl-eyebrow')).toHaveText('Als Nächstes · Morgen 16:00');
+	await expect(page.locator('.next-card .primary')).toHaveCount(0);
 	await expectDaysInLine(page);
 	await expect(page.locator('.recent')).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Alle Einheiten' })).toHaveCount(0);

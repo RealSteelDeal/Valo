@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine } from '../../src/lib/today.js';
+import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, planSentence, nextPlanned, shortName } from '../../src/lib/today.js';
 import { buildEntries } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
@@ -201,4 +201,45 @@ test('weekLine: Satzzeile statt Kacheln, ohne Nullen ohne Soll, „weitere Einhe
 	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 15, soll: 0, bonus: 0 }), ['Zone 2 15 min']);
 	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 0, soll: 0, bonus: 0 }), []);
 	assert.deepEqual(weekLine(null), []);
+});
+
+// Startseite, Satz unter dem Kopf und Karte „Als Nächstes“ (Refresh 7. 12. 2026)
+const beine = { id: 'r_b', key: 'b.u.u1', name: 'Ganzkörper · Beine', kind: 'kraft' };
+const ruecken = { id: 'r_r', key: 'r.u.u1', name: 'Ganzkörper · Rücken', kind: 'kraft' };
+const ausd = { id: 'r_a', key: 'a.u.u1', name: 'Mittwoch · Ausdauer', kind: 'ausdauer' };
+const rlist = [beine, ruecken, ausd];
+const week = [
+	{ day: 2, time: '16:00', kind: 'kraft', routine: 'r_b', optional: false },
+	{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'r_a', optional: true },
+	{ day: 5, time: '16:00', kind: 'kraft', routine: 'r_r', optional: false }
+];
+const MON = new Date(2026, 11, 7, 9, 0);
+
+test('Satz: Kurznamen der Trainingstage, ohne Bonus', () => {
+	assert.equal(shortName('Ganzkörper · Beine'), 'Beine');
+	assert.equal(shortName('Push'), 'Push');
+	assert.equal(planSentence({ plan: week, list: rlist, now: MON }), 'Diese Woche: Beine am Dienstag, Rücken am Freitag.');
+});
+
+test('Satz: ohne Trainingstag leer, nur Bonus zählt nicht', () => {
+	assert.equal(planSentence({ plan: [], list: rlist, now: MON }), '');
+	assert.equal(planSentence({ plan: [week[1]], list: rlist, now: MON }), '');
+	// Konto seit Mittwoch: Dienstag zählt nicht
+	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 10, 9), since: new Date(2026, 11, 9, 12) }), 'Diese Woche: Rücken am Freitag.');
+});
+
+test('Satz: mehr als drei Tage bzw. langer Name → Anzahl und nächster Tag', () => {
+	const many = [1, 2, 4, 5].map((day) => ({ day, time: '16:00', kind: 'kraft', routine: 'r_b', optional: false }));
+	assert.equal(planSentence({ plan: many, list: rlist, now: MON }), 'Diese Woche: 4 Trainings geplant, das nächste am Dienstag.');
+	const long = [{ id: 'r_l', name: 'Oberkörper mit Schwerpunkt Rücken und Schultern', kind: 'kraft' }];
+	const p = [{ day: 1, time: '16:00', kind: 'kraft', routine: 'r_l', optional: false }];
+	assert.equal(planSentence({ plan: p, list: long, now: new Date(2026, 11, 13, 9) }), 'Diese Woche: 1 Training geplant.');
+});
+
+test('Als Nächstes: nächster Eintrag nach heute, auch Bonus und in der nächsten Woche', () => {
+	assert.deepEqual(nextPlanned({ plan: week, list: rlist, now: MON }), { entry: week[0], routine: beine, label: 'Morgen 16:00' });
+	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 8, 9) }).label, 'Morgen 08:00');
+	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 9, 9) }).label, 'Fr 16:00');
+	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9) }).label, 'Di 16:00');
+	assert.equal(nextPlanned({ plan: [], list: rlist, now: MON }), null);
 });

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines } from '../helpers/mock-api.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -129,7 +129,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Weglassen, „Doch machen“ nimmt sie heraus', async ({ page }) => {
 	const db = await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	await page.getByRole('button', { name: 'Wenig Zeit für Mittwoch · Ausdauer?' }).click();
+	await openBudget(page, 'Mittwoch · Ausdauer');
 	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');

@@ -679,14 +679,27 @@ export async function login(page) {
 	await page.click('button:has-text("Anmelden")');
 	// Ist die heute geplante Einheit schon gespeichert, steht die Routine nur noch an „Nochmal starten“ (Heute erledigt).
 	const name = 'Ganzkörper · Krafttag';
-	await page.getByText(name).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).first().waitFor();
+	// Seit dem Refresh (7. 12.) steht nicht jede Routine auf Start; geladen ist der Katalog, sobald die Zeile „Andere Routine starten“ steht.
+	await page.getByText(name).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).or(page.getByTestId('other-routine')).first().waitFor();
 	// Neues Konto: die Startseite legt die Standardroutinen an und lädt neu; erst danach starten.
 	await page.waitForLoadState('networkidle');
 }
 
-/** Routine auf der Startseite starten (Heute-Karte, „Nochmal starten“ nach erledigter Einheit oder „Weitere Routinen“). */
+/** Routine starten: auf Start (Heute-Karte, „Nochmal starten“), sonst im Tab „Plan“. */
 export async function startRoutine(page, name = 'Ganzkörper · Krafttag') {
-	await page.getByRole('button', { name: `${name} starten`, exact: true }).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).first().click();
+	// Auf Start steht nur die Routine des Tages (Heute bzw. Nochmal); alle anderen startet der Tab „Plan“ (Refresh 7. 12.)
+	const here = page.getByRole('button', { name: `${name} starten`, exact: true }).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).first();
+	await here.or(page.getByTestId('other-routine')).first().waitFor();
+	if (await here.isVisible()) return here.click();
+	await page.locator('nav a[href="/plan"]').first().click();
+	await page.locator('#routinen').getByRole('button', { name: `${name} starten`, exact: true }).click();
+}
+
+/** „Wenig Zeit?“ einer Routine, die nicht heute dran ist: im Tab „Plan“ über das Menü „⋯“ (Refresh 7. 12.). */
+export async function openBudget(page, name) {
+	await page.locator('nav a[href="/plan"]').first().click();
+	await page.getByRole('button', { name: `Mehr zu ${name}`, exact: true }).click();
+	await page.getByRole('dialog', { name }).getByRole('button', { name: 'Wenig Zeit? Gekürzt starten' }).click();
 }
 
 /** Training über die Steuerung (Uhr) beenden und die Sicherheitsfrage bestätigen. */

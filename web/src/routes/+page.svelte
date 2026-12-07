@@ -26,7 +26,7 @@
 	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, nextPlanned } from '$lib/today';
 	import { progress, pausedOf, pauseState, shortDay } from '$lib/progressField';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -142,7 +142,10 @@
 	const againRoutine = $derived(todayState.next ? null : todayState.done.map((s) => shown.find((t) => t.id === s.done.template)).filter(Boolean).at(-1) || null);
 	const runningToday = $derived(!!live.s && !!todayRoutine && (live.s.plan?.tplId ? live.s.plan.tplId === todayRoutine.id : live.s.tplKey === todayRoutine.key));
 	const hasToday = $derived(!!todayRoutine || todayState.done.length > 0);
-	const others = $derived(shown.filter((t) => t.id !== (todayRoutine || againRoutine)?.id));
+	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“ und der Satz aus dem Wochenplan, dazu die Karte „Als Nächstes“.
+	const sentence = $derived(setup ? '' : planSentence({ plan, list: shown, now: today, since }));
+	const restDay = $derived(!setup && !hasToday && !!sentence);
+	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today }) : null);
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
 	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
@@ -409,6 +412,11 @@
 	const fmtDate = (iso) => new Date(iso).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
 	// Ablauf der Heute-Karte als Textzeile statt Chips (V12 b)
 	const flowText = (r) => r.blocks.map((b) => b.name).join(' · ');
+	// Hauptübungen der Karte „Als Nächstes“: die ersten drei aus den Übungsblöcken, der Rest als „+n“
+	const mainExercises = (r) => {
+		const all = r.blocks.filter((b) => b.type === 'sets').flatMap((b) => b.items.map((i) => i.name));
+		return { names: all.slice(0, 3), more: Math.max(0, all.length - 3) };
+	};
 
 	onMount(() => {
 		const k = new URLSearchParams(location.search).get('konto');
@@ -466,7 +474,7 @@
 				<div class="sync upl" role="status" data-testid="uploaded-now"><CloudCheck aria-hidden="true" /><span>Alle Einheiten hochgeladen</span></div>
 			{/if}
 		{/snippet}
-		<PageHeader title={greeting} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
+		<PageHeader title={restDay ? 'Ruhetag' : greeting} sub={sentence || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
 		<!-- offline: Hinweisleiste des Layouts unten über der Tab-Leiste (AppBanner, R7; vorher nur hier) -->
 
 		{#if live.s}
@@ -554,6 +562,39 @@
 		</section>
 		{/if}
 
+		<!-- Ruhetag: die nächste geplante Routine; nichts zu tun, deshalb keine gefüllte Hauptaktion (Ebene 1, Regel 1) -->
+		{#if nextUp}
+			{@const r = resolveTemplate(nextUp.routine, phaseKey, catalog.exercises)}
+			{@const ex = mainExercises(r)}
+			<section class="heute" data-today="next">
+				<Card.Root class="tpl next-card tl-hero gap-3 pb-(--card-pad)" data-state="next">
+					<Card.Content class="grid gap-3 px-(--card-pad)">
+						<div class="tpl-head">
+							<KindIcon kind={nextUp.routine.kind} />
+							<div class="grid gap-1">
+								<p class="tl-eyebrow">Als Nächstes · {nextUp.label}</p>
+								<h3>{nextUp.routine.name}</h3>
+								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
+							</div>
+						</div>
+						<p class="flow">{flowText(r)}</p>
+						{#if ex.names.length}
+							<ul class="exs" aria-label="Übungen">
+								{#each ex.names as n, i (i)}<li>{n}</li>{/each}
+								{#if ex.more}<li aria-label="und {ex.more} weitere">+{ex.more}</li>{/if}
+							</ul>
+						{/if}
+						{#if !live.s}
+							<div class="startrow">
+								<Button variant="outline" class="secondary flex-1" aria-label="{nextUp.routine.name} heute vorziehen" onclick={() => start(nextUp.routine)}><Play class="size-5" />Heute vorziehen</Button>
+								<Button variant="outline" class="short size-11 p-0" aria-label="Wenig Zeit?" title="Wenig Zeit?" onclick={() => (budgetFor = nextUp.routine)}><Timer class="size-5" aria-hidden="true" /></Button>
+							</div>
+						{/if}
+					</Card.Content>
+				</Card.Root>
+			</section>
+		{/if}
+
 		<!-- Woche: Kalender und eine Satzzeile statt Kacheln; die ganze Karte führt zur Auswertung (V12 b, N16) -->
 		<Card.Root class="week gap-3 py-(--card-pad)" aria-labelledby="week-title" data-week={week?.key}>
 			<Card.Header class="whead px-(--card-pad)">
@@ -577,8 +618,9 @@
 						</li>
 					{/each}
 				</ol>
-				{#if fresh && pline}
-					<p class="wline" data-testid="week-line">{pline}</p>
+				{#if fresh}
+					<!-- steht der Plan schon als Satz im Kopf, nicht noch einmal (Ebene 1, Regel 8) -->
+					{#if pline && !sentence}<p class="wline" data-testid="week-line">{pline}</p>{/if}
 				{:else if wline.length}
 					<p class="wline" data-testid="week-line">{#key wline.join('|')}{#each wline as part, i (i)}{#if i}{' · '}{/if}<span class="nw" data-part={part.startsWith('Zone 2') ? 'zone2' : undefined}>{part}</span>{/each}{/key}</p>
 				{/if}
@@ -613,24 +655,16 @@
 
 		<TipCard tip={startTip} class="start-tip" />
 
-		<!-- Andere Routinen (V13 b): Text ist kein Knopf, rechts zwei Symbol-Ziele (Zeitbudget, Starten) -->
-		<h2 class="tl-group-label rgroup">{hasToday ? 'Weitere Routinen' : 'Training starten'}</h2>
+		<!-- Andere Routine starten (Refresh 7. 12. 2026, Variante B): eine Zeile statt der Liste, gestartet wird im Tab
+		     „Plan“; Start zeigt nur, was heute zählt. Ohne Plan und ohne Heute-Karte bleibt sie der Weg zum Training. -->
 		{#if !catalog.templates.length}
-			<Skeleton kind="list" rows={2} label="Routinen werden geladen …" testid="routines-skeleton" />
-		{/if}
-		{#if others.length}
-			<ul class="rowbox tpls">
-				{#each others as t (t.id)}
-					{@const r = resolveTemplate(t, phaseKey, catalog.exercises)}
-					{@const running = !!live.s && (live.s.plan?.tplId ? live.s.plan.tplId === t.id : live.s.tplKey === t.key)}
-					<li class="tpl" data-routine={t.id}>
-						<KindIcon kind={t.kind} size="sm" />
-						<span class="ttx"><b>{t.name}</b><small>{running ? 'Läuft gerade' : `ca. ${estMin(r)} min · ${r.blocks.length} ${r.blocks.length === 1 ? 'Block' : 'Blöcke'}`}</small></span>
-						<button type="button" class="budget" disabled={!!live.s} aria-label="Wenig Zeit für {t.name}?" onclick={() => (budgetFor = t)}><Timer aria-hidden="true" /></button>
-						<button type="button" class="go" disabled={!!live.s} aria-label="{t.name} starten" onclick={() => start(t)}><Play aria-hidden="true" /></button>
-					</li>
-				{/each}
-			</ul>
+			<Skeleton kind="list" rows={1} label="Routinen werden geladen …" testid="routines-skeleton" />
+		{:else if shown.length}
+			<a class="rowbox otherrow" href="/plan#routinen" data-testid="other-routine">
+				<Play class="ico" aria-hidden="true" />
+				<span class="txt"><b>{hasToday || nextUp ? 'Andere Routine starten' : 'Training starten'}</b><small>{shown.length} {shown.length === 1 ? 'Routine' : 'Routinen'} · im Tab „Plan“</small></span>
+				<ChevronRight class="chev" aria-hidden="true" />
+			</a>
 		{/if}
 		{#if adopted}<p class="mute adopted" role="status"><OkText text="Standardplan übernommen – anpassbar im Tab „Plan“" ok /></p>{/if}
 
@@ -724,19 +758,13 @@
 	.wline { margin: 0; font-size: 15px; line-height: 1.4; color: var(--foreground); }
 	.nw { white-space: nowrap; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
-	.tpls { list-style: none; margin: 0; padding: 0; overflow: hidden; }
-	.tpls li { display: flex; align-items: center; gap: 8px; min-height: var(--row-min-sub); padding: 6px 8px 6px 12px; }
-	.tpls li + li { border-top: 1px solid var(--line); }
-	.ttx { flex: 1; display: grid; min-width: 0; line-height: 1.25; }
-	.ttx b { font-size: 16px; font-weight: 600; overflow-wrap: break-word; }
-	.ttx small { font-size: 13px; color: var(--mute); }
-	/* zwei Symbol-Ziele 44 × 44 (V13 b): Zeitbudget leise, Starten mit Rahmen in --primary-ink, nie gefüllt */
-	.budget, .go { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
-	.budget { border-color: transparent; background: transparent; color: var(--muted-foreground); }
-	.budget :global(svg) { width: 20px; height: 20px; }
-	.go { border: 1px solid var(--control-border); background: var(--card); color: var(--primary-ink); }
-	.go :global(svg) { width: 18px; height: 18px; }
-	.rgroup { margin-top: var(--section-gap); }
+	.otherrow { display: flex; align-items: center; gap: 12px; margin-top: var(--section-gap); min-height: var(--row-min-sub); padding: 8px var(--card-pad); color: var(--ink); text-decoration: none; }
+	.otherrow:active { background: var(--soft); }
+	.otherrow .txt { flex: 1; display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
+	.otherrow .txt b { font-size: 16px; font-weight: 600; }
+	.otherrow .txt small { font-size: 13px; color: var(--mute); }
+	.otherrow :global(.ico) { width: 20px; height: 20px; color: var(--primary-ink); flex: none; }
+	.otherrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.adopted { margin: 10px 2px 0; }
 	.all { margin-top: 4px; }
 	.done-list { list-style: none; margin: 0; padding: 0; }
@@ -755,6 +783,8 @@
 	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
 	.flow { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
 	.startrow { display: flex; align-items: center; gap: 8px; }
+	.exs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+	.exs li { font-size: 13px; line-height: 1.3; padding: 4px 8px; border-radius: var(--chip-radius); background: var(--muted); color: var(--foreground); }
 	.livenote { margin: 0; font-size: 15px; color: var(--mute); }
 	/* Zeilen und Zeilengruppen (Gewicht, Weitere Routinen, Zuletzt) sind keine Karten (Ebene 1, Regel 3), sie sehen
 	   nur so begrenzt aus wie die Akkordeon-Gruppen der Einstellungen */
