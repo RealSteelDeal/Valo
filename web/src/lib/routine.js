@@ -137,10 +137,16 @@ export const trackingLookup = (exercises) => {
 
 const blocksOf = (r) => (Array.isArray(r) ? r : r?.blocks || []);
 
-/** Zone-2-Minuten einer Routine: alle Cardio-Blöcke mit „Zählt als Zone 2“, auch weglassbare. */
+/** Zone-2-Minuten einer Routine: alle Cardio-Blöcke mit dem Merkmal `zone2`, auch weglassbare (Planvorschlag). */
 export const zone2Minutes = (r) =>
 	blocksOf(r)
 		.filter((b) => b.type === 'cardio' && b.cardio?.zone2)
+		.reduce((a, b) => a + (b.items || []).reduce((s, it) => s + (Number(it.seconds) || 0) / 60, 0), 0);
+
+/** Ausdauer-Minuten einer Routine für das Wochen-Soll: alle Cardio-Blöcke, auch weglassbare (ein Topf, 7. 12. 2026). */
+export const cardioMinutes = (r) =>
+	blocksOf(r)
+		.filter((b) => b.type === 'cardio')
 		.reduce((a, b) => a + (b.items || []).reduce((s, it) => s + (Number(it.seconds) || 0) / 60, 0), 0);
 
 /** „Zählt als“ beim Anlegen: mit Übungsblock (oder leer) Krafttag, sonst Ausdauertag. */

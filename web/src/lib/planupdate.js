@@ -422,7 +422,7 @@ function s6(c) {
 	const change = lastPlanChange(c);
 	const weeks = dataWeeks(c.weeks).filter((w) => (!change || w.start > change) && c.goalOfWeek(w.start).zone2 > 0);
 	if (weeks.length < HITS) return [];
-	const z2 = (w) => w.entries.reduce((a, e) => a + (e.cardio || []).filter((x) => x.phase === 'ausdauer').reduce((b, x) => b + (Number(x.minutes) || 0), 0), 0);
+	const z2 = (w) => w.entries.reduce((a, e) => a + (e.cardio || []).reduce((b, x) => b + (Number(x.minutes) || 0), 0), 0);
 	const all = (w) => w.entries.reduce((a, e) => a + (e.cardio || []).reduce((b, x) => b + (Number(x.minutes) || 0), 0), 0);
 	const stats = weeks.map((w) => ({ w, soll: c.goalOfWeek(w.start).zone2, ist: z2(w), total: all(w) }));
 	const low = stats.filter((x) => x.ist < ZONE2_RATIO * x.soll);

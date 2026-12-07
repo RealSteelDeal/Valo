@@ -68,7 +68,7 @@ export function yearOffer(entries, { now = new Date(), progress, show = true } =
 	return { year, fresh: !yearSeen(progress, year), end: reviewEnd(year) };
 }
 
-const zone2Of = (e) => (e.cardio || []).filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0);
+const zone2Of = (e) => (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0); // Ausdauer: alle Cardio-Teile
 
 /**
  * Die fünf Kennzahlen des Jahres `year` (rein). entries: aus `buildEntries` (Server + Outbox); goal: Wochen-Soll wie

@@ -4,7 +4,7 @@ import { weekStart, legacyZone2Soll, KRAFT_SOLL } from './stats.js';
 import { dayKey, phaseAt, cachedPhaseLog, pendingPhaseLog, dropPendingPhase, validPhaseLog } from './phase.js';
 import { routineFor, isOptional } from './schedule.js';
 import { fromLegacy, isRoutine, routines, cachedCatalog } from './data.js';
-import { zone2Minutes } from './routine.js';
+import { cardioMinutes } from './routine.js';
 import { readNotify } from './notify.js';
 import { isLegacyAccount } from './legacy.js';
 
@@ -89,7 +89,7 @@ export function goalFromPlan(plan, list, { phaseKey = 'a', exercises = [] } = {}
 		const r = routineFor(e, list);
 		if (!r) continue;
 		if (r.kind === 'kraft') kraft++;
-		zone2 += zone2Minutes(isRoutine(r) ? r : fromLegacy(r, phaseKey, exercises));
+		zone2 += cardioMinutes(isRoutine(r) ? r : fromLegacy(r, phaseKey, exercises));
 	}
 	return { kraft, zone2: Math.round(zone2) };
 }

@@ -56,7 +56,7 @@ export function restText(m) {
 	return `noch\u00a0${fmt(r)}`;
 }
 
-const zone2Of = (e) => (e.cardio || []).filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0);
+const zone2Of = (e) => (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0); // Ausdauer: alle Cardio-Teile
 
 /**
  * Bestwerte je Einheit, chronologisch gegen alle früheren nachgerechnet (`findRecords` je Übung, ohne „Zum ersten

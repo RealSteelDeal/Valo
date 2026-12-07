@@ -272,12 +272,10 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 		const end = new Date(start);
 		end.setDate(end.getDate() + 7);
 		const inWeek = entries.filter((e) => { const d = new Date(e.started); return d >= start && d < end; });
-		const minutes = (phase) => inWeek.reduce((a, e) => a + e.cardio.filter((c) => c.phase === phase).reduce((b, c) => b + c.minutes, 0), 0);
-		const zone2 = minutes('ausdauer');
-		const studioWarm = minutes('aufwaermen');
+		const studio = inWeek.reduce((a, e) => a + e.cardio.reduce((b, c) => b + c.minutes, 0), 0);
 		const acts = activities ? activities.filter((a) => { const d = parseDate(a.started); return d >= start && d < end; }) : [];
 		const outside = acts.filter((a) => a.counts).reduce((x, a) => x + a.duration, 0);
-		const warm = studioWarm + outside;
+		const zone2 = studio + outside;
 		const rated = inWeek.filter((e) => e.rpe >= 1);
 		const g = typeof goal === 'function' ? goal(start) : goal;
 		const { year, week } = isoWeek(start);
@@ -289,8 +287,8 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 			kraftSoll: Number.isFinite(g?.kraft) ? g.kraft : KRAFT_SOLL,
 			bonus: inWeek.filter((e) => e.kind !== 'kraft').length + acts.length,
 			zone2,
-			warm,
-			total: zone2 + warm,
+			warm: 0,
+			total: zone2,
 			load: inWeek.reduce((a, e) => a + sessionLoad(e.rpe, e.duration), 0),
 			rated: rated.length,
 			rpeAvg: rated.length ? rated.reduce((a, e) => a + e.rpe, 0) / rated.length : 0,
@@ -384,7 +382,7 @@ export function cardioType(c) {
 	const role = cardioRole(c);
 	if (role === 'warm') return 'Aufwärmen';
 	if (role === 'cool') return 'Cool-down';
-	return c.phase === 'ausdauer' ? 'Zone 2' : 'Cardio';
+	return 'Ausdauer';
 }
 
 /**

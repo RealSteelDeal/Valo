@@ -33,10 +33,10 @@
 				{ "day": 2, "kind": "ausdauer", "shoulder": 1, "zone2": 45, "warm": 10 }
 			],
 			"activities": [],
-			"body": "Kraft 1/2 · Zone 2 65/40 min · Weiteres Cardio 20 min · Schulter Ø 1,5"
+			"body": "Kraft 1/2 · Ausdauer 85/40 min · Schulter Ø 1,5"
 		},
 		{
-			"name": "zählende Aktivitäten in Weiteres Cardio, Schulter-Ø unverändert",
+			"name": "zählende Aktivitäten in Ausdauer, Schulter-Ø unverändert",
 			"goal": { "kraft": 2, "zone2": 40 },
 			"sessions": [
 				{ "day": 0, "kind": "kraft", "shoulder": 2, "zone2": 20, "warm": 10 },
@@ -48,7 +48,7 @@
 				{ "day": 5, "type": "sonstiges", "intensity": "mittel", "minutes": 20 },
 				{ "day": 6, "type": "sonstiges", "intensity": "leicht", "minutes": 15 }
 			],
-			"body": "Kraft 1/2 · Zone 2 65/40 min · Weiteres Cardio 85 min · Schulter Ø 1,5"
+			"body": "Kraft 1/2 · Ausdauer 150/40 min · Schulter Ø 1,5"
 		},
 		{
 			"name": "Aktivität der Vorwoche zählt nicht",
@@ -60,7 +60,7 @@
 				{ "day": -1, "type": "laufen", "intensity": "mittel", "minutes": 30 },
 				{ "day": 4, "type": "wandern", "intensity": "anstrengend", "minutes": 120 }
 			],
-			"body": "Kraft 1/3 · Zone 2 28/50 min · Weiteres Cardio 120 min · Schulter Ø 0"
+			"body": "Kraft 1/3 · Ausdauer 148/50 min · Schulter Ø 0"
 		},
 		{
 			"name": "nur Aktivitäten: keine Einheit erfasst",

@@ -65,10 +65,10 @@ func dayStart(t time.Time) time.Time {
 // ReminderMessage ist der Text der Trainingserinnerung; mit Routinenname „Heute: <Name>“. „Optional:“ nur an einem
 // Ausdauertag, der als Bonus nicht zum Soll zählt (Korrektur A30; Text wie reminderMessage in localNotify.js).
 func ReminderMessage(kind, name string, optional bool) Message {
-	m := Message{Title: "Heute ist Krafttag", Body: "Noch keine Einheit erfasst. Tippen, um zu starten.", URL: "/"}
+	m := Message{Title: "Heute: Kraft", Body: "Noch keine Einheit erfasst. Tippen, um zu starten.", URL: "/"}
 	if kind == "ausdauer" {
-		m.Title = "Heute ist Ausdauertag"
-		m.Body = "Zone 2 nach Plan. Tippen, um die Einheit zu starten."
+		m.Title = "Heute: Ausdauer"
+		m.Body = "Nach Plan, locker im Sprechtempo. Tippen, um die Einheit zu starten."
 		if optional {
 			m.Body = "Optional: " + m.Body
 		}
@@ -118,8 +118,8 @@ type Week struct {
 	KraftSoll int
 	Sessions  int
 	Zone2     float64
-	Warm      float64 // übriges Cardio (Aufwärmen, Cool-down, Cardio ohne Zone 2) plus zählende Aktivitäten außerhalb
-	Soll      int     // Zone 2 in Minuten
+	Warm      float64 // nicht mehr gezählt (ein Topf seit 7. 12. 2026), bleibt 0
+	Soll      int     // Ausdauer in Minuten
 	Shoulder  float64 // Durchschnitt; -1 ohne Einheit
 	// NoShoulder: ohne „Schulter Ø“ im Text – Konten ab LegacyBefore (Freunde-Paket 5.5, D22), damit die Aussage der
 	// Datenschutzseite „keine Gesundheitsangaben in Mitteilungen“ für sie stimmt; Bestandskonten behalten den Text.
@@ -157,11 +157,11 @@ func WeeklyMessage(w Week) Message {
 	if w.KraftSoll == 0 {
 		kraft = fmt.Sprintf("Kraft %d", w.Kraft)
 	}
-	zone2 := fmt.Sprintf("Zone 2 %s/%d min", fmtNum(w.Zone2, 0), w.Soll)
+	aus := fmt.Sprintf("Ausdauer %s/%d min", fmtNum(w.Zone2, 0), w.Soll)
 	if w.Soll == 0 {
-		zone2 = fmt.Sprintf("Zone 2 %s min", fmtNum(w.Zone2, 0))
+		aus = fmt.Sprintf("Ausdauer %s min", fmtNum(w.Zone2, 0))
 	}
-	m.Body = fmt.Sprintf("%s · %s · Weiteres Cardio %s min", kraft, zone2, fmtNum(w.Warm, 0))
+	m.Body = fmt.Sprintf("%s · %s", kraft, aus)
 	if !w.NoShoulder {
 		m.Body += " · Schulter Ø " + fmtNum(w.Shoulder, 1)
 	}
@@ -275,19 +275,15 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 	if err != nil {
 		return w, err
 	}
+	// Ausdauer = alle Cardio-Teile (ein Topf seit 7. 12. 2026, wie weekSummary in stats.js)
 	for _, c := range cardio {
-		switch c.GetString("phase") {
-		case "ausdauer":
-			w.Zone2 += c.GetFloat("minutes")
-		case "aufwaermen":
-			w.Warm += c.GetFloat("minutes")
-		}
+		w.Zone2 += c.GetFloat("minutes")
 	}
 	outside, err := s.outsideMinutes(user.Id, from, to)
 	if err != nil {
 		return w, err
 	}
-	w.Warm += outside
+	w.Zone2 += outside
 	return w, nil
 }
 

@@ -117,7 +117,7 @@ export function todayPlan({ entries = [], plan = [], list = [], now = new Date()
 
 /** Teile der Kurzzeile einer erledigten Einheit wie in den Listen: Dauer, „Sätze 21/21“, „Zone 2 20 min“. */
 export function doneParts(e) {
-	const zone2 = (e.cardio || []).filter((c) => c.phase === 'ausdauer').reduce((a, c) => a + (Number(c.minutes) || 0), 0);
+	const zone2 = (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
 	const sets = (e.sets || []).filter(countsAsSet).length;
 	return [e.duration ? `${e.duration} min` : '< 1 min', ...summaryParts({ kind: e.kind, sets, setsPlanned: e.setsPlanned, zone2 })];
 }
