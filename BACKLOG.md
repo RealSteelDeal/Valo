@@ -1,0 +1,33 @@
+# Backlog
+
+Offene Arbeit und Ideen, Stand 8. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
+
+## Braucht dich (Nutzerhandlung)
+
+- [ ] **Betreiberangaben** als Umgebungswerte auf dem VPS setzen (`TL_OPERATOR_NAME`, `_CONTACT`, `_PLACE`, `TL_SERVER_LOCATION`, `TL_HOST_BACKUP_DAYS`), danach `/api/about` prüfen (`operator_ok`). Bis dahin zeigt `/datenschutz` „Angaben folgen“ und Einladen bleibt gesperrt.
+- [ ] **Datenschutzerklärung** von einer Fachperson prüfen lassen (derzeit Entwurf, `privacy.js`).
+- [ ] **Gerätetests am iPhone:** Puls-Import per Kurzbefehl, Pulsgurt nach dem Umbau, Mitteilungen „Woche umplanen“, Fotos, Offline-Start.
+
+## Geplant
+
+- [ ] **Freunde F8:** Registrierung über Einladung (`/registrieren`, `RegistrationOpen`), erst nach den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).
+- [ ] **iOS-Phase:** Anzeigename „Valo“ und neues App-Icon (`a-app-icon-1024.png`), danach PR C: Studio-Erkennung im Vordergrund und Live-Aktivität auf dem Sperrbildschirm. Konzept [`studio-ios-p17.md`](docs/konzepte/studio-ios-p17.md).
+- [ ] **Paket 3 Auswertung (Rest):** Zeiträume Monat/Jahr, Kalender und Jahres-Heatmap, Trainingslast-Kurve, „Zuletzt belastet“ mit Körperkarte. Konzept [`auswertung-p3.md`](docs/konzepte/auswertung-p3.md).
+- [ ] **Paket 5+6 Extras:** Teilkarte nach der Einheit, „Energie und Eiweiß“, Schlaf-Satz im „Warum?“. Konzept [`extras-p56.md`](docs/konzepte/extras-p56.md).
+- [ ] **Erfolge EF-5:** selbst gewählte Monatsaufgaben. Konzept [`erfolge.md`](docs/konzepte/erfolge.md).
+
+## Später bzw. optional
+
+- [ ] Freunde F9: Mail-Abläufe (E-Mail ändern, Passwort per Mail), braucht SMTP.
+- [ ] Verschlüsselung Stufe 2 (F-E6): weitere Felder wie Trainings und Notizen.
+- [ ] Pulsbasierte kcal und Körperfett in der Rechnung (nur mit am Original geprüfter Quelle).
+- [ ] Eigene Piktogramme für die Übungshilfe (Stufe 2 der Übungsmedien).
+- [ ] „Konto & Daten“ als eigene Unterseite der Einstellungen.
+
+## Ideen
+
+- [ ] **Nächste Woche planen:** Sonntags ein Sheet „Nächste Woche“, Tage nur für eine Woche verschieben (gleiche Technik wie `once` bei „Woche umplanen“).
+- [ ] **Wochenrückblick mit Ausblick:** Am Sonntag zusätzlich „Nächste Woche: Mo Beine, Fr Rücken“, bei einem ausgefallenen Tag mit Link zum Umplanen.
+- [ ] **Tagesform vor dem Start:** Frage „Wie fühlst du dich?“ (1–5); bei schlechtem Wert „Wenig Zeit?“ oder eine leichtere Variante anbieten. Braucht eine Quelle für die Regel oder wird als (G) gekennzeichnet.
+- [ ] **Was liegt nur auf dem Gerät:** Unter Einstellungen → Daten wartende Einheiten, Fotos und Kontofelder samt letztem Abgleich anzeigen.
+- [ ] **Checkliste für den Gerätetest:** Feste Liste für den Test am iPhone (Mitteilungen, Pulsgurt, Fotos, offline), weil die E2E-Tests das nicht abdecken.

@@ -1,0 +1,45 @@
+# Changelog
+
+Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
+
+## 8. 12. 2026
+
+- **#134 Woche umplanen per Mitteilung (Variante C):** Schalter „Woche umplanen“ unter Mitteilungen (Vorgabe aus). Am Morgen nach einem ausgefallenen Krafttag kommt um 07:30 „<Routine> von Montag nachholen?“; Antippen öffnet das Sheet. Web Push und lokal in der App mit gleichem Text.
+- **#133 Woche umplanen:** Ein ausgefallener Krafttag erscheint in der Wochenkarte mit einem Vorschlag. Das Sheet verschiebt ihn nur für diese Woche oder lässt ihn aus; Plan, Soll und Serie bleiben.
+- **#132 Desktop-Fassungen:** Ab 1024 px Navigation links, Inhalt in zwei Spalten.
+- **#131 Umbau nach den Mockups:** Verlauf mit Serienpfad und Medaillen, Plan als Wochenleiste, Körper mit Zwischenziel-Ring, Zusammenfassung mit „Diese Woche“, Einstellungen mit Profil-Karte.
+
+## 7. 12. 2026
+
+- **#130 Start Variante C:** Woche mit zwei Ringen (Kraft, Ausdauer) und Serie in der Mitte; Schnellzugriff (bis zu drei Zeilen, wählbar).
+- **#129 Kraft und Ausdauer als ein Topf:** Alle Cardio-Minuten und zählende sonstige Aktivitäten zählen als „Ausdauer“ gegen das Soll; neue Wörter, Datenschutz Fassung 8.
+- **#128 CI:** iPhone-Build nur noch auf main, überholte PR-Läufe brechen ab.
+- **#127 Startseite:** Kopf „Ruhetag“ mit Satz aus dem Wochenplan, Karte „Als Nächstes“, Routinen im Tab „Plan“.
+- **#126 Test:** Typografie-Test am Wochenanfang stabil.
+
+## 6. 12. 2026
+
+- **#125 Tests:** Datumsabhängige E2E-Tests stabil.
+- **#124 Ganzkörper A/B:** Tage heißen „Beine“ und „Rücken“.
+- **#122, #123 Korrektur B1/B2:** Design-Befunde der Komplettprüfung.
+- **#120, #121 Korrektur A1/A2:** Befunde der Komplettprüfung (Outbox, Konto, Verschlüsselung, Texte).
+- **#119 Redesign R5:** Eigene Farben mit Kontrastprüfung.
+- **#118 Redesign R4:** Themes „Puls“ und „Klar“.
+- **#117 Test:** Erster Blick wartet auf den Leerzustand der Fotos.
+- **#116 Redesign R7:** Rückfragen, Ladegerüst, Leerzustände, Hinweisleiste, Fehlerseite.
+- **#115 Redesign R6:** Neuer Name Valo, Logo, Icons, Startbilder.
+- **#114 Verschlanken N:** Tab-Leiste mit „Plan“ und „Verlauf“.
+- **#113 Animationen M2:** Bewegung in Einheit und Abschluss.
+- **#112 Freunde F7:** Einladungs- und Reset-Codes (Einladen bis F8 gesperrt), „Passwort vergessen?“.
+- **#111 Einfach E9:** Plan und Picker, Tauschen mit drei Vorschlägen.
+- **#110 Erfolge EF-4:** „Dein Jahr“.
+- **#109 Freunde F6:** Einwilligungen, neue Fassung der Datenschutzerklärung.
+- **#108 Erfolge EF-3:** „Woche geschafft“, Momente auf Start, Schalter „Erfolge zeigen“.
+- **#107 Einfach E8:** Kompakte Übungskarte und Abschluss.
+- **#106 Freunde F-E5:** Passphrase, Code und Schlüssel verwalten, Zurücksetzen.
+- **#105 Erfolge EF-2:** Meilensteine.
+- **#104 Erfolge EF-1:** Serie pausieren.
+- **#103 Einfach E7:** Onboarding mit Plan-Vorschlag.
+- **#102 Freunde F-E4:** Verschlüsselung einrichten und entsperren.
+- **#101 Einfach E3:** Start, Routinen, Körper, Auswertung neu geordnet.
+- **#100 Freunde F4:** Kontobereich (Passwort, Export, Konto löschen).
