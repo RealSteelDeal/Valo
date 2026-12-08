@@ -3,6 +3,7 @@ import { cardioDetails } from './cardio.js';
 import { trackingOf, formatSet } from './exercises.js';
 import { SET_TYPES, countsToVolume, normalizeSet, isWork } from './sets.js';
 import { partPrefill, phaseOf, roleOf as itemRole } from './sections.js';
+import { recordsAt } from './records.js';
 
 const DETAILS = ['speed_kmh', 'incline_pct', 'watts', 'avg_hr'];
 
@@ -190,6 +191,24 @@ const setsOf = (form) =>
 	);
 const withSeconds = (data, sec) => (sec ? { ...data, seconds: sec } : data);
 const kindFields = (s) => ({ type: s.type, failure: s.failure, rpe: s.rpe });
+/**
+ * Daten der Teilkarte aus dem gespeicherten Stand (P56-2, Konzept extras-p56.md 3.4): Bestwerte gegen die Einheiten, die
+ * vorher begonnen haben (`recordsAt`). Nur die Felder, die `shareContent` liest.
+ */
+export function shareDataOf(form, entries = []) {
+	const sets = setsOf(form);
+	const started = fromLocalInput(form.started);
+	const name = Object.fromEntries(form.exercises.map((ex) => [ex.key, ex.name]));
+	const trk = Object.fromEntries(form.exercises.map((ex) => [ex.key, ex.tracking || 'weight_reps']));
+	const records = recordsAt({ started, sets }, entries, (k) => trk[k] || 'weight_reps').map((r) => ({ ...r, name: name[r.key] || r.key, tracking: trk[r.key] }));
+	return {
+		started, kind: form.kind, name: form.tplName, duration_min: num(form.duration_min),
+		sets: sets.filter(isWork).length,
+		zone2: form.cardio.reduce((a, c) => a + (num(c.minutes) || 0), 0),
+		records
+	};
+}
+
 /** Volumen ohne Aufwärmsätze (Drop-Sätze zählen mit). */
 export const volumeOf = (form) => Math.round(setsOf(form).filter(countsToVolume).reduce((a, s) => a + s.kg * s.reps, 0));
 

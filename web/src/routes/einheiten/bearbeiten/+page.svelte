@@ -32,8 +32,18 @@
 	import HealthHrButton from '$lib/HealthHrButton.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
+	import ShareSheet from '$lib/ShareSheet.svelte';
+	import { fileOutMode } from '$lib/fileOut';
+	import { shareDataOf } from '$lib/edit';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import { toaster } from '$lib/toast.svelte.js';
 	const toast = toaster();
+	// Teilen (P56-2): gespeicherter Stand; mit ungespeicherten Änderungen gesperrt (E21), ohne Weg zum Weitergeben kein Einstieg
+	const shareOk = typeof File !== 'undefined' && !!fileOutMode(new File([''], 'x.png', { type: 'image/png' }));
+	let shareData = $state(null);
+	function openShare() {
+		try { shareData = shareDataOf($state.snapshot(original), knownEntries(cachedStatsData(), catalog)); } catch { shareData = null; }
+	}
 	const profile = profileValues(readProfile());
 	const zones = hrZones(profile, seenMax());
 	let hrInfo = $state(null);
@@ -698,6 +708,10 @@
 				</section>
 			{/if}
 		{:else}
+			{#if shareOk}
+				<button type="button" class="tl-textbtn sharebtn" disabled={dirty} onclick={openShare} data-share-open><Share2 aria-hidden="true" />Als Bild teilen</button>
+				{#if dirty}<p class="mute sharehint">Erst speichern, dann teilen.</p>{/if}
+			{/if}
 			<button class="danger-out" onclick={() => (confirm = true)}>Einheit löschen</button>
 		{/if}
 
@@ -736,6 +750,7 @@
 
 <ConfirmSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" text="Ø, Max, Pulsverlauf und die daraus übernommenen Ø je Ausdauer-Eintrag werden von dieser Einheit entfernt; selbst eingetragene Werte bleiben. Danach lässt sich der Puls neu holen." confirmLabel="Ja, entfernen" busy={hrBusy} onconfirm={clearHr} class="delsheet" />
 
+{#if shareOk}<ShareSheet open={!!shareData} data={shareData} onclose={() => (shareData = null)} />{/if}
 <ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Ja, löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
 <style>
@@ -819,6 +834,9 @@
 	.eparts li b, .eparts .nobr { white-space: nowrap; }
 	.eparts li b { flex-shrink: 0; }
 	.src { margin: 0; }
+	.sharebtn { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; }
+	.sharebtn :global(svg) { width: 18px; height: 18px; }
+	.sharehint { margin: 0; font-size: 14px; }
 	.danger-out { width: 100%; margin-top: 28px; color: var(--destructive-ink); background: transparent; }
 	.hrclear { margin-top: 4px; }
 	.hrask { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
