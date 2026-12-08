@@ -40,7 +40,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 | `templates` | Routinen: Blöcke (Cardio, Übungen, Checkliste, Dehnen; `format` 2), archiviert. Die globalen Standardvorlagen haben noch Phasen und dienen als Startpunkt | global oder eigene |
 | `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf, Quelle Gurt oder Apple Health) | nur eigene |
 | `set_logs` | Satz: Übung, Satznummer (fortlaufend inkl. Aufwärm- und Drop-Sätzen), kg, Wdh oder Sekunden, Satzart (`type`: Arbeitssatz, Aufwärmen, Drop), Versagen (`failure`), Reserve (`rpe` = 10 − RIR) | über die Einheit |
-| `cardio_logs` | Cardio: Rolle (Aufwärmen/Hauptteil/Cool-down), Zone 2 ja/nein, Gerät, Minuten, Distanz, Puls | über die Einheit |
+| `cardio_logs` | Cardio: Rolle (Aufwärmen/Ausdauer/Cool-down), Merkmal Zone 2 (nur noch für alte Clients), Gerät, Minuten, Distanz, Puls | über die Einheit |
 | `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung), `load_steps` (kleinster Gewichtsschritt je Übung), `coach` (Trainingsprofil: Erfahrung, Alltag, Tage und Zeit, Ziele, Schwerpunkt, Geräte, Einschränkungen, Vorlieben), `tips` (Tipps an/aus, gesehen/ausgeblendet); `phase_log` nur noch als Rückfall | nur eigenes; anlegen nur der Admin |
 | `push_subscriptions`, `push_jobs`, `push_keys` | Geräte, geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
 | `hr_imports` | Puls aus Apple Health, vom Kurzbefehl gesendet und noch keiner Einheit zugeordnet (höchstens 14 Tage) | lesen/löschen nur eigene; anlegen nur über `/api/hr/import` |
@@ -108,31 +108,28 @@ Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -ve
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; jeder Merge auf `main` mit Änderungen unter `web/` liefert einen neuen.
 
-## Stand
+## Stand (8. 12. 2026)
 
-- [x] Schema, Startdaten, Docker, PWA-Grundgerüst, Import
-- [x] MVP: Einheit aus Vorlage starten, Sätze erfassen mit Vorwerten, Timer, Supersatz-Pausen, Abschluss, Offline-Outbox
-- [x] Tests (Unit + Playwright), automatisches Ausrollen
-- [x] Auswertungen: Woche (Soll/Ist), Verlauf pro Übung, Schulterwert; CSV-Export
-- [x] Steigerungsvorschlag, Phasenwechsel am Konto, Übungshilfe, Redesign fürs iPhone
-- [x] Push-Benachrichtigungen: Pausen-/Timer-Ende, Trainingserinnerung nach eigenem Plan, Upload-Hinweis, Wochenrückblick
-- [x] Einheiten nachträglich bearbeiten/löschen (auch noch nicht hochgeladene)
-- [x] Cardio-Art mit Intensität und Ø Puls; alternative Kraftübungen zum Tauschen
-- [x] Kennzahlen: Anstrengung (Session-RPE), Trainingslast, Sätze erledigt/geplant statt kg-Volumen
-- [x] Körperprofil, Grundumsatz/Tagesbedarf (FAO), aktive Trainings-kcal als Bereich (Compendium 2024)
-- [x] iPhone-App-Gerüst (Capacitor), Build und TestFlight-Upload ohne Mac
-- [x] Puls vom Brustgurt (iPhone-App): Aufzeichnung über die ganze Einheit, Zone 2 aus Tanaka/Ruhepuls
-- [x] Lokale Mitteilungen in der iPhone-App (Pause, Timer, Upload, Erinnerung, Wochenrückblick)
-- [x] Apple Health: Einheiten als Workout (Dauer, aktive kcal, Puls), Gewicht als Vorschlag fürs Profil
-- [x] Einheit als Fokus-Ansicht: Schritt für Schritt, Sätze korrigieren, Rückgängig, Pause ±15 s, Cardio-Art am Gerät, Haptik
-- [x] Startseite mit Wochenübersicht, Kalender und Serie; Navigation unten; Zusammenfassung mit Bestwerten nach dem Speichern
-- [x] Plan selbst anpassen (Übungen, Sätze, Wiederholungen, Pausen, Supersätze, Phasen) – abgelöst durch Routinen
-- [x] Routinen & Wochenplan: beliebige Routinen aus Blöcken (Cardio mit Rolle und Zone 2, Übungen mit Supersätzen, Checkliste, Dehnen), Umsortieren per Griff, Entwurf, Routine je Wochentag mit „Bonus“, Wochen-Soll aus dem Plan
-- [x] Übungs-Picker mit Suche und Filtern (Art, Muskelgruppe), Tauschen gegen jede Übung, eigene Übungen; Erfassung Gewicht × Wdh, Gegengewicht, Eigengewicht, Zeit (Stoppuhr)
-- [x] Übungsverlauf und Notiz pro Übung in der Einheit, Körper-Tab (Gewicht, Umfänge, Ø 7 Tage, Ziel, BMI)
-- [x] Im Studio: Ton bei Pausen-/Timer-Ende, Rückstufungshinweis, Bestwert live, RIR je Satz, Aufwärm- und Drop-Sätze, Zeitbudget beim Start, Einheit nachtragen, Scheibenrechner
-- [x] Puls aus Apple Health per Kurzbefehl (Web-App, Polar Flow): Import-Schlüssel, Zuordnung zur Einheit, Rückfrage bei Gurt-Puls – am iPhone noch nicht getestet
-- [ ] Pulsbasierte kcal; Körperfett in die Rechnung
-- [x] Trainer: Sätze je Muskelgruppe, Trainingsprofil, Plan-Check, Tipps mit Quellen, Planvorschlag, prozentuale Steigerung (7 neue Übungen, kleinster Gewichtsschritt je Übung)
-- [x] Katalog 3: 94 Übungen mit Lang- und Kurzhantel, Kabel, Maschine sowie für zuhause (Eigengewicht, Kettlebell, Widerstandsband), Ausrüstung je Übung, Gerätefilter im Picker, Ausrüstung im Trainingsprofil für Planvorschlag und Ganzkörper A/B, Cardio draußen (Gehen, Laufen)
-- [ ] Auswertung pro Monat/Jahr, Erholung je Muskelgruppe, SVG-Piktogramme für die Übungshilfe; bestehende Routinen mit dem Planvorschlag vergleichen
+Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog](BACKLOG.md).
+
+- [x] Schema, Startdaten, Docker, PWA-Grundgerüst, Import aus dem alten Artefakt
+- [x] Einheit als Fokus-Ansicht: Schritt für Schritt, Sätze mit Vorwerten, Timer, Supersatz- und Übergangs-Pausen, Fortschritt x/y Sätze, Rückgängig, Haptik, Ton; Offline-Outbox
+- [x] Im Studio: Steigerungs- und Rückstufungshinweis, Bestwert live, Reserve (RIR) je Satz, Aufwärm- und Drop-Sätze, Zeitbudget „Wenig Zeit?“, Scheibenrechner, kleinster Gewichtsschritt, Tauschen mit drei Vorschlägen, Einheit nachtragen, bearbeiten, löschen
+- [x] Routinen frei aus Blöcken (Cardio, Übungen mit Supersätzen, Checkliste, Dehnen), Wochenplan mit „Bonus“, Wochen-Soll aus dem Plan; Tab „Plan“
+- [x] Woche umplanen: ausgefallener Krafttag mit Vorschlag nur für diese Woche, auf Wunsch als Mitteilung am Morgen danach
+- [x] Übungskatalog mit 132 Übungen (Studio und zuhause), Ausrüstung, Gerätefilter, eigene Übungen, Übungsbilder mit Nachweis, Piktogramme der Cardio-Geräte
+- [x] Trainer: Trainingsprofil mit Einschränkungen („Meiden“, „mit Behandlungsteam klären“), Sätze je Muskelgruppe, Plan-Check, Tipps mit Quellen, Planvorschlag, Plan aktualisieren, Ziele als Stellschrauben, „Was fällt schwer?“
+- [x] Onboarding für neue Konten mit Plan-Vorschlag
+- [x] Kraft und Ausdauer als ein Topf (alle Cardio-Minuten und sonstige Aktivitäten gegen das Soll)
+- [x] Startseite: Heute bzw. „Als Nächstes“, Woche mit Ringen und Serie, Schnellzugriff; Verlauf mit Serienpfad, Kennzahlen, Übungen, Schulter, Einheiten; CSV- und JSON-Export
+- [x] Erfolge: Serie pausieren, Meilensteine, „Woche geschafft“, Bestwerte in Gold, „Dein Jahr“; abschaltbar
+- [x] Körper: Gewicht, Umfänge, eigene Messwerte, Ø 7 Tage, Ziel mit Zwischenzielen, BMI, Fortschrittsfotos, sonstige Aktivitäten
+- [x] Mitteilungen: Web Push bzw. lokal in der iPhone-App (Pause, Timer, Erinnerung, Upload, Wochenrückblick, Woche umplanen)
+- [x] Puls: Brustgurt in der iPhone-App, Import aus Apple Health per Kurzbefehl (Web-App, am iPhone noch nicht getestet); Einheiten als Workout in Apple Health
+- [x] Kennzahlen: Anstrengung, Trainingslast, aktive kcal als Bereich (Compendium 2024), Grundumsatz (FAO)
+- [x] Konten und Datenschutz: Einladungs- und Reset-Codes (Einladen noch gesperrt), Einwilligungen, Datenschutzseite (Entwurf), Export, Konto löschen, Ende-zu-Ende-Verschlüsselung der Gesundheitsangaben und Fotos
+- [x] Name Valo, Logo, drei Themes hell und dunkel, eigene Farben, Animationen, Desktop-Fassungen
+- [x] Tests (Unit, Go, Playwright), automatisches Ausrollen; iPhone-App mit TestFlight-Upload ohne Mac
+- [ ] Betreiberangaben und geprüfte Datenschutzerklärung, danach Registrierung für Freunde (F8)
+- [ ] iOS-Phase: Name und Icon, Gerätetests, Studio-Erkennung und Live-Aktivität
+- [ ] Auswertung pro Monat/Jahr mit Heatmap, „Zuletzt belastet“; pulsbasierte kcal

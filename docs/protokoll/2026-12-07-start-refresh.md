@@ -14,8 +14,8 @@ Entwurf als Design-Canvas „Startseite Refresh“ (iPhone und Desktop, Ruhetag)
 
 - ~~Schnelleintrag Gewicht für andere Personen~~: erledigt mit dem Schnellzugriff (unten).
 
-- Kraft und Zone 2 als kleine Balken statt der Satzzeile, Kürzel unter geplanten Kalendertagen, Desktop mit Seitenleiste in zwei Spalten: eigener Schnitt.
-- Umbenennung „Zone 2“ → „Lockere Ausdauer“ (Nutzer: „so heißen, was es auch ist“): eigener Pull Request.
+- ~~Kraft und Zone 2 als kleine Balken statt der Satzzeile~~: erledigt als Ringe (Startseite Variante C, unten). ~~Kürzel unter geplanten Kalendertagen~~: erledigt, der Kalender nennt die Routine. ~~Desktop mit Seitenleiste in zwei Spalten~~: erledigt mit den Desktop-Fassungen (8. 12.).
+- ~~Umbenennung „Zone 2“ → „Lockere Ausdauer“~~: erledigt als „Kraft und Ausdauer als ein Topf“ (unten), das Wort ist „Ausdauer“, die Pulszone „Ausdauer-Puls“.
 
 iOS: nur Web-Oberfläche, gleicher Build in der App, nichts Natives nötig.
 
