@@ -75,8 +75,11 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(page.getByLabel('Taille (cm)')).toHaveAttribute('aria-invalid', 'true');
 	await expect(page.locator('.fld', { has: page.getByLabel('Taille (cm)') }).getByRole('alert')).toHaveText('Bitte 40–200 cm.');
 	// Fehlertext wächst nur nach unten: Felder einer Zeile bleiben auf gleicher Höhe (N12)
-	const top = async (label) => (await page.getByLabel(label).boundingBox()).y;
-	expect(Math.abs((await top('Taille (cm)')) - (await top('Körperfett (%)')))).toBeLessThan(1);
+	// beide im selben Frame messen (die Seite scrollt nach dem Fehler noch zum Feld)
+	await expect.poll(() => page.evaluate(() => {
+		const y = (l) => document.querySelector(`[aria-label="${l}"], #${[...document.querySelectorAll('label')].find((x) => x.textContent.trim().startsWith(l))?.htmlFor || 'x'}`)?.getBoundingClientRect().top;
+		return Math.abs(y('Taille (cm)') - y('Körperfett (%)'));
+	})).toBeLessThan(1);
 	await expect(page.getByLabel('Taille (cm)')).toHaveCSS('border-top-width', '2px');
 	await expect(page.getByRole('status')).toContainText('Bitte das markierte Feld prüfen.');
 	await page.getByLabel('Taille (cm)').fill('94');
