@@ -554,6 +554,11 @@
 				{#if resetNote}<p role="status" class="mute"><OkText text={resetNote} ok /></p>{/if}
 				<button type="button" class="tl-textbtn forgot" onclick={() => { resetNote = ''; forgotOpen = true; }}>Passwort vergessen?</button>
 			</form>
+			<!-- Registrierung nur mit Einladungscode (Freunde F8, Konzept 3.3) -->
+			<div class="invite-note">
+				<a class="tl-textbtn" href="/registrieren" data-register>Einladungscode? Konto anlegen</a>
+				<p class="mute">Zugang bekommst du von der Person, die dich eingeladen hat.</p>
+			</div>
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
 		</div>
 	{:else}
@@ -901,6 +906,8 @@
 	.login input { width: 100%; }
 	.login button { min-height: var(--btn-height); }
 	.login .forgot { justify-self: center; min-height: 44px; }
+	.invite-note { display: grid; justify-items: center; gap: 2px; text-align: center; }
+	.invite-note p { margin: 0; font-size: 14px; }
 	.legal { display: flex; justify-content: center; gap: 16px; }
 	.legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mute); font-size: 15px; }
 	.err { color: var(--destructive-ink); margin: 0; font-size: 14px; }

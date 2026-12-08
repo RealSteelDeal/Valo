@@ -66,7 +66,7 @@ function accountRoute(db, req, url) {
 }
 /**
  * Einladungen und Reset-Codes wie backend/account/invite.go und reset.go (Freunde F7). `db.inviteOpen` = Registrierung
- * offen (Vorgabe zu, wie `RegistrationOpen` bis F8), `db.inviter` = Eintrag in `inviters` (sonst Bestandskonto 5 mit
+ * offen (Vorgabe offen wie `RegistrationOpen` seit F8; `false` = zu), `db.inviter` = Eintrag in `inviters` (sonst Bestandskonto 5 mit
  * Reset, neues Konto 0), `db.invites` = Einladungen und Reset-Codes des Kontos (`code` im Klartext nur im Mock),
  * `db.resetCodes` = Codes, die ein Einladender für dieses Konto erzeugt hat ({ code, expires, used }).
  */
@@ -90,7 +90,7 @@ function inviteRoute(db, req, url) {
 	if (/\/api\/invite\/list/.test(url)) {
 		const pub = (r) => ({ id: r.id, state: codeState(r), created: r.created, expires: r.expires, used_at: r.used_at || '' });
 		return { json: {
-			quota: rights.quota, free, can_reset: rights.can_reset, open: !!db.inviteOpen, operator_ok: !!db.about.operator_ok,
+			quota: rights.quota, free, can_reset: rights.can_reset, open: db.inviteOpen !== false, operator_ok: !!db.about.operator_ok,
 			invites: mine.filter((r) => r.kind === 'invite' && !r.revoked).reverse().map((r) => ({ ...pub(r), user: r.used_at ? r.user || null : null })),
 			resets: mine.filter((r) => r.kind === 'reset' && !r.revoked).reverse().map((r) => ({ ...pub(r), target: r.target }))
 		} };
@@ -112,13 +112,49 @@ function inviteRoute(db, req, url) {
 		return { json: { id: r.id, code: `${r.code.slice(0, 4)}-${r.code.slice(4)}`, expires: r.expires } };
 	}
 	// POST /api/invite
-	if (!db.inviteOpen) return bad(409, 'invite', 'invite_closed', 'Eingeladene können sich noch nicht registrieren – Einladen geht ab dem nächsten Update.');
+	if (db.inviteOpen === false) return bad(409, 'invite', 'invite_closed', 'Eingeladene können sich noch nicht registrieren – Einladen geht ab dem nächsten Update.');
 	if (!db.about.operator_ok) return bad(409, 'invite', 'invite_operator', 'Erst wenn die Betreiberangaben für die Datenschutzerklärung hinterlegt sind.');
 	if (!rights.quota) return bad(403, 'invite', 'invite_forbidden', 'Dieses Konto kann nicht einladen.');
 	if (!free) return bad(409, 'invite', 'invite_quota', 'Keine Einladung mehr frei.');
 	const r = { id: `iv${mine.length}`, kind: 'invite', code: mockCode(), created: new Date().toISOString(), expires: new Date(Date.now() + 14 * INVITE_DAY).toISOString() };
 	mine.push(r);
 	return { json: { id: r.id, code: `${r.code.slice(0, 4)}-${r.code.slice(4)}`, expires: r.expires, free: free - 1 } };
+}
+
+/**
+ * Registrierung wie backend/account/redeem.go (Freunde F8): `db.regCodes` = gültige Einladungscodes für einen
+ * unangemeldeten Besucher ({ code, inviter, expires, used }), `db.regCalls` zählt Anfragen. `redeem` legt das Konto als
+ * neues Konto `u4` an (ab dem Stichtag, Einwilligung A mit Quelle `register`) und ersetzt `db.user` – wie eine
+ * Anmeldung mit diesem Konto. `db.emailTaken` = E-Mail, die es schon gibt.
+ */
+function registerRoute(db, req, url) {
+	const b = JSON.parse(req.postData() || '{}');
+	db.regCalls = (db.regCalls || 0) + 1;
+	const bad = (status, field, code, message) => ({ status, json: { status, message, data: field ? { [field]: { code, message } } : {} } });
+	if (db.inviteOpen === false) return bad(409, 'invite', 'invite_closed', 'Die Registrierung ist noch nicht offen.');
+	if (!db.about.operator_ok) return bad(409, 'invite', 'invite_operator', 'Die Registrierung ist gerade nicht möglich – die Angaben zum Betreiber fehlen.');
+	const norm = String(b.code || '').toUpperCase().replace(/[\s-]/g, '');
+	const redeem = /redeem/.test(url);
+	if (redeem) {
+		if (!b.consent?.a || b.consent.text !== 'a1') return bad(400, 'consent', 'consent_required', 'Ohne Einwilligung kann die App nichts speichern.');
+		if (b.consent.policy !== db.about.policy) return bad(400, 'consent', 'consent_policy_outdated', 'Die Datenschutzerklärung wurde inzwischen geändert.');
+		if (!/^\S+@\S+$/.test(String(b.email || '').trim())) return bad(400, 'email', 'email_invalid', 'Bitte eine gültige E-Mail eingeben.');
+		if (String(b.password || '').length < 10) return bad(400, 'password', 'password_short', 'Mindestens 10 Zeichen.');
+	}
+	const r = (db.regCodes || []).find((x) => x.code === norm);
+	if (!r || r.used) return bad(400, 'code', 'invite_code', 'Code nicht gefunden oder schon verwendet.');
+	if (new Date(r.expires) <= new Date()) return bad(400, 'code', 'invite_expired', 'Der Code ist abgelaufen – frag nach einem neuen.');
+	if (!redeem) return { json: { ok: true, inviter: r.inviter || '', expires: r.expires } };
+	const email = String(b.email).trim();
+	if (db.emailTaken && db.emailTaken.toLowerCase() === email.toLowerCase()) return bad(400, 'email', 'email_taken', 'Mit dieser E-Mail gibt es schon ein Konto.');
+	r.used = true;
+	const now = new Date();
+	db.user = { id: 'u4', email, name: String(b.name || '').trim(), collectionId: '_pb_users_auth_', collectionName: 'users', created: now.toISOString().replace('T', ' '), phase_log: [] };
+	db.password = b.password;
+	db.tokenVersion = 0;
+	db.consent = [{ kind: 'a', given: true, text: 'a1', policy: db.about.policy, source: 'register', at: now.toISOString() }];
+	db.registered = { email, name: db.user.name };
+	return { json: { token: tokenFor('u4', 0), record: db.user } };
 }
 
 /** POST /api/account/reset wie backend/account/reset.go: gleicher Fehler für unbekannte E-Mail und falschen Code. */
@@ -143,7 +179,7 @@ const VAULT_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_
 // created vor dem Stichtag LEGACY_BEFORE (coach.js): Bestandskonto mit Meiden-Rückfall und Schulter-Vorschlag.
 // `onboarding.privacy` = Fassung, zu der die App schon gefragt hat (Freunde F6): Das Bestandskonto sieht „Deine Daten“
 // sonst beim ersten Start; Tests dafür nehmen presetAskPrivacy().
-const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z', onboarding: { v: 1, privacy: 8 } }; // privacy = aktuelle Fassung (ABOUT.policy)
+const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z', onboarding: { v: 1, privacy: 9 } }; // privacy = aktuelle Fassung (ABOUT.policy)
 
 // `db` aus einem früheren Aufruf übergeben, um ein zweites Gerät mit demselben Konto zu simulieren.
 // templates.blocks ist in PocketBase ein Pflicht-JSON-Feld: [] oder null gilt als leer.
@@ -177,7 +213,7 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 8, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 9, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -390,6 +426,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		}
 		if (/\/api\/account\/(exists|delete|export)/.test(url)) return route.fulfill(accountRoute(db, req, url));
 		if (/\/api\/account\/reset/.test(url)) return route.fulfill(resetRoute(db, req));
+		if (/\/api\/invite\/(check|redeem)/.test(url)) return route.fulfill(registerRoute(db, req, url));
 		if (/\/api\/invite(\/|$|\?)/.test(url)) return route.fulfill(inviteRoute(db, req, url));
 		// Freunde-Paket (backend/account): öffentliche Angaben und Einwilligungsprotokoll
 		if (/\/api\/about/.test(url)) return route.fulfill({ json: db.about });
@@ -646,7 +683,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 8, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 9, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 

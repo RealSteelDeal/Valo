@@ -4,13 +4,13 @@ Offene Arbeit und Ideen, Stand 8. 12. 2026. Erledigtes steht im [Changelog](CHAN
 
 ## Braucht dich (Nutzerhandlung)
 
-- [ ] **Betreiberangaben** als Umgebungswerte auf dem VPS setzen (`TL_OPERATOR_NAME`, `_CONTACT`, `_PLACE`, `TL_SERVER_LOCATION`, `TL_HOST_BACKUP_DAYS`), danach `/api/about` prüfen (`operator_ok`). Bis dahin zeigt `/datenschutz` „Angaben folgen“ und Einladen bleibt gesperrt.
+- [ ] **Betreiberangaben** als Umgebungswerte auf dem VPS setzen (`TL_OPERATOR_NAME`, `_CONTACT`, `_PLACE`, `TL_SERVER_LOCATION`, `TL_HOST_BACKUP_DAYS`), danach `/api/about` prüfen (`operator_ok`). Bis dahin zeigt `/datenschutz` „Angaben folgen“; Einladen und Registrieren (seit F8 gebaut) bleiben gesperrt. Erst nach der Prüfung der Datenschutzerklärung setzen.
 - [ ] **Datenschutzerklärung** von einer Fachperson prüfen lassen (derzeit Entwurf, `privacy.js`).
 - [ ] **Gerätetests am iPhone:** Puls-Import per Kurzbefehl, Pulsgurt nach dem Umbau, Mitteilungen „Woche umplanen“, Fotos, Offline-Start.
 
 ## Geplant
 
-- [ ] **Freunde F8:** Registrierung über Einladung (`/registrieren`, `RegistrationOpen`), erst nach den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).
+- [x] **Freunde F8:** Registrierung über Einladung (`/registrieren`); bleibt gesperrt bis zu den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).
 - [ ] **iOS-Phase:** Anzeigename „Valo“ und neues App-Icon (`a-app-icon-1024.png`), danach PR C: Studio-Erkennung im Vordergrund und Live-Aktivität auf dem Sperrbildschirm. Konzept [`studio-ios-p17.md`](docs/konzepte/studio-ios-p17.md).
 - [ ] **Paket 3 Auswertung (Rest):** Zeiträume Monat/Jahr, Kalender und Jahres-Heatmap, Trainingslast-Kurve, „Zuletzt belastet“ mit Körperkarte. Konzept [`auswertung-p3.md`](docs/konzepte/auswertung-p3.md).
 - [x] **Paket 5+6, P56-1:** „Energie und Eiweiß“, Schlaf-Satz im „Warum?“.

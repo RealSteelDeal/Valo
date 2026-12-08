@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '7.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '8.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -185,7 +185,19 @@ test('Fassung 4 (Erfolge EF-1): Pausen der Serie gehören zu den Trainings, nur 
 	assert.match(pause, /Trainings/);
 	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen deiner Wochenserie \(nur Datum\)/.test(c.text)));
 	// Fassung und Datum gehören zusammen (neue Fassung = neues Datum)
-	assert.equal(POLICY_DATE, '2026-12-07');
+	assert.ok(POLICY_DATE >= '2026-12-07');
+});
+
+test('Fassung 9 (8. 12. 2026, Freunde F8): Konto mit Einladung, was die einladende Person sieht, Reset durch sie', () => {
+	assert.equal(POLICY_VERSION, 9);
+	assert.equal(POLICY_DATE, '2026-12-08');
+	const changes = POLICY_CHANGES[9].join(' ');
+	assert.match(changes, /Einladungscode/);
+	assert.match(changes, /Namen bzw\. deine E-Mail und den Tag/);
+	assert.match(changes, /Code zum Zurücksetzen/);
+	assert.doesNotMatch(changes, /verschlüsselt/, 'kein Versprechen');
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Konto' && /optional ein Name/.test(c.text) && /wer eingeladen hat/.test(c.text)));
+	assert.ok(RECIPIENTS.some((r) => /eingeladen hat/.test(r) && /keine Trainings-, Körper- oder Gesundheitsangaben/.test(r)));
 });
 
 test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) gehören zu den Trainings', () => {
@@ -200,7 +212,19 @@ test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) ge
 	const mirror = entryFor('tl-progress');
 	assert.match(mirror.purpose, /Pausen deiner Wochenserie \(nur Datum\)/);
 	assert.match(mirror.purpose, /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/);
-	assert.equal(POLICY_DATE, '2026-12-07');
+	assert.ok(POLICY_DATE >= '2026-12-07');
+});
+
+test('Fassung 9 (8. 12. 2026, Freunde F8): Konto mit Einladung, was die einladende Person sieht, Reset durch sie', () => {
+	assert.equal(POLICY_VERSION, 9);
+	assert.equal(POLICY_DATE, '2026-12-08');
+	const changes = POLICY_CHANGES[9].join(' ');
+	assert.match(changes, /Einladungscode/);
+	assert.match(changes, /Namen bzw\. deine E-Mail und den Tag/);
+	assert.match(changes, /Code zum Zurücksetzen/);
+	assert.doesNotMatch(changes, /verschlüsselt/, 'kein Versprechen');
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Konto' && /optional ein Name/.test(c.text) && /wer eingeladen hat/.test(c.text)));
+	assert.ok(RECIPIENTS.some((r) => /eingeladen hat/.test(r) && /keine Trainings-, Körper- oder Gesundheitsangaben/.test(r)));
 });
 
 test('Fassung 6 (Erfolge EF-3): Schalter „Erfolge zeigen“ (nur an/aus) gehört zu den Trainings, Momente nur auf dem Gerät', () => {
@@ -217,7 +241,19 @@ test('Fassung 6 (Erfolge EF-3): Schalter „Erfolge zeigen“ (nur an/aus) gehö
 	const moments = entryFor('tl-moments');
 	assert.equal(moments.scope, 'konto');
 	assert.doesNotMatch(moments.purpose, /Gewicht \d|kg|Schulter/);
-	assert.equal(POLICY_DATE, '2026-12-07');
+	assert.ok(POLICY_DATE >= '2026-12-07');
+});
+
+test('Fassung 9 (8. 12. 2026, Freunde F8): Konto mit Einladung, was die einladende Person sieht, Reset durch sie', () => {
+	assert.equal(POLICY_VERSION, 9);
+	assert.equal(POLICY_DATE, '2026-12-08');
+	const changes = POLICY_CHANGES[9].join(' ');
+	assert.match(changes, /Einladungscode/);
+	assert.match(changes, /Namen bzw\. deine E-Mail und den Tag/);
+	assert.match(changes, /Code zum Zurücksetzen/);
+	assert.doesNotMatch(changes, /verschlüsselt/, 'kein Versprechen');
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Konto' && /optional ein Name/.test(c.text) && /wer eingeladen hat/.test(c.text)));
+	assert.ok(RECIPIENTS.some((r) => /eingeladen hat/.test(r) && /keine Trainings-, Körper- oder Gesundheitsangaben/.test(r)));
 });
 
 test('Fassung 7 (Erfolge EF-4): „Dein Jahr“ – nur der Tag des letzten Öffnens am Konto, Kategorie Trainings', () => {
@@ -229,11 +265,23 @@ test('Fassung 7 (Erfolge EF-4): „Dein Jahr“ – nur der Tag des letzten Öff
 	assert.doesNotMatch(m, /verschlüsselt|Gewicht|Puls|Schulter|kcal/, 'nur Datum, kein Versprechen, keine Körperwerte');
 	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /wann du „Dein Jahr“ zuletzt geöffnet hast \(nur Datum\)/.test(c.text)));
 	assert.match(entryFor('tl-progress').purpose, /wann du „Dein Jahr“ zuletzt geöffnet hast \(nur Datum\)/);
-	assert.equal(POLICY_DATE, '2026-12-07');
+	assert.ok(POLICY_DATE >= '2026-12-07');
+});
+
+test('Fassung 9 (8. 12. 2026, Freunde F8): Konto mit Einladung, was die einladende Person sieht, Reset durch sie', () => {
+	assert.equal(POLICY_VERSION, 9);
+	assert.equal(POLICY_DATE, '2026-12-08');
+	const changes = POLICY_CHANGES[9].join(' ');
+	assert.match(changes, /Einladungscode/);
+	assert.match(changes, /Namen bzw\. deine E-Mail und den Tag/);
+	assert.match(changes, /Code zum Zurücksetzen/);
+	assert.doesNotMatch(changes, /verschlüsselt/, 'kein Versprechen');
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Konto' && /optional ein Name/.test(c.text) && /wer eingeladen hat/.test(c.text)));
+	assert.ok(RECIPIENTS.some((r) => /eingeladen hat/.test(r) && /keine Trainings-, Körper- oder Gesundheitsangaben/.test(r)));
 });
 
 test('Fassung 8 (7. 12. 2026): „sonstige Aktivitäten“ und Ausdauer als ein Wert, keine neuen Daten', () => {
-	assert.equal(POLICY_VERSION, 8);
+	assert.ok(POLICY_VERSION >= 8);
 	const changes = POLICY_CHANGES[8];
 	assert.ok(changes.some((c) => /„sonstige Aktivitäten“/.test(c) && /dasselbe wie bisher/.test(c) && /Trainings/.test(c)));
 	assert.ok(changes.some((c) => /Ausdauer/.test(c) && /Wochenrückblick/.test(c) && /Neue Daten werden dafür nicht gespeichert/.test(c)));

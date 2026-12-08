@@ -3,11 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pb } from '../../src/lib/pb.js';
-import { resetPassword } from '../../src/lib/accountApi.js';
+import { resetPassword, registerAccount, registerPrecheck } from '../../src/lib/accountApi.js';
+import { readRegDraft, writeRegDraft, clearRegDraft, REG_DRAFT } from '../../src/lib/regDraft.js';
 import { deviceOwner } from '../../src/lib/account.js';
 import {
 	CODE_ALPHABET, normalizeCode, formatCode, spellCode, validText, inviteLink, shareText, lockReasons, canInvite, freeText,
-	showInvites, inviteTeaser, inviteRows, inviteError, resetError, RESET_SAVED
+	showInvites, inviteTeaser, inviteRows, inviteError, resetError, RESET_SAVED, registerError, REGISTER_SAVED, codeFromHash, checkInvite
 } from '../../src/lib/invite.js';
 
 const goCodes = readFileSync(new URL('../../../backend/account/codes.go', import.meta.url), 'utf8');
@@ -139,4 +140,79 @@ test('Datenschutz: Codes gehen nie in Speicher, Mitteilungen, CSV oder Health', 
 	for (const f of ['push.js', 'localNotify.js', 'stats.js', 'health.js', 'csv.js']) {
 		assert.doesNotMatch(readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8'), /invite\.js|\/api\/invite/, f);
 	}
+});
+
+// ---------- F8 Registrierung ----------
+
+test('codeFromHash: Code aus dem Einladungslink', () => {
+	assert.equal(codeFromHash('#code=7KQ4-M2XD'), '7KQ4-M2XD');
+	assert.equal(codeFromHash('#x=1&code=7kq4%20m2xd'), '7kq4 m2xd');
+	assert.equal(codeFromHash(''), '');
+	assert.equal(codeFromHash('#codes=1'), '');
+	assert.equal(normalizeCode(codeFromHash(new URL(inviteLink('7KQ4M2XD', 'https://x.example')).hash)).code, '7KQ4M2XD');
+});
+
+test('registerError: Feld und Text je Servercode', () => {
+	const err = (status, data = {}, message = '') => Object.assign(new Error(message), { status, response: { status, message, data } });
+	assert.deepEqual(registerError(err(400, { code: { code: 'invite_code' } })), { field: 'code', text: 'Code nicht gefunden oder schon verwendet.' });
+	assert.equal(registerError(err(400, { code: { code: 'invite_expired' } })).text, 'Der Code ist abgelaufen – frag nach einem neuen.');
+	assert.deepEqual(registerError(err(400, { email: { code: 'email_taken' } })), { field: 'email', text: 'Mit dieser E-Mail gibt es schon ein Konto.', taken: true });
+	assert.equal(registerError(err(400, { password: { code: 'password_short', message: 'Mindestens 10 Zeichen.' } })).field, 'password');
+	assert.equal(registerError(err(400, { consent: { code: 'consent_required' } })).field, 'consent');
+	assert.match(registerError(err(400, { consent: { code: 'consent_policy_outdated' } })).text, /neu laden/);
+	assert.equal(registerError(err(409, { invite: { code: 'invite_operator' } })).closed, true);
+	assert.match(registerError(err(0)).text, /Netz/);
+	assert.equal(registerError(err(429)).field, null);
+	const lost = Object.assign(new Error(''), { status: 0, response: { status: 0, data: {} }, originalError: { bodyLost: true, status: 200 } });
+	assert.deepEqual(registerError(lost), { field: null, text: REGISTER_SAVED, saved: true });
+});
+
+test('checkInvite: öffentliche Prüfung mit normalisiertem Code', async () => {
+	const calls = [];
+	const client = { send: async (path, opts) => { calls.push([path, opts.method, opts.body]); return { ok: true, inviter: 'Lena', expires: 'x' }; } };
+	assert.equal((await checkInvite('7KQ4M2XD', client)).inviter, 'Lena');
+	assert.deepEqual(calls, [['/api/invite/check', 'POST', { code: '7KQ4M2XD' }]]);
+});
+
+test('Entwurf der Registrierung: Code, Name, E-Mail – nie das Passwort', () => {
+	const mem = new Map();
+	const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+	assert.equal(REG_DRAFT, 'tl-reg-draft');
+	writeRegDraft({ code: '7KQ4-M2XD', name: 'Sam', email: 's@example.at', password: 'geheim-12345' }, store);
+	assert.doesNotMatch(mem.get(REG_DRAFT), /geheim/);
+	assert.deepEqual(readRegDraft(store), { code: '7KQ4-M2XD', name: 'Sam', email: 's@example.at' });
+	clearRegDraft(store);
+	assert.equal(readRegDraft(store), null);
+	mem.set(REG_DRAFT, '{kaputt');
+	assert.equal(readRegDraft(store), null);
+	const src = readFileSync(new URL('../../src/lib/regDraft.js', import.meta.url), 'utf8');
+	assert.doesNotMatch(src, /localStorage|password/);
+});
+
+test('registerPrecheck: fragt nur bei Wartendem eines anderen, nicht gelöschten Kontos (D24)', async () => {
+	localStorage.clear();
+	assert.equal(await registerPrecheck({ pending: async () => ({ waiting: 1 }), exists: async () => true }), 'ok', 'kein Besitzer');
+	localStorage.setItem('tl-owner', 'u0');
+	assert.equal(await registerPrecheck({ pending: async () => ({ waiting: 0 }), exists: async () => true }), 'ok');
+	assert.equal(await registerPrecheck({ pending: async () => ({ waiting: 1 }), exists: async () => true }), 'ask');
+	assert.equal(await registerPrecheck({ pending: async () => ({ waiting: 1 }), exists: async () => null }), 'ask', 'unbekannt = fragen');
+	assert.equal(await registerPrecheck({ pending: async () => ({ waiting: 1 }), exists: async () => false }), 'ok', 'gelöscht');
+	localStorage.clear();
+});
+
+test('registerAccount: redeem mit Einwilligung, Anmeldung erst mit commit()', async () => {
+	localStorage.clear();
+	localStorage.setItem('tl-owner', 'u0');
+	const calls = [];
+	const client = { send: async (path, opts) => { calls.push([path, opts.method, opts.body]); return { token: 'tok-u4', record: { id: 'u4', email: 's@example.at' } }; } };
+	const consent = { a: true, text: 'a1', policy: 9 };
+	const r = await registerAccount({ code: '7KQ4M2XD', email: ' s@example.at ', password: 'geheim-12345', name: ' Sam ', consent }, { client, pending: async () => ({}), exists: async () => true });
+	assert.deepEqual(calls, [['/api/invite/redeem', 'POST', { code: '7KQ4M2XD', email: 's@example.at', password: 'geheim-12345', name: 'Sam', consent }]]);
+	assert.equal(r.decision, 'switch');
+	assert.equal(pb.authStore.token, '');
+	assert.equal(await r.commit(), true);
+	assert.equal(pb.authStore.token, 'tok-u4');
+	assert.equal(deviceOwner(), 'u4');
+	pb.authStore.clear();
+	localStorage.clear();
 });

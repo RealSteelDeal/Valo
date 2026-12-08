@@ -116,6 +116,30 @@ export async function resetPassword({ email, code, password }, { client = helper
 	return decideAuth(auth, opts);
 }
 
+/**
+ * Vor der Registrierung (Freunde F8, Konzept 3.2 Schritt 0, D24): Warten auf dem Gerät noch Daten eines anderen Kontos,
+ * fragt die Seite, bevor `redeem` ein neues Konto anlegt (das neue Konto ist immer ein anderes). 'ask' | 'ok';
+ * ein gelöschtes Vorgängerkonto zählt nicht (wie `switchDecision` 'discard').
+ */
+export async function registerPrecheck({ exists = accountExists, pending = devicePending } = {}) {
+	const owner = deviceOwner();
+	if (!owner || !hasPending(await pending())) return 'ok';
+	return (await exists(owner)) === false ? 'ok' : 'ask';
+}
+
+/**
+ * Konto mit Einladungscode anlegen (F8, `POST /api/invite/redeem`): Antwort wie die Anmeldung, danach dieselbe
+ * Entscheidung über die lokalen Daten wie `signIn` (die Rückfrage stellt die Seite vorher über `registerPrecheck`).
+ * Fehler werfen wie `pb.send` (Texte über `registerError` in invite.js).
+ */
+export async function registerAccount({ code, email, password, name, consent }, { client = helperClient(), ...opts } = {}) {
+	const auth = await client.send('/api/invite/redeem', {
+		method: 'POST',
+		body: { code, email: String(email || '').trim(), password, name: String(name || '').trim(), consent }
+	});
+	return decideAuth(auth, opts);
+}
+
 async function decideAuth(auth, { exists = accountExists, pending = devicePending, replan = refreshPush } = {}) {
 	const uid = auth.record.id;
 	const owner = deviceOwner();
