@@ -48,3 +48,10 @@ Umsetzung des Mockups „Plan“ (Entscheidung: Wochenleiste). Die Woche steht a
 
 - Tests: Hilfen in `wochenplan.spec.js` wählen erst den Tag, dann „Ändern“ bzw. „Trainingstag hinzufügen: <Tag>“; `update`, `routine`, `sheets`, `willkommen` entsprechend.
 - iOS: reine Web-Oberfläche, in WKWebView gleich.
+
+## Körper: Zwischenziel-Ring, letzter Wert, Chips (8. 12. 2026)
+
+Umsetzung des Mockups „Körper“: oben der Zwischenziel-Ring (Anteil vom zuletzt erreichten Zwischenziel bzw. Start bis zum nächsten, am Ø 7 Tage, keine Prozentzahl), darunter die geschafften Zwischenziele und das Ziel. Im Formular steht unter „Gewicht“ der letzte Wert („zuletzt 82,2 kg · gestern“), Feld und „Eintragen“ in voller Breite darunter. Im Verlauf wählen Chips genau einen Wert (ein Diagramm, echte Zahlen mit Einheit). Liste „Zwischenziele“ und übrige Abschnitte bleiben.
+
+- Tests: `koerper.spec.js` und `messwerte.spec.js` wählen den Wert über die Chips.
+- iOS: reine Web-Oberfläche, in WKWebView gleich.

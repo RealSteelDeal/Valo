@@ -23,6 +23,7 @@
 	} from '$lib/bodyMore';
 	import { Badge } from '$lib/components/ui/badge';
 	import Chip from '$lib/Chip.svelte';
+	import { lastText } from '$lib/quick';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster } from '$lib/toast.svelte.js';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
@@ -138,6 +139,16 @@
 	// entfällt die Unterzeile, sonst stünde „erreicht“ neben einem offenen Zwischenziel.
 	const nextMile = $derived(miles?.next && !miles.next.goal && !goal?.reached ? miles.next : null);
 	const mileView = $derived(milestoneView(miles));
+	// Zwischenziel-Ring oben (Refresh 8. 12. 2026, Mockup „Körper“): Anteil vom zuletzt erreichten Zwischenziel (bzw.
+	// dem Start) bis zum nächsten, gemessen am Ø 7 Tage; darunter die geschafften. Nur mit offenem nächsten Ziel.
+	const ring = $derived.by(() => {
+		if (!miles?.next || miles.current == null || !goalStart) return null;
+		const done = miles.list.filter((x) => x.reached);
+		const from = done.at(-1)?.kg ?? goalStart.start;
+		const span = Math.abs(from - miles.next.kg);
+		const frac = span ? Math.max(0, Math.min(1, Math.abs(from - miles.current) / span)) : 0;
+		return { frac, next: miles.next, current: miles.current, done: done.filter((x) => !x.goal).slice(-3).map((x) => x.kg) };
+	});
 	const bmiV = $derived(bmi(lastKg?.value, pv.height_cm));
 	const waist = $derived(latest(log, 'waist'));
 	const whtr = $derived(waistToHeight(waist?.value, pv.height_cm));
@@ -499,6 +510,24 @@
 	{#if logLocked}
 		<LockedNote text="Deine Körperdaten sind verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else}
+	{#if ring && !logLocked}
+		<section class="card milering" data-testid="mile-ring" aria-label="Nächstes Zwischenziel">
+			<div class="mrtop">
+				<svg class="mr" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+					<circle class="mrtrk" cx="28" cy="28" r="23" />
+					<circle class="mrarc" class:zero={!ring.frac} cx="28" cy="28" r="23" pathLength="1" style:stroke-dashoffset={1 - ring.frac} />
+				</svg>
+				<span class="mrtx">
+					<span class="tl-eyebrow">{ring.next.goal ? 'Dein Ziel' : 'Nächstes Zwischenziel'}</span>
+					<b class="mrval">{fmt(ring.next.kg)}&nbsp;kg</b>
+					<span class="mrsub"><span class="nw">Ø 7 Tage {fmt(ring.current)}&nbsp;kg</span>{#if ring.next.date}{' '}<span class="nw">· {weeksUntil(ring.next.date)}</span>{/if}</span>
+				</span>
+			</div>
+			{#if ring.done.length}
+				<p class="mrdone"><span>Geschafft:</span>{#each ring.done as kg (kg)}<span class="mrchip">{fmt(kg)}</span>{/each}{#if !ring.next.goal && pv.goal_kg != null}<span class="mrgoal">Ziel {fmt(pv.goal_kg)}&nbsp;kg</span>{/if}</p>
+			{/if}
+		</section>
+	{/if}
 	{#if compact}
 		<section class="card entry todayrow" class:flash={entryFx} data-entered="">
 			<PencilLine class="tico" aria-hidden="true" />
@@ -512,7 +541,7 @@
 		<SectionTitle icon={PencilLine} title="Eintragen" />
 		<form novalidate data-unsaved={formDirty ? '' : undefined} onfocusin={() => (formOpen = true)} onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="ehead">
-				<label class="wlabel" for="f-kg">Gewicht</label>
+				<span class="wlab"><label class="wlabel" for="f-kg">Gewicht</label><small class="wlast">{lastText(lastKg, 'kg')}</small></span>
 				<span class="datechip">
 					<CalendarDays aria-hidden="true" /><span>{chipDay(fDate)}</span><ChevronDown aria-hidden="true" />
 					<input type="date" class="dateinput" bind:value={fDate} max={today()} aria-label="Tag" onclick={openPicker} />
@@ -633,16 +662,10 @@
 		<div class="ctl">
 			<!-- Wert-Auswahl erst ab zwei Werten (Einfach 3.4) -->
 			{#if metrics.length > 1}
-				<label class="field">Wert
-					<select value={shown} onchange={(e) => (metric = e.currentTarget.value)}>
-						{#each stdMetrics as x (x.key)}<option value={x.key}>{x.label}</option>{/each}
-						{#if ownMetrics.length}
-							<optgroup label="Eigene Messwerte">
-								{#each ownMetrics as x (x.key)}<option value={x.key}>{fieldLabel(x)}</option>{/each}
-							</optgroup>
-						{/if}
-					</select>
-				</label>
+				<!-- Chips wählen genau einen Wert (Radio, Entscheidung „Körper“ 7. 12. 2026); eigene Messwerte hinter den Standardwerten -->
+				<div class="mchips" role="radiogroup" aria-label="Wert">
+					{#each metrics as x (x.key)}<Chip checked={shown === x.key} onclick={() => (metric = x.key)}>{x.label}</Chip>{/each}
+				</div>
 			{/if}
 			<!-- Zeitraum nur, wenn er etwas ändert: ein Verlauf oder ältere Einträge außerhalb (Ebene 1 (6), Korrektur B2, B32) -->
 			{#if chart.pts.length > 1 || chart.older}<Segment options={RANGE_OPTS} value={range} label="Zeitraum" size="sm" onchange={(v) => (range = v)} />{/if}
@@ -868,6 +891,24 @@
 	.xact { justify-self: end; }
 	.xb { grid-column: 1 / -1; }
 	.ctl { display: grid; gap: 10px; margin-bottom: 12px; }
+	.mchips { display: flex; flex-wrap: wrap; gap: 6px; }
+	.wlab { display: grid; gap: 2px; min-width: 0; }
+	.wlast { font-size: 13px; color: var(--muted-foreground); }
+	/* Zwischenziel-Ring: Bogen in --primary auf --primary-soft, dazu Wert und Prognose */
+	.milering { margin-top: 12px; }
+	.mrtop { display: flex; align-items: center; gap: 14px; }
+	.mr { flex: none; overflow: visible; }
+	.mr circle { fill: none; stroke-width: 6; }
+	.mrtrk { stroke: var(--primary-soft); }
+	.mrarc { stroke: var(--primary); stroke-dasharray: 1; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 28px 28px; }
+	.mrarc.zero { visibility: hidden; }
+	.mrtx { display: grid; gap: 2px; min-width: 0; }
+	.mrval { font: var(--num-weight) var(--num-md) / 1.1 var(--num-font); color: var(--foreground); }
+	.mrsub { font-size: 13px; color: var(--muted-foreground); }
+	.mrsub .nw { white-space: nowrap; }
+	.mrdone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13px; color: var(--muted-foreground); }
+	.mrchip { padding: 2px 8px; border-radius: var(--chip-radius); background: var(--success-soft); color: var(--success-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+	.mrgoal { margin-left: auto; }
 	.field { font-size: 14px; }
 
 	.empty { margin: 8px 0 0; }

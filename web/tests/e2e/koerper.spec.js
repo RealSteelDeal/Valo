@@ -102,7 +102,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(kpi(page, 'Gewicht')).toContainText(/Ø 7 Tage 88,\d\skg/);
 	await expect(page.getByText(/^Linie = Ø 7 Tage, Punkte = Einträge\./)).toBeVisible();
 	await expect(page.locator('main')).not.toContainText('Trend');
-	await page.getByLabel('Wert').selectOption('waist');
+	await page.getByRole('radiogroup', { name: 'Wert' }).getByRole('radio', { name: 'Taille' }).click(); // Chips statt Auswahlfeld
 	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf (Taille).')).toBeVisible();
 
 	// Heute eingetragen: Zeile statt Formular, ohne Hauptaktion (V14 a)
@@ -118,7 +118,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await sheet.getByLabel('Taille (cm)').fill('');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), kg: 87.9 });
-	await expect(page.getByLabel('Wert')).toHaveCount(0); // letzter Taillenwert weg: nur noch Gewicht, keine Auswahl (E3)
+	await expect(page.getByRole('radiogroup', { name: 'Wert' })).toHaveCount(0); // letzter Taillenwert weg: nur noch Gewicht, keine Auswahl (E3)
 	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' })).toBeVisible();
 
 	await page.locator('.list li').first().getByRole('button').click();
