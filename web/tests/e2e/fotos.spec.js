@@ -306,16 +306,16 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 8: Änderungsliste nennt „sonstige Aktivitäten“; Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 9: Änderungsliste nennt die Einladung; Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	// Seit dem einen Topf Kraft/Ausdauer zeigt die Seite die Liste der Fassung 8; Fassung 2 (Fotos, Aktivitäten, Messwerte),
-	// Fassung 3 (Verschlüsselung, F-E4), Fassung 4 (Serie pausieren, EF-1), 5 (Meilensteine, EF-2), 6 (Erfolge zeigen,
-	// EF-3) und 7 („Dein Jahr“, EF-4) prüft consentText.test.js
-	await page.getByText('Neu in Fassung 8').click();
+	// Seit der Registrierung mit Einladung (F8) zeigt die Seite die Liste der Fassung 9; die älteren Fassungen 2–8
+	// (u. a. Fotos, Verschlüsselung, Erfolge, „sonstige Aktivitäten“) prüft consentText.test.js
+	await page.getByText('Neu in Fassung 9').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('„sonstige Aktivitäten“');
-	await expect(list).toContainText('Neue Daten werden dafür nicht gespeichert');
+	await expect(list).toContainText('Einladungscode');
+	await expect(list).toContainText('Code zum Zurücksetzen');
+	await expect(page.getByText(/sonstige Aktivitäten \(Bewegung außerhalb deines Wochenplans\)/).first()).toBeVisible();
 	await expect(page.getByText(/Pausen deiner Wochenserie \(nur Datum\); welche Meilensteine dir schon gezeigt wurden \(Kennung und Datum\); ob dir Erfolge gezeigt werden \(an\/aus\); wann du „Dein Jahr“ zuletzt geöffnet hast/)).toBeVisible();
 	await expect(page.getByText(/Angaben zu Körper und Gesundheit \(Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen\) und Fortschrittsfotos verschlüsselt die App/)).toBeVisible();
 });
