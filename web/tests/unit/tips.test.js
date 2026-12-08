@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import {
 	validTips, tipsState, hide, isHidden, hiddenOf, mergeTips, markShown, acknowledge, never, resetHidden, setTipsOn, setCat, hiddenCount,
 	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, ACTIVE_TIP_CATS, COOLDOWN_DAYS, ACK_DAYS,
-	shoulderRise, SHOULDER_TAGS, dismissChange, changeResting, pruneUpd, UPD_MAX, UPD_REST_DAYS, changeEntries, restoreChanges, lastPlanChange
+	shoulderRise, SHOULDER_TAGS, dismissChange, changeResting, pruneUpd, UPD_MAX, UPD_REST_DAYS, changeEntries, restoreChanges, lastPlanChange, SLEEP_NOTE
 } from '../../src/lib/tips.js';
+import { MULTI_JOINT } from '../../src/lib/exercises.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 import { loadSteps } from '../../src/lib/loadsteps.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
@@ -190,6 +191,9 @@ test('fatigue: Rückgang bei 2 Übungen und Anstrengung + 2; Mindestdaten; vorge
 	const t = tip(ctxOf8(fatigueEntries()), 'fatigue', 'start');
 	assert.equal(t.title, 'Leichtere Woche erwägen?');
 	assert.equal(t.text, 'Bei 2 Übungen ging es zuletzt zurück, und die Einheiten fühlten sich schwerer an (Ø 8 statt 5). Eine Woche mit weniger Sätzen oder Gewicht kann helfen – geplant oder nach Bedarf.');
+	// Beinpresse und Latzug sind mehrgelenkig: Schlaf-Satz hinten an der Notiz, Quelle [59] ohne Doppelte (P56-1)
+	assert.equal(t.data.note, `Die Schwellen (2 Übungen, 2 Punkte mehr Anstrengung) sind eine Setzung der App. ${SLEEP_NOTE}`);
+	assert.deepEqual(t.sources, [14, 59]);
 	assert.equal(tip(ctxOf8(fatigueEntries({ prevRated: 1 })), 'fatigue', 'start'), null); // nur 1 Einheit mit Anstrengung davor
 	assert.equal(tip(ctxOf8(fatigueEntries({ lastRated: 1 })), 'fatigue', 'start'), null);
 	// Beinpresse 12–15: die beiden Einheiten davor (20 und 5 Tage) lagen meist unter 12 → Rückstufung vorgeschlagen, zählt nicht
@@ -332,7 +336,9 @@ test('stagnation: Bestwert seit 4 Einheiten und 21 Tagen gleich, je Übung (arg)
 	assert.equal(t.key, 'stagnation:bp');
 	assert.equal(t.title, 'Seit 4 Einheiten gleich');
 	assert.equal(t.text, 'Erst 1–2 Wdh über der oberen Grenze ausreizen, dann 2–10\u00a0% mehr Gewicht. Die Übung nicht vorschnell wechseln.');
-	assert.deepEqual(t.sources, [2, 12]);
+	// Beinpresse ist mehrgelenkig: Schlaf-Satz im „Warum?“ und Quelle [59] (P56-1)
+	assert.deepEqual(t.sources, [2, 12, 59]);
+	assert.equal(t.data.note, SLEEP_NOTE);
 	assert.equal(tip(ctxOf(list.slice(1)), 'stagnation', 'einheit', { arg: 'bp' }), null); // nur 3 danach
 	assert.equal(tip(ctxOf(list), 'stagnation', 'einheit', { arg: 'lse' }), null); // Eigengewicht
 	const daily = [5, 4, 3, 2, 1].map((d) => ent(d, { sets: ws('bp', 100, 12, 3) }));
@@ -520,4 +526,15 @@ test('changeEntries/restoreChanges: Rückgängig zu „Nicht jetzt“ stellt den
 	assert.deepEqual(tipsState.get().seen['upd:S7:r1:warm'], { state: 'never' });
 	assert.equal('upd:S12:r1:b' in tipsState.get().seen, false);
 	assert.equal(changeResting('S12:r1:b', tipsState.get(), NOW), false);
+});
+
+test('Schlaf-Satz [59] nur bei Mehrgelenksübungen (P56-1)', () => {
+	const single = exercises.find((e) => e.pattern && !MULTI_JOINT.includes(e.pattern) && (e.tracking || 'weight_reps') === 'weight_reps' && e.kind === 'kraft');
+	assert.ok(single, 'eingelenkige Übung im Katalog');
+	const list = [28, 21, 14, 7, 1].map((d) => ent(d, { sets: ws(single.key, 20, 12, 3) }));
+	const t = tip(ctxOf(list), 'stagnation', 'einheit', { arg: single.key });
+	assert.ok(t);
+	assert.deepEqual(t.sources, [2, 12]);
+	assert.equal(t.data.note, undefined);
+	assert.match(SLEEP_NOTE, /^Was die App nicht sieht: Mehrere kurze Nächte/);
 });

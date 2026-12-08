@@ -297,3 +297,30 @@ test('Körper ohne Einträge: kein Zeitraum-Segment ohne Wirkung; mit Verlauf is
 	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' })).toBeVisible();
 	await expect(page.getByRole('radiogroup', { name: 'Zeitraum' })).toBeVisible();
 });
+
+test('Energie und Eiweiß (P56-1): Tagesbedarf, Training der letzten 7 Tage, Eiweiß; ohne Profil und BMI ab 30', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80, height_cm: 180 };
+	db.user.body_log = [{ date: daysAgo(1), kg: 80 }];
+	await login(page);
+	await page.goto('/koerper');
+	const acc = page.locator('details#energie');
+	await expect(acc).toContainText('Energie und Eiweiß');
+	await expect(acc.locator('summary')).toContainText('Eiweiß 110–160');
+	await acc.locator('summary').first().click();
+	await expect(page.getByTestId('energy')).toContainText('Alltag ohne Training');
+	await expect(page.getByTestId('energy-protein')).toContainText('110–160 g am Tag');
+	await expect(acc).toContainText('etwa 20–40 g je Portion');
+	await expect(acc).toContainText('mit dem Behandlungsteam klären');
+
+	db.user.profile = { weight_kg: 120, height_cm: 180 };
+	db.user.body_log = [{ date: daysAgo(1), kg: 120 }];
+	await page.evaluate(() => localStorage.clear());
+	await login(page);
+	await page.goto('/koerper');
+	await page.locator('details#energie summary').first().click();
+	await expect(page.getByTestId('energy-protein')).toContainText('1,4–2,0 g je kg');
+	await expect(page.getByTestId('energy-bmi')).toBeVisible();
+	await expect(page.locator('details#energie')).toContainText('Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht.');
+	await expect(page.getByRole('link', { name: 'Profil ausfüllen' })).toBeVisible();
+});
