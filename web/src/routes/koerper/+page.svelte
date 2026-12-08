@@ -507,6 +507,8 @@
 	{#if actNotice}<Message class="actnotice" kind={actNotice[0]} box text={actNotice[1]} />{/if}
 	{#if mileMsg}<p class="milemsg" role="status"><OkText text={mileMsg} ok /></p>{/if}
 
+	<!-- Desktop: Zwischenziel und Eintragen links, Verlauf und Zeilen rechts (Mockup DeskK) -->
+	<div class="tl-cols"><div class="tl-col">
 	{#if logLocked}
 		<LockedNote text="Deine Körperdaten sind verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else}
@@ -657,6 +659,9 @@
 		</Disclosure>
 	{/if}
 
+	{/if}
+	</div><div class="tl-col">
+	{#if !logLocked}
 	<section>
 		<SectionTitle icon={ChartLine} title="Verlauf" />
 		<div class="ctl">
@@ -771,6 +776,7 @@
 			<li>Das neueste Gewicht gilt auch für Grundumsatz und Kalorien; Gewicht und Körperfett stehen danach auch im Körperprofil.</li>
 		</ul>
 	</Disclosure>
+	</div></div>
 </main>
 
 <BottomSheet open={!!edit} onclose={() => (edit = null)} title={ev ? fmtDay(ev.date, { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }) : ''}>
@@ -933,7 +939,7 @@
 	.photorow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.photoic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); background: var(--icon-bg); color: var(--on-icon); }
 	.photoic :global(svg) { width: 20px; height: 20px; }
-	main > :global(details.info) { margin-top: 20px; }
+	.tl-col > :global(details.info) { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
 	.method b { color: var(--ink); }
 	.fld { display: grid; gap: 4px; min-width: 0; align-content: end; }

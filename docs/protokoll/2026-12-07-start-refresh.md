@@ -70,3 +70,13 @@ Das Trainingsprofil steht als Karte „Dein Training“ oben (Kurzfassung „Tra
 - Noch offen (bewusst nicht in diesem Schritt): Das Mockup fasst „Konto“ zu einer Zeile „Konto & Daten“ zusammen. Das hieße eine neue Unterseite für Anmeldung, Freunde, Verschlüsselung, Datenschutz, Daten, Über, Löschen und Abmelden – mit Ankern, die heute von vielen Stellen aus direkt ein Akkordeon öffnen (`#daten`, `#datenschutz`, `#konto-loeschen` …). Eigenes Paket mit Umleitung der Anker.
 - Desktop-Fassungen aller Seiten stehen weiter aus.
 - iOS: reine Web-Oberfläche.
+
+## Desktop-Fassungen (8. 12. 2026)
+
+Auf „Ja“ zur Frage nach den Desktop-Fassungen: alle Tab-Seiten und die Zusammenfassung nach den Mockups `DeskStart`, `DeskV`, `DeskP`, `DeskK`, `DeskZ`, `DeskE`.
+
+- Ab 1024 px Navigation links (220 px) statt Tab-Leiste unten, Wortmarke oben; Inhalt bis 1000 px in zwei Spalten (`.tl-cols`/`.tl-col`, darunter `display: contents`, also keine Änderung am Handy).
+- Abweichungen von den Mockups (Mockups angepasst): Verlauf behält die Segmente über beiden Spalten (klebende Kopfzeile wie am Handy); Plan zeigt rechts die Reihenfolge des Handys (Plan-Check, Plan aktualisieren, Routinen); Einstellungen behalten „Konto“ als Gruppe (die Sammelzeile „Konto & Daten“ bleibt offen).
+- Hinweisleiste, Rückgängig-Hinweis und Mini-Titelleiste rücken um die Navigation ein.
+- Tests: `desktop.spec.js` (1280 px: Navigation links, zwei Spalten nebeneinander, kein seitliches Scrollen; 390 px: Leiste unten, Spalten unsichtbar), `typografie.spec.js` sucht die Gruppen nicht mehr als direkte Kinder von `main`.
+- iOS: iPhone nur Hochformat (< 1024 px), unverändert; iPad im Querformat bekommt die Desktop-Fassung im selben Build.

@@ -508,6 +508,8 @@
 <main>
 	<PageHeader title="Einstellungen" />
 
+	<!-- Desktop: Profil und „Über dich“ links, „In der App“ und „Konto“ rechts (Mockup DeskE) -->
+	<div class="tl-cols"><div class="tl-col">
 	<!-- Profil-Karte oben (Refresh 8. 12. 2026, Mockup „Einstellungen“): das Trainingsprofil als wichtigster Einstieg -->
 	<div class="tl-acc profcard">
 		<a class="tl-acc-link" href="/einstellungen/training">
@@ -637,6 +639,7 @@
 		</Disclosure>
 	</div>
 
+	</div><div class="tl-col">
 	<h2 class="tl-group-label">In der App</h2>
 	<div class="tl-acc">
 		<Disclosure variant="teaser" id="studio" level={3} icon={Volume2} title="Im Studio" teaser={studioTeaser} bind:open={acc.studio}>
@@ -793,6 +796,7 @@
 	</div>
 
 	<button class="tl-textbtn logout" onclick={() => logout()} disabled={loggingOut}><LogOut aria-hidden="true" />Abmelden</button>
+	</div></div>
 </main>
 
 <PasswordSheet open={pwOpen} {online} onclose={() => (pwOpen = false)} ondone={passwordDone} />
@@ -810,7 +814,7 @@
 </LogoutSheet>
 
 <style>
-	main > .tl-group-label:first-of-type { margin-top: var(--section-gap); }
+	.profcard + .tl-group-label { margin-top: var(--section-gap); }
 	.profcard { margin-top: var(--section-head-gap); }
 	.profcard .profico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); }
 	.profcard .dc-title { font-size: 17px; }

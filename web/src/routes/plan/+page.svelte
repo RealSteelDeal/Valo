@@ -420,6 +420,8 @@
 <main class="planpage">
 	<PageHeader title="Plan" sub={planSentence({ plan, list }) || 'Wochenplan und Routinen'} class="phead" />
 
+	<!-- Desktop: Woche links, Plan-Check, Plan aktualisieren und Routinen rechts (Mockup DeskP) -->
+	<div class="tl-cols"><div class="tl-col">
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Woche" id="week-h" />
 		<WeekPlan {plan} {list} reminder={notify.reminder} onchange={changePlan} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
@@ -443,6 +445,7 @@
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}
+	</div><div class="tl-col">
 	<!-- Solange kein eigener Plan gewählt ist („Plan einrichten“), kein Plan-Check zu einem Plan, den niemand gewählt hat -->
 	{#if coachLocked}
 		<LockedNote text="Plan-Check, „Plan aktualisieren“ und „Plan vorschlagen“ brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
@@ -528,6 +531,7 @@
 	</section>
 
 	<a class="foot card" href="/plan/uebungen"><ListPlus class="fi" aria-hidden="true" /><span>Übungen verwalten</span><ChevronRight class="chev" aria-hidden="true" /></a>
+	</div></div>
 </main>
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
