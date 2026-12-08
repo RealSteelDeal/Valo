@@ -20,9 +20,15 @@
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
 	import { cachedCatalog } from './data.js';
+	import ShareSheet from './ShareSheet.svelte';
+	import { fileOutMode } from './fileOut.js';
+	import Share2 from '@lucide/svelte/icons/share-2';
 	import Bell from '@lucide/svelte/icons/bell';
 
 	let { sum } = $props();
+	// Teilen (P56-2): nur, wenn das Gerät ein Bild weitergeben kann (App ohne Teilen-Blatt für Dateien: kein Einstieg)
+	let shareOpen = $state(false);
+	const shareOk = typeof File !== 'undefined' && !!fileOutMode(new File([''], 'x.png', { type: 'image/png' }));
 	const wk = sum?.weekCard ?? null;
 	const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	const DAYS_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -207,6 +213,7 @@
 		<h1>Einheit gespeichert</h1>
 		<p class="mute sub">{sum.name} · {date}</p>
 		{#if sum.budget}<p class="mute sub cut">Gekürzt auf {sum.budget.minutes} min (geplant ca. {sum.budget.from} min)</p>{/if}
+		{#if shareOk}<button type="button" class="secondary share" onclick={() => (shareOpen = true)} data-share-open><Share2 aria-hidden="true" />Teilen</button>{/if}
 		<p class="up" class:wait={waiting} role="status">{#if waiting}<CloudUpload aria-hidden="true" />Wird hochgeladen, sobald Netz da ist{:else}<CloudCheck aria-hidden="true" />Hochgeladen{/if}</p>
 
 		<section class="tiles" aria-label="Kennzahlen">
@@ -327,6 +334,7 @@
 		<a class="btn go" href="/verlauf?tab=einheiten">Alle Einheiten</a>
 		</div></div>
 	</main>
+	{#if shareOk}<ShareSheet open={shareOpen} data={sum} onclose={() => (shareOpen = false)} />{/if}
 {/if}
 
 <style>
@@ -364,6 +372,8 @@
 	:global(.ti) { width: 22px; height: 22px; color: var(--icon); vertical-align: -3px; margin-right: 6px; }
 	.sub { margin: -6px 0 0; font-size: 15px; }
 	.cut { margin-top: -10px; }
+	.share { justify-self: center; display: inline-flex; align-items: center; gap: 8px; }
+	.share :global(svg) { width: 18px; height: 18px; }
 	.up { margin: 0; font-size: 14px; font-weight: 600; color: var(--success-ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 	.up :global(svg) { width: 18px; height: 18px; }
 	.up.wait { color: var(--info-ink); }

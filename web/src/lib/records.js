@@ -184,3 +184,14 @@ export function weekStreak(weeks, { paused } = {}) {
 	}
 	return n;
 }
+
+/**
+ * Bestwerte einer gespeicherten Einheit (Teilen, P56-2): Vergleich nur mit Einheiten, die **vor** ihr begonnen haben,
+ * unabhängig davon, wann sie gespeichert wurden; die Einheit selbst nie. entry/entries aus `buildEntries`.
+ */
+export function recordsAt(entry, entries = [], tracking = new Set()) {
+	const t0 = new Date(entry.started).getTime();
+	const id = entry.id || entry.client_id;
+	const before = entries.filter((e) => e !== entry && (e.id || e.client_id) !== id && new Date(e.started).getTime() < t0);
+	return findRecords(entry.sets || [], before.flatMap((e) => e.sets || []), tracking);
+}
