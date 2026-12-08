@@ -38,7 +38,7 @@ func (s *Service) RunScheduled(now time.Time) error {
 		hm := local.Format("15:04")
 		if set.Reminder {
 			for _, p := range set.Plan {
-				if p.Day == int(local.Weekday()) && p.Time == hm {
+				if day, ok := p.DayIn(local); ok && day == int(local.Weekday()) && p.Time == hm {
 					errs = append(errs, s.remind(user, p, local))
 				}
 			}

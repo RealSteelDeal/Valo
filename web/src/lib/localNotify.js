@@ -7,7 +7,7 @@ import { cachedPhaseLog, dayKey } from './phase.js';
 import { knownEntries, buildActivities, weekSummary, weekStart, isoWeek, ACTIVITY_FIELDS } from './stats.js';
 import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 import { goalLog, goalAt } from './goal.js';
-import { routineFor, isOptional } from './schedule.js';
+import { routineFor, isOptional, planOn } from './schedule.js';
 import { isLegacyAccount } from './legacy.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
@@ -140,7 +140,7 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 		for (let d = 0; d < DAYS_AHEAD; d++) {
 			const day = new Date(today);
 			day.setDate(day.getDate() + d);
-			for (const p of notify.plan.filter((x) => x.day === day.getDay())) {
+			for (const p of planOn(notify.plan, day)) {
 				const [h, m] = p.time.split(':').map(Number);
 				const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
 				if (at <= now || sessionDays.has(dayKey(day))) continue;

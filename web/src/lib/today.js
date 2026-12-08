@@ -1,5 +1,5 @@
 import { dayKey } from './phase.js';
-import { dayEntries, routineFor, isOptional, WEEK_ORDER } from './schedule.js';
+import { planOn, routineFor, isOptional, WEEK_ORDER } from './schedule.js';
 import { countsAsSet } from './sets.js';
 import { summaryParts } from './metrics.js';
 import { weekStart } from './stats.js';
@@ -45,7 +45,7 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date(),
 		d.setDate(d.getDate() + i);
 		const key = dayKey(d);
 		const before = !!first && key < first;
-		const entry = before ? null : dayEntries(plan, d.getDay())[0] || null;
+		const entry = before ? null : planOn(plan, d)[0] || null;
 		const routine = routineFor(entry, list);
 		return {
 			label,
@@ -94,7 +94,7 @@ export function plannedLine(days = []) {
  * → { slots: [{ entry, routine, kind, done }], next (erster offener Eintrag oder null), done (erledigte Einträge) }
  */
 export function todayPlan({ entries = [], plan = [], list = [], now = new Date() }) {
-	const slots = dayEntries(plan, now.getDay()).map((entry) => {
+	const slots = planOn(plan, now).map((entry) => {
 		const routine = routineFor(entry, list);
 		return { entry, routine, kind: routine?.kind || entry.kind, done: null };
 	});
@@ -143,8 +143,8 @@ export function planSentence({ plan = [], list = [], now = new Date(), since = n
 	// Tage vor der Kontoerstellung zählen nicht (wie im Kalender, `weekDays`)
 	const first = since instanceof Date && !Number.isNaN(+since) ? dayKey(since) : '';
 	const monday = weekStart(now);
-	const keyOf = (i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return dayKey(d); };
-	const items = WEEK_ORDER.map((day, i) => ({ day, entry: first && keyOf(i) < first ? null : dayEntries(plan, day)[0] }))
+	const dateOf = (i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return d; };
+	const items = WEEK_ORDER.map((day, i) => ({ day, entry: first && dayKey(dateOf(i)) < first ? null : planOn(plan, dateOf(i))[0] }))
 		.filter((x) => x.entry && !isOptional(x.entry));
 	if (!items.length) return '';
 	const named = items.map((x) => ({ ...x, name: shortName(entryName(x.entry, list)) }));
@@ -165,7 +165,7 @@ export function nextPlanned({ plan = [], list = [], now = new Date() }) {
 	for (let i = 1; i <= 7; i++) {
 		const d = new Date(now);
 		d.setDate(d.getDate() + i);
-		const entry = dayEntries(plan, d.getDay())[0];
+		const entry = planOn(plan, d)[0];
 		const routine = entry && routineFor(entry, list);
 		if (routine) return { entry, routine, label: `${i === 1 ? 'Morgen' : DAY_SHORT[d.getDay()]} ${entry.time}` };
 	}
@@ -203,4 +203,71 @@ export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fal
 	const open = Math.max(0, kSoll - (week.kraft || 0));
 	if (!open) return `Woche geschafft – ${weeks(Math.max(1, streak))} in Folge.`;
 	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : `Noch ${open}× Kraft für dein Wochen-Soll.`;
+}
+
+const NUM = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];
+const restDays = (n) => (n === 1 ? 'bleibt ein Tag' : `bleiben ${NUM[n] || n} Tage`);
+const isKraftEntry = (e, list) => !isOptional(e) && (routineFor(e, list)?.kind || e.kind) === 'kraft';
+
+/**
+ * Woche umplanen (Variante B, 8. 12. 2026, alles (G)): ein ausgefallener Krafttag dieser Woche, der zum Soll zählt, und
+ * freie Tage ab heute, an denen er noch Platz hätte. Ausgefallen = Tag vor heute mit geplantem Krafttag ohne
+ * Kraft-Einheit; eine Kraft-Einheit an einem Tag ohne Kraft-Plan (bis heute) holt ihn schon nach. Frei = ohne
+ * Plan-Eintrag und ohne Einheit. Vorschlag = erster freier Tag mit einem Tag Pause zu jedem anderen Krafttag, sonst der
+ * mit dem größten Abstand. Sonntags, ohne freien Tag und vor der Kontoerstellung nichts.
+ * → { miss: { date, label „Montag“, entry, routine, name }, options: [{ date, key, day, label, when, text, pick }],
+ *     pick (Index), week (Montag), skipText } | null
+ */
+export function catchUp({ entries = [], plan = [], list = [], now = new Date(), since = null }) {
+	if (now.getDay() === 0) return null;
+	const monday = weekStart(now);
+	const first = since instanceof Date && !Number.isNaN(+since) ? dayKey(since) : '';
+	const ti = (now.getDay() + 6) % 7;
+	const days = DAYS.map((_, i) => {
+		const date = new Date(monday);
+		date.setDate(date.getDate() + i);
+		const key = dayKey(date);
+		const before = !!first && key < first;
+		const planned = before ? [] : planOn(plan, date);
+		const done = entriesOn(entries, date);
+		return { i, date, key, planned, kraft: planned.filter((e) => isKraftEntry(e, list)), done, doneKraft: done.some((e) => e.kind === 'kraft') };
+	});
+	const missed = days.filter((d) => d.i < ti && d.kraft.length && !d.doneKraft);
+	const extra = days.filter((d) => d.i <= ti && d.doneKraft && !d.kraft.length).length;
+	const miss = missed[extra];
+	if (!miss) return null;
+	const kraftAt = days.filter((d) => d !== miss && (d.doneKraft || (d.i >= ti && d.kraft.length))).map((d) => d.i);
+	const options = days
+		.filter((d) => d.i >= ti && !d.planned.length && !d.done.length && d.key >= first)
+		.map((d) => {
+			const prev = Math.max(-Infinity, ...kraftAt.filter((k) => k < d.i));
+			const next = Math.min(Infinity, ...kraftAt.filter((k) => k > d.i));
+			const gp = d.i - prev;
+			const gn = next - d.i;
+			const dn = DAY_LONG[d.date.getDay()];
+			const nn = Number.isFinite(next) ? DAY_LONG[(next + 1) % 7] : '';
+			const pn = Number.isFinite(prev) ? DAY_LONG[(prev + 1) % 7] : '';
+			let text = 'Kein anderer Krafttag in der Nähe.';
+			if (gp === 1 && gn === 1) text = 'Zwischen zwei Krafttagen, ohne Pause.';
+			else if (gn === 1) text = `Am ${nn} folgt gleich der nächste Krafttag.`;
+			else if (gp === 1) text = `Direkt nach dem Krafttag am ${pn}.`;
+			else if (nn) text = `Bis ${nn} ${restDays(gn - 1)} Pause.`;
+			else if (pn) text = `Nach dem Krafttag am ${pn} ${restDays(gp - 1)} Pause.`;
+			const label = d.i === ti ? `Heute, ${dn}` : d.i === ti + 1 ? `Morgen, ${dn}` : dn;
+			const when = d.i === ti ? 'heute' : d.i === ti + 1 ? 'morgen' : `am ${dn}`;
+			return { date: d.date, key: d.key, day: d.date.getDay(), label, when, text, gap: Math.min(gp, gn) };
+		});
+	if (!options.length) return null;
+	let pick = options.findIndex((o) => o.gap >= 2);
+	if (pick < 0) pick = options.reduce((b, o, i) => (o.gap > options[b].gap ? i : b), 0);
+	const entry = miss.kraft[0];
+	const routine = routineFor(entry, list);
+	const total = days.reduce((n, d) => n + d.kraft.length, 0);
+	return {
+		miss: { date: miss.date, label: DAY_LONG[miss.date.getDay()], entry, routine, name: routine?.name || 'Kraft' },
+		options: options.map((o, i) => ({ ...o, pick: i === pick })),
+		pick,
+		week: dayKey(monday),
+		skipText: total > 1 ? `Diese Woche dann ${total - 1}× Kraft statt ${total}×.` : 'Diese Woche dann ohne Kraft.'
+	};
 }
