@@ -2,7 +2,7 @@
 // App (/api/about), Einwilligungsprotokoll (/api/account/consent), Datenexport (/api/account/export), Konto löschen
 // (/api/account/delete, /api/account/exists) mit Lösch-Liste in pb_data/tl_private, seit F7 Einladungs- und Reset-Codes
 // (/api/invite*, /api/account/reset) mit Code-Pepper in pb_data/tl_private. Die Registrierung (Einlösen eines
-// Einladungscodes, F8) fehlt noch: users.createRule bleibt null, Einladungen erzeugen ist bis dahin zu (RegistrationOpen).
+// Einladungscodes, F8) läuft über /api/invite/redeem: users.createRule bleibt null.
 //
 // Datenschutz: Antworten und Logs enthalten keine E-Mail-Adressen, Codes oder Inhalte, nur Anzahlen und IDs.
 // Das Paket liest am Konto nie Trainingsprofil, Körperdaten oder Tipps.
@@ -24,7 +24,7 @@ import (
 )
 
 // PolicyVersion ist die Fassung der Datenschutzerklärung; gleich `POLICY_VERSION` in web/src/lib/consent.js (Test).
-const PolicyVersion = 8
+const PolicyVersion = 9
 
 // PrivateDirName: Ordner in pb_data außerhalb der PocketBase-Sicherungen (Lösch-Liste, Code-Pepper; 3.9, 5.2).
 const PrivateDirName = "tl_private"
@@ -102,6 +102,8 @@ func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
 	g.POST("/delete", s.handleDelete).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
 	g.GET("/exists", s.handleExists)
 	g.POST("/reset", s.handleAccountReset).Bind(apis.BodyLimit(4096))
+	r.POST("/api/invite/check", s.handleInviteCheck).Bind(apis.BodyLimit(4096))
+	r.POST("/api/invite/redeem", s.handleInviteRedeem).Bind(apis.BodyLimit(4096))
 	inv := r.Group("/api/invite")
 	inv.Bind(apis.RequireAuth("users"))
 	inv.POST("", s.handleInviteCreate).Bind(apis.BodyLimit(4096))

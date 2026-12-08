@@ -72,6 +72,7 @@ export const STORAGE = [
 	{ key: 'tl-appearance', store: 'local', scope: 'geraet', purpose: 'Darstellung: Theme (Studio, Puls oder Klar), hell, dunkel oder automatisch und eigene Farben je Theme.', until: DEVICE_STAYS },
 	{ key: 'tl-appearance-css', store: 'local', scope: 'geraet', purpose: 'Eigene Farben der Darstellung als fertige Farbwerte für hell und dunkel, damit die App ohne Rechnen in deinen Farben startet; leer ohne eigene Farben.', until: DEVICE_STAYS },
 
+	{ key: 'tl-reg-draft', store: 'session', scope: 'geraet', purpose: 'Angefangene Registrierung (Einladungscode, Name, E-Mail – nie das Passwort), damit ein Blick in die Datenschutzerklärung nichts verliert.', until: 'nach dem Anlegen des Kontos, bei „Abbrechen“ bzw. beim Schließen des Tabs' },
 	{ key: 'tl-update-reload', store: 'session', scope: 'geraet', purpose: 'Zeitpunkt des letzten automatischen Neuladens nach einem Update.', until: 'beim Schließen des Tabs' },
 
 	{ key: 'shell-', prefix: true, store: 'cache', scope: 'geraet', purpose: 'Dateien der App (Seiten, Skripte, Schriften, Symbole), damit sie ohne Netz startet. Keine Trainingsdaten.', until: 'beim nächsten Update (der vorige Stand bleibt einmal stehen)' },

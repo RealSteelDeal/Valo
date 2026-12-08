@@ -90,9 +90,10 @@ func TestInviteRightsDefaults(t *testing.T) {
 func TestInviteCreateLocks(t *testing.T) {
 	e := setup(t)
 	u := legacyUser(t)
-	if e.s.Open || RegistrationOpen {
-		t.Fatal("Registrierung schon offen: Einladen erst mit F8")
+	if !RegistrationOpen {
+		t.Fatal("seit F8 ist die Registrierung offen (gesperrt bleibt sie ohne Betreiberangaben)")
 	}
+	e.s.Open = false // Schalter zu: Einladen gesperrt
 	if r := e.do("POST", "/api/invite", "{}", nil); r.code != http.StatusUnauthorized {
 		t.Fatalf("ohne Anmeldung: %d", r.code)
 	}

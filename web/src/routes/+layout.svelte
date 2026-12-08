@@ -58,7 +58,7 @@
 	// einem Konto ab dem Stichtag, Bestandskonto noch nie gefragt bzw. neue Fassung → /einwilligung (auch vor dem
 	// Onboarding: A vor jeder Eingabe; dessen Schritt „Deine Daten“ bleibt nur für einen ohne Netz unbekannten Stand).
 	// Öffentliche Seiten bleiben frei, Seiten mit offenen Eingaben bis zur nächsten Navigation.
-	const GATE_FREE = ['/einwilligung', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise'];
+	const GATE_FREE = ['/einwilligung', '/registrieren', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise'];
 	const GATE_LATER = ['/einheit', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/plan/routine', '/plan/aktualisieren', '/einstellungen/training', '/einstellungen/sicherheit'];
 	function checkGate(st = readConsent()) {
 		if (!pb.authStore.isValid) return;

@@ -1,7 +1,8 @@
 // Einladungs- und Reset-Codes für Einladende (Freunde-Paket F7, Konzept docs/konzepte/freunde.md 3.1, 3.5, 6.1, D3,
 // D4, D11, D28): Liste, Einladung erzeugen bzw. widerrufen, Code zum Zurücksetzen für eingeladene Konten. Die Codes
-// stehen nur einmal in der Antwort des Servers (gespeichert ist ein HMAC); die App merkt sie sich nicht. Einladen ist
-// zu, bis die Registrierung offen ist (F8) und die Betreiberangaben gesetzt sind. Rein bis auf die Aufrufe über `pb`.
+// stehen nur einmal in der Antwort des Servers (gespeichert ist ein HMAC); die App merkt sie sich nicht (den eigenen
+// Code im Entwurf der Registrierung hält nur `regDraft.js` für den laufenden Tab). Einladen geht seit F8, solange die
+// Betreiberangaben gesetzt sind; dazu Prüfen und Einlösen (F8). Rein bis auf die Aufrufe über `pb`.
 import { pb } from './pb.js';
 import { SERVER, isNative } from './platform.js';
 import { noConnection, reachedServer } from './safeSend.js';
@@ -134,5 +135,41 @@ export function resetError(e) {
 	if (data.password) return { field: 'password', text: data.password.message || 'Mindestens 10 Zeichen.' };
 	if (data.code?.code === 'reset_expired') return { field: 'code', text: 'Der Code ist abgelaufen – frag nach einem neuen.' };
 	if (data.code) return { field: 'code', text: 'Code oder E-Mail stimmt nicht.' };
+	return { field: null, text: 'Hat nicht geklappt – bitte später nochmal versuchen.' };
+}
+
+// ---------- Registrierung (F8, Konzept 3.2) ----------
+
+/** Code prüfen (öffentlich): `{ ok, inviter, expires }`; Fehler werfen wie `pb.send` (Texte über `registerError`). */
+export const checkInvite = (code, client = pb) => client.send('/api/invite/check', { method: 'POST', body: { code } });
+
+/** Code aus dem Fragment `#code=…` (Einladungslink); '' ohne. */
+export function codeFromHash(hash) {
+	const m = /(?:^#|&)code=([^&]*)/.exec(String(hash || ''));
+	if (!m) return '';
+	try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+}
+
+/** Antwort abgerissen, Konto aber angelegt: anmelden statt noch einmal registrieren. */
+export const REGISTER_SAVED = 'Dein Konto ist wahrscheinlich schon angelegt – melde dich mit E-Mail und Passwort an.';
+
+/**
+ * Fehler bei Prüfen bzw. Registrieren → { field: 'code'|'email'|'password'|'name'|'consent'|null, text, saved?, closed?,
+ * taken? }. `saved`: Antwort nach 2xx abgerissen (Konto angelegt). `taken`: E-Mail schon vergeben („Stattdessen anmelden“).
+ */
+export function registerError(e) {
+	if (reachedServer(e)) return { field: null, text: REGISTER_SAVED, saved: true };
+	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – zum Anlegen brauchst du Netz.' };
+	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten nochmal versuchen.' };
+	const data = e?.response?.data || {};
+	if (data.invite) return { field: null, text: 'Die Registrierung ist gerade nicht möglich – bitte später nochmal versuchen.', closed: true };
+	if (data.code?.code === 'invite_expired') return { field: 'code', text: 'Der Code ist abgelaufen – frag nach einem neuen.' };
+	if (data.code) return { field: 'code', text: 'Code nicht gefunden oder schon verwendet.' };
+	if (data.email?.code === 'email_taken') return { field: 'email', text: 'Mit dieser E-Mail gibt es schon ein Konto.', taken: true };
+	if (data.email) return { field: 'email', text: 'Bitte eine gültige E-Mail eingeben.' };
+	if (data.password) return { field: 'password', text: data.password.message || 'Mindestens 10 Zeichen.' };
+	if (data.name) return { field: 'name', text: 'Höchstens 60 Zeichen.' };
+	if (data.consent?.code === 'consent_policy_outdated') return { field: null, text: 'Die Datenschutzerklärung wurde inzwischen geändert – bitte die Seite neu laden.' };
+	if (data.consent) return { field: 'consent', text: 'Ohne Einwilligung kann die App nichts speichern.' };
 	return { field: null, text: 'Hat nicht geklappt – bitte später nochmal versuchen.' };
 }

@@ -1,6 +1,7 @@
 // Freunde-Paket F7 (docs/konzepte/freunde.md 3.1, 3.5, 9): Einladungen und Codes zum Zurücksetzen für Einladende,
 // „Passwort vergessen?“ beim Anmelden. Mock wie backend/account/invite.go und reset.go (tests/helpers/mock-api.js).
-// Die Registrierung (F8) bleibt zu: Einladen ist gesperrt, solange `db.inviteOpen` fehlt.
+// Seit F8 ist die Registrierung offen; Einladen bleibt gesperrt, solange die Betreiberangaben fehlen (`operator_ok`).
+// `db.inviteOpen: false` spielt den Schalter `RegistrationOpen` aus. Registrierung selbst: registrieren.spec.js.
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetFriend } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
@@ -8,20 +9,28 @@ import { openSetting } from '../helpers/settings.js';
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
-test('F7 Bestandskonto: „Freunde“ sichtbar, Einladen gesperrt mit Grund, solange die Registrierung zu ist', async ({ page }) => {
+test('F8 Bestandskonto: „Freunde“ sichtbar, Einladen gesperrt mit Grund, solange die Betreiberangaben fehlen', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
 	const acc = await openSetting(page, 'freunde');
-	await expect(acc.locator(':scope > summary')).toContainText('Einladen noch nicht freigeschaltet');
+	await expect(acc.locator(':scope > summary')).toContainText('5 Einladungen frei');
 	await expect(acc).toContainText('Ihr seht gegenseitig nichts');
-	await expect(acc).toContainText('5 Einladungen frei');
 	await expect(acc.getByRole('button', { name: 'Freund einladen' })).toBeDisabled();
-	await expect(acc).toContainText('Eingeladene können sich noch nicht registrieren');
+	await expect(acc).not.toContainText('Eingeladene können sich noch nicht registrieren');
 	await expect(acc).toContainText('Betreiberangaben');
 	// der Server sperrt ebenso
 	const r = await page.evaluate(async () => (await fetch('/api/invite', { method: 'POST', headers: { Authorization: JSON.parse(localStorage.pocketbase_auth).token } })).status);
 	expect(r).toBe(409);
 	expect(db.invites || []).toEqual([]);
+});
+
+test('F7 Schalter zu (wie RegistrationOpen false): beide Gründe', async ({ page }) => {
+	await mockApi(page, { preset: { inviteOpen: false } });
+	await login(page);
+	const acc = await openSetting(page, 'freunde');
+	await expect(acc.locator(':scope > summary')).toContainText('Einladen noch nicht freigeschaltet');
+	await expect(acc).toContainText('Eingeladene können sich noch nicht registrieren');
+	await expect(acc).toContainText('Betreiberangaben');
 });
 
 test('F7 neues Konto ohne Kontingent: kein Akkordeon „Freunde“', async ({ page }) => {

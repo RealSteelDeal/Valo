@@ -152,7 +152,10 @@ jobs:
           INVITE_ANON=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/invite -H 'Content-Type: application/json' -d '{}')
           INVITE_LIST_ANON=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/api/invite/list)
           INVITE_CLOSED=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/invite -H "Authorization: $UTOKEN" -H 'Content-Type: application/json' -d '{}')
-          INVITE_LIST=$(curl -fs http://127.0.0.1:8090/api/invite/list -H "Authorization: $UTOKEN" | jq -c '[.open, .quota, (.invites | length)]')
+          INVITE_LIST=$(curl -fs http://127.0.0.1:8090/api/invite/list -H "Authorization: $UTOKEN" | jq -c '[.open, .operator_ok, .quota, (.invites | length)]')
+          # Registrierung (F8): offen, aber ohne Betreiberangaben gesperrt (409), ohne Konto anzulegen
+          REG_CHECK=$(curl -s -X POST http://127.0.0.1:8090/api/invite/check -H 'Content-Type: application/json' -d '{"code":"2345-6789"}' | jq -r '.status, (.data.invite.code // "")' | tr '\n' '/')
+          REG_REDEEM=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/invite/redeem -H 'Content-Type: application/json' -d '{"code":"2345-6789","email":"neu@example.com","password":"geheim-12345","consent":{"a":true,"text":"a1","policy":1}}')
           RESET_WRONG=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/account/reset -H 'Content-Type: application/json' -H 'X-Forwarded-For: 198.51.100.31' -d '{"email":"smoke-konto@example.com","code":"2345-6789","password":"neues-Passwort-123"}')
           PEPPER=$(docker exec tlsmoke stat -c %a /pb/pb_data/tl_private/code_pepper)
           # Freunde-Paket F2: Export und Konto löschen nur angemeldet; das Testkonto exportiert (ohne Zugangsdaten),
@@ -192,7 +195,7 @@ jobs:
           START=$(curl -fs http://127.0.0.1:8090/ | grep -o '/_app/immutable/entry/start[^"]*\.js' | head -1)
           CC_IMM=$(cc "$START")
           CHUNK_GONE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/_app/immutable/nodes/alt.js)
-          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Einheit-umschreiben=$SESSION_MOVE/eigene:$SESSION_OWN/löschen:$SESSION_DEL Tresor=$VAULT_FIELDS/neu:$VAULT_NEW_PLAIN/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Einladen=$INVITE_ANON/$INVITE_LIST_ANON/zu:$INVITE_CLOSED/$INVITE_LIST Reset-falsch=$RESET_WRONG Pepper=$PEPPER Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Fotos=$PHOTO_COL/anonym:$PHOTO_ANON/Klartext:$PHOTO_PLAIN/verschlüsselt:$PHOTO_ID/Name:$PHOTO_NAME/ohne-Token:$PHOTO_NOTOKEN/Besitzer:$PHOTO_OWN/nach-Löschen:$PHOTO_GONE Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
+          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Einheit-umschreiben=$SESSION_MOVE/eigene:$SESSION_OWN/löschen:$SESSION_DEL Tresor=$VAULT_FIELDS/neu:$VAULT_NEW_PLAIN/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Einladen=$INVITE_ANON/$INVITE_LIST_ANON/ohne-Betreiber:$INVITE_CLOSED/$INVITE_LIST Registrierung=$REG_CHECK$REG_REDEEM Reset-falsch=$RESET_WRONG Pepper=$PEPPER Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Fotos=$PHOTO_COL/anonym:$PHOTO_ANON/Klartext:$PHOTO_PLAIN/verschlüsselt:$PHOTO_ID/Name:$PHOTO_NAME/ohne-Token:$PHOTO_NOTOKEN/Besitzer:$PHOTO_OWN/nach-Löschen:$PHOTO_GONE Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
           # 2 Vorlagen, 132 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket + 94 aus Katalog 3)
           # Je Prüfung eine Zeile: unter bash -e bricht nur ein einfacher Befehl ab, nicht ein Glied einer &&-Kette
           test "$T" = 2
@@ -233,7 +236,9 @@ jobs:
           test "$INVITE_ANON" = 401
           test "$INVITE_LIST_ANON" = 401
           test "$INVITE_CLOSED" = 409
-          test "$INVITE_LIST" = '[false,0,0]'
+          test "$INVITE_LIST" = '[true,false,0,0]'
+          test "$REG_CHECK" = '409/invite_operator/'
+          test "$REG_REDEEM" = 409
           test "$RESET_WRONG" = 400
           test "$PEPPER" = 600
           test "$EXPORT_ANON" = 401

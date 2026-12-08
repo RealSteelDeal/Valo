@@ -675,6 +675,8 @@ Jeder Schnitt wird vor dem Commit geprüft mit `go test ./...` (bei Backend), `n
 
 **Nach jedem Deploy ab F1:** zusätzlich zu `version.json` prüfen, dass `/api/about` `operator_ok` und `ip_header` unverändert meldet (Umgebungswerte überstehen das Update?).
 
+**Revision 8. 12. 2026 (Nutzer):** Die Betreiberangaben setzt der Agent nach F8 nicht; sie kommen erst, wenn die Datenschutzerklärung geprüft ist. Bis dahin bleiben Einladen und Registrieren über `operator_ok` gesperrt (Protokoll `2026-12-08-extras-f8-ef5.md`).
+
 **Nach dem Ausrollen von F8 (Agent, ohne Nutzer):**
 - Über den Hostinger-Connector die Umgebungswerte prüfen bzw. setzen (3.7, 10)
 - Standort der VM prüfen und `TL_SERVER_LOCATION` setzen

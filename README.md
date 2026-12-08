@@ -130,6 +130,6 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Konten und Datenschutz: Einladungs- und Reset-Codes (Einladen noch gesperrt), Einwilligungen, Datenschutzseite (Entwurf), Export, Konto löschen, Ende-zu-Ende-Verschlüsselung der Gesundheitsangaben und Fotos
 - [x] Name Valo, Logo, drei Themes hell und dunkel, eigene Farben, Animationen, Desktop-Fassungen
 - [x] Tests (Unit, Go, Playwright), automatisches Ausrollen; iPhone-App mit TestFlight-Upload ohne Mac
-- [ ] Betreiberangaben und geprüfte Datenschutzerklärung, danach Registrierung für Freunde (F8)
+- [ ] Betreiberangaben und geprüfte Datenschutzerklärung; die Registrierung für Freunde (F8) ist gebaut und wartet darauf
 - [ ] iOS-Phase: Name und Icon, Gerätetests, Studio-Erkennung und Live-Aktivität
 - [ ] Auswertung pro Monat/Jahr mit Heatmap, „Zuletzt belastet“; pulsbasierte kcal

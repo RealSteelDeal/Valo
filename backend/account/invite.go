@@ -20,11 +20,11 @@ import (
 // und Reset-Codes, neues Konto keine (G). Gezählt werden offene und angenommene Einladungen; abgelaufene und
 // widerrufene geben das Kontingent zurück, Reset-Codes zählen nie. Ein Code steht genau einmal im Klartext in der
 // Antwort; gespeichert ist nur sein HMAC (codes.go). Vom angenommenen Konto sieht der Einladende nur Name bzw. E-Mail
-// und Datum (D28). Die Registrierung (Einlösen, F8) fehlt noch: Bis dahin ist Einladen zu (RegistrationOpen).
+// und Datum (D28). Eingelöst wird ein Code über /api/invite/redeem (redeem.go, F8).
 
-// RegistrationOpen: Einladungen dürfen erzeugt werden. Aus bis F8 (/api/invite/check, /api/invite/redeem und die Seite
-// /registrieren); sonst gingen Codes an Freunde, die damit noch nichts anlegen können.
-var RegistrationOpen = false
+// RegistrationOpen: Einladungen dürfen erzeugt und eingelöst werden (seit F8 mit /api/invite/check, /api/invite/redeem
+// und der Seite /registrieren). Beides bleibt zusätzlich gesperrt, solange die Betreiberangaben fehlen (`operator_ok`).
+var RegistrationOpen = true
 
 const (
 	inviteTTL       = 14 * 24 * time.Hour // (D4)
