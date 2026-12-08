@@ -223,7 +223,7 @@ test('Zusammenfassung „Woche hakt ab“: Kalender mit dem heutigen Tag abgehak
 	await expect(today).toHaveAttribute('data-kind', 'kraft');
 	await expect(today).toHaveAttribute('aria-label', /: Kraft, heute$/);
 	await expect(card.locator('.wkrow').first()).toContainText(/Kraft\s*2\/2/);
-	await expect(card).toContainText('1 Woche');
+	await expect(card.locator('.wkstreak')).toHaveCount(0); // die Serie nennt schon die Zeile „Woche geschafft“ darunter
 	for (const w of [390, 360]) {
 		await page.setViewportSize({ width: w, height: 844 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
