@@ -7,7 +7,7 @@ import { loadStep } from './loadsteps.js';
 import { knownEntries, cachedStatsData, weekStart } from './stats.js';
 import { planVolume, entriesVolume, fmtSets } from './volume.js';
 import { planForDay, routineFor } from './schedule.js';
-import { trackingOf, stressOf } from './exercises.js';
+import { trackingOf, stressOf, patternOf, MULTI_JOINT } from './exercises.js';
 import { ageOf, coach as coachField, parsePbDate } from './coach.js';
 import { goalAt, goalLog as goalLogField } from './goal.js';
 import { readNotify } from './notify.js';
@@ -428,6 +428,12 @@ const linkOf = (entry) => ({ href: entry.href, label: entry.label });
 const lastKraftSets = (ctx) => ctx.kraft.slice(-3).flatMap((e) => (e.sets || []).filter(isWork));
 
 /** Regel: { id, cat, surfaces, cooldownDays, sources, once?, minData(ctx, arg), when(ctx, arg) → null | { title, text, data, arg?, link? } } */
+// P56-1 (X6a): [59] „consecutive nights of sleep restriction could reduce the force output of multi-joint, but not
+// single-joint movements“ – nur im „Warum?“, nur bei Mehrgelenksübungen (`MULTI_JOINT`, Setzung G).
+export const SLEEP_NOTE = 'Was die App nicht sieht: Mehrere kurze Nächte hintereinander können die Kraft bei Mehrgelenksübungen senken.';
+const multiJoint = (ex) => !!ex && MULTI_JOINT.includes(patternOf(ex));
+const withSleep = (note, on) => (on ? `${note} ${SLEEP_NOTE}` : note);
+
 export const TIPS = [
 	{
 		id: 'shoulder_rise', cat: 'sicherheit', surfaces: ['start', 'summary', 'auswertung'], cooldownDays: 7, // (G) Sicherheit öfter
@@ -551,8 +557,9 @@ export const TIPS = [
 						`Ø Anstrengung letzte 14 Tage: ${fmt1(a.avg)} (${a.n} Einheiten)`,
 						`Ø Anstrengung 28 Tage davor: ${fmt1(b.avg)} (${b.n} Einheiten)`
 					],
-					note: 'Die Schwellen (2 Übungen, 2 Punkte mehr Anstrengung) sind eine Setzung der App.'
-				}
+					note: withSleep('Die Schwellen (2 Übungen, 2 Punkte mehr Anstrengung) sind eine Setzung der App.', keys.some((k) => multiJoint(ctx.byKey[k])))
+				},
+				...(keys.some((k) => multiJoint(ctx.byKey[k])) ? { sources: [59] } : {})
 			};
 		}
 	},
@@ -568,7 +575,11 @@ export const TIPS = [
 				arg: key,
 				title: `Seit ${r.n} Einheiten gleich`,
 				text: 'Erst 1–2 Wdh über der oberen Grenze ausreizen, dann 2–10\u00a0% mehr Gewicht. Die Übung nicht vorschnell wechseln.',
-				data: { lines: [`${ctx.byKey[key]?.name || key}: letzter Bestwert am ${r.since.toLocaleDateString('de-AT')}`, `Einheiten seitdem ohne neuen Bestwert: ${r.n}`] }
+				data: {
+					lines: [`${ctx.byKey[key]?.name || key}: letzter Bestwert am ${r.since.toLocaleDateString('de-AT')}`, `Einheiten seitdem ohne neuen Bestwert: ${r.n}`],
+					...(multiJoint(ctx.byKey[key]) ? { note: SLEEP_NOTE } : {})
+				},
+				...(multiJoint(ctx.byKey[key]) ? { sources: [59] } : {})
 			};
 		}
 	},
@@ -674,7 +685,7 @@ export function pickTips(ctx, surface, { state = tipsState.get(), now = ctx?.now
 		const a = r.arg ?? arg;
 		const key = a != null && a !== '' ? `${tip.id}:${a}` : tip.id;
 		if (!seenAllows(state.seen?.[key], tip, now)) continue;
-		out.push({ id: tip.id, key, cat: tip.cat, title: r.title, text: r.text, data: r.data || {}, sources: tip.sources, link: r.link || null, tip: true });
+		out.push({ id: tip.id, key, cat: tip.cat, title: r.title, text: r.text, data: r.data || {}, sources: [...new Set([...tip.sources, ...(r.sources || [])])], link: r.link || null, tip: true });
 	}
 	return out;
 }

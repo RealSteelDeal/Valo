@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 8. 12. 2026
 
+- **P56-1 Energie und Eiweiß:** Körper-Tab zeigt Tagesbedarf, aktive kcal der letzten 7 Tage und Eiweiß als Referenzwert; Schlaf-Satz im „Warum?“ zweier Tipps.
 - **#135 Doku:** README-Stand, Changelog, Backlog, Konzept-Übersicht mit Stand.
 - **#134 Woche umplanen per Mitteilung (Variante C):** Schalter „Woche umplanen“ unter Mitteilungen (Vorgabe aus). Am Morgen nach einem ausgefallenen Krafttag kommt um 07:30 „<Routine> von Montag nachholen?“; Antippen öffnet das Sheet. Web Push und lokal in der App mit gleichem Text.
 - **#133 Woche umplanen:** Ein ausgefallener Krafttag erscheint in der Wochenkarte mit einem Vorschlag. Das Sheet verschiebt ihn nur für diese Woche oder lässt ihn aus; Plan, Soll und Serie bleiben.

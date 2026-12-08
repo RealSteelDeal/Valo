@@ -13,7 +13,8 @@ Offene Arbeit und Ideen, Stand 8. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [ ] **Freunde F8:** Registrierung über Einladung (`/registrieren`, `RegistrationOpen`), erst nach den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).
 - [ ] **iOS-Phase:** Anzeigename „Valo“ und neues App-Icon (`a-app-icon-1024.png`), danach PR C: Studio-Erkennung im Vordergrund und Live-Aktivität auf dem Sperrbildschirm. Konzept [`studio-ios-p17.md`](docs/konzepte/studio-ios-p17.md).
 - [ ] **Paket 3 Auswertung (Rest):** Zeiträume Monat/Jahr, Kalender und Jahres-Heatmap, Trainingslast-Kurve, „Zuletzt belastet“ mit Körperkarte. Konzept [`auswertung-p3.md`](docs/konzepte/auswertung-p3.md).
-- [ ] **Paket 5+6 Extras:** Teilkarte nach der Einheit, „Energie und Eiweiß“, Schlaf-Satz im „Warum?“. Konzept [`extras-p56.md`](docs/konzepte/extras-p56.md).
+- [x] **Paket 5+6, P56-1:** „Energie und Eiweiß“, Schlaf-Satz im „Warum?“.
+- [ ] **Paket 5+6, P56-2:** Teilkarte nach der Einheit. Konzept [`extras-p56.md`](docs/konzepte/extras-p56.md).
 - [ ] **Erfolge EF-5:** selbst gewählte Monatsaufgaben. Konzept [`erfolge.md`](docs/konzepte/erfolge.md).
 
 ## Später bzw. optional

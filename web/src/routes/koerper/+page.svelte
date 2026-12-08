@@ -50,7 +50,12 @@
 	import ActivityRow from '$lib/ActivityRow.svelte';
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import Plus from '@lucide/svelte/icons/plus';
-	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
+	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting, readUploadedActivities } from '$lib/activityOutbox';
+	import Utensils from '@lucide/svelte/icons/utensils';
+	import CiteText from '$lib/CiteText.svelte';
+	import { energyRef, PROTEIN_PORTION_G } from '$lib/nutrition';
+	import { knownEntries, cachedStatsData, buildActivities } from '$lib/stats';
+	import { cachedCatalog } from '$lib/data';
 	import Images from '@lucide/svelte/icons/images';
 	import { photosAvailable, countServerPhotos, waitingText } from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
@@ -62,6 +67,7 @@
 
 	let log = $state(bodyLog.get());
 	let prof = $state(readProfile());
+	let profLock = $state(!!profileField.locked?.());
 	const pv = $derived(profileValues(prof));
 	let more = $state(bodyMore.get());
 	// Verschlüsselt und auf diesem Gerät noch nicht entsperrt (F-E3): eigene Messwerte sind unbekannt, nicht leer.
@@ -449,6 +455,19 @@
 			.sort((x, y) => new Date(String(y.started).replace(' ', 'T')) - new Date(String(x.started).replace(' ', 'T')))
 			.slice(0, 3);
 	});
+	// „Energie und Eiweiß“ (P56-1): nur lokale Daten (Auswertungs-Cache, Outbox, Warteschlange), auch offline.
+	const energy = $derived.by(() => {
+		void actQueue; void log; void prof;
+		const data = cachedStatsData();
+		return energyRef({
+			profile: pv,
+			log,
+			entries: knownEntries(data, cachedCatalog()),
+			activities: buildActivities(data, actQueue, readUploadedActivities()),
+			now: new Date()
+		});
+	});
+	const kcal = (x) => fmtNum(x, 0);
 	const ACT_FIELDS = 'id,started,duration_min,type,intensity,km,client_id';
 	async function loadActivities() {
 		try {
@@ -488,7 +507,7 @@
 			history.replaceState(history.state, '', location.pathname);
 		}
 		const offBody = bodyLog.on((v, st) => { log = v; logLocked = !!st?.locked; });
-		const offProf = profileField.on(() => (prof = readProfile()));
+		const offProf = profileField.on((_, st) => { prof = readProfile(); profLock = !!st?.locked; });
 		const offMore = bodyMore.on((v, st) => { more = v; moreLocked = !!st?.locked; });
 		// Eben hochgeladen: in die Liste übernehmen, bis der nächste Abruf ihn ohnehin bringt.
 		const offAct = onActivityQueue((items, uploaded) => {
@@ -763,6 +782,36 @@
 		</a>
 	{/if}
 
+	{#if !logLocked && !profLock && !energy.hidden}
+		{#snippet energyTeaser()}{#if energy.need}Alltag <b>{kcal(energy.need.low)}–{kcal(energy.need.high)}{'\u00a0'}kcal</b>{:else}Braucht das Körperprofil{/if}{#if energy.protein && !energy.protein.perKg}{' · '}Eiweiß <b>{energy.protein.low}–{energy.protein.high}{'\u00a0'}g</b>{/if}{/snippet}
+		<div class="tl-acc nutri">
+			<Disclosure variant="teaser" id="energie" icon={Utensils} title="Energie und Eiweiß" teaser={energyTeaser}>
+				<dl class="erows" data-testid="energy">
+					{#if energy.need}
+						<div><dt>Alltag ohne Training</dt><dd>{kcal(energy.need.low)}–{kcal(energy.need.high)}{'\u00a0'}kcal am Tag</dd></div>
+						{#if energy.active}<div data-testid="energy-active"><dt>Training und Aktivitäten</dt><dd>im Schnitt +{kcal(energy.active.low)}–{kcal(energy.active.high)}{'\u00a0'}kcal am Tag <span class="mute">(letzte 7 Tage)</span></dd></div>{/if}
+					{/if}
+					{#if energy.protein?.perKg}
+						<div data-testid="energy-protein"><dt>Eiweiß</dt><dd>1,4–2,0{'\u00a0'}g je kg Körpergewicht</dd></div>
+					{:else if energy.protein}
+						<div data-testid="energy-protein"><dt>Eiweiß</dt><dd>{energy.protein.low}–{energy.protein.high}{'\u00a0'}g am Tag</dd></div>
+					{/if}
+				</dl>
+				{#if energy.missingProfile}
+					<p class="mute small">Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht. <a class="tl-textbtn" href="/einstellungen#koerperprofil">Profil ausfüllen</a></p>
+				{/if}
+				{#if !energy.protein}
+					<p class="mute small">Trag dein Gewicht ein, dann steht hier die Eiweißmenge. <a class="tl-textbtn" href="#f-kg">Gewicht eintragen</a></p>
+				{:else if energy.protein.perKg}
+					<p class="mute small" data-testid="energy-bmi">Bei einem BMI ab 30 rechnet die App hier nicht in Gramm, weil die Quelle dazu nichts sagt. Die passende Menge klärst du am besten mit einer Ernährungsfachkraft.</p>
+				{:else}
+					<p class="mute small">Wer zum Krafttraining Eiweiß ergänzte, legte in Studien über etwa 1,6{'\u00a0'}g je kg hinaus nicht weiter an fettfreier Masse zu. Am besten über den Tag verteilt, etwa {PROTEIN_PORTION_G[0]}–{PROTEIN_PORTION_G[1]}{'\u00a0'}g je Portion.</p>
+				{/if}
+				<p class="mute small">Gilt laut Quelle für die meisten gesunden, trainierenden Menschen. Bei einer Erkrankung oder einer verordneten Ernährung mit dem Behandlungsteam klären.</p>
+			</Disclosure>
+		</div>
+	{/if}
+
 	<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: 15px">
 		<ul class="method">
 			<li><b>Ø 7 Tage:</b> je Eintrag der Durchschnitt aller Einträge der 7 Tage bis zu diesem Tag. Glättet Schwankungen von Tag zu Tag.</li>
@@ -774,7 +823,10 @@
 			<li><b>Körperfett</b> trägst du aus deiner Waage oder Messung ein; die App rechnet damit noch nicht.</li>
 			<li><b>Eigene Messwerte</b> zeigt die App nur an, sie rechnet nichts daraus. Der Bereich beim Anlegen schützt vor Tippfehlern. Ausgeblendete Werte (auch Standardwerte wie die Taille) bleiben gespeichert und zählen weiter, z. B. die Taille für Taille/Größe.</li>
 			<li>Das neueste Gewicht gilt auch für Grundumsatz und Kalorien; Gewicht und Körperfett stehen danach auch im Körperprofil.</li>
+			<li><b>Energie, Alltag ohne Training:</b> Grundumsatz nach Schofield × 1,40–1,53 (FAO/WHO/UNU 2004), gleiche Zahl wie unter Einstellungen → Körperprofil.</li>
+			<li><b>Energie, Training und Aktivitäten:</b> aktive kcal aller Einheiten und sonstigen Aktivitäten der letzten 7 Tage (heute eingeschlossen) nach dem Compendium 2024, geteilt durch 7, auf 10 gerundet. Das Wochenmittel ist eine Setzung der App.</li>
 		</ul>
+		<CiteText text="Eiweiß: 1,4–2,0 g je kg Körpergewicht und Tag [58], auf 5 g gerundet; über etwa 1,6 g je kg kein weiterer Zuwachs an fettfreier Masse [57]. Ab einem BMI von 30 rechnet die App nicht in Gramm, weil die Quelle dazu nichts sagt (Setzung der App)." />
 	</Disclosure>
 	</div></div>
 </main>
@@ -885,6 +937,13 @@
 	.tmsg { margin-top: 8px; }
 	.closeform { justify-self: start; }
 	:global(details.entries) { margin-top: var(--section-gap); }
+	.nutri { margin-top: var(--section-gap); }
+	.nutri p.small { margin: 0 0 8px; line-height: 1.45; }
+	.erows { margin: 0 0 8px; display: grid; gap: 8px; }
+	.erows div { display: grid; gap: 2px; }
+	.erows dt { font-size: 13px; color: var(--mute); }
+	.erows dd { margin: 0; font-size: 16px; font-weight: 600; }
+	.erows dd .mute { font-weight: 400; font-size: 13px; }
 	:global(details.entries) .list { margin: 0 -14px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
 	.xlist { list-style: none; margin: 0; padding: 0; display: grid; }
 	.xrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); min-height: 44px; }
