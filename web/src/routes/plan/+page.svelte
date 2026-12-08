@@ -33,6 +33,7 @@
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekPlan from '$lib/WeekPlan.svelte';
+	import { planSentence } from '$lib/today';
 	import { listIn, listOut, listFlip } from '$lib/motion';
 	import SortList from '$lib/SortList.svelte';
 	import { live, startSession } from '$lib/live.svelte.js';
@@ -417,11 +418,11 @@
 </script>
 
 <main class="planpage">
-	<PageHeader title="Plan" sub="Wochenplan und Routinen" class="phead" />
+	<PageHeader title="Plan" sub={planSentence({ plan, list }) || 'Wochenplan und Routinen'} class="phead" />
 
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Woche" id="week-h" />
-		<WeekPlan {plan} {list} reminder={notify.reminder} onchange={changePlan} />
+		<WeekPlan {plan} {list} reminder={notify.reminder} onchange={changePlan} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
 				Soll: {goal.kraft}× Kraft · Ausdauer {goal.zone2} min{#if planChanged}. {sinceText}{/if}

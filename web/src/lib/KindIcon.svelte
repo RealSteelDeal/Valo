@@ -18,4 +18,7 @@
 	.ico :global(svg) { width: 24px; height: 24px; }
 	.sm { width: 40px; height: 40px; }
 	.sm :global(svg) { width: 20px; height: 20px; }
+	/* Wochenleiste auf /plan: runder Tag, 36 px */
+	.xs { width: 36px; height: 36px; border-radius: 50%; }
+	.xs :global(svg) { width: 18px; height: 18px; }
 </style>

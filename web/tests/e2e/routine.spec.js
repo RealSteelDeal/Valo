@@ -219,8 +219,7 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
-	await expect(page.getByRole('button', { name: /^Mittwoch:/ })).toHaveCount(0);
-	await expect(page.locator('.restline .resttx .sr')).toHaveText(/Mittwoch/);
+	await expect(page.getByRole('button', { name: 'Mittwoch: Ruhetag' })).toHaveCount(1);
 	await expect(page.locator('.sortbtn')).toHaveCount(0);
 	await expect(page.locator('.sorthint')).toHaveCount(0);
 	await expect(page.locator('ul.sortlist[data-sorting]')).toHaveCount(0);
@@ -249,6 +248,7 @@ for (const width of [390, 360]) {
 		await page.locator('.rcard').first().waitFor();
 		await check('main');
 		await page.getByRole('button', { name: /^Montag:/ }).click();
+		await page.getByRole('button', { name: 'Montag ändern' }).click(); // Wochenleiste: erst den Tag wählen
 		await sheet(page, 'Montag').waitFor();
 		await check('[role=dialog]');
 		await page.keyboard.press('Escape');

@@ -13,16 +13,15 @@ function preset(plan) {
 	p.templates.push({ ...b, id: 'own_b', key: 'kb.u.u1', name: 'Kraft B', sort: 3 });
 	return p;
 }
-const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}:`) });
+// Wochenleiste (Refresh 8. 12. 2026): je Tag ein Knopf „<Tag>: <Routine>, <Uhrzeit>“ bzw. „<Tag>: Ruhetag“; ein Tipp
+// wählt den Tag, darunter „Ändern“ bzw. „Trainingstag hinzufügen: <Tag>“ öffnet das Sheet des Tages
+const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}: (?!Ruhetag)`) });
 const sheet = (page, name) => page.getByRole('dialog', { name });
-// Verschlanken N21: Ruhetage stehen zusammengefasst in einer Zeile; „+ Tag“ wählt erst den Wochentag, dann im selben Sheet
 async function openDay(page, name) {
-	if (await dayRow(page, name).count()) return dayRow(page, name).click();
-	await page.getByRole('button', { name: 'Trainingstag hinzufügen' }).click();
-	await sheet(page, 'Trainingstag hinzufügen').getByRole('button', { name: new RegExp(name) }).click();
+	await page.getByRole('button', { name: new RegExp(`^${name}:`) }).click();
+	await page.getByRole('button', { name: new RegExp(`^(${name} ändern|Trainingstag hinzufügen: ${name})$`) }).click();
 }
-// Kurzform sichtbar (aria-hidden), ausgeschrieben als visuell verborgener Text für Screenreader
-const expectRest = (page, name) => expect(page.locator('.restline .resttx .sr')).toHaveText(new RegExp(name));
+const expectRest = async (page, ...names) => { for (const n of names) await expect(page.getByRole('button', { name: `${n}: Ruhetag` })).toHaveCount(1); };
 
 test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Montag, frühere Wochen bleiben', async ({ page }) => {
 	const old = new Date(Date.now() - 14 * 86400000).toISOString();
@@ -30,21 +29,20 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await login(page);
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
-	// N21/N25: ohne Trainingstag keine sieben Ruhetag-Zeilen, sondern eine Zeile mit „+ Tag“
+	// ohne Trainingstag: sieben leere Tage, darunter „Noch kein Trainingstag“
 	await expect(page.locator('.dayrow')).toHaveCount(0);
-	await expect(page.locator('.restline')).toContainText('Noch kein Trainingstag');
+	await expect(page.locator('.week .detail')).toContainText('Noch kein Trainingstag');
 	await expect(page.getByText('Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.')).toBeVisible();
 	await expect(page.getByText('Kein Trainingstag geplant')).toHaveCount(0); // keine Dublette zur Karte
 
-	// „+ Tag“: „Ruhetag“ ist dort keine (vorgewählte) Auswahl, „Anderer Tag“ führt zurück zur Tageswahl
-	await page.getByRole('button', { name: 'Trainingstag hinzufügen' }).click();
-	await sheet(page, 'Trainingstag hinzufügen').getByRole('button', { name: /Dienstag/ }).click();
+	// „Trainingstag hinzufügen“: „Ruhetag“ ist dort keine (vorgewählte) Auswahl; ein anderer Tag über die Leiste
+	await openDay(page, 'Dienstag');
 	const di = sheet(page, 'Dienstag');
 	await expect(di.getByRole('radio', { name: 'Ruhetag' })).toHaveCount(0);
 	await expect(di.locator('[aria-checked="true"]')).toHaveCount(0);
-	await di.getByRole('button', { name: 'Anderer Tag' }).click();
-	await expect(sheet(page, 'Trainingstag hinzufügen').getByRole('button', { name: /Montag/ })).toBeVisible();
-	await sheet(page, 'Trainingstag hinzufügen').getByRole('button', { name: /Montag/ }).click();
+	await page.keyboard.press('Escape');
+	await expect(di).toBeHidden();
+	await openDay(page, 'Montag');
 	const mo = sheet(page, 'Montag');
 	await mo.getByRole('radio', { name: 'Ganzkörper · Krafttag' }).click();
 	await expect(page.locator('.toast')).toContainText('Montag: Ganzkörper · Krafttag');
@@ -75,9 +73,9 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName('Mittwoch: Mittwoch · Ausdauer, 16:00, Bonus');
 	await expect(page.locator('.goalnote')).toContainText('Soll: 2× Kraft · Ausdauer 88 min. Gilt ab Mo');
 	await expect(page.locator('.dayrow')).toHaveCount(3);
-	for (const row of await page.locator('.dayrow').all()) expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(56);
-	await expect(page.locator('.restline .resttx [aria-hidden="true"]')).toHaveText('Ruhetage: Di · Do · Sa · So');
-	await expectRest(page, 'Dienstag, Donnerstag, Samstag, Sonntag');
+	for (const row of await page.locator('.dday').all()) { const b = await row.boundingBox(); expect(b.height).toBeGreaterThanOrEqual(56); expect(b.width).toBeGreaterThanOrEqual(44); }
+	await expect(page.locator('.dday .dt')).toHaveText(['17:30', 'Ruhe', '16:00', 'Ruhe', '16:00', 'Ruhe', 'Ruhe']);
+	await expectRest(page, 'Dienstag', 'Donnerstag', 'Samstag', 'Sonntag');
 	await expect(page.locator('.rcard', { hasText: 'Kraft B' })).toContainText('Fr');
 
 	// Rückgängig stellt den vorigen Plan wieder her
@@ -100,7 +98,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 
 	// Seit V20 b steht der Wochenplan nur noch im Tab „Plan“ (keine Kurzfassung mehr in den Einstellungen)
 	await page.goto('/plan');
-	await expect(page.locator('.dayrow')).toHaveText([/Mo.*Ganzkörper · Krafttag/, /Mi.*Mittwoch · Ausdauer/, /Fr.*Kraft B/]);
+	expect(await page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Montag: Ganzkörper · Krafttag, 17:30', 'Mittwoch: Mittwoch · Ausdauer, 16:00, Bonus', 'Freitag: Kraft B, 16:00']);
 });
 
 test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen über den Tab „Plan“', async ({ page }) => {
@@ -165,8 +163,8 @@ test('Wochenplan: „Rückgängig“ im Hinweis geht bei offenem Tages-Sheet', a
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.user.notify?.plan?.length).toBe(0);
 	await expect(di).toBeVisible();
-	// zurück auf dem Stand aus „+ Tag“: keine Auswahl, „Anderer Tag“ statt eines vorgewählten „Ruhetag“
+	// zurück auf dem Stand aus „Trainingstag hinzufügen“: keine Auswahl statt eines vorgewählten „Ruhetag“
 	await expect(di.locator('[aria-checked="true"]')).toHaveCount(0);
-	await expect(di.getByRole('button', { name: 'Anderer Tag' })).toBeVisible();
+	await expect(di.getByRole('radio', { name: 'Ruhetag' })).toHaveCount(0);
 	await expect(dayRow(page, 'Dienstag')).toHaveCount(0);
 });

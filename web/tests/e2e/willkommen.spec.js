@@ -293,7 +293,7 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	await expect.poll(() => db.user.onboarding?.hide).toBe(true);
 	await page.goto('/plan');
 	await expect(page.locator('[data-setup]')).toBeVisible();
-	await expect(page.locator('.restline')).toContainText('Noch kein Trainingstag');
+	await expect(page.locator('.week .detail')).toContainText('Noch kein Trainingstag');
 	await expect(page.getByText('Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.')).toBeVisible();
 	// ein Einstieg statt zwei, kein Plan-Check zu einem nie gewählten Plan
 	await expect(page.locator('a.suggest')).toHaveCount(0);

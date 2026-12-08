@@ -31,6 +31,7 @@ async function eachSheet(page, check) {
 
 	await page.goto('/plan');
 	await page.getByRole('button', { name: /^Montag:/ }).click();
+		await page.getByRole('button', { name: 'Montag ändern' }).click(); // Wochenleiste: erst den Tag wählen
 	await check(sheet(page, 'Montag'));
 	await page.keyboard.press('Escape');
 	await settled(page);
@@ -96,6 +97,7 @@ for (const [label, use] of [['iPad 1024 px', { ...desktop, hasTouch: true, viewp
 			await login(page);
 			await page.goto('/plan');
 			await page.getByRole('button', { name: /^Montag:/ }).click();
+		await page.getByRole('button', { name: 'Montag ändern' }).click(); // Wochenleiste: erst den Tag wählen
 			const loc = sheet(page, 'Montag');
 			const b = await placed(loc);
 			const frames = record(page);

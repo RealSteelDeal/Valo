@@ -41,3 +41,10 @@ Umsetzung des Mockups „Verlauf“ (Entscheidung: Mischung aus 2 und 3). Überb
 - Tests: `meilensteine.spec.js` prüft „1 von 25“ statt „Meilensteine · 1 erreicht“, `aktivitaet.spec.js` öffnet `#ausdauer` vor dem Tooltip.
 - iOS: reine Web-Oberfläche (SVG, CSS), in WKWebView gleich; kein natives Gegenstück nötig.
 - Desktop-Fassung folgt mit den übrigen Desktop-Seiten.
+
+## Plan: Wochenleiste (8. 12. 2026)
+
+Umsetzung des Mockups „Plan“ (Entscheidung: Wochenleiste). Die Woche steht als Leiste mit sieben Tagen wie der Kalender auf Start, Ruhetage leer; ein Tipp wählt den Tag (anfangs heute), darunter Routine, Uhrzeit, Soll und Dauer mit „Ändern“ bzw. am Ruhetag „+ Training“. Das bisherige „+ Tag“ mit eigener Tageswahl im Sheet entfällt (die Wahl geschieht in der Leiste). Unterzeile der Seite ist der Satz aus dem Wochenplan wie auf Start.
+
+- Tests: Hilfen in `wochenplan.spec.js` wählen erst den Tag, dann „Ändern“ bzw. „Trainingstag hinzufügen: <Tag>“; `update`, `routine`, `sheets`, `willkommen` entsprechend.
+- iOS: reine Web-Oberfläche, in WKWebView gleich.
