@@ -32,3 +32,12 @@ iOS: nur Web-Oberfläche, gleicher Build in der App, nichts Natives nötig.
 - Schnellzugriff statt fester Gewichtszeile (offene Frage oben: „nicht jede trackt Gewicht“): höchstens drei Zeilen aus Gewicht, Taille, Körperfett, eigenen Messwerten, „Andere Routine starten“ und „Aktivität eintragen“, wählbar im Sheet „Schnellzugriff anpassen“; Vorgabe Gewicht + Routine. Gespeichert nur auf dem Gerät (`tl-quick`, Kontodaten, nur Kennungen) – keine neuen Daten am Server, keine neue Datenschutz-Fassung; die Speicherliste nennt den Schlüssel.
 - Ohne Heute- und Nächstes-Karte bleibt „Training starten“ im Schnellzugriff, auch wenn abgewählt (sonst gäbe es keinen Weg zum Training).
 - iOS: reine Web-Oberfläche, gleicher Build in der App.
+
+## Verlauf: Serienpfad, Woche mit Ringen, Meilensteine als Medaillen (8. 12. 2026)
+
+Umsetzung des Mockups „Verlauf“ (Entscheidung: Mischung aus 2 und 3). Überblick: Karte Serienpfad (Zeile „Serie“ oben, je Woche ein kleines Ringpaar, geschafft in Gold, am Ende die nächste Serien-Medaille mit Satz), Karte „Diese Woche“ mit Ringen neben Titel und Satz, Kennzahlen und WHO-Zeile bleiben, Karte „Meilensteine · n von 25“ mit Medaillen-Reihe (ganze Fläche öffnet das Raster), „Dein Jahr“ darin. Das Diagramm „Ausdauer je Woche“ liegt jetzt im Akkordeon (`#ausdauer`) mit Teaser „Ø n Wochen x min · Soll y“. Nichts gestrichen, nur umgeordnet.
+
+- `WeekRings.svelte`: Props `size`, `draw`, `gold` (Bögen in `--record`).
+- Tests: `meilensteine.spec.js` prüft „1 von 25“ statt „Meilensteine · 1 erreicht“, `aktivitaet.spec.js` öffnet `#ausdauer` vor dem Tooltip.
+- iOS: reine Web-Oberfläche (SVG, CSS), in WKWebView gleich; kein natives Gegenstück nötig.
+- Desktop-Fassung folgt mit den übrigen Desktop-Seiten.

@@ -22,7 +22,9 @@
 	import { yearOffer, yearReview, yearCards, markYearSeen, endText } from '$lib/yearReview';
 	import StreakSheet from '$lib/StreakSheet.svelte';
 	import MilestoneSheet from '$lib/MilestoneSheet.svelte';
-	import { milestoneState, milestoneSummary, freshOf, milestoneName, restText, syncCelebrated, markCelebrated } from '$lib/milestones';
+	import { milestoneState, milestoneSummary, freshOf, milestoneName, restText, remaining, syncCelebrated, markCelebrated, MILESTONE_IDS } from '$lib/milestones';
+	import { weekRings } from '$lib/today';
+	import WeekRings from '$lib/WeekRings.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster } from '$lib/toast.svelte.js';
 	import LineChart from '$lib/LineChart.svelte';
@@ -91,6 +93,32 @@
 	const milesSum = $derived(showAchievements(prog) ? milestoneSummary(miles) : null);
 	// „Dein Jahr“ (Erfolge EF-4, H2): Zeile vom 15. 12. bis 31. 1. ab 10 Einheiten im Jahr, nur bei „Erfolge zeigen“
 	const yearRow = $derived(data ? yearOffer(entries, { now: new Date(), progress: prog, show: showAchievements(prog) }) : null);
+	// Serienpfad (Verlauf „Mischung aus 2 und 3“, Entscheidung 7. 12. 2026): die letzten bis zu sechs Wochen ab der Woche
+	// der ersten Einheit als Ringpaar, geschafft (Kraft-Soll erreicht) in Gold, pausiert neutral; am Ende die nächste
+	// Medaille der Reihe „Serie“ (nur bei „Erfolge zeigen“). Sechs Wochen passen bei 360 px neben die Medaille (G).
+	const PATH_WEEKS = 6;
+	const pathWeeks = $derived((firstWeek ? weeks.filter((k) => k.start >= firstWeek) : weeks).slice(-PATH_WEEKS).map((k, i, all) => ({
+		key: k.key,
+		label: i === all.length - 1 ? 'jetzt' : i === 0 ? `KW ${k.week}` : String(k.week),
+		rings: weekRings(k) || { kraft: 0, ausdauer: 0, met: false },
+		paused: paused(k)
+	})));
+	const nextSerie = $derived(showAchievements(prog) ? miles.find((m) => m.series === 'serie' && !m.reached) || null : null);
+	const pathNote = $derived.by(() => {
+		const parts = ['Goldene Ringe: Woche geschafft.'];
+		if (nextSerie) {
+			const r = remaining(nextSerie);
+			parts.push(`Noch ${r} ${r === 1 ? 'Woche' : 'Wochen'} bis zur Medaille „${milestoneName(nextSerie)}“.`);
+		}
+		return parts.join(' ');
+	});
+	// Medaillen-Reihe der Erfolge: die zuletzt erreichten (höchstens vier) und das nächste Ziel mit Rest (G)
+	const SERIES_WORD = { serie: 'Serie', soll: 'Soll', einheiten: 'Einheiten', bestwerte: 'Bestwerte', zone2: 'min' };
+	const medals = $derived.by(() => {
+		const reached = miles.filter((m) => m.reached).sort((a, b) => (a.reachedAt < b.reachedAt ? -1 : a.reachedAt > b.reachedAt ? 1 : 0)).slice(-4);
+		return reached.map((m) => ({ id: m.id, n: m.threshold, word: SERIES_WORD[m.series], name: milestoneName(m) }));
+	});
+	const medalTotal = MILESTONE_IDS.length;
 	// Zeile „Serie“ (A21): nur ab Serie ≥ 1 oder bei laufender Pause – ohne Serie gibt es nichts zu schützen (G)
 	const showStreak = $derived(streak > 0 || pause.mode === 'paused');
 	// Tabelle ab der Woche der ersten Einheit bzw. Aktivität statt Zeilen voller Nullen.
@@ -122,6 +150,11 @@
 	]);
 	// Teaser der Akkordeons: je ein Wert ohne Rechnen (N8)
 	const loadAvg = $derived(loadAverage(weeks, firstWeek));
+	// Ausdauer: Ø der abgeschlossenen Wochen ab der ersten Einheit, höchstens 4 (wie die Trainingslast, G)
+	const z2Avg = $derived.by(() => {
+		const done = shownWeeks.slice(0, -1).slice(-4);
+		return { n: done.length, avg: done.length ? done.reduce((a, k) => a + (k.zone2 || 0), 0) / done.length : 0 };
+	});
 	const sollWeeks = $derived(shownWeeks.slice(0, -1).filter((k) => k.kraftSoll > 0).length);
 	const sollMet = $derived(shownWeeks.slice(0, -1).filter((k) => k.kraftSoll > 0 && k.kraft >= k.kraftSoll).length);
 	// Sätze je Muskelgruppe: große Gruppen mit Soll, die diese Woche schon erreicht sind
@@ -374,17 +407,11 @@
 					{#if goalLine}<p class="goalline"><a class="tl-textbtn" href="/plan">{goalLine}</a></p>{/if}
 					<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 				{:else}
-				<!-- Satz → Zahlen → ein Diagramm → Akkordeons (Verschlanken V17 b, N20) -->
-				<section class="card now" data-week={now.key}>
-					<h2>Diese Woche <span class="sub">KW {now.week}</span></h2>
-					<p class="sentence" data-testid="week-sentence">{weekSentence(now)}</p>
-					<KpiRow items={weekKpis} class="wkpis" />
-					<p class="wmore">
-						<span class="nw">WHO-Richtwert: {WHO_MINUTES}&nbsp;min Ausdauer</span>{' '}<span class="nw">pro Woche</span>
-					</p>
+				<!-- Serienpfad → Woche → Erfolge → Akkordeons (Verlauf „Mischung aus 2 und 3“, Entscheidung 7. 12. 2026) -->
+				<section class="card series" data-testid="series-path">
 					{#if showStreak}
-						<!-- Zeile „Serie“ (A21, Ebene 2): einziger Einstieg in „Serie pausieren“ -->
-						<button type="button" class="streakrow" aria-haspopup="dialog" onclick={openStreak} data-testid="streak-row">
+						<!-- Kopf als Zeile „Serie“ (A21, Ebene 2): einziger Einstieg in „Serie pausieren“ -->
+						<button type="button" class="streakrow top" aria-haspopup="dialog" onclick={openStreak} data-testid="streak-row">
 							<span class="sico" aria-hidden="true">{#if pause.mode === 'paused'}<CirclePause />{:else}<Flame />{/if}</span>
 							<span class="sbody">
 								<span class="stitle">Serie · {streak}&nbsp;{streak === 1 ? 'Woche' : 'Wochen'} in Folge</span>
@@ -392,19 +419,61 @@
 							</span>
 							<ChevronRight class="schev" aria-hidden="true" />
 						</button>
+					{:else}
+						<h2 class="ptitle"><Flame class="pflame" aria-hidden="true" />Serie</h2>
 					{/if}
-					{#if milesSum}
-						<!-- Zeile „Meilensteine“ (C1, Ebene 2): öffnet das Raster; „Neu“ nennt einen ungefeierten -->
-						<button type="button" class="streakrow" aria-haspopup="dialog" onclick={openMiles} data-testid="miles-row">
-							<span class="sico" aria-hidden="true"><Medal /></span>
-							<span class="sbody">
-								<span class="stitle">Meilensteine · {milesSum.reached}&nbsp;erreicht</span>
+					<ol class="path" aria-label="Letzte {pathWeeks.length} {pathWeeks.length === 1 ? 'Woche' : 'Wochen'}: {pathWeeks.filter((w) => w.rings.met).length} geschafft">
+						{#each pathWeeks as w (w.key)}
+							<li class:met={w.rings.met} class:paused={w.paused && !w.rings.met} data-week={w.key}>
+								<WeekRings rings={w.rings} size={34} draw={false} gold={w.rings.met} show={false} />
+								<span class="plabel">{w.label}</span>
+							</li>
+						{/each}
+						{#if nextSerie}
+							<li class="pmedal" data-id={nextSerie.id}>
+								<span class="medal open" aria-hidden="true"><Medal /></span>
+								<span class="plabel">{nextSerie.threshold}&nbsp;Wo.</span>
+							</li>
+						{/if}
+					</ol>
+					<p class="pnote">{pathNote}</p>
+				</section>
+
+				<section class="card now" data-week={now.key}>
+					<div class="nhead">
+						<WeekRings rings={weekRings(now) || { kraft: 0, ausdauer: 0, met: false }} show={false} />
+						<div class="ntext">
+							<h2>Diese Woche <span class="sub">KW {now.week}</span></h2>
+							<p class="sentence" data-testid="week-sentence">{weekSentence(now)}</p>
+						</div>
+					</div>
+					<KpiRow items={weekKpis} class="wkpis" />
+					<p class="wmore">
+						<span class="nw">WHO-Richtwert: {WHO_MINUTES}&nbsp;min Ausdauer</span>{' '}<span class="nw">pro Woche</span>
+					</p>
+				</section>
+
+				{#if milesSum || yearRow}
+					<section class="card achieve">
+						{#if milesSum}
+							<!-- Erfolge als Medaillen-Reihe (C1, Ebene 2): die ganze Fläche öffnet das Raster; „Neu“ nennt einen ungefeierten -->
+							<button type="button" class="miles" aria-haspopup="dialog" onclick={openMiles} data-testid="miles-row">
+								<span class="mhead">
+									<span class="stitle">Meilensteine</span>
+									<span class="mcount">{milesSum.reached} von {medalTotal}<ChevronRight class="schev" aria-hidden="true" /></span>
+								</span>
+								<span class="medals" aria-hidden="true">
+									{#each medals as m (m.id)}
+										<span class="mcell"><span class="medal">{m.n}</span><span class="mword">{m.word}</span></span>
+									{/each}
+									{#if milesSum.next}
+										<span class="mcell next"><span class="medal open">{milesSum.next.threshold}</span><span class="mword">{restText(milesSum.next)}</span></span>
+									{/if}
+								</span>
 								<span class="ssub">{#if milesSum.fresh.length}<b class="mnew">Neu:</b>{' '}{milestoneName(milesSum.fresh[0])}{#if milesSum.fresh.length > 1}{` · +${milesSum.fresh.length - 1}`}{/if}{:else if milesSum.next}Als Nächstes: {milestoneName(milesSum.next)} · {restText(milesSum.next)}{:else}Alle erreicht{/if}</span>
-							</span>
-							<ChevronRight class="schev" aria-hidden="true" />
-						</button>
-					{/if}
-					{#if yearRow}
+							</button>
+						{/if}
+						{#if yearRow}
 						<!-- Zeile „Dein Jahr“ (H2, Ebene 2): einmal „Neu“, bis das Sheet geöffnet wurde -->
 						<button type="button" class="streakrow" aria-haspopup="dialog" onclick={openYear} data-testid="year-row">
 							<span class="sico" aria-hidden="true"><Sparkles /></span>
@@ -415,15 +484,15 @@
 							<ChevronRight class="schev" aria-hidden="true" />
 						</button>
 					{/if}
-				</section>
+					</section>
+				{/if}
 				<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 
-				<section>
-					<SectionTitle icon={ChartColumn} title="Ausdauer je Woche" />
-					<WeekChart {weeks} />
-				</section>
-
 				<div class="tl-acc more">
+					{#snippet z2Teaser()}{#if z2Avg.n}Ø {z2Avg.n} {z2Avg.n === 1 ? 'Woche' : 'Wochen'} <b>{fmtNum(z2Avg.avg, 0)}&nbsp;min</b>{:else}Diese Woche <b>{fmtNum(now.zone2, 0)}&nbsp;min</b>{/if}{#if now.soll}{' · '}Soll {now.soll}{/if}{/snippet}
+					<Disclosure variant="teaser" class="z2" id="ausdauer" icon={ChartColumn} title="Ausdauer je Woche" teaser={z2Teaser}>
+						<WeekChart {weeks} />
+					</Disclosure>
 					{#snippet volTeaser()}{volTeaserText}{/snippet}
 					<Disclosure variant="teaser" class="vol" id="saetze" icon={Dumbbell} title="Sätze je Muskelgruppe" teaser={volTeaser}>
 						<p class="mute small volsub">Soll aus deinem Wochenplan, Ist aus erfassten Arbeitssätzen</p>
@@ -636,7 +705,40 @@
 	.sbody { flex: 1; min-width: 0; display: grid; gap: 2px; }
 	.stitle { font: var(--acc-title-font); color: var(--foreground); }
 	.ssub { font-size: var(--acc-teaser-size); line-height: 1.35; color: var(--muted-foreground); }
-	.streakrow :global(.schev) { flex: none; width: 20px; height: 20px; color: var(--info-ink); }
+	.streakrow :global(.schev), .miles :global(.schev) { flex: none; width: 20px; height: 20px; color: var(--info-ink); }
+	/* Serienpfad (Entscheidung 7. 12. 2026): Kopf als Zeile „Serie“ oben in der Karte, darunter je Woche ein Ringpaar */
+	.series { padding-top: 0; }
+	.streakrow.top { margin: 0 calc(-1 * var(--card-pad)); border-top: 0; border-bottom: 1px solid var(--border); border-radius: var(--card-radius) var(--card-radius) 0 0; }
+	.ptitle { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: var(--card-pad); font-size: var(--card-title-size); }
+	.ptitle :global(.pflame) { width: 20px; height: 20px; color: var(--muted-foreground); }
+	.path { list-style: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; margin: 14px 0 0; padding: 0; position: relative; }
+	/* Pfad: eine Linie hinter den Ringen verbindet die Wochen */
+	.path::before { content: ''; position: absolute; left: 17px; right: 17px; top: 16px; border-top: 2px dashed var(--border); }
+	.path li { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; background: var(--card); }
+	.path li.paused :global(.wring) { opacity: .45; }
+	.plabel { font-size: 11px; line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.path li:last-child .plabel, .path li.met .plabel { color: var(--foreground); }
+	.medal { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--record-soft); border: 1px solid var(--record); color: var(--record-ink); font: 800 11px/1 var(--num-font); font-variant-numeric: tabular-nums; }
+	.medal :global(svg) { width: 18px; height: 18px; }
+	.medal.open { background: var(--card); border: 1.5px dashed var(--control-border); color: var(--muted-foreground); }
+	.pnote { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
+	/* Woche: Ringe links neben Titel und Satz */
+	.nhead { display: flex; align-items: center; gap: 12px; }
+	.ntext { min-width: 0; }
+	.nhead .sentence { margin: 4px 0 0; }
+	.now :global(.wkpis) { margin-top: 12px; }
+	/* Erfolge: die ganze Fläche ist der Knopf zum Raster */
+	.achieve { padding: 0; }
+	.miles { display: grid; gap: 10px; justify-items: stretch; justify-content: stretch; align-items: start; width: 100%; padding: var(--card-pad); text-align: left; border: 0; border-radius: var(--card-radius); background: transparent; color: var(--foreground); font: inherit; }
+	.miles:focus-visible { outline-offset: -3px; }
+	.mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	.mcount { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; color: var(--muted-foreground); white-space: nowrap; }
+	.medals { display: flex; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
+	.mcell { display: grid; justify-items: center; gap: 4px; min-width: 48px; }
+	.mcell .medal { width: 40px; height: 40px; font-size: 12px; }
+	.mword { font-size: 11px; line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; }
+	.achieve .streakrow { margin: 0; width: 100%; border-radius: 0 0 var(--card-radius) var(--card-radius); }
+	.achieve .streakrow:first-child { border-top: 0; border-radius: var(--card-radius); }
 	.more { margin-top: var(--section-gap); }
 	.volsub { margin: 0 0 8px; }
 	.goalline { margin: 12px 0 0; }

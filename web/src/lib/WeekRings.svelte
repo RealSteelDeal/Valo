@@ -7,20 +7,21 @@
 	import CirclePause from '@lucide/svelte/icons/circle-pause';
 	import { play, reducedMotion, EASE_OUT } from '$lib/motion';
 
-	let { rings, streak = 0, paused = false, show = true } = $props();
+	// `size` und `draw = false` für die kleinen Ringe im Serienpfad des Verlaufs; `gold` = Woche geschafft (Bögen in --record)
+	let { rings, streak = 0, paused = false, show = true, size = 52, draw = true, gold = false } = $props();
 	let outer = $state();
 	let inner = $state();
 
 	onMount(() => {
-		if (reducedMotion()) return;
+		if (!draw || reducedMotion()) return;
 		for (const [el, to, delay] of [[outer, 1 - rings.kraft, 0], [inner, 1 - rings.ausdauer, 150]]) {
 			if (el && to < 1) play(el, [{ strokeDashoffset: 1 }, { strokeDashoffset: to }], { duration: 900, delay, easing: EASE_OUT, fill: 'backwards' });
 		}
 	});
 </script>
 
-<span class="wring" aria-hidden="true">
-	<svg viewBox="0 0 56 56" width="52" height="52">
+<span class="wring" class:gold aria-hidden="true" style:width="{size}px" style:height="{size}px">
+	<svg viewBox="0 0 56 56" width={size} height={size}>
 		<circle class="rglow" cx="28" cy="28" r="26" />
 		<circle class="trk k" cx="28" cy="28" r="24" />
 		<circle bind:this={outer} class="arc k" class:zero={!rings.kraft} cx="28" cy="28" r="24" pathLength="1" style:stroke-dashoffset={1 - rings.kraft} />
@@ -46,6 +47,8 @@
 	.arc.zero { visibility: hidden; }
 	.arc.k { stroke: var(--primary); }
 	.arc.a { stroke: var(--info); }
+	.gold .arc { stroke: var(--record); }
+	.gold .trk { stroke: var(--record-soft); }
 	/* Gold-Schein nur beim Moment „Wochenziel“ (Deckkraft über playWeek), sonst unsichtbar */
 	.rglow { stroke: var(--record); stroke-width: 6; opacity: 0; }
 	.rcenter { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; color: var(--record-ink); line-height: 1; }
