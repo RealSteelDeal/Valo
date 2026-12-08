@@ -31,6 +31,7 @@ async function eachSheet(page, check) {
 
 	await page.goto('/plan');
 	await page.getByRole('button', { name: /^Montag:/ }).click();
+		await page.getByRole('button', { name: 'Montag ändern' }).click(); // Wochenleiste: erst den Tag wählen
 	await check(sheet(page, 'Montag'));
 	await page.keyboard.press('Escape');
 	await settled(page);
@@ -96,6 +97,7 @@ for (const [label, use] of [['iPad 1024 px', { ...desktop, hasTouch: true, viewp
 			await login(page);
 			await page.goto('/plan');
 			await page.getByRole('button', { name: /^Montag:/ }).click();
+		await page.getByRole('button', { name: 'Montag ändern' }).click(); // Wochenleiste: erst den Tag wählen
 			const loc = sheet(page, 'Montag');
 			const b = await placed(loc);
 			const frames = record(page);
@@ -120,7 +122,8 @@ for (const [label, use] of [['iPhone 390 px', iphone12], ['Desktop 1280 px', { .
 		test(`Rückgängig-Hinweis über offenem Sheet verdeckt keinen Knopf (${label})`, async ({ page }) => {
 			await mockApi(page, { preset: presetRoutines() });
 			await login(page);
-			await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).click();
+			await page.goto('/plan'); // „Starten“ auf Start nur am Trainingstag: über den Tab „Plan“, unabhängig vom Wochentag
+			await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).first().click();
 			await page.getByRole('button', { name: /^Übersicht/ }).click();
 			await sheet(page, 'Übersicht').locator('.ovrow', { hasText: 'Beinpresse' }).first().click();
 			await settled(page);

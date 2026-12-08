@@ -508,11 +508,11 @@
 <main>
 	<PageHeader title="Einstellungen" />
 
-	<h2 class="tl-group-label">Training</h2>
-	<div class="tl-acc">
+	<!-- Profil-Karte oben (Refresh 8. 12. 2026, Mockup „Einstellungen“): das Trainingsprofil als wichtigster Einstieg -->
+	<div class="tl-acc profcard">
 		<a class="tl-acc-link" href="/einstellungen/training">
-			<span class="dc-icon" aria-hidden="true"><ClipboardList /></span>
-			<span class="dc-body"><span class="dc-title">Trainingsprofil</span><span class="dc-teaser">{coachLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : coachSummary(coachV)}</span></span>
+			<span class="dc-icon profico" aria-hidden="true"><ClipboardList /></span>
+			<span class="dc-body"><span class="dc-title">Dein Training</span><span class="dc-teaser">Trainingsprofil · {coachLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : coachSummary(coachV)}</span></span>
 			<ChevronRight class="dc-chev" aria-hidden="true" />
 		</a>
 	</div>
@@ -810,7 +810,10 @@
 </LogoutSheet>
 
 <style>
-	main > .tl-group-label:first-of-type { margin-top: var(--section-head-gap); }
+	main > .tl-group-label:first-of-type { margin-top: var(--section-gap); }
+	.profcard { margin-top: var(--section-head-gap); }
+	.profcard .profico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); }
+	.profcard .dc-title { font-size: 17px; }
 	.tl-acc :global(.dc-content) { display: grid; gap: 12px; }
 	.intro { margin: 0; font-size: 14px; }
 	.logout { margin: var(--section-gap) auto 0; color: var(--destructive-ink); }

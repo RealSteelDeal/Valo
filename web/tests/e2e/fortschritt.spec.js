@@ -109,6 +109,7 @@ test('Reduzierte Bewegung: kein Aufleuchten des Segments, Fortschritt trotzdem s
 test('Routineneditor und Startseite: realistische Schätzung je Block und gesamt (inkl. Pausen und Wechsel)', async ({ page }) => {
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
+	await page.goto('/plan'); // Start zeigt die Routine nur am Trainingstag; die Routinenliste immer
 	await expect(page.getByText('ca. 75 min').first()).toBeVisible();
 	await page.goto('/plan/routine?id=own_gk');
 	await expect(page.getByText('Kraft · ca. 75 min · 21 Sätze')).toBeVisible();

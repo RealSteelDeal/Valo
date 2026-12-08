@@ -75,8 +75,11 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(page.getByLabel('Taille (cm)')).toHaveAttribute('aria-invalid', 'true');
 	await expect(page.locator('.fld', { has: page.getByLabel('Taille (cm)') }).getByRole('alert')).toHaveText('Bitte 40–200 cm.');
 	// Fehlertext wächst nur nach unten: Felder einer Zeile bleiben auf gleicher Höhe (N12)
-	const top = async (label) => (await page.getByLabel(label).boundingBox()).y;
-	expect(Math.abs((await top('Taille (cm)')) - (await top('Körperfett (%)')))).toBeLessThan(1);
+	// beide im selben Frame messen (die Seite scrollt nach dem Fehler noch zum Feld)
+	await expect.poll(() => page.evaluate(() => {
+		const y = (l) => document.querySelector(`[aria-label="${l}"], #${[...document.querySelectorAll('label')].find((x) => x.textContent.trim().startsWith(l))?.htmlFor || 'x'}`)?.getBoundingClientRect().top;
+		return Math.abs(y('Taille (cm)') - y('Körperfett (%)'));
+	})).toBeLessThan(1);
 	await expect(page.getByLabel('Taille (cm)')).toHaveCSS('border-top-width', '2px');
 	await expect(page.getByRole('status')).toContainText('Bitte das markierte Feld prüfen.');
 	await page.getByLabel('Taille (cm)').fill('94');
@@ -102,7 +105,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(kpi(page, 'Gewicht')).toContainText(/Ø 7 Tage 88,\d\skg/);
 	await expect(page.getByText(/^Linie = Ø 7 Tage, Punkte = Einträge\./)).toBeVisible();
 	await expect(page.locator('main')).not.toContainText('Trend');
-	await page.getByLabel('Wert').selectOption('waist');
+	await page.getByRole('radiogroup', { name: 'Wert' }).getByRole('radio', { name: 'Taille' }).click(); // Chips statt Auswahlfeld
 	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf (Taille).')).toBeVisible();
 
 	// Heute eingetragen: Zeile statt Formular, ohne Hauptaktion (V14 a)
@@ -118,7 +121,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await sheet.getByLabel('Taille (cm)').fill('');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), kg: 87.9 });
-	await expect(page.getByLabel('Wert')).toHaveCount(0); // letzter Taillenwert weg: nur noch Gewicht, keine Auswahl (E3)
+	await expect(page.getByRole('radiogroup', { name: 'Wert' })).toHaveCount(0); // letzter Taillenwert weg: nur noch Gewicht, keine Auswahl (E3)
 	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' })).toBeVisible();
 
 	await page.locator('.list li').first().getByRole('button').click();

@@ -21,7 +21,7 @@ test('Offline-Start: Startseite und verschachtelte Route kommen aus dem Cache de
 	await context.setOffline(true);
 	const res = await page.reload();
 	expect(res.fromServiceWorker()).toBe(true);
-	await expect(page.getByText('Ganzkörper · Krafttag').first()).toBeVisible();
+	await expect(page.locator('.week[data-week]')).toBeVisible(); // Startseite steht (unabhängig vom Wochentag)
 	await page.goto('/einheiten/bearbeiten?neu');
 	await expect(page.getByRole('heading', { name: 'Einheit nachtragen' })).toBeVisible();
 	await page.goto('/plan');

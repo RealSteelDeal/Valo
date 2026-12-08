@@ -32,3 +32,41 @@ iOS: nur Web-Oberfläche, gleicher Build in der App, nichts Natives nötig.
 - Schnellzugriff statt fester Gewichtszeile (offene Frage oben: „nicht jede trackt Gewicht“): höchstens drei Zeilen aus Gewicht, Taille, Körperfett, eigenen Messwerten, „Andere Routine starten“ und „Aktivität eintragen“, wählbar im Sheet „Schnellzugriff anpassen“; Vorgabe Gewicht + Routine. Gespeichert nur auf dem Gerät (`tl-quick`, Kontodaten, nur Kennungen) – keine neuen Daten am Server, keine neue Datenschutz-Fassung; die Speicherliste nennt den Schlüssel.
 - Ohne Heute- und Nächstes-Karte bleibt „Training starten“ im Schnellzugriff, auch wenn abgewählt (sonst gäbe es keinen Weg zum Training).
 - iOS: reine Web-Oberfläche, gleicher Build in der App.
+
+## Verlauf: Serienpfad, Woche mit Ringen, Meilensteine als Medaillen (8. 12. 2026)
+
+Umsetzung des Mockups „Verlauf“ (Entscheidung: Mischung aus 2 und 3). Überblick: Karte Serienpfad (Zeile „Serie“ oben, je Woche ein kleines Ringpaar, geschafft in Gold, am Ende die nächste Serien-Medaille mit Satz), Karte „Diese Woche“ mit Ringen neben Titel und Satz, Kennzahlen und WHO-Zeile bleiben, Karte „Meilensteine · n von 25“ mit Medaillen-Reihe (ganze Fläche öffnet das Raster), „Dein Jahr“ darin. Das Diagramm „Ausdauer je Woche“ liegt jetzt im Akkordeon (`#ausdauer`) mit Teaser „Ø n Wochen x min · Soll y“. Nichts gestrichen, nur umgeordnet.
+
+- `WeekRings.svelte`: Props `size`, `draw`, `gold` (Bögen in `--record`).
+- Tests: `meilensteine.spec.js` prüft „1 von 25“ statt „Meilensteine · 1 erreicht“, `aktivitaet.spec.js` öffnet `#ausdauer` vor dem Tooltip.
+- iOS: reine Web-Oberfläche (SVG, CSS), in WKWebView gleich; kein natives Gegenstück nötig.
+- Desktop-Fassung folgt mit den übrigen Desktop-Seiten.
+
+## Plan: Wochenleiste (8. 12. 2026)
+
+Umsetzung des Mockups „Plan“ (Entscheidung: Wochenleiste). Die Woche steht als Leiste mit sieben Tagen wie der Kalender auf Start, Ruhetage leer; ein Tipp wählt den Tag (anfangs heute), darunter Routine, Uhrzeit, Soll und Dauer mit „Ändern“ bzw. am Ruhetag „+ Training“. Das bisherige „+ Tag“ mit eigener Tageswahl im Sheet entfällt (die Wahl geschieht in der Leiste). Unterzeile der Seite ist der Satz aus dem Wochenplan wie auf Start.
+
+- Tests: Hilfen in `wochenplan.spec.js` wählen erst den Tag, dann „Ändern“ bzw. „Trainingstag hinzufügen: <Tag>“; `update`, `routine`, `sheets`, `willkommen` entsprechend.
+- iOS: reine Web-Oberfläche, in WKWebView gleich.
+
+## Körper: Zwischenziel-Ring, letzter Wert, Chips (8. 12. 2026)
+
+Umsetzung des Mockups „Körper“: oben der Zwischenziel-Ring (Anteil vom zuletzt erreichten Zwischenziel bzw. Start bis zum nächsten, am Ø 7 Tage, keine Prozentzahl), darunter die geschafften Zwischenziele und das Ziel. Im Formular steht unter „Gewicht“ der letzte Wert („zuletzt 82,2 kg · gestern“), Feld und „Eintragen“ in voller Breite darunter. Im Verlauf wählen Chips genau einen Wert (ein Diagramm, echte Zahlen mit Einheit). Liste „Zwischenziele“ und übrige Abschnitte bleiben.
+
+- Tests: `koerper.spec.js` und `messwerte.spec.js` wählen den Wert über die Chips.
+- iOS: reine Web-Oberfläche, in WKWebView gleich.
+
+## Zusammenfassung: „Woche hakt ab“ (8. 12. 2026)
+
+Nach dem Speichern steht unter den Kennzahlen die Karte „Diese Woche“: derselbe Kalender wie auf Start, der Tag der Einheit hakt sich ab (Kreis federt, Häkchen zeichnet sich; reduziert ohne Bewegung), darunter Balken Kraft und Ausdauer gegen das Soll, die Serie nur, wenn nicht schon „Woche geschafft – Serie jetzt …“ darunter steht. Gerechnet wie Start (`weekSummary`, `streakFor`) und nur mit bekanntem Auswertungsstand (`sum.weekCard`, additiv in der gespeicherten Zusammenfassung).
+
+- Test: `erfolge.spec.js` „Woche hakt ab“.
+- iOS: reine Web-Oberfläche.
+
+## Einstellungen: Profil-Karte oben (8. 12. 2026)
+
+Das Trainingsprofil steht als Karte „Dein Training“ oben (Kurzfassung „Trainingsprofil · …“), die Gruppe „Training“ entfällt. Darunter „Über dich“, „In der App“, „Konto“ wie gehabt.
+
+- Noch offen (bewusst nicht in diesem Schritt): Das Mockup fasst „Konto“ zu einer Zeile „Konto & Daten“ zusammen. Das hieße eine neue Unterseite für Anmeldung, Freunde, Verschlüsselung, Datenschutz, Daten, Über, Löschen und Abmelden – mit Ankern, die heute von vielen Stellen aus direkt ein Akkordeon öffnen (`#daten`, `#datenschutz`, `#konto-loeschen` …). Eigenes Paket mit Umleitung der Anker.
+- Desktop-Fassungen aller Seiten stehen weiter aus.
+- iOS: reine Web-Oberfläche.

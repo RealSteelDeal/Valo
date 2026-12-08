@@ -64,7 +64,7 @@ test('Feier einmal: Medaille mit Federn, Strahlen und Schein, einmal Haptik, am 
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await page.goto('/verlauf');
 	const row = page.getByTestId('miles-row');
-	await expect(row).toContainText('Meilensteine · 1 erreicht');
+	await expect(row).toContainText('1 von 25');
 	await expect(row).not.toContainText('Neu');
 	await expect(row).toContainText('Als Nächstes:');
 	await row.click();
@@ -169,7 +169,7 @@ test('ohne `celebrated` und mit veraltetem Stand: Speichern feiert und schreibt 
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await page.goto('/verlauf');
 	const row = page.getByTestId('miles-row');
-	await expect(row).toContainText('erreicht');
+	await expect(row).toContainText('von 25');
 	await expect(row).not.toContainText('Neu');
 	await expect.poll(() => db.user.progress?.celebrated?.['einheiten-25']).toBe(dateIn());
 	expect(db.user.progress.celebrated['einheiten-10']).toBe(addDays(mondayIn(), -40));
@@ -181,7 +181,7 @@ test('erster Start still: ohne `celebrated` kein „Neu“ für Bestand, gezeigt
 	await login(page);
 	await page.goto('/verlauf');
 	const row = page.getByTestId('miles-row');
-	await expect(row).toContainText('Meilensteine · 1 erreicht');
+	await expect(row).toContainText('1 von 25');
 	await expect(row).not.toContainText('Neu');
 	await expect.poll(() => db.user.progress?.celebrated).toEqual({ 'einheiten-10': addDays(mondayIn(), -54), 'serie-4': '2026-10-05' });
 	expect(db.user.tips.seen['streak:4']).toBeTruthy(); // bleibt für alte Clients

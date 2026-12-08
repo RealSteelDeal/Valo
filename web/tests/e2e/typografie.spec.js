@@ -119,7 +119,8 @@ for (const width of [360, 390]) {
 		// Einstellungen (E2 neu, N14): Gruppen als Stufe 3 (12 px versal), 24 px zwischen den Gruppen, 8 px zur Liste
 		await page.goto('/einstellungen');
 		const groups = page.locator('main > h2.tl-group-label');
-		await expect(groups).toHaveText(['Training', 'Über dich', 'In der App', 'Konto']);
+		await expect(groups).toHaveText(['Über dich', 'In der App', 'Konto']); // Trainingsprofil als Karte „Dein Training“ darüber (Refresh 8. 12. 2026)
+		await expect(page.locator('main > .profcard')).toContainText('Dein Training');
 		expect(await px(groups.nth(1))).toBe(12);
 		expect(await groups.nth(1).evaluate((el) => getComputedStyle(el).textTransform)).toBe('uppercase');
 		expect(await px(groups.nth(1), 'marginTop')).toBe(24);
@@ -374,7 +375,9 @@ for (const width of [360, 390]) {
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page, { preset: presetRoutines() });
 		await login(page);
-		await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).click();
+		// über den Tab „Plan“: Start zeigt „Starten“ nur am Trainingstag (sonst hinge der Test vom Wochentag ab)
+		await page.goto('/plan');
+		await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).first().click();
 		const title = page.locator('.bar .ttl b');
 		await expect(title).toHaveText('Ganzkörper · Krafttag');
 		await settle(page);

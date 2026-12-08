@@ -382,6 +382,7 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 	await expect(row.locator('td').nth(0)).toHaveText('49');
 	await expect(row.locator('td').nth(2)).toHaveText(/^45(\/\d+)?davon 45 sonstige$/);
 	await expect(page.locator('table.weeks tbody tr')).toHaveCount(1); // ab der Woche der ersten Aktivität
+	await page.locator('#ausdauer > summary').click(); // „Ausdauer je Woche“ liegt seit dem Verlauf-Umbau im Akkordeon
 	const svg = page.getByRole('img', { name: /Ausdauer-Minuten/ });
 	await svg.scrollIntoViewIfNeeded();
 	const box = await svg.boundingBox();

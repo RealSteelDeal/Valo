@@ -69,7 +69,7 @@
 	import Timer from '@lucide/svelte/icons/timer';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
-	import { cachedStatsData, buildEntries, knownEntries, buildActivities } from '$lib/stats';
+	import { cachedStatsData, buildEntries, knownEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
 	import { weekMoment, feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
@@ -1210,10 +1210,31 @@
 			// „Woche geschafft“ (Erfolge EF-3, B3): nur beim Übergang durch diese Einheit
 			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now, at: new Date(entry.session.started), activities });
 			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)), locked: feierLocked() });
-			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(week ? { week } : {}), calm };
+			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts }), calm };
 		} catch {
 			return { calm: true }; // eine Feier darf das Speichern nie aufhalten; unbekannt = nicht feiern
 		}
+	}
+
+	// Karte „Diese Woche“ der Zusammenfassung (Refresh 8. 12. 2026, „Woche hakt ab“): Tage Mo–So mit Einheit (Art),
+	// der Tag dieser Einheit, Kraft und Ausdauer gegen das Soll und die Serie; gerechnet wie Start (weekSummary, streakFor).
+	function weekCardOf({ after, at, now, opts }) {
+		const w = weekSummary(after, { goal: opts.goal, now: at, weeks: 1, activities: opts.activities }).at(-1);
+		const mon = weekStart(at);
+		const key = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+		const kinds = {};
+		for (const e of after) {
+			const d = new Date(String(e.started).replace(' ', 'T'));
+			if (d < mon || d - mon >= 7 * 864e5) continue;
+			const k = key(d);
+			if (kinds[k] !== 'kraft') kinds[k] = e.kind === 'kraft' ? 'kraft' : 'ausdauer';
+		}
+		const days = Array.from({ length: 7 }, (_, i) => {
+			const d = new Date(mon);
+			d.setDate(d.getDate() + i);
+			return { kind: kinds[key(d)] || '', today: key(d) === key(at) };
+		});
+		return { days, kraft: w.kraft, kraftSoll: w.kraftSoll, zone2: Math.round(w.zone2 || 0), soll: w.soll || 0, streak: streakFor(after, { goal: opts.goal, now, paused: opts.paused }) };
 	}
 
 	// Höchstens ein Tipp je Einheit: „stagnation“ an der ersten Übung im Plan, für die er gilt (einmal beim Öffnen).

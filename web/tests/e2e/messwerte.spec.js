@@ -85,10 +85,11 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	expect(db.user.body_log).toEqual([{ date: daysAgo(3), kg: 80 }]);
 	expect(bodyLogClean(db)).toBe(true);
 
-	// Verlauf: eigene Messwerte in einer eigenen Gruppe der Wert-Auswahl
-	const select = page.getByLabel('Wert');
-	await expect(select.locator('optgroup[label="Eigene Messwerte"] option')).toHaveText(['Wade (cm)']);
-	await select.selectOption({ label: 'Wade (cm)' });
+	// Verlauf: eigene Messwerte als Chips hinter den Standardwerten (genau einer gewählt)
+	const chips = page.getByRole('radiogroup', { name: 'Wert' });
+	await expect(chips.getByRole('radio')).toHaveText(['Gewicht', 'Wade']);
+	await chips.getByRole('radio', { name: 'Wade' }).click();
+	await expect(chips.getByRole('radio', { checked: true })).toHaveText('Wade');
 	await expect(page.getByRole('img', { name: 'Wade im Verlauf' })).toBeVisible();
 
 	// CSV: eigene Spalte am Ende
@@ -122,7 +123,7 @@ test('ausblenden mit Rückgängig, Werte bleiben, Standardwert ausblenden und wi
 	// Werte bleiben in Einträgen und Verlauf
 	await openEntries(page);
 	await expect(page.locator('.list').getByText('Wade 38 cm')).toBeVisible();
-	await expect(page.getByLabel('Wert').locator('option', { hasText: 'Wade (cm)' })).toHaveCount(1);
+	await expect(page.getByRole('radiogroup', { name: 'Wert' }).getByRole('radio', { name: 'Wade' })).toHaveCount(1);
 
 	// Standardwert: Taille ausblenden und wieder zeigen
 	await page.getByRole('button', { name: 'Taille ausblenden' }).click();

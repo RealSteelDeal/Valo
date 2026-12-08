@@ -46,6 +46,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page.locator('.now')).not.toContainText('Weiteres Cardio');
 	await expect(page.locator('.now')).not.toContainText('Weitere Einheiten');
 	await expect(page.locator('.now .wmore')).toContainText('WHO-Richtwert: 150\u00a0min Ausdauer');
+	await page.locator('#ausdauer > summary').click(); // Diagramm im Akkordeon (Verlauf-Umbau 8. 12. 2026)
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
 	// Wortliste (Konzept Einfach): eine Sache, ein Wort – Diagramm und Tabelle heißen wie die Kacheln
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toHaveAttribute('aria-label', /^Ausdauer-Minuten der letzten \d+ Wochen$/);
