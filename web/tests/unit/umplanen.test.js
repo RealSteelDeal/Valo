@@ -107,3 +107,39 @@ test('lokale Mitteilungen: Erinnerung am neuen Tag, nicht am alten', async () =>
 	assert.ok(!refs.includes('reminder|2026-12-07|16:00'));
 	assert.ok(refs.includes('reminder|2026-12-14|16:00'));
 });
+
+// Variante C: Mitteilung „Woche umplanen“ am Morgen nach dem ausgefallenen Krafttag (nur mit Schalter, Vorgabe aus)
+test('Variante C: Schalter catchup, Vorgabe aus, wird gespeichert', () => {
+	assert.equal(readNotify({}).catchup, false);
+	assert.equal(readNotify({ catchup: true }).catchup, true);
+	assert.equal(readNotify({ catchup: 'ja' }).catchup, false);
+});
+
+test('Variante C: lokale Mitteilung am Morgen danach, Text wie im Go-Backend', async () => {
+	const { planNotifications, catchUpMessage, CATCHUP_TIME } = await import('../../src/lib/localNotify.js');
+	const notify = { ...readNotify({ plan }), reminder: false, weekly: false, catchup: true };
+	// Montag 8:00: Montag noch nicht ausgefallen, Dienstag 7:30 kommt die Mitteilung (falls Montag ohne Einheit bleibt)
+	const out = planNotifications({ notify, sessionDays: new Set(), routines: list, now: at(7, 8), entries: [] });
+	const tue = out.find((n) => n.ref === 'catchup|2026-12-07');
+	assert.ok(tue);
+	assert.equal(new Date(tue.at).getHours() * 60 + new Date(tue.at).getMinutes(), 7 * 60 + 30);
+	assert.equal(tue.title, 'Ganzkörper · Beine von Montag nachholen?');
+	assert.equal(tue.body, 'Vorschlag: heute. Tippen, um die Woche umzuplanen.');
+	assert.equal(tue.url, '/?umplanen');
+	// höchstens eine je ausgefallenem Tag, nicht sonntags
+	assert.equal(new Set(out.map((n) => n.ref)).size, out.length);
+	assert.ok(out.every((n) => new Date(n.at).getDay() !== 0));
+	// mit Kraft-Einheit am Montag keine
+	const done = planNotifications({ notify, sessionDays: new Set(), routines: list, now: at(7, 8), entries: [session(7)] });
+	assert.ok(!done.some((n) => n.ref === 'catchup|2026-12-07'));
+	// ohne Schalter keine
+	assert.equal(planNotifications({ notify: { ...notify, catchup: false }, sessionDays: new Set(), routines: list, now: at(7, 8), entries: [] }).length, 0);
+	// gleiche Texte und Uhrzeit wie scheduled.go/catchup.go
+	const { readFileSync } = await import('node:fs');
+	const go = readFileSync(new URL('../../../backend/push/catchup.go', import.meta.url), 'utf8');
+	assert.ok(go.includes(`const CatchUpTime = "${CATCHUP_TIME}"`));
+	const m = catchUpMessage({ miss: { name: 'X', label: 'Y' }, options: [{ when: 'Z' }], pick: 0 });
+	assert.ok(go.includes('" nachholen?"') && m.title === 'X von Y nachholen?');
+	assert.ok(go.includes('"Vorschlag: " + c.When + ". Tippen, um die Woche umzuplanen."') && m.body === 'Vorschlag: Z. Tippen, um die Woche umzuplanen.');
+	assert.ok(go.includes('URL: "/?umplanen"'));
+});

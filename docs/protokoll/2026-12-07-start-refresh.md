@@ -91,3 +91,15 @@ Frage: Montag Kraft ausgefallen – erinnert die App und schlägt sie eine Umpla
 - Nicht gebaut: Variante C (Mitteilung am Morgen danach) – später, ausgeschaltet als Vorgabe, braucht Erkennung im Go-Zeitplan.
 - Tests: `umplanen.test.js` (Erkennung, Vorschlag, Texte, Verschieben/Auslassen in Kalender, Heute-Karte, Satz, nächste Woche, lokale Mitteilungen, ungültiges `once`), `once_test.go` (Lesen, `DayIn`, Erinnerung am neuen Tag), `umplanen.spec.js` (Übernehmen mit Rückgängig, Auslassen, offline gesperrt, 390/360 px hell/dunkel).
 - iOS: reine Web-Logik, lokale Mitteilungen der App folgen dem neuen Tag über `planNotifications`; nichts Natives.
+
+## Woche umplanen per Mitteilung – Variante C (8. 12. 2026)
+
+Auf „Ja“ zu Variante C: eine Mitteilung am Morgen nach einem ausgefallenen Krafttag, ergänzt Variante B.
+
+- Neuer Schalter „Woche umplanen“ unter Einstellungen → Mitteilungen, Vorgabe aus (G); gespeichert als `notify.catchup` (additiv; ein älterer Client, der die Mitteilungs-Einstellungen speichert, lässt das Feld weg und schaltet es damit aus).
+- Um 07:30 (G) des Morgens nach dem ausgefallenen Tag: „<Routine> von Montag nachholen?“ · „Vorschlag: heute. Tippen, um die Woche umzuplanen.“ Antippen öffnet Start mit dem Sheet „Woche umplanen“ (`/?umplanen`; ist inzwischen nichts mehr umzuplanen, bleibt Start ohne Sheet). Höchstens eine je ausgefallenem Tag, nie sonntags, nur wenn es einen freien Tag gibt. Gleiche Regeln wie die Zeile auf Start (`catchUp` in `today.js`, `FindCatchUp` in `backend/push/catchup.go`).
+- Abweichung vom Mockup NachC: keine Aktions-Knöpfe in der Mitteilung (Web Push unter iOS kennt keine, Declarative Web Push auch nicht); die Entscheidung fällt im Sheet. Mockup angepasst.
+- Web Push: der Minuten-Zeitplan erkennt den Tag über die Einheiten am Server; Job-Art `reminder` mit Ref `catchup|<Tag>` (keine Migration). iPhone-App: lokale Mitteilung je Morgen der nächsten 14 Tage, die nach einem geplanten Krafttag folgt; wird der Tag doch trainiert, plant die Outbox-Änderung neu und sie fällt weg.
+- Keine Angaben aus Trainingsprofil oder Körperdaten in der Mitteilung; Datenschutztext unverändert.
+- Tests: `umplanen.test.js` (Schalter, lokale Mitteilung am Morgen danach, nicht nach erledigtem Tag, ohne Schalter keine, Texte und Uhrzeit gleich Go), `once_test.go` (`TestCatchUpNotice`: einmal, nur mit Schalter, nicht nach Training; `TestFindCatchUp`), `umplanen.spec.js` (`/?umplanen` öffnet das Sheet, Schalter speichert).
+- iOS: lokale Mitteilung über `planNotifications`, Antippen über `extra.url`; nichts Natives.

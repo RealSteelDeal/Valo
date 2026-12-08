@@ -75,12 +75,15 @@ func MondayKey(t time.Time) string {
 
 // Settings entspricht users.notify. Fehlende Werte fallen auf DefaultSettings zurück.
 type Settings struct {
-	TZ       string    `json:"tz"`
-	Rest     bool      `json:"rest"`
-	Reminder bool      `json:"reminder"`
-	Upload   bool      `json:"upload"`
-	Weekly   bool      `json:"weekly"`
-	Plan     []PlanDay `json:"plan"`
+	TZ       string `json:"tz"`
+	Rest     bool   `json:"rest"`
+	Reminder bool   `json:"reminder"`
+	Upload   bool   `json:"upload"`
+	Weekly   bool   `json:"weekly"`
+	// Catchup: Mitteilung „Woche umplanen“ am Morgen nach einem ausgefallenen Krafttag (Variante C, 8. 12. 2026);
+	// Vorgabe aus (G), fehlt bei älteren Clients.
+	Catchup bool      `json:"catchup"`
+	Plan    []PlanDay `json:"plan"`
 }
 
 // WeeklyAt ist der Zeitpunkt des Wochenrückblicks (Ortszeit).
@@ -127,6 +130,7 @@ func ParseSettings(raw []byte) Settings {
 		Reminder *bool     `json:"reminder"`
 		Upload   *bool     `json:"upload"`
 		Weekly   *bool     `json:"weekly"`
+		Catchup  *bool     `json:"catchup"`
 		Plan     *[]planIn `json:"plan"`
 	}
 	if json.Unmarshal(raw, &in) != nil {
@@ -140,7 +144,7 @@ func ParseSettings(raw []byte) Settings {
 	for _, p := range []struct {
 		src *bool
 		dst *bool
-	}{{in.Rest, &s.Rest}, {in.Reminder, &s.Reminder}, {in.Upload, &s.Upload}, {in.Weekly, &s.Weekly}} {
+	}{{in.Rest, &s.Rest}, {in.Reminder, &s.Reminder}, {in.Upload, &s.Upload}, {in.Weekly, &s.Weekly}, {in.Catchup, &s.Catchup}} {
 		if p.src != nil {
 			*p.dst = *p.src
 		}
