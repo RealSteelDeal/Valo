@@ -374,7 +374,9 @@ for (const width of [360, 390]) {
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page, { preset: presetRoutines() });
 		await login(page);
-		await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).click();
+		// über den Tab „Plan“: Start zeigt „Starten“ nur am Trainingstag (sonst hinge der Test vom Wochentag ab)
+		await page.goto('/plan');
+		await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).first().click();
 		const title = page.locator('.bar .ttl b');
 		await expect(title).toHaveText('Ganzkörper · Krafttag');
 		await settle(page);
