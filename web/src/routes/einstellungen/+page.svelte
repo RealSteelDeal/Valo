@@ -47,6 +47,7 @@
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder die Ausdauer vorbei ist – auch bei gesperrtem Bildschirm.'],
 		['reminder', 'Trainingserinnerung', 'Zur Uhrzeit im Wochenplan, wenn an dem Tag noch keine Einheit erfasst ist.'],
+		['catchup', 'Woche umplanen', 'Am Morgen nach einem ausgefallenen Krafttag, mit einem freien Tag als Vorschlag. Vorgabe: aus.'],
 		['upload', 'Upload-Hinweis', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
 		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record)]
 	];

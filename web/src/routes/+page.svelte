@@ -1,7 +1,7 @@
 <script>
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loginError } from '$lib/safeSend';
 	import { fetchCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
@@ -224,6 +224,19 @@
 			moveBusy = false;
 		}
 	}
+	// Variante C: Die Mitteilung „Woche umplanen“ öffnet „/?umplanen“. Sobald die Woche bekannt ist, öffnet sich das
+	// Sheet; ist nichts mehr umzuplanen (inzwischen trainiert), bleibt Start ohne Sheet. Der Parameter fällt weg.
+	let wantMove = $state(false);
+	afterNavigate(() => {
+		if (!new URLSearchParams(location.search).has('umplanen')) return;
+		wantMove = true;
+		history.replaceState(history.state, '', location.pathname);
+	});
+	$effect(() => {
+		if (!wantMove || !statsData) return;
+		wantMove = false;
+		if (caught && !moveOpen) untrack(openMove);
+	});
 	const shortLabel = (name = '') => { const i = name.lastIndexOf(' · '); return i >= 0 ? name.slice(i + 3) : name; };
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });

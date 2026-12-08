@@ -14,6 +14,8 @@ export const DEFAULT_NOTIFY = Object.freeze({
 	reminder: true,
 	upload: true,
 	weekly: true,
+	// Woche umplanen per Mitteilung (Variante C, 8. 12. 2026): Vorgabe aus, nur auf eigenen Wunsch (G)
+	catchup: false,
 	plan: [
 		{ day: 1, time: '16:00', kind: 'kraft' },
 		{ day: 3, time: '08:00', kind: 'ausdauer' },
@@ -44,6 +46,7 @@ export function readNotify(raw = pb.authStore.record?.notify) {
 		reminder: flag('reminder'),
 		upload: flag('upload'),
 		weekly: flag('weekly'),
+		catchup: flag('catchup'),
 		plan: sortPlan(Array.isArray(n.plan) ? n.plan.filter(validDay) : DEFAULT_NOTIFY.plan)
 	};
 }
@@ -52,7 +55,7 @@ export async function saveNotify(n) {
 	const uid = pb.authStore.record?.id;
 	if (!uid) throw new Error('Nicht angemeldet');
 	const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Vienna';
-	const notify = { tz, rest: n.rest, reminder: n.reminder, upload: n.upload, weekly: n.weekly, plan: sortPlan(n.plan.filter(validDay)) };
+	const notify = { tz, rest: n.rest, reminder: n.reminder, upload: n.upload, weekly: n.weekly, catchup: !!n.catchup, plan: sortPlan(n.plan.filter(validDay)) };
 	await pb.collection('users').update(uid, { notify });
 	return notify;
 }

@@ -216,7 +216,7 @@ const isKraftEntry = (e, list) => !isOptional(e) && (routineFor(e, list)?.kind |
  * Plan-Eintrag und ohne Einheit. Vorschlag = erster freier Tag mit einem Tag Pause zu jedem anderen Krafttag, sonst der
  * mit dem größten Abstand. Sonntags, ohne freien Tag und vor der Kontoerstellung nichts.
  * → { miss: { date, label „Montag“, entry, routine, name }, options: [{ date, key, day, label, when, text, pick }],
- *     pick (Index), week (Montag), skipText } | null
+ *     pick (Index), week (Montag), missed (Tage YYYY-MM-DD aller ausgefallenen Krafttage), skipText } | null
  */
 export function catchUp({ entries = [], plan = [], list = [], now = new Date(), since = null }) {
 	if (now.getDay() === 0) return null;
@@ -268,6 +268,7 @@ export function catchUp({ entries = [], plan = [], list = [], now = new Date(), 
 		options: options.map((o, i) => ({ ...o, pick: i === pick })),
 		pick,
 		week: dayKey(monday),
+		missed: missed.map((d) => d.key),
 		skipText: total > 1 ? `Diese Woche dann ${total - 1}× Kraft statt ${total}×.` : 'Diese Woche dann ohne Kraft.'
 	};
 }

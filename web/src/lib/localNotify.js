@@ -8,7 +8,8 @@ import { knownEntries, buildActivities, weekSummary, weekStart, isoWeek, ACTIVIT
 import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 import { goalLog, goalAt } from './goal.js';
 import { routineFor, isOptional, planOn } from './schedule.js';
-import { isLegacyAccount } from './legacy.js';
+import { isLegacyAccount, parsePbDate } from './legacy.js';
+import { catchUp } from './today.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
 // Upload-Meldungen plant die Einheit direkt (über push.js). Trainingserinnerungen und den
@@ -20,6 +21,8 @@ const ENABLED = 'tl-local-notify';
 const REGISTRY = 'tl-local-refs';
 const DAYS_AHEAD = 14;
 const WEEKLY = { day: 0, hour: 19 };
+/** Woche umplanen per Mitteilung (Variante C): am Morgen nach dem ausgefallenen Krafttag (G), wie CatchUpTime in Go. */
+export const CATCHUP_TIME = '07:30';
 
 let mod = null;
 async function api() {
@@ -129,11 +132,38 @@ export function weeklyMessage(w) {
 }
 
 /**
+ * Mitteilung „Woche umplanen“ (Variante C, 8. 12. 2026; Text wie CatchUpMessage in scheduled.go): Name der Routine
+ * (sonst „Kraft“), ausgefallener Tag und der Vorschlag aus `catchUp`; Antippen öffnet das Sheet auf Start.
+ */
+export function catchUpMessage(c) {
+	return { title: `${c.miss.name} von ${c.miss.label} nachholen?`, body: `Vorschlag: ${c.options[c.pick].when}. Tippen, um die Woche umzuplanen.`, url: '/?umplanen' };
+}
+
+/**
+ * Mitteilungen „Woche umplanen“ der nächsten Tage: je ausgefallenem Krafttag höchstens eine, am Morgen danach um
+ * `CATCHUP_TIME`, nur wenn `catchUp` an diesem Morgen einen freien Tag findet. Künftige Einheiten kennt das Gerät
+ * nicht: Wird der Tag doch trainiert, plant die Outbox-Änderung neu und die Mitteilung fällt weg.
+ */
+function catchUpNotifications({ notify, entries, routines: list, now, since, today }) {
+	const out = [];
+	const [h, m] = CATCHUP_TIME.split(':').map(Number);
+	for (let d = 0; d < DAYS_AHEAD; d++) {
+		const at = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, h, m);
+		if (at <= now) continue;
+		const yesterday = new Date(at.getFullYear(), at.getMonth(), at.getDate() - 1);
+		const c = catchUp({ entries, plan: notify.plan, list, now: at, since });
+		if (!c || !c.missed.includes(dayKey(yesterday))) continue;
+		out.push({ ref: `catchup|${dayKey(yesterday)}`, at: at.getTime(), ...catchUpMessage(c) });
+	}
+	return out;
+}
+
+/**
  * Plan der nächsten 14 Tage: Erinnerungen laut Trainingsplan (nicht an Tagen mit Einheit, Titel mit
  * dem Namen der Routine aus `routines`) und der nächste Wochenrückblick (So 19:00).
  * Liefert [{ ref, at, title, body, url }].
  */
-export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date() }) {
+export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date(), entries = [], since = null }) {
 	const out = [];
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 	if (notify.reminder) {
@@ -154,6 +184,7 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 		const at = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate(), WEEKLY.hour);
 		if (at > now) out.push({ ref: `weekly|${week.key}`, at: at.getTime(), ...weeklyMessage(week) });
 	}
+	if (notify.catchup) out.push(...catchUpNotifications({ notify, entries, routines: list, now, since, today }));
 	return out;
 }
 
@@ -233,6 +264,8 @@ export function refreshIfNewDay(now = new Date()) {
 	return plannedDay === dayKey(now) ? Promise.resolve() : refreshLocalPlan(now);
 }
 
+const sinceOf = (record) => { const t = parsePbDate(record?.created); return Number.isFinite(t) ? new Date(t) : null; };
+
 async function doRefresh(now) {
 	if (!(await api()) || !localEnabled() || !pb.authStore.isValid) return;
 	plannedDay = dayKey(now);
@@ -255,7 +288,8 @@ async function doRefresh(now) {
 
 	await localCancel('reminder|', true);
 	await localCancel('weekly|', true);
+	await localCancel('catchup|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
 	const list = routines(catalog.templates);
-	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now })) await localSchedule(n.ref, n.at, n);
+	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record) })) await localSchedule(n.ref, n.at, n);
 }

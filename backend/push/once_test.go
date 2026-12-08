@@ -81,3 +81,69 @@ func TestReminderFollowsOnce(t *testing.T) {
 		t.Fatal("nächste Woche wieder Montag")
 	}
 }
+
+// Variante C: Mitteilung „Woche umplanen“ am Morgen nach einem ausgefallenen Krafttag, nur mit Schalter, einmal je Tag,
+// Vorschlag wie catchUp in today.js; nicht, wenn der Tag trainiert bzw. schon nachgeholt wurde.
+func TestCatchUpNotice(t *testing.T) {
+	tue := time.Date(2026, 12, 8, 7, 30, 0, 0, vienna)
+	s, f := setup(t, tue)
+	plan := []map[string]any{
+		{"day": 1, "time": "16:00", "kind": "kraft", "optional": false},
+		{"day": 3, "time": "08:00", "kind": "ausdauer", "optional": true},
+		{"day": 5, "time": "16:00", "kind": "kraft", "optional": false}}
+	newUser(t, map[string]any{"plan": plan}, "off")
+	newUser(t, map[string]any{"catchup": true, "plan": plan}, "on")
+	done := newUser(t, map[string]any{"catchup": true, "plan": plan}, "done")
+	save(t, "sessions", map[string]any{"user": done.Id, "kind": "kraft", "started": tue.AddDate(0, 0, -1).Add(9 * time.Hour).UTC()})
+	s.RunScheduled(tue)
+	s.RunScheduled(tue) // gleiche Minute zweimal: nur ein Job
+	s.RunDue(context.Background())
+	if got := strings.Join(f.titles(), ","); got != "Kraft von Montag nachholen?" {
+		t.Fatalf("Titel: %q", got)
+	}
+	body := f.out[0].payload["notification"].(map[string]any)["body"].(string)
+	if body != "Vorschlag: heute. Tippen, um die Woche umzuplanen." {
+		t.Fatalf("Text: %q", body)
+	}
+	f.out = nil
+	wed := tue.AddDate(0, 0, 1)
+	s.Now = func() time.Time { return wed }
+	s.RunScheduled(wed) // Montag liegt nicht mehr „gestern“: keine zweite Mitteilung
+	s.RunDue(context.Background())
+	if len(f.out) != 0 {
+		t.Fatalf("zweite Mitteilung: %v", f.titles())
+	}
+}
+
+func TestFindCatchUp(t *testing.T) {
+	kraft := PlanDay{Kind: "kraft"}
+	bonus := PlanDay{Kind: "ausdauer", Optional: true}
+	wd := func(i int) int { return (i + 1) % 7 }
+	var w [7]CatchUpDay
+	w[0].Planned = []PlanDay{kraft}
+	w[2].Planned = []PlanDay{bonus}
+	w[4].Planned = []PlanDay{kraft}
+	// Dienstag: Montag ausgefallen, heute frei, bis Freitag zwei Tage Pause → heute
+	if miss, when, _, ok := FindCatchUp(w, 1, 0, wd); !ok || miss != 0 || when != "heute" {
+		t.Fatalf("Dienstag: %d %q %v", miss, when, ok)
+	}
+	// Donnerstag: nur Samstag/Sonntag frei, Samstag direkt nach Freitag, Sonntag 2 Tage → am Sonntag? Sonntag ohne
+	// Abstand nach hinten, gap = 2 (Freitag) → erster mit gap ≥ 2
+	if _, when, _, ok := FindCatchUp(w, 3, 0, wd); !ok || when != "am Sonntag" {
+		t.Fatalf("Donnerstag: %q %v", when, ok)
+	}
+	// Sonntag nie
+	if _, _, _, ok := FindCatchUp(w, 6, 0, wd); ok {
+		t.Fatal("Sonntag")
+	}
+	// Eine Kraft-Einheit am Dienstag holt Montag nach
+	n := w
+	n[1] = CatchUpDay{Sessions: 1, DoneKraft: true}
+	if _, _, _, ok := FindCatchUp(n, 2, 0, wd); ok {
+		t.Fatal("schon nachgeholt")
+	}
+	// Konto erst ab Mittwoch: Montag zählt nicht
+	if _, _, _, ok := FindCatchUp(w, 3, 2, wd); ok {
+		t.Fatal("vor der Kontoerstellung")
+	}
+}

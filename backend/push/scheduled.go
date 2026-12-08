@@ -43,6 +43,9 @@ func (s *Service) RunScheduled(now time.Time) error {
 				}
 			}
 		}
+		if set.Catchup && hm == CatchUpTime {
+			errs = append(errs, s.catchUp(user, set, local))
+		}
 		if set.Weekly && local.Weekday() == WeeklyDay && hm == WeeklyTime {
 			errs = append(errs, s.weekly(user, local))
 		}
