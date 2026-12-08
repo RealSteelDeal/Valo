@@ -47,7 +47,7 @@ test('Neue Version: beim Zurückkehren in den Vordergrund lädt die Startseite n
 	await page.waitForEvent('load');
 	v.on = false;
 	await expect.poll(() => marked(page)).toBe(false);
-	await expect(page.getByText('Ganzkörper · Krafttag').first()).toBeVisible();
+	await expect(page.locator('.week[data-week]')).toBeVisible(); // Startseite steht wieder (unabhängig vom Wochentag)
 });
 
 test('In der laufenden Einheit wird nicht neu geladen, erst nach dem Verwerfen auf der Startseite', async ({ page }) => {

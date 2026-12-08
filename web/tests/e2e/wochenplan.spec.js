@@ -98,7 +98,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 
 	// Seit V20 b steht der Wochenplan nur noch im Tab „Plan“ (keine Kurzfassung mehr in den Einstellungen)
 	await page.goto('/plan');
-	expect(await page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Montag: Ganzkörper · Krafttag, 17:30', 'Mittwoch: Mittwoch · Ausdauer, 16:00, Bonus', 'Freitag: Kraft B, 16:00']);
+	await expect.poll(() => page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Montag: Ganzkörper · Krafttag, 17:30', 'Mittwoch: Mittwoch · Ausdauer, 16:00, Bonus', 'Freitag: Kraft B, 16:00']);
 });
 
 test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen über den Tab „Plan“', async ({ page }) => {

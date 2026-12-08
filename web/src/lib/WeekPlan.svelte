@@ -127,9 +127,9 @@
 </BottomSheet>
 
 <style>
-	.week { padding: 8px 8px 0; overflow: hidden; }
+	.week { padding: 6px 4px 0; overflow: hidden; }
 	/* Wochenleiste: sieben gleich breite Tage, je ≥ 44 px breit bei 360 px (G) */
-	.strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+	.strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
 	.dday { width: 100%; min-height: 76px; display: grid; justify-items: center; align-content: center; gap: 5px; padding: 6px 0; border: 1px solid transparent; border-radius: var(--card-radius); background: transparent; font-weight: 400; }
 	/* gewählt getönt wie ChoiceCard (N7): 1 px Rand + 1 px inset, damit nichts springt */
 	.dday[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
@@ -140,7 +140,7 @@
 	.dot.rest { border: 1.5px dashed var(--control-border); }
 	.dt { font-size: 10px; line-height: 1.2; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 	.more { position: absolute; right: -6px; top: -4px; padding: 0 4px; border-radius: var(--radius-control); background: var(--muted); font-size: 10px; color: var(--foreground); }
-	.detail { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin: 8px -8px 0; padding: 8px 12px; border-top: 1px solid var(--border); }
+	.detail { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin: 6px -4px 0; padding: 8px 12px; border-top: 1px solid var(--border); }
 	.dtx { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.3; }
 	.dtx b { font-size: 15px; font-weight: 600; }
 	.dtx small { font-size: 13px; color: var(--muted-foreground); }
