@@ -407,6 +407,8 @@
 					{#if goalLine}<p class="goalline"><a class="tl-textbtn" href="/plan">{goalLine}</a></p>{/if}
 					<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 				{:else}
+				<!-- Desktop: Serienpfad, Woche und Erfolge links, Diagramm und Details rechts (Mockup DeskV) -->
+				<div class="tl-cols"><div class="tl-col">
 				<!-- Serienpfad → Woche → Erfolge → Akkordeons (Verlauf „Mischung aus 2 und 3“, Entscheidung 7. 12. 2026) -->
 				<section class="card series" data-testid="series-path">
 					{#if showStreak}
@@ -486,6 +488,7 @@
 					{/if}
 					</section>
 				{/if}
+				</div><div class="tl-col">
 				<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 
 				<div class="tl-acc more">
@@ -564,6 +567,7 @@
 						</Disclosure>
 					</Disclosure>
 				</div>
+				</div></div>
 				{/if}
 			{:else if tab === 'uebung'}
 				<section class="ctl">

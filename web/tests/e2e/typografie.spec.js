@@ -118,9 +118,9 @@ for (const width of [360, 390]) {
 		expect(await px(head, 'marginBottom')).toBe(8);
 		// Einstellungen (E2 neu, N14): Gruppen als Stufe 3 (12 px versal), 24 px zwischen den Gruppen, 8 px zur Liste
 		await page.goto('/einstellungen');
-		const groups = page.locator('main > h2.tl-group-label');
+		const groups = page.locator('main h2.tl-group-label');
 		await expect(groups).toHaveText(['Über dich', 'In der App', 'Konto']); // Trainingsprofil als Karte „Dein Training“ darüber (Refresh 8. 12. 2026)
-		await expect(page.locator('main > .profcard')).toContainText('Dein Training');
+		await expect(page.locator('main .profcard')).toContainText('Dein Training');
 		expect(await px(groups.nth(1))).toBe(12);
 		expect(await groups.nth(1).evaluate((el) => getComputedStyle(el).textTransform)).toBe('uppercase');
 		expect(await px(groups.nth(1), 'marginTop')).toBe(24);

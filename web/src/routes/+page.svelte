@@ -520,6 +520,8 @@
 		<PageHeader title={restDay ? 'Ruhetag' : greeting} sub={sentence || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
 		<!-- offline: Hinweisleiste des Layouts unten über der Tab-Leiste (AppBanner, R7; vorher nur hier) -->
 
+		<!-- Desktop: links was jetzt zählt (Heute, Woche), rechts Schnellzugriff und Zuletzt (Mockup DeskStart) -->
+		<div class="tl-cols"><div class="tl-col">
 		{#if live.s}
 			<Button href="/einheit" size="lg" class="resume primary mt-5 h-12 w-full justify-between">
 				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
@@ -671,6 +673,7 @@
 			</Card.Content>
 		</Card.Root>
 
+		</div><div class="tl-col">
 		<!-- Schnellzugriff (Variante C): höchstens drei Zeilen, die man selbst wählt (Sheet „Schnellzugriff anpassen“).
 		     Gruppenbeschriftung statt Abschnittstitel; gestrichelter Rand = die Gruppe ist anpassbar. Ohne Heute- und
 		     Nächstes-Karte steht „Training starten“ immer darin (der Weg zum Training). -->
@@ -770,6 +773,7 @@
 			{/if}
 			<a class="tl-textbtn all" href="/verlauf?tab=einheiten">Alle Einheiten</a>
 		{/if}
+		</div></div>
 	{/if}
 	<BottomSheet open={!!switchAsk} onclose={cancelSwitch} title="Daten eines anderen Kontos">
 		{#if switchView}

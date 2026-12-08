@@ -14,6 +14,7 @@
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import PersonStanding from '@lucide/svelte/icons/person-standing';
 	import Settings from '@lucide/svelte/icons/settings';
+	import Wordmark from '$lib/Wordmark.svelte';
 
 	// Hauptnavigation unten wie in nativen Apps; in der laufenden Einheit, beim Bearbeiten und im Routineneditor ausgeblendet.
 	// Verschlanken V20 b (N24): Plan bekommt einen Tab, „Verlauf“ vereint Auswertung und Einheiten-Liste.
@@ -53,7 +54,8 @@
 	let glide = $state(false);
 	function measure(animate) {
 		const a = nav?.querySelector('a[aria-current]');
-		if (!a) { ind = null; return; }
+		// Desktop: Leiste links, kein gleitender Anzeiger (Lage über translateX passt nur waagrecht)
+		if (!a || matchMedia('(min-width: 1024px)').matches) { ind = null; return; }
 		glide = animate && !!ind && !reducedMotion();
 		ind = { x: a.offsetLeft, w: a.offsetWidth };
 	}
@@ -75,6 +77,7 @@
 </script>
 
 <nav class="tabbar" class:measured={!!ind} aria-label="Hauptnavigation" bind:this={nav}>
+	<span class="brand" aria-hidden="true"><Wordmark /></span>
 	{#if ind}<span class="ind" class:glide aria-hidden="true" style:width="{ind.w}px" style:transform="translateX({ind.x}px)"><span class="ind-pill"></span></span>{/if}
 	{#each TABS as t (t.href)}
 		{@const n = t.href === '/verlauf' ? waiting : 0}
@@ -132,4 +135,25 @@
 		background: var(--info); color: var(--on-info); box-shadow: 0 0 0 2px var(--background); letter-spacing: 0;
 	}
 	@media (max-width: 389px) { .pill, .ind-pill { width: 48px; } .ind-pill { margin-left: -24px; } }
+	.brand { display: none; }
+	/* Desktop (ab 1024 px, Mockups Desk*): Navigation links, 220 px, Zeilen 44 px mit Icon und Text; der aktive Tab
+	   getönt mit Kante links (wie Gewählt, N7), kein gleitender Anzeiger */
+	@media (min-width: 1024px) {
+		.tabbar {
+			inset: 0 auto 0 0; width: var(--nav-w, 220px); display: flex; flex-direction: column; gap: 2px;
+			padding: calc(28px + env(safe-area-inset-top)) 16px 16px; border-top: 0; border-right: 1px solid var(--border);
+			background: var(--background); backdrop-filter: none; -webkit-backdrop-filter: none;
+		}
+		.brand { display: block; font-size: 24px; padding: 0 10px 20px; }
+		a {
+			display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-left: 3px solid transparent;
+			border-radius: var(--radius-control); font: 600 15px/1.2 var(--font-sans); letter-spacing: 0; color: var(--muted-foreground);
+		}
+		a:hover { color: var(--foreground); }
+		a[aria-current] { color: var(--foreground); background: var(--primary-soft); border-left-color: var(--primary); }
+		a::before, a::after, .tabbar:not(.measured) a[aria-current]::after { display: none; }
+		.pill, .tabbar:not(.measured) a[aria-current] .pill { width: 22px; height: 22px; background: none; }
+		a[aria-current] .pill { color: var(--primary-ink); }
+		.count { top: -8px; left: 12px; }
+	}
 </style>

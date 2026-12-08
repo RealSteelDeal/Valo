@@ -155,7 +155,7 @@
 	const count = (to, digits = 0, format) => (lively ? { to, ms: 700, delay: COUNT_DELAY, digits, format } : { to, from: to });
 	function enter() {
 		if (!mainEl || reducedMotion()) return;
-		staggerIn(mainEl.querySelectorAll(':scope > .check, :scope > h1, :scope > .sub, :scope > .up, :scope > .tiles'));
+		staggerIn(mainEl.querySelectorAll('.sumhead > .check, .sumhead > h1, .sumhead > .sub, .sumhead > .up, .sumhead > .tiles'));
 		// der heutige Tag hakt sich ab: Kreis federt, Häkchen zeichnet sich (nur Rückmeldung, auch ohne Feier)
 		const ti = wk?.days.findIndex((d) => d.today && d.kind) ?? -1;
 		if (ti >= 0 && dayEls[ti]) {
@@ -201,6 +201,8 @@
 
 {#if sum}
 	<main class="done" bind:this={mainEl}>
+		<!-- Desktop: Bestätigung links, Woche, Bestwerte und „Fertig“ rechts (Mockup DeskZ) -->
+		<div class="tl-cols"><div class="tl-col sumhead">
 		<div class="check" aria-hidden="true" bind:this={checkEl}><Check strokeWidth={3} /></div>
 		<h1>Einheit gespeichert</h1>
 		<p class="mute sub">{sum.name} · {date}</p>
@@ -220,6 +222,7 @@
 			{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}
 		{/if}
 
+		</div><div class="tl-col">
 		{#if wk}
 			<!-- „Woche hakt ab“ (Refresh 8. 12. 2026): derselbe Kalender wie auf Start, der heutige Tag hakt sich ab, darunter zwei Balken -->
 			<section class="card wk" data-testid="week-card" aria-label="Diese Woche">
@@ -322,6 +325,7 @@
 
 		<a class="btn primary go" href="/">Fertig</a>
 		<a class="btn go" href="/verlauf?tab=einheiten">Alle Einheiten</a>
+		</div></div>
 	</main>
 {/if}
 
@@ -349,6 +353,12 @@
 	.bk .wkfill { background: var(--primary); }
 	.ba .wkfill { background: var(--info); }
 	.done { text-align: center; display: grid; gap: 12px; padding-top: 32px; }
+	@media (min-width: 1024px) {
+		.done { max-width: 1064px; }
+		.done > .tl-cols { margin-top: 0; }
+		.done .tl-col { display: grid; gap: 12px; align-content: start; }
+		.sumhead { position: sticky; top: 32px; }
+	}
 	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: var(--on-success); background: var(--success); box-shadow: 0 0 0 8px color-mix(in oklch, var(--success) 20%, transparent); }
 	.check :global(svg) { width: 38px; height: 38px; }
 	:global(.ti) { width: 22px; height: 22px; color: var(--icon); vertical-align: -3px; margin-right: 6px; }

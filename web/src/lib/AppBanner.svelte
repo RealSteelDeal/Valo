@@ -96,7 +96,7 @@
 
 <style>
 	.tl-banner {
-		position: fixed; z-index: 7; left: 16px; right: 16px; bottom: calc(68px + env(safe-area-inset-bottom) + 8px);
+		position: fixed; z-index: 7; left: calc(16px + var(--nav-w, 0px)); right: 16px; bottom: calc(var(--banner-bottom, 76px) + env(safe-area-inset-bottom));
 		margin: 0 auto; max-width: 560px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 4px 4px 12px; box-sizing: border-box;
 		border-radius: var(--card-radius); background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--card-shadow);
 		font-size: 14px; line-height: 1.3; color: var(--foreground); animation: banner-in 200ms var(--ease-out) backwards;
@@ -108,6 +108,8 @@
 	.txt small { font-size: 13px; color: var(--muted-foreground); overflow-wrap: anywhere; }
 	.act { flex: none; }
 	.space { flex: none; }
+	/* Desktop: keine Tab-Leiste unten, die Navigation steht links */
+	@media (min-width: 1024px) { .tl-banner { --banner-bottom: 16px; } }
 	@keyframes banner-in { from { opacity: 0; transform: translateY(8px); } }
 	@media (prefers-reduced-motion: reduce) {
 		.tl-banner { animation: none; }
