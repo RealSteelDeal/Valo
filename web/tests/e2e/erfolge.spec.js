@@ -211,3 +211,22 @@ for (const width of [390, 360]) {
 		});
 	}
 }
+
+test('Zusammenfassung „Woche hakt ab“: Kalender mit dem heutigen Tag abgehakt, Balken Kraft und Ausdauer, Serie', async ({ page }) => {
+	await mockApi(page, { preset: oneThisWeek() });
+	await login(page);
+	await finish(page);
+	const card = page.getByTestId('week-card');
+	await expect(card).toBeVisible();
+	await expect(card.locator('.wkdays li')).toHaveCount(7);
+	const today = card.locator('.wkdays li.today');
+	await expect(today).toHaveAttribute('data-kind', 'kraft');
+	await expect(today).toHaveAttribute('aria-label', /: Kraft, heute$/);
+	await expect(card.locator('.wkrow').first()).toContainText(/Kraft\s*2\/2/);
+	await expect(card).toContainText('1 Woche');
+	for (const w of [390, 360]) {
+		await page.setViewportSize({ width: w, height: 844 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	}
+	await page.screenshot({ path: test.info().outputPath('woche.png'), fullPage: true });
+});

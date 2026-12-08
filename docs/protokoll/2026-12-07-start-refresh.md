@@ -55,3 +55,18 @@ Umsetzung des Mockups „Körper“: oben der Zwischenziel-Ring (Anteil vom zule
 
 - Tests: `koerper.spec.js` und `messwerte.spec.js` wählen den Wert über die Chips.
 - iOS: reine Web-Oberfläche, in WKWebView gleich.
+
+## Zusammenfassung: „Woche hakt ab“ (8. 12. 2026)
+
+Nach dem Speichern steht unter den Kennzahlen die Karte „Diese Woche“: derselbe Kalender wie auf Start, der Tag der Einheit hakt sich ab (Kreis federt, Häkchen zeichnet sich; reduziert ohne Bewegung), darunter Balken Kraft und Ausdauer gegen das Soll, die Serie nur, wenn nicht schon „Woche geschafft – Serie jetzt …“ darunter steht. Gerechnet wie Start (`weekSummary`, `streakFor`) und nur mit bekanntem Auswertungsstand (`sum.weekCard`, additiv in der gespeicherten Zusammenfassung).
+
+- Test: `erfolge.spec.js` „Woche hakt ab“.
+- iOS: reine Web-Oberfläche.
+
+## Einstellungen: Profil-Karte oben (8. 12. 2026)
+
+Das Trainingsprofil steht als Karte „Dein Training“ oben (Kurzfassung „Trainingsprofil · …“), die Gruppe „Training“ entfällt. Darunter „Über dich“, „In der App“, „Konto“ wie gehabt.
+
+- Noch offen (bewusst nicht in diesem Schritt): Das Mockup fasst „Konto“ zu einer Zeile „Konto & Daten“ zusammen. Das hieße eine neue Unterseite für Anmeldung, Freunde, Verschlüsselung, Datenschutz, Daten, Über, Löschen und Abmelden – mit Ankern, die heute von vielen Stellen aus direkt ein Akkordeon öffnen (`#daten`, `#datenschutz`, `#konto-loeschen` …). Eigenes Paket mit Umleitung der Anker.
+- Desktop-Fassungen aller Seiten stehen weiter aus.
+- iOS: reine Web-Oberfläche.

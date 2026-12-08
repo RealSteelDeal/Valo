@@ -23,6 +23,10 @@
 	import Bell from '@lucide/svelte/icons/bell';
 
 	let { sum } = $props();
+	const wk = sum?.weekCard ?? null;
+	const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+	const DAYS_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+	const dayEls = [];
 	let outbox = $state(readOutbox());
 	const waiting = $derived(!!sum && outbox.some((o) => o.client_id === sum.client_id));
 	const records = sum?.records?.filter((r) => r.type !== 'first') ?? [];
@@ -152,6 +156,12 @@
 	function enter() {
 		if (!mainEl || reducedMotion()) return;
 		staggerIn(mainEl.querySelectorAll(':scope > .check, :scope > h1, :scope > .sub, :scope > .up, :scope > .tiles'));
+		// der heutige Tag hakt sich ab: Kreis federt, Häkchen zeichnet sich (nur Rückmeldung, auch ohne Feier)
+		const ti = wk?.days.findIndex((d) => d.today && d.kind) ?? -1;
+		if (ti >= 0 && dayEls[ti]) {
+			play(dayEls[ti], [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: POP_MS, delay: 300, easing: EASE_OUT, fill: 'backwards' });
+			drawIcon(dayEls[ti].querySelector('svg'), { delay: 450 });
+		}
 		if (!lively || !checkEl) return;
 		play(checkEl, [{ transform: 'scale(0.9)' }, { transform: 'scale(1)' }], { duration: POP_MS, easing: EASE_OUT });
 		drawIcon(checkEl.querySelector('svg'), { delay: 150 });
@@ -186,6 +196,7 @@
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
+	import Flame from '@lucide/svelte/icons/flame';
 </script>
 
 {#if sum}
@@ -209,6 +220,31 @@
 			{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}
 		{/if}
 
+		{#if wk}
+			<!-- „Woche hakt ab“ (Refresh 8. 12. 2026): derselbe Kalender wie auf Start, der heutige Tag hakt sich ab, darunter zwei Balken -->
+			<section class="card wk" data-testid="week-card" aria-label="Diese Woche">
+				<div class="wkhead">
+					<span class="tl-eyebrow">Diese Woche</span>
+					{#if showAchievements(progress.get()) && wk.streak && !sum.week}<!-- mit „Woche geschafft – Serie jetzt …“ darunter keine Dublette --><span class="wkstreak"><Flame aria-hidden="true" />{wk.streak}&nbsp;{wk.streak === 1 ? 'Woche' : 'Wochen'}</span>{/if}
+				</div>
+				<ol class="wkdays">
+					{#each wk.days as d, i (i)}
+						<li class:today={d.today} data-kind={d.kind} aria-label="{DAYS_LONG[i]}{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}` : ''}{d.today ? ', heute' : ''}">
+							<span class="wkd" aria-hidden="true">{DAYS[i]}</span>
+							<span class="wkc" aria-hidden="true" bind:this={dayEls[i]}>{#if d.kind}<Check />{/if}</span>
+						</li>
+					{/each}
+				</ol>
+				<div class="wkbars">
+					{#if wk.kraftSoll}{@render bar('Kraft', `${wk.kraft}/${wk.kraftSoll}`, wk.kraft / wk.kraftSoll, 'bk')}{/if}
+					{#if wk.soll}{@render bar('Ausdauer', `${wk.zone2}/${wk.soll}\u00a0min`, wk.zone2 / wk.soll, 'ba')}{/if}
+				</div>
+			</section>
+		{/if}
+		{#snippet bar(label, value, frac, cls)}
+			<span class="wkrow"><span>{label}</span><b>{value}</b></span>
+			<span class="wktrack {cls}" aria-hidden="true"><span class="wkfill" style:transform="scaleX({Math.min(1, frac)})"></span></span>
+		{/snippet}
 		{#if reached}
 			<p class="reached" class:calm={!reachedFeier} data-testid="week-reached" data-kind={reached.kind}><span class="rico" bind:this={weekIco}><CalendarCheck aria-hidden="true" /></span><span class="rtext">{reached.text}</span></p>
 		{/if}
@@ -290,6 +326,28 @@
 {/if}
 
 <style>
+	.wk { margin-top: 16px; display: grid; gap: 12px; text-align: left; }
+	.wkhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	.wkstreak { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--record-ink); }
+	.wkstreak :global(svg) { width: 16px; height: 16px; }
+	.wkdays { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+	.wkdays li { display: grid; justify-items: center; gap: 4px; }
+	.wkd { font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+	.today .wkd { color: var(--foreground); }
+	/* erledigt getönt mit Häkchen wie der Kalender auf Start (N7), offen gestrichelt */
+	.wkc { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1.5px dashed var(--control-border); color: var(--primary-ink); }
+	[data-kind='kraft'] .wkc { border: 2px solid var(--primary); background: var(--primary-soft); }
+	[data-kind='ausdauer'] .wkc { border: 2px solid var(--info); background: var(--info-soft); color: var(--info-ink); }
+	.wkc :global(svg) { width: 16px; height: 16px; stroke-width: 3; }
+	.wkbars { display: grid; gap: 6px; }
+	.wkrow { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted-foreground); }
+	.wkrow b { color: var(--foreground); font-variant-numeric: tabular-nums; }
+	.wktrack { display: block; height: 8px; border-radius: 4px; overflow: hidden; }
+	.wktrack.bk { background: var(--primary-soft); }
+	.wktrack.ba { background: var(--info-soft); }
+	.wkfill { display: block; height: 100%; transform-origin: left; }
+	.bk .wkfill { background: var(--primary); }
+	.ba .wkfill { background: var(--info); }
 	.done { text-align: center; display: grid; gap: 12px; padding-top: 32px; }
 	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: var(--on-success); background: var(--success); box-shadow: 0 0 0 8px color-mix(in oklch, var(--success) 20%, transparent); }
 	.check :global(svg) { width: 38px; height: 38px; }
