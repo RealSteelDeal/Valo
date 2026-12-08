@@ -86,3 +86,60 @@ export function abPlan(plan = [], list = [], a, b, { wedCounts = true } = {}) {
 	}
 	return { plan: next, changes, wednesday };
 }
+
+// Woche umplanen (8. 12. 2026): Eine einmalige Änderung steht im Plan-Eintrag als `once` = { week: Montag
+// YYYY-MM-DD, day: 0–6 } (nur in dieser Woche an einem anderen Tag) bzw. { week, skip: true } (diese Woche
+// ausgelassen). Der Wochenplan selbst bleibt; Soll, Plan-Check und Editor lesen weiter `day`. Ältere Clients und das
+// Go-Backend vor diesem Stand reichen das Feld unverändert durch. Ein ungültiges `once` wird ignoriert, nie der
+// Eintrag verworfen.
+const pad2 = (n) => String(n).padStart(2, '0');
+/** Montag der Woche von `date` (Ortszeit) als YYYY-MM-DD. */
+export function mondayKey(date = new Date()) {
+	const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+	d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+/** Einmalige Änderung des Eintrags für die Woche `week` (Montag): { skip: true } | { day } | null. */
+export function onceFor(entry, week) {
+	const o = entry?.once;
+	if (!o || typeof o !== 'object' || o.week !== week) return null;
+	if (o.skip === true) return { skip: true };
+	return Number.isInteger(o.day) && o.day >= 0 && o.day <= 6 ? { day: o.day } : null;
+}
+
+/**
+ * Einträge am Kalendertag `date` nach den einmaligen Änderungen seiner Woche, früheste Uhrzeit zuerst: verschobene
+ * stehen am neuen Tag (Kopie mit `movedFrom`, der gespeicherte Eintrag über `sourceEntry`), ausgelassene fehlen.
+ */
+export function planOn(plan = [], date = new Date()) {
+	const week = mondayKey(date);
+	const day = date.getDay();
+	const out = [];
+	for (const e of plan) {
+		if (!e) continue;
+		const o = onceFor(e, week);
+		if (o?.skip) continue;
+		const target = o ? o.day : e.day;
+		if (target !== day) continue;
+		if (target === e.day) out.push(e);
+		else {
+			const copy = { ...e, day, movedFrom: e.day };
+			Object.defineProperty(copy, 'src', { value: e, enumerable: false });
+			out.push(copy);
+		}
+	}
+	return out.sort(byTime);
+}
+/** Gespeicherter Eintrag zu einem Eintrag aus `planOn`. */
+export const sourceEntry = (e) => e?.src || e;
+
+/** Plan mit der einmaligen Änderung `change` ({ day } bzw. { skip: true }, null = keine) am Eintrag `entry` für `week`. */
+export function withOnce(plan = [], entry, week, change) {
+	const src = sourceEntry(entry);
+	return plan.map((e) => {
+		if (e !== src) return e;
+		const { once, ...rest } = e;
+		return change ? { ...rest, once: { week, ...change } } : rest;
+	});
+}

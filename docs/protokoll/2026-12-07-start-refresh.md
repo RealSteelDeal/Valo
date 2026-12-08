@@ -80,3 +80,14 @@ Auf „Ja“ zur Frage nach den Desktop-Fassungen: alle Tab-Seiten und die Zusam
 - Hinweisleiste, Rückgängig-Hinweis und Mini-Titelleiste rücken um die Navigation ein.
 - Tests: `desktop.spec.js` (1280 px: Navigation links, zwei Spalten nebeneinander, kein seitliches Scrollen; 390 px: Leiste unten, Spalten unsichtbar), `typografie.spec.js` sucht die Gruppen nicht mehr als direkte Kinder von `main`.
 - iOS: iPhone nur Hochformat (< 1024 px), unverändert; iPad im Querformat bekommt die Desktop-Fassung im selben Build.
+
+## Woche umplanen (8. 12. 2026)
+
+Frage: Montag Kraft ausgefallen – erinnert die App und schlägt sie eine Umplanung vor? Bisher nicht: der Tag blieb im Kalender gestrichelt offen, „Als Nächstes“ zeigte schon den nächsten Tag. Drei Varianten als Mockups (A Nachholen-Karte, B Zeile + Sheet, C Mitteilung), empfohlen und entschieden: B.
+
+- Zeile „Montag ausgefallen · Beine noch diese Woche? Vorschlag: heute · Umplanen“ in der Wochenkarte auf Start, Sheet „Woche umplanen“ mit Vorschau der Woche, freien Tagen ab heute samt Abstand zum nächsten Krafttag, „Diese Woche auslassen“ und „Nur diese Woche übernehmen“ (5 s Rückgängig, nur mit Netz).
+- Gespeichert als `once` im Plan-Eintrag (`users.notify.plan`), additiv: ältere Clients reichen es durch und sehen den alten Tag; Soll, Plan-Check, Routineneditor und Wochenplan auf /plan bleiben unverändert. Kalender, Heute-Karte, Satz im Kopf, „Als Nächstes“, lokale Mitteilungen (`planOn`) und Web-Push-Erinnerungen (`PlanDay.DayIn`) folgen dem neuen Tag.
+- Regeln (G): nur Krafttage, die zum Soll zählen; Kraft an einem ungeplanten Tag bis heute holt nach; Vorschlag = erster freier Tag mit einem Tag Pause zu jedem anderen Krafttag, sonst größter Abstand; sonntags und ohne freien Tag keine Zeile. „Auslassen“ ändert das Soll nicht (die Woche zählt mit einem Krafttag weniger).
+- Nicht gebaut: Variante C (Mitteilung am Morgen danach) – später, ausgeschaltet als Vorgabe, braucht Erkennung im Go-Zeitplan.
+- Tests: `umplanen.test.js` (Erkennung, Vorschlag, Texte, Verschieben/Auslassen in Kalender, Heute-Karte, Satz, nächste Woche, lokale Mitteilungen, ungültiges `once`), `once_test.go` (Lesen, `DayIn`, Erinnerung am neuen Tag), `umplanen.spec.js` (Übernehmen mit Rückgängig, Auslassen, offline gesperrt, 390/360 px hell/dunkel).
+- iOS: reine Web-Logik, lokale Mitteilungen der App folgen dem neuen Tag über `planNotifications`; nichts Natives.

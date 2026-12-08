@@ -26,7 +26,13 @@
 	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekSentence } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, nextPlanned, weekRings, weekStatus } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, nextPlanned, weekRings, weekStatus, catchUp } from '$lib/today';
+	import { withOnce } from '$lib/schedule';
+	import { changePlan } from '$lib/planActions';
+	import { toaster } from '$lib/toast.svelte.js';
+	import UndoToast from '$lib/UndoToast.svelte';
+	import ChoiceCard from '$lib/ChoiceCard.svelte';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { progress, pausedOf, pauseState, shortDay } from '$lib/progressField';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -185,6 +191,40 @@
 	const sentence = $derived(setup ? '' : planSentence({ plan, list: shown, now: today, since }));
 	const restDay = $derived(!setup && !hasToday && !!sentence);
 	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today }) : null);
+	// Woche umplanen (Variante B, 8. 12. 2026): ein ausgefallener Krafttag dieser Woche als Zeile in der Wochenkarte,
+	// das Sheet verschiebt ihn nur für diese Woche bzw. lässt ihn aus (`once` im Plan-Eintrag, today.js/schedule.js).
+	const caught = $derived(setup || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since }));
+	let moveOpen = $state(false);
+	let moveChoice = $state(0);
+	let moveBusy = $state(false);
+	let moveErr = $state('');
+	const keepMove = holder();
+	const moveView = $derived(keepMove(moveOpen ? caught : null));
+	const moveChange = $derived(moveView ? (moveChoice === 'skip' ? { skip: true } : { day: moveView.options[moveChoice]?.day }) : null);
+	const moveDays = $derived(moveView && moveChange ? weekDays({ entries, plan: withOnce(plan, moveView.miss.entry, moveView.week, moveChange), list: shown, now: today, activities, since }) : []);
+	const moveToast = toaster();
+	function openMove() {
+		moveChoice = caught?.pick ?? 0;
+		moveErr = '';
+		moveOpen = true;
+	}
+	async function applyMove() {
+		if (!moveView || !moveChange || moveBusy) return;
+		moveBusy = true;
+		moveErr = '';
+		const v = moveView;
+		const text = moveChoice === 'skip' ? `${v.miss.label} diese Woche ausgelassen.` : `${shortLabel(v.miss.name)} ${v.options[moveChoice].when}.`;
+		try {
+			const res = await changePlan(withOnce(plan, v.miss.entry, v.week, moveChange), { prev: plan, templates: catalog.templates, exercises: catalog.exercises });
+			moveOpen = false;
+			moveToast.show(text, () => res.undo().catch(() => {}));
+		} catch {
+			moveErr = online ? 'Speichern hat nicht geklappt. Bitte noch einmal versuchen.' : 'Ohne Netz lässt sich die Woche nicht umplanen.';
+		} finally {
+			moveBusy = false;
+		}
+	}
+	const shortLabel = (name = '') => { const i = name.lastIndexOf(' · '); return i >= 0 ? name.slice(i + 3) : name; };
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
 	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
@@ -670,6 +710,13 @@
 						</div>
 					</div>
 				{/if}
+				{#if caught}
+					<!-- Woche umplanen (Variante B): ein Vorschlag, keine Pflicht; über dem gestreckten Link der Karte -->
+					<button type="button" class="catchup" data-testid="catch-up" aria-haspopup="dialog" onclick={openMove}>
+						<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>{shortLabel(caught.miss.name)} noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
+						<span class="cgo">Umplanen</span><ChevronRight class="cchev" aria-hidden="true" />
+					</button>
+				{/if}
 			</Card.Content>
 		</Card.Root>
 
@@ -788,6 +835,37 @@
 	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
+<BottomSheet open={moveOpen} onclose={() => (moveOpen = false)} title="Woche umplanen">
+	{#if moveView}
+		<div class="msheet" data-testid="move-sheet">
+			<p class="mlead">{moveView.miss.label} ist ausgefallen. Wann passt „{moveView.miss.name}“ noch?</p>
+			<ol class="days mstrip" aria-label="Diese Woche danach">
+				{#each moveDays as d (d.label)}
+					<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} data-before={d.before ? '' : undefined} data-moved={moveChange?.day !== undefined && d.key === moveView.options[moveChoice]?.key ? '' : undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}">
+						<span class="dl">{d.label}</span>
+						<span class="dm" aria-hidden="true">{#if d.kind}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}</span>
+					</li>
+				{/each}
+			</ol>
+			<div class="mopts" role="radiogroup" aria-label="Wann nachholen?">
+				{#each moveView.options as o, i (o.key)}
+					<ChoiceCard title={o.label} hint={o.text} checked={moveChoice === i} onclick={() => (moveChoice = i)}>
+						{#if o.pick}<span class="mtag">Vorschlag</span>{/if}
+					</ChoiceCard>
+				{/each}
+				<ChoiceCard title="Diese Woche auslassen" hint={moveView.skipText} checked={moveChoice === 'skip'} onclick={() => (moveChoice = 'skip')} />
+			</div>
+			<p class="mnote"><RotateCcw class="size-4" aria-hidden="true" />Gilt nur diese Woche. Dein Wochenplan bleibt, wie er ist.</p>
+			{#if moveErr}<Message kind="error">{moveErr}</Message>{/if}
+			<div class="mbar">
+				{#if !online}<p class="mnote">Nur mit Netz.</p>{/if}
+				<button type="button" class="primary" disabled={!online || moveBusy} onclick={applyMove}>Nur diese Woche übernehmen</button>
+			</div>
+		</div>
+	{/if}
+</BottomSheet>
+<UndoToast toast={moveToast.current} onundo={() => moveToast.undo()} />
+
 <BottomSheet open={quickOpen} onclose={() => (quickOpen = false)} title="Schnellzugriff anpassen">
 	<div class="qsheet">
 		<p class="mute">Was auf der Startseite steht. Höchstens {QUICK_MAX === 3 ? 'drei' : QUICK_MAX}.</p>
@@ -860,6 +938,24 @@
 	.wrings .wline [data-part='kraft'] { color: var(--primary-ink); }
 	.wrings .wline [data-part='zone2'] { color: var(--info-ink); }
 	.wstat { margin: 0; font-size: 13px; line-height: 1.35; color: var(--mute); }
+	.catchup { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; width: auto; min-height: var(--row-min-sub); margin: 0 calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); padding: 8px var(--card-pad); border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--card-radius) var(--card-radius); background: var(--muted); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+	.catchup:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
+	.ctx { flex: 1; display: grid; gap: 2px; min-width: 0; }
+	.ctx b { font-size: 15px; }
+	.ctx small { font-size: 13px; line-height: 1.35; color: var(--mute); }
+	.cgo { font-size: 14px; font-weight: 600; color: var(--primary-ink); }
+	.catchup :global(.cchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.msheet { display: grid; gap: 14px; }
+	.mlead { margin: 0; font-size: 15px; line-height: 1.45; }
+	.mstrip { margin: 2px 0; }
+	.days.mstrip li[data-moved][data-planned] .dm { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+	.mopts { display: grid; gap: 8px; }
+	.mtag { justify-self: start; margin-top: 4px; padding: 2px 6px; border-radius: var(--chip-radius); background: var(--primary-soft); color: var(--primary-ink); font-size: 11px; font-weight: 700; }
+	.mnote { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 13px; line-height: 1.4; color: var(--mute); }
+	.mnote :global(svg) { flex: none; margin-top: 1px; }
+	/* Hauptaktion fest unten im Sheet (Ebene 2), wie .pbar */
+	.mbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+	.mbar .primary { width: 100%; }
 	.nw { white-space: nowrap; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
 	.otherrow { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px var(--card-pad); color: var(--ink); text-decoration: none; }

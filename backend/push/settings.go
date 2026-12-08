@@ -3,6 +3,7 @@ package push
 import (
 	"encoding/json"
 	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -18,6 +19,58 @@ type PlanDay struct {
 	Kind     string `json:"kind"`
 	Routine  string `json:"routine"`
 	Optional bool   `json:"optional"`
+	// Once ist eine einmalige Änderung für eine Woche („Woche umplanen“, 8. 12. 2026): Week = Montag YYYY-MM-DD,
+	// Day = Wochentag nur in dieser Woche bzw. Skip = diese Woche ausgelassen. Nil, wenn nicht gesetzt oder ungültig.
+	Once *Once `json:"once,omitempty"`
+}
+
+// Once ist die einmalige Änderung eines Plan-Eintrags (wie `once` in schedule.js).
+type Once struct {
+	Week string
+	Day  int
+	Skip bool
+}
+
+var ymd = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
+// parseOnce liest `once` tolerant: ein falscher Typ macht nur diese Änderung ungültig, nie den Plan.
+func parseOnce(raw json.RawMessage) *Once {
+	if len(raw) == 0 {
+		return nil
+	}
+	var o struct {
+		Week string          `json:"week"`
+		Day  json.RawMessage `json:"day"`
+		Skip json.RawMessage `json:"skip"`
+	}
+	if json.Unmarshal(raw, &o) != nil || !ymd.MatchString(o.Week) {
+		return nil
+	}
+	if string(o.Skip) == "true" {
+		return &Once{Week: o.Week, Skip: true}
+	}
+	var d int
+	if json.Unmarshal(o.Day, &d) != nil || d < 0 || d > 6 || string(o.Day) != strconv.Itoa(d) {
+		return nil
+	}
+	return &Once{Week: o.Week, Day: d}
+}
+
+// DayIn ist der Wochentag des Eintrags in der Woche von `local` nach einer einmaligen Änderung; false = ausgelassen.
+func (p PlanDay) DayIn(local time.Time) (int, bool) {
+	if p.Once == nil || p.Once.Week != MondayKey(local) {
+		return p.Day, true
+	}
+	if p.Once.Skip {
+		return 0, false
+	}
+	return p.Once.Day, true
+}
+
+// MondayKey ist der Montag der Woche von `t` (in dessen Zeitzone) als YYYY-MM-DD.
+func MondayKey(t time.Time) string {
+	d := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
+	return d.AddDate(0, 0, -((int(d.Weekday()) + 6) % 7)).Format("2006-01-02")
 }
 
 // Settings entspricht users.notify. Fehlende Werte fallen auf DefaultSettings zurück.
@@ -51,11 +104,12 @@ var DefaultSettings = Settings{
 
 // planIn liest einen Plan-Eintrag mit der Unterscheidung „optional fehlt“ (ältere Einträge) und „false“.
 type planIn struct {
-	Day      int    `json:"day"`
-	Time     string `json:"time"`
-	Kind     string `json:"kind"`
-	Routine  string `json:"routine"`
-	Optional *bool  `json:"optional"`
+	Day      int             `json:"day"`
+	Time     string          `json:"time"`
+	Kind     string          `json:"kind"`
+	Routine  string          `json:"routine"`
+	Optional *bool           `json:"optional"`
+	Once     json.RawMessage `json:"once"`
 }
 
 var hhmm = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
@@ -99,7 +153,7 @@ func ParseSettings(raw []byte) Settings {
 				if d.Optional != nil {
 					optional = *d.Optional
 				}
-				s.Plan = append(s.Plan, PlanDay{Day: d.Day, Time: d.Time, Kind: d.Kind, Routine: d.Routine, Optional: optional})
+				s.Plan = append(s.Plan, PlanDay{Day: d.Day, Time: d.Time, Kind: d.Kind, Routine: d.Routine, Optional: optional, Once: parseOnce(d.Once)})
 			}
 		}
 	}
