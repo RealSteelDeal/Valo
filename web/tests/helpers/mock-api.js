@@ -213,7 +213,7 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 10, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 11, backups: { cron: '17 2 * * *', keep: 7 }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -428,6 +428,33 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		if (/\/api\/account\/reset/.test(url)) return route.fulfill(resetRoute(db, req));
 		if (/\/api\/invite\/(check|redeem)/.test(url)) return route.fulfill(registerRoute(db, req, url));
 		if (/\/api\/invite(\/|$|\?)/.test(url)) return route.fulfill(inviteRoute(db, req, url));
+		// Melden (backend/report): Meldung annehmen wie die Route (Art, Text, context mit festen Schlüsseln, Limit).
+		// `db.reports` = angenommene Meldungen { kind, text, context, image (Bytes) }, `db.reportFail` = Status erzwingen.
+		if (/\/api\/report(\?|$)/.test(url)) {
+			if (!authOk(db, req)) return route.fulfill(UNAUTH);
+			if (consentBlocked(db)) return route.fulfill(CONSENT_403);
+			if (db.reportFail) return route.fulfill({ status: db.reportFail, json: { status: db.reportFail, message: 'Something went wrong.', data: {} } });
+			const raw = req.postDataBuffer()?.toString('latin1') || '';
+			const part = (name) => { const m = new RegExp(`name="${name}"(?:; filename="[^"]*")?\\r\\n(?:Content-Type: [^\\r]*\\r\\n)?\\r\\n([\\s\\S]*?)\\r\\n--`).exec(raw); return m ? m[1] : null; };
+			const utf8 = (v) => (v == null ? '' : Buffer.from(v, 'latin1').toString('utf8'));
+			const kind = utf8(part('kind'));
+			const text = utf8(part('text')).trim();
+			const ctxRaw = utf8(part('context'));
+			const bad = (field, code, message) => route.fulfill({ status: 400, json: { status: 400, message, data: { [field]: { code, message } } } });
+			if (!['bug', 'idea'].includes(kind)) return bad('kind', 'report_kind', 'Bitte „Bug“ oder „Idee“ wählen.');
+			if (!text || [...text].length > 2000) return bad('text', 'report_text', 'Bitte kurz beschreiben, worum es geht (höchstens 2000 Zeichen).');
+			let context = null;
+			if (ctxRaw) {
+				try { context = JSON.parse(ctxRaw); } catch { context = undefined; }
+				if (!context || typeof context !== 'object' || Array.isArray(context) || ctxRaw.length > 20000 || Object.keys(context).some((k) => !['tech', 'errors', 'state'].includes(k))) return bad('context', 'report_context', 'Die technischen Angaben sind ungültig.');
+			}
+			const img = part('image');
+			const image = img == null ? null : Buffer.from(img, 'latin1');
+			if (image && !(image[0] === 0xff && image[1] === 0xd8)) return bad('image', 'report_image', 'Nur ein JPEG-Bild bis 1,5 MB.');
+			db.reports = [...(db.reports || []), { kind, text, context, image }];
+			if (db.reports.length > 10) { db.reports.pop(); return route.fulfill({ status: 429, json: { status: 429, message: 'Höchstens 10 Meldungen je Stunde – später erneut versuchen.', data: {} } }); }
+			return route.fulfill({ json: { id: `rep${db.reports.length}`, created: pbNow() } });
+		}
 		// Freunde-Paket (backend/account): öffentliche Angaben und Einwilligungsprotokoll
 		if (/\/api\/about/.test(url)) return route.fulfill({ json: db.about });
 		if (/\/api\/account\/consent/.test(url)) return route.fulfill(consentRoute(db, req));
@@ -683,7 +710,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 10, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 11, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 

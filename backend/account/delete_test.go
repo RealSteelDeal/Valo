@@ -114,6 +114,9 @@ func fillAccount(t *testing.T, u *core.Record, inviter *core.Record) fixture {
 	photo := mk(t, testApp, "body_photos", map[string]any{"user": u.Id, "client_id": fmt.Sprintf("p%d", n), "date": "2026-12-01",
 		"pose": "vorne", "width": 8, "height": 8, "file": testJPEG(t), "thumb": testJPEG(t)})
 	f.secrets = append(f.secrets, photo.GetString("file"), photo.GetString("thumb"), fmt.Sprintf(`"p%d"`, n))
+	rep := mk(t, testApp, "reports", map[string]any{"user": u.Id, "kind": "bug", "text": "Knopf reagiert nicht",
+		"context": map[string]any{"tech": map[string]any{"path": "/plan"}}, "image": testJPEG(t)})
+	f.secrets = append(f.secrets, rep.GetString("image"))
 	mk(t, testApp, "hr_imports", map[string]any{"user": u.Id, "from": "2026-12-01 16:00:00.000Z", "to": "2026-12-01 16:01:00.000Z", "n": 2,
 		"samples": map[string]any{"t": []int{0, 1}, "bpm": []int{90, 91}}})
 	keyHash := hex('d', 64)
@@ -149,7 +152,7 @@ func owned(t *testing.T, uid string) map[string]int64 {
 	out := map[string]int64{}
 	for c, field := range map[string]string{
 		"sessions": "user", "templates": "user", "exercises": "user", "activities": "user", "body_photos": "user", "hr_imports": "user",
-		"hr_keys": "user", "push_subscriptions": "user", "push_jobs": "user", "consent_log": "user", "inviters": "user",
+		"reports": "user", "hr_keys": "user", "push_subscriptions": "user", "push_jobs": "user", "consent_log": "user", "inviters": "user",
 		"invites": "created_by",
 	} {
 		n, err := testApp.CountRecords(c, dbx.HashExp{field: uid})

@@ -36,6 +36,9 @@
 	import { isNative } from '$lib/platform';
 	import TabBar from '$lib/TabBar.svelte';
 	import AppBanner from '$lib/AppBanner.svelte';
+	import ReportSheet from '$lib/ReportSheet.svelte';
+	import { reportUi } from '$lib/report.svelte.js';
+	import { installErrorLog } from '$lib/report';
 	import { showsTabs } from '$lib/nav';
 	import { canViewTransition, installSwitchGlow, moments, navTransition, reducedMotion, tabsStay, isFeier } from '$lib/motion';
 	// Schalter „Erfolge zeigen“ (Erfolge K1): aus = jede Feier sofort im Endzustand; Rückmeldungen laufen weiter
@@ -44,6 +47,9 @@
 
 	let { children } = $props();
 	let authed = $state(pb.authStore.isValid);
+	// Melden (Bug/Idee): Knopf nur angemeldet; unbehandelte Fehler für die Meldung mitschreiben (nur im Speicher).
+	$effect(() => { reportUi.authed = authed && !loginGate.pending; });
+	installErrorLog();
 	// Puls aus Apple Health: offene Importe zuordnen und den Schlüssel-Status für die Knöpfe auffrischen.
 	const hrImports = () => { if (pb.authStore.isValid) syncHrImports().catch(() => {}); };
 	const hrStart = () => { hrImports(); if (pb.authStore.isValid) refreshKeyStatus().catch(() => {}); };
@@ -189,4 +195,5 @@
 </script>
 
 {@render children()}
+{#if authed}<ReportSheet update={updated.current} />{/if}
 {#if showTabs}<AppBanner update={updated.current} blockState={updateState} quiet={!!page.error} /><TabBar />{/if}

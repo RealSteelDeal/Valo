@@ -17,7 +17,7 @@ import (
 // Konto löschen (docs/konzepte/freunde.md 3.9, D18): nur über POST /api/account/delete mit Passwort, weil
 // users.deleteRule null ist (users_auth_hardening). Eine Transaktion in fester Reihenfolge: erst die Einheiten
 // (Kaskade auf set_logs/cardio_logs), dann die eigenen Einladungen, dann das Konto (Kaskade auf exercises,
-// templates, activities, body_photos samt Dateien, push_*, hr_*, consent_log, inviters; fremde
+// templates, activities, body_photos und reports samt Dateien, push_*, hr_*, consent_log, inviters; fremde
 // invites.target/used_by werden geleert).
 // Die Reihenfolge ist nötig: PocketBase kaskadiert alphabetisch, exercises vor sessions, und set_logs.exercise
 // ist Pflicht ohne Kaskade – ein Konto mit eigener Übung samt Sätzen ließe sich sonst nicht löschen.

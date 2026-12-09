@@ -34,6 +34,7 @@
 	import CardioBlockSheet from '$lib/CardioBlockSheet.svelte';
 	import ItemSheet from '$lib/ItemSheet.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import ReportButton from '$lib/ReportButton.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
@@ -470,8 +471,11 @@
 				     in die verborgene zweite Zeile um – der Name bleibt ganz lesbar (Review E9). Als label: ein Tipp auf den Stift setzt den Cursor -->
 				<label class="enamew"><span class="enamesz" data-v={form.name || 'Routine'}><input class="ename" size="1" aria-label="Name der Routine" bind:value={form.name} maxlength="60" enterkeyhint="done" autocomplete="off" aria-invalid={!!errs.name} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></span><Pencil class="epen" aria-hidden="true" /></label>
 				<small>{metaText}</small>
+				<ReportButton class="tl-report--line ereport" />
 			</div>
 			<button class="emore" aria-label="Mehr zur Routine" onclick={() => (menu = true)}><Ellipsis aria-hidden="true" /></button>
+		{:else}
+			<ReportButton class="ereport ereport--alone" />
 		{/if}
 	</header>
 	{#if errs.name}<p class="ferr top">Name: {errs.name}</p>{/if}
@@ -667,7 +671,11 @@
 		background: color-mix(in oklch, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 		border-bottom: 1px solid var(--line);
 	}
-	.etitle { flex: 1; min-width: 0; display: grid; }
+	.etitle { position: relative; flex: 1; min-width: 0; display: grid; }
+	/* Melden: Sprechblase am rechten Ende der Unterzeile – im Fluss neben „Mehr“ schnitte sie bei 360 px den Namen ab */
+	.etitle :global(.ereport) { right: -6px; bottom: -13px; }
+	.etitle:has(:global(.ereport)) small { padding-right: 30px; }
+	.ehead :global(.ereport--alone) { margin-left: auto; margin-right: -8px; }
 	.ename {
 		grid-area: 1 / 1; width: 100%; min-width: 0; min-height: 44px; padding: 0 6px; border: 1px solid transparent; background: transparent; color: var(--heading);
 		font: var(--heading-weight) 20px/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);

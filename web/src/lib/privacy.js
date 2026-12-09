@@ -11,7 +11,8 @@
 // gezeigte Meilensteine (Kennung und Datum) in der Kategorie Trainings. Fassung 6 (Erfolge EF-3): der Schalter
 // „Erfolge zeigen“ (an/aus) am Konto, Kategorie Trainings. Fassung 7 (Erfolge EF-4): Tag, an dem „Dein Jahr“ zuletzt
 // geöffnet wurde (nur Datum), Kategorie Trainings. Fassung 8 (7. 12. 2026): „sonstige Aktivitäten“ statt „Aktivitäten
-// außerhalb des Studios“ und Ausdauer als ein Wert (auch im Wochenrückblick); keine neuen Daten.
+// außerhalb des Studios“ und Ausdauer als ein Wert (auch im Wochenrückblick); keine neuen Daten. Fassung 11
+// (9. 12. 2026, Melden): Meldungen (Bug/Idee) als eigene Kategorie, unverschlüsselt am Server, nur für den Betreiber.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -53,6 +54,10 @@ export const POLICY_CHANGES = {
 	],
 	10: [
 		'Neu: Monatsaufgabe. Am Konto liegt, welche Aufgabe du für den laufenden Monat gewählt hast und ob sie schon gefeiert wurde (nur Kennung, Monat und Datum), damit alle deine Geräte dasselbe zeigen. Den Fortschritt rechnet die App aus deinen Trainings; sie gehört zu den Trainings.'
+	],
+	11: [
+		'Neu: Melden. Über die Sprechblase oben rechts schickst du dem Betreiber einen Fehler oder eine Idee: deinen Text, optional ein Bild und technische Angaben (Stand der App, Gerät und Browser, Seite, letzte Fehlermeldungen, Zustand der App). Was mitgeht, siehst du vor dem Senden. Trainings-, Körper- und Gesundheitsdaten schickt die App dabei nicht mit – was du selbst in den Text schreibst oder im Bild zeigst, geht mit.',
+		'Meldungen liegen unverschlüsselt am Server von Valo an deinem Konto; nur der Betreiber liest sie, andere Konten und andere Dienste nicht. Sie stehen im Datenexport (ohne das Bild) und werden mit dem Konto gelöscht.'
 	]
 };
 
@@ -113,6 +118,7 @@ export const ENCRYPTION = [
 	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Notiz.',
 	'Puls aus Apple Health über den Kurzbefehl liegt bis zur Zuordnung zu einer Einheit, höchstens 14 Tage, unverschlüsselt am Server.',
 	'Der Server sieht, dass und wann du verschlüsselte Angaben speicherst; bei Fortschrittsfotos bleiben Datum, Ansicht, Bildmaße, Dateigröße, Anzahl und Zeitpunkt des Hochladens lesbar.',
+	'Meldungen über „Melden“ (Text, Bild, technische Angaben) liegen am Server unverschlüsselt, damit der Betreiber sie lesen kann.',
 	'Auf deinem Gerät speichert die App deine Angaben lesbar, damit sie ohne Netz und ohne Passphrase funktioniert; schütze das Gerät mit einem Sperrcode. Beim Abmelden löscht die App sie samt Schlüssel.',
 	'Passwörter liegen nur als Hash vor, auch der Betreiber kennt sie nicht; er und die einladende Person (mit einem Code, den sie dir gibt) können ein Passwort aber zurücksetzen. Die Verschlüsselung hängt nicht am Passwort.'
 ];
@@ -145,6 +151,7 @@ export const DATA_CATEGORIES = [
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
 	{ title: 'Mitteilungen', text: 'Mitteilungs-Abo deines Geräts sowie geplante und gesendete Mitteilungen mit Titel und Text (Pausen- und Timer-Ende, Erinnerung, Wochenrückblick).', why: 'Dich zur richtigen Zeit erinnern.' },
+	{ title: 'Meldungen', text: 'Fehler und Ideen, die du über „Melden“ schickst: dein Text, optional ein Bild (verkleinert, ohne Standort- und Kameradaten) und technische Angaben (Stand der App, Gerät und Browser, Seite, letzte Fehlermeldungen, Zustand der App) – ohne Trainings-, Körper- und Gesundheitsdaten, solange du sie nicht selbst hineinschreibst oder im Bild zeigst.', why: 'Fehler finden und die App verbessern. Nur der Betreiber liest sie.' },
 	{ title: 'Einwilligungen', text: 'Wann du welcher Fassung zugestimmt oder widersprochen hast.', why: 'Nachweis der Einwilligung (Art. 7 Abs. 1 DSGVO).' }
 ];
 export const LEGAL_BASIS = 'Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a und, weil Trainings-, Körper- und Pulsangaben Gesundheitsdaten sein können, Art. 9 Abs. 2 lit. a DSGVO).';
@@ -161,9 +168,9 @@ export const RECIPIENTS = [
 
 /** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App (Export und Konto löschen seit F4 in den Einstellungen). */
 export const RIGHTS = [
-	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur die Angaben dazu – Datum, Ansicht, Bildmaße, Zeitpunkte und ob verschlüsselt –, ohne die Bilder; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite.' },
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur die Angaben dazu – Datum, Ansicht, Bildmaße, Zeitpunkte und ob verschlüsselt –, ohne die Bilder; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite. Meldungen stehen mit Text und technischen Angaben in der Datei, ohne das Bild.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
-	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort).' },
+	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort). Einzelne Meldungen löscht der Betreiber auf Anfrage (Kontakt oben).' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },
 	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft: Gesundheitsangaben (Einschränkungen, ärztliche Klärung) mit dem Schalter unter Einstellungen → Konto → Datenschutz; Trainings-, Körper- und Pulsdaten, indem du das Konto löschst.' },
 	{ title: 'Beschwerde', way: 'Bei der Datenschutzbehörde (in Österreich: dsb.gv.at).' }
@@ -176,6 +183,7 @@ export const RETENTION = [
 	'Fortschrittsfotos: bis du sie löschst bzw. dein Konto gelöscht wird; Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird.',
 	'Protokolle des Servers (Anfragen mit IP-Adresse, zum Schutz vor Missbrauch): 5 Tage.',
 	'Gesendete Mitteilungen (Titel und Text): bis dein Konto gelöscht wird.',
+	'Meldungen (Text, Bild, technische Angaben): bis der Betreiber sie löscht, spätestens bis dein Konto gelöscht wird; Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird.',
 	'Einwilligungen: bis dein Konto gelöscht wird.',
 	'Liste gelöschter Konten (nur Konto-ID und Zeitpunkt, ohne E-Mail): bis keine Sicherung das Konto mehr enthält, plus 7 Tage, damit ein zurückgespieltes Konto wieder gelöscht wird.'
 ];
