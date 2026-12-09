@@ -31,8 +31,8 @@ import (
 	"github.com/pocketbase/pocketbase/plugins/jsvm"
 	"github.com/pocketbase/pocketbase/tools/types"
 
-	"trainingslog/account"
-	"trainingslog/vault"
+	"valo/account"
+	"valo/vault"
 )
 
 var (

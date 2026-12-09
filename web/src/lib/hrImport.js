@@ -10,7 +10,7 @@ import { isNative } from './platform.js';
 // rechnet sie wie den Gurt-Puls in die 5-s-Reihe um. Ein vorhandener Gurt-Puls wird nie still ersetzt.
 // Rein bis auf die Lade- und Schreibfunktionen unten.
 
-export const SHORTCUT_NAME = 'Trainingslog Puls';
+export const SHORTCUT_NAME = 'Valo Puls';
 export const MIN_BPM = 25;
 export const MAX_BPM = 240;
 /** Mindestüberlappung von Import und Einheit (G). */

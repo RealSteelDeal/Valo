@@ -18,12 +18,12 @@ import (
 	"github.com/pocketbase/pocketbase/tools/hook"
 	"github.com/pocketbase/pocketbase/tools/osutils"
 
-	"trainingslog/account"
-	"trainingslog/hrimport"
-	"trainingslog/photos"
-	"trainingslog/push"
-	"trainingslog/static"
-	"trainingslog/vault"
+	"valo/account"
+	"valo/hrimport"
+	"valo/photos"
+	"valo/push"
+	"valo/static"
+	"valo/vault"
 
 	_ "time/tzdata" // Zeitzonen auch im schlanken Alpine-Image
 )

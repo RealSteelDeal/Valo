@@ -11,7 +11,7 @@ import (
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 
-	"trainingslog/limit"
+	"valo/limit"
 )
 
 // Passwort vergessen ohne Mail (docs/konzepte/freunde.md 3.5, 5.2, 5.3, D11; Schnitt F7): POST /api/account/reset

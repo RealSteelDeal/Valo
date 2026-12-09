@@ -12,7 +12,7 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 ## 2 Stand jetzt
 
-- **Live:** https://training.schuetters.at, Stand von PR #139 (`dbccd55`) bzw. nach dem Merge der PR „Cardio-Werte und Cardio-Auswertung“ (Branch `claude/project-thread-al86ok`). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 10, `operator_ok` false, `ip_header`).
+- **Live:** https://training.schuetters.at, Stand nach dem Merge der PR „Cardio-Werte und Cardio-Auswertung“ (#141, 9. 12. 2026; davor #142 Name „Valo“ auch technisch). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 10, `operator_ok` false, `ip_header` true).
 - **Zuletzt gebaut:** Cardio-Werte und Cardio-Auswertung (Protokoll `docs/protokoll/2026-12-09-cardio-werte.md`): Migration `1797955200_cardio_values.js`, `cardioStats.js`, Segment „Ausdauer“ im Verlauf, Tipp `cardio_values`.
 - **Am Gerät zu prüfen:** ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar; falls nicht: `backdrop-filter` an `.stepnav` entfernen); fünf Segmente im Verlauf bei kleiner Breite.
 - **Server-Sperren:** Registrierung gebaut (F8), bleibt aber gesperrt, bis die Betreiberangaben gesetzt sind (`operator_ok`). Betreiberangaben erst nach Prüfung der Datenschutzerklärung (Nutzerentscheidung).

@@ -648,8 +648,7 @@ func TestPushIgnoresConsentAndInvites(t *testing.T) {
 	}
 }
 
-// R6: Mitteilungen nennen die App „Valo“; der alte Name steht in keinem Text mehr (technische Kennungen wie das
-// Go-Modul „trainingslog“ sind keine Texte).
+// R6: Mitteilungen nennen die App „Valo“; der alte Name steht in keinem Text mehr.
 func TestPushTextsUseAppName(t *testing.T) {
 	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
 		src, err := os.ReadFile(f)

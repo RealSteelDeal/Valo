@@ -8,7 +8,7 @@ Weg für die **Web-App** (in der iPhone-App misst der Pulsgurt selbst): Polar Fl
 
 1. **Polar Flow:** den Gurt koppeln und unter „Mehr“ → „Allgemeine Einstellungen“ → „Apple Health“ die Verbindung einschalten (Polar-Hilfe „Connecting Polar Flow with Apple Health“). Flow überträgt laut Polar die Herzfrequenz während des Trainings. In welcher Auflösung das passiert, sagt Polar nicht, deshalb gibt es den Selbsttest in Schritt 5.
 2. **Valo:** Einstellungen → „Puls & Verbindungen“ → „Puls aus Apple Health“ → „Import-Schlüssel erzeugen“. Der Schlüssel erscheint **nur dieses eine Mal**. „Kopieren“ tippen.
-3. **Kurzbefehl anlegen** wie in Abschnitt 2 beschrieben, Name genau **Trainingslog Puls**.
+3. **Kurzbefehl anlegen** wie in Abschnitt 2 beschrieben, Name genau **Valo Puls**.
 4. **Erster Lauf:** Kurzbefehle fragt nach dem Zugriff auf Health und auf das Netz. „Immer erlauben“ wählen. Bricht der Lauf bei vielen Werten ab: Einstellungen → Kurzbefehle → Erweitert → „Teilen großer Datenmengen erlauben“.
 5. Erst mit 3–5 Minuten Daten testen, dann mit einer ganzen Einheit.
 
@@ -30,13 +30,13 @@ Aktionsnamen deutsch (Handbuch iOS 26) / englisch (Handbuch iOS 27).
 
 Eine Zeile in `data` sieht so aus: `2026-12-04T16:00:03+01:00;92`.
 
-**Ohne Quellfilter** darf beim Training keine Apple Watch und kein anderes Gerät Puls nach Health schreiben, sonst mischen sich die Werte. Die Trainingslog-iPhone-App schreibt ihren Gurt-Puls zwar nach Health; eine solche Einheit hat aber schon Gurt-Puls, und den ersetzt die App nie ohne Rückfrage.
+**Ohne Quellfilter** darf beim Training keine Apple Watch und kein anderes Gerät Puls nach Health schreiben, sonst mischen sich die Werte. Die iPhone-App von Valo schreibt ihren Gurt-Puls zwar nach Health; eine solche Einheit hat aber schon Gurt-Puls, und den ersetzt die App nie ohne Rückfrage.
 
 **Je Lauf genau ein POST**, nie einer je Messung (Apple nennt Nutzungsgrenzen für viele Anfragen).
 
 ## 3. Starten
 
-- **Knopf in der App:** In der Zusammenfassung nach dem Speichern oder beim Bearbeiten einer Einheit ohne Puls steht „Puls aus Apple Health holen“. Er öffnet `shortcuts://run-shortcut?name=Trainingslog%20Puls&input=text&text=…` mit dem Zeitraum der Einheit (Start − 10 min bis Ende + 30 min) als JSON `{"v":1,"from":"…","to":"…"}`. **Ungetestet:** ob die installierte Web-App `shortcuts://` öffnen darf. Danach zur App zurückkehren, sie holt den Puls dann ab.
+- **Knopf in der App:** In der Zusammenfassung nach dem Speichern oder beim Bearbeiten einer Einheit ohne Puls steht „Puls aus Apple Health holen“. Er öffnet `shortcuts://run-shortcut?name=Valo%20Puls&input=text&text=…` mit dem Zeitraum der Einheit (Start − 10 min bis Ende + 30 min) als JSON `{"v":1,"from":"…","to":"…"}`. **Ungetestet:** ob die installierte Web-App `shortcuts://` öffnen darf. Danach zur App zurückkehren, sie holt den Puls dann ab.
 - **Kurzbefehle-App oder Widget:** ohne Eingabe nimmt der Kurzbefehl die letzten 6 Stunden. Apple rät bei großen Abfragen von Widget und Watch ab; im Zweifel in der Kurzbefehle-App starten.
 - Kommt nichts an: Vielleicht hat Polar Flow noch nicht an Health übergeben (wann das passiert, ist ungetestet) – später erneut starten und beim ersten Lauf den Selbsttest prüfen; auch die ungetesteten Filter aus Schritt 3 oder ein gesperrtes iPhone kommen in Frage. Doppelte und teilweise Läufe schaden nicht, der Server führt sie je Sekunde zusammen. Kommt etwas an, passt aber zu keiner Einheit (z. B. nur ein Wert am Rand), zeigt der Knopf Anzahl und Abstand und verweist auf „Offene Puls-Importe“.
 

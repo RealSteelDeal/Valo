@@ -1,6 +1,6 @@
 # Valo
 
-Valo (bis 6. 12. 2026 „Trainingslog“; Repository, Domain, Bundle-ID, Image und interne Kennungen heißen weiter `trainingslog`): Web-App zum Erfassen und Auswerten von Trainingseinheiten. Läuft im Browser und lässt sich als App installieren (PWA). Mehrbenutzerfähig, vorerst ein Konto.
+Valo (bis 6. 12. 2026 „Trainingslog“; seit 9. 12. 2026 heißen auch Repository, Go-Modul und Kurzbefehl so, nur Bundle-ID, Image, Container und VPS-Projekt heißen weiter `trainingslog`): Web-App zum Erfassen und Auswerten von Trainingseinheiten. Läuft im Browser und lässt sich als App installieren (PWA). Mehrbenutzerfähig, vorerst ein Konto.
 
 **Stack:** PocketBase 0.40.6 als Go-Programm (Backend, SQLite, Login, REST-API, Admin-Oberfläche, Web Push) · SvelteKit 2 + Svelte 5 als statische PWA · Docker.
 
