@@ -82,7 +82,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 		await page.getByRole('tab', { name: t }).click();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 	}
-	await expect(page.getByRole('tab')).toHaveCount(4);
+	await expect(page.getByRole('tab')).toHaveCount(5);
 
 	// Export seit E2 unter Einstellungen → „Daten“ (Konzept Einfach 3.0): hier ein Textlink, der das Akkordeon öffnet
 	await page.getByRole('link', { name: 'Alle Einheiten als CSV: Einstellungen → Daten' }).click();
@@ -94,8 +94,8 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv.charCodeAt(0)).toBe(0xfeff);
 	const lines = csv.slice(1).trim().split('\r\n');
-	expect(lines[0]).toBe('Datum;Einheit;Phase;Typ;Übung / Gerät;Satz;kg;Wdh;Minuten;Schulter;Status;km/h;Steigung %;Watt;Ø Puls;Anstrengung;Puls Ø Einheit;Puls max Einheit;Sekunden;Satzart;RIR;Versagen;Strecke km;Intensität'); // P4-2: zwei Spalten am Ende
-	expect(lines.every((l) => l.split(';').length === 24)).toBe(true);
+	expect(lines[0]).toBe('Datum;Einheit;Phase;Typ;Übung / Gerät;Satz;kg;Wdh;Minuten;Schulter;Status;km/h;Steigung %;Watt;Ø Puls;Anstrengung;Puls Ø Einheit;Puls max Einheit;Sekunden;Satzart;RIR;Versagen;Strecke km;Intensität;Stufe;U/min;Schritte/min;Schritte'); // P4-2 und Cardio-Werte: Spalten am Ende
+	expect(lines.every((l) => l.split(';').length === 28)).toBe(true);
 	expect(lines.some((l) => l.includes(';Außerhalb;'))).toBe(false); // ohne Aktivitäten keine Zeile „Außerhalb“
 	expect(lines.filter((l) => /^[^;]*;[^;]*;[^;]*;Satz;/.test(l))).toHaveLength(4);
 	expect(lines.filter((l) => l.includes(';Aufwärmen;'))).toHaveLength(1);

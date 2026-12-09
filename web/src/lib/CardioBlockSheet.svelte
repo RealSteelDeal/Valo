@@ -5,7 +5,7 @@
 	// Änderungen gehen als Teil-Objekt an onset; der Blockname folgt der Rolle, bis er von Hand geändert wurde.
 	import BottomSheet from './BottomSheet.svelte';
 	import Stepper from './Stepper.svelte';
-	import { ACTIVITIES, activityFields, ROWING_HINT } from './cardio.js';
+	import { ACTIVITIES, presetFields, ROWING_HINT } from './cardio.js';
 	import ActivityIcon from './ActivityIcon.svelte';
 	import { ROLES, roleName } from './routine.js';
 	import { holder } from './gesture.js';
@@ -59,11 +59,11 @@
 				{#if err('minutes')}<small class="ferr">{err('minutes')}</small>{/if}
 			</div>
 
-			{#if activityFields(b.activity).length}
+			{#if presetFields(b.activity).length}
 				<div class="fld">
 					<span class="lbl">Intensität (optional)</span>
 					<div class="ints">
-						{#each activityFields(b.activity) as f (f)}
+						{#each presetFields(b.activity) as f (f)}
 							<label>
 								<span>{FIELD[f][0]}</span>
 								<input inputmode="decimal" enterkeyhint="done" placeholder={FIELD[f][1]} value={b[f]} aria-invalid={!!err(f)} oninput={(e) => set({ [f]: e.currentTarget.value })} />

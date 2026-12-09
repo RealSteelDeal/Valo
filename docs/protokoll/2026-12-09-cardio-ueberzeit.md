@@ -15,12 +15,11 @@ Auftrag des Nutzers: Cardio, das länger dauert als eingestellt (z. B. 20 statt 
 
 ## Stufe am Crosstrainer
 
-- Bisher nur Watt. Neu `cardio_logs.level` (Migration `1797955200_cardio_level.js`, 0–30 ganzzahlig, 0 = keine Angabe), Feld „Stufe“ in Einheit, Abschluss und Bearbeiten, nur am Crosstrainer. Obergrenze 30 (G), damit 20 wie 25 Stufen passen.
-- Nur additiv: ältere Clients kennen das Feld nicht und lassen es stehen. Im Datenexport (`exportFields`), nicht im CSV, nicht in der Kalorienrechnung (das Compendium kennt für den Crosstrainer nur einen Wert).
+- Revision (9. 12. 2026, vor dem Merge): Das eigene Feld „Stufe“ dieses PR (Migration `1797955200_cardio_level.js`, 1–30) ist entfallen, weil PR #141 „Cardio-Werte“ inzwischen `cardio_logs.level` (0–40) samt Feld „Stufe“ über `1797955200_cardio_values.js` auf main gebracht hat. Zwei Migrationen mit demselben Feld wären gescheitert; dieser PR enthält nur noch die Überzeit. Antwort des Nutzers zur Skala (mindestens 20, vielleicht 25 Stufen) steht in HANDOFF Abschnitt 3.
 - iOS: kein nativer Teil.
 
 ## Tests
 
-- `sections.test.js` (gelaufene Zeit, Überzeit, Rückfrage), `cardio.test.js` (Stufe), `cardline.test.js`, `edit.test.js` angepasst.
-- `fortschritt.spec.js`: Überzeit mit Uhr, Pause und Weiter, Rückfrage mit beiden Antworten, gespeicherte Minuten, Ende beim Schrittwechsel; `cardio-alt.spec.js`: Stufe erfassen und ändern.
+- `sections.test.js` (gelaufene Zeit, Überzeit, Rückfrage), `cardline.test.js`, `edit.test.js` angepasst.
+- `fortschritt.spec.js`: Überzeit mit Uhr, Pause und Weiter, Rückfrage mit beiden Antworten, gespeicherte Minuten, Ende beim Schrittwechsel.
 - Go: `TestExportAllowlistMatchesSchema` mit dem neuen Feld.

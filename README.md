@@ -40,7 +40,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 | `templates` | Routinen: Blöcke (Cardio, Übungen, Checkliste, Dehnen; `format` 2), archiviert. Die globalen Standardvorlagen haben noch Phasen und dienen als Startpunkt | global oder eigene |
 | `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf, Quelle Gurt oder Apple Health) | nur eigene |
 | `set_logs` | Satz: Übung, Satznummer (fortlaufend inkl. Aufwärm- und Drop-Sätzen), kg, Wdh oder Sekunden, Satzart (`type`: Arbeitssatz, Aufwärmen, Drop), Versagen (`failure`), Reserve (`rpe` = 10 − RIR) | über die Einheit |
-| `cardio_logs` | Cardio: Rolle (Aufwärmen/Ausdauer/Cool-down), Merkmal Zone 2 (nur noch für alte Clients), Gerät, Minuten, Distanz, Puls | über die Einheit |
+| `cardio_logs` | Cardio: Rolle (Aufwärmen/Ausdauer/Cool-down), Merkmal Zone 2 (nur noch für alte Clients), Gerät, Minuten, Distanz, Watt, Tempo, Stufe, U/min, Schritte, Puls | über die Einheit |
 | `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung), `load_steps` (kleinster Gewichtsschritt je Übung), `coach` (Trainingsprofil: Erfahrung, Alltag, Tage und Zeit, Ziele, Schwerpunkt, Geräte, Einschränkungen, Vorlieben), `tips` (Tipps an/aus, gesehen/ausgeblendet); `phase_log` nur noch als Rückfall | nur eigenes; anlegen nur der Admin |
 | `push_subscriptions`, `push_jobs`, `push_keys` | Geräte, geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
 | `hr_imports` | Puls aus Apple Health, vom Kurzbefehl gesendet und noch keiner Einheit zugeordnet (höchstens 14 Tage) | lesen/löschen nur eigene; anlegen nur über `/api/hr/import` |
@@ -121,6 +121,7 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Trainer: Trainingsprofil mit Einschränkungen („Meiden“, „mit Behandlungsteam klären“), Sätze je Muskelgruppe, Plan-Check, Tipps mit Quellen, Planvorschlag, Plan aktualisieren, Ziele als Stellschrauben, „Was fällt schwer?“
 - [x] Onboarding für neue Konten mit Plan-Vorschlag
 - [x] Kraft und Ausdauer als ein Topf (alle Cardio-Minuten und sonstige Aktivitäten gegen das Soll)
+- [x] Cardio-Werte je Gerät (Distanz, U/min, Stufe, Steigung, Schritte) mit Vorschlag „Zuletzt …“, Verlauf „Ausdauer“ mit Bestwerten je Gerät
 - [x] Startseite: Heute bzw. „Als Nächstes“, Woche mit Ringen und Serie, Schnellzugriff; Verlauf mit Serienpfad, Kennzahlen, Übungen, Schulter, Einheiten; CSV- und JSON-Export
 - [x] Erfolge: Serie pausieren, Meilensteine, „Woche geschafft“, Bestwerte in Gold, „Dein Jahr“; abschaltbar
 - [x] Körper: Gewicht, Umfänge, eigene Messwerte, Ø 7 Tage, Ziel mit Zwischenzielen, BMI, Fortschrittsfotos, sonstige Aktivitäten

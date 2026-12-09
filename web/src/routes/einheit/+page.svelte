@@ -15,7 +15,8 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
-	import { activitiesFor, activityFields, cardioDetails, DETAIL_LABELS, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
+	import { activitiesFor, activityFields, cardFields, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
+	import { cardioParts, partsOf, findCardioRecords, lastCardioValues } from '$lib/cardioStats';
 	import { rpeLabel } from '$lib/metrics';
 	import { LIMIT, validKg, validReps, validSeconds } from '$lib/edit';
 	import * as hrm from '$lib/hr';
@@ -164,6 +165,20 @@
 	// Verlauf einmal beim Laden (tl-stats + Outbox + eben hochgeladene, ohne diese Einheit): Rückstufung und Bestwert live.
 	const pastEntries = knownEntries(cachedStatsData(), catalog);
 	const history = pastEntries.flatMap((e) => e.sets);
+	// Cardio-Werte: Vorschlag „Zuletzt …“ aus dem letzten Teil am selben Gerät (nichts wird still übernommen)
+	const pastCardio = cardioParts(pastEntries);
+	const lastCardio = new Map();
+	function suggestionFor(p, fields) {
+		if (!p?.device) return null;
+		if (!lastCardio.has(p.device)) lastCardio.set(p.device, lastCardioValues(pastCardio, p.device));
+		return lastSuggestion(p.device, p, lastCardio.get(p.device), fields);
+	}
+	function takeSuggestion(p, sug) {
+		applySuggestion(p, sug);
+		persist();
+	}
+	// Teil schon gelaufen (Timer gestartet bzw. Zeit verbraucht): dann fragt die Karte auch die Ergebnisse vom Display
+	const ranTimer = (it) => { const t = s.timers[it.id]; return !!s.checks[it.id] || (!!t && (!!t.since || t.left < secOf(it))); };
 	const recentCache = new Map();
 	function recentOf(key) {
 		if (!recentCache.has(key)) recentCache.set(key, recentWorkSets(pastEntries, key));
@@ -1211,6 +1226,7 @@
 			kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
 			records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
+			cardioRecords: findCardioRecords(partsOf(cardio, s.startedAt), cardioParts(before)).slice(0, 3),
 			...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
 			...milestonesOf({ entry, before, known, cache, tracking })
 		});
@@ -1600,10 +1616,15 @@
 									</div>
 								{/if}
 								{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
-								{#if activityFields(p.device).length}
+								{@const cf = cardFields(p.device, p, ranTimer(it))}
+								{#if cf.length}
+									{@const sug = timer(it).since ? null : suggestionFor(p, cf)}
+									{#if sug}
+										<p class="lastline" data-last={it.id}><span>Zuletzt: {sug.text}</span><button class="tl-textbtn" aria-label="Werte von zuletzt übernehmen: {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button></p>
+									{/if}
 									<div class="nums">
-										{#each activityFields(p.device) as f (f)}
-											<label>{DETAIL_LABELS[f]} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{DETAIL_LABELS[f]} {label}" /></label>
+										{#each cf as f (f)}
+											<label>{detailLabel(f, p.device)} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
 										{/each}
 									</div>
 								{/if}
@@ -1718,10 +1739,13 @@
 									<div class="nums">
 										<label>Minuten <input inputmode="decimal" placeholder={String(partAuto(id))} bind:value={p.minutes} onchange={persist} aria-label={minLabel(x)} /></label>
 										{#each activityFields(p.device) as f (f)}
-											<label>{DETAIL_LABELS[f]} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{DETAIL_LABELS[f]} {label}" /></label>
+											<label>{detailLabel(f, p.device)} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
 										{/each}
 										<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="optional" /></label>
 									</div>
+									{#each [suggestionFor(p)].filter(Boolean) as fsug (fsug.text)}
+										<p class="lastline" data-last={id}><span>Zuletzt: {fsug.text}</span><button class="tl-textbtn" aria-label="Werte von zuletzt übernehmen: {label}" onclick={() => takeSuggestion(p, fsug)}>Übernehmen</button></p>
+									{/each}
 									{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="{label} entfernen">Gerät entfernen</button>{/if}
 								</div>
 							</Disclosure>
@@ -2152,6 +2176,8 @@
 	.acts button[aria-pressed='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.hintline { margin: 0; font-size: 13px; color: var(--mute); }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
+	.lastline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 0; font-size: 13px; color: var(--mute); }
+	.lastline span { min-width: 0; }
 	.nums label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	.last { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 2px; text-align: left; padding: 0; min-height: 44px; background: transparent; border: 0; color: var(--info-ink); font-size: 14px; font-weight: 600; }

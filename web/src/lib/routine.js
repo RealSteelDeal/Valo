@@ -1,6 +1,6 @@
 import { pb } from './pb.js';
 import { ROUTINE_FORMAT, fromLegacy, ownKey } from './data.js';
-import { ACTIVITIES, activityFields, cardioDetails } from './cardio.js';
+import { ACTIVITIES, presetFields, cardioDetails } from './cardio.js';
 import { newId, trackingOf, createWithKey, defaultTarget } from './exercises.js';
 import { move } from './reorder.js';
 import { TRANSITION_SEC, BLOCK_CHANGE_SEC } from './steps.js';
@@ -379,7 +379,7 @@ export function validateRoutine(form, exercises) {
 			if (!between(b.minutes, 1, 180)) err[`${p}.minutes`] = '1–180 min';
 			if (!ROLE_KEYS.includes(b.role)) err[`${p}.role`] = 'Rolle wählen';
 			if (b.activity && !ACTIVITIES.some((a) => a.key === b.activity)) err[`${p}.activity`] = 'Aktivität wählen';
-			for (const f of activityFields(b.activity)) {
+			for (const f of presetFields(b.activity)) {
 				const [lo, hi, text] = INTENSITY[f];
 				if (String(b[f] ?? '').trim() !== '' && !decBetween(b[f], lo, hi)) err[`${p}.${f}`] = text;
 			}

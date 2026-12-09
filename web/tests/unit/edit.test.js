@@ -57,7 +57,7 @@ test('Änderungen: Einheit, Satz ändern/löschen/neu, neu nummeriert, Cardio, V
 		{ col: 'set_logs', op: 'update', id: 'l2', data: { set_no: 1, kg: 62.5, reps: 14, type: '', failure: false, rpe: 0 } },
 		{ col: 'set_logs', op: 'create', data: { session: 's1', exercise: exId('lz'), set_no: 2, kg: 35, reps: 13, type: '', failure: false, rpe: 0 } },
 		{ col: 'cardio_logs', op: 'delete', id: 'c1' },
-		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'main', phase: 'ausdauer', device: 'rad', minutes: 30, speed_kmh: 0, incline_pct: 0, watts: 0, level: 0, avg_hr: 0 } }
+		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'main', phase: 'ausdauer', device: 'rad', minutes: 30, speed_kmh: 0, incline_pct: 0, watts: 0, level: 0, rpm: 0, spm: 0, steps: 0, distance_km: 0, avg_hr: 0 } }
 	]);
 });
 
@@ -124,7 +124,7 @@ test('Cardio-Details: Aktivität wechseln entfernt unpassende Angaben, Puls blei
 	f.cardio[1].speed_kmh = '5,5';
 	f.cardio[1].incline_pct = '8';
 	assert.deepEqual(buildChanges('s1', orig, f, exIdByKey), [
-		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'main', phase: 'ausdauer', device: 'laufband_gehen', minutes: 28, speed_kmh: 5.5, incline_pct: 8, watts: 0, level: 0, avg_hr: 128 } }
+		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'main', phase: 'ausdauer', device: 'laufband_gehen', minutes: 28, speed_kmh: 5.5, incline_pct: 8, watts: 0, level: 0, rpm: 0, spm: 0, steps: 0, distance_km: 0, avg_hr: 128 } }
 	]);
 });
 
@@ -153,7 +153,7 @@ test('Cardio-Art im Formular: drei Werte nach der Rolle (ein Topf seit 7. 12. 20
 	const g = clone(f);
 	setCardioType(g.cardio[1], 'cool');
 	assert.deepEqual(buildChanges('s1', f, g, exIdByKey), [
-		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'cool', phase: 'aufwaermen', device: 'rad', minutes: 28, speed_kmh: 0, incline_pct: 0, watts: 0, level: 0, avg_hr: 0 } }
+		{ col: 'cardio_logs', op: 'update', id: 'c2', data: { role: 'cool', phase: 'aufwaermen', device: 'rad', minutes: 28, speed_kmh: 0, incline_pct: 0, watts: 0, level: 0, rpm: 0, spm: 0, steps: 0, distance_km: 0, avg_hr: 0 } }
 	]);
 });
 

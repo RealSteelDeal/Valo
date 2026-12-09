@@ -4,7 +4,7 @@ import { showsTabs, activeTab, normPath, TAB_PATHS, VERLAUF_TABS, verlaufHref, l
 
 test('Tabs (Verschlanken V20 b): Start · Plan · Verlauf · Körper · Einstellungen; Schulter bleibt als Segment', () => {
 	assert.deepEqual(TAB_PATHS, ['/', '/plan', '/verlauf', '/koerper', '/einstellungen']);
-	assert.deepEqual(VERLAUF_TABS.map(([, l]) => l), ['Überblick', 'Übungen', 'Schulter', 'Einheiten']);
+	assert.deepEqual(VERLAUF_TABS.map(([, l]) => l), ['Überblick', 'Übungen', 'Ausdauer', 'Schulter', 'Einheiten']);
 });
 
 test('Tab-Leiste: Tab-Seiten, Unterseiten und alte Pfade, nicht im Routineneditor und in der Einheit', () => {

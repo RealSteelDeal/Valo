@@ -15,6 +15,8 @@ import { readProfile } from './profile.js';
 import { cachedPhaseLog, phaseAt, dayKey } from './phase.js';
 import { routineFingerprint } from './plantrace.js';
 import { planEntry, isOwnRoutine } from './planentry.js';
+import { activityLabel, activityFields, detailLabel } from './cardio.js';
+import { cardioParts, devicesWithoutValues } from './cardioStats.js';
 
 // Tipps (Bericht 7.5): wenige Regeln mit geprüften Quellen, Mindestdaten und Cooldown, höchstens ein Tipp je
 // Fläche. Nie in Push, lokalen Mitteilungen, CSV oder Apple Health. Zustand am Konto (users.tips):
@@ -630,6 +632,22 @@ export const TIPS = [
 		}
 	},
 	{
+		// Cardio-Werte (9. 12. 2026): ohne Watt, Stufe, Tempo oder Distanz bleibt die Ausdauer-Auswertung leer. Schwellen (G).
+		id: 'cardio_values', cat: 'leistung', surfaces: ['start', 'auswertung'], cooldownDays: 30, sources: ['G'],
+		minData: (ctx) => cardioParts(ctx.entries).length >= 3,
+		when(ctx) {
+			const devices = devicesWithoutValues(cardioParts(ctx.entries), { now: ctx.now });
+			if (!devices.length) return null;
+			const names = devices.map((d) => activityLabel(d));
+			return {
+				title: 'Werte am Gerät eintragen',
+				text: `Trag bei ${names.join(' und ')} Werte wie ${detailsHint(devices[0])} ein. Dann zeigt „Verlauf“ unter „Ausdauer“ deinen Fortschritt und Bestwerte.`,
+				link: { href: '/verlauf?tab=ausdauer', label: 'Ausdauer ansehen' },
+				data: { lines: [`${names.join(', ')}: in den letzten 4 Wochen mindestens 3 Teile ohne Werte`, 'Die Werte sind freiwillig; die App schlägt beim nächsten Mal die von zuletzt vor.'] }
+			};
+		}
+	},
+	{
 		id: 'sitting', cat: 'alltag', surfaces: ['start'], cooldownDays: 14, sources: [6, 3],
 		minData: (ctx) => ctx.coach.work === 'sitzend',
 		when(ctx) {
@@ -643,6 +661,8 @@ export const TIPS = [
 		}
 	}
 ];
+
+const detailsHint = (device) => activityFields(device).slice(0, 2).map((f) => detailLabel(f, device)).join(' oder ');
 
 /** Kategorien mit mindestens einer Regel (Einstellungen → Tipps zeigt nur diese). */
 export const ACTIVE_TIP_CATS = TIP_CATS.filter((c) => TIPS.some((t) => t.cat === c.key));

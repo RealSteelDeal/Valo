@@ -38,6 +38,10 @@
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext, tipsState } from '$lib/tips';
 	import { VERLAUF_TABS } from '$lib/nav';
+	import { cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, pulseTrend, pulseTrendText, metricText, METRICS as CARDIO_METRICS, PERIODS } from '$lib/cardioStats';
+	import { detailsText, activityFields } from '$lib/cardio';
+	import ActivityIcon from '$lib/ActivityIcon.svelte';
+	import Chip from '$lib/Chip.svelte';
 	import SessionList from '$lib/SessionList.svelte';
 	import EmptyState from '$lib/EmptyState.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
@@ -194,6 +198,24 @@
 	const REP_LIMIT = 10;
 	const metricDef = $derived(metrics.find((m) => m[0] === metric) || metrics[0]);
 	const shoulder = $derived(shoulderSeries(entries));
+	// Segment „Ausdauer“ (9. 12. 2026): Cardio-Teile je Gerät wie die Übungen bei Kraft. Geräte nach Nutzung, Zeitraum
+	// filtert Verlauf, Summen und Tabelle; Bestwerte und der Puls-Vergleich gelten über alle Zeit.
+	let cDev = $state('');
+	let cPeriod = $state('');
+	let cMetric = $state('');
+	const cParts = $derived(cardioParts(entries));
+	const cTabs = $derived(deviceTabs(cParts));
+	const cDevice = $derived(cTabs.some((t) => t.key === cDev) ? cDev : cTabs[0]?.key || '');
+	const cShown = $derived(inPeriod(cParts, cPeriod, new Date()));
+	const cMetrics = $derived(metricsFor(cDevice, cShown));
+	const cKey = $derived(cMetrics.includes(cMetric) ? cMetric : cMetrics[0] || 'minutes');
+	const cSeries = $derived(cardioSeries(cShown, cDevice, cKey));
+	const cTotals = $derived(cardioTotals(cShown, cDevice));
+	const cBests = $derived(cardioBests(cParts, cDevice));
+	const cTrend = $derived(pulseTrendText(pulseTrend(cParts, cDevice), fmtDay));
+	// Gerät mit eigenen Feldern, aber noch ohne Hauptwert: Hinweis, wo die Werte eingetragen werden
+	const cNoValues = $derived(!!cDevice && activityFields(cDevice).length > 0 && !mainMetric(cDevice, cParts) && !cParts.some((p) => p.device === cDevice && p.distance_km > 0));
+	const cRows = $derived(cShown.filter((p) => p.device === cDevice).reverse());
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);
 	const pendingActs = $derived(activities.filter((a) => a.pending).length);
 	// Sätze je Muskelgruppe: laufende Woche und Ø der abgeschlossenen Wochen (höchstens 4)
@@ -215,7 +237,7 @@
 		return { rows: volumeRows({ soll, ist, avg }), labels: { name: 'Gruppe', soll: 'Soll', ist: 'diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` }, focusNotes };
 	});
 	// Tipps: je Abschnitt höchstens einer, einmal gewählt, sobald die Daten da sind (Übung: je gewählter Übung).
-	let sectionTips = $state({ woche: null, schulter: null });
+	let sectionTips = $state({ woche: null, schulter: null, ausdauer: null });
 	let exTip = $state(null);
 	let tipsPicked = false;
 	let exTipKey = null;
@@ -229,7 +251,8 @@
 		const ctx = untrack(tipCtx);
 		sectionTips = {
 			woche: pickTips(ctx, 'auswertung', { only: ['soll_missed', 'fatigue'] })[0] || null,
-			schulter: pickTips(ctx, 'auswertung', { only: ['shoulder_rise'] })[0] || null
+			schulter: pickTips(ctx, 'auswertung', { only: ['shoulder_rise'] })[0] || null,
+			ausdauer: pickTips(ctx, 'auswertung', { only: ['cardio_values'] })[0] || null
 		};
 	});
 	$effect(() => {
@@ -243,6 +266,7 @@
 		u.searchParams.set('tab', tab);
 		for (const k of NOTICE_PARAMS) u.searchParams.delete(k);
 		if (tab === 'uebung') u.searchParams.set('u', exKey); else u.searchParams.delete('u');
+		if (tab === 'ausdauer' && cDevice) u.searchParams.set('g', cDevice); else u.searchParams.delete('g');
 		replaceState(u, {});
 	}
 	function setTab(t) { tab = t; syncUrl(); ensureData(); }
@@ -330,6 +354,7 @@
 		if (q.get('tab') === 'export') { goto('/einstellungen#daten', { replaceState: true }); return; }
 		tab = TABS.some((t) => t[0] === q.get('tab')) ? q.get('tab') : 'woche';
 		if (q.get('u')) exKey = q.get('u');
+		if (q.get('g')) cDev = q.get('g');
 		ensureData();
 	});
 
@@ -364,6 +389,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Activity from '@lucide/svelte/icons/activity';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Segment from '$lib/Segment.svelte';
 </script>
@@ -661,6 +687,72 @@
 				{:else}
 					<EmptyState icon={Dumbbell} size="small" text="Für diese Übung gibt es noch keine erfassten Sätze." class="vempty" />
 				{/if}
+			{:else if tab === 'ausdauer'}
+				<TipCard tip={sectionTips.ausdauer} compact class="sec-tip" />
+				{#if cTabs.length}
+					<section class="ctl">
+						<div class="cchips" role="radiogroup" aria-label="Gerät">
+							{#each cTabs as t (t.key)}<Chip checked={cDevice === t.key} onclick={() => { cDev = t.key; syncUrl(); }}><ActivityIcon key={t.key} />{t.label}</Chip>{/each}
+						</div>
+						<Segment options={PERIODS.map(([key, label]) => ({ key, label }))} value={cPeriod} label="Zeitraum" size="sm" onchange={(v) => (cPeriod = v)} />
+						{#if cMetrics.length > 1}
+							<div class="cchips" role="radiogroup" aria-label="Wert">
+								{#each cMetrics as k (k)}<Chip checked={cKey === k} onclick={() => (cMetric = k)}>{CARDIO_METRICS[k].label}</Chip>{/each}
+							</div>
+						{/if}
+					</section>
+					{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, Stufe, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
+					{#if cSeries.length}
+						<section data-testid="cardio-chart">
+							<h3>{CARDIO_METRICS[cKey].title}</h3>
+							<LineChart
+								points={cSeries.map((p) => ({ date: p.date, value: p.value, pending: p.pending }))}
+								label="{cTabs.find((t) => t.key === cDevice)?.label}: {CARDIO_METRICS[cKey].label} über {cSeries.length} Teile"
+								unit={CARDIO_METRICS[cKey].unit}
+								fmt={(v) => (CARDIO_METRICS[cKey].fmt ? CARDIO_METRICS[cKey].fmt(v) : fmtNum(v, CARDIO_METRICS[cKey].digits ?? 1))}
+							/>
+							<div class="facts">
+								<div><span class="k">Zuletzt</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value)}</b></div>
+								<div><span class="k">Dauer</span><b>{fmtNum(cTotals.minutes, 0)}&nbsp;min</b></div>
+								<div><span class="k">{cTotals.distance ? 'Distanz' : 'Teile'}</span><b>{#if cTotals.distance}{fmtNum(cTotals.distance, 1)}&nbsp;km{:else}{cTotals.count}{/if}</b></div>
+							</div>
+						</section>
+					{:else}
+						<p class="mute cnote">In diesem Zeitraum gibt es keine Teile mit diesem Gerät.</p>
+					{/if}
+					{#if cTrend}<p class="ctrend" data-testid="cardio-pulse"><HeartPulse aria-hidden="true" /><span>{cTrend}</span></p>{/if}
+					{#if cBests.length}
+						<section class="cbest" data-testid="cardio-bests">
+							<SectionTitle icon={Trophy} level={3} title="Bestwerte" intro={'Bester Teil je Wert über die ganze Zeit. Watt, Tempo, Stufe und Schritte pro Minute zählen ab 10\u00a0min.'} />
+							<div class="tablewrap">
+								<table class="reps">
+									<thead><tr><th>Wert</th><th>Bestwert</th><th>Datum</th></tr></thead>
+									<tbody>
+										{#each cBests as b (b.key)}
+											<tr><td><Trophy class="cup" aria-hidden="true" />{b.label}</td><td>{b.text}</td><td>{fmtDay(b.date)}</td></tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						</section>
+					{/if}
+					{#if cRows.length}
+						<Disclosure summary="Werte als Tabelle">
+							<div class="tablewrap">
+								<table>
+									<thead><tr><th>Datum</th><th>min</th><th>Werte</th><th>Ø&nbsp;Puls</th></tr></thead>
+									<tbody>
+										{#each cRows as p, i (i)}
+											<tr class:pending={p.pending}><td>{fmtDay(p.date)}</td><td>{fmtNum(p.minutes, 0)}</td><td class="nm">{detailsText(p.device, p)}</td><td>{p.avg_hr || ''}</td></tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						</Disclosure>
+					{/if}
+				{:else}
+					<EmptyState icon={HeartPulse} size="small" text="Hier erscheint deine Ausdauer je Gerät: Verlauf, Bestwerte und Distanz. Die Werte trägst du in der Einheit am Timer oder im Abschluss ein." class="vempty" />
+				{/if}
 			{:else if tab === 'schulter'}
 				<TipCard tip={sectionTips.schulter} compact class="sec-tip" />
 				{#if shoulder.length}
@@ -707,10 +799,11 @@
 <style>
 	/* Klebt unter der Titelleiste (F2 b, --mini-bar-h), sonst verdeckte die Leiste die Reiter */
 	.tabs {
-		position: sticky; top: calc(env(safe-area-inset-top) + var(--mini-bar-h)); z-index: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+		position: sticky; top: calc(env(safe-area-inset-top) + var(--mini-bar-h)); z-index: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
 		margin: 16px 0 4px; padding: 4px; background: var(--soft); border-radius: var(--radius-control);
 	}
-	.tabs button { border: 0; background: transparent; padding: 0 2px; font-size: 14px; }
+	/* fünf Segmente (seit „Ausdauer“): Schrift folgt der Breite, damit „Überblick“ und „Einheiten“ bei 360 px passen */
+	.tabs button { border: 0; background: transparent; padding: 0; font-size: clamp(12px, 3.4vw, 14px); min-width: 0; }
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
 	.status { margin: 10px 0 0; }
 	:global(.sec-tip) { margin-top: 12px; }
@@ -787,6 +880,12 @@
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
 	.small { font-size: 13px; margin: 8px 0 0; }
 	.ctl { display: grid; gap: 12px; }
+	.cchips { display: flex; flex-wrap: wrap; gap: 8px; }
+	.cbest :global(.cup) { vertical-align: -3px; margin-right: 6px; }
+	.cchips :global(.act-ico) { width: 18px; height: 18px; margin-right: 6px; flex: none; }
+	.cnote { margin: 12px 0 0; font-size: 14px; line-height: 1.45; }
+	.ctrend { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: var(--foreground); }
+	.ctrend :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	.field { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
 	.field select { width: 100%; color: var(--ink); }
 	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
