@@ -323,6 +323,28 @@ export async function preparePhoto(file) {
 	}
 }
 
+/**
+ * Beliebiges Bild → JPEG-Bytes (ArrayBuffer) mit höchstens `max` px Kante und `limit` Byte, ohne Metadaten
+ * (Bild an einer Meldung, report.js). Fehler wie preparePhoto.
+ */
+export async function prepareImage(file, max = MAX_EDGE, limit = ENCODE_FILE_BYTES) {
+	const { img, url } = await loadImage(file);
+	try {
+		const w = img.naturalWidth;
+		const h = img.naturalHeight;
+		if (!w || !h) throw new PhotoError('format');
+		if (w * h > MAX_SOURCE_PIXELS) throw new PhotoError('size');
+		const size = fitSize(w, h, max);
+		const out = await encode(img, { sx: 0, sy: 0, sw: w, sh: h }, size.width, size.height, limit);
+		return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+	} catch (e) {
+		throw e instanceof PhotoError ? e : new PhotoError('size');
+	} finally {
+		URL.revokeObjectURL(url);
+		img.src = '';
+	}
+}
+
 export const jpegBlob = (bytes) => new Blob([bytes], { type: 'image/jpeg' });
 
 // ——— Liste (rein) ———

@@ -102,6 +102,7 @@ type exportDoc struct {
 	PushSubscriptions []map[string]any `json:"push_subscriptions"`
 	PushJobs          []map[string]any `json:"push_jobs"`
 	Invites           []map[string]any `json:"invites"`
+	Reports           []map[string]any `json:"reports"`
 	Sessions          []map[string]any `json:"sessions"`
 }
 
@@ -167,7 +168,7 @@ func TestExportContent(t *testing.T) {
 	for name, n := range map[string]int{"consent_log": len(doc.ConsentLog), "templates": len(doc.Templates),
 		"exercises": len(doc.Exercises), "activities": len(doc.Activities), "body_photos": len(doc.BodyPhotos), "hr_imports": len(doc.HrImports),
 		"push_subscriptions": len(doc.PushSubscriptions), "push_jobs": len(doc.PushJobs), "invites": len(doc.Invites),
-		"sessions": len(doc.Sessions)} {
+		"reports": len(doc.Reports), "sessions": len(doc.Sessions)} {
 		if n != 1 {
 			t.Errorf("%s: %d Einträge, erwartet 1", name, n)
 		}
@@ -193,6 +194,15 @@ func TestExportContent(t *testing.T) {
 	if p := doc.BodyPhotos[0]; strings.Join(keysOf(p), ",") != strings.Join(wantPhoto, ",") || p["encrypted"] != false ||
 		p["date"] != "2026-12-01" || p["pose"] != "vorne" || p["width"] != float64(8) {
 		t.Errorf("Foto: %v", p)
+	}
+	// Meldungen (Melden, Fassung 11): Text und technische Angaben, vom Bild nur, dass es eines gibt.
+	wantReport := append([]string{"has_image"}, exportFields["reports"]...)
+	sort.Strings(wantReport)
+	if r := doc.Reports[0]; strings.Join(keysOf(r), ",") != strings.Join(wantReport, ",") || r["has_image"] != true ||
+		r["kind"] != "bug" || r["text"] != "Knopf reagiert nicht" {
+		t.Errorf("Meldung: %v", r)
+	} else if ctx, _ := r["context"].(map[string]any); ctx["tech"] == nil {
+		t.Errorf("Meldung, context: %v", r["context"])
 	}
 	if c := doc.ConsentLog[0]; c["kind"] != "a" || c["given"] != true || c["text"] != "a1" || c["source"] != "register" {
 		t.Errorf("Einwilligung: %v", c)

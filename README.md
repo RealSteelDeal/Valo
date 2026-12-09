@@ -61,7 +61,8 @@ Puls aus Apple Health (Web-App): Der Kurzbefehl sendet die Messungen mit einem I
 5. Admin anlegen: `docker exec trainingslog /pb/pocketbase superuser upsert ADMIN_EMAIL PASSWORT --dir /pb/pb_data`
 6. Unter `https://training.schuetters.at/_/` anmelden, in `users` dein Konto anlegen. Eine Selbstregistrierung gibt es nicht (`users.createRule` = nur Superuser, Migration `1796918800_users_no_signup.js`); weitere Konten legt der Admin ebenso hier an (Passwort mindestens 10 Zeichen). Löschen kann ein Konto sich nicht über die Records-API (`users.deleteRule` null), nur über die eigene Route `POST /api/account/delete` mit Passwort (Oberfläche ab F4) oder durch den Admin hier. Der Admin-Weg schreibt keine Lösch-Liste: Ein so gelöschtes Konto käme mit einer älteren Sicherung zurück. Die Sperre wirkt nur nach vorne: Konten, die sich vor dem Ausrollen dieser Migration selbst registriert haben, bleiben bestehen und können sich weiter anmelden. Nach dem ersten Ausrollen deshalb die `users`-Liste auf fremde Konten prüfen und diese hier löschen.
 7. **Backups:** Ist im Dashboard unter Settings → Backups noch kein Zeitplan eingetragen, setzt die Migration `1797264300_users_auth_hardening.js` täglich 02:17 mit 7 Sicherungen. Der Ordner `pb_data/tl_private/` (Lösch-Liste, Server-Geheimnis für Codes) ist absichtlich nicht in den PocketBase-Sicherungen und bleibt beim Zurückspielen stehen; wer `/docker/trainingslog/pb_data` von Hand sichert, hat ihn mit drin. Nach dem Zurückspielen einer PocketBase-Sicherung löscht der Server beim Start Konten aus der Lösch-Liste (`tl_private/deleted_accounts.jsonl`, nur IDs und Zeitpunkte) erneut. Wird die ganze VM aus einer Sicherung des Hosters zurückgespielt, ist auch die Liste alt: vorher eine Kopie der Datei nehmen, danach zurücklegen und den Container neu starten. Einträge der Liste laufen erst ab, wenn jede PocketBase-Sicherung mindestens 7 Tage jünger ist als das Löschen; den Stand einer Sicherung liest der Server aus ihrem Namen (`pb_backup_…_YYYYMMDDHHMMSS.zip`, auch nach dem Herunter- und wieder Hochladen). Eine Sicherung mit anderem Namen hat einen unbekannten Stand: Solange sie im Backup-Speicher liegt, läuft kein Eintrag ab. Darum eine heruntergeladene Sicherung nicht umbenennen.
-8. Daten aus dem Artefakt übernehmen: im Artefakt „Daten kopieren (JSON)“, in `export.json` speichern, dann
+8. **Meldungen lesen (Bug/Idee):** Im Dashboard `/_/` die Collection `reports` öffnen (Text, technische Angaben, Bild) und Erledigtes dort löschen. Alles als JSON: `curl -H "Authorization: <Superuser-Token>" https://training.schuetters.at/api/report/export` (Token über `POST /api/collections/_superusers/auth-with-password`). Die Datei enthält Konto-IDs, keine E-Mail-Adressen und keine Bilder.
+9. Daten aus dem Artefakt übernehmen: im Artefakt „Daten kopieren (JSON)“, in `export.json` speichern, dann
    `PB_URL=https://training.schuetters.at PB_EMAIL=… PB_PASSWORD=… node tools/import-artifact.mjs export.json`
    (mehrfach ausführbar, schon importierte Einheiten werden übersprungen).
 
@@ -108,7 +109,7 @@ Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -ve
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; jeder Merge auf `main` mit Änderungen unter `web/` liefert einen neuen.
 
-## Stand (8. 12. 2026)
+## Stand (9. 12. 2026)
 
 Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog](BACKLOG.md).
 
@@ -122,6 +123,7 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Onboarding für neue Konten mit Plan-Vorschlag
 - [x] Kraft und Ausdauer als ein Topf (alle Cardio-Minuten und sonstige Aktivitäten gegen das Soll)
 - [x] Cardio-Werte je Gerät (Distanz, U/min, Stufe, Steigung, Schritte) mit Vorschlag „Zuletzt …“, Verlauf „Ausdauer“ mit Bestwerten je Gerät
+- [x] Melden: Sprechblase auf jeder Seite für Bug oder Idee mit Text und optionalem Bild; liegt nur am eigenen Server
 - [x] Startseite: Heute bzw. „Als Nächstes“, Woche mit Ringen und Serie, Schnellzugriff; Verlauf mit Serienpfad, Kennzahlen, Übungen, Schulter, Einheiten; CSV- und JSON-Export
 - [x] Erfolge: Serie pausieren, Meilensteine, „Woche geschafft“, Bestwerte in Gold, „Dein Jahr“; abschaltbar
 - [x] Körper: Gewicht, Umfänge, eigene Messwerte, Ø 7 Tage, Ziel mit Zwischenzielen, BMI, Fortschrittsfotos, sonstige Aktivitäten
