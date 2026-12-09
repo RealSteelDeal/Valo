@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 8. 12. 2026
 
+- **Einheit, Knöpfe nach Funktion:** unten rechts „Überspringen“ (Text) → „Vorschau“ (Rahmen, mit Zeile zurück zum laufenden Schritt) → „Weiter“ (gefüllt, erst wenn fertig); Timer „Fortsetzen“ bzw. „Verlängern“ statt „Weiter“; Ring-Ende ab 10 s hervorgehoben, letzte 5 s pulsiert er.
 - **„Danach“ als Karte:** unter dem Schritt eine flache Vorschau-Karte (Icon, Titel, Pause und Dauer), Antippen springt hin.
 - **Timer-Karte:** unter der Restzeit „von X min“ als Text, darunter „Anpassen“ für die Dauer-Knöpfe (statt „von X min“ als Knopf).
 - **Erfolge EF-5 Monatsaufgabe:** eine Aufgabe je Monat aus dem eigenen Plan wählen (Verlauf → Überblick), geschafft einmal gefeiert, nicht geschafft endet still; Datenschutzerklärung Fassung 10.

@@ -139,12 +139,13 @@ test('Kompakte Reserve-Frage: „Was heißt das?“ als Info-Knopf mit Blase, Er
 	assert.match(rir, /summary="Was heißt das\?"/); // Satz-Sheet behält den Aufklapp-Bereich
 });
 
-test('Timer-Karte: Aktivität als Zeile mit „Ändern“, Dauer erst nach „von X min“, „Weiteres Gerät“ mit Lucide-Plus', () => {
+test('Timer-Karte: Aktivität als Zeile mit „Ändern“, Dauer erst nach „Anpassen“ („von X min“ als Text), „Weiteres Gerät“ mit Lucide-Plus', () => {
 	assert.match(page, /\{#if p\.device && !actsOpen\[it\.id\]\}/);
 	assert.match(page, /\{outdoorItem\(it\) \? 'Aktivität ändern' : 'Ändern'\}<\/button>/);
 	// bei Draußen-Vorgabe steht die Aktivität schon im Titel: Zeile ohne Namen
 	assert.match(page, /\{#if outdoorItem\(it\)\}<span><\/span>\{:else\}\s*<ActivityIcon key=\{p\.device\} \/>/);
-	assert.match(page, /aria-label="von \{mins\} min – Dauer \{sectionLabel\(it\.id\)\} ändern"/);
+	assert.match(page, /<span class="tot">von \{mins\} min<\/span>/);
+	assert.match(page, /aria-label="Anpassen – Dauer \{sectionLabel\(it\.id\)\}, \{mins\} min"[^\n]*>Anpassen<\/button>/);
 	assert.match(page, /\{#if durOpen\[it\.id\]\}\s*<div class="dur"/);
 	assert.doesNotMatch(page, />\+ Weiteres Gerät</);
 	assert.match(page, /<Plus aria-hidden="true" \/>Weiteres Gerät/);

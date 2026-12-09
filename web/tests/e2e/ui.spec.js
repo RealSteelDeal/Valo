@@ -154,9 +154,10 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 	const h = page.getByRole('heading', { level: 2 });
 	await expect(h).toHaveText(['Aufwärmen']); // Liste: wartet auf die Einheit statt der Startseite (Seitenübergang), genau ein h2
 	await expect(page.locator('.it')).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Nächster Schritt' })).toHaveText('Später');
+	await expect(page.getByRole('button', { name: 'Nächster Schritt' })).toHaveText('Überspringen');
 	await item(page, 'Crosstrainer, Rad').getByRole('button', { name: 'Erledigt' }).click();
 	await expect(page.getByRole('button', { name: 'Nächster Schritt' })).toHaveText('Weiter');
+	await expect(page.getByRole('button', { name: 'Nächster Schritt' })).toHaveAttribute('data-mode', 'next');
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 	await expect(h).toHaveText('Schulter-Vorbereitung');
 	await expect(page.locator('.it')).toHaveCount(3);

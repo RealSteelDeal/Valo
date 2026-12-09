@@ -58,6 +58,8 @@
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import StretchHorizontal from '@lucide/svelte/icons/stretch-horizontal';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import Eye from '@lucide/svelte/icons/eye';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Info from '@lucide/svelte/icons/info';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
@@ -95,6 +97,7 @@
 	if (live.s && !live.s.plan) ensurePlan(live.s, catalog);
 	const last = cachedLastValues();
 	let now = $state(Date.now());
+	const TIMER_ENDING_SEC = 10, TIMER_PULSE_SEC = 5; // Ring-Ende (G)
 	let compact = $state(false);
 	let menu = $state(null); // null | 'menu' | 'end' | 'discard'
 	let saving = $state(false);
@@ -227,6 +230,16 @@
 	const nowItem = $derived(s ? items.find((it) => !isDone(it)) : null);
 	const isNow = (it) => !!nowItem && !isDone(it) && (it === nowItem || (!!it.group && it.block === nowItem.block && it.group === nowItem.group));
 	const stepDone = (st) => !!st && st.items.every(isDone);
+	// Schritt begonnen (9. 12. 2026): Timer gelaufen, Satz erfasst oder Haken gesetzt; steuert „Überspringen“ | „Vorschau“ | „Weiter“
+	const stepStarted = (st) => !!st && st.items.some((it) => {
+		if (st.kind === 'timer') { const t = timer(it); return !!t.since || timerLeft(t, now) < secOf(it); }
+		return (s.sets[it.id]?.length ?? 0) > 0 || !!s.checks[it.id];
+	});
+	const nextMode = $derived(!cur ? 'skip' : stepDone(cur) ? 'next' : stepStarted(cur) ? 'preview' : 'skip');
+	const NEXT_LABELS = { skip: 'Überspringen', preview: 'Vorschau', next: 'Weiter' };
+	// „Vorschau“ merkt sich den laufenden Schritt; dort führt eine Zeile zurück, solange er nicht fertig ist
+	let previewFrom = $state(null);
+	const previewStep = $derived(previewFrom && cur && previewFrom !== cur.id ? steps.find((x) => x.id === previewFrom && !stepDone(x)) ?? null : null);
 	// Fortschritt: Schritte nach geschätzter Arbeitszeit gewichtet, nur Arbeitssätze, Timer nach Laufzeit, Weggelassenes zählt nicht
 	const prog = $derived(s ? sessionProgress(steps, s, now) : null);
 	let restH = $state(0);
@@ -1294,6 +1307,17 @@
 			warned[id] = end;
 			if (fg()) beep('warn');
 		};
+		// Ring-Ende (9. 12. 2026, G): letzte 5 s je Sekunde ein Puls, genau so oft wie Sekunden übrig sind (keine Schleife);
+		// einmal je Lauf, nur sichtbar und ohne „Bewegung reduzieren“ (dort bleibt der Endzustand ab 10 s)
+		const pulsed = new Set();
+		const pulseEnd = (it, t) => {
+			const end = t.since + t.left * 1000, left = (end - now) / 1000, key = `${it.id}|${end}`;
+			if (left > TIMER_PULSE_SEC || left <= 0.5 || pulsed.has(key) || reducedMotion() || document.hidden) return;
+			const dial = mainEl?.querySelector(`.timer[data-timer="${CSS.escape(it.id)}"] .dial`);
+			if (!dial) return;
+			pulsed.add(key);
+			play(dial, [{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 1000, iterations: Math.max(1, Math.floor(left)), easing: 'ease-in-out', fill: 'backwards' });
+		};
 		const iv = setInterval(() => {
 			now = Date.now();
 			if (s?.rest) warn('rest', s.rest.until, s.rest.total);
@@ -1301,6 +1325,7 @@
 			for (const it of items) {
 				const t = s?.timers[it.id];
 				if (t?.since) warn(it.id, t.since + t.left * 1000, secOf(it));
+				if (t?.since) pulseEnd(it, t);
 				if (t?.since && timerLeft(t, now) <= 0) {
 					const end = t.since + t.left * 1000;
 					closeRun(t, end); t.left = 0; t.since = null;
@@ -1354,6 +1379,10 @@
 		{#if !s.ended}
 		{#if cur}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
+				{#if previewStep}
+					{@const pt = previewStep.kind === 'timer' ? timer(previewStep.items[0]) : null}
+					<button class="backto" onclick={() => { const i = steps.indexOf(previewStep); previewFrom = null; go(i); }}><Undo2 aria-hidden="true" /><span>{pt?.since ? 'Läuft' : 'Angefangen'}: <b>{titleOf(previewStep)}</b>{#if pt?.since}{' · '}<span class="num">{fmt(timerLeft(pt, now))}</span>{/if}</span><em>zurück</em></button>
+				{/if}
 				<p class="crumb"><span class="cl"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `Supersatz ${cur.group}` : ''].filter(Boolean).join(' · ')}</span>{#if bh}<InfoButton small class={firstOfBlock(stepIdx) ? 'bhinfo first' : 'bhinfo'} label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
 				{#if bh && bhOpen[cur.id]}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>
@@ -1545,7 +1574,7 @@
 							{@const left = timerLeft(timer(it), now)}
 							{@const mins = Math.round(secOf(it) / 60)}
 							{@const atMax = !timer(it).since && left <= 0 && secOf(it) >= MAX_SECONDS}
-							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
+							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since} class:ending={!!timer(it).since && left <= TIMER_ENDING_SEC}>
 								<div class="dial">
 									<svg viewBox="0 0 120 120" aria-hidden="true">
 										<circle class="track" cx="60" cy="60" r="54" />
@@ -1557,7 +1586,7 @@
 									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="Anpassen – Dauer {sectionLabel(it.id)}, {mins} min" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>Anpassen</button>
 								</div>
 								<div class="tbtns">
-									<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
+									<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left <= 0 ? 'Verlängern' : left < secOf(it) ? 'Fortsetzen' : 'Start'}</button>
 									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
@@ -1595,7 +1624,7 @@
 			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt"><ChevronLeft /></button>
 			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="Übersicht, Schritt {stepIdx + 1} von {steps.length}"><b>{stepIdx + 1}/{steps.length}</b><span>Übersicht</span></button>
 			{#if nextStep}
-				<button class="nav next" class:primary={stepDone(cur) && !restOn} onclick={() => go(stepIdx + 1)} aria-label="Nächster Schritt">{stepDone(cur) ? 'Weiter' : 'Später'}<ChevronRight aria-hidden="true" /></button>
+				<button class="nav next" data-mode={nextMode} class:primary={nextMode === 'next' && !restOn} onclick={() => { previewFrom = nextMode === 'preview' ? cur.id : null; go(stepIdx + 1); }} aria-label="{NEXT_LABELS[nextMode]}: nächster Schritt">{#if nextMode === 'preview'}<Eye aria-hidden="true" />{/if}{NEXT_LABELS[nextMode]}{#if nextMode !== 'preview'}<ChevronRight aria-hidden="true" />{/if}</button>
 			{:else}
 				<button class="nav next endbtn" class:primary={stepDone(cur) && !restOn} onclick={() => (menu = 'end')}>Beenden</button>
 			{/if}
@@ -1986,6 +2015,16 @@
 	.stepnav .ov b { font: 700 18px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.stepnav .ov span { font-size: 12px; color: var(--mute); font-weight: 500; }
 	.stepnav .next { font-weight: 700; }
+	/* Funktion am Stil (9. 12. 2026): Weiter = gefüllt (Hauptaktion), Vorschau = Rahmen mit Auge, Überspringen = Textknopf */
+	.stepnav .next[data-mode='skip'] { background: transparent; border-color: transparent; color: var(--muted-foreground); font-weight: 600; }
+	.stepnav .next[data-mode='preview'] { gap: 6px; }
+	.backto { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0 0 10px; padding: 8px 12px; text-align: left; background: var(--muted); color: var(--foreground); border: 1px solid var(--control-border); border-radius: var(--radius-control); font: inherit; font-size: 14px; }
+	.backto :global(svg) { width: 18px; height: 18px; flex: none; color: var(--primary-ink); }
+	.backto > span { flex: 1; min-width: 0; }
+	.backto .num { font-variant-numeric: tabular-nums; }
+	.backto em { font-style: normal; font-weight: 700; color: var(--primary-ink); }
+	.timer.ending .tm { color: var(--primary-ink); }
+	.timer.ending .dial .fill { stroke-width: 11; }
 	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); --reveal-bottom: calc(320px + env(safe-area-inset-bottom)); }
 	.endbtn { font-size: 17px; }
 	/* Fortschritt je Schritt: Segmente nach geschätzter Arbeitszeit breit, Füllung = erledigter Anteil. Die Spur hat
