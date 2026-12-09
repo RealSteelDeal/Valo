@@ -2,14 +2,14 @@
 // "laufband" und "gemischt" sind ältere Werte und bleiben für bestehende Einträge lesbar.
 
 export const ACTIVITIES = [
-	{ key: 'rad', label: 'Rad', fields: ['watts'] },
-	{ key: 'crosstrainer', label: 'Crosstrainer', fields: ['watts'] },
-	{ key: 'laufband_gehen', label: 'Laufband gehen', fields: ['speed_kmh', 'incline_pct'] },
-	{ key: 'laufband_laufen', label: 'Laufband laufen', fields: ['speed_kmh', 'incline_pct'] },
-	{ key: 'rudern', label: 'Rudern', fields: ['watts'] },
-	{ key: 'stepper', label: 'Stepper', fields: [] },
-	{ key: 'gehen', label: 'Gehen (draußen)', fields: ['speed_kmh'] },
-	{ key: 'laufen', label: 'Laufen (draußen)', fields: ['speed_kmh'] }
+	{ key: 'rad', label: 'Rad', fields: ['watts', 'rpm', 'distance_km'] },
+	{ key: 'crosstrainer', label: 'Crosstrainer', fields: ['level', 'incline_pct', 'watts', 'spm', 'steps', 'distance_km'] },
+	{ key: 'laufband_gehen', label: 'Laufband gehen', fields: ['speed_kmh', 'incline_pct', 'distance_km'] },
+	{ key: 'laufband_laufen', label: 'Laufband laufen', fields: ['speed_kmh', 'incline_pct', 'distance_km'] },
+	{ key: 'rudern', label: 'Rudern', fields: ['watts', 'distance_km'] },
+	{ key: 'stepper', label: 'Stepper', fields: ['distance_km'] },
+	{ key: 'gehen', label: 'Gehen (draußen)', fields: ['speed_kmh', 'distance_km'] },
+	{ key: 'laufen', label: 'Laufen (draußen)', fields: ['speed_kmh', 'distance_km'] }
 ];
 
 // Draußen ohne Gerät (Ausdauer draußen im Planvorschlag zuhause)
@@ -24,7 +24,27 @@ const LEGACY = { laufband: 'Laufband', gemischt: 'Gemischt' };
 export const activityLabel = (key) => ACTIVITIES.find((a) => a.key === key)?.label || LEGACY[key] || '';
 export const activityFields = (key) => ACTIVITIES.find((a) => a.key === key)?.fields || [];
 
-export const DETAIL_LABELS = { speed_kmh: 'km/h', incline_pct: 'Steigung %', watts: 'Watt', avg_hr: 'Ø Puls' };
+// Vorgaben am Cardio-Block einer Routine: nur die Intensität wie bisher (alte Clients kennen keine weiteren Felder)
+const PRESET = ['speed_kmh', 'incline_pct', 'watts'];
+export const presetFields = (key) => activityFields(key).filter((f) => PRESET.includes(f) && !(key === 'crosstrainer' && f === 'incline_pct'));
+
+export const DETAIL_LABELS = { speed_kmh: 'km/h', incline_pct: 'Steigung %', watts: 'Watt', level: 'Stufe', rpm: 'U/min', spm: 'Schritte/min', steps: 'Schritte', distance_km: 'Distanz km', avg_hr: 'Ø Puls' };
+/** Beschriftung eines Felds; am Crosstrainer ist die Steigung eine Stufe des Geräts, kein Prozentwert. */
+export const detailLabel = (field, device = '') => (field === 'incline_pct' && device === 'crosstrainer' ? 'Steigung' : DETAIL_LABELS[field] || field);
+
+/** Alle optionalen Werte eines Cardio-Teils (cardio_logs), Reihenfolge wie in den Formularen. */
+export const DETAIL_FIELDS = ['speed_kmh', 'incline_pct', 'watts', 'level', 'rpm', 'spm', 'steps', 'distance_km', 'avg_hr'];
+// Ergebnis am Ende des Teils (vom Display abgelesen): erst nach dem Start des Timers bzw. im Abschluss gefragt (G)
+export const RESULT_FIELDS = ['rpm', 'spm', 'steps', 'distance_km'];
+// Hängen an der Dauer: nie als „zuletzt“ vorgeschlagen
+const TOTAL_FIELDS = ['steps', 'distance_km'];
+// [min (exklusiv bei 0), max, Nachkommastellen]; wie die Feldgrenzen der Collection
+const RANGE = { avg_hr: [30, 230, 0], watts: [1, 1000, 0], speed_kmh: [0, 30, 1], incline_pct: [0, 30, 1], level: [1, 40, 0], rpm: [1, 250, 0], spm: [1, 300, 0], steps: [1, 100000, 0], distance_km: [0.01, 200, 2] };
+
+/** Felder der Timer-Karte: Einstellungen des Geräts immer, Ergebnisse erst, wenn der Teil gelaufen ist (`ran`) oder schon ein Wert dasteht. */
+export function cardFields(device, part = {}, ran = false) {
+	return activityFields(device).filter((f) => ran || !RESULT_FIELDS.includes(f) || String(part[f] ?? '').trim() !== '');
+}
 
 export const ROWING_HINT = 'Rudern nur, wenn die Schulter es zulässt – nicht mit den Armen reißen.';
 
@@ -32,17 +52,47 @@ const num = (v) => {
 	const n = parseFloat(String(v ?? '').replace(',', '.'));
 	return Number.isFinite(n) ? n : null;
 };
+// Schritte sind ganze Zahlen: „4.560“ bzw. „4 560“ vom Display sind Tausender, kein Komma
+const whole = (v) => num(String(v ?? '').replace(/[\s\u00a0.]/g, ''));
 
 /** Optionale Detailwerte für cardio_logs; nur passende und gültige Angaben. */
 export function cardioDetails(device, d = {}) {
 	const out = {};
 	for (const f of [...activityFields(device), 'avg_hr']) {
-		const v = num(d[f]);
+		const v = f === 'steps' ? whole(d[f]) : num(d[f]);
 		if (v == null) continue;
-		if (f === 'avg_hr' && (v < 30 || v > 230)) continue;
-		if (f === 'watts' && (v <= 0 || v > 1000)) continue;
-		if ((f === 'speed_kmh' || f === 'incline_pct') && (v < 0 || v > 30)) continue;
-		out[f] = f === 'watts' || f === 'avg_hr' ? Math.round(v) : Math.round(v * 10) / 10;
+		const [min, max, digits] = RANGE[f];
+		if (v < min || v > max) continue;
+		const p = 10 ** digits;
+		out[f] = Math.round(v * p) / p;
 	}
 	return out;
+}
+
+const show = (f, v) => (f === 'steps' ? Number(v).toLocaleString('de-AT') : String(v).replace('.', ','));
+const SHORT = { speed_kmh: (v) => `${v}\u00a0km/h`, incline_pct: (v, dev) => (dev === 'crosstrainer' ? `Steigung\u00a0${v}` : `${v}\u00a0% Steigung`), watts: (v) => `${v}\u00a0W`, level: (v) => `Stufe\u00a0${v}`, rpm: (v) => `${v}\u00a0U/min`, spm: (v) => `${v}\u00a0Schritte/min`, steps: (v) => `${v}\u00a0Schritte`, distance_km: (v) => `${v}\u00a0km` };
+/** Werte eines Teils als Kurztext: „Stufe 8 · Steigung 6 · 150 Schritte/min“. */
+export function detailsText(device, d = {}, fields = activityFields(device)) {
+	return fields.filter((f) => Number(d[f]) > 0).map((f) => SHORT[f](show(f, d[f]), device)).join(' · ');
+}
+
+/**
+ * Vorschlag „zuletzt …“ für leere Felder eines Teils: Werte des letzten Teils am selben Gerät, nie Summen wie
+ * Schritte oder Distanz (hängen an der Dauer). Nichts wird still übernommen, erst „Übernehmen“ füllt die leeren Felder.
+ * → { values: { feld: wert }, text } oder null.
+ */
+export function lastSuggestion(device, part = {}, last = null, fields = activityFields(device)) {
+	if (!device || !last) return null;
+	const values = {};
+	for (const f of fields) {
+		if (TOTAL_FIELDS.includes(f) || String(part[f] ?? '').trim() !== '' || !(Number(last[f]) > 0)) continue;
+		values[f] = last[f];
+	}
+	const keys = Object.keys(values);
+	return keys.length ? { values, text: detailsText(device, values, keys) } : null;
+}
+/** Vorschlag in die leeren Felder schreiben (Zahlen mit Komma wie von Hand eingegeben). */
+export function applySuggestion(part, sug) {
+	for (const [f, v] of Object.entries(sug?.values || {})) if (String(part[f] ?? '').trim() === '') part[f] = String(v).replace('.', ',');
+	return part;
 }

@@ -10,7 +10,7 @@ Offene Arbeit und Ideen, Stand 8. 12. 2026. Erledigtes steht im [Changelog](CHAN
 
 ## Geplant
 
-- [ ] **Cardio-Werte und Cardio-Auswertung** (entschieden 9. 12. 2026): Distanz bei allen Geräten, Rad u/min, Crosstrainer Schritte gesamt, Schritte/min, Stufe, Steigung; Kalorien Crosstrainer moderat/anstrengend nach Schritten/min bzw. Stufe (Grenze (G), Skala des Geräts noch offen). Fehlende Werte als Vorschlag „zuletzt …“ mit „Übernehmen“ (Timer-Karte vor dem Start, Pause, Abschluss), nie Pflicht, nie still übernommen. Auswertung wie Kraft: Hauptwert je Gerät (Rad/Rudern Ø Watt, Crosstrainer Schritte/min bzw. Stufe, Laufband km/h mit Steigung, draußen min/km), Distanz je 10 min, mit Puls „weniger Puls bei gleicher Leistung“; Bestwerte je Gerät (Pokal, gleiche Dämpfung); Verlauf → eigener Bereich mit Tabs je Gerät (meist genutzt bzw. zuletzt zuerst) und Zeitraum-Filter. Tipp „Werte eintragen“.
+- [x] **Cardio-Werte und Cardio-Auswertung** (entschieden und gebaut 9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-cardio-werte.md`). Offen: Skala des Crosstrainers (Anzahl Stufen) – bis dahin entscheidet nur „ab 150 Schritten/min“ über anstrengend (G), die Stufe geht nicht in die Kalorien ein.
 - [ ] **Melden (Bug/Idee)** (entschieden 9. 12. 2026): Sprechblasen-Knopf rechts oben auf jeder Seite inkl. Einheit, Sheet „Bug | Idee“, ein Textfeld, optional Bild; automatisch Technik, letzte Fehler (ohne Inhalte), Zustand der Seite ohne Gesundheits-/Körperdaten, vor dem Senden aufklappbar; Ablage nur am eigenen Server (Collection ohne API-Regeln, Go-Route, Export JSON), Datenschutz Fassung 11.
 
 - [x] **Freunde F8:** Registrierung über Einladung (`/registrieren`); bleibt gesperrt bis zu den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).

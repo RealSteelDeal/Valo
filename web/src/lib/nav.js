@@ -18,7 +18,7 @@ export const SUB_PATHS = ['/plan/uebungen', '/koerper/fotos'];
 export const ALIAS_PATHS = { '/einheiten': '/verlauf', '/auswertung': '/verlauf' };
 
 /** Segmente von „Verlauf“; `woche` = „Überblick“ (Kennung wie der frühere Tab der Auswertung, damit `?tab=woche` gilt). */
-export const VERLAUF_TABS = [['woche', 'Überblick'], ['uebung', 'Übungen'], ['schulter', 'Schulter'], ['einheiten', 'Einheiten']];
+export const VERLAUF_TABS = [['woche', 'Überblick'], ['uebung', 'Übungen'], ['ausdauer', 'Ausdauer'], ['schulter', 'Schulter'], ['einheiten', 'Einheiten']];
 
 export const normPath = (p) => p.replace(/\/$/, '') || '/';
 

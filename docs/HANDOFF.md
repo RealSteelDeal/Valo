@@ -12,20 +12,21 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 ## 2 Stand jetzt
 
-- **Live:** https://training.schuetters.at, Stand von PR #138 (`fd5bc5c`). Prüfen über `/version.json` (Commit) und `/api/about` (`policy`, `operator_ok`, `ip_header`).
-- **Offen:** PR #139 (Branch `claude/dreamy-brown-9juy5t`): Erfolge EF-5 Monatsaufgabe, Datenschutz Fassung 10, Einheit („Anpassen“, „Danach“-Karte, Knöpfe nach Funktion „Überspringen | Vorschau | Weiter“, „Fortsetzen“/„Verlängern“, Ring-Ende, iOS-Korrektur der Schrittleiste). Nach dem Merge live prüfen: `policy` 10, `operator_ok` false.
-- **Am Gerät zu prüfen:** ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar). Falls nicht: `backdrop-filter` an `.stepnav` entfernen.
+- **Live:** https://training.schuetters.at, Stand von PR #139 (`dbccd55`) bzw. nach dem Merge der PR „Cardio-Werte und Cardio-Auswertung“ (Branch `claude/project-thread-al86ok`). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 10, `operator_ok` false, `ip_header`).
+- **Zuletzt gebaut:** Cardio-Werte und Cardio-Auswertung (Protokoll `docs/protokoll/2026-12-09-cardio-werte.md`): Migration `1797955200_cardio_values.js`, `cardioStats.js`, Segment „Ausdauer“ im Verlauf, Tipp `cardio_values`.
+- **Am Gerät zu prüfen:** ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar; falls nicht: `backdrop-filter` an `.stepnav` entfernen); fünf Segmente im Verlauf bei kleiner Breite.
 - **Server-Sperren:** Registrierung gebaut (F8), bleibt aber gesperrt, bis die Betreiberangaben gesetzt sind (`operator_ok`). Betreiberangaben erst nach Prüfung der Datenschutzerklärung (Nutzerentscheidung).
 
 ## 3 Offene Fragen an den Nutzer
 
-- **Crosstrainer:** Wie viele Stufen hat das Gerät (Skala)? Grenze moderat/anstrengend: Vorschlag „ab der Hälfte der Skala bzw. ab ca. 150 Schritten/min“ als (G). Bekannt: Hauptteil Stufe 8, Ein- und Ausrollen Stufe 6, Steigung 6–8.
+- **Crosstrainer:** Wie viele Stufen hat das Gerät (Skala)? Gebaut ist die Grenze moderat/anstrengend „ab 150 Schritten/min“ (G); „ab der Hälfte der Skala“ folgt erst mit der Antwort. Bekannt: Hauptteil Stufe 8, Ein- und Ausrollen Stufe 6, Steigung 6–8.
 - **Live-Aktivität (Sperrbildschirm):** Stand: bleibt in der iOS-Phase, solange der Nutzer nichts anderes sagt.
 
 ## 4 Nächste Pakete (entschieden, Reihenfolge)
 
-1. **Cardio-Werte und Cardio-Auswertung** (Backlog „Geplant“, alle Entscheidungen dort). Datenmodell: `cardio_logs` braucht neue Felder per neuer Migration (z. B. `rpm`, `steps`, `spm`, `level`; `distance_km` gibt es schon), alte Clients mitdenken (nur additiv). Kalorien nur Compendium (Crosstrainer 02048 moderat, 02049 anstrengend; u/min gehen nicht in die Rechnung). Auswertung im Verlauf als eigener Bereich mit Geräte-Tabs, Bestwerte je Gerät.
-2. **Melden (Bug/Idee)** (Backlog „Geplant“). Neue Collection ohne API-Regeln, Go-Route, Export; `consentGuarded` und Export-Allowlist (`exportFields`) einordnen; Datenschutz Fassung 11 (`POLICY_VERSION` in JS und Go, `POLICY_CHANGES`, Tests mit Fassung anpassen).
+1. **Melden (Bug/Idee)** (Backlog „Geplant“). Neue Collection ohne API-Regeln, Go-Route, Export; `consentGuarded` und Export-Allowlist (`exportFields`) einordnen; Datenschutz Fassung 11 (`POLICY_VERSION` in JS und Go, `POLICY_CHANGES`, Tests mit Fassung anpassen).
+
+Erledigt: Cardio-Werte und Cardio-Auswertung (9. 12. 2026).
 
 Danach laut Backlog: Paket 3 (Rest), iOS-Phase, Datei-Ausgabe vereinheitlichen.
 

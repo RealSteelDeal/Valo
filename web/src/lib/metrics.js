@@ -26,7 +26,7 @@ export async function loadSessionStats(ids) {
 	try {
 		const [sets, cardio] = await Promise.all([
 			pb.collection('set_logs').getFullList({ filter, fields: 'session,type' }),
-			pb.collection('cardio_logs').getFullList({ filter, fields: 'session,phase,device,minutes,speed_kmh,incline_pct,watts' })
+			pb.collection('cardio_logs').getFullList({ filter, fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,spm' })
 		]);
 		for (const s of sets) if (out[s.session] && countsAsSet(s)) out[s.session].sets++; // nur Arbeitssätze
 		for (const c of cardio) {

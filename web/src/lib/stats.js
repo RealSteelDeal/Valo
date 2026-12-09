@@ -43,7 +43,7 @@ export async function loadStatsData() {
 		const [sessions, sets, cardio, fetched] = await Promise.all([
 			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,sets_planned,prep_done,client_id,hr_avg,hr_max,plan_trace' }),
 			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe' }),
-			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr' }),
+			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr,distance_km,level,rpm,spm,steps' }),
 			// Aktivitäten außerhalb (P4-2) ohne Notiz. Scheitert nur dieser Abruf, bleibt der letzte Stand statt alles offline.
 			pb.collection('activities').getFullList({ fields: ACTIVITY_FIELDS }).catch(() => undefined)
 		]);
@@ -79,7 +79,8 @@ const setRow = (key, x) => {
 };
 const cardioRow = (c) => ({
 	phase: c.phase, role: cardioRole(c), device: c.device || '', minutes: Number(c.minutes) || 0,
-	speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0
+	speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, watts: Number(c.watts) || 0, avg_hr: Number(c.avg_hr) || 0,
+	distance_km: Number(c.distance_km) || 0, level: Number(c.level) || 0, rpm: Number(c.rpm) || 0, spm: Number(c.spm) || 0, steps: Number(c.steps) || 0
 });
 const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 
@@ -377,7 +378,7 @@ const cell = csvCell;
 
 // Neue Spalten („Sekunden“, Satzart, RIR, Versagen; P4-2 „Strecke km“, „Intensität“) stehen hinten, damit bestehende
 // Auswertungen ihre Spalten behalten.
-export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen', 'Strecke km', 'Intensität'];
+export const CSV_HEADER = ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen', 'Strecke km', 'Intensität', 'Stufe', 'U/min', 'Schritte/min', 'Schritte'];
 /** Typ der CSV-Zeile einer sonstigen Aktivität (außerhalb des Studios). */
 export const CSV_OUTSIDE = 'Sonstige Aktivität';
 const SET_KIND = { '': 'Arbeitssatz', warmup: 'Aufwärmen', drop: 'Drop' };
@@ -402,7 +403,7 @@ export function toCsv(entries, exercises, activities = []) {
 		.sort((x, y) => x.at - y.at);
 	for (const { e, a, at } of items) {
 		if (a) {
-			rows.push([fmtDate(at), '', '', CSV_OUTSIDE, outsideLabel(a.type), '', '', '', dec(a.duration), '', a.pending ? 'nicht hochgeladen' : '', '', '', '', '', '', '', '', '', '', '', '', a.km ? dec(a.km) : '', intensityOf(a.intensity)?.label || '']);
+			rows.push([fmtDate(at), '', '', CSV_OUTSIDE, outsideLabel(a.type), '', '', '', dec(a.duration), '', a.pending ? 'nicht hochgeladen' : '', '', '', '', '', '', '', '', '', '', '', '', a.km ? dec(a.km) : '', intensityOf(a.intensity)?.label || '', '', '', '', '']);
 			continue;
 		}
 		const base = [fmtDate(new Date(e.started)), e.name, e.phase];
@@ -410,8 +411,8 @@ export function toCsv(entries, exercises, activities = []) {
 		const rpe = e.rpe >= 1 ? e.rpe : '';
 		const hr = [e.hrAvg || '', e.hrMax || ''];
 		const opt = (v) => (v ? dec(v) : '');
-		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe, ...hr, opt(s.seconds), SET_KIND[s.type || ''] || SET_KIND[''], rirLabel(s.rpe), s.failure ? 'ja' : '', '', '']);
-		for (const c of e.cardio) rows.push([...base, cardioType(c), activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe, ...hr, '', '', '', '', '', '']);
+		for (const s of e.sets) rows.push([...base, 'Satz', name[s.key] || s.key, s.set_no, dec(s.kg), s.reps, '', ...tail, '', '', '', '', rpe, ...hr, opt(s.seconds), SET_KIND[s.type || ''] || SET_KIND[''], rirLabel(s.rpe), s.failure ? 'ja' : '', '', '', '', '', '', '']);
+		for (const c of e.cardio) rows.push([...base, cardioType(c), activityLabel(c.device) || c.device, '', '', '', dec(c.minutes), ...tail, opt(c.speed_kmh), opt(c.incline_pct), opt(c.watts), opt(c.avg_hr), rpe, ...hr, '', '', '', '', opt(c.distance_km), '', opt(c.level), opt(c.rpm), opt(c.spm), opt(c.steps)]);
 	}
 	return rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
 }

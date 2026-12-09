@@ -447,8 +447,8 @@ test('Hauptschalter, Kategorie, Priorität (Sicherheit vor Leistung) und limit; 
 	assert.ok(!stillShown(shown, state({ seen: { shoulder_rise: { state: 'ok', first: NOW.toISOString(), until: plus(30).toISOString() } } }), NOW));
 });
 
-test('Katalog: 11 Regeln, gültige Kategorien und Flächen, Einheit nur „stagnation“, nie Push', () => {
-	assert.equal(TIPS.length, 11);
+test('Katalog: 12 Regeln, gültige Kategorien und Flächen, Einheit nur „stagnation“, nie Push', () => {
+	assert.equal(TIPS.length, 12);
 	const cats = TIP_CATS.map((c) => c.key);
 	for (const t of TIPS) {
 		assert.ok(cats.includes(t.cat), t.id);
@@ -456,7 +456,7 @@ test('Katalog: 11 Regeln, gültige Kategorien und Flächen, Einheit nur „stagn
 		assert.ok(t.sources.length, t.id);
 	}
 	assert.deepEqual(TIPS.filter((t) => t.surfaces.includes('einheit')).map((t) => t.id), ['stagnation']);
-	assert.deepEqual(TIPS.map((t) => t.id).sort(), ['age65', 'clearance', 'far_from_failure', 'fatigue', 'often_failure', 'plan_review', 'rir_practice', 'shoulder_rise', 'sitting', 'soll_missed', 'stagnation']);
+	assert.deepEqual(TIPS.map((t) => t.id).sort(), ['age65', 'cardio_values', 'clearance', 'far_from_failure', 'fatigue', 'often_failure', 'plan_review', 'rir_practice', 'shoulder_rise', 'sitting', 'soll_missed', 'stagnation']);
 	// Text-Regel: keine Einschränkungs-Notiz oder -Art in Tipp-Texten
 	const ctx = ctxOf(shoulders([1, 1, 1, 1, 1, 1, 1, 1, 5]), { coach: { v: 1, restrictions: [{ area: 'knie', side: 'l', kind: 'op', avoid: [], ask: [], note: 'Notiz-Probe' }], medical_clearance: 'ja' } });
 	for (const t of pickTips(ctx, 'start', { state: state(), limit: 10 })) assert.ok(!/Notiz-Probe|Knie|operiert/i.test(t.text + t.title), t.id);
@@ -537,4 +537,16 @@ test('Schlaf-Satz [59] nur bei Mehrgelenksübungen (P56-1)', () => {
 	assert.deepEqual(t.sources, [2, 12]);
 	assert.equal(t.data.note, undefined);
 	assert.match(SLEEP_NOTE, /^Was die App nicht sieht: Mehrere kurze Nächte/);
+});
+
+test('Cardio-Werte: Tipp erst ab 3 Teilen ohne Werte in 4 Wochen, nicht mehr mit einem Wert', () => {
+	const part = (day, extra = {}) => ({ id: `c${day}`, started: `2026-11-${String(day).padStart(2, '0')}T08:00:00Z`, kind: 'ausdauer', sets: [], cardio: [{ role: 'main', phase: 'ausdauer', device: 'crosstrainer', minutes: 30, ...extra }] });
+	const pick = (entries) => pickTips(ctxOf(entries), 'auswertung', { state: state(), only: ['cardio_values'] });
+	assert.equal(pick([part(20), part(24)]).length, 0);
+	const [tip] = pick([part(20), part(24), part(27)]);
+	assert.equal(tip.id, 'cardio_values');
+	assert.match(tip.text, /Crosstrainer/);
+	assert.match(tip.text, /Stufe oder Steigung/);
+	assert.equal(tip.link.href, '/verlauf?tab=ausdauer');
+	assert.equal(pick([part(20), part(24), part(27, { level: 8 })]).length, 0);
 });

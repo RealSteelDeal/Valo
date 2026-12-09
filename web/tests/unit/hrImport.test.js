@@ -360,7 +360,7 @@ test('Schlüssel-Status: nur Cache, der Schlüssel selbst landet nie im Speicher
 });
 
 test('Datenschutz: CSV-Kopf ohne Pulsquelle, Mitteilungen und Health lesen keine Importe', async () => {
-	assert.deepEqual(CSV_HEADER, ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen', 'Strecke km', 'Intensität']);
+	assert.deepEqual(CSV_HEADER, ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen', 'Strecke km', 'Intensität', 'Stufe', 'U/min', 'Schritte/min', 'Schritte']);
 	const { readFileSync } = await import('node:fs');
 	for (const f of ['push.js', 'localNotify.js', 'health.js', 'stats.js']) {
 		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');

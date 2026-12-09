@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 9. 12. 2026
+
+- **Cardio-Werte und Cardio-Auswertung:** je Gerät eigene Werte (Distanz überall, Rad U/min, Crosstrainer Stufe, Steigung, Schritte/min, Schritte), Vorschlag „Zuletzt …“ mit „Übernehmen“ auf der Timer-Karte und im Abschluss; Verlauf mit neuem Segment „Ausdauer“ (Geräte, Zeitraum, Diagramm, Bestwerte mit Pokal, Puls bei gleicher Leistung); Kalorien Crosstrainer ab 150 Schritten/min als anstrengend; Tipp „Werte eintragen“; CSV mit den neuen Spalten.
+
 ## 8. 12. 2026
 
 - **Einheit, iOS:** die Schrittleiste rutscht nach einer Höhenänderung der Seite nicht mehr in die Bildmitte (neu anordnen nach jeder Größenänderung).

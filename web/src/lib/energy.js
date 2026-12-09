@@ -1,7 +1,7 @@
 // Energieumsatz – nur mit am Original geprüften Quellen:
 // • 2024 Adult Compendium of Physical Activities, Website pacompendium.com (Kategorien Bicycling,
 //   Conditioning Exercise, Running, Walking, Water Activities; Codes und MET-Werte am 5. 12. 2026 Zeile für Zeile
-//   abgeglichen, Kopie mit Beschreibungen in tests/unit/energy.test.js). Seite „Unit Conversions“:
+//   abgeglichen, 02049 am 9. 12. 2026; Kopie mit Beschreibungen in tests/unit/energy.test.js). Seite „Unit Conversions“:
 //   1 MET = 3,5 ml/kg/min = 1 kcal/kg/h. Fachartikel: Herrmann et al., J Sport Health Sci 2024
 //   (PMC10818145), hier nur als Literaturangabe, der Volltext ist nicht automatisch abrufbar.
 // • FAO/WHO/UNU 2004, Human energy requirements, Kap. 5: Tabelle 5.2 Grundumsatz nach
@@ -42,7 +42,7 @@ export const COMPENDIUM = {
 	'01015': 4.3, '01016': 7.0, '01017': 9.0,
 	'01210': 3.5, '01214': 4.0, '01216': 5.0, '01218': 5.8, '01220': 6.0, '01224': 6.8, '01228': 8.0,
 	'01232': 10.3, '01236': 10.8, '01240': 12.5, '01244': 13.8, '01248': 16.3,
-	'02024': 2.8, '02048': 5.0, '02054': 3.5, '02055': 5.8, '02065': 9.3,
+	'02024': 2.8, '02048': 5.0, '02049': 9.0, '02054': 3.5, '02055': 5.8, '02065': 9.3,
 	'02070': 7.3, '02071': 5.0, '02072': 7.5, '02073': 11.0, '02074': 14.0,
 	'12010': 6.0, '12020': 7.5, '12145': 10.5, '12026': 3.3, '12028': 6.5, '12029': 7.8, '12030': 8.5, '12045': 9.0, '12050': 9.3,
 	'12060': 10.5, '12070': 11.0, '12080': 11.8, '12090': 12.0, '12100': 12.5, '12110': 13.0, '12115': 14.8,
@@ -79,6 +79,9 @@ const HILL = [[5, '17034'], [10, '17035'], [Infinity, '17036']];
 // Zwischen zwei Einträgen gilt der untere, unter 2,6 mph 12026 (Jogging 2.6–3.7 mph) (G).
 const RUN = [[0, '12026'], [4.0, '12028'], [4.3, '12029'], [5.0, '12030'], [5.5, '12045'], [6.0, '12050'], [6.7, '12060'], [7.0, '12070'], [7.5, '12080'], [8.0, '12090'], [8.6, '12100'], [9.0, '12110'], [9.3, '12115'], [10.0, '12120'], [11.0, '12130'], [12.0, '12132'], [13.0, '12134'], [14.0, '12135']];
 
+// Crosstrainer: ab so vielen Schritten/min „vigorous effort“ (G, das Compendium nennt keine Grenze)
+export const CROSS_VIGOROUS_SPM = 150;
+
 const upTo = (table, v) => table.find(([max]) => v <= max);
 const from = (table, kmh) => [...table].reverse().find(([mph]) => kmh >= kmhOf(mph));
 
@@ -86,7 +89,7 @@ const from = (table, kmh) => [...table].reverse().find(([mph]) => kmh >= kmhOf(m
 const isLight = (role, phase) => (role ? role === 'warm' || role === 'cool' : phase === 'aufwaermen');
 
 /** MET für einen Cardio-Eintrag; ohne Intensitätsangabe mit Bereich. */
-export function cardioMet({ device, phase, role, watts, speed_kmh, incline_pct }) {
+export function cardioMet({ device, phase, role, watts, speed_kmh, incline_pct, spm }) {
 	const W = Math.round(Number(watts) || 0); // ganze Watt wie gespeichert (cardio.js), sonst fielen Kommawerte in die Lücken der Tabellen
 	const v = tenth(Number(speed_kmh) || 0);
 	const inc = Number(incline_pct) || 0;
@@ -96,8 +99,11 @@ export function cardioMet({ device, phase, role, watts, speed_kmh, incline_pct }
 			return span('02071', '02071', '02070'); // ohne Watt: moderat bis „general, vigorous“ (G)
 		}
 		case 'crosstrainer':
+			// „moderate effort“ (02048) bzw. „vigorous effort“ (02049): anstrengend ab CROSS_VIGOROUS_SPM Schritten/min,
+			// ohne Angabe moderat (G). Stufe, Steigung und Watt gehen nicht ein (Skala je Gerät verschieden).
+			return m(Math.round(Number(spm) || 0) >= CROSS_VIGOROUS_SPM ? '02049' : '02048');
 		case 'gemischt':
-			return m('02048'); // nur „moderate“ (02048) und „vigorous“ (02049) verfügbar; moderat (G), auch für den Altwert gemischt
+			return m('02048'); // Altwert gemischt: moderat (G)
 		case 'stepper':
 			return m('02065'); // „Stair treadmill ergometer, general“ – einziger Eintrag für ein Treppengerät
 		case 'laufen':

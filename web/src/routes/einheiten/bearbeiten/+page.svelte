@@ -22,7 +22,7 @@
 	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
-	import { ACTIVITIES, activityLabel, activityFields, DETAIL_LABELS } from '$lib/cardio';
+	import { ACTIVITIES, activityLabel, activityFields, detailLabel, DETAIL_FIELDS } from '$lib/cardio';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import { rpeLabel } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
@@ -111,9 +111,8 @@
 	let exOpen = $state({});
 	// „Intensität und Puls“ je Ausdauer-Eintrag: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
 	// umgeschaltet, bleibt es so (sonst klappte es beim Wechsel der Aktivität oder beim Leeren eines Felds unter dem Finger zu)
-	const DETAIL_KEYS = ['watts', 'speed_kmh', 'incline_pct', 'avg_hr'];
 	const cdetOpen = new SvelteMap();
-	const hasDetail = (c) => DETAIL_KEYS.some((f) => String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
+	const hasDetail = (c) => DETAIL_FIELDS.some((f) => String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
 	const exErr = (i) => Object.keys(errors).some((k) => /^(kg|reps|sec)\./.test(k) && k.split('.')[1] === String(i));
 	const isOpen = (ex, i) => mode !== 'new' || !!exOpen[ex.key] || (!!tried && exErr(i));
 	let pick = $state({ routineId: '', kind: 'kraft', started: '', duration: '' });
@@ -240,7 +239,7 @@
 			left = {};
 		});
 	}
-	const addCardio = () => form.cardio.push({ id: null, role: 'main', phase: 'ausdauer', device: '', minutes: '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' });
+	const addCardio = () => form.cardio.push({ id: null, role: 'main', phase: 'ausdauer', device: '', minutes: '', ...Object.fromEntries(DETAIL_FIELDS.map((f) => [f, ''])) });
 
 	function fail(e) {
 		const m = e?.message || '';
@@ -642,7 +641,7 @@
 					<Disclosure class="cdet" summary="Intensität und Puls" bind:open={() => (cdetOpen.has(c) ? cdetOpen.get(c) : hasDetail(c)), (v) => cdetOpen.set(c, v)}>
 						<div class="details">
 							{#each fields as f (f)}
-								<label>{DETAIL_LABELS[f]}<input inputmode="decimal" bind:value={c[f]} aria-label="{DETAIL_LABELS[f]} Eintrag {i + 1}" placeholder="–" /></label>
+								<label>{detailLabel(f, c.device)}<input inputmode="decimal" bind:value={c[f]} aria-label="{detailLabel(f, c.device)} Eintrag {i + 1}" placeholder="–" /></label>
 							{/each}
 						</div>
 					</Disclosure>
