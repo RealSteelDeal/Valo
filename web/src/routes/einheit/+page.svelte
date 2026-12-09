@@ -54,6 +54,12 @@
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import StretchHorizontal from '@lucide/svelte/icons/stretch-horizontal';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import Eye from '@lucide/svelte/icons/eye';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Info from '@lucide/svelte/icons/info';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
@@ -72,6 +78,8 @@
 	import { cachedStatsData, buildEntries, knownEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
+	import { monthCelebration, planDaysOf } from '$lib/monthTask';
+	import { readNotify } from '$lib/notify';
 	import { weekMoment, feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
 	import { progress as progressField, pausedOf } from '$lib/progressField';
 	import { goalLog, goalOf } from '$lib/goal';
@@ -89,6 +97,7 @@
 	if (live.s && !live.s.plan) ensurePlan(live.s, catalog);
 	const last = cachedLastValues();
 	let now = $state(Date.now());
+	const TIMER_ENDING_SEC = 10, TIMER_PULSE_SEC = 5; // Ring-Ende (G)
 	let compact = $state(false);
 	let menu = $state(null); // null | 'menu' | 'end' | 'discard'
 	let saving = $state(false);
@@ -115,7 +124,7 @@
 	let flagOpen = $state({}); // Blase an „Meiden“/„Klären“ je Item
 	let bhOpen = $state({}); // Blase mit dem Blockhinweis je Schritt
 	let plusWhyOpen = $state(null); // Item-ID: Blase „+“, solange dort nichts geht
-	// Timer-Karte (E8): Aktivität und Dauer erst nach „Ändern“ bzw. „von X min“
+	// Timer-Karte (E8): Aktivität und Dauer erst nach „Ändern“ bzw. „Anpassen“
 	let actsOpen = $state({});
 	let durOpen = $state({});
 	// Spiegel der Kontofelder (nicht reaktiv): Markierung Meiden/Klären am Namen, Sichtbarkeit der Tipp-Zeile
@@ -221,6 +230,16 @@
 	const nowItem = $derived(s ? items.find((it) => !isDone(it)) : null);
 	const isNow = (it) => !!nowItem && !isDone(it) && (it === nowItem || (!!it.group && it.block === nowItem.block && it.group === nowItem.group));
 	const stepDone = (st) => !!st && st.items.every(isDone);
+	// Schritt begonnen (9. 12. 2026): Timer gelaufen, Satz erfasst oder Haken gesetzt; steuert „Überspringen“ | „Vorschau“ | „Weiter“
+	const stepStarted = (st) => !!st && st.items.some((it) => {
+		if (st.kind === 'timer') { const t = timer(it); return !!t.since || timerLeft(t, now) < secOf(it); }
+		return (s.sets[it.id]?.length ?? 0) > 0 || !!s.checks[it.id];
+	});
+	const nextMode = $derived(!cur ? 'skip' : stepDone(cur) ? 'next' : stepStarted(cur) ? 'preview' : 'skip');
+	const NEXT_LABELS = { skip: 'Überspringen', preview: 'Vorschau', next: 'Weiter' };
+	// „Vorschau“ merkt sich den laufenden Schritt; dort führt eine Zeile zurück, solange er nicht fertig ist
+	let previewFrom = $state(null);
+	const previewStep = $derived(previewFrom && cur && previewFrom !== cur.id ? steps.find((x) => x.id === previewFrom && !stepDone(x)) ?? null : null);
 	// Fortschritt: Schritte nach geschätzter Arbeitszeit gewichtet, nur Arbeitssätze, Timer nach Laufzeit, Weggelassenes zählt nicht
 	const prog = $derived(s ? sessionProgress(steps, s, now) : null);
 	let restH = $state(0);
@@ -1210,7 +1229,9 @@
 			// „Woche geschafft“ (Erfolge EF-3, B3): nur beim Übergang durch diese Einheit
 			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now, at: new Date(entry.session.started), activities });
 			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)), locked: feierLocked() });
-			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts }), calm };
+			// Monatsaufgabe (EF-5): geschafft durch diese Einheit → einmal gefeiert wie ein Meilenstein
+			const month = monthCelebration({ prog, before, after, now, ctx: { goal: opts.goal, activities, paused: (w) => opts.paused(w), tracking, planDays: planDaysOf(readNotify().plan) } });
+			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(month ? { monthTask: month } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts }), calm };
 		} catch {
 			return { calm: true }; // eine Feier darf das Speichern nie aufhalten; unbekannt = nicht feiern
 		}
@@ -1286,6 +1307,17 @@
 			warned[id] = end;
 			if (fg()) beep('warn');
 		};
+		// Ring-Ende (9. 12. 2026, G): letzte 5 s je Sekunde ein Puls, genau so oft wie Sekunden übrig sind (keine Schleife);
+		// einmal je Lauf, nur sichtbar und ohne „Bewegung reduzieren“ (dort bleibt der Endzustand ab 10 s)
+		const pulsed = new Set();
+		const pulseEnd = (it, t) => {
+			const end = t.since + t.left * 1000, left = (end - now) / 1000, key = `${it.id}|${end}`;
+			if (left > TIMER_PULSE_SEC || left <= 0.5 || pulsed.has(key) || reducedMotion() || document.hidden) return;
+			const dial = mainEl?.querySelector(`.timer[data-timer="${CSS.escape(it.id)}"] .dial`);
+			if (!dial) return;
+			pulsed.add(key);
+			play(dial, [{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 1000, iterations: Math.max(1, Math.floor(left)), easing: 'ease-in-out', fill: 'backwards' });
+		};
 		const iv = setInterval(() => {
 			now = Date.now();
 			if (s?.rest) warn('rest', s.rest.until, s.rest.total);
@@ -1293,6 +1325,7 @@
 			for (const it of items) {
 				const t = s?.timers[it.id];
 				if (t?.since) warn(it.id, t.since + t.left * 1000, secOf(it));
+				if (t?.since) pulseEnd(it, t);
 				if (t?.since && timerLeft(t, now) <= 0) {
 					const end = t.since + t.left * 1000;
 					closeRun(t, end); t.left = 0; t.since = null;
@@ -1310,6 +1343,23 @@
 		}, 500);
 		// iOS gibt Web Audio erst nach einer Berührung frei: bei jedem Tipp entsperren (kostet nichts, wenn er schon läuft).
 		addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+		// iOS/WebKit: Ändert sich die Seitenhöhe, während gescrollt ist (Gerätewahl klappt zu, Panel, Knöpfe), bleibt die feste
+		// Schrittleiste manchmal an der alten Stelle mitten im Bild stehen (Rückmeldung 9. 12. 2026). Danach die Scrollposition
+		// auf das neue Maximum setzen und die Leiste einmal neu anordnen lassen.
+		let fixFrame = 0;
+		const refixNav = () => {
+			cancelAnimationFrame(fixFrame);
+			fixFrame = requestAnimationFrame(() => {
+				const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+				if (scrollY > max) scrollTo(scrollX, max);
+				const nav = document.querySelector('.stepnav');
+				if (!nav) return;
+				nav.style.bottom = '0.01px';
+				requestAnimationFrame(() => { nav.style.bottom = ''; });
+			});
+		};
+		const navRo = typeof ResizeObserver === 'function' ? new ResizeObserver(refixNav) : null;
+		navRo?.observe(document.body);
 		const unPlates = plates.on((v) => (plateCfg = v));
 		const unSteps = loadSteps.on((v) => (stepCfg = v));
 		plates.sync(); // Scheiben eines anderen Geräts übernehmen bzw. offline Eingerichtetes nachreichen
@@ -1318,7 +1368,7 @@
 		addEventListener('scroll', onScroll, { passive: true });
 		let wake = null;
 		navigator.wakeLock?.request('screen').then((w) => (wake = w)).catch(() => {});
-		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
+		return () => { navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
 	});
 </script>
 
@@ -1346,6 +1396,10 @@
 		{#if !s.ended}
 		{#if cur}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
+				{#if previewStep}
+					{@const pt = previewStep.kind === 'timer' ? timer(previewStep.items[0]) : null}
+					<button class="backto" onclick={() => { const i = steps.indexOf(previewStep); previewFrom = null; go(i); }}><Undo2 aria-hidden="true" /><span>{pt?.since ? 'Läuft' : 'Angefangen'}: <b>{titleOf(previewStep)}</b>{#if pt?.since}{' · '}<span class="num">{fmt(timerLeft(pt, now))}</span>{/if}</span><em>zurück</em></button>
+				{/if}
 				<p class="crumb"><span class="cl"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `Supersatz ${cur.group}` : ''].filter(Boolean).join(' · ')}</span>{#if bh}<InfoButton small class={firstOfBlock(stepIdx) ? 'bhinfo first' : 'bhinfo'} label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
 				{#if bh && bhOpen[cur.id]}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>
@@ -1537,18 +1591,19 @@
 							{@const left = timerLeft(timer(it), now)}
 							{@const mins = Math.round(secOf(it) / 60)}
 							{@const atMax = !timer(it).since && left <= 0 && secOf(it) >= MAX_SECONDS}
-							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
+							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since} class:ending={!!timer(it).since && left <= TIMER_ENDING_SEC}>
 								<div class="dial">
 									<svg viewBox="0 0 120 120" aria-hidden="true">
 										<circle class="track" cx="60" cy="60" r="54" />
 										<circle class="fill" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / secOf(it)) * 100)} 100" />
 									</svg>
 									<span class="tm" role="timer" aria-label="Restzeit {fmt(left)}">{fmt(left)}</span>
-									<!-- Dauer ändern erst nach einem Tipp auf „von X min“ (E8): die fünf Knöpfe stehen sonst nur im Weg -->
-									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="von {mins} min – Dauer {sectionLabel(it.id)} ändern" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>von {mins} min</button>
+									<span class="tot">von {mins} min</span>
+									<!-- Dauer ändern erst nach einem Tipp auf „Anpassen“ (E8): die fünf Knöpfe stehen sonst nur im Weg -->
+									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="Anpassen – Dauer {sectionLabel(it.id)}, {mins} min" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>Anpassen</button>
 								</div>
 								<div class="tbtns">
-									<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
+									<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left <= 0 ? 'Verlängern' : left < secOf(it) ? 'Fortsetzen' : 'Start'}</button>
 									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
@@ -1571,14 +1626,22 @@
 						{/if}
 					</article>
 				{/each}
-				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}<p class="then">Danach: <b>{titleOf(steps[thenIdx])}</b>{' · '}<span class="tp">erst {pauseLabel(transitionSeconds(cur, steps[thenIdx]))} Pause</span></p>{/if}
+				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
+					{@const nx = steps[thenIdx]}
+					{@const NxIcon = nx.kind === 'timer' ? HeartPulse : nx.kind === 'check' ? ListChecks : nx.kind === 'stretch' ? StretchHorizontal : Dumbbell}
+					<button class="then" onclick={() => go(thenIdx)}>
+						<span class="ti" aria-hidden="true"><NxIcon /></span>
+						<span class="tx"><small>Danach</small><b>{titleOf(nx)}</b><span class="tp">erst {pauseLabel(transitionSeconds(cur, nx))} Pause · ca. {nx.kind === 'timer' ? Math.round(secOf(nx.items[0]) / 60) : blockMinutes(nx.blockId)} min</span></span>
+						<ChevronRight class="tc" aria-hidden="true" />
+					</button>
+				{/if}
 			</section>
 		{/if}
 		<nav class="stepnav" aria-label="Schritte">
 			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt"><ChevronLeft /></button>
 			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="Übersicht, Schritt {stepIdx + 1} von {steps.length}"><b>{stepIdx + 1}/{steps.length}</b><span>Übersicht</span></button>
 			{#if nextStep}
-				<button class="nav next" class:primary={stepDone(cur) && !restOn} onclick={() => go(stepIdx + 1)} aria-label="Nächster Schritt">{stepDone(cur) ? 'Weiter' : 'Später'}<ChevronRight aria-hidden="true" /></button>
+				<button class="nav next" data-mode={nextMode} class:primary={nextMode === 'next' && !restOn} onclick={() => { previewFrom = nextMode === 'preview' ? cur.id : null; go(stepIdx + 1); }} aria-label="{NEXT_LABELS[nextMode]}: nächster Schritt">{#if nextMode === 'preview'}<Eye aria-hidden="true" />{/if}{NEXT_LABELS[nextMode]}{#if nextMode !== 'preview'}<ChevronRight aria-hidden="true" />{/if}</button>
 			{:else}
 				<button class="nav next endbtn" class:primary={stepDone(cur) && !restOn} onclick={() => (menu = 'end')}>Beenden</button>
 			{/if}
@@ -1945,9 +2008,15 @@
 		.bhint { display: none; }
 	}
 	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: anywhere; }
-	.then { margin: 16px 2px 0; font-size: 14px; color: var(--mute); }
-	.then b { color: var(--ink); font-weight: 600; }
-	.then .tp { white-space: nowrap; }
+	/* Vorschau auf den nächsten Schritt (9. 12. 2026): flache Karte, Antippen springt hin */
+	.then { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: var(--row-min-sub); margin-top: 16px; padding: var(--card-pad); text-align: left; background: var(--card); color: var(--foreground); border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); font: inherit; }
+	.then .ti { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--icon-soft); color: var(--icon); }
+	.then .ti :global(svg) { width: 22px; height: 22px; }
+	.then .tx { display: grid; gap: 2px; min-width: 0; }
+	.then small { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+	.then b { font-size: 17px; font-weight: 600; line-height: 1.25; }
+	.then .tp { font-size: 14px; color: var(--muted-foreground); }
+	.then :global(.tc) { width: 20px; height: 20px; color: var(--muted-foreground); }
 	.stepnav, .rest, .dial { -webkit-user-select: none; user-select: none; }
 	.stepnav {
 		position: fixed; inset: auto 0 0 0; z-index: 4; display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px;
@@ -1963,6 +2032,16 @@
 	.stepnav .ov b { font: 700 18px/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.stepnav .ov span { font-size: 12px; color: var(--mute); font-weight: 500; }
 	.stepnav .next { font-weight: 700; }
+	/* Funktion am Stil (9. 12. 2026): Weiter = gefüllt (Hauptaktion), Vorschau = Rahmen mit Auge, Überspringen = Textknopf */
+	.stepnav .next[data-mode='skip'] { background: transparent; border-color: transparent; color: var(--muted-foreground); font-weight: 600; }
+	.stepnav .next[data-mode='preview'] { gap: 6px; }
+	.backto { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0 0 10px; padding: 8px 12px; text-align: left; background: var(--muted); color: var(--foreground); border: 1px solid var(--control-border); border-radius: var(--radius-control); font: inherit; font-size: 14px; }
+	.backto :global(svg) { width: 18px; height: 18px; flex: none; color: var(--primary-ink); }
+	.backto > span { flex: 1; min-width: 0; }
+	.backto .num { font-variant-numeric: tabular-nums; }
+	.backto em { font-style: normal; font-weight: 700; color: var(--primary-ink); }
+	.timer.ending .tm { color: var(--primary-ink); }
+	.timer.ending .dial .fill { stroke-width: 11; }
 	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); --reveal-bottom: calc(320px + env(safe-area-inset-bottom)); }
 	.endbtn { font-size: 17px; }
 	/* Fortschritt je Schritt: Segmente nach geschätzter Arbeitszeit breit, Füllung = erledigter Anteil. Die Spur hat
@@ -2143,8 +2222,9 @@
 	.timer:not(.running) .dial .fill { opacity: .6; transition: stroke-dasharray 300ms var(--ease-out); }
 	/* Zahlen je Theme (R4): Schrift, Gewicht, Laufweite und Größe über --num-* */
 	.tm { position: relative; font: var(--num-weight) var(--num-xl)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
-	/* „von X min“ öffnet die Dauer-Knöpfe (E8): Textknopf mit 44 px Trefferfläche im Ring */
-	.of { position: relative; min-height: 44px; margin-bottom: -12px; padding: 0 10px; background: transparent; border: 0; font-size: 14px; font-weight: 600; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+	/* „Anpassen“ öffnet die Dauer-Knöpfe (E8): Textknopf mit 44 px Trefferfläche im Ring */
+	.tot { position: relative; margin-top: 4px; font-size: 14px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.of { position: relative; min-height: 44px; margin-bottom: -16px; padding: 0 10px; background: transparent; border: 0; font-size: 14px; font-weight: 600; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 	.actline { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 	.actline span { flex: 1; min-width: 0; font-weight: 600; }
 	.actline :global(.act-ico) { width: 22px; height: 22px; flex: none; color: var(--icon); }

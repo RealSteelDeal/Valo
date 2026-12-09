@@ -40,8 +40,9 @@ test('Fassung, Kennungen und Herkunft wie im Go-Paket', () => {
 	// EF-2 auf 5 (gezeigte Meilensteine; Fassung 4 war schon ausgeliefert), EF-3 auf 6 (Schalter „Erfolge zeigen“;
 	// Fassung 5 war schon ausgeliefert), EF-4 auf 7 („Dein Jahr“ zuletzt geöffnet; Fassung 6 war schon ausgeliefert),
 	// der eine Topf Kraft/Ausdauer auf 8 („sonstige Aktivitäten“, Ausdauer im Wochenrückblick; 7. 12. 2026), die
-	// Registrierung mit Einladung auf 9 (Freunde F8: Name, wer eingeladen hat, Reset durch die einladende Person).
-	assert.equal(POLICY_VERSION, 9);
+	// Registrierung mit Einladung auf 9 (Freunde F8: Name, wer eingeladen hat, Reset durch die einladende Person), die
+	// Monatsaufgabe auf 10 (Erfolge EF-5: gewählte Aufgabe am Konto).
+	assert.equal(POLICY_VERSION, 10);
 	// Der E2E-Mock meldet dieselbe Fassung wie /api/about.
 	const mock = readFileSync(new URL('../helpers/mock-api.js', import.meta.url), 'utf8');
 	assert.match(mock, new RegExp(`server_location: '', policy: ${POLICY_VERSION},`));

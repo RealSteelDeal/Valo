@@ -338,3 +338,23 @@ Stand vor der Entscheidung; entschieden ist, was oben unter „Entscheidung 5. 1
 
 **Korrigiert:** (1) Abklingen nur mit Q-G1 belegt, Q-G2 sagt zur Dauer nichts; Schluss der Autoren (kein reiner Neuheitseffekt) ergänzt. (2) Q-G5 nicht kausal formuliert. (3) [84] steht schon in `sources.js`. (4) Prinzip 6 widersprach Designkonzept Prinzip 5 (Serie in Gold) – angeglichen. (5) B3: „Bonus-Einheiten lösen nichts aus“ nicht umsetzbar (`weekSummary` zählt alle Einheiten), Auslöser jetzt nur der Übergang; Text getrennt nach Kraft-Soll (Serie) und `weekMet`; Vorschau zeigte „Woche geschafft“, obwohl Zone 2 im Beispiel unter Soll lag, und eine zusätzliche Zeile auf der Startseite – beides korrigiert. (6) K1 nicht in `tips.cats.motivation` (hängt am Tipps-Hauptschalter, wird im Freunde-Paket verschlüsselt/gesperrt, doppeltes Bedienelement), sondern `progress.show`. (7) J: kein neuer Gesundheitstext in der Vorschau, gesperrte Felder = nicht feiern. (8) D2 und das Segment-Aufleuchten des laufenden Pakets als ein Moment. (9) PR-Namen „G-1 … G-4“ kollidierten mit Gruppe G → „EF-1 … EF-4“ (auch in der Vorschau). (10) H2-Einstieg vor P3-1 in Auswertung → Woche. (11) „[Q-G8]“ gab es nicht. (12) Vorschau J2 erfand den Text „Schulterwert steigt – sprich mit dem Behandlungsteam“; ersetzt durch den echten Tipp-Titel „Schulter: zuletzt n“ (`tips.js` `shoulder_rise`).
 
+
+---
+
+## 10 EF-5 Monatsaufgabe (Kurzkonzept, entschieden 8./9. 12. 2026)
+
+**Revision:** G2 sollte „frühestens drei Monate nach Erfolge“ kommen (Abschnitt 5 G, Entscheidung 5. 12. 2026). Auf Wunsch des Nutzers am 8. 12. 2026 vorgezogen; die Drei-Monats-Frist gilt nicht mehr. Der Rahmen bleibt: keine Punkte, keine Ranglisten, kein Vergleich, nie über dem Plan.
+
+**Entscheidungen des Nutzers (8. 12. 2026):**
+- **Aufgaben „Plan-nah“**, höchstens fünf, alle aus dem eigenen Wochenplan: jede Woche das Kraft-Soll · jede Woche das Ausdauer-Soll · bei jeder Einheit die Anstrengung eintragen · bei jedem Arbeitssatz die Reserve notieren · eine neue Übung ausprobieren. Ursprünglich gewählt war „bei jeder Einheit den Schulterwert eintragen“; der Regler hat aber keinen leeren Zustand (immer mindestens 0), die Aufgabe wäre ab der ersten Einheit erfüllt. Ersetzt durch die Anstrengung (Rückfrage, Zustimmung 9. 12. 2026).
+- **Ort:** Verlauf → Überblick, Zeile in der Karte bei den Meilensteinen, Sheet zum Wählen. Start bleibt unverändert.
+- **Nicht geschafft:** endet still mit dem Monat; kein „verfehlt“, keine Fehlerfarbe; im neuen Monat nur „Neue Monatsaufgabe wählen?“.
+- **Geschafft:** einmal in der Zusammenfassung gefeiert wie ein Meilenstein (Medaille, dieselbe Dämpfung J3 und Schalter K1), keine eigene Sammlung.
+
+**Regeln (alle G):**
+- Wochen eines Monats nach ISO (der Donnerstag liegt im Monat); pausierte Wochen (Serie pausieren) zählen nicht.
+- Kraft- bzw. Ausdauer-Soll: geschafft, wenn jede Woche des Monats mit Soll ihr Soll erreicht. Anstrengung: jede Einheit des Monats mit Anstrengung und mindestens so viele, wie der Wochenplan vorsieht (zählende Einträge × Wochen). Reserve: jeder Arbeitssatz (ohne Zeit-Übungen) mit Reserve oder „Versagen“, bei mindestens so vielen Krafttrainings wie das Kraft-Soll des Monats. Neue Übung: ein Arbeitssatz einer Übung, die vor dem Monat nie gemacht wurde.
+- Vorschläge nur, was der Plan hergibt (ohne Kraft-Soll keine Kraft-, Reserve- und Übungs-Aufgabe usw.).
+- Gespeichert am Konto nur `progress.month` = `{ m, task, at, done? }` (Klartext, kein Gesundheitsdatum; Datenschutz Fassung 10). Nie in Mitteilungen, CSV, Health oder Push.
+
+**Umsetzung:** `web/src/lib/monthTask.js`, `MonthSheet.svelte`, Zeile in `routes/verlauf`, Feier über `SessionSummary.svelte`; Tests `monthTask.test.js`, `monat.spec.js`. iOS: reine Web-Oberfläche im gleichen Build.

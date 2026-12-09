@@ -12,7 +12,7 @@ import { pb } from './pb.js';
 import { isLegacyAccount } from './legacy.js';
 
 /** Fassung der Datenschutzerklärung; gleich `PolicyVersion` in backend/account (Test). Höher = erneut fragen (D9). */
-export const POLICY_VERSION = 9;
+export const POLICY_VERSION = 10;
 export const CONSENT_KEY = 'tl-consent';
 
 /** Wortlaut je Kennung; gespeichert wird nur die Kennung. Neue Fassung = neue Kennung (auch im Go-Paket). */

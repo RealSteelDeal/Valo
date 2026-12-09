@@ -22,6 +22,8 @@
 	import { yearOffer, yearReview, yearCards, markYearSeen, endText } from '$lib/yearReview';
 	import StreakSheet from '$lib/StreakSheet.svelte';
 	import MilestoneSheet from '$lib/MilestoneSheet.svelte';
+	import MonthSheet from '$lib/MonthSheet.svelte';
+	import { monthRow, offerTasks, chooseTask, planDaysOf } from '$lib/monthTask';
 	import { milestoneState, milestoneSummary, freshOf, milestoneName, restText, remaining, syncCelebrated, markCelebrated, MILESTONE_IDS } from '$lib/milestones';
 	import { weekRings } from '$lib/today';
 	import WeekRings from '$lib/WeekRings.svelte';
@@ -70,6 +72,7 @@
 	let milesOpen = $state(false);
 	let milesFresh = $state([]);
 	let yearOpen = $state(false);
+	let monthOpen = $state(false);
 	let yearView = $state({ year: 0, cards: [], calm: false });
 	let sheetNow = $state(new Date());
 	const toast = toaster();
@@ -93,6 +96,16 @@
 	const milesSum = $derived(showAchievements(prog) ? milestoneSummary(miles) : null);
 	// „Dein Jahr“ (Erfolge EF-4, H2): Zeile vom 15. 12. bis 31. 1. ab 10 Einheiten im Jahr, nur bei „Erfolge zeigen“
 	const yearRow = $derived(data ? yearOffer(entries, { now: new Date(), progress: prog, show: showAchievements(prog) }) : null);
+	// Monatsaufgabe (Erfolge EF-5, G2): Zeile bei den Meilensteinen, nur bei „Erfolge zeigen“; Vorschläge nur aus dem Plan
+	const monthCtx = $derived({ entries, goal: goalOf(gLog, catalog.templates), activities, paused, tracking: (k) => trackingOf(byKey[k]), planDays: planDaysOf(notifyV.plan) });
+	const monthRowV = $derived(data && showAchievements(prog) ? monthRow(prog, monthCtx, new Date()) : null);
+	const monthOffers = $derived(monthRowV ? offerTasks(monthRowV.m, monthCtx) : []);
+	function chooseMonth(task) {
+		const before = progress.get();
+		progress.set(chooseTask(before, task, new Date()));
+		monthOpen = false;
+		toast.show(task ? 'Monatsaufgabe gewählt.' : 'Monatsaufgabe beendet.', () => progress.set(before));
+	}
 	// Serienpfad (Verlauf „Mischung aus 2 und 3“, Entscheidung 7. 12. 2026): die letzten bis zu sechs Wochen ab der Woche
 	// der ersten Einheit als Ringpaar, geschafft (Kraft-Soll erreicht) in Gold, pausiert neutral; am Ende die nächste
 	// Medaille der Reihe „Serie“ (nur bei „Erfolge zeigen“). Sechs Wochen passen bei 360 px neben die Medaille (G).
@@ -340,6 +353,7 @@
 	import CirclePause from '@lucide/svelte/icons/circle-pause';
 	import Medal from '@lucide/svelte/icons/medal';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import Target from '@lucide/svelte/icons/target';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import KpiRow from '$lib/KpiRow.svelte';
 	import Trophy from '@lucide/svelte/icons/trophy';
@@ -455,7 +469,7 @@
 					</p>
 				</section>
 
-				{#if milesSum || yearRow}
+				{#if milesSum || yearRow || monthRowV}
 					<section class="card achieve">
 						{#if milesSum}
 							<!-- Erfolge als Medaillen-Reihe (C1, Ebene 2): die ganze Fläche öffnet das Raster; „Neu“ nennt einen ungefeierten -->
@@ -474,6 +488,22 @@
 								</span>
 								<span class="ssub">{#if milesSum.fresh.length}<b class="mnew">Neu:</b>{' '}{milestoneName(milesSum.fresh[0])}{#if milesSum.fresh.length > 1}{` · +${milesSum.fresh.length - 1}`}{/if}{:else if milesSum.next}Als Nächstes: {milestoneName(milesSum.next)} · {restText(milesSum.next)}{:else}Alle erreicht{/if}</span>
 							</button>
+						{/if}
+						{#if monthRowV}
+						<!-- Monatsaufgabe (EF-5): wählen bzw. Stand, neutral; nicht geschafft endet sie still -->
+						<button type="button" class="streakrow" aria-haspopup="dialog" onclick={() => (monthOpen = true)} data-testid="month-row" data-state={monthRowV.state}>
+							<span class="sico" aria-hidden="true"><Target /></span>
+							<span class="sbody">
+								{#if monthRowV.state === 'choose'}
+									<span class="stitle">{monthRowV.again ? 'Neue Monatsaufgabe wählen?' : 'Monatsaufgabe wählen'}</span>
+									<span class="ssub">Eine Aufgabe für den {monthRowV.name} aus deinem Plan</span>
+								{:else}
+									<span class="stitle">Monatsaufgabe {monthRowV.name}</span>
+									<span class="ssub">{monthRowV.task.title} · {monthRowV.state === 'done' ? 'geschafft' : monthRowV.progress.text}</span>
+								{/if}
+							</span>
+							<ChevronRight class="schev" aria-hidden="true" />
+						</button>
 						{/if}
 						{#if yearRow}
 						<!-- Zeile „Dein Jahr“ (H2, Ebene 2): einmal „Neu“, bis das Sheet geöffnet wurde -->
@@ -665,6 +695,7 @@
 				{/if}
 			{/if}
 		</div>
+		<MonthSheet open={monthOpen} row={monthRowV} offers={monthOffers} onchoose={chooseMonth} onclose={() => (monthOpen = false)} />
 		<YearSheet open={yearOpen} year={yearView.year} cards={yearView.cards} calm={yearView.calm} onclose={() => (yearOpen = false)} />
 		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} onclose={() => (milesOpen = false)} />
 		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />

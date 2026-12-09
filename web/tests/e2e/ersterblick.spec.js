@@ -312,7 +312,7 @@ test('Erster Blick: Einheit – je Moment genau eine gefüllte Hauptaktion (B1)'
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Vorheriger Schritt' }).click();
 	await expect(page.getByRole('timer')).toHaveText('0:00');
-	await one('Timer erledigt, über „Zurück“ erneut geöffnet', /^Nächster Schritt$/);
+	await one('Timer erledigt, über „Zurück“ erneut geöffnet', /nächster Schritt$/);
 	await goToStep(page, 'Ausdauer');
 	await one('Letzter Schritt (Zone 2) ohne Pause', /^Start$/i);
 	await goToStep(page, 'Beinpresse');

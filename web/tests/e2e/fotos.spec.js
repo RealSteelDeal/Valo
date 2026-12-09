@@ -306,15 +306,14 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 9: Änderungsliste nennt die Einladung; Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 10: Änderungsliste nennt die Monatsaufgabe; Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	// Seit der Registrierung mit Einladung (F8) zeigt die Seite die Liste der Fassung 9; die älteren Fassungen 2–8
+	// Seit der Monatsaufgabe (EF-5) zeigt die Seite die Liste der Fassung 10; die älteren Fassungen 2–9
 	// (u. a. Fotos, Verschlüsselung, Erfolge, „sonstige Aktivitäten“) prüft consentText.test.js
-	await page.getByText('Neu in Fassung 9').click();
+	await page.getByText('Neu in Fassung 10').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('Einladungscode');
-	await expect(list).toContainText('Code zum Zurücksetzen');
+	await expect(list).toContainText('Monatsaufgabe');
 	await expect(page.getByText(/sonstige Aktivitäten \(Bewegung außerhalb deines Wochenplans\)/).first()).toBeVisible();
 	await expect(page.getByText(/Pausen deiner Wochenserie \(nur Datum\); welche Meilensteine dir schon gezeigt wurden \(Kennung und Datum\); ob dir Erfolge gezeigt werden \(an\/aus\); wann du „Dein Jahr“ zuletzt geöffnet hast/)).toBeVisible();
 	await expect(page.getByText(/Angaben zu Körper und Gesundheit \(Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen\) und Fortschrittsfotos verschlüsselt die App/)).toBeVisible();

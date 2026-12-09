@@ -24,7 +24,7 @@ import (
 )
 
 // PolicyVersion ist die Fassung der Datenschutzerklärung; gleich `POLICY_VERSION` in web/src/lib/consent.js (Test).
-const PolicyVersion = 9
+const PolicyVersion = 10
 
 // PrivateDirName: Ordner in pb_data außerhalb der PocketBase-Sicherungen (Lösch-Liste, Code-Pepper; 3.9, 5.2).
 const PrivateDirName = "tl_private"

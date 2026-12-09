@@ -43,7 +43,10 @@ test('Satzpause zeigt den nächsten Satz, letzter Satz startet den Übergang zum
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Hyperextension');
-	await expect(page.locator('.then')).toHaveText(/^Danach: .+ · erst 90 s Pause$/);
+	await expect(page.locator('.then .tp')).toHaveText(/^erst 90 s Pause · ca\. \d+ min$/);
+	await expect(page.locator('.then small')).toHaveText('Danach');
+	const box = await page.locator('.then').boundingBox();
+	expect(box.height).toBeGreaterThanOrEqual(52);
 	await logSets(page, 'Hyperextension', 1);
 	const rest = page.locator('.rest.show');
 	await expect(rest.locator('.rnext')).toHaveText('Gleich: Hyperextension · Satz 2');
@@ -138,7 +141,7 @@ test('Timer läuft mit der Uhr ab: Übergang „Geschafft“/„Gleich“; „Er
 	await expect(rest.locator('.num')).toHaveText(/Pause 1:(1\d|2[0-1])/);
 });
 
-test('„Weiter“ an einem abgelaufenen Timer verlängert um die bisherige Dauer, die gelaufene Zeit bleibt (Korrektur A11)', async ({ page }) => {
+test('„Verlängern“ an einem abgelaufenen Timer verlängert um die bisherige Dauer, die gelaufene Zeit bleibt (Korrektur A11)', async ({ page }) => {
 	await page.clock.install();
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
@@ -148,19 +151,20 @@ test('„Weiter“ an einem abgelaufenen Timer verlängert um die bisherige Daue
 	await page.clock.runFor(3000);
 	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
 	await expect(page.getByRole('timer')).toHaveText('0:00');
+	await expect(page.locator('button.go')).toHaveText('Verlängern');
 	await page.locator('button.go').click();
-	await expect(page.getByRole('button', { name: /^von 20 min/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Anpassen – Dauer .*, 20 min$/ })).toBeVisible();
 	await page.clock.runFor(5 * 60 * 1000);
 	await expect(page.getByRole('timer')).toHaveText(/^(5:00|4:5\d)$/);
 	await expect(page.locator('button.go')).toHaveText(/Pause/);
 });
 
-test('Timer am Höchstwert 180 min abgelaufen: „Weiter“ gesperrt mit Hinweis statt stummem Knopf', async ({ page }) => {
+test('Timer am Höchstwert 180 min abgelaufen: „Verlängern“ gesperrt mit Hinweis statt stummem Knopf', async ({ page }) => {
 	await page.clock.install();
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
 	await startRoutine(page);
-	await page.getByRole('button', { name: /^von 10 min/ }).click();
+	await page.getByRole('button', { name: /^Anpassen – Dauer .*, 10 min$/ }).click();
 	const more = page.getByRole('button', { name: /5 Minuten länger$/ });
 	for (let i = 0; i < 34; i++) await more.click();
 	await expect(page.locator('.dur .dv')).toHaveText('180 min');
@@ -183,7 +187,7 @@ test('Abgehakter Timer läuft nicht weiter: sein Ende ersetzt später keine Satz
 	await page.clock.fastForward('09:30');
 	await page.getByRole('button', { name: 'Erledigt' }).click(); // 30 s vor dem Ende
 	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
-	await expect(page.getByRole('button', { name: 'Weiter', exact: true }).first()).toBeVisible();
+	await expect(page.locator('.stepnav .next')).toHaveText('Weiter');
 	await goToStep(page, 'Beinpresse');
 	await logSets(page, 'Beinpresse', 1);
 	await logSets(page, 'Latzug', 1);
@@ -225,7 +229,8 @@ test('Weggelassener Schritt: „Danach“ und Übersicht nennen den nächsten ni
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await goToStep(page, 'Aufwärmen');
-	await expect(page.locator('.then')).toHaveText('Danach: Beinpresse + Latzug · erst 90 s Pause');
+	await expect(page.locator('.then b')).toHaveText('Beinpresse + Latzug');
+	await expect(page.locator('.then .tp')).toContainText('erst 90 s Pause');
 	await page.getByRole('button', { name: /^Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	await expect(ov.locator('.ovlist > li')).toHaveCount(7);
@@ -264,4 +269,56 @@ test('Weglassen nur, solange im Block kein Arbeitssatz erfasst ist (A20)', async
 	// Rückgängig: wieder weglassbar
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+});
+
+test('„Danach“-Karte springt beim Antippen zum nächsten Schritt', async ({ page }) => {
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await expect(page.locator('.nav.ov b')).toHaveText(/^1\//);
+	await page.locator('.then').click();
+	await expect(page.locator('.nav.ov b')).toHaveText(/^2\//);
+});
+
+test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Weiter; Timer Fortsetzen; Ring-Ende ab 10 s, Puls in den letzten 5 s', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	const next = page.locator('.stepnav .next');
+	await expect(next).toHaveAttribute('data-mode', 'skip');
+	await expect(next).toHaveText('Überspringen');
+	await expect(next).not.toHaveClass(/primary/);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(next).toHaveText('Vorschau');
+	await page.locator('button.go').click(); // Pause
+	await expect(page.locator('button.go')).toHaveText('Fortsetzen');
+	await page.locator('button.go').click();
+	await next.click();
+	const back = page.locator('.backto');
+	await expect(back).toContainText('Läuft: Aufwärmen');
+	await back.click();
+	await expect(page.locator('.nav.ov b')).toHaveText(/^1\//);
+	await expect(back).toHaveCount(0);
+	await page.clock.fastForward('09:51');
+	await page.clock.runFor(1000);
+	await expect(page.locator('.timer')).toHaveClass(/ending/);
+	await page.clock.runFor(4500);
+	expect(await page.locator('.timer .dial').evaluate((d) => d.getAnimations().length)).toBeGreaterThan(0);
+	await page.clock.runFor(6000);
+	await expect(next).toHaveText('Weiter');
+	await expect(next).toHaveAttribute('data-mode', 'next');
+});
+
+test('Ring-Ende mit „Bewegung reduzieren“: Endzustand ohne Puls', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.clock.install();
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.clock.fastForward('09:56');
+	await page.clock.runFor(1000);
+	await expect(page.locator('.timer')).toHaveClass(/ending/);
+	expect(await page.locator('.timer .dial').evaluate((d) => d.getAnimations().length)).toBe(0);
 });
