@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, goToStep, presetRoutines, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, presetRoutines, startRoutine, endTraining } from '../helpers/mock-api.js';
 
 // Fortschritt in der Einheit, Übergangs-Pausen („Pause · gleich: …“) und Pausen in der Übersicht.
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -138,21 +138,71 @@ test('Timer läuft mit der Uhr ab: Übergang „Geschafft“/„Gleich“; „Er
 	await expect(rest.locator('.num')).toHaveText(/Pause 1:(1\d|2[0-1])/);
 });
 
-test('„Weiter“ an einem abgelaufenen Timer verlängert um die bisherige Dauer, die gelaufene Zeit bleibt (Korrektur A11)', async ({ page }) => {
+test('Timer läuft über die Sollzeit weiter (Überzeit), der Abschluss fragt „15 statt 10 min?“ und speichert die Wahl', async ({ page }) => {
 	await page.clock.install();
-	await mockApi(page, { preset: kraft3() });
+	const db = await mockApi(page, { preset: kraft3() });
 	await login(page);
 	await startRoutine(page);
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await page.clock.fastForward('09:58');
 	await page.clock.runFor(3000);
 	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
-	await expect(page.getByRole('timer')).toHaveText('0:00');
-	await page.locator('button.go').click();
-	await expect(page.getByRole('button', { name: /^von 20 min/ })).toBeVisible();
-	await page.clock.runFor(5 * 60 * 1000);
-	await expect(page.getByRole('timer')).toHaveText(/^(5:00|4:5\d)$/);
+	// Sollzeit erreicht: Der Timer zählt weiter, die Sollzeit bleibt „von 10 min“
+	await expect(page.getByRole('timer')).toHaveText(/^\+0:0\d$/);
+	await expect(page.getByRole('timer')).toHaveAttribute('aria-label', /^Überzeit/);
 	await expect(page.locator('button.go')).toHaveText(/Pause/);
+	await expect(page.locator('.overline')).toHaveText(/^Sollzeit erreicht/);
+	await page.clock.fastForward('05:00');
+	await page.clock.runFor(1000);
+	await expect(page.getByRole('timer')).toHaveText(/^\+5:0\d$/);
+	await expect(page.getByRole('button', { name: /^von 10 min/ })).toBeVisible();
+	await page.locator('button.go').click();
+	await expect(page.locator('.overline')).toHaveText('15 statt 10 min – im Abschluss kannst du das bestätigen.');
+	// „Weiter“ zählt in der Überzeit weiter, statt die Dauer zu verdoppeln
+	await page.locator('button.go').click();
+	await page.clock.fastForward('01:00');
+	await page.clock.runFor(1000);
+	await expect(page.getByRole('timer')).toHaveText(/^\+6:0\d$/);
+	await page.locator('button.go').click();
+
+	await endTraining(page);
+	const q = page.locator('[data-overq]');
+	await expect(q).toBeVisible(); // Rückfrage steht offen da
+	await expect(page.locator('.finacc')).toContainText('16 statt 10 min?');
+	const measured = q.getByRole('radio', { name: /16\smin \(gemessen\)/ });
+	const planned = q.getByRole('radio', { name: /10\smin \(geplant\)/ });
+	await expect(measured).toHaveAttribute('aria-checked', 'false');
+	await planned.click();
+	await expect(planned).toHaveAttribute('aria-checked', 'true');
+	await expect(page.locator('.finacc')).not.toContainText('16 statt 10 min?');
+	await measured.click();
+	await expect(measured).toHaveAttribute('aria-checked', 'true');
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect.poll(() => db.cardio_logs.length).toBe(1);
+	expect(db.cardio_logs[0].minutes).toBe(16);
+});
+
+test('Überzeit endet beim Schrittwechsel; ohne Antwort im Abschluss zählt die gemessene Zeit', async ({ page }) => {
+	await page.clock.install();
+	const db = await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.clock.fastForward('13:00');
+	await page.clock.runFor(1000);
+	await expect(page.getByRole('timer')).toHaveText(/^\+3:0\d$/);
+	await goToStep(page, 'Schulter-Vorbereitung');
+	await page.clock.runFor(1000);
+	await page.clock.fastForward('20:00');
+	await page.clock.runFor(1000);
+	await goToStep(page, 'Aufwärmen');
+	await expect(page.getByRole('timer')).toHaveText(/^\+3:0\d$/);
+	await expect(page.locator('button.go')).toHaveText(/Weiter/);
+	await endTraining(page);
+	await expect(page.locator('.finacc')).toContainText('13 statt 10 min?');
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect.poll(() => db.cardio_logs.length).toBe(1);
+	expect(db.cardio_logs[0].minutes).toBe(13);
 });
 
 test('Timer am Höchstwert 180 min abgelaufen: „Weiter“ gesperrt mit Hinweis statt stummem Knopf', async ({ page }) => {
