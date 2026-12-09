@@ -311,7 +311,10 @@ test('Erster Blick: Einheit – je Moment genau eine gefüllte Hauptaktion (B1)'
 	await page.locator('.rest.show').getByRole('button', { name: /^Weiter zu / }).click();
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Vorheriger Schritt' }).click();
-	await expect(page.getByRole('timer')).toHaveText('0:00');
+	const over = await page.getByRole('timer').textContent();
+	expect(over).toMatch(/^\+0:0\d$/); // Überzeit bis zum Schrittwechsel, danach steht der Timer
+	await page.clock.runFor(3000);
+	await expect(page.getByRole('timer')).toHaveText(over);
 	await one('Timer erledigt, über „Zurück“ erneut geöffnet', /nächster Schritt$/);
 	await goToStep(page, 'Ausdauer');
 	await one('Letzter Schritt (Zone 2) ohne Pause', /^Start$/i);

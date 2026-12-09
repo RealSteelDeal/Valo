@@ -14,6 +14,7 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 - **Live:** https://training.schuetters.at, Stand nach dem Merge der PR „Cardio-Werte und Cardio-Auswertung“ (#141, 9. 12. 2026; davor #142 Name „Valo“ auch technisch). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 10, `operator_ok` false, `ip_header` true).
 - **Zuletzt gebaut:** Cardio-Werte und Cardio-Auswertung (Protokoll `docs/protokoll/2026-12-09-cardio-werte.md`): Migration `1797955200_cardio_values.js`, `cardioStats.js`, Segment „Ausdauer“ im Verlauf, Tipp `cardio_values`.
+- **Cardio über die Sollzeit** (Branch `claude/project-thread-tqg1l5`): Timer zählt als Überzeit weiter, Rückfrage im Abschluss; Protokoll `docs/protokoll/2026-12-09-cardio-ueberzeit.md`.
 - **Dazu gebaut (PR offen bzw. gemerged, siehe Changelog):** Cardio-Lob und Anstoß (`cardioFeedback.js`, Protokoll `docs/protokoll/2026-12-09-cardio-lob.md`).
 - **Dazu (9. 12. 2026):** Cardio „Von Anfang bis heute“ (`cardioJourney.js`, Karte im Segment „Ausdauer“, Protokoll `docs/protokoll/2026-12-09-cardio-anfang-bis-heute.md`): rein gerechnet, nichts gespeichert.
 - **Am Gerät zu prüfen:** ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar; falls nicht: `backdrop-filter` an `.stepnav` entfernen); fünf Segmente im Verlauf bei kleiner Breite.
@@ -21,7 +22,7 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 ## 3 Offene Fragen an den Nutzer
 
-- **Crosstrainer:** Wie viele Stufen hat das Gerät (Skala)? Gebaut ist die Grenze moderat/anstrengend „ab 150 Schritten/min“ (G); „ab der Hälfte der Skala“ folgt erst mit der Antwort. Bekannt: Hauptteil Stufe 8, Ein- und Ausrollen Stufe 6, Steigung 6–8.
+- **Crosstrainer:** Wie viele Stufen hat das Gerät (Skala)? Gebaut ist die Grenze moderat/anstrengend „ab 150 Schritten/min“ (G); „ab der Hälfte der Skala“ folgt erst mit der Antwort. Bekannt: Hauptteil Stufe 8, Ein- und Ausrollen Stufe 6, Steigung 6–8. Antwort des Nutzers (9. 12. 2026): mindestens 20, vielleicht 25 Stufen; genaue Zahl noch offen.
 - **Live-Aktivität (Sperrbildschirm):** Stand: bleibt in der iOS-Phase, solange der Nutzer nichts anderes sagt.
 
 ## 4 Nächste Pakete (entschieden, Reihenfolge)

@@ -114,6 +114,19 @@ export function nextExtraId(extra = [], blockId = CARDIO_BLOCK) {
 
 export const clampSeconds = (sec) => Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, Math.round(sec)));
 
+/**
+ * Gelaufene Zeit eines Timers in Sekunden, auch über die Sollzeit `total` hinaus (höchstens MAX_SECONDS).
+ * `t.left` ist die Restzeit beim letzten Start bzw. Halt und wird in der Überzeit negativ.
+ */
+export const timerRan = (t, total, now) => (t ? Math.max(0, Math.min(MAX_SECONDS, total - t.left + (t.since ? (now - t.since) / 1000 : 0))) : 0);
+/** Überzeit in Sekunden (0 = Sollzeit noch nicht überschritten). */
+export const timerOver = (t, total, now) => Math.max(0, timerRan(t, total, now) - total);
+/** Rückfrage im Abschluss: gemessene und geplante Minuten, wenn der Timer mindestens eine Minute länger lief (G); sonst null. */
+export function overQuestion(t, total, now) {
+	if (timerOver(t, total, now) < 60) return null;
+	return { ran: Math.round(timerRan(t, total, now) / 60), plan: Math.round(total / 60) };
+}
+
 const field = (v) => (Number(v) > 0 ? String(v).replace('.', ',') : '');
 
 /**

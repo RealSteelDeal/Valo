@@ -89,7 +89,7 @@
 	import { celebrationAllowed, play, moments, glowOnce, fillFrom, drawIcon, pressWave, recordShine, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
-	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, migrateParts, skippable, partPrefill, partWindows, phaseOf, roleOf, CARDIO_BLOCK } from '$lib/sections';
+	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, timerRan, timerOver, overQuestion, migrateParts, skippable, partPrefill, partWindows, phaseOf, roleOf, CARDIO_BLOCK } from '$lib/sections';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
@@ -242,7 +242,26 @@
 	const input = (it) => s.inputs[it.key] || { kg: '', reps: '', sec: '' };
 	const setsOf = (it) => s.sets[it.id] || [];
 	const secOf = (it) => s.dur?.[it.id] ?? it.seconds;
+	const shownItem = (it) => !s.ended && !!steps[stepIdx]?.items.some((x) => x.id === it.id);
 	const timer = (it) => s.timers[it.id] || { left: secOf(it), since: null };
+	// Überzeit: Ein Timer zählt über die Sollzeit weiter, solange sein Schritt angezeigt wird (höchstens 180 min).
+	const ranSec = (it, at = now) => timerRan(s.timers[it.id], secOf(it), at);
+	const overSec = (it, at = now) => timerOver(s.timers[it.id], secOf(it), at);
+	const overOf = (id) => { const it = itemOf(id); return it && s.timers[it.id] && !skipped(it.block) ? overQuestion(s.timers[it.id], secOf(it), now) : null; };
+	/** Antwort auf „20 statt 15 min?“: gemessen ('' = Feld leer) oder geplant; ohne Antwort zählt die gemessene Zeit. */
+	function answerOver(id, minutes) {
+		s.fin.parts[id].minutes = minutes;
+		if (!s.fin.overOk) s.fin.overOk = {};
+		s.fin.overOk[id] = true;
+		persist();
+	}
+	function haltTimer(it, at = Date.now()) {
+		const t = s.timers[it.id];
+		if (!t?.since) return;
+		t.left = secOf(it) - timerRan(t, secOf(it), at);
+		t.since = null;
+		closeRun(t, at);
+	}
 	const skipped = (blockId) => !!s?.skip?.[blockId];
 	const isDone = (it) =>
 		skipped(it.block) ? true : it.type === 'sets' ? setsOf(it).length >= it.sets : it.type === 'check' ? !!s.checks[it.id] : !!s.checks[it.id] || timerLeft(timer(it), now) <= 0;
@@ -313,6 +332,8 @@
 		const n = Math.max(0, Math.min(steps.length - 1, i));
 		if (n === stepIdx) return;
 		const dir = Math.sign(n - stepIdx);
+		// Überzeit endet mit dem Verlassen des Schritts (sonst liefe ein vergessener Timer durch die ganze Einheit)
+		for (const it of steps[stepIdx]?.items || []) if (it.type === 'timer' && s.timers[it.id]?.since && overSec(it, Date.now()) > 0) { haltTimer(it); cancelPush(timerRef(it)); }
 		s.step = n;
 		rirAsk = null;
 		persist();
@@ -648,12 +669,14 @@
 	function endTraining() {
 		cancelPush(`${s.startedAt}|`, true);
 		if (s.clock.since) toggleClock();
-		for (const t of Object.values(s.timers)) if (t.since) { t.left = timerLeft(t, Date.now()); t.since = null; closeRun(t, Date.now()); }
+		for (const it of items) if (it.type === 'timer') haltTimer(it);
 		s.rest = null;
 		toast = null;
 		s.ended = new Date().toISOString();
 		initParts();
 		openParts = {}; // alle Teile zugeklappt (N19), ein Teil ohne Gerät trägt „Gerät wählen“
+		// Ausnahme: Lief ein Timer länger als geplant, steht die Rückfrage „20 statt 15 min?“ offen da.
+		for (const x of sections) if (overOf(x.id)) openParts[x.id] = true;
 		persist();
 		if (s.hr) hrm.samples().then((l) => (hrSum = applyHr(l))).catch(() => {});
 		menu = null;
@@ -993,24 +1016,16 @@
 		if (!s.timers[it.id]) s.timers[it.id] = { left: secOf(it), since: null };
 		const t = s.timers[it.id];
 		if (t.since) {
-			t.left = timerLeft(t, Date.now());
-			t.since = null;
-			closeRun(t, Date.now());
+			haltTimer(it);
 			cancelPush(timerRef(it));
 		} else {
-			// Abgelaufen: „Weiter“ verlängert um die bisherige Dauer, statt neu zu beginnen – sonst fiele die gelaufene Zeit
-			// aus Minuten und Zone 2 heraus (Korrektur A11). Am Höchstwert bleibt es beim Ende (Knopf gesperrt mit Hinweis).
-			if (t.left <= 0) {
-				const before = secOf(it);
-				const next = clampSeconds(before * 2);
-				if (next <= before) return;
-				if (!s.dur) s.dur = {};
-				s.dur[it.id] = next;
-				t.left = next - before;
-			}
+			// Abgelaufen: „Weiter“ zählt in der Überzeit weiter, die Sollzeit bleibt (früher: Dauer verdoppelt, Korrektur A11).
+			// Am Höchstwert bleibt es beim Ende (Knopf gesperrt mit Hinweis).
+			if (ranSec(it, Date.now()) >= MAX_SECONDS) return;
+			if (t.left <= 0) t.over = true; // das Ende ist schon gemeldet
 			t.since = Date.now();
 			t.runs = [...(t.runs || []), [t.since, null]];
-			scheduleTimer(it);
+			if (t.left > 0) scheduleTimer(it);
 		}
 		persist();
 	}
@@ -1025,13 +1040,15 @@
 	function adjustDur(it, min) {
 		const before = secOf(it);
 		const t = s.timers[it.id];
-		const ran = t ? before - timerLeft(t, Date.now()) : 0;
-		const next = Math.max(clampSeconds(before + min * 60), Math.ceil(ran / 60) * 60 || 60);
+		const ran = timerRan(t, before, Date.now());
+		// Nie unter die schon gelaufene Zeit kürzen; in der Überzeit bleibt die Sollzeit die Untergrenze.
+		const next = Math.max(clampSeconds(before + min * 60), Math.min(before, Math.ceil(ran / 60) * 60) || 60);
 		if (!s.dur) s.dur = {};
 		s.dur[it.id] = next;
 		if (t) {
-			t.left = Math.max(0, t.left + (next - before));
-			if (t.since) scheduleTimer(it);
+			t.left += next - before;
+			if (t.left > 0) t.over = false; // wieder Restzeit: das Ende meldet sich neu
+			if (t.since && t.left > 0) scheduleTimer(it);
 		}
 		if (s.checks[it.id] && next > before) s.checks[it.id] = false;
 		persist();
@@ -1075,8 +1092,7 @@
 		if (it.type === 'timer' && s.checks[it.id]) {
 			cancelPush(timerRef(it));
 			// Ein abgehakter Timer läuft nicht weiter, sonst meldet sich sein Ende später noch einmal
-			const t = s.timers[it.id];
-			if (t?.since) { t.left = timerLeft(t, Date.now()); t.since = null; closeRun(t, Date.now()); }
+			haltTimer(it);
 		}
 		if (s.checks[it.id]) {
 			startTransition(i, was);
@@ -1088,8 +1104,7 @@
 
 	function timerMinutes(it) {
 		if (!it) return 0;
-		const t = s.timers[it.id];
-		return Math.round((t ? secOf(it) - timerLeft(t, now) : s.checks[it.id] ? secOf(it) : 0) / 60);
+		return Math.round((s.timers[it.id] ? ranSec(it) : s.checks[it.id] ? secOf(it) : 0) / 60);
 	}
 	const loggedSets = $derived(s ? Object.values(s.sets).reduce((a, l) => a + l.length, 0) : 0);
 	// Abschluss (N19): Kennzahlenzeile „64 min · 21/21 Sätze · Ausdauer 20 min“, Notiz als Akkordeon, feste Leiste
@@ -1348,10 +1363,15 @@
 			for (const it of items) {
 				const t = s?.timers[it.id];
 				if (t?.since) warn(it.id, t.since + t.left * 1000, secOf(it));
-				if (t?.since) pulseEnd(it, t);
-				if (t?.since && timerLeft(t, now) <= 0) {
+				if (t?.since && !t.over) pulseEnd(it, t);
+				if (t?.since && t.over && timerLeft(t, now) <= 0) {
+					// Überzeit läuft nur, solange der Schritt angezeigt wird, und höchstens bis 180 min
+					if (!shownItem(it) || ranSec(it, now) >= MAX_SECONDS) { haltTimer(it, now); persist(); }
+				} else if (t?.since && timerLeft(t, now) <= 0) {
 					const end = t.since + t.left * 1000;
-					closeRun(t, end); t.left = 0; t.since = null;
+					t.over = true;
+					// Sollzeit erreicht: Auf dem angezeigten Schritt zählt der Timer weiter (Überzeit), sonst endet er hier.
+					if (!shownItem(it) || s.checks[it.id]) { closeRun(t, end); t.left = 0; t.since = null; }
 					// Übergang nur für ein gerade erreichtes Ende (sonst lief die Pause unbemerkt ab, wie Ton und Haptik)
 					if (endFresh((now - end) / 1000) && !s.checks[it.id]) {
 						// D12 b: Ring leuchtet grün; schließt der Timer den Schritt ab, nur der Ring (ein Moment). Steht sein
@@ -1620,14 +1640,15 @@
 							{/if}
 							{@const left = timerLeft(timer(it), now)}
 							{@const mins = Math.round(secOf(it) / 60)}
-							{@const atMax = !timer(it).since && left <= 0 && secOf(it) >= MAX_SECONDS}
-							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since} class:ending={!!timer(it).since && left <= TIMER_ENDING_SEC}>
+							{@const over = overSec(it)}
+							{@const atMax = !timer(it).since && left <= 0 && ranSec(it) >= MAX_SECONDS}
+							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since} class:ending={!!timer(it).since && left > 0 && left <= TIMER_ENDING_SEC}>
 								<div class="dial">
 									<svg viewBox="0 0 120 120" aria-hidden="true">
 										<circle class="track" cx="60" cy="60" r="54" />
 										<circle class="fill" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / secOf(it)) * 100)} 100" />
 									</svg>
-									<span class="tm" role="timer" aria-label="Restzeit {fmt(left)}">{fmt(left)}</span>
+									{#if over >= 1}<span class="tm over" role="timer" aria-label="Überzeit {fmt(over)}">+{fmt(over)}</span>{:else}<span class="tm" role="timer" aria-label="Restzeit {fmt(left)}">{fmt(left)}</span>{/if}
 									<span class="tot">von {mins} min</span>
 									<!-- Dauer ändern erst nach einem Tipp auf „Anpassen“ (E8): die fünf Knöpfe stehen sonst nur im Weg -->
 									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="Anpassen – Dauer {sectionLabel(it.id)}, {mins} min" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>Anpassen</button>
@@ -1637,6 +1658,8 @@
 									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
+							{#if over >= 1 && !atMax && timer(it).since}<p class="hintline overline" data-over={it.id}>Sollzeit erreicht – die Zeit zählt weiter, bis du pausierst oder weitergehst.</p>
+							{:else if over >= 60 && !atMax}<p class="hintline overline" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.</p>{/if}
 							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“.{/if}</p>{/if}
 							{#if durOpen[it.id]}
 								<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
@@ -1702,10 +1725,20 @@
 						{@const label = x.label}
 						{#if s.fin.parts[id] && !skipped(x.block)}
 							{@const p = s.fin.parts[id]}
-							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={p.device ? [] : [{ text: 'Gerät wählen', tone: 'info' }]}>
+							{@const oq = overOf(id)}
+							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan} min?`, tone: 'info' }] : [])]}>
 								{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
 								{#snippet teaser()}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{#if p.avg_hr}{' · '}Ø Puls {p.avg_hr}{/if}{/snippet}
 								<div class="partbody">
+									{#if oq}
+										<div class="overq" data-overq={id}>
+											<p>Der Timer lief länger als geplant. Was soll zählen?</p>
+											<div class="overopts" role="radiogroup" aria-label="Dauer {label}">
+												<Chip glow={false} checked={!!s.fin.overOk?.[id] && (p.minutes ?? '') === ''} onclick={() => answerOver(id, '')}>{oq.ran}{'\u00a0'}min (gemessen)</Chip>
+												<Chip glow={false} checked={num(p.minutes) === oq.plan} onclick={() => answerOver(id, String(oq.plan))}>{oq.plan}{'\u00a0'}min (geplant)</Chip>
+											</div>
+										</div>
+									{/if}
 									<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
 										{#each activitiesFor(presetOf(x.block)) as a (a.key)}
 											<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
@@ -2295,6 +2328,9 @@
 	.fin :global(.fin-sh) { --sv-size: 34px; }
 	.finacc :global(.act-ico) { width: 22px; height: 22px; }
 	.partbody { display: grid; gap: 10px; }
+	.overq { display: grid; gap: 8px; }
+	.overq p { margin: 0; font-size: 14px; }
+	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.addpart { justify-self: start; gap: 6px; }
 	/* Feste Leiste wie die Schrittnavigation: „Zurück“ als Rahmen, „Einheit speichern“ als einzige Hauptaktion */
 	main.finmain { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }

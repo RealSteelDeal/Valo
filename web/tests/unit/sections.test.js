@@ -147,3 +147,22 @@ test('Teile heißen mit Blöcken wie ihr Block, weitere Geräte „<Block> · 2�
 	const items = blocks.flatMap((b) => b.items);
 	assert.deepEqual(cardioSections(items, blocks).map((x) => x.label), ['Rad', 'Rad · 2', 'Laufband']);
 });
+
+test('Überzeit: timerRan zählt über die Sollzeit, höchstens 180 min; Rückfrage erst ab einer Minute mehr', async () => {
+	const { timerRan, timerOver, overQuestion, MAX_SECONDS } = await import('../../src/lib/sections.js');
+	const now = 1_000_000;
+	assert.equal(timerRan(null, 900, now), 0);
+	assert.equal(timerRan({ left: 900, since: null }, 900, now), 0);
+	assert.equal(timerRan({ left: 900, since: now - 300_000 }, 900, now), 300); // läuft, 5 von 15 min
+	assert.equal(timerOver({ left: 900, since: now - 300_000 }, 900, now), 0);
+	assert.equal(timerRan({ left: 900, since: now - 1_212_000 }, 900, now), 1212); // 20:12 von 15 min
+	assert.equal(timerOver({ left: 900, since: now - 1_212_000 }, 900, now), 312);
+	assert.equal(timerRan({ left: -312, since: null }, 900, now), 1212); // in der Überzeit angehalten
+	assert.equal(timerRan({ left: 0, since: null }, 900, now), 900); // Stand eines älteren App-Stands: bei 0 beendet
+	assert.equal(timerRan({ left: 900, since: now - 5 * 3600_000 }, 900, now), MAX_SECONDS);
+	assert.deepEqual(overQuestion({ left: -312, since: null }, 900, now), { ran: 20, plan: 15 });
+	assert.equal(overQuestion({ left: -45, since: null }, 900, now), null); // unter einer Minute mehr keine Rückfrage
+	assert.deepEqual(overQuestion({ left: -60, since: null }, 900, now), { ran: 16, plan: 15 });
+	assert.equal(overQuestion({ left: 100, since: null }, 900, now), null);
+	assert.equal(overQuestion(null, 900, now), null);
+});

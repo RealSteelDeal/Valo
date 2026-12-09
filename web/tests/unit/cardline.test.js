@@ -156,7 +156,9 @@ test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Noti
 	assert.match(fin, /<p class="kpis">/);
 	assert.ok(fin.indexOf('class="rpegrid"') < fin.indexOf('<ShoulderField'), 'Anstrengung zuerst');
 	assert.match(fin, /Anstrengung <b>\{`\$\{s\.fin\.rpe\}\/10 · \$\{rpeLabel/);
-	assert.match(fin, /flags=\{p\.device \? \[\] : \[\{ text: 'Gerät wählen', tone: 'info' \}\]\}/);
+	assert.match(fin, /\.\.\.\(p\.device \? \[\] : \[\{ text: 'Gerät wählen', tone: 'info' \}\]\)/);
+	// Überzeit: Rückfrage „20 statt 15 min?“ als Markierung, bis sie beantwortet ist
+	assert.match(fin, /oq && !s\.fin\.overOk\?\.\[id\] \? \[\{ text: `\$\{oq\.ran\} statt \$\{oq\.plan\} min\?`, tone: 'info' \}\]/);
 	assert.match(fin, /variant="teaser" title="Notiz"/);
 	assert.match(fin, /<button class="secondary" onclick=\{resumeTraining\} aria-label="Zurück zum Training">Zurück<\/button>/);
 	assert.match(fin, /<button class="primary save"/);
