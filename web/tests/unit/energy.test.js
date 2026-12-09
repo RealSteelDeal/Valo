@@ -22,6 +22,10 @@ test('MET-Zuordnung je Aktivität und Intensität (Compendium-Codes)', () => {
 	assert.deepEqual(c({ device: 'rad', watts: 400 }), [16.3, '01248']);
 	assert.deepEqual(c({ device: 'rudern', watts: 120 }), [7.5, '02072']);
 	assert.deepEqual(c({ device: 'crosstrainer' }), [5.0, '02048']);
+	// Crosstrainer: ab 150 Schritten/min „vigorous effort“ (Grenze (G)), Stufe und Steigung gehen nicht ein
+	assert.deepEqual(c({ device: 'crosstrainer', spm: 149 }), [5.0, '02048']);
+	assert.deepEqual(c({ device: 'crosstrainer', spm: 150 }), [9.0, '02049']);
+	assert.deepEqual(c({ device: 'gemischt', spm: 180 }), [5.0, '02048']);
 	assert.deepEqual(c({ device: 'stepper' }), [9.3, '02065']);
 	assert.deepEqual(c({ device: 'laufband_gehen', speed_kmh: 5.0 }), [3.8, '17355']); // 3,1 mph
 	assert.deepEqual(c({ device: 'laufband_gehen', speed_kmh: 5.5, incline_pct: 8 }), [7.0, '17035']);
@@ -107,6 +111,7 @@ const ORIGINAL = {
 	'01248': [16.3, 'Bicycling, stationary, >325 watts, very vigorous'],
 	'02024': [2.8, 'Calisthenics (e.g., curl ups, abdominal crunches, plank), light effort'],
 	'02048': [5.0, 'Elliptical trainer, moderate effort'],
+	'02049': [9.0, 'Elliptical trainer, vigorous effort'],
 	'02054': [3.5, 'Resistance (weight) training, multiple exercises, 8-15 reps at varied resistance'],
 	'02055': [5.8, 'Resistance Training, circuit, reciprocal supersets, peripheral heart action training'],
 	'02065': [9.3, 'Stair treadmill ergometer, general'],
@@ -182,6 +187,7 @@ test('Compendium: jede Rechnung nutzt nur geprüfte Codes, MET und Bereich passe
 	for (let x = 1; x <= 400; x += 3) inputs.push({ watts: x });
 	for (let x = 0.5; x <= 30; x += 0.1) inputs.push({ speed_kmh: Math.round(x * 10) / 10 });
 	for (let x = 1; x <= 30; x++) inputs.push({ speed_kmh: 5, incline_pct: x });
+	for (let x = 60; x <= 220; x += 10) inputs.push({ spm: x });
 	for (const device of devices) {
 		for (const i of inputs) {
 			const r = cardioMet({ device, ...i });

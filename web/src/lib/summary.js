@@ -1,6 +1,7 @@
 // Abschlussbildschirm der Einheit (SessionSummary): zuletzt gespeicherte Einheit (lokal, auch offline).
 import { shortDay as dayShort } from './progressField.js';
 import { dayKey } from './phase.js';
+import { metricText } from './cardioStats.js';
 
 const KEY = 'tl-last-summary';
 
@@ -42,6 +43,7 @@ export function recordCompare(r, now = new Date()) {
 	const plus = r.kg ? ` mit ${kg(r.kg)}` : '';
 	const day = shortDay(r.prevDate, now);
 	const when = day ? ` (${day})` : '';
+	if (r.type === 'cardio') return `vorher ${metricText(r.metric, r.prev)}${when} → heute ${metricText(r.metric, r.value)}`;
 	if (r.type === 'time') return `vorher ${r.prevSeconds}${NB}s${when} → heute ${r.seconds}${NB}s${plus}`;
 	if (r.type === 'kg' && r.prevKg) return `vorher ${kg(r.prevKg)}${when} → heute ${kg(r.kg)}${NB}×${NB}${r.reps}`;
 	if (r.type === 'reps') return `vorher ${r.prevReps}${NB}Wdh${when} → heute ${r.reps}${NB}Wdh${plus}`;

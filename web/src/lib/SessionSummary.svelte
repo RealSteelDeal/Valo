@@ -20,6 +20,7 @@
 	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
+	import { METRICS } from './cardioStats.js';
 	import { cachedCatalog } from './data.js';
 	import ShareSheet from './ShareSheet.svelte';
 	import { fileOutMode } from './fileOut.js';
@@ -36,7 +37,8 @@
 	const dayEls = [];
 	let outbox = $state(readOutbox());
 	const waiting = $derived(!!sum && outbox.some((o) => o.client_id === sum.client_id));
-	const records = sum?.records?.filter((r) => r.type !== 'first') ?? [];
+	// Cardio-Bestwerte je Gerät stehen in derselben Karte (gleiche Dämpfung); Teilen und Meilensteine zählen sie nicht
+	const records = [...(sum?.records?.filter((r) => r.type !== 'first') ?? []), ...(sum?.cardioRecords ?? []).map((r) => ({ ...r, name: `${r.name} · ${METRICS[r.metric]?.title || ''}` }))];
 	const firsts = sum?.records?.filter((r) => r.type === 'first') ?? [];
 	const fmt = (v) => Math.round(v).toLocaleString('de-AT');
 	const date = sum ? new Date(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';

@@ -41,7 +41,7 @@ var exportFields = map[string][]string{
 		"hr_source", "plan_trace", "created", "updated"},
 	"set_logs": {"id", "exercise", "set_no", "kg", "reps", "seconds", "rpe", "type", "failure", "created", "updated"},
 	"cardio_logs": {"id", "phase", "role", "device", "minutes", "speed_kmh", "incline_pct", "watts", "distance_km",
-		"avg_hr", "created", "updated"},
+		"level", "rpm", "spm", "steps", "avg_hr", "created", "updated"},
 	"templates": {"id", "key", "name", "kind", "sort", "format", "archived", "blocks", "phases", "legacy",
 		"created", "updated"},
 	"exercises": {"id", "key", "name", "kind", "hint", "muscles", "primary", "pattern", "stress", "tracking", "gear",

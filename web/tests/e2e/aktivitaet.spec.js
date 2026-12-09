@@ -409,9 +409,9 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 	const { readFileSync } = await import('node:fs');
 	const csv = readFileSync(await download.path(), 'utf8');
 	const lines = csv.trim().split(/\r?\n/);
-	expect(lines[0].endsWith(';Strecke km;Intensität')).toBe(true);
+	expect(lines[0].endsWith(';Strecke km;Intensität;Stufe;U/min;Schritte/min;Schritte')).toBe(true);
 	expect(lines[1]).toContain(';Sonstige Aktivität;Radfahren;');
-	expect(lines[1].endsWith(';14,5;mittel')).toBe(true);
+	expect(lines[1].endsWith(';14,5;mittel;;;;')).toBe(true);
 	expect(lines[2]).toContain(';Sonstige Aktivität;Gehen;');
 	expect(csv).not.toContain('Notiz-Probe');
 });

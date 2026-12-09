@@ -145,7 +145,7 @@ test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ pa
 	await page.getByLabel('Ø Puls Eintrag 1').fill('140');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);
-	expect(db.batches[0][0].body).toEqual({ role: 'main', phase: 'ausdauer', device: 'laufband_laufen', minutes: 28, speed_kmh: 8.5, incline_pct: 0, watts: 0, avg_hr: 140 });
+	expect(db.batches[0][0].body).toEqual({ role: 'main', phase: 'ausdauer', device: 'laufband_laufen', minutes: 28, speed_kmh: 8.5, incline_pct: 0, watts: 0, level: 0, rpm: 0, spm: 0, steps: 0, distance_km: 0, avg_hr: 140 });
 });
 
 test('Vorbelegung aus dem Block schlägt die letzte Wahl', async ({ page }) => {
