@@ -12,8 +12,8 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 ## 2 Stand jetzt
 
-- **Live:** https://training.schuetters.at, Stand von PR #138 (`fd5bc5c`). Prüfen über `/version.json` (Commit) und `/api/about` (`policy`, `operator_ok`, `ip_header`).
-- **Offen:** PR #139 (Branch `claude/dreamy-brown-9juy5t`): Erfolge EF-5 Monatsaufgabe, Datenschutz Fassung 10, Einheit („Anpassen“, „Danach“-Karte, Knöpfe nach Funktion „Überspringen | Vorschau | Weiter“, „Fortsetzen“/„Verlängern“, Ring-Ende, iOS-Korrektur der Schrittleiste). Nach dem Merge live prüfen: `policy` 10, `operator_ok` false.
+- **Live:** https://training.schuetters.at, Stand von PR #139 (`dbccd55`, 9. 12. 2026): Erfolge EF-5, Datenschutz Fassung 10, Einheit („Anpassen“, „Danach“-Karte, „Überspringen | Vorschau | Weiter“, „Fortsetzen“/„Verlängern“, Ring-Ende, iOS-Korrektur der Schrittleiste), diese Übergabe. Live geprüft: `/api/about` `policy` 10, `operator_ok` false, `ip_header` true, `version` = Commit. Prüfen über `/version.json` und `/api/about`.
+- **Offen:** kein PR. Branch `claude/dreamy-brown-9juy5t` ist auf dem Stand von `main`.
 - **Am Gerät zu prüfen:** ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar). Falls nicht: `backdrop-filter` an `.stepnav` entfernen.
 - **Server-Sperren:** Registrierung gebaut (F8), bleibt aber gesperrt, bis die Betreiberangaben gesetzt sind (`operator_ok`). Betreiberangaben erst nach Prüfung der Datenschutzerklärung (Nutzerentscheidung).
 
