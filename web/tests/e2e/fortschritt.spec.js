@@ -43,7 +43,10 @@ test('Satzpause zeigt den nächsten Satz, letzter Satz startet den Übergang zum
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Hyperextension');
-	await expect(page.locator('.then')).toHaveText(/^Danach: .+ · erst 90 s Pause$/);
+	await expect(page.locator('.then .tp')).toHaveText(/^erst 90 s Pause · ca\. \d+ min$/);
+	await expect(page.locator('.then small')).toHaveText('Danach');
+	const box = await page.locator('.then').boundingBox();
+	expect(box.height).toBeGreaterThanOrEqual(52);
 	await logSets(page, 'Hyperextension', 1);
 	const rest = page.locator('.rest.show');
 	await expect(rest.locator('.rnext')).toHaveText('Gleich: Hyperextension · Satz 2');
@@ -225,7 +228,8 @@ test('Weggelassener Schritt: „Danach“ und Übersicht nennen den nächsten ni
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await goToStep(page, 'Aufwärmen');
-	await expect(page.locator('.then')).toHaveText('Danach: Beinpresse + Latzug · erst 90 s Pause');
+	await expect(page.locator('.then b')).toHaveText('Beinpresse + Latzug');
+	await expect(page.locator('.then .tp')).toContainText('erst 90 s Pause');
 	await page.getByRole('button', { name: /^Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	await expect(ov.locator('.ovlist > li')).toHaveCount(7);
@@ -264,4 +268,13 @@ test('Weglassen nur, solange im Block kein Arbeitssatz erfasst ist (A20)', async
 	// Rückgängig: wieder weglassbar
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+});
+
+test('„Danach“-Karte springt beim Antippen zum nächsten Schritt', async ({ page }) => {
+	await mockApi(page, { preset: kraft3() });
+	await login(page);
+	await startRoutine(page);
+	await expect(page.locator('.nav.ov b')).toHaveText(/^1\//);
+	await page.locator('.then').click();
+	await expect(page.locator('.nav.ov b')).toHaveText(/^2\//);
 });

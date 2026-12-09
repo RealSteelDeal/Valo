@@ -54,6 +54,10 @@
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import StretchHorizontal from '@lucide/svelte/icons/stretch-horizontal';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Info from '@lucide/svelte/icons/info';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
@@ -1576,7 +1580,15 @@
 						{/if}
 					</article>
 				{/each}
-				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}<p class="then">Danach: <b>{titleOf(steps[thenIdx])}</b>{' · '}<span class="tp">erst {pauseLabel(transitionSeconds(cur, steps[thenIdx]))} Pause</span></p>{/if}
+				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
+					{@const nx = steps[thenIdx]}
+					{@const NxIcon = nx.kind === 'timer' ? HeartPulse : nx.kind === 'check' ? ListChecks : nx.kind === 'stretch' ? StretchHorizontal : Dumbbell}
+					<button class="then" onclick={() => go(thenIdx)}>
+						<span class="ti" aria-hidden="true"><NxIcon /></span>
+						<span class="tx"><small>Danach</small><b>{titleOf(nx)}</b><span class="tp">erst {pauseLabel(transitionSeconds(cur, nx))} Pause · ca. {nx.kind === 'timer' ? Math.round(secOf(nx.items[0]) / 60) : blockMinutes(nx.blockId)} min</span></span>
+						<ChevronRight class="tc" aria-hidden="true" />
+					</button>
+				{/if}
 			</section>
 		{/if}
 		<nav class="stepnav" aria-label="Schritte">
@@ -1950,9 +1962,15 @@
 		.bhint { display: none; }
 	}
 	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: anywhere; }
-	.then { margin: 16px 2px 0; font-size: 14px; color: var(--mute); }
-	.then b { color: var(--ink); font-weight: 600; }
-	.then .tp { white-space: nowrap; }
+	/* Vorschau auf den nächsten Schritt (9. 12. 2026): flache Karte, Antippen springt hin */
+	.then { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: var(--row-min-sub); margin-top: 16px; padding: var(--card-pad); text-align: left; background: var(--card); color: var(--foreground); border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); font: inherit; }
+	.then .ti { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--icon-soft); color: var(--icon); }
+	.then .ti :global(svg) { width: 22px; height: 22px; }
+	.then .tx { display: grid; gap: 2px; min-width: 0; }
+	.then small { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+	.then b { font-size: 17px; font-weight: 600; line-height: 1.25; }
+	.then .tp { font-size: 14px; color: var(--muted-foreground); }
+	.then :global(.tc) { width: 20px; height: 20px; color: var(--muted-foreground); }
 	.stepnav, .rest, .dial { -webkit-user-select: none; user-select: none; }
 	.stepnav {
 		position: fixed; inset: auto 0 0 0; z-index: 4; display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px;

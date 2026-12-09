@@ -167,7 +167,7 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 	await expect(page.locator('.crumb')).toContainText('Supersatz A');
 	await expect(item(page, 'Beinpresse').locator('.plan')).toHaveText('2 × 12–15 Wdh · dann direkt Latzug');
 	await expect(item(page, 'Latzug').locator('.plan')).toHaveText('2 × 12–15 Wdh · danach 75 s Pause');
-	await expect(page.locator('.then')).toContainText('Danach: Brustpresse');
+	await expect(page.locator('.then b')).toContainText('Brustpresse');
 
 	const bp = item(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');

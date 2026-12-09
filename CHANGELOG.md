@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 8. 12. 2026
 
+- **„Danach“ als Karte:** unter dem Schritt eine flache Vorschau-Karte (Icon, Titel, Pause und Dauer), Antippen springt hin.
 - **Timer-Karte:** unter der Restzeit „von X min“ als Text, darunter „Anpassen“ für die Dauer-Knöpfe (statt „von X min“ als Knopf).
 - **Erfolge EF-5 Monatsaufgabe:** eine Aufgabe je Monat aus dem eigenen Plan wählen (Verlauf → Überblick), geschafft einmal gefeiert, nicht geschafft endet still; Datenschutzerklärung Fassung 10.
 - **P56-2 Teilen:** Einheit oder Bestwert als Bild teilen bzw. sichern (Zusammenfassung und Bearbeiten), ohne Puls, Körper- oder Profildaten; das Bild entsteht auf dem Gerät.
