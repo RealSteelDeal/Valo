@@ -1,0 +1,96 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, startRoutine, endTraining, openPart, presetSessions } from '../helpers/mock-api.js';
+
+// Cardio-Rückmeldung (9. 12. 2026): „Wieder geschafft“ bzw. „Besser als zuletzt“ in der Zusammenfassung, Anstoß
+// „Nächstes Mal“ und beim nächsten Mal „Ziel heute“ auf der Timer-Karte.
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12 });
+
+const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().replace('T', ' ');
+const main = (over = {}) => ({ phase: 'ausdauer', role: 'main', device: 'crosstrainer', minutes: 45, level: 8, spm: 150, ...over });
+const past = (over) => presetSessions([{ started: daysAgo(7), kind: 'ausdauer', cardio: [main(over)] }]);
+const h2 = (page) => page.getByRole('heading', { level: 2 });
+
+async function toMain(page) {
+	// erst der Auswertungsstand (Zeile „Zuletzt“ auf Start), dann starten: die Einheit liest ihn beim Öffnen
+	await page.locator('ul.recent').waitFor();
+	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await expect(h2(page)).toHaveText(['Aufwärmen']);
+	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
+	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
+	await expect(h2(page)).toHaveText('Ausdauer');
+	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Crosstrainer' }).click();
+}
+async function finish(page, { minutes, level, spm }) {
+	await endTraining(page);
+	const part = await openPart(page, 'Ausdauer');
+	await page.getByLabel('Ausdauer-Minuten').fill(String(minutes));
+	await part.getByRole('textbox', { name: /^Stufe / }).fill(String(level));
+	await part.getByRole('textbox', { name: /^Schritte\/min / }).fill(String(spm));
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+}
+
+for (const width of [390, 360]) {
+	test(`gleich geschafft: Ziel auf der Timer-Karte, Lob und Anstoß in der Zusammenfassung (${width} px)`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await mockApi(page, { preset: past() });
+		await login(page);
+		await toMain(page);
+		await expect(page.locator('.goalline')).toHaveText(/Ziel heute: 50\smin statt 45/);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+		await finish(page, { minutes: 45, level: 8, spm: 150 });
+		const card = page.getByTestId('cardio-feedback');
+		await expect(card.getByRole('heading', { name: 'Ausdauer' })).toBeVisible();
+		await expect(card.locator('li')).toHaveAttribute('data-state', 'held');
+		await expect(card).toContainText(/Crosstrainer/);
+		await expect(card).toContainText(/Wieder geschafft: 45\smin\s·\sStufe\s8\s·\s150\sSchritte\/min wie zuletzt\./);
+		await expect(card.locator('.next')).toHaveText(/Nächstes Mal: 50\smin statt 45/);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+	});
+}
+
+test('besser als zuletzt: nennt den Zuwachs, Anstoß zur nächsten Stufe', async ({ page }) => {
+	await mockApi(page, { preset: past() });
+	await login(page);
+	await toMain(page);
+	await finish(page, { minutes: 50, level: 8, spm: 150 });
+	const card = page.getByTestId('cardio-feedback');
+	await expect(card.locator('li')).toHaveAttribute('data-state', 'better');
+	await expect(card).toContainText(/Besser als zuletzt: 5\smin länger/);
+	await expect(card.locator('.next')).toHaveText(/Nächstes Mal: Stufe\s9 probieren/);
+});
+
+test('weniger als zuletzt: neutrale Gegenüberstellung ohne Lob, Anstoß zurück', async ({ page }) => {
+	await mockApi(page, { preset: past() });
+	await login(page);
+	await toMain(page);
+	await finish(page, { minutes: 30, level: 7, spm: 140 });
+	const card = page.getByTestId('cardio-feedback');
+	await expect(card.locator('li')).toHaveAttribute('data-state', 'less');
+	await expect(card.locator('li')).not.toHaveClass(/praise/);
+	await expect(card).toContainText(/Heute 30\smin/);
+	await expect(card.locator('.next')).toHaveText(/Nächstes Mal: wieder 45\smin/);
+});
+
+test('ohne Vergleich (erstes Mal am Gerät): keine Karte, kein Ziel', async ({ page }) => {
+	await mockApi(page, { preset: past({ device: 'rad', level: 0, spm: 0, watts: 120 }) });
+	await login(page);
+	await toMain(page);
+	await expect(page.locator('.goalline')).toHaveCount(0);
+	await finish(page, { minutes: 45, level: 8, spm: 150 });
+	await expect(page.getByTestId('cardio-feedback')).toHaveCount(0);
+});
+
+test('„Erfolge zeigen“ aus: weder Ziel noch Karte', async ({ page }) => {
+	const db = await mockApi(page, { preset: past() });
+	db.user.progress = { v: 1, pauses: [], show: false };
+	await login(page);
+	await toMain(page);
+	await expect(page.locator('.lastline')).toBeVisible();
+	await expect(page.locator('.goalline')).toHaveCount(0);
+	await finish(page, { minutes: 45, level: 8, spm: 150 });
+	await expect(page.getByTestId('cardio-feedback')).toHaveCount(0);
+});
