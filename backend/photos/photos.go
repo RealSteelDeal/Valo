@@ -38,7 +38,7 @@ import (
 	"github.com/pocketbase/pocketbase/tools/router"
 	"github.com/pocketbase/pocketbase/tools/security"
 
-	"trainingslog/vault"
+	"valo/vault"
 )
 
 // Grenzen wie die Migration *_body_photos.js (Test gleicht sie ab); Grenzwerte (G, Konzept 6.13).

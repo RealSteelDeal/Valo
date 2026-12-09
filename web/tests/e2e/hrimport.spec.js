@@ -46,7 +46,7 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	await expect(sec).toContainText('Noch nicht am iPhone getestet');
 	await expect(sec).toContainText('Selbsttest beim ersten Lauf');
 	await expect(sec.locator('code.url')).toHaveText(new URL('/api/hr/import', page.url()).href);
-	await expect(sec.getByRole('link', { name: 'Kurzbefehl jetzt starten (letzte 6 h)' })).toHaveAttribute('href', 'shortcuts://run-shortcut?name=Trainingslog%20Puls');
+	await expect(sec.getByRole('link', { name: 'Kurzbefehl jetzt starten (letzte 6 h)' })).toHaveAttribute('href', 'shortcuts://run-shortcut?name=Valo%20Puls');
 
 	await page.reload();
 	await expect(page.locator('#puls')).toHaveAttribute('open', ''); // Anker bleibt beim Neuladen
@@ -102,7 +102,7 @@ test('Server-Einheit ohne Puls: Import wird beim Start übernommen, Bearbeiten z
 	// danach lässt er sich neu holen: Kurzbefehl mit dem Zeitraum der Einheit (−10/+30 min)
 	const link = hr.getByRole('link', { name: 'Puls aus Apple Health holen' });
 	const href = await link.getAttribute('href');
-	expect(href.startsWith('shortcuts://run-shortcut?name=Trainingslog%20Puls&input=text&text=')).toBe(true);
+	expect(href.startsWith('shortcuts://run-shortcut?name=Valo%20Puls&input=text&text=')).toBe(true);
 	const input = JSON.parse(decodeURIComponent(href.split('&text=')[1]));
 	expect(input.v).toBe(1);
 	expect(Date.parse(input.from)).toBe(start - 10 * 60000);
@@ -227,8 +227,8 @@ test('Zusammenfassung: Knopf „Puls aus Apple Health holen“ mit eingerichtete
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	const link = page.getByRole('link', { name: 'Puls aus Apple Health holen' });
 	await expect(link).toBeVisible();
-	expect(await link.getAttribute('href')).toMatch(/^shortcuts:\/\/run-shortcut\?name=Trainingslog%20Puls&input=text&text=/);
-	await expect(page.getByText('Kurzbefehl „Trainingslog Puls“ in der Kurzbefehle-App starten')).toBeVisible();
+	expect(await link.getAttribute('href')).toMatch(/^shortcuts:\/\/run-shortcut\?name=Valo%20Puls&input=text&text=/);
+	await expect(page.getByText('Kurzbefehl „Valo Puls“ in der Kurzbefehle-App starten')).toBeVisible();
 	await expect.poll(() => db.sessions.length).toBe(1);
 	expect(db.sessions[0].hr_source ?? '').toBe('');
 });

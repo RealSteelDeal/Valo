@@ -498,7 +498,7 @@ func TestDeletedListExpiry(t *testing.T) {
 		}
 		return p
 	}
-	p := backup("pb_backup_trainingslog_"+old.Format("20060102150405")+".zip", real)
+	p := backup("pb_backup_valo_"+old.Format("20060102150405")+".zip", real)
 	if o, _ := e.s.oldestBackup(real); o == nil || !o.Equal(old) {
 		t.Fatalf("alte Sicherung, neu hochgeladen: %v, erwartet %v", o, old)
 	}
@@ -597,13 +597,13 @@ func TestBackupTime(t *testing.T) {
 	want := time.Date(2026, 11, 20, 3, 0, 0, 0, time.UTC)
 	later := want.Add(48 * time.Hour)
 	for name, ok := range map[string]bool{
-		"pb_backup_trainingslog_20261120030000.zip":       true,
-		"@auto_pb_backup_trainingslog_20261120030000.zip": true,
+		"pb_backup_valo_20261120030000.zip":       true,
+		"@auto_pb_backup_valo_20261120030000.zip": true,
 		"pb_backup__20261120030000.zip":                   true,
-		"pb_backup_trainingslog_20261340030000.zip":       false, // Monat 13
-		"pb_backup_trainingslog.zip":                      false,
+		"pb_backup_valo_20261340030000.zip":       false, // Monat 13
+		"pb_backup_valo.zip":                      false,
 		"eigene_sicherung_20261120030000.zip":             false,
-		"pb_backup_trainingslog_20261120030000.zip.bak":   false,
+		"pb_backup_valo_20261120030000.zip.bak":   false,
 	} {
 		got, gotOK := backupTime(name, later)
 		if gotOK != ok || (ok && !got.Equal(want)) {

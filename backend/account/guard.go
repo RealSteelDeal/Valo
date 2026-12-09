@@ -7,8 +7,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/router"
 
-	"trainingslog/push"
-	"trainingslog/vault"
+	"valo/push"
+	"valo/vault"
 )
 
 // Sperre ohne Einwilligung A (docs/konzepte/freunde.md 3.6, D8, Schnitt F6; Sicherheitsnetz, G): Ein Konto ab dem

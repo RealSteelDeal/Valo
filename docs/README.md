@@ -10,7 +10,7 @@ Diese Dokumente sind Planungsstände vor der Umsetzung. Maßgeblich sind der Cod
 | [spec-trainer.md](spec-trainer.md) | Umsetzungsspezifikation des Trainer-Pakets: Sätze je Muskelgruppe, Trainingsprofil, Katalog-Erweiterung, Plan-Check, Tipps, Planvorschlag und prozentuale Steigerung, aufbauend auf dem Trainer-Bericht. |
 | [konzepte/](konzepte/README.md) | Konzepte vom 4. 12. 2026 (Einfach & Onboarding, Plan aktualisieren, Ziele, BMI, neue Quellen, Freunde mit Verschlüsselung, Pakete 3, 4, 5+6, PR C #17, Design) mit den Entscheidungen nach Empfehlung; Musterbuch unter [`design/`](../design/README.md). |
 | [protokoll/](protokoll/) | Ein Eintrag je umgesetztem PR bzw. Entscheidungstag: Inhalt, Entscheidungen, Prüfung, Tests. |
-| [kurzbefehl-puls.md](kurzbefehl-puls.md) | Anleitung (kein Planungsstand): Kurzbefehl „Trainingslog Puls“, der Puls aus Apple Health an die Web-App schickt, mit gekennzeichneten ungetesteten Schritten, Selbsttest, Formaten und Grenzen des Servers. |
+| [kurzbefehl-puls.md](kurzbefehl-puls.md) | Anleitung (kein Planungsstand): Kurzbefehl „Valo Puls“, der Puls aus Apple Health an die Web-App schickt, mit gekennzeichneten ungetesteten Schritten, Selbsttest, Formaten und Grenzen des Servers. |
 
 In den Dokumenten stehen noch die Arbeitsnamen: `spec.md` = `spec-paket1-plan-umbau.md`, `spec2.md` = `spec-paket2-im-studio.md`, `spec3.md` = `spec-trainer.md`; `trainer-bericht.md` heißt gleich.
 
