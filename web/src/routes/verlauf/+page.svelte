@@ -40,6 +40,9 @@
 	import { VERLAUF_TABS } from '$lib/nav';
 	import { cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, pulseTrend, pulseTrendText, metricText, METRICS as CARDIO_METRICS, PERIODS } from '$lib/cardioStats';
 	import { detailsText, activityFields } from '$lib/cardio';
+	import { cardioJourney, changeText, journeyWhy, goalWhy, metricParts, GOAL_WEEKS } from '$lib/cardioJourney';
+	import { bodyLog } from '$lib/body';
+	import InfoButton from '$lib/InfoButton.svelte';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import SessionList from '$lib/SessionList.svelte';
@@ -69,6 +72,8 @@
 	let uploaded = $state(readUploaded());
 	let gLog = $state(goalLog.get());
 	let coachV = $state(coach.get());
+	// Gewichtsverlauf nur für die Rückrechnung „Von Anfang bis heute“ (gesperrt = leer, dann ohne Gewicht)
+	let bodyV = $state(bodyLog.get());
 	let notifyV = $state(readNotify());
 	// Serie mit Pausen (Erfolge EF-1): Pausen am Konto (users.progress), lokal zuerst, offline nachgereicht
 	let prog = $state(progress.get());
@@ -216,6 +221,15 @@
 	// Gerät mit eigenen Feldern, aber noch ohne Hauptwert: Hinweis, wo die Werte eingetragen werden
 	const cNoValues = $derived(!!cDevice && activityFields(cDevice).length > 0 && !mainMetric(cDevice, cParts) && !cParts.some((p) => p.device === cDevice && p.distance_km > 0));
 	const cRows = $derived(cShown.filter((p) => p.device === cDevice).reverse());
+	// „Von Anfang bis heute“: Start (gemessen oder zurückgerechnet), heute, Ziel; über alle Zeit, nie gespeichert
+	const cJourney = $derived(cDevice ? cardioJourney(cParts, cDevice, { body: bodyV, now: new Date() }) : null);
+	let jOpen = $state({});
+	const fmtShort = (d) => d.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' });
+	const journeyKpis = (r) => [
+		...(r.single ? [] : [{ key: 'start', label: r.start.estimated ? 'Anfang · geschätzt' : 'Anfang', ...metricParts(r.key, r.start.value), lines: [fmtShort(r.start.date)] }]),
+		{ key: 'today', label: 'Zuletzt', ...metricParts(r.key, r.today.value), lines: [r.single ? fmtShort(r.today.date) : `${fmtShort(r.today.date)} · ${changeText(r)}`] },
+		{ key: 'goal', label: r.goal.basis === 'hold' ? 'Ziel · halten' : `Ziel · ${GOAL_WEEKS}\u00a0Wochen`, ...metricParts(r.key, r.goal.value), lines: [r.goal.basis === 'trend' ? 'aus deinem Trend' : r.goal.basis === 'hold' ? '' : 'Annahme'] }
+	];
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);
 	const pendingActs = $derived(activities.filter((a) => a.pending).length);
 	// Sätze je Muskelgruppe: laufende Woche und Ø der abgeschlossenen Wochen (höchstens 4)
@@ -362,6 +376,7 @@
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		const offGoal = goalLog.on((v) => (gLog = v));
 		const offCoach = coach.on((v) => (coachV = v));
+		const offBody = bodyLog.on((v) => (bodyV = v));
 		const offProg = progress.on((v) => (prog = v));
 		const offProf = profileField.on((_, st) => (profLocked = !!st?.locked));
 		const offOutbox = onOutbox((items) => { outbox = items; uploaded = readUploaded(); if (!items.length && loadStarted) load(); });
@@ -369,7 +384,7 @@
 			actQueue = items;
 			if (rec) actUploaded = readUploadedActivities();
 		});
-		return () => { offGoal(); offCoach(); offProg(); offProf(); offOutbox(); offActs(); toast.clear(); };
+		return () => { offGoal(); offCoach(); offBody(); offProg(); offProf(); offOutbox(); offActs(); toast.clear(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import Table from '@lucide/svelte/icons/table';
@@ -702,6 +717,30 @@
 						{/if}
 					</section>
 					{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, Stufe, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
+					{#if cJourney}
+						<section class="cjourney" data-testid="cardio-journey">
+							<h3>Von Anfang bis heute <span class="sub">seit {fmtDay(cJourney.first)} · {cJourney.count} {cJourney.count === 1 ? 'Teil' : 'Teile'}</span></h3>
+							{#each cJourney.rows as r (r.key)}
+								<div class="jrow" data-metric={r.key} data-estimated={r.start.estimated ? '' : undefined}>
+									<div class="jhead">
+										<span class="tl-group-label">{r.label}</span>
+										<InfoButton small label="Warum: {r.label} {r.start.estimated ? 'geschätzt' : 'Ziel'}" controls="jw-{r.key}" bind:open={jOpen[r.key]} />
+									</div>
+									{#if jOpen[r.key]}
+										<div class="tl-bubble jb" id="jw-{r.key}">
+											{#each journeyWhy(r, fmtShort) as line, i (i)}<p>{line}</p>{/each}
+											<p><b>Ziel:</b> {goalWhy(r)}</p>
+										</div>
+									{/if}
+									<KpiRow items={journeyKpis(r)} class="jkpis" />
+								</div>
+							{/each}
+							{#if cJourney.minutes.start !== cJourney.minutes.today}
+								<p class="mute jmin">Dauer: {fmtNum(cJourney.minutes.start, 0)}&nbsp;min beim ersten Mal, zuletzt {fmtNum(cJourney.minutes.today, 0)}&nbsp;min.</p>
+							{/if}
+							{#if cJourney.estimated}<p class="mute jmin" data-testid="journey-note">„Geschätzt“ ist zurückgerechnet, nicht gemessen, und zählt nicht zu Bestwerten.</p>{/if}
+						</section>
+					{/if}
 					{#if cSeries.length}
 						<section data-testid="cardio-chart">
 							<h3>{CARDIO_METRICS[cKey].title}</h3>
@@ -884,6 +923,15 @@
 	.cbest :global(.cup) { vertical-align: -3px; margin-right: 6px; }
 	.cchips :global(.act-ico) { width: 18px; height: 18px; margin-right: 6px; flex: none; }
 	.cnote { margin: 12px 0 0; font-size: 14px; line-height: 1.45; }
+	.jrow { margin-top: 10px; }
+	.jhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+	.jb { margin: 0 0 8px; }
+	.jb p { margin: 0 0 6px; font-size: 14px; line-height: 1.45; }
+	.jb p:last-child { margin-bottom: 0; }
+	.jmin { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+	/* lange Einheiten („Schritte/min“) brechen unter die Zahl um, statt aus der Zelle zu laufen */
+	.cjourney :global(.jkpis .tl-kpi-value) { white-space: normal; }
+	.cjourney :global(.jkpis .tl-kpi-value small) { display: inline-block; font-size: 12px; }
 	.ctrend { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: var(--foreground); }
 	.ctrend :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	.field { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
