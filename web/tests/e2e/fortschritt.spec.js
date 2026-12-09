@@ -149,7 +149,7 @@ test('„Weiter“ an einem abgelaufenen Timer verlängert um die bisherige Daue
 	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
 	await expect(page.getByRole('timer')).toHaveText('0:00');
 	await page.locator('button.go').click();
-	await expect(page.getByRole('button', { name: /^von 20 min/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Anpassen – Dauer .*, 20 min$/ })).toBeVisible();
 	await page.clock.runFor(5 * 60 * 1000);
 	await expect(page.getByRole('timer')).toHaveText(/^(5:00|4:5\d)$/);
 	await expect(page.locator('button.go')).toHaveText(/Pause/);
@@ -160,7 +160,7 @@ test('Timer am Höchstwert 180 min abgelaufen: „Weiter“ gesperrt mit Hinweis
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
 	await startRoutine(page);
-	await page.getByRole('button', { name: /^von 10 min/ }).click();
+	await page.getByRole('button', { name: /^Anpassen – Dauer .*, 10 min$/ }).click();
 	const more = page.getByRole('button', { name: /5 Minuten länger$/ });
 	for (let i = 0; i < 34; i++) await more.click();
 	await expect(page.locator('.dur .dv')).toHaveText('180 min');

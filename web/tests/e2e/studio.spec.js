@@ -381,7 +381,7 @@ test('Wenig Zeit? Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = St
 	await sheet.getByRole('button', { name: 'Gekürzt starten · ca. 58 min' }).click();
 
 	await expect(page).toHaveURL(/\/einheit$/);
-	await expect(page.locator('.timer .of')).toHaveText('von 5 min');
+	await expect(page.locator('.timer .tot')).toHaveText('von 5 min');
 	await page.getByRole('button', { name: /^Übersicht/ }).click();
 	await expect(page.getByRole('dialog', { name: 'Übersicht' })).toContainText('Gekürzt auf 58 min (geplant ca. 75 min)');
 	await page.getByRole('dialog', { name: 'Übersicht' }).getByRole('button', { name: 'Schließen' }).click();

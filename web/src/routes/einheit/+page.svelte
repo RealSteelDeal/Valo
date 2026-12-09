@@ -117,7 +117,7 @@
 	let flagOpen = $state({}); // Blase an „Meiden“/„Klären“ je Item
 	let bhOpen = $state({}); // Blase mit dem Blockhinweis je Schritt
 	let plusWhyOpen = $state(null); // Item-ID: Blase „+“, solange dort nichts geht
-	// Timer-Karte (E8): Aktivität und Dauer erst nach „Ändern“ bzw. „von X min“
+	// Timer-Karte (E8): Aktivität und Dauer erst nach „Ändern“ bzw. „Anpassen“
 	let actsOpen = $state({});
 	let durOpen = $state({});
 	// Spiegel der Kontofelder (nicht reaktiv): Markierung Meiden/Klären am Namen, Sichtbarkeit der Tipp-Zeile
@@ -1548,8 +1548,9 @@
 										<circle class="fill" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / secOf(it)) * 100)} 100" />
 									</svg>
 									<span class="tm" role="timer" aria-label="Restzeit {fmt(left)}">{fmt(left)}</span>
-									<!-- Dauer ändern erst nach einem Tipp auf „von X min“ (E8): die fünf Knöpfe stehen sonst nur im Weg -->
-									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="von {mins} min – Dauer {sectionLabel(it.id)} ändern" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>von {mins} min</button>
+									<span class="tot">von {mins} min</span>
+									<!-- Dauer ändern erst nach einem Tipp auf „Anpassen“ (E8): die fünf Knöpfe stehen sonst nur im Weg -->
+									<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="Anpassen – Dauer {sectionLabel(it.id)}, {mins} min" onclick={() => (durOpen[it.id] = !durOpen[it.id])}>Anpassen</button>
 								</div>
 								<div class="tbtns">
 									<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left < secOf(it) ? 'Weiter' : 'Start'}</button>
@@ -2147,8 +2148,9 @@
 	.timer:not(.running) .dial .fill { opacity: .6; transition: stroke-dasharray 300ms var(--ease-out); }
 	/* Zahlen je Theme (R4): Schrift, Gewicht, Laufweite und Größe über --num-* */
 	.tm { position: relative; font: var(--num-weight) var(--num-xl)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
-	/* „von X min“ öffnet die Dauer-Knöpfe (E8): Textknopf mit 44 px Trefferfläche im Ring */
-	.of { position: relative; min-height: 44px; margin-bottom: -12px; padding: 0 10px; background: transparent; border: 0; font-size: 14px; font-weight: 600; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+	/* „Anpassen“ öffnet die Dauer-Knöpfe (E8): Textknopf mit 44 px Trefferfläche im Ring */
+	.tot { position: relative; margin-top: 4px; font-size: 14px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.of { position: relative; min-height: 44px; margin-bottom: -16px; padding: 0 10px; background: transparent; border: 0; font-size: 14px; font-weight: 600; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 	.actline { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 	.actline span { flex: 1; min-width: 0; font-weight: 600; }
 	.actline :global(.act-ico) { width: 22px; height: 22px; flex: none; color: var(--icon); }

@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 8. 12. 2026
 
+- **Timer-Karte:** unter der Restzeit „von X min“ als Text, darunter „Anpassen“ für die Dauer-Knöpfe (statt „von X min“ als Knopf).
 - **Erfolge EF-5 Monatsaufgabe:** eine Aufgabe je Monat aus dem eigenen Plan wählen (Verlauf → Überblick), geschafft einmal gefeiert, nicht geschafft endet still; Datenschutzerklärung Fassung 10.
 - **P56-2 Teilen:** Einheit oder Bestwert als Bild teilen bzw. sichern (Zusammenfassung und Bearbeiten), ohne Puls, Körper- oder Profildaten; das Bild entsteht auf dem Gerät.
 - **Freunde F8 Registrierung:** Konto anlegen nur mit Einladungscode (`/registrieren`, Einwilligung A beim Anlegen), Login-Zeile „Einladungscode? Konto anlegen“; Datenschutzerklärung Fassung 9. Bleibt gesperrt, bis die Betreiberangaben gesetzt sind.
