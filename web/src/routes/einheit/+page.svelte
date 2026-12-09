@@ -78,7 +78,7 @@
 	import Timer from '@lucide/svelte/icons/timer';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
-	import { cachedStatsData, buildEntries, knownEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
+	import { cachedStatsData, loadStatsData, buildEntries, knownEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
 	import { monthCelebration, planDaysOf } from '$lib/monthTask';
@@ -164,12 +164,14 @@
 	const TOAST_BOTTOM = 84; // Abstand des Hinweises über dem unteren Rand (über der Schrittnavigation)
 	const TOAST_H = 60; // Höhe des Hinweises mit Knopf
 	const exByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e]));
-	// Verlauf einmal beim Laden (tl-stats + Outbox + eben hochgeladene, ohne diese Einheit): Rückstufung und Bestwert live.
-	const pastEntries = knownEntries(cachedStatsData(), catalog);
-	const history = pastEntries.flatMap((e) => e.sets);
+	// Verlauf beim Laden (tl-stats + Outbox + eben hochgeladene, ohne diese Einheit): Rückstufung und Bestwert live.
+	// Ohne geladenen Stand (frisches Gerät, Cache geleert) holt die Einheit ihn einmal nach (`fetchStatsIfMissing`).
+	let statsData = $state.raw(cachedStatsData());
+	const pastEntries = $derived(knownEntries(statsData, catalog));
+	const history = $derived(pastEntries.flatMap((e) => e.sets));
 	// Cardio-Werte: Vorschlag „Zuletzt …“ aus dem letzten Teil am selben Gerät (nichts wird still übernommen)
-	const pastCardio = cardioParts(pastEntries);
-	const lastCardio = new Map();
+	const pastCardio = $derived(cardioParts(pastEntries));
+	const lastCardio = $derived.by(() => (pastCardio, new Map()));
 	function suggestionFor(p, fields) {
 		if (!p?.device) return null;
 		if (!lastCardio.has(p.device)) lastCardio.set(p.device, lastCardioValues(pastCardio, p.device));
@@ -185,7 +187,7 @@
 	}
 	// Teil schon gelaufen (Timer gestartet bzw. Zeit verbraucht): dann fragt die Karte auch die Ergebnisse vom Display
 	const ranTimer = (it) => { const t = s.timers[it.id]; return !!s.checks[it.id] || (!!t && (!!t.since || t.left < secOf(it))); };
-	const recentCache = new Map();
+	const recentCache = $derived.by(() => (pastEntries, new Map()));
 	function recentOf(key) {
 		if (!recentCache.has(key)) recentCache.set(key, recentWorkSets(pastEntries, key));
 		return recentCache.get(key);
@@ -714,8 +716,13 @@
 		if (feier) moments.add({ kind: 'bestwert', play: () => recordShine(btn, icon), end: () => {} });
 	}
 	// Feiern live (Erfolge D2/J3): Verlauf bekannt, „Schulterwert steigt“ und Schalter „Erfolge zeigen“
-	const statsKnown = !!cachedStatsData()?.at;
-	const riseBefore = !!shoulderRise(pastEntries);
+	const statsKnown = $derived(!!statsData?.at);
+	const riseBefore = $derived(!!shoulderRise(pastEntries));
+	// Nur wenn noch nie geladen: im Studio mit schlechtem Empfang sonst kein Abruf beim Öffnen. Offline bleibt es leer.
+	function fetchStatsIfMissing() {
+		if (statsData?.at || !navigator.onLine) return;
+		loadStatsData().then((d) => { if (!d.offline && d.at) statsData = d; }).catch(() => {});
+	}
 
 	function tapSet(it, i, e) {
 		if (!s.sets[it.id]) s.sets[it.id] = [];
@@ -1317,6 +1324,7 @@
 		if (!live.s || !plan) { if (!summary) goto('/'); return; }
 		pickLineTip();
 		initParts();
+		fetchStatsIfMissing();
 		if (s.step == null) { s.step = firstOpenStep(steps, isDone); persist(); }
 		refreshPush(); // App: heutige Erinnerung entfällt, sobald eine Einheit läuft
 		let unHr = () => {};

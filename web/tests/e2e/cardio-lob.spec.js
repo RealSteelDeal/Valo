@@ -52,6 +52,17 @@ for (const width of [390, 360]) {
 	});
 }
 
+test('ohne geladenen Auswertungsstand: die Einheit holt ihn nach, Zuletzt und Ziel erscheinen', async ({ page }) => {
+	await mockApi(page, { preset: past() });
+	await login(page);
+	await page.locator('ul.recent').waitFor();
+	// wie ein frisches Gerät bzw. ein Start, bevor die Startseite ihren Stand gespeichert hat
+	await page.evaluate(() => localStorage.removeItem('tl-stats'));
+	await toMain(page);
+	await expect(page.locator('.goalline')).toHaveText(/Ziel heute: 50\smin statt 45/);
+	expect(await page.evaluate(() => !!localStorage.getItem('tl-stats'))).toBe(true);
+});
+
 test('besser als zuletzt: nennt den Zuwachs, Anstoß zur nächsten Stufe', async ({ page }) => {
 	await mockApi(page, { preset: past() });
 	await login(page);

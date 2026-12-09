@@ -28,7 +28,7 @@ iOS: gleicher Build in der WKWebView, nichts Natives nötig.
 
 ## Offen
 
-- Die Einheit liest den Auswertungsstand nur beim Öffnen; direkt nach dem App-Start fehlen „Zuletzt“ und „Ziel heute“, bis der Stand einmal geladen ist (bestand schon für „Zuletzt“).
+- ~~Die Einheit liest den Auswertungsstand nur beim Öffnen; direkt nach dem App-Start fehlen „Zuletzt“ und „Ziel heute“, bis der Stand einmal geladen ist.~~ Erledigt 9. 12. 2026 (Nachtrag): Fehlt der Stand ganz, lädt die Einheit ihn einmal nach (nur online); bei einem vorhandenen, älteren Stand bleibt es beim Lesen, damit im Studio kein Abruf beim Öffnen nötig ist. Test `cardio-lob.spec.js` „ohne geladenen Auswertungsstand“.
 
 ## Prüfungen
 

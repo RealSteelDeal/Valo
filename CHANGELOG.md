@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 9. 12. 2026
 
+- **Einheit ohne geladenen Auswertungsstand:** Fehlt er (frisches Gerät, Cache geleert), holt die Einheit ihn einmal nach; „Zuletzt …“, „Ziel heute“ und Bestwerte erscheinen dann auch ohne vorherigen Besuch der Startseite.
 - **Cardio: Lob und Anstoß:** Zusammenfassung mit Karte „Ausdauer“ je Gerät des Hauptteils – „Wieder geschafft“ bzw. „Besser als zuletzt“ gegen das letzte Mal, bei weniger eine neutrale Gegenüberstellung – und „Nächstes Mal: …“ mit einer Stellschraube; beim nächsten Mal steht sie als „Ziel heute“ auf der Timer-Karte. U/min ist Bestwert am Rad. Protokoll `docs/protokoll/2026-12-09-cardio-lob.md`.
 - **Cardio „Von Anfang bis heute“:** Verlauf → Ausdauer zeigt je Gerät Anfang, letzten Wert und ein Ziel in 12 Wochen. Wurde das Gerät schon vor dem ersten eingetragenen Wert genutzt, ist der Anfang zurückgerechnet und als „geschätzt“ markiert (mit Herleitung am Info-Knopf); Schätzwerte werden nicht gespeichert und zählen nie zu Bestwerten oder Summen.
 - **Cardio-Werte und Cardio-Auswertung:** je Gerät eigene Werte (Distanz überall, Rad U/min, Crosstrainer Stufe, Steigung, Schritte/min, Schritte), Vorschlag „Zuletzt …“ mit „Übernehmen“ auf der Timer-Karte und im Abschluss; Verlauf mit neuem Segment „Ausdauer“ (Geräte, Zeitraum, Diagramm, Bestwerte mit Pokal, Puls bei gleicher Leistung); Kalorien Crosstrainer ab 150 Schritten/min als anstrengend; Tipp „Werte eintragen“; CSV mit den neuen Spalten.
