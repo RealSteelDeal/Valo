@@ -96,3 +96,43 @@ test('Verlauf → Ausdauer: ohne Cardio-Teile ein Leerzustand, Gerät ohne Werte
 	await page.goto('/verlauf?tab=ausdauer');
 	await expect(page.getByTestId('cardio-novalues')).toBeVisible();
 });
+
+for (const width of [390, 360]) {
+	test(`Verlauf → Ausdauer: Von Anfang bis heute mit geschätztem Start und Ziel (${width} px)`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		// vier Wochen Rad ohne Werte, dann der erste Wert: Start wird zurückgerechnet
+		await mockApi(page, { preset: presetSessions([
+			...[35, 28, 21, 14].map((n) => ({ started: daysAgo(n), cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 15 }] })),
+			{ started: daysAgo(0), cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20, watts: 130 }] },
+			{ started: daysAgo(20), cardio: [{ phase: 'ausdauer', role: 'main', device: 'crosstrainer', minutes: 15 }] },
+			{ started: daysAgo(1), cardio: [{ phase: 'ausdauer', role: 'main', device: 'crosstrainer', minutes: 15, spm: 152, distance_km: 2.4 }] }
+		]) });
+		await login(page);
+		await page.goto('/verlauf?tab=ausdauer');
+		const card = page.getByTestId('cardio-journey');
+		await expect(card).toContainText('Von Anfang bis heute');
+		const row = card.locator('[data-metric="watts"]');
+		await expect(row).toHaveAttribute('data-estimated', '');
+		await expect(row).toContainText('Anfang · geschätzt');
+		await expect(row).toContainText(/125\s?W/);
+		await expect(row).toContainText(/130\s?W/);
+		await expect(row).toContainText(/Ziel · 12\sWochen/);
+		await expect(row).toContainText(/140\s?W/);
+		await expect(card).toContainText('15 min beim ersten Mal, zuletzt 20 min');
+		await expect(page.getByTestId('journey-note')).toBeVisible();
+		// Bestwerte kennen nur den echten Wert
+		await expect(page.getByTestId('cardio-bests')).toContainText(/130\sW/);
+		await expect(page.getByTestId('cardio-bests')).not.toContainText('125');
+		await row.getByRole('button', { name: 'Warum: Watt geschätzt' }).click();
+		await expect(row.locator('.tl-bubble')).toContainText('Annahme, keine Messung');
+		await expect(row.locator('.tl-bubble')).toContainText('Kein Versprechen');
+		if (process.env.SHOT) await card.screenshot({ path: `/tmp/journey-${width}.png` });
+		// lange Einheiten (Schritte/min) laufen nicht aus der Zelle
+		await page.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio', { name: 'Crosstrainer' }).click();
+		await expect(card.locator('[data-metric="spm"]')).toContainText('152');
+		await expect(card.locator('[data-metric="dist10"]')).toBeVisible();
+		for (const cell of await card.locator('.tl-kpi-item').all()) expect(await cell.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+		if (process.env.SHOT) await card.screenshot({ path: `/tmp/journey-x-${width}.png` });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+	});
+}
