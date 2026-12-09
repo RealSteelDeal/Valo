@@ -10,6 +10,9 @@ Offene Arbeit und Ideen, Stand 8. 12. 2026. Erledigtes steht im [Changelog](CHAN
 
 ## Geplant
 
+- [ ] **Cardio-Werte und Cardio-Auswertung** (entschieden 9. 12. 2026): Distanz bei allen Geräten, Rad u/min, Crosstrainer Schritte gesamt, Schritte/min, Stufe, Steigung; Kalorien Crosstrainer moderat/anstrengend nach Schritten/min bzw. Stufe (Grenze (G), Skala des Geräts noch offen). Fehlende Werte als Vorschlag „zuletzt …“ mit „Übernehmen“ (Timer-Karte vor dem Start, Pause, Abschluss), nie Pflicht, nie still übernommen. Auswertung wie Kraft: Hauptwert je Gerät (Rad/Rudern Ø Watt, Crosstrainer Schritte/min bzw. Stufe, Laufband km/h mit Steigung, draußen min/km), Distanz je 10 min, mit Puls „weniger Puls bei gleicher Leistung“; Bestwerte je Gerät (Pokal, gleiche Dämpfung); Verlauf → eigener Bereich mit Tabs je Gerät (meist genutzt bzw. zuletzt zuerst) und Zeitraum-Filter. Tipp „Werte eintragen“.
+- [ ] **Melden (Bug/Idee)** (entschieden 9. 12. 2026): Sprechblasen-Knopf rechts oben auf jeder Seite inkl. Einheit, Sheet „Bug | Idee“, ein Textfeld, optional Bild; automatisch Technik, letzte Fehler (ohne Inhalte), Zustand der Seite ohne Gesundheits-/Körperdaten, vor dem Senden aufklappbar; Ablage nur am eigenen Server (Collection ohne API-Regeln, Go-Route, Export JSON), Datenschutz Fassung 11.
+
 - [x] **Freunde F8:** Registrierung über Einladung (`/registrieren`); bleibt gesperrt bis zu den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).
 - [ ] **iOS-Phase:** Anzeigename „Valo“ und neues App-Icon (`a-app-icon-1024.png`), danach PR C: Studio-Erkennung im Vordergrund und Live-Aktivität auf dem Sperrbildschirm. Konzept [`studio-ios-p17.md`](docs/konzepte/studio-ios-p17.md).
 - [ ] **Paket 3 Auswertung (Rest):** Zeiträume Monat/Jahr, Kalender und Jahres-Heatmap, Trainingslast-Kurve, „Zuletzt belastet“ mit Körperkarte. Konzept [`auswertung-p3.md`](docs/konzepte/auswertung-p3.md).
