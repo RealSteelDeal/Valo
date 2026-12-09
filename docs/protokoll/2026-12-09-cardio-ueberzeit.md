@@ -8,7 +8,7 @@ Auftrag des Nutzers: Cardio, das länger dauert als eingestellt (z. B. 20 statt 
 - Neu: Der Timer zählt auf dem angezeigten Schritt über die Sollzeit weiter („+5:12“), bis Pause, „Erledigt“, Schrittwechsel, „Training beenden“ oder 180 min. Ton, Mitteilung „Zeit ist um“ und Übergangs-Pause kommen unverändert am Ende der Sollzeit. Ein Timer, dessen Schritt beim Ende nicht angezeigt wird, endet wie bisher bei 0 (sonst liefe ein vergessenes Aufwärmen durch die ganze Einheit).
 - Rückfrage: Ab einer Minute mehr steht der Teil im Abschluss offen mit „Der Timer lief länger als geplant. Was soll zählen?“ und den Antworten „gemessen“ | „geplant“; Markierung „20 statt 15 min?“ bis zur Antwort. Ohne Antwort zählt die gemessene Zeit (G).
 - Abweichung von N19 („alle Teile zugeklappt“): Ein Teil mit Rückfrage ist offen, weil der Nutzer die Nachfrage ausdrücklich wollte.
-- „Weiter“ an einem abgelaufenen Timer zählt in der Überzeit weiter, statt die Dauer zu verdoppeln (Revision von A11: gleicher Zweck, die Sollzeit bleibt stehen).
+- „Verlängern“ (vorher „Weiter“) an einem abgelaufenen Timer zählt in der Überzeit weiter, statt die Dauer zu verdoppeln (Revision von A11: gleicher Zweck, die Sollzeit bleibt stehen).
 - Zustand: `t.left` wird in der Überzeit negativ, `t.over` merkt das gemeldete Ende, `s.fin.overOk` die Antwort. Laufende Einheiten älterer Stände (`left` ≥ 0) laufen unverändert weiter.
 - Bestehende Einheiten ändert das nicht; sie lassen sich über Verlauf → Einheit → Bearbeiten korrigieren (Minuten des Cardio-Teils). Die App ändert keine Daten von sich aus.
 - iOS: reine Web-Logik, gleicher Build in der App; lokale Mitteilung zum Timer-Ende unverändert.

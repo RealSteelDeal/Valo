@@ -20,6 +20,9 @@ export const PAUSE_MAX_WEEKS = 4;
 export const PAUSES_MAX = 80;
 /** Höchstens so viele gefeierte Meilensteine (EF-2: 25 bekannte, Rest Reserve für spätere Stufen; G). */
 export const CELEBRATED_MAX = 40;
+/** Monatsaufgaben (Erfolge EF-5, `monthTask.js`): Kennungen der Aufgaben. */
+export const MONTH_TASK_IDS = ['kraft', 'ausdauer', 'anstrengung', 'reserve', 'neu'];
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
 const CELEBRATED_ID = /^[a-z0-9-]{1,40}$/;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -71,6 +74,15 @@ function validCelebrated(c) {
  * höchstens `PAUSES_MAX` (die jüngsten); `celebrated` (wenn vorhanden) wie `validCelebrated`. Unbekannte Schlüssel
  * (spätere Schnitte, neuere Clients) bleiben.
  */
+/** Monatsaufgabe `{ m: 'YYYY-MM', task, at, done? }` (EF-5) oder null. */
+export function validMonth(v) {
+	if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+	if (!MONTH_KEY.test(String(v.m)) || !MONTH_TASK_IDS.includes(v.task)) return null;
+	const out = { m: v.m, task: v.task, at: typeof v.at === 'string' ? v.at.slice(0, 40) : '' };
+	if (validDay(v.done)) out.done = v.done;
+	return out;
+}
+
 export function validProgress(v) {
 	const src = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 	const byFrom = new Map();
@@ -87,6 +99,12 @@ export function validProgress(v) {
 	if ('show' in src && typeof src.show !== 'boolean') delete out.show;
 	// „Dein Jahr“ zuletzt geöffnet (EF-4, H2): nur als gültiger Tag, sonst fällt er weg (fehlt = noch nie)
 	if ('year' in src && !validDay(src.year)) delete out.year;
+	// Monatsaufgabe (EF-5, G2): nur gültig, sonst fällt sie weg (fehlt = keine gewählt)
+	if ('month' in src) {
+		const m = validMonth(src.month);
+		if (m) out.month = m;
+		else delete out.month;
+	}
 	return out;
 }
 
@@ -127,6 +145,11 @@ export function mergeProgress(base, local, server) {
 		const c = { ...(server.celebrated || {}) };
 		for (const [k, d] of Object.entries(local.celebrated || {})) if (!c[k] || ord(d) < ord(c[k])) c[k] = d;
 		out.celebrated = c;
+	}
+	// Monatsaufgabe (EF-5): dieselbe Wahl auf beiden Geräten → „gefeiert“ bleibt, sobald ein Gerät gefeiert hat
+	if (out.month && server.month && local.month && out.month.m === server.month.m && out.month.task === server.month.task) {
+		const done = [local.month.done, server.month.done].filter(Boolean).sort()[0];
+		if (done && local.month.m === out.month.m && local.month.task === out.month.task) out.month = { ...out.month, done };
 	}
 	// „Dein Jahr“ gesehen (EF-4): der spätere Tag gewinnt, gesehen wird nie wieder „Neu“
 	const years = [local.year, server.year].filter(Boolean).sort();

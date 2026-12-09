@@ -205,7 +205,7 @@ test('registerAccount: redeem mit Einwilligung, Anmeldung erst mit commit()', as
 	localStorage.setItem('tl-owner', 'u0');
 	const calls = [];
 	const client = { send: async (path, opts) => { calls.push([path, opts.method, opts.body]); return { token: 'tok-u4', record: { id: 'u4', email: 's@example.at' } }; } };
-	const consent = { a: true, text: 'a1', policy: 9 };
+	const consent = { a: true, text: 'a1', policy: 10 };
 	const r = await registerAccount({ code: '7KQ4M2XD', email: ' s@example.at ', password: 'geheim-12345', name: ' Sam ', consent }, { client, pending: async () => ({}), exists: async () => true });
 	assert.deepEqual(calls, [['/api/invite/redeem', 'POST', { code: '7KQ4M2XD', email: 's@example.at', password: 'geheim-12345', name: 'Sam', consent }]]);
 	assert.equal(r.decision, 'switch');

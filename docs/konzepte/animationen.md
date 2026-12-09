@@ -889,3 +889,9 @@ Gebaut am 6. 12. 2026 (Protokoll `docs/protokoll/2026-12-06-animationen-m2.md`).
 **Mit Erfolge (EF-2):** C3 d – Medaille mit Federn, Strahlenring 800 ms und Gold-Glanz `--record` 900 ms (`Celebrate.svelte` mit EF), hinter „Erfolge zeigen“.
 
 iOS: alles in der Web-App, gleicher Build im WKWebView; View Transitions ab iOS 18 (A1, F1), darunter sofort; Web Animations ab iOS 13.4; keine nativen Teile.
+
+## 15 Nachtrag 9. 12. 2026: Ring-Ende des Timers (Entscheidung des Nutzers)
+
+- Ab 10 s vor dem Ende ein statischer Endzustand (Restzeit in `--primary-ink`, Ring dicker), keine Bewegung.
+- In den letzten 5 s pulsiert der Ring je Sekunde einmal (`scale` 1 → 1,04 → 1, 1 s, `ease-in-out`), genau so oft wie Sekunden übrig sind. Das ist neben dem Lade-Schimmer die zweite begrenzte Wiederholung; sie bleibt unter 5 s und erfüllt damit WCAG 2.2.2 (Abschnitt 2). Nur sichtbar, nur einmal je Lauf.
+- „Bewegung reduzieren“: nur der Endzustand, kein Puls. Bei 0 bleibt D12 b (grünes Leuchten 1 s).

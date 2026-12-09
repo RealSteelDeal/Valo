@@ -16,6 +16,7 @@
 	import CiteText from './CiteText.svelte';
 	import { progress } from './progressField.js';
 	import { markCelebrated, celebrationText, MILESTONE_WHY } from './milestones.js';
+	import { markMonthDone, validMonth } from './monthTask.js';
 	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
@@ -93,8 +94,16 @@
 	// Schalter „Erfolge zeigen“ aus (K1): keine Feier, keine Erfolgszeile, kein Gold; Meilensteine bleiben ungemerkt.
 	const show = showAchievements(progress.get());
 	const pending = (sum?.milestones || []).filter((m) => m?.id);
-	const reserve = !!sum && pending.length > 0 && !sum.calm && show;
-	let feier = $state(reserve ? celebrationText(pending) : null);
+	// Monatsaufgabe (Erfolge EF-5): gefeiert wie ein Meilenstein, in derselben Zeile; gemerkt in `progress.month.done`
+	const monthDone = sum?.monthTask?.m ? sum.monthTask : null;
+	const reserve = !!sum && (pending.length > 0 || !!monthDone) && !sum.calm && show;
+	const feierOf = (ms, mt) => {
+		const base = celebrationText(ms);
+		if (!mt) return base;
+		const line = `Monatsaufgabe geschafft: ${mt.title}`;
+		return base ? { ...base, more: [base.more, line].filter(Boolean).join(' · ') } : { title: line, more: '' };
+	};
+	let feier = $state(reserve ? feierOf(pending, monthDone) : null);
 	let feierState = $state(reserve ? 'wait' : 'none'); // wait | show | gone | none
 	let slot = $state();
 	let slotH = $state(0);
@@ -107,14 +116,17 @@
 		if (navigator.onLine) await Promise.race([progress.sync(), new Promise((r) => setTimeout(r, SYNC_WAIT))]).catch(() => {});
 		const done = progress.get().celebrated || {};
 		const list = pending.filter((m) => !done[m.id]);
+		const cur = validMonth(progress.get().month);
+		const mt = monthDone && !(cur?.m === monthDone.m && cur.done) ? monthDone : null;
 		slotH = slot?.offsetHeight || 0; // Höhe festhalten, bevor sich der Inhalt ändert
-		if (!list.length) {
+		if (!list.length && !mt) {
 			feierState = 'gone';
 			return false;
 		}
-		feier = celebrationText(list);
+		feier = feierOf(list, mt);
 		feierState = 'show';
-		const next = markCelebrated(progress.get(), list.map((m) => m.id));
+		let next = list.length ? markCelebrated(progress.get(), list.map((m) => m.id)) : null;
+		if (mt) next = markMonthDone(next || progress.get(), mt.m) || next;
 		if (next) progress.set(next);
 		if (!buzzed) haptic('success');
 		buzzed = true;
