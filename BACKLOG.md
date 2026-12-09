@@ -16,7 +16,7 @@ Offene Arbeit und Ideen, Stand 8. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [x] **Paket 5+6, P56-1:** „Energie und Eiweiß“, Schlaf-Satz im „Warum?“.
 - [x] **Paket 5+6, P56-2:** Teilkarte nach der Einheit (Web; in der iPhone-App erst mit einem nativen Teilen-Weg in der iOS-Phase). Konzept [`extras-p56.md`](docs/konzepte/extras-p56.md).
 - [ ] **Datei-Ausgabe vereinheitlichen:** Fotos „Sichern“ und Datenexport auf `fileOut.js` umstellen (P56-2 hat es angelegt).
-- [ ] **Erfolge EF-5:** selbst gewählte Monatsaufgaben. Konzept [`erfolge.md`](docs/konzepte/erfolge.md).
+- [x] **Erfolge EF-5:** selbst gewählte Monatsaufgaben. Konzept [`erfolge.md`](docs/konzepte/erfolge.md).
 
 ## Später bzw. optional
 

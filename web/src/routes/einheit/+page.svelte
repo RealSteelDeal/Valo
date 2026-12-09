@@ -72,6 +72,8 @@
 	import { cachedStatsData, buildEntries, knownEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
+	import { monthCelebration, planDaysOf } from '$lib/monthTask';
+	import { readNotify } from '$lib/notify';
 	import { weekMoment, feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
 	import { progress as progressField, pausedOf } from '$lib/progressField';
 	import { goalLog, goalOf } from '$lib/goal';
@@ -1210,7 +1212,9 @@
 			// „Woche geschafft“ (Erfolge EF-3, B3): nur beim Übergang durch diese Einheit
 			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now, at: new Date(entry.session.started), activities });
 			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)), locked: feierLocked() });
-			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts }), calm };
+			// Monatsaufgabe (EF-5): geschafft durch diese Einheit → einmal gefeiert wie ein Meilenstein
+			const month = monthCelebration({ prog, before, after, now, ctx: { goal: opts.goal, activities, paused: (w) => opts.paused(w), tracking, planDays: planDaysOf(readNotify().plan) } });
+			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(month ? { monthTask: month } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts }), calm };
 		} catch {
 			return { calm: true }; // eine Feier darf das Speichern nie aufhalten; unbekannt = nicht feiern
 		}
