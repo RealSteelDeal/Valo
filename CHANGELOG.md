@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 9. 12. 2026
 
+- **Cardio: Lob und Anstoß:** Zusammenfassung mit Karte „Ausdauer“ je Gerät des Hauptteils – „Wieder geschafft“ bzw. „Besser als zuletzt“ gegen das letzte Mal, bei weniger eine neutrale Gegenüberstellung – und „Nächstes Mal: …“ mit einer Stellschraube; beim nächsten Mal steht sie als „Ziel heute“ auf der Timer-Karte. U/min ist Bestwert am Rad. Protokoll `docs/protokoll/2026-12-09-cardio-lob.md`.
 - **Cardio-Werte und Cardio-Auswertung:** je Gerät eigene Werte (Distanz überall, Rad U/min, Crosstrainer Stufe, Steigung, Schritte/min, Schritte), Vorschlag „Zuletzt …“ mit „Übernehmen“ auf der Timer-Karte und im Abschluss; Verlauf mit neuem Segment „Ausdauer“ (Geräte, Zeitraum, Diagramm, Bestwerte mit Pokal, Puls bei gleicher Leistung); Kalorien Crosstrainer ab 150 Schritten/min als anstrengend; Tipp „Werte eintragen“; CSV mit den neuen Spalten.
 - **Name „Valo“ auch technisch:** Repository `RealSteelDeal/Valo`, Go-Modul `valo`, npm-Paket `valo-web`, Kurzbefehl „Valo Puls“ (ein schon angelegter „Trainingslog Puls“ muss am iPhone umbenannt werden), Änderungsvermerk der Übungsbilder. Bundle-ID, Export-Format, Image, Container und VPS-Projekt bleiben `trainingslog`.
 

@@ -30,7 +30,7 @@ export const METRICS = {
 	level: { label: 'Stufe', title: 'Stufe', unit: '', value: (p) => p.level, rate: true, best: true },
 	speed: { label: 'km/h', title: 'Tempo (km/h)', unit: 'km/h', value: speedOf, rate: true, best: true },
 	pace: { label: 'min/km', title: 'Tempo (min je km)', unit: 'min/km', value: (p) => (speedOf(p) > 0 ? 60 / speedOf(p) : 0), lower: true, rate: true, best: true, fmt: fmtPace },
-	rpm: { label: 'U/min', title: 'Umdrehungen pro Minute', unit: 'U/min', value: (p) => p.rpm },
+	rpm: { label: 'U/min', title: 'Umdrehungen pro Minute', unit: 'U/min', value: (p) => p.rpm, rate: true, best: true },
 	dist10: { label: 'km je 10 min', title: 'Distanz je 10 min', unit: 'km', value: (p) => (p.distance_km > 0 && p.minutes > 0 ? (p.distance_km / p.minutes) * 10 : 0), digits: 2 },
 	distance: { label: 'Distanz', title: 'Distanz', unit: 'km', value: (p) => p.distance_km, digits: 2, best: true },
 	steps: { label: 'Schritte', title: 'Schritte', unit: 'Schritte', value: (p) => p.steps, digits: 0, best: true },
@@ -65,7 +65,7 @@ export function cardioParts(entries = []) {
 		for (const c of e.cardio || []) {
 			if (!c.device || !(Number(c.minutes) > 0)) continue;
 			out.push({
-				date, session: e.id, pending: !!e.pending, device: c.device, role: c.role || '', minutes: Number(c.minutes) || 0,
+				date, session: e.id, kind: e.kind || '', pending: !!e.pending, device: c.device, role: c.role || '', minutes: Number(c.minutes) || 0,
 				watts: Number(c.watts) || 0, speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, level: Number(c.level) || 0,
 				rpm: Number(c.rpm) || 0, spm: Number(c.spm) || 0, steps: Number(c.steps) || 0, distance_km: Number(c.distance_km) || 0, avg_hr: Number(c.avg_hr) || 0
 			});
@@ -160,7 +160,7 @@ export function findCardioRecords(fresh = [], before = []) {
 	return out;
 }
 /** Teile einer noch nicht gespeicherten Einheit (cardio-Zeilen der Outbox) in der Form von `cardioParts`. */
-export const partsOf = (cardio = [], started = new Date().toISOString()) => cardioParts([{ id: '', started, cardio }]);
+export const partsOf = (cardio = [], started = new Date().toISOString(), kind = '') => cardioParts([{ id: '', started, kind, cardio }]);
 
 /**
  * „Weniger Puls bei gleicher Leistung“: jüngster Teil mit Hauptwert und Puls gegen den frühesten Teil mit gleichem

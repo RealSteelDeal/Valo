@@ -12,6 +12,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 ## Geplant
 
 - [x] **Cardio-Werte und Cardio-Auswertung** (entschieden und gebaut 9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-cardio-werte.md`). Offen: Skala des Crosstrainers (Anzahl Stufen) – bis dahin entscheidet nur „ab 150 Schritten/min“ über anstrengend (G), die Stufe geht nicht in die Kalorien ein.
+- [x] **Cardio: Lob und Anstoß** (vom Nutzer freigegeben und gebaut 9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-cardio-lob.md`). Offen: Die Einheit liest den Auswertungsstand nur beim Öffnen; wer direkt nach dem App-Start startet, bevor er geladen ist, sieht weder „Zuletzt“ noch „Ziel heute“ (gilt schon für „Zuletzt“).
 - [ ] **Melden (Bug/Idee)** (entschieden 9. 12. 2026): Sprechblasen-Knopf rechts oben auf jeder Seite inkl. Einheit, Sheet „Bug | Idee“, ein Textfeld, optional Bild; automatisch Technik, letzte Fehler (ohne Inhalte), Zustand der Seite ohne Gesundheits-/Körperdaten, vor dem Senden aufklappbar; Ablage nur am eigenen Server (Collection ohne API-Regeln, Go-Route, Export JSON), Datenschutz Fassung 11.
 
 - [x] **Freunde F8:** Registrierung über Einladung (`/registrieren`); bleibt gesperrt bis zu den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).
