@@ -12,8 +12,9 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 ## 2 Stand jetzt
 
-- **Live:** https://training.schuetters.at, Stand `ed96061` = main nach dem Merge von #143 „Cardio über die Sollzeit“ (9. 12. 2026; davor #145 Cardio-Lob, #144 „Von Anfang bis heute“, #141 Cardio-Werte, #142 Name „Valo“ auch technisch). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 10, `operator_ok` false, `ip_header` true).
+- **Live:** https://training.schuetters.at, Stand main nach dem Merge von #147 „Melden (Bug/Idee)“ (9. 12. 2026; davor #143 Überzeit, #145 Cardio-Lob, #144 „Von Anfang bis heute“, #141 Cardio-Werte, #142 Name „Valo“ auch technisch). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 11, `operator_ok` false, `ip_header` true).
 - **Zuletzt gebaut (9. 12. 2026, alle gemerged):** Cardio-Werte und Cardio-Auswertung (`cardioStats.js`, Segment „Ausdauer“), „Von Anfang bis heute“ (`cardioJourney.js`), Lob und Anstoß (`cardioFeedback.js`), Timer über die Sollzeit; Protokolle `docs/protokoll/2026-12-09-*.md`.
+- **Melden (Bug/Idee)** (9. 12. 2026, #147, Protokoll `docs/protokoll/2026-12-09-melden.md`): Sprechblase auf jeder Seite, `backend/report`, `report.js`, Datenschutz Fassung 11. Meldungen lesen: Dashboard `/_/` → `reports` oder `GET /api/report/export` mit Superuser-Token.
 - **Nachtrag (Branch `claude/project-thread-328kbc`):** Einheit lädt einen fehlenden Auswertungsstand einmal nach (Rest aus dem Cardio-Lob-Protokoll).
 - **Am Gerät zu prüfen:** ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar; falls nicht: `backdrop-filter` an `.stepnav` entfernen); fünf Segmente im Verlauf bei kleiner Breite.
 - **Server-Sperren:** Registrierung gebaut (F8), bleibt aber gesperrt, bis die Betreiberangaben gesetzt sind (`operator_ok`). Betreiberangaben erst nach Prüfung der Datenschutzerklärung (Nutzerentscheidung).
@@ -25,11 +26,11 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 ## 4 Nächste Pakete (entschieden, Reihenfolge)
 
-1. **Melden (Bug/Idee)** (Backlog „Geplant“). Neue Collection ohne API-Regeln, Go-Route, Export; `consentGuarded` und Export-Allowlist (`exportFields`) einordnen; Datenschutz Fassung 11 (`POLICY_VERSION` in JS und Go, `POLICY_CHANGES`, Tests mit Fassung anpassen).
+1. **Paket 3 Auswertung (Rest)** (Backlog „Geplant“): Zeiträume Monat/Jahr, Kalender und Jahres-Heatmap, Trainingslast-Kurve, „Zuletzt belastet“ mit Körperkarte. Konzept `docs/konzepte/auswertung-p3.md`.
 
-Erledigt: Cardio-Werte und Cardio-Auswertung, „Von Anfang bis heute“, Lob und Anstoß, Überzeit (alle 9. 12. 2026).
+Erledigt: Cardio-Werte und Cardio-Auswertung, „Von Anfang bis heute“, Lob und Anstoß, Überzeit, Melden (Bug/Idee) (alle 9. 12. 2026).
 
-Danach laut Backlog: Paket 3 (Rest), iOS-Phase, Datei-Ausgabe vereinheitlichen.
+Danach laut Backlog: iOS-Phase, Datei-Ausgabe vereinheitlichen.
 
 ## 5 Arbeitsweise (bewährt)
 
@@ -49,7 +50,8 @@ Danach laut Backlog: Paket 3 (Rest), iOS-Phase, Datei-Ausgabe vereinheitlichen.
 2. **E2E nutzt den vorhandenen Build:** `playwright.config` startet nur `vite preview`. Nach Änderungen an `web/src` immer erst `npm run build`. Nie während eines laufenden E2E-Laufs bauen oder Tests ändern (der Lauf wird unbrauchbar, viele Fehlschläge nach 1,2 s).
 3. **Voller E2E-Lauf dauert ca. 20 min** (640+ Tests). Für Änderungen erst die betroffenen Specs, am Ende einmal voll.
 4. **Datumsabhängige Tests:** Specs ohne feste Uhr rechnen mit dem heutigen Wochentag (Wochenplan Mo Kraft, Mi Ausdauer, Fr Kraft). Neue Tests mit `page.clock.setFixedTime` oder ausdrücklicher Wahl schreiben (Beispiel: Nachtragen/Health wählt die Art seit 9. 12. 2026 selbst).
-5. **Neue Datenschutz-Fassung** bricht viele Tests (consent, consentText, freunde, coach, katalog, willkommen, datenschutz, fotos, invite, Mock `policy`). Fassung in JS und Go gleich halten.
+5. **Neue Datenschutz-Fassung** bricht viele Tests (consent, consentText, freunde, coach, katalog, willkommen, datenschutz, fotos, invite, Mock `policy`). Fassung in JS und Go gleich halten. In `consentText.test.js` den Test der bisherigen Fassung auf `>=` stellen und einen neuen für die neue Fassung schreiben, nicht per Suchen/Ersetzen (so standen dort vier gleiche Tests).
+8. **Neue Kopfzeile ohne `PageHeader`:** braucht selbst `<ReportButton />` (Melden); `report.test.js` schlägt sonst fehl.
 6. **Svelte 5:** kein Schreiben in `$state` während des Renderns (Modi über `$derived`, nicht in `$effect` setzen); weitere Fallen in `CLAUDE.md` → Regeln.
 7. **Svelte-Regex-Tests:** Unit-Tests prüfen Quelltext per Regex (`cardline.test.js`, `bausteine.test.js`, `motion.test.js`). Beim Umbenennen von Texten/Labels diese mitziehen.
 

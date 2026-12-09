@@ -1,8 +1,11 @@
 <script>
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ReportButton from './ReportButton.svelte';
 
 	// Seitenkopf (Konzept 7, Ebene 1): genau ein h1 je Seite. Unterseite mit Zurück-Knopf (`back` = Link oder Funktion)
 	// und Unterzeile, Tab-Seite optional mit Aktion rechts, Startseite mit Überzeile (`eyebrow`).
+	// Rechts oben die Sprechblase „Melden“ (ReportButton, nur angemeldet): mit Aktion im Fluss der Zeile hinter der
+	// Aktion, sonst über der Ecke des Kopfs; Titel und Überzeile halten dafür rechts Platz frei (`--report`).
 	// `bar`: Text der Titelleiste beim Scrollen (Vorgabe der Titel; Start nennt „Start“ statt des Grußes), false = keine.
 	let { title, sub = undefined, eyebrow = undefined, back = undefined, backLabel = 'Zurück', long = false, action = undefined, extra = undefined, bar = undefined, class: cls = '' } = $props();
 	const barText = $derived(bar === false ? '' : (bar ?? title));
@@ -33,6 +36,7 @@
 	{#if eyebrow}<p class="tl-eyebrow tl-page-eyebrow">{eyebrow}</p>{/if}
 	<h1 bind:this={heading} class="tl-page-title" class:tl-page-title--long={long}>{title}</h1>
 	{#if action && !back}{@render action()}{/if}
+	<ReportButton float={!action || !!back} />
 	{#if sub}<p class="tl-page-sub sub">{sub}</p>{/if}
 	{#if extra}<div class="tl-page-extra">{@render extra()}</div>{/if}
 </header>

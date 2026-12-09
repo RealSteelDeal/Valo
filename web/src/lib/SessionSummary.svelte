@@ -3,6 +3,7 @@
 	import { readOutbox, onOutbox } from './outbox.js';
 	import { recordText, recordCompare, summaryKpis } from './summary.js';
 	import TipCard from './TipCard.svelte';
+	import ReportButton from './ReportButton.svelte';
 	import { pickTips, readTipContext } from './tips.js';
 	import { canFetchHealth, importInfo, nearbyText, NO_HR_TEXT } from './hrImport.js';
 	import HealthHrButton from './HealthHrButton.svelte';
@@ -226,6 +227,7 @@
 
 {#if sum}
 	<main class="done" bind:this={mainEl}>
+		<ReportButton float />
 		<!-- Desktop: Bestätigung links, Woche, Bestwerte und „Fertig“ rechts (Mockup DeskZ) -->
 		<div class="tl-cols"><div class="tl-col sumhead">
 		<div class="check" aria-hidden="true" bind:this={checkEl}><Check strokeWidth={3} /></div>
@@ -392,7 +394,7 @@
 	.wkfill { display: block; height: 100%; transform-origin: left; }
 	.bk .wkfill { background: var(--primary); }
 	.ba .wkfill { background: var(--info); }
-	.done { text-align: center; display: grid; gap: 12px; padding-top: 32px; }
+	.done { position: relative; text-align: center; display: grid; gap: 12px; padding-top: 32px; }
 	@media (min-width: 1024px) {
 		.done { max-width: 1064px; }
 		.done > .tl-cols { margin-top: 0; }

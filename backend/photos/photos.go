@@ -256,6 +256,15 @@ func checkJPEG(b []byte, field string) *problem {
 	return nil
 }
 
+// CheckPlainJPEG prüft ein unverschlüsseltes Bild wie ein Fortschrittsfoto (JPEG, Kanten bis MaxEdge, ohne
+// Metadaten) für andere Pakete (backend/report): "" = in Ordnung, sonst der Code (photo_format, photo_meta).
+func CheckPlainJPEG(b []byte) string {
+	if p := checkJPEG(b, "image"); p != nil {
+		return p.code
+	}
+	return ""
+}
+
 // fieldErr: Feldfehler im PocketBase-Format { data: { <feld>: { code, message } } } (wie in backend/vault).
 type fieldErr struct{ code, msg string }
 

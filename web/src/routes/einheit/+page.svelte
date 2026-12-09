@@ -45,6 +45,7 @@
 	import SessionSummary from '$lib/SessionSummary.svelte';
 	import TipLine from '$lib/TipLine.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
+	import ReportButton from '$lib/ReportButton.svelte';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
@@ -1431,6 +1432,7 @@
 		<div class="ttl">
 			<b>{plan.name}</b>
 			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : progressText(prog)}</span>{#if s.hr}<button class="hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''} – Pulsgurt` : `Kein Puls: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text} – Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}</span>
+			<ReportButton class="tl-report--line barreport" />
 		</div>
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
@@ -2034,9 +2036,14 @@
 		background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 		border-bottom: 1px solid var(--line);
 	}
+	/* Melden: Sprechblase am rechten Ende der Unterzeile – vor der Uhr nähme sie dem Routinennamen die Breite (er bräche
+	   bei 390 px um, der Kopf würde höher); verkleinert (beim Scrollen) weicht sie wie die Satzangabe */
+	.bar :global(.barreport) { right: -8px; bottom: -15px; }
+	.bar.compact :global(.barreport) { display: none; }
+	.ttl:has(:global(.barreport)) .sub { padding-right: 30px; }
 	.icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
 	.icon :global(svg) { width: 24px; height: 24px; }
-	.ttl { display: grid; line-height: 1.25; }
+	.ttl { position: relative; display: grid; line-height: 1.25; }
 	.ttl { min-width: 0; }
 	/* Routinenname Inter 700 16 px, höchstens 2 Zeilen statt abgeschnitten (design.md Einheit-Kopfleiste, Korrektur B5) */
 	.ttl b { font: 700 16px/1.2 var(--font-sans); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }

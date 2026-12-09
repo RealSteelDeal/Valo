@@ -183,6 +183,25 @@
 	.tl-page-head--action > .tl-page-title { flex: 1 1 auto; }
 	.tl-page-head--action > .tl-page-sub, .tl-page-head--action > .tl-page-eyebrow { flex-basis: 100%; }
 	.tl-page-title { font-size: var(--page-title-size); font-stretch: var(--heading-stretch); }
+	/* Melden (Bug/Idee, ReportButton.svelte): Sprechblase rechts oben auf jeder Seite. Sichtbar nur das Icon 22 px in
+	   --muted-foreground, Trefferfläche 44 × 44. `--float` liegt über der rechten oberen Ecke des Kopfs (Eltern
+	   `position: relative`); Titel und Überzeile halten daneben Platz frei, Unterzeile und Zusatz laufen darunter durch. */
+	.tl-report {
+		flex: none; display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); min-height: var(--touch);
+		padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--muted-foreground);
+	}
+	.tl-report svg { width: 22px; height: 22px; }
+	.tl-report:active { color: var(--foreground); }
+	.tl-report--float { position: absolute; top: 0; right: 0; z-index: 1; }
+	/* In der zweiten Zeile eines Kopfs (Einheit, Routineneditor): kleines Zeichen am rechten Ende der Unterzeile, die
+	   Trefferfläche bleibt 44 px und nimmt dem Namen keine Breite (Eltern `position: relative`, Lage dort) */
+	.tl-report--line { position: absolute; z-index: 1; }
+	.tl-report--line svg { width: 18px; height: 18px; }
+	.tl-page-head { position: relative; }
+	.tl-page-head:has(> .tl-report--float) > :is(.tl-page-title, .tl-page-eyebrow) { padding-right: calc(var(--touch) - 8px); }
+	.tl-page-head:not(.tl-page-head--sub):has(> .tl-report--float) > .tl-report--float { top: -8px; right: -8px; }
+	.tl-page-head--sub > .tl-report--float { right: -8px; }
+	.tl-page-head--action > .tl-report { margin-inline: -10px; align-self: center; }
 	.tl-page-title--long { font-stretch: var(--title-stretch); }
 	.tl-page-head--sub .tl-page-title { font-size: var(--page-title-sub-size); font-stretch: var(--page-title-sub-stretch); }
 	.tl-page-sub { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.35; }

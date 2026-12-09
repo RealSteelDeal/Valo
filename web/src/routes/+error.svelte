@@ -7,6 +7,7 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import ReportButton from '$lib/ReportButton.svelte';
 	import { version } from '$app/environment';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import { errorKind, ERROR_TEXTS, errorDetails } from '$lib/errorPage';
@@ -46,6 +47,7 @@
 <svelte:head><title>{t.title}</title></svelte:head>
 
 <main class="errpage" data-error={kind}>
+	<ReportButton float class="errreport" />
 	<div class="head">
 		<span class="ic ic--{kind}" aria-hidden="true"><Icon /></span>
 		{#if kind === 'missing'}<p class="code">404</p>{/if}
@@ -69,7 +71,8 @@
 </main>
 
 <style>
-	.errpage { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 56px) 16px calc(env(safe-area-inset-bottom) + 24px); display: grid; gap: 24px; box-sizing: border-box; }
+	.errpage :global(.errreport) { top: calc(env(safe-area-inset-top) + 4px); right: 8px; }
+	.errpage { position: relative; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 56px) 16px calc(env(safe-area-inset-bottom) + 24px); display: grid; gap: 24px; box-sizing: border-box; }
 	.head { display: grid; justify-items: center; gap: 10px; text-align: center; }
 	.ic { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--muted); color: var(--icon); }
 	.ic :global(svg) { width: 40px; height: 40px; }
