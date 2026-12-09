@@ -149,6 +149,9 @@
 	const golden = goldKeys(records, avoided, { show, calm: !!sum?.calm });
 	const gold = golden.size > 0;
 	const allGold = gold && golden.size === records.length;
+	// Cardio-Rückmeldung (9. 12. 2026): „wieder geschafft“ bzw. „besser als zuletzt“ je Gerät und ein Anstoß fürs
+	// nächste Mal. Nur bei „Erfolge zeigen“; gedämpft (J3) ohne Anstoß zu mehr und ohne Lob-Farbe.
+	const cardioFb = show ? (sum?.cardioFeedback ?? []).map((f) => ({ ...f, nudge: sum?.calm && f.state !== 'less' ? null : f.nudge })) : [];
 	let recsEl = $state();
 	function glowRecords() {
 		const rows = allGold ? [recsEl] : [...(recsEl?.querySelectorAll('li[data-gold]') || [])];
@@ -217,6 +220,8 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 	import Flame from '@lucide/svelte/icons/flame';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 </script>
 
 {#if sum}
@@ -307,6 +312,19 @@
 				<ul>
 					{#each records as r (r.key)}
 						<li data-gold={golden.has(r.key) ? '' : undefined}><b>{#if gold && !allGold && golden.has(r.key)}<Trophy class="rti" aria-hidden="true" />{/if}{r.name}</b><span>{recordCompare(r)}</span></li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+		{#if cardioFb.length}
+			<section class="card recs cfb" data-testid="cardio-feedback">
+				<h2><HeartPulse class="ti" aria-hidden="true" />Ausdauer</h2>
+				<ul>
+					{#each cardioFb as f (f.key)}
+						<li data-state={f.state} class:praise={f.state !== 'less' && !sum?.calm}>
+							<b>{f.name}</b><span>{f.text}</span>
+							{#if f.nudge}<span class="next"><ArrowRight aria-hidden="true" />Nächstes Mal: {f.nudge.text}</span>{/if}
+						</li>
 					{/each}
 				</ul>
 			</section>
@@ -403,6 +421,10 @@
 	.recs li { display: grid; }
 	.recs li span { font-size: 14px; color: var(--mute); }
 	.first h2 { font-size: 18px; }
+	.cfb h2 { font-size: 18px; }
+	.cfb li.praise span:not(.next) { color: var(--foreground); }
+	.cfb .next { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-weight: 600; color: var(--info-ink); }
+	.cfb .next :global(svg) { width: 16px; height: 16px; flex: none; }
 	/* Gold für Bestwerte (D2, Designkonzept Prinzip 5): nur das Symbol, Text bleibt in Satzfarbe */
 	.recs.gold :global(.ti) { color: var(--record-ink); }
 	/* gemischt (eine Meiden-Übung dabei): Gold nur an den Zeilen, die gefeiert werden; Titel-Symbol neutral */

@@ -17,6 +17,7 @@
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { activitiesFor, activityFields, cardFields, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
 	import { cardioParts, partsOf, findCardioRecords, lastCardioValues } from '$lib/cardioStats';
+	import { cardioFeedback, todayNudge } from '$lib/cardioFeedback';
 	import { rpeLabel } from '$lib/metrics';
 	import { LIMIT, validKg, validReps, validSeconds } from '$lib/edit';
 	import * as hrm from '$lib/hr';
@@ -64,6 +65,7 @@
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Info from '@lucide/svelte/icons/info';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+	import Target from '@lucide/svelte/icons/target';
 	import Check from '@lucide/svelte/icons/check';
 	import Heart from '@lucide/svelte/icons/heart';
 	import HeartOff from '@lucide/svelte/icons/heart-off';
@@ -87,7 +89,7 @@
 	import { celebrationAllowed, play, moments, glowOnce, fillFrom, drawIcon, pressWave, recordShine, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
-	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, timerRan, timerOver, overQuestion, migrateParts, skippable, partPrefill, partWindows, phaseOf, CARDIO_BLOCK } from '$lib/sections';
+	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, timerRan, timerOver, overQuestion, migrateParts, skippable, partPrefill, partWindows, phaseOf, roleOf, CARDIO_BLOCK } from '$lib/sections';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
@@ -173,6 +175,10 @@
 		if (!lastCardio.has(p.device)) lastCardio.set(p.device, lastCardioValues(pastCardio, p.device));
 		return lastSuggestion(p.device, p, lastCardio.get(p.device), fields);
 	}
+	// Anstoß „Ziel heute“ am Hauptteil: aus dem letzten Mal am selben Gerät (G); nicht ohne „Erfolge zeigen“, bei
+	// gesperrtem Trainingsprofil oder offener ärztlicher Klärung
+	const nudgeQuiet = () => feierLocked() || coachV?.medical_clearance === 'ja';
+	const goalFor = (it, p) => (p?.device && roleOf(it) === 'main' && showAchievements(progV) && !nudgeQuiet() ? todayNudge(pastCardio, p.device, plan.kind) : '');
 	function takeSuggestion(p, sug) {
 		applySuggestion(p, sug);
 		persist();
@@ -1227,6 +1233,7 @@
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
 			records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
 			cardioRecords: findCardioRecords(partsOf(cardio, s.startedAt), cardioParts(before)).slice(0, 3),
+			cardioFeedback: cardioFeedback(partsOf(cardio, s.startedAt, plan.kind), cardioParts(before), { quiet: nudgeQuiet() || Number(entry.session.shoulder) >= 4 }),
 			...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
 			...milestonesOf({ entry, before, known, cache, tracking })
 		});
@@ -1617,6 +1624,8 @@
 								{/if}
 								{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
 								{@const cf = cardFields(p.device, p, ranTimer(it))}
+								{@const goal = s.checks[it.id] ? '' : goalFor(it, p)}
+								{#if goal}<p class="goalline" data-goal={it.id}><Target aria-hidden="true" /><span>Ziel heute: {goal}</span></p>{/if}
 								{#if cf.length}
 									{@const sug = timer(it).since ? null : suggestionFor(p, cf)}
 									{#if sug}
@@ -2178,6 +2187,8 @@
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
 	.lastline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 0; font-size: 13px; color: var(--mute); }
 	.lastline span { min-width: 0; }
+	.goalline { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--foreground); }
+	.goalline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--info-ink); }
 	.nums label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
 	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	.last { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 2px; text-align: left; padding: 0; min-height: 44px; background: transparent; border: 0; color: var(--info-ink); font-size: 14px; font-weight: 600; }
