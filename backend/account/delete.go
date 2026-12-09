@@ -11,7 +11,7 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 
-	"trainingslog/limit"
+	"valo/limit"
 )
 
 // Konto löschen (docs/konzepte/freunde.md 3.9, D18): nur über POST /api/account/delete mit Passwort, weil

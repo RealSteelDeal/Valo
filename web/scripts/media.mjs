@@ -55,7 +55,7 @@ function upstreamOf(source) {
 function metaText(item, frame, src) {
 	const parts = [`Übungsbild „${item.title}“ (${frame.label}) aus ${src.name}, ${frame.creator}, ${frame.sourceUrl}`];
 	if (frame.upstream) parts.push(`nach Everkinetic (${frame.upstream.author}), ${frame.upstream.url}, frühere Änderungen: ${frame.upstream.changes}`);
-	parts.push(`Änderungen für Trainingslog: ${OUR_CHANGES[item.src]}`);
+	parts.push(`Änderungen für Valo: ${OUR_CHANGES[item.src]}`);
 	parts.push('Lizenz: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ – ohne Gewähr (Abschnitt 5 der Lizenz). Nachweise: /media/LICENSES.md');
 	return parts.join(' · ');
 }

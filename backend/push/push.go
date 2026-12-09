@@ -1,4 +1,4 @@
-// Package push versendet Web-Push-Benachrichtigungen (VAPID) für Valo (Repository trainingslog):
+// Package push versendet Web-Push-Benachrichtigungen (VAPID) für Valo:
 // Pausen- und Timer-Ende, Trainingserinnerungen, Upload-Hinweis, Wochenrückblick.
 package push
 

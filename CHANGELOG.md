@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 9. 12. 2026
+
+- **Name „Valo“ auch technisch:** Repository `RealSteelDeal/Valo`, Go-Modul `valo`, npm-Paket `valo-web`, Kurzbefehl „Valo Puls“ (ein schon angelegter „Trainingslog Puls“ muss am iPhone umbenannt werden), Änderungsvermerk der Übungsbilder. Bundle-ID, Export-Format, Image, Container und VPS-Projekt bleiben `trainingslog`.
+
 ## 8. 12. 2026
 
 - **P56-2 Teilen:** Einheit oder Bestwert als Bild teilen bzw. sichern (Zusammenfassung und Bearbeiten), ohne Puls, Körper- oder Profildaten; das Bild entsteht auf dem Gerät.

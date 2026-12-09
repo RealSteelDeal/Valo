@@ -1,6 +1,6 @@
 // Name der App (R6, Entscheidung 6. 12. 2026: „Valo“, lat. valere = stark und gesund sein). Rein, ohne Importe.
-// Technische Kennungen bleiben „trainingslog“ (Domain, Bundle-ID, tl-*-Schlüssel, Export-Format, Caches,
-// Collections, Repo, Image), damit Konten, Geräte und alte Clients unverändert weiterlaufen.
+// Seit 9. 12. 2026 heißen auch Repository, Go-Modul und Kurzbefehl „Valo“. Den alten Namen tragen nur noch
+// Kennungen, deren Wechsel Konten, Geräte oder den Server träfe (Bundle-ID, Export-Format, Image, Container).
 
 export const APP_NAME = 'Valo';
 

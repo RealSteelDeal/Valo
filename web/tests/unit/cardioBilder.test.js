@@ -54,7 +54,7 @@ test('Piktogramme: eigene Zeichnungen im 24er-Raster, nur Linien und Kreise, kei
 		}
 	}
 	const src = read('src/lib/activityIcons.js');
-	assert.match(src, /Eigene Zeichnungen für Trainingslog/);
+	assert.match(src, /Eigene Zeichnungen für Valo/);
 	assert.match(src, /eigene Zeichnung, keine fremde Vorlage/);
 	assert.doesNotMatch(src, /#[0-9a-f]{3,6}\b|rgb\(|hsl\(/i);
 });

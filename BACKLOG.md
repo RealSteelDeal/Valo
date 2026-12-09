@@ -1,11 +1,12 @@
 # Backlog
 
-Offene Arbeit und Ideen, Stand 8. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
+Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
 
 ## Braucht dich (Nutzerhandlung)
 
 - [ ] **Betreiberangaben** als Umgebungswerte auf dem VPS setzen (`TL_OPERATOR_NAME`, `_CONTACT`, `_PLACE`, `TL_SERVER_LOCATION`, `TL_HOST_BACKUP_DAYS`), danach `/api/about` prüfen (`operator_ok`). Bis dahin zeigt `/datenschutz` „Angaben folgen“; Einladen und Registrieren (seit F8 gebaut) bleiben gesperrt. Erst nach der Prüfung der Datenschutzerklärung setzen.
 - [ ] **Datenschutzerklärung** von einer Fachperson prüfen lassen (derzeit Entwurf, `privacy.js`).
+- [ ] **Kurzbefehl umbenennen:** Falls am iPhone schon angelegt, „Trainingslog Puls“ in „Valo Puls“ umbenennen (seit 9. 12. 2026 ruft der Knopf den neuen Namen auf).
 - [ ] **Gerätetests am iPhone:** Puls-Import per Kurzbefehl, Pulsgurt nach dem Umbau, Mitteilungen „Woche umplanen“, Fotos, Offline-Start.
 
 ## Geplant

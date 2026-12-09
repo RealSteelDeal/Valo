@@ -1,4 +1,4 @@
-module trainingslog
+module valo
 
 go 1.27.4
 

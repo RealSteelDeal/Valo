@@ -18,7 +18,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/jsvm"
 
-	"trainingslog/account"
+	"valo/account"
 )
 
 var testApp core.App

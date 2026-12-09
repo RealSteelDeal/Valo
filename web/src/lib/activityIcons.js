@@ -1,7 +1,7 @@
 // Piktogramme der Cardio-Aktivitäten (Aktivitätswahl auf der Timer-Karte, im Abschluss, beim Bearbeiten/Nachtragen und
 // im Cardio-Block-Sheet; Rückfall des Vorschaubilds auf der Timer-Karte). Rein, ohne Svelte.
 // Stil wie Lucide: 24er-Raster, Linien 2 px, runde Enden, `currentColor`, keine Flächen.
-// Eigene Zeichnungen für Trainingslog (G): Lucide 1.74.0 hat weder Laufband noch Crosstrainer, Rudergerät, Treppensteiger
+// Eigene Zeichnungen für Valo (G): Lucide 1.74.0 hat weder Laufband noch Crosstrainer, Rudergerät, Treppensteiger
 // oder eine laufende Figur. Rad nimmt Lucide `bike` (passt in Stil und Gegenstand), die Altwerte und „Keine Vorgabe“
 // ebenfalls Lucide-Icons. Lizenz der eigenen Zeichnungen: wie der Code der App (eigene Zeichnung, keine fremde Vorlage).
 import { ACTIVITIES } from './cardio.js';
