@@ -111,7 +111,7 @@
 	let exOpen = $state({});
 	// „Intensität und Puls“ je Ausdauer-Eintrag: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
 	// umgeschaltet, bleibt es so (sonst klappte es beim Wechsel der Aktivität oder beim Leeren eines Felds unter dem Finger zu)
-	const DETAIL_KEYS = ['watts', 'speed_kmh', 'incline_pct', 'avg_hr'];
+	const DETAIL_KEYS = ['level', 'watts', 'speed_kmh', 'incline_pct', 'avg_hr'];
 	const cdetOpen = new SvelteMap();
 	const hasDetail = (c) => DETAIL_KEYS.some((f) => String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
 	const exErr = (i) => Object.keys(errors).some((k) => /^(kg|reps|sec)\./.test(k) && k.split('.')[1] === String(i));
@@ -240,7 +240,7 @@
 			left = {};
 		});
 	}
-	const addCardio = () => form.cardio.push({ id: null, role: 'main', phase: 'ausdauer', device: '', minutes: '', speed_kmh: '', incline_pct: '', watts: '', avg_hr: '' });
+	const addCardio = () => form.cardio.push({ id: null, role: 'main', phase: 'ausdauer', device: '', minutes: '', speed_kmh: '', incline_pct: '', watts: '', level: '', avg_hr: '' });
 
 	function fail(e) {
 		const m = e?.message || '';

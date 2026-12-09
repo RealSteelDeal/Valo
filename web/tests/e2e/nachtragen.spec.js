@@ -308,6 +308,8 @@ test('Apple Health: Häkchen an trägt genau einmal ein, aus gar nicht', async (
 	for (const on of [true, false]) {
 		await openBackfill(page);
 		await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
+		// Die Vorauswahl folgt dem Wochenplan von heute (mittwochs Ausdauer): hier fest Kraft, sonst hängt der Test am Wochentag
+		await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Kraft' }).click();
 		await page.getByRole('button', { name: 'Weiter' }).click();
 		const box = page.getByRole('switch', { name: /In Apple Health eintragen/ });
 		await expect(box).toBeChecked(); // Vorgabe an, wenn verbunden

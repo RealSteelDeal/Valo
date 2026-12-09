@@ -292,6 +292,8 @@
 		const n = Math.max(0, Math.min(steps.length - 1, i));
 		if (n === stepIdx) return;
 		const dir = Math.sign(n - stepIdx);
+		// Überzeit endet mit dem Verlassen des Schritts (sonst liefe ein vergessener Timer durch die ganze Einheit)
+		for (const it of steps[stepIdx]?.items || []) if (it.type === 'timer' && s.timers[it.id]?.since && overSec(it, Date.now()) > 0) { haltTimer(it); cancelPush(timerRef(it)); }
 		s.step = n;
 		rirAsk = null;
 		persist();
@@ -1571,7 +1573,8 @@
 									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
-							{#if over >= 1 && !atMax}<p class="hintline overline" data-over={it.id}>{#if timer(it).since}Sollzeit erreicht – die Zeit zählt weiter, bis du pausierst oder weitergehst.{:else}{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.{/if}</p>{/if}
+							{#if over >= 1 && !atMax && timer(it).since}<p class="hintline overline" data-over={it.id}>Sollzeit erreicht – die Zeit zählt weiter, bis du pausierst oder weitergehst.</p>
+							{:else if over >= 60 && !atMax}<p class="hintline overline" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.</p>{/if}
 							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“.{/if}</p>{/if}
 							{#if durOpen[it.id]}
 								<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">

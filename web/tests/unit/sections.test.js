@@ -161,7 +161,8 @@ test('Überzeit: timerRan zählt über die Sollzeit, höchstens 180 min; Rückfr
 	assert.equal(timerRan({ left: 0, since: null }, 900, now), 900); // Stand eines älteren App-Stands: bei 0 beendet
 	assert.equal(timerRan({ left: 900, since: now - 5 * 3600_000 }, 900, now), MAX_SECONDS);
 	assert.deepEqual(overQuestion({ left: -312, since: null }, 900, now), { ran: 20, plan: 15 });
-	assert.equal(overQuestion({ left: -20, since: null }, 900, now), null); // 20 s mehr runden auf 15 min
+	assert.equal(overQuestion({ left: -45, since: null }, 900, now), null); // unter einer Minute mehr keine Rückfrage
+	assert.deepEqual(overQuestion({ left: -60, since: null }, 900, now), { ran: 16, plan: 15 });
 	assert.equal(overQuestion({ left: 100, since: null }, 900, now), null);
 	assert.equal(overQuestion(null, 900, now), null);
 });

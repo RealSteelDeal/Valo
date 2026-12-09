@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 9. 12. 2026
+
+- **Cardio über die Sollzeit:** Der Timer zählt nach dem Ende der eingestellten Dauer weiter („+5:12“), die ganze Zeit zählt zur Ausdauer. Im Abschluss fragt die App „20 statt 15 min?“ (gemessen oder geplant). Crosstrainer mit neuem Feld „Stufe“ (1–30).
+
 ## 8. 12. 2026
 
 - **P56-2 Teilen:** Einheit oder Bestwert als Bild teilen bzw. sichern (Zusammenfassung und Bearbeiten), ohne Puls, Körper- oder Profildaten; das Bild entsteht auf dem Gerät.

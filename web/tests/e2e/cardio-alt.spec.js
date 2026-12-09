@@ -145,7 +145,29 @@ test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ pa
 	await page.getByLabel('Ø Puls Eintrag 1').fill('140');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);
-	expect(db.batches[0][0].body).toEqual({ role: 'main', phase: 'ausdauer', device: 'laufband_laufen', minutes: 28, speed_kmh: 8.5, incline_pct: 0, watts: 0, avg_hr: 140 });
+	expect(db.batches[0][0].body).toEqual({ role: 'main', phase: 'ausdauer', device: 'laufband_laufen', minutes: 28, speed_kmh: 8.5, incline_pct: 0, watts: 0, level: 0, avg_hr: 140 });
+});
+
+test('Crosstrainer: Stufe in der Einheit erfassen und beim Bearbeiten ändern (1–30)', async ({ page }) => {
+	const db = await startKraft(page);
+	await endTraining(page);
+	await openPart(page, 'Ausdauer');
+	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await page.getByLabel('Stufe Ausdauer').fill('22');
+	await page.getByLabel('Ausdauer-Minuten').fill('20');
+	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Rad' }).click();
+	await expect(page.getByLabel('Stufe Ausdauer')).toHaveCount(0); // nur am Crosstrainer
+	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await saveSession(page);
+	await expect.poll(() => db.cardio_logs.length).toBe(1);
+	expect(db.cardio_logs[0]).toEqual(expect.objectContaining({ device: 'crosstrainer', minutes: 20, level: 22 }));
+
+	await page.goto(`/einheiten/bearbeiten?id=${db.sessions[0].id}`);
+	await expect(page.getByLabel('Stufe Eintrag 1')).toHaveValue('22');
+	await page.getByLabel('Stufe Eintrag 1').fill('25');
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page).toHaveURL(/gespeichert/);
+	expect(db.cardio_logs[0].level).toBe(25);
 });
 
 test('Vorbelegung aus dem Block schlägt die letzte Wahl', async ({ page }) => {

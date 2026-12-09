@@ -5,7 +5,7 @@ import { SET_TYPES, countsToVolume, normalizeSet, isWork } from './sets.js';
 import { partPrefill, phaseOf, roleOf as itemRole } from './sections.js';
 import { recordsAt } from './records.js';
 
-const DETAILS = ['speed_kmh', 'incline_pct', 'watts', 'avg_hr'];
+const DETAILS = ['speed_kmh', 'incline_pct', 'watts', 'level', 'avg_hr'];
 
 // Nachträgliches Bearbeiten einer Einheit. Das Formularmodell ist für Server-Einheiten
 // und wartende Outbox-Einträge gleich; gespeichert wird per Batch (eine Transaktion)
@@ -106,7 +106,7 @@ function groupSets(sets, exercises, tpl) {
 
 // Ablauf der Einheit: Aufwärmen, Hauptteil, Cool-down.
 const sortCardio = (list) => [...list].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
-const cardioForm = (c, id) => ({ id, phase: c.phase || 'ausdauer', role: roleOf(c), device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? numIn(c.speed_kmh) : '', incline_pct: c.incline_pct ? numIn(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' });
+const cardioForm = (c, id) => ({ id, phase: c.phase || 'ausdauer', role: roleOf(c), device: c.device || '', minutes: String(c.minutes ?? ''), speed_kmh: c.speed_kmh ? numIn(c.speed_kmh) : '', incline_pct: c.incline_pct ? numIn(c.incline_pct) : '', watts: c.watts ? String(c.watts) : '', level: c.level ? String(c.level) : '', avg_hr: c.avg_hr ? String(c.avg_hr) : '' });
 const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 
 /** Server-Einheit (Datensätze von PocketBase) → Formular. Die Vorlage wird auch archiviert gefunden. */
@@ -353,7 +353,7 @@ export function backfillForm({ routine = null, plan = null, kind = 'kraft', star
 		const pre = partPrefill(it, cardioLast);
 		const role = itemRole(it);
 		const sec = Number(it.seconds) || 0;
-		return { id: null, phase: phaseOf(it), role, device: pre.device, minutes: sec ? String(Math.max(1, Math.round(sec / 60))) : '', speed_kmh: numIn(pre.speed_kmh), incline_pct: numIn(pre.incline_pct), watts: pre.watts, avg_hr: '' };
+		return { id: null, phase: phaseOf(it), role, device: pre.device, minutes: sec ? String(Math.max(1, Math.round(sec / 60))) : '', speed_kmh: numIn(pre.speed_kmh), incline_pct: numIn(pre.incline_pct), watts: pre.watts, level: '', avg_hr: '' };
 	});
 	return {
 		kind: formKind,
