@@ -95,7 +95,7 @@ test('Medien: SVGs nur mit currentColor, viewBox, ohne Skript und ohne externe V
 		if (it.src !== 'oea') {
 			assert.doesNotMatch(svg.match(/<svg[^>]*>/)[0], /\s(width|height)="/, `${f.file}: Größenangabe`);
 			assert.match(svg, /<metadata>[\s\S]*CC.?BY.?SA/i, f.file);
-			assert.match(svg, /Änderungen für Trainingslog/, f.file);
+			assert.match(svg, /Änderungen für Valo/, f.file);
 		}
 		assert.ok(safeSvg(svg), `${f.file}: safeSvg lehnt ab`);
 	}

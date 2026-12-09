@@ -63,12 +63,12 @@ jobs:
         with:
           context: .
           load: true
-          tags: trainingslog:test
+          tags: valo:test
           build-args: GIT_SHA=${{ github.sha }}
       - name: Smoke-Test (Migrationen, Startdaten, Rechte, Version)
         run: |
           trap "docker logs tlsmoke 2>&1 | tail -30" ERR
-          docker run -d --name tlsmoke -p 8090:8090 trainingslog:test
+          docker run -d --name tlsmoke -p 8090:8090 valo:test
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8090/api/health && break; sleep 1; done
           docker exec tlsmoke /pb/pocketbase superuser upsert ci@example.com ci-Passwort-123 --dir /pb/pb_data
           TOKEN=$(curl -fs -X POST http://127.0.0.1:8090/api/collections/_superusers/auth-with-password -H 'Content-Type: application/json' -d '{"identity":"ci@example.com","password":"ci-Passwort-123"}' | jq -r .token)

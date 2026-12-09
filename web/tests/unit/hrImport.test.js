@@ -154,13 +154,13 @@ test('nearbyText: angekommen, aber nicht zugeordnet – Anzahl und Abstand, sons
 
 test('Kurzbefehl-Link: Name und Zeitraum Start − 10 min bis Ende + 30 min', () => {
 	const url = shortcutUrl(session());
-	assert.ok(url.startsWith('shortcuts://run-shortcut?name=Trainingslog%20Puls&input=text&text='));
+	assert.ok(url.startsWith('shortcuts://run-shortcut?name=Valo%20Puls&input=text&text='));
 	const json = JSON.parse(decodeURIComponent(url.split('&text=')[1]));
 	assert.equal(json.v, 1);
 	assert.equal(Date.parse(json.from), T0 - 10 * 60000);
 	assert.equal(Date.parse(json.to), T0 + 60 * 60000);
 	assert.match(json.from, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
-	assert.equal(shortcutUrl(null), 'shortcuts://run-shortcut?name=Trainingslog%20Puls');
+	assert.equal(shortcutUrl(null), 'shortcuts://run-shortcut?name=Valo%20Puls');
 	assert.equal(Date.parse(isoLocal(T0)), T0);
 	assert.equal(importInfo({ n: 3412, every: 1 }), `${(3412).toLocaleString('de-AT')} Werte · Abstand 1 s`);
 	assert.equal(importInfo({ n: 1, every: 0 }), '1 Wert');

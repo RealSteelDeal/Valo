@@ -12,7 +12,7 @@ import (
 	"github.com/pocketbase/pocketbase/tools/router"
 	"github.com/pocketbase/pocketbase/tools/types"
 
-	"trainingslog/push"
+	"valo/push"
 )
 
 // Einladungs- und Reset-Codes für Einladende (docs/konzepte/freunde.md 3.1, 3.5, 5.1–5.3, D3, D4, D11, D28; Schnitt F7).

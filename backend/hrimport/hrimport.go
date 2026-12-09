@@ -34,7 +34,7 @@ import (
 	"github.com/pocketbase/pocketbase/tools/router"
 	"github.com/pocketbase/pocketbase/tools/types"
 
-	"trainingslog/limit"
+	"valo/limit"
 )
 
 // Grenzen. Alle (G) = Gestaltungsentscheidung ohne Beleg, siehe docs/kurzbefehl-puls.md.

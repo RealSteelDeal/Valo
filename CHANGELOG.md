@@ -5,6 +5,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 ## 9. 12. 2026
 
 - **Cardio über die Sollzeit:** Der Timer zählt nach dem Ende der eingestellten Dauer weiter („+5:12“), die ganze Zeit zählt zur Ausdauer. Im Abschluss fragt die App „20 statt 15 min?“ (gemessen oder geplant). Crosstrainer mit neuem Feld „Stufe“ (1–30).
+- **Name „Valo“ auch technisch:** Repository `RealSteelDeal/Valo`, Go-Modul `valo`, npm-Paket `valo-web`, Kurzbefehl „Valo Puls“ (ein schon angelegter „Trainingslog Puls“ muss am iPhone umbenannt werden), Änderungsvermerk der Übungsbilder. Bundle-ID, Export-Format, Image, Container und VPS-Projekt bleiben `trainingslog`.
 
 ## 8. 12. 2026
 

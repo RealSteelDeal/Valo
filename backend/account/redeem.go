@@ -11,7 +11,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/router"
 
-	"trainingslog/limit"
+	"valo/limit"
 )
 
 // Registrierung mit Einladungscode (docs/konzepte/freunde.md 3.2, 5.2, 5.3, D2, D6, D24, D26; Schnitt F8).
