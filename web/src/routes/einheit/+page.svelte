@@ -1343,6 +1343,23 @@
 		}, 500);
 		// iOS gibt Web Audio erst nach einer Berührung frei: bei jedem Tipp entsperren (kostet nichts, wenn er schon läuft).
 		addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+		// iOS/WebKit: Ändert sich die Seitenhöhe, während gescrollt ist (Gerätewahl klappt zu, Panel, Knöpfe), bleibt die feste
+		// Schrittleiste manchmal an der alten Stelle mitten im Bild stehen (Rückmeldung 9. 12. 2026). Danach die Scrollposition
+		// auf das neue Maximum setzen und die Leiste einmal neu anordnen lassen.
+		let fixFrame = 0;
+		const refixNav = () => {
+			cancelAnimationFrame(fixFrame);
+			fixFrame = requestAnimationFrame(() => {
+				const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+				if (scrollY > max) scrollTo(scrollX, max);
+				const nav = document.querySelector('.stepnav');
+				if (!nav) return;
+				nav.style.bottom = '0.01px';
+				requestAnimationFrame(() => { nav.style.bottom = ''; });
+			});
+		};
+		const navRo = typeof ResizeObserver === 'function' ? new ResizeObserver(refixNav) : null;
+		navRo?.observe(document.body);
 		const unPlates = plates.on((v) => (plateCfg = v));
 		const unSteps = loadSteps.on((v) => (stepCfg = v));
 		plates.sync(); // Scheiben eines anderen Geräts übernehmen bzw. offline Eingerichtetes nachreichen
@@ -1351,7 +1368,7 @@
 		addEventListener('scroll', onScroll, { passive: true });
 		let wake = null;
 		navigator.wakeLock?.request('screen').then((w) => (wake = w)).catch(() => {});
-		return () => { clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
+		return () => { navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
 	});
 </script>
 
