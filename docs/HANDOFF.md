@@ -12,12 +12,10 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 ## 2 Stand jetzt
 
-- **Live:** https://training.schuetters.at, Stand nach dem Merge der PR „Cardio-Werte und Cardio-Auswertung“ (#141, 9. 12. 2026; davor #142 Name „Valo“ auch technisch). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 11 nach dem Merge von „Melden“, davor 10; `operator_ok` false, `ip_header` true).
-- **Zuletzt gebaut:** Cardio-Werte und Cardio-Auswertung (Protokoll `docs/protokoll/2026-12-09-cardio-werte.md`): Migration `1797955200_cardio_values.js`, `cardioStats.js`, Segment „Ausdauer“ im Verlauf, Tipp `cardio_values`.
-- **Cardio über die Sollzeit** (Branch `claude/project-thread-tqg1l5`): Timer zählt als Überzeit weiter, Rückfrage im Abschluss; Protokoll `docs/protokoll/2026-12-09-cardio-ueberzeit.md`.
-- **Dazu gebaut (PR offen bzw. gemerged, siehe Changelog):** Cardio-Lob und Anstoß (`cardioFeedback.js`, Protokoll `docs/protokoll/2026-12-09-cardio-lob.md`).
-- **Dazu (9. 12. 2026):** Cardio „Von Anfang bis heute“ (`cardioJourney.js`, Karte im Segment „Ausdauer“, Protokoll `docs/protokoll/2026-12-09-cardio-anfang-bis-heute.md`): rein gerechnet, nichts gespeichert.
-- **Melden (Bug/Idee)** (9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-melden.md`): Sprechblase auf jeder Seite, `backend/report`, `report.js`, Datenschutz Fassung 11. Meldungen lesen: Dashboard `/_/` → `reports` oder `GET /api/report/export` mit Superuser-Token.
+- **Live:** https://training.schuetters.at, Stand main nach dem Merge von #147 „Melden (Bug/Idee)“ (9. 12. 2026; davor #143 Überzeit, #145 Cardio-Lob, #144 „Von Anfang bis heute“, #141 Cardio-Werte, #142 Name „Valo“ auch technisch). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 11, `operator_ok` false, `ip_header` true).
+- **Zuletzt gebaut (9. 12. 2026, alle gemerged):** Cardio-Werte und Cardio-Auswertung (`cardioStats.js`, Segment „Ausdauer“), „Von Anfang bis heute“ (`cardioJourney.js`), Lob und Anstoß (`cardioFeedback.js`), Timer über die Sollzeit; Protokolle `docs/protokoll/2026-12-09-*.md`.
+- **Melden (Bug/Idee)** (9. 12. 2026, #147, Protokoll `docs/protokoll/2026-12-09-melden.md`): Sprechblase auf jeder Seite, `backend/report`, `report.js`, Datenschutz Fassung 11. Meldungen lesen: Dashboard `/_/` → `reports` oder `GET /api/report/export` mit Superuser-Token.
+- **Nachtrag (Branch `claude/project-thread-328kbc`):** Einheit lädt einen fehlenden Auswertungsstand einmal nach (Rest aus dem Cardio-Lob-Protokoll).
 - **Am Gerät zu prüfen:** ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar; falls nicht: `backdrop-filter` an `.stepnav` entfernen); fünf Segmente im Verlauf bei kleiner Breite.
 - **Server-Sperren:** Registrierung gebaut (F8), bleibt aber gesperrt, bis die Betreiberangaben gesetzt sind (`operator_ok`). Betreiberangaben erst nach Prüfung der Datenschutzerklärung (Nutzerentscheidung).
 
@@ -30,7 +28,7 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 1. **Paket 3 Auswertung (Rest)** (Backlog „Geplant“): Zeiträume Monat/Jahr, Kalender und Jahres-Heatmap, Trainingslast-Kurve, „Zuletzt belastet“ mit Körperkarte. Konzept `docs/konzepte/auswertung-p3.md`.
 
-Erledigt: Cardio-Werte und Cardio-Auswertung, Melden (Bug/Idee) (beide 9. 12. 2026).
+Erledigt: Cardio-Werte und Cardio-Auswertung, „Von Anfang bis heute“, Lob und Anstoß, Überzeit, Melden (Bug/Idee) (alle 9. 12. 2026).
 
 Danach laut Backlog: iOS-Phase, Datei-Ausgabe vereinheitlichen.
 
