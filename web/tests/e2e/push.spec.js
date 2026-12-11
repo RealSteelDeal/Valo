@@ -118,9 +118,9 @@ test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wiede
 		`cancel::${startedAt}|rest`
 	]);
 	const rest = db.push.find((p) => p.body.kind === 'rest').body;
-	expect(rest).toMatchObject({ title: 'Pause vorbei', body: 'Weiter mit Beinpresse.', url: '/einheit' });
+	expect(rest).toMatchObject({ title: '⏱️ Pause vorbei', body: 'Weiter mit Beinpresse.', url: '/einheit' });
 	const timer = db.push.find((p) => p.body.kind === 'timer').body;
-	expect(timer.title).toBe('Aufwärmen: Zeit ist um');
+	expect(timer.title).toBe('✅ Aufwärmen: geschafft!');
 
 	db.push.length = 0;
 	await endTraining(page);

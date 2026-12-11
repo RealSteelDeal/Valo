@@ -1,0 +1,121 @@
+{
+	"_": "Texte der Mitteilungen (Konzept Benachrichtigungen, 11. 12. 2026). Gelesen von backend/push/texts_test.go (texts.go) und web/tests/unit/notifyText.test.js (notifyText.js): beide Tabellen müssen dieser Datei gleichen. rest, timer und upload plant nur der Client.",
+	"kraft": [
+		{
+			"title": "💪 {name} steht an",
+			"body": "Die Hanteln warten schon. Tippen und los."
+		},
+		{
+			"title": "🔥 Zeit für {name}",
+			"body": "Eine Stunde nur für dich. Dein Zukunfts-Ich sagt danke."
+		},
+		{
+			"title": "🏋️ {name} ruft",
+			"body": "Rein, abliefern, stolz heimgehen. Tippen, um zu starten."
+		},
+		{
+			"title": "⚡ Heute wird’s stark: {name}",
+			"body": "Der schwerste Satz ist der Weg ins Studio. Der Rest läuft."
+		},
+		{
+			"title": "😎 {name}? Läuft bei dir.",
+			"body": "Der Plan steht, du musst nur noch auftauchen."
+		},
+		{
+			"title": "🚀 Bereit für {name}?",
+			"body": "Heute legst du wieder einen Stein auf dein Fundament. Tippen und los."
+		}
+	],
+	"ausdauer": [
+		{
+			"title": "🚴 {name} steht an",
+			"body": "Locker im Sprechtempo, Kopf frei kriegen. Tippen und los."
+		},
+		{
+			"title": "❤️ Herz-Zeit: {name}",
+			"body": "Gemütlich reicht völlig. Hauptsache, du bewegst dich."
+		},
+		{
+			"title": "🎧 Playlist an, {name} los",
+			"body": "Sprechtempo, kein Stress. Tippen, um zu starten."
+		},
+		{
+			"title": "🌤️ Runde drehen? {name}",
+			"body": "Locker bleiben, durchatmen, danach fühlst du dich besser."
+		}
+	],
+	"bonus": [
+		{
+			"title": "✨ Bonus heute: {name}",
+			"body": "Kein Muss, aber ein Plus. Locker im Sprechtempo."
+		},
+		{
+			"title": "🎁 Extra-Runde gefällig?",
+			"body": "{name} zählt heute als Bonus. Nur wenn du Lust hast."
+		}
+	],
+	"catchup": [
+		{
+			"title": "🔁 {name} nachholen?",
+			"body": "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen."
+		},
+		{
+			"title": "🧩 Plan B für {name}",
+			"body": "{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen."
+		},
+		{
+			"title": "🗓️ Neuer Slot für {name}?",
+			"body": "Passiert den Besten. Wie wär’s {when}? Tippen zum Umplanen."
+		}
+	],
+	"weeklyEmpty": [
+		{
+			"title": "🌱 Neue Woche, neuer Anlauf",
+			"body": "Diese Woche keine Einheit im Log. Passiert. Dein Plan steht ab Montag wieder bereit."
+		},
+		{
+			"title": "🔄 Reset-Knopf gedrückt",
+			"body": "KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir."
+		}
+	],
+	"weeklyAll": {
+		"title": "🎯 Volle Woche! KW {kw}",
+		"body": "Alles abgeliefert: {z}."
+	},
+	"weeklySome": {
+		"title": "📈 Starke Woche, KW {kw}",
+		"body": "{z}. Da geht nächste Woche noch was."
+	},
+	"weeklyNone": {
+		"title": "👊 Dran geblieben, KW {kw}",
+		"body": "{z}. Jede Einheit zählt."
+	},
+	"weeklyNeutral": {
+		"title": "📊 Deine Woche, KW {kw}",
+		"body": "{z}. Schau dir die Details an."
+	},
+	"test": {
+		"title": "👋 Valo meldet sich",
+		"body": "Läuft! So klingt es, wenn dein Training ruft."
+	},
+	"rest": [
+		"⏱️ Pause vorbei",
+		"🔔 Und weiter!",
+		"💥 Nächster Satz",
+		"👊 Ran an die Stange"
+	],
+	"timer": [
+		{
+			"title": "✅ {name}: geschafft!",
+			"body": "Zeit ist um. Tippen, um weiterzumachen."
+		},
+		{
+			"title": "🏁 {name}: im Ziel",
+			"body": "Stark durchgezogen. Tippen für den nächsten Schritt."
+		}
+	],
+	"upload": {
+		"title": "☁️ Deine Einheit wartet noch",
+		"body": "Öffne die App kurz mit Netz, dann ist sie gesichert. Verworfen? Einfach ignorieren."
+	}
+}

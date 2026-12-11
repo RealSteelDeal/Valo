@@ -69,7 +69,7 @@ func TestReminderFollowsOnce(t *testing.T) {
 	s.Now = func() time.Time { return fri16 }
 	s.RunScheduled(fri16)
 	s.RunDue(context.Background())
-	if got := strings.Join(f.titles(), ","); got != "Heute: Kraft" {
+	if got := strings.Join(f.titles(), ","); got != ReminderMessage("kraft", "", false, tue16).Title {
 		t.Fatalf("nur Dienstag: %q", got)
 	}
 	f.out = nil
@@ -98,11 +98,11 @@ func TestCatchUpNotice(t *testing.T) {
 	s.RunScheduled(tue)
 	s.RunScheduled(tue) // gleiche Minute zweimal: nur ein Job
 	s.RunDue(context.Background())
-	if got := strings.Join(f.titles(), ","); got != "Kraft von Montag nachholen?" {
+	if got := strings.Join(f.titles(), ","); got != "🗓️ Neuer Slot für Kraft?" {
 		t.Fatalf("Titel: %q", got)
 	}
 	body := f.out[0].payload["notification"].(map[string]any)["body"].(string)
-	if body != "Vorschlag: heute. Tippen, um die Woche umzuplanen." {
+	if body != "Passiert den Besten. Wie wär’s heute? Tippen zum Umplanen." {
 		t.Fatalf("Text: %q", body)
 	}
 	f.out = nil

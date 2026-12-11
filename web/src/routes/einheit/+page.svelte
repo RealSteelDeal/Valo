@@ -15,6 +15,7 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
+	import { restTitle, timerMessage } from '$lib/notifyText.js';
 	import { activitiesFor, activityFields, cardFields, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
 	import { cardioParts, partsOf, findCardioRecords, lastCardioValues } from '$lib/cardioStats';
 	import { cardioFeedback, todayNudge } from '$lib/cardioFeedback';
@@ -320,9 +321,12 @@
 		const next = steps[j];
 		const sec = transitionSeconds(st, next);
 		const body = `Weiter mit ${titleOf(next)}.`;
-		s.rest = { until: Date.now() + sec * 1000, total: sec, next: titleOf(next), step: next.id, done: titleOf(st), body };
-		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body, url: '/einheit' });
+		s.rest = { until: Date.now() + sec * 1000, total: sec, next: titleOf(next), step: next.id, done: titleOf(st), body, title: restTitle(restCount++) };
+		schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title, body, url: '/einheit' });
 	}
+	// Laufende Nummern für wechselnde Mitteilungstitel (Pause, Timer); nach einem Neuladen beginnt die Reihe neu.
+	let restCount = 0;
+	let timerCount = 0;
 	let mainEl = $state(null);
 	let stepEl = $state(null);
 	let stepAnim = null;
@@ -760,8 +764,8 @@
 				const next = nextAfterRest(items, it, isDone);
 				// Text der Mitteilung gemerkt: ±15 s plant sie mit demselben Text neu (Korrektur A21)
 				const body = next ? `Weiter mit ${shortName(next.name)}.` : 'Weiter geht’s.';
-				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, body, ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
-				schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body, url: '/einheit' });
+				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, body, title: restTitle(restCount++), ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
+				schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title, body, url: '/einheit' });
 			} else if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
 		}
 		persist();
@@ -982,7 +986,7 @@
 		s.rest.until = Math.max(Date.now() + 1000, s.rest.until + sec * 1000);
 		s.rest.total = Math.max(1, s.rest.total + sec);
 		persist();
-		schedulePush('rest', restRef(), s.rest.until, { title: 'Pause vorbei', body: s.rest.body || (s.rest.step && s.rest.next ? `Weiter mit ${s.rest.next}.` : 'Weiter geht’s.'), url: '/einheit' });
+		schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title || restTitle(), body: s.rest.body || (s.rest.step && s.rest.next ? `Weiter mit ${s.rest.next}.` : 'Weiter geht’s.'), url: '/einheit' });
 	}
 
 	/**
@@ -1041,7 +1045,7 @@
 		const t = s.timers[it.id];
 		const block = blocks.find((b) => b.id === it.block);
 		const name = it.extra ? sectionLabel(it.id) : block?.name ?? shortName(it.name);
-		schedulePush('timer', timerRef(it), t.since + t.left * 1000, { title: `${name}: Zeit ist um`, body: 'Tippen, um weiterzumachen.', url: '/einheit' });
+		schedulePush('timer', timerRef(it), t.since + t.left * 1000, timerMessage(name, timerCount++));
 	}
 
 	/** Dauer eines Timers frei ändern (±min); ein laufender Timer behält die bereits gelaufene Zeit. */

@@ -65,23 +65,6 @@ func dayStart(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 }
 
-// ReminderMessage ist der Text der Trainingserinnerung; mit Routinenname „Heute: <Name>“. „Optional:“ nur an einem
-// Ausdauertag, der als Bonus nicht zum Soll zählt (Korrektur A30; Text wie reminderMessage in localNotify.js).
-func ReminderMessage(kind, name string, optional bool) Message {
-	m := Message{Title: "Heute: Kraft", Body: "Noch keine Einheit erfasst. Tippen, um zu starten.", URL: "/"}
-	if kind == "ausdauer" {
-		m.Title = "Heute: Ausdauer"
-		m.Body = "Nach Plan, locker im Sprechtempo. Tippen, um die Einheit zu starten."
-		if optional {
-			m.Body = "Optional: " + m.Body
-		}
-	}
-	if name != "" {
-		m.Title = "Heute: " + name
-	}
-	return m
-}
-
 // routineName ist der Name der geplanten Routine, wenn sie dem Nutzer gehört und nicht gelöscht ist.
 func (s *Service) routineName(userID, id string) string {
 	if id == "" {
@@ -104,7 +87,7 @@ func (s *Service) remind(user *core.Record, p PlanDay, local time.Time) error {
 	if err != nil || n > 0 {
 		return err
 	}
-	_, err = s.Schedule(user.Id, "reminder", ref, local, ReminderMessage(p.Kind, s.routineName(user.Id, p.Routine), p.Optional))
+	_, err = s.Schedule(user.Id, "reminder", ref, local, ReminderMessage(p.Kind, s.routineName(user.Id, p.Routine), p.Optional, local))
 	return err
 }
 
@@ -147,28 +130,6 @@ func fmtNum(v float64, digits int) string {
 		s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
 	}
 	return strings.Replace(s, ".", ",", 1)
-}
-
-// WeeklyMessage ist der Text des Wochenrückblicks.
-func WeeklyMessage(w Week) Message {
-	m := Message{Title: fmt.Sprintf("Wochenrückblick KW %d", w.Number), URL: "/auswertung"}
-	if w.Sessions == 0 {
-		m.Body = "Diese Woche keine Einheit erfasst. Neue Woche, neuer Anlauf."
-		return m
-	}
-	kraft := fmt.Sprintf("Kraft %d/%d", w.Kraft, w.KraftSoll)
-	if w.KraftSoll == 0 {
-		kraft = fmt.Sprintf("Kraft %d", w.Kraft)
-	}
-	aus := fmt.Sprintf("Ausdauer %s/%d min", fmtNum(w.Zone2, 0), w.Soll)
-	if w.Soll == 0 {
-		aus = fmt.Sprintf("Ausdauer %s min", fmtNum(w.Zone2, 0))
-	}
-	m.Body = fmt.Sprintf("%s · %s", kraft, aus)
-	if !w.NoShoulder {
-		m.Body += " · Schulter Ø " + fmtNum(w.Shoulder, 1)
-	}
-	return m
 }
 
 // PhaseAt liefert die Phase, die am Montag weekStart galt (users.phase_log); vor dem ersten Wechsel "a".

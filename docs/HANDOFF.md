@@ -16,7 +16,8 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 - **Zuletzt gebaut (9. 12. 2026, alle gemerged):** Cardio-Werte und Cardio-Auswertung (`cardioStats.js`, Segment „Ausdauer“), „Von Anfang bis heute“ (`cardioJourney.js`), Lob und Anstoß (`cardioFeedback.js`), Timer über die Sollzeit; Protokolle `docs/protokoll/2026-12-09-*.md`.
 - **Melden (Bug/Idee)** (9. 12. 2026, #147, Protokoll `docs/protokoll/2026-12-09-melden.md`): Sprechblase auf jeder Seite, `backend/report`, `report.js`, Datenschutz Fassung 11. Meldungen lesen: Dashboard `/_/` → `reports` oder `GET /api/report/export` mit Superuser-Token.
 - **Nachtrag (Branch `claude/project-thread-328kbc`):** Einheit lädt einen fehlenden Auswertungsstand einmal nach (Rest aus dem Cardio-Lob-Protokoll).
-- **Am Gerät zu prüfen:** ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar; falls nicht: `backdrop-filter` an `.stepnav` entfernen); fünf Segmente im Verlauf bei kleiner Breite.
+- **Mitteilungen mit neuem Ton** (11. 12. 2026, Protokoll `docs/protokoll/2026-12-11-benachrichtigungen.md`): Texte in `backend/push/texts.go` und `web/src/lib/notifyText.js`, Vorlage `backend/push/testdata/messages.json`; Rotation über das Datum.
+- **Am Gerät zu prüfen:** Emojis der neuen Mitteilungstitel auf dem Sperrbildschirm; ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar; falls nicht: `backdrop-filter` an `.stepnav` entfernen); fünf Segmente im Verlauf bei kleiner Breite.
 - **Server-Sperren:** Seit 11. 12. 2026 sind die Betreiberangaben am VPS gesetzt (`operator_ok` true, Nutzer hat die Datenschutzerklärung vorher geprüft); Einladen und Registrieren (F8) sind frei. Die Live-Compose-Datei trägt seither den `environment:`-Block, die Werte stehen in der `.env` des VPS-Projekts. Offen: `TL_HOST_BACKUP_DAYS` (Aufbewahrung beim Hoster unbelegt).
 
 ## 3 Offene Fragen an den Nutzer

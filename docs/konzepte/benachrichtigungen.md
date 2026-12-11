@@ -1,0 +1,39 @@
+# Benachrichtigungen: Ton und Texte
+
+Entschieden am 11. 12. 2026 (Nutzer: „kann alles so bleiben und auch mit Lob je nach Stand“). Anlass: Die Erinnerung „Heute: <Routine> – Noch keine Einheit erfasst. Tippen, um zu starten.“ wirkte generisch und wenig motivierend.
+
+## Leitlinien
+
+- **Titel zieht, Text hilft.** Der Titel trägt Emoji und Routinenname, der Text sagt, was ein Tipp bewirkt.
+- **Ein Emoji je Mitteilung**, am Anfang des Titels; der Text bleibt ohne (Test `notifyText.test.js`).
+- **Locker, ohne Druck.** Kein schlechtes Gewissen, keine Serien-Drohung. Ausdauer bleibt „locker im Sprechtempo“.
+- **In der Einheit kurz.** Pause und Timer liest man in einer Sekunde; bei der Pause wechselt nur der Titel.
+- **Rotation fest je Datum** (`dayIndex` = Kalendertage des lokalen Datums, Variante = Rest beim Teilen durch die Anzahl), nie Zufall: Server (Web Push) und iPhone-App (lokal, 14 Tage im Voraus) wählen denselben Text; zwei Tage hintereinander nie dieselbe Variante, derselbe Wochentag sieht über die Wochen alle. Wochenrückblick ohne Einheit wechselt je Kalenderwoche, Pause und Timer je laufender Nummer in der Einheit.
+- **Der Upload-Hinweis nennt „die App“**, nicht „Valo“ (eine vor R6 installierte Web-App heißt am Home-Bildschirm noch anders).
+
+## Arten
+
+| Art | Wann | Varianten | Quelle |
+| --- | --- | --- | --- |
+| Erinnerung Krafttag | Planzeit, ohne Einheit an dem Tag | 6 | Server und App |
+| Erinnerung Ausdauertag | wie oben; Bonustag mit eigener Fassung | 4 + 2 Bonus | Server und App |
+| Wochenrückblick mit Einheiten | So 19:00 | 4 nach Stand | Server und App |
+| Wochenrückblick ohne Einheit | So 19:00 | 2 | Server und App |
+| Woche umplanen | 07:30 nach ausgefallenem Krafttag, nur mit Schalter | 3 | Server und App |
+| Pause vorbei | Ende der Satzpause | 4 Titel | Gerät |
+| Timer abgelaufen | Ende eines Timers | 2 | Gerät |
+| Einheit noch nicht hochgeladen | 12 h nach dem Start | 1 | Gerät |
+| Testmitteilung | Einstellungen | 1 | Server bzw. App |
+
+Der Wortlaut steht einmal in `backend/push/testdata/messages.json`; `backend/push/texts.go` und `web/src/lib/notifyText.js` tragen dieselben Tabellen und werden von `texts_test.go` bzw. `notifyText.test.js` dagegen geprüft.
+
+## Wochenrückblick nach Stand
+
+Die Zahlen („Kraft 2/3 · Ausdauer 45/90 min“, bei Bestandskonten „· Schulter Ø …“) bleiben; dazu kommt ein Satz:
+
+- alle gesetzten Ziele erreicht: „🎯 Volle Woche! KW n“
+- eines von zwei Zielen: „📈 Starke Woche, KW n“
+- keines: „👊 Dran geblieben, KW n“
+- kein Ziel gesetzt: „📊 Deine Woche, KW n“ (neutral)
+
+Ausdauer gilt als erreicht, wenn die gerundete, angezeigte Minutenzahl das Soll erreicht. **Prinzip 12:** Bei Bestandskonten mit Schulter Ø ab 4 immer die neutrale Fassung. Konten ab dem Stichtag (ohne Schulterwert im Text, Freunde-Paket 5.5) bleiben ohne diese Regel, damit kein Wort ihrer Mitteilung an einer Gesundheitsangabe hängt (G).
