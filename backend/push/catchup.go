@@ -23,11 +23,6 @@ type CatchUp struct {
 	Missed []string
 }
 
-// CatchUpMessage ist der Text der Mitteilung, gleich catchUpMessage in localNotify.js.
-func CatchUpMessage(c CatchUp) Message {
-	return Message{Title: c.Name + " von " + c.Label + " nachholen?", Body: "Vorschlag: " + c.When + ". Tippen, um die Woche umzuplanen.", URL: "/?umplanen"}
-}
-
 // CatchUpDay ist ein Tag der Woche für FindCatchUp: geplante Einträge (nach `once`) und erfasste Einheiten.
 type CatchUpDay struct {
 	Planned   []PlanDay
@@ -172,6 +167,6 @@ func (s *Service) catchUp(user *core.Record, set Settings, local time.Time) erro
 	if name == "" {
 		name = "Kraft"
 	}
-	_, err = s.Schedule(user.Id, "reminder", ref, local, CatchUpMessage(CatchUp{Label: dayLong[(miss+1)%7], Name: name, When: when}))
+	_, err = s.Schedule(user.Id, "reminder", ref, local, CatchUpMessage(CatchUp{Label: dayLong[(miss+1)%7], Name: name, When: when}, local))
 	return err
 }

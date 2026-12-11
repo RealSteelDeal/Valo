@@ -123,8 +123,8 @@ test('Variante C: lokale Mitteilung am Morgen danach, Text wie im Go-Backend', a
 	const tue = out.find((n) => n.ref === 'catchup|2026-12-07');
 	assert.ok(tue);
 	assert.equal(new Date(tue.at).getHours() * 60 + new Date(tue.at).getMinutes(), 7 * 60 + 30);
-	assert.equal(tue.title, 'Ganzkörper · Beine von Montag nachholen?');
-	assert.equal(tue.body, 'Vorschlag: heute. Tippen, um die Woche umzuplanen.');
+	assert.equal(tue.title, '🗓️ Neuer Slot für Ganzkörper · Beine?');
+	assert.equal(tue.body, 'Passiert den Besten. Wie wär’s heute? Tippen zum Umplanen.');
 	assert.equal(tue.url, '/?umplanen');
 	// höchstens eine je ausgefallenem Tag, nicht sonntags
 	assert.equal(new Set(out.map((n) => n.ref)).size, out.length);
@@ -138,8 +138,7 @@ test('Variante C: lokale Mitteilung am Morgen danach, Text wie im Go-Backend', a
 	const { readFileSync } = await import('node:fs');
 	const go = readFileSync(new URL('../../../backend/push/catchup.go', import.meta.url), 'utf8');
 	assert.ok(go.includes(`const CatchUpTime = "${CATCHUP_TIME}"`));
-	const m = catchUpMessage({ miss: { name: 'X', label: 'Y' }, options: [{ when: 'Z' }], pick: 0 });
-	assert.ok(go.includes('" nachholen?"') && m.title === 'X von Y nachholen?');
-	assert.ok(go.includes('"Vorschlag: " + c.When + ". Tippen, um die Woche umzuplanen."') && m.body === 'Vorschlag: Z. Tippen, um die Woche umzuplanen.');
-	assert.ok(go.includes('URL: "/?umplanen"'));
+	// Texte: drei Varianten je Datum, Platzhalter gefüllt (Tabellen gegen messages.json in notifyText.test.js)
+	const m = catchUpMessage({ miss: { name: 'X', label: 'Y' }, options: [{ when: 'Z' }], pick: 0 }, new Date(2026, 11, 9));
+	assert.deepEqual(m, { title: '🔁 X nachholen?', body: 'Y hat nicht geklappt, kein Drama. Vorschlag: Z. Tippen zum Umplanen.', url: '/?umplanen' });
 });

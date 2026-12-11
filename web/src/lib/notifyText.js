@@ -1,0 +1,96 @@
+// Texte der Mitteilungen (Konzept „Benachrichtigungen“, 11. 12. 2026): locker, ein Emoji am Anfang des Titels, mehrere
+// Varianten je Art. Die Variante folgt aus dem Datum (`dayIndex`), nie aus dem Zufall: Server (backend/push/texts.go)
+// und iPhone-App (plant 14 Tage im Voraus) wählen so denselben Text. Beide Seiten prüfen ihre Tabellen gegen
+// backend/push/testdata/messages.json. Platzhalter: {name} Routine bzw. „Kraft“/„Ausdauer“, {label} ausgefallener
+// Tag, {when} Vorschlag, {kw} Kalenderwoche, {z} Zahlen der Woche.
+
+export const TEXTS = Object.freeze({
+	kraft: [
+	{ title: '💪 {name} steht an', body: 'Die Hanteln warten schon. Tippen und los.' },
+	{ title: '🔥 Zeit für {name}', body: 'Eine Stunde nur für dich. Dein Zukunfts-Ich sagt danke.' },
+	{ title: '🏋️ {name} ruft', body: 'Rein, abliefern, stolz heimgehen. Tippen, um zu starten.' },
+	{ title: '⚡ Heute wird’s stark: {name}', body: 'Der schwerste Satz ist der Weg ins Studio. Der Rest läuft.' },
+	{ title: '😎 {name}? Läuft bei dir.', body: 'Der Plan steht, du musst nur noch auftauchen.' },
+	{ title: '🚀 Bereit für {name}?', body: 'Heute legst du wieder einen Stein auf dein Fundament. Tippen und los.' }
+],
+	ausdauer: [
+	{ title: '🚴 {name} steht an', body: 'Locker im Sprechtempo, Kopf frei kriegen. Tippen und los.' },
+	{ title: '❤️ Herz-Zeit: {name}', body: 'Gemütlich reicht völlig. Hauptsache, du bewegst dich.' },
+	{ title: '🎧 Playlist an, {name} los', body: 'Sprechtempo, kein Stress. Tippen, um zu starten.' },
+	{ title: '🌤️ Runde drehen? {name}', body: 'Locker bleiben, durchatmen, danach fühlst du dich besser.' }
+],
+	bonus: [
+	{ title: '✨ Bonus heute: {name}', body: 'Kein Muss, aber ein Plus. Locker im Sprechtempo.' },
+	{ title: '🎁 Extra-Runde gefällig?', body: '{name} zählt heute als Bonus. Nur wenn du Lust hast.' }
+],
+	catchup: [
+	{ title: '🔁 {name} nachholen?', body: '{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen.' },
+	{ title: '🧩 Plan B für {name}', body: '{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen.' },
+	{ title: '🗓️ Neuer Slot für {name}?', body: 'Passiert den Besten. Wie wär’s {when}? Tippen zum Umplanen.' }
+],
+	weeklyEmpty: [
+	{ title: '🌱 Neue Woche, neuer Anlauf', body: 'Diese Woche keine Einheit im Log. Passiert. Dein Plan steht ab Montag wieder bereit.' },
+	{ title: '🔄 Reset-Knopf gedrückt', body: 'KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir.' }
+],
+	weeklyAll: { title: '🎯 Volle Woche! KW {kw}', body: 'Alles abgeliefert: {z}.' },
+	weeklySome: { title: '📈 Starke Woche, KW {kw}', body: '{z}. Da geht nächste Woche noch was.' },
+	weeklyNone: { title: '👊 Dran geblieben, KW {kw}', body: '{z}. Jede Einheit zählt.' },
+	weeklyNeutral: { title: '📊 Deine Woche, KW {kw}', body: '{z}. Schau dir die Details an.' },
+	test: { title: '👋 Valo meldet sich', body: 'Läuft! So klingt es, wenn dein Training ruft.' },
+	// nur am Gerät geplant (Einheit, Upload)
+	rest: ['⏱️ Pause vorbei', '🔔 Und weiter!', '💥 Nächster Satz', '👊 Ran an die Stange'],
+	timer: [
+	{ title: '✅ {name}: geschafft!', body: 'Zeit ist um. Tippen, um weiterzumachen.' },
+	{ title: '🏁 {name}: im Ziel', body: 'Stark durchgezogen. Tippen für den nächsten Schritt.' }
+],
+	upload: { title: '☁️ Deine Einheit wartet noch', body: 'Öffne die App kurz mit Netz, dann ist sie gesichert. Verworfen? Einfach ignorieren.' }
+});
+
+/** Ab diesem Schulter-Durchschnitt lobt der Wochenrückblick nicht (Prinzip 12; nur Bestandskonten, wie WeeklyCalmShoulder in Go). */
+export const WEEKLY_CALM_SHOULDER = 4;
+
+/** Kalendertage des lokalen Datums; gleiche Rechnung wie dayIndex in texts.go. */
+export const dayIndex = (d) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+
+const pick = (list, i) => list[((i % list.length) + list.length) % list.length];
+const fill = (t, url, vars = {}) => {
+	const put = (s) => s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+	return { title: put(t.title), body: put(t.body), url };
+};
+const fmtNum = (v, digits = 0) => String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',');
+
+/**
+ * Trainingserinnerung für den Tag `day`; ohne Routinenname „Kraft“ bzw. „Ausdauer“. Die Bonus-Fassung nur an einem
+ * Ausdauertag, der nicht zum Soll zählt (`isOptional`, Korrektur A30).
+ */
+export function reminderMessage(kind, name = '', optional = true, day = new Date()) {
+	const ausdauer = kind === 'ausdauer';
+	const list = ausdauer ? (optional ? TEXTS.bonus : TEXTS.ausdauer) : TEXTS.kraft;
+	return fill(pick(list, dayIndex(day)), '/', { name: name || (ausdauer ? 'Ausdauer' : 'Kraft') });
+}
+
+/** Wochenrückblick: die Zahlen der Woche mit einem Satz je nach Stand (wie WeeklyMessage in Go). */
+export function weeklyMessage(w) {
+	if (!w.sessions) return fill(pick(TEXTS.weeklyEmpty, w.week), '/auswertung', { kw: w.week });
+	const kraft = w.kraftSoll ? `Kraft ${w.kraft}/${w.kraftSoll}` : `Kraft ${w.kraft}`;
+	const zone2 = w.soll ? `Ausdauer ${fmtNum(w.zone2)}/${w.soll} min` : `Ausdauer ${fmtNum(w.zone2)} min`;
+	// Konten ab dem Stichtag ohne Schulterwert (Freunde-Paket 5.5, D22): weder im Text noch für die Wahl der Fassung.
+	const shoulder = w.noShoulder ? '' : ` · Schulter Ø ${fmtNum(w.shoulder, 1)}`;
+	const goals = (w.kraftSoll ? 1 : 0) + (w.soll ? 1 : 0);
+	const reached = (w.kraftSoll && w.kraft >= w.kraftSoll ? 1 : 0) + (w.soll && Math.round(w.zone2) >= w.soll ? 1 : 0);
+	const calm = !w.noShoulder && w.shoulder >= WEEKLY_CALM_SHOULDER;
+	const t = !goals || calm ? TEXTS.weeklyNeutral : reached === goals ? TEXTS.weeklyAll : reached ? TEXTS.weeklySome : TEXTS.weeklyNone;
+	return fill(t, '/auswertung', { kw: w.week, z: `${kraft} · ${zone2}${shoulder}` });
+}
+
+/** Mitteilung „Woche umplanen“ am Morgen `day` (wie CatchUpMessage in Go); `c` aus `catchUp`. */
+export function catchUpMessage(c, day = new Date()) {
+	return fill(pick(TEXTS.catchup, dayIndex(day)), '/?umplanen', { name: c.miss.name, label: c.miss.label, when: c.options[c.pick].when });
+}
+
+/** Titel „Pause vorbei“: wechselt je Pause der Einheit (`n` = laufende Nummer). */
+export const restTitle = (n = 0) => pick(TEXTS.rest, n);
+/** Timer eines Blocks abgelaufen: wechselt je Timer (`n` = laufende Nummer). */
+export const timerMessage = (name, n = 0) => fill(pick(TEXTS.timer, n), '/einheit', { name });
+export const uploadMessage = () => fill(TEXTS.upload, '/');
+export const testMessage = () => fill(TEXTS.test, '/einstellungen');

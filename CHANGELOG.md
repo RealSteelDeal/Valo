@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 11. 12. 2026
 
+- **Mitteilungen mit neuem Ton:** Erinnerungen, Wochenrückblick, „Woche umplanen“, Pause, Timer, Upload-Hinweis und Testmitteilung sind locker formuliert und tragen ein Emoji im Titel. Erinnerungen wechseln zwischen mehreren Fassungen (je Datum, in Web und App gleich), der Wochenrückblick lobt je nach Stand der Wochenziele. Konzept [`docs/konzepte/benachrichtigungen.md`](docs/konzepte/benachrichtigungen.md).
 - **Einladen freigeschaltet (nur Server, kein Code):** Betreiberangaben und Server-Standort als Umgebungswerte am VPS gesetzt; `/datenschutz` nennt sie, „Freund einladen“ und `/registrieren` sind frei. Die Aufbewahrung der Hoster-Sicherungen ist noch offen.
 
 ## 9. 12. 2026

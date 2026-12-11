@@ -1,0 +1,137 @@
+package push
+
+import (
+	"fmt"
+	"math"
+	"strings"
+	"time"
+)
+
+// Texte der Mitteilungen (Konzept „Benachrichtigungen“, 11. 12. 2026): locker, ein Emoji am Anfang des Titels, mehrere
+// Varianten je Art. Die Variante folgt aus dem Datum (dayIndex), nie aus dem Zufall: Server und iPhone-App (plant
+// 14 Tage im Voraus) wählen so denselben Text. Gleiche Tabellen in web/src/lib/notifyText.js; beide Seiten prüfen
+// gegen testdata/messages.json. Platzhalter: {name} Routine bzw. „Kraft“/„Ausdauer“, {label} ausgefallener Tag,
+// {when} Vorschlag, {kw} Kalenderwoche, {z} Zahlen der Woche.
+type text struct{ Title, Body string }
+
+var (
+	kraftTexts = []text{
+		{"💪 {name} steht an", "Die Hanteln warten schon. Tippen und los."},
+		{"🔥 Zeit für {name}", "Eine Stunde nur für dich. Dein Zukunfts-Ich sagt danke."},
+		{"🏋️ {name} ruft", "Rein, abliefern, stolz heimgehen. Tippen, um zu starten."},
+		{"⚡ Heute wird’s stark: {name}", "Der schwerste Satz ist der Weg ins Studio. Der Rest läuft."},
+		{"😎 {name}? Läuft bei dir.", "Der Plan steht, du musst nur noch auftauchen."},
+		{"🚀 Bereit für {name}?", "Heute legst du wieder einen Stein auf dein Fundament. Tippen und los."},
+	}
+	ausdauerTexts = []text{
+		{"🚴 {name} steht an", "Locker im Sprechtempo, Kopf frei kriegen. Tippen und los."},
+		{"❤️ Herz-Zeit: {name}", "Gemütlich reicht völlig. Hauptsache, du bewegst dich."},
+		{"🎧 Playlist an, {name} los", "Sprechtempo, kein Stress. Tippen, um zu starten."},
+		{"🌤️ Runde drehen? {name}", "Locker bleiben, durchatmen, danach fühlst du dich besser."},
+	}
+	bonusTexts = []text{
+		{"✨ Bonus heute: {name}", "Kein Muss, aber ein Plus. Locker im Sprechtempo."},
+		{"🎁 Extra-Runde gefällig?", "{name} zählt heute als Bonus. Nur wenn du Lust hast."},
+	}
+	catchUpTexts = []text{
+		{"🔁 {name} nachholen?", "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen."},
+		{"🧩 Plan B für {name}", "{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen."},
+		{"🗓️ Neuer Slot für {name}?", "Passiert den Besten. Wie wär’s {when}? Tippen zum Umplanen."},
+	}
+	weeklyEmptyTexts = []text{
+		{"🌱 Neue Woche, neuer Anlauf", "Diese Woche keine Einheit im Log. Passiert. Dein Plan steht ab Montag wieder bereit."},
+		{"🔄 Reset-Knopf gedrückt", "KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir."},
+	}
+	// Wochenrückblick mit Einheiten, je Stand: alle gesetzten Ziele erreicht, eines von zweien, keines, neutral
+	// (kein Ziel gesetzt bzw. bei Bestandskonten Schulter Ø ab 4: kein Lob, Prinzip 12).
+	weeklyAll     = text{"🎯 Volle Woche! KW {kw}", "Alles abgeliefert: {z}."}
+	weeklySome    = text{"📈 Starke Woche, KW {kw}", "{z}. Da geht nächste Woche noch was."}
+	weeklyNone    = text{"👊 Dran geblieben, KW {kw}", "{z}. Jede Einheit zählt."}
+	weeklyNeutral = text{"📊 Deine Woche, KW {kw}", "{z}. Schau dir die Details an."}
+	testText      = text{"👋 Valo meldet sich", "Läuft! So klingt es, wenn dein Training ruft."}
+)
+
+// WeeklyCalmShoulder: ab diesem Schulter-Durchschnitt lobt der Wochenrückblick nicht (Prinzip 12). Nur für Konten, deren
+// Rückblick den Schulterwert ohnehin nennt: Bei Konten ab LegacyBefore hängt kein Wort der Mitteilung an einer
+// Gesundheitsangabe (Datenschutzseite, Freunde-Paket 5.5).
+const WeeklyCalmShoulder = 4
+
+// dayIndex zählt die Kalendertage des lokalen Datums; gleiche Rechnung wie dayIndex in notifyText.js.
+func dayIndex(t time.Time) int {
+	y, m, d := t.Date()
+	return int(time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() / 86400)
+}
+
+func pick(list []text, i int) text {
+	n := len(list)
+	return list[((i%n)+n)%n]
+}
+
+func (t text) message(url string, pairs ...string) Message {
+	r := strings.NewReplacer(pairs...)
+	return Message{Title: r.Replace(t.Title), Body: r.Replace(t.Body), URL: url}
+}
+
+// ReminderMessage ist der Text der Trainingserinnerung für den Tag `day`; ohne Routinenname „Kraft“ bzw. „Ausdauer“.
+// Die Bonus-Fassung nur an einem Ausdauertag, der nicht zum Soll zählt (Korrektur A30).
+func ReminderMessage(kind, name string, optional bool, day time.Time) Message {
+	list, fallback := kraftTexts, "Kraft"
+	if kind == "ausdauer" {
+		list, fallback = ausdauerTexts, "Ausdauer"
+		if optional {
+			list = bonusTexts
+		}
+	}
+	if name == "" {
+		name = fallback
+	}
+	return pick(list, dayIndex(day)).message("/", "{name}", name)
+}
+
+// CatchUpMessage ist der Text der Mitteilung „Woche umplanen“ am Morgen `day`.
+func CatchUpMessage(c CatchUp, day time.Time) Message {
+	return pick(catchUpTexts, dayIndex(day)).message("/?umplanen", "{name}", c.Name, "{label}", c.Label, "{when}", c.When)
+}
+
+// WeeklyMessage ist der Text des Wochenrückblicks: die Zahlen der Woche mit einem Satz je nach Stand.
+func WeeklyMessage(w Week) Message {
+	kw := fmt.Sprint(w.Number)
+	if w.Sessions == 0 {
+		return pick(weeklyEmptyTexts, w.Number).message("/auswertung", "{kw}", kw)
+	}
+	kraft := fmt.Sprintf("Kraft %d/%d", w.Kraft, w.KraftSoll)
+	if w.KraftSoll == 0 {
+		kraft = fmt.Sprintf("Kraft %d", w.Kraft)
+	}
+	aus := fmt.Sprintf("Ausdauer %s/%d min", fmtNum(w.Zone2, 0), w.Soll)
+	if w.Soll == 0 {
+		aus = fmt.Sprintf("Ausdauer %s min", fmtNum(w.Zone2, 0))
+	}
+	z := kraft + " · " + aus
+	if !w.NoShoulder {
+		z += " · Schulter Ø " + fmtNum(w.Shoulder, 1)
+	}
+	goals, reached := 0, 0
+	if w.KraftSoll > 0 {
+		goals++
+		if w.Kraft >= w.KraftSoll {
+			reached++
+		}
+	}
+	if w.Soll > 0 {
+		goals++
+		if math.Round(w.Zone2) >= float64(w.Soll) {
+			reached++
+		}
+	}
+	t := weeklyNone
+	switch {
+	case goals == 0 || (!w.NoShoulder && w.Shoulder >= WeeklyCalmShoulder):
+		t = weeklyNeutral
+	case reached == goals:
+		t = weeklyAll
+	case reached > 0:
+		t = weeklySome
+	}
+	return t.message("/auswertung", "{kw}", kw, "{z}", z)
+}

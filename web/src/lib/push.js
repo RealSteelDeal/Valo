@@ -2,6 +2,7 @@ import { pb } from './pb.js';
 import { readNotify } from './notify.js';
 import { isNative } from './platform.js';
 import { localSchedule, localCancel, refreshLocalPlan, cancelAllLocal } from './localNotify.js';
+import { uploadMessage } from './notifyText.js';
 
 // Web Push: Gerät an- und abmelden, Pausen-/Timer-/Upload-Meldungen beim Server planen.
 // Geplant wird nur, wenn dieses Gerät angemeldet ist; Fehler (z. B. kein Netz) werden
@@ -126,9 +127,5 @@ export const uploadRef = (startedAt) => `upload|${startedAt}`;
 /** Erinnerung, falls die Einheit nach 12 Stunden noch nicht am Server ist. */
 export function scheduleUploadCheck(startedAt, now = Date.now()) {
 	const at = Math.max(new Date(startedAt).getTime() + 12 * HOUR, now + 3 * HOUR);
-	return schedulePush('upload', uploadRef(startedAt), at, {
-		title: 'Einheit noch nicht hochgeladen',
-		body: 'Öffne die App kurz mit Netz, dann wird sie übertragen. Verworfen? Dann ignorieren.',
-		url: '/'
-	});
+	return schedulePush('upload', uploadRef(startedAt), at, uploadMessage());
 }

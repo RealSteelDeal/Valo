@@ -170,13 +170,13 @@ test('Dateinamen beim Herunterladen beginnen mit valo-, das Export-Format bleibt
 });
 
 test('Mitteilungen und Texte nennen Valo; „Trainingslog“ nur in begründeten Ausnahmen', () => {
-	assert.match(read('src/lib/localNotify.js'), /body: 'So meldet sich Valo\.'/);
+	assert.match(read('src/lib/notifyText.js'), /test: \{ title: '👋 Valo meldet sich'/);
 	// Upload-Hinweis und „Blockiert“ ohne festen Namen: eine vor R6 installierte Web-App heißt auf dem
 	// Home-Bildschirm und in den iOS-Mitteilungen weiter wie beim Hinzufügen
-	assert.match(read('src/lib/push.js'), /Öffne die App kurz mit Netz/);
+	assert.match(read('src/lib/notifyText.js'), /Öffne die App kurz mit Netz/);
 	assert.match(read('src/routes/einstellungen/+page.svelte'), /Mitteilungen → \{isNative\(\) \? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm \(meist „\$\{APP_NAME\}“\)`\}/);
 	assert.match(read('src/service-worker.js'), /n\.title \|\| 'Valo'/);
-	assert.match(readFileSync(join(ROOT, 'backend/push/routes.go'), 'utf8'), /"So sieht eine Meldung von Valo aus\."/);
+	assert.match(readFileSync(join(ROOT, 'backend/push/texts.go'), 'utf8'), /testText\s+= text\{"👋 Valo meldet sich"/);
 	// Ausnahmen: Name der iPhone-App bis zur iOS-Phase, unterschriebener Einwilligungstext a1 und die Zweckangabe „Wofür“ auf „Deine Daten“ (`ONBOARDING_FACTS`,
 	// /willkommen und /einwilligung; gemeint ist das Trainingsprotokoll, ändert erst eine neue Fassung)
 	const ALLOWED = {

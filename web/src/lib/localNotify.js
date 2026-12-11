@@ -10,6 +10,7 @@ import { goalLog, goalAt } from './goal.js';
 import { routineFor, isOptional, planOn } from './schedule.js';
 import { isLegacyAccount, parsePbDate } from './legacy.js';
 import { catchUp } from './today.js';
+import { reminderMessage, weeklyMessage, catchUpMessage, testMessage } from './notifyText.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
 // Upload-Meldungen plant die Einheit direkt (über push.js). Trainingserinnerungen und den
@@ -97,7 +98,7 @@ export async function localCancel(ref, prefix = false) {
 	store.set(REGISTRY, reg);
 }
 
-export const localTest = () => localSchedule(`test|${Date.now()}`, Date.now() + 3000, { title: 'Mitteilungen funktionieren', body: 'So meldet sich Valo.' });
+export const localTest = () => localSchedule(`test|${Date.now()}`, Date.now() + 3000, testMessage());
 
 /** Antippen einer Mitteilung öffnet deren Seite. */
 export async function onLocalTap(open) {
@@ -107,37 +108,10 @@ export async function onLocalTap(open) {
 	return () => sub.remove();
 }
 
-const fmtNum = (v, digits = 0) => String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',');
-
-/**
- * Texte wie im Go-Backend (push/scheduled.go), damit Web und App gleich klingen. Mit Routinenname „Heute: <Name>“.
- * „Optional:“ nur an einem Ausdauertag, der als Bonus nicht zum Soll zählt (`isOptional`, Korrektur A30).
- */
-export function reminderMessage(kind, name = '', optional = true) {
-	const m = kind === 'ausdauer'
-		? { title: 'Heute: Ausdauer', body: `${optional ? 'Optional: ' : ''}Nach Plan, locker im Sprechtempo. Tippen, um die Einheit zu starten.`, url: '/' }
-		: { title: 'Heute: Kraft', body: 'Noch keine Einheit erfasst. Tippen, um zu starten.', url: '/' };
-	return name ? { ...m, title: `Heute: ${name}` } : m;
-}
 /** Konten ab dem Stichtag ohne Schulterwert im Rückblick (Freunde-Paket 5.5, D22; wie `NoShoulder` in scheduled.go). */
 export const weekForAccount = (week, record) => ({ ...week, noShoulder: !isLegacyAccount(record) });
-export function weeklyMessage(w) {
-	const title = `Wochenrückblick KW ${w.week}`;
-	if (!w.sessions) return { title, body: 'Diese Woche keine Einheit erfasst. Neue Woche, neuer Anlauf.', url: '/auswertung' };
-	const kraft = w.kraftSoll ? `Kraft ${w.kraft}/${w.kraftSoll}` : `Kraft ${w.kraft}`;
-	const zone2 = w.soll ? `Ausdauer ${fmtNum(w.zone2)}/${w.soll} min` : `Ausdauer ${fmtNum(w.zone2)} min`;
-	// Konten ab dem Stichtag ohne Schulterwert (Freunde-Paket 5.5, D22; wie WeeklyMessage im Go-Backend).
-	const shoulder = w.noShoulder ? '' : ` · Schulter Ø ${fmtNum(w.shoulder, 1)}`;
-	return { title, body: `${kraft} · ${zone2}${shoulder}`, url: '/auswertung' };
-}
-
-/**
- * Mitteilung „Woche umplanen“ (Variante C, 8. 12. 2026; Text wie CatchUpMessage in scheduled.go): Name der Routine
- * (sonst „Kraft“), ausgefallener Tag und der Vorschlag aus `catchUp`; Antippen öffnet das Sheet auf Start.
- */
-export function catchUpMessage(c) {
-	return { title: `${c.miss.name} von ${c.miss.label} nachholen?`, body: `Vorschlag: ${c.options[c.pick].when}. Tippen, um die Woche umzuplanen.`, url: '/?umplanen' };
-}
+// Texte in notifyText.js (gleich dem Go-Backend, damit Web und App gleich klingen).
+export { reminderMessage, weeklyMessage, catchUpMessage };
 
 /**
  * Mitteilungen „Woche umplanen“ der nächsten Tage: je ausgefallenem Krafttag höchstens eine, am Morgen danach um
@@ -153,7 +127,7 @@ function catchUpNotifications({ notify, entries, routines: list, now, since, tod
 		const yesterday = new Date(at.getFullYear(), at.getMonth(), at.getDate() - 1);
 		const c = catchUp({ entries, plan: notify.plan, list, now: at, since });
 		if (!c || !c.missed.includes(dayKey(yesterday))) continue;
-		out.push({ ref: `catchup|${dayKey(yesterday)}`, at: at.getTime(), ...catchUpMessage(c) });
+		out.push({ ref: `catchup|${dayKey(yesterday)}`, at: at.getTime(), ...catchUpMessage(c, at) });
 	}
 	return out;
 }
@@ -174,7 +148,7 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 				const [h, m] = p.time.split(':').map(Number);
 				const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
 				if (at <= now || sessionDays.has(dayKey(day))) continue;
-				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...reminderMessage(p.kind, routineFor(p, list)?.name || '', isOptional(p)) });
+				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...reminderMessage(p.kind, routineFor(p, list)?.name || '', isOptional(p), day) });
 			}
 		}
 	}

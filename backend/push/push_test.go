@@ -280,7 +280,7 @@ func TestReminders(t *testing.T) {
 		}
 	}
 	s.RunDue(context.Background())
-	if got := strings.Join(f.titles(), ","); got != "Heute: Kraft" {
+	if got := strings.Join(f.titles(), ","); got != ReminderMessage("kraft", "", false, mon16).Title {
 		t.Fatalf("Montag 16:00: %q", got)
 	}
 	if f.out[0].endpoint != "https://push.example/a" || f.out[0].payload["notification"].(map[string]any)["navigate"] != "https://training.example/" {
@@ -316,14 +316,14 @@ func TestReminders(t *testing.T) {
 	for _, o := range f.out {
 		byEndpoint[o.endpoint] = o.payload["notification"].(map[string]any)["title"].(string)
 	}
-	if byEndpoint["https://push.example/n"] != "Heute: Kraft B" || byEndpoint["https://push.example/f"] != "Heute: Kraft" || byEndpoint["https://push.example/g"] != "Heute: Kraft" {
+	if byEndpoint["https://push.example/n"] != "⚡ Heute wird’s stark: Kraft B" || byEndpoint["https://push.example/f"] != "⚡ Heute wird’s stark: Kraft" || byEndpoint["https://push.example/g"] != "⚡ Heute wird’s stark: Kraft" {
 		t.Fatalf("Routinenname: %v", byEndpoint)
 	}
-	if m := ReminderMessage("ausdauer", "Rad locker", true); m.Title != "Heute: Rad locker" || !strings.HasPrefix(m.Body, "Optional: Nach Plan") {
+	if m := ReminderMessage("ausdauer", "Rad locker", true, mon16); m.Title != "🎁 Extra-Runde gefällig?" || !strings.HasPrefix(m.Body, "Rad locker zählt heute als Bonus") {
 		t.Fatalf("Text richtet sich nach der Art: %+v", m)
 	}
-	// Ausdauertag, der zum Soll zählt: ohne „Optional:“ (A30)
-	if m := ReminderMessage("ausdauer", "", false); m.Body != "Nach Plan, locker im Sprechtempo. Tippen, um die Einheit zu starten." {
+	// Ausdauertag, der zum Soll zählt: ohne Bonus-Fassung (A30)
+	if m := ReminderMessage("ausdauer", "", false, mon16); m.Title != "🌤️ Runde drehen? Ausdauer" || strings.Contains(m.Title+m.Body, "Bonus") {
 		t.Fatalf("Ausdauertag im Soll: %+v", m)
 	}
 	// ohne `optional` gilt ein Ausdauertag wie im Client als Bonus, ein Krafttag nicht
@@ -337,7 +337,7 @@ func TestReminders(t *testing.T) {
 	s.Now = func() time.Time { return wed8 }
 	s.RunScheduled(wed8)
 	s.RunDue(context.Background())
-	if got := strings.Join(f.titles(), ","); got != "Heute: Ausdauer,Heute: Ausdauer" {
+	if got := strings.Join(f.titles(), ","); got != "🎁 Extra-Runde gefällig?,🎁 Extra-Runde gefällig?" {
 		t.Fatalf("Mittwoch 08:00 an beide Nutzer ohne Einheit: %q", got)
 	}
 }
@@ -382,7 +382,7 @@ func TestWeekly(t *testing.T) {
 		t.Fatalf("genau ein Rückblick, gesendet: %d", len(f.out))
 	}
 	n := f.out[0].payload["notification"].(map[string]any)
-	if n["title"] != "Wochenrückblick KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/60 min · Schulter Ø 1,5" {
+	if n["title"] != "📈 Starke Woche, KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/60 min · Schulter Ø 1,5. Da geht nächste Woche noch was." {
 		t.Fatalf("Rückblick: %v / %v", n["title"], n["body"])
 	}
 
@@ -393,13 +393,13 @@ func TestWeekly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := WeeklyMessage(w).Body; got != "Kraft 1/3 · Ausdauer 85/50 min · Schulter Ø 1,5" {
+	if got := WeeklyMessage(w).Body; got != "Kraft 1/3 · Ausdauer 85/50 min · Schulter Ø 1,5. Da geht nächste Woche noch was." {
 		t.Fatalf("Soll aus goal_log: %s", got)
 	}
 	u.Set("goal_log", []map[string]any{{"from": "2026-11-23", "kraft": 0, "zone2": 0}})
 	testApp.Save(u)
 	w, _ = s.SummarizeWeek(u, sun19)
-	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Ausdauer 85 min · Schulter Ø 1,5" {
+	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Ausdauer 85 min · Schulter Ø 1,5. Schau dir die Details an." {
 		t.Fatalf("ohne Soll: %s", got)
 	}
 }
@@ -427,7 +427,7 @@ func TestWeeklyActivitiesShared(t *testing.T) {
 				Type, Intensity string
 				Minutes         int
 			}
-			Body string
+			Title, Body string
 		} `json:"weeks"`
 	}
 	if err := json.Unmarshal(raw, &table); err != nil {
@@ -467,7 +467,7 @@ func TestWeeklyActivitiesShared(t *testing.T) {
 			t.Fatal(err)
 		}
 		m := WeeklyMessage(w)
-		if m.Body != c.Body || m.Title != "Wochenrückblick KW 48" {
+		if m.Body != c.Body || m.Title != c.Title {
 			t.Errorf("%s: %q / %q", c.Name, m.Title, m.Body)
 		}
 		if strings.Contains(m.Body, "Notiz-Probe") {
@@ -487,7 +487,7 @@ func TestActivityKeepsReminder(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.RunDue(context.Background())
-	if got := strings.Join(f.titles(), ","); got != "Heute: Kraft" {
+	if got := strings.Join(f.titles(), ","); got != ReminderMessage("kraft", "", false, mon16).Title {
 		t.Fatalf("Erinnerung trotz Aktivität erwartet: %q", got)
 	}
 }
@@ -650,7 +650,7 @@ func TestPushIgnoresConsentAndInvites(t *testing.T) {
 
 // R6: Mitteilungen nennen die App „Valo“; der alte Name steht in keinem Text mehr.
 func TestPushTextsUseAppName(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "texts.go", "catchup.go"} {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -661,8 +661,7 @@ func TestPushTextsUseAppName(t *testing.T) {
 			}
 		}
 	}
-	src, _ := os.ReadFile("routes.go")
-	if !strings.Contains(string(src), `"So sieht eine Meldung von Valo aus."`) {
+	if !strings.Contains(testText.Title, "Valo") {
 		t.Error("Test-Mitteilung ohne den Namen Valo")
 	}
 }
@@ -687,7 +686,7 @@ func TestWeeklyNoShoulderForNewAccounts(t *testing.T) {
 		return WeeklyMessage(w).Body
 	}
 	legacy := newUser(t, nil)
-	if got := body(legacy); got != "Kraft 1/2 · Ausdauer 0/40 min · Schulter Ø 3" {
+	if got := body(legacy); got != "Kraft 1/2 · Ausdauer 0/40 min · Schulter Ø 3. Jede Einheit zählt." {
 		t.Fatalf("Bestandskonto: %s", got)
 	}
 	fresh := newUser(t, nil)
@@ -695,7 +694,7 @@ func TestWeeklyNoShoulderForNewAccounts(t *testing.T) {
 	if LegacyAccount(fresh) {
 		t.Fatal("Konto am Stichtag gilt als neu")
 	}
-	if got := body(fresh); got != "Kraft 1/2 · Ausdauer 0/40 min" || strings.Contains(got, "Schulter") {
+	if got := body(fresh); got != "Kraft 1/2 · Ausdauer 0/40 min. Jede Einheit zählt." || strings.Contains(got, "Schulter") {
 		t.Fatalf("neues Konto: %s", got)
 	}
 	// ohne lesbares created: Bestandskonto (Schutzregel wie isLegacyAccount in coach.js)
@@ -725,7 +724,7 @@ func TestWeeklyNoPhantomGoalForNewAccounts(t *testing.T) {
 	if w.KraftSoll != 0 || w.Soll != 0 {
 		t.Fatalf("neues Konto ohne goal_log: Soll %d/%d, erwartet 0/0", w.KraftSoll, w.Soll)
 	}
-	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Ausdauer 0 min" {
+	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Ausdauer 0 min. Schau dir die Details an." {
 		t.Fatalf("Text: %s", got)
 	}
 	legacy := newUser(t, nil)
