@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 11. 12. 2026
+
+- **Einladen freigeschaltet (nur Server, kein Code):** Betreiberangaben und Server-Standort als Umgebungswerte am VPS gesetzt; `/datenschutz` nennt sie, „Freund einladen“ und `/registrieren` sind frei. Die Aufbewahrung der Hoster-Sicherungen ist noch offen.
+
 ## 9. 12. 2026
 
 - **Einheit ohne geladenen Auswertungsstand:** Fehlt er (frisches Gerät, Cache geleert), holt die Einheit ihn einmal nach; „Zuletzt …“, „Ziel heute“ und Bestwerte erscheinen dann auch ohne vorherigen Besuch der Startseite.

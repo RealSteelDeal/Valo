@@ -12,12 +12,12 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 ## 2 Stand jetzt
 
-- **Live:** https://training.schuetters.at, Stand main nach dem Merge von #147 „Melden (Bug/Idee)“ (9. 12. 2026; davor #143 Überzeit, #145 Cardio-Lob, #144 „Von Anfang bis heute“, #141 Cardio-Werte, #142 Name „Valo“ auch technisch). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 11, `operator_ok` false, `ip_header` true).
+- **Live:** https://training.schuetters.at, Stand main nach dem Merge von #147 „Melden (Bug/Idee)“ (9. 12. 2026; davor #143 Überzeit, #145 Cardio-Lob, #144 „Von Anfang bis heute“, #141 Cardio-Werte, #142 Name „Valo“ auch technisch). Prüfen über `/version.json` (Commit) und `/api/about` (`policy` 11, `operator_ok` true seit 11. 12. 2026, `ip_header` true).
 - **Zuletzt gebaut (9. 12. 2026, alle gemerged):** Cardio-Werte und Cardio-Auswertung (`cardioStats.js`, Segment „Ausdauer“), „Von Anfang bis heute“ (`cardioJourney.js`), Lob und Anstoß (`cardioFeedback.js`), Timer über die Sollzeit; Protokolle `docs/protokoll/2026-12-09-*.md`.
 - **Melden (Bug/Idee)** (9. 12. 2026, #147, Protokoll `docs/protokoll/2026-12-09-melden.md`): Sprechblase auf jeder Seite, `backend/report`, `report.js`, Datenschutz Fassung 11. Meldungen lesen: Dashboard `/_/` → `reports` oder `GET /api/report/export` mit Superuser-Token.
 - **Nachtrag (Branch `claude/project-thread-328kbc`):** Einheit lädt einen fehlenden Auswertungsstand einmal nach (Rest aus dem Cardio-Lob-Protokoll).
 - **Am Gerät zu prüfen:** ob die Schrittleiste der Einheit nach der Korrektur unten bleibt (in Chromium nicht nachstellbar; falls nicht: `backdrop-filter` an `.stepnav` entfernen); fünf Segmente im Verlauf bei kleiner Breite.
-- **Server-Sperren:** Registrierung gebaut (F8), bleibt aber gesperrt, bis die Betreiberangaben gesetzt sind (`operator_ok`). Betreiberangaben erst nach Prüfung der Datenschutzerklärung (Nutzerentscheidung).
+- **Server-Sperren:** Seit 11. 12. 2026 sind die Betreiberangaben am VPS gesetzt (`operator_ok` true, Nutzer hat die Datenschutzerklärung vorher geprüft); Einladen und Registrieren (F8) sind frei. Die Live-Compose-Datei trägt seither den `environment:`-Block, die Werte stehen in der `.env` des VPS-Projekts. Offen: `TL_HOST_BACKUP_DAYS` (Aufbewahrung beim Hoster unbelegt).
 
 ## 3 Offene Fragen an den Nutzer
 
