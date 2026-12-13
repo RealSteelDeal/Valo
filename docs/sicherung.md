@@ -18,7 +18,7 @@ Nicht in der Sicherung: `pb_data/tl_private/` (Lösch-Liste, Server-Geheimnis f�
 
 ## 2 Einrichten (einmalig)
 
-1. **Cloudflare:** Konto anlegen bzw. anmelden, R2 aktivieren (bis 10 GB kostenlos; Cloudflare kann dafür ein Zahlungsmittel verlangen).
+1. **Cloudflare:** Konto anlegen bzw. anmelden und die E-Mail-Adresse bestätigen (vorher zeigt R2 nur „Verify your account“), dann R2 aktivieren: „Add R2 subscription to my account“ (bis 10 GB kostenlos; das Abo nimmt die Bedingungen an und braucht ein hinterlegtes Zahlungsmittel, deshalb klickt das der Nutzer selbst).
 2. **Bucket:** R2 → Create bucket, Name `valo-backup`, Location „Specify jurisdiction“ → **EU** (nachträglich nicht änderbar).
 3. **Schlüssel:** R2 → Manage API tokens → Create API token, Berechtigung „Object Read & Write“, nur für `valo-backup`. Access Key ID und Secret Access Key notieren; Endpoint für die EU: `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`.
 4. **Passphrase:** im Passwortmanager eine Zufalls-Passphrase mit mindestens 32 Zeichen erzeugen und dort mit den Werten aus 3 speichern.
@@ -63,4 +63,4 @@ docker exec trainingslog /pb/pocketbase offsite pull <name> --dir=/pb/pb_data   
 
 - 13. 12. 2026, lokal mit dem gebauten Server: Sicherung in einen leeren Ordner entpackt, Server darauf gestartet, Anmeldung mit dem Konto aus der Sicherung klappt (Abschnitt 4 „VPS verloren“, Schritte 3–5 ohne Verschlüsselung).
 - 13. 12. 2026, lokal mit Test-S3: `tl_offsite` eingetragen, Upload, Prüfung, `offsite list`, `offsite pull` in einen frischen Ordner, `offsite decrypt` einer heruntergeladenen Datei, falsche Passphrase wird abgewiesen, eingebaute S3-Ablage abgewiesen.
-- Offen: dieselbe Probe mit einer echten Sicherung aus R2, sobald eingerichtet.
+- 13. 12. 2026, live: R2 eingerichtet (Bucket `valo-backup`, EU), `/api/about` meldet `offsite_last` = `offsite_verified` = jüngste Sicherung (02:17 UTC). Im Terminal des VPS `offsite list` (eine Datei `@auto_pb_backup_trainingslog_20261213021700.zip.age`) und `offsite pull`: geholt, entschlüsselt, geprüft, „Konten: 1“. Das Einspielen samt Anmeldung ist nur lokal geübt (erster Punkt).

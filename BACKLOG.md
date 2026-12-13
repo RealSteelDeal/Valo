@@ -5,7 +5,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 ## Braucht dich (Nutzerhandlung)
 
 - [x] **Betreiberangaben** als Umgebungswerte auf dem VPS gesetzt (11. 12. 2026: `TL_OPERATOR_NAME`, `_CONTACT`, `_PLACE`, `TL_SERVER_LOCATION`; `/api/about` meldet `operator_ok: true`). Einladen und Registrieren (F8) sind damit frei; die Datenschutzerklärung hat der Nutzer vorher geprüft.
-- [ ] **Sicherung außerhalb des VPS einrichten:** Cloudflare-R2-Bucket in der EU, Schlüssel und Passphrase anlegen und in `tl_offsite` eintragen ([`docs/sicherung.md`](docs/sicherung.md) Abschnitt 2). Danach Probe mit einer echten Sicherung (Abschnitt 5). Code und Datenschutz Fassung 12 sind fertig (13. 12. 2026).
+- [x] **Sicherung außerhalb des VPS eingerichtet** (13. 12. 2026): Cloudflare R2, Bucket `valo-backup` (EU), `tl_offsite` eingetragen; `/api/about` meldet die jüngste Sicherung als hochgeladen und geprüft, Probe mit `offsite pull` am VPS bestanden ([`docs/sicherung.md`](docs/sicherung.md) Abschnitt 5).
 - [ ] **`TL_HOST_BACKUP_DAYS`** setzen, sobald die Aufbewahrung der VM-Sicherungen beim Hoster belegt ist (11. 12. 2026 gesehen: zwei Sicherungen, 28. 11. und 6. 12.; Dauer unbelegt). Bis dahin nennt `/datenschutz` bei den Sicherungen „Angaben folgen“.
 - [ ] **Datenschutzerklärung** von einer Fachperson prüfen lassen (derzeit Entwurf, `privacy.js`).
 - [ ] **Kurzbefehl umbenennen:** Falls am iPhone schon angelegt, „Trainingslog Puls“ in „Valo Puls“ umbenennen (seit 9. 12. 2026 ruft der Knopf den neuen Namen auf).

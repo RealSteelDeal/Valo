@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 13. 12. 2026
 
+- **Sicherung bei Cloudflare läuft (nur Betrieb, kein Code):** R2-Bucket `valo-backup` in der EU eingerichtet; die Sicherung von heute liegt verschlüsselt dort, der Server hat sie zurückgeholt und geprüft, und das Zurückholen per Befehl am VPS ist geübt. Protokoll `docs/protokoll/2026-12-13-sicherung.md`.
 - **Startanimation „Puls“:** Beim Öffnen der Web-App vom Home-Bildschirm schließt an das Startbild eine kurze Animation an: Ein oranger Puls läuft durch die Linie der Bildmarke, die Marke schlägt einmal, dann blendet alles aus (1,1 s, Antippen überspringt). Nur einmal je Start, nicht im Browser-Tab; mit „Bewegung reduzieren“ blendet das Bild nur aus. Protokoll `docs/protokoll/2026-12-13-startanimation.md`.
 - **Tests auch in Safari (nur Tests/CI):** Die CI prüft Einheit (auch die Offline-Warteschlange), Sheets und Bewegung zusätzlich in WebKit mit iPhone-Profil, dem Browser-Kern von Safari am iPhone. Die übrigen Specs laufen weiter nur in Chromium. Protokoll `docs/protokoll/2026-12-13-webkit-tests.md`.
 - **Anmelden mit Passkey (W2):** Unter Einstellungen → Konto → Anmeldung legst du einen Passkey an; danach meldest du dich mit „Mit Passkey anmelden“ per Face ID oder Touch ID an, ohne Passwort. Das Passwort gilt weiter. Neue Fassung 13 der Datenschutzerklärung (Passkeys am Konto). Nicht in der iPhone-App.
