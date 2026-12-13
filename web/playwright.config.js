@@ -7,7 +7,8 @@ export const WEBKIT_SPECS = [
 	'einheit-karte.spec.js',
 	'motion-einheit.spec.js',
 	'sheets.spec.js',
-	'motion.spec.js'
+	'motion.spec.js',
+	'intro.spec.js'
 ];
 
 export default defineConfig({
