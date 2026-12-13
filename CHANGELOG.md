@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 13. 12. 2026
 
+- **Startanimation „Puls“:** Beim Öffnen der Web-App vom Home-Bildschirm schließt an das Startbild eine kurze Animation an: Ein oranger Puls läuft durch die Linie der Bildmarke, die Marke schlägt einmal, dann blendet alles aus (1,1 s, Antippen überspringt). Nur einmal je Start, nicht im Browser-Tab; mit „Bewegung reduzieren“ blendet das Bild nur aus. Protokoll `docs/protokoll/2026-12-13-startanimation.md`.
 - **Sicherungen prüfen sich selbst (nur Server):** Nach jeder Sicherung und bei jedem Start holt der Server die jüngste zurück, liest sie ganz und öffnet die Datenbank darin. `/api/about` nennt unter `backups` den Stand der jüngsten Sicherung (`last`), der zuletzt bestandenen Prüfung (`verified`) und, sobald eingerichtet, das Ziel außerhalb des VPS (`offsite`). Vorbereitung für die Sicherung in einem S3-Speicher; Ablauf und Wiederherstellung in [`docs/sicherung.md`](docs/sicherung.md).
 
 ## 11. 12. 2026

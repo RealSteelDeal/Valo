@@ -1,0 +1,26 @@
+# 13. 12. 2026 – Startanimation „Puls“
+
+Wunsch des Nutzers: ein animiertes Bild beim Start der Web-App, vorher mehrere visuelle Vorschläge. Drei Varianten als laufende Vorschau (Design-Canvas „Valo Startanimation – drei Vorschläge“): A „Puls“, B „Wiederholung“, C „Öffnen“. Gewählt: **A** (Entscheidungskarte, 13. 12. 2026).
+
+## Was gebaut ist
+
+- `web/src/lib/intro.js`: Stil, Entscheidung im Kopf und Fläche samt Aufräumen; wörtlich in `web/src/app.html`.
+- Ablauf und Regeln: `docs/konzepte/animationen.md` 16.
+- `storageInfo.js`: neuer Eintrag `tl-intro` (Speicher dieses Tabs) für „Auf deinem Gerät“ auf /datenschutz.
+
+## Entscheidungen (G)
+
+- **Nur installierte Web-App, einmal je Sitzung:** im Browser-Tab gibt es kein Startbild, eine dunkle Fläche käme dort aus dem Nichts; ein Neuladen nach einem Update zeigt unter iOS kein Startbild, deshalb dann auch keine Animation.
+- **In `app.html` statt im Svelte-Layout:** läuft ab dem ersten Bild, auch bevor das JavaScript der App geladen ist, und wartet auf nichts.
+- **Feste Markenfarben** (`#141413`, `#f97d14`, `#f7f7f7`) wie App-Icon und Startbild, nicht die Farben des gewählten Themes: der Anschluss an das Startbild zählt.
+- **Antippen überspringt**, Sicherheits-Timer 2,5 s entfernt die Fläche auch ohne `animationend` (z. B. Start im Hintergrund).
+
+## Prüfung
+
+- Unit `intro.test.js` (6 Tests), E2E `intro.spec.js` (4 Tests: installiert, Antippen, Browser-Tab, reduziert), volle Suiten.
+
+## Am Gerät zu prüfen
+
+- iOS: ob die Marke ohne Versatz an das Startbild anschließt. Mit `apple-mobile-web-app-status-bar-style` `default` kann die Web-Fläche unter der Statusleiste beginnen; dann säße die Marke um die halbe Statusleistenhöhe tiefer als im Startbild. Falls sichtbar: Mitte über `env(safe-area-inset-top)` ausgleichen.
+
+iOS: betrifft nur die Web-App vom Home-Bildschirm; die iPhone-App (Capacitor) zeigt sie nicht.
