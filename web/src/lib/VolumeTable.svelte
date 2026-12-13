@@ -43,7 +43,7 @@
 </div>
 
 <style>
-	.vt { display: grid; font-size: 14px; font-variant-numeric: tabular-nums; }
+	.vt { display: grid; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 	.vt-line {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) repeat(var(--vt-n), 64px);
@@ -52,7 +52,7 @@
 		border-bottom: 1px solid var(--line);
 		text-align: left;
 	}
-	.vt-head { font-size: 13px; font-weight: 600; color: var(--mute); padding: 6px 0; }
+	.vt-head { font-size: var(--fs-sm); font-weight: 600; color: var(--mute); padding: 6px 0; }
 	.vt-grp {
 		width: 100%;
 		min-height: 44px;
@@ -69,7 +69,7 @@
 	button.vt-grp:active { transform: none; background: var(--soft); }
 	.vt-name { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 	.vt-num { text-align: right; padding-right: 6px; }
-	.vt-sub { font-size: 13px; color: var(--mute); min-height: 36px; }
+	.vt-sub { font-size: var(--fs-sm); color: var(--mute); min-height: 36px; }
 	.vt-sub .vt-name { padding-left: 24px; }
 	.vt-flat .vt-name { padding-left: 24px; }
 	.vt :global(.vt-chev) { width: 20px; height: 20px; flex: none; color: var(--info-ink); transition: transform 200ms var(--ease-out); }

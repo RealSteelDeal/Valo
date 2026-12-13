@@ -31,7 +31,7 @@ test('Ton bei Pausenende, zusammen mit der Haptik', async ({ page }) => {
 	await startAt(page);
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
-	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Pause 15 Sekunden kürzer' }).click();
+	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	expect(await sounds(page)).toEqual(['end']); // Pause unter 10 s: keine Vorwarnung
 	expect(await haptics(page)).toContain('success');
@@ -382,7 +382,7 @@ test('Wenig Zeit? Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = St
 
 	await expect(page).toHaveURL(/\/einheit$/);
 	await expect(page.locator('.timer .tot')).toHaveText('von 5 min');
-	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	await expect(page.getByRole('dialog', { name: 'Übersicht' })).toContainText('Gekürzt auf 58 min (geplant ca. 75 min)');
 	await page.getByRole('dialog', { name: 'Übersicht' }).getByRole('button', { name: 'Schließen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
@@ -439,7 +439,7 @@ test('Wenig Zeit? Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt
 	await sheet.getByRole('button', { name: 'Mit ca. 47 min starten' }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.budget)).toBeFalsy();
-	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	await expect(page.getByRole('dialog', { name: 'Übersicht' })).not.toContainText('Gekürzt');
 });
 
@@ -613,7 +613,7 @@ test('Ansage am Pausenende (W1): nur mit Schalter, sagt die nächste Übung an',
 	await startAt(page);
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
-	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Pause 15 Sekunden kürzer' }).click();
+	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await expect.poll(() => page.evaluate(() => window.__said)).toEqual([expect.stringMatching(/^Weiter (mit .+\.|geht’s\.)$/)]);
 });

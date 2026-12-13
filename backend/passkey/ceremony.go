@@ -39,15 +39,18 @@ func (u *user) WebAuthnCredentials() []webauthn.Credential { return u.creds }
 // CredID ist die Kennung eines Passkeys, wie sie in `cred_id` steht.
 func CredID(raw []byte) string { return base64.RawURLEncoding.EncodeToString(raw) }
 
-// relyingParty: ID und Herkunft aus dem Host der Anfrage (hinter Caddy der echte Name). http nur für localhost.
+// rpHosts: Rechnernamen, für die Passkeys gelten (Prüfung C3, 13. 12. 2026): nie ein beliebiger Host-Header.
+var rpHosts = map[string]bool{"training.schuetters.at": true, "localhost": true, "127.0.0.1": true}
+
+// relyingParty: ID und Herkunft aus dem Host der Anfrage, nur aus rpHosts. http nur für localhost.
 func relyingParty(e *core.RequestEvent) (*webauthn.WebAuthn, error) {
 	host := e.Request.Host
 	name := host
 	if h, _, err := net.SplitHostPort(host); err == nil {
 		name = h
 	}
-	if name == "" {
-		return nil, errors.New("passkey: Host fehlt")
+	if !rpHosts[name] {
+		return nil, errors.New("passkey: unbekannter Host")
 	}
 	origins := []string{"https://" + host}
 	if name == "localhost" || name == "127.0.0.1" {

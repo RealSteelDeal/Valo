@@ -103,16 +103,16 @@ export function inviteRows(list, now = new Date()) {
 
 /** Fehler → deutscher Text. */
 export function inviteError(e) {
-	if (noConnection(e)) return 'Keine Verbindung – mit Netz nochmal versuchen.';
+	if (noConnection(e)) return 'Keine Verbindung – mit Netz noch einmal versuchen.';
 	const data = e?.response?.data || {};
 	const code = Object.values(data)[0]?.code;
-	if (e?.status === 429) return e?.response?.message || 'Zu viele Codes – später nochmal versuchen.';
+	if (e?.status === 429) return e?.response?.message || 'Zu viele Codes – später noch einmal versuchen.';
 	if (code === 'invite_quota') return 'Keine Einladung mehr frei.';
 	if (code === 'invite_closed' || code === 'invite_operator' || code === 'invite_forbidden') return e.response.message;
 	if (code === 'reset_forbidden') return 'Dieses Konto kann keine Codes zum Zurücksetzen erzeugen.';
 	if (code === 'reset_target') return 'Nur für Konten, die du eingeladen hast.';
 	if (code === 'invite_state') return 'Der Code ist schon verwendet oder abgelaufen.';
-	return 'Hat nicht geklappt – bitte später nochmal versuchen.';
+	return 'Hat nicht geklappt – bitte später noch einmal versuchen.';
 }
 
 export const loadInvites = () => pb.send('/api/invite/list', {});
@@ -130,12 +130,12 @@ export const RESET_SAVED = 'Das neue Passwort ist wahrscheinlich schon gespeiche
 export function resetError(e) {
 	if (reachedServer(e)) return { field: null, text: RESET_SAVED, saved: true };
 	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – zum Zurücksetzen brauchst du Netz.' };
-	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten nochmal versuchen.' };
+	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten noch einmal versuchen.' };
 	const data = e?.response?.data || {};
 	if (data.password) return { field: 'password', text: data.password.message || 'Mindestens 10 Zeichen.' };
 	if (data.code?.code === 'reset_expired') return { field: 'code', text: 'Der Code ist abgelaufen – frag nach einem neuen.' };
 	if (data.code) return { field: 'code', text: 'Code oder E-Mail stimmt nicht.' };
-	return { field: null, text: 'Hat nicht geklappt – bitte später nochmal versuchen.' };
+	return { field: null, text: 'Hat nicht geklappt – bitte später noch einmal versuchen.' };
 }
 
 // ---------- Registrierung (F8, Konzept 3.2) ----------
@@ -160,9 +160,9 @@ export const REGISTER_SAVED = 'Dein Konto ist wahrscheinlich schon angelegt – 
 export function registerError(e) {
 	if (reachedServer(e)) return { field: null, text: REGISTER_SAVED, saved: true };
 	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – zum Anlegen brauchst du Netz.' };
-	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten nochmal versuchen.' };
+	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten noch einmal versuchen.' };
 	const data = e?.response?.data || {};
-	if (data.invite) return { field: null, text: 'Die Registrierung ist gerade nicht möglich – bitte später nochmal versuchen.', closed: true };
+	if (data.invite) return { field: null, text: 'Die Registrierung ist gerade nicht möglich – bitte später noch einmal versuchen.', closed: true };
 	if (data.code?.code === 'invite_expired') return { field: 'code', text: 'Der Code ist abgelaufen – frag nach einem neuen.' };
 	if (data.code) return { field: 'code', text: 'Code nicht gefunden oder schon verwendet.' };
 	if (data.email?.code === 'email_taken') return { field: 'email', text: 'Mit dieser E-Mail gibt es schon ein Konto.', taken: true };
@@ -171,5 +171,5 @@ export function registerError(e) {
 	if (data.name) return { field: 'name', text: 'Höchstens 60 Zeichen.' };
 	if (data.consent?.code === 'consent_policy_outdated') return { field: null, text: 'Die Datenschutzerklärung wurde inzwischen geändert – bitte die Seite neu laden.' };
 	if (data.consent) return { field: 'consent', text: 'Ohne Einwilligung kann die App nichts speichern.' };
-	return { field: null, text: 'Hat nicht geklappt – bitte später nochmal versuchen.' };
+	return { field: null, text: 'Hat nicht geklappt – bitte später noch einmal versuchen.' };
 }

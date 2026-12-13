@@ -252,13 +252,13 @@
 
 <style>
 	.suggest { display: grid; gap: 4px; }
-	.ssub { margin: 0 0 4px; font-size: 14px; color: var(--muted-foreground); }
+	.ssub { margin: 0 0 4px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.nosug { margin: 0 0 8px; line-height: 1.4; }
 	.flag:not(.avoid) :global(svg) { color: var(--info-ink); }
 	.searchbtn { gap: 8px; margin-top: 12px; }
 	.searchbtn :global(svg) { width: 18px; height: 18px; }
 	.tosug { min-height: 44px; }
-	.lockline { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; font-size: 14px; color: var(--muted-foreground); }
+	.lockline { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.lockline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--icon); }
 	.lockline a { color: var(--primary-ink); display: inline-flex; align-items: center; min-height: 44px; }
 	:global(.pickersheet) { height: 88dvh; }
@@ -266,7 +266,7 @@
 	.top input { width: 100%; }
 	.chips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
 	.chips::-webkit-scrollbar { display: none; }
-	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: var(--fs-md); white-space: nowrap; }
 	.backto { justify-content: flex-start; gap: 8px; min-height: 52px; color: var(--info-ink); }
 	.backto :global(svg) { width: 18px; height: 18px; }
 	.psec { display: grid; gap: 4px; }
@@ -279,25 +279,25 @@
 	.mark { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--control-border); display: grid; place-items: center; position: relative; }
 	.pick.sel .mark { border-color: transparent; color: var(--primary-ink); }
 	.mark :global(svg) { width: 28px; height: 28px; }
-	.ord { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 18px; text-align: center; }
+	.ord { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font-size: var(--fs-xs); line-height: 18px; text-align: center; }
 	.txt { display: grid; min-width: 0; gap: 1px; }
-	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-	.txt small { font-size: 13px; color: var(--mute); font-weight: 400; }
+	.txt b { font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
+	.txt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
 	.mp { white-space: nowrap; }
 	.lastline { color: var(--info-ink) !important; }
 	.flag { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
 	.flag span { min-width: 0; overflow-wrap: anywhere; }
 	.flag :global(svg) { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 	.flag.avoid :global(svg) { color: var(--destructive-ink); }
-	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: 12px; font-weight: 600; }
+	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: var(--fs-xs); font-weight: 600; }
 	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }
 	:global(.tl-empty.none) { margin: 8px 0; }
 	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 6px; margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
-	.pbar button { min-height: var(--btn-height); font-size: 17px; }
-	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; }
+	.pbar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
+	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: var(--fs-lg); font-weight: 600; cursor: pointer; }
 	.detail { display: grid; gap: 10px; animation: page-in 200ms var(--ease-out); }
-	.dname { margin: 0; font-size: 20px; }
+	.dname { margin: 0; font-size: var(--fs-3xl); }
 	.backrow { justify-content: flex-start; gap: 6px; width: fit-content; background: transparent; border: 0; padding: 0 8px 0 0; color: var(--info-ink); }
 	.backrow :global(svg) { width: 20px; height: 20px; }
 	.take { margin-top: 6px; }

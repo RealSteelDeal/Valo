@@ -199,18 +199,18 @@
 	.rp-field { display: grid; gap: 6px; }
 	.rp-label { font: 600 14px/1.3 var(--font-sans); color: var(--foreground); }
 	.rp textarea { min-height: 120px; resize: vertical; font-size: 16px; line-height: 1.4; }
-	.rp-count { margin: -6px 0 0; font-size: 13px; color: var(--muted-foreground); text-align: right; font-variant-numeric: tabular-nums; }
+	.rp-count { margin: -6px 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); text-align: right; font-variant-numeric: tabular-nums; }
 	.rp-count.over { color: var(--destructive-ink); font-weight: 600; }
 	.rp-pick { justify-self: start; display: inline-flex; align-items: center; gap: 8px; }
 	.rp-image { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 	.rp-image img { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-control); border: 1px solid var(--control-border); }
-	.rp-image span { font-size: 14px; }
-	.rp-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted-foreground); }
+	.rp-image span { font-size: var(--fs-md); }
+	.rp-note { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--muted-foreground); }
 	.rp-ctx { display: grid; gap: 6px; padding-top: 4px; }
 	.rp-ctx dl { display: grid; gap: 4px; margin: 0 0 8px; }
-	.rp-ctx dl > div { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: 1.4; }
+	.rp-ctx dl > div { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 8px; font-size: var(--fs-sm); line-height: 1.4; }
 	.rp-ctx dt { color: var(--muted-foreground); }
 	.rp-ctx dd { margin: 0; overflow-wrap: anywhere; }
-	.rp-empty { margin: 0 0 8px; font-size: 13px; color: var(--muted-foreground); }
-	.rp-done { margin: 4px 0 8px; font-size: 16px; }
+	.rp-empty { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.rp-done { margin: 4px 0 8px; font-size: var(--fs-lg); }
 </style>

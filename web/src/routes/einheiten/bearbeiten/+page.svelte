@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from '$lib/radioGroup.js';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
@@ -244,11 +245,11 @@
 	function fail(e) {
 		const m = e?.message || '';
 		msg = e?.code === 'full' ? FULL_TEXT
-			: m === 'busy' ? 'Wird gerade hochgeladen – in ein paar Sekunden nochmal versuchen.'
+			: m === 'busy' ? 'Wird gerade hochgeladen – in ein paar Sekunden noch einmal versuchen.'
 			: m === 'partial' ? 'Diese Einheit ist schon teilweise hochgeladen und lässt sich hier nicht mehr ändern – nur löschen.'
 			: m === 'missing' ? 'Diese Einheit ist inzwischen hochgeladen – bitte in der Liste neu öffnen.'
 			: reachedServer(e) ? 'Gespeichert – die Antwort kam aber nicht ganz an. Bitte neu laden und prüfen.'
-			: noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.'
+			: noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz noch einmal versuchen.'
 			: `Nicht gespeichert: ${failReason(e)}`;
 	}
 
@@ -558,7 +559,7 @@
 			<div class="field">
 				<!-- wie im Abschluss: ohne Wert die Skala statt „–“, gewählt mit Häkchen (Korrektur B2, B27) -->
 				<span class="row2"><span>Anstrengung</span>{#if form.rpe}<b class="rv">{`${form.rpe}/10 · ${rpeLabel(form.rpe)}`}</b>{:else}<span class="rv mute">1 = sehr, sehr leicht · 10 = maximal</span>{/if}</span>
-				<div class="rpegrid" role="radiogroup" aria-label="Anstrengung">
+				<div class="rpegrid" role="radiogroup" use:radioGroup aria-label="Anstrengung">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
 						<button role="radio" aria-checked={form.rpe === v} aria-pressed={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{#if form.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
 					{/each}
@@ -755,9 +756,9 @@
 <style>
 	.errbox { margin-top: 20px; }
 	.fields { display: grid; gap: 14px; margin-top: 18px; }
-	label, .field { display: grid; gap: 6px; font-size: 15px; }
+	label, .field { display: grid; gap: 6px; font-size: var(--fs-base); }
 	label input, label textarea { width: 100%; }
-	.err { color: var(--destructive-ink); font-size: 13px; }
+	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
 	.row2 b { font: 700 28px/1 var(--disp); }
@@ -767,41 +768,41 @@
 	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
 	.rpegrid button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }
-	.vol { margin: 10px 0 0; font-size: 14px; color: var(--mute); }
+	.vol { margin: 10px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.exhead { display: flex; align-items: center; gap: 4px; }
 	.extoggle { flex: 1; min-width: 0; min-height: 48px; justify-content: space-between; gap: 8px; padding: 2px 0; border: 0; background: transparent; text-align: left; }
 	.extx { display: grid; min-width: 0; gap: 1px; }
-	.extx b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
-	.exline { font-size: 14px; color: var(--mute); font-weight: 400; overflow-wrap: anywhere; }
+	.extx b { font-size: var(--fs-xl); font-weight: 600; overflow-wrap: anywhere; }
+	.exline { font-size: var(--fs-md); color: var(--mute); font-weight: 400; overflow-wrap: anywhere; }
 	.extoggle :global(.exchev) { flex: none; width: 20px; height: 20px; color: var(--mute); transition: transform 200ms var(--ease-out); }
 	.extoggle[aria-expanded='true'] :global(.exchev) { transform: rotate(180deg); }
-	.notdone { flex: none; font-size: 14px; padding: 0 6px; }
+	.notdone { flex: none; font-size: var(--fs-md); padding: 0 6px; }
 	.exsets { display: grid; gap: 8px; }
 	.routinesub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
 	.subbtn { min-height: 44px; padding: 0 4px; font-size: inherit; }
-	.nolink { margin: 0; font-size: 14px; }
+	.nolink { margin: 0; font-size: var(--fs-md); }
 	.no span { display: inline-flex; align-items: center; gap: 2px; }
 	.no :global(.nochev) { width: 14px; height: 14px; flex: none; }
 	.cardio :global(.cdet) { grid-column: 1 / -1; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }
-	.ex h3 { margin: 0 0 2px; font-size: 17px; }
+	.ex h3 { margin: 0 0 2px; font-size: var(--fs-xl); }
 	.set { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
 	.set input { width: 100%; text-align: center; font-weight: 600; }
 	.no { display: grid; align-content: center; justify-items: start; gap: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); text-align: left; line-height: 1.15; min-width: 0; }
-	.no span { font-size: 14px; font-weight: 600; white-space: nowrap; }
+	.no span { font-size: var(--fs-md); font-weight: 600; white-space: nowrap; }
 	.no.typed span { color: var(--ink); }
 	/* „4+ in Reserve“ bricht nur vor „in Reserve“ um (geschütztes Leerzeichen im Markup); drei Zeilen passen in 44 px */
-	.no small { font-size: 12px; max-width: 100%; }
-	.hint { margin: 0; font-size: 13px; }
+	.no small { font-size: var(--fs-xs); max-width: 100%; }
+	.hint { margin: 0; font-size: var(--fs-sm); }
 	.what { margin: 0; }
-	.counts { margin: -6px 0 0; font-size: 14px; }
+	.counts { margin: -6px 0 0; font-size: var(--fs-md); }
 	.outside { text-decoration: none; color: inherit; min-height: 56px; }
 	.outside :global(svg) { width: 22px; height: 22px; flex: none; color: var(--icon); }
 	.outside :global(.chev) { width: 20px; height: 20px; color: var(--mute); }
-	.next { min-height: var(--btn-height); font-size: 17px; }
+	.next { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	label select { width: 100%; }
 	.healthrow { margin-top: 24px; padding: 4px 14px; }
-	.unit { font-size: 14px; color: var(--mute); }
+	.unit { font-size: var(--fs-md); color: var(--mute); }
 	.rm { width: 44px; padding: 0; background: transparent; color: var(--mute); }
 	.rm :global(svg) { width: 20px; height: 20px; }
 	.add { background: transparent; border-style: dashed; gap: 6px; }
@@ -817,17 +818,17 @@
 	.dsel select { width: 100%; }
 	.dsel select.withicon { padding-left: 38px; }
 	.dsel :global(.act-ico) { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; pointer-events: none; color: var(--ink); }
-	.min { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); grid-column: 1 / -1; }
+	.min { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); grid-column: 1 / -1; }
 	.min input { width: 50%; text-align: center; font-weight: 600; }
 	.details { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
-	.details label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
+	.details label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); }
 	.details input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	.none { margin: 4px 0; }
 	.energy, .hrinfo { margin-top: 10px; display: grid; gap: 8px; }
 	.energy .big, .hrinfo .big { margin: 0; display: grid; }
-	.energy .big b, .hrinfo .big b { font-size: 20px; }
-	.energy .big small, .hrinfo .big small, .src { font-size: 13px; color: var(--mute); }
-	.eparts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+	.energy .big b, .hrinfo .big b { font-size: var(--fs-3xl); }
+	.energy .big small, .hrinfo .big small, .src { font-size: var(--fs-sm); color: var(--mute); }
+	.eparts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-md); }
 	.eparts li { display: flex; justify-content: space-between; gap: 10px; }
 	/* Zahl und Einheit bzw. MET-Bereich nie getrennt umbrechen */
 	.eparts li b, .eparts .nobr { white-space: nowrap; }
@@ -835,21 +836,21 @@
 	.src { margin: 0; }
 	.sharebtn { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; }
 	.sharebtn :global(svg) { width: 18px; height: 18px; }
-	.sharehint { margin: 0; font-size: 14px; }
+	.sharehint { margin: 0; font-size: var(--fs-md); }
 	.danger-out { width: 100%; margin-top: 28px; color: var(--destructive-ink); background: transparent; }
 	.hrclear { margin-top: 4px; }
 	.hrask { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
-	.hrask p { margin: 0; font-size: 15px; }
+	.hrask p { margin: 0; font-size: var(--fs-base); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
 		display: grid; gap: 8px;
 	}
-	.savebar button { min-height: var(--btn-height); font-size: 17px; }
+	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
-	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
+	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
-	:global(.delsheet) button { min-height: var(--btn-height); font-size: 17px; }
+	:global(.delsheet) button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 </style>

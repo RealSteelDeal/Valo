@@ -38,6 +38,6 @@
 </BottomSheet>
 
 <style>
-	.tl-confirm-text { margin: 0; font-size: 16px; line-height: 1.45; }
+	.tl-confirm-text { margin: 0; font-size: var(--fs-lg); line-height: 1.45; }
 	.tl-confirm-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 </style>

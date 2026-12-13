@@ -41,7 +41,7 @@ const TEXTS = {
 	locked: 'Erst auf diesem Gerät entsperren.',
 	photos: 'Nicht alle Fortschrittsfotos ließen sich löschen. Die übrigen verschlüsselten Angaben sind noch da – bitte noch einmal versuchen.',
 	password: 'Das Passwort stimmt nicht.',
-	limit: 'Zu viele Versuche – in ein paar Minuten nochmal versuchen.',
+	limit: 'Zu viele Versuche – in ein paar Minuten noch einmal versuchen.',
 	unsure: 'Die Antwort des Servers kam nicht an – ob es gespeichert ist, ist unklar. Mit Netz bitte noch einmal tippen, die App prüft es dann.'
 };
 /** Deutscher Text zu einem Fehler beim Einrichten bzw. Entsperren. */

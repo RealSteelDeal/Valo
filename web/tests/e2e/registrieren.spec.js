@@ -94,7 +94,7 @@ test('F8 ohne Netz gesperrt; ohne Betreiberangaben nicht möglich', async ({ pag
 	db.about = { ...db.about, operator_ok: false };
 	await page.getByLabel('Einladungscode').fill('7KQ4-M2XD');
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	await expect(page.getByText('Die Registrierung ist gerade nicht möglich – bitte später nochmal versuchen.')).toBeVisible();
+	await expect(page.getByText('Die Registrierung ist gerade nicht möglich – bitte später noch einmal versuchen.')).toBeVisible();
 	await expect(page.locator('main.reg')).toHaveAttribute('data-step', 'code');
 });
 

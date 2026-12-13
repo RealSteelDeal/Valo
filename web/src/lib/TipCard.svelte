@@ -77,17 +77,17 @@
 	.tc-head { display: flex; align-items: center; gap: 12px; min-height: var(--touch); }
 	.tc-ico { flex: none; display: grid; place-items: center; width: var(--tip-icon); height: var(--tip-icon); border-radius: var(--radius-control); background: var(--info); color: var(--on-info); }
 	.tc-ico :global(svg) { width: 18px; height: 18px; display: block; }
-	.tc-title { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--foreground); overflow-wrap: anywhere; }
-	.tc-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--foreground); overflow-wrap: anywhere; }
-	.compact .tc-text { font-size: 14px; }
-	.compact .tc-title { font-size: 16px; }
-	.tc-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: 15px; font-weight: 600; }
+	.tc-title { flex: 1; min-width: 0; font-size: var(--fs-xl); font-weight: 600; line-height: 1.3; color: var(--foreground); overflow-wrap: anywhere; }
+	.tc-text { margin: 0; font-size: var(--fs-base); line-height: 1.45; color: var(--foreground); overflow-wrap: anywhere; }
+	.compact .tc-text { font-size: var(--fs-md); }
+	.compact .tc-title { font-size: var(--fs-lg); }
+	.tc-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: var(--fs-base); font-weight: 600; }
 	.tc-foot { display: flex; align-items: center; gap: 8px; }
 	.tc-ok { padding: 0 4px; }
 	.tc-more { flex: none; margin-left: auto; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--mute); }
 	.tc-more :global(svg) { width: 20px; height: 20px; }
 	.tc-opts { display: grid; gap: 4px; }
-	.tc-opt { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 4px; border: 0; background: transparent; color: var(--ink); font-size: 16px; font-weight: 500; text-decoration: none; text-align: left; }
+	.tc-opt { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 4px; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-lg); font-weight: 500; text-decoration: none; text-align: left; }
 	.tc-opt + .tc-opt { border-top: 1px solid var(--line); border-radius: 0; }
 	.tc-opt :global(svg) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 </style>

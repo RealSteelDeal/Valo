@@ -26,7 +26,7 @@
 
 <style>
 	.nstep { display: grid; gap: 4px; }
-	.lbl { font-size: 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+	.lbl { font-size: var(--fs-xs); color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 	.row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; border: 1px solid var(--control-border); border-radius: var(--radius-control); overflow: hidden; background: var(--bg); }
 	.row input { border: 0; border-radius: 0; text-align: center; font: 700 20px var(--font-sans); font-variant-numeric: tabular-nums; padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; background: var(--soft); }

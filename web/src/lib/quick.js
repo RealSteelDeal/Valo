@@ -68,11 +68,11 @@ const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /**
  * Unterzeile eines Messwerts: „zuletzt 82,4 kg · Fr“ (Startseite) bzw. „zuletzt 82,4 kg am Freitag“ (`long`, Sheet);
- * „heute“, „gestern“, bis 6 Tage der Wochentag, dann „vor n Wochen“, ab 8 Wochen das Datum; ohne Wert „noch nie eingetragen“.
+ * „heute“, „gestern“, bis 6 Tage der Wochentag, dann „vor n Wochen“, ab 8 Wochen das Datum; ohne Wert „noch kein Eintrag“.
  * `point` = { date: 'YYYY-MM-DD', value }.
  */
 export function lastText(point, unit, now = new Date(), { long = false } = {}) {
-	if (!point) return 'noch nie eingetragen';
+	if (!point) return 'noch kein Eintrag';
 	const [y, m, d] = point.date.split('-').map(Number);
 	const day = new Date(y, m - 1, d);
 	const diff = Math.round((startOf(now) - day) / DAY);

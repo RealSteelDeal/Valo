@@ -245,6 +245,9 @@ test('Medien: safeSvg setzt nur unbedenkliche SVGs ein, loadSvg merkt sich Ergeb
 	assert.equal(safeSvg('<svg viewBox="0 0 1 1" onload="x()"></svg>'), '');
 	assert.equal(safeSvg('<svg viewBox="0 0 1 1"><image href="https://x/y.png"/></svg>'), '');
 	assert.equal(safeSvg('<html></html>'), '');
+	// Prüfung C4: Verweise in jeder Schreibweise, Links, Animationen, javascript:
+	for (const bad of ["<svg><image href='https://x/y.png'/></svg>", '<svg><image href=https://x/y.png /></svg>', '<svg><image xlink:href="https://x"/></svg>', '<svg><a href="#a"><path/></a></svg>', '<svg><set attributeName="onclick" to="x()"/></svg>', '<svg><animate attributeName="href"/></svg>', '<svg><path style="x:url(javascript:1)"/></svg>']) assert.equal(safeSvg(bad), '', bad);
+	assert.ok(safeSvg('<svg><use href="#a"/><use xlink:href=\'#b\'/></svg>'), 'innere Verweise bleiben erlaubt');
 	assert.equal(safeSvg('<?xml version="1.0"?>\n<svg viewBox="0 0 1 1"><title>T</title><path d="M0 0"/></svg>'), '<svg aria-hidden="true" focusable="false" viewBox="0 0 1 1"><path d="M0 0"/></svg>');
 	let calls = 0;
 	const fetcher = async () => { calls++; return { ok: true, text: async () => '<svg viewBox="0 0 1 1"></svg>' }; };

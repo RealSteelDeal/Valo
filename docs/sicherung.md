@@ -23,7 +23,7 @@ Nicht in der Sicherung: `pb_data/tl_private/` (Lösch-Liste, Server-Geheimnis f�
 3. **Schlüssel:** R2 → Manage API tokens → Create API token, Berechtigung „Object Read & Write“, nur für `valo-backup`. Access Key ID und Secret Access Key notieren; Endpoint für die EU: `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`.
 4. **Passphrase:** im Passwortmanager eine Zufalls-Passphrase mit mindestens 32 Zeichen erzeugen und dort mit den Werten aus 3 speichern.
 5. **Eintragen:** `https://training.schuetters.at/_/` → Collections → `tl_offsite` → New record: `enabled` an, `endpoint`, `bucket` (`valo-backup`), `region` leer lassen (= `auto`), `access_key`, `secret`, `passphrase`. Speichern. Nie in einen Chat, ins Repo oder als Umgebungswert.
-6. **Prüfen:** Nach etwa einer Minute `https://training.schuetters.at/api/about` öffnen: `backups.offsite` nennt den Endpoint-Rechner, `backups.offsite_last` und `backups.offsite_verified` tragen die Zeit der jüngsten Sicherung. Der Server hat sie dafür hochgeladen, zurückgeholt, entschlüsselt und geprüft.
+6. **Prüfen:** Nach etwa einer Minute `https://training.schuetters.at/api/about` öffnen: `backups.offsite` nennt den Anbieter (seit Prüfung C2 nur „Cloudflare R2 (EU)“, ohne Konto-Kennung aus dem Rechnernamen), `backups.offsite_last` und `backups.offsite_verified` tragen die Zeit der jüngsten Sicherung. Der Server hat sie dafür hochgeladen, zurückgeholt, entschlüsselt und geprüft.
 
 ## 3 Prüfen, dass es läuft
 

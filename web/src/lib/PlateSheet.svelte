@@ -72,7 +72,7 @@
 	/* untereinander: „62,5 kg übernehmen“ bricht bei 360 px sonst um, die beiden Knöpfe wären ungleich */
 	.alts { display: grid; gap: 8px; }
 	.alt { min-height: 60px; flex-direction: column; gap: 2px; padding: 8px 12px; text-align: center; }
-	.alt b { font-size: 15px; }
-	.alt small { font-size: 12px; color: var(--mute); font-weight: 500; overflow-wrap: anywhere; }
-	.foot { font-size: 13px; }
+	.alt b { font-size: var(--fs-base); }
+	.alt small { font-size: var(--fs-xs); color: var(--mute); font-weight: 500; overflow-wrap: anywhere; }
+	.foot { font-size: var(--fs-sm); }
 </style>

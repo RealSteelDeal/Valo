@@ -328,7 +328,7 @@ test('Wochenkarte mit Ringen und Satz; Schnellzugriff anpassen und Taille eintra
 	await expect(sheet).toBeHidden();
 	await expect(quick.getByTestId('other-routine')).toHaveCount(0);
 	const waist = quick.locator('form[data-quick="waist"]');
-	await expect(waist).toContainText('noch nie eingetragen');
+	await expect(waist).toContainText('noch kein Eintrag');
 	await waist.getByLabel('Taille heute in cm').fill('300');
 	await waist.getByRole('button', { name: 'Eintragen' }).click();
 	await expect(quick.getByRole('alert')).toContainText('zwischen 40 und 200');

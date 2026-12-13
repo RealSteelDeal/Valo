@@ -104,11 +104,11 @@
 
 <style>
 	.del { display: grid; gap: 10px; }
-	.del p { margin: 0; font-size: 15px; }
-	.del p.mute { font-size: 14px; }
+	.del p { margin: 0; font-size: var(--fs-base); }
+	.del p.mute { font-size: var(--fs-md); }
 	.lines { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-	.del label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-	.del label small { font-weight: 400; font-size: 13px; }
+	.del label { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }
+	.del label small { font-weight: 400; font-size: var(--fs-sm); }
 	.perr { color: var(--destructive-ink); }
 	.del input[aria-invalid='true'] { border: 2px solid var(--destructive); }
 </style>

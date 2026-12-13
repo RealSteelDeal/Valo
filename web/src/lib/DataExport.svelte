@@ -94,10 +94,10 @@
 <style>
 	.dx { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
 	.dx > h4 { margin: 0 0 -6px; }
-	.dx p { margin: 0; font-size: 14px; }
+	.dx p { margin: 0; font-size: var(--fs-md); }
 	.part { display: grid; gap: 8px; }
 	.part + .part { border-top: 1px solid var(--line); padding-top: 12px; }
-	.part h5 { margin: 0; font-size: 15px; font-weight: 600; color: var(--foreground); }
+	.part h5 { margin: 0; font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
 	.part button { gap: 8px; }
 	.part button :global(svg) { width: 18px; height: 18px; }
 	.offl { display: flex; align-items: center; gap: 6px; }

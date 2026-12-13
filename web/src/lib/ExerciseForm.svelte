@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from './radioGroup.js';
 	// Eigene Übung anlegen oder ändern (im Picker oder auf /plan/uebungen). Speichern nur online.
 	import OkText from './OkText.svelte';
 	import { onMount } from 'svelte';
@@ -108,7 +109,7 @@
 		<div class="field">
 			<span id="xf-primary">Hauptmuskel</span>
 			<small class="help">zählt bei „Sätze je Gruppe“ ganz, die anderen halb</small>
-			<div class="mchips" role="radiogroup" aria-labelledby="xf-primary">
+			<div class="mchips" role="radiogroup" use:radioGroup aria-labelledby="xf-primary">
 				{#each form.muscles as m (m)}
 					<Chip class="mchip" checked={form.primary === m} onclick={() => (form.primary = m)}>{muscleLabel(m)}</Chip>
 				{/each}
@@ -120,7 +121,7 @@
 	{#if form.kind === 'kraft'}
 		<div class="field">
 			<span id="xf-pattern">Muster</span>
-			<div class="mchips" role="radiogroup" aria-labelledby="xf-pattern">
+			<div class="mchips" role="radiogroup" use:radioGroup aria-labelledby="xf-pattern">
 				{#each KRAFT_PATTERNS as p (p.key)}
 					<Chip class="mchip" checked={form.pattern === p.key} onclick={() => setPattern(p.key)}>{p.label}</Chip>
 				{/each}
@@ -132,7 +133,7 @@
 	{#if form.kind !== 'cardio'}
 		<div class="field">
 			<span id="xf-track">Erfassung</span>
-			<div class="tcards" role="radiogroup" aria-labelledby="xf-track">
+			<div class="tcards" role="radiogroup" use:radioGroup aria-labelledby="xf-track">
 				{#each TRACKING as t (t.key)}
 					<ChoiceCard class="tcard" title={t.label} hint={t.hint} checked={form.tracking === t.key} onclick={() => (form.tracking = t.key)} />
 				{/each}
@@ -181,18 +182,18 @@
 
 <style>
 	.xform { display: grid; gap: 14px; }
-	.field { display: grid; gap: 6px; font-size: 15px; font-weight: 600; }
+	.field { display: grid; gap: 6px; font-size: var(--fs-base); font-weight: 600; }
 	.field > span { font-weight: 600; }
 	.field input, .field textarea { width: 100%; font-weight: 400; }
 	.mchips { display: flex; flex-wrap: wrap; gap: 6px; }
-	.mchips :global(.mchip) { max-width: 100%; min-height: 44px; height: auto; padding: 6px 12px; font-size: 14px; text-align: left; line-height: 1.25; }
+	.mchips :global(.mchip) { max-width: 100%; min-height: 44px; height: auto; padding: 6px 12px; font-size: var(--fs-md); text-align: left; line-height: 1.25; }
 	:global(.warn) p { margin: 0; }
 	:global(.warn) p + p { margin-top: 6px; }
-	.help { font-size: 13px; font-weight: 400; color: var(--mute); margin-top: -4px; }
+	.help { font-size: var(--fs-sm); font-weight: 400; color: var(--mute); margin-top: -4px; }
 	.tcards { display: grid; gap: 6px; }
-	.perr { color: var(--destructive-ink); font-size: 13px; font-weight: 400; }
+	.perr { color: var(--destructive-ink); font-size: var(--fs-sm); font-weight: 400; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
+	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	/* Hauptaktion fest unten im Sheet (Ebene 2, Korrektur B3): das Formular ist höher als das Sheet; wie .pbar im Picker */
 	.acts {
 		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
@@ -200,5 +201,5 @@
 		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
 		background: var(--card); border-top: 1px solid var(--line);
 	}
-	.acts button { min-height: var(--btn-height); font-size: 17px; }
+	.acts button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 </style>

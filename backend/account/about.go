@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
+
+	"valo/admin"
 )
 
 // Umgebungswerte des Containers (docker-compose.yml, Werte nur in der .env auf dem VPS, nie im Repo).
@@ -49,6 +51,7 @@ type About struct {
 	Backups        backupInfo   `json:"backups"`
 	HostBackupDays *int         `json:"host_backup_days"` // Aufbewahrung der VM-Sicherungen beim Hoster; null = unbekannt
 	IPHeader       bool         `json:"ip_header"`        // echte Client-IP aus dem Proxy-Header (Rate-Limits je IP)
+	AdminMFA       bool         `json:"admin_mfa"`        // Dashboard nur mit E-Mail-Code (backend/admin, Prüfung A2)
 	Version        string       `json:"version"`
 }
 
@@ -84,6 +87,7 @@ func (s *Service) About() About {
 		Backups:        b,
 		HostBackupDays: days,
 		IPHeader:       len(st.TrustedProxy.Headers) > 0,
+		AdminMFA:       admin.MFA(s.app),
 		Version:        s.buildVersion(),
 	}
 }

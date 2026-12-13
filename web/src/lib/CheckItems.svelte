@@ -40,9 +40,9 @@
 	.ck-ico :global(svg) { width: 20px; height: 20px; display: block; }
 	.ck-ico.avoid { color: var(--destructive-ink); }
 	.ck-body { display: grid; gap: 4px; min-width: 0; }
-	.ck-title { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-	.ck-text { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); white-space: pre-line; overflow-wrap: anywhere; }
-	.ck-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: 15px; font-weight: 600; }
+	.ck-title { font-size: var(--fs-base); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+	.ck-text { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); white-space: pre-line; overflow-wrap: anywhere; }
+	.ck-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: var(--fs-base); font-weight: 600; }
 	.ck-act { width: 100%; margin-top: 4px; background: transparent; }
 	.ck-hide { justify-self: start; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-weight: 500; }
 	.ck-row > :global(.ck-why) { margin-top: -11px; }

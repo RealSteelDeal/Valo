@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad } from '$lib/data';
@@ -1438,7 +1439,6 @@
 		<div class="ttl">
 			<b>{plan.name}</b>
 			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : progressText(prog)}</span>{#if s.hr}<button class="hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''} – Pulsgurt` : `Kein Puls: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text} – Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}</span>
-			<ReportButton class="tl-report--line barreport" />
 		</div>
 		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="Steuerung öffnen, Zeit {fmt(elapsed)}">
 			<span class="num">{fmt(elapsed)}</span>
@@ -1632,7 +1632,7 @@
 										<button class="tl-textbtn" aria-expanded="false" aria-label="Aktivität {label} ändern: {activityLabel(p.device)}" onclick={() => (actsOpen[it.id] = true)}>{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}</button>
 									</div>
 								{:else}
-									<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
+									<div class="acts" role="radiogroup" use:radioGroup aria-label="Aktivität {label}">
 										{#each activitiesFor(it.cardio?.activity) as a (a.key)}
 											<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
 										{/each}
@@ -1708,7 +1708,7 @@
 		{/if}
 		<nav class="stepnav" aria-label="Schritte">
 			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt"><ChevronLeft /></button>
-			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="Übersicht, Schritt {stepIdx + 1} von {steps.length}"><b>{stepIdx + 1}/{steps.length}</b><span>Übersicht</span></button>
+			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="{stepIdx + 1}/{steps.length} Übersicht: Schritt {stepIdx + 1} von {steps.length}"><b>{stepIdx + 1}/{steps.length}</b><span>Übersicht</span></button>
 			{#if nextStep}
 				<button class="nav next" data-mode={nextMode} class:primary={nextMode === 'next' && !restOn} onclick={() => { previewFrom = nextMode === 'preview' ? cur.id : null; go(stepIdx + 1); }} aria-label="{NEXT_LABELS[nextMode]}: nächster Schritt">{#if nextMode === 'preview'}<Eye aria-hidden="true" />{/if}{NEXT_LABELS[nextMode]}{#if nextMode !== 'preview'}<ChevronRight aria-hidden="true" />{/if}</button>
 			{:else}
@@ -1726,7 +1726,7 @@
 			{/if}
 			<div class="rpe">
 				<span class="rq" id="rpe-q">Anstrengung der Einheit</span>
-				<div class="rpegrid" role="radiogroup" aria-labelledby="rpe-q">
+				<div class="rpegrid" role="radiogroup" use:radioGroup aria-labelledby="rpe-q">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
 						<button role="radio" aria-checked={s.fin.rpe === v} aria-pressed={s.fin.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => { s.fin.rpe = s.fin.rpe === v ? 0 : v; persist(); }}>{#if s.fin.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
 					{/each}
@@ -1749,13 +1749,13 @@
 									{#if oq}
 										<div class="overq" data-overq={id}>
 											<p>Der Timer lief länger als geplant. Was soll zählen?</p>
-											<div class="overopts" role="radiogroup" aria-label="Dauer {label}">
+											<div class="overopts" role="radiogroup" use:radioGroup aria-label="Dauer {label}">
 												<Chip glow={false} checked={!!s.fin.overOk?.[id] && (p.minutes ?? '') === ''} onclick={() => answerOver(id, '')}>{oq.ran}{'\u00a0'}min (gemessen)</Chip>
 												<Chip glow={false} checked={num(p.minutes) === oq.plan} onclick={() => answerOver(id, String(oq.plan))}>{oq.plan}{'\u00a0'}min (geplant)</Chip>
 											</div>
 										</div>
 									{/if}
-									<div class="acts" role="radiogroup" aria-label="Aktivität {label}">
+									<div class="acts" role="radiogroup" use:radioGroup aria-label="Aktivität {label}">
 										{#each activitiesFor(presetOf(x.block)) as a (a.key)}
 											<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
 										{/each}
@@ -1805,8 +1805,8 @@
 		{#if restEnding && restLeft > 0}<p class="rnext">{#if s.rest?.next}Weiter mit <b>{s.rest.next}</b>{:else}Weiter geht’s.{/if}</p>
 		{:else if s.rest?.next}<p class="rnext">Gleich: <b>{s.rest.next}</b></p>{/if}
 		<div class="rbtns">
-			<button onclick={() => adjustRest(-15)} aria-label="Pause 15 Sekunden kürzer">−15 s</button>
-			<button onclick={() => adjustRest(15)} aria-label="Pause 15 Sekunden länger">+15 s</button>
+			<button onclick={() => adjustRest(-15)} aria-label="−15 s: Pause kürzer">−15 s</button>
+			<button onclick={() => adjustRest(15)} aria-label="+15 s: Pause länger">+15 s</button>
 			<button class="skip primary" onclick={skipRest} aria-label={s.rest?.step ? `Weiter zu ${s.rest.next}` : undefined}>Weiter</button>
 		</div>
 	</div>
@@ -1865,7 +1865,7 @@
 				{#if (histView.tracking === 'weight_reps' && !setupOf(histView.key)) || histView.tracking === 'assisted'}
 					{@const cur = stepOf(histView.key)}
 					<h3 class="sec tl-card-title" id="stepsec">Kleinster Gewichtsschritt</h3>
-					<div class="stepchips" role="radiogroup" aria-labelledby="stepsec">
+					<div class="stepchips" role="radiogroup" use:radioGroup aria-labelledby="stepsec">
 						{#each STEP_CHOICES as c (c)}
 							<Chip glow={false} checked={cur === c} label="{fmtKg(c)} kg{c === DEFAULT_STEP ? ' (Standard)' : ''}" onclick={() => pickStep(histView.key, c)}>{fmtKg(c)}</Chip>
 						{/each}
@@ -2029,6 +2029,8 @@
 					<button class="primary" onclick={() => (menu = 'end')}>Training beenden</button>
 				{/if}
 				<button class="danger-out" onclick={() => (menu = 'discard')}>Einheit verwerfen</button>
+				<!-- Melden hier statt in der engen Kopfzeile (Prüfung B6); erst das Sheet zu, nie zwei übereinander -->
+				<ReportButton text before={() => (menu = null)} />
 				<button onclick={() => (menu = null)}>Schließen</button>
 			{/if}
 		
@@ -2042,23 +2044,18 @@
 		background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 		border-bottom: 1px solid var(--line);
 	}
-	/* Melden: Sprechblase am rechten Ende der Unterzeile – vor der Uhr nähme sie dem Routinennamen die Breite (er bräche
-	   bei 390 px um, der Kopf würde höher); verkleinert (beim Scrollen) weicht sie wie die Satzangabe */
-	.bar :global(.barreport) { right: -8px; bottom: -15px; }
-	.bar.compact :global(.barreport) { display: none; }
-	.ttl:has(:global(.barreport)) .sub { padding-right: 30px; }
 	.icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
 	.icon :global(svg) { width: 24px; height: 24px; }
 	.ttl { position: relative; display: grid; line-height: 1.25; }
 	.ttl { min-width: 0; }
 	/* Routinenname Inter 700 16 px, höchstens 2 Zeilen statt abgeschnitten (design.md Einheit-Kopfleiste, Korrektur B5) */
 	.ttl b { font: 700 16px/1.2 var(--font-sans); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-	.ttl .sub { display: flex; gap: 6px; align-items: baseline; font-size: 13px; color: var(--mute); }
+	.ttl .sub { display: flex; gap: 6px; align-items: baseline; font-size: var(--fs-sm); color: var(--mute); }
 	.ttl .stepinfo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: 13px; color: var(--primary-ink); background: var(--soft); border: 1px solid var(--control-border); }
+	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: var(--fs-sm); color: var(--primary-ink); background: var(--soft); border: 1px solid var(--control-border); }
 	.pp.paused { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 	.bar.compact { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 6px; }
-	.bar.compact .ttl b { font-size: 15px; }
+	.bar.compact .ttl b { font-size: var(--fs-base); }
 	.bar.compact .ttl .stepinfo { display: none; }
 	.bar.compact .clock { min-height: 44px; }
 	.bar.compact .clock .num { font-size: 22px; }
@@ -2100,9 +2097,9 @@
 	.then .ti { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--icon-soft); color: var(--icon); }
 	.then .ti :global(svg) { width: 22px; height: 22px; }
 	.then .tx { display: grid; gap: 2px; min-width: 0; }
-	.then small { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
-	.then b { font-size: 17px; font-weight: 600; line-height: 1.25; }
-	.then .tp { font-size: 14px; color: var(--muted-foreground); }
+	.then small { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+	.then b { font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; }
+	.then .tp { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.then :global(.tc) { width: 20px; height: 20px; color: var(--muted-foreground); }
 	.stepnav, .rest, .dial { -webkit-user-select: none; user-select: none; }
 	.stepnav {
@@ -2111,18 +2108,18 @@
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 		border-top: 1px solid var(--line);
 	}
-	.stepnav .nav { min-height: 52px; font-size: 16px; padding: 0 10px; gap: 2px; }
+	.stepnav .nav { min-height: 52px; font-size: var(--fs-lg); padding: 0 10px; gap: 2px; }
 	.stepnav .nav :global(svg) { width: 20px; height: 20px; }
 	.stepnav .prev { font-size: 26px; padding: 0 0 3px; }
 	.stepnav .prev:disabled { opacity: .35; }
 	.stepnav .ov { display: grid; line-height: 1.1; gap: 2px; background: var(--soft); }
 	.stepnav .ov b { font: 700 18px/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.stepnav .ov span { font-size: 12px; color: var(--mute); font-weight: 500; }
+	.stepnav .ov span { font-size: var(--fs-xs); color: var(--mute); font-weight: 500; }
 	.stepnav .next { font-weight: 700; }
 	/* Funktion am Stil (9. 12. 2026): Weiter = gefüllt (Hauptaktion), Vorschau = Rahmen mit Auge, Überspringen = Textknopf */
 	.stepnav .next[data-mode='skip'] { background: transparent; border-color: transparent; color: var(--muted-foreground); font-weight: 600; }
 	.stepnav .next[data-mode='preview'] { gap: 6px; }
-	.backto { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0 0 10px; padding: 8px 12px; text-align: left; background: var(--muted); color: var(--foreground); border: 1px solid var(--control-border); border-radius: var(--radius-control); font: inherit; font-size: 14px; }
+	.backto { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0 0 10px; padding: 8px 12px; text-align: left; background: var(--muted); color: var(--foreground); border: 1px solid var(--control-border); border-radius: var(--radius-control); font: inherit; font-size: var(--fs-md); }
 	.backto :global(svg) { width: 18px; height: 18px; flex: none; color: var(--primary-ink); }
 	.backto > span { flex: 1; min-width: 0; }
 	.backto .num { font-variant-numeric: tabular-nums; }
@@ -2130,7 +2127,7 @@
 	.timer.ending .tm { color: var(--primary-ink); }
 	.timer.ending .dial .fill { stroke-width: 11; }
 	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); --reveal-bottom: calc(320px + env(safe-area-inset-bottom)); }
-	.endbtn { font-size: 17px; }
+	.endbtn { font-size: var(--fs-xl); }
 	/* Fortschritt je Schritt: Segmente nach geschätzter Arbeitszeit breit, Füllung = erledigter Anteil. Die Spur hat
 	   einen Rahmen in --control-border (≥ 3 : 1 gegen den Grund), sonst verschwinden offene Segmente im hellen Modus
 	   (--soft auf --background ≈ 1,06 : 1); die Füllung deckt ihn. Das aktuelle Segment ist höher. */
@@ -2144,7 +2141,7 @@
 	.block { margin-top: 26px; }
 	.block:first-child { margin-top: 6px; }
 	h2 em { font: 500 16px var(--font-sans); color: var(--mute); font-style: normal; }
-	.bhint { margin: 4px 0 10px; font-size: 14px; color: var(--mute); }
+	.bhint { margin: 4px 0 10px; font-size: var(--fs-md); color: var(--mute); }
 
 	.it, .fin, .block { scroll-margin-top: 96px; }
 	.it { background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); padding: 14px; margin-top: 10px; transition: border-color .2s, opacity .2s; }
@@ -2155,7 +2152,7 @@
 	/* Einzelübung ohne Supersatz-Kachel: keine leere Spur samt Abstand, Name bündig mit der Planzeile darunter */
 	.it.sc:not(:has(.tag)) .head { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name swap more'; }
 	.it.sc .ttl2 { display: contents; }
-	.it.sc .tag { width: 28px; height: 28px; font-size: 17px; grid-area: tag; }
+	.it.sc .tag { width: 28px; height: 28px; font-size: var(--fs-xl); grid-area: tag; }
 	.it.sc h3 { grid-area: name; }
 	.it.sc .swapbtn { grid-area: swap; }
 	.it.sc .more { grid-area: more; }
@@ -2168,9 +2165,9 @@
 	.it.ok h3 { color: var(--mute); }
 	.head { display: flex; align-items: flex-start; gap: 12px; }
 	.ttl2 { flex: 1; min-width: 0; }
-	.badge { display: inline-block; font: 700 11px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
-	.it h3 { font-size: 17px; line-height: 1.3; margin: 0; }
-	.plan { margin: 2px 0 0; font-size: 14px; color: var(--mute); }
+	.badge { display: inline-block; font: 700 12px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
+	.it h3 { font-size: var(--fs-xl); line-height: 1.3; margin: 0; }
+	.plan { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.tag { width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); display: grid; place-items: center; font: 700 22px var(--disp); background: var(--soft); }
 	[data-g='A'] .tag { background: var(--group-a); color: var(--on-group-a); }
 	[data-g='B'] .tag { background: var(--group-b); color: var(--on-group-b); }
@@ -2180,18 +2177,18 @@
 		width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%;
 		background: var(--soft); border: 0; color: var(--ink);
 	}
-	.hint { margin: 10px 0 0; font-size: 14px; color: var(--mute); }
+	.hint { margin: 10px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	/* Eine Hinweiszeile fester Höhe (G): so hoch wie die Reserve-Frage, damit nach einem Satz nichts springt */
 	.hl { --hint-h: 72px; min-height: var(--hint-h); margin-top: 4px; display: grid; align-content: start; }
-	.hl .hint, .hl .note { margin: 0; font-size: 13px; line-height: 1.35; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.hl .hint, .hl .note { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.hl .note { color: var(--ink); font-weight: 600; }
 	.hl .note :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapbtn { font: 700 20px var(--font-sans); color: var(--ink); }
 	.swapped :global(svg), .mnote :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
-	.swapped { margin: 2px 0 0; font-size: 13px; color: var(--info-ink); font-weight: 600; }
-	.rpe { display: grid; gap: 8px; font-size: 15px; }
+	.swapped { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--info-ink); font-weight: 600; }
+	.rpe { display: grid; gap: 8px; font-size: var(--fs-base); }
 	.rq { font-weight: 600; }
-	.rv { font-size: 15px; color: var(--mute); }
+	.rv { font-size: var(--fs-base); color: var(--mute); }
 	.rv b { color: var(--ink); }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); gap: 2px; }
@@ -2200,19 +2197,19 @@
 	.rpegrid button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 	/* Icon links, Name daneben (bricht bei 360 px nicht um); das Piktogramm ist dekorativ, der Name bleibt der Name des Knopfs */
-	.acts button { min-height: 44px; font-size: 15px; padding: 0 8px; justify-content: flex-start; gap: 8px; text-align: left; }
+	.acts button { min-height: 44px; font-size: var(--fs-base); padding: 0 8px; justify-content: flex-start; gap: 8px; text-align: left; }
 	.acts button :global(.act-ico) { width: 20px; height: 20px; flex: none; }
 	.acts button span { min-width: 0; line-height: 1.15; text-wrap: balance; }
 	.acts button[aria-pressed='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-	.hintline { margin: 0; font-size: 13px; color: var(--mute); }
+	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--mute); }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
-	.lastline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 0; font-size: 13px; color: var(--mute); }
+	.lastline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 0; font-size: var(--fs-sm); color: var(--mute); }
 	.lastline span { min-width: 0; }
-	.goalline { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--foreground); }
+	.goalline { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--foreground); }
 	.goalline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--info-ink); }
-	.nums label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
+	.nums label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); }
 	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
-	.last { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 2px; text-align: left; padding: 0; min-height: 44px; background: transparent; border: 0; color: var(--info-ink); font-size: 14px; font-weight: 600; }
+	.last { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 2px; text-align: left; padding: 0; min-height: 44px; background: transparent; border: 0; color: var(--info-ink); font-size: var(--fs-md); font-weight: 600; }
 	.last .lt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.last :global(svg) { width: 16px; height: 16px; flex: none; }
 	.mnote { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
@@ -2222,28 +2219,28 @@
 	/* Auswahlzeile mit Untertitel (N1): --row-min-sub statt 44 px (Korrektur B2, B26) */
 	.plusopt { min-height: var(--row-min-sub); padding-block: 6px; }
 	.plusopt span { display: grid; gap: 1px; min-width: 0; }
-	.plusopt small { font-size: 13px; color: var(--mute); font-weight: 400; }
+	.plusopt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
 	/* Gesperrt: nur Titel und Icon gedimmt, der Grund bleibt voll lesbar (wie .tl-choice:disabled) */
 	.plusopt:disabled { opacity: 1; cursor: not-allowed; }
 	.plusopt:disabled b, .plusopt:disabled > :global(svg) { opacity: .45; }
 	.mclose { justify-self: center; }
-	.notefield { display: grid; gap: 4px; font-size: 15px; }
-	.notefield small { font-size: 13px; }
-	.sec { margin: 8px 0 0; font-size: 16px; }
+	.notefield { display: grid; gap: 4px; font-size: var(--fs-base); }
+	.notefield small { font-size: var(--fs-sm); }
+	.sec { margin: 8px 0 0; font-size: var(--fs-lg); }
 	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
 	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: var(--radius-control); }
-	.hist small { color: var(--mute); font-size: 13px; }
+	.hist small { color: var(--mute); font-size: var(--fs-sm); }
 	/* Steigerung/Rückstufung in der Hinweiszeile: Titel mit Wert und „i“ (Begründung in der Blase), darunter „Übernehmen“.
 	   Ohne Fläche, damit die Zeile so hoch bleibt wie die Reserve-Frage (N18). */
 	.prog-hint { display: grid; gap: 4px; justify-items: start; }
 	.ph-row { display: flex; align-items: center; gap: 8px; min-height: 26px; width: 100%; }
 	.ph-row > :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success-ink); }
 	.prog-hint.down .ph-row > :global(svg) { color: var(--info-ink); }
-	.ph-title { font-size: 15px; line-height: 1.3; min-width: 0; }
+	.ph-title { font-size: var(--fs-base); line-height: 1.3; min-width: 0; }
 	.ph-val { white-space: nowrap; }
 	.prog-hint .tl-bubble { margin: 0; justify-self: stretch; }
 	.prog-hint .secondary { min-height: 44px; padding-inline: 14px; }
-	.ok-mark { font-size: 14px; font-weight: 600; color: var(--success-ink); min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
+	.ok-mark { font-size: var(--fs-md); font-weight: 600; color: var(--success-ink); min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
 	.ok-mark :global(svg) { width: 16px; height: 16px; }
 
 	.steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
@@ -2255,7 +2252,7 @@
 	.addkg { margin-top: 10px; gap: 6px; border-style: dashed; background: transparent; }
 	.addkg :global(svg) { width: 18px; height: 18px; }
 	.stepper { display: grid; gap: 4px; }
-	.lbl { font-size: 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+	.lbl { font-size: var(--fs-xs); color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--control-border); border-radius: var(--radius-control); overflow: hidden; background: var(--bg); }
 	.row input { border: 0; border-radius: 0; text-align: center; font: 700 20px var(--font-sans); padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; font-size: 24px; background: var(--soft); }
@@ -2264,7 +2261,7 @@
 	/* Einheit unter der Zahl statt daneben: bei 360 px blieben neben „kg“ sonst nur gut 30 px für „62,5“ (G) */
 	.fld { position: relative; display: block; min-width: 0; cursor: text; }
 	.fld input { height: 100%; min-height: 0; padding: 0 2px 13px; font-size: 19px; }
-	.unit { position: absolute; inset: auto 0 5px; text-align: center; pointer-events: none; font-size: 11px; line-height: 13px; font-weight: 600; color: var(--mute); white-space: nowrap; }
+	.unit { position: absolute; inset: auto 0 5px; text-align: center; pointer-events: none; font-size: var(--fs-xs); line-height: 13px; font-weight: 600; color: var(--mute); white-space: nowrap; }
 	/* Im verbundenen Stepper würde Skalieren abgeschnitten: stattdessen tönen */
 	.row .st:active { transform: none; background: color-mix(in oklch, var(--soft), var(--ink) 12%); }
 	.tap { margin: 12px 0 0; }
@@ -2276,7 +2273,7 @@
 	.plusbtn { min-height: 56px; padding: 0; background: transparent; border-style: dashed; }
 	.plusbtn :global(svg) { width: 20px; height: 20px; }
 	.plusbtn.none { border-color: var(--border); color: var(--mute); }
-	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: 16px; border-width: 2px; }
+	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: var(--fs-lg); border-width: 2px; }
 	.set small { font: 500 12px var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
 	.set[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 	.set .eff { font-weight: 600; opacity: .85; }
@@ -2293,10 +2290,10 @@
 	.stepchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 	.stepchips :global(.tl-chip) { padding: 0; font-variant-numeric: tabular-nums; }
 	.drops { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-	.drops li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--soft); border-radius: var(--radius-control); font-size: 15px; }
+	.drops li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--soft); border-radius: var(--radius-control); font-size: var(--fs-base); }
 	.drops li span { flex: 1; min-width: 0; }
 	.drops button { flex: none; padding: 0 10px; }
-	.budget { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); font-size: 14px; }
+	.budget { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); font-size: var(--fs-md); }
 	.budget p { margin: 0; }
 	.budget ul { margin: 0; padding-left: 18px; color: var(--mute); }
 	.it.ok .setrow { margin-top: 10px; }
@@ -2314,13 +2311,13 @@
 	/* Zahlen je Theme (R4): Schrift, Gewicht, Laufweite und Größe über --num-* */
 	.tm { position: relative; font: var(--num-weight) var(--num-xl)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 	/* „Anpassen“ öffnet die Dauer-Knöpfe (E8): Textknopf mit 44 px Trefferfläche im Ring */
-	.tot { position: relative; margin-top: 4px; font-size: 14px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-	.of { position: relative; min-height: 44px; margin-bottom: -16px; padding: 0 10px; background: transparent; border: 0; font-size: 14px; font-weight: 600; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+	.tot { position: relative; margin-top: 4px; font-size: var(--fs-md); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.of { position: relative; min-height: 44px; margin-bottom: -16px; padding: 0 10px; background: transparent; border: 0; font-size: var(--fs-md); font-weight: 600; color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 	.actline { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 	.actline span { flex: 1; min-width: 0; font-weight: 600; }
 	.actline :global(.act-ico) { width: 22px; height: 22px; flex: none; color: var(--icon); }
 	.tbtns { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 10px; width: 100%; }
-	.go { min-height: 52px; font-size: 17px; gap: 8px; }
+	.go { min-height: 52px; font-size: var(--fs-xl); gap: 8px; }
 	.go :global(svg) { width: 20px; height: 20px; }
 	.box :global(svg), .info :global(svg) { width: 22px; height: 22px; }
 	.st :global(svg) { width: 20px; height: 20px; }
@@ -2336,21 +2333,21 @@
 	.add { min-height: 44px; border-style: dashed; background: transparent; gap: 6px; }
 	.add :global(svg), .addpart :global(svg) { width: 18px; height: 18px; flex: none; }
 	.rm { min-height: 44px; background: transparent; color: var(--destructive-ink); }
-	.skip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px dashed var(--line); border-radius: var(--radius-control); font-size: 14px; color: var(--mute); }
+	.skip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px dashed var(--line); border-radius: var(--radius-control); font-size: var(--fs-md); color: var(--mute); }
 	.skip button { min-height: 44px; flex: none; }
 	.skip.on { border-style: solid; }
 
 	.fin { margin-top: 16px; display: grid; gap: 16px; }
 	.fin h2 { font: var(--page-title-weight, 700) 22px/1.15 var(--font-heading); margin: 0; }
-	.kpis { margin: -8px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+	.kpis { margin: -8px 0 0; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.kpis span { white-space: nowrap; }
-	.fin label { display: grid; gap: 6px; font-size: 15px; }
+	.fin label { display: grid; gap: 6px; font-size: var(--fs-base); }
 	.fin p { margin: 0; }
 	.fin :global(.fin-sh) { --sv-size: 34px; }
 	.finacc :global(.act-ico) { width: 22px; height: 22px; }
 	.partbody { display: grid; gap: 10px; }
 	.overq { display: grid; gap: 8px; }
-	.overq p { margin: 0; font-size: 14px; }
+	.overq p { margin: 0; font-size: var(--fs-md); }
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.addpart { justify-self: start; gap: 6px; }
 	/* Feste Leiste wie die Schrittnavigation: „Zurück“ als Rahmen, „Einheit speichern“ als einzige Hauptaktion */
@@ -2363,12 +2360,12 @@
 	}
 	:global(html:has(main.finmain)) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: scale(0.98); }
-	.saveerr { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--destructive-ink); }
+	.saveerr { grid-column: 1 / -1; margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.discard { background: transparent; color: var(--mute); }
 
 	:global(.ctlsheet) h2 { font-size: 26px; }
 	:global(.ctlsheet) p { margin: 0 0 6px; }
-	:global(.ctlsheet) button { min-height: 52px; font-size: 17px; }
+	:global(.ctlsheet) button { min-height: 52px; font-size: var(--fs-xl); }
 	.big { display: grid; }
 	.big .num { font: var(--num-weight) calc(var(--num-xl) - 4px)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
@@ -2383,10 +2380,10 @@
 	.ovbar { display: block; height: 4px; margin-top: 6px; background: var(--soft); border-radius: 2px; overflow: hidden; max-width: 160px; }
 	.ovbar i { display: block; height: 100%; background: var(--primary); }
 	.ovfoot { display: grid; gap: 10px; }
-	.ovpause { display: block; margin: 2px 0 0 25px; padding: 0 0 0 22px; border-left: 2px dashed var(--line); font-size: 13px; line-height: 22px; color: var(--mute); }
+	.ovpause { display: block; margin: 2px 0 0 25px; padding: 0 0 0 22px; border-left: 2px dashed var(--line); font-size: var(--fs-sm); line-height: 22px; color: var(--mute); }
 	.ovtxt { display: grid; min-width: 0; }
-	.ovtxt b { font-size: 16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* Supersatz mit beiden Übungen (B5) */
-	.ovtxt small { font-size: 13px; color: var(--mute); font-weight: 400; }
+	.ovtxt b { font-size: var(--fs-lg); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* Supersatz mit beiden Übungen (B5) */
+	.ovtxt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
 
 	.rest {
 		position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 6; background: var(--ink); color: var(--bg);
@@ -2400,7 +2397,7 @@
 	/* Hauptaktion des Moments (B1): `.primary` bringt Schreibweise und Höhe der Hauptaktion (Korrektur B2, B22) */
 	.rest .skip { background: var(--rest-accent); border: 1px solid var(--rest-accent); color: var(--on-rest-accent); font-weight: 700; margin: 0; justify-content: center; box-shadow: none; }
 	.rest .num { font: var(--num-weight) var(--num-lg)/1 var(--num-font); letter-spacing: var(--num-tracking); white-space: nowrap; font-variant-numeric: tabular-nums; }
-	.rdone, .rnext { margin: 0; font-size: 15px; line-height: 1.3; }
+	.rdone, .rnext { margin: 0; font-size: var(--fs-base); line-height: 1.3; }
 	.rdone { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 	.rdone :global(svg) { width: 18px; height: 18px; flex: none; }
 	.rnext b { font-weight: 700; }
@@ -2413,7 +2410,7 @@
 	.rest.ending .skip { border: 2px solid currentColor; }
 	.rest.ending .rb span { background: var(--primary-foreground); }
 	.rest button { background: transparent; color: var(--bg); border-color: currentColor; min-height: 48px; }
-	.err { margin: 0; font-size: 14px; color: var(--destructive-ink); }
+	.err { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	@media (prefers-reduced-motion: reduce) {
 		.rest, .rest.show, .prog .seg i, .it, .timer:not(.running) .dial .fill { transition: none; }
 		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: none; }

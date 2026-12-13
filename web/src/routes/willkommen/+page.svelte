@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from '$lib/radioGroup.js';
 	// Onboarding (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4.3–4.6): freiwillige Fragen in kurzen
 	// Bildschirmen, dann ein Planvorschlag (PlanPreview) mit „Plan übernehmen“; der Standardplan ist nur die Alternative,
 	// „Später“ legt nichts an. Antworten speichern je Bildschirm lokal zuerst (Profil, Körperdaten, Trainingsprofil),
@@ -609,7 +610,7 @@
 				<div class="ob-q">
 					<p class="ob-qhead" id="ob-exp"><b>Wie lange trainierst du schon Kraft?</b>{@render info('exp', 'Erfahrung')}</p>
 					{@render why('Danach richtet sich die Vorgabe für die Zahl der Kraft-Einheiten [2]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
-					<div class="ob-cards" role="radiogroup" aria-labelledby="ob-exp">
+					<div class="ob-cards" role="radiogroup" use:radioGroup aria-labelledby="ob-exp">
 						{#each EXPERIENCE as o (o.key)}
 							<ChoiceCard title={o.label} checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)} />
 						{/each}
@@ -622,7 +623,7 @@
 				{#if Number(kraftView) === 1}<p class="ob-small" role="note">Leitlinien nennen mindestens 2× Kraft pro Woche.</p>{/if}
 				<div class="ob-q">
 					<span class="ob-lbl" id="ob-min">Minuten je Kraft-Einheit</span>
-					<div class="ob-chips" role="radiogroup" aria-labelledby="ob-min">
+					<div class="ob-chips" role="radiogroup" use:radioGroup aria-labelledby="ob-min">
 						{#each MINUTES as m (m)}
 							<Chip checked={minutesView === m} onclick={() => (form.minutes = m)}>{m}</Chip>
 						{/each}
@@ -744,7 +745,7 @@
 						<div class="ob-row"><span class="ob-lbl">Kraft: Tage pro Woche</span><Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" onchange={(v) => frame('kraft', v)} /></div>
 						<div class="ob-row"><span class="ob-lbl">Ausdauer: Tage pro Woche</span><Stepper value={String(result.frame.ausdauer)} min={0} max={6} label="Ausdauer: Tage pro Woche" onchange={(v) => frame('ausdauer', v)} /></div>
 						<span class="ob-lbl" id="ob-fmin">Minuten je Kraft-Einheit</span>
-						<div class="ob-chips" role="radiogroup" aria-labelledby="ob-fmin">
+						<div class="ob-chips" role="radiogroup" use:radioGroup aria-labelledby="ob-fmin">
 							{#each MINUTES as m (m)}<Chip checked={result.frame.minutes === m} onclick={() => frame('minutes', m)}>{m}</Chip>{/each}
 						</div>
 						{#if result.frame.kraft === 2}
@@ -818,37 +819,37 @@
 	.ob :global(.ob-head.tl-page-head--sub > .tl-page-title) { grid-column: 1 / -1; min-width: 0; }
 	.ob :global(.ob-head.tl-page-head--sub > .tl-page-eyebrow) { justify-self: end; text-align: end; }
 	.ob-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; margin-top: 4px; }
-	.ob-count { font-size: 14px; color: var(--mute); font-variant-numeric: tabular-nums; }
+	.ob-count { font-size: var(--fs-md); color: var(--mute); font-variant-numeric: tabular-nums; }
 	.ob-later { justify-self: end; }
 	.ob-progress { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--muted); border: 1px solid var(--control-border); overflow: hidden; }
 	.ob-progress i { display: block; height: 100%; background: var(--primary); }
 	.ob-body { display: grid; gap: var(--section-gap); margin-top: var(--section-gap); }
-	.ob-lead { margin: 0; font-size: 17px; line-height: 1.45; }
-	.ob-note, .ob-small { margin: 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
-	.ob-text { margin: 0; font-size: 15px; line-height: 1.5; }
+	.ob-lead { margin: 0; font-size: var(--fs-xl); line-height: 1.45; }
+	.ob-note, .ob-small { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--mute); }
+	.ob-text { margin: 0; font-size: var(--fs-base); line-height: 1.5; }
 	.ob-stages { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-	.ob-stages li { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; }
-	.ob-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--control-border); font-size: 14px; font-variant-numeric: tabular-nums; }
+	.ob-stages li { display: flex; align-items: center; gap: 12px; font-size: var(--fs-lg); font-weight: 600; }
+	.ob-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--control-border); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 	.ob-alt { justify-self: start; }
-	.ob-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
+	.ob-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--fs-base); line-height: 1.45; }
 	.ob-consent { display: grid; gap: 8px; padding: var(--card-pad); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
 	.ob-small a { color: var(--primary-ink); font-weight: 600; }
-	.ob-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: 15px; }
-	.ob-qhead { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, auto); align-items: center; column-gap: 4px; font-size: 16px; line-height: 1.4; }
+	.ob-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: var(--fs-base); }
+	.ob-qhead { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, auto); align-items: center; column-gap: 4px; font-size: var(--fs-lg); line-height: 1.4; }
 	.ob-q { display: grid; gap: 8px; }
 	.ob-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-	.ob-lbl { font-weight: 600; font-size: 16px; }
+	.ob-lbl { font-weight: 600; font-size: var(--fs-lg); }
 	.ob-cards { display: grid; gap: 8px; }
 	.ob-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 	.ob-chips.ob-wrap { display: flex; flex-wrap: wrap; }
 	.ob-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 	.ob-full { grid-column: 1 / -1; }
-	.ob-field { display: grid; gap: 4px; font-size: 15px; font-weight: 600; align-content: start; }
+	.ob-field { display: grid; gap: 4px; font-size: var(--fs-base); font-weight: 600; align-content: start; }
 	.ob-field input { width: 100%; font-size: 16px; font-weight: 400; }
 	.ob-unit { position: relative; display: block; }
 	.ob-unit input { padding-right: 44px; }
 	.ob-unit > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 400; color: var(--mute); pointer-events: none; }
-	.ob-err { font-size: 13px; font-weight: 400; color: var(--destructive-ink); }
+	.ob-err { font-size: var(--fs-sm); font-weight: 400; color: var(--destructive-ink); }
 	.ob-field .ob-small { font-weight: 400; }
 	.ob-goalrow { display: grid; gap: 4px; margin-top: 8px; }
 	.ob-rest { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--card); }
@@ -856,7 +857,7 @@
 	.ob-racts button { flex: 1 1 auto; }
 	.ob-del { justify-self: start; gap: 6px; color: var(--destructive-ink); }
 	.ob-week { list-style: none; margin: 0; padding: 0 var(--card-pad); display: grid; border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
-	.ob-week li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; overflow-wrap: anywhere; }
+	.ob-week li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--fs-base); overflow-wrap: anywhere; }
 	.ob-week li:first-child { border-top: 0; }
 	.ob-week b { color: var(--mute); }
 	.ob-week .rest span, .ob-week small { color: var(--mute); }
@@ -868,7 +869,7 @@
 	}
 	.ob-bin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.ob-bin button { width: 100%; }
-	.ob-msg { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 1.4; color: var(--destructive-ink); }
+	.ob-msg { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--destructive-ink); }
 	.ob-msg.ob-off { color: var(--mute); }
 	.ob-msg :global(svg) { width: 16px; height: 16px; flex: none; }
 	.ob-bubble { margin-top: -4px; }

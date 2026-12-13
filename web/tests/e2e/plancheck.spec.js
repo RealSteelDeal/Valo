@@ -6,7 +6,7 @@ const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const sheet = (page, name) => page.getByRole('dialog', { name, exact: true });
-const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}:`) });
+const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`– ${name}:`) });
 const settled = (page) => page.waitForFunction(() => !document.body.style.overflow && !document.querySelector('[role=dialog]'));
 
 // Wochenplan wie nach der Migration, der Mittwoch-Eintrag aber ohne Feld `optional` (älterer Stand: Ausdauer = Bonus)

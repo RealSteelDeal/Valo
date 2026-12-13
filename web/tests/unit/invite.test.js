@@ -95,7 +95,7 @@ test('Zeilen: offen, abgelaufen, angenommen mit Reset-Code, gelöschtes Konto', 
 const err = (status, data = {}, message = '') => Object.assign(new Error(message), { status, response: { status, message, data } });
 
 test('Fehlertexte: Codes des Servers, Limit, offline', () => {
-	assert.equal(inviteError(err(0)), 'Keine Verbindung – mit Netz nochmal versuchen.');
+	assert.equal(inviteError(err(0)), 'Keine Verbindung – mit Netz noch einmal versuchen.');
 	assert.equal(inviteError(err(409, { invite: { code: 'invite_quota' } })), 'Keine Einladung mehr frei.');
 	assert.match(inviteError(err(409, { invite: { code: 'invite_closed' } }, 'Eingeladene können sich noch nicht registrieren')), /registrieren/);
 	assert.match(inviteError(err(404, { user: { code: 'reset_target' } })), /eingeladen/);

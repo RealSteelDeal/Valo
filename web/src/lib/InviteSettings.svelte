@@ -124,16 +124,16 @@
 
 <style>
 	.inv { display: grid; gap: 10px; }
-	.inv p { margin: 0; font-size: 14px; }
-	.inv .free b { font-size: 16px; }
+	.inv p { margin: 0; font-size: var(--fs-md); }
+	.inv .free b { font-size: var(--fs-lg); }
 	.inv > button { justify-self: start; gap: 6px; }
 	.inv > button :global(svg) { width: 18px; height: 18px; flex: none; }
-	.lock { font-size: 13px; }
+	.lock { font-size: var(--fs-sm); }
 	.rows { list-style: none; margin: 0; padding: 0; display: grid; }
 	.rows li { display: grid; gap: 2px; padding: 8px 0; min-height: var(--row-min-sub); border-top: 1px solid var(--border); }
 	.rows li:first-child { border-top: 0; }
-	.rows .t { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
-	.rows .s { font-size: 13px; overflow-wrap: anywhere; }
+	.rows .t { font-weight: 600; font-size: var(--fs-base); overflow-wrap: anywhere; }
+	.rows .s { font-size: var(--fs-sm); overflow-wrap: anywhere; }
 	.rows button { justify-self: start; }
 	.rows li[data-state='expired'] .t { color: var(--mute); }
 </style>

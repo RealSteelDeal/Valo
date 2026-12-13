@@ -121,3 +121,25 @@ func TestCacheControlRule(t *testing.T) {
 		t.Errorf("Schrift: %q", got)
 	}
 }
+
+func TestSecurityHeaders(t *testing.T) {
+	for _, target := range []string{"/", "/api/about", "/_/"} {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		rec := httptest.NewRecorder()
+		e := new(core.RequestEvent)
+		e.Request = req
+		e.Response = rec
+		_ = SecurityHeaders(e)
+		h := rec.Header()
+		if !strings.HasPrefix(h.Get("Strict-Transport-Security"), "max-age=") || h.Get("Referrer-Policy") == "" || !strings.Contains(h.Get("Permissions-Policy"), "camera=()") {
+			t.Errorf("%s: Header fehlen: %v", target, h)
+		}
+		csp := h.Get("Content-Security-Policy")
+		if target == "/_/" && csp != "" {
+			t.Errorf("/_/ bekommt fremde CSP: %q", csp)
+		}
+		if target != "/_/" && !strings.Contains(csp, "frame-ancestors 'none'") {
+			t.Errorf("%s: frame-ancestors fehlt: %q", target, csp)
+		}
+	}
+}

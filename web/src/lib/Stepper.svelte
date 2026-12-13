@@ -43,6 +43,6 @@
 	.val { flex: 1; min-width: 72px; position: relative; display: flex; }
 	.val input { width: 100%; height: 48px; text-align: center; font: 600 18px var(--font-sans); font-variant-numeric: tabular-nums; padding: 0 28px 0 8px; }
 	.val:not(:has(.unit)) input { padding: 0 8px; }
-	.unit { position: absolute; right: 10px; top: 50%; translate: 0 -50%; font-size: 14px; color: var(--mute); pointer-events: none; }
+	.unit { position: absolute; right: 10px; top: 50%; translate: 0 -50%; font-size: var(--fs-md); color: var(--mute); pointer-events: none; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

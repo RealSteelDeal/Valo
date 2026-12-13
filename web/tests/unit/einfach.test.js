@@ -71,7 +71,7 @@ test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss un
 
 test('Dubletten in der Einheit: kein Schrittzähler im Kopf, Übersicht ohne doppelten Bereichsnamen', () => {
 	assert.doesNotMatch(einheit, /`Schritt \$\{stepIdx \+ 1\}/);
-	assert.match(einheit, /aria-label="Übersicht, Schritt \{stepIdx \+ 1\} von \{steps\.length\}"/);
+	assert.match(einheit, /aria-label="\{stepIdx \+ 1\}\/\{steps\.length\} Übersicht: Schritt \{stepIdx \+ 1\} von \{steps\.length\}"/);
 	assert.match(einheit, /crumbName\(cur, titleOf\(cur\)\)/);
 	assert.match(einheit, /crumbName\(st, titleOf\(st\)\)/);
 	// gegen den Blockhinweis, der im Schritt sichtbar dasteht (Review E8: in späteren Schritten steht er hinter dem Info-Knopf)

@@ -84,7 +84,7 @@ test('Übersicht: Pausen und Wechsel zwischen den Schritten, Anteil je Schritt, 
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await goToStep(page, 'Beinpresse');
 	await logSets(page, 'Beinpresse', 1);
-	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	await expect(ov.locator('.ovrow').first()).toContainText('weggelassen');
 	const pauses = ov.locator('.ovpause');
@@ -280,7 +280,7 @@ test('Weggelassener Schritt: „Danach“ und Übersicht nennen den nächsten ni
 	await goToStep(page, 'Aufwärmen');
 	await expect(page.locator('.then b')).toHaveText('Beinpresse + Latzug');
 	await expect(page.locator('.then .tp')).toContainText('erst 90 s Pause');
-	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	await expect(ov.locator('.ovlist > li')).toHaveCount(7);
 	await expect(ov.locator('.ovlist > li').nth(0).locator('.ovpause')).toHaveText('Wechsel · 90 s'); // Aufwärmen → Kraft
@@ -293,7 +293,7 @@ test('Rückgängig-Hinweis verdeckt in der Übersicht nicht „Training beenden�
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await logSets(page, 'Beinpresse', 1);
-	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	const end = ov.getByRole('button', { name: 'Training beenden' });
 	const toast = page.locator('[data-undo-toast]');

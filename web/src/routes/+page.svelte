@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from '$lib/radioGroup.js';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto, afterNavigate } from '$app/navigation';
@@ -736,6 +737,14 @@
 						</li>
 					{/each}
 				</ol>
+				<!-- Legende der Tageskreise (Prüfung C7); Screenreader hören es schon am Tag -->
+				{#if days.some((d) => d.planned || d.kind)}
+					<p class="dlegend" aria-hidden="true">
+						{#if days.some((d) => d.planned === 'kraft')}<span class="lg" data-lg="kraft">Kraft geplant</span>{/if}
+						{#if days.some((d) => d.planned === 'ausdauer')}<span class="lg" data-lg="ausdauer">Ausdauer geplant</span>{/if}
+						<span class="lg" data-lg="done">erledigt</span>
+					</p>
+				{/if}
 				{#if fresh}
 					<!-- steht der Plan schon als Satz im Kopf, nicht noch einmal (Ebene 1, Regel 8) -->
 					{#if pline && !sentence}<p class="wline" data-testid="week-line">{pline}</p>{/if}
@@ -846,7 +855,7 @@
 			{#if !lastOnCard}
 			<ul class="rowbox recent">
 				<li class:tl-stagger={firstLoad} style:--stagger={firstLoad ? `${staggerDelay(0)}ms` : null}>
-					<a href={entryHref(last)} aria-label="Zuletzt: Einheit vom {fmtDate(last.started)} öffnen">
+					<a href={entryHref(last)} aria-label="Zuletzt: {fmtDate(last.started)} · {last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} – Einheit öffnen">
 						<History class="ico" aria-hidden="true" />
 						<span class="txt">
 							<b>Zuletzt: {fmtDate(last.started)} · {last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}</b>
@@ -886,7 +895,7 @@
 					</li>
 				{/each}
 			</ol>
-			<div class="mopts" role="radiogroup" aria-label="Wann nachholen?">
+			<div class="mopts" role="radiogroup" use:radioGroup aria-label="Wann nachholen?">
 				{#each moveView.options as o, i (o.key)}
 					<ChoiceCard title={o.label} hint={o.text} checked={moveChoice === i} onclick={() => (moveChoice = i)}>
 						{#if o.pick}<span class="mtag">Vorschlag</span>{/if}
@@ -930,11 +939,11 @@
 	.login .passkey { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 	.login .passkey :global(svg) { width: 18px; height: 18px; }
 	.invite-note { display: grid; justify-items: center; gap: 2px; text-align: center; }
-	.invite-note p { margin: 0; font-size: 14px; }
+	.invite-note p { margin: 0; font-size: var(--fs-md); }
 	.legal { display: flex; justify-content: center; gap: 16px; }
-	.legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mute); font-size: 15px; }
-	.err { color: var(--destructive-ink); margin: 0; font-size: 14px; }
-	label { display: grid; gap: 4px; font-size: 15px; }
+	.legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mute); font-size: var(--fs-base); }
+	.err { color: var(--destructive-ink); margin: 0; font-size: var(--fs-md); }
+	label { display: grid; gap: 4px; font-size: var(--fs-base); }
 	.brand { font-size: 56px; margin: 0; color: var(--heading); }
 	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
@@ -961,7 +970,12 @@
 	:global(.wchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 	.days li { display: grid; gap: 6px; justify-items: center; }
-	.dl { font-size: 12px; font-weight: 600; color: var(--mute); }
+	.dlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -4px 0 0; font-size: var(--fs-xs); color: var(--muted-foreground); }
+	.lg { display: inline-flex; align-items: center; gap: 5px; }
+	.lg::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 2px dashed var(--primary); box-sizing: border-box; }
+	.lg[data-lg='ausdauer']::before { border-color: var(--info); }
+	.lg[data-lg='done']::before { border-style: solid; border-color: var(--primary); background: var(--primary-soft); }
+	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--mute); }
 	.dm { position: relative; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--font-sans); border: 2px solid transparent; background: var(--soft); }
 	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-style: dashed; background: transparent; }
 	.days li[data-planned='kraft'] .dm { border-color: var(--primary); }
@@ -973,28 +987,28 @@
 	/* durchgezogen, auch wenn der Tag geplant war (sonst bliebe der gestrichelte Rand von data-planned) */
 	.days li[data-kind='kraft'] .dm { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); border-style: solid; }
 	.days li[data-kind='ausdauer'] .dm { background: var(--info-soft); color: var(--info-ink); border-color: var(--info); border-style: solid; }
-	.wline { margin: 0; font-size: 15px; line-height: 1.4; color: var(--foreground); }
+	.wline { margin: 0; font-size: var(--fs-base); line-height: 1.4; color: var(--foreground); }
 	/* Ringe (Variante C): Werte auf zwei Zeilen in der Ringfarbe, darunter der Satz */
 	.wrings { display: flex; align-items: center; gap: 12px; }
 	.wlegend { flex: 1; min-width: 0; display: grid; gap: 3px; }
-	.wrings .wline { display: grid; gap: 2px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+	.wrings .wline { display: grid; gap: 2px; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
 	.wrings .wline [data-part='kraft'] { color: var(--primary-ink); }
 	.wrings .wline [data-part='zone2'] { color: var(--info-ink); }
-	.wstat { margin: 0; font-size: 13px; line-height: 1.35; color: var(--mute); }
+	.wstat { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); }
 	.catchup { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; width: auto; min-height: var(--row-min-sub); margin: 0 calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); padding: 8px var(--card-pad); border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--card-radius) var(--card-radius); background: var(--muted); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
 	.catchup:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
 	.ctx { flex: 1; display: grid; gap: 2px; min-width: 0; }
-	.ctx b { font-size: 15px; }
-	.ctx small { font-size: 13px; line-height: 1.35; color: var(--mute); }
-	.cgo { font-size: 14px; font-weight: 600; color: var(--primary-ink); }
+	.ctx b { font-size: var(--fs-base); }
+	.ctx small { font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); }
+	.cgo { font-size: var(--fs-md); font-weight: 600; color: var(--primary-ink); }
 	.catchup :global(.cchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.msheet { display: grid; gap: 14px; }
-	.mlead { margin: 0; font-size: 15px; line-height: 1.45; }
+	.mlead { margin: 0; font-size: var(--fs-base); line-height: 1.45; }
 	.mstrip { margin: 2px 0; }
 	.days.mstrip li[data-moved][data-planned] .dm { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 	.mopts { display: grid; gap: 8px; }
-	.mtag { justify-self: start; margin-top: 4px; padding: 2px 6px; border-radius: var(--chip-radius); background: var(--primary-soft); color: var(--primary-ink); font-size: 11px; font-weight: 700; }
-	.mnote { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 13px; line-height: 1.4; color: var(--mute); }
+	.mtag { justify-self: start; margin-top: 4px; padding: 2px 6px; border-radius: var(--chip-radius); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 700; }
+	.mnote { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--mute); }
 	.mnote :global(svg) { flex: none; margin-top: 1px; }
 	/* Hauptaktion fest unten im Sheet (Ebene 2), wie .pbar */
 	.mbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
@@ -1004,8 +1018,8 @@
 	.otherrow { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px var(--card-pad); color: var(--ink); text-decoration: none; }
 	.otherrow:active { background: var(--soft); }
 	.otherrow .txt { flex: 1; display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
-	.otherrow .txt b { font-size: 16px; font-weight: 600; }
-	.otherrow .txt small { font-size: 13px; color: var(--mute); }
+	.otherrow .txt b { font-size: var(--fs-lg); font-weight: 600; }
+	.otherrow .txt small { font-size: var(--fs-sm); color: var(--mute); }
 	.otherrow :global(.ico) { width: 20px; height: 20px; color: var(--primary-ink); flex: none; }
 	.otherrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.adopted { margin: 10px 2px 0; }
@@ -1015,41 +1029,41 @@
 	.done-list a { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; }
 	.done-list a:active { background: var(--soft); }
 	.dtx { flex: 1; display: grid; gap: 2px; min-width: 0; line-height: 1.25; }
-	.dtx b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
-	.dtx small { font-size: 14px; color: var(--mute); }
+	.dtx b { font-size: var(--fs-xl); font-weight: 600; overflow-wrap: anywhere; }
+	.dtx small { font-size: var(--fs-md); color: var(--mute); }
 	.dtx .nw { white-space: nowrap; }
 	.dtx .tl-eyebrow { color: var(--success-ink); }
 	.done-list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.again { display: flex; align-items: center; gap: 8px; padding: 0 10px 12px 14px; }
 	:global(.start-tip) { margin-top: var(--section-gap); }
 	:global(.tpl) h3 { margin: 0; font: var(--card-title-weight) 22px/1.05 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); color: var(--heading); overflow-wrap: break-word; }
-	.meta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
-	.flow { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
+	.meta { display: flex; align-items: center; gap: 4px; font-size: var(--fs-md); font-weight: 600; color: var(--mute); }
+	.flow { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); }
 	.startrow { display: flex; align-items: center; gap: 8px; }
 	.exs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-	.exs li { font-size: 13px; line-height: 1.3; padding: 4px 8px; border-radius: var(--chip-radius); background: var(--muted); color: var(--foreground); }
-	.livenote { margin: 0; font-size: 15px; color: var(--mute); }
+	.exs li { font-size: var(--fs-sm); line-height: 1.3; padding: 4px 8px; border-radius: var(--chip-radius); background: var(--muted); color: var(--foreground); }
+	.livenote { margin: 0; font-size: var(--fs-base); color: var(--mute); }
 	/* Zeilen und Zeilengruppen (Gewicht, Weitere Routinen, Zuletzt) sind keine Karten (Ebene 1, Regel 3), sie sehen
 	   nur so begrenzt aus wie die Akkordeon-Gruppen der Einstellungen */
 	.rowbox { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 	.recent { list-style: none; padding: 0; margin: var(--section-gap) 0 0; overflow: hidden; }
-	.recent li a { display: flex; align-items: center; gap: 12px; padding: 8px var(--card-pad); font-size: 15px; color: var(--ink); text-decoration: none; min-height: var(--row-min-sub); }
+	.recent li a { display: flex; align-items: center; gap: 12px; padding: 8px var(--card-pad); font-size: var(--fs-base); color: var(--ink); text-decoration: none; min-height: var(--row-min-sub); }
 	.recent li a:active { background: var(--soft); }
 	.recent .txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
 	.recent .txt b { font-weight: 600; }
 	.recent :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	.recent :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.recent .sh { color: var(--mute); font-size: 14px; }
+	.recent .sh { color: var(--mute); font-size: var(--fs-md); }
 	.quick { display: flex; align-items: center; gap: 8px; min-height: var(--row-min-sub); padding: 8px 8px 8px var(--card-pad); }
 	.qtxt { flex: 1; min-width: min-content; display: grid; gap: 2px; line-height: 1.25; }
-	.qtxt small { font-size: 13px; color: var(--mute); }
+	.qtxt small { font-size: var(--fs-sm); color: var(--mute); }
 	.quick :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	/* Beschriftung nie schmaler als ihr längstes Wort (bei 360 px schob sich sonst das Feld darüber) */
-	.qlabel { display: block; font-size: 15px; font-weight: 600; }
+	.qlabel { display: block; font-size: var(--fs-base); font-weight: 600; }
 	.kgfield { position: relative; flex: 0 1 104px; min-width: 88px; }
 	.kgfield input { width: 100%; padding-right: 32px; font-weight: 600; color: var(--ink); }
 	.kgfield input::placeholder { font-weight: 400; }
-	.kgfield .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--muted-foreground); pointer-events: none; }
+	.kgfield .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: var(--fs-base); color: var(--muted-foreground); pointer-events: none; }
 	.quick .secondary { flex: none; padding: 0 14px; }
 	.qerr { margin: 0; padding: 0 var(--card-pad) 8px; }
 	/* Schnellzugriff: Gruppenbeschriftung mit Blitz, gestrichelter Rand = anpassbar, Zeilen mit Trennlinie */
@@ -1061,9 +1075,9 @@
 	.qedit { margin-top: 2px; }
 	.qsheet { display: grid; gap: 10px; }
 	.qlist :global(.tl-setting) { padding-left: var(--card-pad); padding-right: var(--card-pad); }
-	.qsheet p { margin: 0; font-size: 15px; }
-	.qsheet .qfoot, .qsheet .qfull { font-size: 14px; }
-	.bodyrow { display: flex; align-items: center; gap: 10px; min-height: var(--row-min); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; font-size: 15px; }
+	.qsheet p { margin: 0; font-size: var(--fs-base); }
+	.qsheet .qfoot, .qsheet .qfull { font-size: var(--fs-md); }
+	.bodyrow { display: flex; align-items: center; gap: 10px; min-height: var(--row-min); padding: 10px var(--card-pad); color: var(--ink); text-decoration: none; font-size: var(--fs-base); }
 	.bodyrow:active { background: var(--soft); }
 	.bodyrow .txt { flex: 1; }
 	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
@@ -1071,13 +1085,13 @@
 	.bodyrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.lockedrow .unlock { flex: none; color: var(--info-ink); font-weight: 600; }
 	.switch { display: grid; gap: 10px; }
-	.switch p { margin: 0; font-size: 15px; }
+	.switch p { margin: 0; font-size: var(--fs-base); }
 
 	/* D11 b: Glanz über das Band der Heute-Karte (nur als Teil von D3 b): gleiche Lage und Kante wie .tl-hero::before */
 	.hero-gloss { position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise)); clip-path: var(--hero-band-clip); overflow: hidden; pointer-events: none; z-index: 1; }
 	.hero-gloss i { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--primary-foreground) 70%, transparent) 50%, transparent 80%); }
 	/* D15 c: Wisch in --success-soft (600 ms), Endzustand = voll (keine Füllung über das Ende hinaus nötig) */
-	.sync.upl { position: relative; isolation: isolate; width: fit-content; padding: 4px 10px; border-radius: var(--radius-control); font-size: 14px; font-weight: 600; color: var(--success-ink); gap: 6px; }
+	.sync.upl { position: relative; isolation: isolate; width: fit-content; padding: 4px 10px; border-radius: var(--radius-control); font-size: var(--fs-md); font-weight: 600; color: var(--success-ink); gap: 6px; }
 	.sync.upl::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--success-soft); transform-origin: left center; animation: upl-wipe 600ms var(--ease-out) backwards; }
 	.sync.upl :global(svg) { width: 18px; height: 18px; }
 	@keyframes upl-wipe { from { transform: scaleX(0); } }

@@ -185,7 +185,7 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 	await expect(h).toHaveText('Beinpresse + Latzug');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 
-	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	await expect(ov.locator('.ovrow')).toHaveCount(7);
 	await expect(ov.locator('.ovrow[aria-current="step"]')).toContainText('1/4 Sätze');
@@ -248,10 +248,10 @@ test('Satz antippen ändert ihn, Rückgängig nimmt ihn zurück, Pause ±15 s', 
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
 	const rest = page.locator('.rest.show');
 	await expect(rest).toContainText(/Pause 1:1\d/);
-	await rest.getByRole('button', { name: 'Pause 15 Sekunden länger' }).click();
+	await rest.getByRole('button', { name: '+15 s: Pause länger' }).click();
 	await expect(rest).toContainText(/Pause 1:[23]\d/);
-	await rest.getByRole('button', { name: 'Pause 15 Sekunden kürzer' }).click();
-	await rest.getByRole('button', { name: 'Pause 15 Sekunden kürzer' }).click();
+	await rest.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
+	await rest.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
 	await expect(rest).toContainText(/Pause 1:0\d|Pause 0:5\d/);
 	await rest.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('.rest.show')).toHaveCount(0);
@@ -576,7 +576,7 @@ test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }
 	await expect(bar.locator('.stepinfo')).toHaveCSS('font-size', '13px');
 	// Der Schrittzähler steht einmal, unten in „Übersicht“; der Kopf zeigt Sätze statt „Schritt n/m“
 	await expect(bar).not.toContainText(/Schritt \d/);
-	await expect(page.getByRole('button', { name: /^Übersicht, Schritt \d+ von \d+$/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^\d+\/\d+ Übersicht: Schritt \d+ von \d+$/ })).toBeVisible();
 	const tall = (await bar.boundingBox()).height;
 	expect(tall).toBeLessThan(90);
 	await page.mouse.wheel(0, 1500);
@@ -672,7 +672,7 @@ test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben war
 
 test('Sheet: nach unten ziehen schließt, kurzer Zug federt zurück, Inhalt bleibt beim Ausblenden', async ({ page }) => {
 	await startKraft(page);
-	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	await expect(ov).toBeVisible();
 	await page.waitForTimeout(600);

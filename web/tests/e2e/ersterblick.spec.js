@@ -179,7 +179,7 @@ test('Erster Blick (neu): Einheit, erster Schritt – eine Hauptaktion, Zähler 
 	// Dubletten (Konzept 3.2): kein „Schritt 1/7“ im Kopf, Bereichsname nicht noch einmal über dem gleichen Titel,
 	// der fast gleiche Übungshinweis nicht unter dem Blockhinweis
 	await expect(page.locator('header.bar')).not.toContainText(/Schritt \d/);
-	await expect(page.getByRole('button', { name: /^Übersicht, Schritt 1 von \d+$/ })).toContainText(/^1\/\d+Übersicht$/);
+	await expect(page.getByRole('button', { name: /^1\/\d+ Übersicht: Schritt 1 von \d+$/ })).toContainText(/^1\/\d+Übersicht$/);
 	await expect(page.locator('.crumb')).toHaveText(/^\s*10 min$/);
 	await expect(page.locator('.bhint')).toHaveText('Puls langsam hochfahren, locker bleiben.');
 	await expect(page.locator('.step .hint')).toHaveCount(0);
@@ -303,7 +303,7 @@ test('Erster Blick: Einheit – je Moment genau eine gefüllte Hauptaktion (B1)'
 	await one('Übergangs-Pause nach dem Timer', /^Weiter zu /);
 	// „Weiter“ im Panel so hoch wie ±15 s daneben (≥ 48 px), nicht durch den Rand des Block-„.skip“ gestaucht
 	const hgt = async (name) => (await page.locator('.rest.show').getByRole('button', { name }).boundingBox()).height;
-	expect(await hgt(/^Weiter zu /)).toBe(await hgt('Pause 15 Sekunden kürzer'));
+	expect(await hgt(/^Weiter zu /)).toBe(await hgt('−15 s: Pause kürzer'));
 	expect(await hgt(/^Weiter zu /)).toBeGreaterThanOrEqual(48);
 	await page.setViewportSize({ width: 360, height: 640 });
 	await one('Übergangs-Pause bei 360', /^Weiter zu /);

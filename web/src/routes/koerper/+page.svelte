@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -558,8 +559,9 @@
 		</section>
 		{#if formMsg}<p class="mute small tmsg" role="status"><OkText text={formMsg.text} ok={formMsg.ok} saved ring={!entryFlashDay} /></p>{/if}
 	{:else}
-	<section class="card entry">
-		<SectionTitle icon={PencilLine} title="Eintragen" />
+	<!-- Prüfung B5: Abschnittstitel über der Karte (Titeltreppe, Karten ohne Icon), nicht gleichlautend mit der Hauptaktion; „Maße“ würde versal zu „MASSE“ -->
+	<SectionTitle icon={PencilLine} title="Messwerte" />
+	<section class="card entry" aria-label="Messwerte eintragen">
 		<form novalidate data-unsaved={formDirty ? '' : undefined} onfocusin={() => (formOpen = true)} onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="ehead">
 				<span class="wlab"><label class="wlabel" for="f-kg">Gewicht</label><small class="wlast">{lastText(lastKg, 'kg')}</small></span>
@@ -687,7 +689,7 @@
 			<!-- Wert-Auswahl erst ab zwei Werten (Einfach 3.4) -->
 			{#if metrics.length > 1}
 				<!-- Chips wählen genau einen Wert (Radio, Entscheidung „Körper“ 7. 12. 2026); eigene Messwerte hinter den Standardwerten -->
-				<div class="mchips" role="radiogroup" aria-label="Wert">
+				<div class="mchips" role="radiogroup" use:radioGroup aria-label="Wert">
 					{#each metrics as x (x.key)}<Chip checked={shown === x.key} onclick={() => (metric = x.key)}>{x.label}</Chip>{/each}
 				</div>
 			{/if}
@@ -859,7 +861,7 @@
 			{:else}
 				<div class="unitf">
 					<span id="unit-l" class="ulabel">Einheit</span>
-					<div class="chips" role="radiogroup" aria-labelledby="unit-l">
+					<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="unit-l">
 						{#each MORE_UNITS as u (u)}<Chip checked={av.unit === u} onclick={() => (av.unit = u)}>{unitLabel(u)}</Chip>{/each}
 					</div>
 				</div>
@@ -894,16 +896,16 @@
 	section { margin-top: var(--section-gap); }
 
 	.entry form { display: grid; gap: 12px; }
-	label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); min-width: 0; }
+	label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); min-width: 0; }
 	label input, label select { width: 100%; min-width: 0; font-weight: 600; color: var(--ink); }
 	.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 	.grid2 .wide { grid-column: 1 / -1; }
 	.more .grid2 { margin-bottom: 8px; }
 	.more[hidden] { display: none; }
-	.small { font-size: 13px; margin: 0; }
+	.small { font-size: var(--fs-sm); margin: 0; }
 	/* Eintragen (N12, V8 b): Kopfzeile „Gewicht“ mit Datums-Chip, darunter Feld und Hauptaktion gleich hoch (--control-h-lg) */
 	.ehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-	.wlabel { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+	.wlabel { display: block; font-size: var(--fs-base); font-weight: 600; color: var(--ink); }
 	.datechip {
 		position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 10px;
 		border: 1px solid var(--control-border); border-radius: var(--chip-radius); background: var(--card); color: var(--foreground); font: 600 15px/1.2 var(--font-sans); white-space: nowrap;
@@ -916,7 +918,7 @@
 	.wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 	.kgfield { position: relative; display: block; min-width: 0; }
 	.kgfield input { width: 100%; height: var(--control-h-lg); padding-right: 40px; font-weight: 600; color: var(--ink); }
-	.kgunit { position: absolute; right: 12px; top: 50%; translate: 0 -50%; color: var(--muted-foreground); font-size: 16px; pointer-events: none; }
+	.kgunit { position: absolute; right: 12px; top: 50%; translate: 0 -50%; color: var(--muted-foreground); font-size: var(--fs-lg); pointer-events: none; }
 	.wrow .primary { height: var(--control-h-lg); min-height: var(--control-h-lg); padding: 0 18px; }
 	.moretoggle { justify-self: start; color: var(--foreground); }
 	.moretoggle :global(svg) { width: 18px; height: 18px; }
@@ -930,7 +932,7 @@
 	@keyframes entry-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 	@media (prefers-reduced-motion: reduce) { .todayrow.flash::before { animation: none; } }
 	.todayrow :global(.tico) { width: 20px; height: 20px; color: var(--icon); flex: none; margin-right: 8px; }
-	.ttext { flex: 1; min-width: 0; margin: 0; font-size: 15px; }
+	.ttext { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-base); }
 	.todayrow .tl-textbtn { flex: none; padding: 0 8px; }
 	.addday { display: inline-flex; align-items: center; gap: 2px; }
 	.addday :global(svg) { width: 16px; height: 16px; }
@@ -941,24 +943,24 @@
 	.nutri p.small { margin: 0 0 8px; line-height: 1.45; }
 	.erows { margin: 0 0 8px; display: grid; gap: 8px; }
 	.erows div { display: grid; gap: 2px; }
-	.erows dt { font-size: 13px; color: var(--mute); }
-	.erows dd { margin: 0; font-size: 16px; font-weight: 600; }
-	.erows dd .mute { font-weight: 400; font-size: 13px; }
+	.erows dt { font-size: var(--fs-sm); color: var(--mute); }
+	.erows dd { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+	.erows dd .mute { font-weight: 400; font-size: var(--fs-sm); }
 	:global(details.entries) .list { margin: 0 -14px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
 	.xlist { list-style: none; margin: 0; padding: 0; display: grid; }
 	.xrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); min-height: 44px; }
 	.xrow:first-child { border-top: 0; }
 	.xhead { display: flex; align-items: center; gap: 6px; min-width: 0; }
-	.xk { font-size: 15px; font-weight: 600; color: var(--foreground); }
+	.xk { font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
 	.xv { justify-self: end; font: 700 18px/1.2 var(--font-heading); font-variant-numeric: tabular-nums; }
-	.xs { grid-column: 1 / -1; font-size: 13px; line-height: 1.35; color: var(--muted-foreground); }
+	.xs { grid-column: 1 / -1; font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); }
 	.xwide { grid-column: auto; justify-self: end; text-align: right; }
 	.xact { justify-self: end; }
 	.xb { grid-column: 1 / -1; }
 	.ctl { display: grid; gap: 10px; margin-bottom: 12px; }
 	.mchips { display: flex; flex-wrap: wrap; gap: 6px; }
 	.wlab { display: grid; gap: 2px; min-width: 0; }
-	.wlast { font-size: 13px; color: var(--muted-foreground); }
+	.wlast { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	/* Zwischenziel-Ring: Bogen in --primary auf --primary-soft, dazu Wert und Prognose */
 	.milering { margin-top: 12px; }
 	.mrtop { display: flex; align-items: center; gap: 14px; }
@@ -969,23 +971,23 @@
 	.mrarc.zero { visibility: hidden; }
 	.mrtx { display: grid; gap: 2px; min-width: 0; }
 	.mrval { font: var(--num-weight) var(--num-md) / 1.1 var(--num-font); color: var(--foreground); }
-	.mrsub { font-size: 13px; color: var(--muted-foreground); }
+	.mrsub { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.mrsub .nw { white-space: nowrap; }
-	.mrdone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13px; color: var(--muted-foreground); }
+	.mrdone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.mrchip { padding: 2px 8px; border-radius: var(--chip-radius); background: var(--success-soft); color: var(--success-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.mrgoal { margin-left: auto; }
-	.field { font-size: 14px; }
+	.field { font-size: var(--fs-md); }
 
 	.empty { margin: 8px 0 0; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
-	.list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px var(--card-pad); min-height: var(--row-min); border: 0; border-radius: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; font-size: 15px; }
+	.list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px var(--card-pad); min-height: var(--row-min); border: 0; border-radius: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; font-size: var(--fs-base); }
 	.list button:active { background: var(--soft); }
 	.txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
-	.txt span { color: var(--mute); font-size: 14px; overflow-wrap: anywhere; }
+	.txt span { color: var(--mute); font-size: var(--fs-md); overflow-wrap: anywhere; }
 	.list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.all { width: 100%; margin-top: 10px; gap: 8px; }
-	.csvlink { margin: 8px 0 0; font-size: 14px; }
+	.csvlink { margin: 8px 0 0; font-size: var(--fs-md); }
 	.csvlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
 	.all :global(svg), button :global(svg) { width: 18px; height: 18px; }
 	:global(.actnotice) { margin-top: 14px; font-weight: 600; }
@@ -999,7 +1001,7 @@
 	.photoic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); background: var(--icon-bg); color: var(--on-icon); }
 	.photoic :global(svg) { width: 20px; height: 20px; }
 	.tl-col > :global(details.info) { margin-top: 20px; }
-	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
+	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--mute); }
 	.method b { color: var(--ink); }
 	.fld { display: grid; gap: 4px; min-width: 0; align-content: end; }
 	/* Felder einer Zeile fluchten (N12): Name, Eingabe und Fehlertext je eine Zeile des Rasters (subgrid). Ein
@@ -1008,7 +1010,7 @@
 	.grid2 > .fld { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
 	.grid2 > .fld > :first-child { align-self: end; margin-bottom: 4px; }
 	.grid2 > .fld > .perr { margin-top: 4px; }
-	.fhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 32px; font-size: 13px; color: var(--mute); }
+	.fhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 32px; font-size: var(--fs-sm); color: var(--mute); }
 	/* Name bricht an Leerzeichen um (nur ein überlanges Wort mitten drin), das Badge rutscht bei Bedarf in die nächste Zeile. */
 	.fname { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
 	.fname label { display: block; min-width: 0; overflow-wrap: break-word; }
@@ -1019,19 +1021,19 @@
 	.addm { width: 100%; gap: 8px; margin-top: 4px; }
 	:global(details.hiddenm) { margin-top: 8px; }
 	.hlist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
-	.hlist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 15px; }
+	.hlist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: var(--fs-base); }
 	.hlist li > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 	.show { flex: none; gap: 6px; }
 	.addform { display: grid; gap: 14px; }
 	.unitf { display: grid; gap: 6px; }
-	.ulabel { font-size: 13px; color: var(--mute); }
+	.ulabel { font-size: var(--fs-sm); color: var(--mute); }
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
-	.perr { color: var(--destructive-ink); font-size: 12px; }
+	.perr { color: var(--destructive-ink); font-size: var(--fs-xs); }
 	/* Fehler sichtbar am Feld, nicht nur für Screenreader (wie RestrictionSheet, ItemSheet). */
 	input[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	/* Bearbeiten-Sheet wie das Formular: Eingaben einer Zeile unten bündig, auch wenn ein langer Name umbricht. */
-	.elabel { font-size: 13px; color: var(--mute); overflow-wrap: break-word; }
+	.elabel { font-size: var(--fs-sm); color: var(--mute); overflow-wrap: break-word; }
 	.milemsg { margin: 14px 0 0; font-weight: 600; }
 	.steps { list-style: none; margin: 0; padding: 0; display: grid; }
 	.step { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; }

@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/url"
 	"os"
 	"path"
@@ -47,7 +48,26 @@ type Config struct {
 	Passphrase string
 }
 
-// Host: Rechnername des Ziels, für /api/about (nie Bucket oder Zugangsdaten).
+// PublicHost: Ziel für /api/about ohne Konto-Kennung im Rechnernamen (Prüfung C2, 13. 12. 2026): Cloudflare R2
+// als „Cloudflare R2“ bzw. „Cloudflare R2 (EU)“, sonst nur die letzten zwei Teile des Namens (z. B. „amazonaws.com“).
+func PublicHost(host string) string {
+	if host == "" || net.ParseIP(host) != nil {
+		return host
+	}
+	if strings.HasSuffix(host, ".r2.cloudflarestorage.com") {
+		if strings.HasSuffix(host, ".eu.r2.cloudflarestorage.com") {
+			return "Cloudflare R2 (EU)"
+		}
+		return "Cloudflare R2"
+	}
+	parts := strings.Split(host, ".")
+	if len(parts) <= 2 {
+		return host
+	}
+	return strings.Join(parts[len(parts)-2:], ".")
+}
+
+// Host: Rechnername des Ziels (nie Bucket oder Zugangsdaten); öffentlich nur über PublicHost.
 func (c *Config) Host() string {
 	raw := strings.TrimSpace(c.Endpoint)
 	if !strings.Contains(raw, "://") {
@@ -405,7 +425,7 @@ func (s *Service) verify(c *Config) error {
 	if err != nil {
 		return err
 	}
-	s.set(func(st *Status) { st.Host = c.Host() })
+	s.set(func(st *Status) { st.Host = PublicHost(c.Host()) })
 	if len(list) == 0 || !list[0].Ok {
 		s.set(func(st *Status) { st.Last, st.Verified = time.Time{}, time.Time{} })
 		return nil

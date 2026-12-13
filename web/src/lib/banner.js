@@ -37,10 +37,10 @@ export function bannerText(kind, { waiting = 0 } = {}) {
 export function uploadErrorText(status) {
 	const s = Number(status) || 0;
 	if (s === 401) return 'Anmeldung abgelaufen – bitte neu anmelden.';
-	if (s === 429) return 'Gerade zu viele Anfragen – gleich nochmal versuchen.';
-	if (s >= 500) return 'Server gerade nicht erreichbar – später nochmal versuchen.';
+	if (s === 429) return 'Gerade zu viele Anfragen – gleich noch einmal versuchen.';
+	if (s >= 500) return 'Server gerade nicht erreichbar – später noch einmal versuchen.';
 	if (s >= 400) return 'Der Server hat die Einheit nicht angenommen.';
-	return 'Bitte später nochmal versuchen.';
+	return 'Bitte später noch einmal versuchen.';
 }
 
 /**

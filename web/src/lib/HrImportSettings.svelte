@@ -53,7 +53,7 @@
 			await fn();
 			if (done) { msg = done; ok = true; }
 		} catch (e) {
-			msg = actionError(e, 'Kein Netz – nichts geändert. Mit Netz nochmal versuchen.');
+			msg = actionError(e, 'Kein Netz – nichts geändert. Mit Netz noch einmal versuchen.');
 		}
 		busy = false;
 	}
@@ -145,7 +145,7 @@
 	.hri { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
 	.hri p, .hri h4 { margin: 0; }
 	/* Fließtext im Akkordeon „Puls & Verbindungen“ wie die übrigen Erklärungen dort (14 px) */
-	.hri p { font-size: 14px; }
+	.hri p { font-size: var(--fs-md); }
 	.key { width: 100%; font: 500 16px ui-monospace, SFMono-Regular, Menlo, monospace; }
 	.hri button :global(svg) { width: 18px; height: 18px; }
 	.hri button { gap: 6px; }
@@ -154,14 +154,14 @@
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; }
 	.danger-text { color: var(--destructive-ink); }
-	.msg { font-size: 14px; color: var(--mute); }
+	.msg { font-size: var(--fs-md); color: var(--mute); }
 	.openimp { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
-	.openimp h5 { margin: 0; font-size: 16px; }
+	.openimp h5 { margin: 0; font-size: var(--fs-lg); }
 	.openimp ul { list-style: none; margin: 0; padding: 0; display: grid; }
 	.openimp li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
 	.openimp li + li { border-top: 1px solid var(--line); }
 	.openimp span { display: grid; min-width: 0; }
-	.openimp small { font-size: 13px; color: var(--mute); }
+	.openimp small { font-size: var(--fs-sm); color: var(--mute); }
 	.openimp li button { flex: none; background: transparent; color: var(--destructive-ink); }
 	.test { width: 100%; margin-top: 10px; text-decoration: none; }
 	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }

@@ -112,7 +112,7 @@
 	.pvswitch::after { content: ''; position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--switch-thumb); }
 	.pvinfo {
 		display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--radius-control);
-		background: var(--info-soft); border-left: 3px solid var(--info); font-size: 12px; line-height: 1.3; color: var(--foreground);
+		background: var(--info-soft); border-left: 3px solid var(--info); font-size: var(--fs-xs); line-height: 1.3; color: var(--foreground);
 	}
 	.pvi {
 		display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 50%;
@@ -129,5 +129,5 @@
 	.foot { display: grid; gap: 6px; }
 	.reset { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
 	.reset :global(svg) { width: 18px; height: 18px; }
-	.cfoot { margin: 0; font-size: 13px; color: var(--muted-foreground); }
+	.cfoot { margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 </style>

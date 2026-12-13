@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from '$lib/radioGroup.js';
 	// Trainingsprofil (users.coach): alle Fragen optional, in drei Stufen (Verschlanken N15, V11 b): „Das Wichtigste“,
 	// Einschränkungen als immer offene Karte, „Genauer“, „Vorlieben“, dann Plan und Daten. Jede Frage ist ein Akkordeon
 	// mit der Antwort als Teaser; die Leiste „Verwerfen · Speichern“ erscheint erst bei einer Abweichung. Ein Prüffehler
@@ -345,7 +346,7 @@
 		<Disclosure variant="teaser" id="q-exp" bind:open={accOpen.exp} level={3} icon={CARD_ICONS.exp} title="Erfahrung" teaser={teasers.exp || 'Noch offen'} flags={flagsOf('exp')}>
 			<div class="qhead"><p class="q" id="c-exp">Wie lange trainierst du schon Kraft?</p>{@render info('exp', 'Erfahrung')}</div>
 			{@render why('Danach richtet sich die Vorgabe für die Zahl der Kraft-Einheiten und ob die Reserve je Satz (RIR) schon zum Steuern taugt [2][13]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
-			<div class="radios" role="radiogroup" aria-labelledby="c-exp">
+			<div class="radios" role="radiogroup" use:radioGroup aria-labelledby="c-exp">
 				{#each EXPERIENCE as o (o.key)}
 					<ChoiceCard class="rcard" title={o.label} checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)} />
 				{/each}
@@ -363,7 +364,7 @@
 			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage pro Woche" invalid={!!err.ausdauer} />
 			{#if err.ausdauer}<p class="err">{err.ausdauer}</p>{/if}
 			<p class="lbl" id="c-min">Minuten je Kraft-Einheit</p>
-			<div class="chips" role="radiogroup" aria-labelledby="c-min">
+			<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="c-min">
 				{#each MINUTES as m (m)}
 					<Chip checked={Number(form.minutes) === m} onclick={() => (form.minutes = Number(form.minutes) === m ? '' : m)}>{m}</Chip>
 				{/each}
@@ -625,24 +626,24 @@
 	.card > :global(.ct) { margin: 0 0 4px; }
 	.qhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 	.qhead .q { flex: 1; }
-	.lbl { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
-	.q { margin: 0; font-size: 15px; line-height: 1.4; }
-	.hint, .small { margin: 0; font-size: 13px; }
+	.lbl { margin: 6px 0 0; font-size: var(--fs-base); font-weight: 600; }
+	.q { margin: 0; font-size: var(--fs-base); line-height: 1.4; }
+	.hint, .small { margin: 0; font-size: var(--fs-sm); }
 	.block { display: grid; gap: 8px; }
-	.err { margin: 0; font-size: 14px; color: var(--destructive-ink); }
+	.err { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.radios { display: grid; gap: 6px; }
 	.goalrow :global(.gseg) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.goalrow { display: grid; gap: 4px; }
-	.gl { font-size: 15px; font-weight: 600; }
+	.gl { font-size: var(--fs-base); font-weight: 600; }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 	.wide { width: 100%; gap: 8px; }
 	.wide :global(svg), .racts :global(svg) { width: 18px; height: 18px; }
 	.add { border-style: dashed; background: transparent; min-height: 52px; }
 	.rest { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-control); min-width: 0; }
-	.rest b { font-size: 16px; overflow-wrap: anywhere; }
+	.rest b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.legacy { border-style: dashed; border-width: 2px; }
-	.badge { justify-self: start; padding: 1px 8px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 600; }
-	.tags { margin: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+	.badge { justify-self: start; padding: 1px 8px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 600; }
+	.tags { margin: 0; font-size: var(--fs-md); line-height: 1.4; overflow-wrap: anywhere; }
 	.racts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 	.racts button { gap: 6px; }
 	.danger-text { color: var(--destructive-ink); }
@@ -652,10 +653,10 @@
 	.offrow { color: var(--mute); }
 	.offtxt { display: flex; align-items: center; gap: 6px; }
 	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
-	.textbtn { border: 0; background: transparent; padding: 0 4px; font-size: 16px; }
+	.textbtn { border: 0; background: transparent; padding: 0 4px; font-size: var(--fs-lg); }
 	.ease { display: grid; gap: 8px; }
 	.autoline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-	.autoline p { margin: 0; font-size: 15px; }
+	.autoline p { margin: 0; font-size: var(--fs-base); }
 	.autoline .textbtn { min-height: 44px; color: var(--info-ink); font-weight: 600; }
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -664,9 +665,9 @@
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.sbacts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
-	.sbhint { margin: 0; font-size: 14px; color: var(--destructive-ink); }
+	.sbhint { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.savebar button { min-height: var(--control-h-lg); }
-	.okmsg { margin: 0; font-size: 14px; min-height: var(--control-h-lg); display: flex; align-items: center; }
+	.okmsg { margin: 0; font-size: var(--fs-md); min-height: var(--control-h-lg); display: flex; align-items: center; }
 	.offl { display: flex; align-items: center; gap: 6px; color: var(--mute); }
 	.offl :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

@@ -6,6 +6,7 @@
 	value: vorhandene Einschränkung oder null (neu); onsave(restriction) übernimmt, das Speichern macht die Seite.
 -->
 <script>
+	import { radioGroup } from './radioGroup.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import Disclosure from './Disclosure.svelte';
 	import CiteText from './CiteText.svelte';
@@ -74,7 +75,7 @@
 		<div class="rs">
 			<div class="fld">
 				<span id="rs-area">Bereich</span>
-				<div class="chips" role="radiogroup" aria-labelledby="rs-area">
+				<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="rs-area">
 					{#each AREAS as a (a.key)}
 						<Chip checked={area === a.key} onclick={() => setArea(a.key)}>{a.label}</Chip>
 					{/each}
@@ -122,16 +123,16 @@
 
 <style>
 	.rs { display: grid; gap: 16px; }
-	.fld { display: grid; gap: 6px; font-size: 15px; font-weight: 600; }
+	.fld { display: grid; gap: 6px; font-size: var(--fs-base); font-weight: 600; }
 	.fhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 	.rwhy { margin: 0; font-weight: 400; }
 	.fld textarea { font-weight: 400; }
-	.small { margin: 0; font-size: 13px; font-weight: 400; }
+	.small { margin: 0; font-size: var(--fs-sm); font-weight: 400; }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-	.chips :global(.tl-chip) { font-size: 14px; padding: 0 12px; }
+	.chips :global(.tl-chip) { font-size: var(--fs-md); padding: 0 12px; }
 	.trow { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
-	.tl { display: grid; font-size: 15px; font-weight: 600; }
-	.tl small { font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+	.tl { display: grid; font-size: var(--fs-base); font-weight: 600; }
+	.tl small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted-foreground); }
 	.note { font-weight: 400; }
 	/* Fußzeile fest unten im Sheet (Konzept Einfach 3.7), wie .pbar im Picker */
 	.pbar {

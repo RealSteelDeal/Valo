@@ -15,10 +15,10 @@ function preset(plan) {
 }
 // Wochenleiste (Refresh 8. 12. 2026): je Tag ein Knopf „<Tag>: <Routine>, <Uhrzeit>“ bzw. „<Tag>: Ruhetag“; ein Tipp
 // wählt den Tag, darunter „Ändern“ bzw. „Trainingstag hinzufügen: <Tag>“ öffnet das Sheet des Tages
-const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}: (?!Ruhetag)`) });
+const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`– ${name}: (?!Ruhetag)`) });
 const sheet = (page, name) => page.getByRole('dialog', { name });
 async function openDay(page, name) {
-	await page.getByRole('button', { name: new RegExp(`^${name}:`) }).click();
+	await page.getByRole('button', { name: new RegExp(`– ${name}:`) }).click();
 	await page.getByRole('button', { name: new RegExp(`^(${name} ändern|Trainingstag hinzufügen: ${name})$`) }).click();
 }
 const expectRest = async (page, ...names) => { for (const n of names) await expect(page.getByRole('button', { name: `${n}: Ruhetag` })).toHaveCount(1); };
@@ -69,8 +69,8 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 		{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_b', optional: false }
 	]);
 	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: mondayIn(), kraft: 2, zone2: 88 }]); // Ausdauer = alle Cardio-Blöcke (Aufwärmen 2 × 10 min dazu)
-	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Montag: Ganzkörper · Krafttag, 17:30');
-	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName('Mittwoch: Mittwoch · Ausdauer, 16:00, Bonus');
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Mo 17:30 – Montag: Ganzkörper · Krafttag');
+	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName('Mi 16:00 – Mittwoch: Mittwoch · Ausdauer, Bonus');
 	await expect(page.locator('.goalnote')).toContainText('Soll: 2× Kraft · Ausdauer 88 min. Gilt ab Mo');
 	await expect(page.locator('.dayrow')).toHaveCount(3);
 	for (const row of await page.locator('.dday').all()) { const b = await row.boundingBox(); expect(b.height).toBeGreaterThanOrEqual(56); expect(b.width).toBeGreaterThanOrEqual(44); }
@@ -98,7 +98,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 
 	// Seit V20 b steht der Wochenplan nur noch im Tab „Plan“ (keine Kurzfassung mehr in den Einstellungen)
 	await page.goto('/plan');
-	await expect.poll(() => page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Montag: Ganzkörper · Krafttag, 17:30', 'Mittwoch: Mittwoch · Ausdauer, 16:00, Bonus', 'Freitag: Kraft B, 16:00']);
+	await expect.poll(() => page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Mo 17:30 – Montag: Ganzkörper · Krafttag', 'Mi 16:00 – Mittwoch: Mittwoch · Ausdauer, Bonus', 'Fr 16:00 – Freitag: Kraft B']);
 });
 
 test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen über den Tab „Plan“', async ({ page }) => {

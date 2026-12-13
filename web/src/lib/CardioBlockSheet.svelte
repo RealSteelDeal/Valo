@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from './radioGroup.js';
 	// Sheet „Cardio“ eines Cardio-Blocks: Rolle, Aktivität, Dauer, optionale Intensität.
 	// Das Merkmal `zone2` bleibt für alte Clients am Block (folgt der Rolle), ohne Schalter: seit 7. 12. 2026 zählt jede
 	// Cardio-Minute zur Ausdauer.
@@ -41,7 +42,7 @@
 
 			<div class="fld">
 				<span class="lbl" id="act-l">Aktivität</span>
-				<div class="acts" role="radiogroup" aria-labelledby="act-l">
+				<div class="acts" role="radiogroup" use:radioGroup aria-labelledby="act-l">
 					{#each [{ key: '', label: 'Keine Vorgabe (zuletzt gewählt)' }, ...ACTIVITIES] as a (a.key)}
 						<button type="button" role="radio" class="act" aria-checked={b.activity === a.key} onclick={() => set({ activity: a.key })}>
 							<ActivityIcon key={a.key} />
@@ -85,16 +86,16 @@
 	.chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 	.chips :global(.chip) { padding: 0 8px; }
 	.acts { display: grid; gap: 2px; }
-	.act { justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 10px; border: 0; background: transparent; text-align: left; font-weight: 500; font-size: 16px; }
+	.act { justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 10px; border: 0; background: transparent; text-align: left; font-weight: 500; font-size: var(--fs-lg); }
 	.act[aria-checked='true'] { background: var(--soft); }
 	.act :global(.ok) { width: 22px; height: 22px; color: var(--icon); flex: none; }
 	.act :global(.act-ico) { width: 22px; height: 22px; flex: none; color: var(--mute); }
 	.act[aria-checked='true'] :global(.act-ico) { color: var(--ink); }
 	.act span { flex: 1; min-width: 0; }
-	.hint { margin: 0; font-size: 13px; color: var(--mute); }
+	.hint { margin: 0; font-size: var(--fs-sm); color: var(--mute); }
 	.ints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-	.ints label { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
+	.ints label { display: grid; gap: 4px; font-size: var(--fs-md); color: var(--mute); }
 	.ints input { width: 100%; }
-	.ferr { color: var(--destructive-ink); font-size: 13px; }
+	.ferr { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

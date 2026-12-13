@@ -78,9 +78,9 @@
 	.ic :global(svg) { width: 40px; height: 40px; }
 	.ic--error { background: var(--destructive-soft); color: var(--destructive-ink); }
 	.ic--offline { background: var(--info-soft); color: var(--info-ink); }
-	.code { margin: 6px 0 0; font-size: 15px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.code { margin: 6px 0 0; font-size: var(--fs-base); font-weight: 700; letter-spacing: 0.12em; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 	h1 { margin: 0; outline: none; }
-	.txt { margin: 0; max-width: 34ch; font-size: 16px; line-height: 1.5; color: var(--muted-foreground); }
+	.txt { margin: 0; max-width: 34ch; font-size: var(--fs-lg); line-height: 1.5; color: var(--muted-foreground); }
 	.acts { display: grid; gap: 8px; }
 	.acts :global(svg) { width: 20px; height: 20px; flex: none; }
 	.acts .btn, .acts button { gap: 8px; }

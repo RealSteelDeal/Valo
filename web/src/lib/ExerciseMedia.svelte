@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from './radioGroup.js';
 	// Übungsbild in der Übungshilfe (Hilfe-Sheet, Picker-Details): Strichzeichnung in der Textfarbe der App (SVG inline,
 	// currentColor), Bildfolge über „1 · 2 · 3“ durchschaltbar (kein automatisches Abspielen), bei Cardio-Übungen je
 	// Gerät (Chips unter dem Bild mit sichtbarer Beschriftung „Gerät im Bild“). Darunter Hinweis bei ähnlicher
@@ -93,7 +94,7 @@
 		{#if choices.length > 1}
 			<div class="devices">
 				<span class="devlabel" id="{uid}-dev">Gerät im Bild</span>
-				<div class="chips" role="radiogroup" aria-labelledby="{uid}-dev">
+				<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="{uid}-dev">
 					{#each choices as c (c.id)}
 						<Chip glow={false} checked={c.id === choice.id} onclick={() => pickChoice(c.id)}>{c.label}</Chip>
 					{/each}
@@ -133,19 +134,19 @@
 	.stage :global(svg) { width: 100%; height: 100%; display: block; }
 	/* Ohne Bild so niedrig wie der Platzhalter, damit Ausführung und Hinweise im ersten Blick bleiben. */
 	.stage.off { height: auto; min-height: 96px; }
-	.off p { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: 14px; color: var(--mute); text-align: center; }
+	.off p { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); text-align: center; }
 	.off :global(svg) { width: 24px; height: 24px; }
 	.devices { display: grid; gap: 4px; }
-	.devlabel { font-size: 14px; color: var(--mute); }
+	.devlabel { font-size: var(--fs-md); color: var(--mute); }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 	figcaption { display: grid; gap: 2px; }
 	figcaption p { margin: 0; }
-	.similar { font-size: 14px; color: var(--ink); }
-	.credit { font-size: 13px; color: var(--mute); }
-	.credbody { display: grid; gap: 2px; padding-bottom: 4px; font-size: 14px; overflow-wrap: anywhere; }
+	.similar { font-size: var(--fs-md); color: var(--ink); }
+	.credit { font-size: var(--fs-sm); color: var(--mute); }
+	.credbody { display: grid; gap: 2px; padding-bottom: 4px; font-size: var(--fs-md); overflow-wrap: anywhere; }
 	.credbody a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; font-weight: 600; color: var(--info-ink); }
 	.credbody a :global(svg) { width: 16px; height: 16px; flex: none; }
 	.all { color: var(--mute); }
-	.empty { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 96px; background: var(--muted); color: var(--mute); border-radius: var(--radius-control); font-size: 14px; }
+	.empty { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 96px; background: var(--muted); color: var(--mute); border-radius: var(--radius-control); font-size: var(--fs-md); }
 	.empty :global(svg) { width: 28px; height: 28px; }
 </style>

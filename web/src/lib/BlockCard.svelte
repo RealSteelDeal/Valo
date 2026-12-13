@@ -130,15 +130,15 @@
 	.ticon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--icon-soft); color: var(--icon); }
 	.ticon :global(svg) { width: 18px; height: 18px; }
 	.bname { flex: 1; min-width: 0; display: grid; line-height: 1.2; padding-left: 6px; }
-	.bname b { font-size: 16px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-	.bname small { font-size: 12px; color: var(--mute); }
-	.bsum { flex: none; font-size: 13px; color: var(--mute); }
+	.bname b { font-size: var(--fs-lg); font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+	.bname small { font-size: var(--fs-xs); color: var(--mute); }
+	.bsum { flex: none; font-size: var(--fs-sm); color: var(--mute); }
 	.bmore { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--mute); }
 	.bmore :global(svg) { width: 22px; height: 22px; }
 	.bmore[data-invalid] { color: var(--destructive-ink); }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	/* Bündig mit dem Blocknamen: Rand 10 + Icon 32 + Abstand 4 + 6; im Sortieren-Modus dazu der Griff (44 − 8 + 4) (Korrektur B2, B40) */
-	.bhint { margin: -4px 14px 8px 52px; font-size: 13px; color: var(--mute); line-height: 1.4; }
+	.bhint { margin: -4px 14px 8px 52px; font-size: var(--fs-sm); color: var(--mute); line-height: 1.4; }
 	.bhint.sorting { margin-left: calc(52px + 44px - 8px + 4px); }
 	.crow { width: calc(100% - 16px); margin: 0 8px 8px; min-height: 52px; justify-content: space-between; gap: 8px; padding: 6px 10px 6px 14px; background: var(--soft); border: 0; font-weight: 500; text-align: left; }
 	.crow span { min-width: 0; }
@@ -159,13 +159,13 @@
 	.letter[data-g='C'] { background: var(--group-c); color: var(--on-group-c); }
 	.letter[data-g='D'] { background: var(--group-d); color: var(--on-group-d); }
 	.itx { display: grid; min-width: 0; line-height: 1.25; }
-	.itx b { font-size: 16px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-	.itx small { font-size: 13px; color: var(--mute); }
+	.itx b { font-size: var(--fs-lg); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+	.itx small { font-size: var(--fs-sm); color: var(--mute); }
 	/* Markierung an der Übung: Farbe der Rolle über -ink (die Komponentenregel oben wäre sonst spezifischer) */
 	.itx small.iflag { font-weight: 600; }
 	.itx small.iflag.tl-flag--avoid { color: var(--destructive-ink); }
 	.itx small.iflag.tl-flag--ask { color: var(--info-ink); }
-	.empty { margin: 0; padding: 6px 16px 2px; font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); }
+	.empty { margin: 0; padding: 6px 16px 2px; font-size: var(--fs-md); color: var(--mute); border-top: 1px solid var(--line); }
 	.addit { width: calc(100% - 16px); margin: 8px; min-height: 52px; gap: 8px; border-style: dashed; background: transparent; color: var(--primary-ink); }
 	.addit :global(svg) { width: 20px; height: 20px; }
 	@media (hover: hover) and (pointer: fine) {

@@ -271,7 +271,7 @@
 		await tick();
 		editBox?.querySelector('[role="radio"][aria-checked="true"]')?.focus();
 	}
-	const failText = (e, what) => (e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal versuchen.' : e?.message === 'missing' ? 'Dieses Foto ist inzwischen hochgeladen – bitte neu öffnen.' : noConnection(e) || !navigator.onLine ? `Keine Verbindung – nichts ${what}. Mit Netz nochmal versuchen.` : `Das ging nicht – nichts ${what}.`);
+	const failText = (e, what) => (e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal versuchen.' : e?.message === 'missing' ? 'Dieses Foto ist inzwischen hochgeladen – bitte neu öffnen.' : noConnection(e) || !navigator.onLine ? `Keine Verbindung – nichts ${what}. Mit Netz noch einmal versuchen.` : `Das ging nicht – nichts ${what}.`);
 	async function saveEdit() {
 		editTried = true;
 		if (!editDateOk || busy) return;
@@ -674,30 +674,30 @@
 	.file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 	:global(.later), :global(.notice) { margin-top: 16px; }
 	.vault { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
-	.vault p { margin: 0; font-size: 15px; line-height: 1.45; }
+	.vault p { margin: 0; font-size: var(--fs-base); line-height: 1.45; }
 	.vault :global(.lock) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	.vtx { display: grid; justify-items: start; }
 	.vaultlink { margin-left: -4px; }
-	.sealed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 0 4px 22px; color: var(--ink); font-size: 13px; font-weight: 600; text-align: center; }
+	.sealed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 0 4px 22px; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; text-align: center; }
 	.sealed :global(svg) { width: 22px; height: 22px; color: var(--icon); }
 	:global(.photosheet) .sealedmsg { display: grid; justify-items: center; gap: 6px; padding: 20px 16px; text-align: center; }
 	:global(.photosheet) .sealedmsg :global(svg) { width: 24px; height: 24px; color: var(--icon); }
-	:global(.photosheet) .sealedmsg p { margin: 0; font-size: 15px; line-height: 1.45; }
-	.status { margin: 12px 0 0; font-size: 14px; }
+	:global(.photosheet) .sealedmsg p { margin: 0; font-size: var(--fs-base); line-height: 1.45; }
+	.status { margin: 12px 0 0; font-size: var(--fs-md); }
 	:global(.tl-empty.empty) { margin-top: var(--section-gap); padding-inline: 0; }
 	:global(.tl-empty.empty .tl-empty-acts) { justify-items: stretch; width: 100%; }
-	.first, .all { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--btn-height); font-size: 17px; }
+	.first, .all { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.first :global(svg), .all :global(svg), .acts :global(svg) { width: 18px; height: 18px; flex: none; }
 	.ctl { display: grid; gap: 8px; margin-top: 16px; }
 	.grid { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 	.tile { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--muted); color: var(--muted-foreground); overflow: hidden; }
 	.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 	.tile.pend img { filter: brightness(0.6); }
-	.tile.add { display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--primary); color: var(--primary-foreground); font-weight: 600; font-size: 15px; }
+	.tile.add { display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--primary); color: var(--primary-foreground); font-weight: 600; font-size: var(--fs-base); }
 	.tile.add :global(svg) { width: 28px; height: 28px; }
 	.tile :global(.tfail) { position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; color: var(--mute); }
-	.date { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; }
-	.state { position: absolute; left: 4px; right: 4px; top: 4px; display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: 12px; font-weight: 600; width: fit-content; max-width: calc(100% - 8px); }
+	.date { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
+	.state { position: absolute; left: 4px; right: 4px; top: 4px; display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: var(--fs-xs); font-weight: 600; width: fit-content; max-width: calc(100% - 8px); }
 	.state.err { color: var(--destructive-ink); }
 	.state :global(svg) { width: 14px; height: 14px; flex: none; }
 	.cmp { margin-top: 14px; display: grid; gap: 10px; }
@@ -711,10 +711,10 @@
 	.grip { position: absolute; top: 50%; left: 50%; width: 28px; height: 44px; transform: translate(-50%, -50%); border-radius: var(--radius-control); background: var(--card); border: 2px solid var(--control-border); }
 	.slider { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 	.stage:has(.slider:focus-visible) .grip { outline: 3px solid var(--ring); outline-offset: 2px; }
-	.lbl { position: absolute; top: 8px; padding: 2px 8px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; pointer-events: none; }
+	.lbl { position: absolute; top: 8px; padding: 2px 8px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; pointer-events: none; }
 	.lbl.l { left: 8px; }
 	.lbl.r { right: 8px; }
-	.hint { margin: 0; font-size: 14px; }
+	.hint { margin: 0; font-size: var(--fs-md); }
 	.pickgrid { margin-top: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 	/* Gewählt getönt (N7, Korrektur B9): Rand 1 px + 1 px inset in --primary über dem Bild (Overlay), Marke in der Tönung;
 	   --ring bleibt dem Fokus */
@@ -722,34 +722,34 @@
 	.mark { position: absolute; top: 4px; right: 4px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-ink); border: 1px solid var(--primary); }
 	.mark :global(svg) { width: 16px; height: 16px; }
 	.backup { margin-top: var(--section-gap); display: grid; gap: 6px; }
-	.cancel { justify-self: start; min-height: 44px; padding: 0 4px; font-size: 15px; }
-	.small { font-size: 13px; margin: 0; }
+	.cancel { justify-self: start; min-height: 44px; padding: 0 4px; font-size: var(--fs-base); }
+	.small { font-size: var(--fs-sm); margin: 0; }
 	.ok { color: var(--success-ink); }
 	.private { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--section-gap); padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
-	.private p { margin: 0; font-size: 14px; line-height: 1.45; }
+	.private p { margin: 0; font-size: var(--fs-md); line-height: 1.45; }
 	.private :global(.lock) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	main > :global(details.info) { margin-top: 12px; }
-	.method { margin: 0; font-size: 14px; line-height: 1.5; color: var(--mute); }
+	.method { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--mute); }
 	:global(.photosheet) .sheetimg { display: grid; place-items: center; min-height: 120px; max-height: 52vh; border-radius: var(--card-radius); background: var(--muted); overflow: hidden; }
 	:global(.photosheet) .sheetimg img { display: block; max-width: 100%; max-height: 52vh; object-fit: contain; }
 	/* Vorschau beim Speichern kleiner, damit Datum, Ansicht und „Speichern“ ohne Scrollen zu sehen sind */
 	:global(.photosheet) .draftimg, :global(.photosheet) .draftimg img { max-height: min(36svh, 300px); }
 	/* „Speichern“ fest unten im Sheet (wie .pbar im Übungs-Picker) */
 	:global(.photosheet) .pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; margin: 10px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
-	:global(.photosheet) .pbar button { width: 100%; min-height: var(--btn-height); font-size: 17px; }
+	:global(.photosheet) .pbar button { width: 100%; min-height: var(--btn-height); font-size: var(--fs-xl); }
 	:global(.photosheet) .editform { display: grid; }
 	:global(.photosheet) .retry { display: flex; align-items: center; justify-content: center; gap: 8px; }
 	:global(.photosheet) .retry :global(svg) { width: 18px; height: 18px; }
-	:global(.photosheet) .fld { display: grid; gap: 6px; margin-top: 14px; font-size: 15px; }
+	:global(.photosheet) .fld { display: grid; gap: 6px; margin-top: 14px; font-size: var(--fs-base); }
 	:global(.photosheet) .fld input { width: 100%; min-width: 0; }
-	:global(.photosheet) .big { width: 100%; min-height: var(--btn-height); font-size: 17px; margin-top: 12px; }
+	:global(.photosheet) .big { width: 100%; min-height: var(--btn-height); font-size: var(--fs-xl); margin-top: 12px; }
 	:global(.photosheet) p { margin: 10px 0 0; }
-	:global(.photosheet) .meta { font-size: 15px; }
+	:global(.photosheet) .meta { font-size: var(--fs-base); }
 	:global(.photosheet) .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-	:global(.photosheet) .acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: var(--row-min-sub); padding: 6px 4px; font-size: 14px; }
+	:global(.photosheet) .acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: var(--row-min-sub); padding: 6px 4px; font-size: var(--fs-md); }
 	/* gleiche Schreibung wie die Nachbarn in der Reihe; das Rot von .danger-out bleibt die Unterscheidung */
 	/* nur Größe und Schreibweise angleichen, Schriftstärke 600 wie die Nachbarn (`font: inherit` setzte sie auf 400; Korrektur B2, B33) */
-	:global(.photosheet) .acts button.danger-out { font-weight: 600; font-size: 14px; text-transform: none; letter-spacing: normal; }
-	.err { color: var(--destructive-ink); font-size: 13px; }
+	:global(.photosheet) .acts button.danger-out { font-weight: 600; font-size: var(--fs-md); text-transform: none; letter-spacing: normal; }
+	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

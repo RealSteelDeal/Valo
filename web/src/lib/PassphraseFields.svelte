@@ -28,8 +28,8 @@
 </label>
 
 <style>
-	.fld { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-	.fld small { font-weight: 400; font-size: 13px; }
+	.fld { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }
+	.fld small { font-weight: 400; font-size: var(--fs-sm); }
 	.fld input[aria-invalid='true'] { border: 2px solid var(--destructive); }
 	.meter { display: flex; gap: 10px; align-items: center; }
 	.bars { display: flex; gap: 4px; }

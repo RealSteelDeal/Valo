@@ -31,7 +31,7 @@ test('Optionen: Gewicht, Taille, Körperfett, aktive eigene Messwerte, Routine, 
 
 test('Unterzeile „zuletzt …“', () => {
 	const now = new Date(2026, 11, 7, 10); // Montag
-	assert.equal(lastText(null, 'kg', now), 'noch nie eingetragen');
+	assert.equal(lastText(null, 'kg', now), 'noch kein Eintrag');
 	assert.equal(lastText({ date: '2026-12-04', value: 82.4 }, 'kg', now), 'zuletzt 82,4 kg · Fr');
 	assert.equal(lastText({ date: '2026-12-04', value: 82.4 }, 'kg', now, { long: true }), 'zuletzt 82,4 kg am Freitag');
 	assert.equal(lastText({ date: '2026-12-06', value: 94 }, 'cm', now), 'zuletzt 94 cm · gestern');

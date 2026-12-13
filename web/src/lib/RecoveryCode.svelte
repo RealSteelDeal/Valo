@@ -51,21 +51,21 @@
 
 <style>
 	.steptitle { margin: 0; font-family: var(--font-heading); font-size: var(--section-title-size, 18px); text-transform: uppercase; }
-	p { margin: 0; font-size: 15px; line-height: 1.5; max-width: 65ch; }
+	p { margin: 0; font-size: var(--fs-base); line-height: 1.5; max-width: 65ch; }
 	.mute { color: var(--muted-foreground); }
-	.fld { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-	.fld small { font-weight: 400; font-size: 13px; }
+	.fld { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }
+	.fld small { font-weight: 400; font-size: var(--fs-sm); }
 	.fld input[aria-invalid='true'] { border: 2px solid var(--destructive); }
-	.perr { color: var(--destructive-ink); font-size: 13px; }
+	.perr { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	.codein { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; text-transform: uppercase; }
 	.codein.short { max-width: 10ch; }
 	.codeblocks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 	.codeblocks li { display: grid; gap: 2px; justify-items: center; padding: 8px 4px; border: 1px solid var(--control-border); border-radius: var(--card-radius); background: var(--card); }
-	.codeblocks small { font-size: 12px; color: var(--muted-foreground); }
-	.codeblocks span { font-size: 20px; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+	.codeblocks small { font-size: var(--fs-xs); color: var(--muted-foreground); }
+	.codeblocks span { font-size: var(--fs-3xl); font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 	.codebtns { display: flex; flex-wrap: wrap; gap: 8px; }
 	.codebtns button { display: inline-flex; gap: 6px; align-items: center; }
 	.codebtns :global(svg) { width: 18px; height: 18px; }
-	.check { display: flex; flex-direction: row; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; }
+	.check { display: flex; flex-direction: row; gap: 10px; align-items: center; min-height: 44px; font-size: var(--fs-base); }
 	.check input { width: 22px; height: 22px; flex: none; accent-color: var(--primary); } /* wie die Einwilligungs-Häkchen (Korrektur B2, B49) */
 </style>

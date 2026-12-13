@@ -84,9 +84,9 @@ export function guardSend(client) {
  * Ohne Verbindung bzw. mit abgerissener Antwort (Status 0) nicht die Zugangsdaten verdächtigen.
  */
 export function loginError(e, online = true) {
-	if (noConnection(e) || online === false) return 'Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz nochmal versuchen.';
+	if (noConnection(e) || online === false) return 'Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz noch einmal versuchen.';
 	if ([400, 401, 403].includes(e?.status)) return 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.';
-	return 'Anmeldung gerade nicht möglich – bitte später nochmal versuchen.';
+	return 'Anmeldung gerade nicht möglich – bitte später noch einmal versuchen.';
 }
 
 /**
@@ -94,8 +94,8 @@ export function loginError(e, online = true) {
  * meldet dann englisch „Something went wrong.“), deshalb vorher unterscheiden: kein Netz bzw. Antwort
  * abgerissen nach 2xx (ausgeführt, nur unklar, was zurückkam).
  */
-export function actionError(e, offlineText = 'Keine Verbindung – mit Netz nochmal versuchen.') {
-	if (reachedServer(e)) return 'Die Antwort kam nicht ganz an – ob es geklappt hat, ist unklar. Mit Netz nochmal versuchen.';
+export function actionError(e, offlineText = 'Keine Verbindung – mit Netz noch einmal versuchen.') {
+	if (reachedServer(e)) return 'Die Antwort kam nicht ganz an – ob es geklappt hat, ist unklar. Mit Netz noch einmal versuchen.';
 	if (noConnection(e)) return offlineText;
 	return `Hat nicht geklappt: ${failReason(e)}`;
 }
@@ -121,10 +121,25 @@ export function serverReason(e) {
 	if (s === 401) return 'Anmeldung abgelaufen – bitte neu anmelden.';
 	if (s === 403) return 'Für dein Konto nicht erlaubt.';
 	if (s === 404) return 'Nicht mehr vorhanden – bitte neu laden.';
-	if (s === 429) return 'Gerade zu viele Anfragen – gleich nochmal versuchen.';
-	if (s >= 500) return 'Server gerade nicht erreichbar – später nochmal versuchen.';
+	if (s === 429) return 'Gerade zu viele Anfragen – gleich noch einmal versuchen.';
+	if (s >= 500) return 'Server gerade nicht erreichbar – später noch einmal versuchen.';
 	return 'Der Server hat die Eingabe nicht angenommen.';
 }
 
-/** Grund für eine Fehlermeldung: Antworten des Servers über `serverReason`, eigene Fehler der App mit ihrem (deutschen) Text. */
-export const failReason = (e) => (Number(e?.status) >= 400 ? serverReason(e) : e?.message || 'unbekannter Fehler');
+/** Netzfehler des Browsers („Failed to fetch“, „Load failed“, „NetworkError …“) bzw. Abbruch, ohne Antwort des Servers. */
+export const networkError = (e) => noConnection(e) || e?.name === 'AbortError' || (e?.name === 'TypeError' && /fetch|load failed|network/i.test(e?.message || ''));
+
+export const NO_CONNECTION = 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.';
+const UNKNOWN = 'Unerwarteter Fehler – bitte noch einmal versuchen.';
+
+/**
+ * Grund für eine Fehlermeldung (Prüfung A3, 13. 12. 2026): Antworten des Servers über `serverReason`, Netzfehler als
+ * „Keine Verbindung“, eigene Fehler der App und der nativen Module mit ihrem (deutschen) Text. Nie ein roher,
+ * englischer Text des Browsers oder SDK.
+ */
+export const failReason = (e) => {
+	if (Number(e?.status) >= 400) return serverReason(e);
+	if (networkError(e)) return NO_CONNECTION;
+	if (e?.name === 'TypeError' || e?.name === 'ClientResponseError') return UNKNOWN;
+	return e?.message || UNKNOWN;
+};

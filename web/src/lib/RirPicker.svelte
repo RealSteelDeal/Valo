@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from './radioGroup.js';
 	// Wiederholungen in Reserve (RIR) für einen Arbeitssatz: 0 · 1 · 2 · 3 · 4+ und „Versagen“.
 	// Nie Pflicht; erneutes Antippen desselben Werts nimmt ihn zurück. Gespeichert wird rpe = 10 − RIR.
 	import { onMount } from 'svelte';
@@ -42,7 +43,7 @@
 		{#if withFailure}<button type="button" class="fail" aria-pressed={!!failure} onclick={toggleFailure}><span>Versagen</span></button>{/if}
 		{#if compact}<InfoButton small label="Was heißt das?" controls="{uid}-rir" bind:open={info} />{/if}
 	</div>
-	<div class="rgrid" role="radiogroup" aria-label={label}>
+	<div class="rgrid" role="radiogroup" use:radioGroup aria-label={label}>
 		{#each RIR_OPTIONS as v (v)}
 			<button type="button" role="radio" aria-checked={cur === v} aria-label="{v >= 4 ? '4 oder mehr' : v} in Reserve" onclick={() => pickRir(v)}>{v >= 4 ? '4+' : v}</button>
 		{/each}
@@ -59,8 +60,8 @@
 <style>
 	.rir { scroll-margin-bottom: var(--reveal-bottom, 16px); display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: var(--card-radius); background: var(--soft); }
 	.rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; }
-	.rt { font-size: 14px; font-weight: 600; color: var(--ink); min-width: 0; }
-	.fail { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; background: var(--card); }
+	.rt { font-size: var(--fs-md); font-weight: 600; color: var(--ink); min-width: 0; }
+	.fail { flex: none; min-height: 44px; padding: 0 14px; font-size: var(--fs-md); background: var(--card); }
 	/* Gewählt getönt, nicht gefüllt (Verschlanken N7); „Versagen“ in der Gefahr-Rolle */
 	.fail[aria-pressed='true'] { background: var(--destructive-soft); border-color: var(--destructive); color: var(--destructive-ink); box-shadow: inset 0 0 0 1px var(--destructive); }
 	/* Kompakt (Hinweiszeile): sichtbar eine flache Pille, Trefferfläche 44 px über negativen Rand wie der Info-Knopf */

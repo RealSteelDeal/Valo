@@ -9,6 +9,7 @@
 	import Info from '@lucide/svelte/icons/info';
 	import { beltStatus, connect, openSettings, savedDevice } from '$lib/hr';
 	import { glowWhen } from '$lib/motion';
+	import { failReason } from '$lib/safeSend';
 
 	// Status des Pulsgurts mit der passenden Aktion („Erneut suchen“, „Einstellungen öffnen“).
 	// status = Status des nativen Moduls; bpm/zone = Live-Wert; error + onrestart: Aufzeichnung startete nicht
@@ -23,7 +24,7 @@
 	async function run(fn) {
 		busy = true;
 		actionError = '';
-		try { await fn(); } catch (e) { actionError = e?.message || 'Hat nicht geklappt.'; }
+		try { await fn(); } catch (e) { actionError = failReason(e); }
 		busy = false;
 	}
 	const retry = () => run(async () => { const d = savedDevice(); if (d) await connect(d.id); });
@@ -54,7 +55,7 @@
 
 <style>
 	.belt-status { display: grid; gap: 10px; }
-	.bs-line, .bs-err { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 16px; line-height: 1.35; }
+	.bs-line, .bs-err { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: var(--fs-lg); line-height: 1.35; }
 	.bs-line { color: var(--ink); }
 	.bs-err { color: var(--destructive-ink); font-weight: 600; }
 	.belt-status :global(.bs-ico) { flex: none; width: 22px; height: 22px; margin-top: -1px; }

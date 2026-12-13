@@ -95,10 +95,10 @@
 
 <style>
 	.rs { display: grid; gap: 10px; }
-	.rs p { margin: 0; font-size: 15px; }
-	.rs p.mute { font-size: 14px; color: var(--muted-foreground); }
-	.rs label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-	.rs label small { font-weight: 400; font-size: 13px; }
+	.rs p { margin: 0; font-size: var(--fs-base); }
+	.rs p.mute { font-size: var(--fs-md); color: var(--muted-foreground); }
+	.rs label { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }
+	.rs label small { font-weight: 400; font-size: var(--fs-sm); }
 	.hint { color: var(--muted-foreground); }
 	.perr { color: var(--destructive-ink); }
 	.rs input[aria-invalid='true'] { border: 2px solid var(--destructive); }

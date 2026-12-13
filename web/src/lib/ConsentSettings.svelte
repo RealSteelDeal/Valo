@@ -96,9 +96,9 @@
 <style>
 	.consent-set { display: grid; gap: 8px; }
 	.row { display: grid; gap: 2px; margin: 0; }
-	.mute { color: var(--mute); margin: 0; font-size: 14px; }
-	.small { font-size: 13px; }
-	.err { color: var(--destructive-ink); margin: 0; font-size: 14px; }
+	.mute { color: var(--mute); margin: 0; font-size: var(--fs-md); }
+	.small { font-size: var(--fs-sm); }
+	.err { color: var(--destructive-ink); margin: 0; font-size: var(--fs-md); }
 	.go { justify-self: start; margin-left: -4px; display: inline-flex; align-items: center; gap: 4px; }
 	.go :global(svg) { width: 16px; height: 16px; }
 </style>

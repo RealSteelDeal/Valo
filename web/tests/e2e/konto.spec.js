@@ -152,7 +152,7 @@ test('Anmeldung ohne lesbare Antwort: Hinweis auf die Verbindung, nicht auf E-Ma
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByRole('alert')).toHaveText('Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz nochmal versuchen.');
+	await expect(page.getByRole('alert')).toHaveText('Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz noch einmal versuchen.');
 	expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
 
 	reply = 'abgelehnt';
@@ -426,7 +426,7 @@ test('F4 Datenexport: Fortschritt, Datei mit allen Kategorien und Wartendem, ohn
 	await page.reload();
 	const box2 = (await openSetting(page, 'daten', { goto: false })).locator('[data-json-export]');
 	await box2.getByRole('button', { name: 'Daten exportieren' }).click();
-	await expect(box2.getByRole('alert')).toHaveText('Höchstens 3 Exporte je Stunde – später nochmal versuchen.');
+	await expect(box2.getByRole('alert')).toHaveText('Höchstens 3 Exporte je Stunde – später noch einmal versuchen.');
 	await expect(box2.getByRole('button', { name: 'Erneut versuchen' })).toBeVisible();
 	db.exportLimit = false;
 	db.exportCut = true;

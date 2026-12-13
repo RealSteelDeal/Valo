@@ -102,7 +102,7 @@
 	button, .btn, .back, a[data-slot='button'] { transition: transform var(--dur-press) var(--ease-out); }
 	/* Druck: Studio 2 px nach unten ohne Skalierung (--press-shift/--press-scale) */
 	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: translateY(var(--press-shift)) scale(var(--press-scale)); transition-duration: 60ms; }
-	.mute { color: var(--mute); font-size: 14px; }
+	.mute { color: var(--mute); font-size: var(--fs-md); }
 	/* Knopf-Varianten (Konzept 11.3, Verschlanken N6): Standard = Rahmen; Primär, Sekundär (Kontur), Gefahr, Gefahr-Kontur,
 	   Link; .wide, .big. Die Grundform trägt auch Chips, Satzraster und Listenzeilen und bleibt in Satzschrift.
 	   Großschrift (--btn-case) und 48 px nur an der Hauptaktion (gefüllt: .primary, .danger in der Rückfrage, shadcn
@@ -193,6 +193,8 @@
 	.tl-report svg { width: 22px; height: 22px; }
 	.tl-report:active { color: var(--foreground); }
 	.tl-report--float { position: absolute; top: 0; right: 0; z-index: 1; }
+	.tl-report-row { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+	.tl-report-row svg { width: 20px; height: 20px; flex: none; }
 	/* In der zweiten Zeile eines Kopfs (Einheit, Routineneditor): kleines Zeichen am rechten Ende der Unterzeile, die
 	   Trefferfläche bleibt 44 px und nimmt dem Namen keine Breite (Eltern `position: relative`, Lage dort) */
 	.tl-report--line { position: absolute; z-index: 1; }
@@ -204,7 +206,7 @@
 	.tl-page-head--action > .tl-report { margin-inline: -10px; align-self: center; }
 	.tl-page-title--long { font-stretch: var(--title-stretch); }
 	.tl-page-head--sub .tl-page-title { font-size: var(--page-title-sub-size); font-stretch: var(--page-title-sub-stretch); }
-	.tl-page-sub { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.35; }
+	.tl-page-sub { margin: 0; color: var(--muted-foreground); font-size: var(--fs-md); line-height: 1.35; }
 
 	/* Titeltreppe (Verschlanken N3–N5, G): Stufe 1 Seitentitel, Stufe 2 Abschnitts- und Kartentitel, Stufe 3
 	   Gruppenbeschriftung über Listen, Zeilengruppen und Akkordeon-Gruppen (.tl-group-label, nie allein über Karten). */
@@ -220,7 +222,7 @@
 	.tl-section-tile { flex: none; display: grid; place-items: center; width: var(--section-title-tile); height: var(--section-title-tile); border-radius: var(--section-title-tile-radius); background: var(--section-title-tile-bg); color: var(--section-title-tile-fg); }
 	.tl-section-tile svg { width: 20px; height: 20px; stroke-width: 2.25; }
 	.tl-group-label { font: 700 12px/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: var(--eyebrow-tracking); color: var(--muted-foreground); margin: var(--section-gap) 0 var(--section-head-gap); }
-	.tl-section-intro { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.45; max-width: 60ch; }
+	.tl-section-intro { margin: 0; color: var(--muted-foreground); font-size: var(--fs-md); line-height: 1.45; max-width: 60ch; }
 
 	/* Segment: Radio-Gruppe, gewähltes Feld getönt mit 2 px Rand innen (N7; 44 px Feld in 50 px Gruppe) */
 	.tl-seg { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--seg-cols, 2), minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: calc(var(--radius-control) + 3px); background: var(--muted); border: 1px solid var(--border); }
@@ -234,9 +236,9 @@
 	/* D6 c: während die Fläche gleitet, zeigt das neue Feld seine Tönung noch nicht (glideBetween) */
 	.tl-seg > button[aria-checked='true'][data-glide] { background: transparent; box-shadow: none; }
 	.tl-seg > button:focus-visible { outline-offset: 1px; }
-	.tl-seg--sm > button { font-size: 14px; }
+	.tl-seg--sm > button { font-size: var(--fs-md); }
 	/* Mit Icon (Darstellung): Icon über dem Text, damit „Automatisch“ auch bei 360 px im Polster bleibt */
-	.tl-seg--icons > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; font-size: 14px; letter-spacing: -0.005em; }
+	.tl-seg--icons > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; font-size: var(--fs-md); letter-spacing: -0.005em; }
 	.tl-seg--icons > button > svg { flex: none; }
 
 	/* Chips: Filter, Mehrfach (mit Häkchen), Radio; gewählt = getönt mit 2 px Rand (N7), Häkchen bei Mehrfach */
@@ -339,8 +341,8 @@
 	}
 	.tl-choice[aria-checked='true'] { border: 2px solid var(--primary); background: var(--primary-soft); padding: 9px 11px; }
 	.tl-choice-body { flex: 1; display: grid; gap: 2px; min-width: 0; }
-	.tl-choice-body > b { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
-	.tl-choice-body > small { color: var(--muted-foreground); font-size: 13px; line-height: 1.35; }
+	.tl-choice-body > b { font-weight: 600; font-size: var(--fs-lg); overflow-wrap: anywhere; }
+	.tl-choice-body > small { color: var(--muted-foreground); font-size: var(--fs-sm); line-height: 1.35; }
 	.tl-choice-mark { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--control-border); color: var(--primary-ink); }
 	.tl-choice[aria-checked='true'] .tl-choice-mark { border: 0; }
 	.tl-choice-mark svg { width: 22px; height: 22px; }
@@ -348,16 +350,16 @@
 	.tl-choice:disabled .tl-choice-body > b, .tl-choice:disabled .tl-choice-mark { opacity: 0.45; }
 
 	/* Einstellungszeile: Titel + Hilfe links, Schalter rechts; die ganze Zeile bedient den Schalter */
-	.tl-setting { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px 0; cursor: pointer; font-size: 15px; }
+	.tl-setting { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px 0; cursor: pointer; font-size: var(--fs-base); }
 	.tl-setting + .tl-setting { border-top: 1px solid var(--border); }
 	.tl-setting-body { flex: 1; display: grid; gap: 2px; min-width: 0; }
 	.tl-setting-body > b { font-weight: 600; }
-	.tl-setting-body > small { color: var(--muted-foreground); font-size: 13px; line-height: 1.4; }
+	.tl-setting-body > small { color: var(--muted-foreground); font-size: var(--fs-sm); line-height: 1.4; }
 	.tl-setting:has(input:disabled) { cursor: not-allowed; }
 	.tl-setting:has(input:disabled) .tl-setting-body > b { opacity: 0.45; }
 
 	/* Meldungen: Zeile (Status, Fehler, OK) oder Hinweisfläche (callout) */
-	.tl-msg { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted-foreground); }
+	.tl-msg { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
 	.tl-msg > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
 	.tl-msg--error { color: var(--destructive-ink); }
 	.tl-msg--ok { color: var(--success-ink); font-weight: 600; }
@@ -493,7 +495,7 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	.tl-empty-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--muted); color: var(--icon); }
 	.tl-empty-icon svg { width: 32px; height: 32px; }
 	.tl-empty-title { margin: 0; font: var(--card-title-weight) var(--card-title-size)/1.2 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); letter-spacing: var(--card-title-tracking); color: var(--heading); }
-	.tl-empty-text { margin: 0; color: var(--muted-foreground); font-size: 15px; line-height: 1.45; max-width: 36ch; }
+	.tl-empty-text { margin: 0; color: var(--muted-foreground); font-size: var(--fs-base); line-height: 1.45; max-width: 36ch; }
 	.tl-empty-acts { display: grid; justify-items: center; gap: 8px; margin-top: 4px; }
 	.tl-empty--sm { padding: 12px; }
 	.tl-empty--sm .tl-empty-icon { width: 44px; height: 44px; }

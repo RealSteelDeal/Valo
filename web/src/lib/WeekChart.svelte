@@ -94,7 +94,7 @@
 </div>
 
 <style>
-	.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding: 0; margin: 0 0 10px; font-size: 13px; color: var(--mute); }
+	.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding: 0; margin: 0 0 10px; font-size: var(--fs-sm); color: var(--mute); }
 	.legend li { display: flex; align-items: center; gap: 6px; }
 	.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 	.sw.z2 { background: var(--c-z2); }
@@ -115,7 +115,7 @@
 	.step { fill: none; stroke-linejoin: round; }
 	.tip {
 		position: absolute; top: -8px; width: max-content; max-width: min(280px, 100%); transform: translateY(-100%); pointer-events: none;
-		background: var(--ink); color: var(--bg); border-radius: var(--radius-control); padding: 6px 10px; font-size: 13px; line-height: 1.4;
+		background: var(--ink); color: var(--bg); border-radius: var(--radius-control); padding: 6px 10px; font-size: var(--fs-sm); line-height: 1.4;
 		display: grid; box-shadow: 0 4px 14px var(--shadow-strong);
 	}
 	.pend { opacity: .8; }

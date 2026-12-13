@@ -73,15 +73,15 @@
 	.cl-box[aria-checked='false'] { color: var(--control-border); }
 	.cl-nobox { display: block; }
 	.cl-body { display: grid; gap: 2px; min-width: 0; padding-top: 2px; }
-	.cl-op { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--info-ink); }
+	.cl-op { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--info-ink); }
 	.cl-op :global(svg) { width: 16px; height: 16px; flex: none; }
 	.cl-op.avoid :global(svg) { color: var(--destructive-ink); }
 	.cl-titlerow { display: flex; align-items: flex-start; gap: 8px; }
 	.cl-titlerow > :global(.tl-info) { margin-top: -10px; margin-bottom: -10px; }
-	.cl-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-	.cl-reason, .cl-goal { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
+	.cl-title { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+	.cl-reason, .cl-goal { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
 	.cl-goal { color: var(--ink); }
 	.cl-acts { display: flex; flex-wrap: wrap; column-gap: 4px; margin-left: -8px; }
-	.cl-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--info-ink); font-size: 14px; font-weight: 500; text-decoration: none; }
+	.cl-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--info-ink); font-size: var(--fs-md); font-weight: 500; text-decoration: none; }
 	:global(.cl-more) { margin-top: 4px; border-top: 1px solid var(--line); }
 </style>
