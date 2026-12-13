@@ -30,7 +30,8 @@
 	import { haptic } from '$lib/haptic';
 	import { findRecords, liveRecord, recordSetIndex, prevBestDate } from '$lib/records';
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
-	import { beep, warnDue, endFresh, unlockAudio } from '$lib/sound';
+	import { beep, warnDue, endFresh, unlockAudio, say, soundEnabled, restSpeech, timerSpeech as timerSpeechText } from '$lib/sound';
+	import { keepAwake } from '$lib/wakeLock';
 	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, plateDefault } from '$lib/plates';
 	import { loadSteps, loadStep, setLoadStep, nextLoad, STEP_CHOICES, DEFAULT_STEP } from '$lib/loadsteps';
 	import RirPicker from '$lib/RirPicker.svelte';
@@ -1041,10 +1042,11 @@
 		}
 		persist();
 	}
+	const timerName = (it) => (it.extra ? sectionLabel(it.id) : blocks.find((b) => b.id === it.block)?.name ?? shortName(it.name));
+	const timerSpeech = (it) => timerSpeechText(timerName(it));
 	function scheduleTimer(it) {
 		const t = s.timers[it.id];
-		const block = blocks.find((b) => b.id === it.block);
-		const name = it.extra ? sectionLabel(it.id) : block?.name ?? shortName(it.name);
+		const name = timerName(it);
 		schedulePush('timer', timerRef(it), t.since + t.left * 1000, timerMessage(name, timerCount++));
 	}
 
@@ -1351,7 +1353,8 @@
 		// Ton und Haptik nur für ein gerade erreichtes Ende: Lief es ab, während JS ausgesetzt war (Sperre,
 		// Hintergrund, Neuladen), kam die Mitteilung schon; beim Zurückkommen wird nur still aufgeräumt.
 		const fg = () => document.visibilityState === 'visible';
-		const ended = (end) => { if (!endFresh((now - end) / 1000)) return; haptic('success'); if (fg()) beep('end'); };
+		// W1: Sprachansage (Schalter, Vorgabe aus) nach dem Ton, wie es weitergeht
+		const ended = (end, text) => { if (!endFresh((now - end) / 1000)) return; haptic('success'); if (fg()) { beep('end'); if (text) setTimeout(() => say(text), soundEnabled() ? 450 : 0); } };
 		const warned = {};
 		const warn = (id, end, total) => {
 			if (warned[id] === end || !warnDue((end - now) / 1000, total)) return;
@@ -1372,7 +1375,7 @@
 		const iv = setInterval(() => {
 			now = Date.now();
 			if (s?.rest) warn('rest', s.rest.until, s.rest.total);
-			if (s?.rest && now >= s.rest.until) { const end = s.rest.until; s.rest = null; persist(); ended(end); }
+			if (s?.rest && now >= s.rest.until) { const end = s.rest.until, text = restSpeech(s.rest); s.rest = null; persist(); ended(end, text); }
 			for (const it of items) {
 				const t = s?.timers[it.id];
 				if (t?.since) warn(it.id, t.since + t.left * 1000, secOf(it));
@@ -1393,7 +1396,7 @@
 						if (dial) moments.add({ kind: 'timer', play: () => { if (!dial.isConnected) return 0; glowOnce(dial, { tone: 'ok', ms: TIMER_GLOW_MS }); return TIMER_GLOW_MS; }, end: () => {} });
 						startTransition(stepIndexOf(it), false, !!dial);
 					}
-					persist(); ended(end);
+					persist(); ended(end, timerSpeech(it));
 				}
 			}
 		}, 500);
@@ -1422,9 +1425,8 @@
 		// Hysterese: Die Kopfzeile ändert beim Umschalten ihre Höhe und damit scrollY; eine einzige Schwelle würde flackern.
 		const onScroll = () => { if (!compact && scrollY > 64) compact = true; else if (compact && scrollY < 8) compact = false; };
 		addEventListener('scroll', onScroll, { passive: true });
-		let wake = null;
-		navigator.wakeLock?.request('screen').then((w) => (wake = w)).catch(() => {});
-		return () => { navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); wake?.release?.(); unHr(); clearTimeout(toastTimer); };
+		const releaseWake = keepAwake();
+		return () => { navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); releaseWake(); unHr(); clearTimeout(toastTimer); };
 	});
 </script>
 

@@ -21,7 +21,7 @@
 	import { MODE_CHOICES, modePref, resolvedMode, setMode, setTheme, themePref, appearanceSummary, colorsPref } from '$lib/appearance';
 	import ThemePicker from '$lib/ThemePicker.svelte';
 	import ColorSettings from '$lib/ColorSettings.svelte';
-	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep } from '$lib/sound';
+	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep, speechEnabled, setSpeech, speechSupported, say } from '$lib/sound';
 	import { plates, PLATE_CHOICES, setAvailable, setPlateSetup } from '$lib/plates';
 	import { coach, coachSummary } from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
@@ -265,6 +265,14 @@
 		if (on) { unlockAudio(); beep('end'); } // Hörprobe; der Tipp gibt iOS-Audio frei
 	}
 	const toggleWarn = (on) => { warnOn = on; setWarn(on); };
+	// W1: Sprachansage (Gerätedaten); nur, wo der Browser sprechen kann. Die Hörprobe gibt die Ausgabe in iOS frei.
+	const canSpeak = speechSupported();
+	let speechOn = $state(speechEnabled());
+	function toggleSpeech(on) {
+		speechOn = on;
+		setSpeech(on);
+		if (on) say('Weiter mit Bankdrücken.');
+	}
 	let plateCfg = $state(plates.get());
 	// Spiegel des Trainingsprofils (userField ist nicht reaktiv)
 	let coachV = $state(coach.get());
@@ -484,7 +492,7 @@
 		hri.open ? { text: hri.open === 1 ? '1 offener Puls-Import' : `${hri.open} offene Puls-Importe`, tone: 'info' } : null,
 		weightHint ? { text: 'Health: Gewicht zum Übernehmen', tone: 'info' } : null
 	].filter(Boolean));
-	const studioTeaser = $derived(`Ton ${soundOn ? 'an' : 'aus'} · Vorwarnung ${soundOn && warnOn ? 'an' : 'aus'} · ${plural(plateCfg.avail.length, 'Scheibe', 'Scheiben')}${plateRows.length ? ` · ${plural(plateRows.length, 'Scheiben-Übung', 'Scheiben-Übungen')}` : ''}`);
+	const studioTeaser = $derived(`Ton ${soundOn ? 'an' : 'aus'} · Vorwarnung ${soundOn && warnOn ? 'an' : 'aus'}${canSpeak && speechOn ? ' · Ansage an' : ''} · ${plural(plateCfg.avail.length, 'Scheibe', 'Scheiben')}${plateRows.length ? ` · ${plural(plateRows.length, 'Scheiben-Übung', 'Scheiben-Übungen')}` : ''}`);
 	const catsOn = $derived(ACTIVE_TIP_CATS.filter((c) => catOn(tipsV, c.key)).length);
 	const catsText = $derived(catsOn === ACTIVE_TIP_CATS.length ? `alle ${ACTIVE_TIP_CATS.length} Arten` : `${catsOn} von ${ACTIVE_TIP_CATS.length} Arten`);
 	// Schalter „Erfolge zeigen“ (Erfolge K1): am Konto (`users.progress.show`), alle Geräte gleich, sofort gespeichert
@@ -647,6 +655,7 @@
 			<div class="list">
 				<SettingRow title="Ton bei Pausen- und Timer-Ende" help="Kurzer Piepton, solange die Einheit offen ist. Im Hintergrund meldet sich die Mitteilung. Der Stummschalter am iPhone schaltet den Ton aus." checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
 				<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
+				{#if canSpeak}<SettingRow title="Ansage am Pausenende" help="Sagt die nächste Übung an, etwa über Kopfhörer, solange die Einheit offen ist." checked={speechOn} onchange={(e) => toggleSpeech(e.currentTarget.checked)} />{/if}
 			</div>
 			<div class="plates">
 				<h4 class="tl-group-label">Scheiben-Übungen</h4>
