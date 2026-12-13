@@ -147,3 +147,21 @@ for (const width of [390, 360]) {
 		expect(small).toEqual([]);
 	});
 }
+
+test('Ansage am Pausenende (W1): Vorgabe aus, Hörprobe beim Einschalten, Gerätedaten', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.__said = [];
+		window.__tlSpeech = (t) => window.__said.push(t);
+	});
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen#studio');
+	const speech = page.getByRole('switch', { name: /Ansage am Pausenende/ });
+	await expect(speech).not.toBeChecked();
+	await speech.check();
+	expect(await stored(page, 'tl-speech')).toBe('true');
+	expect(await page.evaluate(() => window.__said)).toEqual(['Weiter mit Bankdrücken.']);
+	await expect(page.locator('#studio')).toContainText('Ansage an');
+	await speech.uncheck();
+	expect(await stored(page, 'tl-speech')).toBe('false');
+});

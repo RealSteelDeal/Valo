@@ -34,6 +34,8 @@
 	import { live } from '$lib/live.svelte.js';
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import { isNative } from '$lib/platform';
+	import { installBadge, syncBadge } from '$lib/badge';
+	import { persistStorage } from '$lib/persistStorage';
 	import TabBar from '$lib/TabBar.svelte';
 	import AppBanner from '$lib/AppBanner.svelte';
 	import ReportSheet from '$lib/ReportSheet.svelte';
@@ -56,6 +58,7 @@
 	pb.authStore.onChange(() => {
 		const was = authed;
 		authed = pb.authStore.isValid;
+		syncBadge(authed); // Abmelden löscht die Zahl am App-Symbol
 		if (authed && !was) { hrStart(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); refreshConsent(); } // gerade angemeldet (anderes Konto: activityOutbox wartet auf claimDevice)
 	});
 	const showTabs = $derived(authed && !loginGate.pending && showsTabs(page.url.pathname));
@@ -164,6 +167,7 @@
 				if ((await leaveIfGone()) === 'deleted' && !document.querySelector('[data-unsaved]')) { location.replace(GONE_URL); return; }
 			}
 			refreshConsent();
+			if (pb.authStore.isValid) persistStorage();
 			const uploaded = flush();
 			flushActivities();
 			flushPhotosIfWaiting();
@@ -187,10 +191,12 @@
 		const unOutbox = onOutbox(replan);
 		const unActs = onActivityQueue(replan);
 		const unTap = onLocalTap((url) => goto(url));
+		// W1: Zahl am App-Symbol = noch nicht hochgeladene Einträge (Home-Bildschirm-App mit erlaubten Mitteilungen)
+		const unBadge = installBadge(() => pb.authStore.isValid);
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { unSwitch(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
+		return () => { unSwitch(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 
