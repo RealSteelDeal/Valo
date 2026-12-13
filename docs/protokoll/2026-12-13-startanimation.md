@@ -24,3 +24,11 @@ Wunsch des Nutzers: ein animiertes Bild beim Start der Web-App, vorher mehrere v
 - iOS: ob die Marke ohne Versatz an das Startbild anschließt. Mit `apple-mobile-web-app-status-bar-style` `default` kann die Web-Fläche unter der Statusleiste beginnen; dann säße die Marke um die halbe Statusleistenhöhe tiefer als im Startbild. Falls sichtbar: Mitte über `env(safe-area-inset-top)` ausgleichen.
 
 iOS: betrifft nur die Web-App vom Home-Bildschirm; die iPhone-App (Capacitor) zeigt sie nicht.
+
+## Nachtrag: Verfeinerung „Glut“ (13. 12. 2026, abends)
+
+- **Auftrag:** Animation „verfeinern und professionalisieren, mit Schatten, Lichteffekten“, Name der App und Anzeige, was gerade geladen wird. Vorab genannt: Die Animation liegt über der schon geladenen App, es gibt kein echtes Warten; Licht und Schatten nur als feste Ebenen (Bewegungsregeln).
+- **Vorschau:** drei Verfeinerungen (Glut, Studiolicht, Herzschlag); Wahl des Nutzers: Glut. Dazu vorher/nachher der Linienenden (Hinweis des Nutzers: die weiße Linie ragt in die inneren Scheiben).
+- **Umgesetzt:** `intro.js` neu (Ebenen, Wortmarke, Ladezeile), `introTrack` in Layout (Anmeldung, Abgleich) und Startseite (Plan); Linie unter den Scheiben. Auf Frage („überall oder nur in der Animation?“) entschied der Nutzer: überall. Danach auf seine Frage nach einem Abstand wie zwischen den Scheiben drei Fassungen verglichen (ohne Abstand, Abstand 8 gerade, Abstand 8 rund; Empfehlung war „ohne“, Abstand gerade als vertretbar genannt); Wahl des Nutzers: **Abstand 8, gerade Enden**. Darum alle Fassungen der Bildmarke A (`design/logo/a-*.svg`, `wortmarke-a.svg` samt `wortmarke.py`, Musterbuch, `Wordmark.svelte`, `static/icon.svg`/`favicon.svg`) umgestellt und mit `npm run brand` Icons, Favicons und Startbilder neu erzeugt; `brand.test.js` prüft Linie, gerade Enden und Reihenfolge.
+- **Geprüft:** Unit-Tests (alle), E2E `intro.spec.js` (Chromium; WebKit in der CI), Bildfolge bei 0/300/750/1200 ms am iPhone-12-Profil angesehen.
+- **Am Gerät zu prüfen:** wie zuvor der Anschluss ans Startbild; dazu, ob die Ladezeile auf echtem Netz lesbar lange steht; das neue App-Symbol zeigt iOS erst nach erneutem „Zum Home-Bildschirm“.

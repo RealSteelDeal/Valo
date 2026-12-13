@@ -10,8 +10,8 @@
 {#if mark}
 	<svg class="wordmark lockup {cls}" viewBox="0 0 {Math.ceil(324 + (WIDTH * 96) / 700)} 160" role="img" aria-label="Valo">
 		<g transform="translate(-60.8 -124.8) scale(0.4)">
+			<path d="M328 512H404L452 400L528 640L580 512H696" fill="none" stroke="currentColor" stroke-width="56" stroke-linecap="butt" stroke-linejoin="round" />
 			<g class="disc"><rect x="168" y="412" width="56" height="200" rx="22" /><rect x="232" y="352" width="88" height="320" rx="28" /><rect x="704" y="352" width="88" height="320" rx="28" /><rect x="800" y="412" width="56" height="200" rx="22" /></g>
-			<path d="M320 512H404L452 400L528 640L580 512H704" fill="none" stroke="currentColor" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" />
 		</g>
 		<path transform="translate(324 128) scale({96 / 700})" d={D} fill="currentColor" />
 	</svg>

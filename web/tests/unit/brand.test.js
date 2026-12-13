@@ -195,3 +195,25 @@ test('Mitteilungen und Texte nennen Valo; „Trainingslog“ nur in begründeten
 	}
 	assert.deepEqual(found, []);
 });
+
+// 13. 12. 2026 (Nutzer): Die Pulslinie schnitt mit ihren runden Enden einen Halbkreis in die inneren Scheiben. Jetzt
+// endet sie gerade, mit 8 Einheiten Abstand wie die Fuge zwischen den Scheiben (kleine Variante ebenso), und liegt
+// hinter den Scheiben. Gilt für jede Fassung der Bildmarke A.
+test('Bildmarke A: Pulslinie mit Abstand und geraden Enden, überall', () => {
+	const root = new URL('../../../', import.meta.url);
+	const read = (p) => readFileSync(new URL(p, root), 'utf8');
+	const files = [
+		...readdirSync(new URL('design/logo/', root)).filter((f) => /^(a-.*|wortmarke-a)\.svg$/.test(f)).map((f) => `design/logo/${f}`),
+		'web/static/icon.svg', 'web/static/favicon.svg', 'web/src/lib/Wordmark.svelte', 'design/musterbuch.html'
+	];
+	assert.ok(files.length >= 10);
+	for (const f of files) {
+		const s = read(f);
+		const re = /<path d="M(?:328|280) 512H|<g (?:fill|class)="[^"]*">\s*<rect/g;
+		const seq = [...s.matchAll(re)].map((m) => (m[0].startsWith('<path') ? 'L' : 'P'));
+		assert.ok(seq.length >= 2, f);
+		assert.doesNotMatch(s, /M(?:320|272) 512H/, `${f}: alte Linie ohne Abstand`);
+		for (const m of s.matchAll(/<path d="M(?:328|280) 512H[^>]*>/g)) assert.match(m[0], /stroke-linecap="butt"/, `${f}: gerade Enden`);
+		for (let i = 0; i + 1 < seq.length; i += 2) assert.deepEqual(seq.slice(i, i + 2), ['L', 'P'], `${f}: Linie vor den Scheiben`);
+	}
+});
