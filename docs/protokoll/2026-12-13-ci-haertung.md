@@ -20,6 +20,7 @@ Vom Nutzer am 13. 12. 2026 freigegeben (Strang B aus „Valo professionalisieren
 ## Was die neuen Prüfungen gefunden haben (behoben)
 
 - **Go:** `golang.org/x/net` 0.61.0 mit einer HIGH-Lücke (DoS in `x/net/html`, Trivy-Fund) → 0.62.0; govulncheck in der CI fand danach vier im Code erreichbare Lücken (GO-2026-7052, -7051, -7049, -7039 in `x/net/http2`, `net/http`, `mime/multipart`, u. a. über Web Push und den Server) → `x/net` 0.64.0 und Go 1.27.5 (`go.mod` und `Dockerfile`).
+- **Image (Trivy):** veraltete Alpine-Pakete (busybox, OpenSSL; 7 HIGH mit Korrektur) → `apk upgrade` in der Laufzeitstufe des `Dockerfile`.
 - **svelte-check:** 15 Fehler (fehlende Typ-Helfer der shadcn-Komponenten, jetzt als JSDoc in `utils.js`), 49 Warnungen. Behoben: ungenutzte CSS-Regeln (10 Selektoren in 7 Dateien), `aria-pressed` an Radio-Knöpfen (Anstrengung und Cardio-Aktivität in Einheit und Bearbeiten, jetzt nur `aria-checked`), `nav` mit `role="tablist"` im Verlauf (jetzt `div`), begründete `svelte-ignore` an den Diagrammen und am Foto-Vergleich. 33-mal `state_referenced_locally` (Props bewusst mit dem Startwert gelesen) ist abgeschaltet.
 - **ESLint:** ungenutzte Variablen, Importe und Funktionen (u. a. `isNow`/`nowItem` in der Einheit, `step` im Bearbeiten), unnötige Startwerte, ein Setter mit Rückgabe im Test, ein `{#each}` ohne Schlüssel. Zwei `{@html}` mit SVG sind über `safeSvg` geprüft und begründet freigegeben.
 - **npm audit:** 22 Meldungen ab „high“, alle begründet ausgenommen bis 31. 3. 2027 (siehe unten). `minimatch` über `npm audit fix` aktualisiert.

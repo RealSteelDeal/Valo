@@ -18,7 +18,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/pocketbase .
 
 # 3) Laufzeit: Binary, Migrationen, gebautes Frontend
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates wget
+# Sicherheitsupdates der Basis bei jedem Bau (Trivy prüft das fertige Image)
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates wget
 COPY --from=pb /out/pocketbase /pb/pocketbase
 COPY backend/pb_migrations /pb/pb_migrations
 COPY --from=web /app/build /pb/pb_public
