@@ -93,6 +93,7 @@ for (const [label, use] of [['iPad 1024 px', { ...desktop, hasTouch: true, viewp
 	test.describe(label, () => {
 		test.use(use);
 		test(`Nach unten ziehen: Sheet gleitet sichtbar ganz hinaus (${label})`, async ({ page }) => {
+			test.skip(test.info().project.name !== 'chromium', 'echte Touch-Geste nur über die DevTools-Schnittstelle von Chromium (touchDrag)');
 			await mockApi(page, { preset: presetRoutines() });
 			await login(page);
 			await page.goto('/plan');

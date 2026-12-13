@@ -1,11 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// iPhone-Safari: WebKit fährt nur die kritischen Specs (Einheit, Offline, Sheets, Bewegung), damit die CI nicht doppelt so lang läuft.
+// iPhone-Safari: WebKit fährt nur die kritischen Specs (Einheit samt Offline-Warteschlange, Sheets, Bewegung), damit die CI nicht doppelt so lang läuft.
+// offline-sw.spec.js nicht: Playwright leitet Anfragen des Service Workers nur in Chromium über context.route, und ein Neuladen offline bricht in WebKit mit „internal error“ ab.
 export const WEBKIT_SPECS = [
 	'session.spec.js',
 	'einheit-karte.spec.js',
 	'motion-einheit.spec.js',
-	'offline-sw.spec.js',
 	'sheets.spec.js',
 	'motion.spec.js'
 ];
