@@ -57,6 +57,7 @@ var exportFields = map[string][]string{
 	"inviters":    {"quota", "can_reset", "created", "updated"},
 	"consent_log": {"id", "kind", "given", "text", "policy", "source", "at", "created"},
 	"reports":     {"id", "kind", "text", "context", "created"},
+	"passkeys":    {"id", "name", "last_used", "created", "updated"},
 }
 
 // exportOmitted: bewusst nicht im Export, mit Grund.
@@ -79,6 +80,7 @@ var exportOmitted = map[string]map[string]string{
 	"inviters":           {"id": "interne ID", "user": "Besitzer"},
 	"consent_log":        {"user": "Besitzer"},
 	"reports":            {"user": "Besitzer", "image": "Bilddatei einer Meldung; im Export nur `has_image`"},
+	"passkeys":           {"user": "Besitzer", "cred_id": "Zugangsdaten", "data": "Zugangsdaten (öffentlicher Schlüssel)"},
 }
 
 // exportSkipped: Collections ohne Bezug zu einem Konto (System-Collections von PocketBase prüft der Test nicht).
@@ -241,6 +243,7 @@ func (s *Service) handleExport(e *core.RequestEvent) error {
 		{"push_jobs", "user", "fire_at"},
 		{"invites", "created_by", "created"},
 		{"reports", "user", "created"},
+		{"passkeys", "user", "created"},
 	} {
 		list, err := s.ownRecords(c.name, c.field, uid, c.sort)
 		if err := add(c.name, list, err); err != nil {

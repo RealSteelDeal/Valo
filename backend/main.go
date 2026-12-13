@@ -22,6 +22,7 @@ import (
 	"valo/account"
 	"valo/hrimport"
 	"valo/offsite"
+	"valo/passkey"
 	"valo/photos"
 	"valo/push"
 	"valo/report"
@@ -67,6 +68,7 @@ func main() {
 	vault.Register(app)
 	photos.Register(app)
 	report.Register(app, account.ConsentOK)
+	passkey.Register(app)
 
 	app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
 		Func: func(e *core.ServeEvent) error {

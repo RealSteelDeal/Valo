@@ -122,6 +122,38 @@ function inviteRoute(db, req, url) {
 }
 
 /**
+ * Passkeys wie backend/passkey (W2), ohne Kryptografie: Die E2E-Tests ersetzen `navigator.credentials` durch ein
+ * Gerät, das die Kennung zurückgibt (`fakeAuthenticator` in passkey.spec.js); die Prüfung der Signatur testet Go.
+ * `db.passkeys` = { id, user, cred_id, name, last_used, created }, `db.passkeyCalls` zählt Anfragen.
+ */
+function passkeyRoute(db, req, url) {
+	db.passkeyCalls = (db.passkeyCalls || 0) + 1;
+	const body = JSON.parse(req.postData() || '{}');
+	const bad = (message) => ({ status: 400, json: { status: 400, message, data: {} } });
+	const host = new URL(url).hostname;
+	if (/\/register\/begin/.test(url)) {
+		if (!authOk(db, req)) return UNAUTH;
+		return { json: { session: 'reg1', options: { publicKey: { challenge: 'AQID', rp: { id: host, name: 'Valo' }, user: { id: 'dTE', name: db.user.email, displayName: db.user.email }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, excludeCredentials: db.passkeys.map((p) => ({ type: 'public-key', id: p.cred_id })) } } } };
+	}
+	if (/\/register\/finish/.test(url)) {
+		if (!authOk(db, req)) return UNAUTH;
+		if (body.session !== 'reg1' || db.passkeys.some((p) => p.cred_id === body.credential?.id)) return bad('Passkey anlegen hat nicht geklappt.');
+		const p = { id: `pk${db.passkeys.length + 1}`, user: db.user.id, cred_id: body.credential.id, name: body.name, last_used: '', created: pbNow() };
+		db.passkeys.push(p);
+		return { json: { id: p.id, name: p.name, created: p.created } };
+	}
+	if (/\/login\/begin/.test(url)) return { json: { session: 'log1', options: { publicKey: { challenge: 'BAUG', rpId: host, userVerification: 'required' } } } };
+	if (/\/login\/finish/.test(url)) {
+		if (body.session !== 'log1') return bad('Zu lange gewartet – bitte noch einmal versuchen.');
+		const p = db.passkeys.find((x) => x.cred_id === body.credential?.id);
+		if (!p || db.deleted) return bad('Diesen Passkey kennt Valo nicht (mehr). Melde dich mit dem Passwort an.');
+		p.last_used = pbNow();
+		return { json: { token: tokenFor(db.user.id, db.tokenVersion || 0), record: db.user } };
+	}
+	return { status: 404, json: { message: 'Not found' } };
+}
+
+/**
  * Registrierung wie backend/account/redeem.go (Freunde F8): `db.regCodes` = gültige Einladungscodes für einen
  * unangemeldeten Besucher ({ code, inviter, expires, used }), `db.regCalls` zählt Anfragen. `redeem` legt das Konto als
  * neues Konto `u4` an (ab dem Stichtag, Einwilligung A mit Quelle `register`) und ersetzt `db.user` – wie eine
@@ -213,7 +245,7 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 12, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 13, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -406,7 +438,7 @@ function photoRoute(db, req, url, rid) {
 
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
-	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], photos: [], photoFiles: {}, fileTokens: [], hrKey: null, consent: [], about: ABOUT, ...structuredClone(preset) };
+	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], photos: [], photoFiles: {}, fileTokens: [], hrKey: null, consent: [], passkeys: [], about: ABOUT, ...structuredClone(preset) };
 	// Bestandskonten eigener Presets: „Deine Daten“ schon gefragt (F6), außer der Test will den Bildschirm (presetAskPrivacy)
 	if (!shared && !db.askPrivacy && isLegacyUser(db.user) && !db.user.onboarding?.privacy) db.user.onboarding = { ...(db.user.onboarding || {}), v: 1, privacy: ABOUT.policy };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
@@ -424,6 +456,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (!authOk(db, req)) return route.fulfill(UNAUTH);
 			return route.fulfill({ json: { token: tokenFor(db.user.id, db.tokenVersion || 0), record: db.user } });
 		}
+		if (/\/api\/passkey\//.test(url)) return route.fulfill(passkeyRoute(db, req, url));
 		if (/\/api\/account\/(exists|delete|export)/.test(url)) return route.fulfill(accountRoute(db, req, url));
 		if (/\/api\/account\/reset/.test(url)) return route.fulfill(resetRoute(db, req));
 		if (/\/api\/invite\/(check|redeem)/.test(url)) return route.fulfill(registerRoute(db, req, url));
@@ -700,7 +733,7 @@ export async function loginOnly(page) {
 	await page.goto('/');
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
-	await page.click('button:has-text("Anmelden")');
+	await page.click('button:text-is("Anmelden")');
 }
 
 /**
@@ -710,7 +743,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 12, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 13, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 
@@ -740,7 +773,7 @@ export async function login(page) {
 	await page.goto('/');
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
-	await page.click('button:has-text("Anmelden")');
+	await page.click('button:text-is("Anmelden")');
 	// Ist die heute geplante Einheit schon gespeichert, steht die Routine nur noch an „Nochmal starten“ (Heute erledigt).
 	const name = 'Ganzkörper · Krafttag';
 	// Seit dem Refresh (7. 12.) steht nicht jede Routine auf Start; geladen ist der Katalog, sobald die Zeile „Andere Routine starten“ steht.
