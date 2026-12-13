@@ -912,7 +912,7 @@ Wunsch: ein animiertes Bild beim Start der Web-App. Drei Vorschläge als laufend
 Wunsch: „verfeinern und professionalisieren, mit Schatten, Lichteffekten“, ein Hingucker, mit dem Namen der App und der Anzeige, was gerade geladen wird. Drei Verfeinerungen von A als Vorschau (1 „Glut“, 2 „Studiolicht“ mit Spot, Spiegelung und Glanz, 3 „Herzschlag“ mit zwei Schlägen und Lichtringen); gewählt: **1 „Glut“**.
 
 - **Bild:** Vignette, weicher Schatten unter der Marke, Scheiben mit Verlauf und Lichtkante, glühender Puls mit Lichtschweif, Aufleuchten der Scheiben beim Ein- und Austritt, warmer Schein hinter der Marke; darunter Wortmarke VALO und die Ladezeile mit Balken.
-- **Linie unter den Scheiben:** Die runden Enden der Pulslinie lagen über den inneren Scheiben (Hinweis des Nutzers); sie liegt jetzt in der ganzen Bildmarke darunter (Entscheidung des Nutzers „überall“: App-Icon, Startbilder, Favicons, Login, Animation).
+- **Linie mit Abstand:** Die runden Enden der Pulslinie lagen über den inneren Scheiben (Hinweis des Nutzers). Entscheidung des Nutzers nach Vergleich (ohne Abstand, Abstand mit geraden bzw. runden Enden): in der ganzen Bildmarke **Abstand 8, gerade Enden**, wie die Fuge zwischen den Scheiben (App-Icon, Startbilder, Favicons, Login, Animation); der Puls läuft unter den Scheiben heraus.
 - **Ladezeile:** nennt echte Schritte der App (`introTrack`), nicht eine nachgespielte Liste; der Balken zeigt nur die Dauer der Animation.
 - **Regeln unverändert (14.2):** Licht und Schatten sind feste Ebenen (radiale Verläufe, keine Filter), bewegt nur über `transform`, `opacity`, `stroke-dashoffset`; reduziert: Endbild, nur Ausblenden.
 - **Dauer:** 1,7 s statt 1,1 s (mehr Inhalt); die App lädt weiter darunter, Antippen überspringt.

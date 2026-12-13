@@ -43,8 +43,9 @@ export function introTrack(label, p) {
 }
 
 // Bildmarke A aus design/logo/a-app-icon.svg (Farben des App-Icons, wie im Startbild), Ausschnitt = MARK_BOX. Die
-// Linie liegt unter den Scheiben: ihre runden Enden verschwinden in den inneren Scheiben (13. 12. 2026).
-const LINE = 'M320 512H404L452 400L528 640L580 512H704';
+// Linie endet gerade, mit 8 Einheiten Abstand zu den inneren Scheiben wie die Fuge zwischen den Scheiben (13. 12. 2026);
+// der Puls läuft darunter und wird von den Scheiben verdeckt.
+const LINE = 'M328 512H404L452 400L528 640L580 512H696';
 const STROKE = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
 const PLATES_L = '<rect x="168" y="412" width="56" height="200" rx="22"/><rect x="232" y="352" width="88" height="320" rx="28"/>';
 const PLATES_R = '<rect x="704" y="352" width="88" height="320" rx="28"/><rect x="800" y="412" width="56" height="200" rx="22"/>';
@@ -53,8 +54,8 @@ const RUN = (cls, w, color, op) =>
 const MARK =
 	'<defs><linearGradient id="tl-intro-p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset=".45" stop-color="#f98a28"/><stop offset="1" stop-color="#c85a05"/></linearGradient>' +
 	`<clipPath id="tl-intro-c">${PLATES_L}${PLATES_R}</clipPath></defs>` +
-	// Startbild: flach, Linie unter den Scheiben
-	`<path d="${LINE}" stroke="#f7f7f7" stroke-width="56" ${STROKE}/>` +
+	// Startbild: flach, Linie mit Abstand zu den Scheiben
+	`<path d="${LINE}" stroke="#f7f7f7" stroke-width="56" fill="none" stroke-linecap="butt" stroke-linejoin="round"/>` +
 	// Puls mit Lichtschweif (drei Breiten), läuft unter den Scheiben heraus und wieder hinein
 	RUN('r3', 170, '#f97d14', '.1') + RUN('r2', 110, '#f97d14', '.25') + RUN('r1', 56, '#ffd2a6') +
 	`<g fill="#f97d14">${PLATES_L}${PLATES_R}</g>` +

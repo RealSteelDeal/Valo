@@ -21,15 +21,16 @@ test('steht wörtlich in app.html: Stil und Entscheidung im Kopf nach der Darste
 
 test('Bildmarke und Farben wie das App-Icon und das Startbild (Studio dunkel, 30 % der kurzen Kante)', () => {
 	for (const m of icon.matchAll(/<rect x="[^"]+"[^>]*\/>/g)) assert.ok(INTRO_BODY.includes(m[0]), m[0]);
-	assert.ok(INTRO_BODY.includes('d="M320 512H404L452 400L528 640L580 512H704"'));
+	assert.ok(INTRO_BODY.includes('<path d="M328 512H404L452 400L528 640L580 512H696" stroke="#f7f7f7" stroke-width="56" fill="none" stroke-linecap="butt"'));
+	assert.ok(icon.includes('d="M328 512H404L452 400L528 640L580 512H696"'), 'gleiche Linie wie das App-Icon');
 	assert.ok(INTRO_BODY.includes('viewBox="168 352 688 320"'), 'Ausschnitt = MARK_BOX');
 	assert.match(INTRO_STYLE, /background:#141413/);
 	assert.match(INTRO_STYLE, /#tl-intro \.m\{[^}]*width:30vmin/);
 });
 
-test('Linie liegt unter den Scheiben: ihre runden Enden verschwinden in den inneren Scheiben', () => {
+test('Linie mit geradem Ende vor den Scheiben, Puls darunter', () => {
 	const mark = INTRO_BODY.match(/<svg class="m"[\s\S]*?<\/svg>/)[0];
-	const line = mark.indexOf('<path d="M320 512H404');
+	const line = mark.indexOf('<path d="M328 512H404');
 	const plates = mark.indexOf('<g fill="#f97d14">');
 	assert.ok(line > 0 && plates > line, 'weiße Linie vor (unter) den Scheiben');
 	for (const m of mark.matchAll(/<path class="r [^"]*"/g)) assert.ok(mark.indexOf(m[0]) < plates, 'Puls auch darunter');
