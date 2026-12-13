@@ -195,3 +195,22 @@ test('Mitteilungen und Texte nennen Valo; „Trainingslog“ nur in begründeten
 	}
 	assert.deepEqual(found, []);
 });
+
+// 13. 12. 2026 (Nutzer): Die Pulslinie liegt hinter den Scheiben, ihre runden Enden verschwinden in den inneren
+// Scheiben statt einen Halbkreis hineinzuschneiden. Gilt für jede Fassung der Bildmarke A.
+test('Bildmarke A: Pulslinie unter den Scheiben, überall', () => {
+	const root = new URL('../../../', import.meta.url);
+	const read = (p) => readFileSync(new URL(p, root), 'utf8');
+	const files = [
+		...readdirSync(new URL('design/logo/', root)).filter((f) => /^(a-.*|wortmarke-a)\.svg$/.test(f)).map((f) => `design/logo/${f}`),
+		'web/static/icon.svg', 'web/static/favicon.svg', 'web/src/lib/Wordmark.svelte', 'design/musterbuch.html'
+	];
+	assert.ok(files.length >= 10);
+	for (const f of files) {
+		const s = read(f);
+		const re = /<path d="M(?:320|272) 512H|<g (?:fill|class)="[^"]*">\s*<rect/g;
+		const seq = [...s.matchAll(re)].map((m) => (m[0].startsWith('<path') ? 'L' : 'P'));
+		assert.ok(seq.length >= 2, f);
+		for (let i = 0; i + 1 < seq.length; i += 2) assert.deepEqual(seq.slice(i, i + 2), ['L', 'P'], `${f}: Linie vor den Scheiben`);
+	}
+});
