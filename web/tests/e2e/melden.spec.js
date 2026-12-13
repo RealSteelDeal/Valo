@@ -13,7 +13,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR
 test('Sprechblase rechts oben auf jeder Seite, 44 px groß, neben dem Titel; nicht vor der Anmeldung', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/');
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	await expect(bubble(page)).toHaveCount(0);
 	await login(page);
 	for (const width of [360, 390]) {

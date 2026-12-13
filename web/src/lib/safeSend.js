@@ -104,7 +104,7 @@ export function actionError(e, offlineText = 'Keine Verbindung – mit Netz noch
 // (Push, Puls-Import, Konto, Einladungen). Alles andere kommt vom SDK bzw. von PocketBase auf Englisch („Something went
 // wrong …“, „Failed to create record.“) und wird nach dem Status beschrieben (Korrektur A42).
 const OWN_CODE = /^(vault|consent|photo)_/;
-const OWN_ROUTE = /\/api\/(push|hr|account|invite)(\/|$|\?)/;
+const OWN_ROUTE = /\/api\/(push|hr|account|invite|passkey)(\/|$|\?)/;
 
 /** Deutscher Text des Servers (eigener Fehlercode bzw. eigene Route), sonst ''. */
 export function ownServerText(e) {
