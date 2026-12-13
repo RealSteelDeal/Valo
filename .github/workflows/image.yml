@@ -371,16 +371,19 @@ jobs:
             echo "::warning::Secret HOSTINGER_API_TOKEN fehlt – Image ist gebaut, aber nicht ausgerollt."
             echo "SKIP=1" >> "$GITHUB_ENV"; exit 0
           fi
-          curl -fsS -X POST \
+          curl -fsS --connect-timeout 10 --max-time 60 -X POST \
             -H "Authorization: Bearer $HOSTINGER_API_TOKEN" -H "Accept: application/json" \
             "https://developers.hostinger.com/api/vps/v1/virtual-machines/$VPS_ID/docker/$PROJECT/update"
       - name: Warten, bis die neue Version live ist
         if: env.SKIP != '1'
+        # Jede Anfrage mit Zeitlimit: ohne hing der Schritt am 13. 12. 2026 zweimal über eine Stunde, obwohl die
+        # Version längst live war (und hielt den nächsten Deploy in der Warteschlange fest).
+        timeout-minutes: 12
         run: |
           for i in $(seq 1 40); do
-            V=$(curl -fs "$APP_URL/version.json?t=$(date +%s)" | jq -r .sha || true)
+            V=$(curl -fs --connect-timeout 5 --max-time 10 "$APP_URL/version.json?t=$(date +%s)" | jq -r .sha || true)
             if [ "$V" = "${{ github.sha }}" ]; then
-              curl -fs "$APP_URL/api/health" && echo && echo "Live: $V"; exit 0
+              curl -fs --connect-timeout 5 --max-time 10 "$APP_URL/api/health" && echo && echo "Live: $V"; exit 0
             fi
             sleep 15
           done
