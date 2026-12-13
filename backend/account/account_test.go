@@ -17,6 +17,8 @@ import (
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/jsvm"
+
+	"valo/offsite"
 )
 
 var testApp core.App
@@ -628,64 +630,9 @@ func TestBackupExcludesPrivate(t *testing.T) {
 	}
 }
 
-// Sicherung außerhalb des VPS: /api/about nennt nur den Rechnernamen des S3-Ziels, nie Bucket oder Zugangsdaten.
-func TestOffsiteHost(t *testing.T) {
-	s3 := func(on bool, bucket, endpoint string) core.BackupsConfig {
-		return core.BackupsConfig{S3: core.S3Config{Enabled: on, Bucket: bucket, Endpoint: endpoint, AccessKey: "KEY", Secret: "GEHEIM"}}
-	}
-	for _, c := range []struct {
-		cfg  core.BackupsConfig
-		want string
-	}{
-		{s3(false, "b", "https://s3.example.eu"), ""},
-		{s3(true, "", "https://s3.example.eu"), ""},
-		{s3(true, "b", "https://S3.Example.eu/pfad"), "s3.example.eu"},
-		{s3(true, "b", "s3.example.eu:443"), "s3.example.eu"},
-	} {
-		if got := offsiteHost(c.cfg); got != c.want {
-			t.Fatalf("%+v: %q, erwartet %q", c.cfg.S3.Endpoint, got, c.want)
-		}
-	}
-}
-
-func TestSupersededLocalBackups(t *testing.T) {
-	at := func(s string) time.Time {
-		v, err := time.Parse("20060102150405", s)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return v
-	}
-	remote := []backupFile{
-		{Name: "@auto_pb_backup_valo_20261212021700.zip"},
-		{Name: "@auto_pb_backup_valo_20261213021700.zip"},
-		{Name: "notiz.txt"},
-	}
-	newest := newestBackup(remote)
-	if !newest.Equal(at("20261213021700")) {
-		t.Fatalf("jüngste: %v", newest)
-	}
-	local := []backupFile{
-		{Name: "@auto_pb_backup_valo_20261210021700.zip"},
-		{Name: "pb_backup_valo_20261213120000.zip"}, // jünger als alles im S3-Speicher: bleibt
-		{Name: "eigener_name.zip"},                  // Stand unbekannt: bleibt
-	}
-	got := superseded(local, newest)
-	if len(got) != 1 || got[0] != local[0].Name {
-		t.Fatalf("überholt: %v", got)
-	}
-	if got := superseded(local, time.Time{}); len(got) != 0 {
-		t.Fatalf("ohne Sicherung im S3-Speicher darf nichts wegfallen: %v", got)
-	}
-}
-
-// Ohne S3 verwaltet PocketBase die lokalen Sicherungen selbst: nichts gilt als verwaist, nichts wird entfernt,
-// und /api/about meldet nach einer Sicherung ihren Stand.
+// /api/about meldet nach einer Sicherung ihren Stand; ohne Ablage außerhalb bleiben die offsite-Felder leer.
 func TestBackupStateLocal(t *testing.T) {
 	e := setup(t)
-	if got, err := orphanBackups(testApp); err != nil || len(got) != 0 {
-		t.Fatalf("ohne S3 verwaist: %v %v", got, err)
-	}
 	name := "pb_backup_valo_20261213021700.zip"
 	if err := testApp.CreateBackup(context.Background(), name); err != nil {
 		t.Fatal(err)
@@ -693,12 +640,9 @@ func TestBackupStateLocal(t *testing.T) {
 	p := filepath.Join(testApp.DataDir(), core.LocalBackupsDirName, name)
 	t.Cleanup(func() { os.Remove(p) })
 	e.s.refreshBackups()
-	if _, err := os.Stat(p); err != nil {
-		t.Fatalf("lokale Sicherung entfernt: %v", err)
-	}
 	b := e.do("GET", "/api/about", "", nil).json(t)["backups"].(map[string]any)
 	last, err := time.Parse(time.RFC3339, fmt.Sprint(b["last"]))
-	if b["offsite"] != "" || err != nil || last.Before(time.Date(2026, 12, 13, 2, 17, 0, 0, time.UTC)) || b["verified"] != b["last"] {
+	if b["offsite"] != "" || b["offsite_last"] != "" || err != nil || last.Before(time.Date(2026, 12, 13, 2, 17, 0, 0, time.UTC)) || b["verified"] != b["last"] {
 		t.Fatalf("about: %v", b)
 	}
 }
@@ -713,7 +657,7 @@ func TestCheckBackupZip(t *testing.T) {
 	p := filepath.Join(testApp.DataDir(), core.LocalBackupsDirName, name)
 	t.Cleanup(func() { os.Remove(p) })
 	live, _ := testApp.CountRecords("users")
-	if n, err := checkBackupZip(p, t.TempDir()); err != nil || int64(n) != live || n == 0 {
+	if n, err := offsite.CheckZip(p, t.TempDir()); err != nil || int64(n) != live || n == 0 {
 		t.Fatalf("gute Sicherung: %d Konten (live %d), %v", n, live, err)
 	}
 
@@ -725,7 +669,7 @@ func TestCheckBackupZip(t *testing.T) {
 	if err := os.WriteFile(cut, raw[:len(raw)/2], 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := checkBackupZip(cut, t.TempDir()); err == nil {
+	if _, err := offsite.CheckZip(cut, t.TempDir()); err == nil {
 		t.Fatal("abgeschnittenes Archiv gilt als lesbar")
 	}
 
@@ -736,7 +680,7 @@ func TestCheckBackupZip(t *testing.T) {
 	w.Write([]byte("x"))
 	zw.Close()
 	f.Close()
-	if _, err := checkBackupZip(empty, t.TempDir()); err != errNoDB {
+	if _, err := offsite.CheckZip(empty, t.TempDir()); err != offsite.ErrNoDB {
 		t.Fatalf("Archiv ohne Datenbank: %v", err)
 	}
 
@@ -747,7 +691,7 @@ func TestCheckBackupZip(t *testing.T) {
 	w.Write([]byte("keine Datenbank"))
 	zw.Close()
 	f.Close()
-	if _, err := checkBackupZip(bad, t.TempDir()); err == nil {
+	if _, err := offsite.CheckZip(bad, t.TempDir()); err == nil {
 		t.Fatal("kaputte Datenbank gilt als lesbar")
 	}
 }

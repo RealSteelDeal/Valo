@@ -6,45 +6,61 @@ Stand 13. 12. 2026. Was gesichert wird, wo es liegt, wie man prüft, dass es lä
 
 | Sicherung | Rhythmus | Ort | Schützt vor |
 | --- | --- | --- | --- |
-| PocketBase-Sicherung (`pb_data` als ZIP: Datenbank, Fotos, Bilder der Meldungen) | täglich 02:17 UTC, 7 Stück | ohne S3: `pb_data/backups` auf dem VPS; mit S3: nur im S3-Speicher | Fehler in den Daten, missglückte Migration; mit S3 auch Verlust des VPS oder des Hoster-Kontos |
+| PocketBase-Sicherung (`pb_data` als ZIP: Datenbank, Fotos, Bilder der Meldungen) | täglich 02:17 UTC, 7 Stück (Settings → Backups) | `pb_data/backups` auf dem VPS | Fehler in den Daten, missglückte Migration |
+| Dieselbe Sicherung verschlüsselt (age, Passphrase) | gleich danach, ebenso viele | Cloudflare R2, Bucket in der EU-Jurisdiktion | Verlust des VPS oder des Hoster-Kontos |
 | VM-Sicherung des Hosters | wöchentlich (gesehen 28. 11. und 6. 12. 2026), Aufbewahrung unbelegt | beim Hoster, im selben Konto | Defekt der VM |
 
-Nicht in der PocketBase-Sicherung: `pb_data/tl_private/` (Lösch-Liste, Server-Geheimnis für Codes). Geht der VPS ganz verloren, sind offene Einladungs- und Reset-Codes ungültig (neu erzeugen), und ein Konto, das nach der letzten Sicherung gelöscht wurde, kommt mit ihr zurück und muss noch einmal gelöscht werden (Dashboard → `users`).
+Verschlüsselt wird, weil die unterschriebene Einwilligung a1 zusagt: „keine deiner Angaben lesbar an andere Dienste“ (Entscheidung des Nutzers 13. 12. 2026). Cloudflare sieht nur Chiffrat. Die eingebaute S3-Ablage von PocketBase lädt unverschlüsselt hoch und ist deshalb gesperrt (Settings → Backups → S3 lehnt der Server ab).
 
-## 2 Sicherung außerhalb des VPS einschalten (einmalig)
+Nicht in der Sicherung: `pb_data/tl_private/` (Lösch-Liste, Server-Geheimnis für Codes). Geht der VPS ganz verloren, sind offene Einladungs- und Reset-Codes ungültig (neu erzeugen), und ein Konto, das nach der letzten Sicherung gelöscht wurde, kommt mit ihr zurück und muss noch einmal gelöscht werden (Dashboard → `users`).
 
-Die Zugangsdaten stehen nur in den PocketBase-Einstellungen, nie im Repo und nie in einem Chat.
+**Ohne Passphrase ist jede Sicherung bei Cloudflare wertlos.** Sie liegt im Passwortmanager des Betreibers, zusammen mit den R2-Zugangsdaten, und zusätzlich in `tl_offsite` am Server.
 
-1. Beim Speicheranbieter einen privaten Bucket in einer EU-Region anlegen und einen Zugangsschlüssel erzeugen, der nur diesen Bucket lesen und schreiben darf.
-2. `https://training.schuetters.at/_/` → Settings → Backups → „Store backups in S3 storage“ einschalten, Endpoint, Bucket, Region, Access key und Secret eintragen, speichern. Das Dashboard prüft die Verbindung.
-3. Dort „Initialize new backup“ auslösen.
-4. `https://training.schuetters.at/api/about` öffnen: `backups.offsite` nennt den Rechnernamen des Speichers, `backups.last` und `backups.verified` tragen die Zeit von eben.
+## 2 Einrichten (einmalig)
 
-Ab dann legt PocketBase neue Sicherungen nur noch im S3-Speicher ab. Die bisherigen lokalen entfernt der Server selbst, sobald eine jüngere im S3-Speicher liegt und sich zurücklesen ließ.
+1. **Cloudflare:** Konto anlegen bzw. anmelden, R2 aktivieren (bis 10 GB kostenlos; Cloudflare kann dafür ein Zahlungsmittel verlangen).
+2. **Bucket:** R2 → Create bucket, Name `valo-backup`, Location „Specify jurisdiction“ → **EU** (nachträglich nicht änderbar).
+3. **Schlüssel:** R2 → Manage API tokens → Create API token, Berechtigung „Object Read & Write“, nur für `valo-backup`. Access Key ID und Secret Access Key notieren; Endpoint für die EU: `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`.
+4. **Passphrase:** im Passwortmanager eine Zufalls-Passphrase mit mindestens 32 Zeichen erzeugen und dort mit den Werten aus 3 speichern.
+5. **Eintragen:** `https://training.schuetters.at/_/` → Collections → `tl_offsite` → New record: `enabled` an, `endpoint`, `bucket` (`valo-backup`), `region` leer lassen (= `auto`), `access_key`, `secret`, `passphrase`. Speichern. Nie in einen Chat, ins Repo oder als Umgebungswert.
+6. **Prüfen:** Nach etwa einer Minute `https://training.schuetters.at/api/about` öffnen: `backups.offsite` nennt den Endpoint-Rechner, `backups.offsite_last` und `backups.offsite_verified` tragen die Zeit der jüngsten Sicherung. Der Server hat sie dafür hochgeladen, zurückgeholt, entschlüsselt und geprüft.
 
 ## 3 Prüfen, dass es läuft
 
 `GET /api/about` → `backups`:
 
-- `last`: Stand der jüngsten Sicherung. Älter als etwa 26 Stunden heißt: Der letzte Lauf ist ausgefallen (Log im Dashboard, „Sicherung fehlgeschlagen“).
-- `verified`: Stand der jüngsten Sicherung, die der Server aus dem Speicher zurückgeholt, ganz gelesen und deren Datenbank er geöffnet hat (`PRAGMA integrity_check`, Zahl der Konten). Gleich `last` heißt in Ordnung. Bleibt er zurück, ist die jüngste Sicherung nicht lesbar („jüngste Sicherung nicht lesbar“ im Log).
-- `offsite`: Rechnername des S3-Ziels, leer = nur lokal.
+- `last` / `verified`: jüngste lokale Sicherung bzw. die zuletzt geprüfte (Archiv ganz gelesen, Datenbank geöffnet, `PRAGMA integrity_check`, Konten gezählt).
+- `offsite_last` / `offsite_verified`: dasselbe für Cloudflare; geprüft wird nach Zurückholen und Entschlüsseln.
+- Gleiche Zeiten = in Ordnung. `last` älter als etwa 26 Stunden = Lauf ausgefallen. `verified` bleibt zurück = jüngste Sicherung nicht lesbar. Log im Dashboard: „Upload fehlgeschlagen“, „jüngste Sicherung nicht lesbar“, „Prüfung fehlgeschlagen“.
 
-Die Prüfung läuft nach jeder Sicherung und bei jedem Start des Servers.
+Geprüft wird nach jeder Sicherung und bei jedem Start. Bei Cloudflare bleiben so viele Sicherungen wie lokal (Max keep), damit die Frist auf `/datenschutz` für beide gilt.
 
 ## 4 Zurückspielen
 
 **Einzelner Stand, Server läuft:** Dashboard → Settings → Backups → Sicherung wählen → „Restore“. Der Server startet neu. `tl_private` bleibt stehen, Konten aus der Lösch-Liste löscht der Start erneut.
 
+**Stand von Cloudflare, Server läuft** (z. B. lokal beschädigt): im Terminal des VPS
+
+```
+docker exec trainingslog /pb/pocketbase offsite list --dir=/pb/pb_data
+docker exec trainingslog /pb/pocketbase offsite pull --dir=/pb/pb_data            # jüngste
+docker exec trainingslog /pb/pocketbase offsite pull <name> --dir=/pb/pb_data     # bestimmte
+```
+
+`pull` holt, entschlüsselt, prüft und legt das ZIP nach `pb_data/backups`; danach im Dashboard „Restore“.
+
 **VPS verloren:**
 
-1. Neuen VPS mit Docker, Caddy und Netzwerk `web` aufsetzen, Projekt `/docker/trainingslog` mit `docker-compose.yml` und `.env` anlegen (README → Deployment), Container noch nicht starten.
-2. Die jüngste Sicherung in der Konsole des Speicheranbieters herunterladen, Namen nicht ändern.
-3. Das ZIP nach `/docker/trainingslog/pb_data/` entpacken (`data.db`, `auxiliary.db`, `storage/` liegen dann direkt darin).
-4. Container starten. Anmelden mit einem bisherigen Konto, `/api/about` prüfen (`operator_ok`, `ip_header`, `backups.offsite`). Die S3-Einstellung steckt in der Sicherung und gilt sofort wieder.
-5. DNS auf den neuen VPS zeigen lassen.
+1. Neuen VPS mit Docker, Caddy und Netzwerk `web` aufsetzen, Projekt `/docker/trainingslog` mit `docker-compose.yml` und `.env` anlegen (README → Deployment), Container starten.
+2. In der Cloudflare-Konsole die jüngste Sicherung (`….zip.age`) herunterladen, Namen nicht ändern, nach `/docker/trainingslog/pb_data/` kopieren.
+3. Entschlüsseln (fragt nach der Passphrase):
+   `docker exec -it trainingslog /pb/pocketbase offsite decrypt /pb/pb_data/<name>.zip.age /pb/pb_data/backups/<name>.zip`
+   Alternativ am eigenen Rechner mit dem Werkzeug `age -d`.
+4. Superuser anlegen: `docker exec trainingslog /pb/pocketbase superuser upsert <mail> <passwort> --dir=/pb/pb_data`, im Dashboard Settings → Backups → „Restore“.
+5. Anmelden mit einem bisherigen Konto, `/api/about` prüfen (`operator_ok`, `ip_header`, `offsite_verified`). `tl_offsite` steckt in der Sicherung und gilt sofort wieder. DNS auf den neuen VPS zeigen lassen.
 
 ## 5 Geübt
 
-- 13. 12. 2026, lokal mit dem gebauten Server: Konto angelegt, Sicherung über `POST /api/backups`, ZIP in einen leeren Ordner entpackt, Server darauf gestartet, `/api/health` in Ordnung, Anmeldung mit dem Konto aus der Sicherung klappt. Das entspricht Abschnitt 4 „VPS verloren“, Schritte 3 und 4.
-- Offen: dieselbe Probe mit einer echten Sicherung aus dem S3-Speicher, sobald er eingerichtet ist.
+- 13. 12. 2026, lokal mit dem gebauten Server: Sicherung in einen leeren Ordner entpackt, Server darauf gestartet, Anmeldung mit dem Konto aus der Sicherung klappt (Abschnitt 4 „VPS verloren“, Schritte 3–5 ohne Verschlüsselung).
+- 13. 12. 2026, lokal mit Test-S3: `tl_offsite` eingetragen, Upload, Prüfung, `offsite list`, `offsite pull` in einen frischen Ordner, `offsite decrypt` einer heruntergeladenen Datei, falsche Passphrase wird abgewiesen, eingebaute S3-Ablage abgewiesen.
+- Offen: dieselbe Probe mit einer echten Sicherung aus R2, sobald eingerichtet.

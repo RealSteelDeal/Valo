@@ -21,16 +21,18 @@ import (
 	"github.com/pocketbase/pocketbase/tools/router"
 
 	"valo/limit"
+	"valo/offsite"
 )
 
 // PolicyVersion ist die Fassung der Datenschutzerklärung; gleich `POLICY_VERSION` in web/src/lib/consent.js (Test).
-const PolicyVersion = 11
+const PolicyVersion = 12
 
 // PrivateDirName: Ordner in pb_data außerhalb der PocketBase-Sicherungen (Lösch-Liste, Code-Pepper; 3.9, 5.2).
 const PrivateDirName = "tl_private"
 
 type Config struct {
-	PublicDir string // gebautes Frontend, für die Version aus version.json
+	PublicDir string           // gebautes Frontend, für die Version aus version.json
+	Offsite   *offsite.Service // verschlüsselte Sicherung außerhalb des VPS, Stand für /api/about; nil = keine
 }
 
 type Service struct {
@@ -38,6 +40,7 @@ type Service struct {
 	Now       func() time.Time
 	Getenv    func(string) string
 	publicDir string
+	offsite   *offsite.Service
 
 	consentHits *limit.Limiter
 	deleteFails *limit.Limiter
@@ -70,6 +73,7 @@ func New(app core.App, cfg Config) *Service {
 		Now:         time.Now,
 		Getenv:      os.Getenv,
 		publicDir:   cfg.PublicDir,
+		offsite:     cfg.Offsite,
 		consentHits: limit.New(consentLimit, time.Hour),
 		deleteFails: limit.New(deleteFailLimit, deleteWindow),
 		existsHits:  limit.New(existsLimit, deleteWindow),

@@ -1,4 +1,4 @@
-# 13. 12. 2026 – Sicherung: Prüfung und Vorbereitung für ein Ziel außerhalb des VPS
+# 13. 12. 2026 – Sicherung: Prüfung und verschlüsselte Ablage außerhalb des VPS
 
 Vom Nutzer am 13. 12. 2026 freigegeben (Schritt 1 aus „Valo professionalisieren und optimieren“). Ablauf und Wiederherstellung: [`docs/sicherung.md`](../sicherung.md).
 
@@ -19,14 +19,21 @@ Die tägliche PocketBase-Sicherung (02:17 UTC, 7 Stück) lag bisher nur in `pb_d
 - **Nur der Rechnername in `/api/about`:** genug, um das Ziel zu prüfen und auf der Datenschutzseite gegen den genannten Anbieter zu halten; Bucket und Schlüssel bleiben am Server.
 - **`tl_private` bleibt außerhalb der Sicherung** (wie bisher): Folgen bei Verlust des VPS in `docs/sicherung.md` Abschnitt 1.
 
+## Zweiter Schritt (PR 151): verschlüsselt nach Cloudflare R2
+
+- **Nutzer:** Anbieter Cloudflare (13. 12. 2026, „Ich hätte gerne Cloudflare“), danach Karte „Verschlüsselt hochladen“.
+- **Revision gegenüber PR 150:** Dort war die eingebaute S3-Ablage von PocketBase vorbereitet (`offsite` aus Settings → Backups → S3, Aufräumen verwaister lokaler Sicherungen). Sie lädt unverschlüsselt hoch; das bräche die Zusage in Einwilligung a1 („keine deiner Angaben lesbar an andere Dienste“). Ersetzt durch das Paket `backend/offsite`; die eingebaute Ablage lehnt der Server jetzt ab.
+- **Gebaut:** `offsite.go` (age mit Passphrase, Upload, Aufräumen nach Max keep, Zurückholen und Prüfen, Stand für `/api/about`), `check.go` (aus `account/backupcheck.go`), `names.go` (Stand aus dem Namen, auch `.zip.age`), `cmd.go` (`offsite list|pull|decrypt`), Migration `1798128000_offsite.js` (`tl_offsite`, nur Superuser). Lösch-Liste zählt die Sicherungen bei Cloudflare mit.
+- **Datenschutz Fassung 12:** Cloudflare, Inc. als Auftragsverarbeiter unter „Wer Daten bekommt“ (EU-Speicher, nur Chiffrat, DPF und Standardvertragsklauseln laut Cloudflare-DPA), Änderungsliste. Einwilligungstexte unverändert.
+- **(G):** Passphrase statt Schlüsselpaar (der Nutzer braucht kein Zusatzwerkzeug, `offsite decrypt` steckt im Server-Programm; `age -d` geht auch); scrypt 2^15 statt 2^18 (32 statt 256 MiB Speicher am VPS, bei einer langen Zufalls-Passphrase ohne Nachteil); Mindestlänge 24 Zeichen; bei Cloudflare so viele Sicherungen wie lokal, damit die Frist auf `/datenschutz` stimmt.
+
 ## Offen
 
-- Wahl des Speicheranbieters (Nutzer), Bucket und Schlüssel eintragen.
-- Danach Datenschutz Fassung 12 (Anbieter als Empfänger) und Probe mit einer echten Sicherung.
+- Einrichten durch den Nutzer (`docs/sicherung.md` Abschnitt 2), danach Probe mit einer echten Sicherung (Abschnitt 5).
 
 ## Prüfung
 
-- Go: `go test ./account/ ./push/` grün (neu `TestOffsiteHost`, `TestSupersededLocalBackups`, `TestBackupStateLocal`, `TestCheckBackupZip`).
-- Wiederherstellung lokal durchgespielt (`docs/sicherung.md` Abschnitt 5).
+- PR 150: Go `go test ./account/ ./push/` grün; Wiederherstellung lokal durchgespielt (`docs/sicherung.md` Abschnitt 5).
+- PR 151: `go test ./...` grün (neu `offsite_test.go` gegen gofakes3: Upload nur verschlüsselt, Aufräumen, Prüfung, kaputte Sicherung, falsche Passphrase, Catchup, Sperre der eingebauten Ablage); Ende-zu-Ende mit dem gebauten Server und Test-S3 (`docs/sicherung.md` Abschnitt 5); `npm run test:unit` 1350/1350; E2E `datenschutz`, `fotos`, `freunde`, `coach`, `katalog`, `willkommen` 69/69.
 
 iOS: keine Änderung.
