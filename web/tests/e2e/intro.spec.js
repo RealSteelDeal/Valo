@@ -1,0 +1,81 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+
+// Startanimation „Puls“ (src/lib/intro.js): nur in der installierten Web-App, einmal je Sitzung, beginnt im Bild des
+// statischen Startbilds, verschwindet von selbst bzw. beim Antippen, reduziert nur Ausblenden.
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const standalone = () => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true });
+// Erster Frame mit <body>: wie steht die Fläche da?
+const watchFirst = () => {
+	const tick = () => {
+		const el = document.getElementById('tl-intro');
+		if (!el) return requestAnimationFrame(tick);
+		const cs = getComputedStyle(el);
+		const r = el.querySelector('svg').getBoundingClientRect();
+		window.__intro = { display: cs.display, opacity: Number(cs.opacity), bg: cs.backgroundColor, w: r.width, cx: r.x + r.width / 2, cy: r.y + r.height / 2 };
+	};
+	requestAnimationFrame(tick);
+};
+const introAnimations = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.animationName?.startsWith('tl-intro')).map((a) => a.animationName).sort());
+
+async function start(page, { install = true } = {}) {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	if (install) await page.addInitScript(standalone);
+	await page.addInitScript(watchFirst);
+}
+
+test('installiert: beginnt im Startbild, Puls und Schlag, danach weg; beim Neuladen nicht noch einmal', async ({ page }) => {
+	await start(page);
+	await page.goto('/');
+	await page.waitForFunction(() => window.__intro);
+	const vp = page.viewportSize();
+	const first = await page.evaluate(() => window.__intro);
+	expect(first.display).toBe('flex');
+	expect(first.opacity).toBe(1);
+	expect(first.bg).toBe('rgb(20, 20, 19)');
+	// Bildmarke mittig, 30 % der kurzen Kante (wie scripts/brand.mjs); Toleranz für den Schlag
+	expect(Math.abs(first.cx - vp.width / 2)).toBeLessThan(2);
+	expect(Math.abs(first.cy - vp.height / 2)).toBeLessThan(2);
+	expect(Math.abs(first.w - 0.3 * Math.min(vp.width, vp.height))).toBeLessThan(0.3 * vp.width * 0.08);
+	expect(await introAnimations(page)).toEqual(expect.arrayContaining(['tl-intro-out']));
+	// Darunter lädt die App ohne zu warten
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 3000 });
+	expect(await page.evaluate(() => document.documentElement.hasAttribute('data-intro'))).toBe(false);
+	expect(await introAnimations(page)).toEqual([]);
+
+	await page.reload();
+	await page.waitForFunction(() => document.readyState === 'complete');
+	await expect(page.locator('#tl-intro')).toHaveCount(0);
+	expect(await page.evaluate(() => sessionStorage.getItem('tl-intro'))).toBe('1');
+});
+
+test('Antippen überspringt sofort', async ({ page }) => {
+	await start(page);
+	await page.goto('/');
+	await page.waitForFunction(() => window.__intro);
+	await page.locator('#tl-intro').dispatchEvent('pointerdown');
+	await expect(page.locator('#tl-intro')).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test('im Browser-Tab keine Startanimation', async ({ page }) => {
+	await start(page, { install: false });
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.locator('#tl-intro')).toHaveCount(0);
+	expect(await page.evaluate(() => sessionStorage.getItem('tl-intro'))).toBeNull();
+});
+
+test('Bewegung reduzieren: nichts bewegt sich, die Fläche blendet nur aus', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await start(page);
+	await page.goto('/');
+	await page.waitForFunction(() => window.__intro);
+	expect(await introAnimations(page)).toEqual(['tl-intro-out']);
+	expect(await page.evaluate(() => getComputedStyle(document.querySelector('#tl-intro svg')).transform)).toBe('none');
+	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 3000 });
+});
