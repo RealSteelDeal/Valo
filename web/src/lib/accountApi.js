@@ -105,6 +105,12 @@ export async function signIn(email, password, { client = helperClient(), ...opts
 	return decideAuth(await client.collection('users').authWithPassword(email, password), opts);
 }
 
+/** Anmelden mit Passkey (W2): gleiche Entscheidung über die lokalen Daten wie `signIn`. */
+export async function signInWithPasskey({ client = helperClient(), ...opts } = {}) {
+	const { passkeyAuth } = await import('./passkey.js');
+	return decideAuth(await passkeyAuth({ client }), opts);
+}
+
 /**
  * Passwort mit einem Code des Einladenden neu setzen (Freunde-Paket F7, Konzept 3.5): `POST /api/account/reset`
  * antwortet wie die Anmeldung; danach dieselbe Entscheidung über die lokalen Daten wie `signIn` (D24), damit ein

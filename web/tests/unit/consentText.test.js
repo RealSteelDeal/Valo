@@ -393,7 +393,7 @@ test('Rechte: Export der Fotos wie exportFields.body_photos beschrieben (A39)', 
 });
 
 test('Fassung 12 (13. 12. 2026, Sicherung außerhalb): Cloudflare als Empfänger, nur verschlüsselt, keine neuen Daten', () => {
-	assert.equal(POLICY_VERSION, 12);
+	assert.ok(POLICY_VERSION >= 12);
 	assert.equal(POLICY_DATE, '2026-12-13');
 	const c = POLICY_CHANGES[12].join(' ');
 	assert.match(c, /^Neu: Sicherungen auch außerhalb des Servers\./);
@@ -407,4 +407,20 @@ test('Fassung 12 (13. 12. 2026, Sicherung außerhalb): Cloudflare als Empfänger
 	assert.match(r, /Data Privacy Framework/);
 	// Die unterschriebene Einwilligung a1 bleibt wahr: keine Angaben lesbar an andere Dienste
 	assert.match(ONBOARDING_FACTS.find((f) => f.label === 'Nie').text, /keine deiner Angaben lesbar an andere Dienste/);
+});
+
+test('Fassung 13 (13. 12. 2026, Passkeys W2): Schlüssel, Name und letzte Benutzung am Konto, Export ohne Schlüssel', () => {
+	assert.equal(POLICY_VERSION, 13);
+	assert.equal(POLICY_DATE, '2026-12-13');
+	const c = POLICY_CHANGES[13].join(' ');
+	assert.match(c, /^Neu: Anmelden mit Passkey/);
+	assert.match(c, /Gesicht oder Fingerabdruck verlassen dein Gerät nie/);
+	assert.match(c, /Einstellungen → Konto → Anmeldung/);
+	assert.match(c, /nicht der Schlüssel/);
+	const konto = DATA_CATEGORIES.find((d) => d.title === 'Konto').text;
+	assert.match(konto, /je Passkey ein öffentlicher Schlüssel, eine Kennung, ein Name und wann er zuletzt benutzt wurde/);
+	// Export wie exportFields.passkeys (ohne cred_id und Schlüssel)
+	const go = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
+	assert.match(go, /"passkeys":\s*\{[^}]*"name"[^}]*\}/);
+	assert.doesNotMatch(/"passkeys":\s*\{[^}]*\}/.exec(go)[0], /cred_id|"data"/);
 });

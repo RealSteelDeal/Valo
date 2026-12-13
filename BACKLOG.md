@@ -9,7 +9,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [ ] **`TL_HOST_BACKUP_DAYS`** setzen, sobald die Aufbewahrung der VM-Sicherungen beim Hoster belegt ist (11. 12. 2026 gesehen: zwei Sicherungen, 28. 11. und 6. 12.; Dauer unbelegt). Bis dahin nennt `/datenschutz` bei den Sicherungen „Angaben folgen“.
 - [ ] **Datenschutzerklärung** von einer Fachperson prüfen lassen (derzeit Entwurf, `privacy.js`).
 - [ ] **Kurzbefehl umbenennen:** Falls am iPhone schon angelegt, „Trainingslog Puls“ in „Valo Puls“ umbenennen (seit 9. 12. 2026 ruft der Knopf den neuen Namen auf).
-- [ ] **Gerätetests am iPhone:** Puls-Import per Kurzbefehl, Pulsgurt nach dem Umbau, Mitteilungen „Woche umplanen“, Fotos, Offline-Start; W1: Tick beim Abhaken in Safari, Ansage mit Kopfhörer und Stummschalter, Zahl am App-Symbol (Flugmodus), Bildschirm bleibt nach Entsperren an.
+- [ ] **Gerätetests am iPhone:** Puls-Import per Kurzbefehl, Pulsgurt nach dem Umbau, Mitteilungen „Woche umplanen“, Fotos, Offline-Start; W1: Tick beim Abhaken in Safari, Ansage mit Kopfhörer und Stummschalter, Zahl am App-Symbol (Flugmodus), Bildschirm bleibt nach Entsperren an; W2: Passkey anlegen (Safari und Home-Bildschirm), damit anmelden, iCloud-Schlüsselbund am Mac, entfernter Passkey meldet „kennt Valo nicht (mehr)“.
 
 ## Geplant
 
@@ -24,7 +24,8 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [x] **Paket 5+6, P56-1:** „Energie und Eiweiß“, Schlaf-Satz im „Warum?“.
 - [x] **Paket 5+6, P56-2:** Teilkarte nach der Einheit (Web; in der iPhone-App erst mit einem nativen Teilen-Weg in der iOS-Phase). Konzept [`extras-p56.md`](docs/konzepte/extras-p56.md).
 - [x] **Web-Plattform W1** (13. 12. 2026, Protokoll `docs/protokoll/2026-12-13-web-plattform.md`): Ansage, Haptik in iOS-Safari, Zahl am App-Symbol, dauerhafter Speicher, Wake Lock hält.
-- [ ] **Web-Plattform W2: Passkeys** (Anmelden mit Face ID über WebAuthn; eigene Go-Routen). Auftrag 13. 12. 2026 („Alles was möglich ist“).
+- [x] **Web-Plattform W2: Passkeys** (13. 12. 2026, gleiches Protokoll): Anmelden mit Face ID über WebAuthn, eigene Go-Routen `backend/passkey`, Verwaltung in Einstellungen → Konto → Anmeldung, Datenschutz Fassung 13.
+- [ ] **Passkeys in der iPhone-App** (iOS-Phase): Associated Domains + `apple-app-site-association`; danach optional Autofill-Passkey im E-Mail-Feld (Conditional Mediation).
 - [ ] **Datei-Ausgabe vereinheitlichen:** Fotos „Sichern“ und Datenexport auf `fileOut.js` umstellen (P56-2 hat es angelegt).
 - [x] **Erfolge EF-5:** selbst gewählte Monatsaufgaben. Konzept [`erfolge.md`](docs/konzepte/erfolge.md).
 

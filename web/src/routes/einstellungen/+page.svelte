@@ -32,6 +32,8 @@
 	import ConsentSettings from '$lib/ConsentSettings.svelte';
 	import { readConsent, onConsent, hasB } from '$lib/consent';
 	import PasswordSheet from '$lib/PasswordSheet.svelte';
+	import PasskeySettings from '$lib/PasskeySettings.svelte';
+	import { passkeySupported } from '$lib/passkey';
 	import DeleteAccountSheet from '$lib/DeleteAccountSheet.svelte';
 	import InviteSettings from '$lib/InviteSettings.svelte';
 	import { loadInvites, showInvites, inviteTeaser } from '$lib/invite';
@@ -267,6 +269,7 @@
 	const toggleWarn = (on) => { warnOn = on; setWarn(on); };
 	// W1: Sprachansage (Gerätedaten); nur, wo der Browser sprechen kann. Die Hörprobe gibt die Ausgabe in iOS frei.
 	const canSpeak = speechSupported();
+	const canPasskey = passkeySupported();
 	let speechOn = $state(speechEnabled());
 	function toggleSpeech(on) {
 		speechOn = on;
@@ -772,6 +775,7 @@
 				<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber – wende dich an ihn (Kontakt unter „Über die App“).</p>
 				<button class="secondary" disabled={!online} onclick={() => { pwMsg = ''; pwOpen = true; }}>Passwort ändern</button>
 				{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok saved /></p>{/if}
+				{#if canPasskey}<PasskeySettings {online} active={acc.anmeldung} />{/if}
 			</div>
 		</Disclosure>
 		{#if inviteShown}

@@ -38,7 +38,7 @@ test('F7 neues Konto ohne Kontingent: kein Akkordeon „Freunde“', async ({ pa
 	await page.goto('/');
 	await page.fill('input[type=email]', 'freund@example.at');
 	await page.fill('input[type=password]', 'x');
-	await page.click('button:has-text("Anmelden")');
+	await page.click('button:text-is("Anmelden")');
 	await expect(page).toHaveURL(/\/willkommen$/);
 	await page.goto('/einstellungen');
 	await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();

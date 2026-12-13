@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 13. 12. 2026
 
+- **Anmelden mit Passkey (W2):** Unter Einstellungen → Konto → Anmeldung legst du einen Passkey an; danach meldest du dich mit „Mit Passkey anmelden“ per Face ID oder Touch ID an, ohne Passwort. Das Passwort gilt weiter. Neue Fassung 13 der Datenschutzerklärung (Passkeys am Konto). Nicht in der iPhone-App.
 - **Mehr aus der Web-App (W1):** Schalter „Ansage am Pausenende“ (Einstellungen → Im Studio, Vorgabe aus) sagt die nächste Übung an, z. B. über Kopfhörer, nur mit Stimmen des Geräts. Abhaken gibt auch in Safari am iPhone (ab iOS 18) einen spürbaren Tick. Das App-Symbol zeigt, wie viele Einträge noch nicht hochgeladen sind. Die App bittet den Browser, ihre Daten dauerhaft zu behalten. Korrektur: Der Bildschirm bleibt in der Einheit auch nach Sperren und Entsperren an. Protokoll [`2026-12-13-web-plattform.md`](docs/protokoll/2026-12-13-web-plattform.md).
 
 - **Sicherung außerhalb des Servers, verschlüsselt:** Nach jeder täglichen Sicherung verschlüsselt der Server sie mit einer Passphrase und legt sie bei Cloudflare R2 (EU) ab; Cloudflare sieht nur verschlüsselte Dateien. Der Server holt die jüngste danach zurück und prüft sie; `/api/about` zeigt `offsite`, `offsite_last` und `offsite_verified`. Zurückholen über `pocketbase offsite pull`, Entschlüsseln einer heruntergeladenen Datei über `pocketbase offsite decrypt`. Datenschutz Fassung 12: Cloudflare als Empfänger. Einrichten und Wiederherstellung in [`docs/sicherung.md`](docs/sicherung.md).
