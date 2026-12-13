@@ -600,3 +600,20 @@ for (const [label, history, title] of [
 		await expectHintsOnOneLine(page, [['Beinpresse', 'Unterstützte Klimmzüge', title]]);
 	});
 }
+
+test('Ansage am Pausenende (W1): nur mit Schalter, sagt die nächste Übung an', async ({ page }) => {
+	await hooks(page);
+	await page.addInitScript(() => {
+		window.__said = [];
+		window.__tlSpeech = (t) => window.__said.push(t);
+	});
+	await mockApi(page);
+	await login(page);
+	await page.evaluate(() => localStorage.setItem('tl-speech', 'true'));
+	await startAt(page);
+	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click(); // Ende des Supersatzes: Pause
+	await expect(page.locator('.rest.show')).toBeVisible();
+	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Pause 15 Sekunden kürzer' }).click();
+	await expect(page.locator('.rest.show')).toHaveCount(0);
+	await expect.poll(() => page.evaluate(() => window.__said)).toEqual([expect.stringMatching(/^Weiter (mit .+\.|geht’s\.)$/)]);
+});
