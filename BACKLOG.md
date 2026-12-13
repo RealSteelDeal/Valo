@@ -5,7 +5,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 ## Braucht dich (Nutzerhandlung)
 
 - [x] **Betreiberangaben** als Umgebungswerte auf dem VPS gesetzt (11. 12. 2026: `TL_OPERATOR_NAME`, `_CONTACT`, `_PLACE`, `TL_SERVER_LOCATION`; `/api/about` meldet `operator_ok: true`). Einladen und Registrieren (F8) sind damit frei; die Datenschutzerklärung hat der Nutzer vorher geprüft.
-- [ ] **Sicherung außerhalb des VPS:** Speicheranbieter wählen, Bucket und Zugangsschlüssel anlegen und im Dashboard eintragen ([`docs/sicherung.md`](docs/sicherung.md) Abschnitt 2). Danach neue Datenschutz-Fassung mit dem Anbieter als Empfänger und die Probe mit einer echten Sicherung (Abschnitt 5).
+- [ ] **Sicherung außerhalb des VPS einrichten:** Cloudflare-R2-Bucket in der EU, Schlüssel und Passphrase anlegen und in `tl_offsite` eintragen ([`docs/sicherung.md`](docs/sicherung.md) Abschnitt 2). Danach Probe mit einer echten Sicherung (Abschnitt 5). Code und Datenschutz Fassung 12 sind fertig (13. 12. 2026).
 - [ ] **`TL_HOST_BACKUP_DAYS`** setzen, sobald die Aufbewahrung der VM-Sicherungen beim Hoster belegt ist (11. 12. 2026 gesehen: zwei Sicherungen, 28. 11. und 6. 12.; Dauer unbelegt). Bis dahin nennt `/datenschutz` bei den Sicherungen „Angaben folgen“.
 - [ ] **Dependabot-Warnungen einschalten:** GitHub → Repo `Valo` → Settings → Advanced Security → „Dependabot alerts“ und „Dependabot security updates“ auf Enable (die Versions-Updates laufen schon über `.github/dependabot.yml`).
 - [ ] **Datenschutzerklärung** von einer Fachperson prüfen lassen (derzeit Entwurf, `privacy.js`).

@@ -83,7 +83,8 @@ var exportOmitted = map[string]map[string]string{
 
 // exportSkipped: Collections ohne Bezug zu einem Konto (System-Collections von PocketBase prüft der Test nicht).
 var exportSkipped = map[string]string{
-	"push_keys": "VAPID-Schlüssel des Servers",
+	"push_keys":  "VAPID-Schlüssel des Servers",
+	"tl_offsite": "Ziel und Passphrase der Sicherung außerhalb des Servers",
 }
 
 func recordMap(r *core.Record, fields []string) map[string]any {

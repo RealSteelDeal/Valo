@@ -18,7 +18,9 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+
 	"github.com/pocketbase/pocketbase/tools/filesystem"
+	"valo/offsite"
 )
 
 // ---------- Testdaten ----------
@@ -600,15 +602,16 @@ func TestBackupTime(t *testing.T) {
 	want := time.Date(2026, 11, 20, 3, 0, 0, 0, time.UTC)
 	later := want.Add(48 * time.Hour)
 	for name, ok := range map[string]bool{
-		"pb_backup_valo_20261120030000.zip":       true,
-		"@auto_pb_backup_valo_20261120030000.zip": true,
-		"pb_backup__20261120030000.zip":                   true,
-		"pb_backup_valo_20261340030000.zip":       false, // Monat 13
-		"pb_backup_valo.zip":                      false,
-		"eigene_sicherung_20261120030000.zip":             false,
-		"pb_backup_valo_20261120030000.zip.bak":   false,
+		"pb_backup_valo_20261120030000.zip":           true,
+		"@auto_pb_backup_valo_20261120030000.zip":     true,
+		"pb_backup__20261120030000.zip":               true,
+		"pb_backup_valo_20261340030000.zip":           false, // Monat 13
+		"pb_backup_valo.zip":                          false,
+		"eigene_sicherung_20261120030000.zip":         false,
+		"pb_backup_valo_20261120030000.zip.bak":       false,
+		"@auto_pb_backup_valo_20261120030000.zip.age": true, // verschlüsselt im S3-Speicher
 	} {
-		got, gotOK := backupTime(name, later)
+		got, gotOK := offsite.BackupTime(name, later)
 		if gotOK != ok || (ok && !got.Equal(want)) {
 			t.Errorf("%s: %v %v", name, got, gotOK)
 		}

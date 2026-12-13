@@ -306,14 +306,15 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 11: Änderungsliste nennt „Melden“; Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 12: Änderungsliste nennt die Sicherung außerhalb; Cloudflare unter den Empfängern; Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	// Seit „Melden“ zeigt die Seite die Liste der Fassung 11; die älteren Fassungen 2–10
+	// Seit der Sicherung außerhalb zeigt die Seite die Liste der Fassung 12; die älteren Fassungen 2–11
 	// (u. a. Fotos, Verschlüsselung, Erfolge, „sonstige Aktivitäten“, Monatsaufgabe) prüft consentText.test.js
-	await page.getByText('Neu in Fassung 11').click();
+	await page.getByText('Neu in Fassung 12').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('Neu: Melden.');
+	await expect(list).toContainText('Neu: Sicherungen auch außerhalb des Servers.');
+	await expect(page.getByText(/^Cloudflare, Inc\. \(USA\) als Auftragsverarbeiter/)).toBeVisible();
 	await expect(page.getByText(/welche Monatsaufgabe du gewählt hast/).first()).toBeVisible();
 	await expect(page.getByText(/sonstige Aktivitäten \(Bewegung außerhalb deines Wochenplans\)/).first()).toBeVisible();
 	await expect(page.getByText(/Pausen deiner Wochenserie \(nur Datum\); welche Meilensteine dir schon gezeigt wurden \(Kennung und Datum\); ob dir Erfolge gezeigt werden \(an\/aus\); wann du „Dein Jahr“ zuletzt geöffnet hast/)).toBeVisible();
