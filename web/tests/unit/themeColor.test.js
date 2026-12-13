@@ -334,7 +334,7 @@ test('Fortschrittsbalken der Einheit: Segmente mit Rahmen in --control-border (�
 // Review E8: Im Sheet „+“ ist der Grund einer gesperrten Option („ab 20 kg im Gewichtsfeld“) die eigentliche Information.
 // button:disabled dimmt global auf 0,5 (≈ 2 : 1); deshalb dort opacity 1 und nur Titel und Icon gedimmt.
 test('„+“-Sheet: Grund einer gesperrten Option voll lesbar (--muted-foreground ≥ 4,5 : 1 auf --card)', () => {
-	const list = rules(styleOf(read('src/routes/einheit/+page.svelte')));
+	const list = rules(styleOf(read('src/routes/einheit/PlusSheet.svelte')));
 	const dis = list.find((r) => r.sel === '.plusopt:disabled');
 	assert.ok(dis, '.plusopt:disabled fehlt');
 	assert.match(dis.body, /opacity: 1/);

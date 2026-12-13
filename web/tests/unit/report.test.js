@@ -202,7 +202,7 @@ test('Die Meldung liest nie Trainings-, Körper- oder Profildaten', () => {
 });
 
 test('Sprechblase auf jeder Seite: PageHeader, Einheit, Routineneditor, Zusammenfassung, Fehlerseite; Sheet einmal im Layout', () => {
-	for (const p of ['../../src/lib/PageHeader.svelte', '../../src/routes/einheit/+page.svelte', '../../src/routes/plan/routine/+page.svelte', '../../src/lib/SessionSummary.svelte', '../../src/routes/+error.svelte']) {
+	for (const p of ['../../src/lib/PageHeader.svelte', '../../src/routes/einheit/ControlSheet.svelte', '../../src/routes/plan/routine/+page.svelte', '../../src/lib/SessionSummary.svelte', '../../src/routes/+error.svelte']) {
 		assert.match(read(p), /<ReportButton\b/, p);
 	}
 	assert.match(read('../../src/routes/+layout.svelte'), /<ReportSheet\b/);
@@ -213,7 +213,7 @@ test('Sprechblase auf jeder Seite: PageHeader, Einheit, Routineneditor, Zusammen
 	assert.ok(pages.length >= 20);
 	for (const p of pages) {
 		const src = read(p);
-		assert.ok(/<PageHeader\b|<ReportButton\b|legacyTarget\(/.test(src), `${p}: weder PageHeader noch ReportButton`);
+		assert.ok(/<PageHeader\b|<ReportButton\b|<ControlSheet\b|legacyTarget\(/.test(src), `${p}: weder PageHeader noch ReportButton`);
 	}
 	const btn = read('../../src/lib/ReportButton.svelte');
 	assert.match(btn, /aria-label="Bug oder Idee melden"/);

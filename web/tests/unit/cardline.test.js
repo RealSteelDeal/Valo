@@ -87,8 +87,9 @@ test('„+“: Scheiben-Übung mit 20 kg (Vorschlag rundet aufs Leergewicht) nen
 	assert.match(page, /if \(opts\.none\) return \(plusWhyOpen = /);
 	assert.match(page, /aria-disabled=\{plus\.none \? 'true' : undefined\}/);
 	// gesperrte Optionen im Sheet: Grund voll lesbar, nur Titel und Icon gedimmt
-	assert.match(page, /\.plusopt:disabled \{ opacity: 1; cursor: not-allowed; \}/);
-	assert.match(page, /\.plusopt:disabled b, \.plusopt:disabled > :global\(svg\) \{ opacity: \.45; \}/);
+	const plus = read('src/routes/einheit/PlusSheet.svelte');
+	assert.match(plus, /\.plusopt:disabled \{ opacity: 1; cursor: not-allowed; \}/);
+	assert.match(plus, /\.plusopt:disabled b, \.plusopt:disabled > :global\(svg\) \{ opacity: \.45; \}/);
 });
 
 test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Rest bleibt; in späteren Schritten über den Info-Knopf', () => {
@@ -110,7 +111,8 @@ test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Re
 
 test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Drop-Satz“ auf der Karte, Stepper mit Einheit im Feld', () => {
 	assert.match(page, /aria-label="Mehr zu \{it\.name\}"/);
-	assert.match(page, /aria-label="Hilfe zu \{it\.name\}" onclick=\{\(\) => moreHelp\(it\)\}/);
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Hilfe zu \{view\.name\}" onclick=\{onhelp\}/);
+	assert.match(page, /onhelp=\{\(\) => moreHelp\(moreView\)\}/);
 	assert.doesNotMatch(page, /class="warmbtn"|class="dropbtn"/);
 	assert.match(page, /aria-label="Aufwärm- oder Drop-Satz zu \{it\.name\}"/);
 	assert.match(page, /<RirPicker compact reveal/);
