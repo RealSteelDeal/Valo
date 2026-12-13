@@ -429,7 +429,12 @@ func TestOperatorExport(t *testing.T) {
 	if doc.Format != ExportFormat || doc.V != 1 || doc.ExportedAt != "2026-12-09T18:00:00Z" || len(doc.Reports) != 2 {
 		t.Fatalf("Export: %s", r.body)
 	}
+	// Beide Meldungen können in derselben Millisekunde entstehen; dann
+	// entscheidet die zufällige id die Reihenfolge. Nach Text zuordnen.
 	a, b := doc.Reports[0], doc.Reports[1]
+	if a["text"] != "erste" {
+		a, b = b, a
+	}
 	if a["text"] != "erste" || a["kind"] != "bug" || a["has_image"] != true || a["user"] != u.Id || a["context"].(map[string]any)["tech"] == nil {
 		t.Errorf("erste: %v", a)
 	}
