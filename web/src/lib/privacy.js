@@ -14,7 +14,8 @@
 // außerhalb des Studios“ und Ausdauer als ein Wert (auch im Wochenrückblick); keine neuen Daten. Fassung 11
 // (9. 12. 2026, Melden): Meldungen (Bug/Idee) als eigene Kategorie, unverschlüsselt am Server, nur für den Betreiber.
 // Fassung 12 (13. 12. 2026, docs/sicherung.md): verschlüsselte Sicherungen bei Cloudflare (EU-Speicher) als Empfänger;
-// keine neuen Daten, die Einwilligungstexte bleiben (Cloudflare bekommt nichts lesbar).
+// keine neuen Daten, die Einwilligungstexte bleiben (Cloudflare bekommt nichts lesbar). Fassung 13 (13. 12. 2026,
+// Passkeys W2): öffentlicher Schlüssel, Name und letzte Benutzung je Passkey in der Kategorie Konto.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -64,6 +65,10 @@ export const POLICY_CHANGES = {
 	12: [
 		'Neu: Sicherungen auch außerhalb des Servers. Der Server verschlüsselt jede Sicherung, bevor er sie bei Cloudflare in einem Speicher in der EU ablegt. Cloudflare bekommt sie nur in verschlüsselter Form; den Schlüssel hat nur der Betreiber. So bleiben deine Daten erhalten, auch wenn der Server ausfällt.',
 		'Diese Sicherungen werden nach derselben Frist überschrieben wie die am Server. Neue Daten werden dafür nicht gespeichert.'
+	],
+	13: [
+		'Neu: Anmelden mit Passkey (Face ID oder Touch ID). Legst du einen Passkey an, speichert der Server dazu einen öffentlichen Schlüssel, eine Kennung, einen Namen (etwa „iPhone“) und wann du ihn zuletzt benutzt hast. Gesicht oder Fingerabdruck verlassen dein Gerät nie.',
+		'Passkeys gehören zum Konto. Du entfernst sie unter Einstellungen → Konto → Anmeldung; mit dem Konto werden sie gelöscht. Im Datenexport stehen Name und Zeitpunkte, nicht der Schlüssel.'
 	]
 };
 
@@ -151,7 +156,7 @@ export const REVOKE_B = 'Widerruf jederzeit unter Einstellungen → Konto → Da
 
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
-	{ title: 'Konto', text: 'E-Mail-Adresse, Passwort (nur als Hash gespeichert, nicht lesbar), optional ein Name, Zeitpunkt der Anlage; bei einem eingeladenen Konto, wer eingeladen hat und wann die Einladung angenommen wurde.', why: 'Anmelden, dein Konto von anderen trennen und dein Passwort zurücksetzen können.' },
+	{ title: 'Konto', text: 'E-Mail-Adresse, Passwort (nur als Hash gespeichert, nicht lesbar), optional ein Name, Zeitpunkt der Anlage; bei einem eingeladenen Konto, wer eingeladen hat und wann die Einladung angenommen wurde; je Passkey ein öffentlicher Schlüssel, eine Kennung, ein Name und wann er zuletzt benutzt wurde.', why: 'Anmelden, dein Konto von anderen trennen und dein Passwort zurücksetzen können.' },
 	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen deiner Wochenserie (nur Datum); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
@@ -177,7 +182,7 @@ export const RECIPIENTS = [
 export const RIGHTS = [
 	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur die Angaben dazu – Datum, Ansicht, Bildmaße, Zeitpunkte und ob verschlüsselt –, ohne die Bilder; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite. Meldungen stehen mit Text und technischen Angaben in der Datei, ohne das Bild.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
-	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort). Einzelne Meldungen löscht der Betreiber auf Anfrage (Kontakt oben).' },
+	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort). Passkeys unter Einstellungen → Konto → Anmeldung. Einzelne Meldungen löscht der Betreiber auf Anfrage (Kontakt oben).' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },
 	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft: Gesundheitsangaben (Einschränkungen, ärztliche Klärung) mit dem Schalter unter Einstellungen → Konto → Datenschutz; Trainings-, Körper- und Pulsdaten, indem du das Konto löschst.' },
 	{ title: 'Beschwerde', way: 'Bei der Datenschutzbehörde (in Österreich: dsb.gv.at).' }

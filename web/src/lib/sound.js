@@ -2,9 +2,12 @@
 // sich die Mitteilung). Web Audio ohne Datei: iOS gibt den Kontext erst nach einer Berührung frei, daher
 // entsperrt `unlockAudio()` bei jedem Tipp. `audioSession.type = 'ambient'` (Safari ab 16.4): mischt
 // sich in laufende Musik und hält sich an den Stummschalter. Schalter sind Gerätedaten (account.js).
+// Sprachansage (W1, 13. 12. 2026): `speechSynthesis` sagt am Ende einer Pause bzw. eines Timers an, wie es
+// weitergeht; Vorgabe aus. iOS spricht erst nach einer Berührung, daher entsperrt `unlockAudio()` auch sie.
 
 const ON = 'tl-sound';
 const WARN = 'tl-sound-warn';
+const SPEECH = 'tl-speech';
 
 const read = (k, d) => {
 	try {
@@ -20,6 +23,9 @@ export const soundEnabled = () => read(ON, true) === true;
 export const warnEnabled = () => read(WARN, false) === true;
 export const setSound = (on) => write(ON, on);
 export const setWarn = (on) => write(WARN, on);
+export const speechEnabled = () => read(SPEECH, false) === true;
+export const setSpeech = (on) => write(SPEECH, on);
+export const speechSupported = () => !!globalThis.speechSynthesis && typeof globalThis.SpeechSynthesisUtterance === 'function';
 
 /** Ende: zwei kurze hohe Töne; Vorwarnung: ein tieferer. `at`/`ms` in Millisekunden. */
 export const TONES = {
@@ -49,8 +55,51 @@ function context() {
 	return ctx;
 }
 
+/** Ansage am Pausenende: wie die Mitteilung („Weiter mit Bankdrücken.“). */
+export const restSpeech = (rest) => (rest?.body || (rest?.next ? `Weiter mit ${rest.next}.` : 'Weiter geht’s.'));
+/** Ansage am Timer-Ende (Sollzeit erreicht). */
+export const timerSpeech = (name) => (name ? `${name}: Zeit ist um.` : 'Zeit ist um.');
+
+let speechOpen = false;
+/** iOS: Die erste Ansage muss aus einer Berührung kommen; eine stumme Äußerung gibt die Sprachausgabe frei. */
+function unlockSpeech() {
+	if (speechOpen || !speechEnabled() || !speechSupported()) return;
+	try {
+		globalThis.speechSynthesis.getVoices?.(); // Safari lädt die Stimmen erst auf Anfrage
+		const u = new globalThis.SpeechSynthesisUtterance(' ');
+		u.volume = 0;
+		globalThis.speechSynthesis.speak(u);
+		speechOpen = true;
+	} catch { /* ohne Ansage weiter */ }
+}
+
+// Nur Stimmen des Geräts (`localService`): Online-Stimmen (z. B. „Google Deutsch“ in Chrome am Computer) schicken
+// den Text an einen anderen Dienst; das bräche die Zusage, dass keine Angaben lesbar an andere Dienste gehen.
+// Ohne Gerätestimme bleibt es still. iOS hat nur Gerätestimmen.
+export function localVoice(voices = []) {
+	const local = voices.filter((v) => v && v.localService !== false);
+	return local.find((v) => /^de[-_]AT/i.test(v.lang)) || local.find((v) => /^de\b/i.test(v.lang)) || local.find((v) => v.default) || local[0] || null;
+}
+
+/** Ansage auf Deutsch; ersetzt eine noch laufende. Prüft den Schalter; der Test-Hook globalThis.__tlSpeech(text) ersetzt nur die Ausgabe. */
+export function say(text) {
+	if (!speechEnabled() || !text) return;
+	try {
+		if (globalThis.__tlSpeech) return globalThis.__tlSpeech(text);
+		if (!speechSupported()) return;
+		const v = localVoice(globalThis.speechSynthesis.getVoices?.() || []);
+		if (!v) return;
+		const u = new globalThis.SpeechSynthesisUtterance(text);
+		u.lang = 'de-AT';
+		u.voice = v;
+		globalThis.speechSynthesis.cancel();
+		globalThis.speechSynthesis.speak(u);
+	} catch { /* ohne Ansage weiter */ }
+}
+
 /** Bei einer Berührung aufrufen: Kontext anlegen bzw. fortsetzen und einen stillen Puffer spielen (iOS). */
 export function unlockAudio() {
+	unlockSpeech();
 	if (!soundEnabled()) return;
 	try {
 		const c = context();

@@ -103,6 +103,7 @@ type exportDoc struct {
 	PushJobs          []map[string]any `json:"push_jobs"`
 	Invites           []map[string]any `json:"invites"`
 	Reports           []map[string]any `json:"reports"`
+	Passkeys          []map[string]any `json:"passkeys"`
 	Sessions          []map[string]any `json:"sessions"`
 }
 
@@ -168,7 +169,7 @@ func TestExportContent(t *testing.T) {
 	for name, n := range map[string]int{"consent_log": len(doc.ConsentLog), "templates": len(doc.Templates),
 		"exercises": len(doc.Exercises), "activities": len(doc.Activities), "body_photos": len(doc.BodyPhotos), "hr_imports": len(doc.HrImports),
 		"push_subscriptions": len(doc.PushSubscriptions), "push_jobs": len(doc.PushJobs), "invites": len(doc.Invites),
-		"reports": len(doc.Reports), "sessions": len(doc.Sessions)} {
+		"reports": len(doc.Reports), "passkeys": len(doc.Passkeys), "sessions": len(doc.Sessions)} {
 		if n != 1 {
 			t.Errorf("%s: %d Einträge, erwartet 1", name, n)
 		}
