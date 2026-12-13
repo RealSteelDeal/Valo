@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 13. 12. 2026
+
+- **Sicherungen prüfen sich selbst (nur Server):** Nach jeder Sicherung und bei jedem Start holt der Server die jüngste zurück, liest sie ganz und öffnet die Datenbank darin. `/api/about` nennt unter `backups` den Stand der jüngsten Sicherung (`last`), der zuletzt bestandenen Prüfung (`verified`) und, sobald eingerichtet, das Ziel außerhalb des VPS (`offsite`). Vorbereitung für die Sicherung in einem S3-Speicher; Ablauf und Wiederherstellung in [`docs/sicherung.md`](docs/sicherung.md).
+
 ## 11. 12. 2026
 
 - **Mitteilungen mit neuem Ton:** Erinnerungen, Wochenrückblick, „Woche umplanen“, Pause, Timer, Upload-Hinweis und Testmitteilung sind locker formuliert und tragen ein Emoji im Titel. Erinnerungen wechseln zwischen mehreren Fassungen (je Datum, in Web und App gleich), der Wochenrückblick lobt je nach Stand der Wochenziele. Konzept [`docs/konzepte/benachrichtigungen.md`](docs/konzepte/benachrichtigungen.md).

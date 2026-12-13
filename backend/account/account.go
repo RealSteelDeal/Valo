@@ -58,6 +58,8 @@ type Service struct {
 
 	listMu sync.Mutex // Lösch-Liste in tl_private
 
+	backups backupState
+
 	versionOnce sync.Once
 	version     string
 }
@@ -86,6 +88,7 @@ func Register(app core.App, cfg Config) *Service {
 	s := New(app, cfg)
 	RegisterHooks(app)
 	s.registerPurge(app)
+	s.registerBackups(app)
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		s.Bind(e.Router)
 		return e.Next()

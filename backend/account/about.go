@@ -29,8 +29,11 @@ type operatorInfo struct {
 }
 
 type backupInfo struct {
-	Cron string `json:"cron"` // leer = keine automatischen Sicherungen
-	Keep int    `json:"keep"`
+	Cron     string `json:"cron"` // leer = keine automatischen Sicherungen
+	Keep     int    `json:"keep"`
+	Offsite  string `json:"offsite"`  // Rechnername des S3-Ziels außerhalb des VPS, leer = nur lokal
+	Last     string `json:"last"`     // Stand der jüngsten Sicherung (RFC 3339, UTC), leer = keine bekannt
+	Verified string `json:"verified"` // Stand der jüngsten Sicherung, die sich zurücklesen ließ; gleich `last` = in Ordnung
 }
 
 // About: öffentliche Angaben für Datenschutzseite und „Über die App“ (3.7) und die Prüfung nach dem Deploy (9).
@@ -56,7 +59,8 @@ func (s *Service) env(name string) string {
 func (s *Service) About() About {
 	op := operatorInfo{Name: s.env(EnvOperatorName), Contact: s.env(EnvOperatorContact), Place: s.env(EnvOperatorPlace)}
 	st := s.app.Settings()
-	b := backupInfo{Cron: st.Backups.Cron}
+	last, verified := s.backupTimes()
+	b := backupInfo{Cron: st.Backups.Cron, Offsite: offsiteHost(st.Backups), Last: last, Verified: verified}
 	if b.Cron != "" {
 		b.Keep = st.Backups.CronMaxKeep
 	}
