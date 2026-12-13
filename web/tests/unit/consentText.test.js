@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '9.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '13.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -189,8 +189,8 @@ test('Fassung 4 (Erfolge EF-1): Pausen der Serie gehören zu den Trainings, nur 
 });
 
 test('Fassung 11 (9. 12. 2026, Melden): Meldungen als eigene Kategorie, unverschlüsselt, nur für den Betreiber', () => {
-	assert.equal(POLICY_VERSION, 11);
-	assert.equal(POLICY_DATE, '2026-12-09');
+	assert.ok(POLICY_VERSION >= 11);
+	assert.ok(POLICY_DATE >= '2026-12-09');
 	const c = POLICY_CHANGES[11].join(' ');
 	assert.match(c, /^Neu: Melden\./);
 	assert.match(c, /Was mitgeht, siehst du vor dem Senden/);
@@ -390,4 +390,21 @@ test('Rechte: Export der Fotos wie exportFields.body_photos beschrieben (A39)', 
 	for (const f of fields.filter((f) => f !== 'id')) assert.ok(words[f] && way.includes(words[f]), `${f} fehlt im Text`);
 	assert.ok(/"encrypted"/.test(go) && way.includes('ob verschlüsselt'));
 	assert.ok(way.includes('ohne die Bilder'));
+});
+
+test('Fassung 12 (13. 12. 2026, Sicherung außerhalb): Cloudflare als Empfänger, nur verschlüsselt, keine neuen Daten', () => {
+	assert.equal(POLICY_VERSION, 12);
+	assert.equal(POLICY_DATE, '2026-12-13');
+	const c = POLICY_CHANGES[12].join(' ');
+	assert.match(c, /^Neu: Sicherungen auch außerhalb des Servers\./);
+	assert.match(c, /verschlüsselt jede Sicherung, bevor/);
+	assert.match(c, /Cloudflare bekommt sie nur in verschlüsselter Form; den Schlüssel hat nur der Betreiber/);
+	assert.match(c, /in der EU/);
+	assert.match(c, /Neue Daten werden dafür nicht gespeichert/);
+	const r = RECIPIENTS.find((x) => /^Cloudflare, Inc\. \(USA\) als Auftragsverarbeiter/.test(x));
+	assert.ok(r, 'Cloudflare steht unter den Empfängern');
+	assert.match(r, /verschlüsselt sie, bevor sie ihn verlassen/);
+	assert.match(r, /Data Privacy Framework/);
+	// Die unterschriebene Einwilligung a1 bleibt wahr: keine Angaben lesbar an andere Dienste
+	assert.match(ONBOARDING_FACTS.find((f) => f.label === 'Nie').text, /keine deiner Angaben lesbar an andere Dienste/);
 });
