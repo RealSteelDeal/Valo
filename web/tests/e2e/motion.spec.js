@@ -206,6 +206,7 @@ test.describe('normal', () => {
 	});
 
 	test('E4 b: Auswahlmarke federt beim Antippen; F5 b: gedrückte Link-Karte zeigt den Akzentrand', async ({ page }) => {
+		test.skip(test.info().project.name !== 'chromium', ':active erzwingt nur die DevTools-Schnittstelle von Chromium');
 		await start(page);
 		await page.goto('/koerper/aktivitaet?neu');
 		await resetAnims(page);
