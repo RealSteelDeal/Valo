@@ -19,6 +19,13 @@ env:
   VPS_ID: "1972658"
   PROJECT: trainingslog
   APP_URL: https://training.schuetters.at
+  # Prüfwerkzeuge mit fester Version und Prüfsumme (Release-Seite: …_checksums.txt); beim Anheben beide Werte ändern
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  TRIVY_VERSION: 0.77.0
+  TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+  GOVULNCHECK_VERSION: v1.11.0
+  LHCI_VERSION: 0.17.0
 
 jobs:
   test:
@@ -40,9 +47,30 @@ jobs:
       - name: "Backend (Go): vet und Tests"
         working-directory: backend
         run: go vet ./... && go test ./...
+      - name: "Backend (Go): bekannte Lücken (govulncheck, nur erreichbarer Code)"
+        working-directory: backend
+        run: go run golang.org/x/vuln/cmd/govulncheck@${{ env.GOVULNCHECK_VERSION }} ./...
       - run: npm ci
+      - name: "Frontend: npm audit (ab high, Ausnahmen in audit-allow.json)"
+        run: npm run audit
+      - name: "Frontend: ESLint"
+        run: npm run lint
+      - name: "Frontend: svelte-check"
+        run: npm run check
       - run: npm run test:unit
-      - run: npm run build
+      - name: Bauen (mit Baumkarte der Bundles)
+        run: npm run build
+        env:
+          ANALYZE: "1"
+      - name: Bundle-Größe gegen bundle-budget.json
+        run: node scripts/bundle-size.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bundle-baumkarte
+          path: web/build-stats
+          if-no-files-found: ignore
+          retention-days: 14
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
@@ -52,8 +80,22 @@ jobs:
           path: web/test-results
           retention-days: 7
 
+  secrets:
+    name: Secret-Scan (gitleaks, ganze Historie)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks git . --config .gitleaks.toml --redact --no-banner
+
   image:
-    needs: test
+    needs: [test, secrets]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -271,6 +313,32 @@ jobs:
           test "$CC_VER" = no-cache
           test "$CC_IMM" = "public, max-age=31536000, immutable"
           test "$CHUNK_GONE" = 404
+      - name: Trivy-Datenbank zwischenspeichern
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ github.run_id }}
+          restore-keys: trivy-db-
+      - name: Image auf bekannte Lücken prüfen (Trivy, ab HIGH, nur mit verfügbarer Korrektur)
+        run: |
+          curl -fsSL -o /tmp/trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  /tmp/trivy.tgz" | sha256sum -c -
+          tar -xzf /tmp/trivy.tgz -C /tmp trivy
+          /tmp/trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress --ignorefile .trivyignore valo:test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lighthouse CI gegen den Smoke-Container (Budgets in web/lighthouserc.json)
+        working-directory: web
+        run: npx -y @lhci/cli@${LHCI_VERSION} autorun --config=lighthouserc.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-berichte
+          path: web/.lighthouseci
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 14
       - name: Bei ghcr.io anmelden
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3

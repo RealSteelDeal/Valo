@@ -163,10 +163,10 @@ test.describe('normal', () => {
 			await expect(bar).toHaveText('Start', { message: 'Seitenname statt Gruß' });
 
 			await page.goto('/verlauf');
-			await expect(page.locator('nav.tabs')).toBeVisible();
+			await expect(page.locator('.tabs[role="tablist"]')).toBeVisible();
 			await scrollDown(800);
 			await expect(bar).toHaveClass(/tl-mini-bar--show/);
-			const r = await rects('nav.tabs');
+			const r = await rects('.tabs[role="tablist"]');
 			expect(r.top, `${width} px: Reiter kleben unter der Leiste`).toBeGreaterThanOrEqual(r.bar - 0.5);
 			expect(r.top, `${width} px: Reiter kleben (nicht weggescrollt)`).toBeLessThan(r.bar + 8);
 

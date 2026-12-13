@@ -18,7 +18,7 @@ function browser({ stored, css, systemDark = false, storageThrows = false, noMat
 		const a = new Map([['content', content], ['media', media]]);
 		const m = { removed: false, setAttribute: (k, v) => a.set(k, String(v)), getAttribute: (k) => a.get(k) ?? null, removeAttribute: (k) => a.delete(k), remove: () => { m.removed = true; } };
 		// HTMLMetaElement.content spiegelt das Attribut
-		Object.defineProperty(m, 'content', { set: (v) => a.set('content', String(v)), get: () => a.get('content') ?? '' });
+		Object.defineProperty(m, 'content', { set: (v) => { a.set('content', String(v)); }, get: () => a.get('content') ?? '' });
 		return m;
 	};
 	const metas = [meta('#fcfcfc', '(prefers-color-scheme: light)'), meta('#141413', '(prefers-color-scheme: dark)')];

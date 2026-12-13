@@ -1,0 +1,11 @@
+# Secret-Scan der CI (gitleaks, ganze Historie): Standardregeln plus Ausnahmen für feste Testdaten.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Testdaten aus Smoke-Test und Unit-Tests, keine echten Zugangsdaten"
+regexes = [
+  '''^(ci|smoke|neues)-Passwort-123$''',
+  '''^tlhr_0123456789abcdef_geheim$''',
+  '''^[a-z]abcdefgh\.u\.u1$''',
+]

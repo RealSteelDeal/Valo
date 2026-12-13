@@ -432,11 +432,11 @@
 		{#snippet action()}<Button variant="outline" href="/einheiten/bearbeiten?neu" aria-label="Einheit nachtragen"><Plus aria-hidden="true" />Nachtragen</Button>{/snippet}
 	</PageHeader>
 
-	<nav class="tabs" role="tablist" aria-label="Bereich">
+	<div class="tabs" role="tablist" aria-label="Bereich">
 		{#each TABS as [id, label] (id)}
 			<button role="tab" id="tab-{id}" aria-selected={tab === id} aria-controls="panel" onclick={() => setTab(id)}>{label}</button>
 		{/each}
-	</nav>
+	</div>
 
 	{#if tab === 'einheiten'}
 		<div id="panel" role="tabpanel" aria-labelledby="tab-einheiten"><SessionList cache={listCache} /></div>

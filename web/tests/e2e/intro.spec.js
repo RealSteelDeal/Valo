@@ -1,7 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
 
-// Startanimation „Puls“ (src/lib/intro.js): nur in der installierten Web-App, einmal je Sitzung, beginnt im Bild des
+// Startanimation „Glut“ (src/lib/intro.js): nur in der installierten Web-App, einmal je Sitzung, beginnt im Bild des
 // statischen Startbilds, verschwindet von selbst bzw. beim Antippen, reduziert nur Ausblenden.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -13,7 +13,7 @@ const watchFirst = () => {
 		const el = document.getElementById('tl-intro');
 		if (!el) return requestAnimationFrame(tick);
 		const cs = getComputedStyle(el);
-		const r = el.querySelector('svg').getBoundingClientRect();
+		const r = el.querySelector('svg.m').getBoundingClientRect();
 		window.__intro = { display: cs.display, opacity: Number(cs.opacity), bg: cs.backgroundColor, w: r.width, cx: r.x + r.width / 2, cy: r.y + r.height / 2 };
 	};
 	requestAnimationFrame(tick);
@@ -27,20 +27,28 @@ async function start(page, { install = true } = {}) {
 	await page.addInitScript(watchFirst);
 }
 
-test('installiert: beginnt im Startbild, Puls und Schlag, danach weg; beim Neuladen nicht noch einmal', async ({ page }) => {
+test('installiert: beginnt im Startbild, Puls, Name und Ladezeile, danach weg; beim Neuladen nicht noch einmal', async ({ page }) => {
 	await start(page);
 	await page.goto('/');
 	await page.waitForFunction(() => window.__intro);
 	const vp = page.viewportSize();
 	const first = await page.evaluate(() => window.__intro);
-	expect(first.display).toBe('flex');
+	expect(first.display).toBe('block');
 	expect(first.opacity).toBe(1);
 	expect(first.bg).toBe('rgb(20, 20, 19)');
 	// Bildmarke mittig, 30 % der kurzen Kante (wie scripts/brand.mjs); Toleranz für den Schlag
 	expect(Math.abs(first.cx - vp.width / 2)).toBeLessThan(2);
 	expect(Math.abs(first.cy - vp.height / 2)).toBeLessThan(2);
 	expect(Math.abs(first.w - 0.3 * Math.min(vp.width, vp.height))).toBeLessThan(0.3 * vp.width * 0.08);
-	expect(await introAnimations(page)).toEqual(expect.arrayContaining(['tl-intro-out']));
+	expect(await introAnimations(page)).toEqual(expect.arrayContaining(['tl-intro-out', 'tl-intro-run', 'tl-intro-up']));
+	// Wortmarke unter der Marke, Ladezeile darunter; meldet am Ende „Bereit“, wenn die App alles geladen hat
+	const pos = await page.evaluate(() => {
+		const b = (s) => document.querySelector(`#tl-intro ${s}`).getBoundingClientRect();
+		return { m: b('.m').bottom, w: b('.w').top, wb: b('.w').bottom, t: b('.t').top };
+	});
+	expect(pos.w).toBeGreaterThan(pos.m - 4);
+	expect(pos.t).toBeGreaterThan(pos.wb);
+	await expect(page.locator('#tl-intro .t span').first()).toHaveText('Bereit', { timeout: 1500 });
 	// Darunter lädt die App ohne zu warten
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 3000 });
@@ -76,6 +84,6 @@ test('Bewegung reduzieren: nichts bewegt sich, die Fläche blendet nur aus', asy
 	await page.goto('/');
 	await page.waitForFunction(() => window.__intro);
 	expect(await introAnimations(page)).toEqual(['tl-intro-out']);
-	expect(await page.evaluate(() => getComputedStyle(document.querySelector('#tl-intro svg')).transform)).toBe('none');
+	expect(await page.evaluate(() => getComputedStyle(document.querySelector('#tl-intro svg.m')).transform)).toBe('none');
 	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 3000 });
 });

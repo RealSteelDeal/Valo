@@ -897,7 +897,7 @@
 
 	.entry form { display: grid; gap: 12px; }
 	label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); min-width: 0; }
-	label input, label select { width: 100%; min-width: 0; font-weight: 600; color: var(--ink); }
+	label input { width: 100%; min-width: 0; font-weight: 600; color: var(--ink); }
 	.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 	.grid2 .wide { grid-column: 1 / -1; }
 	.more .grid2 { margin-bottom: 8px; }

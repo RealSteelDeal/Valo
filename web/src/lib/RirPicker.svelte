@@ -75,7 +75,6 @@
 	.compact .tl-bubble { margin: 0; }
 	.rgrid { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 6px; }
 	.rgrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); font-variant-numeric: tabular-nums; background: var(--card); }
-	.rexp { margin: -4px 0 -6px; }
 	.rgrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	/* Erscheint nach fast jedem Satz: nur kurz einblenden, keine Bewegung */
 	@media (prefers-reduced-motion: no-preference) {

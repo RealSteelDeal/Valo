@@ -25,10 +25,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
 # Bildmarke A wie in a-farbig.svg (1024er Raster)
-MARK = ('<g fill="#e67100"><rect x="168" y="412" width="56" height="200" rx="22"/><rect x="232" y="352" width="88" '
-        'height="320" rx="28"/><rect x="704" y="352" width="88" height="320" rx="28"/><rect x="800" y="412" width="56" '
-        'height="200" rx="22"/></g><path d="M320 512H404L452 400L528 640L580 512H704" fill="none" stroke="currentColor" '
-        'stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>')
+MARK = ('<path d="M328 512H404L452 400L528 640L580 512H696" fill="none" stroke="currentColor" stroke-width="56" '
+        'stroke-linecap="butt" stroke-linejoin="round"/><g fill="#e67100"><rect x="168" y="412" width="56" height="200" '
+        'rx="22"/><rect x="232" y="352" width="88" height="320" rx="28"/><rect x="704" y="352" width="88" height="320" '
+        'rx="28"/><rect x="800" y="412" width="56" height="200" rx="22"/></g>')
 
 
 def kerning(font, a, b):

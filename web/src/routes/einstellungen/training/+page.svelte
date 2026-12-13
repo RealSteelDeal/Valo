@@ -405,7 +405,7 @@
 	</div>
 
 	<section class="card rescard" aria-labelledby="c-res">
-		<SectionTitle icon={CARD_ICONS.res} title={'Einschrän­kungen'} id="c-res" class="ct">
+		<SectionTitle icon={CARD_ICONS.res} title="Einschrän­kungen" id="c-res" class="ct">
 			{#snippet action()}{@render info('res', 'Einschränkungen')}{/snippet}
 		</SectionTitle>
 		{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}

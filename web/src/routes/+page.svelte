@@ -57,7 +57,7 @@
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 	import X from '@lucide/svelte/icons/x';
 	import Lock from '@lucide/svelte/icons/lock';
-	import { bodyLog, logWeight, saveEntry, measureValue, series, movingAverage, profileFromLog, MEASURE } from '$lib/body';
+	import { bodyLog, logWeight, saveEntry, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
 	import OkText from '$lib/OkText.svelte';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import Timer from '@lucide/svelte/icons/timer';
@@ -69,6 +69,7 @@
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
 	import { coach } from '$lib/coach';
+	import { introTrack, INTRO_STEP } from '$lib/intro';
 	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, staggerDelay, pressWave } from '$lib/motion';
 	import { planStart, startCalm, readSeen, writeSeen, showAchievements, feierLocked, weightFlash, doneId } from '$lib/achieve';
 
@@ -556,7 +557,7 @@
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
 		pickStartTip();
-		load();
+		introTrack(INTRO_STEP.plan, load());
 		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>

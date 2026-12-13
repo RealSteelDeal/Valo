@@ -272,9 +272,6 @@
 	const isDone = (it) =>
 		skipped(it.block) ? true : it.type === 'sets' ? setsOf(it).length >= it.sets : it.type === 'check' ? !!s.checks[it.id] : !!s.checks[it.id] || timerLeft(timer(it), now) <= 0;
 	const done = $derived(s ? items.filter(isDone).length : 0);
-	// Was gerade dran ist: die erste offene Übung, bei Supersätzen die ganze Gruppe.
-	const nowItem = $derived(s ? items.find((it) => !isDone(it)) : null);
-	const isNow = (it) => !!nowItem && !isDone(it) && (it === nowItem || (!!it.group && it.block === nowItem.block && it.group === nowItem.group));
 	const stepDone = (st) => !!st && st.items.every(isDone);
 	// Schritt begonnen (9. 12. 2026): Timer gelaufen, Satz erfasst oder Haken gesetzt; steuert „Überspringen“ | „Vorschau“ | „Weiter“
 	const stepStarted = (st) => !!st && st.items.some((it) => {
@@ -1597,7 +1594,7 @@
 							{@const plus = plusOf(it)}
 							<div class="setrow" class:plus={!!plus}>
 								<div class="sets" style="--n:{Math.min(it.sets, 4)}">
-									{#each Array(it.sets) as _, i}
+									{#each Array(it.sets) as _, i (i)}
 										{@const x = setsOf(it)[i]}
 										{@const best = !!x && !!recordMarks[`${it.id}:${i}`]}
 										{@const up = !x && nextUp?.id === it.id && nextUp.index === i}
@@ -1634,7 +1631,7 @@
 								{:else}
 									<div class="acts" role="radiogroup" use:radioGroup aria-label="Aktivität {label}">
 										{#each activitiesFor(it.cardio?.activity) as a (a.key)}
-											<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(it.id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
+											<button role="radio" aria-checked={p.device === a.key} onclick={() => pick(it.id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
 										{/each}
 									</div>
 								{/if}
@@ -1728,7 +1725,7 @@
 				<span class="rq" id="rpe-q">Anstrengung der Einheit</span>
 				<div class="rpegrid" role="radiogroup" use:radioGroup aria-labelledby="rpe-q">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
-						<button role="radio" aria-checked={s.fin.rpe === v} aria-pressed={s.fin.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => { s.fin.rpe = s.fin.rpe === v ? 0 : v; persist(); }}>{#if s.fin.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
+						<button role="radio" aria-checked={s.fin.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => { s.fin.rpe = s.fin.rpe === v ? 0 : v; persist(); }}>{#if s.fin.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
 					{/each}
 				</div>
 				<p class="rv">{#if s.fin.rpe}Anstrengung <b>{`${s.fin.rpe}/10 · ${rpeLabel(s.fin.rpe)}`}</b>{:else}1 = sehr, sehr leicht · 10 = maximal{/if}</p>
@@ -1757,7 +1754,7 @@
 									{/if}
 									<div class="acts" role="radiogroup" use:radioGroup aria-label="Aktivität {label}">
 										{#each activitiesFor(presetOf(x.block)) as a (a.key)}
-											<button role="radio" aria-checked={p.device === a.key} aria-pressed={p.device === a.key} onclick={() => pick(id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
+											<button role="radio" aria-checked={p.device === a.key} onclick={() => pick(id, a.key)}><ActivityIcon key={a.key} /><span>{a.label}</span></button>
 										{/each}
 									</div>
 									{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
@@ -2140,7 +2137,6 @@
 
 	.block { margin-top: 26px; }
 	.block:first-child { margin-top: 6px; }
-	h2 em { font: 500 16px var(--font-sans); color: var(--mute); font-style: normal; }
 	.bhint { margin: 4px 0 10px; font-size: var(--fs-md); color: var(--mute); }
 
 	.it, .fin, .block { scroll-margin-top: 96px; }
@@ -2194,13 +2190,13 @@
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); gap: 2px; }
 	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
 	/* Gewählt getönt, nicht gefüllt (Verschlanken N7): Anstrengung, Aktivität, erfasste Sätze und Haken */
-	.rpegrid button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
+	.rpegrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 	/* Icon links, Name daneben (bricht bei 360 px nicht um); das Piktogramm ist dekorativ, der Name bleibt der Name des Knopfs */
 	.acts button { min-height: 44px; font-size: var(--fs-base); padding: 0 8px; justify-content: flex-start; gap: 8px; text-align: left; }
 	.acts button :global(.act-ico) { width: 20px; height: 20px; flex: none; }
 	.acts button span { min-width: 0; line-height: 1.15; text-wrap: balance; }
-	.acts button[aria-pressed='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+	.acts button[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--mute); }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
 	.lastline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 0; font-size: var(--fs-sm); color: var(--mute); }

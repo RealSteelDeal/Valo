@@ -499,7 +499,7 @@
 		{/if}
 		{#if own.length}
 			<SortList items={own} key={(r) => r.id} label={(r) => r.name} onmove={reorder} class="rlist" insetBottom={100} {sorting}>
-				{#snippet row(r, i, grip)}
+				{#snippet row(r, _i, grip)}
 					<div class="rcard">
 						<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
 							<KindIcon kind={r.kind} />

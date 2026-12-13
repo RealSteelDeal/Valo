@@ -10,6 +10,7 @@
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
 	import { refreshAuth, onAuthLost, leaveIfGone, GONE_URL } from '$lib/accountApi';
+	import { introTrack, INTRO_STEP } from '$lib/intro';
 	import { stopRecording } from '$lib/hr';
 	import { applyNative, syncColorCache } from '$lib/appearance';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
@@ -160,7 +161,7 @@
 		(async () => {
 			if (pb.authStore.isValid && navigator.onLine) {
 				// 401: abgemeldet; gibt es das Konto nicht mehr (anderswo gelöscht), ist auch dieses Gerät danach leer (F4, 3.9)
-				if ((await refreshAuth()) === 'deleted') { location.replace(GONE_URL); return; }
+				if ((await introTrack(INTRO_STEP.auth, refreshAuth())) === 'deleted') { location.replace(GONE_URL); return; }
 			} else if (!pb.authStore.isValid && navigator.onLine) {
 				// Abgemeldet, aber noch Kontodaten auf dem Gerät: ist das Konto inzwischen gelöscht, jetzt leeren
 				// Hat jemand schon angefangen, sich anzumelden (data-unsaved), bleibt die Eingabe: geleert ist das Gerät trotzdem
@@ -168,7 +169,7 @@
 			}
 			refreshConsent();
 			if (pb.authStore.isValid) persistStorage();
-			const uploaded = flush();
+			const uploaded = introTrack(INTRO_STEP.sync, flush());
 			flushActivities();
 			flushPhotosIfWaiting();
 			syncUserFields();

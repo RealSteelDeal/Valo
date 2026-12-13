@@ -554,6 +554,8 @@
 				<p class="mute status" data-testid="compare-none">{compareText(shown.map(viewOf))}</p>
 			{:else}
 				<section class="cmp" aria-label="Vergleich">
+					<!-- Ziehen ist nur eine Abkürzung: bedienbar ist der Vergleich über den Schieberegler darin -->
+					<!-- svelte-ignore a11y_no_static_element_interactions -->
 					<div class="stage" style:--pos="{pos}%" bind:this={stageEl} onpointerdown={pdown} onpointermove={pmove} onpointerup={pup} onpointercancel={() => (drag = null)}>
 						{#each cmp as p, i (p.key)}
 							{#if fulls[tid(p)]}<img class="layer" class:top={i === 1} src={fulls[tid(p)].url} alt="Foto vom {longDate(p.date)}" draggable="false" />{/if}

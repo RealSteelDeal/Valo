@@ -150,10 +150,6 @@
 	.restico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); }
 	.restico :global(svg) { width: 18px; height: 18px; }
 	.dayrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.restline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--row-min); padding: 2px 4px 2px 12px; }
-	.days + .restline { border-top: 1px solid var(--line); }
-	.resttx { min-width: 0; font-size: var(--fs-md); color: var(--mute); }
-	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.addintro { margin: 0 0 8px; font-size: var(--fs-md); line-height: 1.4; }
 	.opts { display: grid; gap: 2px; }
 	.opt { justify-content: flex-start; gap: 12px; min-height: 52px; padding: 3px 7px; border: 1px solid transparent; background: transparent; text-align: left; font-weight: 500; font-size: var(--fs-lg); }
