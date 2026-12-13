@@ -27,9 +27,15 @@ Die tägliche PocketBase-Sicherung (02:17 UTC, 7 Stück) lag bisher nur in `pb_d
 - **Datenschutz Fassung 12:** Cloudflare, Inc. als Auftragsverarbeiter unter „Wer Daten bekommt“ (EU-Speicher, nur Chiffrat, DPF und Standardvertragsklauseln laut Cloudflare-DPA), Änderungsliste. Einwilligungstexte unverändert.
 - **(G):** Passphrase statt Schlüsselpaar (der Nutzer braucht kein Zusatzwerkzeug, `offsite decrypt` steckt im Server-Programm; `age -d` geht auch); scrypt 2^15 statt 2^18 (32 statt 256 MiB Speicher am VPS, bei einer langen Zufalls-Passphrase ohne Nachteil); Mindestlänge 24 Zeichen; bei Cloudflare so viele Sicherungen wie lokal, damit die Frist auf `/datenschutz` stimmt.
 
+## Einrichtung (13. 12. 2026, ohne Code)
+
+- **Nutzer:** E-Mail bei Cloudflare bestätigt, R2-Abo (Gratisstufe) selbst abgeschlossen, Token erzeugt, Passphrase im Passwortmanager, `tl_offsite` im Dashboard eingetragen. Claude hat im Browser des Nutzers den Bucket `valo-backup` (Jurisdiktion EU) angelegt und das Token-Formular vorbereitet (Object Read & Write, nur dieser Bucket); Geheimnisse liefen nicht durch den Chat.
+- **Geprüft:** `/api/about` (`offsite` = EU-Endpoint, `offsite_last` = `offsite_verified` = 2026-12-13T02:17:00Z), im Bucket eine Datei `….zip.age` (1,3 MB); Probe im Terminal des VPS: `offsite list` und `offsite pull` bestanden („Konten: 1“). Die Hostinger-API kann keine Befehle im Container ausführen, deshalb hat der Nutzer die Probe selbst eingegeben.
+- **Doku:** `docs/sicherung.md` Abschnitt 2 (E-Mail-Bestätigung, R2-Abo) und 5.
+
 ## Offen
 
-- Einrichten durch den Nutzer (`docs/sicherung.md` Abschnitt 2), danach Probe mit einer echten Sicherung (Abschnitt 5).
+- Einspielen einer Sicherung aus R2 auf einem frischen Server mit Anmeldung (bisher nur lokal mit einer lokalen Sicherung geübt).
 
 ## Prüfung
 
