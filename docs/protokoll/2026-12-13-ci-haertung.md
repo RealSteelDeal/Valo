@@ -31,7 +31,7 @@ Vom Nutzer am 13. 12. 2026 freigegeben (Strang B aus „Valo professionalisieren
 - **`tar` ausgenommen:** kommt nur über `@capacitor/cli` 8 (Werkzeug am Entwicklerrechner), nicht ins Bundle und nicht ins Image; behoben mit Capacitor 9 in der iOS-Phase.
 - **gitleaks und Trivy als Release-Binary mit Prüfsumme statt Marketplace-Action:** keine Fremd-Action mit Tag, der sich verschieben lässt; Version und SHA-256 stehen in `env` von `image.yml`. Nachteil: Dependabot hebt sie nicht an.
 - **Lighthouse ohne öffentlichen Upload:** Berichte bleiben Artefakte des Laufs. Geprüft werden nur Seiten ohne Anmeldung (`/`, `/datenschutz`); SEO zählt nicht (private App).
-- **Budgets mit rund 10 % Luft über dem Stand:** Skripte gesamt 674 kB gzip (Budget 740), Stile 70 (78), Erstaufruf 354 (390), größte Datei 61 (68). Lokal mit Lighthouse: Leistung 0,92–0,95, Barrierefreiheit und Best Practices 1, LCP 2,1–2,2 s.
+- **Budgets mit rund 10 % Luft über dem Stand:** Skripte gesamt 674 kB gzip (Budget 740), Stile 70 (78), Erstaufruf 354 (390), größte Datei 61 (68). Lokal mit Lighthouse: Leistung 0,92–0,95, Barrierefreiheit und Best Practices 1, LCP 2,1–2,2 s, TBT 150–250 ms. Die CI-Rechner sind etwa halb so schnell (Lighthouse bremst fest um das Vierfache): dort lag TBT auf `/datenschutz` einmal bei 516 ms, daher Budget 800 ms statt 500 – fängt eine Verdopplung weiterhin.
 - **Prüfreihenfolge im Job `test`:** Audit, Lint und svelte-check vor den Tests, damit ein schneller Fehler nicht erst nach dem langen E2E-Lauf auffällt.
 
 ## Offen
