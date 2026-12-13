@@ -363,7 +363,8 @@ test.describe('reduziert', () => {
 		for (let k = 0; k < 3; k++) await page.locator('.it .chk').nth(k).click();
 		await page.waitForTimeout(600);
 		expect((await get(page, '__glows')).filter((g) => g.what === 'seg')).toEqual([]);
-		expect(await get(page, '__anims')).toEqual([]);
+		// Nur Deckkraft ist erlaubt (reduziert = keine Bewegung): Der Hinweis läuft nach 5 s mit out:fade aus, in WebKit dauert der Ablauf länger als das.
+		expect((await get(page, '__anims')).filter((a) => a.props.some((p) => p !== 'opacity'))).toEqual([]);
 	});
 
 	test('Abschluss und Starten: keine Bewegung, „Starten“ nur kurzer Schein', async ({ page }) => {

@@ -204,7 +204,7 @@ for (const width of [390, 360]) {
 			[...root.querySelectorAll('button, input:not([role=switch]), label:has(input[role=switch]), a')]
 				.filter((el) => el.offsetParent)
 				.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim(), w: r.width, h: r.height }; })
-				.filter((r) => r.w < 44 || r.h < 44));
+				.filter((r) => r.w < 43.99 || r.h < 43.99)); // Gleitkomma-Rest der Lage: die CI maß 43,99994 px
 		const noScroll = async (loc) => {
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 			expect(await loc.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
