@@ -48,14 +48,16 @@
 	import SessionSummary from '$lib/SessionSummary.svelte';
 	import TipLine from '$lib/TipLine.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
-	import ReportButton from '$lib/ReportButton.svelte';
+	import OverviewSheet from './OverviewSheet.svelte';
+	import ControlSheet from './ControlSheet.svelte';
+	import MoreSheet from './MoreSheet.svelte';
+	import PlusSheet from './PlusSheet.svelte';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
-	import Weight from '@lucide/svelte/icons/weight';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import BeltStatus from '$lib/BeltStatus.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -150,6 +152,22 @@
 	const menuView = $derived(keepMenu(menu));
 	const moreView = $derived(keepMore(moreFor));
 	const plusView = $derived(keepPlus(plusFor));
+	// Zeilen der Übersicht (OverviewSheet): Name ohne doppelten Bereichsnamen, Fortschritt, Pause bzw. Wechsel zum nächsten Schritt
+	const ovRows = $derived(steps.map((st, i) => {
+		const sets = st.items.filter((x) => x.type === 'sets');
+		const pr = prog.steps[i];
+		const sub = [crumbName(st, titleOf(st)), sets.length ? `${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : '', pr.skipped ? 'weggelassen' : stepDone(st) ? 'erledigt' : ''].filter(Boolean).join(' · ');
+		const j = pr.skipped ? -1 : prog.steps.findIndex((x, k) => k > i && !x.skipped);
+		return {
+			id: st.id,
+			title: titleOf(st),
+			sub,
+			state: stepDone(st) ? 'done' : i === stepIdx ? 'cur' : 'open',
+			current: i === stepIdx,
+			frac: !pr.skipped && !pr.done ? pr.frac : 0,
+			pause: j >= 0 ? `${steps[j].blockId !== st.blockId ? 'Wechsel' : 'Pause'} · ${pauseLabel(transitionSeconds(st, steps[j]))}` : ''
+		};
+	}));
 	// anchor: Abschnitt im Sheet („platesec“, „stepsec“), wenn es aus dem Menü ⋯ kommt
 	function openHistory(it, anchor = '') {
 		const entries = knownEntries(cachedStatsData(), catalog);
@@ -1808,36 +1826,7 @@
 		</div>
 	</div>
 
-	<BottomSheet open={overview} onclose={() => (overview = false)} title="Übersicht" class="ovsheet">
-		{#if plan.budget}
-			<div class="budget">
-				<p><b>Gekürzt auf {plan.budget.to} min</b> (geplant ca. {plan.budget.from} min)</p>
-				{#if plan.budget.changes.length}<ul>{#each plan.budget.changes as c, i (i)}<li>{c.replace(/ → /g, '\u00a0→\u00a0')}</li>{/each}</ul>{/if}
-			</div>
-		{/if}
-				<ol class="ovlist">
-					{#each steps as st, i (st.id)}
-						{@const sets = st.items.filter((x) => x.type === 'sets')}
-						{@const pr = prog.steps[i]}
-						{@const sub = [crumbName(st, titleOf(st)), sets.length ? `${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : '', pr.skipped ? 'weggelassen' : stepDone(st) ? 'erledigt' : ''].filter(Boolean).join(' · ')}
-						{@const j = pr.skipped ? -1 : prog.steps.findIndex((x, k) => k > i && !x.skipped)}
-						<li>
-							<button class="ovrow" aria-current={i === stepIdx ? 'step' : undefined} onclick={() => { go(i); overview = false; }}>
-								<span class="dot" data-st={stepDone(st) ? 'done' : i === stepIdx ? 'cur' : 'open'} aria-hidden="true">{#if stepDone(st)}<Check strokeWidth={3} />{:else}{i + 1}{/if}</span>
-								<span class="ovtxt"><b>{titleOf(st)}</b>{#if sub}<small>{sub}</small>{/if}
-									{#if !pr.skipped && pr.frac > 0 && !pr.done}<span class="ovbar" aria-hidden="true"><i style:width="{pr.frac * 100}%"></i></span>{/if}
-								</span>
-							</button>
-							<!-- Pause bzw. Wechsel zum nächsten nicht weggelassenen Schritt, im selben Listeneintrag (Schrittzahl bleibt) -->
-							{#if j >= 0}<span class="ovpause">{steps[j].blockId !== st.blockId ? 'Wechsel' : 'Pause'} · {pauseLabel(transitionSeconds(st, steps[j]))}</span>{/if}
-						</li>
-					{/each}
-				</ol>
-				<div class="ovfoot">
-					<button onclick={() => { overview = false; menu = 'end'; }}>Training beenden</button>
-					<button onclick={() => (overview = false)}>Schließen</button>
-				</div>
-	</BottomSheet>
+	<OverviewSheet open={overview} budget={plan.budget} rows={ovRows} onpick={(i) => { go(i); overview = false; }} onend={() => { overview = false; menu = 'end'; }} onclose={() => (overview = false)} />
 
 	<BottomSheet open={!!histFor} onclose={() => (histFor = null)} title={histView?.name ?? ''}>
 		{#if histView}
@@ -1885,38 +1874,9 @@
 		{/if}
 	</BottomSheet>
 
-	<BottomSheet open={!!moreFor} onclose={() => (moreFor = null)} title={moreView?.name ?? ''}>
-		{#if moreView}
-			{@const it = moreView}
-			{#if it.hint}<p class="mute">{it.hint}</p>{/if}
-			{#if notes[it.key]}<p class="mnote"><NotebookPen aria-hidden="true" />{notes[it.key]}</p>{/if}
-			<div class="morelist">
-				<button class="secondary" aria-label="Hilfe zu {it.name}" onclick={() => moreHelp(it)}><Info aria-hidden="true" />Hilfe zur Übung</button>
-				<button class="secondary" aria-label="Verlauf und Notiz zu {it.name}" onclick={() => openHistory(it)}><NotebookPen aria-hidden="true" />Verlauf und Notiz</button>
-				{#if it.tracking === 'weight_reps'}
-					<button class="secondary" onclick={() => openHistory(it, 'platesec')}><Disc aria-hidden="true" />Scheibenrechner</button>
-				{/if}
-				{#if (it.tracking === 'weight_reps' && !setupOf(it.key)) || it.tracking === 'assisted'}
-					<button class="secondary" onclick={() => openHistory(it, 'stepsec')}><Weight aria-hidden="true" />Kleinster Gewichtsschritt</button>
-				{/if}
-			</div>
-			<button class="tl-textbtn mclose" onclick={() => (moreFor = null)}>Schließen</button>
-		{/if}
-	</BottomSheet>
+	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} plates={moreView?.tracking === 'weight_reps'} step={!!moreView && ((moreView.tracking === 'weight_reps' && !setupOf(moreView.key)) || moreView.tracking === 'assisted')} onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} onclose={() => (moreFor = null)} />
 
-	<BottomSheet open={!!plusFor} onclose={() => (plusFor = null)} title="Aufwärm- oder Drop-Satz">
-		{#if plusView}
-			{@const o = plusView.opts}
-			<p class="mute">{plusView.it.name}</p>
-			<div class="morelist">
-				{#if o.warm}
-					<button class="secondary plusopt" disabled={!o.warm.ok} onclick={plusWarm}><Plus aria-hidden="true" /><span><b>Aufwärmsätze</b><small>{o.warm.ok ? plusView.warm : o.warm.why}</small></span></button>
-				{/if}
-				<button class="secondary plusopt" disabled={!o.drop.ok} onclick={plusDrop}><Plus aria-hidden="true" /><span><b>Drop-Satz</b><small>{o.drop.ok ? `nach Satz ${plusView.after}` : o.drop.why}</small></span></button>
-			</div>
-			<button class="tl-textbtn mclose" onclick={() => (plusFor = null)}>Abbrechen</button>
-		{/if}
-	</BottomSheet>
+	<PlusSheet open={!!plusFor} view={plusView} onwarm={plusWarm} ondrop={plusDrop} onclose={() => (plusFor = null)} />
 
 	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editView ? `${editView.kind === 'warm' ? 'Aufwärmsatz' : 'Satz'} ${editView.i + 1} ändern` : ''}>
 		{#if editView}
@@ -2008,30 +1968,7 @@
 		<button onclick={() => (beltOpen = false)}>Schließen</button>
 	</BottomSheet>
 
-	<BottomSheet open={!!menu} onclose={() => (menu = null)} title={menuView === 'end' ? 'Training beenden?' : menuView === 'discard' ? 'Einheit verwerfen?' : 'Training'} class="ctlsheet">
-			{#if menuView === 'end'}
-				<p>Die Zeit wird bei <b>{fmt(elapsed)}</b> angehalten. Danach kommen die Abschlussfragen.{#if done < items.length}{' '}Noch {items.length - done} {items.length - done === 1 ? 'Übung' : 'Übungen'} offen.{/if}</p>
-				<button class="primary" onclick={endTraining}>Ja, beenden</button>
-				<button onclick={() => (menu = null)}>Abbrechen</button>
-			{:else if menuView === 'discard'}
-				<p>Alle Eingaben dieser Einheit gehen verloren. Das lässt sich nicht rückgängig machen.</p>
-				<button class="danger" onclick={discard}>Ja, verwerfen</button>
-				<button onclick={() => (menu = null)}>Abbrechen</button>
-			{:else}
-				<p class="big"><span class="num">{fmt(elapsed)}</span><span class="mute">{s.ended ? 'beendet' : s.clock.since ? 'läuft' : 'pausiert'} · {progressText(prog)}</span></p>
-				{#if s.ended}
-					<button class="primary" onclick={resumeTraining}>Zurück zum Training</button>
-				{:else}
-					<button onclick={toggleClock}>{s.clock.since ? 'Zeit pausieren' : 'Zeit fortsetzen'}</button>
-					<button class="primary" onclick={() => (menu = 'end')}>Training beenden</button>
-				{/if}
-				<button class="danger-out" onclick={() => (menu = 'discard')}>Einheit verwerfen</button>
-				<!-- Melden hier statt in der engen Kopfzeile (Prüfung B6); erst das Sheet zu, nie zwei übereinander -->
-				<ReportButton text before={() => (menu = null)} />
-				<button onclick={() => (menu = null)}>Schließen</button>
-			{/if}
-		
-	</BottomSheet>
+	<ControlSheet open={!!menu} view={menuView} time={fmt(elapsed)} ended={!!s.ended} running={!!s.clock.since} progress={progressText(prog)} openCount={items.length - done} onview={(v) => (menu = v)} onend={endTraining} ondiscard={discard} onresume={resumeTraining} ontoggle={toggleClock} onclose={() => (menu = null)} />
 {/if}
 
 <style>
@@ -2180,7 +2117,7 @@
 	.hl .note { color: var(--ink); font-weight: 600; }
 	.hl .note :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapbtn { font: 700 20px var(--font-sans); color: var(--ink); }
-	.swapped :global(svg), .mnote :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+	.swapped :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--info-ink); font-weight: 600; }
 	.rpe { display: grid; gap: 8px; font-size: var(--fs-base); }
 	.rq { font-weight: 600; }
@@ -2208,18 +2145,6 @@
 	.last { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 2px; text-align: left; padding: 0; min-height: 44px; background: transparent; border: 0; color: var(--info-ink); font-size: var(--fs-md); font-weight: 600; }
 	.last .lt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.last :global(svg) { width: 16px; height: 16px; flex: none; }
-	.mnote { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-	.morelist { display: grid; gap: 8px; }
-	.morelist button { justify-content: flex-start; gap: 10px; text-align: left; }
-	.morelist button :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
-	/* Auswahlzeile mit Untertitel (N1): --row-min-sub statt 44 px (Korrektur B2, B26) */
-	.plusopt { min-height: var(--row-min-sub); padding-block: 6px; }
-	.plusopt span { display: grid; gap: 1px; min-width: 0; }
-	.plusopt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
-	/* Gesperrt: nur Titel und Icon gedimmt, der Grund bleibt voll lesbar (wie .tl-choice:disabled) */
-	.plusopt:disabled { opacity: 1; cursor: not-allowed; }
-	.plusopt:disabled b, .plusopt:disabled > :global(svg) { opacity: .45; }
-	.mclose { justify-self: center; }
 	.notefield { display: grid; gap: 4px; font-size: var(--fs-base); }
 	.notefield small { font-size: var(--fs-sm); }
 	.sec { margin: 8px 0 0; font-size: var(--fs-lg); }
@@ -2289,9 +2214,6 @@
 	.drops li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--soft); border-radius: var(--radius-control); font-size: var(--fs-base); }
 	.drops li span { flex: 1; min-width: 0; }
 	.drops button { flex: none; padding: 0 10px; }
-	.budget { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); font-size: var(--fs-md); }
-	.budget p { margin: 0; }
-	.budget ul { margin: 0; padding-left: 18px; color: var(--mute); }
 	.it.ok .setrow { margin-top: 10px; }
 
 	/* Ring wie im Wochendiagramm: Zone 2 in --c-z2, Aufwärmen, Cardio und Cool-down in --c-warm (G) */
@@ -2355,31 +2277,12 @@
 		border-top: 1px solid var(--line);
 	}
 	:global(html:has(main.finmain)) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-	.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: scale(0.98); }
+	.save:not(:disabled):active, .stepnav .nav:not(:disabled):active { transform: scale(0.98); }
 	.saveerr { grid-column: 1 / -1; margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.discard { background: transparent; color: var(--mute); }
 
-	:global(.ctlsheet) h2 { font-size: 26px; }
-	:global(.ctlsheet) p { margin: 0 0 6px; }
-	:global(.ctlsheet) button { min-height: 52px; font-size: var(--fs-xl); }
-	.big { display: grid; }
-	.big .num { font: var(--num-weight) calc(var(--num-xl) - 4px)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 	.danger-out { color: var(--destructive-ink); background: transparent; }
-	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
-	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }
-	.ovrow[aria-current='step'] { background: var(--soft); border-color: var(--line); }
-	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--font-sans); border: 2px solid var(--line); color: var(--mute); }
-	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: var(--on-success); }
-	.ovrow .dot :global(svg) { width: 16px; height: 16px; }
-	.ovrow .dot[data-st='cur'] { border-color: var(--primary); color: var(--primary-ink); }
-	.ovbar { display: block; height: 4px; margin-top: 6px; background: var(--soft); border-radius: 2px; overflow: hidden; max-width: 160px; }
-	.ovbar i { display: block; height: 100%; background: var(--primary); }
-	.ovfoot { display: grid; gap: 10px; }
-	.ovpause { display: block; margin: 2px 0 0 25px; padding: 0 0 0 22px; border-left: 2px dashed var(--line); font-size: var(--fs-sm); line-height: 22px; color: var(--mute); }
-	.ovtxt { display: grid; min-width: 0; }
-	.ovtxt b { font-size: var(--fs-lg); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* Supersatz mit beiden Übungen (B5) */
-	.ovtxt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
 
 	.rest {
 		position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 6; background: var(--ink); color: var(--bg);
@@ -2409,6 +2312,6 @@
 	.err { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	@media (prefers-reduced-motion: reduce) {
 		.rest, .rest.show, .prog .seg i, .it, .timer:not(.running) .dial .fill { transition: none; }
-		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active, .ovrow:active { transform: none; }
+		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active { transform: none; }
 	}
 </style>
