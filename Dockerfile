@@ -9,7 +9,7 @@ ARG GIT_SHA=dev
 RUN printf '{"sha":"%s"}\n' "$GIT_SHA" > build/version.json
 
 # 2) PocketBase als Go-Programm (offizielle Version + Push-Versand), Version in backend/go.mod
-FROM golang:1.27.4-alpine AS pb
+FROM golang:1.27.5-alpine AS pb
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
