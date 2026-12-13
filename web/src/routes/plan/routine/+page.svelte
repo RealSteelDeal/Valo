@@ -684,15 +684,15 @@
 	   („Ganzkörper · Krafttag“) passen bei 360 px noch ganz ins Feld (versal wären sie abgeschnitten) (G);
 	   der Stift weicht dann (siehe .enamew), `typografie.spec.js` prüft es. */
 	.ename:focus { border-color: var(--line); background: var(--card); }
-	.etitle small { font-size: 13px; color: var(--mute); padding-left: 0; }
-	.volbtn { width: fit-content; min-height: 44px; margin: 8px 0 0; padding: 8px 4px 8px 2px; gap: 6px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--foreground); font-size: 14px; font-weight: 500; line-height: 1.4; }
+	.etitle small { font-size: var(--fs-sm); color: var(--mute); padding-left: 0; }
+	.volbtn { width: fit-content; min-height: 44px; margin: 8px 0 0; padding: 8px 4px 8px 2px; gap: 6px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--foreground); font-size: var(--fs-md); font-weight: 500; line-height: 1.4; }
 	.vtx { min-width: 0; }
 	.volbtn :global(.vchev) { width: 18px; height: 18px; flex: none; color: var(--mute); }
 	.vflags { display: flex; width: fit-content; min-height: 44px; margin: 2px 0 0; padding: 4px 2px; justify-content: flex-start; border: 0; background: transparent; text-align: left; }
 	.etools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 	.etools .volbtn { margin: 0; }
 	.esort { flex: none; margin-left: auto; }
-	.sorthint { margin: 6px 2px 0; font-size: 14px; }
+	.sorthint { margin: 6px 2px 0; font-size: var(--fs-md); }
 	/* Eine Zeile (44 px), Umbruch verborgen: Der Stift steht nur, wenn er neben den ganzen Namen passt (G) */
 	.enamew { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2px; height: 44px; overflow: hidden; margin-left: -6px; }
 	.enamesz { display: inline-grid; grid-template-columns: minmax(0, max-content); flex: 0 1 auto; min-width: 0; max-width: 100%; }
@@ -713,15 +713,15 @@
 	.bbtns { display: flex; gap: 8px; }
 	.bbtns button { flex: 1; }
 	:global(.sortlist.blocks) { gap: 12px; margin-top: 14px; }
-	.addblock { width: 100%; min-height: 52px; margin-top: 12px; gap: 8px; border-style: dashed; background: transparent; font-size: 16px; }
+	.addblock { width: 100%; min-height: 52px; margin-top: 12px; gap: 8px; border-style: dashed; background: transparent; font-size: var(--fs-lg); }
 	.addblock :global(svg) { width: 20px; height: 20px; }
 	.emptyr { margin: 18px 2px 12px; color: var(--mute); }
 	.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.tile { min-height: 88px; display: grid; justify-content: stretch; justify-items: start; align-content: center; gap: 2px; padding: 10px 12px; text-align: left; font-weight: 400; }
 	.tile :global(svg) { width: 20px; height: 20px; color: var(--icon); }
-	.tile b { font-size: 16px; font-weight: 600; }
-	.tile small { font-size: 13px; color: var(--mute); line-height: 1.3; }
-	.ferr { color: var(--destructive-ink); font-size: 13px; margin: 6px 2px 0; }
+	.tile b { font-size: var(--fs-lg); font-weight: 600; }
+	.tile small { font-size: var(--fs-sm); color: var(--mute); line-height: 1.3; }
+	.ferr { color: var(--destructive-ink); font-size: var(--fs-sm); margin: 6px 2px 0; }
 	.ferr.top { margin-top: 6px; }
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -729,21 +729,21 @@
 		background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.savebar button { min-height: var(--btn-height); font-size: 17px; }
+	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
-	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
-	.okmsg { margin: 0; font-size: 14px; }
-	.offl { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
+	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
+	.okmsg { margin: 0; font-size: var(--fs-md); }
+	.offl { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); }
 	.offl :global(svg) { width: 16px; height: 16px; }
 	.sheetform { display: grid; gap: 16px; }
 	.fld { display: grid; gap: 6px; }
 	.lbl { font-weight: 600; }
 	.fld input { width: 100%; }
 	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
-	.switchrow b { display: block; font-size: 16px; }
-	.switchrow small { display: block; font-size: 13px; color: var(--mute); }
+	.switchrow b { display: block; font-size: var(--fs-lg); }
+	.switchrow small { display: block; font-size: var(--fs-sm); color: var(--mute); }
 	.acts { display: grid; gap: 6px; }
-	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: 16px; }
+	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: var(--fs-lg); }
 	.acts :global(svg) { width: 20px; height: 20px; }
 	.danger-text { color: var(--destructive-ink); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }

@@ -220,3 +220,18 @@ func TestBuiltinS3Refused(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestPublicHost(t *testing.T) {
+	for in, want := range map[string]string{
+		"":          "",
+		"127.0.0.1": "127.0.0.1",
+		"2319bcf5a25a2df971422e6292c7e97b.eu.r2.cloudflarestorage.com": "Cloudflare R2 (EU)",
+		"abc.r2.cloudflarestorage.com":                                 "Cloudflare R2",
+		"s3.eu-central-1.amazonaws.com":                                "amazonaws.com",
+		"minio":                                                        "minio",
+	} {
+		if got := PublicHost(in); got != want {
+			t.Errorf("PublicHost(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

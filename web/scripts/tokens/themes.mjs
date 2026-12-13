@@ -430,6 +430,16 @@ export const FORM = { studio: STUDIO, puls: PULS, klar: KLAR };
 
 // Gemeinsam für alle Themes (Konzept 4.5 „Gemeinsam“).
 export const COMMON = {
+	// Schriftskala (Prüfung B3, 13. 12. 2026): Komponenten setzen font-size nur über diese Stufen; kleinste 12 px
+	// (im Studio auf Armlänge lesbar). Größere Anzeigen (Kennzahl, Timer, Titel) haben eigene Tokens.
+	'--fs-xs': '12px',
+	'--fs-sm': '13px',
+	'--fs-md': '14px',
+	'--fs-base': '15px',
+	'--fs-lg': '16px',
+	'--fs-xl': '17px',
+	'--fs-2xl': '18px',
+	'--fs-3xl': '20px',
 	'--font-sans': "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
 	'--ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
 	'--ease-sheet': 'cubic-bezier(0.32, 0.72, 0, 1)',

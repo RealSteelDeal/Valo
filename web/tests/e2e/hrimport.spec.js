@@ -70,7 +70,7 @@ test('Einstellungen: Schlüssel erzeugen ohne Verbindung – deutscher Hinweis s
 	await openSetting(page, 'health-puls');
 	const sec = page.locator('#health-puls');
 	await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
-	await expect(sec.getByRole('status')).toHaveText('Kein Netz – nichts geändert. Mit Netz nochmal versuchen.');
+	await expect(sec.getByRole('status')).toHaveText('Kein Netz – nichts geändert. Mit Netz noch einmal versuchen.');
 	await expect(sec).not.toContainText('Something went wrong');
 	await expect(sec.getByLabel('Import-Schlüssel')).toHaveCount(0);
 });

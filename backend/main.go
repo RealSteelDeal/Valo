@@ -20,6 +20,7 @@ import (
 	"github.com/pocketbase/pocketbase/tools/osutils"
 
 	"valo/account"
+	"valo/admin"
 	"valo/hrimport"
 	"valo/offsite"
 	"valo/passkey"
@@ -69,9 +70,12 @@ func main() {
 	photos.Register(app)
 	report.Register(app, account.ConsentOK)
 	passkey.Register(app)
+	admin.Register(app)
+	admin.RegisterCommands(app)
 
 	app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
 		Func: func(e *core.ServeEvent) error {
+			e.Router.BindFunc(static.SecurityHeaders)
 			if !e.Router.HasRoute(http.MethodGet, "/{path...}") {
 				// wie apis.Static, zusätzlich Cache-Control (static.Handler), damit Updates der Web-App ankommen
 				e.Router.GET("/{path...}", static.Handler(os.DirFS(publicDir), indexFallback))

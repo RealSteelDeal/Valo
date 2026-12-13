@@ -4,7 +4,7 @@
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { actionError } from '$lib/safeSend';
+	import { actionError, failReason } from '$lib/safeSend';
 	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
@@ -146,7 +146,7 @@
 		} catch (e) {
 			// Nicht erlaubt: Status mit „Einstellungen öffnen“ als Hauptaktion (wie in der Einheit), kein Fließtext.
 			hrDenied = e?.code === 'unauthorized';
-			hrMsg = hrDenied ? '' : e?.message || 'Suche hat nicht geklappt.';
+			hrMsg = hrDenied ? '' : `Suche hat nicht geklappt: ${failReason(e)}`;
 		}
 		scanning = false;
 	}
@@ -189,7 +189,7 @@
 		} catch (e) {
 			un();
 			measuring = null;
-			hrMsg = `Verbinden hat nicht geklappt: ${e?.message || 'unbekannter Fehler'}`;
+			hrMsg = `Verbinden hat nicht geklappt: ${failReason(e)}`;
 			return;
 		}
 		// Bluetooth aus oder Gurt schon verbunden, aber still: Das Modul meldet keinen Wechsel, also Stand abfragen.
@@ -230,7 +230,7 @@
 			healthMsg = 'Verbunden. Neue Einheiten landen nach dem Speichern in Health.';
 			loadWeight();
 		} catch (e) {
-			healthMsg = e?.message || 'Hat nicht geklappt.';
+			healthMsg = `Verbinden mit Health hat nicht geklappt: ${failReason(e)}`;
 		}
 	}
 	function disconnectHealth() {
@@ -831,19 +831,19 @@
 	.profcard + .tl-group-label { margin-top: var(--section-gap); }
 	.profcard { margin-top: var(--section-head-gap); }
 	.profcard .profico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); }
-	.profcard .dc-title { font-size: 17px; }
+	.profcard .dc-title { font-size: var(--fs-xl); }
 	.tl-acc :global(.dc-content) { display: grid; gap: 12px; }
-	.intro { margin: 0; font-size: 14px; }
+	.intro { margin: 0; font-size: var(--fs-md); }
 	.logout { margin: var(--section-gap) auto 0; color: var(--destructive-ink); }
 	.logout :global(svg) { width: 18px; height: 18px; }
 	.acct { display: grid; gap: 10px; }
-	.acct p { margin: 0; font-size: 14px; }
+	.acct p { margin: 0; font-size: var(--fs-md); }
 	.acct .mail { display: grid; gap: 2px; }
-	.acct .mail b { font-size: 16px; overflow-wrap: anywhere; }
+	.acct .mail b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.acct button { justify-self: start; }
 	.device { display: grid; gap: 10px; }
 	.device p, .device ol, .device h4 { margin: 0; }
-	.device p, .device ol { font-size: 14px; }
+	.device p, .device ol { font-size: var(--fs-md); }
 	.device ol { padding-left: 22px; display: grid; gap: 4px; }
 	.kinds { margin: 4px 0 0; }
 	.on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
@@ -851,43 +851,43 @@
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; }
 	.tobirth { justify-self: start; }
-	.tipsnote { margin: 0; font-size: 14px; }
+	.tipsnote { margin: 0; font-size: var(--fs-md); }
 	.erfolge-h { margin-top: 16px; }
 	.list { padding: 0; }
 	.profile { display: grid; gap: 12px; }
-	.profile .field { display: grid; gap: 6px; font-size: 15px; }
+	.profile .field { display: grid; gap: 6px; font-size: var(--fs-base); }
 	.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pgrid.two { grid-template-columns: 1fr 1fr; }
 	.belt { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
 	.belt p, .belt h4 { margin: 0; }
 	.found { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.found button { width: 100%; min-height: 48px; text-align: left; }
-	.pgrid label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); align-content: start; }
+	.pgrid label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); align-content: start; }
 	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.perr { color: var(--destructive-ink); font-size: 12px; }
+	.perr { color: var(--destructive-ink); font-size: var(--fs-xs); }
 	.profile .save { margin: 0; min-height: 0; }
-	.need { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; background: var(--soft); border-radius: var(--radius-control); padding: 10px 12px; font-size: 15px; }
+	.need { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; background: var(--soft); border-radius: var(--radius-control); padding: 10px 12px; font-size: var(--fs-base); }
 	.need span { white-space: nowrap; }
-	.need small { flex-basis: 100%; font-size: 13px; color: var(--mute); }
-	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
-	.save { min-height: 22px; margin: 0 2px; font-size: 14px; color: var(--mute); }
+	.need small { flex-basis: 100%; font-size: var(--fs-sm); color: var(--mute); }
+	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-md); }
+	.save { min-height: 22px; margin: 0 2px; font-size: var(--fs-md); color: var(--mute); }
 	.save.err { color: var(--destructive-ink); }
 	.appearance { display: grid; gap: 10px; }
 	.appearance h4, .appearance p { margin: 0; }
-	.appearance p { font-size: 14px; }
+	.appearance p { font-size: var(--fs-md); }
 	.plates { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
 	.plates h4 { margin: 0; }
-	.plates p { margin: 0; font-size: 14px; }
+	.plates p { margin: 0; font-size: var(--fs-md); }
 	.sumv { font-weight: 400; color: var(--muted-foreground); }
 	.pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-top: 8px; }
-	.pchips :global(.tl-chip) { padding: 0 2px; font-size: 16px; font-variant-numeric: tabular-nums; }
+	.pchips :global(.tl-chip) { padding: 0 2px; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 	.pchips :global(.tl-chip[aria-disabled='true']) { opacity: .7; }
 	.prows { list-style: none; margin: 0; padding: 0; display: grid; }
 	.prows li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
 	.prows li + li { border-top: 1px solid var(--line); }
 	.prows span { display: grid; min-width: 0; }
-	.prows b { font-size: 16px; overflow-wrap: anywhere; }
-	.prows small { font-size: 13px; color: var(--mute); }
+	.prows b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
+	.prows small { font-size: var(--fs-sm); color: var(--mute); }
 	.prows button { flex: none; background: transparent; color: var(--destructive-ink); }
 </style>

@@ -48,8 +48,8 @@
 
 <style>
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 16px; cursor: pointer; }
-	.err { margin: 0; font-size: 14px; color: var(--destructive-ink); }
+	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: var(--fs-lg); cursor: pointer; }
+	.err { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.danger-out { color: var(--destructive-ink); background: transparent; }
 	p { margin: 0; }
 </style>

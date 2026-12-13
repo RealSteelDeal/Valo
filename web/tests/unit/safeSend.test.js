@@ -154,12 +154,12 @@ test('loginError: nur eine Ablehnung verdächtigt E-Mail und Passwort, Status 0 
 	const offline = await pb.collection('users').authWithPassword('a@example.at', 'x', { fetch: async () => { throw new TypeError('Failed to fetch'); } }).catch((e) => e);
 	const wrong = await pb.collection('users').authWithPassword('a@example.at', 'x', { fetch: reply(400, { message: 'Failed to authenticate.' }) }).catch((e) => e);
 	const server = await pb.collection('users').authWithPassword('a@example.at', 'x', { fetch: reply(502, {}) }).catch((e) => e);
-	const net = 'Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz nochmal versuchen.';
+	const net = 'Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz noch einmal versuchen.';
 	for (const e of [empty, cutOff, offline]) assert.equal(loginError(e), net);
 	assert.equal(loginError(wrong), 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
 	assert.equal(loginError({ status: 401 }), 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
 	assert.equal(loginError(wrong, false), net);
-	assert.equal(loginError(server), 'Anmeldung gerade nicht möglich – bitte später nochmal versuchen.');
+	assert.equal(loginError(server), 'Anmeldung gerade nicht möglich – bitte später noch einmal versuchen.');
 });
 
 test('actionError: deutsch statt „Something went wrong.“, abgerissene Antwort nach 2xx eigens', async () => {
@@ -168,7 +168,7 @@ test('actionError: deutsch statt „Something went wrong.“, abgerissene Antwor
 	const cutOff = await pb.send('/api/hr/key', { method: 'POST', fetch: brokenBody }).catch((e) => e);
 	const denied = await pb.send('/api/hr/key', { method: 'POST', fetch: reply(403, { message: 'Nicht erlaubt.' }) }).catch((e) => e);
 	assert.equal(offline.message, 'Something went wrong.'); // ohne Unterscheidung stünde das in der App
-	assert.equal(actionError(offline), 'Keine Verbindung – mit Netz nochmal versuchen.');
+	assert.equal(actionError(offline), 'Keine Verbindung – mit Netz noch einmal versuchen.');
 	assert.equal(actionError(offline, 'Kein Netz – nichts geändert.'), 'Kein Netz – nichts geändert.');
 	assert.match(actionError(cutOff), /^Die Antwort kam nicht ganz an/);
 	assert.equal(actionError(denied), 'Hat nicht geklappt: Nicht erlaubt.');
@@ -192,6 +192,11 @@ test('Meldungen: englische SDK- und PocketBase-Texte nie, eigene deutsche Texte 
 	assert.equal(ownServerText(own), 'Zu viele Anfragen.');
 	for (const [s, t] of [[401, /Anmeldung/], [404, /Nicht mehr vorhanden/], [429, /zu viele/], [503, /Server/]]) assert.match(serverReason({ status: s }), t);
 	assert.equal(failReason(new Error('Name fehlt')), 'Name fehlt', 'eigene Fehler der App behalten ihren Text');
+	// Prüfung A3: Netzfehler des Browsers und Programmfehler nie roh (englisch)
+	for (const m of ['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.']) assert.equal(failReason(new TypeError(m)), 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.');
+	assert.equal(failReason(Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' })), 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.');
+	assert.match(failReason(new TypeError("Cannot read properties of undefined (reading 'x')")), /^Unerwarteter Fehler/);
+	assert.match(failReason(null), /^Unerwarteter Fehler/);
 	for (const e of [bad, forbidden]) assert.doesNotMatch(`${failReason(e)} ${actionError(e)}`, /Failed|superusers|Something/);
 	// Quelltext: keine Server- bzw. SDK-Meldung mehr direkt in einer sichtbaren Meldung
 	const { readFileSync, readdirSync, statSync } = await import('node:fs');

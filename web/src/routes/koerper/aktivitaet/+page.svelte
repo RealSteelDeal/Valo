@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from '$lib/radioGroup.js';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -101,7 +102,7 @@
 		document.querySelector('main [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
 	}
 
-	const failText = (e) => (noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz nochmal versuchen.' : `Nicht gespeichert: ${failReason(e)}`);
+	const failText = (e) => (noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz noch einmal versuchen.' : `Nicht gespeichert: ${failReason(e)}`);
 	const done = (state) => { leaving = true; goto(`${back}${back.includes('?') ? '&' : '?'}aktivitaet=${state}`); };
 
 	// Server-Aktivität geändert (fields) bzw. gelöscht (null): lokale Stände nachziehen (offline zählen sonst bis zum
@@ -194,7 +195,7 @@
 		<section class="card fields" data-unsaved={dirty ? '' : undefined}>
 			<div class="field">
 				<span id="atype-label">Art</span>
-				<div class="types" role="radiogroup" aria-labelledby="atype-label" aria-invalid={show('type') ? 'true' : undefined}>
+				<div class="types" role="radiogroup" use:radioGroup aria-labelledby="atype-label" aria-invalid={show('type') ? 'true' : undefined}>
 					{#each ACTIVITY_TYPES as t (t.key)}
 						{@const Icon = ACTIVITY_ICONS[t.key]}
 						<ChoiceCard class="atype" title={t.label} checked={form.type === t.key} onclick={() => (form.type = t.key)}>
@@ -274,10 +275,10 @@
 <style>
 	:global(.loaderr) { margin-top: 20px; }
 	.fields { display: grid; gap: 16px; margin-top: 18px; }
-	label, .field { display: grid; gap: 6px; font-size: 15px; min-width: 0; }
+	label, .field { display: grid; gap: 6px; font-size: var(--fs-base); min-width: 0; }
 	label input, label textarea { width: 100%; min-width: 0; }
 	.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-	.err { color: var(--destructive-ink); font-size: 13px; }
+	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.types[aria-invalid='true'] { border: 0; }
 	.types[aria-invalid='true'] :global(.atype) { border-color: var(--destructive); }
@@ -286,34 +287,34 @@
 	.types :global(.atype) { flex-direction: column; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 4px 8px; text-align: center; }
 	.types :global(.atype[aria-checked='true']) { padding: 9px 3px 7px; }
 	.types :global(.atype .tl-choice-body) { flex: none; }
-	.types :global(.atype .tl-choice-body > b) { font-size: 14px; overflow-wrap: normal; }
+	.types :global(.atype .tl-choice-body > b) { font-size: var(--fs-md); overflow-wrap: normal; }
 	.types :global(.atype .tl-choice-mark) { position: absolute; top: 5px; right: 5px; width: 18px; height: 18px; }
 	.types :global(.atype .tl-choice-mark svg) { width: 18px; height: 18px; }
 	.types :global(.aico) { width: 24px; height: 24px; color: var(--icon); }
-	.anchor { font-size: 13px; color: var(--mute); }
+	.anchor { font-size: var(--fs-sm); color: var(--mute); }
 	.calc { display: grid; gap: 6px; }
 	.whorow { display: flex; align-items: center; gap: 4px; }
 	.whorow > :global(:first-child) { flex: 1; min-width: 0; }
-	.kcal { margin: 0; font-size: 15px; }
-	.kcal.mute { font-size: 14px; }
+	.kcal { margin: 0; font-size: var(--fs-base); }
+	.kcal.mute { font-size: var(--fs-md); }
 	/* eigene Zeile mit 44 px Trefferfläche wie `.alllink` im Körper-Tab, Farbe aus dem Akzent statt Browser-Blau */
 	.proflink { width: fit-content; }
 	.proflink:visited { color: var(--primary-ink); }
 	/* Intensität: ungleiche Breiten, damit „anstrengend“ auch bei 360 px mit Abstand im Feld steht */
 	.field :global(.tl-seg.aint) { grid-template-columns: repeat(3, auto); }
 	main > :global(details.info) { margin-top: 20px; }
-	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--mute); }
+	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--mute); }
 	.method b { color: var(--ink); }
-	.src { font-size: 13px; margin: 8px 0 0; }
+	.src { font-size: var(--fs-sm); margin: 8px 0 0; }
 	.danger-out { width: 100%; margin-top: 28px; }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
 		display: grid; gap: 8px;
 	}
-	.savebar button { min-height: var(--btn-height); font-size: 17px; }
+	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
-	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
+	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
-	:global(.delsheet) button { min-height: var(--btn-height); font-size: 17px; }
+	:global(.delsheet) button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 </style>

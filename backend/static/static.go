@@ -78,3 +78,27 @@ func Handler(fsys fs.FS, indexFallback bool) func(*core.RequestEvent) error {
 		return serve(e)
 	}
 }
+
+// Sicherheits-Header für alle Antworten (Prüfung A1, 13. 12. 2026). Die Content-Security-Policy der Seiten steht als
+// <meta> im Build (web/svelte.config.js); ein <meta> kann frame-ancestors nicht, das kommt hier dazu. Das Dashboard
+// (/_/) setzt seine eigene CSP und bleibt davon unberührt. HSTS ohne includeSubDomains: andere Subdomains des
+// Betreibers sind nicht Sache dieser App.
+var securityHeaders = map[string]string{
+	"Strict-Transport-Security": "max-age=31536000",
+	"Referrer-Policy":           "strict-origin-when-cross-origin",
+	"Permissions-Policy":        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()",
+}
+
+const frameAncestors = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+
+// SecurityHeaders: Middleware für den ganzen Router (main.go).
+func SecurityHeaders(e *core.RequestEvent) error {
+	h := e.Response.Header()
+	for k, v := range securityHeaders {
+		h.Set(k, v)
+	}
+	if p := e.Request.URL.Path; p != "/_" && !strings.HasPrefix(p, "/_/") {
+		h.Set("Content-Security-Policy", frameAncestors)
+	}
+	return e.Next()
+}

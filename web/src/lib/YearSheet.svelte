@@ -70,10 +70,10 @@
 		color: var(--foreground); font-variant-numeric: tabular-nums;
 	}
 	.ttl { font: 700 22px/1.2 var(--font-sans); color: var(--foreground); }
-	.sub { font-size: 16px; line-height: 1.4; color: var(--muted-foreground); }
-	.hint { margin: auto 0 0; font-size: 13px; color: var(--muted-foreground); }
+	.sub { font-size: var(--fs-lg); line-height: 1.4; color: var(--muted-foreground); }
+	.hint { margin: auto 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	/* die ganze Karte ist der Knopf; der Inhalt liegt darunter und bleibt lesbar */
 	.tap { position: absolute; inset: 0; width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
 	.tap:focus-visible { outline: 3px solid var(--ring); outline-offset: -4px; }
-	.foot { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
+	.foot { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted-foreground); }
 </style>

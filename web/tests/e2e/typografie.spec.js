@@ -385,7 +385,7 @@ for (const width of [360, 390]) {
 			.filter((el) => el.offsetParent && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5))
 			.map((el) => `${el.textContent.trim()} ${el.scrollWidth}/${el.clientWidth} ${el.scrollHeight}/${el.clientHeight}`), sel);
 		expect(await clipped('.bar .ttl b')).toEqual([]);
-		await page.getByRole('button', { name: /^Übersicht/ }).click();
+		await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 		const ov = page.getByRole('dialog', { name: 'Übersicht' });
 		await expect(ov.locator('.ovtxt b', { hasText: ' + ' }).first()).toBeVisible();
 		await page.waitForTimeout(600); // Sheet eingeblendet

@@ -392,48 +392,48 @@
 />
 
 <style>
-	.head { display: flex; align-items: flex-start; gap: 8px; margin: 14px 2px 0; font-size: 15px; line-height: 1.4; }
+	.head { display: flex; align-items: flex-start; gap: 8px; margin: 14px 2px 0; font-size: var(--fs-base); line-height: 1.4; }
 	.head > span { flex: 1; min-width: 0; }
 	.head > :global(.tl-info) { margin-top: -11px; }
 	.easeacts { display: flex; gap: 8px; margin: 0 0 0 26px; }
-	.easebtn { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-size: 15px; font-weight: 600; }
+	.easebtn { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-size: var(--fs-base); font-weight: 600; }
 	.head > :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
-	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
+	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); }
 	.offlbar :global(svg) { width: 16px; height: 16px; flex: none; }
 	.rc, .res, .emptyc { margin-top: 14px; }
 	/* Anzahl als eigene Zeile unter dem Titel: beim Umbruch stünde sonst „· 2 Vorschläge“ am Zeilenanfang. Der Trennpunkt
 	   bleibt nur für Screenreader („Ganzkörper · Krafttag · 2 Vorschläge“). */
 	.rch { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; margin: 0 0 4px; overflow-wrap: break-word; }
 	.rch small { flex-basis: 100%; font: 400 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
-	.note { margin: 10px 2px 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
+	.note { margin: 10px 2px 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); }
 	.rc .note { margin: 6px 0 0; }
 	.res ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-	.res li { display: grid; gap: 4px; font-size: 15px; line-height: 1.4; }
+	.res li { display: grid; gap: 4px; font-size: var(--fs-base); line-height: 1.4; }
 	.restx { display: flex; align-items: flex-start; gap: 6px; }
 	.restx :global(svg) { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--info-ink); }
-	.retry { justify-self: start; min-height: 44px; margin-top: 4px; font-size: 15px; }
+	.retry { justify-self: start; min-height: 44px; margin-top: 4px; font-size: var(--fs-base); }
 	.emptyc { display: grid; gap: 10px; }
-	.big { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; }
-	.waitl { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.4; color: var(--mute); }
-	.offtxt { margin: 0; display: grid; gap: 2px; font-size: 15px; font-weight: 600; color: var(--mute); }
-	.offtxt small { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; }
+	.big { margin: 0; font-size: var(--fs-xl); font-weight: 600; line-height: 1.35; }
+	.waitl { margin: 0; padding-left: 18px; font-size: var(--fs-base); line-height: 1.4; color: var(--mute); }
+	.offtxt { margin: 0; display: grid; gap: 2px; font-size: var(--fs-base); font-weight: 600; color: var(--mute); }
+	.offtxt small { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 400; }
 	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
 	.hold { margin: 10px 2px 0; }
 	.soll { margin-top: 14px; display: grid; gap: 4px; }
-	.sollh { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; }
+	.sollh { margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-lg); }
 	.sollh :global(svg) { width: 18px; height: 18px; flex: none; color: var(--info-ink); }
-	.solltx { margin: 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
+	.solltx { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); }
 	/* Leichte Aktion als Textknopf in --primary-ink (N6, Korrektur B12); --info-ink nur in Hinweisen und Tipps */
 	.tb { justify-self: start; padding: 0; text-align: left; }
 	.lvl2 { margin-top: 20px; display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
-	.l2tx { margin: 4px 0 8px; font-size: 14px; line-height: 1.4; color: var(--mute); }
-	.l2list { margin: 4px 0 8px; padding-left: 18px; font-size: 14px; line-height: 1.4; display: grid; gap: 4px; }
+	.l2tx { margin: 4px 0 8px; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); }
+	.l2list { margin: 4px 0 8px; padding-left: 18px; font-size: var(--fs-md); line-height: 1.4; display: grid; gap: 4px; }
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.savebar button { min-height: var(--btn-height); font-size: 17px; }
+	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
 </style>

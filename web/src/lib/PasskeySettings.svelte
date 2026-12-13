@@ -61,7 +61,7 @@
 			confirm = null;
 			await refresh();
 		} catch (e) {
-			confirmErr = passkeyError(e) || 'Hat nicht geklappt.';
+			confirmErr = passkeyError(e) || 'Löschen hat nicht geklappt – bitte noch einmal versuchen.';
 		}
 		busy = false;
 	}
@@ -104,13 +104,13 @@
 
 <style>
 	.pk { display: grid; gap: 10px; }
-	.pk p { margin: 0; font-size: 14px; }
+	.pk p { margin: 0; font-size: var(--fs-md); }
 	.pk > button { justify-self: start; gap: 6px; }
 	.pk > button :global(svg) { width: 18px; height: 18px; flex: none; }
 	.rows { list-style: none; margin: 0; padding: 0; display: grid; }
 	.rows li { display: grid; gap: 2px; padding: 8px 0; min-height: var(--row-min-sub); border-top: 1px solid var(--border); }
 	.rows li:first-child { border-top: 0; }
-	.rows .t { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
-	.rows .s { font-size: 13px; }
+	.rows .t { font-weight: 600; font-size: var(--fs-base); overflow-wrap: anywhere; }
+	.rows .s { font-size: var(--fs-sm); }
 	.rows button { justify-self: start; }
 </style>

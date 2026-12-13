@@ -197,10 +197,10 @@
 	.cross { stroke: var(--mute); stroke-width: 1; }
 	.tip {
 		position: absolute; top: -8px; width: 140px; transform: translateY(-100%); pointer-events: none;
-		background: var(--ink); color: var(--bg); border-radius: var(--radius-control); padding: 6px 10px; font-size: 13px; line-height: 1.35;
+		background: var(--ink); color: var(--bg); border-radius: var(--radius-control); padding: 6px 10px; font-size: var(--fs-sm); line-height: 1.35;
 		display: grid; box-shadow: 0 4px 14px var(--shadow-strong);
 	}
-	.tip b { font-size: 16px; }
+	.tip b { font-size: var(--fs-lg); }
 	.pend { opacity: .8; }
 	@keyframes line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 	@keyframes dot-in { from { opacity: 0; } }

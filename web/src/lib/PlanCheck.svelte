@@ -62,11 +62,11 @@
 	.pc-vol { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 6px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; justify-content: space-between; }
 	.pc-vol :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }
 	.pc-voltx { display: grid; gap: 2px; min-width: 0; }
-	.pc-voltx b { font-size: 15px; }
-	.pc-voltx span { font-size: 14px; font-weight: 400; color: var(--mute); overflow-wrap: anywhere; }
-	.pc-ok { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 10px; font-size: 15px; line-height: 1.4; }
+	.pc-voltx b { font-size: var(--fs-base); }
+	.pc-voltx span { font-size: var(--fs-md); font-weight: 400; color: var(--mute); overflow-wrap: anywhere; }
+	.pc-ok { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 10px; font-size: var(--fs-base); line-height: 1.4; }
 	.pc-ok :global(svg) { width: 20px; height: 20px; flex: none; color: var(--success-ink); }
 	.pc-sheet { display: grid; gap: 10px; }
 	.pc-sheet .mute { margin: 0; }
-	.small { font-size: 14px; line-height: 1.45; margin: 0 0 8px; }
+	.small { font-size: var(--fs-md); line-height: 1.45; margin: 0 0 8px; }
 </style>

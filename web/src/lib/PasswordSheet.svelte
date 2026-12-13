@@ -76,14 +76,14 @@
 
 <style>
 	.pw { display: grid; gap: 12px; }
-	.pw label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-	.pw label small, .fld small { font-weight: 400; font-size: 13px; }
+	.pw label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }
+	.pw label small, .fld small { font-weight: 400; font-size: var(--fs-sm); }
 	.pwrow { display: flex; gap: 8px; align-items: center; }
 	.pwrow input { flex: 1; min-width: 0; }
 	.eye { flex: none; display: grid; place-items: center; width: 44px; height: var(--control-h); padding: 0; border-radius: var(--radius-control); border: 1px solid var(--control-border); background: var(--card); color: var(--foreground); }
 	.eye[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); color: var(--primary-ink); }
 	.eye :global(svg) { width: 20px; height: 20px; }
-	.pw p { margin: 0; font-size: 14px; }
+	.pw p { margin: 0; font-size: var(--fs-md); }
 	.perr { color: var(--destructive-ink); }
 	.pw input[aria-invalid='true'] { border: 2px solid var(--destructive); }
 </style>

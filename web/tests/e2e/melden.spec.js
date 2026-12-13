@@ -54,7 +54,9 @@ test('Bug melden aus der Einheit: Text, Technik und Zustand gehen mit, keine Tra
 	const db = await mockApi(page);
 	await login(page);
 	await startRoutine(page);
-	await bubble(page).click();
+	// Einheit (Prüfung B6): Melden steht im Sheet „Training“ hinter der Uhr, nicht in der Kopfzeile
+	await page.getByRole('button', { name: /^Steuerung öffnen/ }).click();
+	await page.getByRole('dialog', { name: 'Training' }).getByRole('button', { name: 'Bug oder Idee melden' }).click();
 	const s = sheet(page);
 	await expect(s).toBeVisible();
 	await expect(s.getByRole('radio', { name: 'Bug' })).toBeChecked();

@@ -854,7 +854,7 @@ export async function plusOffers(page, name) {
 
 /** Fokus-Ansicht: über die Übersicht zum Schritt springen, dessen Titel `text` enthält. */
 export async function goToStep(page, text) {
-	await page.getByRole('button', { name: /^Übersicht/ }).click();
+	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	await page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow', { hasText: text }).first().click();
 	await page.getByRole('heading', { level: 2, name: new RegExp(text) }).first().waitFor();
 	await page.waitForFunction(() => !document.body.style.overflow); // Sheet gibt die Scroll-Sperre kurz nach dem Schließen frei

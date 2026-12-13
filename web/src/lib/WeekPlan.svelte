@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from './radioGroup.js';
 	// Wochenplan als Wochenleiste (Refresh 8. 12. 2026, Mockup „Plan“): sieben Tage wie der Kalender auf Start,
 	// Ruhetage leer. Ein Tipp wählt den Tag (aria-pressed), darunter steht er mit Routine, Uhrzeit, Soll und Dauer und
 	// „Ändern“ bzw. am Ruhetag „Trainingstag hinzufügen“; beides öffnet das Sheet des Tages. Jede Änderung geht sofort
@@ -64,7 +65,7 @@
 	<ul class="strip" aria-label="Wochenplan">
 		{#each all as x (x.day)}
 			<li>
-				<button class:dayrow={!!x.e} class="dday" class:today={x.day === today} aria-pressed={x.day === selDay} data-day={x.day} data-kind={x.kind} onclick={() => (selDay = x.day)} aria-label="{WEEKDAYS[x.day]}: {x.e ? `${x.name}, ${x.e.time}${isOptional(x.e) ? ', Bonus' : ''}` : 'Ruhetag'}">
+				<button class:dayrow={!!x.e} class="dday" class:today={x.day === today} aria-pressed={x.day === selDay} data-day={x.day} data-kind={x.kind} onclick={() => (selDay = x.day)} aria-label="{dayShort(x.day)}{x.more > 0 ? ` +${x.more}` : ''} {x.e ? x.e.time : 'Ruhe'} – {WEEKDAYS[x.day]}: {x.e ? `${x.name}${isOptional(x.e) ? ', Bonus' : ''}` : 'Ruhetag'}">
 					<span class="dl">{dayShort(x.day)}</span>
 					<span class="dot" class:rest={!x.e}>{#if x.e}<KindIcon kind={x.kind} size="xs" />{/if}{#if x.more > 0}<span class="more">+{x.more}</span>{/if}</span>
 					<span class="dt">{x.e ? x.e.time : 'Ruhe'}</span>
@@ -97,7 +98,7 @@
 		{#if view.fromAdd && !view.e}
 			<p class="mute addintro">Welche Routine am {WEEKDAYS[view.day]}? Danach Uhrzeit und Soll.</p>
 		{/if}
-		<div class="opts" role="radiogroup" aria-label="Routine am {WEEKDAYS[view.day]}">
+		<div class="opts" role="radiogroup" use:radioGroup={{ follow: false }} aria-label="Routine am {WEEKDAYS[view.day]}">
 			{#each list as r (r.id)}
 				<button role="radio" class="opt" aria-checked={view.r?.id === r.id && !!view.e} onclick={() => pick(r)}>
 					<KindIcon kind={r.kind} size="sm" />
@@ -133,25 +134,25 @@
 	.dday { width: 100%; min-height: 76px; display: grid; justify-items: center; align-content: center; gap: 5px; padding: 6px 0; border: 1px solid transparent; border-radius: var(--card-radius); background: transparent; font-weight: 400; }
 	/* gewählt getönt wie ChoiceCard (N7): 1 px Rand + 1 px inset, damit nichts springt */
 	.dday[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-	.dl { font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); }
 	.dday.today .dl { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
 	.dday[aria-pressed='true'] .dl, .dday[aria-pressed='true'] .dt { color: var(--primary-ink); }
 	.dot { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; }
 	.dot.rest { border: 1.5px dashed var(--control-border); }
-	.dt { font-size: 10px; line-height: 1.2; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-	.more { position: absolute; right: -6px; top: -4px; padding: 0 4px; border-radius: var(--radius-control); background: var(--muted); font-size: 10px; color: var(--foreground); }
+	.dt { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.more { position: absolute; right: -6px; top: -4px; padding: 0 4px; border-radius: var(--radius-control); background: var(--muted); font-size: var(--fs-xs); color: var(--foreground); }
 	.detail { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin: 6px -4px 0; padding: 8px 12px; border-top: 1px solid var(--border); }
 	.dtx { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.3; }
-	.dtx b { font-size: 15px; font-weight: 600; }
-	.dtx small { font-size: 13px; color: var(--muted-foreground); }
+	.dtx b { font-size: var(--fs-base); font-weight: 600; }
+	.dtx small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.chg { flex: none; gap: 4px; }
 	.chg :global(svg) { width: 18px; height: 18px; }
 	.restico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); }
 	.restico :global(svg) { width: 18px; height: 18px; }
 	.dayrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.addintro { margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
+	.addintro { margin: 0 0 8px; font-size: var(--fs-md); line-height: 1.4; }
 	.opts { display: grid; gap: 2px; }
-	.opt { justify-content: flex-start; gap: 12px; min-height: 52px; padding: 3px 7px; border: 1px solid transparent; background: transparent; text-align: left; font-weight: 500; font-size: 16px; }
+	.opt { justify-content: flex-start; gap: 12px; min-height: 52px; padding: 3px 7px; border: 1px solid transparent; background: transparent; text-align: left; font-weight: 500; font-size: var(--fs-lg); }
 	/* Gewählt getönt wie ChoiceCard (N7, Korrektur B2, B37): 1 px Rand + 1 px inset, damit nichts springt */
 	.opt[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.otx { flex: 1; min-width: 0; }
@@ -160,8 +161,8 @@
 	.trow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; }
 	.trow input { width: 140px; }
 	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
-	.switchrow b { display: block; font-size: 16px; }
-	.switchrow small { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
+	.switchrow b { display: block; font-size: var(--fs-lg); }
+	.switchrow small { display: block; font-size: var(--fs-sm); color: var(--mute); line-height: 1.4; }
 	.foot { margin: 4px 0 0; }
 	.foot a { color: var(--info-ink); display: inline-flex; min-height: 44px; align-items: center; }
 </style>

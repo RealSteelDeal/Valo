@@ -126,7 +126,9 @@ export function altText(name, item, frame) {
 /** Nur eigene, unbedenkliche SVGs einsetzen: Wurzel <svg>, kein Skript, keine Ereignisse, keine fremden Verweise. */
 export function safeSvg(text) {
 	const svg = String(text ?? '').replace(/^\s*<\?xml[^>]*>\s*/, '').trim();
-	if (!svg.startsWith('<svg') || /<script|<foreignObject|\son\w+\s*=|(?:href|src)\s*=\s*"(?!#)/i.test(svg)) return '';
+	// Prüfung C4 (13. 12. 2026): Verweise in jeder Schreibweise (", ', ohne Anführung, xlink:), Links, Animationen
+	// (können Attribute nachträglich setzen) und javascript:/data: nirgends
+	if (!svg.startsWith('<svg') || /<script|<foreignObject|<iframe|<embed|<object|<a[\s>]|<animate|<set[\s>]|<handler|\son\w+\s*=|(?:href|src)\s*=\s*(?!["']?#)|javascript:|data:/i.test(svg)) return '';
 	return svg
 		.replace(/<title>[\s\S]*?<\/title>/g, '')
 		.replace(/^<svg\b/, '<svg aria-hidden="true" focusable="false"');

@@ -201,9 +201,9 @@
 <style>
 	.reg { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
 	.rg { display: grid; gap: 14px; margin-top: var(--section-head-gap); }
-	.lead { margin: 0; font-size: 16px; line-height: 1.5; }
-	.rg label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-	.rg label small, .fld small { font-weight: 400; font-size: 13px; }
+	.lead { margin: 0; font-size: var(--fs-lg); line-height: 1.5; }
+	.rg label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }
+	.rg label small, .fld small { font-weight: 400; font-size: var(--fs-sm); }
 	.rg input[type='text'], .rg input[type='email'], .rg input[type='password'] { width: 100%; }
 	.pwrow { display: flex; gap: 8px; align-items: center; }
 	.pwrow input { flex: 1; min-width: 0; }
@@ -214,11 +214,11 @@
 	.rg input[aria-invalid='true'] { border: 2px solid var(--destructive); }
 	.box { display: grid; gap: 8px; padding: var(--card-pad); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
 	.box h2 { margin: 0; }
-	.facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
-	.lnk { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: 15px; }
+	.facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--fs-base); line-height: 1.45; }
+	.lnk { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: var(--fs-base); }
 	.check { display: grid !important; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; padding: 10px 0; font-weight: 400 !important; line-height: 1.5; cursor: pointer; }
 	.check input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--primary); }
-	.small { margin: 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
+	.small { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--mute); }
 	.rgbar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		display: grid; gap: 6px; justify-items: center;
@@ -226,6 +226,6 @@
 		background: var(--background); border-top: 1px solid var(--line);
 	}
 	.rgbar .primary { width: 100%; max-width: 728px; }
-	.off { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
+	.off { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); }
 	.off :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

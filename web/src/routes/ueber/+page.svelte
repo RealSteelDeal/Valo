@@ -76,9 +76,9 @@
 
 <style>
 	.doc { max-width: 65ch; }
-	.doc p, .doc li { font-size: 17px; line-height: 1.6; }
+	.doc p, .doc li { font-size: var(--fs-xl); line-height: 1.6; }
 	.doc p { margin: 8px 0 0; }
-	.doc p.muted { color: var(--mute); font-size: 15px; }
+	.doc p.muted { color: var(--mute); font-size: var(--fs-base); }
 	section { margin-top: var(--section-gap); }
 	.plain { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 	.facts { margin: 0; display: grid; gap: 8px; }

@@ -106,7 +106,7 @@ test('Einheit: genau eine Tipp-Zeile (erste Übung im Plan), während der Pause 
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
 	await expect(line).toHaveCount(0);
-	for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Pause 15 Sekunden kürzer' }).click();
+	for (let i = 0; i < 6; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await expect(line).toHaveCount(1);
 

@@ -433,18 +433,18 @@
 <style>
 	.vaultpage { display: grid; gap: var(--section-gap); padding-bottom: 32px; }
 	.vaultpage section { display: grid; gap: 8px; }
-	.vaultpage p { margin: 0; font-size: 15px; line-height: 1.5; max-width: 65ch; }
+	.vaultpage p { margin: 0; font-size: var(--fs-base); line-height: 1.5; max-width: 65ch; }
 	.mute { color: var(--muted-foreground); }
 	.state { display: flex; gap: 12px; align-items: flex-start; padding: var(--card-pad); }
 	.state > div { display: grid; gap: 2px; }
-	.state b { font-size: 16px; }
-	.state small { font-size: 14px; color: var(--muted-foreground); }
+	.state b { font-size: var(--fs-lg); }
+	.state small { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.vaultpage :global(.state-ico) { width: 24px; height: 24px; flex: none; color: var(--icon); }
 	.state[data-state='open'] :global(.state-ico) { color: var(--success-ink); }
 	.steptitle { margin: 0; font-family: var(--font-heading); font-size: var(--section-title-size, 18px); text-transform: uppercase; }
 	.vform { display: grid; gap: 12px; }
-	.vform > label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
-	.vform > label small, .fld small { font-weight: 400; font-size: 13px; }
+	.vform > label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }
+	.vform > label small, .fld small { font-weight: 400; font-size: var(--fs-sm); }
 	.perr { color: var(--destructive-ink); }
 	.vform input[aria-invalid='true'] { border: 2px solid var(--destructive); }
 	.codein { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; text-transform: uppercase; }

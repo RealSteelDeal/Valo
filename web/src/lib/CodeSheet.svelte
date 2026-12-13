@@ -70,8 +70,8 @@
 
 <style>
 	.code-sheet { display: grid; gap: 12px; }
-	.code-sheet p { margin: 0; font-size: 15px; }
-	.code-sheet .mute { font-size: 14px; }
+	.code-sheet p { margin: 0; font-size: var(--fs-base); }
+	.code-sheet .mute { font-size: var(--fs-md); }
 	.code-sheet .code {
 		font-family: var(--font-heading);
 		font-size: 34px;

@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, untrack } from 'svelte';
 	import { goto, replaceState, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -706,12 +707,12 @@
 				<TipCard tip={sectionTips.ausdauer} compact class="sec-tip" />
 				{#if cTabs.length}
 					<section class="ctl">
-						<div class="cchips" role="radiogroup" aria-label="Gerät">
+						<div class="cchips" role="radiogroup" use:radioGroup aria-label="Gerät">
 							{#each cTabs as t (t.key)}<Chip checked={cDevice === t.key} onclick={() => { cDev = t.key; syncUrl(); }}><ActivityIcon key={t.key} />{t.label}</Chip>{/each}
 						</div>
 						<Segment options={PERIODS.map(([key, label]) => ({ key, label }))} value={cPeriod} label="Zeitraum" size="sm" onchange={(v) => (cPeriod = v)} />
 						{#if cMetrics.length > 1}
-							<div class="cchips" role="radiogroup" aria-label="Wert">
+							<div class="cchips" role="radiogroup" use:radioGroup aria-label="Wert">
 								{#each cMetrics as k (k)}<Chip checked={cKey === k} onclick={() => (cMetric = k)}>{CARDIO_METRICS[k].label}</Chip>{/each}
 							</div>
 						{/if}
@@ -852,8 +853,8 @@
 	section { margin-top: var(--section-gap); }
 	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
 	/* Kopf der Woche (V17 b): Satz, Kennzahlenzeile, Zeile mit dem WHO-Richtwert */
-	.sentence { margin: 6px 0 12px; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--foreground); }
-	.wmore { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted-foreground); }
+	.sentence { margin: 6px 0 12px; font-size: var(--fs-xl); font-weight: 600; line-height: 1.35; color: var(--foreground); }
+	.wmore { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
 	.nw { white-space: nowrap; }
 	/* Zeile „Serie“ im Look einer Akkordeon-Zeile (.tl-acc-link), unten in der Wochenkarte */
 	.streakrow {
@@ -883,12 +884,12 @@
 	.path::before { content: ''; position: absolute; left: 17px; right: 17px; top: 16px; border-top: 2px dashed var(--border); }
 	.path li { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; background: var(--card); }
 	.path li.paused :global(.wring) { opacity: .45; }
-	.plabel { font-size: 11px; line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.plabel { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.path li:last-child .plabel, .path li.met .plabel { color: var(--foreground); }
 	.medal { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--record-soft); border: 1px solid var(--record); color: var(--record-ink); font: 800 11px/1 var(--num-font); font-variant-numeric: tabular-nums; }
 	.medal :global(svg) { width: 18px; height: 18px; }
 	.medal.open { background: var(--card); border: 1.5px dashed var(--control-border); color: var(--muted-foreground); }
-	.pnote { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
+	.pnote { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted-foreground); }
 	/* Woche: Ringe links neben Titel und Satz */
 	.nhead { display: flex; align-items: center; gap: 12px; }
 	.ntext { min-width: 0; }
@@ -899,68 +900,68 @@
 	.miles { display: grid; gap: 10px; justify-items: stretch; justify-content: stretch; align-items: start; width: 100%; padding: var(--card-pad); text-align: left; border: 0; border-radius: var(--card-radius); background: transparent; color: var(--foreground); font: inherit; }
 	.miles:focus-visible { outline-offset: -3px; }
 	.mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-	.mcount { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; color: var(--muted-foreground); white-space: nowrap; }
+	.mcount { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-md); color: var(--muted-foreground); white-space: nowrap; }
 	.medals { display: flex; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
 	.mcell { display: grid; justify-items: center; gap: 4px; min-width: 48px; }
-	.mcell .medal { width: 40px; height: 40px; font-size: 12px; }
-	.mword { font-size: 11px; line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; }
+	.mcell .medal { width: 40px; height: 40px; font-size: var(--fs-xs); }
+	.mword { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; }
 	.achieve .streakrow { margin: 0; width: 100%; border-radius: 0 0 var(--card-radius) var(--card-radius); }
 	.achieve .streakrow:first-child { border-top: 0; border-radius: var(--card-radius); }
 	.more { margin-top: var(--section-gap); }
 	.volsub { margin: 0 0 8px; }
 	.goalline { margin: 12px 0 0; }
-	.focusnote { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
-	h3 { font-size: 17px; margin: 0 0 10px; }
+	.focusnote { margin: 8px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--mute); }
+	h3 { font-size: var(--fs-xl); margin: 0 0 10px; }
 	.now h2 { font-size: var(--card-title-size); }
-	.k { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--mute); }
+	.k { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--mute); }
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
 	:global(.vempty) .btn { gap: 8px; }
 	:global(.vempty) .btn :global(svg) { width: 20px; height: 20px; }
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
-	.small { font-size: 13px; margin: 8px 0 0; }
+	.small { font-size: var(--fs-sm); margin: 8px 0 0; }
 	.ctl { display: grid; gap: 12px; }
 	.cchips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.cbest :global(.cup) { vertical-align: -3px; margin-right: 6px; }
 	.cchips :global(.act-ico) { width: 18px; height: 18px; margin-right: 6px; flex: none; }
-	.cnote { margin: 12px 0 0; font-size: 14px; line-height: 1.45; }
+	.cnote { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; }
 	.jrow { margin-top: 10px; }
 	.jhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 	.jb { margin: 0 0 8px; }
-	.jb p { margin: 0 0 6px; font-size: 14px; line-height: 1.45; }
+	.jb p { margin: 0 0 6px; font-size: var(--fs-md); line-height: 1.45; }
 	.jb p:last-child { margin-bottom: 0; }
-	.jmin { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+	.jmin { margin: 8px 0 0; font-size: var(--fs-sm); line-height: 1.45; }
 	/* lange Einheiten („Schritte/min“) brechen unter die Zahl um, statt aus der Zelle zu laufen */
 	.cjourney :global(.jkpis .tl-kpi-value) { white-space: normal; }
-	.cjourney :global(.jkpis .tl-kpi-value small) { display: inline-block; font-size: 12px; }
-	.ctrend { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: var(--foreground); }
+	.cjourney :global(.jkpis .tl-kpi-value small) { display: inline-block; font-size: var(--fs-xs); }
+	.ctrend { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--foreground); }
 	.ctrend :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
-	.field { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
+	.field { display: grid; gap: 4px; font-size: var(--fs-md); color: var(--mute); }
 	.field select { width: 100%; color: var(--ink); }
 	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
 	.facts div { background: var(--soft); border: 0; border-radius: var(--radius-control); padding: 8px 10px; display: grid; }
-	.facts b { font-size: 17px; }
+	.facts b { font-size: var(--fs-xl); }
 	main :global(details.disclosure) { margin-top: 16px; }
 	.more > :global(details.disclosure) { margin-top: 0; }
 	.tablewrap { overflow-x: auto; }
-	table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-	th { text-align: left; font-weight: 600; color: var(--mute); font-size: 13px; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
+	table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+	th { text-align: left; font-weight: 600; color: var(--mute); font-size: var(--fs-sm); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
 	td { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 	td.nm { white-space: normal; overflow-wrap: anywhere; }
 	/* sieben Spalten: bei 360 px reicht der Platz nur mit schmalerem Abstand */
 	table.weeks th, table.weeks td { padding-right: 4px; }
 	/* im Akkordeon (V17 b) bis an den Rand der Gruppe, damit die sieben Spalten bei 360 px ohne inneres Scrollen passen */
 	:global(details.wdet) .tablewrap { margin: 0 -14px; padding: 0 8px; }
-	:global(details.wdet) table.weeks td { font-size: 13px; }
-	:global(details.wdet) table.weeks th { font-size: 11px; }
-	.outs { display: block; font-size: 11px; line-height: 1.2; color: var(--mute); white-space: normal; }
+	:global(details.wdet) table.weeks td { font-size: var(--fs-sm); }
+	:global(details.wdet) table.weeks th { font-size: var(--fs-xs); }
+	.outs { display: block; font-size: var(--fs-xs); line-height: 1.2; color: var(--mute); white-space: normal; }
 	.reprec { margin-top: var(--section-gap); }
-	.reprec > p { margin: 0; font-size: 14px; line-height: 1.45; }
+	.reprec > p { margin: 0; font-size: var(--fs-md); line-height: 1.45; }
 	.rv { display: inline-flex; align-items: center; gap: 6px; }
 	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }
 	.reps :global(.cloud) { width: 16px; height: 16px; flex: none; color: var(--mute); }
 	/* übertroffen: blass über die Textfarbe (Kontrast bleibt), dazu das Wort */
 	.reps tr.beaten td { color: var(--mute); }
-	.beat { font-size: 13px; }
-	.exportlink { margin: 24px 0 0; font-size: 14px; }
+	.beat { font-size: var(--fs-sm); }
+	.exportlink { margin: 24px 0 0; font-size: var(--fs-md); }
 	.exportlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
 </style>

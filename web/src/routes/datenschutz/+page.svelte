@@ -135,7 +135,7 @@
 <style>
 	/* Lesbare Zeilenlänge für längeren Text (Konzept 3.7: höchstens 65 ch, 17 px / 1,6) */
 	.doc { max-width: 65ch; }
-	.doc p, .doc li { font-size: 17px; line-height: 1.6; }
+	.doc p, .doc li { font-size: var(--fs-xl); line-height: 1.6; }
 	.doc p { margin: 0 0 10px; }
 	section { margin-top: var(--section-gap); }
 	/* Abstand zum Entwurfs-Kasten darüber wie zwischen Abschnitten (Korrektur B2, B48) */
@@ -145,12 +145,12 @@
 	.plain { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 	.cats { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 12px; }
 	.cats li { display: grid; gap: 2px; overflow-wrap: anywhere; }
-	.muted, .cats .muted { color: var(--mute); font-size: 15px; }
+	.muted, .cats .muted { color: var(--mute); font-size: var(--fs-base); }
 	.facts { margin: 0 0 8px; display: grid; gap: 8px; }
 	.facts div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 8px; }
 	.facts dt { color: var(--mute); }
 	.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-	code { font-family: var(--font-sans); font-size: 15px; font-weight: 600; }
+	code { font-family: var(--font-sans); font-size: var(--fs-base); font-weight: 600; }
 	:global(.store) { margin-top: 4px; }
 	.link { display: inline-flex; align-items: center; min-height: 44px; color: var(--info-ink); font-weight: 600; }
 </style>

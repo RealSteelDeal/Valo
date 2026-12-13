@@ -6,6 +6,7 @@
 	Whitelist `shareContent`. data: { started, kind, name, duration_min, sets, zone2, records }.
 -->
 <script>
+	import { radioGroup } from './radioGroup.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import Segment from './Segment.svelte';
 	import Chip from './Chip.svelte';
@@ -104,7 +105,7 @@
 			{#if recs.length}
 				<Segment label="Kartenart" options={[{ value: 'einheit', label: 'Einheit' }, { value: 'bestwert', label: 'Bestwert' }]} bind:value={kind} />
 				{#if recs.length > 1 && (kind === 'bestwert' || opts.record)}
-					<div class="chips" role="radiogroup" aria-label="Bestwert">
+					<div class="chips" role="radiogroup" use:radioGroup aria-label="Bestwert">
 						{#each recs as r, i (r.key)}<Chip checked={recIdx === i} glow={false} onclick={() => (recIdx = i)}>{r.name}</Chip>{/each}
 					</div>
 				{/if}
@@ -137,7 +138,7 @@
 	.pv img, .ph { width: min(100%, 36svh * 0.8); aspect-ratio: 4 / 5; border-radius: var(--card-radius); border: 1px solid var(--border); background: var(--muted); }
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.rows { display: grid; }
-	.note { margin: 0; font-size: 14px; }
+	.note { margin: 0; font-size: var(--fs-md); }
 	.shbar {
 		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
 		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));

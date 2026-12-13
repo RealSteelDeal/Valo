@@ -193,16 +193,16 @@
 <style>
 	.cs { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 	.cs-body { display: grid; gap: var(--section-gap); margin-top: var(--section-head-gap); }
-	.cs-lead { margin: 0; font-size: 17px; line-height: 1.45; }
-	.cs-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
+	.cs-lead { margin: 0; font-size: var(--fs-xl); line-height: 1.45; }
+	.cs-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--fs-base); line-height: 1.45; }
 	.cs-changes { display: grid; gap: 12px; }
 	.cs-change { display: grid; gap: 6px; }
 	.cs-box { display: grid; gap: 8px; padding: var(--card-pad); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
-	.cs-text { margin: 0; font-size: 15px; line-height: 1.5; }
-	.cs-small { margin: 0; font-size: 14px; line-height: 1.45; color: var(--mute); }
-	.cs-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: 15px; }
+	.cs-text { margin: 0; font-size: var(--fs-base); line-height: 1.5; }
+	.cs-small { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--mute); }
+	.cs-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: var(--fs-base); }
 	/* ganze Zeile tippbar, mindestens 44 px hoch (Konzept 3.6) */
-	.cs-check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; padding: 10px 0; font-size: 15px; line-height: 1.5; cursor: pointer; }
+	.cs-check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; padding: 10px 0; font-size: var(--fs-base); line-height: 1.5; cursor: pointer; }
 	.cs-check input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--primary); }
 	.cs-bar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -213,7 +213,7 @@
 	.cs-bin .primary { width: 100%; }
 	.cs-later { justify-self: center; }
 	.cs-out { justify-self: center; color: var(--destructive-ink); }
-	.cs-msg { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 1.4; color: var(--destructive-ink); }
+	.cs-msg { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--destructive-ink); }
 	.cs-msg.cs-off { color: var(--mute); }
 	.cs-msg :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

@@ -1,4 +1,5 @@
 <script>
+	import { radioGroup } from './radioGroup.js';
 	// „Serie pausieren“ (Erfolge EF-1, Konzept docs/konzepte/erfolge.md, Regeln auswertung-p3.md 3.5, alle (G)):
 	// Pause ab Montag dieser Woche über 1–4 Wochen, laufende verlängern bis insgesamt 4, beenden zum Sonntag dieser
 	// Woche, neue Pause frühestens eine volle Woche nach der letzten. Kein Grund-Feld (ein Grund wie „Krank“ wäre ein
@@ -47,7 +48,7 @@
 		<p class="text">Deine Serie{streak ? ` von ${wochen(streak)}` : ''} bleibt stehen, solange die Pause läuft. Schaffst du dein Soll trotzdem, zählt die Woche mit.</p>
 		{#if st.extend.length}
 			<p class="label" id="streak-extend">Insgesamt pausieren</p>
-			<div class="chips" role="radiogroup" aria-labelledby="streak-extend">
+			<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="streak-extend">
 				{#each st.extend as o (o.weeks)}
 					<Chip checked={pick === o.weeks} onclick={() => (pick = o.weeks)}>{wochen(o.weeks)}</Chip>
 				{/each}
@@ -66,7 +67,7 @@
 	{:else}
 		<p class="text">Deine Serie{streak ? ` von ${wochen(streak)}` : ''} bleibt stehen, solange die Pause läuft. Schaffst du dein Soll trotzdem, zählt die Woche mit.</p>
 		<p class="label" id="streak-dur">Dauer ab dieser Woche</p>
-		<div class="chips" role="radiogroup" aria-labelledby="streak-dur">
+		<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="streak-dur">
 			{#each st.options as o (o.weeks)}
 				<Chip checked={pick === o.weeks} onclick={() => (pick = o.weeks)}>{wochen(o.weeks)}</Chip>
 			{/each}
@@ -89,13 +90,13 @@
 	.wk[data-state='met'] .bar { background: var(--record-soft); border-color: var(--record); color: var(--record-ink); }
 	.wk[data-state='paused'] .bar { background: var(--card); border: 1px dashed var(--control-border); color: var(--foreground); }
 	.wk[data-state='open'] .bar { background: var(--card); border: 1px dashed var(--control-border); }
-	.kw { font-size: 12px; line-height: 1; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.kw { font-size: var(--fs-xs); line-height: 1; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 	.lead { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--foreground); }
 	.lead :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
-	.text { font-size: 15px; line-height: 1.45; color: var(--foreground); }
+	.text { font-size: var(--fs-base); line-height: 1.45; color: var(--foreground); }
 	.text.mute { color: var(--muted-foreground); }
-	.label { font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
-	.hint { font-size: 13px; color: var(--muted-foreground); margin-top: -4px; }
+	.label { font-size: var(--fs-sm); font-weight: 600; color: var(--muted-foreground); }
+	.hint { font-size: var(--fs-sm); color: var(--muted-foreground); margin-top: -4px; }
 	.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
 	.chips :global(.tl-chip) { padding: 0 4px; white-space: nowrap; }
 	.close.tl-textbtn { justify-self: center; }

@@ -55,6 +55,6 @@
 	.rcenter.paused { color: var(--mute); }
 	.rflame { display: inline-grid; place-items: center; border-radius: 50%; }
 	.rflame :global(svg) { width: 13px; height: 13px; }
-	.rcount { font-family: var(--num-font); font-weight: 800; font-size: 10px; min-height: 10px; color: var(--foreground); }
+	.rcount { font-family: var(--num-font); font-weight: 800; font-size: var(--fs-xs); min-height: 10px; color: var(--foreground); }
 	.rcenter.gold .rcount { color: var(--record-ink); }
 </style>

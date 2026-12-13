@@ -113,7 +113,7 @@
 
 <style>
 	section { margin-top: var(--section-gap); }
-	.text { display: grid; gap: 10px; font-size: 15px; }
+	.text { display: grid; gap: 10px; font-size: var(--fs-base); }
 	.text p, .entry p { margin: 0; }
 	/* Zweizeilige Links mit Abstand, Symbol hinter dem letzten Wort statt rechts mittig (Korrektur B2, B47) */
 	.links { display: grid; gap: 4px; }
@@ -122,16 +122,16 @@
 	a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
 	a :global(svg) { width: 16px; height: 16px; flex: none; }
 	.sources { list-style: none; margin: 0; padding: 4px 14px; display: grid; }
-	.sources li { display: grid; gap: 2px; padding: 10px 0 2px; font-size: 15px; }
+	.sources li { display: grid; gap: 2px; padding: 10px 0 2px; font-size: var(--fs-base); }
 	.sources li + li { border-top: 1px solid var(--line); }
-	.muted { color: var(--mute); font-size: 14px; }
-	.entry { display: grid; gap: 6px; margin-bottom: 10px; scroll-margin-top: 16px; font-size: 15px; }
+	.muted { color: var(--mute); font-size: var(--fs-md); }
+	.entry { display: grid; gap: 6px; margin-bottom: 10px; scroll-margin-top: 16px; font-size: var(--fs-base); }
 	.entry:target { border-color: var(--ring); }
-	.entry h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+	.entry h3 { margin: 0; font-size: var(--fs-xl); overflow-wrap: anywhere; }
 	.entry ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
 	.entry li { display: grid; gap: 0; padding-top: 6px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 	.gaps { margin: 6px 2px 0; }
-	.picts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; font-size: 15px; }
+	.picts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; font-size: var(--fs-base); }
 	.picts li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.picts :global(.act-ico) { width: 24px; height: 24px; }
 	.jump { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }

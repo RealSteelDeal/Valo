@@ -32,8 +32,8 @@
 	.arow:active { background: var(--soft); }
 	.what { flex: 1; display: grid; gap: 1px; line-height: 1.35; min-width: 0; }
 	.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; }
-	.what b { font-size: 16px; }
-	.what small { font-size: 13px; color: var(--mute); }
+	.what b { font-size: var(--fs-lg); }
+	.what small { font-size: var(--fs-sm); color: var(--mute); }
 	.when { white-space: nowrap; flex: none; }
 	.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 	.what .rejected { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--destructive-ink); font-weight: 600; }

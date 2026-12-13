@@ -32,5 +32,5 @@
 	.hhr { display: grid; gap: 6px; }
 	.hhr-go { width: 100%; min-height: 48px; gap: 8px; text-decoration: none; }
 	.hhr-go :global(svg) { width: 18px; height: 18px; color: var(--icon); }
-	.hhr-note { margin: 0; font-size: 13px; }
+	.hhr-note { margin: 0; font-size: var(--fs-sm); }
 </style>

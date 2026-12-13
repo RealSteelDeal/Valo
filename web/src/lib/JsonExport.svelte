@@ -13,6 +13,7 @@
 	import FileDown from '@lucide/svelte/icons/file-down';
 	import Download from '@lucide/svelte/icons/download';
 	import Share from '@lucide/svelte/icons/share';
+	import { failReason } from '$lib/safeSend';
 
 	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
 	let st = $state({ phase: 'idle' });
@@ -38,7 +39,7 @@
 			st = { phase: 'done', name: r.name, size: r.size, pending: r.pending, localFields: r.localFields, decrypted: r.decrypted };
 		} catch (e) {
 			if (e?.name === 'AbortError' || signal.aborted) return;
-			st = { phase: 'error', text: e?.message || 'Export gerade nicht möglich – bitte später nochmal versuchen.' };
+			st = { phase: 'error', text: failReason(e) };
 		}
 	}
 	function cancel() {
@@ -89,7 +90,7 @@
 
 <style>
 	.jx { display: grid; gap: 8px; }
-	.jx p { margin: 0; font-size: 14px; }
+	.jx p { margin: 0; font-size: var(--fs-md); }
 	.jx h4 { margin: 0; }
 	.jx button { gap: 8px; }
 	.jx button :global(svg) { width: 18px; height: 18px; }

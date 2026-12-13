@@ -48,6 +48,6 @@
 
 <style>
 	.field { display: grid; gap: 6px; }
-	.lbl { font-size: 12px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-	p { margin: 0; font-size: 14px; }
+	.lbl { font-size: var(--fs-xs); color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+	p { margin: 0; font-size: var(--fs-md); }
 </style>

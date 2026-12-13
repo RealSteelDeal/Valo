@@ -99,13 +99,13 @@
 		position: fixed; z-index: 7; left: calc(16px + var(--nav-w, 0px)); right: 16px; bottom: calc(var(--banner-bottom, 76px) + env(safe-area-inset-bottom));
 		margin: 0 auto; max-width: 560px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 4px 4px 12px; box-sizing: border-box;
 		border-radius: var(--card-radius); background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--card-shadow);
-		font-size: 14px; line-height: 1.3; color: var(--foreground); animation: banner-in 200ms var(--ease-out) backwards;
+		font-size: var(--fs-md); line-height: 1.3; color: var(--foreground); animation: banner-in 200ms var(--ease-out) backwards;
 	}
 	.tl-banner :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }
 	.tl-banner[data-kind='online'] :global(svg) { color: var(--success-ink); }
 	.tl-banner[data-kind='failed'] :global(svg) { color: var(--destructive-ink); }
 	.txt { flex: 1; min-width: 0; display: grid; padding: 6px 0; }
-	.txt small { font-size: 13px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+	.txt small { font-size: var(--fs-sm); color: var(--muted-foreground); overflow-wrap: anywhere; }
 	.act { flex: none; }
 	.space { flex: none; }
 	/* Desktop: keine Tab-Leiste unten, die Navigation steht links */

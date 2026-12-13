@@ -58,7 +58,7 @@
 
 <style>
 	.lead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-	.lead p { margin: 0; font-size: 15px; font-weight: 600; color: var(--foreground); }
+	.lead p { margin: 0; font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
 	.mrow { margin-top: 16px; }
 	.mrow h3 { margin: 0 0 8px; }
 	.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -70,9 +70,9 @@
 	.badge :global(svg) { width: 26px; height: 26px; }
 	.badge.got { background: var(--record); color: var(--on-record); }
 	.badge.lock { border: 1px dashed var(--control-border); color: var(--muted-foreground); background: var(--muted); }
-	.mt { font-size: 14px; line-height: 1.25; color: var(--foreground); }
-	.ms { font-size: 13px; line-height: 1.25; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.mt { font-size: var(--fs-md); line-height: 1.25; color: var(--foreground); }
+	.ms { font-size: var(--fs-sm); line-height: 1.25; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 	.tile[data-reached='false'] .mt { color: var(--muted-foreground); }
 	.new { font: 700 12px/1 var(--font-sans); padding: 4px 8px; border-radius: var(--chip-radius); background: var(--record-soft); color: var(--record-ink); }
-	.foot { margin: 16px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
+	.foot { margin: 16px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted-foreground); }
 </style>

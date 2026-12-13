@@ -229,8 +229,8 @@
 	.list a:active { background: var(--soft); }
 	.what { flex: 1; display: grid; line-height: 1.35; }
 	.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; }
-	.what small { font-size: 13px; color: var(--mute); }
-	.what b { font-size: 16px; overflow-wrap: anywhere; }
+	.what small { font-size: var(--fs-sm); color: var(--mute); }
+	.what b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.when { white-space: nowrap; flex: none; }
 	.what :global(.hi) { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: currentColor; }
 	.list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }

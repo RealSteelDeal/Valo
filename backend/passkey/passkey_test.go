@@ -74,11 +74,14 @@ func setup(t *testing.T) *env {
 	return e
 }
 
+// testHost: Rechnername der Tests; Passkeys gelten nur für die Namen in rpHosts (Prüfung C3).
+var testHost = "training.schuetters.at"
+
 func (e *env) post(path string, body any, auth *core.Record) (int, map[string]any) {
 	e.t.Helper()
 	b, _ := json.Marshal(body)
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(string(b)))
-	req.Host = "example.com"
+	req.Host = testHost
 	req.Header.Set("Content-Type", "application/json")
 	if auth != nil {
 		tok, err := auth.NewAuthToken()
@@ -127,7 +130,7 @@ func newDevice(t *testing.T) *device {
 	}
 	id := make([]byte, 16)
 	_, _ = rand.Read(id)
-	return &device{key: k, id: id, origin: "https://example.com", rpID: "example.com"}
+	return &device{key: k, id: id, origin: "https://" + testHost, rpID: testHost}
 }
 
 var b64 = base64.RawURLEncoding
@@ -379,5 +382,16 @@ func TestLoginLimit(t *testing.T) {
 	}
 	if last != 429 {
 		t.Fatalf("Limit %d", last)
+	}
+}
+
+// Ein fremder Host-Header bekommt keine Passkey-Zeremonie (Prüfung C3).
+func TestUnknownHostRejected(t *testing.T) {
+	e := setup(t)
+	old := testHost
+	testHost = "evil.example"
+	defer func() { testHost = old }()
+	if code, _ := e.post("/api/passkey/login/begin", map[string]any{}, nil); code < 400 {
+		t.Fatalf("fremder Host: %d", code)
 	}
 }

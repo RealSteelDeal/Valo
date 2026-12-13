@@ -4,6 +4,7 @@
 	„verfehlt“) und „Andere Aufgabe wählen“ bzw. „Aufgabe beenden“. Speichern macht die Seite (Rückgängig-Hinweis).
 -->
 <script>
+	import { radioGroup } from './radioGroup.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import ChoiceCard from './ChoiceCard.svelte';
 	import { holder } from './gesture.js';
@@ -31,7 +32,7 @@
 		<div class="mt" data-month-sheet>
 			{#if choosing}
 				<p class="lead">Eine Aufgabe für den {view.row.name}, ganz aus deinem Wochenplan. Schaffst du sie, feiert die App einmal; sonst endet sie mit dem Monat, ohne Folgen.</p>
-				<div class="cards" role="radiogroup" aria-label="Aufgabe">
+				<div class="cards" role="radiogroup" use:radioGroup aria-label="Aufgabe">
 					{#each view.offers as t (t.id)}
 						<ChoiceCard checked={pick === t.id} title={t.title} hint={t.hint} onclick={() => (pick = t.id)} data-task={t.id} />
 					{/each}
@@ -60,11 +61,11 @@
 
 <style>
 	.mt { display: grid; gap: 12px; }
-	.lead { margin: 0; font-size: 15px; line-height: 1.45; }
+	.lead { margin: 0; font-size: var(--fs-base); line-height: 1.45; }
 	.cards { display: grid; gap: 8px; }
 	.cur { display: grid; gap: 4px; }
-	.cur b { font-size: 17px; }
-	.cur p { margin: 0; font-size: 14px; }
+	.cur b { font-size: var(--fs-xl); }
+	.cur p { margin: 0; font-size: var(--fs-md); }
 	.ok { display: inline-flex; align-items: center; gap: 6px; color: var(--success-ink); font-weight: 600; }
 	.ok :global(svg) { width: 18px; height: 18px; }
 	.prog { color: var(--foreground); }

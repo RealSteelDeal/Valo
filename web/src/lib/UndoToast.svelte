@@ -48,7 +48,7 @@
 		position: fixed; left: calc(16px + var(--nav-w, 0px)); right: 16px; bottom: calc(var(--toast-bottom) + var(--banner-lift, 0px) + env(safe-area-inset-bottom)); z-index: 60; /* über der Hinweisleiste (AppBanner) */
 		max-width: 560px; margin: 0 auto;
 		display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: var(--card-radius);
-		background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px var(--shadow-strong); font-size: 15px;
+		background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px var(--shadow-strong); font-size: var(--fs-base);
 		transition: translate 200ms var(--ease-out);
 		/* Ein offenes Sheet (bits-ui Dialog) setzt am body pointer-events: none; „Rückgängig“ muss trotzdem gehen. */
 		pointer-events: auto;

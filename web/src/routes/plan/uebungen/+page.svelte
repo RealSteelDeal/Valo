@@ -171,8 +171,8 @@
 	.list li + li { border-top: 1px solid var(--line); }
 	.orow { display: flex; align-items: center; gap: 4px; min-height: var(--row-min-sub); padding: 6px 6px 6px 14px; }
 	.txt { flex: 1; display: grid; min-width: 0; line-height: 1.3; }
-	.txt b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-	.txt small { font-size: 13px; color: var(--mute); }
+	.txt b { font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
+	.txt small { font-size: var(--fs-sm); color: var(--mute); }
 	.txt .used { color: var(--ink); margin-top: 2px; }
 	.mp { white-space: nowrap; }
 	/* Markierung wie im Picker: Schild in --destructive-ink (Meiden) bzw. --info-ink (klären) */
@@ -183,15 +183,15 @@
 	.ib { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--mute); }
 	.ib :global(svg) { width: 20px; height: 20px; }
 	.del { color: var(--destructive-ink); }
-	.newx { width: 100%; min-height: 52px; gap: 8px; border-style: dashed; background: transparent; font-size: 16px; }
+	.newx { width: 100%; min-height: 52px; gap: 8px; border-style: dashed; background: transparent; font-size: var(--fs-lg); }
 	.newx :global(svg) { width: 20px; height: 20px; }
 	.search { width: 100%; }
 	.chips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 calc(-1 * max(4vw, 16px)); padding: 0 max(4vw, 16px); }
 	.chips::-webkit-scrollbar { display: none; }
-	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: var(--fs-md); white-space: nowrap; }
 	.crow { width: 100%; min-height: var(--row-min); justify-content: space-between; gap: 10px; padding: 6px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
 	.crow :global(.ii) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.none { padding: 14px; color: var(--mute); font-size: 14px; }
+	.none { padding: 14px; color: var(--mute); font-size: var(--fs-md); }
 	@media (hover: hover) and (pointer: fine) {
 		.crow:hover { background: var(--soft); }
 	}

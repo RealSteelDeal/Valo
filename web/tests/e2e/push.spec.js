@@ -91,7 +91,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await expect(page.getByRole('switch', { name: /Wochenrückblick/ })).not.toBeChecked();
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
-	await expect(page.getByRole('button', { name: /^Montag: Ganzkörper · Krafttag/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /– Montag: Ganzkörper · Krafttag/ })).toBeVisible();
 });
 
 test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wieder', async ({ page }) => {
@@ -252,7 +252,7 @@ test('±15 s an einer Satzpause plant die Mitteilung mit demselben Text neu (A21
 	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
 	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible();
-	await page.getByRole('button', { name: 'Pause 15 Sekunden länger' }).click();
+	await page.getByRole('button', { name: '+15 s: Pause länger' }).click();
 	const rests = () => db.push.filter((p) => p.body.kind === 'rest').map((p) => p.body.body);
 	await expect.poll(rests).toEqual(['Weiter mit Beinpresse.', 'Weiter mit Beinpresse.']);
 });
