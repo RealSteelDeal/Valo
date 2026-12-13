@@ -48,11 +48,11 @@ export const tabsStay = (from, to) => showsTabs(normPath(from || '')) && showsTa
  * erst nach dem Hinausgleiten); Rückgängig fügt sie wieder ein (Gegenrichtung über in-Transition). Reduziert: kein
  * Weg, die Zeile verschwindet, die Liste springt. Nicht in SortList (misst seine Zeilen selbst, wechselt sofort).
  */
-export function listOut(node) {
+export function listOut(_node) {
 	if (reducedMotion()) return { duration: 0 };
 	return { duration: 200, easing: (t) => t * t, css: (t, u) => `transform: translateX(${-u * 100}%); opacity: ${t}` };
 }
-export function listIn(node) {
+export function listIn(_node) {
 	if (reducedMotion()) return { duration: 0 };
 	return { duration: 200, easing: (t) => 1 - Math.pow(1 - t, 3), css: (t, u) => `transform: translateX(${-u * 100}%); opacity: ${t}` };
 }

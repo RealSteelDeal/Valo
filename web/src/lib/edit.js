@@ -59,7 +59,7 @@ export function toLocalInput(iso) {
 export const fromLocalInput = (v) => new Date(v).toISOString();
 
 /** Reihenfolge der Übungen wie in der Vorlage, sonst alphabetisch. */
-function exerciseOrder(tpl, exercises) {
+function exerciseOrder(tpl, _exercises) {
 	const keys = (tpl?.blocks || []).flatMap((b) => b.items.map((i) => i.exercise));
 	return (a, b) => {
 		const ia = keys.indexOf(a.key);

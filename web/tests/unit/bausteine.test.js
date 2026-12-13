@@ -185,11 +185,11 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.ok(tinted(body(start, ".days li[data-kind='kraft'] .dm")), 'Kalender Kraft');
 	assert.ok(tinted(body(start, ".days li[data-kind='ausdauer'] .dm"), 'info'), 'Kalender Ausdauer');
 	const unit = styleOf(read('src/routes/einheit/+page.svelte'));
-	for (const sel of [".set[aria-pressed='true']", ".box[aria-pressed='true']", ".rpegrid button[aria-pressed='true']", ".acts button[aria-pressed='true']"]) assert.ok(tinted(body(unit, sel)), sel);
+	for (const sel of [".set[aria-pressed='true']", ".box[aria-pressed='true']", ".rpegrid button[aria-checked='true']", ".acts button[aria-checked='true']"]) assert.ok(tinted(body(unit, sel)), sel);
 	const rir = styleOf(read('src/lib/RirPicker.svelte'));
 	assert.ok(tinted(body(rir, ".rgrid button[aria-checked='true']")), 'RIR');
 	assert.ok(tinted(body(rir, ".fail[aria-pressed='true']"), 'destructive'), 'Versagen');
-	assert.ok(tinted(body(styleOf(read('src/routes/einheiten/bearbeiten/+page.svelte')), ".rpegrid button[aria-pressed='true']")), 'Anstrengung beim Bearbeiten');
+	assert.ok(tinted(body(styleOf(read('src/routes/einheiten/bearbeiten/+page.svelte')), ".rpegrid button[aria-checked='true']")), 'Anstrengung beim Bearbeiten');
 	assert.ok(tinted(body(styleOf(read('src/lib/WeekPlan.svelte')), ".opt[aria-checked='true']")), 'Routine im Wochenplan-Sheet (B37)');
 	// Häkchen bzw. Auswahlmarke: erledigte Tage und erfasste Sätze tragen ein Häkchen, Mehrfach-Chips ebenso
 	assert.match(read('src/routes/+page.svelte'), /\{#if d\.kind\}<Check /);

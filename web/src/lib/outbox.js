@@ -263,7 +263,7 @@ async function doFlush() {
 				// Teil einer halb hochgeladenen Einheit abgewiesen: Gibt es die Einheit am Server nicht mehr (auf einem
 				// anderen Gerät gelöscht), einmal ganz neu anlegen statt die Warteschlange zu blockieren (A4).
 				if (!retried && it.sessionId && !transientError(e)) {
-					let gone = false;
+					let gone;
 					try { gone = await sessionGone(it.sessionId); } catch { gone = false; }
 					if (gone) {
 						retried = true;

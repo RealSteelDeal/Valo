@@ -212,7 +212,7 @@ test('Konto ohne A: ohne Netz erst gesperrt im Onboarding (Pflicht, kein „ohne
 });
 
 test('„Was fällt dir schwer?“ zeigt die BMI-Automatik mit „Nicht nötig“ statt als eigene Wahl', async ({ page }) => {
-	const db = await start(page);
+	await start(page);
 	await next(page, 'Los geht’s');
 	await h1(page, 'Über dich');
 	await page.getByLabel('Gewicht').fill('112');
@@ -336,7 +336,7 @@ test('Offline: Fragen gehen, Anlegen nicht – Hinweis an der Hauptaktion', asyn
 });
 
 test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag rechnet neu', async ({ page }) => {
-	const db = await start(page);
+	await start(page);
 	await next(page, 'Los geht’s');
 	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
 	// Vorgabe der Minuten = Rahmen des Vorschlags (dieselbe Rechnung), ohne sie zu speichern

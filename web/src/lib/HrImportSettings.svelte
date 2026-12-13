@@ -164,5 +164,4 @@
 	.openimp small { font-size: 13px; color: var(--mute); }
 	.openimp li button { flex: none; background: transparent; color: var(--destructive-ink); }
 	.test { width: 100%; margin-top: 10px; text-decoration: none; }
-	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 </style>

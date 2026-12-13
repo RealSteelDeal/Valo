@@ -48,7 +48,8 @@
 	<li><i class="ln who"></i>WHO 150</li>
 </ul>
 <div class="chart" bind:clientWidth={w}>
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<!-- Diagramm als Bild mit Tastatur (tabindex, keydown) und Zeigen per Finger/Maus -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 	<svg
 		width={w}
 		height={H}

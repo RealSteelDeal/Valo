@@ -832,7 +832,6 @@
 	.ob-alt { justify-self: start; }
 	.ob-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
 	.ob-consent { display: grid; gap: 8px; padding: var(--card-pad); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
-	.ob-small a { color: var(--primary-ink); font-weight: 600; }
 	.ob-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: 15px; }
 	.ob-qhead { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, auto); align-items: center; column-gap: 4px; font-size: 16px; line-height: 1.4; }
 	.ob-q { display: grid; gap: 8px; }

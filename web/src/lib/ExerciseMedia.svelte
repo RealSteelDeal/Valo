@@ -84,6 +84,7 @@
 			</div>
 		{:else}
 			<div class="stage" role="img" aria-label={altText(choice.id === 'own' ? ex.name : choice.label, item, frame)} aria-busy={!svg}>
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -- eigene SVG-Datei, über safeSvg (media.js) geprüft -->
 				{#if svg}{@html svg}{/if}
 			</div>
 		{/if}

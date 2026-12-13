@@ -7,7 +7,7 @@
 	import { pb } from '$lib/pb';
 	import { noConnection, reachedServer, failReason } from '$lib/safeSend';
 	import {
-		ACTIVITY_TYPES, INTENSITIES, ACTIVITY_LIMIT, activityLabel, intensityOf, activityMet, whoLine, WHO_WHY, countsForWho, metCodes, validateActivity,
+		ACTIVITY_TYPES, INTENSITIES, ACTIVITY_LIMIT, activityLabel, intensityOf, activityMet, whoLine, WHO_WHY, metCodes, validateActivity,
 		activityFromForm, activityToForm, newActivityForm, defaultStart, parseNumber, toLocalInput
 	} from '$lib/activity';
 	import { activityEnergy } from '$lib/energy';
