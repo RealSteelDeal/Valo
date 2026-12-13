@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 13. 12. 2026
 
+- **Tests auch in Safari (nur Tests/CI):** Die CI prüft Einheit, Offline-Start, Sheets und Bewegung zusätzlich in WebKit mit iPhone-Profil, dem Browser-Kern von Safari am iPhone. Die übrigen Specs laufen weiter nur in Chromium. Protokoll `docs/protokoll/2026-12-13-webkit-tests.md`.
 - **Sicherungen prüfen sich selbst (nur Server):** Nach jeder Sicherung und bei jedem Start holt der Server die jüngste zurück, liest sie ganz und öffnet die Datenbank darin. `/api/about` nennt unter `backups` den Stand der jüngsten Sicherung (`last`), der zuletzt bestandenen Prüfung (`verified`) und, sobald eingerichtet, das Ziel außerhalb des VPS (`offsite`). Vorbereitung für die Sicherung in einem S3-Speicher; Ablauf und Wiederherstellung in [`docs/sicherung.md`](docs/sicherung.md).
 
 ## 11. 12. 2026
