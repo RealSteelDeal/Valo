@@ -124,20 +124,20 @@ func (s *Service) oldestBackup(now time.Time) (*time.Time, error) {
 		return nil, nil
 	}
 	oldest := now.Add(-time.Duration(*days) * 24 * time.Hour)
-	fsys, err := s.app.NewBackupsFilesystem()
+	files, err := storedBackups(s.app)
 	if err != nil {
 		return nil, err
 	}
-	defer fsys.Close()
-	objs, err := fsys.List("")
+	// vor dem Umschalten auf S3 lokal abgelegte Sicherungen zählen mit, bis refreshBackups sie entfernt
+	local, err := orphanBackups(s.app)
 	if err != nil {
 		return nil, err
 	}
-	for _, o := range objs {
-		if !strings.HasSuffix(strings.ToLower(o.Key), ".zip") {
+	for _, f := range append(files, local...) {
+		if !strings.HasSuffix(strings.ToLower(f.Name), ".zip") {
 			continue
 		}
-		t, ok := backupTime(path.Base(o.Key), o.ModTime)
+		t, ok := backupTime(path.Base(f.Name), f.Mod)
 		if !ok {
 			return nil, nil
 		}
