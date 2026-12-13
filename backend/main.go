@@ -2,7 +2,8 @@
 // Hooks, statisches Frontend mit Cache-Control), ergänzt um den Push-Versand unter /api/push, den
 // Puls-Import aus Apple Health unter /api/hr, die Konto-Routen des Freunde-Pakets (/api/about, /api/account) und den
 // Schutz der Gesundheitsangaben vor Klartext bei Ende-zu-Ende-Verschlüsselung (vault) und die Prüfung der
-// Fortschrittsfotos (photos) und die Meldungen aus der App unter /api/report (report).
+// Fortschrittsfotos (photos), die Meldungen aus der App unter /api/report (report) und die verschlüsselte Sicherung
+// außerhalb des VPS (offsite).
 package main
 
 import (
@@ -20,6 +21,7 @@ import (
 
 	"valo/account"
 	"valo/hrimport"
+	"valo/offsite"
 	"valo/photos"
 	"valo/push"
 	"valo/report"
@@ -59,7 +61,9 @@ func main() {
 
 	push.Register(app)
 	hrimport.Register(app, account.ConsentOK)
-	account.Register(app, account.Config{PublicDir: publicDir})
+	off := offsite.Register(app)
+	offsite.RegisterCommands(app)
+	account.Register(app, account.Config{PublicDir: publicDir, Offsite: off})
 	vault.Register(app)
 	photos.Register(app)
 	report.Register(app, account.ConsentOK)

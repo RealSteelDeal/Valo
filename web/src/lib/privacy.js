@@ -13,6 +13,8 @@
 // geöffnet wurde (nur Datum), Kategorie Trainings. Fassung 8 (7. 12. 2026): „sonstige Aktivitäten“ statt „Aktivitäten
 // außerhalb des Studios“ und Ausdauer als ein Wert (auch im Wochenrückblick); keine neuen Daten. Fassung 11
 // (9. 12. 2026, Melden): Meldungen (Bug/Idee) als eigene Kategorie, unverschlüsselt am Server, nur für den Betreiber.
+// Fassung 12 (13. 12. 2026, docs/sicherung.md): verschlüsselte Sicherungen bei Cloudflare (EU-Speicher) als Empfänger;
+// keine neuen Daten, die Einwilligungstexte bleiben (Cloudflare bekommt nichts lesbar).
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -58,11 +60,15 @@ export const POLICY_CHANGES = {
 	11: [
 		'Neu: Melden. Über die Sprechblase oben rechts schickst du dem Betreiber einen Fehler oder eine Idee: deinen Text, optional ein Bild und technische Angaben (Stand der App, Gerät und Browser, Seite, letzte Fehlermeldungen, Zustand der App). Was mitgeht, siehst du vor dem Senden. Trainings-, Körper- und Gesundheitsdaten schickt die App dabei nicht mit – was du selbst in den Text schreibst oder im Bild zeigst, geht mit.',
 		'Meldungen liegen unverschlüsselt am Server von Valo an deinem Konto; nur der Betreiber liest sie, andere Konten und andere Dienste nicht. Sie stehen im Datenexport (ohne das Bild) und werden mit dem Konto gelöscht.'
+	],
+	12: [
+		'Neu: Sicherungen auch außerhalb des Servers. Der Server verschlüsselt jede Sicherung, bevor er sie bei Cloudflare in einem Speicher in der EU ablegt. Cloudflare bekommt sie nur in verschlüsselter Form; den Schlüssel hat nur der Betreiber. So bleiben deine Daten erhalten, auch wenn der Server ausfällt.',
+		'Diese Sicherungen werden nach derselben Frist überschrieben wie die am Server. Neue Daten werden dafür nicht gespeichert.'
 	]
 };
 
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
-export const POLICY_DATE = '2026-12-09';
+export const POLICY_DATE = '2026-12-13';
 /**
  * Satz unter „Stand“: Seit F6 fragt die App bei einer neuen Fassung einmal nach (Bildschirm „Die Datenschutzerklärung
  * hat sich geändert“, /einwilligung; consentText.test.js).
@@ -159,6 +165,7 @@ export const LEGAL_BASIS = 'Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 
 /** Empfänger (lit. e, f). */
 export const RECIPIENTS = [
 	'Der Hoster des Servers als Auftragsverarbeiter.',
+	'Cloudflare, Inc. (USA) als Auftragsverarbeiter für Sicherungen außerhalb des Servers: Der Server verschlüsselt sie, bevor sie ihn verlassen, und sie liegen in einem Speicher in der EU; den Schlüssel hat nur der Betreiber, Cloudflare kann sie nicht lesen. Für Übermittlungen in die USA gelten das EU-US Data Privacy Framework und Standardvertragsklauseln.',
 	'Die Person, die dich eingeladen hat, sieht deinen Namen bzw. deine E-Mail und den Tag der Annahme – keine Trainings-, Körper- oder Gesundheitsangaben.',
 	'Die Push-Dienste der Browser- bzw. Gerätehersteller stellen Mitteilungen der Web-App zu, möglicherweise auch außerhalb der EU. Den Inhalt der Mitteilung können sie nicht lesen (Web Push schützt ihn für dein Gerät); sie sehen nur Zeitpunkt und Größe. In der iPhone-App entstehen Mitteilungen nur auf dem Gerät.',
 	'Apple Health nur, wenn du es in der iPhone-App selbst verbindest; die Daten bleiben dann auf deinem iPhone.',
