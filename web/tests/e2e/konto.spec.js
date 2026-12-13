@@ -62,7 +62,7 @@ test('Abmelden mit nicht hochgeladener Einheit fragt nach und löscht dann die D
 
 	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	await page.getByRole('dialog', { name: 'Trotzdem abmelden?' }).getByRole('button', { name: 'Abmelden und löschen' }).click();
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tl-')).sort());
 	expect(keys).toEqual(['tl-hr-device', 'tl-owner']); // Besitzer bleibt: spät zurückgeschriebene Daten gehören weiter dem alten Konto
 });
@@ -77,7 +77,7 @@ test('Anmelden mit einem anderen Konto: lokale Daten des vorigen Kontos verschwi
 	});
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
-	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	// Wartendes eines anderen Kontos, das es (unbekannt) noch geben kann: erst fragen (freunde.md 3.3)
 	await page.getByRole('dialog', { name: 'Daten eines anderen Kontos' }).getByRole('button', { name: 'Trotzdem verwerfen' }).click();
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
@@ -106,7 +106,7 @@ test('Abmelden mit offline geänderten Daten fragt nach, statt sie still zu lös
 	// Wieder online: Abmelden lädt erst hoch und fragt dann nicht mehr.
 	offline = false;
 	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	expect(db.user.body_log?.at(-1)?.kg).toBe(88.6);
 	expect(db.user.profile.weight_kg).toBe(88.6);
 });
@@ -136,7 +136,7 @@ test('Anmelde-Auffrischung ohne lesbare Antwort meldet nicht ab (auch nicht in d
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	await expect.poll(() => refreshes).toBeGreaterThanOrEqual(2);
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toHaveCount(0);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pocketbase_auth') || '{}').token)).toMatch(/\./);
 });
 
@@ -151,16 +151,16 @@ test('Anmeldung ohne lesbare Antwort: Hinweis auf die Verbindung, nicht auf E-Ma
 	await page.goto('/');
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
-	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(page.getByRole('alert')).toHaveText('Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz nochmal versuchen.');
 	expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
 
 	reply = 'abgelehnt';
-	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(page.getByRole('alert')).toHaveText('Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
 
 	reply = 'ok';
-	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 });
 
@@ -191,7 +191,7 @@ test('Abmelden löscht den Schlüssel der Verschlüsselung (tl-vault)', async ({
 	await putVaultKey(page, 'u1');
 	expect(await vaultDbs(page)).toEqual(['tl-vault']);
 	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	expect(await vaultDbs(page)).toEqual([]);
 });
 
@@ -248,7 +248,7 @@ async function loginWith(page, password) {
 	await page.goto('/');
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', password);
-	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 }
 
 test('F4 Passwort ändern: Fehler erst nach dem Versuch, dieses Gerät bleibt angemeldet, ein anderes meldet sich ab und behält Wartendes', async ({ page, browser, baseURL }) => {
@@ -285,11 +285,11 @@ test('F4 Passwort ändern: Fehler erst nach dem Versuch, dieses Gerät bleibt an
 	// dieses Gerät bleibt angemeldet (auch nach dem Neuladen)
 	await page.reload();
 	await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toHaveCount(0);
 
 	// anderes Gerät: abgemeldet, ohne „Konto gelöscht“, Wartendes bleibt für den Upload nach der Anmeldung
 	await other.reload();
-	await expect(other.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(other.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	await expect(other.getByText('Konto gelöscht')).toHaveCount(0);
 	expect(await other.evaluate(() => localStorage.getItem('tl-activity-outbox'))).toContain('a-wartet');
 	await loginWith(other, 'ganz-neues-passwort');
@@ -333,7 +333,7 @@ test('F4 Konto löschen: zweimal fragen, Passwort, Gerät leer (tl-vault, tl-pho
 	await confirm.getByLabel('Passwort zur Bestätigung').fill('x');
 	await confirm.getByRole('button', { name: 'Endgültig löschen' }).click();
 
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	await expect(page.locator('.gone')).toContainText('Dein Konto ist gelöscht.');
 	expect(db.deleted).toBe(true);
 	expect(await tlKeys(page)).toEqual(['tl-hr-device', 'tl-owner']); // Besitzer bleibt wie beim Abmelden (spät Zurückgeschriebenes)
@@ -343,7 +343,7 @@ test('F4 Konto löschen: zweimal fragen, Passwort, Gerät leer (tl-vault, tl-pho
 
 	// anderes Gerät: 401 beim Auffrischen, das Konto gibt es nicht mehr → Daten ohne Rückfrage weg
 	await other.reload();
-	await expect(other.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(other.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	await expect(other.locator('.gone')).toContainText('Dieses Konto wurde gelöscht.');
 	expect(await other.evaluate(() => localStorage.getItem('tl-activity-outbox'))).toBeNull();
 	expect(db.existsCalls).toContain('u1');
@@ -444,7 +444,7 @@ test('F4 Kontowechsel: Rückfrage, solange Daten eines anderen Kontos warten; �
 	}, ACT);
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
-	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	const sheet = page.getByRole('dialog', { name: 'Daten eines anderen Kontos' });
 	await expect(sheet).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Trotzdem verwerfen' })).not.toBeFocused();
@@ -455,14 +455,14 @@ test('F4 Kontowechsel: Rückfrage, solange Daten eines anderen Kontos warten; �
 	expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
 	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(sheet).toBeHidden();
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	expect(await page.evaluate(() => localStorage.getItem('tl-activity-outbox'))).toContain('a-wartet');
 	expect(await page.evaluate(() => localStorage.getItem('tl-owner'))).toBe('u0');
 	expect(db.activities).toEqual([]);
 
 	// Das vorige Konto gibt es nicht mehr: verwerfen ohne Rückfrage
 	db.otherAccounts = [];
-	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	expect(await page.evaluate(() => localStorage.getItem('tl-activity-outbox'))).toBeNull();

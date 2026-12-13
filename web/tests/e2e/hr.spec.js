@@ -191,7 +191,7 @@ test('Abmelden während einer Einheit beendet die Aufzeichnung und trennt den Gu
 	const sheet = page.getByRole('dialog', { name: 'Trotzdem abmelden?' });
 	await expect(sheet).toContainText('die laufende Einheit');
 	await sheet.getByRole('button', { name: 'Abmelden und löschen' }).click();
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	expect(await page.evaluate(() => [sessionStorage.getItem('tl-test-stopRecording'), sessionStorage.getItem('tl-test-disconnect')])).toEqual(['1', '1']);
 });
 

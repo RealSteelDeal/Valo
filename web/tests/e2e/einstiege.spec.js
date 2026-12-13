@@ -6,7 +6,7 @@ async function login(page) {
 	await page.goto('/');
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
-	await page.click('button:has-text("Anmelden")');
+	await page.click('button:text-is("Anmelden")');
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 }

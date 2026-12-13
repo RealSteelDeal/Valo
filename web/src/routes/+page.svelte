@@ -11,7 +11,9 @@
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { signIn } from '$lib/accountApi';
+	import { signIn, signInWithPasskey } from '$lib/accountApi';
+	import { passkeySupported, passkeyError } from '$lib/passkey';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import ForgotSheet from '$lib/ForgotSheet.svelte';
 	import { loadConsent, readConsent, consentGate } from '$lib/consent';
 	import { loginGate } from '$lib/loginGate.svelte.js';
@@ -455,6 +457,24 @@
 		if (res.decision === 'ask') { switchAsk = res; return; }
 		await finishLogin(res.commit);
 	}
+	// W2: Anmelden mit Passkey (Face ID); nicht in der iPhone-App. Abbrechen bleibt still.
+	const canPasskey = passkeySupported();
+	async function passkeyLogin() {
+		error = '';
+		gone = '';
+		signing = true;
+		let res;
+		try {
+			res = await signInWithPasskey();
+		} catch (e) {
+			error = passkeyError(e);
+			signing = false;
+			return;
+		}
+		signing = false;
+		if (res.decision === 'ask') { switchAsk = res; return; }
+		await finishLogin(res.commit);
+	}
 	// „Passwort vergessen?“ (F7): Das neue Passwort gilt schon am Server; danach wie nach „Anmelden“.
 	let forgotOpen = $state(false);
 	let resetNote = $state('');
@@ -550,6 +570,7 @@
 				<label>E-Mail <input type="email" bind:value={email} autocomplete="username" required /></label>
 				<label>Passwort <input type="password" bind:value={password} autocomplete="current-password" required /></label>
 				<button class="primary" disabled={signing} aria-busy={signing}>Anmelden</button>
+				{#if canPasskey}<button type="button" class="secondary passkey" disabled={signing} onclick={passkeyLogin}><KeyRound aria-hidden="true" />Mit Passkey anmelden</button>{/if}
 				{#if error}<p role="alert" class="err">{error}</p>{/if}
 				{#if resetNote}<p role="status" class="mute"><OkText text={resetNote} ok /></p>{/if}
 				<button type="button" class="tl-textbtn forgot" onclick={() => { resetNote = ''; forgotOpen = true; }}>Passwort vergessen?</button>
@@ -906,6 +927,8 @@
 	.login input { width: 100%; }
 	.login button { min-height: var(--btn-height); }
 	.login .forgot { justify-self: center; min-height: 44px; }
+	.login .passkey { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+	.login .passkey :global(svg) { width: 18px; height: 18px; }
 	.invite-note { display: grid; justify-items: center; gap: 2px; text-align: center; }
 	.invite-note p { margin: 0; font-size: 14px; }
 	.legal { display: flex; justify-content: center; gap: 16px; }

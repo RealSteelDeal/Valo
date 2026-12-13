@@ -33,7 +33,7 @@ test('F7 Code zum Zurücksetzen: Einladende erzeugt ihn, die Freundin setzt dami
 	await old.goto('/');
 	await old.fill('input[type=email]', 'freund@example.at');
 	await old.fill('input[type=password]', 'x');
-	await old.click('button:has-text("Anmelden")');
+	await old.click('button:text-is("Anmelden")');
 	await expect(old).toHaveURL(/\/willkommen$/);
 
 	const ctx2 = await browser.newContext({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT', baseURL });
@@ -57,13 +57,13 @@ test('F7 Code zum Zurücksetzen: Einladende erzeugt ihn, die Freundin setzt dami
 	await fs.getByRole('button', { name: 'Passwort setzen' }).click();
 	// angemeldet wie nach „Anmelden“ (das Onboarding hat das andere Gerät schon begonnen: Start)
 	await expect(fs).toBeHidden();
-	await expect(fp.getByRole('button', { name: 'Anmelden' })).toHaveCount(0);
+	await expect(fp.getByRole('button', { name: 'Anmelden', exact: true })).toHaveCount(0);
 	await expect(fp.getByRole('heading', { level: 1 })).toBeVisible();
 	expect(shared.password).toBe('neues-passwort-1');
 	expect(await fp.evaluate(() => localStorage.getItem('tl-owner'))).toBe('u2');
 	// das andere Gerät ist abgemeldet (nächster Aufruf von Start)
 	await old.goto('/');
-	await expect(old.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(old.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	// der Code gilt nur einmal
 	expect(shared.resetCodes[0].used).toBe(true);
 	await ctx.close();

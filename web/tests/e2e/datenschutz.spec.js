@@ -27,7 +27,7 @@ test('ohne Anmeldung erreichbar, ohne TabBar, Platzhalter ohne Umgebungswerte', 
 	// Mock ohne Hoster-Angabe: die längere Frist ist unbekannt → keine zu kurze Zahl
 	await expect(page.getByTestId('backups')).toHaveText('Sicherungen: Angaben folgen.');
 	await expect(page.getByText(/Endfassung dieser Erklärung wird mit einer Fachperson geklärt/)).toBeVisible();
-	await expect(page.getByText(/^Fassung 12 vom 13\.12\.2026/)).toBeVisible();
+	await expect(page.getByText(/^Fassung 13 vom 13\.12\.2026/)).toBeVisible();
 	// Tabelle „Auf deinem Gerät“: aufklappbar, mit Anmeldung und Kontodaten
 	await page.getByText(/^Kontodaten \(\d+\)$/).click();
 	await expect(page.getByText('pocketbase_auth', { exact: true })).toBeVisible();
@@ -37,7 +37,7 @@ test('ohne Anmeldung erreichbar, ohne TabBar, Platzhalter ohne Umgebungswerte', 
 	// Zurück ohne Verlauf führt zum Login
 	await page.goto('/datenschutz');
 	await page.getByRole('button', { name: 'Zurück' }).click();
-	await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 });
 
 test('Werte aus /api/about: Betreiber, Standort, Sicherungsfrist = längere Frist', async ({ page }) => {

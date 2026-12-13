@@ -33,3 +33,31 @@ iOS-Stand laut firt.dev „iOS PWA Compatibility“ (Stand 13. 10. 2026) und Web
 - E2E `studio.spec.js` (Ansage am Pausenende), `studio-settings.spec.js` (Schalter, Hörprobe, Gerätedaten).
 
 iOS: am iPhone prüfen – Tick beim Abhaken im Browser bzw. in der Home-Bildschirm-App (iOS 18+), Ansage über Kopfhörer und mit Stummschalter, Zahl am App-Symbol bei einer wartenden Einheit (Flugmodus), Bildschirm bleibt nach Sperren und Entsperren in der Einheit an.
+
+# Paket W2 – Passkeys
+
+PocketBase 0.40.6 bringt keine Passkeys mit (Doku v0.43: nur Passwort, OTP, OAuth2). Deshalb eigene Go-Routen über go-webauthn v0.18.2 (`backend/passkey`), Collection `passkeys`.
+
+## Was gebaut ist
+
+- **Anmelden mit Passkey:** Knopf „Mit Passkey anmelden“ unter „Anmelden“ (nur im Browser bzw. in der Home-Bildschirm-App). Face ID bzw. Touch ID bestätigt; danach wie eine Anmeldung mit Passwort, auch die Rückfrage „Daten eines anderen Kontos“. Abbrechen bleibt still.
+- **Einstellungen → Konto → Anmeldung:** Liste der Passkeys mit „Zuletzt benutzt am …“, „Passkey hinzufügen“ (Name aus dem Gerät, etwa „iPhone“), „Entfernen“ mit Rückfrage. Nur mit Netz.
+- **Datenschutz Fassung 13:** Kategorie Konto nennt je Passkey öffentlichen Schlüssel, Kennung, Name und letzte Benutzung; Löschung unter Einstellungen; Export ohne Schlüssel.
+
+## Entscheidungen (alle (G))
+
+- **Passwort bleibt gültig:** Passkeys sind ein zweiter Weg, kein Ersatz. Wer alle Geräte verliert, kommt weiter mit Passwort bzw. Reset-Code an sein Konto.
+- **Nur auffindbare Passkeys mit Nutzerprüfung** (resident key + UV Pflicht): Anmelden ohne E-Mail-Eingabe, immer mit Face ID/Touch ID/Gerätecode.
+- **Nicht in der iPhone-App:** `capacitor://localhost` ist keine Web-Domain; dafür bräuchte die App Associated Domains und eine `apple-app-site-association`-Datei – Teil der iOS-Phase.
+- **Höchstens 10 je Konto, Versuche begrenzt** (Anlegen 20 je Konto und Stunde, Anmelden 30 je IP und 10 min).
+- **Clone-Warnung (Zähler zurück) = abgewiesen.** Apple-Passkeys zählen nicht (immer 0), das löst keine Warnung aus.
+- **Kein Autofill-Passkey im E-Mail-Feld** (Conditional Mediation): erst, wenn der Knopf sich bewährt hat; der Knopf funktioniert auf allen Browsern gleich.
+- **Entfernen löscht nur am Server:** Der Passkey bleibt im Schlüsselbund des Geräts, bis man ihn dort löscht; die Rückfrage sagt das.
+
+## Tests
+
+- Go `backend/passkey/passkey_test.go` mit Software-Authenticator: Registrieren und Anmelden, falsche Signatur, fremde Herkunft, abgelaufene/doppelte Sitzung, unbekannter Passkey, Limits, Höchstzahl, Kaskade beim Konto löschen, Regeln der Collection; `account` (Export ohne `cred_id`/`data`, Löschen).
+- Unit `tests/unit/passkey.test.js` (Umwandlung, Ablauf, Fehlertexte, Zeilen), `consentText.test.js` (Fassung 13).
+- E2E `tests/e2e/passkey.spec.js` (Hinzufügen/Entfernen, Abbrechen, Fehler, Anmelden), Mock `passkeyRoute`.
+
+iOS: am iPhone prüfen – Passkey in Safari und in der Home-Bildschirm-App anlegen (Face ID), abmelden, „Mit Passkey anmelden“; Passkey im iCloud-Schlüsselbund am Mac verwenden; nach „Entfernen“ meldet der alte Passkey „kennt Valo nicht (mehr)“.
