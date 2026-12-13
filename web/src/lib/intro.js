@@ -1,49 +1,106 @@
-// Startanimation „Puls“ (13. 12. 2026, Wahl des Nutzers: Variante A aus drei Vorschlägen). Steht wörtlich in
-// src/app.html: INTRO_STYLE und INTRO_HEAD im <head> nach dem Startskript der Darstellung, INTRO_BODY im <body> nach
-// %sveltekit.body% (außerhalb des Svelte-Ziels, die App fasst es nie an). Reines CSS mit zwei kleinen Skripten, wartet
-// auf nichts: die App lädt und rendert darunter.
+// Startanimation „Glut“ (13. 12. 2026, Wahl des Nutzers: zuerst Variante A „Puls“ aus drei Vorschlägen, dann daraus
+// „Glut“ aus drei Verfeinerungen mit Licht, Schatten, Namen und Ladezeile). Steht wörtlich in src/app.html: INTRO_STYLE
+// und INTRO_HEAD im <head> nach dem Startskript der Darstellung, INTRO_BODY im <body> nach %sveltekit.body% (außerhalb
+// des Svelte-Ziels, die App fasst es nie an). Reines CSS mit zwei kleinen Skripten, wartet auf nichts: die App lädt und
+// rendert darunter.
 //
 // Ablauf: Das Bild beginnt genau wie das statische iOS-Startbild (scripts/brand.mjs: Studio dunkel #141413, Bildmarke A
-// mittig mit 30 % der kurzen Kante), damit nichts springt. Ein oranger Puls läuft einmal durch die Linie (100–620 ms),
-// die Marke schlägt einmal (480–780 ms), dann blendet die Fläche aus (800–1100 ms) und wird entfernt. Antippen
-// überspringt. „Bewegung reduzieren“: nur die Fläche blendet aus (250 ms), nichts bewegt sich.
+// mittig mit 30 % der kurzen Kante), damit nichts springt. Dann blenden feste Ebenen ein: Vignette, Schatten unter der
+// Marke, Scheiben mit Tiefe und Lichtkante. Ein glühender Puls mit Lichtschweif läuft einmal durch die Linie (120–740 ms),
+// die Scheiben leuchten auf, wo er ein- und austritt, die Marke schlägt einmal, ein warmer Schein bleibt dahinter.
+// Darunter steigt die Wortmarke VALO auf, darunter die Ladezeile: sie nennt, was die App gerade wirklich tut
+// (`introTrack`: Anmeldung prüfen, Daten abgleichen, Plan für heute laden; ohne offenen Schritt „Bereit“), der Balken
+// darunter läuft über die Dauer der Animation. Dann blendet die Fläche aus (1350–1700 ms) und wird entfernt. Antippen
+// überspringt. „Bewegung reduzieren“: alles steht im Endbild still, nur die Fläche blendet aus (250 ms).
 //
 // Nur beim Kaltstart der installierten Web-App: Anzeige als eigenständige App (display-mode standalone bzw.
 // navigator.standalone unter iOS) und einmal je Sitzung (sessionStorage, übersteht Neuladen nach einem Update, ein
 // neuer Start beginnt eine neue Sitzung). Im Browser-Tab und in der iPhone-App (WKWebView, eigenes Startbild) nie.
-// Regeln wie überall (CLAUDE.md „Bewegung“): nur transform, opacity, stroke-dashoffset, einmalig, `backwards`.
+// Regeln wie überall (CLAUDE.md „Bewegung“): nur transform, opacity, stroke-dashoffset, einmalig, `backwards`; Licht und
+// Schatten sind feste Ebenen, die nur ein- und ausblenden.
 // Test: tests/unit/intro.test.js (gleich mit app.html, vm, Bewegungsregeln), tests/e2e/intro.spec.js.
 
 export const INTRO_ID = 'tl-intro';
 /** Schlüssel in sessionStorage: gesetzt, sobald die Animation in dieser Sitzung einmal gezeigt wurde. */
 export const INTRO_KEY = 'tl-intro';
 /** Gesamtdauer in ms (Ausblenden endet); danach entfernt sich die Fläche spätestens über den Sicherheits-Timer. */
-export const INTRO_MS = 1100;
-export const INTRO_SAFETY_MS = 2500;
+export const INTRO_MS = 1700;
+export const INTRO_SAFETY_MS = 3000;
 
-// Bildmarke A aus design/logo/a-app-icon.svg (Farben des App-Icons, wie im Startbild), Ausschnitt = MARK_BOX.
+/** Text der Ladezeile, bevor die App einen Schritt meldet, und wenn keiner mehr offen ist. */
+export const INTRO_LOADING = 'Wird geladen';
+export const INTRO_READY = 'Bereit';
+/** Schritte, die die App beim Start meldet (Layout: Anmeldung, Abgleich; Startseite: Plan). */
+export const INTRO_STEP = { auth: 'Anmeldung prüfen', sync: 'Daten abgleichen', plan: 'Plan für heute laden' };
+
+/** Meldet einen laufenden Schritt an die Ladezeile, solange `p` offen ist; ohne Startanimation wirkungslos. Gibt `p` zurück. */
+export function introTrack(label, p) {
+	const f = typeof window !== 'undefined' && window.__tlIntro;
+	if (!f) return p;
+	f(label, true);
+	Promise.resolve(p).finally(() => f(label, false)).catch(() => {});
+	return p;
+}
+
+// Bildmarke A aus design/logo/a-app-icon.svg (Farben des App-Icons, wie im Startbild), Ausschnitt = MARK_BOX. Die
+// Linie liegt unter den Scheiben: ihre runden Enden verschwinden in den inneren Scheiben (13. 12. 2026).
 const LINE = 'M320 512H404L452 400L528 640L580 512H704';
-const STROKE = 'fill="none" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"';
+const STROKE = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const PLATES_L = '<rect x="168" y="412" width="56" height="200" rx="22"/><rect x="232" y="352" width="88" height="320" rx="28"/>';
+const PLATES_R = '<rect x="704" y="352" width="88" height="320" rx="28"/><rect x="800" y="412" width="56" height="200" rx="22"/>';
+const RUN = (cls, w, color, op) =>
+	`<path class="r ${cls}" d="${LINE}" stroke="${color}" stroke-width="${w}"${op ? ` stroke-opacity="${op}"` : ''} pathLength="100" stroke-dasharray="22 200" ${STROKE}/>`;
 const MARK =
-	'<g fill="#f97d14"><rect x="168" y="412" width="56" height="200" rx="22"/><rect x="232" y="352" width="88" height="320" rx="28"/>' +
-	'<rect x="704" y="352" width="88" height="320" rx="28"/><rect x="800" y="412" width="56" height="200" rx="22"/></g>' +
-	`<path d="${LINE}" stroke="#f7f7f7" ${STROKE}/>` +
-	`<path class="r" d="${LINE}" stroke="#f97d14" pathLength="100" stroke-dasharray="22 200" ${STROKE}/>`;
+	'<defs><linearGradient id="tl-intro-p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset=".45" stop-color="#f98a28"/><stop offset="1" stop-color="#c85a05"/></linearGradient>' +
+	`<clipPath id="tl-intro-c">${PLATES_L}${PLATES_R}</clipPath></defs>` +
+	// Startbild: flach, Linie unter den Scheiben
+	`<path d="${LINE}" stroke="#f7f7f7" stroke-width="56" ${STROKE}/>` +
+	// Puls mit Lichtschweif (drei Breiten), läuft unter den Scheiben heraus und wieder hinein
+	RUN('r3', 170, '#f97d14', '.1') + RUN('r2', 110, '#f97d14', '.25') + RUN('r1', 56, '#ffd2a6') +
+	`<g fill="#f97d14">${PLATES_L}${PLATES_R}</g>` +
+	// Tiefe: Verlauf und Lichtkante oben, blendet nach dem ersten Bild ein
+	`<g class="d"><g fill="url(#tl-intro-p)">${PLATES_L}${PLATES_R}</g><rect clip-path="url(#tl-intro-c)" x="168" y="352" width="688" height="26" fill="#fff" fill-opacity=".28"/></g>` +
+	// Aufleuchten, wo der Puls ein- und austritt
+	`<g class="fl" fill="#ffd9b0">${PLATES_L}</g><g class="fr" fill="#ffd9b0">${PLATES_R}</g>`;
 
+const WORD =
+	'<svg class="w" viewBox="0 -700 1850 700"><path fill="#f7f7f7" d="M166 -11 23 -687 22 -691Q22 -700 33 -700H162Q174 -700 175 -689L244 -249Q245 -245 247.0 -245.0Q249 -245 250 -249L317 -689Q318 -700 330 -700H455Q468 -700 465 -687L321 -11Q319 0 308 0H179Q168 0 166 -11ZM758 -11 742 -107Q742 -112 736 -112H609Q603 -112 603 -107L587 -11Q586 0 574 0H457Q444 0 447 -13L594 -689Q596 -700 607 -700H742Q753 -700 755 -689L901 -13L902 -9Q902 0 891 0H771Q759 0 758 -11ZM627 -221H717Q722 -221 721 -226L674 -499Q673 -502 671.0 -502.0Q669 -502 668 -499L623 -226Q623 -221 627 -221ZM979 -12V-688Q979 -693 982.5 -696.5Q986 -700 991 -700H1108Q1113 -700 1116.5 -696.5Q1120 -693 1120 -688V-126Q1120 -121 1125 -121H1335Q1340 -121 1343.5 -117.5Q1347 -114 1347 -109V-12Q1347 -7 1343.5 -3.5Q1340 0 1335 0H991Q986 0 982.5 -3.5Q979 -7 979 -12ZM1411 -190V-510Q1411 -600 1466.0 -654.0Q1521 -708 1613 -708Q1705 -708 1760.5 -654.0Q1816 -600 1816 -510V-190Q1816 -100 1760.5 -46.0Q1705 8 1613 8Q1521 8 1466.0 -46.0Q1411 -100 1411 -190ZM1675 -184V-516Q1675 -548 1658.0 -567.5Q1641 -587 1613 -587Q1585 -587 1568.5 -567.5Q1552 -548 1552 -516V-184Q1552 -152 1568.5 -132.5Q1585 -113 1613 -113Q1641 -113 1658.0 -132.5Q1675 -152 1675 -184Z"/></svg>';
+
+const I = `#${INTRO_ID}`;
+const ABS = 'position:absolute;left:50%;top:50%';
 export const INTRO_STYLE =
-	`#${INTRO_ID}{display:none}` +
-	`[data-intro] #${INTRO_ID}{display:flex;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;background:#141413;opacity:0;animation:tl-intro-out .3s ease-in .8s backwards}` +
-	`#${INTRO_ID} svg{width:30vmin;overflow:visible;transform:scale(.92);animation:tl-intro-mark 1.1s linear backwards}` +
-	`#${INTRO_ID} .r{stroke-dashoffset:-100;animation:tl-intro-run .52s cubic-bezier(.45,0,.25,1) .1s backwards}` +
+	`${I}{display:none}` +
+	`[data-intro] ${I}{display:block;position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#141413;opacity:0;animation:tl-intro-out .35s ease-in 1.35s backwards}` +
+	`${I} .v{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 50%,#1f1d1a 0%,#141413 45%,#090909 100%);animation:tl-intro-in .4s ease-out backwards}` +
+	`${I} .a{${ABS};width:92vmin;height:77vmin;margin:-38.5vmin 0 0 -46vmin;border-radius:50%;background:radial-gradient(closest-side,rgba(249,125,20,.45),transparent);opacity:.35;animation:tl-intro-amb 1.35s linear backwards}` +
+	`${I} .s{${ABS};width:38vmin;height:7vmin;margin:8.5vmin 0 0 -19vmin;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.85),transparent);animation:tl-intro-in .3s ease-out backwards}` +
+	`${I} .m{${ABS};width:30vmin;margin:-6.98vmin 0 0 -15vmin;display:block;overflow:visible;animation:tl-intro-mark 1.35s linear backwards}` +
+	`${I} .r{stroke-dashoffset:-100;animation:tl-intro-run .62s cubic-bezier(.45,0,.25,1) .12s backwards}` +
+	`${I} .d{animation:tl-intro-in .28s ease-out .04s backwards}` +
+	`${I} .fl,${I} .fr{opacity:0}${I} .fl{animation:tl-intro-flash .42s ease-out .1s backwards}${I} .fr{animation:tl-intro-flash .52s ease-out .64s backwards}` +
+	`${I} .w{${ABS};width:20vmin;height:7.57vmin;margin:11.8vmin 0 0 -10vmin;display:block;animation:tl-intro-up .42s cubic-bezier(.2,.8,.2,1) .38s backwards}` +
+	`${I} .t{${ABS};width:60vmin;margin:24vmin 0 0 -30vmin;text-align:center;font:600 max(12px,3vmin)/1.4 system-ui,-apple-system,sans-serif;letter-spacing:.02em;color:#a3a39e;animation:tl-intro-in .3s ease-out .3s backwards}` +
+	`${I} .b{display:block;width:24vmin;height:2px;margin:2vmin auto 0;border-radius:1px;background:#2e2e2b;overflow:hidden}` +
+	`${I} .b i{display:block;height:100%;background:#f97d14;transform-origin:0 50%;animation:tl-intro-bar 1.05s cubic-bezier(.3,0,.2,1) .3s backwards}` +
 	'@keyframes tl-intro-out{from{opacity:1}to{opacity:0}}' +
-	'@keyframes tl-intro-mark{0%,43%{transform:scale(1);animation-timing-function:cubic-bezier(.3,0,.3,1)}57%{transform:scale(1.07);animation-timing-function:cubic-bezier(.3,0,.3,1)}71%{transform:scale(1);animation-timing-function:ease-in}100%{transform:scale(.92)}}' +
+	'@keyframes tl-intro-in{from{opacity:0}to{opacity:1}}' +
+	'@keyframes tl-intro-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}' +
+	'@keyframes tl-intro-amb{0%,10%{opacity:0}45%{opacity:1}60%{opacity:.75}100%{opacity:.35}}' +
+	'@keyframes tl-intro-mark{0%,46%{transform:scale(1);animation-timing-function:cubic-bezier(.3,0,.3,1)}56%{transform:scale(1.08);animation-timing-function:cubic-bezier(.3,0,.3,1)}72%,100%{transform:scale(1)}}' +
 	'@keyframes tl-intro-run{from{stroke-dashoffset:22}to{stroke-dashoffset:-100}}' +
-	`@media (prefers-reduced-motion:reduce){[data-intro] #${INTRO_ID}{animation:tl-intro-out .25s linear .3s backwards}#${INTRO_ID} svg,#${INTRO_ID} .r{animation:none}#${INTRO_ID} svg{transform:none}}`;
+	'@keyframes tl-intro-flash{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}' +
+	'@keyframes tl-intro-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}' +
+	`@media (prefers-reduced-motion:reduce){[data-intro] ${I}{animation:tl-intro-out .25s linear .3s backwards}${I} *{animation:none!important}}`;
 
 /** Im <head>: entscheidet vor dem ersten Rendern, ob die Animation läuft (Attribut data-intro am <html>). */
 export const INTRO_HEAD = `(function(w,d){try{var s=w.sessionStorage;if((w.matchMedia('(display-mode: standalone)').matches||w.navigator.standalone===true)&&!s.getItem('${INTRO_KEY}')){s.setItem('${INTRO_KEY}','1');d.documentElement.setAttribute('data-intro','')}}catch(e){}})(window,document)`;
 
-/** Im <body>: die Fläche und das Aufräumen (nach dem Ausblenden, beim Antippen, spätestens nach INTRO_SAFETY_MS). */
+/**
+ * Im <body>: die Fläche, die Ladezeile (window.__tlIntro(text, an), über `introTrack`) und das Aufräumen (nach dem
+ * Ausblenden, beim Antippen, spätestens nach INTRO_SAFETY_MS).
+ */
 export const INTRO_BODY =
-	`<div id="${INTRO_ID}" aria-hidden="true"><svg viewBox="168 352 688 320">${MARK}</svg></div>` +
-	`<script>(function(d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement;function x(){e&&e.remove();e=null;h.removeAttribute('data-intro')}if(!h.hasAttribute('data-intro'))return x();e.addEventListener('animationend',function(v){v.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);setTimeout(x,${INTRO_SAFETY_MS})})(document)</script>`;
+	`<div id="${INTRO_ID}" aria-hidden="true"><div class="v"></div><div class="a"></div><div class="s"></div>` +
+	`<svg class="m" viewBox="168 352 688 320">${MARK}</svg>${WORD}` +
+	`<div class="t"><span>${INTRO_LOADING}</span><span class="b"><i></i></span></div></div>` +
+	`<script>(function(w,d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement,t=e.querySelector('span'),a=[];function x(){e&&e.remove();e=null;w.__tlIntro=void 0;h.removeAttribute('data-intro')}if(!h.hasAttribute('data-intro'))return x();w.__tlIntro=function(l,o){var i=a.indexOf(l);o?i<0&&a.push(l):i>=0&&a.splice(i,1);t.textContent=a.length?a[a.length-1]:'${INTRO_READY}'};e.addEventListener('animationend',function(v){v.target==e&&v.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);setTimeout(x,${INTRO_SAFETY_MS})})(window,document)</script>`;
