@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-	MONTH_TASKS, monthKey, monthWeeks, validMonth, currentChoice, chooseTask, markMonthDone, taskProgress, offerTasks, monthRow,
+	MONTH_TASKS, monthWeeks, validMonth, currentChoice, chooseTask, markMonthDone, taskProgress, offerTasks, monthRow,
 	monthCelebration, planDaysOf
 } from '../../src/lib/monthTask.js';
 import { validProgress, mergeProgress } from '../../src/lib/progressField.js';

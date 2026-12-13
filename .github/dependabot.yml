@@ -1,0 +1,45 @@
+# Abhängigkeiten aktuell halten: wöchentlich montags, kleine Updates je Bereich gebündelt, große einzeln.
+# Jede PR läuft durch dieselbe CI (Tests, Audit, Trivy, Lighthouse); gemergt wird von Hand.
+# Kennungen und Versionen, die bewusst bleiben (Capacitor bis zur iOS-Phase), stehen unter `ignore`.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Vienna }
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    labels: [abhaengigkeiten]
+    commit-message: { prefix: "npm" }
+    groups:
+      npm-klein:
+        update-types: [minor, patch]
+    ignore:
+      # Capacitor-Major erst mit der iOS-Phase (Xcode-Projekt, Plugins, Info.plist)
+      - dependency-name: "@capacitor/*"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: gomod
+    directory: /backend
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Vienna }
+    open-pull-requests-limit: 5
+    labels: [abhaengigkeiten]
+    commit-message: { prefix: "go" }
+    groups:
+      go-klein:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Vienna }
+    labels: [abhaengigkeiten]
+    commit-message: { prefix: "actions" }
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Basis-Images im Dockerfile (node, golang, alpine). Die Go-Version steht auch in backend/go.mod: beide gleich halten.
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Vienna }
+    labels: [abhaengigkeiten]
+    commit-message: { prefix: "docker" }

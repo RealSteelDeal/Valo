@@ -54,7 +54,7 @@
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 	import X from '@lucide/svelte/icons/x';
 	import Lock from '@lucide/svelte/icons/lock';
-	import { bodyLog, logWeight, saveEntry, measureValue, series, movingAverage, profileFromLog, MEASURE } from '$lib/body';
+	import { bodyLog, logWeight, saveEntry, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
 	import OkText from '$lib/OkText.svelte';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import Timer from '@lucide/svelte/icons/timer';

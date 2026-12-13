@@ -106,7 +106,6 @@
 	}
 
 	// ---------- Nachtragen (?neu): Schritt 1 Routine, Zeit, Dauer; Schritt 2 dasselbe Formular wie beim Bearbeiten ----------
-	let step = $state(1);
 	// Nachtragen: welche Übung aufgeklappt ist (Key → bool); mit Fehler nach dem Speicherversuch immer offen
 	let exOpen = $state({});
 	// „Intensität und Puls“ je Ausdauer-Eintrag: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
@@ -152,7 +151,6 @@
 		tried = false;
 		left = {};
 		msg = '';
-		step = 2;
 		scrollTo({ top: 0 });
 	}
 	function otherRoutine(force = false) {
@@ -161,7 +159,6 @@
 		toast.clear(); // sonst holte „Rückgängig“ eine Übung der alten Routine ins neue Formular
 		form = null;
 		original = null;
-		step = 1;
 		scrollTo({ top: 0 });
 	}
 
@@ -560,7 +557,7 @@
 				<span class="row2"><span>Anstrengung</span>{#if form.rpe}<b class="rv">{`${form.rpe}/10 · ${rpeLabel(form.rpe)}`}</b>{:else}<span class="rv mute">1 = sehr, sehr leicht · 10 = maximal</span>{/if}</span>
 				<div class="rpegrid" role="radiogroup" aria-label="Anstrengung">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
-						<button role="radio" aria-checked={form.rpe === v} aria-pressed={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{#if form.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
+						<button role="radio" aria-checked={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{#if form.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
 					{/each}
 				</div>
 			</div>
@@ -765,7 +762,7 @@
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); gap: 2px; }
 	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
-	.rpegrid button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
+	.rpegrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }
 	.vol { margin: 10px 0 0; font-size: 14px; color: var(--mute); }
 	.exhead { display: flex; align-items: center; gap: 4px; }
@@ -851,5 +848,4 @@
 	.msg { margin: 0; font-size: 14px; color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: var(--btn-height); font-size: 17px; }
-	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 </style>

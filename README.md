@@ -20,7 +20,8 @@ docs/                       Spezifikationen und Trainer-Bericht mit Quellen (ano
 Dockerfile                  baut Frontend und PocketBase in ein Image
 docker-compose.yml          Container im Netzwerk "web" hinter dem vorhandenen Caddy
 caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
-.github/workflows/image.yml testet und baut das Image bei jedem Pull Request; auf main zusätzlich Push nach ghcr.io und Ausrollen
+.github/workflows/image.yml testet (inkl. Lint, svelte-check, Audits, Secret-Scan, Trivy, Lighthouse) und baut das Image bei jedem Pull Request; auf main zusätzlich Push nach ghcr.io und Ausrollen
+.github/dependabot.yml      wöchentliche Updates für npm, Go, Actions und Docker-Basis-Images
 .github/workflows/ios.yml   iPhone-App: Simulator-Build; auf main mit Secrets Archiv und Upload zu TestFlight
 ```
 

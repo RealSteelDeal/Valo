@@ -13,7 +13,7 @@ import { tipsState } from '../../src/lib/tips.js';
 import { revokeHealth, undoRevoke, HealthLockedError } from '../../src/lib/healthConsent.js';
 import { onboarding, markPrivacyAsked, validOnboarding } from '../../src/lib/onboarding.js';
 import { userField } from '../../src/lib/userField.js';
-import { flush, enqueue, readOutbox } from '../../src/lib/outbox.js';
+import { flush, readOutbox } from '../../src/lib/outbox.js';
 import { POLICY_CHANGES } from '../../src/lib/privacy.js';
 import { CHECKS } from '../../src/lib/plancheck.js';
 

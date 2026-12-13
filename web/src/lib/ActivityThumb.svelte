@@ -42,6 +42,7 @@
 </script>
 
 {#snippet inner()}
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- eigene SVG-Datei, über safeSvg (media.js) geprüft -->
 	{#if shown === 'bild'}{@html svg}{:else}<ActivityIcon {key} class="pict" />{/if}
 {/snippet}
 

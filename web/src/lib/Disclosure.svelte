@@ -55,7 +55,6 @@
 {#snippet text(value)}{#if typeof value === 'function'}{@render value()}{:else}{value}{/if}{/snippet}
 
 <details {...rest} {id} class={['disclosure', cls, danger && 'dc-danger']} data-variant={variant} bind:this={el} bind:open ontoggle={toggled} oninvalidcapture={() => (open = true)}>
-	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (summary ist selbst bedienbar; Enter/Leertaste lösen click aus) -->
 	<summary onclick={() => (tapped = true)}>
 		{#if isTeaser}
 			{#if lead}<span class="dc-icon" aria-hidden="true">{@render lead()}</span>{:else if Icon}<span class="dc-icon" aria-hidden="true"><Icon /></span>{/if}
