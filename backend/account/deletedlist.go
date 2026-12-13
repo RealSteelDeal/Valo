@@ -7,13 +7,12 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
-	"regexp"
-	"strings"
 	"time"
 
 	"github.com/pocketbase/pocketbase/core"
+
+	"valo/offsite"
 )
 
 // Lösch-Liste (3.9, 7.4): Nach dem Löschen steht { id, at } (keine E-Mail) in pb_data/tl_private/deleted_accounts.jsonl.
@@ -22,7 +21,7 @@ import (
 // Routine. Eine Log-Zeile taugt dafür nicht: _logs hält nur 5 Tage und steckt selbst in jeder Sicherung.
 //
 // Ein Eintrag fällt weg, sobald jede Sicherung, die ihn noch brauchen könnte, mindestens 7 Tage jünger ist als das
-// Löschen (G): die älteste PocketBase-Sicherung (Stand laut Dateiname im Backup-Speicher, backupTime) und die älteste mögliche Sicherung
+// Löschen (G): die älteste PocketBase-Sicherung (Stand laut Dateiname, lokal und verschlüsselt im S3-Speicher, offsite.BackupTime) und die älteste mögliche Sicherung
 // beim Hoster (jetzt − TL_HOST_BACKUP_DAYS). Ist die Aufbewahrung beim Hoster unbekannt, bleibt der Eintrag (G):
 // Sonst brächte ein Restore aus einer unbekannt alten VM-Sicherung gelöschte Konten zurück. Die Liste enthält nur
 // Zufalls-IDs und Zeitpunkte.
@@ -92,29 +91,6 @@ func writeDeletedList(path string, list []deletedEntry, broken [][]byte) error {
 	return os.Rename(tmp, path)
 }
 
-// backupName: Name einer PocketBase-Sicherung (`pb_backup_<app>_<YYYYMMDDHHMMSS>.zip`, automatisch mit `@auto_`
-// davor; generateBackupName in PocketBase, Zeit in UTC). Ein heruntergeladener und wieder hochgeladener Stand
-// behält den Namen.
-var backupName = regexp.MustCompile(`^(?:@auto_)?pb_backup_.*_(\d{14})\.zip$`)
-
-// backupTime: Stand der Daten einer Sicherung. Die Datei-Zeit taugt dafür allein nicht: Beim Hochladen im
-// Dashboard bzw. beim Hineinkopieren ist sie der Zeitpunkt des Hochladens, nicht der des Stands. Maßgeblich ist
-// die Zeit im Namen (bzw. die frühere von beiden); bei einem anderen Namen ist der Stand unbekannt (ok = false).
-func backupTime(name string, mod time.Time) (time.Time, bool) {
-	m := backupName.FindStringSubmatch(name)
-	if m == nil {
-		return time.Time{}, false
-	}
-	t, err := time.Parse("20060102150405", m[1])
-	if err != nil {
-		return time.Time{}, false
-	}
-	if !mod.IsZero() && mod.Before(t) {
-		t = mod
-	}
-	return t, true
-}
-
 // oldestBackup: Zeitpunkt der ältesten Sicherung, die noch einen gelöschten Eintrag enthalten kann; nil = keine
 // bekannte Grenze (Aufbewahrung beim Hoster unbekannt oder eine Sicherung mit unbekanntem Stand im Speicher, G:
 // lieber eine längere Liste als ein wiederkehrendes Konto). Nur `.zip` zählt, nur das spielt PocketBase zurück.
@@ -128,19 +104,27 @@ func (s *Service) oldestBackup(now time.Time) (*time.Time, error) {
 	if err != nil {
 		return nil, err
 	}
-	// vor dem Umschalten auf S3 lokal abgelegte Sicherungen zählen mit, bis refreshBackups sie entfernt
-	local, err := orphanBackups(s.app)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range append(files, local...) {
-		if !strings.HasSuffix(strings.ToLower(f.Name), ".zip") {
+	for _, f := range files {
+		if !offsite.IsBackup(f.Name) {
 			continue
 		}
-		t, ok := backupTime(path.Base(f.Name), f.Mod)
+		t, ok := offsite.BackupTime(f.Name, f.Mod)
 		if !ok {
 			return nil, nil
 		}
+		if t.Before(oldest) {
+			oldest = t
+		}
+	}
+	// verschlüsselte Sicherungen außerhalb des VPS lassen sich ebenso zurückspielen
+	remote, ok, err := offsite.Times(s.app)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, nil
+	}
+	for _, t := range remote {
 		if t.Before(oldest) {
 			oldest = t
 		}
