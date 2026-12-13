@@ -786,7 +786,7 @@ async function doFlush() {
 				return; // WebCrypto gerade nicht verfügbar: später noch einmal, nie unverschlüsselt
 			}
 		}
-		let saved = null;
+		let saved;
 		try {
 			try {
 				saved = await pb.collection(COLLECTION).create(photoForm(it, uid, box), { fields: FIELDS });

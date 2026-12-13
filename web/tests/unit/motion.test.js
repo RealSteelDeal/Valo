@@ -437,7 +437,6 @@ function fakeDom() {
 	};
 	return { log, classes, host, doc };
 }
-const ALLOWED_PROPS = new Set(['transform', 'opacity', 'strokeDashoffset', 'strokeDasharray', 'transformOrigin', 'offset']);
 const propsOf = (log) => [...new Set(log.flatMap((a) => a.frames.flatMap(Object.keys)))];
 
 test('M2 B1 c: Satz füllt sich als Kreis vom Tipp-Punkt (300 ms, nur transform), Tastatur von der Mitte', () => {

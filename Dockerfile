@@ -9,7 +9,7 @@ ARG GIT_SHA=dev
 RUN printf '{"sha":"%s"}\n' "$GIT_SHA" > build/version.json
 
 # 2) PocketBase als Go-Programm (offizielle Version + Push-Versand), Version in backend/go.mod
-FROM golang:1.27.4-alpine AS pb
+FROM golang:1.27.5-alpine AS pb
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
@@ -18,7 +18,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/pocketbase .
 
 # 3) Laufzeit: Binary, Migrationen, gebautes Frontend
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates wget
+# Sicherheitsupdates der Basis bei jedem Bau (Trivy prüft das fertige Image)
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates wget
 COPY --from=pb /out/pocketbase /pb/pocketbase
 COPY backend/pb_migrations /pb/pb_migrations
 COPY --from=web /app/build /pb/pb_public

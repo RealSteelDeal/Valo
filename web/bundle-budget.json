@@ -1,0 +1,7 @@
+{
+	"hinweis": "gzip-Budgets in kB für scripts/bundle-size.mjs; Stand 13. 12. 2026 plus rund 10 % Luft. Anheben nur bewusst (CHANGELOG).",
+	"jsTotalKb": 740,
+	"cssTotalKb": 78,
+	"initialKb": 390,
+	"largestJsKb": 68
+}

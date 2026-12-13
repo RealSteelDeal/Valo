@@ -7,6 +7,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [x] **Betreiberangaben** als Umgebungswerte auf dem VPS gesetzt (11. 12. 2026: `TL_OPERATOR_NAME`, `_CONTACT`, `_PLACE`, `TL_SERVER_LOCATION`; `/api/about` meldet `operator_ok: true`). Einladen und Registrieren (F8) sind damit frei; die Datenschutzerklärung hat der Nutzer vorher geprüft.
 - [x] **Sicherung außerhalb des VPS eingerichtet** (13. 12. 2026): Cloudflare R2, Bucket `valo-backup` (EU), `tl_offsite` eingetragen; `/api/about` meldet die jüngste Sicherung als hochgeladen und geprüft, Probe mit `offsite pull` am VPS bestanden ([`docs/sicherung.md`](docs/sicherung.md) Abschnitt 5).
 - [ ] **`TL_HOST_BACKUP_DAYS`** setzen, sobald die Aufbewahrung der VM-Sicherungen beim Hoster belegt ist (11. 12. 2026 gesehen: zwei Sicherungen, 28. 11. und 6. 12.; Dauer unbelegt). Bis dahin nennt `/datenschutz` bei den Sicherungen „Angaben folgen“.
+- [ ] **Dependabot-Warnungen einschalten:** GitHub → Repo `Valo` → Settings → Advanced Security → „Dependabot alerts“ und „Dependabot security updates“ auf Enable (die Versions-Updates laufen schon über `.github/dependabot.yml`).
 - [ ] **Datenschutzerklärung** von einer Fachperson prüfen lassen (derzeit Entwurf, `privacy.js`).
 - [ ] **Kurzbefehl umbenennen:** Falls am iPhone schon angelegt, „Trainingslog Puls“ in „Valo Puls“ umbenennen (seit 9. 12. 2026 ruft der Knopf den neuen Namen auf).
 - [ ] **Gerätetests am iPhone:** Puls-Import per Kurzbefehl, Pulsgurt nach dem Umbau, Mitteilungen „Woche umplanen“, Fotos, Offline-Start; W1: Tick beim Abhaken in Safari, Ansage mit Kopfhörer und Stummschalter, Zahl am App-Symbol (Flugmodus), Bildschirm bleibt nach Entsperren an; W2: Passkey anlegen (Safari und Home-Bildschirm), damit anmelden, iCloud-Schlüsselbund am Mac, entfernter Passkey meldet „kennt Valo nicht (mehr)“.
@@ -17,6 +18,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [x] **Cardio-Werte und Cardio-Auswertung** (entschieden und gebaut 9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-cardio-werte.md`). Offen: Skala des Crosstrainers (Anzahl Stufen) – bis dahin entscheidet nur „ab 150 Schritten/min“ über anstrengend (G), die Stufe geht nicht in die Kalorien ein.
 - [x] **Cardio: Lob und Anstoß** (vom Nutzer freigegeben und gebaut 9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-cardio-lob.md`). Nachgezogen 9. 12. 2026: Fehlt der Auswertungsstand beim Start der Einheit, lädt sie ihn einmal nach.
 - [x] **Melden (Bug/Idee)** (entschieden und gebaut 9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-melden.md`): Sprechblasen-Knopf rechts oben auf jeder Seite inkl. Einheit, Sheet „Bug | Idee“, ein Textfeld, optional Bild; automatisch Technik, letzte Fehler (ohne Inhalte), Zustand der App ohne Gesundheits-/Körperdaten, vor dem Senden aufklappbar; Ablage nur am eigenen Server (Collection ohne API-Regeln, Go-Route, Export JSON), Datenschutz Fassung 11. Offen (Ideen): Meldungen in der App für den Betreiber anzeigen und als erledigt markieren; Entwurf über einen Neustart hinweg halten; offline in eine Warteschlange legen.
+- [x] **CI-Härtung** (freigegeben und gebaut 13. 12. 2026, Protokoll `docs/protokoll/2026-12-13-ci-haertung.md`): Dependabot, govulncheck, npm audit, gitleaks, Trivy, ESLint, svelte-check, Lighthouse CI, Bundle-Budget.
 
 - [x] **Freunde F8:** Registrierung über Einladung (`/registrieren`); bleibt gesperrt bis zu den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).
 - [ ] **iOS-Phase:** Anzeigename „Valo“ und neues App-Icon (`a-app-icon-1024.png`), danach PR C: Studio-Erkennung im Vordergrund und Live-Aktivität auf dem Sperrbildschirm. Konzept [`studio-ios-p17.md`](docs/konzepte/studio-ios-p17.md).
@@ -36,6 +38,8 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [ ] Pulsbasierte kcal und Körperfett in der Rechnung (nur mit am Original geprüfter Quelle).
 - [ ] Eigene Piktogramme für die Übungshilfe (Stufe 2 der Übungsmedien).
 - [ ] „Konto & Daten“ als eigene Unterseite der Einstellungen.
+- [ ] **SvelteKit 3 und Capacitor 9:** bis 31. 3. 2027 (Ablauf der Ausnahmen in `web/audit-allow.json`) umsteigen oder die Ausnahmen neu bewerten; Capacitor 9 mit der iOS-Phase.
+- [ ] **Erstaufruf verkleinern:** Die Startseite lädt 354 kB gzip vor (102 Module, Budget 390 in `web/bundle-budget.json`).
 
 ## Ideen
 

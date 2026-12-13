@@ -153,7 +153,7 @@ async function doFlush() {
 		// Inzwischen gelöscht (Konto gewechselt, Daten gelöscht)? Dann nicht mehr hochladen.
 		if (!readActivityQueue().some((x) => x.client_id === it.client_id)) continue;
 		if (it.user && it.user !== uid) continue; // Eintrag eines anderen Kontos (A12)
-		let rec = null;
+		let rec;
 		try {
 			try {
 				rec = await pb.collection('activities').create({ ...pick(it), user: uid });

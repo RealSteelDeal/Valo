@@ -394,7 +394,7 @@ test('ensureRoutines force (Standardplan als Wahl, E7): trotz archivierter Kopie
 	db.length = 0;
 	let n = 0;
 	const create = pb.collection('templates').create;
-	pb.collection = (name) => ({ create: async (d) => { if (++n === 2) { const e = new Error('kaputt'); e.status = 500; throw e; } return create(d); }, update: async (id, d) => ({ id, ...d }) });
+	pb.collection = () => ({ create: async (d) => { if (++n === 2) { const e = new Error('kaputt'); e.status = 500; throw e; } return create(d); }, update: async (id, d) => ({ id, ...d }) });
 	await assert.rejects(ensureRoutines({ exercises, templates }, { force: true }), (e) => e.created.length === 1 && e.created[0].key === 'gk.u.u1');
 });
 
