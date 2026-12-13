@@ -4,7 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 13. 12. 2026
 
-- **CI mit Sicherheits- und Qualitätschecks (nur Technik, nichts Sichtbares):** Jede PR prüft jetzt zusätzlich Lücken in Go-Code (govulncheck) und npm-Paketen (Ausnahmen begründet und befristet), Secrets in der ganzen Historie (gitleaks), das fertige Image (Trivy), ESLint und svelte-check ohne Warnungen, Bundle-Größe und Lighthouse gegen feste Budgets; Dependabot hält npm, Go, Actions und Basis-Images aktuell. Gefunden und behoben: eine Lücke in `golang.org/x/net`, Typfehler und tote CSS-Regeln, `aria-pressed` an Radio-Knöpfen, ungenutzter Code.
+- **CI mit Sicherheits- und Qualitätschecks (#153, nur Technik, nichts Sichtbares):** Jede PR prüft jetzt zusätzlich Lücken in Go-Code (govulncheck) und npm-Paketen (Ausnahmen begründet und befristet), Secrets in der ganzen Historie (gitleaks), das fertige Image (Trivy), ESLint und svelte-check ohne Warnungen, Bundle-Größe und Lighthouse gegen feste Budgets; Dependabot hält npm, Go, Actions und Basis-Images aktuell. Gefunden und behoben: eine Lücke in `golang.org/x/net`, Typfehler und tote CSS-Regeln, `aria-pressed` an Radio-Knöpfen, ungenutzter Code.
 - **Sicherungen prüfen sich selbst (nur Server):** Nach jeder Sicherung und bei jedem Start holt der Server die jüngste zurück, liest sie ganz und öffnet die Datenbank darin. `/api/about` nennt unter `backups` den Stand der jüngsten Sicherung (`last`), der zuletzt bestandenen Prüfung (`verified`) und, sobald eingerichtet, das Ziel außerhalb des VPS (`offsite`). Vorbereitung für die Sicherung in einem S3-Speicher; Ablauf und Wiederherstellung in [`docs/sicherung.md`](docs/sicherung.md).
 
 ## 11. 12. 2026
