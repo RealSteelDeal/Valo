@@ -19,6 +19,18 @@ const watchFirst = () => {
 	};
 	requestAnimationFrame(tick);
 };
+// Alle Texte der Ladezeile mit Zeitpunkt (der schnelle Start aus dem Cache am iPhone zeigte nur „Bereit“, 14. 12. 2026)
+const watchTexts = () => {
+	window.__introTexts = [];
+	const t0 = performance.now();
+	const seen = () => {
+		const s = document.querySelector('#tl-intro .t span');
+		if (!s) return;
+		const last = window.__introTexts.at(-1);
+		if (!last || last.text !== s.textContent) window.__introTexts.push({ text: s.textContent, at: Math.round(performance.now() - t0) });
+	};
+	new MutationObserver(seen).observe(document, { subtree: true, childList: true, characterData: true });
+};
 const introAnimations = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.animationName?.startsWith('tl-intro')).map((a) => a.animationName).sort());
 
 async function start(page, { install = true } = {}) {
@@ -26,6 +38,7 @@ async function start(page, { install = true } = {}) {
 	await login(page);
 	if (install) await page.addInitScript(standalone);
 	await page.addInitScript(watchFirst);
+	await page.addInitScript(watchTexts);
 }
 
 test('installiert: beginnt im Startbild, Puls, Name und Ladezeile, danach weg; beim Neuladen nicht noch einmal', async ({ page }) => {
@@ -52,6 +65,10 @@ test('installiert: beginnt im Startbild, Puls, Name und Ladezeile, danach weg; b
 	expect(pos.w).toBeGreaterThan(pos.m - 4);
 	expect(pos.t).toBeGreaterThan(pos.wb);
 	await expect(page.locator('#tl-intro .t span').first()).toHaveText('Bereit', { timeout: 4000 });
+	// jeder Schritt stand der Reihe nach da, auch wenn die App schneller fertig war, jeder mindestens 500 ms
+	const texts = await page.evaluate(() => window.__introTexts);
+	expect(texts.map((x) => x.text)).toEqual(['Wird geladen', 'Anmeldung prüfen', 'Daten abgleichen', 'Plan für heute laden', 'Bereit']);
+	for (let i = 2; i < texts.length; i++) expect(texts[i].at - texts[i - 1].at).toBeGreaterThanOrEqual(480);
 	// Darunter lädt die App ohne zu warten
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 6000 });
