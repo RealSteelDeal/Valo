@@ -121,7 +121,7 @@ test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholu
 	await expect(page.getByLabel('Wiederholungen Plank 2 Satz 1')).toHaveCount(0);
 	await page.getByLabel('Sekunden Unterarmstütz (Plank) Satz 1').fill('0');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page.getByRole('alert')).toContainText('markierten Felder');
+	await expect(page.getByRole('alert')).toContainText('Bitte prüfen: Unterarmstütz (Plank) Satz 1.');
 	await page.getByLabel('Sekunden Unterarmstütz (Plank) Satz 1').fill('30');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);
