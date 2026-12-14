@@ -44,7 +44,7 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	expect(await yOf()).toBe(y0);
 	expect((await neu.boundingBox()).height).toBe(h0);
 	await neu.getByRole('radio', { name: /^Ganzkörper A\/B/ }).click();
-	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 
 	const ab = sheet(page, 'Wochenplan anpassen?');
 	await expect(ab).toBeVisible();
@@ -128,7 +128,7 @@ test('Ganzkörper A/B: offline Hinweis, nichts angelegt', async ({ page, context
 	await login(page);
 	const neu = await openAB(page);
 	await context.setOffline(true);
-	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 	await expect(neu.getByRole('alert')).toHaveText('Routinen lassen sich nur mit Netz anlegen.');
 	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);
 	expect(db.templates).toHaveLength(2);
@@ -144,7 +144,7 @@ test('Ganzkörper A/B: scheitert die zweite Routine, wird die erste wieder archi
 	});
 	await login(page);
 	const neu = await openAB(page);
-	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 	await expect(neu.getByRole('alert')).toHaveText('Nicht angelegt: Server gerade nicht erreichbar – später noch einmal versuchen.');
 	expect(db.templates.map((t) => [t.name, t.archived])).toEqual([['Ganzkörper · Krafttag', undefined], ['Mittwoch · Ausdauer', undefined], ['Ganzkörper · Beine', true]]);
 	await expect(page.locator('.rcard')).toHaveCount(2);
@@ -161,7 +161,7 @@ test('Ganzkörper A/B: „Anlegen“ ist gesperrt, solange angelegt wird – ein
 	});
 	await login(page);
 	const neu = await openAB(page);
-	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 	const busy = neu.getByRole('button', { name: 'Legt an …' });
 	await expect(busy).toBeDisabled();
 	await expect(busy).toHaveAttribute('aria-busy', 'true');
@@ -211,10 +211,10 @@ for (const width of [390, 360]) {
 			expect(await loc.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 		};
 		const neu = await openAB(page);
-		await expect(neu.getByText(/^Namen:/)).toBeVisible();
+		await expect(neu.getByText(/^Legt „/)).toBeVisible();
 		await noScroll(neu);
 		expect(await small(neu)).toEqual([]);
-		await neu.getByRole('button', { name: 'Anlegen' }).click();
+		await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 		const ab = sheet(page, 'Wochenplan anpassen?');
 		await expect(ab.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
 		await noScroll(ab);

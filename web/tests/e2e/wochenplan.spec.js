@@ -89,7 +89,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expectRest(page, 'Samstag');
 
 	await page.goto('/verlauf');
-	await expect(page.locator('.now')).toContainText('Soll 88 min');
+	await expect(page.locator('.now')).toContainText('von 88 min');
 	await page.locator('#wochen > summary').click(); // Wochen im Detail als Akkordeon (V17 b)
 	const soll = await page.locator('tbody tr td:nth-child(3)').allTextContents();
 	expect(soll[0]).toMatch(/\/88$/);

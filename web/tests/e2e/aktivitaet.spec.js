@@ -368,7 +368,7 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 	await expect(kpi('Ausdauer').locator('.tl-kpi-value')).toHaveText('45\u00a0min');
 	await expect(kpi('Ausdauer').locator('.tl-kpi-sub').last()).toHaveText('davon 45\u00a0min sonstige Aktivitäten');
 	await expect(kpi('Kraft').locator('.tl-kpi-value')).toHaveText('0');
-	await expect(kpi('Kraft').locator('.tl-kpi-sub')).toHaveText(/^Soll \d/);
+	await expect(kpi('Kraft').locator('.tl-kpi-sub')).toHaveText(/^von \d/);
 	// Werte auf einer Linie (subgrid, N13); Zellen gleich hoch
 	const tops = await page.locator('.now .tl-kpi-value').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
 	expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);

@@ -65,7 +65,7 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	const week = card(page, 'Woche');
 	await expect(box(week, S24)).toHaveAttribute('aria-checked', 'false');
 	await expect(week).toContainText('Soll: Kraft 2 → 2 · Ausdauer 60 → 115 min');
-	await expect(week.getByText(/^Weitere Vorschläge \(\d\)$/)).toBeVisible(); // Hinweise ohne Änderung nach hinten
+	await expect(week.getByRole('heading')).toHaveText('Woche · 1 Vorschlag · 1 Hinweis'); // S17: Gruppen-Hinweise in einer Zeile, deshalb kein „Weitere Vorschläge“ mehr
 	await expect(page.getByText('Ohne Vorschläge: Mittwoch · Ausdauer')).toBeVisible();
 	// je Zeile nur „Warum?“ (Ablehnen im Warum-Sheet), keine Knopfreihe
 	await expect(gk.getByRole('button', { name: /^Nicht (jetzt|mehr vorschlagen)/ })).toHaveCount(0);

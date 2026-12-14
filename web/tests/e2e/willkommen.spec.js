@@ -132,7 +132,7 @@ test('Ohne Gesundheitsangaben (B): „Gesundheit“ entfällt, im Trainingsprofi
 	await h1(page, 'Deine Ziele');
 	await next(page);
 	await h1(page, 'Gesundheitsangaben');
-	await expect(page.getByText(/Widerruf jederzeit unter Einstellungen → Konto → Datenschutz/)).toBeVisible();
+	await expect(page.getByText(/Widerrufen kannst du jederzeit in den Einstellungen unter „Datenschutz“/)).toBeVisible();
 	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
 	expect(db.consent.map((c) => c.kind)).toEqual(['a']);
