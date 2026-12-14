@@ -226,9 +226,9 @@ export function reportErrorText(e) {
 	if (status === 0) return 'Nicht gesendet: keine Verbindung. Bitte noch einmal versuchen.';
 	if (status === 401) return 'Nicht gesendet: Bitte neu anmelden.';
 	if (status === 413) return 'Nicht gesendet: Das Bild ist zu groß.';
-	if (status === 429) return 'Höchstens 10 Meldungen je Stunde – bitte später noch einmal.';
-	if (status >= 500) return 'Server gerade nicht erreichbar. Bitte später noch einmal.';
-	return 'Senden hat nicht geklappt. Bitte später noch einmal.';
+	if (status === 429) return 'Höchstens 10 Meldungen je Stunde – in einer Stunde noch einmal versuchen.';
+	if (status >= 500) return 'Server gerade nicht erreichbar. Später noch einmal versuchen.';
+	return 'Nicht gesendet: Der Server hat die Meldung nicht angenommen. Später noch einmal versuchen.';
 }
 
 export const sendReport = (report, { client = pb } = {}) => client.send('/api/report', { method: 'POST', body: reportForm(report) });

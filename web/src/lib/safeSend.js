@@ -143,3 +143,14 @@ export const failReason = (e) => {
 	if (e?.name === 'TypeError' || e?.name === 'ClientResponseError') return UNKNOWN;
 	return e?.message || UNKNOWN;
 };
+
+/**
+ * Fehlertext für einen gescheiterten Schritt (UX-Prüfung S19): was nicht passiert ist, warum und was jetzt hilft.
+ * Nur ein echter Netzfehler heißt „Kein Netz“; Antworten des Servers und Programmfehler nennen ihren Grund
+ * (`failReason`). `what` ohne Satzzeichen am Ende, z. B. „Wochenplan nicht gespeichert“.
+ */
+export function failedText(what, e) {
+	if (reachedServer(e)) return 'Die Antwort kam nicht ganz an – ob es geklappt hat, ist unklar. Neu laden und prüfen.';
+	if (networkError(e)) return `Kein Netz – ${what}. Mit Netz noch einmal versuchen.`;
+	return `${what.charAt(0).toUpperCase()}${what.slice(1)}: ${failReason(e)}`;
+}

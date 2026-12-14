@@ -7,7 +7,7 @@
 	import { MUSCLES, muscleLabel } from './muscles.js';
 	import { coach, STRESS_TAGS } from './coach.js';
 	import { GEAR } from './gear.js';
-	import { failReason } from './safeSend.js';
+	import { failedText } from './safeSend.js';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import ChoiceCard from '$lib/ChoiceCard.svelte';
@@ -67,7 +67,7 @@
 			return;
 		}
 		if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-			msg = exercise ? 'Kein Netz – Änderung wird nicht gespeichert' : 'Kein Netz – Übung wird nicht angelegt';
+			msg = exercise ? 'Kein Netz – Änderung nicht gespeichert. Mit Netz noch einmal versuchen.' : 'Kein Netz – Übung nicht angelegt. Mit Netz noch einmal versuchen.';
 			return;
 		}
 		saving = true;
@@ -75,7 +75,7 @@
 			const rec = await saveExercise($state.snapshot(form), exercise);
 			onsaved?.(rec);
 		} catch (e) {
-			msg = !e?.status ? (exercise ? 'Kein Netz – Änderung wird nicht gespeichert' : 'Kein Netz – Übung wird nicht angelegt') : `Nicht gespeichert: ${failReason(e)}`;
+			msg = failedText(exercise ? 'Änderung nicht gespeichert' : 'Übung nicht angelegt', e);
 		}
 		saving = false;
 	}

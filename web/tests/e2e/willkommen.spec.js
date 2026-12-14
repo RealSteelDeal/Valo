@@ -257,7 +257,7 @@ test('Rückgängig des Standardplans ohne Verbindung zum Konto: nichts archivier
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(2);
 	await page.route('**/api/collections/users/records/**', (r) => (r.request().method() === 'PATCH' ? r.fulfill({ status: 503, json: { message: 'Wartung' } }) : r.fallback()));
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.locator('[data-undo-toast]')).toContainText('Kein Netz – nicht zurückgenommen');
+	await expect(page.locator('[data-undo-toast]')).toContainText('Nicht zurückgenommen: Server gerade nicht erreichbar');
 	expect(db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(2);
 	const ids = db.templates.filter((t) => t.user === 'u1').map((t) => t.id);
 	expect(db.user.notify.plan.filter((e) => e.routine).every((e) => ids.includes(e.routine))).toBe(true);

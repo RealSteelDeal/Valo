@@ -5,7 +5,7 @@
 // Betreiberangaben gesetzt sind; dazu Prüfen und Einlösen (F8). Rein bis auf die Aufrufe über `pb`.
 import { pb } from './pb.js';
 import { SERVER, isNative } from './platform.js';
-import { noConnection, reachedServer } from './safeSend.js';
+import { noConnection, reachedServer, failReason } from './safeSend.js';
 
 /** Alphabet der Codes wie backend/account/codes.go (ohne 0/O, 1/I/L, U). */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -115,7 +115,7 @@ export function inviteError(e) {
 	if (code === 'reset_forbidden') return 'Dieses Konto kann keine Codes zum Zurücksetzen erzeugen.';
 	if (code === 'reset_target') return 'Nur für Konten, die du eingeladen hast.';
 	if (code === 'invite_state') return 'Der Code ist schon verwendet oder abgelaufen.';
-	return 'Hat nicht geklappt – bitte später noch einmal versuchen.';
+	return `Hat nicht geklappt: ${failReason(e)}`;
 }
 
 export const loadInvites = () => pb.send('/api/invite/list', {});
@@ -138,7 +138,7 @@ export function resetError(e) {
 	if (data.password) return { field: 'password', text: data.password.message || 'Mindestens 10 Zeichen.' };
 	if (data.code?.code === 'reset_expired') return { field: 'code', text: 'Der Code ist abgelaufen – frag nach einem neuen.' };
 	if (data.code) return { field: 'code', text: 'Code oder E-Mail stimmt nicht.' };
-	return { field: null, text: 'Hat nicht geklappt – bitte später noch einmal versuchen.' };
+	return { field: null, text: `Hat nicht geklappt: ${failReason(e)}` };
 }
 
 // ---------- Registrierung (F8, Konzept 3.2) ----------
@@ -174,5 +174,5 @@ export function registerError(e) {
 	if (data.name) return { field: 'name', text: 'Höchstens 60 Zeichen.' };
 	if (data.consent?.code === 'consent_policy_outdated') return { field: null, text: 'Die Datenschutzerklärung wurde inzwischen geändert – bitte die Seite neu laden.' };
 	if (data.consent) return { field: 'consent', text: 'Ohne Einwilligung kann die App nichts speichern.' };
-	return { field: null, text: 'Hat nicht geklappt – bitte später noch einmal versuchen.' };
+	return { field: null, text: `Hat nicht geklappt: ${failReason(e)}` };
 }

@@ -77,7 +77,7 @@ test('Ungültige Werte werden markiert und nicht gespeichert', async ({ page }) 
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').press('Tab');
 	await expect(page.getByLabel('Wiederholungen Beinpresse Satz 1')).toHaveAttribute('aria-invalid', 'true');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page.getByRole('alert').filter({ hasText: 'Bitte die markierten' })).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(page.getByRole('alert').filter({ hasText: 'Bitte prüfen' })).toHaveText('Bitte prüfen: Beinpresse Satz 1.'); // nennt die Stelle (V16)
 	expect(db.batches).toHaveLength(0);
 });
 

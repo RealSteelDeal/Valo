@@ -10,7 +10,7 @@
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { failReason } from '$lib/safeSend';
+	import { failReason, failedText, networkError } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import {
 		coach, EXPERIENCE, WORK, MINUTES, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, LEGACY_SHOULDER, SIDES, RESTRICTION_KINDS,
@@ -31,7 +31,8 @@
 	import { changePlan } from '$lib/planActions';
 	import { createRoutines, archiveRoutine } from '$lib/routine';
 	import { chooseStandardPlan } from '$lib/onboard';
-	import { refreshPush, scheduleUploadCheck } from '$lib/push';
+	import { refreshPush, scheduleUploadCheck, pushSupport, deviceEnabled } from '$lib/push';
+	import { localEnabled } from '$lib/localNotify';
 	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { planForDay, routineFor, dayShort, WEEK_ORDER } from '$lib/schedule';
@@ -365,9 +366,9 @@
 				mark(true);
 				try {
 					await res.undo();
-				} catch {
+				} catch (e) {
 					mark(false);
-					toast.show('Kein Netz – nicht zurückgenommen');
+					toast.show(failedText('nicht zurückgenommen', e));
 					return;
 				}
 				goalLog.set(prevGoal);
@@ -383,7 +384,7 @@
 			// Teilfehler: schon Angelegtes archiviert createRoutines selbst; nach dem Anlegen gescheitert → zurücknehmen
 			if (made.length) await Promise.all(made.map((r) => archiveRoutine(r).catch(() => {})));
 			catalog = await loadCatalog();
-			msg = !e?.status ? noNet : `Nicht angelegt: ${failReason(e)}`;
+			msg = networkError(e) ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		} finally {
 			busy = false;
 		}
@@ -412,8 +413,8 @@
 				try {
 					kept = (await r.undo())?.kept;
 					if (wrote) onboarding.set(prevOnb?.state ? prevOnb : withOnboarding(prevOnb, { state: 'started', step: from }));
-				} catch {
-					toast.show('Kein Netz – nicht zurückgenommen');
+				} catch (e) {
+					toast.show(failedText('nicht zurückgenommen', e));
 					return;
 				}
 				refreshPush();
@@ -424,7 +425,7 @@
 			});
 		} catch (e) {
 			catalog = await loadCatalog();
-			msg = !e?.status ? noNet : `Nicht angelegt: ${failReason(e)}`;
+			msg = networkError(e) ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		} finally {
 			busy = false;
 		}
@@ -439,6 +440,14 @@
 			return { day, name: r?.name || '', time: e?.time || '' };
 		})
 	);
+	// Wozu die Uhrzeiten im Plan da sind (UX-Prüfung G-W20): ein Satz mit Link, solange auf diesem Gerät keine Mitteilungen
+	// an sind und es welche kann (im Browser ohne Installation führt der Link zur Anleitung in den Einstellungen)
+	const remindLink = $derived.by(() => {
+		if (step !== 'fertig' || !weekDone.some((w) => w.time)) return false;
+		const support = pushSupport();
+		if (support === 'none') return false;
+		return !(support === 'native' ? localEnabled() : support === 'ok' && deviceEnabled());
+	});
 	// Erfolgsmoment konkret (K42): was der Plan pro Woche vorsieht, Bonus-Tage zählen wie im Soll nicht mit
 	const planLine = $derived.by(() => {
 		const line = (list) => {
@@ -656,7 +665,7 @@
 			<section class="ob-body">
 				<div class="ob-q">
 					<p class="ob-qhead" id="ob-goal"><b>Was ist dir wichtig?</b>{@render info('goal', 'Ziele')}</p>
-					{@render why('Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77].', 'goal')}
+					{@render why('Im Planvorschlag verschieben Ziele nur Vorgaben. Gesundheit, Ausdauer und Gewicht ändern die Ausdauer-Minuten pro Woche [6][71]. Kraft ändert den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77].', 'goal')}
 					<div class="ob-chips ob-wrap" role="group" aria-labelledby="ob-goal">
 						{#each GOALS as g (g.key)}
 							<Chip check pressed={form.goals[g.key] > 0} onclick={() => goalToggle(g.key)}>{g.label}</Chip>
@@ -791,6 +800,7 @@
 					{/if}
 				</ul>
 				{#if !todayRoutine && nextTraining}<p class="ob-small">Nächste Einheit: {nextTraining}</p>{/if}
+				{#if remindLink}<p class="ob-small">Zu diesen Uhrzeiten kann dich die App erinnern. <a href="/einstellungen#mitteilungen">Mitteilungen einschalten</a></p>{/if}
 			</section>
 		{/if}
 

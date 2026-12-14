@@ -31,7 +31,9 @@
 	.arow { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--ink); text-decoration: none; }
 	.arow:active { background: var(--soft); }
 	.what { flex: 1; display: grid; gap: 1px; line-height: 1.35; min-width: 0; }
-	.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; }
+	/* wie SessionList: Datum immer rechts (G-W22) */
+	.top { display: flex; justify-content: space-between; align-items: baseline; column-gap: 8px; }
+	.top b { min-width: 0; overflow-wrap: anywhere; }
 	.what b { font-size: var(--fs-lg); }
 	.what small { font-size: var(--fs-sm); color: var(--mute); }
 	.when { white-space: nowrap; flex: none; }

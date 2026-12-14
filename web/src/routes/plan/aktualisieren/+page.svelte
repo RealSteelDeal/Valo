@@ -59,9 +59,9 @@
 	let why = $state(null);
 	let busy = $state(false);
 	let outcomes = $state(null); // Ergebnis des letzten Übernehmens: [{ id, ok, text, retry, recheck }]
-	let lastGroups = {}; // Gruppen des letzten Übernehmens je Routine-id bzw. 'w', für „Erneut speichern“
+	let lastGroups = {}; // Gruppen des letzten Übernehmens je Routine-id bzw. 'w', für „Erneut versuchen“
 	let barIn = $state(52); // Höhe der Speicherleiste (ohne Ränder): Rückgängig-Hinweis und Seitenende darüber
-	// Rückgängig des letzten Übernehmens, solange sein Hinweis steht: „Erneut speichern“ nimmt es mit auf
+	// Rückgängig des letzten Übernehmens, solange sein Hinweis steht: „Erneut versuchen“ nimmt es mit auf
 	let lastUndo = null; // { toast (Hinweis-Objekt), undo, applied }
 	let from = $state(''); // Herkunft (?von=soll: Tipp „Weniger Sätze als geplant“)
 	const toast = toaster();
@@ -166,10 +166,10 @@
 				failed.push(...(o.id === 'w' ? week : lastGroups[o.id].groups.flatMap((g) => g.changes)).map((x) => x.key));
 			}
 			outcomes = all.map((o) => ({ id: o.id, ...outcomeLine(o) }));
-			// Fehlgeschlagene Zeilen nicht wieder vorab anhaken: der Weg dafür ist „Erneut speichern“ (sonst zwei Knöpfe)
+			// Fehlgeschlagene Zeilen nicht wieder vorab anhaken: der Weg dafür ist „Erneut versuchen“ (sonst zwei Knöpfe)
 			picks = Object.fromEntries(failed.map((k) => [k, false]));
 			await reload();
-			// Ein Rückgängig für alles: nach „Erneut speichern“ auch das noch offene des ersten Durchgangs (zuletzt Gespeichertes zuerst)
+			// Ein Rückgängig für alles: nach „Erneut versuchen“ auch das noch offene des ersten Durchgangs (zuletzt Gespeichertes zuerst)
 			const undos = [res.undo, prev?.undo].filter(Boolean);
 			const applied = (res.applied || 0) + (prev?.applied || 0);
 			const text = doneText({ ...res, applied });
@@ -184,7 +184,7 @@
 					const errors = await undo();
 					outcomes = null;
 					await reload();
-					toast.show(errors ? 'Kein Netz – nicht alles zurückgenommen' : 'Zurückgenommen');
+					toast.show(errors ? 'Nicht alles zurückgenommen – bitte im Plan prüfen.' : 'Zurückgenommen');
 				});
 				lastUndo = { toast: toast.current, undo, applied };
 			} else {
@@ -298,7 +298,7 @@
 				{#each outcomes as o (o.id)}
 					<li class:fail={!o.ok}>
 						{#if o.ok}<span><OkText text={o.text} ok /></span>{:else}<span class="restx"><Info aria-hidden="true" />{o.text}</span>{/if}
-						{#if o.retry && online}<button class="retry" onclick={() => retry(o.id)} disabled={busy}>Erneut speichern</button>{/if}
+						{#if o.retry && online}<button class="retry" onclick={() => retry(o.id)} disabled={busy}>Erneut versuchen</button>{/if}
 					</li>
 				{/each}
 			</ul>

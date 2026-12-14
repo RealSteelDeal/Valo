@@ -129,7 +129,7 @@ test('Offline: Änderung am Wochenplan wird zurückgenommen, Soll bleibt', async
 	failWrites = true;
 	await openDay(page, 'Dienstag');
 	await sheet(page, 'Dienstag').getByRole('radio', { name: 'Kraft B' }).click();
-	await expect(page.locator('.toast')).toContainText('Kein Netz – Wochenplan nicht gespeichert');
+	await expect(page.locator('.toast')).toContainText('Wochenplan nicht gespeichert: Server gerade nicht erreichbar');
 	await page.keyboard.press('Escape');
 	await expect(dayRow(page, 'Dienstag')).toHaveCount(0);
 	await expectRest(page, 'Dienstag');

@@ -32,7 +32,7 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Bitte eine Art wählen.')).toBeVisible();
-	await expect(page.locator('.savebar .msg')).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(page.locator('.savebar .msg')).toHaveText('Bitte prüfen: Art.'); // nennt das Feld (V16)
 	expect(db.activities).toHaveLength(0);
 
 	await types(page).getByRole('radio', { name: 'Radfahren' }).click();

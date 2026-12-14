@@ -88,6 +88,9 @@
 	let formErr = $state(null); // { key, text }: Feld mit dem Fehler der letzten Prüfung, Text steht am Feld
 	// „Körperfett, Umfänge und mehr“: Textknopf statt Disclosure (Verschlanken N12, V8 b), Feldfehler öffnen ihn
 	let moreOpen = $state(false);
+	// Ausblenden ist selten (UX-Prüfung V35, Ebene 1 Regel 10): Augen-Knöpfe erst im Modus „Felder anpassen“
+	let adjusting = $state(false);
+	$effect(() => { if (!moreOpen) adjusting = false; });
 	let infoOpen = $state({}); // Blasen der Info-Knöpfe in „Weitere Werte“
 	const toast = toaster();
 
@@ -600,6 +603,7 @@
 				{#if moreOpen}<Minus aria-hidden="true" />{:else}<Plus aria-hidden="true" />{/if}Körperfett, Umfänge und mehr
 			</button>
 			<div class="more" id="more-fields" hidden={!moreOpen}>
+				{#if fields.length && !moreLocked}<div class="mtools"><button type="button" class="tl-textbtn" onclick={() => (adjusting = !adjusting)}>{adjusting ? 'Fertig' : 'Felder anpassen'}</button></div>{/if}
 				{#if fields.length}
 					<div class="grid2">
 						{#each fields as x (x.key)}
@@ -610,9 +614,9 @@
 										<label for="f-{x.key}">{fieldLabel(x)}</label>
 										{#if x.own}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}
 									</span>
-									{#if !moreLocked}<button type="button" class="rm" aria-label="{x.label} ausblenden" onclick={() => hideField(x)}><EyeOff aria-hidden="true" /></button>{/if}
+									{#if adjusting && !moreLocked}<button type="button" class="rm" aria-label="{x.label} ausblenden" onclick={() => hideField(x)}><EyeOff aria-hidden="true" /></button>{/if}
 								</div>
-								<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder={prev ? fmt(prev.value) : 'optional'} aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} />
+								<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder={prev ? `zuletzt ${fmt(prev.value)}` : 'optional'} aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} />
 								{#if formErr?.key === x.key}<small id="ferr" class="perr" role="alert">{formErr.text}</small>{/if}
 							</div>
 						{/each}
@@ -626,7 +630,7 @@
 					{#if ownFull}<p class="mute small">Höchstens {MORE_ACTIVE_MAX} eigene Messwerte – blende einen aus, um einen neuen anzulegen.</p>{/if}
 				{/if}
 				{#if hidden.length}
-					<Disclosure class="hiddenm" summary="Ausgeblendete Messwerte ({hidden.length})" style="--dc-size: 14px">
+					<Disclosure class="hiddenm" summary="Ausgeblendete Messwerte ({hidden.length})" style="--dc-size: var(--fs-md)">
 						<ul class="hlist">
 							{#each hidden as x (x.key)}
 								<li in:listIn out:listOut animate:listFlip>
@@ -739,7 +743,7 @@
 						</li>
 					{:else}
 						<li class="stepmore">
-							<Disclosure summary="Weitere Zwischenziele ({part.items.length})" style="--dc-size: 15px">
+							<Disclosure summary="Weitere Zwischenziele ({part.items.length})" style="--dc-size: var(--fs-base)">
 								<ol class="steps">
 									{#each part.items as m (m.kg)}{@render mileLine(m)}{/each}
 								</ol>
@@ -834,7 +838,7 @@
 		</div>
 	{/if}
 
-	<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: 15px">
+	<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: var(--fs-base)">
 		<ul class="method">
 			<li><b>Ø 7 Tage:</b> je Eintrag der Durchschnitt aller Einträge der 7 Tage bis zu diesem Tag. Glättet Schwankungen von Tag zu Tag.</li>
 			<li><b>Tempo und Prognose:</b> Ausgleichsgerade durch die Einträge der letzten 4 Wochen (ab 14 Tagen Abstand und 4 Einträgen). Die Prognose teilt den Rest bis zum Ziel durch dieses Tempo – nur, wenn es in die richtige Richtung geht. Eine Schätzung, keine Zusage.</li>
@@ -1047,6 +1051,7 @@
 	.rm :global(svg) { width: 18px; height: 18px; }
 	.fld input { width: 100%; min-width: 0; font-weight: 600; color: var(--ink); }
 	.addm { width: 100%; gap: 8px; margin-top: 4px; }
+	.mtools { display: flex; justify-content: flex-end; margin: -4px 0 4px; }
 	:global(details.hiddenm) { margin-top: 8px; }
 	.hlist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
 	.hlist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: var(--fs-base); }

@@ -881,7 +881,8 @@
 	}
 	/* fünf Segmente (seit „Ausdauer“): Schrift folgt der Breite, damit „Überblick“ und „Einheiten“ bei 360 px passen */
 	.tabs button { border: 0; background: transparent; padding: 0; font-size: clamp(12px, 3.4vw, 14px); min-width: 0; }
-	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--shadow-color); }
+	/* Gewähltes Segment auch im dunklen Theme erkennbar (UX-Prüfung V31): Rand wie das neutrale Segment, kräftigere Schrift */
+	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
 	.status { margin: 10px 0 0; }
 	:global(.sec-tip) { margin-top: 12px; }
 	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }

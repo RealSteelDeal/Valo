@@ -38,6 +38,7 @@
 	import InviteSettings from '$lib/InviteSettings.svelte';
 	import { loadInvites, showInvites, inviteTeaser } from '$lib/invite';
 	import { isLegacyAccount } from '$lib/legacy';
+	import { loadAbout } from '$lib/privacy';
 	import Users from '@lucide/svelte/icons/users';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { LockedError } from '$lib/userField';
@@ -512,6 +513,15 @@
 		progressField.set(withShow($state.snapshot(progressField.get()), on));
 	}
 	const tipsAccTeaser = $derived(`Tipps ${tipsLocked ? 'gesperrt' : tipsOn(tipsV) ? `an${hiddenTips ? ` · ${hiddenTips} ausgeblendet` : ''}` : 'aus'} · Erfolge ${showOn ? 'an' : 'aus'}`);
+	// Kontakt des Betreibers für „E-Mail ändern“ (UX-Prüfung K13): erst beim Aufklappen holen; ohne Angabe kein Verweis
+	// auf „Über die App“, dort stünde nur „Angaben folgen“ (Sackgasse)
+	let contact = $state(null);
+	$effect(() => {
+		if (!acc.anmeldung || contact !== null) return;
+		contact = '';
+		loadAbout().then((a) => { contact = typeof a?.operator?.contact === 'string' ? a.operator.contact.trim() : ''; });
+	});
+	const contactMail = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact || ''));
 	const kindsOn = $derived(TOGGLES.filter(([k]) => n[k]).length);
 	// Ohne Mitteilungen auf diesem Gerät (nicht installiert, Browser ohne) wirken die Arten noch nicht: kein „4 von 5 an“ (UX-Prüfung K10)
 	const noPush = $derived(support === 'install' || support === 'none');
@@ -643,7 +653,7 @@
 						<h4 class="tl-group-label">Apple Health</h4>
 						{#if healthOn}
 							<p class="on"><span class="dot" aria-hidden="true"></span>Verbunden</p>
-							<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer, geschätzten aktiven kcal und – mit Gurt – Pulsverlauf in Health. Spätere Änderungen oder Löschen hier erreichen Health nicht.</p>
+							<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer und geschätzten aktiven kcal in Health, mit Gurt auch mit Pulsverlauf. Spätere Änderungen oder Löschen hier erreichen Health nicht.</p>
 							{#if weightHint}
 								<p role="status">Health: <b>{String(weightHint.kg).replace('.', ',')} kg</b> vom {weightHint.date.toLocaleDateString('de-AT')} · Profil: {prof.weight_kg || '–'} kg</p>
 								<button onclick={takeWeight}>Gewicht übernehmen</button>
@@ -788,7 +798,11 @@
 		<Disclosure variant="teaser" id="anmeldung" level={3} icon={KeyRound} title="Anmeldung" teaser={email || 'E-Mail und Passwort'} flags={netFlag} bind:open={acc.anmeldung}>
 			<div class="acct">
 				<p class="mail"><span class="mute">E-Mail</span><b>{email}</b></p>
-				<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber – wende dich an ihn (Kontakt unter „Über die App“).</p>
+				{#if contact}
+					<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber. Schreib an {#if contactMail}<a href="mailto:{contact}">{contact}</a>{:else}{contact}{/if}.</p>
+				{:else}
+					<p class="mute">Die E-Mail-Adresse lässt sich hier noch nicht ändern.</p>
+				{/if}
 				<button class="secondary" disabled={!online} onclick={() => { pwMsg = ''; pwOpen = true; }}>Passwort ändern</button>
 				{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok saved /></p>{/if}
 				{#if canPasskey}<PasskeySettings {online} active={acc.anmeldung} />{/if}

@@ -287,7 +287,7 @@ test('Sehr großes Foto (6000 × 8000 px) wird verkleinert statt abzustürzen; u
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('button', { name: 'Foto hinzufügen' }).click();
 	await (await chooser).setFiles({ name: 'IMG_0002.heic', mimeType: 'image/heic', buffer: Buffer.from('ftypheic-kein-lesbares-bild') });
-	await expect(page.getByRole('alert')).toHaveText('Dieses Bildformat kann der Browser nicht lesen.');
+	await expect(page.getByRole('alert')).toHaveText('Dieses Bildformat kann die App nicht lesen. Bitte ein JPEG- oder PNG-Foto wählen.');
 	await expect(page.getByRole('dialog', { name: 'Foto speichern' })).toHaveCount(0);
 });
 

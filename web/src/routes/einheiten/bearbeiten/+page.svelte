@@ -35,7 +35,7 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	import ShareSheet from '$lib/ShareSheet.svelte';
 	import { fileOutMode } from '$lib/fileOut';
-	import { shareDataOf } from '$lib/edit';
+	import { shareDataOf, checkText } from '$lib/edit';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import { toaster } from '$lib/toast.svelte.js';
 	const toast = toaster();
@@ -87,6 +87,7 @@
 	let form = $state(null);
 	let original = $state(null);
 	let loadError = $state('');
+	let loadRetry = $state(false); // Ladefehler mit „Erneut versuchen“ (Netz, Server), sonst „Zur Liste“ (V14)
 	let saving = $state(false);
 	// Letzter Speicherversuch ohne jede Antwort (Status 0): ob der Batch ausgeführt ist, ist offen (Korrektur A3)
 	let unsure = false;
@@ -224,7 +225,10 @@
 				hrSession = loaded.session;
 				form = loaded.form;
 			} catch (e) {
-				loadError = e?.status === 404 ? 'Diese Einheit gibt es nicht mehr.' : 'Laden fehlgeschlagen – bearbeiten geht nur mit Netz.';
+				loadRetry = e?.status !== 404;
+				loadError = e?.status === 404 ? 'Diese Einheit wurde gelöscht.'
+					: noConnection(e) || !navigator.onLine ? 'Ohne Netz lässt sich die Einheit nicht laden. Mit Netz noch einmal versuchen.'
+					: `Die Einheit lädt gerade nicht. ${failReason(e)}`;
 				return;
 			}
 		}
@@ -285,7 +289,7 @@
 
 	/** Nach einem erfolglosen Speicherversuch das erste markierte Feld zeigen: vorher ist nichts rot, die Meldung allein hilft nicht. */
 	async function showFirstError() {
-		msg = 'Bitte die markierten Felder prüfen.';
+		msg = checkText(errors, form) || 'Bitte die markierten Felder prüfen.';
 		await tick();
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		document.querySelector('main [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
@@ -542,7 +546,10 @@
 	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back="/verlauf?tab=einheiten" backLabel="Zurück zur Liste" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
 
 	{#if loadError}
-		<p class="card errbox" role="alert">{loadError}</p>
+		<div class="card errbox" role="alert">
+			<p>{loadError}</p>
+			{#if loadRetry}<button class="secondary" onclick={() => { loadError = ''; load(); }}>Erneut versuchen</button>{:else}<a class="tl-textbtn" href="/verlauf?tab=einheiten">Zur Liste</a>{/if}
+		</div>
 	{:else if mode === 'new' && !form}
 		<section class="card fields">
 			<h2 class="what tl-card-title">Was hast du gemacht?</h2>
@@ -823,7 +830,8 @@
 <ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Ja, löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
 <style>
-	.errbox { margin-top: 20px; }
+	.errbox { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
+	.errbox p { margin: 0; }
 	.fields { display: grid; gap: 14px; margin-top: 18px; }
 	label, .field { display: grid; gap: 6px; font-size: var(--fs-base); }
 	label input, label textarea { width: 100%; }

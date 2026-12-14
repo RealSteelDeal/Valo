@@ -112,6 +112,10 @@ test('ausblenden mit Rückgängig, Werte bleiben, Standardwert ausblenden und wi
 	await login(page);
 	await openKoerper(page);
 	await expect(page.getByRole('button', { name: 'Gewicht ausblenden' })).toHaveCount(0);
+	// Ausblenden erst im Modus „Felder anpassen“ (V35)
+	await expect(page.getByRole('button', { name: 'Wade ausblenden' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Felder anpassen' }).click();
+	await expect(page.getByRole('button', { name: 'Gewicht ausblenden' })).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'Wade ausblenden' }).click();
 	await expect(page.getByRole('textbox', { name: 'Wade (cm)' })).toHaveCount(0);

@@ -39,8 +39,8 @@ test('Hinweisleiste: Texte deutsch, offline nur „Kein Netz“ (K30)', () => {
 });
 
 test('Hinweisleiste: Upload-Fehler deutsch nach Status, nie der rohe (englische) Text des SDK', () => {
-	assert.equal(uploadErrorText(400), 'Der Server hat die Einheit nicht angenommen.');
-	assert.equal(uploadErrorText(404), 'Der Server hat die Einheit nicht angenommen.');
+	assert.equal(uploadErrorText(400), 'Der Server hat die Einheit nicht angenommen. Im Verlauf öffnen und neu speichern.');
+	assert.equal(uploadErrorText(404), 'Der Server hat die Einheit nicht angenommen. Im Verlauf öffnen und neu speichern.');
 	assert.equal(uploadErrorText(401), 'Anmeldung abgelaufen – bitte neu anmelden.');
 	assert.equal(uploadErrorText(429), 'Gerade zu viele Anfragen – gleich noch einmal versuchen.');
 	assert.equal(uploadErrorText(500), 'Server gerade nicht erreichbar – später noch einmal versuchen.');

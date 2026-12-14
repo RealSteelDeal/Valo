@@ -54,7 +54,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await cardio.getByRole('button', { name: 'Dauer: 1 Minute weniger' }).click();
 	await expect(cardio.getByRole('textbox', { name: 'Dauer' })).toHaveValue('8');
 	await page.keyboard.press('Escape');
-	await expect(block(page, 'Aufwärmen').locator('.crow')).toHaveText('Rad · 8 min · Aufwärmen · 100 W');
+	await expect(block(page, 'Aufwärmen').locator('.crow')).toHaveText('Rad · 8 min · 100 W');
 	await settled(page);
 
 	// Ausdauer: 25 min Laufband gehen 5,5 km/h (kein Schalter „Zählt als Zone 2“ mehr: alle Cardio-Minuten zählen)
@@ -64,7 +64,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await cardio.getByRole('button', { name: 'Dauer: 5 Minuten mehr' }).click();
 	await expect(cardio.getByRole('switch', { name: /Zone 2/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');
-	await expect(block(page, 'Ausdauer').locator('.crow')).toHaveText('Laufband gehen · 25 min · Ausdauer · 5,5 km/h');
+	await expect(block(page, 'Ausdauer').locator('.crow')).toHaveText('Laufband gehen · 25 min · 5,5 km/h');
 	await settled(page);
 
 	// Übung über die Suche hinzufügen
@@ -110,7 +110,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer']);
 
 	// Block „Dehnen“ mit Hüftbeuger
-	await page.getByRole('button', { name: 'Block', exact: true }).click();
+	await page.getByRole('button', { name: 'Block hinzufügen', exact: true }).click();
 	await sheet(page, 'Block hinzufügen').getByRole('button', { name: /^Dehnen/ }).click();
 	await expect(picker.getByRole('button', { name: 'Dehnen' })).toHaveAttribute('aria-pressed', 'true');
 	await picker.getByRole('button', { name: /^Hüftbeuger-Dehnung/ }).click();
@@ -216,6 +216,10 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await expect(page.locator('.sorthint')).toBeVisible();
 	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
 	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
+	// Steht im Wochenplan: Rückfrage im selben Sheet, Fokus auf „Abbrechen“ (S41)
+	await expect(sheet(page, 'Mittwoch · Ausdauer').getByText('Sie steht im Wochenplan (Mi)')).toBeVisible();
+	await expect(sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Ja, löschen' }).click();
 	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
@@ -426,6 +430,7 @@ test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft he
 	// Rückgängig-Hinweis steht über der Leiste
 	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
 	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Ja, löschen' }).click();
 	await settled(page);
 	const t = await page.locator('.toast').boundingBox();
 	expect(t.y + t.height).toBeLessThanOrEqual(await top());

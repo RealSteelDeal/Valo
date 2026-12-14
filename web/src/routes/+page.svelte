@@ -40,7 +40,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
-	import { Badge } from '$lib/components/ui/badge';
 	import WeekRings from '$lib/WeekRings.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Zap from '@lucide/svelte/icons/zap';
@@ -607,7 +606,8 @@
 				<!-- nur der Upload-Stand: ob offline, sagt der Hinweis unten (keine Dublette, Einfach Regel 8) -->
 				<div class="sync wait" role="status">
 					<CloudUpload aria-hidden="true" />
-					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} aufs Hochladen</span>
+					<!-- ohne Netz sagt die Zeile auch, was passiert (G-W21); die Karte darunter trägt keinen eigenen Chip mehr -->
+					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} aufs Hochladen{#if !online}{', lädt mit Netz von selbst'}{/if}</span>
 				</div>
 			{:else}
 				<!-- D15 c: Wisch in --success-soft, bleibt bis zum Verlassen der Seite -->
@@ -660,7 +660,6 @@
 										<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
 										<b>{e.name}</b>
 										<small>{#each [...doneParts(e), ...(e.shoulder != null ? [`Schulter ${e.shoulder}`] : [])] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
-										{#if e.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 									</span>
 									<ChevronRight class="chev" aria-hidden="true" />
 								</a>

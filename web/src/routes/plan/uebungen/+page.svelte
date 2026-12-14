@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { failedText } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines, fromLegacy } from '$lib/data';
 	import { searchExercises, isOwn, KIND_FILTERS, archiveExercise, exerciseMetaParts } from '$lib/exercises';
 	import { coach, exerciseFlag } from '$lib/coach';
@@ -72,12 +73,12 @@
 				try {
 					await archiveExercise(ex, false);
 					ex.archived = false;
-				} catch {
-					toast.show('Kein Netz – nicht wiederhergestellt');
+				} catch (e) {
+					toast.show(failedText('nicht wiederhergestellt', e));
 				}
 			});
-		} catch {
-			toast.show('Löschen geht nur mit Netz.');
+		} catch (e) {
+			toast.show(failedText('nicht gelöscht', e));
 		}
 	}
 

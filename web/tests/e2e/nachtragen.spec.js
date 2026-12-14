@@ -170,7 +170,7 @@ test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch 
 	await page.evaluate(() => scrollTo(0, 0));
 	await expect(kg).not.toBeInViewport();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page.getByRole('alert').filter({ hasText: 'Bitte die markierten' })).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(page.getByRole('alert').filter({ hasText: 'Bitte prüfen' })).toHaveText(/^Bitte prüfen: .+ Satz \d.*\.$/); // nennt die Stellen (V16)
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(28);
 	await expect(kg).toBeInViewport();
 	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
@@ -255,7 +255,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await ru.locator('.extoggle').click();
 	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'false');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page.getByRole('alert').filter({ hasText: 'Bitte die markierten' })).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(page.getByRole('alert').filter({ hasText: 'Bitte prüfen' })).toHaveText(/^Bitte prüfen: Rudern.* Satz 1\.$/);
 	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'true');
 	await expect(ruReps).toHaveAttribute('aria-invalid', 'true');
 	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();

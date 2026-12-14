@@ -73,7 +73,7 @@ export function passkeyError(e) {
 	if (e?.name === 'InvalidStateError') return 'Auf diesem Gerät gibt es schon einen Passkey für dein Konto.';
 	if (e?.status === 0 || e?.isAbort) return 'Keine Verbindung – Passkeys brauchen Netz.';
 	if (e?.status >= 400 && e?.status < 500) return serverReason(e);
-	return 'Hat nicht geklappt. Bitte später noch einmal versuchen.';
+	return 'Passkey gerade nicht möglich – später noch einmal versuchen.';
 }
 
 const creds = (w = globalThis) => w.navigator.credentials;

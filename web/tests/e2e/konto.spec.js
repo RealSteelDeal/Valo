@@ -431,7 +431,7 @@ test('F4 Datenexport: Fortschritt, Datei mit allen Kategorien und Wartendem, ohn
 	db.exportLimit = false;
 	db.exportCut = true;
 	await box2.getByRole('button', { name: 'Erneut versuchen' }).click();
-	await expect(box2.getByRole('alert')).toHaveText('Der Export kam nicht vollständig an. Nochmal versuchen.');
+	await expect(box2.getByRole('alert')).toHaveText('Der Export kam nicht vollständig an. Noch einmal versuchen.');
 });
 
 test('F4 Kontowechsel: Rückfrage, solange Daten eines anderen Kontos warten; „online“ lädt nichts beim neuen Konto hoch', async ({ page }) => {

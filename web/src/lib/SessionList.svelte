@@ -229,8 +229,11 @@
 	.list li + li { border-top: 1px solid var(--line); }
 	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--ink); text-decoration: none; }
 	.list a:active { background: var(--soft); }
-	.what { flex: 1; display: grid; line-height: 1.35; }
-	.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; }
+	.what { flex: 1; display: grid; line-height: 1.35; min-width: 0; }
+	/* Datum immer rechts neben dem Namen, ein langer Name bricht in seiner Spalte um: gleiche Zeilenform für kurze
+	   („Kraft“) und lange Namen (UX-Prüfung G-W22; vorher rutschte das Datum nur bei langen in die zweite Zeile) */
+	.top { display: flex; justify-content: space-between; align-items: baseline; column-gap: 8px; }
+	.top b { min-width: 0; }
 	.what small { font-size: var(--fs-sm); color: var(--mute); }
 	.what b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.when { white-space: nowrap; flex: none; }

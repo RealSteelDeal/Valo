@@ -475,8 +475,10 @@ export const TIPS = [
 			const age = ageOf(ctx.profile, ctx.now);
 			return age != null && age >= 65
 				? {
+					// Die Empfehlung selbst steht im Plan-Check (dort passt sie zum Plan); hier nur der Verweis, keine Dublette (S10)
 					title: 'Ab 65: Gleichgewicht dazunehmen',
-					text: 'Die WHO empfiehlt ab 65 an mindestens 3 Tagen gemischtes Training mit Gleichgewicht und Kraft; Stürzen beugen vor allem Gleichgewichts- und Funktionsübungen vor.',
+					text: `Mit ${age} beugen vor allem Gleichgewichtsübungen Stürzen vor. Was die WHO dazu empfiehlt, steht im Plan-Check.`,
+					link: { href: '/plan#plan-check', label: 'Plan-Check ansehen' },
 					data: { lines: [`Alter laut Körperprofil: ${age}`] }
 				}
 				: null;
@@ -663,7 +665,7 @@ export const TIPS = [
 			if (ctx.running || ctx.entries.some((e) => dayKey(new Date(e.started)) === today) || planForDay(ctx.plan, ctx.now)) return null;
 			return {
 				title: 'Sitzen unterbrechen',
-				text: 'Steh zwischendurch auf und geh ein paar Schritte – jede Bewegung statt Sitzen zählt.',
+				text: 'Du arbeitest im Sitzen und hast heute keine Einheit. Steh zwischendurch auf und geh ein paar Schritte.',
 				data: { lines: ['Arbeit laut Trainingsprofil: sitzend', 'Heute keine Einheit und kein Trainingstag im Wochenplan'] }
 			};
 		}

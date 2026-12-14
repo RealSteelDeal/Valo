@@ -292,7 +292,7 @@
 			{#if flow === 'setup'}
 				<p class="mute">Am besten vier zufällige Wörter oder vom Passwort-Manager erzeugt. Nicht dein Login-Passwort.</p>
 			{:else if flow === 'rekey'}
-				<p>Für den Fall, dass du Passphrase und Code nicht mehr weißt: Die App erzeugt einen neuen Schlüssel, verschlüsselt deine Angaben und Fortschrittsfotos damit neu und gibt dir eine neue Passphrase und einen neuen Code.</p>
+				<p>Du weißt Passphrase und Code nicht mehr? Dann erzeugt die App einen neuen Schlüssel. Sie verschlüsselt deine Angaben und Fortschrittsfotos damit neu und gibt dir eine neue Passphrase und einen neuen Code.</p>
 				<p class="mute">Deine anderen Geräte fragen danach einmal nach der neuen Passphrase.</p>
 			{:else if flow === 'repass'}
 				<p>Du hast mit dem Wiederherstellungscode entsperrt. Leg eine neue Passphrase fest. Danach bekommst du auch einen neuen Code, weil du den bisherigen gerade benutzt hast.</p>
