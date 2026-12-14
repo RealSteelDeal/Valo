@@ -14,24 +14,14 @@ import (
 
 const msgSMTPLocked = "Solange der E-Mail-Code für das Dashboard an ist, bleibt SMTP an. Zum Abschalten am Server: admin mfa off."
 
-var (
-	otpMail = core.EmailTemplate{
-		Subject: "Valo: dein Anmeldecode",
-		Body: "<p>Hallo,</p>\n<p>dein Code für das Valo-Dashboard: <strong>{OTP}</strong></p>\n" +
-			"<p>Er gilt 3 Minuten. Hast du dich gerade nicht angemeldet, ändere bitte dein Superuser-Passwort.</p>",
-	}
-	alertMail = core.EmailTemplate{
-		Subject: "Valo: Anmeldung am Dashboard von einem neuen Gerät",
-		Body: "<p>Hallo,</p>\n<p>am Valo-Dashboard hat sich jemand von einem neuen Ort angemeldet:</p>\n<p><em>{ALERT_INFO}</em></p>\n" +
-			"<p>Warst du das nicht, ändere sofort dein Superuser-Passwort. Damit enden alle anderen Anmeldungen.</p>",
-	}
-)
-
 // Register: beim Start und nach jedem Speichern der Einstellungen MFA nachziehen; SMTP-Abschalten sperren.
 func Register(app core.App) {
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		if err := Ensure(e.App); err != nil {
 			e.App.Logger().Error("admin: MFA nicht eingeschaltet", "error", err)
+		}
+		if _, err := Mails(e.App); err != nil {
+			e.App.Logger().Error("admin: Mail-Vorlagen nicht gesetzt", "error", err)
 		}
 		return e.Next()
 	})
