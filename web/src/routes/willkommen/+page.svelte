@@ -37,7 +37,7 @@
 	import { planForDay, routineFor, dayShort, WEEK_ORDER } from '$lib/schedule';
 	import { hasOwnKraft, UPDATE_PATH } from '$lib/planentry';
 	import { CONSENT_TEXTS, loadConsent, readConsent, setConsent, hasA, hasB, consentStatus, bAllowed } from '$lib/consent';
-	import { onboarding, withOnboarding, stepsFor, nextStep, progressOf, resumeStep, profileEmpty, STAGE, STAGES, TITLES } from '$lib/onboarding';
+	import { onboarding, withOnboarding, stepsFor, nextStep, stageProgress, stagesIn, resumeStep, profileEmpty, TITLES } from '$lib/onboarding';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { toaster } from '$lib/toast.svelte.js';
 	import PageHeader from '$lib/PageHeader.svelte';
@@ -100,7 +100,8 @@
 	const list = $derived(routines(catalog.templates));
 	const bodyOk = $derived(legacy || consentA === true);
 	const steps = $derived(stepsFor({ mode, legacy, consentA, consentB, legacyB, profileEmpty: startEmpty, asked }));
-	const prog = $derived(progressOf(steps, step));
+	const prog = $derived(stageProgress(steps, step));
+	let dir = $state(0); // Richtung des letzten Schrittwechsels: 1 vor, -1 zurück (Übergang K40)
 	const restrictions = $derived(restrictionsDecided(coachV) ? coachV.restrictions : []);
 	const kraftDefault = $derived(defaultKraftDays({ experience: form.experience }));
 	const kraftView = $derived(form.kraft === '' ? String(kraftDefault) : String(form.kraft));
@@ -170,6 +171,9 @@
 		if (!next) return;
 		msg = '';
 		tried = false;
+		// Hinweis samt „Rückgängig“ gehört zum alten Schritt (G-W6): auf dem neuen würde er wie ein Rückgängig des Plans wirken
+		toast.clear();
+		dir = steps.indexOf(next) < steps.indexOf(step) ? -1 : 1;
 		step = next;
 		if (next !== 'fertig') persist({ state: 'started', step: next });
 		await tick();
@@ -370,10 +374,10 @@
 				if (withCoach) coach.set(prevCoach);
 				if (wrote) onboarding.set(prevOnb?.state ? prevOnb : withOnboarding(prevOnb, { state: 'started', step: 'plan' }));
 				const kept = (await Promise.allSettled(made.map((r) => archiveRoutine(r)))).some((x) => x.status === 'rejected');
-				if (kept) toast.show(KEPT_TEXT);
 				catalog = await loadCatalog();
 				done = null;
-				go('plan');
+				await go('plan'); // leert den Hinweis des alten Schritts, deshalb KEPT_TEXT erst danach
+				if (kept) toast.show(KEPT_TEXT);
 			});
 		} catch (e) {
 			// Teilfehler: schon Angelegtes archiviert createRoutines selbst; nach dem Anlegen gescheitert → zurücknehmen
@@ -412,11 +416,11 @@
 					toast.show('Kein Netz – nicht zurückgenommen');
 					return;
 				}
-				if (kept) toast.show(KEPT_TEXT);
 				refreshPush();
 				catalog = await loadCatalog();
 				done = null;
-				go(from);
+				await go(from);
+				if (kept) toast.show(KEPT_TEXT);
 			});
 		} catch (e) {
 			catalog = await loadCatalog();
@@ -435,6 +439,17 @@
 			return { day, name: r?.name || '', time: e?.time || '' };
 		})
 	);
+	// Erfolgsmoment konkret (K42): was der Plan pro Woche vorsieht, Bonus-Tage zählen wie im Soll nicht mit
+	const planLine = $derived.by(() => {
+		const line = (list) => {
+			const n = (kind) => list.filter((e) => e.kind === kind).length;
+			return [n('kraft') ? `${n('kraft')}× Kraft` : '', n('ausdauer') ? `${n('ausdauer')}× Ausdauer` : ''].filter(Boolean).join(' und ');
+		};
+		const soll = line(plan.filter((e) => !e.optional));
+		const bonus = line(plan.filter((e) => e.optional));
+		if (!soll) return bonus ? `${bonus} als Bonus pro Woche.` : '';
+		return `${soll} pro Woche${bonus ? `, dazu ${bonus} als Bonus` : ''}.`;
+	});
 	const todayRoutine = $derived.by(() => {
 		if (step !== 'fertig' || live.s) return null;
 		const e = planForDay(plan, new Date());
@@ -531,17 +546,20 @@
 	{/if}
 {/snippet}
 
-<main class="ob" data-step={ready ? step : undefined} data-onboarding={mode} aria-busy={!ready}>
+<main class="ob" data-step={ready ? step : undefined} data-dir={dir || undefined} data-onboarding={mode} aria-busy={!ready}>
 	{#if ready && coachLocked}
 		<PageHeader title="Plan einrichten" back={() => goto('/', { replaceState: true })} />
 		<LockedNote text="Fragen und Planvorschlag brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else if ready}
-		<PageHeader title={TITLES[step]} back={step === 'willkommen' || step === 'fertig' ? undefined : back} eyebrow={STAGE[step] === TITLES[step] ? undefined : STAGE[step]} bar={false} class="ob-head" />
+		<PageHeader title={TITLES[step]} back={step === 'willkommen' || step === 'fertig' ? undefined : back} bar={false} class="ob-head" />
 		{#if prog}
+			<!-- Eine Zählung (G-W7/K6): Etappen wie auf „Willkommen“, der Balken je Etappe ein Abschnitt -->
 			<div class="ob-top">
-				<span class="ob-count">Schritt {prog.n} von {prog.of}</span>
-				<button type="button" class="tl-textbtn ob-later" onclick={later}>Später</button>
-				<div class="ob-progress" role="progressbar" aria-label="Fortschritt" aria-valuemin="1" aria-valuemax={prog.of} aria-valuenow={prog.n}><i style:width="{(prog.n / prog.of) * 100}%"></i></div>
+				<span class="ob-count">Etappe {prog.at} von {prog.of}{#if prog.name !== TITLES[step]}{' · '}{prog.name}{/if}</span>
+				<button type="button" class="tl-textbtn ob-later" onclick={later}>{mode === 'first' ? 'Später einrichten' : 'Abbrechen'}</button>
+				<div class="ob-progress" role="progressbar" aria-label="Fortschritt" aria-valuemin="1" aria-valuemax={prog.of} aria-valuenow={prog.at} aria-valuetext="Etappe {prog.at} von {prog.of}: {prog.name}">
+					{#each prog.stages as s (s.name)}<span style:flex-grow={s.of}><i style:transform="scaleX({s.n / s.of})"></i></span>{/each}
+				</div>
 			</div>
 		{/if}
 
@@ -549,7 +567,7 @@
 			<section class="ob-body">
 				<p class="ob-lead">Fragen zu Zeit, Zielen und Geräten, alle freiwillig. Danach schlägt die App Routinen und einen Wochenplan vor.</p>
 				<ol class="ob-stages" aria-label="Etappen">
-					{#each STAGES as s, i (s)}<li><span class="ob-num" aria-hidden="true">{i + 1}</span>{s}</li>{/each}
+					{#each stagesIn(steps) as s, i (s)}<li><span class="ob-num" aria-hidden="true">{i + 1}</span>{s}</li>{/each}
 				</ol>
 				<p class="ob-note">Alles lässt sich später ändern. Überspringst du alles, startest du mit 2× Kraft und 1× Ausdauer pro Woche.</p>
 				<!-- Ohne Einwilligung A legt die App nichts an (F6, Server-Sperre): der Standardplan erst danach -->
@@ -760,7 +778,8 @@
 			</section>
 		{:else if step === 'fertig'}
 			<section class="ob-body">
-				<p class="ob-lead"><OkText ok saved text={done?.kind === 'standard' ? 'Standardplan angelegt. Alles lässt sich im Tab „Plan“ ändern.' : 'Routinen und Wochenplan sind angelegt.'} /></p>
+				<p class="ob-lead"><OkText ok saved text={[`${done?.kind === 'standard' ? 'Standardplan angelegt' : 'Routinen und Wochenplan angelegt'}${planLine ? ':' : '.'}`, planLine, todayRoutine ? `Heute ist ${todayRoutine.name} dran.` : ''].filter(Boolean).join(' ')} /></p>
+				{#if done?.kind === 'standard'}<p class="ob-small">Alles lässt sich im Tab „Plan“ ändern.</p>{/if}
 				<ul class="ob-week" data-week-done>
 					{#each weekDone.filter((w) => w.name) as w (w.day)}
 						<li data-day={w.day}><b>{dayShort(w.day)}</b><span>{w.name}</span>{#if w.time}<small>{w.time}</small>{/if}</li>
@@ -814,16 +833,25 @@
 
 <style>
 	.ob { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
-	/* Zurück-Knopf und Etappe in einer Zeile, der Titel darunter über die ganze Breite (sonst weitet ein langer Titel
-	   die Spalte des Knopfs und schiebt die Etappe aus dem Bild: waagrechter Überlauf bei 360/390 px). */
+	/* Zurück-Knopf in einer Zeile, der Titel darunter über die ganze Breite (sonst weitet ein langer Titel
+	   die Spalte des Knopfs: waagrechter Überlauf bei 360/390 px). */
 	.ob :global(.ob-head.tl-page-head--sub > .tl-page-title) { grid-column: 1 / -1; min-width: 0; }
-	.ob :global(.ob-head.tl-page-head--sub > .tl-page-eyebrow) { justify-self: end; text-align: end; }
 	.ob-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; margin-top: 4px; }
 	.ob-count { font-size: var(--fs-md); color: var(--mute); font-variant-numeric: tabular-nums; }
 	.ob-later { justify-self: end; }
-	.ob-progress { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--muted); border: 1px solid var(--control-border); overflow: hidden; }
-	.ob-progress i { display: block; height: 100%; background: var(--primary); }
+	.ob-progress { grid-column: 1 / -1; display: flex; gap: 4px; height: 6px; }
+	.ob-progress span { flex-basis: 0; border-radius: 3px; background: var(--muted); border: 1px solid var(--control-border); overflow: hidden; }
+	/* Füllen über transform (nur transform/opacity bewegen, Konzept Animationen) */
+	.ob-progress i { display: block; height: 100%; background: var(--primary); transform-origin: left; transition: transform 200ms var(--ease-out); }
 	.ob-body { display: grid; gap: var(--section-gap); margin-top: var(--section-gap); }
+	/* Schrittwechsel (K40): Inhalt kommt 10 px aus der Richtung des Wechsels, wie ein Seitenwechsel im Kleinen */
+	.ob[data-dir] .ob-body { animation: ob-step-in 200ms var(--ease-out) backwards; }
+	.ob[data-dir='-1'] .ob-body { --ob-from: -10px; }
+	@keyframes ob-step-in { from { opacity: 0; transform: translateX(var(--ob-from, 10px)); } }
+	@media (prefers-reduced-motion: reduce) {
+		.ob-progress i { transition: none; }
+		.ob[data-dir] .ob-body { animation: none; }
+	}
 	.ob-lead { margin: 0; font-size: var(--fs-xl); line-height: 1.45; }
 	.ob-note, .ob-small { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--mute); }
 	.ob-text { margin: 0; font-size: var(--fs-base); line-height: 1.5; }

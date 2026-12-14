@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -55,6 +55,7 @@ test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async
 	} });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
+	await startEditing(page);
 	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: '6 – schwer' }).click();
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);
@@ -89,6 +90,7 @@ test('Satzarten vom Server: Liste zählt nur Arbeitssätze, Bearbeiten lässt Sa
 	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list li').first()).toContainText('Sätze 2/14');
 	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await startEditing(page);
 	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: '6 – schwer' }).click();
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);

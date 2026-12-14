@@ -318,3 +318,25 @@ export function catchUp({ entries = [], plan = [], list = [], now = new Date(), 
 		skipText: total > 1 ? `Diese Woche dann ${total - 1}× Kraft statt ${total}×.` : 'Diese Woche dann ohne Kraft.'
 	};
 }
+
+/** (G) Ab so vielen Minuten nach der Planzeit gilt der heutige Termin als „spät“ (UX-Prüfung G-W23). */
+export const LATE_AFTER_MIN = 120;
+
+/**
+ * Heute geplant, aber die Planzeit ist lange vorbei (G-W23): Start soll am Abend nicht aussehen wie am Morgen.
+ * → null oder { eyebrow, note }. Den Satz „umplanen“ nur, wenn Start morgen wirklich die Zeile „ausgefallen“ zeigt
+ * (`catchUp` für morgen nennt diesen Tag); sonst ohne Versprechen.
+ */
+export function lateToday({ entry, entries = [], plan = [], list = [], now = new Date(), since = null }) {
+	const m = /^(\d{1,2}):(\d{2})$/.exec(entry?.time || '');
+	if (!m) return null;
+	const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +m[1], +m[2]);
+	if (now - at < LATE_AFTER_MIN * 60000) return null;
+	const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9);
+	const next = weekStart(tomorrow).getTime() === weekStart(now).getTime() ? catchUp({ entries, plan, list, now: tomorrow, since }) : null;
+	const movable = next?.miss && dayKey(next.miss.date) === dayKey(now);
+	return {
+		eyebrow: `Heute · geplant ${entry.time}`,
+		note: movable ? 'Schaffst du es heute noch? Sonst kannst du die Einheit morgen auf einen anderen Tag legen.' : 'Schaffst du es heute noch? Sonst geht es beim nächsten Termin weiter.'
+	};
+}

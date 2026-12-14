@@ -3,7 +3,8 @@
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad, routines } from '$lib/data';
-	import { nextPlanned } from '$lib/today';
+	import { nextPlanned, weekDays } from '$lib/today';
+	import { parsePbDate } from '$lib/legacy.js';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
 	import { isWork, isWarmup, isDrop, countsToVolume, effortText, setVsLast } from '$lib/sets';
@@ -85,7 +86,7 @@
 	import Timer from '@lucide/svelte/icons/timer';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
-	import { cachedStatsData, loadStatsData, buildEntries, knownEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
+	import { cachedStatsData, loadStatsData, buildEntries, knownEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
 	import { monthCelebration, planDaysOf } from '$lib/monthTask';
@@ -1373,24 +1374,14 @@
 		}
 	}
 
-	// Karte „Diese Woche“ der Zusammenfassung (Refresh 8. 12. 2026, „Woche hakt ab“): Tage Mo–So mit Einheit (Art),
-	// der Tag dieser Einheit, Kraft und Ausdauer gegen das Soll und die Serie; gerechnet wie Start (weekSummary, streakFor).
+	// Karte „Diese Woche“ der Zusammenfassung (Refresh 8. 12. 2026, „Woche hakt ab“): derselbe Kalender wie auf Start
+	// (`weekDays`: Datum, geplante und erledigte Tage, Ruhetage; UX-Prüfung G-W10), der Tag dieser Einheit, Kraft und
+	// Ausdauer gegen das Soll und die Serie; gerechnet wie Start (weekSummary, streakFor).
 	function weekCardOf({ after, at, now, opts }) {
 		const w = weekSummary(after, { goal: opts.goal, now: at, weeks: 1, activities: opts.activities }).at(-1);
-		const mon = weekStart(at);
-		const key = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-		const kinds = {};
-		for (const e of after) {
-			const d = new Date(String(e.started).replace(' ', 'T'));
-			if (d < mon || d - mon >= 7 * 864e5) continue;
-			const k = key(d);
-			if (kinds[k] !== 'kraft') kinds[k] = e.kind === 'kraft' ? 'kraft' : 'ausdauer';
-		}
-		const days = Array.from({ length: 7 }, (_, i) => {
-			const d = new Date(mon);
-			d.setDate(d.getDate() + i);
-			return { kind: kinds[key(d)] || '', today: key(d) === key(at) };
-		});
+		const created = parsePbDate(pb.authStore.record?.created);
+		const since = Number.isFinite(created) ? new Date(created) : null;
+		const days = weekDays({ entries: after, plan: readNotify().plan, list: routines(catalog.templates), now: at, activities: opts.activities, since });
 		return { days, kraft: w.kraft, kraftSoll: w.kraftSoll, zone2: Math.round(w.zone2 || 0), soll: w.soll || 0, streak: streakFor(after, { goal: opts.goal, now, paused: opts.paused }) };
 	}
 

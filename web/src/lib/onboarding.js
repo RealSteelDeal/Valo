@@ -12,7 +12,6 @@ export const ONBOARDING_STATES = ['started', 'later', 'done', 'standard'];
 export const STEPS = ['willkommen', 'daten', 'ueber', 'training', 'ziele', 'gesundheitsangaben', 'gesundheit', 'plan', 'fertig'];
 /** Etappe je Bildschirm (Kopfzeile), Konzept 4.3. */
 export const STAGE = { daten: 'Über dich', ueber: 'Über dich', training: 'Training', ziele: 'Training', gesundheitsangaben: 'Gesundheit', gesundheit: 'Gesundheit', plan: 'Dein Plan' };
-export const STAGES = ['Über dich', 'Training', 'Gesundheit', 'Dein Plan'];
 export const TITLES = {
 	willkommen: 'Willkommen', daten: 'Deine Daten', ueber: 'Über dich', training: 'Erfahrung und Zeit', ziele: 'Deine Ziele',
 	gesundheitsangaben: 'Gesundheitsangaben', gesundheit: 'Gesundheit', plan: 'Dein Plan', fertig: 'Dein Plan steht'
@@ -110,12 +109,26 @@ export function nextStep(steps, step, dir = 1) {
 	return (dir > 0 ? list[0] : list.at(-1)) || null;
 }
 
-/** „Schritt n von N“: gezählt werden die Bildschirme ohne Willkommen und Fertig (Konzept 4.3). */
-export function progressOf(steps, step) {
-	const counted = steps.filter((s) => s !== 'willkommen' && s !== 'fertig');
+/**
+ * Fortschritt nach Etappen (UX-Prüfung G-W7/K6): eine Zählung für Kopf und Balken. `stages` = Etappen des Ablaufs mit
+ * Anzahl der Bildschirme (`of`) und davon erledigt bzw. gerade offen (`n`); `at` = laufende Etappe ab 1.
+ */
+export function stageProgress(steps, step) {
+	const counted = steps.filter((s) => STAGE[s]);
 	const i = counted.indexOf(step);
-	return i < 0 ? null : { n: i + 1, of: counted.length };
+	if (i < 0) return null;
+	const stages = [];
+	counted.forEach((s, k) => {
+		let st = stages.find((x) => x.name === STAGE[s]);
+		if (!st) stages.push((st = { name: STAGE[s], of: 0, n: 0 }));
+		st.of += 1;
+		if (k <= i) st.n += 1;
+	});
+	return { stages, at: stages.findIndex((x) => x.name === STAGE[step]) + 1, of: stages.length, name: STAGE[step] };
 }
+
+/** Etappen, die der Ablauf wirklich zeigt (Liste auf „Willkommen“). */
+export const stagesIn = (steps) => [...new Set(steps.map((s) => STAGE[s]).filter(Boolean))];
 
 /** Fortsetzen beim gespeicherten Schritt, sofern er im Ablauf noch vorkommt (sonst beim ersten). */
 export const resumeStep = (steps, saved) => (saved && saved !== 'fertig' && steps.includes(saved) ? saved : steps[0]);

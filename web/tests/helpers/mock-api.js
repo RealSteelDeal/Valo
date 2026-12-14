@@ -928,3 +928,9 @@ export async function touchDrag(page, { x, y, dx = 0, dy = 0, steps = 10, ms = 2
 	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await cdp.detach();
 }
+
+/** Gespeicherte Einheit öffnet als Leseansicht (UX-Prüfung G-W15): „Bearbeiten“ zeigt das Formular. */
+export async function startEditing(page) {
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await page.getByRole('heading', { level: 1, name: 'Einheit bearbeiten' }).waitFor();
+}

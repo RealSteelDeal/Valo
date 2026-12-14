@@ -128,9 +128,13 @@
 		paused: paused(k)
 	})));
 	const nextSerie = $derived(showAchievements(prog) ? miles.find((m) => m.series === 'serie' && !m.reached) || null : null);
+	// Noch keine geschaffte Woche und keine Serie (V7): die Karte „Diese Woche“ zuerst, die Serie darunter mit dem Satz,
+	// wie sie startet, statt sechs leerer Ringe als Mahnung oben
+	const noSeries = $derived(!showStreak && !pathWeeks.some((k) => k.rings.met));
 	const pathNote = $derived.by(() => {
 		// Gold erklären nur, wenn ein Ring gold ist; Gold heißt Kraft-Soll (Serie), nicht „Woche geschafft“ (Prüfung 14. 12., G-W2/V7)
 		const parts = pathWeeks.some((k) => k.rings.met) ? ['Gold: Kraft-Soll der Woche geschafft.'] : [];
+		if (noSeries && now?.kraftSoll) parts.push(`Schaffst du diese Woche ${now.kraftSoll}× Kraft, startet deine Serie.`);
 		if (nextSerie) {
 			const r = remaining(nextSerie);
 			parts.push(`Noch ${r} ${r === 1 ? 'Woche' : 'Wochen'} bis zur Medaille „${milestoneName(nextSerie)}“.`);
@@ -468,6 +472,7 @@
 				<!-- Desktop: Serienpfad, Woche und Erfolge links, Diagramm und Details rechts (Mockup DeskV) -->
 				<div class="tl-cols"><div class="tl-col">
 				<!-- Serienpfad → Woche → Erfolge → Akkordeons (Verlauf „Mischung aus 2 und 3“, Entscheidung 7. 12. 2026) -->
+				{#snippet seriesCard()}
 				<section class="card series" data-testid="series-path">
 					{#if showStreak}
 						<!-- Kopf als Zeile „Serie“ (A21, Ebene 2): einziger Einstieg in „Serie pausieren“ -->
@@ -498,6 +503,8 @@
 					</ol>
 					{#if pathNote}<p class="pnote">{pathNote}</p>{/if}
 				</section>
+				{/snippet}
+				{#if !noSeries}{@render seriesCard()}{/if}
 
 				<section class="card now" data-week={now.key}>
 					<div class="nhead">
@@ -510,6 +517,8 @@
 					<KpiRow items={weekKpis} class="wkpis" />
 					<p class="wmore">{whoNote(now.soll)}</p>
 				</section>
+
+				{#if noSeries}{@render seriesCard()}{/if}
 
 				{#if milesSum || yearRow || monthRowV}
 					<section class="card achieve">

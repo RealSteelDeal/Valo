@@ -26,10 +26,10 @@
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
-	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekSentence } from '$lib/stats';
+	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekSentence, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, weekOpenSentence, nextPlanned, weekRings, weekStatus, catchUp } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, weekOpenSentence, nextPlanned, weekRings, weekStatus, catchUp, lateToday } from '$lib/today';
 	import { withOnce } from '$lib/schedule';
 	import { changePlan } from '$lib/planActions';
 	import { toaster } from '$lib/toast.svelte.js';
@@ -179,6 +179,9 @@
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today }));
 	const todayEntry = $derived(todayState.next?.entry || null);
+	const usedBefore = $derived(entries.some((e) => new Date(e.started) < weekStart(today)));
+	// Abends nach dem geplanten Termin (G-W23): Überzeile „geplant 16:00“ und ein Satz, was jetzt noch geht
+	const late = $derived(todayEntry ? lateToday({ entry: todayEntry, entries, plan, list: shown, now: today, since }) : null);
 	// Steht die jüngste Einheit schon auf der Karte „Erledigt“, entfällt die Zeile „Zuletzt“ (keine Dublette, Korrektur B6)
 	const lastOnCard = $derived(!!last && todayState.done.some((x) => x.done === last));
 	// Neues Konto ohne eigene Routine („Später“, offline ohne Entscheidung): Karte „Plan einrichten“ an der Stelle der
@@ -680,12 +683,13 @@
 						<div class="tpl-head">
 							<KindIcon kind={todayRoutine.kind} />
 							<div class="grid gap-1">
-								<p class="tl-eyebrow">Heute · {todayEntry.time}</p>
+								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
 								<h3>{todayRoutine.name}</h3>
 								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
+						{#if late && !live.s}<p class="flow" data-testid="late-note">{late.note}</p>{/if}
 						{#if live.s}
 							<!-- Läuft eine Einheit, ist „fortsetzen“ oben die einzige Hauptaktion: hier nur eine Textzeile (Einfach 3.1) -->
 							<p class="livenote" role="note">{runningToday ? 'Läuft gerade – oben fortsetzen.' : 'Andere Einheit läuft – erst abschließen, dann starten.'}</p>
@@ -754,8 +758,9 @@
 						</li>
 					{/each}
 				</ol>
-				<!-- Legende der Tageskreise (Prüfung C7); Screenreader hören es schon am Tag -->
-				{#if days.some((d) => d.planned || d.kind)}
+				<!-- Legende der Tageskreise (Prüfung C7) nur in der ersten Woche mit Einheiten; danach kennt man die Zeichen (S29).
+				     Screenreader hören es ohnehin am Tag. -->
+				{#if !usedBefore && days.some((d) => d.planned || d.kind)}
 					<p class="dlegend" aria-hidden="true">
 						{#if days.some((d) => d.planned === 'kraft')}<span class="lg" data-lg="kraft">Kraft geplant</span>{/if}
 						{#if days.some((d) => d.planned === 'ausdauer')}<span class="lg" data-lg="ausdauer">Ausdauer geplant</span>{/if}
@@ -768,7 +773,8 @@
 				{:else if rings}
 					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer, in der Mitte die Serie; daneben Werte und ein Satz -->
 					<div class="wrings">
-						<WeekRings {rings} {streak} paused={!!pausedTo} {show} />
+						<!-- leerer grauer Ring erst, wenn er etwas zeigt: ein Wert dieser Woche oder die Serie in der Mitte (S29) -->
+						{#if rings.kraft || rings.ausdauer || streak || pausedTo}<WeekRings {rings} {streak} paused={!!pausedTo} {show} />{/if}
 						<div class="wlegend">
 							<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}>{part}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>
 							{#if wstatus}<p class="wstat" data-testid="week-status">{wstatus}</p>{/if}

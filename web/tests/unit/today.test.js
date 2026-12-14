@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, planSentence, weekOpenSentence, nextPlanned, shortName } from '../../src/lib/today.js';
+import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, planSentence, weekOpenSentence, nextPlanned, shortName, lateToday } from '../../src/lib/today.js';
 import { buildEntries } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
@@ -266,4 +266,19 @@ test('Kopf neben der Karte „Als Nächstes“: nur der Rest der Woche, kein zwe
 	assert.equal(weekOpenSentence({ plan: week, list: rlist, now: new Date(2026, 11, 9, 9), entries: done }), 'Diese Woche noch 1 Einheit.');
 	// Rest der Woche verpasst: der nächste Termin liegt in der nächsten Woche, die Karte nennt ihn
 	assert.equal(weekOpenSentence({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9), entries: done }), '');
+});
+
+test('lateToday: erst 2 h nach der Planzeit, umplanen nur, wenn Start es morgen anbietet (G-W23)', () => {
+	const e = plan[0];
+	assert.equal(lateToday({ entry: e, plan, list, now: new Date(2026, 11, 3, 17, 59) }), null);
+	assert.deepEqual(lateToday({ entry: e, plan, list, now: NOW }), {
+		eyebrow: 'Heute · geplant 16:00',
+		note: 'Schaffst du es heute noch? Sonst kannst du die Einheit morgen auf einen anderen Tag legen.'
+	});
+	// Ausdauer bietet Start nicht zum Umplanen an, Sonntag ist das Ende der Woche
+	const ausPlan = [{ day: 4, time: '08:00', kind: 'ausdauer', routine: 'r_aus' }];
+	assert.equal(lateToday({ entry: ausPlan[0], plan: ausPlan, list, now: NOW }).note, 'Schaffst du es heute noch? Sonst geht es beim nächsten Termin weiter.');
+	const sunPlan = [{ day: 0, time: '10:00', kind: 'kraft', routine: 'r_gk' }];
+	assert.equal(lateToday({ entry: sunPlan[0], plan: sunPlan, list, now: new Date(2026, 11, 6, 20, 30) }).note, 'Schaffst du es heute noch? Sonst geht es beim nächsten Termin weiter.');
+	assert.equal(lateToday({ entry: { time: '' }, plan, list, now: NOW }), null);
 });

@@ -386,7 +386,7 @@ Ziele werden nur in `suggestPlan` gelesen (rein, lokal) und verschieben nur Vorg
 
 Rahmen:
 - eigene Seite **`/willkommen`**, vorgerendert, ohne TabBar (`nav.js`)
-- Kopf mit Zurück, Etappe (Über dich · Training · Gesundheit · Dein Plan), Fortschritt „Schritt n von 6“ (zählt die Bildschirme 2–7) samt Balken und „Später“
+- (Revision UX-Prüfung 14. 12. 2026, G-W7/K6: eine Zählung „Etappe n von N“ mit Balken je Etappe statt Etappe und „Schritt n von 6“ nebeneinander; „Später einrichten“ statt „Später“.) Kopf mit Zurück, Etappe (Über dich · Training · Gesundheit · Dein Plan), Fortschritt „Schritt n von 6“ (zählt die Bildschirme 2–7) samt Balken und „Später“
 - je Bildschirm 1–4 Fragen, Hauptknopf „Weiter“, zweiter Knopf „Überspringen“
 - Ebene 2 je Schritt: „Warum fragen wir das?“ (`Disclosure` info + `CiteText`). Ebene 3: alles Übrige in den Einstellungen.
 - Eine Vorgabe, die nur angezeigt und nicht geändert wurde, wird nicht gespeichert (G). So bleiben z. B. die Ausdauertage „ohne Angabe“, und das Ausdauer-Wochenziel kann die Vorgabe bestimmen (Z3).

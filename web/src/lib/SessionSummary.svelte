@@ -23,6 +23,7 @@
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
 	import { METRICS } from './cardioStats.js';
 	import { cachedCatalog } from './data.js';
+	import { outsideText } from './today.js';
 	import ShareSheet from './ShareSheet.svelte';
 	import { fileOutMode } from './fileOut.js';
 	import Share2 from '@lucide/svelte/icons/share-2';
@@ -36,7 +37,6 @@
 	const setDiff = sum?.prevSets != null ? sum.sets - sum.prevSets : null;
 	const verdict = setDiff == null || setDiff < 0 ? '' : setDiff === 0 ? 'Gleich viele Sätze wie beim letzten Mal.' : `${setDiff} ${setDiff === 1 ? 'Satz' : 'Sätze'} mehr als beim letzten Mal.`;
 	const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-	const DAYS_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 	const dayEls = [];
 	let outbox = $state(readOutbox());
 	const waiting = $derived(!!sum && outbox.some((o) => o.client_id === sum.client_id));
@@ -265,9 +265,10 @@
 				</div>
 				<ol class="wkdays">
 					{#each wk.days as d, i (i)}
-						<li class:today={d.today} data-kind={d.kind} aria-label="{DAYS_LONG[i]}{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}` : ''}{d.today ? ', heute' : ''}">
+						<!-- wie der Kalender auf Start (G-W10): Datum, geplant gestrichelt in der Farbe der Art, Ruhetage neutral -->
+						<li class:today={d.today} data-kind={d.kind} data-planned={d.planned || undefined} data-before={d.before ? '' : undefined} aria-label="{d.label ?? DAYS[i]} {d.date ?? ''}.{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}{d.today ? ', heute' : ''}">
 							<span class="wkd" aria-hidden="true">{DAYS[i]}</span>
-							<span class="wkc" aria-hidden="true" bind:this={dayEls[i]}>{#if d.kind}<Check />{/if}</span>
+							<span class="wkc" aria-hidden="true" bind:this={dayEls[i]}>{#if d.kind}<Check />{:else}{d.date ?? ''}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
 						</li>
 					{/each}
 				</ol>
@@ -384,10 +385,16 @@
 	.wkdays { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 	.wkdays li { display: grid; justify-items: center; gap: 4px; }
 	.wkd { font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); }
-	.today .wkd { color: var(--foreground); }
-	/* erledigt getönt mit Häkchen wie der Kalender auf Start (N7), offen gestrichelt */
-	.wkc { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1.5px dashed var(--control-border); color: var(--primary-ink); }
-	[data-kind='kraft'] .wkc { border: 2px solid var(--primary); background: var(--primary-soft); }
+	.today .wkd { color: var(--ink); font-weight: 800; }
+	/* wie der Kalender auf Start: Ruhetag neutral mit Datum, geplant gestrichelt in der Farbe der Art, erledigt getönt
+	   mit Häkchen (N7), durchgezogen auch an einem geplanten Tag */
+	.wkc { position: relative; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 2px solid transparent; background: var(--soft); font: 600 var(--fs-sm) var(--font-sans); color: var(--foreground); }
+	[data-planned='kraft'] .wkc, [data-planned='ausdauer'] .wkc { border-style: dashed; background: transparent; }
+	[data-planned='kraft'] .wkc { border-color: var(--primary); }
+	[data-planned='ausdauer'] .wkc { border-color: var(--info); }
+	[data-before] .wkc { background: transparent; color: var(--mute); }
+	.today:not([data-planned]) .wkc { border-color: var(--ink); }
+	[data-kind='kraft'] .wkc { border: 2px solid var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
 	[data-kind='ausdauer'] .wkc { border: 2px solid var(--info); background: var(--info-soft); color: var(--info-ink); }
 	.wkc :global(svg) { width: 16px; height: 16px; stroke-width: 3; }
 	.wkbars { display: grid; gap: 6px; }

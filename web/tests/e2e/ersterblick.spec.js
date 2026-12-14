@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine, goToStep, startEditing } from '../helpers/mock-api.js';
 import { firstView } from '../helpers/firstview.js';
 import { openSetting } from '../helpers/settings.js';
 import { weekdayIn } from '../helpers/clock.js';
@@ -107,6 +107,7 @@ test('Erster Blick (aktiv): Einheit bearbeiten – eine Hauptaktion, keine Fehle
 	await mockApi(page, { preset: active() });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await startEditing(page);
 	await expect(page.getByRole('heading', { name: 'Einheit bearbeiten' })).toBeVisible();
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 1')).toHaveValue('60');
 	await settle(page);

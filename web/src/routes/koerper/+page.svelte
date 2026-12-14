@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import OkText from '$lib/OkText.svelte';
-	import { moments, listIn, listOut, listFlip, reducedMotion } from '$lib/motion';
+	import { moments, listIn, listOut, listFlip, reducedMotion, glowOnce } from '$lib/motion';
 	import { weightFlash, readSeen, writeSeen } from '$lib/achieve';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import LineChart from '$lib/LineChart.svelte';
@@ -202,12 +202,19 @@
 		const meta = x.reached ? `erreicht am ${shortDay(x.reached)}` : isNext ? ['nächstes', when].filter(Boolean).join(' · ') : 'danach';
 		return { state, icon: x.reached ? Check : x.goal ? Target : Flag, meta: x.goal ? (x.reached || isNext ? `Ziel · ${meta}` : 'Ziel') : meta };
 	}
+	// Erfolgsmoment (V45): was erreicht ist und wie weit es zum nächsten ist, statt einer bloßen Statuszeile
 	function mileText(kgs) {
 		const g = miles?.list.find((x) => x.goal);
-		if (g && kgs.includes(g.kg)) return `Ziel ${fmt(g.kg)} kg erreicht.`;
-		const list = kgs.map((v) => `${fmt(v)} kg`);
-		return list.length > 1 ? `Zwischenziele ${list.slice(0, -1).join(', ')} und ${list.at(-1)} erreicht.` : `Zwischenziel ${list[0]} erreicht.`;
+		if (g && kgs.includes(g.kg)) return `Ziel ${fmt(g.kg)}\u00a0kg erreicht – stark!`;
+		const list = kgs.map((v) => `${fmt(v)}\u00a0kg`);
+		const done = list.length > 1 ? `Zwischenziele ${list.slice(0, -1).join(', ')} und ${list.at(-1)} erreicht` : `Zwischenziel ${list[0]} erreicht`;
+		const next = miles?.next;
+		const rest = next && miles.current != null ? Math.abs(miles.current - next.kg) : null;
+		if (rest == null || rest < 0.1) return `${done}.`;
+		return `${done} – noch ${fmt(Math.round(rest * 10) / 10)}\u00a0kg bis ${next.goal ? 'zum Ziel ' : ''}${fmt(next.kg)}\u00a0kg.`;
 	}
+	let ringEl = $state(null);
+	let msgEl = $state(null); // Ziel erreicht: kein Ring mehr, dann leuchtet die Zeile
 	// Start der Zwischenziele angleichen (Ziel anderswo geändert) und neu Erreichtes einmal melden. Schreibt nur hier,
 	// nie beim Rendern; nach dem Schreiben kommt der neue Stand über bodyMore.on() und die Bedingung ist erfüllt.
 	$effect(() => {
@@ -217,6 +224,8 @@
 		if (!fresh.length) return;
 		mileMsg = mileText(fresh);
 		markSeen(fresh);
+		// einmal leuchten, als Feier (Schalter „Erfolge zeigen“, Reihenfolge der Momente)
+		moments.add({ kind: 'meilenstein', play: () => { const el = ringEl || msgEl; return reducedMotion() || !el ? 0 : (glowOnce(el, { tone: 'ok' }), 900); } });
 	});
 
 	const WHTR_TEXT = { gesund: 'gesunder Bereich', 'erhöht': 'erhöhtes Gesundheitsrisiko', hoch: 'weiter erhöhtes Risiko' };
@@ -525,7 +534,7 @@
 <main>
 	<PageHeader title="Körper" />
 	{#if actNotice}<Message class="actnotice" kind={actNotice[0]} box text={actNotice[1]} />{/if}
-	{#if mileMsg}<p class="milemsg" role="status"><OkText text={mileMsg} ok /></p>{/if}
+	{#if mileMsg}<p class="milemsg" role="status" bind:this={msgEl}><OkText text={mileMsg} ok /></p>{/if}
 
 	<!-- Desktop: Zwischenziel und Eintragen links, Verlauf und Zeilen rechts (Mockup DeskK) -->
 	<div class="tl-cols"><div class="tl-col">
@@ -533,7 +542,7 @@
 		<LockedNote text="Deine Körperdaten sind verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else}
 	{#if ring && !logLocked}
-		<section class="card milering" data-testid="mile-ring" aria-label="Nächstes Zwischenziel">
+		<section class="card milering" data-testid="mile-ring" aria-label="Nächstes Zwischenziel" bind:this={ringEl}>
 			<div class="mrtop">
 				<svg class="mr" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
 					<circle class="mrtrk" cx="28" cy="28" r="23" />

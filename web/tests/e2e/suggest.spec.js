@@ -119,11 +119,11 @@ test('Plan vorschlagen: zusätzliche Kraft-Einheit Di wird Ruhetag; Zählen abw�
 	await page.goto('/plan');
 	await expect(dayRow(page, 'Dienstag')).toHaveCount(0); // Ruhetag: in der Zeile „Ruhetage“ (N21)
 
-	// zweiter Durchlauf: Namen eindeutig, „Später“ ändert nichts
+	// zweiter Durchlauf: Namen eindeutig, „Abbrechen“ ändert nichts
 	const before = structuredClone(db.user.notify.plan);
 	await openPreview(page, 4);
 	await expect(routine(page, 'Ganzkörper · Beine (2)')).toHaveCount(1);
-	await page.getByRole('button', { name: 'Später', exact: true }).click();
+	await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
 	await expect(page).toHaveURL(/\/plan$/);
 	expect(db.templates).toHaveLength(4);
 	expect(db.user.notify.plan).toEqual(before);

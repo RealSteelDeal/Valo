@@ -1,7 +1,7 @@
 // Teilen (P56-2, docs/konzepte/extras-p56.md 3.4): Teilkarte aus Zusammenfassung und Bearbeiten, gefangenes PNG
 // 1080 × 1350, Whitelist, „Bild sichern“ ohne Teilen-Blatt, gesperrt mit ungespeicherten Änderungen.
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetSessions, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, presetSessions, startRoutine, endTraining, startEditing } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -30,6 +30,7 @@ test('Bearbeiten: Bestwert-Karte teilen, Whitelist im Alt-Text, gesperrt mit ung
 	await login(page);
 	await page.goto('/verlauf?tab=einheiten'); // Auswertungsstand laden
 	await page.goto('/einheiten/bearbeiten?id=ps1');
+	await startEditing(page);
 	const btn = page.getByRole('button', { name: 'Als Bild teilen' });
 	await btn.click();
 	const sheet = page.getByRole('dialog', { name: 'Teilen' });
@@ -75,6 +76,7 @@ test('Abgebrochenes Teilen bleibt still, ein Fehler bietet „Bild sichern“', 
 	await mockApi(page, { preset: sessions() });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=ps1');
+	await startEditing(page);
 	await page.getByRole('button', { name: 'Als Bild teilen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Teilen' });
 	await expect(sheet.locator('img[data-share-preview]')).toBeVisible();
@@ -88,6 +90,7 @@ test('iPhone-App ohne Teilen-Blatt für Dateien: kein Einstieg', async ({ page }
 	await mockApi(page, { preset: sessions() });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=ps1');
+	await startEditing(page);
 	await expect(page.getByRole('button', { name: 'Einheit löschen' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Als Bild teilen' })).toHaveCount(0);
 });
@@ -101,6 +104,7 @@ for (const width of [390, 360]) {
 			await mockApi(page, { preset: sessions() });
 			await login(page);
 			await page.goto('/einheiten/bearbeiten?id=ps1');
+			await startEditing(page);
 			await page.getByRole('button', { name: 'Als Bild teilen' }).click();
 			const sheet = page.getByRole('dialog', { name: 'Teilen' });
 			await expect(sheet.locator('img[data-share-preview]')).toBeVisible();

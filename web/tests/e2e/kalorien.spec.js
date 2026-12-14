@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login } from '../helpers/mock-api.js';
+import { mockApi, login, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 import { openSetting } from '../helpers/settings.js';
 
@@ -50,6 +50,7 @@ test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite un
 	await expect(page.locator('.list li').first()).toContainText('≈ 360 kcal aktiv');
 
 	await page.goto('/einheiten/bearbeiten?id=s1');
+	await startEditing(page);
 	const box = page.locator('.energy');
 	await expect(box).toContainText('≈ 360 kcal aktiv');
 	await expect(box.locator('.eparts li')).toHaveCount(4);
@@ -68,6 +69,7 @@ test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
 	await mockApi(page, { preset: { sessions: [{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: new Date().toISOString(), duration_min: 60, shoulder: 1, client_id: 'c1' }], set_logs: [], cardio_logs: [] } });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
+	await startEditing(page);
 	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toBeVisible();
 	// ein Satz und eine Form wie auf der Aktivitätsseite: Textknopf (Korrektur B2, B28)
 	await expect(page.getByText('Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).')).toBeVisible();
@@ -91,6 +93,7 @@ test('Laufband gehen: Codes wie im Compendium, Grenze nach der km/h-Angabe des O
 	db.user.profile = { sex: 'f', birth_year: 1990, weight_kg: 70 };
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
+	await startEditing(page);
 	const box = page.locator('.energy');
 	await expect(box).toContainText('Ausdauer · 30 min · 3,8 MET');
 	await expect(box).toContainText('Codes 17355, 02024)');
