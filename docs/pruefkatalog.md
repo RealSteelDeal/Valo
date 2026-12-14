@@ -104,3 +104,20 @@ Was sich als Regel fassen lässt, wird zum Test, damit es nicht wieder einschlei
 | G1 aria-label | Knöpfe, Links und `summary` mit festem Text: das `aria-label` beginnt damit, wo beide statisch feststehen |
 
 Weiter maschinell: Leerraum an Blockgrenzen (`whitespace.test.js`), Datum und frühere Wortliste (`einfach.test.js`), Bausteine und Titeltreppe (`bausteine.test.js`), Name „Valo“ (`brand.test.js`), Radiogruppen G6 (`radioGroup.test.js`), Touch-Ziele E1 und Querscrollen E3 (`ui.spec.js`), Ebene 1 A2/A5 (`ersterblick.spec.js`). Inhaltliche Kriterien (A1, A3, B1, B3, B4, C, D1, D5, F) bleiben Prüfung von Hand.
+
+### I Bedienung (Nutzerwege, ab 14. 12. 2026)
+
+Für Prüfungen der Bedienung: Nicht der Bildschirm ist die Stelle, sondern die Aufgabe. Je Aufgabe aus dem Wege-Inventar wird der kürzeste Weg durchgespielt (Playwright gegen den Mock, iPhone 12 und iPad), mit Tipp- und Bildschirmzahl, und jeder Schritt gegen I1–I12 geprüft.
+
+- **I1 Weglänge:** Tipps und Bildschirme je Aufgabe gezählt. Richtwert im Studio: Satz erfassen 1 Tipp, Gewicht ändern höchstens 2, jede häufige Aufgabe höchstens 3 und ohne Sheet-Kette; seltene Aufgaben dürfen länger sein, aber nicht über Umwege.
+- **I2 Erfassen im Moment:** Ein Wert wird dort eingetragen, wo er entsteht (Puls am Cardio-Teil, Gerätewerte am Gerät, Notiz an der Übung), nicht erst im Abschluss oder auf einer anderen Seite.
+- **I3 Eindeutige Eingabe:** Jedes Feld sagt, was gemeint ist: Einheit, Bezug (je Hand, je Seite oder gesamt; Zusatzgewicht oder Gesamt), Spanne; die Anzeige danach nutzt denselben Bezug.
+- **I4 Signale aus dem Augenwinkel:** Was den Nutzer zum Handeln auffordert (Pausenende, Timer-Ende, Sollzeit, Fehler), ist auf Armlänge und ohne Hinsehen wahrnehmbar: Fläche, Farbe, Bewegung, Ton, Haptik, Mitteilung bei gesperrtem Bildschirm; mit `prefers-reduced-motion` gleich deutlich über Farbe und Text.
+- **I5 Auffindbarkeit:** Eine Funktion ist dort, wo man sie sucht, mit sichtbarem Einstieg; kein Wissen um versteckte Gesten, Antippen von Text oder Umwege über andere Tabs nötig.
+- **I6 Gleiche Bedienung:** Gleiche Aufgaben werden überall gleich bedient (Stepper, Sheets, Speichern sofort oder per Knopf, Löschen, Rückgängig); Abweichungen sind begründet.
+- **I7 Fehlertoleranz:** Vertippen wird abgefangen (Bereich, Komma, Einheit), Zerstörendes fragt nach oder lässt sich zurücknehmen, ein falscher Tipp kostet höchstens einen Tipp zur Korrektur.
+- **I8 Unterbrechung:** App-Wechsel, Sperre, Neuladen, Netzverlust, zweites Gerät mitten im Weg: Stand und Eingaben bleiben, der Wiedereinstieg zeigt, wo man war.
+- **I9 Vorbelegung:** Sinnvolle Vorgaben (letztes Mal, Plan, Tageszeit), keine Doppeleingabe desselben Werts, nichts still eingetragen.
+- **I10 Modus und Ort:** Immer klar, wo man ist und in welchem Modus (Einheit läuft, Lesen oder Bearbeiten, Entwurf ungespeichert); Rückweg führt dorthin, wo man herkam.
+- **I11 Studio-Bedingungen:** Einhand, Daumen, verschwitzte Finger, Pausen von 1–3 min, wechselnder Empfang: Ziele groß und unten, keine Präzisionsgesten, kein Tippen auf Kleingedrucktes.
+- **I12 Tablet:** Auf dem iPad (Hoch- und Querformat) nutzt das Layout die Breite sinnvoll, nichts ist gestreckt oder verloren, die Bedienung bleibt gleich.
