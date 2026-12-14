@@ -39,7 +39,7 @@ export function inviteLink(code, origin = isNative() ? SERVER : globalThis.locat
 /** Text zum Teilen; ohne Namen der App und ohne Daten des Kontos. */
 export function shareText(kind, code, expires) {
 	if (kind === 'reset') {
-		return `Dein Code zum Zurücksetzen des Passworts: ${formatCode(code)} (gültig bis ${fmtClock(expires)}, einmal verwendbar). In der App: Anmelden → „Passwort vergessen?“.`;
+		return `Dein Code zum Zurücksetzen des Passworts: ${formatCode(code)} (gültig bis ${fmtClock(expires)}, einmal verwendbar). In der App beim Anmelden auf „Passwort vergessen?“ tippen.`;
 	}
 	return `Einladung: Mit diesem Code legst du dein eigenes Konto an – ${inviteLink(code)} (Code ${formatCode(code)}, gültig bis ${fmtDay(expires)}, einmal verwendbar).`;
 }

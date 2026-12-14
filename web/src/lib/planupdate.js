@@ -716,6 +716,10 @@ function s14(c) {
 	const focus = new Set(c.coach.focus || []);
 	for (const g of MAJOR_GROUPS) if (!focus.has(g)) check(g, c.volume.groups[g]?.sets || 0, (v) => v.groups[g]?.sets || 0, GROUP_MIN);
 	for (const g of focus) check(g, c.volume.focus[g]?.sets || 0, (v) => v.focus[g]?.sets || 0, FOCUS_SETS);
+	// Einzeln abgelehnte Gruppen bleiben auch in der Sammelzeile draußen (Gegenprüfung U5–U7)
+	const open = hits.filter((h) => !changeResting(`S14:w:${h.g}`, c.tips, c.now));
+	hits.length = 0;
+	hits.push(...open);
 	if (!hits.length) return [];
 	const note = `Gezählt werden Arbeitssätze, Hauptmuskel 1, weitere Muskeln 0,5. Als Mindestmaß gelten ${GROUP_MIN} Sätze je Gruppe und Woche, bei einem Schwerpunkt ${FOCUS_SETS}.`;
 	const sources = [11, 1, 9, 'G'];
@@ -731,7 +735,9 @@ function s14(c) {
 	const when = Math.min(...lows) === n ? `In allen ${n} Wochen` : `In ${Math.min(...lows) === Math.max(...lows) ? lows[0] : `${Math.min(...lows)}–${Math.max(...lows)}`} von ${n} Wochen`;
 	const names = hits.map((h) => groupLabel(h.g));
 	const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : names[0];
-	return [row('S14', { id: 'gruppen', cat: 'plan', label: 'Hinweis', title: `${list}: weniger Sätze als geplant`,
+	// Schlüssel aus den Gruppen: eine abgelehnte Kombination verdeckt keine neue
+	const id = `gruppen:${hits.map((h) => h.g).sort().join('+')}`;
+	return [row('S14', { id, cat: 'plan', label: 'Hinweis', title: `${list}: weniger Sätze als geplant`,
 		reason: `${when} unter dem Mindestmaß.${causeText}`,
 		lines: [`Wochen ab ${weeks.map((w) => dm(w.start)).join(' · ')}`, ...hits.map((h) => `${groupLabel(h.g)}: ${h.vals.map(fmtSets).join(' · ')} Sätze (Plan ${fmtSets(h.plan)}, mindestens ${h.min})`)], note, sources })];
 }

@@ -102,7 +102,7 @@ test('Fehlertexte: Codes des Servers, Limit, offline', () => {
 	assert.equal(inviteError(err(409, { invite: { code: 'invite_quota' } })), 'Keine Einladung mehr frei.');
 	assert.match(inviteError(err(409, { invite: { code: 'invite_closed' } }, 'Eingeladene können sich noch nicht registrieren')), /registrieren/);
 	assert.match(inviteError(err(404, { user: { code: 'reset_target' } })), /eingeladen/);
-	assert.match(inviteError(err(429, {}, 'Zu viele Codes – in einer Stunde erneut versuchen.')), /Zu viele/);
+	assert.match(inviteError(err(429, {}, 'Zu viele Codes – in einer Stunde noch einmal versuchen.')), /Zu viele/);
 	assert.deepEqual(resetError(err(400, { code: { code: 'reset_code' } })), { field: 'code', text: 'Code oder E-Mail stimmt nicht.' });
 	assert.equal(resetError(err(400, { code: { code: 'reset_expired' } })).text, 'Der Code ist abgelaufen – frag nach einem neuen.');
 	assert.equal(resetError(err(400, { password: { code: 'reset_password', message: 'Mindestens 10 Zeichen.' } })).field, 'password');

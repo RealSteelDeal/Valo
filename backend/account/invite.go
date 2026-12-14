@@ -171,7 +171,7 @@ func (s *Service) handleInviteCreate(e *core.RequestEvent) error {
 		return conflict(e, "invite_quota", msgQuota)
 	}
 	if !s.inviteHits.Allow(e.Auth.Id, now) {
-		return e.TooManyRequestsError("Zu viele Codes – in einer Stunde erneut versuchen.", nil)
+		return e.TooManyRequestsError("Zu viele Codes – in einer Stunde noch einmal versuchen.", nil)
 	}
 	code, r, err := s.saveCode(s.app, "invite", e.Auth.Id, "", now, inviteTTL)
 	if err != nil {
@@ -336,7 +336,7 @@ func (s *Service) handleResetCreate(e *core.RequestEvent) error {
 		return e.NotFoundError("Das Konto gibt es nicht mehr.", map[string]router.SafeErrorItem{"user": fieldErr{"reset_target", "Konto gelöscht"}})
 	}
 	if !s.inviteHits.Allow(e.Auth.Id, now) {
-		return e.TooManyRequestsError("Zu viele Codes – in einer Stunde erneut versuchen.", nil)
+		return e.TooManyRequestsError("Zu viele Codes – in einer Stunde noch einmal versuchen.", nil)
 	}
 	var code string
 	var rec *core.Record

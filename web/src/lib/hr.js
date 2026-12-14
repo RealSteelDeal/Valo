@@ -103,7 +103,7 @@ export function startErrorOf(e, tries = 1) {
 	// Eigene (deutsche) Fehler der App und des nativen Moduls kommen als schlichter Error durch; Meldungen des Browsers
 	// (Web Bluetooth: DOMException wie „User cancelled the requestDevice() chooser.“) sind englisch und bleiben weg (G-T22)
 	const own = e instanceof Error && e.name === 'Error' && e.message ? e.message : '';
-	return { text: own ? `Aufzeichnung startet nicht: ${own}` : 'Aufzeichnung startet nicht. Gurt anfeuchten, anlegen und erneut versuchen.', relink: tries >= 2 };
+	return { text: own ? `Aufzeichnung startet nicht: ${own}` : 'Aufzeichnung startet nicht. Gurt anfeuchten, anlegen und noch einmal versuchen.', relink: tries >= 2 };
 }
 
 let system = null;

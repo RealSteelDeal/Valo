@@ -514,7 +514,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			const image = img == null ? null : Buffer.from(img, 'latin1');
 			if (image && !(image[0] === 0xff && image[1] === 0xd8)) return bad('image', 'report_image', 'Nur ein JPEG-Bild bis 1,5 MB.');
 			db.reports = [...(db.reports || []), { kind, text, context, image }];
-			if (db.reports.length > 10) { db.reports.pop(); return route.fulfill({ status: 429, json: { status: 429, message: 'Höchstens 10 Meldungen je Stunde – später erneut versuchen.', data: {} } }); }
+			if (db.reports.length > 10) { db.reports.pop(); return route.fulfill({ status: 429, json: { status: 429, message: 'Höchstens 10 Meldungen je Stunde – später noch einmal versuchen.', data: {} } }); }
 			return route.fulfill({ json: { id: `rep${db.reports.length}`, created: pbNow() } });
 		}
 		// Freunde-Paket (backend/account): öffentliche Angaben und Einwilligungsprotokoll

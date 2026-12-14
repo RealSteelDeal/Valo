@@ -80,7 +80,7 @@ test('Plan: Sheets und Modi', async ({ page }) => {
 	await page.getByRole('button', { name: 'Ändern: Montag' }).click();
 	await snap(page, 'plan-tag-sheet');
 	await esc(page);
-	await page.getByRole('button', { name: /^Di Ruhe/ }).click();
+	await page.getByRole('radio', { name: /^Di Ruhe/ }).click();
 	await snap(page, 'plan-ruhetag-gewaehlt');
 	await page.locator('#plan-check summary, [data-plancheck] summary').first().click().catch(() => {});
 	await snap(page, 'plan-check-offen', true);

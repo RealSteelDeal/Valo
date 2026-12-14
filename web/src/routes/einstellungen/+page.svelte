@@ -517,9 +517,10 @@
 	// auf „Über die App“, dort stünde nur „Angaben folgen“ (Sackgasse)
 	let contact = $state(null);
 	$effect(() => {
-		if (!acc.anmeldung || contact !== null) return;
+		if (!acc.anmeldung || contact !== null || !online) return;
 		contact = '';
-		loadAbout().then((a) => { contact = typeof a?.operator?.contact === 'string' ? a.operator.contact.trim() : ''; });
+		// ohne Antwort wieder offen: mit Netz fragt der Effekt noch einmal
+		loadAbout().then((a) => { contact = a ? (typeof a.operator?.contact === 'string' ? a.operator.contact.trim() : '') : (online ? '' : null); });
 	});
 	const contactMail = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact || ''));
 	const kindsOn = $derived(TOGGLES.filter(([k]) => n[k]).length);

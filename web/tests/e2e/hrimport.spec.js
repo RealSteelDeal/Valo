@@ -251,7 +251,7 @@ test('Einstellungen: Import ohne passende Einheit bleibt offen und lässt sich v
 	await expect(open).toContainText('300 Werte · Abstand 1 s · Polar Flow');
 	await expect(open).toContainText('keine passende Einheit');
 	await expect(open).toContainText('Werden nach 14 Tagen gelöscht.');
-	await open.getByRole('button', { name: /verwerfen$/ }).click();
+	await open.getByRole('button', { name: /^Verwerfen: Import vom/ }).click();
 	await expect(page.locator('#health-puls .openimp')).toHaveCount(0);
 	await expect(page.locator('#puls > summary')).not.toContainText('Puls-Import');
 	expect(db.hr_imports).toHaveLength(0);

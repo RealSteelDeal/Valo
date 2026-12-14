@@ -136,7 +136,7 @@ func (s *Service) loadUser(id string) (*user, error) {
 func (s *Service) handleRegisterBegin(e *core.RequestEvent) error {
 	noStore(e)
 	if !s.regHits.Allow(e.Auth.Id, s.Now()) {
-		return e.TooManyRequestsError("Zu viele Versuche – in einer Stunde erneut versuchen.", nil)
+		return e.TooManyRequestsError("Zu viele Versuche – in einer Stunde noch einmal versuchen.", nil)
 	}
 	u, err := s.loadUser(e.Auth.Id)
 	if err != nil {

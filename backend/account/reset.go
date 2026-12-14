@@ -58,11 +58,11 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 	}
 	ip := limit.IPKey(e.RealIP())
 	if !s.codeFails.Allow(ip, now) {
-		return e.TooManyRequestsError("Zu viele Versuche – in 10 Minuten erneut versuchen.", nil)
+		return e.TooManyRequestsError("Zu viele Versuche – in 10 Minuten noch einmal versuchen.", nil)
 	}
 	if !s.codeGlobal.Allow("*", now) {
 		s.codeFails.Undo(ip, now)
-		return e.TooManyRequestsError("Gerade zu viele Versuche – in einer Stunde erneut versuchen.", nil)
+		return e.TooManyRequestsError("Gerade zu viele Versuche – in einer Stunde noch einmal versuchen.", nil)
 	}
 	ok := false
 	defer func() {

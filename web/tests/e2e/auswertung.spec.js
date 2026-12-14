@@ -49,7 +49,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await page.locator('#ausdauer > summary').click(); // Diagramm im Akkordeon (Verlauf-Umbau 8. 12. 2026)
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
 	// Wortliste (Konzept Einfach): eine Sache, ein Wort – Diagramm und Tabelle heißen wie die Kacheln
-	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toHaveAttribute('aria-label', /^Ausdauer-Minuten der letzten \d+ Wochen$/);
+	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toHaveAttribute('aria-label', /^Ausdauer-Minuten der letzten \d+ Wochen: zuletzt \d+ von \d+\smin/);
 	await expect(page.locator('.legend')).toContainText('Ausdauer');
 	await expect(page.locator('.legend')).not.toContainText('Weiteres Cardio');
 	await expect(page.locator('.legend')).not.toContainText('Aufwärmen');

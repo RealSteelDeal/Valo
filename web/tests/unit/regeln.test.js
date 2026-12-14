@@ -242,7 +242,6 @@ const ARROW_ALLOW = [
 	// Änderung vorher → nachher, links ein Routinenname
 	['lib/PlanPreview.svelte', '⟨x⟩ → wird Ruhetag', 'Änderung im Wochenplan (vorher → nachher), keine Pfeilkette'],
 	// TODO U5/U6 parallel: Mail-Text zum Zurücksetzen nennt den Weg in der App; besser mit Verb („In der App unter „Anmelden“ auf …“)
-	['lib/invite.js', 'In der App: Anmelden → „Passwort vergessen?“', 'TODO U5/U6 parallel: Weg als Pfeilkette im Code-Text']
 ];
 
 test('Keine Pfeilketten in sichtbaren Texten (historische Datenschutz-Fassungen ausgenommen)', () => {

@@ -303,7 +303,7 @@
 		const u = new URL(location.href);
 		u.searchParams.set('tab', tab);
 		for (const k of NOTICE_PARAMS) u.searchParams.delete(k);
-		if (tab === 'uebung') u.searchParams.set('u', exKey); else u.searchParams.delete('u');
+		if (tab === 'uebung' && exPick) u.searchParams.set('u', exPick); else u.searchParams.delete('u');
 		if (tab === 'ausdauer' && cDevice) u.searchParams.set('g', cDevice); else u.searchParams.delete('g');
 		replaceState(u, {});
 	}

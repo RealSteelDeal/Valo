@@ -561,11 +561,20 @@ test('S14: mehrere Gruppen unter Plan → eine Zeile mit allen Gruppen, Werte je
 	const res = run([1, 2, 3, 4].map(fewSets));
 	const s14 = rows(res, 'S14');
 	assert.equal(s14.length, 1);
-	assert.equal(s14[0].key, 'S14:w:gruppen');
+	assert.match(s14[0].key, /^S14:w:gruppen:[a-z_]+(\+[a-z_]+)+$/);
 	assert.match(s14[0].title, /^.+ und .+: weniger Sätze als geplant$/);
 	assert.match(s14[0].reason, /^In allen 4 Wochen unter dem Mindestmaß\./);
 	assert.ok(s14[0].data.lines.length >= 3);
 	assert.match(s14[0].data.note, /Mindestmaß gelten 4 Sätze/);
+	// eine einzeln abgelehnte Gruppe bleibt auch in der Sammelzeile draußen
+	const all = s14[0].key.split(':').at(-1).split('+');
+	const never = { v: 1, seen: { [`upd:S14:w:${all[0]}`]: { state: 'never' } } };
+	const rest = rows(run([1, 2, 3, 4].map(fewSets), { tips: never }), 'S14');
+	assert.ok(rest.length === 1 && !rest[0].key.includes(all[0]) && !rest[0].title.includes(all[0]));
+	// die abgelehnte Sammelzeile verdeckt keine andere Kombination
+	const comb = { v: 1, seen: { [`upd:${s14[0].key}`]: { state: 'never' } } };
+	assert.equal(rows(run([1, 2, 3, 4].map(fewSets), { tips: comb }), 'S14').length, 0);
+	assert.equal(rows(run([1, 2, 3, 4].map(fewSets), { tips: never }), 'S14')[0].key === s14[0].key, false);
 });
 
 test('S15: Schwerpunkt unter 10 Sätzen → +1 Satz (bis 3) an Schwerpunkt-Übungen, nicht bei zu langer Einheit', () => {
