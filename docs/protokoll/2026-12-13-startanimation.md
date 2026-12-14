@@ -50,3 +50,11 @@ iOS: betrifft nur die Web-App vom Home-Bildschirm; die iPhone-App (Capacitor) ze
 - **Abwägung:** Eine neue Version kommt nicht mehr beim ersten Öffnen, sondern wie bisher über das Update (neuer Service Worker, `appUpdate.js` lädt neu, sobald es sicher ist).
 - **Geprüft:** Unit (alle), E2E `intro`, `offline-sw` (Seite kommt vom Service Worker, auch wenn der Server 10 s braucht), `csp`, `update`, `heute` und der ganze Chromium-Lauf; lint, check.
 - **Am Gerät zu prüfen:** wie lange das Startbild jetzt steht (Kaltstart der Web-App) und ob die Ladezeile lesbar ist. Der erste Start nach dem Update kann noch einmal den alten Weg nehmen.
+
+## Nachtrag: Ladeschritte sichtbar (14. 12. 2026, dritter)
+
+- Rückmeldung des Nutzers nach dem Ausrollen: in der Ladezeile steht nur „Bereit“, nichts zeigt, was gerade geladen wird.
+- Ursache: Seit die Startseite aus dem Speicher kommt, sind Anmeldung, Abgleich und Plan am Gerät nach etwa 200 ms erledigt; die Ladezeile blendet erst nach 300 ms ein. Die Prüfung vor dem Merge lief nur mit gedrosseltem Netz, wo die Schritte lange genug dauerten.
+- Lösung: Die Zeile zeigt jeden gemeldeten Schritt der Reihe nach (Anmeldung, Abgleich, Plan) ab 450 ms je mindestens 500 ms, unabhängig davon, wie schnell er fertig war; ein noch laufender Schritt bleibt stehen, bis er fertig ist. Jeder Wechsel steigt 300 ms von unten auf (nur transform/opacity), „Bereit“ in Weiß. Schneller Start: etwa 0,45 Anmeldung, 0,95 Abgleich, 1,45 Plan, 1,95 Bereit, ab 2,45 s Ausblenden. Obergrenze bleibt 4 s.
+- Geprüft: Unit-Tests (Reihenfolge, Lesedauer, Klassenwechsel, Balken), E2E `intro.spec.js` mit schnellem Start ohne Drosselung zeichnet alle Texte auf (vier Schritte, je ≥ 480 ms Abstand); Bilder eines schnellen Starts am iPhone-12-Format.
+- iOS: nur Web-App (Home-Bildschirm); die iPhone-App zeigt die Animation nicht.

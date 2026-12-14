@@ -10,7 +10,9 @@
 // die Scheiben leuchten auf, wo er ein- und austritt, die Marke schlägt einmal, ein warmer Schein bleibt dahinter.
 // Darunter steigt die Wortmarke VALO auf, darunter die Ladezeile: sie nennt, was die App gerade wirklich tut
 // (`introTrack`: Anmeldung prüfen, Daten abgleichen, Plan für heute laden; ohne offenen Schritt „Bereit“), der Balken
-// darunter wächst mit jedem erledigten Schritt. Die Fläche bleibt im Endbild stehen, bis die App bereit ist (14. 12. 2026,
+// darunter wächst mit jedem erledigten Schritt. Jeder gemeldete Schritt steht der Reihe nach (INTRO_STEP) mindestens
+// INTRO_READ_MS da und steigt beim Wechsel auf, auch wenn die App schneller fertig ist (14. 12. 2026: beim Start aus dem
+// Cache waren alle Schritte vorbei, bevor die Zeile lesbar war, am iPhone stand nur „Bereit“). Die Fläche bleibt im Endbild stehen, bis die App bereit ist (14. 12. 2026,
 // Wahl des Nutzers: vorher fest 1,7 s, die Schritte huschten nur vorbei): frühestens nach INTRO_MIN_MS, jeder Text
 // mindestens INTRO_READ_MS lesbar, spätestens nach INTRO_MAX_MS; dann blendet sie aus (350 ms) und wird entfernt.
 // „Bereit“ heißt: kein Schritt offen und das Layout hat seine Start-Schritte gemeldet (`introBooted`). Antippen
@@ -31,6 +33,8 @@ export const INTRO_KEY = 'tl-intro';
 export const INTRO_MIN_MS = 1350;
 /** So lange bleibt jeder Text der Ladezeile mindestens stehen (G). */
 export const INTRO_READ_MS = 500;
+/** Ab hier wechselt die Ladezeile (sie blendet nach 300 ms ein und ist dann lesbar). */
+export const INTRO_SHOW_MS = 450;
 /** Spätestes Ausblenden, auch wenn noch ein Schritt läuft (G); die App lädt darunter weiter. */
 export const INTRO_MAX_MS = 4000;
 /** Dauer des Ausblendens; danach entfernt ein Timer die Fläche, falls animationend ausbleibt. */
@@ -102,11 +106,14 @@ export const INTRO_STYLE =
 	`${I} .fl,${I} .fr{opacity:0}${I} .fl{animation:tl-intro-flash .42s ease-out .1s backwards}${I} .fr{animation:tl-intro-flash .52s ease-out .64s backwards}` +
 	`${I} .w{${ABS};width:20vmin;height:7.57vmin;margin:11.8vmin 0 0 -10vmin;display:block;animation:tl-intro-up .42s cubic-bezier(.2,.8,.2,1) .38s backwards}` +
 	`${I} .t{${ABS};width:60vmin;margin:24vmin 0 0 -30vmin;text-align:center;font:600 max(12px,3vmin)/1.4 system-ui,-apple-system,sans-serif;letter-spacing:.02em;color:#a3a39e;animation:tl-intro-in .3s ease-out .3s backwards}` +
+	`${I} .k0,${I} .k1{display:inline-block}${I} .k0{animation:tl-intro-k0 .3s cubic-bezier(.2,.8,.2,1) backwards}${I} .k1{animation:tl-intro-k1 .3s cubic-bezier(.2,.8,.2,1) backwards}${I} .y{color:#f7f7f7}` +
 	`${I} .b{display:block;width:24vmin;height:2px;margin:2vmin auto 0;border-radius:1px;background:#2e2e2b;overflow:hidden}` +
 	`${I} .b i{display:block;height:100%;background:#f97d14;transform-origin:0 50%;transform:scaleX(.08);transition:transform .4s cubic-bezier(.3,0,.2,1)}` +
 	'@keyframes tl-intro-out{from{opacity:1}to{opacity:0}}' +
 	'@keyframes tl-intro-in{from{opacity:0}to{opacity:1}}' +
 	'@keyframes tl-intro-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}' +
+	'@keyframes tl-intro-k0{from{opacity:0;transform:translateY(.7em)}to{opacity:1;transform:none}}' +
+	'@keyframes tl-intro-k1{from{opacity:0;transform:translateY(.7em)}to{opacity:1;transform:none}}' +
 	'@keyframes tl-intro-amb{0%,10%{opacity:0}45%{opacity:1}60%{opacity:.75}100%{opacity:.35}}' +
 	'@keyframes tl-intro-mark{0%,46%{transform:scale(1);animation-timing-function:cubic-bezier(.3,0,.3,1)}56%{transform:scale(1.08);animation-timing-function:cubic-bezier(.3,0,.3,1)}72%,100%{transform:scale(1)}}' +
 	'@keyframes tl-intro-run{from{stroke-dashoffset:22}to{stroke-dashoffset:-100}}' +
@@ -128,4 +135,4 @@ export const INTRO_BODY =
 	`<div id="${INTRO_ID}" aria-hidden="true"><div class="v"></div><div class="a"></div><div class="s"></div>` +
 	`<svg class="m" viewBox="168 352 688 320">${MARK}</svg>${WORD}` +
 	`<div class="t"><span>${INTRO_LOADING}</span><span class="b"><i></i></span></div></div>` +
-	`<script>(function(w,d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement,t=e.querySelector('span'),b=e.querySelector('i'),a=['${INTRO_LOADING}'],n=0,N=Date.now,s=N(),c=s,q;function x(){var c=h.getAttribute('data-intro'),m=d.querySelector('meta[name=theme-color]');clearTimeout(q);e&&e.remove();e=null;w.__tlIntro=void 0;c&&m&&m.content=='#141413'&&(m.content=c);h.removeAttribute('data-intro');h.style.removeProperty('--tl-intro-u');h.style.removeProperty('--tl-intro-dy')}function g(){if(!e||q<0)return;var k=N(),r=Math.max(s+${INTRO_MIN_MS}-k,c+${INTRO_READ_MS}-k);clearTimeout(q);if(k<s+${INTRO_MAX_MS}&&(a.length||r>0)){q=setTimeout(g,a.length?s+${INTRO_MAX_MS}-k:r);return}e.classList.add('o');q=-1;setTimeout(x,${INTRO_OUT_MS}+150)}if(!h.hasAttribute('data-intro'))return x();w.__tlIntro=function(l,o){var i=a.indexOf(l);if(o){if(i>=0)return;a.push(l)}else{if(i<0)return;a.splice(i,1);n++}t.textContent=a.length?a[a.length-1]:'${INTRO_READY}';b.style.transform='scaleX('+(a.length?(n+1)/(n+1+a.length):1)+')';c=N();g()};e.addEventListener('animationend',function(v){v.target==e&&v.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);g()})(window,document)</script>`;
+	`<script>(function(w,d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement,t=e.querySelector('span'),b=e.querySelector('i'),a=['${INTRO_LOADING}'],O=${JSON.stringify(Object.values(INTRO_STEP))},L=[],p=-1,r=0,n=0,N=Date.now,s=N(),c=s+${INTRO_SHOW_MS},q;function R(l){var i=O.indexOf(l);return i<0?9:i}function x(){var c=h.getAttribute('data-intro'),m=d.querySelector('meta[name=theme-color]');clearTimeout(q);e&&e.remove();e=null;w.__tlIntro=void 0;c&&m&&m.content=='#141413'&&(m.content=c);h.removeAttribute('data-intro');h.style.removeProperty('--tl-intro-u');h.style.removeProperty('--tl-intro-dy')}function y(l,k){t.textContent=l;t.className='k'+(++n%2)+(r?' y':'');b.style.transform='scaleX('+(r?1:(p+1)/(L.length+1))+')';c=k+${INTRO_READ_MS};q=setTimeout(g,${INTRO_READ_MS})}function g(){if(!e||q<0)return;var k=N();clearTimeout(q);if(k<s+${INTRO_MAX_MS}){if(k<c){q=setTimeout(g,c-k);return}if(p<L.length-1&&(p<0||a.indexOf(L[p])<0))return y(L[++p],k);if(a.length){q=setTimeout(g,s+${INTRO_MAX_MS}-k);return}if(!r){r=1;return y('${INTRO_READY}',k)}if(k<s+${INTRO_MIN_MS}){q=setTimeout(g,s+${INTRO_MIN_MS}-k);return}}e.classList.add('o');q=-1;setTimeout(x,${INTRO_OUT_MS}+150)}if(!h.hasAttribute('data-intro'))return x();w.__tlIntro=function(l,o){var i=a.indexOf(l);if(o){if(i>=0)return;a.push(l);if(l!='${INTRO_LOADING}'&&L.indexOf(l)<0){for(var j=L.length;j>p+1&&R(L[j-1])>R(l);)j--;L.splice(j,0,l);r=0}}else{if(i<0)return;a.splice(i,1)}g()};e.addEventListener('animationend',function(v){v.target==e&&v.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);g()})(window,document)</script>`;
