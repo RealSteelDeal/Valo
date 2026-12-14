@@ -321,11 +321,11 @@ test('Erster Blick: Einheit – je Moment genau eine gefüllte Hauptaktion (B1)'
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label^="Gewicht Beinpresse"]:not(button)', '20');
 	await page.fill('[aria-label^="Wiederholungen Beinpresse"]:not(button)', '12');
-	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('[aria-label="Satz 1"]').click();
+	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.set[data-set$=":0"]').click();
 	// Supersatz: die Pause folgt nach der zweiten Übung der Runde
 	await page.fill('[aria-label^="Gewicht Latzug"]:not(button)', '30');
 	await page.fill('[aria-label^="Wiederholungen Latzug"]:not(button)', '12');
-	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Latzug' }) }).locator('[aria-label="Satz 1"]').click();
+	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Latzug' }) }).locator('.set[data-set$=":0"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible();
 	await goToStep(page, 'Ausdauer');
 	await expect(page.locator('.rest.show')).toBeVisible();

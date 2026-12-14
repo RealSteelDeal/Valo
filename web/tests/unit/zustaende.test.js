@@ -31,10 +31,10 @@ test('Hinweisleiste: Vorrang offline > wieder online > Upload-Fehler > neue Vers
 });
 
 test('Hinweisleiste: Texte deutsch, mit wartenden Einheiten nur „Offline“ (den Rest sagt der Tab-Zähler)', () => {
-	assert.equal(bannerText('offline'), 'Offline · Gespeichertes wird später hochgeladen');
-	assert.equal(bannerText('offline', { waiting: 2 }), 'Offline');
+	assert.equal(bannerText('offline'), 'Kein Netz · Gespeichertes wird später hochgeladen');
+	assert.equal(bannerText('offline', { waiting: 2 }), 'Kein Netz');
 	assert.equal(bannerText('online'), 'Wieder online');
-	assert.equal(bannerText('failed'), 'Upload hat nicht geklappt');
+	assert.equal(bannerText('failed'), 'Hochladen hat nicht geklappt');
 	assert.equal(bannerText('update'), 'Neue Version bereit');
 	assert.equal(bannerText(null), '');
 });
@@ -76,7 +76,7 @@ test('Fehlerseite: 404, ohne Netz nicht geladene Seite, unerwarteter Fehler', ()
 		assert.ok(ERROR_TEXTS[k].title && ERROR_TEXTS[k].text && ERROR_TEXTS[k].action, k);
 		assert.doesNotMatch(ERROR_TEXTS[k].text, /Oops|Error|Trainingslog/i, k);
 	}
-	assert.match(ERROR_TEXTS.error.text, /laufende Einheit und wartende Uploads sind sicher/);
+	assert.match(ERROR_TEXTS.error.text, /laufende Einheit und Einträge, die aufs Hochladen warten, sind sicher/);
 	const d = errorDetails({ status: 500, message: 'x'.repeat(500), path: '/plan', version: '1' });
 	assert.ok(d.length < 340, 'Meldung gekürzt');
 	assert.match(d, /bei \/plan · Stand 1$/);

@@ -327,7 +327,7 @@
 {/snippet}
 {#snippet why(text, key)}
 	{#if whyOpen[key]}
-		<div class="tl-bubble why" id="why-{key}"><b>Warum fragen wir das?</b> <CiteText {text} /></div>
+		<div class="tl-bubble why" id="why-{key}"><b>Wozu braucht die App das?</b> <CiteText {text} /></div>
 	{/if}
 {/snippet}
 
@@ -515,7 +515,7 @@
 		<Disclosure variant="teaser" id="q-ease" level={3} icon={CARD_ICONS.ease} title="Was fällt schwer?" teaser={easeTeaser}>
 			<div class="ease" data-ease>
 				<div class="qhead"><p class="q" id="ease-h">Speichert sofort. Der Vorschlag ändert nur die Reihenfolge, es fällt nichts weg.</p>{@render info('ease', 'Was fällt schwer?')}</div>
-				{@render why('Ab einem BMI von 30 ist die Reihenfolge ohne eigene Angabe automatisch an. Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung) [61]. Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle; die Grenze 30 und die Auswahl sind eine Gestaltungsentscheidung. Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um [63]. Rad statt Laufband laufen ist bei Schmerzen belegt [66]. Gesundheitsnutzen gibt es bei jedem Gewicht [70].', 'ease')}
+				{@render why('Ab einem BMI von 30 ist die Reihenfolge ohne eigene Angabe automatisch an. Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung) [61]. Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle; die Grenze 30 und die Auswahl sind von der App festgelegt. Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um [63]. Rad statt Laufband laufen ist bei Schmerzen belegt [66]. Gesundheitsnutzen gibt es bei jedem Gewicht [70].', 'ease')}
 				<SettingRow class="swrow" title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={easeOn('floor')} data-ease-key="floor" onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
 				<SettingRow
 					class="swrow"
@@ -546,7 +546,7 @@
 		{:else}
 			<a class="tl-acc-link planlink" href={entry.href} data-entry={entry.mode} onclick={openPlan}>
 				<span class="dc-icon" aria-hidden="true"><CARD_ICONS.plan /></span>
-				<span class="dc-body"><span class="dc-title">{entry.label}</span><span class="dc-teaser">{entry.mode === 'update' ? 'Routinen mit deinen Trainings und diesem Profil abgleichen' : 'Routinen und Wochenplan aus diesem Profil vorschlagen'}</span></span>
+				<span class="dc-body"><span class="dc-title">{entry.label}</span><span class="dc-teaser">{entry.mode === 'update' ? 'Routinen mit deinen Einheiten und diesem Profil abgleichen' : 'Routinen und Wochenplan aus diesem Profil vorschlagen'}</span></span>
 				<ChevronRight class="dc-chev" aria-hidden="true" />
 			</a>
 		{/if}

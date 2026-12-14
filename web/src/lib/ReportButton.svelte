@@ -15,8 +15,8 @@
 
 {#if show}
 	{#if text}
-		<button type="button" class="tl-report-row {cls}" aria-haspopup="dialog" onclick={() => { before?.(); openReport(); }}><MessageCircle aria-hidden="true" />Bug oder Idee melden</button>
+		<button type="button" class="tl-report-row {cls}" aria-haspopup="dialog" onclick={() => { before?.(); openReport(); }}><MessageCircle aria-hidden="true" />Fehler oder Idee melden</button>
 	{:else}
-		<button type="button" class="tl-report {cls}" class:tl-report--float={float} aria-label="Bug oder Idee melden" aria-haspopup="dialog" onclick={openReport}><MessageCircle aria-hidden="true" /></button>
+		<button type="button" class="tl-report {cls}" class:tl-report--float={float} aria-label="Fehler oder Idee melden" aria-haspopup="dialog" onclick={openReport}><MessageCircle aria-hidden="true" /></button>
 	{/if}
 {/if}

@@ -4,7 +4,7 @@
 // Übungen oder Routinen, keine Eingaben. Die letzten Fehler liegen nur im Speicher dieses Tabs (kein Gerätespeicher).
 import { pb } from './pb.js';
 
-export const REPORT_KINDS = [{ key: 'bug', label: 'Bug' }, { key: 'idea', label: 'Idee' }];
+export const REPORT_KINDS = [{ key: 'bug', label: 'Fehler' }, { key: 'idea', label: 'Idee' }];
 /** Grenzen wie backend/report/report.go (Test gleicht sie ab). */
 export const MAX_TEXT = 2000;
 export const MAX_CONTEXT_BYTES = 20000;
@@ -200,7 +200,7 @@ export function contextRows(ctx, { appText = (v) => v, timeText = (v) => v } = {
 
 /** Prüft die Eingabe: null oder { field, text }. */
 export function checkReport({ kind, text }) {
-	if (!REPORT_KINDS.some((k) => k.key === kind)) return { field: 'kind', text: 'Bitte „Bug“ oder „Idee“ wählen.' };
+	if (!REPORT_KINDS.some((k) => k.key === kind)) return { field: 'kind', text: 'Bitte „Fehler“ oder „Idee“ wählen.' };
 	const n = [...String(text ?? '').trim()].length;
 	if (n === 0) return { field: 'text', text: 'Bitte kurz beschreiben, worum es geht.' };
 	if (n > MAX_TEXT) return { field: 'text', text: `Bitte kürzen: höchstens ${MAX_TEXT} Zeichen, das sind ${n}.` };

@@ -53,7 +53,7 @@ test('Fehlerseite bei unerwartetem Fehler: „Neu laden“, Start und technische
 	broken = true;
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Einstellungen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Fehler' })).toBeVisible();
-	await expect(page.getByText(/laufende Einheit und wartende Uploads sind sicher/)).toBeVisible();
+	await expect(page.getByText(/laufende Einheit und Einträge, die aufs Hochladen warten, sind sicher/)).toBeVisible();
 	const v = await firstView(page);
 	expect(v.primaries.map((p) => p.text)).toEqual(['Neu laden']);
 	await page.getByText('Technische Details').click();
@@ -72,13 +72,13 @@ test('Hinweisleiste auf jeder Tab-Seite: offline über der Tab-Leiste, „Wieder
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
 	const bar = page.getByTestId('offline-bar');
-	await expect(bar).toHaveText('Offline · Gespeichertes wird später hochgeladen');
+	await expect(bar).toHaveText('Kein Netz · Gespeichertes wird später hochgeladen');
 	await expect(bar).toHaveAttribute('role', 'status');
 	const b = await bar.boundingBox();
 	const t = await page.locator('nav.tabbar').boundingBox();
 	expect(b.y + b.height).toBeLessThanOrEqual(t.y);
-	// „Offline“ steht nur einmal auf dem Bildschirm (Hinweise der Seite nennen nur die Folge)
-	await expect(page.getByText(/Offline/)).toHaveCount(1);
+	// „Kein Netz“ steht nur einmal auf dem Bildschirm (Hinweise der Seite nennen nur die Folge)
+	await expect(page.getByText(/Kein Netz/)).toHaveCount(1);
 	await context.setOffline(false);
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect(bar).toHaveCount(0);
@@ -105,7 +105,7 @@ test('Hinweisleiste: Upload fehlgeschlagen mit „Erneut versuchen“; danach le
 	await page.getByRole('button', { name: /speichern/i }).click();
 	await expect(page).toHaveURL(/\/verlauf/);
 	const bar = page.getByTestId('banner-failed');
-	await expect(bar).toContainText('Upload hat nicht geklappt');
+	await expect(bar).toContainText('Hochladen hat nicht geklappt');
 	// Grund deutsch nach Status (503), nie der Text vom Server
 	await expect(bar).toContainText('Server gerade nicht erreichbar – später noch einmal versuchen.');
 	await expect(bar).not.toContainText('Wartung');

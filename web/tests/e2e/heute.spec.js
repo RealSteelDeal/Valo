@@ -239,7 +239,7 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
 	// F6 c: Offline-Hinweis unten über der Tab-Leiste, nicht in der Kopfzeile
-	await expect(page.getByTestId('offline-bar')).toContainText('Offline');
+	await expect(page.getByTestId('offline-bar')).toContainText('Kein Netz');
 	await expect(page.locator('.sync')).toHaveCount(0);
 	const bar = await page.getByTestId('offline-bar').boundingBox();
 	const tabs = await page.locator('nav.tabbar').boundingBox();
@@ -274,7 +274,8 @@ test('Leere Woche (neues Konto): Plan als Satz im Kopf statt Zahlen, Tage vor de
 	expect(await days.nth(0).locator('.dm').evaluate((el) => getComputedStyle(el).borderTopStyle)).not.toBe('dashed');
 	// Refresh 7. 12.: der Plan steht als Satz im Kopf (Tage vor der Kontoerstellung zählen nicht), nicht noch einmal in der Woche
 	await expect(page.locator('h1')).toHaveText('Ruhetag');
-	await expect(page.locator('.tl-page-sub')).toHaveText('Diese Woche: Krafttag am Freitag.');
+	// Rest der Woche vorbei: den nächsten Termin nennt nur die Karte „Als Nächstes“, der Kopf wiederholt ihn nicht
+	await expect(page.locator('.tl-page-sub')).toHaveCount(0);
 	await expect(page.locator('.wline')).toHaveCount(0);
 	// Ruhetag ohne Erledigtes: statt „Heute“ die Karte „Als Nächstes“ ohne gefüllte Hauptaktion
 	await expect(page.locator('section.heute')).toHaveAttribute('data-today', 'next');
@@ -303,12 +304,15 @@ test('Erledigt heute: dieselbe Einheit nicht noch einmal unter „Zuletzt“ (B6
 
 // Variante C (7. 12. 2026): Ringe statt Badge und Satzzeile, Schnellzugriff mit höchstens drei Zeilen
 test('Wochenkarte mit Ringen und Satz; Schnellzugriff anpassen und Taille eintragen', async ({ page }) => {
-	const db = await mockApi(page, { preset: preset([{ started: justNow(), title: NAME, template: 'own_gk' }]) });
+	const p = preset([{ started: justNow(), title: NAME, template: 'own_gk' }]);
+	// eigenes Soll nach „ein Topf“ (2× Kraft): bleibt, auch wenn der Plan nur einen Tag hat (adoptPlanGoal greift nur bei älteren)
+	p.user.goal_log = [{ from: '2026-12-07', kraft: 2, zone2: 0 }];
+	const db = await mockApi(page, { preset: p });
 	await login(page);
 	const card = page.locator('[data-slot=card].week');
-	await expect(card.locator('.wring svg')).toBeVisible();
+	await expect(card.locator('.wring > svg')).toBeVisible();
 	await expect(card.getByTestId('week-line')).toContainText('Kraft 1/2');
-	await expect(card.getByTestId('week-status')).toHaveText(/^Noch 1× Kraft/);
+	await expect(card.getByTestId('week-status')).toHaveText(/1× Kraft/);
 	// Ring außen halb gefüllt (1/2)
 	await expect.poll(async () => Number(await card.locator('.wring circle.arc.k').evaluate((el) => getComputedStyle(el).strokeDashoffset.replace('px', '')))).toBeCloseTo(0.5, 2);
 

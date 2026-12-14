@@ -161,7 +161,7 @@ test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübun
 	await expect(why).toContainText('Ziel Kraft: die erste Hauptübung jeder Kraft-Einheit mit 6–8 Wdh und 2 min Pause.');
 	await expect(why).not.toContainText('Kraft vor Muskelaufbau');
 	// Quellen: belegte zuerst, Faustregel und Setzung am Ende
-	await expect(why).toContainText(/Quelle öffnen\s*Faustregel, ohne Beleg\s*Setzung der App, ohne Beleg\s*$/);
+	await expect(why).toContainText(/Quelle öffnen\s*Faustregel, ohne Beleg\s*Von der App festgelegt, ohne Studie\s*$/);
 	await expect(why).toContainText('Kraft ist dir wichtiger als Ausdauer: Beim Kürzen kommt die Ausdauer (bis 15 min) vor den Sätzen dran.');
 	await expect(why).toContainText(/Ausdauer: Ausdauer bei jeder Kraft-Einheit/);
 	await page.keyboard.press('Escape');

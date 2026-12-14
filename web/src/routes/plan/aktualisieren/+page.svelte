@@ -26,7 +26,7 @@
 	import { planCheck } from '$lib/plancheck';
 	import { compareChecks } from '$lib/suggest';
 	import { volumeRows } from '$lib/volume';
-	import { selectedRows, groupForSave, previewOf, applyLabel, outcomeLine, doneText, waiting, dataLines } from '$lib/planupdateView';
+	import { selectable, selectedRows, groupForSave, previewOf, applyLabel, outcomeLine, doneText, waiting, dataLines } from '$lib/planupdateView';
 	import { toaster } from '$lib/toast.svelte.js';
 	import ChangeList from '$lib/ChangeList.svelte';
 	import WhySheet from '$lib/WhySheet.svelte';
@@ -63,7 +63,7 @@
 	let barIn = $state(52); // Höhe der Speicherleiste (ohne Ränder): Rückgängig-Hinweis und Seitenende darüber
 	// Rückgängig des letzten Übernehmens, solange sein Hinweis steht: „Erneut speichern“ nimmt es mit auf
 	let lastUndo = null; // { toast (Hinweis-Objekt), undo, applied }
-	let from = $state(''); // Herkunft (?von=soll: Tipp „Weniger geschafft als geplant“)
+	let from = $state(''); // Herkunft (?von=soll: Tipp „Weniger Sätze als geplant“)
 	const toast = toaster();
 
 	const phaseKey = phaseAt(cachedPhaseLog(), now);
@@ -99,7 +99,12 @@
 	// „Warum?“: die Begründung der Zeile zuerst, dann die Daten
 	const openWhy = (row) => (why = { ...row, data: { ...row.data, lines: [row.reason, ...(row.data?.lines || [])].filter(Boolean) } });
 	const editorHref = (row) => `/plan/routine?id=${encodeURIComponent(row.routineId || '')}`;
-	const routineCount = (n) => `${n} ${n === 1 ? 'Vorschlag' : 'Vorschläge'}`;
+	// Vorschläge (anhakbar) und reine Hinweise getrennt zählen (Prüfung 14. 12. 2026, S16)
+	const routineCount = (rows) => {
+		const n = rows.filter(selectable).length;
+		const h = rows.length - n;
+		return [n && `${n} ${n === 1 ? 'Vorschlag' : 'Vorschläge'}`, h && `${h} ${h === 1 ? 'Hinweis' : 'Hinweise'}`].filter(Boolean).join(' · ');
+	};
 
 	// „Nicht jetzt“ (8 Wochen) bzw. „Nicht mehr vorschlagen“: am Konto (users.tips.seen), auch offline, mit Rückgängig
 	function dismiss(row, state) {
@@ -273,13 +278,13 @@
 	{/if}
 
 	{#if fromSoll}
-		<section class="card soll" aria-label="Weniger geschafft als geplant">
-			<p class="sollh"><Info aria-hidden="true" /><b>Weniger geschafft als geplant</b></p>
+		<section class="card soll" aria-label="Weniger Sätze als geplant">
+			<p class="sollh"><Info aria-hidden="true" /><b>Weniger Sätze als geplant</b></p>
 			<p class="solltx">
 				{#if s14.length}
 					Gezählt werden Sätze je Muskelgruppe. Wo und warum, steht in der Karte „Woche“. Zusätzliche Sätze schlägt die App dafür nicht vor.
 				{:else if result.trainedWeeks < WINDOW}
-					Gezählt werden Sätze je Muskelgruppe. Ein festes Muster sieht die App noch nicht, dafür braucht es {WINDOW} Wochen mit Training.
+					Gezählt werden Sätze je Muskelgruppe. Ein festes Muster sieht die App noch nicht, dafür braucht es {WINDOW} Wochen mit Einheiten.
 				{:else}
 					Gezählt werden Sätze je Muskelgruppe. Ein Vorschlag je Muskelgruppe steht gerade nicht an; meist fehlt eher Zeit, oder Einheiten fallen aus.
 				{/if}
@@ -304,12 +309,12 @@
 	{#if empty}
 		<section class="card emptyc">
 			{#if wait.length}
-				<p class="big">Noch zu wenig Trainings seit der letzten Änderung.</p>
+				<p class="big">Noch zu wenig Einheiten seit der letzten Änderung.</p>
 				<ul class="waitl">
 					{#each wait as w (w.id)}<li>{w.name}: noch {w.missing} {w.missing === 1 ? 'Einheit' : 'Einheiten'}, dann vergleicht die App Dauer, Tausch und Weglassen.</li>{/each}
 				</ul>
 			{:else}
-				<p class="big">Nichts zu ändern – deine Routinen passen zu deinen Trainings.</p>
+				<p class="big">Nichts zu ändern – deine Routinen passen zu deinen Einheiten.</p>
 			{/if}
 			{#if result.holdOffer && !hold}
 				<button class="tl-textbtn tb" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1× Kraft zeigen</button>
@@ -325,7 +330,7 @@
 		{#snippet weekCard()}
 			{#if result.week.length}
 				<section class="card rc" aria-label="Woche">
-					<h2 class="rch tl-card-title">Woche<small><span class="sr-only">{' · '}</span>{routineCount(result.week.length)}</small></h2>
+					<h2 class="rch tl-card-title">Woche<small><span class="sr-only">{' · '}</span>{routineCount(result.week)}</small></h2>
 					<ChangeList rows={result.week} {picks} onpick={pick} onwhy={openWhy} first={fromSoll ? 'S14' : ''} />
 				</section>
 			{/if}
@@ -333,7 +338,7 @@
 		{#if fromSoll}{@render weekCard()}{/if}
 		{#each withChanges as r (r.id)}
 			<section class="card rc" aria-label={r.name}>
-				<h2 class="rch tl-card-title">{r.name}<small><span class="sr-only">{' · '}</span>{routineCount(r.changes.length)}</small></h2>
+				<h2 class="rch tl-card-title">{r.name}<small><span class="sr-only">{' · '}</span>{routineCount(r.changes)}</small></h2>
 				<ChangeList rows={r.changes} {picks} onpick={pick} onwhy={openWhy} {editorHref} />
 				{#if r.planned && r.data.traced < r.data.needed}
 					<p class="note">Für Dauer, Tausch und Weglassen noch {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'Einheit' : 'Einheiten'} seit der letzten Änderung nötig.</p>
@@ -364,7 +369,7 @@
 		{/if}
 		<Disclosure summary="Was die App ausgewertet hat">
 			<ul class="l2list">{#each dataLines(result) as l, i (i)}<li>{l}</li>{/each}</ul>
-			<p class="l2tx">Ausgewertet werden die letzten Wochen mit Einheiten, Trend statt Einzelwert. Schwellen wie „3 von 4“ sind Setzungen der App.</p>
+			<p class="l2tx">Ausgewertet werden die letzten Wochen mit Einheiten, Trend statt Einzelwert. Schwellen wie „3 von 4“ sind von der App festgelegt.</p>
 		</Disclosure>
 	</div>
 	{/if}

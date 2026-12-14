@@ -151,7 +151,7 @@
 			{/key}
 		{:else if suggesting}
 			<div class="suggest" data-swap-suggest>
-				<p class="ssub">Passend zu deinem Plan und deinen Geräten</p>
+				<p class="ssub">Gleiche Bewegung, ohne Gemiedenes, mit deinen Geräten</p>
 				{#if view.back}
 					<button class="backto" onclick={() => view.back.onclick()}><Undo2 aria-hidden="true" />Zurück zu {view.back.name}</button>
 				{/if}
@@ -162,7 +162,7 @@
 								<span class="txt">
 									<b>{s.ex.name}</b>
 									<small>{#each metaParts(s.ex) as m, mi (mi)}{#if mi}{' · '}{/if}<span class="mp">{m}</span>{/each}{#if isOwn(s.ex, uid)}<span class="own">Eigene</span>{/if}</small>
-									{#if lastText}<small class="lastline">Letztes Mal: {lastText(s.ex.key)}</small>{/if}
+									{#if lastText?.(s.ex.key)}<small class="lastline">Letztes Mal: {lastText(s.ex.key)}</small>{:else if lastText}<small class="lastline">Neu für dich</small>{/if}
 									{#if s.flag}<small class="flag" title={s.flag.title || s.flag.text}><ShieldQuestionMark aria-hidden="true" /><span>{s.flag.text}</span></small>{/if}
 								</span>
 							</button>
@@ -215,7 +215,7 @@
 									<span class="txt">
 										<b>{e.name}</b>
 										<small>{#each metaParts(e) as m, mi (mi)}{#if mi}{' · '}{/if}<span class="mp">{m}</span>{/each}{#if isOwn(e, uid)}<span class="own">Eigene</span>{/if}</small>
-										{#if lastText}<small class="lastline">Letztes Mal: {lastText(e.key)}</small>{/if}
+										{#if lastText?.(e.key)}<small class="lastline">Letztes Mal: {lastText(e.key)}</small>{:else if lastText}<small class="lastline">Neu für dich</small>{/if}
 										{#if fl}<small class="flag" class:avoid={fl.avoid} title={fl.title || fl.text}>{#if fl.avoid}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{fl.text}</span></small>{/if}
 									</span>
 								</button>

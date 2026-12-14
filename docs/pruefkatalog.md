@@ -1,0 +1,91 @@
+# Prüfkatalog
+
+Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Projektanweisung vom 14. 12. 2026). Jede Stelle des Inventars wird gegen jedes Kriterium geprüft; der Bericht nennt die Abdeckung („x von y Stellen“) und was nicht geprüft werden konnte. Neue Kriterien kommen hier dazu, nicht in einzelne Berichte.
+
+## Ablauf
+
+1. **Inventar** vor jedem Urteil: alle betroffenen Seiten, Sheets, Komponenten, Texte und Zustände listen. Bilder und Texte erzeugt `npm run inventar` (Playwright gegen den Mock, iPhone 12 hell/dunkel und 360 px, Ausgabe `web/build-stats/inventar/`; je Bildschirm `--erster-blick.png` (Ebene 1), ganze Seite hell und dunkel, `.txt` mit sichtbarem Text und allen `aria-label`).
+2. **Prüfen:** jede Stelle gegen jedes Kriterium unten. Nie nach den ersten Funden aufhören; ein Kriterium ohne Fund wird als „ohne Fund“ vermerkt.
+3. **Bericht:** Fund mit ID, Stelle (Datei bzw. Bildschirm), Kriterium, Beleg (Zitat oder Bild), Priorität, Vorschlag. Abdeckung je Bereich, Lücken („nicht prüfbar: WebKit, echtes Gerät …“).
+4. **Folgenprüfung je Fix:** dasselbe Muster überall suchen (`grep` nach Text, Klasse, Komponente), Abhängiges mitziehen (Unit- und E2E-Tests, die Texte per Regex prüfen, `docs/referenz/*`, Wortliste in `CLAUDE.md`, Mitteilungstexte in Go und JS, iOS-Startbilder, Datenschutztexte). Ergebnis nennen, auch „keine weiteren Fundstellen“.
+5. **Gegenprüfung:** ein zweiter Durchgang ohne Kenntnis des ersten (Subagent) sucht gezielt Übersehenes; seine Funde kommen in denselben Bericht.
+
+## Prioritäten
+
+- **P1** stört im Studio (Einhand, schlechter Empfang) oder führt in die Irre: falsche oder widersprüchliche Angabe, Hauptaktion unklar, Text unverständlich, Fehler ohne Ausweg.
+- **P2** macht die App spürbar generisch, statisch oder umständlich: Floskel, Dublette, fehlende Rückmeldung, Überladung, uneinheitliche Bausteine.
+- **P3** Feinschliff: Abstand, Wortwahl, Rhythmus.
+
+## Kriterien
+
+### A Verständnis und Führung (intuitiv)
+
+- **A1 Zweck:** In drei Sekunden klar, wozu der Bildschirm da ist und was er gerade sagt.
+- **A2 Hauptaktion:** Genau eine Hauptaktion je Ansicht (`--primary`, versal), sichtbar ohne Scrollen bzw. fest unten; ist nichts zu tun, höchstens eine.
+- **A3 Nächster Schritt:** Nach jeder Aktion ist klar, was jetzt kommt; kein Sackgassen-Zustand.
+- **A4 Dubletten:** Dieselbe Information nicht zweimal auf einem Bildschirm und nicht ohne Grund auf mehreren Tabs (z. B. derselbe Tipp auf Start und Verlauf).
+- **A5 Dichte:** Höchstens 3 Karten und 4 Kennzahlen im ersten Blick; Formeln, Quellen, MET auf Ebene 2/3.
+- **A6 Nach Bedarf:** Kein Status ohne Handlungsbedarf, Seltenes hinter Modus- oder Filterknopf.
+- **A7 Rückweg:** Zurück, Abbrechen und Rückgängig dort, wo man sie erwartet; Tab-Zustand bleibt.
+- **A8 Zahlen:** Keine Zahl ohne Soll oder Einheit; widersprechen sich zwei Zahlen (z. B. Soll 56 min und Richtwert 150 min), wird der Zusammenhang gesagt.
+
+### B Texte (gegen KI-Slop)
+
+- **B1 Konkret:** Sagt, was gilt und was zu tun ist, mit den Daten des Nutzers (Zahl, Übung, Tag) statt Allgemeinplätzen. Prüffrage: Könnte der Satz in jeder beliebigen Fitness-App stehen? Dann ist er zu generisch.
+- **B2 Floskeln:** Keine Füllsätze und KI-Muster: „Hier kannst du …“, „Diese Seite zeigt …“, „einfach“, „optimal“, „individuell“, „eventuell“, „in der Regel“, „Hinweis:“ als Vorspann, Dreierlisten aus Gewohnheit, Gedankenstrich-Ketten, „nicht nur …, sondern auch …“, übertriebenes Lob, Erklärungen dessen, was man ohnehin sieht.
+- **B3 Ton:** Du-Form, locker und motivierend wie die Mitteilungen (`docs/konzepte/benachrichtigungen.md`); Sicherheit, Datenschutz, Gesundheit und Löschen sachlich und ruhig. Lob nennt, was konkret gut war.
+- **B4 Kürze:** Ein Gedanke je Satz, Richtwert bis 15 Wörter auf Ebene 1, bis 25 auf Ebene 2; keine Schachtelsätze, keine Klammer-Einschübe auf Ebene 1.
+- **B5 Satzbau der Oberfläche:** Keine Pfeilketten („Einstellungen → Daten“) und keine Mittelpunkt-Ketten mit mehr als drei Gliedern im Fließtext; Pfade als Link, nicht als Text.
+- **B6 Wortliste:** Eine Sache, ein Wort (Wortliste in `CLAUDE.md`): „Kraft“ statt „Krafttag“, „Ausdauer“, „Verlauf“, „Plan“, „Mitteilungen“, „2 in Reserve“ … Routinennamen der Vorlagen sind Daten, aber neue Texte folgen der Liste.
+- **B7 Formate:** Datum de-AT ohne führende Null, geschütztes Leerzeichen zwischen Zahl und Einheit und in „z. B.“, Zahlen mit Einheit.
+- **B8 Fehler und Hinweise:** Sagen, was passiert ist und was der Nutzer tun kann („noch einmal versuchen“, Knopf „Erneut versuchen“); nie technisch, nie Schuld beim Nutzer.
+- **B9 Leere Zustände:** Ein Satz, warum leer, und eine Aktion; keine Kacheln mit 0 oder „–“.
+- **B10 Knöpfe:** Verb plus Gegenstand („Gewicht eintragen“), kein „OK“, „Verstanden“ nur, wo es wirklich um Kenntnisnahme geht; Ja/Nein-Fragen mit konkreten Knöpfen („Ja, beenden“).
+- **B11 Groß- und Kleinschreibung:** Versalien nur für Seitentitel und Hauptaktion; Überschriften, Abschnittstitel und Kicker einheitlich.
+
+### C Lebendigkeit und Rückmeldung (gegen „statisch“)
+
+- **C1 Antwort auf jede Berührung:** Druckzustand, ggf. Haptik, sichtbares Ergebnis binnen 100 ms.
+- **C2 Übergänge:** Zustandswechsel (Aufklappen, Hinzufügen, Entfernen, Seitenwechsel, Zahlen, die sich ändern) zeigen, woher und wohin; kurz (unter 300 ms), unterbrechbar, mit `prefers-reduced-motion`. Keine Bewegung bei häufigen Tastenaktionen.
+- **C3 Fortschritt:** Wo man in einer Folge steht (Einheit, Onboarding, Woche), ist sichtbar.
+- **C4 Erfolgsmomente:** Erreichtes wird gefeiert, sparsam und konkret; nicht jedes Speichern.
+- **C5 Laden:** Ladegerüst in Form des Inhalts statt Springen oder leerer Fläche.
+- **C6 Kontext:** Der Bildschirm reagiert auf Tageszeit, Wochentag, Stand der Woche und Verlauf (z. B. „Heute ist Kraft dran“, „Letztes Mal 62,5 kg“), statt immer gleich auszusehen.
+
+### D Gestaltung
+
+- **D1 Hierarchie:** Ein Blickfang je Bildschirm; Abstufung über Größe, Gewicht, Farbe; nicht alles gleich laut.
+- **D2 Typografie:** Skala `--fs-*`, Versalien-Titel nicht gestapelt (Seitentitel + Abschnittstitel + Kicker alle versal = laut), Zeilenlänge, keine verwaisten Einzelwörter in Titeln.
+- **D3 Raster:** Abstände aus den Tokens, gleiche Abstände für Gleiches, Ausrichtung an einer Kante.
+- **D4 Farbe:** Semantische Tokens; Akzentfarbe nur für Handlung und Fortschritt; hell und dunkel gleich gut lesbar.
+- **D5 Schablonen-Optik:** Keine Karte in der Karte ohne Grund, nicht vor jedem Titel ein Icon im Quadrat, keine Dekoration ohne Bedeutung, keine austauschbaren Standardmuster.
+- **D6 Bausteine:** Gleiches sieht gleich aus (Karten, Akkordeons, Listenzeilen, Knöpfe, Chips); Abweichungen sind begründet.
+
+### E Bedienung am Handy
+
+- **E1 Touch-Ziele** mindestens 44 px, Abstand zwischen Zielen.
+- **E2 Daumen:** Häufige Aktionen in der unteren Hälfte erreichbar; nichts Wichtiges nur oben rechts.
+- **E3 Breite 360 px:** Kein horizontales Scrollen, keine abgeschnittenen oder hässlich umbrochenen Wörter.
+- **E4 Hell und dunkel** geprüft.
+- **E5 Eingaben:** 16 px, passende Tastatur (`inputmode`), Felder und Knöpfe einer Zeile gleich hoch.
+- **E6 Verdeckung:** TabBar, Safe Area, Tastatur und Hinweisleisten verdecken keinen Inhalt und keine Aktion.
+
+### F Zustände
+
+- **F1 leer** · **F2 laden** · **F3 Fehler** · **F4 offline und wartende Uploads** · **F5 viel Inhalt** (lange Namen, viele Einträge) · **F6 erstes Mal gegenüber Routine** (Erklärungen, die beim zehnten Mal stören, verschwinden).
+
+### G Barrierefreiheit
+
+- **G1** `aria-label` beginnt mit dem sichtbaren Text. **G2** Fokus sichtbar und logisch, Sheets fangen ihn. **G3** Kontrast AA. **G4** Überschriften-Reihenfolge, Landmarken. **G5** Bewegung reduzierbar. **G6** Radiogruppen mit `use:radioGroup`.
+
+### H Folgen und Regeln
+
+- **H1** Tests, die Texte per Regex prüfen (`cardline`, `bausteine`, `motion`, `einfach`, E2E-Locators), mitziehen.
+- **H2** `docs/referenz/struktur-web-routes.md` bzw. `struktur-web-lib.md`, Wortliste in `CLAUDE.md`, Konzepte.
+- **H3** Mitteilungstexte an drei Stellen gleich (`backend/push/texts.go`, `web/src/lib/notifyText.js`, `backend/push/testdata/messages.json`).
+- **H4** iOS: Verhalten in WKWebView, Startbilder, Texte, die nur für die App gelten.
+- **H5** „Nie verstecken“ und „Nichts streichen“ (Leitlinie drei Ebenen) eingehalten.
+
+## Automatische Prüfungen
+
+Was sich als Regel fassen lässt, wird zum Test, damit es nicht wieder einschleicht (siehe `web/tests/unit/einfach.test.js` und Nachfolger). Stand der Abdeckung je Kriterium führt der jeweils jüngste Prüfbericht unter `docs/protokoll/`.

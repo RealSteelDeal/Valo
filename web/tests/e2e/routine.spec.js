@@ -187,7 +187,7 @@ test('Entwurf übersteht Neuladen; offline ist Speichern gesperrt, der Entwurf b
 	await expect(page.getByLabel('Name der Routine')).toHaveValue('Kraft A neu');
 
 	await context.setOffline(true);
-	await expect(page.getByText('Offline – Entwurf bleibt auf diesem Gerät')).toBeVisible();
+	await expect(page.getByText('Kein Netz – der Entwurf bleibt auf diesem Gerät')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Speichern' })).toBeDisabled();
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Kraft A neu');
 	await context.setOffline(false);

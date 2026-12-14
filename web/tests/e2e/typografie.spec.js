@@ -276,7 +276,7 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	await expect(page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' }).locator('.tl-kpi-value')).toHaveText('60\u00a0min');
 	// Wert und Einheit in einer Zeile (verschiedene Schriftgrößen: Höhe statt Zeilenzählung)
 	expect((await page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' }).locator('.tl-kpi-value').boundingBox()).height).toBeLessThan(30);
-	expect(await linesOf(page, '.now .wmore', 'WHO-Richtwert: 150 min Ausdauer')).toBe(1);
+	expect(await linesOf(page, '.now .wmore', 'Die WHO empfiehlt 150 min.')).toBe(1);
 
 	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list li').first()).toContainText('Ausdauer 30 min');
@@ -378,13 +378,13 @@ for (const width of [360, 390]) {
 		// über den Tab „Plan“: Start zeigt „Starten“ nur am Trainingstag (sonst hinge der Test vom Wochentag ab)
 		await page.goto('/plan');
 		await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).first().click();
-		const title = page.locator('.bar .ttl b');
+		const title = page.locator('.bar .ttl .rn');
 		await expect(title).toHaveText('Ganzkörper · Krafttag');
 		await settle(page);
 		const clipped = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)]
 			.filter((el) => el.offsetParent && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5))
 			.map((el) => `${el.textContent.trim()} ${el.scrollWidth}/${el.clientWidth} ${el.scrollHeight}/${el.clientHeight}`), sel);
-		expect(await clipped('.bar .ttl b')).toEqual([]);
+		expect(await clipped('.bar .ttl .rn')).toEqual([]);
 		await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 		const ov = page.getByRole('dialog', { name: 'Übersicht' });
 		await expect(ov.locator('.ovtxt b', { hasText: ' + ' }).first()).toBeVisible();

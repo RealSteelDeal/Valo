@@ -56,7 +56,7 @@ function context() {
 }
 
 /** Ansage am Pausenende: wie die Mitteilung („Weiter mit Bankdrücken.“). */
-export const restSpeech = (rest) => (rest?.body || (rest?.next ? `Weiter mit ${rest.next}.` : 'Weiter geht’s.'));
+export const restSpeech = (rest) => (rest?.body || (rest?.next ? `Weiter mit ${rest.next}.` : 'Zeit für den nächsten Satz.'));
 /** Ansage am Timer-Ende (Sollzeit erreicht). */
 export const timerSpeech = (name) => (name ? `${name}: Zeit ist um.` : 'Zeit ist um.');
 

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, saveSession, startRoutine, logSet } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -38,6 +38,7 @@ test('Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird einget
 
 	await page.goto('/');
 	await startRoutine(page);
+	await logSet(page); // ohne Arbeitssatz zählt die Einheit nicht als Kraft
 	await endTraining(page);
 	await saveSession(page);
 	await expect.poll(() => page.evaluate(() => window.__tlWorkouts.length)).toBe(1);

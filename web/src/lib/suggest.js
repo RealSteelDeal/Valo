@@ -466,7 +466,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 			add(id, reason(`ohne gemiedene Belastung (${areas.join(', ') || 'Einschränkung'})`, ['eigen']));
 		}
 		if (gearOut) add(id, reason('passend zu deinen Geräten', ['eigen']));
-		for (const t of stressOf(ex).filter((t) => ctx.ask.has(t))) add(id, reason(`Hinweis: ${stressShort(t)} – mit Behandlungsteam klären`, tagSources(t)));
+		for (const t of stressOf(ex).filter((t) => ctx.ask.has(t))) add(id, reason(`${stressShort(t)}: mit Behandlungsteam klären`, tagSources(t)));
 		if (target.perSide) add(id, reason('je Seite', ['G']));
 		if (solo) add(id, reason('Kein Supersatz: nur Übungen mit demselben Hauptmuskel übrig', [27]));
 		add(id, reason('2–3 Sätze pro Übung', [1]));
@@ -489,7 +489,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		for (const it of list) {
 			if (!it.rest) continue;
 			if (it.rest > base) add(heavyId, reason(`${it.rest / 60} min Pause: Mit Trainingserfahrung braucht maximale Kraft eher längere Pausen`, [75, 'G']));
-			else if (base > (restOf[g] || 0)) add(it.id, reason(`${base} s Pause für Muskelaufbau: Über 60 s gibt es eventuell einen kleinen Vorteil, 75 s sind eine Setzung`, [77, 'G']));
+			else if (base > (restOf[g] || 0)) add(it.id, reason(`${base} s Pause für Muskelaufbau: Über 60 s gibt es eventuell einen kleinen Vorteil, 75 s sind von der App festgelegt`, [77, 'G']));
 		}
 	}
 	// normalizeGroups benennt fortlaufend neu; ein Supersatz mit nur noch einer Übung wird Einzelübung
@@ -508,7 +508,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		for (const it of p.items) {
 			add(it.id, prep.why);
 			if (prep.swapped.has(it.id)) add(it.id, reason('Vorbereitung mit Band statt Kabelzug – passend zu deinen Geräten', ['G']));
-			for (const t of stressOf(ctx.byKey[it.exercise]).filter((t) => ctx.ask.has(t))) add(it.id, reason(`Hinweis: ${stressShort(t)} – mit Behandlungsteam klären`, tagSources(t)));
+			for (const t of stressOf(ctx.byKey[it.exercise]).filter((t) => ctx.ask.has(t))) add(it.id, reason(`${stressShort(t)}: mit Behandlungsteam klären`, tagSources(t)));
 		}
 	}
 	if (setsItems.length) blocks.push(setsBlock);
@@ -601,7 +601,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 		if (seconds(r) <= target) continue;
 		const res = cutPlan(r.blocks, minutes + 5, { minSets: 2, later: isFocusItem, tracking: ctx.est.tracking, zone2First: gw.zone2First });
 		r.blocks = res.blocks.filter((b) => !res.skip[b.id]);
-		for (const c of res.changes) if (c.kind === 'sets') for (const id of c.itemIds) (r.reasons[id] ||= []).push(reason(`gekürzt wegen ${minutes} min, Reihenfolge wie ‚Wenig Zeit?‘ (Setzung)`, ['G']));
+		for (const c of res.changes) if (c.kind === 'sets') for (const id of c.itemIds) (r.reasons[id] ||= []).push(reason(`gekürzt wegen ${minutes} min, Reihenfolge wie ‚Wenig Zeit?‘ (von der App festgelegt)`, ['G']));
 		if (res.fits) continue;
 		r.blocks = r.blocks.filter((b) => !(b.type === 'cardio' && b.cardio?.zone2));
 		warn({ id: 'zone2_dropped', text: `Ausdauer passt nicht in ${minutes} min – Ausdauer dann an eigenen Tagen`, sources: ['G'] });
@@ -642,7 +642,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 				b.items.push({ id, exercise: ex.key, sets: 2, reps: t.reps, rest: restMin || 60 });
 				r.slots = { ...r.slots, [id]: slotKey };
 				(r.reasons[id] ||= []).push(byGoal ? reason(`Zusatz für Muskelaufbau ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1, 9]) : reason(`Zusatz für den Schwerpunkt ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1]), reason('2–3 Sätze pro Übung', [1]));
-				if (restMin) r.reasons[id].push(reason(`${restMin} s Pause für Muskelaufbau: Über 60 s gibt es eventuell einen kleinen Vorteil, 75 s sind eine Setzung`, [77, 'G']));
+				if (restMin) r.reasons[id].push(reason(`${restMin} s Pause für Muskelaufbau: Über 60 s gibt es eventuell einen kleinen Vorteil, 75 s sind von der App festgelegt`, [77, 'G']));
 				if (t.perSide) r.reasons[id].push(reason('je Seite', ['G']));
 			}
 			if (allFit(withExtra)) {

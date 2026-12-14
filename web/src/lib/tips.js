@@ -9,7 +9,7 @@ import { planVolume, entriesVolume, fmtSets } from './volume.js';
 import { planForDay, routineFor } from './schedule.js';
 import { trackingOf, stressOf, patternOf, MULTI_JOINT } from './exercises.js';
 import { ageOf, coach as coachField, parsePbDate } from './coach.js';
-import { goalAt, goalLog as goalLogField } from './goal.js';
+import { goalAt, goalLog as goalLogField, lastPlanGoal } from './goal.js';
 import { readNotify } from './notify.js';
 import { readProfile } from './profile.js';
 import { cachedPhaseLog, phaseAt, dayKey } from './phase.js';
@@ -309,12 +309,13 @@ export function completedWeeks(entries, now, n) {
 export const SHOULDER_TAGS = ['abd_er', 'behind_neck', 'overhead'];
 
 /**
- * Schulterwert steigt (Einheiten älteste zuerst, mindestens 9; 0 zählt als Wert): letzter Wert ≥ 3 und ≥ Median
+ * Schulterwert steigt (Einheiten älteste zuerst, mindestens 9 mit Wert; 0 zählt als Wert, „nicht angegeben“ nicht): letzter Wert ≥ 3 und ≥ Median
  * der 8 davor + 2, oder drei Werte in Folge steigend bis ≥ 3 (beides G). → null | { list, vals, last, med }
  */
 export function shoulderRise(entries) {
-	if ((entries || []).length < 9) return null;
-	const list = entries.slice(-9);
+	const rated = (entries || []).filter((e) => e.shoulder != null);
+	if (rated.length < 9) return null;
+	const list = rated.slice(-9);
 	const vals = list.map((e) => Number(e.shoulder) || 0);
 	const last = vals.at(-1);
 	const med = median(vals.slice(0, 8));
@@ -350,7 +351,7 @@ export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = 
 	const found = [];
 	const applied = parseDay(coach?.plan_applied);
 	if (applied) found.push({ at: applied, by: 'applied' });
-	const goal = parseDay(Array.isArray(goalLog) ? goalLog.at(-1)?.from : null);
+	const goal = parseDay(lastPlanGoal(goalLog)?.from);
 	const first = (entries || []).reduce((a, e) => { const d = new Date(e.started); return !Number.isNaN(+d) && (!a || d < a) ? d : a; }, null);
 	if (goal) found.push(first && first > goal ? { at: first, by: 'start' } : { at: goal, by: 'goal' });
 	const own = (list || []).filter(isOwnRoutine);
@@ -482,13 +483,13 @@ export const TIPS = [
 		}
 	},
 	{
-		id: 'soll_missed', cat: 'plan', surfaces: ['start', 'auswertung'], cooldownDays: 14, sources: [35, 'G'],
+		id: 'soll_missed', cat: 'plan', surfaces: ['auswertung'], cooldownDays: 14, sources: [35, 'G'],
 		// Die 3 Wochen liegen nach der letzten Planänderung (goal_log, plan_applied) und haben Kraft-Soll > 0.
 		// Routinenänderungen ohne neuen goal_log-Eintrag erkennt die Regel nicht (G, bewusst hingenommen).
 		minData(ctx) {
 			const weeks = completedWeeks(ctx.entries, ctx.now, 3);
 			if (weeks.length < 3) return false;
-			const changes = [ctx.goalLog.at(-1)?.from, ctx.coach.plan_applied].map(parseDay).filter(Boolean);
+			const changes = [lastPlanGoal(ctx.goalLog)?.from, ctx.coach.plan_applied].map(parseDay).filter(Boolean);
 			const change = changes.length ? new Date(Math.max(...changes)) : null;
 			return weeks.every((w) => (!change || w > change) && ctx.goal(w)?.kraft > 0);
 		},
@@ -498,10 +499,17 @@ export const TIPS = [
 			const to = weekStart(ctx.now);
 			const ist = entriesVolume(ctx.entries, ctx.exercises, { from: addDays(to, -21), to }).total;
 			if (!(ist < 0.7 * soll)) return null; // 70 % (G)
+			// Waren alle Kraft-Einheiten da, fehlen Sätze in den Einheiten selbst; der Tipp sagt das, statt neben „Serie“
+			// und „Kraft-Soll erreicht“ von „weniger geschafft“ zu sprechen (Prüfung 14. 12. 2026, V4/G-W4).
+			const weeks = completedWeeks(ctx.entries, ctx.now, 3);
+			const allThere = weeks.every((w) => ctx.entries.filter((e) => e.kind === 'kraft' && new Date(e.started) >= w && new Date(e.started) < addDays(w, 7)).length >= (ctx.goal(w)?.kraft || 0));
+			const sets = `${fmtSets(ist)} von ${fmtSets(soll)} geplanten Sätzen`;
 			return {
-				title: 'Weniger geschafft als geplant',
-				text: `In den letzten 3 Wochen ${fmtSets(ist)} von ${fmtSets(soll)} geplanten Sätzen. „Wenig Zeit?“ beim Start kürzt die Routine. Zum Erhalten reicht Jüngeren schon eine Einheit pro Woche, Ältere brauchen eventuell zwei.`,
-				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`], note: 'Die Grenze von 70 % ist eine Setzung der App.' },
+				title: 'Weniger Sätze als geplant', // wie der Kopf der Zielseite; der Text unterscheidet die Lage
+				text: allThere
+					? `Du warst jede Woche da, hast in 3 Wochen aber ${sets} gemacht. Passt der Plan noch zu deiner Zeit?`
+					: `In 3 Wochen ${sets}. Ist die Zeit knapp, kürzt „Wenig Zeit?“ beim Start die Routine.`,
+				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`, 'Zum Erhalten der Kraft reicht Jüngeren meist eine Einheit pro Woche, Ältere brauchen eher zwei.'], note: 'Die Grenze von 70 % hat die App festgelegt.' },
 				// Verzweigung wie auf /plan; die Seite zeigt beim Einstieg über diesen Tipp zuerst die Sätze je Gruppe (S14)
 				link: linkOf(planEntry(ctx.list, { from: 'soll' }))
 			};
@@ -523,7 +531,7 @@ export const TIPS = [
 			const entry = planEntry(ctx.list);
 			// vorsichtig wie im Warum-Sheet: erkannt werden nur Soll-, Routinen- und Speicher-Änderungen (lastPlanChange)
 			const since = change.by === 'applied' ? 'Dein Plan läuft seit 8 Wochen.' : 'Seit mindestens 8 Wochen ist keine Planänderung erkennbar.';
-			const next = entry.mode === 'update' ? '„Plan aktualisieren“ gleicht deine Routinen mit deinen Trainings ab.' : 'Ein neuer Vorschlag aus deinem Trainingsprofil kann sich lohnen.';
+			const next = entry.mode === 'update' ? '„Plan aktualisieren“ gleicht deine Routinen mit deinen Einheiten ab.' : 'Ein neuer Vorschlag aus deinem Trainingsprofil kann sich lohnen.';
 			const ago = days > 365 ? 'mehr als einem Jahr' : `${days} Tagen`;
 			const line = change.by === 'applied' ? `Plan übernommen vor ${days} Tagen`
 				: change.by === 'start' ? `Keine Planänderung erkennbar seit der ersten Einheit vor ${ago}`
@@ -532,7 +540,7 @@ export const TIPS = [
 			return {
 				title: 'Plan prüfen',
 				text: `${since} ${next}`,
-				data: { lines: [line], note: 'Die 8 Wochen sind eine Setzung der App.' },
+				data: { lines: [line], note: 'Die 8 Wochen sind von der App festgelegt.' },
 				link: linkOf(entry)
 			};
 		}
@@ -559,7 +567,7 @@ export const TIPS = [
 						`Ø Anstrengung letzte 14 Tage: ${fmt1(a.avg)} (${a.n} Einheiten)`,
 						`Ø Anstrengung 28 Tage davor: ${fmt1(b.avg)} (${b.n} Einheiten)`
 					],
-					note: withSleep('Die Schwellen (2 Übungen, 2 Punkte mehr Anstrengung) sind eine Setzung der App.', keys.some((k) => multiJoint(ctx.byKey[k])))
+					note: withSleep('Die Schwellen (2 Übungen, 2 Punkte mehr Anstrengung) sind von der App festgelegt.', keys.some((k) => multiJoint(ctx.byKey[k])))
 				},
 				...(keys.some((k) => multiJoint(ctx.byKey[k])) ? { sources: [59] } : {})
 			};
@@ -596,7 +604,7 @@ export const TIPS = [
 			return {
 				title: 'Mehr Reserve als nötig?',
 				text: `${p} % deiner Sätze endeten mit 4 oder mehr Wdh in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.`,
-				data: { lines: [`Letzte 3 Krafteinheiten: ${rated.length} Arbeitssätze mit Reserve, davon ${far} mit 4 oder mehr`] }
+				data: { lines: [`Letzte 3 Kraft-Einheiten: ${rated.length} Arbeitssätze mit Reserve, davon ${far} mit 4 oder mehr`] }
 			};
 		}
 	},
@@ -611,7 +619,7 @@ export const TIPS = [
 			return {
 				title: 'Oft bis zum Versagen',
 				text: `${p} % deiner Sätze gingen bis zum Versagen. Das ist nicht nötig, der Vorteil von Versagen ist sehr klein. Mit etwas Reserve aufhören reicht.`,
-				data: { lines: [`Letzte 3 Krafteinheiten: ${work.length} Arbeitssätze, davon ${fail} bis zum Versagen`] }
+				data: { lines: [`Letzte 3 Kraft-Einheiten: ${work.length} Arbeitssätze, davon ${fail} bis zum Versagen`] }
 			};
 		}
 	},
@@ -627,7 +635,7 @@ export const TIPS = [
 			return {
 				title: 'Reserve notieren',
 				text: 'Notiere nach dem Satz, wie viele Wdh noch gegangen wären. Am Anfang schätzt man das ungenau – Gewicht und Steigerung richten sich vorerst nach den Wdh.',
-				data: { lines: [`Letzte 3 Krafteinheiten: ${rated} von ${work.length} Arbeitssätzen mit Reserve`] }
+				data: { lines: [`Letzte 3 Kraft-Einheiten: ${rated} von ${work.length} Arbeitssätzen mit Reserve`] }
 			};
 		}
 	},

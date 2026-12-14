@@ -50,7 +50,7 @@ export function startSession(routine, catalog, phaseKey = 'a', { budget = null }
 		checks: {},
 		timers: {},
 		rest: null,
-		fin: { shoulder: 0, note: '', cardio: '', device: '' }
+		fin: { shoulder: null, note: '', cardio: '', device: '' }
 	};
 	persist();
 }

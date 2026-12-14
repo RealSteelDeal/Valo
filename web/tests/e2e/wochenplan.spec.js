@@ -14,12 +14,12 @@ function preset(plan) {
 	return p;
 }
 // Wochenleiste (Refresh 8. 12. 2026): je Tag ein Knopf „<Tag>: <Routine>, <Uhrzeit>“ bzw. „<Tag>: Ruhetag“; ein Tipp
-// wählt den Tag, darunter „Ändern“ bzw. „Trainingstag hinzufügen: <Tag>“ öffnet das Sheet des Tages
+// wählt den Tag, darunter „Ändern“ bzw. „Einheit hinzufügen: <Tag>“ öffnet das Sheet des Tages
 const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`– ${name}: (?!Ruhetag)`) });
 const sheet = (page, name) => page.getByRole('dialog', { name });
 async function openDay(page, name) {
 	await page.getByRole('button', { name: new RegExp(`– ${name}:`) }).click();
-	await page.getByRole('button', { name: new RegExp(`^(${name} ändern|Trainingstag hinzufügen: ${name})$`) }).click();
+	await page.getByRole('button', { name: new RegExp(`^(${name} ändern|Einheit hinzufügen: ${name})$`) }).click();
 }
 const expectRest = async (page, ...names) => { for (const n of names) await expect(page.getByRole('button', { name: `${n}: Ruhetag` })).toHaveCount(1); };
 
@@ -35,7 +35,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expect(page.getByText('Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.')).toBeVisible();
 	await expect(page.getByText('Kein Trainingstag geplant')).toHaveCount(0); // keine Dublette zur Karte
 
-	// „Trainingstag hinzufügen“: „Ruhetag“ ist dort keine (vorgewählte) Auswahl; ein anderer Tag über die Leiste
+	// „Einheit hinzufügen“: „Ruhetag“ ist dort keine (vorgewählte) Auswahl; ein anderer Tag über die Leiste
 	await openDay(page, 'Dienstag');
 	const di = sheet(page, 'Dienstag');
 	await expect(di.getByRole('radio', { name: 'Ruhetag' })).toHaveCount(0);
@@ -46,7 +46,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	const mo = sheet(page, 'Montag');
 	await mo.getByRole('radio', { name: 'Ganzkörper · Krafttag' }).click();
 	await expect(page.locator('.toast')).toContainText('Montag: Ganzkörper · Krafttag');
-	await expect(mo.getByRole('switch', { name: /Zählt zum Wochen-Soll/ })).toBeChecked();
+	await expect(mo.getByRole('switch', { name: /Zählt zum Soll/ })).toBeChecked();
 	await mo.getByLabel('Uhrzeit').fill('17:30');
 	await expect.poll(() => db.user.notify?.plan?.[0]?.time).toBe('17:30');
 	await page.keyboard.press('Escape');
@@ -55,8 +55,8 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await openDay(page, 'Mittwoch');
 	const mi = sheet(page, 'Mittwoch');
 	await mi.getByRole('radio', { name: 'Mittwoch · Ausdauer' }).click();
-	await expect(mi.getByRole('switch', { name: /Zählt zum Wochen-Soll/ })).not.toBeChecked();
-	await expect(mi.getByText('Bonus – zählt nicht ins Soll')).toBeVisible();
+	await expect(mi.getByRole('switch', { name: /Zählt zum Soll/ })).not.toBeChecked();
+	await expect(mi.getByText('Bonus – zählt nicht zum Soll')).toBeVisible();
 	await page.keyboard.press('Escape');
 
 	await openDay(page, 'Freitag');
@@ -163,7 +163,7 @@ test('Wochenplan: „Rückgängig“ im Hinweis geht bei offenem Tages-Sheet', a
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.user.notify?.plan?.length).toBe(0);
 	await expect(di).toBeVisible();
-	// zurück auf dem Stand aus „Trainingstag hinzufügen“: keine Auswahl statt eines vorgewählten „Ruhetag“
+	// zurück auf dem Stand aus „Einheit hinzufügen“: keine Auswahl statt eines vorgewählten „Ruhetag“
 	await expect(di.locator('[aria-checked="true"]')).toHaveCount(0);
 	await expect(di.getByRole('radio', { name: 'Ruhetag' })).toHaveCount(0);
 	await expect(dayRow(page, 'Dienstag')).toHaveCount(0);

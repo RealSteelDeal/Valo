@@ -75,7 +75,7 @@ test('Ungültige Werte werden markiert und nicht gespeichert', async ({ page }) 
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').press('Tab');
 	await expect(page.getByLabel('Wiederholungen Beinpresse Satz 1')).toHaveAttribute('aria-invalid', 'true');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(page.getByRole('alert').filter({ hasText: 'Bitte die markierten' })).toHaveText('Bitte die markierten Felder prüfen.');
 	expect(db.batches).toHaveLength(0);
 });
 
@@ -151,10 +151,10 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
-	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('[aria-label="Satz 1"]').click();
+	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	await saveSession(page);
-	await expect(page.getByText('1 Einheit wartet auf Upload')).toBeVisible();
+	await expect(page.getByText('1 Einheit wartet aufs Hochladen')).toBeVisible();
 
 	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list').getByText('noch nicht hochgeladen')).toBeVisible();
@@ -173,7 +173,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await page.getByRole('button', { name: 'Ja, löschen' }).click();
 	await expect(page).toHaveURL(/geloescht/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')))).toEqual([]);
-	await expect(page.getByText(/^Hier erscheinen deine Trainings\./)).toBeVisible(); // Leerzustand (E3)
+	await expect(page.getByText(/^Starte deine erste Einheit/)).toBeVisible(); // Leerzustand (E3)
 });
 
 test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Volumen ohne Aufwärmsatz', async ({ page }) => {

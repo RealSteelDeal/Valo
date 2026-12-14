@@ -33,7 +33,7 @@ for (const width of [390, 360]) {
 		const lzTop = await top(lz);
 
 		await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
-		await bp.locator('[aria-label="Satz 1"]').click();
+		await bp.locator('.set[data-set$=":0"]').click();
 		// Reserve-Frage in der Hinweiszeile; die Partnerkarte springt nicht
 		await expect(bp.locator('.hl[data-line="rir"]')).toBeVisible();
 		await expect(bp.getByRole('radiogroup', { name: /Wiederholungen in Reserve, Satz 1/ })).toBeVisible();
@@ -45,7 +45,7 @@ for (const width of [390, 360]) {
 		await expect(lz.locator('.set.next small')).toHaveText('antippen');
 		// der Hinweis „Satz 1 erfasst“ verdeckt den nächsten Satz nicht (er steht dann oben unter der Kopfzeile)
 		const toast = page.locator('[data-undo-toast]');
-		await expect(toast).toContainText('Satz 1 erfasst');
+		await expect(toast).toContainText(/Satz 1( von \d| ·)/);
 		const [t, n] = await Promise.all([toast.boundingBox(), lz.locator('.set.next').boundingBox()]);
 		expect(t.y + t.height <= n.y || t.y >= n.y + n.height).toBe(true);
 		await expect(bp.locator('.set:not([aria-pressed="true"]) small')).toHaveCount(0);
@@ -91,13 +91,13 @@ test('Menü ⋯: Hilfe, Verlauf und Notiz und Gewichtsschritt; „+“ mit Aufw�
 	await expect(plus).toContainText('nach dem ersten Satz');
 	expect(await plus.getByRole('button', { name: /^Drop-Satz/ }).evaluate((b) => getComputedStyle(b).opacity)).toBe('1');
 	// Auswahlzeilen mit Untertitel mindestens --row-min-sub (52 px, N1; Korrektur B2, B26)
-	for (const name of [/^Aufwärmsätze/, /^Drop-Satz/]) expect((await plus.getByRole('button', { name }).boundingBox()).height).toBeGreaterThanOrEqual(52);
+	for (const name of [/^Aufwärmsätze/, /^Drop-Satz/]) expect(Math.round((await plus.getByRole('button', { name }).boundingBox()).height)).toBeGreaterThanOrEqual(52); // Subpixel: 51,9999 ist 52
 	await plus.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(plus).toHaveCount(0);
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await plusMenu(page, 'Beinpresse', 'Aufwärmsätze');
-	await expect(bp.getByRole('button', { name: /^Aufwärmsatz 1 Beinpresse: 30 kg × 10/ })).toBeVisible();
-	await bp.locator('[aria-label="Satz 1"]').click();
+	await expect(bp.getByRole('button', { name: /^Aufw\. 1: Aufwärmsatz 1 Beinpresse, 30 kg × 10/ })).toBeVisible();
+	await bp.locator('.set[data-set$=":0"]').click();
 	await plusMenu(page, 'Beinpresse', 'Drop-Satz');
 	await expect(page.getByRole('dialog', { name: 'Drop-Satz nach Satz 1' })).toBeVisible();
 });
@@ -109,10 +109,10 @@ test('kg-0-Hinweis: Satz 1 ohne Gewicht erfasst – „Ändern“ im Hinweis öf
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
-	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	// Latzug schließt die Runde: Pausen-Panel und Hinweis liegen über dem Satz – „Ändern“ steht im Hinweis selbst
 	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '');
-	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	const toast = page.locator('[data-undo-toast]');
 	await expect(toast).toContainText('Satz 1 ohne Gewicht erfasst');
 	await toast.getByRole('button', { name: 'Ändern' }).click();
@@ -141,7 +141,7 @@ for (const [kind, word, full] of [['avoid', 'Meiden', 'Meiden (Schulter)'], ['as
 		expect(await bottom(lz.locator('.setrow'))).toBeLessThanOrEqual(await top(page.locator('.stepnav')));
 		// das volle Label in der Blase
 		await flag.click();
-		await expect(lz.locator('.flagbub')).toHaveText(full);
+		await expect(lz.locator('.flagbub')).toContainText(full); // dazu Grund und „Alternative wählen“ (UX-Prüfung E24)
 	});
 }
 
@@ -181,7 +181,7 @@ test('Abschluss N19: Kennzahlenzeile, zwei Fragen, Teile und Notiz zugeklappt, f
 	await expect(page.locator('.fin .kpis')).toHaveText(/min · 0\/\d+ Sätze$/);
 	const bar = page.locator('.finbar');
 	await expect(bar.getByRole('button', { name: 'Einheit speichern' })).toBeInViewport();
-	await expect(bar.getByRole('button', { name: 'Zurück zum Training' })).toBeInViewport();
+	await expect(bar.getByRole('button', { name: 'Zurück zur Einheit' })).toBeInViewport();
 	await expect(page.locator('.fin details[open]')).toHaveCount(0);
 	await expect(page.getByRole('radiogroup', { name: 'Anstrengung der Einheit' })).toBeVisible();
 	await page.getByRole('radio', { name: /^7 – / }).click();

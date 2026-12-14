@@ -31,10 +31,13 @@ export function nextSet(items, count) {
 
 /**
  * Text der Zeile „zuletzt …“: mit Verlauf „zuletzt 20 kg × 12 · …“, ohne Verlauf nennt sie, was das Sheet dahinter
- * sonst noch hat (Konzept Einfach 3.2: Scheibenrechner bzw. „Kleinster Gewichtsschritt“ wären sonst unauffindbar).
+ * sonst noch hat (Konzept Einfach 3.2: Scheibenrechner bzw. „Kleinster Gewichtsschritt“ wären sonst unauffindbar); mit
+ * Wdh-Ziel beim ersten Mal eine Einstiegshilfe.
  */
-export function lastLabel({ last = '', tracking = 'weight_reps', plates = false } = {}) {
+export function lastLabel({ last = '', tracking = 'weight_reps', plates = false, reps = '' } = {}) {
 	if (last) return `zuletzt ${last}`;
+	// Erstes Mal: Einstiegshilfe statt Menü-Hinweis (UX-Prüfung E16); Notiz und Schritt bleiben im Menü ⋯ (G)
+	if (reps && (tracking === 'weight_reps' || tracking === 'assisted')) return `Erstes Mal: ${tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} für ${String(reps).replace('-', '–')}\u00a0Wdh wählen`;
 	if (tracking === 'weight_reps' && plates) return 'Notiz und Scheiben';
 	if (tracking === 'weight_reps' || tracking === 'assisted') return 'Notiz und Gewichtsschritt';
 	return 'Notiz zur Übung';

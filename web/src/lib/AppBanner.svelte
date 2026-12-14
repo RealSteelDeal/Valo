@@ -81,7 +81,7 @@
 	<div class="tl-banner" data-place={place} data-kind={kind} role="status" data-testid={kind === 'offline' ? 'offline-bar' : `banner-${kind}`} bind:offsetHeight={h}>
 		<Icon aria-hidden="true" />
 		<span class="txt">
-			<span>{#if kind === 'offline'}<b>Offline</b>{#if !items.length}{' · '}Gespeichertes wird später hochgeladen{/if}{:else}<b>{bannerText(kind)}</b>{/if}</span>
+			<span>{#if kind === 'offline'}<b>Kein Netz</b>{#if !items.length}{' · '}Gespeichertes wird später hochgeladen{/if}{:else}<b>{bannerText(kind)}</b>{/if}</span>
 			{#if kind === 'failed'}<small>{uploadErrorText(failedItem?.errorStatus)}</small>{/if}
 			{#if kind === 'update' && note}<small>{note}</small>{/if}
 		</span>

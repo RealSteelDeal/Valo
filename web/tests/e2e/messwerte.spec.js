@@ -94,7 +94,7 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 
 	// CSV: eigene Spalte am Ende
 	// Körper-CSV seit E2 unter Einstellungen → „Daten“; auf Körper ein Textlink dorthin
-	await page.getByRole('link', { name: 'Körperdaten als CSV: Einstellungen → Daten' }).click();
+	await page.getByRole('link', { name: 'CSV-Export in den Einstellungen' }).click();
 	await expect(page).toHaveURL(/\/einstellungen#daten$/);
 	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Körperdaten als CSV' }).click()]);
 	const csv = (await readFile(await dl.path(), 'utf8')).replace(/^﻿/, '').split('\r\n');

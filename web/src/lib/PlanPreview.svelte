@@ -53,7 +53,7 @@
 	);
 	const exerciseCount = (r) => r.blocks.filter((b) => b.type === 'sets').reduce((n, b) => n + b.items.length, 0);
 
-	const shorts = (sources) => sources.map((s) => (typeof s === 'number' ? sourceOf(s)?.short : s === 'F' ? 'Faustregel' : s === 'G' ? 'Setzung' : '')).filter(Boolean).join(', ');
+	const shorts = (sources) => sources.map((s) => (typeof s === 'number' ? sourceOf(s)?.short : s === 'F' ? 'Faustregel' : s === 'G' ? 'App-Vorgabe' : '')).filter(Boolean).join(', ');
 	const itemText = (it) => {
 		const ex = byKey[it.exercise];
 		const time = trackingOf(ex) === 'time';
@@ -129,7 +129,7 @@
 		</ul>
 		{#if hasEndurance}
 			<label class="pp-switch">
-				<span><b>Ausdauer zählt zum Soll</b><small>Für 150 min Ausdauer pro Woche (WHO)</small></span>
+				<span><b>Ausdauer zählt zum Soll</b><small>Aus: Bonus-Tag, zählt nicht zum Soll</small></span>
 				<input type="checkbox" role="switch" class="switch" bind:checked={counts} />
 			</label>
 		{/if}

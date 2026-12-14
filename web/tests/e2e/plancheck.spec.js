@@ -25,7 +25,7 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	await expect(card.getByRole('heading', { name: 'Plan-Check' })).toBeVisible();
 	// N21: Akkordeon mit Anzahl und erstem Hinweis im Teaser, zugeklappt
 	const head = card.locator('#plan-check > summary');
-	await expect(head).toContainText(/\d+ Hinweise · zuerst: /);
+	await expect(head).toContainText(/\d+ Hinweise? · zuerst: /);
 	await expect(page.locator('#plan-check')).not.toHaveAttribute('open', '');
 	await head.click();
 	await expect(card).toContainText('Brust 6 · Rücken 15 · Beine & Gesäß 12 · Rumpf 3 · Arme 21 · Schultern 3');

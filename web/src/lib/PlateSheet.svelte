@@ -37,25 +37,25 @@
 						{#each r.perSide as p, i (i)}<li style:--h={plateH(p)}>{kgText(p)}</li>{/each}
 					</ol>
 				{/if}
-				<p class="mute">Leergewicht {kgText(view.setup.base)} kg · {sides === 2 ? 'beide Seiten' : 'eine Seite'}</p>
+				<p class="mute">Leergewicht {kgText(view.setup.base)}&nbsp;kg · {sides === 2 ? 'beide Seiten' : 'eine Seite'}</p>
 			</div>
 			{#if !same}<button class="primary" onclick={() => onapply?.(r.kg)}>Übernehmen</button>{/if}
 		{:else if r && !r.below}
 			<div class="res" role="status">
-				<p>Schon das Leergewicht wiegt {kgText(r.above.kg)} kg.</p>
+				<p>Schon das Leergewicht wiegt {kgText(r.above.kg)}&nbsp;kg.</p>
 			</div>
-			<button class="primary" onclick={() => onapply?.(r.above.kg)}>{kgText(r.above.kg)} kg übernehmen</button>
+			<button class="primary" onclick={() => onapply?.(r.above.kg)}>{kgText(r.above.kg)}&nbsp;kg übernehmen</button>
 		{:else if r}
 			<div class="res" role="status">
-				<p>{kgText(t)} kg geht mit deinen Scheiben nicht genau.</p>
+				<p>{kgText(t)}&nbsp;kg geht mit deinen Scheiben nicht genau.</p>
 			</div>
 			<div class="alts">
 				{#each [r.below, r.above].filter(Boolean) as a (a.kg)}
-					<button class="alt" onclick={() => onapply?.(a.kg)}><b>{kgText(a.kg)} kg übernehmen</b><small>{lead(a.perSide)}</small></button>
+					<button class="alt" onclick={() => onapply?.(a.kg)}><b>{kgText(a.kg)}&nbsp;kg übernehmen</b><small>{lead(a.perSide)}</small></button>
 				{/each}
 			</div>
 		{/if}
-		<p class="mute foot">Verfügbare Scheiben änderst du in den Einstellungen.</p>
+		<p class="mute foot"><a href="/einstellungen#scheiben">Scheiben einstellen</a> – die Einheit läuft weiter.</p>
 		<button onclick={() => onclose?.()}>Schließen</button>
 	{/if}
 </BottomSheet>

@@ -123,8 +123,8 @@ test('Ohne Routine: Ausdauer mit einem Cardio-Eintrag, Titel leer', async ({ pag
 	await expect(page.getByText('Kein Ausdauer-Eintrag.')).toBeVisible();
 	// Leerwerte als Satz bzw. Handlung statt „–“ (Korrektur B2, B27)
 	await expect(page.getByText('Keine Übung erfasst.')).toBeVisible();
-	await expect(page.locator('.field .row2')).toContainText('1 = sehr, sehr leicht · 10 = maximal');
-	await expect(page.locator('.field .row2')).not.toContainText('–');
+	await expect(page.locator('.field .rv')).toContainText('1 = sehr, sehr leicht · 10 = maximal');
+	await expect(page.locator('.field .rv')).not.toContainText('–');
 	await page.getByRole('button', { name: 'Ausdauer-Eintrag' }).click();
 	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option').first()).toHaveText('Gerät wählen');
 	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option', { hasText: /^–$/ })).toHaveCount(0);
@@ -169,7 +169,7 @@ test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch 
 	await page.evaluate(() => scrollTo(0, 0));
 	await expect(kg).not.toBeInViewport();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(page.getByRole('alert').filter({ hasText: 'Bitte die markierten' })).toHaveText('Bitte die markierten Felder prüfen.');
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(28);
 	await expect(kg).toBeInViewport();
 	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
@@ -254,7 +254,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await ru.locator('.extoggle').click();
 	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'false');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(page.getByRole('alert').filter({ hasText: 'Bitte die markierten' })).toHaveText('Bitte die markierten Felder prüfen.');
 	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'true');
 	await expect(ruReps).toHaveAttribute('aria-invalid', 'true');
 	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
@@ -281,7 +281,7 @@ test('Ausdauer: „Intensität und Puls“ zugeklappt, offen mit Wert; ohne Kör
 	await expect(det).not.toHaveAttribute('open', '');
 	await det.locator('summary').click();
 	await page.getByLabel('Ø Puls Eintrag 1').fill('120');
-	await expect(page.getByText('Eintragen unter Einstellungen → Körperprofil.')).toBeVisible();
+	await expect(page.getByText('Eintragen kannst du das im Körperprofil in den Einstellungen.')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toHaveCount(0);
 });
 
@@ -321,7 +321,7 @@ test('Apple Health: Häkchen an trägt genau einmal ein, aus gar nicht', async (
 	const workouts = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('workouts') || '[]'));
 	await expect.poll(async () => (await workouts()).length).toBe(1);
 	const [w] = await workouts();
-	expect(w.kind).toBe('kraft');
+	expect(w.kind).toBe('ausdauer'); // „Kraft“ ohne Arbeitssatz zählt nicht als Kraft (Entscheidung 14. 12. 2026)
 	expect(w.end - w.start).toBe(60 * 60000);
 	await page.waitForTimeout(300);
 	expect(await workouts()).toHaveLength(1);

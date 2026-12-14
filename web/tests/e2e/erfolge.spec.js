@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetSessions, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, presetSessions, startRoutine, endTraining, logSet } from '../helpers/mock-api.js';
 import { mondayIn } from '../helpers/clock.js';
 
 // Erfolge EF-3 (docs/konzepte/erfolge.md B3, D2, J3, K1) und Schnitt M3a der Animationen (animationen.md 14.5):
@@ -38,6 +38,7 @@ const hops = (list) => list.filter(isHop).length;
 
 async function finish(page, { shoulder } = {}) {
 	await startRoutine(page);
+	await logSet(page); // ohne Arbeitssatz zählt die Einheit nicht als Kraft (Entscheidung 14. 12. 2026)
 	await endTraining(page);
 	if (shoulder != null) await page.getByLabel('Schulter (0 = keine, 10 = stark)').fill(String(shoulder));
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
@@ -164,10 +165,10 @@ test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab
 	const bar = page.getByTestId('offline-bar');
 	await expect(bar).toBeVisible();
 	// „Offline“ steht nur einmal: oben nur der Upload-Stand, unten der Hinweis (keine Dublette, Einfach Regel 8)
-	await expect(page.locator('.sync')).toContainText('1 Einheit wartet auf Upload');
-	await expect(page.locator('.sync')).not.toContainText('Offline');
-	await expect(page.getByText(/Offline/)).toHaveCount(1);
-	await expect(bar).toHaveText('Offline');
+	await expect(page.locator('.sync')).toContainText('1 Einheit wartet aufs Hochladen');
+	await expect(page.locator('.sync')).not.toContainText('Kein Netz');
+	await expect(page.getByText(/Kein Netz/)).toHaveCount(1);
+	await expect(bar).toHaveText('Kein Netz');
 	await page.waitForTimeout(300); // Einblenden (200 ms) vorbei
 	const b = await bar.boundingBox();
 	const t = await page.locator('nav.tabbar').boundingBox();

@@ -33,6 +33,8 @@
 	let shareOpen = $state(false);
 	const shareOk = typeof File !== 'undefined' && !!fileOutMode(new File([''], 'x.png', { type: 'image/png' }));
 	const wk = sum?.weekCard ?? null;
+	const setDiff = sum?.prevSets != null ? sum.sets - sum.prevSets : null;
+	const verdict = setDiff == null || setDiff < 0 ? '' : setDiff === 0 ? 'Gleich viele Sätze wie beim letzten Mal.' : `${setDiff} ${setDiff === 1 ? 'Satz' : 'Sätze'} mehr als beim letzten Mal.`;
 	const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	const DAYS_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 	const dayEls = [];
@@ -84,7 +86,7 @@
 			offerOk = true;
 			onboarding.set(withOnboarding(onboarding.get(), { offer: 'closed' }));
 		} catch (e) {
-			offerMsg = e?.message === 'denied' ? 'Im System blockiert – in den Einstellungen des Geräts erlauben.' : !navigator.onLine ? 'Kein Netz – später unter Einstellungen → Mitteilungen.' : 'Hat nicht geklappt – unter Einstellungen → Mitteilungen erneut versuchen.';
+			offerMsg = e?.message === 'denied' ? 'Im System blockiert – in den Einstellungen des Geräts erlauben.' : !navigator.onLine ? 'Keine Verbindung – später in den Einstellungen unter „Mitteilungen“ einschalten.' : 'Einschalten ging nicht. Bitte noch einmal versuchen.';
 		}
 		offerBusy = false;
 	}
@@ -233,12 +235,15 @@
 		<div class="check" aria-hidden="true" bind:this={checkEl}><Check strokeWidth={3} /></div>
 		<h1>Einheit gespeichert</h1>
 		<p class="mute sub">{sum.name} · {date}</p>
+		<!-- Ein Wort zur Leistung und der nächste Plantag statt nur der Systemmeldung (UX-Prüfung E22) -->
+		{#if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
+		{#if sum.next}<p class="mute sub nextup">Als Nächstes: {sum.next}</p>{/if}
 		{#if sum.budget}<p class="mute sub cut">Gekürzt auf {sum.budget.minutes} min (geplant ca. {sum.budget.from} min)</p>{/if}
 		{#if shareOk}<button type="button" class="secondary share" onclick={() => (shareOpen = true)} data-share-open><Share2 aria-hidden="true" />Teilen</button>{/if}
 		<p class="up" class:wait={waiting} role="status">{#if waiting}<CloudUpload aria-hidden="true" />Wird hochgeladen, sobald Netz da ist{:else}<CloudCheck aria-hidden="true" />Hochgeladen{/if}</p>
 
 		<section class="tiles" aria-label="Kennzahlen">
-			<div><span class="k">Dauer</span><b><span use:countUp={count(sum.duration_min)}>{sum.duration_min}</span><small>&nbsp;min</small></b></div>
+			<div><span class="k">Dauer</span><b>{#if sum.duration_min < 1}&lt;&nbsp;1{:else}<span use:countUp={count(sum.duration_min)}>{sum.duration_min}</span>{/if}<small>&nbsp;min</small></b></div>
 			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b><span use:countUp={count(sum.sets)}>{sum.sets}</span><small>/{sum.setsPlanned}</small></b></div>{/if}
 			{#if sum.zone2}<div><span class="k">Ausdauer</span><b><span use:countUp={count(Math.round(sum.zone2), 0, fmt)}>{fmt(sum.zone2)}</span><small>&nbsp;min</small></b></div>{/if}
 			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ <span use:countUp={count(Math.round(sum.kcal), 0, fmt)}>{fmt(sum.kcal)}</span><small>&nbsp;kcal</small></b></div>{/if}
@@ -310,7 +315,7 @@
 		{/if}
 		{#if records.length}
 			<section class="card recs" class:gold={allGold} bind:this={recsEl} data-gold={gold ? '' : undefined}>
-				<h2><Trophy class="ti" aria-hidden="true" />Neue Bestwerte</h2>
+				<h2><Trophy class="ti" aria-hidden="true" />{sum.records.length + (sum.cardioRecords?.length || 0) === 1 ? 'Neuer Bestwert' : 'Neue Bestwerte'}</h2>
 				<ul>
 					{#each records as r (r.key)}
 						<li data-gold={golden.has(r.key) ? '' : undefined}><b>{#if gold && !allGold && golden.has(r.key)}<Trophy class="rti" aria-hidden="true" />{/if}{r.name}</b><span>{recordCompare(r)}</span></li>
@@ -339,7 +344,7 @@
 					<p class="otx">Passen die Uhrzeiten deiner Erinnerungen?</p>
 					<a class="tl-textbtn olink" href="/plan">Wochenplan ansehen</a>
 				{:else if support === 'install'}
-					<p class="otx">Pausen-Ende und Erinnerungen auch bei gesperrtem Bildschirm: In Safari über „Teilen“ → „Zum Home-Bildschirm“ hinzufügen, dann unter Einstellungen → Mitteilungen einschalten.</p>
+					<p class="otx">Pausen-Ende und Erinnerungen auch bei gesperrtem Bildschirm: In Safari auf „Teilen“ tippen, „Zum Home-Bildschirm“ wählen und die Mitteilungen dann in der installierten App einschalten.</p>
 					<button type="button" class="tl-textbtn" onclick={closeOffer}>Nicht jetzt</button>
 				{:else}
 					<p class="otx">Pausen-Ende und Erinnerungen auch bei gesperrtem Bildschirm. Die Uhrzeiten kommen aus deinem Wochenplan.</p>
@@ -405,6 +410,8 @@
 	.check :global(svg) { width: 38px; height: 38px; }
 	:global(.ti) { width: 22px; height: 22px; color: var(--icon); vertical-align: -3px; margin-right: 6px; }
 	.sub { margin: -6px 0 0; font-size: var(--fs-base); }
+	.verdict { margin: 0; font-size: var(--fs-lg); font-weight: 700; color: var(--ink); }
+	.nextup { margin: 0; }
 	.cut { margin-top: -10px; }
 	.share { justify-self: center; display: inline-flex; align-items: center; gap: 8px; }
 	.share :global(svg) { width: 18px; height: 18px; }

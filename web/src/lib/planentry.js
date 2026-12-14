@@ -14,7 +14,7 @@ export const isOwnRoutine = (r) => !!r && !r.archived && Number(r.format) === 2 
 export const hasOwnKraft = (list = []) => (list || []).some((r) => isOwnRoutine(r) && r.kind === 'kraft');
 
 /**
- * Ziel der Verzweigung. `from` = Herkunft für die Seite (z. B. 'soll' vom Tipp „Weniger geschafft als geplant“).
+ * Ziel der Verzweigung. `from` = Herkunft für die Seite (z. B. 'soll' vom Tipp „Weniger Sätze als geplant“).
  * → { mode: 'update' | 'suggest', href, label }
  */
 export function planEntry(list = [], { from = '' } = {}) {
@@ -23,4 +23,6 @@ export function planEntry(list = [], { from = '' } = {}) {
 }
 
 /** Anzahl der Vorschläge aus planUpdate (Routinen-Karten und Woche, auch reine Hinweise wie auf der Seite). */
-export const updateCount = (result) => (result?.routines || []).reduce((n, r) => n + (r.changes?.length || 0), 0) + (result?.week?.length || 0);
+// Nur Zeilen mit Änderung zählen als Vorschlag; reine Hinweise nicht (Prüfung 14. 12. 2026, S16)
+const changeRows = (rows) => (rows || []).filter((x) => x?.edits?.length).length;
+export const updateCount = (result) => (result?.routines || []).reduce((n, r) => n + changeRows(r.changes), 0) + changeRows(result?.week);

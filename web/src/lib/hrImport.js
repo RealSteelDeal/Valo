@@ -221,7 +221,7 @@ export function importInfo({ n, every }) {
 }
 
 /** Hinweis, wenn für die Einheit nichts angekommen ist. Der Grund ist offen (am Gerät nicht getestet). */
-export const NO_HR_TEXT = 'Noch kein Puls angekommen. Vielleicht hat Polar Flow noch nicht an Health übergeben (wann, ist noch nicht getestet) – später erneut versuchen; beim ersten Lauf den Selbsttest im Kurzbefehl prüfen.';
+export const NO_HR_TEXT = 'Noch kein Puls in Apple Health. Vielleicht hat Polar Flow ihn noch nicht übertragen – in ein paar Minuten noch einmal versuchen.';
 
 /**
  * Was im Zeitraum des Knopfs angekommen, aber keiner Einheit zugeordnet ist (zu kurz, daneben oder mehrdeutig):
@@ -242,7 +242,7 @@ export function nearbyText(list, session) {
 	const n = near.reduce((a, r) => a + (r.info?.n || 0), 0);
 	const every = near.length === 1 ? near[0].info?.every : 0;
 	const why = near.some((r) => r.state === 'ambiguous') ? 'passt zu mehreren Einheiten' : 'zu wenig oder außerhalb der Einheit für eine Zuordnung';
-	return `Angekommen: ${importInfo({ n, every })} – ${why}. Siehe Einstellungen → „Puls & Verbindungen“ → „Offene Puls-Importe“.`;
+	return `Angekommen: ${importInfo({ n, every })} – ${why}. Mehr dazu in den Einstellungen unter „Puls & Verbindungen“, Abschnitt „Offene Puls-Importe“.`;
 }
 
 // ---------- Schlüssel (Status als Cache für die Knöpfe; der Schlüssel selbst wird nie gespeichert) ----------

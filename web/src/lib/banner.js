@@ -22,9 +22,9 @@ export function bannerKind({ online = true, back = false, failed = false, update
 
 /** Text der Leiste je Zustand. waiting = Einheiten in der Warteschlange (offline sagt dann der Tab-Zähler den Rest). */
 export function bannerText(kind, { waiting = 0 } = {}) {
-	if (kind === 'offline') return waiting ? 'Offline' : 'Offline · Gespeichertes wird später hochgeladen';
+	if (kind === 'offline') return waiting ? 'Kein Netz' : 'Kein Netz · Gespeichertes wird später hochgeladen';
 	if (kind === 'online') return 'Wieder online';
-	if (kind === 'failed') return 'Upload hat nicht geklappt';
+	if (kind === 'failed') return 'Hochladen hat nicht geklappt';
 	if (kind === 'update') return 'Neue Version bereit';
 	return '';
 }

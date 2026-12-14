@@ -216,7 +216,7 @@ test('Sprechblase auf jeder Seite: PageHeader, Einheit, Routineneditor, Zusammen
 		assert.ok(/<PageHeader\b|<ReportButton\b|<ControlSheet\b|legacyTarget\(/.test(src), `${p}: weder PageHeader noch ReportButton`);
 	}
 	const btn = read('../../src/lib/ReportButton.svelte');
-	assert.match(btn, /aria-label="Bug oder Idee melden"/);
+	assert.match(btn, /aria-label="Fehler oder Idee melden"/);
 	assert.match(btn, /aria-haspopup="dialog"/);
 	assert.match(btn, /'\/einwilligung', '\/willkommen', '\/registrieren'/);
 });

@@ -354,7 +354,7 @@
 	async function copy() {
 		menu = false;
 		if (Object.keys(errs).length) return toast.show('Erst die markierten Felder prüfen, dann kopieren');
-		if (!navigator.onLine) return toast.show('Kein Netz – Kopieren geht nur online');
+		if (!navigator.onLine) return toast.show('Kopieren geht nur mit Netz.');
 		try {
 			const data = fromForm(snap(form), catalog.exercises);
 			const rec = await createRoutine({ name: `${data.name} (Kopie)`.slice(0, 60), kind: data.kind, blocks: data.blocks }, own);
@@ -364,12 +364,12 @@
 			open(catalog.templates.find((t) => t.id === rec.id) || rec);
 			toast.show('Kopie angelegt');
 		} catch (e) {
-			toast.show(!e?.status ? 'Kein Netz – Kopieren geht nur online' : `Nicht kopiert: ${failReason(e)}`);
+			toast.show(!e?.status ? 'Kopieren geht nur mit Netz.' : `Nicht kopiert: ${failReason(e)}`);
 		}
 	}
 	async function remove() {
 		menu = false;
-		if (!navigator.onLine) return toast.show('Kein Netz – Löschen geht nur online');
+		if (!navigator.onLine) return toast.show('Löschen geht nur mit Netz.');
 		try {
 			const name = routine.name;
 			const undo = await removeRoutine(routine, { templates: catalog.templates, exercises: catalog.exercises });
@@ -377,7 +377,7 @@
 			passToast(`${name} gelöscht`, undo);
 			goto('/plan');
 		} catch {
-			toast.show('Kein Netz – Löschen geht nur online');
+			toast.show('Löschen geht nur mit Netz.');
 		}
 	}
 
@@ -553,7 +553,7 @@
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
 			{#if ok}<p class="okmsg" role="status"><OkText text={ok} ok /></p>{/if}
 			{#if dirty}
-				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Offline – Entwurf bleibt auf diesem Gerät</p>{/if}
+				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Kein Netz – der Entwurf bleibt auf diesem Gerät</p>{/if}
 				<button class="primary" disabled={!online || saving} onclick={save}>{saving ? 'Speichert …' : 'Speichern'}</button>
 			{/if}
 		</div>
@@ -587,7 +587,7 @@
 				<button onclick={discard} disabled={!dirty}><RotateCcw aria-hidden="true" />Änderungen verwerfen</button>
 				{#if routine?.user}<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Löschen</button>{/if}
 			</div>
-			{#if !online}<p class="mute">Offline – Kopieren und Löschen gehen nur mit Netz.</p>{/if}
+			{#if !online}<p class="mute">Kopieren und Löschen gehen nur mit Netz.</p>{/if}
 		</div>
 	{/if}
 </BottomSheet>

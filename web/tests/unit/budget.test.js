@@ -35,7 +35,7 @@ test('Krafttag Aufbau → 60 min: Aufwärmen 5, je Supersatz ein Satz weniger, Z
 	assert.deepEqual(r.skip, {});
 	assert.deepEqual(texts(r), [
 		'Kürzer: Aufwärmen 10 → 5 min',
-		'Weniger Sätze: Supersatz D (Hyperextension) 3 → 2',
+		'Weniger Sätze: Hyperextension 3 → 2',
 		'Weniger Sätze: Supersatz C (Bizeps-Curls am Kabel + Trizeps-Pushdown am Kabel) 3 → 2',
 		'Weniger Sätze: Supersatz B (Brustpresse Maschine, neutraler Griff + Rudern am Kabel, neutral) 3 → 2',
 		'Weniger Sätze: Supersatz A (Beinpresse + Latzug, enger neutraler Griff) 3 → 2'
@@ -158,7 +158,7 @@ test('Planvorschlag-Optionen: minSets hält die Untergrenze, later kürzt markie
 	assert.deepEqual(kept.changes.map((c) => c.kind), ['warm', 'zone2']);
 
 	assert.deepEqual(texts(cutPlan(kraft(), 66)).slice(1), [
-		'Weniger Sätze: Supersatz D (Hyperextension) 3 → 2',
+		'Weniger Sätze: Hyperextension 3 → 2',
 		'Weniger Sätze: Supersatz C (Bizeps-Curls am Kabel + Trizeps-Pushdown am Kabel) 3 → 2'
 	]);
 	const focus = cutPlan(kraft(), 66, { later: (it) => it.key === 'hy' });

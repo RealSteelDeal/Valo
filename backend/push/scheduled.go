@@ -106,7 +106,7 @@ type Week struct {
 	Zone2     float64
 	Warm      float64 // nicht mehr gezählt (ein Topf seit 7. 12. 2026), bleibt 0
 	Soll      int     // Ausdauer in Minuten
-	Shoulder  float64 // Durchschnitt; -1 ohne Einheit
+	Shoulder  float64 // Durchschnitt der Einheiten mit Wert (ohne shoulder_none); -1 ohne solche
 	// NoShoulder: ohne „Schulter Ø“ im Text – Konten ab LegacyBefore (Freunde-Paket 5.5, D22), damit die Aussage der
 	// Datenschutzseite „keine Gesundheitsangaben in Mitteilungen“ für sie stimmt; Bestandskonten behalten den Text.
 	NoShoulder bool
@@ -265,15 +265,21 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 		return w, err
 	}
 	w.Sessions = len(sessions)
-	sum := 0.0
+	sum, rated := 0.0, 0
 	for _, x := range sessions {
 		if x.GetString("kind") == "kraft" {
 			w.Kraft++
 		}
-		sum += x.GetFloat("shoulder")
+		// shoulder_none = Schulterwert nicht angegeben (seit UX-Prüfung E2): zählt nicht in den Schnitt
+		if !x.GetBool("shoulder_none") {
+			sum += x.GetFloat("shoulder")
+			rated++
+		}
 	}
-	if w.Sessions > 0 {
-		w.Shoulder = sum / float64(w.Sessions)
+	if rated > 0 {
+		w.Shoulder = sum / float64(rated)
+	} else if w.Sessions > 0 {
+		w.NoShoulder = true
 	}
 	cardio, err := s.app.FindRecordsByFilter("cardio_logs", "session.user = {:u} && session.started >= {:a} && session.started < {:b}", "", 0, 0,
 		dbx.Params{"u": user.Id, "a": dt(from), "b": dt(to)})

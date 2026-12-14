@@ -37,7 +37,8 @@ test('Meiden/Klären nie in der Hinweiszeile, sondern als Markierung am Namen', 
 	assert.match(page, /Pause\{\/if\}\{#if flag\}\{' '\}<!--[^]*?-->\s*<button class="tl-flag tl-flag--\{flag\.tone\} exflag"/);
 	assert.ok(page.indexOf('class="tl-flag tl-flag--{flag.tone} exflag"') < page.indexOf('<div class="hl" data-line={line}>'));
 	assert.match(page, /<ShieldExclamationPoint aria-hidden="true" \/>Meiden\{:else\}<ShieldQuestionMark aria-hidden="true" \/>Klären\{\/if\}<\/button>/);
-	assert.match(page, /\{flag\.tone === 'avoid' \? flag\.text : flag\.title\}/);
+	assert.match(page, /\{flag\.tone === 'avoid' \? `\$\{flag\.text\}: steht in deinem Trainingsprofil\.` : flag\.title\}/);
+	assert.match(page, /Alternative wählen<\/button>/); // nächster Schritt in der Blase (UX-Prüfung E24)
 	assert.match(page, /\.exflag \{ display: inline-flex; vertical-align: middle; min-height: 44px; margin: -12px 0 -12px 2px;/);
 });
 
@@ -58,6 +59,9 @@ test('„zuletzt …“ und was das Sheet dahinter sonst noch hat', () => {
 	assert.equal(lastLabel({ tracking: 'weight_reps', plates: true }), 'Notiz und Scheiben');
 	assert.equal(lastLabel({ tracking: 'weight_reps' }), 'Notiz und Gewichtsschritt');
 	assert.equal(lastLabel({ tracking: 'assisted' }), 'Notiz und Gewichtsschritt');
+	assert.equal(lastLabel({ tracking: 'weight_reps', reps: '12-15' }), 'Erstes Mal: Gewicht für 12–15\u00a0Wdh wählen');
+	assert.equal(lastLabel({ tracking: 'assisted', reps: 10 }), 'Erstes Mal: Gegengewicht für 10\u00a0Wdh wählen');
+	assert.equal(lastLabel({ last: '20 kg × 12', reps: '12-15' }), 'zuletzt 20 kg × 12');
 	assert.equal(lastLabel({ tracking: 'bodyweight' }), 'Notiz zur Übung');
 	assert.equal(lastLabel({ tracking: 'time' }), 'Notiz zur Übung');
 });
@@ -142,7 +146,8 @@ test('Kompakte Reserve-Frage: „Was heißt das?“ als Info-Knopf mit Blase, Er
 });
 
 test('Timer-Karte: Aktivität als Zeile mit „Ändern“, Dauer erst nach „Anpassen“ („von X min“ als Text), „Weiteres Gerät“ mit Lucide-Plus', () => {
-	assert.match(page, /\{#if p\.device && !actsOpen\[it\.id\]\}/);
+	assert.match(page, /\{:else if p\.device && !actsOpen\[it\.id\]\}/);
+	assert.match(page, /\{#if !p\.device && !actsOpen\[it\.id\]\}[^]*?>Gerät wählen<\/button>/); // ohne Vorwahl erst eine Zeile (UX-Prüfung E6)
 	assert.match(page, /\{outdoorItem\(it\) \? 'Aktivität ändern' : 'Ändern'\}<\/button>/);
 	// bei Draußen-Vorgabe steht die Aktivität schon im Titel: Zeile ohne Namen
 	assert.match(page, /\{#if outdoorItem\(it\)\}<span><\/span>\{:else\}\s*<ActivityIcon key=\{p\.device\} \/>/);
@@ -158,11 +163,11 @@ test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Noti
 	assert.match(fin, /<p class="kpis">/);
 	assert.ok(fin.indexOf('class="rpegrid"') < fin.indexOf('<ShoulderField'), 'Anstrengung zuerst');
 	assert.match(fin, /Anstrengung <b>\{`\$\{s\.fin\.rpe\}\/10 · \$\{rpeLabel/);
-	assert.match(fin, /\.\.\.\(p\.device \? \[\] : \[\{ text: 'Gerät wählen', tone: 'info' \}\]\)/);
+	assert.match(fin, /\.\.\.\(p\.device \|\| !\(partMinutes\(id\) > 0\) \? \[\] : \[\{ text: 'Gerät wählen', tone: 'info' \}\]\)/); // nicht gemacht: keine Aufforderung (UX-Prüfung E21)
 	// Überzeit: Rückfrage „20 statt 15 min?“ als Markierung, bis sie beantwortet ist
 	assert.match(fin, /oq && !s\.fin\.overOk\?\.\[id\] \? \[\{ text: `\$\{oq\.ran\} statt \$\{oq\.plan\} min\?`, tone: 'info' \}\]/);
 	assert.match(fin, /variant="teaser" title="Notiz"/);
-	assert.match(fin, /<button class="secondary" onclick=\{resumeTraining\} aria-label="Zurück zum Training">Zurück<\/button>/);
+	assert.match(fin, /<button class="secondary" onclick=\{resumeTraining\} aria-label="Zurück zur Einheit">Zurück<\/button>/);
 	assert.match(fin, /<button class="primary save"/);
 	assert.equal(fin.match(/class="primary/g).length, 1, 'genau eine Hauptaktion');
 	assert.match(page, /min < 1 \? '< 1 min'/);

@@ -45,7 +45,7 @@
 		<VolumeTable {rows} cols={['soll', 'sollDays']} labels={{ name: 'Gruppe', soll: 'Sätze', sollDays: 'Tage' }} />
 		<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
 			<p class="mute small">
-				Gezählt werden die geplanten Sätze der Übungsblöcke. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das ist eine Setzung der App, keine Messung.
+				Gezählt werden die geplanten Sätze der Übungsblöcke. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das hat die App festgelegt, gemessen ist es nicht.
 				Muskelaufbau profitiert von etwa 10 oder mehr Sätzen je Muskelgruppe und Woche, über etwa 20 bringt es laut ACSM kaum mehr [ACSM 2026].
 				Für die Gesundheit reicht weniger: zwei Tage pro Woche mit allen großen Muskelgruppen [WHO 2020].
 			</p>

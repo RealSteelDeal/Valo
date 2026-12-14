@@ -14,6 +14,7 @@
 	import { loadSessionStats, pendingStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
+	import { shoulderOf } from '$lib/stats';
 	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
 	import ActivityRow from '$lib/ActivityRow.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
@@ -40,6 +41,7 @@
 	const acts = $derived([...actsServer, ...actsUploaded.filter((a) => !actsServer.some((x) => x.id === a.id))]);
 	let actQueue = $state(readActivityQueue());
 
+	const metaOf = (r) => [r.rpe ? `Anstrengung ${r.rpe}/10` : '', r.shoulder != null ? `Schulter ${r.shoulder}` : ''].filter(Boolean).join(' · ');
 	const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 	const tplName = (s) => s.title || catalog.templates.find((t) => t.id === s.template)?.name || fallbackName(s.kind);
 
@@ -53,7 +55,7 @@
 				duration: s.duration_min,
 				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2, kcal: stats[s.id] && kcalOf(s.kind, s.duration_min, stats[s.id].cardio) }),
 				rpe: s.rpe,
-				shoulder: s.shoulder,
+				shoulder: shoulderOf(s),
 				hr: s.hr_avg,
 				kind: s.kind,
 				pending: false
@@ -67,7 +69,7 @@
 					duration: u.session.duration_min,
 					line: summaryParts({ kind: u.session.kind, ...pendingStats(u), setsPlanned: u.session.sets_planned, kcal: kcalOf(u.session.kind, u.session.duration_min, u.cardio) }),
 					rpe: u.session.rpe,
-					shoulder: u.session.shoulder,
+					shoulder: shoulderOf(u.session),
 					hr: u.session.hr_avg,
 					kind: u.session.kind,
 					pending: false
@@ -79,7 +81,7 @@
 				duration: o.session.duration_min,
 				line: summaryParts({ kind: o.session.kind, ...pendingStats(o), setsPlanned: o.session.sets_planned, kcal: kcalOf(o.session.kind, o.session.duration_min, o.cardio) }),
 				rpe: o.session.rpe,
-				shoulder: o.session.shoulder,
+				shoulder: shoulderOf(o.session),
 				hr: o.session.hr_avg,
 				kind: o.session.kind,
 				pending: true
@@ -107,7 +109,7 @@
 	function fetchList() {
 		const at = new Date().toISOString();
 		const sessions = pb.collection('sessions')
-			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,rpe,sets_planned,client_id,hr_avg' })
+			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,shoulder_none,rpe,sets_planned,client_id,hr_avg' })
 			.then((list) => ({ list, offline: false, at }), () => ({ list: [], offline: true, at: '' }));
 		const stats = sessions.then((r) => (r.offline ? null : loadSessionStats(r.list.map((x) => x.id))));
 		const acts = pb.collection('activities')
@@ -186,7 +188,7 @@
 		<Skeleton kind="list" label="Einheiten werden geladen …" testid="list-skeleton" class="slist-skel" />
 	{:else if !rows.length && !offline}
 		<!-- Leerzustand (Einfach 3.3, R7 EmptyState): Titel, ein Satz, eine Aktion -->
-		<EmptyState icon={ListChecks} title="Noch keine Einheiten" text="Hier erscheinen deine Trainings. Starte eins auf der Startseite – oder trag ein vergangenes nach." card class="slist-empty" data-empty="">
+		<EmptyState icon={ListChecks} title="Noch keine Einheiten" text="Starte deine erste Einheit auf der Startseite – oder trag eine vergangene nach." card class="slist-empty" data-empty="">
 			<a class="btn primary" href="/">Zur Startseite</a>
 		</EmptyState>
 	{:else}
@@ -203,8 +205,8 @@
 									<KindIcon kind={r.kind} size="sm" />
 									<span class="what">
 										<span class="top"><b>{r.name}</b><small class="when">{fmtDay(r.started)} · {fmtTime(r.started)}</small></span>
-										<small>{[`${r.duration} min`, ...r.line].join(' · ')}</small>
-										<small>{r.rpe ? `Anstrengung ${r.rpe}/10 · ` : ''}Schulter {r.shoulder}{#if r.hr}{' · '}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>
+										<small>{[r.duration < 1 ? '< 1 min' : `${r.duration} min`, ...r.line].join(' · ')}</small>
+										{#if metaOf(r) || r.hr}<small>{metaOf(r)}{#if r.hr}{#if metaOf(r)}{' · '}{/if}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>{/if}
 										{#if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 									</span>
 									<ChevronRight class="chev" aria-hidden="true" />

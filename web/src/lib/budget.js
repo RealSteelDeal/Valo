@@ -99,7 +99,7 @@ export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking
 				for (const it of items) it.sets = Number(it.sets) - 1;
 				changed.add(b.id);
 				const names = group.map((it) => it.name).join(' + ');
-				const label = group[0].group ? `Supersatz ${group[0].group} (${names})` : names;
+				const label = group[0].group && group.length > 1 ? `Supersatz ${group[0].group} (${names})` : names;
 				changes.push({ kind: 'sets', blockId: b.id, itemIds: items.map((it) => it.id), label, from, to: from - 1 });
 			}
 		}

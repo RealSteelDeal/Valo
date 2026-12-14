@@ -112,7 +112,7 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 	await expect(page.locator('.bar .hrv')).toHaveText('120');
 	await page.waitForTimeout(2500);
 	await endTraining(page);
-	await expect(page.locator('.hrsum')).toContainText('Ø 120 · max 120 · Ausdauer-Puls');
+	await expect(page.locator('.hrsum')).toContainText(/Ø 120 · max 120.*min im Ausdauer-Puls/);
 	await openPart(page, 'Aufwärmen');
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
 	await saveSession(page);
@@ -153,7 +153,7 @@ test('Speicher voll beim Speichern: Puls zeichnet weiter auf, gestoppt erst nach
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await expect(page.locator('.saveerr')).toContainText('Speicher auf dem Gerät voll');
 	expect(await calls(page, 'stop')).toBe(0);
-	await page.getByRole('button', { name: 'Zurück zum Training' }).click();
+	await page.getByRole('button', { name: 'Zurück zur Einheit' }).click();
 	await expect(page.locator('.bar .hrv')).toHaveText('120');
 	await page.evaluate(() => window.__tlRestore());
 	await endTraining(page);

@@ -8,14 +8,14 @@
 	import { pb } from '$lib/pb';
 	import { failReason } from '$lib/safeSend';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
-	import { cachedCatalog, loadCatalog, routines, baseKey, fromLegacy } from '$lib/data';
+	import { cachedCatalog, loadCatalog, fetchCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
 	import { routineDays, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
-	import { goalLog, goalFromPlan, goalSince } from '$lib/goal';
+	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal } from '$lib/goal';
 	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
-	import { knownEntries, cachedStatsData } from '$lib/stats';
+	import { knownEntries, cachedStatsData, whoNote } from '$lib/stats';
 	import { move } from '$lib/reorder';
 	import { changePlan as savePlanChange, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
@@ -92,7 +92,7 @@
 		const days = routineDays(plan, r, list);
 		return [`ca. ${st.minutes} min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
 	};
-	const offlineMsg = 'Kein Netz – nur online möglich';
+	const offlineMsg = 'Geht nur mit Netz.';
 	const check = $derived(planCheck({ plan, list, exercises: catalog.exercises, coach: coachV, profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), hidden: hiddenOf(tipsV), now: new Date() }));
 
 	// „Zum Soll zählen“: Ausdauer-Tage aus dem Hinweis zählen zum Soll – über changePlan mit Rückgängig
@@ -235,7 +235,7 @@
 	const isAB = $derived(cStart === 'ab');
 	let moreStarts = $state(false);
 	const cErr = $derived(isAB ? '' : !cName.trim() || cName.trim().length > 60 ? '1–60 Zeichen' : '');
-	const noNet = 'Kein Netz – Routinen lassen sich nur online anlegen.';
+	const noNet = 'Routinen lassen sich nur mit Netz anlegen.';
 	function openCreate() {
 		cName = '';
 		// „Ganzkörper A/B (empfohlen)“ vorgewählt; gesperrtes Trainingsprofil: Kopie bzw. Leer (Einfach 3.9)
@@ -375,7 +375,13 @@
 				notify = readNotify();
 				gLog = goalLog.get();
 				openOld();
-			});
+				// Soll an den Wochenplan angleichen, nur mit frischem Katalog (Prüfung 14. 12., S1)
+				return fetchCatalog().then(async (c) => {
+					catalog = c;
+					await adoptPlanGoal(c);
+					gLog = goalLog.get();
+				});
+			}).catch(() => {});
 			refreshAuthOrLeave().then((r) => { if (r === 'ok') notify = readNotify(); });
 		}
 		const h = takeToast();
@@ -428,7 +434,7 @@
 		<WeekPlan {plan} {list} reminder={notify.reminder} onchange={changePlan} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
-				Soll: {goal.kraft}× Kraft · Ausdauer {goal.zone2} min{#if planChanged}. {sinceText}{/if}
+				Soll: {goal.kraft}× Kraft · Ausdauer {goal.zone2}&nbsp;min{#if planChanged}. {sinceText}{/if}<br /><small class="who">{whoNote(goal.zone2)}</small>
 			{:else}
 				<!-- „Noch kein Trainingstag“ steht schon in der Karte; hier nur die Folge (keine Dublette, Ebene 1 (8)) -->
 				Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.
@@ -441,7 +447,7 @@
 			<WandSparkles class="ui" aria-hidden="true" />
 			<span class="uptx">
 				<b>Plan einrichten</b>
-				<small>Ein paar Fragen, dann ein Plan, der zu dir passt.{#if !online}{' · Nur mit Netz'}{/if}</small>
+				<small>Ein paar Fragen, dann Routinen und Wochenplan als Vorschlag.{#if !online}{' · Nur mit Netz'}{/if}</small>
 			</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
@@ -608,14 +614,14 @@
 						<b class="abday">{dayShort(c.day)}</b>
 						<span class="abtx">
 							<span class="abline"><span class="abold">{routineName(c.before)}</span><ArrowRight aria-hidden="true" /><span>{c.after.name}</span></span>
-							<small>{c.time} · zählt zum Wochen-Soll</small>
+							<small>{c.time} · zählt zum Soll</small>
 						</span>
 					</li>
 				{/each}
 			</ul>
 			{#if abProposal.wednesday}
 				<label class="abswitch">
-					<span><b>Mittwoch: Ausdauer zählt zum Wochen-Soll</b><small>Für 150 min Ausdauer pro Woche (WHO)</small></span>
+					<span><b>Mittwoch: Ausdauer zählt zum Soll</b><small>Aus: Bonus-Tag, zählt nicht zum Soll</small></span>
 					<input type="checkbox" role="switch" class="switch" bind:checked={wedCounts} />
 				</label>
 			{/if}

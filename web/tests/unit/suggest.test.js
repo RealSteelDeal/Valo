@@ -176,7 +176,7 @@ test('Beispiel 3 (5.5): 45 min – Aufwärmen 5, Zone 2 passt nicht (Warnung), U
 	assert.deepEqual(r.warnings.map((w) => [w.id, w.text]), [['zone2_dropped', 'Ausdauer passt nicht in 45 min – Ausdauer dann an eigenen Tagen']]);
 	assert.equal(r.volume.focus.ruecken.sets, 12);
 	const hy = setsBlock(r.routines[1]).items.find((it) => it.exercise === 'hy');
-	assert.ok(r.routines[1].reasons[hy.id].some((x) => x.text === 'gekürzt wegen 45 min, Reihenfolge wie ‚Wenig Zeit?‘ (Setzung)'));
+	assert.ok(r.routines[1].reasons[hy.id].some((x) => x.text === 'gekürzt wegen 45 min, Reihenfolge wie ‚Wenig Zeit?‘ (von der App festgelegt)'));
 	for (const g of ['brust', 'ruecken', 'beine', 'rumpf', 'arme']) assert.ok(r.volume.groups[g].sets >= 4, g);
 });
 

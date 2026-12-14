@@ -47,7 +47,7 @@ test('EF-5 geschafft: einmal gefeiert in der Zusammenfassung und am Konto gemerk
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Latzug' }) }).locator('[aria-label="Satz 1"]').click();
+	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Latzug' }) }).locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();

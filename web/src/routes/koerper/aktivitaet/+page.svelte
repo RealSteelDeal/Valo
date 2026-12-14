@@ -86,7 +86,7 @@
 			try {
 				form = activityToForm(await pb.collection('activities').getOne(ref));
 			} catch (e) {
-				loadError = noConnection(e) || !navigator.onLine ? 'Offline – hochgeladene Aktivitäten lassen sich nur mit Netz öffnen.' : 'Aktivität nicht gefunden.';
+				loadError = noConnection(e) || !navigator.onLine ? 'Kein Netz – hochgeladene Aktivitäten lassen sich nur mit Netz öffnen.' : 'Aktivität nicht gefunden.';
 				return;
 			}
 		} else {
@@ -252,8 +252,8 @@
 			<ul class="method">
 				<li><b>150 min (WHO):</b> Bewegung zählt ab mittlerer Intensität – nach der WHO ab dem Dreifachen des Ruheumsatzes (3 MET) bzw. ab etwa 5 von 10 auf der Anstrengungsskala; auch kurze Abschnitte zählen. „Gehen leicht“ liegt darunter, bei „Sonstiges“ zählt deine Einschätzung ab „mittel“. Anstrengende Minuten zählen einfach, nicht doppelt.</li>
 				<li><b>Aktive kcal</b> = MET-Wert × Gewicht × Dauer minus dein Grundumsatz in dieser Zeit (Schofield, FAO/WHO/UNU 2004), als Bereich. MET-Werte: 2024 Adult Compendium.{#if met}{' '}Hier: {activityLabel(form.type)} {intensityOf(form.intensity)?.label}, {metCodes(met.codes)}, {met.low === met.high ? fm(met.met) : `${fm(met.low)}–${fm(met.high)}`} MET.{/if} Die Strecke geht nicht ein.</li>
-				<li>Die Zuordnung der Stufen zu den Einträgen des Compendium ist eine Setzung der App.</li>
-				<li>Die Minuten ab mittlerer Anstrengung zählen zur Ausdauer und damit auch zum Wochen-Soll (WHO-Richtwert 150 min); „Sonstiges“ ab „mittel“.</li>
+				<li>Die Zuordnung der Stufen zu den Einträgen des Compendium ist von der App festgelegt.</li>
+				<li>Die Minuten ab mittlerer Anstrengung zählen zur Ausdauer und damit auch zum Soll (WHO-Richtwert 150 min); „Sonstiges“ ab „mittel“.</li>
 			</ul>
 			<p class="mute src">Quellen: WHO 2020 (Bull et al., Br J Sports Med 2020); 2024 Adult Compendium of Physical Activities (pacompendium.com).</p>
 		</Disclosure>

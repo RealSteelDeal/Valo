@@ -172,7 +172,7 @@ export function stressWarning(stress, c, legacy) {
 			continue;
 		}
 		const q = list.find((r) => r.ask.includes(tag));
-		if (q) out.push(`Hinweis: ${stressLabel(tag)} – mit deinem Behandlungsteam klären (${areaLabel(q.area)}).`);
+		if (q) out.push(`${stressLabel(tag)}: mit deinem Behandlungsteam klären (${areaLabel(q.area)}).`);
 	}
 	return out;
 }

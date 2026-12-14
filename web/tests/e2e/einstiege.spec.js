@@ -132,7 +132,7 @@ test('/plan mit Kraft-Routine und ohne Vorschläge: Karte führt zur Seite („P
 	await page.context().setOffline(false);
 	await card.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
-	await expect(page.getByText('Noch zu wenig Trainings seit der letzten Änderung.')).toBeVisible();
+	await expect(page.getByText('Noch zu wenig Einheiten seit der letzten Änderung.')).toBeVisible();
 });
 
 test('Tipp „Plan prüfen“ auf der Startseite führt zu „Plan aktualisieren“', async ({ page }) => {
@@ -146,10 +146,10 @@ test('Tipp „Plan prüfen“ auf der Startseite führt zu „Plan aktualisieren
 	await tip.getByRole('link', { name: 'Plan aktualisieren' }).click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
 	await expect(page.getByRole('heading', { name: 'Plan aktualisieren' })).toBeVisible();
-	await expect(page.getByText('Weniger geschafft als geplant')).toHaveCount(0);
+	await expect(page.getByText('Weniger Sätze als geplant')).toHaveCount(0);
 });
 
-test('Tipp „Weniger geschafft als geplant“ öffnet die Seite mit der Woche zuerst', async ({ page }) => {
+test('Tipp „Weniger Sätze als geplant“ (im Verlauf) öffnet die Seite mit der Woche zuerst', async ({ page }) => {
 	// 4 abgeschlossene Wochen mit je einer kurzen Einheit (2 Sätze): weit unter 70 % der geplanten Sätze; ab 4 Wochen
 	// sieht die App auch das Muster je Muskelgruppe (S14) und zeigt die Karte „Woche“ zuerst
 	// Dazu Bonus-Ausdauer an den letzten 4 Mittwochen: S24 („zählt zum Soll“) ist wählbar und stünde sonst vor S14
@@ -159,12 +159,14 @@ test('Tipp „Weniger geschafft als geplant“ öffnet die Seite mit der Woche z
 	]);
 	await mockApi(page, { preset: preset({ missing: [], sessions }) });
 	await login(page);
-	await page.goto('/');
+	// seit der Prüfung 14. 12. nur im Verlauf, nicht zusätzlich auf Start (A4)
+	await expect(page.getByText('Weniger Sätze als geplant')).toHaveCount(0);
+	await page.goto('/verlauf');
 	const tip = page.locator('article.tipcard');
-	await expect(tip).toContainText('Weniger geschafft als geplant');
+	await expect(tip).toContainText('Weniger Sätze als geplant');
 	await tip.getByRole('link', { name: 'Plan aktualisieren' }).click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren\?von=soll$/);
-	const intro = page.getByRole('region', { name: 'Weniger geschafft als geplant' });
+	const intro = page.getByRole('region', { name: 'Weniger Sätze als geplant' });
 	await expect(intro).toContainText('Wo und warum, steht in der Karte „Woche“.');
 	const cards = await page.locator('main section.rc').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
 	expect(cards[0]).toBe('Woche');
@@ -193,7 +195,7 @@ test('Trainingsprofil: Zeile „Plan“ verzweigt nach Routinen; ohne Kraft-Rout
 	// Seit E2 (Verschlanken N15) eine Link-Zeile unter „Plan und Daten“ mit Kurzfassung
 	const link = page.locator('a.planlink');
 	await expect(link.locator('.dc-title')).toHaveText('Plan aktualisieren');
-	await expect(link).toContainText('Routinen mit deinen Trainings und diesem Profil abgleichen');
+	await expect(link).toContainText('Routinen mit deinen Einheiten und diesem Profil abgleichen');
 	await link.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
 	await expect(page.getByRole('heading', { name: 'Plan aktualisieren' })).toBeVisible();

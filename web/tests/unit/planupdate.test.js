@@ -149,7 +149,7 @@ test('S2: archivierte oder als fehlend markierte Übung → Tausch; fehlende Ger
 	const s2 = rows(res, 'S2').find((x) => x.key.endsWith('kraft-br-2'));
 	assert.equal(s2.edits[0].to, 'lse'); // bpk fehlt, lse ist der nächste
 	assert.equal(s2.checked, true);
-	assert.match(s2.reason, /archiviert/);
+	assert.match(s2.reason, /Die Übung ist gelöscht\./);
 	const missing = run([], { coach: { v: 1, missing: ['ru'] } });
 	assert.equal(rows(missing, 'S2')[0].edits[0].to, 'rmb');
 });
@@ -934,7 +934,7 @@ test('E6: Kandidatenwahl sortiert wie der Planvorschlag; Grund an der Zeile, Kop
 	const auto = planUpdate({ ...base, coach: { v: 1, missing: ['bpk'] }, ...body });
 	assert.equal(s2(auto).edits[0].to, s2(own_).edits[0].to, 'gleiche Reihenfolge wie bei eigener Angabe');
 	assert.match(s2(auto).reason, /Gewählt statt einer Übung am Boden\.$/, 'Ursache steht in der Kopfzeile, nicht doppelt an der Zeile');
-	assert.doesNotMatch(s2(auto).reason, /Gestaltungsentscheidung|BMI/);
+	assert.doesNotMatch(s2(auto).reason, /Gestaltungsentscheidung|festgelegt|BMI/);
 	assert.equal(s2(auto).ease, 'auto');
 	assert.deepEqual([auto.ease.line, auto.ease.auto, auto.ease.open], ['Übungen ohne Boden zuerst, weil BMI\u00a0≥\u00a030', true, ['floor', 'impact']]);
 	assert.ok(auto.ease.sources.includes(61) && auto.ease.sources.includes('G'));

@@ -39,8 +39,8 @@ test('Zeit-Übung: Sekunden erfassen, Stoppuhr übernimmt die gehaltene Zeit, ge
 	await expect(plank.getByLabel('Gewicht Plank 2', { exact: true })).toHaveCount(0); // kein kg-Feld ohne „+ Gewicht“
 
 	await plank.getByLabel('Sekunden Plank 2', { exact: true }).fill('40');
-	await plank.locator('[aria-label="Satz 1"]').click();
-	await expect(plank.locator('[aria-label="Satz 1"]')).toContainText('40 s');
+	await plank.locator('.set[data-set$=":0"]').click();
+	await expect(plank.locator('.set[data-set$=":0"]')).toContainText('40 s');
 
 	await plank.getByRole('button', { name: 'Stoppuhr Plank 2 starten' }).click();
 	await expect(plank.getByRole('button', { name: 'Stoppuhr Plank 2 stoppen und übernehmen' })).toContainText(/0:0[1-9]/, { timeout: 4000 });
@@ -52,8 +52,8 @@ test('Zeit-Übung: Sekunden erfassen, Stoppuhr übernimmt die gehaltene Zeit, ge
 
 	await plank.getByRole('button', { name: 'Gewicht', exact: true }).click();
 	await plank.getByLabel('Zusatzgewicht Plank 2', { exact: true }).fill('5');
-	await plank.locator('[aria-label="Satz 2"]').click();
-	await expect(plank.locator('[aria-label="Satz 2"]')).toContainText(`${held} s + 5 kg`);
+	await plank.locator('.set[data-set$=":1"]').click();
+	await expect(plank.locator('.set[data-set$=":1"]')).toContainText(`${held} s + 5 kg`);
 
 	await endTraining(page);
 	await saveSession(page);

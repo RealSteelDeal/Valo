@@ -67,13 +67,13 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	await expect(rows.nth(0)).toContainText('Mo');
 	await expect(rows.nth(0)).toContainText('Ganzkörper · Krafttag');
 	await expect(rows.nth(0)).toContainText('Ganzkörper · Beine');
-	await expect(rows.nth(0)).toContainText('17:30 · zählt zum Wochen-Soll');
+	await expect(rows.nth(0)).toContainText('17:30 · zählt zum Soll');
 	await expect(rows.nth(1)).toContainText('Fr');
 	await expect(rows.nth(1)).toContainText('Ganzkörper · Rücken');
-	await expect(rows.nth(1)).toContainText('16:00 · zählt zum Wochen-Soll');
-	const wed = ab.getByRole('switch', { name: /Mittwoch: Ausdauer zählt zum Wochen-Soll/ });
+	await expect(rows.nth(1)).toContainText('16:00 · zählt zum Soll');
+	const wed = ab.getByRole('switch', { name: /Mittwoch: Ausdauer zählt zum Soll/ });
 	await expect(wed).toBeChecked();
-	await expect(ab.getByText('Für 150 min Ausdauer pro Woche (WHO)')).toBeVisible();
+	await expect(ab.getByText('Aus: Bonus-Tag, zählt nicht zum Soll')).toBeVisible();
 	await expect(ab.locator('.abnote')).toContainText('Soll pro Woche danach: 2× Kraft · Ausdauer');
 	const withWed = await ab.locator('.abnote').textContent();
 	await wed.click();
@@ -128,7 +128,7 @@ test('Ganzkörper A/B: offline Hinweis, nichts angelegt', async ({ page, context
 	const neu = await openAB(page);
 	await context.setOffline(true);
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
-	await expect(neu.getByRole('alert')).toHaveText('Kein Netz – Routinen lassen sich nur online anlegen.');
+	await expect(neu.getByRole('alert')).toHaveText('Routinen lassen sich nur mit Netz anlegen.');
 	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);
 	expect(db.templates).toHaveLength(2);
 	await context.setOffline(false);

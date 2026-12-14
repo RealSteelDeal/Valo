@@ -4,6 +4,7 @@ import { trackingOf, formatSet } from './exercises.js';
 import { SET_TYPES, countsToVolume, normalizeSet, isWork } from './sets.js';
 import { partPrefill, phaseOf, roleOf as itemRole } from './sections.js';
 import { recordsAt } from './records.js';
+import { shoulderOf } from './stats.js';
 
 const DETAILS = DETAIL_FIELDS;
 
@@ -121,7 +122,7 @@ export function serverToForm({ session, sets, cardio }, catalog) {
 		started: toLocalInput(session.started),
 		duration_min: String(session.duration_min ?? 0),
 		phase: session.phase || '',
-		shoulder: Number(session.shoulder) || 0,
+		shoulder: shoulderOf(session),
 		rpe: Number(session.rpe) || 0,
 		note: session.note || '',
 		exercises: groupSets(sets.filter((s) => exKey[s.exercise]).map((s) => ({ ...s, key: exKey[s.exercise] })), catalog.exercises, tpl),
@@ -139,7 +140,7 @@ export function pendingToForm(entry, catalog) {
 		started: toLocalInput(s.started),
 		duration_min: String(s.duration_min ?? 0),
 		phase: s.phase || '',
-		shoulder: Number(s.shoulder) || 0,
+		shoulder: shoulderOf(s),
 		rpe: Number(s.rpe) || 0,
 		note: s.note || '',
 		exercises: groupSets(entry.sets, catalog.exercises, tpl),
@@ -167,15 +168,17 @@ export function validate(form, now = Date.now(), { backfill = false } = {}) {
 			if (!SET_TYPES.includes(s.type ?? '')) err[`type.${i}.${j}`] = 'Satzart ungültig';
 			const rpe = Number(s.rpe ?? 0);
 			if (!(rpe >= 0 && rpe <= 10)) err[`rpe.${i}.${j}`] = 'Reserve ungültig';
-			if (t !== 'bodyweight' && !validKg(t === 'time' ? num(s.kg) || 0 : num(s.kg))) err[`kg.${i}.${j}`] = 'kg ungültig';
+			// Leer heißt „fehlt“, nicht „außerhalb des Bereichs“ (UX-Prüfung E47)
+			const empty = (v) => v === '' || v == null;
+			if (t !== 'bodyweight' && !validKg(t === 'time' ? num(s.kg) || 0 : num(s.kg))) err[`kg.${i}.${j}`] = empty(s.kg) ? 'Gewicht fehlt' : `Gewicht 0–${LIMIT.kg}\u00a0kg`;
 			if (t === 'time') {
-				if (!validSeconds(num(s.seconds))) err[`sec.${i}.${j}`] = 'Sekunden ungültig';
-			} else if (!validReps(num(s.reps))) err[`reps.${i}.${j}`] = 'Wdh ungültig';
+				if (!validSeconds(num(s.seconds))) err[`sec.${i}.${j}`] = empty(s.seconds) ? 'Sekunden fehlen' : `Sekunden 1–${LIMIT.seconds}`;
+			} else if (!validReps(num(s.reps))) err[`reps.${i}.${j}`] = empty(s.reps) ? 'Wdh fehlen' : `Wdh: ganze Zahl 0–${LIMIT.reps}`;
 		})
 	);
 	form.cardio.forEach((c, i) => {
 		const m = num(c.minutes);
-		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = 'Minuten ungültig';
+		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = `1–${LIMIT.minutes} min`;
 	});
 	return err;
 }
@@ -225,7 +228,8 @@ function sessionFields(form) {
 		ended: new Date(new Date(started).getTime() + duration * 60000).toISOString(),
 		duration_min: duration,
 		phase: form.phase,
-		shoulder: Math.round(form.shoulder),
+		shoulder: form.shoulder == null ? 0 : Math.round(form.shoulder),
+		shoulder_none: form.shoulder == null,
 		rpe: Number(form.rpe) || 0,
 		note: String(form.note).slice(0, 1000),
 		volume_kg: volumeOf(form)
@@ -363,7 +367,7 @@ export function backfillForm({ routine = null, plan = null, kind = 'kraft', star
 		started: started ? toLocalInput(started instanceof Date ? started.toISOString() : started) : '',
 		duration_min: String(duration_min ?? ''),
 		phase: '',
-		shoulder: 0,
+		shoulder: null,
 		rpe: 0,
 		note: '',
 		exercises: list,
@@ -387,7 +391,10 @@ export function buildBackfillEntry(form, { routine = null, plan = null, clientId
 		sets: [],
 		cardio: []
 	};
-	return applyToPending(entry, form);
+	const out = applyToPending(entry, form);
+	// Ohne Arbeitssatz keine Kraft (wie in der Einheit, UX-Prüfung E5/G-W11)
+	if (out.session.kind === 'kraft' && !out.sets.some(isWork)) out.session.kind = 'ausdauer';
+	return out;
 }
 
 // ---------- Nachtragen: Kurzzeilen (Einfach 3.3) ----------

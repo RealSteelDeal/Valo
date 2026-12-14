@@ -24,7 +24,7 @@ const catRank = (x) => (ALWAYS.has(x.signal) ? 0 : CATS.indexOf(x.cat) < 0 ? 1 :
  * Konzept nach Kategorie (Sicherheit → Plan → Leistung → Komfort, Sicherheit auch als reiner Hinweis oben); erst
  * innerhalb einer Kategorie stehen Zeilen mit Änderung vor reinen Hinweisen (G), damit nichts Übernehmbares hinter
  * Erklärungen verschwindet. `first` = Signal, das direkt nach der Sicherheit steht und immer sichtbar bleibt (Einstieg
- * über einen Tipp, z. B. S14 vom Tipp „Weniger geschafft als geplant“).
+ * über einen Tipp, z. B. S14 vom Tipp „Weniger Sätze als geplant“).
  */
 export function splitRows(rows = [], limit = VISIBLE_ROWS, first = '') {
 	const shown = [];
@@ -84,7 +84,7 @@ const REASONS = {
 	draft: 'Im Editor liegt ein Entwurf – erst dort speichern oder verwerfen.',
 	changed: 'Inzwischen geändert – bitte neu prüfen.',
 	stale: 'Vorschläge passen nicht mehr zur Routine – bitte neu prüfen.',
-	rejected: 'Nicht möglich: Der Block lässt sich nicht entfernen, ohne ältere App-Stände durcheinanderzubringen.',
+	rejected: 'Diesen Block kann die App nicht entfernen. Lösch ihn im Routineneditor von Hand.',
 	invalid: 'Nicht übernommen: Die Routine wäre danach unvollständig.'
 };
 /**

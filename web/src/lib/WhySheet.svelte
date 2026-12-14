@@ -21,7 +21,7 @@
 	const keepActs = holder();
 	const acts = $derived(keepActs(item ? { onok, onnever, okLabel, neverLabel } : null));
 	const BASIS = {
-		G: 'Setzung der App, ohne Beleg',
+		G: 'Von der App festgelegt, ohne Studie',
 		F: 'Faustregel, ohne Beleg',
 		regel: 'Bisherige Regel der App',
 		eigen: 'Deine Angabe im Trainingsprofil',

@@ -49,7 +49,7 @@ const (
 var contextKeys = map[string]bool{"tech": true, "errors": true, "state": true}
 
 const (
-	msgKind    = "Bitte „Bug“ oder „Idee“ wählen."
+	msgKind    = "Bitte „Fehler“ oder „Idee“ wählen."
 	msgText    = "Bitte kurz beschreiben, worum es geht (höchstens 2000 Zeichen)."
 	msgContext = "Die technischen Angaben sind ungültig."
 	msgImage   = "Nur ein JPEG-Bild bis 1,5 MB."

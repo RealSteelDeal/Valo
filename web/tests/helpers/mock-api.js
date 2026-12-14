@@ -474,7 +474,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			const text = utf8(part('text')).trim();
 			const ctxRaw = utf8(part('context'));
 			const bad = (field, code, message) => route.fulfill({ status: 400, json: { status: 400, message, data: { [field]: { code, message } } } });
-			if (!['bug', 'idea'].includes(kind)) return bad('kind', 'report_kind', 'Bitte „Bug“ oder „Idee“ wählen.');
+			if (!['bug', 'idea'].includes(kind)) return bad('kind', 'report_kind', 'Bitte „Fehler“ oder „Idee“ wählen.');
 			if (!text || [...text].length > 2000) return bad('text', 'report_text', 'Bitte kurz beschreiben, worum es geht (höchstens 2000 Zeichen).');
 			let context = null;
 			if (ctxRaw) {
@@ -802,8 +802,8 @@ export async function openBudget(page, name) {
 /** Training über die Steuerung (Uhr) beenden und die Sicherheitsfrage bestätigen. */
 export async function endTraining(page) {
 	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('dialog', { name: 'Training' }).getByRole('button', { name: 'Training beenden' }).click();
-	await page.getByRole('dialog', { name: 'Training beenden?' }).getByRole('button', { name: 'Ja, beenden' }).click();
+	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: 'Einheit beenden' }).click();
+	await page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Ja, beenden' }).click();
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 }
 
@@ -824,6 +824,18 @@ export async function openPart(page, title) {
 	const details = page.locator('.fin details.part').filter({ has: page.locator('summary .dc-title', { hasText: new RegExp(`^${esc}$`) }) }).first();
 	if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click();
 	return details;
+}
+
+/**
+ * Timer-Karte der Einheit: Auswahl der Aktivität. Ohne Vorwahl steht erst „Gerät wählen“ (UX-Prüfung E6), die acht
+ * Knöpfe kommen auf Wunsch; diese Hilfe klappt sie bei Bedarf auf und gibt die Gruppe zurück.
+ */
+export async function actGroup(page, label) {
+	const group = page.getByRole('radiogroup', { name: `Aktivität ${label}`, exact: true });
+	const open = page.getByRole('button', { name: `Gerät wählen: ${label}`, exact: true });
+	await group.or(open).first().waitFor();
+	if (await open.isVisible()) await open.click();
+	return group;
 }
 
 /** „+“ am Satzraster: option = „Aufwärmsätze“ oder „Drop-Satz“. */
@@ -856,8 +868,15 @@ export async function plusOffers(page, name) {
 export async function goToStep(page, text) {
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	await page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow', { hasText: text }).first().click();
-	await page.getByRole('heading', { level: 2, name: new RegExp(text) }).first().waitFor();
+	// Supersatz: der Titel heißt „Supersatz A“, die Namen stehen auf den Karten (UX-Prüfung E1)
+	await page.locator('section.step', { hasText: text }).first().waitFor();
 	await page.waitForFunction(() => !document.body.style.overflow); // Sheet gibt die Scroll-Sperre kurz nach dem Schließen frei
+}
+
+/** Einen Arbeitssatz erfassen (erster offener Satz von `name`): ohne Satz zählt eine Kraft-Einheit nicht als Kraft. */
+export async function logSet(page, name = 'Beinpresse') {
+	await goToStep(page, name);
+	await page.locator('section.step .it', { hasText: name }).locator('.set.next').first().click();
 }
 
 /** Abschluss speichern, Zusammenfassung abwarten und mit „Fertig“ zur Startseite. */

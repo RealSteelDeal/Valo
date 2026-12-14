@@ -37,7 +37,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 		assert.doesNotMatch(strip(src), /Summe/);
 		assert.doesNotMatch(strip(src), /Weiteres Cardio|Weitere Einheiten|Ausdauer zusammen|Zone 2|Zone&nbsp;2/);
 	}
-	assert.match(activity, /zählen zur Ausdauer und damit auch zum Wochen-Soll \(WHO-Richtwert 150 min\)/);
+	assert.match(activity, /zählen zur Ausdauer und damit auch zum Soll \(WHO-Richtwert 150 min\)/);
 	const start = read('src/routes/+page.svelte');
 	assert.doesNotMatch(start, />Extra</);
 	// Satzzeile der Woche (V12 b): nur Kraft und Ausdauer
@@ -48,7 +48,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 test('Wortliste: „Anstrengung 7/10“ in Listen, Abschluss und Bearbeiten', () => {
 	// Start zeigt seit E3 neu (V12 b) nur noch „Zuletzt“ als eine Zeile ohne Anstrengung; die Liste behält sie
 	assert.doesNotMatch(read('src/routes/+page.svelte'), /Anstrengung/);
-	assert.match(read('src/lib/SessionList.svelte'), /`Anstrengung \$\{r\.rpe\}\/10 · `/);
+	assert.match(read('src/lib/SessionList.svelte'), /`Anstrengung \$\{r\.rpe\}\/10`/);
 	assert.match(einheit, /`\$\{s\.fin\.rpe\}\/10 · \$\{rpeLabel/);
 	assert.match(edit, /`\$\{form\.rpe\}\/10 · \$\{rpeLabel/);
 });
@@ -65,8 +65,9 @@ test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss un
 		assert.match(src, /<ShoulderField bind:value=/, name);
 		assert.doesNotMatch(src, /Schulter heute|' \/ 10'/, name);
 	}
-	assert.match(read('src/lib/SessionList.svelte'), /Schulter \{r\.shoulder\}/);
-	assert.match(read('src/routes/+page.svelte'), /`Schulter \$\{last\.shoulder\}`/); // Zeile „Zuletzt“ behält den Schulterwert
+	assert.match(read('src/lib/SessionList.svelte'), /`Schulter \$\{r\.shoulder\}`/); // „nicht angegeben“ fehlt in der Zeile (UX-Prüfung E2)
+	assert.match(read('src/routes/+page.svelte'), /`Schulter \$\{last\.shoulder\}`/);
+	assert.match(field, /Noch nicht angegeben\./); // startet leer (UX-Prüfung E2) // Zeile „Zuletzt“ behält den Schulterwert
 });
 
 test('Dubletten in der Einheit: kein Schrittzähler im Kopf, Übersicht ohne doppelten Bereichsnamen', () => {

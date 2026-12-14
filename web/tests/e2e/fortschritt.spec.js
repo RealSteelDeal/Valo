@@ -35,7 +35,7 @@ test('Fortschritt: Kopfzeile x/y Sätze, Segmente, Übergang nach der Checkliste
 	await expect(rest.getByRole('button', { name: 'Weiter zu Beinpresse + Latzug' })).toHaveCSS('text-transform', 'uppercase');
 	await rest.getByRole('button', { name: 'Weiter zu Beinpresse + Latzug' }).click();
 	await expect(page.locator('.rest.show')).toHaveCount(0);
-	await expect(page.getByRole('heading', { level: 2, name: /Beinpresse/ }).first()).toBeVisible();
+	await expect(page.getByRole('heading', { level: 3, name: /Beinpresse/ }).first()).toBeVisible();
 });
 
 test('Satzpause zeigt den nächsten Satz, letzter Satz startet den Übergang zum nächsten offenen Schritt; „Danach“ nennt die Pause', async ({ page }) => {
@@ -51,8 +51,8 @@ test('Satzpause zeigt den nächsten Satz, letzter Satz startet den Übergang zum
 	const rest = page.locator('.rest.show');
 	await expect(rest.locator('.rnext')).toHaveText('Gleich: Hyperextension · Satz 2');
 	await expect(rest.locator('.rdone')).toHaveCount(0);
-	await item(page, 'Hyperextension').locator('[aria-label="Satz 2"]').click();
-	await item(page, 'Hyperextension').locator('[aria-label="Satz 3"]').click();
+	await item(page, 'Hyperextension').locator('.set[data-set$=":1"]').click();
+	await item(page, 'Hyperextension').locator('.set[data-set$=":2"]').click();
 	await expect(rest.locator('.rdone')).toHaveText('Geschafft: Hyperextension');
 	await expect(rest.locator('.rnext')).toHaveText(/^Gleich: /);
 	await expect(page.locator('.stepinfo')).toHaveText('3/21 Sätze');
@@ -236,7 +236,8 @@ test('Abgehakter Timer läuft nicht weiter: sein Ende ersetzt später keine Satz
 	await page.clock.fastForward('09:30');
 	await page.getByRole('button', { name: 'Erledigt' }).click(); // 30 s vor dem Ende
 	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
-	await expect(page.locator('.stepnav .next')).toHaveText('Weiter');
+	// während der Pause nur der Pfeil, der Name bleibt (UX-Prüfung E17)
+	await expect(page.locator('.stepnav .next')).toHaveAttribute('aria-label', /^Weiter:/);
 	await goToStep(page, 'Beinpresse');
 	await logSets(page, 'Beinpresse', 1);
 	await logSets(page, 'Latzug', 1);
@@ -295,7 +296,7 @@ test('Rückgängig-Hinweis verdeckt in der Übersicht nicht „Training beenden�
 	await logSets(page, 'Beinpresse', 1);
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
-	const end = ov.getByRole('button', { name: 'Training beenden' });
+	const end = ov.getByRole('button', { name: 'Einheit beenden' });
 	const toast = page.locator('[data-undo-toast]');
 	await expect(toast).toBeVisible();
 	await page.waitForTimeout(600); // Sheet ist eingeblendet
@@ -355,7 +356,7 @@ test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Wei
 	await page.clock.runFor(4500);
 	expect(await page.locator('.timer .dial').evaluate((d) => d.getAnimations().length)).toBeGreaterThan(0);
 	await page.clock.runFor(6000);
-	await expect(next).toHaveText('Weiter');
+	await expect(next).toHaveAttribute('aria-label', /^Weiter:/);
 	await expect(next).toHaveAttribute('data-mode', 'next');
 });
 

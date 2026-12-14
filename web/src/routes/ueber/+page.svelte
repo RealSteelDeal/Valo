@@ -33,7 +33,7 @@
 </script>
 
 <main class="doc">
-	<PageHeader title="Über die App" {back} sub="Valo: Trainings im Studio erfassen und auswerten." />
+	<PageHeader title="Über die App" {back} sub="Valo: Einheiten im Studio erfassen und auswerten." />
 
 	<section>
 		<SectionTitle icon={Info} title="Stand" />

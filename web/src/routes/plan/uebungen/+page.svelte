@@ -62,7 +62,7 @@
 		await reload();
 	}
 	async function remove(ex) {
-		if (!navigator.onLine) return toast.show('Kein Netz – Löschen geht nur online');
+		if (!navigator.onLine) return toast.show('Löschen geht nur mit Netz.');
 		try {
 			await archiveExercise(ex, true);
 			ex.archived = true;
@@ -75,7 +75,7 @@
 				}
 			});
 		} catch {
-			toast.show('Kein Netz – Löschen geht nur online');
+			toast.show('Löschen geht nur mit Netz.');
 		}
 	}
 

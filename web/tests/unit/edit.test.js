@@ -315,7 +315,7 @@ test('Nachtragen speichern: Outbox-Eintrag wie aus dem Studio', () => {
 	assert.equal(e.tplId, gk.id);
 	assert.deepEqual(
 		{ ...e.session },
-		{ title: gk.name, kind: 'kraft', phase: '', sets_planned: 14, prep_done: [], started: '2026-11-30T16:00:00.000Z', ended: '2026-11-30T17:00:00.000Z', duration_min: 60, shoulder: 2, rpe: 6, note: '', volume_kg: 60 * 14 * 2 }
+		{ title: gk.name, kind: 'kraft', phase: '', sets_planned: 14, prep_done: [], started: '2026-11-30T16:00:00.000Z', ended: '2026-11-30T17:00:00.000Z', duration_min: 60, shoulder: 2, shoulder_none: false, rpe: 6, note: '', volume_kg: 60 * 14 * 2 }
 	);
 	assert.ok(!('plan_trace' in e.session)); // nachgetragen: Abweichungen vom Plan unbekannt
 	assert.deepEqual(e.sets.map((x) => [x.key, x.set_no, x.type]), [['bp', 1, 'warmup'], ['bp', 2, ''], ['bp', 3, '']]);
@@ -413,4 +413,13 @@ test('Bearbeiten nach Status 0: zweiter Versuch gegen den frischen Stand, kein d
 	} finally {
 		pb.collection = saved;
 	}
+});
+
+test('Satzfehler: leer heißt „fehlt“, außerhalb nennt den Bereich (UX-Prüfung E47)', () => {
+	const f = { started: '2026-11-27T10:00', duration_min: 30, exercises: [{ tracking: 'weight_reps', sets: [{ kg: '', reps: '' }, { kg: '2000', reps: '500' }] }], cardio: [] };
+	const e = validate(f, Date.UTC(2026, 10, 28));
+	assert.equal(e['kg.0.0'], 'Gewicht fehlt');
+	assert.equal(e['reps.0.0'], 'Wdh fehlen');
+	assert.equal(e['kg.0.1'], 'Gewicht 0–1000 kg');
+	assert.equal(e['reps.0.1'], 'Wdh: ganze Zahl 0–200');
 });

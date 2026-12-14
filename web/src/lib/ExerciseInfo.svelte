@@ -8,7 +8,8 @@
 	import ExerciseMedia from './ExerciseMedia.svelte';
 
 	/** ex: { name, kind, hint, help, muscles, primary?, pattern?, stress?, tracking, user, altNames? } */
-	let { ex } = $props();
+	/** onswap: nur in der laufenden Einheit – öffnet das Tauschen direkt (UX-Prüfung E44) */
+	let { ex, onswap = null } = $props();
 	// Hauptmuskel zuerst und markiert, sobald es mehrere gibt
 	const muscles = $derived.by(() => {
 		const list = (ex?.muscles || []).filter((m) => muscleLabel(m));
@@ -74,7 +75,7 @@
 			<section>
 				<h3>Gerät besetzt? Alternativen</h3>
 				<ul>{#each ex.altNames as a, i (i)}<li>{a}</li>{/each}</ul>
-				<p class="note tight">Auf der Übungskarte über das Tauschen-Symbol wechseln.</p>
+				{#if onswap}<button class="swap" onclick={onswap}>Übung tauschen</button>{/if}
 			</section>
 		{:else if ex.help?.alternativen?.length}
 			<section>
@@ -87,12 +88,13 @@
 		{:else if ex.help?.geraet}
 			<p class="note">Allgemeine Hinweise, nicht fachlich geprüft. Im Zweifel mit dem Behandlungsteam klären.</p>
 		{:else}
-			<p class="note">Zu dieser Übung gibt es noch keine ausführliche Hilfe. Online neu laden, dann wird sie nachgeladen.</p>
+			<p class="note">Zu dieser Übung gibt es noch keine ausführliche Hilfe. Mit Netz neu laden, dann kommt sie nach.</p>
 		{/if}
 	</div>
 {/if}
 
 <style>
+	.swap { margin-top: 8px; width: 100%; }
 	section { margin-top: 16px; }
 	.meta { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.body > section:first-child { margin-top: 4px; }
@@ -104,5 +106,4 @@
 	.shoulder { background: var(--soft); border-left: 4px solid var(--primary); border-radius: var(--radius-control); padding: 10px 12px; }
 	.shoulder h3 { color: var(--ink); }
 	.note { margin-top: 18px; font-size: var(--fs-sm); color: var(--mute); }
-	.note.tight { margin-top: 6px; }
 </style>

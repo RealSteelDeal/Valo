@@ -332,14 +332,14 @@
 		{#if notice}<Message kind="info" box text={notice} />{/if}
 		{#if done}<p class="donemsg" role="status"><OkText text={done} ok /></p>{:else if unlocked}<p class="donemsg" role="status"><OkText text="Entsperrt. Deine Angaben werden jetzt geladen." ok /></p>{/if}
 		{#if justSetup}
-			<p class="mute">Unter Einstellungen → Konto → Daten kannst du alles als Datei sichern. Das hilft, falls Passphrase und Code einmal verloren gehen.</p>
+			<p class="mute">Unter <a href="/einstellungen#daten">Daten</a> kannst du alles als Datei sichern. Das hilft, falls Passphrase und Code einmal verloren gehen.</p>
 			<a class="tl-textbtn" href="/einstellungen#daten">Zu den Daten</a>
 		{/if}
 		{#if !persistent}<Message kind="neutral" box text="Dieser Browser merkt sich den Schlüssel nicht. Nach dem Neuladen fragt die App noch einmal nach der Passphrase." />{/if}
 		<section>
 			<SectionTitle icon={LockKeyhole} title="Was geschützt ist" />
 			<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Fortschrittsfotos liegen am Server nur verschlüsselt. Den Schlüssel hast nur du.</p>
-			<p class="mute">Trainings, Puls, Schulterwert und Notiz je Einheit sowie Aktivitäten außerhalb des Studios liegen weiter unverschlüsselt am Server, weil der Server daraus den Wochenrückblick rechnet.</p>
+			<p class="mute">Einheiten, Puls, Schulterwert und Notiz je Einheit sowie sonstige Aktivitäten liegen weiter unverschlüsselt am Server, weil der Server daraus den Wochenrückblick rechnet.</p>
 		</section>
 		<section data-testid="vault-keys">
 			<SectionTitle icon={KeyRound} title="Passphrase und Code" />
@@ -358,7 +358,7 @@
 		</section>
 		<section>
 			<SectionTitle icon={TriangleAlert} title="Zurücksetzen" />
-			<p class="mute">Löscht die verschlüsselten Angaben und Fortschrittsfotos am Server. Trainings, Routinen und Wochenplan bleiben.</p>
+			<p class="mute">Löscht die verschlüsselten Angaben und Fortschrittsfotos am Server. Einheiten, Routinen und Wochenplan bleiben.</p>
 			<button type="button" class="danger-out" disabled={!online} onclick={() => (resetOpen = true)}>Verschlüsselte Angaben zurücksetzen</button>
 		</section>
 	{:else if status === 'locked'}
@@ -394,8 +394,8 @@
 		{/if}
 		<Disclosure summary="Passphrase und Code vergessen?">
 			<div class="forgot">
-				<p>Ist ein anderes Gerät noch entsperrt, erzeuge dort den Schlüssel neu (Einstellungen → Konto → Verschlüsselung) – deine Angaben bleiben.</p>
-				<p class="mute">Sonst bleibt nur Zurücksetzen. Die verschlüsselten Angaben und Fortschrittsfotos gehen dabei verloren – auch für den Betreiber. Trainings, Routinen und Wochenplan bleiben.</p>
+				<p>Ist ein anderes Gerät noch entsperrt, erzeuge dort den Schlüssel neu (unter „Verschlüsselung“) – deine Angaben bleiben.</p>
+				<p class="mute">Sonst bleibt nur Zurücksetzen. Die verschlüsselten Angaben und Fortschrittsfotos gehen dabei verloren – auch für den Betreiber. Einheiten, Routinen und Wochenplan bleiben.</p>
 				<button type="button" class="danger-out" disabled={!online} onclick={() => (resetOpen = true)}>Verschlüsselte Angaben zurücksetzen</button>
 			</div>
 		</Disclosure>
@@ -412,8 +412,8 @@
 		<section>
 			<SectionTitle icon={KeyRound} title="Was geschützt wird" />
 			<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Fortschrittsfotos werden auf diesem Gerät verschlüsselt, bevor sie gespeichert werden. Den Schlüssel kennst nur du – auch der Betreiber der App kann sie nicht lesen.</p>
-			<p class="mute">Trainings, Puls, Schulterwert und Notiz je Einheit sowie Aktivitäten außerhalb des Studios liegen weiter unverschlüsselt am Server.</p>
-			<p class="mute">Vergisst du Passphrase <b>und</b> Code, sind die verschlüsselten Angaben weg; deine Trainings bleiben. Ausschalten geht danach nur über Zurücksetzen, dabei gehen die verschlüsselten Angaben verloren.</p>
+			<p class="mute">Einheiten, Puls, Schulterwert und Notiz je Einheit sowie sonstige Aktivitäten liegen weiter unverschlüsselt am Server.</p>
+			<p class="mute">Vergisst du Passphrase <b>und</b> Code, sind die verschlüsselten Angaben weg; deine Einheiten bleiben. Ausschalten geht danach nur über Zurücksetzen, dabei gehen die verschlüsselten Angaben verloren.</p>
 			{#if legacy}<p class="mute">Ältere Fassungen der iPhone-App zeigen diese Angaben danach leer. Sicherungen des Servers enthalten den bisherigen Stand, bis sie überschrieben werden.</p>{/if}
 		</section>
 		{#if !able}

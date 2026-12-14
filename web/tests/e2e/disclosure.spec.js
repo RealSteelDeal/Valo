@@ -156,8 +156,12 @@ test('Cardio-Teile im Abschluss als Akkordeon (N19): Piktogramm, Teaser, „Ger�
 	const part = page.locator('details.part').first();
 	await expect(part.locator('summary svg.dc-chev')).toHaveCount(1);
 	expectOk(await disclosures(page), []);
-	// zugeklappt; ohne gewählte Aktivität markiert „Gerät wählen“ den Teil
+	// zugeklappt; ohne Minuten keine Markierung, mit Minuten und ohne Aktivität markiert „Gerät wählen“ den Teil (UX-Prüfung E6)
 	await expect(part).not.toHaveAttribute('open', '');
+	await expect(part.locator('summary')).not.toContainText('Gerät wählen');
+	await part.locator('summary').click();
+	await part.getByLabel('Aufwärm-Minuten').fill('10');
+	await part.locator('summary').click();
 	await expect(part.locator('summary')).toContainText('Gerät wählen');
 	await part.locator('summary').click();
 	await part.getByRole('radio', { name: 'Rad', exact: true }).click();

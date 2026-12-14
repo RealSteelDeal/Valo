@@ -16,6 +16,17 @@ const DAY = 86400000;
 const EMPTY = { at: null, sessions: [], sets: [], cardio: [], activities: [] };
 
 export const WHO_MINUTES = 150;
+
+/**
+ * Soll und WHO-Empfehlung in einem Satz (Prüfung 14. 12. 2026, V2/S33): Die 150 min stehen nie ohne Bezug neben dem Soll.
+ * Bonus-Tage zählen nicht zum Soll, ihre Minuten aber zur Ausdauer.
+ */
+export function whoNote(soll) {
+	const who = `${WHO_MINUTES}\u00a0min`;
+	if (!soll) return `Die WHO empfiehlt ${who} Ausdauer pro Woche.`;
+	if (soll >= WHO_MINUTES) return `Dein Soll deckt die WHO-Empfehlung von ${who} ab.`;
+	return `Die WHO empfiehlt ${who}. Bonus-Tage und sonstige Aktivitäten bringen dich näher hin.`;
+}
 /** Rückfall für Wochen ohne goal_log: 2× Kraft. */
 export const KRAFT_SOLL = 2;
 
@@ -41,7 +52,7 @@ export async function loadStatsData() {
 	const at = new Date().toISOString();
 	try {
 		const [sessions, sets, cardio, fetched] = await Promise.all([
-			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,sets_planned,prep_done,client_id,hr_avg,hr_max,plan_trace' }),
+			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,shoulder_none,rpe,sets_planned,prep_done,client_id,hr_avg,hr_max,plan_trace' }),
 			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe' }),
 			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr,distance_km,level,rpm,spm,steps' }),
 			// Aktivitäten außerhalb (P4-2) ohne Notiz. Scheitert nur dieser Abruf, bleibt der letzte Stand statt alles offline.
@@ -118,7 +129,7 @@ export function buildEntries(data, outbox, catalog) {
 			name: s.title || tplById[s.template]?.name || fallbackName(s.kind),
 			kind: s.kind,
 			phase: s.phase || '',
-			shoulder: Number(s.shoulder) || 0,
+			shoulder: shoulderOf(s),
 			rpe: Number(s.rpe) || 0,
 			duration: Number(s.duration_min) || 0,
 			hrAvg: Number(s.hr_avg) || 0,
@@ -138,7 +149,7 @@ export function buildEntries(data, outbox, catalog) {
 		name: o.session.title || tplById[o.tplId]?.name || tplByKey[o.tplKey]?.name || o.tplKey || fallbackName(o.session.kind),
 		kind: o.session.kind,
 		phase: o.session.phase || '',
-		shoulder: Number(o.session.shoulder) || 0,
+		shoulder: shoulderOf(o.session),
 		rpe: Number(o.session.rpe) || 0,
 		duration: Number(o.session.duration_min) || 0,
 		hrAvg: Number(o.session.hr_avg) || 0,
@@ -228,7 +239,11 @@ export function exerciseSeries(entries, key, tracking = '') {
 	return out;
 }
 
-export const shoulderSeries = (entries) => entries.map((e) => ({ date: new Date(e.started), value: e.shoulder, pending: e.pending }));
+/** Schulterwert einer Einheit; null = nicht angegeben (`shoulder_none`, seit E2). Ältere Einheiten haben immer einen Wert. */
+export const shoulderOf = (s) => (s?.shoulder_none || s?.shoulder == null ? null : Number(s.shoulder) || 0);
+
+export const shoulderSeries = (entries) =>
+	entries.filter((e) => e.shoulder != null).map((e) => ({ date: new Date(e.started), value: e.shoulder, pending: e.pending }));
 
 /** Montag 0:00 Ortszeit der Woche, in der d liegt. */
 export function weekStart(d) {
@@ -336,7 +351,7 @@ export function weekMet(w) {
 	const kSoll = Number(w.kraftSoll) || 0;
 	const zSoll = Number(w.soll) || 0;
 	if (kSoll <= 0 && zSoll <= 0) return false;
-	return (Number(w.kraft) || 0) >= kSoll && (Number(w.zone2) || 0) >= zSoll;
+	return (Number(w.kraft) || 0) >= kSoll && Math.round(Number(w.zone2) || 0) >= Math.round(zSoll); // gerundet wie die Anzeige
 }
 
 /**
@@ -407,7 +422,7 @@ export function toCsv(entries, exercises, activities = []) {
 			continue;
 		}
 		const base = [fmtDate(new Date(e.started)), e.name, e.phase];
-		const tail = [dec(e.shoulder), e.pending ? 'nicht hochgeladen' : ''];
+		const tail = [e.shoulder == null ? '' : dec(e.shoulder), e.pending ? 'nicht hochgeladen' : ''];
 		const rpe = e.rpe >= 1 ? e.rpe : '';
 		const hr = [e.hrAvg || '', e.hrMax || ''];
 		const opt = (v) => (v ? dec(v) : '');

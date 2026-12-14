@@ -86,9 +86,12 @@ test('Profil: Ruhepuls und HFmax optional, plausibel, gespeichert', () => {
 
 test('Geburtsjahr: Fehlertext nennt vierstellig und Mindestalter (Korrektur B2, B42)', () => {
 	const now = new Date('2026-12-06T12:00:00');
-	const text = 'Bitte das Geburtsjahr vierstellig eingeben (mindestens 18 Jahre).';
+	const text = 'Bitte das Geburtsjahr vierstellig eingeben (mindestens 14 Jahre).';
 	for (const y of ['86', '2015', '1900']) assert.equal(validateProfile({ birth_year: y, weight_kg: '', body_fat_pct: '' }, now).birth_year, text, y);
 	assert.equal(validateProfile({ birth_year: '1986', weight_kg: '', body_fat_pct: '' }, now).birth_year, undefined);
+	// Altersgrenze 14 wie Registrierung und Datenschutz (UX-Prüfung K1)
+	assert.equal(validateProfile({ birth_year: '2012', weight_kg: '', body_fat_pct: '' }, now).birth_year, undefined);
+	assert.equal(validateProfile({ birth_year: '2013', weight_kg: '', body_fat_pct: '' }, now).birth_year, text);
 });
 
 test('Aufzeichnung über das native Modul: nur mit gekoppeltem Gurt', async () => {
