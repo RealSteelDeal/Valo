@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
 
 // Service Worker (sonst in allen Specs blockiert): Offline-Start über die zwischengespeicherte Start-Seite,
-// Seiten online zuerst aus dem Netz, Versionsprüfung nie aus dem Cache, statische Dateien aus dem neuesten Stand.
+// Seiten sofort aus der Start-Seite dieses Stands (auch online), Versionsprüfung nie aus dem Cache, statische Dateien aus dem neuesten Stand.
 test.use({ serviceWorkers: 'allow' });
 
 async function controlled(page) {
@@ -29,22 +29,24 @@ test('Offline-Start: Startseite und verschachtelte Route kommen aus dem Cache de
 	await context.setOffline(false);
 });
 
-test('Online: Seiten kommen aus dem Netz, nicht aus dem Cache', async ({ page, context }) => {
+test('Online: Seiten kommen sofort aus der Start-Seite dieses Stands, ohne auf das Netz zu warten', async ({ page, context }) => {
 	await mockApi(page);
 	await page.goto('/');
 	await controlled(page);
-	let shells = 0;
-	page.on('request', (r) => { if (r.resourceType() === 'document') shells++; });
-	// Der Server liefert eine geänderte Start-Seite: Sie muss ankommen (früher: alte index.html bis zum Ablauf).
+	// Eine Start-Seite am Server, die erst nach 10 s antwortet, hält den Start nicht auf (vorher bis zu 4 s).
 	// Anfragen des Service Workers sieht nur context.route.
+	let asked = 0;
 	await context.route((url) => url.pathname === '/', async (route) => {
-		const res = await route.fetch();
-		const html = (await res.text()).replace('<head>', '<head><meta name="tl-stand" content="neu">');
-		return route.fulfill({ response: res, body: html });
+		asked++;
+		await new Promise((r) => setTimeout(r, 10000));
+		return route.continue().catch(() => {});
 	});
-	await page.reload();
-	await expect(page.locator('meta[name="tl-stand"]')).toHaveCount(1);
-	expect(shells).toBeGreaterThan(0);
+	const t0 = Date.now();
+	const res = await page.reload();
+	expect(res.fromServiceWorker()).toBe(true);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	expect(Date.now() - t0).toBeLessThan(4000);
+	expect(asked).toBe(0);
 });
 
 test('Versionsdatei geht nie über den Cache des Service Workers', async ({ page, context }) => {
