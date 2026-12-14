@@ -62,7 +62,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page.locator('tbody tr')).toHaveCount(rows);
 
 	await page.getByRole('tab', { name: 'Übungen' }).click();
-	await expect(page).toHaveURL(/tab=uebung&u=bp/);
+	await expect(page).toHaveURL(/tab=uebung$/); // u= erst bei eigener Wahl, sonst friert ein Vorgabewert die Übung ein (Gegenprüfung U5–U7)
 	await expect(page.getByRole('img', { name: 'Beinpresse: Gewicht über 2 Einheiten' })).toBeVisible();
 	await expect(page.locator('.facts')).toContainText('62,5 kg');
 	await page.getByRole('radio', { name: 'Volumen' }).click();
