@@ -122,7 +122,10 @@ export function syncLive() {
 	return chain;
 }
 
-const api = (method, path, body) => pb.send(path, { method, ...(body ? { body } : {}), requestKey: null });
+const api = (method, path, body, opts = {}) => pb.send(path, { method, ...(body ? { body } : {}), requestKey: null, ...opts });
+// keepalive: die Anfrage überlebt das Schließen bzw. Neuladen der Seite (Browser erlauben dabei höchstens 64 KB)
+const KEEPALIVE_MAX = 60000;
+const keepalive = (url, opts) => fetch(url, { ...opts, keepalive: true });
 
 async function sendEnds() {
 	for (const sid of [...readMeta().ended]) {
@@ -183,7 +186,7 @@ async function reconcile(cur, depth) {
 	}
 }
 
-async function push(rev, depth) {
+async function push(rev, depth, leaving = false) {
 	if (!live.s) return;
 	const state = forServer(live.s);
 	if (readMeta().blocked === state.sid) return;
@@ -191,7 +194,9 @@ async function push(rev, depth) {
 	const no = changeNo;
 	patchMeta({ sid: state.sid, pending: { wid, state } });
 	try {
-		const res = await api('PUT', '/api/live', { sid: state.sid, base: rev, state, device: ownDevice(), wid });
+		const body = { sid: state.sid, base: rev, state, device: ownDevice(), wid };
+		const opts = leaving && JSON.stringify(body).length <= KEEPALIVE_MAX ? { fetch: keepalive } : {};
+		const res = await api('PUT', '/api/live', body, opts);
 		patchMeta({ sid: state.sid, rev: res.rev, base: state, pending: null, dirty: no !== changeNo });
 		if (no !== changeNo) { clearTimeout(timer); timer = setTimeout(() => syncLive(), PUSH_DELAY_MS); }
 	} catch (e) {
@@ -263,9 +268,15 @@ export function wakeLive() {
 	return syncLive();
 }
 
-/** Beim Verlassen in den Hintergrund: Wartendes sofort senden statt nach der Pause. */
+/**
+ * Beim Verlassen in den Hintergrund: Wartendes sofort senden statt nach der Pause, ohne vorheriges Holen und mit
+ * keepalive, damit Schließen oder Neuladen die Anfrage nicht abbricht. Ein veralteter Stand gibt 409; das klärt der
+ * nächste Abgleich (verlorene Antwort über `pending`).
+ */
 export function flushLiveNow() {
-	if (!readMeta().dirty) return;
+	const m = readMeta();
+	if (!m.dirty) return;
 	clearTimeout(timer);
-	syncLive();
+	if (!live.s || m.sid !== live.s.sid || m.ended.length || liveSync.conflict) { syncLive(); return; }
+	chain = chain.then(() => (canSync() ? push(m.rev, 0, true) : null)).catch(() => {});
 }

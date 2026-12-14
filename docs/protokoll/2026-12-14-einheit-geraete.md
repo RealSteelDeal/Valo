@@ -31,7 +31,9 @@ Alle Stellen, die `tl-live` lesen oder die laufende Einheit beenden, durchgesehe
 
 ## Gegenprüfung
 
-Unabhängiger Subagent ohne Kenntnis des ersten Durchgangs: 13 Funde, davon 12 behoben (Schleife bei „Diese hier behalten“, Ende auf älterem Stand, `sid` älterer Einheiten, Pulsgurt und Erinnerungen beim Wechsel, Übernehmen über Ungemeldetes, Text „zweite Einheit“, Kontowechsel, Liste beendeter Einheiten, 24-h-Grenze, zwei Hinweise gleichzeitig, Server-Texte, Doku). Bewusst offen (im Konzept): Hochladen beim Schließen per `keepalive`, zwei Tabs auf einem Gerät, Aufschub bis zur Einwilligung.
+Unabhängiger Subagent ohne Kenntnis des ersten Durchgangs: 13 Funde, davon 12 behoben (Schleife bei „Diese hier behalten“, Ende auf älterem Stand, `sid` älterer Einheiten, Pulsgurt und Erinnerungen beim Wechsel, Übernehmen über Ungemeldetes, Text „zweite Einheit“, Kontowechsel, Liste beendeter Einheiten, 24-h-Grenze, zwei Hinweise gleichzeitig, Server-Texte, zu großer Stand, Doku). Bewusst offen (im Konzept): zwei Tabs auf einem Gerät, Aufschub bis zur Einwilligung.
+
+CI (WebKit, `session.spec`): Neuladen brach die Anfrage des Hintergrund-Abgleichs ab („access control checks“). Seitdem sendet `flushLiveNow` den Stand direkt per `keepalive` (bis 60 KB, wie `push.js`); Chromium-Lauf von `geraete`, `session`, `kompatibel` grün, WebKit prüft die CI.
 
 ## iOS
 
