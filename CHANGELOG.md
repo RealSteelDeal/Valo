@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 14. 12. 2026
+
+- **Startanimation schließt nahtlos ans Startbild an:** Beim Öffnen vom Home-Bildschirm stand die Marke der Animation um die halbe Statusleiste tiefer als im Startbild, und die Statusleiste wechselte kurz die Farbe; das sah wie ein Ruckler aus. Jetzt steht die Animation genau dort, wo das Startbild aufhört, und die Statusleiste bleibt dunkel, bis die Animation ausgeblendet ist. Protokoll `docs/protokoll/2026-12-13-startanimation.md` (Nachtrag 14. 12.).
+
 ## 13. 12. 2026
 
 - **Projektdoku aufgeteilt (Prüfung B1, nur Doku):** `CLAUDE.md` enthält nur noch den Kern (rund 36 KB statt 435 KB); Struktur, Datenmodell, Fachliches und der lange Stack stehen unverändert unter `docs/referenz/`.
