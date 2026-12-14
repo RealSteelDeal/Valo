@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { INTRO_STYLE, INTRO_HEAD, INTRO_BODY, INTRO_ID, INTRO_KEY, INTRO_MS, INTRO_SAFETY_MS, INTRO_LOADING, INTRO_READY, INTRO_STEP, introTrack } from '../../src/lib/intro.js';
+import { INTRO_STYLE, INTRO_HEAD, INTRO_BODY, INTRO_ID, INTRO_KEY, INTRO_MIN_MS, INTRO_READ_MS, INTRO_MAX_MS, INTRO_OUT_MS, INTRO_LOADING, INTRO_READY, INTRO_STEP, introTrack, introBooted } from '../../src/lib/intro.js';
 import { BOOT } from '../../src/lib/appearanceBoot.js';
 
 const html = readFileSync(new URL('../../src/app.html', import.meta.url), 'utf8');
@@ -79,13 +79,22 @@ test('nur in der installierten Web-App und einmal je Sitzung', () => {
 
 function body(shown, { theme = '#141413', before = '#fcfcfc' } = {}) {
 	const listeners = {};
-	const timers = [];
+	let timers = [];
+	let id = 0;
+	let now = 1000;
 	let removed = false;
+	const classes = new Set();
 	const attrs = new Map(shown ? [['data-intro', before]] : []);
 	const style = new Map([['--tl-intro-u', '3.93px'], ['--tl-intro-dy', '-29.5px']]);
 	const meta = { content: theme };
 	const span = { textContent: INTRO_LOADING };
-	const el = { remove: () => { removed = true; }, addEventListener: (t, f) => { listeners[t] = f; }, querySelector: (q) => { assert.equal(q, 'span'); return span; } };
+	const bar = { style: {} };
+	const el = {
+		remove: () => { removed = true; },
+		addEventListener: (t, f) => { listeners[t] = f; },
+		classList: { add: (c) => classes.add(c) },
+		querySelector: (q) => { assert.ok(q === 'span' || q === 'i', q); return q === 'span' ? span : bar; }
+	};
 	const win = {};
 	const ctx = vm.createContext({
 		window: win,
@@ -99,16 +108,30 @@ function body(shown, { theme = '#141413', before = '#fcfcfc' } = {}) {
 				style: { removeProperty: (k) => style.delete(k) }
 			}
 		},
-		setTimeout: (f, ms) => timers.push({ f, ms })
+		Date: { now: () => now },
+		setTimeout: (f, ms) => { timers.push({ id: ++id, f, at: now + ms, ms }); return id; },
+		clearTimeout: (k) => { timers = timers.filter((t) => t.id !== k); }
 	});
 	vm.runInContext(INTRO_BODY.match(/<script>([\s\S]*)<\/script>/)[1], ctx);
-	return { el, win, span, listeners, timers, removed: () => removed, attrs, style, meta };
+	/** Uhr vorstellen und fällige Timer der Reihe nach ausführen. */
+	const advance = (ms) => {
+		const end = now + ms;
+		for (;;) {
+			const next = timers.filter((t) => t.at <= end).sort((a, b) => a.at - b.at)[0];
+			if (!next) break;
+			timers = timers.filter((t) => t !== next);
+			now = next.at;
+			next.f();
+		}
+		now = end;
+	};
+	return { el, win, span, bar, listeners, timers: () => timers, advance, fading: () => classes.has('o'), removed: () => removed, attrs, style, meta };
 }
 
 test('räumt auf: sofort ohne Anzeige, sonst nach dem Ausblenden, beim Antippen und spätestens nach dem Sicherheits-Timer', () => {
 	const off = body(false);
 	assert.ok(off.removed());
-	assert.equal(off.timers.length, 0);
+	assert.equal(off.timers().length, 0);
 	assert.equal(off.win.__tlIntro, undefined);
 
 	const on = body(true);
@@ -126,11 +149,60 @@ test('räumt auf: sofort ohne Anzeige, sonst nach dem Ausblenden, beim Antippen 
 	tap.listeners.pointerdown();
 	assert.ok(tap.removed());
 
+	// bleibt animationend aus, entfernt ein Timer die Fläche nach dem Ausblenden
 	const late = body(true);
-	assert.deepEqual(late.timers.map((t) => t.ms), [INTRO_SAFETY_MS]);
-	assert.ok(INTRO_SAFETY_MS > INTRO_MS);
-	late.timers[0].f();
+	late.win.__tlIntro(INTRO_LOADING, false);
+	late.advance(INTRO_MIN_MS);
+	assert.ok(late.fading());
+	assert.ok(!late.removed());
+	late.advance(INTRO_OUT_MS + 150);
 	assert.ok(late.removed());
+});
+
+test('bleibt stehen, bis die App bereit ist: frühestens MIN, jeder Text lesbar, spätestens MAX', () => {
+	// App schnell bereit: blendet erst nach INTRO_MIN_MS aus
+	const fast = body(true);
+	fast.advance(100);
+	fast.win.__tlIntro(INTRO_LOADING, false);
+	assert.equal(fast.span.textContent, INTRO_READY);
+	fast.advance(INTRO_MIN_MS - 101);
+	assert.ok(!fast.fading());
+	fast.advance(1);
+	assert.ok(fast.fading());
+
+	// Schritte laufen länger: wartet auf den letzten, dann „Bereit“ noch INTRO_READ_MS lang
+	const slow = body(true);
+	const f = slow.win.__tlIntro;
+	f(INTRO_STEP.plan, true);
+	f(INTRO_STEP.auth, true);
+	f(INTRO_LOADING, false);
+	assert.equal(slow.span.textContent, INTRO_STEP.auth);
+	slow.advance(2000);
+	assert.ok(!slow.fading(), 'Schritte offen');
+	f(INTRO_STEP.auth, false);
+	assert.equal(slow.span.textContent, INTRO_STEP.plan);
+	f(INTRO_STEP.plan, false);
+	assert.equal(slow.span.textContent, INTRO_READY);
+	assert.equal(slow.bar.style.transform, 'scaleX(1)');
+	slow.advance(INTRO_READ_MS - 1);
+	assert.ok(!slow.fading(), '„Bereit“ lesbar');
+	slow.advance(1);
+	assert.ok(slow.fading());
+
+	// ohne Meldung des Layouts bzw. bei hängendem Schritt: spätestens INTRO_MAX_MS
+	const stuck = body(true);
+	stuck.win.__tlIntro(INTRO_STEP.sync, true);
+	stuck.advance(INTRO_MAX_MS - 1);
+	assert.ok(!stuck.fading());
+	stuck.advance(1);
+	assert.ok(stuck.fading());
+	assert.ok(INTRO_MIN_MS < INTRO_MAX_MS && INTRO_READ_MS < INTRO_MIN_MS);
+
+	// Balken wächst mit erledigten Schritten
+	const p = body(true);
+	p.win.__tlIntro(INTRO_STEP.auth, true);
+	p.win.__tlIntro(INTRO_LOADING, false);
+	assert.equal(p.bar.style.transform, `scaleX(${2 / 3})`);
 });
 
 test('steht wie das Startbild: Mitte des Bildschirms, Maß der kurzen Kante, Statusleiste dunkel', () => {
@@ -178,6 +250,8 @@ test('Ladezeile nennt den zuletzt begonnenen offenen Schritt, ohne offenen „Be
 	f(INTRO_STEP.plan, false);
 	assert.equal(b.span.textContent, INTRO_STEP.auth);
 	f(INTRO_STEP.auth, false);
+	assert.equal(b.span.textContent, INTRO_LOADING, 'bis das Layout seine Schritte gemeldet hat');
+	f(INTRO_LOADING, false);
 	assert.equal(b.span.textContent, INTRO_READY);
 
 	// introTrack meldet an und ab, gibt das Versprechen unverändert zurück; ohne Animation wirkungslos
@@ -197,8 +271,11 @@ test('Ladezeile nennt den zuletzt begonnenen offenen Schritt, ohne offenen „Be
 		introTrack(INTRO_STEP.auth, q);
 		await new Promise((r) => setTimeout(r));
 		assert.deepEqual(calls.at(-1), [INTRO_STEP.auth, false], 'auch bei Fehler ab');
+		introBooted();
+		assert.deepEqual(calls.at(-1), [INTRO_LOADING, false]);
 		globalThis.window = {};
 		assert.equal(introTrack('x', 5), 5);
+		introBooted();
 	} finally {
 		delete globalThis.window;
 	}
@@ -207,23 +284,25 @@ test('Ladezeile nennt den zuletzt begonnenen offenen Schritt, ohne offenen „Be
 test('Bewegungsregeln: nur transform, opacity, stroke-dashoffset; einmalig mit backwards; reduziert nur Ausblenden', () => {
 	const allowed = new Set(['transform', 'opacity', 'stroke-dashoffset', 'animation-timing-function']);
 	const frames = [...INTRO_STYLE.matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?\})\s*\}/g)];
-	assert.deepEqual(frames.map((m) => m[1]), ['tl-intro-out', 'tl-intro-in', 'tl-intro-up', 'tl-intro-amb', 'tl-intro-mark', 'tl-intro-run', 'tl-intro-flash', 'tl-intro-bar']);
+	assert.deepEqual(frames.map((m) => m[1]), ['tl-intro-out', 'tl-intro-in', 'tl-intro-up', 'tl-intro-amb', 'tl-intro-mark', 'tl-intro-run', 'tl-intro-flash']);
 	for (const m of frames) {
 		const props = [...m[2].matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]);
 		assert.deepEqual(props.filter((x) => !allowed.has(x)), [], m[1]);
 	}
-	assert.doesNotMatch(INTRO_STYLE, /infinite|iteration|forwards|\bboth\b|transition/);
+	assert.doesNotMatch(INTRO_STYLE, /infinite|iteration|forwards|\bboth\b/);
+	// einziger Übergang: der Balken der Ladezeile, nur über transform
+	assert.deepEqual([...INTRO_STYLE.matchAll(/transition:([a-z-]+)/g)].map((m) => m[1]).filter((p) => p !== 'none'), ['transform']);
 	const anims = [...INTRO_STYLE.matchAll(/animation:([^;}]+)/g)].map((m) => m[1]);
 	assert.ok(anims.length >= 4);
 	for (const a of anims) assert.ok(a === 'none!important' || /backwards$/.test(a), a);
-	// Ende = natürlicher Zustand der Fläche: unsichtbar, auch wenn das Entfernen ausbliebe
-	assert.match(INTRO_STYLE, /\[data-intro\] #tl-intro\{[^}]*opacity:0;/);
+	// Ende = natürlicher Zustand der ausblendenden Fläche: unsichtbar, auch wenn das Entfernen ausbliebe
+	assert.match(INTRO_STYLE, /\[data-intro\] #tl-intro\.o\{opacity:0;animation:tl-intro-out [^;}]*backwards\}/);
 	const reduced = INTRO_STYLE.match(/@media \(prefers-reduced-motion:reduce\)\{(.*)\}$/)[1];
 	assert.match(reduced, /animation:tl-intro-out [^;]*backwards/);
-	assert.match(reduced, /#tl-intro \*\{animation:none!important\}/);
-	// Dauer: Ausblenden endet bei INTRO_MS
-	const out = INTRO_STYLE.match(/animation:tl-intro-out ([\d.]+)s ease-in ([\d.]+)s/);
-	assert.equal(Math.round((Number(out[1]) + Number(out[2])) * 1000), INTRO_MS);
+	assert.match(reduced, /#tl-intro \*\{animation:none!important;transition:none!important\}/);
+	// Dauer des Ausblendens = INTRO_OUT_MS
+	const out = INTRO_STYLE.match(/animation:tl-intro-out ([\d.]+)s ease-in backwards/);
+	assert.equal(Math.round(Number(out[1]) * 1000), INTRO_OUT_MS);
 	// Licht und Schatten: feste Ebenen, keine Filter, die je Bild neu rechnen
 	assert.doesNotMatch(INTRO_STYLE + INTRO_BODY, /filter|blur|box-shadow/);
 });

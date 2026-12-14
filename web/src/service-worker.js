@@ -4,8 +4,11 @@ import { PREFIX, cachesToDelete, cachedResponse, isMediaPath, mediaResponse, pre
 
 // App-Shell offline verfügbar machen. API-Aufrufe (/api) gehen immer ans Netz;
 // Schreibzugriffe ohne Netz übernimmt die Outbox der App (lib/outbox.js).
-// Seiten (HTML) kommen zuerst aus dem Netz, damit ein Neustart nie eine alte index.html bekommt; nur ohne
-// Netz (bzw. nach NAV_TIMEOUT_MS) die zwischengespeicherte Start-Seite dieses Stands. Dateien unter
+// Seiten (HTML) kommen sofort aus der Start-Seite dieses Stands (14. 12. 2026, Wahl des Nutzers): Sie gehört genau zu
+// den Chunks dieses Service Workers, und iOS zeigt das statische Startbild, bis die Seite da ist – früher kam sie zuerst
+// aus dem Netz und ließ es bei schwachem Empfang bis zu NAV_TIMEOUT_MS stehen. Ein neuer Stand kommt über den neuen
+// Service Worker (Prüfung beim Start, skipWaiting/claim) und appUpdate.js („Neue Version bereit“ bzw. Neuladen, sobald
+// es sicher ist). Nur ohne Start-Seite im Cache (erste Installation) geht die Anfrage ans Netz. Dateien unter
 // /_app/immutable tragen einen Hash im Namen und kommen zuerst aus dem Cache.
 const CACHE = `${PREFIX}${version}`;
 const SHELL = '/'; // alle Routen laden dieselbe Start-Seite (ssr = false), der Router wählt nach der URL
@@ -54,6 +57,8 @@ self.addEventListener('fetch', (e) => {
 
 async function page(req) {
 	const shell = () => caches.open(CACHE).then((c) => c.match(SHELL));
+	const hit = await shell().catch(() => null);
+	if (hit) return hit;
 	const net = fetch(req);
 	let timer;
 	const late = new Promise((resolve) => { timer = setTimeout(resolve, NAV_TIMEOUT_MS); });
