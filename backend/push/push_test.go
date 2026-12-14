@@ -736,3 +736,35 @@ func TestWeeklyNoPhantomGoalForNewAccounts(t *testing.T) {
 		t.Fatalf("Bestandskonto ohne goal_log: Kraft-Soll %d, erwartet 2 (Rückfall)", w.KraftSoll)
 	}
 }
+
+// UX-Prüfung E2: „nicht angegeben“ (shoulder_none) zählt nicht in den Schulter-Schnitt; ist in der Woche kein Wert
+// angegeben, nennt der Rückblick keinen Schulterwert (statt „Schulter Ø 0“).
+func TestWeeklyShoulderSkipsNotGiven(t *testing.T) {
+	sun19 := time.Date(2026, 11, 29, 19, 0, 0, 0, vienna)
+	monday := time.Date(2026, 11, 23, 17, 0, 0, 0, vienna)
+	s, _ := setup(t, sun19)
+	week := func(u *core.Record, rows ...map[string]any) Week {
+		t.Helper()
+		u.Set("goal_log", []map[string]any{{"from": "2026-11-23", "kraft": 2, "zone2": 40}})
+		if err := testApp.Save(u); err != nil {
+			t.Fatal(err)
+		}
+		for i, r := range rows {
+			r["user"], r["kind"], r["started"] = u.Id, "kraft", monday.AddDate(0, 0, i).UTC()
+			save(t, "sessions", r)
+		}
+		w, err := s.SummarizeWeek(u, sun19)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	mixed := week(newUser(t, nil), map[string]any{"shoulder": 4}, map[string]any{"shoulder": 0, "shoulder_none": true})
+	if mixed.Shoulder != 4 || mixed.NoShoulder {
+		t.Fatalf("Schnitt nur über angegebene Werte erwartet: %+v", mixed)
+	}
+	none := week(newUser(t, nil), map[string]any{"shoulder": 0, "shoulder_none": true})
+	if !none.NoShoulder || strings.Contains(WeeklyMessage(none).Body, "Schulter") {
+		t.Fatalf("ohne Angabe kein Schulterwert im Text: %+v / %s", none, WeeklyMessage(none).Body)
+	}
+}

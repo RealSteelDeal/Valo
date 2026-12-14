@@ -601,7 +601,7 @@ test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danac
 	await expect(sheet).toContainText('pausiert');
 	await sheet.getByRole('button', { name: 'Training beenden' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Training beenden?' });
-	await expect(confirm).toContainText('Noch 12 Übungen offen');
+	await expect(confirm).toContainText(/Noch offen: [^.]+, [^.]+, [^.]+ und \d+ weitere\./); // Namen statt Item-Zahl (UX-Prüfung E10)
 	await confirm.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page.locator('.it').first()).toBeVisible();

@@ -4,13 +4,15 @@
 	import ReportButton from '$lib/ReportButton.svelte';
 
 	/** view: 'menu' | 'end' | 'discard' (bleibt beim Ausblenden stehen) */
-	let { open = false, view = 'menu', time = '', ended = false, running = false, progress = '', openCount = 0, onview, onend, ondiscard, onresume, ontoggle, onclose } = $props();
+	let { open = false, view = 'menu', time = '', ended = false, running = false, progress = '', openNames = [], onview, onend, ondiscard, onresume, ontoggle, onclose } = $props();
+	// höchstens drei Namen, der Rest als Anzahl
+	const openList = (n) => (n.length <= 3 ? n.join(', ') : `${n.slice(0, 3).join(', ')} und ${n.length - 3} weitere`);
 	const title = $derived(view === 'end' ? 'Training beenden?' : view === 'discard' ? 'Einheit verwerfen?' : 'Training');
 </script>
 
 <BottomSheet {open} {onclose} {title} class="ctlsheet">
 	{#if view === 'end'}
-		<p>Die Zeit wird bei <b>{time}</b> angehalten. Danach kommen die Abschlussfragen.{#if openCount > 0}{' '}Noch {openCount} {openCount === 1 ? 'Übung' : 'Übungen'} offen.{/if}</p>
+		<p>Die Zeit wird bei <b>{time}</b> angehalten. Danach kommen die Abschlussfragen.{#if openNames.length}{' '}Noch offen: {openList(openNames)}.{/if}</p>
 		<button class="primary" onclick={onend}>Ja, beenden</button>
 		<button onclick={onclose}>Abbrechen</button>
 	{:else if view === 'discard'}

@@ -386,7 +386,7 @@
 	}
 
 	// Rückgängig: Wochenplan zurück, Archivieren scheiterte danach (A32) – ehrlich sagen, was bleibt
-	const KEPT_TEXT = 'Wochenplan zurückgenommen – die neuen Routinen bleiben. Löschen unter „Routinen & Wochenplan“.';
+	const KEPT_TEXT = 'Wochenplan zurückgenommen – die neuen Routinen bleiben. Löschen kannst du sie im Tab „Plan“.';
 
 	// ---------- Standardplan: nur als ausdrückliche Wahl (Konzept 4.4), 5 s Rückgängig ----------
 	async function standard() {

@@ -309,12 +309,13 @@ export function completedWeeks(entries, now, n) {
 export const SHOULDER_TAGS = ['abd_er', 'behind_neck', 'overhead'];
 
 /**
- * Schulterwert steigt (Einheiten älteste zuerst, mindestens 9; 0 zählt als Wert): letzter Wert ≥ 3 und ≥ Median
+ * Schulterwert steigt (Einheiten älteste zuerst, mindestens 9 mit Wert; 0 zählt als Wert, „nicht angegeben“ nicht): letzter Wert ≥ 3 und ≥ Median
  * der 8 davor + 2, oder drei Werte in Folge steigend bis ≥ 3 (beides G). → null | { list, vals, last, med }
  */
 export function shoulderRise(entries) {
-	if ((entries || []).length < 9) return null;
-	const list = entries.slice(-9);
+	const rated = (entries || []).filter((e) => e.shoulder != null);
+	if (rated.length < 9) return null;
+	const list = rated.slice(-9);
 	const vals = list.map((e) => Number(e.shoulder) || 0);
 	const last = vals.at(-1);
 	const med = median(vals.slice(0, 8));

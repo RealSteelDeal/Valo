@@ -653,7 +653,7 @@
 									<span class="dtx">
 										<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
 										<b>{e.name}</b>
-										<small>{#each [...doneParts(e), `Schulter ${e.shoulder ?? 0}`] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
+										<small>{#each [...doneParts(e), ...(e.shoulder != null ? [`Schulter ${e.shoulder}`] : [])] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
 										{#if e.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 									</span>
 									<ChevronRight class="chev" aria-hidden="true" />
@@ -728,7 +728,6 @@
 						{/if}
 						{#if hero.catchUp}
 							<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={openMove}>Anderer Tag oder auslassen</button>
-							</div>
 						{/if}
 					</Card.Content>
 				</Card.Root>
@@ -874,7 +873,7 @@
 						<History class="ico" aria-hidden="true" />
 						<span class="txt">
 							<b>Zuletzt: {fmtDate(last.started)} · {last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}</b>
-							<span class="sh">{#each [...doneParts(last), `Schulter ${last.shoulder}`] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</span>
+							<span class="sh">{#each [...doneParts(last), ...(last.shoulder != null ? [`Schulter ${last.shoulder}`] : [])] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</span>
 						</span>
 						<ChevronRight class="chev" aria-hidden="true" />
 					</a>

@@ -817,7 +817,7 @@
 								<thead><tr><th>Datum</th><th>Einheit</th><th>Schulter</th></tr></thead>
 								<tbody>
 									{#each [...entries].reverse() as e (e.id)}
-										<tr class:pending={e.pending}><td>{fmtDay(new Date(e.started))}</td><td class="nm">{e.name}</td><td>{e.shoulder}</td></tr>
+										<tr class:pending={e.pending}><td>{fmtDay(new Date(e.started))}</td><td class="nm">{e.name}</td><td>{e.shoulder ?? 'nicht angegeben'}</td></tr>
 									{/each}
 								</tbody>
 							</table>

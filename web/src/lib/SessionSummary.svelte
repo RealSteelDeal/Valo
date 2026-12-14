@@ -238,7 +238,7 @@
 		<p class="up" class:wait={waiting} role="status">{#if waiting}<CloudUpload aria-hidden="true" />Wird hochgeladen, sobald Netz da ist{:else}<CloudCheck aria-hidden="true" />Hochgeladen{/if}</p>
 
 		<section class="tiles" aria-label="Kennzahlen">
-			<div><span class="k">Dauer</span><b><span use:countUp={count(sum.duration_min)}>{sum.duration_min}</span><small>&nbsp;min</small></b></div>
+			<div><span class="k">Dauer</span><b>{#if sum.duration_min < 1}&lt;&nbsp;1{:else}<span use:countUp={count(sum.duration_min)}>{sum.duration_min}</span>{/if}<small>&nbsp;min</small></b></div>
 			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b><span use:countUp={count(sum.sets)}>{sum.sets}</span><small>/{sum.setsPlanned}</small></b></div>{/if}
 			{#if sum.zone2}<div><span class="k">Ausdauer</span><b><span use:countUp={count(Math.round(sum.zone2), 0, fmt)}>{fmt(sum.zone2)}</span><small>&nbsp;min</small></b></div>{/if}
 			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ <span use:countUp={count(Math.round(sum.kcal), 0, fmt)}>{fmt(sum.kcal)}</span><small>&nbsp;kcal</small></b></div>{/if}

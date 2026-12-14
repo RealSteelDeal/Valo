@@ -109,7 +109,7 @@ export async function onLocalTap(open) {
 }
 
 /** Konten ab dem Stichtag ohne Schulterwert im Rückblick (Freunde-Paket 5.5, D22; wie `NoShoulder` in scheduled.go). */
-export const weekForAccount = (week, record) => ({ ...week, noShoulder: !isLegacyAccount(record) });
+export const weekForAccount = (week, record) => ({ ...week, noShoulder: !!week.noShoulder || !isLegacyAccount(record) });
 // Texte in notifyText.js (gleich dem Go-Backend, damit Web und App gleich klingen).
 export { reminderMessage, weeklyMessage, catchUpMessage };
 
@@ -172,6 +172,7 @@ export function currentWeek(entries, log, now = new Date(), fallback = {}, activ
 	const start = weekStart(now);
 	const [w] = weekSummary(entries, { goal: goalAt(log, start, fallback), now, weeks: 1, activities });
 	const inWeek = entries.filter((e) => new Date(e.started) >= start);
+	const rated = inWeek.filter((e) => e.shoulder != null);
 	const { year, week } = isoWeek(start);
 	return {
 		key: `${year}-W${String(week).padStart(2, '0')}`,
@@ -182,7 +183,8 @@ export function currentWeek(entries, log, now = new Date(), fallback = {}, activ
 		zone2: w.zone2,
 		warm: w.warm,
 		soll: w.soll,
-		shoulder: inWeek.length ? inWeek.reduce((a, e) => a + e.shoulder, 0) / inWeek.length : 0
+		shoulder: rated.length ? rated.reduce((a, e) => a + e.shoulder, 0) / rated.length : 0,
+		...(inWeek.length && !rated.length ? { noShoulder: true } : {})
 	};
 }
 
@@ -195,7 +197,7 @@ async function weekData(monday) {
 	};
 	try {
 		const [sessions, cardio, fetched] = await Promise.all([
-			pb.collection('sessions').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: 'id,template,title,kind,phase,started,duration_min,shoulder,rpe,client_id' }),
+			pb.collection('sessions').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: 'id,template,title,kind,phase,started,duration_min,shoulder,shoulder_none,rpe,client_id' }),
 			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,role,device,minutes' }),
 			// Scheitert nur dieser Abruf, bleibt der zuletzt bekannte Stand derselben Woche (wie in `loadStatsData`).
 			pb.collection('activities').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: ACTIVITY_FIELDS }).catch(() => undefined)

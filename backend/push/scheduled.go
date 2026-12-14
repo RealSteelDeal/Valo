@@ -265,15 +265,21 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 		return w, err
 	}
 	w.Sessions = len(sessions)
-	sum := 0.0
+	sum, rated := 0.0, 0
 	for _, x := range sessions {
 		if x.GetString("kind") == "kraft" {
 			w.Kraft++
 		}
-		sum += x.GetFloat("shoulder")
+		// shoulder_none = Schulterwert nicht angegeben (seit UX-Prüfung E2): zählt nicht in den Schnitt
+		if !x.GetBool("shoulder_none") {
+			sum += x.GetFloat("shoulder")
+			rated++
+		}
 	}
-	if w.Sessions > 0 {
-		w.Shoulder = sum / float64(w.Sessions)
+	if rated > 0 {
+		w.Shoulder = sum / float64(rated)
+	} else if w.Sessions > 0 {
+		w.NoShoulder = true
 	}
 	cardio, err := s.app.FindRecordsByFilter("cardio_logs", "session.user = {:u} && session.started >= {:a} && session.started < {:b}", "", 0, 0,
 		dbx.Params{"u": user.Id, "a": dt(from), "b": dt(to)})

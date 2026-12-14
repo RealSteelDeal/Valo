@@ -26,8 +26,7 @@
 	import { readProfile, profileValues } from '$lib/profile';
 	import { writeSession } from '$lib/health';
 	import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, crumbName, sameHint, dosedHint, nextAfterRest, restDue } from '$lib/steps';
-	import { sessionProgress, progressText } from '$lib/progress';
-	import { estimateMinutes } from '$lib/routine';
+	import { sessionProgress, progressText, itemWeight } from '$lib/progress';
 	import { haptic } from '$lib/haptic';
 	import { findRecords, liveRecord, recordSetIndex, prevBestDate } from '$lib/records';
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
@@ -250,7 +249,10 @@
 	function ensureInput(key, reps, tracking) {
 		const L = last[key];
 		const W = (L || []).filter(isWork); // nach einem Drop-Satz zählt das Gewicht des letzten Arbeitssatzes
-		if (!s.inputs[key]) s.inputs[key] = { kg: W.length ? kgIn(W[W.length - 1].kg) : '', reps: String(defaultReps(reps) || '') };
+		// Wdh wie kg vom letzten Arbeitssatz: sonst speichert ein Tipp ohne Anpassen Wdh, die so nie gemacht wurden
+		// (UX-Prüfung E15); ohne Verlauf das Plan-Ziel.
+		const lastReps = W.length ? Number(W[W.length - 1].reps) || 0 : 0;
+		if (!s.inputs[key]) s.inputs[key] = { kg: W.length ? kgIn(W[W.length - 1].kg) : '', reps: String(lastReps || defaultReps(reps) || '') };
 		const inp = s.inputs[key]; // erst nach der Zuweisung lesen (Proxy)
 		if (tracking === 'time' && inp.sec == null) {
 			const prev = W.length ? W[W.length - 1] : null;
@@ -289,8 +291,9 @@
 	const skipped = (blockId) => !!s?.skip?.[blockId];
 	const isDone = (it) =>
 		skipped(it.block) ? true : it.type === 'sets' ? setsOf(it).length >= it.sets : it.type === 'check' ? !!s.checks[it.id] : !!s.checks[it.id] || timerLeft(timer(it), now) <= 0;
-	const done = $derived(s ? items.filter(isDone).length : 0);
 	const stepDone = (st) => !!st && st.items.every(isDone);
+	// Offene Schritte beim Beenden beim Namen nennen statt Items zu zählen (Haken und Timer sind keine Übungen; UX-Prüfung E10)
+	const openNames = () => steps.filter((st) => !stepDone(st)).map((st) => titleOf(st));
 	// Schritt begonnen (9. 12. 2026): Timer gelaufen, Satz erfasst oder Haken gesetzt; steuert „Überspringen“ | „Vorschau“ | „Weiter“
 	const stepStarted = (st) => !!st && st.items.some((it) => {
 		if (st.kind === 'timer') { const t = timer(it); return !!t.since || timerLeft(t, now) < secOf(it); }
@@ -305,7 +308,8 @@
 	const prog = $derived(s ? sessionProgress(steps, s, now) : null);
 	let restH = $state(0);
 	const REST_BASE_H = 122; // Panel ohne „Geschafft“-/„Gleich“-Zeile: darüber hebt UndoToast `up` den Hinweis
-	const blockMinutes = (id) => { const b = blocks.find((x) => x.id === id); return b ? estimateMinutes(b) : 0; };
+	// Minuten des Schritts, nicht des ganzen Blocks (ein Kraft-Block hat mehrere Schritte; UX-Prüfung E9)
+	const stepMinutes = (st) => Math.max(1, Math.round(st.items.reduce((a, it) => a + itemWeight(it, s), 0) / 60));
 	// D5 c (Animationen M2): Abschluss eines Schritts – sein Segment leuchtet grün, dann das nächste offene in --primary
 	// (Moment `schritt`, Rückmeldung, keine Feier; reduziert: nur die Farbe wechselt).
 	const segOf = (id) => (id ? document.querySelector(`.prog .seg[data-seg="${CSS.escape(id)}"]`) : null);
@@ -642,6 +646,8 @@
 	}
 	const itemOf = (id) => items.find((x) => x.id === id);
 	const partAuto = (id) => (skipped(itemOf(id)?.block) ? 0 : timerMinutes(itemOf(id)));
+	// Abgehakt, ohne dass der Timer lief: die Minuten sind geplant, nicht gemessen – das sagt der Teaser (UX-Prüfung E4)
+	const plannedOnly = (id) => { const it = itemOf(id); const p = s.fin.parts?.[id]; return !!it && !s.timers[it.id] && !!s.checks[it.id] && !(p && p.minutes !== '' && p.minutes != null); };
 	const partMinutes = (id) => { const p = s.fin.parts?.[id]; return p && p.minutes !== '' && p.minutes != null ? num(p.minutes) : partAuto(id); };
 	// Erster Zone-2-Teil „Ausdauer-Minuten“, erstes Aufwärmen „Aufwärm-Minuten“, sonst nach dem Teil.
 	const minLabel = (x) =>
@@ -1221,7 +1227,8 @@
 			tplId: plan.tplId,
 			session: {
 				title: plan.name,
-				kind: plan.kind,
+				// Ohne Arbeitssatz zählt eine Kraft-Einheit nicht als Kraft (Entscheidung Lukas, 14. 12. 2026; UX-Prüfung E5)
+				kind: plan.kind === 'kraft' && !sets.some(isWork) ? 'ausdauer' : plan.kind,
 				phase: '',
 				started: s.startedAt,
 				ended: s.ended || new Date().toISOString(),
@@ -1229,7 +1236,8 @@
 				volume_kg: Math.round(volume),
 				rpe: Number(s.fin.rpe) || 0,
 				sets_planned: items.filter((it) => it.type === 'sets' && !skipped(it.block)).reduce((a, it) => a + it.sets, 0),
-				shoulder: Math.round(num(s.fin.shoulder)),
+				shoulder: s.fin.shoulder == null ? 0 : Math.round(num(s.fin.shoulder)),
+				shoulder_none: s.fin.shoulder == null,
 				note: String(s.fin.note).slice(0, 1000),
 				prep_done: items.filter((it) => it.type === 'check' && s.checks[it.id]).map((it) => it.key),
 				...hrData,
@@ -1478,7 +1486,7 @@
 					{@const pt = previewStep.kind === 'timer' ? timer(previewStep.items[0]) : null}
 					<button class="backto" onclick={() => { const i = steps.indexOf(previewStep); previewFrom = null; go(i); }}><Undo2 aria-hidden="true" /><span>{pt?.since ? 'Läuft' : 'Angefangen'}: <b>{titleOf(previewStep)}</b>{#if pt?.since}{' · '}<span class="num">{fmt(timerLeft(pt, now))}</span>{/if}</span><em>zurück</em></button>
 				{/if}
-				<p class="crumb"><span class="cl"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `Supersatz ${cur.group}` : ''].filter(Boolean).join(' · ')}</span>{#if bh}<InfoButton small class={firstOfBlock(stepIdx) ? 'bhinfo first' : 'bhinfo'} label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span><em>{cur.kind === 'timer' ? Math.round(secOf(cur.items[0]) / 60) : blockMinutes(cur.blockId)} min</em></p>
+				<p class="crumb"><span class="cl"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `Supersatz ${cur.group}` : ''].filter(Boolean).join(' · ')}</span>{#if bh}<InfoButton small class={firstOfBlock(stepIdx) ? 'bhinfo first' : 'bhinfo'} label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span><em>{stepMinutes(cur)} min</em></p>
 				<h2 id="step-title">{titleOf(cur)}</h2>
 				{#if bh && bhOpen[cur.id]}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>
 				{:else if bh && firstOfBlock(stepIdx)}<p class="bhint">{bh}</p>{/if}
@@ -1717,9 +1725,11 @@
 				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
 					{@const nx = steps[thenIdx]}
 					{@const NxIcon = nx.kind === 'timer' ? HeartPulse : nx.kind === 'check' ? ListChecks : nx.kind === 'stretch' ? StretchHorizontal : Dumbbell}
+					{@const back = thenIdx < stepIdx}
 					<button class="then" onclick={() => go(thenIdx)}>
 						<span class="ti" aria-hidden="true"><NxIcon /></span>
-						<span class="tx"><small>Danach</small><b>{titleOf(nx)}</b><span class="tp">erst {pauseLabel(transitionSeconds(cur, nx))} Pause · ca. {nx.kind === 'timer' ? Math.round(secOf(nx.items[0]) / 60) : blockMinutes(nx.blockId)} min</span></span>
+						<!-- Ein offener Schritt weiter vorne ist kein „Danach“ (UX-Prüfung E8) -->
+						<span class="tx"><small>{back ? 'Noch offen' : 'Danach'}</small><b>{titleOf(nx)}</b><span class="tp">{back ? '' : `erst ${pauseLabel(transitionSeconds(cur, nx))} Pause · `}ca. {stepMinutes(nx)} min</span></span>
 						<ChevronRight class="tc" aria-hidden="true" />
 					</button>
 				{/if}
@@ -1739,6 +1749,7 @@
 			<h2 id="fin-title">Einheit abschließen</h2>
 			<!-- Kennzahlenzeile (N19): Dauer · Sätze x/y · Ausdauer -->
 			<p class="kpis">{#each finKpis as k, i (k)}{#if i}{' · '}{/if}<span>{k}</span>{/each}</p>
+			{#if plan.kind === 'kraft' && !loggedSets}<p class="nokraft" role="note">Kein Satz erfasst: Die Einheit zählt nicht als Kraft.</p>{/if}
 			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to} min</p>{/if}
 			{#if hrSum}
 				<p class="hrsum" role="status"><Heart aria-hidden="true" />Ø {hrSum.avg} · max {hrSum.max}{zones ? ` · Ausdauer-Puls ${hrSum.zones.z2} min, darüber ${hrSum.zones.above} min` : ''}</p>
@@ -1761,9 +1772,9 @@
 						{#if s.fin.parts[id] && !skipped(x.block)}
 							{@const p = s.fin.parts[id]}
 							{@const oq = overOf(id)}
-							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan} min?`, tone: 'info' }] : [])]}>
+							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan} min?`, tone: 'info' }] : [])]}>
 								{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
-								{#snippet teaser()}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{#if p.avg_hr}{' · '}Ø Puls {p.avg_hr}{/if}{/snippet}
+								{#snippet teaser()}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{#if p.avg_hr}{' · '}Ø Puls {p.avg_hr}{/if}{/snippet}
 								<div class="partbody">
 									{#if oq}
 										<div class="overq" data-overq={id}>
@@ -1972,7 +1983,7 @@
 		<button onclick={() => (beltOpen = false)}>Schließen</button>
 	</BottomSheet>
 
-	<ControlSheet open={!!menu} view={menuView} time={fmt(elapsed)} ended={!!s.ended} running={!!s.clock.since} progress={progressText(prog)} openCount={items.length - done} onview={(v) => (menu = v)} onend={endTraining} ondiscard={discard} onresume={resumeTraining} ontoggle={toggleClock} onclose={() => (menu = null)} />
+	<ControlSheet open={!!menu} view={menuView} time={fmt(elapsed)} ended={!!s.ended} running={!!s.clock.since} progress={progressText(prog)} openNames={menu ? openNames() : []} onview={(v) => (menu = v)} onend={endTraining} ondiscard={discard} onresume={resumeTraining} ontoggle={toggleClock} onclose={() => (menu = null)} />
 {/if}
 
 <style>
@@ -2263,6 +2274,7 @@
 	.fin h2 { font: var(--page-title-weight, 700) 22px/1.15 var(--font-heading); margin: 0; }
 	.kpis { margin: -8px 0 0; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.kpis span { white-space: nowrap; }
+	.nokraft { margin: 0; color: var(--mute); font-size: var(--fs-md); }
 	.fin label { display: grid; gap: 6px; font-size: var(--fs-base); }
 	.fin p { margin: 0; }
 	.fin :global(.fin-sh) { --sv-size: 34px; }

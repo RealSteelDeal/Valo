@@ -554,13 +554,14 @@
 			</label>
 			<ShoulderField bind:value={form.shoulder} />
 			<div class="field">
-				<!-- wie im Abschluss: ohne Wert die Skala statt „–“, gewählt mit Häkchen (Korrektur B2, B27) -->
-				<span class="row2"><span>Anstrengung</span>{#if form.rpe}<b class="rv">{`${form.rpe}/10 · ${rpeLabel(form.rpe)}`}</b>{:else}<span class="rv mute">1 = sehr, sehr leicht · 10 = maximal</span>{/if}</span>
-				<div class="rpegrid" role="radiogroup" use:radioGroup aria-label="Anstrengung">
+				<!-- wie im Abschluss: Frage oben, Raster, darunter die Skala bzw. der gewählte Wert (Korrektur B2, B27; UX-Prüfung V5) -->
+				<span class="rq" id="rpe-q">Anstrengung</span>
+				<div class="rpegrid" role="radiogroup" use:radioGroup aria-labelledby="rpe-q">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
 						<button role="radio" aria-checked={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{#if form.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
 					{/each}
 				</div>
+				<p class="rv">{#if form.rpe}Anstrengung <b>{`${form.rpe}/10 · ${rpeLabel(form.rpe)}`}</b>{:else}1 = sehr, sehr leicht · 10 = maximal{/if}</p>
 			</div>
 			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={form.note}></textarea></label>
 		</section>
@@ -757,9 +758,9 @@
 	label input, label textarea { width: 100%; }
 	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.row2 { display: flex; justify-content: space-between; align-items: baseline; }
-	.row2 b { font: 700 28px/1 var(--disp); }
-	.rv { font: 600 15px var(--font-sans) !important; }
+	.rq { font-weight: 600; }
+	.rv { color: var(--mute); font-size: var(--fs-base); margin: 0; }
+	.rv b { color: var(--ink); }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); gap: 2px; }
 	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
