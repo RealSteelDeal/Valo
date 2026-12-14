@@ -48,6 +48,7 @@
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import Disc from '@lucide/svelte/icons/disc';
 	import SessionSummary from '$lib/SessionSummary.svelte';
+	import { APP_NAME } from '$lib/brand.js';
 	import TipLine from '$lib/TipLine.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import OverviewSheet from './OverviewSheet.svelte';
@@ -1505,6 +1506,8 @@
 	});
 </script>
 
+<svelte:head><title>{summary ? 'Einheit gespeichert' : plan?.name || 'Einheit'} · {APP_NAME}</title></svelte:head>
+
 {#if summary}
 	<SessionSummary sum={summary} />
 {:else if s && plan}
@@ -1556,7 +1559,7 @@
 					{@const dh = it.type === 'check' && !it.hold && it.reps ? dosedHint(`${it.sets} × ${it.reps}`, it.hint) : { side: false, hint: it.hint }}
 					<article class="it" class:ok={isDone(it)} class:sc={isSets} data-g={it.group} data-type={it.type}>
 						<div class="head">
-							{#if it.group && cur.group}<span class="tag" aria-label="Supersatz {it.group}">{it.group}</span>{/if}
+							{#if it.group && cur.group}<span class="tag"><span class="sr-only">Supersatz{' '}</span>{it.group}</span>{/if}
 							<div class="ttl2">
 								<!-- Einzelübung: der Name steht schon als Titel darüber, auf der Karte nur für Screenreader (E12) -->
 								<h3 class:sr-only={!cur.group && cur.items.length === 1 && cardName(it) === titleOf(cur)}>{cardName(it)}</h3>
@@ -1612,7 +1615,7 @@
 										{#if taken}
 											<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>
 										{:else}
-											<button class="secondary" onclick={() => applyHint(it, h)} aria-label="{h.type === 'down' ? 'Rückstufung' : 'Steigerung'} für {it.name} übernehmen: {hintValue(h)}">Übernehmen</button>
+											<button class="secondary" onclick={() => applyHint(it, h)} aria-label="Übernehmen: {h.type === 'down' ? 'Rückstufung' : 'Steigerung'} für {it.name}, {hintValue(h)}">Übernehmen</button>
 										{/if}
 									</div>
 								{:else if line === 'tip'}
@@ -1638,7 +1641,7 @@
 											<label class="fld"><input inputmode="numeric" bind:value={inp.sec} onchange={persist} aria-label="Sekunden {it.name}" /><span class="unit" aria-hidden="true">{UNIT.sec}</span></label>
 											<button class="st" aria-label="Sekunden {it.name} mehr" onclick={() => step(it, 'sec', 1)}><Plus /></button>
 										</div>
-										<button class="watch" class:running={!!inp.watch} aria-pressed={!!inp.watch} onclick={() => toggleWatch(it)} aria-label={inp.watch ? `Stoppuhr ${it.name} stoppen und übernehmen` : `Stoppuhr ${it.name} starten`}>
+										<button class="watch" class:running={!!inp.watch} aria-pressed={!!inp.watch} onclick={() => toggleWatch(it)} aria-label={inp.watch ? `${fmt((now - inp.watch) / 1000)} · Stopp: Stoppuhr ${it.name} stoppen und übernehmen` : `Start: Stoppuhr ${it.name}`}>
 											<Timer aria-hidden="true" />{inp.watch ? `${fmt((now - inp.watch) / 1000)} · Stopp` : 'Start'}
 										</button>
 									</div>
@@ -1717,7 +1720,7 @@
 											<ActivityIcon key={p.device} />
 											<span>{activityLabel(p.device)}</span>
 										{/if}
-										<button class="tl-textbtn" aria-expanded="false" aria-label="Aktivität {label} ändern: {activityLabel(p.device)}" onclick={() => (actsOpen[it.id] = true)}>{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}</button>
+										<button class="tl-textbtn" aria-expanded="false" aria-label="{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}: Aktivität {label}, {activityLabel(p.device)}" onclick={() => (actsOpen[it.id] = true)}>{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}</button>
 									</div>
 								{:else}
 									<div class="acts" role="radiogroup" use:radioGroup aria-label="Aktivität {label}">
@@ -1733,7 +1736,7 @@
 								{#if cf.length}
 									{@const sug = timer(it).since ? null : suggestionFor(p, cf)}
 									{#if sug}
-										<p class="lastline" data-last={it.id}><span>Zuletzt: {sug.text}</span><button class="tl-textbtn" aria-label="Werte von zuletzt übernehmen: {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button></p>
+										<p class="lastline" data-last={it.id}><span>Zuletzt: {sug.text}</span><button class="tl-textbtn" aria-label="Übernehmen: Werte von zuletzt, {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button></p>
 									{/if}
 									<div class="nums">
 										{#each cf as f (f)}
@@ -1767,17 +1770,17 @@
 							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“.{/if}</p>{/if}
 							{#if durOpen[it.id]}
 								<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
-									<button onclick={() => adjustDur(it, -5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
-									<button onclick={() => adjustDur(it, -1)} aria-label="Dauer {sectionLabel(it.id)} 1 Minute kürzer">−1</button>
+									<button onclick={() => adjustDur(it, -5)} aria-label="−5: Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
+									<button onclick={() => adjustDur(it, -1)} aria-label="−1: Dauer {sectionLabel(it.id)} 1 Minute kürzer">−1</button>
 									<span class="dv"><b>{mins}</b> min</span>
-									<button onclick={() => adjustDur(it, 1)} aria-label="Dauer {sectionLabel(it.id)} 1 Minute länger">+1</button>
-									<button onclick={() => adjustDur(it, 5)} aria-label="Dauer {sectionLabel(it.id)} 5 Minuten länger">+5</button>
+									<button onclick={() => adjustDur(it, 1)} aria-label="+1: Dauer {sectionLabel(it.id)} 1 Minute länger">+1</button>
+									<button onclick={() => adjustDur(it, 5)} aria-label="+5: Dauer {sectionLabel(it.id)} 5 Minuten länger">+5</button>
 								</div>
 							{/if}
 							{#if zone2Block(it)}
 								<div class="secacts">
 									<button class="add" onclick={() => addSection(it.block)}><Plus aria-hidden="true" />Weiteres Gerät</button>
-									{#if removable(it)}<button class="rm" onclick={() => removeSection(it.id)} aria-label="{sectionLabel(it.id)} entfernen">Entfernen</button>{/if}
+									{#if removable(it)}<button class="rm" onclick={() => removeSection(it.id)} aria-label="Entfernen: {sectionLabel(it.id)}">Entfernen</button>{/if}
 								</div>
 							{/if}
 						{/if}
@@ -1861,9 +1864,9 @@
 										<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="optional" /></label>
 									</div>
 									{#each [suggestionFor(p)].filter(Boolean) as fsug (fsug.text)}
-										<p class="lastline" data-last={id}><span>Zuletzt: {fsug.text}</span><button class="tl-textbtn" aria-label="Werte von zuletzt übernehmen: {label}" onclick={() => takeSuggestion(p, fsug)}>Übernehmen</button></p>
+										<p class="lastline" data-last={id}><span>Zuletzt: {fsug.text}</span><button class="tl-textbtn" aria-label="Übernehmen: Werte von zuletzt, {label}" onclick={() => takeSuggestion(p, fsug)}>Übernehmen</button></p>
 									{/each}
-									{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="{label} entfernen">Gerät entfernen</button>{/if}
+									{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="Gerät entfernen: {label}">Gerät entfernen</button>{/if}
 								</div>
 							</Disclosure>
 						{/if}
@@ -2003,8 +2006,8 @@
 							{#each drops as d, j (j)}
 								<li>
 									<span>Drop {j + 1} · {formatSet(d, t)}{d.failure ? ' · Versagen' : ''}</span>
-									<button onclick={() => editDrop(editView.it, editView.i, j)} aria-label="Drop {j + 1} ändern">Ändern</button>
-									<button class="danger-out" onclick={() => deleteDrop(editView.it, editView.i, j)} aria-label="Drop {j + 1} löschen">Löschen</button>
+									<button onclick={() => editDrop(editView.it, editView.i, j)} aria-label="Ändern: Drop {j + 1}">Ändern</button>
+									<button class="danger-out" onclick={() => deleteDrop(editView.it, editView.i, j)} aria-label="Löschen: Drop {j + 1}">Löschen</button>
 								</li>
 							{/each}
 						</ul>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { showsTabs, activeTab, normPath, TAB_PATHS, VERLAUF_TABS, verlaufHref, legacyTarget } from '../../src/lib/nav.js';
+import { showsTabs, activeTab, parentTab, normPath, TAB_PATHS, VERLAUF_TABS, verlaufHref, legacyTarget } from '../../src/lib/nav.js';
 
 test('Tabs (Verschlanken V20 b): Start · Plan · Verlauf · Körper · Einstellungen; Schulter bleibt als Segment', () => {
 	assert.deepEqual(TAB_PATHS, ['/', '/plan', '/verlauf', '/koerper', '/einstellungen']);
@@ -12,7 +12,7 @@ test('Tab-Leiste: Tab-Seiten, Unterseiten und alte Pfade, nicht im Routinenedito
 	for (const p of ['/plan/routine', '/plan/aktualisieren', '/plan/aktualisieren/', '/einheit', '/einheiten/bearbeiten', '/einstellungen/training', '/einstellungen/sicherheit', '/koerper/aktivitaet', '/planx', '/verlaufx', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise']) assert.equal(showsTabs(p), false, p);
 });
 
-test('Aktiver Tab: Tab-Seite selbst, alte Pfade „Verlauf“, Unterseite nach Herkunft, sonst Start', () => {
+test('Aktiver Tab: Tab-Seite selbst, alte Pfade „Verlauf“, Unterseite ihr Eltern-Tab (S20/V39)', () => {
 	assert.equal(normPath('/einheiten/'), '/einheiten');
 	assert.equal(activeTab('/koerper'), '/koerper');
 	assert.equal(activeTab('/plan'), '/plan');
@@ -20,13 +20,14 @@ test('Aktiver Tab: Tab-Seite selbst, alte Pfade „Verlauf“, Unterseite nach H
 	assert.equal(activeTab('/verlauf/', '/'), '/verlauf');
 	assert.equal(activeTab('/einheiten/', '/'), '/verlauf');
 	assert.equal(activeTab('/auswertung'), '/verlauf');
-	assert.equal(activeTab('/plan/uebungen/', '/plan'), '/plan');
-	assert.equal(activeTab('/plan/uebungen'), '/');
-	assert.equal(activeTab('/plan/routine', '/plan'), null);
-	assert.equal(activeTab('/plan/aktualisieren', '/plan'), null);
-	// Fortschrittsfotos: von Körper aus „Körper“, direkt geöffnet „Start“ (Konzept koerper-p4.md 3.4.1)
-	assert.equal(activeTab('/koerper/fotos', '/koerper'), '/koerper');
-	assert.equal(activeTab('/koerper/fotos'), '/');
+	assert.equal(activeTab('/plan/uebungen/'), '/plan');
+	assert.equal(activeTab('/plan/uebungen'), '/plan');
+	assert.equal(activeTab('/plan/routine'), null);
+	assert.equal(activeTab('/plan/aktualisieren'), null);
+	// Fortschrittsfotos: auch direkt geöffnet „Körper“ (vorher „Start“, Prüfung 14. 12. 2026)
+	assert.equal(activeTab('/koerper/fotos'), '/koerper');
+	assert.equal(parentTab('/einstellungen/training'), '/einstellungen');
+	assert.equal(parentTab('/planx'), '/');
 });
 
 test('verlaufHref: Segment und Hinweis-Parameter ohne Wert', () => {

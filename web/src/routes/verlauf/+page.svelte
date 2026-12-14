@@ -1,5 +1,5 @@
 <script>
-	import { radioGroup } from '$lib/radioGroup.js';
+	import { radioGroup, nextIndex } from '$lib/radioGroup.js';
 	import { onMount, untrack } from 'svelte';
 	import { goto, replaceState, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -308,6 +308,15 @@
 		replaceState(u, {});
 	}
 	function setTab(t) { tab = t; syncUrl(); ensureData(); }
+	// Segmentleiste (V30): ein Tab-Stopp, Pfeiltasten und Pos1/Ende wechseln das Segment (ARIA-Muster „Tabs“, Aktivierung folgt dem Fokus)
+	function tabKey(e) {
+		if (e.altKey || e.ctrlKey || e.metaKey) return;
+		const j = nextIndex(e.key, TABS.findIndex(([id]) => id === tab), TABS.length);
+		if (j < 0) return;
+		e.preventDefault();
+		setTab(TABS[j][0]);
+		document.getElementById(`tab-${TABS[j][0]}`)?.focus();
+	}
 
 	// Die Auswertungsdaten (alle Einheiten, Sätze, Cardio, Aktivitäten) lädt die Seite erst, wenn ein Auswertungs-Segment
 	// aktiv ist bzw. wird: Das Segment „Einheiten“ holt seine Liste selbst, sonst liefe alles doppelt (schlechter Empfang).
@@ -452,12 +461,12 @@
 
 <main>
 	<PageHeader title="Verlauf">
-		{#snippet action()}<Button variant="outline" href="/einheiten/bearbeiten?neu" aria-label="Einheit nachtragen"><Plus aria-hidden="true" />Nachtragen</Button>{/snippet}
+		{#snippet action()}<Button variant="outline" href="/einheiten/bearbeiten?neu" aria-label="Nachtragen: Einheit"><Plus aria-hidden="true" />Nachtragen</Button>{/snippet}
 	</PageHeader>
 
 	<div class="tabs" role="tablist" aria-label="Bereich">
 		{#each TABS as [id, label] (id)}
-			<button role="tab" id="tab-{id}" aria-selected={tab === id} aria-controls="panel" onclick={() => setTab(id)}>{label}</button>
+			<button role="tab" id="tab-{id}" aria-selected={tab === id} aria-controls="panel" tabindex={tab === id ? 0 : -1} onclick={() => setTab(id)} onkeydown={tabKey}>{label}</button>
 		{/each}
 	</div>
 

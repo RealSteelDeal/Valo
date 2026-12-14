@@ -143,7 +143,7 @@
 			{#each found as e (e.id || e.key)}
 				{@const fl = flagOf(e)}
 				<li>
-					<button class="crow" onclick={() => (help = e)} aria-label="Hilfe zu {e.name}{fl ? ` – ${fl.text}` : ''}">
+					<button class="crow" onclick={() => (help = e)} aria-label="{e.name}: Hilfe{fl ? ` – ${fl.text}` : ''}">
 						<span class="txt"><b>{e.name}</b><small>{@render metaLine(e)}</small>{@render flagLine(e)}</span>
 						<Info class="ii" aria-hidden="true" />
 					</button>

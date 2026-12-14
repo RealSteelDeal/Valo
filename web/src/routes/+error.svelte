@@ -8,6 +8,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import ReportButton from '$lib/ReportButton.svelte';
+	import { APP_NAME } from '$lib/brand.js';
 	import { version } from '$app/environment';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import { errorKind, ERROR_TEXTS, errorDetails } from '$lib/errorPage';
@@ -44,7 +45,7 @@
 	}
 </script>
 
-<svelte:head><title>{t.title}</title></svelte:head>
+<svelte:head><title>{t.title} · {APP_NAME}</title></svelte:head>
 
 <main class="errpage" data-error={kind}>
 	<ReportButton float class="errreport" />

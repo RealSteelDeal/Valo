@@ -102,7 +102,7 @@ test('Rückstufung: zweimal in Folge meist unter der Untergrenze → leichter; �
 	await bp.getByRole('button', { name: 'Warum: Leichter: 57,5 kg' }).click();
 	await expect(bp.locator('.prog-hint .tl-bubble')).toHaveText('Zweimal in Folge meist unter 12 Wdh');
 	await expect(bp.locator('.ph-row > svg')).toHaveCount(1); // Icon statt Text-Glyphe
-	await bp.getByRole('button', { name: 'Rückstufung für Beinpresse übernehmen: 57,5 kg' }).click();
+	await bp.getByRole('button', { name: 'Übernehmen: Rückstufung für Beinpresse, 57,5 kg' }).click();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('57,5');
 	await expect(page.locator('[aria-label="Wiederholungen Beinpresse"]')).toHaveValue('12');
 	await expect(bp.locator('.prog-hint')).toContainText('übernommen');
@@ -559,7 +559,7 @@ async function expectHintsOnOneLine(page, checks) {
 				return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
 			});
 			expect(lines, `${title} bei ${width} px`).toBe(1);
-			const btn = await hint.getByRole('button', { name: /übernehmen/ }).boundingBox();
+			const btn = await hint.getByRole('button', { name: /^Übernehmen: / }).boundingBox();
 			expect(btn.height, `Übernehmen bei ${width} px`).toBeGreaterThanOrEqual(44);
 			expect(await hint.locator('.ph-val').evaluate((el) => el.getClientRects().length)).toBe(1);
 		}

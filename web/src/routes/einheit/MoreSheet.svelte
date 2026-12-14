@@ -15,7 +15,7 @@
 		{#if view.hint}<p class="mute">{view.hint}</p>{/if}
 		{#if note}<p class="mnote"><NotebookPen aria-hidden="true" />{note}</p>{/if}
 		<div class="morelist">
-			<button class="secondary" aria-label="Hilfe zu {view.name}" onclick={onhelp}><Info aria-hidden="true" />Hilfe zur Übung</button>
+			<button class="secondary" aria-label="Hilfe zur Übung: {view.name}" onclick={onhelp}><Info aria-hidden="true" />Hilfe zur Übung</button>
 			<button class="secondary" aria-label="Verlauf und Notiz zu {view.name}" onclick={() => onhistory('')}><NotebookPen aria-hidden="true" />Verlauf und Notiz</button>
 			{#if plates}
 				<button class="secondary" onclick={() => onhistory('platesec')}><Disc aria-hidden="true" />Scheibenrechner</button>

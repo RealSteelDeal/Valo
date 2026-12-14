@@ -97,7 +97,7 @@ test('Erster Blick (aktiv): Körper mit heutigem Eintrag – Zeile „Heute … 
 	await expect(page.locator('.todayrow')).toContainText('Heute 78,4 kg');
 	await settle(page);
 	checkView(await firstView(page), { name: 'Körper eingetragen', none: true });
-	await page.getByRole('button', { name: 'Heutigen Eintrag ändern' }).click();
+	await page.getByRole('button', { name: 'Ändern: heutiger Eintrag' }).click();
 	await expect(page.getByLabel('Gewicht in kg')).toBeFocused();
 	await settle(page);
 	checkView(await firstView(page), { name: 'Körper Ändern', exact: true });
@@ -197,12 +197,12 @@ for (const width of [390, 360]) {
 		await mockApi(page, { preset: p });
 		await login(page);
 		await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
-		const start = page.getByRole('button', { name: 'Ganzkörper · Krafttag starten' });
+		const start = page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag' });
 		await expect(start).toBeVisible();
 		await settle(page);
 		const v = await firstView(page);
 		checkView(v, { name: `Start Trainingstag ${width}`, exact: true });
-		expect(v.primaries[0].text).toBe('Ganzkörper · Krafttag starten');
+		expect(v.primaries[0].text).toBe('Starten: Ganzkörper · Krafttag');
 		const look = (l) => l.evaluate((el) => { const c = getComputedStyle(el); return { tt: c.textTransform, h: el.getBoundingClientRect().height, bg: c.backgroundColor }; });
 		expect((await look(start)).tt).toBe('uppercase');
 		for (const l of [page.getByRole('button', { name: 'Eintragen' }), page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' })]) {

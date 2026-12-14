@@ -15,7 +15,7 @@ const PLAN = [
 const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips', 'behind_neck', 'deep_chest_stretch', 'wide_press', 'overhead_press'], ask: ['overhead', 'abd_er'], note: '' };
 const COACH = { v: 1, experience: '6m_2y', days: { kraft: 2, ausdauer: 1 }, minutes: 60, focus: ['ruecken'], restrictions: [SHOULDER], prefs: { split: 'ganzkoerper', supersets: true, likes: [], dislikes: [] } };
 const byDay = (plan = []) => [...plan].sort((a, b) => a.day - b.day);
-const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`– ${name}:`) });
+const dayRow = (page, name) => page.getByRole('radio', { name: new RegExp(`– ${name}:`) });
 const bar = (page) => page.locator('.ob-bar');
 const preview = (page) => page.locator('[data-plan-preview]');
 const routine = (page, name) => preview(page).locator('details', { has: page.locator('summary', { hasText: name }) });

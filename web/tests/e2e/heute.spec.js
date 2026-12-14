@@ -50,8 +50,8 @@ for (const scheme of ['light', 'dark']) {
 		await expect(card).toContainText('62 min · Sätze 2/14 · Ausdauer 20 min');
 		await expect(card).not.toContainText('noch nicht hochgeladen');
 		await expect(page.locator('.today-card')).toHaveCount(0); // kein „Heute geplant“ mit „Starten“
-		await expect(page.getByRole('button', { name: `${NAME} starten`, exact: true })).toHaveCount(0);
-		await expect(card.getByRole('button', { name: `${NAME} nochmal starten` })).toBeVisible();
+		await expect(page.getByRole('button', { name: `Starten: ${NAME}`, exact: true })).toHaveCount(0);
+		await expect(card.getByRole('button', { name: `Nochmal starten: ${NAME}` })).toBeVisible();
 		await expect(card.getByRole('button', { name: `Wenig Zeit für ${NAME}?` })).toBeVisible();
 		// Kalender: derselbe Tag ist erledigt
 		await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
@@ -61,7 +61,7 @@ for (const scheme of ['light', 'dark']) {
 		await layoutOk(page, 390);
 		await layoutOk(page, 360);
 		// Timer-Knopf wie sein Nachbar: Outline (gleiche Füllung in hell und dunkel), Icon 20 px wie unter „Weitere Routinen“
-		const [again, timer] = await Promise.all([card.getByRole('button', { name: `${NAME} nochmal starten` }), card.getByRole('button', { name: `Wenig Zeit für ${NAME}?` })].map((l) => l.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor, icon: el.querySelector('svg').getBoundingClientRect().height }))));
+		const [again, timer] = await Promise.all([card.getByRole('button', { name: `Nochmal starten: ${NAME}` }), card.getByRole('button', { name: `Wenig Zeit für ${NAME}?` })].map((l) => l.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor, icon: el.querySelector('svg').getBoundingClientRect().height }))));
 		expect(timer.bg).toBe(again.bg);
 		expect(timer.border).toBe(again.border);
 		expect(timer.icon).toBe(20);
@@ -125,14 +125,14 @@ test('Andere Art erledigt den Tag nicht; gestern zählt nicht', async ({ page })
 	]) });
 	await login(page);
 	await expect(page.locator('.today-done')).toHaveCount(0);
-	await expect(page.locator('.today-card').getByRole('button', { name: `${NAME} starten` })).toBeVisible();
+	await expect(page.locator('.today-card').getByRole('button', { name: `Starten: ${NAME}` })).toBeVisible();
 	await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'ausdauer'); // Kalender zeigt die Ausdauer
 });
 
 test('Laufende Einheit der heutigen Routine: Karte nur mit Textzeile, „fortsetzen“ oben, Zeilen gesperrt', async ({ page }) => {
 	await mockApi(page, { preset: preset() });
 	await login(page);
-	await page.locator('.today-card').getByRole('button', { name: `${NAME} starten` }).click();
+	await page.locator('.today-card').getByRole('button', { name: `Starten: ${NAME}` }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	await page.goto('/');
 	await expect(page.locator('.today-done')).toHaveCount(0);
@@ -163,7 +163,7 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine st
 	await expect(card).toContainText('Kraft');
 	await expect(card).toContainText('40 min');
 	await expect(card.getByRole('button')).toHaveCount(0); // „Nochmal“ verspräche eine Wiederholung des Gezeigten
-	await expect(page.getByRole('button', { name: `${NAME} nochmal starten` })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: `Nochmal starten: ${NAME}` })).toHaveCount(0);
 	const other = page.getByTestId('other-routine');
 	await expect(other).toHaveAttribute('href', '/plan#routinen');
 	await expect(other).toContainText(/\d+ Routinen · im Tab „Plan“/);
@@ -201,7 +201,7 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	const timer = hero.getByRole('button', { name: 'Wenig Zeit?' });
 	const tb = await timer.boundingBox();
 	expect([Math.round(tb.width), Math.round(tb.height)]).toEqual([48, 48]);
-	const sb = await hero.getByRole('button', { name: `${NAME} starten` }).boundingBox();
+	const sb = await hero.getByRole('button', { name: `Starten: ${NAME}` }).boundingBox();
 	expect(Math.round(sb.height)).toBe(48);
 	expect(Math.abs(sb.y - tb.y)).toBeLessThan(1);
 	// Reihenfolge Heute → Woche → Gewicht → Andere Routine starten → Zuletzt
@@ -364,7 +364,7 @@ test('Abends nach der Planzeit (G-W23): Überzeile „geplant“ und ein Satz, w
 	const card = page.locator('.today-card');
 	await expect(card.locator('.tl-eyebrow')).toHaveText('Heute · geplant 16:00');
 	await expect(card.getByTestId('late-note')).toHaveText('Schaffst du es heute noch? Sonst kannst du die Einheit morgen auf einen anderen Tag legen.');
-	await expect(card.getByRole('button', { name: `${NAME} starten` })).toBeVisible();
+	await expect(card.getByRole('button', { name: `Starten: ${NAME}` })).toBeVisible();
 });
 
 test('Legende und leerer Ring nur, solange sie etwas erklären (S29)', async ({ page }) => {

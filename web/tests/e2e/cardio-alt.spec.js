@@ -74,7 +74,7 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Latzug');
-	await cardMenu(page, 'Latzug', /Hilfe zu Latzug/);
+	await cardMenu(page, 'Latzug', /Hilfe zur Übung: Latzug/);
 	await expect(page.getByRole('dialog', { name: /Latzug/ })).toContainText('Unterstützte Klimmzüge, neutraler Griff');
 	await page.keyboard.press('Escape');
 	await card(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();

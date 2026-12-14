@@ -114,6 +114,20 @@
 		drawing = true;
 		setTimeout(() => (drawing = false), 1000); // ohne Aufräumen: ein späteres Messen (w) bricht es nicht ab
 	});
+	// Kurzfassung für Screenreader (V46): Zeitraum, letzter Wert, Spanne, Mittel und Ziel; einzelne Werte per Pfeiltasten
+	const summary = $derived.by(() => {
+		if (!points.length) return label;
+		const v = points.map((p) => p.value);
+		const first = points[0], last = points[points.length - 1];
+		const parts = [
+			points.length > 1 ? `${points.length} Werte vom ${fmtShort(first.date)} bis ${fmtShort(last.date)}` : `1 Wert am ${fmtShort(last.date)}`,
+			`zuletzt ${unitText(last.value)}`,
+			...(points.length > 1 ? [`niedrigster ${unitText(Math.min(...v))}`, `höchster ${unitText(Math.max(...v))}`] : []),
+			...(trend?.length ? [`${trendLabel} zuletzt ${unitText(trend[trend.length - 1].value)}`] : []),
+			...(goal != null ? [`Ziel ${unitText(goal)}`] : [])
+		];
+		return `${label}: ${parts.join(', ')}`;
+	});
 	const tipLeft = $derived(active == null ? 0 : Math.min(Math.max(x(points[active]) - 70, 0), w - 140));
 </script>
 
@@ -125,7 +139,7 @@
 		width={w}
 		height={H}
 		role="img"
-		aria-label={label}
+		aria-label={summary}
 		tabindex="0"
 		onpointerdown={pick}
 		onpointermove={pick}

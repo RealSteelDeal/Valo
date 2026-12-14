@@ -614,7 +614,7 @@
 				<div class="sync upl" role="status" data-testid="uploaded-now"><CloudCheck aria-hidden="true" /><span>Alle Einheiten hochgeladen</span></div>
 			{/if}
 		{/snippet}
-		<PageHeader title={catchToday ? 'Nachholen?' : restDay ? 'Ruhetag' : greeting} sub={sub || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
+		<PageHeader docTitle={false} title={catchToday ? 'Nachholen?' : restDay ? 'Ruhetag' : greeting} sub={sub || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
 		<!-- offline: Hinweisleiste des Layouts unten über der Tab-Leiste (AppBanner, R7; vorher nur hier) -->
 
 		<!-- Desktop: links was jetzt zählt (Heute, Woche), rechts Schnellzugriff und Zuletzt (Mockup DeskStart) -->
@@ -668,7 +668,7 @@
 					</ul>
 					{#if againRoutine && !live.s}
 						<div class="again">
-							<Button variant="outline" class="h-11 flex-1 text-(length:--fs-base)" aria-label="{againRoutine.name} nochmal starten" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
+							<Button variant="outline" class="h-11 flex-1 text-(length:--fs-base)" aria-label="Nochmal starten: {againRoutine.name}" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
 							<Button variant="outline" size="icon" aria-label="Wenig Zeit für {againRoutine.name}?" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" /></Button>
 						</div>
 					{/if}
@@ -694,7 +694,7 @@
 							<p class="livenote" role="note">{runningToday ? 'Läuft gerade – oben fortsetzen.' : 'Andere Einheit läuft – erst abschließen, dann starten.'}</p>
 						{:else}
 							<div class="startrow">
-								<Button size="lg" class="primary h-12 flex-1" aria-label="{todayRoutine.name} starten" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
+								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {todayRoutine.name}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
 								<Button variant="outline" class="short size-12 p-0" aria-label="Wenig Zeit?" title="Wenig Zeit?" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" /></Button>
 							</div>
 						{/if}

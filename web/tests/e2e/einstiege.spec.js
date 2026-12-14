@@ -247,7 +247,7 @@ test('Tab-Leiste mit Plan: Start · Plan · Verlauf · Körper · Einstellungen,
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	await expect(page.getByRole('tab', { name: 'Einheiten' })).toHaveAttribute('aria-selected', 'true');
 	await expect(bar.getByRole('link', { name: 'Verlauf' })).toHaveAttribute('aria-current', 'page');
-	await expect(page.getByRole('link', { name: 'Einheit nachtragen' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Nachtragen: Einheit' })).toBeVisible();
 	// Segmentwechsel nimmt den einmaligen Hinweis mit
 	await page.getByRole('tab', { name: 'Schulter' }).click();
 	await expect(page).toHaveURL(/\/verlauf\?tab=schulter$/);

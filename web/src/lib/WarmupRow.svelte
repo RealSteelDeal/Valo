@@ -12,7 +12,7 @@
 <div class="warm">
 	<div class="whead">
 		<span class="lbl">Aufwärmen</span>
-		{#if list.some((w) => !w.done)}<button type="button" class="rmw" onclick={() => onremove?.()} aria-label="Aufwärm-Vorschläge {name} entfernen">Entfernen</button>{/if}
+		{#if list.some((w) => !w.done)}<button type="button" class="rmw" onclick={() => onremove?.()} aria-label="Entfernen: Aufwärm-Vorschläge {name}">Entfernen</button>{/if}
 	</div>
 	<div class="sets wgrid" style="--n:{Math.min(list.length, 4)}">
 		{#each list as w, i (i)}

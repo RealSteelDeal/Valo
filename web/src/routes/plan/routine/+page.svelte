@@ -2,6 +2,7 @@
 	// Routineneditor: Blöcke als Karten, Cardio und Übungen in Sheets, Umsortieren am Griff. Jede
 	// Änderung landet nach 300 ms als lokaler Entwurf; gespeichert wird nur online über „Speichern“.
 	import Skeleton from '$lib/Skeleton.svelte';
+	import { APP_NAME } from '$lib/brand.js';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -458,6 +459,8 @@
 		};
 	});
 </script>
+
+<svelte:head><title>{form?.name || 'Routine'} · {APP_NAME}</title></svelte:head>
 
 {#snippet tiles()}
 	<div class="tiles">
