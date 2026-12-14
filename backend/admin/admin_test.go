@@ -114,3 +114,47 @@ func TestSMTPLockedAndOff(t *testing.T) {
 		t.Fatal("nach Off wieder eingeschaltet")
 	}
 }
+
+// Deutsche Vorlagen ersetzen die PocketBase-Vorgabe und frühere Valo-Fassungen, im Dashboard Geändertes bleibt;
+// Platzhalter bleiben drin, ein zweiter Lauf ändert nichts.
+func TestMails(t *testing.T) {
+	app := newApp(t)
+	su := superusers(t, app)
+	su.OTP.EmailTemplate = oldMails[0]
+	if err := app.Save(su); err != nil {
+		t.Fatal(err)
+	}
+	users, err := app.FindCollectionByNameOrId("users")
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := core.EmailTemplate{Subject: "Eigener Betreff", Body: "<p>eigen {TOKEN}</p>"}
+	users.ResetPasswordTemplate = own
+	if err := app.Save(users); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := Mails(app); err != nil || !changed {
+		t.Fatalf("nichts gesetzt: %v", err)
+	}
+	su = superusers(t, app)
+	users, _ = app.FindCollectionByNameOrId("users")
+	for name, tpl := range map[string]core.EmailTemplate{
+		"su verify": su.VerificationTemplate, "su reset": su.ResetPasswordTemplate, "su change": su.ConfirmEmailChangeTemplate,
+		"su otp": su.OTP.EmailTemplate, "su alert": su.AuthAlert.EmailTemplate,
+		"users verify": users.VerificationTemplate, "users otp": users.OTP.EmailTemplate, "users alert": users.AuthAlert.EmailTemplate,
+	} {
+		if !strings.Contains(tpl.Subject, "{APP_NAME}:") || strings.Contains(tpl.Body, "Hello") || !strings.Contains(tpl.Body, "Hallo,") {
+			t.Fatalf("%s nicht deutsch: %q", name, tpl.Subject)
+		}
+	}
+	if !strings.Contains(su.OTP.EmailTemplate.Body, "{OTP}") || !strings.Contains(su.AuthAlert.EmailTemplate.Body, "{ALERT_INFO}") ||
+		!strings.Contains(users.VerificationTemplate.Body, "{TOKEN}") {
+		t.Fatal("Platzhalter fehlen")
+	}
+	if !same(users.ResetPasswordTemplate, own) {
+		t.Fatal("eigene Vorlage überschrieben")
+	}
+	if changed, err := Mails(app); err != nil || changed {
+		t.Fatal("zweiter Lauf hat geändert")
+	}
+}

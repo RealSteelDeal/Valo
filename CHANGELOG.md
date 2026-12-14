@@ -5,6 +5,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 ## 14. 12. 2026
 
 - **Startanimation statt langem Startbild:** Beim Öffnen vom Home-Bildschirm wartete die App bei schwachem Empfang bis zu 4 s auf die Startseite aus dem Netz, solange stand das statische Startbild; die Animation lief danach nur 1,7 s. Jetzt kommt die Startseite sofort aus dem Speicher des Geräts (neue Versionen kommen wie bisher über das Update im Hintergrund), und die Animation bleibt stehen, bis die App wirklich bereit ist (mindestens 1,7 s, höchstens 4 s); jeder Ladeschritt bleibt lesbar stehen, der Balken wächst mit den erledigten Schritten. Protokoll `docs/protokoll/2026-12-13-startanimation.md` (Nachtrag 14. 12., zweiter).
+- **Mails von Valo auf Deutsch und im Stil der App:** Anmeldecode, Login-Alarm, Passwort, E-Mail bestätigen und E-Mail ändern kommen jetzt deutsch, mit Emoji im Betreff, Logo, orangem Knopf und dem Absender „Valo“ von einer eigenen Adresse. Im Dashboard selbst geänderte Vorlagen bleiben unverändert. Protokoll `docs/protokoll/2026-12-14-mails.md`.
 - **Startanimation schließt nahtlos ans Startbild an:** Beim Öffnen vom Home-Bildschirm stand die Marke der Animation um die halbe Statusleiste tiefer als im Startbild, und die Statusleiste wechselte kurz die Farbe; das sah wie ein Ruckler aus. Jetzt steht die Animation genau dort, wo das Startbild aufhört, und die Statusleiste bleibt dunkel, bis die Animation ausgeblendet ist. Protokoll `docs/protokoll/2026-12-13-startanimation.md` (Nachtrag 14. 12.).
 
 ## 13. 12. 2026
