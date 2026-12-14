@@ -31,7 +31,7 @@ export const METRICS = {
 	speed: { label: 'km/h', title: 'Tempo (km/h)', unit: 'km/h', value: speedOf, rate: true, best: true },
 	pace: { label: 'min/km', title: 'Tempo (min je km)', unit: 'min/km', value: (p) => (speedOf(p) > 0 ? 60 / speedOf(p) : 0), lower: true, rate: true, best: true, fmt: fmtPace },
 	rpm: { label: 'U/min', title: 'Umdrehungen pro Minute', unit: 'U/min', value: (p) => p.rpm, rate: true, best: true },
-	dist10: { label: 'km je 10 min', title: 'Distanz je 10 min', unit: 'km', value: (p) => (p.distance_km > 0 && p.minutes > 0 ? (p.distance_km / p.minutes) * 10 : 0), digits: 2 },
+	dist10: { label: 'km je 10\u00a0min', title: 'Distanz je 10\u00a0min', unit: 'km', value: (p) => (p.distance_km > 0 && p.minutes > 0 ? (p.distance_km / p.minutes) * 10 : 0), digits: 2 },
 	distance: { label: 'Distanz', title: 'Distanz', unit: 'km', value: (p) => p.distance_km, digits: 2, best: true },
 	steps: { label: 'Schritte', title: 'Schritte', unit: 'Schritte', value: (p) => p.steps, digits: 0, best: true },
 	minutes: { label: 'Dauer', title: 'Dauer', unit: 'min', value: (p) => p.minutes, best: true },

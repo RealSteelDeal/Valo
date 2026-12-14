@@ -97,7 +97,7 @@
 	summary::-webkit-details-marker { display: none; }
 	summary::marker { content: ''; }
 	summary:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
-	[data-variant='info'] > summary { font-size: var(--dc-size, 14px); color: var(--info-ink); }
+	[data-variant='info'] > summary { font-size: var(--dc-size, var(--fs-md)); color: var(--info-ink); }
 	.dc-label { flex: 1; min-width: 0; }
 	summary :global(.dc-chev) {
 		flex: none;

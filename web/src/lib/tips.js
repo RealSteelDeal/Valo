@@ -509,7 +509,7 @@ export const TIPS = [
 				text: allThere
 					? `Du warst jede Woche da, hast in 3 Wochen aber ${sets} gemacht. Passt der Plan noch zu deiner Zeit?`
 					: `In 3 Wochen ${sets}. Ist die Zeit knapp, kürzt „Wenig Zeit?“ beim Start die Routine.`,
-				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`, 'Zum Erhalten der Kraft reicht Jüngeren meist eine Einheit pro Woche, Ältere brauchen eher zwei.'], note: 'Die Grenze von 70 % hat die App festgelegt.' },
+				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`, 'Zum Erhalten der Kraft reicht Jüngeren meist eine Einheit pro Woche, Ältere brauchen eher zwei.'], note: 'Die Grenze von 70\u00a0% hat die App festgelegt.' },
 				// Verzweigung wie auf /plan; die Seite zeigt beim Einstieg über diesen Tipp zuerst die Sätze je Gruppe (S14)
 				link: linkOf(planEntry(ctx.list, { from: 'soll' }))
 			};

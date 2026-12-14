@@ -88,7 +88,7 @@
 		fail = '';
 		busy = true;
 		// ohne await davor: die Nutzeraktivierung bleibt erhalten
-		giveFile(file, mode).catch(() => { fail = 'Teilen hat nicht geklappt.'; }).finally(() => { busy = false; });
+		giveFile(file, mode).catch(() => { fail = 'Teilen hat nicht geklappt – bitte noch einmal versuchen.'; }).finally(() => { busy = false; });
 	}
 	function save() {
 		if (!file) return;

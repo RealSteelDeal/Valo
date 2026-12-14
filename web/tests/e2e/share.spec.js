@@ -81,7 +81,7 @@ test('Abgebrochenes Teilen bleibt still, ein Fehler bietet „Bild sichern“', 
 	const sheet = page.getByRole('dialog', { name: 'Teilen' });
 	await expect(sheet.locator('img[data-share-preview]')).toBeVisible();
 	await sheet.getByRole('button', { name: 'Als Bild teilen' }).click();
-	await expect(sheet.getByText('Teilen hat nicht geklappt.')).toBeVisible();
+	await expect(sheet.getByText('Teilen hat nicht geklappt – bitte noch einmal versuchen.')).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Bild sichern' })).toBeVisible();
 });
 

@@ -128,7 +128,7 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 test('Kurzzeile und Link: Dauer, Sätze x/y, Ausdauer (alle Cardio-Teile); unter einer Minute „< 1 min“', () => {
 	const e = entry(NOW.toISOString(), { id: 'abc', sets: [{ type: '' }, { type: 'drop' }, { type: 'warmup' }, { type: '' }], cardio: [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 20 }] });
 	assert.equal(doneLine(e), '62 min · Sätze 2/21 · Ausdauer\u00a030\u00a0min');
-	assert.equal(doneLine({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }), '< 1 min · Ausdauer\u00a030\u00a0min');
+	assert.equal(doneLine({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }), '< 1\u00a0min · Ausdauer\u00a030\u00a0min');
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=abc');
 });
 

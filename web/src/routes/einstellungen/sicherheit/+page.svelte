@@ -441,7 +441,7 @@
 	.state small { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.vaultpage :global(.state-ico) { width: 24px; height: 24px; flex: none; color: var(--icon); }
 	.state[data-state='open'] :global(.state-ico) { color: var(--success-ink); }
-	.steptitle { margin: 0; font-family: var(--font-heading); font-size: var(--section-title-size, 18px); text-transform: uppercase; }
+	.steptitle { margin: 0; font-family: var(--font-heading); font-size: var(--section-title-size, var(--fs-2xl)); text-transform: uppercase; }
 	.vform { display: grid; gap: 12px; }
 	.vform > label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }
 	.vform > label small, .fld small { font-weight: 400; font-size: var(--fs-sm); }

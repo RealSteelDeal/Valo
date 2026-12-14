@@ -55,7 +55,7 @@ export function plusOptions({ tracking, warm = [], kg = 0, work = 0, warmed = 0 
 	const drop = work > 0 ? { ok: true, why: '' } : { ok: false, why: 'nach dem ersten Satz' };
 	if (tracking === 'assisted') return { drop, none: !drop.ok };
 	const why = work > 0 ? 'nur vor dem ersten Satz' : warmed > 0 ? 'schon angelegt' : warm.length ? ''
-		: Number(kg) >= 20 ? 'kein leichteres Gewicht möglich' : 'ab 20 kg im Gewichtsfeld';
+		: Number(kg) >= 20 ? 'kein leichteres Gewicht möglich' : 'ab 20\u00a0kg im Gewichtsfeld';
 	return { warm: { ok: !why, why }, drop, none: !!why && !drop.ok };
 }
 

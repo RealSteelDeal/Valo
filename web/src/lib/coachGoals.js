@@ -112,12 +112,12 @@ export function weightReason(gw) {
 	if (!gw?.w.gewicht) return null;
 	switch (gw.direction) {
 		case 'lose':
-			return { text: `Ziel Gewicht: mehr Ausdauer (Ziel ${LOSE_BY_WEIGHT[gw.w.gewicht]} min pro Woche), Krafttraining bleibt, um Muskelmasse zu halten. Training allein bringt im Mittel höchstens 2–3 kg.`, sources: [71, 61, 'G'] };
+			return { text: `Ziel Gewicht: mehr Ausdauer (Ziel ${LOSE_BY_WEIGHT[gw.w.gewicht]} min pro Woche), Krafttraining bleibt, um Muskelmasse zu halten. Training allein bringt im Mittel höchstens 2–3\u00a0kg.`, sources: [71, 61, 'G'] };
 		case 'reached':
-			return { text: 'Zielgewicht erreicht – das Ziel Gewicht bringt nur das Gesundheits-Minimum ein (150 min Ausdauer pro Woche).', sources: [6, 'G'] };
+			return { text: 'Zielgewicht erreicht – das Ziel Gewicht bringt nur das Gesundheits-Minimum ein (150\u00a0min Ausdauer pro Woche).', sources: [6, 'G'] };
 		case 'gain':
-			return { text: 'Für ein höheres Zielgewicht ändert der Vorschlag nichts; es bleibt beim Gesundheits-Minimum (150 min Ausdauer pro Woche).', sources: [6, 'G'] };
+			return { text: 'Für ein höheres Zielgewicht ändert der Vorschlag nichts; es bleibt beim Gesundheits-Minimum (150\u00a0min Ausdauer pro Woche).', sources: [6, 'G'] };
 		default:
-			return { text: `Ohne ${gw.missing === 'weight' ? 'aktuelles Gewicht' : 'Zielgewicht'} bringt das Ziel Gewicht nur das Gesundheits-Minimum ein (150 min Ausdauer pro Woche). ${gw.missing === 'weight' ? 'Gewicht' : 'Zielgewicht'} im Tab „Körper“ eintragen.`, sources: [6] };
+			return { text: `Ohne ${gw.missing === 'weight' ? 'aktuelles Gewicht' : 'Zielgewicht'} bringt das Ziel Gewicht nur das Gesundheits-Minimum ein (150\u00a0min Ausdauer pro Woche). ${gw.missing === 'weight' ? 'Gewicht' : 'Zielgewicht'} im Tab „Körper“ eintragen.`, sources: [6] };
 	}
 }

@@ -2061,7 +2061,7 @@
 	.ttl { position: relative; display: grid; line-height: 1.25; }
 	.ttl { min-width: 0; }
 	/* Routinenname Inter 700 16 px, höchstens 2 Zeilen statt abgeschnitten (design.md Einheit-Kopfleiste, Korrektur B5) */
-	.ttl .rn { margin: 0; font: 700 16px/1.2 var(--font-sans); text-transform: none; letter-spacing: normal; color: inherit; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+	.ttl .rn { margin: 0; font: 700 var(--fs-lg)/1.2 var(--font-sans); text-transform: none; letter-spacing: normal; color: inherit; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 	.ttl .sub { display: flex; gap: 6px; align-items: baseline; font-size: var(--fs-sm); color: var(--mute); }
 	.ttl .stepinfo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: var(--fs-sm); color: var(--primary-ink); background: var(--soft); border: 1px solid var(--control-border); }
