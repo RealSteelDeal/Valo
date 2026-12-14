@@ -115,7 +115,8 @@
 		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: knownEntries(cachedStatsData(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
 		const count = updateCount(result);
 		const top = topRow(result);
-		return { count, top: top ? rowTitle(top, Object.fromEntries(list.map((r) => [r.id, r.name]))) : '' };
+		// Teaser ohne Routinennamen vor dem Titel (S23): der Name steht erst auf der Seite „Plan aktualisieren“, wenn es mehrere gibt
+		return { count, top: top ? rowTitle(top, list.length > 1 ? Object.fromEntries(list.map((r) => [r.id, r.name])) : {}) : '' };
 	});
 
 	// ---------- Wochenplan ----------
@@ -466,7 +467,7 @@
 				<b>Plan aktualisieren</b>
 				<!-- Zeile mit Teaser (V18 b): „9 Vorschläge · z. B. <erste Zeile>“ -->
 				{#if update.count}
-					<small>{update.count} {update.count === 1 ? 'Vorschlag' : 'Vorschläge'}{#if update.top}{' · z. B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
+					<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z. B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
 				{:else}
 					<small>Gerade keine Vorschläge</small>
 				{/if}

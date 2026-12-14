@@ -65,7 +65,8 @@
 	};
 
 	let tab = $state('woche');
-	let exKey = $state('bp');
+	// Gewählte Übung; leer = zuletzt trainierte (V18), ohne Einheiten Beinpresse
+	let exPick = $state('');
 	// Kennzahl gilt je Übung; beim Wechsel die erste der Erfassungsart (Plank: Haltezeit statt Zusatzgewicht, Prüfung 14. 12. 2026, V1)
 	let metric = $state({ ex: '', key: '' });
 	let data = $state(null);
@@ -174,8 +175,8 @@
 	// Kennzahlenzeile der Woche (V17 b): Kraft und Ausdauer (ein Topf seit 7. 12. 2026), ohne „–“; der Rest steht in den Akkordeons.
 	const weekKpis = $derived([
 		// Soll als Bezug darunter (N13): „120/40 min“ passte bei 360 px nicht in die Zelle
-		{ key: 'kraft', label: 'Kraft', value: String(now.kraft), lines: now.kraftSoll ? [`Soll ${now.kraftSoll}`] : [] },
-		{ key: 'zone2', label: 'Ausdauer', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: [...(now.soll ? [`Soll ${now.soll}\u00a0min`] : []), ...(now.outside ? [`davon ${fmtNum(now.outside, 0)}\u00a0min sonstige Aktivitäten`] : [])] }
+		{ key: 'kraft', label: 'Kraft', value: String(now.kraft), lines: now.kraftSoll ? [`von ${now.kraftSoll}`] : [] },
+		{ key: 'zone2', label: 'Ausdauer', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: [...(now.soll ? [`von ${now.soll}\u00a0min`] : []), ...(now.outside ? [`davon ${fmtNum(now.outside, 0)}\u00a0min sonstige Aktivitäten`] : [])] }
 	]);
 	// Teaser der Akkordeons: je ein Wert ohne Rechnen (N8)
 	const loadAvg = $derived(loadAverage(weeks, firstWeek));
@@ -201,7 +202,16 @@
 	});
 	// Frühere Wochen ab hier behalten ihr Soll; ohne Eintrag im Verlauf (Rückfall) kein Datum.
 	const since = $derived(goalSince(gLog, new Date()));
+	// Trainierte Übungen zuerst, nach der letzten Einheit (V18); die Auswahl gruppiert „Trainiert“ und „Alle Übungen“
+	const trainedKeys = $derived.by(() => {
+		const last = new Map();
+		for (const e of entries) for (const st of e.sets || []) if (st.key && !(last.get(st.key) >= +new Date(e.started))) last.set(st.key, +new Date(e.started));
+		return [...last.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+	});
+	const exKey = $derived(exPick || trainedKeys.find((k) => catalog.exercises.some((e) => e.key === k && e.kind === 'kraft')) || 'bp');
 	const kraftEx = $derived(catalog.exercises.filter((e) => e.kind === 'kraft' && (!e.archived || e.key === exKey)).sort((a, b) => a.name.localeCompare(b.name, 'de')));
+	const trainedEx = $derived(trainedKeys.map((k) => kraftEx.find((e) => e.key === k)).filter(Boolean));
+	const untrainedEx = $derived(kraftEx.filter((e) => !trainedKeys.includes(e.key)));
 	const exTracking = $derived(trackingOf(catalog.exercises.find((e) => e.key === exKey)));
 	const series = $derived(exerciseSeries(entries, exKey, exTracking));
 	const metrics = $derived(METRICS[exTracking] || METRICS.weight_reps);
@@ -374,7 +384,7 @@
 		if (q.get('tab') === 'gewicht') { goto('/koerper', { replaceState: true }); return; } // Gewicht ist jetzt unter „Körper“
 		if (q.get('tab') === 'export') { goto('/einstellungen#daten', { replaceState: true }); return; }
 		tab = TABS.some((t) => t[0] === q.get('tab')) ? q.get('tab') : 'woche';
-		if (q.get('u')) exKey = q.get('u');
+		if (q.get('u')) exPick = q.get('u');
 		if (q.get('g')) cDev = q.get('g');
 		ensureData();
 	});
@@ -489,8 +499,9 @@
 					{/if}
 					<ol class="path" aria-label="Letzte {pathWeeks.length} {pathWeeks.length === 1 ? 'Woche' : 'Wochen'}: {pathWeeks.filter((w) => w.rings.met).length} geschafft">
 						{#each pathWeeks as w (w.key)}
-							<li class:met={w.rings.met} class:paused={w.paused && !w.rings.met} data-week={w.key}>
-								<WeekRings rings={w.rings} size={34} draw={false} gold={w.rings.met} show={false} />
+							<li class:met={w.rings.met} class:paused={w.paused && !w.rings.met} class:pcur={w.key === now.key && !w.rings.met} data-week={w.key}>
+								<!-- Laufende Woche nur als Punkt „jetzt“; ihren Ring zeigt die Karte „Diese Woche“ (V8) -->
+								{#if w.key === now.key && !w.rings.met}<span class="pdot" aria-hidden="true"></span>{:else}<WeekRings rings={w.rings} size={34} draw={false} gold={w.rings.met} show={false} />{/if}
 								<span class="plabel">{w.label}</span>
 							</li>
 						{/each}
@@ -537,7 +548,7 @@
 										<span class="mcell next"><span class="medal open">{milesSum.next.threshold}</span><span class="mword">{restText(milesSum.next)}</span></span>
 									{/if}
 								</span>
-								<span class="ssub">{#if milesSum.fresh.length}<b class="mnew">Neu:</b>{' '}{milestoneName(milesSum.fresh[0])}{#if milesSum.fresh.length > 1}{` · +${milesSum.fresh.length - 1}`}{/if}{:else if milesSum.next}Als Nächstes: {milestoneName(milesSum.next)} · {restText(milesSum.next)}{:else}Alle erreicht{/if}</span>
+								{#if milesSum.fresh.length || !milesSum.next}<span class="ssub">{#if milesSum.fresh.length}<b class="mnew">Neu:</b>{' '}{milestoneName(milesSum.fresh[0])}{#if milesSum.fresh.length > 1}{` · +${milesSum.fresh.length - 1}`}{/if}{:else}Alle erreicht{/if}</span>{:else}<span class="sr-only">Als Nächstes: {milestoneName(milesSum.next)} · {restText(milesSum.next)}</span>{/if}<!-- sichtbar trägt „noch X“ die offene Medaille (V8) -->
 							</button>
 						{/if}
 						{#if monthRowV}
@@ -654,11 +665,16 @@
 			{:else if tab === 'uebung'}
 				<section class="ctl">
 					<label class="field">Übung
-						<select bind:value={exKey} onchange={syncUrl}>
-							{#each kraftEx as e (e.key)}<option value={e.key}>{e.name}</option>{/each}
+						<select value={exKey} onchange={(ev) => { exPick = ev.currentTarget.value; syncUrl(); }}>
+							{#if trainedEx.length}
+								<optgroup label="Trainiert">{#each trainedEx as e (e.key)}<option value={e.key}>{e.name}</option>{/each}</optgroup>
+								<optgroup label="Alle Übungen">{#each untrainedEx as e (e.key)}<option value={e.key}>{e.name}</option>{/each}</optgroup>
+							{:else}
+								{#each kraftEx as e (e.key)}<option value={e.key}>{e.name}</option>{/each}
+							{/if}
 						</select>
 					</label>
-					<Segment options={metrics.map(([key, label]) => ({ key, label }))} value={metricDef[0]} label="Kennzahl" size="sm" onchange={(v) => (metric = { ex: exKey, key: v })} />
+					{#if series.length}<Segment options={metrics.map(([key, label]) => ({ key, label }))} value={metricDef[0]} label="Kennzahl" size="sm" onchange={(v) => (metric = { ex: exKey, key: v })} />{/if}
 				</section>
 				<TipCard tip={exTip} compact class="sec-tip" />
 				{#if series.length}
@@ -711,7 +727,7 @@
 						</section>
 					{/if}
 				{:else}
-					<EmptyState icon={Dumbbell} size="small" text="Für diese Übung gibt es noch keine erfassten Sätze." class="vempty" />
+					<EmptyState icon={Dumbbell} size="small" text="Noch kein Satz mit {kraftEx.find((e) => e.key === exKey)?.name || 'dieser Übung'} – nach der nächsten Einheit damit siehst du hier den Verlauf." class="vempty" />
 				{/if}
 			{:else if tab === 'ausdauer'}
 				<TipCard tip={sectionTips.ausdauer} compact class="sec-tip" />
@@ -893,6 +909,9 @@
 	.path::before { content: ''; position: absolute; left: 17px; right: 17px; top: 16px; border-top: 2px dashed var(--border); }
 	.path li { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; background: var(--card); }
 	.path li.paused :global(.wring) { opacity: .45; }
+	.pdot { width: 34px; height: 34px; display: grid; place-items: center; }
+	.pdot::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); }
+	.path li.pcur .plabel { color: var(--foreground); font-weight: 600; }
 	.plabel { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.path li:last-child .plabel, .path li.met .plabel { color: var(--foreground); }
 	.medal { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--record-soft); border: 1px solid var(--record); color: var(--record-ink); font: 800 11px/1 var(--num-font); font-variant-numeric: tabular-nums; }

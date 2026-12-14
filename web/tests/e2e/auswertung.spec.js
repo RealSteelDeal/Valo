@@ -40,7 +40,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page).toHaveURL(/\/verlauf/);
 
 	await expect(page.locator('.now .tl-kpi-label')).toHaveText(['Kraft', 'Ausdauer']);
-	await expect(page.locator('.now')).toContainText('Soll 76 min'); // Ausdauer inkl. Aufwärmen
+	await expect(page.locator('.now')).toContainText('von 76 min'); // Ausdauer inkl. Aufwärmen
 	await expect(page.getByTestId('week-sentence')).not.toBeEmpty(); // Satz vor den Zahlen (V17 b)
 	// Alle Cardio-Minuten sind eine Zahl „Ausdauer“: kein „Weiteres Cardio“, keine „Weitere Einheiten“; WHO-Hinweis immer
 	await expect(page.locator('.now')).not.toContainText('Weiteres Cardio');
@@ -125,7 +125,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await expect(page.locator('.pend-note')).toHaveText('1 Einheit noch nicht hochgeladen – bereits eingerechnet');
 	const z2 = page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' });
 	await expect(z2.locator('.tl-kpi-value')).toHaveText('30\u00a0min');
-	await expect(z2.locator('.tl-kpi-sub')).toHaveText('Soll 76\u00a0min');
+	await expect(z2.locator('.tl-kpi-sub')).toHaveText('von 76\u00a0min');
 	await page.locator('#wochen > summary').click();
 	await expect(page.locator('tbody tr').first()).toHaveClass(/pending/);
 

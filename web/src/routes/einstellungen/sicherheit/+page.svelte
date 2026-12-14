@@ -422,7 +422,7 @@
 			<!-- Fest unten (Ebene 1, Regel 2): bei Bestandskonten mit dem Hinweis zur älteren iPhone-App sonst unter dem Falz -->
 			<div class="startbar">
 				{#if !online}<p class="mute" role="status">Einrichten geht nur mit Netz.</p>{/if}
-				<button class="primary wide" disabled={!online} onclick={() => start('setup')}>Einrichten</button>
+				<button class="primary wide" disabled={!online} onclick={() => start('setup')}>Verschlüsselung einrichten</button>
 			</div>
 		{/if}
 	{/if}

@@ -139,7 +139,7 @@ func conflict(e *core.RequestEvent, code, msg string) error {
 
 const (
 	msgClosed   = "Eingeladene können sich noch nicht registrieren – Einladen geht ab dem nächsten Update."
-	msgOperator = "Erst wenn die Betreiberangaben für die Datenschutzerklärung hinterlegt sind."
+	msgOperator = "Einladen geht erst, wenn der Betreiber seine Angaben für die Datenschutzerklärung eingetragen hat."
 	msgQuota    = "Keine Einladung mehr frei."
 )
 

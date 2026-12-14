@@ -156,3 +156,23 @@ test('Eigene Übung mit Hauptmuskel, Muster und Belastung: „Drücken senkrecht
 	await expect(form).toBeHidden();
 	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Seitheben am Kabel', kind: 'kraft', muscles: ['schultern', 'trizeps'], primary: 'schultern', pattern: 'druck_v', stress: expect.arrayContaining(['overhead_press']) })]);
 });
+
+test('S22 Katalog leer: Satz und Aktion wie in der Übungsauswahl, Name vorbelegt bzw. Filter zurücksetzen', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('Zzyzx');
+	const empty = page.getByTestId('uebungen-leer');
+	await expect(empty).toContainText('Keine Übung zu „Zzyzx“.');
+	await empty.getByRole('button', { name: '„Zzyzx“ als eigene Übung anlegen' }).click();
+	const form = page.getByRole('dialog', { name: 'Neue Übung' });
+	await expect(form.getByLabel('Name')).toHaveValue('Zzyzx');
+	await page.keyboard.press('Escape');
+	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('');
+	await page.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Dehnen' }).click();
+	await page.getByRole('group', { name: 'Muskelgruppe' }).getByRole('button', { name: 'Arme' }).click();
+	await expect(empty).toContainText('Keine Übung mit diesen Filtern.');
+	await empty.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+	await expect(empty).toBeHidden();
+	await expect(page.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Alle' })).toHaveAttribute('aria-pressed', 'true');
+});

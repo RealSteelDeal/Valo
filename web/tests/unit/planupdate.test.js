@@ -556,6 +556,18 @@ test('S14: Gruppe dauerhaft unter 4 Sätzen trotz Plan → nur Hinweis, keine zu
 	assert.deepEqual(rows(run([1, 2, 3].map(noChest)), 'S14').filter((x) => x.key === 'S14:w:brust'), []);
 });
 
+test('S14: mehrere Gruppen unter Plan → eine Zeile mit allen Gruppen, Werte je Gruppe im Warum (Prüfung S17)', () => {
+	const fewSets = (k) => ent(wk(k, 0), kraftR, { sets: fullSets().filter((s) => !['br', 'ru', 'lz', 'bp'].includes(s.key)) });
+	const res = run([1, 2, 3, 4].map(fewSets));
+	const s14 = rows(res, 'S14');
+	assert.equal(s14.length, 1);
+	assert.equal(s14[0].key, 'S14:w:gruppen');
+	assert.match(s14[0].title, /^.+ und .+: weniger Sätze als geplant$/);
+	assert.match(s14[0].reason, /^In allen 4 Wochen unter dem Mindestmaß\./);
+	assert.ok(s14[0].data.lines.length >= 3);
+	assert.match(s14[0].data.note, /Mindestmaß gelten 4 Sätze/);
+});
+
 test('S15: Schwerpunkt unter 10 Sätzen → +1 Satz (bis 3) an Schwerpunkt-Übungen, nicht bei zu langer Einheit', () => {
 	const r = mk('rf', [setsBlock([item('a', 'br', 2), item('b', 'bpk', 2), item('c', 'ru', 3)])]);
 	const plan = [planEntry(1, '16:00', r, false), planEntry(5, '16:00', r, false)];

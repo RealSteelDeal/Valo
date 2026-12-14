@@ -146,6 +146,12 @@
 	// entfällt die Unterzeile, sonst stünde „erreicht“ neben einem offenen Zwischenziel.
 	const nextMile = $derived(miles?.next && !miles.next.goal && !goal?.reached ? miles.next : null);
 	const mileView = $derived(milestoneView(miles));
+	const mileTeaser = $derived.by(() => {
+		if (!miles) return '';
+		const reached = miles.list.filter((x) => x.reached).length;
+		const next = miles.next ? (miles.next.goal ? ` · als Nächstes dein Ziel ${fmt(miles.next.kg)}\u00a0kg` : ` · nächstes ${fmt(miles.next.kg)}\u00a0kg`) : '';
+		return `${reached} von ${miles.list.length} erreicht${next}`;
+	});
 	// Zwischenziel-Ring oben (Refresh 8. 12. 2026, Mockup „Körper“): Anteil vom zuletzt erreichten Zwischenziel (bzw.
 	// dem Start) bis zum nächsten, gemessen am Ø 7 Tage; darunter die geschafften. Nur mit offenem nächsten Ziel.
 	const ring = $derived.by(() => {
@@ -192,6 +198,8 @@
 		...MEASURES.filter((x) => day.std[x.key] != null).map((x) => (x.key === 'kg' ? `${fmt(day.std.kg)}\u00a0kg` : `${x.label} ${fmt(day.std[x.key])}\u00a0${x.unit}`)),
 		...own.filter((d) => day.own[d.key] != null).map((d) => `${d.label} ${fmt(day.own[d.key])}${unitSuffix(d.unit)}`)
 	].join(' · ');
+	// Rückfrage im Sheet (V22): Fokus auf „Abbrechen“, nie auf „Ja, löschen“
+	const focusNow = (node) => { node.focus(); };
 	const shortDay = (key) => fmtDay(key, { day: 'numeric', month: 'numeric' });
 	const lastLabel = (key) => (key === today() ? 'heute' : key === yesterday() ? 'gestern' : `am ${shortDay(key)}`);
 	/** Zeile der Liste „Zwischenziele“: Zustand, Icon und Text (Musterbuch `charts` → „Zwischenziele“). */
@@ -247,7 +255,8 @@
 
 	// Kennzahlenzeile (N13): Gewicht, 30 Tage, Ziel; leere Werte fallen weg, „Ziel festlegen“ nur als Handlung.
 	const kpis = $derived([
-		lastKg && { key: 'kg', label: 'Gewicht', value: fmt(lastKg.value), unit: 'kg', lines: [avg.length > 1 ? `Ø 7 Tage ${fmt(avg.at(-1).value)}\u00a0kg` : fmtDay(lastKg.date)] },
+		// Ohne Dublette (V9, G-W13): keine Kachel, wenn die Zeile „Heute …“ denselben Wert zeigt; Ø 7 Tage nur, wenn der Ring ihn nicht zeigt
+		lastKg && !(compact && lastKg.date === today() && todayDay?.std?.kg != null) && { key: 'kg', label: 'Gewicht', value: fmt(lastKg.value), unit: 'kg', lines: [avg.length > 1 && !ring ? `Ø 7 Tage ${fmt(avg.at(-1).value)}\u00a0kg` : fmtDay(lastKg.date)] },
 		change && { key: 'change', label: '30 Tage', value: signed(change.diff), unit: 'kg', lines: [`seit ${fmtDay(change.from.date, { day: 'numeric', month: 'numeric' })}`] },
 		goal
 			? { key: 'goal', label: 'Ziel', value: goal.reached ? 'erreicht' : signed(goal.rest), unit: goal.reached ? '' : 'kg', lines: [`${goal.reached ? 'Ziel' : 'bis'} ${fmt(pv.goal_kg)}\u00a0kg`], onclick: openGoal }
@@ -551,7 +560,7 @@
 				<span class="mrtx">
 					<span class="tl-eyebrow">{ring.next.goal ? 'Dein Ziel' : 'Nächstes Zwischenziel'}</span>
 					<b class="mrval">{fmt(ring.next.kg)}&nbsp;kg</b>
-					<span class="mrsub"><span class="nw">Ø 7 Tage {fmt(ring.current)}&nbsp;kg</span>{#if ring.next.date}{' '}<span class="nw">· {weeksUntil(ring.next.date)}</span>{/if}</span>
+					<span class="mrsub"><span class="nw">{avg.length > 1 ? 'Ø 7 Tage' : 'Aktuell'} {fmt(ring.current)}&nbsp;kg</span>{#if ring.next.date}{' '}<span class="nw">· {weeksUntil(ring.next.date)}</span>{/if}</span>
 				</span>
 			</div>
 			{#if ring.done.length}
@@ -716,9 +725,10 @@
 	</section>
 
 	{#if miles && miles.list.length > 1}
-		<section aria-labelledby="mile-title">
-			<SectionTitle icon={Flag} title="Zwischenziele" id="mile-title" />
-			<ol class="steps">
+		<!-- Zwischenziele als Akkordeon (V9, Ebene 2): Ring oben ist der Blickfang, die Liste steht bei Bedarf -->
+		<section class="milesec tl-acc">
+			<Disclosure variant="teaser" id="zwischenziele" level={2} icon={Flag} title="Zwischenziele" teaser={mileTeaser}>
+			<ol class="steps top">
 				{#each mileView as part (part.type === 'row' ? `${part.m.goal}-${part.m.kg}` : part.type)}
 					{#if part.type === 'row'}
 						{@render mileLine(part.m)}
@@ -738,7 +748,8 @@
 					{/if}
 				{/each}
 			</ol>
-			<p class="mute small">Erreicht zählt, sobald Ø 7 Tage den Wert erreicht.</p>
+			<p class="mute small">Die App setzt alle 2&nbsp;kg ein Zwischenziel bis zu deinem Ziel. Erreicht zählt, sobald Ø 7 Tage den Wert erreicht.</p>
+			</Disclosure>
 		</section>
 	{/if}
 
@@ -857,7 +868,15 @@
 		</form>
 		<p class="mute small">Ein leeres Feld entfernt diesen Wert.</p>
 		{#if ev.confirm && moreLocked}<p class="mute small">Eigene Messwerte dieses Tags bleiben, bis das Gerät entsperrt ist.</p>{/if}
-		<button class="delday {ev.confirm ? 'danger' : 'danger-out'}" onclick={removeEdit}><Trash aria-hidden="true" />{ev.confirm ? 'Wirklich löschen?' : 'Eintrag löschen'}</button>
+		{#if ev.confirm}
+			<div class="delask" role="group" aria-labelledby="delask-q">
+				<p id="delask-q">Eintrag vom {shortDay(ev.date)} löschen?</p>
+				<button class="danger" onclick={removeEdit}><Trash aria-hidden="true" />Ja, löschen</button>
+				<button class="secondary" use:focusNow onclick={() => (edit.confirm = false)}>Abbrechen</button>
+			</div>
+		{:else}
+			<button class="delday danger-out" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
+		{/if}
 	{/if}
 </BottomSheet>
 
@@ -1056,5 +1075,8 @@
 	.step.next .stepic { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary-ink); }
 	/* Gefahr außerhalb der Rückfrage als Rahmen in --destructive-ink, Icon mit Abstand zum Text (Korrektur B10) */
 	.delday { gap: 6px; }
+	.delask { display: grid; gap: 8px; margin-top: 12px; }
+	.delask p { margin: 0; font-weight: 600; font-size: var(--fs-base); }
+	.delask :global(svg) { width: 18px; height: 18px; flex: none; }
 	.delday :global(svg) { width: 18px; height: 18px; flex: none; }
 </style>

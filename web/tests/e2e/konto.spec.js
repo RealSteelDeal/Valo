@@ -318,7 +318,7 @@ test('F4 Konto löschen: zweimal fragen, Passwort, Gerät leer (tl-vault, tl-pho
 	await expect(ask).toContainText('Gelöscht werden:');
 	await expect(ask.locator('ul.lines')).toContainText('Einstellungen und Einwilligungen am Konto');
 	await expect(ask.locator('ul.lines')).toContainText('Routinen');
-	await expect(ask.locator('[data-backups]')).toHaveText('Sicherungen: Angaben folgen.'); // ohne TL_HOST_BACKUP_DAYS (A25)
+	await expect(ask.locator('[data-backups]')).toHaveText('Wie lange Sicherungen gelöschte Daten noch enthalten, steht in der Datenschutzerklärung.'); // ohne TL_HOST_BACKUP_DAYS (A25, K11)
 	await expect(ask.getByRole('button', { name: 'Weiter' })).not.toBeFocused();
 	await ask.getByRole('button', { name: 'Weiter' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Wirklich löschen?' });

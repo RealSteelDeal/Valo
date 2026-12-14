@@ -21,7 +21,7 @@ test('Soll liegt am Konto: alte Wochen behalten ihr Soll, zweites Gerät sieht d
 	await expect(page.getByTestId('week-line')).toContainText('/40 min'); // Satzzeile statt Kacheln (V12 b)
 
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
-	await expect(page.locator('.now')).toContainText('Soll 40 min');
+	await expect(page.locator('.now')).toContainText('von 40 min');
 	await page.locator('#wochen > summary').click(); // Wochen im Detail als Akkordeon (V17 b)
 	const soll = await page.locator('tbody tr td:nth-child(3)').allTextContents();
 	expect(soll[0]).toMatch(/\/40$/);
@@ -35,7 +35,7 @@ test('Soll liegt am Konto: alte Wochen behalten ihr Soll, zweites Gerät sieht d
 	await mockApi(other, { db });
 	await login(other);
 	await other.goto('/verlauf');
-	await expect(other.locator('.now')).toContainText('Soll 40 min');
+	await expect(other.locator('.now')).toContainText('von 40 min');
 	await other.close();
 });
 

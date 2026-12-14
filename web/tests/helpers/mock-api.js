@@ -113,7 +113,7 @@ function inviteRoute(db, req, url) {
 	}
 	// POST /api/invite
 	if (db.inviteOpen === false) return bad(409, 'invite', 'invite_closed', 'Eingeladene können sich noch nicht registrieren – Einladen geht ab dem nächsten Update.');
-	if (!db.about.operator_ok) return bad(409, 'invite', 'invite_operator', 'Erst wenn die Betreiberangaben für die Datenschutzerklärung hinterlegt sind.');
+	if (!db.about.operator_ok) return bad(409, 'invite', 'invite_operator', 'Einladen geht erst, wenn der Betreiber seine Angaben für die Datenschutzerklärung eingetragen hat.');
 	if (!rights.quota) return bad(403, 'invite', 'invite_forbidden', 'Dieses Konto kann nicht einladen.');
 	if (!free) return bad(409, 'invite', 'invite_quota', 'Keine Einladung mehr frei.');
 	const r = { id: `iv${mine.length}`, kind: 'invite', code: mockCode(), created: new Date().toISOString(), expires: new Date(Date.now() + 14 * INVITE_DAY).toISOString() };

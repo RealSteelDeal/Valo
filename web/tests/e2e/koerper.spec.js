@@ -27,7 +27,9 @@ test('Startseite: Gewicht heute eintragen, danach steht es als Zeile da; alter G
 
 	await page.goto('/auswertung?tab=gewicht');
 	await expect(page).toHaveURL(/\/koerper$/);
-	await expect(kpi(page, 'Gewicht')).toContainText('88,6');
+	// G-W13: die Zeile „Heute 88,6 kg“ zeigt den Wert, keine zweite Kachel „Gewicht“ darunter
+	await expect(page.locator('.todayrow')).toContainText('Heute 88,6 kg');
+	await expect(kpi(page, 'Gewicht')).toHaveCount(0);
 	await expect(kpi(page, '30 Tage')).toContainText('−2,4');
 	await expect(page.getByRole('link', { name: 'Körper', exact: true })).toHaveAttribute('aria-current', 'page');
 });
@@ -64,7 +66,9 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	expect(Math.max(...pads) - Math.min(...pads)).toBeLessThan(1);
 	const hs = await Promise.all(cells.map(async (c) => (await c.boundingBox()).height));
 	expect(Math.max(...hs) - Math.min(...hs)).toBeLessThan(1);
-	await expect.poll(() => kpi(page, 'Gewicht').locator('.tl-kpi-sub').evaluate((e) => e.textContent)).toMatch(/\u00a0kg$/);
+	// V9: Ø 7 Tage steht im Ring des Zwischenziels, die Kachel nennt dann nur das Datum
+	await expect(page.getByTestId('mile-ring')).toContainText(/Ø 7 Tage 88,\d\skg/);
+	await expect.poll(() => kpi(page, 'Gewicht').locator('.tl-kpi-sub').evaluate((e) => e.textContent)).toMatch(/^\d{1,2}\.\d{1,2}\.\d{4}$/);
 	await expect(row(page, 'Prognose')).toContainText('−0,7 kg/Woche');
 
 	await page.getByLabel('Gewicht in kg').fill('87,9');
@@ -102,7 +106,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 		return trend > kids.findLastIndex((el) => el.matches('circle.dot'));
 	})).toBe(true);
 	expect(await chart.locator('text.end').evaluate((t) => getComputedStyle(t).paintOrder)).toMatch(/^stroke/);
-	await expect(kpi(page, 'Gewicht')).toContainText(/Ø 7 Tage 88,\d\skg/);
+	await expect(page.getByTestId('mile-ring')).toContainText(/Ø 7 Tage 88,\d\skg/);
 	await expect(page.getByText(/^Linie = Ø 7 Tage, Punkte = Einträge\./)).toBeVisible();
 	await expect(page.locator('main')).not.toContainText('Trend');
 	await page.getByRole('radiogroup', { name: 'Wert' }).getByRole('radio', { name: 'Taille' }).click(); // Chips statt Auswahlfeld
@@ -137,7 +141,10 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	expect([look.color, look.border]).toEqual([look.want, look.want]);
 	expect(look.gap).toBeGreaterThanOrEqual(6);
 	await del.click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Wirklich löschen?' }).click();
+	// V22: Rückfrage als Satz mit „Ja, löschen“/„Abbrechen“, Fokus auf „Abbrechen“
+	await expect(page.getByRole('dialog')).toContainText(/Eintrag vom \d+\.\d+\. löschen\?/);
+	await expect(page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+	await page.getByRole('dialog').getByRole('button', { name: 'Ja, löschen' }).click();
 	await expect(page.locator('.list li')).toHaveCount(20);
 	await expect.poll(() => db.user.body_log.length).toBe(21);
 	await expect.poll(() => db.user.profile.weight_kg).toBe(88); // Profil folgt wieder dem neuesten Eintrag

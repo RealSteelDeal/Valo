@@ -24,6 +24,8 @@
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Chip from '$lib/Chip.svelte';
+	import EmptyState from '$lib/EmptyState.svelte';
+	import SearchX from '@lucide/svelte/icons/search-x';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 
@@ -136,7 +138,7 @@
 				<Chip class="chip" pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}>{g.label}</Chip>
 			{/each}
 		</div>
-		<ul class="list card">
+		{#if found.length}<ul class="list card">
 			{#each found as e (e.id || e.key)}
 				{@const fl = flagOf(e)}
 				<li>
@@ -145,10 +147,17 @@
 						<Info class="ii" aria-hidden="true" />
 					</button>
 				</li>
-			{:else}
-				<li class="none">Keine Übung zu diesen Filtern.</li>
 			{/each}
-		</ul>
+		</ul>{:else}
+			<!-- Leerzustand klein wie in der Übungsauswahl (S22): Satz und Aktion -->
+			<EmptyState icon={SearchX} size="small" text={query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'} class="none" data-testid="uebungen-leer">
+				{#if query.trim()}
+					<button class="secondary" onclick={() => (editing = { exercise: null, name: query.trim(), kind: kind || 'kraft' })}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>
+				{:else}
+					<button class="secondary" onclick={() => { kind = ''; group = ''; }}>Filter zurücksetzen</button>
+				{/if}
+			</EmptyState>
+		{/if}
 	</section>
 </main>
 
@@ -157,7 +166,7 @@
 <BottomSheet open={!!editing} onclose={() => (editing = null)} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
 	{#if editView}
 		{#key editView}
-			<ExerciseForm exercise={editView.exercise} onsaved={saved} oncancel={() => (editing = null)} />
+			<ExerciseForm exercise={editView.exercise} name={editView.name || ''} kind={editView.kind || 'kraft'} onsaved={saved} oncancel={() => (editing = null)} />
 		{/key}
 	{/if}
 </BottomSheet>

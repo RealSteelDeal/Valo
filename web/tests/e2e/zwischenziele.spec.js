@@ -151,7 +151,8 @@ for (const scheme of ['light', 'dark']) {
 		await login(page);
 		await page.goto('/koerper');
 
-		const top = page.locator('section:has(#mile-title) > ol.steps > li');
+		await page.locator('#zwischenziele > summary').click(); // Akkordeon (V9)
+		const top = page.locator('ol.steps.top > li');
 		await expect(top).toHaveCount(5);
 		await expect(top.nth(0)).toContainText(/122–118\s*kg\s*3 Zwischenziele erreicht/);
 		await expect(top.nth(1)).toContainText(/116\s*kg\s*erreicht am/);
@@ -208,5 +209,6 @@ test('Ziel laut Kachel erreicht (letzter Eintrag), Ø noch darüber: keine Unter
 	await expect(kpi(page, 'Ziel')).toContainText('erreicht');
 	await expect(page.locator('ol.steps li.next')).toContainText('78');
 	await expect(page.locator('.nextmile')).toHaveCount(0);
-	await expect(page.getByText('Erreicht zählt, sobald Ø 7 Tage den Wert erreicht.')).toBeVisible();
+	await page.locator('#zwischenziele > summary').click(); // Akkordeon (V9)
+	await expect(page.getByText(/Erreicht zählt, sobald Ø 7 Tage den Wert erreicht\./)).toBeVisible();
 });

@@ -7,7 +7,7 @@ import { resetPassword, registerAccount, registerPrecheck } from '../../src/lib/
 import { readRegDraft, writeRegDraft, clearRegDraft, REG_DRAFT } from '../../src/lib/regDraft.js';
 import { deviceOwner } from '../../src/lib/account.js';
 import {
-	CODE_ALPHABET, normalizeCode, formatCode, spellCode, validText, inviteLink, shareText, lockReasons, canInvite, freeText,
+	CODE_ALPHABET, normalizeCode, formatCode, spellCode, validText, inviteLink, shareText, lockReasons, canInvite, freeText, freeOfText,
 	showInvites, inviteTeaser, inviteRows, inviteError, resetError, RESET_SAVED, registerError, REGISTER_SAVED, codeFromHash, checkInvite
 } from '../../src/lib/invite.js';
 
@@ -45,7 +45,7 @@ const list = (x = {}) => ({ quota: 5, free: 5, can_reset: true, open: false, ope
 test('Sperrgründe: Registrierung zu, Betreiberangaben fehlen, Kontingent leer, offline', () => {
 	assert.equal(lockReasons(list()).length, 2);
 	assert.match(lockReasons(list())[0], /noch nicht registrieren/);
-	assert.match(lockReasons(list({ open: true }))[0], /Betreiberangaben/);
+	assert.match(lockReasons(list({ open: true }))[0], /Angaben für die Datenschutzerklärung/);
 	assert.deepEqual(lockReasons(list({ open: true, operator_ok: true })), []);
 	assert.match(lockReasons(list({ open: true, operator_ok: true, free: 0 }))[0], /Keine Einladung mehr frei/);
 	assert.deepEqual(lockReasons(list(), false), ['Braucht Netz.']);
@@ -62,7 +62,10 @@ test('Akkordeon nur mit Kontingent, Einladungen bzw. ohne Stand beim Bestandskon
 	assert.equal(showInvites(list({ quota: 0, free: 0 }), true), false);
 	assert.equal(showInvites(list({ quota: 0, free: 0, invites: [{ id: 'a', state: 'used' }] }), false), true);
 	assert.equal(inviteTeaser(list()), 'Einladen noch nicht freigeschaltet');
-	assert.equal(inviteTeaser(list({ open: true, free: 2, invites: [{ state: 'used' }] })), '2 Einladungen frei · 1 eingeladen');
+	assert.equal(inviteTeaser(list({ open: true, operator_ok: true, free: 2, invites: [{ state: 'used' }] })), '2 Einladungen frei · 1 eingeladen');
+	assert.equal(inviteTeaser(list({ open: true, operator_ok: false, free: 5 })), 'Einladen noch nicht möglich');
+	assert.equal(freeOfText(3, 5), '3 von 5 Einladungen frei');
+	assert.equal(freeOfText(0, 1), '0 von 1 Einladung frei');
 	assert.match(inviteTeaser(null, false), /braucht Netz/);
 });
 

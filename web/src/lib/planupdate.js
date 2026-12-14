@@ -706,19 +706,34 @@ function s14(c) {
 	const ist = weeks.map((w) => entriesVolume(w.entries, c.exercises, { from: w.start, to: w.end }));
 	const causes = ['S4', 'S9', 'S12'].filter((s) => c.fired.has(s));
 	const causeText = causes.length ? ` Ursache eher: ${causes.map((s) => ({ S4: 'Kraft ausgefallen', S9: 'oft „Wenig Zeit?“', S12: 'Blöcke weggelassen' })[s]).join(', ')}.` : ' Ursache eher Zeit oder Ausfälle, keine zusätzlichen Sätze.';
-	const out = [];
+	const hits = [];
 	const check = (g, plan, value, min) => {
 		const vals = ist.map(value);
 		const low = vals.filter((v) => v < min).length;
 		if (!(plan >= min) || low < HITS) return;
-		out.push(row('S14', { id: g, cat: 'plan', label: 'Hinweis', title: `${groupLabel(g)}: weniger Sätze als geplant`,
-			reason: `In ${low} von ${vals.length} Wochen unter ${min} Sätzen (Plan ${fmtSets(plan)}).${causeText}`,
-			lines: weeks.map((w, i) => `Woche ab ${dm(w.start)}: ${fmtSets(vals[i])} Sätze`), note: 'Gezählt werden Arbeitssätze, Hauptmuskel 1, weitere Muskeln 0,5.', sources: [11, 1, 9, 'G'] }));
+		hits.push({ g, plan, vals, low, min });
 	};
 	const focus = new Set(c.coach.focus || []);
 	for (const g of MAJOR_GROUPS) if (!focus.has(g)) check(g, c.volume.groups[g]?.sets || 0, (v) => v.groups[g]?.sets || 0, GROUP_MIN);
 	for (const g of focus) check(g, c.volume.focus[g]?.sets || 0, (v) => v.focus[g]?.sets || 0, FOCUS_SETS);
-	return out;
+	if (!hits.length) return [];
+	const note = `Gezählt werden Arbeitssätze, Hauptmuskel 1, weitere Muskeln 0,5. Als Mindestmaß gelten ${GROUP_MIN} Sätze je Gruppe und Woche, bei einem Schwerpunkt ${FOCUS_SETS}.`;
+	const sources = [11, 1, 9, 'G'];
+	if (hits.length === 1) {
+		const { g, plan, vals, low, min } = hits[0];
+		return [row('S14', { id: g, cat: 'plan', label: 'Hinweis', title: `${groupLabel(g)}: weniger Sätze als geplant`,
+			reason: `In ${low} von ${vals.length} Wochen unter ${min} Sätzen (Plan ${fmtSets(plan)}).${causeText}`,
+			lines: weeks.map((w, i) => `Woche ab ${dm(w.start)}: ${fmtSets(vals[i])} Sätze`), note, sources })];
+	}
+	// Mehrere Gruppen mit derselben Ursache: eine Zeile statt einer je Gruppe (S17 der Prüfung 14. 12. 2026, Ebene-1-Regel 9)
+	const lows = hits.map((h) => h.low);
+	const n = weeks.length;
+	const when = Math.min(...lows) === n ? `In allen ${n} Wochen` : `In ${Math.min(...lows) === Math.max(...lows) ? lows[0] : `${Math.min(...lows)}–${Math.max(...lows)}`} von ${n} Wochen`;
+	const names = hits.map((h) => groupLabel(h.g));
+	const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : names[0];
+	return [row('S14', { id: 'gruppen', cat: 'plan', label: 'Hinweis', title: `${list}: weniger Sätze als geplant`,
+		reason: `${when} unter dem Mindestmaß.${causeText}`,
+		lines: [`Wochen ab ${weeks.map((w) => dm(w.start)).join(' · ')}`, ...hits.map((h) => `${groupLabel(h.g)}: ${h.vals.map(fmtSets).join(' · ')} Sätze (Plan ${fmtSets(h.plan)}, mindestens ${h.min})`)], note, sources })];
 }
 
 // ---------- S15, S16, S17: Sätze im Plan ----------

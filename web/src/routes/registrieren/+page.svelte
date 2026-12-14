@@ -147,7 +147,7 @@
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
 			<div class="rgbar">
 				{#if !online}<p class="off" role="status"><CloudOff aria-hidden="true" />Zum Anlegen brauchst du Netz.</p>{/if}
-				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Prüft …' : 'Weiter'}</button>
+				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Prüft …' : 'Code prüfen'}</button>
 				<button type="button" class="tl-textbtn" onclick={cancel}>Abbrechen</button>
 			</div>
 		</form>

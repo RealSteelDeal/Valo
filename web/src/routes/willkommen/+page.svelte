@@ -729,7 +729,7 @@
 				<div class="ob-q">
 					<p class="ob-qhead"><b>Einschränkungen</b>{@render info('res', 'Einschränkungen')}</p>
 					{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
-					<p class="ob-small">Speichert sofort.</p>
+					<p class="ob-small">Einschränkungen speichert die App gleich – auch wenn du danach überspringst.</p>
 					{#if showLegacyCard(coachV)}
 						<div class="ob-rest">
 							<b>Vorschlag: Schulter · operiert</b>

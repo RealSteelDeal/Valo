@@ -13,11 +13,12 @@ test('F8 Bestandskonto: „Freunde“ sichtbar, Einladen gesperrt mit Grund, sol
 	const db = await mockApi(page);
 	await login(page);
 	const acc = await openSetting(page, 'freunde');
-	await expect(acc.locator(':scope > summary')).toContainText('5 Einladungen frei');
+	await expect(acc.locator(':scope > summary')).toContainText('Einladen noch nicht möglich');
+	await expect(acc).toContainText('5 von 5 Einladungen frei');
 	await expect(acc).toContainText('Ihr seht gegenseitig nichts');
 	await expect(acc.getByRole('button', { name: 'Freund einladen' })).toBeDisabled();
 	await expect(acc).not.toContainText('Eingeladene können sich noch nicht registrieren');
-	await expect(acc).toContainText('Betreiberangaben');
+	await expect(acc).toContainText('Angaben für die Datenschutzerklärung');
 	// der Server sperrt ebenso
 	const r = await page.evaluate(async () => (await fetch('/api/invite', { method: 'POST', headers: { Authorization: JSON.parse(localStorage.pocketbase_auth).token } })).status);
 	expect(r).toBe(409);
@@ -30,7 +31,7 @@ test('F7 Schalter zu (wie RegistrationOpen false): beide Gründe', async ({ page
 	const acc = await openSetting(page, 'freunde');
 	await expect(acc.locator(':scope > summary')).toContainText('Einladen noch nicht freigeschaltet');
 	await expect(acc).toContainText('Eingeladene können sich noch nicht registrieren');
-	await expect(acc).toContainText('Betreiberangaben');
+	await expect(acc).toContainText('Angaben für die Datenschutzerklärung');
 });
 
 test('F7 neues Konto ohne Kontingent: kein Akkordeon „Freunde“', async ({ page }) => {
@@ -70,7 +71,7 @@ test('F7 Einladen (Registrierung offen, Betreiber gesetzt): Code einmal sichtbar
 	// Liste ohne Code, Kontingent erschöpft
 	await expect(acc.locator('ul.rows')).toContainText('Offen');
 	await expect(acc.locator('ul.rows')).not.toContainText(text);
-	await expect(acc).toContainText('0 Einladungen frei');
+	await expect(acc).toContainText('0 von 1 Einladung frei');
 	await expect(acc.getByRole('button', { name: 'Freund einladen' })).toBeDisabled();
 	await expect(acc).toContainText('Keine Einladung mehr frei');
 	// Widerrufen: Rückfrage im Sheet, danach wieder frei
