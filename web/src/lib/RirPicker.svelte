@@ -45,7 +45,7 @@
 	</div>
 	<div class="rgrid" role="radiogroup" use:radioGroup aria-label={label}>
 		{#each RIR_OPTIONS as v (v)}
-			<button type="button" role="radio" aria-checked={cur === v} aria-label="{v >= 4 ? '4 oder mehr' : v} in Reserve" onclick={() => pickRir(v)}>{v >= 4 ? '4+' : v}</button>
+			<button type="button" role="radio" aria-checked={cur === v} aria-label="{v >= 4 ? '4+: 4 oder mehr' : v} in Reserve" onclick={() => pickRir(v)}>{v >= 4 ? '4+' : v}</button>
 		{/each}
 	</div>
 	{#if compact}

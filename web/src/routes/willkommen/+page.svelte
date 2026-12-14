@@ -548,10 +548,10 @@
 
 <main class="ob" data-step={ready ? step : undefined} data-dir={dir || undefined} data-onboarding={mode} aria-busy={!ready}>
 	{#if ready && coachLocked}
-		<PageHeader title="Plan einrichten" back={() => goto('/', { replaceState: true })} />
+		<PageHeader docTitle={false} title="Plan einrichten" back={() => goto('/', { replaceState: true })} />
 		<LockedNote text="Fragen und Planvorschlag brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else if ready}
-		<PageHeader title={TITLES[step]} back={step === 'willkommen' || step === 'fertig' ? undefined : back} bar={false} class="ob-head" />
+		<PageHeader docTitle={false} title={TITLES[step]} back={step === 'willkommen' || step === 'fertig' ? undefined : back} bar={false} class="ob-head" />
 		{#if prog}
 			<!-- Eine Zählung (G-W7/K6): Etappen wie auf „Willkommen“, der Balken je Etappe ein Abschnitt -->
 			<div class="ob-top">
@@ -626,7 +626,7 @@
 		{:else if step === 'training'}
 			<section class="ob-body">
 				<div class="ob-q">
-					<p class="ob-qhead" id="ob-exp"><b>Wie lange trainierst du schon Kraft?</b>{@render info('exp', 'Erfahrung')}</p>
+					<p class="ob-qhead"><b id="ob-exp">Wie lange trainierst du schon Kraft?</b>{@render info('exp', 'Erfahrung')}</p>
 					{@render why('Danach richtet sich die Vorgabe für die Zahl der Kraft-Einheiten [2]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
 					<div class="ob-cards" role="radiogroup" use:radioGroup aria-labelledby="ob-exp">
 						{#each EXPERIENCE as o (o.key)}
@@ -655,7 +655,7 @@
 		{:else if step === 'ziele'}
 			<section class="ob-body">
 				<div class="ob-q">
-					<p class="ob-qhead" id="ob-goal"><b>Was ist dir wichtig?</b>{@render info('goal', 'Ziele')}</p>
+					<p class="ob-qhead"><b id="ob-goal">Was ist dir wichtig?</b>{@render info('goal', 'Ziele')}</p>
 					{@render why('Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77].', 'goal')}
 					<div class="ob-chips ob-wrap" role="group" aria-labelledby="ob-goal">
 						{#each GOALS as g (g.key)}
@@ -680,7 +680,7 @@
 						{#each chosenGoals as g (g.key)}
 							<div class="ob-goalrow">
 								<span id="og-{g.key}">{g.label}</span>
-								<Segment size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="og-{g.key}" optionLabel={(w) => `${g.label}: ${w.label}`} onchange={(k) => (form.goals[g.key] = k)} />
+								<Segment size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="og-{g.key}" optionLabel={(w) => `${w.label}: ${g.label}`} onchange={(k) => (form.goals[g.key] = k)} />
 							</div>
 						{/each}
 					</Disclosure>
@@ -720,14 +720,14 @@
 			</section>
 		{:else if step === 'gesundheit'}
 			<section class="ob-body">
-				<div class="ob-q">
-					<p class="ob-qhead"><b>Gibt es gesundheitliche Gründe (z.&nbsp;B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</b>{@render info('med', 'Gesundheit')}</p>
+				<div class="ob-q" role="group" aria-labelledby="ob-med">
+					<p class="ob-qhead"><b id="ob-med">Gibt es gesundheitliche Gründe (z.&nbsp;B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</b>{@render info('med', 'Gesundheit')}</p>
 					{@render why('Diese Punkte sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
 					<Segment options={CLEARANCE} value={form.medical_clearance} label="Ärztlich zu klären" size="sm" deselect onchange={(k) => (form.medical_clearance = k)} />
 					{#if form.medical_clearance === 'ja'}<Message kind="info" text="Bitte vor intensivem Training ärztlich klären. Der Plan bleibt ein Vorschlag." />{/if}
 				</div>
-				<div class="ob-q">
-					<p class="ob-qhead"><b>Einschränkungen</b>{@render info('res', 'Einschränkungen')}</p>
+				<div class="ob-q" role="group" aria-labelledby="ob-res">
+					<p class="ob-qhead"><b id="ob-res">Einschränkungen</b>{@render info('res', 'Einschränkungen')}</p>
 					{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
 					<p class="ob-small">Einschränkungen speichert die App gleich – auch wenn du danach überspringst.</p>
 					{#if showLegacyCard(coachV)}

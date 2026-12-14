@@ -535,7 +535,7 @@
 
 {#snippet routineSub()}
 	<!-- „Ändern“ (Name „Routine ändern“, enthält den sichtbaren Text, WCAG 2.5.3) im Untertitel statt als eingerückter Link (Einfach 3.3) -->
-	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Routine ändern" onclick={() => otherRoutine()}>Ändern</button></p>
+	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Ändern: Routine" onclick={() => otherRoutine()}>Ändern</button></p>
 {/snippet}
 
 <main onfocusout={leave}>
@@ -654,7 +654,7 @@
 						{@const lb = labels[j]}
 						{@const effort = effortText(s)}
 						<div class="set" class:timed={ex.tracking === 'time'}>
-							<button class="no" class:typed={!!s.type} aria-label="{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}<ChevronRight class="nochev" aria-hidden="true" /></span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
+							<button class="no" class:typed={!!s.type} aria-label="{lb.long.startsWith(lb.short) ? '' : `${lb.short}: `}{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}<ChevronRight class="nochev" aria-hidden="true" /></span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
 							{#if ex.tracking === 'time'}
 								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" data-field={`sec.${i}.${j}`} aria-invalid={!!show(`sec.${i}.${j}`)} />
 								<span class="unit">s +</span>

@@ -11,7 +11,7 @@ const PLAN = [
 ];
 const byDay = (plan = []) => [...plan].sort((a, b) => a.day - b.day);
 const sheet = (page, name) => page.getByRole('dialog', { name, exact: true });
-const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`– ${name}:`) });
+const dayRow = (page, name) => page.getByRole('radio', { name: new RegExp(`– ${name}:`) });
 
 async function openAB(page) {
 	await page.goto('/plan');

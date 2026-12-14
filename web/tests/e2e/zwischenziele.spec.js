@@ -38,7 +38,7 @@ test('Ziel setzen: Start aus Ø 7 Tage, Liste, Linien im Diagramm und Unterzeile
 	await expect(steps.nth(2)).toContainText(/76\s*kg\s*Ziel/);
 	await expect(page.getByRole('heading', { name: 'Zwischenziele' })).toBeVisible();
 
-	const chart = page.getByRole('img', { name: 'Gewicht im Verlauf' });
+	const chart = page.getByRole('img', { name: /^Gewicht im Verlauf/ });
 	// Im Diagramm nur das nächste Zwischenziel (noch keins erreicht), die übrigen stehen in der Liste.
 	await expect(chart.locator('line.mark')).toHaveCount(1);
 	await expect(chart.locator('text.marktx')).toHaveText(['Zwischenziel 80 kg']);
@@ -80,7 +80,7 @@ test('Erreicht über Ø 7 Tage: Hinweis einmal, nicht nach Neuladen, bleibt in L
 	await expect(steps.nth(1)).toContainText('78');
 	await expect(steps.nth(1)).toHaveClass(/next/);
 	// Diagramm: das zuletzt erreichte und das nächste Zwischenziel
-	const chart = page.getByRole('img', { name: 'Gewicht im Verlauf' });
+	const chart = page.getByRole('img', { name: /^Gewicht im Verlauf/ });
 	await expect(chart.locator('line.mark')).toHaveCount(2);
 	await expect(chart.locator('line.mark.reached')).toHaveCount(1);
 
@@ -116,7 +116,7 @@ test('Ziel anderswo geändert (älterer Client, anderes Gerät): beim Öffnen ne
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.body_more.goal).toBeUndefined();
 	await expect(page.locator('ol.steps')).toHaveCount(0);
-	await expect(page.getByRole('img', { name: 'Gewicht im Verlauf' }).locator('line.mark')).toHaveCount(0);
+	await expect(page.getByRole('img', { name: /^Gewicht im Verlauf/ }).locator('line.mark')).toHaveCount(0);
 });
 
 test('Ohne Netz: Ziel setzen zeigt die Zwischenziele sofort, Start wird später hochgeladen', async ({ page, context }) => {
@@ -164,7 +164,7 @@ for (const scheme of ['light', 'dark']) {
 		await top.nth(3).getByText('Weitere Zwischenziele (11)').click();
 		await expect(top.nth(3).locator('ol.steps li').first()).toContainText(/112\s*kg\s*danach/);
 
-		const chart = page.getByRole('img', { name: 'Gewicht im Verlauf' });
+		const chart = page.getByRole('img', { name: /^Gewicht im Verlauf/ });
 		await chart.scrollIntoViewIfNeeded();
 		await expect(chart.locator('line.mark')).toHaveCount(2);
 		// Keine Beschriftung überlappt eine andere, den Endwert, eine Linie oder die Daten (Punkte).

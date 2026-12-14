@@ -336,7 +336,7 @@
 {/snippet}
 
 <main class="coachpage" class:withbar={barShown} class:witherr={barShown && dirty && hasErr}>
-	<PageHeader title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig." class="phead" />
+	<PageHeader docTitle={false} title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig." class="phead" />
 	{#if coachLocked}
 		<LockedNote text="Dein Trainingsprofil mit den Einschränkungen ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else}
@@ -386,7 +386,7 @@
 					{#each chosenGoals as g (g.key)}
 						<div class="goalrow">
 							<span class="gl" id="g-{g.key}">{g.label}</span>
-							<Segment class="gseg" size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="g-{g.key}" optionLabel={(w) => `${g.label}: ${w.label}`} onchange={(k) => (form.goals[g.key] = k)} />
+							<Segment class="gseg" size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="g-{g.key}" optionLabel={(w) => `${w.label}: ${g.label}`} onchange={(k) => (form.goals[g.key] = k)} />
 						</div>
 					{/each}
 				</Disclosure>

@@ -97,7 +97,7 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	// Bearbeiten im Sheet: „Arm über Schulterhöhe“ auf Meiden
 	await card.getByRole('button', { name: 'Bearbeiten' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Einschränkung' });
-	await sheet.getByRole('radio', { name: /^Arm über Schulterhöhe.*: Meiden$/ }).click();
+	await sheet.getByRole('radio', { name: /^Meiden: Arm über Schulterhöhe/ }).click();
 	await sheet.getByRole('button', { name: 'Übernehmen', exact: true }).click();
 	await expect.poll(() => coachPatches(db).at(-1).restrictions[0].avoid).toContain('overhead');
 	expect(coachPatches(db).at(-1).restrictions[0].ask).not.toContain('overhead');
@@ -137,7 +137,7 @@ test('Neue Einschränkung: Vorschläge des Bereichs vorgewählt, Notiz', async (
 	await sheet.getByRole('radio', { name: 'Knie' }).click();
 	await expect(sheet.getByRole('button', { name: 'Übernehmen', exact: true })).toBeEnabled();
 	await expect(sheet.getByRole('radio', { name: 'Chronisch' })).toHaveAttribute('aria-checked', 'false');
-	await expect(sheet.getByRole('radio', { name: /^Tiefe Kniebeugung unter Last: Hinweis$/ })).toHaveAttribute('aria-checked', 'true');
+	await expect(sheet.getByRole('radio', { name: /^Hinweis: Tiefe Kniebeugung unter Last$/ })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('radio', { name: 'Links' }).click();
 	await sheet.getByRole('radio', { name: 'Chronisch' }).click();
 	await sheet.getByText('Notiz (optional)').click();
@@ -481,9 +481,9 @@ test('Ziele: Chips mit Häkchen, Gewichten aufklappbar, Zielgewicht-Zeile, Tease
 	await expect(goal.locator('[data-weight-line]')).toBeVisible();
 	await expect(goal.locator('[data-weight-line]')).not.toContainText('90');
 	await goal.getByText('Gewichten').click();
-	await expect(goal.getByRole('radio', { name: 'Kraft: sehr wichtig' })).toHaveAttribute('aria-checked', 'true');
-	await expect(goal.getByRole('radio', { name: 'Kraft: keine Angabe' })).toHaveCount(0);
-	await goal.getByRole('radio', { name: 'Gewicht: am wichtigsten' }).click();
+	await expect(goal.getByRole('radio', { name: 'sehr wichtig: Kraft' })).toHaveAttribute('aria-checked', 'true');
+	await expect(goal.getByRole('radio', { name: 'keine Angabe: Kraft' })).toHaveCount(0);
+	await goal.getByRole('radio', { name: 'am wichtigsten: Gewicht' }).click();
 	await expect(page.locator('#q-goal > summary')).toContainText('Gewicht · Kraft');
 	await saveBtn(page).click();
 	await expect.poll(() => coachPatches(db).at(-1)?.goals).toEqual([{ key: 'kraft', weight: 2 }, { key: 'gewicht', weight: 3 }]);

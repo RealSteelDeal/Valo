@@ -63,7 +63,7 @@ test('Menü ⋯: Hilfe, Verlauf und Notiz und Gewichtsschritt; „+“ mit Aufw�
 	const bp = item(page, 'Beinpresse');
 	// kein Hilfe-Knopf auf der Übungskarte
 	await expect(bp.getByRole('button', { name: 'Hilfe zu Beinpresse' })).toHaveCount(0);
-	await cardMenu(page, 'Beinpresse', 'Hilfe zu Beinpresse');
+	await cardMenu(page, 'Beinpresse', 'Hilfe zur Übung: Beinpresse');
 	await expect(page.getByRole('dialog', { name: 'Beinpresse' }).getByRole('heading', { name: "So geht's" })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await cardMenu(page, 'Beinpresse', 'Kleinster Gewichtsschritt');

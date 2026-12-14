@@ -570,7 +570,7 @@
 					<ul class="grid pickgrid" aria-label="Auswahl für den Vergleich">
 						{#each shownCmp as p (p.key)}
 							<li>
-								<button class="tile" use:lazy={p} aria-pressed={pair.includes(p.key)} onclick={() => choose(p)} aria-label="Foto vom {longDate(p.date)}">
+								<button class="tile" use:lazy={p} aria-pressed={pair.includes(p.key)} onclick={() => choose(p)} aria-label="{shortDate(p.date, today())}: Foto vom {longDate(p.date)}">
 									{#if thumbs[tid(p)]}<img src={thumbs[tid(p)]} alt="" />{/if}
 									{#if pair.includes(p.key)}<span class="mark"><Check aria-hidden="true" /></span>{/if}
 									<span class="date">{shortDate(p.date, today())}</span>

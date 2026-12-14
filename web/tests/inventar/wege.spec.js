@@ -241,7 +241,7 @@ test('W4 Bearbeiten und Nachtragen', async ({ page }) => {
 	const save = page.getByRole('button', { name: /Änderungen speichern|speichern/i }).first();
 	if (await save.count()) { await save.click(); await page.waitForTimeout(800); await snap(page, 'w4-4-nach-speichern'); }
 	await page.goto('/verlauf?tab=einheiten');
-	await page.getByRole('link', { name: 'Einheit nachtragen' }).click();
+	await page.getByRole('link', { name: 'Nachtragen: Einheit' }).click();
 	await page.waitForTimeout(500);
 	await snap(page, 'w4-5-nachtragen-1');
 	await page.getByLabel('Datum und Startzeit').fill('2026-12-14T17:00').catch(() => {});

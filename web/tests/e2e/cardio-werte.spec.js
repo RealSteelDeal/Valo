@@ -29,7 +29,7 @@ test('Timer-Karte: Felder des Crosstrainers, „Zuletzt …“ wird erst mit „
 	const last = step.locator('.lastline');
 	await expect(last).toContainText('Zuletzt: Stufe 8');
 	await expect(last).not.toContainText('1.400');
-	await last.getByRole('button', { name: /Werte von zuletzt übernehmen/ }).click();
+	await last.getByRole('button', { name: /^Übernehmen: Werte von zuletzt/ }).click();
 	await expect(step.getByRole('textbox', { name: /^Stufe / })).toHaveValue('8');
 	await expect(step.getByRole('textbox', { name: /^Watt / })).toHaveValue('130');
 	await expect(last).toHaveCount(0);

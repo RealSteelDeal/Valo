@@ -21,7 +21,7 @@
 
 <div class="stepper" role="group" aria-label={label}>
 	{#each big as d (d)}
-		<button type="button" class="stp" aria-label="{label}: {unitText(d)} weniger" disabled={ok && n <= min} onclick={() => add(-d)}>
+		<button type="button" class="stp" aria-label="{steps.length === 1 ? '' : `−${d}: `}{label}: {unitText(d)} weniger" disabled={ok && n <= min} onclick={() => add(-d)}>
 			{#if steps.length === 1}<Minus aria-hidden="true" />{:else}−{d}{/if}
 		</button>
 	{/each}
@@ -30,7 +30,7 @@
 		{#if unit}<span class="unit" aria-hidden="true">{unit}</span>{/if}
 	</label>
 	{#each small as d (d)}
-		<button type="button" class="stp" aria-label="{label}: {unitText(d)} mehr" disabled={ok && n >= max} onclick={() => add(d)}>
+		<button type="button" class="stp" aria-label="{steps.length === 1 ? '' : `+${d}: `}{label}: {unitText(d)} mehr" disabled={ok && n >= max} onclick={() => add(d)}>
 			{#if steps.length === 1}<Plus aria-hidden="true" />{:else}+{d}{/if}
 		</button>
 	{/each}

@@ -132,7 +132,7 @@
 <svelte:head><title>Konto anlegen · Valo</title></svelte:head>
 
 <main class="reg" data-step={step}>
-	<PageHeader title="Konto anlegen" back="/" backLabel="Zurück zur Anmeldung" sub={step === 'form' && invite ? `Einladung${invite.inviter ? ` von ${invite.inviter}` : ''} · gültig bis ${fmtDay(invite.expires)}` : 'Nur mit Einladungscode'} />
+	<PageHeader docTitle={false} title="Konto anlegen" back="/" backLabel="Zurück zur Anmeldung" sub={step === 'form' && invite ? `Einladung${invite.inviter ? ` von ${invite.inviter}` : ''} · gültig bis ${fmtDay(invite.expires)}` : 'Nur mit Einladungscode'} />
 
 	{#if authed}
 		<Message kind="info" text="Du bist schon angemeldet. Ein neues Konto legst du an, nachdem du dich abgemeldet hast (Einstellungen, Bereich „Konto“)." />

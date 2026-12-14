@@ -3,8 +3,8 @@
 /** Tabs (Verschlanken V20 b, N24): Start · Plan · Verlauf · Körper · Einstellungen. */
 export const TAB_PATHS = ['/', '/plan', '/verlauf', '/koerper', '/einstellungen'];
 /**
- * Unterseiten mit Tab-Leiste (Übungen /plan/uebungen, Fortschrittsfotos /koerper/fotos); sie gehören zu dem
- * Tab, von dem aus sie geöffnet wurden. Ohne Tab-Leiste bleiben
+ * Unterseiten mit Tab-Leiste (Übungen /plan/uebungen, Fortschrittsfotos /koerper/fotos); hervorgehoben ist ihr
+ * Eltern-Tab (Pfad-Anfang), auch direkt geöffnet oder neu geladen (Prüfung 14. 12. 2026, S20/V39). Ohne Tab-Leiste bleiben
  * Seiten mit eigener Aktionsleiste unten: Routineneditor (/plan/routine), „Plan aktualisieren“ (/plan/aktualisieren),
  * Einheit, Bearbeiten/Nachtragen, Aktivität eintragen (/koerper/aktivitaet), Trainingsprofil, Onboarding (/willkommen) und Einwilligung (/einwilligung, Freunde F6). Ebenfalls ohne:
  * die öffentlichen Seiten /datenschutz, /ueber und /ueber/lizenzen (auch ohne Anmeldung erreichbar) und die Bildnachweise.
@@ -27,15 +27,21 @@ export const showsTabs = (path) => {
 	return TAB_PATHS.includes(p) || SUB_PATHS.includes(p) || p in ALIAS_PATHS;
 };
 
+/** Eltern-Tab eines Pfads: der längste Tab-Pfad, mit dem er beginnt (`/plan/uebungen` → `/plan`), sonst Start. */
+export const parentTab = (path) => {
+	const p = normPath(path);
+	return TAB_PATHS.filter((t) => t !== '/' && (p === t || p.startsWith(`${t}/`))).sort((a, b) => b.length - a.length)[0] || '/';
+};
+
 /**
- * Hervorgehobener Tab: auf einer Tab-Seite diese, auf einer Unterseite der zuletzt besuchte Tab
- * (wie unter iOS), ohne einen (direkt geöffnet, neu geladen) „Start“ – dorthin führt auch „Zurück“.
+ * Hervorgehobener Tab: auf einer Tab-Seite diese, bei alten Pfaden ihr Ziel, auf einer Unterseite ihr Eltern-Tab
+ * (S20/V39: vorher der zuletzt besuchte Tab, direkt geöffnet „Start“).
  */
-export function activeTab(path, lastTab = null) {
+export function activeTab(path) {
 	const p = normPath(path);
 	if (TAB_PATHS.includes(p)) return p;
 	if (p in ALIAS_PATHS) return ALIAS_PATHS[p];
-	if (SUB_PATHS.includes(p)) return TAB_PATHS.includes(lastTab) ? lastTab : '/';
+	if (SUB_PATHS.includes(p)) return parentTab(p);
 	return null;
 }
 

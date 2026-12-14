@@ -123,7 +123,7 @@ test('Einheit: Zone 2 draußen zeigt die Aktivität statt der Studiogeräte, Dra
 	// Gerät aus der Vorgabe gesetzt: eine Zeile mit „Aktivität ändern“ statt der Auswahl (E8); der Name steht schon im
 	// Kartentitel und nicht ein zweites Mal in der Zeile (Review E8, keine Dublette)
 	await expect(step.locator('.actline')).toHaveText('Aktivität ändern');
-	await step.getByRole('button', { name: /^Aktivität .* ändern: Gehen \(draußen\)$/ }).click();
+	await step.getByRole('button', { name: /^(Aktivität ändern|Ändern): Aktivität .*, Gehen \(draußen\)$/ }).click();
 	await expect(step.getByRole('radiogroup', { name: /^Aktivität/ }).getByRole('radio').first()).toHaveText('Gehen (draußen)');
 	await step.getByRole('radio', { name: 'Laufen (draußen)' }).click();
 	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Laufen (draußen)');
@@ -241,9 +241,9 @@ test('/plan/uebungen: Meiden-Markierung und Gerät wie im Picker (Bestandskonto)
 	await page.keyboard.press('Escape');
 	await page.goto('/plan/uebungen');
 	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('Bankdrücken (Kurzhantel)');
-	const row = page.getByRole('button', { name: /^Hilfe zu Bankdrücken \(Kurzhantel\)/ });
+	const row = page.getByRole('button', { name: /^Bankdrücken \(Kurzhantel\): Hilfe/ });
 	await expect(row).toContainText('Meiden (Schulter)');
-	await expect(row).toHaveAccessibleName('Hilfe zu Bankdrücken (Kurzhantel) – Meiden (Schulter)');
+	await expect(row).toHaveAccessibleName('Bankdrücken (Kurzhantel): Hilfe – Meiden (Schulter)');
 	await expect(row.locator('small').first()).toHaveText(meta);
 	expect(meta).toContain('Kurzhantel');
 	const own = page.locator('.orow', { hasText: 'Dips am Barren' });

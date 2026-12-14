@@ -178,7 +178,7 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 test('Nachtragen: Abzweig „Sonstige Aktivität“ führt ins Formular und zurück zur Liste', async ({ page }) => {
 	await setup(page);
 	await page.goto('/verlauf?tab=einheiten');
-	await page.getByRole('link', { name: 'Einheit nachtragen' }).click();
+	await page.getByRole('link', { name: 'Nachtragen: Einheit' }).click();
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
 	await page.getByRole('link', { name: /Sonstige Aktivität/ }).click();
 	await expect(page).toHaveURL(/\/koerper\/aktivitaet\?neu&von=einheiten$/);

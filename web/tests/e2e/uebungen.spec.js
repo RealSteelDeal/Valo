@@ -42,10 +42,10 @@ test('Zeit-Übung: Sekunden erfassen, Stoppuhr übernimmt die gehaltene Zeit, ge
 	await plank.locator('.set[data-set$=":0"]').click();
 	await expect(plank.locator('.set[data-set$=":0"]')).toContainText('40 s');
 
-	await plank.getByRole('button', { name: 'Stoppuhr Plank 2 starten' }).click();
-	await expect(plank.getByRole('button', { name: 'Stoppuhr Plank 2 stoppen und übernehmen' })).toContainText(/0:0[1-9]/, { timeout: 4000 });
+	await plank.getByRole('button', { name: 'Start: Stoppuhr Plank 2' }).click();
+	await expect(plank.getByRole('button', { name: /Stopp: Stoppuhr Plank 2 stoppen und übernehmen$/ })).toContainText(/0:0[1-9]/, { timeout: 4000 });
 	await page.waitForTimeout(1200);
-	await plank.getByRole('button', { name: 'Stoppuhr Plank 2 stoppen und übernehmen' }).click();
+	await plank.getByRole('button', { name: /Stopp: Stoppuhr Plank 2 stoppen und übernehmen$/ }).click();
 	const held = Number(await plank.getByLabel('Sekunden Plank 2', { exact: true }).inputValue());
 	expect(held).toBeGreaterThanOrEqual(2);
 	expect(held).toBeLessThan(15);

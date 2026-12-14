@@ -806,7 +806,7 @@ export async function login(page) {
 	// Ist die heute geplante Einheit schon gespeichert, steht die Routine nur noch an „Nochmal starten“ (Heute erledigt).
 	const name = 'Ganzkörper · Krafttag';
 	// Seit dem Refresh (7. 12.) steht nicht jede Routine auf Start; geladen ist der Katalog, sobald die Zeile „Andere Routine starten“ steht.
-	await page.getByText(name).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).or(page.getByTestId('other-routine')).first().waitFor();
+	await page.getByText(name).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.getByTestId('other-routine')).first().waitFor();
 	// Neues Konto: die Startseite legt die Standardroutinen an und lädt neu; erst danach starten.
 	await page.waitForLoadState('networkidle');
 }
@@ -814,7 +814,8 @@ export async function login(page) {
 /** Routine starten: auf Start (Heute-Karte, „Nochmal starten“), sonst im Tab „Plan“. */
 export async function startRoutine(page, name = 'Ganzkörper · Krafttag') {
 	// Auf Start steht nur die Routine des Tages (Heute bzw. Nochmal); alle anderen startet der Tab „Plan“ (Refresh 7. 12.)
-	const here = page.getByRole('button', { name: `${name} starten`, exact: true }).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).first();
+	// Start: „Starten: <Name>“ bzw. „Nochmal starten: <Name>“; steht der Test schon im Tab „Plan“, dessen Knopf „<Name> starten“
+	const here = page.getByRole('button', { name: `Starten: ${name}`, exact: true }).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.locator('#routinen').getByRole('button', { name: `${name} starten`, exact: true })).first();
 	await here.or(page.getByTestId('other-routine')).first().waitFor();
 	if (await here.isVisible()) return here.click();
 	await page.locator('nav a[href="/plan"]').first().click();
@@ -838,7 +839,7 @@ export async function endTraining(page) {
 
 /**
  * Übungskarte (Verschlanken N18): Hilfe, Verlauf und Notiz, Scheiben und Gewichtsschritt liegen im Menü ⋯ „Mehr zu …“.
- * action = Name des Knopfs im Menü („Hilfe zu Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
+ * action = Name des Knopfs im Menü („Hilfe zur Übung: Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
  */
 export async function cardMenu(page, name, action) {
 	await page.getByRole('button', { name: `Mehr zu ${name}` }).first().click();

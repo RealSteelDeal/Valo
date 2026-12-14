@@ -572,8 +572,8 @@
 		<section class="card entry todayrow" class:flash={entryFx} data-entered="">
 			<PencilLine class="tico" aria-hidden="true" />
 			<p class="ttext">Heute{' '}<b>{todayDay.std.kg != null ? `${fmt(todayDay.std.kg)} kg` : entryText(todayDay)}</b></p>
-			<button type="button" class="tl-textbtn" onclick={() => openForm(today())} aria-label="Heutigen Eintrag ändern">Ändern</button>
-			<button type="button" class="tl-textbtn addday" onclick={() => openForm(yesterday())} aria-label="Anderen Tag eintragen"><Plus aria-hidden="true" />Tag</button>
+			<button type="button" class="tl-textbtn" onclick={() => openForm(today())} aria-label="Ändern: heutiger Eintrag">Ändern</button>
+			<button type="button" class="tl-textbtn addday" onclick={() => openForm(yesterday())} aria-label="Tag: anderen Tag eintragen"><Plus aria-hidden="true" />Tag</button>
 		</section>
 		{#if formMsg}<p class="mute small tmsg" role="status"><OkText text={formMsg.text} ok={formMsg.ok} saved ring={!entryFlashDay} /></p>{/if}
 	{:else}
@@ -631,7 +631,7 @@
 							{#each hidden as x (x.key)}
 								<li in:listIn out:listOut animate:listFlip>
 									<span>{x.label}{#if x.own}{' '}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}</span>
-									<button type="button" class="show" onclick={() => showField(x)} disabled={x.own && ownFull} aria-label="{x.label} wieder zeigen"><Eye aria-hidden="true" />Wieder zeigen</button>
+									<button type="button" class="show" onclick={() => showField(x)} disabled={x.own && ownFull} aria-label="Wieder zeigen: {x.label}"><Eye aria-hidden="true" />Wieder zeigen</button>
 								</li>
 							{/each}
 						</ul>
@@ -768,7 +768,7 @@
 			<ul class="list">
 				{#each [...days].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
 					<li in:listIn out:listOut animate:listFlip>
-						<button onclick={() => openEdit(e)} aria-label="Eintrag vom {fmtDay(e.date)} bearbeiten">
+						<button onclick={() => openEdit(e)} aria-label="{fmtDay(e.date, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}: Eintrag bearbeiten">
 							<span class="txt"><b>{fmtDay(e.date, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}</b><span>{entryText(e)}</span></span>
 							<ChevronRight class="chev" aria-hidden="true" />
 						</button>

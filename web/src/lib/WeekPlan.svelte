@@ -1,7 +1,7 @@
 <script>
 	import { radioGroup } from './radioGroup.js';
 	// Wochenplan als Wochenleiste (Refresh 8. 12. 2026, Mockup „Plan“): sieben Tage wie der Kalender auf Start,
-	// Ruhetage leer. Ein Tipp wählt den Tag (aria-pressed), darunter steht er mit Routine, Uhrzeit, Soll und Dauer und
+	// Ruhetage leer. Ein Tipp wählt den Tag (Radiogruppe mit Pfeiltasten: genau ein Tag gewählt, die Wahl zeigt nur an, speichert nichts; Prüfung S32), darunter steht er mit Routine, Uhrzeit, Soll und Dauer und
 	// „Ändern“ bzw. am Ruhetag „Einheit hinzufügen“; beides öffnet das Sheet des Tages. Jede Änderung geht sofort
 	// an onchange(neuerPlan, text) – die Seite speichert und zeigt „Rückgängig“. Altdaten mit mehreren Einträgen je Tag:
 	// der Tag zeigt den ersten (+1). `minutes(r)` liefert „ca. X min“ der Routine (optional).
@@ -62,10 +62,10 @@
 </script>
 
 <div class="week card" data-week>
-	<ul class="strip" aria-label="Wochenplan">
+	<ul class="strip" role="radiogroup" use:radioGroup aria-label="Wochenplan">
 		{#each all as x (x.day)}
-			<li>
-				<button class:dayrow={!!x.e} class="dday" class:today={x.day === today} aria-pressed={x.day === selDay} data-day={x.day} data-kind={x.kind} onclick={() => (selDay = x.day)} aria-label="{dayShort(x.day)}{x.more > 0 ? ` +${x.more}` : ''} {x.e ? x.e.time : 'Ruhe'} – {WEEKDAYS[x.day]}: {x.e ? `${x.name}${isOptional(x.e) ? ', Bonus' : ''}` : 'Ruhetag'}">
+			<li role="none">
+				<button role="radio" class:dayrow={!!x.e} class="dday" class:today={x.day === today} aria-checked={x.day === selDay} data-day={x.day} data-kind={x.kind} onclick={() => (selDay = x.day)} aria-label="{dayShort(x.day)}{x.more > 0 ? ` +${x.more}` : ''} {x.e ? x.e.time : 'Ruhe'} – {WEEKDAYS[x.day]}: {x.e ? `${x.name}${isOptional(x.e) ? ', Bonus' : ''}` : 'Ruhetag'}">
 					<span class="dl">{dayShort(x.day)}</span>
 					<span class="dot" class:rest={!x.e}>{#if x.e}<KindIcon kind={x.kind} size="xs" />{/if}{#if x.more > 0}<span class="more">+{x.more}</span>{/if}</span>
 					<span class="dt">{x.e ? x.e.time : 'Ruhe'}</span>
@@ -85,7 +85,7 @@
 				{/if}
 			</span>
 			{#if sel.e}
-				<button class="secondary chg" onclick={openSel} aria-label="{WEEKDAYS[sel.day]} ändern">Ändern</button>
+				<button class="secondary chg" onclick={openSel} aria-label="Ändern: {WEEKDAYS[sel.day]}">Ändern</button>
 			{:else}
 				<button class="secondary chg" onclick={openSel} aria-label="Einheit hinzufügen: {WEEKDAYS[sel.day]}"><Plus aria-hidden="true" />Einheit</button>
 			{/if}
@@ -133,10 +133,10 @@
 	.strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
 	.dday { width: 100%; min-height: 76px; display: grid; justify-items: center; align-content: center; gap: 5px; padding: 6px 0; border: 1px solid transparent; border-radius: var(--card-radius); background: transparent; font-weight: 400; }
 	/* gewählt getönt wie ChoiceCard (N7): 1 px Rand + 1 px inset, damit nichts springt */
-	.dday[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+	.dday[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); }
 	.dday.today .dl { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
-	.dday[aria-pressed='true'] .dl, .dday[aria-pressed='true'] .dt { color: var(--primary-ink); }
+	.dday[aria-checked='true'] .dl, .dday[aria-checked='true'] .dt { color: var(--primary-ink); }
 	.dot { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; }
 	.dot.rest { border: 1.5px dashed var(--control-border); }
 	.dt { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }

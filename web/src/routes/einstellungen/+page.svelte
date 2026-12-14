@@ -674,7 +674,7 @@
 				{#if plateRows.length}
 					<ul class="prows">
 						{#each plateRows as r (r.key)}
-							<li in:listIn out:listOut animate:listFlip><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Scheibenrechner für {r.name} entfernen" onclick={() => removePlates(r)}>Entfernen</button></li>
+							<li in:listIn out:listOut animate:listFlip><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Entfernen: Scheibenrechner für {r.name}" onclick={() => removePlates(r)}>Entfernen</button></li>
 						{/each}
 					</ul>
 				{:else}

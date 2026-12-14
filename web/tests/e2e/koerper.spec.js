@@ -193,7 +193,7 @@ test('F3 b nur für heute: ein nachgetragener Tag lässt „Heute …“ ruhig u
 	await login(page);
 	await page.goto('/koerper');
 	const seenWeight = () => page.evaluate(() => JSON.parse(localStorage.getItem('tl-moments') || '{}').weight || '');
-	await page.getByRole('button', { name: 'Anderen Tag eintragen' }).click();
+	await page.getByRole('button', { name: 'Tag: anderen Tag eintragen' }).click();
 	await page.getByLabel('Gewicht in kg').fill('88,4');
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect.poll(() => db.user.body_log.length).toBe(2);
@@ -201,7 +201,7 @@ test('F3 b nur für heute: ein nachgetragener Tag lässt „Heute …“ ruhig u
 	await expect(page.locator('.todayrow.flash')).toHaveCount(0);
 	expect(await seenWeight()).toBe('');
 	// der heutige Eintrag bekommt danach seine Rückmeldung
-	await page.getByRole('button', { name: 'Heutigen Eintrag ändern' }).click();
+	await page.getByRole('button', { name: 'Ändern: heutiger Eintrag' }).click();
 	await page.getByLabel('Gewicht in kg').fill('87,9');
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect.poll(seenWeight).toBe(today());
