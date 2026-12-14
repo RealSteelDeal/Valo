@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { INTRO_STYLE, INTRO_HEAD, INTRO_BODY, INTRO_ID, INTRO_KEY, INTRO_MIN_MS, INTRO_READ_MS, INTRO_MAX_MS, INTRO_OUT_MS, INTRO_LOADING, INTRO_READY, INTRO_STEP, introTrack, introBooted } from '../../src/lib/intro.js';
+import { INTRO_STYLE, INTRO_HEAD, INTRO_BODY, INTRO_ID, INTRO_KEY, INTRO_MIN_MS, INTRO_READ_MS, INTRO_SHOW_MS, INTRO_MAX_MS, INTRO_OUT_MS, INTRO_LOADING, INTRO_READY, INTRO_STEP, introTrack, introBooted } from '../../src/lib/intro.js';
 import { BOOT } from '../../src/lib/appearanceBoot.js';
 
 const html = readFileSync(new URL('../../src/app.html', import.meta.url), 'utf8');
@@ -87,7 +87,7 @@ function body(shown, { theme = '#141413', before = '#fcfcfc' } = {}) {
 	const attrs = new Map(shown ? [['data-intro', before]] : []);
 	const style = new Map([['--tl-intro-u', '3.93px'], ['--tl-intro-dy', '-29.5px']]);
 	const meta = { content: theme };
-	const span = { textContent: INTRO_LOADING };
+	const span = { textContent: INTRO_LOADING, className: '' };
 	const bar = { style: {} };
 	const el = {
 		remove: () => { removed = true; },
@@ -159,31 +159,60 @@ test('räumt auf: sofort ohne Anzeige, sonst nach dem Ausblenden, beim Antippen 
 	assert.ok(late.removed());
 });
 
-test('bleibt stehen, bis die App bereit ist: frühestens MIN, jeder Text lesbar, spätestens MAX', () => {
-	// App schnell bereit: blendet erst nach INTRO_MIN_MS aus
+test('bleibt stehen, bis die App bereit ist: jeder Schritt der Reihe nach lesbar, frühestens MIN, spätestens MAX', () => {
+	// Start aus dem Cache (iPhone, 14. 12. 2026): alle Schritte sind nach 200 ms fertig – trotzdem steht jeder der Reihe
+	// nach INTRO_READ_MS lang da, sobald die Zeile lesbar ist, dann „Bereit“
 	const fast = body(true);
-	fast.advance(100);
-	fast.win.__tlIntro(INTRO_LOADING, false);
-	assert.equal(fast.span.textContent, INTRO_READY);
-	fast.advance(INTRO_MIN_MS - 101);
-	assert.ok(!fast.fading());
-	fast.advance(1);
-	assert.ok(fast.fading());
-
-	// Schritte laufen länger: wartet auf den letzten, dann „Bereit“ noch INTRO_READ_MS lang
-	const slow = body(true);
-	const f = slow.win.__tlIntro;
-	f(INTRO_STEP.plan, true);
+	const f = fast.win.__tlIntro;
+	fast.advance(50);
 	f(INTRO_STEP.auth, true);
-	f(INTRO_LOADING, false);
-	assert.equal(slow.span.textContent, INTRO_STEP.auth);
-	slow.advance(2000);
-	assert.ok(!slow.fading(), 'Schritte offen');
+	f(INTRO_STEP.sync, true);
+	fast.advance(10);
 	f(INTRO_STEP.auth, false);
-	assert.equal(slow.span.textContent, INTRO_STEP.plan);
+	f(INTRO_STEP.sync, false);
+	f(INTRO_STEP.plan, true);
+	f(INTRO_LOADING, false);
+	fast.advance(140);
 	f(INTRO_STEP.plan, false);
+	assert.equal(fast.span.textContent, INTRO_LOADING, 'noch nicht lesbar: nichts wechselt');
+	const seen = [];
+	let at = INTRO_SHOW_MS;
+	fast.advance(at - 200);
+	for (const label of [INTRO_STEP.auth, INTRO_STEP.sync, INTRO_STEP.plan, INTRO_READY]) {
+		assert.equal(fast.span.textContent, label, `${label} ab ${at} ms`);
+		seen.push([fast.span.className, fast.bar.style.transform]);
+		fast.advance(INTRO_READ_MS - 1);
+		assert.equal(fast.span.textContent, label, `${label} lesbar`);
+		assert.ok(!fast.fading());
+		fast.advance(1);
+		at += INTRO_READ_MS;
+	}
+	assert.ok(fast.fading(), 'nach „Bereit“ ausgeblendet');
+	assert.deepEqual(seen, [['k1', 'scaleX(0.25)'], ['k0', 'scaleX(0.5)'], ['k1', 'scaleX(0.75)'], ['k0 y', 'scaleX(1)']], 'jeder Wechsel steigt neu auf, Balken wächst');
+
+	// gar kein Schritt: „Bereit“, ausgeblendet frühestens nach INTRO_MIN_MS
+	const none = body(true);
+	none.win.__tlIntro(INTRO_LOADING, false);
+	none.advance(INTRO_MIN_MS - 1);
+	assert.equal(none.span.textContent, INTRO_READY);
+	assert.ok(!none.fading());
+	none.advance(1);
+	assert.ok(none.fading());
+
+	// Schritt läuft länger: bleibt stehen, bis er fertig ist, dann der nächste
+	const slow = body(true);
+	const g = slow.win.__tlIntro;
+	g(INTRO_STEP.auth, true);
+	g(INTRO_STEP.plan, true);
+	g(INTRO_LOADING, false);
+	slow.advance(2000);
+	assert.equal(slow.span.textContent, INTRO_STEP.auth);
+	g(INTRO_STEP.plan, false);
+	assert.equal(slow.span.textContent, INTRO_STEP.auth, 'nie zurück, nie übersprungen');
+	g(INTRO_STEP.auth, false);
+	assert.equal(slow.span.textContent, INTRO_STEP.plan);
+	slow.advance(INTRO_READ_MS);
 	assert.equal(slow.span.textContent, INTRO_READY);
-	assert.equal(slow.bar.style.transform, 'scaleX(1)');
 	slow.advance(INTRO_READ_MS - 1);
 	assert.ok(!slow.fading(), '„Bereit“ lesbar');
 	slow.advance(1);
@@ -196,13 +225,8 @@ test('bleibt stehen, bis die App bereit ist: frühestens MIN, jeder Text lesbar,
 	assert.ok(!stuck.fading());
 	stuck.advance(1);
 	assert.ok(stuck.fading());
+	assert.ok(INTRO_SHOW_MS + 4 * INTRO_READ_MS < INTRO_MAX_MS, 'drei Schritte und „Bereit“ passen hinein');
 	assert.ok(INTRO_MIN_MS < INTRO_MAX_MS && INTRO_READ_MS < INTRO_MIN_MS);
-
-	// Balken wächst mit erledigten Schritten
-	const p = body(true);
-	p.win.__tlIntro(INTRO_STEP.auth, true);
-	p.win.__tlIntro(INTRO_LOADING, false);
-	assert.equal(p.bar.style.transform, `scaleX(${2 / 3})`);
 });
 
 test('steht wie das Startbild: Mitte des Bildschirms, Maß der kurzen Kante, Statusleiste dunkel', () => {
@@ -239,20 +263,28 @@ test('steht wie das Startbild: Mitte des Bildschirms, Maß der kurzen Kante, Sta
 	assert.equal(c.meta.content, '#0c0d19');
 });
 
-test('Ladezeile nennt den zuletzt begonnenen offenen Schritt, ohne offenen „Bereit“', async () => {
+test('Ladezeile nennt die Schritte in fester Reihenfolge, ohne offenen „Bereit“', async () => {
 	assert.ok(INTRO_BODY.includes(`<span>${INTRO_LOADING}</span>`));
 	const b = body(true);
 	const f = b.win.__tlIntro;
-	f(INTRO_STEP.auth, true);
-	assert.equal(b.span.textContent, INTRO_STEP.auth);
 	f(INTRO_STEP.plan, true);
+	f(INTRO_STEP.auth, true);
+	f(INTRO_STEP.auth, true);
+	b.advance(INTRO_SHOW_MS);
+	assert.equal(b.span.textContent, INTRO_STEP.auth, 'Anmeldung zuerst, auch wenn die Startseite früher meldet');
+	f(INTRO_STEP.sync, true);
+	f(INTRO_STEP.auth, false);
+	f(INTRO_STEP.sync, false);
+	b.advance(INTRO_READ_MS);
+	assert.equal(b.span.textContent, INTRO_STEP.sync, 'ein später gemeldeter Schritt rückt nach seinem Platz ein');
+	b.advance(INTRO_READ_MS);
 	assert.equal(b.span.textContent, INTRO_STEP.plan);
 	f(INTRO_STEP.plan, false);
-	assert.equal(b.span.textContent, INTRO_STEP.auth);
-	f(INTRO_STEP.auth, false);
-	assert.equal(b.span.textContent, INTRO_LOADING, 'bis das Layout seine Schritte gemeldet hat');
+	b.advance(INTRO_READ_MS);
+	assert.equal(b.span.textContent, INTRO_STEP.plan, 'wartet, bis das Layout seine Schritte gemeldet hat');
 	f(INTRO_LOADING, false);
 	assert.equal(b.span.textContent, INTRO_READY);
+	assert.equal(b.span.className, 'k0 y');
 
 	// introTrack meldet an und ab, gibt das Versprechen unverändert zurück; ohne Animation wirkungslos
 	const calls = [];
@@ -284,7 +316,7 @@ test('Ladezeile nennt den zuletzt begonnenen offenen Schritt, ohne offenen „Be
 test('Bewegungsregeln: nur transform, opacity, stroke-dashoffset; einmalig mit backwards; reduziert nur Ausblenden', () => {
 	const allowed = new Set(['transform', 'opacity', 'stroke-dashoffset', 'animation-timing-function']);
 	const frames = [...INTRO_STYLE.matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?\})\s*\}/g)];
-	assert.deepEqual(frames.map((m) => m[1]), ['tl-intro-out', 'tl-intro-in', 'tl-intro-up', 'tl-intro-amb', 'tl-intro-mark', 'tl-intro-run', 'tl-intro-flash']);
+	assert.deepEqual(frames.map((m) => m[1]), ['tl-intro-out', 'tl-intro-in', 'tl-intro-up', 'tl-intro-k0', 'tl-intro-k1', 'tl-intro-amb', 'tl-intro-mark', 'tl-intro-run', 'tl-intro-flash']);
 	for (const m of frames) {
 		const props = [...m[2].matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]);
 		assert.deepEqual(props.filter((x) => !allowed.has(x)), [], m[1]);
