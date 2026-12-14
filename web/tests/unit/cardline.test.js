@@ -71,8 +71,8 @@ test('„+“ am Satzraster: Aufwärmsätze vor dem ersten Satz ab 20 kg, Drop-S
 	assert.equal(plusOptions({ tracking: 'time' }), null);
 	const warm = [{ kg: 30, reps: 10 }];
 	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm, kg: 60, work: 0 }), { warm: { ok: true, why: '' }, drop: { ok: false, why: 'nach dem ersten Satz' }, none: false });
-	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm: [], kg: 10, work: 0 }).warm, { ok: false, why: 'ab 20 kg im Gewichtsfeld' });
-	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm: [], work: 0 }).warm, { ok: false, why: 'ab 20 kg im Gewichtsfeld' });
+	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm: [], kg: 10, work: 0 }).warm, { ok: false, why: 'ab 20\u00a0kg im Gewichtsfeld' });
+	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm: [], work: 0 }).warm, { ok: false, why: 'ab 20\u00a0kg im Gewichtsfeld' });
 	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm, work: 0, warmed: 2 }).warm, { ok: false, why: 'schon angelegt' });
 	assert.deepEqual(plusOptions({ tracking: 'weight_reps', warm: [], work: 1 }), { warm: { ok: false, why: 'nur vor dem ersten Satz' }, drop: { ok: true, why: '' }, none: false });
 	// Gegengewicht: nur Drop-Satz (Aufwärmsätze gibt es nur bei Gewicht × Wdh)
@@ -86,7 +86,7 @@ test('„+“: Scheiben-Übung mit 20 kg (Vorschlag rundet aufs Leergewicht) nen
 	assert.deepEqual(o.warm, { ok: false, why: 'kein leichteres Gewicht möglich' });
 	assert.equal(o.none, true);
 	assert.equal(plusOptions({ tracking: 'weight_reps', warm: [], kg: '62,5'.replace(',', '.'), work: 0 }).warm.why, 'kein leichteres Gewicht möglich');
-	assert.equal(plusWhy(plusOptions({ tracking: 'weight_reps', warm: [], kg: 0, work: 0 })), 'Aufwärmsätze: ab 20 kg im Gewichtsfeld. Drop-Satz: nach dem ersten Satz.');
+	assert.equal(plusWhy(plusOptions({ tracking: 'weight_reps', warm: [], kg: 0, work: 0 })), 'Aufwärmsätze: ab 20\u00a0kg im Gewichtsfeld. Drop-Satz: nach dem ersten Satz.');
 	assert.equal(plusWhy(plusOptions({ tracking: 'assisted', work: 0 })), 'Drop-Satz: nach dem ersten Satz.');
 	assert.match(page, /if \(opts\.none\) return \(plusWhyOpen = /);
 	assert.match(page, /aria-disabled=\{plus\.none \? 'true' : undefined\}/);

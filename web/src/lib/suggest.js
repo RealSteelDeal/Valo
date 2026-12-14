@@ -470,7 +470,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		if (target.perSide) add(id, reason('je Seite', ['G']));
 		if (solo) add(id, reason('Kein Supersatz: nur Übungen mit demselben Hauptmuskel übrig', [27]));
 		add(id, reason('2–3 Sätze pro Übung', [1]));
-		if (z2 === 'heavy') add(id, reason(`${heavy.reps} Wdh mit 1–3 Wdh Reserve, ${heavy.why}: Maximalkraft steigt mehr mit schweren Lasten und wenn die Übung früh in der Einheit kommt. Den belegten Bereich (ab 80 % der Maximallast) erreicht es nur teilweise; das genaue Fenster ist eine Faustregel.`, [1, 72, 'F']));
+		if (z2 === 'heavy') add(id, reason(`${heavy.reps} Wdh mit 1–3 Wdh Reserve, ${heavy.why}: Maximalkraft steigt mehr mit schweren Lasten und wenn die Übung früh in der Einheit kommt. Den belegten Bereich (ab 80\u00a0% der Maximallast) erreicht es nur teilweise; das genaue Fenster ist eine Faustregel.`, [1, 72, 'F']));
 		if (z2 === 'ask') add(id, reason('Hier bleibt der übliche Wdh-Bereich, weil die Übung eine Belastung hat, die du mit deinem Behandlungsteam klären willst.', ['G']));
 		if (z2 === 'plain') add(id, reason('Hier bleibt der übliche Wdh-Bereich: ohne Zusatzgewicht bzw. bei Wiederholungen oder Zeit gibt es keinen schwereren Bereich.', ['G']));
 	}
@@ -489,7 +489,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		for (const it of list) {
 			if (!it.rest) continue;
 			if (it.rest > base) add(heavyId, reason(`${it.rest / 60} min Pause: Mit Trainingserfahrung braucht maximale Kraft eher längere Pausen`, [75, 'G']));
-			else if (base > (restOf[g] || 0)) add(it.id, reason(`${base} s Pause für Muskelaufbau: Über 60 s gibt es eventuell einen kleinen Vorteil, 75 s sind von der App festgelegt`, [77, 'G']));
+			else if (base > (restOf[g] || 0)) add(it.id, reason(`${base} s Pause für Muskelaufbau: Über 60\u00a0s gibt es eventuell einen kleinen Vorteil, 75\u00a0s sind von der App festgelegt`, [77, 'G']));
 		}
 	}
 	// normalizeGroups benennt fortlaufend neu; ein Supersatz mit nur noch einer Übung wird Einzelübung
@@ -642,7 +642,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 				b.items.push({ id, exercise: ex.key, sets: 2, reps: t.reps, rest: restMin || 60 });
 				r.slots = { ...r.slots, [id]: slotKey };
 				(r.reasons[id] ||= []).push(byGoal ? reason(`Zusatz für Muskelaufbau ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1, 9]) : reason(`Zusatz für den Schwerpunkt ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1]), reason('2–3 Sätze pro Übung', [1]));
-				if (restMin) r.reasons[id].push(reason(`${restMin} s Pause für Muskelaufbau: Über 60 s gibt es eventuell einen kleinen Vorteil, 75 s sind von der App festgelegt`, [77, 'G']));
+				if (restMin) r.reasons[id].push(reason(`${restMin} s Pause für Muskelaufbau: Über 60\u00a0s gibt es eventuell einen kleinen Vorteil, 75\u00a0s sind von der App festgelegt`, [77, 'G']));
 				if (t.perSide) r.reasons[id].push(reason('je Seite', ['G']));
 			}
 			if (allFit(withExtra)) {
@@ -767,7 +767,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 	// 11./12. Begründungstext im Kopf der Vorschau
 	const intro = [
 		{ text: 'Sätze mit etwas Reserve beenden, nicht bis zum Versagen – als Faustregel 1–3 Wdh.', sources: [1, 15, 56, 'F'] },
-		{ text: 'Steigern, wenn in allen Sätzen 1–2 Wdh mehr als die obere Grenze gehen, dann 2–10 % mehr Gewicht.', sources: [2] }
+		{ text: 'Steigern, wenn in allen Sätzen 1–2 Wdh mehr als die obere Grenze gehen, dann 2–10\u00a0% mehr Gewicht.', sources: [2] }
 	];
 	if (['none', 'lt6m'].includes(coach?.experience)) intro.push({ text: 'Reserve anfangs nur schätzen und üben.', sources: [13] });
 	intro.push({ text: 'Nach etwa 8 Wochen Plan-Check ansehen; eine Entlastung schlägt bei Bedarf ein Tipp vor.', sources: ['G', 14] });
@@ -810,7 +810,7 @@ function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heav
 		const [lo, hi] = [Math.min(...z2), Math.max(...z2)];
 		const parts = [hi > 0 ? `Ausdauer bei jeder Kraft-Einheit ${lo === hi ? lo : `${lo}–${hi}`} min` : 'keine Ausdauer bei den Kraft-Einheiten'];
 		if (a > 0) parts.push(`${a}× Ausdauer${endurance ? '' : ` à ${enduranceMin + WARM_SEC / 60} min`}`);
-		reasons.push({ text: `Ausdauer: ${parts.join(' plus ')}, zusammen etwa ${planned} von ${gw.endurance} min pro Woche (empfohlen sind 150–300 min).`, sources: [6, 'G'] });
+		reasons.push({ text: `Ausdauer: ${parts.join(' plus ')}, zusammen etwa ${planned} von ${gw.endurance} min pro Woche (empfohlen sind 150–300\u00a0min).`, sources: [6, 'G'] });
 	}
 	const wr = weightReason(gw);
 	if (wr) reasons.push(wr);
@@ -828,7 +828,7 @@ function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heav
 	if (gw.zone2First) {
 		const head = gw.A > 0 ? `${gw.w.kraft >= gw.w.muskel ? 'Kraft' : 'Muskelaufbau'} ist dir wichtiger als Ausdauer` : 'Ausdauer hast du nicht als Ziel gewählt';
 		const kept = seq.some((i) => zone2Minutes(kraft[i]) > 0);
-		reasons.push({ text: kept ? `${head}: Beim Kürzen kommt die Ausdauer (bis 15 min) vor den Sätzen dran.` : `${head}: Ausdauer passt bei den Kraft-Einheiten nicht in die Zeit; beim Kürzen kam sie vor den Sätzen dran.`, sources: ['G'] });
+		reasons.push({ text: kept ? `${head}: Beim Kürzen kommt die Ausdauer (bis 15\u00a0min) vor den Sätzen dran.` : `${head}: Ausdauer passt bei den Kraft-Einheiten nicht in die Zeit; beim Kürzen kam sie vor den Sätzen dran.`, sources: ['G'] });
 	}
 	if (gw.w.ruecken) reasons.push({ text: 'Rücken: Allgemeines Training reicht – Kraft plus Ausdauer oder Dehnen, 2–3-mal pro Woche. Ein eigenes Rumpfprogramm ist nicht besser.', sources: [36, 19, 18] });
 	return { line: `${goalsLine(gw)} Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern.`, reasons, target: gw.endurance, planned };

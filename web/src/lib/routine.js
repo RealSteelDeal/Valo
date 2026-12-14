@@ -357,7 +357,7 @@ export function fromForm(form, exercises = null) {
 const isInt = (v) => /^\d+$/.test(String(v ?? '').trim());
 const between = (v, a, b) => isInt(v) && int(v) >= a && int(v) <= b;
 const decBetween = (v, a, b) => Number.isFinite(num(v)) && num(v) >= a && num(v) <= b;
-const INTENSITY = { watts: [1, 1000, '1–1000 W'], speed_kmh: [0, 30, '0–30 km/h'], incline_pct: [0, 30, '0–30 %'] };
+const INTENSITY = { watts: [1, 1000, '1–1000 W'], speed_kmh: [0, 30, '0–30\u00a0km/h'], incline_pct: [0, 30, '0–30\u00a0%'] };
 
 /** Fehlertexte nach Pfad, z. B. { 'blocks.2.items.1.repsFrom': '1–99' }; leer = gültig. */
 export function validateRoutine(form, exercises) {
@@ -376,7 +376,7 @@ export function validateRoutine(form, exercises) {
 		if (b.type === 'cardio') {
 			if (b.items.length !== 1) err[`${p}.items`] = 'Genau ein Cardio-Teil';
 			else content++;
-			if (!between(b.minutes, 1, 180)) err[`${p}.minutes`] = '1–180 min';
+			if (!between(b.minutes, 1, 180)) err[`${p}.minutes`] = '1–180\u00a0min';
 			if (!ROLE_KEYS.includes(b.role)) err[`${p}.role`] = 'Rolle wählen';
 			if (b.activity && !ACTIVITIES.some((a) => a.key === b.activity)) err[`${p}.activity`] = 'Aktivität wählen';
 			for (const f of presetFields(b.activity)) {
@@ -392,13 +392,13 @@ export function validateRoutine(form, exercises) {
 			if (!ex) err[`${q}.exercise`] = 'Übung wählen';
 			if (!between(it.sets, 1, 10)) err[`${q}.sets`] = '1–10';
 			if (b.type === 'stretch') {
-				if (!between(it.hold, 5, 600)) err[`${q}.hold`] = '5–600 s';
+				if (!between(it.hold, 5, 600)) err[`${q}.hold`] = '5–600\u00a0s';
 				return;
 			}
 			const [lo, hi] = ex && trackingOf(ex) === 'time' ? [5, 600] : [1, 99];
 			if (!between(it.repsFrom, lo, hi)) err[`${q}.repsFrom`] = `${lo}–${hi}`;
 			if (String(it.repsTo).trim() !== '' && (!between(it.repsTo, lo, hi) || int(it.repsTo) < int(it.repsFrom))) err[`${q}.repsTo`] = `ab „von“ bis ${hi}`;
-			if (b.type === 'sets' && String(it.rest).trim() !== '' && !between(it.rest, 0, 600)) err[`${q}.rest`] = '0–600 s';
+			if (b.type === 'sets' && String(it.rest).trim() !== '' && !between(it.rest, 0, 600)) err[`${q}.rest`] = '0–600\u00a0s';
 		});
 	});
 	if (!content) err.blocks = 'Mindestens ein Block mit Inhalt';
@@ -408,9 +408,9 @@ export function validateRoutine(form, exercises) {
 // ---------- Neue Blöcke und Zeilen (Formular) ----------
 
 export const NEW_BLOCKS = [
-	{ key: 'warm', label: 'Aufwärmen', hint: 'Cardio, 10 min' },
-	{ key: 'zone2', label: 'Ausdauer', hint: 'Cardio, 20 min, locker im Sprechtempo' },
-	{ key: 'cool', label: 'Cool-down', hint: 'Cardio, 5 min' },
+	{ key: 'warm', label: 'Aufwärmen', hint: 'Cardio, 10\u00a0min' },
+	{ key: 'zone2', label: 'Ausdauer', hint: 'Cardio, 20\u00a0min, locker im Sprechtempo' },
+	{ key: 'cool', label: 'Cool-down', hint: 'Cardio, 5\u00a0min' },
 	{ key: 'sets', label: 'Übungen', hint: 'Sätze & Supersätze' },
 	{ key: 'check', label: 'Checkliste', hint: 'Mobilität, Vorbereitung' },
 	{ key: 'stretch', label: 'Dehnen', hint: 'Halten in Sekunden' }

@@ -221,17 +221,17 @@ test('validateRoutine: Fehler direkt am Feld', () => {
 	form.blocks[4].items[0].exercise = 'gibtsnicht';
 	assert.deepEqual(validateRoutine(form, exercises), {
 		name: '1–60 Zeichen',
-		'blocks.0.minutes': '1–180 min',
+		'blocks.0.minutes': '1–180\u00a0min',
 		'blocks.0.watts': '1–1000 W',
 		'blocks.1.name': '1–60 Zeichen',
 		'blocks.2.items.0.sets': '1–10',
 		'blocks.2.items.0.repsFrom': '1–99',
 		'blocks.2.items.1.repsTo': 'ab „von“ bis 99',
-		'blocks.2.items.1.rest': '0–600 s',
+		'blocks.2.items.1.rest': '0–600\u00a0s',
 		'blocks.2.items.2.repsFrom': '5–600',
 		'blocks.3.items': 'Genau ein Cardio-Teil',
 		'blocks.4.items.0.exercise': 'Übung wählen',
-		'blocks.4.items.0.hold': '5–600 s'
+		'blocks.4.items.0.hold': '5–600\u00a0s'
 	});
 	assert.deepEqual(validateRoutine({ name: 'Leer', kind: 'kraft', blocks: [{ ...newBlock('sets') }] }, exercises), { blocks: 'Mindestens ein Block mit Inhalt' });
 });

@@ -141,7 +141,7 @@
 		.brand { display: block; font-size: 24px; padding: 0 10px 20px; }
 		a {
 			display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-left: 3px solid transparent;
-			border-radius: var(--radius-control); font: 600 15px/1.2 var(--font-sans); letter-spacing: 0; color: var(--muted-foreground);
+			border-radius: var(--radius-control); font: 600 var(--fs-base)/1.2 var(--font-sans); letter-spacing: 0; color: var(--muted-foreground);
 		}
 		a:hover { color: var(--foreground); }
 		a[aria-current] { color: var(--foreground); background: var(--primary-soft); border-left-color: var(--primary); }

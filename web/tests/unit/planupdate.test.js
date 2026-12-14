@@ -312,7 +312,7 @@ test('S6: Ausdauer unter 70 % in 3 von 4 Wochen → Zone-2-Block kürzen (nie un
 	assert.equal(s6.key, `S6:${kraftR.id}:cardio`);
 	assert.deepEqual(s6.edits, [{ type: 'minutes', blockId: 'cardio', from: 20, to: ZONE2_FLOOR }]);
 	assert.deepEqual(s6.goal, { before: { kraft: 2, zone2: 60 }, after: { kraft: 2, zone2: 50 } });
-	assert.ok(s6.data.lines.some((l) => /WHO: 150–300 min/.test(l)));
+	assert.ok(s6.data.lines.some((l) => /WHO: 150–300\u00a0min/.test(l)));
 	// erreicht in 2 von 4 Wochen → nichts
 	const mixed = [...[1, 2].flatMap(low), ...weekly(3, 2)];
 	assert.deepEqual(rows(run(mixed), 'S6'), []);

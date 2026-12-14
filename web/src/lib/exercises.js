@@ -17,7 +17,7 @@ export const KIND_FILTERS = [
 ];
 
 export const TRACKING = [
-	{ key: 'weight_reps', label: 'Gewicht × Wdh', hint: 'z. B. 40 kg × 12' },
+	{ key: 'weight_reps', label: 'Gewicht × Wdh', hint: 'z. B. 40\u00a0kg × 12' },
 	{ key: 'assisted', label: 'Gegengewicht (unterstützt)', hint: 'weniger kg ist besser' },
 	{ key: 'bodyweight', label: 'Nur Wiederholungen', hint: 'Eigengewicht oder Band, ohne kg' },
 	{ key: 'time', label: 'Zeit', hint: 'Sekunden halten, z. B. Plank' }
