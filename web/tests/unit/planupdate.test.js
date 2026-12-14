@@ -312,7 +312,7 @@ test('S6: Ausdauer unter 70 % in 3 von 4 Wochen → Zone-2-Block kürzen (nie un
 	assert.equal(s6.key, `S6:${kraftR.id}:cardio`);
 	assert.deepEqual(s6.edits, [{ type: 'minutes', blockId: 'cardio', from: 20, to: ZONE2_FLOOR }]);
 	assert.deepEqual(s6.goal, { before: { kraft: 2, zone2: 60 }, after: { kraft: 2, zone2: 50 } });
-	assert.ok(s6.data.lines.some((l) => /WHO: 150–300 min/.test(l)));
+	assert.ok(s6.data.lines.some((l) => /WHO: 150–300\u00a0min/.test(l)));
 	// erreicht in 2 von 4 Wochen → nichts
 	const mixed = [...[1, 2].flatMap(low), ...weekly(3, 2)];
 	assert.deepEqual(rows(run(mixed), 'S6'), []);
@@ -554,6 +554,27 @@ test('S14: Gruppe dauerhaft unter 4 Sätzen trotz Plan → nur Hinweis, keine zu
 	assert.match(s14.reason, /in 4 von 4 Wochen unter 4 Sätzen/i);
 	// erst ab 4 Wochen mit Einheit
 	assert.deepEqual(rows(run([1, 2, 3].map(noChest)), 'S14').filter((x) => x.key === 'S14:w:brust'), []);
+});
+
+test('S14: mehrere Gruppen unter Plan → eine Zeile mit allen Gruppen, Werte je Gruppe im Warum (Prüfung S17)', () => {
+	const fewSets = (k) => ent(wk(k, 0), kraftR, { sets: fullSets().filter((s) => !['br', 'ru', 'lz', 'bp'].includes(s.key)) });
+	const res = run([1, 2, 3, 4].map(fewSets));
+	const s14 = rows(res, 'S14');
+	assert.equal(s14.length, 1);
+	assert.match(s14[0].key, /^S14:w:gruppen:[a-z_]+(\+[a-z_]+)+$/);
+	assert.match(s14[0].title, /^.+ und .+: weniger Sätze als geplant$/);
+	assert.match(s14[0].reason, /^In allen 4 Wochen unter dem Mindestmaß\./);
+	assert.ok(s14[0].data.lines.length >= 3);
+	assert.match(s14[0].data.note, /Mindestmaß gelten 4 Sätze/);
+	// eine einzeln abgelehnte Gruppe bleibt auch in der Sammelzeile draußen
+	const all = s14[0].key.split(':').at(-1).split('+');
+	const never = { v: 1, seen: { [`upd:S14:w:${all[0]}`]: { state: 'never' } } };
+	const rest = rows(run([1, 2, 3, 4].map(fewSets), { tips: never }), 'S14');
+	assert.ok(rest.length === 1 && !rest[0].key.includes(all[0]) && !rest[0].title.includes(all[0]));
+	// die abgelehnte Sammelzeile verdeckt keine andere Kombination
+	const comb = { v: 1, seen: { [`upd:${s14[0].key}`]: { state: 'never' } } };
+	assert.equal(rows(run([1, 2, 3, 4].map(fewSets), { tips: comb }), 'S14').length, 0);
+	assert.equal(rows(run([1, 2, 3, 4].map(fewSets), { tips: never }), 'S14')[0].key === s14[0].key, false);
 });
 
 test('S15: Schwerpunkt unter 10 Sätzen → +1 Satz (bis 3) an Schwerpunkt-Übungen, nicht bei zu langer Einheit', () => {

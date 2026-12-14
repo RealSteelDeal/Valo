@@ -41,7 +41,7 @@
 	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
 	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }
 	.ovrow[aria-current='step'] { background: var(--soft); border-color: var(--line); }
-	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--font-sans); border: 2px solid var(--line); color: var(--mute); }
+	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 var(--fs-md) var(--font-sans); border: 2px solid var(--line); color: var(--mute); }
 	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: var(--on-success); }
 	.ovrow .dot :global(svg) { width: 16px; height: 16px; }
 	.ovrow .dot[data-st='cur'] { border-color: var(--primary); color: var(--primary-ink); }

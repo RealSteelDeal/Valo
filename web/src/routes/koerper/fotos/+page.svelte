@@ -3,7 +3,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { noConnection } from '$lib/safeSend';
+	import { noConnection, failReason } from '$lib/safeSend';
 	import { dayKey } from '$lib/phase';
 	import {
 		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, VAULT_PATH, VAULT_READY,
@@ -224,7 +224,7 @@
 				say('status', 'Das Foto wartet auf diesem Gerät und wird später hochgeladen.', true);
 			}
 		} catch {
-			pickErr = 'Foto ließ sich auf diesem Gerät nicht ablegen.';
+			pickErr = 'Foto ließ sich auf diesem Gerät nicht ablegen. Speicherplatz prüfen und noch einmal versuchen.';
 			draftOpen = false;
 		} finally {
 			saving = false;
@@ -271,7 +271,7 @@
 		await tick();
 		editBox?.querySelector('[role="radio"][aria-checked="true"]')?.focus();
 	}
-	const failText = (e, what) => (e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal versuchen.' : e?.message === 'missing' ? 'Dieses Foto ist inzwischen hochgeladen – bitte neu öffnen.' : noConnection(e) || !navigator.onLine ? `Keine Verbindung – nichts ${what}. Mit Netz noch einmal versuchen.` : `Das ging nicht – nichts ${what}.`);
+	const failText = (e, what) => (e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal versuchen.' : e?.message === 'missing' ? 'Dieses Foto ist inzwischen hochgeladen – bitte neu öffnen.' : noConnection(e) || !navigator.onLine ? `Keine Verbindung – nichts ${what}. Mit Netz noch einmal versuchen.` : `Nichts ${what}: ${failReason(e)}`);
 	async function saveEdit() {
 		editTried = true;
 		if (!editDateOk || busy) return;
@@ -570,7 +570,7 @@
 					<ul class="grid pickgrid" aria-label="Auswahl für den Vergleich">
 						{#each shownCmp as p (p.key)}
 							<li>
-								<button class="tile" use:lazy={p} aria-pressed={pair.includes(p.key)} onclick={() => choose(p)} aria-label="Foto vom {longDate(p.date)}">
+								<button class="tile" use:lazy={p} aria-pressed={pair.includes(p.key)} onclick={() => choose(p)} aria-label="{shortDate(p.date, today())}: Foto vom {longDate(p.date)}">
 									{#if thumbs[tid(p)]}<img src={thumbs[tid(p)]} alt="" />{/if}
 									{#if pair.includes(p.key)}<span class="mark"><Check aria-hidden="true" /></span>{/if}
 									<span class="date">{shortDate(p.date, today())}</span>

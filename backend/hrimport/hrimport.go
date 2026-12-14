@@ -380,7 +380,7 @@ func (s *Service) handleImport(e *core.RequestEvent) error {
 	ip := limitKey(e.RealIP())
 	reject := func(err error) error {
 		if !s.ips.Allow(ip, now) {
-			return e.TooManyRequestsError("Zu viele Anfragen – in 10 Minuten erneut versuchen.", nil)
+			return e.TooManyRequestsError("Zu viele Anfragen – in 10 Minuten noch einmal versuchen.", nil)
 		}
 		return err
 	}
@@ -403,7 +403,7 @@ func (s *Service) handleImport(e *core.RequestEvent) error {
 		return reject(e.UnauthorizedError("Import-Schlüssel ungültig.", nil))
 	}
 	if !s.keys.Allow(key.GetString("key_id"), now) {
-		return e.TooManyRequestsError("Zu viele Importe – in 10 Minuten erneut versuchen.", nil)
+		return e.TooManyRequestsError("Zu viele Importe – in 10 Minuten noch einmal versuchen.", nil)
 	}
 	user, _ := s.app.FindRecordById("users", key.GetString("user"))
 	if err := s.consentDenied(e, user); err != nil {

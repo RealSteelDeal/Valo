@@ -88,6 +88,9 @@
 	let formErr = $state(null); // { key, text }: Feld mit dem Fehler der letzten Prüfung, Text steht am Feld
 	// „Körperfett, Umfänge und mehr“: Textknopf statt Disclosure (Verschlanken N12, V8 b), Feldfehler öffnen ihn
 	let moreOpen = $state(false);
+	// Ausblenden ist selten (UX-Prüfung V35, Ebene 1 Regel 10): Augen-Knöpfe erst im Modus „Felder anpassen“
+	let adjusting = $state(false);
+	$effect(() => { if (!moreOpen) adjusting = false; });
 	let infoOpen = $state({}); // Blasen der Info-Knöpfe in „Weitere Werte“
 	const toast = toaster();
 
@@ -146,6 +149,12 @@
 	// entfällt die Unterzeile, sonst stünde „erreicht“ neben einem offenen Zwischenziel.
 	const nextMile = $derived(miles?.next && !miles.next.goal && !goal?.reached ? miles.next : null);
 	const mileView = $derived(milestoneView(miles));
+	const mileTeaser = $derived.by(() => {
+		if (!miles) return '';
+		const reached = miles.list.filter((x) => x.reached).length;
+		const next = miles.next ? (miles.next.goal ? ` · als Nächstes dein Ziel ${fmt(miles.next.kg)}\u00a0kg` : ` · nächstes ${fmt(miles.next.kg)}\u00a0kg`) : '';
+		return `${reached} von ${miles.list.length} erreicht${next}`;
+	});
 	// Zwischenziel-Ring oben (Refresh 8. 12. 2026, Mockup „Körper“): Anteil vom zuletzt erreichten Zwischenziel (bzw.
 	// dem Start) bis zum nächsten, gemessen am Ø 7 Tage; darunter die geschafften. Nur mit offenem nächsten Ziel.
 	const ring = $derived.by(() => {
@@ -192,6 +201,8 @@
 		...MEASURES.filter((x) => day.std[x.key] != null).map((x) => (x.key === 'kg' ? `${fmt(day.std.kg)}\u00a0kg` : `${x.label} ${fmt(day.std[x.key])}\u00a0${x.unit}`)),
 		...own.filter((d) => day.own[d.key] != null).map((d) => `${d.label} ${fmt(day.own[d.key])}${unitSuffix(d.unit)}`)
 	].join(' · ');
+	// Rückfrage im Sheet (V22): Fokus auf „Abbrechen“, nie auf „Ja, löschen“
+	const focusNow = (node) => { node.focus(); };
 	const shortDay = (key) => fmtDay(key, { day: 'numeric', month: 'numeric' });
 	const lastLabel = (key) => (key === today() ? 'heute' : key === yesterday() ? 'gestern' : `am ${shortDay(key)}`);
 	/** Zeile der Liste „Zwischenziele“: Zustand, Icon und Text (Musterbuch `charts` → „Zwischenziele“). */
@@ -247,7 +258,8 @@
 
 	// Kennzahlenzeile (N13): Gewicht, 30 Tage, Ziel; leere Werte fallen weg, „Ziel festlegen“ nur als Handlung.
 	const kpis = $derived([
-		lastKg && { key: 'kg', label: 'Gewicht', value: fmt(lastKg.value), unit: 'kg', lines: [avg.length > 1 ? `Ø 7 Tage ${fmt(avg.at(-1).value)}\u00a0kg` : fmtDay(lastKg.date)] },
+		// Ohne Dublette (V9, G-W13): keine Kachel, wenn die Zeile „Heute …“ denselben Wert zeigt; Ø 7 Tage nur, wenn der Ring ihn nicht zeigt
+		lastKg && !(compact && lastKg.date === today() && todayDay?.std?.kg != null) && { key: 'kg', label: 'Gewicht', value: fmt(lastKg.value), unit: 'kg', lines: [avg.length > 1 && !ring ? `Ø 7 Tage ${fmt(avg.at(-1).value)}\u00a0kg` : fmtDay(lastKg.date)] },
 		change && { key: 'change', label: '30 Tage', value: signed(change.diff), unit: 'kg', lines: [`seit ${fmtDay(change.from.date, { day: 'numeric', month: 'numeric' })}`] },
 		goal
 			? { key: 'goal', label: 'Ziel', value: goal.reached ? 'erreicht' : signed(goal.rest), unit: goal.reached ? '' : 'kg', lines: [`${goal.reached ? 'Ziel' : 'bis'} ${fmt(pv.goal_kg)}\u00a0kg`], onclick: openGoal }
@@ -551,7 +563,7 @@
 				<span class="mrtx">
 					<span class="tl-eyebrow">{ring.next.goal ? 'Dein Ziel' : 'Nächstes Zwischenziel'}</span>
 					<b class="mrval">{fmt(ring.next.kg)}&nbsp;kg</b>
-					<span class="mrsub"><span class="nw">Ø 7 Tage {fmt(ring.current)}&nbsp;kg</span>{#if ring.next.date}{' '}<span class="nw">· {weeksUntil(ring.next.date)}</span>{/if}</span>
+					<span class="mrsub"><span class="nw">{avg.length > 1 ? 'Ø 7 Tage' : 'Aktuell'} {fmt(ring.current)}&nbsp;kg</span>{#if ring.next.date}{' '}<span class="nw">· {weeksUntil(ring.next.date)}</span>{/if}</span>
 				</span>
 			</div>
 			{#if ring.done.length}
@@ -563,8 +575,8 @@
 		<section class="card entry todayrow" class:flash={entryFx} data-entered="">
 			<PencilLine class="tico" aria-hidden="true" />
 			<p class="ttext">Heute{' '}<b>{todayDay.std.kg != null ? `${fmt(todayDay.std.kg)} kg` : entryText(todayDay)}</b></p>
-			<button type="button" class="tl-textbtn" onclick={() => openForm(today())} aria-label="Heutigen Eintrag ändern">Ändern</button>
-			<button type="button" class="tl-textbtn addday" onclick={() => openForm(yesterday())} aria-label="Anderen Tag eintragen"><Plus aria-hidden="true" />Tag</button>
+			<button type="button" class="tl-textbtn" onclick={() => openForm(today())} aria-label="Ändern: heutiger Eintrag">Ändern</button>
+			<button type="button" class="tl-textbtn addday" onclick={() => openForm(yesterday())} aria-label="Tag: anderen Tag eintragen"><Plus aria-hidden="true" />Tag</button>
 		</section>
 		{#if formMsg}<p class="mute small tmsg" role="status"><OkText text={formMsg.text} ok={formMsg.ok} saved ring={!entryFlashDay} /></p>{/if}
 	{:else}
@@ -591,6 +603,7 @@
 				{#if moreOpen}<Minus aria-hidden="true" />{:else}<Plus aria-hidden="true" />{/if}Körperfett, Umfänge und mehr
 			</button>
 			<div class="more" id="more-fields" hidden={!moreOpen}>
+				{#if fields.length && !moreLocked}<div class="mtools"><button type="button" class="tl-textbtn" onclick={() => (adjusting = !adjusting)}>{adjusting ? 'Fertig' : 'Felder anpassen'}</button></div>{/if}
 				{#if fields.length}
 					<div class="grid2">
 						{#each fields as x (x.key)}
@@ -601,9 +614,9 @@
 										<label for="f-{x.key}">{fieldLabel(x)}</label>
 										{#if x.own}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}
 									</span>
-									{#if !moreLocked}<button type="button" class="rm" aria-label="{x.label} ausblenden" onclick={() => hideField(x)}><EyeOff aria-hidden="true" /></button>{/if}
+									{#if adjusting && !moreLocked}<button type="button" class="rm" aria-label="{x.label} ausblenden" onclick={() => hideField(x)}><EyeOff aria-hidden="true" /></button>{/if}
 								</div>
-								<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder={prev ? fmt(prev.value) : 'optional'} aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} />
+								<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder={prev ? `zuletzt ${fmt(prev.value)}` : 'optional'} aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} />
 								{#if formErr?.key === x.key}<small id="ferr" class="perr" role="alert">{formErr.text}</small>{/if}
 							</div>
 						{/each}
@@ -617,12 +630,12 @@
 					{#if ownFull}<p class="mute small">Höchstens {MORE_ACTIVE_MAX} eigene Messwerte – blende einen aus, um einen neuen anzulegen.</p>{/if}
 				{/if}
 				{#if hidden.length}
-					<Disclosure class="hiddenm" summary="Ausgeblendete Messwerte ({hidden.length})" style="--dc-size: 14px">
+					<Disclosure class="hiddenm" summary="Ausgeblendete Messwerte ({hidden.length})" style="--dc-size: var(--fs-md)">
 						<ul class="hlist">
 							{#each hidden as x (x.key)}
 								<li in:listIn out:listOut animate:listFlip>
 									<span>{x.label}{#if x.own}{' '}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}</span>
-									<button type="button" class="show" onclick={() => showField(x)} disabled={x.own && ownFull} aria-label="{x.label} wieder zeigen"><Eye aria-hidden="true" />Wieder zeigen</button>
+									<button type="button" class="show" onclick={() => showField(x)} disabled={x.own && ownFull} aria-label="Wieder zeigen: {x.label}"><Eye aria-hidden="true" />Wieder zeigen</button>
 								</li>
 							{/each}
 						</ul>
@@ -693,7 +706,7 @@
 	</div><div class="tl-col">
 	{#if !logLocked}
 	<section>
-		<SectionTitle icon={ChartLine} title="Verlauf" />
+		<SectionTitle icon={ChartLine} title="Entwicklung" />
 		<div class="ctl">
 			<!-- Wert-Auswahl erst ab zwei Werten (Einfach 3.4) -->
 			{#if metrics.length > 1}
@@ -716,9 +729,10 @@
 	</section>
 
 	{#if miles && miles.list.length > 1}
-		<section aria-labelledby="mile-title">
-			<SectionTitle icon={Flag} title="Zwischenziele" id="mile-title" />
-			<ol class="steps">
+		<!-- Zwischenziele als Akkordeon (V9, Ebene 2): Ring oben ist der Blickfang, die Liste steht bei Bedarf -->
+		<section class="milesec tl-acc">
+			<Disclosure variant="teaser" id="zwischenziele" level={2} icon={Flag} title="Zwischenziele" teaser={mileTeaser}>
+			<ol class="steps top">
 				{#each mileView as part (part.type === 'row' ? `${part.m.goal}-${part.m.kg}` : part.type)}
 					{#if part.type === 'row'}
 						{@render mileLine(part.m)}
@@ -729,7 +743,7 @@
 						</li>
 					{:else}
 						<li class="stepmore">
-							<Disclosure summary="Weitere Zwischenziele ({part.items.length})" style="--dc-size: 15px">
+							<Disclosure summary="Weitere Zwischenziele ({part.items.length})" style="--dc-size: var(--fs-base)">
 								<ol class="steps">
 									{#each part.items as m (m.kg)}{@render mileLine(m)}{/each}
 								</ol>
@@ -738,7 +752,8 @@
 					{/if}
 				{/each}
 			</ol>
-			<p class="mute small">Erreicht zählt, sobald Ø 7 Tage den Wert erreicht.</p>
+			<p class="mute small">Die App setzt alle 2&nbsp;kg ein Zwischenziel bis zu deinem Ziel. Erreicht zählt, sobald Ø 7 Tage den Wert erreicht.</p>
+			</Disclosure>
 		</section>
 	{/if}
 
@@ -757,7 +772,7 @@
 			<ul class="list">
 				{#each [...days].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
 					<li in:listIn out:listOut animate:listFlip>
-						<button onclick={() => openEdit(e)} aria-label="Eintrag vom {fmtDay(e.date)} bearbeiten">
+						<button onclick={() => openEdit(e)} aria-label="{fmtDay(e.date, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}: Eintrag bearbeiten">
 							<span class="txt"><b>{fmtDay(e.date, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}</b><span>{entryText(e)}</span></span>
 							<ChevronRight class="chev" aria-hidden="true" />
 						</button>
@@ -775,7 +790,7 @@
 		<SectionTitle icon={Footprints} title="Sonstige Aktivitäten" id="act-title" />
 		{#if activities.length}
 			<ul class="list acts">
-				{#each activities as a (a.href)}<li><ActivityRow {a} href={a.href} /></li>{/each}
+				{#each activities as a (a.href)}<li><ActivityRow {a} href={a.href} tag={false} /></li>{/each}
 			</ul>
 		{:else if actServer !== null}
 			<p class="mute small">Bewegung außerhalb des Studios, z. B. Radfahren oder Wandern.</p>
@@ -823,7 +838,7 @@
 		</div>
 	{/if}
 
-	<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: 15px">
+	<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: var(--fs-base)">
 		<ul class="method">
 			<li><b>Ø 7 Tage:</b> je Eintrag der Durchschnitt aller Einträge der 7 Tage bis zu diesem Tag. Glättet Schwankungen von Tag zu Tag.</li>
 			<li><b>Tempo und Prognose:</b> Ausgleichsgerade durch die Einträge der letzten 4 Wochen (ab 14 Tagen Abstand und 4 Einträgen). Die Prognose teilt den Rest bis zum Ziel durch dieses Tempo – nur, wenn es in die richtige Richtung geht. Eine Schätzung, keine Zusage.</li>
@@ -857,7 +872,15 @@
 		</form>
 		<p class="mute small">Ein leeres Feld entfernt diesen Wert.</p>
 		{#if ev.confirm && moreLocked}<p class="mute small">Eigene Messwerte dieses Tags bleiben, bis das Gerät entsperrt ist.</p>{/if}
-		<button class="delday {ev.confirm ? 'danger' : 'danger-out'}" onclick={removeEdit}><Trash aria-hidden="true" />{ev.confirm ? 'Wirklich löschen?' : 'Eintrag löschen'}</button>
+		{#if ev.confirm}
+			<div class="delask" role="group" aria-labelledby="delask-q">
+				<p id="delask-q">Eintrag vom {shortDay(ev.date)} löschen?</p>
+				<button class="danger" onclick={removeEdit}><Trash aria-hidden="true" />Ja, löschen</button>
+				<button class="secondary" use:focusNow onclick={() => (edit.confirm = false)}>Abbrechen</button>
+			</div>
+		{:else}
+			<button class="delday danger-out" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
+		{/if}
 	{/if}
 </BottomSheet>
 
@@ -917,7 +940,7 @@
 	.wlabel { display: block; font-size: var(--fs-base); font-weight: 600; color: var(--ink); }
 	.datechip {
 		position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 10px;
-		border: 1px solid var(--control-border); border-radius: var(--chip-radius); background: var(--card); color: var(--foreground); font: 600 15px/1.2 var(--font-sans); white-space: nowrap;
+		border: 1px solid var(--control-border); border-radius: var(--chip-radius); background: var(--card); color: var(--foreground); font: 600 var(--fs-base)/1.2 var(--font-sans); white-space: nowrap;
 	}
 	.datechip :global(svg) { width: 18px; height: 18px; flex: none; color: var(--icon); }
 	.datechip:has(.dateinput:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
@@ -961,7 +984,7 @@
 	.xrow:first-child { border-top: 0; }
 	.xhead { display: flex; align-items: center; gap: 6px; min-width: 0; }
 	.xk { font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
-	.xv { justify-self: end; font: 700 18px/1.2 var(--font-heading); font-variant-numeric: tabular-nums; }
+	.xv { justify-self: end; font: 700 var(--fs-2xl)/1.2 var(--font-heading); font-variant-numeric: tabular-nums; }
 	.xs { grid-column: 1 / -1; font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); }
 	.xwide { grid-column: auto; justify-self: end; text-align: right; }
 	.xact { justify-self: end; }
@@ -1007,7 +1030,7 @@
 	.photorow { display: flex; align-items: center; gap: 12px; margin-top: var(--section-gap); padding: 10px var(--card-pad); min-height: var(--row-min-sub); background: var(--card); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); color: var(--ink); text-decoration: none; }
 	.photorow:active { background: var(--soft); }
 	.photorow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.photoic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); background: var(--icon-bg); color: var(--on-icon); }
+	.photoic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); background: var(--muted); color: var(--icon); /* neutral, Akzent nur mit Bedeutung (V24) */ }
 	.photoic :global(svg) { width: 20px; height: 20px; }
 	.tl-col > :global(details.info) { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--mute); }
@@ -1028,6 +1051,7 @@
 	.rm :global(svg) { width: 18px; height: 18px; }
 	.fld input { width: 100%; min-width: 0; font-weight: 600; color: var(--ink); }
 	.addm { width: 100%; gap: 8px; margin-top: 4px; }
+	.mtools { display: flex; justify-content: flex-end; margin: -4px 0 4px; }
 	:global(details.hiddenm) { margin-top: 8px; }
 	.hlist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
 	.hlist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: var(--fs-base); }
@@ -1056,5 +1080,8 @@
 	.step.next .stepic { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary-ink); }
 	/* Gefahr außerhalb der Rückfrage als Rahmen in --destructive-ink, Icon mit Abstand zum Text (Korrektur B10) */
 	.delday { gap: 6px; }
+	.delask { display: grid; gap: 8px; margin-top: 12px; }
+	.delask p { margin: 0; font-weight: 600; font-size: var(--fs-base); }
+	.delask :global(svg) { width: 18px; height: 18px; flex: none; }
 	.delday :global(svg) { width: 18px; height: 18px; flex: none; }
 </style>

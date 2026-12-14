@@ -78,7 +78,7 @@
 	.dot.rainbow { background: conic-gradient(var(--chart-1), var(--chart-3), var(--chart-4), var(--chart-5), var(--chart-2), var(--chart-1)); }
 	/* gewählt: Ring in der Schrift (keine Aktionsfläche, N7) */
 	.sw:has(input[type='radio']:checked) .dot, .sw.own.on .dot { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--foreground); }
-	.swname { font: 500 12px/1.2 var(--font-sans); color: var(--muted-foreground); text-align: center; overflow-wrap: anywhere; hyphens: manual; }
+	.swname { font: 500 var(--fs-xs)/1.2 var(--font-sans); color: var(--muted-foreground); text-align: center; overflow-wrap: anywhere; hyphens: manual; }
 	.sw:has(input[type='radio']:checked) .swname, .sw.own.on .swname { color: var(--foreground); font-weight: 600; }
 	.notes:empty { display: none; }
 	.note { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--foreground); }

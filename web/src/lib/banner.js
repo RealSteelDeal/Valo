@@ -20,9 +20,12 @@ export function bannerKind({ online = true, back = false, failed = false, update
 	return null;
 }
 
-/** Text der Leiste je Zustand. waiting = Einheiten in der Warteschlange (offline sagt dann der Tab-Zähler den Rest). */
-export function bannerText(kind, { waiting = 0 } = {}) {
-	if (kind === 'offline') return waiting ? 'Kein Netz' : 'Kein Netz · Gespeichertes wird später hochgeladen';
+/**
+ * Text der Leiste je Zustand. Offline nur „Kein Netz“: Wartendes zeigt die Leiste als Liste bzw. der Tab-Zähler, was
+ * ohne Netz nicht geht, sagt die Seite am Knopf (K30: kein Versprechen, wo nichts wartet).
+ */
+export function bannerText(kind) {
+	if (kind === 'offline') return 'Kein Netz';
 	if (kind === 'online') return 'Wieder online';
 	if (kind === 'failed') return 'Hochladen hat nicht geklappt';
 	if (kind === 'update') return 'Neue Version bereit';
@@ -39,7 +42,7 @@ export function uploadErrorText(status) {
 	if (s === 401) return 'Anmeldung abgelaufen – bitte neu anmelden.';
 	if (s === 429) return 'Gerade zu viele Anfragen – gleich noch einmal versuchen.';
 	if (s >= 500) return 'Server gerade nicht erreichbar – später noch einmal versuchen.';
-	if (s >= 400) return 'Der Server hat die Einheit nicht angenommen.';
+	if (s >= 400) return 'Der Server hat die Einheit nicht angenommen. Im Verlauf öffnen und neu speichern.';
 	return 'Bitte später noch einmal versuchen.';
 }
 

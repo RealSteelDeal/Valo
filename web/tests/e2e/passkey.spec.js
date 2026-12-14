@@ -71,7 +71,7 @@ test('Anmelden mit Passkey: Startseite, letzte Benutzung gemerkt; unbekannter Pa
 	const btn = page.getByRole('button', { name: 'Mit Passkey anmelden' });
 	await expect(btn).toBeVisible();
 	await btn.click();
-	await expect(page.getByRole('alert')).toHaveText('Diesen Passkey kennt Valo nicht (mehr). Melde dich mit dem Passwort an.');
+	await expect(page.getByRole('alert')).toHaveText('Diesen Passkey kennt Valo nicht oder nicht mehr. Melde dich mit dem Passwort an.');
 	// Abbrechen: keine Meldung
 	await page.evaluate(() => (window.__pk.fail = 'NotAllowedError'));
 	await btn.click();

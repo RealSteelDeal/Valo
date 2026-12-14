@@ -293,7 +293,7 @@ function weekFindings(ctx, volume, cardio, byKey) {
 			item('one_day', {
 				title: 'Nur 1× Kraft',
 				text: 'Leitlinien nennen mindestens 2 Tage. Mit 1 Einheit pro Woche lassen sich Kraft und Muskel zumindest halten.',
-				data: { lines: ['Kraft im Wochenplan (ohne Bonus): 1×'], note: 'Bei Älteren reicht das zum Halten eventuell nicht, dort eher 2 Einheiten.' }
+				data: { lines: ['Kraft im Wochenplan (ohne Bonus): 1×'], note: 'Für Ältere kann das zum Halten zu wenig sein, dort eher 2 Einheiten.' }
 			})
 		);
 	if (kd >= 2) {
@@ -393,7 +393,7 @@ function enduranceItems(cardio) {
 			item('endurance', {
 				key: 'endurance:bonus',
 				title: `${names.join(', ')} ${names.length === 1 ? 'zählt' : 'zählen'} als Bonus`,
-				text: `Im Plan stehen ${cardio.total} min Ausdauer, davon ${cardio.soll} min an Soll-Tagen. WHO: 150–300 min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Fest eingeplant hilft die Ausdauer-Einheit, sie zu erreichen.`,
+				text: `Im Plan stehen ${cardio.total} min Ausdauer, davon ${cardio.soll} min an Soll-Tagen. WHO: 150–300\u00a0min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Fest eingeplant hilft die Ausdauer-Einheit, sie zu erreichen.`,
 				data,
 				action: { kind: 'count_endurance', days: cardio.bonusDays, label: 'Zum Soll zählen' }
 			})
@@ -403,7 +403,7 @@ function enduranceItems(cardio) {
 		const it = item('endurance', {
 			key: 'endurance:total',
 			title: `Ausdauer im Plan: ${cardio.total} min pro Woche`,
-			text: 'WHO: 150–300 min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Alltagsbewegung zählt mit.',
+			text: 'WHO: 150–300\u00a0min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Alltagsbewegung zählt mit.',
 			data
 		});
 		return [{ ...it, cat: 'info' }];

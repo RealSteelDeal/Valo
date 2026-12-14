@@ -25,9 +25,9 @@ const (
 	registerMax  = 20 // je Konto und Stunde
 	msgFailed    = "Anmelden mit Passkey hat nicht geklappt."
 	msgRegFailed = "Passkey anlegen hat nicht geklappt."
-	msgUnknown   = "Diesen Passkey kennt Valo nicht (mehr). Melde dich mit dem Passwort an."
+	msgUnknown   = "Diesen Passkey kennt Valo nicht oder nicht mehr. Melde dich mit dem Passwort an."
 	msgExpired   = "Zu lange gewartet – bitte noch einmal versuchen."
-	msgTooMany   = "Zu viele Versuche – in 10 Minuten erneut versuchen."
+	msgTooMany   = "Zu viele Versuche – in 10 Minuten noch einmal versuchen."
 	msgFull      = "Höchstens 10 Passkeys je Konto. Entferne erst einen."
 	displayName  = "Valo"
 	purposeLogin = "login"

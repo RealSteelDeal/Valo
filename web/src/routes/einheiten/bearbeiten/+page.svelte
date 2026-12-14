@@ -35,7 +35,7 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	import ShareSheet from '$lib/ShareSheet.svelte';
 	import { fileOutMode } from '$lib/fileOut';
-	import { shareDataOf } from '$lib/edit';
+	import { shareDataOf, checkText } from '$lib/edit';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import { toaster } from '$lib/toast.svelte.js';
 	const toast = toaster();
@@ -87,6 +87,7 @@
 	let form = $state(null);
 	let original = $state(null);
 	let loadError = $state('');
+	let loadRetry = $state(false); // Ladefehler mit „Erneut versuchen“ (Netz, Server), sonst „Zur Liste“ (V14)
 	let saving = $state(false);
 	// Letzter Speicherversuch ohne jede Antwort (Status 0): ob der Batch ausgeführt ist, ist offen (Korrektur A3)
 	let unsure = false;
@@ -224,7 +225,10 @@
 				hrSession = loaded.session;
 				form = loaded.form;
 			} catch (e) {
-				loadError = e?.status === 404 ? 'Diese Einheit gibt es nicht mehr.' : 'Laden fehlgeschlagen – bearbeiten geht nur mit Netz.';
+				loadRetry = e?.status !== 404;
+				loadError = e?.status === 404 ? 'Diese Einheit wurde gelöscht.'
+					: noConnection(e) || !navigator.onLine ? 'Ohne Netz lässt sich die Einheit nicht laden. Mit Netz noch einmal versuchen.'
+					: `Die Einheit lädt gerade nicht. ${failReason(e)}`;
 				return;
 			}
 		}
@@ -285,7 +289,7 @@
 
 	/** Nach einem erfolglosen Speicherversuch das erste markierte Feld zeigen: vorher ist nichts rot, die Meldung allein hilft nicht. */
 	async function showFirstError() {
-		msg = 'Bitte die markierten Felder prüfen.';
+		msg = checkText(errors, form) || 'Bitte die markierten Felder prüfen.';
 		await tick();
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		document.querySelector('main [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
@@ -461,7 +465,7 @@
 	const isMine = (r) => (mode === 'server' ? r.target?.session?.id === ref : r.target?.ref === ref);
 	async function hrResult(list) {
 		hrMsg = '';
-		if (!list) { hrMsg = 'Abholen hat nicht geklappt – später erneut versuchen.'; return; }
+		if (!list) { hrMsg = 'Abholen hat nicht geklappt – später noch einmal versuchen.'; return; }
 		await reloadHr();
 		const ask = list.find((r) => r.state === 'ask' && isMine(r));
 		hrAsk = ask ? { ...ask, avg: buildHr(ask.imp, sessionWindow(ask.target.session))?.avg } : null;
@@ -535,14 +539,17 @@
 
 {#snippet routineSub()}
 	<!-- „Ändern“ (Name „Routine ändern“, enthält den sichtbaren Text, WCAG 2.5.3) im Untertitel statt als eingerückter Link (Einfach 3.3) -->
-	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Routine ändern" onclick={() => otherRoutine()}>Ändern</button></p>
+	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Ändern: Routine" onclick={() => otherRoutine()}>Ändern</button></p>
 {/snippet}
 
 <main onfocusout={leave}>
 	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back="/verlauf?tab=einheiten" backLabel="Zurück zur Liste" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
 
 	{#if loadError}
-		<p class="card errbox" role="alert">{loadError}</p>
+		<div class="card errbox" role="alert">
+			<p>{loadError}</p>
+			{#if loadRetry}<button class="secondary" onclick={() => { loadError = ''; load(); }}>Erneut versuchen</button>{:else}<a class="tl-textbtn" href="/verlauf?tab=einheiten">Zur Liste</a>{/if}
+		</div>
 	{:else if mode === 'new' && !form}
 		<section class="card fields">
 			<h2 class="what tl-card-title">Was hast du gemacht?</h2>
@@ -654,7 +661,7 @@
 						{@const lb = labels[j]}
 						{@const effort = effortText(s)}
 						<div class="set" class:timed={ex.tracking === 'time'}>
-							<button class="no" class:typed={!!s.type} aria-label="{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}<ChevronRight class="nochev" aria-hidden="true" /></span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
+							<button class="no" class:typed={!!s.type} aria-label="{lb.long.startsWith(lb.short) ? '' : `${lb.short}: `}{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}<ChevronRight class="nochev" aria-hidden="true" /></span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
 							{#if ex.tracking === 'time'}
 								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" data-field={`sec.${i}.${j}`} aria-invalid={!!show(`sec.${i}.${j}`)} />
 								<span class="unit">s +</span>
@@ -691,7 +698,7 @@
 				{@const type = cardioType(c)}
 				{@const fields = [...activityFields(c.device), 'avg_hr']}
 				<div class="cardio">
-					<Segment class="seg4" size="sm" cols={2} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
+					<Segment class="seg4" size="sm" cols={3} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => { left = {}; form.cardio.splice(i, 1); }}><X /></button>
 					<!-- Natives Auswahlfeld (kompakt, 8 Werte plus Altwerte); das Piktogramm der gewählten Aktivität steht davor -->
 					<span class="dsel" data-device={c.device}>
@@ -750,13 +757,16 @@
 			{#if energy && !energy.parts.length}
 				<p class="mute">Trag die Dauer ein, dann rechnet die App die Kalorien.</p>
 			{:else if energy}
-				<p class="big"><b>≈ {fk(energy.active)} kcal aktiv</b><small>Bereich {fk(energy.low)}–{fk(energy.high)} kcal · brutto inkl. Grundumsatz ≈ {fk(energy.gross)} kcal</small></p>
-				<ul class="eparts">
-					{#each energy.parts as p, i (i)}
-						<li><span>{p.label}{' · '}<span class="nobr">{fk(p.minutes)} min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)} kcal</b></li>
-					{/each}
-				</ul>
-				<p class="mute src">MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
+				<p class="big"><b>≈ {fk(energy.active)} kcal aktiv</b><small>Bereich {fk(energy.low)}–{fk(energy.high)} kcal</small></p>
+				<!-- Teile, MET und Quellen auf Ebene 2 (V13; Ebene-1-Regel 4) -->
+				<Disclosure class="ecalc" summary="Wie wird gerechnet?">
+					<ul class="eparts">
+						{#each energy.parts as p, i (i)}
+							<li><span>{p.label}{' · '}<span class="nobr">{fk(p.minutes)} min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)} kcal</b></li>
+						{/each}
+					</ul>
+					<p class="mute src">Aktiv = MET-Wert × Gewicht × Dauer minus Grundumsatz in dieser Zeit; mit Grundumsatz ≈ {fk(energy.gross)}&nbsp;kcal. MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
+				</Disclosure>
 			{:else}
 				<!-- gleicher Satz und gleiche Form wie auf der Aktivitätsseite: Textknopf (N6, Korrektur B2, B28) -->
 				<p class="mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
@@ -820,7 +830,8 @@
 <ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Ja, löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
 <style>
-	.errbox { margin-top: 20px; }
+	.errbox { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
+	.errbox p { margin: 0; }
 	.fields { display: grid; gap: 14px; margin-top: 18px; }
 	label, .field { display: grid; gap: 6px; font-size: var(--fs-base); }
 	label input, label textarea { width: 100%; }
@@ -830,7 +841,7 @@
 	.rv { color: var(--mute); font-size: var(--fs-base); margin: 0; }
 	.rv b { color: var(--ink); }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); gap: 2px; }
+	.rpegrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); gap: 2px; }
 	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
 	.rpegrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }

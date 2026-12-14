@@ -9,7 +9,7 @@
 	import Skeleton from './Skeleton.svelte';
 	import CodeSheet from './CodeSheet.svelte';
 	import Message from './Message.svelte';
-	import { loadInvites, createInvite, revokeCode, createResetCode, inviteRows, lockReasons, canInvite, freeText, inviteError } from './invite.js';
+	import { loadInvites, createInvite, revokeCode, createResetCode, inviteRows, lockReasons, canInvite, freeOfText, inviteError } from './invite.js';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 
 	let { online = true, active = false, list = $bindable(null) } = $props();
@@ -91,7 +91,7 @@
 		{#if online}<Skeleton kind="lines" rows={2} label="Einladungen werden geladen …" testid="invite-skeleton" />{:else}<p class="mute" role="status">Braucht Netz.</p>{/if}
 	{:else}
 		{#if list.quota > 0}
-			<p class="free"><b>{freeText(list.free)}</b> <span class="mute">von {list.quota}</span></p>
+			<p class="free"><b>{freeOfText(list.free, list.quota)}</b></p>
 			<button class="secondary" disabled={!allowed || busy} onclick={invite}><UserPlus aria-hidden="true" />Freund einladen</button>
 			{#each locks as l (l)}<p class="mute lock">{l}</p>{/each}
 		{/if}

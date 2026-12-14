@@ -130,7 +130,7 @@ test('Körper mit Einträgen, Ziel und Sheets', async ({ page }) => {
 	await page.goto('/koerper');
 	await page.evaluate(() => { document.querySelectorAll('main details').forEach((d) => (d.open = true)); });
 	await page.waitForTimeout(300);
-	await page.getByRole('button', { name: /Eintrag vom/ }).first().click({ timeout: 3000 }).catch(() => {});
+	await page.getByRole('button', { name: /Eintrag bearbeiten/ }).first().click({ timeout: 3000 }).catch(() => {});
 	await page.waitForTimeout(500);
 	await snap(page, 'koerper-sheet-eintrag', { full: false });
 	await page.goto('/koerper');
@@ -138,7 +138,7 @@ test('Körper mit Einträgen, Ziel und Sheets', async ({ page }) => {
 	await page.waitForTimeout(500);
 	await snap(page, 'koerper-sheet-ziel', { full: false });
 	await page.goto('/koerper');
-	const ch = page.getByRole('button', { name: 'Anderen Tag eintragen' });
+	const ch = page.getByRole('button', { name: 'Tag: anderen Tag eintragen' });
 	if (await ch.count()) { await ch.click(); await page.waitForTimeout(300); }
 	await page.getByRole('button', { name: /Körperfett, Umfänge und mehr/ }).click({ timeout: 3000 }).catch(() => {});
 	await page.waitForTimeout(300);

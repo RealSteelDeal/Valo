@@ -34,10 +34,10 @@ export const PAUSE_MS = 5 * 60_000;
 const TEXTS = {
 	offline: 'Nur mit Netz.',
 	already: 'Die Verschlüsselung wurde inzwischen auf einem anderen Gerät eingerichtet. Bitte hier entsperren.',
-	pause: 'Zu viele Versuche. Bitte in 5 Minuten noch einmal.',
+	pause: 'Zu viele Versuche. In 5 Minuten noch einmal versuchen.',
 	server: 'Speichern hat nicht geklappt. Es wurde nichts geändert – bitte noch einmal versuchen.',
 	not_on: 'Die Verschlüsselung ist für dein Konto nicht eingerichtet.',
-	changed: 'Die Verschlüsselung wurde inzwischen auf einem anderen Gerät geändert. Es wurde nichts gespeichert – bitte noch einmal.',
+	changed: 'Die Verschlüsselung wurde inzwischen auf einem anderen Gerät geändert. Es wurde nichts gespeichert – bitte noch einmal versuchen.',
 	locked: 'Erst auf diesem Gerät entsperren.',
 	photos: 'Nicht alle Fortschrittsfotos ließen sich löschen. Die übrigen verschlüsselten Angaben sind noch da – bitte noch einmal versuchen.',
 	password: 'Das Passwort stimmt nicht.',

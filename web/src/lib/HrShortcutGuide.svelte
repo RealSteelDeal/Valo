@@ -28,7 +28,7 @@
 				<li>nur einzelne Werte: erst Zeitraum und Quellfilter aus Schritt 3 und 4 prüfen. Bleibt es dabei, schreibt Polar Flow wohl nur Mittelwerte – dann trägt dieser Weg wahrscheinlich nicht.</li>
 			</ul>
 		</li>
-		<li><b>Wenn</b> Anzahl = 0: <b>Mitteilung anzeigen</b> / <i>Show Notification</i> „Keine Pulswerte gefunden – später erneut versuchen.“ und <b>Kurzbefehl stoppen</b> / <i>Stop Shortcut</i>.
+		<li><b>Wenn</b> Anzahl = 0: <b>Mitteilung anzeigen</b> / <i>Show Notification</i> „Keine Pulswerte gefunden – später noch einmal versuchen.“ und <b>Kurzbefehl stoppen</b> / <i>Stop Shortcut</i>.
 		</li>
 		<li><b>Wiederholen mit jedem</b> / <i>Repeat with Each</i> über die Messungen:
 			<ul>

@@ -45,7 +45,7 @@
 	</div>
 	<div class="rgrid" role="radiogroup" use:radioGroup aria-label={label}>
 		{#each RIR_OPTIONS as v (v)}
-			<button type="button" role="radio" aria-checked={cur === v} aria-label="{v >= 4 ? '4 oder mehr' : v} in Reserve" onclick={() => pickRir(v)}>{v >= 4 ? '4+' : v}</button>
+			<button type="button" role="radio" aria-checked={cur === v} aria-label="{v >= 4 ? '4+: 4 oder mehr' : v} in Reserve" onclick={() => pickRir(v)}>{v >= 4 ? '4+' : v}</button>
 		{/each}
 	</div>
 	{#if compact}
@@ -74,7 +74,7 @@
 	.compact .fail[aria-pressed='true'] span { background: var(--destructive-soft); border-color: var(--destructive); color: var(--destructive-ink); box-shadow: inset 0 0 0 1px var(--destructive); }
 	.compact .tl-bubble { margin: 0; }
 	.rgrid { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 6px; }
-	.rgrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); font-variant-numeric: tabular-nums; background: var(--card); }
+	.rgrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); font-variant-numeric: tabular-nums; background: var(--card); }
 	.rgrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	/* Erscheint nach fast jedem Satz: nur kurz einblenden, keine Bewegung */
 	@media (prefers-reduced-motion: no-preference) {

@@ -72,7 +72,7 @@
 <style>
 	.why { display: grid; gap: 16px; }
 	.lead { margin: 0; font-size: var(--fs-lg); line-height: 1.45; overflow-wrap: anywhere; }
-	h3 { margin: 0 0 6px; font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); }
+	h3 { margin: 0 0 6px; font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); }
 	ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.seen li { font-size: var(--fs-base); line-height: 1.4; overflow-wrap: anywhere; }
 	.note { margin: 6px 0 0; font-size: var(--fs-base); line-height: 1.4; }

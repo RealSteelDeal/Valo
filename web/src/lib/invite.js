@@ -5,7 +5,7 @@
 // Betreiberangaben gesetzt sind; dazu Prüfen und Einlösen (F8). Rein bis auf die Aufrufe über `pb`.
 import { pb } from './pb.js';
 import { SERVER, isNative } from './platform.js';
-import { noConnection, reachedServer } from './safeSend.js';
+import { noConnection, reachedServer, failReason } from './safeSend.js';
 
 /** Alphabet der Codes wie backend/account/codes.go (ohne 0/O, 1/I/L, U). */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -39,7 +39,7 @@ export function inviteLink(code, origin = isNative() ? SERVER : globalThis.locat
 /** Text zum Teilen; ohne Namen der App und ohne Daten des Kontos. */
 export function shareText(kind, code, expires) {
 	if (kind === 'reset') {
-		return `Dein Code zum Zurücksetzen des Passworts: ${formatCode(code)} (gültig bis ${fmtClock(expires)}, einmal verwendbar). In der App: Anmelden → „Passwort vergessen?“.`;
+		return `Dein Code zum Zurücksetzen des Passworts: ${formatCode(code)} (gültig bis ${fmtClock(expires)}, einmal verwendbar). In der App beim Anmelden auf „Passwort vergessen?“ tippen.`;
 	}
 	return `Einladung: Mit diesem Code legst du dein eigenes Konto an – ${inviteLink(code)} (Code ${formatCode(code)}, gültig bis ${fmtDay(expires)}, einmal verwendbar).`;
 }
@@ -53,7 +53,7 @@ export function lockReasons(list, online = true) {
 	if (!list) return [];
 	const out = [];
 	if (!list.open) out.push('Eingeladene können sich noch nicht registrieren – Einladen geht ab dem nächsten Update.');
-	if (!list.operator_ok) out.push('Erst wenn die Betreiberangaben für die Datenschutzerklärung hinterlegt sind.');
+	if (!list.operator_ok) out.push('Einladen geht erst, wenn der Betreiber seine Angaben für die Datenschutzerklärung eingetragen hat.');
 	if (list.open && list.operator_ok && list.quota > 0 && list.free === 0) out.push('Keine Einladung mehr frei. Ein widerrufener oder abgelaufener Code gibt seinen Platz zurück.');
 	return out;
 }
@@ -63,6 +63,9 @@ export const canInvite = (list, online = true) => !!list && list.quota > 0 && lo
 /** „3 Einladungen frei“ */
 export const freeText = (n) => (n === 1 ? '1 Einladung frei' : `${n} Einladungen frei`);
 
+/** „3 von 5 Einladungen frei“ */
+export const freeOfText = (free, quota) => `${free} von ${quota} ${quota === 1 ? 'Einladung' : 'Einladungen'} frei`;
+
 /** Akkordeon zeigen: mit Kontingent, mit vorhandenen Einladungen bzw. (ohne Stand) beim Bestandskonto (Vorgabe 5). */
 export const showInvites = (list, legacy) => (list ? list.quota > 0 || list.invites.length > 0 : !!legacy);
 
@@ -70,7 +73,7 @@ export const showInvites = (list, legacy) => (list ? list.quota > 0 || list.invi
 export function inviteTeaser(list, online = true) {
 	if (!list) return online ? 'Freunde einladen, Codes zum Zurücksetzen' : 'Freunde einladen – braucht Netz';
 	const accepted = list.invites.filter((r) => r.state === 'used').length;
-	const parts = [list.open ? freeText(list.free) : 'Einladen noch nicht freigeschaltet'];
+	const parts = [!list.open ? 'Einladen noch nicht freigeschaltet' : !list.operator_ok ? 'Einladen noch nicht möglich' : freeText(list.free)];
 	if (accepted) parts.push(`${accepted} eingeladen`);
 	return parts.join(' · ');
 }
@@ -112,7 +115,7 @@ export function inviteError(e) {
 	if (code === 'reset_forbidden') return 'Dieses Konto kann keine Codes zum Zurücksetzen erzeugen.';
 	if (code === 'reset_target') return 'Nur für Konten, die du eingeladen hast.';
 	if (code === 'invite_state') return 'Der Code ist schon verwendet oder abgelaufen.';
-	return 'Hat nicht geklappt – bitte später noch einmal versuchen.';
+	return `Hat nicht geklappt: ${failReason(e)}`;
 }
 
 export const loadInvites = () => pb.send('/api/invite/list', {});
@@ -135,7 +138,7 @@ export function resetError(e) {
 	if (data.password) return { field: 'password', text: data.password.message || 'Mindestens 10 Zeichen.' };
 	if (data.code?.code === 'reset_expired') return { field: 'code', text: 'Der Code ist abgelaufen – frag nach einem neuen.' };
 	if (data.code) return { field: 'code', text: 'Code oder E-Mail stimmt nicht.' };
-	return { field: null, text: 'Hat nicht geklappt – bitte später noch einmal versuchen.' };
+	return { field: null, text: `Hat nicht geklappt: ${failReason(e)}` };
 }
 
 // ---------- Registrierung (F8, Konzept 3.2) ----------
@@ -171,5 +174,5 @@ export function registerError(e) {
 	if (data.name) return { field: 'name', text: 'Höchstens 60 Zeichen.' };
 	if (data.consent?.code === 'consent_policy_outdated') return { field: null, text: 'Die Datenschutzerklärung wurde inzwischen geändert – bitte die Seite neu laden.' };
 	if (data.consent) return { field: 'consent', text: 'Ohne Einwilligung kann die App nichts speichern.' };
-	return { field: null, text: 'Hat nicht geklappt – bitte später noch einmal versuchen.' };
+	return { field: null, text: `Hat nicht geklappt: ${failReason(e)}` };
 }

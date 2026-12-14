@@ -89,3 +89,18 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 ## Automatische Prüfungen
 
 Was sich als Regel fassen lässt, wird zum Test, damit es nicht wieder einschleicht (siehe `web/tests/unit/einfach.test.js` und Nachfolger). Stand der Abdeckung je Kriterium führt der jeweils jüngste Prüfbericht unter `docs/protokoll/`.
+
+### Durch Tests erzwungen (U7, 14. 12. 2026)
+
+`web/tests/unit/regeln.test.js` liest die sichtbaren Texte aller Komponenten und Module über den Svelte-Parser (ohne Kommentare, Stile, Klassen und Kennungen) und prüft statisch; Ausnahmen stehen je Regel mit Grund in der Datei, nach Inhalt statt Zeile.
+
+| Kriterium | Regel im Test |
+| --- | --- |
+| B2 Floskeln, B8 Fehler | keine „Ups/Oops/Lorem“, kein „Super!“ allein, keine Werbesprache („nahtlos“, „mühelos“, „Entdecke“, „optimal“), kein „Hier kannst du/Diese Seite zeigt/Hier erscheinen“, kein „später erneut“, kein „Weiter geht’s.“ als Rückfall, kein „noch nicht getestet“, kein „nicht nur … sondern auch“, kein „in der Regel/eventuell/individuell“, „Hinweis:“ nicht als Vorspann, „hat nicht geklappt“ nur mit nächstem Schritt oder Grund |
+| B5 Satzbau | keine Pfeilketten zwischen Wörtern; „vorher → nachher“ zwischen Werten bleibt |
+| B6 Wortliste | „Krafttag“, „Wochenziel“, „Rahmen ändern“, „Benachrichtigung“, „Trainingsplan“, „Zone 2“, „Weiteres Cardio“ u. Ä., „Aktivitäten außerhalb“, „Gerät frei“, „Upload“, „Bug“, „Setzung/Gestaltungsentscheidung“, „Training starten/beenden/fortsetzen“, „Datum und Uhrzeit“, „offline“ im Satz, „RIR“ außerhalb von Klammern |
+| B7 Formate | geschütztes Leerzeichen zwischen Zahl bzw. Ausdruck und Einheit (kg, min, s, km, km/h, kcal, %, cm, h); Datum weiter in `einfach.test.js` |
+| D2 Typografie | keine px in `font-size`, `font`-Kurzform und `text-[Npx]`, nie unter 12 px (Ausnahme Tab-Beschriftung) |
+| G1 aria-label | Knöpfe, Links und `summary` mit festem Text: das `aria-label` beginnt damit, wo beide statisch feststehen |
+
+Weiter maschinell: Leerraum an Blockgrenzen (`whitespace.test.js`), Datum und frühere Wortliste (`einfach.test.js`), Bausteine und Titeltreppe (`bausteine.test.js`), Name „Valo“ (`brand.test.js`), Radiogruppen G6 (`radioGroup.test.js`), Touch-Ziele E1 und Querscrollen E3 (`ui.spec.js`), Ebene 1 A2/A5 (`ersterblick.spec.js`). Inhaltliche Kriterien (A1, A3, B1, B3, B4, C, D1, D5, F) bleiben Prüfung von Hand.

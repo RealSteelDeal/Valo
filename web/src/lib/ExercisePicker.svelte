@@ -270,7 +270,7 @@
 	.backto { justify-content: flex-start; gap: 8px; min-height: 52px; color: var(--info-ink); }
 	.backto :global(svg) { width: 18px; height: 18px; }
 	.psec { display: grid; gap: 4px; }
-	.sech { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 8px 0 0; }
+	.sech { font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 8px 0 0; }
 	ul { list-style: none; margin: 0; padding: 0; display: grid; }
 	.prow { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
 	.pick { flex: 1; min-width: 0; min-height: 56px; justify-content: flex-start; gap: 10px; text-align: left; padding: 6px 4px; border: 0; background: transparent; border-radius: var(--radius-control); }

@@ -51,10 +51,10 @@ export const TOKEN_MS = 100e3;
 export const COLLECTION = 'body_photos';
 
 export const PHOTO_ERRORS = {
-	format: 'Dieses Bildformat kann der Browser nicht lesen.',
-	meta: 'Foto ließ sich nicht sicher verkleinern.',
-	size: 'Dieses Foto ist zu groß für den Browser. Bitte ein kleineres wählen.',
-	load: 'Foto ließ sich gerade nicht laden.',
+	format: 'Dieses Bildformat kann die App nicht lesen. Bitte ein JPEG- oder PNG-Foto wählen.',
+	meta: 'Foto ließ sich nicht sicher verkleinern. Bitte ein anderes Foto wählen.',
+	size: 'Dieses Foto ist zu groß für die App. Bitte ein kleineres wählen.',
+	load: 'Foto lädt gerade nicht. Später noch einmal öffnen.',
 	limit: `Höchstens ${PHOTO_LIMIT} Fotos je Konto.`,
 	locked: 'Erst auf diesem Gerät entsperren.',
 	unreadable: 'Nicht mehr lesbar.'

@@ -6,7 +6,7 @@
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { pb } from './pb.js';
 import { apiBase, isNative } from './platform.js';
-import { guardSend, noConnection, reachedServer } from './safeSend.js';
+import { guardSend, noConnection, reachedServer, failReason } from './safeSend.js';
 import { claimDevice, clearAccountData, accountCleared, deviceOwner, switchDecision, leaveOldAccount, hasAccountData } from './account.js';
 import { flush, readOutbox } from './outbox.js';
 import { flushActivities, pendingActivities } from './activityOutbox.js';
@@ -222,7 +222,7 @@ export function accountError(e) {
 	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten noch einmal versuchen.' };
 	if (data.oldPassword || data.password?.code === 'account_password') return { field: 'old', text: 'Das Passwort stimmt nicht.' };
 	if (data.password) return { field: 'new', text: passwordLengthText(data.password.code) };
-	return { field: null, text: 'Hat nicht geklappt – bitte später noch einmal versuchen.' };
+	return { field: null, text: `Hat nicht geklappt: ${failReason(e)}` };
 }
 
 /**

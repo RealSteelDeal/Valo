@@ -292,7 +292,7 @@
 			{#if flow === 'setup'}
 				<p class="mute">Am besten vier zufällige Wörter oder vom Passwort-Manager erzeugt. Nicht dein Login-Passwort.</p>
 			{:else if flow === 'rekey'}
-				<p>Für den Fall, dass du Passphrase und Code nicht mehr weißt: Die App erzeugt einen neuen Schlüssel, verschlüsselt deine Angaben und Fortschrittsfotos damit neu und gibt dir eine neue Passphrase und einen neuen Code.</p>
+				<p>Du weißt Passphrase und Code nicht mehr? Dann erzeugt die App einen neuen Schlüssel. Sie verschlüsselt deine Angaben und Fortschrittsfotos damit neu und gibt dir eine neue Passphrase und einen neuen Code.</p>
 				<p class="mute">Deine anderen Geräte fragen danach einmal nach der neuen Passphrase.</p>
 			{:else if flow === 'repass'}
 				<p>Du hast mit dem Wiederherstellungscode entsperrt. Leg eine neue Passphrase fest. Danach bekommst du auch einen neuen Code, weil du den bisherigen gerade benutzt hast.</p>
@@ -366,7 +366,7 @@
 			<Lock class="state-ico" aria-hidden="true" />
 			<div>
 				<b>Gesperrt auf diesem Gerät</b>
-				<small>Einmal entsperren, danach bleibt es in der Regel entsperrt, bis du dich abmeldest.</small>
+				<small>Einmal entsperren, danach bleibt es entsperrt, bis du dich abmeldest – außer der Browser löscht seine gespeicherten Daten.</small>
 			</div>
 		</section>
 		{#if notice}<Message kind="info" box text={notice} />{/if}
@@ -422,7 +422,7 @@
 			<!-- Fest unten (Ebene 1, Regel 2): bei Bestandskonten mit dem Hinweis zur älteren iPhone-App sonst unter dem Falz -->
 			<div class="startbar">
 				{#if !online}<p class="mute" role="status">Einrichten geht nur mit Netz.</p>{/if}
-				<button class="primary wide" disabled={!online} onclick={() => start('setup')}>Einrichten</button>
+				<button class="primary wide" disabled={!online} onclick={() => start('setup')}>Verschlüsselung einrichten</button>
 			</div>
 		{/if}
 	{/if}
@@ -441,7 +441,7 @@
 	.state small { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.vaultpage :global(.state-ico) { width: 24px; height: 24px; flex: none; color: var(--icon); }
 	.state[data-state='open'] :global(.state-ico) { color: var(--success-ink); }
-	.steptitle { margin: 0; font-family: var(--font-heading); font-size: var(--section-title-size, 18px); text-transform: uppercase; }
+	.steptitle { margin: 0; font-family: var(--font-heading); font-size: var(--section-title-size, var(--fs-2xl)); text-transform: uppercase; }
 	.vform { display: grid; gap: 12px; }
 	.vform > label, .fld { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }
 	.vform > label small, .fld small { font-weight: 400; font-size: var(--fs-sm); }

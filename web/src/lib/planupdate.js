@@ -381,7 +381,7 @@ function s4(c) {
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
 		out.push(row('S4', { id: 'halten', cat: 'plan', label: 'Bonus', title: 'Halteplan: 1× Kraft', reason: 'Unter der Leitlinie von mindestens 2× Kraft – nur zum Halten.',
 			lines: [...lines, `Soll Kraft ${before.kraft} → ${after.kraft}`, `Soll Ausdauer ${before.zone2} → ${after.zone2} min`],
-			note: 'Halten reicht Jüngeren laut Übersichtsarbeit mit 1 Einheit pro Woche, solange die Last bleibt; Ältere brauchen eventuell 2.', sources: [35, 6, 3, 'G'], edits, goal: { before, after }, hold: true }));
+			note: 'Halten reicht Jüngeren laut Übersichtsarbeit mit 1 Einheit pro Woche, solange die Last bleibt; Ältere brauchen dafür womöglich 2.', sources: [35, 6, 3, 'G'], edits, goal: { before, after }, hold: true }));
 	}
 	return out;
 }
@@ -409,7 +409,7 @@ function s5(c) {
 		const edit = { type: 'dayMove', routine: r.id, fromDay: day, toDay: Number(to), time, fromTime: entriesOfR[0].time };
 		out.push(row('S5', { id: `tag:${r.id}`, cat: 'plan', label: 'Verschieben', title: `${r.name}: ${dayShort(day)} → ${dayShort(Number(to))} ${time}`,
 			reason: `In ${n} von ${perWeek.length} Wochen am ${DAY_NAMES[to]} trainiert.`, lines: perWeek.map((e) => `${dm(new Date(e.started))} ${DAY_NAMES[new Date(e.started).getDay()]}`),
-			note: 'Uhrzeit = Median der Startzeiten, auf 15 min gerundet (von der App festgelegt).', sources: [55, 'G'], edits: [edit] }));
+			note: 'Uhrzeit = Median der Startzeiten, auf 15\u00a0min gerundet (von der App festgelegt).', sources: [55, 'G'], edits: [edit] }));
 	}
 	return out;
 }
@@ -443,9 +443,9 @@ function s6(c) {
 			const changed = applyChanges(r, [{ routineId: r.id, key: 'x', edits: [edit] }], c.exercises).routine;
 			const after = goalFromPlan(c.plan, c.own.map((x) => (x.id === r.id ? changed : x)), { phaseKey: c.phaseKey, exercises: c.exercises });
 			out.push(row('S6', { routine: r, id: b.id, cat: 'plan', label: 'Kürzen', title: `${b.name}: ${from} → ${to} min`,
-				reason: `Ausdauer in ${low.length} von ${stats.length} Wochen unter 70 % des Solls – kürzer statt streichen.`,
-				lines: [...stats.map((x) => `Woche ab ${dm(x.w.start)}: Ausdauer ${x.ist} von ${x.soll} min`), `Soll Ausdauer ${c.goalNow.zone2} → ${after.zone2} min (das Soll folgt dem Plan)`, `Ausdauer Ø ${Math.round(avgTotal)} min pro Woche (WHO: 150–300 min)`, ...(c.gw.endurance ? [`Ausdauer-Ziel aus deinen Zielen: ${c.gw.endurance} min pro Woche`] : [])],
-				note: 'Abschnitte jeder Länge zählen; 70 % und 15 min sind von der App festgelegt.', sources: [6, 35, 'G'], edits: [edit], goal: { before: c.goalNow, after } }));
+				reason: `Ausdauer in ${low.length} von ${stats.length} Wochen unter 70\u00a0% des Solls – kürzer statt streichen.`,
+				lines: [...stats.map((x) => `Woche ab ${dm(x.w.start)}: Ausdauer ${x.ist} von ${x.soll} min`), `Soll Ausdauer ${c.goalNow.zone2} → ${after.zone2} min (das Soll folgt dem Plan)`, `Ausdauer Ø ${Math.round(avgTotal)} min pro Woche (WHO: 150–300\u00a0min)`, ...(c.gw.endurance ? [`Ausdauer-Ziel aus deinen Zielen: ${c.gw.endurance} min pro Woche`] : [])],
+				note: 'Abschnitte jeder Länge zählen; 70\u00a0% und 15\u00a0min sind von der App festgelegt.', sources: [6, 35, 'G'], edits: [edit], goal: { before: c.goalNow, after } }));
 		}
 	}
 	return out;
@@ -478,9 +478,9 @@ function s7(c, r) {
 	c.long.add(r.id);
 	const excess = (med - target) * 60;
 	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration} min`).join(', ')} (Median ${Math.round(med)} min)`, `Ziel: ${Math.round(target)} min (${[30, 45, 60, 75, 90].includes(c.coach.minutes) ? 'Trainingsprofil' : 'Schätzung der Routine'})`,
-		...(c.gw.zone2First ? ['Kraft bzw. Muskelaufbau ist dir laut deinen Zielen wichtiger als Ausdauer: Ausdauer (bis 15 min) kommt vor den Sätzen dran.'] : [])];
+		...(c.gw.zone2First ? ['Kraft bzw. Muskelaufbau ist dir laut deinen Zielen wichtiger als Ausdauer: Ausdauer (bis 15\u00a0min) kommt vor den Sätzen dran.'] : [])];
 	const reason = `In ${list.filter((e) => e.duration > target + LONG_MIN).length} von ${list.length} Einheiten über ${Math.round(target + LONG_MIN)} min.`;
-	const note = 'Einheiten mit Zeitbudget und über der doppelten Schätzung („vergessen zu beenden“) zählen nicht. „Ziel + 10 min“ und die Reihenfolge sind von der App festgelegt; Pausen und die Vorbereitung bleiben.';
+	const note = 'Einheiten mit Zeitbudget und über der doppelten Schätzung („vergessen zu beenden“) zählen nicht. „Ziel + 10\u00a0min“ und die Reihenfolge sind von der App festgelegt; Pausen und die Vorbereitung bleiben.';
 	const out = [];
 	let saved = 0;
 	const add = (id, label, title, edits, save, sources) => {
@@ -706,19 +706,40 @@ function s14(c) {
 	const ist = weeks.map((w) => entriesVolume(w.entries, c.exercises, { from: w.start, to: w.end }));
 	const causes = ['S4', 'S9', 'S12'].filter((s) => c.fired.has(s));
 	const causeText = causes.length ? ` Ursache eher: ${causes.map((s) => ({ S4: 'Kraft ausgefallen', S9: 'oft „Wenig Zeit?“', S12: 'Blöcke weggelassen' })[s]).join(', ')}.` : ' Ursache eher Zeit oder Ausfälle, keine zusätzlichen Sätze.';
-	const out = [];
+	const hits = [];
 	const check = (g, plan, value, min) => {
 		const vals = ist.map(value);
 		const low = vals.filter((v) => v < min).length;
 		if (!(plan >= min) || low < HITS) return;
-		out.push(row('S14', { id: g, cat: 'plan', label: 'Hinweis', title: `${groupLabel(g)}: weniger Sätze als geplant`,
-			reason: `In ${low} von ${vals.length} Wochen unter ${min} Sätzen (Plan ${fmtSets(plan)}).${causeText}`,
-			lines: weeks.map((w, i) => `Woche ab ${dm(w.start)}: ${fmtSets(vals[i])} Sätze`), note: 'Gezählt werden Arbeitssätze, Hauptmuskel 1, weitere Muskeln 0,5.', sources: [11, 1, 9, 'G'] }));
+		hits.push({ g, plan, vals, low, min });
 	};
 	const focus = new Set(c.coach.focus || []);
 	for (const g of MAJOR_GROUPS) if (!focus.has(g)) check(g, c.volume.groups[g]?.sets || 0, (v) => v.groups[g]?.sets || 0, GROUP_MIN);
 	for (const g of focus) check(g, c.volume.focus[g]?.sets || 0, (v) => v.focus[g]?.sets || 0, FOCUS_SETS);
-	return out;
+	// Einzeln abgelehnte Gruppen bleiben auch in der Sammelzeile draußen (Gegenprüfung U5–U7)
+	const open = hits.filter((h) => !changeResting(`S14:w:${h.g}`, c.tips, c.now));
+	hits.length = 0;
+	hits.push(...open);
+	if (!hits.length) return [];
+	const note = `Gezählt werden Arbeitssätze, Hauptmuskel 1, weitere Muskeln 0,5. Als Mindestmaß gelten ${GROUP_MIN} Sätze je Gruppe und Woche, bei einem Schwerpunkt ${FOCUS_SETS}.`;
+	const sources = [11, 1, 9, 'G'];
+	if (hits.length === 1) {
+		const { g, plan, vals, low, min } = hits[0];
+		return [row('S14', { id: g, cat: 'plan', label: 'Hinweis', title: `${groupLabel(g)}: weniger Sätze als geplant`,
+			reason: `In ${low} von ${vals.length} Wochen unter ${min} Sätzen (Plan ${fmtSets(plan)}).${causeText}`,
+			lines: weeks.map((w, i) => `Woche ab ${dm(w.start)}: ${fmtSets(vals[i])} Sätze`), note, sources })];
+	}
+	// Mehrere Gruppen mit derselben Ursache: eine Zeile statt einer je Gruppe (S17 der Prüfung 14. 12. 2026, Ebene-1-Regel 9)
+	const lows = hits.map((h) => h.low);
+	const n = weeks.length;
+	const when = Math.min(...lows) === n ? `In allen ${n} Wochen` : `In ${Math.min(...lows) === Math.max(...lows) ? lows[0] : `${Math.min(...lows)}–${Math.max(...lows)}`} von ${n} Wochen`;
+	const names = hits.map((h) => groupLabel(h.g));
+	const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : names[0];
+	// Schlüssel aus den Gruppen: eine abgelehnte Kombination verdeckt keine neue
+	const id = `gruppen:${hits.map((h) => h.g).sort().join('+')}`;
+	return [row('S14', { id, cat: 'plan', label: 'Hinweis', title: `${list}: weniger Sätze als geplant`,
+		reason: `${when} unter dem Mindestmaß.${causeText}`,
+		lines: [`Wochen ab ${weeks.map((w) => dm(w.start)).join(' · ')}`, ...hits.map((h) => `${groupLabel(h.g)}: ${h.vals.map(fmtSets).join(' · ')} Sätze (Plan ${fmtSets(h.plan)}, mindestens ${h.min})`)], note, sources })];
 }
 
 // ---------- S15, S16, S17: Sätze im Plan ----------
@@ -1024,7 +1045,7 @@ function s23(c) {
 	}
 	if (!weeks.length || weeks.filter(Boolean).length / weeks.length < EXPERIENCE_RATE) return [];
 	return [row('S23', { id: 'tage', cat: 'plan', label: 'Hinweis', title: 'Dritte Kraft-Einheit möglich', reason: `Seit über einem halben Jahr dabei, Soll in ${weeks.filter(Boolean).length} von ${weeks.length} Wochen erfüllt. Eine dritte Kraft-Einheit pro Woche ist eine Option, kein Muss.`,
-		lines: [`Erste Kraft-Einheit am ${dm(new Date(kraft[0].started))}`], note: 'Für Muskelaufbau zählt bei gleichem Volumen die Häufigkeit kaum, für Kraft etwas. 80 % und 26 Wochen sind von der App festgelegt.', sources: [2, 1, 10, 'G'] })];
+		lines: [`Erste Kraft-Einheit am ${dm(new Date(kraft[0].started))}`], note: 'Für Muskelaufbau zählt bei gleichem Volumen die Häufigkeit kaum, für Kraft etwas. 80\u00a0% und 26 Wochen sind von der App festgelegt.', sources: [2, 1, 10, 'G'] })];
 }
 
 function s24(c) {
@@ -1039,7 +1060,7 @@ function s24(c) {
 		const edit = { type: 'dayOptional', day: e.day, routine: r.id, from: true, to: false };
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits: [edit] }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
 		out.push(row('S24', { id: `soll:${e.day}`, cat: 'plan', label: 'Zum Soll', title: `${onDay(r.name, e.day)} zählt zum Soll`, reason: `In ${done} von ${weeks.length} Wochen gemacht.`,
-			lines: [`Soll Kraft ${c.goalNow.kraft} → ${after.kraft}`, `Soll Ausdauer ${c.goalNow.zone2} → ${after.zone2} min`, 'Empfohlen sind 150–300 min Ausdauer pro Woche.'], sources: [6, 'G'], edits: [edit], goal: { before: c.goalNow, after } }));
+			lines: [`Soll Kraft ${c.goalNow.kraft} → ${after.kraft}`, `Soll Ausdauer ${c.goalNow.zone2} → ${after.zone2} min`, 'Empfohlen sind 150–300\u00a0min Ausdauer pro Woche.'], sources: [6, 'G'], edits: [edit], goal: { before: c.goalNow, after } }));
 	}
 	return out;
 }

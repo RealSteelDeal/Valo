@@ -124,7 +124,7 @@ test('no_kraft und one_day', () => {
 	assert.ok(!ids(onlyCardio).includes('no_kraft'));
 	const one = run({ plan: [STANDARD[0], STANDARD[1]] });
 	assert.ok(ids(one).includes('one_day'));
-	assert.match(find(one, 'one_day').data.note, /Älteren/);
+	assert.match(find(one, 'one_day').data.note, /Ältere/);
 	assert.ok(!ids(one).includes('major_twice'));
 	assert.ok(!ids(run()).includes('one_day'));
 });

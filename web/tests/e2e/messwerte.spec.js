@@ -72,7 +72,7 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	await expect(page.locator('.list').getByText('Wade 38,5 cm')).toBeVisible();
 
 	// zweiter Wert über das Bearbeiten-Sheet eines älteren Tags
-	await page.getByRole('button', { name: /^Eintrag vom .* bearbeiten$/ }).last().click();
+	await page.getByRole('button', { name: /: Eintrag bearbeiten$/ }).last().click();
 	const edit = page.getByRole('dialog');
 	// Feldfehler im Sheet am Feld
 	await edit.getByLabel('Wade (cm)').fill('999');
@@ -90,7 +90,7 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	await expect(chips.getByRole('radio')).toHaveText(['Gewicht', 'Wade']);
 	await chips.getByRole('radio', { name: 'Wade' }).click();
 	await expect(chips.getByRole('radio', { checked: true })).toHaveText('Wade');
-	await expect(page.getByRole('img', { name: 'Wade im Verlauf' })).toBeVisible();
+	await expect(page.getByRole('img', { name: /^Wade im Verlauf/ })).toBeVisible();
 
 	// CSV: eigene Spalte am Ende
 	// Körper-CSV seit E2 unter Einstellungen → „Daten“; auf Körper ein Textlink dorthin
@@ -112,6 +112,10 @@ test('ausblenden mit Rückgängig, Werte bleiben, Standardwert ausblenden und wi
 	await login(page);
 	await openKoerper(page);
 	await expect(page.getByRole('button', { name: 'Gewicht ausblenden' })).toHaveCount(0);
+	// Ausblenden erst im Modus „Felder anpassen“ (V35)
+	await expect(page.getByRole('button', { name: 'Wade ausblenden' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Felder anpassen' }).click();
+	await expect(page.getByRole('button', { name: 'Gewicht ausblenden' })).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'Wade ausblenden' }).click();
 	await expect(page.getByRole('textbox', { name: 'Wade (cm)' })).toHaveCount(0);
@@ -130,7 +134,7 @@ test('ausblenden mit Rückgängig, Werte bleiben, Standardwert ausblenden und wi
 	await expect(page.getByRole('textbox', { name: 'Taille (cm)' })).toHaveCount(0);
 	await expect.poll(() => db.user.body_more.hide).toEqual(['waist']);
 	await page.getByText('Ausgeblendete Messwerte (2)').click();
-	await page.getByRole('button', { name: 'Taille wieder zeigen' }).click();
+	await page.getByRole('button', { name: 'Wieder zeigen: Taille' }).click();
 	await expect(page.getByRole('textbox', { name: 'Taille (cm)' })).toBeVisible();
 	await expect.poll(() => db.user.body_more.hide).toEqual([]);
 
@@ -170,7 +174,7 @@ test('Bearbeiten-Sheet: Eingaben einer Zeile bündig, auch wenn ein langer Name 
 	await login(page);
 	await page.getByRole('link', { name: 'Körper', exact: true }).click();
 	await openEntries(page);
-	await page.getByRole('button', { name: /^Eintrag vom .* bearbeiten$/ }).first().click();
+	await page.getByRole('button', { name: /: Eintrag bearbeiten$/ }).first().click();
 	const edit = page.getByRole('dialog');
 	// beide in einem Zug messen: das Sheet gleitet beim Öffnen noch herein
 	const names = ['Oberschenkel (cm)', 'Handgelenk links gemessen (cm)'];
@@ -234,10 +238,10 @@ test('offline eintragen und nachreichen; Tag löschen leert body_log und body_mo
 	expect(bodyLogClean(db)).toBe(true);
 
 	// Pflicht (koerper-p4.md 7.1): ein gelöschter Tag ist in beiden Feldern weg
-	await page.getByRole('button', { name: /^Eintrag vom .* bearbeiten$/ }).first().click();
+	await page.getByRole('button', { name: /: Eintrag bearbeiten$/ }).first().click();
 	const edit = page.getByRole('dialog');
 	await edit.getByRole('button', { name: 'Eintrag löschen' }).click();
-	await edit.getByRole('button', { name: 'Wirklich löschen?' }).click();
+	await edit.getByRole('button', { name: 'Ja, löschen' }).click();
 	await expect.poll(() => db.user.body_log).toEqual([{ date: daysAgo(5), kg: 81 }]);
 	await expect.poll(() => db.user.body_more.log).toEqual([]);
 	await expect(page.locator('.list').getByText('Wade')).toHaveCount(0);

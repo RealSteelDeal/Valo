@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { failReason } from '$lib/safeSend';
+	import { failReason, failedText, networkError } from '$lib/safeSend';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { cachedCatalog, loadCatalog, fetchCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
@@ -115,7 +115,8 @@
 		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: knownEntries(cachedStatsData(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
 		const count = updateCount(result);
 		const top = topRow(result);
-		return { count, top: top ? rowTitle(top, Object.fromEntries(list.map((r) => [r.id, r.name]))) : '' };
+		// Teaser ohne Routinennamen vor dem Titel (S23): der Name steht erst auf der Seite „Plan aktualisieren“, wenn es mehrere gibt
+		return { count, top: top ? rowTitle(top, list.length > 1 ? Object.fromEntries(list.map((r) => [r.id, r.name])) : {}) : '' };
 	});
 
 	// ---------- Wochenplan ----------
@@ -133,9 +134,9 @@
 				onsaved?.();
 				toast.show(text, undoable ? () => { onundo?.(); changePlan(prev, 'Wochenplan zurückgesetzt', false); } : null);
 			},
-			() => {
+			(e) => {
 				notify = { ...notify, plan: prev };
-				toast.show('Kein Netz – Wochenplan nicht gespeichert');
+				toast.show(failedText('Wochenplan nicht gespeichert', e));
 			}
 		);
 	}
@@ -164,9 +165,9 @@
 		next.forEach((r, i) => (r.sort = i + 1));
 		try {
 			await saveRoutineOrder(snap);
-		} catch {
+		} catch (e) {
 			for (const r of own) r.sort = prevSorts[r.id];
-			toast.show('Kein Netz – Reihenfolge nicht gespeichert');
+			toast.show(failedText('Reihenfolge nicht gespeichert', e));
 		}
 	}
 	async function act(fn) {
@@ -175,8 +176,8 @@
 		if (!navigator.onLine) return toast.show(offlineMsg);
 		try {
 			await fn(r);
-		} catch {
-			toast.show(offlineMsg);
+		} catch (e) {
+			toast.show(failedText('nichts geändert', e));
 		}
 	}
 	const copy = () =>
@@ -191,6 +192,13 @@
 			const to = Math.max(0, Math.min(own.length - 1, i + d));
 			if (i !== to) await reorder(i, to);
 		});
+	// Löschen mit Rückfrage im selben Sheet, wenn die Routine im Wochenplan steht (UX-Prüfung S41): sonst würden
+	// ihre Tage still zu Ruhetagen; ohne Plantag reicht das Rückgängig im Hinweis
+	let delAsk = $state(false);
+	const delDays = $derived(menu ? routineDays(plan, menu, list) : '');
+	$effect(() => { if (!menuFor) delAsk = false; });
+	const focusNow = (node) => { node.focus(); };
+	const askRemove = () => (delDays ? (delAsk = true) : remove());
 	const remove = () =>
 		act(async (r) => {
 			const undo = await removeRoutine(r, { templates: catalog.templates, exercises: catalog.exercises });
@@ -199,8 +207,8 @@
 			toast.show(`${r.name} gelöscht`, async () => {
 				try {
 					await undo();
-				} catch {
-					toast.show('Kein Netz – nicht wiederhergestellt');
+				} catch (e) {
+					toast.show(failedText('nicht wiederhergestellt', e));
 				}
 				notify = readNotify();
 				gLog = goalLog.get();
@@ -220,8 +228,8 @@
 		try {
 			await renameRoutine(r, name);
 			r.name = name;
-		} catch {
-			toast.show(offlineMsg);
+		} catch (e) {
+			toast.show(failedText('nicht umbenannt', e));
 		}
 	}
 
@@ -278,7 +286,7 @@
 			creating = false;
 			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
 		} catch (e) {
-			cMsg = !e?.status ? noNet : `Nicht angelegt: ${failReason(e)}`;
+			cMsg = networkError(e) ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		}
 	}
 
@@ -336,7 +344,7 @@
 			abFor = { a: list.find((r) => r.id === a.id) || a, b: list.find((r) => r.id === b.id) || b, plan: $state.snapshot(plan) };
 		} catch (e) {
 			await reload().catch(() => {});
-			const net = !e?.status;
+			const net = networkError(e);
 			if (e?.partial?.length) cMsg = `Nur teilweise angelegt: ${e.partial.map((r) => r.name).join(', ')} – bitte prüfen oder löschen.`;
 			else cMsg = net ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		}
@@ -392,8 +400,8 @@
 					(async () => {
 						try {
 							await h.undo();
-						} catch {
-							toast.show('Kein Netz – nicht wiederhergestellt');
+						} catch (e) {
+							toast.show(failedText('nicht wiederhergestellt', e));
 						}
 						await reload().catch(() => {});
 						notify = readNotify();
@@ -466,7 +474,7 @@
 				<b>Plan aktualisieren</b>
 				<!-- Zeile mit Teaser (V18 b): „9 Vorschläge · z. B. <erste Zeile>“ -->
 				{#if update.count}
-					<small>{update.count} {update.count === 1 ? 'Vorschlag' : 'Vorschläge'}{#if update.top}{' · z. B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
+					<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z. B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
 				{:else}
 					<small>Gerade keine Vorschläge</small>
 				{/if}
@@ -546,14 +554,22 @@
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 
 <BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} title={menu?.name || ''}>
-	{#if menu}
+	{#if menu && delAsk}
+		<div class="delask" role="group" aria-labelledby="delask-q">
+			<p id="delask-q">„{menu.name}“ löschen? Sie steht im Wochenplan ({delDays}); diese Tage werden dann Ruhetage.</p>
+			<div class="acts">
+				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Ja, löschen</button>
+				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>
+			</div>
+		</div>
+	{:else if menu}
 		<div class="acts">
 			<button onclick={openBudget} disabled={!!live.s}><Timer aria-hidden="true" />Wenig Zeit? Gekürzt starten</button>
 			<button onclick={startRename}><Pencil aria-hidden="true" />Umbenennen</button>
 			<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
 			<button onclick={() => moveBy(-1)} disabled={own[0]?.id === menu.id}><ArrowUp aria-hidden="true" />Nach oben</button>
 			<button onclick={() => moveBy(1)} disabled={own.at(-1)?.id === menu.id}><ArrowDown aria-hidden="true" />Nach unten</button>
-			<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Löschen</button>
+			<button class="danger-text" onclick={askRemove}><Trash aria-hidden="true" />Löschen</button>
 		</div>
 		{#if !online}<p class="mute">Änderungen an Routinen gehen nur mit Netz.</p>{/if}
 	{/if}
@@ -595,11 +611,11 @@
 		<!-- Erst die Entscheidung „Starten mit“ (Ebene 2), darunter Name bzw. A/B-Namen. Beide liegen übereinander in einer
 		     Zelle, der nicht gewählte unsichtbar: Die Höhe bleibt beim Wechsel gleich, nichts springt unter dem Finger (Review E9) -->
 		<div class="cname">
-			<p class="abnames" class:off={!isAB} inert={!isAB}>Namen: {abNames.join(' und ')} – später umbenennbar.</p>
+			<p class="abnames" class:off={!isAB} inert={!isAB}>Legt „{abNames[0]}“ und „{abNames[1]}“ an. Umbenennen kannst du sie später.</p>
 			<label class:off={isAB} inert={isAB}>Name <input bind:value={cName} maxlength="60" placeholder="z. B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if !isAB && cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}
-		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : 'Anlegen'}</button>
+		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : isAB ? '2 Routinen anlegen' : 'Routine anlegen'}</button>
 	</form>
 </BottomSheet>
 
@@ -675,6 +691,7 @@
 	.foot :global(.fi) { width: 20px; height: 20px; color: var(--icon); }
 	.foot :global(.chev) { width: 20px; height: 20px; color: var(--mute); }
 	.acts { display: grid; gap: 6px; }
+	.delask p { margin: 0 0 12px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: var(--fs-lg); }
 	.acts :global(svg) { width: 20px; height: 20px; }
 	.danger-text { color: var(--destructive-ink); }
@@ -692,7 +709,7 @@
 	.abintro, .abnote { margin: 0; font-size: var(--fs-md); line-height: 1.4; }
 	.abchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.abchanges li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--card); }
-	.abday { width: 28px; flex: none; font: 600 18px var(--disp); color: var(--mute); }
+	.abday { width: 28px; flex: none; font: 600 var(--fs-2xl) var(--disp); color: var(--mute); }
 	.abtx { display: grid; gap: 2px; min-width: 0; }
 	.abline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
 	.abline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--mute); }

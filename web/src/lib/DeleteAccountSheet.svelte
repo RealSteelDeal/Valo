@@ -1,6 +1,6 @@
 <!--
 	„Konto löschen“ (Freunde-Paket F4, Konzept freunde.md 3.9): zweimal fragen in einem Sheet (keine gestapelten Sheets).
-	1. „Konto löschen?“ mit Zahlen, was wegfällt, „Erst exportieren“ und „Weiter“; der Fokus liegt nie auf „Löschen“.
+	1. „Konto löschen?“ mit Zahlen, was wegfällt, „Erst exportieren“ und „Weiter zum Löschen“; der Fokus liegt nie auf „Löschen“.
 	2. „Wirklich löschen?“ mit Passwort und „Endgültig löschen“ (einziger gefüllter Gefahr-Knopf). Danach ist dieses
 	   Gerät leer und die Seite startet neu mit „Konto gelöscht“ (`/?konto=geloescht`). Nur mit Netz.
 -->
@@ -26,6 +26,7 @@
 	let busy = $state(false);
 	let fail = $state(null);
 	// Satz zu den Sicherungen (Konzept freunde.md 6.3, 3.9 Punkt 6; Korrektur A25): längere Frist aus /api/about
+	const BACKUPS_UNKNOWN = 'Wie lange Sicherungen gelöschte Daten noch enthalten, steht in der Datenschutzerklärung.';
 	let backups = $state(backupRetention(null, 'loading').text);
 	let cancelBtn = $state(null);
 	const keep = holder();
@@ -35,7 +36,10 @@
 	async function load() {
 		lines = null;
 		backups = backupRetention(null, 'loading').text;
-		loadAbout().then((about) => (backups = backupRetention(about, aboutState(true, about)).text));
+		loadAbout().then((about) => {
+			const r = backupRetention(about, aboutState(true, about));
+			backups = about && r.days === null ? BACKUPS_UNKNOWN : r.text;
+		});
 		const [catalog, p] = await Promise.all([loadCatalog().catch(() => null), devicePending().catch(() => null)]);
 		pending = hasPending(p);
 		const counts = await deleteCounts({ catalog, body: bodyLog.locked?.() ? null : bodyLog.get().length, coach: coach.locked?.() ? null : hasCoach(coach.get()) });
@@ -95,7 +99,7 @@
 			<p class="mute" data-backups>{view.backups}</p>
 			<p class="mute">Auf anderen Geräten werden die Daten beim nächsten Öffnen mit Netz entfernt.</p>
 			<button type="button" class="secondary" onclick={onexport}>Erst exportieren</button>
-			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter</button>
+			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter zum Löschen</button>
 			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
 			<button type="button" class="secondary" onclick={onclose}>Abbrechen</button>
 		</div>

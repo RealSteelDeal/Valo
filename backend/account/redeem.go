@@ -53,11 +53,11 @@ func (s *Service) codeGate(e *core.RequestEvent) (func(bool), error) {
 	now := s.Now()
 	ip := limit.IPKey(e.RealIP())
 	if !s.codeFails.Allow(ip, now) {
-		return nil, e.TooManyRequestsError("Zu viele Versuche – in 10 Minuten erneut versuchen.", nil)
+		return nil, e.TooManyRequestsError("Zu viele Versuche – in 10 Minuten noch einmal versuchen.", nil)
 	}
 	if !s.codeGlobal.Allow("*", now) {
 		s.codeFails.Undo(ip, now)
-		return nil, e.TooManyRequestsError("Gerade zu viele Versuche – in einer Stunde erneut versuchen.", nil)
+		return nil, e.TooManyRequestsError("Gerade zu viele Versuche – in einer Stunde noch einmal versuchen.", nil)
 	}
 	return func(ok bool) {
 		if ok {

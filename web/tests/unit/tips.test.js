@@ -392,7 +392,7 @@ test('rir_practice: Einsteiger, unter 30 % mit Reserve', () => {
 test('sitting: sitzend, heute keine Einheit, keine laufende und kein Plan-Eintrag', () => {
 	const coach = { v: 1, work: 'sitzend' };
 	const plan = STANDARD.filter((e) => e.day !== 3);
-	assert.equal(tip(ctxOf([], { coach, plan }), 'sitting', 'start').text, 'Steh zwischendurch auf und geh ein paar Schritte – jede Bewegung statt Sitzen zählt.');
+	assert.equal(tip(ctxOf([], { coach, plan }), 'sitting', 'start').text, 'Du arbeitest im Sitzen und hast heute keine Einheit. Steh zwischendurch auf und geh ein paar Schritte.');
 	assert.equal(tip(ctxOf([], { coach }), 'sitting', 'start'), null); // Mittwoch geplant
 	assert.equal(tip(ctxOf([ent(0)], { coach, plan }), 'sitting', 'start'), null);
 	assert.equal(tip(ctxOf([], { coach, plan, running: true }), 'sitting', 'start'), null);

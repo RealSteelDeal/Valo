@@ -35,7 +35,7 @@ export function validateProfile(p, now = new Date()) {
 	const y = n(p.birth_year);
 	if (p.birth_year !== '' && !(Number.isInteger(y) && y >= 1920 && now.getFullYear() - y >= MIN_AGE)) err.birth_year = `Bitte das Geburtsjahr vierstellig eingeben (mindestens ${MIN_AGE} Jahre).`;
 	const w = n(p.weight_kg);
-	if (p.weight_kg !== '' && !(w >= 30 && w <= 250)) err.weight_kg = '30–250 kg';
+	if (p.weight_kg !== '' && !(w >= 30 && w <= 250)) err.weight_kg = '30–250\u00a0kg';
 	const bf = n(p.body_fat_pct);
 	if (p.body_fat_pct !== '' && !(bf >= 3 && bf <= 60)) err.body_fat_pct = '3–60 %';
 	const r = n(p.hr_rest);
@@ -44,9 +44,9 @@ export function validateProfile(p, now = new Date()) {
 	if ((p.hr_max ?? '') !== '' && !(Number.isInteger(mx) && mx >= 120 && mx <= 230)) err.hr_max = '120–230 Schläge/min';
 	else if (r && mx && r >= mx) err.hr_max = 'muss über dem Ruhepuls liegen';
 	const h = n(p.height_cm);
-	if ((p.height_cm ?? '') !== '' && !(h >= 120 && h <= 230)) err.height_cm = '120–230 cm';
+	if ((p.height_cm ?? '') !== '' && !(h >= 120 && h <= 230)) err.height_cm = '120–230\u00a0cm';
 	const g = n(p.goal_kg);
-	if ((p.goal_kg ?? '') !== '' && !(g >= 30 && g <= 250)) err.goal_kg = '30–250 kg';
+	if ((p.goal_kg ?? '') !== '' && !(g >= 30 && g <= 250)) err.goal_kg = '30–250\u00a0kg';
 	return err;
 }
 

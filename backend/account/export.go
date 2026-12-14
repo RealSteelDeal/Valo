@@ -200,7 +200,7 @@ func (s *Service) handleExport(e *core.RequestEvent) error {
 	now := s.Now()
 	if e.Request.URL.Query().Get("count") == "1" {
 		if !s.countHits.Allow(uid, now) {
-			return e.TooManyRequestsError("Zu viele Anfragen – später erneut versuchen.", nil)
+			return e.TooManyRequestsError("Zu viele Anfragen – später noch einmal versuchen.", nil)
 		}
 		n, err := s.app.CountRecords("sessions", dbx.HashExp{"user": uid})
 		if err != nil {
@@ -209,7 +209,7 @@ func (s *Service) handleExport(e *core.RequestEvent) error {
 		return e.JSON(http.StatusOK, map[string]int64{"sessions": n})
 	}
 	if !s.exportHits.Allow(uid, now) {
-		return e.TooManyRequestsError("Höchstens 3 Exporte je Stunde – später erneut versuchen.", nil)
+		return e.TooManyRequestsError("Höchstens 3 Exporte je Stunde – später noch einmal versuchen.", nil)
 	}
 
 	// Alles außer den Einheiten vorab lesen: Ein Fehler hier ergibt noch eine richtige Fehlerantwort.

@@ -80,7 +80,7 @@ func (s *Service) handleDelete(e *core.RequestEvent) error {
 		return e.BadRequestError("Anfrage unlesbar", nil)
 	}
 	if !s.deleteFails.Allow(uid, now) {
-		return e.TooManyRequestsError("Zu viele Fehlversuche – in 10 Minuten erneut versuchen.", nil)
+		return e.TooManyRequestsError("Zu viele Fehlversuche – in 10 Minuten noch einmal versuchen.", nil)
 	}
 	if in.Password == "" || !e.Auth.ValidatePassword(in.Password) {
 		return badField(e, "password", "account_password", "Das Passwort stimmt nicht.")
@@ -105,7 +105,7 @@ var idPattern = regexp.MustCompile(`^[a-z0-9]{15}$`)
 func (s *Service) handleExists(e *core.RequestEvent) error {
 	noStore(e)
 	if !s.existsHits.Allow(limit.IPKey(e.RealIP()), s.Now()) {
-		return e.TooManyRequestsError("Zu viele Anfragen – in 10 Minuten erneut versuchen.", nil)
+		return e.TooManyRequestsError("Zu viele Anfragen – in 10 Minuten noch einmal versuchen.", nil)
 	}
 	id := strings.TrimSpace(e.Request.URL.Query().Get("id"))
 	if !idPattern.MatchString(id) {

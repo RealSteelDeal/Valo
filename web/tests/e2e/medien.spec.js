@@ -7,7 +7,7 @@ test.use({ ...iphone12 });
 async function openHelp(page, query, name) {
 	await page.goto('/plan/uebungen');
 	await page.getByLabel('Übung im Katalog suchen').fill(query);
-	await page.getByRole('button', { name: `Hilfe zu ${name}` }).first().click();
+	await page.getByRole('button', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}.*: Hilfe`) }).first().click();
 	const sheet = page.getByRole('dialog', { name });
 	await expect(sheet).toBeVisible();
 	return sheet;

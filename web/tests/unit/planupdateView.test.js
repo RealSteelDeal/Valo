@@ -118,8 +118,8 @@ test('Texte: Knopf, Ergebnis je Routine, Teilfehler, Rückgängig-Hinweis', () =
 	assert.equal(applyLabel(3), '3 Änderungen übernehmen');
 	assert.deepEqual(outcomeLine({ name: 'Kraft A', ok: true, stale: [], rejected: [] }), { ok: true, text: 'Kraft A: übernommen', retry: false, recheck: false });
 	assert.deepEqual(outcomeLine({ name: 'Kraft A', ok: true, stale: ['a'], rejected: ['b', 'c'] }), { ok: true, text: 'Kraft A: übernommen · 1 Vorschlag veraltet · 2 Vorschläge nicht möglich', retry: false, recheck: true });
-	assert.deepEqual(outcomeLine({ name: 'Kraft B', ok: false, reason: 'error', net: true }), { ok: false, text: 'Kraft B: Kein Netz – nicht gespeichert.', retry: true, recheck: false });
-	assert.equal(outcomeLine({ name: 'Kraft B', ok: false, reason: 'error', net: false, message: 'Wartung' }).text, 'Kraft B: Nicht gespeichert (Wartung).');
+	assert.deepEqual(outcomeLine({ name: 'Kraft B', ok: false, reason: 'error', net: true }), { ok: false, text: 'Kraft B: Kein Netz – nicht gespeichert. Mit Netz noch einmal versuchen.', retry: true, recheck: false });
+	assert.equal(outcomeLine({ name: 'Kraft B', ok: false, reason: 'error', net: false, message: 'Wartung' }).text, 'Kraft B: Nicht gespeichert. Wartung.');
 	assert.equal(outcomeLine({ name: 'Kraft B', ok: false, reason: 'changed' }).text, 'Kraft B: Inzwischen geändert – bitte neu prüfen.');
 	assert.equal(outcomeLine({ name: 'Kraft B', ok: false, reason: 'changed' }).recheck, true);
 	assert.equal(outcomeLine({ name: 'Kraft B', ok: false, reason: 'draft' }).recheck, false);

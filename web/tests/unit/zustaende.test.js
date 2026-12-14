@@ -30,9 +30,8 @@ test('Hinweisleiste: Vorrang offline > wieder online > Upload-Fehler > neue Vers
 	assert.equal(BACK_ONLINE_MS, 2000);
 });
 
-test('Hinweisleiste: Texte deutsch, mit wartenden Einheiten nur „Offline“ (den Rest sagt der Tab-Zähler)', () => {
-	assert.equal(bannerText('offline'), 'Kein Netz · Gespeichertes wird später hochgeladen');
-	assert.equal(bannerText('offline', { waiting: 2 }), 'Kein Netz');
+test('Hinweisleiste: Texte deutsch, offline nur „Kein Netz“ (K30)', () => {
+	assert.equal(bannerText('offline'), 'Kein Netz');
 	assert.equal(bannerText('online'), 'Wieder online');
 	assert.equal(bannerText('failed'), 'Hochladen hat nicht geklappt');
 	assert.equal(bannerText('update'), 'Neue Version bereit');
@@ -40,8 +39,8 @@ test('Hinweisleiste: Texte deutsch, mit wartenden Einheiten nur „Offline“ (d
 });
 
 test('Hinweisleiste: Upload-Fehler deutsch nach Status, nie der rohe (englische) Text des SDK', () => {
-	assert.equal(uploadErrorText(400), 'Der Server hat die Einheit nicht angenommen.');
-	assert.equal(uploadErrorText(404), 'Der Server hat die Einheit nicht angenommen.');
+	assert.equal(uploadErrorText(400), 'Der Server hat die Einheit nicht angenommen. Im Verlauf öffnen und neu speichern.');
+	assert.equal(uploadErrorText(404), 'Der Server hat die Einheit nicht angenommen. Im Verlauf öffnen und neu speichern.');
 	assert.equal(uploadErrorText(401), 'Anmeldung abgelaufen – bitte neu anmelden.');
 	assert.equal(uploadErrorText(429), 'Gerade zu viele Anfragen – gleich noch einmal versuchen.');
 	assert.equal(uploadErrorText(500), 'Server gerade nicht erreichbar – später noch einmal versuchen.');

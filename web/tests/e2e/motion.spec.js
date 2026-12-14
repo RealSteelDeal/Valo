@@ -126,6 +126,7 @@ test.describe('normal', () => {
 		await start(page);
 		await page.goto('/koerper');
 		await page.getByRole('button', { name: 'Körperfett, Umfänge und mehr' }).click();
+		await page.getByRole('button', { name: 'Felder anpassen' }).click();
 		await page.getByRole('button', { name: 'Taille ausblenden' }).click();
 		const toast = page.locator('[data-undo-toast]');
 		await expect(toast).toBeVisible();
@@ -276,6 +277,7 @@ test.describe('Bewegung reduzieren', () => {
 		expect(run.find((a) => a.name === 'tl-invalid')?.ms).toBe(400);
 		await page.getByLabel('Gewicht in kg').fill('');
 		await page.getByRole('button', { name: 'Körperfett, Umfänge und mehr' }).click();
+		await page.getByRole('button', { name: 'Felder anpassen' }).click();
 		await page.getByRole('button', { name: 'Taille ausblenden' }).click();
 		expect((await anims(page)).find((a) => a.name.endsWith('undo-left'))?.ms).toBe(5000); // Information, kein Schmuck
 	});

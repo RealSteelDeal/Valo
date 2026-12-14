@@ -50,7 +50,7 @@
 </label>
 
 <style>
-	.steptitle { margin: 0; font-family: var(--font-heading); font-size: var(--section-title-size, 18px); text-transform: uppercase; }
+	.steptitle { margin: 0; font-family: var(--font-heading); font-size: var(--section-title-size, var(--fs-2xl)); text-transform: uppercase; }
 	p { margin: 0; font-size: var(--fs-base); line-height: 1.5; max-width: 65ch; }
 	.mute { color: var(--muted-foreground); }
 	.fld { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-base); }

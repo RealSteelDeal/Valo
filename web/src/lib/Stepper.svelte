@@ -21,7 +21,7 @@
 
 <div class="stepper" role="group" aria-label={label}>
 	{#each big as d (d)}
-		<button type="button" class="stp" aria-label="{label}: {unitText(d)} weniger" disabled={ok && n <= min} onclick={() => add(-d)}>
+		<button type="button" class="stp" aria-label="{steps.length === 1 ? '' : `−${d}: `}{label}: {unitText(d)} weniger" disabled={ok && n <= min} onclick={() => add(-d)}>
 			{#if steps.length === 1}<Minus aria-hidden="true" />{:else}−{d}{/if}
 		</button>
 	{/each}
@@ -30,7 +30,7 @@
 		{#if unit}<span class="unit" aria-hidden="true">{unit}</span>{/if}
 	</label>
 	{#each small as d (d)}
-		<button type="button" class="stp" aria-label="{label}: {unitText(d)} mehr" disabled={ok && n >= max} onclick={() => add(d)}>
+		<button type="button" class="stp" aria-label="{steps.length === 1 ? '' : `+${d}: `}{label}: {unitText(d)} mehr" disabled={ok && n >= max} onclick={() => add(d)}>
 			{#if steps.length === 1}<Plus aria-hidden="true" />{:else}+{d}{/if}
 		</button>
 	{/each}
@@ -41,7 +41,7 @@
 	.stp { flex: none; min-width: 48px; height: 48px; padding: 0 6px; border-radius: var(--radius-control); background: var(--soft); border: 0; font-variant-numeric: tabular-nums; }
 	.stp :global(svg) { width: 20px; height: 20px; }
 	.val { flex: 1; min-width: 72px; position: relative; display: flex; }
-	.val input { width: 100%; height: 48px; text-align: center; font: 600 18px var(--font-sans); font-variant-numeric: tabular-nums; padding: 0 28px 0 8px; }
+	.val input { width: 100%; height: 48px; text-align: center; font: 600 var(--fs-2xl) var(--font-sans); font-variant-numeric: tabular-nums; padding: 0 28px 0 8px; }
 	.val:not(:has(.unit)) input { padding: 0 8px; }
 	.unit { position: absolute; right: 10px; top: 50%; translate: 0 -50%; font-size: var(--fs-md); color: var(--mute); pointer-events: none; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }

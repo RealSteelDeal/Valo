@@ -3,7 +3,7 @@
 	wie „Konto löschen“ (keine gestapelten Sheets).
 	1. „… zurücksetzen?“: was verloren geht (mit der Zahl der verschlüsselten bzw. wartenden Fortschrittsfotos; solange
 	   gezählt wird, die Fotos allgemein), was bleibt; ist dieses
-	   Gerät entsperrt, zuerst der Weg ohne Verlust („Schlüssel neu erzeugen“) und „Erst exportieren“; „Weiter“ als Rahmen.
+	   Gerät entsperrt, zuerst der Weg ohne Verlust („Schlüssel neu erzeugen“) und „Erst exportieren“; „Weiter zum Zurücksetzen“ als Rahmen.
 	2. „Wirklich zurücksetzen?“ mit dem Login-Passwort und „Endgültig zurücksetzen“ (einziger gefüllter Gefahr-Knopf);
 	   der Fokus liegt auf „Abbrechen“. Nur mit Netz.
 -->
@@ -86,7 +86,7 @@
 			<p class="mute">Einheiten, Routinen, Wochenplan und Wochen-Soll bleiben. Danach kannst du die Verschlüsselung neu einrichten.</p>
 			<p class="mute">Das lässt sich nicht rückgängig machen – auch nicht durch den Betreiber.</p>
 			{#if view.unlocked}<button type="button" class="secondary" onclick={() => goto('/einstellungen#daten')}>Erst exportieren</button>{/if}
-			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter</button>
+			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter zum Zurücksetzen</button>
 			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
 			<button type="button" class="secondary" onclick={onclose}>Abbrechen</button>
 		</div>

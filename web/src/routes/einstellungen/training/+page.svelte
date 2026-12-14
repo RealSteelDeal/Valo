@@ -128,7 +128,7 @@
 	// Zeile zum Ziel Gewicht (Z1): ohne Zielgewicht bzw. Gewicht nur das Gesundheits-Minimum, sonst die Richtung
 	const weightLine = $derived(form.goals.gewicht > 0 ? weightReason(goalWeights({ goals: [{ key: 'gewicht', weight: form.goals.gewicht }] }, { weight: currentWeight(profileV, bodyV), goalKg: profileV?.goal_kg }))?.text : '');
 	const EASE_STATE = { own: 'fällt schwer', auto: 'automatisch an', restriction: 'an wegen Einschränkung' };
-	const easeText = (k) => EASE_STATE[ease[k]] || (coachV.prefs?.[k] === false ? 'kein Problem' : 'nicht festgelegt');
+	const easeText = (k) => EASE_STATE[ease[k]] || (coachV.prefs?.[k] === false ? 'kein Problem' : 'noch offen');
 	const easeTeaser = $derived(`Am Boden: ${easeText('floor')} · Stoßbelastung: ${easeText('impact')}`);
 	const canWipeRestrictions = $derived(restrictions.length > 0 || showLegacyCard(coachV));
 	const canWipeCoach = $derived(hasCoach(coachV));
@@ -336,7 +336,7 @@
 {/snippet}
 
 <main class="coachpage" class:withbar={barShown} class:witherr={barShown && dirty && hasErr}>
-	<PageHeader title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig." class="phead" />
+	<PageHeader docTitle={false} title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig." class="phead" />
 	{#if coachLocked}
 		<LockedNote text="Dein Trainingsprofil mit den Einschränkungen ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else}
@@ -373,7 +373,7 @@
 
 		<Disclosure variant="teaser" id="q-goal" bind:open={accOpen.goal} level={3} icon={CARD_ICONS.goal} title="Ziele" teaser={teasers.goal || 'Noch offen'} flags={flagsOf('goal')}>
 			<div class="qhead"><p class="q" id="c-goal">Was ist dir wichtig?</p>{@render info('goal', 'Ziele')}</div>
-			{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3]. Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.', 'goal')}
+			{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3]. Im Planvorschlag verschieben Ziele nur Vorgaben. Gesundheit, Ausdauer und Gewicht ändern die Ausdauer-Minuten pro Woche [6][71]. Kraft ändert den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.', 'goal')}
 			<div class="chips" role="group" aria-labelledby="c-goal">
 				{#each GOALS as g (g.key)}
 					<Chip check pressed={form.goals[g.key] > 0} onclick={() => goalToggle(g.key)}>{g.label}</Chip>
@@ -382,11 +382,11 @@
 			{#if weightLine}<p class="mute hint" data-weight-line>{weightLine}</p>{/if}
 			{#if chosenGoals.length}
 				<Disclosure summary="Gewichten" class="weigh">
-					<p class="mute hint">Das Gewicht wählt den Wert innerhalb einer Spanne (etwa die Ausdauer-Minuten) und entscheidet, was beim Kürzen Vorrang hat; Kraft vor Muskelaufbau ändert den Wdh-Bereich der ersten Hauptübung.</p>
+					<p class="mute hint">Das Gewicht wählt den Wert innerhalb einer Spanne, etwa die Ausdauer-Minuten. Es entscheidet auch, was beim Kürzen Vorrang hat. Steht Kraft vor Muskelaufbau, ändert sich der Wdh-Bereich der ersten Hauptübung.</p>
 					{#each chosenGoals as g (g.key)}
 						<div class="goalrow">
 							<span class="gl" id="g-{g.key}">{g.label}</span>
-							<Segment class="gseg" size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="g-{g.key}" optionLabel={(w) => `${g.label}: ${w.label}`} onchange={(k) => (form.goals[g.key] = k)} />
+							<Segment class="gseg" size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="g-{g.key}" optionLabel={(w) => `${w.label}: ${g.label}`} onchange={(k) => (form.goals[g.key] = k)} />
 						</div>
 					{/each}
 				</Disclosure>
@@ -396,7 +396,7 @@
 		<Disclosure variant="teaser" id="q-med" bind:open={accOpen.med} level={3} icon={CARD_ICONS.med} title="Gesundheit" teaser={bOk ? teasers.med || 'Noch offen' : 'Gesperrt'} flags={bOk ? flagsOf('med', form.medical_clearance === 'ja' ? [{ text: 'Ärztlich klären', tone: 'ask' }] : []) : [{ text: 'Einwilligung fehlt', tone: 'info' }]}>
 			{#if bOk}
 				<div class="qhead"><p class="q">Gibt es gesundheitliche Gründe (z.&nbsp;B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>{@render info('med', 'Gesundheit')}</div>
-				{@render why('Diese drei Punkte – aktuelle Aktivität, Beschwerden oder bekannte Erkrankung, gewünschte Intensität – sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
+				{@render why('Grundlage des ACSM-Screenings sind drei Punkte: aktuelle Aktivität, Beschwerden oder bekannte Erkrankung und die gewünschte Intensität [4]. Ausführlicher ist der PAR-Q+ [5].', 'med')}
 				{@render seg(CLEARANCE, form.medical_clearance, (k) => (form.medical_clearance = k), 'Ärztlich zu klären')}
 			{:else}
 				<p class="mute small" data-b-locked="med">Die ärztliche Klärung ist eine Gesundheitsangabe. Ohne deine Einwilligung dazu ist sie gesperrt – einwilligen kannst du unter „Einschränkungen“.</p>

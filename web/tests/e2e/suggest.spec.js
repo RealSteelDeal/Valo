@@ -15,7 +15,7 @@ const PLAN = [
 const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips', 'behind_neck', 'deep_chest_stretch', 'wide_press', 'overhead_press'], ask: ['overhead', 'abd_er'], note: '' };
 const COACH = { v: 1, experience: '6m_2y', days: { kraft: 2, ausdauer: 1 }, minutes: 60, focus: ['ruecken'], restrictions: [SHOULDER], prefs: { split: 'ganzkoerper', supersets: true, likes: [], dislikes: [] } };
 const byDay = (plan = []) => [...plan].sort((a, b) => a.day - b.day);
-const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`– ${name}:`) });
+const dayRow = (page, name) => page.getByRole('radio', { name: new RegExp(`– ${name}:`) });
 const bar = (page) => page.locator('.ob-bar');
 const preview = (page) => page.locator('[data-plan-preview]');
 const routine = (page, name) => preview(page).locator('details', { has: page.locator('summary', { hasText: name }) });
@@ -60,7 +60,8 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	const week = s.locator('[data-week-preview] li[data-day]');
 	await expect(week).toHaveCount(3);
 	await expect(week.nth(0)).toContainText('Ganzkörper · Beine');
-	await expect(week.nth(1)).toContainText('Mittwoch · Ausdauer (zählt zum Soll)');
+	await expect(week.nth(1)).toContainText('Mittwoch · Ausdauer');
+	await expect(week.nth(1)).not.toContainText('zählt zum Soll'); // sagt der Schalter (K8)
 	await expect(week.nth(2)).toContainText('Ganzkörper · Rücken');
 	await expect(s.locator('[data-week-preview] li', { hasText: 'Ruhetag' })).toHaveCount(1);
 	await expect(s.locator('[data-week-preview] .restline [aria-hidden="true"]')).toHaveText('Ruhetage: Di · Do · Sa · So');

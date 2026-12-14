@@ -61,7 +61,7 @@
 		border-bottom: 1px solid var(--line);
 		border-radius: 0;
 		background: transparent;
-		font: 500 14px var(--font-sans);
+		font: 500 var(--fs-md) var(--font-sans);
 		color: var(--ink);
 		justify-content: stretch;
 	}

@@ -34,7 +34,7 @@ async function startKraft(page) {
 test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page }) => {
 	await startKraft(page);
 	await goToStep(page, 'Hyperextension');
-	await cardMenu(page, 'Hyperextension', 'Hilfe zu Hyperextension');
+	await cardMenu(page, 'Hyperextension', 'Hilfe zur Übung: Hyperextension');
 	const sheet = page.getByRole('dialog', { name: 'Hyperextension' });
 	await expect(sheet).toBeVisible();
 	await expect(sheet).toContainText('Hyperextension-Bank');
@@ -88,7 +88,7 @@ for (const width of [390, 360]) {
 		await login(page);
 		await page.goto('/plan/uebungen');
 		await page.getByLabel('Übung im Katalog suchen').fill('crosstrainer, rad');
-		await page.getByRole('button', { name: /Hilfe zu Crosstrainer/ }).first().click();
+		await page.getByRole('button', { name: /^Crosstrainer.*: Hilfe/ }).first().click();
 		const sheet = page.getByRole('dialog', { name: /Crosstrainer/ });
 		await still(sheet);
 		await expect(sheet.locator('.stage svg')).toBeVisible();
@@ -438,7 +438,7 @@ for (const width of [390, 360]) {
 		await expect(sheet.getByRole('button', { name: 'Übernehmen' })).toBeDisabled(); // ohne Vorbelegung (Konzept Einfach 3.7)
 		await sheet.getByRole('radio', { name: 'Schulter' }).click();
 		await sheet.getByText('Weitere Belastungen').click();
-		await expect(sheet.getByRole('radio', { name: /^Sprünge, Stoßbelastung: Meiden$/ })).toBeVisible();
+		await expect(sheet.getByRole('radio', { name: /^Meiden: Sprünge, Stoßbelastung$/ })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const sheetBox = await sheet.boundingBox();
 		expect(sheetBox.width).toBeLessThanOrEqual(width);
@@ -663,7 +663,7 @@ test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben war
 	await expect(item(page, 'Latzug').locator('.prog-hint')).toHaveCount(0);
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('60');
 
-	await bp.getByRole('button', { name: /Steigerung für Beinpresse übernehmen/ }).click();
+	await bp.getByRole('button', { name: /^Übernehmen: Steigerung für Beinpresse/ }).click();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 	await expect(page.locator('[aria-label="Wiederholungen Beinpresse"]')).toHaveValue('12');
 	await expect(bp.locator('.prog-hint')).toContainText('übernommen');
@@ -752,7 +752,7 @@ for (const width of [390, 360]) {
 		const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const targets = 'main button, main select, main input:not([type=range]), main a, main textarea';
 		expect(await smallIn(page, 'main header a')).toEqual([]);
-		await page.getByRole('link', { name: 'Einheit nachtragen' }).click();
+		await page.getByRole('link', { name: 'Nachtragen: Einheit' }).click();
 		await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
@@ -982,3 +982,54 @@ for (const scheme of ['light', 'dark']) {
 		}
 	});
 }
+
+// U6 Barrierefreiheit (Prüfung 14. 12. 2026, T9): Tastatur, Tab der Unterseite, h1 und Seitentitel
+test('U6: Segmente in Verlauf und Tage im Wochenplan mit Pfeiltasten, Eltern-Tab auf Unterseiten, ein h1 und Titel „… · Valo“', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await expect(page).toHaveTitle('Valo'); // Start bleibt „Valo“ (K39)
+	const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+
+	// V30: ein Tab-Stopp, Pfeiltasten und Pos1/Ende wechseln das Segment
+	await page.goto('/verlauf');
+	await expect(page).toHaveTitle('Verlauf · Valo');
+	const tabs = page.getByRole('tablist', { name: 'Bereich' });
+	await expect(tabs.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
+	await tabs.getByRole('tab', { name: 'Überblick' }).focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(tabs.getByRole('tab', { name: 'Übungen' })).toHaveAttribute('aria-selected', 'true');
+	await expect(tabs.getByRole('tab', { name: 'Übungen' })).toBeFocused();
+	await expect(page).toHaveURL(/tab=uebung/);
+	await page.keyboard.press('End');
+	await expect(tabs.getByRole('tab', { name: 'Einheiten' })).toHaveAttribute('aria-selected', 'true');
+	await page.keyboard.press('ArrowRight'); // am Ende wieder vorn
+	await expect(tabs.getByRole('tab', { name: 'Überblick' })).toHaveAttribute('aria-selected', 'true');
+	await expect(tabs.getByRole('tab', { name: 'Überblick' })).toBeFocused();
+
+	// S32: Tage als Radiogruppe (genau ein Tag gewählt), Pfeiltasten wählen den nächsten Tag
+	await page.goto('/plan');
+	const days = page.getByRole('radiogroup', { name: 'Wochenplan' });
+	await expect(days.getByRole('radio')).toHaveCount(7);
+	await expect(days.locator('[aria-checked="true"]')).toHaveCount(1);
+	await days.getByRole('radio', { name: /– Montag:/ }).click();
+	await page.keyboard.press('ArrowRight');
+	await expect(days.getByRole('radio', { name: /– Dienstag:/ })).toHaveAttribute('aria-checked', 'true');
+	await expect(days.getByRole('radio', { name: /– Dienstag:/ })).toBeFocused();
+	await expect(page.locator('[data-detail="2"]')).toBeVisible();
+
+	// S20/V39: Unterseite direkt geöffnet → Eltern-Tab, nicht „Start“
+	for (const [url, tab, title] of [['/plan/uebungen', 'Plan', 'Übungen · Valo'], ['/koerper/fotos', 'Körper', 'Fotos · Valo']]) {
+		await page.goto(url);
+		await expect(nav.getByRole('link', { name: tab, exact: true })).toHaveAttribute('aria-current', 'true');
+		await expect(nav.locator('[aria-current]')).toHaveCount(1);
+		await expect(page).toHaveTitle(title);
+		await expect(page.locator('h1')).toHaveCount(1);
+	}
+
+	// E43: die Einheit hat genau ein h1 (Routinenname), Titel mit Routine
+	await page.goto('/');
+	await startRoutine(page);
+	await expect(page.getByRole('heading', { level: 1, name: 'Ganzkörper · Krafttag' })).toBeVisible();
+	await expect(page.locator('h1')).toHaveCount(1);
+	await expect(page).toHaveTitle('Ganzkörper · Krafttag · Valo');
+});

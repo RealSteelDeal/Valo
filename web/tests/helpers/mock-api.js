@@ -113,7 +113,7 @@ function inviteRoute(db, req, url) {
 	}
 	// POST /api/invite
 	if (db.inviteOpen === false) return bad(409, 'invite', 'invite_closed', 'Eingeladene können sich noch nicht registrieren – Einladen geht ab dem nächsten Update.');
-	if (!db.about.operator_ok) return bad(409, 'invite', 'invite_operator', 'Erst wenn die Betreiberangaben für die Datenschutzerklärung hinterlegt sind.');
+	if (!db.about.operator_ok) return bad(409, 'invite', 'invite_operator', 'Einladen geht erst, wenn der Betreiber seine Angaben für die Datenschutzerklärung eingetragen hat.');
 	if (!rights.quota) return bad(403, 'invite', 'invite_forbidden', 'Dieses Konto kann nicht einladen.');
 	if (!free) return bad(409, 'invite', 'invite_quota', 'Keine Einladung mehr frei.');
 	const r = { id: `iv${mine.length}`, kind: 'invite', code: mockCode(), created: new Date().toISOString(), expires: new Date(Date.now() + 14 * INVITE_DAY).toISOString() };
@@ -146,7 +146,7 @@ function passkeyRoute(db, req, url) {
 	if (/\/login\/finish/.test(url)) {
 		if (body.session !== 'log1') return bad('Zu lange gewartet – bitte noch einmal versuchen.');
 		const p = db.passkeys.find((x) => x.cred_id === body.credential?.id);
-		if (!p || db.deleted) return bad('Diesen Passkey kennt Valo nicht (mehr). Melde dich mit dem Passwort an.');
+		if (!p || db.deleted) return bad('Diesen Passkey kennt Valo nicht oder nicht mehr. Melde dich mit dem Passwort an.');
 		p.last_used = pbNow();
 		return { json: { token: tokenFor(db.user.id, db.tokenVersion || 0), record: db.user } };
 	}
@@ -245,7 +245,7 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 14, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 15, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -514,7 +514,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			const image = img == null ? null : Buffer.from(img, 'latin1');
 			if (image && !(image[0] === 0xff && image[1] === 0xd8)) return bad('image', 'report_image', 'Nur ein JPEG-Bild bis 1,5 MB.');
 			db.reports = [...(db.reports || []), { kind, text, context, image }];
-			if (db.reports.length > 10) { db.reports.pop(); return route.fulfill({ status: 429, json: { status: 429, message: 'Höchstens 10 Meldungen je Stunde – später erneut versuchen.', data: {} } }); }
+			if (db.reports.length > 10) { db.reports.pop(); return route.fulfill({ status: 429, json: { status: 429, message: 'Höchstens 10 Meldungen je Stunde – später noch einmal versuchen.', data: {} } }); }
 			return route.fulfill({ json: { id: `rep${db.reports.length}`, created: pbNow() } });
 		}
 		// Freunde-Paket (backend/account): öffentliche Angaben und Einwilligungsprotokoll
@@ -772,7 +772,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 14, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 15, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 
@@ -806,7 +806,7 @@ export async function login(page) {
 	// Ist die heute geplante Einheit schon gespeichert, steht die Routine nur noch an „Nochmal starten“ (Heute erledigt).
 	const name = 'Ganzkörper · Krafttag';
 	// Seit dem Refresh (7. 12.) steht nicht jede Routine auf Start; geladen ist der Katalog, sobald die Zeile „Andere Routine starten“ steht.
-	await page.getByText(name).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).or(page.getByTestId('other-routine')).first().waitFor();
+	await page.getByText(name).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.getByTestId('other-routine')).first().waitFor();
 	// Neues Konto: die Startseite legt die Standardroutinen an und lädt neu; erst danach starten.
 	await page.waitForLoadState('networkidle');
 }
@@ -814,7 +814,8 @@ export async function login(page) {
 /** Routine starten: auf Start (Heute-Karte, „Nochmal starten“), sonst im Tab „Plan“. */
 export async function startRoutine(page, name = 'Ganzkörper · Krafttag') {
 	// Auf Start steht nur die Routine des Tages (Heute bzw. Nochmal); alle anderen startet der Tab „Plan“ (Refresh 7. 12.)
-	const here = page.getByRole('button', { name: `${name} starten`, exact: true }).or(page.getByRole('button', { name: `${name} nochmal starten`, exact: true })).first();
+	// Start: „Starten: <Name>“ bzw. „Nochmal starten: <Name>“; steht der Test schon im Tab „Plan“, dessen Knopf „<Name> starten“
+	const here = page.getByRole('button', { name: `Starten: ${name}`, exact: true }).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.locator('#routinen').getByRole('button', { name: `${name} starten`, exact: true })).first();
 	await here.or(page.getByTestId('other-routine')).first().waitFor();
 	if (await here.isVisible()) return here.click();
 	await page.locator('nav a[href="/plan"]').first().click();
@@ -838,7 +839,7 @@ export async function endTraining(page) {
 
 /**
  * Übungskarte (Verschlanken N18): Hilfe, Verlauf und Notiz, Scheiben und Gewichtsschritt liegen im Menü ⋯ „Mehr zu …“.
- * action = Name des Knopfs im Menü („Hilfe zu Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
+ * action = Name des Knopfs im Menü („Hilfe zur Übung: Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
  */
 export async function cardMenu(page, name, action) {
 	await page.getByRole('button', { name: `Mehr zu ${name}` }).first().click();

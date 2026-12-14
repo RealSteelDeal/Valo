@@ -50,24 +50,24 @@ test('F8 Link mit Code: Code aus der Adresse entfernt, Fehler erst nach dem Vers
 	await expect(page).not.toHaveURL(/einwilligung/);
 });
 
-test('F8 Login: Zeile „Einladungscode? Konto anlegen“, Code abtippen, falscher und abgelaufener Code, E-Mail vergeben', async ({ page }) => {
+test('F8 Login: Zeile „Mit Einladungscode registrieren“, Code abtippen, falscher und abgelaufener Code, E-Mail vergeben', async ({ page }) => {
 	const db = await open(page, { emailTaken: 'Test@Example.at' });
 	await page.goto('/');
-	await expect(page.getByText('Zugang bekommst du von der Person, die dich eingeladen hat.')).toBeVisible();
-	await page.getByRole('link', { name: 'Einladungscode? Konto anlegen' }).click();
+	await expect(page.getByText('Noch kein Konto? Das gibt es nur mit Einladung', { exact: false })).toBeVisible();
+	await page.getByRole('link', { name: 'Mit Einladungscode registrieren' }).click();
 	await expect(page).toHaveURL(/\/registrieren$/);
 	const code = page.getByLabel('Einladungscode');
-	await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.getByRole('button', { name: 'Code prüfen' }).click();
 	await expect(page.getByText('Der Code hat 8 Zeichen, z. B. 7KQ4-M2XD.')).toBeVisible();
 	expect(db.regCalls || 0).toBe(0);
 	await code.fill('2345 6789');
-	await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.getByRole('button', { name: 'Code prüfen' }).click();
 	await expect(page.getByText('Code nicht gefunden oder schon verwendet.')).toBeVisible();
 	await code.fill('abcd-2345');
-	await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.getByRole('button', { name: 'Code prüfen' }).click();
 	await expect(page.getByText('Der Code ist abgelaufen – frag nach einem neuen.')).toBeVisible();
 	await code.fill('7kq4 m2xd');
-	await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.getByRole('button', { name: 'Code prüfen' }).click();
 	await expect(page.locator('main.reg')).toHaveAttribute('data-step', 'form');
 	await page.getByLabel('E-Mail').fill('test@example.at');
 	await page.locator('#rg-pw').fill('geheim-12345');
@@ -89,11 +89,11 @@ test('F8 ohne Netz gesperrt; ohne Betreiberangaben nicht möglich', async ({ pag
 	await page.goto('/registrieren');
 	await context.setOffline(true);
 	await expect(page.getByText('Zum Anlegen brauchst du Netz.')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Weiter' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Code prüfen' })).toBeDisabled();
 	await context.setOffline(false);
 	db.about = { ...db.about, operator_ok: false };
 	await page.getByLabel('Einladungscode').fill('7KQ4-M2XD');
-	await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.getByRole('button', { name: 'Code prüfen' }).click();
 	await expect(page.getByText('Die Registrierung ist gerade nicht möglich – bitte später noch einmal versuchen.')).toBeVisible();
 	await expect(page.locator('main.reg')).toHaveAttribute('data-step', 'code');
 });

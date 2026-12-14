@@ -10,7 +10,7 @@
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { failReason } from '$lib/safeSend';
+	import { failReason, failedText, networkError } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import {
 		coach, EXPERIENCE, WORK, MINUTES, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, LEGACY_SHOULDER, SIDES, RESTRICTION_KINDS,
@@ -31,7 +31,8 @@
 	import { changePlan } from '$lib/planActions';
 	import { createRoutines, archiveRoutine } from '$lib/routine';
 	import { chooseStandardPlan } from '$lib/onboard';
-	import { refreshPush, scheduleUploadCheck } from '$lib/push';
+	import { refreshPush, scheduleUploadCheck, pushSupport, deviceEnabled } from '$lib/push';
+	import { localEnabled } from '$lib/localNotify';
 	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { planForDay, routineFor, dayShort, WEEK_ORDER } from '$lib/schedule';
@@ -365,9 +366,9 @@
 				mark(true);
 				try {
 					await res.undo();
-				} catch {
+				} catch (e) {
 					mark(false);
-					toast.show('Kein Netz – nicht zurückgenommen');
+					toast.show(failedText('nicht zurückgenommen', e));
 					return;
 				}
 				goalLog.set(prevGoal);
@@ -383,7 +384,7 @@
 			// Teilfehler: schon Angelegtes archiviert createRoutines selbst; nach dem Anlegen gescheitert → zurücknehmen
 			if (made.length) await Promise.all(made.map((r) => archiveRoutine(r).catch(() => {})));
 			catalog = await loadCatalog();
-			msg = !e?.status ? noNet : `Nicht angelegt: ${failReason(e)}`;
+			msg = networkError(e) ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		} finally {
 			busy = false;
 		}
@@ -412,8 +413,8 @@
 				try {
 					kept = (await r.undo())?.kept;
 					if (wrote) onboarding.set(prevOnb?.state ? prevOnb : withOnboarding(prevOnb, { state: 'started', step: from }));
-				} catch {
-					toast.show('Kein Netz – nicht zurückgenommen');
+				} catch (e) {
+					toast.show(failedText('nicht zurückgenommen', e));
 					return;
 				}
 				refreshPush();
@@ -424,7 +425,7 @@
 			});
 		} catch (e) {
 			catalog = await loadCatalog();
-			msg = !e?.status ? noNet : `Nicht angelegt: ${failReason(e)}`;
+			msg = networkError(e) ? noNet : `Nicht angelegt: ${failReason(e)}`;
 		} finally {
 			busy = false;
 		}
@@ -439,6 +440,14 @@
 			return { day, name: r?.name || '', time: e?.time || '' };
 		})
 	);
+	// Wozu die Uhrzeiten im Plan da sind (UX-Prüfung G-W20): ein Satz mit Link, solange auf diesem Gerät keine Mitteilungen
+	// an sind und es welche kann (im Browser ohne Installation führt der Link zur Anleitung in den Einstellungen)
+	const remindLink = $derived.by(() => {
+		if (step !== 'fertig' || !weekDone.some((w) => w.time)) return false;
+		const support = pushSupport();
+		if (support === 'none') return false;
+		return !(support === 'native' ? localEnabled() : support === 'ok' && deviceEnabled());
+	});
 	// Erfolgsmoment konkret (K42): was der Plan pro Woche vorsieht, Bonus-Tage zählen wie im Soll nicht mit
 	const planLine = $derived.by(() => {
 		const line = (list) => {
@@ -548,10 +557,10 @@
 
 <main class="ob" data-step={ready ? step : undefined} data-dir={dir || undefined} data-onboarding={mode} aria-busy={!ready}>
 	{#if ready && coachLocked}
-		<PageHeader title="Plan einrichten" back={() => goto('/', { replaceState: true })} />
+		<PageHeader docTitle={false} title="Plan einrichten" back={() => goto('/', { replaceState: true })} />
 		<LockedNote text="Fragen und Planvorschlag brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else if ready}
-		<PageHeader title={TITLES[step]} back={step === 'willkommen' || step === 'fertig' ? undefined : back} bar={false} class="ob-head" />
+		<PageHeader docTitle={false} title={TITLES[step]} back={step === 'willkommen' || step === 'fertig' ? undefined : back} bar={false} class="ob-head" />
 		{#if prog}
 			<!-- Eine Zählung (G-W7/K6): Etappen wie auf „Willkommen“, der Balken je Etappe ein Abschnitt -->
 			<div class="ob-top">
@@ -590,7 +599,7 @@
 			</section>
 		{:else if step === 'ueber'}
 			<section class="ob-body">
-				<p class="ob-lead">Wofür? Kalorien, Pulszonen, BMI. Gewicht und Größe können die Reihenfolge der Übungen im Vorschlag ändern; ab 65 schlägt der Plan Gleichgewicht vor.</p>
+				<p class="ob-lead">Damit rechnet die App Kalorien, BMI und deinen Ausdauer-Puls. Gewicht und Größe können auch die Reihenfolge der Übungen im Vorschlag ändern, ab 65 schlägt der Plan Gleichgewicht vor.</p>
 				<div class="ob-grid">
 					<label class="ob-field">Geburtsjahr
 						<input inputmode="numeric" autocomplete="bday-year" bind:value={pform.birth_year} placeholder="z. B. 1985" aria-invalid={pErr.birth_year ? 'true' : undefined} />
@@ -626,7 +635,7 @@
 		{:else if step === 'training'}
 			<section class="ob-body">
 				<div class="ob-q">
-					<p class="ob-qhead" id="ob-exp"><b>Wie lange trainierst du schon Kraft?</b>{@render info('exp', 'Erfahrung')}</p>
+					<p class="ob-qhead"><b id="ob-exp">Wie lange trainierst du schon Kraft?</b>{@render info('exp', 'Erfahrung')}</p>
 					{@render why('Danach richtet sich die Vorgabe für die Zahl der Kraft-Einheiten [2]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
 					<div class="ob-cards" role="radiogroup" use:radioGroup aria-labelledby="ob-exp">
 						{#each EXPERIENCE as o (o.key)}
@@ -655,8 +664,8 @@
 		{:else if step === 'ziele'}
 			<section class="ob-body">
 				<div class="ob-q">
-					<p class="ob-qhead" id="ob-goal"><b>Was ist dir wichtig?</b>{@render info('goal', 'Ziele')}</p>
-					{@render why('Im Planvorschlag verschieben Ziele nur Vorgaben: Gesundheit, Ausdauer und Gewicht die Ausdauer-Minuten pro Woche [6][71], Kraft den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77].', 'goal')}
+					<p class="ob-qhead"><b id="ob-goal">Was ist dir wichtig?</b>{@render info('goal', 'Ziele')}</p>
+					{@render why('Im Planvorschlag verschieben Ziele nur Vorgaben. Gesundheit, Ausdauer und Gewicht ändern die Ausdauer-Minuten pro Woche [6][71]. Kraft ändert den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77].', 'goal')}
 					<div class="ob-chips ob-wrap" role="group" aria-labelledby="ob-goal">
 						{#each GOALS as g (g.key)}
 							<Chip check pressed={form.goals[g.key] > 0} onclick={() => goalToggle(g.key)}>{g.label}</Chip>
@@ -680,7 +689,7 @@
 						{#each chosenGoals as g (g.key)}
 							<div class="ob-goalrow">
 								<span id="og-{g.key}">{g.label}</span>
-								<Segment size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="og-{g.key}" optionLabel={(w) => `${g.label}: ${w.label}`} onchange={(k) => (form.goals[g.key] = k)} />
+								<Segment size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="og-{g.key}" optionLabel={(w) => `${w.label}: ${g.label}`} onchange={(k) => (form.goals[g.key] = k)} />
 							</div>
 						{/each}
 					</Disclosure>
@@ -720,16 +729,16 @@
 			</section>
 		{:else if step === 'gesundheit'}
 			<section class="ob-body">
-				<div class="ob-q">
-					<p class="ob-qhead"><b>Gibt es gesundheitliche Gründe (z.&nbsp;B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</b>{@render info('med', 'Gesundheit')}</p>
+				<div class="ob-q" role="group" aria-labelledby="ob-med">
+					<p class="ob-qhead"><b id="ob-med">Gibt es gesundheitliche Gründe (z.&nbsp;B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</b>{@render info('med', 'Gesundheit')}</p>
 					{@render why('Diese Punkte sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
 					<Segment options={CLEARANCE} value={form.medical_clearance} label="Ärztlich zu klären" size="sm" deselect onchange={(k) => (form.medical_clearance = k)} />
 					{#if form.medical_clearance === 'ja'}<Message kind="info" text="Bitte vor intensivem Training ärztlich klären. Der Plan bleibt ein Vorschlag." />{/if}
 				</div>
-				<div class="ob-q">
-					<p class="ob-qhead"><b>Einschränkungen</b>{@render info('res', 'Einschränkungen')}</p>
+				<div class="ob-q" role="group" aria-labelledby="ob-res">
+					<p class="ob-qhead"><b id="ob-res">Einschränkungen</b>{@render info('res', 'Einschränkungen')}</p>
 					{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
-					<p class="ob-small">Speichert sofort.</p>
+					<p class="ob-small">Einschränkungen speichert die App gleich – auch wenn du danach überspringst.</p>
 					{#if showLegacyCard(coachV)}
 						<div class="ob-rest">
 							<b>Vorschlag: Schulter · operiert</b>
@@ -791,6 +800,7 @@
 					{/if}
 				</ul>
 				{#if !todayRoutine && nextTraining}<p class="ob-small">Nächste Einheit: {nextTraining}</p>{/if}
+				{#if remindLink}<p class="ob-small">Zu diesen Uhrzeiten kann dich die App erinnern. <a href="/einstellungen#mitteilungen">Mitteilungen einschalten</a></p>{/if}
 			</section>
 		{/if}
 

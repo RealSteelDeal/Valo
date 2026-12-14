@@ -132,7 +132,7 @@ test('Ohne Gesundheitsangaben (B): „Gesundheit“ entfällt, im Trainingsprofi
 	await h1(page, 'Deine Ziele');
 	await next(page);
 	await h1(page, 'Gesundheitsangaben');
-	await expect(page.getByText(/Widerruf jederzeit unter Einstellungen → Konto → Datenschutz/)).toBeVisible();
+	await expect(page.getByText(/Widerrufen kannst du jederzeit in den Einstellungen unter „Datenschutz“/)).toBeVisible();
 	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
 	expect(db.consent.map((c) => c.kind)).toEqual(['a']);
@@ -257,7 +257,7 @@ test('Rückgängig des Standardplans ohne Verbindung zum Konto: nichts archivier
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(2);
 	await page.route('**/api/collections/users/records/**', (r) => (r.request().method() === 'PATCH' ? r.fulfill({ status: 503, json: { message: 'Wartung' } }) : r.fallback()));
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.locator('[data-undo-toast]')).toContainText('Kein Netz – nicht zurückgenommen');
+	await expect(page.locator('[data-undo-toast]')).toContainText('Nicht zurückgenommen: Server gerade nicht erreichbar');
 	expect(db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(2);
 	const ids = db.templates.filter((t) => t.user === 'u1').map((t) => t.id);
 	expect(db.user.notify.plan.filter((e) => e.routine).every((e) => ids.includes(e.routine))).toBe(true);
@@ -375,7 +375,7 @@ test('Bestandskonto noch nie gefragt: „Deine Daten“ einmal, freiwillig, ohne
 	// ohne Sperre: Hochladen und Schreiben gehen weiter (alte App des Betreibers, D10)
 	await bar.getByRole('button', { name: 'Nicht jetzt' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect.poll(() => db.user.onboarding?.privacy).toBe(14); // aktuelle Fassung (seit 14. 12. 2026, laufende Einheit geräteübergreifend)
+	await expect.poll(() => db.user.onboarding?.privacy).toBe(15); // aktuelle Fassung (seit 14. 12. 2026, verständlichere Texte)
 	expect(db.consent).toEqual([]);
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -430,7 +430,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	expect(boxA.y + boxA.height).toBeLessThanOrEqual(barTop);
 	await page.locator('label[data-consent="a"]').click();
 	await page.locator('.cs-bar').getByRole('button', { name: 'Zustimmen' }).click();
-	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:14:policy']);
+	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:15:policy']);
 	await expect(page).toHaveURL(/\/$/);
 });
 
@@ -458,8 +458,8 @@ test('Neustart eines Bestandskontos mit widerrufener Einwilligung B: kein Schrit
 	p.user.coach = { v: 1, restrictions: [] };
 	p.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
 	p.consent = [
-		{ kind: 'a', given: true, text: 'a1', policy: 14, source: 'settings', at: '2026-12-05T09:00:00Z' },
-		{ kind: 'b', given: false, text: 'b1', policy: 14, source: 'settings', at: '2026-12-05T09:01:00Z' }
+		{ kind: 'a', given: true, text: 'a1', policy: 15, source: 'settings', at: '2026-12-05T09:00:00Z' },
+		{ kind: 'b', given: false, text: 'b1', policy: 15, source: 'settings', at: '2026-12-05T09:01:00Z' }
 	];
 	const db = await mockApi(page, { preset: p });
 	await login(page);

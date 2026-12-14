@@ -77,10 +77,10 @@ test('Plan: Sheets und Modi', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await page.goto('/plan');
-	await page.getByRole('button', { name: 'Montag ändern' }).click();
+	await page.getByRole('button', { name: 'Ändern: Montag' }).click();
 	await snap(page, 'plan-tag-sheet');
 	await esc(page);
-	await page.getByRole('button', { name: /^Di Ruhe/ }).click();
+	await page.getByRole('radio', { name: /^Di Ruhe/ }).click();
 	await snap(page, 'plan-ruhetag-gewaehlt');
 	await page.locator('#plan-check summary, [data-plancheck] summary').first().click().catch(() => {});
 	await snap(page, 'plan-check-offen', true);
@@ -130,7 +130,7 @@ test('Übungen und Aktualisieren', async ({ page }) => {
 	await page.getByRole('button', { name: 'Neue Übung' }).click();
 	await snap(page, 'uebungen-neu', true);
 	await esc(page);
-	await page.getByRole('button', { name: 'Hilfe zu Beinpresse' }).click();
+	await page.getByRole('button', { name: 'Beinpresse: Hilfe' }).click();
 	await snap(page, 'uebungen-hilfe', true);
 	await esc(page);
 	await page.fill('input[type=search]', 'xyz');

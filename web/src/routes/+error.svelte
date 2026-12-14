@@ -8,6 +8,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import ReportButton from '$lib/ReportButton.svelte';
+	import { APP_NAME } from '$lib/brand.js';
 	import { version } from '$app/environment';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import { errorKind, ERROR_TEXTS, errorDetails } from '$lib/errorPage';
@@ -44,7 +45,7 @@
 	}
 </script>
 
-<svelte:head><title>{t.title}</title></svelte:head>
+<svelte:head><title>{t.title} · {APP_NAME}</title></svelte:head>
 
 <main class="errpage" data-error={kind}>
 	<ReportButton float class="errreport" />
@@ -84,5 +85,5 @@
 	.acts { display: grid; gap: 8px; }
 	.acts :global(svg) { width: 20px; height: 20px; flex: none; }
 	.acts .btn, .acts button { gap: 8px; }
-	pre { margin: 0 0 8px; padding: 12px; border-radius: var(--radius-control); background: var(--muted); font: 500 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
+	pre { margin: 0 0 8px; padding: 12px; border-radius: var(--radius-control); background: var(--muted); font: 500 var(--fs-sm)/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
 </style>

@@ -15,13 +15,13 @@ function preset(plan) {
 }
 // Wochenleiste (Refresh 8. 12. 2026): je Tag ein Knopf „<Tag>: <Routine>, <Uhrzeit>“ bzw. „<Tag>: Ruhetag“; ein Tipp
 // wählt den Tag, darunter „Ändern“ bzw. „Einheit hinzufügen: <Tag>“ öffnet das Sheet des Tages
-const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`– ${name}: (?!Ruhetag)`) });
+const dayRow = (page, name) => page.getByRole('radio', { name: new RegExp(`– ${name}: (?!Ruhetag)`) });
 const sheet = (page, name) => page.getByRole('dialog', { name });
 async function openDay(page, name) {
-	await page.getByRole('button', { name: new RegExp(`– ${name}:`) }).click();
-	await page.getByRole('button', { name: new RegExp(`^(${name} ändern|Einheit hinzufügen: ${name})$`) }).click();
+	await page.getByRole('radio', { name: new RegExp(`– ${name}:`) }).click();
+	await page.getByRole('button', { name: new RegExp(`^(Ändern: ${name}|Einheit hinzufügen: ${name})$`) }).click();
 }
-const expectRest = async (page, ...names) => { for (const n of names) await expect(page.getByRole('button', { name: `${n}: Ruhetag` })).toHaveCount(1); };
+const expectRest = async (page, ...names) => { for (const n of names) await expect(page.getByRole('radio', { name: `${n}: Ruhetag` })).toHaveCount(1); };
 
 test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Montag, frühere Wochen bleiben', async ({ page }) => {
 	const old = new Date(Date.now() - 14 * 86400000).toISOString();
@@ -89,7 +89,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expectRest(page, 'Samstag');
 
 	await page.goto('/verlauf');
-	await expect(page.locator('.now')).toContainText('Soll 88 min');
+	await expect(page.locator('.now')).toContainText('von 88 min');
 	await page.locator('#wochen > summary').click(); // Wochen im Detail als Akkordeon (V17 b)
 	const soll = await page.locator('tbody tr td:nth-child(3)').allTextContents();
 	expect(soll[0]).toMatch(/\/88$/);
@@ -111,10 +111,10 @@ test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen übe
 	await expect(page.locator('.today-card')).toHaveCount(1);
 	// die anderen startet der Tab „Plan“ (Refresh 7. 12.): auf Start nur die Zeile dorthin
 	await expect(page.getByTestId('other-routine')).toContainText('3 Routinen · im Tab „Plan“');
-	await expect(page.getByRole('button', { name: 'Kraft B starten' })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: 'Starten: Kraft B' })).toHaveCount(1);
 	await expect(page.locator('.days li.today')).toHaveAttribute('title', /: Kraft B, 23:30$/);
 
-	await page.getByRole('button', { name: 'Kraft B starten' }).click();
+	await page.getByRole('button', { name: 'Starten: Kraft B' }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).tplKey)).toBe('kb.u.u1');
 });
@@ -129,7 +129,7 @@ test('Offline: Änderung am Wochenplan wird zurückgenommen, Soll bleibt', async
 	failWrites = true;
 	await openDay(page, 'Dienstag');
 	await sheet(page, 'Dienstag').getByRole('radio', { name: 'Kraft B' }).click();
-	await expect(page.locator('.toast')).toContainText('Kein Netz – Wochenplan nicht gespeichert');
+	await expect(page.locator('.toast')).toContainText('Wochenplan nicht gespeichert: Server gerade nicht erreichbar');
 	await page.keyboard.press('Escape');
 	await expect(dayRow(page, 'Dienstag')).toHaveCount(0);
 	await expectRest(page, 'Dienstag');

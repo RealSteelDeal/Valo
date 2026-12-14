@@ -115,7 +115,7 @@ type consentInput struct {
 
 func (s *Service) handleConsentPost(e *core.RequestEvent) error {
 	if !s.consentHits.Allow(e.Auth.Id, s.Now()) {
-		return e.TooManyRequestsError("Zu viele Anfragen – später erneut versuchen.", nil)
+		return e.TooManyRequestsError("Zu viele Anfragen – später noch einmal versuchen.", nil)
 	}
 	var in consentInput
 	if err := e.BindBody(&in); err != nil {

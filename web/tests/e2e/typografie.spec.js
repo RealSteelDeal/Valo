@@ -331,6 +331,7 @@ for (const width of [360, 390]) {
 		await page.goto('/einheiten/bearbeiten?id=s1');
 		await startEditing(page);
 		const box = page.locator('.energy');
+		await box.getByText('Wie wird gerechnet?').click(); // Teile stehen seit V13 im Akkordeon
 		await expect(box).toContainText('Ausdauer · 30 min · 3,8 MET (3,5–4,8)');
 		await expect(box).toContainText('Vorbereitung und Übergänge · 2 min · 2,8 MET');
 		await settle(page);

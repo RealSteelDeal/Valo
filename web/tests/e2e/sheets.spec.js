@@ -30,8 +30,8 @@ async function eachSheet(page, check) {
 	await settled(page);
 
 	await page.goto('/plan');
-	await page.getByRole('button', { name: /– Montag:/ }).click();
-		await page.getByRole('button', { name: 'Montag ändern' }).click(); // Wochenleiste: erst den Tag wählen
+	await page.getByRole('radio', { name: /– Montag:/ }).click();
+		await page.getByRole('button', { name: 'Ändern: Montag' }).click(); // Wochenleiste: erst den Tag wählen
 	await check(sheet(page, 'Montag'));
 	await page.keyboard.press('Escape');
 	await settled(page);
@@ -97,8 +97,8 @@ for (const [label, use] of [['iPad 1024 px', { ...desktop, hasTouch: true, viewp
 			await mockApi(page, { preset: presetRoutines() });
 			await login(page);
 			await page.goto('/plan');
-			await page.getByRole('button', { name: /– Montag:/ }).click();
-		await page.getByRole('button', { name: 'Montag ändern' }).click(); // Wochenleiste: erst den Tag wählen
+			await page.getByRole('radio', { name: /– Montag:/ }).click();
+		await page.getByRole('button', { name: 'Ändern: Montag' }).click(); // Wochenleiste: erst den Tag wählen
 			const loc = sheet(page, 'Montag');
 			const b = await placed(loc);
 			const frames = record(page);

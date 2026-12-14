@@ -38,6 +38,7 @@
 	import InviteSettings from '$lib/InviteSettings.svelte';
 	import { loadInvites, showInvites, inviteTeaser } from '$lib/invite';
 	import { isLegacyAccount } from '$lib/legacy';
+	import { loadAbout } from '$lib/privacy';
 	import Users from '@lucide/svelte/icons/users';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { LockedError } from '$lib/userField';
@@ -415,7 +416,8 @@
 	import Chip from '$lib/Chip.svelte';
 	import Message from '$lib/Message.svelte';
 
-	const SEX = [{ key: 'm', label: 'Mann' }, { key: 'f', label: 'Frau' }];
+	// wie im Onboarding mit „Keine Angabe“ (K29)
+	const SEX = [{ key: 'm', label: 'Mann' }, { key: 'f', label: 'Frau' }, { key: '', label: 'Keine Angabe', neutral: true }];
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import Database from '@lucide/svelte/icons/database';
 	import KeyRound from '@lucide/svelte/icons/key-round';
@@ -492,7 +494,8 @@
 	const pulsTeaser = $derived([
 		profLocked ? 'Ausdauer-Puls gesperrt' : zones ? `Ausdauer-Puls ${zones.z2[0]}–${zones.z2[1]} /min` : 'Ausdauer-Puls noch offen',
 		hrOk ? (hrDev ? `Gurt ${hrDev.name}` : 'kein Gurt') : '',
-		hri.show && !isNative() ? `Apple Health: ${hri.exists ? 'Schlüssel eingerichtet' : 'kein Schlüssel'}` : '',
+		// nur eingerichtet nennen, „kein Schlüssel“ ist ein Status ohne Handlungsbedarf (K24)
+		hri.show && !isNative() && hri.exists ? 'Apple Health eingerichtet' : '',
 		healthOk ? (healthOn ? 'Health verbunden' : 'Health nicht verbunden') : ''
 	].filter(Boolean).join(' · '));
 	const pulsFlags = $derived([
@@ -510,6 +513,16 @@
 		progressField.set(withShow($state.snapshot(progressField.get()), on));
 	}
 	const tipsAccTeaser = $derived(`Tipps ${tipsLocked ? 'gesperrt' : tipsOn(tipsV) ? `an${hiddenTips ? ` · ${hiddenTips} ausgeblendet` : ''}` : 'aus'} · Erfolge ${showOn ? 'an' : 'aus'}`);
+	// Kontakt des Betreibers für „E-Mail ändern“ (UX-Prüfung K13): erst beim Aufklappen holen; ohne Angabe kein Verweis
+	// auf „Über die App“, dort stünde nur „Angaben folgen“ (Sackgasse)
+	let contact = $state(null);
+	$effect(() => {
+		if (!acc.anmeldung || contact !== null || !online) return;
+		contact = '';
+		// ohne Antwort wieder offen: mit Netz fragt der Effekt noch einmal
+		loadAbout().then((a) => { contact = a ? (typeof a.operator?.contact === 'string' ? a.operator.contact.trim() : '') : (online ? '' : null); });
+	});
+	const contactMail = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact || ''));
 	const kindsOn = $derived(TOGGLES.filter(([k]) => n[k]).length);
 	// Ohne Mitteilungen auf diesem Gerät (nicht installiert, Browser ohne) wirken die Arten noch nicht: kein „4 von 5 an“ (UX-Prüfung K10)
 	const noPush = $derived(support === 'install' || support === 'none');
@@ -549,10 +562,10 @@
 				<p class="mute intro">Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett stehen auch im Tab „Körper“.</p>
 				<div class="field">
 					<span>Geschlecht</span>
-					<Segment options={SEX} value={prof.sex} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
+					<Segment options={SEX} value={prof.sex || ''} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
 				</div>
 				<div class="pgrid">
-					<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1990" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+					<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1985" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
 					<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
 					<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 					<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>
@@ -585,13 +598,13 @@
 				{:else}
 				<div class="pgrid two">
 					<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
-					<label>HFmax (/min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
+					<label>Maximalpuls (HFmax, /min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
 				</div>
 				<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if zones}
 					<p class="need" role="status"><span>Ausdauer-Puls <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax&nbsp;{zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls\u00a0${zones.rest}` : ''} · nach {zones.method}</small></p>
 				{:else}
-					<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App den Ausdauer-Puls.</p>
+					<p class="mute">Für den Ausdauer-Puls fehlt dein Geburtsjahr. Kennst du deinen Maximalpuls, trag ihn oben ein.</p>
 					<button type="button" class="tl-textbtn tobirth" onclick={toBirthYear}>Geburtsjahr im Körperprofil eintragen</button>
 				{/if}
 				<Disclosure summary="Wie wird der Ausdauer-Puls berechnet?">
@@ -641,7 +654,7 @@
 						<h4 class="tl-group-label">Apple Health</h4>
 						{#if healthOn}
 							<p class="on"><span class="dot" aria-hidden="true"></span>Verbunden</p>
-							<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer, geschätzten aktiven kcal und – mit Gurt – Pulsverlauf in Health. Spätere Änderungen oder Löschen hier erreichen Health nicht.</p>
+							<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer und geschätzten aktiven kcal in Health, mit Gurt auch mit Pulsverlauf. Spätere Änderungen oder Löschen hier erreichen Health nicht.</p>
 							{#if weightHint}
 								<p role="status">Health: <b>{String(weightHint.kg).replace('.', ',')} kg</b> vom {weightHint.date.toLocaleDateString('de-AT')} · Profil: {prof.weight_kg || '–'} kg</p>
 								<button onclick={takeWeight}>Gewicht übernehmen</button>
@@ -672,7 +685,7 @@
 				{#if plateRows.length}
 					<ul class="prows">
 						{#each plateRows as r (r.key)}
-							<li in:listIn out:listOut animate:listFlip><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Scheibenrechner für {r.name} entfernen" onclick={() => removePlates(r)}>Entfernen</button></li>
+							<li in:listIn out:listOut animate:listFlip><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Entfernen: Scheibenrechner für {r.name}" onclick={() => removePlates(r)}>Entfernen</button></li>
 						{/each}
 					</ul>
 				{:else}
@@ -786,7 +799,11 @@
 		<Disclosure variant="teaser" id="anmeldung" level={3} icon={KeyRound} title="Anmeldung" teaser={email || 'E-Mail und Passwort'} flags={netFlag} bind:open={acc.anmeldung}>
 			<div class="acct">
 				<p class="mail"><span class="mute">E-Mail</span><b>{email}</b></p>
-				<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber – wende dich an ihn (Kontakt unter „Über die App“).</p>
+				{#if contact}
+					<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber. Schreib an {#if contactMail}<a href="mailto:{contact}">{contact}</a>{:else}{contact}{/if}.</p>
+				{:else}
+					<p class="mute">Die E-Mail-Adresse lässt sich hier noch nicht ändern.</p>
+				{/if}
 				<button class="secondary" disabled={!online} onclick={() => { pwMsg = ''; pwOpen = true; }}>Passwort ändern</button>
 				{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok saved /></p>{/if}
 				{#if canPasskey}<PasskeySettings {online} active={acc.anmeldung} />{/if}

@@ -11,7 +11,7 @@ const PLAN = [
 ];
 const byDay = (plan = []) => [...plan].sort((a, b) => a.day - b.day);
 const sheet = (page, name) => page.getByRole('dialog', { name, exact: true });
-const dayRow = (page, name) => page.getByRole('button', { name: new RegExp(`– ${name}:`) });
+const dayRow = (page, name) => page.getByRole('radio', { name: new RegExp(`– ${name}:`) });
 
 async function openAB(page) {
 	await page.goto('/plan');
@@ -31,7 +31,8 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	// das Namensfeld liegt unsichtbar unter dem A/B-Hinweis (gleiche Höhe): nicht erreichbar, nicht sichtbar
 	await expect(neu.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
 	await expect(neu.getByLabel('Name')).toBeHidden();
-	await expect(neu.getByText('Namen: Ganzkörper · Beine und Ganzkörper · Rücken – später umbenennbar.')).toBeVisible();
+	await expect(neu.getByText('Legt „Ganzkörper · Beine“ und „Ganzkörper · Rücken“ an. Umbenennen kannst du sie später.')).toBeVisible();
+	await expect(neu.getByRole('button', { name: '2 Routinen anlegen' })).toBeVisible();
 	// Name bzw. A/B-Namen stehen unter „Starten mit“: ein Wechsel der Karte verschiebt keine Karte unter dem Finger
 	const leer = neu.getByRole('radio', { name: /^Leer/ });
 	const yOf = async () => (await leer.boundingBox()).y;
@@ -43,7 +44,7 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	expect(await yOf()).toBe(y0);
 	expect((await neu.boundingBox()).height).toBe(h0);
 	await neu.getByRole('radio', { name: /^Ganzkörper A\/B/ }).click();
-	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 
 	const ab = sheet(page, 'Wochenplan anpassen?');
 	await expect(ab).toBeVisible();
@@ -127,7 +128,7 @@ test('Ganzkörper A/B: offline Hinweis, nichts angelegt', async ({ page, context
 	await login(page);
 	const neu = await openAB(page);
 	await context.setOffline(true);
-	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 	await expect(neu.getByRole('alert')).toHaveText('Routinen lassen sich nur mit Netz anlegen.');
 	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);
 	expect(db.templates).toHaveLength(2);
@@ -143,7 +144,7 @@ test('Ganzkörper A/B: scheitert die zweite Routine, wird die erste wieder archi
 	});
 	await login(page);
 	const neu = await openAB(page);
-	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 	await expect(neu.getByRole('alert')).toHaveText('Nicht angelegt: Server gerade nicht erreichbar – später noch einmal versuchen.');
 	expect(db.templates.map((t) => [t.name, t.archived])).toEqual([['Ganzkörper · Krafttag', undefined], ['Mittwoch · Ausdauer', undefined], ['Ganzkörper · Beine', true]]);
 	await expect(page.locator('.rcard')).toHaveCount(2);
@@ -160,7 +161,7 @@ test('Ganzkörper A/B: „Anlegen“ ist gesperrt, solange angelegt wird – ein
 	});
 	await login(page);
 	const neu = await openAB(page);
-	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 	const busy = neu.getByRole('button', { name: 'Legt an …' });
 	await expect(busy).toBeDisabled();
 	await expect(busy).toHaveAttribute('aria-busy', 'true');
@@ -210,10 +211,10 @@ for (const width of [390, 360]) {
 			expect(await loc.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 		};
 		const neu = await openAB(page);
-		await expect(neu.getByText(/^Namen:/)).toBeVisible();
+		await expect(neu.getByText(/^Legt „/)).toBeVisible();
 		await noScroll(neu);
 		expect(await small(neu)).toEqual([]);
-		await neu.getByRole('button', { name: 'Anlegen' }).click();
+		await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 		const ab = sheet(page, 'Wochenplan anpassen?');
 		await expect(ab.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
 		await noScroll(ab);

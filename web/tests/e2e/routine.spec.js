@@ -50,21 +50,21 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await expect(cardio.getByRole('button', { name: 'Aufwärmen' })).toHaveAttribute('aria-pressed', 'true');
 	await cardio.getByRole('radio', { name: 'Rad' }).click();
 	await cardio.getByLabel('Watt').fill('100');
-	await cardio.getByRole('button', { name: 'Dauer: 1 Minute weniger' }).click();
-	await cardio.getByRole('button', { name: 'Dauer: 1 Minute weniger' }).click();
+	await cardio.getByRole('button', { name: '−1: Dauer: 1 Minute weniger' }).click();
+	await cardio.getByRole('button', { name: '−1: Dauer: 1 Minute weniger' }).click();
 	await expect(cardio.getByRole('textbox', { name: 'Dauer' })).toHaveValue('8');
 	await page.keyboard.press('Escape');
-	await expect(block(page, 'Aufwärmen').locator('.crow')).toHaveText('Rad · 8 min · Aufwärmen · 100 W');
+	await expect(block(page, 'Aufwärmen').locator('.crow')).toHaveText('Rad · 8 min · 100 W');
 	await settled(page);
 
 	// Ausdauer: 25 min Laufband gehen 5,5 km/h (kein Schalter „Zählt als Zone 2“ mehr: alle Cardio-Minuten zählen)
 	await block(page, 'Ausdauer').locator('.crow').click();
 	await cardio.getByRole('radio', { name: 'Laufband gehen' }).click();
 	await cardio.getByLabel('km/h').fill('5,5');
-	await cardio.getByRole('button', { name: 'Dauer: 5 Minuten mehr' }).click();
+	await cardio.getByRole('button', { name: '+5: Dauer: 5 Minuten mehr' }).click();
 	await expect(cardio.getByRole('switch', { name: /Zone 2/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');
-	await expect(block(page, 'Ausdauer').locator('.crow')).toHaveText('Laufband gehen · 25 min · Ausdauer · 5,5 km/h');
+	await expect(block(page, 'Ausdauer').locator('.crow')).toHaveText('Laufband gehen · 25 min · 5,5 km/h');
 	await settled(page);
 
 	// Übung über die Suche hinzufügen
@@ -110,7 +110,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer']);
 
 	// Block „Dehnen“ mit Hüftbeuger
-	await page.getByRole('button', { name: 'Block', exact: true }).click();
+	await page.getByRole('button', { name: 'Block hinzufügen', exact: true }).click();
 	await sheet(page, 'Block hinzufügen').getByRole('button', { name: /^Dehnen/ }).click();
 	await expect(picker.getByRole('button', { name: 'Dehnen' })).toHaveAttribute('aria-pressed', 'true');
 	await picker.getByRole('button', { name: /^Hüftbeuger-Dehnung/ }).click();
@@ -216,10 +216,14 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await expect(page.locator('.sorthint')).toBeVisible();
 	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
 	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
+	// Steht im Wochenplan: Rückfrage im selben Sheet, Fokus auf „Abbrechen“ (S41)
+	await expect(sheet(page, 'Mittwoch · Ausdauer').getByText('Sie steht im Wochenplan (Mi)')).toBeVisible();
+	await expect(sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Ja, löschen' }).click();
 	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
-	await expect(page.getByRole('button', { name: 'Mi Ruhe – Mittwoch: Ruhetag' })).toHaveCount(1);
+	await expect(page.getByRole('radio', { name: 'Mi Ruhe – Mittwoch: Ruhetag' })).toHaveCount(1);
 	await expect(page.locator('.sortbtn')).toHaveCount(0);
 	await expect(page.locator('.sorthint')).toHaveCount(0);
 	await expect(page.locator('ul.sortlist[data-sorting]')).toHaveCount(0);
@@ -247,8 +251,8 @@ for (const width of [390, 360]) {
 		await page.goto('/plan');
 		await page.locator('.rcard').first().waitFor();
 		await check('main');
-		await page.getByRole('button', { name: /– Montag:/ }).click();
-		await page.getByRole('button', { name: 'Montag ändern' }).click(); // Wochenleiste: erst den Tag wählen
+		await page.getByRole('radio', { name: /– Montag:/ }).click();
+		await page.getByRole('button', { name: 'Ändern: Montag' }).click(); // Wochenleiste: erst den Tag wählen
 		await sheet(page, 'Montag').waitFor();
 		await check('[role=dialog]');
 		await page.keyboard.press('Escape');
@@ -324,7 +328,7 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	// Katalog: nur lesen, Suche und Hilfe
 	await page.getByLabel('Übung im Katalog suchen').fill('hüftbeuger-dehnung');
 	await expect(page.locator('.crow')).toHaveCount(1);
-	await page.getByRole('button', { name: /Hilfe zu Hüftbeuger-Dehnung/ }).click();
+	await page.getByRole('button', { name: /^Hüftbeuger-Dehnung.*: Hilfe/ }).click();
 	await expect(page.getByRole('dialog', { name: /Hüftbeuger-Dehnung/ })).toBeVisible();
 });
 
@@ -426,6 +430,7 @@ test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft he
 	// Rückgängig-Hinweis steht über der Leiste
 	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
 	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Ja, löschen' }).click();
 	await settled(page);
 	const t = await page.locator('.toast').boundingBox();
 	expect(t.y + t.height).toBeLessThanOrEqual(await top());
@@ -438,9 +443,10 @@ test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft he
 	await expect(tab('Plan')).toHaveAttribute('aria-current', 'true');
 	await lastClear(page.locator('main li').last());
 
-	// Direkt geöffnet: „Start“ (dorthin führt auch „Zurück“); /plan selbst bleibt immer „Plan“
+	// Direkt geöffnet: ebenfalls „Plan“, der Eltern-Tab (S20); /plan selbst bleibt immer „Plan“
 	await page.goto('/plan/uebungen');
-	await expect(tab('Start')).toHaveAttribute('aria-current', 'true');
+	await expect(tab('Plan')).toHaveAttribute('aria-current', 'true');
+	await expect(nav.locator('[aria-current]')).toHaveCount(1);
 	await page.goto('/plan');
 	await expect(tab('Plan')).toHaveAttribute('aria-current', 'page');
 

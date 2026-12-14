@@ -205,7 +205,7 @@
 									<KindIcon kind={r.kind} size="sm" />
 									<span class="what">
 										<span class="top"><b>{r.name}</b><small class="when">{fmtDay(r.started)} · {fmtTime(r.started)}</small></span>
-										<small>{[r.duration < 1 ? '< 1 min' : `${r.duration} min`, ...r.line].join(' · ')}</small>
+										<small>{[r.duration < 1 ? '< 1\u00a0min' : `${r.duration}\u00a0min`, ...r.line].join(' · ')}</small>
 										{#if metaOf(r) || r.hr}<small>{metaOf(r)}{#if r.hr}{#if metaOf(r)}{' · '}{/if}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>{/if}
 										{#if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 									</span>
@@ -229,8 +229,11 @@
 	.list li + li { border-top: 1px solid var(--line); }
 	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--ink); text-decoration: none; }
 	.list a:active { background: var(--soft); }
-	.what { flex: 1; display: grid; line-height: 1.35; }
-	.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; }
+	.what { flex: 1; display: grid; line-height: 1.35; min-width: 0; }
+	/* Datum immer rechts neben dem Namen, ein langer Name bricht in seiner Spalte um: gleiche Zeilenform für kurze
+	   („Kraft“) und lange Namen (UX-Prüfung G-W22; vorher rutschte das Datum nur bei langen in die zweite Zeile) */
+	.top { display: flex; justify-content: space-between; align-items: baseline; column-gap: 8px; }
+	.top b { min-width: 0; }
 	.what small { font-size: var(--fs-sm); color: var(--mute); }
 	.what b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.when { white-space: nowrap; flex: none; }

@@ -66,7 +66,7 @@
 {#snippet tagRow(t)}
 	<div class="trow">
 		<span class="tl" id="rs-{t.key}">{t.short}<small>{t.label}</small></span>
-		<Segment options={LEVEL_OPTS} value={level[t.key] || ''} labelledby="rs-{t.key}" size="sm" optionLabel={(o) => `${t.label}: ${o.label === '–' ? 'keine Angabe' : o.label}`} onchange={(k) => (level[t.key] = k)} />
+		<Segment options={LEVEL_OPTS} value={level[t.key] || ''} labelledby="rs-{t.key}" size="sm" optionLabel={(o) => (o.label === '–' ? `keine Angabe: ${t.label}` : `${o.label}: ${t.label}`)} onchange={(k) => (level[t.key] = k)} />
 	</div>
 {/snippet}
 

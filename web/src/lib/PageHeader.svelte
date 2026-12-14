@@ -1,14 +1,17 @@
 <script>
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ReportButton from './ReportButton.svelte';
+	import { APP_NAME } from './brand.js';
 
 	// Seitenkopf (Konzept 7, Ebene 1): genau ein h1 je Seite. Unterseite mit Zurück-Knopf (`back` = Link oder Funktion)
 	// und Unterzeile, Tab-Seite optional mit Aktion rechts, Startseite mit Überzeile (`eyebrow`).
 	// Rechts oben die Sprechblase „Melden“ (ReportButton, nur angemeldet): mit Aktion im Fluss der Zeile hinter der
 	// Aktion, sonst über der Ecke des Kopfs; Titel und Überzeile halten dafür rechts Platz frei (`--report`).
 	// `bar`: Text der Titelleiste beim Scrollen (Vorgabe der Titel; Start nennt „Start“ statt des Grußes), false = keine.
-	let { title, sub = undefined, eyebrow = undefined, back = undefined, backLabel = 'Zurück', long = false, action = undefined, extra = undefined, bar = undefined, class: cls = '' } = $props();
+	// `docTitle`: Titel des Browser-Tabs, Vorgabe „<Titel> · Valo“ (K39); false = die Seite setzt ihn selbst bzw. Start bleibt „Valo“.
+	let { title, docTitle = undefined, sub = undefined, eyebrow = undefined, back = undefined, backLabel = 'Zurück', long = false, action = undefined, extra = undefined, bar = undefined, class: cls = '' } = $props();
 	const barText = $derived(bar === false ? '' : (bar ?? title));
+	const doc = $derived(docTitle === false ? '' : (docTitle ?? `${title} · ${APP_NAME}`));
 
 	// F2 b: Auf Tab-Seiten blendet oben eine schmale Leiste mit dem Titel ein, sobald der große Titel weggescrollt ist
 	// (nur Deckkraft, 200 ms; reduziert sofort). Reine Orientierung: aria-hidden, das h1 bleibt die Überschrift.
@@ -22,6 +25,8 @@
 		return () => io.disconnect();
 	});
 </script>
+
+<svelte:head>{#if doc}<title>{doc}</title>{/if}</svelte:head>
 
 {#if !back && barText}<div class="tl-mini-bar" class:tl-mini-bar--show={scrolled} aria-hidden="true">{barText}</div>{/if}
 

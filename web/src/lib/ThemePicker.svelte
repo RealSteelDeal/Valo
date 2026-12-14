@@ -44,7 +44,7 @@
 		flex: none; width: 88px; height: 72px; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; gap: 4px; overflow: hidden;
 		padding: 6px 6px 0; border-radius: 8px; border: 1px solid var(--control-border); background: var(--b); color: var(--f);
 	}
-	.pv-title { font: var(--hw) 13px/1 var(--hf); text-transform: var(--hc); letter-spacing: -0.01em; }
+	.pv-title { font: var(--hw) var(--fs-sm)/1 var(--hf); text-transform: var(--hc); letter-spacing: -0.01em; }
 	.pv-card {
 		display: flex; align-items: center; gap: 4px; padding: 4px; min-height: 0;
 		background: var(--c); border: var(--cb) solid var(--l); border-radius: min(var(--cr), 8px);

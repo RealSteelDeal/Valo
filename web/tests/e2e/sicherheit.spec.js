@@ -57,7 +57,7 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	await expect(page.getByText('Noch nicht eingerichtet', { exact: true })).toBeVisible();
 	await shot(page, 'intro');
 
-	await page.getByRole('button', { name: 'Einrichten' }).click();
+	await page.getByRole('button', { name: 'Verschlüsselung einrichten' }).click();
 	const p1 = page.getByLabel('Passphrase', { exact: true });
 	const p2 = page.getByLabel('Passphrase wiederholen');
 	await expect(page.locator('.perr')).toHaveCount(0);
@@ -178,7 +178,7 @@ test('Zweites Gerät: gesperrt mit Hinweisen, falsche Passphrase, Entsperren mit
 test('Inzwischen auf einem anderen Gerät eingerichtet: Erklärung über dem Entsperren, Code dieses Geräts gilt nicht', async ({ page }) => {
 	const db = await setup(page);
 	await page.goto('/einstellungen/sicherheit');
-	await page.getByRole('button', { name: 'Einrichten' }).click();
+	await page.getByRole('button', { name: 'Verschlüsselung einrichten' }).click();
 	await page.getByLabel('Passphrase', { exact: true }).fill(PASS);
 	await page.getByLabel('Passphrase wiederholen').fill(PASS);
 	await page.getByRole('button', { name: 'Weiter' }).click();
@@ -288,14 +288,14 @@ test('Ohne Netz: Einrichten und Entsperren gesperrt mit Hinweis; Bestandskonto f
 	await expect(page.getByText(/Ältere Fassungen der iPhone-App/)).toBeVisible();
 	// Hauptaktion fest unten, auch mit dem längeren Text für Bestandskonten bei 360 px (Ebene 1, Regel 2)
 	await page.setViewportSize({ width: 360, height: 844 });
-	const box = await page.getByRole('button', { name: 'Einrichten' }).boundingBox();
+	const box = await page.getByRole('button', { name: 'Verschlüsselung einrichten' }).boundingBox();
 	expect(box.y + box.height).toBeLessThanOrEqual(844);
 	await expect(page.locator('.state-ico')).toHaveCount(1);
 	await context.setOffline(true);
 	await expect(page.getByText('Einrichten geht nur mit Netz.')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Einrichten' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Verschlüsselung einrichten' })).toBeDisabled();
 	await context.setOffline(false);
-	await expect(page.getByRole('button', { name: 'Einrichten' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Verschlüsselung einrichten' })).toBeEnabled();
 });
 
 for (const width of [390, 360]) {
@@ -305,10 +305,10 @@ for (const width of [390, 360]) {
 			await page.emulateMedia({ colorScheme: scheme });
 			await setup(page);
 			await page.goto('/einstellungen/sicherheit');
-			await expect(page.getByRole('button', { name: 'Einrichten' })).toBeEnabled();
+			await expect(page.getByRole('button', { name: 'Verschlüsselung einrichten' })).toBeEnabled();
 			for (const step of ['intro', 'pass']) {
 				if (step === 'pass') {
-					await page.getByRole('button', { name: 'Einrichten' }).click();
+					await page.getByRole('button', { name: 'Verschlüsselung einrichten' }).click();
 					await expect(page.getByRole('button', { name: 'Weiter' })).toBeVisible();
 				}
 				const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -493,7 +493,7 @@ test('Zurücksetzen auf einem gesperrten Gerät: zwei Fragen, Login-Passwort, da
 	await sheet.getByRole('button', { name: 'Endgültig zurücksetzen' }).click();
 	await expect(page.getByText(/^Zurückgesetzt\. Richte die Verschlüsselung neu ein/)).toBeVisible();
 	await expect(page.getByText('Noch nicht eingerichtet', { exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Einrichten' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Verschlüsselung einrichten' })).toBeEnabled();
 	expect(db.user.e2e_on).toBe(false);
 	expect(db.user.crypt).toBeNull();
 	for (const f of SECRET) expect(db.user[`enc_${f}`] ?? null, f).toBeNull();

@@ -37,6 +37,7 @@
 	let form = $state(null);
 	let original = $state(null);
 	let loadError = $state('');
+	let loadRetry = $state(false); // Ladefehler mit „Erneut versuchen“ (Netz, Server), sonst „Zurück“ (V14)
 	let tried = $state(false);
 	let saving = $state(false);
 	let msg = $state(''); // Server- und Netzfehler; Feldfehler meldet `invalidMsg`
@@ -54,7 +55,9 @@
 	const dirty = $derived(!!form && JSON.stringify(form) !== JSON.stringify(original));
 	const show = (k) => tried && errors[k];
 	// Aus den Fehlern abgeleitet: Sind alle behoben, verschwindet auch die Meldung in der Leiste (keine Fehlerfarbe ohne Fehler).
-	const invalidMsg = $derived(tried && Object.keys(errors).length ? 'Bitte die markierten Felder prüfen.' : '');
+	// Nennt die Felder (V16), in der Reihenfolge der Seite
+	const FIELD_NAMES = { started: 'Datum und Startzeit', duration_min: 'Dauer', type: 'Art', km: 'Strecke', intensity: 'Intensität', note: 'Notiz' };
+	const invalidMsg = $derived(tried && Object.keys(errors).length ? `Bitte prüfen: ${Object.keys(FIELD_NAMES).filter((k) => errors[k]).map((k) => FIELD_NAMES[k]).join(', ')}.` : '');
 	const minutes = $derived(form ? parseNumber(form.duration_min) : null);
 	const energy = $derived(form && Number.isInteger(minutes) && minutes > 0 ? activityEnergy({ type: form.type, intensity: form.intensity, duration_min: minutes }, profile) : null);
 	const met = $derived(form ? activityMet(form.type, form.intensity) : null);
@@ -86,12 +89,16 @@
 			try {
 				form = activityToForm(await pb.collection('activities').getOne(ref));
 			} catch (e) {
-				loadError = noConnection(e) || !navigator.onLine ? 'Kein Netz – hochgeladene Aktivitäten lassen sich nur mit Netz öffnen.' : 'Aktivität nicht gefunden.';
+				loadRetry = e?.status !== 404;
+				loadError = e?.status === 404 ? 'Diese Aktivität wurde gelöscht.'
+					: noConnection(e) || !navigator.onLine ? 'Kein Netz – hochgeladene Aktivitäten lassen sich nur mit Netz öffnen. Mit Netz noch einmal versuchen.'
+					: `Die Aktivität lädt gerade nicht. ${failReason(e)}`;
 				return;
 			}
 		} else {
-			loadError = 'Keine Aktivität angegeben.';
-			return;
+			// ohne Angabe: gleich eine neue eintragen statt eines technischen Fehlers (V14)
+			mode = 'new';
+			form = newActivityForm();
 		}
 		original = structuredClone($state.snapshot(form));
 	}
@@ -188,6 +195,7 @@
 
 	{#if loadError}
 		<Message kind="error" box text={loadError} class="loaderr" />
+		{#if loadRetry}<button class="secondary loadact" onclick={() => { loadError = ''; load(); }}>Erneut versuchen</button>{:else}<a class="tl-textbtn loadact" href={back}>Zurück</a>{/if}
 	{:else if !form}
 		<Skeleton kind="form" rows={4} label="Aktivität wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
@@ -248,7 +256,7 @@
 			</label>
 		</section>
 
-		<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: 15px">
+		<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: var(--fs-base)">
 			<ul class="method">
 				<li><b>150 min (WHO):</b> Bewegung zählt ab mittlerer Intensität – nach der WHO ab dem Dreifachen des Ruheumsatzes (3 MET) bzw. ab etwa 5 von 10 auf der Anstrengungsskala; auch kurze Abschnitte zählen. „Gehen leicht“ liegt darunter, bei „Sonstiges“ zählt deine Einschätzung ab „mittel“. Anstrengende Minuten zählen einfach, nicht doppelt.</li>
 				<li><b>Aktive kcal</b> = MET-Wert × Gewicht × Dauer minus dein Grundumsatz in dieser Zeit (Schofield, FAO/WHO/UNU 2004), als Bereich. MET-Werte: 2024 Adult Compendium.{#if met}{' '}Hier: {activityLabel(form.type)} {intensityOf(form.intensity)?.label}, {metCodes(met.codes)}, {met.low === met.high ? fm(met.met) : `${fm(met.low)}–${fm(met.high)}`} MET.{/if} Die Strecke geht nicht ein.</li>
@@ -274,6 +282,7 @@
 
 <style>
 	:global(.loaderr) { margin-top: 20px; }
+	.loadact { margin-top: 10px; }
 	.fields { display: grid; gap: 16px; margin-top: 18px; }
 	label, .field { display: grid; gap: 6px; font-size: var(--fs-base); min-width: 0; }
 	label input, label textarea { width: 100%; min-width: 0; }

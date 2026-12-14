@@ -42,10 +42,10 @@ test('Zeit-Übung: Sekunden erfassen, Stoppuhr übernimmt die gehaltene Zeit, ge
 	await plank.locator('.set[data-set$=":0"]').click();
 	await expect(plank.locator('.set[data-set$=":0"]')).toContainText('40 s');
 
-	await plank.getByRole('button', { name: 'Stoppuhr Plank 2 starten' }).click();
-	await expect(plank.getByRole('button', { name: 'Stoppuhr Plank 2 stoppen und übernehmen' })).toContainText(/0:0[1-9]/, { timeout: 4000 });
+	await plank.getByRole('button', { name: 'Start: Stoppuhr Plank 2' }).click();
+	await expect(plank.getByRole('button', { name: /Stopp: Stoppuhr Plank 2 stoppen und übernehmen$/ })).toContainText(/0:0[1-9]/, { timeout: 4000 });
 	await page.waitForTimeout(1200);
-	await plank.getByRole('button', { name: 'Stoppuhr Plank 2 stoppen und übernehmen' }).click();
+	await plank.getByRole('button', { name: /Stopp: Stoppuhr Plank 2 stoppen und übernehmen$/ }).click();
 	const held = Number(await plank.getByLabel('Sekunden Plank 2', { exact: true }).inputValue());
 	expect(held).toBeGreaterThanOrEqual(2);
 	expect(held).toBeLessThan(15);
@@ -121,7 +121,7 @@ test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholu
 	await expect(page.getByLabel('Wiederholungen Plank 2 Satz 1')).toHaveCount(0);
 	await page.getByLabel('Sekunden Unterarmstütz (Plank) Satz 1').fill('0');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page.getByRole('alert')).toContainText('markierten Felder');
+	await expect(page.getByRole('alert')).toContainText('Bitte prüfen: Unterarmstütz (Plank) Satz 1.');
 	await page.getByLabel('Sekunden Unterarmstütz (Plank) Satz 1').fill('30');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);
@@ -155,4 +155,24 @@ test('Eigene Übung mit Hauptmuskel, Muster und Belastung: „Drücken senkrecht
 	await form.getByRole('button', { name: 'Übung anlegen' }).click();
 	await expect(form).toBeHidden();
 	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Seitheben am Kabel', kind: 'kraft', muscles: ['schultern', 'trizeps'], primary: 'schultern', pattern: 'druck_v', stress: expect.arrayContaining(['overhead_press']) })]);
+});
+
+test('S22 Katalog leer: Satz und Aktion wie in der Übungsauswahl, Name vorbelegt bzw. Filter zurücksetzen', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('Zzyzx');
+	const empty = page.getByTestId('uebungen-leer');
+	await expect(empty).toContainText('Keine Übung zu „Zzyzx“.');
+	await empty.getByRole('button', { name: '„Zzyzx“ als eigene Übung anlegen' }).click();
+	const form = page.getByRole('dialog', { name: 'Neue Übung' });
+	await expect(form.getByLabel('Name')).toHaveValue('Zzyzx');
+	await page.keyboard.press('Escape');
+	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('');
+	await page.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Dehnen' }).click();
+	await page.getByRole('group', { name: 'Muskelgruppe' }).getByRole('button', { name: 'Arme' }).click();
+	await expect(empty).toContainText('Keine Übung mit diesen Filtern.');
+	await empty.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+	await expect(empty).toBeHidden();
+	await expect(page.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Alle' })).toHaveAttribute('aria-pressed', 'true');
 });

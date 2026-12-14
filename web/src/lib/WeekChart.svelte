@@ -37,6 +37,13 @@
 		else return;
 		e.preventDefault();
 	}
+	// Kurzfassung für Screenreader (V46): Werte sonst nur per Antippen bzw. Pfeiltasten
+	const summary = $derived.by(() => {
+		const last = weeks[weeks.length - 1];
+		if (!last) return '';
+		const avg = Math.round(weeks.reduce((n, k) => n + k.zone2, 0) / weeks.length);
+		return `: zuletzt ${last.zone2}${last.soll ? ` von ${last.soll}` : ''}\u00a0min, Ø ${avg}\u00a0min je Woche, WHO ${WHO_MINUTES}\u00a0min`;
+	});
 	// Breite nach Inhalt (gemessen), damit „Wert: n min“ nicht nach dem Doppelpunkt umbricht; am Rand der Fläche bleiben.
 	let tipW = $state(160);
 	const tipLeft = $derived(active == null ? 0 : Math.max(0, Math.min(cx(active) - tipW / 2, w - tipW)));
@@ -54,7 +61,7 @@
 		width={w}
 		height={H}
 		role="img"
-		aria-label="Ausdauer-Minuten der letzten {weeks.length} Wochen"
+		aria-label="Ausdauer-Minuten der letzten {weeks.length} Wochen{summary}"
 		tabindex="0"
 		onpointerdown={pick}
 		onpointermove={pick}
@@ -105,8 +112,8 @@
 	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: var(--radius-control); }
 	svg:focus-visible { outline-width: 2px; }
 	.gridline { stroke: var(--line); stroke-width: 1; }
-	.ax { fill: var(--mute); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
-	.rl { fill: var(--ink); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+	.ax { fill: var(--mute); font: var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums; }
+	.rl { fill: var(--ink); font: 600 var(--fs-xs) var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
 	.z2 { fill: var(--c-z2); }
 	.pending { opacity: .55; }
 	.outs { padding-left: 10px; }

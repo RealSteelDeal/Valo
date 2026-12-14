@@ -53,6 +53,10 @@ test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite un
 	await startEditing(page);
 	const box = page.locator('.energy');
 	await expect(box).toContainText('≈ 360 kcal aktiv');
+	// V13: MET, Teile und Quellen erst unter „Wie wird gerechnet?“
+	await expect(box.getByText('Wie wird gerechnet?')).toBeVisible();
+	await expect(box.locator('.eparts')).toBeHidden();
+	await box.getByText('Wie wird gerechnet?').click();
 	await expect(box.locator('.eparts li')).toHaveCount(4);
 	await expect(box).toContainText('Ausdauer · 28 min · 6 MET');
 	await expect(box).toContainText('Kraft · 22 min · 3,5 MET (3,5–5,8)');

@@ -32,7 +32,7 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Bitte eine Art wählen.')).toBeVisible();
-	await expect(page.locator('.savebar .msg')).toHaveText('Bitte die markierten Felder prüfen.');
+	await expect(page.locator('.savebar .msg')).toHaveText('Bitte prüfen: Art.'); // nennt das Feld (V16)
 	expect(db.activities).toHaveLength(0);
 
 	await types(page).getByRole('radio', { name: 'Radfahren' }).click();
@@ -178,7 +178,7 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 test('Nachtragen: Abzweig „Sonstige Aktivität“ führt ins Formular und zurück zur Liste', async ({ page }) => {
 	await setup(page);
 	await page.goto('/verlauf?tab=einheiten');
-	await page.getByRole('link', { name: 'Einheit nachtragen' }).click();
+	await page.getByRole('link', { name: 'Nachtragen: Einheit' }).click();
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
 	await page.getByRole('link', { name: /Sonstige Aktivität/ }).click();
 	await expect(page).toHaveURL(/\/koerper\/aktivitaet\?neu&von=einheiten$/);
@@ -368,7 +368,7 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 	await expect(kpi('Ausdauer').locator('.tl-kpi-value')).toHaveText('45\u00a0min');
 	await expect(kpi('Ausdauer').locator('.tl-kpi-sub').last()).toHaveText('davon 45\u00a0min sonstige Aktivitäten');
 	await expect(kpi('Kraft').locator('.tl-kpi-value')).toHaveText('0');
-	await expect(kpi('Kraft').locator('.tl-kpi-sub')).toHaveText(/^Soll \d/);
+	await expect(kpi('Kraft').locator('.tl-kpi-sub')).toHaveText(/^von \d/);
 	// Werte auf einer Linie (subgrid, N13); Zellen gleich hoch
 	const tops = await page.locator('.now .tl-kpi-value').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
 	expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);

@@ -2,10 +2,11 @@
 	// Routineneditor: Blöcke als Karten, Cardio und Übungen in Sheets, Umsortieren am Griff. Jede
 	// Änderung landet nach 300 ms als lokaler Entwurf; gespeichert wird nur online über „Speichern“.
 	import Skeleton from '$lib/Skeleton.svelte';
+	import { APP_NAME } from '$lib/brand.js';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { failReason } from '$lib/safeSend';
+	import { failReason, failedText, networkError } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines, baseKey } from '$lib/data';
 	import {
 		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
@@ -55,6 +56,10 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import Trash from '@lucide/svelte/icons/trash-2';
+	import Play from '@lucide/svelte/icons/play';
+	import { live, startSession } from '$lib/live.svelte.js';
+	import { scheduleUploadCheck } from '$lib/push';
+	import { unlockAudio } from '$lib/sound';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Segment from '$lib/Segment.svelte';
 	const KIND_OPTS = [{ key: 'kraft', label: 'Kraft' }, { key: 'ausdauer', label: 'Ausdauer' }];
@@ -364,8 +369,16 @@
 			open(catalog.templates.find((t) => t.id === rec.id) || rec);
 			toast.show('Kopie angelegt');
 		} catch (e) {
-			toast.show(!e?.status ? 'Kopieren geht nur mit Netz.' : `Nicht kopiert: ${failReason(e)}`);
+			toast.show(networkError(e) ? 'Kopieren geht nur mit Netz.' : `Nicht kopiert: ${failReason(e)}`);
 		}
+	}
+	// „Starten“ im Menü (UX-Prüfung S34): startet den gespeicherten Stand, deshalb erst nach dem Speichern
+	function start() {
+		menu = false;
+		unlockAudio(); // iOS gibt Web Audio erst nach einer Berührung frei
+		startSession(catalog.templates.find((t) => t.id === routine.id) || routine, catalog, phaseAt(cachedPhaseLog(), new Date()));
+		scheduleUploadCheck(live.s.startedAt);
+		goto('/einheit');
 	}
 	async function remove() {
 		menu = false;
@@ -376,8 +389,8 @@
 			clearDraft(routineId);
 			passToast(`${name} gelöscht`, undo);
 			goto('/plan');
-		} catch {
-			toast.show('Löschen geht nur mit Netz.');
+		} catch (e) {
+			toast.show(failedText('nicht gelöscht', e));
 		}
 	}
 
@@ -412,7 +425,7 @@
 			refreshPush();
 			ok = g.changed && g.goal ? `Gespeichert · gilt ab der nächsten Einheit. ${goalText(g.goal)}` : 'Gespeichert · gilt ab der nächsten Einheit';
 		} catch (e) {
-			msg = !e?.status ? 'Kein Netz – Entwurf bleibt auf diesem Gerät' : `Nicht gespeichert: ${failReason(e)}`;
+			msg = networkError(e) ? 'Kein Netz – der Entwurf bleibt auf diesem Gerät. Mit Netz noch einmal speichern.' : `Nicht gespeichert: ${failReason(e)}`;
 		} finally {
 			saving = false;
 		}
@@ -446,6 +459,8 @@
 		};
 	});
 </script>
+
+<svelte:head><title>{form?.name || 'Routine'} · {APP_NAME}</title></svelte:head>
 
 {#snippet tiles()}
 	<div class="tiles">
@@ -542,7 +557,7 @@
 				{/snippet}
 			</SortList>
 			{#if errs.blocks}<p class="ferr">{errs.blocks}</p>{/if}
-			<button class="addblock" onclick={() => (adding = true)}><Plus aria-hidden="true" />Block</button>
+			<button class="addblock" onclick={() => (adding = true)}><Plus aria-hidden="true" />Block hinzufügen</button>
 		{/if}
 	{/if}
 </main>
@@ -583,10 +598,12 @@
 				<Segment options={KIND_OPTS} value={form.kind} labelledby="kind-l" onchange={(k) => (form.kind = k)} />
 			</div>
 			<div class="acts">
+				{#if routine?.id}<button onclick={start} disabled={dirty || !!live.s}><Play aria-hidden="true" />Starten</button>{/if}
 				<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
 				<button onclick={discard} disabled={!dirty}><RotateCcw aria-hidden="true" />Änderungen verwerfen</button>
 				{#if routine?.user}<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Löschen</button>{/if}
 			</div>
+			{#if routine?.id && dirty}<p class="mute">Starten geht nach dem Speichern.</p>{/if}
 			{#if !online}<p class="mute">Kopieren und Löschen gehen nur mit Netz.</p>{/if}
 		</div>
 	{/if}
@@ -678,7 +695,7 @@
 	.ehead :global(.ereport--alone) { margin-left: auto; margin-right: -8px; }
 	.ename {
 		grid-area: 1 / 1; width: 100%; min-width: 0; min-height: 44px; padding: 0 6px; border: 1px solid transparent; background: transparent; color: var(--heading);
-		font: var(--heading-weight) 20px/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
+		font: var(--heading-weight) var(--fs-3xl)/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
 	}
 	/* Titel-Schrift, aber nicht versal: Die Eingabe zeigt den Namen, wie er gespeichert wird, und typische Namen
 	   („Ganzkörper · Krafttag“) passen bei 360 px noch ganz ins Feld (versal wären sie abgeschnitten) (G);
@@ -699,7 +716,7 @@
 	/* Spiegeltext in Schrift und Polster des Felds: bestimmt dessen Breite */
 	.enamesz::after {
 		content: attr(data-v); grid-area: 1 / 1; visibility: hidden; white-space: pre; height: 0; overflow: hidden; padding: 0 6px; border: 1px solid transparent;
-		font: var(--heading-weight) 20px/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
+		font: var(--heading-weight) var(--fs-3xl)/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
 	}
 	.enamew:focus-within .enamesz { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr); }
 	.enamew :global(.epen) { flex: none; width: 16px; height: 16px; color: var(--mute); pointer-events: none; }

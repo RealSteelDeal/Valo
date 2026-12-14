@@ -37,8 +37,20 @@
 	<section>
 		<SectionTitle icon={Scale} title="Lizenz" />
 		<div class="card text">
-			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Sie stehen unter <b>Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0</b> (CC BY-SA 4.0) und dürfen unter diesen Bedingungen geteilt und bearbeitet werden. Die App selbst steht nicht unter dieser Lizenz.</p>
-			<p>Für die App sind die Bilder bearbeitet: Linien in der Textfarbe der App (hell und dunkel), leerer Rand beschnitten, Pfade gerundet, Größenangaben entfernt. Was für die App an den Bildern einer Quelle geändert ist, steht unter „Quellen“. Bearbeitete Bilder stehen weiter unter CC BY-SA 4.0.</p>
+			<!-- Gegliedert statt Absätze mit 40 Wörtern (UX-Prüfung K33); der Inhalt des Nachweises bleibt vollständig -->
+			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen.</p>
+			<ul class="facts">
+				<li>Lizenz: <b>Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0</b> (CC BY-SA 4.0). Unter diesen Bedingungen dürfen die Bilder geteilt und bearbeitet werden.</li>
+				<li>Die App selbst steht nicht unter dieser Lizenz.</li>
+			</ul>
+			<p>Für die App sind die Bilder bearbeitet:</p>
+			<ul class="facts">
+				<li>Linien in der Textfarbe der App (hell und dunkel)</li>
+				<li>leerer Rand beschnitten</li>
+				<li>Pfade gerundet</li>
+				<li>Größenangaben entfernt</li>
+			</ul>
+			<p>Was an den Bildern einer Quelle geändert ist, steht unter „Quellen“. Bearbeitete Bilder stehen weiter unter CC BY-SA 4.0.</p>
 			<p>Ohne Gewähr: Die Lizenzgeber schließen Gewährleistung und Haftung aus (Abschnitt 5 der Lizenz).</p>
 			<div class="links">
 				<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-SA 4.0 (Übersicht)<ExternalLink aria-hidden="true" /></a>
@@ -115,6 +127,7 @@
 	section { margin-top: var(--section-gap); }
 	.text { display: grid; gap: 10px; font-size: var(--fs-base); }
 	.text p, .entry p { margin: 0; }
+	.facts { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
 	/* Zweizeilige Links mit Abstand, Symbol hinter dem letzten Wort statt rechts mittig (Korrektur B2, B47) */
 	.links { display: grid; gap: 4px; }
 	.links a { display: block; padding: 10px 0; line-height: 1.4; }

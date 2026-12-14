@@ -52,8 +52,8 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	const card = page.locator('a.updcard');
 	await expect(card).toBeVisible();
 	await expect(card.locator('b')).toHaveText('Plan aktualisieren');
-	// V18 b: eine Zeile „n Vorschläge · z. B. <erste Zeile>“
-	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge · z\. B\. /);
+	// V18 b: eine Zeile „n Vorschläge, z. B. <erste Zeile>“ bzw. „1 Vorschlag: …“ (S23)
+	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge, z\. B\. /);
 	// Sicherheit zuerst; außerhalb der Routinenkarte trägt die Zeile den Routinennamen
 	await expect(card.locator('.uptop')).toHaveText(`Ganzkörper · Krafttag: ${LZ}`);
 	// Karte direkt über „Plan vorschlagen“, beide Wege bleiben; mit Kraft-Routine ist der Vorschlag der zweite Weg
@@ -114,7 +114,7 @@ test('/plan ohne Einheiten: Plan-Check-Lücke zählt „für deinen Plan“, nic
 	await login(page);
 	await page.goto('/plan');
 	const card = page.locator('a.updcard');
-	await expect(card.locator('small')).toHaveText(/^1 Vorschlag · z\. B\. /);
+	await expect(card.locator('small')).toHaveText(/^1 Vorschlag: /);
 	await expect(card).not.toContainText('aus deinen Trainings');
 	await expect(card.locator('.uptop')).toContainText('Unterarmstütz (Plank)');
 	await expect(card.locator('.uptop')).not.toContainText('hinzu');
@@ -177,7 +177,7 @@ test('Tipp „Weniger Sätze als geplant“ (im Verlauf) öffnet die Seite mit d
 	await expect(week.locator('li.cl-row[data-signal="S24"]')).toHaveCount(1);
 	const visible = await week.locator(':scope > ul.cl > li.cl-row').evaluateAll((els) => els.map((el) => el.dataset.signal));
 	const s14 = await week.locator('li.cl-row[data-signal="S14"]').count();
-	expect(s14).toBeGreaterThan(0);
+	expect(s14).toBe(1); // alle Gruppen in einer Zeile (Prüfung S17)
 	expect(visible.slice(0, s14)).toEqual(Array(s14).fill('S14'));
 
 	// Direkt geöffnet (ohne Tipp): Woche wie bisher nach den Routinen, ohne Einleitung
@@ -247,7 +247,7 @@ test('Tab-Leiste mit Plan: Start · Plan · Verlauf · Körper · Einstellungen,
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	await expect(page.getByRole('tab', { name: 'Einheiten' })).toHaveAttribute('aria-selected', 'true');
 	await expect(bar.getByRole('link', { name: 'Verlauf' })).toHaveAttribute('aria-current', 'page');
-	await expect(page.getByRole('link', { name: 'Einheit nachtragen' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Nachtragen: Einheit' })).toBeVisible();
 	// Segmentwechsel nimmt den einmaligen Hinweis mit
 	await page.getByRole('tab', { name: 'Schulter' }).click();
 	await expect(page).toHaveURL(/\/verlauf\?tab=schulter$/);

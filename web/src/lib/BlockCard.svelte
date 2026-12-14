@@ -35,24 +35,26 @@
 
 	const summary = $derived.by(() => {
 		// Schätzung inkl. Pausen und Wechsel zum nächsten Block (routine.js `blockMinutesList`), damit die Blöcke zusammen
-		// die Kopfzeile ergeben. Cardio: die reine Dauer steht in der Gerätezeile darunter; „ca.“ nur, wenn ein Wechsel dazukommt.
+		// die Kopfzeile ergeben. Cardio: die reine Dauer steht in der Gerätezeile darunter; kommt ein Wechsel dazu, sagt
+		// die Kopfzeile das (sonst stand „ca. 12 min“ ohne Erklärung über „10 min“, UX-Prüfung S34).
 		if (block.type === 'cardio') {
 			const pure = Number(n(block.minutes)) || 0;
-			if (!minutes || !pure) return `${n(block.minutes) || '?'} min`;
-			return minutes === pure ? `${pure} min` : `ca. ${minutes} min`;
+			if (!minutes || !pure) return `${n(block.minutes) || '?'}\u00a0min`;
+			return minutes === pure ? `${pure}\u00a0min` : `ca. ${minutes}\u00a0min inkl. Wechsel`;
 		}
 		const k = block.items.length;
 		// Statt der Anzahl (die Liste darunter zeigt sie); kurz, damit der Blockname auch bei 360 px Platz hat. Ohne Übungen keine Zeit.
-		return k && minutes ? `ca. ${minutes} min` : k === 1 ? '1 Übung' : `${k} Übungen`;
+		return k && minutes ? `ca. ${minutes}\u00a0min` : k === 1 ? '1 Übung' : `${k} Übungen`;
 	});
 
 	const cardioLine = $derived.by(() => {
 		if (block.type !== 'cardio') return '';
+		// Rolle nur, wenn der Blockname sie nicht schon sagt (Block „Ausdauer“ nicht noch einmal „· Ausdauer“, S34)
 		const role = block.role === 'main' ? 'Ausdauer' : ROLES.find((r) => r.key === block.role)?.label || '';
-		const parts = [activityLabel(block.activity) || 'Gerät nach Wahl', `${n(block.minutes) || '?'} min`, role];
-		if (n(block.speed_kmh)) parts.push(`${dec(block.speed_kmh)} km/h`);
-		if (n(block.incline_pct)) parts.push(`${dec(block.incline_pct)} %`);
-		if (n(block.watts)) parts.push(`${dec(block.watts)} W`);
+		const parts = [activityLabel(block.activity) || 'Gerät nach Wahl', `${n(block.minutes) || '?'}\u00a0min`, role.toLowerCase() === n(block.name).toLowerCase() ? '' : role].filter(Boolean);
+		if (n(block.speed_kmh)) parts.push(`${dec(block.speed_kmh)}\u00a0km/h`);
+		if (n(block.incline_pct)) parts.push(`${dec(block.incline_pct)}\u00a0%`);
+		if (n(block.watts)) parts.push(`${dec(block.watts)}\u00a0W`);
 		return parts.join(' · ');
 	});
 
@@ -102,7 +104,7 @@
 		{#if block.items.length}
 			<SortList items={block.items} key={(it) => it.id} label={exName} onmove={(from, to) => onmoveitem?.(bi, from, to)} class="items" {sorting}>
 				{#snippet row(it, ii, igrip)}
-					<div class="irow {groupPos(ii)}">
+					<div class="irow {groupPos(ii)}" data-g={letterOf(it) || undefined}>
 						{#if igrip}<button {...igrip}><GripVertical aria-hidden="true" /></button>{/if}
 						<button class="ibtn" data-invalid={itemErr(ii) || undefined} onclick={() => onitem?.(bi, ii)}>
 							{#if letterOf(it)}<span class="letter" data-g={letterOf(it)} aria-hidden="true">{letterOf(it)}</span>{/if}
@@ -119,7 +121,7 @@
 		{:else}
 			<p class="empty">{emptyText[block.type]}</p>
 		{/if}
-		<button class="addit" onclick={() => onadd?.(bi)}><Plus aria-hidden="true" />{block.items.length ? 'Übungen hinzufügen' : 'Übung'}</button>
+		<button class="addit" onclick={() => onadd?.(bi)}><Plus aria-hidden="true" />{block.items.length ? 'Übungen hinzufügen' : 'Übung hinzufügen'}</button>
 	{/if}
 </article>
 
@@ -132,7 +134,7 @@
 	.bname { flex: 1; min-width: 0; display: grid; line-height: 1.2; padding-left: 6px; }
 	.bname b { font-size: var(--fs-lg); font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.bname small { font-size: var(--fs-xs); color: var(--mute); }
-	.bsum { flex: none; font-size: var(--fs-sm); color: var(--mute); }
+	.bsum { flex: none; max-width: 8.5em; text-align: right; line-height: 1.3; font-size: var(--fs-sm); color: var(--mute); }
 	.bmore { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--mute); }
 	.bmore :global(svg) { width: 22px; height: 22px; }
 	.bmore[data-invalid] { color: var(--destructive-ink); }
@@ -147,17 +149,23 @@
 	:global(.sortlist.items) { border-top: 1px solid var(--line); }
 	:global(.sortlist.items > li + li) { border-top: 1px solid var(--line); }
 	.irow { position: relative; display: flex; align-items: center; gap: 0; min-height: var(--row-min-sub); padding: 0 4px 0 8px; background: var(--card); border-radius: 0; }
-	.irow.gfirst::before, .irow.gmid::before, .irow.glast::before { content: ''; position: absolute; left: 0; width: 3px; background: var(--primary); }
+	/* Balken in der Gruppenfarbe wie der Buchstabe (S34; vorher alle --primary), ab E neutral */
+	.irow.gfirst::before, .irow.gmid::before, .irow.glast::before { content: ''; position: absolute; left: 0; width: 3px; background: var(--muted-foreground); }
 	.irow.gfirst::before { top: 14px; bottom: -1px; border-radius: 2px 2px 0 0; }
 	.irow.gmid::before { top: -1px; bottom: -1px; }
 	.irow.glast::before { top: -1px; bottom: 14px; border-radius: 0 0 2px 2px; }
 	.ibtn { flex: 1; min-width: 0; min-height: var(--row-min-sub); justify-content: flex-start; gap: 10px; padding: 6px 8px 6px 4px; border: 0; border-radius: var(--radius-control); background: transparent; text-align: left; font-weight: 400; }
 	/* Supersatz-Buchstabe in der Gruppenfarbe wie in der Einheit (--group-a…d, Korrektur B11); ab E neutral */
-	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); font: 700 14px var(--disp); }
+	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); font: 700 var(--fs-md) var(--disp); }
 	.letter[data-g='A'] { background: var(--group-a); color: var(--on-group-a); }
 	.letter[data-g='B'] { background: var(--group-b); color: var(--on-group-b); }
 	.letter[data-g='C'] { background: var(--group-c); color: var(--on-group-c); }
 	.letter[data-g='D'] { background: var(--group-d); color: var(--on-group-d); }
+	/* Leiste des Supersatzes in derselben Gruppenfarbe (S34) */
+	.irow[data-g='A']::before { background: var(--group-a); }
+	.irow[data-g='B']::before { background: var(--group-b); }
+	.irow[data-g='C']::before { background: var(--group-c); }
+	.irow[data-g='D']::before { background: var(--group-d); }
 	.itx { display: grid; min-width: 0; line-height: 1.25; }
 	.itx b { font-size: var(--fs-lg); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 	.itx small { font-size: var(--fs-sm); color: var(--mute); }

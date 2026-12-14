@@ -210,7 +210,7 @@ test('Startfehler: deutsche Texte, bei ungültiger Geräte-ID und nach dem zweit
 	assert.equal(mod.relink, false);
 	assert.deepEqual(startErrorOf(new Error('Speicher voll')), { text: 'Aufzeichnung startet nicht: Speicher voll', relink: false });
 	assert.deepEqual(startErrorOf(new Error('Speicher voll'), 2), { text: 'Aufzeichnung startet nicht: Speicher voll', relink: true });
-	assert.deepEqual(startErrorOf(null), { text: 'Aufzeichnung startet nicht.', relink: false });
+	assert.deepEqual(startErrorOf(null), { text: 'Aufzeichnung startet nicht. Gurt anfeuchten, anlegen und noch einmal versuchen.', relink: false });
 });
 
 test('knownState: Stand für eine frisch geöffnete Anzeige, „disconnected“ und Fehler zählen als nichts Neues', async () => {

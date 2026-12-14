@@ -24,10 +24,11 @@
 
 	const byKey = $derived(Object.fromEntries(exercises.map((e) => [e.key, e])));
 	const routineName = (e) => (e.routineId ? list.find((r) => r.id === e.routineId)?.name || 'Ausdauer' : result.routines[e.routineIndex]?.name || '');
+	// „zählt zum Soll“ sagt der Schalter darunter; die Zeile nennt nur die Ausnahme „(Bonus)“ (K8)
 	const week = $derived(
 		WEEK_ORDER.map((day) => {
 			const e = result.plan.find((x) => x.day === day);
-			if (e) return { day, text: `${routineName(e)}${e.kind === 'ausdauer' ? (counts ? ' (zählt zum Soll)' : ' (Bonus)') : ''}`, time: e.time, kind: e.kind };
+			if (e) return { day, text: `${routineName(e)}${e.kind === 'ausdauer' && !counts ? ' (Bonus)' : ''}`, time: e.time, kind: e.kind };
 			const r = result.replaced.find((x) => x.day === day);
 			if (r) return { day, text: `${r.routine?.name || 'Trainingstag'} → wird Ruhetag`, replaced: true };
 			return { day, text: 'Ruhetag', rest: true };

@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
+	import { failedText } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines, fromLegacy } from '$lib/data';
 	import { searchExercises, isOwn, KIND_FILTERS, archiveExercise, exerciseMetaParts } from '$lib/exercises';
 	import { coach, exerciseFlag } from '$lib/coach';
@@ -24,6 +25,8 @@
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Chip from '$lib/Chip.svelte';
+	import EmptyState from '$lib/EmptyState.svelte';
+	import SearchX from '@lucide/svelte/icons/search-x';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 
@@ -70,12 +73,12 @@
 				try {
 					await archiveExercise(ex, false);
 					ex.archived = false;
-				} catch {
-					toast.show('Kein Netz – nicht wiederhergestellt');
+				} catch (e) {
+					toast.show(failedText('nicht wiederhergestellt', e));
 				}
 			});
-		} catch {
-			toast.show('Löschen geht nur mit Netz.');
+		} catch (e) {
+			toast.show(failedText('nicht gelöscht', e));
 		}
 	}
 
@@ -136,19 +139,26 @@
 				<Chip class="chip" pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}>{g.label}</Chip>
 			{/each}
 		</div>
-		<ul class="list card">
+		{#if found.length}<ul class="list card">
 			{#each found as e (e.id || e.key)}
 				{@const fl = flagOf(e)}
 				<li>
-					<button class="crow" onclick={() => (help = e)} aria-label="Hilfe zu {e.name}{fl ? ` – ${fl.text}` : ''}">
+					<button class="crow" onclick={() => (help = e)} aria-label="{e.name}: Hilfe{fl ? ` – ${fl.text}` : ''}">
 						<span class="txt"><b>{e.name}</b><small>{@render metaLine(e)}</small>{@render flagLine(e)}</span>
 						<Info class="ii" aria-hidden="true" />
 					</button>
 				</li>
-			{:else}
-				<li class="none">Keine Übung zu diesen Filtern.</li>
 			{/each}
-		</ul>
+		</ul>{:else}
+			<!-- Leerzustand klein wie in der Übungsauswahl (S22): Satz und Aktion -->
+			<EmptyState icon={SearchX} size="small" text={query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'} class="none" data-testid="uebungen-leer">
+				{#if query.trim()}
+					<button class="secondary" onclick={() => (editing = { exercise: null, name: query.trim(), kind: kind || 'kraft' })}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>
+				{:else}
+					<button class="secondary" onclick={() => { kind = ''; group = ''; }}>Filter zurücksetzen</button>
+				{/if}
+			</EmptyState>
+		{/if}
 	</section>
 </main>
 
@@ -157,7 +167,7 @@
 <BottomSheet open={!!editing} onclose={() => (editing = null)} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
 	{#if editView}
 		{#key editView}
-			<ExerciseForm exercise={editView.exercise} onsaved={saved} oncancel={() => (editing = null)} />
+			<ExerciseForm exercise={editView.exercise} name={editView.name || ''} kind={editView.kind || 'kraft'} onsaved={saved} oncancel={() => (editing = null)} />
 		{/key}
 	{/if}
 </BottomSheet>
@@ -191,7 +201,6 @@
 	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: var(--fs-md); white-space: nowrap; }
 	.crow { width: 100%; min-height: var(--row-min); justify-content: space-between; gap: 10px; padding: 6px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
 	.crow :global(.ii) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.none { padding: 14px; color: var(--mute); font-size: var(--fs-md); }
 	@media (hover: hover) and (pointer: fine) {
 		.crow:hover { background: var(--soft); }
 	}

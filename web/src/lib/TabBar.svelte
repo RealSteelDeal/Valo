@@ -1,12 +1,7 @@
-<script module>
-	// Zuletzt besuchter Tab, damit eine Unterseite (/plan/uebungen, /koerper/fotos) beim Tab bleibt, aus dem sie geöffnet wurde (übersteht das Ausblenden der Leiste).
-	let lastTab = null;
-</script>
-
 <script>
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { activeTab, normPath, TAB_PATHS } from '$lib/nav';
+	import { activeTab, normPath } from '$lib/nav';
 	import { reducedMotion, glowOnce } from '$lib/motion';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import House from '@lucide/svelte/icons/house';
@@ -26,8 +21,7 @@
 		{ href: '/einstellungen', label: 'Einstellungen', icon: Settings }
 	];
 	const path = $derived(normPath(page.url.pathname));
-	const current = $derived(activeTab(path, lastTab));
-	$effect(() => { if (TAB_PATHS.includes(path)) lastTab = path; });
+	const current = $derived(activeTab(path));
 	// Auf einer Unterseite ist der Tab nur hervorgehoben, nicht „die aktuelle Seite“.
 	const aria = (href) => (normPath(href) !== current ? undefined : current === path ? 'page' : 'true');
 
@@ -147,7 +141,7 @@
 		.brand { display: block; font-size: 24px; padding: 0 10px 20px; }
 		a {
 			display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-left: 3px solid transparent;
-			border-radius: var(--radius-control); font: 600 15px/1.2 var(--font-sans); letter-spacing: 0; color: var(--muted-foreground);
+			border-radius: var(--radius-control); font: 600 var(--fs-base)/1.2 var(--font-sans); letter-spacing: 0; color: var(--muted-foreground);
 		}
 		a:hover { color: var(--foreground); }
 		a[aria-current] { color: var(--foreground); background: var(--primary-soft); border-left-color: var(--primary); }

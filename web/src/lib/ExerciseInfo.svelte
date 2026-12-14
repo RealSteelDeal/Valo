@@ -98,7 +98,7 @@
 	section { margin-top: 16px; }
 	.meta { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.body > section:first-child { margin-top: 4px; }
-	h3 { font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
+	h3 { font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
 	p { margin: 0; }
 	.gear { font-weight: 600; }
 	.gear + p { margin-top: 4px; }

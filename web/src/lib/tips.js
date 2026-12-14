@@ -475,8 +475,10 @@ export const TIPS = [
 			const age = ageOf(ctx.profile, ctx.now);
 			return age != null && age >= 65
 				? {
+					// Die Empfehlung selbst steht im Plan-Check (dort passt sie zum Plan); hier nur der Verweis, keine Dublette (S10)
 					title: 'Ab 65: Gleichgewicht dazunehmen',
-					text: 'Die WHO empfiehlt ab 65 an mindestens 3 Tagen gemischtes Training mit Gleichgewicht und Kraft; Stürzen beugen vor allem Gleichgewichts- und Funktionsübungen vor.',
+					text: `Mit ${age} beugen vor allem Gleichgewichtsübungen Stürzen vor. Was die WHO dazu empfiehlt, steht im Plan-Check.`,
+					link: { href: '/plan#plan-check', label: 'Plan-Check ansehen' },
 					data: { lines: [`Alter laut Körperprofil: ${age}`] }
 				}
 				: null;
@@ -509,7 +511,7 @@ export const TIPS = [
 				text: allThere
 					? `Du warst jede Woche da, hast in 3 Wochen aber ${sets} gemacht. Passt der Plan noch zu deiner Zeit?`
 					: `In 3 Wochen ${sets}. Ist die Zeit knapp, kürzt „Wenig Zeit?“ beim Start die Routine.`,
-				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`, 'Zum Erhalten der Kraft reicht Jüngeren meist eine Einheit pro Woche, Ältere brauchen eher zwei.'], note: 'Die Grenze von 70 % hat die App festgelegt.' },
+				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`, 'Zum Erhalten der Kraft reicht Jüngeren meist eine Einheit pro Woche, Ältere brauchen eher zwei.'], note: 'Die Grenze von 70\u00a0% hat die App festgelegt.' },
 				// Verzweigung wie auf /plan; die Seite zeigt beim Einstieg über diesen Tipp zuerst die Sätze je Gruppe (S14)
 				link: linkOf(planEntry(ctx.list, { from: 'soll' }))
 			};
@@ -649,7 +651,7 @@ export const TIPS = [
 			const names = devices.map((d) => activityLabel(d));
 			return {
 				title: 'Werte am Gerät eintragen',
-				text: `Trag bei ${names.join(' und ')} Werte wie ${detailsHint(devices[0])} ein. Dann zeigt „Verlauf“ unter „Ausdauer“ deinen Fortschritt und Bestwerte.`,
+				text: `Trag bei ${names.join(' und ')} Werte wie ${detailsHint(devices[0])} ein. Dann siehst du im Verlauf unter „Ausdauer“ deinen Fortschritt und deine Bestwerte.`,
 				link: { href: '/verlauf?tab=ausdauer', label: 'Ausdauer ansehen' },
 				data: { lines: [`${names.join(', ')}: in den letzten 4 Wochen mindestens 3 Teile ohne Werte`, 'Die Werte sind freiwillig; die App schlägt beim nächsten Mal die von zuletzt vor.'] }
 			};
@@ -663,7 +665,7 @@ export const TIPS = [
 			if (ctx.running || ctx.entries.some((e) => dayKey(new Date(e.started)) === today) || planForDay(ctx.plan, ctx.now)) return null;
 			return {
 				title: 'Sitzen unterbrechen',
-				text: 'Steh zwischendurch auf und geh ein paar Schritte – jede Bewegung statt Sitzen zählt.',
+				text: 'Du arbeitest im Sitzen und hast heute keine Einheit. Steh zwischendurch auf und geh ein paar Schritte.',
 				data: { lines: ['Arbeit laut Trainingsprofil: sitzend', 'Heute keine Einheit und kein Trainingstag im Wochenplan'] }
 			};
 		}

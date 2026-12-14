@@ -212,7 +212,7 @@ test('Review E2: Hinweis unter Puls führt zum Geburtsjahr im Körperprofil', as
 	db.user.profile = {};
 	await login(page);
 	const puls = await openSetting(page, 'puls');
-	await expect(puls).toContainText('Geburtsjahr (oder HFmax) eintragen');
+	await expect(puls).toContainText('Für den Ausdauer-Puls fehlt dein Geburtsjahr.');
 	await puls.getByRole('button', { name: 'Geburtsjahr im Körperprofil eintragen' }).click();
 	await expect(page.locator('#koerperprofil')).toHaveAttribute('open', '');
 	await expect(page.getByLabel('Geburtsjahr')).toBeFocused();
@@ -318,7 +318,7 @@ test('F4 Konto löschen: zweimal fragen, Passwort, Gerät leer (tl-vault, tl-pho
 	await expect(ask).toContainText('Gelöscht werden:');
 	await expect(ask.locator('ul.lines')).toContainText('Einstellungen und Einwilligungen am Konto');
 	await expect(ask.locator('ul.lines')).toContainText('Routinen');
-	await expect(ask.locator('[data-backups]')).toHaveText('Sicherungen: Angaben folgen.'); // ohne TL_HOST_BACKUP_DAYS (A25)
+	await expect(ask.locator('[data-backups]')).toHaveText('Wie lange Sicherungen gelöschte Daten noch enthalten, steht in der Datenschutzerklärung.'); // ohne TL_HOST_BACKUP_DAYS (A25, K11)
 	await expect(ask.getByRole('button', { name: 'Weiter' })).not.toBeFocused();
 	await ask.getByRole('button', { name: 'Weiter' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Wirklich löschen?' });
@@ -431,7 +431,7 @@ test('F4 Datenexport: Fortschritt, Datei mit allen Kategorien und Wartendem, ohn
 	db.exportLimit = false;
 	db.exportCut = true;
 	await box2.getByRole('button', { name: 'Erneut versuchen' }).click();
-	await expect(box2.getByRole('alert')).toHaveText('Der Export kam nicht vollständig an. Nochmal versuchen.');
+	await expect(box2.getByRole('alert')).toHaveText('Der Export kam nicht vollständig an. Noch einmal versuchen.');
 });
 
 test('F4 Kontowechsel: Rückfrage, solange Daten eines anderen Kontos warten; „online“ lädt nichts beim neuen Konto hoch', async ({ page }) => {

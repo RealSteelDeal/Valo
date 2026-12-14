@@ -65,7 +65,7 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	const week = card(page, 'Woche');
 	await expect(box(week, S24)).toHaveAttribute('aria-checked', 'false');
 	await expect(week).toContainText('Soll: Kraft 2 → 2 · Ausdauer 60 → 115 min');
-	await expect(week.getByText(/^Weitere Vorschläge \(\d\)$/)).toBeVisible(); // Hinweise ohne Änderung nach hinten
+	await expect(week.getByRole('heading')).toHaveText('Woche · 1 Vorschlag · 1 Hinweis'); // S17: Gruppen-Hinweise in einer Zeile, deshalb kein „Weitere Vorschläge“ mehr
 	await expect(page.getByText('Ohne Vorschläge: Mittwoch · Ausdauer')).toBeVisible();
 	// je Zeile nur „Warum?“ (Ablehnen im Warum-Sheet), keine Knopfreihe
 	await expect(gk.getByRole('button', { name: /^Nicht (jetzt|mehr vorschlagen)/ })).toHaveCount(0);
@@ -132,7 +132,7 @@ test('Übernehmen schreibt format: 2 mit gleichen Item-IDs, Woche und plan_appli
 	await expect(box(page, LZ)).toHaveCount(2);
 });
 
-test('Teilfehler: andere Routinen bleiben übernommen, „Erneut speichern“ nur für die fehlende', async ({ page }) => {
+test('Teilfehler: andere Routinen bleiben übernommen, „Erneut versuchen“ nur für die fehlende', async ({ page }) => {
 	const db = await mockApi(page, { preset: preset() });
 	let fail = true;
 	await page.route(/\/api\/collections\/templates\/records\/own_b/, (route) =>
@@ -143,21 +143,21 @@ test('Teilfehler: andere Routinen bleiben übernommen, „Erneut speichern“ nu
 	await page.getByRole('button', { name: '2 Änderungen übernehmen' }).click();
 	const res = page.getByRole('region', { name: 'Ergebnis' });
 	await expect(res).toContainText('Ganzkörper · Krafttag: übernommen');
-	await expect(res).toContainText('Kraft B: Nicht gespeichert (Server gerade nicht erreichbar – später noch einmal versuchen).');
+	await expect(res).toContainText('Kraft B: Nicht gespeichert. Server gerade nicht erreichbar – später noch einmal versuchen.');
 	await expect(page.locator('[data-undo-toast]')).toContainText('1 Änderung übernommen, 1 Teil nicht');
 	expect(lzOf(db.templates.find((x) => x.id === 'own_gk')).exercise).toBe('lzk');
 	expect(lzOf(db.templates.find((x) => x.id === 'own_b')).exercise).toBe('lz');
-	await expect(res.getByRole('button', { name: 'Erneut speichern' })).toHaveCount(1);
-	// Der Vorschlag für Kraft B steht noch da (nicht verloren), aber nicht wieder angehakt: ein Weg, „Erneut speichern“
+	await expect(res.getByRole('button', { name: 'Erneut versuchen' })).toHaveCount(1);
+	// Der Vorschlag für Kraft B steht noch da (nicht verloren), aber nicht wieder angehakt: ein Weg, „Erneut versuchen“
 	await expect(box(card(page, 'Kraft B'), LZ)).toHaveAttribute('aria-checked', 'false');
 	await expect(page.getByRole('button', { name: 'Nichts ausgewählt' })).toBeDisabled();
 
 	fail = false;
-	await res.getByRole('button', { name: 'Erneut speichern' }).click();
+	await res.getByRole('button', { name: 'Erneut versuchen' }).click();
 	await expect(page.getByRole('region', { name: 'Ergebnis' })).toContainText('Kraft B: übernommen');
 	expect(lzOf(db.templates.find((x) => x.id === 'own_b')).exercise).toBe('lzk');
 	await expect(box(page, LZ)).toHaveCount(0);
-	// Rückgängig nach „Erneut speichern“ nimmt beide Durchgänge zurück
+	// Rückgängig nach „Erneut versuchen“ nimmt beide Durchgänge zurück
 	const toast = page.locator('[data-undo-toast]');
 	await expect(toast).toContainText('2 Änderungen übernommen');
 	await toast.getByRole('button', { name: 'Rückgängig' }).click();

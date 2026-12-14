@@ -165,9 +165,9 @@ export function validate(form, now = Date.now(), { backfill = false } = {}) {
 	form.exercises.forEach((ex, i) =>
 		ex.sets.forEach((s, j) => {
 			const t = ex.tracking;
-			if (!SET_TYPES.includes(s.type ?? '')) err[`type.${i}.${j}`] = 'Satzart ungültig';
+			if (!SET_TYPES.includes(s.type ?? '')) err[`type.${i}.${j}`] = 'Satzart wählen';
 			const rpe = Number(s.rpe ?? 0);
-			if (!(rpe >= 0 && rpe <= 10)) err[`rpe.${i}.${j}`] = 'Reserve ungültig';
+			if (!(rpe >= 0 && rpe <= 10)) err[`rpe.${i}.${j}`] = 'Reserve 0–10 wählen';
 			// Leer heißt „fehlt“, nicht „außerhalb des Bereichs“ (UX-Prüfung E47)
 			const empty = (v) => v === '' || v == null;
 			if (t !== 'bodyweight' && !validKg(t === 'time' ? num(s.kg) || 0 : num(s.kg))) err[`kg.${i}.${j}`] = empty(s.kg) ? 'Gewicht fehlt' : `Gewicht 0–${LIMIT.kg}\u00a0kg`;
@@ -181,6 +181,22 @@ export function validate(form, now = Date.now(), { backfill = false } = {}) {
 		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = `1–${LIMIT.minutes} min`;
 	});
 	return err;
+}
+
+/**
+ * Sammelmeldung der Speicherleiste (UX-Prüfung V16): nennt, wo etwas zu prüfen ist, statt „die markierten Felder“.
+ * err = Ergebnis von `validate`; je Satz eine Nennung („Beinpresse Satz 2“), höchstens drei, dann „…“.
+ */
+export function checkText(err, form) {
+	const names = [...new Set(Object.keys(err).map((k) => {
+		const [f, i, j] = k.split('.');
+		if (f === 'started') return 'Datum und Startzeit';
+		if (f === 'duration_min') return 'Dauer';
+		if (f === 'minutes') return 'Ausdauer-Minuten';
+		return `${form.exercises[Number(i)]?.name || 'Übung'} Satz ${Number(j) + 1}`;
+	}))];
+	if (!names.length) return '';
+	return `Bitte prüfen: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}.`;
 }
 
 // Eigengewicht ohne kg, Zeit ohne Wdh (0); Sekunden nur bei Zeit. set_no fortlaufend über alle Sätze der

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-	POLICY_VERSION, POLICY_DATE, E2E_STAGE, DRAFT_NOTE, PENDING, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, RECIPIENTS,
+	POLICY_VERSION, POLICY_DATE, E2E_STAGE, NEW_ACCOUNT_POINTS, DRAFT_NOTE, PENDING, PRIVACY_SUMMARY, CORE_POINTS, DATA_CATEGORIES, RECIPIENTS,
 	RIGHTS, RETENTION, NOTIFY_TEXT, pbBackupDays, backupRetention, operatorLines, serverLocation, shortVersion, appBuild, fmtDate,
 	LOADING, OFFLINE, aboutState, POLICY_CHANGES, POLICY_NOTE, ENCRYPTION, ONBOARDING_FACTS, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B,
 	LEGACY_PLAIN_POINT, LEGACY_PLAIN_REST, corePoints
@@ -18,7 +18,7 @@ import { entryFor } from '../../src/lib/storageInfo.js';
 // P4-6: Änderungsliste der Fassung 2 und die Texte der Fotos-Seite gehören dazu. P4-7: Die Texte zur Verschlüsselung
 // der Fotos (PHOTO_VAULT) stehen nur bei Konten, deren Fotos der Server nur verschlüsselt annimmt (eigener Test unten).
 const PHOTO_TEXTS = [PHOTO_STORAGE, PHOTO_PRIVATE.title, PHOTO_PRIVATE.text, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT.setupPrivate.title, PHOTO_VAULT.setupPrivate.text];
-const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...ENCRYPTION, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS, ...ONBOARDING_FACTS.map((f) => f.text), LEGACY_PLAIN_POINT, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B];
+const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...NEW_ACCOUNT_POINTS, ...ENCRYPTION, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS, ...ONBOARDING_FACTS.map((f) => f.text), LEGACY_PLAIN_POINT, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B];
 const page = readFileSync(new URL('../../src/routes/datenschutz/+page.svelte', import.meta.url), 'utf8');
 const photoPage = readFileSync(new URL('../../src/routes/koerper/fotos/+page.svelte', import.meta.url), 'utf8');
 const welcomePage = readFileSync(new URL('../../src/routes/willkommen/+page.svelte', import.meta.url), 'utf8');
@@ -337,9 +337,9 @@ test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7
 	assert.match(CONSENT_A_REQUIRED, /bleibt nur auf diesem Gerät/);
 	assert.doesNotMatch(CONSENT_A_REQUIRED, /kann die App nichts speichern/);
 	assert.match(REVOKE_A, /Konto löschst/);
-	assert.match(REVOKE_B, /Einstellungen → Konto → Datenschutz/);
+	assert.match(REVOKE_B, /in den Einstellungen unter „Datenschutz“/);
 	// Widerruf B steht mit seinem Weg auch in den Rechten
-	assert.ok(RIGHTS.some((r) => /Widerruf/.test(r.title) && /Einstellungen → Konto → Datenschutz/.test(r.way)));
+	assert.ok(RIGHTS.some((r) => /Widerruf/.test(r.title) && /Einstellungen unter „Datenschutz“/.test(r.way)));
 	// Bestandskonto ohne Verschlüsselung: zweiter Kernpunkt sagt „unverschlüsselt“ statt Verschlüsselung zu versprechen
 	assert.equal(corePoints(true, false)[1], LEGACY_PLAIN_POINT);
 	assert.match(LEGACY_PLAIN_POINT, /derzeit unverschlüsselt am Server/);
@@ -424,8 +424,7 @@ test('Fassung 13 (13. 12. 2026, Passkeys W2): Schlüssel, Name und letzte Benutz
 });
 
 test('Fassung 14 (14. 12. 2026, laufende Einheit geräteübergreifend): Stand am Server, Geräteart, Ende, Export, Löschen', () => {
-	assert.equal(POLICY_VERSION, 14);
-	assert.equal(POLICY_DATE, '2026-12-14');
+	assert.ok(POLICY_VERSION >= 14);
 	const c = POLICY_CHANGES[14].join(' ');
 	assert.match(c, /^Neu: Eine laufende Einheit auf einem anderen Gerät fortsetzen\./);
 	assert.match(c, /unverschlüsselt wie deine gespeicherten Einheiten/);
@@ -441,4 +440,24 @@ test('Fassung 14 (14. 12. 2026, laufende Einheit geräteübergreifend): Stand am
 	assert.match(live, /MaxEnded\s*=\s*20\b/);
 	const go = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
 	assert.doesNotMatch(/"live_sessions":\s*\{[^}]*\}/.exec(go)[0], /"wid"/);
+});
+
+test('Fassung 15 (14. 12. 2026, verständlichere Texte, Prüfung K4/K9/K36): gleicher Inhalt, kein „nur du“, keine Pfeilketten, Kernpunkte für neue Konten', () => {
+	assert.equal(POLICY_VERSION, 15);
+	assert.equal(POLICY_DATE, '2026-12-14');
+	assert.match(POLICY_CHANGES[15].join(' '), /^Verständlicher formuliert, inhaltlich gleich/);
+	// „nur du siehst sie“ widersprach dem Satz, dass der Betreiber unverschlüsselte Trainings lesen kann (K4)
+	assert.doesNotMatch(CORE_POINTS[0], /nur du/);
+	assert.match(CORE_POINTS[0], /Andere Konten sehen sie nicht\./);
+	// aktuelle Texte ohne Pfeilketten (ältere Fassungen in POLICY_CHANGES bleiben, wie sie unterschrieben wurden)
+	const current = ALL().filter((t) => !Object.values(POLICY_CHANGES).flat().includes(t));
+	for (const t of [...current, ...RIGHTS.map((r) => r.way)]) assert.doesNotMatch(t, /→/, t.slice(0, 60));
+	// Wortliste: Ausdauer-Puls statt Pulszonen; Zweck ohne den alten Namen
+	assert.doesNotMatch(ALL().filter((t) => !Object.values(POLICY_CHANGES).flat().includes(t)).join(' '), /Pulszonen|Trainingslog/);
+	// neue Konten: ohne die Regeln für ältere Konten, aber ehrlich zum Unverschlüsselten
+	const fresh = NEW_ACCOUNT_POINTS.join(' ');
+	assert.doesNotMatch(fresh, /ältere|älterer/);
+	assert.match(fresh, /unverschlüsselt am Server/);
+	assert.match(fresh, /Betreiber des Servers kann sie technisch lesen/);
+	assert.match(readFileSync(new URL('../../src/routes/registrieren/+page.svelte', import.meta.url), 'utf8'), /NEW_ACCOUNT_POINTS/);
 });

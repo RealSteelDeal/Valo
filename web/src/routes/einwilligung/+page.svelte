@@ -111,7 +111,7 @@
 
 <main class="cs" data-consent-mode={mode || undefined} aria-busy={!mode}>
 	{#if mode}
-		<PageHeader title={TITLE[mode]} back={back ? '/einstellungen#datenschutz' : undefined} bar={false} />
+		<PageHeader docTitle={false} title={TITLE[mode]} back={back ? '/einstellungen#datenschutz' : undefined} bar={false} />
 		{#if mode === 'required'}
 			<section class="cs-body">
 				<p class="cs-lead">{CONSENT_A_REQUIRED}</p>

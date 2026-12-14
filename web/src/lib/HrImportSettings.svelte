@@ -112,7 +112,7 @@
 					{#each open as row (row.id)}
 						<li>
 							<span><b>{fmtDay(row.from)} · {fmtTime(row.from)}–{fmtTime(row.to)}</b><small>{importInfo(row.info)}{row.info.source ? ` · ${row.info.source}` : ''}</small><small>{row.reason}</small></span>
-							<button disabled={busy} aria-label="Import vom {fmtDay(row.from)} {fmtTime(row.from)} verwerfen" onclick={() => drop(row)}>Verwerfen</button>
+							<button disabled={busy} aria-label="Verwerfen: Import vom {fmtDay(row.from)} {fmtTime(row.from)}" onclick={() => drop(row)}>Verwerfen</button>
 						</li>
 					{/each}
 				</ul>

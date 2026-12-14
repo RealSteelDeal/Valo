@@ -40,7 +40,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
-	import { Badge } from '$lib/components/ui/badge';
 	import WeekRings from '$lib/WeekRings.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Zap from '@lucide/svelte/icons/zap';
@@ -583,7 +582,7 @@
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark mark /></h1>
 			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}
-			<p class="mute">Melde dich an, um Einheiten zu erfassen.</p>
+			<p class="mute">Schön, dass du da bist. Melde dich an, dann geht’s los.</p>
 			<form class="card login" onsubmit={login} data-unsaved={email || password ? '' : undefined}>
 				<label>E-Mail <input type="email" bind:value={email} autocomplete="username" required /></label>
 				<label>Passwort <input type="password" bind:value={password} autocomplete="current-password" required /></label>
@@ -595,8 +594,8 @@
 			</form>
 			<!-- Registrierung nur mit Einladungscode (Freunde F8, Konzept 3.3) -->
 			<div class="invite-note">
-				<a class="tl-textbtn" href="/registrieren" data-register>Einladungscode? Konto anlegen</a>
-				<p class="mute">Zugang bekommst du von der Person, die dich eingeladen hat.</p>
+				<p class="mute">Noch kein Konto? Das gibt es nur mit Einladung – den Code bekommst du von jemandem, der die App schon nutzt.</p>
+				<a class="tl-textbtn" href="/registrieren" data-register>Mit Einladungscode registrieren</a>
 			</div>
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
 		</div>
@@ -607,14 +606,15 @@
 				<!-- nur der Upload-Stand: ob offline, sagt der Hinweis unten (keine Dublette, Einfach Regel 8) -->
 				<div class="sync wait" role="status">
 					<CloudUpload aria-hidden="true" />
-					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} aufs Hochladen</span>
+					<!-- ohne Netz sagt die Zeile auch, was passiert (G-W21); die Karte darunter trägt keinen eigenen Chip mehr -->
+					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} aufs Hochladen{#if !online}{', lädt mit Netz von selbst'}{/if}</span>
 				</div>
 			{:else}
 				<!-- D15 c: Wisch in --success-soft, bleibt bis zum Verlassen der Seite -->
 				<div class="sync upl" role="status" data-testid="uploaded-now"><CloudCheck aria-hidden="true" /><span>Alle Einheiten hochgeladen</span></div>
 			{/if}
 		{/snippet}
-		<PageHeader title={catchToday ? 'Nachholen?' : restDay ? 'Ruhetag' : greeting} sub={sub || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
+		<PageHeader docTitle={false} title={catchToday ? 'Nachholen?' : restDay ? 'Ruhetag' : greeting} sub={sub || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
 		<!-- offline: Hinweisleiste des Layouts unten über der Tab-Leiste (AppBanner, R7; vorher nur hier) -->
 
 		<!-- Desktop: links was jetzt zählt (Heute, Woche), rechts Schnellzugriff und Zuletzt (Mockup DeskStart) -->
@@ -660,7 +660,6 @@
 										<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
 										<b>{e.name}</b>
 										<small>{#each [...doneParts(e), ...(e.shoulder != null ? [`Schulter ${e.shoulder}`] : [])] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
-										{#if e.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 									</span>
 									<ChevronRight class="chev" aria-hidden="true" />
 								</a>
@@ -669,7 +668,7 @@
 					</ul>
 					{#if againRoutine && !live.s}
 						<div class="again">
-							<Button variant="outline" class="h-11 flex-1 text-[15px]" aria-label="{againRoutine.name} nochmal starten" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
+							<Button variant="outline" class="h-11 flex-1 text-(length:--fs-base)" aria-label="Nochmal starten: {againRoutine.name}" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
 							<Button variant="outline" size="icon" aria-label="Wenig Zeit für {againRoutine.name}?" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" /></Button>
 						</div>
 					{/if}
@@ -695,7 +694,7 @@
 							<p class="livenote" role="note">{runningToday ? 'Läuft gerade – oben fortsetzen.' : 'Andere Einheit läuft – erst abschließen, dann starten.'}</p>
 						{:else}
 							<div class="startrow">
-								<Button size="lg" class="primary h-12 flex-1" aria-label="{todayRoutine.name} starten" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
+								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {todayRoutine.name}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
 								<Button variant="outline" class="short size-12 p-0" aria-label="Wenig Zeit?" title="Wenig Zeit?" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" /></Button>
 							</div>
 						{/if}
@@ -909,7 +908,7 @@
 <BottomSheet open={moveOpen} onclose={() => (moveOpen = false)} title="Woche umplanen">
 	{#if moveView}
 		<div class="msheet" data-testid="move-sheet">
-			<p class="mlead">{moveView.miss.label} ist ausgefallen. Wann passt „{moveView.miss.name}“ noch?</p>
+			<p class="mlead">{moveView.miss.label} ist ausgefallen. Wann passt „{moveView.miss.name.replace(/ · /g, '\u00a0· ')}“ noch?</p>
 			<ol class="days mstrip" aria-label="Diese Woche danach">
 				{#each moveDays as d (d.label)}
 					<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} data-before={d.before ? '' : undefined} data-moved={moveChange?.day !== undefined && d.key === moveView.options[moveChoice]?.key ? '' : undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}">
@@ -1001,7 +1000,7 @@
 	.lg[data-lg='ausdauer']::before { border-color: var(--info); }
 	.lg[data-lg='done']::before { border-style: solid; border-color: var(--primary); background: var(--primary-soft); }
 	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--mute); }
-	.dm { position: relative; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; font: 600 14px var(--font-sans); border: 2px solid transparent; background: var(--soft); }
+	.dm { position: relative; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; font: 600 var(--fs-md) var(--font-sans); border: 2px solid transparent; background: var(--soft); }
 	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-style: dashed; background: transparent; }
 	.days li[data-planned='kraft'] .dm { border-color: var(--primary); }
 	.days li[data-planned='ausdauer'] .dm { border-color: var(--info); }
@@ -1099,7 +1098,7 @@
 	.qsec { margin-top: var(--section-gap); }
 	.qhead { display: flex; align-items: center; gap: 8px; margin-top: 0; }
 	.qhead :global(svg) { width: 14px; height: 14px; }
-	.qgroup { border-style: dashed; border-color: var(--control-border); box-shadow: none; background: transparent; overflow: hidden; }
+	.qgroup { border-color: var(--border); /* durchgezogen: gestrichelt heißt sonst „hinzufügen“ (S30) */ box-shadow: none; background: transparent; overflow: hidden; }
 	.qgroup > :global(* + .qrow) { border-top: 1px solid var(--line); }
 	.qedit { margin-top: 2px; }
 	.qsheet { display: grid; gap: 10px; }
