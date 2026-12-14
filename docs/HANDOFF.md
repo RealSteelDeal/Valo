@@ -35,7 +35,7 @@ Stand 9. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzu
 
 ## 4 Nächste Pakete (entschieden, Reihenfolge)
 
-1. **Prüfung „KI-Slop“, Rest** (Backlog „Geplant“): Datenschutz Fassung 14 (Lukas hat verständlichere Texte freigegeben), U3-Rest, U4 Lebendigkeit, U5 Gestaltung, U6 Barrierefreiheit, U7 Regeln als Tests. Jeder Schritt nach `docs/pruefkatalog.md` mit Abdeckung, Folgenprüfung und Gegenprüfung.
+1. **Prüfung „KI-Slop“, Rest** (Backlog „Geplant“): Datenschutz in verständlicherer Fassung (Lukas hat sie freigegeben; baut auf Fassung 14 aus PR 177 auf, wird also 15), U3-Rest, U5 Gestaltung, U6 Barrierefreiheit, U7 Regeln als Tests. Jeder Schritt nach `docs/pruefkatalog.md` mit Abdeckung, Folgenprüfung und Gegenprüfung.
 2. **Paket 3 Auswertung (Rest)** (Backlog „Geplant“): Zeiträume Monat/Jahr, Kalender und Jahres-Heatmap, Trainingslast-Kurve, „Zuletzt belastet“ mit Körperkarte. Konzept `docs/konzepte/auswertung-p3.md`.
 
 Erledigt: Cardio-Werte und Cardio-Auswertung, „Von Anfang bis heute“, Lob und Anstoß, Überzeit, Melden (Bug/Idee) (alle 9. 12. 2026).

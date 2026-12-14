@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines, presetSessions, presetNewAccount } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions, presetNewAccount, startEditing } from '../helpers/mock-api.js';
 import { addDays, dateIn } from '../helpers/clock.js';
 
 // Einheit nachtragen (/einheiten/bearbeiten?neu): gleiches Formular wie beim Bearbeiten, gespeichert über die Outbox.
@@ -82,6 +82,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await expect(page.getByRole('listitem', { name: 'Di 1.: Kraft erledigt' })).toBeVisible();
 	// B15: Bearbeiten zeigt das Gewicht mit Komma wie die übrigen Eingaben
 	await page.goto(`/einheiten/bearbeiten?id=${s.id}`);
+	await startEditing(page);
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 1')).toHaveValue('62,5');
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('20');
 });

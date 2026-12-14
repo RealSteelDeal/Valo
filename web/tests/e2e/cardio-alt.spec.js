@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart, actGroup } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart, actGroup, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -132,6 +132,7 @@ test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ pa
 	} });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
+	await startEditing(page);
 	await expect(page.getByLabel('Aktivität Eintrag 1')).toHaveValue('rad');
 	await expect(page.getByLabel('Watt Eintrag 1')).toHaveValue('110');
 	// „Intensität und Puls“ war offen (Watt gesetzt) und bleibt beim Wechsel der Aktivität offen

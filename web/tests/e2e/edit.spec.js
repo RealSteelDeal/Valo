@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -33,6 +33,8 @@ async function openEdit(page) {
 	await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Oktober 2026' })).toBeVisible();
 	await page.locator('a[href*="id=s1"]').click();
+	await expect(page.getByTestId('session-view')).toBeVisible();
+	await startEditing(page);
 	await expect(page.getByRole('heading', { name: 'Einheit bearbeiten' })).toBeVisible();
 }
 
@@ -112,6 +114,7 @@ test('Ungespeicherte Änderungen: Nachfrage beim Verlassen', async ({ page }) =>
 	// Zurück-Geste (popstate): ebenso gefragt, „Verwerfen“ geht den Schritt zurück
 	await page.locator('a[href*="id=s1"]').first().click();
 	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
+	await startEditing(page);
 	await page.getByLabel('Notiz').fill('noch einmal');
 	await page.goBack();
 	await expect(ask).toBeVisible();
@@ -160,6 +163,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await expect(page.locator('.list').getByText('noch nicht hochgeladen')).toBeVisible();
 	await page.locator('a[href*="pending="]').click();
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
+	await startEditing(page);
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('13');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page).toHaveURL(/gespeichert/);
@@ -239,6 +243,7 @@ test('Noch nicht hochgeladene Einheit: Satzart aus dem Satz-Sheet landet im Outb
 		cardio: []
 	}])));
 	await page.goto('/einheiten/bearbeiten?pending=p1');
+	await startEditing(page);
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
 	await page.getByRole('button', { name: 'Satz 2 Beinpresse: Art und Reserve' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Satz 2 · Beinpresse' });
@@ -298,6 +303,7 @@ test('Wartende Einheit, die während des Bearbeitens hochgeladen wird: Speichern
 		cardio: []
 	}])));
 	await page.goto('/einheiten/bearbeiten?pending=p13');
+	await startEditing(page);
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('13');
 	blocked = false;
@@ -308,4 +314,25 @@ test('Wartende Einheit, die während des Bearbeitens hochgeladen wird: Speichern
 	expect(db.sessions).toHaveLength(1);
 	expect(db.set_logs.map((l) => l.reps)).toEqual([13]);
 	await expect(page.getByText(/missing/)).toHaveCount(0);
+});
+
+test('Alte Einheit öffnet als Leseansicht, erst „Bearbeiten“ zeigt das Formular (G-W15)', async ({ page }) => {
+	const db = await mockApi(page, { preset: preset() });
+	await login(page);
+	await page.goto('/einheiten/bearbeiten?id=s1');
+	const view = page.getByTestId('session-view');
+	await expect(page.getByRole('heading', { level: 1, name: 'Einheit', exact: true })).toBeVisible();
+	await expect(view).toContainText('Mo., 23.11.');
+	await expect(view).toContainText('17:05');
+	await expect(view).toContainText('63 min');
+	await expect(view).toContainText('gut');
+	await expect(page.locator('.rvex', { hasText: 'Beinpresse' })).toContainText(/60\skg/);
+	// nichts zum Ändern sichtbar, eine Hauptaktion
+	await expect(page.locator('main input, main textarea, main select')).toHaveCount(0);
+	await expect(page.locator('main .primary')).toHaveText('Bearbeiten');
+	await startEditing(page);
+	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-11-23T17:05');
+	await expect(page.getByRole('heading', { level: 1, name: 'Einheit bearbeiten' })).toBeFocused();
+	await expect(page.locator('.tl-page-sub')).toContainText(/Mo\., 23\.11\.(2026)?, 17:05/);
+	expect(db.sessions.find((s) => s.id === 's1').duration_min).toBe(63);
 });

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup, startEditing } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
@@ -520,8 +520,8 @@ for (const width of [390, 360]) {
 		for (const [title, go] of steps) {
 			await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), title).toBeLessThanOrEqual(width);
-			const eyebrow = page.locator('main.ob .tl-page-eyebrow');
-			if (await eyebrow.count()) await expect(eyebrow, title).toBeInViewport({ ratio: 1 });
+			const count = page.locator('main.ob .ob-count');
+			if (await count.count()) await expect(count, title).toBeInViewport({ ratio: 1 });
 			const bar = await page.locator('.ob-bar').boundingBox();
 			expect(bar.x + bar.width, title).toBeLessThanOrEqual(width + 0.5);
 			expect(bar.y + bar.height, title).toBeLessThanOrEqual(844 + 0.5);
@@ -810,6 +810,7 @@ for (const width of [390, 360]) {
 		await ask.getByRole('button', { name: 'Abbrechen' }).click();
 
 		await page.goto('/einheiten/bearbeiten?id=ps0');
+		await startEditing(page);
 		await expect(page.getByRole('link', { name: 'Puls aus Apple Health holen' })).toBeVisible();
 		await noScroll();
 		expect(await smallIn(page, '.hrinfo a, .hrinfo button')).toEqual([]);

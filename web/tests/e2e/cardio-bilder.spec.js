@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, goToStep, presetRoutines, actGroup } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, goToStep, presetRoutines, actGroup, startEditing } from '../helpers/mock-api.js';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { iconOf } from '../../src/lib/activityIcons.js';
 
@@ -175,6 +175,7 @@ test('Bearbeiten: Piktogramm der gewählten Aktivität vor dem Auswahlfeld, Altw
 	expect(db).toBeTruthy();
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
+	await startEditing(page);
 	// Reihenfolge der Einträge legt die Seite fest: über den Wert suchen
 	const sel = page.locator('.dsel').filter({ has: page.locator('select') });
 	const lauf = sel.filter({ has: page.locator('option[value=laufband]') });

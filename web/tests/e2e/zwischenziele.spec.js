@@ -70,7 +70,8 @@ test('Erreicht über Ø 7 Tage: Hinweis einmal, nicht nach Neuladen, bleibt in L
 	await page.goto('/koerper');
 
 	const msg = page.locator('.milemsg');
-	await expect(msg).toHaveText('Zwischenziel 80 kg erreicht.');
+	await expect(msg).toHaveText(/^Zwischenziel 80\skg erreicht – noch \d+(,\d)?\skg bis 78\skg\.$/); // Erfolgsmoment mit dem nächsten Schritt (V45)
+	await expect(page.getByTestId('mile-ring')).toBeVisible();
 	await expect(msg).toHaveAttribute('role', 'status');
 	await expect.poll(() => db.user.body_more.goal.seen).toEqual([80]);
 	const steps = page.locator('ol.steps li');

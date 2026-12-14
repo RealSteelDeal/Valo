@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // Erfassungsarten und Übungs-Picker über eine Preset-Routine (Format 2) mit eigenen Übungen.
@@ -108,6 +108,7 @@ test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholu
 	} });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
+	await startEditing(page);
 	await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Übungen hinzufügen' });
 	await sheet.getByLabel('Übung suchen').fill('plank');

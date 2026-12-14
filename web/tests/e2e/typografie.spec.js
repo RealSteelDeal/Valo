@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions, startEditing } from '../helpers/mock-api.js';
 
 // Nachprüfung R2: Umbrüche, Größenverhältnisse und Überläufe der Überschriften und Bausteine bei 360 und 390 px,
 // Rand der shadcn-Karte, Tastaturbedienung des Segments.
@@ -170,7 +170,7 @@ test('Tab-Leiste bei 360 px: gleich breite Tabs; eine breitere Beschriftung beko
 });
 
 test('Karten: die shadcn-Karte hat in Studio einen Rand von 1 px, die Heute-Karte ihren 2-px-Akzentrand', async ({ page }) => {
-	await mockApi(page, { preset: presetRoutines({ notify: { plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft' }] } }) });
+	await mockApi(page, { preset: presetRoutines({ notify: { plan: [{ day: new Date().getDay(), time: '23:59', kind: 'kraft' }] } }) });
 	await login(page);
 	const week = page.locator('[data-slot=card].week');
 	await expect(week).toBeVisible();
@@ -179,7 +179,7 @@ test('Karten: die shadcn-Karte hat in Studio einen Rand von 1 px, die Heute-Kart
 	await expect(hero).toBeVisible();
 	expect(await px(hero, 'borderTopWidth')).toBe(2);
 	// „Heute“ steht nur einmal als Wort im Titel der Karte: Uhrzeit als Überzeile, Titel = Routinenname
-	await expect(hero.locator('.tl-eyebrow')).toHaveText('Heute · 16:00');
+	await expect(hero.locator('.tl-eyebrow')).toHaveText('Heute · 23:59'); // spät am Tag stünde „geplant“ davor (G-W23)
 	await expect(hero.getByRole('heading', { level: 3 })).toHaveText('Ganzkörper · Krafttag');
 	await expect(hero.getByText('Heute geplant')).toHaveCount(0);
 });
@@ -284,6 +284,7 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	expect(await linesOf(page, '.list li', 'Ausdauer 30 min')).toBe(1);
 
 	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await startEditing(page);
 	const no = page.locator('.set .no');
 	await expect(no.first()).toContainText('4+ in Reserve');
 	await settle(page);
@@ -328,6 +329,7 @@ for (const width of [360, 390]) {
 		db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
 		await login(page);
 		await page.goto('/einheiten/bearbeiten?id=s1');
+		await startEditing(page);
 		const box = page.locator('.energy');
 		await expect(box).toContainText('Ausdauer · 30 min · 3,8 MET (3,5–4,8)');
 		await expect(box).toContainText('Vorbereitung und Übergänge · 2 min · 2,8 MET');

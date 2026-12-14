@@ -33,7 +33,8 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 
 	// Einwilligung A aus der Registrierung (F8; seit F6 Vorgabe des Mocks): „Deine Daten“ entfällt
 	await h1(page, 'Über dich');
-	await expect(page.getByText('Schritt 1 von 6')).toBeVisible();
+	await expect(page.locator('.ob-count')).toHaveText('Etappe 1 von 4');
+	await expect(page.getByRole('progressbar', { name: 'Fortschritt' })).toHaveAttribute('aria-valuetext', 'Etappe 1 von 4: Über dich');
 	// Fehler erst nach dem Versuch
 	await page.getByLabel('Geburtsjahr').fill('18');
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
@@ -139,7 +140,7 @@ test('Ohne Gesundheitsangaben (B): „Gesundheit“ entfällt, im Trainingsprofi
 	expect((await localCoach(page)).medical_clearance).toBeFalsy();
 
 	// Trainingsprofil: Karte und „Gesundheit“ gesperrt mit Grund, ohne Knopf zum Hinzufügen
-	await page.getByRole('button', { name: 'Später', exact: true }).click();
+	await page.getByRole('button', { name: 'Später einrichten', exact: true }).click();
 	await page.goto('/einstellungen/training');
 	const res = page.locator('[data-b-locked="res"]');
 	await expect(res).toContainText('braucht die App deine Einwilligung zu Gesundheitsangaben');
@@ -235,7 +236,7 @@ test('Standardplan nur als Wahl: legt Kraft und Ausdauer an, Rückgängig archiv
 	const db = await start(page);
 	await page.getByRole('button', { name: 'Ohne Fragen: Standardplan nehmen' }).click();
 	await h1(page, 'Dein Plan steht');
-	await expect(page.getByText('Standardplan angelegt.')).toBeVisible();
+	await expect(page.getByText(/^Standardplan angelegt: 2× Kraft pro Woche, dazu 1× Ausdauer als Bonus\./)).toBeVisible();
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1').map((t) => t.name)).toEqual(['Ganzkörper · Krafttag', 'Mittwoch · Ausdauer']);
 	expect(db.user.onboarding.state).toBe('standard');
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
@@ -269,7 +270,7 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	await h1(page, 'Erfahrung und Zeit');
 	await page.reload();
 	await h1(page, 'Erfahrung und Zeit'); // Neuladen: derselbe Schritt
-	await page.getByRole('button', { name: 'Später', exact: true }).click();
+	await page.getByRole('button', { name: 'Später einrichten', exact: true }).click();
 	await expect(page).toHaveURL(/\/$/);
 	expect(db.templates.filter((t) => t.user)).toEqual([]);
 	expect(db.user.onboarding).toMatchObject({ state: 'later', step: 'training' });

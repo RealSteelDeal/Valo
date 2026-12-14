@@ -269,6 +269,7 @@ test('Leere Woche (neues Konto): Plan als Satz im Kopf statt Zahlen, Tage vor de
 	await expect(days.nth(0)).toHaveAttribute('data-before', '');
 	await expect(days.nth(3)).toHaveAttribute('data-before', '');
 	await expect(days.nth(4)).not.toHaveAttribute('data-before', '');
+	await expect(page.locator('.dlegend')).toBeVisible(); // erste Woche: Legende der Tageskreise (S29)
 	// Montag und Mittwoch lagen vor der Kontoerstellung: nicht gestrichelt („verpasst“), kein Plan-Titel
 	await expect(days.nth(0)).toHaveAttribute('data-planned', '');
 	expect(await days.nth(0).locator('.dm').evaluate((el) => getComputedStyle(el).borderTopStyle)).not.toBe('dashed');
@@ -350,4 +351,28 @@ test('Wochenkarte mit Ringen und Satz; Schnellzugriff anpassen und Taille eintra
 		const [ib, eb] = [await page.getByLabel('Gewicht heute in kg').boundingBox(), await page.locator('form[data-quick], form.quick').first().getByRole('button', { name: 'Eintragen' }).boundingBox()];
 		expect(Math.abs(ib.height - eb.height)).toBeLessThan(1);
 	}
+});
+
+test('Abends nach der Planzeit (G-W23): Überzeile „geplant“ und ein Satz, was noch geht', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-07T19:30:00Z')); // Montag 20:30 in Wien, Kraft geplant um 16:00
+	const p = presetRoutines();
+	p.user.notify = { ...(p.user.notify || {}), plan: [{ day: 1, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
+	await mockApi(page, { preset: p });
+	await login(page);
+	const card = page.locator('.today-card');
+	await expect(card.locator('.tl-eyebrow')).toHaveText('Heute · geplant 16:00');
+	await expect(card.getByTestId('late-note')).toHaveText('Schaffst du es heute noch? Sonst kannst du die Einheit morgen auf einen anderen Tag legen.');
+	await expect(card.getByRole('button', { name: `${NAME} starten` })).toBeVisible();
+});
+
+test('Legende und leerer Ring nur, solange sie etwas erklären (S29)', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-07T08:00:00Z')); // Montag 9:00 in Wien, Einheit aus der Vorwoche
+	const p = presetRoutines();
+	p.user.notify = { ...(p.user.notify || {}), plan: [{ day: 3, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
+	await mockApi(page, { preset: { ...p, ...presetSessions([{ started: '2026-12-02T15:00:00.000Z', template: 'own_gk', sets: [{ key: 'bp', kg: 60, reps: 10 }] }]) } });
+	await login(page);
+	await expect(page.locator('ol.days li')).toHaveCount(7);
+	await expect(page.getByTestId('week-line')).toBeVisible();
+	await expect(page.locator('.dlegend')).toHaveCount(0);
+	await expect(page.locator('.week .wring')).toHaveCount(0); // diese Woche noch kein Wert und keine Serie
 });

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetSessions, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, presetSessions, startRoutine, endTraining, startEditing } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -88,6 +88,7 @@ test('Server-Einheit ohne Puls: Import wird beim Start übernommen, Bearbeiten z
 	expect(db.batches.at(-1).map((r) => r.url.match(/collections\/([a-z_]+)/)[1])).toEqual(['sessions', 'cardio_logs']);
 
 	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await startEditing(page);
 	const hr = page.locator('.hrinfo');
 	await expect(hr).toContainText('Ø 120 · max 122 /min');
 	await expect(hr).toContainText('Aus Apple Health übernommen (Quelle: Polar Flow), nicht änderbar.');
@@ -115,6 +116,7 @@ test('Import bei offener Bearbeiten-Seite: Ø je Cardio-Teil steht im Formular u
 	const db = await mockApi(page, { preset: { ...preset, hrKey: { created: pbTime(Date.now()), last_used: '' } } });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await startEditing(page);
 	await expect(page.getByLabel('Minuten Eintrag 1')).toHaveValue('20');
 	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('');
 	// Der Kurzbefehl hat inzwischen gesendet; der Abgleich läuft von anderswo (Layout bei „online“).
@@ -144,6 +146,7 @@ test('Wartende Einheit bei offener Bearbeiten-Seite: importierter Ø je Cardio-T
 		}]));
 	}, start);
 	await page.goto('/einheiten/bearbeiten?pending=wartet-2');
+	await startEditing(page);
 	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('');
 	db.hr_imports.push(healthImport(start));
 	await page.evaluate(() => dispatchEvent(new Event('online')));
@@ -161,6 +164,7 @@ test('Gurt-Puls vorhanden: nie still ersetzt – Rückfrage beim Bearbeiten, „
 	const db = await mockApi(page, { preset: { ...preset, hr_imports: [healthImport(start)], hrKey: { created: pbTime(Date.now()), last_used: '' } } });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await startEditing(page);
 	const hr = page.locator('.hrinfo');
 	await expect(hr).toContainText('Vom Pulsgurt aufgezeichnet');
 	await expect(hr).toContainText(/Puls aus Apple Health liegt vor \(Ø 120\) · 3\s?600 Werte · Abstand 1 s\. Gurt-Werte ersetzen\?/);
@@ -177,6 +181,7 @@ test('Gurt-Puls vorhanden: „Ersetzen“ übernimmt den Health-Puls', async ({ 
 	const db = await mockApi(page, { preset: { ...preset, hr_imports: [healthImport(start)], hrKey: { created: pbTime(Date.now()), last_used: '' } } });
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await startEditing(page);
 	const hr = page.locator('.hrinfo');
 	await hr.getByRole('button', { name: 'Ersetzen' }).click();
 	await expect(hr).toContainText('Aus Apple Health übernommen');
@@ -209,6 +214,7 @@ test('Wartende Einheit: Puls landet im Outbox-Eintrag und geht mit dem Upload ho
 
 	// Bearbeiten der wartenden Einheit zeigt die Herkunft
 	await page.goto('/einheiten/bearbeiten?pending=wartet-1');
+	await startEditing(page);
 	await expect(page.locator('.hrinfo')).toContainText(/Aus Apple Health übernommen.*600 Werte · Abstand 1 s/s);
 
 	failing = false;
@@ -258,6 +264,7 @@ test('Knopf: Import mit nur einem Wert in der Einheit wird zugeordnet und zeigt 
 	await login(page);
 	await expect.poll(() => db.hr_imports.length).toBe(0);
 	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await startEditing(page);
 	await expect(page.locator('.hrinfo')).toContainText(/1 Wert/);
 });
 
@@ -272,6 +279,7 @@ test('iPhone-App ohne Schlüssel: kein Abschnitt „Puls aus Apple Health“, ke
 	await expect(page.locator('#health-puls')).toHaveCount(0);
 	await expect(page.locator('#puls > summary')).not.toContainText('Schlüssel');
 	await page.goto('/einheiten/bearbeiten?id=ps0');
+	await startEditing(page);
 	await expect(page.getByRole('heading', { name: 'Einheit bearbeiten' }).or(page.locator('h1')).first()).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Puls aus Apple Health holen' })).toHaveCount(0);
 });

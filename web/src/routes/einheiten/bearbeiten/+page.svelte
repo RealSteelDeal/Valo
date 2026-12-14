@@ -63,6 +63,26 @@
 
 	let catalog = $state(null);
 	let mode = $state(null); // 'server' | 'pending' | 'new' (nachtragen)
+	// Eine gespeicherte Einheit öffnet erst als Leseansicht, das Formular erst über „Bearbeiten“ (UX-Prüfung G-W15):
+	// wer nur nachsehen will, ändert nichts aus Versehen (z. B. mit einem Wisch über den Schulter-Schieber)
+	let editing = $state(false);
+	const viewing = $derived(mode !== 'new' && !!form && !editing);
+	const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+	function whenText(v) {
+		const d = new Date(v);
+		if (Number.isNaN(+d)) return '';
+		const year = d.getFullYear() === new Date().getFullYear() ? '' : String(d.getFullYear());
+		return `${WD[d.getDay()]}., ${d.getDate()}.${d.getMonth() + 1}.${year}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+	}
+	async function startEdit() {
+		editing = true;
+		await tick();
+		scrollTo({ top: 0 });
+		// der Knopf verschwindet, der Fokus bliebe sonst am body: an den Titel (kein Feld, sonst öffnet iOS die Tastatur)
+		const h = document.querySelector('main h1');
+		h?.setAttribute('tabindex', '-1');
+		h?.focus({ preventScroll: true });
+	}
 	let ref = $state('');
 	let form = $state(null);
 	let original = $state(null);
@@ -497,6 +517,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Check from '@lucide/svelte/icons/check';
+	import Pencil from '@lucide/svelte/icons/pencil';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Segment from '$lib/Segment.svelte';
@@ -518,7 +539,7 @@
 {/snippet}
 
 <main onfocusout={leave}>
-	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : 'Einheit bearbeiten'} back="/verlauf?tab=einheiten" backLabel="Zurück zur Liste" sub={form && mode !== 'new' ? `${form.tplName}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
+	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back="/verlauf?tab=einheiten" backLabel="Zurück zur Liste" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
 
 	{#if loadError}
 		<p class="card errbox" role="alert">{loadError}</p>
@@ -556,6 +577,36 @@
 	{:else if !form}
 		<Skeleton kind="form" rows={3} label="Einheit wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
+		{#if viewing}
+		<section class="card fields readview" data-testid="session-view">
+			<dl class="rvlist">
+				<div><dt>Datum und Startzeit</dt><dd>{whenText(form.started)}</dd></div>
+				<div><dt>Dauer</dt><dd>{form.duration_min === '' || form.duration_min == null ? 'keine Angabe' : `${form.duration_min}\u00a0min`}</dd></div>
+				<div><dt>Schulter</dt><dd>{form.shoulder === '' || form.shoulder == null ? 'nicht angegeben' : form.shoulder}</dd></div>
+				<div><dt>Anstrengung</dt><dd>{form.rpe ? `${form.rpe}/10 · ${rpeLabel(form.rpe)}` : 'keine Angabe'}</dd></div>
+				{#if String(form.note || '').trim()}<div class="rvnote"><dt>Notiz</dt><dd>{form.note}</dd></div>{/if}
+			</dl>
+		</section>
+		{#if form.exercises.length || form.kind === 'kraft'}
+			<SectionTitle icon={Dumbbell} title="Sätze" class="sec" />
+			<section class="card ex rvsets">
+				{#each form.exercises as ex (ex.key)}
+					<div class="rvex"><h3>{ex.name}</h3><p>{setsLine(ex)}</p></div>
+				{:else}
+					<p class="mute none">Keine Übung erfasst.</p>
+				{/each}
+				{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')}&nbsp;kg</p>{/if}
+			</section>
+		{/if}
+		{#if form.cardio.length}
+			<SectionTitle icon={HeartPulse} title="Ausdauer" class="sec" />
+			<section class="card ex rvsets">
+				{#each form.cardio as c, i (i)}
+					<div class="rvex"><h3>{c.device ? activityLabel(c.device) : 'Ausdauer'}</h3><p>{c.minutes ? `${c.minutes}\u00a0min` : 'Dauer keine Angabe'}</p></div>
+				{/each}
+			</section>
+		{/if}
+		{:else}
 		<section class="card fields">
 			<label>Datum und Startzeit
 				<input type="datetime-local" max={mode === 'new' ? nowInput() : undefined} bind:value={form.started} aria-invalid={!!show('started')} />
@@ -664,8 +715,9 @@
 			{/each}
 			<button class="add" onclick={addCardio}><Plus aria-hidden="true" />Ausdauer-Eintrag</button>
 		</section>
+		{/if}
 
-		{#if hrInfo || healthBtn || hrAsk || hrMsg}
+		{#if hrInfo || (healthBtn && !viewing) || hrAsk || hrMsg}
 			<SectionTitle icon={Activity} title="Puls" class="sec" />
 			<section class="card hrinfo">
 				{#if hrInfo}
@@ -673,11 +725,11 @@
 					{#if hrInfo.source === 'health'}
 						<p class="mute src">Aus Apple Health übernommen{hrInfo.meta?.source ? ` (Quelle: ${hrInfo.meta.source})` : ''}, nicht änderbar.</p>
 						{#if hrInfo.meta}<p class="mute src">{importInfo(hrInfo.meta)}{hrInfo.meta.filled ? ' · Lücken bis 60 s mit dem letzten Wert gefüllt' : ''}</p>{/if}
-						<button class="danger-out hrclear" disabled={hrBusy} onclick={() => (hrClear = true)}>Puls entfernen</button>
+						{#if !viewing}<button class="danger-out hrclear" disabled={hrBusy} onclick={() => (hrClear = true)}>Puls entfernen</button>{/if}
 					{:else}
 						<p class="mute src">Vom Pulsgurt aufgezeichnet, nicht änderbar.</p>
 					{/if}
-				{:else if healthBtn}
+				{:else if healthBtn && !viewing}
 					<HealthHrButton session={hrSession} onresult={hrResult} />
 				{/if}
 				{#if hrAsk}
@@ -729,7 +781,9 @@
 
 		<div class="savebar">
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
-			{#if mode === 'new'}
+			{#if viewing}
+				<button class="primary" onclick={startEdit}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
+			{:else if mode === 'new'}
 				<button class="primary" disabled={saving} onclick={save}>Einheit speichern</button>
 			{:else}
 				<button class="primary" disabled={saving || !dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
@@ -854,6 +908,15 @@
 	.hrask { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
 	.hrask p { margin: 0; font-size: var(--fs-base); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.rvlist { margin: 0; display: grid; gap: 10px; }
+	.rvlist > div { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-base); }
+	.rvlist dt { color: var(--mute); }
+	.rvlist dd { margin: 0; text-align: end; font-weight: 600; }
+	.rvlist .rvnote { display: grid; gap: 2px; }
+	.rvlist .rvnote dd { text-align: start; font-weight: 400; white-space: pre-wrap; }
+	.rvsets { display: grid; gap: 10px; }
+	.rvex h3 { margin: 0; font-size: var(--fs-base); }
+	.rvex p { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);

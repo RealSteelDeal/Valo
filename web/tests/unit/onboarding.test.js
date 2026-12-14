@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
-	validOnboarding, withOnboarding, needsOnboarding, showSetupCard, profileEmpty, stepsFor, nextStep, progressOf, resumeStep,
+	validOnboarding, withOnboarding, needsOnboarding, showSetupCard, profileEmpty, stepsFor, nextStep, stageProgress, stagesIn, resumeStep,
 	offerNotify, STEPS, TITLES, STAGE
 } from '../../src/lib/onboarding.js';
 import { adoptStandardPlan, chooseStandardPlan, standardWeek } from '../../src/lib/onboard.js';
@@ -80,9 +80,18 @@ test('stepsFor: erster Start mit offener Zustimmung, ohne Zustimmung A bzw. B, B
 	// legacyB gilt nur für Bestandskonten
 	assert.deepEqual(stepsFor({ consentA: true, consentB: true, legacyB: false }), stepsFor({ consentA: true, consentB: true }));
 	const s = stepsFor({});
-	assert.deepEqual(progressOf(s, 'daten'), { n: 1, of: 7 });
-	assert.deepEqual(progressOf(s, 'plan'), { n: 7, of: 7 });
-	assert.equal(progressOf(s, 'willkommen'), null);
+	// eine Zählung nach Etappen (G-W7/K6)
+	assert.deepEqual(stageProgress(s, 'daten'), {
+		at: 1, of: 4, name: 'Über dich',
+		stages: [{ name: 'Über dich', of: 2, n: 1 }, { name: 'Training', of: 2, n: 0 }, { name: 'Gesundheit', of: 2, n: 0 }, { name: 'Dein Plan', of: 1, n: 0 }]
+	});
+	assert.deepEqual(stageProgress(s, 'ziele').stages.map((x) => x.n), [2, 2, 0, 0]);
+	assert.equal(stageProgress(s, 'plan').at, 4);
+	assert.equal(stageProgress(s, 'willkommen'), null);
+	assert.equal(stageProgress(s, 'fertig'), null);
+	assert.deepEqual(stagesIn(s), ['Über dich', 'Training', 'Gesundheit', 'Dein Plan']);
+	// Neustart ohne Schritt „Gesundheit“ und ohne „Über dich“: nur zwei Etappen, Willkommen zählt dieselben auf
+	assert.deepEqual(stagesIn(stepsFor({ mode: 'restart', legacy: true, legacyB: false, profileEmpty: false })), ['Training', 'Dein Plan']);
 	assert.equal(nextStep(s, 'ziele'), 'gesundheitsangaben');
 	assert.equal(nextStep(s, 'ziele', -1), 'training');
 	// „Ohne Angaben weiter“ auf „Deine Daten“: der aktuelle Bildschirm bleibt, die folgenden fallen weg
