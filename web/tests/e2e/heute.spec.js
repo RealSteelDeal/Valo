@@ -196,7 +196,7 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	const hero = page.locator('.today-card');
 	await expect(hero).toBeVisible();
 	// Ablauf als Textzeile statt Chips, „Starten“ und daneben der Timer-Knopf 48 × 48
-	await expect(hero.locator('.flow')).toHaveText(/^Aufwärmen · .+ · Ausdauer$/);
+	await expect(hero.locator('.flow:not([data-testid=late-note])')).toHaveText(/^Aufwärmen · .+ · Ausdauer$/); // abends steht zusätzlich die Spät-Zeile (U4)
 	await expect(hero.locator('.flow li')).toHaveCount(0);
 	const timer = hero.getByRole('button', { name: 'Wenig Zeit?' });
 	const tb = await timer.boundingBox();
