@@ -27,7 +27,7 @@
 	import { loadConsent, readConsent, onConsent, consentGate, requiresA, uploadsHeld } from '$lib/consent';
 	import { progress as progressField } from '$lib/progressField';
 	import { showAchievements } from '$lib/achieve';
-	import { refreshPush, releaseDevice } from '$lib/push';
+	import { refreshPush, releaseDevice, cancelPush } from '$lib/push';
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
 	import { pb, pendingWrites, onAuthRejected, onOtherTabAccount } from '$lib/pb';
 	import { page, updated } from '$app/state';
@@ -40,6 +40,8 @@
 	import TabBar from '$lib/TabBar.svelte';
 	import AppBanner from '$lib/AppBanner.svelte';
 	import ReportSheet from '$lib/ReportSheet.svelte';
+	import LiveSyncSheet from '$lib/LiveSyncSheet.svelte';
+	import { wakeLive, syncLive, flushLiveNow, onLiveGone, POLL_MS } from '$lib/liveSync.svelte.js';
 	import { reportUi } from '$lib/report.svelte.js';
 	import { installErrorLog } from '$lib/report';
 	import { showsTabs } from '$lib/nav';
@@ -60,7 +62,13 @@
 		const was = authed;
 		authed = pb.authStore.isValid;
 		syncBadge(authed); // Abmelden löscht die Zahl am App-Symbol
-		if (authed && !was) { hrStart(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); refreshConsent(); } // gerade angemeldet (anderes Konto: activityOutbox wartet auf claimDevice)
+		if (authed && !was) { hrStart(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); refreshConsent(); wakeLive(); } // gerade angemeldet (anderes Konto: activityOutbox wartet auf claimDevice)
+	});
+	// Einheit anderswo beendet bzw. durch eine andere ersetzt: Gerätegebundenes hier aufräumen wie beim Verwerfen
+	onLiveGone((prev) => {
+		if (prev.hr) Promise.resolve(stopRecording()).catch(() => {});
+		cancelPush(`${prev.startedAt}|`, true);
+		refreshPush();
 	});
 	const showTabs = $derived(authed && !loginGate.pending && showsTabs(page.url.pathname));
 
@@ -83,7 +91,7 @@
 	// Erst mit A lädt ein Konto ab dem Stichtag hoch (uploadsHeld): sobald der Stand A belegt, Wartendes nachholen.
 	onConsent((st) => {
 		const record = pb.authStore.record;
-		if (requiresA(record) && !uploadsHeld(record, st)) { flush(); flushActivities(); flushPhotosIfWaiting(); syncUserFields(); }
+		if (requiresA(record) && !uploadsHeld(record, st)) { flush(); flushActivities(); flushPhotosIfWaiting(); syncUserFields(); syncLive(); }
 		checkGate(st);
 	});
 
@@ -174,17 +182,23 @@
 			flushActivities();
 			flushPhotosIfWaiting();
 			syncUserFields();
+			wakeLive(); // laufende Einheit eines anderen Geräts übernehmen bzw. die eigene abgleichen
 			adoptPendingPhase();
 			refreshPush();
 			// Nach dem Upload zuordnen: Wartende Einheiten sind dann schon am Server.
 			Promise.resolve(uploaded).finally(hrStart);
 		})();
 		// Wie beim Start erst hochladen, dann zuordnen (sonst träfe der Abgleich wartende Einheiten mitten im Upload).
-		const online = () => { refreshConsent(); syncUserFields(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
+		const online = () => { refreshConsent(); syncUserFields(); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
 		addEventListener('online', online);
 		updater.run();
 		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.
-		const visible = () => { if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); if (isNative()) refreshIfNewDay(); } };
+		const visible = () => {
+			if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); wakeLive(); if (isNative()) refreshIfNewDay(); }
+			else flushLiveNow();
+		};
+		// Während einer laufenden Einheit im Vordergrund den Stand anderer Geräte holen (Gerätewechsel ohne Neustart).
+		const poll = setInterval(() => { if (live.s && document.visibilityState === 'visible') syncLive(); }, POLL_MS);
 		document.addEventListener('visibilitychange', visible);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu, ebenso jede Änderung
 		// der Aktivitäten-Warteschlange (der lokale Wochenrückblick zählt ihre Minuten bei der Ausdauer).
@@ -198,10 +212,10 @@
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { unSwitch(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
+		return () => { clearInterval(poll); unSwitch(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 
 {@render children()}
-{#if authed}<ReportSheet update={updated.current} />{/if}
+{#if authed}<ReportSheet update={updated.current} /><LiveSyncSheet />{/if}
 {#if showTabs}<AppBanner update={updated.current} blockState={updateState} quiet={!!page.error} /><TabBar />{/if}

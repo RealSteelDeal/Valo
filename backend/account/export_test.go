@@ -104,7 +104,14 @@ type exportDoc struct {
 	Invites           []map[string]any `json:"invites"`
 	Reports           []map[string]any `json:"reports"`
 	Passkeys          []map[string]any `json:"passkeys"`
+	LiveSessions      []map[string]any `json:"live_sessions"`
 	Sessions          []map[string]any `json:"sessions"`
+}
+
+func sorted(list []string) []string {
+	out := append([]string(nil), list...)
+	sort.Strings(out)
+	return out
 }
 
 func keysOf(m map[string]any) []string {
@@ -169,7 +176,7 @@ func TestExportContent(t *testing.T) {
 	for name, n := range map[string]int{"consent_log": len(doc.ConsentLog), "templates": len(doc.Templates),
 		"exercises": len(doc.Exercises), "activities": len(doc.Activities), "body_photos": len(doc.BodyPhotos), "hr_imports": len(doc.HrImports),
 		"push_subscriptions": len(doc.PushSubscriptions), "push_jobs": len(doc.PushJobs), "invites": len(doc.Invites),
-		"reports": len(doc.Reports), "passkeys": len(doc.Passkeys), "sessions": len(doc.Sessions)} {
+		"reports": len(doc.Reports), "passkeys": len(doc.Passkeys), "live_sessions": len(doc.LiveSessions), "sessions": len(doc.Sessions)} {
 		if n != 1 {
 			t.Errorf("%s: %d Einträge, erwartet 1", name, n)
 		}
@@ -204,6 +211,11 @@ func TestExportContent(t *testing.T) {
 		t.Errorf("Meldung: %v", r)
 	} else if ctx, _ := r["context"].(map[string]any); ctx["tech"] == nil {
 		t.Errorf("Meldung, context: %v", r["context"])
+	}
+	// Laufende Einheit (geräteübergreifend, Fassung 14): Stand und beendete Kennungen, ohne die Abgleich-Kennung.
+	if l := doc.LiveSessions[0]; strings.Join(keysOf(l), ",") != strings.Join(sorted(exportFields["live_sessions"]), ",") ||
+		l["sid"] != "20261201160000-abcd" || l["wid"] != nil {
+		t.Errorf("Laufende Einheit: %v", l)
 	}
 	if c := doc.ConsentLog[0]; c["kind"] != "a" || c["given"] != true || c["text"] != "a1" || c["source"] != "register" {
 		t.Errorf("Einwilligung: %v", c)

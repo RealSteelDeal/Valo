@@ -69,11 +69,15 @@ export const POLICY_CHANGES = {
 	13: [
 		'Neu: Anmelden mit Passkey (Face ID oder Touch ID). Legst du einen Passkey an, speichert der Server dazu einen öffentlichen Schlüssel, eine Kennung, einen Namen (etwa „iPhone“) und wann du ihn zuletzt benutzt hast. Gesicht oder Fingerabdruck verlassen dein Gerät nie.',
 		'Passkeys gehören zum Konto. Du entfernst sie unter Einstellungen → Konto → Anmeldung; mit dem Konto werden sie gelöscht. Im Datenexport stehen Name und Zeitpunkte, nicht der Schlüssel.'
+	],
+	14: [
+		'Neu: Eine laufende Einheit auf einem anderen Gerät fortsetzen. Solange eine Einheit läuft, liegt ihr Stand (Plan, eingetragene Sätze, Zeiten, Angaben zum Abschluss) auch am Server an deinem Konto, unverschlüsselt wie deine gespeicherten Einheiten. Dazu kommt die Art des Geräts, auf dem zuletzt eingetragen wurde (etwa „iPad“), damit die App bei zwei Ständen sagen kann, woher welcher kommt.',
+		'Beim Speichern oder Verwerfen wird der Stand geleert; nur die Kennungen der letzten 20 beendeten Einheiten bleiben, damit kein Gerät eine schon gespeicherte wieder aufnimmt. Der Stand steht im Datenexport und wird mit dem Konto gelöscht. Ohne deine Einwilligung bleibt die laufende Einheit nur auf dem Gerät.'
 	]
 };
 
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
-export const POLICY_DATE = '2026-12-13';
+export const POLICY_DATE = '2026-12-14';
 /**
  * Satz unter „Stand“: Seit F6 fragt die App bei einer neuen Fassung einmal nach (Bildschirm „Die Datenschutzerklärung
  * hat sich geändert“, /einwilligung; consentText.test.js).
@@ -126,7 +130,7 @@ export const ENCRYPTION = [
 	'Zwischen App und Server ist jede Verbindung verschlüsselt (HTTPS).',
 	'Angaben zu Körper und Gesundheit (Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung). Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du, geschützt mit deiner Passphrase und einem Wiederherstellungscode. Ohne Passphrase und Code sind sie verloren – auch für den Betreiber.',
 	'Konten, die ab dem 4.12.2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig; ohne sie liegen die Angaben lesbar am Server. Schaltet ein älteres Konto sie ein, bleiben frühere Stände in Sicherungen des Servers, bis diese überschrieben werden.',
-	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Notiz.',
+	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Notiz und die laufende Einheit, solange sie läuft.',
 	'Puls aus Apple Health über den Kurzbefehl liegt bis zur Zuordnung zu einer Einheit, höchstens 14 Tage, unverschlüsselt am Server.',
 	'Der Server sieht, dass und wann du verschlüsselte Angaben speicherst; bei Fortschrittsfotos bleiben Datum, Ansicht, Bildmaße, Dateigröße, Anzahl und Zeitpunkt des Hochladens lesbar.',
 	'Meldungen über „Melden“ (Text, Bild, technische Angaben) liegen am Server unverschlüsselt, damit der Betreiber sie lesen kann.',
@@ -157,7 +161,7 @@ export const REVOKE_B = 'Widerruf jederzeit unter Einstellungen → Konto → Da
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse, Passwort (nur als Hash gespeichert, nicht lesbar), optional ein Name, Zeitpunkt der Anlage; bei einem eingeladenen Konto, wer eingeladen hat und wann die Einladung angenommen wurde; je Passkey ein öffentlicher Schlüssel, eine Kennung, ein Name und wann er zuletzt benutzt wurde.', why: 'Anmelden, dein Konto von anderen trennen und dein Passwort zurücksetzen können.' },
-	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen deiner Wochenserie (nur Datum); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps.' },
+	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen deiner Wochenserie (nur Datum); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde; die laufende Einheit, solange sie läuft, mit der Art des Geräts, auf dem zuletzt eingetragen wurde.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps; eine laufende Einheit auf einem anderen Gerät fortsetzen.' },
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },

@@ -245,7 +245,7 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 13, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 14, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -436,6 +436,31 @@ function photoRoute(db, req, url, rid) {
 	return { json: { page, perPage: per, totalItems: items.length, totalPages: Math.ceil(items.length / per), items: slice.map(pick) } };
 }
 
+// Laufende Einheit geräteübergreifend (backend/live): ein Stand je Konto mit Versionszähler wie die Go-Route.
+// `db.live` = { sid, rev, state, ended, device, wid, updated }; `db.liveCalls` zählt PUT/end (Tests).
+function liveRoute(db, req, url) {
+	const cur = () => ({ sid: '', rev: 0, state: null, ended: [], device: '', wid: '', updated: '', ...(db.live || {}) });
+	const m = req.method();
+	if (m === 'GET') return { json: cur() };
+	if (consentBlocked(db)) return CONSENT_403;
+	const b = JSON.parse(req.postData() || '{}');
+	const c = cur();
+	const sidOk = /^[0-9A-Za-z-]{1,40}$/.test(b.sid || '');
+	if (!sidOk) return { status: 400, json: { status: 400, message: 'Der Stand der Einheit ist ungültig.', data: {} } };
+	db.liveCalls = [...(db.liveCalls || []), { m, url: new URL(url).pathname, sid: b.sid, base: b.base }];
+	if (/\/api\/live\/end/.test(url)) {
+		if (c.ended.includes(b.sid)) return { json: { rev: c.rev } };
+		const ended = [...c.ended, b.sid].slice(-20);
+		db.live = { ...c, ended, state: c.sid === b.sid ? null : c.state, rev: c.rev + 1, updated: pbNow() };
+		return { json: { rev: db.live.rev } };
+	}
+	if (c.ended.includes(b.sid)) return { status: 409, json: { code: 'live_ended', message: 'Die Einheit wurde auf einem anderen Gerät beendet.', current: c } };
+	if (c.rev !== b.base) return { status: 409, json: { code: 'live_conflict', message: 'Die Einheit wurde auf einem anderen Gerät geändert.', current: c } };
+	const ended = c.sid && c.sid !== b.sid && c.state ? [...c.ended, c.sid].slice(-20) : c.ended;
+	db.live = { sid: b.sid, rev: c.rev + 1, state: b.state, ended, device: b.device || '', wid: b.wid, updated: pbNow() };
+	return { json: { rev: db.live.rev } };
+}
+
 export async function mockApi(page, { offline = () => false, failWrites = () => false, preset = {}, db: shared = null } = {}) {
 	const seed = loadSeed();
 	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], photos: [], photoFiles: {}, fileTokens: [], hrKey: null, consent: [], passkeys: [], about: ABOUT, ...structuredClone(preset) };
@@ -457,6 +482,10 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			return route.fulfill({ json: { token: tokenFor(db.user.id, db.tokenVersion || 0), record: db.user } });
 		}
 		if (/\/api\/passkey\//.test(url)) return route.fulfill(passkeyRoute(db, req, url));
+		if (/\/api\/live(\/end)?(\?|$)/.test(url)) {
+			if (!authOk(db, req)) return route.fulfill(UNAUTH);
+			return route.fulfill(liveRoute(db, req, url));
+		}
 		if (/\/api\/account\/(exists|delete|export)/.test(url)) return route.fulfill(accountRoute(db, req, url));
 		if (/\/api\/account\/reset/.test(url)) return route.fulfill(resetRoute(db, req));
 		if (/\/api\/invite\/(check|redeem)/.test(url)) return route.fulfill(registerRoute(db, req, url));
@@ -743,7 +772,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 13, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 14, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 

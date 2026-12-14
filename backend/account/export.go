@@ -52,12 +52,13 @@ var exportFields = map[string][]string{
 	"push_subscriptions": {"id", "origin", "ua", "failures", "created", "updated"},
 	"push_jobs": {"id", "kind", "ref", "fire_at", "title", "body", "url", "sent", "cancelled", "error",
 		"created", "updated"},
-	"hr_keys":     {"key_id", "last_used", "created", "updated"},
-	"invites":     {"id", "kind", "expires", "used_at", "revoked", "created", "updated"},
-	"inviters":    {"quota", "can_reset", "created", "updated"},
-	"consent_log": {"id", "kind", "given", "text", "policy", "source", "at", "created"},
-	"reports":     {"id", "kind", "text", "context", "created"},
-	"passkeys":    {"id", "name", "last_used", "created", "updated"},
+	"hr_keys":       {"key_id", "last_used", "created", "updated"},
+	"invites":       {"id", "kind", "expires", "used_at", "revoked", "created", "updated"},
+	"inviters":      {"quota", "can_reset", "created", "updated"},
+	"consent_log":   {"id", "kind", "given", "text", "policy", "source", "at", "created"},
+	"reports":       {"id", "kind", "text", "context", "created"},
+	"passkeys":      {"id", "name", "last_used", "created", "updated"},
+	"live_sessions": {"id", "sid", "rev", "state", "ended", "stale", "device", "created", "updated"},
 }
 
 // exportOmitted: bewusst nicht im Export, mit Grund.
@@ -81,6 +82,7 @@ var exportOmitted = map[string]map[string]string{
 	"consent_log":        {"user": "Besitzer"},
 	"reports":            {"user": "Besitzer", "image": "Bilddatei einer Meldung; im Export nur `has_image`"},
 	"passkeys":           {"user": "Besitzer", "cred_id": "Zugangsdaten", "data": "Zugangsdaten (öffentlicher Schlüssel)"},
+	"live_sessions":      {"user": "Besitzer", "wid": "interne Kennung des letzten Abgleichs"},
 }
 
 // exportSkipped: Collections ohne Bezug zu einem Konto (System-Collections von PocketBase prüft der Test nicht).
@@ -244,6 +246,7 @@ func (s *Service) handleExport(e *core.RequestEvent) error {
 		{"invites", "created_by", "created"},
 		{"reports", "user", "created"},
 		{"passkeys", "user", "created"},
+		{"live_sessions", "user", "created"},
 	} {
 		list, err := s.ownRecords(c.name, c.field, uid, c.sort)
 		if err := add(c.name, list, err); err != nil {
