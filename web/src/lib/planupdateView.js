@@ -24,7 +24,7 @@ const catRank = (x) => (ALWAYS.has(x.signal) ? 0 : CATS.indexOf(x.cat) < 0 ? 1 :
  * Konzept nach Kategorie (Sicherheit → Plan → Leistung → Komfort, Sicherheit auch als reiner Hinweis oben); erst
  * innerhalb einer Kategorie stehen Zeilen mit Änderung vor reinen Hinweisen (G), damit nichts Übernehmbares hinter
  * Erklärungen verschwindet. `first` = Signal, das direkt nach der Sicherheit steht und immer sichtbar bleibt (Einstieg
- * über einen Tipp, z. B. S14 vom Tipp „Weniger geschafft als geplant“).
+ * über einen Tipp, z. B. S14 vom Tipp „Weniger Sätze als geplant“).
  */
 export function splitRows(rows = [], limit = VISIBLE_ROWS, first = '') {
 	const shown = [];

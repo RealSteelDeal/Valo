@@ -160,11 +160,11 @@ test('Verzweigung: mit eigener Kraft-Routine in den Abgleich (mit Herkunft), son
 	assert.ok(isOwnRoutine(kraft));
 });
 
-test('Anzahl für den Einstieg: alle Zeilen der Routinen-Karten und der Woche, auch reine Hinweise', () => {
+test('Anzahl für den Einstieg: nur Zeilen mit Änderung, reine Hinweise zählen nicht (Prüfung 14. 12., S16)', () => {
 	assert.equal(updateCount(null), 0);
 	assert.equal(updateCount({ routines: [], week: [] }), 0);
 	const result = { routines: [{ id: 'r1', changes: [row('S7'), row('S14', { edits: [] })] }, { id: 'r2', changes: [] }], week: [row('S24', { routineId: null })] };
-	assert.equal(updateCount(result), 3);
+	assert.equal(updateCount(result), 2);
 	// echte Daten: Standardplan ohne Einheiten → nur die Rumpf-Lücke (S25)
 	const own = migrated();
 	const kraft = own.find((r) => r.kind === 'kraft');
@@ -189,7 +189,7 @@ test('Zeilen außerhalb der Routinenkarte tragen den Routinennamen; Vorschau-Zei
 });
 
 test('Herkunft nach vorn (`first`): nach der Sicherheit, vor übernehmbaren Plan-Zeilen, und nie unter „Weitere“', () => {
-	// Einstieg über den Tipp „Weniger geschafft als geplant“: S14 (Hinweis, plan) steht sonst hinter S4/S24 (wählbar)
+	// Einstieg über den Tipp „Weniger Sätze als geplant“: S14 (Hinweis, plan) steht sonst hinter S4/S24 (wählbar)
 	const week = [
 		row('S4', { id: 'bonus', cat: 'plan' }),
 		row('S24', { id: 'soll', cat: 'plan' }),

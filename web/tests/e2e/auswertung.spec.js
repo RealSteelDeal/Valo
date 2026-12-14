@@ -45,7 +45,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	// Alle Cardio-Minuten sind eine Zahl „Ausdauer“: kein „Weiteres Cardio“, keine „Weitere Einheiten“; WHO-Hinweis immer
 	await expect(page.locator('.now')).not.toContainText('Weiteres Cardio');
 	await expect(page.locator('.now')).not.toContainText('Weitere Einheiten');
-	await expect(page.locator('.now .wmore')).toContainText('WHO-Richtwert: 150\u00a0min Ausdauer');
+	await expect(page.locator('.now .wmore')).toContainText('Die WHO empfiehlt 150\u00a0min.');
 	await page.locator('#ausdauer > summary').click(); // Diagramm im Akkordeon (Verlauf-Umbau 8. 12. 2026)
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
 	// Wortliste (Konzept Einfach): eine Sache, ein Wort – Diagramm und Tabelle heißen wie die Kacheln
@@ -272,4 +272,17 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 	await expect(sec.locator('table.reps').first()).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 	expect(await sec.locator('.tablewrap').first().evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('Übungen: Halteübung öffnet mit Haltezeit, nicht mit Zusatzgewicht 0 kg (Prüfung 14. 12. 2026, V1)', async ({ page }) => {
+	await mockApi(page, { preset: presetSessions([
+		{ started: daysAgo(9), sets: [{ key: 'plk', seconds: 40 }, { key: 'bp', kg: 60, reps: 12 }] },
+		{ started: daysAgo(2), sets: [{ key: 'plk', seconds: 50 }, { key: 'bp', kg: 62.5, reps: 12 }] }
+	]) });
+	await login(page);
+	await page.goto('/verlauf?tab=uebung&u=bp');
+	await page.getByRole('radio', { name: 'Wdh', exact: true }).click();
+	await page.goto('/verlauf?tab=uebung&u=plk');
+	await expect(page.getByRole('radio', { name: 'Haltezeit' })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.locator('main')).not.toContainText('Bestwert 0 kg');
 });

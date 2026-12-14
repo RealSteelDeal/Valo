@@ -1128,6 +1128,10 @@
 			startTransition(i, was);
 			// E1 b: Haken zeichnet sich (reduziert sofort da)
 			tick().then(() => drawIcon(btn?.querySelector('svg')));
+		} else if (was && !stepDone(steps[i])) {
+			// Haken wieder weg: die Übergangspause dieses Schritts meldet sonst weiter „Geschafft“ (Prüfung 14. 12. 2026, E3)
+			celebrated.delete(steps[i].id);
+			if (s.rest?.done && s.rest.done === titleOf(steps[i])) clearRest();
 		}
 		persist();
 	}

@@ -4,7 +4,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { phaseAt, dayKey, cachedPhaseLog } from '../../src/lib/phase.js';
-import { goalLog, goalAt, goalSince, withGoal, goalFromPlan, refreshGoal, adoptPendingPhase, validGoalLog } from '../../src/lib/goal.js';
+import { goalLog, goalAt, goalSince, withGoal, goalFromPlan, refreshGoal, adoptPlanGoal, adoptPendingPhase, validGoalLog } from '../../src/lib/goal.js';
 import { routineFor, isOptional, planForDay } from '../../src/lib/schedule.js';
 import { weekSummary } from '../../src/lib/stats.js';
 import { DEFAULT_NOTIFY } from '../../src/lib/notify.js';
@@ -139,6 +139,22 @@ test('refreshGoal: neues Soll ab dieser Woche, vergangene Wochen unverändert, g
 	assert.deepEqual(calls, []);
 	assert.deepEqual(refreshGoal({ plan, templates: [], exercises: [], now: thu }), { goal: null, changed: false }, 'ohne Katalog nichts');
 	assert.deepEqual(calls, []);
+});
+
+test('adoptPlanGoal: Soll von vor „ein Topf“ folgt dem Plan ab dieser Woche, späteres Soll und Cache bleiben (Prüfung 14. 12., S1)', async () => {
+	localStorage.setItem('tl-goal_log', JSON.stringify({ value: log, dirty: false }));
+	server.goal_log = structuredClone(log);
+	const mon = new Date(2026, 11, 14);
+	assert.deepEqual(await adoptPlanGoal(null, { now: mon, plan }), { goal: null, changed: false }, 'ohne frischen Katalog nichts');
+	const r = await adoptPlanGoal({ templates: [A, B, M], exercises }, { now: mon, plan });
+	assert.deepEqual(r, { goal: { kraft: 2, zone2: 60 }, changed: true });
+	assert.deepEqual(goalLog.get(), [...log, { from: '2026-12-14', kraft: 2, zone2: 60 }]);
+	// ein nach dem 7. 12. gespeichertes Soll bleibt, auch wenn der Plan anders rechnet
+	const kept = [...log, { from: '2026-12-07', kraft: 2, zone2: 30 }];
+	localStorage.setItem('tl-goal_log', JSON.stringify({ value: kept, dirty: false }));
+	server.goal_log = kept;
+	assert.equal((await adoptPlanGoal({ templates: [A, B, M], exercises }, { now: mon, plan })).changed, false);
+	assert.deepEqual(goalLog.get(), kept);
 });
 
 test('Soll liegt am Konto: offline gemerkt, später hochgeladen; anderes Gerät übernimmt es', async () => {

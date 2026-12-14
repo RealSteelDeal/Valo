@@ -16,6 +16,17 @@ const DAY = 86400000;
 const EMPTY = { at: null, sessions: [], sets: [], cardio: [], activities: [] };
 
 export const WHO_MINUTES = 150;
+
+/**
+ * Soll und WHO-Empfehlung in einem Satz (Prüfung 14. 12. 2026, V2/S33): Die 150 min stehen nie ohne Bezug neben dem Soll.
+ * Bonus-Tage zählen nicht zum Soll, ihre Minuten aber zur Ausdauer.
+ */
+export function whoNote(soll) {
+	const who = `${WHO_MINUTES}\u00a0min`;
+	if (!soll) return `Die WHO empfiehlt ${who} Ausdauer pro Woche.`;
+	if (soll >= WHO_MINUTES) return `Dein Soll deckt die WHO-Empfehlung von ${who} ab.`;
+	return `Die WHO empfiehlt ${who}. Bonus-Tage und sonstige Aktivitäten bringen dich näher hin.`;
+}
 /** Rückfall für Wochen ohne goal_log: 2× Kraft. */
 export const KRAFT_SOLL = 2;
 

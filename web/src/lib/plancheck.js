@@ -457,11 +457,14 @@ export const hideKeysOf = (it) => (it.id === 'ask_tag' ? it.data.hideKeys : [it.
 export function planCheckTeaser(items = []) {
 	const avoid = items.filter((it) => it.id === 'avoid_tag').length;
 	const ask = items.filter((it) => it.id === 'ask_tag').reduce((n, it) => n + (it.data?.exercises?.length || 1), 0);
-	const first = items.find((it) => it.id !== 'avoid_tag' && it.id !== 'ask_tag') || null;
 	const flags = [];
 	if (avoid) flags.push({ text: `${avoid} × Meiden`, tone: 'avoid' });
 	if (ask) flags.push({ text: `${ask} × mit Behandlungsteam klären`, tone: 'ask' });
-	const n = items.length;
-	const text = !n ? 'Keine Hinweise' : `${n} ${n === 1 ? 'Hinweis' : 'Hinweise'}${first ? ` · zuerst: ${first.title}` : ''}`;
-	return { count: n, first, flags, text };
+	// Reine Infos (z. B. Drücken : Ziehen) zählen nicht als Hinweis, wie im Plan-Vorschlag des Onboardings (Prüfung
+	// 14. 12. 2026, G-W3); „klären“ zählt immer.
+	const hints = items.filter((it) => it.id === 'ask_tag' || CHECK[it.id]?.cat !== 'info');
+	const n = hints.length;
+	const lead = hints.find((it) => it.id !== 'avoid_tag' && it.id !== 'ask_tag') || null;
+	const text = !n ? 'Keine Hinweise' : `${n} ${n === 1 ? 'Hinweis' : 'Hinweise'}${lead ? ` · zuerst: ${lead.title}` : ''}`;
+	return { count: n, first: lead, flags, text };
 }

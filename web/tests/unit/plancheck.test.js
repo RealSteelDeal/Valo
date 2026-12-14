@@ -256,14 +256,15 @@ test('planCheckTeaser (N21/N9): Anzahl, erster Hinweis ohne Meiden/Klären, Meid
 		{ id: 'push_pull', title: 'Drücken : Ziehen' }
 	];
 	const h = planCheckTeaser(items);
-	assert.equal(h.count, 5);
-	assert.equal(h.text, '5 Hinweise · zuerst: Rumpf nur an 1 Tag');
+	assert.equal(h.count, 4, 'Drücken : Ziehen ist nur eine Info (Prüfung 14. 12., G-W3)');
+	assert.equal(h.text, '4 Hinweise · zuerst: Rumpf nur an 1 Tag');
+	assert.equal(planCheckTeaser([items[4]]).text, 'Keine Hinweise');
 	assert.deepEqual(h.flags, [{ text: '2 × Meiden', tone: 'avoid' }, { text: '3 × mit Behandlungsteam klären', tone: 'ask' }]);
 	// nur Meiden: kein „zuerst“, die Markierung trägt die Aussage
 	assert.equal(planCheckTeaser([items[0]]).text, '1 Hinweis');
 	// echter Plan: der Teaser nennt Meiden des Rückfalls (Bestandskonto ohne Entscheidung) immer
 	const pc = planCheck({ list: own, plan: STANDARD, exercises: seed.exercises, coach: {}, legacy: true, now: NOW });
 	const real = planCheckTeaser(pc.items);
-	assert.equal(real.count, pc.items.length);
+	assert.equal(real.count, pc.items.filter((it) => it.id === 'ask_tag' || CHECKS.find((c) => c.id === it.id)?.cat !== 'info').length);
 	for (const f of real.flags) assert.match(f.text, /^\d+ × /);
 });

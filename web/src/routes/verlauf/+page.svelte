@@ -9,7 +9,7 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox, readUploaded } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, knownEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, WHO_MINUTES, weekStart, streakFor } from '$lib/stats';
+	import { loadStatsData, knownEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, whoNote, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues, profileField } from '$lib/profile';
@@ -66,7 +66,8 @@
 
 	let tab = $state('woche');
 	let exKey = $state('bp');
-	let metric = $state('kg');
+	// Kennzahl gilt je Übung; beim Wechsel die erste der Erfassungsart (Plank: Haltezeit statt Zusatzgewicht, Prüfung 14. 12. 2026, V1)
+	let metric = $state({ ex: '', key: '' });
 	let data = $state(null);
 	let catalog = $state(cachedCatalog());
 	let outbox = $state(readOutbox());
@@ -128,7 +129,8 @@
 	})));
 	const nextSerie = $derived(showAchievements(prog) ? miles.find((m) => m.series === 'serie' && !m.reached) || null : null);
 	const pathNote = $derived.by(() => {
-		const parts = ['Goldene Ringe: Woche geschafft.'];
+		// Gold erklären nur, wenn ein Ring gold ist; Gold heißt Kraft-Soll (Serie), nicht „Woche geschafft“ (Prüfung 14. 12., G-W2/V7)
+		const parts = pathWeeks.some((k) => k.rings.met) ? ['Gold: Kraft-Soll der Woche geschafft.'] : [];
 		if (nextSerie) {
 			const r = remaining(nextSerie);
 			parts.push(`Noch ${r} ${r === 1 ? 'Woche' : 'Wochen'} bis zur Medaille „${milestoneName(nextSerie)}“.`);
@@ -202,7 +204,7 @@
 	// Meiste Wdh je Gewicht: höchstens 10 Zeilen sichtbar, der Rest aufklappbar
 	const repRows = $derived(repRecords(entries, exKey, exTracking));
 	const REP_LIMIT = 10;
-	const metricDef = $derived(metrics.find((m) => m[0] === metric) || metrics[0]);
+	const metricDef = $derived((metric.ex === exKey && metrics.find((m) => m[0] === metric.key)) || metrics[0]);
 	const shoulder = $derived(shoulderSeries(entries));
 	// Segment „Ausdauer“ (9. 12. 2026): Cardio-Teile je Gerät wie die Übungen bei Kraft. Geräte nach Nutzung, Zeitraum
 	// filtert Verlauf, Summen und Tabelle; Bestwerte und der Puls-Vergleich gelten über alle Zeit.
@@ -494,7 +496,7 @@
 							</li>
 						{/if}
 					</ol>
-					<p class="pnote">{pathNote}</p>
+					{#if pathNote}<p class="pnote">{pathNote}</p>{/if}
 				</section>
 
 				<section class="card now" data-week={now.key}>
@@ -506,9 +508,7 @@
 						</div>
 					</div>
 					<KpiRow items={weekKpis} class="wkpis" />
-					<p class="wmore">
-						<span class="nw">WHO-Richtwert: {WHO_MINUTES}&nbsp;min Ausdauer</span>{' '}<span class="nw">pro Woche</span>
-					</p>
+					<p class="wmore">{whoNote(now.soll)}</p>
 				</section>
 
 				{#if milesSum || yearRow || monthRowV}
@@ -582,12 +582,13 @@
 						</Disclosure>
 					</Disclosure>
 
-					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg.n}{' · '}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{/if}{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
+					<!-- Ohne Last in dieser Woche (z. B. Montag) der Schnitt statt einer Aufforderung, die längst erfüllt ist (Prüfung 14. 12. 2026, V3) -->
+					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg.n}{' · '}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{/if}{:else if loadAvg.n}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{' · '}diese Woche noch keine{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
 					<Disclosure variant="teaser" class="load" id="trainingslast" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
 						{#if shownWeeks.some((k) => k.load)}
 							<!-- erst ab der Woche der ersten Einheit (wie die Tabelle), Achse in Kalenderwochen wie „Ausdauer je Woche“ (Korrektur B2, B35) -->
 							<LineChart
-								points={shownWeeks.map((k) => ({ date: k.start, week: k.week, value: k.load, pending: k.pending }))}
+								points={shownWeeks.filter((k) => k.load || k.key !== now.key).map((k) => ({ date: k.start, week: k.week, value: k.load, pending: k.pending }))}
 								label="Trainingslast der letzten {shownWeeks.length} Wochen"
 								fmt={(v) => fmtNum(v, 0)}
 								xLabel={(p) => `KW ${p.week}`}
@@ -648,7 +649,7 @@
 							{#each kraftEx as e (e.key)}<option value={e.key}>{e.name}</option>{/each}
 						</select>
 					</label>
-					<Segment options={metrics.map(([key, label]) => ({ key, label }))} value={metricDef[0]} label="Kennzahl" size="sm" onchange={(v) => (metric = v)} />
+					<Segment options={metrics.map(([key, label]) => ({ key, label }))} value={metricDef[0]} label="Kennzahl" size="sm" onchange={(v) => (metric = { ex: exKey, key: v })} />
 				</section>
 				<TipCard tip={exTip} compact class="sec-tip" />
 				{#if series.length}
@@ -855,7 +856,6 @@
 	/* Kopf der Woche (V17 b): Satz, Kennzahlenzeile, Zeile mit dem WHO-Richtwert */
 	.sentence { margin: 6px 0 12px; font-size: var(--fs-xl); font-weight: 600; line-height: 1.35; color: var(--foreground); }
 	.wmore { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
-	.nw { white-space: nowrap; }
 	/* Zeile „Serie“ im Look einer Akkordeon-Zeile (.tl-acc-link), unten in der Wochenkarte */
 	.streakrow {
 		display: flex; width: calc(100% + 2 * var(--card-pad)); margin: 12px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); gap: 12px;

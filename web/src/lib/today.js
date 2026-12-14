@@ -2,7 +2,7 @@ import { dayKey } from './phase.js';
 import { planOn, routineFor, isOptional, WEEK_ORDER } from './schedule.js';
 import { countsAsSet } from './sets.js';
 import { summaryParts } from './metrics.js';
-import { weekStart } from './stats.js';
+import { weekStart, weekSentence } from './stats.js';
 
 // Startseite: Wochenkalender und Heute-Karte lesen „erledigt“ aus derselben Quelle, den Einträgen aus
 // `buildEntries` (Server + Outbox). Gezählt wird der Kalendertag in der Ortszeit; eine laufende Einheit ist
@@ -190,10 +190,12 @@ export function weekRings(week) {
 const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
 
 /**
- * Satz unter den Ringen (G): mit Serie „Noch 2× Kraft – dann 6 Wochen in Folge.“ bzw. „Woche geschafft – 6 Wochen in
- * Folge.“; laufende Pause „Serie: 3 Wochen · pausiert bis 13.12.“ (`pausedTo` schon formatiert); ohne Kraft-Soll bzw.
- * mit „Erfolge zeigen“ aus der neutrale Satz der Auswertung (`fallback`). `streak` zählt die laufende Woche nur, wenn sie
- * schon erfüllt ist (`weekStreak`).
+ * Satz unter den Ringen (G): „Woche geschafft“ nur, wenn Kraft- und Ausdauer-Soll erreicht sind (Entscheidung des Nutzers
+ * 14. 12. 2026, wie Feier und Wochenrückblick); die Serie hängt weiter am Kraft-Soll. Mit Serie „Noch 2× Kraft – dann
+ * 6 Wochen in Folge.“, „Kraft-Soll geschafft, noch 20 min Ausdauer – 6 Wochen in Folge.“, „Woche geschafft – 6 Wochen in
+ * Folge.“; ohne Serie derselbe Satz wie im Verlauf (`weekSentence`); laufende Pause „Serie: 3 Wochen · pausiert bis
+ * 13.12.“ (`pausedTo` schon formatiert); ohne Kraft-Soll bzw. mit „Erfolge zeigen“ aus der neutrale Satz (`fallback`).
+ * `streak` zählt die laufende Woche nur, wenn ihr Kraft-Soll schon erfüllt ist (`weekStreak`).
  */
 export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fallback = '' }) {
 	if (!week) return '';
@@ -201,8 +203,11 @@ export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fal
 	const kSoll = week.kraftSoll || 0;
 	if (!show || !kSoll) return fallback;
 	const open = Math.max(0, kSoll - (week.kraft || 0));
-	if (!open) return `Woche geschafft – ${weeks(Math.max(1, streak))} in Folge.`;
-	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : `Noch ${open}× Kraft für dein Wochen-Soll.`;
+	const zOpen = Math.max(0, Math.ceil((week.soll || 0) - (week.zone2 || 0)));
+	const serie = weeks(Math.max(1, streak));
+	if (!open && !zOpen) return `Woche geschafft – ${serie} in Folge.`;
+	if (!open) return `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer – ${serie} in Folge.`;
+	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : weekSentence(week);
 }
 
 const NUM = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];

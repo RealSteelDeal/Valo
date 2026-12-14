@@ -482,7 +482,7 @@ export const TIPS = [
 		}
 	},
 	{
-		id: 'soll_missed', cat: 'plan', surfaces: ['start', 'auswertung'], cooldownDays: 14, sources: [35, 'G'],
+		id: 'soll_missed', cat: 'plan', surfaces: ['auswertung'], cooldownDays: 14, sources: [35, 'G'],
 		// Die 3 Wochen liegen nach der letzten Planänderung (goal_log, plan_applied) und haben Kraft-Soll > 0.
 		// Routinenänderungen ohne neuen goal_log-Eintrag erkennt die Regel nicht (G, bewusst hingenommen).
 		minData(ctx) {
@@ -498,10 +498,17 @@ export const TIPS = [
 			const to = weekStart(ctx.now);
 			const ist = entriesVolume(ctx.entries, ctx.exercises, { from: addDays(to, -21), to }).total;
 			if (!(ist < 0.7 * soll)) return null; // 70 % (G)
+			// Waren alle Kraft-Einheiten da, fehlen Sätze in den Einheiten selbst; der Tipp sagt das, statt neben „Serie“
+			// und „Kraft-Soll erreicht“ von „weniger geschafft“ zu sprechen (Prüfung 14. 12. 2026, V4/G-W4).
+			const weeks = completedWeeks(ctx.entries, ctx.now, 3);
+			const allThere = weeks.every((w) => ctx.entries.filter((e) => e.kind === 'kraft' && new Date(e.started) >= w && new Date(e.started) < addDays(w, 7)).length >= (ctx.goal(w)?.kraft || 0));
+			const sets = `${fmtSets(ist)} von ${fmtSets(soll)} geplanten Sätzen`;
 			return {
-				title: 'Weniger geschafft als geplant',
-				text: `In den letzten 3 Wochen ${fmtSets(ist)} von ${fmtSets(soll)} geplanten Sätzen. „Wenig Zeit?“ beim Start kürzt die Routine. Zum Erhalten reicht Jüngeren schon eine Einheit pro Woche, Ältere brauchen eventuell zwei.`,
-				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`], note: 'Die Grenze von 70 % ist eine Setzung der App.' },
+				title: allThere ? 'Einheiten kürzer als geplant' : 'Weniger Sätze als geplant',
+				text: allThere
+					? `Du warst jede Woche da, hast in 3 Wochen aber ${sets} gemacht. Passt der Plan noch zu deiner Zeit?`
+					: `In 3 Wochen ${sets}. Ist die Zeit knapp, kürzt „Wenig Zeit?“ beim Start die Routine.`,
+				data: { lines: [`Arbeitssätze der letzten 3 abgeschlossenen Wochen: ${fmtSets(ist)}`, `Geplant laut Wochenplan: 3 × ${fmtSets(soll / 3)} = ${fmtSets(soll)}`, 'Zum Erhalten der Kraft reicht Jüngeren meist eine Einheit pro Woche, Ältere brauchen eher zwei.'], note: 'Die Grenze von 70 % hat die App festgelegt.' },
 				// Verzweigung wie auf /plan; die Seite zeigt beim Einstieg über diesen Tipp zuerst die Sätze je Gruppe (S14)
 				link: linkOf(planEntry(ctx.list, { from: 'soll' }))
 			};

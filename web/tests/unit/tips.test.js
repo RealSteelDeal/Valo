@@ -233,21 +233,27 @@ const weekly = (perWeek, weeks = [23, 16, 9]) => weeks.flatMap((d) => {
 
 test('soll_missed: 70 % genau nein, darunter ja; nur Wochen nach der letzten Planänderung und ab der ersten Einheit', () => {
 	const ctx = (entries, extra = {}) => ctxOf(entries, { list: TEN, plan: TEN_PLAN, ...extra });
-	assert.equal(tip(ctx(weekly(7)), 'soll_missed', 'start'), null); // 21 von 30 = 70 %
+	assert.equal(tip(ctx(weekly(7)), 'soll_missed', 'auswertung'), null); // 21 von 30 = 70 %
 	const low = [...weekly(7, [23, 16]), ...weekly(6, [9])];
-	const t2 = tip(ctx(low), 'soll_missed', 'start');
-	assert.equal(t2.title, 'Weniger geschafft als geplant');
-	assert.match(t2.text, /^In den letzten 3 Wochen 20 von 30 geplanten Sätzen\. „Wenig Zeit\?“ beim Start kürzt die Routine\./);
-	assert.match(t2.text, /Ältere brauchen eventuell zwei\.$/);
+	const t2 = tip(ctx(low), 'soll_missed', 'auswertung');
+	assert.equal(t2.title, 'Weniger Sätze als geplant');
+	assert.equal(tip(ctx(low), 'soll_missed', 'start'), null, 'nur im Verlauf, nicht zusätzlich auf Start (Prüfung 14. 12., A4)');
+	assert.match(t2.text, /^In 3 Wochen 20 von 30 geplanten Sätzen\. Ist die Zeit knapp, kürzt „Wenig Zeit\?“ beim Start die Routine\.$/);
+	assert.match(t2.data.lines.at(-1), /Ältere brauchen eher zwei\.$/, 'Altersfaustregel auf Ebene 2, nicht im Tipptext');
+	assert.doesNotMatch(t2.text, /eventuell/);
+	// jede Woche das Kraft-Soll erreicht, nur zu wenige Sätze: der Tipp sagt das (Prüfung 14. 12., V4)
+	const kurz = tip(ctx(low, { goalLog: [{ from: '2000-01-03', kraft: 1, zone2: 0 }] }), 'soll_missed', 'auswertung');
+	assert.equal(kurz.title, 'Einheiten kürzer als geplant');
+	assert.match(kurz.text, /^Du warst jede Woche da/);
 	// goal_log-Eintrag vor 2 Wochen: zu wenige Wochen nach der Änderung
-	assert.equal(tip(ctx(low, { goalLog: [...GOAL, { from: '2026-11-16', kraft: 1, zone2: 0 }] }), 'soll_missed', 'start'), null);
-	assert.equal(tip(ctx(low, { coach: { v: 1, plan_applied: '2026-11-10' } }), 'soll_missed', 'start'), null);
+	assert.equal(tip(ctx(low, { goalLog: [...GOAL, { from: '2026-11-16', kraft: 1, zone2: 0 }] }), 'soll_missed', 'auswertung'), null);
+	assert.equal(tip(ctx(low, { coach: { v: 1, plan_applied: '2026-11-10' } }), 'soll_missed', 'auswertung'), null);
 	// erste Einheit vor 2 Wochen: noch keine 3 Wochen
-	assert.equal(tip(ctx(weekly(1, [23, 16])), 'soll_missed', 'start'), null);
+	assert.equal(tip(ctx(weekly(1, [23, 16])), 'soll_missed', 'auswertung'), null);
 	// Kraft-Soll 0
-	assert.equal(tip(ctx(low, { goalLog: [{ from: '2000-01-03', kraft: 0, zone2: 0 }] }), 'soll_missed', 'start'), null);
+	assert.equal(tip(ctx(low, { goalLog: [{ from: '2000-01-03', kraft: 0, zone2: 0 }] }), 'soll_missed', 'auswertung'), null);
 	// Standardplan: 2 × 21 Sätze pro Woche
-	assert.match(tip(ctxOf(low), 'soll_missed', 'start').text, /20 von 126 /);
+	assert.match(tip(ctxOf(low), 'soll_missed', 'auswertung').text, /20 von 126 /);
 });
 
 test('plan_review: ab 56 Tagen nach „Plan übernommen“, mit Link', () => {
@@ -324,9 +330,9 @@ test('plan_review: eine geänderte Routine außerhalb des Wochenplans hält den 
 test('soll_missed verlinkt in den Abgleich mit Herkunft, ohne eigene Kraft-Routine zum Planvorschlag', () => {
 	const week = (k, n) => [ent(k * 7 - 4, { sets: ws('bp', 50, 12, n) })];
 	const low = [1, 2, 3].flatMap((k) => week(k, 4)).concat([ent(40, { sets: ws('bp', 50, 12, 4) })]);
-	const t = tip(ctxOf(low), 'soll_missed', 'start');
+	const t = tip(ctxOf(low), 'soll_missed', 'auswertung');
 	assert.deepEqual(t.link, { href: '/plan/aktualisieren?von=soll', label: 'Plan aktualisieren' });
-	const legacy = tip(ctxOf(low, { list: seed.templates.filter((x) => !x.user), plan: STANDARD.map((e) => ({ ...e, routine: '' })) }), 'soll_missed', 'start');
+	const legacy = tip(ctxOf(low, { list: seed.templates.filter((x) => !x.user), plan: STANDARD.map((e) => ({ ...e, routine: '' })) }), 'soll_missed', 'auswertung');
 	assert.deepEqual(legacy.link, { href: '/willkommen?neustart', label: 'Plan neu vorschlagen' });
 });
 

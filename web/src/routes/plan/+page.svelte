@@ -8,14 +8,14 @@
 	import { pb } from '$lib/pb';
 	import { failReason } from '$lib/safeSend';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
-	import { cachedCatalog, loadCatalog, routines, baseKey, fromLegacy } from '$lib/data';
+	import { cachedCatalog, loadCatalog, fetchCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
 	import { routineDays, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
-	import { goalLog, goalFromPlan, goalSince } from '$lib/goal';
+	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal } from '$lib/goal';
 	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
-	import { knownEntries, cachedStatsData } from '$lib/stats';
+	import { knownEntries, cachedStatsData, whoNote } from '$lib/stats';
 	import { move } from '$lib/reorder';
 	import { changePlan as savePlanChange, removeRoutine } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
@@ -375,7 +375,13 @@
 				notify = readNotify();
 				gLog = goalLog.get();
 				openOld();
-			});
+				// Soll an den Wochenplan angleichen, nur mit frischem Katalog (Prüfung 14. 12., S1)
+				return fetchCatalog().then(async (c) => {
+					catalog = c;
+					await adoptPlanGoal(c);
+					gLog = goalLog.get();
+				});
+			}).catch(() => {});
 			refreshAuthOrLeave().then((r) => { if (r === 'ok') notify = readNotify(); });
 		}
 		const h = takeToast();
@@ -428,7 +434,7 @@
 		<WeekPlan {plan} {list} reminder={notify.reminder} onchange={changePlan} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
-				Soll: {goal.kraft}× Kraft · Ausdauer {goal.zone2} min{#if planChanged}. {sinceText}{/if}
+				Soll: {goal.kraft}× Kraft · Ausdauer {goal.zone2}&nbsp;min{#if planChanged}. {sinceText}{/if}<br /><small class="who">{whoNote(goal.zone2)}</small>
 			{:else}
 				<!-- „Noch kein Trainingstag“ steht schon in der Karte; hier nur die Folge (keine Dublette, Ebene 1 (8)) -->
 				Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.

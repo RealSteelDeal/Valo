@@ -9,9 +9,9 @@ import { readNotify } from './notify.js';
 import { isLegacyAccount } from './legacy.js';
 
 // Wochen-Soll als Verlauf am Konto (users.goal_log): [{ from: Montag YYYY-MM-DD, kraft, zone2 }].
-// Ein Eintrag gilt ab seinem Montag bis zum nächsten. Neu geschrieben wird er nur nach dem Speichern
-// von Wochenplan oder Routine (refreshGoal) – nie beim App-Start, damit ein veralteter Katalog-Cache
-// kein Soll setzt. Vergangene Wochen bleiben dabei immer, wie sie waren.
+// Ein Eintrag gilt ab seinem Montag bis zum nächsten. Neu geschrieben wird er nach dem Speichern von Wochenplan
+// oder Routine (refreshGoal) und einmal für Einträge vor „ein Topf“ beim Laden von Start bzw. Plan mit frisch geholtem
+// Katalog (`adoptPlanGoal`), nie aus dem Cache, damit ein veralteter Stand kein Soll setzt. Vergangene Wochen bleiben immer, wie sie waren.
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -107,6 +107,21 @@ export function refreshGoal({ plan = readNotify().plan, templates = cachedCatalo
 	if (sameGoal(goalAt(log, now, fallback), goal)) return { goal, changed: false };
 	goalLog.set(withGoal(log, goal, now));
 	return { goal, changed: true };
+}
+
+/**
+ * Start und Plan zeigen dasselbe Soll (Prüfung 14. 12. 2026, S1): Stammt das Soll der laufenden Woche aus der Zeit vor
+ * „ein Topf“ (7. 12. 2026, damals ohne Aufwärmen), gilt ab dieser Woche das Soll des Wochenplans.
+ * Nur mit frisch vom Server geholtem Katalog (`fresh`) und nach dem Abgleich des Kontofelds.
+ */
+export const ONE_POT = '2026-12-07';
+export async function adoptPlanGoal(fresh, { now = new Date(), plan = readNotify().plan } = {}) {
+	if (!fresh) return { goal: null, changed: false };
+	await goalLog.sync();
+	// Nur Soll-Einträge aus der Zeit vor „ein Topf“: ein später gespeichertes Soll bleibt, wie es ist
+	const g = goalEntryAt(goalLog.get(), now);
+	if (!g || g.from >= ONE_POT) return { goal: null, changed: false };
+	return refreshGoal({ plan, templates: fresh.templates, exercises: fresh.exercises, now });
 }
 
 /**

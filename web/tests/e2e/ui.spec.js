@@ -869,7 +869,7 @@ for (const width of [390, 360]) {
 		expect(await smallIn(page, 'a.planlink')).toEqual([]);
 
 		await page.goto('/plan/aktualisieren?von=soll');
-		await expect(page.getByRole('region', { name: 'Weniger geschafft als geplant' })).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Weniger Sätze als geplant' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, 'main button, main a, .savebar button')).toEqual([]);
 	});

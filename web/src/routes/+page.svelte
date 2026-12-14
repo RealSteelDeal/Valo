@@ -28,7 +28,7 @@
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekSentence } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
-	import { goalLog, goalOf } from '$lib/goal';
+	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
 	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, nextPlanned, weekRings, weekStatus, catchUp } from '$lib/today';
 	import { withOnce } from '$lib/schedule';
 	import { changePlan } from '$lib/planActions';
@@ -198,6 +198,16 @@
 	// Woche umplanen (Variante B, 8. 12. 2026): ein ausgefallener Krafttag dieser Woche als Zeile in der Wochenkarte,
 	// das Sheet verschiebt ihn nur für diese Woche bzw. lässt ihn aus (`once` im Plan-Eintrag, today.js/schedule.js).
 	const caught = $derived(setup || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since }));
+	// Ruhetag nach einem ausgefallenen Krafttag mit dem Vorschlag „heute“: eine Aussage statt drei (Kopf „Ruhetag“, Karte
+	// „vorziehen“, Zeile „nachholen“; Prüfung 14. 12. 2026, S2/G-W1). Die Karte bietet dann das Nachholen an.
+	const catchToday = $derived(!!caught?.miss.routine && !hasToday && caught.options[caught.pick]?.key === dayKey(today));
+	const hero = $derived(
+		catchToday
+			? { routine: caught.miss.routine, eyebrow: `Ausgefallen · ${caught.miss.label}`, action: 'Heute nachholen', catchUp: true }
+			: nextUp
+				? { routine: nextUp.routine, eyebrow: `Als Nächstes · ${nextUp.label}`, action: 'Heute vorziehen', catchUp: false }
+				: null
+	);
 	let moveOpen = $state(false);
 	let moveChoice = $state(0);
 	let moveBusy = $state(false);
@@ -404,7 +414,7 @@
 		loadLastValues();
 		flush();
 		flushActivities();
-		goalLog.sync();
+		adoptPlanGoal(fresh).then(() => (gLog = goalLog.get())).catch(() => {});
 		bodyLog.sync();
 		progress.sync();
 		statsData = await loadStatsData();
@@ -598,7 +608,7 @@
 				<div class="sync upl" role="status" data-testid="uploaded-now"><CloudCheck aria-hidden="true" /><span>Alle Einheiten hochgeladen</span></div>
 			{/if}
 		{/snippet}
-		<PageHeader title={restDay ? 'Ruhetag' : greeting} sub={sentence || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
+		<PageHeader title={catchToday ? 'Nachholen?' : restDay ? 'Ruhetag' : greeting} sub={sentence || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
 		<!-- offline: Hinweisleiste des Layouts unten über der Tab-Leiste (AppBanner, R7; vorher nur hier) -->
 
 		<!-- Desktop: links was jetzt zählt (Heute, Woche), rechts Schnellzugriff und Zuletzt (Mockup DeskStart) -->
@@ -689,17 +699,17 @@
 		{/if}
 
 		<!-- Ruhetag: die nächste geplante Routine; nichts zu tun, deshalb keine gefüllte Hauptaktion (Ebene 1, Regel 1) -->
-		{#if nextUp}
-			{@const r = resolveTemplate(nextUp.routine, phaseKey, catalog.exercises)}
+		{#if hero}
+			{@const r = resolveTemplate(hero.routine, phaseKey, catalog.exercises)}
 			{@const ex = mainExercises(r)}
-			<section class="heute" data-today="next">
+			<section class="heute" data-today={hero.catchUp ? 'catch' : 'next'}>
 				<Card.Root class="tpl next-card tl-hero gap-3 pb-(--card-pad)" data-state="next">
 					<Card.Content class="grid gap-3 px-(--card-pad)">
 						<div class="tpl-head">
-							<KindIcon kind={nextUp.routine.kind} />
+							<KindIcon kind={hero.routine.kind} />
 							<div class="grid gap-1">
-								<p class="tl-eyebrow">Als Nächstes · {nextUp.label}</p>
-								<h3>{nextUp.routine.name}</h3>
+								<p class="tl-eyebrow">{hero.eyebrow}</p>
+								<h3>{hero.routine.name}</h3>
 								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
 							</div>
 						</div>
@@ -712,8 +722,12 @@
 						{/if}
 						{#if !live.s}
 							<div class="startrow">
-								<Button variant="outline" class="secondary flex-1" aria-label="{nextUp.routine.name} heute vorziehen" onclick={() => start(nextUp.routine)}><Play class="size-5" />Heute vorziehen</Button>
-								<Button variant="outline" class="short size-11 p-0" aria-label="Wenig Zeit?" title="Wenig Zeit?" onclick={() => (budgetFor = nextUp.routine)}><Timer class="size-5" aria-hidden="true" /></Button>
+								<Button variant="outline" class="secondary flex-1" aria-label="{hero.action}: {hero.routine.name}" onclick={() => start(hero.routine)}><Play class="size-5" />{hero.action}</Button>
+								<Button variant="outline" class="short size-11 p-0" aria-label="Wenig Zeit?" title="Wenig Zeit?" onclick={() => (budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" /></Button>
+							</div>
+						{/if}
+						{#if hero.catchUp}
+							<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={openMove}>Anderer Tag oder auslassen</button>
 							</div>
 						{/if}
 					</Card.Content>
@@ -759,7 +773,7 @@
 						</div>
 					</div>
 				{/if}
-				{#if caught}
+				{#if caught && !catchToday}
 					<!-- Woche umplanen (Variante B): ein Vorschlag, keine Pflicht; über dem gestreckten Link der Karte -->
 					<button type="button" class="catchup" data-testid="catch-up" aria-haspopup="dialog" onclick={openMove}>
 						<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>{shortLabel(caught.miss.name)} noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
@@ -983,7 +997,10 @@
 	.days li[data-planned='ausdauer'] .dm { border-color: var(--info); }
 	/* vor der Kontoerstellung: neutral, nichts wirkt verpasst (Einfach 3.1) */
 	.days li[data-before] .dm { background: transparent; color: var(--mute); }
-	.days li.today .dm { border-width: 2px; border-color: var(--ink); } /* Stil bleibt: ein heute geplanter Tag bleibt gestrichelt (Korrektur B2, B18) */
+	/* Heute: ungeplant mit Rand in --ink; ein heute geplanter Tag behält Farbe und Strich seiner Art (Legende, Prüfung
+	   14. 12. 2026, S3) und wird über die fette Beschriftung als „heute“ erkennbar */
+	.days li.today:not([data-planned='kraft'], [data-planned='ausdauer']) .dm { border-color: var(--ink); }
+	.days li.today .dl { color: var(--ink); font-weight: 800; }
 	/* Erledigt = getönt mit Häkchen, nicht gefüllt (Verschlanken N7): Kraft --primary, Ausdauer --info */
 	/* durchgezogen, auch wenn der Tag geplant war (sonst bliebe der gestrichelte Rand von data-planned) */
 	.days li[data-kind='kraft'] .dm { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); border-style: solid; }

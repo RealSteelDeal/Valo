@@ -129,7 +129,7 @@
 		</ul>
 		{#if hasEndurance}
 			<label class="pp-switch">
-				<span><b>Ausdauer zählt zum Soll</b><small>Für 150 min Ausdauer pro Woche (WHO)</small></span>
+				<span><b>Ausdauer zählt zum Soll</b><small>Aus: Bonus-Tag, zählt nicht zum Soll</small></span>
 				<input type="checkbox" role="switch" class="switch" bind:checked={counts} />
 			</label>
 		{/if}
