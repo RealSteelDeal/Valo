@@ -61,6 +61,28 @@ test('installiert: beginnt im Startbild, Puls, Name und Ladezeile, danach weg; b
 	expect(await page.evaluate(() => sessionStorage.getItem('tl-intro'))).toBe('1');
 });
 
+test.describe('Statusleiste „default“: Fenster beginnt unter der Statusleiste', () => {
+	// iPhone 12: Bildschirm 390 × 844, Statusleiste 47 pt; das Startbild deckt den ganzen Bildschirm
+	// (Playwright setzt mit isMobile den Bildschirm gleich dem Fenster, daher die Höhe über ein Init-Skript)
+	test.use({ viewport: { width: 390, height: 797 } });
+
+	test('Marke steht auf der Bildschirmmitte des Startbilds, Statusleiste dunkel, danach wieder wie die Darstellung', async ({ page }) => {
+		await page.addInitScript(() => Object.defineProperty(Screen.prototype, 'height', { get: () => 844, configurable: true }));
+		await start(page);
+		await page.goto('/');
+		await page.waitForFunction(() => window.__intro);
+		const first = await page.evaluate(() => window.__intro);
+		expect(Math.abs(first.cx - 195)).toBeLessThan(1);
+		expect(Math.abs(first.cy - (844 / 2 - 47))).toBeLessThan(1);
+		expect(Math.abs(first.w - 0.3 * 390)).toBeLessThan(0.5);
+		const color = () => page.evaluate(() => document.querySelector('meta[name=theme-color]').content);
+		expect(await color()).toBe('#141413');
+		await page.locator('#tl-intro').dispatchEvent('pointerdown');
+		await expect(page.locator('#tl-intro')).toHaveCount(0);
+		expect(await color()).toBe('#fcfcfc');
+	});
+});
+
 test('Antippen überspringt sofort', async ({ page }) => {
 	await start(page);
 	await page.goto('/');

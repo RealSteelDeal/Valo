@@ -11,7 +11,8 @@
 // Darunter steigt die Wortmarke VALO auf, darunter die Ladezeile: sie nennt, was die App gerade wirklich tut
 // (`introTrack`: Anmeldung prüfen, Daten abgleichen, Plan für heute laden; ohne offenen Schritt „Bereit“), der Balken
 // darunter läuft über die Dauer der Animation. Dann blendet die Fläche aus (1350–1700 ms) und wird entfernt. Antippen
-// überspringt. „Bewegung reduzieren“: alles steht im Endbild still, nur die Fläche blendet aus (250 ms).
+// überspringt. Solange sie steht, ist theme-color (Statusleiste) #141413 wie das Startbild, danach wieder die der
+// Darstellung. „Bewegung reduzieren“: alles steht im Endbild still, nur die Fläche blendet aus (250 ms).
 //
 // Nur beim Kaltstart der installierten Web-App: Anzeige als eigenständige App (display-mode standalone bzw.
 // navigator.standalone unter iOS) und einmal je Sitzung (sessionStorage, übersteht Neuladen nach einem Update, ein
@@ -68,9 +69,15 @@ const WORD =
 	'<svg class="w" viewBox="0 -700 1850 700"><path fill="#f7f7f7" d="M166 -11 23 -687 22 -691Q22 -700 33 -700H162Q174 -700 175 -689L244 -249Q245 -245 247.0 -245.0Q249 -245 250 -249L317 -689Q318 -700 330 -700H455Q468 -700 465 -687L321 -11Q319 0 308 0H179Q168 0 166 -11ZM758 -11 742 -107Q742 -112 736 -112H609Q603 -112 603 -107L587 -11Q586 0 574 0H457Q444 0 447 -13L594 -689Q596 -700 607 -700H742Q753 -700 755 -689L901 -13L902 -9Q902 0 891 0H771Q759 0 758 -11ZM627 -221H717Q722 -221 721 -226L674 -499Q673 -502 671.0 -502.0Q669 -502 668 -499L623 -226Q623 -221 627 -221ZM979 -12V-688Q979 -693 982.5 -696.5Q986 -700 991 -700H1108Q1113 -700 1116.5 -696.5Q1120 -693 1120 -688V-126Q1120 -121 1125 -121H1335Q1340 -121 1343.5 -117.5Q1347 -114 1347 -109V-12Q1347 -7 1343.5 -3.5Q1340 0 1335 0H991Q986 0 982.5 -3.5Q979 -7 979 -12ZM1411 -190V-510Q1411 -600 1466.0 -654.0Q1521 -708 1613 -708Q1705 -708 1760.5 -654.0Q1816 -600 1816 -510V-190Q1816 -100 1760.5 -46.0Q1705 8 1613 8Q1521 8 1466.0 -46.0Q1411 -100 1411 -190ZM1675 -184V-516Q1675 -548 1658.0 -567.5Q1641 -587 1613 -587Q1585 -587 1568.5 -567.5Q1552 -548 1552 -516V-184Q1552 -152 1568.5 -132.5Q1585 -113 1613 -113Q1641 -113 1658.0 -132.5Q1675 -152 1675 -184Z"/></svg>';
 
 const I = `#${INTRO_ID}`;
-const ABS = 'position:absolute;left:50%;top:50%';
+// Mitte und Maß wie das Startbild: iOS zeichnet es über den ganzen Bildschirm, die Web-App beginnt (Statusleiste
+// „default“) erst unter der Statusleiste. INTRO_HEAD misst deshalb vor dem ersten Bild und setzt am <html>
+// --tl-intro-dy (halbe Statusleiste nach oben) und --tl-intro-u (1 % der kurzen Bildschirmkante); ohne Messung gelten
+// Mitte und vmin des Fensters.
+const ABS = 'position:absolute;left:50%;top:calc(50% + var(--dy))';
+const unit = (css) => css.replace(/(-?[\d.]+)vmin/g, (_, n) => `calc(${n}*var(--u))`);
 export const INTRO_STYLE =
-	`${I}{display:none}` +
+	`${I}{display:none;--u:var(--tl-intro-u,1vmin);--dy:var(--tl-intro-dy,0px)}html[data-intro]{background:#141413}` +
+	unit(
 	`[data-intro] ${I}{display:block;position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#141413;opacity:0;animation:tl-intro-out .35s ease-in 1.35s backwards}` +
 	`${I} .v{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 50%,#1f1d1a 0%,#141413 45%,#090909 100%);animation:tl-intro-in .4s ease-out backwards}` +
 	`${I} .a{${ABS};width:92vmin;height:77vmin;margin:-38.5vmin 0 0 -46vmin;border-radius:50%;background:radial-gradient(closest-side,rgba(249,125,20,.45),transparent);opacity:.35;animation:tl-intro-amb 1.35s linear backwards}` +
@@ -91,10 +98,14 @@ export const INTRO_STYLE =
 	'@keyframes tl-intro-run{from{stroke-dashoffset:22}to{stroke-dashoffset:-100}}' +
 	'@keyframes tl-intro-flash{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}' +
 	'@keyframes tl-intro-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}' +
-	`@media (prefers-reduced-motion:reduce){[data-intro] ${I}{animation:tl-intro-out .25s linear .3s backwards}${I} *{animation:none!important}}`;
+	`@media (prefers-reduced-motion:reduce){[data-intro] ${I}{animation:tl-intro-out .25s linear .3s backwards}${I} *{animation:none!important}}`
+);
 
-/** Im <head>: entscheidet vor dem ersten Rendern, ob die Animation läuft (Attribut data-intro am <html>). */
-export const INTRO_HEAD = `(function(w,d){try{var s=w.sessionStorage;if((w.matchMedia('(display-mode: standalone)').matches||w.navigator.standalone===true)&&!s.getItem('${INTRO_KEY}')){s.setItem('${INTRO_KEY}','1');d.documentElement.setAttribute('data-intro','')}}catch(e){}})(window,document)`;
+/**
+ * Im <head>: entscheidet vor dem ersten Rendern, ob die Animation läuft (Attribut data-intro am <html>, Wert = bisherige
+ * theme-color), färbt die Statusleiste wie das Startbild und misst Mitte und Maß des Startbilds (siehe ABS).
+ */
+export const INTRO_HEAD = `(function(w,d){try{var s=w.sessionStorage,h=d.documentElement,m=d.querySelector('meta[name=theme-color]');if((w.matchMedia('(display-mode: standalone)').matches||w.navigator.standalone===true)&&!s.getItem('${INTRO_KEY}')){s.setItem('${INTRO_KEY}','1');h.setAttribute('data-intro',m?m.content:'');m&&(m.content='#141413');var S=w.screen,W=w.innerWidth,V=w.innerHeight,L=Math.max(S.width,S.height),K=Math.min(S.width,S.height),P=V>=W?[K,L]:[L,K];if(P[0]==W&&P[1]>=V&&P[1]-V<90){h.style.setProperty('--tl-intro-u',Math.min(W,P[1])/100+'px');h.style.setProperty('--tl-intro-dy',(V-P[1])/2+'px')}}}catch(e){}})(window,document)`;
 
 /**
  * Im <body>: die Fläche, die Ladezeile (window.__tlIntro(text, an), über `introTrack`) und das Aufräumen (nach dem
@@ -104,4 +115,4 @@ export const INTRO_BODY =
 	`<div id="${INTRO_ID}" aria-hidden="true"><div class="v"></div><div class="a"></div><div class="s"></div>` +
 	`<svg class="m" viewBox="168 352 688 320">${MARK}</svg>${WORD}` +
 	`<div class="t"><span>${INTRO_LOADING}</span><span class="b"><i></i></span></div></div>` +
-	`<script>(function(w,d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement,t=e.querySelector('span'),a=[];function x(){e&&e.remove();e=null;w.__tlIntro=void 0;h.removeAttribute('data-intro')}if(!h.hasAttribute('data-intro'))return x();w.__tlIntro=function(l,o){var i=a.indexOf(l);o?i<0&&a.push(l):i>=0&&a.splice(i,1);t.textContent=a.length?a[a.length-1]:'${INTRO_READY}'};e.addEventListener('animationend',function(v){v.target==e&&v.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);setTimeout(x,${INTRO_SAFETY_MS})})(window,document)</script>`;
+	`<script>(function(w,d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement,t=e.querySelector('span'),a=[];function x(){var c=h.getAttribute('data-intro'),m=d.querySelector('meta[name=theme-color]');e&&e.remove();e=null;w.__tlIntro=void 0;c&&m&&m.content=='#141413'&&(m.content=c);h.removeAttribute('data-intro');h.style.removeProperty('--tl-intro-u');h.style.removeProperty('--tl-intro-dy')}if(!h.hasAttribute('data-intro'))return x();w.__tlIntro=function(l,o){var i=a.indexOf(l);o?i<0&&a.push(l):i>=0&&a.splice(i,1);t.textContent=a.length?a[a.length-1]:'${INTRO_READY}'};e.addEventListener('animationend',function(v){v.target==e&&v.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);setTimeout(x,${INTRO_SAFETY_MS})})(window,document)</script>`;

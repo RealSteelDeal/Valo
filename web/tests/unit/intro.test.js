@@ -25,7 +25,9 @@ test('Bildmarke und Farben wie das App-Icon und das Startbild (Studio dunkel, 30
 	assert.ok(icon.includes('d="M328 512H404L452 400L528 640L580 512H696"'), 'gleiche Linie wie das App-Icon');
 	assert.ok(INTRO_BODY.includes('viewBox="168 352 688 320"'), 'Ausschnitt = MARK_BOX');
 	assert.match(INTRO_STYLE, /background:#141413/);
-	assert.match(INTRO_STYLE, /#tl-intro \.m\{[^}]*width:30vmin/);
+	assert.match(INTRO_STYLE, /#tl-intro \.m\{[^}]*width:calc\(30\*var\(--u\)\)/);
+	assert.match(INTRO_STYLE, /#tl-intro\{display:none;--u:var\(--tl-intro-u,1vmin\);--dy:var\(--tl-intro-dy,0px\)\}/);
+	assert.doesNotMatch(INTRO_STYLE.replace('--tl-intro-u,1vmin', ''), /vmin/, 'alle Maße über --u');
 });
 
 test('Linie mit geradem Ende vor den Scheiben, Puls darunter', () => {
@@ -41,19 +43,27 @@ test('mit Wortmarke VALO wie Wordmark.svelte', () => {
 	assert.ok(INTRO_BODY.includes(`<svg class="w" viewBox="0 -700 1850 700"><path fill="#f7f7f7" d="${wm}"/>`));
 });
 
-function head({ standalone = false, iosStandalone, seen = false, storageThrows = false } = {}) {
+function head({ standalone = false, iosStandalone, seen = false, storageThrows = false, screen = { width: 393, height: 852 }, inner = [393, 852], theme = '#fcfcfc' } = {}) {
 	const attrs = new Map();
+	const style = new Map();
+	const meta = theme === null ? null : { content: theme };
 	const store = new Map(seen ? [[INTRO_KEY, '1']] : []);
 	const win = {
 		matchMedia: (q) => { assert.equal(q, '(display-mode: standalone)'); return { matches: standalone }; },
 		navigator: iosStandalone === undefined ? {} : { standalone: iosStandalone },
+		screen,
+		innerWidth: inner[0],
+		innerHeight: inner[1],
 		sessionStorage: storageThrows
 			? { getItem() { throw new Error('blockiert'); } }
 			: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
 	};
-	const ctx = vm.createContext({ window: win, document: { documentElement: { setAttribute: (k, v) => attrs.set(k, v) } } });
-	vm.runInContext(INTRO_HEAD, ctx);
-	return { shown: attrs.has('data-intro'), store };
+	const document = {
+		querySelector: (q) => { assert.equal(q, 'meta[name=theme-color]'); return meta; },
+		documentElement: { setAttribute: (k, v) => attrs.set(k, v), style: { setProperty: (k, v) => style.set(k, v) } }
+	};
+	vm.runInContext(INTRO_HEAD, vm.createContext({ window: win, document }));
+	return { shown: attrs.has('data-intro'), store, attrs, style, meta };
 }
 
 test('nur in der installierten Web-App und einmal je Sitzung', () => {
@@ -67,11 +77,13 @@ test('nur in der installierten Web-App und einmal je Sitzung', () => {
 	assert.equal(head({ standalone: true, storageThrows: true }).shown, false, 'Speicher gesperrt: lieber nichts');
 });
 
-function body(shown) {
+function body(shown, { theme = '#141413', before = '#fcfcfc' } = {}) {
 	const listeners = {};
 	const timers = [];
 	let removed = false;
-	const attrs = new Set(shown ? ['data-intro'] : []);
+	const attrs = new Map(shown ? [['data-intro', before]] : []);
+	const style = new Map([['--tl-intro-u', '3.93px'], ['--tl-intro-dy', '-29.5px']]);
+	const meta = { content: theme };
 	const span = { textContent: INTRO_LOADING };
 	const el = { remove: () => { removed = true; }, addEventListener: (t, f) => { listeners[t] = f; }, querySelector: (q) => { assert.equal(q, 'span'); return span; } };
 	const win = {};
@@ -79,12 +91,18 @@ function body(shown) {
 		window: win,
 		document: {
 			getElementById: (id) => { assert.equal(id, INTRO_ID); return el; },
-			documentElement: { hasAttribute: (k) => attrs.has(k), removeAttribute: (k) => attrs.delete(k) }
+			querySelector: (q) => { assert.equal(q, 'meta[name=theme-color]'); return meta; },
+			documentElement: {
+				hasAttribute: (k) => attrs.has(k),
+				getAttribute: (k) => attrs.get(k) ?? null,
+				removeAttribute: (k) => attrs.delete(k),
+				style: { removeProperty: (k) => style.delete(k) }
+			}
 		},
 		setTimeout: (f, ms) => timers.push({ f, ms })
 	});
 	vm.runInContext(INTRO_BODY.match(/<script>([\s\S]*)<\/script>/)[1], ctx);
-	return { el, win, span, listeners, timers, removed: () => removed, attrs };
+	return { el, win, span, listeners, timers, removed: () => removed, attrs, style, meta };
 }
 
 test('räumt auf: sofort ohne Anzeige, sonst nach dem Ausblenden, beim Antippen und spätestens nach dem Sicherheits-Timer', () => {
@@ -113,6 +131,40 @@ test('räumt auf: sofort ohne Anzeige, sonst nach dem Ausblenden, beim Antippen 
 	assert.ok(INTRO_SAFETY_MS > INTRO_MS);
 	late.timers[0].f();
 	assert.ok(late.removed());
+});
+
+test('steht wie das Startbild: Mitte des Bildschirms, Maß der kurzen Kante, Statusleiste dunkel', () => {
+	// iPhone 15, Statusleiste „default“: Fenster 59 pt niedriger als der Bildschirm, Mitte 29,5 pt höher
+	const a = head({ standalone: true, inner: [393, 793] });
+	assert.equal(a.style.get('--tl-intro-dy'), '-29.5px');
+	assert.equal(a.style.get('--tl-intro-u'), '3.93px');
+	assert.equal(a.meta.content, '#141413', 'Statusleiste wie das Startbild');
+	assert.equal(a.attrs.get('data-intro'), '#fcfcfc', 'bisherige Farbe gemerkt');
+
+	// Fenster = Bildschirm (Statusleiste über dem Inhalt): nichts zu verschieben
+	assert.equal(head({ standalone: true }).style.get('--tl-intro-dy'), '0px');
+	// Querformat (iPad): Bildschirm meldet Hochformat-Maße
+	const q = head({ standalone: true, screen: { width: 820, height: 1180 }, inner: [1180, 796] });
+	assert.equal(q.style.get('--tl-intro-dy'), '-12px');
+	assert.equal(q.style.get('--tl-intro-u'), '8.2px');
+	// Fenster passt nicht zum Bildschirm (geteilte Ansicht, Zoom): Fenstermitte und vmin
+	assert.equal(head({ standalone: true, inner: [320, 700] }).style.size, 0);
+	assert.equal(head({ standalone: true, inner: [393, 600] }).style.size, 0);
+	// ohne Anzeige nichts angefasst; ohne Meta kein Fehler
+	const off = head({ inner: [393, 793] });
+	assert.equal(off.meta.content, '#fcfcfc');
+	assert.equal(off.style.size, 0);
+	assert.equal(head({ standalone: true, theme: null }).shown, true);
+
+	// Aufräumen: Farbe der Darstellung zurück, Maße weg
+	const b = body(true);
+	b.listeners.pointerdown();
+	assert.equal(b.meta.content, '#fcfcfc');
+	assert.equal(b.style.size, 0);
+	// hat die Darstellung inzwischen selbst umgefärbt, bleibt ihre Farbe
+	const c = body(true, { theme: '#0c0d19' });
+	c.listeners.pointerdown();
+	assert.equal(c.meta.content, '#0c0d19');
 });
 
 test('Ladezeile nennt den zuletzt begonnenen offenen Schritt, ohne offenen „Bereit“', async () => {
