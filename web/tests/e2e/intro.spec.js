@@ -2,7 +2,8 @@ import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
 
 // Startanimation „Glut“ (src/lib/intro.js): nur in der installierten Web-App, einmal je Sitzung, beginnt im Bild des
-// statischen Startbilds, verschwindet von selbst bzw. beim Antippen, reduziert nur Ausblenden.
+// statischen Startbilds, bleibt bis die App bereit ist (mindestens INTRO_MIN_MS), verschwindet dann bzw. beim Antippen,
+// reduziert nur Ausblenden.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
@@ -40,7 +41,9 @@ test('installiert: beginnt im Startbild, Puls, Name und Ladezeile, danach weg; b
 	expect(Math.abs(first.cx - vp.width / 2)).toBeLessThan(2);
 	expect(Math.abs(first.cy - vp.height / 2)).toBeLessThan(2);
 	expect(Math.abs(first.w - 0.3 * Math.min(vp.width, vp.height))).toBeLessThan(0.3 * vp.width * 0.08);
-	expect(await introAnimations(page)).toEqual(expect.arrayContaining(['tl-intro-out', 'tl-intro-run', 'tl-intro-up']));
+	expect(await introAnimations(page)).toEqual(expect.arrayContaining(['tl-intro-run', 'tl-intro-up']));
+	// Ausblenden erst, wenn die App bereit ist, nicht nach fester Zeit
+	expect(await introAnimations(page)).not.toContain('tl-intro-out');
 	// Wortmarke unter der Marke, Ladezeile darunter; meldet am Ende „Bereit“, wenn die App alles geladen hat
 	const pos = await page.evaluate(() => {
 		const b = (s) => document.querySelector(`#tl-intro ${s}`).getBoundingClientRect();
@@ -48,10 +51,10 @@ test('installiert: beginnt im Startbild, Puls, Name und Ladezeile, danach weg; b
 	});
 	expect(pos.w).toBeGreaterThan(pos.m - 4);
 	expect(pos.t).toBeGreaterThan(pos.wb);
-	await expect(page.locator('#tl-intro .t span').first()).toHaveText('Bereit', { timeout: 1500 });
+	await expect(page.locator('#tl-intro .t span').first()).toHaveText('Bereit', { timeout: 4000 });
 	// Darunter lädt die App ohne zu warten
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 3000 });
+	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 6000 });
 	expect(await page.evaluate(() => document.documentElement.hasAttribute('data-intro'))).toBe(false);
 	expect(await introAnimations(page)).toEqual([]);
 
@@ -105,7 +108,7 @@ test('Bewegung reduzieren: nichts bewegt sich, die Fläche blendet nur aus', asy
 	await start(page);
 	await page.goto('/');
 	await page.waitForFunction(() => window.__intro);
-	expect(await introAnimations(page)).toEqual(['tl-intro-out']);
+	expect(await introAnimations(page)).toEqual([]);
 	expect(await page.evaluate(() => getComputedStyle(document.querySelector('#tl-intro svg.m')).transform)).toBe('none');
-	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 3000 });
+	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 6000 });
 });

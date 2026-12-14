@@ -10,7 +10,7 @@
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
 	import { refreshAuth, onAuthLost, leaveIfGone, GONE_URL } from '$lib/accountApi';
-	import { introTrack, INTRO_STEP } from '$lib/intro';
+	import { introTrack, introBooted, INTRO_STEP } from '$lib/intro';
 	import { stopRecording } from '$lib/hr';
 	import { applyNative, syncColorCache } from '$lib/appearance';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
@@ -170,6 +170,7 @@
 			refreshConsent();
 			if (pb.authStore.isValid) persistStorage();
 			const uploaded = introTrack(INTRO_STEP.sync, flush());
+			introBooted();
 			flushActivities();
 			flushPhotosIfWaiting();
 			syncUserFields();
