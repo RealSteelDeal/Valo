@@ -1,0 +1,57 @@
+<!--
+	Laufende Einheit geräteübergreifend (Konzept docs/konzepte/einheit-geraete.md): Rückfrage, wenn beide Geräte dieselbe
+	Stelle ohne Netz verschieden geändert haben bzw. die Einheit anderswo schon gespeichert wurde, und der Hinweis, wenn
+	eine hier geöffnete Einheit anderswo gespeichert wurde. Einmal im Layout. Hauptaktion = der neuere bzw. sichere Stand
+	(G); Schließen ohne Wahl fragt beim nächsten Vordergrund erneut (`snoozeConflict`), nichts geht verloren.
+-->
+<script>
+	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import BottomSheet from './BottomSheet.svelte';
+	import { holder } from './gesture.js';
+	import { live } from './live.svelte.js';
+	import { liveSync, resolveConflict, snoozeConflict, ownDevice } from './liveSync.svelte.js';
+	import { conflictText, clockOf, onDevice } from './liveMerge.js';
+
+	let busy = $state(false);
+	const keep = holder();
+	const keepGone = holder();
+	const c = $derived(liveSync.conflict && !liveSync.snoozed ? liveSync.conflict : null);
+	const view = $derived(keep(c ? conflictText(c.kind, { device: c.cur?.device, own: ownDevice(), at: clockOf(c.cur?.updated), name: c.cur?.state?.plan?.name || '' }) : null));
+	// Nur auf der Einheit-Seite: dort verschwindet die Einheit unter den Fingern; anderswo genügt die Startseite.
+	const gone = $derived(liveSync.endedElsewhere && page.url.pathname.startsWith('/einheit') ? liveSync.endedElsewhere : null);
+	const goneView = $derived(keepGone(gone ? { text: `Diese Einheit wurde ${onDevice(gone.device, ownDevice())}${gone.at ? ` um ${gone.at}` : ''} gespeichert oder verworfen.` } : null));
+
+	async function choose(choice) {
+		busy = true;
+		try { await resolveConflict(choice); } finally { busy = false; }
+		if (!live.s && page.url.pathname.startsWith('/einheit')) goto('/');
+	}
+	function leave() {
+		liveSync.endedElsewhere = null;
+		goto('/');
+	}
+	$effect(() => {
+		// Hinweis gilt nur für den Moment: außerhalb der Einheit-Seite verfällt er.
+		if (liveSync.endedElsewhere && !page.url.pathname.startsWith('/einheit')) liveSync.endedElsewhere = null;
+	});
+</script>
+
+<BottomSheet open={!!c} onclose={snoozeConflict} title={view?.title || ''} class="tl-confirm">
+	{#if view}
+		<p class="text">{view.text}</p>
+		<button class="primary" disabled={busy} onclick={() => choose('remote')} data-live="remote">{view.primary}</button>
+		<button class="secondary" disabled={busy} onclick={() => choose('local')} data-live="local">{view.secondary}</button>
+	{/if}
+</BottomSheet>
+
+<BottomSheet open={!!gone && !c} onclose={leave} title="Einheit schon gespeichert" class="tl-confirm">
+	{#if goneView}
+		<p class="text">{goneView.text}</p>
+		<button class="primary" onclick={leave}>Zur Startseite</button>
+	{/if}
+</BottomSheet>
+
+<style>
+	.text { margin: 0; font-size: var(--fs-lg); line-height: 1.45; }
+</style>

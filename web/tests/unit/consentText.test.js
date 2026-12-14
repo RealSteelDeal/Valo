@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '13.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '14.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -394,7 +394,6 @@ test('Rechte: Export der Fotos wie exportFields.body_photos beschrieben (A39)', 
 
 test('Fassung 12 (13. 12. 2026, Sicherung außerhalb): Cloudflare als Empfänger, nur verschlüsselt, keine neuen Daten', () => {
 	assert.ok(POLICY_VERSION >= 12);
-	assert.equal(POLICY_DATE, '2026-12-13');
 	const c = POLICY_CHANGES[12].join(' ');
 	assert.match(c, /^Neu: Sicherungen auch außerhalb des Servers\./);
 	assert.match(c, /verschlüsselt jede Sicherung, bevor/);
@@ -410,8 +409,7 @@ test('Fassung 12 (13. 12. 2026, Sicherung außerhalb): Cloudflare als Empfänger
 });
 
 test('Fassung 13 (13. 12. 2026, Passkeys W2): Schlüssel, Name und letzte Benutzung am Konto, Export ohne Schlüssel', () => {
-	assert.equal(POLICY_VERSION, 13);
-	assert.equal(POLICY_DATE, '2026-12-13');
+	assert.ok(POLICY_VERSION >= 13);
 	const c = POLICY_CHANGES[13].join(' ');
 	assert.match(c, /^Neu: Anmelden mit Passkey/);
 	assert.match(c, /Gesicht oder Fingerabdruck verlassen dein Gerät nie/);
@@ -423,4 +421,24 @@ test('Fassung 13 (13. 12. 2026, Passkeys W2): Schlüssel, Name und letzte Benutz
 	const go = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
 	assert.match(go, /"passkeys":\s*\{[^}]*"name"[^}]*\}/);
 	assert.doesNotMatch(/"passkeys":\s*\{[^}]*\}/.exec(go)[0], /cred_id|"data"/);
+});
+
+test('Fassung 14 (14. 12. 2026, laufende Einheit geräteübergreifend): Stand am Server, Geräteart, Ende, Export, Löschen', () => {
+	assert.equal(POLICY_VERSION, 14);
+	assert.equal(POLICY_DATE, '2026-12-14');
+	const c = POLICY_CHANGES[14].join(' ');
+	assert.match(c, /^Neu: Eine laufende Einheit auf einem anderen Gerät fortsetzen\./);
+	assert.match(c, /unverschlüsselt wie deine gespeicherten Einheiten/);
+	assert.match(c, /Art des Geräts/);
+	assert.match(c, /Kennungen der letzten 20 beendeten Einheiten/);
+	assert.match(c, /im Datenexport und wird mit dem Konto gelöscht/);
+	assert.match(c, /Ohne deine Einwilligung bleibt die laufende Einheit nur auf dem Gerät/);
+	assert.doesNotMatch(c, /→/, 'keine Pfeilketten (Wortliste U3)');
+	assert.match(DATA_CATEGORIES.find((d) => d.title === 'Trainings').text, /die laufende Einheit, solange sie läuft/);
+	assert.match(ENCRYPTION.join(' '), /und die laufende Einheit, solange sie läuft/, 'ehrlich: unverschlüsselt');
+	// Grenze wie MaxEnded in backend/live, Export wie exportFields.live_sessions (ohne wid)
+	const live = readFileSync(new URL('../../../backend/live/live.go', import.meta.url), 'utf8');
+	assert.match(live, /MaxEnded\s*=\s*20\b/);
+	const go = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
+	assert.doesNotMatch(/"live_sessions":\s*\{[^}]*\}/.exec(go)[0], /"wid"/);
 });

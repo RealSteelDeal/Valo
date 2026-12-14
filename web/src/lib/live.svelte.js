@@ -2,6 +2,8 @@
 // oder ein Funkloch nichts kaputt machen. Zeiten werden aus Zeitstempeln
 // berechnet, nicht hochgezählt – so laufen sie auch im Hintergrund weiter.
 // Der Plan wird beim Start kopiert (s.plan); die Einheit liest danach nur diese Kopie.
+// Geräteübergreifend (liveSync.svelte.js): `s.sid` kennzeichnet die Einheit; jede Änderung (`persist`) und das Ende
+// (`discardSession`) melden sich bei den Empfängern aus `onLive`, ein Stand von einem anderen Gerät kommt über `replaceLive`.
 
 import { sessionPlan, legacySessionPlan } from './data.js';
 import { cutPlan, changeText } from './budget.js';
@@ -15,12 +17,35 @@ const load = () => {
 
 export const live = $state({ s: typeof localStorage !== 'undefined' ? load() : null });
 
-export function persist() {
+function save() {
 	try {
 		if (live.s) localStorage.setItem(KEY, JSON.stringify(live.s));
 		else localStorage.removeItem(KEY);
 	} catch { /* voll oder gesperrt */ }
 }
+
+const hooks = { change: null, end: null };
+/** Empfänger für Änderungen (`change()`) und das Ende einer Einheit (`end(sid)`); liveSync.svelte.js trägt sich ein. */
+export function onLive({ change = null, end = null } = {}) {
+	hooks.change = change;
+	hooks.end = end;
+}
+
+export function persist() {
+	// Laufende Einheit eines älteren Stands bekommt ihre Kennung beim ersten Speichern (vor dem Schreiben, sonst neu je Laden)
+	if (live.s && !live.s.sid) live.s.sid = newSid(live.s.startedAt);
+	save();
+	if (live.s) hooks.change?.();
+}
+
+/** Stand eines anderen Geräts übernehmen (null = dort beendet), ohne ihn wieder als eigene Änderung zu melden. */
+export function replaceLive(state) {
+	live.s = state;
+	save();
+}
+
+/** Kennung einer laufenden Einheit, Form wie `newClientId` in outbox.js (Startzeit + Zufall). */
+export const newSid = (startedIso) => String(startedIso).replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
 
 /**
  * routine: Vorlage aus dem Katalog; `phaseKey` nur für Vorlagen im Format 1 (Phasen).
@@ -39,11 +64,13 @@ export function startSession(routine, catalog, phaseKey = 'a', { budget = null }
 		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText), skip: Object.keys(cut.skip) };
 		skip = cut.skip;
 	}
+	const startedAt = new Date().toISOString();
 	live.s = {
+		sid: newSid(startedAt),
 		tplKey: routine.key,
 		plan,
 		skip,
-		startedAt: new Date().toISOString(),
+		startedAt,
 		clock: { acc: 0, since: Date.now() },
 		inputs: {},
 		sets: {},
@@ -67,8 +94,10 @@ export function ensurePlan(s, catalog) {
 }
 
 export function discardSession() {
+	const sid = live.s?.sid || '';
 	live.s = null;
-	persist();
+	save();
+	hooks.end?.(sid);
 }
 
 export const elapsedSec = (clock, now) => Math.round(clock.acc + (clock.since ? (now - clock.since) / 1000 : 0));

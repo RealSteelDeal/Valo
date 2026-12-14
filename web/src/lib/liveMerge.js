@@ -1,0 +1,184 @@
+// Laufende Einheit geräteübergreifend (Konzept docs/konzepte/einheit-geraete.md; rein): Zusammenführen zweier Stände
+// derselben Einheit gegen den zuletzt gemeinsamen Stand (`base`), Geräteart und Texte.
+//
+// Zusammengeführt wird je oberstem Schlüssel von `tl-live`, bei den Sammlungen je Übung (`MAP_KEYS`, z. B.
+// `sets[itemId]`) bzw. je Feld (`fin`). Hat nur ein Gerät etwas geändert, gilt dessen Änderung. Haben beide dieselbe
+// Stelle verschieden geändert, entscheidet bei den flüchtigen Teilen (`VOLATILE`: Schritt, Pause, Uhr, Timer) still der
+// neuere Stand (G), bei allem anderen (Sätze, Häkchen, Eingaben, Abschluss …) fragt die App (Entscheidung Lukas
+// 14. 12. 2026: „Nur wenn beide ohne Netz geändert haben, fragt die App, welcher Stand gilt“).
+
+/** Teile, die sich beim Bedienen von selbst ändern; bei Streit gilt der neuere Stand ohne Rückfrage (G). */
+export const VOLATILE = new Set(['step', 'rest', 'clock', 'timers']);
+/** Gerätegebunden (Pulsgurt-Aufzeichnung): geht nie an den Server, jedes Gerät behält seinen Wert. */
+export const DEVICE_ONLY = new Set(['hr']);
+/** Höchstalter einer laufenden Einheit, die ein anderes Gerät still übernimmt (G: länger dauert keine Einheit). */
+export const ADOPT_MAX_MS = 24 * 3600 * 1000;
+/** Sammlungen, die je Schlüssel (Übung bzw. Feld) zusammengeführt werden. */
+export const MAP_KEYS = new Set(['sets', 'warm', 'inputs', 'checks', 'timers', 'skip', 'swaps', 'fin', 'dur']);
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Gleichheit über JSON (Stände kommen aus JSON; Reihenfolge der Schlüssel egal). */
+export function same(a, b) {
+	if (a === b) return true;
+	if (a == null || b == null) return a == null && b == null;
+	if (typeof a !== 'object' || typeof b !== 'object') return false;
+	if (Array.isArray(a) !== Array.isArray(b)) return false;
+	if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+	const ka = Object.keys(a).filter((k) => a[k] !== undefined);
+	const kb = Object.keys(b).filter((k) => b[k] !== undefined);
+	return ka.length === kb.length && ka.every((k) => same(a[k], b[k]));
+}
+
+function pick3(base, local, remote) {
+	if (same(local, base)) return { v: remote };
+	if (same(remote, base) || same(local, remote)) return { v: local };
+	return { clash: true };
+}
+
+/**
+ * Drei-Wege-Zusammenführung. `prefer` = 'local' | 'remote' entscheidet echte Konflikte; ohne `prefer` bleiben sie offen
+ * (`conflicts` = Pfade wie „sets.ex1“), der Stand nimmt dort vorläufig den eigenen Wert. `remoteNewer` entscheidet die
+ * flüchtigen Teile. Ohne `base` (unbekannter gemeinsamer Stand) zählt jeder Unterschied als Änderung beider.
+ * → { state, conflicts }
+ */
+export function mergeLive(base, local, remote, { prefer = null, remoteNewer = true } = {}) {
+	const b = isObj(base) ? base : {};
+	const out = {};
+	const conflicts = [];
+	const keys = new Set([...Object.keys(local || {}), ...Object.keys(remote || {})]);
+	const take = (path, volatile, l, r) => {
+		if (volatile) return remoteNewer ? r : l;
+		if (prefer === 'remote') return r;
+		if (prefer !== 'local') conflicts.push(path);
+		return l;
+	};
+	for (const k of keys) {
+		const l = local?.[k], r = remote?.[k], o = b[k];
+		if (DEVICE_ONLY.has(k)) { if (l !== undefined) out[k] = l; continue; }
+		const top = pick3(o, l, r);
+		if (!top.clash) { if (top.v !== undefined) out[k] = top.v; continue; }
+		if (MAP_KEYS.has(k) && (isObj(l) || l == null) && (isObj(r) || r == null)) {
+			const sub = {};
+			const lo = l || {}, ro = r || {}, oo = isObj(o) ? o : {};
+			for (const j of new Set([...Object.keys(lo), ...Object.keys(ro)])) {
+				const one = pick3(oo[j], lo[j], ro[j]);
+				const v = one.clash ? take(`${k}.${j}`, VOLATILE.has(k), lo[j], ro[j]) : one.v;
+				if (v !== undefined) sub[j] = v;
+			}
+			out[k] = sub;
+			continue;
+		}
+		const v = take(k, VOLATILE.has(k), l, r);
+		if (v !== undefined) out[k] = v;
+	}
+	return { state: out, conflicts };
+}
+
+/** Hat sich gegenüber `base` mehr als das Flüchtige geändert? Ohne `base` zählt jeder Stand mit Eingaben. */
+export function dataChanged(base, cur) {
+	if (!cur) return false;
+	for (const k of new Set([...Object.keys(cur), ...Object.keys(base || {})])) {
+		if (VOLATILE.has(k) || DEVICE_ONLY.has(k)) continue;
+		if (!same(base?.[k], cur[k])) return true;
+	}
+	return false;
+}
+
+/** Grobe Geräteart für Texte („vom iPad“), ohne Kennung des Geräts. iPadOS meldet sich als Mac mit Touch. */
+export function deviceLabel(ua = '', touchPoints = 0) {
+	if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'iPad';
+	if (/iPhone|iPod/.test(ua)) return 'iPhone';
+	if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android-Handy' : 'Android-Tablet';
+	return 'Computer';
+}
+
+/** „vom iPad“, gleiche Art wie hier: „von deinem anderen iPhone“, unbekannt: „von einem anderen Gerät“. */
+export function fromDevice(label, own) {
+	if (!label) return 'von einem anderen Gerät';
+	if (label === own) return `von deinem anderen ${label}`;
+	return `vom ${label}`;
+}
+
+/** „auf dem iPad“, gleiche Art: „auf deinem anderen iPhone“. */
+export function onDevice(label, own) {
+	if (!label) return 'auf einem anderen Gerät';
+	if (label === own) return `auf deinem anderen ${label}`;
+	return `auf dem ${label}`;
+}
+
+/** Uhrzeit „12:43“ (de-AT) eines ISO- bzw. PocketBase-Zeitpunkts, sonst ''. */
+export function clockOf(at) {
+	const t = Date.parse(String(at || '').replace(' ', 'T'));
+	if (Number.isNaN(t)) return '';
+	return new Date(t).toLocaleTimeString('de-AT', { hour: 'numeric', minute: '2-digit' });
+}
+
+/** Texte des Konflikt-Sheets je Art (`both` | `ended` | `other`). */
+export function conflictText(kind, { device = '', own = '', at = '', name = '' } = {}) {
+	const from = fromDevice(device, own);
+	const on = onDevice(device, own);
+	const when = at ? ` (${at})` : '';
+	if (kind === 'ended') {
+		return {
+			title: 'Einheit schon gespeichert',
+			text: `Diese Einheit wurde ${on}${when} gespeichert oder verworfen. Was du hier seither eingetragen hast, fehlt dort. Behältst du sie hier, entsteht eine zweite Einheit mit allen Sätzen von hier.`,
+			primary: 'Hier verwerfen',
+			secondary: 'Als zweite Einheit behalten'
+		};
+	}
+	if (kind === 'other') {
+		return {
+			title: 'Zwei Einheiten laufen',
+			text: `${on[0].toUpperCase()}${on.slice(1)} läuft${at ? ` seit ${at}` : ''} auch eine Einheit${name ? ` („${name}“)` : ''}. Es kann nur eine laufen; die andere wird verworfen.`,
+			primary: 'Die andere fortsetzen',
+			secondary: 'Diese hier behalten'
+		};
+	}
+	return {
+		title: 'Auf zwei Geräten geändert',
+		text: `Diese Einheit wurde ohne Netz auch ${on}${when} geändert, teils an denselben Übungen. Alles andere ist schon zusammengeführt.`,
+		primary: `Stand ${from} nehmen`,
+		secondary: 'Stand von diesem Gerät behalten'
+	};
+}
+
+/**
+ * Abgleich entscheiden (rein): `local` = laufende Einheit hier (oder null), `m` = `tl-live-sync`, `cur` = Stand am
+ * Server (GET /api/live bzw. `current` eines 409). → { do, kind?, state?, meta? }
+ *   none | adopt (Stand des anderen Geräts übernehmen) | drop (dort beendet, hier nichts eingetragen: still entfernen)
+ *   | push (hochladen auf `cur.rev`) | merged (zusammengeführt: `state` übernehmen, `meta.dirty` → hochladen)
+ *   | conflict (`kind` both | ended | other: fragen).
+ * `meta` = Änderung an `tl-live-sync`, die vorher gilt (z. B. eigener Schreibvorgang kam an, nur die Antwort nicht).
+ */
+export function planSync(local, m, cur, now = Date.now()) {
+	const ended = Array.isArray(cur?.ended) ? cur.ended : [];
+	const stale = Array.isArray(cur?.stale) ? cur.stale : [];
+	let meta = null;
+	let mm = m;
+	if (m.pending && cur.wid === m.pending.wid && cur.sid === m.sid) {
+		meta = { rev: cur.rev, base: m.pending.state, pending: null, dirty: !same(m.pending.state, local) };
+		mm = { ...m, ...meta };
+	}
+	const out = (r) => (meta ? { ...r, meta: { ...meta, ...(r.meta || {}) } } : r);
+	if (!local) {
+		const known = [...(mm.ended || []), ...(mm.gone || [])];
+		const age = now - Date.parse(cur.state?.startedAt || '');
+		const fresh = cur.state && cur.sid && !ended.includes(cur.sid) && !known.includes(cur.sid) && age < ADOPT_MAX_MS;
+		return out({ do: fresh ? 'adopt' : 'none' });
+	}
+	const mine = mm.sid === local.sid;
+	const base = mine ? mm.base : null;
+	// Auf einem älteren Stand beendet (`stale`): Was hier steht, fehlt der gespeicherten Einheit womöglich → fragen.
+	if (ended.includes(local.sid)) return out(stale.includes(local.sid) || dataChanged(base, local) ? { do: 'conflict', kind: 'ended' } : { do: 'drop' });
+	if (cur.state && cur.sid === local.sid) {
+		if (mine && cur.rev === mm.rev) return out({ do: mm.dirty ? 'push' : 'none' });
+		// Übernehmen nur ohne eigene Eingaben seit dem letzten Abgleich (auch nicht gemeldete, z. B. ein Feld mit Fokus)
+		if (mine && !mm.dirty && !dataChanged(base, local)) return out({ do: 'adopt' });
+		const merged = mergeLive(base, local, cur.state);
+		if (merged.conflicts.length) return out({ do: 'conflict', kind: 'both' });
+		return out({ do: 'merged', state: merged.state, meta: { sid: local.sid, rev: cur.rev, base: cur.state, dirty: !same(merged.state, cur.state) } });
+	}
+	if (cur.state && cur.sid) return out({ do: 'conflict', kind: 'other' });
+	return out({ do: 'push' });
+}
