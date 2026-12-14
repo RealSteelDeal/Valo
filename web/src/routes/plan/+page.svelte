@@ -596,11 +596,11 @@
 		<!-- Erst die Entscheidung „Starten mit“ (Ebene 2), darunter Name bzw. A/B-Namen. Beide liegen übereinander in einer
 		     Zelle, der nicht gewählte unsichtbar: Die Höhe bleibt beim Wechsel gleich, nichts springt unter dem Finger (Review E9) -->
 		<div class="cname">
-			<p class="abnames" class:off={!isAB} inert={!isAB}>Namen: {abNames.join(' und ')} – später umbenennbar.</p>
+			<p class="abnames" class:off={!isAB} inert={!isAB}>Legt „{abNames[0]}“ und „{abNames[1]}“ an. Umbenennen kannst du sie später.</p>
 			<label class:off={isAB} inert={isAB}>Name <input bind:value={cName} maxlength="60" placeholder="z. B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if !isAB && cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}
-		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : 'Anlegen'}</button>
+		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : isAB ? '2 Routinen anlegen' : 'Routine anlegen'}</button>
 	</form>
 </BottomSheet>
 
@@ -693,7 +693,7 @@
 	.abintro, .abnote { margin: 0; font-size: var(--fs-md); line-height: 1.4; }
 	.abchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.abchanges li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--card); }
-	.abday { width: 28px; flex: none; font: 600 18px var(--disp); color: var(--mute); }
+	.abday { width: 28px; flex: none; font: 600 var(--fs-2xl) var(--disp); color: var(--mute); }
 	.abtx { display: grid; gap: 2px; min-width: 0; }
 	.abline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
 	.abline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--mute); }

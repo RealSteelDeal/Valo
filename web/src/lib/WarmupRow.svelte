@@ -32,7 +32,7 @@
 	.wgrid { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
 	/* Leiser als die Arbeitssätze: gestrichelt, erfasst nur getönt */
 	.wset { min-height: 52px; flex-direction: column; gap: 0; padding: 4px; font-size: var(--fs-base); border: 2px dashed var(--line); background: transparent; color: var(--ink); }
-	.wset small { font: 500 12px var(--font-sans); color: var(--mute); overflow-wrap: anywhere; }
+	.wset small { font: 500 var(--fs-xs) var(--font-sans); color: var(--mute); overflow-wrap: anywhere; }
 	.wset[aria-pressed='true'] { border-style: solid; border-color: transparent; background: var(--soft); color: var(--ink); }
 	.wset :global(svg) { width: 15px; height: 15px; vertical-align: -2px; margin-right: 3px; color: var(--success-ink); }
 </style>

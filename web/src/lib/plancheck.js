@@ -293,7 +293,7 @@ function weekFindings(ctx, volume, cardio, byKey) {
 			item('one_day', {
 				title: 'Nur 1× Kraft',
 				text: 'Leitlinien nennen mindestens 2 Tage. Mit 1 Einheit pro Woche lassen sich Kraft und Muskel zumindest halten.',
-				data: { lines: ['Kraft im Wochenplan (ohne Bonus): 1×'], note: 'Bei Älteren reicht das zum Halten eventuell nicht, dort eher 2 Einheiten.' }
+				data: { lines: ['Kraft im Wochenplan (ohne Bonus): 1×'], note: 'Für Ältere kann das zum Halten zu wenig sein, dort eher 2 Einheiten.' }
 			})
 		);
 	if (kd >= 2) {

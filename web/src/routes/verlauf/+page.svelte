@@ -191,6 +191,12 @@
 	const volTeaserText = $derived.by(() => {
 		const withSoll = volume.rows.filter((r) => r.soll > 0);
 		if (!withSoll.length) return 'Diese Woche und Ø der letzten Wochen';
+		// Solange diese Woche noch kein Satz liegt, sagt „0 von 6“ nichts: dann der Schnitt der letzten Wochen (V49)
+		const hasAvg = withSoll.some((r) => r.avg > 0);
+		if (!withSoll.some((r) => r.ist > 0) && hasAvg) {
+			const reachedAvg = withSoll.filter((r) => (r.avg || 0) >= r.soll).length;
+			return `Ø ${volume.avgWeeks} ${volume.avgWeeks === 1 ? 'Woche' : 'Wochen'}: ${reachedAvg} von ${withSoll.length} Gruppen auf Soll`;
+		}
 		const reached = withSoll.filter((r) => (r.ist || 0) >= r.soll).length;
 		return `Diese Woche ${reached} von ${withSoll.length} Gruppen auf Soll`;
 	});
@@ -244,7 +250,7 @@
 	const fmtShort = (d) => d.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' });
 	const journeyKpis = (r) => [
 		...(r.single ? [] : [{ key: 'start', label: r.start.estimated ? 'Anfang · geschätzt' : 'Anfang', ...metricParts(r.key, r.start.value), lines: [fmtShort(r.start.date)] }]),
-		{ key: 'today', label: 'Zuletzt', ...metricParts(r.key, r.today.value), lines: [r.single ? fmtShort(r.today.date) : `${fmtShort(r.today.date)} · ${changeText(r)}`] },
+		{ key: 'today', label: 'Zuletzt', ...metricParts(r.key, r.today.value), lines: [r.single ? fmtShort(r.today.date) : `${fmtShort(r.today.date)} · ${changeText(r)} seit Anfang`] },
 		{ key: 'goal', label: r.goal.basis === 'hold' ? 'Ziel · halten' : `Ziel · ${GOAL_WEEKS}\u00a0Wochen`, ...metricParts(r.key, r.goal.value), lines: [r.goal.basis === 'trend' ? 'aus deinem Trend' : r.goal.basis === 'hold' ? '' : 'Annahme'] }
 	];
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);
@@ -265,7 +271,7 @@
 			const unit = (FOCUS_UNITS[g] || []).length > 1 ? `${muscleLabel(avg.focus[g]?.unit?.[0])} ` : '';
 			return `Schwerpunkt ${label}: ${unit}im Schnitt ${fmtSets(avg.focus[g]?.sets || 0)} Sätze pro Woche in den letzten 4 abgeschlossenen Wochen. Für Muskelaufbau helfen etwa 10 [ACSM 2026].`;
 		});
-		return { rows: volumeRows({ soll, ist, avg }), labels: { name: 'Gruppe', soll: 'Soll', ist: 'diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` }, focusNotes };
+		return { rows: volumeRows({ soll, ist, avg }), avgWeeks: avg.weeks || 4, labels: { name: 'Gruppe', soll: 'Soll', ist: 'diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` }, focusNotes };
 	});
 	// Tipps: je Abschnitt höchstens einer, einmal gewählt, sobald die Daten da sind (Übung: je gewählter Übung).
 	let sectionTips = $state({ woche: null, schulter: null, ausdauer: null });
@@ -283,7 +289,8 @@
 		sectionTips = {
 			woche: pickTips(ctx, 'auswertung', { only: ['soll_missed', 'fatigue'] })[0] || null,
 			schulter: pickTips(ctx, 'auswertung', { only: ['shoulder_rise'] })[0] || null,
-			ausdauer: pickTips(ctx, 'auswertung', { only: ['cardio_values'] })[0] || null
+			// Im Segment „Ausdauer“ selbst kein Link auf genau diese Seite (V34)
+			ausdauer: ((t) => (t ? { ...t, link: null } : null))(pickTips(ctx, 'auswertung', { only: ['cardio_values'] })[0])
 		};
 	});
 	$effect(() => {
@@ -736,17 +743,11 @@
 						<div class="cchips" role="radiogroup" use:radioGroup aria-label="Gerät">
 							{#each cTabs as t (t.key)}<Chip checked={cDevice === t.key} onclick={() => { cDev = t.key; syncUrl(); }}><ActivityIcon key={t.key} />{t.label}</Chip>{/each}
 						</div>
-						<Segment options={PERIODS.map(([key, label]) => ({ key, label }))} value={cPeriod} label="Zeitraum" size="sm" onchange={(v) => (cPeriod = v)} />
-						{#if cMetrics.length > 1}
-							<div class="cchips" role="radiogroup" use:radioGroup aria-label="Wert">
-								{#each cMetrics as k (k)}<Chip checked={cKey === k} onclick={() => (cMetric = k)}>{CARDIO_METRICS[k].label}</Chip>{/each}
-							</div>
-						{/if}
 					</section>
 					{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, Stufe, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
 					{#if cJourney}
 						<section class="cjourney" data-testid="cardio-journey">
-							<h3>Von Anfang bis heute <span class="sub">seit {fmtDay(cJourney.first)} · {cJourney.count} {cJourney.count === 1 ? 'Teil' : 'Teile'}</span></h3>
+							<h3>Von Anfang bis heute <span class="sub">seit {fmtDay(cJourney.first)} · {cJourney.count}&nbsp;{cJourney.count === 1 ? 'Teil' : 'Teile'}</span></h3>
 							{#each cJourney.rows as r (r.key)}
 								<div class="jrow" data-metric={r.key} data-estimated={r.start.estimated ? '' : undefined}>
 									<div class="jhead">
@@ -768,6 +769,15 @@
 							{#if cJourney.estimated}<p class="mute jmin" data-testid="journey-note">„Geschätzt“ ist zurückgerechnet, nicht gemessen, und zählt nicht zu Bestwerten.</p>{/if}
 						</section>
 					{/if}
+					<!-- Wert und Zeitraum direkt am Diagramm statt als eigene Bedienzeilen oben (V10) -->
+					<div class="cctl">
+						{#if cMetrics.length > 1}
+							<div class="cchips" role="radiogroup" use:radioGroup aria-label="Wert">
+								{#each cMetrics as k (k)}<Chip checked={cKey === k} onclick={() => (cMetric = k)}>{CARDIO_METRICS[k].label}</Chip>{/each}
+							</div>
+						{/if}
+						<Segment options={PERIODS.map(([key, label]) => ({ key, label }))} value={cPeriod} label="Zeitraum" size="sm" onchange={(v) => (cPeriod = v)} />
+					</div>
 					{#if cSeries.length}
 						<section data-testid="cardio-chart">
 							<h3>{CARDIO_METRICS[cKey].title}</h3>
@@ -778,8 +788,9 @@
 								fmt={(v) => (CARDIO_METRICS[cKey].fmt ? CARDIO_METRICS[cKey].fmt(v) : fmtNum(v, CARDIO_METRICS[cKey].digits ?? 1))}
 							/>
 							<div class="facts">
-								<div><span class="k">Zuletzt</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value)}</b></div>
-								<div><span class="k">Dauer</span><b>{fmtNum(cTotals.minutes, 0)}&nbsp;min</b></div>
+								<!-- „Zuletzt“ nur, wenn „Von Anfang bis heute“ ihn nicht schon zeigt (V10) -->
+								{#if !cJourney?.rows.some((r) => r.key === cKey)}<div><span class="k">Zuletzt</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value)}</b></div>{/if}
+								<div><span class="k">{cPeriod ? `In ${cPeriod === '365' ? '1 Jahr' : `${cPeriod} Tagen`}` : 'Insgesamt'}</span><b>{fmtNum(cTotals.minutes, 0)}&nbsp;min</b></div>
 								<div><span class="k">{cTotals.distance ? 'Distanz' : 'Teile'}</span><b>{#if cTotals.distance}{fmtNum(cTotals.distance, 1)}&nbsp;km{:else}{cTotals.count}{/if}</b></div>
 							</div>
 						</section>
@@ -877,7 +888,7 @@
 	.pend-note::before { margin-right: 6px; }
 	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
 	section { margin-top: var(--section-gap); }
-	h2 .sub, h3 .sub { font: 500 14px var(--font-sans); color: var(--mute); }
+	h2 .sub, h3 .sub { font: 500 var(--fs-md) var(--font-sans); color: var(--mute); }
 	/* Kopf der Woche (V17 b): Satz, Kennzahlenzeile, Zeile mit dem WHO-Richtwert */
 	.sentence { margin: 6px 0 12px; font-size: var(--fs-xl); font-weight: 600; line-height: 1.35; color: var(--foreground); }
 	.wmore { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
@@ -914,7 +925,7 @@
 	.path li.pcur .plabel { color: var(--foreground); font-weight: 600; }
 	.plabel { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.path li:last-child .plabel, .path li.met .plabel { color: var(--foreground); }
-	.medal { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--record-soft); border: 1px solid var(--record); color: var(--record-ink); font: 800 11px/1 var(--num-font); font-variant-numeric: tabular-nums; }
+	.medal { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--record-soft); border: 1px solid var(--record); color: var(--record-ink); font: 800 var(--fs-xs)/1 var(--num-font); font-variant-numeric: tabular-nums; }
 	.medal :global(svg) { width: 18px; height: 18px; }
 	.medal.open { background: var(--card); border: 1.5px dashed var(--control-border); color: var(--muted-foreground); }
 	.pnote { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted-foreground); }
@@ -948,6 +959,7 @@
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
 	.small { font-size: var(--fs-sm); margin: 8px 0 0; }
 	.ctl { display: grid; gap: 12px; }
+	.cctl { display: grid; gap: 10px; margin-top: var(--section-gap, 20px); }
 	.cchips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.cbest :global(.cup) { vertical-align: -3px; margin-right: 6px; }
 	.cchips :global(.act-ico) { width: 18px; height: 18px; margin-right: 6px; flex: none; }

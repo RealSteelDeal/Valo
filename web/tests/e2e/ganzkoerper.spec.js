@@ -31,7 +31,8 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	// das Namensfeld liegt unsichtbar unter dem A/B-Hinweis (gleiche Höhe): nicht erreichbar, nicht sichtbar
 	await expect(neu.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
 	await expect(neu.getByLabel('Name')).toBeHidden();
-	await expect(neu.getByText('Namen: Ganzkörper · Beine und Ganzkörper · Rücken – später umbenennbar.')).toBeVisible();
+	await expect(neu.getByText('Legt „Ganzkörper · Beine“ und „Ganzkörper · Rücken“ an. Umbenennen kannst du sie später.')).toBeVisible();
+	await expect(neu.getByRole('button', { name: '2 Routinen anlegen' })).toBeVisible();
 	// Name bzw. A/B-Namen stehen unter „Starten mit“: ein Wechsel der Karte verschiebt keine Karte unter dem Finger
 	const leer = neu.getByRole('radio', { name: /^Leer/ });
 	const yOf = async () => (await leer.boundingBox()).y;

@@ -11,7 +11,7 @@
 	import { readRegDraft, writeRegDraft, clearRegDraft } from '$lib/regDraft';
 	import { registerPrecheck, registerAccount, PASSWORD_MIN } from '$lib/accountApi';
 	import { CONSENT_TEXTS, POLICY_VERSION, loadConsent } from '$lib/consent';
-	import { CORE_POINTS, REVOKE_A } from '$lib/privacy';
+	import { NEW_ACCOUNT_POINTS, REVOKE_A } from '$lib/privacy';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Message from '$lib/Message.svelte';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
@@ -139,7 +139,7 @@
 		<a class="tl-textbtn" href="/">Zur Startseite</a>
 	{:else if step === 'code'}
 		<form class="rg" onsubmit={check} novalidate>
-			<p class="lead">Zugang bekommst du von der Person, die dich eingeladen hat. Gib ihren Code ein – Groß- und Kleinschreibung, Leerzeichen und Bindestriche sind egal.</p>
+			<p class="lead">Gib den Code aus deiner Einladung ein – Groß- und Kleinschreibung, Leerzeichen und Bindestriche sind egal.</p>
 			<label>Einladungscode
 				<input id="rg-code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" bind:value={code} oninput={() => fail?.field === 'code' && (fail = null)} aria-invalid={!!errCode} />
 				{#if errCode}<small class="perr">{errCode}</small>{/if}
@@ -175,7 +175,7 @@
 
 			<section class="box" aria-labelledby="rg-data">
 				<h2 id="rg-data" class="tl-group-label">Deine Daten</h2>
-				<ul class="facts">{#each CORE_POINTS as p (p)}<li>{p}</li>{/each}</ul>
+				<ul class="facts">{#each NEW_ACCOUNT_POINTS as p (p)}<li>{p}</li>{/each}</ul>
 				<a class="lnk" href="/datenschutz">Datenschutzerklärung lesen</a>
 				<label class="check" data-consent="a">
 					<input type="checkbox" bind:checked={agreeA} />

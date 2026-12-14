@@ -182,18 +182,18 @@
 	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: var(--radius-control); }
 	svg:focus-visible { outline-width: 2px; }
 	.gridline { stroke: var(--line); stroke-width: 1; }
-	.ax { fill: var(--mute); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
+	.ax { fill: var(--mute); font: var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums; }
 	/* Rand in --card wie die Linien-Beschriftungen: über einer Ziel- oder Zwischenziel-Linie lesbar (B31) */
-	.end { fill: var(--ink); font: 600 13px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+	.end { fill: var(--ink); font: 600 var(--fs-sm) var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 	.line { fill: none; stroke: var(--c-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 	.dot { fill: var(--c-line); stroke: var(--card); stroke-width: 2; }
 	.dot.pending { fill: var(--card); stroke: var(--c-line); }
 	.line.raw { stroke-width: 1; opacity: .35; }
 	.dot.faint:not(.on) { fill: color-mix(in oklch, var(--c-line) 45%, var(--card)); stroke-width: 1; }
 	.goal { stroke: var(--success); stroke-width: 1.5; stroke-dasharray: 5 4; }
-	.goaltx { fill: var(--success-ink); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+	.goaltx { fill: var(--success-ink); font: 600 var(--fs-xs) var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 	.mark { stroke: var(--foreground); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .7; }
-	.marktx { fill: var(--foreground); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+	.marktx { fill: var(--foreground); font: 600 var(--fs-xs) var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
 	.cross { stroke: var(--mute); stroke-width: 1; }
 	.tip {
 		position: absolute; top: -8px; width: 140px; transform: translateY(-100%); pointer-events: none;

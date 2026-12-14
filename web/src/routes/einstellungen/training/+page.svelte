@@ -128,7 +128,7 @@
 	// Zeile zum Ziel Gewicht (Z1): ohne Zielgewicht bzw. Gewicht nur das Gesundheits-Minimum, sonst die Richtung
 	const weightLine = $derived(form.goals.gewicht > 0 ? weightReason(goalWeights({ goals: [{ key: 'gewicht', weight: form.goals.gewicht }] }, { weight: currentWeight(profileV, bodyV), goalKg: profileV?.goal_kg }))?.text : '');
 	const EASE_STATE = { own: 'fällt schwer', auto: 'automatisch an', restriction: 'an wegen Einschränkung' };
-	const easeText = (k) => EASE_STATE[ease[k]] || (coachV.prefs?.[k] === false ? 'kein Problem' : 'nicht festgelegt');
+	const easeText = (k) => EASE_STATE[ease[k]] || (coachV.prefs?.[k] === false ? 'kein Problem' : 'noch offen');
 	const easeTeaser = $derived(`Am Boden: ${easeText('floor')} · Stoßbelastung: ${easeText('impact')}`);
 	const canWipeRestrictions = $derived(restrictions.length > 0 || showLegacyCard(coachV));
 	const canWipeCoach = $derived(hasCoach(coachV));

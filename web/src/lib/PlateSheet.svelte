@@ -67,7 +67,7 @@
 	.plates { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 	.plates li {
 		min-width: 40px; height: var(--h); padding: 0 8px; border-radius: var(--radius-control); display: grid; place-items: center;
-		background: var(--ink); color: var(--bg); font: 700 15px var(--font-sans); font-variant-numeric: tabular-nums;
+		background: var(--ink); color: var(--bg); font: 700 var(--fs-base) var(--font-sans); font-variant-numeric: tabular-nums;
 	}
 	/* untereinander: „62,5 kg übernehmen“ bricht bei 360 px sonst um, die beiden Knöpfe wären ungleich */
 	.alts { display: grid; gap: 8px; }

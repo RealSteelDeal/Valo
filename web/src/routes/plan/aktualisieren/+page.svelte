@@ -409,7 +409,7 @@
 	/* Anzahl als eigene Zeile unter dem Titel: beim Umbruch stünde sonst „· 2 Vorschläge“ am Zeilenanfang. Der Trennpunkt
 	   bleibt nur für Screenreader („Ganzkörper · Krafttag · 2 Vorschläge“). */
 	.rch { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; margin: 0 0 4px; overflow-wrap: break-word; }
-	.rch small { flex-basis: 100%; font: 400 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
+	.rch small { flex-basis: 100%; font: 400 var(--fs-md)/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
 	.note { margin: 10px 2px 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); }
 	.rc .note { margin: 6px 0 0; }
 	.res ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

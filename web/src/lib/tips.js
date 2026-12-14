@@ -649,7 +649,7 @@ export const TIPS = [
 			const names = devices.map((d) => activityLabel(d));
 			return {
 				title: 'Werte am Gerät eintragen',
-				text: `Trag bei ${names.join(' und ')} Werte wie ${detailsHint(devices[0])} ein. Dann zeigt „Verlauf“ unter „Ausdauer“ deinen Fortschritt und Bestwerte.`,
+				text: `Trag bei ${names.join(' und ')} Werte wie ${detailsHint(devices[0])} ein. Dann siehst du im Verlauf unter „Ausdauer“ deinen Fortschritt und deine Bestwerte.`,
 				link: { href: '/verlauf?tab=ausdauer', label: 'Ausdauer ansehen' },
 				data: { lines: [`${names.join(', ')}: in den letzten 4 Wochen mindestens 3 Teile ohne Werte`, 'Die Werte sind freiwillig; die App schlägt beim nächsten Mal die von zuletzt vor.'] }
 			};

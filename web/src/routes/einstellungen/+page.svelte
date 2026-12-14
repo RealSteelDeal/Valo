@@ -415,7 +415,8 @@
 	import Chip from '$lib/Chip.svelte';
 	import Message from '$lib/Message.svelte';
 
-	const SEX = [{ key: 'm', label: 'Mann' }, { key: 'f', label: 'Frau' }];
+	// wie im Onboarding mit „Keine Angabe“ (K29)
+	const SEX = [{ key: 'm', label: 'Mann' }, { key: 'f', label: 'Frau' }, { key: '', label: 'Keine Angabe', neutral: true }];
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import Database from '@lucide/svelte/icons/database';
 	import KeyRound from '@lucide/svelte/icons/key-round';
@@ -492,7 +493,8 @@
 	const pulsTeaser = $derived([
 		profLocked ? 'Ausdauer-Puls gesperrt' : zones ? `Ausdauer-Puls ${zones.z2[0]}–${zones.z2[1]} /min` : 'Ausdauer-Puls noch offen',
 		hrOk ? (hrDev ? `Gurt ${hrDev.name}` : 'kein Gurt') : '',
-		hri.show && !isNative() ? `Apple Health: ${hri.exists ? 'Schlüssel eingerichtet' : 'kein Schlüssel'}` : '',
+		// nur eingerichtet nennen, „kein Schlüssel“ ist ein Status ohne Handlungsbedarf (K24)
+		hri.show && !isNative() && hri.exists ? 'Apple Health eingerichtet' : '',
 		healthOk ? (healthOn ? 'Health verbunden' : 'Health nicht verbunden') : ''
 	].filter(Boolean).join(' · '));
 	const pulsFlags = $derived([
@@ -549,10 +551,10 @@
 				<p class="mute intro">Für Grundumsatz, Kalorien und BMI. Bleibt an deinem Konto, alle Geräte rechnen gleich. Gewicht und Körperfett stehen auch im Tab „Körper“.</p>
 				<div class="field">
 					<span>Geschlecht</span>
-					<Segment options={SEX} value={prof.sex} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
+					<Segment options={SEX} value={prof.sex || ''} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
 				</div>
 				<div class="pgrid">
-					<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1990" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+					<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1985" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
 					<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
 					<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 					<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>
@@ -585,13 +587,13 @@
 				{:else}
 				<div class="pgrid two">
 					<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
-					<label>HFmax (/min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
+					<label>Maximalpuls (HFmax, /min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
 				</div>
 				<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if zones}
 					<p class="need" role="status"><span>Ausdauer-Puls <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax&nbsp;{zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls\u00a0${zones.rest}` : ''} · nach {zones.method}</small></p>
 				{:else}
-					<p class="mute">Geburtsjahr (oder HFmax) eintragen, dann berechnet die App den Ausdauer-Puls.</p>
+					<p class="mute">Für den Ausdauer-Puls fehlt dein Geburtsjahr. Kennst du deinen Maximalpuls, trag ihn oben ein.</p>
 					<button type="button" class="tl-textbtn tobirth" onclick={toBirthYear}>Geburtsjahr im Körperprofil eintragen</button>
 				{/if}
 				<Disclosure summary="Wie wird der Ausdauer-Puls berechnet?">

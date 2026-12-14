@@ -29,7 +29,7 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	await login(page);
 	await page.goto('/einstellungen');
 	// Seit E2 im Akkordeon „Puls & Verbindungen“; der Teaser nennt den Stand des Schlüssels
-	await expect(page.locator('#puls > summary')).toContainText('Apple Health: kein Schlüssel');
+	await expect(page.locator('#puls > summary')).not.toContainText('Apple Health'); // kein Status ohne Handlungsbedarf (K24)
 	await openSetting(page, 'health-puls');
 	const sec = page.locator('#health-puls');
 	await expect(sec.getByRole('heading', { name: 'Puls aus Apple Health' })).toBeVisible();
@@ -50,7 +50,7 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 
 	await page.reload();
 	await expect(page.locator('#puls')).toHaveAttribute('open', ''); // Anker bleibt beim Neuladen
-	await expect(page.locator('#puls > summary')).toContainText('Apple Health: Schlüssel eingerichtet');
+	await expect(page.locator('#puls > summary')).toContainText('Apple Health eingerichtet');
 	await expect(sec.getByLabel('Import-Schlüssel')).toHaveCount(0);
 	await expect(sec).toContainText(/Eingerichtet am .*noch nie benutzt/);
 

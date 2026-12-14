@@ -30,9 +30,8 @@ test('Hinweisleiste: Vorrang offline > wieder online > Upload-Fehler > neue Vers
 	assert.equal(BACK_ONLINE_MS, 2000);
 });
 
-test('Hinweisleiste: Texte deutsch, mit wartenden Einheiten nur „Offline“ (den Rest sagt der Tab-Zähler)', () => {
-	assert.equal(bannerText('offline'), 'Kein Netz · Gespeichertes wird später hochgeladen');
-	assert.equal(bannerText('offline', { waiting: 2 }), 'Kein Netz');
+test('Hinweisleiste: Texte deutsch, offline nur „Kein Netz“ (K30)', () => {
+	assert.equal(bannerText('offline'), 'Kein Netz');
 	assert.equal(bannerText('online'), 'Wieder online');
 	assert.equal(bannerText('failed'), 'Hochladen hat nicht geklappt');
 	assert.equal(bannerText('update'), 'Neue Version bereit');

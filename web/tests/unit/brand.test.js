@@ -177,12 +177,11 @@ test('Mitteilungen und Texte nennen Valo; „Trainingslog“ nur in begründeten
 	assert.match(read('src/routes/einstellungen/+page.svelte'), /Mitteilungen → \{isNative\(\) \? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm \(meist „\$\{APP_NAME\}“\)`\}/);
 	assert.match(read('src/service-worker.js'), /n\.title \|\| 'Valo'/);
 	assert.match(readFileSync(join(ROOT, 'backend/push/texts.go'), 'utf8'), /testText\s+= text\{"👋 Valo meldet sich"/);
-	// Ausnahmen: Name der iPhone-App bis zur iOS-Phase, unterschriebener Einwilligungstext a1 und die Zweckangabe „Wofür“ auf „Deine Daten“ (`ONBOARDING_FACTS`,
-	// /willkommen und /einwilligung; gemeint ist das Trainingsprotokoll, ändert erst eine neue Fassung)
+	// Ausnahmen: Name der iPhone-App bis zur iOS-Phase und der unterschriebene Einwilligungstext a1; die Zweckangabe „Wofür“
+	// auf „Deine Daten“ (`ONBOARDING_FACTS`) nennt seit Fassung 15 den Zweck ohne den alten Namen
 	const ALLOWED = {
 		'src/lib/brand.js': /NATIVE_APP_NAME = 'Trainingslog'/,
-		'src/lib/consent.js': /für Trainingslog, Auswertung, Planvorschläge und Tipps/,
-		'src/lib/privacy.js': /text: 'Trainingslog, Auswertung, Plan, Kalorien, Pulszonen und Tipps'/
+		'src/lib/consent.js': /für Trainingslog, Auswertung, Planvorschläge und Tipps/
 	};
 	const walk = (dir) => readdirSync(join(WEB, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 	const found = [];

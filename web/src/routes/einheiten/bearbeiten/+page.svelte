@@ -691,7 +691,7 @@
 				{@const type = cardioType(c)}
 				{@const fields = [...activityFields(c.device), 'avg_hr']}
 				<div class="cardio">
-					<Segment class="seg4" size="sm" cols={2} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
+					<Segment class="seg4" size="sm" cols={3} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => { left = {}; form.cardio.splice(i, 1); }}><X /></button>
 					<!-- Natives Auswahlfeld (kompakt, 8 Werte plus Altwerte); das Piktogramm der gewählten Aktivität steht davor -->
 					<span class="dsel" data-device={c.device}>
@@ -833,7 +833,7 @@
 	.rv { color: var(--mute); font-size: var(--fs-base); margin: 0; }
 	.rv b { color: var(--ink); }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); gap: 2px; }
+	.rpegrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); gap: 2px; }
 	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
 	.rpegrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }

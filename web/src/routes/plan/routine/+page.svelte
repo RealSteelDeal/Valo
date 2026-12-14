@@ -678,7 +678,7 @@
 	.ehead :global(.ereport--alone) { margin-left: auto; margin-right: -8px; }
 	.ename {
 		grid-area: 1 / 1; width: 100%; min-width: 0; min-height: 44px; padding: 0 6px; border: 1px solid transparent; background: transparent; color: var(--heading);
-		font: var(--heading-weight) 20px/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
+		font: var(--heading-weight) var(--fs-3xl)/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
 	}
 	/* Titel-Schrift, aber nicht versal: Die Eingabe zeigt den Namen, wie er gespeichert wird, und typische Namen
 	   („Ganzkörper · Krafttag“) passen bei 360 px noch ganz ins Feld (versal wären sie abgeschnitten) (G);
@@ -699,7 +699,7 @@
 	/* Spiegeltext in Schrift und Polster des Felds: bestimmt dessen Breite */
 	.enamesz::after {
 		content: attr(data-v); grid-area: 1 / 1; visibility: hidden; white-space: pre; height: 0; overflow: hidden; padding: 0 6px; border: 1px solid transparent;
-		font: var(--heading-weight) 20px/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
+		font: var(--heading-weight) var(--fs-3xl)/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
 	}
 	.enamew:focus-within .enamesz { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr); }
 	.enamew :global(.epen) { flex: none; width: 16px; height: 16px; color: var(--mute); pointer-events: none; }

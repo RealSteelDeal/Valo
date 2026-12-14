@@ -381,7 +381,7 @@ function s4(c) {
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
 		out.push(row('S4', { id: 'halten', cat: 'plan', label: 'Bonus', title: 'Halteplan: 1× Kraft', reason: 'Unter der Leitlinie von mindestens 2× Kraft – nur zum Halten.',
 			lines: [...lines, `Soll Kraft ${before.kraft} → ${after.kraft}`, `Soll Ausdauer ${before.zone2} → ${after.zone2} min`],
-			note: 'Halten reicht Jüngeren laut Übersichtsarbeit mit 1 Einheit pro Woche, solange die Last bleibt; Ältere brauchen eventuell 2.', sources: [35, 6, 3, 'G'], edits, goal: { before, after }, hold: true }));
+			note: 'Halten reicht Jüngeren laut Übersichtsarbeit mit 1 Einheit pro Woche, solange die Last bleibt; Ältere brauchen dafür womöglich 2.', sources: [35, 6, 3, 'G'], edits, goal: { before, after }, hold: true }));
 	}
 	return out;
 }

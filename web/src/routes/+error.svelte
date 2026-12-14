@@ -84,5 +84,5 @@
 	.acts { display: grid; gap: 8px; }
 	.acts :global(svg) { width: 20px; height: 20px; flex: none; }
 	.acts .btn, .acts button { gap: 8px; }
-	pre { margin: 0 0 8px; padding: 12px; border-radius: var(--radius-control); background: var(--muted); font: 500 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
+	pre { margin: 0 0 8px; padding: 12px; border-radius: var(--radius-control); background: var(--muted); font: 500 var(--fs-sm)/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
 </style>

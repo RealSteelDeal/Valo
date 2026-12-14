@@ -306,14 +306,16 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 14: Änderungsliste nennt die laufende Einheit; Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 15: Änderungsliste nennt die verständlicheren Texte; laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	// Seit der laufenden Einheit geräteübergreifend zeigt die Seite die Liste der Fassung 14; die älteren Fassungen 2–13
-	// (u. a. Fotos, Verschlüsselung, Erfolge, „sonstige Aktivitäten“, Monatsaufgabe, Passkeys) prüft consentText.test.js
-	await page.getByText('Neu in Fassung 14').click();
+	// Seit den verständlicheren Texten zeigt die Seite die Liste der Fassung 15; die älteren Fassungen 2–14
+	// (u. a. Fotos, Verschlüsselung, Erfolge, „sonstige Aktivitäten“, Monatsaufgabe, Passkeys, laufende Einheit) prüft consentText.test.js
+	await page.getByText('Neu in Fassung 15').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('Neu: Eine laufende Einheit auf einem anderen Gerät fortsetzen');
+	await expect(list).toContainText('Verständlicher formuliert, inhaltlich gleich');
+	await expect(page.getByText(/Andere Konten sehen sie nicht\./).first()).toBeVisible();
+	await expect(page.getByText(/→/)).toHaveCount(0); // keine Pfeilketten mehr im Text (Wortliste)
 	await expect(page.getByText(/die laufende Einheit, solange sie läuft, mit der Art des Geräts/)).toBeVisible();
 	await expect(page.getByText(/je Passkey ein öffentlicher Schlüssel, eine Kennung, ein Name/)).toBeVisible();
 	await expect(page.getByText(/^Cloudflare, Inc\. \(USA\) als Auftragsverarbeiter/)).toBeVisible();

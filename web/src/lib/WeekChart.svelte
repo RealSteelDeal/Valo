@@ -105,8 +105,8 @@
 	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: var(--radius-control); }
 	svg:focus-visible { outline-width: 2px; }
 	.gridline { stroke: var(--line); stroke-width: 1; }
-	.ax { fill: var(--mute); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
-	.rl { fill: var(--ink); font: 600 12px var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+	.ax { fill: var(--mute); font: var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums; }
+	.rl { fill: var(--ink); font: 600 var(--fs-xs) var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
 	.z2 { fill: var(--c-z2); }
 	.pending { opacity: .55; }
 	.outs { padding-left: 10px; }

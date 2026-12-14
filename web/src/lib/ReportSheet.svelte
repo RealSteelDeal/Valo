@@ -197,7 +197,7 @@
 <style>
 	.rp { display: grid; gap: 12px; }
 	.rp-field { display: grid; gap: 6px; }
-	.rp-label { font: 600 14px/1.3 var(--font-sans); color: var(--foreground); }
+	.rp-label { font: 600 var(--fs-md)/1.3 var(--font-sans); color: var(--foreground); }
 	.rp textarea { min-height: 120px; resize: vertical; font-size: 16px; line-height: 1.4; }
 	.rp-count { margin: -6px 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); text-align: right; font-variant-numeric: tabular-nums; }
 	.rp-count.over { color: var(--destructive-ink); font-weight: 600; }

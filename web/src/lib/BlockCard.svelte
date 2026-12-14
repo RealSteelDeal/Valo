@@ -153,7 +153,7 @@
 	.irow.glast::before { top: -1px; bottom: 14px; border-radius: 0 0 2px 2px; }
 	.ibtn { flex: 1; min-width: 0; min-height: var(--row-min-sub); justify-content: flex-start; gap: 10px; padding: 6px 8px 6px 4px; border: 0; border-radius: var(--radius-control); background: transparent; text-align: left; font-weight: 400; }
 	/* Supersatz-Buchstabe in der Gruppenfarbe wie in der Einheit (--group-a…d, Korrektur B11); ab E neutral */
-	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); font: 700 14px var(--disp); }
+	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); font: 700 var(--fs-md) var(--disp); }
 	.letter[data-g='A'] { background: var(--group-a); color: var(--on-group-a); }
 	.letter[data-g='B'] { background: var(--group-b); color: var(--on-group-b); }
 	.letter[data-g='C'] { background: var(--group-c); color: var(--on-group-c); }

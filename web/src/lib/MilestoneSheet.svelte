@@ -73,6 +73,6 @@
 	.mt { font-size: var(--fs-md); line-height: 1.25; color: var(--foreground); }
 	.ms { font-size: var(--fs-sm); line-height: 1.25; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 	.tile[data-reached='false'] .mt { color: var(--muted-foreground); }
-	.new { font: 700 12px/1 var(--font-sans); padding: 4px 8px; border-radius: var(--chip-radius); background: var(--record-soft); color: var(--record-ink); }
+	.new { font: 700 var(--fs-xs)/1 var(--font-sans); padding: 4px 8px; border-radius: var(--chip-radius); background: var(--record-soft); color: var(--record-ink); }
 	.foot { margin: 16px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted-foreground); }
 </style>

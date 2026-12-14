@@ -62,7 +62,7 @@
 	.pr i { flex: 1; height: 4px; border-radius: 2px; background: var(--control-border); }
 	.pr i.on { background: var(--foreground); }
 	.body { display: grid; gap: 8px; align-content: start; margin-top: 8px; }
-	.eyebrow { display: flex; align-items: center; gap: 6px; margin: 0; font: 700 13px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; color: var(--record-ink); }
+	.eyebrow { display: flex; align-items: center; gap: 6px; margin: 0; font: 700 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .04em; color: var(--record-ink); }
 	.eyebrow :global(svg) { width: 18px; height: 18px; flex: none; }
 	.num {
 		display: inline-block; justify-self: start; transform-origin: left bottom; margin-top: 12px;

@@ -430,7 +430,7 @@
 	.hrline { margin: 6px 0 0; text-align: center; font-size: var(--fs-md); }
 	.k { font-size: var(--fs-xs); font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 	.tiles b { font: var(--num-weight) var(--num-md)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
-	.tiles small { font: 500 13px var(--font-sans); color: var(--mute); }
+	.tiles small { font: 500 var(--fs-sm) var(--font-sans); color: var(--mute); }
 	.recs { text-align: left; display: grid; gap: 8px; }
 	.recs h2 { font-size: 22px; }
 	.recs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

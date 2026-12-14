@@ -1558,7 +1558,8 @@
 						<div class="head">
 							{#if it.group && cur.group}<span class="tag" aria-label="Supersatz {it.group}">{it.group}</span>{/if}
 							<div class="ttl2">
-								<h3>{cardName(it)}</h3>
+								<!-- Einzelübung: der Name steht schon als Titel darüber, auf der Karte nur für Screenreader (E12) -->
+								<h3 class:sr-only={!cur.group && cur.items.length === 1 && cardName(it) === titleOf(cur)}>{cardName(it)}</h3>
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
 								{#if isSets}
 									<p class="plan">{#if it.tracking === 'assisted'}Gegengewicht{' · '}{/if}{targetText(it.sets, it.reps, it.tracking)}{#if hintParts.sides.has(it.name)}{' je Seite'}{/if}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {pauseLabel(it.rest).replace(" ", " ")} Pause{/if}{#if flag}{' '}<!-- Meiden/Klären als Markierung unter dem Namen, nie in der Hinweiszeile (N18): die Reserve-Frage verdrängt sie nie.
@@ -2093,7 +2094,7 @@
 	/* Platz unter einer neu erscheinenden Zeile (RIR): Leiste + Rückgängig-Hinweis, mit Pause zusätzlich das Panel */
 	main.focus { --reveal-bottom: calc(176px + env(safe-area-inset-bottom)); }
 	.step { margin-top: 10px; }
-	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 13px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+	.crumb { display: flex; justify-content: space-between; gap: 8px; margin: 0; font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
 	.crumb em { font-style: normal; text-transform: none; letter-spacing: 0; }
 	.crumb .cl { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 	/* Blockhinweis: im ersten Schritt als Text, der Info-Knopf dort nur unter 390 px (zweizeiliger Text kostete das Satzraster) */
@@ -2125,7 +2126,7 @@
 	.stepnav .prev { font-size: 26px; padding: 0 0 3px; }
 	.stepnav .prev:disabled { opacity: .35; }
 	.stepnav .ov { display: grid; line-height: 1.1; gap: 2px; background: var(--soft); }
-	.stepnav .ov b { font: 700 18px/1 var(--disp); font-variant-numeric: tabular-nums; }
+	.stepnav .ov b { font: 700 var(--fs-2xl)/1 var(--disp); font-variant-numeric: tabular-nums; }
 	.stepnav .ov span { font-size: var(--fs-xs); color: var(--mute); font-weight: 500; }
 	.stepnav .next { font-weight: 700; }
 	/* Funktion am Stil (9. 12. 2026): Weiter = gefüllt (Hauptaktion), Vorschau = Rahmen mit Auge, Überspringen = Textknopf */
@@ -2176,7 +2177,7 @@
 	.it.ok h3 { color: var(--mute); }
 	.head { display: flex; align-items: flex-start; gap: 12px; }
 	.ttl2 { flex: 1; min-width: 0; }
-	.badge { display: inline-block; font: 700 12px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
+	.badge { display: inline-block; font: 700 var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
 	.it h3 { font-size: var(--fs-xl); line-height: 1.3; margin: 0; }
 	.plan { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.tag { width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); display: grid; place-items: center; font: 700 22px var(--disp); background: var(--soft); }
@@ -2194,7 +2195,7 @@
 	.hl .hint, .hl .note { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.hl .note { color: var(--ink); font-weight: 600; }
 	.hl .note :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
-	.swapbtn { font: 700 20px var(--font-sans); color: var(--ink); }
+	.swapbtn { font: 700 var(--fs-3xl) var(--font-sans); color: var(--ink); }
 	.swapped :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--info-ink); font-weight: 600; }
 	.rpe { display: grid; gap: 8px; font-size: var(--fs-base); }
@@ -2202,7 +2203,7 @@
 	.rv { font-size: var(--fs-base); color: var(--mute); }
 	.rv b { color: var(--ink); }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-	.rpegrid button { min-height: 44px; padding: 0; font: 700 18px var(--disp); gap: 2px; }
+	.rpegrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); gap: 2px; }
 	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
 	/* Gewählt getönt, nicht gefüllt (Verschlanken N7): Anstrengung, Aktivität, erfasste Sätze und Haken */
 	.rpegrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
@@ -2252,7 +2253,7 @@
 	.stepper { display: grid; gap: 4px; }
 	.lbl { font-size: var(--fs-xs); color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--control-border); border-radius: var(--radius-control); overflow: hidden; background: var(--bg); }
-	.row input { border: 0; border-radius: 0; text-align: center; font: 700 20px var(--font-sans); padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
+	.row input { border: 0; border-radius: 0; text-align: center; font: 700 var(--fs-3xl) var(--font-sans); padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; font-size: 24px; background: var(--soft); }
 	/* Stepper der Übungskarte 44 px (V15 b), Einheit im Feld; das Satz-Sheet behält 48 px */
 	.it .st, .it .fld { min-height: 0; height: 44px; }
@@ -2272,7 +2273,7 @@
 	.plusbtn :global(svg) { width: 20px; height: 20px; }
 	.plusbtn.none { border-color: var(--border); color: var(--mute); }
 	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: var(--fs-lg); border-width: 2px; scroll-margin-bottom: var(--reveal-bottom, 120px); }
-	.set small { font: 500 12px var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
+	.set small { font: 500 var(--fs-xs) var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
 	.set[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 	.set .eff { font-weight: 600; opacity: .85; }
 	/* Auf der Tönung reicht -ink nur knapp (≥ 4,5 : 1): dort keine Abschwächung über die Deckkraft */

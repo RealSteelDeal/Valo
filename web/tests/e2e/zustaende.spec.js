@@ -52,7 +52,7 @@ test('Fehlerseite bei unerwartetem Fehler: „Neu laden“, Start und technische
 	await login(page);
 	broken = true;
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Einstellungen' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Fehler' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Da ist etwas schiefgelaufen' })).toBeVisible();
 	await expect(page.getByText(/laufende Einheit und Einträge, die aufs Hochladen warten, sind sicher/)).toBeVisible();
 	const v = await firstView(page);
 	expect(v.primaries.map((p) => p.text)).toEqual(['Neu laden']);
@@ -72,7 +72,7 @@ test('Hinweisleiste auf jeder Tab-Seite: offline über der Tab-Leiste, „Wieder
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
 	const bar = page.getByTestId('offline-bar');
-	await expect(bar).toHaveText('Kein Netz · Gespeichertes wird später hochgeladen');
+	await expect(bar).toHaveText('Kein Netz');
 	await expect(bar).toHaveAttribute('role', 'status');
 	const b = await bar.boundingBox();
 	const t = await page.locator('nav.tabbar').boundingBox();

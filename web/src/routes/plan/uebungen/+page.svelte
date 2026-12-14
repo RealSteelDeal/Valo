@@ -200,7 +200,6 @@
 	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: var(--fs-md); white-space: nowrap; }
 	.crow { width: 100%; min-height: var(--row-min); justify-content: space-between; gap: 10px; padding: 6px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
 	.crow :global(.ii) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.none { padding: 14px; color: var(--mute); font-size: var(--fs-md); }
 	@media (hover: hover) and (pointer: fine) {
 		.crow:hover { background: var(--soft); }
 	}

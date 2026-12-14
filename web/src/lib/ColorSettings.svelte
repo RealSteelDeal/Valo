@@ -102,11 +102,11 @@
 		display: grid; gap: 8px; align-content: start; min-width: 0; padding: 10px; border-radius: var(--card-radius);
 		background: var(--background); color: var(--foreground); border: 1px solid var(--control-border);
 	}
-	.pvlabel { font: 600 12px/1.2 var(--font-sans); color: var(--muted-foreground); }
+	.pvlabel { font: 600 var(--fs-xs)/1.2 var(--font-sans); color: var(--muted-foreground); }
 	.pvrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 	.pvbtn {
 		padding: 6px 10px; border-radius: var(--btn-radius); background: var(--primary); color: var(--primary-foreground);
-		font: 700 13px/1.2 var(--font-sans); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+		font: 700 var(--fs-sm)/1.2 var(--font-sans); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 	}
 	.pvswitch { position: relative; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--primary); }
 	.pvswitch::after { content: ''; position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--switch-thumb); }
@@ -116,14 +116,14 @@
 	}
 	.pvi {
 		display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 50%;
-		background: var(--info); color: var(--on-info); font: 700 11px/1 var(--font-sans);
+		background: var(--info); color: var(--on-info); font: 700 var(--fs-xs)/1 var(--font-sans);
 	}
 	.pvline { width: 100%; height: 32px; }
 	.pvline path { fill: none; stroke: var(--chart-1); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 	.pvline path.two { stroke: var(--chart-2); stroke-width: 2; stroke-dasharray: 5 4; }
 	.pvbadge {
 		justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
-		background: var(--success-soft); color: var(--success-ink); font: 700 12px/1.2 var(--font-sans); white-space: nowrap;
+		background: var(--success-soft); color: var(--success-ink); font: 700 var(--fs-xs)/1.2 var(--font-sans); white-space: nowrap;
 	}
 	.pvbadge :global(.bico) { width: 14px; height: 14px; flex: none; }
 	.foot { display: grid; gap: 6px; }

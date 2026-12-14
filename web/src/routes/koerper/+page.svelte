@@ -702,7 +702,7 @@
 	</div><div class="tl-col">
 	{#if !logLocked}
 	<section>
-		<SectionTitle icon={ChartLine} title="Verlauf" />
+		<SectionTitle icon={ChartLine} title="Entwicklung" />
 		<div class="ctl">
 			<!-- Wert-Auswahl erst ab zwei Werten (Einfach 3.4) -->
 			{#if metrics.length > 1}
@@ -786,7 +786,7 @@
 		<SectionTitle icon={Footprints} title="Sonstige Aktivitäten" id="act-title" />
 		{#if activities.length}
 			<ul class="list acts">
-				{#each activities as a (a.href)}<li><ActivityRow {a} href={a.href} /></li>{/each}
+				{#each activities as a (a.href)}<li><ActivityRow {a} href={a.href} tag={false} /></li>{/each}
 			</ul>
 		{:else if actServer !== null}
 			<p class="mute small">Bewegung außerhalb des Studios, z. B. Radfahren oder Wandern.</p>
@@ -936,7 +936,7 @@
 	.wlabel { display: block; font-size: var(--fs-base); font-weight: 600; color: var(--ink); }
 	.datechip {
 		position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 10px;
-		border: 1px solid var(--control-border); border-radius: var(--chip-radius); background: var(--card); color: var(--foreground); font: 600 15px/1.2 var(--font-sans); white-space: nowrap;
+		border: 1px solid var(--control-border); border-radius: var(--chip-radius); background: var(--card); color: var(--foreground); font: 600 var(--fs-base)/1.2 var(--font-sans); white-space: nowrap;
 	}
 	.datechip :global(svg) { width: 18px; height: 18px; flex: none; color: var(--icon); }
 	.datechip:has(.dateinput:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
@@ -980,7 +980,7 @@
 	.xrow:first-child { border-top: 0; }
 	.xhead { display: flex; align-items: center; gap: 6px; min-width: 0; }
 	.xk { font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
-	.xv { justify-self: end; font: 700 18px/1.2 var(--font-heading); font-variant-numeric: tabular-nums; }
+	.xv { justify-self: end; font: 700 var(--fs-2xl)/1.2 var(--font-heading); font-variant-numeric: tabular-nums; }
 	.xs { grid-column: 1 / -1; font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); }
 	.xwide { grid-column: auto; justify-self: end; text-align: right; }
 	.xact { justify-self: end; }
@@ -1026,7 +1026,7 @@
 	.photorow { display: flex; align-items: center; gap: 12px; margin-top: var(--section-gap); padding: 10px var(--card-pad); min-height: var(--row-min-sub); background: var(--card); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); color: var(--ink); text-decoration: none; }
 	.photorow:active { background: var(--soft); }
 	.photorow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.photoic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); background: var(--icon-bg); color: var(--on-icon); }
+	.photoic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); background: var(--muted); color: var(--icon); /* neutral, Akzent nur mit Bedeutung (V24) */ }
 	.photoic :global(svg) { width: 20px; height: 20px; }
 	.tl-col > :global(details.info) { margin-top: 20px; }
 	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--mute); }

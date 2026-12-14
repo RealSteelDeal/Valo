@@ -590,7 +590,7 @@
 			</section>
 		{:else if step === 'ueber'}
 			<section class="ob-body">
-				<p class="ob-lead">Wofür? Kalorien, Pulszonen, BMI. Gewicht und Größe können die Reihenfolge der Übungen im Vorschlag ändern; ab 65 schlägt der Plan Gleichgewicht vor.</p>
+				<p class="ob-lead">Damit rechnet die App Kalorien, BMI und deinen Ausdauer-Puls. Gewicht und Größe können auch die Reihenfolge der Übungen im Vorschlag ändern, ab 65 schlägt der Plan Gleichgewicht vor.</p>
 				<div class="ob-grid">
 					<label class="ob-field">Geburtsjahr
 						<input inputmode="numeric" autocomplete="bday-year" bind:value={pform.birth_year} placeholder="z. B. 1985" aria-invalid={pErr.birth_year ? 'true' : undefined} />

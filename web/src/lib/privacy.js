@@ -73,6 +73,10 @@ export const POLICY_CHANGES = {
 	14: [
 		'Neu: Eine laufende Einheit auf einem anderen Gerät fortsetzen. Solange eine Einheit läuft, liegt ihr Stand (Plan, eingetragene Sätze, Zeiten, Angaben zum Abschluss) auch am Server an deinem Konto, unverschlüsselt wie deine gespeicherten Einheiten. Dazu kommt die Art des Geräts, auf dem zuletzt eingetragen wurde (etwa „iPad“), damit die App bei zwei Ständen sagen kann, woher welcher kommt.',
 		'Beim Speichern oder Verwerfen wird der Stand geleert; nur die Kennungen der letzten 20 beendeten Einheiten bleiben, damit kein Gerät eine schon gespeicherte wieder aufnimmt. Der Stand steht im Datenexport und wird mit dem Konto gelöscht. Ohne deine Einwilligung bleibt die laufende Einheit nur auf dem Gerät.'
+	],
+	15: [
+		'Verständlicher formuliert, inhaltlich gleich: Die Kernpunkte sagen jetzt „Andere Konten sehen deine Daten nicht“ statt „nur du siehst sie“, weil der Betreiber unverschlüsselte Trainings technisch lesen kann. Wo eine Einstellung liegt, steht als Satz statt als Pfad.',
+		'Neue Konten sehen bei der Registrierung nur die Punkte, die für sie gelten, ohne die Regeln für ältere Konten.'
 	]
 };
 
@@ -104,7 +108,7 @@ export const PRIVACY_SUMMARY = 'Diese App speichert deine Trainings- und Körper
 
 /** Drei Kernpunkte (6.3; „Deine Daten“ seit F6 über `corePoints`, Registrierung mit F8). */
 export const CORE_POINTS = [
-	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto – nur du siehst sie, andere Konten nicht. Keine Werbung, keine Analyse, keine Weitergabe.',
+	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto. Andere Konten sehen sie nicht. Keine Werbung, keine Analyse, keine Weitergabe.',
 	'Angaben zu Körper und Gesundheit (Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest – für Konten ab dem 4.12.2026 vor dem ersten Hochladen, für ältere freiwillig. Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
 	'Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten liegen unverschlüsselt am Server, ebenso die Angaben älterer Konten ohne eingerichtete Verschlüsselung. Der Betreiber des Servers kann sie technisch lesen.'
 ];
@@ -113,12 +117,21 @@ export const CORE_POINTS = [
  * Zweiter Kernpunkt für ein Bestandskonto ohne eingerichtete Verschlüsselung (Konzept 3.6, 6.3): Seine Angaben liegen
  * schon lesbar am Server; der Bildschirm „Deine Daten“ sagt das, statt Verschlüsselung zu versprechen.
  */
-export const LEGACY_PLAIN_POINT = 'Deine Angaben liegen derzeit unverschlüsselt am Server; der Betreiber des Servers kann sie technisch lesen. Verschlüsseln kannst du sie unter Einstellungen → Konto → Verschlüsselung.';
+export const LEGACY_PLAIN_POINT = 'Deine Angaben liegen derzeit unverschlüsselt am Server; der Betreiber des Servers kann sie technisch lesen. Verschlüsseln kannst du sie in den Einstellungen unter „Verschlüsselung“.';
 /**
  * Dritter Kernpunkt dazu: ohne den Halbsatz über ältere Konten und den Betreiber-Satz, die `LEGACY_PLAIN_POINT` schon
  * für diese Person sagt (keine Dublette auf einem Bildschirm, Ebene 1 (8); Review F6).
  */
 export const LEGACY_PLAIN_REST = 'Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten bleiben auch mit Verschlüsselung unverschlüsselt am Server.';
+/**
+ * Kernpunkte für ein neues Konto (Registrierung, K36 der Prüfung 14. 12. 2026): ohne die Halbsätze über ältere Konten,
+ * die für eine neue Person nicht gelten. Die Verschlüsselung ist für neue Konten Pflicht vor dem ersten Hochladen.
+ */
+export const NEW_ACCOUNT_POINTS = [
+	CORE_POINTS[0],
+	'Angaben zu Körper und Gesundheit (Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, bevor sie hochgeladen werden. Dafür musst du die Verschlüsselung einrichten; bis dahin bleiben sie nur auf dem Gerät. Eingerichtet liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
+	'Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten liegen unverschlüsselt am Server. Der Betreiber des Servers kann sie technisch lesen.'
+];
 /** Kernpunkte für das angemeldete Konto (Bestandskonto ohne `e2e_on`: Variante mit `LEGACY_PLAIN_POINT`). */
 export const corePoints = (legacy, e2eOn) => (legacy && !e2eOn ? [CORE_POINTS[0], LEGACY_PLAIN_POINT, LEGACY_PLAIN_REST] : CORE_POINTS);
 
@@ -128,7 +141,7 @@ export const corePoints = (legacy, e2eOn) => (legacy && !e2eOn ? [CORE_POINTS[0]
  */
 export const ENCRYPTION = [
 	'Zwischen App und Server ist jede Verbindung verschlüsselt (HTTPS).',
-	'Angaben zu Körper und Gesundheit (Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung). Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du, geschützt mit deiner Passphrase und einem Wiederherstellungscode. Ohne Passphrase und Code sind sie verloren – auch für den Betreiber.',
+	'Angaben zu Körper und Gesundheit (Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest (in den Einstellungen unter „Verschlüsselung“). Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du, geschützt mit deiner Passphrase und einem Wiederherstellungscode. Ohne Passphrase und Code sind sie verloren – auch für den Betreiber.',
 	'Konten, die ab dem 4.12.2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig; ohne sie liegen die Angaben lesbar am Server. Schaltet ein älteres Konto sie ein, bleiben frühere Stände in Sicherungen des Servers, bis diese überschrieben werden.',
 	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Notiz und die laufende Einheit, solange sie läuft.',
 	'Puls aus Apple Health über den Kurzbefehl liegt bis zur Zuordnung zu einer Einheit, höchstens 14 Tage, unverschlüsselt am Server.',
@@ -147,22 +160,22 @@ export const ENCRYPTION = [
  */
 export const ONBOARDING_FACTS = [
 	{ label: 'Was', text: 'Trainings (Einheiten, Sätze, Ausdauer, Schulterwert), Körperdaten (Geburtsjahr, Geschlecht, Gewicht, Größe, Maße) und Pulswerte. Einschränkungen fragt die App eigens.' },
-	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Körperdaten und Trainingsprofil liegen am Server nur verschlüsselt, sobald du die Verschlüsselung einrichtest (Einstellungen → Konto → Verschlüsselung); bis dahin bleiben sie nur auf diesem Gerät. Trainings mit Puls und Schulterwert liegen unverschlüsselt am Server.' },
-	{ label: 'Wofür', text: 'Trainingslog, Auswertung, Plan, Kalorien, Pulszonen und Tipps' },
+	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Körperdaten und Trainingsprofil liegen am Server nur verschlüsselt, sobald du die Verschlüsselung einrichtest (in den Einstellungen); bis dahin bleiben sie nur auf diesem Gerät. Trainings mit Puls und Schulterwert liegen unverschlüsselt am Server.' },
+	{ label: 'Wofür', text: 'Einheiten erfassen und auswerten, Plan, Kalorien, Ausdauer-Puls und Tipps' },
 	{ label: 'Nie', text: 'Trainingsprofil und Körperdaten in Mitteilungstexten oder in Apple Health; keine deiner Angaben lesbar an andere Dienste. In eine CSV-Datei kommen Trainings und Körperdaten nur, wenn du sie selbst exportierst, nach Apple Health Trainings mit Puls nur, wenn du es in der iPhone-App verbindest.' }
 ];
 
 /** Ohne A (Pflicht ab dem Stichtag): kein Weg daran vorbei außer Abmelden (Konzept 3.6, D8). */
 export const CONSENT_A_REQUIRED = 'Ohne deine Einwilligung speichert die App nichts am Server. Was du bis dahin eingibst, bleibt nur auf diesem Gerät.';
 /** Widerruf A bzw. B, unter den Einwilligungen (Art. 7 Abs. 3). */
-export const REVOKE_A = 'Widerrufen kannst du diese Einwilligung, indem du dein Konto löschst (Einstellungen → Konto). Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
-export const REVOKE_B = 'Widerruf jederzeit unter Einstellungen → Konto → Datenschutz; die Angaben werden dann gelöscht. Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
+export const REVOKE_A = 'Widerrufen kannst du diese Einwilligung, indem du dein Konto löschst (in den Einstellungen unter „Konto löschen“). Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
+export const REVOKE_B = 'Widerrufen kannst du jederzeit in den Einstellungen unter „Datenschutz“; die Angaben werden dann gelöscht. Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
 
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse, Passwort (nur als Hash gespeichert, nicht lesbar), optional ein Name, Zeitpunkt der Anlage; bei einem eingeladenen Konto, wer eingeladen hat und wann die Einladung angenommen wurde; je Passkey ein öffentlicher Schlüssel, eine Kennung, ein Name und wann er zuletzt benutzt wurde.', why: 'Anmelden, dein Konto von anderen trennen und dein Passwort zurücksetzen können.' },
 	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen deiner Wochenserie (nur Datum); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde; die laufende Einheit, solange sie läuft, mit der Art des Geräts, auf dem zuletzt eingetragen wurde.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps; eine laufende Einheit auf einem anderen Gerät fortsetzen.' },
-	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Pulszonen.' },
+	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health.', why: 'Verlauf, Kalorien als Bereich, Ausdauer-Puls.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
 	{ title: 'Mitteilungen', text: 'Mitteilungs-Abo deines Geräts sowie geplante und gesendete Mitteilungen mit Titel und Text (Pausen- und Timer-Ende, Erinnerung, Wochenrückblick).', why: 'Dich zur richtigen Zeit erinnern.' },
@@ -184,11 +197,11 @@ export const RECIPIENTS = [
 
 /** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App (Export und Konto löschen seit F4 in den Einstellungen). */
 export const RIGHTS = [
-	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur die Angaben dazu – Datum, Ansicht, Bildmaße, Zeitpunkte und ob verschlüsselt –, ohne die Bilder; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV unter Einstellungen → Konto → Daten, Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite. Meldungen stehen mit Text und technischen Angaben in der Datei, ohne das Bild.' },
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur die Angaben dazu – Datum, Ansicht, Bildmaße, Zeitpunkte und ob verschlüsselt –, ohne die Bilder; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV, beides in den Einstellungen unter „Daten“; Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite. Meldungen stehen mit Text und technischen Angaben in der Datei, ohne das Bild.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
-	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto unter Einstellungen → Konto → Konto löschen (mit deinem Passwort). Passkeys unter Einstellungen → Konto → Anmeldung. Einzelne Meldungen löscht der Betreiber auf Anfrage (Kontakt oben).' },
+	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto in den Einstellungen mit „Konto löschen“ (mit deinem Passwort), Passkeys dort unter „Anmeldung“. Einzelne Meldungen löscht der Betreiber auf Anfrage (Kontakt oben).' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },
-	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft: Gesundheitsangaben (Einschränkungen, ärztliche Klärung) mit dem Schalter unter Einstellungen → Konto → Datenschutz; Trainings-, Körper- und Pulsdaten, indem du das Konto löschst.' },
+	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft: Gesundheitsangaben (Einschränkungen, ärztliche Klärung) mit dem Schalter in den Einstellungen unter „Datenschutz“; Trainings-, Körper- und Pulsdaten, indem du das Konto löschst.' },
 	{ title: 'Beschwerde', way: 'Bei der Datenschutzbehörde (in Österreich: dsb.gv.at).' }
 ];
 

@@ -212,7 +212,7 @@ test('Review E2: Hinweis unter Puls führt zum Geburtsjahr im Körperprofil', as
 	db.user.profile = {};
 	await login(page);
 	const puls = await openSetting(page, 'puls');
-	await expect(puls).toContainText('Geburtsjahr (oder HFmax) eintragen');
+	await expect(puls).toContainText('Für den Ausdauer-Puls fehlt dein Geburtsjahr.');
 	await puls.getByRole('button', { name: 'Geburtsjahr im Körperprofil eintragen' }).click();
 	await expect(page.locator('#koerperprofil')).toHaveAttribute('open', '');
 	await expect(page.getByLabel('Geburtsjahr')).toBeFocused();
